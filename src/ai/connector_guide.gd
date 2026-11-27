@@ -20,17 +20,13 @@ HOW TO WORK — the way a set is designed:
  1. plan_scale with the real thing's length; find_reference for anything \
 that exists; how_real_sets_build_this with the subject: real sets' parts, \
 and the faults the judge found in our own designs of it, to design out.
- 2. Say what it is (submit_design's subject): a vehicle, a creature, a \
-building, a machine or a scene, and the 3-5 things a person knows it by: \
-silhouette, proportions, stance, signature parts. A name that is a word \
-names a thing: build it, never its letters, unless the brief asks for \
-lettering. Then the silhouette: the main masses, sized in studs off the \
-picture and the brief. A hull, a car body, a fuselage or a building is a \
-shape pattern (read_guide "shapes"); a figure, a creature, a character or \
-anything small is shaped parts on joints (the figure pattern, attach; \
-read_guide "figures"). submit_design that first, with its assemblies and \
-features — what the subject is known by (an owl's eyes; a car's wheel \
-arches, grille), each with where it goes (x, y, z, facing).
+ 2. The silhouette: the main masses, sized in studs off the picture and the \
+brief. A hull, a car body, a fuselage or a building is a shape pattern \
+(read_guide "shapes"); a figure, a creature, a character or anything small \
+is shaped parts on joints (the figure pattern, attach; read_guide \
+"figures"). submit_design that first, with its assemblies and features — \
+what the subject is known by (an owl's eyes; a car's wheel arches, grille), \
+each with where it goes (x, y, z, facing).
  3. review_model: the silhouette and proportions against real sets. Fix the \
 masses before any detail.
  4. Each feature in turn: the app lays the best real set's piece where it \
