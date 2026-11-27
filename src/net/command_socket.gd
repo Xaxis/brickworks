@@ -1003,7 +1003,7 @@ func _run(name: String, input: Dictionary, work: Working.Job, chat: String = "",
 		answer = await _the_app_tools().motor_mount_said(name, answer, input)
 	# A subject's first design stands: its two first-seen views, to check
 	# each feature it was said to be known by (FreshEyes.after_build).
-	if name == "submit_design":
+	if name in FreshEyes.CHECKED_AFTER:
 		answer = await assistant.fresh_eyes().after_build(answer)
 	_outside(name, false)
 	_hand_and_view_back(held)

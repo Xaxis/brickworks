@@ -2981,9 +2981,48 @@
         "sketch": {
           "description": "true for a sketch: massing only, under 150 parts, checked and pictured but not built. Three are made to choose between before the full design, each a different idea: in silhouette, proportion or approach.",
           "type": "boolean"
+        },
+        "subject": {
+          "additionalProperties": false,
+          "description": "Say first what you are building, before any part: its kind, what it is in plain words, and the 3 to 5 things a person knows it by at a glance — its silhouette, its proportions, its stance, its signature parts — each with its size against the whole and where it stands. A name that is a word, or the name of a product, a place or a character, names a thing: build that thing as the brief's style would, never the letters of the name, unless the brief asks for lettering or a sign. Once it stands you are shown the two views a person sees first, to check that each one reads.",
+          "properties": {
+            "is": {
+              "description": "what it is in plain words, as a person would name it on sight",
+              "type": "string"
+            },
+            "kind": {
+              "description": "what kind of thing it is",
+              "enum": [
+                "vehicle",
+                "creature",
+                "figure",
+                "building",
+                "machine",
+                "scene",
+                "object"
+              ],
+              "type": "string"
+            },
+            "known_by": {
+              "description": "what a person knows it by, each with its size against the whole and where it stands (\"the tower, four times as tall as it is wide, the lamp room on top\"; \"a long neck, a third of its height, rising at the front\")",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 5,
+              "minItems": 3,
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "is",
+            "known_by"
+          ],
+          "type": "object"
         }
       },
       "required": [
+        "subject",
         "name",
         "description",
         "bricks",
@@ -7163,6 +7202,64 @@
       "type": "object"
     },
     "name": "job"
+  },
+  {
+    "annotations": {
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Say whether each feature reads"
+    },
+    "description": "Answer the check a new design's first build asks for, from the two views it handed you alone: what the model reads as, whether each feature you said it is known by reads, and the fixes for those that do not. Only when a build asks.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "features": {
+          "description": "each feature you said it is known by",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "feature": {
+                "type": "string"
+              },
+              "reads": {
+                "description": "true only when the two views show it, with its size, shape and place",
+                "type": "boolean"
+              },
+              "seen": {
+                "description": "what the views show of it",
+                "type": "string"
+              }
+            },
+            "required": [
+              "feature",
+              "reads",
+              "seen"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "fixes": {
+          "description": "for each feature that does not read, and for reads_as when it is not what it is, the change that makes it read, the biggest first: where on the model and what to build there; empty when all of it reads",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reads_as": {
+          "description": "what someone told nothing would call it at a glance, in a few words",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reads_as",
+        "features",
+        "fixes"
+      ],
+      "type": "object"
+    },
+    "name": "check_reads"
   },
   {
     "annotations": {

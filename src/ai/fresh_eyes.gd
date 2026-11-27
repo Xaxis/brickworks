@@ -171,7 +171,7 @@ const CHECK: Dictionary = {
 var subject: Dictionary = {}
 ## The check: {} until asked, once a subject. Then {refused} while it waits,
 ## its answer {refused, reads_as, features, fixes}, let go of {refused,
-## unanswered}, or {error} with no pictures.
+## unanswered}, or {tries, error} while no picture could be drawn.
 var check: Dictionary = {}
 ## Whether the call that just ran stood a fresh design (designed), for
 ## after_build to take up once.
@@ -212,22 +212,33 @@ static func listed(known: Array) -> String:
 	return "\n".join(lines)
 
 
-## [param answer], the design call's, with the check after it when this call
-## stood the subject's first design and it said what the model is: its two
-## views and the question, answered with CHECK_TOOL before anything else goes
-## ahead (check_not_yet). The answer as it was otherwise, and with no picture.
+## The calls that stand or change a design and may bring the check: its
+## first is a design's first build; when no picture could be drawn then
+## (the bench's GPU queue was long: design45's first sessions), the next of
+## these tries again, up to MOST_TRIES in all.
+const CHECKED_AFTER: Array[String] = ["submit_design", "edit_model"]
+const MOST_TRIES := 3
+
+
+## [param answer], a call's of CHECKED_AFTER, with the check after it when
+## this call stood the subject's first design and it said what the model is
+## (or a try before it drew no picture): its two views and the question,
+## answered with CHECK_TOOL before anything else goes ahead (check_not_yet).
+## The answer as it was otherwise, and with no picture.
 func after_build(answer: Variant) -> Variant:
-	var now: bool = _built_now
+	var now: bool = _built_now and check.is_empty()
 	_built_now = false
-	if not now or not check.is_empty() or subject.is_empty() or assistant == null \
-			or not assistant._outside_standing or not assistant._outside_designed \
-			or assistant.asked_about_selection():
+	var tries: int = int(check.get("tries", 0))
+	if not now and not (check.has("tries") and tries < MOST_TRIES):
+		return answer
+	if subject.is_empty() or assistant == null or not assistant._outside_standing \
+			or not assistant._outside_designed or assistant.asked_about_selection():
 		return answer
 	check = {"asked": true}
 	var views: Array = await _pictures(2)
 	if views.is_empty():
-		check = {"error": "no pictures"}
-		print("check reads: no pictures, nothing said")
+		check = {"tries": tries + 1, "error": "no pictures"}
+		print("check reads: no pictures (try %d of %d), nothing said" % [tries + 1, MOST_TRIES])
 		return answer
 	check = {"refused": 0}
 	print("check reads: asked of %s, with %d pictures" % [JSON.stringify(subject), views.size()])
@@ -494,10 +505,21 @@ func _pictures(most: int = 3) -> Array:
 		_shot.library = assistant.library
 		_shot.give_up_after = 60.0
 		assistant.add_child(_shot)
-	var images: Array[Image] = await DesignPick.pictures(_shot, assistant.world,
-		assistant.scenery, assistant.library)
-	if images.size() < DesignPick.VIEWS.size():
-		return []
+	var images: Array[Image] = []
+	if most >= DesignPick.VIEWS.size():
+		images = await DesignPick.pictures(_shot, assistant.world, assistant.scenery,
+			assistant.library)
+		if images.size() < DesignPick.VIEWS.size():
+			return []
+	else:
+		# The whole-model views alone, in DesignPick's order, given up at the
+		# first one not drawn: on a box whose GPU queue is long each waits up
+		# to LeasedShots.MOST_WAIT_S.
+		for view: String in DesignPick.VIEWS.slice(0, most):
+			var image: Image = await _shot.take(assistant.world, view, assistant.scenery, AABB())
+			if image == null:
+				return []
+			images.append(image)
 	var views: Array = []
 	for image: Image in images.slice(0, most):
 		views.append(await _shot.encode(image))
