@@ -7598,6 +7598,20 @@
       "entry": "src/dev/simplereview4_probe.gd",
       "reach": "tools/probe.sh simplereview4_probe -- --headless-ok [--desktop|--tablet] [--case=ctx,undo,unsaved,same,steps,carry,peer,hidden,session]; tools/probe.sh simplereview4t_probe -- --headless-ok [--desktop]   (headless; the fourth review's attacks: Full's whole context round trip, Undo and Save byte for byte, the timeline's step, a carry with Full's tool on Place, a part hidden in Full)",
       "area": "building"
+    },
+    {
+      "kind": "lib",
+      "label": "what a design is said first and checked as it stands",
+      "entry": "src/ai/fresh_eyes.gd",
+      "reach": "tools/probe.sh check_reads_probe   (in a window: submit_design's subject first and required; a chat's first design that stands hands back its corner and front views and asks check_reads per feature before any other call, twice at most; once a subject; never for a design that said nothing or beside a model; the first save's fresh look lists the features)",
+      "area": "assistant"
+    },
+    {
+      "kind": "cli",
+      "label": "check reads probe",
+      "entry": "src/dev/check_reads_probe.gd",
+      "reach": "tools/probe.sh check_reads_probe",
+      "area": "assistant"
     }
   ]
 }
