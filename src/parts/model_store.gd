@@ -513,6 +513,8 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 	if made.is_empty():
 		return {}
 	got.merge(made)
+	if made.has("count"):
+		_save_counted = [made["text"], made["count"]]
 	return got
 
 
@@ -659,6 +661,10 @@ func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, fo
 		text = _with_bom(_saving(title_now, with_steps, text))
 	_source_lock.unlock()
 	if path.is_empty():
+		# A save's text: its parts counted here too, for the version it
+		# is kept as (ModelVersions.keep), 300 ms of Orthanc's Save.
+		if form == MADE_SAVED:
+			return {"text": text, "count": ModelStore.count_in(text)}
 		return {"text": text}
 	var bytes: PackedByteArray = text.to_utf8_buffer()
 	var out: Dictionary = {"wrote": -1, "refused": ""}
@@ -955,6 +961,8 @@ func _autosave_follows(was: Array) -> void:
 	if was[0] == title and was[1] == _known_path:
 		return
 	_pending = true
+	# The autosave says the name: one made before it is not written now.
+	_written.edited()
 	_autosave_is_model = false
 	_dirty_at = mini(_dirty_at, Time.get_ticks_msec() - AUTOSAVE_DELAY_MS)
 
@@ -5903,15 +5911,19 @@ func paces() -> bool:
 
 
 ## Whether writing this model (a save, an export, a share) is said on the
-## bar before it begins: one paced, and one this big however it is written.
+## bar before it begins, and so made apart from the frame: one paced or made
+## on a worker, and one this big however it is written.
 ## A model with its author's steps is written in one go, and the Wizard's
 ## Tower's 10,105 parts held a frame for 0.4 to 0.9 s with nothing said once
 ## it had them (9d7c5ba3, command_probe). At a thousand parts that is 26 to
 ## 46 ms here, and a browser drawing in software takes several times longer.
 func says_writing() -> bool:
-	# The size first: paces() writes someone else's file to find out.
+	# The size first: paces() writes someone else's file to find out. And a
+	# model whose text is made on a worker from a snapshot ([method
+	# _snapshots]): 10194-1's 1,073 parts, its own steps, were Save's frame
+	# of a second in one go (savecopy3_probe at load 49).
 	return (world.library != null and world.brick_count() - scenery.size() >= SAID_WRITING_FROM) \
-		or paces()
+		or _snapshots() or paces()
 
 
 const SAID_WRITING_FROM := 2000
@@ -6304,8 +6316,12 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 		text = LdrModel.text_of(bytes)
 	if path.begins_with(SAVE_DIR):
 		know(path)
-		# Each save kept as a version too, the last 20 (File, Versions…).
-		var kept: String = ModelVersions.keep(path.get_file().get_basename(), text, bytes)
+		# Each save kept as a version too, the last 20 (File, Versions…),
+		# its parts counted on the worker that made its text (_save_counted).
+		var count: int = int(_save_counted[1]) if text.length() == str(_save_counted[0]).length() \
+			and text == str(_save_counted[0]) else -1
+		_save_counted = ["", -1]
+		var kept: String = ModelVersions.keep(path.get_file().get_basename(), text, bytes, count)
 		if not kept.is_empty():
 			_tell_page_wrote(kept, FileAccess.get_file_as_bytes(kept).size())
 		# A browser asked to keep the person's models, now that there are some.
@@ -6324,6 +6340,9 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 ## 10 to 20 MB of 42082's, for as long as the model was open (kbk3review L1).
 var _stored := PackedByteArray()
 var _stored_parts: bool = false
+## A save's text as a worker made it and its parts counted there
+## ([method _made_on_worker]), until the save stores it: [text, count].
+var _save_counted: Array = ["", -1]
 
 
 ## An unedited save writes the file the model was opened from, or last saved

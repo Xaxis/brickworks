@@ -127,8 +127,7 @@ func _one_set(name: String) -> void:
 	go.call()
 	meter.tick()
 	while not bool(done[0]) and Time.get_ticks_msec() < began + 600000:
-		if _bar._ask_name.visible and _bar._replace_button.visible:
-			_bar._ask_name.custom_action.emit(&"replace")
+		_answer(name)
 		await process_frame
 		meter.tick()
 	await _frames(2)
@@ -153,6 +152,7 @@ func _one_set(name: String) -> void:
 	save_it.call()
 	meter.tick()
 	while not bool(saved[0]) and Time.get_ticks_msec() < began + 600000:
+		_answer(name)
 		await process_frame
 		meter.tick()
 	await _frames(2)
@@ -256,6 +256,7 @@ func _one_set(name: String) -> void:
 	save_it.call()
 	meter.tick()
 	while not bool(saved[0]) and Time.get_ticks_msec() < began + 600000:
+		_answer(name)
 		await process_frame
 		meter.tick()
 	await _frames(2)
@@ -311,6 +312,18 @@ func _time_pieces(name: String, path: String) -> void:
 			meter.tick()
 		print("  %s, a paint and 30 frames, no autosave: %s" % [name, meter.said()])
 	_store.keeps = true
+
+
+## The name dialog answered as a person would: the model's file replaced
+## where it asks, else the set's own name given.
+func _answer(name: String) -> void:
+	if not _bar._ask_name.visible:
+		return
+	if _bar._replace_button.visible:
+		_bar._ask_name.custom_action.emit(&"replace")
+	else:
+		_bar._ask_name_field.text = "Sc3" + name.capitalize().replace(" ", "")
+		_bar._ask_name.confirmed.emit()
 
 
 ## The main thread with nothing asked of it, just before: what a frame holds

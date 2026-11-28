@@ -100,8 +100,11 @@ static func folder(stem: String) -> String:
 ## Keep [param text], just saved as [param stem], as its newest version:
 ## the file's own [param bytes] where given (an unedited save's, a Latin-1
 ## file's too), else the text's. The version's path, or "" when nothing was
-## written: the same as the newest already, or not writable.
-static func keep(stem: String, text: String, bytes: PackedByteArray = PackedByteArray()) -> String:
+## written: the same as the newest already, or not writable. [param count]
+## is its parts as ModelStore.count_in counts them, where already counted
+## (a save's, on the worker that made its text).
+static func keep(stem: String, text: String, bytes: PackedByteArray = PackedByteArray(),
+		count: int = -1) -> String:
 	if stem.is_empty():
 		return ""
 	var had: Array[Version] = of(stem)
@@ -112,7 +115,8 @@ static func keep(stem: String, text: String, bytes: PackedByteArray = PackedByte
 	_last_stamp = stamp
 	var packed: PackedByteArray = (bytes if not bytes.is_empty() else text.to_utf8_buffer()).compress(
 		FileAccess.COMPRESSION_GZIP)
-	var path: String = folder(stem) + "%013d-%d-%d.ldr.gz" % [stamp, ModelStore.count_in(text),
+	var path: String = folder(stem) + "%013d-%d-%d.ldr.gz" % [stamp,
+		count if count >= 0 else ModelStore.count_in(text),
 		packed.size()]
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
