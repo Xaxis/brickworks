@@ -271,14 +271,35 @@ func _collect(tag: String) -> Dictionary:
 			maker.library = _world.library
 			maker.scenery = _store.scenery
 			var meshed: MeshExport.Made = await maker.write(format, title, "probe_mesh")
-			out["mesh_" + format] = Marshalls.raw_to_base64(meshed.files[0][1] as PackedByteArray) \
-				if not meshed.files.is_empty() else ""
+			var mesh_bytes: PackedByteArray = meshed.files[0][1] if not meshed.files.is_empty() \
+				else PackedByteArray()
+			# A 3MF is a zip, each entry stamped with the second it was
+			# written in: compared by its entries, not the stamps (21016-1's
+			# two writes fell either side of one, sectrev2 and sectfix).
+			out["mesh_" + format] = _zip_entries(mesh_bytes, tag) \
+				if format == "3mf" and not mesh_bytes.is_empty() else Marshalls.raw_to_base64(mesh_bytes)
 	for key: String in out:
 		var file := FileAccess.open(_out.path_join("%s.%s.txt" % [tag, key]), FileAccess.WRITE)
 		file.store_string(str(out[key]))
 		file.close()
 	print("    (%s: paces %s, %d parts)" % [tag, _store.paces(), _world.brick_count() - _store.scenery.size()])
 	return out
+
+
+## [param zipped]'s entries, a line each: its name and its bytes.
+func _zip_entries(zipped: PackedByteArray, tag: String) -> String:
+	var path: String = _out.path_join("%s.zipped.3mf" % tag)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(zipped)
+	file.close()
+	var reader := ZIPReader.new()
+	if reader.open(path) != OK:
+		return "not a zip: " + Marshalls.raw_to_base64(zipped)
+	var lines := PackedStringArray()
+	for name: String in reader.get_files():
+		lines.append("%s %s" % [name, Marshalls.raw_to_base64(reader.read_file(name))])
+	reader.close()
+	return "\n".join(lines)
 
 
 # -- two out at once, or one out inside a sub-model ----------------------------------
