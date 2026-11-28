@@ -40,7 +40,7 @@ ui:account full offer
 
 ## Pick up where you left off {#start-up}
 
-Each tab keeps its model a few seconds after every change, saved or not. Reload, close the tab or come back tomorrow, and the model is there as you left it. With nothing to come back to, Brickworks opens your last saved model. Only an account with no models yet starts on the example car.
+Each tab keeps its model a few seconds after every change, saved or not. Reload, close the tab or come back tomorrow, and the model is there as you left it. With nothing to come back to, Brickworks opens your last saved model. Only an account with no models yet starts on the example car, and the car as it ships is never kept as your model: change anything on it and it is.
 
 If that model cannot be opened (none of its parts are in the catalogue), Brickworks says so above the model and keeps it in **File › Open** as it was, never lost.
 
