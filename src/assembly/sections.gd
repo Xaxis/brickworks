@@ -1699,6 +1699,7 @@ func _break_out(path: String, ids: PackedInt64Array, name: String) -> Dictionary
 				brick_id):
 			if not own.has(other):
 				touching[other] = true
+	_touching_out(own, box, touching)
 	for _try: int in 12:
 		var offset: Vector3 = way * reach
 		var targets: Dictionary = {}
@@ -1713,6 +1714,42 @@ func _break_out(path: String, ids: PackedInt64Array, name: String) -> Dictionary
 				"bounds": bounds_of(ids), "key": path}
 		reach += step
 	return {"ok": false, "words": "nowhere clear to pull %s out to" % name}
+
+
+## Into [param touching], the parts of each section out already that [param
+## own] (a section about to go out, standing home, inside [param box]) meet
+## in the model as built: each where it goes back to (BrickWorld.home_of),
+## where the lattice holds nothing of it while it is away. Put back first,
+## such a part is built where this one goes, its studs in this one's tubes,
+## and this one goes back to meet it. Read from the lattice alone, 21016-1's
+## Middle, out after Base, was refused "something was built where Middle
+## goes" once Base was back, when nothing but Base was (sectrev2 N2).
+func _touching_out(own: Dictionary, box: AABB, touching: Dictionary) -> void:
+	var lattice: BrickLattice = builder.lattice
+	var near: AABB = box.grow(BrickLattice.CELL)
+	for kept: String in world.broken_out:
+		var theirs: Dictionary = {}
+		for brick_id: int in assemblies.ids_under(kept):
+			theirs[brick_id] = true
+		for brick_id: int in ((world.broken_out[kept] as Dictionary).get("home", {}) as Dictionary):
+			theirs[brick_id] = true
+		for brick_id: int in theirs:
+			var brick: BrickWorld.Brick = world.get_brick(brick_id)
+			if brick == null or own.has(brick_id) or touching.has(brick_id):
+				continue
+			var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
+			var home: Transform3D = world.home_of(brick)
+			if info == null or not near.intersects(home * info.bounds):
+				continue
+			var cover: PackedInt32Array = lattice.boxes_of(brick_id)
+			var cells: Variant = Builder._cells_moved(brick.transform, home)
+			var packed: PackedInt32Array = BrickLattice.moved_by(cover, cells) \
+				if cells != null and not cover.is_empty() \
+				else builder.boxes_for(library.mesh_for(brick.part_id), home)
+			for other: int in lattice.blockers_boxes(packed, brick_id):
+				if own.has(other):
+					touching[brick_id] = true
+					break
 
 
 static func _distance(reach: float, way: Vector3) -> String:
@@ -1748,6 +1785,63 @@ func put_back(path: String, words_name: String = "") -> Dictionary:
 		return {"ok": false, "words": ("something was built where %s goes: move it, then put "
 			% name + "it back")}
 	return {"ok": true, "words": "put %s back" % name}
+
+
+## After history [param step]: a section broken out that it moved whole,
+## every part of it by one slide and nothing else of the model, as a person
+## moves the piece they work on somewhere clearer, still goes back where it
+## came from. Its record's offset takes the slide, in the same undo; its
+## parts' homes stay. Its homes followed the slide (BrickWorld.home_for: now
+## less the offset), so a Save wrote it moved and Put back landed it there:
+## 21016-1's Base slid up a brick was written into Middle, and could not go
+## back (sectrev2 N3). A part of it moved alone, a turn of the whole, or a
+## move of the model round it too is a change of the model: its homes go
+## with it. Called once each step of the history is made, as
+## Assemblies.lines_follow is (ModelStore.looks_follow_edit).
+static func follow_moved_whole(builder: Builder, step: Dictionary) -> void:
+	var world: BrickWorld = builder.world
+	if world == null or world.broken_out.is_empty() or _takes_out(step):
+		return
+	var moves: Dictionary = Assemblies.moves_in(builder, step)
+	if moves.is_empty():
+		return
+	var parts: Dictionary = world.out_parts()
+	for brick_id: int in moves:
+		if not parts.has(brick_id):
+			return
+	var how: Dictionary = {}     ## section -> its parts' one move, or null
+	for brick_id: int in parts:
+		if world.get_brick(brick_id) == null:
+			continue
+		var section: String = parts[brick_id]
+		var moved: Variant = moves.get(brick_id)
+		if moved == null:
+			how[section] = null
+		elif not how.has(section):
+			how[section] = moved
+		elif how[section] != null and not (how[section] as Transform3D).is_equal_approx(moved):
+			how[section] = null
+	var undo: Array = []
+	for section: String in how:
+		var by: Variant = how[section]
+		if by == null or not (by as Transform3D).basis.is_equal_approx(Basis.IDENTITY):
+			continue
+		var record: Dictionary = (world.broken_out[section] as Dictionary).duplicate()
+		record["offset"] = (record.get("offset", Vector3.ZERO) as Vector3) + (by as Transform3D).origin
+		undo.append({"undo": "sectionout", "path": section, "record": world.broken_out[section]})
+		world.broken_out[section] = record
+	if not undo.is_empty():
+		builder.extend_last(undo)
+
+
+## Whether history [param step] breaks a section out or puts one back.
+static func _takes_out(step: Dictionary) -> bool:
+	if str(step.get("undo", "")) == "sectionout":
+		return true
+	for inner: Variant in step.get("steps", []):
+		if inner is Dictionary and _takes_out(inner):
+			return true
+	return false
 
 
 ## Move bricks to [param targets] (id -> Transform3D) as one step of the
@@ -1811,6 +1905,19 @@ func _move(targets: Dictionary, words: String, state: Dictionary, path: String,
 		world.broken_out.erase(path)
 	steps.append(state)
 	builder.record(steps, words)
+	# The frames its copies' lights and views are in go with it in this
+	# step (Assemblies.frames_carried), not in the follow the window runs
+	# after an edit (ModelStore.looks_follow_edit), which runs once for the
+	# newest step only: of two sections moved before it ran (Put back all,
+	# its MCP call, two broken out at once), the first one's frames stayed
+	# where they were, and cf3_cars' wing.ldr light and view were written
+	# 180 LDU off, Car#1's offset brought in (sectrev2 N1, live too).
+	var moves: Dictionary = {}
+	for brick_id: int in landing:
+		moves[brick_id] = ((landing[brick_id] as Array)[0] as Transform3D) \
+			* (was[brick_id] as Transform3D).affine_inverse()
+	Assemblies.frames_carried(builder, moves)
+	builder.last_step()[Assemblies.FRAMES_CARRIED] = true
 	# The section moved whole: no part's shape changed, and no copy of a
 	# sub-model is built again for it. One split between sections (a file's
 	# unlike copies, 10179-1) had its other copy rebuilt, 10 parts swapped,

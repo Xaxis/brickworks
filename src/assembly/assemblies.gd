@@ -27,6 +27,10 @@ extends RefCounted
 ## transforms and a part file's 1/64 LDU keep (Mirror.NEAR). Opened again,
 ## it is where the reflection puts it, so anything further moves it.
 const MIRROR_NEAR := 0.02
+## Set on a step of the history whose maker carried its copies' frames in it
+## ([method frames_carried]): Sections' break out and put back, which may be
+## made twice before the window's follow runs once ([method lines_follow]).
+const FRAMES_CARRIED := "frames_carried"
 
 var world: BrickWorld
 var builder: Builder
@@ -876,11 +880,13 @@ static func _keeps_lines(step: Dictionary) -> bool:
 ## as the step moved that copy, every part of it alike ([method
 ## frames_moved]): a turn, a tip, a drag, a pose, a session's move. A copy
 ## no longer in the model takes its frame with it, and its Undo brings both.
+## A step that carried its frames itself ([constant FRAMES_CARRIED]) is not
+## carried again.
 static func lines_follow(builder: Builder, step: Dictionary, held: Array = []) -> void:
 	var world: BrickWorld = builder.world
 	if world.section_lines.is_empty() or step.is_empty():
 		return
-	var moves: Dictionary = moves_in(builder, step)
+	var moves: Dictionary = {} if bool(step.get(FRAMES_CARRIED, false)) else moves_in(builder, step)
 	var left: Dictionary = {}
 	_left_from(step, left)
 	if moves.is_empty() and left.is_empty():

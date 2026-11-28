@@ -66,8 +66,24 @@ part put on it snaps as anywhere. It is one undo step.
 Where each part stood is kept with the model (`BrickWorld.broken_out`) and
 carried by the history, so undo and redo keep it right. `Y` again puts
 each part back exactly where it was: the stored transform, not the moved
-one minus the offset. A part added while the section was out goes back by
-the offset. Putting back is one more undo step.
+one minus the offset. A part added or moved on its own while the section
+was out goes back by the offset. The whole section slid on while it is out
+(every part of it by one move, nothing else of the model with it) still
+goes back where it came from: its offset takes the slide, in the same undo
+(`Sections.follow_moved_whole`; up to sectfix, 2026-11-28, its home moved
+with it, and 21016-1's Base slid up a brick was written into Middle). A
+turn of the whole, or a move of the model round it too, is a change of the
+model, and its home goes with it. Putting back is one more undo step.
+
+Two sections out go back in either order. What a section meets where it
+stands is allowed to meet it again on the way back (a stud in its tube),
+and so is what it meets of a section already out, where that one goes:
+21016-1's Middle, out after Base, was refused "something was built where
+Middle goes" once Base was back, when only Base was (sectfix). Each break
+out and put back carries its sub-models' light and view frames in its own
+step, so two made before the window's follow runs (Put back all, its MCP
+call) write each where it goes: before, Car#1 then Car#2 out of cf3_cars
+wrote wing.ldr's light 180 LDU off.
 
 A file saved, autosaved or exported while a section is out is written with
 the section in place. Other programs never see a model pulled apart.
@@ -81,7 +97,11 @@ clipboard, the LDraw put on the system clipboard, another tab's paste and a
 sub-assembly kept on a shelf carry the section where it goes, its lights'
 frames brought home with it (sectout, 2026-11-28). Lifting a selection
 and Duplicate take the parts where they are shown, as they go down beside
-what the person sees.
+what the person sees. Which parts are out is worked out once and kept
+until a path is written or a section goes out, back or on, so reading the
+model as built costs an edit nothing more: the size and weight read each
+out part's offset beside the part, with no copy of the model (on Orthanc
+sectout's twins cost 214 ms of each edit, 23 ms with none out).
 
 ## Not holding the window
 
