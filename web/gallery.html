@@ -152,6 +152,14 @@ html[data-tab="builds"] .toolbar { position: static; }
    it, its two lines put the first picture 425 px down (the lead,
    2026-11-23: above 360 wanted). */
 @media (width < 600px) { .feed > .pick { order: -1; } }
+/* One to a row on a phone, a card's picture is 16:10, nearer the shape a
+   model's picture is drawn in (480 x 252) than a grid's 4:3: less of it cut
+   off at its sides, and the card 42 px shorter, so the pick's name and two
+   cards' are on the first two screens in every language (the third's ended
+   1 px past them at 4:3 in English, sitereds390), the skeletons they take
+   the place of the same, so nothing moves as they come. The shelves' rows
+   keep theirs. */
+@media (width < 600px) { #models > :is(.model, .skeleton-card) > .frame, #pick-card .model > .frame { aspect-ratio: 16 / 10; } }
 .pick-card .pick-go { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-3) 0 0; }
 .pick-card .pick-go > .cta { position: relative; z-index: 1; flex: 1 1 auto; }
 @media (width >= 900px) {

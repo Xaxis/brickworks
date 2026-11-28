@@ -283,7 +283,7 @@ const PAGES = [[/^\/oauth\/authorize\/?$/, "authorize.html"], [/^\/gallery\/?$/,
 // .mjs as the host serves it: a module script, which a browser refuses as
 // anything else (orangecheck's button, web/oc-button.mjs).
 const TYPES = { html: "text/html; charset=utf-8", js: "text/javascript", mjs: "text/javascript", svg: "image/svg+xml",
-  png: "image/png", webp: "image/webp", json: "application/json", css: "text/css" };
+  png: "image/png", webp: "image/webp", json: "application/json", css: "text/css", mp4: "video/mp4" };
 
 const FILE_TYPES = {
   ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm",
@@ -335,15 +335,6 @@ function page(pathname) {
     const file = built && existsSync(built) ? built : new URL(`${lang[1]}/${copy}`, web);
     return existsSync(file) ? { body: readFileSync(file), type: TYPES[copy.split(".").pop()] || "application/octet-stream" } : null;
   }
-  // A minifigure avatar's layer (web/minifig/<side>/, web/card.js MINIFIG),
-  // and the 3D maker's parts and tiles (web/minifig/figure.json and tiles/,
-  // web/minifig-maker.js), all served from web/minifig/ as a deployment
-  // serves them: without these the maker here never drew (figmaker2).
-  const layer = /^\/(minifig\/(?:[0-9]{2,3}\/[a-z0-9-]+[.]webp|tiles\/[a-z0-9-]+[.]webp|figure[.]json))$/.exec(pathname);
-  if (layer) {
-    const file = new URL(layer[1], web);
-    return existsSync(file) ? { body: readFileSync(file), type: TYPES[layer[1].split(".").pop()] || "application/octet-stream" } : null;
-  }
   const named = PAGES.find(([pattern]) => pattern.test(pathname));
   // Any other page at its bare name, as deploy.sh serves them: /admin,
   // /takedown, /download. And the home at /, as /de/ is the German one: a
@@ -352,9 +343,15 @@ function page(pathname) {
   const bare = /^\/([a-z0-9-]+)\/?$/.exec(pathname);
   const name = pathname === "/" ? "index.html" : named ? named[1]
     : bare && existsSync(new URL(`${bare[1]}.html`, web)) ? `${bare[1]}.html` : pathname.slice(1);
-  if (!/^[a-z0-9_-]+\.[a-z]+$/.test(name)) return null;
+  // And a file in one of web/'s folders, as a deployment serves it: the
+  // home's hero poster and loop (web/img/hero/), a minifigure avatar's
+  // layers and the maker's parts (web/minifig/, figmaker2). Only top-level
+  // files were, so the home here drew its poster broken, its alt text the
+  // loop's height, and a check of the home measured that (sitereds390).
+  // Each folder's name begins with a letter or digit: never "..".
+  if (!/^(?:[a-z0-9][a-z0-9_.-]*\/)*[a-z0-9_-]+(?:\.[a-z0-9]+)+$/.test(name)) return null;
   const file = new URL(name, web);
-  if (!existsSync(file)) return null;
+  if (!existsSync(file) || !statSync(file).isFile()) return null;
   return { body: readFileSync(file), type: TYPES[name.split(".").pop()] || "application/octet-stream" };
 }
 

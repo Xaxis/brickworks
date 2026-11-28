@@ -79,15 +79,16 @@
 
 /* The first screen (herostudio, 2026-11-26; homefeed's feed under it).
    Signed out: what Brickworks is, shown working: one line, one sentence,
-   Start building and See what people build, and beside them (under them
-   on a phone) a loop of the real studio, bricks dropped on studs, the
-   steps played, a photo-real render and a share, with the feed's first
-   builds just under the fold. Signed in (<html data-signed>, web/theme.js,
+   Start building and See what people build, and beside them (beside the
+   sentence on a phone) a loop of the real studio, bricks dropped on studs,
+   the steps played, a photo-real render and a share, with the feed's first
+   builds just under it, the first of them begun on the first screen. Signed in (<html data-signed>, web/theme.js,
    before the first frame) the band is the search alone with Share a build
    beside it, over the feed's tabs, For you, Following and New. */
 .home-band { padding: clamp(16px, 2vw, 24px) 0 var(--s-7); }
 /* From 900 px the words on the left and the loop beside them, the larger,
-   the yellow's light behind it; under that the words over the loop. */
+   the yellow's light behind it; under that the words over the loop, and on
+   a phone the loop beside the sentence (below). */
 .home-hero { display: grid; gap: var(--s-5); align-items: center; }
 @media (width >= 900px) {
 	.home-band { padding: clamp(24px, 3vw, 40px) 0 var(--s-7); background-image: radial-gradient(34% 80% at 74% 50%, color-mix(in srgb, var(--yellow) 16%, transparent), transparent 72%), var(--studs); }
@@ -104,9 +105,20 @@
 .loop-frame video { position: absolute; left: 0; bottom: 0; opacity: 0; transition: opacity 0.4s ease; }
 .hero-loop.live .loop-frame video { opacity: 1; }
 @media (width < 600px) {
-	/* At most half the window high, so most of it is in the first screen
-	   under the words and the feed begins just under it. */
-	.hero-loop { justify-self: center; width: min(100%, calc(min(50vh, 440px) * 9 / 16 + 12px)); }
+	/* Beside the line, a phone's width of it, so the band's two actions and
+	   the feed's first picture, this week's pick, are on the first screen
+	   with it (sitereds390): under the words, half the window high, it put
+	   the pick's picture 1078 px down on a 390 x 844 phone. The headline
+	   over both, the two actions under them. */
+	:root:not([data-signed="in"]) .home-hero {
+		grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title title" "line loop" "acts acts";
+		gap: 0 var(--s-4);
+	}
+	:root:not([data-signed="in"]) .home-words { display: contents; }
+	:root:not([data-signed="in"]) .home-words h1 { grid-area: title; }
+	:root:not([data-signed="in"]) .home-words .lede { grid-area: line; margin: 0; }
+	:root:not([data-signed="in"]) .home-acts { grid-area: acts; margin-top: var(--s-5); }
+	.hero-loop { grid-area: loop; width: clamp(128px, 39vw, 180px); }
 	.hero-loop .window { display: none; }
 	.hero-loop.shot { border-radius: var(--r-4); border: 6px solid var(--panel-hi); }
 	.loop-frame { border-radius: var(--r-3); }
@@ -135,7 +147,12 @@
 .loop-stop .play { display: none; }
 .loop-stop[aria-pressed="true"] .play { display: block; }
 .loop-stop[aria-pressed="true"] .pause { display: none; }
-@media (width < 600px) { .loop-say { left: 10px; bottom: 10px; font-size: var(--t-tiny); } }
+/* A phone's loop is narrow: its words across its foot, on two lines where
+   they need them, and Pause in its top corner, clear of them. */
+@media (width < 600px) {
+	.loop-say { left: 6px; right: 6px; bottom: 6px; padding: 4px 8px; border-radius: var(--r-2); font-size: var(--t-tiny); line-height: 1.3; text-align: center; text-wrap: balance; }
+	.loop-stop { top: 6px; right: 6px; bottom: auto; }
+}
 /* The line a page title's size (the token scale's --t-h1), the sentence a lede's. */
 .home-words h1 {
 	margin: 0 0 var(--s-3); max-width: 20ch; font-size: var(--t-h1); line-height: 1.04; letter-spacing: -0.04em; font-weight: 780;
@@ -212,8 +229,9 @@
 .home-feed { padding: var(--s-7) 0 var(--section); }
 :root[data-signed="in"] .home-feed { padding-top: var(--s-5); border-top: 0; }
 /* A phone's: the same rhythm a step down (--s-5 each side of the line and
-   over the headline), so the feed's first post starts just under the fold
-   with the loop over it (landing_check.mjs BELOW, homefeed_check.mjs). */
+   over the headline), so the feed's first post, the pick, has its picture
+   begun on the first screen (challengehome_check.mjs; landing_check.mjs
+   BELOW, homefeed_check.mjs). */
 @media (width < 600px) {
 	.home-band { padding-top: var(--s-5); padding-bottom: var(--s-5); }
 	.home-feed { padding-top: var(--s-5); }
@@ -369,7 +387,7 @@
 				<div class="window" aria-hidden="true"><i></i><i></i><i></i><span>brickworks.diy/app</span></div>
 				<div class="loop-frame">
 					<picture>
-						<source media="(width < 600px)" srcset="/img/hero/studio-phone-360.webp 360w, /img/hero/studio-phone-720.webp 720w" sizes="260px" width="720" height="1280">
+						<source media="(width < 600px)" srcset="/img/hero/studio-phone-360.webp 360w, /img/hero/studio-phone-720.webp 720w" sizes="180px" width="720" height="1280">
 						<img class="loop-poster" src="/img/hero/studio-desktop-1440.webp" srcset="/img/hero/studio-desktop-720.webp 720w, /img/hero/studio-desktop-1440.webp 1440w"
 							sizes="(width >= 900px) 56vw, calc(100vw - 48px)" width="1440" height="900" fetchpriority="high" decoding="async"
 							alt="The Brickworks studio at work: a little house built brick by brick, each taken from the parts bin and dropped onto its studs, a sports car’s building steps played one by one, then the car rendered like a photograph.">
