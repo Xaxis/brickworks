@@ -5785,7 +5785,137 @@ rule, or the twenty-third's edge parts kept to their colours.
   row edge: the hole rule left them as they were.
 - **The sphere's seams**, in the upright lay, above.
 
+### The twenty-fifth round: a joint past load tied inside the shape (2026-11-28)
+
+The twenty-fourth round's arm stood Smithsonian-2 on five pillars of 1 x 1
+bricks from under its wings to the ground, which the plane never touches,
+and the judge named them in every verdict. Unit `snot25`, from the
+twenty-fourth round's tip (`71bb3356`, `b3`) with `pre261` (`e39a94a0`)
+merged in. Scripts, logs and pictures are in
+`bench/results/snot25-2026-11-28`.
+
+**In short: NO-GO. No part goes outside the model's outline any more
+(`pre261` lays 4 parts under Smithsonian-2 and 2 beside the objaverse
+scene),
+and no joint is past load on any of the fourteen, with 98.2% or more of
+each in a part and one piece. The judge prefers the arm 0.812 (0.679 to
+0.929) against an A/A of 0.473, its best yet, and Smithsonian-2 16 times
+of 16 (the twenty-fourth round's 0); but the fox 5 of 16, on pictures it
+calls "almost the same". And the fox (1.18x and 1.30x in
+two pairs), the armadillo (1.29x) and the truck (1.30x) take longer than
+1.15 times `pre261`, seven models keep a hole at the outline `pre261`
+lacks, and the sphere bridges 51.5% of its seams against a bar of 51.9%,
+all three as the twenty-fourth round left them.**
+
+#### What was found
+
+- **The bench never counted a part outside the model.** It does now
+  (`under` in each `smooth.json`, `_under` in `src/dev/brickify_bench.gd`):
+  a part with no cell in the measured model or a cell beside it, counted
+  below the model's lowest plate, beside it, and where the measuring
+  joined it. `pre261`
+  over the fourteen: 6 (Smithsonian-2's 4 under its wings, the objaverse
+  scene's 2 beside it); the arm: 0.
+- **A prop is a part outside the shape.** Smithsonian-2's wing root is two
+  plates thick with both seams in line; a prop went from under it to the
+  ground. Now nothing added to hold or join goes where the model is not
+  (`Laid.inside`): a pillar is in the model or beside it every plate of
+  the way down, and a plate laid across a joint has a cell there. A prop
+  can reach the ground only where the source itself does.
+- **What holds a wing is a course laid across the seam, of the parts
+  already there.** The ties (`Laid.bond`, `_course_across`) re-lay a plate
+  of the piece and one of the rest beside it as a longer plate spanning
+  the joint. Laid at once, four ties cut Smithsonian-2's wing root into
+  three pieces, and every tie was taken back with them. Now each tie is
+  kept only if the model is in no more pieces after it (`_lay_across`,
+  `Laid.pieces`), and the ties come in weighed rounds
+  (`PROP_ROUNDS` 4, `_propped`): a round is kept where fewer joints are
+  past load, or as many nearer it (`_past`). Smithsonian-2 is held by
+  seven parts laid across in three rounds, no pillar, 98.86% of it in a
+  part (`pre261` 97.22%).
+- **A tie is never laid again by a later round.** The fox's head, 146
+  parts, hangs from its neck on one stud at 11.06 times its load. The
+  first round ties it there, and the weak joint moves a plate up the
+  column the head hangs from: two joints at 3.09. The second round laid
+  the first's tie again for them, and the head hung on one stud again.
+  What a round kept is now held fast (`Laid.fixed`, by `_key_of`): the fox
+  is held in two rounds, two checks of 1.2 to 1.5 s each.
+- **The ties come before the joint lay again,** which runs only for what
+  they leave. Over the fourteen the ties leave nothing, so no model lays
+  again about a joint: the fox's lay again (5.0 s laying, 5.2 s mending in
+  the twenty-fourth round) is gone.
+- **Inside is the outline with a cell either way,** as the bench counts
+  it. Kept to the model's own cells, the objaverse scene's mend laid 147
+  parts across its joints where `pre261` lays 205, and its share in a
+  part fell from 98.17% to 97.82%; now 202, and 98.18%.
+
+#### The numbers
+
+The arm judged by the picture is `c4` (`06070999`).
+
+| Bar | Result |
+| --- | --- |
+| Judge preferred beyond A/A, no model under 6/16 | **FAIL**: 0.812 (0.679 to 0.929) on 224, clear of the A/A's 0.473; the fox 0.312 (5 of 16), the benchy 0.375, the bunny 0.625, the objaverse scene and the teapot 0.688; Smithsonian-2, the figure, the truck, Smithsonian-1 and Spot 1.000 |
+| No joint past load | pass: none on the fourteen |
+| No part outside the source's outline | pass: 0 on the fourteen (`pre261` 6) |
+| 98% or more in a part, one piece | pass: 98.18% (the objaverse scene) or more, one piece each |
+| The truck's both mirrors | pass |
+| No hole `pre261` lacks (`outline.py`) | **FAIL** on 7, as the twenty-fourth round: the armadillo's foot (7 cells), Bob (5), the figure's bottom row (5), the truck (4), Smithsonian-1 (4), Spot's top row (5), the toy car's flank top (6) |
+| Time 1.15x or less, same-moment pair | **FAIL**: the fox 1.18x and 1.30x (two pairs), the armadillo 1.29x, the truck 1.30x; the toy car 1.06x, the avocado 0.99x, Smithsonian-2 0.93x, the bunny 0.90x (load 79 to 114) |
+| `brickify_probe` | **FAIL** 1: the sphere bridges 51.5% of its seams, the bar 51.9% (`pre261` 52.7%) |
+| Other probes | pass: the twelve of `probes.sh` beside it, 0 FAIL |
+| Parts | 0.940x (Smithsonian-2) to 1.049x (the truck) `pre261` |
+| Python suite | pass: 2,421 passed, 0 failed |
+
+**The fox's 5 of 16.** Every verdict against it names two grey patches
+on its white chest (the underside of its muzzle, in shade) and an orange
+block sticking out under its chin; those for it, its orange muzzle where
+`pre261`'s is a stack of white plates. Both are in the twenty-fourth
+round's `b2` fox, which the judge gave 9 of 16: the two renders differ
+in 919 and 1,744 of a million pixels. It is the muzzle's lay, not the
+ties, and the judge near even on it.
+
+**Where the time goes.** The fox: its two tie rounds are two whole-model
+checks (about 2.8 s of its 12.9, `pre261` 9.9). The armadillo lays three
+times (`relays` 2: the cubes beside a piece cut off refused and laid
+again), its shells in 14.9 s against 10.7. The truck lays its shells in
+17.2 s against 5.1.
+
+#### What is left
+
+- **The fox's column.** Each tie moves the head's weak joint a plate up,
+  so each is a round and a check. Weigh the joints above a tie from the
+  room's own studs, and tie the column in one round.
+- **The fox's muzzle:** the orange plate under its chin and the shade
+  under the white muzzle.
+- **The armadillo's relays and the truck's shells,** as the twenty-fourth
+  round left them.
+- **The outline's holes** and **the sphere's seams,** as the twenty-fourth
+  round left them.
+
 ### Proof
+
+The twenty-fifth round's runs (`snot25`, 2026-11-28; NO-GO), all in
+`bench/results/snot25-2026-11-28`, from locked snapshots: `snot25c4`
+(`06070999`, `c4`, which drew and judged its own pictures), `snot25c3`
+(`4855c9ce`, the ties inside without the fixed rounds), `snot25t4` (the
+traces) and `snot25b` (`pre261`, `e39a94a0`, with the bench's `under`, for
+`quick/base2` and the same-moment pairs).
+
+- **The fourteen at 48 studs** (`scripts/quick.sh`), measured by
+  `scripts/measure.sh` into `judge/c4/` (`table4.txt`, `outline.txt`,
+  `colour.txt`); `scripts/under.py base2 c3 c4` puts the parts outside,
+  the joints past load, coverage and pieces side by side.
+- **The same-moment pairs** (`scripts/pair.sh`, `quick/pa_c4` and
+  `quick/pb_c4`, the fox again in `quick/pa_f2` and `quick/pb_f2`).
+- **The renders and the judge** (`views/c4`, `judge/c4_both.txt`, every
+  verdict in `judge/c4/judge_c4.json` and `judge/c42/judge_c42.json`),
+  against the twenty-first round's pictures of `pre261`; each model's
+  two views beside `pre261`'s in `side/` (`scripts/side.py`), the fox's
+  chest beside the twenty-fourth round's in `side24/`.
+- **Traces** (`quick/t2` to `quick/t7`): the fox's tie rounds and the
+  joints each one ties.
+- **Probes** (`probes_c4/`) and **the Python suite** (`minitest_c4.log`).
 
 The twenty-fourth round's runs (`snot24`, 2026-11-28; NO-GO), all in
 `bench/results/snot24-2026-11-28`, from locked snapshots: `snot24c`
