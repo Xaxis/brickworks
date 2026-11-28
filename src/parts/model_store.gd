@@ -776,6 +776,9 @@ func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, fo
 	var wanted: bool = file.ticket == ticket and file.saving == 0
 	file.lock.unlock()
 	if not wanted:
+		# Made again once it may be: dropped while a Save of the same name
+		# was made, the autosave stayed without the edit until the next one.
+		out["edited"] = true
 		return out
 	if not emptied and not _has_parts(text) and FileAccess.file_exists(path) \
 			and _count_bricks(path) > 0:
