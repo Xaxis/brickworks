@@ -2413,6 +2413,8 @@ void main() {
 				// full weight lit everything under a windscreen twice.
 				continue;
 			}
+			// Out of the clear part: met again, it is gone through afresh.
+			glass_body = 0xFFFFFFFFu;
 #ifdef PHOTO
 			// The mirrored way has found the model: lit as any bounce is.
 			floor_mirror = false;

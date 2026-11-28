@@ -3696,6 +3696,64 @@ edge (38 of 255); its windscreen (3823) is the same within 0.15 degree everywher
 its frame, whose six corners turn 12.2 degrees (its faces there weigh differently by area and by
 angle; true_normals had left it as it was, past its 12 degree bound).
 
+## 5am. Plastic as it photographs: one colour table, clear parts by thickness (photoreal37)
+
+photoreal36's judge named, on the render alone, "clean plastic" 75 times, "idealised refraction"
+37 and "no shadow" 34 (mostly the clear round brick), "saturated colour" 37 (the green plate); the
+lead saw black read navy beside its photograph and clear parts far too saturated, casting no
+shadow. This round measured each colour first, then moved the material, never a test part.
+
+**Measured** (pre261 53288c4a2 at draw 21 beside each photograph as the judge is shown it, Oklab;
+`scripts/measure37.py`, `measure_base_d21.txt` in the results; close-ups by their faces split at
+the median into lit and shaded halves, sets by colour class, the lightest and darkest 30%):
+
+| colour | where | photograph L, C, hue | pre261 L, C, hue |
+| --- | --- | --- | --- |
+| green | three 2x2's top, lit | 0.547, 0.171, 145 | 0.629, 0.211, 143 |
+| green | green plate's top, shaded | 0.511, 0.153, 147 | 0.490, 0.167, 143 |
+| blue | three 2x2's top, lit | 0.533, 0.175, 255 | 0.601, 0.182, 253 |
+| red | three 2x2's top, lit | 0.567, 0.232, 28 | 0.580, 0.238, 29 |
+| yellow | 6512, lit | 0.829, 0.143, 94 | 0.915, 0.192, 105 |
+| black | 6512, lit (a, b) | 0.314 (-0.000, +0.003) | 0.310 (-0.003, +0.014) |
+| trans yellow | 6660's lights, G/R of sRGB, median | 0.86 | 0.70 |
+
+Green and blue were a tenth too light and green a fifth too saturated; red was right; yellow too
+green and too saturated; black's lightness right and its hue blue (b +0.014 against +0.003). The
+black 2x4's navy studs are mostly the window's blue sky mirrored, not the albedo. The trans round's
+photograph is a dark, aged teal on a cut-out (L 0.41 against our 0.83): not fitted to. The
+windscreens (trans light blue) already sat within 0.01 of their photographs' chroma.
+
+**Colour** (`src/render/plastic_colour.gd`, `PlasticColour.ALBEDO`): one table of linear albedos
+keyed by the palette's sRGB, black, red, green, blue, yellow and white, each moved by photograph
+over render per channel with the camera's linear saturation undone (`scripts/fit37.py`), green and
+blue about four fifths of the way the fit asked, as one draw's faces are one measure. It replaces
+the tracer's own `PathTracer.PRODUCT_ALBEDO` (5g), which only Best read. Now `BrickWorld` draws
+the product look's copy of the model in it (`_shown_colour` when `product`), so Fast and Good on
+the card's raster and Best, desktop and browser, all draw the same plastic; the window look keeps
+the palette. The Cycles reference (`tools/photoreal/cycles/render.py FITTED`) holds the same
+numbers, and `tests/test_plastic_colour.py` fails if the two differ.
+
+**Clear plastic** (`path_tracer.glsl`):
+- *By thickness, not one exponential a channel* (`glass_kept`): a dye takes its own band of the
+  spectrum, and a camera's channel is wide, so in a thick part the band is gone in a few
+  millimetres while the rest of the channel passes. Light keeps the part f of a channel the dye
+  does not take and exp(-d / `GLASS_BAND`, 4 LDU) of the rest, the palette's colour at
+  `GLASS_DEPTH` (8 LDU, as before); a channel darker than that band alone leaves has its own
+  exponential. A thin pane is about as it was; a thick body stays its hue, where one exponential
+  a channel turned a trans-yellow plate amber, a windscreen's edge deep teal and a clear round
+  brick deep cyan. The depth runs on across one part's walls.
+- *A shadow through it* (`through_masked`, `glass_crossing`): each face a shadow ray crosses
+  keeps 1 - Schlick of the light (polycarbonate, `GLASS_INDEX` 1.585), and leaving, past the
+  critical angle the face it went in at bent it to, none: a clear part's shadow is coloured and
+  light where light went straight through, dark at its rims, where a photograph's is. It was
+  absorption alone, so a clear part cast almost none.
+- *Rough refraction*: each crossing bends about a GGX normal of roughness `GLASS_ROUGH` 0.12,
+  so what is seen through a moulded face is a little soft; the reflection stays sharp.
+- *Counted once*: past a clear part after a bounce, the light the path finds is weighed as any a
+  bounce finds. The path marked itself "sharp" at every clear face, so light that `direct()`
+  had already taken through the part was added again at full weight: everything under a
+  windscreen was lit about twice, and tinted twice over (6660's cab floor a deep cyan).
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
