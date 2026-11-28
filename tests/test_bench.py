@@ -708,6 +708,33 @@ def test_pair_counts_only_designs_drawn_faced(tmp_path, monkeypatch):
     assert got[0][2] == 12
 
 
+def test_the_kept_base_names_every_arm_it_pools_and_the_commit_each_was_made_on():
+    from bench import realset
+    base = realset.kept_base()
+    arms = [one.partition("@")[0] for one in base["label"].split("+")]
+    # Every arm the label pools says the code it was made on, and nothing else is listed.
+    assert sorted(arms) == sorted(base["made_on"]), (arms, base["made_on"])
+    assert base["commit"] in base["made_on"].values()
+    assert base["k"] >= 2 and len(base["subjects"]) == len(set(base["subjects"])) == 24
+    # The designer's paths are paths of this tree, so `kept --since` asks about real files.
+    for path in base["designer_paths"]:
+        assert (ROOT / path).exists(), path
+
+
+def test_pair_reads_the_kept_label_as_the_kept_bases_arms(tmp_path, monkeypatch):
+    import json as _json
+    from bench import realset
+    kept = tmp_path / "kept_base.json"
+    kept.write_text(_json.dumps({"label": "a1@2026-11-20+a2", "commit": "abc", "k": 2}))
+    monkeypatch.setattr(realset, "KEPT_BASE", kept)
+    monkeypatch.setattr(realset, "RESULTS", tmp_path)
+    got = realset._designs("kept", "2026-11-28")
+    assert got == [(tmp_path / "realset-2026-11-20-a1", "judged"),
+                   (tmp_path / "realset-2026-11-28-a2", "judged")], got
+    # Any other label is read as before.
+    assert realset._designs("a3", "2026-11-28") == [(tmp_path / "realset-2026-11-28-a3", "judged")]
+
+
 def test_a_design_is_turned_to_show_what_its_sets_front_view_shows(tmp_path, monkeypatch):
     import json as _json
     from bench import facing, realset

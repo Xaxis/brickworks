@@ -14,6 +14,8 @@
     python3 tools/bench/realset.py judge --arm m32 [--date D] [--per-order 4] [--into twin]
     python3 tools/bench/realset.py screen --label lev=ARM[@D] --label base=ARM[@D][+ARM@D]
                                        [--base base] [--draw 16] [--out FILE.txt]
+    python3 tools/bench/realset.py pair --label lev=ARM[+ARM...] --label base=kept --into DIR
+    python3 tools/bench/realset.py kept [--since REF]
     python3 tools/bench/realset.py run ... --via relay [--instructions none] [--no-claude-code]
 
 A half is 44 subjects; `--first 10` is the ten it had before 2026-10-19. On
@@ -2153,11 +2155,62 @@ def interval(a: dict[str, dict[str, list[float]]], b: dict | None = None, boot: 
             "verdicts": sum(len(o) for s in subjects for o in a[s].values())}
 
 
+# The kept base (design50). Most of what a round costs is designing its base again, though the
+# base is the designer the lever branched from, unchanged from one round to the next. So it is
+# designed once, four designs a subject, and kept (KEPT_BASE): the label its designs pool, the
+# commit they stand for, and the paths the designer is made of. `pair --label base=kept`
+# judges a lever against it; `kept --since REF` lists what changed the designer from the
+# commit to REF (a lever's branch point), and the base stands only while that is nothing.
+KEPT = "kept"
+KEPT_BASE = Path(__file__).resolve().parent / "kept_base.json"
+
+
+def kept_base() -> dict:
+    return json.loads(KEPT_BASE.read_text())
+
+
+def kept_since(ref: str) -> list[str]:
+    """The commits from the kept base's commit to `ref` that touch the designer's paths, one
+    line each: a lever branched at `ref` is judged against the kept base only when there are
+    none."""
+    base = kept_base()
+    said = subprocess.run(["git", "-C", str(ROOT), "log", "--oneline", f"{base['commit']}..{ref}",
+                           "--", *base["designer_paths"]], capture_output=True, text=True)
+    if said.returncode != 0:
+        raise SystemExit(f"kept: git log {base['commit']}..{ref}: {said.stderr.strip()}")
+    return [line for line in said.stdout.splitlines() if line.strip()]
+
+
+def kept_arm(args: argparse.Namespace) -> int:
+    """`kept`: the kept base, how many of its designs each subject has drawn faced, and with
+    --since, whether the designer has changed since."""
+    base = kept_base()
+    print(f"kept base: {base['what']}\n  commit {base['commit']}, {base['k']} designs a subject, "
+          f"label {base['label']}")
+    short = []
+    for number in base["subjects"]:
+        got = len(_pair_designs(KEPT, base["date"], number))
+        if got < base["k"]:
+            short.append(f"{number} {got}")
+    print(f"  {len(base['subjects']) - len(short)} of {len(base['subjects'])} subjects have all "
+          f"{base['k']}" + (f"; short: {', '.join(short)}" if short else ""))
+    if args.since:
+        changed = kept_since(args.since)
+        for line in changed:
+            print(f"  changed the designer since: {line}")
+        if changed:
+            print(f"  NOT the designer at {args.since}: design the base again")
+            return 1
+        print(f"  the designer at {args.since} is the kept base's")
+    return 1 if short else 0
+
+
 def _designs(spec: str, date: str) -> list[tuple[Path, str]]:
     """ARM[@DATE][/INTO] joined by '+': the arm folders a label pools, each with the folder its
-    fresh verdicts are in. Arms of one commit pooled give a subject more than one design."""
+    fresh verdicts are in. Arms of one commit pooled give a subject more than one design.
+    `kept` is the kept base's label (KEPT_BASE)."""
     out = []
-    for one in spec.split("+"):
+    for one in (kept_base()["label"] if spec == KEPT else spec).split("+"):
         one, _, into = one.partition("/")
         arm, _, when = one.partition("@")
         out.append((arm_dir(when or date, arm), into or "judged"))
@@ -2499,6 +2552,9 @@ def main(argv: list[str] | None = None) -> int:
     one_.add_argument("--first", type=int, default=0)
     one_.add_argument("--show", action="store_true",
                       help="names and briefs (never for proof while building the tool)")
+    kept_ = sub.add_parser("kept", help="the kept base: its designs, and whether it still stands")
+    kept_.add_argument("--since", default="", help="a lever's branch point: has the designer "
+                       "changed since the kept base's commit?")
     for name in ("run", "one", "calibrate", "report", "compare", "audit", "reach", "judge", "screen",
                  "face", "pair"):
         p = sub.add_parser(name)
@@ -2519,7 +2575,7 @@ def main(argv: list[str] | None = None) -> int:
         if name == "pair":
             p.add_argument("--label", action="append", required=True,
                            help="lev=ARM[@DATE][+ARM...] and base=...: each label's designs, "
-                           "arms of one code pooled")
+                           "arms of one code pooled; base=kept is the kept base (kept_base.json)")
             p.add_argument("--into", required=True, help="a folder for the verdicts, a subject a "
                            "folder inside it")
             p.add_argument("--per-order", type=int, default=2,
@@ -2572,6 +2628,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.what == "sample":
         return _show(args.which, args.show, args.first)
+    if args.what == "kept":
+        return kept_arm(args)
     if args.what in ("run", "one", "calibrate", "audit"):
         bench.classes_current()     # this tree draws, checks and audits every design
     if args.what in ("run", "one"):      # one: a single subject, as run starts it under heavy
