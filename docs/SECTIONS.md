@@ -70,7 +70,7 @@ one minus the offset. A part added or moved on its own while the section
 was out goes back by the offset. The whole section slid on while it is out
 (every part of it by one move, nothing else of the model with it) still
 goes back where it came from: its offset takes the slide, in the same undo
-(`Sections.follow_moved_whole`; up to sectfix, 2026-11-28, its home moved
+(`Assemblies.out_follow`; up to sectfix, 2026-11-28, its home moved
 with it, and 21016-1's Base slid up a brick was written into Middle). A
 turn of the whole, or a move of the model round it too, is a change of the
 model, and its home goes with it. Putting back is one more undo step.

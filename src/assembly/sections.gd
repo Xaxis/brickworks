@@ -1787,63 +1787,6 @@ func put_back(path: String, words_name: String = "") -> Dictionary:
 	return {"ok": true, "words": "put %s back" % name}
 
 
-## After history [param step]: a section broken out that it moved whole,
-## every part of it by one slide and nothing else of the model, as a person
-## moves the piece they work on somewhere clearer, still goes back where it
-## came from. Its record's offset takes the slide, in the same undo; its
-## parts' homes stay. Its homes followed the slide (BrickWorld.home_for: now
-## less the offset), so a Save wrote it moved and Put back landed it there:
-## 21016-1's Base slid up a brick was written into Middle, and could not go
-## back (sectrev2 N3). A part of it moved alone, a turn of the whole, or a
-## move of the model round it too is a change of the model: its homes go
-## with it. Called once each step of the history is made, as
-## Assemblies.lines_follow is (ModelStore.looks_follow_edit).
-static func follow_moved_whole(builder: Builder, step: Dictionary) -> void:
-	var world: BrickWorld = builder.world
-	if world == null or world.broken_out.is_empty() or _takes_out(step):
-		return
-	var moves: Dictionary = Assemblies.moves_in(builder, step)
-	if moves.is_empty():
-		return
-	var parts: Dictionary = world.out_parts()
-	for brick_id: int in moves:
-		if not parts.has(brick_id):
-			return
-	var how: Dictionary = {}     ## section -> its parts' one move, or null
-	for brick_id: int in parts:
-		if world.get_brick(brick_id) == null:
-			continue
-		var section: String = parts[brick_id]
-		var moved: Variant = moves.get(brick_id)
-		if moved == null:
-			how[section] = null
-		elif not how.has(section):
-			how[section] = moved
-		elif how[section] != null and not (how[section] as Transform3D).is_equal_approx(moved):
-			how[section] = null
-	var undo: Array = []
-	for section: String in how:
-		var by: Variant = how[section]
-		if by == null or not (by as Transform3D).basis.is_equal_approx(Basis.IDENTITY):
-			continue
-		var record: Dictionary = (world.broken_out[section] as Dictionary).duplicate()
-		record["offset"] = (record.get("offset", Vector3.ZERO) as Vector3) + (by as Transform3D).origin
-		undo.append({"undo": "sectionout", "path": section, "record": world.broken_out[section]})
-		world.broken_out[section] = record
-	if not undo.is_empty():
-		builder.extend_last(undo)
-
-
-## Whether history [param step] breaks a section out or puts one back.
-static func _takes_out(step: Dictionary) -> bool:
-	if str(step.get("undo", "")) == "sectionout":
-		return true
-	for inner: Variant in step.get("steps", []):
-		if inner is Dictionary and _takes_out(inner):
-			return true
-	return false
-
-
 ## Move bricks to [param targets] (id -> Transform3D) as one step of the
 ## history with [param state] (the sectionout step that undoes it), and set
 ## the section's record to [param record] (null: not out). None move when
