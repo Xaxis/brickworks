@@ -929,7 +929,8 @@ Read plainly:
   steep flanks. Strokes a whole LDU wide were read as "LE¢O".
 - **Clear parts absorb by thickness (Beer–Lambert).** The colour is lost
   over `GLASS_DEPTH`, 8 LDU, along the path inside, in place of a tint at
-  each face. A pane seen through both faces is no longer squared.
+  each face. A pane seen through both faces is no longer squared. (5am:
+  not one exponential a channel, `glass_kept`.)
 - **A soft area light without a crescent in the studs**: the tent's key.
 - **Variety without fireflies.** Each stud's logo is turned, offset,
   deepened and softened a hair by its own hash. A third of the studs
@@ -1035,7 +1036,7 @@ against 0.0% at +8; the blue 8.4% at +30 against 0.1% at +10. Two causes:
   each reflection bends a little, as a real part's do.
 
 **Form.** Red, green, blue and black take albedos fitted to the
-photographs (`PathTracer.PRODUCT_ALBEDO`): each face's light in the
+photographs (`PathTracer.PRODUCT_ALBEDO`, since 5am `PlasticColour.ALBEDO`): each face's light in the
 photograph, uncurved through `camera_curve` and with the camera's
 saturation undone, over the render's, times the albedo it was drawn
 with. Not a global saturation: each colour is moved only as far as

@@ -1415,16 +1415,62 @@ bool trace(vec3 from, vec3 way, float far, uint mask, uint flags) {
 	return hit.t >= 0.0;
 }
 
-// Clear plastic's absorption, per LDU, for the product look (photoreal2): a
-// part's colour is what light keeps after GLASS_DEPTH of it (two walls of a
-// brick, about 3 mm), and light keeps exp(-absorbed * distance) of itself
-// going through, so a thin pane is pale and a thick lens deep, as in a
-// photograph. Tinting at each face squared a pane's colour through its two
-// faces, and 6660's windscreen came out deep blue where it is pale.
+// Clear plastic's absorption for the product look (photoreal2, photoreal37):
+// a part's colour is what light keeps after GLASS_DEPTH of it (two walls of a
+// brick, about 3 mm), so a thin pane is paler than its colour and a thick
+// body deeper, as in a photograph. Tinting at each face squared a pane's
+// colour through its two faces, and 6660's windscreen came out deep blue
+// where it is pale.
+//
+// Not one exponential a channel (photoreal37). A dye takes its own band of
+// the spectrum and lets the rest by, and a camera's channel is wide: in a
+// thick part the dye's band is gone within a few millimetres while the rest
+// of the channel passes. Light keeps of a channel what the dye does not
+// take, f, and of the rest exp(-d / GLASS_BAND): f + (1 - f) exp(-d / band),
+// which is the palette's colour at GLASS_DEPTH. A channel darker than the
+// band alone leaves at that depth has no f and its own exponential. With
+// one exponential a channel, a trans-yellow 1 x 2 plate seen along its
+// length came out amber (G/R 0.70 against the photograph's 0.86 on 6660),
+// a windscreen's thick lower edge deep teal, and a clear round brick a deep
+// cyan: thickness compounded the hue, which a photograph's parts keep.
 const float GLASS_DEPTH = 8.0;
+const float GLASS_BAND = 4.0;
+// Polycarbonate's index, and so its reflectance face on: ((n - 1) / (n + 1))^2.
+const float GLASS_INDEX = 1.585;
+const float GLASS_F0 = 0.051;
+// A moulded clear part's faces are not optically flat: what is seen through
+// one is blurred a little (photoreal37; the GGX roughness of the face).
+const float GLASS_ROUGH = 0.12;
 
-vec3 absorbed(vec3 colour) {
-	return -log(clamp(colour, vec3(0.02), vec3(1.0))) / GLASS_DEPTH;
+// What a channel keeps of itself after [d] LDU in clear plastic of [colour].
+vec3 glass_kept(vec3 colour, float d) {
+	vec3 c = clamp(colour, vec3(1e-3), vec3(1.0));
+	float edge = exp(-GLASS_DEPTH / GLASS_BAND);
+	vec3 band = step(vec3(edge), c);
+	vec3 kept = band * (c - vec3(edge)) / (1.0 - edge);
+	vec3 rate = mix(-log(c) / GLASS_DEPTH, vec3(1.0 / GLASS_BAND), band);
+	return kept + (vec3(1.0) - kept) * exp(-rate * d);
+}
+
+// What light keeps going on from [d] to [d] + [t] LDU in it.
+vec3 glass_more(vec3 colour, float d, float t) {
+	return glass_kept(colour, d + t) / max(glass_kept(colour, d), vec3(1e-6));
+}
+
+// Of light crossing a clear part's face at [c] (the cosine on the side it
+// comes from), what goes through (Schlick); going out, past the critical
+// angle, none.
+float glass_crossing(float c, bool leaving) {
+	float cosine = clamp(c, 0.0, 1.0);
+	if (leaving) {
+		float sine = GLASS_INDEX * sqrt(max(1.0 - cosine * cosine, 0.0));
+		if (sine >= 1.0) {
+			return 0.0;
+		}
+		cosine = sqrt(1.0 - sine * sine);
+	}
+	float m = 1.0 - cosine;
+	return 1.0 - (GLASS_F0 + (1.0 - GLASS_F0) * m * m * m * m * m);
 }
 
 // How much light gets through from a point towards a light [far] away:
@@ -1441,16 +1487,38 @@ vec3 through_masked(vec3 from, vec3 way, float far, uint solid) {
 	vec3 at = from;
 	float left = far;
 	// The product look's clear plastic darkens light by how far it goes
-	// through it (absorbed()): the faces met go in, out, in, out.
+	// through it (glass_kept()): the faces met go in, out, in, out. Each face
+	// reflects some of it away, most at a glance, and light that would leave
+	// past the critical angle (as the face it went in at bent it) is kept in
+	// (photoreal37): a clear part's shadow is coloured, light where the light
+	// went straight through its faces and dark at its rim, where a
+	// photograph's is, not missing.
 	bool within = false;
+	float depth = 0.0;
+	uint body = 0xFFFFFFFFu;
+	vec3 inside_way = way;
 	for (int n = 0; n < 8; n++) {
 		if (!trace(at, way, left, MASK_GLASS, gl_RayFlagsOpaqueEXT)) {
 			return let;
 		}
 		Instance glass = instances[hit.instance];
 		if (scene.look.x > 0.5) {
+			vec3 face = normalize(hit.normal);
+			if (dot(face, way) > 0.0) {
+				face = -face;
+			}
 			if (within) {
-				let *= exp(-absorbed(glass.colour.rgb) * hit.t);
+				let *= glass_more(glass.colour.rgb, depth, hit.t);
+				depth += hit.t;
+				let *= glass_crossing(abs(dot(inside_way, face)), true);
+			} else {
+				if (hit.instance != body) {
+					depth = 0.0;
+					body = hit.instance;
+				}
+				let *= glass_crossing(abs(dot(way, face)), false);
+				vec3 bent = refract(way, face, 1.0 / GLASS_INDEX);
+				inside_way = dot(bent, bent) > 1e-6 ? normalize(bent) : way;
 			}
 			within = !within;
 		} else {
@@ -2139,7 +2207,11 @@ void main() {
 		// Inside clear plastic (the product look bends the path at each of
 		// its surfaces): which way the next surface bends it.
 		bool inside = false;
-		vec3 absorb = vec3(0.0);
+		// The clear part it is in, its colour, and how far it has gone
+		// through it (glass_kept()).
+		uint glass_body = 0xFFFFFFFFu;
+		vec3 glass_colour = vec3(1.0);
+		float glass_depth = 0.0;
 		int bounces = 0;
 		vec4 first = vec4(0.0, 0.0, 0.0, 4.0);
 		bool met = false;
@@ -2193,7 +2265,8 @@ void main() {
 #endif
 			if (inside) {
 				// Through the clear plastic it went in at.
-				carried *= exp(-absorb * hit.t);
+				carried *= glass_more(glass_colour, glass_depth, hit.t);
+				glass_depth += hit.t;
 			}
 			vec3 at = from + way * hit.t;
 			vec3 v = -way;
@@ -2301,19 +2374,28 @@ void main() {
 					radiance += carried * thing.colour.rgb * scene.lamp_info.y;
 				}
 				// The product look's clear plastic absorbs as the path goes
-				// through it (absorbed()), not at its faces.
+				// through it (glass_kept()), not at its faces.
 				carried *= (scene.look.x > 0.5 ? vec3(1.0) : tint) * (1.0 - f);
 				from = at - ng * 0.02;
 				if (scene.look.x > 0.5) {
-					if (!inside) {
-						absorb = absorbed(thing.colour.rgb);
+					if (!inside && hit.instance != glass_body) {
+						glass_body = hit.instance;
+						glass_colour = thing.colour.rgb;
+						glass_depth = 0.0;
 					}
-					// Polycarbonate (index about 1.585) bends the path going in
-					// and back coming out, so what is behind a clear part is
-					// seen through it displaced and its walls fold the light, as
-					// a photograph of one shows; past the critical angle it is
-					// reflected inside.
-					vec3 bent = refract(way, n, inside ? 1.585 : 1.0 / 1.585);
+					// Polycarbonate (GLASS_INDEX) bends the path going in and
+					// back coming out, so what is behind a clear part is seen
+					// through it displaced and its walls fold the light, as a
+					// photograph of one shows; past the critical angle it is
+					// reflected inside. Each crossing at a face a little rough
+					// (GLASS_ROUGH, photoreal37), as a moulded face is: the
+					// edges seen through a clear part were razor sharp.
+					float eta = inside ? GLASS_INDEX : 1.0 / GLASS_INDEX;
+					vec3 h = ggx_normal(n, v, GLASS_ROUGH * GLASS_ROUGH, rand2());
+					vec3 bent = refract(way, h, eta);
+					if (dot(bent, bent) < 1e-6 || dot(bent, ng) >= 0.0) {
+						bent = refract(way, n, eta);
+					}
 					if (dot(bent, bent) < 1e-6) {
 						way = reflect(way, n);
 						from = at + ng * 0.02;
@@ -2325,7 +2407,10 @@ void main() {
 				if (straight) {
 					covered = max(covered, 1.0 - min(tint.r, min(tint.g, tint.b)) * (1.0 - covered));
 				}
-				sharp = true;
+				// Light found past a clear part after a bounce is weighed as any
+				// the bounce finds (photoreal37): direct() takes the same light
+				// through the part (through_masked), and counting it again at
+				// full weight lit everything under a windscreen twice.
 				continue;
 			}
 #ifdef PHOTO
