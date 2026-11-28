@@ -2014,12 +2014,13 @@ static func build(mesh: MeshFile, options: Options, checker: Assistant,
 		var weighed: Balance.Report = other.get("report", {}).get("balance")
 		var better: bool = weighed != null and weighed.over < balance.over \
 			and float(other["report"]["coverage"]) >= float(report["coverage"]) - 0.005
-		# What the lay again came to, kept or not, for the bench to say.
+		# What the lay again came to, kept or not, and where its time went,
+		# for the bench to say.
 		tried.append({"near": near.size(), "over_before": balance.over,
 			"over": weighed.over if weighed != null else -1,
 			"coverage_before": float(report["coverage"]),
 			"coverage": float(other["report"]["coverage"]) if other.has("report") else -1.0,
-			"kept": better})
+			"kept": better, "ms": other.get("spent", {})})
 		if not better:
 			# The cubes the bench reads (Shapes.last's "cubes_kept") are the
 			# build kept, and so is the lay laid again from.
@@ -2167,7 +2168,13 @@ static func _refused_about(near: Array[Vector3i], shape: Dictionary, report: Dic
 	asked["refused"] = refused
 	asked["_prior"] = prior
 	var trouble: Array = []
+	# Where its time goes, for the bench (round twenty-four: the fox's lay
+	# again was 13.9 s of its 35.4 and nothing said which step).
+	var spent: Dictionary = {}
+	var clock: int = Time.get_ticks_msec()
 	var made: Array = Shapes.lay(asked, trouble, checker.library)
+	spent["lay"] = Time.get_ticks_msec() - clock
+	spent["shells_reused"] = int(Shapes.last.get("trials_reused", 0))
 	if made.is_empty():
 		return {}
 	var again: Assistant.Model = _model_of(made, name, checker)
@@ -2178,7 +2185,12 @@ static func _refused_about(near: Array[Vector3i], shape: Dictionary, report: Dic
 		stand = lay_stand(again, stand["rect"], str(stand["why"]), checker, options.smooth,
 			grid.stand_colour)
 		stand["lift"] = lift
-	var checked: Dictionary = _propped(again, checker, mend(again, checker, progress))
+	clock = Time.get_ticks_msec()
+	var mended: Dictionary = mend(again, checker, progress)
+	spent["mend"] = Time.get_ticks_msec() - clock
+	clock = Time.get_ticks_msec()
+	var checked: Dictionary = _propped(again, checker, mended)
+	spent["props"] = Time.get_ticks_msec() - clock
 	recoloured += made_colours(again, options, checker.library)
 	# A model of its own, not the first mended again: what the first's mend
 	# left out or mended is not this one's (counted twice, the fox at 48 studs
@@ -2197,7 +2209,7 @@ static func _refused_about(near: Array[Vector3i], shape: Dictionary, report: Dic
 		count += one
 	out["coverage"] = float(count) / float(maxi(grid.cells, 1))
 	out["lost"] = _lost(grid, covered)
-	return {"model": again, "report": out}
+	return {"model": again, "report": out, "spent": spent}
 
 
 
