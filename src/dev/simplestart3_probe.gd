@@ -1,6 +1,6 @@
-## simplestart3: the example car is untouched only while nothing at all has
-## come into the world since it opened (ModelStore._still_shipped), whatever
-## the history says. carreview's attacks, every one also judged by New
+## simplestart3: the example car is untouched only while Save would write it
+## as it ships (ModelStore.as_shipped, simplestart4), whatever the history
+## says. carreview's attacks, every one also judged by New
 ## (ModelStore.has_unsaved_work, the same answer as the rule), and those
 ## carreview did not drive (its N2). Headless (a CPU slot), a phone's layout;
 ## --desktop for a desktop's.
@@ -25,7 +25,7 @@
 ##             guest's parts is somebody's (New asks, the parts back).
 ##   own       the person's own file painted, then a session begun and ended
 ##             (Together's forget_history): New asks before the paint goes
-##             (ModelStore._opened_at, the same stamp as the car's).
+##             (steps forgotten over a model mark it changed, ModelStore.forgot).
 ##   together, mcp, person, bytes   carreview_probe's.
 ## Every touch whose Save would write other than the car: the rule says
 ## touched, New asks, the autosave holds it, Simple keeps it or asks.
@@ -279,7 +279,7 @@ func _case_reopen() -> void:
 
 
 ## The sibling of the car's rule in New's other early answer, a model as it
-## was opened (ModelStore._opened_at): a part painted is in the history,
+## was opened (ModelStore._opened_whole): a part painted is in the history,
 ## and Together.start forgets the history, so nothing to undo said the file
 ## was as it opened and New put the paint away without a word.
 func _case_own() -> void:

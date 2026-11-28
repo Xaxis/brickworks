@@ -1461,10 +1461,13 @@ func _simple_over_example() -> void:
 ## Whether the model on the baseplate is the example car a first visit is
 ## shown, untouched: the one rule, read here by everything that treats the
 ## car as nobody's. The app opened it itself and nothing has replaced it
-## ([member _sample_untouched]); nothing a person or a session did is in it
-## or about it (ModelStore.as_shipped: no edit, nothing to undo or redo, no
-## name typed, no view, light or program kept, nothing lifted, laid whole);
-## and no shared model is being looked at. Its readers: Simple's own plate
+## ([member _sample_untouched]); it is the car as it ships, by what Save
+## would write of it (ModelStore.as_shipped: the car's file byte for byte,
+## so no part, step, cut, light, view, program or name changed by anyone,
+## and nothing to undo or redo, nothing in hand); and no shared model is
+## being looked at. Never by counting what happened to it: a guest's parts
+## left nothing to undo, and a part lifted and put back marked a change
+## that changed nothing (carreview, carrev2). Its readers: Simple's own plate
 ## over it, Start in Simple offered over it alone, the autosave never
 ## writing it, a design or a copy taking its place, the account's newest
 ## model opened in its place, Claude's tab holding no work, Build your first
@@ -7120,6 +7123,10 @@ func _build_ui() -> void:
 	# meanwhile put the session's model away for an empty plate (F6). An
 	# open refused before anything is destroyed leaves the car, flag and all.
 	_world.cleared.connect(func() -> void: _sample_untouched = false)
+	# Steps forgotten over the model as it stands, whoever forgets them (a
+	# Build together session as it starts and ends), leave what they did in
+	# it with nothing to undo: the model is changed (ModelStore.forgot).
+	_builder.forgot_hook = _store.forgot
 	# A drive undone or redone takes what landed after it was kept with it.
 	_builder.motions_hook = _store._follow_motions
 	# And what landed once a sequence played as one step let it.

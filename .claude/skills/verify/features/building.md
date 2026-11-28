@@ -2,7 +2,7 @@
 
 Pointing at a stud and getting a brick there, selecting several, taking it back.
 
-<!-- covers: scene:main, ui:place and remove, ui:box select, ui:selection outline, cli:selection outline in a browser, ui:the hover drawn at the device's pace, ui:selection edits, ui:undo and redo, ui:copy paste and duplicate, ui:patterns, ui:move and turn a selection, ui:select by colour part or connection, ui:hide and show only, ui:menus and toolbar, ui:the app menu, cli:app menu probe, cli:app menu in a browser, cli:submenus probe, cli:submenus in a browser, ui:one header in every mode, cli:appchrome probe, ui:tooltips let clicks through, ui:tool modes, ui:properties panel, ui:properties under the bin, ui:status bar, ui:model size and weight, ui:accessibility, ui:snap and turn step, ui:lock parts, ui:stud grid, ui:tour, ui:remembered layout, ui:assistant on or off, cli:no AI in a browser, ui:interface languages, cli:languages probe, ui:replace part, ui:undo history, ui:mirror a selection, ui:place under a part and on side studs, ui:snap onto a joint, ui:ball joints by hand, ui:on by the joint it was picked up by, ui:a pose that holds its own weight, ui:swing on a hinge, ui:typed place and hinge, cli:off-grid probe, cli:placing probe, cli:placing in a browser, ui:hoses and chains by hand, cli:hoses and chains by hand in a browser, ui:bands and springs by hand, cli:springs probe, ui:sub-assemblies, ui:model tree, ui:sections, lib:sections suggested, cli:sections in a browser, ui:measure, ui:docked panels, ui:what the app is busy with, ui:floor, cli:floor in a browser, cli:build a real set by hand in a browser, ui:grab and move on a joint, lib:rigid bodies and joints, lib:moving a body on its joint, cli:grab in a browser, lib:moving a chain of joints, lib:closed loops of joints, lib:racks and their pinions, lib:worms hold their gears, lib:linear actuators, lib:a model that tips falls, lib:swinging on a free joint, lib:coasting when flung, lib:hoses follow a grab, cli:the builder's frames after a change, ui:gears put in mesh by hand, ui:train tracks end to end, ui:meet on hinges, ui:type a number while moving, cli:typed moves probe, ui:find a command, cli:palette probe, cli:first build probe, cli:palette in a browser, ui:connect by a point, cli:connect probe, ui:handles on the selection, cli:handles probe, cli:set walk probe, ui:split and merge parts, cli:splitmerge probe, ui:a dragged part carries what rests on it, cli:carryrest probe, ui:measure and handles by finger, cli:fingertools probe, ui:more's first rows and adding to a selection by finger, cli:smalls2 probe, ui:find and replace everywhere, cli:swapfind probe, cli:swapfind phone probe, ui:copies follow only where a person could, cli:followfix probe, cli:wingplace probe, cli:room steady probe, ui:rare lots swapped for common ones, ui:a model rebuilt from what you own, cli:rareswap probe, cli:ownswap probe, cli:rsreview probe, cli:rsreview phone probe, ui:finish the surfaces, cli:finishpass probe, cli:fpfix probe, cli:fpjudge probe, cli:seatswap probe, cli:smalls9 probe, cli:grabselect probe, ui:edit at a step, cli:stepedit probe, cli:stepreview probe, cli:paste from another tab, cli:pastereview probe, cli:pastereview flow, cli:simgrab probe, cli:wide150 probe, cli:studio words probe, ui:simple's controls swapped in live, cli:simple_switch probe, ui:simple mode, cli:simplep1 probe, cli:simple2 probe, cli:simple3 probe, cli:simplereview3 probe, cli:simple4 probe, cli:simplereview4 probe, cli:simplesides probe, cli:simplestart probe, cli:simplesave probe, cli:simplestart2 probe, cli:carreview probe, cli:simplestart3 probe -->
+<!-- covers: scene:main, ui:place and remove, ui:box select, ui:selection outline, cli:selection outline in a browser, ui:the hover drawn at the device's pace, ui:selection edits, ui:undo and redo, ui:copy paste and duplicate, ui:patterns, ui:move and turn a selection, ui:select by colour part or connection, ui:hide and show only, ui:menus and toolbar, ui:the app menu, cli:app menu probe, cli:app menu in a browser, cli:submenus probe, cli:submenus in a browser, ui:one header in every mode, cli:appchrome probe, ui:tooltips let clicks through, ui:tool modes, ui:properties panel, ui:properties under the bin, ui:status bar, ui:model size and weight, ui:accessibility, ui:snap and turn step, ui:lock parts, ui:stud grid, ui:tour, ui:remembered layout, ui:assistant on or off, cli:no AI in a browser, ui:interface languages, cli:languages probe, ui:replace part, ui:undo history, ui:mirror a selection, ui:place under a part and on side studs, ui:snap onto a joint, ui:ball joints by hand, ui:on by the joint it was picked up by, ui:a pose that holds its own weight, ui:swing on a hinge, ui:typed place and hinge, cli:off-grid probe, cli:placing probe, cli:placing in a browser, ui:hoses and chains by hand, cli:hoses and chains by hand in a browser, ui:bands and springs by hand, cli:springs probe, ui:sub-assemblies, ui:model tree, ui:sections, lib:sections suggested, cli:sections in a browser, ui:measure, ui:docked panels, ui:what the app is busy with, ui:floor, cli:floor in a browser, cli:build a real set by hand in a browser, ui:grab and move on a joint, lib:rigid bodies and joints, lib:moving a body on its joint, cli:grab in a browser, lib:moving a chain of joints, lib:closed loops of joints, lib:racks and their pinions, lib:worms hold their gears, lib:linear actuators, lib:a model that tips falls, lib:swinging on a free joint, lib:coasting when flung, lib:hoses follow a grab, cli:the builder's frames after a change, ui:gears put in mesh by hand, ui:train tracks end to end, ui:meet on hinges, ui:type a number while moving, cli:typed moves probe, ui:find a command, cli:palette probe, cli:first build probe, cli:palette in a browser, ui:connect by a point, cli:connect probe, ui:handles on the selection, cli:handles probe, cli:set walk probe, ui:split and merge parts, cli:splitmerge probe, ui:a dragged part carries what rests on it, cli:carryrest probe, ui:measure and handles by finger, cli:fingertools probe, ui:more's first rows and adding to a selection by finger, cli:smalls2 probe, ui:find and replace everywhere, cli:swapfind probe, cli:swapfind phone probe, ui:copies follow only where a person could, cli:followfix probe, cli:wingplace probe, cli:room steady probe, ui:rare lots swapped for common ones, ui:a model rebuilt from what you own, cli:rareswap probe, cli:ownswap probe, cli:rsreview probe, cli:rsreview phone probe, ui:finish the surfaces, cli:finishpass probe, cli:fpfix probe, cli:fpjudge probe, cli:seatswap probe, cli:smalls9 probe, cli:grabselect probe, ui:edit at a step, cli:stepedit probe, cli:stepreview probe, cli:paste from another tab, cli:pastereview probe, cli:pastereview flow, cli:simgrab probe, cli:wide150 probe, cli:studio words probe, ui:simple's controls swapped in live, cli:simple_switch probe, ui:simple mode, cli:simplep1 probe, cli:simple2 probe, cli:simple3 probe, cli:simplereview3 probe, cli:simple4 probe, cli:simplereview4 probe, cli:simplesides probe, cli:simplestart probe, cli:simplesave probe, cli:simplestart2 probe, cli:carreview probe, cli:simplestart3 probe, cli:carrev2 probe, cli:simplestart4 probe -->
 
 ## Sub-features
 
@@ -4358,18 +4358,22 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   of appwalk2): one rule, `Main.car_untouched()`. It is true while the first
   visit's flag (`_sample_untouched`, cleared on `BrickWorld.cleared`, so at
   the moment an open replaces the world, not when it says opened) holds,
-  no saved view is up (`_viewing`), and `ModelStore.as_shipped()` holds: an
-  example with nothing come into the world since it opened
-  (`ModelStore._still_shipped`: the world's generation and `BrickWorld.outside`
-  as `_ship_now` stamped them at the example's open, simplestart3; a Together
-  guest's parts, a session's or the chat's tool, a paste, a floor, a restore
-  and every edit move one), its title the one it opened with, nothing to undo
-  or redo, nothing unsaved (parts, lights, programs, views, steps).
-  `has_unsaved_work`'s example clause asks the same stamp, so New asks over a
-  car a guest built on; and its clause for a model as it was opened asks
-  `_opened_at`, the same stamp taken as any open ends, so a file of the
-  person's painted and then a session begun (its history forgotten) is
-  unsaved work too. Simple's start, `_make_room`,
+  no saved view is up (`_viewing`), and `ModelStore.as_shipped()` holds, by
+  content (simplestart4): the example opened from `first_visit_example`
+  (`_example_file`), and what Save would write of it now (`saved_text`, every
+  line the file keeps: parts, steps, cut, lights, views, program, floor, name)
+  is that file byte for byte (`_writes_as_shipped`, worked out again only when
+  the world's generation or revision, `BrickWorld.paths_written`, the title,
+  `_said_now()`, the parts on their way or the floor's plates moved; 61 parts,
+  15 ms headless), with nothing to undo or redo and nothing in hand. Never by
+  counting what happened: simplestart2/3's `[generation, outside]` stamps went
+  (carrev2 F1-F3). `has_unsaved_work` asks the same of the car; another
+  example and a model as it was opened keep pre261's clauses
+  (`_opened_whole`), each also false once steps Undo could take back were
+  forgotten over the model (`Builder.forgot_hook` -> `ModelStore.forgot`:
+  `_forgot_in` is the world's generation, and the store is touched), so a file
+  painted and then a session begun is unsaved work. A forget over an emptied
+  world (every open, Clear, a design, a mosaic) marks nothing. Simple's start, `_make_room`,
   the connector, opening another's model, Start in Simple's offer
   (`_offer_simple`, first visit only, never over a saved model) and First
   steps' room all read it. The autosave never writes the car untouched
@@ -4384,8 +4388,8 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   `tools/probe.sh simplestart2_probe -- --headless-ok`, `--desktop`;
   `--case=kept,autosave,oldsave,offer,refused`): a light placed or a program
   typed keeps the car in Simple, nothing asked; a view kept by its Save and
-  taken out again keeps it too (something came in, simplestart3), a light set
-  past the store and taken out gives Simple's plate; the autosave holds nothing for the car
+  taken out again, and a light set past the store and taken out, give
+  Simple's plate (the car as it ships, simplestart4); the autosave holds nothing for the car
   untouched or only turned, and holds the touched car (renamed, painted, a
   view kept); an older build's autosave of the car brings back nothing;
   Start in Simple is offered on a phone over the car alone; a refused open
@@ -4414,6 +4418,23 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   put down, and an open over the car taken back (the car as shipped asks
   nothing; the guests' car comes back whole and New asks), and the person's
   own file painted, then a session begun and ended (New asks each time).
+- `carrev2 probe` (`src/dev/carrev2_probe.gd`, the second review's, headless:
+  `tools/probe.sh carrev2_probe -- --headless-ok [--desktop]
+  [--case=start,library,lift,refused,race,cut]`): a signed-in start's car is
+  untouched; a set opened from its page or a session's open_model asks
+  nothing at New (F1); a part lifted and put back, and a session's refused
+  call, change nothing (F2); an edit in the frame a file opens, then a
+  session begun, asks; a cut kept with the car is the person's and autosaved
+  (F3). On simplestart2's stamps (535bceb3c) it finds F1-F3.
+- `simplestart4 probe` (`src/dev/simplestart4_probe.gd`, headless:
+  `tools/probe.sh simplestart4_probe -- --headless-ok [--desktop]
+  [--case=bytes,cache,redo,forget,example]`): Save writes the fresh car's file
+  byte for byte; the rule asked 100 times again costs no write, and a light
+  set past the store or a view kept is read at once; a paint undone keeps its
+  Redo (not untouched, New asks, Simple keeps it), and the Redo forgotten is
+  the car again; a file opened over a model with history asks nothing, and
+  a file painted then forgotten over (Together.start, _stop, a bare
+  forget_history) asks and is autosaved; another example likewise.
 - `simplereview4 probe` (`src/dev/simplereview4_probe.gd` and
   `simplereview4t_probe.gd`, the fourth review's, headless: `tools/probe.sh
   simplereview4_probe -- --headless-ok --desktop`, phone without `--desktop`,

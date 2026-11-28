@@ -8,10 +8,10 @@
 ##
 ## --case= (all when not said):
 ##   kept      a light placed, a program typed: Simple keeps the car, nothing
-##             asked; a view kept by its Save and taken out again: something
-##             came into the car, so Simple keeps it (simplestart3); a light set
-##             past the store and taken out: the car as it ships, Simple's own
-##             plate.
+##             asked; a view kept by its Save and taken out again, or a light
+##             set past the store and taken out: Save would write the car as it
+##             ships, nothing to undo, so it is the car (simplestart4: by what
+##             it is, not by what was done to it), Simple's own plate.
 ##   autosave  the autosave on: the car untouched, and with only the camera
 ##             turned, is never written; renamed, painted, a view kept, it is,
 ##             under its name.
@@ -100,14 +100,7 @@ func _case_kept() -> void:
 		var flag: bool = _untouched()
 		var got: Array = await _simple_now(had)
 		_note2("%s: untouched %s -> %s, asked %s" % [touch, str(flag), got[0], str(got[1])])
-		if touch == "a view kept, then taken out":
-			# Kept through the view's own Save, which marks the model: something
-			# came into the car, so it is the person's from then on, as a part
-			# moved and moved back is (simplestart3). Nothing is in it now, so
-			# keeping it loses nothing either.
-			_check("car, %s: something came into it, so the person's: kept, nothing asked (%s, asked %s)"
-				% [touch, got[0], str(got[1])], got[0] == "kept" and not got[1])
-		elif touch.ends_with("taken out"):
+		if touch.ends_with("taken out"):
 			_check("car, %s: nothing of it kept, so the car as it ships: Simple's own plate, nothing asked (%s, asked %s)"
 				% [touch, got[0], str(got[1])], got[0] == "plate" and not got[1])
 		else:

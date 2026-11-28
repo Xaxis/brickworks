@@ -1158,6 +1158,14 @@
       "tests": []
     },
     {
+      "id": "cli:carrev2 probe",
+      "kind": "cli",
+      "entry": "src/dev/carrev2_probe.gd",
+      "reach": "tools/probe.sh carrev2_probe -- --headless-ok [--desktop] [--case=start,library,lift,refused,race,cut]   (headless; the second review's attacks on the untouched-car rule: a signed-in start's car, a set opened from its page or a session's open_model then New, a part lifted and put back, a session's refused call, an edit in the frame a file opens then a session begun, a cut kept with the car)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:carreview probe",
       "kind": "cli",
       "entry": "src/dev/carreview_probe.gd",
@@ -3853,7 +3861,15 @@
       "id": "cli:simplestart3 probe",
       "kind": "cli",
       "entry": "src/dev/simplestart3_probe.gd",
-      "reach": "tools/probe.sh simplestart3_probe -- --headless-ok [--desktop] [--case=chat,socket,paste,reopen,together,mcp,person,bytes]   (headless; the car untouched only while nothing has come into the world since it opened: carreview's cases also judged by New, the chat's edit_model, a connected session's call as the connector runs it, the room a design makes, a paste put down, an open over the car taken back)",
+      "reach": "tools/probe.sh simplestart3_probe -- --headless-ok [--desktop] [--case=chat,socket,paste,reopen,own,together,mcp,person,bytes]   (headless; the car untouched only while Save would write it as it ships: carreview's cases also judged by New, the chat's edit_model, a connected session's call as the connector runs it, the room a design makes, a paste put down, an open over the car taken back, the person's own file painted then a session begun)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:simplestart4 probe",
+      "kind": "cli",
+      "entry": "src/dev/simplestart4_probe.gd",
+      "reach": "tools/probe.sh simplestart4_probe -- --headless-ok [--desktop] [--case=bytes,cache,redo,forget,example]   (headless; the car untouched by what Save would write: the fresh car's file byte for byte, the rule asked again costs no write and reads a light or view at once, a paint undone keeps its Redo, steps forgotten over a file or another example make New ask and the autosave hold it, a file opened over a model with history asks nothing)",
       "area": "building",
       "tests": []
     },

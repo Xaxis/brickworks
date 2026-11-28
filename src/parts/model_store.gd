@@ -328,15 +328,8 @@ func _hear() -> void:
 	if _heard.is_empty() or world == null:
 		return
 	var now: Array = _model_now()
-	# The open's own change, heard here a frame after it ended when nothing
-	# told the store of it (Main._open, a session's open): still the model as
-	# it was opened ([member _opened_at]), unless something came in first.
-	var fresh: bool = _opened_fresh and _opened_at == _world_now()
-	_opened_fresh = false
 	if now[0] != _heard[0] or now[1] != _heard[1] or not is_same(now[2], _heard[2]):
 		touch()
-		if fresh:
-			_opened_at = _world_now()
 
 
 ## Call once a frame. Writes the working model when it has settled.
@@ -529,7 +522,7 @@ func _restored(text: String, result: Dictionary) -> int:
 	var opened: bool = str(result["error"]).is_empty()
 	# Nowhere else but the autosave, perhaps never saved.
 	if opened:
-		_opened_at = []
+		_opened_whole = -1
 		_autosave_is_model = true
 		# Nor is its text a file of the person's: a save works it out.
 		world.outside += 1
@@ -996,7 +989,8 @@ func _begin_as(named: String, picture: Dictionary = {}) -> void:
 ## part the catalogue lacks saved without it, and so did the autosave
 ## (cfcheck).
 func identity() -> Dictionary:
-	return {"title": title, "emptied": emptied, "example": example, "share_id": share_id,
+	return {"title": title, "emptied": emptied, "example": example, "example_file": _example_file,
+		"share_id": share_id,
 		"remixed_from": remixed_from, "remixed_from_version": remixed_from_version,
 		"credit": credit.duplicate(true), "from_set": from_set,
 		"hidden_scheme": hidden_scheme.duplicate(true), "pins": pins,
@@ -1032,6 +1026,7 @@ func put_identity(kept: Dictionary) -> Dictionary:
 	var was: Dictionary = identity()
 	title = str(kept["title"])
 	example = bool(kept["example"])
+	_example_file = str(kept.get("example_file", ""))
 	share_id = str(kept["share_id"])
 	remixed_from = str(kept["remixed_from"])
 	remixed_from_version = int(kept["remixed_from_version"])
@@ -1147,22 +1142,42 @@ static func name_for(brief: String) -> String:
 	return named.left(1).to_upper() + named.substr(1)
 
 
-## Where the world stood ([method _world_now]) as a model was opened, as it
-## came, from somewhere that still has it as it is: a file of the person's,
-## an example, the library, a save. Until anything comes into it, putting
-## it away loses nothing ([method has_unsaved_work]). Not the generation
-## alone with nothing to undo: a part painted, then a Together session
-## begun, forgot the history over the change, and New put the model away
-## without a word (simplestart3, 2026-11-28). Not the working model
-## restored at start-up, a version opened under its model's name, or a
-## model Undo put back: those are nowhere else as they stand. [] for none.
-var _opened_at: Array = []
-## Whether the watch has yet to hear the open [member _opened_at] stands for
-## ([method _hear]).
-var _opened_fresh: bool = false
+## The world's generation a model was opened in, as it came, from somewhere
+## that still has it as it is: a file of the person's, an example, the
+## library, a save. Until it is changed, putting it away loses nothing
+## ([method has_unsaved_work]). Not the working model restored at start-up,
+## a version opened under its model's name, or a model Undo put back: those
+## are nowhere else as they stand. -1 for none.
+var _opened_whole: int = -1
 ## And how many parts it had, those on their way counted: a part put down or
 ## taken off past the history changes it.
 var _opened_parts: int = 0
+## The world's generation in which steps Undo could take back were forgotten
+## over the model as it stood ([method forgot]): what they did is in it with
+## nothing to undo, so nothing to undo no longer says it is as it was
+## opened. -1 for none. A part painted, then a Build together session begun
+## over it (Together.start forgets the history), and New put the paint away
+## without a word (simplestart3, 2026-11-28). The next model, opened or
+## cleared for, is in a generation of its own.
+var _forgot_in: int = -1
+
+
+## Steps Undo could take back were forgotten over the model as it stands
+## (Builder.forgot_hook, whoever forgot them): the model is changed past its
+## history, for New ([member _forgot_in]) and the autosave alike
+## ([method touch]). Every open and every clear for another model forgets
+## the history once the world is empty: nothing of the person's is lost there,
+## and nothing is marked.
+func forgot() -> void:
+	if world == null or world.brick_count() == 0:
+		return
+	_forgot_in = world.generation()
+	touch()
+
+
+## Whether steps were forgotten over this model ([member _forgot_in]).
+func _forgot_now() -> bool:
+	return world != null and _forgot_in == world.generation()
 
 
 ## The model's parts, those still on their way counted: the same as each
@@ -1171,48 +1186,62 @@ func _parts_with_awaited() -> int:
 	return world.brick_count() - scenery.size() + awaited.size()
 
 
-## Where the world stood as an example opened from its file ([method
-## _ship_now]): its generation and its count of every change marked or made
-## past the history (BrickWorld.outside), [] for no example as it ships. The
-## history alone said nothing was done to a car a Together guest built on:
-## their parts land past it, and a session forgets it as it starts and ends
-## (carreview F1/F2, 2026-11-28). Every change moves one of these two, by
-## whatever path: the person's edit and its undo touch the store, a peer's
-## part, a session's or the chat's tool, a floor, a restore, a paste landing
-## move the count, and an open or a clear the generation.
-var _shipped_at: Array = []
+## The file the example on the baseplate came from (EXAMPLE_DIR), kept
+## beside [member example] wherever that is set: which example it is.
+var _example_file: String = ""
+## The first visit's car as it ships, its file's bytes ([member
+## first_visit_example]), read once.
+var _shipped_bytes := PackedByteArray()
+## What [method _writes_as_shipped] last found, and what it was found of:
+## every input of the write it compares that is not in the world's parts
+## (its name, the lines past its parts, the parts on their way, the floor's
+## plates), with the world's generation and revision and the tree's writes
+## (BrickWorld.paths_written) for its parts and their places. These say only
+## when to write it out again: the answer is always the bytes.
+var _written_of: Array = []
+var _written_shipped: bool = false
 
 
-## The world as [member _shipped_at] reads it.
-func _world_now() -> Array:
-	return [world.generation(), world.outside] if world != null else []
-
-
-## The example just opened from its file taken as it ships, now: the open
-## heard as its own first ([method touch] as [method as_opened] runs it, so
-## the autosave is due as before and the count does not move), or the
-## frame's watch heard the open as a change and moved the count after the
-## stamp ([method _hear]).
-func _ship_now() -> void:
-	as_opened(touch)
-	_shipped_at = _world_now()
-
-
-## Whether nothing at all has come into the example since it opened as it
-## ships ([member _shipped_at]).
-func _still_shipped() -> bool:
-	return example and not _shipped_at.is_empty() and _shipped_at == _world_now()
-
-
-## Whether the model on the baseplate is an example as it ships, opened from
-## its file with nothing done to it or about it since: nothing has come into
-## the world since ([method _still_shipped]), nothing to undo or redo, the
-## name it came with, no view, light or program kept and nothing lifted
-## ([method has_unsaved_work]), and laid whole. What Main.car_untouched asks
-## of the first visit's car.
+## Whether the model on the baseplate is the first visit's car exactly as it
+## ships: what Save would write of it now ([method saved_text]: every line
+## the file keeps, its parts, steps, cut, lights, views, program, floor and
+## name) is the car's file byte for byte; nothing to undo or redo (the
+## person's steps are theirs to come back to: a paint undone, then Simple's
+## plate, threw its Redo away, simplesave); nothing in hand; laid whole.
+## Never counts of what was done to it: a guest's parts and a session's
+## start and end left the history empty over a car built on (carreview F1),
+## a cut kept with the car is in no step (carrev2 F3), and a part lifted and
+## put back where it stood marked a change that changed nothing (carrev2 F2).
+## Main.car_untouched asks it, and New of the car ([method
+## has_unsaved_work]). Written out only while the car is the model shown,
+## and again only when what it is written from moved (61 parts: 15 ms in a
+## loaded headless run).
 func as_shipped() -> bool:
-	return _still_shipped() and title == _kept_name and not laying and builder != null \
-		and builder.history_depth() == 0 and builder._redo.is_empty() and not has_unsaved_work()
+	if not _is_first_car() or laying or builder.holds_lift() or builder.history_depth() > 0 \
+			or not builder._redo.is_empty():
+		return false
+	return _writes_as_shipped()
+
+
+## Whether the example on the baseplate is the first visit's car, opened
+## from its file ([member _example_file]).
+func _is_first_car() -> bool:
+	return example and world != null and builder != null and not first_visit_example.is_empty() \
+		and _example_file == first_visit_example
+
+
+## Whether [method saved_text] is the car's file, byte for byte; worked out
+## again only when one of its inputs moved ([member _written_of]).
+func _writes_as_shipped() -> bool:
+	var of: Array = [world.generation(), world.revision, BrickWorld.paths_written, title,
+		_forgot_in, _said_now(), awaited.size(), scenery.size()]
+	if of == _written_of:
+		return _written_shipped
+	if _shipped_bytes.is_empty():
+		_shipped_bytes = FileAccess.get_file_as_bytes(first_visit_example)
+	_written_of = of
+	_written_shipped = not _shipped_bytes.is_empty() and saved_text().to_utf8_buffer() == _shipped_bytes
+	return _written_shipped
 
 
 ## Whether starting a new model would lose anything: bricks that are not
@@ -1238,17 +1267,21 @@ func has_unsaved_work() -> bool:
 	if world.program != _program_kept and world.brick_count() - scenery.size() > 0:
 		return true
 	# An example as it shipped is nobody's work: New on the first visit's
-	# car, untouched, asked whether to save it. Not "nothing to undo": a
-	# guest's parts and a session's start and end leave the history empty
-	# over a car built on (carreview F1); nothing has come into the world
-	# since it opened ([method _still_shipped]).
-	if _still_shipped() and builder != null and builder.history_depth() == 0:
+	# car, untouched, asked whether to save it. The car is that by what Save
+	# would write of it, the one rule ([method as_shipped]): a guest's parts,
+	# or a cut kept, with nothing to undo were somebody's (carreview F1,
+	# carrev2 F3).
+	if _is_first_car():
+		return not as_shipped()
+	# Another example, while there is nothing to undo (an Open forgets the
+	# history) and nothing done was forgotten ([method forgot]).
+	if example and builder != null and builder.history_depth() == 0 and not _forgot_now():
 		return false
 	# Nor a model as it was opened, from somewhere that still has it: a file
-	# of the person's opened twice over asked whether to save the first.
-	# Nothing come into it since ([member _opened_at]), not only nothing to
-	# undo: a session's start forgets the history over a part painted.
-	if not _opened_at.is_empty() and _opened_at == _world_now() and builder != null \
+	# of the person's opened twice over asked whether to save the first. Not
+	# when steps were forgotten over it ([method forgot]): a part painted,
+	# then a session begun, left nothing to undo.
+	if _opened_whole == world.generation() and not _forgot_now() and builder != null \
 			and builder.history_depth() == 0 and builder._redo.is_empty() \
 			and _parts_with_awaited() == _opened_parts:
 		return false
@@ -1663,8 +1696,7 @@ func _file_text(path: String, bytes: PackedByteArray = PackedByteArray()) -> Str
 func _opened_from(path: String, result: Dictionary, bytes: PackedByteArray, text: String) -> int:
 	if str(result["error"]).is_empty():
 		example = path.begins_with(EXAMPLE_DIR)
-		if example:
-			_ship_now()
+		_example_file = path if example else ""
 		if path.begins_with(SAVE_DIR):
 			know(path)
 		# The moment the open kept is this file's, its bytes as read, in its
@@ -1730,11 +1762,12 @@ func _set_aside(paced: bool) -> void:
 	var into: Array[Dictionary] = undone_over if _reopening == "undo" else opened_over
 	if _reopening.is_empty():
 		_drop(undone_over, 0)
-	# An example stays one: put back as it shipped, it is nobody's work to
-	# save; put back with a guest's parts in it, it is (_still_shipped).
+	# An example stays one, and which: put back as it shipped, it is nobody's
+	# work to save, and put back with a guest's parts in it, it is
+	# (as_shipped reads what it is).
 	# And the saved model it was, if any: put back, it Saves into that file.
-	into.append({"path": path, "name": title, "example": example, "known": _known_now(),
-		"shipped": _still_shipped() and builder != null and builder.history_depth() == 0})
+	into.append({"path": path, "name": title, "example": example, "file": _example_file,
+		"known": _known_now()})
 	_drop(into, OPENS_KEPT)
 
 
@@ -1864,12 +1897,9 @@ func reopen(again: bool = false, job: Working.Job = null) -> int:
 	stack.erase(entry)
 	DirAccess.remove_absolute(str(entry["path"]))
 	example = bool(entry["example"])
-	if bool(entry.get("shipped", false)):
-		_ship_now()
-	else:
-		_shipped_at = []
+	_example_file = str(entry.get("file", ""))
 	_know_again(entry.get("known"))
-	_opened_at = []
+	_opened_whole = -1
 	if title != str(entry["name"]):
 		title = str(entry["name"])
 		loaded.emit(title, int(result["placed"]))
@@ -1901,7 +1931,7 @@ func open_version(path: String, called: String = "", job: Working.Job = null) ->
 	if not str(result["error"]).is_empty():
 		return 0
 	# Not what its name's file holds: Save makes it the newest save.
-	_opened_at = []
+	_opened_whole = -1
 	# The name it is saved under, whatever its first line says.
 	if title != name:
 		title = name
@@ -2449,6 +2479,7 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	# said once at the open, kept in the file as it is (jlreview L2).
 	world.motions.locks_unfound = _locks_unfound()
 	example = false
+	_opened_whole = world.generation()
 	_opened_parts = _parts_with_awaited()
 	# Where each part not on the baseplate is in the tree, carried by every
 	# change from now (BrickWorld.held_paths): a rename or a Make round its
@@ -2476,8 +2507,6 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	# Its bytes, folder and name are a path open's alone (_opened_from): an
 	# open of text kept none, as no save's folder is "".
 	_keep_moment(PackedByteArray(), false, "", "")
-	_opened_at = _world_now()
-	_opened_fresh = true
 	# Still arriving: those asked for now, not every part whose geometry was
 	# not read yet. A desktop reads it from disk as each is put down, and a
 	# Studio file opened there said "4 are still arriving" of parts it had
