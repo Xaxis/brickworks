@@ -4530,20 +4530,18 @@ func _shapes_off_frame() -> void:
 			unread[brick.part_id] = true
 	if unread.is_empty():
 		return
-	var parts: PartLibrary = _library
+	# A version of the library (begin_reading): a part made meanwhile waits
+	# for nothing, where it waited for these 825 ms (twofix2 N1).
+	var parts: PartLibrary = _library.begin_reading()
 	var ids: Array = unread.keys()
-	var stop := WorkerTasks.Stop.new()
-	parts.begin_reading()
 	var task: int = WorkerTasks.add(func() -> void:
 		for id: Variant in ids:
-			if stop.asked():
-				return
 			Exact.shape_for(parts, str(id)), false, "read the parts' exact shapes for the booklet's turns")
-	parts.reading_in(task, stop.ask)
+	_library.reading_in(task)
 	while not WorkerThreadPool.is_task_completed(task) and is_inside_tree():
 		await get_tree().process_frame
 	WorkerTasks.collect(task)
-	parts.end_reading(task)
+	_library.end_reading(task)
 
 
 ## A page found to be turned over while it is on screen, in Build it or lit
@@ -11458,8 +11456,13 @@ func weigh_joints(margins: bool = true) -> Stability.Report:
 				return null
 			await get_tree().process_frame
 		_weigh_copying = false
+		# A version of the library (begin_reading), for the judge and the
+		# copy it weighs: a part made meanwhile waits for nothing, where it
+		# waited for this weigh 639 ms (twofix2 N1).
+		var reading: PartLibrary = _library.begin_reading()
 		var judge := Stability.new()
-		judge.library = _library
+		judge.library = reading
+		copy.world.library = reading
 		judge.with_margins = margins
 		judge.floor_ids = scenery.duplicate()
 		judge.lattice = copy.lattice
@@ -11472,12 +11475,9 @@ func weigh_joints(margins: bool = true) -> Stability.Report:
 		copy.lattice = null
 		judge = null
 		var weighed: Array = [null]
-		_library.begin_reading()
 		var task: int = WorkerTasks.add(func() -> void:
 			weighed[0] = (job[1] as Stability).check(job[0] as BrickWorld), false, "weigh the model")
-		_library.reading_in(task, func() -> void:
-			if not job.is_empty():
-				(job[1] as Stability).stopped = true)
+		_library.reading_in(task)
 		while not WorkerThreadPool.is_task_completed(task):
 			await get_tree().process_frame
 		WorkerTasks.collect(task)

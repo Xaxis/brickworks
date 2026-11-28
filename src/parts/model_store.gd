@@ -621,6 +621,14 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 	var began: int = Time.get_ticks_usec()
 	var worked: Dictionary = worked_at.call() if worked_at.is_valid() else {}
 	var twin: ModelStore = _snapshot_store(copies[0], copies[1])
+	# A version of the library at the moment (PartLibrary.begin_reading), all
+	# the writer reads of it: a part made while it writes waits for nothing,
+	# where it waited for the autosave (twofix2 N1).
+	var reading: PartLibrary = library.begin_reading()
+	twin.library = reading
+	for copy: Variant in copies:
+		if copy is BrickWorld:
+			(copy as BrickWorld).library = reading
 	twin._patch_or_stop = patch_or_stop
 	var got: Dictionary = {"moment": _model_now(), "dirty_at": _dirty_at,
 		"at": Time.get_ticks_msec(), "title": title_now, "file": known}
@@ -638,7 +646,7 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 	var made: Dictionary = await WorkerTasks.awaited(func() -> Variant:
 		return twin._made_on_worker(title_now, with_steps, worked, made_form, write_to, ticket, file,
 			part),
-		"write the model's file", library)
+		"write the model's file", reading)
 	said["worker_ms"] = (Time.get_ticks_usec() - sent) / 1000.0
 	last_snapshot = said
 	if world.generation() == copies[0].generation():
@@ -2495,12 +2503,10 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	renamed = owned["names"]
 	# Parts the file brought with it, made here or somewhere else, join
 	# the library before anything asks whether the library has them: with a
-	# job, built over frames, after any worker reading the library has
-	# finished (adding to it waits for those).
+	# job, built over frames. A worker reading the library meanwhile reads a
+	# version of it (PartLibrary.begin_reading), and nothing waits for it.
 	var taken: Array = []
 	if job != null:
-		if CustomParts.carries_any(model):
-			await CustomParts.readers_done(library)
 		await CustomParts.take_into(taken, library, model, job)
 	else:
 		CustomParts.take_into(taken, library, model, null)
@@ -5631,8 +5637,6 @@ func held_from(text: String, file_name: String, job: Working.Job = null,
 	# the file put into it (as a paste: Carry.from_ldraw).
 	var took: Array = []
 	if job != null:
-		if CustomParts.carries_any(model):
-			await CustomParts.readers_done(library)
 		await CustomParts.take_into(took, library, model, job, false)
 	else:
 		CustomParts.take_into(took, library, model, null, false)

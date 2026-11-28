@@ -243,16 +243,18 @@ func check_paced(world: BrickWorld, meanwhile: Callable = Callable()) -> Report:
 			meanwhile.call()
 		return check(world)
 	var judge := Stability.new()
-	judge.library = library
+	# A version of the library (begin_reading): a part made meanwhile waits
+	# for nothing.
+	judge.library = library.begin_reading()
 	judge.with_margins = with_margins
 	judge.floor_ids = floor_ids.duplicate()
 	judge.lattice = lattice.copy_for_reading()
 	var still: BrickWorld = world.copy_for_reading()
+	still.library = judge.library
 	var weighed: Array = [null]
-	library.begin_reading()
 	var task: int = WorkerTasks.add(func() -> void:
 		weighed[0] = judge.check(still), false, "check stability")
-	library.reading_in(task, func() -> void: judge.stopped = true)
+	library.reading_in(task)
 	if meanwhile.is_valid():
 		meanwhile.call()
 	while not WorkerThreadPool.is_task_completed(task):

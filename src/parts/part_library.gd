@@ -1432,6 +1432,10 @@ func _load_colors() -> void:
 ## the build skipped; callers should treat that as "cannot place" rather
 ## than as an error worth stopping for.
 func mesh_for(part_id: String) -> Lbm.PartMesh:
+	# A version read on the main thread (a reader's answer made there after
+	# all) reads the library itself, which loads and fetches.
+	if _live != null and _on_main_thread():
+		return _live.mesh_for(part_id)
 	var info: PartInfo = parts.get(part_id)
 	if info == null:
 		return null
@@ -1560,17 +1564,36 @@ func _on_disk(hash_name: String) -> String:
 # thread: the owner's 4,242-part Falcon Heavy held it for 31 s a check. So the
 # check runs on a worker (Assistant._checked), reading this library. A
 # Dictionary written on one thread while another reads it can be read in the
-# middle of growing, so while any reader is out nothing it reads is written:
-# geometry that arrives waits in _arrived, and a part being made or the cache
-# being dropped waits for the readers to finish (_wait_for_readers) — a
-# moment, and only when the two meet. A reader whose answer can be done
-# without is told to stop first (reading_in's stop): the status bar's
-# weighing of a 4,139-part set held the next file's hose 11 s, waiting to be
-# added, for a weight about to be thrown away.
+# middle of growing, and one put in its place mid-read can be read as none
+# (gdscript-static-tables-threads), so a worker never reads this library: it
+# reads a version of it ([method begin_reading]), its own object holding the
+# tables as they were when it began. A part made meanwhile (add_custom), or
+# the cache let go of (release_geometry), writes copies of the tables it
+# changes, the version keeping the ones it began with, and waits for no
+# reader: until 2026-11-28 both waited for every reader to end, and a print
+# made while the opened model was weighed, its booklet's shapes read or its
+# autosave written held the window 0.6 to 3 s (twofix2 N1/N2, savereview9
+# F3). Geometry that arrives while a reader is out still waits in _arrived,
+# where a reader on a worker finds it under the lock.
 
 
 ## Readers on other threads now. Changed only on the main thread.
 var _readers: int = 0
+## The library a version was taken of ([method begin_reading]); null in the
+## library itself.
+var _live: PartLibrary = null
+## The tables a version out still shares with this library (_LENT_*): each
+## is copied before it is next written, the version keeping the one it
+## began with. Main thread only.
+var _lent: int = 0
+const _LENT_PARTS := 1
+const _LENT_CUSTOM := 2
+const _LENT_MESHES := 4
+const _LENT_CACHE := 8
+const _LENT_ALL := 15
+## The names of the members a version copies ([method _version]), read once.
+## Main thread only.
+static var _member_names: PackedStringArray = PackedStringArray()
 ## Geometry that arrived while a reader was out: hash -> Lbm.PartMesh.
 ## Written on the main thread under [member _arrived_lock], which a reader
 ## on a worker takes to read it.
@@ -1581,37 +1604,96 @@ var _arrived_lock := Mutex.new()
 ## laid on a worker with one of its parts read so lays other parts than the
 ## same shape laid on the main thread, which loads it (bigedit, 2026-11-06).
 var _unread: Dictionary = {}
-## The WorkerThreadPool tasks reading, for _wait_for_readers.
+## The WorkerThreadPool tasks reading ([method being_read]).
 var _reading_tasks: Array[int] = []
-## task -> what ends it early, for the readers that can be.
-var _stops: Dictionary = {}
 
 
-## Called before a reader's task is started, so nothing is written between
-## starting it and its first read. Name the task with [method reading_in].
-func begin_reading() -> void:
+## Called on the main thread before a reader's task is started: the version
+## of this library the task reads, and nothing else of it. Its own object,
+## holding this library's tables as they are now; what changes this library
+## from now on (a part made, the cache let go of) changes copies, and the
+## version keeps what it began with. Everything else of it is this library's
+## (geometry that arrives, the exact shapes, the colours). Name the task with
+## [method reading_in]; end it with [method end_reading] once collected.
+func begin_reading() -> PartLibrary:
+	if _live != null:
+		return _live.begin_reading()
 	_readers += 1
+	_lent = _LENT_ALL
+	return _version()
 
 
-## [param stop], when given, ends the task early, and is called on the main
-## thread when something it reads must be written.
-func reading_in(task: int, stop: Callable = Callable()) -> void:
+## A new object holding every member of this library as it is now, the
+## tables the same tables, not copies: a moment, whatever their size.
+func _version() -> PartLibrary:
+	var own := PartLibrary.new()
+	if _member_names.is_empty():
+		var names := PackedStringArray()
+		for property: Dictionary in get_property_list():
+			# Not remote_parts: set, it asks for what waits for it.
+			if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE != 0 \
+					and str(property["name"]) != "remote_parts":
+				names.append(str(property["name"]))
+		_member_names = names
+	for name: String in _member_names:
+		own.set(name, get(name))
+	own._live = self
+	own._lent = 0
+	# The live library's own tasks and what it lets go are its own to
+	# collect: a version collecting one too waited on a task twice.
+	own._reading = -1
+	own._current_task = -1
+	own._preparing = -1
+	own._index_stop = null
+	own._stopped = []
+	own._letting_go = []
+	return own
+
+
+## The live library of a version, or this one.
+func live() -> PartLibrary:
+	return _live if _live != null else self
+
+
+## Name the reader's task, for [method being_read].
+func reading_in(task: int) -> void:
+	if _live != null:
+		_live.reading_in(task)
+		return
 	_reading_tasks.append(task)
-	if stop.is_valid():
-		_stops[task] = stop
 
 
-## After the task has been waited for.
+## After the task has been waited for, on the main thread.
 func end_reading(task: int = -1) -> void:
+	if _live != null:
+		_live.end_reading(task)
+		return
 	_reading_tasks.erase(task)
-	_stops.erase(task)
 	_readers = maxi(0, _readers - 1)
 	if _readers > 0:
 		return
+	_lent = 0
 	_mesh_cache.merge(_arrived)
 	_arrived_lock.lock()
 	_arrived.clear()
 	_arrived_lock.unlock()
+
+
+## The tables [param lent] (_LENT_*) this library's own again, copied from
+## a version out that still reads them, before one is written.
+func _own(lent: int) -> void:
+	var shared: int = _lent & lent
+	if shared == 0:
+		return
+	if shared & _LENT_PARTS:
+		parts = parts.duplicate()
+	if shared & _LENT_CUSTOM:
+		custom = custom.duplicate()
+	if shared & _LENT_MESHES:
+		_custom_meshes = _custom_meshes.duplicate()
+	if shared & _LENT_CACHE:
+		_mesh_cache = _mesh_cache.duplicate()
+	_lent &= ~shared
 
 
 ## The parts readers on workers asked for and found not loaded since this
@@ -1625,26 +1707,57 @@ func unread_by_readers() -> PackedStringArray:
 	return out
 
 
-## Whether a worker is reading the library now: what changes it waits for
-## that to finish ([method _wait_for_readers]). Those that can be ended early
-## are asked to end, as a change asks them. Main thread only.
+## Whether a worker is reading a version of the library now. Nothing waits
+## for that. Main thread only.
 func being_read() -> bool:
-	for task: int in _stops:
-		(_stops[task] as Callable).call()
-	for task: int in _reading_tasks:
+	for task: int in live()._reading_tasks:
 		if not WorkerThreadPool.is_task_completed(task):
 			return true
 	return false
 
 
-## Until every reader's task has finished, so what they read can be written.
-## Main thread only.
-func _wait_for_readers() -> void:
-	for task: int in _stops:
-		(_stops[task] as Callable).call()
-	for task: int in _reading_tasks:
-		while not WorkerThreadPool.is_task_completed(task):
-			OS.delay_usec(500)
+## The version of [param library] the work on this thread reads ([method
+## bind]), or [param library] itself: on the main thread, or on a thread
+## given none. For an object both threads hold whose library a worker reads
+## (Assistant, Grab): its own member stays the live library.
+static func here(library: PartLibrary) -> PartLibrary:
+	if library == null or OS.get_thread_caller_id() == OS.get_main_thread_id():
+		return library
+	var thread: int = OS.get_thread_caller_id()
+	_bound_lock.lock()
+	var held: Array = _bound.get(thread, [])
+	var found: PartLibrary = null
+	for n: int in range(held.size() - 1, -1, -1):
+		if (held[n] as PartLibrary)._live == library.live():
+			found = held[n]
+			break
+	_bound_lock.unlock()
+	return found if found != null else library
+
+
+## [param work] run with [param version] as the library [method here] gives
+## the thread it runs on, while it runs: a work's own nested inside it (a
+## pool's thread waiting on a task may run another meanwhile) keeps its own.
+static func bind(version: PartLibrary, work: Callable) -> Callable:
+	return func() -> Variant:
+		var thread: int = OS.get_thread_caller_id()
+		_bound_lock.lock()
+		if not _bound.has(thread):
+			_bound[thread] = []
+		(_bound[thread] as Array).append(version)
+		_bound_lock.unlock()
+		var out: Variant = work.call()
+		_bound_lock.lock()
+		var held: Array = _bound[thread]
+		held.remove_at(held.rfind(version))
+		if held.is_empty():
+			_bound.erase(thread)
+		_bound_lock.unlock()
+		return out
+## thread id -> the versions bound on it ([method bind]), last innermost.
+## Made as the class loads and read under its lock (racefix).
+static var _bound: Dictionary = {}
+static var _bound_lock := Mutex.new()
 
 
 static func _on_main_thread() -> bool:
@@ -2441,8 +2554,11 @@ func _next_exact() -> void:
 ## Drop cached geometry. The catalogue stays; only vertices go. A made
 ## part's stay too: there is nowhere to fetch one back from.
 func release_geometry() -> void:
-	_wait_for_readers()
-	_mesh_cache.clear()
+	if _lent & _LENT_CACHE:
+		_mesh_cache = {}
+		_lent &= ~_LENT_CACHE
+	else:
+		_mesh_cache.clear()
 
 
 ## Parts made in the element maker, or carried into a model file from
@@ -2455,15 +2571,22 @@ var _custom_meshes: Dictionary = {}
 signal custom_added(part_id: String)
 
 
-## Put a made part beside the catalogue's, or replace one made before.
+## Put a made part beside the catalogue's, or replace one made before. A
+## reader out goes on reading the version it began with ([method
+## begin_reading]): this writes copies of what it shares, and waits for none.
 func add_custom(info: PartInfo, mesh: Lbm.PartMesh, source: String) -> void:
-	_wait_for_readers()
+	if _live != null:
+		_live.add_custom(info, mesh, source)
+		return
 	# The index made from the parts without it let go of, and one being made
 	# from them on a worker stopped before they change under it; made again
 	# ahead of the next search once this frame's parts are in (a file brings
 	# several), where the next key waited for it (handbuild, 2026-11-05).
 	var indexed: bool = forget_search()
+	_own(_LENT_PARTS | _LENT_CUSTOM | _LENT_MESHES
+		| (_LENT_CACHE if _mesh_cache.has(info.mesh_hash) else 0))
 	if not parts.has(info.id):
+		# A PackedStringArray: a version holding it keeps its own as this grows.
 		_ordered_ids.append(info.id)
 	parts[info.id] = info
 	custom[info.id] = source
@@ -2918,7 +3041,20 @@ var _current_task: int = -1
 func _current_ahead() -> void:
 	if not index_on_a_worker or _current_task >= 0 or current_here():
 		return
-	_current_task = WorkerTasks.add(func() -> void: superseded_ids(), false, "index the parts' current moulds")
+	# Of a version (begin_reading): a part made meanwhile writes copies of
+	# what it reads. The tables it makes are this library's too.
+	var reading: PartLibrary = begin_reading()
+	var task: int = WorkerTasks.add(func() -> void: reading.superseded_ids(), false,
+		"index the parts' current moulds")
+	_current_task = task
+	reading_in(task)
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	while tree != null and not WorkerThreadPool.is_task_completed(task):
+		await tree.process_frame
+	WorkerTasks.collect(task)
+	end_reading(task)
+	if _current_task == task:
+		_current_task = -1
 
 
 ## The start is over: the index asked for ahead of need while it was
@@ -3084,9 +3220,6 @@ func _collect_preparing() -> void:
 	if _preparing >= 0 and WorkerThreadPool.is_task_completed(_preparing):
 		WorkerTasks.collect(_preparing)
 		_preparing = -1
-	if _current_task >= 0 and WorkerThreadPool.is_task_completed(_current_task):
-		WorkerTasks.collect(_current_task)
-		_current_task = -1
 	for task: int in _stopped.duplicate():
 		if WorkerThreadPool.is_task_completed(task):
 			WorkerTasks.collect(task)
@@ -3362,11 +3495,12 @@ func _index_current() -> void:
 	# Read once every part is in it, those drawn in one colour too: read
 	# before them, search offered 303923 beside the 3039 it places (corefix,
 	# 2026-10-31).
-	var old: Dictionary = {}
+	# Into the table in place (empty until now, as _catalogue_read leaves it):
+	# made by a reader on a worker, it is made for the library it is a
+	# version of too (begin_reading), which holds the same table.
 	for id: Variant in _current_of:
 		if str(_current_of[id]) != str(id):
-			old[id] = true
-	_superseded = old
+			_superseded[id] = true
 	# Marked as built even where nothing is stale.
 	_current_of[""] = ""
 

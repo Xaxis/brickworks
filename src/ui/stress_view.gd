@@ -485,11 +485,14 @@ func _held_paced(holder: RefCounted, id: int, numbered: bool,
 		holder.stop = WorkerTasks.Stop.new()
 		var still: BrickWorld = world.copy_for_reading()
 		var out: Array = [null]
-		library.begin_reading()
+		# A version of the library (begin_reading): a part made meanwhile
+		# waits for nothing.
+		holder.library = library.begin_reading()
+		still.library = holder.library
 		var task: int = WorkerTasks.add(func() -> void:
 			out[0] = holder.swing(still.bricks(), id) if swing else holder.lift(still.bricks(), id),
 			false, "swing the model" if swing else "lift the model")
-		library.reading_in(task, func() -> void: (holder.stop as WorkerTasks.Stop).ask())
+		library.reading_in(task)
 		while not WorkerThreadPool.is_task_completed(task):
 			await get_tree().process_frame
 		WorkerTasks.collect(task)

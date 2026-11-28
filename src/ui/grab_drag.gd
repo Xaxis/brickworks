@@ -55,7 +55,14 @@ const PAUSE_MS := 120
 
 var world: BrickWorld
 var builder: Builder
-var library: PartLibrary
+## The part library: on a worker reading it (a session's move, a section let
+## go, a motion paced), the version that work reads (PartLibrary.here).
+var library: PartLibrary:
+	get:
+		return PartLibrary.here(_part_library)
+	set(value):
+		_part_library = value
+var _part_library: PartLibrary
 var camera: CadCamera
 ## The view the press was in (CadCamera.MAIN, or SECOND beside it: View,
 ## Split): the drag is that view's wherever the pointer goes.
@@ -482,17 +489,31 @@ func _verify_off_thread(held: Grab) -> void:
 	world.set_drawn(held.drawn().duplicate())
 	held.budget_ms = INF
 	held.pause_budget_ms = INF
-	_verify_task = WorkerTasks.add(func() -> void:
+	# What the grab reads of the library there is a version of it, bound to
+	# the worker's thread (PartLibrary.here): a part made meanwhile waits for
+	# nothing.
+	var work: Callable = PartLibrary.bind(library.begin_reading(), func() -> Variant:
 		while not held.verify_step():
 			pass
 		if not held.settled:
 			held.settled = true
 			held.swung = held.settle()
 			while not held.verify_step():
-				pass, false, "check a section let go")
+				pass
+		return null)
+	_verify_task = WorkerTasks.add(func() -> void: work.call(), false, "check a section let go")
+	library.reading_in(_verify_task)
 
 
 var _verify_task: int = -1
+
+
+## [method _verify_off_thread]'s task waited for and let go, and its version
+## of the library with it.
+func _collect_verify() -> void:
+	WorkerTasks.collect(_verify_task)
+	library.end_reading(_verify_task)
+	_verify_task = -1
 
 
 ## Whether [param held], let go, falls before anything in it swings: the
@@ -819,8 +840,7 @@ func cancel() -> void:
 		say.call("put back where it was")
 		return
 	if _verify_task >= 0:
-		WorkerTasks.collect(_verify_task)
-		_verify_task = -1
+		_collect_verify()
 	_settling = null
 	_laying = null
 	if _lay_task >= 0:
@@ -1646,8 +1666,7 @@ func _process(_delta: float) -> void:
 	if _settling != null and _verify_task >= 0:
 		var waiting: int = Time.get_ticks_usec()
 		if WorkerThreadPool.is_task_completed(_verify_task):
-			WorkerTasks.collect(_verify_task)
-			_verify_task = -1
+			_collect_verify()
 			var checked: Grab = _settling
 			_settling = null
 			world.set_drawn(checked.drawn())
@@ -1976,18 +1995,18 @@ func _read_copy(copy: BrickWorld.ReadingCopy) -> void:
 	_ready_out = out
 	var still: BrickWorld = _still
 	var cells: BrickLattice = _still_lattice
-	var parts: PartLibrary = library
-	# Ended early when the library must be written: the next model opened
-	# with parts of its own waited for 42082-1's twelve seconds of this to
-	# add them, read of a model no longer there (corefix, 2026-10-31).
+	# A version of the library (begin_reading), bound to the worker's thread
+	# for the grab it reads through: the next model opened with parts of its
+	# own waited for 42082-1's twelve seconds of this to add them (corefix,
+	# 2026-10-31), and since 2026-11-28 waits for nothing.
+	var parts: PartLibrary = library.begin_reading()
 	var stop := WorkerTasks.Stop.new()
 	_reading_stop = stop
-	library.begin_reading()
-	_readying = WorkerTasks.add(func() -> void:
+	var work: Callable = PartLibrary.bind(parts, func() -> Variant:
 		if not read_here:
 			for id: Variant in ids:
 				if stop.asked():
-					return
+					return null
 				Exact.shape_for(parts, str(id))
 		var read: Array = GrabDrag._read_all(still, parts, cells, floor_ids, held, stop)
 		out[0] = read[0]
@@ -1995,8 +2014,10 @@ func _read_copy(copy: BrickWorld.ReadingCopy) -> void:
 		out[2] = read[2]
 		out[4] = read[3]
 		out[5] = read[4]
-		out[3] = Time.get_ticks_msec() - started, false, "read the model's joints")
-	library.reading_in(_readying, stop.ask)
+		out[3] = Time.get_ticks_msec() - started
+		return null)
+	_readying = WorkerTasks.add(func() -> void: work.call(), false, "read the model's joints")
+	library.reading_in(_readying)
 	ready_off_thread = true
 
 
@@ -2089,15 +2110,13 @@ func _read_shapes_ahead(part_ids: Array) -> void:
 	_shapes_wanted = []
 	if unread.is_empty():
 		return
-	var parts: PartLibrary = library
-	var stop := WorkerTasks.Stop.new()
-	library.begin_reading()
+	# A version of the library (begin_reading): a part made meanwhile waits
+	# for nothing.
+	var parts: PartLibrary = library.begin_reading()
 	_shapes_reading = WorkerTasks.add(func() -> void:
 		for id: Variant in unread:
-			if stop.asked():
-				return
 			Exact.shape_for(parts, str(id)), false, "read the parts' exact shapes")
-	library.reading_in(_shapes_reading, stop.ask)
+	library.reading_in(_shapes_reading)
 
 
 ## [method _read_shapes_ahead]'s task, let go of once it is done, and the

@@ -2175,9 +2175,12 @@ func replace_selection_paced(part_id: String, in_place: bool = false) -> Vector2
 	var model_at: Array = [world.generation(), world.revision, lattice.revision]
 	var planned: Array = [null]
 	var sharing := Mutex.new()
-	library.begin_reading()
+	# A version of the library, never the library: a part made meanwhile
+	# waits for nothing (PartLibrary.begin_reading).
+	var reading: PartLibrary = library.begin_reading()
 	var task: int = WorkerTasks.add(func() -> void:
-		var made: Dictionary = _replace_plan(alive, parts, places, part_id, into, in_place, asked)
+		var made: Dictionary = _replace_plan(alive, parts, places, part_id, into, in_place, asked,
+			reading)
 		sharing.lock()
 		planned[0] = made
 		sharing.unlock(), false, "ask where the part in hand fits")
@@ -2253,7 +2256,8 @@ const _ASK := 3
 ## Safe on a worker: it reads the library and the covers kept, and changes
 ## nothing but [param asked].
 func _replace_plan(ids: PackedInt64Array, parts: PackedStringArray, places: Array[Transform3D],
-		part_id: String, into: Lbm.PartMesh, in_place: bool, asked: BrickLattice) -> Dictionary:
+		part_id: String, into: Lbm.PartMesh, in_place: bool, asked: BrickLattice,
+		reading: PartLibrary) -> Dictionary:
 	var decided := PackedByteArray()
 	decided.resize(ids.size())
 	var where: Dictionary = {}
@@ -2262,10 +2266,10 @@ func _replace_plan(ids: PackedInt64Array, parts: PackedStringArray, places: Arra
 			decided[n] = _SAME
 			continue
 		var at: Transform3D = places[n] if in_place \
-			else _in_place_of(places[n], library.mesh_for(parts[n]), into)
+			else _in_place_of(places[n], reading.mesh_for(parts[n]), into)
 		var packed: PackedInt32Array = boxes_for(into, at)
 		if asked.collides_boxes(packed, ids[n]):
-			if at.is_equal_approx(places[n]) and same_box(library.mesh_for(parts[n]), into):
+			if at.is_equal_approx(places[n]) and same_box(reading.mesh_for(parts[n]), into):
 				decided[n] = _ASK
 				where[n] = [at, packed]
 			elif not at.is_equal_approx(places[n]) \

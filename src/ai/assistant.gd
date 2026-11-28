@@ -74,7 +74,15 @@ const AXES: Dictionary = {"x": Vector3.RIGHT, "-x": Vector3.LEFT, "y": Vector3.U
 ## from 2007 — and which reads green beside anything current.
 const DEFAULT_COLOUR := 71
 
-var library: PartLibrary
+## The part library: on a worker reading it (a check, a feature's fit, a
+## sculpt laid), the version that work reads (PartLibrary.here), so a part
+## made meanwhile changes nothing it reads.
+var library: PartLibrary:
+	get:
+		return PartLibrary.here(_part_library)
+	set(value):
+		_part_library = value
+var _part_library: PartLibrary
 var world: BrickWorld
 var builder: Builder
 ## Where requests go. Anthropic, always, except in a probe that points
@@ -12991,10 +12999,10 @@ func _shapes_ready(args: Dictionary) -> void:
 	# Its own copies: the worker reads them while this frame goes on.
 	var own_plain: Array = plain.duplicate(true)
 	var own_written: Array = written.duplicate(true)
-	var parts: PartLibrary = library
 	var laid: Variant = await _laid_whole(func() -> Variant:
 		var trouble: Array = []
-		var made: Array = Patterns.expand(own_plain, own_written, trouble, parts)
+		# The version _laid_whole bound to this thread (PartLibrary.here).
+		var made: Array = Patterns.expand(own_plain, own_written, trouble, library)
 		return {"made": made, "trouble": trouble, "said": Shapes.said.duplicate(true),
 			"turned": Shapes.turned}, "lay a design's shapes")
 	Brickify.end_laying(self)
@@ -13020,7 +13028,9 @@ func _shapes_ready(args: Dictionary) -> void:
 func _laid_whole(work: Callable, label: String) -> Variant:
 	for _round: int in 3:
 		library.unread_by_readers()
-		var laid: Variant = await WorkerTasks.awaited(work, label, library)
+		# A version of the library each round, bound to the worker's thread,
+		# which the work reads through this and the checker (PartLibrary.here).
+		var laid: Variant = await WorkerTasks.awaited(work, label, library.begin_reading())
 		var missed: PackedStringArray = library.unread_by_readers()
 		if missed.is_empty():
 			return laid
@@ -13813,10 +13823,14 @@ func _checked(model: Model, alone: bool = false, weigh: bool = false,
 			await pace.next()
 		Exact.shape_for(library, part_id)
 	_exact_now = Exact.shapes_for(library, exact_ids)
-	library.begin_reading()
+	# What the check reads of the library on the worker is a version of it
+	# (PartLibrary.begin_reading), bound to its thread: [member library] there
+	# is that version (PartLibrary.here). A part made meanwhile waits for none.
 	var report: Dictionary = {}
-	var task: int = WorkerTasks.add(func() -> void:
-		report.merge(_check(model, alone, weigh, false, advise)), false, "check a design")
+	var work: Callable = PartLibrary.bind(library.begin_reading(), func() -> Variant:
+		report.merge(_check(model, alone, weigh, false, advise))
+		return null)
+	var task: int = WorkerTasks.add(func() -> void: work.call(), false, "check a design")
 	library.reading_in(task)
 	while not WorkerThreadPool.is_task_completed(task):
 		await Engine.get_main_loop().process_frame
