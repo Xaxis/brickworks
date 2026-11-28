@@ -1818,8 +1818,8 @@ func _say(words: String, ms: int = SAID_MS) -> void:
 
 ## Why an act was refused, on the line until the next act. A refused move
 ## puts its brick back and chooses it again, and the selection's line that
-## choosing raised ("1 selected") stood over "Put it on the plate or on a
-## brick": a child was not told why the part did not move (sitereds390).
+## choosing raised (1 selected) stood over Put it on the plate or on a
+## brick: a child was not told why the part did not move (sitereds390).
 func _say_why(words: String) -> void:
 	_say(words, WHY_MS)
 	_why_held = true
