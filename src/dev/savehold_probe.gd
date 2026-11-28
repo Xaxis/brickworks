@@ -67,13 +67,12 @@ func _watch() -> void:
 		_writes.append([_frame, now, _title_in(ModelStore.autosave()), _own_file()])
 
 
+## The model's name as a restore reads it from its file (ModelStore.title_in,
+## as _autosaved does): an .mpd's first line is its first sub-model's FILE.
 static func _title_in(path: String) -> String:
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
+	if not FileAccess.file_exists(path):
 		return ""
-	var first: String = file.get_line().strip_edges().trim_prefix("﻿")
-	file.close()
-	return first.trim_prefix("0 FILE ").trim_prefix("0 ").strip_edges()
+	return ModelStore.title_in(FileAccess.get_file_as_string(path), "")
 
 
 ## autosave_file.json as "title / file".
