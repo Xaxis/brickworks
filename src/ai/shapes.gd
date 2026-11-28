@@ -1954,6 +1954,15 @@ class Plan extends RefCounted:
 	## kept there stands its edge on. A ship's hull planked at its bow ran 14
 	## times into the studs of the inverted slopes under it.
 	var pairs_rows: bool = false
+	## Every slope one colour over every row it covers: a turned cube's shell
+	## (lay_shell). The colours' plan keeps each row of a turned cube one colour
+	## (_cube_mixed), but a slope fitted to the side's curve on its side is a
+	## stud along by up to three rows down, and took the colour most of its
+	## rows show (_shown): on the milk truck a 3 x 2 curved slope laid white
+	## from the roof's edge down over the windscreen's top three plates, dark
+	## green, all across the cab (round twenty, 48 cells). Such a slope is not
+	## laid; a shorter one, or the rows' own plates, each in its own colour.
+	var one_colour_slopes: bool = false
 	## The round parts round_runs laid, put into [member made] by lay(), and
 	## the runs said, for a probe.
 	var round_made: Array = []
@@ -3138,7 +3147,7 @@ class Plan extends RefCounted:
 		# The colour budget first, then the cubes the model's colours plan
 		# (_colour_planned), then every cut as before, where those leave the
 		# side upright.
-		_allowed = {} if OS.get_environment("SNOT20_BUDGET") == "0" else _colour_budget(cuts)
+		_allowed = {} if OS.get_environment("SNOT20_BUDGET") != "1" else _colour_budget(cuts)
 		var planned: Array = _colour_planned(cuts)
 		var laid_cuts: int = 0
 		for cut: Array in planned + cuts:
@@ -3708,7 +3717,7 @@ class Plan extends RefCounted:
 		# And a piece of its own colour in the cube, or in the sliver past it,
 		# that meets the model only side by side (_piece): laid studs up it
 		# stands on nothing.
-		if OS.get_environment("SNOT20_HANG") == "1":
+		if OS.get_environment("SNOT20_HANG") != "0":
 			var thin: bool = _cube_plates(c + out3) < CUBE_LEAST
 			for cell: Vector2i in _cube_cells(c):
 				for stud: Vector2i in ([cell, cell + facing * CUBE_STUDS] if thin else [cell]):
@@ -4526,6 +4535,7 @@ class Plan extends RefCounted:
 			sub = Plan.new(local, depth, true, library)
 			sub.flank = true
 			sub.pairs_rows = shell.has("cubes")
+			sub.one_colour_slopes = shell.has("cubes") and not OS.get_environment("SNOT21_SLOPES") == "any"
 			sub.sides_smooth = false
 			sub.rounds = false
 			sub.wedges = wedges
@@ -5622,6 +5632,8 @@ class Plan extends RefCounted:
 				pick["colour"] = colour
 				if colour_shown:
 					pick["colour"] = _shown(pick)
+				if one_colour_slopes and not _one_shown(pick):
+					continue
 				# Only in a colour it is sold in, as the core's bricks are (_made).
 				if _made(_slope_id(pick), int(pick["colour"])):
 					best = pick
@@ -5720,6 +5732,28 @@ class Plan extends RefCounted:
 			if int(votes[c]) > int(votes.get(best, 0)):
 				best = int(c)
 		return best
+
+	## Whether every stud [param pick] covers shows its colour, as [method
+	## _shown] reads each ([member one_colour_slopes]).
+	func _one_shown(pick: Dictionary) -> bool:
+		var y: int = pick["y"]
+		var high: int = mini(y + int(pick["tall"]), tall)
+		for n: int in int(pick["length"]):
+			var cell: Vector2i = (pick["cell"] as Vector2i) + (pick["facing"] as Vector2i) * n
+			var c: int = -1
+			if bool(pick["under"]):
+				for j: int in range(maxi(y, 0), tall):
+					c = at(cell, j)
+					if c >= 0:
+						break
+			else:
+				for j: int in range(high - 1, -1, -1):
+					c = at(cell, j)
+					if c >= 0:
+						break
+			if c >= 0 and c != int(pick["colour"]):
+				return false
+		return true
 
 	## Whether the two studs falling from [param inner] (its top at
 	## [param top]) along [param out] from [param cell] are topped in its
