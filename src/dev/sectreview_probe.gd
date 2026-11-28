@@ -260,8 +260,26 @@ func _collect(tag: String) -> Dictionary:
 	var numbers: Dictionary = AuthorSteps.numbers_from_plan(_world, _world.library, _store.scenery)
 	out["numbers_from_plan"] = var_to_str(numbers["bricks"]) + "\n" + var_to_str(numbers["units"])
 	out["model_size"] = ModelSize.of_model(_world, _world.library, _store.scenery).words()
-	# A 3D file (File > Export > 3D model), on the small ones.
+	# The build video's parts, each where it lands (Render's Build).
+	var filming: Working.Job = Working.begin("probe planning the build", 0, true)
+	var built: BuildRender = await BuildRender.planned(_world, _world.library, _store.scenery, filming)
+	filming.end()
+	out["build_render"] = var_to_str(built.order) + "\n" + var_to_str(built._homes) \
+		+ "\n" + var_to_str(BuildRender.height_of(_world, _world.library, built.order)) \
+		if built != null else ""
+	# A 3D file (File > Export > 3D model) and the booklet laid out (each
+	# step's picture framed on its parts), on the small ones.
 	if _world.brick_count() < 1200:
+		var maker_b := BookletMaker.new()
+		maker_b.library = _world.library
+		_main.add_child(maker_b)
+		var pages: Array[Booklet.Page] = await maker_b.lay_out_only(_world, _store.scenery, title)
+		maker_b.queue_free()
+		var laid := PackedStringArray()
+		for page: Booklet.Page in pages:
+			for entry: Booklet.Entry in page.entries:
+				laid.append("%d %s %s" % [entry.number, entry.subject, entry.lots.size()])
+		out["booklet_layout"] = "\n".join(laid)
 		var maker := MeshExport.new()
 		maker.world = _world
 		maker.library = _world.library
