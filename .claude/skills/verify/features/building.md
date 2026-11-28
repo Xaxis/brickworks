@@ -2804,12 +2804,13 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   (`Main._weigh`) is on a worker too, its copies made and let go of the same way
   (`Main.weigh_joints`: a change while they are copied is weighed next; `tools/probe.sh weighsame_probe`,
   headless, prints WEIGHSAME md5 lines of every margin, what stands and the Stress tints after
-  the same edits, to match against a checkout from before). Both give way when the library must be
-  written (`PartLibrary.reading_in`'s stop, a `WorkerTasks.Stop` that
-  `Bodies`, `Balance.prepare` and `Stability.check` ask as they go): a model
-  opened with parts of its own adds them at once, the reading of the model
-  before it dropped and read again later (8202-1 after 42082-1: 7 to 13 s
-  to 1.2 s; `bigmodel_probe`'s "opened while 42082-1 was weighed"). `the builder's frames after a change`
+  the same edits, to match against a checkout from before). Both read a version of the library
+  (`PartLibrary.begin_reading`, since libread 2026-11-28), so a model
+  opened with parts of its own adds them at once and neither is stopped:
+  the add copies a table a version still shares before it writes it
+  (8202-1 after 42082-1: 7 to 13 s to 1.2 s before; `bigmodel_probe`'s
+  "opened while 42082-1 was weighed"; `libread_probe` times the add beside
+  each reader, under 50 ms, the reader's answer the same). `the builder's frames after a change`
   (`tools/probe.sh ahead_probe -- --most-ms=50`, headless, about 3 min):
   move_part, Ctrl+Z and a click placing a part on the Ducati, 8808-1 and
   42004-1, each act's longest main-thread frame under 50 ms (9 to 18; on

@@ -895,8 +895,8 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   `attachment_points` sketches a part's footprint on a worker too
   (`WorkerTasks.awaited`): the motorcycle wheel's took 0.8-1.1 s. What the worker reads is made
   still first: every part is loaded (`_ensure_parts`; a worker never loads,
-  `PartLibrary.mesh_for`), the library holds parts that arrive meanwhile aside, and a part made meanwhile waits for the worker
-  (`begin_reading`, `end_reading`), the bricks already standing are copies
+  `PartLibrary.mesh_for`), the library holds parts that arrive meanwhile aside, and the worker reads a version of
+  the library a part made meanwhile does not change (`begin_reading`, `end_reading`, `PartLibrary.here`), the bricks already standing are copies
   (`_others_standing`), turned covers have their own locked cache
   (`Builder._turned_off_main`), and the tables filled on first use — the style
   norms, the minifigure name patterns — are filled before it starts. One
