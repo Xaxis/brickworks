@@ -121,7 +121,7 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   before the check (`Plan.cut_off`, `Shapes.last["cut_off"]`), but first,
   since the twenty-third round, what turns decided before the lay that is
   kept: every cube of every cut with a plate in or beside such a piece (of
-  two parts or more; a cap alone is taken out as before) refused and the
+  two parts or more and taller than a brick; a cap is taken out as before) refused and the
   model laid again, only the region about what changed anew, at most
   `Shapes.RELAYS` times and kept unless it cuts more off (`Plan.apart_beside`,
   `Plan.refused`, `Plan._cube_refused`, `Plan.keep_from`;
