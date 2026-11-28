@@ -6932,13 +6932,15 @@ class Plan extends RefCounted:
 			# the rest of each side in its own.
 			var across_colour: int = colour if not colours or mine * 2 >= wide * deep \
 				else int(two["color"])
-			# But in the colour of what shows of it where any does, and never
-			# across two colours that show: on the avocado's stone a 1 x 1
-			# medium nougat tile on the stone's top was laid again with the
-			# three green plates hidden behind it as one green 1 x 4, its end
-			# green on the stone (round twenty-one).
+			# But by the studs that show where any does: on the avocado's stone
+			# a 1 x 1 medium nougat tile on the stone's top was laid again with
+			# the three green plates hidden behind it as one green 1 x 4, its
+			# end green on the stone (round twenty-one). Not laid otherwise:
+			# refused across two colours that show, the milk truck left 31
+			# parts out, nothing joining them.
 			if colours:
-				var shown: int = Plan.ANY
+				var shown_first: int = 0
+				var shown_two: int = 0
 				for i: int in wide:
 					for k: int in deep:
 						var at_: Vector2i = corner + Vector2i(i, k)
@@ -6947,17 +6949,17 @@ class Plan extends RefCounted:
 							seen = seen or shows(at_, y + n)
 						if not seen:
 							continue
-						var c: int = colour if first.has(at_) else int(two["color"])
-						if shown == Plan.ANY:
-							shown = c
-						elif c != shown:
-							shown = Plan.MIXED
-				if shown == Plan.MIXED:
-					continue
-				if shown != Plan.ANY:
-					across_colour = shown
-				if across_colour != colour and not _made(str(entry[2]), across_colour):
-					continue
+						if first.has(at_):
+							shown_first += 1
+						else:
+							shown_two += 1
+				var by_shown: int = across_colour
+				if shown_first > shown_two:
+					by_shown = colour
+				elif shown_two > shown_first:
+					by_shown = int(two["color"])
+				if by_shown == colour or _made(str(entry[2]), by_shown):
+					across_colour = by_shown
 			var out: Array = [_annotated({"part": entry[2], "color": across_colour,
 				"x": corner.x, "y": y, "z": corner.y, "rot": entry[3]}, tiles, height,
 				not smooth_top)]
