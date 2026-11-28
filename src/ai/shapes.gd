@@ -329,6 +329,10 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 	var build := func(sideways: bool, prior: Plan, apart: Dictionary) -> Array:
 		var plan := Plan.new(columns.duplicate(true), tall, smooth, library)
 		plan.refused = refused
+		# The shells the lay before tried, for this one to take where they are
+		# the same (Plan.lay_shell).
+		if prior != null:
+			plan.trials = prior.trials
 		# Off the ground — on its own wheels, or raised onto what the design
 		# builds under it — its foot is held only where something is under it:
 		# the chassis, or a brick whose top is there.
@@ -642,6 +646,7 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 	# model no part fills, and why.
 	last["shelled"] = plan.shelled
 	last["given_back"] = plan.given_back
+	last["trials_reused"] = plan.trials_reused
 	# The lay itself, for a caller to lay the model again from with cubes
 	# refused ("_prior"): Brickify, about a joint past its load. Let go once
 	# it has (Brickify.build).
@@ -4339,7 +4344,7 @@ class Plan extends RefCounted:
 				main[n] = true
 			var apart: Array = []
 			for piece: Array in found.slice(1):
-				if piece.size() > CUT_OFF:
+				if piece.size() > CUT_OFF or not _in_focus(piece):
 					continue
 				var touches: bool = false
 				for n: int in piece:
@@ -4572,6 +4577,12 @@ class Plan extends RefCounted:
 		for p: Variant in changed:
 			for step: Vector3i in SIX:
 				near[(p as Vector3i) + step] = true
+		# The stitch joins only about it (stitch, _in_focus), a stud and a plate
+		# further.
+		focus = near.duplicate()
+		for p: Variant in near:
+			for step: Vector3i in SIX:
+				focus[(p as Vector3i) + step] = true
 		# What this plan lays before its core, and lay() puts in with it.
 		var mine: Dictionary = {}
 		for one: Dictionary in made + round_made + anchors:
@@ -4592,7 +4603,9 @@ class Plan extends RefCounted:
 				continue
 			# A copy: this lay's stitch and merge change what they join, and the
 			# lay before is kept where this one is not.
-			made.append(one.duplicate(true))
+			var copy: Dictionary = one.duplicate(true)
+			copy["_kept"] = true
+			made.append(copy)
 			kept += 1
 			for p: Vector3i in plates:
 				laid_before[p] = true
@@ -4614,6 +4627,19 @@ class Plan extends RefCounted:
 	## Plates a core part kept from a lay before stands in ([method
 	## keep_from]): [method lay] lays nothing there.
 	var laid_before: Dictionary = {}
+
+	## Shells tried, by what they were tried on (lay_shell), shared by every
+	## lay of one model (Shapes.lay hands a lay again the one before's):
+	## hash -> [[key, {"sub", "made", "laid", "covered", "share"}]]. And how
+	## many this plan took from it.
+	var trials: Dictionary = {}
+	var trials_reused: int = 0
+
+	## Plates about what a lay again changed (keep_from), where its stitch
+	## joins what is apart: a piece with none of them, and no part laid
+	## afresh, was apart in the lay before and tried every way there. Empty on
+	## a first lay: every piece is tried.
+	var focus: Dictionary = {}
 
 	## A shell given back to the core: its plates, the plates beside it it
 	## kept clear, and its side studs.
@@ -4841,6 +4867,35 @@ class Plan extends RefCounted:
 			if sub.held.is_empty():
 				shell["covered"] = 0.0
 				return []
+			# A shell tried before, in a lay of this model before this one, with
+			# the same plates, the same face and the same side studs, is the same
+			# parts (it reads nothing outside them): taken as it was tried. Laid
+			# again about a piece cut off or a joint past its load, a model's
+			# every shell of every cut was tried afresh, and the avocado's shells
+			# at 48 studs took 24.3 s where pre261's took 12.8 (round
+			# twenty-three).
+			var memo_key: Array = []
+			var memo_hash: int = 0
+			if trial and faces.is_empty() and face_parts.is_empty() and not local.is_empty():
+				memo_key = [kind, facing, along, a0, face, top, rows, depth, mine.duplicate(),
+					(shell.get("glass", {}) as Dictionary).duplicate(), held_here.duplicate(),
+					local.duplicate(true)]
+				memo_hash = memo_key.hash()
+				for entry: Array in trials.get(memo_hash, []):
+					if entry[0] != memo_key:
+						continue
+					var cached: Dictionary = entry[1]
+					var again: Plan = cached["sub"]
+					# Its parts as tried, a copy: a lay that kept it since filtered
+					# them and added its side studs' tiles.
+					again.made = (cached["made"] as Array).duplicate(true)
+					shell["covered"] = cached["share"]
+					shell["covered_at"] = (cached["covered"] as Dictionary).duplicate()
+					shell["_sub"] = again
+					shell["_held"] = held_here.duplicate()
+					shell["_laid"] = cached["laid"]
+					trials_reused += 1
+					return []
 			if not local.is_empty():
 				sub.mirror_of()
 				sub.surface(kind)
@@ -4879,6 +4934,11 @@ class Plan extends RefCounted:
 								covered[key] = true
 			shell["covered"] = float(covered.size()) / float(maxi(1, mine.size()))
 			shell["covered_at"] = covered
+			if not memo_key.is_empty():
+				if not trials.has(memo_hash):
+					trials[memo_hash] = []
+				(trials[memo_hash] as Array).append([memo_key, {"sub": sub, "made": sub.made.duplicate(true),
+					"laid": laid, "covered": covered.duplicate(), "share": shell["covered"]}])
 			if trial:
 				# Kept for the lay after the core's, where the same side studs hold it.
 				shell["_sub"] = sub
@@ -5559,6 +5619,8 @@ class Plan extends RefCounted:
 			for one: Dictionary in ready:
 				_carve(one)
 				_place(one)
+		# The pieces of colour were read before any slope carved the shape.
+		_piece_sizes = {}
 
 	## The part a pick is laid as, or "".
 	func _part_id(pick: Dictionary) -> String:
@@ -5904,6 +5966,8 @@ class Plan extends RefCounted:
 					pick["colour"] = _shown(pick)
 				if one_colour_slopes and not _one_shown(pick):
 					continue
+				if _hides_feature(pick):
+					continue
 				# Only in a colour it is sold in, as the core's bricks are (_made).
 				if _made(_slope_id(pick), int(pick["colour"])):
 					best = pick
@@ -6024,6 +6088,38 @@ class Plan extends RefCounted:
 			if c >= 0 and c != int(pick["colour"]):
 				return false
 		return true
+
+	## Whether [param pick] would lay its colour over a small feature of
+	## another: a cell of the model it takes the place of (_carve's, every
+	## plate over its foot in the studs it covers, or under its top under an
+	## overhang) that shows, is not the pick's colour, and is of a piece of its
+	## colour smaller than [constant SMALL_FEATURE] (_piece: an eye, a beak, a
+	## lamp, a stripe). Laid studs up each such cell keeps its own colour, the
+	## core's plates laid one colour each; a slope across it is one colour,
+	## the one most of its studs show. On Smithsonian-2 at 48 studs round
+	## twenty-three laid the fuselage's sides upright (their cubes two colours
+	## a row) and the roundel's red went with them, its cells orange like the
+	## skin round them; turned, as pre261 turns them, the rows kept it.
+	func _hides_feature(pick: Dictionary) -> bool:
+		var y: int = pick["y"]
+		var span := Vector2i(0, mini(y + int(pick["tall"]), tall)) if bool(pick["under"]) \
+			else Vector2i(maxi(y, 0), tall)
+		var colour: int = int(pick["colour"])
+		for n: int in int(pick["length"]):
+			var cell: Vector2i = (pick["cell"] as Vector2i) + (pick["facing"] as Vector2i) * n
+			for j: int in range(span.x, span.y):
+				var c: int = at(cell, j)
+				if c < 0 or c == colour or Shapes.is_glass(library, c) or not shows(cell, j):
+					continue
+				if _piece(Vector3i(cell.x, j, cell.y)).x < SMALL_FEATURE:
+					return true
+		return false
+
+	## Cells of one colour, face to face, a slope may not lay another colour
+	## over (_hides_feature): a 4 x 4 x 4 block of plates at most. A larger
+	## piece loses no more than an edge to a slope along it; its edge is what
+	## the slope's majority colour already weighs.
+	const SMALL_FEATURE := 64
 
 	## Whether the two studs falling from [param inner] (its top at
 	## [param top]) along [param out] from [param cell] are topped in its
@@ -6566,6 +6662,14 @@ class Plan extends RefCounted:
 			for n: int in found[0]:
 				main[n] = true
 			var joined_one: bool = false
+			# Laid again, only the pieces about what changed (focus): the rest
+			# were apart in the lay before as they are now, and tried every way.
+			var away: Dictionary = {}    ## index into found -> true
+			if not focus.is_empty():
+				for n: int in range(1, found.size()):
+					if not _in_focus(found[n]):
+						away[n] = true
+				clock["away"] = away.size()
 			# A sculpt's grid is stitched as it always was, each first way kept:
 			# its bunny's feet were joined to its body only through ways that
 			# left as many pieces on the way, and refused them it kept its feet
@@ -6585,7 +6689,8 @@ class Plan extends RefCounted:
 				for n: int in keys.size():
 					if checked_first:
 						break
-					if not first_refused.has(keys[n]) and _pair_across(found[n + 1], main, plain):
+					if not away.has(n + 1) and not first_refused.has(keys[n]) \
+							and _pair_across(found[n + 1], main, plain):
 						joined_one = true
 						break
 				clock["pair"] = int(clock["pair"]) + Time.get_ticks_msec() - t
@@ -6593,7 +6698,8 @@ class Plan extends RefCounted:
 				if not joined_one and not checked_first:
 					var edges: Dictionary = _edge_cells()
 					for n: int in keys.size():
-						if not first_refused.has(keys[n]) and _unedge(found[n + 1], main, edges):
+						if not away.has(n + 1) and not first_refused.has(keys[n]) \
+								and _unedge(found[n + 1], main, edges):
 							joined_one = true
 							break
 				clock["unedge"] = int(clock["unedge"]) + Time.get_ticks_msec() - t
@@ -6611,7 +6717,7 @@ class Plan extends RefCounted:
 				if not joined_one and rejoin:
 					var before := Vector2i(found.size(), _bulk(found[0]))
 					for n: int in keys.size():
-						if refused.has(keys[n]):
+						if refused.has(keys[n]) or away.has(n + 1):
 							continue
 						clock["rejoin_tries"] = int(clock["rejoin_tries"]) + 1
 						if _join(found[n + 1], main, before, true, checked_first):
@@ -6632,12 +6738,30 @@ class Plan extends RefCounted:
 					break
 				continue
 			var before := Vector2i(found.size(), _bulk(found[0]))
-			for piece: Array in found.slice(1):
-				if _join(piece, main, before):
+			for n: int in range(1, found.size()):
+				if not away.has(n) and _join(found[n], main, before):
 					joined_one = true
 					break
 			if not joined_one:
 				break
+
+	## Whether [param piece] is one a lay again joins ([member focus]): a part
+	## of it laid afresh in this lay's core (not kept from the lay before, nor
+	## laid before the core, as every lay lays it), or standing in a plate
+	## about what changed. Every piece on a first lay.
+	func _in_focus(piece: Array) -> bool:
+		if focus.is_empty():
+			return true
+		for n: int in piece:
+			var one: Dictionary = made[n]
+			if not bool(one.get("_kept", false)) and not bool(one.get("_pre", false)) \
+					and not bool(one.get("_round", false)) and not bool(one.get("_fixed", false)) \
+					and not one.has("_holds"):
+				return true
+			for p: Vector3i in plates_of(one):
+				if focus.has(p):
+					return true
+		return false
 
 	## A piece by where its parts are, so the same piece is known again in
 	## the next round's pieces.
