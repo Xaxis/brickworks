@@ -642,11 +642,12 @@ const STEEP := 0.42
 const CUBE_AREA := 1.0
 const CUBE_AGREES := 0.6
 const CUBE_IN := 0.5
-## How far round a joint past its working load beside a turned side the
-## model is laid again upright ([method _upright_about]): studs across and
-## along, and plates up.
-const UPRIGHT_STUDS := 2
-const UPRIGHT_PLATES := 5
+## How far round the parts either side of a joint past its working load
+## beside a turned side the cubes are refused when the model is laid again
+## ([method _refused_about]): studs across and along, and plates up and down.
+## A cube is refused where any plate of it is.
+const REFUSED_STUDS := 2
+const REFUSED_PLATES := 5
 
 
 static func _cubes(grid: Grid, points: PackedVector3Array, count: int, outward: float,
@@ -1912,18 +1913,7 @@ static func build(mesh: MeshFile, options: Options, checker: Assistant,
 	if progress != null:
 		shape["stop"] = progress.stopped
 	var made: Array = Shapes.lay(shape, trouble, library)
-	var model := Assistant.Model.new()
-	model.name = mesh.name
-	for raw: Dictionary in made:
-		var one: Dictionary = raw
-		if one.has("panel"):
-			# A brick with studs on its side, turned to face out, and the tile
-			# laid on them flat against the side — as a design's are.
-			var tile: Dictionary = checker._panel(one, str(one["panel"]))
-			one.erase("panel")
-			if not tile.is_empty():
-				model.placements.append(Assistant.Placement.from_dict(tile))
-		model.placements.append(Assistant.Placement.from_dict(one))
+	var model: Assistant.Model = _model_of(made, mesh.name, checker)
 	# In colours the parts are made in before it is checked, so what the check
 	# says of colours is said of these; and once more at the end, for the
 	# joins and props it adds.
@@ -1996,34 +1986,39 @@ static func build(mesh: MeshFile, options: Options, checker: Assistant,
 	var out: Dictionary = {"model": model, "report": report, "grid": grid, "trouble": trouble,
 		"ms": times}
 	# A part held past its working load beside a turned side, that no prop
-	# could take, has the cubes about it laid again upright, and the build
-	# with fewer such parts kept. Upright, a core bonds an overhang across the
-	# plates the shell took: the armadillo at 24 studs hung a 1 x 2 plate on
-	# one stud of another, 40 plates over the ground, beside a shell facing
-	# out along x, where upright it had none. Laid again there alone, not the
-	# whole model: laid whole, the figure at 48 studs took 37 s from 18.
+	# could take, has the cubes about it refused in the lay itself and the
+	# model laid again, only the region about them anew (_refused_about); the
+	# build with fewer such parts kept. Studs up, a core bonds an overhang
+	# across the plates the shell took: the armadillo at 24 studs hung a 1 x 2
+	# plate on one stud of another, 40 plates over the ground, beside a shell
+	# facing out along x, where upright it had none. Patched upright after the
+	# lay in plates alone, the fox's neck at 48 studs held, but left 0.6% of
+	# the fox in no part and 20 more cells of its face showing (round
+	# twenty-two).
 	var relaid: bool = false
 	if options.snot and options.smooth and balance != null and balance.over > 0:
 		var near: Array[Vector3i] = _past_load_by_shells(model, checker, balance, lift)
 		if not near.is_empty() and not _stopping(progress):
 			var t5: int = Time.get_ticks_msec()
-			var other: Dictionary = _upright_about(model, report, near, grid, options, checker,
-				progress, lift)
+			var first: Dictionary = Shapes.last
+			var other: Dictionary = _refused_about(near, shape, report, grid, options, checker,
+				progress, mesh.name, lift)
 			var weighed: Balance.Report = other.get("report", {}).get("balance")
 			var better: bool = weighed != null and weighed.over < balance.over \
 				and float(other["report"]["coverage"]) >= float(report["coverage"]) - 0.005
-			times["check.upright"] = Time.get_ticks_msec() - t5
-			times["check"] = int(times["check"]) + int(times["check.upright"])
+			times["check.refused"] = Time.get_ticks_msec() - t5
+			times["check"] = int(times["check"]) + int(times["check.refused"])
 			if better:
 				out["model"] = other["model"]
 				out["report"] = other["report"]
 				report = out["report"]
 				relaid = true
-				# Those cubes are upright now, for the bench to say where a side is
-				# turned.
-				var undone: Array = other["undone"]
-				Shapes.last["cubes_kept"] = (Shapes.last.get("cubes_kept", []) as Array).filter(
-					func(c: Variant) -> bool: return not undone.has(c))
+			else:
+				# The cubes the bench reads (Shapes.last's "cubes_kept") are the
+				# build kept.
+				Shapes.last = first
+	# The lay itself, kept for that, let go.
+	Shapes.last.erase("plan")
 	# A bonded core is kept only if it keeps as much of the model. Where the
 	# bonded build leaves a region of it out, it is laid again by the colours
 	# measured and the one that fills more of the model kept, the time of both
@@ -2061,6 +2056,23 @@ static func build(mesh: MeshFile, options: Options, checker: Assistant,
 	if suggest and float(report["coverage"]) < 0.75:
 		out["studs"] = _keeps_at(mesh, options, checker, progress)
 	return out
+
+
+## Shapes' parts as a model named [param name].
+static func _model_of(made: Array, name: String, checker: Assistant) -> Assistant.Model:
+	var model := Assistant.Model.new()
+	model.name = name
+	for raw: Dictionary in made:
+		var one: Dictionary = raw
+		if one.has("panel"):
+			# A brick with studs on its side, turned to face out, and the tile
+			# laid on them flat against the side — as a design's are.
+			var tile: Dictionary = checker._panel(one, str(one["panel"]))
+			one.erase("panel")
+			if not tile.is_empty():
+				model.placements.append(Assistant.Placement.from_dict(tile))
+		model.placements.append(Assistant.Placement.from_dict(one))
+	return model
 
 
 ## Whether a build that leaves out [param after] wins back any region of
@@ -2113,142 +2125,49 @@ static func _past_load_by_shells(model: Assistant.Model, checker: Assistant,
 	return out
 
 
-## The cubes turned within a stud and two plates of [param near] (the grid's
-## plates, as [method _past_load_by_shells] gives them) laid again upright
-## in a copy of [param model], not the whole model laid again: every part
-## with a plate in those cubes, or round [param near] and over it
-## ([constant UPRIGHT_STUDS], [constant UPRIGHT_PLATES]), taken out, and the
-## plates of the model they filled laid in plates a course at a time, each
-## course the other way from the one under it. The parts round them stand on
-## the new plates or under them, as a wall is patched. Mended and propped as
-## [method build] does: {"model", "report" (with [param report]'s counts
-## carried), "undone" (the cubes, by foot plate, as Shapes.last's
-## "cubes_kept")}; {} where no cube is turned there.
-static func _upright_about(model: Assistant.Model, report: Dictionary, near: Array[Vector3i],
-		grid: Grid, options: Options, checker: Assistant, progress: Progress, lift: int) -> Dictionary:
-	var region: Dictionary = {}    ## Vector3i(x, plate as laid, z) -> true
-	var undone: Array = []
-	for raw: Variant in Shapes.last.get("cubes_kept", []):
-		var foot: Vector3i = raw
-		var low := Vector3i(foot.x * CUBE_STUDS, foot.y, foot.z * CUBE_STUDS)
-		var high: Vector3i = low + Vector3i(CUBE_STUDS, CUBE_PLATES, CUBE_STUDS)
-		var close: bool = false
-		for p: Vector3i in near:
-			close = close or p.x >= low.x - 1 and p.x < high.x + 1 and p.z >= low.z - 1 \
-				and p.z < high.z + 1 and p.y >= low.y - 2 and p.y < high.y + 2
-		if not close:
-			continue
-		undone.append(foot)
-		for x: int in range(low.x, high.x):
-			for j: int in range(low.y, high.y):
-				for z: int in range(low.z, high.z):
-					region[Vector3i(x, j + lift, z)] = true
-	if undone.is_empty():
+## The cubes about [param near] (the grid's plates, as [method
+## _past_load_by_shells] gives them: the parts either side of a joint past its
+## working load) refused in the lay itself, every cut's cube within a stud and
+## two plates of them ([constant REFUSED_STUDS], [constant REFUSED_PLATES]),
+## and the model laid again from the lay it came from (Shapes.last's "plan",
+## as Shapes.lay's "_prior"): only the region about them anew, by the lay's own
+## rules, its slopes and colours, not patched in plates after it. Stood,
+## mended and propped as [method build] does: {"model", "report" (with
+## [param report]'s counts carried)}; {} where the lay is not at hand.
+static func _refused_about(near: Array[Vector3i], shape: Dictionary, report: Dictionary,
+		grid: Grid, options: Options, checker: Assistant, progress: Progress, name: String,
+		lift: int) -> Dictionary:
+	var prior: Variant = Shapes.last.get("plan")
+	if not prior is Shapes.Plan:
 		return {}
-	# With what the joint's parts hang from: the plates within two studs of
-	# them and up to five plates over them. With the cube alone, the
-	# armadillo's 1 x 2 hung again, by one stud from the plate over it; within
-	# a stud and three plates, its patch came loose and 94% of it stayed in a
-	# part.
+	var refused: Dictionary = (prior as Shapes.Plan).refused.duplicate()
 	for p: Vector3i in near:
-		for dx: int in range(-UPRIGHT_STUDS, UPRIGHT_STUDS + 1):
-			for dz: int in range(-UPRIGHT_STUDS, UPRIGHT_STUDS + 1):
-				for dy: int in range(0, UPRIGHT_PLATES + 1):
-					region[p + Vector3i(dx, lift + dy, dz)] = true
-	var room := Laid.new(model, checker)
-	var gone: Dictionary = {}
-	for cell: Variant in region:
-		if room.owner.has(cell):
-			gone[int(room.owner[cell])] = true
-	# And what reaches into the plates they leave from beside them: the side
-	# stud of a turned tile's holder ran into every upright plate laid where
-	# the armadillo's tile had been.
-	var plate: Lbm.PartMesh = checker.library.mesh_for(ONE_PLATE)
-	for _round: int in 3:
-		var more: Dictionary = {}
-		var cells: Array = region.keys()
-		for index: Variant in gone:
-			cells.append_array(room.cells_of.get(int(index), []))
-		for cell: Vector3i in cells:
-			var at: Transform3D = checker._transform(Assistant.Placement.from_dict({"part": ONE_PLATE,
-				"color": 0, "x": cell.x, "y": cell.y, "z": cell.z, "rot": 0}), plate)
-			for id: int in room.lattice.blockers_boxes(checker.builder.boxes_for(plate, at)):
-				if not gone.has(id - 1):
-					more[id - 1] = true
-		if more.is_empty():
-			break
-		gone.merge(more)
-	# What is laid again: the model's plates those parts filled, each in the
-	# part's colour, and the cubes' own that none filled, in the model's.
-	var fill: Dictionary = {}    ## plate as laid -> {Vector2i(x, z): colour}
-	var wanted := func(cell: Vector3i, colour: int) -> void:
-		var j: int = cell.y - lift
-		if cell.x < 0 or cell.z < 0 or j < 0 or cell.x >= grid.across or cell.z >= grid.deep \
-				or j >= grid.tall or grid.state[grid.index(cell.x, j, cell.z)] != 1:
-			return
-		if colour < 0:
-			colour = grid.colour[grid.index(cell.x, j, cell.z)]
-			colour = colour if colour >= 0 else grid.dominant
-		if not fill.has(cell.y):
-			fill[cell.y] = {}
-		var course: Dictionary = fill[cell.y]
-		if not course.has(Vector2i(cell.x, cell.z)):
-			course[Vector2i(cell.x, cell.z)] = colour
-	for index: Variant in gone:
-		for cell: Vector3i in room.cells_of.get(int(index), []):
-			wanted.call(cell, model.placements[int(index)].color)
-	for cell: Variant in region:
-		if not room.owner.has(cell):
-			wanted.call(cell, -1)
-	var again := Assistant.Model.new()
-	again.name = model.name
-	# Copies, not the model's own: the patch is mended and recoloured, and a
-	# patch not kept left the model it was laid beside changed. The avocado
-	# came back with four parts run into each other from a patch it refused.
-	for index: int in model.placements.size():
-		if not gone.has(index):
-			var kept: Assistant.Placement = model.placements[index]
-			again.placements.append(kept.copied_into(kept.section))
-	var into := Laid.new(again, checker)
-	var courses: Array = fill.keys()
-	courses.sort()
-	for y: Variant in courses:
-		var course: Dictionary = fill[y]
-		# Largest first, and of two the same size the one along this course's
-		# way: along x and along z in turn, so no joint has one over it.
-		var along_x: bool = int(y) % 2 == 0
-		var tiles: Array = Shapes.CORE_PLATES.duplicate()
-		tiles.sort_custom(func(a: Array, b: Array) -> bool:
-			var area_a: int = int(a[0]) * int(a[1])
-			var area_b: int = int(b[0]) * int(b[1])
-			if area_a != area_b:
-				return area_a > area_b
-			return (int(a[0]) > int(a[1])) == along_x and (int(b[0]) > int(b[1])) != along_x)
-		var cells: Array = course.keys()
-		cells.sort()
-		for key: Variant in cells:
-			var corner: Vector2i = key
-			if not course.has(corner):
-				continue
-			var colour: int = course[corner]
-			for entry: Array in tiles:
-				var fits: bool = true
-				for a: int in int(entry[0]):
-					for b: int in int(entry[1]):
-						fits = fits and int(course.get(corner + Vector2i(a, b), -2)) == colour
-				if not fits or into.put(str(entry[2]), colour, corner.x, int(y), corner.y,
-						int(entry[3])) < 0:
-					continue
-				for a: int in int(entry[0]):
-					for b: int in int(entry[1]):
-						course.erase(corner + Vector2i(a, b))
-				break
+		for dx: int in range(-REFUSED_STUDS, REFUSED_STUDS + 1):
+			for dz: int in range(-REFUSED_STUDS, REFUSED_STUDS + 1):
+				for dy: int in range(-REFUSED_PLATES, REFUSED_PLATES + 1):
+					refused[p + Vector3i(dx, dy, dz)] = true
+	var asked: Dictionary = shape.duplicate()
+	asked["refused"] = refused
+	asked["_prior"] = prior
+	var trouble: Array = []
+	var made: Array = Shapes.lay(asked, trouble, checker.library)
+	if made.is_empty():
+		return {}
+	var again: Assistant.Model = _model_of(made, name, checker)
 	var recoloured: int = made_colours(again, options, checker.library)
+	# On the stand the first stood on, its own parts.
+	var stand: Dictionary = report.get("stand", {})
+	if not stand.is_empty():
+		stand = lay_stand(again, stand["rect"], str(stand["why"]), checker, options.smooth,
+			grid.stand_colour)
+		stand["lift"] = lift
 	var checked: Dictionary = _propped(again, checker, mend(again, checker, progress))
+	recoloured += made_colours(again, options, checker.library)
 	var out: Dictionary = _again(checked, report)
 	out["propped"] = int(report.get("propped", 0)) + int(checked["propped"])
-	out["recoloured"] = int(report.get("recoloured", 0)) + recoloured
-	for key: String in ["stand", "joined", "thin"]:
+	out["recoloured"] = recoloured
+	out["stand"] = stand
+	for key: String in ["joined", "thin"]:
 		out[key] = report[key]
 	var covered: PackedByteArray = _covered(grid, again, checker, lift)
 	var count: int = 0
@@ -2256,7 +2175,8 @@ static func _upright_about(model: Assistant.Model, report: Dictionary, near: Arr
 		count += one
 	out["coverage"] = float(count) / float(maxi(grid.cells, 1))
 	out["lost"] = _lost(grid, covered)
-	return {"model": again, "report": out, "undone": undone}
+	return {"model": again, "report": out}
+
 
 
 ## Props under the stud joints [param report] has past their working load

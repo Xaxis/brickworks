@@ -69,6 +69,10 @@ const PLATES_PER_STUD := 2.5
 ## numbers (sixty studs by sixty by forty plates is 144,000).
 const MOST_CELLS := 160000
 
+## How many times a sculpt is laid again with the cubes beside what it cut
+## off refused (Shapes.lay), each time only the region about them.
+const RELAYS := 3
+
 ## Which way is out, by quarter turn: a slope at rot 0 descends towards +z.
 const OUT: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1),
 	Vector2i(-1, 0)]
@@ -315,10 +319,16 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 		fixed.append({"part": one["part"], "color": one["color"], "x": corner.x,
 			"y": roundi(corner.y) - y0, "z": corner.z, "rot": one["rot"], "_cells": cells,
 			"_h": h, "_studs": cells, "_base": cells, "_fixed": true})
-	## Shells that cut a piece of the core off a lay before: Plan.shell_key -> true.
-	var cut_by: Dictionary = {}
-	var build := func(sideways: bool) -> Array:
+	## Plates no cube may take (Plan.refused): those a caller refuses (a joint
+	## past its load, Brickify), and those beside what a lay here cut off.
+	var refused: Dictionary = {}
+	if pattern.get("refused") is Dictionary:
+		refused = (pattern["refused"] as Dictionary).duplicate()
+	## [param prior], where given, a lay of this model before, whose core is
+	## kept but about what changed (Plan.keep_from), [param apart] with it.
+	var build := func(sideways: bool, prior: Plan, apart: Dictionary) -> Array:
 		var plan := Plan.new(columns.duplicate(true), tall, smooth, library)
+		plan.refused = refused
 		# Off the ground — on its own wheels, or raised onto what the design
 		# builds under it — its foot is held only where something is under it:
 		# the chassis, or a brick whose top is there.
@@ -486,9 +496,7 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 					plan.drop_shell(shell)
 					plan.kept.append("%s given back, %d%% of its plates held" % [str(facing),
 						roundi(100.0 * float(covered[facing]))])
-			# Given back where a lay before cut a piece of the core off beside
-			# them (beside_cut_off).
-			shells = plan.give_back(held, cut_by)
+			shells = held
 			plan.under_shells(shells)
 			last["ms"]["shells"] = Time.get_ticks_msec() - clock
 		if _halted(stop):
@@ -500,6 +508,12 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 		if _halted(stop):
 			return []
 		clock = Time.get_ticks_msec()
+		# What is laid before the core, every lay afresh: known so by a lay after
+		# this one (Plan.keep_from), which keeps only this one's core.
+		for one: Dictionary in plan.made:
+			one["_pre"] = true
+		if prior != null:
+			last["kept"] = plan.keep_from(prior, apart)
 		plan.lay()
 		last["ms"]["core"] = Time.get_ticks_msec() - clock
 		if _halted(stop):
@@ -545,11 +559,16 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 		if _halted(stop):
 			return []
 		return [plan, shells]
-	var built: Array = build.call(bool(pattern.get("sideways", not gridded)))
+	var sideways_asked: bool = bool(pattern.get("sideways", not gridded))
+	# A caller's lay of this model before (Brickify, refusing the cubes about a
+	# joint past its load): its core kept but about what changed.
+	var before: Variant = pattern.get("_prior")
+	var built: Array = build.call(sideways_asked, before if before is Plan else null, {})
 	if built.is_empty():
 		return []
 	var plan: Plan = built[0]
 	var shells: Array = built[1]
+	var spent: Dictionary = (last["ms"] as Dictionary).duplicate()
 	# Turning a side out must not cut the core in two: a car's arches left
 	# a body six studs wide over them, and it came apart in ten pieces.
 	# Laid upright again where it does. Nor take away what a windscreen
@@ -557,30 +576,60 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 	# under its cockpit's screen, and the screen with them.
 	if not shells.is_empty() and plan.cubes.is_empty() and (plan.pieces().size() > 1
 			or plan.screens_kept() < plan.screens_laid):
-		var upright: Array = build.call(false)
+		var upright: Array = build.call(false, null, {})
 		if upright.is_empty():
 			return []
+		spent = (last["ms"] as Dictionary).duplicate()
 		var up: Plan = upright[0]
 		if up.pieces().size() < plan.pieces().size() \
 				or (up.pieces().size() == plan.pieces().size()
 					and up.screens_kept() > plan.screens_kept()):
 			plan = up
 			shells = []
-	# What the stitch could not join beside a turned side is taken out below,
-	# and the face over it showed through to nothing: laid again, once, with
-	# the shells beside it given back before the core is laid, so the core's
-	# parts reach it. Kept where it leaves no more pieces apart.
-	if not plan.cubes.is_empty() and not shells.is_empty() and not _halted(stop):
-		var beside: Dictionary = plan.beside_cut_off(shells)
-		if not beside.is_empty():
-			cut_by.merge(beside)
-			var again: Array = build.call(bool(pattern.get("sideways", not gridded)))
+	# What turns is decided before the lay that is kept: a cube turns only
+	# where laying it leaves no piece of the core cut off beside it. What the
+	# stitch could not join beside a turned side is taken out below, and the
+	# face over it showed through to nothing; so every cube of every cut with
+	# a plate beside such a piece is refused, and the model laid again, only
+	# the region about them anew (Plan.keep_from), until a lay cuts nothing
+	# off or refuses nothing new. Never a turned side given back once laid:
+	# given back whole, the core laid where the shells had been and Brickify
+	# turned less than half as much (round twenty-two, 23.8% from 42.9%).
+	var relays: int = 0
+	if not plan.cubes.is_empty() and not shells.is_empty():
+		var found: Dictionary = plan.apart_beside()
+		var kept_last: Dictionary = last
+		for _again: int in RELAYS:
+			if _halted(stop):
+				break
+			var fresh: Dictionary = {}
+			for p: Variant in found["refuse"]:
+				if not refused.has(p):
+					fresh[p] = true
+			if fresh.is_empty():
+				break
+			refused.merge(fresh)
+			var again: Array = build.call(sideways_asked, plan, found["apart"])
 			if again.is_empty():
 				return []
-			var other: Plan = again[0]
-			if other.pieces().size() <= plan.pieces().size():
-				plan = other
-				shells = again[1]
+			relays += 1
+			for step: Variant in last["ms"]:
+				spent[step] = int(spent.get(step, 0)) + int(last["ms"][step])
+			# Kept unless it cuts more off than the lay before; not kept, what it
+			# refused is not, and what the bench reads of the lay is the kept one's.
+			var after: Dictionary = (again[0] as Plan).apart_beside()
+			if int(after["parts"]) > int(found["parts"]):
+				for p: Variant in fresh:
+					refused.erase(p)
+				last = kept_last
+				break
+			plan = again[0]
+			shells = again[1]
+			kept_last = last
+			found = after
+	last["ms"] = spent
+	last["relays"] = relays
+	last["refused"] = refused.size()
 	# A sculpt's cubes on their sides can leave a few parts of its core cut
 	# off beside them, on nothing and under nothing: taken out here, as the
 	# mend would take them out, so the check is asked once. Spot at 48
@@ -593,6 +642,11 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 	# model no part fills, and why.
 	last["shelled"] = plan.shelled
 	last["given_back"] = plan.given_back
+	# The lay itself, for a caller to lay the model again from with cubes
+	# refused ("_prior"): Brickify, about a joint past its load. Let go once
+	# it has (Brickify.build).
+	if not plan.cubes.is_empty():
+		last["plan"] = plan
 	last["cut_cells"] = plan.cut_cells
 	last["shell_frames"] = shells.map(func(one: Dictionary) -> Dictionary:
 		return {"facing": one["facing"], "along": one["along"], "a0": one["a0"], "a1": one["a1"],
@@ -3138,6 +3192,13 @@ class Plan extends RefCounted:
 	## The most parts of a piece of the core a shell cuts off that are taken
 	## out before the check (Shapes.lay).
 	const CUT_OFF := 16
+	## Plates no cube of any cut may take, Vector3i(x, j, z) -> true: beside a
+	## piece of the core a lay before cut off, or about a joint it left past its
+	## load (Shapes.lay's "refused"). A cube with any of them stays studs up, and
+	## so does every other cut's cube with any: refused one cube alone, the next
+	## cut's cube took the same plates and the truck's mirror still went (round
+	## twenty-two).
+	var refused: Dictionary = {}
 	## Shells in the order made: a side stud says which it holds.
 	var _shells_made: int = 0
 	## Why cubes were left upright, by reason, for a probe to say.
@@ -3975,6 +4036,17 @@ class Plan extends RefCounted:
 					return true
 		return false
 
+	## Whether any plate of [param cells] from [param j0] up a cube's height is
+	## one [member refused] keeps studs up.
+	func _cube_refused(cells: Array[Vector2i], j0: int) -> bool:
+		if refused.is_empty():
+			return false
+		for cell: Vector2i in cells:
+			for j: int in range(j0, j0 + CUBE_PLATES):
+				if refused.has(Vector3i(cell.x, j, cell.y)):
+					return true
+		return false
+
 	## Whether a shell's plate is a plate or two past a cube from [param j0]
 	## up any column of [param cells], under it or over it, with the model
 	## between. Not a surface part's: a plate under a slope is held by it.
@@ -4014,6 +4086,10 @@ class Plan extends RefCounted:
 		for c: Vector3i in list:
 			var cells: Array[Vector2i] = _cube_cells(c)
 			var j0: int = c.y * CUBE_PLATES + _phase
+			if _cube_refused(cells, j0):
+				_why_not["refused"] = int(_why_not.get("refused", 0)) + 1
+				_why_here([c.x, j0, c.z, "refused"])
+				continue
 			# Cut again a few plates up or a stud across, or laid after the
 			# colours' plan, only where no shell before has any of it: half a
 			# cube on a shell's edge would be a cap of its own.
@@ -4118,6 +4194,11 @@ class Plan extends RefCounted:
 				var why: String = "beyond" if beyond > 0 else ("backed" if plates.size() >= CUBE_LEAST else "few")
 				_why_not[why] = int(_why_not.get(why, 0)) + 1
 				_why_here([c.x, j0, c.z, why])
+				continue
+			# Nor a sliver past it that is refused.
+			if not refused.is_empty() and sliver.any(func(key: Vector3i) -> bool: return refused.has(key)):
+				_why_not["refused"] = int(_why_not.get("refused", 0)) + 1
+				_why_here([c.x, j0, c.z, "refused"])
 				continue
 			# Backed only by a core shallower than [constant CUBE_HOLDS]: kept
 			# where that core runs on into the model past the cube, not only
@@ -4391,66 +4472,126 @@ class Plan extends RefCounted:
 		return one.has("_holds") and (one["_holds"] as Array)[0] == shell["facing"] \
 			and int(one.get("_of", -1)) == int(shell.get("id", -1))
 
-	## The shells of [param shells] beside a piece of the core the stitch
-	## could not join, by [method shell_key]: no part crosses a turned side's
-	## plates, so a piece of the core that meets the rest only through them
-	## stays apart, and the lay takes it out ([method cut_off]) and the face
-	## over it shows through to nothing. The avocado's skin edge at its
+	## The pieces of the core the stitch could not join beside a turned side,
+	## as [method cut_off] would take them out (of [constant CUT_OFF] parts or
+	## fewer): {"refuse": the shells' plates beside, over or under any of their
+	## parts, "apart": the pieces' own plates, "parts": how many parts}. No
+	## part crosses a turned side's plates, so a piece of the core that meets
+	## the rest only through them stays apart, and the face over it showed
+	## through to nothing once it was taken out: the avocado's skin edge at its
 	## corner, a column of 1 x 1 bricks a stud across between two cubes turned
-	## from either side of it, 25 plates tall: 27 cells of its face left bare
-	## where pre261 laid them; the milk truck's mirror, on a row of plates a
-	## shell beside it cut off (round twenty-two). The whole shell, not its
-	## cubes beside the piece alone: left upright one by one, the next cut's
-	## cube took the same plates, and the truck's mirror still went. Only the
-	## pieces [method cut_off] takes out: of [constant CUT_OFF] parts or fewer.
-	func beside_cut_off(shells: Array) -> Dictionary:
-		var out: Dictionary = {}
-		if cubes.is_empty() or shelled.is_empty() or shells.is_empty():
+	## from either side of it, 25 plates tall; the milk truck's mirror, on a
+	## row of plates a shell beside it cut off (round twenty-two). Refused
+	## ([member refused]), every cube of every cut with one of those plates
+	## stays studs up the next time the model is laid.
+	func apart_beside() -> Dictionary:
+		var out := {"refuse": {}, "apart": {}, "parts": 0}
+		if cubes.is_empty() or shelled.is_empty():
 			return out
 		var found: Array = pieces()
-		if found.size() <= 1:
-			return out
-		var owner: Dictionary = {}    ## a shell's plate -> the shell, by shell_key
-		for shell: Dictionary in shells:
-			var key: String = Plan.shell_key(shell)
-			for plate: Variant in shell["cells"]:
-				owner[plate] = key
 		for piece: Array in found.slice(1):
 			if piece.size() > CUT_OFF:
 				continue
+			var near: Dictionary = {}
 			for n: int in piece:
-				var one: Dictionary = made[n]
-				var y: int = roundi(float(one["y"]))
-				for cell: Vector2i in one.get("_cells", []):
-					for v: int in int(one.get("_h", 1)):
-						for step: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1),
-								Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
-							var key: Vector3i = Vector3i(cell.x, y + v, cell.y) + step
-							if owner.has(key):
-								out[owner[key]] = true
+				for p: Vector3i in plates_of(made[n]):
+					(out["apart"] as Dictionary)[p] = true
+					for step: Vector3i in SIX:
+						if shelled.has(p + step):
+							near[p + step] = true
+			if near.is_empty():
+				continue
+			(out["refuse"] as Dictionary).merge(near)
+			out["parts"] = int(out["parts"]) + piece.size()
 		return out
 
-	## A shell by where it is: the way it faces and its first plate, the same
-	## from one lay of the model to the next.
-	static func shell_key(shell: Dictionary) -> String:
-		var cells: Array = (shell["cells"] as Dictionary).keys()
-		return "%s %s" % [shell["facing"], cells[0] if not cells.is_empty() else null]
+	## The six ways from a plate to the plates beside, over and under it.
+	const SIX: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1),
+		Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]
 
-	## [param shells] less those [param keys] names ([method shell_key]),
-	## given back to the core ([method drop_shell]) before it is laid, so the
-	## core's parts reach what they cut off.
-	func give_back(shells: Array, keys: Dictionary) -> Array:
-		if keys.is_empty():
-			return shells
-		var kept: Array = []
-		for shell: Dictionary in shells:
-			if not keys.has(Plan.shell_key(shell)):
-				kept.append(shell)
+	## The plates part [param one] of [member made] stands in, Vector3i(x, j,
+	## z): an edge part's every stud it covers, whole or in part.
+	static func plates_of(one: Dictionary) -> Array[Vector3i]:
+		var out: Array[Vector3i] = []
+		var y: int = roundi(float(one["y"]))
+		for cell: Vector2i in one.get("_covers", one.get("_cells", [])):
+			for v: int in int(one.get("_h", 1)):
+				out.append(Vector3i(cell.x, y + v, cell.y))
+		return out
+
+	## The core of [param prior], a lay of the same model before this one,
+	## kept where nothing about it changed, before this plan's core is laid:
+	## laid again with some cubes refused, only the region about them is laid
+	## anew. A plate changed where it is a shell's in one and not the other,
+	## or taken in one and not the other (a shell's air, a side stud's brick,
+	## a slope), or in [param apart] (a piece [method apart_beside] found);
+	## a core part of [param prior] with a plate there or beside one is laid
+	## again, and so is one that runs into a part this plan laid before its
+	## core (its slopes, side studs and round parts, which every lay makes
+	## afresh). The rest go into [member made] as they were, and [method lay]
+	## lays only the plates they leave. Laid whole again, the avocado at 48
+	## studs took 1.9 times pre261's time (round twenty-two). How many parts
+	## were kept.
+	func keep_from(prior: Plan, apart: Dictionary) -> int:
+		var changed: Dictionary = apart.duplicate()
+		for p: Variant in prior.shelled:
+			if not shelled.has(p):
+				changed[p] = true
+		for p: Variant in shelled:
+			if not prior.shelled.has(p):
+				changed[p] = true
+		for p: Variant in prior.taken:
+			if not taken.has(p):
+				changed[p] = true
+		for p: Variant in taken:
+			if not prior.taken.has(p):
+				changed[p] = true
+		var near: Dictionary = changed.duplicate()
+		for p: Variant in changed:
+			for step: Vector3i in SIX:
+				near[(p as Vector3i) + step] = true
+		# What this plan lays before its core, and lay() puts in with it.
+		var mine: Dictionary = {}
+		for one: Dictionary in made + round_made + anchors:
+			for p: Vector3i in plates_of(one):
+				mine[p] = true
+		var kept: int = 0
+		for one: Dictionary in prior.made:
+			if bool(one.get("_pre", false)) or bool(one.get("_round", false)) \
+					or one.has("_holds") or bool(one.get("_fixed", false)):
 				continue
-			drop_shell(shell)
-			var cubes_in: int = (shell.get("cubes", []) as Array).size()
-			_why_not["beside"] = int(_why_not.get("beside", 0)) + maxi(cubes_in, 1)
+			var plates: Array[Vector3i] = plates_of(one)
+			var stays: bool = not plates.is_empty()
+			for p: Vector3i in plates:
+				if near.has(p) or mine.has(p) or taken.has(p) or shelled.has(p):
+					stays = false
+					break
+			if not stays:
+				continue
+			# A copy: this lay's stitch and merge change what they join, and the
+			# lay before is kept where this one is not.
+			made.append(one.duplicate(true))
+			kept += 1
+			for p: Vector3i in plates:
+				laid_before[p] = true
+				if prior.cut_in.has(p):
+					cut_in[p] = true
+			# An edge part's share of the studs past the plan's edge, so one laid
+			# beside it now covers none of the same (_wedged's "built").
+			var bits: Dictionary = one.get("_bits", {})
+			for key: Variant in bits:
+				for v: int in int(one.get("_h", 1)):
+					var p := Vector3i((key as Vector2i).x, roundi(float(one["y"])) + v, (key as Vector2i).y)
+					built_before[p] = int(built_before.get(p, 0)) | int(bits[key])
 		return kept
+
+	## The bits of each stud past the plan's edge an edge part kept from a lay
+	## before covers, Vector3i(x, j, z) -> 16 bits ([method keep_from]).
+	var built_before: Dictionary = {}
+
+	## Plates a core part kept from a lay before stands in ([method
+	## keep_from]): [method lay] lays nothing there.
+	var laid_before: Dictionary = {}
 
 	## A shell given back to the core: its plates, the plates beside it it
 	## kept clear, and its side studs.
@@ -6030,7 +6171,12 @@ class Plan extends RefCounted:
 	## is not, tiles on top; each layer as one half, its mirror, and a strip
 	## across the middle tying them.
 	func lay() -> Array:
-		var covered: Dictionary = {}
+		# What a lay before kept (keep_from) is laid already.
+		var covered: Dictionary = laid_before.duplicate()
+		# Round parts every lay makes afresh, known again by a lay after this one
+		# (keep_from), as its slopes are ("_pre", Shapes.lay).
+		for one: Dictionary in round_made:
+			one["_round"] = true
 		made.append_array(round_made)
 		made.append_array(anchors)
 		for j: int in tall:
@@ -7147,7 +7293,16 @@ class Plan extends RefCounted:
 					if not solid.has(beside):
 						edge[beside] = true
 						edge[key] = true
-		var state := {"solid": solid, "edge": edge, "built": {}, "claimed": {}, "truth": {},
+		# What edge parts kept from a lay before cover here (keep_from).
+		var built: Dictionary = {}
+		if not built_before.is_empty():
+			for key: Variant in edge:
+				var bits: int = 0
+				for n: int in height:
+					bits |= int(built_before.get(Vector3i((key as Vector2i).x, j + n, (key as Vector2i).y), 0))
+				if bits != 0:
+					built[key] = bits
+		var state := {"solid": solid, "edge": edge, "built": built, "claimed": {}, "truth": {},
 			"j": j, "height": height}
 		var out: Array = []
 		var names: Array = parts.keys()
@@ -7164,6 +7319,15 @@ class Plan extends RefCounted:
 				for named: String in names:
 					var part: Array = parts[named]
 					if bool(part[5]) != round_pass:
+						continue
+					# Only in a colour it is made in. An edge part is the edge, so
+					# it shows, and one in a colour no element of it comes in was
+					# laid in the nearest that does after (Brickify.made_colours):
+					# the 3 x 3 brick without a corner, made in neither light bluish
+					# grey nor yellow, came out dark grey on the armadillo's and the
+					# bunny's sides and tan on Bob's neck where a turned side was
+					# laid upright (round twenty-two).
+					if not _made(_edge_id(named), int(c)):
 						continue
 					for key: Variant in spots:
 						var corner: Vector2i = (key as Vector2i) - (part[4] as Vector2i)
@@ -7187,7 +7351,7 @@ class Plan extends RefCounted:
 					var family: Array = [[named, corner]]
 					if not axis.is_empty():
 						var twin: Array = _twin(parts, named, corner)
-						if twin.is_empty():
+						if twin.is_empty() or not _made(_edge_id(twin[0]), int(c)):
 							continue
 						if twin[0] != named or twin[1] != corner:
 							if _gain(parts[twin[0]], twin[1], wanted, state) < MIN_GAIN \
@@ -7211,9 +7375,14 @@ class Plan extends RefCounted:
 						placed["_slope"] = true
 						placed["_edge"] = true
 						var touched: Array[Vector2i] = []
+						var bits: Dictionary = {}
 						for key: Variant in covers:
 							touched.append((member[1] as Vector2i) + (key as Vector2i))
+							bits[(member[1] as Vector2i) + (key as Vector2i)] = int(covers[key])
 						placed["_covers"] = touched
+						# What of each stud it covers, for a lay after this one that
+						# keeps it (Plan.keep_from).
+						placed["_bits"] = bits
 						out.append(placed)
 		return out
 
@@ -7573,6 +7742,11 @@ class Plan extends RefCounted:
 		if not _made_in_colour.has(key):
 			_made_in_colour[key] = not library.element_for(Shapes.current(library, part), colour).is_empty()
 		return bool(_made_in_colour[key])
+
+	## The part an edge part's name in Shapes.edge_parts is ("30505 2": the
+	## part, then its turn).
+	static func _edge_id(named: String) -> String:
+		return named.get_slice(" ", 0)
 
 	## Whether a part [param wide] by [param deep] at [param corner] fits the
 	## studs [param wanted] still has, and in what colour: [constant MIXED]
