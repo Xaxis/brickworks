@@ -171,7 +171,20 @@ func _stage(order: Array) -> BookletStudio.Stage:
 	return made
 
 
+## The booklet of the model as built: with a section broken out, of a copy
+## with it where it goes (BrickWorld.copy_at_home), so its steps and every
+## picture build the model, not the section pulled away to work on.
 func _make(world: BrickWorld, scenery: Dictionary, title: String) -> String:
+	if world.broken_out.is_empty():
+		return await _made(world, scenery, title)
+	var built: BrickWorld = world.copy_at_home()
+	var html: String = await _made(built, scenery, title)
+	_world = null
+	built.free()
+	return html
+
+
+func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 	_world = world
 	_sheet = BookletSheet.of(world)
 	measured.clear()

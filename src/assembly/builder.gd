@@ -3424,9 +3424,11 @@ func copy_selection() -> int:
 	var alive: PackedInt64Array = _living_selection()
 	if alive.is_empty():
 		return 0
-	Carry.clipboard = Carry.gather(world, library, Array(alive))
+	# The model as built: a section broken out is copied where it was pulled
+	# from, frames and all (Carry.gather).
+	Carry.clipboard = Carry.gather(world, library, Array(alive), false, true)
 	Carry.clipboard_lines = Assemblies.lines_held(world, Carry.clipboard)
-	Carry.clipboard_frames = Assemblies.frames_held(world, Carry.clipboard)
+	Carry.clipboard_frames = Assemblies.frames_held(world, Carry.clipboard, true)
 	Carry.clipboard_held = held_carry.call(Carry.clipboard) if held_carry.is_valid() else []
 	return Carry.clipboard.size()
 

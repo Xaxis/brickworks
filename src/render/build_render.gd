@@ -94,10 +94,13 @@ static func planned(world: BrickWorld, library: PartLibrary, scenery: Dictionary
 				continue
 			seen[brick_id] = true
 			out.order.append(brick_id)
-			out._homes.append(brick.transform)
+			# Where it goes in the model as built: a section broken out is
+			# built where it was pulled from (BrickWorld.home_of).
+			var home: Transform3D = world.home_of(brick)
+			out._homes.append(home)
 			var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
-			out._boxes.append(brick.transform * info.bounds if info != null
-				else AABB(brick.transform.origin, Vector3.ZERO))
+			out._boxes.append(home * info.bounds if info != null
+				else AABB(home.origin, Vector3.ZERO))
 		if not out.order.is_empty() and (ends.is_empty() or ends[ends.size() - 1] < out.order.size()):
 			ends.append(out.order.size())
 	out.steps = int(Instructions.count(plan)["steps"])
@@ -272,7 +275,7 @@ static func height_of(world: BrickWorld, library: PartLibrary, ids: PackedInt64A
 		var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null else null
 		if info == null:
 			continue
-		var each: AABB = brick.transform * info.bounds
+		var each: AABB = world.home_of(brick) * info.bounds
 		box = each if first else box.merge(each)
 		first = false
 	return box.size.y
