@@ -54,7 +54,11 @@ enum MaterialClass { OPAQUE, TRANSPARENT }
 ## One placed brick.
 class Brick extends RefCounted:
 	var id: int                       ## stable handle, unique within the world
-	var part_id: String
+	var part_id: String:
+		set(value):
+			part_id = value
+			if journal != null:
+				journal[id] = true
 	## In hand (Builder's: lifted by X, a figure, a selection carried), set by
 	## BrickWorld alone: its place and colour change only through the hand,
 	## which puts it down or back ([method BrickWorld.put_from_hand]), or after
@@ -66,13 +70,19 @@ class Brick extends RefCounted:
 			if in_hand and value != color_code:
 				BrickWorld._went_round_the_hand(id, "paint")
 			color_code = value
+			if journal != null:
+				journal[id] = true
 	var transform: Transform3D:
 		set(value):
 			if in_hand and value != transform:
 				BrickWorld._went_round_the_hand(id, "move")
 			transform = value
+			if journal != null:
+				journal[id] = true
 	## Kept out of the picture without being removed, so step playback
 	## can walk a finished model forwards and back without rebuilding it.
+	## Not in the [member journal]: nothing written reads it, and the steps
+	## bar's walk hides and shows every part (savereview8 F2).
 	var hidden: bool = false
 	## The part of the model it belongs to — an assembly a design named,
 	## or a sub-model of the file it came from. Empty for most bricks.
@@ -80,26 +90,44 @@ class Brick extends RefCounted:
 		set(value):
 			if value != group:
 				group = value
-				BrickWorld.paths_written += 1
+				BrickWorld._paths_moved()
+				if journal != null:
+					journal[id] = true
 	## Which copy of which sub-model it was read from, for the booklet to
 	## build as a sub-assembly: see LdrModel.Placement.unit.
 	var unit: String = "":
 		set(value):
 			if value != unit:
 				unit = value
-				BrickWorld.paths_written += 1
+				BrickWorld._paths_moved()
+				if journal != null:
+					journal[id] = true
 	## The build step it goes on in, as the model's author set it, counted
 	## from 0 within its own sub-model (its unit's, or the model's when it
 	## is in none); -1 for a part nobody gave one, whose step is worked out
 	## (Instructions.plan). A file's "0 STEP" lines were read and dropped,
 	## so a Studio model opened and saved here lost its designer's steps.
-	var step: int = -1
+	var step: int = -1:
+		set(value):
+			step = value
+			if journal != null:
+				journal[id] = true
 	## The line of someone else's file it was read from, and the copies
 	## round it there (LdrModel.Placement.origin): kept through a move, a
 	## turn, a new colour, a step edit and any change to the tree of
 	## sub-models, so a save writes it back on its own line (SourceFile).
 	## "" for a part put down here, copied or pasted.
-	var origin: String = ""
+	var origin: String = "":
+		set(value):
+			origin = value
+			if journal != null:
+				journal[id] = true
+	## A brick of a world's own (BrickWorld._place): that world's
+	## [member BrickWorld._changed], where each write of a field a file is
+	## written from puts this brick's number, so a snapshot taken over frames
+	## is brought up to its moment by copying again only those
+	## ([method BrickWorld.snapshot_paced]). Null on a copy, which no one edits.
+	var journal: Variant = null
 
 	func _init(brick_id: int, part: String, color: int, at: Transform3D) -> void:
 		id = brick_id
@@ -246,6 +274,14 @@ var outside: int = 0
 ## in a sub-assembly), so what is worked out from the tree (Assemblies'
 ## index) is worked out again when this or [member revision] moved.
 static var paths_written: int = 0
+
+
+## [member paths_written] moved by a brick's group or unit, on the main thread
+## alone: a worker's bricks are copies ([method ModelStore._source_asked] of a
+## snapshot), and a worker writing the count raced the main thread's.
+static func _paths_moved() -> void:
+	if OS.get_thread_caller_id() == OS.get_main_thread_id():
+		paths_written += 1
 
 ## Whether to keep [member history]. A world that is a copy made to be
 ## photographed (ModelShot's) has no history worth keeping: it was cleared
@@ -807,6 +843,8 @@ func _place(part_id: String, color_code: int, at: Transform3D, as_id: int = 0) -
 		_out_of_order = true
 		brick.origin = _gone_origins.get(number, "")
 	_bricks[brick.id] = brick
+	brick.journal = _changed
+	_changed[brick.id] = true
 
 	var keys := PackedStringArray()
 	var info: PartLibrary.PartInfo = library.parts[drawn_as]
@@ -851,6 +889,7 @@ func _unplace(brick_id: int) -> void:
 		_mark_dirty(key)
 	_brick_batches.erase(brick_id)
 	_bricks.erase(brick_id)
+	_changed[brick_id] = true
 	_spans.erase(brick_id)
 	_drawn.erase(brick_id)
 
@@ -953,6 +992,7 @@ func clear(keep_numbers: bool = false) -> void:
 		batch.instance.queue_free()
 	_batches.clear()
 	_bricks.clear()
+	_changed.clear()
 	_brick_batches.clear()
 	_dirty.clear()
 	_ghosts.clear()
@@ -1336,6 +1376,158 @@ func _copy_head() -> BrickWorld:
 	var copy := BrickWorld.new()
 	copy.library = library
 	copy.keeps_history = false
+	_head_into(copy)
+	return copy
+
+
+## The model as it is now, copied a slice of [param pace] at a time while the
+## person goes on building, and never changed after: what the autosave and a
+## big model's Save write from on a worker (ModelStore._snapshot_store). Made
+## at once, Orthanc's 10,119 parts held a frame for 64 to 147 ms, and the text
+## written from the world itself held one of 1 to 1.5 s (savecopy, savereview8).
+##
+## [stand, home]: stand a world of its own, each part where it stands, with
+## all the world's model as well (its sub-models' lines and frames, steps,
+## looks, motions, the sections broken out and its generation), to be read as
+## this world is; home null, or with a section broken out the model as built,
+## as [method copy_at_home] copies it, sharing stand's copy of each part not
+## out. Neither draws nor is in a tree. The caller lets go of both
+## (WorkerTasks.let_go).
+##
+## Its moment is the frame of its last slice: each part changed, put down or
+## taken off since it was copied ([member _changed]) is copied again then,
+## which costs what changed and nothing for the rest, and all of the model
+## but its parts is taken then. [] once [param still] says, as a slice
+## begins, it is not wanted, or once another model is on the baseplate
+## ([method generation]). Begun again when the sections broken out changed
+## meanwhile: their parts' homes moved with them.
+func snapshot_paced(pace: FramePace, still: Callable) -> Array:
+	if _snapshots_open == 0:
+		_changed.clear()
+	_snapshots_open += 1
+	var out: Array = await _snapshot_slices(pace, still)
+	_snapshots_open -= 1
+	return out
+
+
+## Bricks whose fields a file is written from were written ([member
+## Brick.journal]), put down or taken off since the last snapshot began with
+## none under way: id -> true.
+var _changed: Dictionary = {}
+## Snapshots under way ([method snapshot_paced]).
+var _snapshots_open: int = 0
+
+
+func _snapshot_slices(pace: FramePace, still: Callable) -> Array:
+	var begun: int = _generation
+	while true:
+		_in_order()
+		var out_then: Dictionary = broken_out.duplicate(true)
+		var stand := BrickWorld.new()
+		stand.library = library
+		stand.keeps_history = false
+		var home: BrickWorld = null
+		if not broken_out.is_empty():
+			home = BrickWorld.new()
+			home.library = library
+			home.keeps_history = false
+		var ids: Array = _bricks.keys()
+		var wanted: bool = true
+		var slices: int = 1
+		for n: int in ids.size():
+			if n % 32 == 31 and pace.due():
+				await pace.next()
+				slices += 1
+				if _generation != begun or not still.call():
+					wanted = false
+					break
+			var brick: Brick = _bricks.get(ids[n])
+			if brick != null and not _ghosts.has(brick.id):
+				_snapshot_one(brick, stand, home)
+		# The moment in a frame of its own when this one's slice is spent.
+		if wanted and pace.due():
+			await pace.next()
+			slices += 1
+		if wanted and (_generation != begun or not still.call()):
+			wanted = false
+		if not wanted:
+			WorkerTasks.let_go([stand, home])
+			return []
+		if broken_out != out_then:
+			WorkerTasks.let_go([stand, home])
+			await pace.next()
+			continue
+		# The moment: what changed since it was copied, copied again.
+		# The highest id the copy holds in order: one put after it that is
+		# lower (an Undo putting a part back under its own id) is out of it.
+		var top: int = int(ids.back()) if not ids.is_empty() else 0
+		var caught_from: int = Time.get_ticks_usec()
+		var caught: int = _changed.size()
+		for brick_id: int in _changed:
+			var brick: Brick = get_brick(brick_id)
+			if brick == null or _ghosts.has(brick_id):
+				stand._bricks.erase(brick_id)
+				if home != null:
+					home._bricks.erase(brick_id)
+				continue
+			if not stand._bricks.has(brick_id):
+				if brick_id < top:
+					stand._out_of_order = true
+					if home != null:
+						home._out_of_order = true
+				top = maxi(top, brick_id)
+			_snapshot_one(brick, stand, home)
+		_head_into(stand)
+		_model_into(stand)
+		if home != null:
+			_head_into(home)
+			home.motions = stand.motions
+		snapshot_said = {"parts": ids.size(), "slices": slices, "caught": caught,
+			"moment_ms": (Time.get_ticks_usec() - caught_from) / 1000.0}
+		return [stand, home]
+	return []
+
+
+## How the last snapshot went, for a probe to weigh ([method snapshot_paced]):
+## the parts it copied, the frames it took, the parts copied again at its
+## moment and that moment's cost in ms.
+var snapshot_said: Dictionary = {}
+
+
+## [param brick] copied into a snapshot's [param stand] where it stands, and
+## into its [param home] where it was pulled from: the same copy when that is
+## where it stands ([method snapshot_paced]).
+func _snapshot_one(brick: Brick, stand: BrickWorld, home: BrickWorld) -> void:
+	var twin: Brick = _twin(brick, false)
+	stand._bricks[brick.id] = twin
+	if home != null:
+		home._bricks[brick.id] = twin if home_of(brick) == brick.transform else _twin(brick, true)
+
+
+## All of the model but its bricks and what [method _head_into] takes, into a
+## snapshot's [param copy], each table its own: what is read of a world as a
+## file is written from it ([method snapshot_paced]).
+func _model_into(copy: BrickWorld) -> void:
+	copy.revision = revision
+	copy.outside = outside
+	copy._generation = _generation
+	copy.unit_chains = unit_chains.duplicate(true)
+	copy.motions = motions.copy() if motions != null else null
+	copy.section_lines = section_lines.duplicate(true)
+	copy.section_frames = section_frames.duplicate(true)
+	copy.section_files = section_files.duplicate(true)
+	copy.held_landed = held_landed.duplicate(true)
+	copy.broken_out = broken_out.duplicate(true)
+	copy.cut_kept = cut_kept.duplicate(true)
+	copy.saved_views = saved_views.duplicate(true)
+	copy.scene_lights = scene_lights.duplicate(true)
+	copy.program = program
+	copy._gone_origins = _gone_origins.duplicate()
+
+
+## All of this world but its bricks, as it is now, into [param copy]
+## ([method _copy_head], [method snapshot_paced]).
+func _head_into(copy: BrickWorld) -> void:
 	# What is held as it is now: a copy is read later, on a worker or over
 	# frames, and a part landing meanwhile is not in its bricks.
 	var holding: Array = held_parts().duplicate()
@@ -1350,7 +1542,6 @@ func _copy_head() -> BrickWorld:
 	copy.kept_lines = kept_lines
 	copy._next_id = _next_id
 	copy.unit_chains = unit_chains.duplicate()
-	return copy
 
 
 func _twin(brick: Brick, at_home: bool) -> Brick:
