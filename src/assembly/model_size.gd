@@ -57,14 +57,16 @@ static var _kept: ModelSize = null
 
 
 ## The model's size and weight, the baseplate ([param scenery]) left out,
-## and the parts on their way ([param coming], [method coming]) in.
+## and the parts on their way ([param coming], [method coming]) in. Of the
+## model as built (BrickWorld.bricks_as_built): a section broken out to work
+## on is measured where it goes, so the model is not said to grow by it.
 static func of_model(world: BrickWorld, library: PartLibrary, scenery: Dictionary,
 		coming: Array = []) -> ModelSize:
 	var key: Array = [world.get_instance_id(), world.revision, world.generation(), scenery.size(),
 		coming.size()]
 	if _kept != null and key == _key:
 		return _kept
-	var bricks: Array = world.bricks()
+	var bricks: Array = world.bricks_as_built()
 	# Measured as a part down is: by the number it will land as, where it
 	# will land (BrickWorld._place).
 	for placement: LdrModel.Placement in coming:

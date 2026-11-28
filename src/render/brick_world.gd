@@ -1307,13 +1307,19 @@ func copy_at_home(at_home: bool = true) -> BrickWorld:
 	return copy
 
 
-## [method copy_at_home] with each part where it stands, a slice of
-## [param job] at a time: what Instructions.plan_paced plans, over many
-## frames, while the person goes on building. Planned from the model itself,
-## a part deleted under the plan stopped it on a script error (clickfast,
-## modelinfo's Delete). A part changed while the copy is taken is in it as
-## it was or as it is, and one put down meanwhile is not, as with an edit
-## made just after. Null when the job is cancelled; the caller frees it.
+## [method copy_at_home], a slice of [param job] at a time: what
+## Instructions.plan_paced plans, over many frames, while the person goes on
+## building. Planned from the model itself, a part deleted under the plan
+## stopped it on a script error (clickfast, modelinfo's Delete). A part
+## changed while the copy is taken is in it as it was or as it is, and one
+## put down meanwhile is not, as with an edit made just after. Null when the
+## job is cancelled; the caller frees it.
+##
+## Each part where it stands in the model as built ([method home_of]): a
+## plan is of the model, and a file is written with it. Twinned where it
+## stood, with a section broken out the paced Save, Export, .io, Share and
+## the challenge test planned the model pulled apart and wrote another
+## order: 3,254 of 42093-1's 4,134 lines, 115 steps for 110 (sectreview F1).
 func copy_paced(job: Working.Job) -> BrickWorld:
 	_in_order()
 	var copy: BrickWorld = _copy_head()
@@ -1326,8 +1332,22 @@ func copy_paced(job: Working.Job) -> BrickWorld:
 				return null
 		var brick: Brick = _bricks.get(ids[n])
 		if brick != null and not _ghosts.has(brick.id):
-			copy._bricks[brick.id] = _twin(brick, false)
+			copy._bricks[brick.id] = _twin(brick, true)
 	return copy
+
+
+## The model's parts as built ([method bricks], each where [method home_of]
+## has it): the parts themselves when no section is broken out, else a twin
+## of each in no world, its sub-assembly and step the same. What a writer
+## that reads parts one by one, not a copy of the world, writes from
+## (MeshExport's 3D file).
+func bricks_as_built() -> Array:
+	if broken_out.is_empty():
+		return bricks()
+	var out: Array = []
+	for item: Variant in bricks():
+		out.append(_twin(item, true))
+	return out
 
 
 ## A world of its own for a copy of this one, with all of it but its bricks

@@ -6191,7 +6191,8 @@ func _on_add(id: int) -> void:
 				_say("select parts in the model first")
 				return
 			var ids: Array = bricks.map(func(brick: BrickWorld.Brick) -> int: return brick.id)
-			var held: Array = Carry.gather(builder.world, library, ids)
+			# As built: a section broken out is kept as it goes in the model.
+			var held: Array = Carry.gather(builder.world, library, ids, false, true)
 			if held.is_empty():
 				return
 			var ldraw: String = Carry.as_ldraw(held)

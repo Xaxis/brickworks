@@ -767,9 +767,19 @@ class Assembly extends RefCounted:
 ##
 ## A model of sub-models nobody gave steps is shown its worked-out order as
 ## the steps it can keep ([method _kept]), where they build as well.
+##
+## Of the model as built: with a section broken out, of a copy with it where
+## it goes (BrickWorld.copy_at_home), as [method plan_paced] plans. A step
+## edit, the booklet and a session's steps planned the model pulled apart,
+## and kept another order than a Save writes (sectout).
 static func plan(world: BrickWorld, library: PartLibrary,
 		skip: Dictionary = {}, regions: Dictionary = {},
 		authored: bool = false) -> Array[Step]:
+	if not world.broken_out.is_empty():
+		var built: BrickWorld = world.copy_at_home()
+		var of_built: Array[Step] = plan(built, library, skip, regions, authored)
+		built.free()
+		return of_built
 	if authored and AuthorSteps.any(world, skip):
 		return _authored_plan(world, library, skip)
 	var read: Dictionary = {}
@@ -780,9 +790,15 @@ static func plan(world: BrickWorld, library: PartLibrary,
 ## The order worked out from what holds what, before it is made one the
 ## model's steps can hold ([method _kept]): what a model nobody gave steps
 ## is given (AuthorSteps.numbers_from_plan). Into [param read], what the
-## mend read of the model (HeldSteps.mend_into).
+## mend read of the model (HeldSteps.mend_into). Of the model as built, as
+## [method plan] is.
 static func worked_out(world: BrickWorld, library: PartLibrary,
 		skip: Dictionary = {}, regions: Dictionary = {}, read: Dictionary = {}) -> Array[Step]:
+	if not world.broken_out.is_empty():
+		var built: BrickWorld = world.copy_at_home()
+		var of_built: Array[Step] = worked_out(built, library, skip, regions, read)
+		built.free()
+		return of_built
 	var shape: Array = _shape_of(world, library, skip)
 	var nodes: Array[Node2] = _survey(world, library, skip)
 	if nodes.is_empty():
@@ -3773,9 +3789,15 @@ static func _kept(world: BrickWorld, library: PartLibrary, skip: Dictionary,
 
 ## The numbers the plan shows [param steps], worked out, in (AuthorSteps.
 ## numbers_from_plan), as [method _kept] chooses them: those of sub-models
-## built whole where they build as well, else the order's own.
+## built whole where they build as well, else the order's own. Of the model
+## as built, as [method plan] is.
 static func kept_numbers(world: BrickWorld, library: PartLibrary, skip: Dictionary,
 		steps: Array[Step], read: Dictionary = {}) -> Dictionary:
+	if not world.broken_out.is_empty():
+		var built: BrickWorld = world.copy_at_home()
+		var of_built: Dictionary = kept_numbers(built, library, skip, steps, read)
+		built.free()
+		return of_built
 	if steps.is_empty() or not _of_sub_models(world, skip):
 		return AuthorSteps.adopted(world, steps, skip)
 	return _kept_of(world, library, skip, steps, read)[0]
@@ -3851,6 +3873,11 @@ static func _builds_as_well(kept: Array[Step], read: Dictionary, library: PartLi
 ## before.
 static func adopted_plan(world: BrickWorld, library: PartLibrary, skip: Dictionary,
 		worked: Array[Step]) -> Array[Step]:
+	if not world.broken_out.is_empty():
+		var built: BrickWorld = world.copy_at_home()
+		var of_built: Array[Step] = adopted_plan(built, library, skip, worked)
+		built.free()
+		return of_built
 	var kept: Array[Step] = _authored_plan(world, library, skip)
 	_carry(worked, kept)
 	return kept

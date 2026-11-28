@@ -1065,8 +1065,9 @@ static func lines_held(world: BrickWorld, parts: Array) -> Dictionary:
 ## For the clipboard too (Carry.clipboard_frames): where the frame its lines
 ## are in stands (BrickWorld.section_frames) for each copy [param parts]
 ## (Carry.gather's) are in, at any depth, so a paste puts them where the copy
-## it puts down stands.
-static func frames_held(world: BrickWorld, parts: Array) -> Dictionary:
+## it puts down stands. [param as_built]: brought home with its parts where
+## a section broken out has it, as a Copy gathers them (Carry.gather).
+static func frames_held(world: BrickWorld, parts: Array, as_built: bool = false) -> Dictionary:
 	var out: Dictionary = {}
 	if world.section_frames.is_empty():
 		return out
@@ -1076,7 +1077,7 @@ static func frames_held(world: BrickWorld, parts: Array) -> Dictionary:
 				str(item.get("unit", "")))):
 			at = join(at, segment)
 			if world.section_frames.has(at):
-				out[at] = world.section_frames[at]
+				out[at] = _frame_written(world, at) if as_built else world.section_frames[at]
 	return out
 
 

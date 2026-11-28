@@ -119,10 +119,12 @@ var _text := PackedByteArray()
 var _lines := PackedStringArray()
 
 
-## The parts written: everything but the scenery, in the order placed.
+## The parts written: everything but the scenery, in the order placed, each
+## where it stands in the model as built (BrickWorld.bricks_as_built): a
+## section broken out is written where it was pulled from.
 func bricks() -> Array:
 	var out: Array = []
-	for brick: BrickWorld.Brick in world.bricks():
+	for brick: BrickWorld.Brick in world.bricks_as_built():
 		if not scenery.has(brick.id):
 			out.append(brick)
 	out.sort_custom(func(a: BrickWorld.Brick, b: BrickWorld.Brick) -> bool: return a.id < b.id)
