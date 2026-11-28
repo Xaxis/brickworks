@@ -156,6 +156,8 @@ func _size(mesh: MeshFile, up: String, studs: int, dir: String, slug: String,
 		options.snot = arm != "upright"
 		var model: Assistant.Model
 		var info: Dictionary = {"arm": arm, "studs": studs}
+		# How far a stand lifts the model, plates.
+		var lift: int = 0
 		var t0: int = Time.get_ticks_msec()
 		if arm == "greedy":
 			var t1: int = Time.get_ticks_msec()
@@ -187,6 +189,13 @@ func _size(mesh: MeshFile, up: String, studs: int, dir: String, slug: String,
 			info["lost_regions"] = ((report.get("lost", {}) as Dictionary).get("regions", []) as Array).size()
 			info["said"] = Brickify.said(result)
 			info["cubes"] = Shapes.last.get("cubes", {})
+			# How many times the lay was laid again with cubes refused, and the
+			# plates refused at the end (Shapes.lay).
+			info["relays"] = int(Shapes.last.get("relays", 0))
+			info["refused_plates"] = int(Shapes.last.get("refused", 0))
+			# Laid again about a joint past its load beside a turned side, and
+			# what that came to (Brickify.build).
+			info["refused_about"] = report.get("refused_about", {})
 			# Which cubes faced out, and which were laid on their side: where
 			# a steep face not turned lies (brickify_bench.py faces).
 			# Each [x / 2, its foot plate, z / 2], and the way it faces.
@@ -220,7 +229,21 @@ func _size(mesh: MeshFile, up: String, studs: int, dir: String, slug: String,
 				info["stand"] = {"rect": [rect.position.x, rect.position.y, rect.size.x, rect.size.y],
 					"why": str(stand["why"]), "parts": indices,
 					"lift_ldu": int(stand.get("lift", 0)) * 8}
+			# The turned sides' fringes, where a build has them, as cubes_turned.
+			var fringes: Array = []
+			var by_phase: Variant = grid.get("cube_fringes")
+			if by_phase is Dictionary:
+				for phase: Variant in by_phase:
+					for key: Variant in (by_phase as Dictionary)[phase]:
+						var c: Vector3i = key
+						fringes.append([c.x, c.y * Brickify.CUBE_PLATES + int(phase), c.z])
+			info["cubes_fringe"] = fringes
+			lift = int(stand.get("lift", 0))
 		info["total_ms"] = Time.get_ticks_msec() - t0
+		# Measured once the time is taken.
+		if arm != "greedy":
+			info["colour"] = _colour_off(grid, model, lift)
+			info["under"] = _under(grid, model, lift, (info.get("stand", {}) as Dictionary).get("parts", []))
 		if arm == "greedy":
 			info["coverage"] = Brickify.coverage(grid, model, _checker)
 		if not FileAccess.file_exists(dir.path_join("frame.json")):
@@ -228,6 +251,204 @@ func _size(mesh: MeshFile, up: String, studs: int, dir: String, slug: String,
 		info["grid"] = [grid.across, grid.tall, grid.deep]
 		info["cells"] = grid.cells
 		await _record(model, info, dir.path_join(arm), slug)
+
+
+## The model's colours on its show face against the colours laid there, cell
+## by cell: each cell of the model open to the air beside it, over it, or
+## under it off the ground, and the part whose box holds the cell's middle
+## (of two, the one whose own middle is nearer), as [method Brickify.coverage]
+## finds a cell filled. A part turned on its side is a stud wide up the side,
+## two and a half plates, and the sixteenth round's fringe laid a truck's
+## mirror in its cab's green; no other measure saw it. {"faces", "covered",
+## "off", "share" (off over covered), and [covered, off] for "side" (open
+## beside it), "turned" and "upright" (by the part there), "cells": each
+## cell off, [x, j, z, the model's colour, the part's, 1 if turned], and
+## "bare": each cell of the show face no part covers, [x, j, z]}.
+func _colour_off(grid: Brickify.Grid, model: Assistant.Model, lift: int) -> Dictionary:
+	var total: int = grid.state.size()
+	var laid := PackedInt32Array()
+	laid.resize(total)
+	laid.fill(-1)
+	var on_side := PackedByteArray()
+	on_side.resize(total)
+	var nearest := PackedFloat32Array()
+	nearest.resize(total)
+	nearest.fill(INF)
+	# The ways each cell of the model opens to the air (bits: -x +x -z +z up
+	# down); a cell shows the part seen from there.
+	var opens := PackedByteArray()
+	opens.resize(total)
+	for x: int in grid.across:
+		for z: int in grid.deep:
+			for j: int in grid.tall:
+				var i: int = grid.index(x, j, z)
+				if grid.state[i] != 1:
+					continue
+				opens[i] = (1 if _open(grid, x - 1, j, z) else 0) | (2 if _open(grid, x + 1, j, z) else 0) \
+					| (4 if _open(grid, x, j, z - 1) else 0) | (8 if _open(grid, x, j, z + 1) else 0) \
+					| (16 if _open(grid, x, j + 1, z) else 0) | (32 if j > 0 and _open(grid, x, j - 1, z) else 0)
+	for placement: Assistant.Placement in model.placements:
+		var part: Lbm.PartMesh = _library.mesh_for(placement.part)
+		if part == null:
+			continue
+		var box: AABB = _checker._transform(placement, part) * part.bounds
+		box.position.y -= lift * 8.0
+		var middle: Vector3 = box.get_center()
+		var turned: int = 0 if placement.face == "up" or placement.face == "down" else 1
+		for x: int in range(maxi(0, roundi(box.position.x / 20.0)), mini(grid.across, roundi(box.end.x / 20.0))):
+			for z: int in range(maxi(0, roundi(box.position.z / 20.0)), mini(grid.deep, roundi(box.end.z / 20.0))):
+				for j: int in range(maxi(0, floori(box.position.y / 8.0)), mini(grid.tall, ceili(box.end.y / 8.0))):
+					var centre: float = (j + 0.5) * 8.0
+					if centre < box.position.y or centre > box.end.y - 3.9:
+						continue
+					var i: int = grid.index(x, j, z)
+					if grid.state[i] != 1 or opens[i] == 0:
+						continue
+					# Of the parts whose box holds the cell's middle, the one that
+					# reaches nearest the face it opens on is the one seen there: a
+					# tile on a turned plate's studs, not the plate behind it, which
+					# the middles alone chose where the plate's was nearer along.
+					var o: int = opens[i]
+					var reach: float = INF
+					if o & 1:
+						reach = minf(reach, box.position.x - x * 20.0)
+					if o & 2:
+						reach = minf(reach, (x + 1) * 20.0 - box.end.x)
+					if o & 4:
+						reach = minf(reach, box.position.z - z * 20.0)
+					if o & 8:
+						reach = minf(reach, (z + 1) * 20.0 - box.end.z)
+					if o & 16:
+						reach = minf(reach, (j + 1) * 8.0 - box.end.y)
+					if o & 32:
+						reach = minf(reach, box.position.y - j * 8.0)
+					var gap: float = maxf(reach, 0.0) * 1000.0 \
+						+ Vector3((x + 0.5) * 20.0, centre, (z + 0.5) * 20.0).distance_to(middle)
+					if gap < nearest[i]:
+						nearest[i] = gap
+						laid[i] = placement.color
+						on_side[i] = turned
+	var faces: int = 0
+	var covered: int = 0
+	var off: int = 0
+	var side := [0, 0]
+	var by_kind := [[0, 0], [0, 0]]
+	var cells: Array = []
+	# The show face no part covers, [x, j, z]: set beside the base build's, a part
+	# it lays at the model's outline that this one leaves out (a truck's mirror).
+	var bare: Array = []
+	for x: int in grid.across:
+		for z: int in grid.deep:
+			for j: int in grid.tall:
+				var i: int = grid.index(x, j, z)
+				if grid.state[i] != 1:
+					continue
+				var beside: bool = _open(grid, x + 1, j, z) or _open(grid, x - 1, j, z) \
+					or _open(grid, x, j, z + 1) or _open(grid, x, j, z - 1)
+				if not beside and not _open(grid, x, j + 1, z) and not (j > 0 and _open(grid, x, j - 1, z)):
+					continue
+				faces += 1
+				if laid[i] < 0:
+					bare.append([x, j, z])
+					continue
+				covered += 1
+				var wrong: int = 1 if laid[i] != grid.colour[i] else 0
+				off += wrong
+				if beside:
+					side[0] += 1
+					side[1] += wrong
+				var kind: Array = by_kind[on_side[i]]
+				kind[0] += 1
+				kind[1] += wrong
+				if wrong == 1:
+					cells.append([x, j, z, grid.colour[i], laid[i], on_side[i]])
+	return {"faces": faces, "covered": covered, "off": off,
+		"share": float(off) / float(maxi(covered, 1)), "side": side,
+		"upright": by_kind[0], "turned": by_kind[1], "cells": cells, "bare": bare}
+
+
+## The parts laid outside the model: no stud or plate of a part's box in a
+## cell of the model's own (or hollowed out of it), nor a cell beside or over
+## or under one. A prop to the ground under a plane's wing, which the source
+## never stands on. A part at the outline, a turned tile on its side or a
+## slope over it, is in or beside a cell of it, as the lattice rounds it, and
+## not counted. The stand's parts ([param stand]) are not counted: they are
+## laid under it on purpose; nor are those in or by the cells the measuring
+## added to join a piece of the model apart from the rest (a pillar, a
+## bridge), counted as "joins". {"parts": how many outside, "below": of them
+## under a column the model has, "beside": in a column it has nothing in,
+## "joins", "list": [part, x, plate, z] of the first 40}.
+func _under(grid: Brickify.Grid, model: Assistant.Model, lift: int, stand: Array) -> Dictionary:
+	var low := PackedInt32Array()
+	low.resize(grid.across * grid.deep)
+	low.fill(1 << 20)
+	for x: int in grid.across:
+		for z: int in grid.deep:
+			for j: int in grid.tall:
+				var i: int = grid.index(x, j, z)
+				if grid.state[i] == 1 and (grid.added.is_empty() or grid.added[i] != 2):
+					low[x * grid.deep + z] = j
+					break
+	var below: int = 0
+	var beside: int = 0
+	var joins: int = 0
+	var listed: Array = []
+	for n: int in model.placements.size():
+		if stand.has(n):
+			continue
+		var placement: Assistant.Placement = model.placements[n]
+		var part: Lbm.PartMesh = _library.mesh_for(placement.part)
+		if part == null:
+			continue
+		var box: AABB = _checker._transform(placement, part) * part.bounds
+		box.position.y -= lift * 8.0
+		var own: int = 0
+		var joined: int = 0
+		var under: int = 0
+		for x: int in range(roundi(box.position.x / 20.0), maxi(roundi(box.end.x / 20.0),
+				roundi(box.position.x / 20.0) + 1)):
+			for z: int in range(roundi(box.position.z / 20.0), maxi(roundi(box.end.z / 20.0),
+					roundi(box.position.z / 20.0) + 1)):
+				var inside: bool = x >= 0 and z >= 0 and x < grid.across and z < grid.deep
+				var column: int = low[x * grid.deep + z] if inside else 1 << 20
+				for j: int in range(roundi(box.position.y / 8.0), maxi(roundi(box.end.y / 8.0),
+						roundi(box.position.y / 8.0) + 1)):
+					for near: Vector3i in [Vector3i.ZERO, Vector3i(1, 0, 0), Vector3i(-1, 0, 0),
+							Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+						var at := Vector3i(x, j, z) + near
+						if at.x < 0 or at.z < 0 or at.y < 0 or at.x >= grid.across \
+								or at.z >= grid.deep or at.y >= grid.tall:
+							continue
+						var i: int = grid.index(at.x, at.y, at.z)
+						if grid.state[i] == 1 or grid.state[i] == 3:
+							if not grid.added.is_empty() and grid.added[i] == 2:
+								joined += 1
+							else:
+								own += 1
+					if j < column and column != 1 << 20:
+						under += 1
+		if own > 0:
+			continue
+		if joined > 0:
+			joins += 1
+			continue
+		if under > 0:
+			below += 1
+		else:
+			beside += 1
+		if listed.size() < 40:
+			listed.append([placement.part, roundi(placement.x), roundi(placement.y) - lift,
+				roundi(placement.z)])
+	return {"parts": below + beside, "below": below, "beside": beside, "joins": joins,
+		"list": listed}
+
+
+## Whether the cell at [param x], [param j], [param z] is air: outside the
+## grid, or a cell of no model (nor of a piece apart that was left out).
+func _open(grid: Brickify.Grid, x: int, j: int, z: int) -> bool:
+	if x < 0 or z < 0 or j < 0 or x >= grid.across or z >= grid.deep or j >= grid.tall:
+		return true
+	return grid.state[grid.index(x, j, z)] == 0 or grid.state[grid.index(x, j, z)] == 2
 
 
 ## An outside tool's build of the same model at the same scale, read as a
