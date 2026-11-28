@@ -3775,8 +3775,10 @@ to the browser's GLSL ES and drew there):
   6657 scored lower (0.70 -> 0.47; its A/A's spread 0.12). It is a real double count left in
   pre261: a next round should land it alone, judged, before any glass look on top.
 
-**Probes and time** (w3, 8bdf14b1b, a locked snapshot; pre261 beside it on p37base): see
-`FINDINGS.txt` in the results.
+**Probes and time** (w3, 8bdf14b1b, a locked snapshot; pre261 beside it): pathtrace, product_render,
+render and photoreal probes 0 FAIL (pre261 fails photoreal's car time on the loaded box, 8.66 s
+against 8.4). Best's time, interleaved with pre261 over six rounds, 1.08x by the median round,
+where pre261 against itself gave 1.06x; w3's tracer is pre261's shader byte for byte.
 
 ## 6. Web and desktop
 
