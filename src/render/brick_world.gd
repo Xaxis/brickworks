@@ -3014,14 +3014,18 @@ func _out_current() -> void:
 			return
 	var records: Array = []
 	var homes: Array = []
+	# Assemblies.within, its "path/" made once a section, not once a part.
+	var inside: PackedStringArray = []
 	for section: String in sections:
 		records.append([section, broken_out[section]])
 		homes.append((broken_out[section] as Dictionary).get("home", {}))
+		inside.append(section + "/")
 	var out: Dictionary = {}
 	for brick_id: int in _bricks:
 		var path: String = Assemblies.path_of(_bricks[brick_id])
 		for n: int in sections.size():
-			if (homes[n] as Dictionary).has(brick_id) or Assemblies.within(path, sections[n]):
+			if (homes[n] as Dictionary).has(brick_id) or (not path.is_empty()
+					and (path == sections[n] or path.begins_with(inside[n]))):
 				out[brick_id] = sections[n]
 				break
 	# And a part of one's home taken off since: put back by an undo, it is
