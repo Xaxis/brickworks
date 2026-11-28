@@ -107,6 +107,9 @@ const LIT := Color(0.36, 0.6, 1.0, 1.0)
 const BIN := Color(0.78, 0.2, 0.18, 0.92)
 ## How long a word said stays on the line, in ms.
 const SAID_MS := 2600
+## How long, at most, why an act was refused stays on the line when no act
+## comes after it ([method _say_why]): the next act ends it sooner.
+const WHY_MS := 30000
 
 ## How far over the finger the ghost is aimed, in points: a fingertip
 ## hides what is under it, so the brick rides above it. A part taken off the
@@ -190,6 +193,8 @@ var _seat_from: int = 0
 
 var _said: String = ""
 var _said_until: int = 0
+## Whether the line says why an act was refused ([method _say_why]).
+var _why_held: bool = false
 ## The models told what Simple leaves alone, by their world's generation.
 var _told_left: Dictionary = {}
 ## Full's camera, put back as it was when Simple did not move it (left).
@@ -1461,6 +1466,7 @@ func _aim(at: Vector2) -> void:
 
 
 func _drop_from_tray(at: Vector2, finger: Vector2, from: String = "tray") -> void:
+	_acted()
 	var builder: Builder = app.get("_builder")
 	_ghost_shown = false
 	last_drop = {"aimed": at, "put": [], "from": from}
@@ -1487,7 +1493,7 @@ func _place_at(at: Vector2) -> void:
 func _off_world() -> void:
 	counts["cancelled"] += 1
 	last_drop["why"] = "off the plate"
-	_say(atr("Put it on the plate or on a brick"))
+	_say_why(atr("Put it on the plate or on a brick"))
 
 
 ## One of the part in hand put down where its ghost stands, seated, or
@@ -1509,7 +1515,7 @@ func _put_down() -> void:
 	else:
 		counts["refused"] += 1
 		last_drop["why"] = "no room"
-		_say(atr("No room there"))
+		_say_why(atr("No room there"))
 
 
 ## Nothing in hand once a drop is done, unless a tap chose a brick: the
@@ -1686,7 +1692,7 @@ func turn_selected() -> int:
 	var turned: int = builder.turn_selection_by(90.0)
 	if turned == 0:
 		verbs.call("_flash", builder.refused_by)
-		_say(atr("No room to turn it there"))
+		_say_why(atr("No room to turn it there"))
 		return 0
 	counts["turned"] += 1
 	_edited()
@@ -1811,12 +1817,34 @@ func hint() -> String:
 func _say(words: String, ms: int = SAID_MS) -> void:
 	_said = words
 	_said_until = Time.get_ticks_msec() + ms
+	_why_held = false
 
 
-## What the studio says (ModelBar.said), on Simple's line while it is up.
+## Why an act was refused, on the line until the next act. A refused move
+## puts its brick back and chooses it again, and the selection's line that
+## choosing raised (1 selected) stood over Put it on the plate or on a
+## brick: a child was not told why the part did not move (sitereds390).
+func _say_why(words: String) -> void:
+	_say(words, WHY_MS)
+	_why_held = true
+
+
+## The next act begun (a finger or the mouse down, a key): a why said for
+## the act before it is done with.
+func _acted() -> void:
+	if _why_held:
+		_why_held = false
+		_said_until = 0
+
+
+## What the studio says (ModelBar.said), on Simple's line while it is up;
+## never over a why (the selection's line its refusal's choosing raised).
 func _hear(words: String) -> void:
-	if is_visible_in_tree() and not words.strip_edges().is_empty():
-		_say(Phone.touch_words(words) if Phone.on() else words)
+	if not is_visible_in_tree() or words.strip_edges().is_empty():
+		return
+	if _why_held and Time.get_ticks_msec() < _said_until:
+		return
+	_say(Phone.touch_words(words) if Phone.on() else words)
 
 
 func _lay_pill() -> void:
@@ -1861,6 +1889,11 @@ func takes(event: InputEvent) -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	# Anything pressed (a finger, a button of the tray or the bar, a key) is
+	# the next act.
+	if _why_held and event.is_pressed() and not event.is_echo() and (event is InputEventScreenTouch
+			or event is InputEventMouseButton or event is InputEventKey):
+		_acted()
 	# A second finger while a brick is carried out of the tray: the view's,
 	# and the brick goes back to the tray, as a second finger always puts
 	# what the first had back.
@@ -1923,6 +1956,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _press(at: Vector2, index: int) -> void:
+	_acted()
 	if _touches.size() > 1 or bool(app.call("_over_panel_at", at)):
 		_mouse = false
 		return
@@ -2122,7 +2156,7 @@ func _release(at: Vector2) -> void:
 	var why: String = left_alone(under) if under != 0 else ""
 	if not why.is_empty():
 		counts["left_alone"] += 1
-		_say(atr("That part is locked: Full unlocks it") if why == "locked"
+		_say_why(atr("That part is locked: Full unlocks it") if why == "locked"
 			else atr("Simple leaves that part as it is: Full changes it"))
 		_pick([])
 		return
@@ -2197,6 +2231,7 @@ func _end_move(at: Vector2) -> void:
 	else:
 		counts["refused"] += 1
 		last_drop["why"] = "no room"
+		_say_why(atr("No room there"))
 	_moved_from.clear()
 	_put_hand_away()
 	# The brick the finger moved is what is chosen, not what rode on it (S6).
