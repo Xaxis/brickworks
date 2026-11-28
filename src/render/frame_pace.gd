@@ -53,6 +53,13 @@ func _init(least_us: int = LEAST_US, share: int = 2) -> void:
 	_until = Time.get_ticks_usec() + _slice(_least, _share)
 
 
+## Slices of [method light_us] however long the frames are: work the
+## person never asked for, done behind what they do (the autosave). Half a
+## frame, its slices were 12 to 50 ms, every one a hitch.
+static func light() -> FramePace:
+	return FramePace.new(LIGHT_US, 0)
+
+
 ## This slice spent [param us] from now (Working.Job.first_slice).
 func ends_in(us: int) -> void:
 	_until = Time.get_ticks_usec() + us
@@ -85,6 +92,9 @@ static func light_us() -> int:
 static func _slice(least: int = LEAST_US, share: int = 2) -> int:
 	if unwatched:
 		return maxi(UNWATCHED_US, least)
+	# No share of the frame: the least, whatever the frame ([method light]).
+	if share <= 0:
+		return least
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	var frame_us: int = int(tree.root.get_process_delta_time() * 1000000.0) \
 		if tree != null else 0

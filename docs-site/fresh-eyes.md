@@ -32,6 +32,16 @@ The answer comes before anything else: until it is given, the next calls wait, a
 - Never for a change to a selection, a sketch, or a model you were already building.
 - The look never asks to take away anything your request names.
 
+## First, what it is {#what-it-is}
+
+<!-- covers
+lib:what a design is said first and checked as it stands
+-->
+
+Before the AI lays a part of a new model, it says what the model is: its kind (a vehicle, a creature, a building, a machine, a scene), what it is in plain words, and the three to five things a person knows it by at a glance, such as its silhouette, its proportions, how it stands and its signature parts. A name that is a word is the thing it names, so *Excavator* is a digger to build, never the letters E-X-C-A-V-A-T-O-R, unless you ask for lettering or a sign.
+
+Once that first design stands, the AI is shown the two views a person sees first, from a corner and from the front, with those things listed. It says what the model reads as, whether each thing reads, and what it will change for each one that does not, and then it makes those changes. As with fresh eyes, the next calls wait for that answer, never more than twice. The same things are listed again at the first save's fresh look.
+
 ## Why {#why}
 
 ![A chameleon built in bricks without fresh eyes: a boxy green body striped in orange and blue on a brown branch, its tail a flat squared-off spiral and its pink tongue held straight out.](/docs/img/fresh-eyes-without.webp "Without fresh eyes.")
