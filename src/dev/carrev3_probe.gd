@@ -36,14 +36,14 @@ const ART_SVG := "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><r
 
 
 func _run() -> void:
-	if not await _start("files,carback,held,art,big,subcache"):
+	if not await _start("files,carback,held,art,big,subcache,burst,undone"):
 		return
 	_car_bytes = FileAccess.get_file_as_bytes(CAR)
 	_tools = AppTools.new()
 	_tools.app = _main
 	_tools.assistant = _main.get("_assistant")
 	print("carrev3: the branch's rule here: %s" % str(_store.has_method("as_shipped")))
-	for one: String in ["files", "carback", "held", "art", "big", "subcache"]:
+	for one: String in ["files", "carback", "held", "art", "big", "subcache", "burst", "undone"]:
 		if not _cases.has(one):
 			continue
 		print("\n== %s" % one)
@@ -60,6 +60,10 @@ func _run() -> void:
 				await _case_big()
 			"subcache":
 				await _case_subcache()
+			"burst":
+				await _case_burst()
+			"undone":
+				await _case_undone()
 	print("\n%s: %s" % [_probe_name(), "all passed" if _failures == 0 else "%d failed" % _failures])
 	quit(1 if _failures else 0)
 
@@ -350,6 +354,206 @@ func _case_subcache() -> void:
 	_check("the rule asked again with nothing changed writes nothing (%s ms)" % ", ".join(times),
 		float(times[2]) < float(times[0]) / 4.0 or float(times[0]) < 1.0)
 	await _to_full()
+
+
+# -- a burst of edits on the car, frame by frame --------------------------------------------
+
+
+var _fw_last: int = 0
+var _fw_worst: float = 0.0
+var _fw_frames: int = 0
+var _fw_over16: int = 0
+var _fw_over33: int = 0
+
+
+func _fw_reset() -> void:
+	_fw_last = Time.get_ticks_usec()
+	_fw_worst = 0.0
+	_fw_frames = 0
+	_fw_over16 = 0
+	_fw_over33 = 0
+
+
+## One frame, counted.
+func _fw_frame() -> void:
+	await process_frame
+	var now: int = Time.get_ticks_usec()
+	var took: float = (now - _fw_last) / 1000.0
+	_fw_last = now
+	_fw_worst = maxf(_fw_worst, took)
+	_fw_frames += 1
+	if took > 16.7:
+		_fw_over16 += 1
+	if took > 33.4:
+		_fw_over33 += 1
+
+
+func _fw_frames_for(ms: int) -> void:
+	var until: int = Time.get_ticks_msec() + ms
+	while Time.get_ticks_msec() < until:
+		await _fw_frame()
+
+
+func _fw_said(what: String) -> String:
+	return "%s: %d frames, worst %.1f ms, %d over 16.7 ms, %d over 33.4 ms" % [what, _fw_frames,
+		_fw_worst, _fw_over16, _fw_over33]
+
+
+## The car as a first visit has it, then what a person does to it in a
+## burst, every frame timed from the first edit to 3 s after the last (the
+## autosave's delay out, so its write and the rule's ask by the autosave's
+## gate land inside): idle, a drag of one part a stud along over 30 frames,
+## 20 paints, every step undone, 5 views kept (a change with no step, so the
+## rule writes the car's text after each), and Brickify of the fox. Twice
+## each. The same on pre261 at the same moment: a frame worse here than there
+## is the rule's.
+func _case_burst() -> void:
+	for pass_n: int in 2:
+		await _car_ready()
+		await _frames(10)
+		_fw_reset()
+		await _fw_frames_for(3000)
+		_note2(_fw_said("pass %d, the car idle 3 s" % pass_n))
+
+		await _car_ready()
+		await _frames(10)
+		_builder.clear_selection()
+		_builder.select_brick(int(_plain_ids()[0]), false)
+		_fw_reset()
+		var held: int = _builder.drag_begin()
+		var by := Transform3D.IDENTITY
+		for n: int in 30:
+			by = Transform3D(Basis(), Vector3(20.0 * float(n + 1) / 30.0, 0, 0))
+			_builder.drag_fits(by)
+			await _fw_frame()
+		var moved: int = _builder.drag_end(Transform3D(Basis(), Vector3(20, 0, 0)), "Move")
+		await _fw_frames_for(3000)
+		_note2(_fw_said("pass %d, a drag (%d held, %d moved, undo %d)" % [pass_n, held, moved,
+			_builder.history_depth()]) + "; the rule then %s" % _rule_time())
+
+		await _car_ready()
+		await _frames(10)
+		var ids: Array = _plain_ids()
+		_fw_reset()
+		for n: int in 20:
+			_builder.paint_brick(int(ids[n % ids.size()]), [1, 4, 14, 2][n % 4])
+			await _fw_frame()
+			await _fw_frame()
+		await _fw_frames_for(3000)
+		_note2(_fw_said("pass %d, 20 paints (undo %d)" % [pass_n, _builder.history_depth()])
+			+ "; the rule then %s" % _rule_time())
+		_fw_reset()
+		var undone: int = 0
+		while _builder.history_depth() > 0 and undone < 40:
+			_builder.undo()
+			undone += 1
+			await _fw_frame()
+			await _fw_frame()
+		await _fw_frames_for(3000)
+		_note2(_fw_said("pass %d, %d undone (undo %d, redo %d, Save would write the car %s)" % [
+			pass_n, undone, _builder.history_depth(), _builder._redo.size(),
+			str(_store.saved_text().to_utf8_buffer() == _car_bytes)]) + "; the rule then %s" % _rule_time())
+
+		await _car_ready()
+		await _frames(10)
+		_fw_reset()
+		for n: int in 5:
+			_shell().saved_views().save_now("View %d" % n)
+			for _f: int in 40:
+				await _fw_frame()
+		await _fw_frames_for(3000)
+		_note2(_fw_said("pass %d, 5 views kept, 40 frames apart (undo %d, untouched %s)" % [pass_n,
+			_builder.history_depth(), str(_untouched())]) + "; the rule then %s" % _rule_time())
+		_world.saved_views = []
+
+		await _car_ready()
+		await _frames(10)
+		_fw_reset()
+		var said: String = str(await _tools.run("brickify",
+			{"file": ProjectSettings.globalize_path(FOX), "studs": 6})).replace("\n", " ").left(80)
+		for _n: int in 600:
+			await _fw_frame()
+			if not _store.laying and _store.awaited.is_empty():
+				break
+		await _fw_frames_for(3000)
+		_note2(_fw_said("pass %d, Brickify the fox (%s; %d parts, undo %d)" % [pass_n, said,
+			_parts_now().size(), _builder.history_depth()]) + "; the rule then %s" % _rule_time())
+	await _to_full()
+
+
+## The rule asked twice now, each timed: "a ms, b ms" (no rule: "none").
+func _rule_time() -> String:
+	if not _store.has_method("as_shipped"):
+		return "none (no rule here)"
+	var at: int = Time.get_ticks_usec()
+	var first: bool = bool(_store.call("as_shipped"))
+	var one: float = (Time.get_ticks_usec() - at) / 1000.0
+	at = Time.get_ticks_usec()
+	_store.call("as_shipped")
+	var two: float = (Time.get_ticks_usec() - at) / 1000.0
+	return "%s in %.1f ms, again %.1f ms" % [str(first), one, two]
+
+
+# -- a paint undone: Redo the person's ------------------------------------------------------
+
+
+## The car painted, the paint undone: Save would write the car byte for byte
+## and the one Redo is the person's. What Simple, a design and New each do
+## with it, beside the car untouched and the car painted (kept painted).
+func _case_undone() -> void:
+	var assistant: Assistant = _main.get("_assistant")
+	for how: String in ["untouched", "painted", "painted, then undone"]:
+		await _car_ready()
+		await _frames(6)
+		if how != "untouched":
+			var brick: BrickWorld.Brick = _world.get_brick(int(_plain_ids()[0]))
+			_builder.paint_brick(brick.id, 1 if brick.color_code != 1 else 4)
+			await _frames(6)
+		if how.ends_with("undone"):
+			_builder.undo()
+			await _frames(6)
+		await _autosave_long()
+		var same: bool = _store.saved_text().to_utf8_buffer() == _car_bytes
+		var redo: int = _builder._redo.size()
+		var untouched: bool = _untouched()
+		var unsaved: bool = _store.has_unsaved_work()
+		var kept: PackedByteArray = _autosave_bytes()
+		_note2("the car %s: Save would write the car %s, undo %d, redo %d; untouched %s; unsaved %s; the autosave %s"
+			% [how, str(same), _builder.history_depth(), redo, str(untouched), str(unsaved),
+			"none" if kept.is_empty() else ("the car's bytes" if kept == _car_bytes else "%d bytes" % kept.size())])
+		var asked: bool = await _new_asks()
+		_note2("...New: asked %s" % str(asked))
+		# Simple, from the same start.
+		await _car_ready()
+		await _frames(6)
+		_redo_state(how)
+		await _frames(6)
+		var had: Array = _parts_now()
+		var got: Array = await _simple_now(had)
+		_note2("...Simple: %s, asked %s, redo after %d" % [got[0], str(got[1]), _builder._redo.size()])
+		# A design begun over it (the chat's and a session's make room first).
+		await _car_ready()
+		await _frames(6)
+		_redo_state(how)
+		await _frames(6)
+		var before: int = _parts_now().size()
+		assistant.make_room("Little wall")
+		await _frames(6)
+		_note2("...a design begun: %d parts -> %d, \"%s\", example %s, redo after %d" % [before,
+			_parts_now().size(), _store.title, str(_store.example), _builder._redo.size()])
+		if how.ends_with("undone"):
+			_check("the car painted, then undone: Save would write the car (%s, redo %d)" % [str(same), redo],
+				same and redo == 1)
+	await _to_full()
+
+
+func _redo_state(how: String) -> void:
+	if how == "untouched":
+		return
+	var brick: BrickWorld.Brick = _world.get_brick(int(_plain_ids()[0]))
+	_builder.paint_brick(brick.id, 1 if brick.color_code != 1 else 4)
+	if how.ends_with("undone"):
+		_builder.undo()
 
 
 # -- Orthanc --------------------------------------------------------------------------------
