@@ -16,6 +16,17 @@
 ##   for 0.7 s, another model opened (--sr9-to=). Every write of the autosave
 ##   after the open is read: its model's title, and the title the tab's
 ##   autosave_file.json names with it (what a restore binds the model by).
+## kill (savecopy3 only): for each stage, a child of this probe on the same
+##   data folder opens the set, lets its autosave land (the last good one),
+##   paints a part and kills itself (SIGKILL) at the stage: "part" as soon as
+##   the worker's autosave.ldr.<usec>.part is on disk, "held" once the file
+##   it made is held (a second paint while it was made). Then: the autosave
+##   left must be the last good one, byte for byte; what else is left beside
+##   it is said, and said again once this probe's own app has started on
+##   that folder and run 6 s.
+## Sets: a file each, or "gridN", N 3001s a side laid by the probe ("grid":
+## --sr9-grid=, 90): a model of the app's own, which pre261 made no text of on
+## a worker.
 extends SceneTree
 
 const SETS := {
@@ -43,6 +54,8 @@ var _sets: Array = ["orthanc"]
 var _to: String = "10194-1"
 var _ks: Array = [1, 4, 8, 16, 24, 32, 48, 64, 96]
 var _made_n: int = 0
+var _grid_side: int = 90
+var _stage: String = "part"
 var _new: bool = false
 var _frame: int = 0
 var _seen: String = ""
@@ -104,9 +117,15 @@ func _run() -> void:
 			_modes = arg.trim_prefix("--sr9-mode=").split(",", false)
 		elif arg.begins_with("--sr9-to="):
 			_to = arg.trim_prefix("--sr9-to=")
+		elif arg.begins_with("--sr9-grid="):
+			_grid_side = int(arg.trim_prefix("--sr9-grid="))
 		elif arg.begins_with("--sr9-k="):
 			_ks = Array(arg.trim_prefix("--sr9-k=").split(",", false)).map(
 				func(word: String) -> int: return int(word))
+		elif arg.begins_with("--sr9-stage="):
+			_stage = arg.trim_prefix("--sr9-stage=")
+	if _modes.has("kill"):
+		_kill_runs()
 	_main = load("res://src/main.tscn").instantiate()
 	root.add_child(_main)
 	await _frames(90)
@@ -120,10 +139,15 @@ func _run() -> void:
 	_store.keeps = true
 	_new = _store.has_method("_snapshot_text")  # callcheck: dynamic, which tree it runs on
 	print("savecopy3 in this tree: %s" % str(_new))
+	if _modes.has("kill"):
+		await _after_kills()
 	for name: String in _sets:
-		if not SETS.has(name):
+		if not SETS.has(name) and not name.begins_with("grid"):
 			_check("%s is a set this probe knows" % name, false)
 			continue
+		if _modes.has("killchild"):
+			await _kill_child(name)
+			return
 		print("")
 		print("%s:" % name)
 		if _modes.has("made"):
@@ -161,12 +185,30 @@ func _into_making(within_ms: int = 60000) -> int:
 
 
 func _open(name: String) -> bool:
-	var placed: int = int(_main.call("_open", ProjectSettings.globalize_path(SETS[name])))
-	var playback: BuildPlayback = _main.get("_playback")
-	if playback != null:
-		playback.stop()
-	if placed <= 0:
-		return false
+	if name.begins_with("grid"):
+		# A model of the app's own, of no file: "gridN" N bricks a side, "grid"
+		# --sr9-grid=.
+		var side: int = int(name.trim_prefix("grid")) if name.length() > 4 else _grid_side
+		_main.call("clear_model")
+		await _frames(4)
+		var laid: int = 0
+		for x: int in side:
+			for z: int in side:
+				var at := Transform3D(Basis.IDENTITY, Vector3(x * 80, 24, z * 80))
+				var brick_id: int = _world.add_brick("3001", [4, 14, 1, 2][(x + z) % 4], at)
+				if brick_id != 0:
+					_builder.register(brick_id, "3001", at)
+					laid += 1
+		_main.call("_on_model_edited")
+		if laid == 0:
+			return false
+	else:
+		var placed: int = int(_main.call("_open", ProjectSettings.globalize_path(SETS[name])))
+		var playback: BuildPlayback = _main.get("_playback")
+		if playback != null:
+			playback.stop()
+		if placed <= 0:
+			return false
 	var settled: bool = await _settled()
 	_standing = _world.bricks().filter(func(brick: BrickWorld.Brick) -> bool:
 		return not _store.scenery.has(brick.id))
@@ -295,3 +337,120 @@ func _switch(name: String) -> void:
 	_check("%s: the autosave once settled is %s" % [name, b_title],
 		not last.is_empty() and str(last[3]) == b_title)
 	Engine.max_fps = 0
+
+
+# --- kill ------------------------------------------------------------------
+
+const GOOD := "user://sr9_good.ldr"
+const STAGE := "user://sr9_stage.txt"
+
+
+## What a write leaves beside the autosave: its .part and .held files.
+static func _leftovers() -> PackedStringArray:
+	var dir: String = ModelStore.autosave().get_base_dir()
+	var stem: String = ModelStore.autosave().get_file()
+	var out := PackedStringArray()
+	if not DirAccess.dir_exists_absolute(dir):
+		return out
+	for file_name: String in DirAccess.get_files_at(dir):
+		if file_name.begins_with(stem + ".") and (file_name.ends_with(".part") or file_name.ends_with(".held")):
+			out.append(file_name)
+	return out
+
+
+static func _sizes(names: PackedStringArray) -> String:
+	var dir: String = ModelStore.autosave().get_base_dir()
+	var said := PackedStringArray()
+	for file_name: String in names:
+		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(dir.path_join(file_name))
+		said.append("%s (%d bytes, %s)" % [file_name, bytes.size(),
+			FileAccess.get_md5(dir.path_join(file_name)).left(8)])
+	return "none" if said.is_empty() else ", ".join(said)
+
+
+func _kill_runs() -> void:
+	var store_script: Script = load("res://src/parts/model_store.gd")
+	var new_tree: bool = store_script.get_script_method_list().any(
+		func(method: Dictionary) -> bool: return str(method["name"]) == "_snapshot_text")
+	if not new_tree:
+		print("kill: pre261 writes its autosave in one go on the main thread: no stage to kill between")
+		return
+	for name: String in _sets:
+		for stage: String in ["part", "held"]:
+			print("")
+			print("kill %s at %s:" % [name, stage])
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(STAGE))
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(GOOD))
+			var out: Array = []
+			var code: int = OS.execute(OS.get_executable_path(), ["--headless", "--path",
+				ProjectSettings.globalize_path("res://"), "--script", "res://src/dev/savereview9_probe.gd",
+				"--", "--sr9-mode=killchild", "--sr9-stage=" + stage, "--sr9-sets=" + name], out, true)
+			for line: String in (str(out[0]) if not out.is_empty() else "").split("\n"):
+				if line.contains("sr9 child"):
+					print("    " + line.strip_edges())
+			var stage_said: String = FileAccess.get_file_as_string(STAGE).strip_edges() \
+				if FileAccess.file_exists(STAGE) else ""
+			print("    child exit %d; stopped at: %s" % [code, stage_said if not stage_said.is_empty() else "(nothing)"])
+			_check("kill %s at %s: the child was killed at the stage" % [name, stage],
+				stage_said.begins_with(stage))
+			var good: String = FileAccess.get_md5(GOOD) if FileAccess.file_exists(GOOD) else ""
+			var left: String = FileAccess.get_md5(ModelStore.autosave()) \
+				if FileAccess.file_exists(ModelStore.autosave()) else ""
+			print("    the last good autosave %s, the autosave left %s (%d bytes, \"%s\")" % [good.left(8),
+				left.left(8), FileAccess.get_file_as_bytes(ModelStore.autosave()).size(),
+				_title_in(ModelStore.autosave())])
+			_check("kill %s at %s: the autosave left is the last good one, whole" % [name, stage],
+				not good.is_empty() and left == good)
+			print("    beside it: %s" % _sizes(_leftovers()))
+
+
+func _after_kills() -> void:
+	if not _store.has_method("_snapshot_text"):  # callcheck: dynamic, which tree it runs on
+		return
+	print("")
+	print("kill: this probe's own app started on the same folder:")
+	print("    beside the autosave at its start: %s" % _sizes(_leftovers()))
+	await _frames(360)
+	print("    and 6 s later: %s" % _sizes(_leftovers()))
+	print("    the model it has: \"%s\", %d parts" % [_store.title, _world.brick_count() - _store.scenery.size()])
+
+
+func _kill_child(name: String) -> void:
+	Engine.max_fps = 60
+	if not await _open(name):
+		print("sr9 child: %s did not open and settle" % name)
+		quit(3)
+		return
+	# An edit of its own landed first, so the last good autosave is this model's.
+	_paint(_part(0.11))
+	await _frames(2)
+	await _settled()
+	var good: PackedByteArray = FileAccess.get_file_as_bytes(ModelStore.autosave())
+	var file := FileAccess.open(GOOD, FileAccess.WRITE)
+	file.store_buffer(good)
+	file.close()
+	print("sr9 child: the last good autosave %d bytes, \"%s\", %s" % [good.size(),
+		_title_in(ModelStore.autosave()), FileAccess.get_md5(GOOD).left(8)])
+	_paint(_part(0.31))
+	var painted_again: bool = false
+	var seen: String = ""
+	var began: int = Time.get_ticks_msec()
+	while seen.is_empty() and Time.get_ticks_msec() - began < 120000:
+		await process_frame
+		var parts := PackedStringArray()
+		for file_name: String in _leftovers():
+			if file_name.ends_with(".part"):
+				parts.append(file_name)
+		if _stage == "part" and not parts.is_empty():
+			seen = "part: " + _sizes(parts)
+		elif _stage == "held":
+			if not (_store.get("_held") as Dictionary).is_empty():
+				seen = "held: " + _sizes(_leftovers())
+			elif not painted_again and _library.being_read() and bool(_store.get("_autosaving")):
+				_paint(_part(0.57))
+				painted_again = true
+	var said := FileAccess.open(STAGE, FileAccess.WRITE)
+	said.store_string(seen if not seen.is_empty() else "never")
+	said.close()
+	print("sr9 child: killed at %s" % (seen if not seen.is_empty() else "nothing within 120 s"))
+	OS.kill(OS.get_process_id())
