@@ -2130,10 +2130,19 @@ void main() {
 		vec3 carried = vec3(1.0);
 		float covered = 0.0;
 		// How the path left its last surface: the chance of that bounce,
-		// and that surface's facing, for weighing the sky it finds; and
-		// whether it has gone only straight on from the eye.
+		// the way it left by and that surface's facing, for weighing the
+		// sky it finds; and whether it has gone only straight on from the
+		// eye. The way it left by, not the way it meets the sky: a clear
+		// part on the way bends it, and direct() took the light of the way
+		// it left by (photoreal38).
 		float last_pdf = 0.0;
+		vec3 last_way = way;
 		vec3 last_n = vec3(0.0, 1.0, 0.0);
+#ifdef MARKS
+		// Whether that surface was a staged table, whose source direct()
+		// takes alone (a clear part met since is no table).
+		bool left_table = false;
+#endif
 		bool sharp = true;
 		bool straight = true;
 		// Inside clear plastic (the product look bends the path at each of
@@ -2176,10 +2185,10 @@ void main() {
 					// What is behind everything, as the eye sees it.
 					radiance += carried * scene.background.rgb;
 				} else {
-					float weight = sharp ? 1.0 : balance(last_pdf, lit_pdf(way, last_n));
+					float weight = sharp ? 1.0 : balance(last_pdf, lit_pdf(last_way, last_n));
 #ifdef MARKS
 					// Off a table, the source was taken by direct() alone.
-					radiance += carried * (on_table && source_share() > 0.0 ? sky_light(way) : lit_from(way))
+					radiance += carried * (left_table && source_share() > 0.0 ? sky_light(way) : lit_from(way))
 						* weight;
 #else
 					radiance += carried * lit_from(way) * weight;
@@ -2325,7 +2334,12 @@ void main() {
 				if (straight) {
 					covered = max(covered, 1.0 - min(tint.r, min(tint.g, tint.b)) * (1.0 - covered));
 				}
-				sharp = true;
+				// Light found past a clear part after a bounce is weighed as any
+				// the bounce finds (photoreal38): direct() at the surface it left
+				// took the same light through the part (through_masked), weighed
+				// against this way. Marked sharp here, it was added again at full
+				// weight, and what stands under a windscreen or behind a clear
+				// part was lit by the sky and the tent nearly twice.
 				continue;
 			}
 #ifdef PHOTO
@@ -2429,7 +2443,11 @@ void main() {
 			}
 			carried *= f / pdf;
 			last_pdf = pdf;
+			last_way = l;
 			last_n = n;
+#ifdef MARKS
+			left_table = on_table;
+#endif
 			sharp = false;
 			bounces++;
 			if (bounces > 2) {
