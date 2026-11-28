@@ -21,7 +21,8 @@
 ##   and then, on swatches of sixteen colours (a 2x4 brick of each) on the
 ##     white sweep at Good, each colour as LDraw has it: read off the
 ##     middle of the face the key lights and the camera sees, as CIEDE2000
-##     against LDConfig's value. Black stays black (its bricks' mean
+##     against LDConfig's value, or the photographs' where PlasticColour
+##     has one (photoreal37). Black stays black (its bricks' mean
 ##     lightness, highlights and all), dark bluish grey is not crushed into
 ##     it, the bright colours and the clear ones are each near their own,
 ##     and a light grey face the key lights is smooth, not hatched with its
@@ -250,7 +251,10 @@ func _swatches(library: PartLibrary) -> void:
 	print("  swatches at Good, the lit face against LDraw (CIEDE2000):")
 	for n: int in SWATCHES.size():
 		var at: Transform3D = _render.staged_transform(ids[n])
-		var want: Color = (library.colors[int(SWATCHES[n][0])] as PartLibrary.BrickColor).rgb
+		# Each colour as the product look means to draw it: LDraw's, or where
+		# PlasticColour has the photographs' measure of it, that (photoreal37).
+		var own: Color = (library.colors[int(SWATCHES[n][0])] as PartLibrary.BrickColor).rgb
+		var want: Color = PlasticColour.shown_in_product(own, own)
 		var lit: Array = []
 		var lightness: float = 0.0
 		var pixels: int = 0
@@ -267,7 +271,7 @@ func _swatches(library: PartLibrary) -> void:
 			bright += difference / BRIGHT.size()
 		elif name.begins_with("trans"):
 			clear += difference / 5.0
-		print("    %-18s LDraw #%s  drawn #%s  dE %4.1f" % [name, want.to_html(false),
+		print("    %-18s wanted #%s  drawn #%s  dE %4.1f" % [name, want.to_html(false),
 			(lit[0] as Color).to_html(false), difference])
 	_say("black stays black on the white sweep: its bricks' mean lightness %.3f, under %.2f"
 		% [found["black"][1], BLACK_MOST], found["black"][1] < BLACK_MOST)
