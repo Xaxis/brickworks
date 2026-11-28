@@ -3037,7 +3037,16 @@ python3 tools/minitest.py $PWD/tests/test_bench.py    # a turned file is its box
 env -u ANTHROPIC_API_KEY python3 tools/bench/realset.py face --arm A --date D --subjects S1,S2 --jobs 3    # on the GPU, each drawing through gpu; under heavy add --software
 python3 tools/bench/realset.py pair --label lev=A1+A2 --label base=B1+B2 --date D --subjects S1,S2 --into DIR --dry-run --per-order 1 --within   # canned verdicts: the tables, no judge
 env -u ANTHROPIC_API_KEY python3 tools/bench/realset.py pair --label lev=A1+A2 --label base=B1+B2 --date D --subjects ... --into DIR --per-order 2 --within --jobs 6 --out FILE.txt
+python3 tools/bench/realset.py kept --since "$(git merge-base pre261 HEAD)"   # the kept base: its designs a subject, and whether the designer changed since its commit (exit 1)
+env -u ANTHROPIC_API_KEY python3 tools/bench/realset.py pair --label lev=A1+A2+A3 --label base=kept --date D --subjects ... --into DIR --per-order 2 --jobs 6 --out FILE.txt
 ```
+
+The kept base (`tools/bench/kept_base.json`, design50): pre261's designer, four designs a
+subject of the 24, faced, designed once and reused by every lever after (`base=kept`).
+`kept --since REF` lists the commits from its commit to REF that touch the designer's
+paths; any at all and the base is designed again, and the record gets the new arms and
+commit. Proves it when `kept` says all 24 subjects have all four and `--since` the lever's
+branch point lists nothing.
 
 Proves it when `faced.json` says `by: look` and the faced front view shows the same end
 of the model as the set's front view (a telehandler's bucket or forks, a wolf's head),
