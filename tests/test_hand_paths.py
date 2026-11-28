@@ -43,7 +43,8 @@ ALLOWED = {
     "add_unseen": "a new part, in no hand",
     "copy_for_reading": "a copy's own parts",
     "copy_at_home": "a copy's own parts",
-    "clear": "the whole world let go of, the hand with it (Builder.holds_lift)",
+    "_snapshot_slices": "a snapshot's own parts (savecopy3), the live world only read",
+    "clear":"the whole world let go of, the hand with it (Builder.holds_lift)",
     "_unplace": "called by remove_brick after _hand_change, and for ghosts, never in hand",
     "clear_ghosts": "ghosts, never in hand",
 }
