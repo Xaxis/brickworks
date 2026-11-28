@@ -20,15 +20,15 @@ extends RefCounted
 ## person changed is drawn as asked. Colours not here keep the palette's.
 const ALBEDO: Dictionary = {
 	# Black 0 (and Rubber Black 256).
-	"27,42,52": Color(0.0086, 0.0080, 0.0078),
+	"27,42,52": Color(0.0082, 0.0082, 0.0082),
 	# Red 4 (photoreal3's fit, a twentieth darker).
 	"180,0,0": Color(0.575, 0.0026, 0.0025),
 	# Green 2.
 	"0,133,43": Color(0.0026, 0.150, 0.025),
 	# Blue 1.
-	"30,90,168": Color(0.011, 0.097, 0.390),
+	"30,90,168": Color(0.0125, 0.096, 0.372),
 	# Yellow 14.
-	"250,200,10": Color(0.955, 0.545, 0.003),
+	"250,200,10": Color(0.955, 0.50, 0.003),
 	# White 15.
 	"244,244,244": Color(0.925, 0.902, 0.872),
 }

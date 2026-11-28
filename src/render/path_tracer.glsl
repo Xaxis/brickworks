@@ -1440,7 +1440,7 @@ const float GLASS_INDEX = 1.585;
 const float GLASS_F0 = 0.051;
 // A moulded clear part's faces are not optically flat: what is seen through
 // one is blurred a little (photoreal37; the GGX roughness of the face).
-const float GLASS_ROUGH = 0.12;
+const float GLASS_ROUGH = 0.04;
 
 // What a channel keeps of itself after [d] LDU in clear plastic of [colour].
 vec3 glass_kept(vec3 colour, float d) {

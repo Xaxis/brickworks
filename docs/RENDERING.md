@@ -3747,8 +3747,9 @@ numbers, and `tests/test_plastic_colour.py` fails if the two differ.
   critical angle the face it went in at bent it to, none: a clear part's shadow is coloured and
   light where light went straight through, dark at its rims, where a photograph's is. It was
   absorption alone, so a clear part cast almost none.
-- *Rough refraction*: each crossing bends about a GGX normal of roughness `GLASS_ROUGH` 0.12,
-  so what is seen through a moulded face is a little soft; the reflection stays sharp.
+- *Rough refraction*: each crossing bends about a GGX normal of roughness `GLASS_ROUGH` 0.04,
+  so what is seen through a moulded face is a little soft; the reflection stays sharp. At 0.12
+  (the first arm) 6660's cab was frosted where its photograph shows the seat and wheel plainly.
 - *Counted once*: past a clear part after a bounce, the light the path finds is weighed as any a
   bounce finds. The path marked itself "sharp" at every clear face, so light that `direct()`
   had already taken through the part was added again at full weight: everything under a
