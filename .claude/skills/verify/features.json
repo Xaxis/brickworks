@@ -1158,6 +1158,14 @@
       "tests": []
     },
     {
+      "id": "cli:carreview probe",
+      "kind": "cli",
+      "entry": "src/dev/carreview_probe.gd",
+      "reach": "tools/probe.sh carreview_probe -- --headless-ok [--desktop] [--case=together,mcp,person,bytes]; PROBE_DATA=DIR tools/probe.sh carreview_probe -- --headless-ok --case=kill --arm=guests|ended|paint, then --case=after in the same DIR   (headless; carreview's attacks on the untouched-car rule: a Together guest's parts live and ended, the host's part, a session begun over a painted car, a design over the guests' parts, a session's MCP edits, duplicate and paste, a part moved and back; touched and autosaved whenever Save would write other than the car; a kill then a start brings every part back)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:carried fetch probe",
       "kind": "cli",
       "entry": "src/dev/carried_fetch_probe.gd",
@@ -3838,6 +3846,14 @@
       "kind": "cli",
       "entry": "src/dev/simplestart2_probe.gd",
       "reach": "tools/probe.sh simplestart2_probe -- --headless-ok [--desktop] [--case=kept,autosave,oldsave,offer,refused]   (headless; the example car untouched by one rule, Main.car_untouched: a light or a program keeps the car in Simple, the autosave never holds the car untouched and holds it touched, an older build's autosave of the car brings nothing back, Start in Simple offered over the car alone, a refused open leaves it untouched)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:simplestart3 probe",
+      "kind": "cli",
+      "entry": "src/dev/simplestart3_probe.gd",
+      "reach": "tools/probe.sh simplestart3_probe -- --headless-ok [--desktop] [--case=chat,socket,paste,reopen,together,mcp,person,bytes]   (headless; the car untouched only while nothing has come into the world since it opened: carreview's cases also judged by New, the chat's edit_model, a connected session's call as the connector runs it, the room a design makes, a paste put down, an open over the car taken back)",
       "area": "building",
       "tests": []
     },
