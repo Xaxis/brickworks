@@ -202,19 +202,51 @@ func _case_forget() -> void:
 		var asks: bool = _store.has_unsaved_work()
 		var new_asked: bool = await _new_asks()
 		await _autosave_long()
+		# Its parts as Save would write them, the paint among them. The
+		# autosave writes no STEP lines of its own (ModelStore.tick), so
+		# the parts are compared, not the whole text.
 		var kept: String = _autosave_bytes().get_string_from_utf8()
-		var painted_kept: bool = _store.saved_text() == kept and not kept.is_empty()
+		var now: String = _store.saved_text()
+		var painted_kept: bool = not kept.is_empty() and _part_lines(kept) == _part_lines(now) \
+			and _part_lines(kept) != _part_lines(FileAccess.get_file_as_string(SS_HOUSE))
 		_note2("own file painted (unsaved %s), then %s: undo %d, unsaved %s, New asked %s, autosave holds the model %s; %s"
 			% [str(painted), how, _builder.history_depth(), str(asks), str(new_asked), str(painted_kept), _marks()])
+		if not painted_kept:
+			_note2("...the autosave %d bytes (the file as opened %s), Save would write %d; pending %s, keeps %s, autosaves %d, first line apart: %s"
+				% [kept.length(), str(kept == FileAccess.get_file_as_string(SS_HOUSE)), now.length(),
+				str(_store.get("_pending")), str(_store.keeps), int(_store.get("_autosaves")), _apart(kept, now)])
 		_check("own file painted, then %s: New asks before the paint goes (unsaved %s, asked %s)"
 			% [how, str(asks), str(new_asked)], painted and asks and new_asked)
-		_check("...and the autosave holds it as it stands (%s)" % str(painted_kept), painted_kept)
+		_check("...and the autosave holds its parts as they stand, the paint among them (%s)" % str(painted_kept),
+			painted_kept)
 		if together != null and together.live:
 			await together.end()
 			await _frames(6)
 		_store.keeps = false
 	_empty_saves()
 	await _to_full()
+
+
+## The part lines of [param text], sorted.
+func _part_lines(text: String) -> Array:
+	var lines: Array = []
+	for line: String in text.split("\n"):
+		if line.strip_edges().begins_with("1 "):
+			lines.append(line.strip_edges())
+	lines.sort()
+	return lines
+
+
+## The first line where [param a] and [param b] differ, both sides, or "none".
+func _apart(a: String, b: String) -> String:
+	var one: PackedStringArray = a.split("\n")
+	var two: PackedStringArray = b.split("\n")
+	for i: int in maxi(one.size(), two.size()):
+		var x: String = one[i] if i < one.size() else "(end)"
+		var y: String = two[i] if i < two.size() else "(end)"
+		if x != y:
+			return "line %d: \"%s\" / \"%s\"" % [i + 1, x.c_escape(), y.c_escape()]
+	return "none"
 
 
 # -- another example ---------------------------------------------------------------------
