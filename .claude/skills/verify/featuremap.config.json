@@ -7647,6 +7647,13 @@
       "entry": "src/dev/simplestart4_probe.gd",
       "reach": "tools/probe.sh simplestart4_probe -- --headless-ok [--desktop] [--case=bytes,cache,redo,forget,example]   (headless; the car untouched by what Save would write: the fresh car's file byte for byte, the rule asked again costs no write and reads a light or view at once, a paint undone keeps its Redo, steps forgotten over a file or another example make New ask and the autosave hold it, a file opened over a model with history asks nothing)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "carfix probe",
+      "entry": "src/dev/carfix_probe.gd",
+      "reach": "tools/probe.sh carfix_probe -- --headless-ok [--desktop] [--case=cold,files,carback,held,art,big,subcache]   (headless; the untouched-car rule costs a car's worth of work at most: carrev3's cases with every ask timed under 16 ms, the first after each change too, Orthanc put into the car, Brick Art over it, a sub-assembly made in it; the fresh car's first ask no more than its own write; a write of the model moves nothing the answer is kept by)",
+      "area": "building"
     }
   ]
 }

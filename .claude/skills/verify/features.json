@@ -1158,6 +1158,14 @@
       "tests": []
     },
     {
+      "id": "cli:carfix probe",
+      "kind": "cli",
+      "entry": "src/dev/carfix_probe.gd",
+      "reach": "tools/probe.sh carfix_probe -- --headless-ok [--desktop] [--case=cold,files,carback,held,art,big,subcache]   (headless; the untouched-car rule costs a car's worth of work at most: carrev3's cases with every ask timed under 16 ms, the first after each change too, Orthanc put into the car, Brick Art over it, a sub-assembly made in it; the fresh car's first ask no more than its own write; a write of the model moves nothing the answer is kept by)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:carrev2 probe",
       "kind": "cli",
       "entry": "src/dev/carrev2_probe.gd",

@@ -1733,12 +1733,21 @@ var _example_file: String = ""
 ## The first visit's car as it ships, its file's bytes ([member
 ## first_visit_example]), read once.
 var _shipped_bytes := PackedByteArray()
+## And what can be counted of it without writing anything, read from the
+## same file once ([method _read_shipped]): how many parts it has, and
+## ([method _tally]) how many of them are in a sub-assembly and how many of
+## each part in each colour go on in each step. [] until read.
+var _shipped_counts: Array = []
+## Whether that file has none of the app's own lines ("0 !BRICKWORKS"): then
+## a cut kept, a light, a view or a program is a line the car has not got.
+var _shipped_plain: bool = false
 ## What [method _writes_as_shipped] last found, and what it was found of:
 ## every input of the write it compares that is not in the world's parts
 ## (its name, the lines past its parts, the parts on their way, the floor's
 ## plates), with the world's generation and revision and the tree's writes
-## (BrickWorld.paths_written) for its parts and their places. These say only
-## when to write it out again: the answer is always the bytes.
+## (BrickWorld.paths_written) for its parts and their places, none of which
+## the write itself moves. These say only when to write it out again: the
+## answer is always the bytes.
 var _written_of: Array = []
 var _written_shipped: bool = false
 
@@ -1755,13 +1764,93 @@ var _written_shipped: bool = false
 ## put back where it stood marked a change that changed nothing (carrev2 F2).
 ## Main.car_untouched asks it, and New of the car ([method
 ## has_unsaved_work]). Written out only while the car is the model shown,
-## and again only when what it is written from moved (61 parts: 15 ms in a
-## loaded headless run).
+## only once everything counted of it is the car's ([method
+## _counts_as_shipped]), and again only when what it is written from moved:
+## so an ask never costs more than a write of the car's own 61 parts (15 ms
+## in a loaded headless run). Written out first, Orthanc put into the car
+## cost 3.2 s on every New, Open and start over it, and Brick Art laid on it
+## 0.9 to 1.6 s (carrev3 F1).
 func as_shipped() -> bool:
 	if not _is_first_car() or laying or builder.holds_lift() or builder.history_depth() > 0 \
 			or not builder._redo.is_empty():
 		return false
-	return _writes_as_shipped()
+	return _counts_as_shipped() and _writes_as_shipped()
+
+
+## Whether everything that can be counted of the model without writing it is
+## the car's as it ships ([member _shipped_counts]): its parts, those on
+## their way and those the catalogue has not got among them, asked first and
+## alone, so a model of another size is answered for nothing; then, the car's
+## file having none of the app's lines, no cut kept, light, view or program;
+## then how many are in a sub-assembly, and how many of each part in each
+## colour go on in each step (a paint, a part swapped, a step changed). False
+## says the car is touched: true only that its bytes are worth comparing (a
+## part moved, a name, the floor and the rest are the bytes' to say).
+func _counts_as_shipped() -> bool:
+	if _shipped_counts.is_empty() and not _read_shipped():
+		return false
+	if world.brick_count() - scenery.size() + _held_count() != int(_shipped_counts[0]):
+		return false
+	if _shipped_plain and (not world.cut_kept.is_empty() or not world.scene_lights.is_empty()
+			or not world.saved_views.is_empty() or not world.program.is_empty()):
+		return false
+	var rows: Array = []
+	for brick: BrickWorld.Brick in world.bricks():
+		if not scenery.has(brick.id):
+			rows.append([brick.unit, brick.group, brick.part_id, brick.color_code, brick.step])
+	# A placement's number as a part put down has it (BrickWorld._place).
+	for placement: LdrModel.Placement in _held_placements():
+		rows.append([placement.unit, placement.group, library.resolve(placement.part_id),
+			placement.color_code, placement.step])
+	return _tally(rows) == _shipped_counts[1]
+
+
+## How many parts [method _held_placements] holds, without gathering them.
+func _held_count() -> int:
+	if world == null or world.generation() != _awaited_in:
+		return 0
+	var source: SourceFile = _live_source()
+	return awaited.size() + _absent.size() + (source.not_shown.size() if source != null else 0)
+
+
+## [param rows], a part's [unit, group, part, colour, step] each, counted: how
+## many are in a sub-assembly (of a unit or a group), and "part colour step"
+## -> how many there are of it.
+static func _tally(rows: Array) -> Array:
+	var inside: int = 0
+	var each: Dictionary = {}
+	for row: Array in rows:
+		if not str(row[0]).is_empty() or not str(row[1]).is_empty():
+			inside += 1
+		var key: String = "%s %d %d" % [row[2], row[3], row[4]]
+		each[key] = int(each.get(key, 0)) + 1
+	return [inside, each]
+
+
+## Read the car's file ([member first_visit_example]) for what [method
+## _counts_as_shipped] compares, once: its bytes, its parts as an open puts
+## them down (LdrModel.flatten with the catalogue's parts, then _as_placed:
+## a file's steps nobody gave are none, the car's all -1, and a part's number
+## and colour as the open makes them), and whether it has any of the app's
+## lines. False when there is no such file or no catalogue yet.
+func _read_shipped() -> bool:
+	if library == null:
+		return false
+	if _shipped_bytes.is_empty():
+		_shipped_bytes = FileAccess.get_file_as_bytes(first_visit_example)
+	if _shipped_bytes.is_empty():
+		return false
+	var text: String = LdrModel.text_of(_shipped_bytes)
+	var model: LdrModel = LdrModel.parse(text)
+	var placements: Array = model.flatten(library.parts)
+	_as_placed(placements, library, model.steps_are_kept())
+	var rows: Array = []
+	for placement: LdrModel.Placement in placements:
+		rows.append([placement.unit, placement.group, library.resolve(placement.part_id),
+			placement.color_code, placement.step])
+	_shipped_counts = [placements.size(), _tally(rows)]
+	_shipped_plain = not text.contains("!BRICKWORKS")
+	return true
 
 
 ## Whether the example on the baseplate is the first visit's car, opened
@@ -4185,8 +4274,11 @@ func _source_asked(title_now: String) -> Dictionary:
 		# parts as they stand there (BrickWorld.home_of).
 		var home := BrickWorld.Brick.new(brick.id, brick.part_id, brick.color_code,
 			unmoved * (brick.transform if world.broken_out.is_empty() else world.home_of(brick)))
-		home.group = brick.group
-		home.unit = brick.unit
+		# A copy to be written, no change to the model's tree: counted, every
+		# write of a model with a sub-assembly moved what the untouched car's
+		# answer and Assemblies' index are kept by, and each ask of the rule
+		# wrote the whole model again (carrev3 F1).
+		BrickWorld._same_paths(home, brick)
 		home.step = brick.step
 		home.hidden = brick.hidden
 		home.origin = brick.origin
