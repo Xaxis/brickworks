@@ -1929,6 +1929,11 @@ class Plan extends RefCounted:
 	## bunny laid again by the flag came back with inverted slopes no one
 	## sells in blue.
 	var sold_only: bool = false
+	## Each colour laid only in the plates and bricks the LEGO Group makes in it
+	## (of [member sold_in]), never in a larger one Brickify.made_colours then
+	## turns another colour: a turned side's own plan. On Spot a 2 x 6 plate
+	## across a light nougat face came out tan, its colour nobody makes it in.
+	var made_only: bool = false
 	var _sold_somewhere: Dictionary = {}
 	## Rounds of the stitch in a row whose first ways, kept unchecked, left no
 	## fewer pieces, before it takes them back and checks them (see [method
@@ -3035,6 +3040,10 @@ class Plan extends RefCounted:
 	var cube_phases: Array = []
 	var _phase: int = 0
 	var _shift := Vector2i.ZERO
+	## Whether the cut being laid is one the colours planned (_colour_planned),
+	## its cubes moved out already, and whether any cut was laid before it.
+	var _planned: bool = false
+	var _later: bool = false
 	## Each cube's studs and plates, as Brickify's cubes are cut.
 	const CUBE_STUDS := 2
 	const CUBE_PLATES := 5
@@ -3105,15 +3114,25 @@ class Plan extends RefCounted:
 		var first: Dictionary = cubes
 		var out: Array = []
 		var kept_list: Array = []
-		for cut: Array in [[0, cubes]] + cube_phases:
+		var cuts: Array = [[0, cubes]] + cube_phases
+		# The cubes the model's colours plan first (_colour_planned), then every
+		# cut as before, where those leave the side upright.
+		var planned: Array = _colour_planned(cuts)
+		var laid_cuts: int = 0
+		for cut: Array in planned + cuts:
 			_phase = cut[0]
 			cubes = cut[1]
 			_shift = cut[2] if cut.size() > 2 else Vector2i.ZERO
+			_planned = cut.size() > 3
+			_later = laid_cuts > 0
+			laid_cuts += 1
 			out.append_array(_cube_shells_at(kind))
 			if stop.is_valid() and bool(stop.call()):
 				break
 		_phase = 0
 		_shift = Vector2i.ZERO
+		_planned = false
+		_later = false
 		cubes = first
 		var kept_cubes: int = 0
 		for shell: Dictionary in out:
@@ -3151,9 +3170,9 @@ class Plan extends RefCounted:
 				cells.append(Vector2i(c.x * CUBE_STUDS + dx + _shift.x, c.z * CUBE_STUDS + dz + _shift.y))
 		return cells
 
-	## The shells of the cubes of [member _phase].
-	func _cube_shells_at(kind: String) -> Array:
-		var groups: Dictionary = {}    ## Vector3i(way x, way z, depth) -> cubes
+	## The cubes of the cut being laid, each moved out to its side's outermost:
+	## cube -> the way it faces. With [param say], each one moved is told.
+	func _moved_cubes(say: bool) -> Dictionary:
 		var keys: Array = cubes.keys()
 		keys.sort()
 		var moved: Dictionary = {}
@@ -3171,12 +3190,159 @@ class Plan extends RefCounted:
 				if cubes.has(past) or moved.has(past) or _cube_plates(past) < CUBE_LEAST:
 					break
 				c = past
-			if c != key:
+			if c != key and say:
 				_why_here([(key as Vector3i).x, (key as Vector3i).y * CUBE_PLATES + _phase,
 					(key as Vector3i).z, "moved"])
 			if moved.has(c):
 				continue
 			moved[c] = facing
+		return moved
+
+	## A turned side planned by the model's colours, before any is laid. A row
+	## on its side is a stud along by two and a half plates, one colour, and a
+	## cube is two rows; so a cube's rows keep the model's colours only where
+	## each change of colour up its face falls on a row's bound (_cube_mixed).
+	## The five cuts a few plates up put those bounds on every plate, but laid
+	## in turn, the first cut took every cube it could and a later cut only
+	## the gaps between: a stripe whose edges fell on the third cut's bounds
+	## was left upright by the first cut's two-colour cubes, and a two-colour
+	## cube between two one-colour ones could never be cut again (round
+	## eighteen: turned 49.8% to 46.1%). So each column of cubes (two studs by
+	## two, up the side) is planned first: of the cubes of every cut in it
+	## whose rows are each one colour, the most that do not overlap, the first
+	## cut's where it ties (as pre261 lays a side of one colour), then the
+	## next cut's (a side's columns keep to one cut where they can, so its
+	## shells stay whole). Returned as cuts [phase, cubes, shift, true], laid
+	## first, before every cut is tried again as before where these leave the
+	## side upright. Two-colour cubes are in no plan and laid by no cut, but
+	## for one that holds the model past it (_cube_holds): a truck's mirror
+	## hung from a cube refused for its colours, and the mirror was left out.
+	func _colour_planned(cuts: Array) -> Array:
+		var by_column: Dictionary = {}    ## Vector2i(x / 2, z / 2) -> {foot plate: [phase, cube, facing]}
+		var rank: Dictionary = {}    ## phase -> its place among the cuts
+		for cut: Array in cuts:
+			if cut.size() > 2:
+				continue
+			_phase = cut[0]
+			cubes = cut[1]
+			_shift = Vector2i.ZERO
+			rank[_phase] = rank.size()
+			var moved: Dictionary = _moved_cubes(false)
+			for key: Variant in moved:
+				var c: Vector3i = key
+				var facing: Vector2i = moved[c]
+				if _cube_mixed(c, facing) and not _cube_holds(c, facing):
+					continue
+				var column := Vector2i(c.x, c.z)
+				if not by_column.has(column):
+					by_column[column] = {}
+				(by_column[column] as Dictionary)[c.y * CUBE_PLATES + _phase] = [_phase, c, facing]
+		var chosen: Dictionary = {}    ## phase -> {cube: facing}
+		for column: Variant in by_column:
+			var feet: Dictionary = by_column[column]
+			var low: int = feet.keys().min()
+			var span: int = int(feet.keys().max()) + CUBE_PLATES - low
+			# The most cubes up the column, none overlapping: best[n] over the
+			# plates under low + n, and the foot of the cube ending there.
+			var best := PackedFloat32Array()
+			best.resize(span + 1)
+			var pick := PackedInt32Array()
+			pick.resize(span + 1)
+			pick.fill(-1)
+			for n: int in range(1, span + 1):
+				best[n] = best[n - 1]
+				var foot: int = low + n - CUBE_PLATES
+				if n < CUBE_PLATES or not feet.has(foot):
+					continue
+				var one: Array = feet[foot]
+				var worth: float = 1.0 + 0.002 * float(rank.size() - int(rank[one[0]]))
+				if best[n - CUBE_PLATES] + worth > best[n]:
+					best[n] = best[n - CUBE_PLATES] + worth
+					pick[n] = foot
+			var n: int = span
+			while n > 0:
+				if pick[n] < 0:
+					n -= 1
+					continue
+				var one: Array = feet[pick[n]]
+				if not chosen.has(one[0]):
+					chosen[one[0]] = {}
+				(chosen[one[0]] as Dictionary)[one[1]] = one[2]
+				n -= CUBE_PLATES
+		var out: Array = []
+		for cut: Array in cuts:
+			if cut.size() <= 2 and chosen.has(cut[0]):
+				out.append([cut[0], chosen[cut[0]], Vector2i.ZERO, true])
+		_phase = 0
+		_shift = Vector2i.ZERO
+		return out
+
+	## Whether a stud of cube [param c] facing [param facing], or of the sliver
+	## of the model past it its shell takes (_cube_shell), shows two colours
+	## on the plates of one of the cube's two rows (as [method _open_colours]
+	## counts them): a part on its side there would cover one with the other.
+	func _cube_mixed(c: Vector3i, facing: Vector2i) -> bool:
+		var j0: int = c.y * CUBE_PLATES + _phase
+		var studs: Dictionary = {}
+		for cell: Vector2i in _cube_cells(c):
+			studs[cell] = true
+		var out3 := Vector3i(facing.x, 0, facing.y)
+		if _cube_plates(c + out3) < CUBE_LEAST:
+			for cell: Vector2i in _cube_cells(c):
+				var past: Vector2i = cell + facing * CUBE_STUDS
+				for j: int in range(j0, j0 + CUBE_PLATES):
+					if at(past, j) >= 0:
+						studs[past] = true
+		for stud: Variant in studs:
+			for row: float in [float(j0), j0 + Shapes.PLATES_PER_STUD]:
+				if _open_colours(stud, row).size() > 1:
+					return true
+		return false
+
+	## Whether cube [param c] facing [param facing] holds the model past it: a
+	## sliver in the cube past, fewer plates than a cube's least, that its
+	## shell takes and lays on its side with it (_cube_shell), with no model
+	## under it there. Laid studs up with the core instead, what hangs out of a
+	## side (a truck's mirror) stands on nothing and is left out; such a cube
+	## turns whatever its colours, each place in its own stud's colour.
+	func _cube_holds(c: Vector3i, facing: Vector2i) -> bool:
+		var out3 := Vector3i(facing.x, 0, facing.y)
+		if _cube_plates(c + out3) >= CUBE_LEAST:
+			return false
+		var j0: int = c.y * CUBE_PLATES + _phase
+		for cell: Vector2i in _cube_cells(c):
+			var past: Vector2i = cell + facing * CUBE_STUDS
+			for j: int in range(j0, j0 + CUBE_PLATES):
+				if at(past, j) >= 0 and j > 0 and at(past, j - 1) < 0:
+					return true
+		return false
+
+	## How many of the model's cells in [param stud] are each colour, of those
+	## open to the air (beside, over, or under off the ground) whose middle a
+	## part on its side standing there covers: plates from [param row], up a
+	## row of [constant Shapes.PLATES_PER_STUD], less the last half plate,
+	## which the row above's part covers. Glass is the core's, not counted.
+	func _open_colours(stud: Vector2i, row: float) -> Dictionary:
+		var out: Dictionary = {}
+		for j: int in range(maxi(floori(row), 0), ceili(row + Shapes.PLATES_PER_STUD)):
+			var middle: float = j + 0.5
+			if middle < row - 0.001 or middle > row + Shapes.PLATES_PER_STUD - 0.5:
+				continue
+			var colour: int = at(stud, j)
+			if colour < 0 or Shapes.is_glass(library, colour):
+				continue
+			var open: bool = at(stud, j + 1) < 0 or (j > 0 and at(stud, j - 1) < 0)
+			for step: Vector2i in Shapes.OUT:
+				open = open or at(stud + step, j) < 0
+			if open:
+				out[colour] = int(out.get(colour, 0)) + 1
+		return out
+
+	## The shells of the cubes of [member _phase].
+	func _cube_shells_at(kind: String) -> Array:
+		var groups: Dictionary = {}    ## Vector3i(way x, way z, depth) -> cubes
+		# A planned cut's cubes are moved out already (_colour_planned).
+		var moved: Dictionary = cubes if _planned else _moved_cubes(true)
 		for key: Variant in moved:
 			var c: Vector3i = key
 			var facing: Vector2i = moved[c]
@@ -3386,10 +3552,10 @@ class Plan extends RefCounted:
 		for c: Vector3i in list:
 			var cells: Array[Vector2i] = _cube_cells(c)
 			var j0: int = c.y * CUBE_PLATES + _phase
-			# Cut again a few plates up or a stud across, only where no shell
-			# before has any of it: half a cube on a shell's edge would be a cap
-			# of its own.
-			if (_phase != 0 or _shift != Vector2i.ZERO) and _cube_shelled(cells, j0):
+			# Cut again a few plates up or a stud across, or laid after the
+			# colours' plan, only where no shell before has any of it: half a
+			# cube on a shell's edge would be a cap of its own.
+			if _later and _cube_shelled(cells, j0):
 				_why_not["shelled"] = int(_why_not.get("shelled", 0)) + 1
 				_why_here([c.x, j0, c.z, "shelled"])
 				continue
@@ -3496,6 +3662,16 @@ class Plan extends RefCounted:
 			if _shift != Vector2i.ZERO and not _stands(cells, j0, facing, along, inmost):
 				_why_not["unstood"] = int(_why_not.get("unstood", 0)) + 1
 				continue
+			# Two colours in a row of one of its studs, the cube stays studs up,
+			# laid with the core, each plate its own colour; the colours' plan
+			# turned a cut of it where one fits (_colour_planned). But for one
+			# that holds what hangs past it.
+			if _cube_mixed(c, facing):
+				if not _cube_holds(c, facing):
+					_why_not["colour"] = int(_why_not.get("colour", 0)) + 1
+					_why_here([c.x, j0, c.z, "colour"])
+					continue
+				_why_not["holds"] = int(_why_not.get("holds", 0)) + 1
 			kept.append(c)
 			for key: Vector3i in plates:
 				mine[key] = true
@@ -3809,6 +3985,30 @@ class Plan extends RefCounted:
 		var beside: Dictionary = {}
 		for key: Vector3i in shell["outside"]:
 			beside[key] = true
+		# A cube's shell lays each place in the colour the model's face shows
+		# where the part laid there stands: of the cells open to the air in the
+		# stud it is in, on the plates its row covers, the colour most are. Not
+		# the colour at the point the row's middle samples, which lies inside
+		# the model where its face is ragged and takes whichever face is
+		# nearest that, a side's for a top's. None open there, or two colours
+		# as many, the colour sampled.
+		var shown: Dictionary = {}    ## Vector3i(x, 2 * row, z) -> its colour, or -1
+		var cube_shell: bool = shell.has("cubes")
+		var shown_at := func(stud: Vector2i, row: float) -> int:
+			var key := Vector3i(stud.x, roundi(row * 2.0), stud.y)
+			if not shown.has(key):
+				var colours: Dictionary = _open_colours(stud, row)
+				var best: int = -1
+				var most: int = 0
+				for colour: Variant in colours:
+					var n: int = int(colours[colour])
+					if n > most:
+						most = n
+						best = int(colour)
+					elif n == most:
+						best = -1
+				shown[key] = best
+			return int(shown[key])
 		var local_colour := func(x: float, j: float, z: float) -> int:
 			if masked.has(Vector2i(floori(x), floori(z))):
 				return -1
@@ -3835,7 +4035,12 @@ class Plan extends RefCounted:
 					if (taken.has(key) or at(stud, j_) >= 0) and not mine.has(key) \
 							and not (beside.has(key) and stud != Vector2i(floori(p.x), floori(p.z))):
 						return -1
-			return int(colour_at.call(p.x, p.y, p.z))
+			var sampled: int = int(colour_at.call(p.x, p.y, p.z))
+			if sampled >= 0 and cube_shell:
+				var face_colour: int = shown_at.call(Vector2i(floori(p.x), floori(p.z)), row)
+				if face_colour >= 0:
+					return face_colour
+			return sampled
 		# Whether a point of the shell's frame is free for a face: every plate
 		# its row reaches into the shell's or nobody's, as for its own parts.
 		var room := func(x: float, j: float, z: float) -> bool:
@@ -3912,6 +4117,7 @@ class Plan extends RefCounted:
 			sub.colour_shown = colour_shown
 			sub.sold_in = sold_in
 			sub.sold_only = sold_only
+			sub.made_only = true
 			sub.stop = stop
 			# And its side's own surface, at thirds of a stud along and down, in
 			# plates out from the face: its slopes fitted by distance.
@@ -6560,14 +6766,17 @@ class Plan extends RefCounted:
 	## The parts of [param given] a layer in [param colour] may be laid in: all
 	## of them, but in glass only those LEGO made in it, or whose glass brick
 	## it made (Shapes.GLASS_SWAP, swapped as the shape is placed). A 2 x 4
-	## plate in trans-black was never moulded.
+	## plate in trans-black was never moulded. With [member made_only], in
+	## every colour only those made in it.
 	func _made_in(given: Array, colour: int) -> Array:
-		if not Shapes.is_glass(library, colour):
+		var glass: bool = Shapes.is_glass(library, colour)
+		if not glass and not (made_only and not sold_in.is_empty()):
 			return given
 		var out: Array = []
 		var single: bool = false
 		for entry: Variant in given:
-			if Shapes.made_in_glass(library, str((entry as Array)[2]), colour):
+			var part: String = str((entry as Array)[2])
+			if Shapes.made_in_glass(library, part, colour) if glass else _made(part, colour):
 				out.append(entry)
 				single = single or (int((entry as Array)[0]) == 1 and int((entry as Array)[1]) == 1)
 		# A stud at a time at the least, or the shape loses studs.
