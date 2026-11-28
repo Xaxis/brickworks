@@ -1741,13 +1741,17 @@ var _shipped_counts: Array = []
 ## Whether that file has none of the app's own lines ("0 !BRICKWORKS"): then
 ## a cut kept, a light, a view or a program is a line the car has not got.
 var _shipped_plain: bool = false
-## What [method _writes_as_shipped] last found, and what it was found of:
-## every input of the write it compares that is not in the world's parts
-## (its name, the lines past its parts, the parts on their way, the floor's
-## plates), with the world's generation and revision and the tree's writes
-## (BrickWorld.paths_written) for its parts and their places, none of which
-## the write itself moves. These say only when to write it out again: the
-## answer is always the bytes.
+## What [method as_shipped] last found past its quick refusals, and what it
+## was found of: every input of the counts and the write it compares that is
+## not in the world's parts (its name, the lines past its parts, the parts on
+## their way and held, the floor's plates), with the world's generation,
+## revision and changes marked past the history (outside) and the tree's
+## writes (BrickWorld.paths_written) for its parts and their places, none of
+## which the counts or the write move. These say only when to count and
+## write it out again: the answer is always the counts and the bytes. Kept
+## for the whole answer, not only the write: 61 parts counted at every ask
+## cost 2 ms an ask in a loaded run, where the 100 asks of simplestart4's
+## cache case may cost 5 ms in all.
 var _written_of: Array = []
 var _written_shipped: bool = false
 
@@ -1765,16 +1769,27 @@ var _written_shipped: bool = false
 ## Main.car_untouched asks it, and New of the car ([method
 ## has_unsaved_work]). Written out only while the car is the model shown,
 ## only once everything counted of it is the car's ([method
-## _counts_as_shipped]), and again only when what it is written from moved:
-## so an ask never costs more than a write of the car's own 61 parts (15 ms
-## in a loaded headless run). Written out first, Orthanc put into the car
-## cost 3.2 s on every New, Open and start over it, and Brick Art laid on it
-## 0.9 to 1.6 s (carrev3 F1).
+## _counts_as_shipped]), and counted and written again only when what they
+## are made from moved ([member _written_of]): so an ask never costs more
+## than a write of the car's own 61 parts (15 ms in a loaded headless run),
+## and one asked again costs its key. Written out first, Orthanc put into the
+## car cost 3.2 s on every New, Open and start over it, and Brick Art laid on
+## it 0.9 to 1.6 s (carrev3 F1).
 func as_shipped() -> bool:
 	if not _is_first_car() or laying or builder.holds_lift() or builder.history_depth() > 0 \
 			or not builder._redo.is_empty():
 		return false
-	return _counts_as_shipped() and _writes_as_shipped()
+	# Not kept while there is nothing to compare with: no catalogue yet.
+	if _shipped_counts.is_empty() and not _read_shipped():
+		return false
+	var of: Array = [world.generation(), world.revision, world.outside, BrickWorld.paths_written,
+		title, _forgot_in, _said_now(), awaited.size(), world.brick_count(), scenery.size(),
+		_held_count()]
+	if of == _written_of:
+		return _written_shipped
+	_written_of = of
+	_written_shipped = _counts_as_shipped() and saved_text().to_utf8_buffer() == _shipped_bytes
+	return _written_shipped
 
 
 ## Whether everything that can be counted of the model without writing it is
@@ -1858,20 +1873,6 @@ func _read_shipped() -> bool:
 func _is_first_car() -> bool:
 	return example and world != null and builder != null and not first_visit_example.is_empty() \
 		and _example_file == first_visit_example
-
-
-## Whether [method saved_text] is the car's file, byte for byte; worked out
-## again only when one of its inputs moved ([member _written_of]).
-func _writes_as_shipped() -> bool:
-	var of: Array = [world.generation(), world.revision, BrickWorld.paths_written, title,
-		_forgot_in, _said_now(), awaited.size(), scenery.size()]
-	if of == _written_of:
-		return _written_shipped
-	if _shipped_bytes.is_empty():
-		_shipped_bytes = FileAccess.get_file_as_bytes(first_visit_example)
-	_written_of = of
-	_written_shipped = not _shipped_bytes.is_empty() and saved_text().to_utf8_buffer() == _shipped_bytes
-	return _written_shipped
 
 
 ## Whether starting a new model would lose anything: bricks that are not

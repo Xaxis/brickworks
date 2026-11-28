@@ -4372,10 +4372,12 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   content (simplestart4): the example opened from `first_visit_example`
   (`_example_file`), and what Save would write of it now (`saved_text`, every
   line the file keeps: parts, steps, cut, lights, views, program, floor, name)
-  is that file byte for byte (`_writes_as_shipped`, worked out again only when
-  the world's generation or revision, `BrickWorld.paths_written`, the title,
-  `_said_now()`, the parts on their way or the floor's plates moved; 61 parts,
-  15 ms headless), with nothing to undo or redo and nothing in hand. The bytes
+  is that file byte for byte (61 parts, 15 ms headless), with nothing to undo
+  or redo and nothing in hand. The whole answer, counts and bytes, is kept
+  (`_written_of`) and worked out again only when the world's generation,
+  revision or `outside`, `BrickWorld.paths_written`, the title, `_said_now()`,
+  the parts on their way or held or the floor's plates moved: simplestart4's
+  100 asks again cost under 5 ms, where counting at each ask cost 213. The bytes
   are compared only once everything countable is the car's
   (`_counts_as_shipped`, carfix after carrev3 F1): the part count first and
   alone, then no cut, light, view or program (the car's file has no app
