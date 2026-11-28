@@ -4490,7 +4490,12 @@ class Plan extends RefCounted:
 			return out
 		var found: Array = pieces()
 		for piece: Array in found.slice(1):
-			if piece.size() > CUT_OFF:
+			# Not a part alone: a tile or plate laid in a plate a shell gave back,
+			# over or under a turned part it does not join, which the lay takes
+			# out after (caps_apart, cut_off) as pre261's does. Refused for those,
+			# the milk truck's flank at 48 studs came out studs up along 12 studs
+			# where pre261 turns it, and a row of its face showed through.
+			if piece.size() > CUT_OFF or piece.size() < 2:
 				continue
 			var near: Dictionary = {}
 			var beside: bool = false

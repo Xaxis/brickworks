@@ -193,6 +193,9 @@ func _size(mesh: MeshFile, up: String, studs: int, dir: String, slug: String,
 			# plates refused at the end (Shapes.lay).
 			info["relays"] = int(Shapes.last.get("relays", 0))
 			info["refused_plates"] = int(Shapes.last.get("refused", 0))
+			# Laid again about a joint past its load beside a turned side, and
+			# what that came to (Brickify.build).
+			info["refused_about"] = report.get("refused_about", {})
 			# Which cubes faced out, and which were laid on their side: where
 			# a steep face not turned lies (brickify_bench.py faces).
 			# Each [x / 2, its foot plate, z / 2], and the way it faces.

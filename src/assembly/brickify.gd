@@ -2008,6 +2008,12 @@ static func build(mesh: MeshFile, options: Options, checker: Assistant,
 				and float(other["report"]["coverage"]) >= float(report["coverage"]) - 0.005
 			times["check.refused"] = Time.get_ticks_msec() - t5
 			times["check"] = int(times["check"]) + int(times["check.refused"])
+			# What the lay again came to, kept or not, for the bench to say.
+			var tried := {"near": near.size(), "over_before": balance.over,
+				"over": weighed.over if weighed != null else -1,
+				"coverage_before": float(report["coverage"]),
+				"coverage": float(other["report"]["coverage"]) if other.has("report") else -1.0,
+				"kept": better}
 			if better:
 				out["model"] = other["model"]
 				out["report"] = other["report"]
@@ -2017,6 +2023,7 @@ static func build(mesh: MeshFile, options: Options, checker: Assistant,
 				# The cubes the bench reads (Shapes.last's "cubes_kept") are the
 				# build kept.
 				Shapes.last = first
+			report["refused_about"] = tried
 	# The lay itself, kept for that, let go.
 	Shapes.last.erase("plan")
 	# A bonded core is kept only if it keeps as much of the model. Where the
