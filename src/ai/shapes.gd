@@ -3956,6 +3956,23 @@ class Plan extends RefCounted:
 					return true
 		return false
 
+	## Whether a shell's plate is a plate or two past a cube from [param j0]
+	## up any column of [param cells], under it or over it, with the model
+	## between. Not a surface part's: a plate under a slope is held by it.
+	func _cube_seam(cells: Array[Vector2i], j0: int) -> bool:
+		for cell: Vector2i in cells:
+			for way: int in [-1, 1]:
+				var j: int = j0 - 1 if way < 0 else j0 + CUBE_PLATES
+				for gap: int in 3:
+					var here: int = j + way * gap
+					if shelled.has(Vector3i(cell.x, here, cell.y)):
+						if gap > 0:
+							return true
+						break
+					if at(cell, here) < 0:
+						break
+		return false
+
 	## One shell of the cubes [param list], all facing [param facing] at one
 	## depth: each cube's plates of the model taken from the core where the
 	## cube is the side's outermost, the core is behind it, and it has plates
@@ -3984,6 +4001,16 @@ class Plan extends RefCounted:
 			if _later and _cube_shelled(cells, j0):
 				_why_not["shelled"] = int(_why_not.get("shelled", 0)) + 1
 				_why_here([c.x, j0, c.z, "shelled"])
+				continue
+			# Nor a plate or two from a shell before it up the same column: the
+			# plate or two between, on one shell's edge and under the other's,
+			# were held by nothing and left out, the core showing through. On
+			# the avocado a cut's cube refused for its colours and the next
+			# cut's laid a plate up drew dark-green slivers across its pale
+			# flesh, 50 cells (round twenty-one).
+			if _later and _cube_seam(cells, j0):
+				_why_not["seam"] = int(_why_not.get("seam", 0)) + 1
+				_why_here([c.x, j0, c.z, "seam"])
 				continue
 			var plates: Array[Vector3i] = []
 			var empty: Array[Vector3i] = []
