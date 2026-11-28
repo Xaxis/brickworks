@@ -26,6 +26,9 @@
 ##            pay a write but the car); then Orthanc put into the car as a
 ##            sub-assembly (open_model into) and the history forgotten (as a
 ##            session's start does): New must ask, and what the first ask costs.
+##   subcache the car, four parts made a sub-assembly, the history forgotten:
+##            the rule asked three times running, and what one write of the
+##            model moves of what its cache is keyed on.
 ## Exits non-zero when a check fails.
 extends "res://src/dev/simplestart4_probe.gd"
 
@@ -33,14 +36,14 @@ const ART_SVG := "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><r
 
 
 func _run() -> void:
-	if not await _start("files,carback,held,art,big"):
+	if not await _start("files,carback,held,art,big,subcache"):
 		return
 	_car_bytes = FileAccess.get_file_as_bytes(CAR)
 	_tools = AppTools.new()
 	_tools.app = _main
 	_tools.assistant = _main.get("_assistant")
 	print("carrev3: the branch's rule here: %s" % str(_store.has_method("as_shipped")))
-	for one: String in ["files", "carback", "held", "art", "big"]:
+	for one: String in ["files", "carback", "held", "art", "big", "subcache"]:
 		if not _cases.has(one):
 			continue
 		print("\n== %s" % one)
@@ -55,6 +58,8 @@ func _run() -> void:
 				await _case_art()
 			"big":
 				await _case_big()
+			"subcache":
+				await _case_subcache()
 	print("\n%s: %s" % [_probe_name(), "all passed" if _failures == 0 else "%d failed" % _failures])
 	quit(1 if _failures else 0)
 
@@ -308,6 +313,42 @@ func _case_art() -> void:
 		_check("Brick Art over %s: not the car untouched (untouched %s)" % [over, str(touched[0])],
 			not touched[0])
 		_check("Brick Art over %s: the autosave holds it (%d bytes)" % [over, kept.size()], kept.size() > 3000)
+	await _to_full()
+
+
+# -- the rule's cache over a sub-assembly ------------------------------------------------
+
+
+## The car, four of its parts made a sub-assembly (a step), then the history
+## forgotten (as a session's start forgets it): asked three times with
+## nothing changed between, does the rule write the model again each time?
+## And what a write of it moves of what the rule's cache is keyed on.
+func _case_subcache() -> void:
+	await _car_ready()
+	var shell: Shell = _main.get("_shell")
+	_builder.clear_selection()
+	for id: Variant in _plain_ids().slice(0, 4):
+		_builder.select_brick(int(id), true)
+	var path: String = shell.assemblies.make("Probe sub")
+	await _frames(6)
+	_builder.clear_selection()
+	_builder.forget_history()
+	await _frames(6)
+	if not _store.has_method("as_shipped"):
+		_note2("no rule on this build: sub-assembly %s, unsaved %s" % [path, str(_store.has_unsaved_work())])
+		return
+	var times: Array = []
+	for _n: int in 3:
+		var at: int = Time.get_ticks_usec()
+		_store.call("as_shipped")
+		times.append("%.1f" % ((Time.get_ticks_usec() - at) / 1000.0))
+	var paths_was: int = BrickWorld.paths_written
+	var revision_was: int = _world.revision
+	_store.saved_text()
+	_note2("the car, 4 parts made sub-assembly %s, history forgotten: as_shipped %s ms three asks running; one saved_text() moved paths_written %d -> %d, revision %d -> %d"
+		% [path, ", ".join(times), paths_was, BrickWorld.paths_written, revision_was, _world.revision])
+	_check("the rule asked again with nothing changed writes nothing (%s ms)" % ", ".join(times),
+		float(times[2]) < float(times[0]) / 4.0 or float(times[0]) < 1.0)
 	await _to_full()
 
 
