@@ -118,7 +118,11 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   as plates (`Plan.join_cut_off`, `Shapes.last["joined_cut_off"]`), what
   that leaves given to the stitch (since the eleventh round none of it
   taken out before the stitch), and what the stitch leaves apart taken out
-  before the check (`Plan.cut_off`, `Shapes.last["cut_off"]`; what the cubes
+  before the check (`Plan.cut_off`, `Shapes.last["cut_off"]`), but first,
+  since the twenty-second round, the model laid again once with every shell
+  beside such a piece given back before the core is laid
+  (`Plan.beside_cut_off`, `Plan.give_back`, `Shapes.last["cubes"]["beside"]`;
+  the avocado's skin column and the milk truck's right mirror; what the cubes
   came to in `Shapes.last["cubes"]`; what the shells took, gave back and cut
   off in `Shapes.last["shelled"]`, `"given_back"`, `"cut_cells"`,
   `"shell_frames"`); a side-stud brick never

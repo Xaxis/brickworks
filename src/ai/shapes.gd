@@ -315,6 +315,8 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 		fixed.append({"part": one["part"], "color": one["color"], "x": corner.x,
 			"y": roundi(corner.y) - y0, "z": corner.z, "rot": one["rot"], "_cells": cells,
 			"_h": h, "_studs": cells, "_base": cells, "_fixed": true})
+	## Shells that cut a piece of the core off a lay before: Plan.shell_key -> true.
+	var cut_by: Dictionary = {}
 	var build := func(sideways: bool) -> Array:
 		var plan := Plan.new(columns.duplicate(true), tall, smooth, library)
 		# Off the ground — on its own wheels, or raised onto what the design
@@ -484,7 +486,9 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 					plan.drop_shell(shell)
 					plan.kept.append("%s given back, %d%% of its plates held" % [str(facing),
 						roundi(100.0 * float(covered[facing]))])
-			shells = held
+			# Given back where a lay before cut a piece of the core off beside
+			# them (beside_cut_off).
+			shells = plan.give_back(held, cut_by)
 			plan.under_shells(shells)
 			last["ms"]["shells"] = Time.get_ticks_msec() - clock
 		if _halted(stop):
@@ -562,6 +566,21 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 					and up.screens_kept() > plan.screens_kept()):
 			plan = up
 			shells = []
+	# What the stitch could not join beside a turned side is taken out below,
+	# and the face over it showed through to nothing: laid again, once, with
+	# the shells beside it given back before the core is laid, so the core's
+	# parts reach it. Kept where it leaves no more pieces apart.
+	if not plan.cubes.is_empty() and not shells.is_empty() and not _halted(stop):
+		var beside: Dictionary = plan.beside_cut_off(shells)
+		if not beside.is_empty():
+			cut_by.merge(beside)
+			var again: Array = build.call(bool(pattern.get("sideways", not gridded)))
+			if again.is_empty():
+				return []
+			var other: Plan = again[0]
+			if other.pieces().size() <= plan.pieces().size():
+				plan = other
+				shells = again[1]
 	# A sculpt's cubes on their sides can leave a few parts of its core cut
 	# off beside them, on nothing and under nothing: taken out here, as the
 	# mend would take them out, so the check is asked once. Spot at 48
@@ -4371,6 +4390,67 @@ class Plan extends RefCounted:
 	static func _holds(one: Dictionary, shell: Dictionary) -> bool:
 		return one.has("_holds") and (one["_holds"] as Array)[0] == shell["facing"] \
 			and int(one.get("_of", -1)) == int(shell.get("id", -1))
+
+	## The shells of [param shells] beside a piece of the core the stitch
+	## could not join, by [method shell_key]: no part crosses a turned side's
+	## plates, so a piece of the core that meets the rest only through them
+	## stays apart, and the lay takes it out ([method cut_off]) and the face
+	## over it shows through to nothing. The avocado's skin edge at its
+	## corner, a column of 1 x 1 bricks a stud across between two cubes turned
+	## from either side of it, 25 plates tall: 27 cells of its face left bare
+	## where pre261 laid them; the milk truck's mirror, on a row of plates a
+	## shell beside it cut off (round twenty-two). The whole shell, not its
+	## cubes beside the piece alone: left upright one by one, the next cut's
+	## cube took the same plates, and the truck's mirror still went. Only the
+	## pieces [method cut_off] takes out: of [constant CUT_OFF] parts or fewer.
+	func beside_cut_off(shells: Array) -> Dictionary:
+		var out: Dictionary = {}
+		if cubes.is_empty() or shelled.is_empty() or shells.is_empty():
+			return out
+		var found: Array = pieces()
+		if found.size() <= 1:
+			return out
+		var owner: Dictionary = {}    ## a shell's plate -> the shell, by shell_key
+		for shell: Dictionary in shells:
+			var key: String = Plan.shell_key(shell)
+			for plate: Variant in shell["cells"]:
+				owner[plate] = key
+		for piece: Array in found.slice(1):
+			if piece.size() > CUT_OFF:
+				continue
+			for n: int in piece:
+				var one: Dictionary = made[n]
+				var y: int = roundi(float(one["y"]))
+				for cell: Vector2i in one.get("_cells", []):
+					for v: int in int(one.get("_h", 1)):
+						for step: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1),
+								Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
+							var key: Vector3i = Vector3i(cell.x, y + v, cell.y) + step
+							if owner.has(key):
+								out[owner[key]] = true
+		return out
+
+	## A shell by where it is: the way it faces and its first plate, the same
+	## from one lay of the model to the next.
+	static func shell_key(shell: Dictionary) -> String:
+		var cells: Array = (shell["cells"] as Dictionary).keys()
+		return "%s %s" % [shell["facing"], cells[0] if not cells.is_empty() else null]
+
+	## [param shells] less those [param keys] names ([method shell_key]),
+	## given back to the core ([method drop_shell]) before it is laid, so the
+	## core's parts reach what they cut off.
+	func give_back(shells: Array, keys: Dictionary) -> Array:
+		if keys.is_empty():
+			return shells
+		var kept: Array = []
+		for shell: Dictionary in shells:
+			if not keys.has(Plan.shell_key(shell)):
+				kept.append(shell)
+				continue
+			drop_shell(shell)
+			var cubes_in: int = (shell.get("cubes", []) as Array).size()
+			_why_not["beside"] = int(_why_not.get("beside", 0)) + maxi(cubes_in, 1)
+		return kept
 
 	## A shell given back to the core: its plates, the plates beside it it
 	## kept clear, and its side studs.

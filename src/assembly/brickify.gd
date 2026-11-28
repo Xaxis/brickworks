@@ -2202,9 +2202,13 @@ static func _upright_about(model: Assistant.Model, report: Dictionary, near: Arr
 			wanted.call(cell, -1)
 	var again := Assistant.Model.new()
 	again.name = model.name
+	# Copies, not the model's own: the patch is mended and recoloured, and a
+	# patch not kept left the model it was laid beside changed. The avocado
+	# came back with four parts run into each other from a patch it refused.
 	for index: int in model.placements.size():
 		if not gone.has(index):
-			again.placements.append(model.placements[index])
+			var kept: Assistant.Placement = model.placements[index]
+			again.placements.append(kept.copied_into(kept.section))
 	var into := Laid.new(again, checker)
 	var courses: Array = fill.keys()
 	courses.sort()
