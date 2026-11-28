@@ -144,10 +144,15 @@ class Entry extends RefCounted:
 ## ([method _held_placements], BrickWorld.held).
 var world: BrickWorld:
 	set(value):
+		if world != null and world.cleared.is_connected(_model_left):
+			world.cleared.disconnect(_model_left)
 		world = value
 		if value != null:
 			value.held = _held_placements
 			value.names_held = names_held
+			# A snapshot store writes no autosave of its own.
+			if not _is_snapshot:
+				value.cleared.connect(_model_left)
 var library: PartLibrary
 ## A copy and a paste bring what a copy holds that is not on the baseplate
 ## ([method _held_carried], [method _held_put]).
@@ -460,7 +465,7 @@ func _land(got: Dictionary, path: String) -> void:
 	var ticket: int = _written.ticket
 	var saving: int = _written.saving
 	_written.lock.unlock()
-	if ticket != int(got["ticket"]) or saving > 0:
+	if ticket != int(got["ticket"]) or saving > 0 or not _still_made_as(got):
 		DirAccess.remove_absolute(part)
 		got["edited"] = true
 		return
@@ -469,13 +474,36 @@ func _land(got: Dictionary, path: String) -> void:
 			got["wrote"] = int(got["size"])
 		return
 	_drop_held()
-	var held: String = path + ".held"
+	var held: String = path + HELD_SUFFIX
 	if DirAccess.rename_absolute(part, held) != OK:
 		DirAccess.remove_absolute(part)
 	else:
 		_held = {"path": held, "to": path, "ticket": ticket, "at": int(got["at"]),
-			"after": _dirty_at, "size": int(got["size"])}
+			"after": _dirty_at, "size": int(got["size"]), "title": str(got["title"]),
+			"file": str(got["file"])}
 	got["edited"] = true
+
+
+## Whether the model on the baseplate is still the one an autosave's file was
+## made as ([param made]: its "title" and the saved model, "file", it was
+## begun under): that file lands under that name and file or not at all. A
+## file held one frame after an Open landed as the model opened, the tab's
+## autosave_file.json naming it, and a kill then brought the saved model back
+## bound to no file (savereview9 F1).
+func _still_made_as(made: Dictionary) -> bool:
+	return str(made.get("title", title)) == title and str(made.get("file", _known_path)) == _known_path
+
+
+## The model on the baseplate is another, or begun afresh: the world cleared
+## (an open, New, Clear, a design laid in its place) or a model begun
+## ([method _begin_as]). No autosave of the one before lands after it: one
+## being made is let go, as a write of the file would let it go, and one held
+## is dropped now, its file with it.
+func _model_left() -> void:
+	_written.lock.lock()
+	_written.ticket += 1
+	_written.lock.unlock()
+	_drop_held()
 
 
 ## [param part] moved over the autosave [param path], as a write of it: no
@@ -494,18 +522,25 @@ func _moved_over(part: String, path: String) -> bool:
 
 ## An autosave overtaken by an edit made after its moment ([method _land]):
 ## {path of its file, the autosave it is "to", the "ticket" it may land at,
-## its moment "at", the edit "after" which it was held, its "size"}, or {}.
+## its moment "at", the edit "after" which it was held, its "size", and the
+## "title" and saved model ("file") it was made as}, or {}.
 ## Written at an edit made [constant KEPT_ON_MS] after that one, as someone
 ## who keeps building has no other: a file of the model before one act is
 ## never written after it (savereview7), and one dropped at every edit kept
 ## none at all for a person who kept on (savereview8 F1).
 var _held: Dictionary = {}
 const KEPT_ON_MS := 500
+## What the autosave's files beside it are called: [member _held]'s, and the
+## worker's while it writes one ([method _snapshot_text]), "<autosave>.<usec>
+## .part". Swept at start ([method _sweep_leftovers]).
+const HELD_SUFFIX := ".held"
+const PART_SUFFIX := ".part"
 
 
 ## [member _held] written over its autosave now, at an edit [constant
-## KEPT_ON_MS] after the one that overtook it; let go where a write of the
-## file or a Save came since.
+## KEPT_ON_MS] after the one that overtook it, under the name and file it was
+## made as; let go where a write of the file or a Save came since, or the
+## model is no longer that one ([method _still_made_as]).
 func _land_held() -> void:
 	if _held.is_empty():
 		return
@@ -513,7 +548,7 @@ func _land_held() -> void:
 	var ticket: int = _written.ticket
 	var saving: int = _written.saving
 	_written.lock.unlock()
-	if ticket != int(_held["ticket"]) or saving > 0:
+	if ticket != int(_held["ticket"]) or saving > 0 or not _still_made_as(_held):
 		_drop_held()
 		return
 	if Time.get_ticks_msec() - int(_held["after"]) < KEPT_ON_MS:
@@ -524,7 +559,7 @@ func _land_held() -> void:
 	if not _moved_over(str(held["path"]), path):
 		return
 	_tell_page_wrote(path, int(held["size"]))
-	_keep_own_file(title)
+	_keep_own_file(str(held["title"]))
 	_unwritten_at = int(held["at"])
 
 
@@ -576,6 +611,9 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 	file.lock.lock()
 	var ticket: int = file.ticket
 	file.lock.unlock()
+	# And the saved model it is, with the title: what the autosave is written
+	# as ([method _keep_own_file]), so it lands only while it is still that.
+	var known: String = _known_path
 	var copies: Array = await world.snapshot_paced(pace, still)
 	if copies.is_empty():
 		return {}
@@ -585,28 +623,22 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 	var twin: ModelStore = _snapshot_store(copies[0], copies[1])
 	twin._patch_or_stop = patch_or_stop
 	var got: Dictionary = {"moment": _model_now(), "dirty_at": _dirty_at,
-		"at": Time.get_ticks_msec(), "title": title_now}
+		"at": Time.get_ticks_msec(), "title": title_now, "file": known}
 	var said: Dictionary = world.snapshot_said.duplicate()
 	said["store_ms"] = (Time.get_ticks_usec() - began) / 1000.0
 	var edits: int = file.edits()
 	# The worker's own file beside the autosave, landed on this thread
 	# ([method _land]): one a making, as one let go may still be writing.
-	var part: String = "" if write_to.is_empty() else "%s.%d.part" % [write_to, Time.get_ticks_usec()]
-	# Another model put on the baseplate meanwhile: this one's text is not
-	# written over its autosave.
-	var live: BrickWorld = world
-	var spoil: Callable = func() -> void:
-		file.lock.lock()
-		file.ticket += 1
-		file.lock.unlock()
-	live.cleared.connect(spoil)
+	var part: String = "" if write_to.is_empty() \
+		else "%s.%d%s" % [write_to, Time.get_ticks_usec(), PART_SUFFIX]
+	# Another model put on the baseplate meanwhile moves the ticket
+	# ([method _model_left]): this one's text is not written over its autosave.
 	var made_form: int = MADE_SAVED if not write_to.is_empty() else form
 	var sent: int = Time.get_ticks_usec()
 	var made: Dictionary = await WorkerTasks.awaited(func() -> Variant:
 		return twin._made_on_worker(title_now, with_steps, worked, made_form, write_to, ticket, file,
 			part),
 		"write the model's file", library)
-	live.cleared.disconnect(spoil)
 	said["worker_ms"] = (Time.get_ticks_usec() - sent) / 1000.0
 	last_snapshot = said
 	if world.generation() == copies[0].generation():
@@ -930,6 +962,7 @@ func _autosaved() -> String:
 	var path: String = autosave()
 	var text: String = LdrModel.text_of(FileAccess.get_file_as_bytes(path)) \
 		if FileAccess.file_exists(path) else ""
+	_sweep_leftovers(path)
 	if text.is_empty() or LdrModel.placing_at(text) >= 0:
 		return text
 	var name: String = title_in(text, "")
@@ -939,6 +972,34 @@ func _autosaved() -> String:
 	_bind_restored()
 	left_empty = true
 	return ""
+
+
+## What a making of the autosave at [param path] leaves beside it when the app
+## is stopped before it lands: the worker's "<autosave>.<usec>.part" and the
+## held "<autosave>.held" ([method _land]). Removed once the autosave itself
+## is read, at start: by those names only, in its own folder, never another
+## file; and none while this run makes or holds one of its own. Each kill in a
+## making left its .part, up to the whole model's text (664 KB of Orthanc's),
+## each under a name of its own, and nothing removed them (savereview9 F2).
+func _sweep_leftovers(path: String) -> void:
+	if _autosaving or not _held.is_empty():
+		return
+	var folder: String = path.get_base_dir()
+	var own: String = path.get_file()
+	for name: String in DirAccess.get_files_at(folder):
+		if _left_by_autosave(name, own):
+			DirAccess.remove_absolute(folder.path_join(name))
+
+
+## Whether [param name] is a file a making of the autosave [param own] leaves
+## beside it: "<own>.held", or "<own>.<digits>.part".
+static func _left_by_autosave(name: String, own: String) -> bool:
+	if name == own + HELD_SUFFIX:
+		return true
+	if not name.begins_with(own + ".") or not name.ends_with(PART_SUFFIX):
+		return false
+	var stamp: String = name.substr(own.length() + 1, name.length() - own.length() - 1 - PART_SUFFIX.length())
+	return not stamp.is_empty() and stamp.lstrip("0123456789").is_empty()
 
 
 ## The working model came back with no parts because it had none: the
@@ -1397,6 +1458,8 @@ func begin(name: String) -> void:
 ## [method begin] under [param named] as it is, with the picture to build
 ## over [param picture] keeps (ReferenceImage.read), or none.
 func _begin_as(named: String, picture: Dictionary = {}) -> void:
+	# No autosave of the model before lands under this one.
+	_model_left()
 	title = named
 	# Begun empty by the person: the autosave may keep it so.
 	emptied = true

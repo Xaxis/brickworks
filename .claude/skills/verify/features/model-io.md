@@ -27,7 +27,16 @@ Whether what you built is still there tomorrow, and still means the same thing.
   while a Save is made (`Written.saving`), the Save holding every change
   and the autosave after it saying its name; one begun before a write of
   the file or a Save As never lands after it (its `Written.ticket` taken as
-  it begins, `autosave_bytes_probe`'s edit then Save). Save, Save as, Export, a share,
+  it begins, `autosave_bytes_probe`'s edit then Save). A file made, or held,
+  lands only as the model and saved file it was made as
+  (`ModelStore._still_made_as`): an open, New, Clear or a design begun moves
+  the ticket and drops a held file at once (`_model_left`), a rename drops
+  it, and autosave_file.json names the held file's own title. At start, once
+  the autosave is read, what a killed making left beside it
+  (`autosave.ldr.held`, `autosave.ldr.<usec>.part`) is removed, by those
+  names only (`_sweep_leftovers`). **Check:** `tools/probe.sh
+  savehold_probe` and `savereview9_probe -- --sr9-sets=grid45
+  --sr9-mode=kill,switch`. Save, Save as, Export, a share,
   the challenge's text and the text an open over it keeps take the same
   path (`ModelStore._text_paced`, `says_writing`), each byte for byte what
   it writes in one go; a session's `save_model` is still one go.
