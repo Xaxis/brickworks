@@ -1871,7 +1871,11 @@ plan with Claude as the client.
   pick on a phone (`.feed > .pick { order: -1 }` under 600 px: the first
   picture 314 px down, 360 at most in `gallery_flow`); the feed is one
   to a row on a phone, two from 600 px, three from 900 and four from 1200
-  (`gallery_flow` checks one at 390 and four at 1280); a model page's
+  (`gallery_flow` checks one at 390 and four at 1280), and one to a row a
+  card's picture (and its skeleton's, and the pick's) is 16:10, not the
+  grid's 4:3, under 600 px (sitereds390: the pick's name and two cards'
+  on the first two screens of a 390 x 844 phone in en/de/fr/es; the
+  third's was 1 px past at 4:3); a model page's
   comments are held by `#comments-hold` (bones, the height of an empty
   section and its box) until drawn, its "I built it" box is shown from
   the server, and its owner's Add a picture sits over the picture
@@ -3456,7 +3460,12 @@ plan with Claude as the client.
   free, `/app`) and `a.see` (See what people build, `/gallery`) and no
   search (`.find` is signed-in only), and `#hero-loop`, the studio at work:
   from 900 px beside the words in a window frame (5fr/7fr), under 600 px a
-  9:16 phone frame under them. Its poster `.loop-poster` is in the HTML
+  9:16 phone frame beside the `.lede` (`clamp(128px, 39vw, 180px)` wide,
+  the h1 over both, the two actions under them; `.home-words` is
+  `display: contents` there, sitereds390), its caption across its foot and
+  Pause in its top corner, so this week's pick's picture, the feed's first
+  post, begins on a 390 x 844 first screen (`challengehome_check.mjs`; it
+  was at 1078 px with the loop under the words). Its poster `.loop-poster` is in the HTML
   (`<picture>`: `web/img/hero/studio-phone-{360,720}.webp` under 600 px,
   else `studio-desktop-{720,1440}.webp`); `web/landing.js` `hero()` adds a
   muted, looping, inline `<video>` after the load, at idle, in view, from
