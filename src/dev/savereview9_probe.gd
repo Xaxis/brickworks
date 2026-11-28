@@ -57,6 +57,8 @@ var _ks: Array = [1, 4, 8, 16, 24, 32, 48, 64, 96]
 var _made_n: int = 0
 var _grid_side: int = 90
 var _stage: String = "part"
+var _stages: Array = ["worker", "part", "held", "switched"]
+var _killed_last: String = ""
 var _new: bool = false
 var _frame: int = 0
 var _seen: String = ""
@@ -125,6 +127,8 @@ func _run() -> void:
 				func(word: String) -> int: return int(word))
 		elif arg.begins_with("--sr9-stage="):
 			_stage = arg.trim_prefix("--sr9-stage=")
+		elif arg.begins_with("--sr9-stages="):
+			_stages = Array(arg.trim_prefix("--sr9-stages=").split(",", false))
 	if _modes.has("kill"):
 		_kill_runs()
 	_main = load("res://src/main.tscn").instantiate()
@@ -401,11 +405,12 @@ func _kill_runs() -> void:
 	var store_script: Script = load("res://src/parts/model_store.gd")
 	var new_tree: bool = store_script.get_script_method_list().any(
 		func(method: Dictionary) -> bool: return str(method["name"]) == "_snapshot_text")
+	var stages: Array = _stages if new_tree else _stages.filter(
+		func(stage: String) -> bool: return stage == "switched")
 	if not new_tree:
-		print("kill: pre261 writes its autosave in one go on the main thread: no stage to kill between")
-		return
+		print("kill: pre261 writes its autosave in one go on the main thread: only \"switched\" applies")
 	for name: String in _sets:
-		for stage: String in ["worker", "part", "held"]:
+		for stage: String in stages:
 			print("")
 			print("kill %s at %s:" % [name, stage])
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(STAGE))
@@ -422,6 +427,10 @@ func _kill_runs() -> void:
 			print("    child exit %d; stopped at: %s" % [code, stage_said if not stage_said.is_empty() else "(nothing)"])
 			_check("kill %s at %s: the child was killed at the stage" % [name, stage],
 				stage_said.begins_with(stage))
+			_killed_last = stage
+			if stage == "switched":
+				print("    beside it: %s" % _sizes(_leftovers()))
+				continue
 			var good: String = FileAccess.get_md5(GOOD) if FileAccess.file_exists(GOOD) else ""
 			var left: String = FileAccess.get_md5(ModelStore.autosave()) \
 				if FileAccess.file_exists(ModelStore.autosave()) else ""
@@ -434,14 +443,26 @@ func _kill_runs() -> void:
 
 
 func _after_kills() -> void:
-	if not _store.has_method("_snapshot_text"):  # callcheck: dynamic, which tree it runs on
-		return
 	print("")
 	print("kill: this probe's own app started on the same folder:")
 	print("    beside the autosave at its start: %s" % _sizes(_leftovers()))
 	await _frames(360)
 	print("    and 6 s later: %s" % _sizes(_leftovers()))
 	print("    the model it has: \"%s\", %d parts" % [_store.title, _world.brick_count() - _store.scenery.size()])
+	if _killed_last != "switched":
+		return
+	# The model the autosave brings back after a kill just after another was
+	# opened over a saved one (ModelStore.restore, as the crash dialog does).
+	var said: String = _own_file_title()
+	var placed: int = _store.restore()
+	await _frames(30)
+	var known: String = str(_store.get("_known_path"))
+	print("    restored from the autosave (autosave_file.json said %s): \"%s\", %d placed, its file %s"
+		% [said, _store.title, placed, known if not known.is_empty() else "(none)"])
+	if _store.title == "sr9a":
+		_check("switched: sr9a brought back knows its own file (%s)" % known, known.get_file() == "sr9a.ldr")
+	else:
+		print("    (the model brought back is not the one saved as sr9a)")
 
 
 func _kill_child(name: String) -> void:
@@ -451,9 +472,11 @@ func _kill_child(name: String) -> void:
 		quit(3)
 		return
 	var seen: String = ""
+	if _stage == "switched":
+		seen = await _kill_switched()
 	# Tried again while the stage was missed (the worker's file is on disk
 	# for a frame or so), each time from the autosave that landed last.
-	for attempt: int in 8:
+	for attempt: int in (0 if _stage == "switched" else 8):
 		# An edit of its own landed first, so the last good autosave is this model's.
 		_paint(_part(0.11 + 0.07 * attempt))
 		await _frames(2)
@@ -497,3 +520,41 @@ func _kill_child(name: String) -> void:
 	said.close()
 	print("sr9 child: killed at %s" % (seen if not seen.is_empty() else "nothing within 120 s"))
 	OS.kill(OS.get_process_id())
+
+
+## The model saved as "sr9a", painted, painted again while its text is made
+## on the worker (savecopy3 holds that file), and --sr9-to= opened over it 45
+## frames later; killed at the first write of the autosave after the open,
+## or on a tree that holds none 30 frames after it (its autosave as it was).
+func _kill_switched() -> String:
+	_store.save_as("sr9a")
+	await _frames(2)
+	await _settled()
+	var held: bool = false
+	for attempt: int in 4:
+		_paint(_part(0.31 + 0.1 * attempt))
+		if await _into_making() < 0:
+			continue
+		if await _into_worker(_world.get("snapshot_said")) < 0:
+			await _settled()
+			continue
+		_paint(_part(0.57 + 0.1 * attempt))
+		var began: int = Time.get_ticks_msec()
+		while bool(_store.get("_autosaving")) and Time.get_ticks_msec() - began < 60000:
+			await process_frame
+		held = _new and not (_store.get("_held") as Dictionary).is_empty()
+		if not _new or held:
+			break
+		await _settled()
+	await _frames(45)
+	var before: String = FileAccess.get_md5(ModelStore.autosave())
+	var a_said: String = "\"%s\" with %s" % [_title_in(ModelStore.autosave()), _own_file_title()]
+	_main.call("_open", ProjectSettings.globalize_path(SETS[_to]))
+	var frames: int = 0
+	while frames < 600:
+		await process_frame
+		frames += 1
+		if FileAccess.get_md5(ModelStore.autosave()) != before or (not _new and frames >= 30):
+			break
+	return "switched: held %s; before the open the autosave was %s; %d frames after it, %s with %s" % [
+		str(held), a_said, frames, "\"%s\"" % _title_in(ModelStore.autosave()), _own_file_title()]
