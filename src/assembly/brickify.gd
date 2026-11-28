@@ -70,6 +70,8 @@ const ONE_BRICK := "3005"
 ## load, and one nothing holds, which needs only to be held.
 const BOND_TIES := 3
 const BOND_TIES_LOOSE := 2
+## Rounds of ties for joints past their load, each weighed ([method _propped]).
+const PROP_ROUNDS := 4
 ## The plates and tiles a stand is laid in: [studs along, part, rot] for a
 ## strip two studs wide running along x (rot as Shapes.CORE_PLATES has it),
 ## and along z; one stud wide; tiles on top.
@@ -1937,7 +1939,8 @@ static func build(mesh: MeshFile, options: Options, checker: Assistant,
 			grid.stand_colour)
 	times["check.stand"] = Time.get_ticks_msec() - t2
 	var t3: int = Time.get_ticks_msec()
-	var report: Dictionary = mend(model, checker, progress)
+	var report: Dictionary = mend(model, checker, progress, grid,
+		STAND_PLATES if not stand.is_empty() else 0)
 	times["check.mend"] = Time.get_ticks_msec() - t3
 	if _stopping(progress):
 		return _stopped_run()
@@ -1954,18 +1957,11 @@ static func build(mesh: MeshFile, options: Options, checker: Assistant,
 				+ "tip, its centre of mass %s studs inside what it stands on" % Balance.studs(
 					balance.margin))
 			stand = lay_stand(model, under, why, checker, options.smooth, grid.stand_colour)
-			report = _again(mend(model, checker, progress), report)
+			report = _again(mend(model, checker, progress, grid, STAND_PLATES), report)
 			balance = report.get("balance")
-	# A stud joint past its working load, propped.
-	var t4: int = Time.get_ticks_msec()
+	times["check"] = Time.get_ticks_msec() - t2
 	if _stopping(progress):
 		return _stopped_run()
-	report = _propped(model, checker, report)
-	balance = report.get("balance")
-	times["check.props"] = Time.get_ticks_msec() - t4
-	times["check.checks"] = int(report.get("checks", 0))
-	times["check.checks_ms"] = int(report.get("checks_ms", 0))
-	times["check"] = Time.get_ticks_msec() - t2
 	report["recoloured"] = recoloured + made_colours(model, options, library)
 	var lift: int = STAND_PLATES if not stand.is_empty() else 0
 	if not stand.is_empty():
@@ -1974,30 +1970,35 @@ static func build(mesh: MeshFile, options: Options, checker: Assistant,
 	report["joined"] = grid.joins
 	report["thin"] = grid.thin
 	report["left_out"] = grid.left_out + (report["left_out"] as Array)
-	var covered: PackedByteArray = _covered(grid, model, checker, lift)
-	var count: int = 0
-	for one: int in covered:
-		count += one
-	report["coverage"] = float(count) / float(maxi(grid.cells, 1))
-	report["lost"] = _lost(grid, covered)
+	_cover(report, grid, model, checker, lift)
 	if model.placements.is_empty():
 		return _cannot(mesh, options, checker, progress, suggest,
 			"at %d studs nothing of it held together" % options.studs)
 	var out: Dictionary = {"model": model, "report": report, "grid": grid, "trouble": trouble,
 		"ms": times}
-	# A part held past its working load beside a turned side, that no prop
-	# could take, has the cubes about it refused in the lay itself and the
-	# model laid again, only the region about them anew (_refused_about); the
-	# build with fewer such parts kept. Studs up, a core bonds an overhang
-	# across the plates the shell took: the armadillo at 24 studs hung a 1 x 2
-	# plate on one stud of another, 40 plates over the ground, beside a shell
-	# facing out along x, where upright it had none. Patched upright after the
-	# lay in plates alone, the fox's neck at 48 studs held, but left 0.6% of
-	# the fox in no part and 20 more cells of its face showing (round
-	# twenty-two).
+	# A part held past its working load beside a turned side has the cubes
+	# about it refused in the lay itself and the model laid again, only the
+	# region about them anew (_refused_about); the build with fewer such parts
+	# kept. Studs up, a core bonds an overhang across the plates the shell
+	# took: the armadillo at 24 studs hung a 1 x 2 plate on one stud of
+	# another, 40 plates over the ground, beside a shell facing out along x,
+	# where upright it had none. Patched upright after the lay in plates
+	# alone, the fox's neck at 48 studs held, but left 0.6% of the fox in no
+	# part and 20 more cells of its face showing (round twenty-two).
 	# Laid again so twice at most, the second time from the first's lay, with
 	# what it refused and the joints it left: Smithsonian-2 at 48 studs went
 	# from four such joints to one.
+	# After the ties, and only for what they leave past its load: a joint tied
+	# inside the model (_tied) costs one check, a lay again a lay and its mend,
+	# and the fox at 48 studs, laid again first, kept its first build and was
+	# tied there anyway (round twenty-five). Each build laid again is tied as
+	# the first was, and the one with fewer such joints kept.
+	var t4: int = Time.get_ticks_msec()
+	if balance != null and balance.over > 0:
+		report = _tied(out, checker, grid, lift, options)
+		balance = report.get("balance")
+	times["check.props"] = Time.get_ticks_msec() - t4
+	times["check"] = int(times["check"]) + int(times["check.props"])
 	var relaid: bool = false
 	var tried: Array = []
 	var t5: int = Time.get_ticks_msec()
@@ -2012,6 +2013,11 @@ static func build(mesh: MeshFile, options: Options, checker: Assistant,
 		var other: Dictionary = _refused_about(near, shape, report, grid, options, checker,
 			progress, mesh.name, lift)
 		var weighed: Balance.Report = other.get("report", {}).get("balance")
+		var spent: Dictionary = other.get("spent", {})
+		if weighed != null and weighed.over > 0 and not _stopping(progress):
+			var t6: int = Time.get_ticks_msec()
+			weighed = _tied(other, checker, grid, lift, options).get("balance")
+			spent["props"] = Time.get_ticks_msec() - t6
 		var better: bool = weighed != null and weighed.over < balance.over \
 			and float(other["report"]["coverage"]) >= float(report["coverage"]) - 0.005
 		# What the lay again came to, kept or not, and where its time went,
@@ -2020,7 +2026,7 @@ static func build(mesh: MeshFile, options: Options, checker: Assistant,
 			"over": weighed.over if weighed != null else -1,
 			"coverage_before": float(report["coverage"]),
 			"coverage": float(other["report"]["coverage"]) if other.has("report") else -1.0,
-			"kept": better, "ms": other.get("spent", {})})
+			"kept": better, "ms": spent})
 		if not better:
 			# The cubes the bench reads (Shapes.last's "cubes_kept") are the
 			# build kept, and so is the lay laid again from.
@@ -2035,6 +2041,10 @@ static func build(mesh: MeshFile, options: Options, checker: Assistant,
 		times["check.refused"] = Time.get_ticks_msec() - t5
 		times["check"] = int(times["check"]) + int(times["check.refused"])
 		report["refused_about"] = tried
+	if _stopping(progress):
+		return _stopped_run()
+	times["check.checks"] = int(report.get("checks", 0))
+	times["check.checks_ms"] = int(report.get("checks_ms", 0))
 	# The lay itself, kept for that, let go.
 	Shapes.last.erase("plan")
 	# A bonded core is kept only if it keeps as much of the model. Where the
@@ -2149,9 +2159,10 @@ static func _past_load_by_shells(model: Assistant.Model, checker: Assistant,
 ## two plates of them ([constant REFUSED_STUDS], [constant REFUSED_PLATES]),
 ## and the model laid again from the lay it came from (Shapes.last's "plan",
 ## as Shapes.lay's "_prior"): only the region about them anew, by the lay's own
-## rules, its slopes and colours, not patched in plates after it. Stood,
-## mended and propped as [method build] does: {"model", "report" (with
-## [param report]'s counts carried)}; {} where the lay is not at hand.
+## rules, its slopes and colours, not patched in plates after it. Stood and
+## mended as [method build] does, its joints left for the caller to tie on
+## the build it keeps: {"model", "report" (with [param report]'s counts
+## carried)}; {} where the lay is not at hand.
 static func _refused_about(near: Array[Vector3i], shape: Dictionary, report: Dictionary,
 		grid: Grid, options: Options, checker: Assistant, progress: Progress, name: String,
 		lift: int) -> Dictionary:
@@ -2186,29 +2197,25 @@ static func _refused_about(near: Array[Vector3i], shape: Dictionary, report: Dic
 			grid.stand_colour)
 		stand["lift"] = lift
 	clock = Time.get_ticks_msec()
-	var mended: Dictionary = mend(again, checker, progress)
+	# The parts the first lay's mend took out for running into others, where
+	# they run into others here too, are taken out before its first check.
+	var mended: Dictionary = mend(again, checker, progress, grid, lift,
+		report.get("overlapped", {}))
 	spent["mend"] = Time.get_ticks_msec() - clock
-	clock = Time.get_ticks_msec()
-	var checked: Dictionary = _propped(again, checker, mended)
-	spent["props"] = Time.get_ticks_msec() - clock
-	recoloured += made_colours(again, options, checker.library)
+	spent["mend_checks"] = int(mended.get("checks", 0))
 	# A model of its own, not the first mended again: what the first's mend
 	# left out or mended is not this one's (counted twice, the fox at 48 studs
-	# said the same 8 parts left out twice). Only the time of both checks.
-	var out: Dictionary = checked
-	out["checks"] = int(checked.get("checks", 0)) + int(report.get("checks", 0))
-	out["checks_ms"] = int(checked.get("checks_ms", 0)) + int(report.get("checks_ms", 0))
-	out["left_out"] = grid.left_out + (checked.get("left_out", []) as Array)
+	# said the same 8 parts left out twice). Only the time of both checks. Its
+	# joints are tied by the caller once one of the two is kept.
+	var out: Dictionary = mended
+	out["checks"] = int(mended.get("checks", 0)) + int(report.get("checks", 0))
+	out["checks_ms"] = int(mended.get("checks_ms", 0)) + int(report.get("checks_ms", 0))
+	out["left_out"] = grid.left_out + (mended.get("left_out", []) as Array)
 	out["recoloured"] = recoloured
 	out["stand"] = stand
 	for key: String in ["joined", "thin"]:
 		out[key] = report[key]
-	var covered: PackedByteArray = _covered(grid, again, checker, lift)
-	var count: int = 0
-	for one: int in covered:
-		count += one
-	out["coverage"] = float(count) / float(maxi(grid.cells, 1))
-	out["lost"] = _lost(grid, covered)
+	_cover(out, grid, again, checker, lift)
 	return {"model": again, "report": out, "spent": spent}
 
 
@@ -2220,35 +2227,76 @@ static func _refused_about(near: Array[Vector3i], shape: Dictionary, report: Dic
 ## or [param report] as it was. A figure's arm held out on one stud, a car's
 ## bumper hung under its body.
 ##
-## Two rounds, each weighed: ties across a plane first, a pillar where none
-## ties ([method _prop]), then pillars alone for what is still past its load
-## once the ties are weighed, or for all of it where the first round was not
-## kept. A tie lays the parts beside its joint again, so the rest of the
-## joints of that piece wait for the next weighing: with one round only, a
-## toy car's fender column at 48 studs, tied once, kept all seven of its
-## joints past their load (34 times) where pillars alone had propped them.
-static func _propped(model: Assistant.Model, checker: Assistant, report: Dictionary) -> Dictionary:
+## Rounds, each weighed and kept only where fewer joints are past their load:
+## ties across a plane first, a pillar where none ties ([method _prop]), every
+## part of it inside the model as measured ([param source], lifted [param
+## lift] plates by a stand; null for anywhere). A tie lays the parts beside
+## its joint again, so the rest of the joints of that piece wait for the next
+## weighing, which ties them in turn: Smithsonian-2 at 48 studs, its wings
+## two plates thick with their joints in line across both, was tied at one
+## wing root while the other waited, and the round after it, pillars alone,
+## stood its wings on five 1 x 1 pillars to the ground. A toy car's fender
+## column at 48 studs, tied once, kept all seven of its joints past their
+## load; tied again it is held.
+static func _propped(model: Assistant.Model, checker: Assistant, report: Dictionary,
+		source: Grid = null, lift: int = 0) -> Dictionary:
 	report["propped"] = 0
 	report["bonded"] = 0
-	for ties: bool in [true, false]:
+	for _round: int in PROP_ROUNDS:
 		var balance: Balance.Report = report.get("balance")
 		if balance == null or balance.over == 0:
 			return report
 		var was: Array[Assistant.Placement] = model.placements.duplicate()
-		var props: Vector2i = _prop(model, checker, balance, ties)
+		var props: Vector2i = _prop(model, checker, balance, source, lift)
 		if props == Vector2i.ZERO:
-			continue
+			break
 		var after: Dictionary = checker._check(model, true, true, false, false)
 		var weighed: Balance.Report = after.get("balance")
-		if weighed != null and weighed.over < balance.over \
+		# Fewer joints past their load, or as many held nearer it: the fox's
+		# head tied to its neck at 11.1 times its load left two joints of its
+		# muzzle at 3.1, which the next round ties.
+		if weighed != null and (weighed.over < balance.over or weighed.over == balance.over
+					and _past(weighed) < _past(balance) - 0.5) \
 				and _loose(after) <= _loose(report) and bool(after.get("ok", false)) \
 				== bool(report.get("ok", false)):
 			after = _again(after, report)
 			after["propped"] = int(report.get("propped", 0)) + props.x
 			after["bonded"] = int(report.get("bonded", 0)) + props.y
+			# What the build said of itself before (its stand, coverage, what
+			# the measuring joined), which a check does not say.
+			for key: Variant in report:
+				if not after.has(key):
+					after[key] = report[key]
 			report = after
 		else:
 			model.placements = was
+			break
+	return report
+
+
+## How far past their working load [param balance]'s joints are, together:
+## each one's load over its working load, less one.
+static func _past(balance: Balance.Report) -> float:
+	var sum: float = 0.0
+	for one: Balance.JointLoad in balance.joints:
+		if one.ratio <= 1.0:
+			break
+		sum += one.ratio - 1.0
+	return sum
+
+
+## The build [param out] ({"model", "report"}) with its stud joints past their
+## working load tied inside the model ([method _propped]), what it laid
+## coloured and what it covers counted again: its report, in [param out] too.
+static func _tied(out: Dictionary, checker: Assistant, grid: Grid, lift: int,
+		options: Options) -> Dictionary:
+	var model: Assistant.Model = out["model"]
+	var report: Dictionary = _propped(model, checker, out["report"], grid, lift)
+	report["recoloured"] = int(report.get("recoloured", 0)) \
+		+ made_colours(model, options, checker.library)
+	if int(report.get("propped", 0)) + int(report.get("bonded", 0)) > 0:
+		_cover(report, grid, model, checker, lift)
+	out["report"] = report
 	return report
 
 
@@ -2283,14 +2331,17 @@ static func _again(later: Dictionary, earlier: Dictionary) -> Dictionary:
 ## under a toy car's 225 g fender had six joints past their load, each
 ## propped under the column itself. A joint whose piece a tie has laid again
 ## is left to the next weighing: the studs read here are not what is there.
-## No ties where [param ties_too] is false. How many parts the props put in (x)
-## and ties (y).
+## A part alone past its load is tied as a piece is: a 1 x 6 plate on one
+## stud of a wing's root, side by side with the root's own plates, is laid
+## again with them as a course across. Nothing goes where [param source] (the
+## model as measured, the parts [param lift] plates over it) is not. How many
+## parts the props put in (x) and ties (y).
 static func _prop(model: Assistant.Model, checker: Assistant, balance: Balance.Report,
-		ties_too: bool = true) -> Vector2i:
+		source: Grid = null, lift: int = 0) -> Vector2i:
 	var before: int = model.placements.size()
 	var ties: int = 0
 	var propped: int = 0
-	var room := Laid.new(model, checker)
+	var room := Laid.new(model, checker, source, lift)
 	# Parts on parts by their studs, as Balance reads them.
 	var joined: Dictionary = {}    ## index -> {index: true}
 	for cell: Variant in room.studs:
@@ -2322,14 +2373,18 @@ static func _prop(model: Assistant.Model, checker: Assistant, balance: Balance.R
 			if not piece.has(n):
 				rest[n] = true
 		var made: int = model.placements.size()
-		if piece.size() > 1:
-			var tied: int = room.bond(piece.keys(), rest, BOND_TIES) if ties_too else 0
-			if tied > 0 or _prop_under(room, piece, rest):
+		if not piece.is_empty():
+			var tied: int = room.bond(piece.keys(), rest, BOND_TIES)
+			if tied > 0 or piece.size() > 1 and _prop_under(room, piece, rest):
 				ties += tied
+				# A joint inside a piece tied is weighed as it was: what hangs
+				# beyond it is the same. The fox at 48 studs, its head tied to
+				# its neck, still hung its muzzle on two studs at 3.1 times
+				# their load, a check later.
 				if tied == 0:
 					propped += model.placements.size() - made
-				for n: Variant in piece:
-					done[n] = true
+					for n: Variant in piece:
+						done[n] = true
 				continue
 		rest = {}
 		for n: int in model.placements.size():
@@ -2635,6 +2690,18 @@ static func _covered(grid: Grid, model: Assistant.Model, checker: Assistant,
 	return covered
 
 
+## [param report]'s "coverage" (the share of the model in a part) and "lost"
+## ([method _lost]) for [param model] as laid [param lift] plates up.
+static func _cover(report: Dictionary, grid: Grid, model: Assistant.Model, checker: Assistant,
+		lift: int) -> void:
+	var covered: PackedByteArray = _covered(grid, model, checker, lift)
+	var count: int = 0
+	for one: int in covered:
+		count += one
+	report["coverage"] = float(count) / float(maxi(grid.cells, 1))
+	report["lost"] = _lost(grid, covered)
+
+
 ## How much of the model the parts fill: its studs and plates inside a part,
 ## over all of them. A model can pass the check having lost an ear.
 static func coverage(grid: Grid, model: Assistant.Model, checker: Assistant,
@@ -2797,15 +2864,37 @@ static func said(result: Dictionary) -> String:
 ## In as few checks as it can, each of which on a big model is most of its
 ## time: what collides goes in one round, two rounds of joins at most, and
 ## then what is still apart and what floats go together. Twelve rounds of one
-## kind at a time took a temple scene's check from 6 s to 290.
+## kind at a time took a temple scene's check from 6 s to 290. A join goes
+## only where [param source], the model as measured (lifted [param lift]
+## plates by a stand), is; null for anywhere. The report's "overlapped" is
+## each part taken out for running into another ([method _key_of]).
+##
+## [param known] is a mend before it of the same lay, laid again about a
+## region (its "overlapped"): a part it took out that runs into another here
+## too is taken out before the first check, not found by it. The fox at 48
+## studs, laid again about its neck, was checked once for the same eight
+## parts its first lay had been checked for, and once more without them.
 static func mend(model: Assistant.Model, checker: Assistant,
-		progress: Progress = null) -> Dictionary:
+		progress: Progress = null, source: Grid = null, lift: int = 0,
+		known: Dictionary = {}) -> Dictionary:
 	var clock: Dictionary = {"checks": 0, "checks_ms": 0}
-	var report: Dictionary = _timed(model, checker, clock)
 	var taken_out: int = 0
 	var tied: int = 0
 	var tying: int = 0
 	var left_out: Array = []
+	var overlapped: Dictionary = {}
+	if not known.is_empty():
+		var again: Dictionary = {}
+		for index: Variant in _overlapping(model, checker):
+			var key: String = _key_of(model.placements[int(index)])
+			if known.has(key):
+				again[int(index)] = true
+				overlapped[key] = true
+		if not again.is_empty():
+			left_out.append(_parts_said(model, again, checker,
+				"it ran into the part beside it, or never arrived"))
+			taken_out += _take_out(model, again)
+	var report: Dictionary = _timed(model, checker, clock)
 	for _round: int in 8:
 		if _stopping(progress):
 			break
@@ -2826,6 +2915,8 @@ static func mend(model: Assistant.Model, checker: Assistant,
 		if not drop.is_empty():
 			left_out.append(_parts_said(model, drop, checker,
 				"it ran into the part beside it, or never arrived"))
+			for index: Variant in drop:
+				overlapped[_key_of(model.placements[int(index)])] = true
 			taken_out += _take_out(model, drop)
 			report = _timed(model, checker, clock)
 			continue
@@ -2834,7 +2925,7 @@ static func mend(model: Assistant.Model, checker: Assistant,
 			tying += 1
 			# A copy, not a count: a tie lays parts again in their own slots.
 			var was: Array[Assistant.Placement] = model.placements.duplicate()
-			var added: int = _tie(model, checker, report)
+			var added: int = _tie(model, checker, report, source, lift)
 			if added > 0:
 				var after: Dictionary = _timed(model, checker, clock)
 				# Kept only if it joined something: parts that join nothing are
@@ -2879,7 +2970,14 @@ static func mend(model: Assistant.Model, checker: Assistant,
 	report["left_out"] = left_out
 	report["checks"] = clock["checks"]
 	report["checks_ms"] = clock["checks_ms"]
+	report["overlapped"] = overlapped
 	return report
+
+
+## A placement as a key: its part, colour, place and turn.
+static func _key_of(placement: Assistant.Placement) -> String:
+	return "%s %d %.2f %.2f %.2f %s %d" % [placement.part, placement.color, placement.x,
+		placement.y, placement.z, placement.face, placement.rot]
 
 
 ## The check, counted and timed into [param clock]; weighed only when it
@@ -2958,10 +3056,20 @@ class Laid extends RefCounted:
 	## The slots a tie laid again: what a caller read of them before (who is
 	## on whose studs) is no longer so.
 	var relaid: Dictionary = {}
+	## How many pieces the room's parts make by their studs ([method pieces]),
+	## as last counted; -1 not counted since a part went in.
+	var pieces_now: int = -1
+	## The model as measured, and how far a stand lifts the laid parts over
+	## it, plates: a part added to hold or join others goes only where the
+	## model is ([method inside]). Null: anywhere.
+	var source: Grid = null
+	var lift: int = 0
 
-	func _init(laid: Assistant.Model, check: Assistant) -> void:
+	func _init(laid: Assistant.Model, check: Assistant, measured: Grid = null, lifted: int = 0) -> void:
 		model = laid
 		checker = check
+		source = measured
+		lift = lifted
 		lattice.keeps_columns = false
 		for kind: Array in [[Shapes.CORE_PLATES, 1], [Shapes.CORE_BRICKS, 3]]:
 			for entry: Array in kind[0]:
@@ -3055,10 +3163,65 @@ class Laid extends RefCounted:
 			return -1
 		model.placements.append(placement)
 		take(model.placements.size() - 1)
+		pieces_now = -1
 		return model.placements.size() - 1
 
 	func open_at(cell: Vector3i) -> bool:
 		return cell.y >= 0 and not owner.has(cell)
+
+	## Whether [param cell] is in the model as measured (its own cells, or
+	## hollowed out of it): where a part added to hold or join others may go.
+	## Smithsonian-2 at 48 studs stood on five 1 x 1 pillars from under its
+	## wings to the ground, which the plane never touches, and a judge looking
+	## at the build named them every time.
+	func inside(cell: Vector3i) -> bool:
+		if source == null:
+			return true
+		var j: int = cell.y - lift
+		if cell.x < 0 or cell.z < 0 or j < 0 or cell.x >= source.across or cell.z >= source.deep \
+				or j >= source.tall:
+			return false
+		var state: int = source.state[source.index(cell.x, j, cell.z)]
+		return state == 1 or state == 3
+
+	## Whether every plate of the column at [param x], [param z] from plate
+	## [param from] up to [param to] (both kept) is [method inside].
+	func inside_column(x: int, z: int, from: int, to: int) -> bool:
+		for j: int in range(from, to + 1):
+			if not inside(Vector3i(x, j, z)):
+				return false
+		return true
+
+	## How many pieces the parts in the room make, joined by their studs
+	## alone (a part on another's studs), as Balance reads them.
+	func pieces() -> int:
+		var joined: Dictionary = {}    ## index -> [index]
+		for cell: Variant in studs:
+			var below: int = int(studs[cell])
+			var above: int = int(owner.get(cell, -1))
+			if above < 0 or above == below:
+				continue
+			if not joined.has(below):
+				joined[below] = []
+			if not joined.has(above):
+				joined[above] = []
+			(joined[below] as Array).append(above)
+			(joined[above] as Array).append(below)
+		var seen: Dictionary = {}
+		var count: int = 0
+		for index: Variant in cells_of:
+			if seen.has(index):
+				continue
+			count += 1
+			seen[index] = true
+			var queue: Array = [index]
+			while not queue.is_empty():
+				var n: Variant = queue.pop_back()
+				for m: Variant in joined.get(n, []):
+					if not seen.has(m):
+						seen[m] = true
+						queue.append(m)
+		return count
 
 	## Whether a stud rising into [param cell] from the plate under it goes
 	## into part [param index], by the part's real cover and not its box: an
@@ -3070,7 +3233,8 @@ class Laid extends RefCounted:
 
 	## A 1 x 2 plate under the joint where a part of [param piece] and one of
 	## [param rest] stand side by side on the same plate, its studs in both;
-	## or over it, on a stud of each. Whether one went in.
+	## or over it, on a stud of each. At the model's outline: a stud of it at
+	## least [method inside]. Whether one went in.
 	func across(piece: Array, rest: Dictionary) -> bool:
 		for over: bool in [false, true]:
 			for index: Variant in piece:
@@ -3085,6 +3249,7 @@ class Laid extends RefCounted:
 							var other: int = int(owner.get(next, -1))
 							if cell.y != int(low_of[int(index)]) or not rest.has(other) \
 									or not open_at(below) or not open_at(next - Vector3i(0, 1, 0)) \
+									or not inside(below) and not inside(next - Vector3i(0, 1, 0)) \
 									or not takes(cell, int(index)) or not takes(next, other):
 								continue
 							if put(JOIN_PLATE_PART, colour, at.x, cell.y - 1, at.z, rot) >= 0:
@@ -3094,7 +3259,8 @@ class Laid extends RefCounted:
 							var beside := Vector3i(next.x, next.y + 1, next.z)
 							if int(studs.get(up, -1)) != int(index) \
 									or not rest.has(int(studs.get(beside, -1))) \
-									or not open_at(up) or not open_at(beside):
+									or not open_at(up) or not open_at(beside) \
+									or not inside(up) and not inside(beside):
 								continue
 							if put(JOIN_PLATE_PART, colour, at.x, cell.y + 1, at.z, rot) >= 0:
 								return true
@@ -3103,7 +3269,9 @@ class Laid extends RefCounted:
 	## A pillar of 1 x 1 bricks and plates from under [param piece] down onto
 	## a stud of [param rest], or onto the ground when [param ground]; or up
 	## from a stud of the piece to the underside of the rest. The shortest
-	## there is, no taller than [param most] plates. Whether one went in.
+	## there is, no taller than [param most] plates, and every plate of it
+	## [method inside] the model: to the ground only where the model itself
+	## comes down to it. Whether one went in.
 	func pillar(piece: Array, rest: Dictionary, ground: bool, most: int) -> bool:
 		var best: Array = []             ## [x, from plate, plates, colour]
 		for index: Variant in piece:
@@ -3119,7 +3287,8 @@ class Laid extends RefCounted:
 					if j >= 0:
 						lands = rest.has(int(studs.get(Vector3i(cell.x, j + 1, cell.z), -1)))
 					var plates: int = cell.y - 1 - j
-					if lands and plates <= most and (best.is_empty() or plates < int(best[2])):
+					if lands and plates <= most and (best.is_empty() or plates < int(best[2])) \
+							and inside_column(cell.x, cell.z, j + 1, cell.y - 1):
 						best = [cell.x, j + 1, plates, colour, cell.z]
 				# Up, from a stud of its top.
 				var up := Vector3i(cell.x, cell.y + 1, cell.z)
@@ -3130,7 +3299,8 @@ class Laid extends RefCounted:
 					var other: int = int(owner.get(Vector3i(cell.x, j, cell.z), -1))
 					var plates: int = j - up.y
 					if rest.has(other) and plates <= most and takes(Vector3i(cell.x, j, cell.z), other) \
-							and (best.is_empty() or plates < int(best[2])):
+							and (best.is_empty() or plates < int(best[2])) \
+							and inside_column(cell.x, cell.z, up.y, j - 1):
 						best = [cell.x, up.y, plates, colour, cell.z]
 		if best.is_empty():
 			return false
@@ -3342,6 +3512,9 @@ class Laid extends RefCounted:
 		var was_b: Assistant.Placement = model.placements[b]
 		var parts: Array = plan["parts"]
 		var count: int = model.placements.size()
+		if pieces_now < 0:
+			pieces_now = pieces()
+		var pieces_before: int = pieces_now
 		release(a)
 		release(b)
 		var slots: Array[int] = []
@@ -3376,6 +3549,15 @@ class Laid extends RefCounted:
 					if side >= 0:
 						joins[side] = true
 			ok = joins[0] and joins[1]
+		# Nor where the course laid again leaves a part of it, or one on it,
+		# joined to nothing: Smithsonian-2's wing root at 48 studs, tied at four
+		# joints at once, went from one piece to three, 25 parts loose, and
+		# every tie was taken back.
+		if ok:
+			var now: int = pieces()
+			ok = now <= pieces_before
+			if ok:
+				pieces_now = now
 		if not ok:
 			for slot: int in slots:
 				release(slot)
@@ -3410,8 +3592,11 @@ class Laid extends RefCounted:
 ## the other's studs. A figure at 48 studs, its hands' fronts turned on a
 ## core a stud deep, met its arms side by side and lost both hands to the
 ## mend. A largest piece none of which is held is stood on the ground. One
-## join a piece a round. How many parts went in and ties laid.
-static func _tie(model: Assistant.Model, checker: Assistant, report: Dictionary) -> int:
+## join a piece a round. Nothing added where [param source] (the model as
+## measured, the parts lifted [param lift] plates over it) is not. How many
+## parts went in and ties laid.
+static func _tie(model: Assistant.Model, checker: Assistant, report: Dictionary,
+		source: Grid = null, lift: int = 0) -> int:
 	var pieces: Array = (report.get("each_piece", []) as Array).duplicate()
 	if pieces.is_empty():
 		return 0
@@ -3420,7 +3605,7 @@ static func _tie(model: Assistant.Model, checker: Assistant, report: Dictionary)
 	for index: Variant in report.get("floating", []) + report.get("unheld", []):
 		floating[int(index)] = true
 	var before: int = model.placements.size()
-	var room := Laid.new(model, checker)
+	var room := Laid.new(model, checker, source, lift)
 	# What is held of the largest piece; each part of it nothing holds up
 	# (resting under an overhang it does not clutch) is a piece to join too.
 	var rest: Dictionary = {}

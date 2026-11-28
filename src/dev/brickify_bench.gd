@@ -367,16 +367,17 @@ func _colour_off(grid: Brickify.Grid, model: Assistant.Model, lift: int) -> Dict
 		"upright": by_kind[0], "turned": by_kind[1], "cells": cells, "bare": bare}
 
 
-## The parts laid wholly outside the model: no stud or plate of a part's box
-## in a cell of the model's own (or hollowed out of it). A prop to the ground
-## under a plane's wing, which the source never stands on. A part at the
-## outline is in a cell of it, as the lattice rounds it, and not counted. The
-## stand's parts ([param stand]) are not counted: they are laid under it on
-## purpose; nor are the cells the measuring added to join a piece of the
-## model apart from the rest (a pillar, a bridge), counted as "joins".
-## {"parts": how many outside, "below": of them under a column the model
-## has, "beside": in a column it has nothing in, "joins", "list": [part, x,
-## plate, z] of the first 40}.
+## The parts laid outside the model: no stud or plate of a part's box in a
+## cell of the model's own (or hollowed out of it), nor a cell beside or over
+## or under one. A prop to the ground under a plane's wing, which the source
+## never stands on. A part at the outline, a turned tile on its side or a
+## slope over it, is in or beside a cell of it, as the lattice rounds it, and
+## not counted. The stand's parts ([param stand]) are not counted: they are
+## laid under it on purpose; nor are those in or by the cells the measuring
+## added to join a piece of the model apart from the rest (a pillar, a
+## bridge), counted as "joins". {"parts": how many outside, "below": of them
+## under a column the model has, "beside": in a column it has nothing in,
+## "joins", "list": [part, x, plate, z] of the first 40}.
 func _under(grid: Brickify.Grid, model: Assistant.Model, lift: int, stand: Array) -> Dictionary:
 	var low := PackedInt32Array()
 	low.resize(grid.across * grid.deep)
@@ -412,8 +413,13 @@ func _under(grid: Brickify.Grid, model: Assistant.Model, lift: int, stand: Array
 				var column: int = low[x * grid.deep + z] if inside else 1 << 20
 				for j: int in range(roundi(box.position.y / 8.0), maxi(roundi(box.end.y / 8.0),
 						roundi(box.position.y / 8.0) + 1)):
-					if inside and j >= 0 and j < grid.tall:
-						var i: int = grid.index(x, j, z)
+					for near: Vector3i in [Vector3i.ZERO, Vector3i(1, 0, 0), Vector3i(-1, 0, 0),
+							Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+						var at := Vector3i(x, j, z) + near
+						if at.x < 0 or at.z < 0 or at.y < 0 or at.x >= grid.across \
+								or at.z >= grid.deep or at.y >= grid.tall:
+							continue
+						var i: int = grid.index(at.x, at.y, at.z)
 						if grid.state[i] == 1 or grid.state[i] == 3:
 							if not grid.added.is_empty() and grid.added[i] == 2:
 								joined += 1
