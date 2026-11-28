@@ -4250,7 +4250,13 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   riders); its world (`world_box`: the plate or an opened model's own
   floor with what is built on it; a ghost, a drop or a move only over it or
   on a part, else nothing goes down and "Put it on the plate or on a brick";
-  first framing, Fit and the far cap from it); and one reset of the moment
+  first framing, Fit and the far cap from it). Why an act was refused
+  ("Put it on the plate or on a brick", "No room there", "No room to turn
+  it there", a part left alone or locked) stays on Simple's line until the
+  next act (`SimpleLayer._say_why`, ended by `_acted` at a press, a key or
+  a drop, 30 s at most): what the studio says (`_hear`) never covers it, so
+  a brick dragged off the plate, put back and chosen again, says why, not
+  "1 selected" (sitereds390; simple2_probe movedoff); and one reset of the moment
   (`reset`: the tray's choice, a ghost, a move, fingers, a half-made
   gesture, and the camera's fingers by `CadCamera.let_go_of_fingers`, so two
   fingers put down on one side of the switch and lifted on the other are
