@@ -42,9 +42,14 @@ var _standing: Array = []
 var _cases: PackedStringArray = PackedStringArray(["land", "new", "begin", "rename", "open", "sweep"])
 var _frame: int = 0
 var _seen: String = ""
+var _seen_own: String = ""
 ## Each write of the autosave seen: [frame, md5, its model's title, what
 ## autosave_file.json says with it].
 var _writes: Array = []
+## Frames at which the autosave on disk and autosave_file.json beside it
+## named different models (what a kill then brings back bound to no file,
+## savereview9 F1): [frame, the autosave's title, the json].
+var _apart: Array = []
 
 
 func _initialize() -> void:
@@ -62,9 +67,18 @@ func _watch() -> void:
 	if not FileAccess.file_exists(ModelStore.autosave()):
 		return
 	var now: String = FileAccess.get_md5(ModelStore.autosave())
+	var own: String = _own_file()
+	if now == _seen and own == _seen_own:
+		return
+	var title: String = _title_in(ModelStore.autosave())
 	if now != _seen:
-		_seen = now
-		_writes.append([_frame, now, _title_in(ModelStore.autosave()), _own_file()])
+		_writes.append([_frame, now, title, own])
+	_seen = now
+	_seen_own = own
+	# Either moved: what a restore would read now names its model as the json
+	# beside it does, or the model comes back bound to no file.
+	if own.get_slice(" / ", 0) != title:
+		_apart.append([_frame, title, own])
 
 
 ## The model's name as a restore reads it from its file (ModelStore.title_in,
@@ -263,6 +277,7 @@ func _held_case(case: String) -> void:
 	print("    held: %s (%s), the autosave says \"%s\" with %s" % [_held_file().get_file(),
 		held_md5.left(8), _title_in(ModelStore.autosave()), _own_file()])
 	_writes.clear()
+	_apart.clear()
 	var acted_at: int = _frame
 	match case:
 		"land":
@@ -311,6 +326,11 @@ func _held_case(case: String) -> void:
 		if str(entry[1]) == held_md5 or (str(entry[2]) == a_title and b_title != a_title):
 			of_a += 1
 	_check("%s: no write of %s's autosave after %s (%d)" % [case, a_title, case, of_a], of_a == 0)
+	for entry: Array in _apart.slice(0, 3):
+		print("      apart at frame %d (%d after): the autosave \"%s\", autosave_file.json %s" % [int(entry[0]),
+			int(entry[0]) - acted_at, str(entry[1]), str(entry[2])])
+	_check("%s: at every frame after %s the autosave and autosave_file.json name one model (%d apart)"
+		% [case, case, _apart.size()], _apart.is_empty())
 	_check("%s: the autosave once settled is %s's (\"%s\")" % [case, b_title,
 		_title_in(ModelStore.autosave())], _title_in(ModelStore.autosave()) == b_title)
 	_check("%s: autosave_file.json once settled names %s with its own file (%s; %s)" % [case, b_title,
