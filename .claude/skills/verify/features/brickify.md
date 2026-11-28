@@ -569,6 +569,15 @@ XDG_DATA_HOME=$PWD/.scratch-data heavy godot --headless --path . --script src/de
 heavy $S/venv/bin/python -I tools/bench/brickify_bench.py measure $S/run
 python3 tools/bench/brickify_bench.py report $S/run
 heavy $S/venv/bin/python -I tools/bench/brickify_bench.py faces $S/run   # where the error is, by facing
+# Judged by the picture (2026-11-28, docs/BRICKIFY.md round twenty-one): judge_views.gd draws a build
+# front and corner, and with --judge_source=FILE --judge_frame=frame.json --judge_placed=smooth.json the
+# model's own file in the build's frame (MODEL_source_*.png); one gpu call per model. The judge shows
+# Claude (the subscription, through Claude Code) the model beside two builds, blind, 8 draws a model;
+# run an arm against itself first (A/A) for the noise a difference has to clear.
+gpu env -u WAYLAND_DISPLAY MESA_VK_WSI_DEBUG=sw xvfb-run -a godot --display-driver x11 --path . --resolution 1600x900 \
+  --script src/dev/judge_views.gd -- --model=$S/run/fox/fox/48/smooth.ldr --views_out=$S/views/fox --views=front,corner
+python3 tools/bench/brickify_judge.py ask --source $S/views0 --a arm=$S/views --b pre261=$S/views0 --name arm --out $S/judge
+python3 tools/bench/brickify_judge.py score $S/judge/judge_arm.json   # share preferring each, 95% interval
 #   2026-10-17 after unit 5 (docs/BRICKIFY.md section 10), against d24d4d6: steep faces
 #   ("out" in faces) 34.9° from 36.4° at 48 studs (the bar was 30% less), 30% of them now
 #   nearest a part on its side at 29.0°; side views' Hausdorff95 ("sides") 0.86 from 0.84;
