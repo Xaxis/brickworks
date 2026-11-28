@@ -19,7 +19,10 @@ Whether what you built is still there tomorrow, and still means the same thing.
   writes it there. An edit after the moment is the next autosave's; the
   text is not written over an edit made after it unless the oldest change
   not in the file is 8 s old (`AUTOSAVE_BEGIN_BY_MS`), so a person who keeps
-  building has one at least every ~12 s. Save, Save as, Export, a share,
+  building has one at least every ~12 s; none is written while a Save is
+  made (`Written.saving`), the Save holding every change and the autosave
+  after it saying its name. The worker writes it beside the file and moves
+  it over whole, never met half written. Save, Save as, Export, a share,
   the challenge's text and the text an open over it keeps take the same
   path (`ModelStore._text_paced`, `says_writing`), each byte for byte what
   it writes in one go; a session's `save_model` is still one go.

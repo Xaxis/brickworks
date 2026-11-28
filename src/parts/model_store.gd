@@ -341,8 +341,9 @@ func tick() -> void:
 	if now - _dirty_at < AUTOSAVE_DELAY_MS and (small or _unwritten_at < 0
 			or now - _unwritten_at < AUTOSAVE_BEGIN_BY_MS):
 		return
-	# One made at a time: the next once this one has landed.
-	if _autosaving and not small:
+	# One made at a time: the next once this one has landed; and none
+	# while a Save is made, which writes it all and the autosave after it.
+	if (_autosaving or _written.saving > 0) and not small:
 		return
 	_pending = false
 	# A model short of parts is written too, and loses none of them: what
@@ -672,7 +673,7 @@ func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, fo
 	var out: Dictionary = {"wrote": -1, "refused": ""}
 	file.lock.lock()
 	var behind: bool = unwritten_at >= 0 and Time.get_ticks_msec() - unwritten_at >= AUTOSAVE_BEGIN_BY_MS
-	if file.ticket == ticket and file.edits() != edits and not behind:
+	if file.ticket == ticket and (file.saving > 0 or file.edits() != edits and not behind):
 		out["edited"] = true
 	elif file.ticket == ticket:
 		if not emptied and not _has_parts(text) and FileAccess.file_exists(path) \
@@ -717,6 +718,10 @@ func _took_from(twin: ModelStore) -> void:
 class Written extends RefCounted:
 	var lock := Mutex.new()
 	var ticket: int = 0
+	## Saves being made ([method ModelStore.save_as_paced]), under [member
+	## lock]: no autosave is written meanwhile. The save holds every change,
+	## and the autosave after it says its name.
+	var saving: int = 0
 	## The model's edits ([method ModelStore.touch]) counted, under a lock
 	## of their own: an edit never waits on a worker's write.
 	var _edits_lock := Mutex.new()
@@ -969,8 +974,13 @@ func _autosave_follows(was: Array) -> void:
 	if was[0] == title and was[1] == _known_path:
 		return
 	_pending = true
-	# The autosave says the name: one made before it is not written now.
-	_written.edited()
+	# The autosave says the name: one made before it is not written now,
+	# however late (an edit only defers it, AUTOSAVE_BEGIN_BY_MS). The save
+	# holds every change, and the next autosave is made at once; written,
+	# the old name's went in between (autosave_bytes, edit then Save).
+	_written.lock.lock()
+	_written.ticket += 1
+	_written.lock.unlock()
 	_autosave_is_model = false
 	_dirty_at = mini(_dirty_at, Time.get_ticks_msec() - AUTOSAVE_DELAY_MS)
 
@@ -5971,6 +5981,20 @@ func text_for_file(title: String, doing: String, model: int = -1) -> String:
 ## it would be written, [member refused] saying so: written, it was that
 ## model under this one's name, and the store's name was set to this one's.
 func save_as_paced(name: String, job: Working.Job, over: bool = false, model: int = -1) -> bool:
+	# No autosave written while it is made (Written.saving): one that landed
+	# in the middle wrote the model under the name it had, between the file
+	# before and the one after (autosave_bytes, edit then Save).
+	_written.lock.lock()
+	_written.saving += 1
+	_written.lock.unlock()
+	var saved: bool = await _save_as_paced(name, job, over, model)
+	_written.lock.lock()
+	_written.saving -= 1
+	_written.lock.unlock()
+	return saved
+
+
+func _save_as_paced(name: String, job: Working.Job, over: bool, model: int) -> bool:
 	var mine: int = model_now() if model < 0 else model
 	var clean: String = _safe_name(name)
 	if clean.is_empty():

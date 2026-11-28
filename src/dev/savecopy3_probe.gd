@@ -100,6 +100,9 @@ func _run() -> void:
 	for name: String in _sets:
 		await _one_set(name)
 	print("\nsavecopy3 probe: %s" % ("0 FAIL" if _failures == 0 else "%d FAILED" % _failures))
+	# A static holding the app's store outlives the tree: the engine's
+	# shutdown dumped core after "0 FAIL" (pc3, exit 250).
+	_Meter.store = null
 	_world.clear()
 	await _frames(4)
 	quit(1 if _failures > 0 else 0)
