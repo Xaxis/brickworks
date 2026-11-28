@@ -218,9 +218,11 @@ func _collect(tag: String) -> Dictionary:
 	var out: Dictionary = {}
 	out["to_text"] = _store.to_text(title)
 	out["to_text_steps"] = _store.to_text(title, true)
-	var made: Array = []
-	await _store._text_into(made, title, false, {}, FramePace.new())
-	out["paced_text"] = str(made[0]) if not made.is_empty() else ""
+	# The paced writer's text, from a snapshot as the autosave takes it
+	# (ModelStore._snapshot_text; bigmodel_probe's form).
+	var got: Dictionary = await _store._snapshot_text(title, false, Callable(), FramePace.new(),
+		func() -> bool: return true)
+	out["paced_text"] = str(got["text"]) if got.has("text") else ""
 	out["text_for_file"] = await _store.text_for_file(title, "probe writing")
 	# What to_text_paced writes when the model paces (a big stepless one):
 	# the order planned a slice at a time, from the world.
