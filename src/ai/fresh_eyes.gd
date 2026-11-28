@@ -83,6 +83,9 @@ func begin() -> void:
 	asked = false
 	last = {}
 	final = {}
+	subject = {}
+	check = {}
+	_built_now = false
 
 
 ## A design from outside stands; [param bare] when nothing stood before it.
@@ -90,6 +93,249 @@ func begin() -> void:
 ## opens on the example car, which a design takes off (relay, design311).
 func designed(bare: bool) -> void:
 	fresh = fresh or bare
+	_built_now = fresh
+
+
+# -- what it is, said first, and checked once it stands -----------------------
+#
+# Sessions build a generic thing of the right family, not the one named: a
+# long flatbed where the subject stands on big rear wheels behind a short
+# nose, and once a set's one-word name spelled out in liftarms with no
+# vehicle at all (design44's pictures). design17 asked for the features
+# before the first brick and looked at them at the first whole review, and a
+# session judged its build against its own memory of the thing; and in
+# design44 the first save's look reached half the sessions, the rest ran out
+# of time first. So what it is is said in the design call itself, ahead of
+# its parts (SUBJECT, first in submit_design), and the first build that
+# stands hands back the two views a person sees first with what was said, to
+# be checked feature by feature (CHECK_TOOL) before anything else goes on.
+
+## submit_design's "subject": what the model is, said before any part.
+const SUBJECT: Dictionary = {
+	"type": "object",
+	"description": ("Say first what you are building, before any part: its kind, what it "
+		+ "is in plain words, and the 3 to 5 things a person knows it by at a glance — its "
+		+ "silhouette, its proportions, its stance, its signature parts — each with its size "
+		+ "against the whole and where it stands. A name that is a word, or the name of a "
+		+ "product, a place or a character, names a thing: build that thing as the brief's "
+		+ "style would, never the letters of the name, unless the brief asks for lettering "
+		+ "or a sign. Once it stands you are shown the two views a person sees first, to "
+		+ "check that each one reads."),
+	"properties": {
+		"kind": {"type": "string", "enum": ["vehicle", "creature", "figure", "building",
+			"machine", "scene", "object"], "description": "what kind of thing it is"},
+		"is": {"type": "string", "description":
+			"what it is in plain words, as a person would name it on sight"},
+		"known_by": {"type": "array", "minItems": 3, "maxItems": 5,
+			"items": {"type": "string"}, "description": ("what a person knows it by, "
+				+ "each with its size against the whole and where it stands (\"the tower, "
+				+ "four times as tall as it is wide, the lamp room on top\"; \"a long neck, a "
+				+ "third of its height, rising at the front\")")},
+	},
+	"required": ["kind", "is", "known_by"],
+	"additionalProperties": false,
+}
+
+## The tool a session answers the check with ([method check_definition]).
+const CHECK_TOOL := "check_reads"
+
+## The check's answer: what it reads as, then each feature said, then the
+## fixes, so the fixes are made on what was seen.
+const CHECK: Dictionary = {
+	"type": "object",
+	"properties": {
+		"reads_as": {"type": "string", "description":
+			"what someone told nothing would call it at a glance, in a few words"},
+		"features": {"type": "array", "minItems": 1, "items": {
+			"type": "object",
+			"properties": {
+				"feature": {"type": "string"},
+				"reads": {"type": "boolean", "description":
+					"true only when the two views show it, with its size, shape and place"},
+				"seen": {"type": "string", "description": "what the views show of it"},
+			},
+			"required": ["feature", "reads", "seen"],
+			"additionalProperties": false},
+			"description": "each feature you said it is known by"},
+		"fixes": {"type": "array", "items": {"type": "string"}, "description":
+			("for each feature that does not read, and for reads_as when it is not what it "
+			+ "is, the change that makes it read, the biggest first: where on the model and "
+			+ "what to build there; empty when all of it reads")},
+	},
+	"required": ["reads_as", "features", "fixes"],
+	"additionalProperties": false,
+}
+
+## What the design call said the model is: {kind, is, known_by}, {} when
+## it said nothing; the latest said for this subject.
+var subject: Dictionary = {}
+## The check: {} until asked, once a subject. Then {refused} while it waits,
+## its answer {refused, reads_as, features, fixes}, let go of {refused,
+## unanswered}, or {tries, error} while no picture could be drawn.
+var check: Dictionary = {}
+## Whether the call that just ran stood a fresh design (designed), for
+## after_build to take up once.
+var _built_now: bool = false
+
+
+## What a design call said the model is ([param said], submit_design's
+## "subject"), kept when it says it whole; a call that says nothing keeps
+## what was said before.
+func said(given: Variant) -> void:
+	var read: Dictionary = read_subject(given)
+	if not read.is_empty():
+		subject = read
+
+
+## [param given] as {kind, is, known_by}, or {} when it does not say what
+## the model is and at least one thing it is known by.
+static func read_subject(given: Variant) -> Dictionary:
+	if not given is Dictionary:
+		return {}
+	var found: Dictionary = given
+	var known: Array[String] = []
+	for one: Variant in (found.get("known_by") as Array if found.get("known_by") is Array else []):
+		if not str(one).strip_edges().is_empty():
+			known.append(str(one).strip_edges())
+	var is_said: String = str(found.get("is", "")).strip_edges()
+	if is_said.is_empty() or known.is_empty():
+		return {}
+	return {"kind": str(found.get("kind", "")).strip_edges(), "is": is_said,
+		"known_by": known.slice(0, 5)}
+
+
+## The features said, numbered, one a line.
+static func listed(known: Array) -> String:
+	var lines := PackedStringArray()
+	for n: int in known.size():
+		lines.append("  %d. %s" % [n + 1, known[n]])
+	return "\n".join(lines)
+
+
+## The calls that stand or change a design and may bring the check: its
+## first is a design's first build; when no picture could be drawn then
+## (the bench's GPU queue was long: design45's first sessions), the next of
+## these tries again, up to MOST_TRIES in all.
+const CHECKED_AFTER: Array[String] = ["submit_design", "edit_model"]
+const MOST_TRIES := 3
+
+
+## [param answer], a call's of CHECKED_AFTER, with the check after it when
+## this call stood the subject's first design and it said what the model is
+## (or a try before it drew no picture): its two views and the question,
+## answered with CHECK_TOOL before anything else goes ahead (check_not_yet).
+## The answer as it was otherwise, and with no picture.
+func after_build(answer: Variant) -> Variant:
+	var now: bool = _built_now and check.is_empty()
+	_built_now = false
+	var tries: int = int(check.get("tries", 0))
+	if not now and not (check.has("tries") and tries < MOST_TRIES):
+		return answer
+	if subject.is_empty() or assistant == null or not assistant._outside_standing \
+			or not assistant._outside_designed or assistant.asked_about_selection():
+		return answer
+	check = {"asked": true}
+	var views: Array = await _pictures(2)
+	if views.is_empty():
+		check = {"tries": tries + 1, "error": "no pictures"}
+		print("check reads: no pictures (try %d of %d), nothing said" % [tries + 1, MOST_TRIES])
+		return answer
+	check = {"refused": 0}
+	print("check reads: asked of %s, with %d pictures" % [JSON.stringify(subject), views.size()])
+	var content: Array = [{"type": "text", "text": check_opening(subject)}]
+	for i: int in views.size():
+		content.append({"type": "text", "text": "The %s:" % DesignPick.SAID[DesignPick.VIEWS[i]]})
+		content.append(views[i])
+	content.append({"type": "text", "text": CHECK_ASK % CHECK_TOOL})
+	return Assistant._joined(str(answer), content)
+
+
+static func check_opening(said_is: Dictionary) -> String:
+	var kind: String = str(said_is.get("kind", ""))
+	return ("Before any detail, check that it reads. You said it is %s%s, known by:\n%s\n\n"
+		% [said_is["is"], " (a %s)" % kind if not kind.is_empty() else "",
+			listed(said_is["known_by"])]
+		+ "Below are the two views a person sees first, the corner and the front. Look at "
+		+ "them as someone told nothing about it would: from the pictures alone, saying what "
+		+ "they show, not what you meant each part to be. A feature reads when its outline, "
+		+ "its size against the whole and its place show; not when it is missing, too small, "
+		+ "too big, the wrong shape or hidden.")
+
+
+const CHECK_ASK := ("Answer before any other call: %s, with reads_as (what someone told "
+	+ "nothing would call it at a glance), features (each feature you said, with reads and "
+	+ "what the views show of it) and fixes (for each that does not read, the change that "
+	+ "makes it read, the biggest first: silhouette, proportions and stance before any "
+	+ "detail). Then make them: submit_design again when the silhouette or the proportions "
+	+ "are wrong, edit_model for the rest, then view_model to see that it reads.")
+
+
+## Whether the check waits for its answer.
+func check_waiting() -> bool:
+	return check.has("refused") and not check.has("features") and not check.has("unanswered")
+
+
+## What a call is told while the check waits, as not_yet is for the fresh
+## look: "" when it goes ahead. The answer and a save go ahead; anything
+## else is refused, up to MOST_REFUSED times.
+func check_not_yet(tool: String) -> String:
+	if not check_waiting() or tool in [CHECK_TOOL, "save_model"]:
+		return ""
+	if int(check["refused"]) >= MOST_REFUSED:
+		check["unanswered"] = true
+		print("check reads: never answered; %s goes ahead" % tool)
+		return ""
+	check["refused"] = int(check["refused"]) + 1
+	print("check reads: %s refused, the check unanswered" % tool)
+	return ("Not yet: first answer the check the build asked for. Call %s with reads_as, "
+		% CHECK_TOOL + "features (each feature you said: reads, and what the views show) and "
+		+ "fixes, from the two views alone; then make the fixes.")
+
+
+## The check, answered with CHECK_TOOL: kept ([member check]); the fixes
+## for what does not read are to be made now.
+func check_answered(input: Dictionary) -> String:
+	if not check_waiting():
+		return "Nothing to answer: a new design's first build asks for this, once."
+	var reads_as: String = str(input.get("reads_as", "")).strip_edges()
+	var features: Array[Dictionary] = []
+	var off: int = 0
+	for one: Variant in (input.get("features") as Array if input.get("features") is Array else []):
+		if one is Dictionary and not str((one as Dictionary).get("feature", "")).strip_edges().is_empty():
+			var reads: bool = bool((one as Dictionary).get("reads", false))
+			features.append({"feature": str(one["feature"]).strip_edges(), "reads": reads,
+				"seen": str((one as Dictionary).get("seen", "")).strip_edges()})
+			if not reads:
+				off += 1
+	var fixes: Array[String] = []
+	for fix: Variant in (input.get("fixes") as Array if input.get("fixes") is Array else []):
+		if not str(fix).strip_edges().is_empty():
+			fixes.append(str(fix).strip_edges())
+	if reads_as.is_empty() or features.is_empty():
+		return ("Answer in full: reads_as, and features, each feature you said with reads and "
+			+ "what the views show of it, then fixes.")
+	if off > 0 and fixes.is_empty():
+		return ("Answer in full: %d feature%s do%s not read, so fixes says the change for each, "
+			% [off, "" if off == 1 else "s", "es" if off == 1 else ""]
+			+ "the biggest first.")
+	check = {"refused": check["refused"], "reads_as": reads_as, "features": features,
+		"fixes": fixes}
+	print("check reads: answered (%d refused, %d of %d off): %s" % [check["refused"], off,
+		features.size(), JSON.stringify({"reads_as": reads_as, "fixes": fixes})])
+	if fixes.is_empty():
+		return "Then it reads as it stands: go on to review_model."
+	return ("Now make them, the biggest first: submit_design again when one changes the "
+		+ "silhouette or the proportions, edit_model for the rest, then view_model to see "
+		+ "that each reads, then review_model.")
+
+
+## CHECK_TOOL, as a session is served it; its annotations are
+## CommandSocket.HINTS'.
+static func check_definition() -> Dictionary:
+	return {"name": CHECK_TOOL, "description": ("Answer the check a new design's first "
+		+ "build asks for, from the two views it handed you alone: what the model reads as, "
+		+ "whether each feature you said it is known by reads, and the fixes for those that "
+		+ "do not. Only when a build asks."), "input_schema": CHECK}
 
 
 ## What a whole save of a new design says in place of its close looks, the
@@ -114,7 +360,19 @@ func after_save() -> Variant:
 	# Saved, as next_review would have marked it.
 	assistant._outside_unsaved = false
 	return [{"type": "text", "text": OWN_OPENING}] + shown(subject_of(assistant), views) \
-		+ [{"type": "text", "text": OWN_ASK % TOOL}]
+		+ known_by_said(subject) + [{"type": "text", "text": OWN_ASK % TOOL}]
+
+
+## Before the fresh look's ask, the features the design call said the
+## subject is known by, to be checked in the corner and front views, the two
+## a person sees first: [] when it said none, and the look is as it was.
+static func known_by_said(said_is: Dictionary) -> Array:
+	if said_is.is_empty():
+		return []
+	return [{"type": "text", "text": ("A person knows the subject by:\n%s\nIn reads_as, say "
+		% listed(said_is["known_by"]) + "for each whether the corner view and the front view, "
+		+ "the two a person sees first, show it; the first change goes to one that does not "
+		+ "read.")}]
 
 
 ## The most of the brief the eyes are told, in characters: an idea of the
@@ -236,9 +494,10 @@ static func definition() -> Dictionary:
 		+ "make it read as the subject. Only when a save asks."), "input_schema": SCHEMA}
 
 
-## The design's three pictures as the bench takes them, as content blocks,
-## or [] when they could not be taken.
-func _pictures() -> Array:
+## The design's pictures as the bench takes them, as content blocks, the
+## first [param most] of DesignPick.VIEWS, or [] when they could not be
+## taken.
+func _pictures(most: int = 3) -> Array:
 	if not ModelShot.possible():
 		return []
 	if _shot == null:
@@ -246,12 +505,23 @@ func _pictures() -> Array:
 		_shot.library = assistant.library
 		_shot.give_up_after = 60.0
 		assistant.add_child(_shot)
-	var images: Array[Image] = await DesignPick.pictures(_shot, assistant.world,
-		assistant.scenery, assistant.library)
-	if images.size() < DesignPick.VIEWS.size():
-		return []
+	var images: Array[Image] = []
+	if most >= DesignPick.VIEWS.size():
+		images = await DesignPick.pictures(_shot, assistant.world, assistant.scenery,
+			assistant.library)
+		if images.size() < DesignPick.VIEWS.size():
+			return []
+	else:
+		# The whole-model views alone, in DesignPick's order, given up at the
+		# first one not drawn: on a box whose GPU queue is long each waits up
+		# to LeasedShots.MOST_WAIT_S.
+		for view: String in DesignPick.VIEWS.slice(0, most):
+			var image: Image = await _shot.take(assistant.world, view, assistant.scenery, AABB())
+			if image == null:
+				return []
+			images.append(image)
 	var views: Array = []
-	for image: Image in images:
+	for image: Image in images.slice(0, most):
 		views.append(await _shot.encode(image))
 	return views
 

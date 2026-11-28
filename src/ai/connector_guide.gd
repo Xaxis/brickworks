@@ -79,12 +79,16 @@ whole, and read_guide any section a step names):
  1. Before building: plan_scale with the real thing's size, find_reference \
 for anything that exists, how_real_sets_build_this with the subject: real \
 sets' parts, and the faults found in our own designs of it, to design out.
- 2. submit_design the silhouette first: the main masses, with its \
-assemblies and its features (what the subject is known by, each with where \
-it goes). A hull, a car body or a building is a shape pattern (read_guide \
-"shapes"); a figure or a creature is shaped parts on joints (read_guide \
-"figures"). Pass the person's request, word for word, as brief, and a part \
-count they named as parts.
+ 2. submit_design the silhouette first, saying first what it is (subject: \
+its kind, what it is, and the 3-5 things a person knows it by: silhouette, \
+proportions, stance, signature parts; a name that is a word names a thing \
+to build, never letters to spell, unless the brief asks for lettering): the \
+main masses, with its assemblies and its features (each with where it \
+goes). Once it stands, check_reads each of those things in the two views a \
+person sees first. A hull, a car body or a building is a shape pattern \
+(read_guide "shapes"); a figure or a creature is shaped parts on joints \
+(read_guide "figures"). Pass the person's request, word for word, as brief, \
+and a part count they named as parts.
  3. review_model: fix the silhouette and proportions before any detail.
  4. Each feature: the app lays a real set's piece; settle_feature it.
  5. Each assembly: review_model {"assembly": name}, detailed with \

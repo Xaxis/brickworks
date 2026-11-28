@@ -689,6 +689,29 @@ def test_pair_sees_a_lever_that_wins_every_pair():
     assert given["overall"]["run_sd"] == 50.0
 
 
+def test_pair_names_each_subject_a_lever_makes_surely_worse():
+    from bench import realset
+    # Better on eleven subjects, and on the twelfth every base design beats every lever one.
+    rows = {f"s{n}": _row([f"l1{n}", f"l2{n}"], [f"b1{n}", f"b2{n}"],
+                          {f"l1{n}": 3, f"l2{n}": 2, f"b1{n}": 1, f"b2{n}": 0})
+            for n in range(11)}
+    rows["worse"] = _row(["lw1", "lw2"], ["bw1", "bw2"], {"lw1": 0, "lw2": 1, "bw1": 2, "bw2": 3})
+    row = realset.pair_score(rows, 50.0, {"all": list(rows)}, dims=("overall",))["overall"]["groups"]["all"]
+    assert row["beyond"] == "better", row
+    assert set(row["subject_runs"]) == set(rows)
+    assert row["below"] == ["worse"], row["below"]
+    low, high = row["subject_runs"]["s0"]
+    assert 0 < low < row["per_subject"]["s0"] < high
+    text = realset.pair_report({"lev": "L", "base": "B"}, rows, {"overall": {
+        "run_sd": 50.0, "run_sd_measured": None, "groups": {"all": row}}})
+    assert "below 0 (overall): 1 (worse)" in text
+    # An A/A round makes no subject surely worse.
+    aa = {f"a{n}": _row([f"l1{n}", f"l2{n}"], [f"b1{n}", f"b2{n}"],
+                        dict(zip([f"l1{n}", f"l2{n}", f"b1{n}", f"b2{n}"], [0, 3, 1, 2])))
+          for n in range(6)}
+    assert realset.pair_score(aa, None, {"all": list(aa)}, dims=("overall",))["overall"]["groups"]["all"]["below"] == []
+
+
 def test_pair_counts_only_designs_drawn_faced(tmp_path, monkeypatch):
     import json as _json
     from bench import realset
@@ -706,6 +729,33 @@ def test_pair_counts_only_designs_drawn_faced(tmp_path, monkeypatch):
     got = realset._pair_designs("a1+a2", "2026-11-28", "70127-1")
     assert [k for k, _v, _p in got] == ["a1:2026-11-28:70127-1"], got
     assert got[0][2] == 12
+
+
+def test_the_kept_base_names_every_arm_it_pools_and_the_commit_each_was_made_on():
+    from bench import realset
+    base = realset.kept_base()
+    arms = [one.partition("@")[0] for one in base["label"].split("+")]
+    # Every arm the label pools says the code it was made on, and nothing else is listed.
+    assert sorted(arms) == sorted(base["made_on"]), (arms, base["made_on"])
+    assert base["commit"] in base["made_on"].values()
+    assert base["k"] >= 2 and len(base["subjects"]) == len(set(base["subjects"])) == 24
+    # The designer's paths are paths of this tree, so `kept --since` asks about real files.
+    for path in base["designer_paths"]:
+        assert (ROOT / path).exists(), path
+
+
+def test_pair_reads_the_kept_label_as_the_kept_bases_arms(tmp_path, monkeypatch):
+    import json as _json
+    from bench import realset
+    kept = tmp_path / "kept_base.json"
+    kept.write_text(_json.dumps({"label": "a1@2026-11-20+a2", "commit": "abc", "k": 2}))
+    monkeypatch.setattr(realset, "KEPT_BASE", kept)
+    monkeypatch.setattr(realset, "RESULTS", tmp_path)
+    got = realset._designs("kept", "2026-11-28")
+    assert got == [(tmp_path / "realset-2026-11-20-a1", "judged"),
+                   (tmp_path / "realset-2026-11-28-a2", "judged")], got
+    # Any other label is read as before.
+    assert realset._designs("a3", "2026-11-28") == [(tmp_path / "realset-2026-11-28-a3", "judged")]
 
 
 def test_a_design_is_turned_to_show_what_its_sets_front_view_shows(tmp_path, monkeypatch):

@@ -8870,6 +8870,54 @@ number found nothing), limits 0 of 28 sessions and 0 of 320 verdicts.
 Results: `bench/results/design49-2026-11-28/` (FINDINGS.txt, sources48.txt,
 pair48faced_score.txt, pairaa_score.txt, aa_k.txt).
 
+### Round fifty: the subject named and its first build checked, three designs against a kept base (2026-11-28, design50)
+
+**Why.** design49 showed what a round needs to see a lever: several designs a subject a
+label. This round makes the base once and keeps it, then runs the best lever of rounds
+41-48 at three designs a subject against it.
+
+**The kept base** (`tools/bench/kept_base.json`, `realset pair --label base=kept`).
+pre261's designer, four designs of each of the 24 subjects, faced. 60 were made on
+4c48639c1 (design48/49's arms). The designer's paths changed from there to f61b657dd only
+in whose step a part is stamped with; the tools, knowledge, relay and API are the same
+bytes. 36 more were made this round on f61b657dd. `realset kept --since REF` lists commits
+to the designer's paths since the kept commit: any at all and the base is designed again.
+
+**The lever** (design45, cherry-picked onto pre261). `submit_design` takes the subject
+first: its kind, what it is, and the features it is known by. After the first build on a
+bare baseplate, the corner and front views come back with those features numbered, and
+every other call waits until `check_reads` says which read and what to fix. It was chosen
+because design45 had the biggest lean of rounds 41-48 (+218 on 12) with the sessions doing
+what it asked, and design46, the same without the check, fell to +21.
+
+**Reach.** Every lever session stated its subject. The check was asked and answered in 44
+of 47 finished designs; the other three built with `edit_model` before their first submit,
+so their first build was not on a bare plate.
+
+**Result, interim at 20:15Z** (60 of 72 lever designs judged, 864 verdicts, both orders,
+faced; the final is `pair50_score.txt` when the queued runs end):
+
+| lever (k=2-3) minus kept base (k=4), 24 subjects | ELO | judge's 95% | with-runs 95% | run spread | floor on 24 |
+|---|---|---|---|---|---|
+| overall | +130 | (+66, +163) | (+31, +210) | 221 | 90 |
+| likeness | +127 | (+81, +152) | (+41, +201) | 223 | 80 |
+| colour | +128 | (+77, +149) | (+36, +192) | 213 | 78 |
+| technique | +123 | (+62, +149) | (+18, +200) | 232 | 91 |
+| surface | +65 | (+12, +99) | (-26, +149) | 228 | 87 |
+| buildability | +0 | (-27, +34) | (-72, +75) | 198 | 73 |
+
+No subject's own with-runs interval is below 0. Best: the Lincoln Memorial (21022-1,
++492): every lever design beat every base design, with columns all round, steps and the
+attic block. Worst: the wheel loader (8464-1, -303), where one lever design put a blade
+where the bucket goes.
+
+**Leaks and limits.** 0 tool answers named a held-out set's number in the 98 sessions so
+far; 0 limits. One sign-in failed on a slow database; the session's account was deleted
+by its own opener and the session runs again.
+
+Results: `bench/results/design50-2026-11-28/` (FINDINGS.txt, interim/, pair50_score.txt,
+pictures/, audit50.txt, leak.txt, limits.txt).
+
 ## Against an outside ruler: BrickBench (2026-10-14)
 
 Everything below is our own judge. [BRICKBENCH.md](BRICKBENCH.md) puts the
