@@ -435,6 +435,13 @@ func _edits(name: String, text: String, accept: bool, edit: String) -> void:
 					_builder.select_brick(brick.id, true)
 					if _builder.selection.size() >= 3:
 						break
+			# 10179-1 has no loose part: wrap a whole other sub-assembly.
+			if _builder.selection.is_empty():
+				for other: String in _shell.assemblies.paths():
+					if not other.contains("/") and other != path and not Assemblies.within(path, other):
+						for brick_id: int in _shell.assemblies.ids_under(other):
+							_builder.select_brick(brick_id, true)
+						break
 			done = _shell.assemblies.make("Probe Made")
 		"delete":
 			var gone: String = ""
