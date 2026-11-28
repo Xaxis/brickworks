@@ -265,6 +265,11 @@ func _one_set(name: String) -> void:
 	# was never told the Save ended (recover waited out 600 s on both trees).
 	saved[0] = false
 	saved[1] = false
+	# The frame its file was written in, to tell a long frame of the write
+	# from one before or after it.
+	var wrote_at: Array = []
+	var on_kept: Callable = func(_path: String) -> void: wrote_at.append(meter.frames)
+	_store.kept_save.connect(on_kept)
 	began = Time.get_ticks_msec()
 	save_it.call()
 	meter.tick()
@@ -272,10 +277,14 @@ func _one_set(name: String) -> void:
 		_answer(name)
 		await process_frame
 		meter.tick()
+	_store.kept_save.disconnect(on_kept)
 	await _frames(2)
-	_said(name, "recover", "brought back, a part painted, then Save (%s, %d ms on the clock)"
-		% [saved[1], Time.get_ticks_msec() - began], meter, bool(saved[1]))
 	kept_path = ModelStore.saved_path(_store.title)
+	_said(name, "recover", ("brought back, a part painted, then Save (%s, %d ms on the clock); "
+		+ "written in frame %s, its count the worker's: %s, a BOM: %s")
+		% [saved[1], Time.get_ticks_msec() - began, str(wrote_at),
+			str((_store.get("_counted") as Dictionary).has(kept_path)), str(_store.get("_bom_opened"))],
+		meter, bool(saved[1]))
 	_check("%s: Save after the recovery wrote what Save writes in one go now" % name,
 		_bytes(kept_path) == _store.saved_text().to_utf8_buffer())
 	_kept(name, "recover", _bytes(kept_path))

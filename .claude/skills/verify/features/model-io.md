@@ -25,7 +25,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   is begun once the oldest change not in the file is 8 s old
   (`AUTOSAVE_BEGIN_BY_MS`), so the newest stays under ~16 s old. None lands
   while a Save is made (`Written.saving`), the Save holding every change
-  and the autosave after it saying its name. Save, Save as, Export, a share,
+  and the autosave after it saying its name; one begun before a write of
+  the file or a Save As never lands after it (its `Written.ticket` taken as
+  it begins, `autosave_bytes_probe`'s edit then Save). Save, Save as, Export, a share,
   the challenge's text and the text an open over it keeps take the same
   path (`ModelStore._text_paced`, `says_writing`), each byte for byte what
   it writes in one go; a session's `save_model` is still one go.

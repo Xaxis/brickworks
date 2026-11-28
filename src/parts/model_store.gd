@@ -567,6 +567,15 @@ func _changed_since(got: Dictionary) -> bool:
 func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 		pace: FramePace, still: Callable, write_to: String = "", form: int = MADE_TEXT,
 		patch_or_stop: bool = false) -> Dictionary:
+	# The file's ticket as it begins, with the title it is begun under: a
+	# write of the file or a Save under another name while the snapshot is
+	# taken is newer than all of it. Taken at the moment, a Save As made in
+	# the slices let the old name's autosave land after it (autosave_bytes,
+	# edit then Save; savereview7, save as 1 frame into the making).
+	var file: Written = _written
+	file.lock.lock()
+	var ticket: int = file.ticket
+	file.lock.unlock()
 	var copies: Array = await world.snapshot_paced(pace, still)
 	if copies.is_empty():
 		return {}
@@ -579,10 +588,6 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 		"at": Time.get_ticks_msec(), "title": title_now}
 	var said: Dictionary = world.snapshot_said.duplicate()
 	said["store_ms"] = (Time.get_ticks_usec() - began) / 1000.0
-	var file: Written = _written
-	file.lock.lock()
-	var ticket: int = file.ticket
-	file.lock.unlock()
 	var edits: int = file.edits()
 	# The worker's own file beside the autosave, landed on this thread
 	# ([method _land]): one a making, as one let go may still be writing.
