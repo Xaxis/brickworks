@@ -2242,12 +2242,17 @@ static func _propped(model: Assistant.Model, checker: Assistant, report: Diction
 		source: Grid = null, lift: int = 0) -> Dictionary:
 	report["propped"] = 0
 	report["bonded"] = 0
+	# What the rounds kept laid, by its key (_key_of): never laid again by a
+	# later round. The fox's second round laid its first's tie again for the
+	# joint under it, and its head hung on one stud again.
+	var laid: Dictionary = {}
 	for _round: int in PROP_ROUNDS:
 		var balance: Balance.Report = report.get("balance")
 		if balance == null or balance.over == 0:
 			return report
 		var was: Array[Assistant.Placement] = model.placements.duplicate()
-		var props: Vector2i = _prop(model, checker, balance, source, lift)
+		var made: Dictionary = {}
+		var props: Vector2i = _prop(model, checker, balance, source, lift, laid, made)
 		if props == Vector2i.ZERO:
 			break
 		var after: Dictionary = checker._check(model, true, true, false, false)
@@ -2268,6 +2273,7 @@ static func _propped(model: Assistant.Model, checker: Assistant, report: Diction
 				if not after.has(key):
 					after[key] = report[key]
 			report = after
+			laid.merge(made)
 		else:
 			model.placements = was
 			break
@@ -2337,11 +2343,15 @@ static func _again(later: Dictionary, earlier: Dictionary) -> Dictionary:
 ## model as measured, the parts [param lift] plates over it) is not. How many
 ## parts the props put in (x) and ties (y).
 static func _prop(model: Assistant.Model, checker: Assistant, balance: Balance.Report,
-		source: Grid = null, lift: int = 0) -> Vector2i:
+		source: Grid = null, lift: int = 0, laid: Dictionary = {}, made: Dictionary = {}) -> Vector2i:
 	var before: int = model.placements.size()
 	var ties: int = 0
 	var propped: int = 0
 	var room := Laid.new(model, checker, source, lift)
+	if not laid.is_empty():
+		for n: int in before:
+			if laid.has(_key_of(model.placements[n])):
+				room.fixed[n] = true
 	# Parts on parts by their studs, as Balance reads them.
 	var joined: Dictionary = {}    ## index -> {index: true}
 	for cell: Variant in room.studs:
@@ -2372,7 +2382,7 @@ static func _prop(model: Assistant.Model, checker: Assistant, balance: Balance.R
 		for n: int in model.placements.size():
 			if not piece.has(n):
 				rest[n] = true
-		var made: int = model.placements.size()
+		var size_was: int = model.placements.size()
 		if not piece.is_empty():
 			var tied: int = room.bond(piece.keys(), rest, BOND_TIES)
 			if tied > 0 or piece.size() > 1 and _prop_under(room, piece, rest):
@@ -2382,7 +2392,7 @@ static func _prop(model: Assistant.Model, checker: Assistant, balance: Balance.R
 				# its neck, still hung its muzzle on two studs at 3.1 times
 				# their load, a check later.
 				if tied == 0:
-					propped += model.placements.size() - made
+					propped += model.placements.size() - size_was
 					for n: Variant in piece:
 						done[n] = true
 				continue
@@ -2391,7 +2401,10 @@ static func _prop(model: Assistant.Model, checker: Assistant, balance: Balance.R
 			if n != index:
 				rest[n] = true
 		room.pillar([index], rest, true, 24)
-		propped += model.placements.size() - made
+		propped += model.placements.size() - size_was
+	for n: int in model.placements.size():
+		if (n >= before or room.relaid.has(n)) and not room.dropped.has(n):
+			made[_key_of(model.placements[n])] = true
 	_take_out(model, room.dropped)
 	return Vector2i(propped, ties)
 
@@ -3059,6 +3072,9 @@ class Laid extends RefCounted:
 	## How many pieces the room's parts make by their studs ([method pieces]),
 	## as last counted; -1 not counted since a part went in.
 	var pieces_now: int = -1
+	## The slots a tie lays no course again through: what an earlier round of
+	## ties laid ([method Brickify._propped]).
+	var fixed: Dictionary = {}
 	## The model as measured, and how far a stand lifts the laid parts over
 	## it, plates: a part added to hold or join others goes only where the
 	## model is ([method inside]). Null: anywhere.
@@ -3170,19 +3186,34 @@ class Laid extends RefCounted:
 		return cell.y >= 0 and not owner.has(cell)
 
 	## Whether [param cell] is in the model as measured (its own cells, or
-	## hollowed out of it): where a part added to hold or join others may go.
+	## hollowed out of it), or beside one ([constant OUTLINE]): where a part
+	## added to hold or join others may go.
 	## Smithsonian-2 at 48 studs stood on five 1 x 1 pillars from under its
 	## wings to the ground, which the plane never touches, and a judge looking
 	## at the build named them every time.
 	func inside(cell: Vector3i) -> bool:
 		if source == null:
 			return true
-		var j: int = cell.y - lift
-		if cell.x < 0 or cell.z < 0 or j < 0 or cell.x >= source.across or cell.z >= source.deep \
-				or j >= source.tall:
-			return false
-		var state: int = source.state[source.index(cell.x, j, cell.z)]
-		return state == 1 or state == 3
+		for step: Vector3i in OUTLINE:
+			var x: int = cell.x + step.x
+			var j: int = cell.y - lift + step.y
+			var z: int = cell.z + step.z
+			if x < 0 or z < 0 or j < 0 or x >= source.across or z >= source.deep or j >= source.tall:
+				continue
+			var state: int = source.state[source.index(x, j, z)]
+			if state == 1 or state == 3:
+				return true
+		return false
+
+	## A cell and the six beside, over and under it: the model's outline as
+	## the lattice rounds it, one cell either way ([method inside]). A pillar
+	## down the side of a wall the model stands on is at its outline; one
+	## through the air under a wing, a cell or more from it, is not, as the
+	## bench counts it (brickify_bench's "under"). Kept to the cells
+	## themselves, the objaverse scene at 48 studs left 72 parts more out,
+	## nothing to hold them.
+	const OUTLINE: Array[Vector3i] = [Vector3i.ZERO, Vector3i(1, 0, 0), Vector3i(-1, 0, 0),
+		Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
 
 	## Whether every plate of the column at [param x], [param z] from plate
 	## [param from] up to [param to] (both kept) is [method inside].
@@ -3388,7 +3419,7 @@ class Laid extends RefCounted:
 	## up, here.
 	func _plain_at(index: int) -> bool:
 		if index < 0 or index >= model.placements.size() or dropped.has(index) \
-				or not cells_of.has(index):
+				or fixed.has(index) or not cells_of.has(index):
 			return false
 		var placement: Assistant.Placement = model.placements[index]
 		return placement.face == "up" and plain.has(placement.part) \
