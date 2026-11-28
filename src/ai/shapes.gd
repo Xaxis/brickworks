@@ -3895,10 +3895,12 @@ class Plan extends RefCounted:
 					var was: Vector3i = count.get(c, Vector3i.ZERO)
 					count[c] = was + Vector3i(1, 1 if covered.has(p) else 0,
 						1 if not covered.has(p) and not returned.has(p) else 0)
+				var holed: Dictionary = _holed_cubes(shell, covered, returned)
 				var kept: Array = []
 				for c: Vector3i in shell["cubes"]:
 					var n: Vector3i = count.get(c, Vector3i.ZERO)
-					if n.x > 0 and float(n.y) >= CUBE_KEEPS * n.x and float(n.z) <= CUBE_HOLES * n.x:
+					if n.x > 0 and float(n.y) >= CUBE_KEEPS * n.x and float(n.z) <= CUBE_HOLES * n.x \
+							and not holed.has(c):
 						kept.append(c)
 				if kept.size() == (shell["cubes"] as Array).size():
 					break
@@ -3921,6 +3923,52 @@ class Plan extends RefCounted:
 				for c: Vector3i in list:
 					_why_here([c.x, c.y * CUBE_PLATES + _phase, c.z, "lost"])
 		return out
+
+	## The cubes of [param shell] with a hole in its face a builder would see:
+	## plates of the model's face it took from the core that none of its parts
+	## covers ([param covered]) and the core does not lay again ([param
+	## returned]), touching face, edge or corner, [constant HOLE_PIECE] or more
+	## together. A cube may leave a fifth of its plates (CUBE_HOLES), and
+	## round twenty-three's shells kept up to seven in a row open on the
+	## show face: an armadillo's foot, a toy car's flank a plate high and six
+	## studs long, a figure's bottom row, eight models with holes pre261 did
+	## not have. Plates inside, which no one sees, are as before.
+	func _holed_cubes(shell: Dictionary, covered: Dictionary, returned: Dictionary) -> Dictionary:
+		var open: Dictionary = {}
+		for plate: Variant in shell["cells"]:
+			var p: Vector3i = plate
+			if not covered.has(p) and not returned.has(p) and shows(Vector2i(p.x, p.z), p.y):
+				open[p] = true
+		var out: Dictionary = {}
+		if open.size() < HOLE_PIECE:
+			return out
+		var seen: Dictionary = {}
+		for start: Variant in open:
+			if seen.has(start):
+				continue
+			var piece: Array = [start]
+			seen[start] = true
+			var at_: int = 0
+			while at_ < piece.size():
+				var p: Vector3i = piece[at_]
+				at_ += 1
+				for dx: int in [-1, 0, 1]:
+					for dy: int in [-1, 0, 1]:
+						for dz: int in [-1, 0, 1]:
+							var q := p + Vector3i(dx, dy, dz)
+							if open.has(q) and not seen.has(q):
+								seen[q] = true
+								piece.append(q)
+			if piece.size() < HOLE_PIECE:
+				continue
+			for q: Vector3i in piece:
+				out[Vector3i(floori((q.x - _shift.x) / float(CUBE_STUDS)),
+					floori((q.y - _phase) / float(CUBE_PLATES)), floori((q.z - _shift.y) / float(CUBE_STUDS)))] = true
+		return out
+
+	## Plates of a shell's face left open together that refuse the cubes they
+	## are in (_holed_cubes): the bench's outline counts a hole of four.
+	const HOLE_PIECE := 4
 
 	## The plates of [param shell]'s cubes in a row of a lane where none of its
 	## parts is, given back to the core, which lays them upright: left out, a
