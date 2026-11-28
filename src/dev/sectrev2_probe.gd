@@ -85,6 +85,16 @@ func _run() -> void:
 		await _clip("nested_own", nested_own, false)
 		await _clip("21016-1", m21016, true)
 		await _clip("10179-1", m10179, true)
+	if phases.has("cars"):
+		# Which of two copies of one definition out writes the lights moved:
+		# each alone, then both.
+		for chosen: Array in [["Car#1"], ["Car#2"], ["Car#1", "Car#2"], ["Car#2", "Car#1"]]:
+			await _these("cf3_cars", cars, false, chosen, false)
+	if phases.has("order"):
+		# Two sections out, put back in the order they came out, and in the
+		# other order.
+		await _these("21016-1", m21016, true, ["Base#1", "Middle#1"], false)
+		await _these("21016-1", m21016, true, ["Base#1", "Middle#1"], true)
 	if phases.has("cost"):
 		await _cost("orthanc", _read("res://models/orthanc.ldr"))
 	print("")
@@ -295,6 +305,41 @@ func _many(name: String, text: String, accept: bool, count: int, nested: bool) -
 	var back: Dictionary = await _collect(tag + "_back")
 	for key: String in out:
 		_same("%s: %s while out is the same with it put back" % [tag, key], back[key], out[key])
+
+
+## [param paths] broken out in that order; the Save and the autosave while
+## out against them put back, last out first with [param reverse].
+func _these(name: String, text: String, accept: bool, paths: Array, reverse: bool) -> void:
+	var tag: String = "%s_%s%s" % [name, "+".join(paths), "_reversed" if reverse else ""]
+	print("\nthese: %s" % tag)
+	await _open(text, name, accept)
+	for path: String in paths:
+		var said: Dictionary = _sections.break_out(path)
+		_check("%s: %s broke out (%s)" % [tag, path, said.get("words", "")], bool(said.get("ok", false)))
+	await _edited()
+	for path: String in _world.broken_out:
+		print("    %s out by %s" % [path, (_world.broken_out[path] as Dictionary).get("offset")])
+	var homes: Dictionary = _homes()
+	var out_steps: String = _store.to_text(_store.title, true)
+	var out_auto: String = _store.to_text(_store.title)
+	var keys: Array = _world.broken_out.keys()
+	if reverse:
+		keys.reverse()
+	var refused: String = ""
+	for kept: String in keys:
+		var said: Dictionary = _sections.put_back(kept)
+		if not bool(said.get("ok", false)):
+			refused += "%s: %s; " % [kept, said.get("words", "")]
+	_check("%s: every section put back (%s)" % [tag, refused], refused.is_empty())
+	await _edited()
+	_check("%s: put back, every part where it was written (%d not)" % [tag, _off_home(homes)],
+		_off_home(homes) == 0)
+	_same("%s: the Save while out is the Save put back" % tag, _store.to_text(_store.title, true), out_steps)
+	_same("%s: the autosave while out is the autosave put back" % tag, _store.to_text(_store.title), out_auto)
+	var original: String = _store.to_text(_store.title, true)
+	_check("%s: (the Save put back keeps the file's lines: %s)" % [tag, original.contains(
+		"\"at\":[0,-60,0]") or not name.begins_with("cf3")], original.contains("\"at\":[0,-60,0]")
+		or not name.begins_with("cf3"))
 
 
 # -- an edit while it is out ---------------------------------------------------------
