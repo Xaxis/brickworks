@@ -5807,6 +5807,15 @@ two pairs), the armadillo (1.29x) and the truck (1.30x) take longer than
 lacks, and the sphere bridges 51.5% of its seams against a bar of 51.9%,
 all three as the twenty-fourth round left them.**
 
+**Shipped by the lead's call (2026-11-28).** The bars said NO-GO, but the
+lead looked at the pictures beside `pre261`'s and merged the arm (`c4`,
+`06070999`): the judge's 0.812 is clear of the A/A, Smithsonian-2 stands
+with no pillars under its wings, the truck keeps one dark green windscreen
+and both mirrors, and nothing is propped from outside the model. The fox's
+5 of 16 is the per-model noise its renders show (the twenty-fourth round's
+`b2` fox, 919 to 1,744 pixels apart, got 9). The time, the outline's seven
+and the sphere seams are the twenty-sixth round's (`snot26`).
+
 #### What was found
 
 - **The bench never counted a part outside the model.** It does now
