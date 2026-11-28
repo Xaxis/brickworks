@@ -189,6 +189,10 @@ func _size(mesh: MeshFile, up: String, studs: int, dir: String, slug: String,
 			info["lost_regions"] = ((report.get("lost", {}) as Dictionary).get("regions", []) as Array).size()
 			info["said"] = Brickify.said(result)
 			info["cubes"] = Shapes.last.get("cubes", {})
+			# How many times the lay was laid again with cubes refused, and the
+			# plates refused at the end (Shapes.lay).
+			info["relays"] = int(Shapes.last.get("relays", 0))
+			info["refused_plates"] = int(Shapes.last.get("refused", 0))
 			# Which cubes faced out, and which were laid on their side: where
 			# a steep face not turned lies (brickify_bench.py faces).
 			# Each [x / 2, its foot plate, z / 2], and the way it faces.

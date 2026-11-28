@@ -71,7 +71,7 @@ const MOST_CELLS := 160000
 
 ## How many times a sculpt is laid again with the cubes beside what it cut
 ## off refused (Shapes.lay), each time only the region about them.
-const RELAYS := 3
+const RELAYS := 2
 
 ## Which way is out, by quarter turn: a slope at rot 0 descends towards +z.
 const OUT: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1),
@@ -4493,14 +4493,20 @@ class Plan extends RefCounted:
 			if piece.size() > CUT_OFF:
 				continue
 			var near: Dictionary = {}
+			var beside: bool = false
 			for n: int in piece:
 				for p: Vector3i in plates_of(made[n]):
 					(out["apart"] as Dictionary)[p] = true
+					near[p] = true
 					for step: Vector3i in SIX:
-						if shelled.has(p + step):
-							near[p + step] = true
-			if near.is_empty():
+						near[p + step] = true
+						beside = beside or shelled.has(p + step)
+			if not beside:
 				continue
+			# Its own plates and every plate beside them, not only the shells'
+			# beside it: a cube of the next cut that would take them is refused
+			# with the cubes that cut it off, or the next lay cuts it off again
+			# from the other side (the truck's mirror, round twenty-two).
 			(out["refuse"] as Dictionary).merge(near)
 			out["parts"] = int(out["parts"]) + piece.size()
 		return out
