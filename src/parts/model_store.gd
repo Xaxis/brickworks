@@ -47,6 +47,18 @@ const AUTOSAVE_DELAY_MS := 2500
 ## two runs at once raced each other for the one file.
 var keeps: bool = true
 
+## Whether the model on the baseplate is nobody's to keep (Main.car_untouched:
+## the example car a first visit is shown, untouched), asked before the
+## autosave writes. Written, a signed-in first visit's car came back at the
+## next start as the person's model, unsaved, and Simple kept it on its wide
+## plate on every visit after (simplesave F1, 2026-11-28). Left due, not
+## dropped: written the moment anybody touches it.
+var unkept: Callable = Callable()
+## That car's file (Main.SAMPLE_MODEL), or "": an autosave that is it byte for
+## byte, as builds before simplestart2 wrote it, brings nothing back, and the
+## start goes on as a first visit's ([method _autosaved]).
+var first_visit_example: String = ""
+
 ## Whether this run may write a model anywhere at all. False only for a
 ## model shared by link and opened to look at (/app?view=<id>): somebody
 ## else's model, in a browser that may hold the visitor's own. The
@@ -330,6 +342,8 @@ func tick() -> void:
 		return
 	if Time.get_ticks_msec() - _dirty_at < AUTOSAVE_DELAY_MS:
 		return
+	if _unkept_now():
+		return
 	_pending = false
 	# A model short of parts is written too, and loses none of them: what
 	# has not arrived, could not be fetched or is not in the catalogue goes
@@ -404,8 +418,8 @@ func write_now() -> String:
 	# A change made this frame, before the watch has had its turn.
 	_hear()
 	# One being made a slice at a time is not written yet: written now, and
-	# the one going let go.
-	if _pending or _autosaving:
+	# the one going let go. Nobody's model is never written ([member unkept]).
+	if (_pending or _autosaving) and not _unkept_now():
 		_pending = false
 		_autosaving = false
 		_autosaves += 1
@@ -428,7 +442,12 @@ func write_soon() -> void:
 ## way into the browser's storage is [method stored]'s), or is never written
 ## by this run.
 func written() -> bool:
-	return not keeps or read_only or (not _pending and not _autosaving and not laying)
+	return not keeps or read_only or _unkept_now() or (not _pending and not _autosaving and not laying)
+
+
+## Whether the model on the baseplate is nobody's to keep now ([member unkept]).
+func _unkept_now() -> bool:
+	return unkept.is_valid() and bool(unkept.call())
 
 
 ## Restore the working model from the last session, if there is one. How
@@ -461,13 +480,22 @@ func restore_fetched() -> int:
 ## name ([member left_empty]). One whose model places nothing, with a
 ## sub-model the file keeps that nothing places (its last copy taken off,
 ## kt5check F5), is opened, so the next save keeps that too
-## ([method _restored]).
+## ([method _restored]). "" for the first visit's car as it ships, byte for
+## byte ([member first_visit_example]): nobody's model, which builds before
+## simplestart2 wrote there once the store listened (a signed-in first visit),
+## and which came back as the person's, unsaved, not an example (simplesave
+## F1). The start then goes on as a first visit's: the model saved last, the
+## bare baseplate of a signed-in start, or the car again, untouched.
 func _autosaved() -> String:
 	unrestored = ""
 	left_empty = false
 	var path: String = autosave()
-	var text: String = LdrModel.text_of(FileAccess.get_file_as_bytes(path)) \
-		if FileAccess.file_exists(path) else ""
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path) \
+		if FileAccess.file_exists(path) else PackedByteArray()
+	if not bytes.is_empty() and not first_visit_example.is_empty() \
+			and bytes == FileAccess.get_file_as_bytes(first_visit_example):
+		return ""
+	var text: String = LdrModel.text_of(bytes) if FileAccess.file_exists(path) else ""
 	if text.is_empty() or LdrModel.placing_at(text) >= 0:
 		return text
 	var name: String = title_in(text, "")
@@ -1128,6 +1156,16 @@ var _opened_parts: int = 0
 ## arrives.
 func _parts_with_awaited() -> int:
 	return world.brick_count() - scenery.size() + awaited.size()
+
+
+## Whether the model on the baseplate is an example as it ships, opened from
+## its file with nothing done to it or about it since: nothing to undo or
+## redo, the name it came with, no view, light or program kept and nothing
+## lifted ([method has_unsaved_work]), and laid whole. What Main.car_untouched
+## asks of the first visit's car.
+func as_shipped() -> bool:
+	return example and title == _kept_name and not laying and builder != null \
+		and builder.history_depth() == 0 and builder._redo.is_empty() and not has_unsaved_work()
 
 
 ## Whether starting a new model would lose anything: bricks that are not
