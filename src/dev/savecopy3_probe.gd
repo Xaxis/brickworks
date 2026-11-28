@@ -320,7 +320,7 @@ func _open(name: String, path: String) -> bool:
 		var bricks: int = 0
 		for x: int in 45:
 			for z: int in 45:
-				var at := Transform3D(Basis.IDENTITY, Vector3(x * 40, 24, z * 80))
+				var at := Transform3D(Basis.IDENTITY, Vector3(x * 80, 24, z * 80))
 				var brick_id: int = _world.add_brick("3001", [4, 14, 1, 2][(x + z) % 4], at)
 				if brick_id != 0:
 					_builder.register(brick_id, "3001", at)
