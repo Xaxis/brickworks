@@ -1995,35 +1995,45 @@ static func build(mesh: MeshFile, options: Options, checker: Assistant,
 	# lay in plates alone, the fox's neck at 48 studs held, but left 0.6% of
 	# the fox in no part and 20 more cells of its face showing (round
 	# twenty-two).
+	# Laid again so twice at most, the second time from the first's lay, with
+	# what it refused and the joints it left: Smithsonian-2 at 48 studs went
+	# from four such joints to one.
 	var relaid: bool = false
-	if options.snot and options.smooth and balance != null and balance.over > 0:
-		var near: Array[Vector3i] = _past_load_by_shells(model, checker, balance, lift)
-		if not near.is_empty() and not _stopping(progress):
-			var t5: int = Time.get_ticks_msec()
-			var first: Dictionary = Shapes.last
-			var other: Dictionary = _refused_about(near, shape, report, grid, options, checker,
-				progress, mesh.name, lift)
-			var weighed: Balance.Report = other.get("report", {}).get("balance")
-			var better: bool = weighed != null and weighed.over < balance.over \
-				and float(other["report"]["coverage"]) >= float(report["coverage"]) - 0.005
-			times["check.refused"] = Time.get_ticks_msec() - t5
-			times["check"] = int(times["check"]) + int(times["check.refused"])
-			# What the lay again came to, kept or not, for the bench to say.
-			var tried := {"near": near.size(), "over_before": balance.over,
-				"over": weighed.over if weighed != null else -1,
-				"coverage_before": float(report["coverage"]),
-				"coverage": float(other["report"]["coverage"]) if other.has("report") else -1.0,
-				"kept": better}
-			if better:
-				out["model"] = other["model"]
-				out["report"] = other["report"]
-				report = out["report"]
-				relaid = true
-			else:
-				# The cubes the bench reads (Shapes.last's "cubes_kept") are the
-				# build kept.
-				Shapes.last = first
-			report["refused_about"] = tried
+	var tried: Array = []
+	var t5: int = Time.get_ticks_msec()
+	for _again: int in 2:
+		if not (options.snot and options.smooth and balance != null and balance.over > 0) \
+				or _stopping(progress):
+			break
+		var near: Array[Vector3i] = _past_load_by_shells(out["model"], checker, balance, lift)
+		if near.is_empty():
+			break
+		var first: Dictionary = Shapes.last
+		var other: Dictionary = _refused_about(near, shape, report, grid, options, checker,
+			progress, mesh.name, lift)
+		var weighed: Balance.Report = other.get("report", {}).get("balance")
+		var better: bool = weighed != null and weighed.over < balance.over \
+			and float(other["report"]["coverage"]) >= float(report["coverage"]) - 0.005
+		# What the lay again came to, kept or not, for the bench to say.
+		tried.append({"near": near.size(), "over_before": balance.over,
+			"over": weighed.over if weighed != null else -1,
+			"coverage_before": float(report["coverage"]),
+			"coverage": float(other["report"]["coverage"]) if other.has("report") else -1.0,
+			"kept": better})
+		if not better:
+			# The cubes the bench reads (Shapes.last's "cubes_kept") are the
+			# build kept, and so is the lay laid again from.
+			Shapes.last = first
+			break
+		out["model"] = other["model"]
+		out["report"] = other["report"]
+		report = out["report"]
+		balance = weighed
+		relaid = true
+	if not tried.is_empty():
+		times["check.refused"] = Time.get_ticks_msec() - t5
+		times["check"] = int(times["check"]) + int(times["check.refused"])
+		report["refused_about"] = tried
 	# The lay itself, kept for that, let go.
 	Shapes.last.erase("plan")
 	# A bonded core is kept only if it keeps as much of the model. Where the
@@ -2170,8 +2180,13 @@ static func _refused_about(near: Array[Vector3i], shape: Dictionary, report: Dic
 		stand["lift"] = lift
 	var checked: Dictionary = _propped(again, checker, mend(again, checker, progress))
 	recoloured += made_colours(again, options, checker.library)
-	var out: Dictionary = _again(checked, report)
-	out["propped"] = int(report.get("propped", 0)) + int(checked["propped"])
+	# A model of its own, not the first mended again: what the first's mend
+	# left out or mended is not this one's (counted twice, the fox at 48 studs
+	# said the same 8 parts left out twice). Only the time of both checks.
+	var out: Dictionary = checked
+	out["checks"] = int(checked.get("checks", 0)) + int(report.get("checks", 0))
+	out["checks_ms"] = int(checked.get("checks_ms", 0)) + int(report.get("checks_ms", 0))
+	out["left_out"] = grid.left_out + (checked.get("left_out", []) as Array)
 	out["recoloured"] = recoloured
 	out["stand"] = stand
 	for key: String in ["joined", "thin"]:

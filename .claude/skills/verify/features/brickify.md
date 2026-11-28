@@ -119,18 +119,26 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   that leaves given to the stitch (since the eleventh round none of it
   taken out before the stitch), and what the stitch leaves apart taken out
   before the check (`Plan.cut_off`, `Shapes.last["cut_off"]`), but first,
-  since the twenty-second round, the model laid again once with every shell
-  beside such a piece given back before the core is laid
-  (`Plan.beside_cut_off`, `Plan.give_back`, `Shapes.last["cubes"]["beside"]`;
-  the avocado's skin column and the milk truck's right mirror; what the cubes
+  since the twenty-third round, what turns decided before the lay that is
+  kept: every cube of every cut with a plate in or beside such a piece (of
+  two parts or more; a cap alone is taken out as before) refused and the
+  model laid again, only the region about what changed anew, at most
+  `Shapes.RELAYS` times and kept unless it cuts more off (`Plan.apart_beside`,
+  `Plan.refused`, `Plan._cube_refused`, `Plan.keep_from`;
+  `Shapes.last["relays"]`, `"refused"`; the avocado's skin column and the
+  milk truck's right mirror; never a shell given back after the lay, which
+  showed core colour on the face in the twenty-second round); what the cubes
   came to in `Shapes.last["cubes"]`; what the shells took, gave back and cut
   off in `Shapes.last["shelled"]`, `"given_back"`, `"cut_cells"`,
-  `"shell_frames"`); a side-stud brick never
+  `"shell_frames"`); an edge part (`Plan._wedged`) laid only in a colour it
+  is made in, so no shown part is recoloured to the nearest made colour after
+  (the armadillo's dark grey, Bob's tan); a side-stud brick never
   plain to the stitch (`Plan._plain`); a stud joint past its working load
-  left after the props, beside a shell, has the cubes about it and what it
-  hangs from laid again upright in the build itself, as a wall is patched
-  (`_past_load_by_shells`, `_upright_about`), and the build with fewer such
-  joints kept;
+  left after the props, beside a shell, has the cubes about it refused in the
+  lay itself and the model laid again from that lay (`Shapes.last["plan"]`,
+  the pattern's `"_prior"` and `"refused"`; `_past_load_by_shells`,
+  `_refused_about`, the report's `"refused_about"`), and the build with
+  fewer such joints kept;
   the rays across cast only through cubes facing that way; a build that
   leaves a region out laid again unbonded and by the flag with its sides
   upright, two lays at most as on `main`; one colour asked for keeps its

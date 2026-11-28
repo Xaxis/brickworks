@@ -4499,15 +4499,24 @@ class Plan extends RefCounted:
 				continue
 			var near: Dictionary = {}
 			var beside: bool = false
+			var low: int = 1 << 30
+			var high: int = -(1 << 30)
 			for n: int in piece:
 				for p: Vector3i in plates_of(made[n]):
-					(out["apart"] as Dictionary)[p] = true
 					near[p] = true
+					low = mini(low, p.y)
+					high = maxi(high, p.y)
 					for step: Vector3i in SIX:
 						near[p + step] = true
 						beside = beside or shelled.has(p + step)
-			if not beside:
+			# Nor a cap two plates thick or less, a plate and a tile on it: the
+			# fox's at 48 studs, between its neck's shells, refused, laid it again
+			# twice and turned 81 cubes where pre261 turns 104.
+			if not beside or high - low < 2:
 				continue
+			for n: int in piece:
+				for p: Vector3i in plates_of(made[n]):
+					(out["apart"] as Dictionary)[p] = true
 			# Its own plates and every plate beside them, not only the shells'
 			# beside it: a cube of the next cut that would take them is refused
 			# with the cubes that cut it off, or the next lay cuts it off again
