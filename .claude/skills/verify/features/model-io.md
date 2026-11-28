@@ -9,7 +9,27 @@ Whether what you built is still there tomorrow, and still means the same thing.
 - `save and reopen`: the app writes what is on the baseplate to `user://` and
   restores it on start-up — bricks, colours, orientations, sections and the
   camera. Written 2.5 s after a change settles, and as the app closes, so an
-  edit made just before is kept (view's `quitting cleanly`, `quit_probe`). The Open list counts a model as the app does once it is open
+  edit made just before is kept (view's `quitting cleanly`, `quit_probe`).
+  A model of 300 parts or more is written from a snapshot (savecopy3,
+  2026-11-28): the main thread copies it a 4 ms slice a frame
+  (`BrickWorld.snapshot_paced`, then only the parts journaled as changed
+  while it copied), copies the store's own tables at that moment
+  (`ModelStore._snapshot_store`), and a worker makes the whole text from
+  that copy alone (`ModelStore._made_on_worker`) and, for the autosave,
+  writes it there. An edit after the moment is the next autosave's; the
+  text is not written over an edit made after it unless the oldest change
+  not in the file is 8 s old (`AUTOSAVE_BEGIN_BY_MS`), so a person who keeps
+  building has one at least every ~12 s. Save, Save as, Export, a share,
+  the challenge's text and the text an open over it keeps take the same
+  path (`ModelStore._text_paced`, `says_writing`), each byte for byte what
+  it writes in one go; a session's `save_model` is still one go.
+  **Check:** `tools/probe.sh savecopy3_probe -- --sc3-sets=orthanc,10194-1,grid --sc3-judge`
+  (each path's file, and no frame over 50 ms of the main thread's CPU;
+  `--sc3-keep=DIR` keeps the files to compare with a checkout from before,
+  bench/results/savecopy3-2026-11-28/hpair.sh), `autosave_bytes_probe`,
+  `savereview7_probe` and `savereview8_probe` (the autosave as edits keep
+  coming: `--sr8-mode=steady --sr8-long=50` names each frame over 50 ms with
+  its CPU time). The Open list counts a model as the app does once it is open
   (`ModelStore.count_in`): each copy of a sub-model as its parts, a made part as
   one. It counted a sub-model's reference as a brick, "My House — 14 bricks" of
   a house the app called 13; `store_probe` checks both against what opens.

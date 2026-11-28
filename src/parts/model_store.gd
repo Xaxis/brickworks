@@ -679,12 +679,18 @@ func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, fo
 				% [title_now, _count_bricks(path)]
 				+ "Clear the baseplate first if it is meant to be empty.")
 		else:
-			var written: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+			# Written beside it and moved over it whole (as PartForge does):
+			# the main thread, and anything else reading it, goes on while a
+			# worker writes, and never meets it emptied or half written.
+			var written: FileAccess = FileAccess.open(path + ".part", FileAccess.WRITE)
 			if written != null:
 				written.store_buffer(bytes)
 				written.close()
-				file.ticket += 1
-				out["wrote"] = bytes.size()
+				if DirAccess.rename_absolute(path + ".part", path) == OK:
+					file.ticket += 1
+					out["wrote"] = bytes.size()
+				else:
+					DirAccess.remove_absolute(path + ".part")
 	file.lock.unlock()
 	return out
 
