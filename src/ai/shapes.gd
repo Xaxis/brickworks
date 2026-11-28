@@ -3895,7 +3895,7 @@ class Plan extends RefCounted:
 					var was: Vector3i = count.get(c, Vector3i.ZERO)
 					count[c] = was + Vector3i(1, 1 if covered.has(p) else 0,
 						1 if not covered.has(p) and not returned.has(p) else 0)
-				var holed: Dictionary = _holed_cubes(shell, covered, returned)
+				var holed: Dictionary = _holed_cubes(shell, shell.get("seen_at", covered), returned)
 				var kept: Array = []
 				for c: Vector3i in shell["cubes"]:
 					var n: Vector3i = count.get(c, Vector3i.ZERO)
@@ -3926,13 +3926,15 @@ class Plan extends RefCounted:
 
 	## The cubes of [param shell] with a hole in its face a builder would see:
 	## plates of the model's face it took from the core that none of its parts
-	## covers ([param covered]) and the core does not lay again ([param
-	## returned]), touching face, edge or corner, [constant HOLE_PIECE] or more
-	## together. A cube may leave a fifth of its plates (CUBE_HOLES), and
-	## round twenty-three's shells kept up to seven in a row open on the
-	## show face: an armadillo's foot, a toy car's flank a plate high and six
-	## studs long, a figure's bottom row, eight models with holes pre261 did
-	## not have. Plates inside, which no one sees, are as before.
+	## covers as one sees it ([param covered], lay_shell's "seen_at") and the
+	## core does not lay again ([param returned]), touching face, edge or
+	## corner, [constant HOLE_PIECE] or more together. A cube may leave a fifth
+	## of its plates (CUBE_HOLES), and round twenty-three's shells kept up to
+	## seven in a row open on the show face: an armadillo's foot, a toy car's
+	## flank a plate high and six studs long (its top row ended half a plate
+	## into the flank's top plate), a figure's bottom row, eight models with
+	## holes pre261 did not have. Plates inside, which no one sees, are as
+	## before.
 	func _holed_cubes(shell: Dictionary, covered: Dictionary, returned: Dictionary) -> Dictionary:
 		var open: Dictionary = {}
 		for plate: Variant in shell["cells"]:
@@ -3969,6 +3971,11 @@ class Plan extends RefCounted:
 	## Plates of a shell's face left open together that refuse the cubes they
 	## are in (_holed_cubes): the bench's outline counts a hole of four.
 	const HOLE_PIECE := 4
+
+	## How far short of a row's edge a plate's middle must lie for the row to
+	## be seen covering it, in plates: the bench's show face reads a part as
+	## over a plate where its box holds the plate's middle 3.9 LDU inside.
+	const SEEN_EDGE := 0.4875
 
 	## The plates of [param shell]'s cubes in a row of a lane where none of its
 	## parts is, given back to the core, which lays them upright: left out, a
@@ -4939,6 +4946,7 @@ class Plan extends RefCounted:
 					again.made = (cached["made"] as Array).duplicate(true)
 					shell["covered"] = cached["share"]
 					shell["covered_at"] = (cached["covered"] as Dictionary).duplicate()
+					shell["seen_at"] = (cached["seen"] as Dictionary).duplicate()
 					shell["_sub"] = again
 					shell["_held"] = held_here.duplicate()
 					shell["_laid"] = cached["laid"]
@@ -4971,6 +4979,11 @@ class Plan extends RefCounted:
 			sub.made.append_array(face_parts)
 			# How much of what it took out of the core its kept parts cover.
 			var covered: Dictionary = {}
+			# And those whose middle a row holds, short of its edge by a half
+			# plate, as one looking at it sees a plate covered (_holed_cubes):
+			# a row is two and a half plates, and a plate it reaches only half
+			# into, at a turned side's top or foot, shows a gap a plate long.
+			var seen: Dictionary = {}
 			for one: Dictionary in sub.made:
 				for cell: Vector2i in one.get("_cells", []):
 					for v: int in int(one.get("_h", 1)):
@@ -4980,13 +4993,17 @@ class Plan extends RefCounted:
 							var key := Vector3i(floori(p.x), j_, floori(p.z))
 							if mine.has(key):
 								covered[key] = true
+								if j_ + 0.5 >= row - 0.001 and j_ + 0.5 <= row + Shapes.PLATES_PER_STUD - SEEN_EDGE:
+									seen[key] = true
 			shell["covered"] = float(covered.size()) / float(maxi(1, mine.size()))
 			shell["covered_at"] = covered
+			shell["seen_at"] = seen
 			if not memo_key.is_empty():
 				if not trials.has(memo_hash):
 					trials[memo_hash] = []
 				(trials[memo_hash] as Array).append([memo_key, {"sub": sub, "made": sub.made.duplicate(true),
-					"laid": laid, "covered": covered.duplicate(), "share": shell["covered"]}])
+					"laid": laid, "covered": covered.duplicate(), "share": shell["covered"],
+					"seen": seen.duplicate()}])
 			if trial:
 				# Kept for the lay after the core's, where the same side studs hold it.
 				shell["_sub"] = sub
