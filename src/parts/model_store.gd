@@ -144,17 +144,24 @@ class Entry extends RefCounted:
 ## ([method _held_placements], BrickWorld.held).
 var world: BrickWorld:
 	set(value):
+		if world != null and world.cleared.is_connected(_model_left):
+			world.cleared.disconnect(_model_left)
 		world = value
 		if value != null:
 			value.held = _held_placements
 			value.names_held = names_held
+			# A snapshot store writes no autosave of its own.
+			if not _is_snapshot:
+				value.cleared.connect(_model_left)
 var library: PartLibrary
 ## A copy and a paste bring what a copy holds that is not on the baseplate
 ## ([method _held_carried], [method _held_put]).
 var builder: Builder:
 	set(value):
 		builder = value
-		if value != null:
+		# A snapshot store reads the builder's covers on a worker and hooks
+		# nothing into it ([method _snapshot_store]).
+		if value != null and not _is_snapshot:
 			value.held_carry = _held_carried
 			value.held_put = _held_put
 			value.held_follow = _held_follow
@@ -211,7 +218,11 @@ func _init() -> void:
 func touch() -> void:
 	_dirty_at = Time.get_ticks_msec()
 	_pending = true
+	_written.edited()
 	_autosave_is_model = false
+	_land_held()
+	if _unwritten_at < 0:
+		_unwritten_at = _dirty_at
 	# Whatever marks the model changed moves the moment an unedited save
 	# writes its file at (_kept_now), but the open's own follow-ups
 	# (as_opened).
@@ -328,7 +339,17 @@ func tick() -> void:
 	_hear()
 	if not _pending or not keeps:
 		return
-	if Time.get_ticks_msec() - _dirty_at < AUTOSAVE_DELAY_MS:
+	var small: bool = world.brick_count() - scenery.size() < PACED_FROM and not paced_always
+	# Settled; or, a big model, changed for so long without a landed autosave
+	# that it is made now from a snapshot of the model as it is, the person
+	# going on. Waiting for 2.5 s of calm, steady building kept none at all.
+	var now: int = Time.get_ticks_msec()
+	if now - _dirty_at < AUTOSAVE_DELAY_MS and (small or _unwritten_at < 0
+			or now - _unwritten_at < AUTOSAVE_BEGIN_BY_MS):
+		return
+	# One made at a time: the next once this one has landed; and none
+	# while a Save is made, which writes it all and the autosave after it.
+	if (_autosaving or _written.saving > 0) and not small:
 		return
 	_pending = false
 	# A model short of parts is written too, and loses none of them: what
@@ -343,10 +364,11 @@ func tick() -> void:
 	# model while others build in it (Together sets [member paced_always]):
 	# their changes keep coming, and each written in one frame held both
 	# sides' windows for that frame after every change.
-	if world.brick_count() - scenery.size() < PACED_FROM and not paced_always:
+	if small:
 		var began: int = Time.get_ticks_usec()
 		_autosave_is_model = _write(autosave(), title)
 		last_write_ms = (Time.get_ticks_usec() - began) / 1000.0
+		_unwritten_at = -1
 		return
 	_autosave_paced()
 
@@ -355,41 +377,512 @@ func tick() -> void:
 ## a session is live). And how long the last autosave held its frame, in ms.
 var paced_always: bool = false
 var last_write_ms: float = 0.0
+## When the oldest change no autosave has landed with was made (ms), -1 for
+## none: a big model's autosave is begun this long after it whatever the
+## person does ([constant AUTOSAVE_BEGIN_BY_MS]).
+var _unwritten_at: int = -1
+## A big model changed this long (ms) with no autosave landed has one made
+## from a snapshot of it as it is, edits going on. With the snapshot and the
+## text made on a worker (seconds on Orthanc at load), the newest autosave of
+## someone building steadily stays well under 20 s old.
+const AUTOSAVE_BEGIN_BY_MS := 8000
 
 
-## The working model's text made a slice at a time, then written in a frame
-## of its own: made and written in one, it was a frame of 512 ms in a browser
-## after Brick Art laid 1,327 parts (progress_check, 2026-10-15). Not written
-## when the model changed again meanwhile: the autosave after that writes it.
+## The working model written from a snapshot of it ([method _snapshot_text]):
+## taken a 4 ms slice a frame, its text made and written on a worker, so no
+## frame holds more than a slice of it whatever the model's size. Its text
+## made in one go on the main thread was a frame of 512 ms in a browser after
+## Brick Art laid 1,327 parts (progress_check, 2026-10-15), and of 1 to 1.5 s
+## for Orthanc on the desktop (savereview8).
+##
+## What is written is the model at the snapshot's moment, moved over the
+## file on this thread between frames ([method _land]). Edited after it, it
+## is held, not written: a file of the model before one act is never written
+## after it, and the next autosave, once the act settles, has it. The person
+## going on building, it lands at their next edit ([member _held]), the edits
+## since the next autosave's. Dropped at any edit before its end, a person
+## who kept building got none (savereview7 F1, savereview8 F1); written
+## whatever came after once the oldest change was 8 s old, a file of the
+## model before an undo, a restep or a paint landed after it (savecopy3).
 func _autosave_paced() -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	if tree == null:
+	if tree == null or read_only:
 		_autosave_is_model = _write(autosave(), title)
+		return
+	var path: String = autosave()
+	if not NewerBuild.may_write(path):
+		refused = NewerBuild.REFUSAL
+		_autosave_is_model = false
 		return
 	_autosaves += 1
 	var mine: int = _autosaves
 	_autosaving = true
-	var made_at: int = _dirty_at
-	var revision: int = world.revision
-	var made: Array = []
-	await _text_into(made, title, false, {}, FramePace.new())
-	await tree.process_frame
+	var got: Dictionary = await _snapshot_text(title, false, Callable(), FramePace.light(),
+		func() -> bool: return mine == _autosaves, path)
+	# Written in one go meanwhile (write_now), or another begun: that one is.
 	if mine != _autosaves:
+		if got.has("part"):
+			DirAccess.remove_absolute(str(got["part"]))
 		return
 	_autosaving = false
-	# The model changed while its text was made: written again, as it is now,
-	# once it settles.
-	if _dirty_at != made_at or world.revision != revision:
-		_dirty_at = maxi(_dirty_at, Time.get_ticks_msec())
+	if got.is_empty():
+		# Another model on the baseplate: it is the one written next.
 		_pending = true
 		return
-	_autosave_is_model = _write(autosave(), title, false, str(made[0]))
+	_land(got, path)
+	var changed: bool = _changed_since(got)
+	if int(got.get("wrote", -1)) >= 0:
+		_tell_page_wrote(path, int(got["wrote"]))
+		_keep_own_file(str(got["title"]))
+		_autosave_is_model = not changed
+		_unwritten_at = int(got["at"]) if changed else -1
+	elif not str(got.get("refused", "")).is_empty():
+		refused = str(got["refused"])
+		push_warning("kept %s: refused to write a model of no parts over it" % path)
+	# What changed after its moment is written by the next; edited after it,
+	# held until the person's next edit ([method _land]).
+	if changed or got.has("edited"):
+		_pending = true
 
 
 ## Autosaves begun, the latest the only one that may still write; and
 ## whether it is being made now, not yet written ([method write_now]).
 var _autosaves: int = 0
 var _autosaving: bool = false
+
+
+## Move the worker's file of [param got] (an autosave's, [method
+## _snapshot_text]) over the autosave at [param path] where nothing was
+## written since its moment and no Save is being made, and say so in
+## "wrote". Edited since, it is held, not written ([member _held]): one act
+## overtook it, and the autosave made once that settles has the act; the
+## person going on building, it lands at their next edit ([method touch]).
+func _land(got: Dictionary, path: String) -> void:
+	if not got.has("part"):
+		return
+	var part: String = str(got["part"])
+	_written.lock.lock()
+	var ticket: int = _written.ticket
+	var saving: int = _written.saving
+	_written.lock.unlock()
+	if ticket != int(got["ticket"]) or saving > 0 or not _still_made_as(got):
+		DirAccess.remove_absolute(part)
+		got["edited"] = true
+		return
+	if _written.edits() == int(got["edits"]):
+		if _moved_over(part, path):
+			got["wrote"] = int(got["size"])
+		return
+	_drop_held()
+	var held: String = path + HELD_SUFFIX
+	if DirAccess.rename_absolute(part, held) != OK:
+		DirAccess.remove_absolute(part)
+	else:
+		_held = {"path": held, "to": path, "ticket": ticket, "at": int(got["at"]),
+			"after": _dirty_at, "size": int(got["size"]), "title": str(got["title"]),
+			"file": str(got["file"])}
+	got["edited"] = true
+
+
+## Whether the model on the baseplate is still the one an autosave's file was
+## made as ([param made]: its "title" and the saved model, "file", it was
+## begun under): that file lands under that name and file or not at all. A
+## file held one frame after an Open landed as the model opened, the tab's
+## autosave_file.json naming it, and a kill then brought the saved model back
+## bound to no file (savereview9 F1).
+func _still_made_as(made: Dictionary) -> bool:
+	return str(made.get("title", title)) == title and str(made.get("file", _known_path)) == _known_path
+
+
+## The model on the baseplate is another, or begun afresh: the world cleared
+## (an open, New, Clear, a design laid in its place) or a model begun
+## ([method _begin_as]). No autosave of the one before lands after it: one
+## being made is let go, as a write of the file would let it go, and one held
+## is dropped now, its file with it.
+func _model_left() -> void:
+	_written.lock.lock()
+	_written.ticket += 1
+	_written.lock.unlock()
+	_drop_held()
+
+
+## [param part] moved over the autosave [param path], as a write of it: no
+## snapshot made before it lands after it, nor one held.
+func _moved_over(part: String, path: String) -> bool:
+	_written.lock.lock()
+	var moved: bool = DirAccess.rename_absolute(part, path) == OK
+	if moved:
+		_written.ticket += 1
+	_written.lock.unlock()
+	if not moved:
+		DirAccess.remove_absolute(part)
+	_drop_held()
+	return moved
+
+
+## An autosave overtaken by an edit made after its moment ([method _land]):
+## {path of its file, the autosave it is "to", the "ticket" it may land at,
+## its moment "at", the edit "after" which it was held, its "size", and the
+## "title" and saved model ("file") it was made as}, or {}.
+## Written at an edit made [constant KEPT_ON_MS] after that one, as someone
+## who keeps building has no other: a file of the model before one act is
+## never written after it (savereview7), and one dropped at every edit kept
+## none at all for a person who kept on (savereview8 F1).
+var _held: Dictionary = {}
+const KEPT_ON_MS := 500
+## What the autosave's files beside it are called: [member _held]'s, and the
+## worker's while it writes one ([method _snapshot_text]), "<autosave>.<usec>
+## .part". Swept at start ([method _sweep_leftovers]).
+const HELD_SUFFIX := ".held"
+const PART_SUFFIX := ".part"
+
+
+## [member _held] written over its autosave now, at an edit [constant
+## KEPT_ON_MS] after the one that overtook it, under the name and file it was
+## made as; let go where a write of the file or a Save came since, or the
+## model is no longer that one ([method _still_made_as]).
+func _land_held() -> void:
+	if _held.is_empty():
+		return
+	_written.lock.lock()
+	var ticket: int = _written.ticket
+	var saving: int = _written.saving
+	_written.lock.unlock()
+	if ticket != int(_held["ticket"]) or saving > 0 or not _still_made_as(_held):
+		_drop_held()
+		return
+	if Time.get_ticks_msec() - int(_held["after"]) < KEPT_ON_MS:
+		return
+	var held: Dictionary = _held
+	_held = {}
+	var path: String = str(held["to"])
+	if not _moved_over(str(held["path"]), path):
+		return
+	_tell_page_wrote(path, int(held["size"]))
+	_keep_own_file(str(held["title"]))
+	_unwritten_at = int(held["at"])
+
+
+func _drop_held() -> void:
+	if _held.is_empty():
+		return
+	DirAccess.remove_absolute(str(_held["path"]))
+	_held = {}
+
+
+
+## Whether the model changed after the moment [param got]
+## ([method _snapshot_text]'s) was taken at.
+func _changed_since(got: Dictionary) -> bool:
+	var then: Array = got["moment"]
+	var now: Array = _model_now()
+	return now[0] != then[0] or now[1] != then[1] or not is_same(now[2], then[2]) \
+		or _dirty_at != int(got["dirty_at"])
+
+
+## The model's text as [method to_text] makes it, of the model as it is at one
+## moment: a snapshot of it taken a slice of [param pace] at a time
+## (BrickWorld.snapshot_paced, [method _snapshot_store]) and the text made
+## from that on a worker, so no frame holds more than a slice of it. {} once
+## [param still] says, as a slice begins, that it is not wanted, or another
+## model is on the baseplate. Else {"text"; "moment" ([method _model_now] at
+## the snapshot), "dirty_at" and "at" (ms) then, "title"}. [param worked_at],
+## when valid, gives to_text's [param worked] at the moment, on this thread.
+## [param form]: to_text's text ([constant MADE_TEXT]), with what the model
+## is beyond its parts ([constant MADE_IDENTITY], [method _with_identity]),
+## or what Save writes of it ([constant MADE_SAVED], [method _saving] and
+## [method _with_bom]).
+##
+## Given [param write_to] (the autosave's path) the saved form is written
+## beside it on the worker as [method _write] writes it, and no "text":
+## "part", that file, and its "size", with the "ticket" and "edits" of the
+## moment, for [method _land] to move over it; or "refused" saying why (a
+## model of no parts over one with some), or neither for a write of the same
+## file or a Save made since the moment.
+func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
+		pace: FramePace, still: Callable, write_to: String = "", form: int = MADE_TEXT,
+		patch_or_stop: bool = false) -> Dictionary:
+	# The file's ticket as it begins, with the title it is begun under: a
+	# write of the file or a Save under another name while the snapshot is
+	# taken is newer than all of it. Taken at the moment, a Save As made in
+	# the slices let the old name's autosave land after it (autosave_bytes,
+	# edit then Save; savereview7, save as 1 frame into the making).
+	var file: Written = _written
+	file.lock.lock()
+	var ticket: int = file.ticket
+	file.lock.unlock()
+	# And the saved model it is, with the title: what the autosave is written
+	# as ([method _keep_own_file]), so it lands only while it is still that.
+	var known: String = _known_path
+	var copies: Array = await world.snapshot_paced(pace, still)
+	if copies.is_empty():
+		return {}
+	# The moment: this frame, the snapshot's last.
+	var began: int = Time.get_ticks_usec()
+	var worked: Dictionary = worked_at.call() if worked_at.is_valid() else {}
+	var twin: ModelStore = _snapshot_store(copies[0], copies[1])
+	twin._patch_or_stop = patch_or_stop
+	var got: Dictionary = {"moment": _model_now(), "dirty_at": _dirty_at,
+		"at": Time.get_ticks_msec(), "title": title_now, "file": known}
+	var said: Dictionary = world.snapshot_said.duplicate()
+	said["store_ms"] = (Time.get_ticks_usec() - began) / 1000.0
+	var edits: int = file.edits()
+	# The worker's own file beside the autosave, landed on this thread
+	# ([method _land]): one a making, as one let go may still be writing.
+	var part: String = "" if write_to.is_empty() \
+		else "%s.%d%s" % [write_to, Time.get_ticks_usec(), PART_SUFFIX]
+	# Another model put on the baseplate meanwhile moves the ticket
+	# ([method _model_left]): this one's text is not written over its autosave.
+	var made_form: int = MADE_SAVED if not write_to.is_empty() else form
+	var sent: int = Time.get_ticks_usec()
+	var made: Dictionary = await WorkerTasks.awaited(func() -> Variant:
+		return twin._made_on_worker(title_now, with_steps, worked, made_form, write_to, ticket, file,
+			part),
+		"write the model's file", library)
+	said["worker_ms"] = (Time.get_ticks_usec() - sent) / 1000.0
+	last_snapshot = said
+	if world.generation() == copies[0].generation():
+		_took_from(twin)
+	else:
+		made = {}
+	WorkerTasks.let_go(copies)
+	if made.is_empty():
+		if not part.is_empty():
+			DirAccess.remove_absolute(part)
+		return {}
+	got.merge(made)
+	got["ticket"] = ticket
+	got["edits"] = edits
+	if made.has("count"):
+		_save_counted = [made["text"], made["count"], made["lines"], made["packed"]]
+	return got
+
+
+## A store of the model as it is now, for its text to be made from on a worker
+## while the model goes on changing ([method _snapshot_text]): the world's
+## snapshot [param stand] (BrickWorld.snapshot_paced) its world and
+## [param home] its model as built, and everything else the writer reads of
+## this store copied now, each table its own; each part held and not shown
+## ([method _held_placements]) its own copy. The app's own lines are worked
+## out now, on this thread, as the writer worked them out from the live model
+## ([method _metas_asked]: a motion's joint found again, the pins). It hooks
+## nothing into the builder, and reads of it only the covers its worker's
+## cache keeps (Builder.boxes_for).
+func _snapshot_store(stand: BrickWorld, home: BrickWorld) -> ModelStore:
+	var twin := ModelStore.new()
+	twin._is_snapshot = true
+	twin._source_lock = _source_lock
+	twin.keeps = false
+	twin.read_only = read_only
+	twin.library = library
+	twin.builder = builder
+	twin.scenery = scenery.duplicate()
+	twin.title = title
+	twin.emptied = emptied
+	var copies: Dictionary = {}
+	var coming: Array[LdrModel.Placement] = []
+	for placement: LdrModel.Placement in awaited:
+		coming.append(_placement_copy(placement, copies))
+	twin.awaited = coming
+	twin._absent = _absent.map(func(placement: LdrModel.Placement) -> LdrModel.Placement:
+		return _placement_copy(placement, copies))
+	twin._awaited_in = _awaited_in
+	twin._held_files = _held_files.duplicate(true)
+	var source: SourceFile = _live_source()
+	if source != null:
+		for placement: LdrModel.Placement in source.not_shown:
+			_placement_copy(placement, copies)
+		twin._source = source.snapshot(copies)
+	twin._opened_in = _opened_in
+	twin._writing_whole = _writing_whole
+	twin._left_out_said = _left_out_said.duplicate()
+	twin._lifted_by = _lifted_by
+	twin._metas_read = _metas_read
+	twin._metas_in = _metas_in
+	twin._eol_opened = _eol_opened
+	twin._bom_opened = _bom_opened
+	twin.last_whole = last_whole
+	twin.moved = moved.duplicate()
+	twin.bin_sets = bin_sets.duplicate()
+	twin.credit = credit.duplicate(true)
+	twin.made_with = made_with
+	twin.reference = reference.duplicate(true)
+	twin.remixed_from = remixed_from
+	twin.remixed_from_version = remixed_from_version
+	twin.share_id = share_id
+	twin._metas_then = _metas_asked(source)
+	twin.world = stand
+	twin._home = home
+	if home != null:
+		home.held = twin._held_placements
+		home.names_held = twin.names_held
+	return twin
+
+
+## How the last text made from a snapshot went, for a probe to weigh
+## (BrickWorld.snapshot_said, and "store_ms", its moment's copy of this store,
+## and "worker_ms", the text made on a worker).
+var last_snapshot: Dictionary = {}
+
+
+## Whether this store is a snapshot's ([method _snapshot_store]): written from
+## on a worker, never written to the person's files by itself.
+var _is_snapshot: bool = false
+## A snapshot store's model as built while a section is broken out
+## (BrickWorld.snapshot_paced's home), null otherwise.
+var _home: BrickWorld = null
+## A snapshot store's [method _metas_asked], worked out at its moment.
+var _metas_then: Dictionary = {}
+## A snapshot store asked for someone else's file written back as it was
+## alone ([method _text_paced]): no text where it cannot be, as [method
+## paces] finds it, and the order is worked out over frames for it then.
+var _patch_or_stop: bool = false
+
+
+## [param placement] copied, every field its own, kept in [param copies]
+## (placement -> its copy): a snapshot's ([method _snapshot_store]). A step
+## edit numbers a held part's placement in place (AuthorSteps.held_name).
+static func _placement_copy(placement: LdrModel.Placement, copies: Dictionary) -> LdrModel.Placement:
+	if copies.has(placement):
+		return copies[placement]
+	var copy := LdrModel.Placement.new(placement.part_id, placement.color_code,
+		placement.transform, placement.step)
+	copy.group = placement.group
+	copy.unit = placement.unit
+	copy.mirrored = placement.mirrored
+	copy.local = placement.local
+	copy.frame = placement.frame
+	copy.line = placement.line
+	copy.copy = placement.copy
+	copy.copies_in = placement.copies_in.duplicate(true)
+	copy.within = placement.within
+	copy.built = placement.built.duplicate(true)
+	copy.origin = placement.origin
+	copy.reference = placement.reference
+	copy.landed = placement.landed
+	copy.held_key = placement.held_key
+	copies[placement] = copy
+	return copy
+
+
+## The forms of a text [method _snapshot_text] makes.
+const MADE_TEXT := 0
+const MADE_IDENTITY := 1
+const MADE_SAVED := 2
+
+
+## On a worker, a snapshot store's ([method _snapshot_text]): the text in
+## [param form], and given [param path] its saved form written as [method
+## _write] writes it to [param part] beside it, for [method _land] to move
+## over it; not written once a write of the file or a Save came since
+## [param ticket] (in [param file]).
+func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, form: int,
+		path: String, ticket: int, file: Written, part: String = "") -> Dictionary:
+	var made: Array = []
+	_source_lock.lock()
+	# Asked for the patch alone, as paces() tests it: where _text_into writes
+	# the file whole whatever its patch, the patch made first, as paces does.
+	if _patch_or_stop and (_writing_whole or not write_over_files):
+		if _source_text(title_now) == null:
+			_source_lock.unlock()
+			return {"unpatched": true}
+		_patch_or_stop = false
+	_text_into(made, title_now, with_steps, worked)
+	if made[0] == null:
+		_source_lock.unlock()
+		return {"unpatched": true}
+	var text: String = str(made[0])
+	if form == MADE_IDENTITY:
+		text = _with_identity(text)
+	elif form == MADE_SAVED:
+		text = _with_bom(_saving(title_now, with_steps, text))
+	_source_lock.unlock()
+	if path.is_empty():
+		# A save's text: its parts counted here too, for the version it
+		# is kept as (ModelVersions.keep), 300 ms of Orthanc's Save; and
+		# its placing lines, what the store knows the saved file by
+		# (know), read back from the file on the main thread before.
+		if form == MADE_SAVED:
+			return {"text": text, "count": ModelStore.count_in(text), "lines": _brick_lines(text),
+				"packed": text.to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP)}
+		return {"text": text}
+	var out: Dictionary = {"wrote": -1, "refused": ""}
+	# Not written at all once a write of the file or a Save has come since
+	# the moment: [method _land] would not land it.
+	file.lock.lock()
+	var wanted: bool = file.ticket == ticket and file.saving == 0
+	file.lock.unlock()
+	if not wanted:
+		# Made again once it may be: dropped while a Save of the same name
+		# was made, the autosave stayed without the edit until the next one.
+		out["edited"] = true
+		return out
+	if not emptied and not _has_parts(text) and FileAccess.file_exists(path) \
+			and _count_bricks(path) > 0:
+		out["refused"] = ("Not saved: there are no parts on the baseplate, and “%s” has %d. "
+			% [title_now, _count_bricks(path)]
+			+ "Clear the baseplate first if it is meant to be empty.")
+		return out
+	# Written beside it, whole; moved over it on the main thread (as
+	# PartForge moves a part's file), so it lands between frames, with what
+	# the person did since known, and nothing meets it half written.
+	var bytes: PackedByteArray = text.to_utf8_buffer()
+	var written: FileAccess = FileAccess.open(part, FileAccess.WRITE)
+	if written == null:
+		return out
+	written.store_buffer(bytes)
+	written.close()
+	out["part"] = part
+	out["size"] = bytes.size()
+	return out
+
+
+## What a snapshot store's write said of itself, as this store's own: how the
+## last write of someone else's file was made, what it kept, and what it
+## leaves out, said once.
+func _took_from(twin: ModelStore) -> void:
+	last_whole = twin.last_whole
+	var source: SourceFile = _live_source()
+	if source != null and twin._source != null:
+		source.kept_why = twin._source.kept_why
+		source.kept_counts = twin._source.kept_counts
+		if not twin._left_out_later.is_empty():
+			_say_left_out(source, twin._left_out_later)
+
+
+## The autosave's file, written on the main thread and from a snapshot on a
+## worker ([method _made_on_worker]): each write under [member lock], and
+## [member ticket] moved by each, so a snapshot's write made after a newer
+## one (write_now as a page reloads) is not made.
+class Written extends RefCounted:
+	var lock := Mutex.new()
+	var ticket: int = 0
+	## Saves being made ([method ModelStore.save_as_paced]), under [member
+	## lock]: no autosave is written meanwhile. The save holds every change,
+	## and the autosave after it says its name.
+	var saving: int = 0
+	## The model's edits ([method ModelStore.touch]) counted, under a lock
+	## of their own: an edit never waits on a worker's write.
+	var _edits_lock := Mutex.new()
+	var _edits: int = 0
+
+	func edited() -> void:
+		_edits_lock.lock()
+		_edits += 1
+		_edits_lock.unlock()
+
+	func edits() -> int:
+		_edits_lock.lock()
+		var count: int = _edits
+		_edits_lock.unlock()
+		return count
+
+
+var _written := Written.new()
+## Held while a snapshot's text is made on a worker ([method _made_on_worker])
+## and while the file's reads are changed in place ([method _put_moved]),
+## which a snapshot shares: a read's part never changes under the text.
+var _source_lock := Mutex.new()
 
 
 ## Write the working model now rather than when it settles, as a reload
@@ -410,6 +903,7 @@ func write_now() -> String:
 		_autosaving = false
 		_autosaves += 1
 		_autosave_is_model = _write(autosave(), title)
+		_unwritten_at = -1
 	return autosave() if FileAccess.file_exists(autosave()) else ""
 
 
@@ -468,6 +962,7 @@ func _autosaved() -> String:
 	var path: String = autosave()
 	var text: String = LdrModel.text_of(FileAccess.get_file_as_bytes(path)) \
 		if FileAccess.file_exists(path) else ""
+	_sweep_leftovers(path)
 	if text.is_empty() or LdrModel.placing_at(text) >= 0:
 		return text
 	var name: String = title_in(text, "")
@@ -477,6 +972,34 @@ func _autosaved() -> String:
 	_bind_restored()
 	left_empty = true
 	return ""
+
+
+## What a making of the autosave at [param path] leaves beside it when the app
+## is stopped before it lands: the worker's "<autosave>.<usec>.part" and the
+## held "<autosave>.held" ([method _land]). Removed once the autosave itself
+## is read, at start: by those names only, in its own folder, never another
+## file; and none while this run makes or holds one of its own. Each kill in a
+## making left its .part, up to the whole model's text (664 KB of Orthanc's),
+## each under a name of its own, and nothing removed them (savereview9 F2).
+func _sweep_leftovers(path: String) -> void:
+	if _autosaving or not _held.is_empty():
+		return
+	var folder: String = path.get_base_dir()
+	var own: String = path.get_file()
+	for name: String in DirAccess.get_files_at(folder):
+		if _left_by_autosave(name, own):
+			DirAccess.remove_absolute(folder.path_join(name))
+
+
+## Whether [param name] is a file a making of the autosave [param own] leaves
+## beside it: "<own>.held", or "<own>.<digits>.part".
+static func _left_by_autosave(name: String, own: String) -> bool:
+	if name == own + HELD_SUFFIX:
+		return true
+	if not name.begins_with(own + ".") or not name.ends_with(PART_SUFFIX):
+		return false
+	var stamp: String = name.substr(own.length() + 1, name.length() - own.length() - 1 - PART_SUFFIX.length())
+	return not stamp.is_empty() and stamp.lstrip("0123456789").is_empty()
 
 
 ## The working model came back with no parts because it had none: the
@@ -619,6 +1142,14 @@ func _autosave_follows(was: Array) -> void:
 	if was[0] == title and was[1] == _known_path:
 		return
 	_pending = true
+	# The autosave says the name: one made before it is not written now,
+	# however late (an edit only defers it, AUTOSAVE_BEGIN_BY_MS). The save
+	# holds every change, and the next autosave is made at once; written,
+	# the old name's went in between (autosave_bytes, edit then Save).
+	_written.lock.lock()
+	_written.ticket += 1
+	_written.lock.unlock()
+	_drop_held()
 	_autosave_is_model = false
 	_dirty_at = mini(_dirty_at, Time.get_ticks_msec() - AUTOSAVE_DELAY_MS)
 
@@ -802,10 +1333,18 @@ static func saved_path(name: String) -> String:
 ## or wrote it, or when the person chose to keep their own over a save made
 ## elsewhere.
 func know(path: String) -> void:
+	know_lines(path, _brick_lines(FileAccess.get_file_as_string(path))
+		if FileAccess.file_exists(path) else PackedStringArray())
+
+
+## [method know] of a file just written whose placing lines are
+## [param lines] ([method _brick_lines] of what was written): not read back.
+## A save of Orthanc read 660 KB and sorted its 10,000 lines on the main
+## thread here, 20 ms of the frame the save ended in (savecopy3).
+func know_lines(path: String, lines: PackedStringArray) -> void:
 	_known_path = path
 	_known_time = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else 0
-	_known_lines = _brick_lines(FileAccess.get_file_as_string(path)) \
-		if _known_time > 0 else PackedStringArray()
+	_known_lines = lines if _known_time > 0 else PackedStringArray()
 
 
 ## Whether another tab or window saved the model on the baseplate since this
@@ -919,6 +1458,8 @@ func begin(name: String) -> void:
 ## [method begin] under [param named] as it is, with the picture to build
 ## over [param picture] keeps (ReferenceImage.read), or none.
 func _begin_as(named: String, picture: Dictionary = {}) -> void:
+	# No autosave of the model before lands under this one.
+	_model_left()
 	title = named
 	# Begun empty by the person: the autosave may keep it so.
 	emptied = true
@@ -1646,29 +2187,35 @@ func _set_aside(paced: bool) -> void:
 
 
 ## The model's parts as a publish sends them, for the challenge's rules
-## ticked as it is built (ChallengeLine): a big model written over frames
-## as the autosave writes it, and "" when it changed meanwhile, to be asked
-## again, so no frame writes a big one whole.
+## ticked as it is built (ChallengeLine): a big model's from a snapshot, made
+## on a worker as the autosave is ([method _snapshot_text]), so no frame
+## writes a big one whole. "" when another model was put on the baseplate
+## meanwhile, to be asked again.
 func text_for_rules() -> String:
-	if world.brick_count() - scenery.size() < PACED_FROM:
+	if not _snapshots():
 		return to_text(title)
-	var revision: int = world.revision
-	var made: Array = []
-	await _text_into(made, title, false, {}, FramePace.new())
-	return str(made[0]) if world.revision == revision else ""
+	var got: Dictionary = await _snapshot_text(title, false, Callable(), FramePace.light(),
+		func() -> bool: return true)
+	return str(got.get("text", ""))
 
 
-## The model on the baseplate as the autosave writes it, a big one over
-## frames when [param paced].
+## The model on the baseplate as the autosave writes it, a big one from a
+## snapshot made on a worker when [param paced] ([method _snapshot_text]).
 func _model_text(paced: bool) -> String:
-	if paced and world.brick_count() - scenery.size() >= PACED_FROM:
-		var revision: int = world.revision
-		var made: Array = []
-		await _text_into(made, title, false, {}, FramePace.new())
-		# Changed meanwhile: made again, as it is now.
-		if world.revision == revision:
-			return _with_identity(str(made[0]))
+	if paced and _snapshots():
+		var got: Dictionary = await _snapshot_text(title, false, Callable(), FramePace.light(),
+			func() -> bool: return true, "", MADE_IDENTITY)
+		if not got.is_empty():
+			return str(got["text"])
 	return _with_identity(to_text(title))
+
+
+## Whether a text of the model is made from a snapshot on a worker
+## ([method _snapshot_text]): a big one's, in a running app; a small one's
+## in one go, as before, in a few ms.
+func _snapshots() -> bool:
+	return world.brick_count() - scenery.size() >= PACED_FROM \
+		and Engine.get_main_loop() is SceneTree
 
 
 ## [param text] with what the model is beyond its parts written under its
@@ -2813,10 +3360,14 @@ func _put_moved(kept: Dictionary) -> Dictionary:
 			original[line] = str(kept["lines"][line])
 		source.lines = lines
 		source.original = original
+	# The file's reads are changed in place: never while a text is made from
+	# them on a worker (_made_on_worker), which this waits out.
+	_source_lock.lock()
 	for pair: Array in kept["reads"]:
 		var read: SourceFile.Read = pair[0]
 		(was["reads"] as Array).append([read, read.part_id])
 		read.part_id = str(pair[1])
+	_source_lock.unlock()
 	for pair: Array in kept["awaited"]:
 		var placement: LdrModel.Placement = pair[0]
 		(was["awaited"] as Array).append([placement, placement.part_id])
@@ -3333,12 +3884,18 @@ static var write_over_files: bool = true
 static var keep_file_lines: bool = true
 ## The sources [signal lines_left_out] was said for, by instance id.
 var _left_out_said: Dictionary = {}
+## A snapshot store's [method _say_left_out]: what the live store says once
+## the text is made ([method _took_from]).
+var _left_out_later: Dictionary = {}
 
 
 func _say_left_out(source: SourceFile, drops: Dictionary) -> void:
-	if drops.is_empty() or _left_out_said.has(source.get_instance_id()):
+	if drops.is_empty() or _left_out_said.has(source.first_id()):
 		return
-	_left_out_said[source.get_instance_id()] = true
+	_left_out_said[source.first_id()] = true
+	if _is_snapshot:
+		_left_out_later = drops
+		return
 	var words: String = left_out_words(title, drops)
 	print("Brickworks: " + words)
 	lines_left_out.emit(words)
@@ -3632,6 +4189,8 @@ static func _graft_may(may: Dictionary, path: String, origin: String, file_defs:
 ## copied as the model stands now: someone else's file's [param source], or
 ## null for the app's own file.
 func _metas_asked(source: SourceFile) -> Dictionary:
+	if _is_snapshot:
+		return _metas_then.duplicate()
 	return {"metas": _metas_now(), "elsewhere": source != null,
 		"own_title": source.own_title if source != null else "",
 		"said_title": source.said_title if source != null else "",
@@ -3843,7 +4402,7 @@ static var _whole_lock: Mutex = Mutex.new()
 
 
 static func _said_whole(source: SourceFile, why: String) -> void:
-	var key: String = "%d|%s" % [source.get_instance_id(), why]
+	var key: String = "%d|%s" % [source.first_id(), why]
 	_whole_lock.lock()
 	var said: bool = _whole_said.has(key)
 	if not said:
@@ -4262,41 +4821,38 @@ func lowest_of(pairs: Array) -> float:
 func to_text(title: String = "Model", with_steps: bool = false,
 		worked: Dictionary = {}) -> String:
 	var made: Array = []
-	_text_into(made, title, with_steps, worked, null)
+	_text_into(made, title, with_steps, worked)
 	return str(made[0])
 
 
-## [method to_text] into [param made]; a slice at a time with a
-## [param pace] (the autosave's).
-func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary,
-		pace: FramePace) -> void:
+## [method to_text] into [param made], in one go: a big model's on a worker,
+## from a snapshot store ([method _snapshot_text]).
+func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary) -> void:
 	## brick id -> which step it belongs to, and each sub-assembly copy's
 	## path -> the step it goes on in.
 	var step_of: Dictionary = {}
 	var unit_steps: Dictionary = {}
-	# Someone else's file: written back as it was, with what changed. On a
-	# worker with a [param pace], the frames going on: made in one,
-	# 8466-1's 36 MB were 1.3 to 3 s of a browser's after every part that
-	# arrived as it opened.
+	# Someone else's file: written back as it was, with what changed.
 	var asked: Dictionary = {} if _writing_whole or not write_over_files else _source_asked(title)
 	if not write_over_files and not _writing_whole and _live_source() != null:
 		last_whole = "every save written whole (write_over_files)"
 	if not asked.is_empty():
-		asked["drops_said"] = _left_out_said.has((asked["source"] as SourceFile).get_instance_id())
-		var kept: Variant
-		if pace != null:
-			kept = await WorkerTasks.awaited(func() -> Variant:
-				return ModelStore._source_written(asked), "write the model's file", library)
-		else:
-			kept = _source_written(asked)
+		asked["drops_said"] = _left_out_said.has((asked["source"] as SourceFile).first_id())
+		var kept: Variant = _source_written(asked)
 		_say_left_out(asked["source"], asked.get("drops", {}))
 		last_whole = str(asked.get("whole", ""))
 		if kept != null:
 			made.append(kept)
 			return
+		# A snapshot's asked for the patch alone ([member _patch_or_stop]).
+		if _patch_or_stop:
+			made.append(null)
+			return
 	# A section broken out is written where it was pulled from: the whole
-	# file, frames and steps, from the model as built (BrickWorld.home_of).
-	var model: BrickWorld = world if world.broken_out.is_empty() else world.copy_at_home()
+	# file, frames and steps, from the model as built (BrickWorld.home_of):
+	# a snapshot's own copy of it, or one made now.
+	var model: BrickWorld = world if world.broken_out.is_empty() \
+		else _home if _home != null else world.copy_at_home()
 	var authored: bool = AuthorSteps.any(model, scenery)
 	if not worked.is_empty() and not authored:
 		step_of = worked["bricks"]
@@ -4312,8 +4868,6 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	var back := Transform3D(Basis.IDENTITY, -_lift_now())
 	var placements: Array = []
 	for item: Variant in model.bricks():
-		if pace != null and pace.due():
-			await pace.next()
 		var brick: BrickWorld.Brick = item
 		if model.get_brick(brick.id) != brick or scenery.has(brick.id):
 			continue
@@ -4339,11 +4893,7 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	# Sorted by a key each, compared by the engine: the same order as a
 	# comparison written out here, which took a quarter of a second of
 	# Orthanc's every save, export and autosave.
-	if pace != null:
-		await pace.next()
 	placements = _in_file_order(placements)
-	if pace != null and pace.due():
-		await pace.next()
 	# A made part goes out inside the file, or the file means nothing
 	# anywhere the part was not made: and so does one the file carries that
 	# could not be built, which the model holds unshown (below), as the file
@@ -4384,8 +4934,6 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 			holding.append([world.held_path(placement), placement.part_id, placement.color_code])
 	# Laid on each other by the steps this save writes.
 	var instances: Dictionary = tree.file_frames(figures, holding, unit_steps)
-	if pace != null and pace.due():
-		await pace.next()
 	# Every frame moved with the parts, so each part is where it was in it.
 	# And each copy listed where the booklet builds it among those its step
 	# puts on: by its first part (AuthorSteps.first_under), as a file read
@@ -4550,7 +5098,7 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	var here: MetaIndex = MetaIndex.of_text(text)
 	text = here.write(text, _meta_families(metas_asked, here, text))
 	text = _with_looks(text, true, steps, here, step_of)
-	if model != world:
+	if model != world and model != _home:
 		model.free()
 	# In the line ends of the file it was opened from: a model of the app's
 	# own saved by Studio on Windows came back in "\n" alone.
@@ -4561,15 +5109,8 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	var source: SourceFile = _live_source()
 	# Not the whole write a model put into it is grafted from: the file is
 	# patched, its lines kept (SourceFile.grafted).
-	if source != null and not _writing_whole and not _left_out_said.has(source.get_instance_id()):
-		var whole: String = text
-		var drops: Variant
-		if pace != null:
-			drops = await WorkerTasks.awaited(func() -> Variant:
-				return source.left_out_of(whole), "read what the file leaves out", library)
-		else:
-			drops = source.left_out_of(whole)
-		_say_left_out(source, drops)
+	if source != null and not _writing_whole and not _left_out_said.has(source.first_id()):
+		_say_left_out(source, source.left_out_of(text))
 	made.append(text)
 
 
@@ -5461,12 +6002,38 @@ static func _set_said(text: String) -> String:
 ## Of the model [param model] ([method model_now]) the press was made on, its
 ## own when not given: "" with [member refused] saying so when another is on
 ## the baseplate by the time it would be written ([method _another_opened]).
+##
+## A big model's text is made from a snapshot of it on a worker ([method
+## _snapshot_text]): made in one go, Orthanc's first Save held a frame for
+## 1.5 s (siorev5 F5).
 func to_text_paced(title: String, job: Working.Job, model: int = -1) -> String:
+	return await _text_paced(title, job, model, MADE_TEXT)
+
+
+## [method to_text_paced]'s text in [param form] ([method _snapshot_text]).
+func _text_paced(title: String, job: Working.Job, model: int, form: int) -> String:
 	var mine: int = model_now() if model < 0 else model
 	if _another_opened(mine):
 		return ""
-	if not paces():
-		return to_text(title, true)
+	var still: Callable = func() -> bool: return not job.cancelled and model_now() == mine
+	if not _snapshots():
+		if not paces():
+			return _made_now(title, form, {})
+	elif AuthorSteps.any(world, scenery) or world.library == null:
+		# Its own steps, or none worked out: made whole on a worker.
+		var got: Dictionary = await _snapshot_text(title, true, Callable(), FramePace.light(),
+			still, "", form)
+		return "" if got.is_empty() or _another_opened(mine) or job.cancelled else str(got["text"])
+	elif _live_source() != null:
+		# Someone else's file, written back as it was with what changed
+		# where it can be (paces' own test, made on the worker, not here): only
+		# a model it cannot be written into has its order worked out.
+		var got: Dictionary = await _snapshot_text(title, true, Callable(), FramePace.light(),
+			still, "", form, true)
+		if got.is_empty() or _another_opened(mine) or job.cancelled:
+			return ""
+		if got.has("text"):
+			return str(got["text"])
 	# Another model opened or begun while the order is worked out stops the
 	# work at its next slice: each slice after an await read bricks of the
 	# world as it is then, gone, and every one of them was a script error
@@ -5484,8 +6051,24 @@ func to_text_paced(title: String, job: Working.Job, model: int = -1) -> String:
 	await job.next()
 	if _another_opened(mine):
 		return ""
-	return to_text(title, true, AuthorSteps.numbers_of(world, steps, scenery,
-		AuthorSteps.in_place_plan(world, steps)))
+	# The order's numbers as the model is at the snapshot's moment, on this
+	# thread: the plan's steps hold the world's own bricks.
+	var numbers: Callable = func() -> Dictionary:
+		return AuthorSteps.numbers_of(world, steps, scenery, AuthorSteps.in_place_plan(world, steps))
+	if not _snapshots():
+		return _made_now(title, form, numbers.call())
+	var got: Dictionary = await _snapshot_text(title, true, numbers, FramePace.light(), still, "", form)
+	return "" if got.is_empty() or _another_opened(mine) or job.cancelled else str(got["text"])
+
+
+## [method _text_paced]'s text made now, in one go.
+func _made_now(title_now: String, form: int, worked: Dictionary) -> String:
+	var text: String = to_text(title_now, true, worked)
+	if form == MADE_IDENTITY:
+		return _with_identity(text)
+	if form == MADE_SAVED:
+		return _with_bom(_saving(title_now, true, text))
+	return text
 
 
 ## Which model is on the baseplate: another once one is opened over it or a
@@ -5525,14 +6108,19 @@ func paces() -> bool:
 
 
 ## Whether writing this model (a save, an export, a share) is said on the
-## bar before it begins: one paced, and one this big however it is written.
+## bar before it begins, and so made apart from the frame: one paced or made
+## on a worker, and one this big however it is written.
 ## A model with its author's steps is written in one go, and the Wizard's
 ## Tower's 10,105 parts held a frame for 0.4 to 0.9 s with nothing said once
 ## it had them (9d7c5ba3, command_probe). At a thousand parts that is 26 to
 ## 46 ms here, and a browser drawing in software takes several times longer.
 func says_writing() -> bool:
-	return paces() or (world.library != null
-		and world.brick_count() - scenery.size() >= SAID_WRITING_FROM)
+	# The size first: paces() writes someone else's file to find out. And a
+	# model whose text is made on a worker from a snapshot ([method
+	# _snapshots]): 10194-1's 1,073 parts, its own steps, were Save's frame
+	# of a second in one go (savecopy3_probe at load 49).
+	return (world.library != null and world.brick_count() - scenery.size() >= SAID_WRITING_FROM) \
+		or _snapshots() or paces()
 
 
 const SAID_WRITING_FROM := 2000
@@ -5564,6 +6152,20 @@ func text_for_file(title: String, doing: String, model: int = -1) -> String:
 ## it would be written, [member refused] saying so: written, it was that
 ## model under this one's name, and the store's name was set to this one's.
 func save_as_paced(name: String, job: Working.Job, over: bool = false, model: int = -1) -> bool:
+	# No autosave written while it is made (Written.saving): one that landed
+	# in the middle wrote the model under the name it had, between the file
+	# before and the one after (autosave_bytes, edit then Save).
+	_written.lock.lock()
+	_written.saving += 1
+	_written.lock.unlock()
+	var saved: bool = await _save_as_paced(name, job, over, model)
+	_written.lock.lock()
+	_written.saving -= 1
+	_written.lock.unlock()
+	return saved
+
+
+func _save_as_paced(name: String, job: Working.Job, over: bool, model: int) -> bool:
 	var mine: int = model_now() if model < 0 else model
 	var clean: String = _safe_name(name)
 	if clean.is_empty():
@@ -5581,10 +6183,12 @@ func save_as_paced(name: String, job: Working.Job, over: bool = false, model: in
 	if _kept_now(path, name):
 		ok = _store_kept(path)
 	else:
-		var text: String = await to_text_paced(name, job, mine)
+		# What Save writes, made from a snapshot on a worker when big: the
+		# frame that wrote it whole held Orthanc's first Save 1.5 s.
+		var text: String = await _text_paced(name, job, mine, MADE_SAVED)
 		if _another_opened(mine) or text.is_empty() or job.cancelled:
 			return false
-		ok = _write(path, name, true, text, true)
+		ok = _write_made(path, name, text, true)
 	if ok:
 		title = name
 		example = false
@@ -5767,7 +6371,17 @@ func _write(path: String, title: String, with_steps: bool = false,
 	if not NewerBuild.may_write(path):
 		refused = NewerBuild.REFUSAL
 		return false
-	var text: String = _saving(title, with_steps, written)
+	return _write_made(path, title, _saving(title, with_steps, written), keep)
+
+
+## [method _write] of [param text], what Save writes of the model
+## ([method _saving]) made already.
+func _write_made(path: String, title: String, text: String, keep: bool = false) -> bool:
+	if read_only:
+		return false
+	if not NewerBuild.may_write(path):
+		refused = NewerBuild.REFUSAL
+		return false
 	# Never a model of no parts over a file that has some, unless the person
 	# emptied the baseplate ([member emptied]). The autosave fires on its
 	# own a few seconds after any change, so whatever left the baseplate
@@ -5779,9 +6393,19 @@ func _write(path: String, title: String, with_steps: bool = false,
 			+ "Clear the baseplate first if it is meant to be empty.")
 		push_warning("kept %s: refused to write a model of no parts over it" % path)
 		return false
-	if not _store(path, _with_bom(text), keep):
+	# The autosave's file is written from a snapshot on a worker too
+	# (_made_on_worker): one write at a time, and this one the newest.
+	var working: bool = path == autosave()
+	if working:
+		_drop_held()
+		_written.lock.lock()
+		_written.ticket += 1
+	var stored: bool = _store(path, _with_bom(text), keep)
+	if working:
+		_written.lock.unlock()
+	if not stored:
 		return false
-	if path == autosave():
+	if working:
 		_keep_own_file(title)
 	return true
 
@@ -5900,12 +6524,31 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 	file.store_buffer(bytes)
 	file.close()
 	_tell_page_wrote(path, bytes.size())
+	# The bytes are this text's own ([method _store]), not a file's kept as it was.
+	var own: bool = not text.is_empty()
 	if text.is_empty() and (keep or path.begins_with(SAVE_DIR)):
 		text = LdrModel.text_of(bytes)
 	if path.begins_with(SAVE_DIR):
-		know(path)
+		# Its placing lines and parts taken on the worker that made its text
+		# (_save_counted) where this is that text; else read here.
+		var made: bool = own and text.length() == str(_save_counted[0]).length() \
+			and text == str(_save_counted[0])
+		if made:
+			know_lines(path, _save_counted[2])
+		else:
+			know(path)
 		# Each save kept as a version too, the last 20 (File, Versions…).
-		var kept: String = ModelVersions.keep(path.get_file().get_basename(), text, bytes)
+		var count: int = int(_save_counted[1]) if made else -1
+		var packed: PackedByteArray = _save_counted[3] if made else PackedByteArray()
+		_save_counted = ["", -1, PackedStringArray(), PackedByteArray()]
+		# Its parts as the worker counted them, for Open recent: counted
+		# ahead half a second after each save (Shell._warm_recent), the file
+		# was read back and Orthanc's 10,105 parts counted on this thread, a
+		# frame of 300 ms after the save had ended (savecopy3).
+		if count >= 0:
+			_counted[path] = [FileAccess.get_modified_time(path), bytes.size(), count]
+		var kept: String = ModelVersions.keep(path.get_file().get_basename(), text, bytes, count,
+			packed)
 		if not kept.is_empty():
 			_tell_page_wrote(kept, FileAccess.get_file_as_bytes(kept).size())
 		# A browser asked to keep the person's models, now that there are some.
@@ -5924,6 +6567,10 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 ## 10 to 20 MB of 42082's, for as long as the model was open (kbk3review L1).
 var _stored := PackedByteArray()
 var _stored_parts: bool = false
+## A save's text as a worker made it, its parts counted and its placing
+## lines taken there ([method _made_on_worker]), and its version's gzip
+## made there too, until the save stores it: [text, count, lines, packed].
+var _save_counted: Array = ["", -1, PackedStringArray(), PackedByteArray()]
 
 
 ## An unedited save writes the file the model was opened from, or last saved

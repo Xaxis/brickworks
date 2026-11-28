@@ -478,11 +478,11 @@ func _case_time() -> void:
 			_ok(saved, "time %s: saved" % how)
 			await _frames(5)
 			# The autosave's way: over frames, the longest of them.
-			var made: Array = []
 			var ticks: Array = [Time.get_ticks_usec()]
 			var tick: Callable = func() -> void: ticks.append(Time.get_ticks_usec())
 			process_frame.connect(tick)
-			await _store._text_into(made, _store.title, false, {}, FramePace.new())
+			await _store._snapshot_text(_store.title, false, Callable(), FramePace.light(),
+				func() -> bool: return true)
 			process_frame.disconnect(tick)
 			ticks.append(Time.get_ticks_usec())
 			var longest: int = 0
