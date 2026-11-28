@@ -1855,10 +1855,13 @@ func _move(targets: Dictionary, words: String, state: Dictionary, path: String,
 	# its MCP call, two broken out at once), the first one's frames stayed
 	# where they were, and cf3_cars' wing.ldr light and view were written
 	# 180 LDU off, Car#1's offset brought in (sectrev2 N1, live too).
+	# Each part slid, never turned (out, back, or back by the offset after
+	# a turn of its own), read as the slide and not as now * was⁻¹, which
+	# differs part to part in the fifth decimal on turned parts.
 	var moves: Dictionary = {}
 	for brick_id: int in landing:
-		moves[brick_id] = ((landing[brick_id] as Array)[0] as Transform3D) \
-			* (was[brick_id] as Transform3D).affine_inverse()
+		moves[brick_id] = Transform3D(Basis.IDENTITY, ((landing[brick_id] as Array)[0]
+			as Transform3D).origin - (was[brick_id] as Transform3D).origin)
 	Assemblies.frames_carried(builder, moves)
 	builder.last_step()[Assemblies.FRAMES_CARRIED] = true
 	# The section moved whole: no part's shape changed, and no copy of a

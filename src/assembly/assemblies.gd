@@ -1026,12 +1026,15 @@ static func out_follow(builder: Builder, step: Dictionary) -> void:
 			how[section] = null
 		elif not how.has(section):
 			how[section] = moved
-		elif how[section] != null and not (how[section] as Transform3D).is_equal_approx(moved):
+		elif how[section] != null and not _alike(how[section], moved):
+			# Within what the parts' transforms keep of one move: 21016-1's
+			# turned roof parts, read back each as now * was⁻¹, differed in
+			# the fifth decimal, and its Base slid whole went back slid.
 			how[section] = null
 	var undo: Array = []
 	for section: String in how:
 		var by: Variant = how[section]
-		if by == null or not (by as Transform3D).basis.is_equal_approx(Basis.IDENTITY):
+		if by == null or not _alike(Transform3D(Basis.IDENTITY, (by as Transform3D).origin), by):
 			continue
 		var record: Dictionary = (world.broken_out[section] as Dictionary).duplicate()
 		record["offset"] = (record.get("offset", Vector3.ZERO) as Vector3) + (by as Transform3D).origin

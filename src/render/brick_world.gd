@@ -3000,18 +3000,22 @@ func out_parts() -> Dictionary:
 ## µs each, 15 ms of Orthanc's on every change. On the window's thread, as
 ## the model is: a copy (copy_at_home, copy_for_reading) has none out.
 func _out_current() -> void:
-	var sections: Array = broken_out.keys()
+	# Asked once a part by a copy at home (copy_paced: 10,105 on Orthanc), so
+	# its check makes nothing: no list of the sections.
 	if _out_kept.size() == 5 and int(_out_kept[0]) == paths_written \
-			and int(_out_kept[1]) == _generation and (_out_kept[2] as Array).size() == sections.size():
-		var records: Array = _out_kept[2]
+			and int(_out_kept[1]) == _generation and (_out_kept[2] as Array).size() == broken_out.size():
+		var kept_records: Array = _out_kept[2]
 		var same: bool = true
-		for n: int in sections.size():
-			var kept: Array = records[n]
-			if kept[0] != sections[n] or not is_same(kept[1], broken_out[sections[n]]):
+		var at: int = 0
+		for section: String in broken_out:
+			var kept: Array = kept_records[at]
+			if kept[0] != section or not is_same(kept[1], broken_out[section]):
 				same = false
 				break
+			at += 1
 		if same:
 			return
+	var sections: Array = broken_out.keys()
 	var records: Array = []
 	var homes: Array = []
 	# Assemblies.within, its "path/" made once a section, not once a part.
