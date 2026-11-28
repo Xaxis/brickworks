@@ -287,6 +287,8 @@ func _time_pieces(name: String, path: String) -> void:
 			ModelVersions.keep("sc3piece", text + "0 %d\n" % Time.get_ticks_usec(), PackedByteArray()),
 		"ModelVersions.keep same": func() -> void: ModelVersions.keep("sc3piece", text, bytes),
 		"gzip": func() -> void: bytes.compress(FileAccess.COMPRESSION_GZIP),
+		"_brick_lines": func() -> void: ModelStore._brick_lines(text),
+		"know (its file read back)": func() -> void: _store.know(path),
 		"_moment": func() -> void: _store.call("_moment"),
 		"saved.emit": func() -> void: _store.saved.emit(_store.title),
 		"kept_save.emit": func() -> void: _store.kept_save.emit(ModelStore.saved_path(_store.title)),
@@ -315,14 +317,17 @@ func _time_pieces(name: String, path: String) -> void:
 
 
 ## The name dialog answered as a person would: the model's file replaced
-## where it asks, else the set's own name given.
+## where it asks, else the set's own name given, or a free one beside it
+## where that is a saved model already (the dialog refuses a taken name and
+## stays up: the recovery's Save, its model brought back with no name of
+## its own, waited 600 s on both trees answered so).
 func _answer(name: String) -> void:
 	if not _bar._ask_name.visible:
 		return
 	if _bar._replace_button.visible:
 		_bar._ask_name.custom_action.emit(&"replace")
 	else:
-		_bar._ask_name_field.text = "Sc3" + name.capitalize().replace(" ", "")
+		_bar._ask_name_field.text = _store.unused_name("Sc3" + name.capitalize().replace(" ", ""))
 		_bar._ask_name.confirmed.emit()
 
 

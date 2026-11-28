@@ -514,7 +514,7 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 		return {}
 	got.merge(made)
 	if made.has("count"):
-		_save_counted = [made["text"], made["count"]]
+		_save_counted = [made["text"], made["count"], made["lines"]]
 	return got
 
 
@@ -662,9 +662,11 @@ func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, fo
 	_source_lock.unlock()
 	if path.is_empty():
 		# A save's text: its parts counted here too, for the version it
-		# is kept as (ModelVersions.keep), 300 ms of Orthanc's Save.
+		# is kept as (ModelVersions.keep), 300 ms of Orthanc's Save; and
+		# its placing lines, what the store knows the saved file by
+		# (know), read back from the file on the main thread before.
 		if form == MADE_SAVED:
-			return {"text": text, "count": ModelStore.count_in(text)}
+			return {"text": text, "count": ModelStore.count_in(text), "lines": _brick_lines(text)}
 		return {"text": text}
 	var bytes: PackedByteArray = text.to_utf8_buffer()
 	var out: Dictionary = {"wrote": -1, "refused": ""}
@@ -1152,10 +1154,18 @@ static func saved_path(name: String) -> String:
 ## or wrote it, or when the person chose to keep their own over a save made
 ## elsewhere.
 func know(path: String) -> void:
+	know_lines(path, _brick_lines(FileAccess.get_file_as_string(path))
+		if FileAccess.file_exists(path) else PackedStringArray())
+
+
+## [method know] of a file just written whose placing lines are
+## [param lines] ([method _brick_lines] of what was written): not read back.
+## A save of Orthanc read 660 KB and sorted its 10,000 lines on the main
+## thread here, a frame of 250 ms (savecopy3).
+func know_lines(path: String, lines: PackedStringArray) -> void:
 	_known_path = path
 	_known_time = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else 0
-	_known_lines = _brick_lines(FileAccess.get_file_as_string(path)) \
-		if _known_time > 0 else PackedStringArray()
+	_known_lines = lines if _known_time > 0 else PackedStringArray()
 
 
 ## Whether another tab or window saved the model on the baseplate since this
@@ -6321,12 +6331,16 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 	if text.is_empty() and (keep or path.begins_with(SAVE_DIR)):
 		text = LdrModel.text_of(bytes)
 	if path.begins_with(SAVE_DIR):
-		know(path)
-		# Each save kept as a version too, the last 20 (File, Versions…),
-		# its parts counted on the worker that made its text (_save_counted).
-		var count: int = int(_save_counted[1]) if text.length() == str(_save_counted[0]).length() \
-			and text == str(_save_counted[0]) else -1
-		_save_counted = ["", -1]
+		# Its placing lines and parts taken on the worker that made its text
+		# (_save_counted) where this is that text; else read here.
+		var made: bool = text.length() == str(_save_counted[0]).length() and text == str(_save_counted[0])
+		if made:
+			know_lines(path, _save_counted[2])
+		else:
+			know(path)
+		# Each save kept as a version too, the last 20 (File, Versions…).
+		var count: int = int(_save_counted[1]) if made else -1
+		_save_counted = ["", -1, PackedStringArray()]
 		var kept: String = ModelVersions.keep(path.get_file().get_basename(), text, bytes, count)
 		if not kept.is_empty():
 			_tell_page_wrote(kept, FileAccess.get_file_as_bytes(kept).size())
@@ -6346,9 +6360,10 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 ## 10 to 20 MB of 42082's, for as long as the model was open (kbk3review L1).
 var _stored := PackedByteArray()
 var _stored_parts: bool = false
-## A save's text as a worker made it and its parts counted there
-## ([method _made_on_worker]), until the save stores it: [text, count].
-var _save_counted: Array = ["", -1]
+## A save's text as a worker made it, its parts counted and its placing
+## lines taken there ([method _made_on_worker]), until the save stores it:
+## [text, count, lines].
+var _save_counted: Array = ["", -1, PackedStringArray()]
 
 
 ## An unedited save writes the file the model was opened from, or last saved
