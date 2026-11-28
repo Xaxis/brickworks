@@ -215,6 +215,7 @@ func touch() -> void:
 	_pending = true
 	_written.edited()
 	_autosave_is_model = false
+	_land_held()
 	if _unwritten_at < 0:
 		_unwritten_at = _dirty_at
 	# Whatever marks the model changed moves the moment an unedited save
@@ -389,14 +390,15 @@ const AUTOSAVE_BEGIN_BY_MS := 8000
 ## Brick Art laid 1,327 parts (progress_check, 2026-10-15), and of 1 to 1.5 s
 ## for Orthanc on the desktop (savereview8).
 ##
-## What is written is the model at the snapshot's moment. Edited after it,
-## the text is not written while the oldest change not in the file is under
-## [constant AUTOSAVE_BEGIN_BY_MS] old, so a file of the model before an edit
-## is not written after it, and is made again once the edits pause (a remake
-## costs the main thread only the snapshot's slices); past that it is written
-## whatever is done after, the edits since the next autosave's. Dropped at
-## any edit before its end, a person who kept building got none (savereview7
-## F1, savereview8 F1).
+## What is written is the model at the snapshot's moment, moved over the
+## file on this thread between frames ([method _land]). Edited after it, it
+## is held, not written: a file of the model before one act is never written
+## after it, and the next autosave, once the act settles, has it. The person
+## going on building, it lands at their next edit ([member _held]), the edits
+## since the next autosave's. Dropped at any edit before its end, a person
+## who kept building got none (savereview7 F1, savereview8 F1); written
+## whatever came after once the oldest change was 8 s old, a file of the
+## model before an undo, a restep or a paint landed after it (savecopy3).
 func _autosave_paced() -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree == null or read_only:
@@ -414,12 +416,15 @@ func _autosave_paced() -> void:
 		func() -> bool: return mine == _autosaves, path)
 	# Written in one go meanwhile (write_now), or another begun: that one is.
 	if mine != _autosaves:
+		if got.has("part"):
+			DirAccess.remove_absolute(str(got["part"]))
 		return
 	_autosaving = false
 	if got.is_empty():
 		# Another model on the baseplate: it is the one written next.
 		_pending = true
 		return
+	_land(got, path)
 	var changed: bool = _changed_since(got)
 	if int(got.get("wrote", -1)) >= 0:
 		_tell_page_wrote(path, int(got["wrote"]))
@@ -429,8 +434,8 @@ func _autosave_paced() -> void:
 	elif not str(got.get("refused", "")).is_empty():
 		refused = str(got["refused"])
 		push_warning("kept %s: refused to write a model of no parts over it" % path)
-	# What changed after its moment is written by the next; edited after it
-	# and not yet behind, not written at all ([method _made_on_worker]).
+	# What changed after its moment is written by the next; edited after it,
+	# held until the person's next edit ([method _land]).
 	if changed or got.has("edited"):
 		_pending = true
 
@@ -439,6 +444,96 @@ func _autosave_paced() -> void:
 ## whether it is being made now, not yet written ([method write_now]).
 var _autosaves: int = 0
 var _autosaving: bool = false
+
+
+## Move the worker's file of [param got] (an autosave's, [method
+## _snapshot_text]) over the autosave at [param path] where nothing was
+## written since its moment and no Save is being made, and say so in
+## "wrote". Edited since, it is held, not written ([member _held]): one act
+## overtook it, and the autosave made once that settles has the act; the
+## person going on building, it lands at their next edit ([method touch]).
+func _land(got: Dictionary, path: String) -> void:
+	if not got.has("part"):
+		return
+	var part: String = str(got["part"])
+	_written.lock.lock()
+	var ticket: int = _written.ticket
+	var saving: int = _written.saving
+	_written.lock.unlock()
+	if ticket != int(got["ticket"]) or saving > 0:
+		DirAccess.remove_absolute(part)
+		got["edited"] = true
+		return
+	if _written.edits() == int(got["edits"]):
+		if _moved_over(part, path):
+			got["wrote"] = int(got["size"])
+		return
+	_drop_held()
+	var held: String = path + ".held"
+	if DirAccess.rename_absolute(part, held) != OK:
+		DirAccess.remove_absolute(part)
+	else:
+		_held = {"path": held, "to": path, "ticket": ticket, "at": int(got["at"]),
+			"after": _dirty_at, "size": int(got["size"])}
+	got["edited"] = true
+
+
+## [param part] moved over the autosave [param path], as a write of it: no
+## snapshot made before it lands after it, nor one held.
+func _moved_over(part: String, path: String) -> bool:
+	_written.lock.lock()
+	var moved: bool = DirAccess.rename_absolute(part, path) == OK
+	if moved:
+		_written.ticket += 1
+	_written.lock.unlock()
+	if not moved:
+		DirAccess.remove_absolute(part)
+	_drop_held()
+	return moved
+
+
+## An autosave overtaken by an edit made after its moment ([method _land]):
+## {path of its file, the autosave it is "to", the "ticket" it may land at,
+## its moment "at", the edit "after" which it was held, its "size"}, or {}.
+## Written at an edit made [constant KEPT_ON_MS] after that one, as someone
+## who keeps building has no other: a file of the model before one act is
+## never written after it (savereview7), and one dropped at every edit kept
+## none at all for a person who kept on (savereview8 F1).
+var _held: Dictionary = {}
+const KEPT_ON_MS := 500
+
+
+## [member _held] written over its autosave now, at an edit [constant
+## KEPT_ON_MS] after the one that overtook it; let go where a write of the
+## file or a Save came since.
+func _land_held() -> void:
+	if _held.is_empty():
+		return
+	_written.lock.lock()
+	var ticket: int = _written.ticket
+	var saving: int = _written.saving
+	_written.lock.unlock()
+	if ticket != int(_held["ticket"]) or saving > 0:
+		_drop_held()
+		return
+	if Time.get_ticks_msec() - int(_held["after"]) < KEPT_ON_MS:
+		return
+	var held: Dictionary = _held
+	_held = {}
+	var path: String = str(held["to"])
+	if not _moved_over(str(held["path"]), path):
+		return
+	_tell_page_wrote(path, int(held["size"]))
+	_keep_own_file(title)
+	_unwritten_at = int(held["at"])
+
+
+func _drop_held() -> void:
+	if _held.is_empty():
+		return
+	DirAccess.remove_absolute(str(_held["path"]))
+	_held = {}
+
 
 
 ## Whether the model changed after the moment [param got]
@@ -464,10 +559,11 @@ func _changed_since(got: Dictionary) -> bool:
 ## [method _with_bom]).
 ##
 ## Given [param write_to] (the autosave's path) the saved form is written
-## there on the worker as [method _write] writes it, and no "text": "wrote",
-## its size, or -1 with "refused" saying why (a model of no parts over one
-## with some) or "" for a write of the same file made since the moment,
-## which stands.
+## beside it on the worker as [method _write] writes it, and no "text":
+## "part", that file, and its "size", with the "ticket" and "edits" of the
+## moment, for [method _land] to move over it; or "refused" saying why (a
+## model of no parts over one with some), or neither for a write of the same
+## file or a Save made since the moment.
 func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 		pace: FramePace, still: Callable, write_to: String = "", form: int = MADE_TEXT,
 		patch_or_stop: bool = false) -> Dictionary:
@@ -488,7 +584,9 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 	var ticket: int = file.ticket
 	file.lock.unlock()
 	var edits: int = file.edits()
-	var unwritten_at: int = _unwritten_at
+	# The worker's own file beside the autosave, landed on this thread
+	# ([method _land]): one a making, as one let go may still be writing.
+	var part: String = "" if write_to.is_empty() else "%s.%d.part" % [write_to, Time.get_ticks_usec()]
 	# Another model put on the baseplate meanwhile: this one's text is not
 	# written over its autosave.
 	var live: BrickWorld = world
@@ -501,7 +599,7 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 	var sent: int = Time.get_ticks_usec()
 	var made: Dictionary = await WorkerTasks.awaited(func() -> Variant:
 		return twin._made_on_worker(title_now, with_steps, worked, made_form, write_to, ticket, file,
-			edits, unwritten_at),
+			part),
 		"write the model's file", library)
 	live.cleared.disconnect(spoil)
 	said["worker_ms"] = (Time.get_ticks_usec() - sent) / 1000.0
@@ -512,8 +610,12 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 		made = {}
 	WorkerTasks.let_go(copies)
 	if made.is_empty():
+		if not part.is_empty():
+			DirAccess.remove_absolute(part)
 		return {}
 	got.merge(made)
+	got["ticket"] = ticket
+	got["edits"] = edits
 	if made.has("count"):
 		_save_counted = [made["text"], made["count"], made["lines"]]
 	return got
@@ -633,15 +735,12 @@ const MADE_SAVED := 2
 
 
 ## On a worker, a snapshot store's ([method _snapshot_text]): the text in
-## [param form], and given [param path] written there as [method _write]
-## writes it, unless a write of it was made since [param ticket] (in
-## [param file]), or the model was edited since its moment ([param edits])
-## while the oldest change not in the file ([param unwritten_at]) is not
-## yet [constant AUTOSAVE_BEGIN_BY_MS] old: a file of the model as it was
-## before an edit is never written after it, but as someone who keeps
-## building, every autosave would be ([method _autosave_paced]).
+## [param form], and given [param path] its saved form written as [method
+## _write] writes it to [param part] beside it, for [method _land] to move
+## over it; not written once a write of the file or a Save came since
+## [param ticket] (in [param file]).
 func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, form: int,
-		path: String, ticket: int, file: Written, edits: int = 0, unwritten_at: int = -1) -> Dictionary:
+		path: String, ticket: int, file: Written, part: String = "") -> Dictionary:
 	var made: Array = []
 	_source_lock.lock()
 	# Asked for the patch alone, as paces() tests it: where _text_into writes
@@ -669,32 +768,31 @@ func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, fo
 		if form == MADE_SAVED:
 			return {"text": text, "count": ModelStore.count_in(text), "lines": _brick_lines(text)}
 		return {"text": text}
-	var bytes: PackedByteArray = text.to_utf8_buffer()
 	var out: Dictionary = {"wrote": -1, "refused": ""}
+	# Not written at all once a write of the file or a Save has come since
+	# the moment: [method _land] would not land it.
 	file.lock.lock()
-	var behind: bool = unwritten_at >= 0 and Time.get_ticks_msec() - unwritten_at >= AUTOSAVE_BEGIN_BY_MS
-	if file.ticket == ticket and (file.saving > 0 or file.edits() != edits and not behind):
-		out["edited"] = true
-	elif file.ticket == ticket:
-		if not emptied and not _has_parts(text) and FileAccess.file_exists(path) \
-				and _count_bricks(path) > 0:
-			out["refused"] = ("Not saved: there are no parts on the baseplate, and “%s” has %d. "
-				% [title_now, _count_bricks(path)]
-				+ "Clear the baseplate first if it is meant to be empty.")
-		else:
-			# Written beside it and moved over it whole (as PartForge does):
-			# the main thread, and anything else reading it, goes on while a
-			# worker writes, and never meets it emptied or half written.
-			var written: FileAccess = FileAccess.open(path + ".part", FileAccess.WRITE)
-			if written != null:
-				written.store_buffer(bytes)
-				written.close()
-				if DirAccess.rename_absolute(path + ".part", path) == OK:
-					file.ticket += 1
-					out["wrote"] = bytes.size()
-				else:
-					DirAccess.remove_absolute(path + ".part")
+	var wanted: bool = file.ticket == ticket and file.saving == 0
 	file.lock.unlock()
+	if not wanted:
+		return out
+	if not emptied and not _has_parts(text) and FileAccess.file_exists(path) \
+			and _count_bricks(path) > 0:
+		out["refused"] = ("Not saved: there are no parts on the baseplate, and “%s” has %d. "
+			% [title_now, _count_bricks(path)]
+			+ "Clear the baseplate first if it is meant to be empty.")
+		return out
+	# Written beside it, whole; moved over it on the main thread (as
+	# PartForge moves a part's file), so it lands between frames, with what
+	# the person did since known, and nothing meets it half written.
+	var bytes: PackedByteArray = text.to_utf8_buffer()
+	var written: FileAccess = FileAccess.open(part, FileAccess.WRITE)
+	if written == null:
+		return out
+	written.store_buffer(bytes)
+	written.close()
+	out["part"] = part
+	out["size"] = bytes.size()
 	return out
 
 
@@ -981,6 +1079,7 @@ func _autosave_follows(was: Array) -> void:
 	_written.lock.lock()
 	_written.ticket += 1
 	_written.lock.unlock()
+	_drop_held()
 	_autosave_is_model = false
 	_dirty_at = mini(_dirty_at, Time.get_ticks_msec() - AUTOSAVE_DELAY_MS)
 
@@ -6226,6 +6325,7 @@ func _write_made(path: String, title: String, text: String, keep: bool = false) 
 	# (_made_on_worker): one write at a time, and this one the newest.
 	var working: bool = path == autosave()
 	if working:
+		_drop_held()
 		_written.lock.lock()
 		_written.ticket += 1
 	var stored: bool = _store(path, _with_bom(text), keep)

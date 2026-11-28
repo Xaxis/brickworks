@@ -16,13 +16,16 @@ Whether what you built is still there tomorrow, and still means the same thing.
   while it copied), copies the store's own tables at that moment
   (`ModelStore._snapshot_store`), and a worker makes the whole text from
   that copy alone (`ModelStore._made_on_worker`) and, for the autosave,
-  writes it there. An edit after the moment is the next autosave's; the
-  text is not written over an edit made after it unless the oldest change
-  not in the file is 8 s old (`AUTOSAVE_BEGIN_BY_MS`), so a person who keeps
-  building has one at least every ~12 s; none is written while a Save is
-  made (`Written.saving`), the Save holding every change and the autosave
-  after it saying its name. The worker writes it beside the file and moves
-  it over whole, never met half written. Save, Save as, Export, a share,
+  writes it beside the file; the main thread moves it over the file
+  between frames (`ModelStore._land`), never met half written. An edit
+  after the moment is the next autosave's: overtaken by one act, the file
+  is held, not written (`_held`), and the autosave made once the act
+  settles has it; the person going on building, it lands at their next
+  edit half a second on (`KEPT_ON_MS`), and with edits never pausing one
+  is begun once the oldest change not in the file is 8 s old
+  (`AUTOSAVE_BEGIN_BY_MS`), so the newest stays under ~16 s old. None lands
+  while a Save is made (`Written.saving`), the Save holding every change
+  and the autosave after it saying its name. Save, Save as, Export, a share,
   the challenge's text and the text an open over it keeps take the same
   path (`ModelStore._text_paced`, `says_writing`), each byte for byte what
   it writes in one go; a session's `save_model` is still one go.
