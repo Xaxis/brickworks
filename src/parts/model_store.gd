@@ -522,7 +522,7 @@ func _restored(text: String, result: Dictionary) -> int:
 	var opened: bool = str(result["error"]).is_empty()
 	# Nowhere else but the autosave, perhaps never saved.
 	if opened:
-		_opened_whole = -1
+		_opened_at = []
 		_autosave_is_model = true
 		# Nor is its text a file of the person's: a save works it out.
 		world.outside += 1
@@ -1140,13 +1140,16 @@ static func name_for(brief: String) -> String:
 	return named.left(1).to_upper() + named.substr(1)
 
 
-## The world's generation a model was opened in, as it came, from somewhere
-## that still has it as it is: a file of the person's, an example, the
-## library, a save. Until it is changed, putting it away loses nothing
-## ([method has_unsaved_work]). Not the working model restored at start-up,
-## a version opened under its model's name, or a model Undo put back: those
-## are nowhere else as they stand. -1 for none.
-var _opened_whole: int = -1
+## Where the world stood ([method _world_now]) as a model was opened, as it
+## came, from somewhere that still has it as it is: a file of the person's,
+## an example, the library, a save. Until anything comes into it, putting
+## it away loses nothing ([method has_unsaved_work]). Not the generation
+## alone with nothing to undo: a part painted, then a Together session
+## begun, forgot the history over the change, and New put the model away
+## without a word (simplestart3, 2026-11-28). Not the working model
+## restored at start-up, a version opened under its model's name, or a
+## model Undo put back: those are nowhere else as they stand. [] for none.
+var _opened_at: Array = []
 ## And how many parts it had, those on their way counted: a part put down or
 ## taken off past the history changes it.
 var _opened_parts: int = 0
@@ -1233,7 +1236,9 @@ func has_unsaved_work() -> bool:
 		return false
 	# Nor a model as it was opened, from somewhere that still has it: a file
 	# of the person's opened twice over asked whether to save the first.
-	if _opened_whole == world.generation() and builder != null \
+	# Nothing come into it since ([member _opened_at]), not only nothing to
+	# undo: a session's start forgets the history over a part painted.
+	if not _opened_at.is_empty() and _opened_at == _world_now() and builder != null \
 			and builder.history_depth() == 0 and builder._redo.is_empty() \
 			and _parts_with_awaited() == _opened_parts:
 		return false
@@ -1854,7 +1859,7 @@ func reopen(again: bool = false, job: Working.Job = null) -> int:
 	else:
 		_shipped_at = []
 	_know_again(entry.get("known"))
-	_opened_whole = -1
+	_opened_at = []
 	if title != str(entry["name"]):
 		title = str(entry["name"])
 		loaded.emit(title, int(result["placed"]))
@@ -1886,7 +1891,7 @@ func open_version(path: String, called: String = "", job: Working.Job = null) ->
 	if not str(result["error"]).is_empty():
 		return 0
 	# Not what its name's file holds: Save makes it the newest save.
-	_opened_whole = -1
+	_opened_at = []
 	# The name it is saved under, whatever its first line says.
 	if title != name:
 		title = name
@@ -2434,7 +2439,6 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	# said once at the open, kept in the file as it is (jlreview L2).
 	world.motions.locks_unfound = _locks_unfound()
 	example = false
-	_opened_whole = world.generation()
 	_opened_parts = _parts_with_awaited()
 	# Where each part not on the baseplate is in the tree, carried by every
 	# change from now (BrickWorld.held_paths): a rename or a Make round its
@@ -2462,6 +2466,7 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	# Its bytes, folder and name are a path open's alone (_opened_from): an
 	# open of text kept none, as no save's folder is "".
 	_keep_moment(PackedByteArray(), false, "", "")
+	_opened_at = _world_now()
 	# Still arriving: those asked for now, not every part whose geometry was
 	# not read yet. A desktop reads it from disk as each is put down, and a
 	# Studio file opened there said "4 are still arriving" of parts it had

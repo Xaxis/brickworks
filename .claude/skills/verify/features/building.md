@@ -4355,7 +4355,10 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   and every edit move one), its title the one it opened with, nothing to undo
   or redo, nothing unsaved (parts, lights, programs, views, steps).
   `has_unsaved_work`'s example clause asks the same stamp, so New asks over a
-  car a guest built on. Simple's start, `_make_room`,
+  car a guest built on; and its clause for a model as it was opened asks
+  `_opened_at`, the same stamp taken as any open ends, so a file of the
+  person's painted and then a session begun (its history forgotten) is
+  unsaved work too. Simple's start, `_make_room`,
   the connector, opening another's model, Start in Simple's offer
   (`_offer_simple`, first visit only, never over a saved model) and First
   steps' room all read it. The autosave never writes the car untouched
@@ -4392,13 +4395,14 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   Simple and by a design.
 - `simplestart3 probe` (`src/dev/simplestart3_probe.gd`, headless:
   `tools/probe.sh simplestart3_probe -- --headless-ok [--desktop]
-  [--case=chat,socket,paste,reopen,together,mcp,person,bytes]`): carreview's
+  [--case=chat,socket,paste,reopen,own,together,mcp,person,bytes]`): carreview's
   cases, each also judged by New (`has_unsaved_work` the same answer), and the
   chat's edit_model (`Assistant._run_tool`), a connected session's call as the
   connector runs it (`CommandSocket._run`, added and refused, the room a design
   makes over the car untouched and over the car a session changed), a paste
   put down, and an open over the car taken back (the car as shipped asks
-  nothing; the guests' car comes back whole and New asks).
+  nothing; the guests' car comes back whole and New asks), and the person's
+  own file painted, then a session begun and ended (New asks each time).
 - `simplereview4 probe` (`src/dev/simplereview4_probe.gd` and
   `simplereview4t_probe.gd`, the fourth review's, headless: `tools/probe.sh
   simplereview4_probe -- --headless-ok --desktop`, phone without `--desktop`,
