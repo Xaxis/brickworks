@@ -243,6 +243,7 @@ func _size(mesh: MeshFile, up: String, studs: int, dir: String, slug: String,
 		# Measured once the time is taken.
 		if arm != "greedy":
 			info["colour"] = _colour_off(grid, model, lift)
+			info["under"] = _under(grid, model, lift, (info.get("stand", {}) as Dictionary).get("parts", []))
 		if arm == "greedy":
 			info["coverage"] = Brickify.coverage(grid, model, _checker)
 		if not FileAccess.file_exists(dir.path_join("frame.json")):
@@ -364,6 +365,76 @@ func _colour_off(grid: Brickify.Grid, model: Assistant.Model, lift: int) -> Dict
 	return {"faces": faces, "covered": covered, "off": off,
 		"share": float(off) / float(maxi(covered, 1)), "side": side,
 		"upright": by_kind[0], "turned": by_kind[1], "cells": cells, "bare": bare}
+
+
+## The parts laid wholly outside the model: no stud or plate of a part's box
+## in a cell of the model's own (or hollowed out of it). A prop to the ground
+## under a plane's wing, which the source never stands on. A part at the
+## outline is in a cell of it, as the lattice rounds it, and not counted. The
+## stand's parts ([param stand]) are not counted: they are laid under it on
+## purpose; nor are the cells the measuring added to join a piece of the
+## model apart from the rest (a pillar, a bridge), counted as "joins".
+## {"parts": how many outside, "below": of them under a column the model
+## has, "beside": in a column it has nothing in, "joins", "list": [part, x,
+## plate, z] of the first 40}.
+func _under(grid: Brickify.Grid, model: Assistant.Model, lift: int, stand: Array) -> Dictionary:
+	var low := PackedInt32Array()
+	low.resize(grid.across * grid.deep)
+	low.fill(1 << 20)
+	for x: int in grid.across:
+		for z: int in grid.deep:
+			for j: int in grid.tall:
+				var i: int = grid.index(x, j, z)
+				if grid.state[i] == 1 and (grid.added.is_empty() or grid.added[i] != 2):
+					low[x * grid.deep + z] = j
+					break
+	var below: int = 0
+	var beside: int = 0
+	var joins: int = 0
+	var listed: Array = []
+	for n: int in model.placements.size():
+		if stand.has(n):
+			continue
+		var placement: Assistant.Placement = model.placements[n]
+		var part: Lbm.PartMesh = _library.mesh_for(placement.part)
+		if part == null:
+			continue
+		var box: AABB = _checker._transform(placement, part) * part.bounds
+		box.position.y -= lift * 8.0
+		var own: int = 0
+		var joined: int = 0
+		var under: int = 0
+		for x: int in range(roundi(box.position.x / 20.0), maxi(roundi(box.end.x / 20.0),
+				roundi(box.position.x / 20.0) + 1)):
+			for z: int in range(roundi(box.position.z / 20.0), maxi(roundi(box.end.z / 20.0),
+					roundi(box.position.z / 20.0) + 1)):
+				var inside: bool = x >= 0 and z >= 0 and x < grid.across and z < grid.deep
+				var column: int = low[x * grid.deep + z] if inside else 1 << 20
+				for j: int in range(roundi(box.position.y / 8.0), maxi(roundi(box.end.y / 8.0),
+						roundi(box.position.y / 8.0) + 1)):
+					if inside and j >= 0 and j < grid.tall:
+						var i: int = grid.index(x, j, z)
+						if grid.state[i] == 1 or grid.state[i] == 3:
+							if not grid.added.is_empty() and grid.added[i] == 2:
+								joined += 1
+							else:
+								own += 1
+					if j < column and column != 1 << 20:
+						under += 1
+		if own > 0:
+			continue
+		if joined > 0:
+			joins += 1
+			continue
+		if under > 0:
+			below += 1
+		else:
+			beside += 1
+		if listed.size() < 40:
+			listed.append([placement.part, roundi(placement.x), roundi(placement.y) - lift,
+				roundi(placement.z)])
+	return {"parts": below + beside, "below": below, "beside": beside, "joins": joins,
+		"list": listed}
 
 
 ## Whether the cell at [param x], [param j], [param z] is air: outside the
