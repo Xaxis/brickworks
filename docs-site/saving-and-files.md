@@ -20,6 +20,8 @@ Every model you save is kept in this browser and with your account, so it opens 
 
 **File › Save as…** ([[Ctrl+Shift+S]]) saves a copy under a new name, and you go on working in the copy.
 
+A model of a few hundred parts or more is saved in the background: the status bar says **Saving “its name”…** for the moment it takes, and you can go on building, turning the view and dragging parts meanwhile. What is saved is the model as it was when you pressed Save; **Cancel** on the status bar stops it and writes nothing.
+
 Save writes without asking only into the saved model you opened or last saved this one as, and a reload of the page keeps which one that is. If the model on the baseplate has the name of another of your saved models (a shared model you opened, a set's version, a file from your computer, or a name you typed), Save asks first: save it under the free name it offers, or **Replace it**.
 
 <!-- covers
@@ -40,7 +42,7 @@ ui:account full offer
 
 ## Pick up where you left off {#start-up}
 
-Each tab keeps its model a few seconds after every change, saved or not. Reload, close the tab or come back tomorrow, and the model is there as you left it. With nothing to come back to, Brickworks opens your last saved model. Only an account with no models yet starts on the example car.
+Each tab keeps its model a few seconds after every change, saved or not, and if you keep building without a pause, at least every quarter of a minute or so. Reload, close the tab or come back tomorrow, and the model is there as you left it. With nothing to come back to, Brickworks opens your last saved model. Only an account with no models yet starts on the example car.
 
 If that model cannot be opened (none of its parts are in the catalogue), Brickworks says so above the model and keeps it in **File › Open** as it was, never lost.
 

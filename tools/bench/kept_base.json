@@ -1,0 +1,24 @@
+{
+  "what": "pre261's designer: four designs a subject of the 24 subjects of design47 to design50, each via the relay as a connector tab (--instructions none, --no-claude-code), held out, 45 minutes, its pictures drawn on lavapipe in the run's own heavy slot (--software), each drawn faced (realset face). A lever on a branch of this designer is judged against these (realset pair --label base=kept) and its base is not designed again.",
+  "commit": "f61b657dd",
+  "k": 4,
+  "date": "2026-11-28",
+  "label": "d48a@2026-11-28+d48b@2026-11-28+d49b@2026-11-28+d49c@2026-11-28+d49d@2026-11-28+d50b1@2026-11-28+d50b2@2026-11-28+d50b3@2026-11-28",
+  "made_on": {
+    "d48a": "4c48639c1",
+    "d48b": "4c48639c1",
+    "d49b": "4c48639c1",
+    "d49c": "4c48639c1",
+    "d49d": "4c48639c1",
+    "d50b1": "f61b657dd",
+    "d50b2": "f61b657dd",
+    "d50b3": "f61b657dd"
+  },
+  "one_designer": "4c48639c1 (design48's base) to f61b657dd changes the designer's paths only in who a step is stamped with: 334724380, 9cb2ff91f, 101d5ac39 and 1cfd9c68a give a call's step and undo the parts its own code laid (BrickWorld.Ledger) where it used to take every part new since it began. With one session alone in a tab those are the same parts. main.gd's other change weighs the status bar's joints a slice a frame (the same answer, 7658ecbf5's probe); 96e3f1c20 is 4c48639c1's own drawer. tools/mcp_tools.json, assets/knowledge, the relay and api/mcp.js are the same bytes. So the 60 designs made on 4c48639c1 stand for f61b657dd's designer.",
+  "subjects": ["42093-1", "21022-1", "42061-1", "70127-1", "9393-1", "21036-1", "8464-1", "41587-1",
+               "42075-1", "21026-1", "42107-1", "21004-1", "40148-1", "40180-1", "40195-1", "42006-1",
+               "42033-1", "42049-1", "42060-1", "42073-1", "42079-1", "7248-1", "7634-1", "9470-1"],
+  "designer_paths": ["src/ai", "src/net", "src/assembly", "src/minifig", "src/main.gd",
+                     "tools/mcp_tools.json", "assets/knowledge", "tools/web/relay_server.mjs",
+                     "api/mcp.js"]
+}

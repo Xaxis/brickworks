@@ -2410,7 +2410,11 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   puts each part back exactly. Where each stood is kept on the world
   (`BrickWorld.broken_out`, carried by the history's `sectionout` step) and
   a file is written with every section in place (`BrickWorld.home_of`,
-  `ModelStore`). `Shift+Y` (View or Build, Exploded view) draws every
+  `ModelStore`), and so is every reader of the model as built: the plans
+  (`copy_paced` twins at home; `Instructions.plan` plans a copy at home),
+  the booklet, the build video, a 3D file, the model's size, and Copy
+  (`Carry.gather` as_built); a lift and Duplicate take what is shown.
+  `Shift+Y` (View or Build, Exploded view) draws every
   section apart, lifted by its place in the stack and spread from the
   middle, over 0.6 s, and back; framed on what is drawn, and a click
   picks what is drawn under the pointer (`SectionsUi.pick_drawn` through
@@ -4259,7 +4263,13 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   riders); its world (`world_box`: the plate or an opened model's own
   floor with what is built on it; a ghost, a drop or a move only over it or
   on a part, else nothing goes down and "Put it on the plate or on a brick";
-  first framing, Fit and the far cap from it); and one reset of the moment
+  first framing, Fit and the far cap from it). Why an act was refused
+  ("Put it on the plate or on a brick", "No room there", "No room to turn
+  it there", a part left alone or locked) stays on Simple's line until the
+  next act (`SimpleLayer._say_why`, ended by `_acted` at a press, a key or
+  a drop, 30 s at most): what the studio says (`_hear`) never covers it, so
+  a brick dragged off the plate, put back and chosen again, says why, not
+  "1 selected" (sitereds390; simple2_probe movedoff); and one reset of the moment
   (`reset`: the tray's choice, a ghost, a move, fingers, a half-made
   gesture, and the camera's fingers by `CadCamera.let_go_of_fingers`, so two
   fingers put down on one side of the switch and lifted on the other are
@@ -4596,6 +4606,25 @@ MESA_VK_WSI_DEBUG=sw xvfb-run -a -s "-screen 0 1400x900x24" godot --path . \
 # home missing the file's sub-model names framed every copy anew: 5,312 of
 # 10179-1's lines rewritten, every part where it was (greenreds2)
 tools/probe.sh sectionsave_probe [--sets=31025-1.mpd,...] [--keep=DIR]
+# every other reader of the model as built, with a section out against put
+# back: the paced plan (model bar Save, File > Export, .io, Share, Tested),
+# the one-frame plan and its kept numbers, the model's size, a 3D file, the
+# booklet's layout, the build video, the autosave reopened, and Copy (the
+# clipboard, its frames, Carry.as_file, another tab's whole_text); red on
+# pre261 before sectout (F1: 42093-1's paced plan 115 steps for 110; F2:
+# 10179-1's 183 section parts copied pulled away). --phase=shared,writes,
+# edits,clip,cost
+tools/probe.sh sectreview_probe [--phase=writes,clip] [--keep=DIR]
+# two out at once, one inside a sub-model, edits made while out (a part
+# moved, added, deleted and undone, duplicated, the whole section slid on)
+# and Copy, each against put back; cf3_cars' two car copies out in either
+# order write wing.ldr's light and view in its own frame (red before
+# sectfix: 180 LDU off once two moved before the window's follow ran, as
+# Put back all does); 21016-1's Base then Middle out go back in that order
+# (red: Middle refused, Base's studs where it goes). cost (by hand, the
+# box's load times it): Orthanc's of_model and copy_paced with one out
+# within 1.2x of none out (sectout's twins: 214 ms against 23)
+tools/probe.sh sectrev2_probe [--phase=two,nested,edits,clip,cars,order,cost] [--keep=DIR]
 # ...and in a browser, by clicks and keys on 21016-1: suggested, renamed,
 # split, merged, accepted, evaluated, Y out and back, undone and redone,
 # Shift+Y apart and together

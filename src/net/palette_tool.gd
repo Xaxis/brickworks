@@ -234,7 +234,7 @@ func _kept(input: Dictionary, name: String) -> String:
 			return pair + ". Nothing changed."
 		pairs.append(pair)
 	# The sub-assembly, whole, as the bin keeps one: its parts' LDraw lines
-	# where they stand (Carry.as_ldraw of Carry.gather).
+	# where they stand in the model as built (Carry.as_ldraw of Carry.gather).
 	var assembly_ids: Array = []
 	if assembly_given:
 		var listed: Variant = _bricks_named(input.get("assembly_bricks", []), "assembly_bricks")
@@ -247,7 +247,8 @@ func _kept(input: Dictionary, name: String) -> String:
 			return ("assembly= keeps a sub-assembly of parts of the model: give "
 				+ "assembly_bricks= their numbers (look_at_model), or from=\"selection\". "
 				+ "Nothing changed.")
-	var held: Array = Carry.gather(world, library, assembly_ids) if not assembly_ids.is_empty() else []
+	var held: Array = Carry.gather(world, library, assembly_ids, false, true) \
+		if not assembly_ids.is_empty() else []
 	if not assembly_ids.is_empty() and held.is_empty():
 		return "The sub-assembly's parts have no shapes here yet. Nothing changed."
 	if PartShelf.too_big(Carry.as_ldraw(held)):

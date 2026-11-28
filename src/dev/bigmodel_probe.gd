@@ -629,10 +629,11 @@ func _opened(path: String) -> Dictionary:
 		if n == 0 and not _dump.is_empty():
 			_dumped(_dump.path_join(path.get_file().get_basename() + ".dump"))
 		# Someone else's file, its autosave's text made on a worker
-		# (ModelStore._text_into with a pace): the save's, made in a frame.
+		# (ModelStore._snapshot_text): the save's, made in a frame.
 		if n == 0:
-			var made: Array = []
-			await _store._text_into(made, _store.title, false, {}, FramePace.new())
+			var got: Dictionary = await _store._snapshot_text(_store.title, false, Callable(),
+				FramePace.light(), func() -> bool: return true)
+			var made: Array = [got["text"]] if got.has("text") else []
 			_check("%s: its autosave made on a worker is its save made in a frame, byte for byte"
 				% row["model"], made.size() == 1 and str(made[0]) == _store.to_text(_store.title))
 		if _profile and n == 0:

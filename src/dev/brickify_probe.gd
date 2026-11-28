@@ -14,6 +14,16 @@ extends SceneTree
 ## With OUTDIR each is saved there as brickify_<name>.ldr, to be looked at.
 ## With --fixtures, tests/fixtures/brickify/bunny.obj is written again.
 
+## The parts the base build lays on the forty-stud bunny: pre261 at 1391d3a0,
+## the build the eighteenth round of turned sides is measured against. The
+## bunny is held to the bench's own guardrail, 1.06 times the base's parts on
+## the same input, as each of the fourteen models is: a fixed 1.15 times
+## m137's 2,143 was set when m137's turned sides were the first, and with each
+## round turning more of the bunny it came to hold the bunny to 2.2% over the
+## base where the bench allows 6%. A round that goes in with another count
+## moves this base with it.
+const BUNNY_BASE := 2411
+
 var _failures: int = 0
 ## Every model the probe laid, for the numbers they were laid in.
 var _laid: Array[Assistant.Model] = []
@@ -762,17 +772,19 @@ func _bonded(round: Dictionary, plain: Dictionary, big: Dictionary, sideways: Di
 ## Unit 5: a side steeper than 60 degrees laid on its side, in Lambrecht's
 ## cubes (two studs by five plates by two studs) on side studs. The sphere and
 ## the forty-stud bunny against themselves laid upright: many more parts on
-## their sides, still in one piece and whole, in at most 1.15 times m137's
-## parts; and a block whose flank leans 20 degrees off upright, that flank laid
-## on its side in plates, slopes and tiles facing out.
+## their sides, still in one piece and whole, the sphere in at most 1.15 times
+## m137's parts and the bunny in at most 1.06 times the base build's
+## ([constant BUNNY_BASE]); and a block whose flank leans 20 degrees off
+## upright, that flank laid on its side in plates, slopes and tiles facing out.
 func _sideways(round: Dictionary, round_upright: Dictionary, big: Dictionary,
 		big_upright: Dictionary, out_dir: String) -> void:
-	# The bench's bar is 1.15 times m137's parts (unit 5's fifth round), as
+	# The sphere's bar is 1.15 times m137's parts (unit 5's fifth round), as
 	# the bunny was held to 15% more than upright when m137's turned sides
 	# were the first: m137 laid the sphere in 1,948 (upright 1,589) and the
-	# bunny in 2,143 (1,943).
+	# bunny in 2,143 (1,943). The bunny's is the bench's own guardrail, 1.06
+	# times the base build's parts on the same bunny.
 	for one: Array in [["the sphere", round, round_upright, 1.15 * 1948], ["the forty-stud bunny", big,
-			big_upright, 1.15 * 2143]]:
+			big_upright, 1.06 * BUNNY_BASE]]:
 		var laid: Dictionary = one[1]
 		var upright: Dictionary = one[2]
 		if laid.is_empty() or upright.is_empty():
@@ -783,8 +795,9 @@ func _sideways(round: Dictionary, round_upright: Dictionary, big: Dictionary,
 		var parts_was: int = (upright["model"] as Assistant.Model).placements.size()
 		var cubes: Dictionary = laid.get("cubes", {})
 		_check(("%s: %d parts on their sides (upright %d), %d of %d steep cubes turned out; %d parts against "
-			+ "%d upright (%+.1f%%), %.1f%% of it in a part") % [one[0], on_side, was, int(cubes.get("kept", 0)),
-				int(cubes.get("asked", 0)), parts, parts_was, 100.0 * (float(parts) / parts_was - 1.0),
+			+ "%d upright (%+.1f%%), at most %d; %.1f%% of it in a part") % [one[0], on_side, was,
+				int(cubes.get("kept", 0)), int(cubes.get("asked", 0)), parts, parts_was,
+				100.0 * (float(parts) / parts_was - 1.0), floori(float(one[3])),
 				100.0 * float(laid["report"]["coverage"])],
 			on_side >= was + 100 and parts <= float(one[3])
 			and float(laid["report"]["coverage"]) >= 0.97)

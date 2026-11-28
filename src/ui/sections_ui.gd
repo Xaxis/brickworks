@@ -151,9 +151,11 @@ func _put_back_all() -> String:
 		var done: Dictionary = sections.put_back(path)
 		if bool(done.get("ok", false)):
 			names.append(Assemblies.label(path))
+			# Each its own step, followed as it is made: the follow reads the
+			# newest step only (ModelStore.looks_follow_edit).
+			shell.verbs.edited.call()
 	if names.is_empty():
 		return "nothing is broken out"
-	shell.verbs.edited.call()
 	shell.camera.frame(shell.app.call("_built_bounds") as AABB, 1.15)
 	return "put back %s" % ", ".join(names)
 

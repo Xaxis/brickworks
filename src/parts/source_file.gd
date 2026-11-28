@@ -3046,6 +3046,38 @@ var kept_why: String = ""
 ## ("kept_words") and written anew ("anew"), for a probe to weigh what the
 ## keeping cost.
 var kept_counts: Dictionary = {}
+## The file this one is a snapshot of ([method snapshot]), null for the file.
+var snapshot_of: SourceFile = null
+
+
+## This file as it is now, for a write made from a snapshot of the model on a
+## worker while the model goes on changing (ModelStore._snapshot_store): every
+## member as it is, so a list put in whole later (a replace's lines) is not
+## this one's; the lists a part the app cannot show is put in and taken out
+## of in place ([member not_shown], [member unshown_origins]) its own, each
+## such part as [param copies] (placement -> its copy) has it. What a write
+## says of itself ([member kept_why]) is its own too.
+func snapshot(copies: Dictionary) -> SourceFile:
+	var twin := SourceFile.new()
+	for property: Dictionary in get_property_list():
+		if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			twin.set(property["name"], get(property["name"]))
+	twin.not_shown = not_shown.map(func(placement: Variant) -> Variant:
+		return copies.get(placement, placement))
+	var origins: Dictionary = {}
+	for origin: Variant in unshown_origins:
+		origins[origin] = copies.get(unshown_origins[origin], unshown_origins[origin])
+	twin.unshown_origins = origins
+	twin.kept_why = ""
+	twin.kept_counts = {}
+	twin.snapshot_of = self
+	return twin
+
+
+## The file's own instance id, a snapshot's too ([method snapshot]): what is
+## said of a file once is said once of all its snapshots.
+func first_id() -> int:
+	return snapshot_of.get_instance_id() if snapshot_of != null else get_instance_id()
 
 
 ## The line a whole write of the model (ModelStore) writes for [param

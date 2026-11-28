@@ -130,9 +130,10 @@ func work_out(how: String, stage_count: int = 0, below: bool = true) -> HiddenCo
 
 ## The booklet's steps begun on a worker, from a copy of the model that
 ## nothing changes meanwhile: [task, [steps], the copy], for [method
-## _steps_ended].
+## _steps_ended]. The model as built, as the booklet plans it
+## (Instructions.plan): a section broken out is in its build stage.
 func _steps_begun() -> Array:
-	var still: BrickWorld = world.copy_at_home(false)
+	var still: BrickWorld = world.copy_at_home()
 	var skip: Dictionary = scenery.duplicate()
 	var out: Array = [[]]
 	library.begin_reading()

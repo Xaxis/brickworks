@@ -50,10 +50,11 @@ docs/HERO.md.
   whether the files and the page agree.
 - **Where.** From 900 px the words on the left and the loop beside them,
   in a browser window's frame, the band's yellow light behind it; under
-  600 px the words, then the phone's cut under them in a phone's frame, no
-  taller than half the window; between, the desktop's cut under the
-  words. The feed's first post just under the fold (begun within 1.3
-  windows of the top).
+  600 px the headline, then the sentence with the phone's cut beside it in
+  a phone's frame (39% of the window across, 128 to 180 px), then the two
+  actions, so this week's pick's picture begins on a 390 x 844 phone's
+  first screen (sitereds390: under the words, half the window high, the
+  loop put it 1078 px down); between, the desktop's cut under the words.
 - **Fast.** The first paint is the poster, in the HTML with its size given
   (`fetchpriority=high`; `<picture>` picks the width's cut). `web/landing.js`
   asks for the loop only once the page is in (its load), the browser idle
@@ -113,7 +114,8 @@ What a stranger sees, at 390 x 844 and at 1280 x 800:
    band's foot keeps the page's rhythm: 48 px (`--s-7`) from its last line
    down to its edge and from the edge to the feed's heading, as an inner
    page's head and body are (24, `--s-5`, on a phone).
-2. **The feed**, at once under it (the first post just under the fold):
+2. **The feed**, at once under it (the first post, the week's pick, its
+   picture begun on the first screen on a phone and a laptop):
    one stream of posts, a column on a phone, two from 700 px,
    three from 1100 and four from 1560. This week's pick first, then Top and
    New in turn, the month's challenge third with its entries, then a Talk

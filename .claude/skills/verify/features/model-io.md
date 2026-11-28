@@ -9,7 +9,44 @@ Whether what you built is still there tomorrow, and still means the same thing.
 - `save and reopen`: the app writes what is on the baseplate to `user://` and
   restores it on start-up — bricks, colours, orientations, sections and the
   camera. Written 2.5 s after a change settles, and as the app closes, so an
-  edit made just before is kept (view's `quitting cleanly`, `quit_probe`). The Open list counts a model as the app does once it is open
+  edit made just before is kept (view's `quitting cleanly`, `quit_probe`).
+  A model of 300 parts or more is written from a snapshot (savecopy3,
+  2026-11-28): the main thread copies it a 4 ms slice a frame
+  (`BrickWorld.snapshot_paced`, then only the parts journaled as changed
+  while it copied), copies the store's own tables at that moment
+  (`ModelStore._snapshot_store`), and a worker makes the whole text from
+  that copy alone (`ModelStore._made_on_worker`) and, for the autosave,
+  writes it beside the file; the main thread moves it over the file
+  between frames (`ModelStore._land`), never met half written. An edit
+  after the moment is the next autosave's: overtaken by one act, the file
+  is held, not written (`_held`), and the autosave made once the act
+  settles has it; the person going on building, it lands at their next
+  edit half a second on (`KEPT_ON_MS`), and with edits never pausing one
+  is begun once the oldest change not in the file is 8 s old
+  (`AUTOSAVE_BEGIN_BY_MS`), so the newest stays under ~16 s old. None lands
+  while a Save is made (`Written.saving`), the Save holding every change
+  and the autosave after it saying its name; one begun before a write of
+  the file or a Save As never lands after it (its `Written.ticket` taken as
+  it begins, `autosave_bytes_probe`'s edit then Save). A file made, or held,
+  lands only as the model and saved file it was made as
+  (`ModelStore._still_made_as`): an open, New, Clear or a design begun moves
+  the ticket and drops a held file at once (`_model_left`), a rename drops
+  it, and autosave_file.json names the held file's own title. At start, once
+  the autosave is read, what a killed making left beside it
+  (`autosave.ldr.held`, `autosave.ldr.<usec>.part`) is removed, by those
+  names only (`_sweep_leftovers`). **Check:** `tools/probe.sh
+  savehold_probe` and `savereview9_probe -- --sr9-sets=grid45
+  --sr9-mode=kill,switch`. Save, Save as, Export, a share,
+  the challenge's text and the text an open over it keeps take the same
+  path (`ModelStore._text_paced`, `says_writing`), each byte for byte what
+  it writes in one go; a session's `save_model` is still one go.
+  **Check:** `tools/probe.sh savecopy3_probe -- --sc3-sets=orthanc,10194-1,grid --sc3-judge`
+  (each path's file, and no frame over 50 ms of the main thread's CPU;
+  `--sc3-keep=DIR` keeps the files to compare with a checkout from before,
+  bench/results/savecopy3-2026-11-28/hpair.sh), `autosave_bytes_probe`,
+  `savereview7_probe` and `savereview8_probe` (the autosave as edits keep
+  coming: `--sr8-mode=steady --sr8-long=50` names each frame over 50 ms with
+  its CPU time). The Open list counts a model as the app does once it is open
   (`ModelStore.count_in`): each copy of a sub-model as its parts, a made part as
   one. It counted a sub-model's reference as a brick, "My House — 14 bricks" of
   a house the app called 13; `store_probe` checks both against what opens.

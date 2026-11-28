@@ -57,7 +57,9 @@ static var _kept: ModelSize = null
 
 
 ## The model's size and weight, the baseplate ([param scenery]) left out,
-## and the parts on their way ([param coming], [method coming]) in.
+## and the parts on their way ([param coming], [method coming]) in. Of the
+## model as built (BrickWorld.out_offsets): a section broken out to work on
+## is measured where it goes, so the model is not said to grow by it.
 static func of_model(world: BrickWorld, library: PartLibrary, scenery: Dictionary,
 		coming: Array = []) -> ModelSize:
 	var key: Array = [world.get_instance_id(), world.revision, world.generation(), scenery.size(),
@@ -70,7 +72,7 @@ static func of_model(world: BrickWorld, library: PartLibrary, scenery: Dictionar
 	for placement: LdrModel.Placement in coming:
 		bricks.append(BrickWorld.Brick.new(0, library.resolve(placement.part_id),
 			placement.color_code, placement.transform * library.moved_by(placement.part_id)))
-	_kept = of_bricks(bricks, library, scenery)
+	_kept = of_bricks(bricks, library, scenery, world.out_offsets())
 	_key = key
 	return _kept
 
@@ -90,10 +92,14 @@ static func coming(store: ModelStore) -> Array:
 	return store.awaited_now()
 
 
-## [param bricks]' size and weight, those in [param skip] left out. Kept in
-## locals, a part's numbers looked up once: 10,101 of Orthanc's parts are
-## measured on every change of it.
-static func of_bricks(bricks: Array, library: PartLibrary, skip: Dictionary = {}) -> ModelSize:
+## [param bricks]' size and weight, those in [param skip] left out, each
+## where it stands less its offset in [param offsets] (brick id -> Vector3:
+## BrickWorld.out_offsets, a section broken out). Kept in locals, a part's
+## numbers looked up once: 10,101 of Orthanc's parts are measured on every
+## change of it.
+static func of_bricks(bricks: Array, library: PartLibrary, skip: Dictionary = {},
+		offsets: Dictionary = {}) -> ModelSize:
+	var moved: bool = not offsets.is_empty()
 	## part id -> [its box, its grams, whether its studs are its top], or
 	## null when the library has none.
 	var known: Dictionary = {}
@@ -115,6 +121,10 @@ static func of_bricks(bricks: Array, library: PartLibrary, skip: Dictionary = {}
 			missing += 1
 			continue
 		var here: AABB = brick.transform * (part[0] as AABB)
+		if moved:
+			var off: Variant = offsets.get(brick.id)
+			if off != null:
+				here.position -= off
 		box = here if count == 0 else box.merge(here)
 		var body: float = here.end.y
 		if part[2] and brick.transform.basis.y.y > 0.999:

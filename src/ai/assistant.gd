@@ -22007,6 +22007,7 @@ func use_tool(name: String, input: Dictionary) -> Variant:
 		_outside_creative_handed = false
 		_outside_creative = {}
 		surface_pass().reset()
+		fresh_eyes().said(input.get("subject"))
 		fresh_eyes().designed(bare)
 	return _built_from_outside(design, report) if designing else _placed_said(design, report)
 
@@ -25688,6 +25689,8 @@ func _tools() -> Array:
 			"input_schema": {
 				"type": "object",
 				"properties": {
+					# First, so it is said before the first part is laid.
+					"subject": FreshEyes.SUBJECT,
 					"name": {"type": "string"},
 					"description": {"type": "string"},
 					"parts": {"type": "integer", "description": ("how many parts "
@@ -25782,7 +25785,8 @@ func _tools() -> Array:
 						+ "between before the full design, each a different idea: "
 						+ "in silhouette, proportion or approach."},
 				},
-				"required": ["name", "description", "bricks", "assemblies", "features"],
+				"required": ["subject", "name", "description", "bricks", "assemblies",
+					"features"],
 				"additionalProperties": false,
 			},
 		},
