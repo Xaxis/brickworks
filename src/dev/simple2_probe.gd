@@ -13,7 +13,7 @@
 ##             off the plate is not shown.
 ##   fitone    one brick on the plate's corner, then Fit: the plate whole.
 ##   movedoff  a brick on the plate dragged off it: back where it was, no step,
-##             still chosen.
+##             still chosen, and why said until the next act (a tap).
 ##   setaside  Full's selection into Simple: nothing chosen there, Turn, Copy
 ##             and Delete hidden; back in Full, Full's selection again.
 ##   keys      (a desktop) Delete and Ctrl+D on what Simple chose; with nothing
@@ -182,6 +182,14 @@ func _case_movedoff() -> void:
 	_check("...and it is what is chosen (%s)" % str(_builder.selection.keys()),
 		_builder.selection.size() == 1 and _builder.selection.has(a))
 	await _shot("s2_moved_off")
+	# Why stays on the line until the next act, not a word's SAID_MS: read
+	# past that with nothing done, then a tap on the brick ends it.
+	var words: String = _simple.atr("Put it on the plate or on a brick")
+	await create_timer(SimpleLayer.SAID_MS / 1000.0 + 0.5).timeout
+	_check("...still said %d ms on, nothing done since (\"%s\")" % [SimpleLayer.SAID_MS + 500, _said()],
+		_said() == words)
+	await _one_finger(start, start)
+	_check("...and a tap, the next act, ends it (\"%s\")" % _said(), _said() != words)
 
 
 func _case_setaside() -> void:
