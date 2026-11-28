@@ -158,13 +158,25 @@ func _case_movedoff() -> void:
 	_builder.clear_selection()
 	var t0: String = _text()
 	var depth: int = _builder.history_depth()
+	# Beside the plate where the finger travels furthest. The ghost rides a
+	# lift over the finger, so a spot a lift over the brick's own top (just
+	# behind the plate on its right, at 390) was aimed by a finger that
+	# moved 14 px: a tap that chose the brick and said "1 selected", nothing
+	# dragged (sitereds390).
 	var spots: Array = _off_points()
+	var start: Vector2 = _top_point(a)
+	var lift := Vector2(0, Phone.px(root, float(_simple.get("lift_points"))))
 	var to: Vector2 = (spots[spots.size() - 1] as Array)[1]
+	for spot: Array in spots.slice(1):
+		if (spot[1] + lift).distance_to(start) > (to + lift).distance_to(start):
+			to = spot[1]
 	_say_nothing()
-	await _one_finger(_top_point(a), to + Vector2(0, Phone.px(root, float(_simple.get("lift_points")))))
+	await _one_finger(start, to + lift)
 	await _seat_done()
 	await _frames(3)
-	_check("a brick dragged off the plate: back where it was, byte for byte, no step (%d)"
+	var why: String = str((_simple.get("last_drop") as Dictionary).get("why", ""))
+	_check("a brick dragged off the plate, and refused there (%s)" % why, why == "off the plate")
+	_check("...back where it was, byte for byte, no step (%d)"
 		% (_builder.history_depth() - depth), _text() == t0 and _builder.history_depth() == depth)
 	_check("...said why (\"%s\")" % _said(), _said() == _simple.atr("Put it on the plate or on a brick"))
 	_check("...and it is what is chosen (%s)" % str(_builder.selection.keys()),
