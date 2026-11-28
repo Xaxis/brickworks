@@ -248,7 +248,7 @@ func _swatches(library: PartLibrary) -> void:
 	var bright: float = 0.0
 	var clear: float = 0.0
 	var found: Dictionary = {}
-	print("  swatches at Good, the lit face against LDraw (CIEDE2000):")
+	print("  swatches at Good, the lit face against the colour the product look means (CIEDE2000):")
 	for n: int in SWATCHES.size():
 		var at: Transform3D = _render.staged_transform(ids[n])
 		# Each colour as the product look means to draw it: LDraw's, or where

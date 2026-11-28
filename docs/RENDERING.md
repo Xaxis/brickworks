@@ -929,8 +929,8 @@ Read plainly:
   steep flanks. Strokes a whole LDU wide were read as "LE¢O".
 - **Clear parts absorb by thickness (Beer–Lambert).** The colour is lost
   over `GLASS_DEPTH`, 8 LDU, along the path inside, in place of a tint at
-  each face. A pane seen through both faces is no longer squared. (5am:
-  not one exponential a channel, `glass_kept`.)
+  each face. A pane seen through both faces is no longer squared. (5am
+  tried a dye band in place of one exponential a channel; judged worse.)
 - **A soft area light without a crescent in the studs**: the tent's key.
 - **Variety without fireflies.** Each stud's logo is turned, offset,
   deepened and softened a hair by its own hash. A third of the studs
@@ -3696,7 +3696,7 @@ edge (38 of 255); its windscreen (3823) is the same within 0.15 degree everywher
 its frame, whose six corners turn 12.2 degrees (its faces there weigh differently by area and by
 angle; true_normals had left it as it was, past its 12 degree bound).
 
-## 5am. Plastic as it photographs: one colour table, clear parts by thickness (photoreal37)
+## 5am. Plastic as it photographs: one colour table; clear plastic tried (photoreal37)
 
 photoreal36's judge named, on the render alone, "clean plastic" 75 times, "idealised refraction"
 37 and "no shadow" 34 (mostly the clear round brick), "saturated colour" 37 (the green plate); the
@@ -3723,37 +3723,60 @@ black 2x4's navy studs are mostly the window's blue sky mirrored, not the albedo
 photograph is a dark, aged teal on a cut-out (L 0.41 against our 0.83): not fitted to. The
 windscreens (trans light blue) already sat within 0.01 of their photographs' chroma.
 
-**Colour** (`src/render/plastic_colour.gd`, `PlasticColour.ALBEDO`): one table of linear albedos
-keyed by the palette's sRGB, black, red, green, blue, yellow and white, each moved by photograph
-over render per channel with the camera's linear saturation undone (`scripts/fit37.py`), green and
-blue about four fifths of the way the fit asked, as one draw's faces are one measure. It replaces
-the tracer's own `PathTracer.PRODUCT_ALBEDO` (5g), which only Best read. Now `BrickWorld` draws
-the product look's copy of the model in it (`_shown_colour` when `product`), so Fast and Good on
-the card's raster and Best, desktop and browser, all draw the same plastic; the window look keeps
-the palette. The Cycles reference (`tools/photoreal/cycles/render.py FITTED`) holds the same
-numbers, and `tests/test_plastic_colour.py` fails if the two differ.
+**Colour, kept** (`src/render/plastic_colour.gd`, `PlasticColour.ALBEDO`): one table of linear
+albedos keyed by the palette's sRGB, read by every grade of the product look. It replaces the
+tracer's own `PathTracer.PRODUCT_ALBEDO` (5g), which only Best read: `BrickWorld` now draws the
+product look's copy of the model in it (`_shown_colour` when `product`), so Fast and Good on the
+card's raster draw what Best draws (Good's black swatch, #26292a and blue-grey before, is
+#191918, dE 1.1 from its target; `product_render_probe`'s swatches now want the table's colour,
+not LDraw's); the window look keeps the palette. Black is neutral (0.0082 a channel; pre261's
+Best black leaned blue), yellow's green is 0.50 (the palette's 0.578; 6532's yellow 103 -> 101
+degrees, its photograph 96), white warm (0.925, 0.902, 0.872), red photoreal3's fit a twentieth
+darker (0.575). Green and blue keep photoreal3's fit, which Best already drew: the photographs
+measured them a tenth darker (green also a fifth less saturated), and drawn at that depth (the
+second arm, w2, within 0.02 in Oklab of the three 2x2s' photograph) the judge called the bricks
+flat and "highly saturated" and scored them 0.85 -> 0.76. The Cycles reference
+(`tools/photoreal/cycles/render.py FITTED`) holds the same numbers; `tests/test_plastic_colour.py`
+fails if the two differ.
 
-**Clear plastic** (`path_tracer.glsl`):
-- *By thickness, not one exponential a channel* (`glass_kept`): a dye takes its own band of the
-  spectrum, and a camera's channel is wide, so in a thick part the band is gone in a few
-  millimetres while the rest of the channel passes. Light keeps the part f of a channel the dye
-  does not take and exp(-d / `GLASS_BAND`, 4 LDU) of the rest, the palette's colour at
-  `GLASS_DEPTH` (8 LDU, as before); a channel darker than that band alone leaves has its own
-  exponential. A thin pane is about as it was; a thick body stays its hue, where one exponential
-  a channel turned a trans-yellow plate amber, a windscreen's edge deep teal and a clear round
-  brick deep cyan. The depth runs on across one part's walls.
-- *A shadow through it* (`through_masked`, `glass_crossing`): each face a shadow ray crosses
-  keeps 1 - Schlick of the light (polycarbonate, `GLASS_INDEX` 1.585), and leaving, past the
-  critical angle the face it went in at bent it to, none: a clear part's shadow is coloured and
-  light where light went straight through, dark at its rims, where a photograph's is. It was
-  absorption alone, so a clear part cast almost none.
-- *Rough refraction*: each crossing bends about a GGX normal of roughness `GLASS_ROUGH` 0.04,
-  so what is seen through a moulded face is a little soft; the reflection stays sharp. At 0.12
-  (the first arm) 6660's cab was frosted where its photograph shows the seat and wheel plainly.
-- *Counted once*: past a clear part after a bounce, the light the path finds is weighed as any a
-  bounce finds. The path marked itself "sharp" at every clear face, so light that `direct()`
-  had already taken through the part was added again at full weight: everything under a
-  windscreen was lit about twice, and tinted twice over (6660's cab floor a deep cyan).
+**Judged** (photoreal16's fixed solo judge, 3 trials x 4 rounds, seed 37, photoreal36's pools:
+close-ups at draws 21-23, sets 21-24; pre261 `b37` and its A/A `a37` at draws 31-34 in the same
+pools at the same moment; `solo_*` in the results, the second arm's as `solo_*w2`). Against `b37`:
+
+| arm | close-ups cu | close-ups oc | sets | worse than pre261 beyond the A/A |
+| --- | --- | --- | --- | --- |
+| A/A, beside w2 / beside w3 | +0.004 / +0.004 | +0.002 / +0.001 | -0.043 / -0.021 | - |
+| w2: green and blue at the photographs' depth, the clear plastic below | +0.009 (-0.002..+0.025) | -0.039 (-0.086..+0.008) | -0.068 (-0.171..-0.005) | three 2x2s 0.85 -> 0.76, clear round 0.20 -> 0.12, 6657 0.70 -> 0.47 |
+| w3: the table as kept, clear plastic as pre261 | +0.009 (+0.000..+0.026) | +0.002 (-0.002..+0.008) | -0.018 (-0.048..-0.001) | none |
+
+The black 2x4 rose in both arms (0.888 -> 0.906, 0.895 -> 0.913; its A/A 0.002); nothing else
+moved beyond its A/A. w3 is pre261 within the judge's reach, black a little better: no interval
+clear of 0, so no GO. Tells (`scripts/tells37.py`, broad words): w2 cut "saturated" on the green
+plate 15 -> 4 and "refraction" on 6512 28 -> 20 while scoring lower; w3's are pre261's
+(saturated 65 against 55 and its A/A 68; refraction 57, 57; no shadow 44 against 41 and 54).
+
+**Clear plastic, tried, not kept** (`glass37.patch` in the results, against 53288c4a2; it ported
+to the browser's GLSL ES and drew there):
+- *A dye band, not one exponential a channel* (`glass_kept`): light keeps the part of a channel
+  the dye does not take and exp(-d / 4 LDU) of the rest, the palette's colour at `GLASS_DEPTH`.
+  A thick body keeps its hue (6660's trans-yellow lights G/R 0.70 -> 0.76, the photograph 0.86),
+  but loses the darker rims a long path through a wall gives: the clear round brick read flatter
+  and more "idealised" (0.20 -> 0.12).
+- *A shadow through it* (`through_masked`, `glass_crossing`): 1 - Schlick at each face a shadow
+  ray crosses, none past the critical angle leaving. On the tent's white floor the clear round
+  brick's shadow moved only a little (its darkest tenth 239/248/250 -> 238/246/251): the
+  shadow the judge misses there is the cut-out backdrop's, not the plastic's.
+- *Rough refraction* (`GLASS_ROUGH`): 0.12 frosted 6660's cab where its photograph shows the
+  seat plainly; 0.04 was judged.
+- *Counted once*: after a bounce the path marked itself "sharp" at every clear face, so light
+  `direct()` had already taken through the part (`through_masked`) was added again at full
+  weight: what is under a windscreen is lit about twice and tinted twice (6660's cab floor deep
+  cyan). Weighed as any bounce's light, the cockpits went darker, towards what is there, and
+  6657 scored lower (0.70 -> 0.47; its A/A's spread 0.12). It is a real double count left in
+  pre261: a next round should land it alone, judged, before any glass look on top.
+
+**Probes and time** (w3, 8bdf14b1b, a locked snapshot; pre261 beside it on p37base): see
+`FINDINGS.txt` in the results.
 
 ## 6. Web and desktop
 

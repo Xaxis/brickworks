@@ -344,12 +344,10 @@ whole cycle.
 
 ### Changed
 
-- **Render's Product look draws plastic as it photographs.** Black is a
-  neutral black, not navy; green and blue are the depth real parts have,
-  white the warm white of ABS, in Fast and Good as in Best. Clear parts in
-  Best keep their colour through a thick body instead of going deep and
-  dark, cast a coloured shadow with darker rims, blur what is behind them
-  a little, and no longer light what is under them twice.
+- **Render's Product look draws plastic in one set of colours.** Fast and
+  Good now draw red, green, blue, black, yellow and white in the colours
+  Best was fitted to on photographs of real parts, so the three grades
+  agree; black is a neutral black, not blue, and yellow leans less green.
 - **The studio's first hour on a desktop, smoother.** Ctrl+Y redoes, as in
   Studio and Mecabricks. What the status bar says after an act is shown
   whole, the fields beside it making room for those few seconds. A part in
