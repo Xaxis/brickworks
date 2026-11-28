@@ -689,6 +689,29 @@ def test_pair_sees_a_lever_that_wins_every_pair():
     assert given["overall"]["run_sd"] == 50.0
 
 
+def test_pair_names_each_subject_a_lever_makes_surely_worse():
+    from bench import realset
+    # Better on eleven subjects, and on the twelfth every base design beats every lever one.
+    rows = {f"s{n}": _row([f"l1{n}", f"l2{n}"], [f"b1{n}", f"b2{n}"],
+                          {f"l1{n}": 3, f"l2{n}": 2, f"b1{n}": 1, f"b2{n}": 0})
+            for n in range(11)}
+    rows["worse"] = _row(["lw1", "lw2"], ["bw1", "bw2"], {"lw1": 0, "lw2": 1, "bw1": 2, "bw2": 3})
+    row = realset.pair_score(rows, 50.0, {"all": list(rows)}, dims=("overall",))["overall"]["groups"]["all"]
+    assert row["beyond"] == "better", row
+    assert set(row["subject_runs"]) == set(rows)
+    assert row["below"] == ["worse"], row["below"]
+    low, high = row["subject_runs"]["s0"]
+    assert 0 < low < row["per_subject"]["s0"] < high
+    text = realset.pair_report({"lev": "L", "base": "B"}, rows, {"overall": {
+        "run_sd": 50.0, "run_sd_measured": None, "groups": {"all": row}}})
+    assert "below 0 (overall): 1 (worse)" in text
+    # An A/A round makes no subject surely worse.
+    aa = {f"a{n}": _row([f"l1{n}", f"l2{n}"], [f"b1{n}", f"b2{n}"],
+                        dict(zip([f"l1{n}", f"l2{n}", f"b1{n}", f"b2{n}"], [0, 3, 1, 2])))
+          for n in range(6)}
+    assert realset.pair_score(aa, None, {"all": list(aa)}, dims=("overall",))["overall"]["groups"]["all"]["below"] == []
+
+
 def test_pair_counts_only_designs_drawn_faced(tmp_path, monkeypatch):
     import json as _json
     from bench import realset

@@ -3052,7 +3052,8 @@ Proves it when `faced.json` says `by: look` and the faced front view shows the s
 of the model as the set's front view (a telehandler's bucket or forks, a wolf's head),
 and when the same code on
 both labels gives a with-runs interval containing 0 (pair's table: run spread
-measured, floor on 24).
+measured, floor on 24) and names no subject whose own with-runs interval is below 0
+(design50: each subject's interval in the subject table, the ones below 0 under it).
 
 Proves it when: `calibrate` names the set on every dimension of every verdict;
 the dry run writes a record with two verdicts and a report; a real design's log

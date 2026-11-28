@@ -2406,13 +2406,20 @@ def pair_score(rows: dict[str, dict], run_sd: float | None, groups_of: dict[str,
                 continue
             per = list(eff.per_subject.values())
             half = (eff.high_runs - eff.low_runs) / 2
+            # Each subject's own with-runs interval, the same draws and spread on it alone: a
+            # lever that helps on the whole may still cost one kind of model, and a round
+            # names any subject it makes surely worse.
+            own = {s: pairwise.effect("lever", dim, {s: rankings[s]}, {s: groups[s]}, spread)
+                   for s in used}
+            subject_runs = {s: [e.low_runs, e.high_runs] for s, e in own.items() if e}
             found[label] = {
                 "subjects": len(used), "mean": eff.mean, "judge": [eff.low, eff.high],
                 "runs": [eff.low_runs, eff.high_runs],
                 "beyond": "better" if eff.low_runs > 0 else "worse" if eff.high_runs < 0 else "-",
                 "rms_subject": math.sqrt(statistics.fmean(v * v for v in per)),
                 "floor": half * math.sqrt(len(used) / subjects_for_floor),
-                "per_subject": eff.per_subject}
+                "per_subject": eff.per_subject, "subject_runs": subject_runs,
+                "below": sorted(s for s, (_low, high) in subject_runs.items() if high < 0)}
         out[dim] = {"run_sd": spread, "run_sd_measured": measured, "groups": found}
     return out
 
@@ -2479,11 +2486,19 @@ def pair_report(labels: dict, rows: dict, found: dict) -> str:
              "spread is a design's ELO about its code's mean, measured from each label's own "
              "designs (pairwise.run_spread) unless given; the floor is the with-runs half-width "
              "these subjects would have on 24, the smallest change a round like this can see.", "",
-             "| set | lev designs | base designs | verdicts | overall change |", "|---|---|---|---|---|"]
-    overall = found.get("overall", {}).get("groups", {}).get("all", {}).get("per_subject", {})
+             "| set | lev designs | base designs | verdicts | overall change | its own with runs 95% |",
+             "|---|---|---|---|---|---|"]
+    whole = found.get("overall", {}).get("groups", {}).get("all", {})
+    overall, own = whole.get("per_subject", {}), whole.get("subject_runs", {})
     for number, row in rows.items():
+        low, high = own.get(number, (float("nan"), float("nan")))
         lines.append(f"| {number} | {len(row['lev'])} | {len(row['base'])} | "
-                     f"{len(row['verdicts'])} | {overall.get(number, float('nan')):+.0f} |")
+                     f"{len(row['verdicts'])} | {overall.get(number, float('nan')):+.0f} | "
+                     f"({low:+.0f}, {high:+.0f}) |")
+    if whole:
+        below = whole.get("below", [])
+        lines += ["", f"Subjects whose own with-runs interval is below 0 (overall): {len(below)}"
+                  + (f" ({', '.join(below)})" if below else "")]
     lines += ["", "| dimension | subjects | change (ELO) | judge's 95% | run spread (measured) | "
               "with runs 95% | beyond | RMS a subject | floor on 24 |", "|---|---|---|---|---|---|---|---|---|"]
     for dim, got in found.items():
