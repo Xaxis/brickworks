@@ -253,8 +253,9 @@ func _size(mesh: MeshFile, up: String, studs: int, dir: String, slug: String,
 ## two and a half plates, and the sixteenth round's fringe laid a truck's
 ## mirror in its cab's green; no other measure saw it. {"faces", "covered",
 ## "off", "share" (off over covered), and [covered, off] for "side" (open
-## beside it), "turned" and "upright" (by the part there), and "cells": each
-## cell off, [x, j, z, the model's colour, the part's, 1 if turned]}.
+## beside it), "turned" and "upright" (by the part there), "cells": each
+## cell off, [x, j, z, the model's colour, the part's, 1 if turned], and
+## "bare": each cell of the show face no part covers, [x, j, z]}.
 func _colour_off(grid: Brickify.Grid, model: Assistant.Model, lift: int) -> Dictionary:
 	var total: int = grid.state.size()
 	var laid := PackedInt32Array()
@@ -325,6 +326,9 @@ func _colour_off(grid: Brickify.Grid, model: Assistant.Model, lift: int) -> Dict
 	var side := [0, 0]
 	var by_kind := [[0, 0], [0, 0]]
 	var cells: Array = []
+	# The show face no part covers, [x, j, z]: set beside the base build's, a part
+	# it lays at the model's outline that this one leaves out (a truck's mirror).
+	var bare: Array = []
 	for x: int in grid.across:
 		for z: int in grid.deep:
 			for j: int in grid.tall:
@@ -337,6 +341,7 @@ func _colour_off(grid: Brickify.Grid, model: Assistant.Model, lift: int) -> Dict
 					continue
 				faces += 1
 				if laid[i] < 0:
+					bare.append([x, j, z])
 					continue
 				covered += 1
 				var wrong: int = 1 if laid[i] != grid.colour[i] else 0
@@ -351,7 +356,7 @@ func _colour_off(grid: Brickify.Grid, model: Assistant.Model, lift: int) -> Dict
 					cells.append([x, j, z, grid.colour[i], laid[i], on_side[i]])
 	return {"faces": faces, "covered": covered, "off": off,
 		"share": float(off) / float(maxi(covered, 1)), "side": side,
-		"upright": by_kind[0], "turned": by_kind[1], "cells": cells}
+		"upright": by_kind[0], "turned": by_kind[1], "cells": cells, "bare": bare}
 
 
 ## Whether the cell at [param x], [param j], [param z] is air: outside the
