@@ -1161,7 +1161,7 @@ func know(path: String) -> void:
 ## [method know] of a file just written whose placing lines are
 ## [param lines] ([method _brick_lines] of what was written): not read back.
 ## A save of Orthanc read 660 KB and sorted its 10,000 lines on the main
-## thread here, a frame of 250 ms (savecopy3).
+## thread here, 20 ms of the frame the save ended in (savecopy3).
 func know_lines(path: String, lines: PackedStringArray) -> void:
 	_known_path = path
 	_known_time = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else 0

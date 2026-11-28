@@ -25,7 +25,8 @@
 ## Save's file what Save writes then in one go (ModelStore.saved_text), the
 ## autosave the model as the autosave writes it in one go then, the rules'
 ## and set-aside texts theirs. Said on either, judged with --sc3-judge: no
-## frame of a path over 50 ms of the main thread's CPU.
+## frame of a path over 50 ms of the main thread's CPU; of a set whose order
+## a Save works out (the grid), only the paths that work none out.
 extends SceneTree
 
 const SETS := {
@@ -44,6 +45,10 @@ var _bar: ModelBar
 var _keep: String = ""
 var _judge: bool = false
 var _pieces: bool = false
+## The set's order is worked out at each Save, Export and share
+## (Instructions.plan_paced, pre261's own paced plan): no steps of its own
+## and no file of someone else's to write back into.
+var _planned: bool = false
 var _sets: Array = ["orthanc", "10194-1", "grid"]
 var _standing: Array = []
 var _share: float = 0.0
@@ -91,6 +96,7 @@ func _run() -> void:
 	_store = _main.get("_store")
 	_bar = _main.get("_bar")
 	_store.keeps = true
+	_Meter.store = _store
 	for name: String in _sets:
 		await _one_set(name)
 	print("\nsavecopy3 probe: %s" % ("0 FAIL" if _failures == 0 else "%d FAILED" % _failures))
@@ -108,7 +114,8 @@ func _one_set(name: String) -> void:
 	if not await _open(name, path):
 		_check("%s opened" % name, false)
 		return
-	print("  %d parts" % _standing.size())
+	_planned = not AuthorSteps.any(_world, _store.scenery) and _store.call("_live_source") == null
+	print("  %d parts%s" % [_standing.size(), ", its order worked out at each Save (plan_paced): the frames of the paths with steps said, not judged" if _planned else ""])
 	_nudge(0)
 	await _frames(4)
 	await _idle(name)
@@ -314,6 +321,22 @@ func _time_pieces(name: String, path: String) -> void:
 			meter.tick()
 		print("  %s, a paint and 30 frames, no autosave: %s" % [name, meter.said()])
 	_store.keeps = true
+	# The order a Save of a model with no steps works out, by itself
+	# (Instructions.plan_paced, as ModelStore._text_paced asks it).
+	var plan_meter := _Meter.new()
+	var planned: Array = [false, 0]
+	var job: Working.Job = Working.begin("probe: the order", 0, true)
+	var plan_it: Callable = func() -> void:
+		var steps: Array = await Instructions.plan_paced(_world, _world.library, _store.scenery, {}, job)
+		planned[1] = steps.size()
+		planned[0] = true
+	plan_it.call()
+	plan_meter.tick()
+	while not bool(planned[0]):
+		await process_frame
+		plan_meter.tick()
+	job.end()
+	print("  %s, Instructions.plan_paced by itself (%d steps): %s" % [name, int(planned[1]), plan_meter.said()])
 
 
 ## The name dialog answered as a person would: the model's file replaced
@@ -361,6 +384,10 @@ func _metered(name: String, tag: String, what: String, make: Callable) -> Array:
 
 ## A path's frames said, and judged with --sc3-judge where [param judged].
 func _said(name: String, tag: String, what: String, meter: _Meter, ok: bool, judged: bool = true) -> void:
+	# Its order planned in pre261's paced plan, not this unit's snapshot: a
+	# frame of 200 ms in its plan on both trees (savecopy3 FINDINGS).
+	if _planned and tag in ["saveas", "save", "export", "share", "recover"]:
+		judged = false
 	var snap: Variant = _store.get("last_snapshot")
 	print("  %s %s: %s; %s%s" % [name, tag, what, meter.said(),
 		"; last snapshot %s" % str(snap) if snap != null and not (snap as Dictionary).is_empty() else ""])
@@ -460,12 +487,27 @@ class _Meter:
 	var wall_max: float = 0.0
 	var ran_over: int = 0
 	var wall_over: int = 0
-	## Each frame over the bar on the main thread's CPU: [frame, ms].
+	## Each frame over the bar on the main thread's CPU: [frame, ms, what
+	## the app was at before it and after it (phase)].
 	var over_at: Array = []
 	var _last: Array = []
+	## What the app is at, asked each frame (_Meter.phase_now): the newest
+	## job's words, whether the autosave is being made, the store's last
+	## snapshot's parts and slices.
+	var _was: String = ""
 
 	func _init() -> void:
 		_last = _Meter.now()
+
+	static var store: ModelStore = null
+
+	static func phase_now() -> String:
+		var jobs: Array = Working._jobs
+		var words: String = str((jobs.back() as Working.Job).words) if not jobs.is_empty() else "-"
+		var snap: Variant = store.get("last_snapshot") if store != null else null
+		return "%s|%s|%s" % [words, "autosaving" if store != null and bool(store.get("_autosaving")) else "",
+			"%s/%s" % [(snap as Dictionary).get("parts", ""), (snap as Dictionary).get("slices", "")]
+				if snap is Dictionary else ""]
 
 	static func now() -> Array:
 		var stat: FileAccess = FileAccess.open("/proc/self/schedstat", FileAccess.READ)
@@ -479,9 +521,11 @@ class _Meter:
 		var wall: float = at[0] - _last[0]
 		ran_max = maxf(ran_max, ran)
 		wall_max = maxf(wall_max, wall)
+		var phase: String = _Meter.phase_now()
 		if ran > BAR:
 			ran_over += 1
-			over_at.append([frames, roundi(ran)])
+			over_at.append([frames, roundi(ran), "%s -> %s" % [_was, phase]])
+		_was = phase
 		if wall > BAR:
 			wall_over += 1
 		_last = at
