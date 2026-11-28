@@ -6932,6 +6932,32 @@ class Plan extends RefCounted:
 			# the rest of each side in its own.
 			var across_colour: int = colour if not colours or mine * 2 >= wide * deep \
 				else int(two["color"])
+			# But in the colour of what shows of it where any does, and never
+			# across two colours that show: on the avocado's stone a 1 x 1
+			# medium nougat tile on the stone's top was laid again with the
+			# three green plates hidden behind it as one green 1 x 4, its end
+			# green on the stone (round twenty-one).
+			if colours:
+				var shown: int = Plan.ANY
+				for i: int in wide:
+					for k: int in deep:
+						var at_: Vector2i = corner + Vector2i(i, k)
+						var seen: bool = false
+						for n: int in height:
+							seen = seen or shows(at_, y + n)
+						if not seen:
+							continue
+						var c: int = colour if first.has(at_) else int(two["color"])
+						if shown == Plan.ANY:
+							shown = c
+						elif c != shown:
+							shown = Plan.MIXED
+				if shown == Plan.MIXED:
+					continue
+				if shown != Plan.ANY:
+					across_colour = shown
+				if across_colour != colour and not _made(str(entry[2]), across_colour):
+					continue
 			var out: Array = [_annotated({"part": entry[2], "color": across_colour,
 				"x": corner.x, "y": y, "z": corner.y, "rot": entry[3]}, tiles, height,
 				not smooth_top)]
