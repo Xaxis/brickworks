@@ -27,6 +27,11 @@ extends SceneTree
 
 const OTHER := "res://vendor/omr/files/10194-1.mpd"
 const SIDE := 45
+## The names a making leaves on disk, as ModelStore writes them (its
+## HELD_SUFFIX and PART_SUFFIX): spelt out, so the probe runs on savecopy3
+## before savehold too, where its held cases fail.
+const HELD := ".held"
+const PART := ".part"
 
 var _failures: int = 0
 var _main: Node
@@ -99,7 +104,7 @@ func _held() -> Dictionary:
 
 
 func _held_file() -> String:
-	return ModelStore.autosave() + ModelStore.HELD_SUFFIX
+	return ModelStore.autosave() + HELD
 
 
 func _run() -> void:
@@ -328,9 +333,8 @@ func _sweep() -> void:
 	var good_title: String = _title_in(autosave)
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(autosave)
 	# What a killed making leaves, named as the store names them.
-	var leftovers: Array = [own + ModelStore.HELD_SUFFIX,
-		"%s.%d%s" % [own, Time.get_ticks_usec(), ModelStore.PART_SUFFIX],
-		"%s.%d%s" % [own, 1, ModelStore.PART_SUFFIX]]
+	var leftovers: Array = [own + HELD, "%s.%d%s" % [own, Time.get_ticks_usec(), PART],
+		"%s.%d%s" % [own, 1, PART]]
 	# Names like them that no making writes.
 	var alike: Array = [own + ".x1.part", own + "..part", own + ".12.part.txt", "x" + own + ".held",
 		own + ".held.1", "other.ldr.123.part", own + "-12.part", own + ".-5.part", own + ".+5.part",
@@ -340,7 +344,7 @@ func _sweep() -> void:
 		file.store_buffer(bytes)
 		file.close()
 	# The same names among the person's models: never the autosave's.
-	var person: Array = [own + ModelStore.HELD_SUFFIX, "%s.%d%s" % [own, 7, ModelStore.PART_SUFFIX]]
+	var person: Array = [own + HELD, "%s.%d%s" % [own, 7, PART]]
 	for name: String in person:
 		var file := FileAccess.open(ModelStore.SAVE_DIR + name, FileAccess.WRITE)
 		file.store_string("0 a person's file\n")
