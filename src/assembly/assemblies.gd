@@ -27,6 +27,10 @@ extends RefCounted
 ## transforms and a part file's 1/64 LDU keep (Mirror.NEAR). Opened again,
 ## it is where the reflection puts it, so anything further moves it.
 const MIRROR_NEAR := 0.02
+## Set on a step of the history whose maker carried its copies' frames in it
+## ([method frames_carried]): Sections' break out and put back, which may be
+## made twice before the window's follow runs once ([method lines_follow]).
+const FRAMES_CARRIED := "frames_carried"
 
 var world: BrickWorld
 var builder: Builder
@@ -876,11 +880,13 @@ static func _keeps_lines(step: Dictionary) -> bool:
 ## as the step moved that copy, every part of it alike ([method
 ## frames_moved]): a turn, a tip, a drag, a pose, a session's move. A copy
 ## no longer in the model takes its frame with it, and its Undo brings both.
+## A step that carried its frames itself ([constant FRAMES_CARRIED]) is not
+## carried again.
 static func lines_follow(builder: Builder, step: Dictionary, held: Array = []) -> void:
 	var world: BrickWorld = builder.world
 	if world.section_lines.is_empty() or step.is_empty():
 		return
-	var moves: Dictionary = moves_in(builder, step)
+	var moves: Dictionary = {} if bool(step.get(FRAMES_CARRIED, false)) else moves_in(builder, step)
 	var left: Dictionary = {}
 	_left_from(step, left)
 	if moves.is_empty() and left.is_empty():
@@ -987,6 +993,67 @@ static func frames_carried(builder: Builder, moves: Dictionary) -> void:
 		set_lines(builder, world.section_lines, frames)
 
 
+## After history [param step]: a section broken out (Sections) that it moved
+## whole, every part of it by one slide and nothing else of the model, as a
+## person moves the piece they work on somewhere clearer, still goes back
+## where it came from. Its record's offset takes the slide, in the same undo;
+## its parts' homes stay. Its homes followed the slide (BrickWorld.home_for:
+## now less the offset), so a Save wrote it moved and Put back landed it
+## there: 21016-1's Base slid up a brick was written into Middle, and could
+## not go back (sectrev2 N3). A part of it moved alone, a turn of the whole,
+## or a move of the model round it too is a change of the model: its homes
+## go with it. Called once each step of the history is made, as [method
+## lines_follow] is (ModelStore.looks_follow_edit), and here, not in
+## Sections, which the first screen does not load.
+static func out_follow(builder: Builder, step: Dictionary) -> void:
+	var world: BrickWorld = builder.world
+	if world == null or world.broken_out.is_empty() or _takes_out(step):
+		return
+	var moves: Dictionary = moves_in(builder, step)
+	if moves.is_empty():
+		return
+	var parts: Dictionary = world.out_parts()
+	for brick_id: int in moves:
+		if not parts.has(brick_id):
+			return
+	var how: Dictionary = {}     ## section -> its parts' one move, or null
+	for brick_id: int in parts:
+		if world.get_brick(brick_id) == null:
+			continue
+		var section: String = parts[brick_id]
+		var moved: Variant = moves.get(brick_id)
+		if moved == null:
+			how[section] = null
+		elif not how.has(section):
+			how[section] = moved
+		elif how[section] != null and not _alike(how[section], moved):
+			# Within what the parts' transforms keep of one move: 21016-1's
+			# turned roof parts, read back each as now * was⁻¹, differed in
+			# the fifth decimal, and its Base slid whole went back slid.
+			how[section] = null
+	var undo: Array = []
+	for section: String in how:
+		var by: Variant = how[section]
+		if by == null or not _alike(Transform3D(Basis.IDENTITY, (by as Transform3D).origin), by):
+			continue
+		var record: Dictionary = (world.broken_out[section] as Dictionary).duplicate()
+		record["offset"] = (record.get("offset", Vector3.ZERO) as Vector3) + (by as Transform3D).origin
+		undo.append({"undo": "sectionout", "path": section, "record": world.broken_out[section]})
+		world.broken_out[section] = record
+	if not undo.is_empty():
+		builder.extend_last(undo)
+
+
+## Whether history [param step] breaks a section out or puts one back.
+static func _takes_out(step: Dictionary) -> bool:
+	if str(step.get("undo", "")) == "sectionout":
+		return true
+	for inner: Variant in step.get("steps", []):
+		if inner is Dictionary and _takes_out(inner):
+			return true
+	return false
+
+
 ## Each copy history [param step] took parts off the model of ("add", which
 ## puts one back) that has no part on the baseplate now, nor any in hand:
 ## deleted, cut, or taken off over MCP. Paths, each one round it too.
@@ -1065,8 +1132,9 @@ static func lines_held(world: BrickWorld, parts: Array) -> Dictionary:
 ## For the clipboard too (Carry.clipboard_frames): where the frame its lines
 ## are in stands (BrickWorld.section_frames) for each copy [param parts]
 ## (Carry.gather's) are in, at any depth, so a paste puts them where the copy
-## it puts down stands.
-static func frames_held(world: BrickWorld, parts: Array) -> Dictionary:
+## it puts down stands. [param as_built]: brought home with its parts where
+## a section broken out has it, as a Copy gathers them (Carry.gather).
+static func frames_held(world: BrickWorld, parts: Array, as_built: bool = false) -> Dictionary:
 	var out: Dictionary = {}
 	if world.section_frames.is_empty():
 		return out
@@ -1076,7 +1144,7 @@ static func frames_held(world: BrickWorld, parts: Array) -> Dictionary:
 				str(item.get("unit", "")))):
 			at = join(at, segment)
 			if world.section_frames.has(at):
-				out[at] = world.section_frames[at]
+				out[at] = _frame_written(world, at) if as_built else world.section_frames[at]
 	return out
 
 

@@ -496,6 +496,9 @@ var scene_lights: Array = []
 ## each put back where it was ([method home_of]), so a save never keeps a
 ## section where it was pulled out to.
 var broken_out: Dictionary = {}
+## What [method out_parts] and [method out_offsets] found, and for which
+## paths and sections ([method _out_current]).
+var _out_kept: Array = []
 var _generation: int = 0
 ## Enough for a long session's designs; past it the oldest go.
 const HISTORY_MOST := 60000
@@ -1023,6 +1026,7 @@ func clear(keep_numbers: bool = false) -> void:
 	saved_views = []
 	scene_lights = []
 	broken_out.clear()
+	_out_kept = []
 	_note({"op": "clear"})
 	_generation += 1
 	# What each open ledger held went with the model; it goes on with what
@@ -1347,13 +1351,19 @@ func copy_at_home(at_home: bool = true) -> BrickWorld:
 	return copy
 
 
-## [method copy_at_home] with each part where it stands, a slice of
-## [param job] at a time: what Instructions.plan_paced plans, over many
-## frames, while the person goes on building. Planned from the model itself,
-## a part deleted under the plan stopped it on a script error (clickfast,
-## modelinfo's Delete). A part changed while the copy is taken is in it as
-## it was or as it is, and one put down meanwhile is not, as with an edit
-## made just after. Null when the job is cancelled; the caller frees it.
+## [method copy_at_home], a slice of [param job] at a time: what
+## Instructions.plan_paced plans, over many frames, while the person goes on
+## building. Planned from the model itself, a part deleted under the plan
+## stopped it on a script error (clickfast, modelinfo's Delete). A part
+## changed while the copy is taken is in it as it was or as it is, and one
+## put down meanwhile is not, as with an edit made just after. Null when the
+## job is cancelled; the caller frees it.
+##
+## Each part where it stands in the model as built ([method home_of]): a
+## plan is of the model, and a file is written with it. Twinned where it
+## stood, with a section broken out the paced Save, Export, .io, Share and
+## the challenge test planned the model pulled apart and wrote another
+## order: 3,254 of 42093-1's 4,134 lines, 115 steps for 110 (sectreview F1).
 func copy_paced(job: Working.Job) -> BrickWorld:
 	_in_order()
 	var copy: BrickWorld = _copy_head()
@@ -1366,8 +1376,22 @@ func copy_paced(job: Working.Job) -> BrickWorld:
 				return null
 		var brick: Brick = _bricks.get(ids[n])
 		if brick != null and not _ghosts.has(brick.id):
-			copy._bricks[brick.id] = _twin(brick, false)
+			copy._bricks[brick.id] = _twin(brick, true)
 	return copy
+
+
+## The model's parts as built ([method bricks], each where [method home_of]
+## has it): the parts themselves when no section is broken out, else a twin
+## of each in no world, its sub-assembly and step the same. What a writer
+## that reads parts one by one, not a copy of the world, writes from
+## (MeshExport's 3D file).
+func bricks_as_built() -> Array:
+	if broken_out.is_empty():
+		return bricks()
+	var out: Array = []
+	for item: Variant in bricks():
+		out.append(_twin(item, true))
+	return out
 
 
 ## A world of its own for a copy of this one, with all of it but its bricks
@@ -3126,14 +3150,89 @@ func drawn_at(brick: Brick) -> Transform3D:
 func home_of(brick: Brick) -> Transform3D:
 	if broken_out.is_empty():
 		return brick.transform
-	var path: String = Assemblies.path_of(brick)
-	for section: String in broken_out:
-		var record: Dictionary = broken_out[section]
-		var home: Dictionary = record.get("home", {})
-		if not home.has(brick.id) and not Assemblies.within(path, section):
-			continue
-		return home_for(brick.transform, record, brick.id)
-	return brick.transform
+	var section: Variant = out_parts().get(brick.id)
+	if section == null:
+		return brick.transform
+	return home_for(brick.transform, broken_out[section], brick.id)
+
+
+## How far each part of a section broken out stands from where it goes in
+## the model as built: brick id -> the section's offset, of those parts
+## alone, none when no section is out. Its home less the offset is where
+## [method home_of] has it, to the hundredth of an LDU (the stored place, for
+## a part not moved since). What a reader of the whole model at each change
+## reads beside the parts themselves (ModelSize.of_model, the status bar's,
+## every pick-up and put-down): twinning every part at its home
+## (bricks_as_built) cost 214 ms of each edit on Orthanc while one was out,
+## 23 ms with none (sectrev2 F1).
+func out_offsets() -> Dictionary:
+	if broken_out.is_empty():
+		return {}
+	_out_current()
+	return _out_kept[4]
+
+
+## The parts in a section broken out: brick id -> the key in [member
+## broken_out] of the first section that has it, by its number in the
+## section's home or by its path within the section's ([method home_of]).
+func out_parts() -> Dictionary:
+	if broken_out.is_empty():
+		return {}
+	_out_current()
+	return _out_kept[3]
+
+
+## [method out_parts] and [method out_offsets], found again when out of
+## date: kept until a path is written (Brick.group, Brick.unit: [member
+## paths_written]), a section goes out or back or slides on (each record is
+## replaced whole, never changed), or the model is cleared. A part put down,
+## moved, painted or taken off changes none of it. Found again at each call,
+## the path of every part was read and matched at each part's home_of, ~1.5
+## µs each, 15 ms of Orthanc's on every change. On the window's thread, as
+## the model is: a copy (copy_at_home, copy_for_reading) has none out.
+func _out_current() -> void:
+	# Asked once a part by a copy at home (copy_paced: 10,105 on Orthanc), so
+	# its check makes nothing: no list of the sections.
+	if _out_kept.size() == 5 and int(_out_kept[0]) == paths_written \
+			and int(_out_kept[1]) == _generation and (_out_kept[2] as Array).size() == broken_out.size():
+		var kept_records: Array = _out_kept[2]
+		var same: bool = true
+		var at: int = 0
+		for section: String in broken_out:
+			var kept: Array = kept_records[at]
+			if kept[0] != section or not is_same(kept[1], broken_out[section]):
+				same = false
+				break
+			at += 1
+		if same:
+			return
+	var sections: Array = broken_out.keys()
+	var records: Array = []
+	var homes: Array = []
+	# Assemblies.within, its "path/" made once a section, not once a part.
+	var inside: PackedStringArray = []
+	for section: String in sections:
+		records.append([section, broken_out[section]])
+		homes.append((broken_out[section] as Dictionary).get("home", {}))
+		inside.append(section + "/")
+	var out: Dictionary = {}
+	for brick_id: int in _bricks:
+		var path: String = Assemblies.path_of(_bricks[brick_id])
+		for n: int in sections.size():
+			if (homes[n] as Dictionary).has(brick_id) or (not path.is_empty()
+					and (path == sections[n] or path.begins_with(inside[n]))):
+				out[brick_id] = sections[n]
+				break
+	# And a part of one's home taken off since: put back by an undo, it is
+	# that section's again before any path of it is written.
+	for n: int in sections.size():
+		for brick_id: int in (homes[n] as Dictionary):
+			if not out.has(brick_id) and not _bricks.has(brick_id):
+				out[brick_id] = sections[n]
+	var offsets: Dictionary = {}
+	for brick_id: int in out:
+		offsets[brick_id] = (broken_out[out[brick_id]] as Dictionary).get("offset", Vector3.ZERO)
+	_out_kept = [paths_written, _generation, records, out, offsets]
 
 
 ## Where a part of a section broken out goes back to: where it stood, to

@@ -5196,6 +5196,7 @@ func looks_follow_edit() -> void:
 	_steps_follow_saved(step)
 	_held_follow(Assemblies.moves_in(builder, step))
 	Assemblies.lines_follow(builder, step, held)
+	Assemblies.out_follow(builder, step)
 	_looks_followed = builder.last_step()
 
 

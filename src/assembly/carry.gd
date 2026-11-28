@@ -114,14 +114,23 @@ func _ready() -> void:
 ## the line each was read from. [param lifting]: each with its id, as
 ## "brick", for a lift, which puts down the parts themselves, moved
 ## (Builder._put_carried).
+##
+## [param as_built]: each where it stands in the model as built
+## (BrickWorld.home_of), for a copy that leaves the model: Copy, which
+## another tab, another program and a paste later take, and a sub-assembly
+## kept on a shelf. Taken where they stood, a Copy of 10179-1 with Upper
+## part out carried its 183 parts pulled away as the model's own shape
+## (sectreview F2). A lift and a duplicate beside take each where it is
+## shown, as they go down beside what the person sees.
 static func gather(world: BrickWorld, from: PartLibrary,
-		ids: Array, lifting: bool = false) -> Array:
+		ids: Array, lifting: bool = false, as_built: bool = false) -> Array:
 	var placed: Array = []
 	for brick_id: int in ids:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
 		if brick != null and from.mesh_for(brick.part_id) != null:
 			var item: Dictionary = {"part": brick.part_id, "color": brick.color_code,
-				"at": brick.transform, "group": brick.group, "unit": brick.unit,
+				"at": world.home_of(brick) if as_built else brick.transform,
+				"group": brick.group, "unit": brick.unit,
 				"step": brick.step, "origin": brick.origin}
 			if lifting:
 				item["brick"] = brick_id

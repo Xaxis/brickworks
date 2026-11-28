@@ -1699,6 +1699,7 @@ func _break_out(path: String, ids: PackedInt64Array, name: String) -> Dictionary
 				brick_id):
 			if not own.has(other):
 				touching[other] = true
+	_touching_out(own, box, touching)
 	for _try: int in 12:
 		var offset: Vector3 = way * reach
 		var targets: Dictionary = {}
@@ -1713,6 +1714,42 @@ func _break_out(path: String, ids: PackedInt64Array, name: String) -> Dictionary
 				"bounds": bounds_of(ids), "key": path}
 		reach += step
 	return {"ok": false, "words": "nowhere clear to pull %s out to" % name}
+
+
+## Into [param touching], the parts of each section out already that [param
+## own] (a section about to go out, standing home, inside [param box]) meet
+## in the model as built: each where it goes back to (BrickWorld.home_of),
+## where the lattice holds nothing of it while it is away. Put back first,
+## such a part is built where this one goes, its studs in this one's tubes,
+## and this one goes back to meet it. Read from the lattice alone, 21016-1's
+## Middle, out after Base, was refused "something was built where Middle
+## goes" once Base was back, when nothing but Base was (sectrev2 N2).
+func _touching_out(own: Dictionary, box: AABB, touching: Dictionary) -> void:
+	var lattice: BrickLattice = builder.lattice
+	var near: AABB = box.grow(BrickLattice.CELL)
+	for kept: String in world.broken_out:
+		var theirs: Dictionary = {}
+		for brick_id: int in assemblies.ids_under(kept):
+			theirs[brick_id] = true
+		for brick_id: int in ((world.broken_out[kept] as Dictionary).get("home", {}) as Dictionary):
+			theirs[brick_id] = true
+		for brick_id: int in theirs:
+			var brick: BrickWorld.Brick = world.get_brick(brick_id)
+			if brick == null or own.has(brick_id) or touching.has(brick_id):
+				continue
+			var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
+			var home: Transform3D = world.home_of(brick)
+			if info == null or not near.intersects(home * info.bounds):
+				continue
+			var cover: PackedInt32Array = lattice.boxes_of(brick_id)
+			var cells: Variant = Builder._cells_moved(brick.transform, home)
+			var packed: PackedInt32Array = BrickLattice.moved_by(cover, cells) \
+				if cells != null and not cover.is_empty() \
+				else builder.boxes_for(library.mesh_for(brick.part_id), home)
+			for other: int in lattice.blockers_boxes(packed, brick_id):
+				if own.has(other):
+					touching[brick_id] = true
+					break
 
 
 static func _distance(reach: float, way: Vector3) -> String:
@@ -1811,6 +1848,22 @@ func _move(targets: Dictionary, words: String, state: Dictionary, path: String,
 		world.broken_out.erase(path)
 	steps.append(state)
 	builder.record(steps, words)
+	# The frames its copies' lights and views are in go with it in this
+	# step (Assemblies.frames_carried), not in the follow the window runs
+	# after an edit (ModelStore.looks_follow_edit), which runs once for the
+	# newest step only: of two sections moved before it ran (Put back all,
+	# its MCP call, two broken out at once), the first one's frames stayed
+	# where they were, and cf3_cars' wing.ldr light and view were written
+	# 180 LDU off, Car#1's offset brought in (sectrev2 N1, live too).
+	# Each part slid, never turned (out, back, or back by the offset after
+	# a turn of its own), read as the slide and not as now * was⁻¹, which
+	# differs part to part in the fifth decimal on turned parts.
+	var moves: Dictionary = {}
+	for brick_id: int in landing:
+		moves[brick_id] = Transform3D(Basis.IDENTITY, ((landing[brick_id] as Array)[0]
+			as Transform3D).origin - (was[brick_id] as Transform3D).origin)
+	Assemblies.frames_carried(builder, moves)
+	builder.last_step()[Assemblies.FRAMES_CARRIED] = true
 	# The section moved whole: no part's shape changed, and no copy of a
 	# sub-model is built again for it. One split between sections (a file's
 	# unlike copies, 10179-1) had its other copy rebuilt, 10 parts swapped,
