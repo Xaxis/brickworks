@@ -4598,6 +4598,16 @@ tools/probe.sh sectionsave_probe [--sets=31025-1.mpd,...] [--keep=DIR]
 # 10179-1's 183 section parts copied pulled away). --phase=shared,writes,
 # edits,clip,cost
 tools/probe.sh sectreview_probe [--phase=writes,clip] [--keep=DIR]
+# two out at once, one inside a sub-model, edits made while out (a part
+# moved, added, deleted and undone, duplicated, the whole section slid on)
+# and Copy, each against put back; cf3_cars' two car copies out in either
+# order write wing.ldr's light and view in its own frame (red before
+# sectfix: 180 LDU off once two moved before the window's follow ran, as
+# Put back all does); 21016-1's Base then Middle out go back in that order
+# (red: Middle refused, Base's studs where it goes). cost (by hand, the
+# box's load times it): Orthanc's of_model and copy_paced with one out
+# within 1.2x of none out (sectout's twins: 214 ms against 23)
+tools/probe.sh sectrev2_probe [--phase=two,nested,edits,clip,cars,order,cost] [--keep=DIR]
 # ...and in a browser, by clicks and keys on 21016-1: suggested, renamed,
 # split, merged, accepted, evaluated, Y out and back, undone and redone,
 # Shift+Y apart and together
