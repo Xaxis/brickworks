@@ -261,7 +261,10 @@ func _one_set(name: String) -> void:
 	_paint()
 	await _frames(30)
 	meter = _Meter.new()
-	saved = [false, false]
+	# Cleared in place: save_it holds this array, and a new one put here
+	# was never told the Save ended (recover waited out 600 s on both trees).
+	saved[0] = false
+	saved[1] = false
 	began = Time.get_ticks_msec()
 	save_it.call()
 	meter.tick()

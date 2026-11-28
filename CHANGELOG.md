@@ -351,7 +351,8 @@ whole cycle.
   saves. That holds for the autosave, Save, Save as, Export and sharing.
   The Wizard's Tower's first Save held the window for a second and a half;
   it no longer holds it at all. If you keep building without a pause, the
-  autosave keeps up, never more than about a dozen seconds behind you.
+  autosave keeps up, at most a quarter of a minute behind you, and it is
+  always the whole model as it was at one moment.
 - **The studio's first hour on a desktop, smoother.** Ctrl+Y redoes, as in
   Studio and Mecabricks. What the status bar says after an act is shown
   whole, the fields beside it making room for those few seconds. A part in
