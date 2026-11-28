@@ -213,6 +213,7 @@ func _init() -> void:
 func touch() -> void:
 	_dirty_at = Time.get_ticks_msec()
 	_pending = true
+	_written.edited()
 	_autosave_is_model = false
 	if _unwritten_at < 0:
 		_unwritten_at = _dirty_at
@@ -387,10 +388,14 @@ const AUTOSAVE_BEGIN_BY_MS := 8000
 ## Brick Art laid 1,327 parts (progress_check, 2026-10-15), and of 1 to 1.5 s
 ## for Orthanc on the desktop (savereview8).
 ##
-## What is written is the model at the snapshot's moment, whatever is done
-## after: an edit after it is the next autosave's, never a reason to throw
-## this one away. Dropped, any edit before its end cost the whole make, and a
-## person who kept building got none (savereview7 F1, savereview8 F1).
+## What is written is the model at the snapshot's moment. Edited after it,
+## the text is not written while the oldest change not in the file is under
+## [constant AUTOSAVE_BEGIN_BY_MS] old, so a file of the model before an edit
+## is not written after it, and is made again once the edits pause (a remake
+## costs the main thread only the snapshot's slices); past that it is written
+## whatever is done after, the edits since the next autosave's. Dropped at
+## any edit before its end, a person who kept building got none (savereview7
+## F1, savereview8 F1).
 func _autosave_paced() -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree == null or read_only:
@@ -423,8 +428,9 @@ func _autosave_paced() -> void:
 	elif not str(got.get("refused", "")).is_empty():
 		refused = str(got["refused"])
 		push_warning("kept %s: refused to write a model of no parts over it" % path)
-	# What changed after its moment is written by the next.
-	if changed:
+	# What changed after its moment is written by the next; edited after it
+	# and not yet behind, not written at all ([method _made_on_worker]).
+	if changed or got.has("edited"):
 		_pending = true
 
 
@@ -480,6 +486,8 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 	file.lock.lock()
 	var ticket: int = file.ticket
 	file.lock.unlock()
+	var edits: int = file.edits()
+	var unwritten_at: int = _unwritten_at
 	# Another model put on the baseplate meanwhile: this one's text is not
 	# written over its autosave.
 	var live: BrickWorld = world
@@ -491,7 +499,8 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 	var made_form: int = MADE_SAVED if not write_to.is_empty() else form
 	var sent: int = Time.get_ticks_usec()
 	var made: Dictionary = await WorkerTasks.awaited(func() -> Variant:
-		return twin._made_on_worker(title_now, with_steps, worked, made_form, write_to, ticket, file),
+		return twin._made_on_worker(title_now, with_steps, worked, made_form, write_to, ticket, file,
+			edits, unwritten_at),
 		"write the model's file", library)
 	live.cleared.disconnect(spoil)
 	said["worker_ms"] = (Time.get_ticks_usec() - sent) / 1000.0
@@ -623,9 +632,13 @@ const MADE_SAVED := 2
 ## On a worker, a snapshot store's ([method _snapshot_text]): the text in
 ## [param form], and given [param path] written there as [method _write]
 ## writes it, unless a write of it was made since [param ticket] (in
-## [param file]).
+## [param file]), or the model was edited since its moment ([param edits])
+## while the oldest change not in the file ([param unwritten_at]) is not
+## yet [constant AUTOSAVE_BEGIN_BY_MS] old: a file of the model as it was
+## before an edit is never written after it, but as someone who keeps
+## building, every autosave would be ([method _autosave_paced]).
 func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, form: int,
-		path: String, ticket: int, file: Written) -> Dictionary:
+		path: String, ticket: int, file: Written, edits: int = 0, unwritten_at: int = -1) -> Dictionary:
 	var made: Array = []
 	_source_lock.lock()
 	# Asked for the patch alone, as paces() tests it: where _text_into writes
@@ -650,7 +663,10 @@ func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, fo
 	var bytes: PackedByteArray = text.to_utf8_buffer()
 	var out: Dictionary = {"wrote": -1, "refused": ""}
 	file.lock.lock()
-	if file.ticket == ticket:
+	var behind: bool = unwritten_at >= 0 and Time.get_ticks_msec() - unwritten_at >= AUTOSAVE_BEGIN_BY_MS
+	if file.ticket == ticket and file.edits() != edits and not behind:
+		out["edited"] = true
+	elif file.ticket == ticket:
 		if not emptied and not _has_parts(text) and FileAccess.file_exists(path) \
 				and _count_bricks(path) > 0:
 			out["refused"] = ("Not saved: there are no parts on the baseplate, and “%s” has %d. "
@@ -687,6 +703,21 @@ func _took_from(twin: ModelStore) -> void:
 class Written extends RefCounted:
 	var lock := Mutex.new()
 	var ticket: int = 0
+	## The model's edits ([method ModelStore.touch]) counted, under a lock
+	## of their own: an edit never waits on a worker's write.
+	var _edits_lock := Mutex.new()
+	var _edits: int = 0
+
+	func edited() -> void:
+		_edits_lock.lock()
+		_edits += 1
+		_edits_lock.unlock()
+
+	func edits() -> int:
+		_edits_lock.lock()
+		var count: int = _edits
+		_edits_lock.unlock()
+		return count
 
 
 var _written := Written.new()

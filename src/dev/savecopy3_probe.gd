@@ -43,6 +43,7 @@ var _store: ModelStore
 var _bar: ModelBar
 var _keep: String = ""
 var _judge: bool = false
+var _pieces: bool = false
 var _sets: Array = ["orthanc", "10194-1", "grid"]
 var _standing: Array = []
 var _share: float = 0.0
@@ -73,6 +74,8 @@ func _run() -> void:
 			_sets = Array(arg.trim_prefix("--sc3-sets=").split(",", false))
 		elif arg == "--sc3-judge":
 			_judge = true
+		elif arg == "--sc3-pieces":
+			_pieces = true
 	if not _keep.is_empty():
 		DirAccess.make_dir_recursive_absolute(_keep)
 	print("tree: %s" % ("savecopy3's (a snapshot store)" if ModelStore.new().get("last_snapshot") != null
@@ -109,6 +112,9 @@ func _one_set(name: String) -> void:
 	_nudge(0)
 	await _frames(4)
 	await _idle(name)
+	if _pieces:
+		await _time_pieces(name, path)
+		return
 	var model: int = _store.model_now()
 
 	# saveas: its first Save as onto its file.
@@ -137,7 +143,7 @@ func _one_set(name: String) -> void:
 
 	# save: a part painted, then Save.
 	_paint()
-	await _frames(2)
+	await _frames(30)
 	meter = _Meter.new()
 	var saved: Array = [false, false]
 	var save_it: Callable = func() -> void:
@@ -159,7 +165,7 @@ func _one_set(name: String) -> void:
 
 	# export: a part painted, then File, Export.
 	_paint()
-	await _frames(2)
+	await _frames(30)
 	var out_path: String = dir.path_join(title + "-export.ldr")
 	meter = _Meter.new()
 	var exported: Array = [false, false]
@@ -198,6 +204,7 @@ func _one_set(name: String) -> void:
 
 	# autosave: a part painted and its autosave left to land.
 	_paint()
+	await _frames(30)
 	meter = _Meter.new()
 	began = Time.get_ticks_msec()
 	while Time.get_ticks_msec() < began + 300000:
@@ -214,7 +221,7 @@ func _one_set(name: String) -> void:
 
 	# session: a session's save_model.
 	_paint()
-	await _frames(2)
+	await _frames(30)
 	meter = _Meter.new()
 	var session: Array = [false, false]
 	var session_it: Callable = func() -> void:
@@ -242,7 +249,7 @@ func _one_set(name: String) -> void:
 	_check("%s: brought back from its autosave (%d parts)" % [name, placed], placed > 0)
 	_kept(name, "recovered", _store.saved_text().to_utf8_buffer())
 	_paint()
-	await _frames(2)
+	await _frames(30)
 	meter = _Meter.new()
 	saved = [false, false]
 	began = Time.get_ticks_msec()
@@ -259,6 +266,51 @@ func _one_set(name: String) -> void:
 		_bytes(kept_path) == _store.saved_text().to_utf8_buffer())
 	_kept(name, "recover", _bytes(kept_path))
 	await _settled()
+
+
+## --sc3-pieces: what a Save does on the main thread once its text is made,
+## each piece timed by itself three times (the main thread's CPU ms), and
+## the frames after a paint with nothing saved.
+func _time_pieces(name: String, path: String) -> void:
+	var text: String = _store.saved_text()
+	var bytes: PackedByteArray = text.to_utf8_buffer()
+	var pieces: Dictionary = {
+		"to_utf8_buffer": func() -> void: text.to_utf8_buffer(),
+		"_has_parts": func() -> void: _store.call("_has_parts", text),
+		"count_in": func() -> void: ModelStore.count_in(text),
+		"file write": func() -> void:
+			var file: FileAccess = FileAccess.open(path + ".piece", FileAccess.WRITE)
+			file.store_buffer(bytes)
+			file.close(),
+		"ModelVersions.keep": func() -> void:
+			ModelVersions.keep("sc3piece", text + "0 %d\n" % Time.get_ticks_usec(), PackedByteArray()),
+		"ModelVersions.keep same": func() -> void: ModelVersions.keep("sc3piece", text, bytes),
+		"gzip": func() -> void: bytes.compress(FileAccess.COMPRESSION_GZIP),
+		"_moment": func() -> void: _store.call("_moment"),
+		"saved.emit": func() -> void: _store.saved.emit(_store.title),
+		"kept_save.emit": func() -> void: _store.kept_save.emit(ModelStore.saved_path(_store.title)),
+		"_keep_own_file": func() -> void: _store.call("_keep_own_file", _store.title),
+		"_model_now": func() -> void: _store.model_now(),
+	}
+	for piece: String in pieces:
+		var each: Array = []
+		for _n: int in 3:
+			var before: Array = _Meter.now()
+			(pieces[piece] as Callable).call()
+			var after: Array = _Meter.now()
+			each.append("%.1f/%.1f" % [after[1] - before[1], after[0] - before[0]])
+			await _frames(2)
+		print("  %s piece %s: %s (CPU/clock ms)" % [name, piece, ", ".join(each)])
+	# A paint and the frames after it, nothing saved (keeps off).
+	_store.keeps = false
+	for n: int in 3:
+		var meter := _Meter.new()
+		_paint()
+		for _f: int in 30:
+			await process_frame
+			meter.tick()
+		print("  %s, a paint and 30 frames, no autosave: %s" % [name, meter.said()])
+	_store.keeps = true
 
 
 ## The main thread with nothing asked of it, just before: what a frame holds
@@ -390,6 +442,8 @@ class _Meter:
 	var wall_max: float = 0.0
 	var ran_over: int = 0
 	var wall_over: int = 0
+	## Each frame over the bar on the main thread's CPU: [frame, ms].
+	var over_at: Array = []
 	var _last: Array = []
 
 	func _init() -> void:
@@ -409,10 +463,12 @@ class _Meter:
 		wall_max = maxf(wall_max, wall)
 		if ran > BAR:
 			ran_over += 1
+			over_at.append([frames, roundi(ran)])
 		if wall > BAR:
 			wall_over += 1
 		_last = at
 
 	func said() -> String:
 		return "%d frames, the main thread on a CPU at most %.1f ms a frame (%d over %d), the clock at most %.1f ms (%d over), load %.0f" % [
-			frames, ran_max, ran_over, int(BAR), wall_max, wall_over, ProbeTime.box_load()]
+			frames, ran_max, ran_over, int(BAR), wall_max, wall_over, ProbeTime.box_load()] \
+			+ (", over at [frame, ms] %s" % str(over_at) if not over_at.is_empty() else "")
