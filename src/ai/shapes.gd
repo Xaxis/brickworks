@@ -3044,6 +3044,26 @@ class Plan extends RefCounted:
 	## its cubes moved out already, and whether any cut was laid before it.
 	var _planned: bool = false
 	var _later: bool = false
+	## Cubes of the first cut that turn though a stud of theirs shows two
+	## colours in a row, the model's colour budget spent on them
+	## (_colour_budget): Vector3i(x / 2, foot plate, z / 2) -> true.
+	var _allowed: Dictionary = {}
+	## How large a piece of one colour is, cells, from a cell of it
+	## and whether it hangs (_piece).
+	var _piece_sizes: Dictionary = {}
+	## The cost, in cube-turns, of a cube a side's plan cuts at another height
+	## than the cube beside it, for each such pair (_side_planned): its rows
+	## meet the next column's between plates, so they share no part, and each
+	## column is anchored alone. Round nineteen planned each column alone,
+	## and the milk truck laid 1.10 times pre261's parts.
+	const SIDE_SEAM := 0.5
+	## A piece of one colour smaller than this, cells, is a feature of its
+	## own (a mirror, a beak, a lamp, an eye): no cube lays it in another
+	## colour to spend the budget.
+	const FEATURE_CELLS := 400
+	## The share of the show face at a change of colour a model's upright
+	## parts lay in another colour, at the least (_upright_rate).
+	const UPRIGHT_PER_EDGE := 0.1
 	## Each cube's studs and plates, as Brickify's cubes are cut.
 	const CUBE_STUDS := 2
 	const CUBE_PLATES := 5
@@ -3115,8 +3135,10 @@ class Plan extends RefCounted:
 		var out: Array = []
 		var kept_list: Array = []
 		var cuts: Array = [[0, cubes]] + cube_phases
-		# The cubes the model's colours plan first (_colour_planned), then every
-		# cut as before, where those leave the side upright.
+		# The colour budget first, then the cubes the model's colours plan
+		# (_colour_planned), then every cut as before, where those leave the
+		# side upright.
+		_allowed = {} if OS.get_environment("SNOT20_BUDGET") == "0" else _colour_budget(cuts)
 		var planned: Array = _colour_planned(cuts)
 		var laid_cuts: int = 0
 		for cut: Array in planned + cuts:
@@ -3133,6 +3155,8 @@ class Plan extends RefCounted:
 		_shift = Vector2i.ZERO
 		_planned = false
 		_later = false
+		_allowed = {}
+		_piece_sizes = {}
 		cubes = first
 		var kept_cubes: int = 0
 		for shell: Dictionary in out:
@@ -3218,6 +3242,10 @@ class Plan extends RefCounted:
 	## for one that holds the model past it (_cube_holds): a truck's mirror
 	## hung from a cube refused for its colours, and the mirror was left out.
 	func _colour_planned(cuts: Array) -> Array:
+		if OS.has_environment("SNOT20_TRACE"):
+			_trace_region(cuts)
+		if OS.get_environment("SNOT20_PLAN") == "none":
+			return []
 		var by_column: Dictionary = {}    ## Vector2i(x / 2, z / 2) -> {foot plate: [phase, cube, facing]}
 		var rank: Dictionary = {}    ## phase -> its place among the cuts
 		# Only the columns where the first cut has a cube of two colours: a
@@ -3227,6 +3255,10 @@ class Plan extends RefCounted:
 		# cubes up a column, of every cut at once, stood each column's shells
 		# on other plates than the next column's.
 		var mixed_at: Dictionary = {}    ## Vector2i(x / 2, z / 2) -> true
+		# The same by side, a way out and a depth: {along: {foot: [phase, cube,
+		# facing]}}, and the sides the first cut lays a cube of two colours on.
+		var sides: Dictionary = {}    ## Vector3i(way x, way z, depth) -> {along: {foot: entry}}
+		var mixed_sides: Dictionary = {}
 		for cut: Array in cuts:
 			if cut.size() > 2:
 				continue
@@ -3239,47 +3271,37 @@ class Plan extends RefCounted:
 				var c: Vector3i = key
 				var facing: Vector2i = moved[c]
 				var column := Vector2i(c.x, c.z)
-				if _cube_mixed(c, facing) and not _cube_holds(c, facing):
+				var side := Vector3i(facing.x, facing.y, c.x if facing.x != 0 else c.z)
+				var foot: int = c.y * CUBE_PLATES + _phase
+				if _cube_mixed(c, facing) and not _cube_holds(c, facing) \
+						and not (_phase == 0 and _allowed.has(Vector3i(c.x, foot, c.z))):
 					if rank.size() == 1:
 						mixed_at[column] = true
+						mixed_sides[side] = true
 					continue
 				if not by_column.has(column):
 					by_column[column] = {}
-				(by_column[column] as Dictionary)[c.y * CUBE_PLATES + _phase] = [_phase, c, facing]
+				(by_column[column] as Dictionary)[foot] = [_phase, c, facing]
+				if not sides.has(side):
+					sides[side] = {}
+				var along: int = c.z if facing.x != 0 else c.x
+				if not (sides[side] as Dictionary).has(along):
+					(sides[side] as Dictionary)[along] = {}
+				((sides[side] as Dictionary)[along] as Dictionary)[foot] = [_phase, c, facing]
 		var chosen: Dictionary = {}    ## phase -> {cube: facing}
-		for column: Variant in by_column:
-			if not mixed_at.has(column):
-				continue
-			var feet: Dictionary = by_column[column]
-			var low: int = feet.keys().min()
-			var span: int = int(feet.keys().max()) + CUBE_PLATES - low
-			# The most cubes up the column, none overlapping: best[n] over the
-			# plates under low + n, and the foot of the cube ending there.
-			var best := PackedFloat32Array()
-			best.resize(span + 1)
-			var pick := PackedInt32Array()
-			pick.resize(span + 1)
-			pick.fill(-1)
-			for n: int in range(1, span + 1):
-				best[n] = best[n - 1]
-				var foot: int = low + n - CUBE_PLATES
-				if n < CUBE_PLATES or not feet.has(foot):
-					continue
-				var one: Array = feet[foot]
-				var worth: float = 1.0 + 0.002 * float(rank.size() - int(rank[one[0]]))
-				if best[n - CUBE_PLATES] + worth > best[n]:
-					best[n] = best[n - CUBE_PLATES] + worth
-					pick[n] = foot
-			var n: int = span
-			while n > 0:
-				if pick[n] < 0:
-					n -= 1
-					continue
-				var one: Array = feet[pick[n]]
-				if not chosen.has(one[0]):
-					chosen[one[0]] = {}
-				(chosen[one[0]] as Dictionary)[one[1]] = one[2]
-				n -= CUBE_PLATES
+		var picked: Array = []    ## [phase, cube, facing]
+		if OS.get_environment("SNOT20_PLAN") == "column":
+			for column: Variant in by_column:
+				if mixed_at.has(column):
+					picked.append_array(_most_up(by_column[column], rank))
+		else:
+			for side: Variant in mixed_sides:
+				if sides.has(side):
+					picked.append_array(_side_planned(sides[side], rank))
+		for one: Array in picked:
+			if not chosen.has(one[0]):
+				chosen[one[0]] = {}
+			(chosen[one[0]] as Dictionary)[one[1]] = one[2]
 		var out: Array = []
 		for cut: Array in cuts:
 			if cut.size() <= 2 and chosen.has(cut[0]):
@@ -3287,6 +3309,370 @@ class Plan extends RefCounted:
 		_phase = 0
 		_shift = Vector2i.ZERO
 		return out
+
+	## What a cube of the plan is worth, in cube-turns: one, and a little more
+	## for an earlier cut, so that a tie goes to the cut pre261 lays first.
+	static func _plan_worth(one: Array, rank: Dictionary) -> float:
+		return 1.0 + 0.004 * float(rank.size() - 1 - int(rank[one[0]]))
+
+	## Of the one-colour cubes up a column [param feet] ({foot plate: [phase,
+	## cube, facing]}), the most that do not overlap, the earlier cut's where
+	## they tie: [[phase, cube, facing]], from the top down.
+	func _most_up(feet: Dictionary, rank: Dictionary) -> Array:
+		var out: Array = []
+		if feet.is_empty():
+			return out
+		var low: int = feet.keys().min()
+		var span: int = int(feet.keys().max()) + CUBE_PLATES - low
+		# best[n] over the plates under low + n, and the foot of the cube ending
+		# there.
+		var best := PackedFloat32Array()
+		best.resize(span + 1)
+		var pick := PackedInt32Array()
+		pick.resize(span + 1)
+		pick.fill(-1)
+		for n: int in range(1, span + 1):
+			best[n] = best[n - 1]
+			var foot: int = low + n - CUBE_PLATES
+			if n < CUBE_PLATES or not feet.has(foot):
+				continue
+			var worth: float = _plan_worth(feet[foot], rank)
+			if best[n - CUBE_PLATES] + worth > best[n]:
+				best[n] = best[n - CUBE_PLATES] + worth
+				pick[n] = foot
+		var n: int = span
+		while n > 0:
+			if pick[n] < 0:
+				n -= 1
+				continue
+			out.append(feet[pick[n]])
+			n -= CUBE_PLATES
+		return out
+
+	## One side planned whole, [param columns] ({along: {foot plate: [phase,
+	## cube, facing]}}, its one-colour cubes): a cut for each column, chosen
+	## along the side together. A row on its side is two and a half plates,
+	## so two cubes beside each other share parts only when cut at one height;
+	## cut at two, each is anchored alone. Round nineteen planned each column
+	## by itself, the most cubes up it of any cut, and its planned cubes stood
+	## out of step with the columns beside them: the milk truck laid 1.10
+	## times pre261's parts. So each column may take the cubes of one cut up
+	## it, or the most of any cuts (_most_up), and a dynamic programme along
+	## the side picks for every column the choice that, with its neighbour's,
+	## turns the most cubes less [constant SIDE_SEAM] for each pair of cubes
+	## beside each other at two heights: a run of columns takes the cut that
+	## costs the run least, and a colour change that wanders up and down the
+	## side moves the cut only where it pays. [[phase, cube, facing]].
+	func _side_planned(columns: Dictionary, rank: Dictionary) -> Array:
+		var seam: float = float(OS.get_environment("SNOT20_LAMBDA")) if OS.has_environment("SNOT20_LAMBDA") \
+			else SIDE_SEAM
+		var alongs: Array = columns.keys()
+		alongs.sort()
+		var phases: Array = rank.keys()
+		phases.sort_custom(func(a: int, b: int) -> bool: return int(rank[a]) < int(rank[b]))
+		var options: Array = []    ## per column: [stack], a stack [[phase, cube, facing]]
+		var worths: Array = []    ## per column: PackedFloat32Array
+		for along: Variant in alongs:
+			var feet: Dictionary = columns[along]
+			var stacks: Array = []
+			var seen: Dictionary = {}
+			for phase: int in phases:
+				var stack: Array = []
+				for foot: Variant in feet:
+					if int((feet[foot] as Array)[0]) == phase:
+						stack.append(feet[foot])
+				if not stack.is_empty():
+					stacks.append(stack)
+					seen[_stack_key(stack)] = true
+			var most: Array = _most_up(feet, rank)
+			if not most.is_empty() and not seen.has(_stack_key(most)):
+				stacks.append(most)
+			var worth := PackedFloat32Array()
+			for stack: Array in stacks:
+				var w: float = 0.0
+				for one: Array in stack:
+					w += _plan_worth(one, rank)
+				worth.append(w)
+			options.append(stacks)
+			worths.append(worth)
+		# best[i][k]: the most the side up to column i is worth with column i's
+		# choice k; back[i][k], the choice before.
+		var best: Array = []
+		var back: Array = []
+		for i: int in alongs.size():
+			var here: Array = options[i]
+			var row := PackedFloat32Array()
+			row.resize(here.size())
+			var from := PackedInt32Array()
+			from.resize(here.size())
+			from.fill(-1)
+			for k: int in here.size():
+				var w: float = (worths[i] as PackedFloat32Array)[k]
+				if i == 0:
+					row[k] = w
+					continue
+				var before: Array = options[i - 1]
+				var next: bool = int(alongs[i]) == int(alongs[i - 1]) + 1
+				var top: float = -INF
+				for m: int in before.size():
+					var v: float = (best[i - 1] as PackedFloat32Array)[m]
+					if next:
+						v -= seam * float(_seams(before[m], here[k]))
+					if v > top:
+						top = v
+						from[k] = m
+				row[k] = w + top
+			best.append(row)
+			back.append(from)
+		var out: Array = []
+		if alongs.is_empty():
+			return out
+		var k: int = 0
+		var last: PackedFloat32Array = best[-1]
+		for m: int in last.size():
+			if last[m] > last[k]:
+				k = m
+		for i: int in range(alongs.size() - 1, -1, -1):
+			out.append_array((options[i] as Array)[k])
+			k = (back[i] as PackedInt32Array)[k]
+		return out
+
+	## A stack of cubes up a column as a key: its feet and cuts.
+	static func _stack_key(stack: Array) -> String:
+		var feet: Array = []
+		for one: Array in stack:
+			feet.append(Vector2i((one[1] as Vector3i).y * CUBE_PLATES + int(one[0]), int(one[0])))
+		feet.sort()
+		return str(feet)
+
+	## How many pairs of cubes, one of each stack, stand beside each other at
+	## two heights: their plates overlap and they are of two cuts.
+	static func _seams(a: Array, b: Array) -> int:
+		var n: int = 0
+		for one: Array in a:
+			var fa: int = (one[1] as Vector3i).y * CUBE_PLATES + int(one[0])
+			for two: Array in b:
+				if int(one[0]) == int(two[0]):
+					continue
+				var fb: int = (two[1] as Vector3i).y * CUBE_PLATES + int(two[0])
+				if absi(fa - fb) < CUBE_PLATES:
+					n += 1
+		return n
+
+	## The colour budget: the cubes of the first cut that turn though a stud
+	## of theirs shows two colours in a row, so their parts on their sides lay
+	## some cells in the colour beside them. A model's turned parts may be as
+	## far off its colours as its upright parts are (Brickify's colour bar):
+	## refused, such a cube is laid studs up, costs two parts more than turned
+	## and breaks its side's shell, and rounds seventeen to nineteen refused
+	## every one and lost 4 to 7 points of the turned share. The budget is the
+	## model's own: [method _upright_rate] times the cells the first cut's
+	## cubes show, less what turns already whatever its colours (a cube that
+	## holds the model past it). The cheapest cubes first, by the cells they
+	## lay off; never one whose off cells are of a piece of their colour
+	## smaller than [constant FEATURE_CELLS] (a mirror, a beak, a lamp, an
+	## eye), which would go. Vector3i(x / 2, foot plate, z / 2) -> true.
+	func _colour_budget(cuts: Array) -> Dictionary:
+		var out: Dictionary = {}
+		if cuts.is_empty():
+			return out
+		_phase = int(cuts[0][0])
+		cubes = cuts[0][1]
+		_shift = Vector2i.ZERO
+		var moved: Dictionary = _moved_cubes(false)
+		var shown: int = 0
+		var spent: int = 0
+		var asked: Array = []    ## [off, shown, cube]
+		for key: Variant in moved:
+			var c: Vector3i = key
+			var facing: Vector2i = moved[c]
+			var minority: Array = []
+			var counts: Vector2i = _cube_off(c, facing, minority)
+			shown += counts.y
+			if counts.x == 0:
+				continue
+			if _cube_holds(c, facing):
+				spent += counts.x
+				continue
+			var feature: bool = false
+			for cell: Vector3i in minority:
+				feature = feature or _piece(cell).x < FEATURE_CELLS
+			if not feature:
+				asked.append([counts.x, counts.y, c])
+		_why_not["budget_asked"] = asked.size()
+		if asked.is_empty():
+			return out
+		var rate: float = _upright_rate()
+		var budget: float = rate * float(shown) - float(spent)
+		_why_not["budget_rate"] = snappedf(rate, 0.0001)
+		_why_not["budget_cells"] = roundi(budget)
+		asked.sort_custom(func(a: Array, b: Array) -> bool:
+			return int(a[0]) < int(b[0]) or (int(a[0]) == int(b[0]) and int(a[1]) > int(b[1])))
+		for one: Array in asked:
+			if float(one[0]) > budget:
+				break
+			budget -= float(one[0])
+			var c: Vector3i = one[2]
+			out[Vector3i(c.x, c.y * CUBE_PLATES + _phase, c.z)] = true
+		_why_not["budget_turned"] = out.size()
+		_phase = 0
+		return out
+
+	## Of cube [param c] facing [param facing] (and the sliver past it its
+	## shell takes), as [method _cube_mixed] reads it: the cells parts on their
+	## sides would lay in another colour, each stud's row taking the colour
+	## most of its cells are, and the cells it shows. Vector2i(off, shown);
+	## each off cell, Vector3i(x, plate, z), appended to [param minority].
+	func _cube_off(c: Vector3i, facing: Vector2i, minority: Array) -> Vector2i:
+		var j0: int = c.y * CUBE_PLATES + _phase
+		var studs: Dictionary = {}
+		for cell: Vector2i in _cube_cells(c):
+			studs[cell] = true
+		var out3 := Vector3i(facing.x, 0, facing.y)
+		if _cube_plates(c + out3) < CUBE_LEAST:
+			for cell: Vector2i in _cube_cells(c):
+				var past: Vector2i = cell + facing * CUBE_STUDS
+				for j: int in range(j0, j0 + CUBE_PLATES):
+					if at(past, j) >= 0:
+						studs[past] = true
+		var off: int = 0
+		var shown: int = 0
+		for key: Variant in studs:
+			var stud: Vector2i = key
+			for row: float in [float(j0), j0 + Shapes.PLATES_PER_STUD]:
+				var cells: Array = _open_cells(stud, row)
+				shown += cells.size()
+				var counts: Dictionary = {}
+				for one: Vector2i in cells:
+					counts[one.y] = int(counts.get(one.y, 0)) + 1
+				if counts.size() < 2:
+					continue
+				var most: int = -1
+				for colour: Variant in counts:
+					if most < 0 or int(counts[colour]) > int(counts[most]):
+						most = int(colour)
+				for one: Vector2i in cells:
+					if one.y != most:
+						off += 1
+						minority.append(Vector3i(stud.x, one.x, stud.y))
+		return Vector2i(off, shown)
+
+	## The piece of the model's colour the cell [param cell] (Vector3i(x,
+	## plate, z)) is of, face to face: Vector2i(its cells, up to [constant
+	## FEATURE_CELLS]; 1 where it hangs). A piece hangs where none of its
+	## cells has the model under it but itself, nor the ground, nor the model
+	## over it but itself: it meets the rest of the model only side by side.
+	## Laid studs up, plates meet side by side by nothing, and parts of two
+	## colours are two parts, so such a piece in its own colour (a truck's
+	## mirror off its cab, a beak off a head) stands on nothing and is left
+	## out; on its side, in a turned cube's rows, it is held.
+	func _piece(cell: Vector3i) -> Vector2i:
+		if _piece_sizes.has(cell):
+			return _piece_sizes[cell]
+		var colour: int = at(Vector2i(cell.x, cell.z), cell.y)
+		var seen: Dictionary = {cell: true}
+		var stack: Array[Vector3i] = [cell]
+		while not stack.is_empty() and seen.size() < FEATURE_CELLS:
+			var p: Vector3i = stack.pop_back()
+			for step: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0),
+					Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+				var q: Vector3i = p + step
+				if not seen.has(q) and at(Vector2i(q.x, q.z), q.y) == colour:
+					seen[q] = true
+					stack.append(q)
+		var size: int = mini(seen.size(), FEATURE_CELLS)
+		# Every cell reached is of the same piece, as large.
+		if size >= FEATURE_CELLS:
+			for key: Variant in seen:
+				_piece_sizes[key] = Vector2i(size, 0)
+			return _piece_sizes[cell]
+		var hangs: int = 1
+		for key: Variant in seen:
+			var p: Vector3i = key
+			var under := Vector3i(p.x, p.y - 1, p.z)
+			var over := Vector3i(p.x, p.y + 1, p.z)
+			if p.y == 0 or (at(Vector2i(p.x, p.z), p.y - 1) >= 0 and not seen.has(under)) \
+					or (at(Vector2i(p.x, p.z), p.y + 1) >= 0 and not seen.has(over)):
+				hangs = 0
+				break
+		for key: Variant in seen:
+			_piece_sizes[key] = Vector2i(size, hangs)
+		return _piece_sizes[cell]
+
+	## The share of its show face a model's upright parts lay in another
+	## colour, as near as the plan can tell before any is laid: upright parts
+	## miss a colour where it changes (a slope or a brick across the change, a
+	## colour the part is not made in, two parts merged), so the share of the
+	## show face at a change of colour, times [constant UPRIGHT_PER_EDGE],
+	## the least any of the bench's fourteen models laid upright misses there.
+	func _upright_rate() -> float:
+		var per_edge: float = float(OS.get_environment("SNOT20_K")) if OS.has_environment("SNOT20_K") \
+			else UPRIGHT_PER_EDGE
+		var faces: int = 0
+		var edges: int = 0
+		for key: Variant in columns:
+			var cell: Vector2i = key
+			var column: PackedInt32Array = columns[cell]
+			for j: int in column.size():
+				var colour: int = column[j]
+				if colour < 0 or Shapes.is_glass(library, colour):
+					continue
+				var face: bool = j + 1 >= column.size() or column[j + 1] < 0 or (j > 0 and column[j - 1] < 0)
+				var edge: bool = (j + 1 < column.size() and column[j + 1] >= 0 and column[j + 1] != colour) \
+					or (j > 0 and column[j - 1] >= 0 and column[j - 1] != colour)
+				for step: Vector2i in Shapes.OUT:
+					var next: int = at(cell + step, j)
+					face = face or next < 0
+					edge = edge or (next >= 0 and next != colour)
+				if face:
+					faces += 1
+					if edge:
+						edges += 1
+		_why_not["budget_faces"] = faces
+		_why_not["budget_edges"] = edges
+		return per_edge * float(edges) / float(maxi(faces, 1))
+
+	func _trace_region(cuts: Array) -> void:
+		var b: PackedStringArray = OS.get_environment("SNOT20_TRACE").split(",")
+		var x0: int = int(b[0])
+		var x1: int = int(b[1])
+		var z0: int = int(b[2])
+		var z1: int = int(b[3])
+		var j0: int = int(b[4])
+		var j1: int = int(b[5])
+		for j: int in range(j1, j0 - 1, -1):
+			var line: String = "TRACE j%02d" % j
+			for z: int in range(z0, z1 + 1):
+				line += " |"
+				for x: int in range(x0, x1 + 1):
+					var col: int = at(Vector2i(x, z), j)
+					line += " %3s" % ("." if col < 0 else str(col))
+			print(line)
+		for cut: Array in cuts:
+			if cut.size() > 2:
+				continue
+			_phase = cut[0]
+			cubes = cut[1]
+			_shift = Vector2i.ZERO
+			var moved: Dictionary = _moved_cubes(false)
+			for key: Variant in cubes:
+				var c: Vector3i = key
+				var foot: int = c.y * CUBE_PLATES + _phase
+				if c.x * 2 + 1 < x0 or c.x * 2 > x1 or c.z * 2 + 1 < z0 or c.z * 2 > z1 or foot + 4 < j0 or foot > j1:
+					continue
+				print("TRACE cube ", c, " foot ", foot, " facing ", cubes[c], " plates ", _cube_plates(c))
+			for key: Variant in moved:
+				var c: Vector3i = key
+				var foot: int = c.y * CUBE_PLATES + _phase
+				if c.x * 2 + 1 < x0 or c.x * 2 > x1 or c.z * 2 + 1 < z0 or c.z * 2 > z1 or foot + 4 < j0 or foot > j1:
+					continue
+				var facing: Vector2i = moved[c]
+				var out3 := Vector3i(facing.x, 0, facing.y)
+				print("TRACE moved ", c, " foot ", foot, " facing ", facing, " plates ", _cube_plates(c),
+					" past ", _cube_plates(c + out3), " mixed ", _cube_mixed(c, facing), " holds ",
+					_cube_holds(c, facing))
+		_phase = 0
+		_shift = Vector2i.ZERO
 
 	## Whether a stud of cube [param c] facing [param facing], or of the sliver
 	## of the model past it its shell takes (_cube_shell), shows two colours
@@ -3318,9 +3704,22 @@ class Plan extends RefCounted:
 	## turns whatever its colours, each place in its own stud's colour.
 	func _cube_holds(c: Vector3i, facing: Vector2i) -> bool:
 		var out3 := Vector3i(facing.x, 0, facing.y)
+		var j0: int = c.y * CUBE_PLATES + _phase
+		# And a piece of its own colour in the cube, or in the sliver past it,
+		# that meets the model only side by side (_piece): laid studs up it
+		# stands on nothing.
+		if OS.get_environment("SNOT20_HANG") == "1":
+			var thin: bool = _cube_plates(c + out3) < CUBE_LEAST
+			for cell: Vector2i in _cube_cells(c):
+				for stud: Vector2i in ([cell, cell + facing * CUBE_STUDS] if thin else [cell]):
+					for j: int in range(j0, j0 + CUBE_PLATES):
+						if at(stud, j) < 0:
+							continue
+						var piece: Vector2i = _piece(Vector3i(stud.x, j, stud.y))
+						if piece.y == 1:
+							return true
 		if _cube_plates(c + out3) >= CUBE_LEAST:
 			return false
-		var j0: int = c.y * CUBE_PLATES + _phase
 		for cell: Vector2i in _cube_cells(c):
 			var past: Vector2i = cell + facing * CUBE_STUDS
 			for j: int in range(j0, j0 + CUBE_PLATES):
@@ -3335,6 +3734,13 @@ class Plan extends RefCounted:
 	## which the row above's part covers. Glass is the core's, not counted.
 	func _open_colours(stud: Vector2i, row: float) -> Dictionary:
 		var out: Dictionary = {}
+		for one: Vector2i in _open_cells(stud, row):
+			out[one.y] = int(out.get(one.y, 0)) + 1
+		return out
+
+	## The cells [method _open_colours] counts: Vector2i(plate, colour).
+	func _open_cells(stud: Vector2i, row: float) -> Array:
+		var out: Array = []
 		for j: int in range(maxi(floori(row), 0), ceili(row + Shapes.PLATES_PER_STUD)):
 			var middle: float = j + 0.5
 			if middle < row - 0.001 or middle > row + Shapes.PLATES_PER_STUD - 0.5:
@@ -3346,7 +3752,7 @@ class Plan extends RefCounted:
 			for step: Vector2i in Shapes.OUT:
 				open = open or at(stud + step, j) < 0
 			if open:
-				out[colour] = int(out.get(colour, 0)) + 1
+				out.append(Vector2i(j, colour))
 		return out
 
 	## The shells of the cubes of [member _phase].
@@ -3676,13 +4082,16 @@ class Plan extends RefCounted:
 			# Two colours in a row of one of its studs, the cube stays studs up,
 			# laid with the core, each plate its own colour; the colours' plan
 			# turned a cut of it where one fits (_colour_planned). But for one
-			# that holds what hangs past it.
+			# that holds what hangs past it, and one the colour budget turns.
 			if _cube_mixed(c, facing):
-				if not _cube_holds(c, facing):
+				if _shift == Vector2i.ZERO and _allowed.has(Vector3i(c.x, j0, c.z)):
+					_why_not["budget"] = int(_why_not.get("budget", 0)) + 1
+				elif not _cube_holds(c, facing):
 					_why_not["colour"] = int(_why_not.get("colour", 0)) + 1
 					_why_here([c.x, j0, c.z, "colour"])
 					continue
-				_why_not["holds"] = int(_why_not.get("holds", 0)) + 1
+				else:
+					_why_not["holds"] = int(_why_not.get("holds", 0)) + 1
 			kept.append(c)
 			for key: Vector3i in plates:
 				mine[key] = true
