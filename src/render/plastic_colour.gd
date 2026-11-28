@@ -12,9 +12,11 @@ extends RefCounted
 ## linear albedo moved by photograph over render, per channel, with the
 ## camera's linear saturation undone (docs/RENDERING.md 5am). What it fixed:
 ## black drew a blue cast (LDraw's #1B2A34 is a blue-black: in the light of
-## a room the blue is what is left); green and blue were a tenth lighter than
-## their photographs and green a fifth more saturated; white is the warm white
-## ABS is, not a screen's grey; yellow leans to orange as the moulded part does.
+## a room the blue is what is left); white is the warm white ABS is, not a
+## screen's grey; yellow leans to orange as the moulded part does. Green and
+## blue measured a tenth lighter than their photographs, but drawn at the
+## photographs' depth the judge called the bricks flat and saturated (three
+## 2x2s 0.85 -> 0.76), so they keep photoreal3's fit, which Best had drawn.
 ##
 ## Keyed by the palette's own sRGB (0-255, "r,g,b"), so a colour a shot or a
 ## person changed is drawn as asked. Colours not here keep the palette's.
@@ -23,10 +25,10 @@ const ALBEDO: Dictionary = {
 	"27,42,52": Color(0.0082, 0.0082, 0.0082),
 	# Red 4 (photoreal3's fit, a twentieth darker).
 	"180,0,0": Color(0.575, 0.0026, 0.0025),
-	# Green 2.
-	"0,133,43": Color(0.0026, 0.150, 0.025),
-	# Blue 1.
-	"30,90,168": Color(0.0125, 0.096, 0.372),
+	# Green 2 (photoreal3's fit).
+	"0,133,43": Color(0.004, 0.235, 0.031),
+	# Blue 1 (photoreal3's fit).
+	"30,90,168": Color(0.019, 0.146, 0.564),
 	# Yellow 14.
 	"250,200,10": Color(0.955, 0.50, 0.003),
 	# White 15.
