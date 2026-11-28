@@ -9,9 +9,14 @@
 ## copied in) at the same moment: pre261's answer is the bar for "New asks".
 ##
 ##   godot --headless --path . --script src/dev/carrev2_probe.gd -- --headless-ok
-##   tools/probe.sh carrev2_probe -- --headless-ok [--desktop] [--case=library,lift,refused,race,cut]
+##   tools/probe.sh carrev2_probe -- --headless-ok [--desktop] [--case=start,library,lift,refused,race,cut]
 ##
 ## --case= (all when not said):
+##   start    a signed-in start with no model anywhere: the bare baseplate the
+##            car comes onto once the account says it has none (Main._maybe_start:
+##            _open, then _lay_baseplate, the store listening): it is the car
+##            untouched (Simple's own plate, a design's room, New asks nothing).
+##            Also the car opened by _open alone, as the other probes open it.
 ##   library  a set opened as its page opens it (?library=, Main._maybe_open_library)
 ##            and as a session's open_model library= opens it (AppTools), each
 ##            over the untouched car: New right after asks nothing.
@@ -49,7 +54,7 @@ class FakeLibrary extends ModelLibrary:
 
 
 func _run() -> void:
-	if not await _start("library,lift,refused,race,cut"):
+	if not await _start("start,library,lift,refused,race,cut"):
 		return
 	_car_bytes = FileAccess.get_file_as_bytes(CAR)
 	_tools = AppTools.new()
@@ -60,11 +65,13 @@ func _run() -> void:
 	books.called = SET_NAME
 	root.add_child(books)
 	_main.set("_model_library", books)
-	for one: String in ["library", "lift", "refused", "race", "cut"]:
+	for one: String in ["start", "library", "lift", "refused", "race", "cut"]:
 		if not _cases.has(one):
 			continue
 		print("\n== %s" % one)
 		match one:
+			"start":
+				await _case_signed_start()
 			"library":
 				await _case_library()
 			"lift":
@@ -110,6 +117,90 @@ func _own_path() -> String:
 func _marks() -> String:
 	return "outside %d, generation %d, undo %d" % [_world.outside, _world.generation(),
 		_builder.history_depth()]
+
+
+# -- a signed-in start with no model: the car _maybe_start opens -------------------------
+
+
+## A bare baseplate as a signed-in start leaves it (_start_bare), the store
+## listening, nothing saved here.
+func _bare_start() -> void:
+	await _car_ready()
+	_empty_saves()
+	_main.call("clear_model")
+	await _frames(3)
+	_store.begin(ModelStore.UNTITLED)
+	_builder.forget_history()
+	await _frames(6)
+	_main.set("_start_bare", true)
+	_main.set("_start_decided", false)
+	_main.set("_sample_untouched", false)
+
+
+## The car that start ended on, judged: untouched, New, a design's room,
+## Simple. [param how] says which way it came.
+func _judge_start_car(how: String) -> void:
+	await _frames(30)
+	await _autosave_long()
+	var opened: bool = _store.example and _parts_now().size() > 0
+	var state: Dictionary = _state()
+	_note2("%s: the car %s (%d parts, %d floor plates), %s; %s" % [how, "opened" if opened else "NOT opened",
+		_parts_now().size(), _store.scenery.size(), _words_of(state), _marks()])
+	if not _check("%s: ...the car is on the baseplate, so the checks after mean something" % how, opened):
+		return
+	_check("%s: ...Save would write the car as it ships" % how, not state["differs"])
+	_check("%s: it is the car untouched (untouched %s)" % [how, str(state["untouched"])],
+		state["untouched"])
+	var unsaved: bool = _store.has_unsaved_work()
+	_check("%s: ...New asks nothing over it (unsaved work %s)" % [how, str(unsaved)], not unsaved)
+	var had: Array = _parts_now()
+	var got: Array = await _simple_now(had)
+	_note2("%s: ...then Simple: %s, asked %s" % [how, got[0], str(got[1])])
+	_check("%s: ...Simple gives its own plate, as over the car untouched (%s, asked %s)" % [how, got[0],
+		str(got[1])], got[0] == "plate" and not got[1])
+
+
+func _case_signed_start() -> void:
+	# As Main._maybe_start runs it, by its own call: an account signed in, with
+	# no model here or there, its car opened on the bare baseplate.
+	await _bare_start()
+	var account: Account = _main.get("_account")
+	var was: Account.State = account.state
+	account.state = Account.State.SIGNED_IN
+	_main.set("start_for_probe", true)
+	var bare: bool = bool(_main.call("_still_bare"))
+	_main.call("_maybe_start")
+	var decided: bool = bool(_main.get("_start_decided"))
+	_note2("Main._maybe_start over the bare baseplate (bare %s): decided %s, \"%s\"" % [str(bare),
+		str(decided), _store.title])
+	await _judge_start_car("a signed-in start's car (Main._maybe_start)")
+	var start: Control = _main.get("_studio_start")
+	if start != null:
+		start.call("close", "probe")
+	account.state = was
+	_main.set("start_for_probe", false)
+	await _to_full()
+
+	# The two lines _maybe_start runs, by themselves (main.gd: _open, then
+	# _lay_baseplate), whatever the account plumbing above did.
+	await _bare_start()
+	_main.set("_sample_untouched", int(_main.call("_open", CAR)) > 0)
+	_main.call("_lay_baseplate")
+	await _judge_start_car("the car opened then its floor laid, as _maybe_start does")
+	await _to_full()
+
+	# And a design asked for over that car: the room is made, the car goes.
+	await _bare_start()
+	_main.set("_sample_untouched", int(_main.call("_open", CAR)) > 0)
+	_main.call("_lay_baseplate")
+	await _frames(30)
+	_main.call("_make_room", "Little wall")
+	await _frames(6)
+	var parts: int = _parts_now().size()
+	_note2("a design asked for over that car: %d parts, \"%s\"" % [parts, _store.title])
+	_check("a design asked for over a signed-in start's car takes the car off for its room (%d parts)"
+		% parts, parts == 0)
+	await _to_full()
 
 
 # -- a set opened from its page, and by a session ------------------------------------------
