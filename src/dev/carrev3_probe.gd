@@ -12,7 +12,9 @@
 ##            saves, a file from disk outside them, a session's open_model),
 ##            then New with nothing done (must not ask), and after one change
 ##            each (a paint, a guest's paint in a Build together session that
-##            then ended, a cut kept, a session's set_floor): must ask.
+##            then ended, a cut kept, a session's set_floor): must ask. And the
+##            example car beside them, the same changes. --opens=0,3 picks
+##            which of the four (by their order here).
 ##   carback  the car painted, then painted back by hand: what Save writes is
 ##            the car; what the rule says, New, Simple, the autosave, and what
 ##            a start would bring back of it.
@@ -78,6 +80,8 @@ func _disk_path() -> String:
 ## The file opened by [param how]: whether its parts are down.
 func _open_by(how: String) -> bool:
 	match how:
+		"the example car (beside them)":
+			return _store.example and _parts_now().size() > 50
 		"File › Open from the saves":
 			return await _open(_own_path())
 		"a file from disk":
@@ -123,11 +127,10 @@ func _change(kind: String) -> String:
 			return await _guest_paints()
 		"a cut kept (See inside)":
 			var shell: Shell = _main.get("_shell")
+			# Left kept, as a person leaves it: the case takes it out after New.
 			shell.see_inside.set_cut(true)
 			await _frames(10)
 			var kept: bool = not _world.cut_kept.is_empty()
-			shell.see_inside.set_cut(false)
-			await _frames(4)
 			return "cut kept %s, Save would write it %s" % [str(kept),
 				str(_store.saved_text().contains("CUT_AWAY"))]
 		"a session's set_floor 48":
@@ -138,7 +141,14 @@ func _change(kind: String) -> String:
 
 
 func _case_files() -> void:
-	var opens: Array = ["File › Open from the saves", "a file from disk", "a session's open_model"]
+	var opens: Array = ["File › Open from the saves", "a file from disk", "a session's open_model",
+		"the example car (beside them)"]
+	var only: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--opens="):
+			only = arg.trim_prefix("--opens=")
+	if not only.is_empty():
+		opens = opens.filter(func(one: String) -> bool: return only.split(",").has(str(opens.find(one))))
 	var kinds: Array = ["nothing", "a paint", "a guest's paint, the session ended",
 		"a cut kept (See inside)", "a session's set_floor 48"]
 	for how: String in opens:
@@ -153,6 +163,9 @@ func _case_files() -> void:
 			var differs: bool = _store.saved_text() != before
 			var unsaved: bool = _store.has_unsaved_work()
 			var asked: bool = await _new_asks()
+			if kind.begins_with("a cut kept"):
+				(_main.get("_shell") as Shell).see_inside.set_cut(false)
+				await _frames(4)
 			_note2("%s, then %s: %s; Save would write %s; unsaved %s, New asked %s; %s" % [how, kind, said,
 				"something else" if differs else "the file as opened", str(unsaved), str(asked), _marks()])
 			if kind == "nothing":
