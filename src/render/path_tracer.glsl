@@ -2097,6 +2097,102 @@ float floor_over(float amount) {
 }
 #endif
 
+// The backdrop's paper as the eye sees it at [at] (the shadow catcher,
+// photoreal2): at its colour, falling away as a sweep's paper does, darker
+// only where the model keeps light from it; [relief] the normal its shade is
+// read by. [open] what it shows with no model there.
+vec3 paper_seen(vec3 at, vec3 ng, vec3 n, vec3 relief, out vec3 open) {
+	vec3 flat_at = at - scene.sweep_origin.xyz;
+	float along = length(flat_at.xz) + max(flat_at.y, 0.0);
+	float lit = 1.0 - scene.sweep.y * smoothstep(scene.sweep.z, scene.sweep.w, along);
+#ifdef PHOTO
+	if (scene.photo.x > 0.0) {
+		// The floor a set is photographed on (photoreal19): exposed past
+		// white, its shade cool and coloured by the model.
+		float amount = scene.photo.x;
+		open = scene.background.rgb * lit * lit * table_paper(at, scene.wear.z) * table_falloff(at);
+		return open * min(floor_kept(at + ng * 0.02, n, amount) * floor_over(amount), vec3(1.0));
+	}
+#endif
+#ifdef MARKS
+	// The table's relief, its light falling off across it, and its shade's
+	// colour (photoreal10).
+	open = scene.background.rgb * lit * lit * table_paper(at, scene.wear.z) * table_falloff(at);
+	return open * shadow_marked(at + ng * 0.02, n, relief);
+#else
+	open = scene.background.rgb * lit * lit * paper(at, scene.wear.z);
+	return open * shadow_on(at + ng * 0.02, n);
+#endif
+}
+
+// What a clear part's face mirrors (photoreal38), from [from] along [way].
+// It was the sky and the lights alone, where the mirrored way escapes; where
+// it met the backdrop's paper or a part, the face mirrored nothing. A
+// photograph's windscreen mirrors the white paper and the model round it, and
+// that light lies as a veil over all that is seen through it: in the set
+// photographs the darkest of what is behind a windscreen or a canopy is 0.21
+// lighter (Oklab L) than a black part in the open, and in ours it was within
+// 0.03, or darker still where a face is seen at a glance and mirrors nearly
+// all. Now the paper is mirrored as the eye sees it (paper_seen, when the
+// face is on the eye's own way: main() shows it so only there) and a part as
+// the lights light it (direct(); its own bounce left out). Another clear part
+// mirrored mirrors nothing, as before.
+vec3 mirrored_light(vec3 from, vec3 way, bool eye) {
+	uint mask = lit_mask(way);
+	for (int pass = 0; pass < 2; pass++) {
+		if (!trace(from, way, 1e7, mask, gl_RayFlagsOpaqueEXT)) {
+			return lit_from(way);
+		}
+		Instance thing = instances[hit.instance];
+		if (thing.info.y == KIND_GLASS || scene.look.w < -0.5) {
+			return vec3(0.0);
+		}
+		vec3 at = from + way * hit.t;
+		vec3 v = -way;
+		vec3 ng = hit.geometric;
+		vec3 n = hit.normal;
+		if (dot(ng, v) < 0.0) {
+			ng = -ng;
+		}
+		if (dot(n, ng) < 0.0) {
+			n = -n;
+		}
+		if (dot(n, v) < 0.01) {
+			n = normalize(n + ng * (0.02 - dot(n, v)));
+		}
+		if (thing.info.y == KIND_SWEEP && scene.look.x > 0.5 && (scene.sky.w > 0.5 || scene.stage.w > 0.5)
+				&& at.y - scene.sweep_origin.y > 2.0) {
+			// A photographed place's rise is no wall: the room beyond it.
+			from = at + way * 0.05;
+			mask &= ~MASK_SWEEP;
+			continue;
+		}
+		if (eye && thing.info.y == KIND_SWEEP && scene.look.w > 0.5) {
+			vec3 open;
+			vec3 relief = n;
+#ifdef MARKS
+			if (scene.table.x > 0.0 && n.y > 0.999) {
+				relief = table_normal(at);
+			}
+#endif
+			return paper_seen(at, ng, n, relief, open);
+		}
+		Surface s = surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric);
+#ifdef MARKS
+		// direct() lights a staged table as main() does; the face's own
+		// surface is a clear part, no table.
+		bool was = on_table;
+		on_table = thing.info.y == KIND_SWEEP && scene.stage.x > 0.5 && scene.look.w > -0.5;
+#endif
+		vec3 got = s.emission + direct(s, at + ng * 0.02, n, v);
+#ifdef MARKS
+		on_table = was;
+#endif
+		return got;
+	}
+	return vec3(0.0);
+}
+
 void main() {
 	ivec2 pixel = ivec2(gl_LaunchIDEXT.x, gl_LaunchIDEXT.y + pass.row);
 	vec2 size = scene.size.xy;
@@ -2262,19 +2358,18 @@ void main() {
 			}
 #endif
 			if (thing.info.y == KIND_GLASS) {
-				// Thin glass: what it reflects of the sky added at once, by a
-				// ray of its own, and the path goes on through it, tinted.
-				// Picking one or the other at random left a grain of sky
-				// over everything seen through a windscreen.
+				// Thin glass: what it reflects added at once, by a ray of its
+				// own (mirrored_light: the sky, the paper, a part), and the path
+				// goes on through it, tinted. Picking one or the other at random
+				// left a grain of sky over everything seen through a windscreen.
 				float f = schlick(vec3(0.045), abs(dot(ng, v))).x;
 				vec3 mirrored = reflect(way, n);
 				// The hit in the part's own space, kept before the mirrored ray
 				// overwrites the payload with whatever it meets (photoreal33: the
 				// scratches below were read at that part's place, not the glass's).
 				vec3 glass_local = hit.local;
-				if (!inside && !trace(at + ng * 0.02, mirrored, 1e7, lit_mask(mirrored),
-						gl_RayFlagsOpaqueEXT)) {
-					radiance += carried * f * lit_from(mirrored);
+				if (!inside) {
+					radiance += carried * f * mirrored_light(at + ng * 0.02, mirrored, straight);
 				}
 				if (scene.look.x > 0.5 && !inside && scene.wear.x > 0.0) {
 					// A handled clear part (photoreal4): fine scratches in its skin
@@ -2371,17 +2466,18 @@ void main() {
 				// The shadow catcher: the backdrop as the eye sees it, at its
 				// colour (falling away as the sweep's paper does), darker only
 				// where the model keeps light from it.
-				vec3 flat_at = at - scene.sweep_origin.xyz;
-				float along = length(flat_at.xz) + max(flat_at.y, 0.0);
-				float lit = 1.0 - scene.sweep.y * smoothstep(scene.sweep.z, scene.sweep.w, along);
+#ifdef MARKS
+				vec3 open;
+				vec3 shown = paper_seen(at, ng, n, table_n, open);
+#else
+				vec3 open;
+				vec3 shown = paper_seen(at, ng, n, n, open);
+#endif
 #ifdef PHOTO
 				if (scene.photo.x > 0.0) {
-					// The floor a set is photographed on (photoreal19): exposed
-					// past white, its shade cool and coloured by the model, and
+					// The floor a set is photographed on (photoreal19), and
 					// glossy, the model mirrored in it.
 					float amount = scene.photo.x;
-					vec3 open = scene.background.rgb * lit * lit * table_paper(at, scene.wear.z) * table_falloff(at);
-					vec3 shown = open * min(floor_kept(at + ng * 0.02, n, amount) * floor_over(amount), vec3(1.0));
 					vec3 h = ggx_normal(n, v, scene.photo_gloss.y * scene.photo_gloss.y, rand2());
 					vec3 mirrored = reflect(way, h);
 					float f = schlick(vec3(scene.photo_gloss.x), max(dot(v, h), 0.0)).x * amount;
@@ -2400,15 +2496,7 @@ void main() {
 					continue;
 				}
 #endif
-#ifdef MARKS
-				// The table's relief, its light falling off across it, and its
-				// shade's colour (photoreal10).
-				radiance += carried * scene.background.rgb * lit * lit * table_paper(at, scene.wear.z)
-					* table_falloff(at) * shadow_marked(at + ng * 0.02, n, table_n);
-#else
-				radiance += carried * scene.background.rgb * lit * lit * paper(at, scene.wear.z)
-					* shadow_on(at + ng * 0.02, n);
-#endif
+				radiance += carried * shown;
 				break;
 			}
 			Surface s = surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric);
