@@ -3220,6 +3220,13 @@ class Plan extends RefCounted:
 	func _colour_planned(cuts: Array) -> Array:
 		var by_column: Dictionary = {}    ## Vector2i(x / 2, z / 2) -> {foot plate: [phase, cube, facing]}
 		var rank: Dictionary = {}    ## phase -> its place among the cuts
+		# Only the columns where the first cut has a cube of two colours: a
+		# column the first cut lays in one colour is left to the cuts in turn,
+		# as pre261 lays it. Planned on every column, the one-colour armadillo
+		# laid 1.047 times pre261's parts for the same turned share: the most
+		# cubes up a column, of every cut at once, stood each column's shells
+		# on other plates than the next column's.
+		var mixed_at: Dictionary = {}    ## Vector2i(x / 2, z / 2) -> true
 		for cut: Array in cuts:
 			if cut.size() > 2:
 				continue
@@ -3231,14 +3238,18 @@ class Plan extends RefCounted:
 			for key: Variant in moved:
 				var c: Vector3i = key
 				var facing: Vector2i = moved[c]
-				if _cube_mixed(c, facing) and not _cube_holds(c, facing):
-					continue
 				var column := Vector2i(c.x, c.z)
+				if _cube_mixed(c, facing) and not _cube_holds(c, facing):
+					if rank.size() == 1:
+						mixed_at[column] = true
+					continue
 				if not by_column.has(column):
 					by_column[column] = {}
 				(by_column[column] as Dictionary)[c.y * CUBE_PLATES + _phase] = [_phase, c, facing]
 		var chosen: Dictionary = {}    ## phase -> {cube: facing}
 		for column: Variant in by_column:
+			if not mixed_at.has(column):
+				continue
 			var feet: Dictionary = by_column[column]
 			var low: int = feet.keys().min()
 			var span: int = int(feet.keys().max()) + CUBE_PLATES - low
