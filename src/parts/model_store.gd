@@ -617,7 +617,7 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 	got["ticket"] = ticket
 	got["edits"] = edits
 	if made.has("count"):
-		_save_counted = [made["text"], made["count"], made["lines"]]
+		_save_counted = [made["text"], made["count"], made["lines"], made["packed"]]
 	return got
 
 
@@ -766,7 +766,8 @@ func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, fo
 		# its placing lines, what the store knows the saved file by
 		# (know), read back from the file on the main thread before.
 		if form == MADE_SAVED:
-			return {"text": text, "count": ModelStore.count_in(text), "lines": _brick_lines(text)}
+			return {"text": text, "count": ModelStore.count_in(text), "lines": _brick_lines(text),
+				"packed": text.to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP)}
 		return {"text": text}
 	var out: Dictionary = {"wrote": -1, "refused": ""}
 	# Not written at all once a write of the file or a Save has come since
@@ -6452,20 +6453,31 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 	file.store_buffer(bytes)
 	file.close()
 	_tell_page_wrote(path, bytes.size())
+	# The bytes are this text's own ([method _store]), not a file's kept as it was.
+	var own: bool = not text.is_empty()
 	if text.is_empty() and (keep or path.begins_with(SAVE_DIR)):
 		text = LdrModel.text_of(bytes)
 	if path.begins_with(SAVE_DIR):
 		# Its placing lines and parts taken on the worker that made its text
 		# (_save_counted) where this is that text; else read here.
-		var made: bool = text.length() == str(_save_counted[0]).length() and text == str(_save_counted[0])
+		var made: bool = own and text.length() == str(_save_counted[0]).length() \
+			and text == str(_save_counted[0])
 		if made:
 			know_lines(path, _save_counted[2])
 		else:
 			know(path)
 		# Each save kept as a version too, the last 20 (File, Versions…).
 		var count: int = int(_save_counted[1]) if made else -1
-		_save_counted = ["", -1, PackedStringArray()]
-		var kept: String = ModelVersions.keep(path.get_file().get_basename(), text, bytes, count)
+		var packed: PackedByteArray = _save_counted[3] if made else PackedByteArray()
+		_save_counted = ["", -1, PackedStringArray(), PackedByteArray()]
+		# Its parts as the worker counted them, for Open recent: counted
+		# ahead half a second after each save (Shell._warm_recent), the file
+		# was read back and Orthanc's 10,105 parts counted on this thread, a
+		# frame of 300 ms after the save had ended (savecopy3).
+		if count >= 0:
+			_counted[path] = [FileAccess.get_modified_time(path), bytes.size(), count]
+		var kept: String = ModelVersions.keep(path.get_file().get_basename(), text, bytes, count,
+			packed)
 		if not kept.is_empty():
 			_tell_page_wrote(kept, FileAccess.get_file_as_bytes(kept).size())
 		# A browser asked to keep the person's models, now that there are some.
@@ -6485,9 +6497,9 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 var _stored := PackedByteArray()
 var _stored_parts: bool = false
 ## A save's text as a worker made it, its parts counted and its placing
-## lines taken there ([method _made_on_worker]), until the save stores it:
-## [text, count, lines].
-var _save_counted: Array = ["", -1, PackedStringArray()]
+## lines taken there ([method _made_on_worker]), and its version's gzip
+## made there too, until the save stores it: [text, count, lines, packed].
+var _save_counted: Array = ["", -1, PackedStringArray(), PackedByteArray()]
 
 
 ## An unedited save writes the file the model was opened from, or last saved

@@ -101,10 +101,11 @@ static func folder(stem: String) -> String:
 ## the file's own [param bytes] where given (an unedited save's, a Latin-1
 ## file's too), else the text's. The version's path, or "" when nothing was
 ## written: the same as the newest already, or not writable. [param count]
-## is its parts as ModelStore.count_in counts them, where already counted
-## (a save's, on the worker that made its text).
+## is its parts as ModelStore.count_in counts them, and [param packed] the
+## bytes' gzip, where already made (a save's, on the worker that made its
+## text: 285 ms and 13 ms of Orthanc's Save's frame here).
 static func keep(stem: String, text: String, bytes: PackedByteArray = PackedByteArray(),
-		count: int = -1) -> String:
+		count: int = -1, packed: PackedByteArray = PackedByteArray()) -> String:
 	if stem.is_empty():
 		return ""
 	var had: Array[Version] = of(stem)
@@ -113,8 +114,9 @@ static func keep(stem: String, text: String, bytes: PackedByteArray = PackedByte
 	DirAccess.make_dir_recursive_absolute(folder(stem))
 	var stamp: int = maxi(int(Time.get_unix_time_from_system() * 1000.0), _last_stamp + 1)
 	_last_stamp = stamp
-	var packed: PackedByteArray = (bytes if not bytes.is_empty() else text.to_utf8_buffer()).compress(
-		FileAccess.COMPRESSION_GZIP)
+	if packed.is_empty():
+		packed = (bytes if not bytes.is_empty() else text.to_utf8_buffer()).compress(
+			FileAccess.COMPRESSION_GZIP)
 	var path: String = folder(stem) + "%013d-%d-%d.ldr.gz" % [stamp,
 		count if count >= 0 else ModelStore.count_in(text),
 		packed.size()]
