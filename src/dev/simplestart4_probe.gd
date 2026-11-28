@@ -96,8 +96,14 @@ func _case_cache() -> void:
 	_store.set("_written_of", [])
 	var cold: Array = _timed(1)
 	var warm: Array = _timed(100)
-	_note2("the rule over the untouched car: the first ask %.2f ms, 100 more %.2f ms in all" % [cold[0],
-		warm[0]])
+	# Beside it, what the autosave already does in one frame after a change
+	# to a model this small (ModelStore.tick, under PACED_FROM parts): the
+	# car's text made once without its steps.
+	var began: int = Time.get_ticks_usec()
+	_store.call("_saving", _store.title, false)
+	var autosave_ms: float = (Time.get_ticks_usec() - began) / 1000.0
+	_note2("the rule over the untouched car: the first ask %.2f ms, 100 more %.2f ms in all; the autosave's own text of the car %.2f ms"
+		% [cold[0], warm[0], autosave_ms])
 	_check("...asked again with nothing changed, nothing is written out again (100 asks %.2f ms, the first %.2f)"
 		% [warm[0], cold[0]], warm[1] and float(warm[0]) < 5.0)
 	# A light set past the store: no step, nothing marked, only what Save
