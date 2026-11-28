@@ -328,8 +328,15 @@ func _hear() -> void:
 	if _heard.is_empty() or world == null:
 		return
 	var now: Array = _model_now()
+	# The open's own change, heard here a frame after it ended when nothing
+	# told the store of it (Main._open, a session's open): still the model as
+	# it was opened ([member _opened_at]), unless something came in first.
+	var fresh: bool = _opened_fresh and _opened_at == _world_now()
+	_opened_fresh = false
 	if now[0] != _heard[0] or now[1] != _heard[1] or not is_same(now[2], _heard[2]):
 		touch()
+		if fresh:
+			_opened_at = _world_now()
 
 
 ## Call once a frame. Writes the working model when it has settled.
@@ -1150,6 +1157,9 @@ static func name_for(brief: String) -> String:
 ## restored at start-up, a version opened under its model's name, or a
 ## model Undo put back: those are nowhere else as they stand. [] for none.
 var _opened_at: Array = []
+## Whether the watch has yet to hear the open [member _opened_at] stands for
+## ([method _hear]).
+var _opened_fresh: bool = false
 ## And how many parts it had, those on their way counted: a part put down or
 ## taken off past the history changes it.
 var _opened_parts: int = 0
@@ -2467,6 +2477,7 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	# open of text kept none, as no save's folder is "".
 	_keep_moment(PackedByteArray(), false, "", "")
 	_opened_at = _world_now()
+	_opened_fresh = true
 	# Still arriving: those asked for now, not every part whose geometry was
 	# not read yet. A desktop reads it from disk as each is put down, and a
 	# Studio file opened there said "4 are still arriving" of parts it had
