@@ -142,7 +142,8 @@ func _run() -> void:
 	_store = _main.get("_store")
 	_library = _world.library
 	_store.keeps = true
-	_new = _store.has_method("_snapshot_text")  # callcheck: dynamic, which tree it runs on
+	# Which tree it runs on: savecopy3's has the snapshot's text.
+	_new = _store.has_method("_snapshot_text")
 	print("savecopy3 in this tree: %s" % str(_new))
 	if _modes.has("kill"):
 		await _after_kills()
