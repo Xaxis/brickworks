@@ -71,6 +71,17 @@ the offset. Putting back is one more undo step.
 
 A file saved, autosaved or exported while a section is out is written with
 the section in place. Other programs never see a model pulled apart.
+Everything else that reads the model as built does too
+(`BrickWorld.home_of`): the build order a Save, an Export, .io, Share and the
+challenge test write (planned from `copy_paced`, which twins each part at
+home), the one-frame plan a step edit, the booklet and a session's steps
+take (`Instructions.plan` plans a copy at home), the booklet's pictures, the
+build video, a 3D file, the model's size and weight, and Copy: the
+clipboard, the LDraw put on the system clipboard, another tab's paste and a
+sub-assembly kept on a shelf carry the section where it goes, its lights'
+frames brought home with it (sectout, 2026-11-28). Lifting a selection
+and Duplicate take the parts where they are shown, as they go down beside
+what the person sees.
 
 ## Not holding the window
 

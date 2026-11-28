@@ -2410,7 +2410,11 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   puts each part back exactly. Where each stood is kept on the world
   (`BrickWorld.broken_out`, carried by the history's `sectionout` step) and
   a file is written with every section in place (`BrickWorld.home_of`,
-  `ModelStore`). `Shift+Y` (View or Build, Exploded view) draws every
+  `ModelStore`), and so is every reader of the model as built: the plans
+  (`copy_paced` twins at home; `Instructions.plan` plans a copy at home),
+  the booklet, the build video, a 3D file, the model's size, and Copy
+  (`Carry.gather` as_built); a lift and Duplicate take what is shown.
+  `Shift+Y` (View or Build, Exploded view) draws every
   section apart, lifted by its place in the stack and spread from the
   middle, over 0.6 s, and back; framed on what is drawn, and a click
   picks what is drawn under the pointer (`SectionsUi.pick_drawn` through
@@ -4585,6 +4589,15 @@ MESA_VK_WSI_DEBUG=sw xvfb-run -a -s "-screen 0 1400x900x24" godot --path . \
 # home missing the file's sub-model names framed every copy anew: 5,312 of
 # 10179-1's lines rewritten, every part where it was (greenreds2)
 tools/probe.sh sectionsave_probe [--sets=31025-1.mpd,...] [--keep=DIR]
+# every other reader of the model as built, with a section out against put
+# back: the paced plan (model bar Save, File > Export, .io, Share, Tested),
+# the one-frame plan and its kept numbers, the model's size, a 3D file, the
+# booklet's layout, the build video, the autosave reopened, and Copy (the
+# clipboard, its frames, Carry.as_file, another tab's whole_text); red on
+# pre261 before sectout (F1: 42093-1's paced plan 115 steps for 110; F2:
+# 10179-1's 183 section parts copied pulled away). --phase=shared,writes,
+# edits,clip,cost
+tools/probe.sh sectreview_probe [--phase=writes,clip] [--keep=DIR]
 # ...and in a browser, by clicks and keys on 21016-1: suggested, renamed,
 # split, merged, accepted, evaluated, Y out and back, undone and redone,
 # Shift+Y apart and together
