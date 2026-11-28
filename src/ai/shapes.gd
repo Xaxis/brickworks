@@ -4509,10 +4509,12 @@ class Plan extends RefCounted:
 					for step: Vector3i in SIX:
 						near[p + step] = true
 						beside = beside or shelled.has(p + step)
-			# Nor a cap two plates thick or less, a plate and a tile on it: the
-			# fox's at 48 studs, between its neck's shells, refused, laid it again
-			# twice and turned 81 cubes where pre261 turns 104.
-			if not beside or high - low < 2:
+			# Nor a cap no taller than a brick, a plate and a tile on it or a
+			# slope on a plate: the fox's at 48 studs, between its neck's shells,
+			# refused, laid it again twice and turned 81 cubes where pre261 turns
+			# 104. What is refused for is taller: the avocado's column, the truck's
+			# mirror and the stacks a stud across down its sides.
+			if not beside or high - low < 3:
 				continue
 			for n: int in piece:
 				for p: Vector3i in plates_of(made[n]):
