@@ -18,7 +18,8 @@
 ##   autosave_file.json names with it (what a restore binds the model by).
 ## kill (savecopy3 only): for each stage, a child of this probe on the same
 ##   data folder opens the set, lets its autosave land (the last good one),
-##   paints a part and kills itself (SIGKILL) at the stage: "part" as soon as
+##   paints a part and kills itself (SIGKILL) at the stage: "worker" once its
+##   snapshot is whole and the text is made on the worker, "part" as soon as
 ##   the worker's autosave.ldr.<usec>.part is on disk, "held" once the file
 ##   it made is held (a second paint while it was made). Then: the autosave
 ##   left must be the last good one, byte for byte; what else is left beside
@@ -288,32 +289,56 @@ func _made(name: String) -> void:
 
 # --- switch ----------------------------------------------------------------
 
-func _switch(name: String) -> void:
-	Engine.max_fps = 60
-	await _settled()
-	_writes.clear()
-	_paint(_part(0.31))
-	var into: int = await _into_making()
-	if into < 0:
-		_check("%s: an autosave is begun after a paint" % name, false)
-		return
-	# Into the worker's part on savecopy3 (the library read there); on pre261
-	# the same number of frames into its paced making.
-	var waited: int = 0
-	while waited < 600 and not _library.being_read() and bool(_store.get("_autosaving")):
-		await _frames(1)
-		waited += 1
+## Frames until the making's snapshot is whole and its text is made on the
+## worker (BrickWorld.snapshot_said is a new one at the last slice), -1 when
+## the making ended first. pre261 has no snapshot: 20 frames into its making.
+func _into_worker(before: Variant, within_ms: int = 60000) -> int:
 	if not _new:
 		await _frames(20)
-	_paint(_part(0.57))
+		return 20
 	var began: int = Time.get_ticks_msec()
-	while bool(_store.get("_autosaving")) and Time.get_ticks_msec() - began < 60000:
+	var frames: int = 0
+	while Time.get_ticks_msec() - began < within_ms:
+		if not bool(_store.get("_autosaving")):
+			return -1
+		if not is_same(_world.get("snapshot_said"), before):
+			return frames
 		await _frames(1)
-	var held: Dictionary = _store.get("_held") if _new else {}
-	print("    %s: second paint %d frames into the making; held after it: %s" % [name, waited,
-		str(not held.is_empty())])
+		frames += 1
+	return -1
+
+
+func _switch(name: String) -> void:
+	Engine.max_fps = 60
+	var held: Dictionary = {}
+	var waited: int = -1
+	# A second paint while the text is made on the worker, so savecopy3 holds
+	# the file it makes; again if it landed first.
+	for attempt: int in 4:
+		await _settled()
+		_writes.clear()
+		_paint(_part(0.31 + 0.1 * attempt))
+		var into: int = await _into_making()
+		if into < 0:
+			_check("%s: an autosave is begun after a paint" % name, false)
+			return
+		waited = await _into_worker(_world.get("snapshot_said"))
+		if waited < 0:
+			continue
+		_paint(_part(0.57 + 0.1 * attempt))
+		var began: int = Time.get_ticks_msec()
+		while bool(_store.get("_autosaving")) and Time.get_ticks_msec() - began < 60000:
+			await _frames(1)
+		held = _store.get("_held") if _new else {}
+		if not _new or not held.is_empty():
+			break
+	print("    %s: second paint %d frames into the worker's making; held after it: %s" % [name,
+		waited, str(not held.is_empty())])
 	var a_title: String = _store.title
 	await _frames(45)
+	# The model's name as its autosave's first line has it.
+	var a_file: String = _title_in(ModelStore.autosave())
+	print("    %s's autosave says \"%s\" (held: %s)" % [a_title, a_file, str(_store.get("_held") if _new else {})])
 	var before_open: int = _writes.size()
 	var opened_at: int = _frame
 	var placed: int = int(_main.call("_open", ProjectSettings.globalize_path(SETS[_to])))
@@ -328,14 +353,18 @@ func _switch(name: String) -> void:
 		var entry: Array = _writes[n]
 		print("      write at frame %d: model \"%s\", autosave_file.json says %s" % [int(entry[0]),
 			str(entry[3]), str(entry[4])])
-		if str(entry[3]) == a_title and int(entry[0]) >= opened_at:
+		if str(entry[3]) == a_file and int(entry[0]) >= opened_at:
 			a_after.append(entry)
 	_check("%s settles after %s is opened" % [_to, name], settled)
-	_check("%s: no file of %s written after %s was opened (%d)" % [name, a_title, b_title, a_after.size()],
+	_check("%s: \"%s\" is the name its autosave was written with" % [name, a_file], not a_file.is_empty())
+	_check("%s: no file of %s written after %s was opened (%d)" % [name, a_file, b_title, a_after.size()],
 		a_after.is_empty())
 	var last: Array = _writes.back() if not _writes.is_empty() else []
-	_check("%s: the autosave once settled is %s" % [name, b_title],
-		not last.is_empty() and str(last[3]) == b_title)
+	_check("%s: the autosave once settled is %s's, not %s's (\"%s\")" % [name, b_title, a_title,
+		str(last[3]) if not last.is_empty() else ""],
+		not last.is_empty() and int(last[0]) >= opened_at and str(last[3]) != a_file)
+	_check("%s: autosave_file.json once settled names %s (%s)" % [name, b_title,
+		_own_file_title()], _own_file_title().begins_with(b_title + " /"))
 	Engine.max_fps = 0
 
 
@@ -376,7 +405,7 @@ func _kill_runs() -> void:
 		print("kill: pre261 writes its autosave in one go on the main thread: no stage to kill between")
 		return
 	for name: String in _sets:
-		for stage: String in ["part", "held"]:
+		for stage: String in ["worker", "part", "held"]:
 			print("")
 			print("kill %s at %s:" % [name, stage])
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(STAGE))
@@ -421,34 +450,48 @@ func _kill_child(name: String) -> void:
 		print("sr9 child: %s did not open and settle" % name)
 		quit(3)
 		return
-	# An edit of its own landed first, so the last good autosave is this model's.
-	_paint(_part(0.11))
-	await _frames(2)
-	await _settled()
-	var good: PackedByteArray = FileAccess.get_file_as_bytes(ModelStore.autosave())
-	var file := FileAccess.open(GOOD, FileAccess.WRITE)
-	file.store_buffer(good)
-	file.close()
-	print("sr9 child: the last good autosave %d bytes, \"%s\", %s" % [good.size(),
-		_title_in(ModelStore.autosave()), FileAccess.get_md5(GOOD).left(8)])
-	_paint(_part(0.31))
-	var painted_again: bool = false
 	var seen: String = ""
-	var began: int = Time.get_ticks_msec()
-	while seen.is_empty() and Time.get_ticks_msec() - began < 120000:
-		await process_frame
-		var parts := PackedStringArray()
-		for file_name: String in _leftovers():
-			if file_name.ends_with(".part"):
-				parts.append(file_name)
-		if _stage == "part" and not parts.is_empty():
-			seen = "part: " + _sizes(parts)
-		elif _stage == "held":
-			if not (_store.get("_held") as Dictionary).is_empty():
+	# Tried again while the stage was missed (the worker's file is on disk
+	# for a frame or so), each time from the autosave that landed last.
+	for attempt: int in 8:
+		# An edit of its own landed first, so the last good autosave is this model's.
+		_paint(_part(0.11 + 0.07 * attempt))
+		await _frames(2)
+		await _settled()
+		var good: PackedByteArray = FileAccess.get_file_as_bytes(ModelStore.autosave())
+		var file := FileAccess.open(GOOD, FileAccess.WRITE)
+		file.store_buffer(good)
+		file.close()
+		print("sr9 child: try %d, the last good autosave %d bytes, \"%s\", %s" % [attempt, good.size(),
+			_title_in(ModelStore.autosave()), FileAccess.get_md5(GOOD).left(8)])
+		_paint(_part(0.31 + 0.07 * attempt))
+		if await _into_making() < 0:
+			continue
+		var before: Variant = _world.get("snapshot_said")
+		var painted_again: bool = false
+		var began: int = Time.get_ticks_msec()
+		while seen.is_empty() and Time.get_ticks_msec() - began < 60000:
+			var sliced: bool = not is_same(_world.get("snapshot_said"), before)
+			var parts := PackedStringArray()
+			for file_name: String in _leftovers():
+				if file_name.ends_with(".part"):
+					parts.append(file_name)
+			var making: bool = bool(_store.get("_autosaving"))
+			if _stage == "worker" and sliced and making:
+				seen = "worker: its text being made, beside the autosave: " + _sizes(_leftovers())
+			elif _stage == "part" and not parts.is_empty():
+				seen = "part: " + _sizes(parts)
+			elif _stage == "held" and not (_store.get("_held") as Dictionary).is_empty():
 				seen = "held: " + _sizes(_leftovers())
-			elif not painted_again and _library.being_read() and bool(_store.get("_autosaving")):
-				_paint(_part(0.57))
+			elif _stage == "held" and sliced and making and not painted_again:
+				_paint(_part(0.57 + 0.07 * attempt))
 				painted_again = true
+			elif not making:
+				break
+			if seen.is_empty():
+				await process_frame
+		if not seen.is_empty():
+			break
 	var said := FileAccess.open(STAGE, FileAccess.WRITE)
 	said.store_string(seen if not seen.is_empty() else "never")
 	said.close()
