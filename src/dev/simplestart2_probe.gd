@@ -141,10 +141,12 @@ func _case_autosave() -> void:
 		if touch in ["none", "camera"]:
 			_check("car, %s, autosave on: never written (%s)" % [touch, said], kept.is_empty())
 		else:
+			# The car's own first line stays; the name typed is the file's
+			# title line (0 !BRICKWORKS TITLE), as every save writes it.
 			var text: String = kept.get_string_from_utf8()
 			_check("car, %s, autosave on: written, the person's now (%s)" % [touch, said],
 				not kept.is_empty() and kept != car_bytes
-				and (touch != "renamed" or text.begins_with("0 My red car")))
+				and (touch != "renamed" or text.contains("TITLE My red car")))
 		_store.keeps = false
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ModelStore.autosave()))
 	await _to_full()

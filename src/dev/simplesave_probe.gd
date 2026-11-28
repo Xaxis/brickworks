@@ -404,10 +404,13 @@ func _case_car() -> void:
 				_builder.paint_brick(int(ids[3]), 14)
 			"moved":
 				# The first part that will go 400 LDU up, into the air over the car.
+				# The world's y is up (a tyre's middle stands at 18): -400 went
+				# through the floor, refused for every part, so "moved" never
+				# moved anything (simplestart2).
 				for id: Variant in ids:
 					_builder.clear_selection()
 					_builder.select_brick(int(id), false)
-					if _builder.move_selection_by(Vector3(0.0, -400.0, 0.0)) > 0:
+					if _builder.move_selection_by(Vector3(0.0, 400.0, 0.0)) > 0:
 						break
 				_builder.clear_selection()
 			"painted, undone":
