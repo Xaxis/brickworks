@@ -78,7 +78,7 @@ func _run() -> void:
 		await _many("21016-1", m21016, true, 1, true)
 		await _many("10179-1", m10179, true, 1, true)
 	if phases.has("edits"):
-		for edit: String in ["move", "add", "delete_undo", "duplicate", "fill"]:
+		for edit: String in _arg("edits", "move_one,move_whole,add,delete_undo,duplicate,fill").split(",", false):
 			await _edit("nested_own", nested_own, false, edit)
 			await _edit("21016-1", m21016, true, edit)
 	if phases.has("clip"):
@@ -312,11 +312,20 @@ func _edit(name: String, text: String, accept: bool, edit: String) -> void:
 	await _edited()
 	var offset: Vector3 = (_world.broken_out[path] as Dictionary).get("offset", Vector3.ZERO)
 	var mine: PackedInt64Array = _shell.assemblies.ids_under(path)
+	# A part of the section's own (not of a sub-model in it) when it has one,
+	# so a click inside the section entered takes that part alone.
 	var part_id: int = -1
 	for brick_id: int in mine:
-		if _world.library.mesh_for(_world.get_brick(brick_id).part_id) != null:
+		var each: BrickWorld.Brick = _world.get_brick(brick_id)
+		if _world.library.mesh_for(each.part_id) != null and (part_id < 0
+				or Assemblies.path_of(each) == path):
 			part_id = brick_id
-			break
+			if Assemblies.path_of(each) == path:
+				break
+	# Inside the section, as a person edits one of its parts: entered.
+	var one: bool = edit in ["move_one", "delete_undo", "duplicate"]
+	if one:
+		_shell.assemblies.enter(path)
 	_check("%s: a part of %s to edit (%d)" % [tag, path, part_id], part_id >= 0)
 	if part_id < 0:
 		return
@@ -327,14 +336,24 @@ func _edit(name: String, text: String, accept: bool, edit: String) -> void:
 	var done: String = ""
 	var fill: bool = false
 	match edit:
-		"move":
+		"move_one", "move_whole":
+			# One part inside the section (entered), or the whole section
+			# moved on from where it was pulled out to, as a person moves it
+			# to work on it: the home each implies is reported, and a whole
+			# move is expected to leave the section's home where it was.
 			_builder.clear_selection()
 			_builder.select_brick(part_id, false)
+			var picked: Array = _builder.selection.keys()
+			var homes_before: Dictionary = {}
+			for brick_id: int in picked:
+				homes_before[brick_id] = _world.home_of(_world.get_brick(brick_id))
 			for way: Vector3 in [Vector3(0, 24, 0), Vector3(20, 0, 0), Vector3(-20, 0, 0),
 					Vector3(0, 0, 20), Vector3(0, 0, -20), Vector3(0, 48, 0), Vector3(0, -24, 0)]:
 				if _builder.move_selection_by(way) > 0:
-					done = "moved %s by %s" % [part.part_id, way]
-					expect[part_id] = home0.translated(way)
+					done = "moved %d (%s) by %s" % [picked.size(), part.part_id, way]
+					for brick_id: int in picked:
+						expect[brick_id] = (homes_before[brick_id] as Transform3D).translated(way) \
+							if edit == "move_one" else homes_before[brick_id]
 					break
 			_builder.clear_selection()
 		"add":
@@ -344,7 +363,9 @@ func _edit(name: String, text: String, accept: bool, edit: String) -> void:
 			var at: Transform3D = part.transform.translated(Vector3(0, 4000, 0))
 			var added: int = _builder.put_part(part.part_id, part.color_code, at)
 			if added != 0:
-				Builder.set_path(_world.get_brick(added), path)
+				# On the instance: Builder.set_path names the script's own
+				# Resource.set_path.
+				_builder.set_path(_world.get_brick(added), path)
 				done = "added %s into %s at %s" % [part.part_id, path, at.origin]
 				expect[added] = at.translated(-offset)
 		"delete_undo":
@@ -379,6 +400,8 @@ func _edit(name: String, text: String, accept: bool, edit: String) -> void:
 			done = "put %s at %s's home %s (%d)" % [part.part_id, path, home0.origin, filled]
 			fill = filled != 0
 	print("    %s: %s" % [edit, done])
+	if one:
+		_shell.assemblies.enter("")
 	_check("%s: %s made" % [tag, edit], not done.is_empty())
 	await _edited()
 	var homes: Dictionary = _homes()
