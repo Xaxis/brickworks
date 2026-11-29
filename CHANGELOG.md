@@ -353,6 +353,11 @@ whole cycle.
   it no longer holds it at all. If you keep building without a pause, the
   autosave keeps up, at most a quarter of a minute behind you, and it is
   always the whole model as it was at one moment.
+- **Making a print, a sticker or a mould no longer holds the window.** It
+  waited for whatever the app was reading in the background, the model's
+  weight, its booklet's shapes, its autosave, from a few tenths of a second
+  to three seconds on a big model. Now it is in the parts bin at once, and
+  what was being worked out goes on, its answer the same.
 - **The studio's first hour on a desktop, smoother.** Ctrl+Y redoes, as in
   Studio and Mecabricks. What the status bar says after an act is shown
   whole, the fields beside it making room for those few seconds. A part in
