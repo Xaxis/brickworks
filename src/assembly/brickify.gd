@@ -2475,20 +2475,18 @@ static func _tie_column(room: Laid, piece: Dictionary, relaid_was: Dictionary,
 					continue
 				var beyond: Dictionary = _beyond(joined, n, r, most)
 				var studs: int = int(shared.get(Vector2i(mini(n, r), maxi(n, r)), 1))
-				# Held as well by another part the ties laid: the load beyond
-				# it parts between them, by their studs. The fox's third part
-				# of its column stood on the first tie's part and the second's,
-				# two studs on each, and carried 3.1 times its load on the one.
+				# Reached again only through the parts the ties laid: the column
+				# the load comes down is those parts, joined to each other, and
+				# what hangs from it beyond them all may come down this joint.
+				# The fox's column, its parts on each other two studs at a time,
+				# carried 3.1 times the load on one joint of it after the first
+				# round's ties, which read it as held elsewhere.
 				if beyond.is_empty():
-					var holders: Dictionary = {}
-					for h: Variant in joined.get(n, {}):
-						if fresh.has(int(h)):
-							holders[int(h)] = true
-					if holders.size() > 1:
-						beyond = _beyond_all(joined, n, holders, most)
-						studs = 0
-						for h: Variant in holders:
-							studs += int(shared.get(Vector2i(mini(n, int(h)), maxi(n, int(h))), 1))
+					var column: Dictionary = {r: true}
+					for h: int in fresh:
+						if h != n:
+							column[h] = true
+					beyond = _beyond_all(joined, n, column, most)
 				if beyond.is_empty():
 					tried[Vector2i(n, r)] = true
 					continue
