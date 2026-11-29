@@ -1128,6 +1128,17 @@ def _changed_anything(stream: Path) -> bool:
     return False
 
 
+def _tab_home(data_home: Path, app_port: int) -> Path:
+    """A relay design's tab's own XDG_DATA_HOME, made: its port and random letters, never the
+    subject. The app says where it keeps a model in its answers ("Written to robin.ldr, with
+    the app's models (/…/relay-41587-1-13211/godot/app_userdata/…)"), so a folder named for
+    the subject told every session of round fifty-one its held-out set's number, 534 answers
+    in 168 sessions, and d51l2's Robin said so: "A file path in the app named BrickHeadz set
+    41587 (Robin), so I built the character." Random as well as the port's: a port is lent
+    again, and a folder kept from an earlier design would hand over its models."""
+    return Path(tempfile.mkdtemp(prefix=f"relay-{app_port}-", dir=data_home))
+
+
 def _two_ports() -> tuple[int, int]:
     """The relay's port and the app's. A worker's ports from its last design are its own
     again, but the servers there closed connections, and a port waits out TIME_WAIT for a
@@ -1229,7 +1240,7 @@ def design_via_relay(subject: suite.Subject, run_dir: Path, timeout: int, app: P
         return json.loads(done.read_text())
     relay_port, app_port = _two_ports()
     origin = f"http://127.0.0.1:{relay_port}"
-    tab_home = Path(os.environ["XDG_DATA_HOME"]) / f"relay-{subject.id}-{app_port}"
+    tab_home = _tab_home(Path(os.environ["XDG_DATA_HOME"]), app_port)
     user_dir = tab_home / "godot" / "app_userdata" / "Brickworks"
     log, stream, relay_log = run_dir / "design.log", run_dir / "session.jsonl", run_dir / "relay.log"
     relay = tab = None

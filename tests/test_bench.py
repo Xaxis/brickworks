@@ -325,6 +325,64 @@ def test_two_designs_at_once_are_lent_two_ports_and_get_them_back():
             os.environ["BENCH_PORTS"] = saved
 
 
+def test_a_relay_designs_tab_keeps_its_files_in_a_folder_that_names_no_subject(monkeypatch, tmp_path):
+    # Round fifty-one: realset named each tab's XDG_DATA_HOME relay-<set>-<port>, and the app
+    # says that folder in every save_model answer. 168 of 168 sessions were told their
+    # held-out set's number, and d51l2's Robin built "BrickHeadz set 41587" from it.
+    import subprocess
+    from bench import realset, suite
+    subject = suite.Subject("41587-1", "Robin", "Robin, in the style of LEGO® BrickHeadz sets.",
+                            "", "")
+    real_popen = subprocess.Popen
+    started: dict = {}
+
+    class TabStarted(Exception):
+        pass
+
+    class Relay:
+        pid = 0
+
+        def poll(self):
+            return 0
+
+    def popen(command, *args, **given):
+        if command[0] == "godot":
+            started.update(command=command, env=given["env"])
+            raise TabStarted()
+        if command[0] == "node" and str(realset.RELAY_SERVER) in command:
+            given["stdout"].write("functions on\n")
+            given["stdout"].flush()
+            return Relay()
+        return real_popen(command, *args, **given)
+
+    account = json.dumps({"kept": {}, "token": "t", "user": "u", "email": "e"})
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    monkeypatch.setattr(realset, "_two_ports", lambda: (13210, 13211))
+    monkeypatch.setattr(realset.bench, "_port_back", lambda port: None)
+    monkeypatch.setattr(realset, "_node", lambda *a, **k: subprocess.CompletedProcess(
+        a, 0, stdout=account, stderr=""))
+    saved = os.environ.get("XDG_DATA_HOME")
+    os.environ["XDG_DATA_HOME"] = str(tmp_path)
+    try:
+        (tmp_path / "run").mkdir()
+        realset.design_via_relay(subject, tmp_path / "run", 60, realset.ROOT)
+        raise AssertionError("the tab was never started")
+    except TabStarted:
+        pass
+    finally:
+        if saved is None:
+            os.environ.pop("XDG_DATA_HOME", None)
+        else:
+            os.environ["XDG_DATA_HOME"] = saved
+    home = started["env"]["XDG_DATA_HOME"]
+    assert Path(home).parent == tmp_path, home
+    assert "41587" not in home and "robin" not in home.lower(), home
+    # Held out as before: the set's number reaches the app by its flags alone.
+    assert "--held-out=41587-1" in started["command"] and "--held-out-name=Robin" in started["command"]
+    # Two designs on one port get two folders: a lent port's old folder hands over nothing.
+    assert realset._tab_home(tmp_path, 13211) != realset._tab_home(tmp_path, 13211)
+
+
 def test_pictures_given_up_are_counted_from_the_godot_log():
     from bench import run, realset
     # As a contended design's godot_design.log has them (gl-w4b 7410-1, 2026-10-20).

@@ -3088,6 +3088,14 @@ func search(query: String, limit: int = 100, every_word: bool = false,
 		found.push_front(first)
 		if limit >= 0 and found.size() > limit:
 			found.resize(limit)
+	# A bench's run (DesignMemory.holding): no piece of the real set under
+	# test, by any word or its number (DesignMemory.holds_part).
+	if DesignMemory.holding():
+		var open: Array[PartInfo] = []
+		for info: PartInfo in found:
+			if not DesignMemory.holds_part(info):
+				open.append(info)
+		return open
 	return found
 
 

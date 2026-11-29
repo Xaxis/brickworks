@@ -221,6 +221,38 @@ func _run() -> void:
 		tools.refusal("print_part", {"brick": 1, "picture_url": "https://example.invalid/7242.png"})])
 	_ok(refused[0].contains("no link is fetched") and refused[1] == refused[0],
 		"brickify url= and print_part picture_url= fetch nothing: %s" % refused[1])
+	# Their siblings fetched one, and a booklet page then showed it.
+	var linked := PackedStringArray([
+		tools.refusal("edit_steps", {"picture_url": "https://example.invalid/7242.jpg"}),
+		tools.refusal("page_setup", {"cover_picture_url": "https://example.invalid/7242.jpg"}),
+		tools.refusal("page_setup", {"picture_url": "https://example.invalid/7242.jpg"})])
+	_ok(Array(linked).all(func(said: String) -> bool: return said == refused[0]),
+		"edit_steps picture_url=, page_setup cover_picture_url= and picture_url= fetch nothing: %s"
+		% " | ".join(linked))
+
+	print("── a real set's own pieces ──")
+	# LDraw's keywords tie a print or a sticker to its set: 4162p15, "THE
+	# SOLOMON R GUGGENHEIM", says Set 21035; 6636p03-05 say Set 21004 and the
+	# museum's whole name; 3068bdfg is one of 3189-1's stickers. search_parts
+	# handed 42107-1's sessions the Panigale's own windscreen (round 51).
+	var own_pieces := PackedStringArray(["4162p15", "6636p03", "6636p04", "6636p05", "3068bdfg"])
+	var offered: PackedStringArray = _part_ids(library, ["guggenheim", "solomon museum tile",
+		"horseshoe flower sticker", "4162p15"])
+	var leaked := PackedStringArray()
+	for id: String in own_pieces:
+		if offered.has(id):
+			leaked.append(id)
+	_ok(leaked.is_empty(), "search_parts offers no piece of a held set: %s" % (", ".join(leaked)
+		if not leaked.is_empty() else "none of %s" % ", ".join(own_pieces)))
+	_ok(_part_ids(library, ["lincoln memorial tile"]).has("4162p0x"),
+		"...and a set not held still has its own (4162p0x, 21022-1's name tile)")
+	_ok(DesignMemory.holds_part(library.parts.get("6636p03")) and not DesignMemory.holds_part(
+		library.parts.get("4162p0x")) and not DesignMemory.holds_part(library.parts.get("3001")),
+		"a piece is held by its set's number or its name, never a plain brick")
+	var like: String = await assistant._like("4162", "", 400)
+	_ok(not like.contains("4162p15") and like.contains("4162p0x"),
+		"parts like 4162 list no held set's print and still one of another set's: %s"
+		% _around(like, "4162p0"))
 
 	print("── pictures of the real thing ──")
 	var commons := Commons.new()
@@ -241,6 +273,14 @@ func _run() -> void:
 	var titles: PackedStringArray = commons.titles()
 	_ok(titles == PackedStringArray(["Legolas in Paris.jpg", "Street sweeper in Paris.jpg"]),
 		"find_reference shows the street, nothing built of bricks: %s" % ", ".join(titles))
+
+	print("── a person's app ──")
+	# Nothing held, as in every app a person runs: the pieces are found again.
+	DesignMemory.hold_out(PackedStringArray())
+	DesignMemory._held_names = PackedStringArray()
+	DesignMemory._held_words = []
+	_ok(not DesignMemory.holding() and _part_ids(library, ["guggenheim"]).has("4162p15"),
+		"with nothing held, search_parts finds 4162p15 again")
 
 	print("")
 	if _failures == 0:
@@ -268,6 +308,15 @@ func _never(text: String, what: String) -> void:
 			said.append(_around(text, number))
 	_ok(said.is_empty(), "%s names no held set%s" % [what,
 		": " + " | ".join(said) if not said.is_empty() else ""])
+
+
+## The parts search_parts' search finds for each of [param queries], their numbers.
+func _part_ids(library: PartLibrary, queries: Array) -> PackedStringArray:
+	var out := PackedStringArray()
+	for query: Variant in queries:
+		for info: PartLibrary.PartInfo in library.search(str(query), 60):
+			out.append(info.id)
+	return out
 
 
 func _around(text: String, what: String) -> String:

@@ -6679,6 +6679,9 @@ func _like(part: String, query: String, limit: int) -> String:
 		var them: PartLibrary.PartInfo = row[1]
 		if not needles.is_empty() and PartLibrary.matched(them, needles) == PartLibrary.NOT_MATCHED:
 			continue
+		# None of a real set under test (DesignMemory.holds_part).
+		if DesignMemory.holds_part(them):
+			continue
 		# A print of a part listed is told by its part's count, as the bin
 		# folds it; the part asked about's own are listed.
 		if them.folds_under() != null and them != info and them.folds_under() != info.folds_under():
@@ -21089,9 +21092,11 @@ func _find_parts_like(query: String) -> String:
 	for raw: Variant in found:
 		var family: Dictionary = raw
 		var parts := PackedStringArray()
-		# Kept to a list (PartsOnly): only the family's parts on it.
+		# Kept to a list (PartsOnly): only the family's parts on it. None of a
+		# real set under test (DesignMemory.holds_part).
 		var listed: Array = (family["parts"] as Array).filter(func(pair: Variant) -> bool:
-			return PartsOnly.allows(str((pair as Array)[0]), library))
+			return PartsOnly.allows(str((pair as Array)[0]), library) and not DesignMemory.holds_part(
+				library.parts.get(str((pair as Array)[0]))))
 		if listed.is_empty():
 			continue
 		for pair: Variant in listed:
