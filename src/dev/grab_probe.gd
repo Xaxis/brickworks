@@ -360,10 +360,18 @@ func _open(path: String) -> bool:
 	_main.call("clear_model")
 	await _frames(3)
 	_main.call("_open", ProjectSettings.globalize_path(path))
-	for _n: int in 400:
+	# Until the whole of it is down. A set of 200 parts and more is laid a
+	# slice a frame (ModelStore, BrickWorld.is_being_laid), and its first
+	# slice already has parts and none awaited: read then, at load 100,
+	# 8049-1 was a log loader without its gears ("a worm turns a gear here
+	# (none)"), or with them and changed under the press ("(reading)").
+	var began: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - began < 180000:
 		await process_frame
-		if _store.awaited.is_empty() and _world.brick_count() > 0:
+		if _store.awaited.is_empty() and _world.brick_count() > 0 and not _world.is_being_laid():
 			break
+	if _world.is_being_laid():
+		print("  (%s still being laid after 180 s)" % path.get_file())
 	await _frames(10)
 	# As File, Open ends: the bar says it opened, and the model's floor is
 	# laid under it then (main.gd's opened handler). Opened behind the bar's
