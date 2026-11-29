@@ -300,6 +300,27 @@ func _case_select() -> void:
 		ids.append(_lay("3001", [4, 1, 14, 2][n % 4], 0.0, float(n)))
 	await _laid()
 	await _frames(10)
+	# The hold's pieces, each alone, main-thread CPU (headless: no drawing).
+	for round: int in 3:
+		var c0: int = _cpu_us()
+		var found: Dictionary = Carry.riders(_world, _builder.lattice, [int(ids[0])], _store.scenery,
+			_builder.takes, _builder.locked)
+		var c1: int = _cpu_us()
+		for rider: Variant in found["riders"]:
+			_simple.call("left_alone", int(rider))
+		var c2: int = _cpu_us()
+		var films: Array = _builder.sticker_films()
+		var c3: int = _cpu_us()
+		_builder.films_on(ids, films)
+		var c4: int = _cpu_us()
+		_builder.select_bricks(ids)
+		var c5: int = _cpu_us()
+		_builder.clear_selection()
+		var c6: int = _cpu_us()
+		print("  HOLDCPU round %d: riders %.2f ms (%d), left_alone x%d %.2f, sticker_films %.2f, films_on %.2f, select_bricks %.2f, clear %.2f"
+			% [round, (c1 - c0) / 1000.0, (found["riders"] as Array).size(), (found["riders"] as Array).size(),
+			(c2 - c1) / 1000.0, (c3 - c2) / 1000.0, (c4 - c3) / 1000.0, (c5 - c4) / 1000.0, (c6 - c5) / 1000.0])
+		await _frames(5)
 	var told: Array = [0]
 	var count: Callable = func(_n: int) -> void:
 		told[0] += 1
