@@ -13840,6 +13840,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	# held down, never put off.
 	var command: String = _shell.command_for_key(key) \
 		if _shell != null and _viewing.is_empty() and not key.echo else ""
+	# A key that is no command but the keymap's own ("/" searches the parts,
+	# _key_pressed) is Simple's by that name when Simple keeps it: "/" opens
+	# every part of the row shown (simplemore; it went nowhere before).
+	if _layer == &"simple" and command.is_empty() and not key.echo and not _store.laying:
+		var native: String = Keymap.native_action(Keymap.accel_of(key))
+		if native in SIMPLE_KEEPS and bool(_simple.call("run_key", native)):
+			return
 	if _layer == &"simple" and not _simple_keeps(key, command):
 		return
 	# The kept keys that act on parts or frame the view are Simple's own verbs

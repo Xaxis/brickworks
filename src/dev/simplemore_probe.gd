@@ -597,6 +597,16 @@ func _focus_said() -> String:
 	return "%s %s (%s)" % [owner.get_class(), owner.name, "shown" if owner.is_visible_in_tree() else "HIDDEN"]
 
 
+## Until the sheet has read what was typed: its search waits a moment
+## (SEARCH_DEBOUNCE) after the last key, which headless is many frames.
+func _searched() -> void:
+	var timer: Timer = _sheet().get("_debounce")
+	var from: int = Time.get_ticks_msec()
+	while timer != null and not timer.is_stopped() and Time.get_ticks_msec() - from < 3000:
+		await process_frame
+	await _frames(2)
+
+
 func _case_keys() -> void:
 	await _fresh()
 	var sheet: SimpleMore = _sheet()
@@ -606,7 +616,7 @@ func _case_keys() -> void:
 	_check("/ in Simple opens every brick, its search in the keys' hands (%s)" % _focus_said(),
 		sheet.is_open() and sheet.kind == 0 and root.gui_get_focus_owner() == sheet.search_field())
 	await _type("1x6")
-	await _frames(15)
+	await _searched()
 	_check("\"1x6\" typed: %s among the first three (%s)" % [_name_of(TAKEN), str(sheet.listed.slice(0, 3))],
 		sheet.listed.slice(0, 3).has(TAKEN))
 	await _keypress(KEY_ENTER)
@@ -643,7 +653,7 @@ func _case_keys() -> void:
 	_check("Shift+C opens every colour, its search in the keys' hands (%s)" % _focus_said(),
 		sheet.is_open() and sheet.kind == SimpleMore.COLOUR_SHEET and root.gui_get_focus_owner() == sheet.search_field())
 	await _type("olive")
-	await _frames(15)
+	await _searched()
 	var found: int = int(sheet.listed[0]) if not sheet.listed.is_empty() else -1
 	await _keypress(KEY_ENTER)
 	await _frames(3)
