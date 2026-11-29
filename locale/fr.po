@@ -18566,3 +18566,12 @@ msgstr "Les pièces souples se posent en Complet"
 
 msgid "That part does not sit on studs: Full places it"
 msgstr "Cette pièce ne tient pas sur des tenons : Complet la place"
+
+msgid "Edit steps"
+msgstr "Modifier les étapes"
+
+msgid "The author's tools: play, the order, find a step, step edits and the booklet"
+msgstr "Les outils de l'auteur : lecture, l'ordre, trouver une étape, modifier les étapes et la notice"
+
+msgid "Play the build, Start and End, the order and Find a step"
+msgstr "Lire la construction, Début et Fin, l'ordre et Trouver une étape"

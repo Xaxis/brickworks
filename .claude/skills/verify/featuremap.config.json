@@ -7689,6 +7689,20 @@
       "entry": "src/dev/simplemore_probe.gd",
       "reach": "tools/probe.sh simplemore_probe -- --headless-ok [--desktop] [--case=tray,parts,refuse,colours,keys,save,again] [--tray=FILE]; PROBE_SIZE=390x844 tools/probe.sh simplemore_probe -- --pictures=DIR; PROBE_SIZE=1280x800 tools/probe.sh simplemore_probe -- --desktop --pictures=DIR   (headless or windowed; the tray's Mores, every part and colour sheet, finding, taking, dragging out, refusing, the rows kept across a restart with --case=again on a first run's --tray, Simple's save byte for byte Full's; windowed adds timing and pictures)",
       "area": "building"
+    },
+    {
+      "kind": "ui",
+      "label": "a follower's bar",
+      "entry": "src/ui/steps_bar.gd",
+      "reach": "godot --path .  (a set's Build it, a set or a gallery model's copy, or a shared model's viewer: the timeline is Back, \"Step 5 of 11\", Next, the step's parts as pictures, Edit steps (More in the viewer) and Done, under a row of one cell a step that a click jumps along; Edit steps shows the author's whole bar and is kept for the next set; a model of one's own opens on the whole bar; a phone keeps its five)",
+      "area": "view"
+    },
+    {
+      "kind": "cli",
+      "label": "follower probe",
+      "entry": "src/dev/follower_probe.gd",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh follower_probe (and 820x1180, 390x844)   (a stand-in library's 346-2: opened in Simple, Full, the timeline, step 5 whole in the view; Build it's bar 6 controls or fewer, 11 cells for 11 steps, the room 60% of a tablet's window, Next to step 5, a cell jumps, Edit steps shows every control pre261 had; Merge with next undone by Ctrl+Z with the follower's bar back, Save's bytes as before; a model of one's own on the whole bar; pictures in --pictures=DIR)",
+      "area": "view"
     }
   ]
 }

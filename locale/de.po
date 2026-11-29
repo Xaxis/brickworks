@@ -18566,3 +18566,12 @@ msgstr "Biegsame Teile werden in Voll verlegt"
 
 msgid "That part does not sit on studs: Full places it"
 msgstr "Dieses Teil sitzt nicht auf Noppen: Voll setzt es"
+
+msgid "Edit steps"
+msgstr "Schritte bearbeiten"
+
+msgid "The author's tools: play, the order, find a step, step edits and the booklet"
+msgstr "Die Werkzeuge des Autors: abspielen, die Reihenfolge, einen Schritt finden, Schritte bearbeiten und die Bauanleitung"
+
+msgid "Play the build, Start and End, the order and Find a step"
+msgstr "Den Bau abspielen, Anfang und Ende, die Reihenfolge und Einen Schritt finden"

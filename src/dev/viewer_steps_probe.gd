@@ -94,6 +94,11 @@ func _run() -> void:
 	camera.turn_by_drag(Vector2(260, -60))
 	camera.zoom_by_drag(80.0)
 	await _frames(30)
+	# A visitor follows on a follower's bar (follower): Start and End are
+	# behind its More, pressed here as a visitor does.
+	var more: Control = named.get("steps_edit")
+	if more != null and more.is_visible_in_tree() and not (named["steps_start"] as Control).is_visible_in_tree():
+		await _press(more)
 	await _press(named["steps_start"])
 	_ok(not _shown(outline), "at the start, nothing outlined")
 	for _n: int in 3:
