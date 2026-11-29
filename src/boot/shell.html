@@ -1691,7 +1691,12 @@ brickworksEngine.ready.then(function (chosen) {
 					if (mine && Date.now() - mine < 120000) continue;
 					if (entry && entry.contents) {
 						const bytes = entry.contents.slice();
-						engine.copyToFS(change.path, bytes.buffer);
+						// The engine's file system keeps the buffer it is
+						// handed (tools/web/engine_js_fix.py), so it gets one
+						// of its own: a write into the file in place would
+						// otherwise change [bytes] too, and the put above
+						// would take the tab's edit for the pulled copy.
+						engine.copyToFS(change.path, bytes.slice().buffer);
 						pulled.set(change.path, bytes);
 						seen.set(change.path, stamp(entry.timestamp));
 						changes.push({ path: change.path, gone: false });

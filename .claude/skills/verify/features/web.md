@@ -5100,7 +5100,10 @@ plan with Claude as the client.
   (`tools/web/engine_js_fix.py`, from `tools/export.sh` for both engines)
   so Godot's `copy_to_fs` tells MEMFS it may keep the bytes it is handed
   (`{canOwn:true}`) instead of copying them: every pack and bundle file was
-  in the page twice through the compile, an iPhone's height. The export
+  in the page twice through the compile, an iPhone's height. So a buffer
+  handed to `engine.copyToFS` is the file's from then on: the tabs' sync
+  (`pull()`) keeps the bytes it pulls to know them for another tab's, and
+  hands the engine a copy of its own (`tabs_flow` 19/19). The export
   stops if a template's copy_to_fs or MEMFS's canOwn branch reads otherwise;
   `python3 tools/minitest.py tests/test_engine_js_fix.py` runs the mended
   write in node (the file is the handed bytes) and mends each installed
