@@ -1518,6 +1518,19 @@ vec3 near_light(vec3 at) {
 	return scene.near_colour.rgb * reference * reference / d2 * beam;
 }
 
+// One of a lean catcher's ways (photoreal39), kept in place of the one kept so
+// far by its share of the light offered (c of offered): the way kept at the
+// end was picked by its share of the whole, so its shadow alone is, on
+// average, the share of the light the model lets through. far 0: a light
+// that casts no shadow.
+void lean_offer(float c, vec3 l, float far, inout float offered, inout vec3 way, inout float reach) {
+	offered += c;
+	if (rand() * offered < c) {
+		way = l;
+		reach = far;
+	}
+}
+
 // How much of the light that would reach a point of the sweep the model
 // lets through (photoreal2's shadow catcher): 1 in the open, less in the
 // model's shadow, tinted under clear parts. Each light once, and the sky
@@ -1525,9 +1538,18 @@ vec3 near_light(vec3 at) {
 // a grain in the shadow a judge named), each weighed by the
 // light it brings (the balance heuristic over the two picks), so a soft
 // overhead panel's shadow is as soft as the panel is large.
-vec3 shadow_on(vec3 at, vec3 n) {
+//
+// lean (photoreal39): the paper a clear face mirrors, by one shadow ray. Every
+// way is counted open and offered to lean_offer(), and the one it keeps is
+// traced with the sky's last pick, through that pick's own through_masked() (a
+// call is copied whole into the page's tracer, and into its compile). Tracing
+// every way for each mirrored sample made Best's car 1.25-1.4 times as long.
+vec3 shadow_on(vec3 at, vec3 n, bool lean) {
 	vec3 kept = vec3(0.0);
 	float all = 0.0;
+	float offered = 0.0;
+	vec3 lean_way = n;
+	float lean_far = 0.0;
 	int lights = int(scene.look.y);
 	for (int i = 0; i < lights; i++) {
 		Light light = scene.lights[i];
@@ -1536,8 +1558,12 @@ vec3 shadow_on(vec3 at, vec3 n) {
 		if (c <= 0.0) {
 			continue;
 		}
+		if (lean) {
+			lean_offer(c, l, light.colour.w > 0.5 ? 1e7 : 0.0, offered, lean_way, lean_far);
+		}
 		all += c;
-		kept += c * (light.colour.w > 0.5 ? through_masked(at, l, 1e7, MASK_SOLID) : vec3(1.0));
+		kept += c * (lean ? vec3(1.0)
+			: (light.colour.w > 0.5 ? through_masked(at, l, 1e7, MASK_SOLID) : vec3(1.0)));
 	}
 	if (scene.near_colour.w > 0.0) {
 		float far;
@@ -1546,8 +1572,11 @@ vec3 shadow_on(vec3 at, vec3 n) {
 		vec3 l = in_cone(toward, half_angle, rand2());
 		float c = max(dot(n, l), 0.0) * luminance(near_light(at));
 		if (c > 0.0) {
+			if (lean) {
+				lean_offer(c, l, far, offered, lean_way, lean_far);
+			}
 			all += c;
-			kept += c * through_masked(at, l, far, MASK_SOLID);
+			kept += c * (lean ? vec3(1.0) : through_masked(at, l, far, MASK_SOLID));
 		}
 	}
 	for (int k = 0; k < 4; k++) {
@@ -1570,8 +1599,16 @@ vec3 shadow_on(vec3 at, vec3 n) {
 		float first = tent() ? tent_own_pdf(l)
 			: (scene.sky.w > 0.5 ? place_pdf(l) : facing / PI);
 		float c = luminance(sky_light(l)) * facing / max(first + facing / PI, 1e-6);
+		if (lean) {
+			lean_offer(c, l, 1e7, offered, lean_way, lean_far);
+		}
+		vec3 let = lean && (k < 3 || lean_far <= 0.0) ? vec3(1.0)
+			: through_masked(at, lean ? lean_way : l, lean ? lean_far : 1e7, MASK_SOLID);
 		all += c;
-		kept += c * through_masked(at, l, 1e7, MASK_SOLID);
+		kept += c * (lean ? vec3(1.0) : let);
+		if (lean && k == 3) {
+			kept *= let;
+		}
 	}
 	return all > 0.0 ? kept / all : vec3(1.0);
 }
@@ -1693,10 +1730,14 @@ vec3 fill_tint() {
 // walls moved the shade 1 b* (photoreal9), and tinting the whole of the
 // tent's light against its key moved it no more: most of what lights the
 // open floor lights the shade too, and their ratio kept the colour.
-vec3 shadow_marked(vec3 at, vec3 n, vec3 relief) {
+// lean: as shadow_on's (photoreal39).
+vec3 shadow_marked(vec3 at, vec3 n, vec3 relief, bool lean) {
 	vec3 kept = vec3(0.0);
 	vec3 seen = vec3(0.0);
 	float all = 0.0;
+	float offered = 0.0;
+	vec3 lean_way = n;
+	float lean_far = 0.0;
 	int lights = int(scene.look.y);
 	for (int i = 0; i < lights; i++) {
 		Light light = scene.lights[i];
@@ -1706,7 +1747,11 @@ vec3 shadow_marked(vec3 at, vec3 n, vec3 relief) {
 		if (c <= 0.0) {
 			continue;
 		}
-		vec3 let = light.colour.w > 0.5 ? through_masked(at, l, 1e7, MASK_SOLID) : vec3(1.0);
+		if (lean) {
+			lean_offer(c, l, light.colour.w > 0.5 ? 1e7 : 0.0, offered, lean_way, lean_far);
+		}
+		vec3 let = lean ? vec3(1.0)
+			: (light.colour.w > 0.5 ? through_masked(at, l, 1e7, MASK_SOLID) : vec3(1.0));
 		all += c;
 		seen += c * let;
 		kept += c * max(dot(relief, l), 0.0) / facing * let;
@@ -1719,7 +1764,10 @@ vec3 shadow_marked(vec3 at, vec3 n, vec3 relief) {
 		float facing = max(dot(n, l), 0.0);
 		float c = facing * luminance(near_light(at));
 		if (c > 0.0) {
-			vec3 let = through_masked(at, l, far, MASK_SOLID);
+			if (lean) {
+				lean_offer(c, l, far, offered, lean_way, lean_far);
+			}
+			vec3 let = lean ? vec3(1.0) : through_masked(at, l, far, MASK_SOLID);
 			all += c;
 			seen += c * let;
 			kept += c * max(dot(relief, l), 0.0) / facing * let;
@@ -1732,7 +1780,10 @@ vec3 shadow_marked(vec3 at, vec3 n, vec3 relief) {
 		float pdf = source_pdf(l);
 		float c = pdf > 0.0 ? luminance(source_light(l)) * facing / pdf : 0.0;
 		if (c > 0.0) {
-			vec3 let = through_masked(at, l, 1e7, MASK_SOLID);
+			if (lean) {
+				lean_offer(c, l, 1e7, offered, lean_way, lean_far);
+			}
+			vec3 let = lean ? vec3(1.0) : through_masked(at, l, 1e7, MASK_SOLID);
 			all += c;
 			seen += c * let;
 			kept += c * max(dot(relief, l), 0.0) / facing * let;
@@ -1757,10 +1808,19 @@ vec3 shadow_marked(vec3 at, vec3 n, vec3 relief) {
 		float first = tent() ? tent_own_pdf(l)
 			: (scene.sky.w > 0.5 ? place_pdf(l) : facing / PI);
 		float c = luminance(sky_light(l)) * facing / max(first + facing / PI, 1e-6);
-		vec3 let = through_masked(at, l, 1e7, MASK_SOLID);
+		if (lean) {
+			lean_offer(c, l, 1e7, offered, lean_way, lean_far);
+		}
+		vec3 let = lean && (k < 3 || lean_far <= 0.0) ? vec3(1.0)
+			: through_masked(at, lean ? lean_way : l, lean ? lean_far : 1e7, MASK_SOLID);
+		vec3 own_let = lean ? vec3(1.0) : let;
 		all += c;
-		seen += c * let;
-		kept += c * max(dot(relief, l), 0.0) / facing * let;
+		seen += c * own_let;
+		kept += c * max(dot(relief, l), 0.0) / facing * own_let;
+		if (lean && k == 3) {
+			seen *= let;
+			kept *= let;
+		}
 	}
 	if (all <= 0.0) {
 		return vec3(1.0);
@@ -2012,12 +2072,18 @@ vec3 floor_sky(vec3 way) {
 
 // How much of an open sweep's light a point of it keeps (shadow_marked's ratio,
 // rgb), with the light the parts send down added: a way blocked by a part
-// brings that part's own light towards the floor.
-vec3 floor_kept(vec3 at, vec3 n, float amount) {
+// brings that part's own light towards the floor. lean: as shadow_on's
+// (photoreal39), and the parts' light down left out: a mirrored floor shows
+// the paper's own light and its shadow, and finding the part over it was a
+// second copy of direct() for each mirrored sample.
+vec3 floor_kept(vec3 at, vec3 n, float amount, bool lean) {
 	vec3 kept = vec3(0.0);
 	vec3 seen = vec3(0.0);
 	vec3 bounced = vec3(0.0);
 	float all = 0.0;
+	float offered = 0.0;
+	vec3 lean_way = n;
+	float lean_far = 0.0;
 	int lights = int(scene.look.y);
 	// The tent's key on the floor at scene.photo.w of its light (photoreal26).
 	float key_share = tent() ? scene.photo.w : 1.0;
@@ -2028,7 +2094,11 @@ vec3 floor_kept(vec3 at, vec3 n, float amount) {
 		if (c <= 0.0) {
 			continue;
 		}
-		vec3 let = light.colour.w > 0.5 ? through_masked(at, l, 1e7, MASK_SOLID) : vec3(1.0);
+		if (lean) {
+			lean_offer(c, l, light.colour.w > 0.5 ? 1e7 : 0.0, offered, lean_way, lean_far);
+		}
+		vec3 let = lean ? vec3(1.0)
+			: (light.colour.w > 0.5 ? through_masked(at, l, 1e7, MASK_SOLID) : vec3(1.0));
 		all += c;
 		kept += c * let;
 	}
@@ -2039,7 +2109,10 @@ vec3 floor_kept(vec3 at, vec3 n, float amount) {
 		vec3 l = in_cone(toward, half_angle, rand2());
 		float c = max(dot(n, l), 0.0) * luminance(near_light(at));
 		if (c > 0.0) {
-			vec3 let = through_masked(at, l, far, MASK_SOLID);
+			if (lean) {
+				lean_offer(c, l, far, offered, lean_way, lean_far);
+			}
+			vec3 let = lean ? vec3(1.0) : through_masked(at, l, far, MASK_SOLID);
 			all += c;
 			kept += c * let;
 		}
@@ -2063,9 +2136,19 @@ vec3 floor_kept(vec3 at, vec3 n, float amount) {
 		float first = tent() ? tent_own_pdf(l)
 			: (scene.sky.w > 0.5 ? place_pdf(l) : facing / PI);
 		float c = luminance(floor_sky(l)) * facing / max(first + facing / PI, 1e-6);
-		vec3 let = through_masked(at, l, 1e7, MASK_SOLID);
+		if (lean) {
+			lean_offer(c, l, 1e7, offered, lean_way, lean_far);
+		}
+		vec3 let = lean && (k < 3 || lean_far <= 0.0) ? vec3(1.0)
+			: through_masked(at, lean ? lean_way : l, lean ? lean_far : 1e7, MASK_SOLID);
 		all += c;
-		kept += c * let;
+		kept += c * (lean ? vec3(1.0) : let);
+		if (lean) {
+			if (k == 3) {
+				kept *= let;
+			}
+			continue;
+		}
 		if (k % 2 == 1 && max(let.r, max(let.g, let.b)) <= 0.0
 				&& trace(at, l, 1e7, MASK_SOLID, gl_RayFlagsOpaqueEXT)) {
 			// The part there, lit as the eye would see it from the floor: its
@@ -2423,7 +2506,8 @@ void main() {
 					// glossy, the model mirrored in it.
 					float amount = scene.photo.x;
 					vec3 open = scene.background.rgb * lit * lit * table_paper(at, scene.wear.z) * table_falloff(at);
-					vec3 shown = open * min(floor_kept(at + ng * 0.02, n, amount) * floor_over(amount), vec3(1.0));
+					vec3 shown = open * min(floor_kept(at + ng * 0.02, n, amount, mirrors_paper)
+						* floor_over(amount), vec3(1.0));
 					if (mirrors_paper) {
 						radiance += paper_weight * shown;
 						continue;
@@ -2450,10 +2534,10 @@ void main() {
 				// The table's relief, its light falling off across it, and its
 				// shade's colour (photoreal10).
 				radiance += paper_weight * scene.background.rgb * lit * lit * table_paper(at, scene.wear.z)
-					* table_falloff(at) * shadow_marked(at + ng * 0.02, n, table_n);
+					* table_falloff(at) * shadow_marked(at + ng * 0.02, n, table_n, mirrors_paper);
 #else
 				radiance += paper_weight * scene.background.rgb * lit * lit * paper(at, scene.wear.z)
-					* shadow_on(at + ng * 0.02, n);
+					* shadow_on(at + ng * 0.02, n, mirrors_paper);
 #endif
 				if (mirrors_paper) {
 					continue;
