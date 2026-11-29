@@ -1247,12 +1247,15 @@ func _lay_show_all(free: Rect2, drawer: bool) -> void:
 func _show_recent() -> void:
 	_recent.clear()
 	var saves: Array[ModelStore.Entry] = shell.store.recent_saved(Shell.RECENT_ROWS)
-	shell._recent = saves
 	if saves.is_empty():
 		_recent.add_note("nothing saved yet")
 	for n: int in saves.size():
+		# The save this row names, whatever File › Open recent listed since
+		# (Shell._recent is the desktop menu's too).
 		var row: Button = _recent.add_row_to(saves[n].describe(), "recent_%d" % n,
-			func() -> void: shell._open_recent(null, n))
+			func() -> void:
+				shell._recent = saves
+				shell._open_recent(null, n))
 		# A model's name is drawn as it was given.
 		row.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_make_room(_recent)

@@ -188,7 +188,7 @@ var _offer_close: Button
 ## [member _chips] holds the row and the chip that stands for them all
 ## where even two lines each leave no room.
 var _chips: VBoxContainer
-var _chips_row: HBoxContainer
+var _chips_row: BoxContainer
 var _chips_count: Button
 ## Whether the count's chip is opened, its notices under it.
 var _chips_open: bool = false
@@ -9898,7 +9898,9 @@ func _make_chips(notes: Control) -> void:
 		_chips_open = not _chips_open
 		_lay_chips())
 	_chips.add_child(_chips_count)
-	_chips_row = HBoxContainer.new()
+	# A plain box: stacked (a chip opened, the count's list) it turns
+	# upright, which an HBoxContainer refuses.
+	_chips_row = BoxContainer.new()
 	_chips_row.name = "notice_chips_row"
 	_chips_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_chips.add_child(_chips_row)
@@ -10505,22 +10507,36 @@ func _notices_over_simple() -> void:
 ## text in points rather than the desktop's units, 13 at the least, and
 ## every button a fingertip tall. The strip over the model (the assistant's
 ## offer on a first visit, the browser's warning about keeping models) says
-## what it says on a phone too. Each control once.
+## what it says on a phone too. Each control once for each size of a point:
+## sized for the points the window had when it first showed, the offer's
+## button stayed 26 points tall in its words of 8 once the window's density
+## was known (phonechrome). The meta keeps the points and the desktop's size.
 func _for_a_finger(node: Node) -> void:
 	var per_point: float = Phone.per_point(get_viewport())
 	var all: Array[Node] = node.find_children("*", "Control", true, false)
 	all.append(node)
 	for item: Node in all:
 		var control: Control = item as Control
-		if control == null or control.has_meta("for_a_finger"):
+		if control == null:
 			continue
-		control.set_meta("for_a_finger", true)
+		var was: Variant = control.get_meta("for_a_finger", null)
+		if was is Array and is_equal_approx(float(was[0]), per_point):
+			continue
+		var units: int = int(was[1]) if was is Array else control.get_theme_font_size("font_size")
+		control.set_meta("for_a_finger", [per_point, units])
 		if control is Label or control is Button or control is LineEdit:
-			var units: int = control.get_theme_font_size("font_size")
 			control.add_theme_font_size_override("font_size", roundi(maxf(units, 13.0) * per_point))
 		if control is BaseButton or control is LineEdit:
-			control.custom_minimum_size = control.custom_minimum_size.max(
-				Vector2.ONE * Phone.TARGET * per_point)
+			# A side its own (wider than a fingertip) kept; one the last
+			# size of a point set, set for this one.
+			var before: float = Phone.TARGET * float(was[0]) if was is Array else -1.0
+			var least: float = Phone.TARGET * per_point
+			var own: Vector2 = control.custom_minimum_size
+			control.custom_minimum_size = Vector2(
+				least if own.x < least or absf(own.x - before) < 0.5 else own.x,
+				least if own.y < least or absf(own.y - before) < 0.5 else own.y)
+		if was is Array:
+			continue
 		# A notice's words and its buttons in a row, on a phone: the words
 		# over the buttons, which wrap. The browser's warning about keeping
 		# models ran "This one for Studio" and "Got it" off the screen.

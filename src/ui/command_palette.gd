@@ -67,6 +67,9 @@ var _foot: Label
 ## The commands in the rows, top to bottom, and which row is lit.
 var _names: Array[String] = []
 var _lit: int = -1
+## The row a press in the list came down on, -1 for none: it runs as the
+## press comes up on it (_on_list_input).
+var _pressed_row: int = -1
 ## Where the box opens, its top left in the window, and how wide: kept
 ## while it is open, so rows coming and going never move it.
 var _at := Vector2i.ZERO
@@ -149,11 +152,10 @@ func _ready() -> void:
 	_list.add_theme_color_override("font_hovered_color", Color(1, 1, 1, 0.92))
 	_list.add_theme_color_override("font_hovered_selected_color", Color.WHITE)
 	_list.add_theme_font_size_override("font_size", NAME_SIZE)
-	_list.item_mouse_selected.connect(func(_point: Vector2, button: int) -> void:
-		if button == MOUSE_BUTTON_LEFT:
-			var item: TreeItem = _list.get_selected()
-			if item != null:
-				choose(item.get_index()))
+	# A row runs as the press comes up on it, as a menu's does. Run on the
+	# press, the box went from under the finger and its release fell on the
+	# model behind: a click there, which took the selection away before the
+	# row's command ran (Hide by finger hid nothing, phonechrome).
 	_list.gui_input.connect(_on_list_input)
 	column.add_child(_list)
 	_foot = Label.new()
@@ -589,6 +591,19 @@ func _light(row: int, scroll: bool = true) -> void:
 
 ## The pointer over a row lights it: one lit row, which Return runs.
 func _on_list_input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
+		var under: TreeItem = _list.get_item_at_position(button.position)
+		var row: int = under.get_index() if under != null and under.get_parent() == _list.get_root() else -1
+		if button.pressed:
+			_pressed_row = row
+			return
+		var chosen: bool = row >= 0 and row == _pressed_row
+		_pressed_row = -1
+		if chosen:
+			_list.accept_event()
+			choose(row)
+		return
 	var motion := event as InputEventMouseMotion
 	if motion == null:
 		return

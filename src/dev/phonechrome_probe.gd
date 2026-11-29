@@ -202,7 +202,7 @@ func _notices() -> void:
 		float(state.get("strip_points", 99.0)) <= 48.0)
 	await _chips_whole("as they first show")
 	# A count: it opens them, each said whole, and closes them.
-	var count: Variant = (_main.call("controls_by_name") as Dictionary).get("notices_count")
+	var count: Variant = (_main.call("_page_controls") as Dictionary).get("notices_count")
 	if count is Control:
 		await _tap(_centre(count as Control))
 		await _frames(10)
@@ -246,8 +246,13 @@ func _chips_whole(when: String) -> void:
 		if not chip is Button:
 			continue
 		var button: Button = chip
-		var rect: Rect2 = button.get_global_rect()
-		var wants: float = button.get_combined_minimum_size().x
+		# Where it is drawn in the window: the strip's layer and the
+		# canvas's own transform in.
+		var drawn: Transform2D = button.get_global_transform_with_canvas()
+		var rect: Rect2 = Rect2(drawn.origin, button.size * drawn.get_scale())
+		var wants: float = button.get_combined_minimum_size().x * drawn.get_scale().x
+		print("phonechrome chip \"%s\": drawn at %s in a window of %s (its own rect %s)" % [
+			button.text.replace("\n", " / "), rect, window, button.get_global_rect()])
 		if not window.grow(0.5).encloses(rect) or wants > rect.size.x + 0.5 \
 				or button.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING and button.clip_text:
 			out.append("%s %.0f wide for %.0f, at %s" % [button.text.replace("\n", " / "), rect.size.x, wants, rect])
@@ -300,9 +305,15 @@ func _find_and_show() -> void:
 	var area: Rect2 = rows.get_item_area_rect(first)
 	var at: Vector2 = rows.get_global_transform() * area.get_center()
 	at += Vector2((palette as Window).position)
+	var had: int = _builder.selection.size()
+	print("phonechrome Hide's row: tapped at %s, the box at %s size %s, %d selected" % [at,
+		(palette as Window).position, (palette as Window).size, had])
 	await _tap(at)
 	taps += 1
 	await _frames(20)
+	var ran: Array = (palette as Node).get("recent")
+	print("phonechrome after the tap: the box's last run \"%s\", %d selected" % [
+		ran[0] if not ran.is_empty() else "", _builder.selection.size()])
 	var hidden: int = _builder.lattice.unseen.size()
 	_ok("hidden by finger in %d taps (%d hidden, the box %s)" % [taps, hidden,
 		"gone" if not (palette as Window).visible else "still up"], taps <= 3 and hidden > 0)
@@ -382,6 +393,7 @@ func _recent() -> void:
 	await _close_all()
 	_main.call("_open", "res://models/house.ldr")
 	await _until_still(120)
+	await _laid()
 	var parts: int = _world.brick_count()
 	_store.keeps = true
 	var saved: bool = _store.save_as(SAVED, true)
@@ -408,9 +420,10 @@ func _recent() -> void:
 	await _tap(_centre(row))
 	taps += 1
 	await _until_still(120)
+	await _laid()
 	await _shot(_prefix + "recent_opened")
-	_ok("the newest save open from More in %d taps (\"%s\", %d parts, sheet \"%s\")" % [taps,
-		_store.title, _world.brick_count(), _phone_sheet()],
+	_ok("the newest save open from More in %d taps (\"%s\", %d parts of %d, sheet \"%s\")" % [taps,
+		_store.title, _world.brick_count(), parts, _phone_sheet()],
 		taps <= 3 and _store.title == SAVED and _world.brick_count() == parts and _phone_sheet().is_empty())
 
 
@@ -425,8 +438,14 @@ func _house() -> void:
 	var text: String = FileAccess.get_file_as_string(SET_FILE)
 	await _bar.open_text_with_progress(text, "346-2")
 	await _until_still(240)
-	await _leave_steps()
-	await _frames(30)
+	await _laid()
+	# Out of the steps, as Done in the steps' More takes a person: tried
+	# until the model is whole (the steps may still be coming up).
+	for _try: int in 4:
+		if not _builder.at_a_step() and _control("steps_more") == null:
+			break
+		await _leave_steps()
+		await _frames(60)
 	var verbs: EditVerbs = _main.get("_verbs")
 	var target: Vector2 = Vector2(-1, -1)
 	for one: Dictionary in _main.call("_parts_to_click", 40):
@@ -442,6 +461,9 @@ func _house() -> void:
 	await _shot(_prefix + "house_tapped")
 	_ok("a tap takes the house (%d parts), out of the steps (at a step: %s)" % [took,
 		_builder.at_a_step()], took >= 100 and not _builder.at_a_step())
+	print("phonechrome house before the hold: over a panel %s (phone %s, shell %s), sheet \"%s\"" % [
+		_main.call("_over_panel_at", target), _phone.call("covers", target),
+		_shell.call("covers", target), _phone_sheet()])
 	await _hold(target, 1.0)
 	await _frames(10)
 	await _shot(_prefix + "house_held")
@@ -487,6 +509,13 @@ func _walls() -> void:
 		if _world.brick_count() <= before:
 			await _tap(spot)
 			await _frames(15)
+		# The ghost stood away from the finger (on a stud, or up on a wall
+		# already down): tapped where it is drawn, as a person would.
+		if _world.brick_count() <= before and bool(simple.call("ghost_waits")):
+			var foot: Vector2 = simple.call("_ghost_foot")
+			print("phonechrome walls: %s's ghost at %s, tapped there" % [offset, foot])
+			await _tap(foot)
+			await _frames(15)
 		if _world.brick_count() > before:
 			put += 1
 		else:
@@ -505,8 +534,17 @@ func _named_phone(name: String) -> Control:
 	var named: Dictionary = _phone.call("controls_by_name") if _phone != null else {}
 	var found: Variant = named.get(name)
 	if found == null:
-		found = (_main.call("controls_by_name") as Dictionary).get(name)
+		found = (_main.call("_page_controls") as Dictionary).get(name)
 	return found as Control if found is Control and (found as Control).is_visible_in_tree() else null
+
+
+## Until a model being opened is all down (ModelStore.laying), 20 s at most.
+func _laid() -> void:
+	for _n: int in 1200:
+		if not _store.laying:
+			break
+		await process_frame
+	await _frames(10)
 
 
 func _pt() -> float:
