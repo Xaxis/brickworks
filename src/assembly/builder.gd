@@ -167,7 +167,27 @@ func _init() -> void:
 	# _ready means a Builder is usable the moment it exists — which the
 	# headless checks rely on.
 	lattice = BrickLattice.new()
+	lattice.kept_from = kept_now
 	selection_changed.connect(_selection_changed_elsewhere)
+
+
+## Where the sections broken out go back to, for the lattice to keep while
+## they are away (BrickLattice.kept_from): [part -> its section's key, part
+## -> the section's offset, the section entered or ""], [] with none out.
+## The section entered builds in its own home: its parts are its own.
+func kept_now() -> Array:
+	if world == null or world.broken_out.is_empty():
+		return []
+	var homes: Array = world.out_homes()
+	if homes.is_empty():
+		return []
+	var entered: String = ""
+	if not place_group.is_empty():
+		for section: String in world.broken_out:
+			if Assemblies.within(place_group, section):
+				entered = section
+				break
+	return [homes[0], homes[1], entered]
 
 
 func _ready() -> void:
@@ -271,6 +291,10 @@ func place() -> int:
 		return _place_figure()
 	if holds_lifted_part():
 		return _put_lifted_part()
+	# A section broken out since the ghost was aimed: its home is kept.
+	if _in_a_home(library.mesh_for(held_part), _ghost_transform):
+		_ghost_valid = false
+		return 0
 	var brick_id: int = world.add_brick(held_part, held_color, _ghost_transform)
 	if brick_id == 0:
 		return 0
@@ -2050,9 +2074,15 @@ func _reposition(to: Callable, words: String = "", by_cells: Variant = null) -> 
 				blocked = true
 				break
 			n += 6
-		if blocked or lattice.collides_boxes(packed) and not _only_bands(lattice.blockers_boxes(packed)):
+		# Where a section out goes back to is in the way of anything but its
+		# own parts, as a part is, and no band stretches through it: what
+		# is lit is the part that goes there (BrickLattice.kept_from).
+		var kept: PackedInt64Array = lattice.kept_met(packed) if not blocked \
+			else PackedInt64Array()
+		if blocked or not kept.is_empty() \
+				or lattice.collides_boxes(packed) and not _only_bands(lattice.blockers_boxes(packed)):
 			blocked = true
-			refused_by = _not_scenery(lattice.blockers_boxes(packed))
+			refused_by = kept if not kept.is_empty() else _not_scenery(lattice.blockers_boxes(packed))
 			break
 		landing[brick_id] = {"at": to_here, "boxes": packed, "shifted": shifted}
 
@@ -4166,6 +4196,12 @@ func _preview_sticker(part: Lbm.PartMesh, origin: Vector3, direction: Vector3) -
 
 func _show_ghost(part: Lbm.PartMesh) -> void:
 	_ghost_warming = false
+	# Red where a section out goes back to, however it was aimed there: on
+	# studs, a joint, a grip, a track's end, a sticker's face
+	# (BrickLattice.kept_from). The part whose place it is is the one in the
+	# way (room_blocker), as a part standing there would be.
+	if _ghost_valid and _in_a_home(part, _ghost_transform):
+		_ghost_valid = false
 	_ghost.mesh = part.surfaces[0]
 	_ghost.transform = _ghost_transform
 	_ghost.visible = true
@@ -4956,6 +4992,12 @@ func room_for(part_id: String, at: Transform3D, grounded: bool = false,
 			if packed[n] < GROUND_CELL:
 				return false
 			n += 6
+	# Where a section out goes back to: kept for its parts, and no joint with
+	# a part not there is forgiven (BrickLattice.kept_from).
+	var kept: PackedInt64Array = lattice.kept_met(packed, ignore, skip)
+	if not kept.is_empty():
+		room_blocker = kept[0]
+		return false
 	var blockers: PackedInt64Array = _not_scenery(lattice.blockers_boxes(packed, ignore, skip)) \
 		if held else lattice.blockers_boxes(packed, ignore, skip)
 	if blockers.is_empty():
@@ -5840,6 +5882,8 @@ var _seated_on: int = 0
 func _fits_on_studs(part: Lbm.PartMesh, at: Transform3D, onto: int,
 		out: Vector3i) -> bool:
 	var packed: PackedInt32Array = boxes_for(part, at)
+	if not lattice.kept_met(packed).is_empty():
+		return false
 	# The floor's baseplate is not in the way of a part the model holds
 	# below the ground: put down, it goes through it (place).
 	var blockers: PackedInt64Array = _not_scenery(lattice.blockers_boxes(packed))
@@ -6938,10 +6982,25 @@ func put_figure(parts: Array, called: String, at: Transform3D) -> PackedInt64Arr
 	return ids
 
 
+## Whether [param part] at [param at] would stand where a section broken out
+## goes back to (BrickLattice.kept_from), the part whose place it is then
+## [member room_blocker]. False with none out, at no cost.
+func _in_a_home(part: Lbm.PartMesh, at: Transform3D) -> bool:
+	if part == null or world == null or world.broken_out.is_empty():
+		return false
+	var kept: PackedInt64Array = lattice.kept_met(boxes_for(part, at))
+	if kept.is_empty():
+		return false
+	room_blocker = kept[0]
+	return true
+
+
 ## Put a part exactly somewhere a click on the grid could not put it — a
 ## sticker laid on a face — as one step that undo takes back. Returns the
-## brick, or 0.
+## brick, or 0: none where a section out goes back to.
 func put_part(part_id: String, color_code: int, at: Transform3D) -> int:
+	if _in_a_home(library.mesh_for(part_id), at):
+		return 0
 	var brick_id: int = world.add_brick(part_id, color_code, at)
 	if brick_id == 0:
 		return 0

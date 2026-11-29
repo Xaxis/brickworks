@@ -1819,8 +1819,11 @@ func _move(targets: Dictionary, words: String, state: Dictionary, path: String,
 				blocked = true
 				break
 			n += 6
+		# Where another section out goes back to is kept for it
+		# (BrickLattice.kept_from), but what this one met there as built.
 		if blocked or (lattice.collides_boxes(packed) if allowed.is_empty()
-				else not lattice.blockers_boxes(packed, 0, allowed).is_empty()):
+				else not lattice.blockers_boxes(packed, 0, allowed).is_empty()
+					or not lattice.kept_met(packed, 0, allowed).is_empty()):
 			blocked = true
 			break
 		landing[brick_id] = [to, packed, shifted, cells]

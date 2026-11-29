@@ -13802,6 +13802,7 @@ func _checked(model: Model, alone: bool = false, weigh: bool = false,
 	for part_id: String in named:
 		Minifig.slot_for(library.parts.get(part_id))
 	_standing_now = _others_standing(alone)
+	_kept_now = _kept_homes()
 	_floor_top_now = _floor_top()
 	# The exact shapes read a part at a time, the frame given back between:
 	# read in one go they were 52 of the 81 ms of the desktop's frame after
@@ -13824,6 +13825,7 @@ func _checked(model: Model, alone: bool = false, weigh: bool = false,
 	library.end_reading(task)
 	_standing_held = false
 	_standing_now = []
+	_kept_now = []
 	_exact_now = {}
 	if report.is_empty():
 		# A worker that failed leaves nothing. Checked here instead: slow,
@@ -13844,6 +13846,28 @@ const CHECK_OFF_THREAD_FROM := 1
 ## them before the worker began.
 var _standing_now: Array = []
 var _standing_held: bool = false
+## The homes of the sections broken out, as [method _kept_homes] found them
+## before the worker began.
+var _kept_now: Array = []
+
+
+## Where the sections broken out go back to, kept for them
+## (BrickLattice.kept_homes): [the homes, part -> "<section>'s <part>"], read
+## on the window's thread; [[], {}] with none out.
+func _kept_homes() -> Array:
+	if _standing_held and OS.get_thread_caller_id() != OS.get_main_thread_id():
+		return _kept_now if _kept_now.size() == 2 else [[], {}]
+	if world == null or builder == null or world.broken_out.is_empty():
+		return [[], {}]
+	var homes: Array = builder.lattice.kept_homes()
+	var words: Dictionary = {}
+	var whose: Dictionary = world.out_parts()
+	for home: Array in homes:
+		var brick: BrickWorld.Brick = world.get_brick(int(home[0]))
+		if brick != null:
+			words[int(home[0])] = "%s's %s" % [Assemblies.label(str(whose.get(brick.id, ""))),
+				brick.part_id]
+	return [homes, words]
 
 
 ## What will still be standing afterwards and is not this design's: none
@@ -13893,6 +13917,7 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 	# only thing the column index is for, and keeping it is a third of
 	# what checking a design costs.
 	lattice.keeps_columns = false
+	var homes: Array = _kept_homes()
 	## Section name -> a lattice of that section's own square cells.
 	var inside: Dictionary = {}
 	## Sections that ran into something. A brick that overlaps is never
@@ -14124,6 +14149,18 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 		# four sections take thirty-five seconds to check against six and
 		# a half.
 		var packed: PackedInt32Array = builder.boxes_for(part, at)
+		# Where a section broken out goes back to is kept for it, as a part's
+		# place is (BrickLattice.kept_from): nothing this puts down or moves
+		# goes there, and no joint with a part not there is forgiven. Unkept,
+		# an edit_model put a part where the person's Base goes, the file held
+		# two in one place, and Put back was refused (sectgap).
+		if placement.id == 0 or placement.moved:
+			var home: int = BrickLattice.home_met(packed, homes[0], placement.id)
+			if home != 0:
+				_note(issues, "overlap", ("brick %d (%s at %s) is where %s goes back to: "
+					% [index, placement.part, placement.where(), str(homes[1].get(home, "a part"))])
+					+ "its section is broken out, and its place is kept until it is put back")
+				continue
 
 		# Inside a section, check the bricks against each other in the
 		# section's own square frame.

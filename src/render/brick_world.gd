@@ -3182,6 +3182,17 @@ func out_parts() -> Dictionary:
 	return _out_kept[3]
 
 
+## [[method out_parts], [method out_offsets]] as one, each the same
+## Dictionary until either changes; [] with none out. What the lattice reads
+## at each placement for where the sections out go back to
+## (BrickLattice.kept_from).
+func out_homes() -> Array:
+	if broken_out.is_empty():
+		return []
+	_out_current()
+	return [_out_kept[3], _out_kept[4]]
+
+
 ## [method out_parts] and [method out_offsets], found again when out of
 ## date: kept until a path is written (Brick.group, Brick.unit: [member
 ## paths_written]), a section goes out or back or slides on (each record is

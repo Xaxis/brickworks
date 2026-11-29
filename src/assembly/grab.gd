@@ -2117,7 +2117,7 @@ func _blocked_turned(key: int, mesh: Lbm.PartMesh, to: Transform3D,
 		if not _pair_forgiven(key, other, mesh, to) and not _slides_over(key, mesh, to, other) \
 				and not _touching(mesh, to, other) and not _clear_exactly(key, to, other):
 			return PackedInt64Array([other])
-	return PackedInt64Array()
+	return builder.lattice.kept_met(near, 0, skip)
 
 
 ## What [param key], its cover [param packed] at [param to], meets: nothing
@@ -2156,6 +2156,10 @@ func _blocked(key: int, mesh: Lbm.PartMesh, to: Transform3D, packed: PackedInt32
 		hit = builder.lattice.blockers_boxes(asked, 0, skip)
 	for other: int in forgiven:
 		skip.erase(other)
+	# Where a section out goes back to, forgiven nothing: the part whose
+	# place it is (BrickLattice.kept_from).
+	if hit.is_empty():
+		hit = builder.lattice.kept_met(packed, 0, skip)
 	return hit
 
 

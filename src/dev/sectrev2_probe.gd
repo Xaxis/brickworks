@@ -466,10 +466,24 @@ func _edit(name: String, text: String, accept: bool, edit: String) -> void:
 			_builder.clear_selection()
 		"fill":
 			# A part put where a part of the section goes, in the model, not
-			# in the section: the file written while out holds both there.
+			# in the section. Its place is kept while it is out, as a part's
+			# is (BrickLattice.kept_from, sectgap): the ghost there is red,
+			# and the put is refused, no part made. Until sectgap it went
+			# down, the file written while out held two parts in one place,
+			# and Put back was refused.
+			var count: int = _world.brick_count()
+			_main.call("_on_part_chosen", part.part_id)
+			var red: bool = _builder.hold_still(home0) and not _builder.can_place()
+			_builder.follow_by(null)
+			_builder.hide_preview()
+			(_main.get("_verbs") as EditVerbs).set_mode("select")
 			var filled: int = _builder.put_part(part.part_id, part.color_code, home0)
-			done = "put %s at %s's home %s (%d)" % [part.part_id, path, home0.origin, filled]
-			fill = filled != 0
+			done = "put %s at %s's home %s: the ghost %s, put %d" % [part.part_id, path, home0.origin,
+				"red" if red else "NOT red", filled]
+			_check("%s: the ghost where a part of %s goes is red" % [tag, path], red)
+			_check("%s: ...and a part put there is refused, none made (%d, %d parts, were %d)" % [tag,
+				filled, _world.brick_count(), count], filled == 0 and _world.brick_count() == count)
+			fill = true
 	print("    %s: %s" % [edit, done])
 	if one:
 		_shell.assemblies.enter("")
