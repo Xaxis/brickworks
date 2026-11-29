@@ -2485,8 +2485,15 @@ func sticker_films() -> Array:
 	if now == _films_at:
 		return _films
 	var out: Array = []
+	# Asked once a part, not once a brick: Orthanc is 6,000 bricks of a few
+	# hundred parts, and a hold after each edit asks again.
 	for brick: BrickWorld.Brick in world.bricks():
-		if library.sticks(brick.part_id):
+		var sticks: Variant = _sticky.get(brick.part_id)
+		if sticks == null:
+			sticks = library.sticks(brick.part_id)
+			if library.parts.has(brick.part_id):
+				_sticky[brick.part_id] = sticks
+		if sticks:
 			var film: Lbm.PartMesh = library.mesh_for(brick.part_id)
 			if film != null:
 				out.append([brick.id, brick.transform, film.bounds])
@@ -2497,6 +2504,9 @@ func sticker_films() -> Array:
 
 var _films: Array = []
 var _films_at: Array = []
+## Part id -> whether it is a film (PartLibrary.sticks), for a part the
+## library knows.
+var _sticky: Dictionary = {}
 
 
 ## The stickers of [param films] stuck to a part of [param ids]: each held,

@@ -1,6 +1,7 @@
 ## simplemore3: smrev's three findings in Simple's round 2, each at its cause.
 ## Built on smrev's own probe (its scenes, fingers and what-holds-a-part).
 ##
+##   godot --headless --path . --script src/dev/simplemore3_probe.gd -- --headless-ok
 ##   tools/probe.sh simplemore3_probe -- --headless-ok
 ##   tools/probe.sh simplemore3_probe -- --headless-ok --case=plates,full
 ##
