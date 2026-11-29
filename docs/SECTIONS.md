@@ -97,6 +97,27 @@ part of another section out, or the part built there, by name and number.
 Put every section back puts back what it can and says the first refusal's
 words, and how many more stay out; it said "nothing is broken out".
 
+Since sectgap5 (2026-11-29, sgrev2's F1-F3) that is one gate, read by
+membership alone. `BrickLattice.kept_met` asks of any boxes: are they where
+a section out goes back to (every member's home, entered or not), and, for
+a part that goes back with a section, is where it would go back to free
+(above the ground, clear of other homes and of the parts standing)? Every
+writer of a part's place asks it through `room_for`, `collides_boxes` or
+`kept_met` itself: a click from the bin, a drag, the arrows, a turn, a
+hinge, a paste, a swap, Fit, a figure, Simple's lift and drop, Strengthen,
+a pattern, the AI's `edit_model` (its check keys the reserve into its own
+lattice, so the worker reads the parts standing too), a session's
+`move_bricks`, and Build together's own place. A part of a section out
+moved alone, entered or not, takes its own home with it, as moving a part
+of a sub-assembly edits the sub-assembly: it is let through where it has
+room going back, and refused naming what is in the way where not. A part
+put into a section out in the model tree (or taken out of one) keeps its
+place in the model: it is shown moved out with the section, so the file
+still has it where it was built; with no room out there nothing moves and
+the status line says what is in the way ("Not moved: ... put that section
+back first, then move it in"). Up to sectgap5 it stayed where it stood and
+was saved 96 LDU lower, below the ground.
+
 Two sections out go back in either order. What a section meets where it
 stands is allowed to meet it again on the way back (a stud in its tube),
 and so is what it meets of a section already out, where that one goes:

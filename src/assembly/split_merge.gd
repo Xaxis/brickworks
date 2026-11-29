@@ -623,9 +623,9 @@ static func _room_for(builder: Builder, gone: PackedInt64Array, adds: Array) -> 
 	var room: bool = true
 	var before: Dictionary = {}       ## what gone ran into, once asked
 	# The parts made go in the sub-assembly of those they are made from (a
-	# split's pieces, a merge's of one): back with the section entered when
-	# they would have gone (BrickLattice.kept_met).
-	var joins: bool = not gone.is_empty() and lattice.goes_back(gone[0])
+	# split's pieces, a merge's of one): back with the section out they would
+	# have gone back with, entered or not (BrickLattice.kept_met).
+	var joins: String = lattice.section_of(gone[0]) if not gone.is_empty() else ""
 	for item: Dictionary in adds:
 		var packed: PackedInt32Array = builder.boxes_for(
 			builder.library.mesh_for(str(item["part"])), item["at"])

@@ -181,54 +181,58 @@ func _init() -> void:
 
 ## Where the sections broken out go back to, for the lattice to keep while
 ## they are away (BrickLattice.kept_from): [part -> its section's key, part
-## -> the section's offset, the section entered or "", each section's offset
-## once, the cells the section entered goes back by (Vector3i.ZERO for none),
-## what it met as built (its record's "touching")], [] with none out.
-## The section entered builds in its own home: its parts are its own, and
-## what it puts down goes back with it (BrickLattice._entered_met).
+## -> the section's offset, each section's offset once, section -> [the cells
+## it goes back by, what it met as built (its record's "touching")]], [] with
+## none out. The same Arrays and Dictionaries until a section goes out, back,
+## slides or a path is written (BrickWorld.out_homes), so a worker's copy is
+## replaced only then (BrickLattice._same_reserve). Every section the same,
+## entered or not: each part goes back with its own (BrickLattice.kept_met).
 func kept_now() -> Array:
 	if world == null or world.broken_out.is_empty():
 		return []
 	var homes: Array = world.out_homes()
 	if homes.is_empty():
 		return []
-	var entered: String = ""
-	if not place_group.is_empty():
-		for section: String in world.broken_out:
-			if Assemblies.within(place_group, section):
-				entered = section
-				break
+	if _kept_made.size() == 3 and is_same(_kept_made[0], homes[0]) \
+			and is_same(_kept_made[1], homes[1]):
+		return _kept_made[2]
 	# And each section's offset once, read off the few sections, not the
 	# many parts (BrickLattice._kept_met finds the parts by it).
 	var ways: Array = []
+	var sections: Dictionary = {}
 	for section: String in world.broken_out:
-		var way: Vector3 = (world.broken_out[section] as Dictionary).get("offset", Vector3.ZERO)
+		var record: Dictionary = world.broken_out[section]
+		var way: Vector3 = record.get("offset", Vector3.ZERO)
 		if not ways.has(way):
 			ways.append(way)
-	var back := Vector3i.ZERO
-	var touching: Dictionary = _NONE_MET
-	if not entered.is_empty():
-		var record: Dictionary = world.broken_out[entered]
-		back = BrickLattice._back(record.get("offset", Vector3.ZERO))
-		touching = record.get("touching", _NONE_MET)
-	return [homes[0], homes[1], entered, ways, back, touching]
+		sections[section] = [BrickLattice._back(way), record.get("touching", _NONE_MET)]
+	var now: Array = [homes[0], homes[1], ways, sections]
+	_kept_made = [homes[0], homes[1], now]
+	return now
 
 
-## What a section entered met as built when its record has none: one
-## Dictionary, so the reserve read again is the same (BrickLattice.kept_now).
+## [method kept_now]'s last answer: [the world's part -> section, its part ->
+## offset, the reserve made of them].
+var _kept_made: Array = []
+
+
+## What a section met as built when its record has none: one Dictionary, so
+## the reserve read again is the same (BrickLattice.kept_now).
 const _NONE_MET: Dictionary = {}
 
 
-## Whether a part made in the sub-assembly at [param path] goes back with
-## the section entered when it is put back (BrickLattice.kept_met's joins):
-## [param path] is inside that section. False with none entered.
-func joins_entered(path: String) -> bool:
-	if path.is_empty() or place_group.is_empty() or world == null:
-		return false
+## The section out a part made in the sub-assembly at [param path] goes back
+## with when it is put back (BrickLattice.kept_met's joins): the one [param
+## path] is inside, as BrickWorld.out_parts finds it, or "". Entered or not:
+## a part pasted, Fit or put down into a sub-assembly of a section out is that
+## section's.
+func joins_section(path: String) -> String:
+	if path.is_empty() or world == null:
+		return ""
 	for section: String in world.broken_out:
-		if Assemblies.within(place_group, section):
-			return Assemblies.within(path, section)
-	return false
+		if Assemblies.within(path, section):
+			return section
+	return ""
 
 
 func _ready() -> void:
@@ -2868,6 +2872,11 @@ static func set_path(brick: BrickWorld.Brick, path: String) -> void:
 ## look with its parts (BookletLooks.follow).
 func regroup(changes: Dictionary, words: String, carry: Callable = Callable(),
 		numbers: Dictionary = {}) -> int:
+	regroup_refused = ""
+	# How far each part stands from where it goes in the model, before: a
+	# part the change puts in a section out, or takes out of one, keeps its
+	# place in the model ([method _homes_kept]).
+	var offsets_were: Dictionary = world.out_offsets()
 	var units: Dictionary = world.unit_steps.duplicate()
 	var looked: Dictionary = BookletLooks.items_by_step(world, scenery)
 	var was: Dictionary = {}
@@ -2886,6 +2895,15 @@ func regroup(changes: Dictionary, words: String, carry: Callable = Callable(),
 		return 0
 	if carry.is_valid():
 		steps.append_array(_carry(carry))
+	# A part put in a section out, or taken out of one, keeps its place in the
+	# model, and is shown moved with what it goes back with; refused, nothing
+	# of the change is kept ([method _homes_kept]).
+	var homes: Variant = _homes_kept(changes, offsets_were)
+	if homes == null:
+		_apply({"undo": "group", "steps": steps})
+		world.unit_steps = units       # _carry moves them with no undo of its own
+		return 0
+	steps.append_array(homes)
 	var stepped: Dictionary = numbers.get("bricks", {})
 	var kept: Dictionary = {}       ## a part whose step an entry here puts back
 	for brick_id: int in stepped:
@@ -2930,6 +2948,72 @@ func regroup(changes: Dictionary, words: String, carry: Callable = Callable(),
 	_keep({"undo": "group", "steps": steps, "words": words})
 	_redo.clear()
 	return moved
+
+
+## Why the last [method regroup] changed nothing, in words, or "".
+var regroup_refused: String = ""
+
+
+## For [method regroup], its paths written: each part of [param changes] that
+## stands now at another offset from where it goes in the model than
+## [param before] (BrickWorld.out_offsets as it was) moved by the difference,
+## so where it goes in the model, and the file, is where it was. A part put
+## into a section out is shown out with it; one taken out of one (by its path,
+## not one of its own at break out) goes back where it was. Each must have
+## room where it is moved to, as any part moved must (room_for, by its new
+## membership): else none moves, [member regroup_refused] says why, and null
+## is returned. The undo of the moves made, [] with none to make.
+##
+## Up to sectgap5 a part put into a section out stayed where it stood, and its
+## place in the model became that less the section's offset: Beside put in
+## Tower, lifted 96 LDU out, was saved 96 LDU below the ground, and Put back
+## was refused (sgrev2 F3).
+func _homes_kept(changes: Dictionary, before: Dictionary) -> Variant:
+	var after: Dictionary = world.out_offsets()
+	if before.is_empty() and after.is_empty():
+		return []
+	var moving: Dictionary = {}     ## part -> [where it stands, where it goes]
+	for brick_id: int in changes:
+		var brick: BrickWorld.Brick = world.get_brick(brick_id)
+		if brick == null:
+			continue
+		var by: Vector3 = (after.get(brick_id, Vector3.ZERO) as Vector3) \
+			- (before.get(brick_id, Vector3.ZERO) as Vector3)
+		if by.is_zero_approx():
+			continue
+		moving[brick_id] = [brick.transform, brick.transform.translated(by)]
+	if moving.is_empty():
+		return []
+	for brick_id: int in moving:
+		lattice.release(brick_id)
+	var stopped: int = 0
+	for brick_id: int in moving:
+		if not room_for(world.get_brick(brick_id).part_id, moving[brick_id][1], true, false,
+				brick_id):
+			stopped = brick_id
+			break
+	if stopped != 0:
+		# Named as Put back names them (Sections._named): "the Brick 2 x 4 (#2)".
+		var mine: String = "%s (#%d)" % [_part_named(stopped), stopped]
+		var blocker: String = "%s (#%d)" % [_part_named(room_blocker), room_blocker] \
+			if room_blocker > 0 else ""
+		regroup_refused = ("Not moved: %s would go out with the section it goes into, where %s"
+			+ " is: put that section back first, then move it in") % [mine, blocker] \
+			if not blocker.is_empty() else ("Not moved: %s would go out with the section it goes"
+			+ " into, and has no room there: put that section back first, then move it in") % mine
+		for brick_id: int in moving:
+			var brick: BrickWorld.Brick = world.get_brick(brick_id)
+			lattice.occupy_boxes(brick_id, boxes_for(library.mesh_for(brick.part_id),
+				moving[brick_id][0]))
+		return null
+	var undo: Array = []
+	for brick_id: int in moving:
+		var brick: BrickWorld.Brick = world.get_brick(brick_id)
+		world.move_brick(brick_id, moving[brick_id][1])
+		lattice.occupy_boxes(brick_id, boxes_for(library.mesh_for(brick.part_id),
+			moving[brick_id][1]))
+		undo.append({"undo": "move", "brick": brick_id, "transform": moving[brick_id][0]})
+	return undo
 
 
 ## [method regroup]'s tables carried where [param carry] puts each path.
@@ -5047,13 +5131,21 @@ func _joined_with(at: Transform3D, part: Lbm.PartMesh, without: int = 0) -> Dict
 
 ## [method room_for] for the part in hand at [param at]. Lifted by X it is a
 ## part of the model, asked by its own number; from the bin it goes into
-## [member place_group], and back with the section entered when one is
-## (BrickLattice.kept_met). Asked as a part put down in no group, a part
+## [member place_group], and back with the section out that is in when one
+## is ([method _hand_joins]). Asked as a part put down in no group, a part
 ## moved by X into the home of the section entered met nothing (sgrev F1).
 func _hand_room(at: Transform3D, grounded: bool = false, held: bool = true,
 		keep: bool = true) -> bool:
 	var lifted: int = _hand_part()
-	return room_for(held_part, at, grounded, held, lifted, {}, keep, lifted == 0)
+	return room_for(held_part, at, grounded, held, lifted, {}, keep, _hand_joins(lifted))
+
+
+## The section out the part in hand goes back with put down
+## (BrickLattice.kept_met's joins): one lifted by X ([param lifted]), its own,
+## which the lattice reads by its number; one from the bin, the one
+## [member place_group] is in (place).
+func _hand_joins(lifted: int) -> String:
+	return joins_section(place_group) if lifted == 0 else ""
 
 
 ## The part lifted by X that is in hand, or 0 for one from the bin
@@ -5079,12 +5171,12 @@ func _hand_part() -> int:
 ## [param keep] false: where a section out goes back to is not asked, for a
 ## seat sought where the pointer is, which is then shown there red
 ## ([method _show_ghost]) rather than lifted onto the section over it.
-## [param joins]: a part not made yet that goes back with the section entered,
-## the act that makes it putting it there (BrickLattice.kept_met); a part
-## moved is asked with its own number, [param ignore].
+## [param joins]: the section out a part not made yet goes back with, the act
+## that makes it putting it there ([method joins_section]); a part moved is
+## asked by its own membership, [param ignore] (BrickLattice.kept_met).
 func room_for(part_id: String, at: Transform3D, grounded: bool = false,
 		held: bool = false, ignore: int = 0, skip: Dictionary = {}, keep: bool = true,
-		joins: bool = false) -> bool:
+		joins: String = "") -> bool:
 	room_blocker = 0
 	var part: Lbm.PartMesh = library.mesh_for(part_id)
 	if part == null:
@@ -5994,7 +6086,7 @@ func _fits_on_studs(part: Lbm.PartMesh, at: Transform3D, onto: int,
 		out: Vector3i) -> bool:
 	var packed: PackedInt32Array = boxes_for(part, at)
 	var lifted: int = _hand_part()
-	if not lattice.kept_met(packed, lifted, {}, lifted == 0).is_empty():
+	if not lattice.kept_met(packed, lifted, {}, _hand_joins(lifted)).is_empty():
 		return false
 	# The floor's baseplate is not in the way of a part the model holds
 	# below the ground: put down, it goes through it (place).
@@ -7047,9 +7139,9 @@ func figure_lift(parts: Array, at: Transform3D) -> float:
 ## Whether a figure fits where it would stand: every part's geometry to
 ## hand and none of them in anything already there. Its own parts are
 ## not tested against each other — a head is meant to sit on its neck.
-## [param joins]: it goes back with the section entered (BrickLattice.kept_met),
-## a figure lifted off that section; one from the bin is a figure of its own.
-func figure_fits(parts: Array, at: Transform3D, joins: bool = false) -> bool:
+## [param joins]: the section out it goes back with (BrickLattice.kept_met), a
+## figure lifted off one; one from the bin is a figure of its own (put_figure).
+func figure_fits(parts: Array, at: Transform3D, joins: String = "") -> bool:
 	for item: Dictionary in parts:
 		var part: Lbm.PartMesh = library.mesh_for(str(item["part"]))
 		if part == null:
@@ -7099,13 +7191,15 @@ func put_figure(parts: Array, called: String, at: Transform3D) -> PackedInt64Arr
 ## Whether [param part] at [param at] would stand where a section broken out
 ## goes back to (BrickLattice.kept_from), the part whose place it is then
 ## [member room_blocker]. False with none out, at no cost. [param hand]: the
-## part in hand ([method _hand_room]); else a part put down in no group.
-func _in_a_home(part: Lbm.PartMesh, at: Transform3D, hand: bool = false) -> bool:
+## part in hand ([method _hand_room]); else a part put down into [param
+## path], the sub-assembly the act puts it in ([method joins_section]).
+func _in_a_home(part: Lbm.PartMesh, at: Transform3D, hand: bool = false,
+		path: String = "") -> bool:
 	if part == null or world == null or world.broken_out.is_empty():
 		return false
 	var lifted: int = _hand_part() if hand else 0
 	var kept: PackedInt64Array = lattice.kept_met(boxes_for(part, at), lifted, {},
-		hand and lifted == 0)
+		_hand_joins(lifted) if hand else joins_section(path))
 	if kept.is_empty():
 		return false
 	room_blocker = kept[0]
@@ -7114,9 +7208,11 @@ func _in_a_home(part: Lbm.PartMesh, at: Transform3D, hand: bool = false) -> bool
 
 ## Put a part exactly somewhere a click on the grid could not put it — a
 ## sticker laid on a face — as one step that undo takes back. Returns the
-## brick, or 0: none where a section out goes back to.
-func put_part(part_id: String, color_code: int, at: Transform3D) -> int:
-	if _in_a_home(library.mesh_for(part_id), at):
+## brick, or 0: none where a section out goes back to. [param path]: the
+## sub-assembly it goes into, the one of the part it is Fit on (PartFits):
+## in a section out, it goes back with it, and is asked where to.
+func put_part(part_id: String, color_code: int, at: Transform3D, path: String = "") -> int:
+	if _in_a_home(library.mesh_for(part_id), at, false, path):
 		return 0
 	var brick_id: int = world.add_brick(part_id, color_code, at)
 	if brick_id == 0:
@@ -7306,9 +7402,10 @@ func _preview_figure(origin: Vector3, direction: Vector3) -> void:
 	# ([method _figure_whole]).
 	var whole: Array = _figure_whole()
 	_ghost_transform = settle_figure(target, held_rotation, hit, whole)
-	# Lifted off the section entered, it goes back with it; from the bin it is
-	# a figure of its own (put_figure), and that section's home is kept from it.
-	var joins: bool = holds_lifted_figure() and lattice.goes_back(int(_figure_parts.keys()[0]))
+	# Lifted off a section out, it goes back with it, entered or not; from the
+	# bin it is a figure of its own (put_figure), and every home is kept from it.
+	var joins: String = lattice.section_of(int(_figure_parts.keys()[0])) \
+		if holds_lifted_figure() else ""
 	_ghost_valid = figure_fits(whole, _ghost_transform, joins)
 	# Aimed back at where it was lifted from, within a stud of it and turned as
 	# it was, where the studs nearest do not take it: back exactly where it

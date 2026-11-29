@@ -13865,25 +13865,127 @@ var _standing_held: bool = false
 var _kept_now: Array = []
 
 
-## Where the sections broken out go back to, kept for them: [a lattice to ask
-## BrickLattice.kept_met of, part -> "<section>'s <part>"]; [null, {}] with
-## none out. On the window's thread the live lattice itself; for a check on a
-## worker, its reserve_copy taken as the check began, which asks the same
-## question of the same parts, held still. The live lattice is not read on
-## the worker: the model may change meanwhile.
+## Where the sections broken out go back to, kept for them: [the reserve
+## (BrickLattice.kept_now), part -> "<section>'s <part>", part -> where it
+## stands now]; [[], {}, {}] with none out. Taken on the window's thread as the
+## check begins, and held for a check on a worker: the live world is not read
+## there, for the model may change meanwhile. The check's own lattice of the
+## model as it will be is given it ([method _keep_homes]), and every part's
+## room asked there as the world's lattice asks it (BrickLattice.kept_met).
 func _kept_homes() -> Array:
 	if _standing_held and OS.get_thread_caller_id() != OS.get_main_thread_id():
-		return _kept_now if _kept_now.size() == 2 else [null, {}]
+		return _kept_now if _kept_now.size() == 3 else [[], {}, {}]
 	if world == null or builder == null or world.broken_out.is_empty():
-		return [null, {}]
+		return [[], {}, {}]
 	var whose: Dictionary = world.out_parts()
 	var words: Dictionary = {}
+	var stood: Dictionary = {}
 	for brick_id: int in whose:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
 		if brick != null:
 			words[brick_id] = "%s's %s" % [Assemblies.label(str(whose[brick_id])), brick.part_id]
-	var asked: BrickLattice = builder.lattice.reserve_copy() if _standing_held else builder.lattice
-	return [asked, words]
+			stood[brick_id] = brick.transform
+	return [builder.lattice.kept_now(), words, stood]
+
+
+## Give the check's own [param lattice] the reserve [param homes] ([method
+## _kept_homes]) keyed by its own numbers, [param key_of] (a part's number in
+## the world -> its key there), and the sections an edit slides whole, as
+## Assemblies.out_follow will after it: every part of one moved by one move
+## that turns nothing, and no part not out moved. Those go back where they
+## came from, and are not asked where they go back to. [param moved]: index
+## -> where the edit puts a part it moves; [param model] its placements.
+func _keep_homes(lattice: BrickLattice, homes: Array, key_of: Dictionary, model: Model,
+		moved: Dictionary) -> void:
+	var now: Array = homes[0]
+	lattice.keep_reserve(now, key_of)
+	if now.size() < 4 or moved.is_empty():
+		return
+	var whose: Dictionary = now[0]
+	var stood: Dictionary = homes[2]
+	var by: Dictionary = {}        ## section -> its one slide, or null
+	for index: int in moved:
+		var placement: Placement = model.placements[index]
+		if not whose.has(placement.id) or not stood.has(placement.id):
+			return
+		var was: Transform3D = stood[placement.id]
+		var to: Transform3D = moved[index]
+		var section: String = whose[placement.id]
+		if not to.basis.is_equal_approx(was.basis):
+			by[section] = null
+			continue
+		var slide: Vector3 = to.origin - was.origin
+		if not by.has(section):
+			by[section] = slide
+		elif by[section] != null and not (by[section] as Vector3).is_equal_approx(slide):
+			by[section] = null
+	var moving: Dictionary = {}    ## part -> true, of those moved
+	for index: int in moved:
+		moving[model.placements[index].id] = true
+	for section: String in by:
+		if by[section] == null:
+			continue
+		var whole: bool = true
+		for brick_id: int in whose:
+			if whose[brick_id] == section and stood.has(brick_id) and not moving.has(brick_id):
+				whole = false
+				break
+		if whole:
+			lattice.sliding[section] = true
+
+
+## For [method _check], once every placement stands in its [param lattice]:
+## each part the edit puts down or moves asked where the sections out go back
+## to (BrickLattice.kept_met), by the same rule as a part put or moved by hand:
+## a part of no section out keeps out of every home; a part of one must have
+## room where it goes back to. What is met is said in [param issues], and the
+## edit is not made. [param homes]: [method _kept_homes]; [param key_of]: the
+## parts standing already, world number -> key ([param theirs] their part).
+func _kept_overlaps(lattice: BrickLattice, homes: Array, key_of: Dictionary, model: Model,
+		placed_at: Dictionary, boxes_of: Dictionary, issues: Dictionary,
+		theirs: Dictionary = {}) -> void:
+	var moved: Dictionary = {}
+	for index: int in model.placements.size():
+		var placement: Placement = model.placements[index]
+		if placement.id == 0:
+			continue
+		key_of[placement.id] = index + 1
+		if placement.moved and placed_at.has(index):
+			moved[index] = placed_at[index]
+	_keep_homes(lattice, homes, key_of, model, moved)
+	var whose: Dictionary = (homes[0] as Array)[0]
+	var words: Dictionary = homes[1]
+	var id_of: Dictionary = {}
+	for brick_id: int in key_of:
+		id_of[key_of[brick_id]] = brick_id
+	for index: int in boxes_of:
+		var placement: Placement = model.placements[index]
+		if placement.id != 0 and not placement.moved:
+			continue
+		var met: PackedInt64Array = lattice.kept_met(boxes_of[index], index + 1)
+		if met.is_empty():
+			continue
+		var said: String = "brick %d (%s at %s)" % [index, placement.part, placement.where()]
+		var section: String = str(whose.get(placement.id, "")) if placement.id != 0 else ""
+		if met[0] == BrickLattice.BELOW_GROUND:
+			_note(issues, "below ground", "%s would go back below the ground when %s is put back"
+				% [said, Assemblies.label(section)])
+			continue
+		var other: int = int(id_of.get(met[0], 0))
+		var named: String = str(words.get(other, ""))
+		if named.is_empty():
+			if met[0] > 0:
+				named = "brick %d (%s)" % [met[0] - 1, model.placements[met[0] - 1].part]
+			else:
+				named = "the %s standing there" % str(theirs.get(met[0], "part"))
+		if section.is_empty():
+			_note(issues, "overlap", ("%s is where %s goes back to: " % [said, named])
+				+ "its section is broken out, and its place is kept until it is put back")
+		else:
+			_note(issues, "overlap", ("%s is %s's, and would go back into %s when %s is put back: "
+				% [said, Assemblies.label(section), named, Assemblies.label(section)])
+				+ "move it where it has room going back, or put %s back first"
+				% Assemblies.label(section))
 
 
 ## What will still be standing afterwards and is not this design's: none
@@ -14033,6 +14135,10 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 
 	# What will still be there afterwards, standing in the way.
 	var theirs: Dictionary = {}     ## lattice key -> part id
+	## A part's number in the world -> its key here, for where the sections out
+	## go back to ([method _keep_homes]): those standing, and below, the
+	## placements that are parts already.
+	var key_of: Dictionary = {}
 	if not alone and world != null:
 		var key: int = -1
 		for brick: BrickWorld.Brick in _others_standing(alone):
@@ -14042,6 +14148,7 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 			lattice.occupy_boxes(key,
 				builder.boxes_for(part, brick.transform))
 			theirs[key] = brick.part_id
+			key_of[brick.id] = key
 			exact.stand(key, brick.part_id, brick.transform)
 			key -= 1
 
@@ -14165,26 +14272,6 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 		# four sections take thirty-five seconds to check against six and
 		# a half.
 		var packed: PackedInt32Array = builder.boxes_for(part, at)
-		# Where a section broken out goes back to is kept for it, as a part's
-		# place is (BrickLattice.kept_from): nothing this puts down or moves
-		# goes there, and no joint with a part not there is forgiven. Unkept,
-		# an edit_model put a part where the person's Base goes, the file held
-		# two in one place, and Put back was refused (sectgap).
-		if homes[0] != null and (placement.id == 0 or placement.moved):
-			var met: PackedInt64Array = (homes[0] as BrickLattice).kept_met(packed, placement.id)
-			var home: int = met[0] if not met.is_empty() else 0
-			# A part of the section entered goes back with it: below the
-			# ground there, refused as Put back would be.
-			if home == BrickLattice.BELOW_GROUND:
-				_note(issues, "below ground", ("brick %d (%s at %s) would go back below the ground "
-					% [index, placement.part, placement.where()])
-					+ "when its section is put back")
-				continue
-			if home != 0:
-				_note(issues, "overlap", ("brick %d (%s at %s) is where %s goes back to: "
-					% [index, placement.part, placement.where(), str(homes[1].get(home, "a part"))])
-					+ "its section is broken out, and its place is kept until it is put back")
-				continue
 
 		# Inside a section, check the bricks against each other in the
 		# section's own square frame.
@@ -14365,6 +14452,16 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 		# hundred reads for a number six of them give: on a ten thousand
 		# brick wall that one loop was twenty seconds of the check.
 		box_of[index] = BrickLattice.corners_in(packed)
+
+	# Where a section broken out goes back to is kept for it, as a part's
+	# place is (BrickLattice.kept_from), asked once every part stands in this
+	# lattice as the edit leaves it: nothing this puts down or moves goes
+	# into a home, and a part of a section out, moved, must have room where
+	# it goes back to, past what stands there now. Asked of a copy of the
+	# parts out alone (sectgap4's reserve_copy), a member moved half into
+	# Beside found nothing there (sgrev2 F1).
+	if (homes[0] as Array).size() >= 4:
+		_kept_overlaps(lattice, homes, key_of, model, placed_at, boxes_of, issues, theirs)
 
 	# And what the lattice forgave or could not see: a side stud pushed into
 	# a brick, a hinge through its other half, an axle through a part with no

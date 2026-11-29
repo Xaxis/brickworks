@@ -1520,8 +1520,12 @@ func move_into(path: String, into: String) -> String:
 		changes[brick.id] = fresh + path_of(brick).substr(path.length())
 	var carry: Callable = func(at: String) -> Array:
 		return [fresh + at.substr(path.length())] if within(at, path) else [at]
-	builder.regroup(changes, "put %s in %s" % [label(path),
-		"the model" if into.is_empty() else label(into)], carry)
+	# Into a section out, its parts keep their place in the model and go out
+	# with it, or nothing moves (Builder.regroup_refused says why).
+	if builder.regroup(changes, "put %s in %s" % [label(path),
+			"the model" if into.is_empty() else label(into)], carry) == 0 \
+			and not builder.regroup_refused.is_empty():
+		return path
 	# Being edited inside, it is still: the path it is edited by is the new
 	# one, as make_unique's is (an old path names nothing now).
 	if within(entered, path):
@@ -2536,11 +2540,11 @@ var _rounds_fit: Dictionary = {}
 ## standing there already) and [param skip] (brick -> true) left out: the
 ## part in the way, -1 for the ground or a part with no shape here, 0 for
 ## room. [param path]: the copy a part not laid yet goes into, which takes it
-## back with the section entered when it is inside it (Builder.joins_entered).
+## back with the section out it is inside (Builder.joins_section).
 func in_the_way(part_id: String, at: Transform3D, ignore: int = 0,
 		skip: Dictionary = {}, path: String = "") -> int:
 	if builder.room_for(part_id, at, true, false, ignore, skip, true,
-			ignore == 0 and builder.joins_entered(path)):
+			builder.joins_section(path) if ignore == 0 else ""):
 		return 0
 	return builder.room_blocker if builder.room_blocker != 0 else -1
 

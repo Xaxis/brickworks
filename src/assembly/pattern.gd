@@ -318,8 +318,9 @@ func check(ids: Array, moves: Array) -> bool:
 		for item: Dictionary in parts:
 			var at: Transform3D = placed(moves[k], item["at"])
 			# Each copy goes into the sub-assembly being edited (put): back with
-			# the section entered when there is one (BrickLattice.kept_met).
-			if not builder.room_for(str(item["part"]), at, true, false, 0, {}, true, true):
+			# the section out that is in, when it is (BrickLattice.kept_met).
+			if not builder.room_for(str(item["part"]), at, true, false, 0, {}, true,
+					builder.joins_section(builder.place_group)):
 				fits = false
 				if first_refused < 0:
 					first_refused = k

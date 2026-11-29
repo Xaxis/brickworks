@@ -1272,9 +1272,10 @@ func _room(parts: Array) -> bool:
 	var fits: bool = true
 	for item: Dictionary in parts:
 		var at: Transform3D = item["at"]
-		# Into the sub-assembly being edited (place): back with the section
-		# entered when there is one (BrickLattice.kept_met).
-		if not builder.room_for(str(item["part"]), at, true, false, 0, {}, true, true):
+		# Into the sub-assembly being edited (place): back with the section out
+		# that is in, when it is (BrickLattice.kept_met).
+		if not builder.room_for(str(item["part"]), at, true, false, 0, {}, true,
+				builder.joins_section(builder.place_group)):
 			fits = false
 			break
 		builder.lattice.occupy_boxes(number, builder.boxes_for(

@@ -2485,7 +2485,15 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   handle drag with one out against none, by hand; `sgrev_probe
   --phase=entered,adds,pointer,grab,cost` each way an outside part or a new
   one gets into an entered section's home, judged by Put back, the bytes,
-  Undo and Redo). So is every reader of the model as built: the plans
+  Undo and Redo; `sgrev2_probe --phase=turn,member,touch,regroup` the same
+  for a section not entered: turned whole, a member moved by number and by
+  `edit_model`, one moved onto what it met as built, and a sub-assembly put
+  into it in the model tree; `sectgap5_probe --phase=lets,into,together`
+  what the one gate, `BrickLattice.kept_met` by membership, lets through: a
+  member moved alone with room going back takes its home with it, a part put
+  into a section out (`Assemblies.move_into`, `Builder.regroup`) keeps its
+  place in the file or is refused with `Builder.regroup_refused`'s words, and
+  Build together's own place onto a home is refused). So is every reader of the model as built: the plans
   (`copy_paced` twins at home; `Instructions.plan` plans a copy at home),
   the booklet, the build video, a 3D file, the model's size, and Copy
   (`Carry.gather` as_built); a lift and Duplicate take what is shown.

@@ -18588,3 +18588,11 @@ msgstr "%d weitere Abschnitte noch draußen"
 
 msgid "nothing is broken out"
 msgstr "nichts ist herausgelöst"
+
+# A part put into a section out in the model tree has no room out with it
+# (Builder.regroup_refused): the part, and what is in the way.
+msgid "Not moved: %s would go out with the section it goes into, where %s is: put that section back first, then move it in"
+msgstr "Nicht verschoben: %1$s käme mit dem Abschnitt heraus, in den es kommt, wo %2$s ist: setze zuerst diesen Abschnitt zurück, dann verschiebe es hinein"
+
+msgid "Not moved: %s would go out with the section it goes into, and has no room there: put that section back first, then move it in"
+msgstr "Nicht verschoben: %s käme mit dem Abschnitt heraus, in den es kommt, und hat dort keinen Platz: setze zuerst diesen Abschnitt zurück, dann verschiebe es hinein"

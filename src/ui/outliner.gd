@@ -934,6 +934,10 @@ func _drop(at: Vector2, data: Variant) -> void:
 			into.trim_prefix(SUGGESTION).to_int()))
 		return
 	var moved: String = assemblies.move_into(str((data as Dictionary)["assembly"]), into)
+	# Refused: a part going into a section out with no room out with it.
+	if not assemblies.builder.regroup_refused.is_empty():
+		shell.bar.say(assemblies.builder.regroup_refused)
+		return
 	shell.verbs.edited.call()
 	shell.bar.say("%s is in %s now" % [Assemblies.label(moved),
 		"the model" if into.is_empty() else Assemblies.label(into)])

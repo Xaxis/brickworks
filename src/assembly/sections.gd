@@ -1867,9 +1867,9 @@ func _move(targets: Dictionary, words: String, state: Dictionary, path: String,
 		# Where another section out goes back to is kept for it
 		# (BrickLattice.kept_met), but what this one met there as built: the
 		# one entered's too, these boxes going with no section but their own
-		# ([param joins] false). Not asked where they go back to with the
-		# section entered: they are a section's own, going out or back.
-		var kept: PackedInt64Array = lattice.kept_met(packed, 0, allowed, false)
+		# ([param joins] ""). Not asked where they go back to: they are a
+		# section's own, going out or back.
+		var kept: PackedInt64Array = lattice.kept_met(packed, 0, allowed, "")
 		var standing: PackedInt64Array = lattice.blockers_boxes(packed, 0, allowed) \
 			if kept.is_empty() else PackedInt64Array()
 		if not kept.is_empty() or not standing.is_empty():

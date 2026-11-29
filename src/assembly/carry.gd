@@ -422,27 +422,31 @@ func stand_moved(by: Vector3, lattice: BrickLattice, builder: Builder) -> void:
 ## of whatever is in hand stay in its way (BrickLattice.hand_free).
 ##
 ## Where a section out goes back to is asked as the parts carried go
-## (BrickLattice.kept_met): lifted, each by its own membership of the section
-## entered, and some in it and some not, both ways; a copy, a paste or a model
+## (BrickLattice.kept_met): lifted, each by its own membership of a section
+## out, entered or not, the whole asked once for each section among them; a
+## copy, a paste or a model
 ## put in whole goes into the sub-assembly being edited where Builder puts it
 ## there (_put_carried: brought whole, or each copy named into it by
 ## copy_group), and else is a sub-assembly of its own.
 func _meets_model(lattice: BrickLattice, whole: PackedInt32Array, covers: Array,
 		shift: Vector3i, builder: Builder) -> bool:
-	var going: int = 0
+	# The sections out what is carried goes back with, each asked once: lifted,
+	# each part its own; else the one the sub-assembly being edited is in.
+	var joins: Array = [""]
 	if lifted:
 		var ids: Array = []
 		for item: Dictionary in items:
 			ids.append(int(item.get("brick", 0)))
-		going = lattice.going_back(ids)
+		joins = lattice.sections_of(ids)
 	elif brought or builder.copy_group.is_valid():
-		going = items.size()
+		joins = [builder.joins_section(builder.place_group)]
 	var was_free: bool = lattice.hand_free
 	lattice.hand_free = lifted
-	var meets: bool = lattice.collides_moved(whole, covers[3], covers[4], shift,
-		going > 0 and going == items.size())
-	if not meets and going > 0 and going < items.size():
-		meets = lattice.collides_moved(whole, covers[3], covers[4], shift, true)
+	var meets: bool = false
+	for section: String in joins:
+		if lattice.collides_moved(whole, covers[3], covers[4], shift, section):
+			meets = true
+			break
 	lattice.hand_free = was_free
 	return meets
 
