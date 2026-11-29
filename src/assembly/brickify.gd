@@ -72,6 +72,9 @@ const BOND_TIES := 3
 const BOND_TIES_LOOSE := 2
 ## Rounds of ties for joints past their load, each weighed ([method _propped]).
 const PROP_ROUNDS := 4
+## How many joints up a column a tie is followed in its own round
+## ([method _tie_column]).
+const COLUMN_TIES := 6
 ## The plates and tiles a stand is laid in: [studs along, part, rot] for a
 ## strip two studs wide running along x (rot as Shapes.CORE_PLATES has it),
 ## and along z; one stud wide; tiles on top.
@@ -2384,9 +2387,12 @@ static func _prop(model: Assistant.Model, checker: Assistant, balance: Balance.R
 				rest[n] = true
 		var size_was: int = model.placements.size()
 		if not piece.is_empty():
+			var relaid_was: Dictionary = room.relaid.duplicate()
 			var tied: int = room.bond(piece.keys(), rest, BOND_TIES)
 			if tied > 0 or piece.size() > 1 and _prop_under(room, piece, rest):
 				ties += tied
+				if tied > 0:
+					ties += _tie_column(room, piece, relaid_was, one)
 				# A joint inside a piece tied is weighed as it was: what hangs
 				# beyond it is the same. The fox at 48 studs, its head tied to
 				# its neck, still hung its muzzle on two studs at 3.1 times
@@ -2407,6 +2413,91 @@ static func _prop(model: Assistant.Model, checker: Assistant, balance: Balance.R
 			made[_key_of(model.placements[n])] = true
 	_take_out(model, room.dropped)
 	return Vector2i(propped, ties)
+
+
+## The joints a tie moves the load to, tied in the tie's own round. A column
+## of parts each on one stud of the next carries what hangs beyond it through
+## every joint of it, and a tie at the weakest moves the weak joint a plate up:
+## the fox at 48 studs hung its 146-part head so, and each round of ties moved
+## the weak joint one plate, a whole-model check a plate (round twenty-five).
+## Weighed from the room's own studs: a part of [param piece], or one the
+## joint's ties laid again (a slot not in [param relaid_was]), standing on or
+## under another laid again, with all beyond it held only there, carries the
+## load the joint tied did ([param tied]), by the share of the piece's plates
+## beyond it and the studs it is held on. Past its working load so, it is tied
+## too, and the joint the next tie moves the load to, up to [constant
+## COLUMN_TIES]. The round's check weighs them all at once. How many ties went
+## in.
+static func _tie_column(room: Laid, piece: Dictionary, relaid_was: Dictionary,
+		tied: Balance.JointLoad) -> int:
+	var cells: int = 0
+	for n: Variant in piece:
+		cells += (room.cells_of.get(int(n), []) as Array).size()
+	if cells == 0:
+		return 0
+	var ties: int = 0
+	var tried: Dictionary = {}    ## Vector2i(part, the part it is on or under) -> true
+	for _step: int in COLUMN_TIES:
+		# Every part this joint's ties laid, not only the last tie's: the fox's
+		# second tie stood its head on the first's part across, on two studs at
+		# 3.1 times their load.
+		var fresh: Array[int] = []
+		for slot: Variant in room.relaid:
+			if not relaid_was.has(slot) and not room.dropped.has(slot) and room.cells_of.has(slot):
+				fresh.append(int(slot))
+		if fresh.is_empty():
+			break
+		# Parts on parts by their studs as the room has them now, and how many
+		# studs each two share.
+		var joined: Dictionary = {}    ## index -> {index: true}
+		var shared: Dictionary = {}    ## Vector2i(lower index, upper index) -> studs
+		for cell: Variant in room.studs:
+			var below: int = int(room.studs[cell])
+			var above: int = int(room.owner.get(cell, -1))
+			if above < 0 or above == below or room.dropped.has(above) or room.dropped.has(below):
+				continue
+			if not joined.has(below):
+				joined[below] = {}
+			if not joined.has(above):
+				joined[above] = {}
+			(joined[below] as Dictionary)[above] = true
+			(joined[above] as Dictionary)[below] = true
+			var pair := Vector2i(mini(below, above), maxi(below, above))
+			shared[pair] = int(shared.get(pair, 0)) + 1
+		var most: int = mini(piece.size() + 8, room.model.placements.size() / 2)
+		var best: Dictionary = {}
+		var heaviest: float = 1.0
+		var pick := Vector2i(-1, -1)
+		for r: int in fresh:
+			for m: Variant in joined.get(r, {}):
+				var n: int = int(m)
+				if tried.has(Vector2i(n, r)) or not (piece.has(n) or fresh.has(n)):
+					continue
+				var beyond: Dictionary = _beyond(joined, n, r, most)
+				if beyond.is_empty():
+					tried[Vector2i(n, r)] = true
+					continue
+				var mine: int = 0
+				for k: Variant in beyond:
+					mine += (room.cells_of.get(int(k), []) as Array).size()
+				var studs: int = int(shared.get(Vector2i(mini(n, r), maxi(n, r)), 1))
+				var load: float = tied.ratio * float(mine) / float(cells) \
+					* float(maxi(1, tied.studs)) / float(maxi(1, studs))
+				if load <= 1.0:
+					tried[Vector2i(n, r)] = true
+				elif load > heaviest:
+					heaviest = load
+					best = beyond
+					pick = Vector2i(n, r)
+		if best.is_empty():
+			break
+		tried[pick] = true
+		var rest: Dictionary = {}
+		for k: int in room.model.placements.size():
+			if not best.has(k) and not room.dropped.has(k):
+				rest[k] = true
+		ties += room.bond(best.keys(), rest, BOND_TIES)
+	return ties
 
 
 ## The parts reached from [param from] by studs without crossing to
