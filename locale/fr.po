@@ -18090,6 +18090,9 @@ msgstr "%s n'a pas été écrit : un autre modèle a été ouvert"
 msgid "not exported: another model was opened"
 msgstr "non exporté : un autre modèle a été ouvert"
 
+msgid "Instructions stopped: the model changed"
+msgstr "Instructions arrêtées : le modèle a changé"
+
 msgid "could not copy “%s”"
 msgstr "« %s » n'a pas pu être copié"
 

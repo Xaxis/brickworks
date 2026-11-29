@@ -572,9 +572,14 @@ func _booklet_page(input: Dictionary, work: Working.Job) -> Variant:
 	if number < 1:
 		return "Give page= a page's number, from 1, the cover; booklet_layout lists the steps' pages."
 	var title: String = bar.model_name() if bar != null else "Model"
-	var maker: BookletMaker = _maker()
+	# The model asked of, as it is now: its pages are laid out, drawn and
+	# shown only while it stays so (BookletMaker.bound).
+	var bound: Callable = store.still_as_now()
+	var maker: BookletMaker = _maker(bound)
 	var laid: Array[Booklet.Page] = await maker.lay_out_only(world, store.scenery, title)
 	maker.queue_free()
+	if not bound.call():
+		return BOOKLET_CHANGED
 	if laid.is_empty():
 		return "There is nothing built to make a booklet of."
 	var first: int = laid[0].number
@@ -591,12 +596,14 @@ func _booklet_page(input: Dictionary, work: Working.Job) -> Variant:
 		var numbers: Dictionary = {}
 		for entry: Booklet.Entry in shown.entries:
 			numbers[entry.number] = true
-		maker = _maker()
+		maker = _maker(bound)
 		if work != null:
 			work.say("Drawing page %d of the booklet…" % number)
 		var drawn: Array[Booklet.Page] = await maker.draw_steps(world, store.scenery, title, numbers)
 		var document: Booklet.Document = maker.document
 		maker.queue_free()
+		if not bound.call():
+			return BOOKLET_CHANGED
 		for page: Booklet.Page in drawn:
 			if page.number == number and document != null:
 				html = "%s\n%s\n%s\n%s" % [Booklet.head(document, false),
@@ -606,7 +613,9 @@ func _booklet_page(input: Dictionary, work: Working.Job) -> Variant:
 		what = "step%s %s" % ["" if steps.size() == 1 else "s", ", ".join(PackedStringArray(
 			steps.map(func(n: int) -> String: return str(n))))]
 	else:
-		html = await _whole_booklet(title, work)
+		html = await _whole_booklet(title, work, bound)
+		if not bound.call():
+			return BOOKLET_CHANGED
 		what = "the cover" if number == 1 else ("a callout's page" if shown != null
 			else "past the steps: the finished model or the parts list")
 	if html.is_empty():
@@ -626,12 +635,19 @@ func _booklet_page(input: Dictionary, work: Working.Job) -> Variant:
 		first, last]}, AppTools._picture_block(image)]
 
 
-func _maker() -> BookletMaker:
+## Said when the model changed while its booklet page was laid out or drawn:
+## nothing of it is shown, as Instructions writes nothing then.
+const BOOKLET_CHANGED := ("The model changed while its booklet was drawn (another model was "
+	+ "opened, or it was edited), so no page is shown; ask again.")
+
+
+func _maker(bound: Callable) -> BookletMaker:
 	var world: BrickWorld = app.get("_world")
 	var store: ModelStore = app.get("_store")
 	var library: PartLibrary = app.get("_library")
 	var maker := BookletMaker.new()
 	maker.library = library
+	maker.bound = bound
 	# The hidden parts' colours shown where each group starts, as Export's.
 	maker.marks = HiddenColours.live_marks(store.hidden_scheme, world, library, store.scenery)
 	app.add_child(maker)
@@ -640,14 +656,14 @@ func _maker() -> BookletMaker:
 
 ## The whole booklet, as Instructions makes it, kept while the model and how
 ## its steps are printed stay as they are.
-func _whole_booklet(title: String, work: Working.Job) -> String:
+func _whole_booklet(title: String, work: Working.Job, bound: Callable) -> String:
 	var world: BrickWorld = app.get("_world")
 	var store: ModelStore = app.get("_store")
 	var key: Array = [world.get_instance_id(), world.generation(), world.revision,
 		str(world.step_looks).hash(), store.scenery.hash(), title]
 	if not _booklet.is_empty() and _booklet[0] == key:
 		return _booklet[1]
-	var maker: BookletMaker = _maker()
+	var maker: BookletMaker = _maker(bound)
 	maker.job = work
 	if work != null:
 		work.say("Drawing the booklet of %s…" % title)

@@ -6079,6 +6079,29 @@ func model_now() -> int:
 	return world.generation()
 
 
+## The model on the baseplate as it is now: which one ([method model_now])
+## and how far it is edited. Any edit, an undo or a redo, a session's or a
+## Together peer's change ([member BrickWorld.outside]) or another model
+## opened moves it; the open's own follow-ups ([method as_opened]: a part on
+## its way landing, the floor laid) do not. Cheap enough to ask every frame.
+func edition() -> Array:
+	var depth: int = builder.history_depth() if builder != null else 0
+	return [world.generation(), world.revision - _opened_moves, world.outside, depth,
+		builder.last_step() if depth > 0 else null]
+
+
+## A question for a long draw or export of the model (Instructions' booklet,
+## a render, a picture, a 3D file), asked as it goes: whether the model on
+## the baseplate is still the one it began on, unedited since this was
+## called. Instructions drew one model's steps under another's name when a
+## model was opened while it drew (tworev3 plainswitch).
+func still_as_now() -> Callable:
+	var began: Array = edition()
+	return func() -> bool:
+		var now: Array = edition()
+		return now.slice(0, -1) == began.slice(0, -1) and is_same(now[-1], began[-1])
+
+
 ## What a save, an export or a share says when another model was put on the
 ## baseplate while it was being written: nothing was written.
 const ANOTHER_OPENED := "not saved: another model was opened"
