@@ -520,9 +520,13 @@ threads, measured by `bench/results/iphonemem-2026-11-29/harness/iphone_mem.mjs`
 request; "held" is the process less `[heap]` and `[anon]`, the software
 drawing, which on an iPhone is the GPU process's):
 
-| Cold, signed out | Pss at its height | Held | Wasm |
-|---|---|---|---|
-| Base (1a3a1c055) | 1,679 MB | 1,071 MB | 360 MB |
+| Signed out, at load 37-71 | Visits | Pss at its height | Held at its height | Wasm |
+|---|---|---|---|---|
+| Base (1a3a1c055) | 2 (cold, warm) | 1,679, 1,660 MB | 1,071, 1,096 MB | 360 MB |
+| The engine and pack fetched once | 6 | 1,593-1,653 (median 1,610) | 965-1,046 (median 1,008) | 360 (432 once, 40 s after a warm start) |
+| … and kept by the file system, not copied | 4 | 1,554-1,619 (median 1,584) | 953-1,010 (median 977) | 360 |
+
+The budget (1.0 GB, Wasm 300 MB) is not met: what is left is below.
 
 - **The engine and its pack came twice on WebKit.** The page asked for
   them ahead with `<link rel=preload as=fetch>`, which Chromium hands to
@@ -534,6 +538,17 @@ drawing, which on an iPhone is the GPU process's):
   (cold and warm); held at its height 1,071 → 979 MB cold, 1,096 → 1,019
   warm, one run each against a spread of about 100 MB between runs of one
   build. Chromium asked each once before and after.
+- **Every pack was in memory twice while the scripts compiled.** Godot's
+  `copy_to_fs` writes with Emscripten's MEMFS, which copies what it is
+  given unless told it may keep it, and Godot never says so; neither the
+  page nor Godot's start reads those bytes again. The page now wraps the
+  engine's `copyToFS` (`kept` in shell.html) so the file system keeps the
+  bytes it is handed: the engine's pack, the data pack and each file of a
+  bundle are no longer copied as they are written. Four visits a side,
+  in turn (ahead, own, own, ahead): held at its height 965, 998, 1,046,
+  1,046 MB before, 953, 1,010, 995, 958 after (medians 1,022 → 977); the
+  Gigacage, where the Wasm memory and these bytes live, at most 475-528
+  MB before and 457-476 after.
 - **The Wasm memory's height is the compile, then the catalogue.** With
   the heap grown to what is asked and no more, the largest asked is 356 MB
   in the layered compile and 360 MB as the catalogue is read: both must
@@ -545,6 +560,17 @@ drawing, which on an iPhone is the GPU process's):
   from a folder that has none, as these checks serve one; a deployment
   writes it (tools/deploy.sh), and rel-m363's preview asks nothing that is
   missing.
+- **WebKit's "glBlitFramebuffer: Read and write color attachments cannot be
+  the same image" is WebKit's own, and nothing is lost to it.** The blit
+  is Godot's last of a frame, its picture onto the canvas. The first two
+  pass; from the third, every one is refused, signed in or out, yet the
+  canvas goes on changing: a tap on Parts a few seconds later shows the
+  tray (`blit/look-in-i13-cold-look1.png`, `-look2.png`). The page's own
+  bindings are right at each refusal (its read framebuffer Godot's, the
+  draw one the canvas). Binding the read framebuffer again, a clear first
+  and a second try each left it refused. Only Linux's WebKit was tried;
+  an iPhone's Safari, drawing through Metal, is the judge of whether it
+  says so at all.
 
 
 ## The faults, each with its cause and fix
