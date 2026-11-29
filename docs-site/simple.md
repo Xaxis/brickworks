@@ -52,7 +52,7 @@ Each row of the tray ends in **More**. It opens every part of that kind in the l
 
 The colours end in **More** too. It opens every colour by its name, solid colours first. Tap one to take it in hand (and to paint the part you selected); it comes first in the colours from then on.
 
-![Brickworks on a phone in Simple with Every brick open over the model: a search field, how many bricks there are with the most used first, and a grid of big brick pictures with their names, the tray still along the foot with Bricks chosen and More at the end of its row.](/docs/img/simple-more-phone.webp "More at the end of a row opens every part of its kind.")
+![Brickworks on a phone in Simple with Every brick open over the model: a search field, how many bricks there are with the most used first, and a grid of big brick pictures, each named by its size (the title already says brick), the tray still along the foot with Bricks chosen and More at the end of its row.](/docs/img/simple-more-phone.webp "More at the end of a row opens every part of its kind.")
 
 With a keyboard, [[/]] opens every part of the group shown and [[Shift+C]] every colour, ready to type in. The arrow keys move through the pictures, [[Enter]] or [[Space]] takes one, and [[Esc]] closes the list and nothing else.
 
