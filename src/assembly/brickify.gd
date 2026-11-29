@@ -2474,13 +2474,27 @@ static func _tie_column(room: Laid, piece: Dictionary, relaid_was: Dictionary,
 				if tried.has(Vector2i(n, r)) or not (piece.has(n) or fresh.has(n)):
 					continue
 				var beyond: Dictionary = _beyond(joined, n, r, most)
+				var studs: int = int(shared.get(Vector2i(mini(n, r), maxi(n, r)), 1))
+				# Held as well by another part the ties laid: the load beyond
+				# it parts between them, by their studs. The fox's third part
+				# of its column stood on the first tie's part and the second's,
+				# two studs on each, and carried 3.1 times its load on the one.
+				if beyond.is_empty():
+					var holders: Dictionary = {}
+					for h: Variant in joined.get(n, {}):
+						if fresh.has(int(h)):
+							holders[int(h)] = true
+					if holders.size() > 1:
+						beyond = _beyond_all(joined, n, holders, most)
+						studs = 0
+						for h: Variant in holders:
+							studs += int(shared.get(Vector2i(mini(n, int(h)), maxi(n, int(h))), 1))
 				if beyond.is_empty():
 					tried[Vector2i(n, r)] = true
 					continue
 				var mine: int = 0
 				for k: Variant in beyond:
 					mine += (room.cells_of.get(int(k), []) as Array).size()
-				var studs: int = int(shared.get(Vector2i(mini(n, r), maxi(n, r)), 1))
 				var load: float = tied.ratio * float(mine) / float(cells) \
 					* float(maxi(1, tied.studs)) / float(maxi(1, studs))
 				if load <= 1.0:
@@ -2492,6 +2506,9 @@ static func _tie_column(room: Laid, piece: Dictionary, relaid_was: Dictionary,
 		if best.is_empty():
 			break
 		tried[pick] = true
+		for h: Variant in joined.get(pick.x, {}):
+			if fresh.has(int(h)):
+				tried[Vector2i(pick.x, int(h))] = true
 		var rest: Dictionary = {}
 		for k: int in room.model.placements.size():
 			if not best.has(k) and not room.dropped.has(k):
@@ -2513,6 +2530,23 @@ static func _beyond(joined: Dictionary, from: int, held: int, most: int) -> Dict
 				continue
 			if int(m) == held:
 				return {}
+			piece[m] = true
+			stack.append(int(m))
+			if piece.size() > most:
+				return {}
+	return piece
+
+
+## The parts reached from [param from] by studs without crossing to any of
+## [param held], as indices; empty where that is more than [param most].
+static func _beyond_all(joined: Dictionary, from: int, held: Dictionary, most: int) -> Dictionary:
+	var piece: Dictionary = {from: true}
+	var stack: Array[int] = [from]
+	while not stack.is_empty():
+		var n: int = stack.pop_back()
+		for m: Variant in joined.get(n, {}):
+			if held.has(int(m)) or piece.has(m):
+				continue
 			piece[m] = true
 			stack.append(int(m))
 			if piece.size() > most:
