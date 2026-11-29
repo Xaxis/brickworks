@@ -201,7 +201,7 @@ const PRODUCT_FILL := 0.0
 ## docs/RENDERING.md 5ar): broad patches a model or two across, in stops a
 ## unit of the shader's noise (path_tracer.glsl uneven_at), on any paper or
 ## table that is not a cut-out (a grain above 0), in the product look.
-const PRODUCT_UNEVEN := 0.6
+const PRODUCT_UNEVEN := 0.4
 ## Moulded edges (photoreal13, RenderSettings.edge; docs/RENDERING.md 5q):
 ## judged alone beside the photographs against this tree without it, the
 ## solo judge called more renders photographs (16 of 80 against 11), so on.
