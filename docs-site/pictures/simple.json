@@ -13,7 +13,7 @@
     {"frames": 60}
    ],
    "crop": "window",
-   "alt": "Brickworks on a phone in Simple: Simple pressed beside Full in the header, Save and Share dimmed at the top left over an empty 16 by 16 green plate, and the tray along the foot: twelve colours in two rows, the tabs Bricks, Plates, Slopes, Tiles and Specials, six bricks, and Undo and Redo above it.",
+   "alt": "Brickworks on a phone in Simple: Simple pressed beside Full in the header, Save and Share dimmed at the top left over an empty 16 by 16 green plate, and the tray along the foot: twelve colours and More in two rows, the tabs Bricks, Plates, Slopes, Tiles and Specials, six bricks and More, and Undo and Redo above it.",
    "caption": "Simple on a phone: a new model starts on a plate that fills the view.",
    "features": ["ui:simple mode", "ui:simple's controls swapped in live"]
   },
@@ -49,7 +49,7 @@
    ],
    "crop": "window",
    "width": 1000,
-   "alt": "Brickworks on a computer in Simple: the header with the Brickworks mark and Simple pressed beside Full, Save and Share dimmed at the top left, the empty plate in the middle of the view, and the tray along the foot with its twelve colours in one row, the five group tabs and six bricks.",
+   "alt": "Brickworks on a computer in Simple: the header with the Brickworks mark and Simple pressed beside Full, Save and Share dimmed at the top left, the empty plate in the middle of the view, and the tray along the foot with its twelve colours and More in one row, the five group tabs, and six bricks and More.",
    "caption": "The same Simple on a computer: the mouse is a finger, and Full is one click away.",
    "features": ["ui:simple's controls swapped in live"]
   },
@@ -68,7 +68,7 @@
     {"frames": 600}
    ],
    "crop": "window",
-   "alt": "Brickworks on a phone in Simple with Every brick open over the model: a search field, how many bricks there are with the most used first, and a grid of big brick pictures with their names, the tray still along the foot with Bricks chosen and More lit at the end of its row.",
+   "alt": "Brickworks on a phone in Simple with Every brick open over the model: a search field, how many bricks there are with the most used first, and a grid of big brick pictures with their names, the tray still along the foot with Bricks chosen and More at the end of its row.",
    "caption": "More at the end of a row opens every part of its kind.",
    "features": ["ui:every part and every colour in simple"]
   },
@@ -85,7 +85,7 @@
    ],
    "crop": "window",
    "width": 1000,
-   "alt": "Every colour open over the model on a computer: round swatches with their names, Red, Orange, Yellow and the rest of the solid colours first, over the tray whose colours end in a lit More.",
+   "alt": "Every colour open over the model on a computer: round swatches with their names, Red, Orange, Yellow and the rest of the solid colours first, over the tray whose colours end in More.",
    "caption": "Every colour, by its name.",
    "features": ["ui:every part and every colour in simple"]
   }
