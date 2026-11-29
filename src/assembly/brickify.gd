@@ -3388,6 +3388,7 @@ class Laid extends RefCounted:
 					var plan: Dictionary = _course_across(a, b, cell.y)
 					if not plan.is_empty():
 						plans.append(plan)
+		plans = _at_hanging_plate(plans, inside)
 		plans.sort_custom(func(p: Dictionary, q: Dictionary) -> bool:
 			return int(p["score"]) > int(q["score"]))
 		var levels: Array[int] = []
@@ -3414,6 +3415,54 @@ class Laid extends RefCounted:
 				used[int(chosen["a"])] = true
 				used[int(chosen["b"])] = true
 		return levels.size()
+
+	## [param plans] ([method _course_across]) with a brick of the piece laid
+	## again as its three plates tied only at the plate the rest of the piece
+	## hangs from, where a tie fits there: the bottom plate, when a part of
+	## [param piece] (index -> true) hangs under the brick by its studs. Tied
+	## at another plate, the parts under it hang from the bottom plate alone,
+	## by its studs into the tie: the fox at 48 studs had its head's 1 x 2
+	## brick tied at its middle plate, and the head hung from the bottom plate
+	## at 3.1 times its load, a round and a whole-model check later. Only the
+	## plate it hangs from: what stands on a brick presses down through all
+	## three plates to wherever the tie is, and tied only at the top plate a
+	## brick of the objaverse scene at 48 studs, with a tile on it and nothing
+	## under it, found no tie there and was taken out with its tile, a hole
+	## down to the ground. Where no tie fits at the plate it hangs from, the
+	## brick is tied as before.
+	func _at_hanging_plate(plans: Array, piece: Dictionary) -> Array:
+		var hangs: Dictionary = {}    ## a -> the plate the piece hangs from it by
+		var fits: Dictionary = {}     ## a -> true where a tie fits at that plate
+		for plan: Dictionary in plans:
+			var a: int = plan["a"]
+			if not _as_plates(plan):
+				continue
+			if not hangs.has(a):
+				hangs[a] = _hung_from(a, piece)
+			if int(hangs[a]) == int(plan["level"]):
+				fits[a] = true
+		if fits.is_empty():
+			return plans
+		return plans.filter(func(plan: Dictionary) -> bool:
+			return not fits.has(int(plan["a"])) or not _as_plates(plan) \
+				or int(plan["level"]) == int(hangs[int(plan["a"])]))
+
+	## Whether [param plan] lays its brick a again as plates, a plate across.
+	func _as_plates(plan: Dictionary) -> bool:
+		return (plain[model.placements[int(plan["a"])].part] as Vector3i).z > 1 \
+			and (plain[((plan["parts"] as Array)[0] as Assistant.Placement).part] as Vector3i).z == 1
+
+	## The lowest plate of [param index] where a part of [param piece] hangs
+	## under it by its studs, or -1.
+	func _hung_from(index: int, piece: Dictionary) -> int:
+		var low: int = int(low_of.get(index, 0))
+		for cell: Vector3i in cells_of.get(index, []):
+			if cell.y != low:
+				continue
+			var under: int = int(studs.get(cell, -1))
+			if under != index and piece.has(under):
+				return low
+		return -1
 
 	## Whether [param index] is a plain plate or brick of the core's, studs
 	## up, here.
