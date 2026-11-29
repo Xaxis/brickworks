@@ -1158,6 +1158,30 @@
       "tests": []
     },
     {
+      "id": "cli:carfix probe",
+      "kind": "cli",
+      "entry": "src/dev/carfix_probe.gd",
+      "reach": "tools/probe.sh carfix_probe -- --headless-ok [--desktop] [--case=cold,files,carback,held,art,big,subcache]   (headless; the untouched-car rule costs a car's worth of work at most: carrev3's cases with every ask timed under 16 ms, the first after each change too, Orthanc put into the car, Brick Art over it, a sub-assembly made in it; the fresh car's first ask no more than its own write; a write of the model moves nothing the answer is kept by)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:carrev2 probe",
+      "kind": "cli",
+      "entry": "src/dev/carrev2_probe.gd",
+      "reach": "tools/probe.sh carrev2_probe -- --headless-ok [--desktop] [--case=start,library,lift,refused,race,cut]   (headless; the second review's attacks on the untouched-car rule: a signed-in start's car, a set opened from its page or a session's open_model then New, a part lifted and put back, a session's refused call, an edit in the frame a file opens then a session begun, a cut kept with the car)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:carreview probe",
+      "kind": "cli",
+      "entry": "src/dev/carreview_probe.gd",
+      "reach": "tools/probe.sh carreview_probe -- --headless-ok [--desktop] [--case=together,mcp,person,bytes]; PROBE_DATA=DIR tools/probe.sh carreview_probe -- --headless-ok --case=kill --arm=guests|ended|paint, then --case=after in the same DIR   (headless; carreview's attacks on the untouched-car rule: a Together guest's parts live and ended, the host's part, a session begun over a painted car, a design over the guests' parts, a session's MCP edits, duplicate and paste, a part moved and back; touched and autosaved whenever Save would write other than the car; a kill then a start brings every part back)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:carried fetch probe",
       "kind": "cli",
       "entry": "src/dev/carried_fetch_probe.gd",
@@ -3818,6 +3842,14 @@
       "tests": []
     },
     {
+      "id": "cli:simplesave probe",
+      "kind": "cli",
+      "entry": "src/dev/simplesave_probe.gd",
+      "reach": "tools/probe.sh simplesave_probe -- --headless-ok [--desktop]; tools/probe.sh simplesave_probe -- --headless-ok [--desktop] --boot=full --case=restart   (headless; simplesave's review of appwalk2: Simple's Save beside Full's byte for byte, the name dialog, Share, the example car under every touch kept or Simple's own plate, Start in Simple over saved work, the untouched car never in the autosave across a restart)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:simplesides probe",
       "kind": "cli",
       "entry": "src/dev/simplesides_probe.gd",
@@ -3830,6 +3862,30 @@
       "kind": "cli",
       "entry": "src/dev/simplestart_probe.gd",
       "reach": "PROBE_SIZE=390x844 tools/probe.sh simplestart_probe; PROBE_SIZE=820x1180 tools/probe.sh simplestart_probe -- --tablet; PROBE_SIZE=1280x800 tools/probe.sh simplestart_probe   (windowed, -- --pictures=DIR; a first visit on a phone or tablet: Start in Simple the strong button beside New model, one press into Simple on an empty plate, kept; in Simple, Save and Share top left a fingertip tall in nobody's way, dimmed while nothing is built; Save asks the name and saves under it, Share opens the share panel over Simple)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:simplestart2 probe",
+      "kind": "cli",
+      "entry": "src/dev/simplestart2_probe.gd",
+      "reach": "tools/probe.sh simplestart2_probe -- --headless-ok [--desktop] [--case=kept,autosave,oldsave,offer,refused]   (headless; the example car untouched by one rule, Main.car_untouched: a light or a program keeps the car in Simple, the autosave never holds the car untouched and holds it touched, an older build's autosave of the car brings nothing back, Start in Simple offered over the car alone, a refused open leaves it untouched)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:simplestart3 probe",
+      "kind": "cli",
+      "entry": "src/dev/simplestart3_probe.gd",
+      "reach": "tools/probe.sh simplestart3_probe -- --headless-ok [--desktop] [--case=chat,socket,paste,reopen,own,together,mcp,person,bytes]   (headless; the car untouched only while Save would write it as it ships: carreview's cases also judged by New, the chat's edit_model, a connected session's call as the connector runs it, the room a design makes, a paste put down, an open over the car taken back, the person's own file painted then a session begun)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:simplestart4 probe",
+      "kind": "cli",
+      "entry": "src/dev/simplestart4_probe.gd",
+      "reach": "tools/probe.sh simplestart4_probe -- --headless-ok [--desktop] [--case=bytes,cache,redo,forget,example]   (headless; the car untouched by what Save would write: the fresh car's file byte for byte, the rule asked again costs no write and reads a light or view at once, a paint undone keeps its Redo, steps forgotten over a file or another example make New ask and the autosave hold it, a file opened over a model with history asks nothing)",
       "area": "building",
       "tests": []
     },
