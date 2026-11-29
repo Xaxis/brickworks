@@ -469,9 +469,12 @@ func _pictures(dir: String, simple: bool) -> void:
 		_builder.held_color = 4
 		# Aimed as --cases aims (a ray from -z onto the plate's studs in the
 		# gap): a point on the screen, from where the camera ends up, can
-		# strike the brick beside or the floor instead.
-		_aim_down()
+		# strike the brick beside or the floor instead. Aimed once the part
+		# chosen has settled: its own refresh, a few frames on, aims from
+		# the window's pointer and took the ghost to the floor.
 		await _frames(20)
+		_aim_down()
+		await _frames(2)
 		var share: float = _in_home(_ghost_box())
 		_check("[full %dx%d] the ghost over the gap stands in it (%.0f%%, at %s, aimed at %s)" % [
 			size.x, size.y, share * 100.0, _builder.ghost_transform().origin, at], share > 0.25)
