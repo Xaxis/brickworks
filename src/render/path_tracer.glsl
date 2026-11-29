@@ -2158,49 +2158,7 @@ void main() {
 		bool floor_mirror = false;
 		vec3 floor_open = vec3(0.0);
 #endif
-		// What the first clear face the eye meets mirrors (photoreal38). A
-		// photograph's windscreen mirrors the white paper and the model round
-		// it, and that light lies as a veil over all that is seen through it:
-		// in the set photographs the darkest of what is behind a windscreen or
-		// a canopy is 0.21 to 0.43 lighter (Oklab L) than a black part in the
-		// open. The face mirrored only the sky and the lights (its own ray,
-		// added where it escaped), so a cockpit was as dark as the open blacks,
-		// and darker at a glance, where a face mirrors most. Its way is now
-		// followed by this same loop once the path through the face has ended
-		// (a second copy of the surface and its lights in the shader doubled
-		// the page's compile and trace): the paper as the eye sees it, a part
-		// lit as any path lights it.
-		bool owed = false;
-		bool mirrored_eye = false;
-		vec3 owed_from = vec3(0.0);
-		vec3 owed_way = vec3(0.0);
-		vec3 owed_carried = vec3(0.0);
-		bool ended = false;
-		int events = most + 8;
-		for (int event = 0; event < events; event++) {
-			if (ended) {
-				if (!owed) {
-					break;
-				}
-				owed = false;
-				ended = false;
-				from = owed_from;
-				way = owed_way;
-				carried = owed_carried;
-				mirrored_eye = true;
-				straight = false;
-				sharp = true;
-				inside = false;
-				absorb = vec3(0.0);
-				bounces = 0;
-#ifdef MARKS
-				left_table = false;
-#endif
-#ifdef PHOTO
-				floor_mirror = false;
-#endif
-				events = event + most + 8;
-			}
+		for (int event = 0; event < most + 8; event++) {
 			// A bounce towards the large source passes the sweep (lit_mask).
 			uint seen = !straight && lit_mask(way) == MASK_SOLID ? 0xFFu & ~MASK_SWEEP : 0xFFu;
 #ifdef PHOTO
@@ -2213,8 +2171,7 @@ void main() {
 #ifdef PHOTO
 				if (floor_mirror) {
 					radiance += carried * floor_open;
-					ended = true;
-					continue;
+					break;
 				}
 #endif
 				if (straight && scene.stage.x > 0.5 && scene.look.w < -0.5) {
@@ -2237,12 +2194,8 @@ void main() {
 					radiance += carried * lit_from(way) * weight;
 #endif
 				}
-				ended = true;
-				continue;
+				break;
 			}
-			// Seen as the eye sees it: straight on, or in the first clear face.
-			bool eye = straight || mirrored_eye;
-			mirrored_eye = false;
 			Instance thing = instances[hit.instance];
 #ifdef MARKS
 			on_table = thing.info.y == KIND_SWEEP && scene.stage.x > 0.5 && scene.look.w > -0.5;
@@ -2292,7 +2245,7 @@ void main() {
 			// The table's own relief where the eye sees the floor on a backdrop
 			// (photoreal10), its normal the denoise's guide, so it is kept.
 			vec3 table_n = n;
-			if (eye && thing.info.y == KIND_SWEEP && scene.look.w > 0.5 && scene.table.x > 0.0
+			if (straight && thing.info.y == KIND_SWEEP && scene.look.w > 0.5 && scene.table.x > 0.0
 					&& n.y > 0.999) {
 				table_n = table_normal(at);
 			}
@@ -2319,16 +2272,40 @@ void main() {
 				// overwrites the payload with whatever it meets (photoreal33: the
 				// scratches below were read at that part's place, not the glass's).
 				vec3 glass_local = hit.local;
-				if (!inside && straight && !owed && scene.look.w > -0.5) {
-					// The first the eye meets: its way followed once this
-					// path ends (owed, above).
-					owed = true;
-					owed_from = at + ng * 0.02;
-					owed_way = mirrored;
-					owed_carried = carried * f;
-				} else if (!inside && !trace(at + ng * 0.02, mirrored, 1e7, lit_mask(mirrored),
-						gl_RayFlagsOpaqueEXT)) {
+				vec3 mirror_from = at + ng * 0.02;
+				if (!inside && !trace(mirror_from, mirrored, 1e7, lit_mask(mirrored), gl_RayFlagsOpaqueEXT)) {
 					radiance += carried * f * lit_from(mirrored);
+				} else if (!inside && straight && scene.look.w > 0.5
+						&& instances[hit.instance].info.y == KIND_SWEEP) {
+					// The paper it mirrors, as the eye sees the paper
+					// (photoreal38). A photograph's windscreen mirrors the
+					// white backdrop, and that light lies as a veil over all
+					// that is seen through it: in the set photographs the
+					// darkest of what is behind a windscreen or a canopy is
+					// 0.21 to 0.43 lighter (Oklab L) than a black part in the
+					// open. This face mirrored only the sky and the lights, so
+					// a cockpit was as dark as the open blacks. The paper is
+					// taken at its colour and its fall along the sweep, without
+					// the model's shadow on it, from the hit this ray has
+					// already found: lighting the paper or a mirrored part
+					// fully was a second copy of the lights in the shader (Best
+					// 1.26x, the page's first compile 2.5x). A mirrored part
+					// still mirrors nothing, as before.
+					vec3 paper_at = mirror_from + mirrored * hit.t;
+					if (scene.look.x > 0.5 && (scene.sky.w > 0.5 || scene.stage.w > 0.5)
+							&& paper_at.y - scene.sweep_origin.y > 2.0) {
+						// A photographed place's rise is no wall: the room.
+						radiance += carried * f * lit_from(mirrored);
+					} else {
+						vec3 flat_at = paper_at - scene.sweep_origin.xyz;
+						float along = length(flat_at.xz) + max(flat_at.y, 0.0);
+						float lit = 1.0 - scene.sweep.y * smoothstep(scene.sweep.z, scene.sweep.w, along);
+						vec3 paper_seen = scene.background.rgb * lit * lit;
+#ifdef MARKS
+						paper_seen *= table_falloff(paper_at);
+#endif
+						radiance += carried * f * paper_seen;
+					}
 				}
 				if (scene.look.x > 0.5 && !inside && scene.wear.x > 0.0) {
 					// A handled clear part (photoreal4): fine scratches in its skin
@@ -2419,10 +2396,9 @@ void main() {
 				// the model stands: the sweep's rise behind it, lit less, is
 				// left black, or a low camera metered the wall and drew the
 				// model twice as light as the card.
-				ended = true;
-				continue;
+				break;
 			}
-			if (eye && thing.info.y == KIND_SWEEP && scene.look.w > 0.5) {
+			if (straight && thing.info.y == KIND_SWEEP && scene.look.w > 0.5) {
 				// The shadow catcher: the backdrop as the eye sees it, at its
 				// colour (falling away as the sweep's paper does), darker only
 				// where the model keeps light from it.
@@ -2442,8 +2418,7 @@ void main() {
 					float f = schlick(vec3(scene.photo_gloss.x), max(dot(v, h), 0.0)).x * amount;
 					if (dot(mirrored, ng) <= 0.0 || f <= 0.0) {
 						radiance += carried * shown;
-						ended = true;
-						continue;
+						break;
 					}
 					radiance += carried * (1.0 - f) * shown;
 					carried *= f;
@@ -2465,8 +2440,7 @@ void main() {
 				radiance += carried * scene.background.rgb * lit * lit * paper(at, scene.wear.z)
 					* shadow_on(at + ng * 0.02, n);
 #endif
-				ended = true;
-				continue;
+				break;
 			}
 			Surface s = surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric);
 			// The sweep is brought to its colour for the eye alone, as the
@@ -2475,7 +2449,7 @@ void main() {
 			// light added to it, it lit the model too: the model was metered
 			// darker, the sweep lifted again, its white bounce washed the
 			// plastic's colours out, and the shadows on it were lifted away.
-			if (eye && thing.info.y == KIND_SWEEP) {
+			if (straight && thing.info.y == KIND_SWEEP) {
 				carried *= scene.sweep.x;
 			}
 			straight = false;
@@ -2490,15 +2464,13 @@ void main() {
 				radiance += carried * from_lamps(s, from, n, v);
 			}
 			if (bounces >= most) {
-				ended = true;
-				continue;
+				break;
 			}
 			vec3 l = pick_bounce(s, n, v);
 			float pdf;
 			vec3 f = reflect_light(s, n, v, l, pdf);
 			if (pdf <= 0.0 || dot(l, ng) <= 0.0) {
-				ended = true;
-				continue;
+				break;
 			}
 			carried *= f / pdf;
 			last_pdf = pdf;
@@ -2512,8 +2484,7 @@ void main() {
 			if (bounces > 2) {
 				float keep = clamp(max(carried.r, max(carried.g, carried.b)), 0.05, 0.95);
 				if (rand() > keep) {
-					ended = true;
-					continue;
+					break;
 				}
 				carried /= keep;
 			}
