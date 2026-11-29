@@ -373,6 +373,15 @@ func _scroll_to(control: Control) -> void:
 	await _frames(10)
 
 
+## The part of the window [param control]'s scrolled list shows: a row
+## scrolled out of it may still lie in the window, under the sheet's head.
+func _scroll_rect(control: Control) -> Rect2:
+	var up: Node = control.get_parent()
+	while up != null and not up is ScrollContainer:
+		up = up.get_parent()
+	return (up as ScrollContainer).get_global_rect() if up is ScrollContainer else root.get_visible_rect()
+
+
 ## Whether an open sheet is drawn over [param control]'s middle.
 func _covered_by_sheet(control: Control) -> bool:
 	var named: Dictionary = _phone.call("controls_by_name")
@@ -397,12 +406,11 @@ func _more_rows(palette: Control, recent: Control) -> void:
 	tiles.sort()
 	var order: Array = tiles.map(func(t: Array) -> String: return str(t[2]))
 	print("phonechrome More's first rows: %s" % ", ".join(order))
-	var window: Rect2 = root.get_visible_rect()
 	for pair: Array in [["Find a command", palette, "palette"], ["Open recent", recent, "recent"]]:
 		var control: Control = pair[1]
 		_ok("%s among More's first four (at %d), in sight" % [pair[0], order.find(pair[2])],
 			control != null and order.find(pair[2]) in [0, 1, 2, 3]
-			and window.encloses(control.get_global_rect()))
+			and _scroll_rect(control).encloses(control.get_global_rect()))
 
 
 # -- 4. Open recent ----------------------------------------------------------------
@@ -428,6 +436,10 @@ func _recent() -> void:
 	var tile: Control = _named_phone("phone_quick_recent")
 	if not _ok("More has Open recent", tile != null):
 		return
+	# More was scrolled down to Edit in step 3: opened again, it starts at
+	# its top, Open recent in sight where the finger goes.
+	_ok("opened again, More starts at its top: Open recent in sight (%s in %s)" % [
+		tile.get_global_rect(), _scroll_rect(tile)], _scroll_rect(tile).encloses(tile.get_global_rect()))
 	await _tap(_centre(tile))
 	taps += 1
 	await _frames(15)

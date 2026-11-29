@@ -852,9 +852,12 @@ func _chose(what: String) -> void:
 			_fill_colours()
 			_toggle(_colours, "full")
 		"more":
-			# Opened as a menu bar is, every menu folded.
+			# Opened as a menu bar is, every menu folded, at its first
+			# rows: Find a command and Open recent in sight, wherever a
+			# finger last scrolled it.
 			if not _more.is_open():
 				_more_open.clear()
+				_more.to_top()
 			_fill_more()
 			_toggle(_more, "full")
 		"turn":
@@ -1845,6 +1848,13 @@ class Sheet extends PanelContainer:
 		for child: Node in _list.get_children():
 			_list.remove_child(child)
 			child.queue_free()
+
+	## Back to its first rows: a sheet opened again starts where a menu
+	## does, at its top, not where a finger last left it.
+	func to_top() -> void:
+		var scroll := _list.get_parent() as ScrollContainer if _list != null else null
+		if scroll != null:
+			scroll.scroll_vertical = 0
 
 	func add_control(control: Control) -> void:
 		_list.add_child(control)
