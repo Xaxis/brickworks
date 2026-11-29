@@ -2118,7 +2118,7 @@ func _lay_pill() -> void:
 	# was just said (a why, a Copied) lies under Fit for its moment.
 	var ceiling: float = _fit.position.y + _fit.size.y + p(MARGIN) if _fit != null else 0.0
 	var said: bool = Time.get_ticks_msec() < _said_until and words == _said and _hold == 0
-	var made: String = "%s|%s|%s|%s|%s" % [words, inner, foot, ceiling, said]
+	var made: String = str([words, inner, foot, ceiling, said])
 	if made != _pill_made:
 		_pill_made = made
 		_pill_words.custom_minimum_size.x = inner
