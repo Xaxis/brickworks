@@ -2435,7 +2435,11 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   is: the lattice reads the homes off `broken_out` (`BrickLattice.kept_from`)
   and every room test asks the one question, `kept_met`, never forgiven
   (`collides_boxes`, `collides_moved`, the drag's `_clear_round`, J,
-  `Pose._has_room`, `HingeAlign`, Mirror, a merge's split, the AI's rooms);
+  `Pose._has_room`, `HingeAlign`, Mirror, a merge's split, the AI's rooms,
+  and Grab's box tests that let a part near nothing pass untested:
+  `_boxes_meet`, `_never_meet`'s sweep and `_room_for` ask it of the box,
+  `Grab._kept_near`, so a beam turned level over a wall by a drag on its
+  joint or `move_part` is stopped at the home);
   on a worker it reads the reserve as a snapshot taken on the window's
   thread when the work began (`keep_for_worker`: GrabDrag's session moves
   and big-section check, a motion worked out off the frame), and lattice
@@ -2455,7 +2459,8 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   and the place is free again once it is back, undone, another model open
   or New (nothing is stored: `sectgap_probe --cases` on its own tower,
   each path with pre261 beside it, and `--pictures=DIR [--simple]` in a
-  window for the ghost red in the gap; `sectrev4_probe
+  window for the ghost red in the gap, aimed by Main's pointer as a pointer
+  event sets it; `sectrev4_probe
   --phase=gap,release,entered` every way in on a wall, its covers read
   rather than its boxes, and `--phase=cost` Orthanc's aim and handle drag
   with one out against none, by hand). So is every reader of the model as built: the plans
