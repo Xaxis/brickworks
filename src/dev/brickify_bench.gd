@@ -159,6 +159,7 @@ func _size(mesh: MeshFile, up: String, studs: int, dir: String, slug: String,
 		# How far a stand lifts the model, plates.
 		var lift: int = 0
 		var t0: int = Time.get_ticks_msec()
+		var cpu0: int = _cpu_ms()
 		if arm == "greedy":
 			var t1: int = Time.get_ticks_msec()
 			if grid == null:
@@ -240,6 +241,11 @@ func _size(mesh: MeshFile, up: String, studs: int, dir: String, slug: String,
 			info["cubes_fringe"] = fringes
 			lift = int(stand.get("lift", 0))
 		info["total_ms"] = Time.get_ticks_msec() - t0
+		# The CPU the build took, every thread of it, over the same span: what the
+		# box's load moves least, and none of the bench's own measures below (round
+		# 29's teapot spent 11% more CPU than pre261 after its build was timed,
+		# loading the facet brick's mesh here to measure colours).
+		info["cpu_ms"] = _cpu_ms() - cpu0 if cpu0 >= 0 else -1
 		# Measured once the time is taken.
 		if arm != "greedy":
 			info["colour"] = _colour_off(grid, model, lift)
@@ -445,6 +451,21 @@ func _under(grid: Brickify.Grid, model: Assistant.Model, lift: int, stand: Array
 
 ## Whether the cell at [param x], [param j], [param z] is air: outside the
 ## grid, or a cell of no model (nor of a piece apart that was left out).
+## This process's CPU time so far, user and system, all its threads, ms: from
+## /proc/self/stat (Linux, ticks of 10 ms); -1 where there is none.
+func _cpu_ms() -> int:
+	var stat := FileAccess.open("/proc/self/stat", FileAccess.READ)
+	if stat == null:
+		return -1
+	var line: String = stat.get_line()
+	# Fields after the name, which is in brackets and may hold spaces: utime is
+	# the 14th field of the line and stime the 15th, the 12th and 13th after it.
+	var after: PackedStringArray = line.substr(line.rfind(")") + 2).split(" ")
+	if after.size() < 13:
+		return -1
+	return (int(after[11]) + int(after[12])) * 10
+
+
 func _open(grid: Brickify.Grid, x: int, j: int, z: int) -> bool:
 	if x < 0 or z < 0 or j < 0 or x >= grid.across or z >= grid.deep or j >= grid.tall:
 		return true
