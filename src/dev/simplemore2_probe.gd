@@ -167,6 +167,18 @@ func _words_fit(tag: String, lang: String) -> void:
 				over.append("%s over %s" % [buttons[i][0], buttons[j][0]])
 	_check("%s: no button over another (%d shown)%s" % [tag, buttons.size(),
 		"" if over.is_empty() else " — " + ", ".join(over)], over.is_empty())
+	# Simple's line (here a chosen part's "drag it to move it") over none of
+	# them: at 150% on a 390 phone German's three lines hid Save and Share.
+	var line: Control = _simple.get("_pill")
+	var line_words: Label = _simple.get("_pill_words")
+	var under: PackedStringArray = []
+	if line != null and line.visible:
+		for b: Array in buttons:
+			if (b[1] as Rect2).grow(-0.5).intersects(line.get_global_rect().grow(-0.5)):
+				under.append(b[0])
+	_check("%s: the line (%s) over no button%s" % [tag, "\"%s\" at %s" % [line_words.text,
+		str(line.get_global_rect())] if line != null and line.visible else "stepped aside",
+		"" if under.is_empty() else " — over " + ", ".join(under)], under.is_empty())
 	var save: Button = _simple.call("button", "save")
 	var share: Button = _simple.call("button", "share")
 	_note2("%s: Save shows \"%s\", Share \"%s\" (a word left off is its pointer's: \"%s\", \"%s\"); tabs %s" % [

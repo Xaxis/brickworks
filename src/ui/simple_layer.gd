@@ -162,6 +162,10 @@ var _save: Button
 var _share: Button
 var _pill: PanelContainer
 var _pill_words: Label
+## The words, width and room the line was last made for ([method _lay_pill]).
+var _pill_made: String = ""
+## Whether the line as made fits between Fit and the buttons under it.
+var _pill_room: bool = true
 ## Turn, Copy and Delete stand a row over Undo and Redo, where one row of
 ## them all is wider than the screen ([method _lay_out]).
 var _acts_raised: bool = false
@@ -611,6 +615,7 @@ func _build() -> void:
 
 	# What a finger does now, over the buttons.
 	_pill = PanelContainer.new()
+	_pill_made = ""
 	_pill.name = "simple_line"
 	var pill_face := StyleBoxFlat.new()
 	pill_face.bg_color = Color(0.09, 0.10, 0.12, 0.86)
@@ -2100,23 +2105,37 @@ func _lay_pill() -> void:
 	if _pill == null:
 		return
 	var words: String = hint()
-	if _pill_words.text != words:
-		_pill_words.text = words
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var inner: float = minf(room.x - p(MARGIN * 2.0 + 24.0), p(420.0))
-	if _pill_words.custom_minimum_size.x != inner:
+	var foot: float = room.y - p(_tray_tall) - p(MARGIN + 4.0) - p(BIG) - p(8.0) \
+		- (p(ACT + MARGIN) if _acts_raised else 0.0)
+	# Never over Save, Share and Fit. With Turn, Copy and Delete a row up
+	# (150% on a 390 phone) the line rose over them: German's three lines
+	# hid Speichern and Teilen. Where the room between them and the buttons
+	# under it is short, the line says only its first part (what a finger
+	# does next, not the tip after its dot); where even that is too tall, a
+	# standing line steps aside (the buttons say what they do), and what
+	# was just said (a why, a Copied) lies under Fit for its moment.
+	var ceiling: float = _fit.position.y + _fit.size.y + p(MARGIN) if _fit != null else 0.0
+	var said: bool = Time.get_ticks_msec() < _said_until and words == _said and _hold == 0
+	var made: String = "%s|%s|%s|%s|%s" % [words, inner, foot, ceiling, said]
+	if made != _pill_made:
+		_pill_made = made
 		_pill_words.custom_minimum_size.x = inner
+		_pill_words.text = words
+		_pill_room = foot - _pill.get_combined_minimum_size().y >= ceiling
+		if not _pill_room and words.contains(" · "):
+			_pill_words.text = words.get_slice(" · ", 0)
+			_pill_room = foot - _pill.get_combined_minimum_size().y >= ceiling
 	var size_now: Vector2 = _pill.get_combined_minimum_size()
 	if _pill.size != size_now:
 		_pill.size = size_now
-	var at := Vector2((room.x - size_now.x) * 0.5,
-		room.y - p(_tray_tall) - p(MARGIN + 4.0) - p(BIG) - p(8.0) - size_now.y
-		- (p(ACT + MARGIN) if _acts_raised else 0.0))
+	var at := Vector2((room.x - size_now.x) * 0.5, maxf(foot - size_now.y, ceiling))
 	if _pill.position != at:
 		_pill.position = at
 	# Under a sheet of more, which has its own line, none.
-	var shown: bool = not words.is_empty() and not (_more != null and _more.covers(_pill.get_global_rect()
-		.get_center()))
+	var shown: bool = not words.is_empty() and (_pill_room or said) and not (_more != null
+		and _more.covers(_pill.get_global_rect().get_center()))
 	if _pill.visible != shown:
 		_pill.visible = shown
 
