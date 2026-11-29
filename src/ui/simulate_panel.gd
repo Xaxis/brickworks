@@ -366,6 +366,10 @@ func read_mechanism() -> Simulation:
 	WorkerTasks.collect(task)
 	library.end_reading(task)
 	still.free()
+	# Read with the version, kept and run here with the live library: a
+	# version kept past its reader holds what the library has let go of.
+	if made[0] != null:
+		(made[0] as Simulation).library = library
 	return await _held(made[0])
 
 
