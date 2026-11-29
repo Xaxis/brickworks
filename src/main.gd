@@ -569,6 +569,9 @@ var _simple: Control
 ## the timeline, open on a step ({} when it was not open), and where the
 ## notices strip stood in its column.
 var _simple_left: Dictionary = {}
+## The world's generation as Simple was gone into: another model opened in
+## Simple meanwhile is a later one ([method _frame_after_simple]).
+var _simple_gen: int = -1
 ## Every dialog and panel over the model sized and placed for a finger,
 ## where the phone's layout is (TouchSizing).
 var _touch: TouchSizing
@@ -1414,11 +1417,14 @@ func use_controls(layer: StringName) -> bool:
 		_simple.visible = true
 		_layer = layer
 		_properties_put_away(true)
+		_simple_gen = _world.generation()
 		_simple.call("entered")
 		_simple_over_example()
 	else:
 		_layer = layer
+		var aim_in_simple: String = _view_aim()
 		_simple.call("left")
+		_frame_after_simple(aim_in_simple)
 		_simple.visible = false
 		var middle: Control = _over_model.get_parent()
 		if _notices.get_parent() != middle:
@@ -1440,6 +1446,27 @@ func use_controls(layer: StringName) -> bool:
 	_show_notices()
 	_hover_again()
 	return true
+
+
+## Where the view is headed (CadCamera's targets): what leaving Simple may
+## put back.
+func _view_aim() -> String:
+	return str([_camera.get("_target_yaw"), _camera.get("_target_pitch"), _camera.get("_target_distance"),
+		_camera.get("_target_focus"), _camera.get("_target_frame")])
+
+
+## Full's view after Simple, where Simple put back a view of another model.
+## Simple keeps the view Full had on the way in and puts it back on the way
+## out when its own was not moved (SimpleLayer.left). A model opened in
+## Simple meanwhile is another one: the view put back was Full's of the model
+## before, the example car's, close enough on 346-2 that one window filled a
+## phone's view and its steps stayed there (APP_UX12, rough edge 13). That
+## model is framed whole here instead, as an open in Full frames it. A view
+## turned in Simple is the person's, and stays.
+func _frame_after_simple(aim_in_simple: String) -> void:
+	if _world.generation() == _simple_gen or _view_aim() == aim_in_simple:
+		return
+	_camera.frame(_built_bounds())
 
 
 ## Simple chosen over the example car of a first visit, untouched: the car
