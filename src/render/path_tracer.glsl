@@ -2097,6 +2097,19 @@ float floor_over(float amount) {
 }
 #endif
 
+// Where a point falls in the picture: across and up as fractions of the half
+// frame (across and up are the half frame at depth 1), so the picture is where
+// both lie within one; far outside when the point is behind the eye.
+vec2 in_frame(vec3 p) {
+	vec3 q = p - scene.origin.xyz;
+	float depth = -dot(q, scene.back.xyz);
+	if (depth <= 0.0) {
+		return vec2(1e9);
+	}
+	return vec2(dot(q, scene.across.xyz) / dot(scene.across.xyz, scene.across.xyz),
+		dot(q, scene.up.xyz) / dot(scene.up.xyz, scene.up.xyz)) / depth;
+}
+
 void main() {
 	ivec2 pixel = ivec2(gl_LaunchIDEXT.x, gl_LaunchIDEXT.y + pass.row);
 	vec2 size = scene.size.xy;
@@ -2129,17 +2142,36 @@ void main() {
 		vec3 radiance = vec3(0.0);
 		vec3 carried = vec3(1.0);
 		float covered = 0.0;
-		// How the path left its last surface: the chance of that bounce,
-		// and that surface's facing, for weighing the sky it finds; and
-		// whether it has gone only straight on from the eye.
-		float last_pdf = 0.0;
-		vec3 last_n = vec3(0.0, 1.0, 0.0);
-		bool sharp = true;
+		// Where this sample stands among its pixel's for taking the paper a
+		// clear face mirrors (photoreal39, below): spread evenly over them, so
+		// the share that takes it is the face's own to within a sample.
+		float paper_pick = fract(float(sample_index) * 0.618034
+			+ float(pcg(uint(pixel.y) * 40503u ^ pcg(uint(pixel.x) * 15485863u + pass.seed)) >> 8)
+			* (1.0 / 16777216.0));
+		// How the sky the path finds is weighed: against the bounce that
+		// left its last surface, by the chance of that bounce and of the
+		// light's own pick of the way it left by (balance()), and 1 while
+		// nothing has been bounced. The way it left by, not the way it meets
+		// the sky: a clear part on the way bends it, and direct() took the
+		// light of the way it left by (photoreal38). Weighed at the bounce,
+		// so one number goes on round the loop, not the bounce's chance, its
+		// way and its facing: those seven, live across every trace the
+		// catcher and direct() make, were what the double count's fix cost
+		// the card in spilled registers (photoreal41).
+		float last_weight = 1.0;
+#ifdef MARKS
+		// Whether that surface was a staged table, whose source direct()
+		// takes alone (a clear part met since is no table).
+		bool left_table = false;
+#endif
 		bool straight = true;
 		// Inside clear plastic (the product look bends the path at each of
-		// its surfaces): which way the next surface bends it.
+		// its surfaces): which way the next surface bends it, and the part
+		// it went in at, whose colour says how much the plastic absorbs
+		// (absorbed(), worked out where it is used: one number round the
+		// loop, not three).
 		bool inside = false;
-		vec3 absorb = vec3(0.0);
+		uint absorb_of = 0u;
 		int bounces = 0;
 		vec4 first = vec4(0.0, 0.0, 0.0, 4.0);
 		bool met = false;
@@ -2176,13 +2208,12 @@ void main() {
 					// What is behind everything, as the eye sees it.
 					radiance += carried * scene.background.rgb;
 				} else {
-					float weight = sharp ? 1.0 : balance(last_pdf, lit_pdf(way, last_n));
 #ifdef MARKS
 					// Off a table, the source was taken by direct() alone.
-					radiance += carried * (on_table && source_share() > 0.0 ? sky_light(way) : lit_from(way))
-						* weight;
+					radiance += carried * (left_table && source_share() > 0.0 ? sky_light(way) : lit_from(way))
+						* last_weight;
 #else
-					radiance += carried * lit_from(way) * weight;
+					radiance += carried * lit_from(way) * last_weight;
 #endif
 				}
 				break;
@@ -2193,7 +2224,7 @@ void main() {
 #endif
 			if (inside) {
 				// Through the clear plastic it went in at.
-				carried *= exp(-absorb * hit.t);
+				carried *= exp(-absorbed(instances[absorb_of].colour.rgb) * hit.t);
 			}
 			vec3 at = from + way * hit.t;
 			vec3 v = -way;
@@ -2263,10 +2294,69 @@ void main() {
 				// overwrites the payload with whatever it meets (photoreal33: the
 				// scratches below were read at that part's place, not the glass's).
 				vec3 glass_local = hit.local;
-				if (!inside && !trace(at + ng * 0.02, mirrored, 1e7, lit_mask(mirrored),
-						gl_RayFlagsOpaqueEXT)) {
+				if (!inside) {
+					absorb_of = hit.instance;
+				}
+				// How much more the path going on through carries, for the
+				// samples that took the paper it mirrors instead (below).
+				float through = 1.0;
+				// Whether the mirrored way finds the room: nothing at all, or the
+				// floor past the picture's edge (below).
+				bool room = !inside && !trace(at + ng * 0.02, mirrored, 1e7, lit_mask(mirrored),
+					gl_RayFlagsOpaqueEXT);
+				bool paper = !room && straight && !inside && scene.look.w > 0.5
+					&& instances[hit.instance].info.y == KIND_SWEEP;
+				if (paper) {
+					// Only where the photographs show paper (photoreal40): the
+					// floor the picture itself shows, and the sweep's rise behind
+					// the model up to the picture's top edge, which a set's
+					// windscreen and canopies mirror as a veil. Past the picture's
+					// edge the floor is the room's: a clear brick's rim mirrors
+					// the floor beside and behind it, and its face the floor
+					// towards the camera, and in the photograph both are dark.
+					// Above the picture the rise is the room's too: a stud's top
+					// mirrors the wall high above it, and in the photographs a
+					// trans-yellow stud is lemon, not the cream the paper made it.
+					vec3 met = at + ng * 0.02 + mirrored * hit.t;
+					vec2 seen = in_frame(met);
+					paper = seen.y <= 1.0 && (met.y - scene.sweep_origin.y >= 0.5
+						|| abs(seen.x) <= 1.0 && seen.y >= -1.0);
+					room = !paper;
+				}
+				if (room) {
 					radiance += carried * f * lit_from(mirrored);
 				}
+				if (paper) {
+					// The backdrop's paper, mirrored. In the set photographs what
+					// is behind a windscreen or a canopy lies under a veil: its
+					// darkest is 0.21 to 0.43 lighter (Oklab L) than a black part
+					// in the open, the white paper mirrored in the glass. Where the
+					// mirrored way met the paper the face mirrored nothing, so a
+					// cockpit was as dark as a tyre. A share of the samples as
+					// large as the face's reflectance turn down the mirrored way
+					// instead of going on through, and the eye's own shadow
+					// catcher draws the paper they find, its shadows and all, as
+					// it draws the paper seen straight on; the rest go on through,
+					// weighed up by as much. Drawn here at once, from the catcher's
+					// own estimators beside the path going on, the paper cost the
+					// card twice the registers it spilled and Best a third longer
+					// (photoreal39; photoreal38: a second copy of the catcher made
+					// it a quarter slower and the page's first compile two and a
+					// half times as long). The eye's paths alone, at every outer
+					// face: with the eye's first face alone, a clear brick's inner
+					// faces seen through its own wall stayed dark against the paper
+					// its outer faces mirror. A mirrored part still mirrors nothing.
+					float share = min(f, 0.9);
+					if (paper_pick < share) {
+						carried *= f / share;
+						from = at + ng * 0.02;
+						way = mirrored;
+						continue;
+					}
+					through = 1.0 / (1.0 - share);
+					paper_pick = (paper_pick - share) / (1.0 - share);
+				}
+				carried *= through;
 				if (scene.look.x > 0.5 && !inside && scene.wear.x > 0.0) {
 					// A handled clear part (photoreal4): fine scratches in its skin
 					// scatter some of the light that falls on it, each part's
@@ -2305,9 +2395,6 @@ void main() {
 				carried *= (scene.look.x > 0.5 ? vec3(1.0) : tint) * (1.0 - f);
 				from = at - ng * 0.02;
 				if (scene.look.x > 0.5) {
-					if (!inside) {
-						absorb = absorbed(thing.colour.rgb);
-					}
 					// Polycarbonate (index about 1.585) bends the path going in
 					// and back coming out, so what is behind a clear part is
 					// seen through it displaced and its walls fold the light, as
@@ -2325,7 +2412,12 @@ void main() {
 				if (straight) {
 					covered = max(covered, 1.0 - min(tint.r, min(tint.g, tint.b)) * (1.0 - covered));
 				}
-				sharp = true;
+				// Light found past a clear part after a bounce is weighed as any
+				// the bounce finds (photoreal38): direct() at the surface it left
+				// took the same light through the part (through_masked), weighed
+				// against this way. Weighed at 1 again here, it was added at full
+				// weight, and what stands under a windscreen or behind a clear
+				// part was lit by the sky and the tent nearly twice.
 				continue;
 			}
 #ifdef PHOTO
@@ -2382,7 +2474,7 @@ void main() {
 					from = at + ng * 0.02;
 					way = mirrored;
 					straight = false;
-					sharp = true;
+					last_weight = 1.0;
 					continue;
 				}
 #endif
@@ -2428,9 +2520,10 @@ void main() {
 				break;
 			}
 			carried *= f / pdf;
-			last_pdf = pdf;
-			last_n = n;
-			sharp = false;
+			last_weight = balance(pdf, lit_pdf(l, n));
+#ifdef MARKS
+			left_table = on_table;
+#endif
 			bounces++;
 			if (bounces > 2) {
 				float keep = clamp(max(carried.r, max(carried.g, carried.b)), 0.05, 0.95);

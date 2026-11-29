@@ -340,7 +340,8 @@ static var _hinges: Dictionary = {}
 ## reads, and 60596's holes as rounds 5 across that nothing of a door fits,
 ## so a door held over its frame stood beside it or on its studs, wherever
 ## it was pointed (walk180). Along its line as far as the part reaches
-## either way, which is where it is aimed at. [] for a part with no shape,
+## either way, or halfway to the next half on that line, which is where it
+## is aimed at. [] for a part with no shape,
 ## or none yet in a browser: its parts down are measured again when it
 ## comes (Builder._on_exact_fetched). Main thread, as Exact.shape_for is.
 static func hinges_of(library: PartLibrary, part_id: String) -> Array:
@@ -368,6 +369,19 @@ static func hinges_of(library: PartLibrary, part_id: String) -> Array:
 		end.pol = shape.pol[k]
 		end.box = box
 		out.append(end)
+	# Two halves on one line each own their half of it. 6157's two wheel pins
+	# are labelled hinges at x = -32 and 32, and each reached 76 either way:
+	# the left one was as near a line through the right one as the right one
+	# was, so a rim aimed at the right pin went on the left, where a rim
+	# already was, red however it was turned (offgrid).
+	for end: End in out:
+		for other: End in out:
+			if other == end or absf(end.axis.dot(other.axis)) < 0.999:
+				continue
+			var apart: Vector3 = other.at - end.at
+			var along: float = apart.dot(end.axis)
+			if absf(along) >= 1.0 and (apart - end.axis * along).length() <= 1.0:
+				end.reach = maxf(minf(end.reach, absf(along) * 0.5), 1.0)
 	_ends_lock.lock()
 	_hinges[shape.id] = out
 	_ends_lock.unlock()

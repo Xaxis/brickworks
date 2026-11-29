@@ -113,7 +113,21 @@ const WEIGHT_IN := 2.0
 ## A 2x4 brick, for saying a weight in bricks (BrickLink, 2026-10-13).
 const BRICK_GRAMS := 2.32
 
-var library: PartLibrary
+## The part library: read on a worker, the version that work reads
+## (PartLibrary.here). A drag's judge, prepared ahead on a worker, is held
+## with the live library, so no version is kept past its reader
+## (GrabDrag._adopt).
+var library: PartLibrary:
+	get:
+		# A version given (the reading's own) is read as it is, and so is the
+		# library on the main thread: no look-up at each part read.
+		if _part_library == null or _part_library._live != null \
+				or OS.get_thread_caller_id() == OS.get_main_thread_id():
+			return _part_library
+		return PartLibrary.here(_part_library)
+	set(value):
+		_part_library = value
+var _part_library: PartLibrary
 var lattice: BrickLattice
 ## Bricks that are the floor and not the model: the baseplate under it.
 var floor_ids: Dictionary = {}

@@ -2228,11 +2228,18 @@ func _adopt(read: Array, revision: int) -> void:
 	ready_ms = int(read[3]) if read.size() > 3 else 0
 	ready_took = read[4] if read.size() > 4 else {}
 	_hose_fits = read[5] if read.size() > 5 else {}
+	# Read off copies and a version of the library on a worker; held with the
+	# live ones. The version kept past its reader held the search index it
+	# began with, and every index let go of after it waited behind it, ~23 MB
+	# each (librev N1, 2026-11-29); a worker reading these after reads the
+	# version it is bound to (PartLibrary.here).
 	if _bodies != null:
 		_bodies.world = world
+		_bodies.library = library
 		_bodies.lattice = builder.lattice
 		_bodies.revision = revision
 	if _judge != null:
+		_judge.library = library
 		_judge.lattice = builder.lattice
 	_judge_revision = revision
 	WorkerTasks.let_go(replaced)

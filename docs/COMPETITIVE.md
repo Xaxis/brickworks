@@ -4,12 +4,19 @@ The CAD and the community as one loop, graded step by step, with the units that 
 
 ## The scorecard
 
-Kept current by each round of the app's plan. **Round eleven, 20 November
-2026** (uxplan11, [APP_UX11.md](APP_UX11.md)): Brickworks as live on
-brickworks.diy (rel-m316, `7f25aa4bf`) and on `pre261` (`0009db19e`), against
-each tool's latest version as its own pages gave it that day.
+Kept current by each round of the app's plan. **Round twelve, 29 November
+2026** (uxplan12, [APP_UX12.md](APP_UX12.md)): Brickworks as live on
+brickworks.diy (rel-m363, `5cc4e4ef3`) and on `pre261` (`1a3a1c055`), against
+each tool's latest version as its own pages gave it that day. Round eleven's
+(20 November, rel-m316) is in [APP_UX11.md](APP_UX11.md) and this file's
+history.
 
-**98 cells: Brickworks ahead in 78, level in 11, behind in 9.**
+**98 cells: Brickworks ahead in 79, level in 10, behind in 9.** Two cells
+moved: Render against Kinebrick Studio went from behind to ahead (the camera
+keyed on the timeline is live here since rel-m318), and Parts against
+StudWorx went from level to behind (LDraw put out 250 new parts on
+29 November, after 129 on 2026-10's; StudWorx fetches them, Brickworks has
+neither update).
 
 How a cell is judged, for the tool in its column:
 - **ahead:** Brickworks does what the tool does in that row, and more;
@@ -18,59 +25,93 @@ How a cell is judged, for the tool in its column:
   Brickworks does not, whatever else Brickworks does there. A missing feature
   is counted once, in the row it belongs to.
 
-| | Brickworks | Studio 2.26.10_1 (27 Oct) | Mecabricks | LeoCAD 26.09 (+ 19 Nov build) | LDCad 1.7 b2b | StudWorx 2026-11-19 | **new:** Kinebrick Studio 0.3.0 (20 Nov) | phone builders: Brick Creator 3D 1.1.1, Tumbly Blocks, Stackable Studio |
+| | Brickworks | Studio 2.26.10_1 (27 Oct) | Mecabricks | LeoCAD 26.09 (+ 29 Nov test build) | LDCad 1.7 b2b | StudWorx 2026-11-27 | Kinebrick Studio 0.6.0 (28 Nov) | phone builders: Brick Creator 3D 1.1.2, Tumbly 1.0.12, Stackable Studio 1.4.0 |
 |---|---|---|---|---|---|---|---|---|
-| **Parts** | 29,668: LDraw's official to 2026-09 and its unofficial of 23 Oct; bricks, plates, slopes and Technic bricks made at any size; prints, stickers; Studio's `bl_` parts read from the file [parts] [elements] | ahead: no new parts since 2.26.4 (Apr); custom parts need PartDesigner [sc-st-rel] [sc-st-pd] | ahead: its own library; 2.0 unreleased since 2023 [sc-mb] | level: the same LDraw, 2026-10's 129 parts official there; makes none [sc-lc] [sc-ldraw] | ahead: LDraw; flexible parts by template only [sc-ld] | level: fetches the official library at first start; renumbered parts swapped in a click, as movedparts does here [sc-sw] | ahead: LDraw parts; makes none [sc-kb] | ahead: 3,700 parts at most [sc-bc3d] |
-| **Building** | a 2 LDU lattice, collision always exact; studs, pins, axles, bars, clips, hinges, track ends and 1,109 of 1,109 ball joints seated; a part seats by the joint it was picked up by; connection points shown [building] [geometry] | level: snaps and turns to fit, a Connect tool, collision optional [sc-st-snap] | ahead: snap by hand, no collision [sc-mb] | ahead: studs snap only in a test build; no collision [sc-lc] | ahead: basic snapping; no collision [sc-ld] | ahead: snaps by LDCad's library and lays track; no collision or load check [sc-sw] | level: a part turns up to 45° to seat, gears mesh as they snap, hoses settle; no collision found [sc-kb] | ahead: tap to place on a grid [sc-bc3d] |
-| **Sub-models** | Ctrl+G, a tree, nested `.mpd`; Find and Replace into every one; each saved as its own file; one model put into another [building] [model-io] | level: linked copies [sc-st-sub] | ahead: groups only [sc-mb] | level: in place, files merged [sc-lc] | level: full MPD, nested editing [sc-ld] | level: in place, 40 a file, each exported [sc-sw] | ahead: none found | ahead: none |
-| **Steps and booklet** | worked out, or the file's own kept; steps moved, merged, split, named and found by part (72 ms); every page laid out by hand on rulers and guides; new parts outlined; callouts; "from drawer 3"; PDF and PNG [view] | level: Step Editor, Page Layout, BOM pages, PDF and PNG [sc-st-im] | ahead: no instructions [sc-mb] | ahead: a timeline, print and HTML; no page layout [sc-lc] | ahead: stepping only [sc-ld] | **behind:** an element inspector that shows each item's space around and inside, a page locked or frozen against changes made to all pages, the new parts' outline 1 to 72 wide, the booklet as HTML pages [sc-sw] | ahead: none found | **behind:** Tumbly has "a voice [that] reads every step" [sc-tumbly] |
-| **Render** | Best path traced in the app; HDRIs, lamps, depth of field, 4K; a turntable; the model built up as a video [view] | level: Eyesight path tracer, POV-Ray, build and turntable videos [sc-st-render] | level: a render farm (offline again 30 Jun) and a Blender add-on [sc-mb] | ahead: POV-Ray or Blender, outside the app [sc-lc] | ahead: OpenGL pictures, POV-Ray [sc-ld] | ahead: POV-Ray with LGEO or Blender, outside the app [sc-sw] | **behind:** a camera track on the timeline (camerakeys, in its fix) [sc-kb] | ahead: a build animation |
-| **Motion and Simulate** | Pose with hinges, ball joints and locks; Motions keyed and played; Simulate: gears, motors to their stall, hub programs; Lift and Swing; 391 of 1,224 real sets' functions work [view] [KINEFUNCS.md](KINEFUNCS.md) | ahead: minifigure posing only [sc-st-pose] | ahead: an animation editor, no physics [sc-mb] | ahead: keyframes [sc-lc] | ahead: script animation [sc-ld] | ahead: joints with a lock, named poses, a GIF; nothing simulated [sc-sw] | **behind:** gravity, friction and contact; cams, Geneva drives, ratchets, clutches, CV joints; Kinebrick works 701 of 1,226 functions [sc-kb] | ahead: none |
-| **Technic** | pins, axles, gears turning together, SPIKE and Powered Up motors to their stall, hub programs, rubber bands round pulleys, springs and shocks, hoses and flex axles by their ends [geometry] | ahead: flexible hoses; no motors [sc-st-snap] | ahead: gear parts [sc-mb] | ahead: Flex-System hoses [sc-lc] | ahead: springs, hoses and bands as here; nothing turns [sc-ld] | ahead: hoses that keep their length; nothing turns [sc-sw] | **behind:** pneumatics and chains that run; PF, 9V and Powered Up cables to battery boxes; Pybricks programs [sc-kb] | ahead: none |
-| **The collection** | sets by number, Built leaving the counts; loose parts; from Rebrickable or a BrickLink XML; What can I build? over every set; what is left at each step; Use what I own; where each part is kept; a wanted list; no prices [collection] | **behind:** Price Guide prices, a wanted list uploaded in a click; BrickLink offline since 19 Nov [sc-st-coll] [sc-bl] | ahead: none [sc-mb] | ahead: a set's inventory, an XML [sc-lc] | ahead: none [sc-ld] | ahead: a set from Rebrickable, an XML [sc-sw] | ahead: none | **behind:** a pile scanned by the camera into what you own (Stackable, Tumbly) [sc-stackable] [sc-tumbly] |
-| **Sharing** | a gallery with likes, comments, remixes, lists and block; links that keep their versions and say what changed; an embed; a viewer with steps [web] | ahead: a gallery, no embed [sc-st-gal] | ahead: a library with likes, comments and an embed [sc-mb] | ahead: by file | ahead: by file | ahead: by file | ahead: none | ahead: Brick Creator 3D's gallery with report and block, each here too [sc-bc3d] |
+| **Parts** | 29,668: LDraw's official to 2026-09 and its unofficial of 23 Oct, **two updates behind** (2026-10's 129 new parts and 2026-11's 250 are not in); bricks, plates, slopes and Technic bricks made at any size; your own moulds kept by name; prints, stickers; Studio's `bl_` parts read from the file [parts] [elements] | ahead: no new parts since 2.26.4 (Apr); custom parts need PartDesigner [sc-st-rel] [sc-st-pd] | ahead: its own library; 2.0 unreleased since 2023, still asked after on 27 Nov [sc-mb] | level: the same LDraw, so 2026-11's parts once a person downloads and installs it by hand (StudWorx fetches it itself); makes none [sc-lc] [sc-ldraw] | ahead: LDraw; flexible parts by template only [sc-ld] | **behind:** fetches the official library at its first start, so its builders have 2026-10's and 2026-11's 379 new parts [sc-sw] [sc-ldraw] | ahead: LDraw parts; makes none [sc-kb] | ahead: 3,700 parts at most; 11 more in 1.1.1 [sc-bc3d] |
+| **Building** | a 2 LDU lattice, collision always exact; studs, pins, axles, bars, clips, hinges, track ends and 1,109 of 1,109 ball joints seated; a part seats by the joint it was picked up by; a wheel aimed at a pin goes on that pin; Connect keeps an axle's end; a paste lands exactly; connection points shown [building] [geometry] | level: snaps and turns to fit, a Connect tool, collision optional [sc-st-snap] | ahead: snap by hand, no collision [sc-mb] | ahead: studs snap and connection data are kept only in the 29 Nov test build; no collision [sc-lc] | ahead: basic snapping; no collision [sc-ld] | ahead: snaps by LDCad's library and lays track; no collision or load check [sc-sw] | level: a part turns up to 45° to seat and now lines up square with the part it joins (0.6.0), gears mesh as they snap, hoses settle; no collision found [sc-kb] | ahead: tap to place on a grid [sc-bc3d] |
+| **Sub-models** | Ctrl+G, a tree, nested `.mpd`; Find and Replace into every one; each saved as its own file; one model put into another; a section taken out keeps saves and copies right [building] [model-io] | level: linked copies [sc-st-sub] | ahead: groups only [sc-mb] | level: in place, files merged [sc-lc] | level: full MPD, nested editing [sc-ld] | level: in place, 40 a file, each exported [sc-sw] | ahead: Freeze model writes a new sub-model, and an agent can make one (0.6.0); no tree or nesting found [sc-kb] | ahead: none |
+| **Steps and booklet** | worked out, or the file's own kept; steps moved, merged, split, named and found by part (72 ms); a step's own view; every page laid out by hand on rulers and guides, with an inspector; a page locked or frozen; a cover, a header and footer, and a style kept for other booklets; new parts outlined at any width; callouts; "Where does this part go?" from a photo; PDF, PNG and a web page [view] | level: Step Editor, Page Layout, BOM pages, PDF and PNG [sc-st-im] | ahead: no instructions [sc-mb] | ahead: a timeline, print and HTML; no page layout [sc-lc] | ahead: stepping only [sc-ld] | **behind**, narrower: what 11-19 added is here now; since 27 Nov, part counts on the cover, the parts list and every step, a sub-model's finished picture where it begins, a watermark, fields filled from the model (%title, %version), pointers drawn L, Z or U or as a wedge, a reserved parts area [sc-sw] | ahead: none found | **behind:** Tumbly's "voice reads every step", and its page now says "the camera checks each step" [sc-tumbly] |
+| **Render** | Best path traced in the app and in the browser; stud logos, played-with plastic, product light on paper, round parts shaded round; HDRIs, lamps, depth of field, 4K; a turntable; the model built up as a video; a camera flown by a motion's keys [view] [RENDERING.md](RENDERING.md) | level: Eyesight path tracer, POV-Ray, build and turntable videos [sc-st-render] | level: a render farm (offline since 30 Jun) and a Blender add-on [sc-mb] | ahead: POV-Ray or Blender, outside the app [sc-lc] | ahead: OpenGL pictures, POV-Ray [sc-ld] | ahead: POV-Ray with LGEO or Blender, outside the app; a turntable at one distance (27 Nov) [sc-sw] | ahead (was behind): its camera track on the timeline is matched here since rel-m318; an agent can make a finished render (0.6.0); no path tracer found [sc-kb] | ahead: a build animation |
+| **Motion and Simulate** | Pose with hinges, ball joints and locks; Motions keyed and played; Simulate: gears, motors to their stall, hub programs; Lift and Swing; 391 of 1,224 real sets' functions work [view] [KINEFUNCS.md](KINEFUNCS.md) | ahead: minifigure posing only [sc-st-pose] | ahead: an animation editor, no physics [sc-mb] | ahead: keyframes [sc-lc] | ahead: script animation [sc-ld] | ahead: joints with a lock, named poses, a GIF; nothing simulated [sc-sw] | **behind**, wider: gravity, friction and contact; cams, Geneva drives, ratchets, clutches, CV joints; since 22 Nov balls run through Great Ball Contraption modules, Make it move, chain cams; 693 of 1,223 real sets' functions working on its status page (a recount, 22 Nov) [sc-kb] | ahead: none |
+| **Technic** | pins, axles, gears turning together, SPIKE and Powered Up motors to their stall, hub programs; PF, Powered Up and 9 V cables laid by their ends, a motor running only when wired; rubber bands round pulleys, springs and shocks, hoses and flex axles by their ends [geometry] | ahead: flexible hoses; no motors [sc-st-snap] | ahead: gear parts [sc-mb] | ahead: Flex-System hoses [sc-lc] | ahead: springs, hoses and bands as here; nothing turns [sc-ld] | ahead: hoses that keep their length; nothing turns [sc-sw] | **behind:** pneumatics and chains that run; Pybricks programs on hubs, every Pybricks device since 0.6.0, and PF motors driven over infrared [sc-kb] | ahead: none |
+| **The collection** | sets by number, Built leaving the counts; loose parts; from Rebrickable or a BrickLink XML; What can I build? over every set; what is left at each step; Use what I own; where each part is kept; a wanted list; no prices [collection] | **behind:** Price Guide prices, a wanted list uploaded in a click; BrickLink back online since 26 Nov [sc-st-coll] [sc-bl] | ahead: none [sc-mb] | ahead: a set's inventory, an XML [sc-lc] | ahead: none [sc-ld] | ahead: a set from Rebrickable, an XML [sc-sw] | ahead: none | **behind:** a pile scanned by the camera into what you own (Stackable, Tumbly); Stackable 1.4.0's chat offers a build it can make when it can't make the one asked [sc-stackable] [sc-tumbly] |
+| **Sharing** | the home is the builders' feed; a gallery with likes, comments on parts, remixes, alternate builds, lists and block; Talk, a forum with pages, unread and answers; challenges in rounds with a fan vote; Ask the builders at a step; Show your build; links that keep their versions and say what changed; an embed; a viewer with steps [web] | ahead: a gallery, no embed [sc-st-gal] | ahead: a library with likes, comments and an embed [sc-mb] | ahead: by file | ahead: by file | ahead: by file | ahead: none | ahead: Brick Creator 3D's gallery with report and block, each here too [sc-bc3d] |
 | **Working together** | one model edited live by a link, in browsers and the desktop, each with their own undo; point at a part; locks held [together] | ahead: Build Together, desktop only [sc-st-bt] | ahead: none | ahead: none | ahead: none | ahead: none | ahead: none | ahead: none |
-| **Phones** | a layout for a finger; two fingers undo, three redo, a double tap turns; WebKit as an iPhone 13: first visit 20.3 s, a return 15.3 s, Wasm 432 MB at its height (this round's run) | ahead: Windows and Mac only [sc-st-intro] | ahead: browser, no phone layout [sc-mb] | ahead: no app [sc-lc] | ahead: none | ahead: none | ahead: desktop only [sc-kb] | **behind:** native apps that open at once, within an iPhone's memory [sc-bc3d] [sc-tumbly] |
-| **Files in and out** | in: ldr/mpd, io (locked too), lxf; OBJ, STL, glTF and more to Brickify. Out: ldr/mpd, io, glTF/GLB, OBJ, STL, 3MF, a BrickLink XML, a Rebrickable CSV, PDF [model-io] | **behind:** its `.io` opens in Studio; Brickworks' has never been seen to; it writes LXFML and COLLADA [sc-st-export] | ahead: no LDraw out [sc-mb] | ahead: OBJ, 3DS, COLLADA, HTML out [sc-lc] | ahead: POV-Ray out [sc-ld] | ahead: COLLADA, KMZ, POV-Ray, HTML out [sc-sw] | ahead: clean LDraw out [sc-kb] | ahead: an LDraw and a print file [sc-tumbly] |
-| **Speed on big models** | 200,000 bricks in 14 draw calls at 131 fps (M3 Max); Orthanc's 9,429 parts and 10179 open in a browser; their parts lists in 100 ms or less [view] | ahead: no figures; collision "can take a lot of resources" [sc-st-snap] | ahead: "workshop is broken … cannot save" (9 Nov) [sc-mb] | ahead: "optimized for large models", 4,000 parts shown [sc-lc] | ahead: threaded loading, no figures [sc-ld] | ahead: far parts drawn simpler, no figures [sc-sw] | ahead: none published | ahead: small builds |
-| **The AI** | the person's own Claude designs from a sentence or picture and edits the open model, 80 tools by connector or MCP, every brick checked; won 24% against the real sets on 44 held-out subjects (16 Nov) [assistant] [mcp] [DESIGN_SCORES.md](DESIGN_SCORES.md) | ahead: none; Sculpture and Mosaic are rules [sc-st-sculpt] | ahead: none | ahead: none | ahead: none | ahead: none | ahead: an agent can look at the model and set it up [sc-kb] | ahead: kits from a scanned pile, counted under the collection [sc-tumbly] [sc-stackable] |
+| **Phones** | Simple mode, with its own Save, Share and plate; a step bar of five; 44 px targets; two fingers undo, three redo. **An iPhone crashed loading the studio (the owner, 29 Nov):** WebKit as an iPhone 13 holds 1.5 to 1.8 GB at its peak, where iOS ends a tab past about 1.4 GB; no threads on phones since 29 Nov 08:56Z (1,515 MB, Wasm 360 MB); a first visit 23 to 28 s at a load of 89 to 112 [iphonecrash] | ahead: Windows and Mac only [sc-st-intro] | ahead: browser, no phone layout [sc-mb] | ahead: no app [sc-lc] | ahead: none | ahead: none | ahead: desktop only [sc-kb] | **behind:** native apps that open at once, within an iPhone's memory [sc-bc3d] [sc-tumbly] |
+| **Files in and out** | in: ldr/mpd, io (locked too), lxf; OBJ, STL, glTF and more to Brickify. Out: ldr/mpd, io, glTF/GLB, OBJ, STL, 3MF, a BrickLink XML, a Rebrickable CSV, PDF; a save keeps every line it did not change [model-io] | **behind:** its `.io` opens in Studio; Brickworks' writer for Studio is parked (the owner's choice); it writes LXFML and COLLADA [sc-st-export] | ahead: no LDraw out [sc-mb] | ahead: OBJ, 3DS, COLLADA, HTML out [sc-lc] | ahead: POV-Ray out [sc-ld] | ahead: COLLADA, KMZ, POV-Ray, HTML out; a model spins in the file manager on hover (27 Nov) [sc-sw] | ahead: clean LDraw out [sc-kb] | ahead: an LDraw and a print file [sc-tumbly] |
+| **Speed on big models** | 200,000 bricks in 14 draw calls at 131 fps (M3 Max); Orthanc's 9,429 parts and 10179 open in a browser without a stall; a click answers in 8 to 16 ms; Orthanc's first Save's worst frame 14.6 ms [view] | ahead: no figures; collision "can take a lot of resources" [sc-st-snap] | ahead: "Not able to load my larger models", raised again 24 Nov [sc-mb] | ahead: "optimized for large models", 4,000 parts shown [sc-lc] | ahead: threaded loading, no figures [sc-ld] | ahead: far parts drawn simpler, no figures [sc-sw] | ahead: none published | ahead: small builds |
+| **The AI** | the person's own Claude designs from a sentence or picture and edits the open model, 80 tools by connector or MCP, every brick checked; its first build checked against the subject's named features; round fifty +121 ELO over a kept base on 24 held-out subjects (28 Nov) [assistant] [mcp] [DESIGN_SCORES.md](DESIGN_SCORES.md) | ahead: none; Sculpture and Mosaic are rules [sc-st-sculpt] | ahead: none | ahead: none | ahead: none | ahead: none | ahead: an agent over MCP can open and save, select, set the camera, fit cables, write hub programs, run balls and render (0.6.0); none designs from a sentence [sc-kb] | ahead: kits from a scanned pile, counted under the collection; Tumbly takes a spoken request [sc-tumbly] [sc-stackable] |
 
-**The nine behinds, worst first** (by how many builders meet them):
-1. **Phones against the native phone builders.** A first visit is 20.3 s
-   and a return 15.3 s on an iPhone's engine, and the Wasm memory reaches
-   432 MB where an iPhone reliably gives about 300. Brick Creator 3D,
-   Tumbly and Stackable open at once (**webstart13**).
-2. **Motion and Technic against Kinebrick Studio 0.3.0.** It added gravity,
-   friction and contact, pneumatics, chains, wired electrics and Pybricks
-   on 20 November, and Kinebrick works 701 of 1,226 real sets' functions,
-   Simulate 391 (two cells; the functions are **kinefuncs2**, the owner's
-   choice; the cables are **wires**).
-3. **Files against Studio:** Brickworks' `.io` has never been seen opening
-   in Studio, the community's own format (**studioio**).
-4. **The booklet against StudWorx:** an element inspector, a page locked
-   or frozen, the outline's width and HTML pages (**pagetools**); the
-   rulers and guides Brickworks has.
-5. **The collection against Studio:** prices and a wanted list uploaded in a
-   click. Not planned: they need BrickLink's API keys under its terms,
-   which are the owner's, and BrickLink has been offline since 19 November.
-6. **The collection against the phone builders:** a pile scanned into what
+**The nine behinds, worst first** (by how many builders meet them; each
+unit is round twelve's, [APP_UX12.md](APP_UX12.md)):
+1. **Phones against the native phone builders.** An iPhone crashed loading
+   the studio on 29 November. iOS ends a tab for memory, and WebKit as an
+   iPhone 13 holds 1.5 to 1.8 GB at its peak where iOS allows about 1.4;
+   no release since rel-m313 has been under it. Brick Creator 3D, Tumbly
+   and Stackable open at once (**iphonemem**, running; **phonefit** after).
+2. **Motion and Technic against Kinebrick Studio**, wider this week. Three
+   releases in six days (0.4.0, 0.5.0, 0.6.0) added balls through Great Ball
+   Contraption modules, Make it move, chain cams, every Pybricks device and
+   PF motors over infrared, on top of 0.3.0's gravity, contact, pneumatics
+   and chains. It counts 693 of 1,223 real sets' functions working, Simulate
+   391 (two cells; the functions are kinefuncs2, still the owner's choice;
+   Pybricks is parked).
+3. **Parts against StudWorx:** LDraw's 2026-10 and 2026-11 updates, 379 new
+   parts, are in every tool that reads the official library; Brickworks'
+   catalogue stops at 2026-09 (**ldrawnew**).
+4. **The booklet against StudWorx**, narrower: StudWorx 2026-11-19's four
+   tools are here now (pagetools); its 27 November release adds part counts
+   on every step, a sub-model's finished picture, a watermark, fields from
+   the model and pointer shapes (**pagetools2**).
+5. **Files against Studio:** an `.io` that opens in Studio. The writer is
+   parked after its eighth review (the owner's choice).
+6. **The collection against Studio:** prices and a wanted list uploaded in a
+   click. Not planned: they need BrickLink's API keys under its terms, the
+   owner's. BrickLink is back online since 26 November.
+7. **The collection against the phone builders:** a pile scanned into what
    you own (**pilescan**, measured first).
-7. **The booklet against Tumbly:** every step read aloud (**smalls13**).
-8. **Render against Kinebrick Studio:** a camera keyed on the timeline
-   (**camerakeys**, in its fix now).
+8. **The booklet against Tumbly:** every step read aloud (**readaloud**).
 
-**Since round ten's survey:** Kinebrick Studio 0.3.0 is new (20 November,
-the largest change in the field this week); StudWorx 2026-11-19 added a joint
-overview and a picture that plays the joints' motion; BrickLink went offline
-again on 19 November. Studio, Mecabricks, LeoCAD, LDCad, BrickAgent and
-BrickBench did not change. BrickBench's leaders are GPT-6 Astra (ELO 1297),
-GPT-6.1 Sol (1293) and Claude Opus 5.5 (1249); Brickworks is not entered (the
-owner's).
+**Since round eleven's survey (20 November):**
+- **Kinebrick Studio** shipped 0.4.0 (22 Nov), 0.5.0 (25 Nov) and 0.6.0
+  (28 Nov), the largest change in the field again (above).
+- **LDraw** put out Update 2026-11 on 29 November: 250 new parts, 93
+  subparts, 20 primitives [sc-ldraw].
+- **StudWorx 2026-11-27** keeps one release; its SITE.md adds the booklet
+  tools above, a turntable at one distance, and models that spin in a file
+  manager.
+- **BrickLink** is back online (the Wayback Machine has it back on 26 Nov
+  20:03 EST); Studio itself is still 2.26.10_1.
+- **LeoCAD**'s commits since 20 November read its parts' connection data
+  in a compact form (20 Nov) and give printed parts their plain part's
+  connections (23 Nov); stud snapping is still in the continuous test
+  build only (29 Nov), not a release.
+- **The phone builders:** Brick Creator 3D 1.1.2 (20 Nov, a menu by colour),
+  Stackable Studio 1.4.0 (27 Nov, its chat offers a build it can make),
+  Tumbly 1.0.12 (25 Nov, ready-made builds; its page now names a camera that
+  checks each step and a browser version).
+- **No change:** Mecabricks (2.0 still unreleased), LDCad, BrickAgent,
+  BrickNet, BrickWright and BrickBench. BrickBench's leaders are still GPT-6
+  Astra (ELO 1297), GPT-6.1 Sol (1293), Claude Opus 5.5 (1249), BrickWright
+  (Astra) (1136) and Claude Opus 5 (1101); Brickworks is not entered (the
+  owner's).
+- **New, none changing a cell:** hobby repositories made after 19 November
+  (an iPad booklet with a tick list per step and the next piece glowing,
+  MCP servers for LDraw files, a parts-from-photos agent skill, an LDraw
+  mosaic maker), and ldraw-mecha, agents that animate an LDraw model's
+  mechanisms in Blender (last pushed 7 Nov) [sc-new].
 
-Scorecard sources, each read on 20 November 2026 (copies in
-`bench/results/uxplan11-2026-11-20/sources/`):
-- [sc-st-rel] Studio's release data, its download page's copy of 15 Nov in
-  the Wayback Machine: http://web.archive.org/web/20261115160300/https://www.bricklink.com/v3/studio/download.page
+Scorecard sources: round eleven's were read on 20 November 2026 (copies in
+`bench/results/uxplan11-2026-11-20/sources/`); each was read again on
+29 November, with this round's new ones (copies in
+`bench/results/uxplan12-2026-11-29/sources/`, the file named after each):
+- [iphonecrash] `bench/results/iphonecrash-2026-11-29/FINDINGS.txt`: WebKit
+  as an iPhone 13 and 15 on live rel-m362, and a bisect of seven live
+  deployments
+- [sc-st-rel] Studio's release data, its download page
+  (`studio_download.html`, served again on 29 Nov) and its copy of 27 Nov in
+  the Wayback Machine (`wayback_studio_download_20261127.html`):
+  http://web.archive.org/web/20261127010357/https://www.bricklink.com/v3/studio/download.page
 - [sc-st-pd] [sc-st-snap] [sc-st-sub] [sc-st-im] [sc-st-render] [sc-st-pose]
   [sc-st-coll] [sc-st-gal] [sc-st-bt] [sc-st-intro] [sc-st-export]
   [sc-st-sculpt] Studio's help centre, https://studiohelp.bricklink.com/hc/en-us
@@ -78,23 +119,39 @@ Scorecard sources, each read on 20 November 2026 (copies in
   Linked submodels, Step Editor, Page Layout, BOM, Render and Animation,
   Posing, My Collection palette, Wanted List and prices, Gallery, Build
   Together, Introduction, Import and Export formats, Sculpture and Mosaic)
-- [sc-bl] BrickLink's maintenance page, https://www.bricklink.com/v3/studio/download.page
+- [sc-bl] BrickLink's download page, a maintenance page from 19 Nov and
+  served again by 26 Nov: https://www.bricklink.com/v3/studio/download.page
 - [sc-mb] https://www.mecabricks.com/ (home, workshop, parts, shop, forum
-  topics 69160, 76482 and 76310) and Brickset's articles 52336, 52611, 53762
+  topics 69160, 76482 and 76310; `mecabricks_forum_general.html` and
+  `mecabricks_forum_bugs.html`, its forum's categories 1 and 3) and
+  Brickset's articles 52336, 52611, 53762
 - [sc-lc] https://www.leocad.org/, https://www.leocad.org/docs/history.html
-  and https://github.com/leozide/leocad/releases (the 19 Nov build)
-- [sc-ldraw] https://library.ldraw.org/updates (Update 2026-10: 129 new parts)
-- [sc-ld] https://www.melkert.net/LDCad/features
-- [sc-sw] https://github.com/nathaneltitane/studworx/blob/main/SITE.md and
-  https://github.com/nathaneltitane/studworx/releases/tag/2026-11-19
-- [sc-kb] https://github.com/fhareide/kinebrick-studio-releases/releases/tag/v0.3.0
-  and https://github.com/erik-larsen/kinebrick (its README's table)
+  and https://github.com/leozide/leocad/releases (`leocad_releases_api.json`,
+  `leocad_commits_api.json`: the 29 Nov test build)
+- [sc-ldraw] https://library.ldraw.org/updates (`ldraw_updates.html`; Update
+  2026-10: 129 new parts) and Update 2026-11's notes,
+  https://library.ldraw.org/library/official/models/Note2611CA.txt
+  (`ldraw_Note2611CA.txt`: 250 new parts)
+- [sc-ld] https://www.melkert.net/LDCad/features and its download page
+  (`ldcad_download.html`)
+- [sc-sw] https://github.com/nathaneltitane/studworx/blob/main/SITE.md
+  (`studworx_SITE.md`) and
+  https://github.com/nathaneltitane/studworx/releases/tag/2026-11-27
+- [sc-kb] https://github.com/fhareide/kinebrick-studio-releases/releases
+  (`kinebrick_studio_releases_api.json`, `kinebrick_studio_v0.6.0.html`) and
+  https://erik-larsen.github.io/kinebrick/status.html
+  (`kinebrick_status.html`; the recount in commit a31db83e of 22 Nov)
 - [sc-bc3d] https://apps.apple.com/us/app/brick-creator-3d/id6818529262
-- [sc-tumbly] https://tumbly.ai/blocks/
+  (`bc3d_appstore.html`)
+- [sc-tumbly] https://tumbly.ai/blocks/ (`tumbly_blocks.html`,
+  `tumbly_play_blocks.html`, `itunes_lookup_tumbly.json`)
 - [sc-stackable] https://apps.apple.com/us/app/stackable-studio-scan-build/id6770308503
+  (`stackable_appstore.html`)
+- [sc-new] GitHub's search for LDraw repositories made after 19 November
+  and ldraw-mecha's record (`newtools/`)
 - Brickworks' own: the recipes in `.claude/skills/verify/` named in
   [Sources](#sources), and this round's runs in
-  `bench/results/uxplan11-2026-11-20/`.
+  `bench/results/uxplan12-2026-11-29/`.
 
 ## The survey of 12 October
 
