@@ -3,7 +3,7 @@
 Looking at the model: the camera, what the keys do, the booklet, mosaics, and the
 picture the assistant is shown.
 
-<!-- covers: ui:navigation presets, ui:left-button navigation, ui:view cube, ui:split view, ui:camera controls, ui:controls panel and hint, ui:keys of one's own, ui:colour keys, ui:what's this, ui:the panel asked for last in front, ui:pointer cursors, lib:renders for the critique, lib:studs written on the render, ui:build steps, cli:score the steps against real sets' authors, cli:build a model from its booklet's pages, cli:the same plans from two checkouts, ui:the author's steps, cli:the author's steps in a browser, ui:the booklet, ui:the booklet as a PDF and as PNG pages, ui:the booklet by hand, ui:the booklet page by hand, cli:the booklet by hand in a browser, ui:mosaic, lib:LEGO Art layout, lib:LEGO Art plans, ui:LEGO Art designed by Claude, cli:LEGO Art in a browser, lib:finishes, lib:true colour, ui:build animation, ui:cut-away, ui:x-ray, ui:stress view, cli:technic stress probe, ui:strengthen a weak joint, cli:strengthen probe, ui:lift by a part, cli:loadtest probe, ui:swing by a part, cli:swoosh probe, cli:see inside in a browser, cli:drawn in a browser, ui:drawing only what changed, ui:photo-real render, lib:studio renderer, lib:product look, lib:staged product photographs, lib:no two parts alike, cli:product look in a browser, cli:photographed light in a browser, ui:motions panel, lib:posing joints, lib:keyframed animation, cli:animation probe, cli:animation walk, lib:motions, lib:playing motions, cli:motions probe, cli:motions panel probe, cli:motions render probe, ui:building video, cli:buildvideo probe, cli:render open check, cli:typing probe, cli:cad task frames, cli:cad task frames in a browser, cli:big models stay fast, lib:quitting cleanly, cli:quit probe, ui:a lighter look where frames are slow, ui:reference picture, ui:any step in one go, cli:steps3 probe, cli:steps_to probe, cli:steps_kept probe, cli:heldsteps probe, ui:find a step by what it places, cli:stepsearch probe, ui:the booklet's Studio extras, cli:booklet3 probe, cli:booklet safe probe, cli:a file's booklet runs nothing in a browser, ui:the booklet's page setup, cli:pagesetup probe, ui:what is set in the booklet kept over an open, cli:pullkept probe, lib:path tracer, ui:render queue, cli:pathtrace probe, cli:photoreal probe, cli:photoreal judge, cli:photoreal cycles, ui:stud directions, ui:connection points, cli:jointmarks probe, ui:saved views, cli:savedviews probe, ui:two fingers' twist, cli:twist probe, ui:finger taps to undo and redo and turn, cli:phonefingers probe, ui:the booklet's own cover and colours, cli:booklook probe, ui:lights in the model, cli:lights probe, ui:edges and studs, cli:edges probe, ui:moving renders kept as a GIF, cli:video2 probe, ui:a long job says when it is done, cli:donenote probe, lib:line art and comic looks, cli:lineart probe, ui:a step's name, cli:stepnames probe, cli:stepnames2 probe, lib:driving along a path, cli:drive probe, ui:page editor motions and simulate by finger, cli:phonepanels probe, ui:the view kept over the floor and on the model, cli:viewfloor probe, lib:camera keys in a motion, cli:camerakeys probe, cli:smalls12 probe, lib:where hands leave their marks, lib:the stage matched to the photographs, lib:moulded edges, lib:high-key exposure on white, ui:the steps bar on a phone, lib:a large source on a table, ui:plastic new or played with, lib:path tracer in a browser -->
+<!-- covers: ui:navigation presets, ui:left-button navigation, ui:view cube, ui:split view, ui:camera controls, ui:controls panel and hint, ui:keys of one's own, ui:colour keys, ui:what's this, ui:the panel asked for last in front, ui:pointer cursors, lib:renders for the critique, lib:studs written on the render, ui:build steps, cli:score the steps against real sets' authors, cli:build a model from its booklet's pages, cli:the same plans from two checkouts, ui:the author's steps, cli:the author's steps in a browser, ui:the booklet, ui:the booklet as a PDF and as PNG pages, ui:the booklet by hand, ui:the booklet page by hand, cli:the booklet by hand in a browser, ui:mosaic, lib:LEGO Art layout, lib:LEGO Art plans, ui:LEGO Art designed by Claude, cli:LEGO Art in a browser, lib:finishes, lib:true colour, ui:build animation, ui:cut-away, ui:x-ray, ui:stress view, cli:technic stress probe, ui:strengthen a weak joint, cli:strengthen probe, ui:lift by a part, cli:loadtest probe, ui:swing by a part, cli:swoosh probe, cli:see inside in a browser, cli:drawn in a browser, ui:drawing only what changed, ui:photo-real render, lib:studio renderer, lib:product look, lib:staged product photographs, lib:no two parts alike, cli:product look in a browser, cli:photographed light in a browser, ui:motions panel, lib:posing joints, lib:keyframed animation, cli:animation probe, cli:animation walk, lib:motions, lib:playing motions, cli:motions probe, cli:motions panel probe, cli:motions render probe, ui:building video, cli:buildvideo probe, cli:render open check, cli:typing probe, cli:cad task frames, cli:cad task frames in a browser, cli:big models stay fast, lib:quitting cleanly, cli:quit probe, ui:a lighter look where frames are slow, ui:reference picture, ui:any step in one go, cli:steps3 probe, cli:steps_to probe, cli:steps_kept probe, cli:heldsteps probe, ui:find a step by what it places, cli:stepsearch probe, ui:a follower's bar, cli:follower probe, ui:the booklet's Studio extras, cli:booklet3 probe, cli:booklet safe probe, cli:a file's booklet runs nothing in a browser, ui:the booklet's page setup, cli:pagesetup probe, ui:what is set in the booklet kept over an open, cli:pullkept probe, lib:path tracer, ui:render queue, cli:pathtrace probe, cli:photoreal probe, cli:photoreal judge, cli:photoreal cycles, ui:stud directions, ui:connection points, cli:jointmarks probe, ui:saved views, cli:savedviews probe, ui:two fingers' twist, cli:twist probe, ui:finger taps to undo and redo and turn, cli:phonefingers probe, ui:the booklet's own cover and colours, cli:booklook probe, ui:lights in the model, cli:lights probe, ui:edges and studs, cli:edges probe, ui:moving renders kept as a GIF, cli:video2 probe, ui:a long job says when it is done, cli:donenote probe, lib:line art and comic looks, cli:lineart probe, ui:a step's name, cli:stepnames probe, cli:stepnames2 probe, lib:driving along a path, cli:drive probe, ui:page editor motions and simulate by finger, cli:phonepanels probe, ui:the view kept over the floor and on the model, cli:viewfloor probe, lib:camera keys in a motion, cli:camerakeys probe, cli:smalls12 probe, lib:where hands leave their marks, lib:the stage matched to the photographs, lib:moulded edges, lib:high-key exposure on white, ui:the steps bar on a phone, lib:a large source on a table, ui:plastic new or played with, lib:path tracer in a browser -->
 
 ## Sub-features
 
@@ -1902,8 +1902,11 @@ picture the assistant is shown.
   (`Shell.change_steps("to", …)`, `AuthorSteps.move_to`: one undo, a step it
   empties taken out, the looks following as for any step edit); a click on a
   cell shows that step, and a drag that starts off the mark scrubs. Shown in
-  the author's steps, or the build order of a model with none yet, and never
-  in a shared model's viewer (`editable`). **Move to step…** (`Alt-T`; Build,
+  the author's steps, or the build order of a model with none yet; in a
+  shared model's viewer and on a follower's bar only to jump along, with no
+  drag (`editable`, `_follow_shown`). One cell a step number: a callout's
+  steps share their step's cell, each a part of it (`_lay_cells`, `follower`:
+  346-2 drew 16 cells for its 11 steps). **Move to step…** (`Alt-T`; Build,
   Build steps, the menu on a part, and the timeline's edit row) asks for the
   number, starting at the step the first selected part is in, chosen, so
   `17` and Return move them. A step of one sub-model takes none of another's
@@ -2046,6 +2049,28 @@ picture the assistant is shown.
   step and sub-model (`SourceFile.in_own_steps`), not at the end of the
   model's last step, a wholly unshown sub-model still carried as the file
   has it. `heldsteps_probe` section 6 drives each, own and someone else's.
+- `a follower's bar` (follower, APP_UX12 unit 3): a person following someone
+  else's steps (a set's Build it, a set or a gallery model opened as a
+  credited copy, `ModelStore.credit`; a shared model's viewer, `editable`
+  false) gets a follower's bar at 1280 and 820: Back, "Step 5 of 11", Next,
+  the step's parts as pictures (`_lay_strip`, the phone's strip), **Edit
+  steps** (**More** in the viewer) and Done, under the row of steps, one
+  cell a step, that a click jumps along (`_lay_follow`, `_lay_rows`,
+  `_move_shared`: Back, Next and Done are the author's own buttons moved, so
+  keys and checks press the one on screen). Edit steps shows the author's
+  whole bar (slider, Start, Play, End, the order, Find, the step edits and
+  the Booklet row) and is kept, for followed models and for one's own apart,
+  until pressed again (`_editing_kept`); a model of one's own opens on the
+  whole bar. A follower's bar keeps a stepped order (`_bar_for`). Every step
+  edit and key works as before, and Undo across the switch takes an edit
+  back. A phone keeps its five (`_compact`). `bar_state()` says which bar is
+  up; `row_state()` gives `cells` (one a number) and `steps`. appwalk2 P4
+  met 19 step controls at 1280 under a follower; at 820 the booklet rows took
+  a third of the screen. Also: Full after Simple frames a model opened in
+  Simple whole, where Simple put back the view Full had of the model before
+  (`Main._frame_after_simple`; rough edge 13: 346-2's step 5 one wall at 390).
+  Probe: `PROBE_SIZE=1280x800 tools/probe.sh follower_probe`, and 820x1180,
+  390x844 (a stand-in library on --serve-port, 13321 unless named).
 - `find a step by what it places` (stepsearch, APP_UX9 #13): the timeline's
   find (`StepsBar._find`, beside its buttons, as wide as the row leaves it
   between 120 and 240 units, `FindSlot`; on a phone or a tablet Find…
