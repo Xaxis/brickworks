@@ -18596,3 +18596,12 @@ msgstr "Non déplacé : %1$s sortirait avec la section où il va, là où se tro
 
 msgid "Not moved: %s would go out with the section it goes into, and has no room there: put that section back first, then move it in"
 msgstr "Non déplacé : %s sortirait avec la section où il va, et n'y a pas de place : remettez d'abord cette section en place, puis déplacez-le dedans"
+
+msgid "Edit steps"
+msgstr "Modifier les étapes"
+
+msgid "The author's tools: play, the order, find a step, step edits and the booklet"
+msgstr "Les outils de l'auteur : lecture, l'ordre, trouver une étape, modifier les étapes et la notice"
+
+msgid "Play the build, Start and End, the order and Find a step"
+msgstr "Lire la construction, Début et Fin, l'ordre et Trouver une étape"

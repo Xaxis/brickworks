@@ -53,7 +53,7 @@ Each set has a page at `brickworks.diy/library/set/<number>`, such as [10497-1](
 - signed in, with sets in [My collection](/docs/collection), **Parts you own: N of M**, and what you are missing as a BrickLink wanted list or a Rebrickable CSV;
 - **Open its parts in Brickworks**: the app with the set's parts in the bin, the most used first (`/app?parts=<number>` does the same);
 - **Design with these parts**: the app with the assistant on and a brief naming the set's parts, for your own AI to design from when you send it;
-- where LDraw has a model of it, **Build it**: Brickworks opens that model at its first step, in the timeline (**B**), to build it step by step; and that model's own page at `brickworks.diy/library/<id>`: who modelled it and under which licence, **Share**, and **Open in Brickworks**, which opens it as File › Library… does;
+- where LDraw has a model of it, **Build it**: Brickworks opens that model at its first step, in the timeline (**B**), to build it step by step with [Back, Next and the step's parts](/docs/instructions#following); and that model's own page at `brickworks.diy/library/<id>`: who modelled it and under which licence, **Share**, and **Open in Brickworks**, which opens it as File › Library… does;
 - where LDraw has a model of it, **Make your own version**: Brickworks opens a copy of that model, credited to whoever modelled it for LDraw. Change it as you like and [publish it](/docs/sharing); it keeps the credit, says it was changed, and is listed on the set's page under **Versions of this set**, within a minute;
 - **Versions of this set**: the copies of LDraw's model of it that people published, theirs changed first, each card saying *Their own version: changed from LDraw's model* or *LDraw's model, as it is*. When there are none yet it says so, with **Make your own version**;
 - where LDraw has a model of it, **Build it in 3D**, and that model's own page at `brickworks.diy/library/<id>`: who modelled it and under which licence, **Share**, and **Open in the studio**, which opens it as File › Library… does;
@@ -99,6 +99,8 @@ ui:a model in 3D on its page
 ## The parts {#parts}
 
 Every part is from the [LDraw Parts Library](https://library.ldraw.org), the community's model of every LEGO® element, licensed CC BY 2.0 and CC BY 4.0. One LDraw unit is 0.4 mm exactly, and every size was read off the parts themselves: studs 8 mm apart, a brick 9.6 mm tall, a plate 3.2 mm. Brickworks reads and writes LDraw files exactly, so a model goes to and from LDCad, LeoCAD and Studio.
+
+The library is LDraw's release of November 2026, 29,740 parts, with each monthly release brought in as it comes out. Its newest parts are found by their number like any other: typed in the [parts bin](/docs/parts-bin#search), in **Find a command** ([[Ctrl+/]]), or asked of an assistant (search_parts). When LDraw gives a part a new number, a model naming the old one opens as it did: the part is drawn as the one it moved to, and [Missing and moved parts](/docs/saving-and-files#moved) offers to write the new number in.
 
 ## Credits {#credits}
 

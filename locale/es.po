@@ -18596,3 +18596,12 @@ msgstr "No se movió: %1$s saldría con la sección a la que va, donde está %2$
 
 msgid "Not moved: %s would go out with the section it goes into, and has no room there: put that section back first, then move it in"
 msgstr "No se movió: %s saldría con la sección a la que va, y no tiene sitio allí: vuelve a poner primero esa sección y luego muévela dentro"
+
+msgid "Edit steps"
+msgstr "Editar pasos"
+
+msgid "The author's tools: play, the order, find a step, step edits and the booklet"
+msgstr "Las herramientas del autor: reproducir, el orden, buscar un paso, editar pasos y las instrucciones"
+
+msgid "Play the build, Start and End, the order and Find a step"
+msgstr "Reproducir la construcción, Inicio y Fin, el orden y Buscar un paso"

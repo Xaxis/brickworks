@@ -18596,3 +18596,12 @@ msgstr "Nicht verschoben: %1$s käme mit dem Abschnitt heraus, in den es kommt, 
 
 msgid "Not moved: %s would go out with the section it goes into, and has no room there: put that section back first, then move it in"
 msgstr "Nicht verschoben: %s käme mit dem Abschnitt heraus, in den es kommt, und hat dort keinen Platz: setze zuerst diesen Abschnitt zurück, dann verschiebe es hinein"
+
+msgid "Edit steps"
+msgstr "Schritte bearbeiten"
+
+msgid "The author's tools: play, the order, find a step, step edits and the booklet"
+msgstr "Die Werkzeuge des Autors: abspielen, die Reihenfolge, einen Schritt finden, Schritte bearbeiten und die Bauanleitung"
+
+msgid "Play the build, Start and End, the order and Find a step"
+msgstr "Den Bau abspielen, Anfang und Ende, die Reihenfolge und Einen Schritt finden"
