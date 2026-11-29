@@ -2097,6 +2097,16 @@ float floor_over(float amount) {
 }
 #endif
 
+// Whether a point is within the picture: in front of the eye and inside the
+// frame (across and up are the half frame at depth 1).
+bool in_picture(vec3 p) {
+	vec3 q = p - scene.origin.xyz;
+	float depth = -dot(q, scene.back.xyz);
+	return depth > 0.0
+		&& abs(dot(q, scene.across.xyz)) <= dot(scene.across.xyz, scene.across.xyz) * depth
+		&& abs(dot(q, scene.up.xyz)) <= dot(scene.up.xyz, scene.up.xyz) * depth;
+}
+
 void main() {
 	ivec2 pixel = ivec2(gl_LaunchIDEXT.x, gl_LaunchIDEXT.y + pass.row);
 	vec2 size = scene.size.xy;
@@ -2281,11 +2291,29 @@ void main() {
 				// How much more the path going on through carries, for the
 				// samples that took the paper it mirrors instead (below).
 				float through = 1.0;
-				if (!inside && !trace(at + ng * 0.02, mirrored, 1e7, lit_mask(mirrored),
-						gl_RayFlagsOpaqueEXT)) {
+				// Whether the mirrored way finds the room: nothing at all, or the
+				// floor past the picture's edge (below).
+				bool room = !inside && !trace(at + ng * 0.02, mirrored, 1e7, lit_mask(mirrored),
+					gl_RayFlagsOpaqueEXT);
+				bool paper = !room && straight && !inside && scene.look.w > 0.5
+					&& instances[hit.instance].info.y == KIND_SWEEP;
+				if (paper) {
+					// Only where the photographs show paper (photoreal40): the
+					// sweep's rise behind the model, which a set's windscreen and
+					// canopies mirror as a veil, and the floor the picture itself
+					// shows. Past the picture's edge the floor is the room's: a
+					// clear brick's rim mirrors the floor beside and behind it,
+					// and its face the floor towards the camera, and in the
+					// photograph both are dark. Taking the paper there, the rim
+					// faded into the white backdrop.
+					vec3 met = at + ng * 0.02 + mirrored * hit.t;
+					paper = met.y - scene.sweep_origin.y >= 0.5 || in_picture(met);
+					room = !paper;
+				}
+				if (room) {
 					radiance += carried * f * lit_from(mirrored);
-				} else if (straight && !inside && scene.look.w > 0.5
-						&& instances[hit.instance].info.y == KIND_SWEEP) {
+				}
+				if (paper) {
 					// The backdrop's paper, mirrored. In the set photographs what
 					// is behind a windscreen or a canopy lies under a veil: its
 					// darkest is 0.21 to 0.43 lighter (Oklab L) than a black part
