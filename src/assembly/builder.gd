@@ -2087,10 +2087,62 @@ static func _tidy(at: Transform3D, square: bool) -> Transform3D:
 ## (EditVerbs.turn_by).
 var refused_by := PackedInt64Array()
 
+## When the last move or turn of the selection was refused by a place a
+## section out keeps ([method _reposition]): [the part that could not go, its
+## boxes there, what BrickLattice.kept_met met]; else empty. What
+## [method refused_words] says.
+var _refused_kept: Array = []
+
+
+## Why the last move or turn of the selection was refused, when it was a place
+## a section out keeps ([method _reposition]): what is in the way and how to
+## make room, in words; "" when it was not. An arrow nudge of a member of the
+## tower out toward the part beside where it was built moved nothing, and the
+## bar said only "no room that way": where it stands out there is room, so the
+## person was not told the cause, where it goes back (sgrev3 F3).
+func refused_words() -> String:
+	if _refused_kept.size() < 3:
+		return ""
+	var mover: int = _refused_kept[0]
+	var met: PackedInt64Array = _refused_kept[2]
+	if met.is_empty() or world.get_brick(mover) == null:
+		return ""
+	var own: String = lattice.section_of(mover)
+	var mine: String = _named(mover)
+	if met[0] == BrickLattice.BELOW_GROUND:
+		return "no room that way: %s of %s would go back below the ground when %s is put back: move it up, or put %s back first" \
+			% [mine, Assemblies.label(own), Assemblies.label(own), Assemblies.label(own)]
+	var other: int = met[0]
+	var theirs: String = lattice.section_of(other)
+	if theirs.is_empty():
+		if own.is_empty():
+			return ""
+		return "no room that way: %s of %s would go back into %s when %s is put back: move that part, or put %s back first" \
+			% [mine, Assemblies.label(own), _named(other), Assemblies.label(own), Assemblies.label(own)]
+	# Where it is moved to is where the other's part goes back; else, going
+	# back with its own, it would go back there (BrickLattice._going_back).
+	var there: PackedInt64Array = lattice.kept_met(_refused_kept[1], 0, {mover: true})
+	if own.is_empty() or there.has(other):
+		return "no room that way: %s of %s goes back there: put %s back first" \
+			% [_named(other), Assemblies.label(theirs), Assemblies.label(theirs)]
+	return "no room that way: %s of %s would go back where %s of %s goes: put %s back first" \
+		% [mine, Assemblies.label(own), _named(other), Assemblies.label(theirs), Assemblies.label(theirs)]
+
+
+## A part's kind and number in words, as Sections names one: "the Brick 1 x 2
+## (#6)".
+func _named(brick_id: int) -> String:
+	var brick: BrickWorld.Brick = world.get_brick(brick_id)
+	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null else null
+	var kind: String = Inventory._tidy(info.name) if info != null else \
+		(brick.part_id if brick != null else "part")
+	return "the %s (#%d)" % [kind, brick_id]
+
 
 ## Put every selected brick where ``to`` says, as one step, or none of
 ## them if any would go through another brick or the floor.
 func _reposition(to: Callable, words: String = "", by_cells: Variant = null) -> int:
+	_refused_kept = []
 	var alive: PackedInt64Array = _moving_selection()
 	if alive.is_empty():
 		return 0
@@ -2147,6 +2199,8 @@ func _reposition(to: Callable, words: String = "", by_cells: Variant = null) -> 
 			# it would go through the floor (EditVerbs' words for none lit).
 			refused_by = (kept if not kept.has(BrickLattice.BELOW_GROUND) else PackedInt64Array()) \
 				if not kept.is_empty() else _not_scenery(lattice.blockers_boxes(packed))
+			if not kept.is_empty():
+				_refused_kept = [brick_id, packed, kept]
 			break
 		landing[brick_id] = {"at": to_here, "boxes": packed, "shifted": shifted}
 	lattice.turning = false
@@ -2582,7 +2636,13 @@ func replace_bricks(changes: Array, words: String) -> Vector2i:
 		var into: Lbm.PartMesh = library.mesh_for(part)
 		var at: Transform3D = change["at"]
 		var packed: PackedInt32Array = boxes_for(into, at) if into != null else PackedInt32Array()
+		# Nor where a section out goes back to, nor where the part, going back
+		# with its own, would meet something (BrickLattice.kept_met): the part
+		# swapped in keeps the old one's sub-model (_swap). Asked only what
+		# stands there, a part of another box swapped in beside a section out
+		# was asked nothing of the empty place it goes back to.
 		if into == null or not has_room_swapped(brick, part, at, packed) \
+				or not lattice.kept_met(packed, brick.id).is_empty() \
 				or not _swap(brick, part, at, packed, steps, changed, colour):
 			refused += 1
 	if steps.is_empty():

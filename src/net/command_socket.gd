@@ -1488,13 +1488,14 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null) -> Variant:
 			# app's own run tags them as it ends: a stand named to stand
 			# apart is an item the person sees, and a check of the file
 			# takes it as one.
-			if assistant != null:
-				assistant._tag_assemblies()
+			var left: String = assistant._tag_assemblies() if assistant != null else ""
 			if not app.save_model(path):
 				return "Could not write %s." % file
 			_saved_here[path] = true
 			var written: String = "Written to %s, with the app's models (%s)." % [file,
 				ProjectSettings.globalize_path(path)]
+			if not left.is_empty():
+				written += " " + left
 			# A joint of a motion whose part is gone, written as it was.
 			var store: ModelStore = app.get("_store")
 			if store != null and not store.motions_gone_words.is_empty():

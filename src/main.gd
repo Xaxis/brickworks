@@ -13841,7 +13841,12 @@ func _nudge_by(cells: Vector3i) -> void:
 		if _builder.riding_later > 0:
 			_bar.say("moved %s — %s" % [EditVerbs._parts(moved), _builder.riding_said()])
 	else:
-		_bar.say("no room that way")
+		# A place a section out keeps said, and what is in the way lit, as a
+		# turn with no room lights it (EditVerbs.turn_by).
+		var why: String = _builder.refused_words()
+		_bar.say(why if not why.is_empty() else "no room that way")
+		if not why.is_empty() and not _builder.refused_by.is_empty() and _verbs != null:
+			_verbs.call("_flash", _builder.refused_by)
 
 
 ## True when the cursor is over a panel rather than the model.

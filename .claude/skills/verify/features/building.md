@@ -2494,7 +2494,16 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   into a section out (`Assemblies.move_into`, `Builder.regroup`) keeps its
   place in the file or is refused with `Builder.regroup_refused`'s words, and
   Build together's own place onto a home is refused, and a session's
-  `lay_flex` across a home is refused with "Not laid"). So is every reader of the model as built: the plans
+  `lay_flex` across a home is refused with "Not laid"; `sgrev3_probe
+  --phase=tag,swap,select,held,nudge,nested,two,reopen,words` a session's
+  assemblies tagged into a section out, `edit_model` and `edit_selection`
+  swaps and adds that join it, and an arrow nudge's words; `sectgap6_probe
+  --phase=undo,defer,room,nudge,replace,words` what those must still do: a
+  tag is one step Undo takes back, a tag into a section out waits for Put
+  back and is said (`Assistant.tag_refused`), a swap and an add with room
+  going back are made in the section, the nudge names what is in the way and
+  lights it (`Builder.refused_words`), and Find and Replace's longer part is
+  refused at a home). So is every reader of the model as built: the plans
   (`copy_paced` twins at home; `Instructions.plan` plans a copy at home),
   the booklet, the build video, a 3D file, the model's size, and Copy
   (`Carry.gather` as_built); a lift and Duplicate take what is shown.
