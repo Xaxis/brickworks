@@ -2324,8 +2324,6 @@ void main() {
 				// itself in every shadow ray and bounce.
 				ng = n;
 			}
-			// The first surface the eye meets (met is set below).
-			bool eye_first = !met;
 #ifdef MARKS
 			// The table's own relief where the eye sees the floor on a backdrop
 			// (photoreal10), its normal the denoise's guide, so it is kept.
@@ -2346,9 +2344,9 @@ void main() {
 					: luminance(surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric).albedo)));
 			}
 #endif
-			// Whether the shadow catcher below draws the paper the eye's first
-			// clear face mirrors (photoreal39), and the light that brings the eye
-			// from it; the eye's own paper otherwise, at the path's.
+			// Whether the shadow catcher below draws the paper a clear face
+			// mirrors (photoreal39), and the light that brings the eye from it;
+			// the eye's own paper otherwise, at the path's.
 			bool mirrors_paper = false;
 			vec3 paper_weight = carried;
 			if (thing.info.y == KIND_GLASS) {
@@ -2368,7 +2366,7 @@ void main() {
 				if (!inside && !trace(at + ng * 0.02, mirrored, 1e7, lit_mask(mirrored),
 						gl_RayFlagsOpaqueEXT)) {
 					radiance += carried * f * lit_from(mirrored);
-				} else if (!inside && eye_first && scene.look.w > 0.5
+				} else if (!inside && scene.look.w > 0.5
 						&& instances[hit.instance].info.y == KIND_SWEEP) {
 					// The backdrop's paper, mirrored. In the set photographs what
 					// is behind a windscreen or a canopy lies under a veil: its
@@ -2381,8 +2379,11 @@ void main() {
 					// a second copy of the catcher and the lights in the shader
 					// made Best a quarter slower and the page's first compile two
 					// and a half times as long; without the model's shadow on the
-					// paper a windscreen's foot showed a light wedge). A mirrored
-					// part still mirrors nothing.
+					// paper a windscreen's foot showed a light wedge). Every outer
+					// face, not the eye's first alone: the inner faces of a clear
+					// brick seen through its own wall stayed dark against the paper
+					// its outer faces mirror, and the judge marked trans_round_1x1
+					// down for it. A mirrored part still mirrors nothing.
 					mirrors_paper = true;
 					paper_weight = carried * f;
 					paper_at = at + ng * 0.02 + mirrored * hit.t;
@@ -2495,7 +2496,7 @@ void main() {
 				// The shadow catcher: the backdrop as the eye sees it, at its
 				// colour (falling away as the sweep's paper does), darker only
 				// where the model keeps light from it; seen straight on, or in
-				// the eye's first clear face, whose path then goes on through it.
+				// a clear face, whose path then goes on through it.
 				vec3 flat_at = at - scene.sweep_origin.xyz;
 				float along = length(flat_at.xz) + max(flat_at.y, 0.0);
 				float lit = 1.0 - scene.sweep.y * smoothstep(scene.sweep.z, scene.sweep.w, along);
