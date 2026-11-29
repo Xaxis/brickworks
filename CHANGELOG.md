@@ -488,7 +488,9 @@ whole cycle.
 - Switching the language while Simple was up left its controls sized for
   English: German's Speichern ran under Teilen. Simple now lays itself out
   again in the new language, and its tabs, parts row and buttons fit at
-  150% on a phone too.
+  150% on a phone too, with its line never over Save, Share and Fit.
+- A slow mouse drag on a part in Simple turned the view as well as
+  moving the part. Only a drag on nothing turns the view now.
 - Opening another model while File › Export › Instructions was drawing gave
   a booklet named for the first model and drawn of the second. Instructions
   now stop when another model is opened or the model is edited part way,

@@ -125,6 +125,11 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
   and 12 points at which every tab's word fits whole, on one row or on two. The parts row shows as
   many as fit a fingertip each before its More (three to six), the colours as many as fit, and Turn,
   Copy and Delete stand a row above Undo and Redo where one row of them all is wider than the screen
-  (150% on a phone).
+  (150% on a phone). Simple's line never lies over Save, Share and Fit: where the room under Fit is
+  short it says only its first part (before its dot), and where even that does not fit a standing
+  line steps aside while a line just said (a why, a Copied) lies under Fit for its moment.
+- **A mouse drag on a part** waits for the slop that lifts the part and never turns the view; only a
+  drag on nothing turns it. Its first 4 to 10 points had begun a turn, which went on under the part
+  carried.
 - Proof: `src/dev/simplemore2_probe.gd` (its header says how to run it at 390 and 1280, and with
   `--lang=`).
