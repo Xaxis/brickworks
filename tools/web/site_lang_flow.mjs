@@ -268,10 +268,18 @@ function readable(asked = "") {
   // Text the page itself marks English on a page that is not: content in
   // its own language, said so for readers and screen readers alike, such as
   // a challenge's brief the owner wrote once (landing.js, brief.lang = "en";
-  // rel-m319's site_lang, 2026-11-23). Words the page means to translate
+  // rel-m319's site_lang, 2026-11-23). And what a person wrote in whatever
+  // language they wrote it, marked lang="" (unknown): a model's own names
+  // for its motions, the tags of the designers like one (web/card.js
+  // motionsHtml, alikeHtml; sitelang11). Words the page means to translate
   // carry no such mark.
   const page = (document.documentElement.lang || "").toLowerCase();
-  const english = (el) => !page.startsWith("en") && (el.closest("[lang]")?.lang || "").toLowerCase().startsWith("en");
+  const english = (el) => {
+    const marked = el.closest("[lang]");
+    const lang = (marked?.lang ?? "").toLowerCase();
+    return !page.startsWith("en") && Boolean(marked) && marked !== document.documentElement
+      && (lang === "" || lang.startsWith("en"));
+  };
   const walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
   for (let node = walk.nextNode(); node; node = walk.nextNode()) {
     const parent = node.parentElement;

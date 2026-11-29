@@ -859,9 +859,11 @@ dialog.ask .actions { margin-top: var(--s-5); }
 .person-row .names { display: grid; min-width: 0; line-height: 1.35; }
 .person-row .names a { color: var(--ink); text-decoration: none; }
 .person-row .names a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
-.person-row .names b, .person-row .names small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person-row .names b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .person-row .names b { font-weight: 650; }
-.person-row .names small { color: var(--ink-soft); font-size: var(--t-small); }
+/* The line about them wraps, never cut mid-word: what they share with you
+   ran past 1280 px in French (web/card.js alikeHtml, sitelang11). */
+.person-row .names small { color: var(--ink-soft); font-size: var(--t-small); overflow-wrap: break-word; }
 .person-row .said { grid-column: 2 / -1; color: var(--ink-soft); font-size: var(--t-small); }
 .person-row .said:empty { display: none; }
 
@@ -2522,7 +2524,10 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 /* How it was made and what it does, one row of pills held at one pill's
    height: one that does not fit is left off, never a second row. */
 .post-made { display: flex; flex-wrap: wrap; gap: 6px; height: 32px; margin: 0; overflow: hidden; }
-.post-made .pill { min-height: 32px; font-size: var(--t-tiny); }
+.post-made .pill { min-height: 32px; max-width: 100%; font-size: var(--t-tiny); }
+/* A builder's name for a motion too long for a phone's row ends in "…"
+   inside its pill, never past it (sitelang11). */
+.post-made .pill [lang] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .post-acts { display: flex; align-items: center; gap: var(--s-2); min-height: 36px; }
 .post-acts .tally { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--ink-soft); font-size: var(--t-small); }
 .post-acts .tally + .cta { margin-left: auto; }

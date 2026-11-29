@@ -387,8 +387,12 @@ Links, the gallery and a session, for a model that carries motions.
   the press's own ms); `brickworksShare.view.play` has `motions` and
   `motions_out`; the buttons are `view_motion_1`… in `brickworksControls`.
 - **The card and the page** (`api/_directory.js` `motionsIn`, `motionsOf`,
-  `movesWords`; `api/share.js` `keepMoves`, the page's facts;
-  `web/cards.js` `motionWords`). The server reads the names from the very
+  `movesHtml`; `api/share.js` `keepMoves`, the page's facts;
+  `web/card.js` `motionsHtml`). A name the app offers (`APP_MOTIONS`:
+  "Open the doors", "Lift the boom"... as `MotionPlayer.suggest` names them)
+  is said in the page's language; any other is its builder's, shown as they
+  wrote it and marked `lang=""` (whatever language it is in), never
+  translated (sitelang11). The server reads the names from the very
   text published, as the app reads them (a motion that moves something,
   each name once whatever its case, at most 12 of 60 characters), so any
   app that writes the lines gets the card. Kept with the model's row

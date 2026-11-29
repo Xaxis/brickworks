@@ -45,7 +45,7 @@
 // is in First steps on any page, a copy or not.
 import { askToSignIn, call, email, madeUp, say, signOut, signedIn, tellFeedCount } from "/account.js";
 import { earlyOn } from "/early.js";
-import { alikeSaid, langAt } from "/card.js";
+import { alikeHtml, langAt } from "/card.js";
 import { avatarHtml, iconHtml, number } from "/kit.js";
 import { blockPerson, drawBlockItem } from "/block.js";
 
@@ -270,7 +270,8 @@ export async function followButton(button, known = null) {
 }
 
 /// A person to follow, as a row (site.css .person-row): their avatar and
-/// their name, each a link to their profile, a line about them ([words]),
+/// their name, each a link to their profile, a line about them ([words]:
+/// text, or {html} where some of it is marked as somebody's own words),
 /// and Follow, drawn at once from [known], how the page already knows it
 /// stands (followButton). The feed's designers to follow, and More like.
 export function personRow(one, words, known) {
@@ -292,7 +293,8 @@ export function personRow(one, words, known) {
   const name = document.createElement("b");
   name.textContent = String(one.name || one.handle);
   const line = document.createElement("small");
-  line.textContent = words || `@${one.handle}`;
+  if (words?.html) line.innerHTML = words.html;
+  else line.textContent = (typeof words === "string" && words) || `@${one.handle}`;
   names.append(toProfile(name), line);
   const button = document.createElement("button");
   button.type = "button";
@@ -320,7 +322,7 @@ async function showAlike(box) {
     .catch(() => null);
   const designers = answer && answer.status === 200 && Array.isArray(answer.body.designers)
     ? answer.body.designers.filter((one) => one && HANDLE.test(String(one.handle))) : [];
-  box.querySelector(".people-list").replaceChildren(...designers.map((one) => personRow(one, alikeSaid(one.alike),
+  box.querySelector(".people-list").replaceChildren(...designers.map((one) => personRow(one, { html: alikeHtml(one.alike) },
     { you_follow: false, mine: false, signed_in: signedIn(), may: true, why_not: "", ...(one.follow || {}) })));
   if (answer?.body?.yours === true && designers.length) {
     box.querySelector("h2").textContent = say("Designers like you");

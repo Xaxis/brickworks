@@ -22,7 +22,7 @@
 //   people     builders to follow
 //   photo      a photo of a real build of a model
 import {
-  appAt, avatarHtml, counted, escapeHtml, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic, motionWords, number, photoSrc, pictureOf,
+  appAt, avatarHtml, counted, escapeHtml, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic, motionsHtml, number, photoSrc, pictureOf,
   say,
 } from "./card.js";
 
@@ -106,9 +106,11 @@ export function madeHtml(model) {
   const moves = Array.isArray(model.moves) ? model.moves.filter((one) => typeof one === "string" && one) : [];
   if (motions.length || moves.length) {
     // A model's motions by the names its builder gave them, in whatever
-    // language that is (lang=""); its kinds of moves in the page's.
+    // language that is, the app's own in the page's (motionsHtml); its
+    // kinds of moves in the page's. One name and how many more: two ran
+    // past a phone's row in German, French and Spanish (sitelang11).
     pills.push(`<a class="pill" href="${MADE_DOCS.moves[0]}" data-made="moves">${escapeHtml(say("Moves:"))} ${motions.length
-      ? `<span lang="">${escapeHtml(motionWords(motions, 2))}</span>` : escapeHtml(moves.slice(0, 2).map((word) => say(word)).join(", "))}</a>`);
+      ? motionsHtml(motions, 1) : escapeHtml(moves.slice(0, 2).map((word) => say(word)).join(", "))}</a>`);
   } else if (Number(model.steps) > 1) {
     pills.push(`<a class="pill" href="${MADE_DOCS.steps[0]}" data-made="steps">${escapeHtml(counted(Number(model.steps), "step"))}</a>`);
   }

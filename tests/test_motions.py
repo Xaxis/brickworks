@@ -75,19 +75,39 @@ def test_the_names_are_read_as_the_app_writes_them() -> None:
 
 
 def test_a_card_says_them_as_a_sentence_says_them() -> None:
-    said = node('[m.movesWords({motions: ["Open the dome", "Extend the telescope"], moves: ["turntable"]}),'
-                ' m.movesWords({motions: ["R2 waves", "LED on", "A gate swings"]}),'
-                ' m.movesWords({moves: ["steering", "boom"]}), m.movesWords({}),'
-                ' m.movesWords({motions: ["One", "Two", "Three", "Four"]}, 3)]')
+    said = node('[m.movesHtml({motions: ["Open the dome", "Extend the telescope"], moves: ["turntable"]}),'
+                ' m.movesHtml({motions: ["R2 waves", "LED on", "A gate swings"]}),'
+                ' m.movesHtml({moves: ["steering", "boom"]}), m.movesHtml({}),'
+                ' m.movesHtml({motions: ["One", "Two", "Three", "Four"]}, 3)]')
     if said is None:
         return
-    assert said == ["open the dome, extend the telescope", "R2 waves, LED on, a gate swings", "steering, boom", "",
-                    "one, two, three and 1 more"]
-    cards = (ROOT / "web/card.js").read_text()
-    # The card's own words for them, the same rule as the page's.
-    rule = r"/^[A-Z][a-z]*\b/.test(name) ? name[0].toLowerCase() + name.slice(1) : name"
-    assert rule in cards and rule.replace("\\b", "\\\\b") in DIRECTORY.replace("\\b", "\\\\b")
+    # Each name its builder's, in whatever language they wrote it (lang=""),
+    # never translated; the page's own words outside the marks.
+    assert said == ['<span lang="">open the dome</span>, <span lang="">extend the telescope</span>',
+                    '<span lang="">R2 waves</span>, <span lang="">LED on</span>, <span lang="">a gate swings</span>',
+                    "steering, boom", "",
+                    '<span lang="">one</span>, <span lang="">two</span>, <span lang="">three</span> and 1 more']
+    # The page says them as the card does: one function, web/card.js's.
+    assert "return motionsHtml(motions, most);" in DIRECTORY
     assert re.search(r"^\s*motions: motionsOf\(row\.motions\),$", DIRECTORY, flags=re.M)
+
+
+def test_the_apps_own_names_are_said_in_the_language_and_the_builders_are_not() -> None:
+    # The app offers motions by these names (src/assembly/motion_player.gd
+    # suggest); a German page says them in German, a builder's own as written.
+    said = node('globalThis.brickworksLang = {code: "de", say: (w) => ({"open the doors": "Türen öffnen",'
+                ' "steer left and right": "nach links und rechts lenken", "and {n} more": "und {n} weitere"})[w] ?? w},'
+                ' [m.movesHtml({motions: ["Open the doors", "Raise the <flag>", "Steer left and right 2", "Turn it"]}, 3)]')
+    if said is None:
+        return
+    assert said == ['Türen öffnen, <span lang="">raise the &lt;flag&gt;</span>, nach links und rechts lenken 2 und 1 weitere']
+    # Every name the app offers is one of APP_MOTIONS.
+    player = (ROOT / "src/assembly/motion_player.gd").read_text()
+    offered = [one for pair in re.findall(r'_motion\("([^"]+)"(?: if [^\n]*? else "([^"]+)")?\)', player) for one in pair if one]
+    offered += re.findall(r'^const DRIVE_NAME := "([^"]+)"', player, flags=re.M)
+    cards = (ROOT / "web/card.js").read_text()
+    listed = json.loads(re.search(r"export const APP_MOTIONS = (\[.*?\]);", cards, flags=re.S).group(1))
+    assert len(offered) >= 8 and {name.lower() for name in offered} == set(listed), (offered, listed)
 
 
 def test_directory_card_keeps_every_key_of_play_sql_and_says_the_motions() -> None:

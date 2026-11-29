@@ -25,7 +25,7 @@
 import { askToSignIn, call, signOut, signedIn } from "/account.js";
 import { followsSent, personRow, showFeedCount, showTabCounts } from "/follow.js";
 import { ago, avatarHtml } from "/kit.js";
-import { FIRST_SCREEN, langAt, modelCard, say, setPhoto, sharpPhotos, told } from "/card.js";
+import { FIRST_SCREEN, escapeHtml, langAt, modelCard, say, setPhoto, sharpPhotos, told } from "/card.js";
 
 const $ = (id) => document.getElementById(id);
 // The language the server says each post's line in.
@@ -172,10 +172,12 @@ function row(one, eager = false) {
 }
 
 /// A designer to follow: their avatar, their name (to their profile), the
-/// models of theirs that earned most, and Follow.
+/// models of theirs that earned most, named as they named them (lang=""),
+/// and Follow.
 function person(one) {
   const models = Array.isArray(one.models) ? one.models.slice(0, 2).map((model) => String(model.name)) : [];
-  return personRow(one, models.join(" · "), { you_follow: false, mine: false, signed_in: signedIn(), may: true, why_not: "" });
+  return personRow(one, { html: models.map((name) => `<span lang="">${escapeHtml(name)}</span>`).join(" · ") },
+    { you_follow: false, mine: false, signed_in: signedIn(), may: true, why_not: "" });
 }
 
 /// A photo of a build in Latest, as a profile's builds show one.
