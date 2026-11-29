@@ -4627,6 +4627,7 @@ class Plan extends RefCounted:
 				continue
 			var near: Dictionary = {}
 			var beside: bool = false
+			var side: bool = false
 			var low: int = 1 << 30
 			var high: int = -(1 << 30)
 			for n: int in piece:
@@ -4636,13 +4637,19 @@ class Plan extends RefCounted:
 					high = maxi(high, p.y)
 					for step: Vector3i in SIX:
 						near[p + step] = true
-						beside = beside or shelled.has(p + step)
+						if shelled.has(p + step):
+							beside = true
+							side = side or step.y == 0
 			# Nor a cap no taller than a brick, a plate and a tile on it or a
 			# slope on a plate: the fox's at 48 studs, between its neck's shells,
 			# refused, laid it again twice and turned 81 cubes where pre261 turns
 			# 104. What is refused for is taller: the avocado's column, the truck's
-			# mirror and the stacks a stud across down its sides.
-			if not beside or high - low < 3:
+			# mirror and the stacks a stud across down its sides. And a wing as
+			# thin, more parts than a cap, that meets a turned side beside it:
+			# cut off, Smithsonian-2's wing root two plates thick left a hole of
+			# 24 cells to the air once a cube under it was refused for its ledge
+			# (round thirty).
+			if not beside or high - low < 3 and not (side and piece.size() > 3):
 				continue
 			for n: int in piece:
 				for p: Vector3i in plates_of(made[n]):
