@@ -82,9 +82,14 @@ function tap(page, name, seconds = 60) {
 // the order, Find, Instructions, Done): More tapped first where it is so.
 async function tapInSteps(page, name) {
   const shown = await page.evaluate((n) => Boolean((window.brickworksControls || {})[n]), name);
-  const more = await page.evaluate(() => Boolean((window.brickworksControls || {}).steps_more));
+  // A phone's More sheet; a tablet's follower's bar (follower) keeps Start
+  // and End behind its own More (steps_edit).
+  const more = await page.evaluate(() => {
+    const bar = window.brickworksControls || {};
+    return bar.steps_more ? "steps_more" : bar.steps_edit ? "steps_edit" : "";
+  });
   if (!shown && more) {
-    await tap(page, "steps_more");
+    await tap(page, more);
     await page.waitForTimeout(800);
   }
   return tap(page, name);

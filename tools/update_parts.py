@@ -31,8 +31,9 @@ unofficial zip, which changes daily. So this
    give them;
 6. makes the knowledge made from the catalogue again, as a refresh does
    (refresh_catalogue.knowledge: minifig_sets.json and set_sizes.json in
-   assets/knowledge, or --knowledge DIR), and exits 1 saying which and why,
-   the file from before kept, when either cannot be made.
+   assets/knowledge, or --knowledge DIR, and every set's parts at once,
+   sets/all_sets.bin, where the generated folder keeps it), and exits 1
+   saying which and why, the file from before kept, when one cannot be made.
 
 A second run finds every member matching and builds nothing. A run that
 dies after writing into the library leaves update_parts.pending.json in

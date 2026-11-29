@@ -1720,7 +1720,12 @@ func _own(lent: int) -> void:
 	if shared == 0:
 		return
 	if shared & _LENT_PARTS:
-		parts = _parts_unlent()
+		var unlent: Dictionary = _parts_unlent()
+		# Under the search's lock: a version's search on a worker asks whether
+		# its parts are still this library's ([method _index_of]).
+		_search_lock.lock()
+		parts = unlent
+		_search_lock.unlock()
 		_make_spare()
 	if shared & _LENT_CUSTOM:
 		custom = custom.duplicate()
@@ -3238,15 +3243,21 @@ func _index_frame() -> void:
 		tree.process_frame.disconnect(_index_frame)
 
 
-## A frame's share of letting go of an index let go of (forget_search), once
-## nothing else holds it, as a search on a worker may still be reading it:
-## whether any is still held.
+## A frame's share of letting go of an index let go of (forget_search), the
+## first in line that nothing else holds, as a search on a worker or a
+## version of the library out may still be reading one: whether any is still
+## held. Not only the first: one a version held kept every index made after
+## it waiting behind it, ~23 MB each (librev N1, 2026-11-29).
 func _let_go_some() -> bool:
 	if _letting_go.is_empty():
 		return false
-	var going: PartSearch = _letting_go[0]
-	if going.get_reference_count() <= 2 and going.let_go_for(roundi(INDEX_BUDGET_MS * 1000.0)):
-		_letting_go.pop_front()
+	for n: int in _letting_go.size():
+		# Held by the queue and by this.
+		var going: PartSearch = _letting_go[n]
+		if going.get_reference_count() <= 2:
+			if going.let_go_for(roundi(INDEX_BUDGET_MS * 1000.0)):
+				_letting_go.remove_at(n)
+			break
 	return true
 
 
@@ -3330,11 +3341,29 @@ func _finder() -> PartSearch:
 		_index_making.made_for(-1)
 		_search_index = _index_making
 		_index_making = null
+	if _search_index == null and _live != null:
+		# A version taken before the index was made: the live library's, made
+		# since from the same parts, while nothing has been made (_index_of),
+		# not a second one made here and kept by this version. The lock is
+		# the live library's too.
+		var shared: PartSearch = _live._index_of(parts)
+		if shared != null:
+			_search_lock.unlock()
+			return shared
 	if _search_index == null:
 		_search_index = PartSearch.new(parts, _offered_ids())
 	var index: PartSearch = _search_index
 	_search_lock.unlock()
 	return index
+
+
+## This library's search index, made, if [param table] is still its parts
+## table (a version's, nothing made since it was taken: a part made while one
+## is out puts another table in its place, [method _own]), else null. Under
+## [member _search_lock], which every write of the index and of [member
+## parts] while a version is out holds.
+func _index_of(table: Dictionary) -> PartSearch:
+	return _search_index if is_same(table, parts) else null
 
 
 ## The parts the search offers: not one LDraw keeps only for old files where

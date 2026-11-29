@@ -69,6 +69,10 @@ of it again and load_check's --warm timed a second first visit:
     tools/web/serve.py build/web 9240 --parts assets/generated/parts --delay 0 \
         --accounts --compressed --cached
 
+The loading wall's build, /img/boot/ (src/boot/shell.html, bootbricks), is
+read from this checkout's web/img/boot/ where the build has none, as the
+deployment serves web/ at the root beside the build (tools/site.py).
+
 With --phone-nothreads on (or off) it answers /api/plans?op=phone as the
 deployment does with the owner's switch set so (api/_phone.js): a build that
 tools/web/place_build.py placed with its engine without threads then starts
@@ -106,6 +110,8 @@ from urllib.parse import parse_qs
 
 # The LDraw library's parts, as tools/storage_ldraw.py puts them in the bucket.
 LDRAW_PARTS = Path(__file__).resolve().parents[2] / "vendor" / "ldraw" / "parts"
+# The loading wall's build, as the deployment serves it from web/.
+BOOT_MARK = Path(__file__).resolve().parents[2] / "web" / "img" / "boot"
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -114,6 +120,8 @@ class Handler(SimpleHTTPRequestHandler):
         ".wasm": "application/wasm",
         ".pck": "application/octet-stream",
         ".lbm": "application/octet-stream",
+        ".mp4": "video/mp4",
+        ".webp": "image/webp",
     }
     parts: Path | None = None
     parts_url: str = ""
@@ -199,6 +207,14 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             print(f"{'exact' if name.endswith('.bwx') else 'part'} {name}", flush=True)
             self._send(200, "application/octet-stream", source.read_bytes())
+            return
+        if path.startswith("/img/boot/") and not os.path.isfile(self.translate_path(path)):
+            name = path[len("/img/boot/"):]
+            source = BOOT_MARK / name
+            if "/" in name or name.startswith(".") or not source.is_file():
+                self._send(404, "text/plain", b"")
+                return
+            self._send(200, self.guess_type(str(source)), source.read_bytes())
             return
         super().do_GET()
 

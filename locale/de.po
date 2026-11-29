@@ -18605,3 +18605,17 @@ msgstr "Darauf steht ein Teil, das Einfach lässt, wie es ist: Voll bewegt es"
 
 msgid "Let go for more like it"
 msgstr "Loslassen für ähnliche Teile"
+
+msgid "Edit steps"
+msgstr "Schritte bearbeiten"
+
+msgid "The author's tools: play, the order, find a step, step edits and the booklet"
+msgstr "Die Werkzeuge des Autors: abspielen, die Reihenfolge, einen Schritt finden, Schritte bearbeiten und die Bauanleitung"
+
+msgid "Play the build, Start and End, the order and Find a step"
+msgstr "Den Bau abspielen, Anfang und Ende, die Reihenfolge und Einen Schritt finden"
+msgid "%d notices"
+msgstr "%d Hinweise"
+
+msgid "%d hidden"
+msgstr "%d ausgeblendet"

@@ -18605,3 +18605,17 @@ msgstr "Encima hay una pieza que Sencillo deja como está: Completo las mueve"
 
 msgid "Let go for more like it"
 msgstr "Suelta para ver otras parecidas"
+
+msgid "Edit steps"
+msgstr "Editar pasos"
+
+msgid "The author's tools: play, the order, find a step, step edits and the booklet"
+msgstr "Las herramientas del autor: reproducir, el orden, buscar un paso, editar pasos y las instrucciones"
+
+msgid "Play the build, Start and End, the order and Find a step"
+msgstr "Reproducir la construcción, Inicio y Fin, el orden y Buscar un paso"
+msgid "%d notices"
+msgstr "Avisos: %d"
+
+msgid "%d hidden"
+msgstr "Ocultas: %d"

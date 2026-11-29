@@ -228,6 +228,7 @@ func _run() -> void:
 
 	print("\nscrubbing the steps, by pressing the timeline's buttons")
 	var on_timeline: Dictionary = steps.controls_by_name()
+	await _whole_bar(on_timeline)
 	await _press(on_timeline["steps_start"])
 	var shown_at_start: int = _shown(world, store)
 	await _press(on_timeline["steps_next"])
@@ -831,6 +832,7 @@ func _comments(text: String, count: int) -> void:
 		"at the finished model, the whole model's: %s (step %d)" % [said["comment_pill"], said["comment_step"]])
 	var steps: StepsBar = _main.get("_steps")
 	var on_timeline: Dictionary = steps.controls_by_name()
+	await _whole_bar(on_timeline)
 	await _press(on_timeline["steps_start"])
 	await _press(on_timeline["steps_next"])
 	await _press(on_timeline["steps_next"])
@@ -1459,6 +1461,14 @@ func _press(control: Control) -> void:
 	await process_frame
 	_button(at, false)
 	await _settle()
+
+
+## The viewer's whole timeline: a visitor follows on a follower's bar
+## (follower), Start and End behind its More, pressed here as a visitor does.
+func _whole_bar(on_timeline: Dictionary) -> void:
+	var more: Control = on_timeline.get("steps_edit")
+	if more != null and more.is_visible_in_tree() and not (on_timeline["steps_start"] as Control).is_visible_in_tree():
+		await _press(more)
 
 
 func _click(at: Vector2) -> void:

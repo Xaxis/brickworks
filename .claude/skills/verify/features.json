@@ -559,6 +559,14 @@
       "tests": []
     },
     {
+      "id": "cli:a month's new parts probe",
+      "kind": "cli",
+      "entry": "src/dev/ldrawnew_probe.gd",
+      "reach": "tools/probe.sh ldrawnew_probe   (each part of tests/fixtures/ldraw/2026_10_11.txt by number in the bin, Find and search_parts, its mesh on disk; each moved number a redirect to its new one; the ten gallery models and ten sets open; -- --counts=FILE writes their counts to compare with another tree)",
+      "area": "pipeline",
+      "tests": []
+    },
+    {
       "id": "cli:a page's LCP in two checkouts",
       "kind": "cli",
       "entry": "tools/web/page_lcp_pairs.mjs",
@@ -1874,6 +1882,14 @@
       "tests": []
     },
     {
+      "id": "cli:follower probe",
+      "kind": "cli",
+      "entry": "src/dev/follower_probe.gd",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh follower_probe (and 820x1180, 390x844)   (a stand-in library's 346-2: opened in Simple, Full, the timeline, step 5 whole in the view; Build it's bar 6 controls or fewer, 11 cells for 11 steps, the room 60% of a tablet's window, Next to step 5, a cell jumps, Edit steps shows every control pre261 had; Merge with next undone by Ctrl+Z with the follower's bar back, Save's bytes as before; a model of one's own on the whole bar; pictures in --pictures=DIR)",
+      "area": "view",
+      "tests": []
+    },
+    {
       "id": "cli:followfix probe",
       "kind": "cli",
       "entry": "src/dev/followfix_probe.gd",
@@ -2973,6 +2989,14 @@
       "tests": []
     },
     {
+      "id": "cli:phonechrome probe",
+      "kind": "cli",
+      "entry": "src/dev/phonechrome_probe.gd",
+      "reach": "tools/probe.sh phonechrome_probe   (windowed, 390x664 by its header, by finger; PROBE_SIZE=820x1180 with --tablet, PROBE_SIZE=1280x800 with --desktop for pictures only; --pictures=DIR; --only=notices,find,show_all,recent,house,walls)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:phonefingers probe",
       "kind": "cli",
       "entry": "src/dev/phonefingers_probe.gd",
@@ -3325,6 +3349,7 @@
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_announce.py",
         "tests/test_beta_join.py",
+        "tests/test_boot_mark.py",
         "tests/test_coming_soon.py",
         "tests/test_console2.py",
         "tests/test_docs_shots.py",
@@ -6739,6 +6764,14 @@
       "tests": []
     },
     {
+      "id": "ui:a follower's bar",
+      "kind": "ui",
+      "entry": "src/ui/steps_bar.gd",
+      "reach": "godot --path .  (a set's Build it, a set or a gallery model's copy, or a shared model's viewer: the timeline is Back, \"Step 5 of 11\", Next, the step's parts as pictures, Edit steps (More in the viewer) and Done, under a row of one cell a step that a click jumps along; Edit steps shows the author's whole bar and is kept for the next set; a model of one's own opens on the whole bar; a phone keeps its five)",
+      "area": "view",
+      "tests": []
+    },
+    {
       "id": "ui:a kit to post a model elsewhere",
       "kind": "ui",
       "entry": "web/post-kit.js",
@@ -6824,6 +6857,14 @@
       "entry": "web/phone-warn.js",
       "reach": "<deployment>/m/<id> or /library/set/<n> on a phone (touch only, shorter side under 600 px): Build it, Open in Brickworks or the 3D view's way into the studio, on a model past phone_parts (/api/plans?op=phone, set in /admin#switches Phones), asks \"About N parts: on a phone this may close the tab\" first; Not now or Escape stays, Open it anyway goes on; the picture's 3D view, a computer, a tablet and a smaller model are never asked (web/model-page.js loads it); preview check [phonewarn]",
       "area": "web",
+      "tests": []
+    },
+    {
+      "id": "ui:a phone's chrome gives the model the screen",
+      "kind": "ui",
+      "entry": "src/main.gd",
+      "reach": "on a phone or a tablet: the notices over the model are one row of chips said whole (one line, else two, else one 'N notices' chip that opens them; Main._lay_chips, Phone.fold_words), the strip 48 points or less; More's first rows begin Save, Find a command, Open recent (PhoneShell.QUICK, _show_recent); 'Show everything \u00b7 N hidden' over the model while parts are hidden, a tap shows them and puts an open sheet away (PhoneShell._show_all)  (tools/probe.sh phonechrome_probe)",
+      "area": "building",
       "tests": []
     },
     {
@@ -7445,6 +7486,7 @@
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_announce.py",
         "tests/test_beta_join.py",
+        "tests/test_boot_mark.py",
         "tests/test_coming_soon.py",
         "tests/test_console2.py",
         "tests/test_docs_shots.py",
@@ -7735,6 +7777,7 @@
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_announce.py",
         "tests/test_beta_join.py",
+        "tests/test_boot_mark.py",
         "tests/test_coming_soon.py",
         "tests/test_console2.py",
         "tests/test_docs_shots.py",

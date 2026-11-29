@@ -5090,11 +5090,40 @@ plan with Claude as the client.
   `threads` or `nothreads`, webstart13): a device that last heard off
   starts the threaded engine at once and asks all the same, where a return
   waited 1.6 s for the answer; one that last heard on waits for it. So the
-  switch turned on reaches a device a visit late. Proven by `which engine
-  each browser starts` (fresh profiles: the question waited for) and the
-  stand-in test in `bench/results/webstart13-2026-11-20/engine_kept_test.mjs`
-  (`node engine_kept_test.mjs src/boot/shell.html`: 9 cases, each engine's
-  file asked for when it should be, what is kept).
+  switch turned on reaches a device a visit late. The pack (as the page is
+  read) and the chosen engine's wasm are fetched ahead with fetch
+  (`brickworksAhead`), and Godot's loader's own `fetch(file)` of the same
+  address is handed that answer once; `brickworksEngine.wasm` is the
+  address. It was a `<link rel=preload as=fetch>`, which WebKit never
+  matched to the loader's fetch: every Apple browser fetched both twice
+  (iphonemem, 2026-11-29). The engine's script is mended at export
+  (`tools/web/engine_js_fix.py`, from `tools/export.sh` for the engine
+  without threads only: Chromium's start with the threaded one mended read
+  1.06-1.16x in same-moment pairs both ways round, A/A 1.02)
+  so Godot's `copy_to_fs` tells MEMFS it may keep the bytes it is handed
+  (`{canOwn:true}`) instead of copying them: every pack and bundle file was
+  in the page twice through the compile, an iPhone's height. So a buffer
+  handed to `engine.copyToFS` is the file's from then on: the tabs' sync
+  (`pull()`) keeps the bytes it pulls to know them for another tab's, and
+  hands the engine a copy of its own (`tabs_flow` 19/19). The export
+  stops if a template's copy_to_fs or MEMFS's canOwn branch reads otherwise;
+  `python3 tools/minitest.py tests/test_engine_js_fix.py` runs the mended
+  write in node (the file is the handed bytes) and mends each installed
+  template in one place. A first try wrapped copyToFS in the page with
+  Uint8Array.prototype.slice set to subarray for the call: as small in
+  WebKit, but a built-in's prototype changed at every write. Chromium's
+  start in same-moment pairs (bench/results/iphonemem-2026-11-29/harness/
+  pairs.sh, pairs.mjs) swings 0.74-1.28x between orders at load 60-145, so
+  run both orders and pool them. Proven by `which engine each browser
+  starts` (fresh profiles: the question waited for; on WebKit each of
+  index.pck and index.wasm requested once) and the stand-in test in
+  `bench/results/iphonemem-2026-11-29/engine_kept_test.mjs` (`node
+  engine_kept_test.mjs src/boot/shell.html`: 13 checks, each engine's file
+  asked for when it should be, the pack once at once, the loader's fetch
+  handed the ahead one once, no preload link, what is kept; webstart13's
+  version counted preload links). Memory on WebKit as an iPhone:
+  `bench/results/iphonemem-2026-11-29/harness/iphone_mem.mjs` (docs/PHONE.md,
+  "An iPhone's start in memory").
 - `which engine each browser starts` (`tools/web/engine_choice.mjs`): six
   browsers signed out (WebKit as an iPhone 13, an iPad, an iPad that says
   it is a Mac, a Mac's Safari; Chromium as a Pixel 7 and a computer) at
@@ -5126,21 +5155,31 @@ plan with Claude as the client.
   checked inside the screen. Passes on
   "phonewarn: N passed, 0 failed".
 - `the loading page` (`src/boot/shell.html` `#boot`, bootlook and bootlook2
-  2026-11-23): our mark, the cube with one corner cut away (web/icon.svg),
-  built in CSS 3D (`bootWall`, made as the page is read) of 40 bricks two
-  studs deep in six courses, each course across the last, the cut the top
-  three courses' front quarter; each brick's three faces a camera above the
-  cut corner sees are the mark's colours by where they face (yellow up, red
-  and blue the sides, the cut's floor and walls a shade darker), as one
-  light falls, the joints dark; about two fifths of the window's height
-  (`--u`, a stud, 14 to the stage's width), turning slowly from side to
-  side about the cut corner (CSS animation `turn`, run by the compositor,
-  so it moves through the engine's compile). Each brick flies in from above
-  and towards the camera, turning a little, and is pressed home as the
-  engine's files come (`#laid` of `#total`, the bottom course first and
-  each from the back, one every 70 ms at most), the last laid only when the
-  app is up; no studs on a brick (docs/TRADEMARKS.md Decision 1). Under it
-  the name, Brickworks, in the site's type. Under that a tip (`bootTips`,
+  2026-11-23, bootbricks 2026-11-29): our mark's shape built in its 189 real
+  parts (`web/hero/mark.ldr`, the home hero's and the header turn's build),
+  as the app's Best draws it: one video (`#mark`, `bootWall`) of its 14
+  steps' parts coming down into place, each step's last frame held a few
+  frames, then one eased turn round, its cut corner to the camera before and
+  after. Made by `tools/site/boot_mark.py --frames=DIR` from one render of
+  `src/dev/boot_mark_probe.gd` (StudioRender.animate, Product look, studio
+  light, transparent; under `gpu`) into `web/img/boot/`: mark-dark (on black,
+  `mix-blend-mode: screen`) and mark-light (on white, `multiply`), each AV1
+  and H.264, and `mark.webp` whole with alpha; it writes the shell's
+  `const MARK` line (each step's first and held frame, parts down, the
+  turn). The page fetches one video, its theme's, in the first codec the
+  browser plays; it is the progress bar: `bootWall.lay(share)` lets it play
+  to the end of the step that share of the download reaches and pauses there
+  on a held frame (twice as fast when more than two steps behind);
+  `lay(1, true)` (app up) shows it whole at once. The video plays on while
+  the engine holds the page's thread (compositor; bootbricks proved a video
+  moved 69-73 frames through a 4 s held thread), ends on the turn's first
+  frame, and turns again after 1.4 s when the page next has a moment.
+  `#laid` of `#total` parts follows the frame shown. Reduced motion, data
+  saving, no codec, a refused play() or a load error: the still, no video
+  asked for; the count goes on. `bootWall.still` (the page faded) pauses it
+  and lets the decoder go (src removed); `bootWall.hold` (a failed start, the
+  model in another tab) stands it whole and still. Under it the name,
+  Brickworks, in the site's type. Under that a tip (`bootTips`,
   `#tip`, `window.brickworksTips`): 41 tips, a computer's 28 (its keys and
   menus) and a touch screen's 14 (its gestures, the menus through More), every 5 s with a fade in a card of one
   height, each in en/de/fr/es through `loaderSays`, keys drawn as keys (Cmd
@@ -5150,24 +5189,28 @@ plan with Claude as the client.
   the start fails or the model is in another tab, the tip goes and the mark
   stops (`bootWall.hold`). The
   site's tokens, dark or light by the system or the site's kept choice
-  (`brickworks.theme`); reduced motion: the mark stands finished at its own
-  angle, no turn, no flight, no fade. Proven by the loading page browser
-  flow.
+  (`brickworks.theme`); reduced motion: the still, no fade. Locally
+  `tools/web/serve.py` answers `/img/boot/` from `web/img/boot/` where the
+  build has none, as the deployment serves `web/` at the root. Proven by the
+  loading page browser flow.
 - `loading page browser flow` (`tools/web/bootlook_flow.mjs`, local, under
   heavy): `--dir=<build> [--base=<build>] --out=DIR [--port=11651]`, each
   served by serve.py `--compressed --cached`. Pictures at 1280x800 and
   390x844 (3x, touch) in dark and light, early, mid and late in a load held
   to 2.5 Mbps (`--kbps`), each the window (DIR/pictures/); in each load the
-  layout shifts' sum is 0 and a tip came every ~5 s with its card and the
-  mark where they were. Then every tip in each language on a computer and a
+  theme's AV1 video with its blend, further on at each look, the still never
+  asked for, the layout shifts' sum is 0 and a tip came every ~5 s with its
+  card and the mark where they were. Then every tip in each language on a computer and a
   phone stepped through on `page.clock` with the engine's script held: in
   its card (on a 320 x 568 phone too), new each time, in the language, keys
   as keys, aria-live as above; under the pointer it waits; the next visit's
-  first; reduced motion (every brick shown, nothing moving); the theme kept;
-  the app up behind it with every brick laid and nothing moving after; its
+  first; reduced motion (the still drawn, no video asked for, nothing
+  moving); with the engine held, the one video asked for and waiting at its
+  first frame; the theme kept; the app up behind it with every part counted,
+  the video stopped and let go, nothing moving after; its
   tab opened by link in another tab says so, its tip put away and its mark
   stopped; without WebGL 2 the trouble said, the same;
-  with `--base`, no address the base did not ask. Its build need not be an
+  with `--base`, no address the base did not ask but the one video. Its build need not be an
   export of its own: `python3 tools/web/shell_arm.py BASE OUT` puts this
   checkout's loading page in front of an export's engine and packs, filled
   with the values Godot put in the export's page (BASE's own shell gives

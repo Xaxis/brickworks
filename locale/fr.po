@@ -18605,3 +18605,17 @@ msgstr "Une pièce posée dessus est de celles que Simple laisse telles quelles 
 
 msgid "Let go for more like it"
 msgstr "Lâche pour des pièces semblables"
+
+msgid "Edit steps"
+msgstr "Modifier les étapes"
+
+msgid "The author's tools: play, the order, find a step, step edits and the booklet"
+msgstr "Les outils de l'auteur : lecture, l'ordre, trouver une étape, modifier les étapes et la notice"
+
+msgid "Play the build, Start and End, the order and Find a step"
+msgstr "Lire la construction, Début et Fin, l'ordre et Trouver une étape"
+msgid "%d notices"
+msgstr "Avis : %d"
+
+msgid "%d hidden"
+msgstr "Masquées : %d"

@@ -130,8 +130,9 @@ for (const name of only) {
   const scripts = here.asked.filter((a) => /\/e\/[0-9a-f]{16}\/index\.js$/.test(a));
   check(`the page names both engines`, Boolean(engines.threads && engines.nothreads), `${engines.threads} and ${engines.nothreads}`);
   check(`it starts the ${wantNoThreads ? "engine without threads" : "threaded engine"}`,
-    // Its preload and the engine's own fetch are both told as requests in
-    // WebKit; how often each is asked is held to base's below.
+    // Asked once since iphonemem (the page's fetch ahead is handed to the
+    // engine's own); a base from before it shows 2 in WebKit, its preload
+    // and the engine's fetch. How often each is asked is held to base's below.
     Boolean(want) && wasm.length >= 1 && wasm.every((a) => a === `${want}.wasm`)
       // ...and its script once a thread: the threaded engine's workers each
       // load it again.
