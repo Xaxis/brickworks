@@ -1851,8 +1851,10 @@ func _entered_met(packed: PackedInt32Array, mine: PackedInt32Array, plain: bool,
 	# The whole of it moving at once (every part out of the lattice) goes back
 	# where it came from: its offset takes the slide (Assemblies.out_follow),
 	# so it goes back nowhere these boxes say. Asked by the offset, Select all
-	# and an arrow down, entered, was refused as going below the ground.
-	if _all_moving(whose, free):
+	# and an arrow down, entered, was refused as going below the ground. A
+	# turn is no slide, and the offset does not take it: the whole turned
+	# goes back by the offset, turned, so where it goes is asked.
+	if _all_moving(whose, free) and not (turning and OS.get_thread_caller_id() == OS.get_main_thread_id()):
 		return found
 	var back: Vector3i = now[4]
 	var touching: Dictionary = now[5]
@@ -1903,6 +1905,12 @@ func _all_moving(whose: Dictionary, free: String) -> bool:
 ## [method _all_moving]'s last answer: [revision, the reserve's part ->
 ## section, the section, the answer].
 var _whole_moving: Array = [-1, null, "", false]
+
+## Set on the window's thread while a turn's room is asked (Builder's
+## _reposition): a section entered turned whole goes back turned, so it
+## must have room there. Up to sectgap4 its R, T or typed turn was let
+## through, and Put back was then refused for a part in the way.
+var turning: bool = false
 
 
 ## Those of [param among] that [method blockers_boxes] would find for

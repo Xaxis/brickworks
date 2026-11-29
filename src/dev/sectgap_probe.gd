@@ -360,6 +360,16 @@ func _cases() -> void:
 		% [took, homeward, moved, str(_builder.refused_by)], took == 2 and moved == 2)
 	if moved > 0:
 		_builder.undo()
+	# Turned whole: the offset takes a slide, never a turn, so the tower goes
+	# back turned, across the brick beside its home. Refused, naming that
+	# brick; up to sectgap4 let through, and Put back was then refused.
+	_builder.clear_selection()
+	(_main.get("_verbs") as EditVerbs).select_by("all")
+	var turned: int = _builder.turn_selection(1)
+	_check("[own] in the tower entered, its whole turned a quarter, which would go back across the brick beside its home, is refused naming that brick (%d, refused by %s)"
+		% [turned, str(_builder.refused_by)], turned == 0 and _builder.refused_by.has(_beside))
+	if turned > 0:
+		_builder.undo()
 	_builder.clear_selection()
 	_shell.assemblies.enter("")
 	await _edited()
@@ -373,6 +383,29 @@ func _cases() -> void:
 		_builder.undo()
 	_builder.clear_selection()
 	await _edited()
+
+	# What Put back says with a part where the tower goes, and Put every
+	# section back the same: with each refused it said "nothing is broken
+	# out", over MCP too (sectgap4). Nothing the person or a session does
+	# stands a part there now, so the lattice is told the brick beside it
+	# stands there, as a path round the reserve would leave it, and then told
+	# again where it stands.
+	var lattice: BrickLattice = _builder.lattice
+	var cover: Array = lattice.cover_of(_beside)
+	var to_home: Vector3 = _home.origin - _world.get_brick(_beside).transform.origin
+	lattice.release(_beside)
+	lattice.occupy_moved(_beside, cover, Vector3i(roundi(to_home.x / 2.0), roundi(to_home.y / 2.0),
+		roundi(to_home.z / 2.0)))
+	var one: Dictionary = _sections.put_back(_path)
+	var said_one: String = str(one.get("words", ""))
+	var every: String = (_shell.sections as SectionsUi).put_back_all()
+	lattice.release(_beside)
+	lattice.occupy_moved(_beside, cover, Vector3i.ZERO)
+	_check("[put back] with a part where the tower goes, Put back is refused naming it (%s)" % said_one,
+		not bool(one.get("ok", false)) and said_one.contains("(#%d)" % _beside)
+		and not said_one.begins_with("something"))
+	_check("[put back] ...and Put every section back says the same, the tower still out (%s)" % every,
+		every == said_one and _world.broken_out.has(_path))
 
 	_check("[put back] the tower goes back after all of it", await _put_back())
 	_check("[put back] ...every part where it was", _world.get_brick(_low).transform.is_equal_approx(_home))

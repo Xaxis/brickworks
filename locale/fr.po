@@ -18577,3 +18577,14 @@ msgstr "%1$s de %2$s reviendrait là où va %3$s de %4$s : remettez d'abord %5$s
 
 msgid "%s was built where %s goes: move it, then put %s back"
 msgstr "%1$s a été construit là où va %2$s : déplacez-le, puis remettez %3$s en place"
+
+# Put every section back (SectionsUi._put_back_all): the sections put back,
+# then the first refusal's words, then how many more stay out.
+msgid "put back %s"
+msgstr "%s remis en place"
+
+msgid "%d more sections still out"
+msgstr "%d autres sections encore détachées"
+
+msgid "nothing is broken out"
+msgstr "aucune section n'est détachée"

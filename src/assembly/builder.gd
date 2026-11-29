@@ -2110,6 +2110,10 @@ func _reposition(to: Callable, words: String = "", by_cells: Variant = null) -> 
 	var landing: Dictionary = {}
 	var blocked: bool = false
 	refused_by = PackedInt64Array()
+	# A turn: a section entered turned whole goes back turned, and must have
+	# room there (BrickLattice.turning); a slide it goes back from.
+	var first: Transform3D = was[alive[0]]
+	lattice.turning = not (to.call(first) as Transform3D).basis.is_equal_approx(first.basis)
 	for brick_id: int in alive:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
 		var to_here: Transform3D = to.call(brick.transform)
@@ -2141,6 +2145,7 @@ func _reposition(to: Callable, words: String = "", by_cells: Variant = null) -> 
 				if not kept.is_empty() else _not_scenery(lattice.blockers_boxes(packed))
 			break
 		landing[brick_id] = {"at": to_here, "boxes": packed, "shifted": shifted}
+	lattice.turning = false
 
 	if blocked:
 		for brick_id: int in alive:

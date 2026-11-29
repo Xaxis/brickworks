@@ -145,8 +145,12 @@ func put_back_all() -> String:
 	return said
 
 
+## Every section out put back, and what kept one out said: with each
+## refused this said "nothing is broken out", over MCP too, and a section
+## it could not put back was left out without a word (sectgap4).
 func _put_back_all() -> String:
 	var names := PackedStringArray()
+	var refused := PackedStringArray()
 	for path: String in world_out().keys():
 		var done: Dictionary = sections.put_back(path)
 		if bool(done.get("ok", false)):
@@ -154,10 +158,21 @@ func _put_back_all() -> String:
 			# Each its own step, followed as it is made: the follow reads the
 			# newest step only (ModelStore.looks_follow_edit).
 			shell.verbs.edited.call()
-	if names.is_empty():
+		else:
+			refused.append(str(done.get("words", "")))
+	if names.is_empty() and refused.is_empty():
 		return "nothing is broken out"
-	shell.camera.frame(shell.app.call("_built_bounds") as AABB, 1.15)
-	return "put back %s" % ", ".join(names)
+	var said := PackedStringArray()
+	if not names.is_empty():
+		shell.camera.frame(shell.app.call("_built_bounds") as AABB, 1.15)
+		said.append("put back %s" % ", ".join(names))
+	if not refused.is_empty():
+		# The first refusal's own words, which say what to do; the rest
+		# counted, as a refusal names no more than it must.
+		said.append(refused[0])
+		if refused.size() > 1:
+			said.append("%d more sections still out" % (refused.size() - 1))
+	return "; ".join(said)
 
 
 func world_out() -> Dictionary:

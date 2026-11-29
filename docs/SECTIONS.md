@@ -88,9 +88,14 @@ entered (Select all and the arrows, a hinge, `edit_model`, a session's
 `move_bricks`) was let through until sectgap4 (2026-11-29, sgrev's F1 and
 F2): Put back was then refused, and the file held the part where the
 section goes. Select all and Select by keep to the sub-assembly entered,
-as a click and a box always did. A Put back refused says what is in the
-way: a part of the section that would go back below the ground, a part of
-another section out, or the part built there, by name and number.
+as a click and a box always did. The whole section entered slid (Select
+all and the arrows) is let through, as its offset takes the slide; turned
+whole (R, T, a typed turn) it goes back turned, so it must have room there,
+and is refused naming what is in the way. A Put back refused says what is
+in the way: a part of the section that would go back below the ground, a
+part of another section out, or the part built there, by name and number.
+Put every section back puts back what it can and says the first refusal's
+words, and how many more stay out; it said "nothing is broken out".
 
 Two sections out go back in either order. What a section meets where it
 stands is allowed to meet it again on the way back (a stud in its tube),

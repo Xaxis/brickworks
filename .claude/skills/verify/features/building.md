@@ -2467,9 +2467,13 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   arrows, a hinge drag, `edit_model` and `move_bricks` moved outside parts
   into its home, and `put_part` and `edit_model` add put parts there).
   Select all, Select by and The opposite keep to the sub-assembly entered,
-  as a click and a box do. Put back refused names what is in the way (a
+  as a click and a box do. The whole entered turned (R, T, a typed turn)
+  goes back turned and is asked where (`BrickLattice.turning`); slid, it
+  is let through. Put back refused names what is in the way (a
   part of it going below the ground, another section's part, or the part
-  built there: `Sections._stopped`); Put back always lands,
+  built there: `Sections._stopped`), and Put every section back says the
+  same (`SectionsUi._put_back_all`, never "nothing is broken out" with
+  one out); Put back always lands,
   and the place is free again once it is back, undone, another model open
   or New (nothing is stored: `sectgap_probe --cases` on its own tower,
   each path with pre261 beside it, and `--pictures=DIR [--simple]` in a
