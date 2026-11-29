@@ -441,14 +441,16 @@ func _pictures(dir: String, simple: bool) -> void:
 		all = all.merge(brick.transform * mesh.bounds)
 	# From the side away from the brick beside, so the gap is seen under
 	# the tower lifted out.
-	_camera.call("look_from", Vector3(0.45, 0.55, -1.0))
+	# (look_from names the way the camera looks: from -z in the world, as
+	# --cases aims. Simple frames its own view.)
+	_camera.call("look_from", Vector3(0.45, 0.55, 1.0))
 	_camera.call("frame", all, 1.6)
 	await _frames(90)
 	var mid: Vector3 = _home_box.get_center()
 	var floor_mid := Vector3(mid.x, _home_box.position.y + 1.0, mid.z)
 	var at: Vector2 = _camera.unproject_position(floor_mid)
 	var count: int = _world.brick_count()
-	var size: Vector2i = root.get_visible_rect().size
+	var size: Vector2i = DisplayServer.window_get_size()
 	if simple:
 		var layer: Control = _main.get("_simple")
 		layer.call("_take", "3001")
@@ -470,8 +472,8 @@ func _pictures(dir: String, simple: bool) -> void:
 		_main.call("_aim_at", at)
 		await _frames(20)
 		var share: float = _in_home(_ghost_box())
-		_check("[full %dx%d] the ghost over the gap stands in it (%.0f%%)" % [size.x, size.y,
-			share * 100.0], share > 0.25)
+		_check("[full %dx%d] the ghost over the gap stands in it (%.0f%%, at %s, aimed at %s)" % [
+			size.x, size.y, share * 100.0, _builder.ghost_transform().origin, at], share > 0.25)
 		_check("[full] ...red", _builder.has_preview() and not _builder.can_place())
 		await _shot(dir, "sectgap_full_%dx%d.png" % [size.x, size.y])
 		_check("[full] a click there puts nothing down", _builder.place() == 0
