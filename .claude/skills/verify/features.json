@@ -6390,7 +6390,7 @@
       "id": "lib:the web's catalogue as columns",
       "kind": "lib",
       "entry": "src/parts/part_library.gd",
-      "reach": "godot --headless --path . --script src/dev/catalogue_columns_probe.gd   (webstart11: assets/web/catalogue.bin, written by src/dev/write_all_order.gd at every web export from the pack's catalogue.json (PartLibrary.columns_of) and read back field for field or the export stops; the web presets ship it in the JSON's place; the probe judges every field of 29,668 parts the same, its memory height under half the JSON's, no slower, another format refused)",
+      "reach": "godot --headless --path . --script src/dev/catalogue_columns_probe.gd   (webstart11: assets/web/catalogue.bin, written by src/dev/write_all_order.gd at every web export from the pack's catalogue.json (PartLibrary.columns_of) and read back field for field or the export stops; the web presets ship it in the JSON's place; the probe judges every field of 29,668 parts the same, its memory height under half the JSON's, no slower, another format refused; phonefit: read a column at a time (PartLibrary._read_columns_file), every part as the file read whole gives it, the height lower by at least half the file, at most a fifth slower)",
       "area": "parts",
       "tests": []
     },
