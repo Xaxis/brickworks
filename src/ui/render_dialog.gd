@@ -142,6 +142,9 @@ var _as_gif: bool = false
 var _default: String = "picture"
 ## The steps being worked out for a building, until they are: Cancel stops it.
 var _planning: Working.Job = null
+## The model being rendered (BrickWorld.generation), taken as it began: what
+## is drawn after another was opened is not kept under its name.
+var _of: int = -1
 ## How many of a building's frames the panel plays back when it is done, at
 ## most, and how fast: its 480 frames at the panel's size would be gigabytes.
 const LOOP_MOST := 48
@@ -1392,6 +1395,25 @@ func _show(image: Image) -> void:
 	_preview.texture = ImageTexture.create_from_image(image)
 
 
+## Said when another model was opened while one was rendered: nothing of it
+## is kept under the first one's name.
+const NOT_RENDERED := "Not rendered: another model was opened."
+
+
+## While a render of the model [param of] (BrickWorld.generation) is drawn
+## ([param watching] true), another opened over it stops it, each frame it is
+## still drawing: the renderer cancelled, a building render's steps no longer
+## laid out. A turntable of 10030-1 went on through the frames of the model
+## opened over it, under 10030-1's name.
+func _stop_if_another(of: int, watching: Array[bool]) -> void:
+	while watching[0] and is_inside_tree():
+		if world.generation() != of:
+			renderer.cancel()
+			if _planning != null:
+				_planning.cancel()
+		await get_tree().process_frame
+
+
 func _start(kind: String, given: RenderSettings = null) -> PackedStringArray:
 	if world == null or is_rendering():
 		return PackedStringArray()
@@ -1423,6 +1445,13 @@ func _start(kind: String, given: RenderSettings = null) -> PackedStringArray:
 	output.gif = bool(_gif_asked) if _gif_asked != null else _as_gif
 	_output = output
 	var model: String = str(named.call())
+	# The model named (BrickWorld.generation): another opened while it is
+	# drawn stops it, and nothing of it is kept under this one's name. An edit
+	# is drawn as it comes, the same model.
+	var of: int = world.generation()
+	_of = of
+	var watching: Array[bool] = [true]
+	_stop_if_another(of, watching)
 	var lines := PackedStringArray()
 	if kind == "animation":
 		lines = await _animate(chosen, output, model)
@@ -1433,6 +1462,8 @@ func _start(kind: String, given: RenderSettings = null) -> PackedStringArray:
 	elif kind == "picture":
 		_shown = null
 		var image: Image = await renderer.render(world, chosen)
+		if image != null and world.generation() != of:
+			image = null
 		if image != null:
 			_show_scaled(image)
 			_status.text = "Saving…"
@@ -1462,13 +1493,16 @@ func _start(kind: String, given: RenderSettings = null) -> PackedStringArray:
 			_job.count(0, chosen.frames)
 		var done: int = await renderer.turntable(world, chosen,
 			func(n: int, image: Image) -> void:
+				# A frame drawn after another model was opened is not this one's.
+				if world.generation() != of:
+					return
 				_show_scaled(image)
 				looped.append(_preview.texture as ImageTexture)
 				if _job != null:
 					_job.count(n + 1)
 				await output.add_frame(n, image))
 		await output.settle()
-		if done == chosen.frames:
+		if done == chosen.frames and world.generation() == of:
 			_putting_together(output)
 			lines.append_array(await output.finish_turntable(_making_gif))
 			_loop = looped
@@ -1477,10 +1511,15 @@ func _start(kind: String, given: RenderSettings = null) -> PackedStringArray:
 				"width": chosen.size.x, "height": chosen.size.y,
 				"name": output.base_name() + (".gif" if output.gif else ".webp"),
 				"output": output}
+	watching[0] = false
 	var seconds: float = float(Time.get_ticks_msec() - started) / 1000.0
 	_working = ""
 	_output = null
 	_set_working(false)
+	if lines.is_empty() and world.generation() != of:
+		_status.text = NOT_RENDERED
+		_progress.value = 0.0
+		return lines
 	if lines.is_empty():
 		_status.text = "Cancelled." if not (_status.text.begins_with("could not")
 			or _status.text.begins_with("Nothing to draw")) else _status.text
@@ -1517,7 +1556,7 @@ func _animate(chosen: RenderSettings, output: RenderOutput, model: String) -> Pa
 			looped.append(_preview.texture as ImageTexture)
 			if _job != null:
 				_job.count(n + 1), drawn.cameras)
-	if done < chosen.frames:
+	if done < chosen.frames or world.generation() != _of:
 		return PackedStringArray()
 	_putting_together(output)
 	var lines: PackedStringArray = await output.finish_turntable(_making_gif)
@@ -1564,7 +1603,7 @@ func _building(chosen: RenderSettings, output: RenderOutput, model: String) -> P
 				looped.append(ImageTexture.create_from_image(small))
 			if _job != null:
 				_job.count(n + 1))
-	if done < built.frames:
+	if done < built.frames or world.generation() != _of:
 		return PackedStringArray()
 	_putting_together(output)
 	var lines: PackedStringArray = [built.said(chosen.fps)]

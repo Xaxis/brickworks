@@ -138,6 +138,14 @@ var reference_hook: Callable = Callable()
 ## the step a clear kept for its undo (Main.clear_model). Unset, the step does
 ## nothing.
 var store_hook: Callable = Callable()
+## Told when [method forget_history] forgets steps Undo could take back:
+## what they did stays in the model with no step to say so
+## (ModelStore.forgot). Not for Redo's steps alone, as nothing of those is
+## in the model. A
+## part painted, then a Build together session begun over it (Together
+## .start), read as a model as it was opened, and New put the paint away
+## without a word (simplestart3, 2026-11-28). Unset, nothing is told.
+var forgot_hook: Callable = Callable()
 
 ## A step's parts not on the baseplate put back or taken out (ModelStore
 ## ._held_undo: those a delete took with their copy), (step) -> its reverse.
@@ -512,6 +520,7 @@ static func _quarter_turns(basis: Basis) -> int:
 ## to remember, which is how this was missed: every one of those sites
 ## already clears the lattice on the adjacent line.
 func forget_history() -> void:
+	var done: bool = not _history.is_empty()
 	_history.clear()
 	_redo.clear()
 	_renumbered.clear()
@@ -530,6 +539,9 @@ func forget_history() -> void:
 	put_hand_back()
 	grip = null
 	carry_grip = null
+	# Last, the history gone: whoever is told reads the model as it is now.
+	if done and forgot_hook.is_valid():
+		forgot_hook.call()
 
 
 ## Take back the newest thing done. [param person]: the person's own undo,

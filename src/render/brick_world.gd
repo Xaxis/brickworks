@@ -1594,9 +1594,16 @@ func _twin(brick: Brick, at_home: bool) -> Brick:
 ## Assemblies had worked out out of date. Properties' plan of the steps
 ## copies the model over frames once a part is selected (copy_paced), and on
 ## Orthanc each copy cost the walk of every path again, 30 ms of the frame
-## Full came back in from Simple (simple3 T6). Made on the main thread, so
-## the only writes between the two reads of the count are these.
+## Full came back in from Simple (simple3 T6). On the main thread the only
+## writes between the two reads of the count are these. On a worker (the
+## copy a snapshot's writer makes, ModelStore._source_asked) none is counted
+## ([method _paths_moved]), and the count is not written back either: put
+## back from there, it could undo a write the main thread counted meanwhile.
 static func _same_paths(twin: Brick, brick: Brick) -> void:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		twin.group = brick.group
+		twin.unit = brick.unit
+		return
 	var written: int = paths_written
 	twin.group = brick.group
 	twin.unit = brick.unit
