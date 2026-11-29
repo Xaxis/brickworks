@@ -509,6 +509,9 @@ whole cycle.
   Such a part now stays as it was and flashes, and the status bar counts
   it. Simple's More like this asks the same, so nothing it holds, under,
   over or on a side, is ever left in the air there either.
+- In Simple, a part held and dragged away left a sticker on its side
+  hanging in the air. Such a part no longer lifts, as with a part on it
+  Simple leaves as it is.
 - A hold on a tall stack in Simple stalled for a moment before it lifted:
   each part chosen redrew the outline of all those chosen before it. The
   stack is now chosen at once.
