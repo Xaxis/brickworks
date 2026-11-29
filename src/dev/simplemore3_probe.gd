@@ -261,9 +261,9 @@ func _case_full() -> void:
 	await _laid()
 	text = _text()
 	got = await _full_replace(beam, "3004")
-	_check("Full's Replace of the 1 x 4 under a sticker on its side for a 1 x 2: refused (%d), the sticker %.0f%% on a part"
-		% [int(got[0]), _sticker_on(s) * 100.0], s != 0 and int(got[0]) == 0 and _sticker_on(s) > 0.9
-		and _text() == text)
+	_check("Full's Replace of the 1 x 4 under a sticker on its side for a 1 x 2: refused (%d; \"%s\"), the sticker %.0f%% on a part"
+		% [int(got[0]), str(got[1]), _sticker_on(s) * 100.0], s != 0 and int(got[0]) == 0 and _sticker_on(s) > 0.9
+		and _text() == text and str(got[1]).contains("held by nothing"))
 	var old: BrickWorld.Brick = _world.get_brick(beam)
 	var six: Lbm.PartMesh = _library.mesh_for("3009")
 	var put: Transform3D = _builder.swap_place(old, "3009", six)
