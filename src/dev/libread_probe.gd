@@ -14,7 +14,9 @@
 ## has a motion to play, else said not judged. For each: the add's ms, and
 ## whether a worker read the library as it was made (PartLibrary.being_read);
 ## the answer with the add against the answer without, by its digest. A
-## reader's answer that differs, or an add over 50 ms, is a FAIL.
+## reader's answer that differs, an add over 50 ms, or an add that copied
+## the library's table of every part (PartLibrary.parts_copied, where a
+## spare table should have taken its place: libread2) is a FAIL.
 extends SceneTree
 
 const SETS := {
@@ -88,6 +90,7 @@ func _run() -> void:
 	if placed <= 0:
 		_end()
 		return
+	var before: int = _library.parts.size()
 	var calm: Array = []
 	for n: int in 3:
 		calm.append(snappedf(_add_made()[0], 0.1))
@@ -101,6 +104,14 @@ func _run() -> void:
 		await call("_" + reader)
 	print("")
 	print("  the longest add while a reader was out: %.1f ms" % _worst)
+	# However the adds found the parts table (lent or not, a spare ready or
+	# not), the library holds every part it held and every part made.
+	var missing: Array = []
+	for n: int in range(1, _made_n + 1):
+		if not _library.parts.has("zzlrmade%d" % n):
+			missing.append("zzlrmade%d" % n)
+	_check("the library holds its %d parts and the %d made (%d; missing %s)" % [before, _made_n,
+		_library.parts.size(), str(missing)], missing.is_empty() and _library.parts.size() == before + _made_n)
 	_end()
 
 
@@ -122,15 +133,19 @@ func _settled(within_ms: int = 300000) -> bool:
 
 
 ## One made part added now, timed: [ms, a worker reading the library then,
-## its problem].
+## its problem, how many times it copied the parts table whole (-1 where the
+## library does not count it: pre261), whether a spare table was ready].
 func _add_made() -> Array:
 	_made_n += 1
 	var id: String = "zzlrmade%d" % _made_n
 	var reading: bool = _library.being_read()
+	var counted: Variant = _library.get("parts_copied")
+	var spare: bool = bool(_library.get("_spare_ready"))
 	var began: int = Time.get_ticks_usec()
 	var added: Dictionary = CustomParts.add(_library, MADE_PART % [_made_n, id], id, false)
 	var ms: float = (Time.get_ticks_usec() - began) / 1000.0
-	return [ms, reading, str(added.get("problem", ""))]
+	var copied: int = int(_library.get("parts_copied")) - int(counted) if counted != null else -1
+	return [ms, reading, str(added.get("problem", "")), copied, spare]
 
 
 ## [param begin] called (a coroutine, which sets box["done"] and box["out"]),
@@ -166,9 +181,18 @@ func _judge(reader: String, begin: Callable, digest: Callable, within_ms: int = 
 	print("    answer alone:        %s" % plain.left(300))
 	print("    answer with the add: %s" % with_add.left(300))
 	print("    digests: %s / %s" % [plain.md5_text(), with_add.md5_text()])
+	if plain != with_add:
+		var at: int = 0
+		while at < mini(plain.length(), with_add.length()) and plain[at] == with_add[at]:
+			at += 1
+		print("    they part at %d:\n      alone: %s\n      with:  %s" % [at,
+			plain.substr(maxi(0, at - 60), 200).c_escape(), with_add.substr(maxi(0, at - 60), 200).c_escape()])
 	_check("%s: was still out when the part was made" % reader, out_then)
 	_check("%s: the part made meanwhile took %.1f ms (under %.0f)" % [reader, float(took[0]), MOST_ADD_MS],
 		float(took[0]) < MOST_ADD_MS)
+	if int(row[3]) >= 0:
+		print("    a spare parts table ready then: %s" % str(row[4]))
+		_check("%s: the part made meanwhile copied no table of every part" % reader, int(row[3]) == 0)
 	_check("%s: its answer is the same with a part made meanwhile" % reader, plain == with_add)
 
 
@@ -254,7 +278,15 @@ func _tested() -> void:
 			Working.Job.new())
 		box["done"] = true,
 	func(found: Variant) -> Variant:
-		return var_to_str(found) if found is Dictionary else "null")
+		# Its answer without "ms", how long the test took: that differs run
+		# to run at any load, and so did every pair until 2026-11-28, on
+		# pre261 too. A part made meanwhile is not in the model tested, so
+		# the rest is the same.
+		if not found is Dictionary:
+			return "null"
+		var answer: Dictionary = (found as Dictionary).duplicate()
+		answer.erase("ms")
+		return var_to_str(answer))
 
 
 func _motion() -> void:

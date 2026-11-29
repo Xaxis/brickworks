@@ -848,6 +848,10 @@ func _catalogue_read() -> bool:
 	_current_of.clear()
 	_superseded = {}
 	_current_lock.unlock()
+	# A spare of the parts read before holds none of these.
+	_spare = {}
+	_spare_ready = false
+	_spare_at = -1
 
 	_load_colors()
 	Wake.all("part")
@@ -1573,8 +1577,10 @@ func _on_disk(hash_name: String) -> String:
 # reader: until 2026-11-28 both waited for every reader to end, and a print
 # made while the opened model was weighed, its booklet's shapes read or its
 # autosave written held the window 0.6 to 3 s (twofix2 N1/N2, savereview9
-# F3). Geometry that arrives while a reader is out still waits in _arrived,
-# where a reader on a worker finds it under the lock.
+# F3). The parts table, too big to copy in a frame, is not copied: a spare
+# made ahead takes its place (_spare). Geometry that arrives while a reader
+# is out still waits in _arrived, where a reader on a worker finds it under
+# the lock.
 
 
 ## Readers on other threads now. Changed only on the main thread.
@@ -1594,6 +1600,29 @@ const _LENT_ALL := 15
 ## The names of the members a version copies ([method _version]), read once.
 ## Main thread only.
 static var _member_names: PackedStringArray = PackedStringArray()
+## A second parts table that no version ever holds, the same as [member
+## parts] once made: a part made while parts is lent to a version out takes
+## it as its table at once ([method _parts_unlent]), the version keeping
+## the lent one, where the lent one was copied whole first: 30,000 entries,
+## 54 to 110 ms of the frame on a loaded box, and the 98 ms a print waited
+## behind the booklet's exact shapes (libread2, 2026-11-28). Made in
+## frames, [constant SPARE_BUDGET_MS] of each, once the start is over
+## ([method let_search_ahead]) and again each time it is taken; a part
+## made meanwhile is written into it too (add_custom). Main thread only.
+var _spare: Dictionary = {}
+var _spare_ready: bool = false
+## While [member _spare] is made: the ids to copy into it (_ordered_ids as
+## it was) and how far it has got; -1 when it is not being made.
+var _spare_ids: PackedStringArray = PackedStringArray()
+var _spare_at: int = -1
+## Where there are no threads no version is read across frames, and no
+## spare is made.
+var spare_ahead: bool = not OS.has_feature("nothreads")
+const SPARE_BUDGET_MS := 2.0
+## How many times a part made copied the parts table whole, no spare being
+## ready: a second made while the first's was made again, or after a
+## probe's own write to parts. Probes read it.
+var parts_copied: int = 0
 ## Geometry that arrived while a reader was out: hash -> Lbm.PartMesh.
 ## Written on the main thread under [member _arrived_lock], which a reader
 ## on a worker takes to read it.
@@ -1647,6 +1676,11 @@ func _version() -> PartLibrary:
 	own._index_stop = null
 	own._stopped = []
 	own._letting_go = []
+	# The spare is the live library's alone: no version ever holds it.
+	own._spare = {}
+	own._spare_ready = false
+	own._spare_ids = PackedStringArray()
+	own._spare_at = -1
 	return own
 
 
@@ -1686,7 +1720,8 @@ func _own(lent: int) -> void:
 	if shared == 0:
 		return
 	if shared & _LENT_PARTS:
-		parts = parts.duplicate()
+		parts = _parts_unlent()
+		_make_spare()
 	if shared & _LENT_CUSTOM:
 		custom = custom.duplicate()
 	if shared & _LENT_MESHES:
@@ -1694,6 +1729,61 @@ func _own(lent: int) -> void:
 	if shared & _LENT_CACHE:
 		_mesh_cache = _mesh_cache.duplicate()
 	_lent &= ~shared
+
+
+## A parts table of this library's own to write in place of the lent one,
+## holding the same parts: the spare, where it is made and holds as many
+## (a part put in or taken out other than by add_custom, as a probe's, is
+## one it never had), else a copy of the lent one.
+func _parts_unlent() -> Dictionary:
+	var unlent: Dictionary
+	if _spare_ready and _spare.size() == parts.size():
+		unlent = _spare
+	else:
+		unlent = parts.duplicate()
+		parts_copied += 1
+	_spare = {}
+	_spare_ready = false
+	_spare_at = -1
+	return unlent
+
+
+## [member _spare] made from [member parts], a frame's share at a time
+## ([method _spare_frame]), unless it is made or being made.
+func _make_spare() -> void:
+	if _live != null or not spare_ahead or _spare_ready or _spare_at >= 0:
+		return
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
+	_spare = {}
+	_spare_ids = _ordered_ids
+	_spare_at = 0
+	if not tree.process_frame.is_connected(_spare_frame):
+		tree.process_frame.connect(_spare_frame)
+
+
+## Each frame while [member _spare] is made: [constant SPARE_BUDGET_MS] of
+## copying parts into it, until it holds every one. Read from parts as it is
+## now, a version reading it meanwhile only reads.
+func _spare_frame() -> void:
+	var until: int = Time.get_ticks_usec() + roundi(SPARE_BUDGET_MS * 1000.0)
+	while _spare_at >= 0 and _spare_at < _spare_ids.size() and Time.get_ticks_usec() < until:
+		var to: int = mini(_spare_at + 256, _spare_ids.size())
+		for n: int in range(_spare_at, to):
+			var id: String = _spare_ids[n]
+			var info: PartInfo = parts.get(id)
+			if info != null:
+				_spare[id] = info
+		_spare_at = to
+	if _spare_at >= 0 and _spare_at < _spare_ids.size():
+		return
+	_spare_ready = _spare_at >= 0
+	_spare_at = -1
+	_spare_ids = PackedStringArray()
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null and tree.process_frame.is_connected(_spare_frame):
+		tree.process_frame.disconnect(_spare_frame)
 
 
 ## The parts readers on workers asked for and found not loaded since this
@@ -2589,6 +2679,8 @@ func add_custom(info: PartInfo, mesh: Lbm.PartMesh, source: String) -> void:
 		# A PackedStringArray: a version holding it keeps its own as this grows.
 		_ordered_ids.append(info.id)
 	parts[info.id] = info
+	if _spare_ready or _spare_at >= 0:
+		_spare[info.id] = info
 	custom[info.id] = source
 	_mesh_cache.erase(info.mesh_hash)
 	_custom_meshes[info.mesh_hash] = mesh
@@ -3058,8 +3150,9 @@ func _current_ahead() -> void:
 
 
 ## The start is over: the index asked for ahead of need while it was
-## ([member search_ahead_held]) is made now.
+## ([member search_ahead_held]) is made now, and the spare parts table.
 func let_search_ahead() -> void:
+	_make_spare()
 	if not search_ahead_held:
 		return
 	search_ahead_held = false
