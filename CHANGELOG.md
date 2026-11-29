@@ -351,6 +351,11 @@ whole cycle.
 
 ### Changed
 
+- **Clear parts at Best look as they do in a set's photograph.** In the
+  Product look on white or paper, a windscreen or a clear brick now
+  mirrors the backdrop it faces where the picture shows it, as a
+  photographed window does, and what stands behind a clear part is no
+  longer lit nearly twice. Best takes no longer than it did.
 - **Big models save without a stutter.** A model of a few hundred parts or
   more is no longer written in one go while you wait: the app takes a copy
   of it a sliver at a time and writes the file in the background, so
@@ -414,16 +419,17 @@ whole cycle.
   is.** "Parts have new numbers in the LDraw library" is offered only for
   your own LDraw file, and only once.
 
-- **The loading page builds our mark in 3D bricks, with a tip under it.**
-  While the app loads in a browser, bricks fly in and build the Brickworks
-  mark, the cube with one corner cut away, course by course as the app
-  arrives: yellow on top, red and blue down the sides, the cut a shade
-  darker, as big as the window allows and turning slowly under one light.
-  The mark complete is the app ready. Under it the name, and under that a
-  tip about Brickworks changes every five seconds: a key on a computer, a
-  gesture on a phone, and the menus' best commands, in your language; point
-  at one to keep it, and the next visit starts with new ones. With reduced
-  motion the mark stands finished and still.
+- **The loading page builds our mark in real LEGO® parts, with a tip under
+  it.** While the app loads in a browser, the cube with one corner cut away
+  is built step by step from the same 189 bricks, plates and tiles as the
+  home page's model, as the app arrives: studs, seams and the plastic's
+  shine, drawn by Brickworks' own Best render, each step's parts coming down
+  into place. Once the files are in, the finished build turns once round
+  while the app starts. Under it the name, and under that a tip about
+  Brickworks changes every five seconds: a key on a computer, a gesture on a
+  phone, and the menus' best commands, in your language; point at one to
+  keep it, and the next visit starts with new ones. With reduced motion, or
+  data saving on, the build stands finished and still.
 - **The desktop app is coming soon.** Every page of the site, in all four
   languages, says so and opens Brickworks in your browser where it offered
   an installer, and the app's own hints that pointed to the desktop app say
@@ -477,6 +483,10 @@ whole cycle.
 
 ### Fixed
 
+- Making many prints, stickers or moulds in one session no longer grows the
+  app's memory by about 20 MB each time the parts search is made again. A
+  drag's joints, read in the background, kept an old copy of the parts
+  search, and every later copy waited behind it to be let go.
 - Opening another model while File › Export › Instructions was drawing gave
   a booklet named for the first model and drawn of the second. Instructions
   now stop when another model is opened or the model is edited part way,
