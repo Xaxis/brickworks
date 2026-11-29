@@ -235,30 +235,40 @@ func _chips_whole(when: String) -> void:
 	await _frames(2)
 	var window: Rect2 = root.get_visible_rect()
 	var out: Array = []
-	# Each chip as [what is drawn, the button its words are in].
+	var loose: Array = []
+	# Each chip as [what is drawn, the button its words are in, its ×].
 	var chips: Array = []
 	var offer: Variant = _main.get("_offer")
 	if offer is Control and (offer as Control).is_visible_in_tree():
-		chips.append([offer, _main.get("_offer_show")])
+		chips.append([offer, _main.get("_offer_show"), _main.get("_offer_close")])
 	var line: Variant = _main.get("_challenge_line")
 	if line is Control and (line as Control).is_visible_in_tree():
-		chips.append([line, (line as Control).get("_toggle")])
+		chips.append([line, (line as Control).get("_toggle"), (line as Control).get("_hide")])
 	var count: Variant = _main.get("_chips_count")
 	if count is Button and (count as Button).is_visible_in_tree():
-		chips.append([count, count])
+		chips.append([count, count, null])
 	for pair: Array in chips:
 		var chip: Control = pair[0]
 		var button: Button = pair[1]
-		# Where it is drawn in the window: the strip's layer and the
-		# canvas's own transform in.
-		var drawn: Transform2D = chip.get_global_transform_with_canvas()
-		var rect: Rect2 = Rect2(drawn.origin, chip.size * drawn.get_scale())
+		# One bordered box round its words and its ×: the offer's border
+		# was its words' button's, and its × sat outside it (the lead's look
+		# at after2/390), while the challenge's line holds its × inside.
+		var bordered: Control = _bordered(chip, button)
+		var box: Rect2 = _drawn(bordered)
+		var held: bool = bordered == button or box.grow(0.5).encloses(_drawn(button))
+		if pair[2] is Control:
+			held = held and box.grow(0.5).encloses(_drawn(pair[2] as Control))
+		var boxes: int = (1 if bordered == chip else 0) + (1 if _has_border(button) else 0)
+		if not held or (bordered == chip and boxes > 1):
+			loose.append("%s: its border %s round %s%s" % [button.text.replace("\n", " / "), box,
+				"its words" if bordered == button else "the chip", ", and its words in a box of their own"
+				if boxes > 1 else ""])
+		var rect: Rect2 = _drawn(chip)
 		var wants: float = button.get_combined_minimum_size().x
 		# The words' button inside its chip: one left as wide as its words
 		# on one line, after they folded to two, ran under the chip's ×
 		# ("Show the×", p390d's picture), and nothing was clipped.
-		var shown: Transform2D = button.get_global_transform_with_canvas()
-		var words_rect: Rect2 = Rect2(shown.origin, button.size * shown.get_scale())
+		var words_rect: Rect2 = _drawn(button)
 		print("phonechrome chip \"%s\": drawn at %s in a window of %s; its words %s wide for %s, at %s" % [
 			button.text.replace("\n", " / "), rect, window, button.size.x, wants, words_rect])
 		if not window.grow(0.5).encloses(rect) or wants > button.size.x + 0.5 \
@@ -268,6 +278,33 @@ func _chips_whole(when: String) -> void:
 				wants, words_rect, rect])
 	_ok("%s, every chip drawn whole in the window%s" % [when, (": " + ", ".join(out)) if not out.is_empty() else ""],
 		out.is_empty())
+	_ok("%s, every chip one bordered box holding its words and its ×%s" % [when,
+		(": " + ", ".join(loose)) if not loose.is_empty() else ""], loose.is_empty())
+
+
+## Where [param control] is drawn in the window: the strip's layer and the
+## canvas's own transform in.
+func _drawn(control: Control) -> Rect2:
+	var drawn: Transform2D = control.get_global_transform_with_canvas()
+	return Rect2(drawn.origin, control.size * drawn.get_scale())
+
+
+## What draws a chip's border: its own panel where that has one, else the
+## button its words are in.
+func _bordered(chip: Control, button: Button) -> Control:
+	if chip is PanelContainer:
+		var panel: StyleBoxFlat = chip.get_theme_stylebox("panel") as StyleBoxFlat
+		if panel != null and panel.border_width_left > 0 and panel.border_color.a > 0.0:
+			return chip
+	return button
+
+
+## Whether a button draws a border of its own.
+func _has_border(button: Button) -> bool:
+	if button.flat:
+		return false
+	var face: StyleBoxFlat = button.get_theme_stylebox("normal") as StyleBoxFlat
+	return face != null and face.border_width_left > 0 and face.border_color.a > 0.0
 
 
 # -- 2 and 3. Find a command, Show everything ----------------------------------------

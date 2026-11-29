@@ -178,7 +178,8 @@ var _came_lit_ms: int = -1
 ## studio is open, so one written meanwhile shows within a minute (partpins'
 ## gap, docs/PLAN.md row 1).
 const PINS_EVERY := 30.0
-var _offer: HBoxContainer
+## Its words and its × in a row; on touch that row in one bordered chip.
+var _offer: Container
 var _offer_show: Button
 var _offer_close: Button
 ## On touch, the notices that are one line each (the offer above, the
@@ -9812,33 +9813,19 @@ func set_assistant(on: bool) -> void:
 ## came for the assistant or the connector reaches it in one step, and the
 ## × closes it for someone who did not.
 func _offer_assistant(notes: Control) -> void:
-	_offer = HBoxContainer.new()
-	_offer.alignment = BoxContainer.ALIGNMENT_CENTER
-	_offer.add_theme_constant_override("separation", 8)
-	_offer.visible = false
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_offer_show = Button.new()
 	_offer_show.text = "Show the assistant"
 	_offer_show.focus_mode = Control.FOCUS_NONE
 	_offer_show.add_theme_font_size_override("font_size", 12)
 	_offer_show.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	# Drawn as a button: the engine's own on this strip read as a label.
-	for state: String in ["normal", "hover", "pressed"]:
-		var face := StyleBoxFlat.new()
-		face.bg_color = Color(Look.ACCENT, {"normal": 0.16, "hover": 0.3, "pressed": 0.4}[state])
-		face.border_color = Color(Look.ACCENT, 0.7)
-		face.set_border_width_all(1)
-		face.set_corner_radius_all(4)
-		face.content_margin_left = 12
-		face.content_margin_right = 12
-		face.content_margin_top = 2
-		face.content_margin_bottom = 3
-		_offer_show.add_theme_stylebox_override(state, face)
 	# Shown, as it says: where the columns are drawers (a phone), turning it
 	# on leaves its drawer folded, and the button did nothing to be seen.
 	_offer_show.pressed.connect(func() -> void:
 		set_assistant(true)
 		_chat_dock.set_open(true))
-	_offer.add_child(_offer_show)
+	row.add_child(_offer_show)
 	_offer_close = Button.new()
 	_offer_close.text = "×"
 	_offer_close.flat = true
@@ -9846,14 +9833,49 @@ func _offer_assistant(notes: Control) -> void:
 	_offer_close.focus_mode = Control.FOCUS_NONE
 	_offer_close.add_theme_font_size_override("font_size", 14)
 	_offer_close.pressed.connect(func() -> void: _offer.visible = false)
-	_offer.add_child(_offer_close)
-	if _phone != null:
+	row.add_child(_offer_close)
+	if _phone == null:
+		# Drawn as a button: the engine's own on this strip read as a label.
+		for state: String in ["normal", "hover", "pressed"]:
+			var face := StyleBoxFlat.new()
+			face.bg_color = Color(Look.ACCENT, {"normal": 0.16, "hover": 0.3, "pressed": 0.4}[state])
+			face.border_color = Color(Look.ACCENT, 0.7)
+			face.set_border_width_all(1)
+			face.set_corner_radius_all(4)
+			face.content_margin_left = 12
+			face.content_margin_right = 12
+			face.content_margin_top = 2
+			face.content_margin_bottom = 3
+			_offer_show.add_theme_stylebox_override(state, face)
+		row.add_theme_constant_override("separation", 8)
+		_offer = row
+		_offer.visible = false
+		notes.add_child(_offer)
+	else:
+		# On touch one chip, its border round its words and its ×, as the
+		# challenge's line holds its own: a border round the words alone
+		# left the × outside it, loose beside the next chip (the lead's look
+		# at 390, phonechrome after2). Fingertip tall, as that line is.
+		var chip := PanelContainer.new()
+		var face := StyleBoxFlat.new()
+		face.bg_color = Color(Look.ACCENT, 0.16)
+		face.border_color = Color(Look.ACCENT, 0.7)
+		face.set_border_width_all(1)
+		face.set_corner_radius_all(8)
+		face.content_margin_left = 6
+		face.content_margin_right = 6
+		face.content_margin_top = 0
+		face.content_margin_bottom = 0
+		chip.add_theme_stylebox_override("panel", face)
+		_offer_show.flat = true
+		row.add_theme_constant_override("separation", 4)
+		chip.add_child(row)
+		_offer = chip
+		_offer.visible = false
 		_make_chips(notes)
 		_chips_row.add_child(_offer)
 		_offer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_offer.visibility_changed.connect(_lay_chips_soon)
-	else:
-		notes.add_child(_offer)
 	var first_visit: bool = str(ShellPrefs.value("assistant")).is_empty() \
 		and not ShellPrefs.assistant_shown() \
 		and not bool(ShellPrefs.value("assistant_offered"))
