@@ -618,20 +618,25 @@ and 360 at the catalogue. Three cuts, each where it was asked:
   (`tools/web/engine_js_fix.py`, beside its copy_to_fs mend); the threaded
   one reserves its memory up front and is left as Godot made it.
 
-Same-moment pairs against pre261 (rel-m364's build), five each, WebKit as
-an iPhone 13, the worst of each side; the box at load 106-185, so its
+Same-moment pairs against pre261 (rel-m364's build), five each, WebKit
+without threads, the worst of each side; the box at load 106-185, so its
 seconds say little and its memory a lot. "Held" is iphonemem's: Pss less
-this box's software drawing.
+this box's software drawing. phonefit's side holds iphonemem too, which
+pre261 did not yet.
 
-| iPhone 13 | pre261 | phonefit |
+| | pre261 | phonefit |
 |---|---|---|
-| Wasm, signed out (first visit and return) | 360 MB | 339 MB |
-| Wasm, signed in, 346-2 then the 1,000-part model opened | 432 MB | 392 MB |
-| Pss at its height, signed out | 1,805 MB | 1,614 MB |
-| held at its height, signed out | 1,117 MB | 968 MB |
-| Pss at its height, signed in, both opened | 1,768 MB | 1,636 MB |
-| held at its height, signed in, both opened | 1,136 MB | 913 MB |
-| first visit, median (load 106-185) | 23.7 s | 23.2 s |
+| iPhone 13, Wasm, signed out (first visit and return) | 360 MB | 339 MB |
+| iPhone 13, Wasm, signed in, 346-2 then the 1,000-part model opened | 432 MB | 392 MB |
+| iPhone 13, Pss at its height, signed out | 1,805 MB | 1,614 MB |
+| iPhone 13, held at its height, signed out | 1,117 MB | 968 MB |
+| iPhone 13, Pss at its height, signed in, both opened | 1,768 MB | 1,636 MB |
+| iPhone 13, held at its height, signed in, both opened | 1,136 MB | 913 MB |
+| iPhone 15, Wasm / Pss / held at their heights, signed out | 360 / 1,847 / 1,160 MB | 339 / 1,648 / 946 MB |
+| first visit, median, iPhone 13 / iPhone 15 | 23.7 / 36.6 s | 23.2 / 24.4 s |
+
+Chromium with threads (a Pixel 7 and a desktop, five pairs each, both
+orders) starts no slower: working 0.94 and 0.99 of pre261's at the median.
 
 What is left for 300 MB and 1.2 GB:
 
@@ -642,6 +647,15 @@ What is left for 300 MB and 1.2 GB:
   ahead and the figures' index; not yet measured apart).
 - **A model asks for what it holds.** 346-2 and then the 1,000-part model
   take the heap from about 338 to 365-392 MB.
+- **Two slowdowns are measured and not yet traced.** A signed-in return
+  that resumes a 1,000-part model laid it in 44-51 s on phonefit's side
+  against pre261's 30-31 (two same-moment rounds, both orders; opening the
+  same model by File › Open was not slower). And phonewalk's fingers_still
+  ran out of its 1,800 s (pre261 took 1,735), with the acts after it
+  slower too. The suspects, to measure first: Keymap's by-path lookups
+  (each call runs `load()`, where the old code read Shell's constants),
+  the heap's tighter growth on the first (not the second: phonewalk runs
+  the threaded engine), and iphonemem on this side.
 - **Pss of 1.2 GB is out of reach on this box.** Its WebKit draws in
   software in the page's own process, 600-700 MB of `[heap]` and `[anon]`
   at the height; an iPhone draws in its GPU process. Held at its height is
