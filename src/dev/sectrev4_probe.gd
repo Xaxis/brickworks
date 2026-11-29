@@ -612,6 +612,51 @@ func _entered() -> void:
 		await _frames(3)
 		_check("entered click into the gap: a part put there by the section entered goes back clear of the model, or is refused (placed #%d, Put back: %s)"
 			% [made, back.get("words", "")], made == 0 or bool(back.get("ok", false)))
+	# A part outside it, moved while the section is entered (a session's
+	# selection), is not the section's and does not go back with it: it moves
+	# to a free place even where that place, moved back by WallTop's offset,
+	# would be in the wall (sectgap2's first cut refused it).
+	if await _ready_out("outside part moved while entered"):
+		var offset: Vector3 = ((_world.broken_out[_path] as Dictionary).get("offset", Vector3.ZERO))
+		_shell.assemblies.enter(_path)
+		await _frames(3)
+		var homes: Array[PackedInt32Array] = []
+		for brick_id: int in _home:
+			var part: BrickWorld.Brick = _world.get_brick(brick_id)
+			homes.append(_builder.boxes_for(_world.library.mesh_for(part.part_id), _home[brick_id]))
+		var loose: BrickWorld.Brick = _world.get_brick(_loose)
+		var mesh: Lbm.PartMesh = _world.library.mesh_for(loose.part_id)
+		var to := Transform3D.IDENTITY
+		var under: int = 0
+		for brick: BrickWorld.Brick in _world.bricks():
+			if brick.id == _loose or _shell.assemblies.ids_under(_path).has(brick.id):
+				continue
+			var at := Transform3D(loose.transform.basis, brick.transform.origin + offset)
+			var cover: PackedInt32Array = _builder.boxes_for(mesh, at)
+			var clear: bool = _builder.lattice.blockers_boxes(cover, _loose).is_empty()
+			for home: PackedInt32Array in homes:
+				if BrickLattice.shared_cells(cover, home) > 0:
+					clear = false
+			if clear and not _builder.lattice.blockers_boxes(_builder.boxes_for(mesh,
+					Transform3D(loose.transform.basis, brick.transform.origin)), _loose).is_empty():
+				to = at
+				under = brick.id
+				break
+		var by: Vector3 = (to.origin - loose.transform.origin) / 2.0
+		var cells := Vector3i(roundi(by.x), roundi(by.y), roundi(by.z))
+		_select([_loose])
+		var moved: int = _builder.move_selection(cells) if under != 0 else 0
+		_builder.clear_selection()
+		print("    outside part: the loose 1 x 1 to %s, over #%d by WallTop's offset %s: moved %d"
+			% [to.origin.snappedf(0.1), under, offset, moved])
+		_check("outside part moved while entered: a part not of WallTop moves to a free place over the model's part #%d (moved %d)"
+			% [under, moved], under != 0 and moved == 1)
+		_shell.assemblies.enter("")
+		await _frames(3)
+		var back: Dictionary = _sections.put_back(_path)
+		await _frames(3)
+		_check("outside part moved while entered: ...Put back lands (%s)" % back.get("words", ""),
+			bool(back.get("ok", false)))
 
 
 

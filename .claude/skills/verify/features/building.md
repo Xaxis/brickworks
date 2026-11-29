@@ -2450,7 +2450,8 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   Brickify's spot are all refused there; the section's own parts entered,
   and the whole of it, move over its home freely, but what is put down with
   the section entered must have room where it would go back to (what it
-  met as built aside, as Put back allows); Put back always lands,
+  met as built aside, as Put back allows), while a part outside it, moved
+  meanwhile, is asked only where it goes; Put back always lands,
   and the place is free again once it is back, undone, another model open
   or New (nothing is stored: `sectgap_probe --cases` on its own tower,
   each path with pre261 beside it, and `--pictures=DIR [--simple]` in a

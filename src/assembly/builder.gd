@@ -2113,10 +2113,10 @@ func _reposition(to: Callable, words: String = "", by_cells: Variant = null) -> 
 		# Where a section out goes back to is in the way of anything but its
 		# own parts, as a part is, and no band stretches through it: what
 		# is lit is the part that goes there (BrickLattice.kept_from).
-		var kept: PackedInt64Array = lattice.kept_met(packed) if not blocked \
+		var kept: PackedInt64Array = lattice.kept_met(packed, brick_id) if not blocked \
 			else PackedInt64Array()
 		if blocked or not kept.is_empty() \
-				or lattice.collides_boxes(packed) and not _only_bands(lattice.blockers_boxes(packed)):
+				or lattice.collides_boxes(packed, brick_id) and not _only_bands(lattice.blockers_boxes(packed)):
 			blocked = true
 			refused_by = kept if not kept.is_empty() else _not_scenery(lattice.blockers_boxes(packed))
 			break
@@ -2176,7 +2176,7 @@ func move_bricks(moves: Dictionary) -> int:
 		var part: Lbm.PartMesh = library.mesh_for(brick.part_id)
 		var to: Transform3D = moves[brick_id]
 		var packed: PackedInt32Array = boxes_for(part, to)
-		if lattice.collides_boxes(packed):
+		if lattice.collides_boxes(packed, brick_id):
 			lattice.occupy_boxes(brick_id, boxes_for(part, was[brick_id]))
 			continue
 		world.move_brick(brick_id, to)
@@ -2651,8 +2651,9 @@ func mirror_bricks(alive: PackedInt64Array, axis: int, across: float = NAN,
 		item["boxes"] = packed
 		# What the original met forgives a part standing there, never a place
 		# kept for a section out (BrickLattice.kept_met).
-		if not lattice.kept_met(packed).is_empty() \
-				or lattice.collides_boxes(packed) and not _meets_as_before(item["brick"], packed, picked):
+		var own: int = 0 if copy else (item["brick"] as BrickWorld.Brick).id
+		if not lattice.kept_met(packed, own).is_empty() \
+				or lattice.collides_boxes(packed, own) and not _meets_as_before(item["brick"], packed, picked):
 			blocked = true
 			break
 	if blocked:
@@ -3376,7 +3377,7 @@ func swing_selection(degrees: float) -> int:
 		# Pressing on the joint's partners only, and never where a section out
 		# goes back to (BrickLattice.kept_met): J turned a beam into WallTop's
 		# home, and Put back was refused (sectrev4 F2).
-		var refused: bool = not lattice.kept_met(packed).is_empty()
+		var refused: bool = not lattice.kept_met(packed, brick_id).is_empty()
 		if not refused:
 			for other: int in lattice.blockers_boxes(packed):
 				if not partners.has(other):

@@ -274,7 +274,7 @@ func _has_room(one: Joint, placed: Dictionary, start: Dictionary) -> bool:
 		# Never where a section out goes back to (BrickLattice.kept_met): the
 		# Pose panel and pose_model turned a beam into WallTop's home, and Put
 		# back was refused (sectrev4 F3).
-		if not builder.lattice.kept_met(packed).is_empty():
+		if not builder.lattice.kept_met(packed, brick_id).is_empty():
 			free = false
 			break
 		for other: int in builder.lattice.blockers_boxes(packed):

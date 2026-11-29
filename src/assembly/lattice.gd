@@ -1647,7 +1647,9 @@ func blockers_boxes(packed: PackedInt32Array, ignore: int = 0,
 ## none of. A stud in its tube or a pin in its hole is forgiven a part standing
 ## there, never a place kept: Put back meets nothing but what its parts met as
 ## built. With the section entered out, also the parts standing where these
-## boxes go back to with it, but those it met as built ([method _entered_met]):
+## boxes go back to with it, but those it met as built ([method _entered_met]),
+## for boxes of a part put down ([param ignore] 0) or of the section's own
+## ([param ignore] the part moved, so a move asks it with its part's id):
 ## [param entered] false leaves that out, for the boxes a section itself moves
 ## to as it goes out or back (Sections._move). Any thread ([method kept_now]).
 func kept_met(packed: PackedInt32Array, ignore: int = 0, skip: Dictionary = {},
@@ -1788,6 +1790,11 @@ func _entered_met(packed: PackedInt32Array, mine: PackedInt32Array, plain: bool,
 	var found := PackedInt64Array()
 	var whose: Dictionary = now[0]
 	var free: String = now[2]
+	# Only what goes back with it: a part of it moved ([param ignore]), or one
+	# put down (0), which goes into it. A part outside it, moved by a session
+	# or a motion while the person is in the section, stays where it is put.
+	if ignore != 0 and whose.get(ignore, "") != free:
+		return found
 	var back: Vector3i = now[4]
 	var touching: Dictionary = now[5]
 	var home: PackedInt32Array = moved_by(packed, back)
