@@ -208,6 +208,34 @@ def test_a_run_makes_the_knowledge_again_from_its_catalogue(building, capsys, tm
         assert not (known / (name + ".new")).exists()
 
 
+def test_a_run_counts_every_set_again_where_the_folder_keeps_them(building, capsys, tmp_path):
+    # all_sets.bin is counted through the catalogue's moves, so the
+    # update's catalogue counts it again, told which folder (ldrawnew:
+    # 2026-10/11's 31 moves left it a month behind and test_collection red).
+    ldraw, out, known, tools = building
+    (out / "sets").mkdir()
+    (out / "sets" / "all_sets.bin").write_text("before")
+    (tools / "collection_data.py").write_text(
+        "import sys\nfrom pathlib import Path\nask = sys.argv[1:]\n"
+        "assert ask[0] == '--index' and ask[1] == '--generated'\n"
+        "(Path(ask[2]) / 'sets' / 'all_sets.bin').write_text('counted from ' + ask[2])\n"
+        "print('  all_sets.bin: 2 sets')\n")
+    update = make_zip(tmp_path / "lcad2602.zip", {"ldraw/parts/b.dat": "0 Plate B\n" + TRIANGLE * 2})
+    args = ["--zip", str(update), "--ldraw", str(ldraw), "--out", str(out), "--knowledge", str(known)]
+    assert update_parts.main(args + ["--jobs", "2"]) == 0
+    assert (out / "sets" / "all_sets.bin").read_text() == f"counted from {out}"
+    assert "all_sets.bin: 2 sets" in capsys.readouterr().out
+    # One that cannot be counted fails the run, the file from before kept.
+    (out / "sets" / "all_sets.bin").write_text("before")
+    (tools / "collection_data.py").write_text("import sys\nprint('no inventories', file=sys.stderr)\nsys.exit(2)\n")
+    update = make_zip(tmp_path / "lcad2603.zip", {"ldraw/parts/b.dat": "0 Plate B\n" + TRIANGLE * 3})
+    args = ["--zip", str(update), "--ldraw", str(ldraw), "--out", str(out), "--knowledge", str(known)]
+    assert update_parts.main(args + ["--jobs", "2"]) == 1
+    said = capsys.readouterr().err
+    assert "tools/collection_data.py --index exited 2: no inventories" in said and "all_sets.bin" in said
+    assert (out / "sets" / "all_sets.bin").read_text() == "before"
+
+
 def test_knowledge_that_cannot_be_made_fails_the_run_and_keeps_the_old_file(building, capsys, tmp_path):
     import refresh_catalogue
     ldraw, out, known, tools = building

@@ -83,6 +83,11 @@ var _parts: Sheet
 var _colours: Sheet
 var _more: Sheet
 var _context: Sheet
+## Open recent's saves, newest first (More's tile, [method _show_recent]).
+var _recent: Sheet
+## Show everything, a chip over the model while parts are hidden
+## ([method _lay_show_all]).
+var _show_all: Button
 var _said: String = ""
 var _said_until: int = 0
 var _all_colours: bool = false
@@ -121,8 +126,16 @@ const LIT := Color(0.36, 0.6, 1.0, 0.38)
 ## the window does not offer (Shell._shown) is left out here as there.
 ## Share last (askhelp): More, Share, Ask in Talk is a question in Talk in
 ## three taps, File's menu folded under More made it four.
-const QUICK: Array[String] = ["save", "instructions", "timeline", "render", "measure", "cut",
-	"stability", "simulate", "pose", "select_all", "share"]
+## Find a command and Open recent second and third (phonechrome): at 820 and
+## 390 More had neither, so the walk's "hide" by name did nothing and the
+## newest save was reached only from the studio's first screen
+## (docs/APP_UX12.md, rough edge 11). Find a command opens the desktop's
+## box (CommandPalette), its field taking the keys; Open recent is a sheet
+## of the saves, newest first ([constant RECENT], [method _show_recent]).
+const QUICK: Array[String] = ["save", "palette", "recent", "instructions", "timeline", "render",
+	"measure", "cut", "stability", "simulate", "pose", "select_all", "share"]
+## More's tile that is no command of Shell's: Open recent's saves.
+const RECENT := "recent"
 
 ## A check that holds a browser's scale in a desktop's window (phonepanels,
 ## twist_probe): the scale is left as it set it, and the rest is laid out
@@ -419,6 +432,33 @@ func _build() -> void:
 	_fit.pressed.connect(func() -> void: shell.run("fit"))
 	add_child(_fit)
 
+	# Show everything, over the model's other top corner while parts are
+	# hidden (phonechrome): hidden by Find a command or a part's actions,
+	# they came back only by More, Edit, a drag down its rows and the row,
+	# 5 taps at 390, and More stayed up over the model (docs/APP_UX12.md,
+	# rough edge 11). One tap here, and a sheet over the model goes with it.
+	_show_all = Button.new()
+	_show_all.name = "phone_show_all"
+	_show_all.focus_mode = Control.FOCUS_NONE
+	_show_all.visible = false
+	_show_all.add_theme_font_size_override("font_size", ceili(p(15)))
+	_show_all.custom_minimum_size = Vector2(0, p(Phone.TARGET + 4.0))
+	for state: String in ["normal", "hover", "pressed"]:
+		var chip := StyleBoxFlat.new()
+		chip.bg_color = Color(0.11, 0.12, 0.14, {"normal": 0.82, "hover": 0.9, "pressed": 0.95}[state])
+		chip.border_color = Color(LIT, 0.9)
+		chip.set_border_width_all(ceili(p(1)))
+		chip.set_corner_radius_all(ceili(p(24)))
+		chip.content_margin_left = p(16)
+		chip.content_margin_right = p(16)
+		_show_all.add_theme_stylebox_override(state, chip)
+	_show_all.pressed.connect(func() -> void:
+		for sheet: Sheet in _sheets:
+			if sheet.is_open() and (sheet != _parts or not wide):
+				sheet.close(false)
+		shell.run("show_all"))
+	add_child(_show_all)
+
 	_parts = _sheet("Parts", false)
 	# The bin heads itself "Parts", with its own buttons beside.
 	_parts.set_shown_title("")
@@ -435,6 +475,7 @@ func _build() -> void:
 	_colours = _sheet("Colour", true)
 	_more = _sheet("More", true)
 	_context = _sheet("This part", true)
+	_recent = _sheet("Open recent", true)
 	_show_simple()
 	_lay_pill()
 	_share_top.call_deferred()
@@ -480,6 +521,10 @@ func _show_simple() -> void:
 	for control: Control in [_row, _pill, _fit, _name, _tool_buttons.get("undo"), _tool_buttons.get("redo")]:
 		if control != null:
 			control.visible = not simple
+	# Simple's Save and Share are in that corner; back in Full it is laid
+	# again for what is hidden then (_lay_show_all).
+	if _show_all != null and simple:
+		_show_all.visible = false
 	if _assistant != null:
 		_assistant.visible = _assistant_wanted and not simple
 
@@ -807,9 +852,12 @@ func _chose(what: String) -> void:
 			_fill_colours()
 			_toggle(_colours, "full")
 		"more":
-			# Opened as a menu bar is, every menu folded.
+			# Opened as a menu bar is, every menu folded, at its first
+			# rows: Find a command and Open recent in sight, wherever a
+			# finger last scrolled it.
 			if not _more.is_open():
 				_more_open.clear()
+				_more.to_top()
 			_fill_more()
 			_toggle(_more, "full")
 		"turn":
@@ -1168,6 +1216,53 @@ func _lay_pill() -> void:
 		var top: float = _fit_top()
 		if _fit.position.y != top:
 			_fit.position.y = top
+	_lay_show_all(free, drawer)
+
+
+## Show everything over the model's top left while parts are hidden, with
+## how many: across from Fit, under the notices, beside a tablet's panel.
+## Each set only when it is another (IdleDraw, as [method _lay_pill]).
+func _lay_show_all(free: Rect2, drawer: bool) -> void:
+	if _show_all == null:
+		return
+	var builder: Builder = app.get("_builder")
+	var hidden: int = builder.lattice.unseen.size() if builder != null and builder.lattice != null else 0
+	var shown: bool = hidden > 0 and not simple and not drawer and shell != null and shell.can("show_all")
+	if _show_all.visible != shown:
+		_show_all.visible = shown
+	if not shown:
+		return
+	var words: String = "Show everything · %d hidden" % hidden
+	if _show_all.text != words:
+		_show_all.text = words
+	var size_now: Vector2 = _show_all.get_combined_minimum_size()
+	if _show_all.size != size_now:
+		_show_all.size = size_now
+	var at := Vector2(free.position.x + p(12), _fit_top())
+	if _show_all.position != at:
+		_show_all.position = at
+
+
+## Open recent, from More's tile: the models saved last, newest first, each
+## a row that opens it as File › Open recent's row does (Shell._open_recent,
+## which asks first over unsaved work). More, Open recent and the save are
+## three taps; at 820 and 390 More had no Open recent at all (appwalk2 P2).
+func _show_recent() -> void:
+	_recent.clear()
+	var saves: Array[ModelStore.Entry] = shell.store.recent_saved(Shell.RECENT_ROWS)
+	if saves.is_empty():
+		_recent.add_note("nothing saved yet")
+	for n: int in saves.size():
+		# The save this row names, whatever File › Open recent listed since
+		# (Shell._recent is the desktop menu's too).
+		var row: Button = _recent.add_row_to(saves[n].describe(), "recent_%d" % n,
+			func() -> void:
+				shell._recent = saves
+				shell._open_recent(null, n))
+		# A model's name is drawn as it was given.
+		row.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_make_room(_recent)
+	_recent.open("fit")
 
 
 ## A tablet's Fit and the notices strip over the model kept in the model's
@@ -1244,7 +1339,7 @@ func model_room(rect: Rect2) -> Rect2:
 
 ## Whether a point is on the phone's own controls, for Main to leave alone.
 func covers(point: Vector2) -> bool:
-	for control: Control in [_top, _row, _fit]:
+	for control: Control in [_top, _row, _fit, _show_all]:
 		if control != null and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
 			return true
 	for sheet: Sheet in _sheets:
@@ -1302,8 +1397,13 @@ func _fill_context(words: String) -> void:
 func _fill_more() -> void:
 	_more.clear()
 	var quick: Array = []
-	for item: String in shell._shown(QUICK):
-		if shell.command(item) != null:
+	for item: String in QUICK:
+		if item == RECENT:
+			# Not where the window opens no saves of its own (a shared
+			# model's viewer, read only).
+			if not shell.read_only:
+				quick.append(item)
+		elif shell.command(item) != null and not shell._shown([item]).is_empty():
 			quick.append(item)
 	# Simple, where the bar has no room for Simple | Full (_share_top): the
 	# last tile, in the place the tiles leave empty at 390.
@@ -1428,6 +1528,8 @@ func controls_by_name() -> Dictionary:
 	for what: String in _tool_buttons:
 		out["phone_" + what] = _tool_buttons[what]
 	out["phone_fit"] = _fit
+	if _show_all != null and _show_all.is_visible_in_tree():
+		out["phone_show_all"] = _show_all
 	out["phone_name"] = _name
 	# The desktop's mark is hidden here: this one is the app's menu, or in a
 	# browser the way home with Menu the app's menu.
@@ -1747,6 +1849,13 @@ class Sheet extends PanelContainer:
 			_list.remove_child(child)
 			child.queue_free()
 
+	## Back to its first rows: a sheet opened again starts where a menu
+	## does, at its top, not where a finger last left it.
+	func to_top() -> void:
+		var scroll := _list.get_parent() as ScrollContainer if _list != null else null
+		if scroll != null:
+			scroll.scroll_vertical = 0
+
 	func add_control(control: Control) -> void:
 		_list.add_child(control)
 
@@ -1827,6 +1936,8 @@ class Sheet extends PanelContainer:
 		# first" under their names (ux14's after walk).
 		var reasons: Dictionary = {}
 		for item: String in commands:
+			if item == PhoneShell.RECENT:
+				continue
 			var why: String = phone.shell.why_not(item) if not phone.shell.can(item) else ""
 			if not why.is_empty():
 				reasons[why] = int(reasons.get(why, 0)) + 1
@@ -1845,7 +1956,10 @@ class Sheet extends PanelContainer:
 			said.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_list.add_child(said)
 		for item: String in commands:
-			var tile: Button = _row(phone.shell.command(item).words, item)
+			var words: String = str(Shell.SUBMENU_WORDS.get(item, item)) if item == PhoneShell.RECENT \
+				else phone.shell.command(item).words
+			var tile: Button = _row_to(words, item, phone._show_recent) if item == PhoneShell.RECENT \
+				else _row(words, item)
 			tile.name = "quick_" + item
 			# Its words without the menu's "…", in the window's language: a
 			# tile is a button, and four to a line the "…" wrapped onto a
@@ -1853,8 +1967,7 @@ class Sheet extends PanelContainer:
 			# them only where it is not the one said over the tiles.
 			tile.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 			var own: String = str(tile.get_meta("why", ""))
-			tile.text = String(TranslationServer.translate(phone.shell.command(item).words)) \
-				.trim_suffix("…").strip_edges()
+			tile.text = String(TranslationServer.translate(words)).trim_suffix("…").strip_edges()
 			if not own.is_empty() and own != shared:
 				tile.text += "\n" + String(TranslationServer.translate(own))
 			tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1934,6 +2047,40 @@ class Sheet extends PanelContainer:
 		row.pressed.connect(func() -> void:
 			close()
 			phone.shell.run(command))
+		return row
+
+	## A row as [method _row] makes one that does [param action] in place of
+	## a Shell command: Open recent's tile, a save of Open recent's sheet.
+	## Named "row_" + [param name], the sheet put away as it is pressed.
+	func _row_to(words: String, name: String, action: Callable) -> Button:
+		var row := Button.new()
+		row.text = words
+		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.focus_mode = Control.FOCUS_NONE
+		row.clip_text = true
+		row.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+		row.custom_minimum_size = Vector2(0, phone.p(Phone.TARGET + 4.0))
+		row.add_theme_font_size_override("font_size", ceili(phone.p(16)))
+		row.set_meta("command", name)
+		row.name = "row_" + name
+		row.mouse_filter = Control.MOUSE_FILTER_PASS
+		for state_name: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+			var face := StyleBoxFlat.new()
+			face.bg_color = Color(1, 1, 1, 0.14) if state_name == "pressed" else Color(1, 1, 1, 0.045)
+			face.set_corner_radius_all(ceili(phone.p(8)))
+			face.content_margin_left = phone.p(14)
+			face.content_margin_right = phone.p(14)
+			row.add_theme_stylebox_override(state_name, face)
+		row.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.32))
+		row.pressed.connect(func() -> void:
+			close()
+			action.call())
+		return row
+
+	## A row of [method _row_to]'s.
+	func add_row_to(words: String, name: String, action: Callable) -> Button:
+		var row: Button = _row_to(words, name, action)
+		_list.add_child(row)
 		return row
 
 	func swatches() -> Array[Control]:

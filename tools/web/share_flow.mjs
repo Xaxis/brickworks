@@ -387,6 +387,12 @@ try {
   console.log("the steps");
   let steps = (await state(visitor)).steps || [];
   check(`the timeline is up at the finished model (${steps})`, steps.length === 2 && steps[0] === steps[1] && steps[1] > 0);
+  // A visitor follows on a follower's bar (follower): Start and End are
+  // behind its More, pressed as a visitor does.
+  const bar = await controls(visitor);
+  if (bar.steps_edit && !bar.steps_start) {
+    await press(visitor, "steps_edit");
+  }
   await press(visitor, "steps_start");
   await visitor.waitForTimeout(1500);
   const atStart = (await state(visitor)).steps;
