@@ -3,7 +3,7 @@ extends SceneTree
 ## F3), what sgrev3_probe leaves out: where they must still work. Calls
 ## nothing sectgap6 added by name, so pre261 runs it too.
 ##
-##   godot --headless --path . --script src/dev/sectgap6_probe.gd -- --phase=undo,defer,room,nudge,words
+##   godot --headless --path . --script src/dev/sectgap6_probe.gd -- --phase=undo,defer,room,nudge,replace,words
 ##
 ## undo: nothing out, a session names an assembly round Beside and pose_model
 ##   tags it: one Undo takes the tag back, the file as before, Redo again.
@@ -16,6 +16,10 @@ extends SceneTree
 ##   tower, and Put back lands it there.
 ## nudge: the tower out and entered, its low brick nudged toward Beside: the
 ##   bar names Beside and the tower, and Beside is lit.
+## replace: the tower out, Find and Replace (Builder.replace_bricks, a
+##   session's replace_parts) makes the 1 x 4 against it a 1 x 6, which makes
+##   every joint the 1 x 4 did and reaches a stud into the tower's home: no
+##   room, as with the tower standing.
 ## words: the nudge's words read in de, fr and es.
 
 var _failures: int = 0
@@ -79,12 +83,13 @@ func _run() -> void:
 	_socket.assistant = _assistant
 	_socket.app = _main
 	_main.add_child(_socket)
-	for phase: String in _arg("phase", "undo,defer,room,nudge,words").split(",", false):
+	for phase: String in _arg("phase", "undo,defer,room,nudge,replace,words").split(",", false):
 		match phase:
 			"undo": await _undo()
 			"defer": await _defer()
 			"room": await _room()
 			"nudge": await _nudge()
+			"replace": await _replace()
 			"words": _words()
 	print("sectgap6: %s" % ("0 FAILED" if _failures == 0 else "%d FAILED" % _failures))
 	quit(1 if _failures > 0 else 0)
@@ -159,6 +164,13 @@ func _open_gap() -> bool:
 		if path.to_lower().contains("tower") and not path.contains("/"):
 			_path = path
 	_home = {}
+	# The assemblies a session named for the model before are kept by the
+	# assistant across an open (a box named round Beside in one phase took
+	# Beside in the next): each phase names its own.
+	var none: Array[Dictionary] = []
+	_assistant.set("_declared", none)
+	_assistant.set("_outside_assemblies", none)
+	_assistant.set("_tagged_from", none.duplicate())
 	if _path.is_empty():
 		_check("gap: the model has the tower (paths %s)" % [_shell.assemblies.paths()], false)
 		return false
@@ -422,6 +434,79 @@ func _nudge() -> void:
 		_said.append(words)
 	_builder.clear_selection()
 	await _put_back()
+
+
+# -- replace: Find and Replace's swap beside a section out's home ---------------------------
+
+
+## A 2 x 2 tower (its own sub-model) on a 6 x 6 plate and a 1 x 4 against it
+## (Beside), its studs on the plate's: a 1 x 6 in the 1 x 4's place makes
+## every joint the 1 x 4 did, and reaches a stud into the tower.
+const LONG := """0 FILE long.ldr
+0 Long
+0 Name: long.ldr
+0 Author: Brickworks
+1 7 0 0 0 1 0 0 0 1 0 0 0 1 3958.dat
+0 STEP
+1 4 20 -24 10 1 0 0 0 1 0 0 0 1 3010.dat
+0 STEP
+1 16 -40 -24 0 1 0 0 0 1 0 0 0 1 tower.ldr
+0 STEP
+0 NOFILE
+0 FILE tower.ldr
+0 Tower
+0 Name: tower.ldr
+0 Author: Brickworks
+1 1 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 NOFILE
+"""
+
+
+func _replace() -> void:
+	print("\n== replace: the tower out, Find and Replace makes Beside's 1 x 4 a 1 x 6 into the tower's home ==")
+	_main.call("clear_model")
+	await process_frame
+	_store.open_text(LONG, "long")
+	await _frames(10)
+	_store.title = "long"
+	await _edited()
+	_path = ""
+	for path: String in _shell.assemblies.paths():
+		if path.to_lower().contains("tower"):
+			_path = path
+	var beside: int = 0
+	for brick: BrickWorld.Brick in _world.bricks():
+		if brick.part_id == "3010":
+			beside = brick.id
+	if _path.is_empty() or beside == 0:
+		_check("long: the model has the tower and Beside (%s, #%d)" % [_path, beside], false)
+		return
+	var built: String = await _bytes()
+	var at: Transform3D = _world.get_brick(beside).transform
+	var standing: Vector2i = _builder.replace_bricks([{"brick": beside, "part": "3009", "color": 4,
+		"at": at}], "replaced")
+	await _edited()
+	_check("replace: with the tower standing, no room for the 1 x 6 (changed %d, no room %d)"
+		% [standing.x, standing.y], standing.x == 0)
+	if not await _break_out():
+		return
+	var steps: int = _history()
+	var out: Vector2i = _builder.replace_bricks([{"brick": beside, "part": "3009", "color": 4,
+		"at": at}], "replaced")
+	await _edited()
+	var pairs: PackedStringArray = _two_in_one()
+	print("    the tower out: changed %d, no room %d; Save would write two in one place: %s"
+		% [out.x, out.y, ", ".join(pairs)])
+	_check("replace: the tower out, its home kept: no room for the 1 x 6 either (changed %d)" % out.x,
+		out.x == 0 and _history() == steps)
+	_check("replace: Save while out writes no two parts in one place (%s)" % ", ".join(pairs),
+		pairs.is_empty())
+	var back: String = await _put_back()
+	_check("replace: Put back lands (%s)" % back, _world.broken_out.is_empty())
+	_check("replace: ...the file as built", await _bytes() == built)
 
 
 func _words() -> void:

@@ -14029,13 +14029,14 @@ func _joins_of(model: Model) -> Dictionary:
 	for placement: Placement in model.placements:
 		var path: String = ""
 		var why: String = ""
+		# A part put down new is made in no sub-assembly (_apply_edit gives it
+		# none, whatever group a copied placement still names), but the
+		# selection's.
 		if kept_of.has(placement):
 			var was: BrickWorld.Brick = kept_of[placement]
 			path = Assemblies.path_of(was)
 			why = "it takes the place of #%d" % was.id
-		elif placement.id == 0:
-			path = Assemblies.path_from(placement.group, placement.unit)
-		else:
+		elif placement.id != 0:
 			continue
 		if path.is_empty() and not into.is_empty():
 			path = into
