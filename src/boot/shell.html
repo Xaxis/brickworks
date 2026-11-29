@@ -170,11 +170,17 @@ html, body {
 	width: calc(var(--u) * 14);
 	height: calc(var(--u) * 12.6);
 }
+/* The video's picture holds the room the mark turns through and the parts
+   come down through, round the mark; drawn 15% larger than the stage, that
+   room spills past it (nothing there but the page's own ground) and the
+   mark stands as large as bootlook2's did. At its widest moment of the
+   turn it is 0.92 of the picture, so 1.06 of the stage: still inside a
+   390 px phone's width (the stage is at most 14 lengths). */
 .mark {
 	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
+	inset: -7.5%;
+	width: 115%;
+	height: 115%;
 	object-fit: contain;
 	pointer-events: none;
 }
