@@ -17,9 +17,10 @@ extends SceneTree
 ## nudge: the tower out and entered, its low brick nudged toward Beside: the
 ##   bar names Beside and the tower, and Beside is lit.
 ## replace: the tower out, Find and Replace (Builder.replace_bricks, a
-##   session's replace_parts) makes the 1 x 4 against it a 1 x 6, which makes
-##   every joint the 1 x 4 did and reaches a stud into the tower's home: no
-##   room, as with the tower standing.
+##   session's replace_parts) makes the 1 x 4 against it a 1 x 6 reaching a
+##   stud into the tower's home: no room, as with the tower standing. pre261
+##   refuses it too (has_room_swapped), so this guards the table's question
+##   there rather than showing a live loss.
 ## words: the nudge's words read in de, fr and es.
 
 var _failures: int = 0
@@ -106,7 +107,8 @@ func _say(tool: String, arguments: Dictionary) -> String:
 				text += str((block as Dictionary).get("text", ""))
 		if text.is_empty() and (answer as Dictionary).has("error"):
 			text = str((answer as Dictionary)["error"])
-	return text.replace("\n", " / ").left(400)
+	# Whole: what a tag left out is said after the call's own words.
+	return text.replace("\n", " / ")
 
 
 func _edited() -> void:
@@ -301,8 +303,9 @@ func _defer() -> void:
 	_check("defer: Beside is left out of the tower while it is out (in \"%s\")"
 		% Assemblies.path_of(_world.get_brick(beside)),
 		Assemblies.path_of(_world.get_brick(beside)).is_empty())
-	_check("defer: the session is told why (\"%s\")" % posed.left(200),
-		posed.contains("Left out of the assemblies") and posed.contains("#%d" % beside))
+	var why: int = posed.find("Left out of the assemblies")
+	_check("defer: the session is told why (\"%s\")" % (posed.substr(why, 260) if why >= 0
+		else posed.left(200)), why >= 0 and posed.contains("#%d" % beside))
 	var pairs: PackedStringArray = _two_in_one()
 	_check("defer: Save while out writes no two parts in one place (%s)" % ", ".join(pairs),
 		pairs.is_empty())

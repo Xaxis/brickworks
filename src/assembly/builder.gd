@@ -2638,9 +2638,9 @@ func replace_bricks(changes: Array, words: String) -> Vector2i:
 		var packed: PackedInt32Array = boxes_for(into, at) if into != null else PackedInt32Array()
 		# Nor where a section out goes back to, nor where the part, going back
 		# with its own, would meet something (BrickLattice.kept_met): the part
-		# swapped in keeps the old one's sub-model (_swap). A 1 x 6 swapped
-		# for a 1 x 4 beside a section out's home reached into it, and Save
-		# wrote two parts in one place.
+		# swapped in keeps the old one's sub-model (_swap). Asked only what
+		# stands there, a part of another box swapped in beside a section out
+		# was asked nothing of the empty place it goes back to.
 		if into == null or not has_room_swapped(brick, part, at, packed) \
 				or not lattice.kept_met(packed, brick.id).is_empty() \
 				or not _swap(brick, part, at, packed, steps, changed, colour):

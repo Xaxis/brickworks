@@ -121,6 +121,27 @@ the status line says what is in the way ("Not moved: ... put that section
 back first, then move it in"). Up to sectgap5 it stayed where it stood and
 was saved 96 LDU lower, below the ground.
 
+A session's writers go through the same table since sectgap6 (2026-11-29,
+sgrev3's F1-F3). The assemblies a session names are tagged at its save,
+pose_model and animate_model, and at the end of a design: a tag that would
+put a part into a section out, or take one out of it, is left undone and
+said to the session ("Left out of the assemblies while a section is broken
+out: ..."), and made at the next save or pose once the section is back.
+Every tag is a step of the history, so Undo takes it back. Before, Beside
+was tagged into Tower while Tower was out: Save wrote it 96 LDU under the
+floor, Put back was refused, and no Undo reached the tag. A part an edit
+swaps in takes the old part's sub-assembly, and one `edit_selection` puts
+down takes the selection's, so the edit's check asks each where it would go
+back with that section, as a part a person puts into one is asked. Find and
+Replace (and `replace_parts`) asks the table too, as it asked only what
+stands where the new part goes. An arrow nudge refused by a
+place kept says what is in the way and how to make room ("no room that way:
+the Brick 2 x 4 (#3) of Tower would go back into the Brick 2 x 4 (#2) when
+Tower is put back: move that part, or put Tower back first"), and lights
+it. It stays refused rather than moving the part's home with it: a drag of
+one member is refused where its home has no room, and the nudge keeps to
+the same rule.
+
 Two sections out go back in either order. What a section meets where it
 stands is allowed to meet it again on the way back (a stud in its tube),
 and so is what it meets of a section already out, where that one goes:
