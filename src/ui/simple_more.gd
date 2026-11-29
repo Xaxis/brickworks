@@ -74,6 +74,8 @@ var _debounce: Timer
 var _colour: int = 4
 var _press: Dictionary = {}
 var _cell: Vector2 = CELL_PHONE
+## Every colour, in the sheet's order: worked out on the first open.
+var _every_colour: Array = []
 
 ## Each kind's parts, most used first, for the catalogue of [member
 ## _order_for] parts: Array of five PackedStringArrays.
@@ -435,27 +437,43 @@ func _colours_listed(asked: String) -> Array:
 		for color: PartLibrary.BrickColor in PartsBin.colours_named(library, asked):
 			out.append(color.code)
 		return out
-	var later: Array[PartLibrary.BrickColor] = []
+	if not _every_colour.is_empty():
+		return _every_colour.duplicate()
+	# Each colour's place in the palette worked out once: sorting by
+	# PartsBin's own comparison worked it out twice a comparison, two
+	# thousand Oklab conversions, and held the sheet's first frame at 74 ms.
+	var later: Array = []
+	var placed: Dictionary = {}
 	for group: Array in PartsBin.GROUPS:
-		var now: Array[PartLibrary.BrickColor] = []
+		var now: Array = []
 		for code: int in library.colors:
 			var color: PartLibrary.BrickColor = library.colors[code]
 			if code in PartsBin.NOT_A_COLOUR or not (group[1] as Array).has(color.drawn_as):
 				continue
 			if group[2] != null and bool(group[2]) != color.is_transparent():
 				continue
+			var keyed: Array = [PartsBin._palette_key(color), code]
 			if library.is_current(code):
-				now.append(color)
-			elif not later.has(color):
-				later.append(color)
-		now.sort_custom(PartsBin._in_palette_order)
-		for color: PartLibrary.BrickColor in now:
-			out.append(color.code)
-	later.sort_custom(PartsBin._in_palette_order)
-	for color: PartLibrary.BrickColor in later:
-		if not out.has(color.code):
-			out.append(color.code)
-	return out
+				now.append(keyed)
+			elif not placed.has(code):
+				placed[code] = true
+				later.append(keyed)
+		now.sort_custom(_by_palette_key)
+		for keyed: Array in now:
+			out.append(keyed[1])
+	later.sort_custom(_by_palette_key)
+	var listed_once: Dictionary = {}
+	for code: Variant in out:
+		listed_once[code] = true
+	for keyed: Array in later:
+		if not listed_once.has(keyed[1]):
+			out.append(keyed[1])
+	_every_colour = out
+	return out.duplicate()
+
+
+static func _by_palette_key(a: Array, b: Array) -> bool:
+	return (a[0] as Vector3) < (b[0] as Vector3)
 
 
 ## The next page of tiles made.
@@ -512,6 +530,9 @@ func _colour_cell(code: int) -> Button:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override("separation", ceili(p(4)))
 	cell.add_child(column)
+	# The cell's width, not the dot's: a column as wide as its 40-point dot
+	# broke "Orange" into "Orang / e" (a Button lays out no children).
+	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, ceili(p(4)))
 	var dot := Panel.new()
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dot.custom_minimum_size = Vector2(p(40), p(40))
