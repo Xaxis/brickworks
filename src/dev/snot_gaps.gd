@@ -59,9 +59,13 @@ func _run() -> void:
 			var read: Dictionary = MeshFilePicker.read_path(bits[0])
 			mesh = MeshFile.read(read["bytes"], bits[0].get_file(), read["extras"])
 			options.up = bits[2]
+		var built_covered := PackedByteArray()
 		if OS.get_environment("GAPS_BUILD") != "":
 			var built: Dictionary = Brickify.build(mesh, options, _checker)
 			var report: Dictionary = built.get("report", {})
+			if built.has("model"):
+				built_covered = Brickify._covered(built["grid"], built["model"], _checker,
+					int((report.get("stand", {}) as Dictionary).get("lift", 0)))
 			print("BUILD %s: %d parts, %.2f%% in a part, %d mended, stand %s, bond %s, propped %s, lost %s" % [spec,
 				(built["model"] as Assistant.Model).placements.size() if built.has("model") else 0,
 				100.0 * float(report.get("coverage", 0.0)), int(report.get("mended", 0)),
@@ -72,6 +76,7 @@ func _run() -> void:
 		upright_options.snot = false
 		var upright: Dictionary = _lay(mesh, upright_options)
 		_tell(spec, turned, upright)
+		_cells(turned, upright, built_covered)
 	print("snot_gaps: done")
 	quit(0)
 
@@ -236,6 +241,46 @@ func _tell(spec: String, turned: Dictionary, upright: Dictionary) -> void:
 	print("  %d shells, %d plates theirs, %d given back, %d cut off; cubes %s; joined %d, cut %d" % [
 		frames.size(), shelled.size(), given.size(), cut.size(), str(last.get("cubes", {})),
 		int(last.get("joined_cut_off", 0)), int(last.get("cut_off", 0))])
+
+
+## GAPS_CELLS="x,j,z;x,j,z": each cell's story, from the lay to the build: in the
+## shape, open beside (-x +x -z +z) or over or under, the shell's or cut off
+## (given back or not), the nearest shell, covered by the lay, after the mend,
+## by the whole build (GAPS_BUILD), and by the upright lay.
+func _cells(turned: Dictionary, upright: Dictionary, built: PackedByteArray) -> void:
+	var asked: String = OS.get_environment("GAPS_CELLS")
+	if asked.is_empty():
+		return
+	var grid: Brickify.Grid = turned["grid"]
+	var last: Dictionary = turned["last"]
+	var shelled: Dictionary = last.get("shelled", {})
+	var cut: Dictionary = last.get("cut_cells", {})
+	var given: Dictionary = last.get("given_back", {})
+	for one: String in asked.split(";", false):
+		var b: PackedStringArray = one.split(",")
+		var key := Vector3i(int(b[0]), int(b[1]), int(b[2]))
+		if key.x < 0 or key.z < 0 or key.y < 0 or key.x >= grid.across or key.z >= grid.deep \
+				or key.y >= grid.tall:
+			print("  CELL %s: outside the grid" % str(key))
+			continue
+		var i: int = grid.index(key.x, key.y, key.z)
+		var opens: PackedStringArray = []
+		for step: Array in [[Vector3i(-1, 0, 0), "-x"], [Vector3i(1, 0, 0), "+x"], [Vector3i(0, 0, -1), "-z"],
+				[Vector3i(0, 0, 1), "+z"], [Vector3i(0, 1, 0), "up"], [Vector3i(0, -1, 0), "down"]]:
+			var k: Vector3i = key + (step[0] as Vector3i)
+			if k.x < 0 or k.z < 0 or k.y < 0 or k.x >= grid.across or k.z >= grid.deep or k.y >= grid.tall \
+					or grid.state[grid.index(k.x, k.y, k.z)] != 1:
+				opens.append(str(step[1]))
+		var whose: String = "the core's"
+		if shelled.has(key):
+			whose = "the shell's"
+		elif cut.has(key):
+			whose = "cut off (%s)%s" % [str(cut[key]), ", given back" if given.has(key) else ""]
+		print("  CELL %s: state %d colour %d, open %s; %s; nearest shell %s; laid %d, mended %d, built %s, upright %d" % [
+			str(key), grid.state[i], grid.colour[i], ",".join(opens), whose,
+			_where(key, last.get("shell_frames", [])), (turned["before"] as PackedByteArray)[i],
+			(turned["after"] as PackedByteArray)[i], str(built[i]) if not built.is_empty() else "-",
+			(upright["after"] as PackedByteArray)[i]])
 
 
 ## Where cell [param key] is against the nearest shell, in its frame: in its

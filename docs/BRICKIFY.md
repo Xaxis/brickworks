@@ -6200,7 +6200,148 @@ model (`scripts/pair4.sh`), once with each Godot started first (`z1`,
 - **The judge's draws on identical pictures** can fall to 3 of 16, so the
   6-of-16 bar on its own cannot tell a worse model from an unchanged one.
 
+### The thirtieth round: an honest judge, the build's own time, and the six holes (2026-11-29)
+
+The twenty-ninth round left a judge that could fail a model the round never
+touched, a time bar that read the box's load, and six outline FAILs. Unit
+`snot30`, from `pre261` with round 29 merged. Scripts, logs and traces are
+in `bench/results/snot30-2026-11-29`.
+
+**In short: the judge and the time bar are mended and proven. The six
+FAILs have five causes, traced to the step that loses each cell. The
+largest, a ledge a plate thick under a turned cube, has no rule that closes
+it for free: refused over air, the cubes stand on joints past their load
+and the build costs up to 13% more; refused on the ground alone, it costs
+nothing and closes the figure's bottom row, but no FAIL clears. No app
+change is kept.**
+
+#### What was found
+
+- **A model laid alike is not judged.** Given both lays (`--a-laid`,
+  `--b-laid`: the bench's output folders), `brickify_judge.py` calls a
+  model laid part for part alike "same" and does not ask about it; only
+  the models laid otherwise are judged, and with `--aa` each of those is
+  also asked against itself, shuffled in, for the share it has to reach.
+  `score` with the lays sets aside old verdicts on models laid alike.
+  Round 29's two judgings re-scored so: six of the fourteen are "same"
+  (the armadillo, the avocado, Bob, the milk truck, Smithsonian-2 and
+  Spot), the other eight keep their shares, 0.547 (0.422 to 0.672) of 128,
+  and Bob and Spot leave the list under 6 of 16. Spot had drawn 10, 5, 5,
+  3 and 6 of 16 on the same pixels.
+- **The bench times the build's own CPU.** `brickify_bench.gd` writes
+  `cpu_ms`, every thread's CPU from `/proc/self/stat` over the span
+  `total_ms` times, so the bar no longer counts the bench's colour and
+  outline measures after the build, nor the box's load. Round 29 beside
+  round 28, each Godot started first once: the teapot's build 1.01 and
+  0.99 while its whole Godot is 1.12 both times (the facet brick's mesh,
+  loaded to measure colours), the toy car 0.98 and 0.99. On models laid
+  alike in this round's pairs the build's CPU is 0.97 to 1.01 of
+  `pre261`'s; the bench's wall time on the same pairs runs 0.89 to 1.16.
+- **Each FAIL traced to the step that loses it** (`snot_gaps.gd`'s
+  `GAPS_CELLS`, which tells each asked cell's story from the lay to the
+  whole build):
+  - *The armadillo's foot, the figure's bottom row, Smithsonian-1's belly*:
+    a ledge one plate thick under a turned cube's own plates. The core
+    lays it in tiles under the shell (`under_shell`), and a tile is held
+    only by what is under it. On the ground, or over air, nothing is, so
+    `cut_off` takes it out. `pre261`'s capped check skips the ground, and
+    over air it calls the ledge held where the model runs on back under
+    the core; but the tile under the shell is its own part, not the
+    core's plate behind it.
+  - *Spot's flank (x 7 to 8, plates 20 to 21, z 44)*: an open plate in a
+    sliver the shell lays a stud further out was counted against the cube
+    past it, which the shell does not hold, so `_holed_cubes` never saw
+    the hole.
+  - *Bob's 5 cells (x 37 to 39, plates 20 to 22)*: one hole split across two
+    shells, two open plates in one and three in the other, each under
+    the fifth of its plates a cube may leave open (`CUBE_HOLES`).
+  - *Spot's back (x 11 to 15, plate 89)*: covered in the shell's trial,
+    bare at the end; parts covering it go after the trial. Not traced
+    further.
+  - *The milk truck's mirror (plates 16 to 19, z 33)*: plates beside
+    a black `3008` brick, taken out as a cap apart (`caps_apart`).
+- **No ledge rule closes the holes for free.** Each arm laid beside
+  `pre261` in one heavy job a model, each Godot first once:
+  - Refused wherever one column of the cube has a ledge a plate thick
+    (`l1`): every model laid anew, the armadillo's build 1.52 times
+    `pre261`'s, Spot 1.12, and a 24-cell hole in Smithsonian-2's wing.
+  - Refused where no column has more of the model under its ledge (`l2`):
+    the figure clears, but the benchy's stern (8 cells) and Smithsonian-2's
+    wing root (22) open. A later cut, a plate away or a stud across, turned
+    the plates the refused cube kept upright and cut off the rest.
+  - The same with the refused cube's plates kept from every later cut
+    (`l3`): 5 FAILs against the twenty-fourth round's lay, none new; the
+    figure, the benchy and Smithsonian-2 pass. But the armadillo gains a
+    7-cell hole and a part left out that `pre261` lacks, Smithsonian-2 a
+    joint past its load, and the build costs more in both orders: the
+    teapot 1.13 and 1.13, the bunny 1.08 and 1.10, Spot 1.08 and 1.09. Standing
+    upright over a ledge a plate thick, the core hangs on it: the teapot
+    and the bunny were tied for joints past their load (11 to 22 s each,
+    `check.props`), and Spot's one check ran 25 to 40% longer. The turned cubes
+    fell by up to a fifth (the figure 128 to 103, the toy car 101 to 85).
+  - Refused only over the model's bottom plate (`l5`): it lays only the
+    figure, Smithsonian-1 and the bunny anew, at 0.98 to 1.01 of `pre261`'s
+    CPU, with no hole `pre261` lacks, and closes the figure's 5-cell bottom
+    row (its holes of 4 or more cells go from 5 to 3). All six FAILs stay.
+- **Mending Spot's sliver alone opens the armadillo** (`s1`): with the
+  open plate counted against the shell's own cube, the armadillo's first
+  lay changed, its relay refused none of the column `pre261` refuses (271
+  plates in two relays), and the column turned with 17 cells of its side
+  bare at x 25. Spot's other hole kept it failing.
+- **A thin wing cut off beside a turned side** (refusing the cubes about a
+  cut-off piece beside a shell's side, however flat): Smithsonian-2 was
+  laid again with no relay. Its wing root was never such a piece, but the
+  cascade above.
+
+#### The numbers
+
+| Arm | Outline FAILs (round 24's lay) | Holes `pre261` lacks | Build CPU, worst of both orders | Joints past load |
+| --- | --- | --- | --- | --- |
+| `l2` `d8acebbe` | 7: the benchy and Smithsonian-2 new | 3 models | Spot 1.09 (one order) | 0 |
+| `l3` `ee9e0632` | 5, none new | the armadillo | the teapot 1.13, the bunny 1.10, Spot 1.09 | Smithsonian-2, 1 |
+| `l5` `a51871b5` | 6, none new | none | 1.01 | 0 |
+| `s1` `377f6236` | 5, none new | the armadillo, 17 cells | the bunny 1.04 (one order) | 0 |
+
+The tools (`2085e106`, `8b4da3bb`): the Python suite 2,452 passed, 0
+failed; `tests/test_brickify_judge.py` holds the judge's "same" and A/A.
+
+#### What is left
+
+- **A part that holds a ledge a plate thick under a turned cube.** The
+  tile laid there is held by nothing, and the cube cannot stand instead
+  without a joint past its load. A plate under the ledge that runs on back
+  under the core behind, or a bracket from it, would hold both.
+- **Bob's hole across two shells**: the open share is judged a shell at a
+  time, not over the face.
+- **Spot's parts that go after the trial** and **the truck's mirror**
+  (`caps_apart`), as found.
+- **Spot's sliver**, once the armadillo's relay no longer hangs on the
+  first lay's details.
+
 ### Proof
+
+The thirtieth round's runs (`snot30`, 2026-11-29), all in
+`bench/results/snot30-2026-11-29`, from locked snapshots: `snot30base`
+(`pre261` with the bench's `cpu_ms`, `8b4da3bb`), `snot30r28` (round 28
+with the same bench), `snot30l1`, `snot30l2`, `snot30l3`, `snot30l5`,
+`snot30s1` and `snot30f` (the arms), and `snot30tr` (the plan traced).
+
+- **The fourteen at 48 studs beside `pre261`** (`scripts/pair.sh`, each
+  Godot under `/usr/bin/time`): `quick/l1`, `l2`, `l3`, `l5`, `s1`, `f1`,
+  with the arm's Godot first in `quick/*b`, each with `base_*`.
+  `scripts/cpu.py` gives the times, `scripts/pairs.py` the joints, shares
+  in a part and pieces, and `outline.py` (round 21's) the holes against
+  `quick/base_*` and the twenty-fifth round's `quick/base2`.
+- **The time bar's proof**: `quick/r29` and `quick/r29b` (round 29 beside
+  round 28, `scripts/timeproof.sh`).
+- **The judge**: `judge/rescore_r29_z.txt`, round 29's verdicts re-scored
+  with its lays.
+- **Traces** (`diag/`): each FAIL's cells through the lay and the build
+  (`gaps_g0_*`, `gaps_tr_*`), and `scripts/holes.py`, which names the part
+  `pre261` covers each newly bare cell with.
+- **Pictures** of the rejected arms' changed models (`views/l3`,
+  `views/l5`), beside `pre261`'s (round 29's `views/z`) in `side/`.
+- **The Python suite** on the tools: `minitest_base.log`.
 
 The twenty-ninth round's runs (`snot29`, 2026-11-29), all in
 `bench/results/snot29-2026-11-29`, from locked snapshots: `snot29z`

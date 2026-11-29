@@ -47,6 +47,7 @@
         "tests/test_adminclaude.py",
         "tests/test_bench.py",
         "tests/test_booklet_follow.py",
+        "tests/test_brickify_judge.py",
         "tests/test_cadtask.py",
         "tests/test_collection.py",
         "tests/test_collections_tab.py",

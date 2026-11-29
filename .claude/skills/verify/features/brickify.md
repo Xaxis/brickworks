@@ -590,6 +590,13 @@ gpu env -u WAYLAND_DISPLAY MESA_VK_WSI_DEBUG=sw xvfb-run -a godot --display-driv
   --script src/dev/judge_views.gd -- --model=$S/run/fox/fox/48/smooth.ldr --views_out=$S/views/fox --views=front,corner
 python3 tools/bench/brickify_judge.py ask --source $S/views0 --a arm=$S/views --b pre261=$S/views0 --name arm --out $S/judge
 python3 tools/bench/brickify_judge.py score $S/judge/judge_arm.json   # share preferring each, 95% interval
+# Since snot30 (2026-11-29): given both lays (the bench's OUT folders), a model laid part for part alike is
+# "same" and not asked, and --aa asks each changed model against itself too (its own A/A, shuffled in);
+# score with the lays sets aside old verdicts on models laid alike. tests/test_brickify_judge.py.
+python3 tools/bench/brickify_judge.py ask --source $S/views0 --a arm=$S/views --b pre261=$S/views0 --name arm \
+  --a-laid $S/run --b-laid $S/run0 --aa --out $S/judge
+# The bench's own time: smooth.json's "cpu_ms" is the CPU the build took (all threads, /proc/self/stat),
+# over total_ms's span, none of the bench's measures after it. Compare it, not the Godot's whole CPU.
 #   2026-10-17 after unit 5 (docs/BRICKIFY.md section 10), against d24d4d6: steep faces
 #   ("out" in faces) 34.9° from 36.4° at 48 studs (the bar was 30% less), 30% of them now
 #   nearest a part on its side at 29.0°; side views' Hausdorff95 ("sides") 0.86 from 0.84;
