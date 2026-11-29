@@ -2413,7 +2413,9 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   `ModelStore`). While it is out its place is kept for it, as a part's
   is: the lattice reads the homes off `broken_out` (`BrickLattice.kept_from`,
   `kept_met`) and counts them in `collides_boxes` and `collides_moved`, so
-  a ghost there is red naming the part whose place it is, and a click,
+  a ghost there is red naming the part whose place it is (aimed at the
+  studs in the gap it is seated there, red, not lifted onto the section
+  over it: `room_for`'s `keep`), and a click,
   `put_part`, a figure, the arrows, `move_bricks`, a copy in hand (paste,
   Duplicate, Into this model), Grab, Simple's tray, the AI's design check
   (`edit_model`, the command socket: "is where X goes back to") and

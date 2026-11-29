@@ -4061,7 +4061,10 @@ func _aim_single(origin: Vector3, direction: Vector3) -> void:
 	# Not on side studs: those are found where the struck part's own are.
 	var framed: Variant = _in_frame_of(hit.brick_id, _ghost_transform) \
 		if hit.is_valid() and onto == null else null
-	if framed != null and room_for(held_part, framed, false, true):
+	# Where the pointer is, even where a section out goes back to: shown
+	# there red (_show_ghost), as a place taken is. Refused there, it rose to
+	# the highest surface over the studs aimed at, onto the section lifted.
+	if framed != null and room_for(held_part, framed, false, true, 0, {}, false):
 		_ghost_transform = framed
 		_ghost_valid = true
 	var seated: Variant = _on_struck_studs(part, basis, hit, target, _ghost_transform) \
@@ -4979,8 +4982,11 @@ func _joined_with(at: Transform3D, part: Lbm.PartMesh, without: int = 0) -> Dict
 ## is not in its way, the part itself standing there already (a copy's
 ## part a follow laid, Assemblies.in_the_way); [param skip], more such,
 ## brick -> true (the rest of that copy, and what it met where it stood).
+## [param keep] false: where a section out goes back to is not asked, for a
+## seat sought where the pointer is, which is then shown there red
+## ([method _show_ghost]) rather than lifted onto the section over it.
 func room_for(part_id: String, at: Transform3D, grounded: bool = false,
-		held: bool = false, ignore: int = 0, skip: Dictionary = {}) -> bool:
+		held: bool = false, ignore: int = 0, skip: Dictionary = {}, keep: bool = true) -> bool:
 	room_blocker = 0
 	var part: Lbm.PartMesh = library.mesh_for(part_id)
 	if part == null:
@@ -4994,7 +5000,8 @@ func room_for(part_id: String, at: Transform3D, grounded: bool = false,
 			n += 6
 	# Where a section out goes back to: kept for its parts, and no joint with
 	# a part not there is forgiven (BrickLattice.kept_from).
-	var kept: PackedInt64Array = lattice.kept_met(packed, ignore, skip)
+	var kept: PackedInt64Array = lattice.kept_met(packed, ignore, skip) if keep \
+		else PackedInt64Array()
 	if not kept.is_empty():
 		room_blocker = kept[0]
 		return false
@@ -5508,11 +5515,17 @@ func _on_struck_studs(part: Lbm.PartMesh, basis: Basis, hit: BrickLattice.Hit,
 				places.append([origin.distance_to(aimed),
 					Vector3(origin.x, stud.y - height, origin.y)])
 	places.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	# The nearest with room; else the nearest only where a section out goes
+	# back to, shown there red (room_for's keep).
+	var kept: Variant = null
 	for place: Array in places.slice(0, 4):
 		var seat := Transform3D(basis, place[1])
 		if room_for(held_part, seat, false, true):
 			return seat
-	return null
+		if kept == null and _in_a_home(part, seat) \
+				and room_for(held_part, seat, false, true, 0, {}, false):
+			kept = seat
+	return kept
 
 
 ## The stud of [param studs] at [param across] (x, z), its foot at [param

@@ -5,14 +5,16 @@ extends SceneTree
 ## back then lands, and once it is back (or the break-out undone, or another
 ## model open) the place is free again. Nothing of it is written.
 ##
-##   godot --headless --path . --script src/dev/sectgap_probe.gd -- --cases
-##
-## And the ghost red in the gap, Full at 1280 and Simple at 390 (two runs: a
+## The ghost red in the gap, Full at 1280 and Simple at 390 (two runs: a
 ## probe cannot resize its window under Xvfb; PROBE_SIZE=390x844 for Simple):
 ##
 ##   ~/.claude/claude-core/bin/gpu env MESA_VK_WSI_DEBUG=sw \
 ##     xvfb-run -a --server-args="-screen 0 1400x900x24" godot --path . --resolution 1280x800 \
 ##     --script src/dev/sectgap_probe.gd -- --pictures=DIR [--simple]
+##
+## And every case, without a window:
+##
+##   godot --headless --path . --script src/dev/sectgap_probe.gd -- --cases
 ##
 ## Runs on pre261 too (no method new here is called by name): there the gap
 ## takes a part each way, and Put back is refused.
@@ -272,15 +274,22 @@ func _cases() -> void:
 	_check("[move_bricks] moved there by a tool, it stays (%d)" % moved,
 		moved == 0 and _world.get_brick(_beside).transform.is_equal_approx(was))
 
-	# A copy in hand (paste, Duplicate, Into this model: Carry).
+	# A copy in hand (paste, Duplicate, Into this model: Carry). Aimed, a
+	# group rests on what is highest under it, the tower lifted over the
+	# gap; a number typed takes it down into the gap (TypedEntry), and the
+	# same cover asks the model there as an aim's does (Carry._meets_model).
 	_builder.hold_copy(Carry.gather(_world, _world.library, [_beside]))
 	_aim_down()
+	var pinned: bool = _builder.pin_hand()
 	var held_box: AABB = _builder.pinned_box()
-	_check("[paste] a copy in hand aimed into the gap stands in it (%.0f%%, %s)" % [
-		_in_home(held_box) * 100.0, held_box], _in_home(held_box) > 0.25)
+	var down: Vector3 = _home_box.position - held_box.position
+	var fits: bool = _builder.typed_hand(down, 0.0, 0.0, Vector3.RIGHT)
+	_check("[paste] a copy in hand, typed %s from %s into the gap, does not fit (pinned %s)"
+		% [down, held_box.position, pinned], pinned and not fits)
 	_check("[paste] ...red", _builder.is_carrying() and not _builder.can_place())
 	before = _world.brick_count()
 	_check("[paste] ...and puts nothing down", _builder.place() == 0 and _world.brick_count() == before)
+	_builder.unpin_hand()
 	_builder.cancel_carry()
 
 	# Grab: what a part swung or slid into the gap meets.
