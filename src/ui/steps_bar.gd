@@ -68,6 +68,15 @@ const SPEEDS: Array[float] = [0.5, 1.0, 2.0, 4.0]
 var _slider: HSlider
 var _caption: Label
 var _pieces: Label
+## What the step adds in words ("8 × Brick 1 x 2, ..."), all _pieces says
+## where no pictures show the parts; where they do, the pictures' tip and
+## accessible name, and the line says only _pieces_aside. A follower's bar
+## said each part twice, a picture with its count and then its words.
+var _pieces_said: String = ""
+## What the line says beside the parts' pictures: what they cannot show (the
+## step's name, "then put it on", "(hold this one in place)"), or the words
+## whole where they are not a step's parts.
+var _pieces_aside: String = ""
 var _play: Button
 var _reverse: Button
 var _speed: Button
@@ -820,11 +829,36 @@ func _show_follow() -> void:
 	var at: Instructions.Step = current_step()
 	if at != null:
 		_where.text = tr("Step %d of %d") % [at.number, _steps[-1].number]
-		if not at.called().is_empty():
-			_pieces.text = at.shortened_name(NAME_SHOWN) + " · " + _pieces.text
+		_name_pieces(at)
 	elif not _steps.is_empty():
 		_where.text = tr("%d steps") % _steps[-1].number
 	_lay_strip()
+
+
+## The step's name first, where it has one, in the words and beside the
+## pictures alike.
+func _name_pieces(at: Instructions.Step) -> void:
+	if at.called().is_empty():
+		return
+	var name: String = at.shortened_name(NAME_SHOWN)
+	_pieces_said = name + " · " + _pieces_said
+	_pieces_aside = name + (" · " + _pieces_aside if not _pieces_aside.is_empty() else "")
+
+
+## The step's parts said once: where the pictures show them, the line says
+## only what they cannot and the words are the pictures' tip and accessible
+## name; elsewhere the line says the words. Hidden when it has nothing to say
+## beside the pictures, the room the model's.
+func _say_pieces() -> void:
+	if _pieces == null:
+		return
+	var pictured: bool = _strip != null and _strip_slide.visible and _strip.get_child_count() > 0
+	_pieces.text = _pieces_aside if pictured else _pieces_said
+	_pieces.tooltip_text = _pieces_said
+	_pieces.visible = not (pictured and _pieces_aside.is_empty())
+	if _strip_slide != null:
+		_strip_slide.tooltip_text = _pieces_said if pictured else ""
+		_strip_slide.accessibility_name = _pieces_said if pictured else ""
 
 
 ## The five a fingertip each and their words in points, the row of steps a
@@ -841,8 +875,9 @@ func _fit_compact() -> void:
 		button.add_theme_font_size_override("font_size", roundi(15.0 * pt))
 		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 			var face := StyleBoxFlat.new()
-			var lit: bool = button == _named["steps_next"] or (button == _parts_button
-				and state in ["pressed", "hover_pressed"])
+			# Next the one blue: what a follower presses most. Parts on is the
+			# grey of a button held in, its pictures showing say the rest.
+			var lit: bool = button == _named["steps_next"]
 			face.bg_color = Look.STRONG if lit else Color(1, 1, 1, {"normal": 0.08, "hover": 0.16,
 				"pressed": 0.24, "hover_pressed": 0.24, "disabled": 0.03}[state])
 			if lit and state in ["hover", "hover_pressed"]:
@@ -954,8 +989,7 @@ func _show_compact() -> void:
 		var last: int = _steps[-1].number
 		_at_words = ["Step %d of %d" % [at.number, last], "%d of %d" % [at.number, last],
 			"%d/%d" % [at.number, last]]
-		if not at.called().is_empty():
-			_pieces.text = at.shortened_name(NAME_SHOWN) + " · " + _pieces.text
+		_name_pieces(at)
 	elif (_mode == 0 or _mode == AUTHORS) and not _steps.is_empty():
 		var steps: int = _steps[-1].number
 		_at_words = ["%d steps" % steps, "%d steps" % steps, str(steps)]
@@ -972,8 +1006,14 @@ func _show_compact() -> void:
 ## The step's parts as a booklet's callout has them: a picture of each part
 ## in its colour, how many beside it, the most first. None at the start, in
 ## the orders with no steps, or with Parts off; a step that puts on a
-## finished sub-assembly shows the parts that go on beside it.
+## finished sub-assembly shows the parts that go on beside it. The words then
+## said once (_say_pieces).
 func _lay_strip() -> void:
+	_lay_pictures()
+	_say_pieces()
+
+
+func _lay_pictures() -> void:
 	if _strip == null:
 		return
 	# Laid again only for another step: playback shows a brick a frame.
@@ -1483,7 +1523,7 @@ func controls_by_name() -> Dictionary:
 func page_state() -> Dictionary:
 	if not visible:
 		return {}
-	return {"order": MODES[_mode], "caption": _caption.text, "pieces": _pieces.text,
+	return {"order": MODES[_mode], "caption": _caption.text, "pieces": _pieces_said,
 		"at": [_shown, _length()],
 		# How the booklet prints the step showing, as the Booklet row says.
 		"look": _look_said.text if _looks != null and _looks.visible else "",
@@ -1884,8 +1924,9 @@ func _show(count: int) -> void:
 	var of: String = "%d of %d bricks" % [_shown, _order.size()]
 	if _mode == 1 or _step_ends.is_empty():
 		_caption.text = of
-		_pieces.text = "As made: the order the bricks standing were placed in" \
+		_pieces_said = "As made: the order the bricks standing were placed in" \
 			if _mode == 1 else ""
+		_pieces_aside = _pieces_said
 	else:
 		var step: int = 0
 		while step < _step_ends.size() - 1 and _step_ends[step] < _shown:
@@ -1900,23 +1941,34 @@ func _show(count: int) -> void:
 			Language.keep_name(name)
 		_caption.text = "%s · %s" % [at.caption(_steps[-1].number, " · ", NAME_SHOWN), of]
 		if _shown == 0:
-			_pieces.text = "An empty baseplate" + (": the steps are the author's"
+			_pieces_said = "An empty baseplate" + (": the steps are the author's"
 				if _mode == AUTHORS else "")
+			_pieces_aside = _pieces_said
 		else:
-			_pieces.text = at.summary(_library)
+			_pieces_said = at.summary(_library)
+			var aside: PackedStringArray = []
+			# Inside a callout, which of its steps, as the row's lit cell
+			# shows them along its foot ("Car, 3 of 6").
+			if at.in_callout() and not at.assembly.is_empty():
+				aside.append("%s, %d of %d" % [at.assembly + (" (%dx)" % at.times if at.times > 1 else ""),
+					at.callout_step, at.callout_steps])
 			# A callout is built on the side in the booklet; here it goes
 			# up where it will stand, the only place the world can show it.
 			if at.in_callout() and at.callout_step == at.callout_steps:
-				_pieces.text += " — then put %s on" % ("them" if at.times > 1 else "it")
+				var then: String = "then put %s on" % ("them" if at.times > 1 else "it")
+				_pieces_said += " — " + then
+				aside.append(then)
 			if at.unsupported:
 				# Worth saying. The alternative is a step that looks wrong
 				# to anyone following it with real bricks in their hands.
-				_pieces.text += "  (hold this one in place)"
+				_pieces_said += "  (hold this one in place)"
+				aside.append("(hold this one in place)")
+			_pieces_aside = " · ".join(aside)
 	if _compact:
 		_show_compact()
 	elif _follow_shown():
 		_show_follow()
-	_pieces.tooltip_text = _pieces.text
+	_say_pieces()
 	_row.queue_redraw()
 	_light_found()
 	_show_look()
@@ -1994,11 +2046,12 @@ func _show_history(count: int) -> void:
 			if _ghost_set.has(int(_drawn_as[key])):
 				gone += 1
 	_caption.text = "Change %d of %d · %d standing" % [_shown, _events.size(), alive.size()]
-	_pieces.text = ("History: every change, removals included" + (
+	_pieces_said = ("History: every change, removals included" + (
 		" — %d of these were taken out later" % gone if gone > 0 else ""))
+	_pieces_aside = _pieces_said
 	if _compact:
 		_show_compact()
-	_pieces.tooltip_text = _pieces.text
+	_say_pieces()
 	reveal.emit(showing)
 
 
@@ -2073,15 +2126,30 @@ func _cell_steps(cell: int) -> int:
 
 
 ## The step under [param at] on the row, by its place in [member _steps]: its
-## cell, then the part of the cell, where the cell holds a callout's steps.
+## cell's first, or, in the cell of the step showing, the callout step under
+## it (_entered_cell).
 func _cell_at(row: StepRow, at: Vector2) -> int:
 	if _cell_first.is_empty():
 		return clampi(int(at.x / maxf(row.size.x, 1.0) * _steps.size()), 0, _steps.size() - 1)
 	var wide: float = maxf(row.size.x, 1.0) / _cell_first.size()
 	var cell: int = clampi(int(at.x / wide), 0, _cell_first.size() - 1)
+	if cell != _entered_cell():
+		return _cell_first[cell]
 	var inside: int = _cell_steps(cell)
 	var part: int = clampi(int((at.x - cell * wide) / (wide / inside)), 0, inside - 1)
 	return _cell_first[cell] + part
+
+
+## The cell whose callout steps the row shows, a step at a time: the one the
+## step showing is in, where it holds more than one; else -1. Every other cell
+## is one, as long as the rest, its number whole: step 11 of 346-2 drew as six
+## slivers a few pixels each, shorter than 10, "11" across their seams.
+func _entered_cell() -> int:
+	var lit: int = _current_index()
+	if lit < 0 or lit >= _cell_of.size():
+		return -1
+	var cell: int = _cell_of[lit]
+	return cell if _cell_steps(cell) > 1 else -1
 
 
 func _draw_row(row: StepRow) -> void:
@@ -2100,34 +2168,46 @@ func _draw_row(row: StepRow) -> void:
 	var pixel: float = 1.0 / maxf(row.get_viewport().get_final_transform().get_scale().x, 0.01)
 	var gap: float = pixel if wide >= 4.0 * pixel else 0.0
 	var words_room: float = 0.0
+	var entered: int = _entered_cell()
+	_row_drawn.resize(cells)
 	for cell: int in cells:
 		var first: int = _cell_first[cell]
 		var inside: int = _cell_steps(cell)
+		var last: int = first + inside - 1
 		var left: float = floorf(cell * wide / pixel) * pixel
 		var inner: float = maxf(floorf((cell + 1) * wide / pixel) * pixel - gap - left, pixel)
-		for part: int in inside:
-			var index: int = first + part
-			var from: float = left + floorf(inner * part / inside / pixel) * pixel
-			var to: float = left + floorf(inner * (part + 1) / inside / pixel) * pixel
-			var box := Rect2(from, 0.0, maxf(to - from, pixel), tall)
-			# A callout's steps are built on the side: shorter than the model's,
-			# a line between each.
-			if _steps[index].in_callout():
-				box = box.grow_individual(0.0, -3.0, -pixel if box.size.x >= 4.0 * pixel else 0.0, 0.0)
-			var fill: Color = Color(1, 1, 1, 0.16) if lit >= 0 and index < lit else Color(1, 1, 1, 0.07)
-			if index == lit:
-				fill = Look.CHOSEN
-			if index == row.over:
-				fill = Look.STRONG
-			row.draw_rect(box, fill)
+		var box := Rect2(left, 0.0, inner, tall)
+		var over: bool = row.over >= first and row.over <= last
+		# One cell a step, the row's height: done, the step showing, or to come.
+		var fill: Color = Color(1, 1, 1, 0.16) if lit > last else Color(1, 1, 1, 0.07)
+		if lit >= first and lit <= last:
+			fill = Look.CHOSEN
+		if over and cell != entered:
+			fill = Look.STRONG
+		row.draw_rect(box, fill)
+		# Its callout's steps only once the build is in it: a short bar each
+		# along the cell's foot, the one showing lit, each its own click.
+		# Elsewhere the cell is the step, and a click on it starts it.
+		var parts: int = inside if cell == entered else 1
+		_row_drawn[cell] = parts
+		for part: int in parts:
+			var from: float = left + floorf(inner * part / parts / pixel) * pixel
+			var to: float = left + floorf(inner * (part + 1) / parts / pixel) * pixel
+			var span := Rect2(from, 0.0, maxf(to - from - (pixel if part < parts - 1 else 0.0), pixel), tall)
+			var from_step: int = first + part if cell == entered else first
+			var to_step: int = first + part if cell == entered else last
+			if cell == entered:
+				var shade: float = 0.95 if from_step == lit or from_step == row.over \
+					else (0.55 if from_step < lit else 0.25)
+				row.draw_rect(Rect2(span.position.x, tall - 4.0, span.size.x, 4.0), Color(1, 1, 1, shade))
 			# A step the find found, marked along its top, as the selection's
 			# steps are along their foot.
-			if _hit_set.has(index):
-				row.draw_rect(Rect2(box.position.x, 0.0, box.size.x, 3.0), Look.ACCENT)
-			if _marked.has(index):
-				row.draw_rect(Rect2(box.position.x, tall - 4.0, box.size.x, 4.0), SelectionOutline.SELECTED)
-			if index == row.over:
-				row.draw_rect(box, Look.ACCENT, false, 1.0)
+			if _holds_any(_hit_set, from_step, to_step):
+				row.draw_rect(Rect2(span.position.x, 0.0, span.size.x, 3.0), Look.ACCENT)
+			if _holds_any(_marked, from_step, to_step):
+				row.draw_rect(Rect2(span.position.x, tall - 4.0, span.size.x, 4.0), SelectionOutline.SELECTED)
+		if over:
+			row.draw_rect(box, Look.ACCENT, false, 1.0)
 		# Its number at the start of its cell, where there is room for it
 		# before the next number's. Measured only where a number could fit: a
 		# big model's hundreds of steps a pixel or two wide are drawn a frame at
@@ -2146,6 +2226,16 @@ func _draw_row(row: StepRow) -> void:
 		row.draw_string(font, Vector2(left + inset, baseline), text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(1, 1, 1, 0.82))
 		words_room = size.x + 4.0
+
+
+## Whether [param marks] holds any of the steps [param from] to [param to].
+static func _holds_any(marks: Dictionary, from: int, to: int) -> bool:
+	if marks.is_empty():
+		return false
+	for index: int in range(from, to + 1):
+		if marks.has(index):
+			return true
+	return false
 
 
 ## A click on a step shows it; dragged along with nothing taken, the row
@@ -2395,7 +2485,14 @@ func _name_asked() -> void:
 func row_state() -> Dictionary:
 	return {"shown": _row.visible and visible, "cells": _cell_first.size(), "steps": _steps.size(),
 		"numbers": _steps[-1].number if not _steps.is_empty() else 0, "rect": _row.get_global_rect(),
-		"marked": _marked.keys(), "lit": _current_index(), "found": _hit_set.keys()}
+		"marked": _marked.keys(), "lit": _current_index(), "found": _hit_set.keys(),
+		# The parts each cell was last drawn in: 1, but for the callout's steps
+		# of the cell the build is in.
+		"drawn": Array(_row_drawn)}
+
+
+## What the row last drew in each cell (row_state).
+var _row_drawn: PackedInt32Array = []
 
 
 ## Which bar is up, for a check: "follower" (Back, the step, Next, the parts,
@@ -2403,7 +2500,10 @@ func row_state() -> Dictionary:
 func bar_state() -> Dictionary:
 	var laid: String = "phone" if _compact else ("follower" if _follow_shown() else "author")
 	return {"bar": laid, "following": _following, "editing": _editing,
-		"edit_words": _edit_button.text if _edit_button != null else ""}
+		"edit_words": _edit_button.text if _edit_button != null else "",
+		# The line under the row as it reads, and the parts' pictures' name.
+		"line": _pieces.text if _pieces.is_visible_in_tree() else "",
+		"pictures_named": _strip_slide.accessibility_name if _strip_slide != null else ""}
 
 
 # -- find a step by what it places (stepsearch, APP_UX9 #13) -------------------

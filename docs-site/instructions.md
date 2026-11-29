@@ -46,7 +46,7 @@ ui:build steps
 
 ### Any step in one go {#move-to-step}
 
-Under the timeline's slider is a row of the steps, one box a step. A step with a callout, built in several small steps of its own, is one box too, its small steps parts of it. The steps the selected parts are in are marked in yellow: drag that mark onto any other step, however far, and the parts go there. The booklet follows.
+Under the timeline's slider is a row of the steps, one box a step. A step with a callout, built in several small steps of its own, is one box too: click it to start the step, and while you are in it a short bar for each small step runs along its foot, the one you are on lit, each one to click or drop on. The steps the selected parts are in are marked in yellow: drag that mark onto any other step, however far, and the parts go there. The booklet follows.
 
 With LDCad's keys, [[Page Up]] and [[Page Down]] go to the next and previous step while the timeline is up; with Studio's, [[Ctrl+D]] and [[Ctrl+A]] move the selected parts a step later and earlier, as Studio's step editor does.
 
@@ -89,7 +89,7 @@ ui:edit at a step
 
 ### On a phone {#timeline-phone}
 
-![The timeline on a phone, 390 pixels across: the car built to its first step, and along the foot the row of steps, the step's parts as pictures with how many of each, its words, and one row of Back, the step's number, Next, Parts and More.](/docs/img/instructions-timeline-phone.webp "On a phone: one row a thumb works, the rest in More.")
+![The timeline on a phone, 390 pixels across: the car built to its first step, and along the foot the row of steps, the step's parts as pictures with how many of each, and one row of Back, the step's number, Next (the one blue button), Parts and More.](/docs/img/instructions-timeline-phone.webp "On a phone: one row a thumb works, the rest in More.")
 
 On a phone held upright the timeline is one row a thumb can work: **Back**, the step's number, **Next**, **Parts** and **More**, each a fingertip.
 
@@ -112,8 +112,8 @@ ui:the steps bar on a phone
 Building someone else's model, a set's **Build it**, a set or a gallery model opened as your own version, or a shared model in the viewer, the timeline is what a builder needs:
 
 - **Back** and **Next** ([[Left]], [[Right]]) a step at a time, with **Step 5 of 11** between them.
-- The parts the step adds, as pictures with how many of each.
-- The row of steps above, one box a step: click one to go there.
+- The parts the step adds, as pictures with how many of each. Point at one for its name; a screen reader reads them all.
+- The row of steps above, one box a step: click one to go there. Under it, only what the pictures cannot say: the step's name, which small step of a callout you are on ("Car, 3 of 6"), "then put it on", and a part to hold in place.
 - **Done** puts the timeline away.
 
 **Edit steps** (**More** in the viewer) shows the whole bar: the slider, Start, Play and End, the order, **Find a step**, the step edits and the **Booklet** row. Press it again to put them away. Brickworks keeps your choice for the next model you follow, and apart from it for your own: a model of your own opens on the whole bar. Every key works either way, and an edit made under Edit steps is undone with [[Ctrl+Z]] as any other.

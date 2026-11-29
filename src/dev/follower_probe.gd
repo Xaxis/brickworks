@@ -314,6 +314,22 @@ func _build_it() -> void:
 	await _frames(20)
 	await _pic("B2_step5")
 	_check("Next four times: step %d" % [at.number if at != null else -1], at != null and at.number == 5)
+	if _new:
+		# Step 11's callout steps drew as six slivers, shorter than 10, "11"
+		# across their seams (main, 1280 and 390): each cell is drawn whole
+		# while the build is not in it.
+		var drawn: Array = _steps.row_state().get("drawn", [])
+		_check("the row at step 5: %d cells, each drawn whole as one (%s)" % [drawn.size(), _list(drawn)],
+			drawn.size() == _steps_count() and drawn.all(func(n: int) -> bool: return n == 1))
+		# The parts said once: as pictures, their words the pictures' name and
+		# tip, not again on the line under the row.
+		var bar: Dictionary = _steps.bar_state()
+		_check("the step's parts said once: the pictures named \"%s\", the line under the row \"%s\""
+			% [bar.get("pictures_named", ""), bar.get("line", "")],
+			str(bar.get("pictures_named", "")).contains(" × ") and not str(bar.get("line", "")).contains(" × "))
+		if _layout == "phone":
+			var blue: Array = _blue_of_five()
+			_check("one blue of the phone's five, Next (%s)" % ", ".join(blue), blue == ["steps_next"])
 	if _new and _layout != "phone":
 		var where: String = str((_steps.get("_where") as Label).text)
 		var strip: Control = _steps.controls_by_name().get("steps_strip")
@@ -334,14 +350,25 @@ func _build_it() -> void:
 		# The keys with the author's buttons put away, focus on the Back just
 		# pressed: Right, Left, End and Home, then Right from the start.
 		var keyed: PackedInt32Array = []
+		var at_end: Array = []
 		for code: Key in [KEY_RIGHT, KEY_LEFT, KEY_END, KEY_HOME, KEY_RIGHT, KEY_RIGHT]:
 			await _key(code)
 			await _frames(4)
 			at = _steps.current_step()
 			keyed.append(at.number if at != null else 0)
+			if code == KEY_END:
+				at_end = _steps.row_state().get("drawn", [])
+				await _pic("B2b_last_step")
 		_check("the keys while following: Right, Left, End, Home, Right, Right went to %s (3, 2, %d, start, 1, 2)"
 			% [", ".join(Array(keyed).map(func(n: int) -> String: return str(n))), _steps_count()],
 			keyed[0] == 3 and keyed[1] == 2 and keyed[2] == _steps_count() and keyed[4] == 1 and keyed[5] == 2)
+		# At the last step, inside it: its cell shows its callout's steps, a
+		# short bar each, and every other cell is still one.
+		var inside: int = (_steps.get("_steps") as Array).filter(func(step: Instructions.Step) -> bool:
+			return step.number == _steps_count()).size()
+		_check("at the last step its cell is drawn as its %d steps, every other whole (%s)" % [inside,
+			_list(at_end)], at_end.size() == _steps_count() and inside > 1 and int(at_end[-1]) == inside
+			and at_end.slice(0, -1).all(func(n: int) -> bool: return n == 1))
 		# Edit steps: the author's whole bar, one press away.
 		await _click_named("steps_edit")
 		await _frames(10)
@@ -455,6 +482,24 @@ func _step_controls() -> Array:
 		out.append(name)
 	out.sort()
 	return out
+
+
+func _list(values: Array) -> String:
+	return ", ".join(values.map(func(value: Variant) -> String: return str(value)))
+
+
+## Which of the phone's five are drawn blue as they stand (pressed or not).
+func _blue_of_five() -> Array:
+	var blue: Array = []
+	var named: Dictionary = _steps.controls_by_name()
+	for name: String in ["steps_back", "steps_at", "steps_next", "steps_parts", "steps_more"]:
+		var button := named.get(name) as Button
+		if button == null:
+			continue
+		var face := button.get_theme_stylebox("pressed" if button.button_pressed else "normal") as StyleBoxFlat
+		if face != null and face.bg_color == Look.STRONG:
+			blue.append(name)
+	return blue
 
 
 func _steps_count() -> int:

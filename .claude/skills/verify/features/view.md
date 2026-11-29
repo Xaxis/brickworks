@@ -1905,8 +1905,11 @@ picture the assistant is shown.
   the author's steps, or the build order of a model with none yet; in a
   shared model's viewer and on a follower's bar only to jump along, with no
   drag (`editable`, `_follow_shown`). One cell a step number: a callout's
-  steps share their step's cell, each a part of it (`_lay_cells`, `follower`:
-  346-2 drew 16 cells for its 11 steps). **Move to step…** (`Alt-T`; Build,
+  steps share their step's cell, drawn whole; a click on it starts the step,
+  and once the build is in it its callout's steps show as short bars along
+  its foot, each a click and a drop of its own (`_lay_cells`,
+  `_entered_cell`, `follower`: 346-2 drew 16 cells for its 11 steps, then
+  step 11 as six slivers). **Move to step…** (`Alt-T`; Build,
   Build steps, the menu on a part, and the timeline's edit row) asks for the
   number, starting at the step the first selected part is in, chosen, so
   `17` and Return move them. A step of one sub-model takes none of another's
@@ -2063,8 +2066,20 @@ picture the assistant is shown.
   until pressed again (`_editing_kept`); a model of one's own opens on the
   whole bar. A follower's bar keeps a stepped order (`_bar_for`). Every step
   edit and key works as before, and Undo across the switch takes an edit
-  back. A phone keeps its five (`_compact`). `bar_state()` says which bar is
-  up; `row_state()` gives `cells` (one a number) and `steps`. appwalk2 P4
+  back. A phone keeps its five (`_compact`), Next the only blue one (Parts
+  on is a held grey). The step's parts are said once: where their pictures
+  show, the words ("8 × Brick 1 x 2, ...") are the pictures' tip and
+  accessible name, and the line under the row says only what pictures
+  cannot (the step's name, "Car, 3 of 6", "then put it on", "(hold this one
+  in place)"), hidden when that is nothing (`_pieces_said`,
+  `_pieces_aside`, `_say_pieces`). Each cell of the row is drawn whole, a
+  callout's step as one cell like the rest; only the cell the build is in
+  shows its callout's steps, a short bar each along its foot, each its own
+  click (`_entered_cell`; 346-2's step 11 drew as six slivers, shorter than
+  10, "11" across their seams). `bar_state()` says which bar is up, the
+  line as it reads (`line`) and the pictures' name (`pictures_named`);
+  `row_state()` gives `cells` (one a number), `steps` and `drawn` (the parts
+  each cell was last drawn in). appwalk2 P4
   met 19 step controls at 1280 under a follower; at 820 the booklet rows took
   a third of the screen. Also: Full after Simple frames a model opened in
   Simple whole, where Simple put back the view Full had of the model before
