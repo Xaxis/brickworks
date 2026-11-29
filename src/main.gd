@@ -1331,12 +1331,14 @@ func controls_layer() -> StringName:
 
 ## The commands whose keys Simple keeps: the file's, undo and redo, the
 ## selected part's own (Delete, copy, paste, Duplicate), the part in hand's
-## turn, Fit, and the app's. The rest open or change Full's panels hidden
-## behind Simple, or act where nobody can see: Shift+C opened the parts
-## column, "/" put the keys in its hidden search (simplereview F2).
+## turn, Fit, and the app's, and finding a part ("/") or a colour (Shift+C),
+## which open Simple's own sheets of every part and every colour
+## (simplemore). The rest open or change Full's panels hidden behind Simple,
+## or act where nobody can see: Shift+C opened the parts column, "/" put the
+## keys in its hidden search (simplereview F2).
 const SIMPLE_KEEPS: Array[String] = ["new", "open", "save", "save_as", "quit", "undo", "redo",
 	"copy", "paste", "duplicate", "delete", "rotate_held", "fit_model", "fit", "full_screen",
-	"settings", "keys"]
+	"settings", "keys", "search", "find_colour"]
 
 
 ## Whether Simple keeps [param key] ([param command] its command, or none):
