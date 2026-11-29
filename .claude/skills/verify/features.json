@@ -3939,6 +3939,14 @@
       "tests": []
     },
     {
+      "id": "cli:phonechrome probe",
+      "kind": "cli",
+      "entry": "src/dev/phonechrome_probe.gd",
+      "reach": "tools/probe.sh phonechrome_probe   (windowed, 390x664 by its header, by finger; PROBE_SIZE=820x1180 with --tablet, PROBE_SIZE=1280x800 with --desktop for pictures only; --pictures=DIR; --only=notices,find,show_all,recent,house,walls)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:smalls9 probe",
       "kind": "cli",
       "entry": "src/dev/smalls9_probe.gd",
@@ -7969,6 +7977,14 @@
       "kind": "ui",
       "entry": "src/ui/phone_shell.gd",
       "reach": "on a phone or a tablet: More opens on its first rows two to a line (Save, Instructions, Timeline, Render, Measure, Cut away, Check stability, Simulate, Pose, Select all; PhoneShell.QUICK), each two taps; Select tapped while lit adds a part with each tap and takes one out (EditVerbs.adding, the pointer with a plus), Select or another tool ends it; the timeline's buttons a fingertip, its rows of choices sliding sideways on a phone held upright, Lay out the page\u2026 first; every English line drawn says tap and hold (Phone.speak_to_a_finger)  (tools/probe.sh smalls2_probe)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "ui:a phone's chrome gives the model the screen",
+      "kind": "ui",
+      "entry": "src/main.gd",
+      "reach": "on a phone or a tablet: the notices over the model are one row of chips said whole (one line, else two, else one 'N notices' chip that opens them; Main._lay_chips, Phone.fold_words), the strip 48 points or less; More's first rows begin Save, Find a command, Open recent (PhoneShell.QUICK, _show_recent); 'Show everything · N hidden' over the model while parts are hidden, a tap shows them and puts an open sheet away (PhoneShell._show_all)  (tools/probe.sh phonechrome_probe)",
       "area": "building",
       "tests": []
     },

@@ -18566,3 +18566,9 @@ msgstr "Les pièces souples se posent en Complet"
 
 msgid "That part does not sit on studs: Full places it"
 msgstr "Cette pièce ne tient pas sur des tenons : Complet la place"
+
+msgid "%d notices"
+msgstr "Avis : %d"
+
+msgid "%d hidden"
+msgstr "Masquées : %d"

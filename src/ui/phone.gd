@@ -111,6 +111,60 @@ static func px(viewport: Viewport, points: float) -> float:
 	return points * per_point(viewport)
 
 
+## [param text] said in full on at most [param lines] lines, broken at
+## spaces where its widest line is the narrowest it can be: a notice's
+## chip over the model in less room, never cut (phonechrome). A "·" that
+## joins two parts stays at the end of its line, never the start of one.
+static func fold_words(text: String, font: Font, font_size: int, lines: int) -> String:
+	var words := PackedStringArray()
+	for word: String in text.split(" ", false):
+		if word == "·" and not words.is_empty():
+			words[words.size() - 1] += " ·"
+		else:
+			words.append(word)
+	if lines <= 1 or words.size() < 2 or font == null:
+		return " ".join(words)
+	var space: float = font.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var wide := PackedFloat32Array()
+	var least: float = 0.0
+	var all: float = 0.0
+	for word: String in words:
+		var across: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		wide.append(across)
+		least = maxf(least, across)
+		all += across + space
+	# The narrowest width the words go into that many lines at, by halves.
+	var low: float = least
+	var high: float = all
+	for _n: int in 20:
+		var middle: float = (low + high) * 0.5
+		if _lines_at(wide, space, middle).size() <= lines:
+			high = middle
+		else:
+			low = middle
+	var starts: PackedInt32Array = _lines_at(wide, space, high)
+	var out := PackedStringArray()
+	for n: int in starts.size():
+		var end: int = starts[n + 1] if n + 1 < starts.size() else words.size()
+		out.append(" ".join(words.slice(starts[n], end)))
+	return "\n".join(out)
+
+
+## Where each line starts, words laid one after another while they fit in
+## [param across].
+static func _lines_at(wide: PackedFloat32Array, space: float, across: float) -> PackedInt32Array:
+	var starts := PackedInt32Array([0])
+	var line: float = 0.0
+	for n: int in wide.size():
+		var next: float = wide[n] if n == starts[starts.size() - 1] else line + space + wide[n]
+		if next > across and n > starts[starts.size() - 1]:
+			starts.append(n)
+			line = wide[n]
+		else:
+			line = next
+	return starts
+
+
 ## The desktop's words for a mouse and keys said for a finger.
 static func touch_words(text: String) -> String:
 	var out: String = text

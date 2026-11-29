@@ -63,6 +63,14 @@ var tested_tests: Variant = null
 var tested_revision: int = -1
 ## Whether its rules are shown.
 var open_rules: bool = false
+## On touch, a chip in the row of notices (Main._lay_chips, phonechrome): its
+## words said in full on this many lines, never cut. 0 on a desktop, where
+## the line keeps its least width and its name is cut before the days left.
+var lines: int = 0
+## What the line says, or whether its rules are open, changed: the row of
+## chips is laid out again for it (Main._lay_chips).
+signal words_changed
+var _said_whole: String = ""
 
 var _toggle: Button
 var _hide: Button
@@ -135,6 +143,8 @@ func _ready() -> void:
 	_details.add_theme_constant_override("separation", 3)
 	_details.visible = false
 	column.add_child(_details)
+	if lines > 0:
+		_as_a_chip()
 	_timer = Timer.new()
 	_timer.wait_time = 0.25
 	_timer.timeout.connect(_tick)
@@ -215,7 +225,18 @@ func _redraw_line() -> void:
 	for bit: String in [named, left, kept]:
 		if not bit.is_empty():
 			bits.append(bit)
-	_toggle.text = " · ".join(bits)
+	var whole: String = " · ".join(bits)
+	if lines <= 1:
+		_toggle.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+		_toggle.text = whole
+	else:
+		# Folded as it is drawn, in the window's language.
+		_toggle.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		_toggle.text = Phone.fold_words(String(TranslationServer.translate(whole)),
+			_toggle.get_theme_font("font"), _toggle.get_theme_font_size("font_size"), lines)
+	if whole != _said_whole:
+		_said_whole = whole
+		words_changed.emit()
 	_toggle.tooltip_text = "Its rules, ticked on this model" if str(said["kind"]) == "month" \
 		else "This week's quick build"
 	_toggle.accessibility_name = "%s: %s. %s" % [
@@ -344,10 +365,42 @@ func _add_rule(one: Dictionary) -> void:
 
 ## Show or hide the rules under the line.
 func show_rules(on: bool) -> void:
+	var was: bool = open_rules
 	open_rules = on
 	_redraw_line()
+	if was != on:
+		words_changed.emit()
 	if on:
 		_check_soon()
+
+
+## What the line says, whole and in English, on one line: what the row of
+## chips measures (Main._lay_chips).
+func full_words() -> String:
+	return _said_whole
+
+
+## Its words on [param count] lines, said in full (Main._lay_chips).
+func set_lines(count: int) -> void:
+	if lines == 0 and count > 0 and _toggle != null:
+		_as_a_chip()
+	if count == lines:
+		return
+	lines = count
+	_redraw_line()
+
+
+## As a chip: its words never cut and as wide as they are, and the line no
+## taller than its fingertip buttons, so the strip of notices is one
+## fingertip and a hair (Phone.TARGET, Main._lay_chips).
+func _as_a_chip() -> void:
+	_toggle.clip_text = false
+	_toggle.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	_toggle.custom_minimum_size.x = 0.0
+	var backing: StyleBoxFlat = get_theme_stylebox("panel") as StyleBoxFlat
+	if backing != null:
+		backing.content_margin_top = 0.0
+		backing.content_margin_bottom = 0.0
 
 
 ## Hide the line for this challenge: kept, so it stays hidden until the

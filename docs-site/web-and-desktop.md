@@ -72,7 +72,9 @@ On a touch screen the app is laid out for a finger: one row of tools, and the pa
 - In the parts sheet the search and the chips scroll with the parts, and the count, **Prints** and **List** stay at its foot, whichever way the phone is held.
 - **Motions** keeps **New motion** in its header, in sight however far its list is scrolled, and puts **Record** beside the motion's name, and each joint's keys are a fingertip tall. **Simulate** puts **Play** and the cycle's slider under its title. A part swung on its joint while recording opens nothing over the panel.
 - The booklet's **Lay out the page…** gives its buttons, an item's corner, the knob and an arrow's ends a fingertip each. A tap in the words field keeps its words selected to type over.
-- **More** opens on the commands used most, two to a line: Save, Instructions, Timeline, Render, Measure, Cut away, Check stability, Simulate, Pose and Select all. Each is in its menu too.
+- **More** opens on the commands used most, two to a line: Save, **Find a command**, **Open recent**, Instructions, Timeline, Render, Measure, Cut away, Check stability, Simulate, Pose and Select all. Each is in its menu too. **Find a command** opens the box you type a command's name into, as Ctrl+/ does on a computer; **Open recent** lists your saved models, newest first, and a tap opens one.
+- While parts are hidden, **Show everything · 1 hidden** (or however many) sits over the model's top left: a tap brings every part back and puts away the sheet you had open.
+- The notices over the model, such as **Show the assistant** and the month's challenge, share one row and are always said in full: on one line where they fit, else on two. Where even two lines would not fit, one chip says how many there are, **2 notices**, and a tap on it opens them one under another.
 - To select several parts, tap one, then tap **Select** again: each tap now adds a part or takes it out, and a tap beside the model keeps them. Tap **Select** once more when you are done.
 - The timeline's buttons are a fingertip each. On a phone held upright it is one row of **Back**, the step's number, **Next**, **Parts** and **More**, and a swipe along it turns the page: see [the timeline on a phone](/docs/instructions#timeline-phone).
 - A shared model's page on a phone puts **Steps**, **Booklet**, **Parts list** and **Edit a copy** on a line of their own under its name, and two fingers turn and pinch the model.
@@ -82,6 +84,7 @@ ui:two fingers' twist
 ui:finger taps to undo and redo and turn
 ui:page editor motions and simulate by finger
 ui:more's first rows and adding to a selection by finger
+ui:a phone's chrome gives the model the screen
 -->
 
 ### What a phone is told first {#phone-warnings}

@@ -18566,3 +18566,9 @@ msgstr "Biegsame Teile werden in Voll verlegt"
 
 msgid "That part does not sit on studs: Full places it"
 msgstr "Dieses Teil sitzt nicht auf Noppen: Voll setzt es"
+
+msgid "%d notices"
+msgstr "%d Hinweise"
+
+msgid "%d hidden"
+msgstr "%d ausgeblendet"
