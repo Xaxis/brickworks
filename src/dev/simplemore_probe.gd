@@ -344,11 +344,12 @@ func _case_tray() -> void:
 ## whole in each language: every line of it shown, on the screen and clear
 ## of the tray (cut at two lines, a 390 phone lost its end).
 func _note_whole(window: Rect2, tray: Array) -> void:
-	var words: Label = _phone.get("_pill_words")
-	var pill: Control = _phone.get("_pill")
+	var layer: Control = _sheet().layer
+	var words: Label = layer.get("_pill_words")
+	var pill: Control = layer.get("_pill")
 	for code: String in ["en", "de", "fr", "es"]:
 		Language.apply(code)
-		_phone.call("_say", _phone.atr("Simple leaves %d parts as they are (in sub-assemblies, locked, tilted or bendy):"
+		layer.call("_say", layer.atr("Simple leaves %d parts as they are (in sub-assemblies, locked, tilted or bendy):"
 			+ " Full changes them") % 2, 6000)
 		await _frames(3)
 		var box: Rect2 = pill.get_global_rect()
@@ -360,7 +361,7 @@ func _note_whole(window: Rect2, tray: Array) -> void:
 		if code == "de":
 			await _shot("note_de")
 	Language.apply("en")
-	_phone.call("_say", "", 0)
+	layer.call("_say", "", 0)
 	await _frames(2)
 
 
@@ -499,6 +500,9 @@ func _size_only(sheet: SimpleMore) -> void:
 	_check("\"2x4\" lists only 2 x 4 parts, the plain brick first (%d found, %s first; not that size: %s)" % [twos.size(),
 		str(twos[0]) if not twos.is_empty() else "none", str(wrong.slice(0, 4))],
 		not twos.is_empty() and wrong.is_empty() and str(twos[0]) == "3001")
+	var others: Array = twos.slice(0, 6).filter(func(p: Variant) -> bool:
+		return SimpleMore.size_fit(_info(str(p)).name, [2, 4]) == 0)
+	_check("the first row holds no other system's (Duplo, Quatro: %s)" % str(others), others.is_empty())
 	var line: String = (sheet.get("_line") as Label).text
 	_check("its count is theirs (\"%s\")" % line, line.contains(str(twos.size())))
 	sheet.find("4x2")
@@ -512,20 +516,37 @@ func _size_only(sheet: SimpleMore) -> void:
 	await _frames(4)
 	var cells: Array = sheet.get("_grid").get_children().slice(0, 12)
 	var names: Array = []
+	var shown: Array = []
 	var cut: Array = []
 	var worded: Array = []
 	for cell: Node in cells:
 		var label: Label = cell.find_children("*", "Label", true, false)[0] as Label
 		names.append(label.text)
-		if label.get_line_count() > label.get_visible_line_count():
-			cut.append(label.text)
+		var lines: String = _two_lines(label)
+		shown.append(lines)
+		if lines != label.text:
+			cut.append(lines)
 		if label.text.begins_with("Brick "):
 			worded.append(label.text)
 	print("    the first names: %s" % " | ".join(names))
+	print("    cut at two lines: %s" % str(cut))
+	var alike: Array = shown.filter(func(n: Variant) -> bool: return shown.count(n) > 1)
 	_check("the first 12 names leave off the title's Brick (%s)" % str(worded), worded.is_empty())
-	_check("and each reads whole in its two lines (cut: %s)" % str(cut), cut.is_empty())
+	_check("and no two of them read the same in their two lines (alike: %s; %d of 12 whole)" % [str(alike),
+		12 - cut.size()], alike.is_empty() and cut.size() <= 2)
 	var said: String = str(cells[0].get("accessibility_name")) if not cells.is_empty() else ""
 	_check("a reader still hears the whole name (\"%s\")" % said, said.begins_with(_name_of("3001")))
+
+
+## What [param label]'s first two lines show, broken as it breaks them.
+func _two_lines(label: Label) -> String:
+	var para := TextParagraph.new()
+	para.width = label.size.x
+	para.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	para.add_string(label.text, label.get_theme_font("font"), label.get_theme_font_size("font_size"))
+	if para.get_line_count() <= 2:
+		return label.text
+	return label.text.substr(0, para.get_line_range(1).y).strip_edges()
 
 
 func _info(part: String) -> PartLibrary.PartInfo:

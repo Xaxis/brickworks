@@ -432,20 +432,21 @@ func _relist() -> void:
 					seen[info.id] = true
 					found.append(info)
 		var old: Dictionary = library.superseded_ids() if library.current_here() else {}
-		# Of a size: only parts of that size, and the plain one (nothing
-		# named after its size) before those with more to them.
-		var lists: Array = [[], [], [], []]
+		# Of a size: only parts of that size; the plain one first, then
+		# those with more after their size, then another system's (Duplo
+		# Brick 2 x 4), each this kind's before the rest.
+		var lists: Array = [[], [], [], [], [], []]
 		for info: PartLibrary.PartInfo in found:
 			if not offered(info, old):
 				continue
-			var plain: bool = true
+			var fits: int = 2
 			if not size.is_empty():
-				var fits: int = size_fit(info.name, size)
+				fits = size_fit(info.name, size)
 				if fits < 0:
 					continue
-				plain = fits == 1
-			lists[(0 if kind_of(info) == kind else 2) + (0 if plain else 1)].append(info.id)
-		listed = lists[0] + lists[1] + lists[2] + lists[3]
+			lists[(0 if kind_of(info) == kind else 3) + 2 - fits].append(info.id)
+		for one: Array in lists:
+			listed.append_array(one)
 		said = atr("%d found") % listed.size() if not listed.is_empty() \
 			else atr("Nothing found: try a size such as 2x4, or a part's number")
 	_line.text = said
@@ -529,16 +530,17 @@ static func size_asked(asked: String) -> Array:
 
 ## The words to search for [param size], each way round.
 static func size_words(size: Array) -> Array:
-	var tail: String = "x%d" % size[2] if size.size() > 2 else ""
-	var out: Array = ["%dx%d%s" % [size[0], size[1], tail]]
+	var tail: String = "x" + str(size[2]) if size.size() > 2 else ""
+	var out: Array = [str(size[0]) + "x" + str(size[1]) + tail]
 	if size[0] != size[1]:
-		out.append("%dx%d%s" % [size[1], size[0], tail])
+		out.append(str(size[1]) + "x" + str(size[0]) + tail)
 	return out
 
 
 ## Whether a part named [param name] is [param size] across, either way
-## round (and that tall, when a third number is asked): 1 when its name
-## says nothing after the size, 0 when it says more, -1 when not that size.
+## round (and that tall, when a third number is asked): 2 when its name is
+## one word and the size (Brick 2 x 4), 1 when it says more after the size,
+## 0 when more than one word comes before it, -1 when not that size.
 static func size_fit(name: String, size: Array) -> int:
 	var found: RegExMatch = SIZE_NAMED.search(name)
 	if found == null:
@@ -551,10 +553,12 @@ static func size_fit(name: String, size: Array) -> int:
 		return -1
 	if size.size() > 2 and (found.get_string(3).is_empty() or int(found.get_string(3)) != size[2]):
 		return -1
+	if name.substr(0, found.get_start()).strip_edges().split(" ", false).size() > 1:
+		return 0
 	# A height not asked is more to it: a 2 x 4 x 2 after the 2 x 4.
 	var plain: bool = name.substr(found.get_end()).strip_edges().is_empty() \
 		and (size.size() > 2 or found.get_string(3).is_empty())
-	return 1 if plain else 0
+	return 2 if plain else 1
 
 
 ## The first word of [param what]'s own parts' names, in the language shown
