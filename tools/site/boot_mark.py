@@ -29,7 +29,11 @@ the download has begun: the first part comes down from above, and the first
 render frame has it in the air. Each step's last frame is held HOLD frames
 more, so the page can pause the build between steps, as the download
 allows, without a part in the air.
-Every frame is cut to the box every frame's mark fits, round its middle.
+Every frame is cut to the box every frame's mark fits, with FEATHER pixels
+more round it, and its alpha is taken to nothing over those pixels: Best's
+contact shadow reaches past any box at an alpha of a few in 255, and cut
+there it left the video's rectangle a shade darker than the light page
+(two or three levels, seen on the 390 light picture).
 
 The frames' timeline is written into the shell's MARK line (between its
 "boot_mark.py" markers), so the page knows where each step ends and how
@@ -47,10 +51,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 HOLD = 4
 BLANK = -1
+FEATHER = 16
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -69,7 +74,7 @@ def box_of(frames: list[Path]) -> tuple[int, int, int, int]:
             x1, y1 = max(x1, got[2]), max(y1, got[3])
     if size is None or x1 < 0:
         raise SystemExit("boot_mark: no frame has anything in it")
-    pad = 6
+    pad = 6 + FEATHER
     x0, y0 = max(0, x0 - pad), max(0, y0 - pad)
     x1, y1 = min(size[0], x1 + pad), min(size[1], y1 + pad)
     if (x1 - x0) % 2:
@@ -77,6 +82,27 @@ def box_of(frames: list[Path]) -> tuple[int, int, int, int]:
     if (y1 - y0) % 2:
         y1 = y1 - 1 if y1 == size[1] else y1 + 1
     return x0, y0, x1, y1
+
+
+def feather_mask(size: tuple[int, int]) -> Image.Image:
+    """An L mask of SIZE: 255 inside, falling to 0 over FEATHER pixels to each edge."""
+    w, h = size
+
+    def ramp(n: int) -> list[int]:
+        return [round(255 * min(1.0, min(i, n - 1 - i) / FEATHER)) for i in range(n)]
+
+    across = Image.new("L", (w, 1))
+    across.putdata(ramp(w))
+    down = Image.new("L", (1, h))
+    down.putdata(ramp(h))
+    return ImageChops.darker(across.resize((w, h), Image.NEAREST), down.resize((w, h), Image.NEAREST))
+
+
+def feathered(image: Image.Image, mask: Image.Image) -> Image.Image:
+    """IMAGE (RGBA) with its alpha taken to nothing at its edges by MASK."""
+    image = image.convert("RGBA")
+    image.putalpha(ImageChops.multiply(image.getchannel("A"), mask))
+    return image
 
 
 def timeline(said: dict) -> tuple[list[int], dict]:
@@ -157,6 +183,7 @@ def main() -> int:
     size = (x1 - x0, y1 - y0)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    mask = feather_mask(size)
     with tempfile.TemporaryDirectory() as tmp:
         seq = Path(tmp)
         cut: dict[int, Path] = {}
@@ -167,7 +194,7 @@ def main() -> int:
                     Image.new("RGBA", size, (0, 0, 0, 0)).save(cut[n])
                 else:
                     with Image.open(frames[n]) as image:
-                        image.crop((x0, y0, x1, y1)).save(cut[n])
+                        feathered(image.crop((x0, y0, x1, y1)), mask).save(cut[n])
             (seq / f"{k:05d}.png").symlink_to(cut[n])
         for ground, theme in (("black", "dark"), ("white", "light")):
             for codec in ("av1", "h264"):
@@ -178,7 +205,8 @@ def main() -> int:
                     print(f"boot_mark: {video.name} has no key frame at the turn's start ({mark['turn'][0]}): "
                           f"its key frames are {keys}", file=sys.stderr)
         with Image.open(frames[int(said["turn_from"])]) as whole:
-            whole.crop((x0, y0, x1, y1)).save(out / "mark.webp", "WEBP", quality=82, method=6, alpha_quality=90)
+            feathered(whole.crop((x0, y0, x1, y1)), mask).save(out / "mark.webp", "WEBP", quality=82, method=6,
+                                                               alpha_quality=90)
     mark["size"] = list(size)
     write_mark(Path(args.shell), mark)
     for name in sorted(p.name for p in out.iterdir()):

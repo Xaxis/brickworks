@@ -89,6 +89,20 @@ def test_the_cut_holds_every_frame_and_is_even(tmp_path):
     assert 0 <= x0 and 0 <= y0 and x1 <= 100 and y1 <= 80
 
 
+@needs_pil
+def test_the_edges_fade_to_nothing_and_the_middle_is_kept():
+    mask = boot_mark.feather_mask((100, 80))
+    assert mask.getpixel((0, 40)) == 0 and mask.getpixel((99, 40)) == 0
+    assert mask.getpixel((50, 0)) == 0 and mask.getpixel((50, 79)) == 0
+    assert mask.getpixel((50, 40)) == 255
+    inner = boot_mark.FEATHER
+    assert mask.getpixel((inner, inner)) == 255
+    # A shadow at an alpha of a few, as Best's reaches the cut: none at the edge.
+    shade = Image.new("RGBA", (100, 80), (0, 0, 0, 5))
+    out = boot_mark.feathered(shade, mask)
+    assert out.getpixel((0, 0))[3] == 0 and out.getpixel((50, 40))[3] == 5
+
+
 def test_the_shell_reads_a_whole_build():
     mark = shell_mark()
     steps = len(mark["ends"])
