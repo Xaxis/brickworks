@@ -2348,6 +2348,7 @@ static func _prop(model: Assistant.Model, checker: Assistant, balance: Balance.R
 	var ties: int = 0
 	var propped: int = 0
 	var room := Laid.new(model, checker, source, lift)
+	room.loads = true
 	if not laid.is_empty():
 		for n: int in before:
 			if laid.has(_key_of(model.placements[n])):
@@ -3075,6 +3076,9 @@ class Laid extends RefCounted:
 	## The slots a tie lays no course again through: what an earlier round of
 	## ties laid ([method Brickify._propped]).
 	var fixed: Dictionary = {}
+	## Whether the room ties joints past their load ([method Brickify._prop]),
+	## not pieces apart (the mend's [method Brickify._tie]).
+	var loads: bool = false
 	## The model as measured, and how far a stand lifts the laid parts over
 	## it, plates: a part added to hold or join others goes only where the
 	## model is ([method inside]). Null: anywhere.
@@ -3388,7 +3392,8 @@ class Laid extends RefCounted:
 					var plan: Dictionary = _course_across(a, b, cell.y)
 					if not plan.is_empty():
 						plans.append(plan)
-		plans = _at_hanging_plate(plans, inside)
+		if loads:
+			plans = _at_hanging_plate(plans, inside)
 		plans.sort_custom(func(p: Dictionary, q: Dictionary) -> bool:
 			return int(p["score"]) > int(q["score"]))
 		var levels: Array[int] = []
@@ -3416,36 +3421,29 @@ class Laid extends RefCounted:
 				used[int(chosen["b"])] = true
 		return levels.size()
 
-	## [param plans] ([method _course_across]) with a brick of the piece laid
-	## again as its three plates tied only at the plate the rest of the piece
-	## hangs from, where a tie fits there: the bottom plate, when a part of
-	## [param piece] (index -> true) hangs under the brick by its studs. Tied
-	## at another plate, the parts under it hang from the bottom plate alone,
-	## by its studs into the tie: the fox at 48 studs had its head's 1 x 2
-	## brick tied at its middle plate, and the head hung from the bottom plate
-	## at 3.1 times its load, a round and a whole-model check later. Only the
-	## plate it hangs from: what stands on a brick presses down through all
-	## three plates to wherever the tie is, and tied only at the top plate a
-	## brick of the objaverse scene at 48 studs, with a tile on it and nothing
-	## under it, found no tie there and was taken out with its tile, a hole
-	## down to the ground. Where no tie fits at the plate it hangs from, the
-	## brick is tied as before.
+	## [param plans] ([method _course_across]) with a brick a part of
+	## [param piece] (index -> true) hangs under by its studs laid again as its
+	## three plates only to be tied at the bottom plate, the one the part hangs
+	## from: tied at another, the part hangs from the bottom plate alone, by
+	## its studs into the tie. The fox at 48 studs had its head's 1 x 2 brick
+	## tied at its middle plate, and the head hung from the bottom plate at
+	## 3.1 times its load, a round and a whole-model check later; refused that
+	## tie, the round ties another, and holds. Only the plate a part hangs
+	## from: what stands on a brick presses down through all three plates to
+	## wherever the tie is, and refused its other plates the milk truck's
+	## round left three joints past their load. And only in the rounds that
+	## tie a joint past its load ([member loads]): the mend's ties join a
+	## piece apart, hanging from nothing yet, and refused them the objaverse
+	## scene lost a brick and its tile, a hole down to the ground.
 	func _at_hanging_plate(plans: Array, piece: Dictionary) -> Array:
 		var hangs: Dictionary = {}    ## a -> the plate the piece hangs from it by
-		var fits: Dictionary = {}     ## a -> true where a tie fits at that plate
 		for plan: Dictionary in plans:
 			var a: int = plan["a"]
-			if not _as_plates(plan):
-				continue
-			if not hangs.has(a):
+			if _as_plates(plan) and not hangs.has(a):
 				hangs[a] = _hung_from(a, piece)
-			if int(hangs[a]) == int(plan["level"]):
-				fits[a] = true
-		if fits.is_empty():
-			return plans
 		return plans.filter(func(plan: Dictionary) -> bool:
-			return not fits.has(int(plan["a"])) or not _as_plates(plan) \
-				or int(plan["level"]) == int(hangs[int(plan["a"])]))
+			var at: int = int(hangs.get(int(plan["a"]), -1))
+			return at < 0 or not _as_plates(plan) or int(plan["level"]) == at)
 
 	## Whether [param plan] lays its brick a again as plates, a plate across.
 	func _as_plates(plan: Dictionary) -> bool:
