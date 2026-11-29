@@ -45,7 +45,7 @@ You can also tap a part in the tray, then tap the model where one should go. Its
 
 Each row of the tray ends in **More**. It opens every part of that kind in the library over the model, with big pictures and the most used first, and the tray stays underneath: tap another group to see all of its parts instead.
 
-- **Find** one by typing a size (**2x4** or **2 x 4**), a name (**round**, **arch**) or a part's number. Words find parts of every kind, this kind's first.
+- **Find** one by typing a size (**2x4** or **2 x 4**), a name (**round**, **arch**) or a part's number. A size lists only parts of that size, either way round (**4x2** finds the 2x4s), the plain one first. Words find parts of every kind, this kind's first.
 - **Tap** a part to choose it, as a tap in the tray does, then tap the model where it goes. Or **drag** it straight out onto the model: with a finger, hold it still for a moment first, since a finger's drag scrolls the list.
 - A part you take from More comes first in its row from then on, so the tray grows into your own. Your rows are kept on that device.
 - A part that nothing can hold on studs, such as a minifigure's torso or a Technic pin, is shown dimmed. Tapping it says why and puts nothing down: Full places it.

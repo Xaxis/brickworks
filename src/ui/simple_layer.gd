@@ -535,8 +535,10 @@ func _build() -> void:
 	_pill_words = Label.new()
 	_pill_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_pill_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_pill_words.max_lines_visible = 2
-	_pill_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+	# As many lines as its words take, the line growing upward: cut at two
+	# with an ellipsis, a 390 phone lost the end of Simple's note on what it
+	# leaves as it is (Full changes them), in English and more so in de/fr/es.
+	_pill_words.max_lines_visible = -1
 	_pill_words.add_theme_font_size_override("font_size", ceili(p(14)))
 	_pill_words.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
 	_pill_words.mouse_filter = Control.MOUSE_FILTER_IGNORE

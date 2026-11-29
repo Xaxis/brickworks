@@ -337,6 +337,31 @@ func _case_tray() -> void:
 	var strip: Rect2 = colours.get_parent().get_parent().get_global_rect() if colours else Rect2()
 	_check("the colours' rows inside the window (%s)" % str(strip), window.encloses(strip))
 	await _shot("tray")
+	await _note_whole(window, [strip, (_control("simple_more_bricks").get_parent() as Control).get_global_rect()])
+
+
+## Simple's longest line, its note on the parts it leaves as they are, read
+## whole in each language: every line of it shown, on the screen and clear
+## of the tray (cut at two lines, a 390 phone lost its end).
+func _note_whole(window: Rect2, tray: Array) -> void:
+	var words: Label = _phone.get("_pill_words")
+	var pill: Control = _phone.get("_pill")
+	for code: String in ["en", "de", "fr", "es"]:
+		Language.apply(code)
+		_phone.call("_say", _phone.atr("Simple leaves %d parts as they are (in sub-assemblies, locked, tilted or bendy):"
+			+ " Full changes them") % 2, 6000)
+		await _frames(3)
+		var box: Rect2 = pill.get_global_rect()
+		var clear: bool = tray.all(func(r: Variant) -> bool: return not (r as Rect2).intersects(box))
+		_check("%s: the note on parts left as they are reads whole (%d of %d lines shown, %s, clear of the tray %s)"
+			% [code, words.get_visible_line_count(), words.get_line_count(), str(box.size.round()), clear],
+			pill.visible and words.text.ends_with(words.text.strip_edges()) and words.text.contains("2")
+			and words.get_visible_line_count() == words.get_line_count() and window.encloses(box) and clear)
+		if code == "de":
+			await _shot("note_de")
+	Language.apply("en")
+	_phone.call("_say", "", 0)
+	await _frames(2)
 
 
 # -- every part -----------------------------------------------------------------------
@@ -406,6 +431,7 @@ func _case_parts() -> void:
 	sheet.find("2x4")
 	await _frames(4)
 	await _shot("bricks_found_2x4")
+	await _size_only(sheet)
 	sheet.find("1x2")
 	await _frames(2)
 	var kinds: Array = sheet.listed.map(func(p: Variant) -> int: return _kind_of(str(p)))
@@ -461,6 +487,50 @@ func _case_parts() -> void:
 
 
 # -- refused --------------------------------------------------------------------------
+
+
+## A size asked finds only parts of that size, either way round, the plain
+## one first; and each cell names its part without the word the sheet's
+## title says, in two whole lines.
+func _size_only(sheet: SimpleMore) -> void:
+	var twos: Array = sheet.listed.duplicate()
+	var wrong: Array = twos.filter(func(p: Variant) -> bool:
+		return SimpleMore.size_fit(_info(str(p)).name, [2, 4]) < 0)
+	_check("\"2x4\" lists only 2 x 4 parts, the plain brick first (%d found, %s first; not that size: %s)" % [twos.size(),
+		str(twos[0]) if not twos.is_empty() else "none", str(wrong.slice(0, 4))],
+		not twos.is_empty() and wrong.is_empty() and str(twos[0]) == "3001")
+	var line: String = (sheet.get("_line") as Label).text
+	_check("its count is theirs (\"%s\")" % line, line.contains(str(twos.size())))
+	sheet.find("4x2")
+	await _frames(2)
+	var fours: Array = sheet.listed.duplicate()
+	fours.sort()
+	var sorted: Array = twos.duplicate()
+	sorted.sort()
+	_check("\"4x2\" lists the same parts (%d)" % fours.size(), fours == sorted and str(sheet.listed[0]) == "3001")
+	sheet.find("2x4")
+	await _frames(4)
+	var cells: Array = sheet.get("_grid").get_children().slice(0, 12)
+	var names: Array = []
+	var cut: Array = []
+	var worded: Array = []
+	for cell: Node in cells:
+		var label: Label = cell.find_children("*", "Label", true, false)[0] as Label
+		names.append(label.text)
+		if label.get_line_count() > label.get_visible_line_count():
+			cut.append(label.text)
+		if label.text.begins_with("Brick "):
+			worded.append(label.text)
+	print("    the first names: %s" % " | ".join(names))
+	_check("the first 12 names leave off the title's Brick (%s)" % str(worded), worded.is_empty())
+	_check("and each reads whole in its two lines (cut: %s)" % str(cut), cut.is_empty())
+	var said: String = str(cells[0].get("accessibility_name")) if not cells.is_empty() else ""
+	_check("a reader still hears the whole name (\"%s\")" % said, said.begins_with(_name_of("3001")))
+
+
+func _info(part: String) -> PartLibrary.PartInfo:
+	var library: PartLibrary = _sheet().library
+	return library.parts.get(part) if library != null else null
 
 
 func _case_refuse() -> void:

@@ -39,8 +39,13 @@ const HOLD_MS := 480
 ## Points a press goes before it is a drag, not a tap.
 const SLOP := 10.0
 ## A cell's size in points, on a phone and wider.
-const CELL_PHONE := Vector2(84.0, 104.0)
-const CELL_WIDE := Vector2(104.0, 124.0)
+## Tall enough for the picture and two whole lines of a name: one line cut
+## with an ellipsis made three different 2 x 4 bricks read the same.
+const CELL_PHONE := Vector2(84.0, 120.0)
+const CELL_WIDE := Vector2(104.0, 140.0)
+## A part whose name's first word is each kind's own (Brick, Plate, Slope,
+## Tile in the language shown): a sheet titled by its kind drops that word.
+const KIND_NAMED := ["3001", "3020", "3039", "3069b"]
 ## Room for a 40-point dot and two lines of a name: at 72 by 84 a wide
 ## sheet's cells cut Reddish Orange through its second line.
 const COLOUR_CELL := Vector2(80.0, 96.0)
@@ -80,6 +85,13 @@ var _cell: Vector2 = CELL_PHONE
 var _every_colour: Array = []
 ## The frame the last page of tiles was made on.
 var _made_on: int = -1
+## The word the sheet's title already says, left off its parts' names.
+var _kind_word: String = ""
+
+## Words that are only a size (2x4, 2 x 4, 2×4, 1x2x3), and a size in a
+## part's LDraw name (Brick  2 x  4).
+static var SIZE_ASKED := RegEx.create_from_string("^(\\d+)\\s*[x×*]\\s*(\\d+)(?:\\s*[x×*]\\s*(\\d+))?$")
+static var SIZE_NAMED := RegEx.create_from_string("(\\d+)\\s*x\\s*(\\d+)(?:\\s*x\\s*(\\d+))?")
 
 ## Each kind's parts, most used first, for the catalogue of [member
 ## _order_for] parts: Array of five PackedStringArrays.
@@ -233,6 +245,7 @@ func open(what: int, colour: int) -> void:
 	if not again:
 		_search.text = ""
 		_title.text = title_of(what)
+		_kind_word = _word_of_kind(what)
 		_search.placeholder_text = atr("Find a colour by name") if what == COLOUR_SHEET \
 			else atr("Find by name, size or number")
 		_relist()
@@ -408,20 +421,31 @@ func _relist() -> void:
 		said = atr("%d parts, the most used first") % listed.size() if ordered() \
 			else atr("Finding every part…")
 	else:
-		var found: Array[PartLibrary.PartInfo] = library.search(asked, -1, true, true,
-			PartWords.spoken(Language.current()))
-		found = PartsBin._named_first(found, PartLibrary.in_ldraw_words(asked).split(" ", false))
+		var size: Array = size_asked(asked)
+		var found: Array[PartLibrary.PartInfo] = []
+		var seen: Dictionary = {}
+		# A size asked either way round: 4x2 finds the 2 x 4s too.
+		for words: String in ([asked] if size.is_empty() else size_words(size)):
+			for info: PartLibrary.PartInfo in PartsBin._named_first(library.search(words, -1, true, true,
+					PartWords.spoken(Language.current())), PartLibrary.in_ldraw_words(words).split(" ", false)):
+				if not seen.has(info.id):
+					seen[info.id] = true
+					found.append(info)
 		var old: Dictionary = library.superseded_ids() if library.current_here() else {}
-		var mine: Array = []
-		var rest: Array = []
+		# Of a size: only parts of that size, and the plain one (nothing
+		# named after its size) before those with more to them.
+		var lists: Array = [[], [], [], []]
 		for info: PartLibrary.PartInfo in found:
 			if not offered(info, old):
 				continue
-			if kind_of(info) == kind:
-				mine.append(info.id)
-			else:
-				rest.append(info.id)
-		listed = mine + rest
+			var plain: bool = true
+			if not size.is_empty():
+				var fits: int = size_fit(info.name, size)
+				if fits < 0:
+					continue
+				plain = fits == 1
+			lists[(0 if kind_of(info) == kind else 2) + (0 if plain else 1)].append(info.id)
+		listed = lists[0] + lists[1] + lists[2] + lists[3]
 		said = atr("%d found") % listed.size() if not listed.is_empty() \
 			else atr("Nothing found: try a size such as 2x4, or a part's number")
 	_line.text = said
@@ -492,6 +516,68 @@ func _more_tiles() -> void:
 	_made_on = Engine.get_process_frames()
 
 
+## [param asked]'s size when the words are only a size: its numbers.
+static func size_asked(asked: String) -> Array:
+	var found: RegExMatch = SIZE_ASKED.search(asked.strip_edges().to_lower())
+	if found == null:
+		return []
+	var out: Array = [int(found.get_string(1)), int(found.get_string(2))]
+	if not found.get_string(3).is_empty():
+		out.append(int(found.get_string(3)))
+	return out
+
+
+## The words to search for [param size], each way round.
+static func size_words(size: Array) -> Array:
+	var tail: String = "x%d" % size[2] if size.size() > 2 else ""
+	var out: Array = ["%dx%d%s" % [size[0], size[1], tail]]
+	if size[0] != size[1]:
+		out.append("%dx%d%s" % [size[1], size[0], tail])
+	return out
+
+
+## Whether a part named [param name] is [param size] across, either way
+## round (and that tall, when a third number is asked): 1 when its name
+## says nothing after the size, 0 when it says more, -1 when not that size.
+static func size_fit(name: String, size: Array) -> int:
+	var found: RegExMatch = SIZE_NAMED.search(name)
+	if found == null:
+		return -1
+	var across: Array = [int(found.get_string(1)), int(found.get_string(2))]
+	var asked: Array = [size[0], size[1]]
+	across.sort()
+	asked.sort()
+	if across != asked:
+		return -1
+	if size.size() > 2 and (found.get_string(3).is_empty() or int(found.get_string(3)) != size[2]):
+		return -1
+	# A height not asked is more to it: a 2 x 4 x 2 after the 2 x 4.
+	var plain: bool = name.substr(found.get_end()).strip_edges().is_empty() \
+		and (size.size() > 2 or found.get_string(3).is_empty())
+	return 1 if plain else 0
+
+
+## The first word of [param what]'s own parts' names, in the language shown
+## (the bricks' Brick), or none for the other parts and the colours.
+func _word_of_kind(what: int) -> String:
+	if library == null or what < 0 or what >= KIND_NAMED.size():
+		return ""
+	var info: PartLibrary.PartInfo = library.parts.get(KIND_NAMED[what])
+	if info == null:
+		return ""
+	var words: PackedStringArray = PartsBin.said_name(info).split(" ", false)
+	return words[0] if words.size() > 1 else ""
+
+
+## [param said] as a cell shows it: without the word the title says.
+func shown_name(said: String) -> String:
+	if not _kind_word.is_empty() and said.begins_with(_kind_word + " "):
+		var rest: String = said.substr(_kind_word.length() + 1).strip_edges()
+		if not rest.is_empty():
+			return rest
+	return said
+
+
 func _part_cell(part: String) -> Button:
 	var cell := _new_cell("simple_more_part_" + part)
 	var info: PartLibrary.PartInfo = library.parts.get(part) if library != null else null
@@ -506,6 +592,8 @@ func _part_cell(part: String) -> Button:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override("separation", 0)
 	cell.add_child(column)
+	# The cell's width for the name, not the picture's.
+	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, ceili(p(4)))
 	var tile := ThumbTile.new(part, _colour)
 	var picture: float = p(_cell.x - 16.0)
 	tile.custom_minimum_size = Vector2(picture, picture)
@@ -519,7 +607,7 @@ func _part_cell(part: String) -> Button:
 		tile.modulate = Color(1, 1, 1, 0.38)
 	column.add_child(tile)
 	cell.set_meta("tile", tile)
-	column.add_child(_name_label(said, not why.is_empty()))
+	column.add_child(_name_label(shown_name(said), not why.is_empty()))
 	cell.gui_input.connect(_cell_input.bind(cell))
 	cell.pressed.connect(_cell_pressed.bind(cell))
 	if part == str(layer.call("chosen_brick")):
