@@ -18,9 +18,17 @@ geometry in front of them.
   on a loaded box) is not copied: a spare made in frames once the start is
   over (`PartLibrary._spare`, 2 ms a frame) takes its place, and is made
   again after (libread2); `parts_copied` counts the adds that found none
-  ready. Assistant, Grab, GrabDrag and MotionPlayer read
+  ready. Assistant, Grab, GrabDrag, MotionPlayer, Bodies and Balance read
   `library` through `PartLibrary.here`, the version bound to the worker's
   thread. CustomParts' skin tables are under one lock (`_tables_lock`).
+  No version outlives its reader (libfollow 2026-11-29): a drag's joints
+  and judge read ahead (`GrabDrag._adopt`) and Simulate's mechanism
+  (`SimulatePanel.read_mechanism`) are held with the live library once
+  read, where the kept version held the search index it began with and
+  every index let go of after it waited behind it (~23 MB each, librev N1).
+  The indexes let go of (`_let_go_some`) go in any order, each once nothing
+  else holds it; a version that began before the index was made searches
+  with the live library's while nothing has been made (`_index_of`).
 
   ```sh
   tools/probe.sh libread_probe -- --lr-set=orthanc   # libread probe: 0 FAIL
@@ -30,7 +38,12 @@ geometry in front of them.
   50 ms, no add copying the parts table whole, the reader's answer the same
   digest as alone (Tested's without its "ms"), and at the end every part
   and every part made still in the library. pre261 fails it (the add waits,
-  and the readers it stops answer otherwise).
+  and the readers it stops answer otherwise). Then three control rounds of
+  350 parts made with nothing reading (`--lr-rounds=`, `--lr-made=`): the
+  indexes waiting to be let go 0 or 1 once idle, memory flat round on round
+  (under 8 MB a round), and no version of the library kept anywhere in the
+  tree of nodes once its reader ended (each one printed with the node and
+  members holding it).
 
 - `the web's catalogue as columns` (`src/parts/part_library.gd`,
   `PartLibrary.columns_of` and `_read_columns`; webstart11): the web build

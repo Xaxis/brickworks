@@ -16,7 +16,10 @@
 ## the answer with the add against the answer without, by its digest. A
 ## reader's answer that differs, an add over 50 ms, or an add that copied
 ## the library's table of every part (PartLibrary.parts_copied, where a
-## spare table should have taken its place: libread2) is a FAIL.
+## spare table should have taken its place: libread2) is a FAIL. Then the
+## control rounds (--lr-rounds=3 of --lr-made=350 parts made with nothing
+## reading): what waits to be let go drains, memory stays flat, and no
+## version of the library is kept once its reader has ended (libfollow).
 extends SceneTree
 
 const SETS := {
@@ -346,9 +349,26 @@ func _autosave() -> void:
 ## index (librev N1: 2, 3, 4 waiting and +132 MB over 1,050 parts made).
 func _control() -> void:
 	await _frames(60)
+	# A drag's reading ahead taken once the index is made, so the version it
+	# reads holds that index: the first make lets go of it, and a version kept
+	# past its reader holds it in the queue. Before the index is made, the
+	# version holds none, and nothing waits behind it (librev's 1 in 4).
+	var drag: Node = _main.get("_grab_drag")
+	var read_held: bool = await _index_settled()
+	if drag != null:
+		drag.call("read_again")
+		var began: int = Time.get_ticks_msec()
+		while not bool(drag.call("is_ready")) and Time.get_ticks_msec() - began < 30000:
+			await process_frame
+		read_held = read_held and bool(drag.call("is_ready"))
+	_check("control: a drag's reading ahead taken with the index made (%s)"
+		% ("read" if drag != null else "no drag"), read_held)
+	await _frames(30)
 	var start: int = OS.get_static_memory_usage()
 	var levels: Array = []
 	var settled_waiting: Array = []
+	var nodes_before: Dictionary = {}
+	_node_ids(root, nodes_before)
 	for round: int in _rounds:
 		var most: int = 0
 		for n: int in _per_round:
@@ -356,14 +376,23 @@ func _control() -> void:
 			most = maxi(most, _waiting())
 			if n % 3 == 2:
 				await process_frame
+		var made_mb: float = (OS.get_static_memory_usage() - start) / 1048576.0
 		var made_again: bool = await _index_settled()
 		var level: float = (OS.get_static_memory_usage() - start) / 1048576.0
 		levels.append(level)
 		settled_waiting.append(_waiting())
-		print("    round %d, %d made with nothing reading: %d indexes waiting to be let go once idle (most %d meanwhile); the index made again: %s; memory %+.1f MB from the first round's start"
-			% [round + 1, _per_round, _waiting(), most, str(made_again), level])
+		print("    round %d, %d made with nothing reading: %d indexes waiting to be let go once idle (most %d meanwhile); the index made again: %s; memory %+.1f MB from the first round's start (%+.1f once made, before idle; %d objects, %d nodes, %d resources, %d parts)"
+			% [round + 1, _per_round, _waiting(), most, str(made_again), level, made_mb,
+				int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+				int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+				int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)), _library.parts.size()])
 		var going: Array = _library.get("_letting_go")
 		var head: Variant = going[0] if not going.is_empty() else null
+		var nodes_now: Dictionary = {}
+		_node_ids(root, nodes_now)
+		if not nodes_before.is_empty() and nodes_now.size() - nodes_before.size() > 200:
+			print("    nodes new this round, by where: %s" % str(_new_nodes_by_parent(nodes_before, nodes_now)))
+		nodes_before = nodes_now
 		var kept: Array = _kept_versions(head)
 		print("    versions of the library kept once their readers ended: %d %s" % [kept.size(), str(kept)])
 		if head != null:
@@ -373,9 +402,19 @@ func _control() -> void:
 	for round: int in _rounds:
 		_check("control %d: indexes waiting to be let go once idle: %d (0 or 1)" % [round + 1,
 			int(settled_waiting[round])], int(settled_waiting[round]) <= 1)
-	if levels.size() >= 2:
-		var climb: float = (float(levels[-1]) - float(levels[0])) / float(levels.size() - 1)
-		_check("control: memory flat round on round (%s MB; %+.1f MB a round, under %.0f, an index ~23)"
+	if not levels.is_empty():
+		# The median round's growth: a kept index grows every round, where the
+		# app builds ~2,500 nodes of its HUD and parts bin once (~170 MB), a
+		# while after it is first left idle, on pre261 as here, whatever is
+		# made (libfollow d3, d4: "nodes new this round" names them).
+		var steps: Array = []
+		var from: float = 0.0
+		for level: float in levels:
+			steps.append(level - from)
+			from = level
+		steps.sort()
+		var climb: float = float(steps[steps.size() / 2])
+		_check("control: memory flat round on round (%s MB; the median round %+.1f MB, under %.0f, an index ~23)"
 			% [str(levels.map(func(mb: float) -> float: return snappedf(mb, 0.1))), climb, MOST_CLIMB_MB],
 			climb < MOST_CLIMB_MB)
 	var left: Array = _kept_versions(null)
@@ -452,6 +491,32 @@ func _walk_value(value: Variant, path: String, out: Array, head: Variant, seen: 
 				break
 			n += 1
 			_walk_value(value[key], "%s[%s]" % [path, str(key).left(24)], out, head, seen, depth + 1)
+
+
+## Every node under [param node], its instance id to its path.
+func _node_ids(node: Node, into: Dictionary) -> void:
+	into[node.get_instance_id()] = node
+	for child: Node in node.get_children(true):
+		_node_ids(child, into)
+
+
+## The nodes in [param now] and not in [param before], counted by the
+## nearest parent that was there before (its path and script): the six with most.
+func _new_nodes_by_parent(before: Dictionary, now: Dictionary) -> Array:
+	var counts: Dictionary = {}
+	for id: int in now:
+		if before.has(id):
+			continue
+		var at: Node = now[id]
+		while at != null and not before.has(at.get_instance_id()):
+			at = at.get_parent()
+		var where: String = "%s%s" % [str(at.get_path()), _script_of(at)] if at != null else "(none)"
+		counts[where] = int(counts.get(where, 0)) + 1
+	var rows: Array = []
+	for where: String in counts:
+		rows.append([int(counts[where]), where])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	return rows.slice(0, 6)
 
 
 func _script_of(value: Variant) -> String:

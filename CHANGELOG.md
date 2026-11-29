@@ -477,6 +477,10 @@ whole cycle.
 
 ### Fixed
 
+- Making many prints, stickers or moulds in one session no longer grows the
+  app's memory by about 20 MB each time the parts search is made again. A
+  drag's joints, read in the background, kept an old copy of the parts
+  search, and every later copy waited behind it to be let go.
 - Opening another model while File › Export › Instructions was drawing gave
   a booklet named for the first model and drawn of the second. Instructions
   now stop when another model is opened or the model is edited part way,
