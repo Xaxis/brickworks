@@ -428,20 +428,50 @@ try {
 	if (theme === "light" || theme === "dark") document.documentElement.setAttribute("data-theme", theme);
 } catch (e) {}
 </script>
-<!--
-  The engine and its pack asked for as the page is read, not once the
-  engine's script has come and run and this tab has chosen its session
-  (claimTab): Godot's loader fetches these very addresses the same way
-  (fetch, same-origin) and is handed what is already on its way.
-  deploy.sh points the pack at /b/<sha>/ with the rest, and the engine at
-  its own /e/<hash>/ (tools/web/place_build.py). The pack is both engines',
-  so it is asked for at once; the engine's wasm and script once the page
-  has chosen which engine (below).
--->
-<link rel="preload" href="index.pck" as="fetch" crossorigin>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+
+// The engine and its pack asked for as the page is read, not once the
+// engine's script has come and run and this tab has chosen its session
+// (claimTab). deploy.sh points the pack at /b/<sha>/ with the rest, and the
+// engine at its own /e/<hash>/ (tools/web/place_build.py). The pack is both
+// engines', so it is asked for at once; the engine's wasm once the page has
+// chosen which engine (below).
+// Asked with fetch here, and the answer handed to Godot's loader when it
+// fetches the same address (its loadFetch: fetch(file), nothing more), each
+// once. It was a <link rel=preload as=fetch>, which Chromium matched to the
+// loader's fetch and WebKit never did: every iPhone, iPad and Mac Safari
+// fetched the pack and the wasm twice, 9 MB more over the wire, and kept the
+// unused copies in the page's own memory (iphonemem, 2026-11-29).
+const brickworksAhead = (function () {
+	const coming = {};
+	const fetchAsWas = window.fetch;
+	function href(address) {
+		try { return new URL(address, location.href).href; } catch (e) { return ""; }
+	}
+	window.fetch = function (input, init) {
+		if (typeof input === "string" && init === undefined) {
+			const at = href(input);
+			const ahead = at && coming[at];
+			if (ahead) {
+				delete coming[at];
+				return ahead;
+			}
+		}
+		return fetchAsWas.apply(this, arguments);
+	};
+	return function (address) {
+		const at = href(address);
+		if (at && !coming[at]) {
+			coming[at] = fetchAsWas.call(window, at);
+			// Failed before the loader asks: it is told so then, and tries again.
+			coming[at].catch(function () {});
+		}
+		return at;
+	};
+})();
+brickworksAhead(GODOT_CONFIG.mainPack || GODOT_CONFIG.executable + ".pck");
 
 // Which engine this page starts (nothreads, 2026-11-19; docs/PHONE.md, "The
 // no-threads export on WebKit"). The threaded one, as every page always
@@ -479,12 +509,7 @@ const brickworksEngine = (function () {
 	function load() {
 		if (asked) return;
 		asked = true;
-		const wasm = document.createElement("link");
-		wasm.rel = "preload";
-		wasm.href = chosen.at + ".wasm";
-		wasm.as = "fetch";
-		wasm.crossOrigin = "anonymous";
-		document.head.appendChild(wasm);
+		chosen.wasm = brickworksAhead(chosen.at + ".wasm");
 		const script = document.createElement("script");
 		script.src = chosen.at + ".js";
 		script.async = false;
@@ -2323,8 +2348,7 @@ brickworksEngine.ready.then(function (chosen) {
 	// came up) are told nothing. window.brickworksEta is what it worked out.
 	const eta = (function () {
 		const line = document.getElementById("eta");
-		const wasm = document.querySelector('link[rel="preload"][href$=".wasm"]');
-		const engineAt = wasm ? wasm.href : "";
+		const engineAt = window.brickworksEngine.wasm || "";
 		let had = "";
 		try { had = localStorage.getItem("brickworks.engineHad") || ""; } catch (e) {}
 		let phone = false;

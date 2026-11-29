@@ -511,6 +511,41 @@ The rest of the pool tasks found by grep (grab_drag, parts_bin, model_store,
 strengthen, tested, the rest) run where they ask too; the walk below drives
 the ones a phone reaches.
 
+### An iPhone's start in memory (iphonemem, 2026-11-29)
+
+An iPhone in Chrome lost the studio as it loaded (11-29): iOS ends a page's
+process that holds too much. WebKit as an iPhone 13 on the engine without
+threads, measured by `bench/results/iphonemem-2026-11-29/harness/iphone_mem.mjs`
+(the web process's Pss by mapping every 1.2 s, every `memory.grow`, every
+request; "held" is the process less `[heap]` and `[anon]`, the software
+drawing, which on an iPhone is the GPU process's):
+
+| Cold, signed out | Pss at its height | Held | Wasm |
+|---|---|---|---|
+| Base (1a3a1c055) | 1,679 MB | 1,071 MB | 360 MB |
+
+- **The engine and its pack came twice on WebKit.** The page asked for
+  them ahead with `<link rel=preload as=fetch>`, which Chromium hands to
+  the loader's `fetch` and WebKit never does: every iPhone, iPad and Mac
+  Safari fetched `index.pck` (16 MB) and `index.wasm` (40 MB without
+  threads) twice and held the unused copy. The page now starts those two
+  fetches itself and hands the loader the same response
+  (`brickworksAhead` in src/boot/shell.html). WebKit asks each once
+  (cold and warm); held at its height 1,071 → 979 MB cold, 1,096 → 1,019
+  warm, one run each against a spread of about 100 MB between runs of one
+  build. Chromium asked each once before and after.
+- **The Wasm memory's height is the compile, then the catalogue.** With
+  the heap grown to what is asked and no more, the largest asked is 356 MB
+  in the layered compile and 360 MB as the catalogue is read: both must
+  lose about 60 MB before an iPhone's Wasm stays under 300 MB. The largest
+  cycle of the first screen is 134 scripts, 80% of its tokens
+  (`harness/cycle.py`); Keymap alone joins 41 of them (162,000 tokens) to
+  the rest, through Shell, ShellPrefs, EditVerbs, ColourKeys and ModelBar.
+- **The 404 is not live's.** It is `/version.json` beside a build served
+  from a folder that has none, as these checks serve one; a deployment
+  writes it (tools/deploy.sh), and rel-m363's preview asks nothing that is
+  missing.
+
 
 ## The faults, each with its cause and fix
 
