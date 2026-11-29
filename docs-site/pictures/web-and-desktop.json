@@ -25,7 +25,7 @@
     ".tip"
    ],
    "pad": 40,
-   "alt": "The page Brickworks shows while it loads: a cube with one corner cut away, built of 189 real LEGO bricks, plates and tiles with their studs, yellow on top, red and blue sides, seen from above its cut corner as a photograph would show it; under it Brickworks, 189 of 189 parts, then a card: Tip, Press F1 for every key and click Brickworks answers to.",
+   "alt": "The page Brickworks shows while it loads: a cube with one corner cut away, built of 189 bricks, plates and tiles with their studs, yellow on top, red and blue sides, drawn as a photograph would show it; under it Brickworks, 189 of 189 parts, then a card: Tip, Press F1 for every key and click Brickworks answers to.",
    "caption": "While it loads: our mark's shape is built step by step in real parts as the app arrives, then turns once round, with a tip under it.",
    "features": [
     "ui:the loading page"
