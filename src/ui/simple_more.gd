@@ -42,7 +42,7 @@ const SLOP := 10.0
 const CELL_PHONE := Vector2(84.0, 104.0)
 const CELL_WIDE := Vector2(104.0, 124.0)
 ## Room for a 40-point dot and two lines of a name: at 72 by 84 a wide
-## sheet's cells cut "Reddish Orange" through its second line.
+## sheet's cells cut Reddish Orange through its second line.
 const COLOUR_CELL := Vector2(80.0, 96.0)
 const WIDEST := 780.0
 ## A score and a footprint in one number, as PartsBin._sort_for has them.
@@ -539,7 +539,7 @@ func _colour_cell(code: int) -> Button:
 	column.add_theme_constant_override("separation", ceili(p(4)))
 	cell.add_child(column)
 	# The cell's width, not the dot's: a column as wide as its 40-point dot
-	# broke "Orange" into "Orang / e" (a Button lays out no children).
+	# broke Orange into Orang and e (a Button lays out no children).
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, ceili(p(4)))
 	var dot := Panel.new()
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
