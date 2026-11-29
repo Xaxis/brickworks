@@ -590,6 +590,64 @@ The budget (1.0 GB, Wasm 300 MB) is not met: what is left is below.
   an iPhone's Safari, drawing through Metal, is the judge of whether it
   says so at all.
 
+### The compile, the catalogue and the heap's growth (phonefit, 2026-11-29)
+
+iphonemem left the Wasm memory at 360 MB, asked 356 in the layered compile
+and 360 at the catalogue. Three cuts, each where it was asked:
+
+- **The compile's largest cycle is 81 scripts, not 134.** Godot compiles
+  the scripts that name each other round in one load and holds every one's
+  parse until it ends. Keymap named Shell, ColourKeys and ModelBar, and
+  Collection named the parts bin for one CSV's colour names; through them
+  53 scripts that name those back joined the cycle. Both now load those
+  scripts by path when a key or a CSV is read, by which time the menus and
+  the bin are made (`Keymap._by_path`, `Collection.PARTS_BIN`). The cycle
+  goes from 898,505 tokens to 670,887; the desktop's compile height 547 →
+  463 MB; WebKit's heap asked at the compile 356 → 288 MB, so the heap no
+  longer passes 300 there.
+- **The catalogue is read a column at a time**
+  (`PartLibrary._read_columns_file`), not as one 11.4 MB block it then
+  decoded; the file's format and contents are as they were.
+  catalogue_columns_probe: every part as the file read whole gives it, the
+  read's height 19 MB lower, 1.49 s against 1.27 on the desktop.
+- **The heap grows to what is asked and 8 MB, not a fifth more.**
+  Emscripten grows a Wasm heap by a fifth of what it holds, up to 96 MB
+  past the ask, and a page's Wasm memory is never given back: the first
+  screen asked about 330 MB and got 360, a 1,000-part model's 360 became
+  432. The export mends the engine without threads
+  (`tools/web/engine_js_fix.py`, beside its copy_to_fs mend); the threaded
+  one reserves its memory up front and is left as Godot made it.
+
+Same-moment pairs against pre261 (rel-m364's build), five each, WebKit as
+an iPhone 13, the worst of each side; the box at load 106-185, so its
+seconds say little and its memory a lot. "Held" is iphonemem's: Pss less
+this box's software drawing.
+
+| iPhone 13 | pre261 | phonefit |
+|---|---|---|
+| Wasm, signed out (first visit and return) | 360 MB | 339 MB |
+| Wasm, signed in, 346-2 then the 1,000-part model opened | 432 MB | 392 MB |
+| Pss at its height, signed out | 1,805 MB | 1,614 MB |
+| held at its height, signed out | 1,117 MB | 968 MB |
+| Pss at its height, signed in, both opened | 1,768 MB | 1,636 MB |
+| held at its height, signed in, both opened | 1,136 MB | 913 MB |
+| first visit, median (load 106-185) | 23.7 s | 23.2 s |
+
+What is left for 300 MB and 1.2 GB:
+
+- **The first screen still asks about 330 MB.** With the heap grown tight
+  it asks 288 at the compile, then 296, 305 and 313 as `_build_ui` makes
+  the studio (+25 MB), 321 as the model is laid, and 330 and 338 about 8
+  and 16 s after the first frame (by their times the search's index made
+  ahead and the figures' index; not yet measured apart).
+- **A model asks for what it holds.** 346-2 and then the 1,000-part model
+  take the heap from about 338 to 365-392 MB.
+- **Pss of 1.2 GB is out of reach on this box.** Its WebKit draws in
+  software in the page's own process, 600-700 MB of `[heap]` and `[anon]`
+  at the height; an iPhone draws in its GPU process. Held at its height is
+  at most 968 MB (913 with both models open) against pre261's 1,117 and
+  1,136.
+
 
 ## The faults, each with its cause and fix
 

@@ -5951,7 +5951,7 @@
       "kind": "ui",
       "label": "the engine an iPhone or iPad starts",
       "entry": "src/boot/shell.html",
-      "reach": "<deployment>/app on iOS or iPadOS (an iPhone, iPad or iPod user agent, or a Mac's with navigator.maxTouchPoints over 1): the page asks /api/plans?op=phone before any of the engine, and starts the one without threads (GODOT_CONFIG.nothreads, window.brickworksEngine) while phone_nothreads is on, the threaded one while it is off, unanswered or past 2.5 s; every other browser the threaded one, no question asked. heavy node tools/web/engine_choice.mjs --url=<page> --expect=on|off [--base=<base's page>] --out=DIR; locally tools/web/serve.py <placed tree> PORT --phone-nothreads on|off --compressed --cached (nothreads)",
+      "reach": "<deployment>/app on iOS or iPadOS (an iPhone, iPad or iPod user agent, or a Mac's with navigator.maxTouchPoints over 1): the page asks /api/plans?op=phone before any of the engine, and starts the one without threads (GODOT_CONFIG.nothreads, window.brickworksEngine) while phone_nothreads is on, the threaded one while it is off, unanswered or past 2.5 s; every other browser the threaded one, no question asked. heavy node tools/web/engine_choice.mjs --url=<page> --expect=on|off [--base=<base's page>] --out=DIR; locally tools/web/serve.py <placed tree> PORT --phone-nothreads on|off --compressed --cached (nothreads). That engine's script is mended at export (tools/web/engine_js_fix.py, or the export stops): the file system keeps the bytes the page hands it (iphonemem) and the Wasm heap grows to what is asked and 8 MB, not a fifth more (phonefit); python3 tools/minitest.py tests/test_engine_js_fix.py runs both in node and mends each installed template",
       "area": "web"
     },
     {
