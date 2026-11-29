@@ -18566,3 +18566,14 @@ msgstr "Les pièces souples se posent en Complet"
 
 msgid "That part does not sit on studs: Full places it"
 msgstr "Cette pièce ne tient pas sur des tenons : Complet la place"
+
+# Put back refused, naming what is in the way (Sections._stopped_words): a
+# part of the section, the section's name, and what is there.
+msgid "%s of %s would go back below the ground: move it up, then put %s back"
+msgstr "%1$s de %2$s reviendrait sous le sol : montez-le, puis remettez %3$s en place"
+
+msgid "%s of %s would go back where %s of %s goes: put %s back first"
+msgstr "%1$s de %2$s reviendrait là où va %3$s de %4$s : remettez d'abord %5$s en place"
+
+msgid "%s was built where %s goes: move it, then put %s back"
+msgstr "%1$s a été construit là où va %2$s : déplacez-le, puis remettez %3$s en place"

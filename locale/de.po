@@ -18566,3 +18566,14 @@ msgstr "Biegsame Teile werden in Voll verlegt"
 
 msgid "That part does not sit on studs: Full places it"
 msgstr "Dieses Teil sitzt nicht auf Noppen: Voll setzt es"
+
+# Put back refused, naming what is in the way (Sections._stopped_words): a
+# part of the section, the section's name, and what is there.
+msgid "%s of %s would go back below the ground: move it up, then put %s back"
+msgstr "%1$s von %2$s käme unter den Boden zurück: setze es höher, dann setze %3$s zurück"
+
+msgid "%s of %s would go back where %s of %s goes: put %s back first"
+msgstr "%1$s von %2$s käme dorthin zurück, wo %3$s von %4$s hingehört: setze zuerst %5$s zurück"
+
+msgid "%s was built where %s goes: move it, then put %s back"
+msgstr "%1$s wurde dort gebaut, wo %2$s hingehört: verschiebe es, dann setze %3$s zurück"
