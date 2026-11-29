@@ -673,12 +673,21 @@ func _draw_pictures() -> void:
 	var maker := BookletMaker.new()
 	maker.library = app.get("_library")
 	maker.job = job
+	# Of the model as it is now: pictures of one changed while they were drawn
+	# are not shown (the page is laid out and drawn again after a change).
+	maker.bound = store.still_as_now()
 	app.add_child(maker)
 	var pages: Array[Booklet.Page] = await maker.draw_steps(_world, store.scenery, "Model", numbers)
 	var document: Booklet.Document = maker.document
 	var drawn: Array[Instructions.Step] = maker.plan
 	maker.queue_free()
-	if job.cancelled or not visible or document == null:
+	if maker.changed and _drawing == job:
+		# Drawn again of the model as it is now (an edit lays the page out
+		# again too, which draws it again: the newest one is kept).
+		_drawing = null
+		if visible:
+			_draw_pictures.call_deferred()
+	if job.cancelled or maker.changed or not visible or document == null:
 		return
 	_drawing = null
 	for page: Booklet.Page in pages:
