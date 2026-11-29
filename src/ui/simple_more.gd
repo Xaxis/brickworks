@@ -41,7 +41,9 @@ const SLOP := 10.0
 ## A cell's size in points, on a phone and wider.
 const CELL_PHONE := Vector2(84.0, 104.0)
 const CELL_WIDE := Vector2(104.0, 124.0)
-const COLOUR_CELL := Vector2(72.0, 84.0)
+## Room for a 40-point dot and two lines of a name: at 72 by 84 a wide
+## sheet's cells cut "Reddish Orange" through its second line.
+const COLOUR_CELL := Vector2(80.0, 96.0)
 const WIDEST := 780.0
 ## A score and a footprint in one number, as PartsBin._sort_for has them.
 const AREA_SPAN := 1 << 20
