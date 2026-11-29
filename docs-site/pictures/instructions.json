@@ -13,7 +13,7 @@
     "_over_model",
     "_steps"
    ],
-   "alt": "The timeline under the model: the car built to its first step, a slider and a row of numbered steps, the parts the step adds, and Start, Back, Reverse, Play, Next, End, the speed, Build order, the find (Find a step by part or colour), Instructions and Done, and under them the Booklet row.",
+   "alt": "The timeline under the model: the car built to its first step, a slider and a row of numbered steps, the parts the step adds, and Start, Back, Reverse, Play, Next, End, the speed, Build order, the find (Find a step), Edit steps lit, Instructions and Done, and under them the Booklet row.",
    "caption": "Build › Timeline (B): the steps a booklet is made of.",
    "features": [
     "ui:build steps"
@@ -27,6 +27,10 @@
    "setup": [
     {
      "frames": 360
+    },
+    {
+     "key": "Escape",
+     "after": 20
     },
     {
      "run": "timeline",
@@ -51,6 +55,53 @@
    "caption": "On a phone: one row a thumb works, the rest in More.",
    "features": [
     "ui:the steps bar on a phone"
+   ]
+  },
+  {
+   "id": "instructions-follow",
+   "source": "app",
+   "setup": [
+    {
+     "open": "res://vendor/omr/files/346-2.mpd"
+    },
+    {
+     "set": "_store.credit",
+     "value": {
+      "by": "Marc Giraudet",
+      "licence": "CCAL 2.0",
+      "page": "https://library.ldraw.org/omr/sets/346-2",
+      "from": "LDraw's Official Model Repository"
+     }
+    },
+    {
+     "run": "timeline",
+     "after": 30
+    },
+    {
+     "key": "Right"
+    },
+    {
+     "key": "Right"
+    },
+    {
+     "key": "Right"
+    },
+    {
+     "key": "Right"
+    },
+    {
+     "frames": 60
+    }
+   ],
+   "settle": 60,
+   "crop": [
+    "_over_model",
+    "_steps"
+   ],
+   "alt": "Following a set's steps: House with Car built to its fifth step, and under it the row of steps, one box a step, then Back, Step 5 of 11, Next, the parts the step adds as pictures with how many of each, Edit steps and Done.",
+   "caption": "Build it on a set: what a builder needs, the author's tools one press away.",
+   "features": [
+    "ui:a follower's bar"
    ]
   }
  ]

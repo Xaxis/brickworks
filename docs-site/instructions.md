@@ -46,7 +46,7 @@ ui:build steps
 
 ### Any step in one go {#move-to-step}
 
-Under the timeline's slider is a row of the steps, one box a step. The steps the selected parts are in are marked in yellow: drag that mark onto any other step, however far, and the parts go there. The booklet follows.
+Under the timeline's slider is a row of the steps, one box a step. A step with a callout, built in several small steps of its own, is one box too, its small steps parts of it. The steps the selected parts are in are marked in yellow: drag that mark onto any other step, however far, and the parts go there. The booklet follows.
 
 With LDCad's keys, [[Page Up]] and [[Page Down]] go to the next and previous step while the timeline is up; with Studio's, [[Ctrl+D]] and [[Ctrl+A]] move the selected parts a step later and earlier, as Studio's step editor does.
 
@@ -56,15 +56,18 @@ ui:any step in one go
 
 ## The timeline {#timeline}
 
-![The timeline under the model: the car built to its first step, a slider and a row of numbered steps, the parts the step adds, and Start, Back, Reverse, Play, Next, End, the speed, Build order, the find (Find a step by part or colour), Instructions and Done, and under them the Booklet row.](/docs/img/instructions-timeline.webp "Build › Timeline (B): the steps a booklet is made of.")
+![The timeline under the model: the car built to its first step, a slider and a row of numbered steps, the parts the step adds, and Start, Back, Reverse, Play, Next, End, the speed, Build order, the find (Find a step), Edit steps lit, Instructions and Done, and under them the Booklet row.](/docs/img/instructions-timeline.webp "Build › Timeline (B): the steps a booklet is made of.")
 
 [[B]] (**Build › Timeline**) opens the timeline under the model: the build from an empty baseplate to the finished model.
+
+This is the whole bar, for a model of your own. Following someone else's steps, a set's or a shared model's, you get a shorter one: see [Following the steps](#following).
 
 - **Start** and **End** ([[Home]], [[End]]) go to the empty baseplate and the finished model.
 - **Back** and **Next** ([[Left]], [[Right]]) go a step at a time; click a box in the row of steps to go to that step.
 - **Play** ([[Space]]) builds it, and **Reverse** takes it apart; **1x** sets the speed.
 - The order button chooses what it plays: **Build order**, the way you would put it together; **As made**, the order the parts were placed in; **History**, every change; or **Author's steps**.
 - **Instructions** opens the booklet, and **Done** puts the timeline away.
+- **Edit steps**, lit, is the whole bar. Press it to keep only Back, Next, the step's parts and Done while you build.
 
 In **Author's steps**, a row of buttons under it changes the step showing: **Earlier**, **Later**, **Merge with next**, **Delete step**, **New step from selection** and **Move to step…**; **Plan steps** works the steps out again from the model as it is. The **Booklet** row changes how the step is printed: see [Booklet layout](/docs/booklet-layout#booklet-by-hand).
 
@@ -96,10 +99,29 @@ On a phone held upright the timeline is one row a thumb can work: **Back**, the 
 - **More** has the rest: **Play**, **Start** and **End**, the order, **Find…**, **Instructions**, **Done**, and the **Booklet** row.
 - Put the steps away to build and open them again, and they come back to the step you left.
 
-A tablet, and a phone held sideways, keep the whole bar.
+A tablet, and a phone held sideways, keep the computer's bar.
 
 <!-- covers
 ui:the steps bar on a phone
+-->
+
+### Following the steps {#following}
+
+![Following a set's steps: House with Car built to its fifth step, and under it the row of steps, one box a step, then Back, Step 5 of 11, Next, the parts the step adds as pictures with how many of each, Edit steps and Done.](/docs/img/instructions-follow.webp "Build it on a set: what a builder needs, the author's tools one press away.")
+
+Building someone else's model, a set's **Build it**, a set or a gallery model opened as your own version, or a shared model in the viewer, the timeline is what a builder needs:
+
+- **Back** and **Next** ([[Left]], [[Right]]) a step at a time, with **Step 5 of 11** between them.
+- The parts the step adds, as pictures with how many of each.
+- The row of steps above, one box a step: click one to go there.
+- **Done** puts the timeline away.
+
+**Edit steps** (**More** in the viewer) shows the whole bar: the slider, Start, Play and End, the order, **Find a step**, the step edits and the **Booklet** row. Press it again to put them away. Brickworks keeps your choice for the next model you follow, and apart from it for your own: a model of your own opens on the whole bar. Every key works either way, and an edit made under Edit steps is undone with [[Ctrl+Z]] as any other.
+
+On a phone held upright the bar stays the one row of five, the rest in **More**.
+
+<!-- covers
+ui:a follower's bar
 -->
 
 ### The author's steps {#authors-steps}
