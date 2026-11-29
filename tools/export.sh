@@ -167,6 +167,10 @@ build_web() {
   # tab for good; signalled first, as Emscripten 5.0.5 does, before anything is
   # compressed (tools/web/wasm_proxy_fix.py, househang).
   python3 tools/web/wasm_proxy_fix.py "$dir/index.wasm" || { echo "export FAILED: $dir/index.wasm not mended"; return 1; }
+  # Godot writes each file the page hands it with a copy of its bytes, kept
+  # beside the page's own through an iPhone's start; the file system keeps
+  # them instead (tools/web/engine_js_fix.py, iphonemem).
+  python3 tools/web/engine_js_fix.py "$dir/index.js" || { echo "export FAILED: $dir/index.js not mended"; return 1; }
   # The working set's geometry the first screen does not draw, in a file
   # of its own (tools/web_pack.py): the page fetches it once the engine has
   # its own files and writes it into them (src/boot/shell.html), so nobody
@@ -231,6 +235,7 @@ build_engine() {
   export_one "$preset" "$dir/index.html" || return 1
   took "$preset: export"
   python3 tools/web/wasm_proxy_fix.py "$dir/index.wasm" || { echo "export FAILED: $dir/index.wasm not mended"; return 1; }
+  python3 tools/web/engine_js_fix.py "$dir/index.js" || { echo "export FAILED: $dir/index.js not mended"; return 1; }
   cp assets/web/later.bin "$dir/index.parts.bin" || { echo "export FAILED: no assets/web/later.bin (tools/web_pack.py)"; return 1; }
   python3 tools/web/pck_split.py "$dir" || { echo "export FAILED: splitting $dir/index.pck"; return 1; }
   local pids=() p

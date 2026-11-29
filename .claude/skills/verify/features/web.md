@@ -5090,11 +5090,33 @@ plan with Claude as the client.
   `threads` or `nothreads`, webstart13): a device that last heard off
   starts the threaded engine at once and asks all the same, where a return
   waited 1.6 s for the answer; one that last heard on waits for it. So the
-  switch turned on reaches a device a visit late. Proven by `which engine
-  each browser starts` (fresh profiles: the question waited for) and the
-  stand-in test in `bench/results/webstart13-2026-11-20/engine_kept_test.mjs`
-  (`node engine_kept_test.mjs src/boot/shell.html`: 9 cases, each engine's
-  file asked for when it should be, what is kept).
+  switch turned on reaches a device a visit late. The pack (as the page is
+  read) and the chosen engine's wasm are fetched ahead with fetch
+  (`brickworksAhead`), and Godot's loader's own `fetch(file)` of the same
+  address is handed that answer once; `brickworksEngine.wasm` is the
+  address. It was a `<link rel=preload as=fetch>`, which WebKit never
+  matched to the loader's fetch: every Apple browser fetched both twice
+  (iphonemem, 2026-11-29). The engine's script is mended at export
+  (`tools/web/engine_js_fix.py`, from `tools/export.sh` for both engines)
+  so Godot's `copy_to_fs` tells MEMFS it may keep the bytes it is handed
+  (`{canOwn:true}`) instead of copying them: every pack and bundle file was
+  in the page twice through the compile, an iPhone's height. The export
+  stops if a template's copy_to_fs or MEMFS's canOwn branch reads otherwise;
+  `python3 tools/minitest.py tests/test_engine_js_fix.py` runs the mended
+  write in node (the file is the handed bytes) and mends each installed
+  template in one place. A first try wrapped copyToFS in the page with
+  Uint8Array.prototype.slice set to subarray for the call: as small in
+  WebKit, but Chromium's start on a Pixel 7 was 1.15x in pairs both ways
+  round. Proven by `which engine each browser
+  starts` (fresh profiles: the question waited for; on WebKit each of
+  index.pck and index.wasm requested once) and the stand-in test in
+  `bench/results/iphonemem-2026-11-29/engine_kept_test.mjs` (`node
+  engine_kept_test.mjs src/boot/shell.html`: 13 checks, each engine's file
+  asked for when it should be, the pack once at once, the loader's fetch
+  handed the ahead one once, no preload link, what is kept; webstart13's
+  version counted preload links). Memory on WebKit as an iPhone:
+  `bench/results/iphonemem-2026-11-29/harness/iphone_mem.mjs` (docs/PHONE.md,
+  "An iPhone's start in memory").
 - `which engine each browser starts` (`tools/web/engine_choice.mjs`): six
   browsers signed out (WebKit as an iPhone 13, an iPad, an iPad that says
   it is a Mac, a Mac's Safari; Chromium as a Pixel 7 and a computer) at

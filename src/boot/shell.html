@@ -2245,7 +2245,6 @@ brickworksEngine.ready.then(function (chosen) {
 			engine.init(GODOT_CONFIG.engine || engine.config.executable),
 			engine.preloadFile(pack, pack),
 		]).then(function () {
-			if (engine.rtenv && typeof engine.rtenv.copyToFS === "function") engine.rtenv.copyToFS = kept(engine.rtenv.copyToFS);
 			return dataInTime(pack);
 		}).then(function () {
 			const bytes = packBytes.data;
@@ -2259,31 +2258,6 @@ brickworksEngine.ready.then(function (chosen) {
 			if (packs.data) packs.data.handed = bytes ? "with the engine's" : "after its start";
 			return engine.start();
 		});
-	}
-	// The engine's copyToFS, made to keep the bytes it is given as the file
-	// rather than a copy of them. Its file system copies whatever it writes
-	// (MEMFS: buffer.slice, unless told it may own the buffer, which Godot's
-	// copy_to_fs never says), and everything this page and Godot's start hand
-	// it is never read again by them: the engine's pack, the data pack, each
-	// file of a bundle, a file another tab stored. So every pack was in the
-	// page's memory twice until the collector came round, 51 MB of the data
-	// pack and the engine's pack alone, while the scripts compile and the
-	// catalogue is read: an iPhone's height (iphonemem, 2026-11-29). Its
-	// slice stands for subarray only inside the call, the page's one thread
-	// doing nothing else meanwhile.
-	function kept(copy) {
-		return function () {
-			const proto = Uint8Array.prototype;
-			const own = Object.prototype.hasOwnProperty.call(proto, "slice");
-			const slice = proto.slice;
-			proto.slice = proto.subarray;
-			try {
-				return copy.apply(this, arguments);
-			} finally {
-				if (own) proto.slice = slice;
-				else delete proto.slice;
-			}
-		};
 	}
 	const HAND_OFF_MS = 1000;
 	let handedOff = null;

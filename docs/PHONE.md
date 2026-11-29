@@ -524,7 +524,7 @@ drawing, which on an iPhone is the GPU process's):
 |---|---|---|---|---|
 | Base (1a3a1c055) | 2 (cold, warm) | 1,679, 1,660 MB | 1,071, 1,096 MB | 360 MB |
 | The engine and pack fetched once | 6 | 1,593-1,653 (median 1,610) | 965-1,046 (median 1,008) | 360 (432 once, 40 s after a warm start) |
-| … and kept by the file system, not copied | 4 | 1,554-1,619 (median 1,584) | 953-1,010 (median 977) | 360 |
+| … and kept by the file system, not copied (the page's first try) | 4 | 1,554-1,619 (median 1,584) | 953-1,010 (median 977) | 360 |
 
 The budget (1.0 GB, Wasm 300 MB) is not met: what is left is below.
 
@@ -541,14 +541,20 @@ The budget (1.0 GB, Wasm 300 MB) is not met: what is left is below.
 - **Every pack was in memory twice while the scripts compiled.** Godot's
   `copy_to_fs` writes with Emscripten's MEMFS, which copies what it is
   given unless told it may keep it, and Godot never says so; neither the
-  page nor Godot's start reads those bytes again. The page now wraps the
-  engine's `copyToFS` (`kept` in shell.html) so the file system keeps the
-  bytes it is handed: the engine's pack, the data pack and each file of a
-  bundle are no longer copied as they are written. Four visits a side,
-  in turn (ahead, own, own, ahead): held at its height 965, 998, 1,046,
-  1,046 MB before, 953, 1,010, 995, 958 after (medians 1,022 → 977); the
-  Gigacage, where the Wasm memory and these bytes live, at most 475-528
-  MB before and 457-476 after.
+  page nor Godot's start reads those bytes again. The export now mends the
+  engine's script (`tools/web/engine_js_fix.py`) so copy_to_fs says the
+  file system may keep them (`{canOwn:true}`, MEMFS's view of the bytes in
+  place of `buffer.slice`): the engine's pack, the data pack and each file
+  of a bundle are no longer copied as they are written. First tried in the
+  page, with `Uint8Array.prototype.slice` made `subarray` around each
+  write; four visits a side in turn (ahead, own, own, ahead): held at its
+  height 965, 998, 1,046, 1,046 MB before, 953, 1,010, 995, 958 after
+  (medians 1,022 → 977); the Gigacage, where the Wasm memory and these
+  bytes live, at most 475-528 MB before and 457-476 after. But changing a
+  built-in's prototype at every write cost Chromium's start: a Pixel 7 in
+  same-moment pairs, base first 1.28x, base second 0.96x, so 1.15x with the
+  side's own bias (1.11x) taken out. The mend does the same in the file
+  system and touches nothing of the page's.
 - **The Wasm memory's height is the compile, then the catalogue.** With
   the heap grown to what is asked and no more, the largest asked is 356 MB
   in the layered compile and 360 MB as the catalogue is read: both must
