@@ -2148,26 +2148,30 @@ void main() {
 		float paper_pick = fract(float(sample_index) * 0.618034
 			+ float(pcg(uint(pixel.y) * 40503u ^ pcg(uint(pixel.x) * 15485863u + pass.seed)) >> 8)
 			* (1.0 / 16777216.0));
-		// How the path left its last surface: the chance of that bounce,
-		// the way it left by and that surface's facing, for weighing the
-		// sky it finds; and whether it has gone only straight on from the
-		// eye. The way it left by, not the way it meets the sky: a clear
-		// part on the way bends it, and direct() took the light of the way
-		// it left by (photoreal38).
-		float last_pdf = 0.0;
-		vec3 last_way = way;
-		vec3 last_n = vec3(0.0, 1.0, 0.0);
+		// How the sky the path finds is weighed: against the bounce that
+		// left its last surface, by the chance of that bounce and of the
+		// light's own pick of the way it left by (balance()), and 1 while
+		// nothing has been bounced. The way it left by, not the way it meets
+		// the sky: a clear part on the way bends it, and direct() took the
+		// light of the way it left by (photoreal38). Weighed at the bounce,
+		// so one number goes on round the loop, not the bounce's chance, its
+		// way and its facing: those seven, live across every trace the
+		// catcher and direct() make, were what the double count's fix cost
+		// the card in spilled registers (photoreal41).
+		float last_weight = 1.0;
 #ifdef MARKS
 		// Whether that surface was a staged table, whose source direct()
 		// takes alone (a clear part met since is no table).
 		bool left_table = false;
 #endif
-		bool sharp = true;
 		bool straight = true;
 		// Inside clear plastic (the product look bends the path at each of
-		// its surfaces): which way the next surface bends it.
+		// its surfaces): which way the next surface bends it, and the part
+		// it went in at, whose colour says how much the plastic absorbs
+		// (absorbed(), worked out where it is used: one number round the
+		// loop, not three).
 		bool inside = false;
-		vec3 absorb = vec3(0.0);
+		uint absorb_of = 0u;
 		int bounces = 0;
 		vec4 first = vec4(0.0, 0.0, 0.0, 4.0);
 		bool met = false;
@@ -2204,13 +2208,12 @@ void main() {
 					// What is behind everything, as the eye sees it.
 					radiance += carried * scene.background.rgb;
 				} else {
-					float weight = sharp ? 1.0 : balance(last_pdf, lit_pdf(last_way, last_n));
 #ifdef MARKS
 					// Off a table, the source was taken by direct() alone.
 					radiance += carried * (left_table && source_share() > 0.0 ? sky_light(way) : lit_from(way))
-						* weight;
+						* last_weight;
 #else
-					radiance += carried * lit_from(way) * weight;
+					radiance += carried * lit_from(way) * last_weight;
 #endif
 				}
 				break;
@@ -2221,7 +2224,7 @@ void main() {
 #endif
 			if (inside) {
 				// Through the clear plastic it went in at.
-				carried *= exp(-absorb * hit.t);
+				carried *= exp(-absorbed(instances[absorb_of].colour.rgb) * hit.t);
 			}
 			vec3 at = from + way * hit.t;
 			vec3 v = -way;
@@ -2291,6 +2294,9 @@ void main() {
 				// overwrites the payload with whatever it meets (photoreal33: the
 				// scratches below were read at that part's place, not the glass's).
 				vec3 glass_local = hit.local;
+				if (!inside) {
+					absorb_of = hit.instance;
+				}
 				// How much more the path going on through carries, for the
 				// samples that took the paper it mirrors instead (below).
 				float through = 1.0;
@@ -2389,9 +2395,6 @@ void main() {
 				carried *= (scene.look.x > 0.5 ? vec3(1.0) : tint) * (1.0 - f);
 				from = at - ng * 0.02;
 				if (scene.look.x > 0.5) {
-					if (!inside) {
-						absorb = absorbed(thing.colour.rgb);
-					}
 					// Polycarbonate (index about 1.585) bends the path going in
 					// and back coming out, so what is behind a clear part is
 					// seen through it displaced and its walls fold the light, as
@@ -2412,7 +2415,7 @@ void main() {
 				// Light found past a clear part after a bounce is weighed as any
 				// the bounce finds (photoreal38): direct() at the surface it left
 				// took the same light through the part (through_masked), weighed
-				// against this way. Marked sharp here, it was added again at full
+				// against this way. Weighed at 1 again here, it was added at full
 				// weight, and what stands under a windscreen or behind a clear
 				// part was lit by the sky and the tent nearly twice.
 				continue;
@@ -2471,7 +2474,7 @@ void main() {
 					from = at + ng * 0.02;
 					way = mirrored;
 					straight = false;
-					sharp = true;
+					last_weight = 1.0;
 					continue;
 				}
 #endif
@@ -2517,13 +2520,10 @@ void main() {
 				break;
 			}
 			carried *= f / pdf;
-			last_pdf = pdf;
-			last_way = l;
-			last_n = n;
+			last_weight = balance(pdf, lit_pdf(l, n));
 #ifdef MARKS
 			left_table = on_table;
 #endif
-			sharp = false;
 			bounces++;
 			if (bounces > 2) {
 				float keep = clamp(max(carried.r, max(carried.g, carried.b)), 0.05, 0.95);
