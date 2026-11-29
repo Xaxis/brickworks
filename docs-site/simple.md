@@ -1,5 +1,5 @@
 ---
-ai: Simple is a second set of controls for the same studio, picked in the header (Simple | Full) and remembered on the device: a tray of 30 common parts in five groups and 12 colours, one finger to build and two to move the view. The model, its undo and its file are the same in both; Simple leaves sub-assemblies, locked parts, tilted parts and bendy parts as they are. An assistant edits the model the same way in either.
+ai: Simple is a second set of controls for the same studio, picked in the header (Simple | Full) and remembered on the device: a tray of common parts in five groups and 12 colours, each row ending in More, which opens every part of that kind (or every colour) in the library to find by size, name or number; what is taken joins its row, kept on the device. One finger builds and two move the view. The model, its undo and its file are the same in both; Simple leaves sub-assemblies, locked parts, tilted parts and bendy parts as they are, and refuses a part nothing under which takes a stud. An assistant edits the model the same way in either.
 rules:
   - Simple and Full edit the same model: switching keeps every part, the undo steps and the save.
   - In Simple a new model starts on a 16 x 16 plate.
@@ -9,9 +9,11 @@ rules:
   - Simple places at the model's top, on the studs, upright, a quarter turn at a time; Full's sub-assembly, snap, turn step and tool are put back as they were on the way out.
   - Simple shows the whole model as it is: parts hidden in Full, the cut-away, x-ray, the exploded view, Stress and Stud directions are set aside while it is up and come back in Full as they were; the cut a file keeps is still saved.
   - A part put down in Simple while Full's timeline was on a step goes into that step, as one put down in Full would, so Full comes back on the step showing it.
+  - Each tray row ends in More, which opens every part of that kind in the library, most used first; the colours end in More, which opens every colour by name. A part or colour taken from them comes first in its row from then on, kept on that device.
+  - Simple shows a part nothing under which takes a stud (a minifigure's torso, a Technic pin) in its More, dimmed, and refuses it with the reason; Full places it.
 title: Simple mode
 nav: Simple mode
-description: Build with big bricks and your fingers: a tray of 30 parts and 12 colours, drag to build, tap to select, and Full one tap away.
+description: Build with big bricks and your fingers: a tray of common parts and colours with every other part and colour one More away, drag to build, tap to select, and Full one tap away.
 ---
 
 Simple is Brickworks with fewer, bigger controls: a tray of common parts along the foot, one finger to build and two to look round. It is the same studio and the same model, so you can start in Simple and finish in Full, or the other way round.
@@ -38,6 +40,27 @@ ui:simple's controls swapped in live
 4. Let go to put it down. Let go over the tray to put nothing down.
 
 You can also tap a part in the tray, then tap the model where one should go. Its see-through ghost shows where it will sit: tap the ghost to put it down, tap somewhere else to show it there instead, or drag the ghost where you want it and let go. With a mouse, the ghost follows the pointer and a click puts it down. Tap the part in the tray again to stop.
+
+## Every part and every colour {#more}
+
+Each row of the tray ends in **More**. It opens every part of that kind in the library over the model, with big pictures and the most used first, and the tray stays underneath: tap another group to see all of its parts instead.
+
+- **Find** one by typing a size (**2x4** or **2 x 4**), a name (**round**, **arch**) or a part's number. Words find parts of every kind, this kind's first.
+- **Tap** a part to choose it, as a tap in the tray does, then tap the model where it goes. Or **drag** it straight out onto the model: with a finger, hold it still for a moment first, since a finger's drag scrolls the list.
+- A part you take from More comes first in its row from then on, so the tray grows into your own. Your rows are kept on that device.
+- A part that nothing can hold on studs, such as a minifigure's torso or a Technic pin, is shown dimmed. Tapping it says why and puts nothing down: Full places it.
+
+The colours end in **More** too. It opens every colour by its name, solid colours first. Tap one to take it in hand (and to paint the part you selected); it comes first in the colours from then on.
+
+![Brickworks on a phone in Simple with Every brick open over the model: a search field, how many bricks there are with the most used first, and a grid of big brick pictures with their names, the tray still along the foot with Bricks chosen and More lit at the end of its row.](/docs/img/simple-more-phone.webp "More at the end of a row opens every part of its kind.")
+
+With a keyboard, [[/]] opens every part of the group shown and [[Shift+C]] every colour, ready to type in. The arrow keys move through the pictures, [[Enter]] or [[Space]] takes one, and [[Esc]] closes the list and nothing else.
+
+![Every colour open over the model on a computer: round swatches with their names, Red, Orange, Yellow and the rest of the solid colours first, over the tray whose colours end in a lit More.](/docs/img/simple-colours-desktop.webp "Every colour, by its name.")
+
+<!-- covers
+ui:every part and every colour in simple
+-->
 
 A new model in Simple starts on a 16 x 16 plate that fills the view. Parts go on the plate or on other parts: let go on the side of a part and the new one goes down beside it, on whatever is under it, never in the air; let go beside the plate or over the sky and nothing goes down, and Simple says so. If there is no room where you let go, nothing goes down and Simple says that too. [[Esc]] lets go of the part you chose in the tray.
 

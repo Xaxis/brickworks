@@ -52,6 +52,42 @@
    "alt": "Brickworks on a computer in Simple: the header with the Brickworks mark and Simple pressed beside Full, Save and Share dimmed at the top left, the empty plate in the middle of the view, and the tray along the foot with its twelve colours in one row, the five group tabs and six bricks.",
    "caption": "The same Simple on a computer: the mouse is a finger, and Full is one click away.",
    "features": ["ui:simple's controls swapped in live"]
+  },
+  {
+   "id": "simple-more-phone",
+   "source": "app",
+   "window": "390x844",
+   "phone": true,
+   "setup": [
+    {"frames": 60},
+    {"key": "Escape", "after": 20},
+    {"call": "clear_model"},
+    {"call": "use_controls", "args": ["simple"]},
+    {"frames": 60},
+    {"call": "_simple.open_more", "args": [0]},
+    {"frames": 600}
+   ],
+   "crop": "window",
+   "alt": "Brickworks on a phone in Simple with Every brick open over the model: a search field, how many bricks there are with the most used first, and a grid of big brick pictures with their names, the tray still along the foot with Bricks chosen and More lit at the end of its row.",
+   "caption": "More at the end of a row opens every part of its kind.",
+   "features": ["ui:every part and every colour in simple"]
+  },
+  {
+   "id": "simple-colours-desktop",
+   "source": "app",
+   "window": "1280x800",
+   "setup": [
+    {"call": "clear_model"},
+    {"call": "use_controls", "args": ["simple"]},
+    {"frames": 60},
+    {"call": "_simple.open_more", "args": [5]},
+    {"frames": 120}
+   ],
+   "crop": "window",
+   "width": 1000,
+   "alt": "Every colour open over the model on a computer: round swatches with their names, Red, Orange, Yellow and the rest of the solid colours first, over the tray whose colours end in a lit More.",
+   "caption": "Every colour, by its name.",
+   "features": ["ui:every part and every colour in simple"]
   }
  ]
 }
