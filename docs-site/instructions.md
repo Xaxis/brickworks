@@ -89,7 +89,7 @@ ui:edit at a step
 
 ### On a phone {#timeline-phone}
 
-![The timeline on a phone, 390 pixels across: the car built to its fourth step, and along the foot the row of steps, the step's parts as pictures with how many of each, its words, and one row of Back, the step's number, Next, Parts and More.](/docs/img/instructions-timeline-phone.webp "On a phone: one row a thumb works, the rest in More.")
+![The timeline on a phone, 390 pixels across: the car built to its first step, and along the foot the row of steps, the step's parts as pictures with how many of each, its words, and one row of Back, the step's number, Next, Parts and More.](/docs/img/instructions-timeline-phone.webp "On a phone: one row a thumb works, the rest in More.")
 
 On a phone held upright the timeline is one row a thumb can work: **Back**, the step's number, **Next**, **Parts** and **More**, each a fingertip.
 
