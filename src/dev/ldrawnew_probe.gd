@@ -199,13 +199,18 @@ func _case_moved(rows: Array) -> void:
 
 
 ## The lines of [param text] placing a part or sub-model ("1 ..."), each as
-## written, its line ending aside.
-static func _part_lines(text: String) -> Array:
+## written, its line ending aside; or, [param named_only], each line's
+## colour and the part it names.
+static func _part_lines(text: String, named_only: bool = false) -> Array:
 	var out: Array = []
 	for line: String in text.split("\n"):
 		var kept: String = line.strip_edges()
-		if kept.begins_with("1 "):
-			out.append(kept)
+		if not kept.begins_with("1 "):
+			continue
+		var words: PackedStringArray = kept.split(" ", false)
+		if named_only and words.size() >= 15:
+			kept = words[1] + " " + " ".join(words.slice(14))
+		out.append(kept)
 	return out
 
 
@@ -262,22 +267,38 @@ func _case_open() -> void:
 			path.get_file(), placed, bricks.size(), unknown, moved, no_mesh,
 			",".join(no_mesh_ids)])
 		_check("%s opened" % path.get_file(), placed > 0)
-		# Saved with no edit, its parts' lines are the file's, byte for byte
-		# and in order: a moved number written as the file named it, not as
-		# the part it moved to. (The app's own lines a save adds, its title
-		# and floor, are keep_text_probe's to hold.)
+		# Saved with no edit under a name of its own, a moved number is
+		# written as the file named it, not as the part it moved to. Where
+		# the file's own text is kept (another program's, as the sets are),
+		# each part line is the file's byte for byte and in its order. The
+		# app's own file saved under another name is written whole
+		# (ModelStore._kept_now keeps the bytes for the same name only): in
+		# the app's order, its numbers as the app writes them (0.98500001 as
+		# 0.985, -0 as 0), on the tree before as here; so there each line's
+		# colour and part are held. Its title and floor lines are keep_text's.
 		var name: String = "ldrawnew unedited %d" % counts.size()
 		var saved_ok: bool = _store.save_as(name)
 		var saved_at: String = ModelStore.saved_path(name)
-		var was: Array = _part_lines(FileAccess.get_file_as_string(path))
-		var now: Array = _part_lines(FileAccess.get_file_as_string(saved_at))
+		var whole: bool = path.ends_with(".ldr")
+		var was: Array = _part_lines(FileAccess.get_file_as_string(path), whole)
+		var now: Array = _part_lines(FileAccess.get_file_as_string(saved_at), whole)
+		var in_order: bool = was == now
+		var sorted_was: Array = was.duplicate()
+		var sorted_now: Array = now.duplicate()
+		sorted_was.sort()
+		sorted_now.sort()
 		var first: int = 0
-		while first < mini(was.size(), now.size()) and was[first] == now[first]:
+		while first < mini(sorted_was.size(), sorted_now.size()) \
+				and sorted_was[first] == sorted_now[first]:
 			first += 1
-		_check("%s saved unedited: its %d part lines as the file wrote them%s" % [path.get_file(),
-			was.size(), "" if saved_ok and was == now else ", saved %s with %d, first change at %d: %s -> %s"
-			% [saved_ok, now.size(), first, was[first] if first < was.size() else "(end)",
-			now[first] if first < now.size() else "(end)"]], saved_ok and was == now)
+		var same: bool = saved_ok and sorted_was == sorted_now
+		_check("%s saved unedited: its %d part lines %s%s" % [path.get_file(), was.size(),
+			"each its colour and part, in the app's order" if whole
+			else "as the file wrote them, in its order",
+			"" if same and (in_order or whole) else ", saved %s with %d, first not kept: %s -> %s"
+			% [saved_ok, now.size(), sorted_was[first] if first < sorted_was.size() else "(end)",
+			sorted_now[first] if first < sorted_now.size() else "(end)"]],
+			same and (in_order or whole))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(saved_at))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(saved_at) + ".bwmeta")
 	if not _counts_to.is_empty():

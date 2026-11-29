@@ -2,7 +2,7 @@
 
 The Python side: LDraw in, mesh cache and catalogue out.
 
-<!-- covers: cli:build the meshes, cli:update the parts, cli:check the gear table, cli:check the track table, cli:refresh the catalogue, cli:pack the web parts, cli:upload parts to storage, cli:build the exact shapes, cli:export for linux, cli:export for windows, cli:export for macos -->
+<!-- covers: cli:build the meshes, cli:update the parts, cli:a month's new parts probe, cli:check the gear table, cli:check the track table, cli:refresh the catalogue, cli:pack the web parts, cli:upload parts to storage, cli:build the exact shapes, cli:export for linux, cli:export for windows, cli:export for macos -->
 
 ## Sub-features
 
@@ -84,7 +84,11 @@ The Python side: LDraw in, mesh cache and catalogue out.
   the number written, a "~Moved to" stub, is counted from the file). Each
   model saved unedited keeps its part lines as written. An alias LDraw
   keeps for old files (4723) counts as found when its part (3046) is. A new
-  month adds its own list file and points `LIST` at it.
+  month adds its own list file and points `LIST` at it. LDraw 2026-10/11
+  (ldrawnew, 2026-11-29): after the update 379 of 379 found each way (nine
+  of them aliases) and 31 of 31 moves; before it 307 (LDraw's unofficial
+  files) and 0 of 31; every model's placed and unknown counts the same, the
+  five sets naming a moved number counting it as moved.
 - `measure real sets' figures and sizes`: `tools/minifig_sets.py` writes
   `assets/knowledge/minifig_sets.json` from Rebrickable's inventories: each
   minifigure part's sets and how many of those are not a licence or a named cast
