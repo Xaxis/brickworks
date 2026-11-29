@@ -5902,7 +5902,143 @@ again), its shells in 14.9 s against 10.7. The truck lays its shells in
 - **The outline's holes** and **the sphere's seams,** as the twenty-fourth
   round left them.
 
+### The twenty-sixth round: the edge lay's cost (2026-11-28)
+
+The twenty-fifth round shipped by the lead's call with four bars failed:
+the fox, the armadillo and the truck past 1.15 times `pre261`'s time, seven
+holes at the outline, the sphere's seams and the fox's muzzle. Unit
+`snot26`, from `pre261` at the twenty-fifth round (`ad5eafdf`). Scripts,
+logs and traces are in `bench/results/snot26-2026-11-28`.
+
+**In short: NO-GO. The edge lay costs less and lays the same parts:
+every one of the fourteen is laid part for part as `pre261` lays it,
+in 0.94 of round 25's time (the median over the fourteen of three same-moment pairs; 0.76 to 1.03). The fox's column is still tied in two rounds, two whole-model
+checks, and the fox is 1.23 times the old `pre261`; the outline's seven
+holes, the sphere's 51.5% of seams and the fox's muzzle are as the
+twenty-fifth round left them.**
+
+#### What was found
+
+- **Most of an edge lay asked about spots no part could take.** The edge
+  parts lay (`Plan._wedged`) tried every part at every edge stud,
+  reading what the shape covers there sixteen times a stud, and then
+  refused most of them for a stud they would not cover. Traced, it was
+  11.4 s of the milk truck's first lay of about 60 s (its core 10.0 s).
+  A part is now tried only where its first stud is one still to be laid
+  (`one_stud` in `_wedged`), which every lay it took has: 7.5 s, the core
+  7.2 s, the same parts.
+- **The colour plan was made again for every lay of one model.** The
+  cubes' colour plan (`_colour_planned`) reads only the cuts, which a lay
+  again does not change: made once a model (`Plan.colour_plan`) and
+  handed to the lay again with the trials, 0.8 s a lay again on the
+  truck, the same parts.
+- **Weighed from the room's own studs, the fox's column still waits a
+  round.** The first tie leaves its head on parts of itself joined to the
+  tied parts, so the joint a plate up reads as held elsewhere and the next
+  round ties it; split between the parts the ties laid, as before; weighed
+  as the whole column's load on each of its joints, the first round tied
+  six times and left as many joints past load, and the second found a new
+  one at 6.37. Neither is kept: the fox is tied as the twenty-fifth round
+  ties it. One round wants the column's load read the way the check reads
+  it, from the parts' own joints, not from a flood of the room.
+- **What the shape covers, kept for the model, is not the same answer.**
+  Asked once a model rather than once a layer (the brick-high layer and
+  the plate a plate up ask the same middle), the toy car, which lays
+  once, took two other plates. Not kept: why the same middle answered
+  otherwise was not found, and an answer that lays other parts is not a
+  cache.
+- **The outline's holes** are two kinds, read by `scripts/gaps.sh`
+  (`src/dev/snot_gaps.gd`): the toy car's flank top was laid and then
+  taken out by the mend; Bob's are a shell's plates with no part of it
+  there, the nearest further in. Neither is the shell's row edge the
+  twenty-fourth round's rule fills.
+- **The sphere's seams:** `pre261` laid 16 1 x 2 x 2 bricks (`30505`) in
+  one grey where the arm lays 40 plates of another (`2450`), as `30505`
+  is not made in it: 51.5% of the seams bridged against the bar's 51.9%.
+- **The fox's muzzle:** the orange plate under its chin is a turned plate
+  across the white and orange rows, coloured by most of its open cells
+  (`lay_shell`'s `shown_at`); the grey is the white muzzle's underside in
+  shade, as in `pre261`'s.
+
+#### The numbers
+
+The arm is `f` (`c6058f73`), laid at the same moment as the old `pre261`
+(`6a27cc0e`) and the twenty-fifth round's (`ad5eafdf`) in one heavy job a
+model (`scripts/pair3.sh`).
+
+| Bar | Result |
+| --- | --- |
+| Judge preferred beyond A/A | not judged: the arm lays the same parts as `pre261` on all fourteen (`scripts/same.py`), so its pictures are `pre261`'s; against the old `pre261` it is the twenty-fifth round's 0.812 |
+| No joint past load | pass: none on the fourteen |
+| No part outside the source's outline | pass: 0 on the fourteen |
+| 98% or more in a part, one piece | pass, as `pre261` |
+| The truck's both mirrors | pass, as `pre261` |
+| No hole `pre261` lacks (`outline.py`) | **FAIL** on 7, as the twenty-fifth round |
+| Time 1.15x the old or less, 1.0x round 25 or less | **FAIL**: the fox 1.23 times the old `pre261` (the median of three pairs: 1.21 to 1.63), the armadillo 1.15; against round 25 Smithsonian-2 1.03, the rest 0.76 (Spot) to 1.00, the truck 0.83 |
+| `brickify_probe` | **FAIL** 1: the sphere's seams 51.5%, the bar 51.9% |
+| Other probes | pass: the twelve beside it, 0 FAIL, but `stability_probe`, whose Orthanc was checked in 5.4 times its building at a load of 60; at the same moment as round 25's, 2.17 times in both (`pair_probes/`) |
+| Python suite | 2,428 passed, 1 failed: `test_loop`'s analytics answer at 1,053 ms against 1,000 at a load of 60; at the same moment as round 25's, 11 passed in both (`loop_f.log`, `loop_r25.log`) |
+
+Each model's lay, check and measure against the old `pre261` and round 25's, in
+three same-moment pairs (`a1`, `a3`, `f`; `scripts/pooled.py`, in
+`judge/pooled_times.txt`), at loads of 52 to 101 on 24 cores:
+
+| Model | `a1` old / r25 | `a3` old / r25 | `f` old / r25 | Median old | Median r25 |
+| --- | --- | --- | --- | --- | --- |
+| armadillo | 1.11 / 0.85 | 1.15 / 1.11 | 1.33 / 0.96 | 1.15 | 0.96 |
+| avocado | 0.95 / 0.75 | 1.03 / 0.90 | 0.85 / 0.78 | 0.95 | 0.78 |
+| benchy | 0.93 / 0.83 | 1.14 / 1.00 | 0.80 / 0.88 | 0.93 | 0.88 |
+| Bob | 0.75 / 0.86 | 0.77 / 0.83 | 0.82 / 0.98 | 0.77 | 0.86 |
+| figure | 0.70 / 1.01 | 0.74 / 0.94 | 0.90 / 1.00 | 0.74 | 1.00 |
+| fox | 1.23 / 1.02 | 1.21 / 0.98 | 1.63 / 0.99 | **1.23** | 0.99 |
+| milk truck | 0.90 / 1.00 | 0.98 / 0.81 | 0.92 / 0.83 | 0.92 | 0.83 |
+| objaverse scene | 0.87 / 0.96 | 0.86 / 0.93 | 0.91 / 0.98 | 0.87 | 0.96 |
+| Smithsonian-1 | 0.82 / 0.93 | 0.68 / 0.80 | 0.81 / 1.12 | 0.81 | 0.93 |
+| Smithsonian-2 | 1.06 / 1.03 | 0.81 / 1.12 | 0.72 / 0.74 | 0.81 | **1.03** |
+| Spot | 0.83 / 0.91 | 0.74 / 0.76 | 0.57 / 0.68 | 0.74 | 0.76 |
+| bunny | 0.97 / 1.00 | 0.95 / 1.06 | 0.87 / 0.99 | 0.95 | 1.00 |
+| toy car | 0.86 / 0.91 | 0.99 / 0.96 | 0.90 / 0.94 | 0.90 | 0.94 |
+| teapot | 0.92 / 0.92 | 1.11 / 1.06 | 0.97 / 0.92 | 0.97 | 0.92 |
+
+`a1` and `a3` held the column ties and (`a3`) the middles kept, laying the fox and
+the toy car otherwise; the rest of their lays are `f`'s. The fox's time over the
+old `pre261` is its two tie rounds' checks (its check 11.7 s against 5.4, its lay
+6.7 s against 8.6, in `a1`'s pair).
+
+#### What is left
+
+- **The fox's column:** one round wants each joint above a tie weighed as
+  the check weighs it, from the parts' own joints.
+- **The outline's holes:** the mend's take-outs at the toy car's flank top
+  and the plates behind Bob's shells.
+- **The sphere's seams:** a part made in the colour where `30505` is not.
+- **The fox's muzzle:** a turned plate across two colours' rows takes the
+  row it shows, not most of its cells.
+
 ### Proof
+
+The twenty-sixth round's runs (`snot26`, 2026-11-28; NO-GO), all in
+`bench/results/snot26-2026-11-28`, from locked snapshots: `snot26f`
+(`c6058f73`, `f`, the arm), `snot26a1` (`f0c32aa5`, the column ties
+weighed from the room's studs), `snot26a3` (`f709faff`, the middles kept
+for the model), `snot26t2` to `snot26t4` (the column traces), `snot26w1`
+to `snot26w7` (the edge lay traced), `snot26r25` (`pre261`, `ad5eafdf`) and
+`snot26old` (the old `pre261`, `6a27cc0e`).
+
+- **The fourteen at 48 studs, three at a time** (`scripts/pair3.sh`: the
+  old `pre261`, round 25's and the arm in one heavy job a model), in
+  `quick/f`, `quick/a1` and `quick/a3` with `old_*` and `r25_*` beside each;
+  `scripts/same.py` says part for part whether two lay the same,
+  `scripts/times.py` and `scripts/pooled.py` the times; `scripts/measure.sh`
+  into `judge/f/`, and `outline.py` against the twenty-fifth round's
+  `quick/base2`.
+- **Pictures:** none drawn, as `f` lays what `pre261` lays; each model
+  beside the older `pre261`'s is the twenty-fifth round's `side/`.
+- **Traces** (`diag/`): the edge lay by step (`w*`, `scripts/prof.py`), the
+  fox's tie rounds (`t2_fox` to `t4_fox`), the outline's gaps
+  (`gaps_*.log`, `scripts/gaps.sh`) and the sphere's seams (`seams_*`).
+- **Probes** (`probes_f/`, `pair_probes/`) and **the Python suite**
+  (`minitest_f.log`, `loop_f.log`, `loop_r25.log`).
 
 The twenty-fifth round's runs (`snot25`, 2026-11-28; NO-GO), all in
 `bench/results/snot25-2026-11-28`, from locked snapshots: `snot25c4`
