@@ -601,7 +601,7 @@ and 360 at the catalogue. Three cuts, each where it was asked:
   Collection named the parts bin for one CSV's colour names; through them
   53 scripts that name those back joined the cycle. Both now load those
   scripts by path when a key or a CSV is read, by which time the menus and
-  the bin are made (`Keymap._by_path`, `Collection.PARTS_BIN`). The cycle
+  the bin are made (`Keymap._shell()`, `Collection.PARTS_BIN`). The cycle
   goes from 898,505 tokens to 670,887; the desktop's compile height 547 →
   463 MB; WebKit's heap asked at the compile 356 → 288 MB, so the heap no
   longer passes 300 there.
@@ -647,15 +647,28 @@ What is left for 300 MB and 1.2 GB:
   ahead and the figures' index; not yet measured apart).
 - **A model asks for what it holds.** 346-2 and then the 1,000-part model
   take the heap from about 338 to 365-392 MB.
-- **Two slowdowns are measured and not yet traced.** A signed-in return
-  that resumes a 1,000-part model laid it in 44-51 s on phonefit's side
-  against pre261's 30-31 (two same-moment rounds, both orders; opening the
-  same model by File › Open was not slower). And phonewalk's fingers_still
-  ran out of its 1,800 s (pre261 took 1,735), with the acts after it
-  slower too. The suspects, to measure first: Keymap's by-path lookups
-  (each call runs `load()`, where the old code read Shell's constants),
-  the heap's tighter growth on the first (not the second: phonewalk runs
-  the threaded engine), and iphonemem on this side.
+- **The slower resume was the compile, not the laying** (phonefit2,
+  2026-11-29). In five same-moment rounds, both orders (WebKit as an
+  iPhone 13, threads, signed in, resuming the 1,000-part model), the
+  laying itself was 1.05 of pre261's at the median, and the first screen's
+  compile ("layered" to "layers") 1.1 to 3.0 s longer in every round.
+  Cutting main.gd's cycle left 53 scripts that name it back, and each
+  loaded alone after it: a load parses again every class it names that an
+  earlier load compiled, so each parsed main's 81 scripts again. On this
+  box's desktop build the start's compile took 16.7-17.9 s against
+  pre261's 13.9-17.1 in turn with it. The export now writes the loads in
+  batches no larger than main's own compile (`start_closure.py
+  compile_batches`) and the loop compiles each batch as one
+  (`BrickworksLoop.compile_batch`): the 84 loads after main's cycle took
+  4.7-5.5 s as one batch, 5.6-6.8 s alone, the height still 449 MB.
+  WebKit's pairs with batches are in
+  `bench/results/phonefit2-2026-11-29/FINDINGS.txt`.
+- **Not the cause**: iphonemem alone (rel-m365's preview against
+  rel-m364's, four same-moment rounds, both orders) laid the resume 0.90
+  to 1.15 of the time, working 0.9 s sooner at the median; and Keymap's
+  by-path lookups cost 2-4 µs a call (`load()` of a cached script). They
+  are tables loaded once again all the same (`Keymap._shell()` and its
+  two siblings, made on first use).
 - **Pss of 1.2 GB is out of reach on this box.** Its WebKit draws in
   software in the page's own process, 600-700 MB of `[heap]` and `[anon]`
   at the height; an iPhone draws in its GPU process. Held at its height is
