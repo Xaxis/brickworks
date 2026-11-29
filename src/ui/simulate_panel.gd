@@ -355,9 +355,11 @@ func read_mechanism() -> Simulation:
 	for brick: BrickWorld.Brick in standing:
 		library.mesh_for(brick.part_id)
 	var made: Array = [null]
-	library.begin_reading()
+	# A version of the library (begin_reading): a part made meanwhile waits
+	# for nothing.
+	var reading: PartLibrary = library.begin_reading()
 	var task: int = WorkerTasks.add(func() -> void:
-		made[0] = Simulation.read(standing, library, scenery), false, "read the mechanism")
+		made[0] = Simulation.read(standing, reading, scenery), false, "read the mechanism")
 	library.reading_in(task)
 	while not WorkerThreadPool.is_task_completed(task):
 		await get_tree().process_frame

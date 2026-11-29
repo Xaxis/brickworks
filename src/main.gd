@@ -1334,12 +1334,14 @@ func controls_layer() -> StringName:
 
 ## The commands whose keys Simple keeps: the file's, undo and redo, the
 ## selected part's own (Delete, copy, paste, Duplicate), the part in hand's
-## turn, Fit, and the app's. The rest open or change Full's panels hidden
-## behind Simple, or act where nobody can see: Shift+C opened the parts
-## column, "/" put the keys in its hidden search (simplereview F2).
+## turn, Fit, and the app's, and finding a part ("/") or a colour (Shift+C),
+## which open Simple's own sheets of every part and every colour
+## (simplemore). The rest open or change Full's panels hidden behind Simple,
+## or act where nobody can see: Shift+C opened the parts column, "/" put the
+## keys in its hidden search (simplereview F2).
 const SIMPLE_KEEPS: Array[String] = ["new", "open", "save", "save_as", "quit", "undo", "redo",
 	"copy", "paste", "duplicate", "delete", "rotate_held", "fit_model", "fit", "full_screen",
-	"settings", "keys"]
+	"settings", "keys", "search", "find_colour"]
 
 
 ## Whether Simple keeps [param key] ([param command] its command, or none):
@@ -4556,20 +4558,18 @@ func _shapes_off_frame() -> void:
 			unread[brick.part_id] = true
 	if unread.is_empty():
 		return
-	var parts: PartLibrary = _library
+	# A version of the library (begin_reading): a part made meanwhile waits
+	# for nothing, where it waited for these 825 ms (twofix2 N1).
+	var parts: PartLibrary = _library.begin_reading()
 	var ids: Array = unread.keys()
-	var stop := WorkerTasks.Stop.new()
-	parts.begin_reading()
 	var task: int = WorkerTasks.add(func() -> void:
 		for id: Variant in ids:
-			if stop.asked():
-				return
 			Exact.shape_for(parts, str(id)), false, "read the parts' exact shapes for the booklet's turns")
-	parts.reading_in(task, stop.ask)
+	_library.reading_in(task)
 	while not WorkerThreadPool.is_task_completed(task) and is_inside_tree():
 		await get_tree().process_frame
 	WorkerTasks.collect(task)
-	parts.end_reading(task)
+	_library.end_reading(task)
 
 
 ## A page found to be turned over while it is on screen, in Build it or lit
@@ -11523,8 +11523,13 @@ func weigh_joints(margins: bool = true) -> Stability.Report:
 				return null
 			await get_tree().process_frame
 		_weigh_copying = false
+		# A version of the library (begin_reading), for the judge and the
+		# copy it weighs: a part made meanwhile waits for nothing, where it
+		# waited for this weigh 639 ms (twofix2 N1).
+		var reading: PartLibrary = _library.begin_reading()
 		var judge := Stability.new()
-		judge.library = _library
+		judge.library = reading
+		copy.world.library = reading
 		judge.with_margins = margins
 		judge.floor_ids = scenery.duplicate()
 		judge.lattice = copy.lattice
@@ -11537,12 +11542,9 @@ func weigh_joints(margins: bool = true) -> Stability.Report:
 		copy.lattice = null
 		judge = null
 		var weighed: Array = [null]
-		_library.begin_reading()
 		var task: int = WorkerTasks.add(func() -> void:
 			weighed[0] = (job[1] as Stability).check(job[0] as BrickWorld), false, "weigh the model")
-		_library.reading_in(task, func() -> void:
-			if not job.is_empty():
-				(job[1] as Stability).stopped = true)
+		_library.reading_in(task)
 		while not WorkerThreadPool.is_task_completed(task):
 			await get_tree().process_frame
 		WorkerTasks.collect(task)
@@ -13910,6 +13912,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	# held down, never put off.
 	var command: String = _shell.command_for_key(key) \
 		if _shell != null and _viewing.is_empty() and not key.echo else ""
+	# A key that is no command but the keymap's own ("/" searches the parts,
+	# _key_pressed) is Simple's by that name when Simple keeps it: "/" opens
+	# every part of the row shown (simplemore; it went nowhere before).
+	if _layer == &"simple" and command.is_empty() and not key.echo and not _store.laying:
+		var native: String = Keymap.native_action(Keymap.accel_of(key))
+		if native in SIMPLE_KEEPS and bool(_simple.call("run_key", native)):
+			return
 	if _layer == &"simple" and not _simple_keeps(key, command):
 		return
 	# The kept keys that act on parts or frame the view are Simple's own verbs

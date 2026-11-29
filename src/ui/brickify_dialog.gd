@@ -829,16 +829,17 @@ func brickify(job: Working.Job = null) -> void:
 		finish(result, on_hand, checker, progress)
 	else:
 		# A worker never loads a part, and the library keeps new arrivals
-		# aside while one reads it (PartLibrary.begin_reading).
-		library.begin_reading()
-		var task: int = WorkerTasks.add(func() -> void:
+		# aside while one reads it. What the checker reads of it there is a
+		# version (PartLibrary.begin_reading), bound to the worker's thread
+		# (PartLibrary.here): a file opened meanwhile, whose hose or carried
+		# part is new, adds it without stopping this.
+		var work: Callable = PartLibrary.bind(library.begin_reading(), func() -> Variant:
 			result.merge(maker.build(mesh, choice, checker, progress))
-			finish(result, on_hand, checker, progress), false, "brickify")
+			finish(result, on_hand, checker, progress)
+			return null)
+		var task: int = WorkerTasks.add(func() -> void: work.call(), false, "brickify")
 		_task = task
-		# Stopped, rather than the window held until it ends, when the library
-		# must add a part: a file opened meanwhile, whose hose or carried part
-		# is new (PartLibrary.reading_in). Its bricks had nowhere to go then.
-		library.reading_in(task, _stop)
+		library.reading_in(task)
 		while not WorkerThreadPool.is_task_completed(task):
 			_status.text = "%s… %d s" % [progress.said(), (Time.get_ticks_msec() - began) / 1000]
 			job.say("Brickifying %s: %s…" % [mesh.name, progress.said()])

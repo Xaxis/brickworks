@@ -93,9 +93,11 @@ static func mend_into(steps: Array[Instructions.Step], world: BrickWorld, librar
 	var slots: Array = _slots(steps, by_id)
 	var got: Variant
 	if job != null:
+		# A version of the library for the worker (PartLibrary.begin_reading).
+		var reading: PartLibrary = library.begin_reading()
 		got = await WorkerTasks.awaited(func() -> Dictionary:
-			return _mended(slots, holding, by_id, nodes, library), "put a model's steps on what holds them",
-			library)
+			return _mended(slots, holding, by_id, nodes, reading), "put a model's steps on what holds them",
+			reading)
 		if job.cancelled or not got is Dictionary:
 			return {}
 	else:

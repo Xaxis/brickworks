@@ -36,7 +36,14 @@ const LOOP_STEP_STUDS := 0.25
 
 var world: BrickWorld
 var builder: Builder
-var library: PartLibrary
+## The part library: on the worker a link's motion is worked out on
+## ([method pace_off_frame]), the version it reads (PartLibrary.here).
+var library: PartLibrary:
+	get:
+		return PartLibrary.here(_part_library)
+	set(value):
+		_part_library = value
+var _part_library: PartLibrary
 var store: ModelStore
 var grabbing: GrabDrag
 ## What each motion was last found to do: its name, lower case -> words.
@@ -928,14 +935,19 @@ func pace_off_frame(paced: Paced, budget_ms: float) -> bool:
 	# (BrickLattice.keep_for_worker).
 	if builder != null:
 		builder.lattice.keep_for_worker()
-	library.begin_reading()
+	# A version of the library, bound to the worker's thread: what this and
+	# the grab read there (PartLibrary.here), so a part made meanwhile waits
+	# for nothing.
+	var reading: PartLibrary = library.begin_reading()
 	# Ahead of the shapes and geometry read a few at a time meanwhile: at low
 	# priority the house's gates moved 2.1 s after the press for 0.16 s of
 	# work, at high 0.3 s (playweb, 2026-11-07).
-	paced.task = WorkerTasks.add(func() -> void:
+	var work: Callable = PartLibrary.bind(reading, func() -> Variant:
 		Exact.noting_worker = OS.get_thread_caller_id()
 		pace_on(paced, 0.0)
-		Exact.noting_worker = -1, true, "work out a link's motion")
+		Exact.noting_worker = -1
+		return null)
+	paced.task = WorkerTasks.add(func() -> void: work.call(), true, "work out a link's motion")
 	library.reading_in(paced.task)
 	return false
 

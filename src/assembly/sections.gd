@@ -388,12 +388,16 @@ func _cut_on_a_worker(bricks: Array, wanted: int, job: Working.Job) -> Dictionar
 	# nothing of it, and one after the other it was two of Orthanc's six
 	# seconds (bigmodels2). Handed over under a lock, as the phase is.
 	var graphed: Array = [null]
-	library.begin_reading()
+	# Each worker reads a version of the library of its own (begin_reading),
+	# never the library: a part made meanwhile waits for none of them.
+	var joins: PartLibrary = library.begin_reading()
+	var cutting: PartLibrary = library.begin_reading()
+	still.library = cutting
 	var joining: int = WorkerTasks.add(func() -> void:
 		var mine: Array = []
 		for brick_id: int in ids:
 			mine.append(still.get_brick(brick_id))
-		var made: Dictionary = graph_of(mine, library, lattice)
+		var made: Dictionary = graph_of(mine, joins, lattice)
 		sharing.lock()
 		graphed[0] = made
 		sharing.unlock(), false, "join the sections' parts")
@@ -407,7 +411,7 @@ func _cut_on_a_worker(bricks: Array, wanted: int, job: Working.Job) -> Dictionar
 			sharing.unlock()
 			if made == null and ended:
 				# Ended with no graph (a script error on it): read here instead.
-				made = graph_of(mine, library, lattice)
+				made = graph_of(mine, cutting, lattice)
 			elif made == null:
 				OS.delay_msec(2)
 		return made
@@ -416,12 +420,12 @@ func _cut_on_a_worker(bricks: Array, wanted: int, job: Working.Job) -> Dictionar
 	# which it needs nothing of: read as the order asked, it was a third of
 	# Orthanc's order (sectionsfast). Handed over as the graph is.
 	var pictured: Array = [null]
-	library.begin_reading()
+	var pictures: PartLibrary = library.begin_reading()
 	var picturing: int = WorkerTasks.add(func() -> void:
 		var mine: Array = []
 		for brick_id: int in ids:
 			mine.append(still.get_brick(brick_id))
-		var made: Dictionary = Instructions.Pictures.read(mine, library)
+		var made: Dictionary = Instructions.Pictures.read(mine, pictures)
 		sharing.lock()
 		pictured[0] = made
 		sharing.unlock(), false, "picture the sections' parts")
@@ -439,13 +443,12 @@ func _cut_on_a_worker(bricks: Array, wanted: int, job: Working.Job) -> Dictionar
 			if made == null:
 				OS.delay_msec(2)
 		return made
-	library.begin_reading()
 	var task: int = WorkerTasks.add(func() -> void:
 		var mine: Array = []
 		for brick_id: int in ids:
 			mine.append(still.get_brick(brick_id))
-		out[0] = _cut(mine, wanted, still, lattice, at_phase, graph_of_mine, pictured_mine),
-		false, "suggest sections")
+		out[0] = _cut(mine, wanted, still, lattice, at_phase, graph_of_mine, pictured_mine,
+			cutting), false, "suggest sections")
 	library.reading_in(task)
 	while not WorkerThreadPool.is_task_completed(task) \
 			or not WorkerThreadPool.is_task_completed(joining) \
@@ -651,11 +654,13 @@ func _suggest_from(bricks: Array, cut: Dictionary) -> void:
 ## then its pieces, by the joint graph, so each section is one piece.
 func _cut(bricks: Array, wanted: int, model: BrickWorld = null, lattice: BrickLattice = null,
 		stop_at: Callable = Callable(), graph_given: Callable = Callable(),
-		pictured: Callable = Callable()) -> Dictionary:
+		pictured: Callable = Callable(), reading: PartLibrary = null) -> Dictionary:
 	if model == null:
 		model = world
 	if lattice == null:
 		lattice = builder.lattice
+	# On a worker, the version of the library it reads (_cut_on_a_worker).
+	var lib: PartLibrary = reading if reading != null else library
 	# Told each phase it reaches, and stopped there when that says so.
 	var at_phase := func(k: int) -> bool:
 		return stop_at.is_valid() and bool(stop_at.call(k))
@@ -677,12 +682,12 @@ func _cut(bricks: Array, wanted: int, model: BrickWorld = null, lattice: BrickLa
 	# What each part rests on, is joined to and hangs from, as the booklet
 	# and the timeline read it and keep it (Instructions.read_shape): read
 	# once for both, and copies changed here.
-	var nodes: Array[Instructions.Node2] = Instructions.read_shape(model, library, skip, true)
+	var nodes: Array[Instructions.Node2] = Instructions.read_shape(model, lib, skip, true)
 	if at_phase.call(4):
 		return {}
-	var subs: Array[Instructions.Assembly] = Instructions._find_assemblies(nodes, model, library)
-	Instructions._find_bundles(nodes, model, library, subs)
-	Instructions._frame_turned(subs, model, library, null)
+	var subs: Array[Instructions.Assembly] = Instructions._find_assemblies(nodes, model, lib)
+	Instructions._find_bundles(nodes, model, lib, subs)
+	Instructions._frame_turned(subs, model, lib, null)
 	if at_phase.call(5):
 		for made: Instructions.Assembly in subs:
 			made.node = null
@@ -715,7 +720,7 @@ func _cut(bricks: Array, wanted: int, model: BrickWorld = null, lattice: BrickLa
 	# The joint graph, part to part: [param graph_given] has it of these
 	# parts when it was read beside the order (_cut_on_a_worker).
 	var graph: Dictionary = graph_given.call(bricks) if graph_given.is_valid() \
-		else graph_of(bricks, library, lattice)
+		else graph_of(bricks, lib, lattice)
 	if at_phase.call(7):
 		for made: Instructions.Assembly in subs:
 			made.node = null

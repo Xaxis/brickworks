@@ -7668,6 +7668,20 @@
       "entry": "src/dev/carfix_probe.gd",
       "reach": "tools/probe.sh carfix_probe -- --headless-ok [--desktop] [--case=cold,files,carback,held,art,big,subcache]   (headless; the untouched-car rule costs a car's worth of work at most: carrev3's cases with every ask timed under 16 ms, the first after each change too, Orthanc put into the car, Brick Art over it, a sub-assembly made in it; the fresh car's first ask no more than its own write; a write of the model moves nothing the answer is kept by)",
       "area": "building"
+    },
+    {
+      "kind": "ui",
+      "label": "every part and every colour in simple",
+      "entry": "src/ui/simple_more.gd",
+      "reach": "in Simple, More at the end of the tray's parts row opens every part of the group shown (SimpleMore, over the model above the tray; its tabs switch kind), the most used first by the parts bin's score, found by size, name or number, tapped to choose or dragged straight onto the model (a finger held still 480 ms first); More at the end of the colours opens every colour by name, solid first; what is taken leads its row from then on (SimpleTray, user://simple_tray.cfg); a part nothing under which takes a stud is dimmed and refused with its reason; keys / and Shift+C open them, Escape shuts only the sheet  (tools/probe.sh simplemore_probe; docs/simple#more; docs/SIMPLE_MORE.md)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "simplemore probe",
+      "entry": "src/dev/simplemore_probe.gd",
+      "reach": "tools/probe.sh simplemore_probe -- --headless-ok [--desktop] [--case=tray,parts,refuse,colours,keys,save,again] [--tray=FILE]; PROBE_SIZE=390x844 tools/probe.sh simplemore_probe -- --pictures=DIR; PROBE_SIZE=1280x800 tools/probe.sh simplemore_probe -- --desktop --pictures=DIR   (headless or windowed; the tray's Mores, every part and colour sheet, finding, taking, dragging out, refusing, the rows kept across a restart with --case=again on a first run's --tray, Simple's save byte for byte Full's; windowed adds timing and pictures)",
+      "area": "building"
     }
   ]
 }

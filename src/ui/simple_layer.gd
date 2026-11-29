@@ -66,7 +66,10 @@
 class_name SimpleLayer
 extends Control
 
-## The tray's groups, in order, and the six parts of each.
+## The tray's groups, in order, and the six parts of each a newcomer starts
+## with. Each row ends in a quiet More that opens every part of its kind
+## (SimpleMore); what is taken from it comes first in its row after
+## (SimpleTray), and these fill the rest.
 const GROUPS: Array = [
 	["Bricks", ["3005", "3004", "3622", "3010", "3003", "3001"]],
 	["Plates", ["3024", "3023b", "3710", "3022", "3020", "3034"]],
@@ -75,7 +78,9 @@ const GROUPS: Array = [
 	["Specials", ["60592c01", "33cc01", "4728", "4600", "4624c01", "3659"]],
 ]
 ## Red, orange, yellow, bright green, green, blue, white, tan, reddish
-## brown, light and dark bluish grey, black: solid colours only.
+## brown, light and dark bluish grey, black: solid colours only. The row
+## ends in a More that opens every colour; the colours taken from it come
+## first in the row after, and these fill the rest.
 const COLOURS: Array[int] = [4, 25, 14, 10, 2, 1, 15, 19, 70, 71, 72, 0]
 ## Sizes in points.
 const SWATCH := 44.0
@@ -142,6 +147,14 @@ var _save: Button
 var _share: Button
 var _pill: PanelContainer
 var _pill_words: Label
+## The sheet of every part of a kind, or every colour (SimpleMore), and the
+## More at the end of the parts row and of the colours.
+var _more: SimpleMore
+var _more_parts: Button
+var _more_colours: Button
+## What the rows show now: the parts of the group shown, and the colours.
+var _row: Array = []
+var _row_colours: Array = []
 var _group: int = 0
 var _colour: int = 4
 ## The brick a tap on the tray chose: a tap on the model puts one there.
@@ -242,7 +255,7 @@ var last_drop: Dictionary = {}
 ## How many of each act there were.
 var counts: Dictionary = {"put": 0, "moved": 0, "refused": 0, "cancelled": 0, "tapped": 0, "hints": 0,
 	"selected": 0, "turned": 0, "copied": 0, "deleted": 0, "binned": 0, "painted": 0, "left_alone": 0,
-	"view_turns": 0}
+	"view_turns": 0, "more_opened": 0, "from_more": 0}
 
 
 func _ready() -> void:
@@ -255,11 +268,18 @@ func _ready() -> void:
 	add_child(notices_slot)
 	# Fit kept under the notices as they come and go.
 	notices_slot.resized.connect(_lay_out)
-	_build()
-	get_viewport().size_changed.connect(_rebuild, CONNECT_DEFERRED)
 	var builder: Builder = app.get("_builder")
 	if builder != null:
-		_colour = builder.held_color if COLOURS.has(builder.held_color) else COLOURS[0]
+		_colour = builder.held_color if colour_row().has(builder.held_color) else COLOURS[0]
+	_build()
+	_more = SimpleMore.new()
+	_more.layer = self
+	_more.library = app.get("_library")
+	_more.thumbnails = app.get("_thumbnails")
+	add_child(_more)
+	_more.build(_k)
+	_more.visibility_changed.connect(_dress_more)
+	get_viewport().size_changed.connect(_rebuild, CONNECT_DEFERRED)
 	_paint_swatches()
 	var camera: CadCamera = app.get("_camera")
 	if camera != null:
@@ -305,7 +325,7 @@ func p(points: float) -> float:
 
 func _rebuild() -> void:
 	for child: Node in get_children():
-		if child == notices_slot:
+		if child == notices_slot or child == _more:
 			continue
 		remove_child(child)
 		child.queue_free()
@@ -314,16 +334,29 @@ func _rebuild() -> void:
 	_pictures.clear()
 	_swatches.clear()
 	_drawn_in.clear()
+	var was: float = _k
 	_build()
 	_paint_swatches()
+	if _more != null:
+		# Over everything Simple draws over the model.
+		move_child(_more, -1)
+		if was != _k:
+			_more.build(_k)
+		else:
+			_more.lay_out()
+		_dress_more()
 
 
 func _build() -> void:
 	_k = Phone.per_point(get_viewport())
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var across: float = room.x / maxf(_k, 0.001)
-	var per_row: int = COLOURS.size() if across >= ONE_ROW else COLOURS.size() / 2
-	var colour_rows: int = ceili(COLOURS.size() / float(per_row))
+	_row_colours = colour_row()
+	_row = row_parts(_group)
+	# The colours and their More: one row wide, two on a phone.
+	var cells: int = _row_colours.size() + 1
+	var per_row: int = cells if across >= ONE_ROW else ceili(cells / 2.0)
+	var colour_rows: int = ceili(cells / float(per_row))
 
 	_foot = PanelContainer.new()
 	_foot.name = "simple_foot"
@@ -356,7 +389,7 @@ func _build() -> void:
 	strip.add_theme_constant_override("h_separation", 0)
 	strip.add_theme_constant_override("v_separation", 0)
 	column.add_child(strip)
-	for code: int in COLOURS:
+	for code: int in _row_colours:
 		var cell := CenterContainer.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.custom_minimum_size.y = p(SWATCH_ROW)
@@ -372,6 +405,22 @@ func _build() -> void:
 		swatch.pressed.connect(_on_swatch.bind(code))
 		cell.add_child(swatch)
 		_swatches.append(swatch)
+	# Every colour, at the row's end: a swatch's size, a picture of more.
+	var more_cell := CenterContainer.new()
+	more_cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	more_cell.custom_minimum_size.y = p(SWATCH_ROW)
+	more_cell.mouse_filter = Control.MOUSE_FILTER_PASS
+	strip.add_child(more_cell)
+	_more_colours = Button.new()
+	_more_colours.name = "simple_colour_more"
+	_more_colours.custom_minimum_size = Vector2(p(SWATCH), p(SWATCH))
+	_more_colours.focus_mode = Control.FOCUS_NONE
+	_more_colours.accessibility_name = SimpleMore.title_of(SimpleMore.COLOUR_SHEET)
+	_more_colours.tooltip_text = _more_colours.accessibility_name
+	_more_colours.icon = Icons.icon_for(Toolbar.TOOLS + "grid.svg", p(20), Icons.density(self))
+	_more_colours.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_more_colours.pressed.connect(open_more.bind(SimpleMore.COLOUR_SHEET))
+	more_cell.add_child(_more_colours)
 
 	# The groups, a tab each.
 	var tabs := HBoxContainer.new()
@@ -400,8 +449,8 @@ func _build() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", ceili(p(GAP)))
 	column.add_child(row)
-	for n: int in (GROUPS[_group][1] as Array).size():
-		var part: String = GROUPS[_group][1][n]
+	for n: int in _row.size():
+		var part: String = _row[n]
 		var tile := PanelContainer.new()
 		tile.name = "simple_brick_%s" % part
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -414,12 +463,34 @@ func _build() -> void:
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		picture.custom_minimum_size = Vector2(p(TILE - 14.0), p(TILE - 14.0))
+		# As tall as it was, and as wide as the tile it is given: a picture
+		# 50 points wide held each tile at 58, and six of them with the row's
+		# More (48) were 426 points, past a 390-point phone's edge.
+		picture.custom_minimum_size = Vector2(0.0, p(TILE - 14.0))
 		tile.add_child(picture)
 		row.add_child(tile)
 		_tiles.append(tile)
 		_pictures.append(picture)
+	# Every part of the kind, at the row's end: narrower than a part, its
+	# picture the grid of more and its word under it.
+	_more_parts = Button.new()
+	_more_parts.name = "simple_more_%s" % str(GROUPS[_group][0]).to_lower()
+	_more_parts.focus_mode = Control.FOCUS_NONE
+	_more_parts.custom_minimum_size = Vector2(p(48), p(TILE))
+	_more_parts.accessibility_name = SimpleMore.title_of(_group)
+	_more_parts.tooltip_text = _more_parts.accessibility_name
+	_more_parts.text = atr("More")
+	_more_parts.icon = Icons.icon_for(Toolbar.TOOLS + "grid.svg", p(20), Icons.density(self))
+	_more_parts.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_more_parts.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	_more_parts.clip_text = true
+	_more_parts.add_theme_font_size_override("font_size", roundi(p(12)))
+	_more_parts.add_theme_color_override("font_color", Color(0.706, 0.725, 0.761))
+	_more_parts.add_theme_color_override("font_hover_color", Color.WHITE)
+	_more_parts.pressed.connect(func() -> void: open_more(_group))
+	row.add_child(_more_parts)
 	_dress_tiles()
+	_dress_more()
 
 	# Over the model's foot: Undo and Redo by the thumb at the left, and a
 	# selected brick's Turn, Copy and Delete at the right; while one is
@@ -464,8 +535,10 @@ func _build() -> void:
 	_pill_words = Label.new()
 	_pill_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_pill_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_pill_words.max_lines_visible = 2
-	_pill_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+	# As many lines as its words take, the line growing upward: cut at two
+	# with an ellipsis, a 390 phone lost the end of Simple's note on what it
+	# leaves as it is (Full changes them), in English and more so in de/fr/es.
+	_pill_words.max_lines_visible = -1
 	_pill_words.add_theme_font_size_override("font_size", ceili(p(14)))
 	_pill_words.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
 	_pill_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -559,6 +632,8 @@ func _lay_out() -> void:
 	_share.size = _share.get_combined_minimum_size()
 	_save.position = Vector2(p(12.0), _fit.position.y)
 	_share.position = Vector2(_save.position.x + _save.size.x + p(MARGIN), _fit.position.y)
+	if _more != null and _more.is_open():
+		_more.lay_out()
 
 
 ## Where the header ends, in the window's units: the phone's top bar, or the
@@ -583,6 +658,8 @@ func model_room(window: Rect2) -> Rect2:
 ## Whether a point is on this layer's own controls or the header, for Main
 ## to leave alone.
 func covers(point: Vector2) -> bool:
+	if _more != null and _more.covers(point):
+		return true
 	for control: Control in [_foot, _undo, _redo, _turn, _copy, _delete, _fit, _save, _share, notices_slot]:
 		if control != null and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
 			return true
@@ -600,6 +677,8 @@ func covers(point: Vector2) -> bool:
 ## four times).
 func _over_ui(point: Vector2) -> bool:
 	if _foot != null and _foot.get_global_rect().has_point(point):
+		return true
+	if _more != null and _more.covers(point):
 		return true
 	for control: Control in [_undo, _redo, _turn, _copy, _delete, _fit, _bin, _save, _share]:
 		if control != null and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
@@ -936,6 +1015,9 @@ func reset(frame_too: bool = false) -> void:
 	_chosen = ""
 	_tray_hand = ""
 	_dress_tiles()
+	# A sheet of more shut, and a part riding out of it let go of.
+	if _more != null and _more.is_open():
+		_more.close()
 	if own_hand:
 		_put_hand_away()
 	elif ghost and builder != null:
@@ -949,7 +1031,7 @@ func reset(frame_too: bool = false) -> void:
 ## before Full's ladder (Main).
 func has_moment() -> bool:
 	return not _chosen.is_empty() or _tray_dragging or _ghost_shown or _ghost_drag or _moving \
-		or _turning_view
+		or _turning_view or (_more != null and _more.is_open())
 
 
 ## A model with nothing on it yet and nothing done to it is a new sketch:
@@ -1256,6 +1338,11 @@ func _on_swatch(code: int) -> void:
 				_say(atr("Painted %s") % _colour_name(code))
 	_paint_swatches()
 	_dress_tiles()
+	if _more != null and _more.is_open():
+		if _more.kind == SimpleMore.COLOUR_SHEET:
+			_more.close()
+		else:
+			_more.recolour(code)
 
 
 func _on_group(n: int) -> void:
@@ -1263,6 +1350,9 @@ func _on_group(n: int) -> void:
 		return
 	_group = n
 	_rebuild()
+	# The sheet of more, up, shows the group's parts now.
+	if _more != null and _more.is_open() and _more.kind != SimpleMore.COLOUR_SHEET:
+		_more.show_kind(n)
 
 
 func _paint_swatches() -> void:
@@ -1358,6 +1448,8 @@ func _tile_input(event: InputEvent, tile: Control, part: String) -> void:
 		_tray_travel = maxf(_tray_travel, motion.global_position.distance_to(_tray_from))
 		if not _tray_dragging and _tray_travel > p(SLOP):
 			_tray_dragging = true
+			if _more != null and _more.is_open():
+				_more.close()
 			_pick([])
 			_take(part)
 		if _tray_dragging:
@@ -1404,6 +1496,8 @@ func tile_at(point: Vector2) -> Control:
 func _tap_tile(part: String) -> void:
 	counts["tapped"] += 1
 	_ghost_shown = false
+	if _more != null and _more.is_open():
+		_more.close()
 	_chosen = "" if _chosen == part else part
 	_dress_tiles()
 	if not _chosen.is_empty():
@@ -1749,6 +1843,13 @@ func run_key(command: String) -> bool:
 			delete_selected()
 		"duplicate":
 			copy_selected()
+		# Full's keys for finding a part (/) and a colour (Shift+C) open
+		# Simple's sheets of every part and every colour, their search in
+		# the keyboard's hands.
+		"search":
+			open_more(_group)
+		"find_colour":
+			open_more(SimpleMore.COLOUR_SHEET)
 		_:
 			return false
 	return true
@@ -1864,7 +1965,9 @@ func _lay_pill() -> void:
 		room.y - p(_tray_tall) - p(MARGIN + 4.0) - p(BIG) - p(8.0) - size_now.y)
 	if _pill.position != at:
 		_pill.position = at
-	var shown: bool = not words.is_empty()
+	# Under a sheet of more, which has its own line, none.
+	var shown: bool = not words.is_empty() and not (_more != null and _more.covers(_pill.get_global_rect()
+		.get_center()))
 	if _pill.visible != shown:
 		_pill.visible = shown
 
@@ -2172,7 +2275,7 @@ func _release(at: Vector2) -> void:
 func _colour_of(brick_id: int) -> void:
 	var world: BrickWorld = app.get("_world")
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
-	if brick != null and COLOURS.has(brick.color_code) and brick.color_code != _colour:
+	if brick != null and _row_colours.has(brick.color_code) and brick.color_code != _colour:
 		_colour = brick.color_code
 		(app.get("_builder") as Builder).held_color = _colour
 		_paint_swatches()
@@ -2368,6 +2471,11 @@ func controls_by_name() -> Dictionary:
 		out[tile.name] = tile
 	for swatch: Button in _swatches:
 		out[swatch.name] = swatch
+	for button: Button in [_more_parts, _more_colours]:
+		if button != null:
+			out[button.name] = button
+	if _more != null:
+		out.merge(_more.controls_by_name())
 	return out
 
 
@@ -2375,7 +2483,7 @@ func controls_by_name() -> Dictionary:
 ## pressed first if it is not the one showing.
 func tile_of(part: String) -> Control:
 	for n: int in GROUPS.size():
-		if (GROUPS[n][1] as Array).has(part) and n != _group:
+		if row_parts(n).has(part) and n != _group:
 			_on_group(n)
 	for tile: Control in _tiles:
 		if str(tile.get_meta("part")) == part:
@@ -2408,3 +2516,174 @@ func shown_group() -> int:
 func button(what: String) -> Button:
 	return {"undo": _undo, "redo": _redo, "turn": _turn, "copy": _copy, "delete": _delete,
 		"bin": _bin, "fit": _fit, "save": _save, "share": _share}.get(what)
+
+
+# -- more: every part, every colour (SimpleMore, SimpleTray) --------------------------
+
+
+## The parts the row of group [param group] shows: the ones taken from its
+## sheet first, newest first, then its own six, six in all.
+func row_parts(group: int) -> Array:
+	var library: PartLibrary = app.get("_library") if app != null else null
+	var taken: Array = []
+	for part: String in SimpleTray.parts():
+		var info: PartLibrary.PartInfo = library.parts.get(part) if library != null else null
+		if info != null and SimpleMore.kind_of(info) == group:
+			taken.append(part)
+	return SimpleTray.row(taken, GROUPS[group][1], (GROUPS[group][1] as Array).size())
+
+
+## The colours the row shows: the ones taken from the sheet first, then its
+## own twelve, twelve in all.
+func colour_row() -> Array:
+	var library: PartLibrary = app.get("_library") if app != null else null
+	var taken: Array = []
+	for code: int in SimpleTray.colours():
+		if library == null or library.colors.has(code):
+			taken.append(code)
+	return SimpleTray.row(taken, Array(COLOURS), COLOURS.size())
+
+
+## Why Simple will not put [param part] down, or "" when it will: a part
+## nothing under which takes a stud (the catalogue's sockets, as
+## Lbm.PartMesh.sockets has them: a Technic pin, a minifig torso, a sticker)
+## cannot stand upright on studs, and a bendy part is laid in Full's tool.
+## Shown in the sheet of more, dimmed, and said why when it is reached for:
+## Simple never changes what it does not handle.
+func refuses(part: String) -> String:
+	var library: PartLibrary = app.get("_library") if app != null else null
+	var info: PartLibrary.PartInfo = library.parts.get(part) if library != null else null
+	if info == null:
+		return ""
+	if FlexTool.lays_part(part) or Flex.kind_of_piece(part) != "" or Bands.is_piece_id(part):
+		return atr("Bendy parts are laid in Full")
+	if info.socket_count <= 0:
+		return atr("That part does not sit on studs: Full places it")
+	return ""
+
+
+## The sheet of every part of [param what] (a group), or every colour; shut
+## when it is up already. What waited in hand for a tap (a ghost) is let go
+## of; the tray's choice stays.
+func open_more(what: int) -> void:
+	if _more == null:
+		return
+	if _more.is_open() and _more.kind == what:
+		_more.close()
+		return
+	var builder: Builder = app.get("_builder")
+	if _ghost_shown and builder != null:
+		_ghost_shown = false
+		builder.hide_preview()
+	if what != SimpleMore.COLOUR_SHEET and what != _group:
+		_group = what
+		_rebuild()
+	counts["more_opened"] += 1
+	_more.open(what, _colour)
+	_dress_more()
+
+
+## A part tapped in the sheet: it joins its row, first, and is the tray's
+## choice there, lit, as a tap on its tile makes it; the sheet shut.
+func more_take(part: String) -> void:
+	SimpleTray.used_part(part)
+	PartShelf.used(part)
+	counts["from_more"] += 1
+	_more.close()
+	_group = _group_of(part)
+	_chosen = part
+	_rebuild()
+	_ghost_shown = false
+	_pick([])
+	_take(part)
+	var builder: Builder = app.get("_builder")
+	if builder != null:
+		builder.hide_preview()
+
+
+## A part lifted out of the sheet at [param at]: in hand and riding the
+## pointer, as one dragged out of the tray.
+func more_carry(part: String, at: Vector2) -> void:
+	_tray_part = part
+	_tray_from = at
+	_tray_travel = p(SLOP) + 1.0
+	_tray_dragging = true
+	_ghost_shown = false
+	_pick([])
+	_take(part)
+	_aim(_aimed(at, p(RAMP)))
+
+
+func more_carry_to(at: Vector2) -> void:
+	if _tray_dragging:
+		_aim(_aimed(at, p(RAMP)))
+
+
+## The part lifted out of the sheet let go of at [param at]: down where its
+## ghost is, as a tray drag's, and then in its row, first; put back over the
+## tray or off the plate. The sheet shut either way.
+func more_drop(at: Vector2) -> void:
+	var part: String = _tray_part
+	var dragging: bool = _tray_dragging
+	# Aimed while the part is still the tray's in hand: a mouse's aims where
+	# it points (_mouse_now).
+	var aimed: Vector2 = _aimed(at, p(RAMP))
+	_tray_part = ""
+	_tray_dragging = false
+	_more.close()
+	if not dragging or part.is_empty():
+		_put_hand_away()
+		return
+	_drop_from_tray(aimed, at, "more")
+	if (last_drop.get("put", []) as Array).is_empty():
+		return
+	SimpleTray.used_part(part)
+	PartShelf.used(part)
+	counts["from_more"] += 1
+	var group: int = _group_of(part)
+	if group != _group or not _row.has(part):
+		_group = group
+		_rebuild()
+
+
+## A colour tapped in the sheet: in hand, painting what is chosen as a
+## swatch does, and first in the row after.
+func more_colour(code: int) -> void:
+	SimpleTray.used_colour(code)
+	counts["from_more"] += 1
+	_more.close()
+	_on_swatch(code)
+	if not _row_colours.has(code) or _row_colours[0] != code:
+		_rebuild()
+
+
+func _group_of(part: String) -> int:
+	var library: PartLibrary = app.get("_library")
+	var info: PartLibrary.PartInfo = library.parts.get(part) if library != null else null
+	return SimpleMore.kind_of(info) if info != null else _group
+
+
+## The Mores lit while their sheet is up.
+func _dress_more() -> void:
+	var open: int = _more.kind if _more != null and _more.is_open() else -1
+	if _more_parts != null:
+		_dress_more_button(_more_parts, open == _group, p(12))
+	if _more_colours != null:
+		_dress_more_button(_more_colours, open == SimpleMore.COLOUR_SHEET, p(SWATCH * 0.5))
+
+
+func _dress_more_button(button: Button, lit: bool, radius: float) -> void:
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var face := StyleBoxFlat.new()
+		face.bg_color = Color(0.2, 0.3, 0.46, 1.0) if lit else Color(1, 1, 1, 0.06 if state.begins_with("hover") \
+			else 0.03)
+		face.set_corner_radius_all(ceili(radius))
+		face.border_color = LIT if lit else Color(1, 1, 1, 0.16)
+		face.set_border_width_all(ceili(p(2)) if lit else 1)
+		face.set_content_margin_all(p(4))
+		button.add_theme_stylebox_override(state, face)
+
+
+## The sheet of more, for a check.
+func more() -> SimpleMore:
+	return _more

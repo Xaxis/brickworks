@@ -1888,17 +1888,21 @@ func _trial_motors_loose(input: Dictionary, library: PartLibrary) -> String:
 	for brick: BrickWorld.Brick in stage.bricks():
 		part_ids[brick.part_id] = true
 	var shaped: Array = part_ids.keys()
+	# A version of the library for the worker (PartLibrary.begin_reading).
+	var reading: PartLibrary = library.begin_reading()
+	stage.library = reading
 	var bodies: Variant = await WorkerTasks.awaited(func() -> Variant:
-		Exact.shapes_for(library, shaped)
+		Exact.shapes_for(reading, shaped)
 		var covers := Builder.new()
 		var lattice := BrickLattice.new()
 		lattice.keeps_columns = false
 		for brick: BrickWorld.Brick in stage.bricks():
-			var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id)
+			var mesh: Lbm.PartMesh = reading.mesh_for(brick.part_id)
 			if mesh != null:
 				lattice.occupy_boxes(brick.id, covers.boxes_for(mesh, brick.transform))
 		covers.free()
-		return Bodies.read(stage, library, lattice, {}, {}), "read a design's joints", library)
+		return Bodies.read(stage, reading, lattice, {}, {}), "read a design's joints", reading)
+	stage.library = library
 	var loose := PackedStringArray()
 	if bodies is Bodies:
 		for id: Variant in Simulation.motors_in(stage.bricks(), library):
@@ -3872,9 +3876,12 @@ func _hinge_reading(grabbing: GrabDrag, asked: String, sense: bool) -> Dictionar
 	for one: BrickWorld.Brick in world.bricks():
 		shaped[one.part_id] = true
 	grabbing._session_moving = true
+	# A version of the library for the worker, bound to its thread: the
+	# GrabDrag reads it there (PartLibrary.here).
+	var parts: PartLibrary = library.begin_reading()
 	var reading: Dictionary = await WorkerTasks.awaited(func() -> Variant:
-		Exact.shapes_for(library, shaped.keys())
-		return _hinge_read(grabbing, number, sense, world), "read a hinge's halves", library)
+		Exact.shapes_for(parts, shaped.keys())
+		return _hinge_read(grabbing, number, sense, world), "read a hinge's halves", parts)
 	grabbing._session_moving = false
 	return reading
 
