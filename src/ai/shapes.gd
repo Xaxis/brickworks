@@ -3909,7 +3909,10 @@ class Plan extends RefCounted:
 					var was: Vector3i = count.get(c, Vector3i.ZERO)
 					count[c] = was + Vector3i(1, 1 if covered.has(p) else 0,
 						1 if not covered.has(p) and not returned.has(p) else 0)
-				var holed: Dictionary = _holed_cubes(shell, shell.get("seen_at", covered), returned)
+				var seen_back: Dictionary = returned.duplicate()
+				for plate: Variant in _unheld_back(shell, returned):
+					seen_back.erase(plate)
+				var holed: Dictionary = _holed_cubes(shell, shell.get("seen_at", covered), seen_back)
 				var kept: Array = []
 				for c: Vector3i in shell["cubes"]:
 					var n: Vector3i = count.get(c, Vector3i.ZERO)
@@ -4003,6 +4006,29 @@ class Plan extends RefCounted:
 			taken.erase(plate)
 			shelled.erase(plate)
 			given_back[plate] = true
+
+	## The plates of [param returned] ([method _returned]) the core cannot hold
+	## once given back: under a plate the shell keeps, so laid a tile
+	## (under_shell), with nothing of the core under it. Nothing joins a tile
+	## so, and it is cut off after (cut_off): a hole in the face, as if the
+	## shell had left it open, and judged one (_holed_cubes). A toy car's
+	## front corners, the bottom row of its bumper's turned side, were given
+	## back so as a 2 x 2 tile each and came out holes. Counted only so, not
+	## in the fifth of its plates a cube may leave (CUBE_HOLES): counted there
+	## too they changed the lay of twelve models of fourteen, and left
+	## Smithsonian-2 a joint past its load (round twenty-nine).
+	func _unheld_back(shell: Dictionary, returned: Dictionary) -> Array:
+		var out: Array = []
+		var mine: Dictionary = shell["cells"]
+		for plate: Variant in returned:
+			var p: Vector3i = plate
+			var over := p + Vector3i(0, 1, 0)
+			var below := p - Vector3i(0, 1, 0)
+			if p.y < 1 or not mine.has(over) or returned.has(over):
+				continue
+			if at(Vector2i(p.x, p.z), below.y) < 0 or (shelled.has(below) and not returned.has(below)):
+				out.append(p)
+		return out
 
 	## The plates [method _give_back] gives back to the core: in a row of a
 	## lane where no part of the shell is.
