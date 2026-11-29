@@ -1518,19 +1518,6 @@ vec3 near_light(vec3 at) {
 	return scene.near_colour.rgb * reference * reference / d2 * beam;
 }
 
-// One of a lean catcher's ways (photoreal39), kept in place of the one kept so
-// far by its share of the light offered (c of offered): the way kept at the
-// end was picked by its share of the whole, so its shadow alone is, on
-// average, the share of the light the model lets through. far 0: a light
-// that casts no shadow.
-void lean_offer(float c, vec3 l, float far, inout float offered, inout vec3 way, inout float reach) {
-	offered += c;
-	if (rand() * offered < c) {
-		way = l;
-		reach = far;
-	}
-}
-
 // How much of the light that would reach a point of the sweep the model
 // lets through (photoreal2's shadow catcher): 1 in the open, less in the
 // model's shadow, tinted under clear parts. Each light once, and the sky
@@ -1538,18 +1525,9 @@ void lean_offer(float c, vec3 l, float far, inout float offered, inout vec3 way,
 // a grain in the shadow a judge named), each weighed by the
 // light it brings (the balance heuristic over the two picks), so a soft
 // overhead panel's shadow is as soft as the panel is large.
-//
-// lean (photoreal39): the paper a clear face mirrors, by one shadow ray. Every
-// way is counted open and offered to lean_offer(), and the one it keeps is
-// traced with the sky's last pick, through that pick's own through_masked() (a
-// call is copied whole into the page's tracer, and into its compile). Tracing
-// every way for each mirrored sample made Best's car 1.25-1.4 times as long.
-vec3 shadow_on(vec3 at, vec3 n, bool lean) {
+vec3 shadow_on(vec3 at, vec3 n) {
 	vec3 kept = vec3(0.0);
 	float all = 0.0;
-	float offered = 0.0;
-	vec3 lean_way = n;
-	float lean_far = 0.0;
 	int lights = int(scene.look.y);
 	for (int i = 0; i < lights; i++) {
 		Light light = scene.lights[i];
@@ -1558,12 +1536,8 @@ vec3 shadow_on(vec3 at, vec3 n, bool lean) {
 		if (c <= 0.0) {
 			continue;
 		}
-		if (lean) {
-			lean_offer(c, l, light.colour.w > 0.5 ? 1e7 : 0.0, offered, lean_way, lean_far);
-		}
 		all += c;
-		kept += c * (lean ? vec3(1.0)
-			: (light.colour.w > 0.5 ? through_masked(at, l, 1e7, MASK_SOLID) : vec3(1.0)));
+		kept += c * (light.colour.w > 0.5 ? through_masked(at, l, 1e7, MASK_SOLID) : vec3(1.0));
 	}
 	if (scene.near_colour.w > 0.0) {
 		float far;
@@ -1572,11 +1546,8 @@ vec3 shadow_on(vec3 at, vec3 n, bool lean) {
 		vec3 l = in_cone(toward, half_angle, rand2());
 		float c = max(dot(n, l), 0.0) * luminance(near_light(at));
 		if (c > 0.0) {
-			if (lean) {
-				lean_offer(c, l, far, offered, lean_way, lean_far);
-			}
 			all += c;
-			kept += c * (lean ? vec3(1.0) : through_masked(at, l, far, MASK_SOLID));
+			kept += c * through_masked(at, l, far, MASK_SOLID);
 		}
 	}
 	for (int k = 0; k < 4; k++) {
@@ -1599,16 +1570,8 @@ vec3 shadow_on(vec3 at, vec3 n, bool lean) {
 		float first = tent() ? tent_own_pdf(l)
 			: (scene.sky.w > 0.5 ? place_pdf(l) : facing / PI);
 		float c = luminance(sky_light(l)) * facing / max(first + facing / PI, 1e-6);
-		if (lean) {
-			lean_offer(c, l, 1e7, offered, lean_way, lean_far);
-		}
-		vec3 let = lean && (k < 3 || lean_far <= 0.0) ? vec3(1.0)
-			: through_masked(at, lean ? lean_way : l, lean ? lean_far : 1e7, MASK_SOLID);
 		all += c;
-		kept += c * (lean ? vec3(1.0) : let);
-		if (lean && k == 3) {
-			kept *= let;
-		}
+		kept += c * through_masked(at, l, 1e7, MASK_SOLID);
 	}
 	return all > 0.0 ? kept / all : vec3(1.0);
 }
@@ -1730,14 +1693,10 @@ vec3 fill_tint() {
 // walls moved the shade 1 b* (photoreal9), and tinting the whole of the
 // tent's light against its key moved it no more: most of what lights the
 // open floor lights the shade too, and their ratio kept the colour.
-// lean: as shadow_on's (photoreal39).
-vec3 shadow_marked(vec3 at, vec3 n, vec3 relief, bool lean) {
+vec3 shadow_marked(vec3 at, vec3 n, vec3 relief) {
 	vec3 kept = vec3(0.0);
 	vec3 seen = vec3(0.0);
 	float all = 0.0;
-	float offered = 0.0;
-	vec3 lean_way = n;
-	float lean_far = 0.0;
 	int lights = int(scene.look.y);
 	for (int i = 0; i < lights; i++) {
 		Light light = scene.lights[i];
@@ -1747,11 +1706,7 @@ vec3 shadow_marked(vec3 at, vec3 n, vec3 relief, bool lean) {
 		if (c <= 0.0) {
 			continue;
 		}
-		if (lean) {
-			lean_offer(c, l, light.colour.w > 0.5 ? 1e7 : 0.0, offered, lean_way, lean_far);
-		}
-		vec3 let = lean ? vec3(1.0)
-			: (light.colour.w > 0.5 ? through_masked(at, l, 1e7, MASK_SOLID) : vec3(1.0));
+		vec3 let = light.colour.w > 0.5 ? through_masked(at, l, 1e7, MASK_SOLID) : vec3(1.0);
 		all += c;
 		seen += c * let;
 		kept += c * max(dot(relief, l), 0.0) / facing * let;
@@ -1764,10 +1719,7 @@ vec3 shadow_marked(vec3 at, vec3 n, vec3 relief, bool lean) {
 		float facing = max(dot(n, l), 0.0);
 		float c = facing * luminance(near_light(at));
 		if (c > 0.0) {
-			if (lean) {
-				lean_offer(c, l, far, offered, lean_way, lean_far);
-			}
-			vec3 let = lean ? vec3(1.0) : through_masked(at, l, far, MASK_SOLID);
+			vec3 let = through_masked(at, l, far, MASK_SOLID);
 			all += c;
 			seen += c * let;
 			kept += c * max(dot(relief, l), 0.0) / facing * let;
@@ -1780,10 +1732,7 @@ vec3 shadow_marked(vec3 at, vec3 n, vec3 relief, bool lean) {
 		float pdf = source_pdf(l);
 		float c = pdf > 0.0 ? luminance(source_light(l)) * facing / pdf : 0.0;
 		if (c > 0.0) {
-			if (lean) {
-				lean_offer(c, l, 1e7, offered, lean_way, lean_far);
-			}
-			vec3 let = lean ? vec3(1.0) : through_masked(at, l, 1e7, MASK_SOLID);
+			vec3 let = through_masked(at, l, 1e7, MASK_SOLID);
 			all += c;
 			seen += c * let;
 			kept += c * max(dot(relief, l), 0.0) / facing * let;
@@ -1808,19 +1757,10 @@ vec3 shadow_marked(vec3 at, vec3 n, vec3 relief, bool lean) {
 		float first = tent() ? tent_own_pdf(l)
 			: (scene.sky.w > 0.5 ? place_pdf(l) : facing / PI);
 		float c = luminance(sky_light(l)) * facing / max(first + facing / PI, 1e-6);
-		if (lean) {
-			lean_offer(c, l, 1e7, offered, lean_way, lean_far);
-		}
-		vec3 let = lean && (k < 3 || lean_far <= 0.0) ? vec3(1.0)
-			: through_masked(at, lean ? lean_way : l, lean ? lean_far : 1e7, MASK_SOLID);
-		vec3 own_let = lean ? vec3(1.0) : let;
+		vec3 let = through_masked(at, l, 1e7, MASK_SOLID);
 		all += c;
-		seen += c * own_let;
-		kept += c * max(dot(relief, l), 0.0) / facing * own_let;
-		if (lean && k == 3) {
-			seen *= let;
-			kept *= let;
-		}
+		seen += c * let;
+		kept += c * max(dot(relief, l), 0.0) / facing * let;
 	}
 	if (all <= 0.0) {
 		return vec3(1.0);
@@ -2072,18 +2012,12 @@ vec3 floor_sky(vec3 way) {
 
 // How much of an open sweep's light a point of it keeps (shadow_marked's ratio,
 // rgb), with the light the parts send down added: a way blocked by a part
-// brings that part's own light towards the floor. lean: as shadow_on's
-// (photoreal39), and the parts' light down left out: a mirrored floor shows
-// the paper's own light and its shadow, and finding the part over it was a
-// second copy of direct() for each mirrored sample.
-vec3 floor_kept(vec3 at, vec3 n, float amount, bool lean) {
+// brings that part's own light towards the floor.
+vec3 floor_kept(vec3 at, vec3 n, float amount) {
 	vec3 kept = vec3(0.0);
 	vec3 seen = vec3(0.0);
 	vec3 bounced = vec3(0.0);
 	float all = 0.0;
-	float offered = 0.0;
-	vec3 lean_way = n;
-	float lean_far = 0.0;
 	int lights = int(scene.look.y);
 	// The tent's key on the floor at scene.photo.w of its light (photoreal26).
 	float key_share = tent() ? scene.photo.w : 1.0;
@@ -2094,11 +2028,7 @@ vec3 floor_kept(vec3 at, vec3 n, float amount, bool lean) {
 		if (c <= 0.0) {
 			continue;
 		}
-		if (lean) {
-			lean_offer(c, l, light.colour.w > 0.5 ? 1e7 : 0.0, offered, lean_way, lean_far);
-		}
-		vec3 let = lean ? vec3(1.0)
-			: (light.colour.w > 0.5 ? through_masked(at, l, 1e7, MASK_SOLID) : vec3(1.0));
+		vec3 let = light.colour.w > 0.5 ? through_masked(at, l, 1e7, MASK_SOLID) : vec3(1.0);
 		all += c;
 		kept += c * let;
 	}
@@ -2109,10 +2039,7 @@ vec3 floor_kept(vec3 at, vec3 n, float amount, bool lean) {
 		vec3 l = in_cone(toward, half_angle, rand2());
 		float c = max(dot(n, l), 0.0) * luminance(near_light(at));
 		if (c > 0.0) {
-			if (lean) {
-				lean_offer(c, l, far, offered, lean_way, lean_far);
-			}
-			vec3 let = lean ? vec3(1.0) : through_masked(at, l, far, MASK_SOLID);
+			vec3 let = through_masked(at, l, far, MASK_SOLID);
 			all += c;
 			kept += c * let;
 		}
@@ -2136,19 +2063,9 @@ vec3 floor_kept(vec3 at, vec3 n, float amount, bool lean) {
 		float first = tent() ? tent_own_pdf(l)
 			: (scene.sky.w > 0.5 ? place_pdf(l) : facing / PI);
 		float c = luminance(floor_sky(l)) * facing / max(first + facing / PI, 1e-6);
-		if (lean) {
-			lean_offer(c, l, 1e7, offered, lean_way, lean_far);
-		}
-		vec3 let = lean && (k < 3 || lean_far <= 0.0) ? vec3(1.0)
-			: through_masked(at, lean ? lean_way : l, lean ? lean_far : 1e7, MASK_SOLID);
+		vec3 let = through_masked(at, l, 1e7, MASK_SOLID);
 		all += c;
-		kept += c * (lean ? vec3(1.0) : let);
-		if (lean) {
-			if (k == 3) {
-				kept *= let;
-			}
-			continue;
-		}
+		kept += c * let;
 		if (k % 2 == 1 && max(let.r, max(let.g, let.b)) <= 0.0
 				&& trace(at, l, 1e7, MASK_SOLID, gl_RayFlagsOpaqueEXT)) {
 			// The part there, lit as the eye would see it from the floor: its
@@ -2212,6 +2129,12 @@ void main() {
 		vec3 radiance = vec3(0.0);
 		vec3 carried = vec3(1.0);
 		float covered = 0.0;
+		// Where this sample stands among its pixel's for taking the paper a
+		// clear face mirrors (photoreal39, below): spread evenly over them, so
+		// the share that takes it is the face's own to within a sample.
+		float paper_pick = fract(float(sample_index) * 0.618034
+			+ float(pcg(uint(pixel.y) * 40503u ^ pcg(uint(pixel.x) * 15485863u + pass.seed)) >> 8)
+			* (1.0 / 16777216.0));
 		// How the path left its last surface: the chance of that bounce,
 		// the way it left by and that surface's facing, for weighing the
 		// sky it finds; and whether it has gone only straight on from the
@@ -2344,11 +2267,6 @@ void main() {
 					: luminance(surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric).albedo)));
 			}
 #endif
-			// Whether the shadow catcher below draws the paper a clear face
-			// mirrors (photoreal39), and the light that brings the eye from it;
-			// the eye's own paper otherwise, at the path's.
-			bool mirrors_paper = false;
-			vec3 paper_weight = carried;
 			if (thing.info.y == KIND_GLASS) {
 				// Thin glass: what it reflects of the sky added at once, by a
 				// ray of its own, and the path goes on through it, tinted.
@@ -2360,36 +2278,44 @@ void main() {
 				// overwrites the payload with whatever it meets (photoreal33: the
 				// scratches below were read at that part's place, not the glass's).
 				vec3 glass_local = hit.local;
-				vec3 paper_at = vec3(0.0);
-				vec3 paper_ng = vec3(0.0, 1.0, 0.0);
-				vec3 paper_n = paper_ng;
+				// How much more the path going on through carries, for the
+				// samples that took the paper it mirrors instead (below).
+				float through = 1.0;
 				if (!inside && !trace(at + ng * 0.02, mirrored, 1e7, lit_mask(mirrored),
 						gl_RayFlagsOpaqueEXT)) {
 					radiance += carried * f * lit_from(mirrored);
-				} else if (!inside && scene.look.w > 0.5
+				} else if (straight && !inside && scene.look.w > 0.5
 						&& instances[hit.instance].info.y == KIND_SWEEP) {
 					// The backdrop's paper, mirrored. In the set photographs what
 					// is behind a windscreen or a canopy lies under a veil: its
 					// darkest is 0.21 to 0.43 lighter (Oklab L) than a black part
 					// in the open, the white paper mirrored in the glass. Where the
 					// mirrored way met the paper the face mirrored nothing, so a
-					// cockpit was as dark as a tyre. The paper is drawn as the eye
-					// sees it, its shadows and all, by the shadow catcher's own
-					// code below, once this face's path is on its way (photoreal38:
-					// a second copy of the catcher and the lights in the shader
-					// made Best a quarter slower and the page's first compile two
-					// and a half times as long; without the model's shadow on the
-					// paper a windscreen's foot showed a light wedge). Every outer
-					// face, not the eye's first alone: the inner faces of a clear
-					// brick seen through its own wall stayed dark against the paper
-					// its outer faces mirror, and the judge marked trans_round_1x1
-					// down for it. A mirrored part still mirrors nothing.
-					mirrors_paper = true;
-					paper_weight = carried * f;
-					paper_at = at + ng * 0.02 + mirrored * hit.t;
-					paper_ng = dot(hit.geometric, mirrored) > 0.0 ? -hit.geometric : hit.geometric;
-					paper_n = dot(hit.normal, paper_ng) < 0.0 ? -hit.normal : hit.normal;
+					// cockpit was as dark as a tyre. A share of the samples as
+					// large as the face's reflectance turn down the mirrored way
+					// instead of going on through, and the eye's own shadow
+					// catcher draws the paper they find, its shadows and all, as
+					// it draws the paper seen straight on; the rest go on through,
+					// weighed up by as much. Drawn here at once, from the catcher's
+					// own estimators beside the path going on, the paper cost the
+					// card twice the registers it spilled and Best a third longer
+					// (photoreal39; photoreal38: a second copy of the catcher made
+					// it a quarter slower and the page's first compile two and a
+					// half times as long). The eye's paths alone, at every outer
+					// face: with the eye's first face alone, a clear brick's inner
+					// faces seen through its own wall stayed dark against the paper
+					// its outer faces mirror. A mirrored part still mirrors nothing.
+					float share = min(f, 0.9);
+					if (paper_pick < share) {
+						carried *= f / share;
+						from = at + ng * 0.02;
+						way = mirrored;
+						continue;
+					}
+					through = 1.0 / (1.0 - share);
+					paper_pick = (paper_pick - share) / (1.0 - share);
 				}
+				carried *= through;
 				if (scene.look.x > 0.5 && !inside && scene.wear.x > 0.0) {
 					// A handled clear part (photoreal4): fine scratches in its skin
 					// scatter some of the light that falls on it, each part's
@@ -2454,49 +2380,37 @@ void main() {
 				// against this way. Marked sharp here, it was added again at full
 				// weight, and what stands under a windscreen or behind a clear
 				// part was lit by the sky and the tent nearly twice.
-				if (!mirrors_paper) {
-					continue;
-				}
-				// The paper it mirrors, where the catcher reads it.
-				at = paper_at;
-				ng = paper_ng;
-				n = paper_n;
-#ifdef MARKS
-				table_n = paper_n;
-				on_table = scene.stage.x > 0.5;
-#endif
-			} else {
-#ifdef PHOTO
-				// The mirrored way has found the model: lit as any bounce is.
-				floor_mirror = false;
-#endif
-				if ((!straight || scene.stage.w > 0.5) && thing.info.y == KIND_SWEEP && scene.look.x > 0.5
-						&& (scene.sky.w > 0.5 || scene.stage.w > 0.5) && at.y - scene.sweep_origin.y > 2.0) {
-					// In a photographed place the backdrop is a table, not a
-					// studio's paper (photoreal3): what the model mirrors and
-					// what lights it from past the table's edge is the room. The
-					// sweep's rise behind the model hid it, and a black brick's
-					// top mirrored grey paper where a photograph's mirrors the
-					// window, ΔE2000 39 against it.
-					from = at + way * 0.05;
-					continue;
-				}
-				if (straight && thing.info.y != KIND_SWEEP) {
-					covered = 1.0;
-				}
-				if (straight && thing.info.y == KIND_SWEEP && scene.look.w < -0.5 && ng.y < 0.98) {
-					// The white card (StudioRender._meter_card) is the floor where
-					// the model stands: the sweep's rise behind it, lit less, is
-					// left black, or a low camera metered the wall and drew the
-					// model twice as light as the card.
-					break;
-				}
+				continue;
 			}
-			if (mirrors_paper || (straight && thing.info.y == KIND_SWEEP && scene.look.w > 0.5)) {
+#ifdef PHOTO
+			// The mirrored way has found the model: lit as any bounce is.
+			floor_mirror = false;
+#endif
+			if ((!straight || scene.stage.w > 0.5) && thing.info.y == KIND_SWEEP && scene.look.x > 0.5
+					&& (scene.sky.w > 0.5 || scene.stage.w > 0.5) && at.y - scene.sweep_origin.y > 2.0) {
+				// In a photographed place the backdrop is a table, not a
+				// studio's paper (photoreal3): what the model mirrors and
+				// what lights it from past the table's edge is the room. The
+				// sweep's rise behind the model hid it, and a black brick's
+				// top mirrored grey paper where a photograph's mirrors the
+				// window, ΔE2000 39 against it.
+				from = at + way * 0.05;
+				continue;
+			}
+			if (straight && thing.info.y != KIND_SWEEP) {
+				covered = 1.0;
+			}
+			if (straight && thing.info.y == KIND_SWEEP && scene.look.w < -0.5 && ng.y < 0.98) {
+				// The white card (StudioRender._meter_card) is the floor where
+				// the model stands: the sweep's rise behind it, lit less, is
+				// left black, or a low camera metered the wall and drew the
+				// model twice as light as the card.
+				break;
+			}
+			if (straight && thing.info.y == KIND_SWEEP && scene.look.w > 0.5) {
 				// The shadow catcher: the backdrop as the eye sees it, at its
 				// colour (falling away as the sweep's paper does), darker only
-				// where the model keeps light from it; seen straight on, or in
-				// a clear face, whose path then goes on through it.
+				// where the model keeps light from it.
 				vec3 flat_at = at - scene.sweep_origin.xyz;
 				float along = length(flat_at.xz) + max(flat_at.y, 0.0);
 				float lit = 1.0 - scene.sweep.y * smoothstep(scene.sweep.z, scene.sweep.w, along);
@@ -2507,12 +2421,7 @@ void main() {
 					// glossy, the model mirrored in it.
 					float amount = scene.photo.x;
 					vec3 open = scene.background.rgb * lit * lit * table_paper(at, scene.wear.z) * table_falloff(at);
-					vec3 shown = open * min(floor_kept(at + ng * 0.02, n, amount, mirrors_paper)
-						* floor_over(amount), vec3(1.0));
-					if (mirrors_paper) {
-						radiance += paper_weight * shown;
-						continue;
-					}
+					vec3 shown = open * min(floor_kept(at + ng * 0.02, n, amount) * floor_over(amount), vec3(1.0));
 					vec3 h = ggx_normal(n, v, scene.photo_gloss.y * scene.photo_gloss.y, rand2());
 					vec3 mirrored = reflect(way, h);
 					float f = schlick(vec3(scene.photo_gloss.x), max(dot(v, h), 0.0)).x * amount;
@@ -2534,15 +2443,12 @@ void main() {
 #ifdef MARKS
 				// The table's relief, its light falling off across it, and its
 				// shade's colour (photoreal10).
-				radiance += paper_weight * scene.background.rgb * lit * lit * table_paper(at, scene.wear.z)
-					* table_falloff(at) * shadow_marked(at + ng * 0.02, n, table_n, mirrors_paper);
+				radiance += carried * scene.background.rgb * lit * lit * table_paper(at, scene.wear.z)
+					* table_falloff(at) * shadow_marked(at + ng * 0.02, n, table_n);
 #else
-				radiance += paper_weight * scene.background.rgb * lit * lit * paper(at, scene.wear.z)
-					* shadow_on(at + ng * 0.02, n, mirrors_paper);
+				radiance += carried * scene.background.rgb * lit * lit * paper(at, scene.wear.z)
+					* shadow_on(at + ng * 0.02, n);
 #endif
-				if (mirrors_paper) {
-					continue;
-				}
 				break;
 			}
 			Surface s = surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric);
