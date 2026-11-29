@@ -2989,6 +2989,14 @@
       "tests": []
     },
     {
+      "id": "cli:phonechrome probe",
+      "kind": "cli",
+      "entry": "src/dev/phonechrome_probe.gd",
+      "reach": "tools/probe.sh phonechrome_probe   (windowed, 390x664 by its header, by finger; PROBE_SIZE=820x1180 with --tablet, PROBE_SIZE=1280x800 with --desktop for pictures only; --pictures=DIR; --only=notices,find,show_all,recent,house,walls)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:phonefingers probe",
       "kind": "cli",
       "entry": "src/dev/phonefingers_probe.gd",
@@ -6841,6 +6849,14 @@
       "entry": "web/phone-warn.js",
       "reach": "<deployment>/m/<id> or /library/set/<n> on a phone (touch only, shorter side under 600 px): Build it, Open in Brickworks or the 3D view's way into the studio, on a model past phone_parts (/api/plans?op=phone, set in /admin#switches Phones), asks \"About N parts: on a phone this may close the tab\" first; Not now or Escape stays, Open it anyway goes on; the picture's 3D view, a computer, a tablet and a smaller model are never asked (web/model-page.js loads it); preview check [phonewarn]",
       "area": "web",
+      "tests": []
+    },
+    {
+      "id": "ui:a phone's chrome gives the model the screen",
+      "kind": "ui",
+      "entry": "src/main.gd",
+      "reach": "on a phone or a tablet: the notices over the model are one row of chips said whole (one line, else two, else one 'N notices' chip that opens them; Main._lay_chips, Phone.fold_words), the strip 48 points or less; More's first rows begin Save, Find a command, Open recent (PhoneShell.QUICK, _show_recent); 'Show everything \u00b7 N hidden' over the model while parts are hidden, a tap shows them and puts an open sheet away (PhoneShell._show_all)  (tools/probe.sh phonechrome_probe)",
+      "area": "building",
       "tests": []
     },
     {

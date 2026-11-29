@@ -178,9 +178,26 @@ var _came_lit_ms: int = -1
 ## studio is open, so one written meanwhile shows within a minute (partpins'
 ## gap, docs/PLAN.md row 1).
 const PINS_EVERY := 30.0
-var _offer: HBoxContainer
+## Its words and its × in a row; on touch that row in one bordered chip.
+var _offer: Container
 var _offer_show: Button
 var _offer_close: Button
+## On touch, the notices that are one line each (the offer above, the
+## challenge's line) side by side in one row of the strip over the model
+## (phonechrome, [method _lay_chips]): stacked, they took 95 of an
+## iPhone's 664 points, and the challenge's was cut to "Microscale · …".
+## [member _chips] holds the row and the chip that stands for them all
+## where even two lines each leave no room.
+var _chips: VBoxContainer
+var _chips_row: BoxContainer
+var _chips_count: Button
+## Whether the count's chip is opened, its notices under it.
+var _chips_open: bool = false
+## What the row was laid out for last: laid out again only when it changes.
+var _chips_key: Array = []
+## How the row was laid out: "row" (each in full in one row), "count" or "".
+var _chips_how: String = ""
+var _chips_lines: int = 0
 ## A model shared by link (api/share.js). [member _viewing] is the link's id
 ## when this run is its read-only viewer (/app?view=<id>, as --view=<id>):
 ## no sign-in, nothing that edits, nothing written (_enter_view).
@@ -1201,6 +1218,8 @@ func _tell_page() -> void:
 		# all (tools/web/noai_flow.mjs), and the first visit's line offering it.
 		"assistant": _shell.assistant_shown if _shell != null else false,
 		"offer": _offer != null and _offer.visible,
+		# On touch, the notices' row of chips (phonechrome).
+		"chips": chips_state(),
 		# The studio's first screen (tools/web/studiostart_flow.mjs): what it
 		# shows, and when it held three real things after the studio was up.
 		"studio_start": _start_state(),
@@ -1680,6 +1699,8 @@ func _page_controls() -> Dictionary:
 	if _offer != null and _offer.visible:
 		named["offer_show"] = _offer_show
 		named["offer_close"] = _offer_close
+	if _chips_count != null and _chips_count.is_visible_in_tree():
+		named["notices_count"] = _chips_count
 	# Sharing: the owner's panel, the viewer's bar, and the two things the
 	# viewer opens — the timeline and the parts list.
 	if _share_panel_made != null:
@@ -3547,7 +3568,15 @@ func _make_challenge_line() -> void:
 	if _phone != null:
 		_challenge_line.set("for_a_finger", _for_a_finger)
 	_challenge_line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_notices.get_child(0).add_child(_challenge_line)
+	if _chips_row != null:
+		# On touch a chip of the row (_lay_chips), its words never cut.
+		_challenge_line.set("lines", 1)
+		_challenge_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_chips_row.add_child(_challenge_line)
+		_challenge_line.visibility_changed.connect(_lay_chips_soon)
+		_challenge_line.connect(&"words_changed", _lay_chips_soon)
+	else:
+		_notices.get_child(0).add_child(_challenge_line)
 	if _share_panel_made != null:
 		_share_panel_made.set("challenge_line", _challenge_line)
 	_challenge_line.call("ask")
@@ -9811,33 +9840,19 @@ func set_assistant(on: bool) -> void:
 ## came for the assistant or the connector reaches it in one step, and the
 ## × closes it for someone who did not.
 func _offer_assistant(notes: Control) -> void:
-	_offer = HBoxContainer.new()
-	_offer.alignment = BoxContainer.ALIGNMENT_CENTER
-	_offer.add_theme_constant_override("separation", 8)
-	_offer.visible = false
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_offer_show = Button.new()
 	_offer_show.text = "Show the assistant"
 	_offer_show.focus_mode = Control.FOCUS_NONE
 	_offer_show.add_theme_font_size_override("font_size", 12)
 	_offer_show.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	# Drawn as a button: the engine's own on this strip read as a label.
-	for state: String in ["normal", "hover", "pressed"]:
-		var face := StyleBoxFlat.new()
-		face.bg_color = Color(Look.ACCENT, {"normal": 0.16, "hover": 0.3, "pressed": 0.4}[state])
-		face.border_color = Color(Look.ACCENT, 0.7)
-		face.set_border_width_all(1)
-		face.set_corner_radius_all(4)
-		face.content_margin_left = 12
-		face.content_margin_right = 12
-		face.content_margin_top = 2
-		face.content_margin_bottom = 3
-		_offer_show.add_theme_stylebox_override(state, face)
 	# Shown, as it says: where the columns are drawers (a phone), turning it
 	# on leaves its drawer folded, and the button did nothing to be seen.
 	_offer_show.pressed.connect(func() -> void:
 		set_assistant(true)
 		_chat_dock.set_open(true))
-	_offer.add_child(_offer_show)
+	row.add_child(_offer_show)
 	_offer_close = Button.new()
 	_offer_close.text = "×"
 	_offer_close.flat = true
@@ -9845,8 +9860,49 @@ func _offer_assistant(notes: Control) -> void:
 	_offer_close.focus_mode = Control.FOCUS_NONE
 	_offer_close.add_theme_font_size_override("font_size", 14)
 	_offer_close.pressed.connect(func() -> void: _offer.visible = false)
-	_offer.add_child(_offer_close)
-	notes.add_child(_offer)
+	row.add_child(_offer_close)
+	if _phone == null:
+		# Drawn as a button: the engine's own on this strip read as a label.
+		for state: String in ["normal", "hover", "pressed"]:
+			var face := StyleBoxFlat.new()
+			face.bg_color = Color(Look.ACCENT, {"normal": 0.16, "hover": 0.3, "pressed": 0.4}[state])
+			face.border_color = Color(Look.ACCENT, 0.7)
+			face.set_border_width_all(1)
+			face.set_corner_radius_all(4)
+			face.content_margin_left = 12
+			face.content_margin_right = 12
+			face.content_margin_top = 2
+			face.content_margin_bottom = 3
+			_offer_show.add_theme_stylebox_override(state, face)
+		row.add_theme_constant_override("separation", 8)
+		_offer = row
+		_offer.visible = false
+		notes.add_child(_offer)
+	else:
+		# On touch one chip, its border round its words and its ×, as the
+		# challenge's line holds its own: a border round the words alone
+		# left the × outside it, loose beside the next chip (the lead's look
+		# at 390, phonechrome after2). Fingertip tall, as that line is.
+		var chip := PanelContainer.new()
+		var face := StyleBoxFlat.new()
+		face.bg_color = Color(Look.ACCENT, 0.16)
+		face.border_color = Color(Look.ACCENT, 0.7)
+		face.set_border_width_all(1)
+		face.set_corner_radius_all(8)
+		face.content_margin_left = 6
+		face.content_margin_right = 6
+		face.content_margin_top = 0
+		face.content_margin_bottom = 0
+		chip.add_theme_stylebox_override("panel", face)
+		_offer_show.flat = true
+		row.add_theme_constant_override("separation", 4)
+		chip.add_child(row)
+		_offer = chip
+		_offer.visible = false
+		_make_chips(notes)
+		_chips_row.add_child(_offer)
+		_offer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_offer.visibility_changed.connect(_lay_chips_soon)
 	var first_visit: bool = str(ShellPrefs.value("assistant")).is_empty() \
 		and not ShellPrefs.assistant_shown() \
 		and not bool(ShellPrefs.value("assistant_offered"))
@@ -9856,6 +9912,186 @@ func _offer_assistant(notes: Control) -> void:
 			and (offer_for_probe or _gate_wanted()):
 		_offer.visible = true
 		ShellPrefs.put("assistant_offered", true)
+
+
+## On touch, the strip's chips in one row (phonechrome): the first visit's
+## offer and the challenge's line, each a few words and a ×. Stacked, the
+## two took 95 of an iPhone's 664 points over the model, and at 390 the
+## challenge's was cut to "Microscale · …", which could not be read. So
+## they share a row, each said in full on one line, or on two where one
+## leaves no room; where even two leave none, one chip says how many there
+## are and opens them under it. The strip is a fingertip and a hair tall:
+## a chip is Phone.TARGET, and the strip's margins 1.5 points a side.
+func _make_chips(notes: Control) -> void:
+	_chips = VBoxContainer.new()
+	_chips.name = "notice_chips"
+	_chips.visible = false
+	_chips.add_theme_constant_override("separation", 0)
+	notes.add_child(_chips)
+	_chips_count = Button.new()
+	_chips_count.name = "notices_count"
+	_chips_count.focus_mode = Control.FOCUS_NONE
+	_chips_count.visible = false
+	_chips_count.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_chips_count.add_theme_font_size_override("font_size", 13)
+	for state: String in ["normal", "hover", "pressed"]:
+		var face := StyleBoxFlat.new()
+		face.bg_color = Color(1, 1, 1, {"normal": 0.08, "hover": 0.12, "pressed": 0.18}[state])
+		face.border_color = Color(1, 1, 1, 0.3)
+		face.set_border_width_all(1)
+		face.set_corner_radius_all(8)
+		face.content_margin_left = 14
+		face.content_margin_right = 14
+		_chips_count.add_theme_stylebox_override(state, face)
+	_chips_count.pressed.connect(func() -> void:
+		_chips_open = not _chips_open
+		_lay_chips())
+	_chips.add_child(_chips_count)
+	# A plain box: stacked (a chip opened, the count's list) it turns
+	# upright, which an HBoxContainer refuses.
+	_chips_row = BoxContainer.new()
+	_chips_row.name = "notice_chips_row"
+	_chips_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_chips.add_child(_chips_row)
+	get_viewport().size_changed.connect(_lay_chips_soon)
+	# A tablet's strip is kept in the model's room by its margins
+	# (PhoneShell._lay_beside): the row's room changes with them.
+	_notices.minimum_size_changed.connect(_lay_chips_soon)
+
+
+var _chips_soon: bool = false
+
+
+func _lay_chips_soon() -> void:
+	if _chips != null and not _chips_soon:
+		_chips_soon = true
+		_lay_chips.call_deferred()
+
+
+## The chips laid out for the room the strip has: each in full in one row
+## on one line, else on two, else one chip with a count. Laid out again only
+## when what they say, which show, the room or the language changes.
+func _lay_chips() -> void:
+	_chips_soon = false
+	if _chips == null or not is_instance_valid(_chips):
+		return
+	var shown: Array[Control] = []
+	for chip: Node in _chips_row.get_children():
+		if (chip as Control).visible:
+			shown.append(chip as Control)
+	var per_point: float = Phone.per_point(get_viewport())
+	var room: float = _chips_room()
+	var key: Array = [roundf(room), _chips_open, TranslationServer.get_locale(), per_point]
+	for chip: Control in shown:
+		key.append(_chip_words(chip))
+		key.append(_chip_open(chip))
+	if key == _chips_key and _chips.visible == not shown.is_empty():
+		return
+	_chips_key = key
+	var strip: StyleBoxFlat = _notices.get_theme_stylebox("panel") as StyleBoxFlat
+	if strip != null and strip.content_margin_top != 1.5 * per_point:
+		strip.content_margin_top = 1.5 * per_point
+		strip.content_margin_bottom = 1.5 * per_point
+	_chips.visible = not shown.is_empty()
+	_chips_how = ""
+	if shown.is_empty():
+		return
+	_for_a_finger(_chips)
+	_chips_row.add_theme_constant_override("separation", roundi(8.0 * per_point))
+	_chips_count.visible = false
+	_chips_row.visible = true
+	_chips_how = "row"
+	# A chip opened (the challenge's rules) is as wide as the strip: the
+	# others go over and under it.
+	var stacked: bool = shown.any(_chip_open)
+	_chips_row.vertical = stacked
+	if not stacked:
+		for lines: int in [1, 2]:
+			for chip: Control in shown:
+				_chip_lines(chip, lines)
+			_chips_lines = lines
+			if _chips_row.get_combined_minimum_size().x <= room:
+				return
+		if shown.size() == 1:
+			return
+		_chips_how = "count"
+		_chips_count.text = "%d notices" % shown.size()
+		_chips_count.accessibility_description = "open" if _chips_open else "folded"
+		_chips_count.visible = true
+		_chips_row.visible = _chips_open
+		_chips_row.vertical = true
+	# One under another: each on one line where it has the room, else two.
+	_chips_lines = 1
+	for chip: Control in shown:
+		_chip_lines(chip, 1)
+		if chip.get_combined_minimum_size().x > room:
+			_chip_lines(chip, 2)
+			_chips_lines = 2
+
+
+## The strip's width inside its margins, less a gutter: a tablet's is the
+## model's room between its panels (PhoneShell._lay_beside).
+func _chips_room() -> float:
+	var across: float = get_viewport().get_visible_rect().size.x
+	var strip: StyleBox = _notices.get_theme_stylebox("panel")
+	if strip != null:
+		across -= strip.get_margin(SIDE_LEFT) + strip.get_margin(SIDE_RIGHT)
+	return across - Phone.px(get_viewport(), 16.0)
+
+
+## What a chip says, whole, in English.
+func _chip_words(chip: Control) -> String:
+	if chip == _offer:
+		return "Show the assistant"
+	return str(chip.call("full_words")) if chip.has_method("full_words") else ""
+
+
+## Whether a chip is opened past its line (the challenge's rules).
+func _chip_open(chip: Control) -> bool:
+	return chip != _offer and bool(chip.get("open_rules"))
+
+
+## A chip's words on [param lines] lines, said in full.
+func _chip_lines(chip: Control, lines: int) -> void:
+	if chip != _offer:
+		if chip.has_method("set_lines"):
+			chip.call("set_lines", lines)
+		return
+	var english: String = _chip_words(chip)
+	if lines <= 1:
+		_offer_show.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+		_offer_show.text = english
+	else:
+		# Folded in the language it is drawn in, and drawn as it is.
+		_offer_show.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		_offer_show.text = Phone.fold_words(String(TranslationServer.translate(english)),
+			_offer_show.get_theme_font("font"), _offer_show.get_theme_font_size("font_size"), lines)
+	# As wide as its words now are: folded to two lines at 390, the button
+	# kept its one-line width (242 units in a chip of 222) and its border
+	# ran under the ×, which then sat on "Show the".
+	_offer_show.reset_size()
+
+
+## What the row of chips came to (phonechrome_probe, tools/web/phonechrome_flow.mjs).
+func chips_state() -> Dictionary:
+	if _chips == null:
+		return {}
+	var per_point: float = Phone.per_point(get_viewport())
+	var said: Array = []
+	for chip: Node in _chips_row.get_children():
+		if (chip as Control).is_visible_in_tree():
+			var words: Button = _offer_show if chip == _offer else chip.get("_toggle") as Button
+			said.append(words.text if words != null else "")
+	return {"how": _chips_how, "lines": _chips_lines, "open": _chips_open,
+		"count": _chips_count.text if _chips_count.visible else "",
+		"said": said, "strip_points": _notices.size.y / per_point if _notices.is_visible_in_tree() else 0.0}
+
+
+func _notification(what: int) -> void:
+	# Another language: the chips' words folded again in it.
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _chips != null:
+		_chips_key = []
+		_lay_chips_soon()
 
 
 ## /app?assistant=on (or =off): the assistant turned on, and remembered,
@@ -10324,22 +10560,37 @@ func _notices_over_simple() -> void:
 ## text in points rather than the desktop's units, 13 at the least, and
 ## every button a fingertip tall. The strip over the model (the assistant's
 ## offer on a first visit, the browser's warning about keeping models) says
-## what it says on a phone too. Each control once.
+## what it says on a phone too. Each control once for each size of a point:
+## sized for the points the window had when it first showed, the offer's
+## button stayed 26 points tall in its words of 8 once the window's density
+## was known (phonechrome). The meta keeps the points and the desktop's size.
 func _for_a_finger(node: Node) -> void:
 	var per_point: float = Phone.per_point(get_viewport())
 	var all: Array[Node] = node.find_children("*", "Control", true, false)
 	all.append(node)
 	for item: Node in all:
 		var control: Control = item as Control
-		if control == null or control.has_meta("for_a_finger"):
+		if control == null:
 			continue
-		control.set_meta("for_a_finger", true)
+		# (get_meta's default may not be null: it errs as though none were given.)
+		var was: Variant = control.get_meta("for_a_finger") if control.has_meta("for_a_finger") else null
+		if was is Array and is_equal_approx(float(was[0]), per_point):
+			continue
+		var units: int = int(was[1]) if was is Array else control.get_theme_font_size("font_size")
+		control.set_meta("for_a_finger", [per_point, units])
 		if control is Label or control is Button or control is LineEdit:
-			var units: int = control.get_theme_font_size("font_size")
 			control.add_theme_font_size_override("font_size", roundi(maxf(units, 13.0) * per_point))
 		if control is BaseButton or control is LineEdit:
-			control.custom_minimum_size = control.custom_minimum_size.max(
-				Vector2.ONE * Phone.TARGET * per_point)
+			# A side its own (wider than a fingertip) kept; one the last
+			# size of a point set, set for this one.
+			var before: float = Phone.TARGET * float(was[0]) if was is Array else -1.0
+			var least: float = Phone.TARGET * per_point
+			var own: Vector2 = control.custom_minimum_size
+			control.custom_minimum_size = Vector2(
+				least if own.x < least or absf(own.x - before) < 0.5 else own.x,
+				least if own.y < least or absf(own.y - before) < 0.5 else own.y)
+		if was is Array:
+			continue
 		# A notice's words and its buttons in a row, on a phone: the words
 		# over the buttons, which wrap. The browser's warning about keeping
 		# models ran "This one for Studio" and "Got it" off the screen.

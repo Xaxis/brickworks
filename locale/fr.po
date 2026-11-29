@@ -18575,3 +18575,8 @@ msgstr "Les outils de l'auteur : lecture, l'ordre, trouver une étape, modifier 
 
 msgid "Play the build, Start and End, the order and Find a step"
 msgstr "Lire la construction, Début et Fin, l'ordre et Trouver une étape"
+msgid "%d notices"
+msgstr "Avis : %d"
+
+msgid "%d hidden"
+msgstr "Masquées : %d"

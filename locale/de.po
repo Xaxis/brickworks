@@ -18575,3 +18575,8 @@ msgstr "Die Werkzeuge des Autors: abspielen, die Reihenfolge, einen Schritt find
 
 msgid "Play the build, Start and End, the order and Find a step"
 msgstr "Den Bau abspielen, Anfang und Ende, die Reihenfolge und Einen Schritt finden"
+msgid "%d notices"
+msgstr "%d Hinweise"
+
+msgid "%d hidden"
+msgstr "%d ausgeblendet"
