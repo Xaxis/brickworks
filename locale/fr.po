@@ -18614,3 +18614,20 @@ msgstr "Masquées : %d"
 # A flexible part (Lay flex, lay_flex) refused where a section out goes back to.
 msgid "Not laid: it would cross where a section that is out goes back to"
 msgstr "Non posé : il traverserait l'endroit où revient une section sortie"
+
+# An arrow nudge of a part of a section out refused: where it would go back (Builder.refused_words).
+msgid "no room that way: %s of %s would go back below the ground when %s is put back: move it up, or put %s back first"
+msgstr "pas de place de ce côté : %1$s de %2$s reviendrait sous le sol quand %3$s sera remis en place : montez-le, ou remettez d'abord %4$s en place"
+
+msgid "no room that way: %s of %s would go back into %s when %s is put back: move that part, or put %s back first"
+msgstr "pas de place de ce côté : %1$s de %2$s reviendrait dans %3$s quand %4$s sera remis en place : déplacez cette pièce, ou remettez d'abord %5$s en place"
+
+msgid "no room that way: %s of %s goes back there: put %s back first"
+msgstr "pas de place de ce côté : %1$s de %2$s revient là : remettez d'abord %3$s en place"
+
+msgid "no room that way: %s of %s would go back where %s of %s goes: put %s back first"
+msgstr "pas de place de ce côté : %1$s de %2$s reviendrait là où va %3$s de %4$s : remettez d'abord %5$s en place"
+
+# Build together: a part refused where a section out goes back to.
+msgid "no room: where a section out goes back to"
+msgstr "pas de place : une section sortie revient là"

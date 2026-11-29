@@ -1820,11 +1820,7 @@ func _stopped_words(name: String) -> String:
 
 ## A part's kind and number in words: "the Brick 1 x 2 (#6)".
 func _named(brick_id: int) -> String:
-	var brick: BrickWorld.Brick = world.get_brick(brick_id)
-	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null else null
-	var kind: String = Inventory._tidy(info.name) if info != null else \
-		(brick.part_id if brick != null else "part")
-	return "the %s (#%d)" % [kind, brick_id]
+	return builder._named(brick_id)
 
 
 ## Move bricks to [param targets] (id -> Transform3D) as one step of the

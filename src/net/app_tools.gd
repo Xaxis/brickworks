@@ -1649,7 +1649,7 @@ func _tool(tool: String, input: Dictionary, work: Working.Job) -> Variant:
 		"lay_flex":
 			return await _lay_flex(input)
 		"pose_model":
-			return await _pose(input)
+			return _tag_said(await _pose(input))
 		"move_part":
 			var grabbing: GrabDrag = app.get("_grab_drag")
 			if grabbing == null:
@@ -1688,7 +1688,7 @@ func _tool(tool: String, input: Dictionary, work: Working.Job) -> Variant:
 		"simulate_mechanism":
 			return await _simulate(input, work)
 		"animate_model":
-			return await _animate(input, work)
+			return _tag_said(await _animate(input, work))
 		"list_motions":
 			return _list_motions(input)
 		"define_motion":
@@ -5197,11 +5197,22 @@ func _save_first(store: ModelStore, asked: String) -> String:
 	if FileAccess.file_exists(path) and not store.is_own_file(path):
 		return ("There is already a model called %s, and it is not this one: save_first takes "
 			+ "another name. Nothing was saved or opened.") % file
-	if assistant != null:
-		assistant._tag_assemblies()
+	var left: String = assistant._tag_assemblies() if assistant != null else ""
 	if not bool(app.call("save_model", path)):
 		return "Could not write %s; nothing was opened." % file
-	return "Saved %s as %s, in the person's models, where Open finds it." % [store.title, file]
+	return "Saved %s as %s, in the person's models, where Open finds it.%s" % [store.title, file,
+		" " + left if not left.is_empty() else ""]
+
+
+## [param said], a pose's or an animation's answer, with why the assemblies'
+## tag as it began left parts as they were (Assistant.tag_refused): a section
+## broken out. Said once.
+func _tag_said(said: Variant) -> Variant:
+	if assistant == null or assistant.tag_refused.is_empty() or not said is String:
+		return said
+	var left: String = assistant.tag_refused
+	assistant.tag_refused = ""
+	return "%s\n%s" % [said, left]
 
 
 static func _first(before: String, then: String) -> String:

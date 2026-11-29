@@ -18614,3 +18614,20 @@ msgstr "%d ausgeblendet"
 # A flexible part (Lay flex, lay_flex) refused where a section out goes back to.
 msgid "Not laid: it would cross where a section that is out goes back to"
 msgstr "Nicht verlegt: es würde dort durchgehen, wo ein herausgelöster Abschnitt zurückkommt"
+
+# An arrow nudge of a part of a section out refused: where it would go back (Builder.refused_words).
+msgid "no room that way: %s of %s would go back below the ground when %s is put back: move it up, or put %s back first"
+msgstr "in diese Richtung ist kein Platz: %1$s von %2$s käme unter den Boden zurück, wenn %3$s zurückgesetzt wird: setze es höher oder setze zuerst %4$s zurück"
+
+msgid "no room that way: %s of %s would go back into %s when %s is put back: move that part, or put %s back first"
+msgstr "in diese Richtung ist kein Platz: %1$s von %2$s käme in %3$s zurück, wenn %4$s zurückgesetzt wird: verschiebe dieses Teil oder setze zuerst %5$s zurück"
+
+msgid "no room that way: %s of %s goes back there: put %s back first"
+msgstr "in diese Richtung ist kein Platz: dort kommt %1$s von %2$s zurück: setze zuerst %3$s zurück"
+
+msgid "no room that way: %s of %s would go back where %s of %s goes: put %s back first"
+msgstr "in diese Richtung ist kein Platz: %1$s von %2$s käme dorthin zurück, wo %3$s von %4$s hingehört: setze zuerst %5$s zurück"
+
+# Build together: a part refused where a section out goes back to.
+msgid "no room: where a section out goes back to"
+msgstr "kein Platz: dort kommt ein herausgelöster Abschnitt zurück"

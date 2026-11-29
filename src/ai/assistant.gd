@@ -2611,10 +2611,25 @@ func _keep_the_failure(report: Dictionary) -> void:
 ## named in front of an otherwise unnamed model is an item of its own, in
 ## the file as in the check (_standing_apart). A session from outside names
 ## its assemblies too, and they are tagged as it saves.
-func _tag_assemblies() -> void:
+##
+## The tag is a step of the history, as a part put in a sub-assembly by hand
+## is (Builder.regroup): kept as its own with [param keep], else left in
+## [member _tag_undo] for the run's step ([method _stop]). Its words, when it
+## left a part as it was, are returned and kept in [member tag_refused].
+##
+## While a section is broken out, a part whose tag would put it in that
+## section, take it out of one or move it between two is left as it was, and
+## said: tagged, it would go back with a section it was not built in, or stay
+## where one is lifted to. Tagged straight into the tower out, Beside was
+## written 96 LDU under the floor, Put back was refused, and as the tag was no
+## step, no Undo took it back (sgrev3 F1). It is tagged at the next save or
+## pose_model once the section is back, as any part not yet in an assembly is.
+func _tag_assemblies(keep: bool = true) -> String:
+	tag_refused = ""
+	_tag_undo = []
 	var named: Array[Dictionary] = _assemblies_named()
 	if named.is_empty() or world == null:
-		return
+		return ""
 	if named.size() == 1:
 		var outside: bool = false
 		for brick: BrickWorld.Brick in world.bricks():
@@ -2625,7 +2640,7 @@ func _tag_assemblies() -> void:
 				outside = true
 				break
 		if not outside:
-			return
+			return ""
 	# A model with steps of its own keeps them: a sub-model named here is
 	# built in the steps of the one that places it, as one made by hand is
 	# (Assemblies.made_steps). Built in steps of its own, the save that made
@@ -2654,6 +2669,11 @@ func _tag_assemblies() -> void:
 			if not members.has(brick.group):
 				members[brick.group] = []
 			(members[brick.group] as Array).append(brick)
+	# How far each part stands from where it goes in the model, before: a tag
+	# that changes it would change where the file has the part.
+	var offsets_were: Dictionary = world.out_offsets()
+	var sections_were: Dictionary = world.out_parts()
+	var undo: Array = []
 	for brick: BrickWorld.Brick in world.bricks():
 		if scenery.has(brick.id):
 			continue
@@ -2665,12 +2685,75 @@ func _tag_assemblies() -> void:
 		if info == null:
 			continue
 		var group: String = _assembly_at(_to_studs(brick, info), named)
-		if not group.is_empty():
+		if not group.is_empty() and group != brick.group:
+			undo.append({"undo": "regroup", "brick": brick.id, "group": brick.group,
+				"unit": brick.unit})
 			brick.group = group
+	if not world.broken_out.is_empty() and not undo.is_empty():
+		undo = _tags_kept_home(undo, offsets_were, sections_were)
 	if stepped:
 		for path: String in AuthorSteps.paths_in(world, scenery):
 			if not paths_before.has(path) and not world.unit_steps.has(path):
 				world.unit_steps[path] = AuthorSteps.IN_PARENT
+				undo.append({"undo": "unitstep", "unit": path, "step": -1})
+	if undo.is_empty():
+		return tag_refused
+	if keep:
+		builder.record(undo, TAGGED_WORDS)
+	else:
+		_tag_undo = undo
+	return tag_refused
+
+
+## Why the last [method _tag_assemblies] left parts as they were, in words
+## for the session; "" when it left none. Said by the call that tagged.
+var tag_refused: String = ""
+## The undo of the last [method _tag_assemblies] asked not to keep it: kept by
+## [method _stop] in the run's own step.
+var _tag_undo: Array = []
+## The history's words for a tag kept as its own step.
+const TAGGED_WORDS := "put parts in the assemblies a design named"
+
+
+## For [method _tag_assemblies], the tags just written ([param undo], each
+## part's regroup back): each that changed how far a part stands from where it
+## goes in the model ([param offsets_were], BrickWorld.out_offsets before,
+## [param sections_were] out_parts) put back as it was and said in [member
+## tag_refused]. Returns the undo of those kept.
+func _tags_kept_home(undo: Array, offsets_were: Dictionary, sections_were: Dictionary) -> Array:
+	var offsets_now: Dictionary = world.out_offsets()
+	var sections_now: Dictionary = world.out_parts()
+	var kept: Array = []
+	var said := PackedStringArray()
+	var back := PackedStringArray()
+	for entry: Dictionary in undo:
+		var brick_id: int = int(entry["brick"])
+		var by: Vector3 = (offsets_now.get(brick_id, Vector3.ZERO) as Vector3) \
+			- (offsets_were.get(brick_id, Vector3.ZERO) as Vector3)
+		if by.is_zero_approx():
+			kept.append(entry)
+			continue
+		var brick: BrickWorld.Brick = world.get_brick(brick_id)
+		var into: String = str(sections_now.get(brick_id, ""))
+		var from: String = str(sections_were.get(brick_id, ""))
+		brick.group = str(entry["group"])
+		brick.unit = str(entry["unit"])
+		for section: String in [into, from]:
+			if not section.is_empty() and not back.has(Assemblies.label(section)):
+				back.append(Assemblies.label(section))
+		if said.size() < 3:
+			said.append("#%d (%s) would %s" % [brick_id, brick.part_id,
+				"go into %s" % Assemblies.label(into) if from.is_empty()
+				else "leave %s" % Assemblies.label(from) if into.is_empty()
+				else "go from %s into %s" % [Assemblies.label(from), Assemblies.label(into)]])
+	var left: int = undo.size() - kept.size()
+	if left > 0:
+		tag_refused = ("Left out of the assemblies while a section is broken out: %s%s. Tagged, "
+			% ["; ".join(said), " and %d more" % (left - said.size()) if left > said.size() else ""]
+			+ "a part would go back with a section it was not built in, or stay where one is "
+			+ "lifted to, and Save would write it there. Put %s back first; the assemblies are "
+			% " and ".join(back) + "tagged again at the next save_model or pose_model.")
+	return kept
 
 
 ## Hand the design the next assembly to detail, or say it is finished.
@@ -3297,8 +3380,12 @@ func _stop(ok: bool, summary: String) -> void:
 	# put back: an edit that landed is one step of the history.
 	var scoped: bool = _scoped
 	_scoped = false
+	# The tag goes into the run's own step, kept below ([method _keep_run_tags]).
+	var tag_by: String = _run_by
 	if not scoped:
-		_tag_assemblies()
+		var left: String = _tag_assemblies(false)
+		if not left.is_empty():
+			progress.emit(left)
 	# A design that failed leaves the model it was asked to change
 	# exactly as it found it. Without this a revision that ran out of
 	# repairs took the original with it — and the drafts shown along the
@@ -3311,7 +3398,9 @@ func _stop(ok: bool, summary: String) -> void:
 	# adopted them as bricks the person had placed by hand.
 	_take_sketch_off()
 	_busy = false
+	var newest: Dictionary = builder.last_step() if builder != null else {}
 	_record_run()
+	_keep_run_tags(newest, tag_by)
 
 	# A failed design that started from a bare baseplate has nothing to
 	# restore to, so its last checked draft is still standing. Better
@@ -3322,6 +3411,24 @@ func _stop(ok: bool, summary: String) -> void:
 	if not _spend.is_empty():
 		spent.emit(_spent_on, _spend)
 	finished.emit(ok, summary)
+
+
+## The run's tag ([member _tag_undo]) kept in the run's own step, the one
+## [method _record_run] kept after [param newest] was the history's newest, so
+## one Undo takes back the run and what it tagged; as a step of its own,
+## [param by]'s, when the run kept none. Kept before the run's step, a tag
+## step naming every part the design laid had those parts left out of the
+## run's step (ClaudeStep.record keeps out what a step names).
+func _keep_run_tags(newest: Dictionary, by: String) -> void:
+	var undo: Array = _tag_undo
+	_tag_undo = []
+	if undo.is_empty() or builder == null:
+		return
+	var now: Dictionary = builder.last_step()
+	if not now.is_empty() and not is_same(now, newest) and Builder.whose(now) == by:
+		builder.extend_last(undo)
+	else:
+		Builder.by(by, builder.record.bind(undo, TAGGED_WORDS))
 
 
 # -- tools ---------------------------------------------------------------
@@ -3473,7 +3580,9 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 					+ "numbers change when a model is opened or rebuilt.")
 			# A what-if is asked of the change: its faults and its weighing,
 			# not the whole model's design advice again.
+			_joining = _joins_of(trial) if what_if else {}
 			var report: Dictionary = await _checked(trial, what_if, true, not what_if)
+			_joining = {}
 			# This app's own run, stopped while it was checked.
 			if running and not _busy:
 				return ""
@@ -3735,7 +3844,11 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 			# is known before anything lands.
 			var lean: bool = not running and not scoped and not _quiet_edit \
 				and not _laying_whole and _look_after_edit.is_empty() and _detailing.is_empty()
+			# Each part made anew asked as the section out it goes into, by the
+			# swaps and the selection's sub-assembly it will be made in.
+			_joining = _joins_of(edited)
 			var verdict: Dictionary = await _checked(edited, true, lean)
+			_joining = {}
 			if running and not _busy:
 				return ""
 			if not bool(verdict["ok"]):
@@ -13888,6 +14001,51 @@ func _kept_homes() -> Array:
 	return [builder.lattice.kept_now(), words, stood]
 
 
+## Of the edit being checked ([method _joins_of]), placement -> [the section
+## broken out it will go back with once made, "" for none; why, in words]:
+## those that are not a part of one now. Set on the window's thread before the
+## check, read by it on a worker, emptied after.
+var _joining: Dictionary = {}
+
+
+## For the check of [param model], an edit of the model as it stands: each
+## placement made anew ([method _edit_plan]) whose part will be in a section
+## broken out by its path, placement -> [that section, why]. A part swapped for
+## another takes its sub-model, as Replace keeps it, and one an edit about a
+## selection puts down goes into the selection's sub-assembly
+## ([method _gather_focus_step]). Asked as a part of no section, a 2 x 4 swapped
+## in for the tower's, turned a quarter, went back with the tower across
+## Beside, and a plate laid on the tower's top where it stood out went back
+## into the roof over its home: Save wrote two parts in one place, and Put
+## back was refused (sgrev3 F2). A part changed under its number is asked so
+## too: it is laid again, out only by its path. {} with none out. On the
+## window's thread.
+func _joins_of(model: Model) -> Dictionary:
+	var joining: Dictionary = {}
+	if world == null or builder == null or world.broken_out.is_empty():
+		return joining
+	var kept_of: Dictionary = _edit_plan(model)[3]
+	var into: String = focus.path if _keeps_to_focus() else ""
+	for placement: Placement in model.placements:
+		var path: String = ""
+		var why: String = ""
+		if kept_of.has(placement):
+			var was: BrickWorld.Brick = kept_of[placement]
+			path = Assemblies.path_of(was)
+			why = "it takes the place of #%d" % was.id
+		elif placement.id == 0:
+			path = Assemblies.path_from(placement.group, placement.unit)
+		else:
+			continue
+		if path.is_empty() and not into.is_empty():
+			path = into
+			why = "an edit about the selection puts it in the selection's sub-assembly"
+		var section: String = builder.joins_section(path)
+		if not section.is_empty() or kept_of.has(placement):
+			joining[placement] = [section, why]
+	return joining
+
+
 ## Give the check's own [param lattice] the reserve [param homes] ([method
 ## _kept_homes]) keyed by its own numbers, [param key_of] (a part's number in
 ## the world -> its key there), and the sections an edit slides whole, as
@@ -13960,16 +14118,26 @@ func _kept_overlaps(lattice: BrickLattice, homes: Array, key_of: Dictionary, mod
 		id_of[key_of[brick_id]] = brick_id
 	for index: int in boxes_of:
 		var placement: Placement = model.placements[index]
-		if placement.id != 0 and not placement.moved:
+		# A part made anew that goes into a section out once made ([method
+		# _joins_of]) is asked as that section's, as Builder asks a part put
+		# into one (BrickLattice.kept_met's joins), its own boxes here skipped.
+		var joins: Variant = _joining.get(placement)
+		if placement.id != 0 and not placement.moved and joins == null:
 			continue
-		var met: PackedInt64Array = lattice.kept_met(boxes_of[index], index + 1)
+		var met: PackedInt64Array = lattice.kept_met(boxes_of[index], index + 1) if joins == null \
+			else lattice.kept_met(boxes_of[index], 0, {index + 1: true}, str(joins[0]))
 		if met.is_empty():
 			continue
 		var said: String = "brick %d (%s at %s)" % [index, placement.part, placement.where()]
-		var section: String = str(whose.get(placement.id, "")) if placement.id != 0 else ""
+		var section: String = str(joins[0]) if joins != null \
+			else str(whose.get(placement.id, "")) if placement.id != 0 else ""
+		var label: String = Assemblies.label(section)
+		# A part made anew is said as going into the section, and why.
+		var goes: String = " is %s's, and" % label if joins == null or str(joins[1]).is_empty() \
+			else " would go into %s (%s), and" % [label, str(joins[1])]
 		if met[0] == BrickLattice.BELOW_GROUND:
-			_note(issues, "below ground", "%s would go back below the ground when %s is put back"
-				% [said, Assemblies.label(section)])
+			_note(issues, "below ground", "%s%s would go back below the ground when %s is put back"
+				% [said, goes if joins != null else "", label])
 			continue
 		var other: int = int(id_of.get(met[0], 0))
 		var named: String = str(words.get(other, ""))
@@ -13982,10 +14150,9 @@ func _kept_overlaps(lattice: BrickLattice, homes: Array, key_of: Dictionary, mod
 			_note(issues, "overlap", ("%s is where %s goes back to: " % [said, named])
 				+ "its section is broken out, and its place is kept until it is put back")
 		else:
-			_note(issues, "overlap", ("%s is %s's, and would go back into %s when %s is put back: "
-				% [said, Assemblies.label(section), named, Assemblies.label(section)])
-				+ "move it where it has room going back, or put %s back first"
-				% Assemblies.label(section))
+			_note(issues, "overlap", ("%s%s would go back into %s when %s is put back: "
+				% [said, goes, named, label])
+				+ "move it where it has room going back, or put %s back first" % label)
 
 
 ## What will still be standing afterwards and is not this design's: none
@@ -19021,48 +19188,22 @@ static func _square_on_grid(placement: Placement) -> bool:
 func _apply_edit(model: Model) -> void:
 	_changed_ids = PackedInt64Array()
 	_added_ids = PackedInt64Array()
-	var wanted: Dictionary = {}
-	var fresh: Array[Placement] = []
-	for placement: Placement in model.placements:
+	var plan: Array = _edit_plan(model)
+	var wanted: Dictionary = plan[0]
+	var fresh: Array[Placement] = plan[1]
+	var doomed: PackedInt64Array = plan[2]
+	var kept_of: Dictionary = plan[3]    ## placement -> the brick it swaps
+	# A different part wearing the same number is a different brick, so it
+	# goes out and comes back rather than being moved. It has to be
+	# re-seated, since nothing else will.
+	for placement: Placement in kept_of:
 		if placement.id != 0:
-			wanted[placement.id] = placement
-		else:
-			fresh.append(placement)
+			placement.moved = true
 
 	var mine: Dictionary = {}
 	for brick_id: int in _placed_ids + _sketched_ids:
 		mine[brick_id] = true
 
-	# Gone, and anything whose part changed — which is a different brick
-	# wearing the same number, not a brick that moved.
-	# The sketch is not cleared first. It is made of ordinary bricks
-	# with ordinary numbers, and the edit was built from a reading of
-	# the world that included them — clearing them here deleted the very
-	# bricks the edit had just asked to keep, and then skipped them as
-	# missing.
-	var doomed := PackedInt64Array()
-	# What a part swapped keeps of the one it takes the place of: its
-	# sub-model, its copy, its step and its line in someone else's file, as
-	# Replace keeps them (Builder._swap). Taken off and put down, a session's
-	# swap made a part of nothing, on no line, and the save wrote it into the
-	# model at the file's top (copyfaults).
-	var kept_of: Dictionary = {}    ## placement -> the brick it swaps
-	for brick: BrickWorld.Brick in world.bricks():
-		if scenery.has(brick.id):
-			continue
-		var placement: Placement = wanted.get(brick.id)
-		if placement == null:
-			doomed.append(brick.id)
-		elif placement.part != brick.part_id:
-			# A different part wearing the same number is a different
-			# brick, so it goes out and comes back rather than being
-			# moved. It has to be re-seated, since nothing else will.
-			placement.moved = true
-			doomed.append(brick.id)
-			fresh.append(placement)
-			wanted.erase(brick.id)
-			kept_of[placement] = brick
-	_swaps_found(model, fresh, doomed, kept_of)
 	for brick_id: int in doomed:
 		builder.lattice.release(brick_id)
 		world.remove_brick(brick_id)
@@ -19124,6 +19265,45 @@ func _apply_edit(model: Model) -> void:
 	_sketched_ids = PackedInt64Array()
 	fresh_ids = _changed_ids.duplicate()
 	built.emit(_placed_ids.size())
+
+
+## What [param model], an edit of the model as it stands, keeps, puts down,
+## takes off and swaps ([method _apply_edit]): [wanted (number -> its
+## placement), fresh (the placements put down), doomed (the numbers taken
+## off), kept_of (placement -> the brick it swaps)]. Gone, and anything whose
+## part changed, which is a different brick wearing the same number, not a
+## brick that moved. The sketch is not cleared first: it is made of ordinary
+## bricks with ordinary numbers, and the edit was built from a reading of the
+## world that included them; clearing them here deleted the very bricks the
+## edit had just asked to keep. What a part swapped keeps of the one it takes
+## the place of is its sub-model, its copy, its step and its line in someone
+## else's file, as Replace keeps them (Builder._swap): taken off and put down,
+## a session's swap made a part of nothing, on no line, and the save wrote it
+## into the model at the file's top (copyfaults). Reads the world and changes
+## nothing, so the check asks it too ([method _joins_of]).
+func _edit_plan(model: Model) -> Array:
+	var wanted: Dictionary = {}
+	var fresh: Array[Placement] = []
+	for placement: Placement in model.placements:
+		if placement.id != 0:
+			wanted[placement.id] = placement
+		else:
+			fresh.append(placement)
+	var doomed := PackedInt64Array()
+	var kept_of: Dictionary = {}
+	for brick: BrickWorld.Brick in world.bricks():
+		if scenery.has(brick.id):
+			continue
+		var placement: Placement = wanted.get(brick.id)
+		if placement == null:
+			doomed.append(brick.id)
+		elif placement.part != brick.part_id:
+			doomed.append(brick.id)
+			fresh.append(placement)
+			wanted.erase(brick.id)
+			kept_of[placement] = brick
+	_swaps_found(model, fresh, doomed, kept_of)
+	return [wanted, fresh, doomed, kept_of]
 
 
 ## Each part an edit puts down where one it takes off stood, into
