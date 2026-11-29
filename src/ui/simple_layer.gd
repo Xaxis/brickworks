@@ -2036,15 +2036,17 @@ func _double_tapped(at: Vector2) -> void:
 ## The line over the model's foot: what a finger does here, or what was
 ## just said.
 func hint() -> String:
-	if Time.get_ticks_msec() < _said_until:
-		return _said
-	var builder: Builder = app.get("_builder")
-	var finger: bool = Phone.on()
+	# A hold says what comes next over what the hold's own choosing said
+	# ("3 selected"): the finger is still down, waiting to be told.
 	if _hold != 0 and not _moving:
 		if _hold_alone:
 			return atr("Let go for more like it")
 		return atr("Let go for more like it · drag to lift the stack") if _hold_stack.size() > 1 \
 			else atr("Let go for more like it · drag to move it")
+	if Time.get_ticks_msec() < _said_until:
+		return _said
+	var builder: Builder = app.get("_builder")
+	var finger: bool = Phone.on()
 	if _moving:
 		return atr("Let go to put it down · over the bin to delete it")
 	if _tray_dragging or (_ghost_drag and _travel > p(SLOP)):

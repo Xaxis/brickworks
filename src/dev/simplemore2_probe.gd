@@ -43,6 +43,8 @@ var _start_lang: String = ""
 ## and its long way: the scenes are laid from it, on its studs.
 var _t0 := Transform3D()
 var _long := Vector3.RIGHT
+## Where a part on the plate has its foot (the plate's top, under its studs).
+var _plate_top: float = 0.0
 
 
 func _run() -> void:
@@ -242,6 +244,7 @@ func _base(part: String = "3010") -> bool:
 		return false
 	_t0 = _world.get_brick(a).transform
 	var box: AABB = _box_of(a)
+	_plate_top = box.position.y
 	_long = Vector3.RIGHT if box.size.x > box.size.z else Vector3.BACK
 	_builder.clear_selection()
 	_builder.select_brick(a, false)
@@ -540,7 +543,7 @@ func _case_slope() -> void:
 	if brick != null:
 		var box: AABB = _box_of(brick.id)
 		_check("...standing on the plate (its foot %.1f, the plate %.1f), facing as the 45 did" % [box.position.y,
-			_floor_box().end.y], absf(box.position.y - _floor_box().end.y) < 0.5
+			_plate_top], absf(box.position.y - _plate_top) < 0.5
 			and brick.transform.basis.is_equal_approx(_t0.basis))
 	await _press_button("undo")
 	_check("Undo: the 45 back, byte for byte", _text() == text)
@@ -585,8 +588,8 @@ func _case_stack() -> void:
 	var together: bool = deltas.all(func(d: Variant) -> bool: return (d as Vector3).is_equal_approx(moved))
 	_check("laid: all three moved together (%s)" % str(moved), moved.length() > 1.0 and together)
 	_check("...on studs (by %s, whole studs) on the plate (foot %.1f, plate %.1f)" % [str(moved),
-		_box_of(bottom).position.y, _floor_box().end.y], _on_studs(moved)
-		and absf(_box_of(bottom).position.y - _floor_box().end.y) < 0.5)
+		_box_of(bottom).position.y, _plate_top], _on_studs(moved)
+		and absf(_box_of(bottom).position.y - _plate_top) < 0.5)
 	var picked: Array = _builder.selection.keys()
 	picked.sort()
 	_check("...all three chosen after (%s), one step to undo (%d)" % [str(picked), _builder.history_depth() - depth],
@@ -648,25 +651,29 @@ func _case_two() -> void:
 
 
 func _case_side() -> void:
-	if not await _base("3001"):
-		return
-	var a: int = _lay("3001", 4, 0.0, 0.0)
-	# A 1 x 2 on its side, lying on the 2 x 4's studs, as Full lays one.
-	var turned: Basis = Basis(_long, PI * 0.5) * _t0.basis
-	var mesh: Lbm.PartMesh = _library.mesh_for("3004")
-	var at: Transform3D = Transform3D(turned, _t0.origin)
-	var box: AABB = at * mesh.bounds
-	var a_box: AABB = _box_of(a)
-	at.origin += Vector3(a_box.get_center().x - box.get_center().x, a_box.end.y - box.position.y,
-		a_box.get_center().z - box.get_center().z)
-	at.origin = (at.origin / 2.0).round() * 2.0
-	var side: int = _builder.put_part("3004", 2, at)
+	await _fresh()
+	# A 2 x 4, a 1 x 1 with a stud on its side on it, and a 1 x 1 plate on
+	# that stud, on its side, laid where the assistant's own grid lays them
+	# (snot_probe's "a plate on the side stud of an 87087").
+	var assistant: Node = _main.get("_assistant")
+	var ids: Array = []
+	for raw: Dictionary in [{"part": "3001", "color": 4, "x": 0, "y": 0, "z": 0, "rot": 0},
+			{"part": "87087", "color": 1, "x": 0, "y": 3, "z": 0, "rot": 0},
+			{"part": "3024", "color": 15, "x": 0, "y": 3.5, "z": 1, "face": "+z", "rot": 0}]:
+		var mesh: Lbm.PartMesh = _library.mesh_for(str(raw["part"]))
+		var at: Transform3D = assistant.call("_transform", Assistant.Placement.from_dict(raw), mesh)
+		ids.append(_builder.put_part(str(raw["part"]), int(raw["color"]), at))
 	await _laid()
-	_check("a 1 x 2 on its side on a 2 x 4, which Simple leaves as it is (\"%s\")" % str(_simple.call("left_alone",
-		side)), side != 0 and not str(_simple.call("left_alone", side)).is_empty())
+	var a: int = int(ids[0])
+	var post: int = int(ids[1])
+	var side: int = int(ids[2])
+	_check("a 1 x 1 plate on its side on an 87087 on a 2 x 4 (%s), which Simple leaves as it is (\"%s\")" % [
+		str(ids), str(_simple.call("left_alone", side))], not ids.has(0)
+		and not str(_simple.call("left_alone", side)).is_empty() and str(_simple.call("left_alone", post)).is_empty())
 	var riders: Dictionary = Carry.riders(_world, _builder.lattice, [a], _store.scenery, _builder.takes,
 		_builder.locked)
-	_note2("what stands on the 2 x 4: %s" % str(riders["riders"]))
+	_check("...Full's lift of the 2 x 4 carries both (%s)" % str(riders["riders"]),
+		(riders["riders"] as Array).has(post) and (riders["riders"] as Array).has(side))
 	var text: String = _text()
 	# Held itself: no hold of it, and let go, why; nothing changed.
 	var side_at: Vector2 = _point_on_part(side)
@@ -684,8 +691,12 @@ func _case_side() -> void:
 			_said().contains("Full") and _text() == text and not _sheet().is_open())
 		_say_nothing()
 	var held_at: Vector2 = await _hold_on(a, true)
-	_check("held: the 2 x 4 alone lit (%s)" % str(_simple.call("hold_stack")), _simple.call("hold_stack") == [a])
-	_note2("the line: \"%s\"" % str(_simple.call("hint")))
+	if not _check("held by the 2 x 4", held_at.x < INF and int(_simple.get("_hold")) == a):
+		return
+	_check("held: the 2 x 4 and the 87087 lit, the plate on its side not (%s)" % str(_simple.call("hold_stack")),
+		_simple.call("hold_stack") == [a, post] and not _builder.selection.has(side))
+	_check("...the line offers no drag (\"%s\")" % str(_simple.call("hint")),
+		str(_simple.call("hint")).contains("more like it") and not str(_simple.call("hint")).contains("drag"))
 	await _shot("side_held")
 	var to: Vector2 = _base_point(-0.45, 0.45)
 	await _drag_finger(held_at, to)
