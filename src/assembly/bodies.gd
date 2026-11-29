@@ -132,7 +132,20 @@ class Link extends RefCounted:
 
 
 var world: BrickWorld
-var library: PartLibrary
+## The part library: read on a worker (the joints read ahead, a motion paced
+## through a Grab), the version that work reads (PartLibrary.here). A drag
+## holds the bodies read ahead with the live library, so no version is kept
+## past its reader (GrabDrag._adopt).
+var library: PartLibrary:
+	get:
+		# A version given (the reading's own, as Bodies.read is given) is read
+		# as it is, with no look-up at each part a worker reads.
+		if _part_library == null or _part_library.live() != _part_library:
+			return _part_library
+		return PartLibrary.here(_part_library)
+	set(value):
+		_part_library = value
+var _part_library: PartLibrary
 var lattice: BrickLattice
 ## The baseplate: not a body; what stands on its studs is an anchor.
 var scenery: Dictionary = {}
