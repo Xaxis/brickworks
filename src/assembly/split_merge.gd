@@ -622,15 +622,19 @@ static func _room_for(builder: Builder, gone: PackedInt64Array, adds: Array) -> 
 		lattice.release(brick_id)
 	var room: bool = true
 	var before: Dictionary = {}       ## what gone ran into, once asked
+	# The parts made go in the sub-assembly of those they are made from (a
+	# split's pieces, a merge's of one): back with the section entered when
+	# they would have gone (BrickLattice.kept_met).
+	var joins: bool = not gone.is_empty() and lattice.goes_back(gone[0])
 	for item: Dictionary in adds:
 		var packed: PackedInt32Array = builder.boxes_for(
 			builder.library.mesh_for(str(item["part"])), item["at"])
 		# What the parts gone ran into forgives a part standing there, never a
 		# place kept for a section out (BrickLattice.kept_met).
-		if packed.is_empty() or not lattice.kept_met(packed).is_empty():
+		if packed.is_empty() or not lattice.kept_met(packed, 0, {}, joins).is_empty():
 			room = false
 			break
-		if not lattice.collides_boxes(packed):
+		if not lattice.collides_boxes(packed, 0, joins):
 			continue
 		if before.is_empty():
 			for brick_id: int in gone:

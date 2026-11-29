@@ -219,6 +219,18 @@ func kept_now() -> Array:
 const _NONE_MET: Dictionary = {}
 
 
+## Whether a part made in the sub-assembly at [param path] goes back with
+## the section entered when it is put back (BrickLattice.kept_met's joins):
+## [param path] is inside that section. False with none entered.
+func joins_entered(path: String) -> bool:
+	if path.is_empty() or place_group.is_empty() or world == null:
+		return false
+	for section: String in world.broken_out:
+		if Assemblies.within(place_group, section):
+			return Assemblies.within(path, section)
+	return false
+
+
 func _ready() -> void:
 	_ghost_material = ShaderMaterial.new()
 	_ghost_material.shader = GHOST_SHADER
@@ -321,7 +333,7 @@ func place() -> int:
 	if holds_lifted_part():
 		return _put_lifted_part()
 	# A section broken out since the ghost was aimed: its home is kept.
-	if _in_a_home(library.mesh_for(held_part), _ghost_transform):
+	if _in_a_home(library.mesh_for(held_part), _ghost_transform, true):
 		_ghost_valid = false
 		return 0
 	var brick_id: int = world.add_brick(held_part, held_color, _ghost_transform)
@@ -1588,7 +1600,9 @@ func _moved_joined(by: Vector3) -> int:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
 		var to: Transform3D = _tidy(Transform3D(brick.transform.basis,
 			brick.transform.origin + by), BrickLattice.is_square_to_grid(brick.transform.basis))
-		if not room_for(brick.part_id, to, true):
+		# Asked as the part it is: where a section out goes back to is its own
+		# only when it goes back with it (BrickLattice.kept_met).
+		if not room_for(brick.part_id, to, true, false, brick_id):
 			for back: int in alive:
 				lattice.occupy_boxes(back, boxes_for(
 					library.mesh_for(world.get_brick(back).part_id), was[back]))
@@ -1913,8 +1927,8 @@ func drag_room(by: Transform3D, from: int = 0, until: int = 0) -> int:
 			return n
 		var brick: BrickWorld.Brick = world.get_brick(ids[n])
 		var to: Transform3D = _dragged_to(by, was[ids[n]])
-		if brick != null and not _clear_round(brick.part_id, to) \
-				and not room_for(brick.part_id, to, true):
+		if brick != null and not _clear_round(brick.part_id, to, brick.id) \
+				and not room_for(brick.part_id, to, true, false, brick.id):
 			if room_blocker != 0:
 				refused_by = PackedInt64Array([room_blocker])
 			return -1
@@ -1927,7 +1941,9 @@ func drag_room(by: Transform3D, from: int = 0, until: int = 0) -> int:
 ## its cover not worked out. A turned part's is worked out cell by cell
 ## (5 to 10 ms for a tyre) and kept for each angle, and a drag asks at a new
 ## angle every 5°. False says only that [method room_for] must decide.
-func _clear_round(part_id: String, at: Transform3D) -> bool:
+## [param brick_id]: the part dragged, whose section's home is its own only
+## when it goes back with it (BrickLattice.kept_met).
+func _clear_round(part_id: String, at: Transform3D, brick_id: int) -> bool:
 	var part: Lbm.PartMesh = library.mesh_for(part_id)
 	if part == null:
 		return false
@@ -1948,7 +1964,8 @@ func _clear_round(part_id: String, at: Transform3D) -> bool:
 	# (BrickLattice.kept_met): asked of what stands alone, a drag into the
 	# gap a section out left was "room for certain" (sectrev4 F1).
 	var round_box := PackedInt32Array([from.x, from.y, from.z, to.x, to.y, to.z])
-	return lattice.blockers_boxes(round_box).is_empty() and lattice.kept_met(round_box).is_empty()
+	return lattice.blockers_boxes(round_box).is_empty() \
+		and lattice.kept_met(round_box, brick_id).is_empty()
 
 
 ## The drag let go: the parts moved by [param by] as one step to undo,
@@ -2118,7 +2135,10 @@ func _reposition(to: Callable, words: String = "", by_cells: Variant = null) -> 
 		if blocked or not kept.is_empty() \
 				or lattice.collides_boxes(packed, brick_id) and not _only_bands(lattice.blockers_boxes(packed)):
 			blocked = true
-			refused_by = kept if not kept.is_empty() else _not_scenery(lattice.blockers_boxes(packed))
+			# Going back under the floor with the section entered lights no part:
+			# it would go through the floor (EditVerbs' words for none lit).
+			refused_by = (kept if not kept.has(BrickLattice.BELOW_GROUND) else PackedInt64Array()) \
+				if not kept.is_empty() else _not_scenery(lattice.blockers_boxes(packed))
 			break
 		landing[brick_id] = {"at": to_here, "boxes": packed, "shifted": shifted}
 
@@ -4074,7 +4094,7 @@ func _aim_single(origin: Vector3, direction: Vector3) -> void:
 	# pixels of the pointer: end to end, before any stud (TrackSnap).
 	if tracks.aim(self, held_part, origin, direction.normalized()):
 		_ghost_transform = tracks.at
-		_ghost_valid = room_for(held_part, tracks.at, false, true)
+		_ghost_valid = _hand_room(tracks.at)
 		_hovered = tracks.target.brick
 		_seated_on = 0
 		_show_ghost(part)
@@ -4109,14 +4129,14 @@ func _aim_single(origin: Vector3, direction: Vector3) -> void:
 	_ghost_transform = onto if onto != null else _settle(part, basis, target, hit)
 	_seated_on = hit.brick_id if onto != null else 0
 	_ghost_valid = _fits_on_studs(part, _ghost_transform, _seated_on, Vector3i(hit.normal)) \
-		if _seated_on != 0 else room_for(held_part, _ghost_transform, false, true)
+		if _seated_on != 0 else _hand_room(_ghost_transform)
 	# Not on side studs: those are found where the struck part's own are.
 	var framed: Variant = _in_frame_of(hit.brick_id, _ghost_transform) \
 		if hit.is_valid() and onto == null else null
 	# Where the pointer is, even where a section out goes back to: shown
 	# there red (_show_ghost), as a place taken is. Refused there, it rose to
 	# the highest surface over the studs aimed at, onto the section lifted.
-	if framed != null and room_for(held_part, framed, false, true, 0, {}, false):
+	if framed != null and _hand_room(framed, false, true, false):
 		_ghost_transform = framed
 		_ghost_valid = true
 	var seated: Variant = _on_struck_studs(part, basis, hit, target, _ghost_transform) \
@@ -4129,7 +4149,7 @@ func _aim_single(origin: Vector3, direction: Vector3) -> void:
 	var lift: float = stud_feet_lift([[held_part, _ghost_transform]]) if onto == null else 0.0
 	if lift > 0.0:
 		_ghost_transform.origin.y += lift
-		_ghost_valid = room_for(held_part, _ghost_transform, false, true)
+		_ghost_valid = _hand_room(_ghost_transform)
 	_show_ghost(part)
 
 
@@ -4255,7 +4275,7 @@ func _show_ghost(part: Lbm.PartMesh) -> void:
 	# studs, a joint, a grip, a track's end, a sticker's face
 	# (BrickLattice.kept_from). The part whose place it is is the one in the
 	# way (room_blocker), as a part standing there would be.
-	if _ghost_valid and _in_a_home(part, _ghost_transform):
+	if _ghost_valid and _in_a_home(part, _ghost_transform, true):
 		_ghost_valid = false
 	_ghost.mesh = part.surfaces[0]
 	_ghost.transform = _ghost_transform
@@ -4345,11 +4365,11 @@ func _onto_studs_by(by: Grip, origin: Vector3, direction: Vector3,
 	var start: Basis = BrickLattice.basis_for(held_face, held_rotation)
 	if _grip_asked(key, start) != _grip_last:
 		_grip_last_at = Grip.pose(mine, k, start, target, _grip_roll)
-		_grip_last_fits = room_for(held_part, _grip_last_at, false, true)
+		_grip_last_fits = _hand_room(_grip_last_at)
 		# Until R is pressed, the next quarter turn about it with room.
 		for q: int in (3 if not _grip_chosen and not _grip_last_fits else 0):
 			var at: Transform3D = Grip.pose(mine, k, start, target, _grip_roll + q + 1)
-			if room_for(held_part, at, false, true):
+			if _hand_room(at):
 				_grip_roll = posmod(_grip_roll + q + 1, 4)
 				_grip_last_at = at
 				_grip_last_fits = true
@@ -4583,7 +4603,7 @@ func _onto_a_joint(part: Lbm.PartMesh, origin: Vector3, direction: Vector3,
 	if _joint_asked(key, basis, options) != _joint_last:
 		_joint_last_at = _joint_pose(options, posmod(_joint_way, options.size()),
 			_joint_roll, site, basis, _joint_extra)
-		_joint_last_fits = room_for(held_part, _joint_last_at, true, true)
+		_joint_last_fits = _hand_room(_joint_last_at, true)
 		if not _joint_chosen:
 			_best_on_joint(options, site, basis)
 		_joint_last = _joint_asked(key, basis, options)
@@ -4625,8 +4645,8 @@ func _has_room_on(site: JointSnap.End, held: Array, origin: Vector3, direction: 
 	var fits: bool = false
 	for option: Array in JointSnap.choices(held, site, origin, direction):
 		for q: int in 4:
-			if room_for(held_part, JointSnap.pose(option[0], site, int(option[1]),
-					float(option[2]), q * 90.0, basis), true, true):
+			if _hand_room(JointSnap.pose(option[0], site, int(option[1]),
+					float(option[2]), q * 90.0, basis), true):
 				fits = true
 				break
 		if fits:
@@ -4769,7 +4789,7 @@ func _mesh_places(options: Array, site: JointSnap.End, basis: Basis) -> Dictiona
 						whys.append([how_far, "%s meshes it only past the axle's end" % said])
 						continue
 					var there: Transform3D = JointSnap.pose(end, site, side, slide, 0.0, basis)
-					if not room_for(held_part, there, true, true):
+					if not _hand_room(there, true):
 						var named: String = _part_named(room_blocker)
 						whys.append([how_far, "%s meshes it where %s is in the way" % [said,
 							named if not named.is_empty() else "a part"]])
@@ -4931,7 +4951,7 @@ func _best_on_joint(options: Array, site: JointSnap.End, basis: Basis) -> void:
 				return
 			var at: Transform3D = _joint_pose(options, way, int(turn[0]), site, basis,
 				float(turn[1]))
-			if not room_for(held_part, at, true, true):
+			if not _hand_room(at, true):
 				continue
 			var joins: int = _joins_made(at)
 			# Of two that join as many, the one above the ground: a 1 x 16
@@ -5020,6 +5040,23 @@ func _joined_with(at: Transform3D, part: Lbm.PartMesh, without: int = 0) -> Dict
 	return joined
 
 
+## [method room_for] for the part in hand at [param at]. Lifted by X it is a
+## part of the model, asked by its own number; from the bin it goes into
+## [member place_group], and back with the section entered when one is
+## (BrickLattice.kept_met). Asked as a part put down in no group, a part
+## moved by X into the home of the section entered met nothing (sgrev F1).
+func _hand_room(at: Transform3D, grounded: bool = false, held: bool = true,
+		keep: bool = true) -> bool:
+	var lifted: int = _hand_part()
+	return room_for(held_part, at, grounded, held, lifted, {}, keep, lifted == 0)
+
+
+## The part lifted by X that is in hand, or 0 for one from the bin
+## ([method _hand_room]).
+func _hand_part() -> int:
+	return int(_hand.keys()[0]) if holds_lifted_part() else 0
+
+
 ## Whether a part has room at a place: nothing in its way but parts it is
 ## joined to the way real parts are joined, by the rule check_design uses
 ## (Assistant._joints_out) and no more — a pin in the hole it lines up
@@ -5037,8 +5074,12 @@ func _joined_with(at: Transform3D, part: Lbm.PartMesh, without: int = 0) -> Dict
 ## [param keep] false: where a section out goes back to is not asked, for a
 ## seat sought where the pointer is, which is then shown there red
 ## ([method _show_ghost]) rather than lifted onto the section over it.
+## [param joins]: a part not made yet that goes back with the section entered,
+## the act that makes it putting it there (BrickLattice.kept_met); a part
+## moved is asked with its own number, [param ignore].
 func room_for(part_id: String, at: Transform3D, grounded: bool = false,
-		held: bool = false, ignore: int = 0, skip: Dictionary = {}, keep: bool = true) -> bool:
+		held: bool = false, ignore: int = 0, skip: Dictionary = {}, keep: bool = true,
+		joins: bool = false) -> bool:
 	room_blocker = 0
 	var part: Lbm.PartMesh = library.mesh_for(part_id)
 	if part == null:
@@ -5052,7 +5093,7 @@ func room_for(part_id: String, at: Transform3D, grounded: bool = false,
 			n += 6
 	# Where a section out goes back to: kept for its parts, and no joint with
 	# a part not there is forgiven (BrickLattice.kept_from).
-	var kept: PackedInt64Array = lattice.kept_met(packed, ignore, skip) if keep \
+	var kept: PackedInt64Array = lattice.kept_met(packed, ignore, skip, joins) if keep \
 		else PackedInt64Array()
 	if not kept.is_empty():
 		room_blocker = kept[0]
@@ -5386,8 +5427,8 @@ func _settle(
 		# Not up onto what overhangs it there: what is over its far end is
 		# not what it is put beside. 8841-1's 1 x 12 beam went beside the 1 x
 		# 2 at its middle and up onto the 1 x 4 over them both.
-		if y > beside + 0.01 and room_for(held_part,
-				Transform3D(basis, Vector3(snapped.x, beside, snapped.z)), false, true):
+		if y > beside + 0.01 and _hand_room(
+				Transform3D(basis, Vector3(snapped.x, beside, snapped.z))):
 			return Transform3D(basis, Vector3(snapped.x, beside, snapped.z))
 		y = maxf(y, beside)
 	elif y + box.position.y <= GROUND_CELL * BrickLattice.CELL + 0.01:
@@ -5404,7 +5445,7 @@ func _settle(
 		var low: float = y - lift
 		var at := Transform3D(basis, Vector3(snapped.x, low, snapped.z))
 		if low + box.position.y >= GROUND_CELL * BrickLattice.CELL - 0.01 \
-				and room_for(held_part, at):
+				and _hand_room(at, false, false):
 			return at
 	return Transform3D(basis, Vector3(snapped.x, y, snapped.z))
 
@@ -5572,10 +5613,10 @@ func _on_struck_studs(part: Lbm.PartMesh, basis: Basis, hit: BrickLattice.Hit,
 	var kept: Variant = null
 	for place: Array in places.slice(0, 4):
 		var seat := Transform3D(basis, place[1])
-		if room_for(held_part, seat, false, true):
+		if _hand_room(seat):
 			return seat
-		if kept == null and _in_a_home(part, seat) \
-				and room_for(held_part, seat, false, true, 0, {}, false):
+		if kept == null and _in_a_home(part, seat, true) \
+				and _hand_room(seat, false, true, false):
 			kept = seat
 	return kept
 
@@ -5947,7 +5988,8 @@ var _seated_on: int = 0
 func _fits_on_studs(part: Lbm.PartMesh, at: Transform3D, onto: int,
 		out: Vector3i) -> bool:
 	var packed: PackedInt32Array = boxes_for(part, at)
-	if not lattice.kept_met(packed).is_empty():
+	var lifted: int = _hand_part()
+	if not lattice.kept_met(packed, lifted, {}, lifted == 0).is_empty():
 		return false
 	# The floor's baseplate is not in the way of a part the model holds
 	# below the ground: put down, it goes through it (place).
@@ -6417,7 +6459,7 @@ func tip_held(steps: int = 1) -> void:
 				for closing: float in closings:
 					var at: Transform3D = _joint_pose(_joint_options, way, 0, _joint_site,
 						_joint_basis, closing)
-					if room_for(held_part, at, true, true) and _under_ground(at) < 0.5:
+					if _hand_room(at, true) and _under_ground(at) < 0.5:
 						_joint_extra = closing
 						break
 		return
@@ -6652,7 +6694,7 @@ func _typed_hand(move: Vector3, turn: float, tilt: float, tilt_axis: Vector3) ->
 	_ghost_transform = at
 	# Not typed down through the floor, unless it was held below it (on a
 	# joint under the model) when the number began.
-	_ghost_valid = room_for(held_part, at, false, true) \
+	_ghost_valid = _hand_room(at) \
 		and (not _below_ground(held_part, at) or _below_ground(held_part, _typed_from))
 	_seated_on = 0
 	var part: Lbm.PartMesh = library.mesh_for(held_part)
@@ -7000,12 +7042,14 @@ func figure_lift(parts: Array, at: Transform3D) -> float:
 ## Whether a figure fits where it would stand: every part's geometry to
 ## hand and none of them in anything already there. Its own parts are
 ## not tested against each other — a head is meant to sit on its neck.
-func figure_fits(parts: Array, at: Transform3D) -> bool:
+## [param joins]: it goes back with the section entered (BrickLattice.kept_met),
+## a figure lifted off that section; one from the bin is a figure of its own.
+func figure_fits(parts: Array, at: Transform3D, joins: bool = false) -> bool:
 	for item: Dictionary in parts:
 		var part: Lbm.PartMesh = library.mesh_for(str(item["part"]))
 		if part == null:
 			return false
-		if lattice.collides_boxes(boxes_for(part, at * (item["at"] as Transform3D))):
+		if lattice.collides_boxes(boxes_for(part, at * (item["at"] as Transform3D)), 0, joins):
 			return false
 	return true
 
@@ -7049,11 +7093,14 @@ func put_figure(parts: Array, called: String, at: Transform3D) -> PackedInt64Arr
 
 ## Whether [param part] at [param at] would stand where a section broken out
 ## goes back to (BrickLattice.kept_from), the part whose place it is then
-## [member room_blocker]. False with none out, at no cost.
-func _in_a_home(part: Lbm.PartMesh, at: Transform3D) -> bool:
+## [member room_blocker]. False with none out, at no cost. [param hand]: the
+## part in hand ([method _hand_room]); else a part put down in no group.
+func _in_a_home(part: Lbm.PartMesh, at: Transform3D, hand: bool = false) -> bool:
 	if part == null or world == null or world.broken_out.is_empty():
 		return false
-	var kept: PackedInt64Array = lattice.kept_met(boxes_for(part, at))
+	var lifted: int = _hand_part() if hand else 0
+	var kept: PackedInt64Array = lattice.kept_met(boxes_for(part, at), lifted, {},
+		hand and lifted == 0)
 	if kept.is_empty():
 		return false
 	room_blocker = kept[0]
@@ -7254,7 +7301,10 @@ func _preview_figure(origin: Vector3, direction: Vector3) -> void:
 	# ([method _figure_whole]).
 	var whole: Array = _figure_whole()
 	_ghost_transform = settle_figure(target, held_rotation, hit, whole)
-	_ghost_valid = figure_fits(whole, _ghost_transform)
+	# Lifted off the section entered, it goes back with it; from the bin it is
+	# a figure of its own (put_figure), and that section's home is kept from it.
+	var joins: bool = holds_lifted_figure() and lattice.goes_back(int(_figure_parts.keys()[0]))
+	_ghost_valid = figure_fits(whole, _ghost_transform, joins)
 	# Aimed back at where it was lifted from, within a stud of it and turned as
 	# it was, where the studs nearest do not take it: back exactly where it
 	# stood, on the studs or not, when it fits there. Sets and other programs
@@ -7265,7 +7315,7 @@ func _preview_figure(origin: Vector3, direction: Vector3) -> void:
 	var home: Variant = _figure_home() if not _ghost_valid else null
 	if home is Transform3D and _ghost_transform.basis.is_equal_approx((home as Transform3D).basis) \
 			and _ghost_transform.origin.distance_to((home as Transform3D).origin) < BrickLattice.STUD \
-			and figure_fits(whole, home):
+			and figure_fits(whole, home, joins):
 		_ghost_transform = home
 		_ghost_valid = true
 	for n: int in held_figure.size():

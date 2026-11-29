@@ -14173,6 +14173,13 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 		if homes[0] != null and (placement.id == 0 or placement.moved):
 			var met: PackedInt64Array = (homes[0] as BrickLattice).kept_met(packed, placement.id)
 			var home: int = met[0] if not met.is_empty() else 0
+			# A part of the section entered goes back with it: below the
+			# ground there, refused as Put back would be.
+			if home == BrickLattice.BELOW_GROUND:
+				_note(issues, "below ground", ("brick %d (%s at %s) would go back below the ground "
+					% [index, placement.part, placement.where()])
+					+ "when its section is put back")
+				continue
 			if home != 0:
 				_note(issues, "overlap", ("brick %d (%s at %s) is where %s goes back to: "
 					% [index, placement.part, placement.where(), str(homes[1].get(home, "a part"))])

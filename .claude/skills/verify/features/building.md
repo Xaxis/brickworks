@@ -2452,18 +2452,36 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   Duplicate, Into this model), Grab, Simple's tray, the AI's design check
   (`edit_model`, the command socket: "is where X goes back to") and
   Brickify's spot are all refused there; the section's own parts entered,
-  and the whole of it, move over its home freely, but what is put down with
-  the section entered must have room where it would go back to (what it
-  met as built aside, as Put back allows), while a part outside it, moved
-  meanwhile, is asked only where it goes; Put back always lands,
+  and the whole of it, move over its home freely, but what goes back with
+  the section entered must have room where it would go back to (above the
+  ground, clear of other sections' homes and the model, what it met as
+  built aside, as Put back allows), and the rest is kept from every home,
+  the one entered's too. What goes back with it is decided by membership
+  (`kept_met`'s `ignore` and `joins`, never "no id yet"): a part of it, or
+  a new part only where the act puts it into the section (the hand from
+  the bin, paste and Duplicate, Strengthen, a pattern, a session's palette
+  put, a copy that follows into it, `Builder.joins_entered`);
+  `put_part` (a sticker, a print, Fit), the AI's add, a figure from the bin
+  and a lifted part of the model keep their own group, so they are asked
+  every home (sgrev F1/F2: with a section entered, Select all and the
+  arrows, a hinge drag, `edit_model` and `move_bricks` moved outside parts
+  into its home, and `put_part` and `edit_model` add put parts there).
+  Select all, Select by and The opposite keep to the sub-assembly entered,
+  as a click and a box do. Put back refused names what is in the way (a
+  part of it going below the ground, another section's part, or the part
+  built there: `Sections._stopped`); Put back always lands,
   and the place is free again once it is back, undone, another model open
   or New (nothing is stored: `sectgap_probe --cases` on its own tower,
   each path with pre261 beside it, and `--pictures=DIR [--simple]` in a
   window for the ghost red in the gap, aimed by Main's pointer as a pointer
   event sets it; `sectrev4_probe
   --phase=gap,release,entered` every way in on a wall, its covers read
-  rather than its boxes, and `--phase=cost` Orthanc's aim and handle drag
-  with one out against none, by hand). So is every reader of the model as built: the plans
+  rather than its boxes, an outside part moved into WallTop's home with it
+  entered by number and by the arrows, and `--phase=cost` Orthanc's aim and
+  handle drag with one out against none, by hand; `sgrev_probe
+  --phase=entered,adds,pointer,grab,cost` each way an outside part or a new
+  one gets into an entered section's home, judged by Put back, the bytes,
+  Undo and Redo). So is every reader of the model as built: the plans
   (`copy_paced` twins at home; `Instructions.plan` plans a copy at home),
   the booklet, the build video, a 3D file, the model's size, and Copy
   (`Carry.gather` as_built); a lift and Duplicate take what is shown.

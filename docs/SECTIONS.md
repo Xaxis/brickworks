@@ -75,6 +75,23 @@ with it, and 21016-1's Base slid up a brick was written into Middle). A
 turn of the whole, or a move of the model round it too, is a change of the
 model, and its home goes with it. Putting back is one more undo step.
 
+While a section is out its place is kept for it, as a part's is: nothing
+else is put down, moved or turned there. With the section entered, what
+goes back with it (its own parts, and what the person puts into it: a click
+from the bin, a paste, Strengthen, a pattern) must have room where it goes
+back to instead: above the ground, clear of the model and of other sections'
+places. Everything else is kept from the section's place as when it is not
+entered. Which is which is the part's own membership, never how it was put
+down: a sticker, a print, Fit, the AI's add and a figure from the bin go in
+no section, and moving a part of the model into the section's place with it
+entered (Select all and the arrows, a hinge, `edit_model`, a session's
+`move_bricks`) was let through until sectgap4 (2026-11-29, sgrev's F1 and
+F2): Put back was then refused, and the file held the part where the
+section goes. Select all and Select by keep to the sub-assembly entered,
+as a click and a box always did. A Put back refused says what is in the
+way: a part of the section that would go back below the ground, a part of
+another section out, or the part built there, by name and number.
+
 Two sections out go back in either order. What a section meets where it
 stands is allowed to meet it again on the way back (a stud in its tube),
 and so is what it meets of a section already out, where that one goes:
