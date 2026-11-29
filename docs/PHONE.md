@@ -560,11 +560,13 @@ The budget (1.0 GB, Wasm 300 MB) is not met: what is left is below.
   a built-in's prototype at every write, which V8 can answer by dropping
   optimised code that counted on its shape, any page script's (not
   measured apart); the mend does the
-  same in the file system and touches nothing of the page's. (Chromium's
-  start in same-moment pairs on a Pixel 7 read 1.28x with base first and
-  0.96x with base second for the wrapper, and 1.00x and 0.74x for the mend,
-  which does strictly less work: at load 60-145, five rounds a side cannot
-  tell 15% either way.)
+  same in the file system and touches nothing of the page's. Only the
+  engine without threads is mended, the one iPhones and iPads start.
+  Chromium starts the threaded one, and with it mended Chromium's start in
+  same-moment pairs, both orders pooled, read 1.16x and 1.06x on a Pixel 7
+  and 1.11x on a desktop, against 1.02 for the same build paired with
+  itself (held memory 4-8% lower). Nothing found explains it, so the
+  threaded engine stays as Godot made it, and its address with it.
 - **The Wasm memory's height is the compile, then the catalogue.** With
   the heap grown to what is asked and no more, the largest asked is 356 MB
   in the layered compile and 360 MB as the catalogue is read: both must

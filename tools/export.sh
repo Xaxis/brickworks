@@ -169,8 +169,13 @@ build_web() {
   python3 tools/web/wasm_proxy_fix.py "$dir/index.wasm" || { echo "export FAILED: $dir/index.wasm not mended"; return 1; }
   # Godot writes each file the page hands it with a copy of its bytes, kept
   # beside the page's own through an iPhone's start; the file system keeps
-  # them instead (tools/web/engine_js_fix.py, iphonemem).
-  python3 tools/web/engine_js_fix.py "$dir/index.js" || { echo "export FAILED: $dir/index.js not mended"; return 1; }
+  # them instead (tools/web/engine_js_fix.py, iphonemem). Only in the engine
+  # without threads, the one iPhones and iPads start: with the threaded one
+  # mended, Chromium's start read 1.06-1.16x in same-moment pairs both ways
+  # round (A/A 1.02), so it stays as Godot made it.
+  if [ "$preset" = "Web (no threads)" ]; then
+    python3 tools/web/engine_js_fix.py "$dir/index.js" || { echo "export FAILED: $dir/index.js not mended"; return 1; }
+  fi
   # The working set's geometry the first screen does not draw, in a file
   # of its own (tools/web_pack.py): the page fetches it once the engine has
   # its own files and writes it into them (src/boot/shell.html), so nobody

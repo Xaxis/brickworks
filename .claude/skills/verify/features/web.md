@@ -5097,7 +5097,9 @@ plan with Claude as the client.
   address. It was a `<link rel=preload as=fetch>`, which WebKit never
   matched to the loader's fetch: every Apple browser fetched both twice
   (iphonemem, 2026-11-29). The engine's script is mended at export
-  (`tools/web/engine_js_fix.py`, from `tools/export.sh` for both engines)
+  (`tools/web/engine_js_fix.py`, from `tools/export.sh` for the engine
+  without threads only: Chromium's start with the threaded one mended read
+  1.06-1.16x in same-moment pairs both ways round, A/A 1.02)
   so Godot's `copy_to_fs` tells MEMFS it may keep the bytes it is handed
   (`{canOwn:true}`) instead of copying them: every pack and bundle file was
   in the page twice through the compile, an iPhone's height. So a buffer
