@@ -3955,6 +3955,83 @@ and past it a grazing wall mirrors the dark room. If the rim is dark because the
 bound the mirrored paper to the sweep's real extent, which is a property of the scene, not of
 trans_round.
 
+## 5ap. The mirrored paper only where the photographs show paper (photoreal40, NO-GO on time)
+
+Round 39's Next: bound the mirrored paper to where a photograph shows paper. The branch
+`photoreal40` carries round 39's split arm (`a2e875e99`) and its record under it. Nothing shipped.
+The second arm wins or holds every clear shot against its A/A twice, trans_round_1x1 included for
+the first time since round 38's full mirror, but Best's car takes 1.06x on the card against a
+bar of 1.05x.
+
+**Where the mirrored ways land.** A diagnostic render coloured each clear face by where its
+mirrored ray met the sweep. On trans_round_1x1 the face mirrors the floor towards the camera, the
+side rims the floor beside and behind the brick, and the shoulder and the stud's top ring the
+wall; only the bottom ring mirrors floor the picture shows. On 6660 the windscreen and the roof
+panel mirror the wall behind the model, the cab's side window the floor towards the camera, and
+the trans-yellow studs' tops the wall. Bounding the paper to the picture's frame (a first try,
+not judged) took nearly all of it from the sets, the windscreen's veil with it.
+
+**Arm 1 (`a552c3449`): the rise and the floor the picture shows.** A mirrored way that meets the
+floor past the picture's edge gets the room's light (`lit_from`), as a way that meets nothing
+does. The rise behind the model and the floor in the picture stay paper. No new trace: the test
+is on the hit the mirrored ray already finds (`in_frame`). The rims went dark again, as in pre261
+and the photograph, and the sets held. But the judge still put trans_round as far below pre261 as
+round 39 did. And 6660's trans-yellow studs kept round 39's cream: a quarter of each stud's own
+pixels (yellow in hue) under chroma 0.10, against 6 to 7% in the photograph and 4 to 5% in pre261
+(`studs40.py`, Oklab). Both are top faces that mirror the wall high above the model, over the
+picture's top edge.
+
+**Arm 2 (`38d080004`): the rise only up to the picture's top edge.** Nothing says a real sweep
+reaches that high; the photographs show paper up to the frame. Above the line where the
+picture's top edge meets the wall, the rise is the room's. The windscreen keeps its veil, so what
+it mirrors lies beside the picture, below that line. The studs' tops and trans_round's shoulder
+go dark, as in the photographs.
+
+Judged (`photoreal.py solo`, 3 trials x 4 rounds against `b37`, the A/A `a37` beside it; per shot
+in `pershot_cl40*.txt`), the five clear shots twice for each arm:
+
+| shot | arm 1 `cl40a` | `cl40b` | arm 2 `cl40c` | `cl40d` | A/A (c, d) |
+| --- | --- | --- | --- | --- | --- |
+| set_6660 | +0.022 | +0.025 | +0.011 (+0.003..+0.019) | +0.011 (+0.001..+0.021) | -0.017, -0.018 |
+| set_6657 | +0.025 | +0.018 | +0.008 | +0.016 | -0.108, -0.078 |
+| set_6532 | -0.001 | -0.005 | -0.009 | -0.010 | -0.019, -0.020 |
+| set_6512 | +0.001 | +0.000 | +0.001 | +0.002 | -0.003, -0.003 |
+| trans_round_1x1 | -0.057 (-0.081..-0.033) | -0.069 (-0.089..-0.049) | +0.024 (-0.003..+0.052) | +0.016 (-0.019..+0.052) | +0.011, -0.033 |
+
+The A/As of arm 1's pools were -0.013 on 6660 both times and -0.004 and -0.005 on trans_round.
+Arm 2 is the first since round 38's full mirror at or above pre261 on trans_round, and 6660 wins
+beyond its A/A, by less than arm 1. Studs on 6660 (draw 21; back stud, front stud): the
+photograph L 0.900 / 0.889, chroma 0.171 / 0.173, cream 7% / 6%; pre261 0.845 / 0.806, 0.171 /
+0.160, 4% / 5%; arm 1 0.880 / 0.855, 0.145 / 0.144, 26% / 24%; arm 2 0.850 / 0.822, 0.169 /
+0.161, 5% / 6%. Arm 2's studs have the photograph's chroma, a little darker than it, as pre261's.
+
+**Timed at the same moment.** Round 39's adjacent pairs could not tell 1.05x: one adjacent A/A
+gave 1.135. Two `gpu` jobs that meet once both are granted waited behind the other slot's
+40-minute probes, and the first pair met 80 s apart. So each pair is one `gpu --brief` job
+running both renders at once (`carpair40.sh`): pre261 started first in odd pairs, the arm in
+even ones, each followed by an A/A pair of pre261 against itself. Best's car (`cartime40.gd`, the
+card's own timestamps, median of three renders a run), 6 pairs each:
+
+| | arm / pre261, card | its A/A, card |
+| --- | --- | --- |
+| arm 1 | 1.050 (1.027..1.067) | 1.011 (0.978..1.020), spread 0.042 |
+| arm 2 | 1.060 (1.022..1.085) | 1.009 (0.983..1.033), spread 0.050 |
+
+The two arms compile to the same code (844,568 bytes, 804 spilled VGPRs, against pre261's
+835,388 and 686), so the split arm's own cost is about 1.05x to 1.06x on the card. Every pair of
+either arm is above its A/A's median. Static latency (`RADV_DEBUG=shaderstats`, no cache): arm 2
+2,233,608 against 2,164,370 (1.03x), the small version 1.00x. The page's first compile was
+queued and not reached within the bound; arm 2's page shader is 127,472 bytes against
+pre261's 122,819 and round 39's 125,884, which compiled at 0.94x. Non-clear close-ups byte for
+byte pre261's at draw 21 for both arms (`bytes.txt`).
+
+**Next:** the look is there; the time is not. What costs the 5% is the split's paper samples
+going on through the catcher's estimators, and the spills the double-count fix brought (804
+against 686). Time the double-count fix alone against pre261 the same way (one lease, both at
+once), and count the paper samples on Best's car by `paper_pick`. If the fix's spills are most of
+it, keep the live state across the catcher's traces down (the reflected way and its weight)
+before anything else. Arm 2 is the look to keep.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
