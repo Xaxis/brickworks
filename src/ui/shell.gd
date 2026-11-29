@@ -2572,7 +2572,10 @@ func weigh_balance(given: Variant = null, show: bool = true, tint: bool = true,
 	else:
 		judge.lattice = builder.lattice.copy_for_reading()
 		var still: BrickWorld = world.copy_for_reading()
-		library.begin_reading()
+		# A version of the library (begin_reading): a part made meanwhile
+		# waits for nothing.
+		judge.library = library.begin_reading()
+		still.library = judge.library
 		var task: int = WorkerTasks.add(func() -> void:
 			weighed[0] = judge.measure(still.bricks(), poses), false, "weigh the balance")
 		library.reading_in(task)

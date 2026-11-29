@@ -136,9 +136,12 @@ func _steps_begun() -> Array:
 	var still: BrickWorld = world.copy_at_home()
 	var skip: Dictionary = scenery.duplicate()
 	var out: Array = [[]]
-	library.begin_reading()
+	# A version of the library (begin_reading): a part made meanwhile waits
+	# for nothing.
+	var reading: PartLibrary = library.begin_reading()
+	still.library = reading
 	var task: int = WorkerTasks.add(func() -> void:
-		out[0] = Instructions.plan(still, library, skip, {}, true), false, "work out the steps")
+		out[0] = Instructions.plan(still, reading, skip, {}, true), false, "work out the steps")
 	library.reading_in(task)
 	return [task, out, still]
 

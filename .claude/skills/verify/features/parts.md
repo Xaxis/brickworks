@@ -7,6 +7,31 @@ geometry in front of them.
 
 ## Sub-features
 
+- `a part made while the library is read` (`src/parts/part_library.gd`,
+  `PartLibrary.begin_reading`, `bind`, `here`; libread 2026-11-28): every
+  worker that reads the library reads a version of it, its own object
+  holding the tables as they were when it began; making a part
+  (`CustomParts.add`: a print, a sticker, a mould) copies a table a version
+  still shares before it writes it, and waits for no reader. Before, it
+  waited 825 ms behind the booklet's exact shapes and 639 ms behind a
+  weigh (twofix2 N1). The parts table (30,000 entries, 54-110 ms to copy
+  on a loaded box) is not copied: a spare made in frames once the start is
+  over (`PartLibrary._spare`, 2 ms a frame) takes its place, and is made
+  again after (libread2); `parts_copied` counts the adds that found none
+  ready. Assistant, Grab, GrabDrag and MotionPlayer read
+  `library` through `PartLibrary.here`, the version bound to the worker's
+  thread. CustomParts' skin tables are under one lock (`_tables_lock`).
+
+  ```sh
+  tools/probe.sh libread_probe -- --lr-set=orthanc   # libread probe: 0 FAIL
+  ```
+  For the weigh, the exact shapes, Suggest sections, Simulate, Tested and
+  the autosave: the reader still out as a part is made, the add under
+  50 ms, no add copying the parts table whole, the reader's answer the same
+  digest as alone (Tested's without its "ms"), and at the end every part
+  and every part made still in the library. pre261 fails it (the add waits,
+  and the readers it stops answer otherwise).
+
 - `the web's catalogue as columns` (`src/parts/part_library.gd`,
   `PartLibrary.columns_of` and `_read_columns`; webstart11): the web build
   reads `assets/web/catalogue.bin`, the pack's catalogue.json as columns

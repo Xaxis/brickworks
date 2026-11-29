@@ -38,6 +38,7 @@ find_part
 save_dialog
 kart_steer
 booklet_stream
+tworev3_book:--tworev3-book=plainedit,plainswitch,midswitch,midedit,whole   # Instructions bound to the model pressed on (instrbind): the Brandenburg Gate's booklet with the red fox opened, or a part deleted, as its maker begins and once its first pictures are drawn, stops and says "Instructions stopped: the model changed", leaving no file, no .part and no booklet to Save from; pressed again it draws the model open now, whole, under its own name; undisturbed it writes the Gate whole
 booklet_pdf   # Save as PDF and Save pages as PNG from the castle's booklet, read by poppler and pypdf (pdf249); signed in, a Cyrillic title, Greek footer and Japanese note read back by pdftotext with 0 "?", every font embedded, cut down and mapped to Unicode, a CFF face drawn by poppler and Ghostscript (APP_UX7 #13 pdfcid); an Arabic title and Hebrew, mixed and emoji step words printed where the page's PNG draws them (ink runs within 2 px) and read back as typed, emoji in Noto Emoji (pdfbidi)
 stress_list
 viewer_steps   # Build it at step 1, the viewer timeline framing its steps, the play pill only for what moves (viewer218)

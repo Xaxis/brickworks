@@ -8894,26 +8894,32 @@ what it asked, and design46, the same without the check, fell to +21.
 of 47 finished designs; the other three built with `edit_model` before their first submit,
 so their first build was not on a bare plate.
 
-**Result, interim at 20:15Z** (60 of 72 lever designs judged, 864 verdicts, both orders,
-faced; the final is `pair50_score.txt` when the queued runs end):
+**Result, final at 22:13Z** (72 of 72 lever designs judged, 1,152 verdicts, both orders,
+faced; `pair50_score.txt`):
 
-| lever (k=2-3) minus kept base (k=4), 24 subjects | ELO | judge's 95% | with-runs 95% | run spread | floor on 24 |
+| lever (k=3) minus kept base (k=4), 24 subjects | ELO | judge's 95% | with-runs 95% | run spread | floor on 24 |
 |---|---|---|---|---|---|
-| overall | +130 | (+66, +163) | (+31, +210) | 221 | 90 |
-| likeness | +127 | (+81, +152) | (+41, +201) | 223 | 80 |
-| colour | +128 | (+77, +149) | (+36, +192) | 213 | 78 |
-| technique | +123 | (+62, +149) | (+18, +200) | 232 | 91 |
-| surface | +65 | (+12, +99) | (-26, +149) | 228 | 87 |
-| buildability | +0 | (-27, +34) | (-72, +75) | 198 | 73 |
+| overall | +121 | (+67, +142) | (+22, +196) | 239 | 87 |
+| likeness | +115 | (+74, +134) | (+32, +188) | 242 | 78 |
+| colour | +126 | (+86, +135) | (+36, +189) | 229 | 77 |
+| technique | +115 | (+69, +134) | (+21, +182) | 239 | 81 |
+| surface | +88 | (+38, +113) | (-0, +163) | 246 | 82 |
+| creativity | +53 | (+21, +73) | (-30, +131) | 246 | 80 |
+| buildability | +6 | (-24, +40) | (-68, +77) | 212 | 73 |
 
-No subject's own with-runs interval is below 0. Best: the Lincoln Memorial (21022-1,
-+492): every lever design beat every base design, with columns all round, steps and the
-attic block. Worst: the wheel loader (8464-1, -303), where one lever design put a blade
-where the bucket goes.
+GO: overall, likeness, colour and technique are better beyond the run spread, and no
+subject's own with-runs interval is below 0. Best: the Lincoln Memorial (21022-1, +492):
+every lever design beat every base design, with columns all round, steps and the attic
+block; the Mustang (42073-1, +422) the only other subject clear of 0 alone. Lowest: 42107-1
+(-263), 42006-1 (-253) and 40195-1 (-250), each with an interval reaching well above 0.
+The interim's worst, the wheel loader (8464-1, a blade where the bucket goes), ended -123.
+Merged into pre261 by the lead (fa7385554).
 
-**Leaks and limits.** 0 tool answers named a held-out set's number in the 98 sessions so
-far; 0 limits. One sign-in failed on a slow database; the session's account was deleted
-by its own opener and the session runs again.
+**Leaks and limits.** One tool answer in 144 sessions names a held-out set's number: in
+d50l3's 42033-1 a tool quotes the session's own subject ("in the spirit of Technic 42033"),
+not a lookup of the set, and that subject scored -18. 0 limits. One sign-in failed on a
+slow database; the session's account was deleted by its own opener and the session ran
+again.
 
 Results: `bench/results/design50-2026-11-28/` (FINDINGS.txt, interim/, pair50_score.txt,
 pictures/, audit50.txt, leak.txt, limits.txt).

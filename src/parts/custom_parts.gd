@@ -540,7 +540,7 @@ static func load_all(library: PartLibrary) -> int:
 			var needed: Dictionary = _kept_needs(file_name.get_basename())
 			if not needed.is_empty():
 				sources[file_name] = needed
-				drawn_from[file_name.get_basename()] = needed
+				_drawn_as(file_name.get_basename(), needed)
 	var later: Dictionary = {}
 	if not texts.is_empty() and fetches():
 		for file_name: String in texts.keys():
@@ -662,13 +662,12 @@ static func take_into(out: Array, library: PartLibrary, model: LdrModel,
 		var text: String = model.embedded_parts[file_name]
 		if pace != null and pace.due():
 			await pace.next()
-			await readers_done(library)
 		var result: Dictionary = add(library, text, id,
 			keeps and not FileAccess.file_exists(dir + id + ".dat"), carried,
 			built.get(file_name))
 		if str(result["problem"]).is_empty():
 			added.append(id)
-			drawn_from[id] = needs(text, model.embedded_sources)
+			_drawn_as(id, needs(text, model.embedded_sources))
 			# One kept before its sources were kept beside it gets them now,
 			# from the file it came in.
 			if keeps and not FileAccess.file_exists(dir + id + NEEDS) \
@@ -1054,7 +1053,7 @@ static func unreached_by(library: PartLibrary, model: LdrModel) -> PackedStringA
 			if sub == null:
 				continue
 			var body: String = str(model.section_texts.get(key, ""))
-			var seen: Array = _skins_of_body.get(body, [])
+			var seen: Array = _seen_skin(body)
 			if not seen.is_empty() and (str(seen[0]).is_empty() or library.parts.has(seen[0])):
 				continue
 			if not model.skin_texts.has(body):
@@ -1306,11 +1305,46 @@ static var skins: Dictionary = {}
 ## A generated sub-model's text -> [its skin's id, the skin's text], or
 ## ["", ""] for one that draws only parts: what begin_skins made of it.
 static var _skins_of_body: Dictionary = {}
+## Held round each read and write of [member skins], [member _skins_of_body]
+## and [member drawn_from]: a model's file is written on a worker reading
+## them (is_skin, sources_for) and its skins begun on one (begin_skins),
+## while an open adds to them here, which no longer waits for any reader of
+## the library (PartLibrary.begin_reading). Made at class load.
+static var _tables_lock := Mutex.new()
 
 
 ## Whether [param part_id] is a flexible part's skin built from a file.
+## Any thread.
 static func is_skin(part_id: String) -> bool:
-	return skins.has(part_id)
+	_tables_lock.lock()
+	var skin: bool = skins.has(part_id)
+	_tables_lock.unlock()
+	return skin
+
+
+## What [method begin_skins] made of a generated sub-model's [param body]
+## ([member _skins_of_body]), or []. Any thread.
+static func _seen_skin(body: String) -> Array:
+	_tables_lock.lock()
+	var seen: Array = _skins_of_body.get(body, [])
+	_tables_lock.unlock()
+	return seen
+
+
+## [param seen] kept as what [param body] made ([method _seen_skin]).
+static func _see_skin(body: String, seen: Array) -> void:
+	_tables_lock.lock()
+	_skins_of_body[body] = seen
+	_tables_lock.unlock()
+
+
+## [param needed] kept as what part [param id] is drawn from
+## ([member drawn_from]), unless [param unless_known] and one is kept.
+static func _drawn_as(id: String, needed: Dictionary, unless_known: bool = false) -> void:
+	_tables_lock.lock()
+	if not unless_known or not drawn_from.has(id):
+		drawn_from[id] = needed
+	_tables_lock.unlock()
 
 
 ## Start building each flexible part's skin [param model] carries (see
@@ -1339,7 +1373,7 @@ static func begin_skins(library: PartLibrary, model: LdrModel,
 		# A sub-model seen before this session is not read again: its skin,
 		# or that it has none (42058's hose is 15,760 lines: read again on
 		# every open, 40 ms of a 150 ms one).
-		var seen: Array = _skins_of_body.get(body, [])
+		var seen: Array = _seen_skin(body)
 		if not seen.is_empty() and (str(seen[0]).is_empty() or (library.parts.has(seen[0])
 				and library.custom_source(seen[0]) == str(seen[1]))):
 			if not str(seen[0]).is_empty():
@@ -1352,14 +1386,14 @@ static func begin_skins(library: PartLibrary, model: LdrModel,
 		# its sub-model before the open (unreached_by): 8466-1's are 36 MB.
 		model.skin_texts[body] = made_of
 		if made_of.is_empty():
-			_skins_of_body[body] = ["", ""]
+			_see_skin(body, ["", ""])
 			continue
 		if sources.is_empty():
 			sources = model.section_texts.duplicate()
 			sources.merge(model.embedded_sources)
 		var text: String = made_of["text"]
 		var id: String = _skin_id(library, key, text)
-		_skins_of_body[body] = [id, text]
+		_see_skin(body, [id, text])
 		var entry: Dictionary = {"key": key, "sub": sub, "id": id, "text": text,
 			"sources": sources, "pieces": pieces, "task": -1, "built": [null]}
 		if not (library.parts.has(id) and library.custom_source(id) == text):
@@ -1412,9 +1446,10 @@ static func end_skins(library: PartLibrary, model: LdrModel, begun: Array,
 				problems.append("%s (flexible): %s" % [sub.name, problem])
 				continue
 		var key: String = entry["key"]
+		_tables_lock.lock()
 		skins[id] = key
-		if not drawn_from.has(id) or not (entry["sources"] as Dictionary).is_empty():
-			drawn_from[id] = needs(text, entry["sources"])
+		_tables_lock.unlock()
+		_drawn_as(id, needs(text, entry["sources"]), (entry["sources"] as Dictionary).is_empty())
 		var kept: Array[LdrModel.Placement] = []
 		for placement: LdrModel.Placement in sub.placements:
 			if _is_piece(library, model, _named(placement), entry["pieces"]):
@@ -1443,7 +1478,7 @@ static func put_skins(library: PartLibrary, model: LdrModel) -> void:
 			continue
 		var body: String = str(model.section_texts.get(key, ""))
 		var id: String = ""
-		var seen: Array = _skins_of_body.get(body, [])
+		var seen: Array = _seen_skin(body)
 		if not seen.is_empty():
 			id = str(seen[0])
 		elif library.parts.has(LdrModel.stem(key) + "-flex"):
@@ -1487,17 +1522,17 @@ static func _add_skin(library: PartLibrary, built: RefCounted, text: String) -> 
 ## that could not be built is left for the open, which builds it again and
 ## says why. Each skin's text is made from its sub-model on a worker too,
 ## where there are threads: made here, 8466-1's 29 were 0.95 s of a desktop's
-## frame. That reads the library, as a reader of it (PartLibrary.begin_reading),
-## and adds nothing to it; each skin is added here once it is built, after
-## any worker reading the library has finished (PartLibrary.being_read), as
-## adding waits for those.
+## frame. That reads a version of the library (PartLibrary.begin_reading),
+## and adds nothing to it; each skin is added here once it is built, waiting
+## for no reader of the library.
 static func warm_skins(library: PartLibrary, model: LdrModel) -> void:
 	if not model.generated.is_empty():
 		await _primitives_here()
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var reading: PartLibrary = library.begin_reading()
 	var begun: Array = await WorkerTasks.awaited(func() -> Variant:
-		return begin_skins(library, model, PackedStringArray()),
-		"read a model's flexible parts", library)
+		return begin_skins(reading, model, PackedStringArray()),
+		"read a model's flexible parts", reading)
 	for entry: Dictionary in begun:
 		var task: int = int(entry["task"])
 		if task < 0:
@@ -1507,31 +1542,7 @@ static func warm_skins(library: PartLibrary, model: LdrModel) -> void:
 		WorkerTasks.collect(task)
 		var built: RefCounted = (entry["built"] as Array)[0]
 		if built != null:
-			await readers_done(library)
 			_add_skin(library, built, str(entry["text"]))
-
-
-## Whether [method take_into] adds anything of [param model]'s to a library:
-## parts it carries (its FILE sections that are parts) or LDCad's flexible
-## parts made from its sub-models. A file with neither adds nothing, and an
-## open waits on no reader of the library for it: a set's file from its page,
-## which carries none, waited 2.0 to 3.9 s on the parts bin's readers in
-## some rounds (sethub, 2026-11-23).
-static func carries_any(model: LdrModel) -> bool:
-	return not model.embedded_parts.is_empty() or not model.generated.is_empty()
-
-
-## Until no worker is reading [param library] (PartLibrary.being_read, which
-## ends early those that can be), a frame at a time and ten seconds at most:
-## adding a part to it waits for them, and waited for in one frame, reading
-## the last model held the next one's open for seconds. Ten seconds, not
-## frames: 8466-1's autosave, made on a worker, outlasted 600 quick frames
-## and held 10179-1's open 4.9 s in one.
-static func readers_done(library: PartLibrary) -> void:
-	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	var began: int = Time.get_ticks_msec()
-	while library.being_read() and Time.get_ticks_msec() - began < 10000:
-		await tree.process_frame
 
 
 ## The part file a sub-model's skin is: its own lines without the parts and
@@ -1785,7 +1796,9 @@ static func sources_for(library: PartLibrary, part_ids: Array) -> Dictionary:
 		var text: String = library.custom_source(str(part_id))
 		if not text.is_empty():
 			out[str(part_id) + ".dat"] = text
+			_tables_lock.lock()
 			var needed: Dictionary = drawn_from.get(str(part_id), {})
+			_tables_lock.unlock()
 			for named: String in needed:
 				out[named] = needed[named]
 			# And a print's pictures, which go in as !DATA sections.

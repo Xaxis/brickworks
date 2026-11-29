@@ -425,8 +425,11 @@ func _read_tree() -> Balance:
 		return tree if tree.prepare(world.bricks()) else null
 	tree.lattice = builder.lattice.copy_for_reading()
 	var still: BrickWorld = world.copy_for_reading()
+	# A version of the library for the worker (PartLibrary.begin_reading).
+	tree.library = library.begin_reading()
 	var ready: bool = await WorkerTasks.awaited(func() -> Variant:
-		return tree.prepare(still.bricks()), "find what a joint holds", library)
+		return tree.prepare(still.bricks()), "find what a joint holds", tree.library)
+	tree.library = library
 	still.free()
 	return tree if ready else null
 
@@ -1181,8 +1184,12 @@ func _swung_away(weak: StressView.Weak, parts: Array) -> float:
 		swinger.lattice = lattice
 		var still: BrickWorld = world.copy_for_reading()
 		var by: int = weak.swung_by
+		# A version of the library for the worker (PartLibrary.begin_reading).
+		var held_by: PartLibrary = swinger.library
+		swinger.library = library.begin_reading()
 		swung = await WorkerTasks.awaited(func() -> Variant:
-			return swinger.swing(still.bricks() + added, by), "swing a fix", library)
+			return swinger.swing(still.bricks() + added, by), "swing a fix", swinger.library)
+		swinger.library = held_by
 		still.free()
 	if swung == null or int(swung.get("by")) == 0:
 		return -INF
@@ -1217,8 +1224,12 @@ func _weigh_with(parts: Array) -> Balance.Report:
 			twin.transform))
 	weigher.lattice = lattice
 	var still: BrickWorld = world.copy_for_reading()
+	# A version of the library for the worker (PartLibrary.begin_reading).
+	var held_by: PartLibrary = weigher.library
+	weigher.library = library.begin_reading()
 	var weighed: Variant = await WorkerTasks.awaited(func() -> Variant:
-		return weigher.measure(still.bricks() + added), "weigh a fix", library)
+		return weigher.measure(still.bricks() + added), "weigh a fix", weigher.library)
+	weigher.library = held_by
 	still.free()
 	return weighed
 

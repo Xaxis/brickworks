@@ -125,25 +125,33 @@ static func finish(thread: Thread) -> Variant:
 ## [param work] run on a worker and waited for a frame at a time, so the
 ## window draws and a session's call can become a job meanwhile (ToolJobs):
 ## what it returns. Here and now where there are no threads. Given
-## [param library], parts that arrive meanwhile are held aside until it is
-## done (PartLibrary.begin_reading), for work that reads it. A coroutine:
+## [param reading], the version of the library the work reads
+## (PartLibrary.begin_reading, taken by the caller, whose work reads that and
+## never the library itself): bound to the worker's thread while it runs
+## (PartLibrary.here, for an Assistant or Grab the work reads through) and
+## ended once the work is done. Given the library itself, a version of it is
+## taken and bound here. A coroutine:
 ##
 ##   var said: String = await WorkerTasks.awaited(func() -> Variant: return ..., "sketch a part")
-static func awaited(work: Callable, description: String, library: PartLibrary = null) -> Variant:
+static func awaited(work: Callable, description: String, reading: PartLibrary = null) -> Variant:
+	if reading != null and reading.live() == reading:
+		reading = reading.begin_reading()
 	if OS.has_feature("nothreads"):
-		return work.call()
+		var here: Variant = work.call()
+		if reading != null:
+			reading.end_reading()
+		return here
 	var out: Array = [null]
-	if library != null:
-		library.begin_reading()
-	var task: int = add(func() -> void: out[0] = work.call(), false, description)
-	if library != null:
-		library.reading_in(task)
+	var bound: Callable = PartLibrary.bind(reading, work) if reading != null else work
+	var task: int = add(func() -> void: out[0] = bound.call(), false, description)
+	if reading != null:
+		reading.reading_in(task)
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	while not WorkerThreadPool.is_task_completed(task):
 		await tree.process_frame
 	collect(task)
-	if library != null:
-		library.end_reading(task)
+	if reading != null:
+		reading.end_reading(task)
 	return out[0]
 
 

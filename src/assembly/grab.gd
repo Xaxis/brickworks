@@ -91,7 +91,14 @@ const CONTINUITY := 0.15
 
 var world: BrickWorld
 var builder: Builder
-var library: PartLibrary
+## The part library: on a worker reading it (a press worked out, a motion
+## paced, a section let go), the version that work reads (PartLibrary.here).
+var library: PartLibrary:
+	get:
+		return PartLibrary.here(_part_library)
+	set(value):
+		_part_library = value
+var _part_library: PartLibrary
 var bodies: Bodies
 
 ## What can be grabbed: "moves", "rigid" (nothing to turn on: carried as

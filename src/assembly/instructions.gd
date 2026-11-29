@@ -3831,8 +3831,10 @@ static func _kept_paced(world: BrickWorld, library: PartLibrary, skip: Dictionar
 	if kept.is_empty():
 		return steps
 	var held: GDScript = Later.script(&"HeldSteps")
+	# A version of the library for the worker (PartLibrary.begin_reading).
+	var reading: PartLibrary = library.begin_reading()
 	var well: Variant = await WorkerTasks.awaited(func() -> bool:
-		return _builds_as_well(kept, read, library, held), "judge the steps a model can keep", library)
+		return _builds_as_well(kept, read, reading, held), "judge the steps a model can keep", reading)
 	if job.cancelled:
 		return none
 	if not bool(well):
