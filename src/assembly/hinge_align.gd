@@ -766,6 +766,12 @@ func _blocked(pose: Dictionary) -> Array:
 	for brick_id: int in pose:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
 		var packed: PackedInt32Array = builder.boxes_for(library.mesh_for(brick.part_id), pose[brick_id])
+		# Where a section out goes back to is in the way, forgiven nothing
+		# (BrickLattice.kept_met), as in Pose._has_room.
+		var kept: PackedInt64Array = lattice.kept_met(packed, brick_id)
+		if not kept.is_empty():
+			out = [brick_id, kept[0]]
+			break
 		for other: int in lattice.blockers_boxes(packed, brick_id):
 			if joined.has("%d|%d" % [brick_id, other]):
 				continue

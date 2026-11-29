@@ -466,10 +466,24 @@ func _edit(name: String, text: String, accept: bool, edit: String) -> void:
 			_builder.clear_selection()
 		"fill":
 			# A part put where a part of the section goes, in the model, not
-			# in the section: the file written while out holds both there.
+			# in the section. Its place is kept while it is out, as a part's
+			# is (BrickLattice.kept_from, sectgap): the ghost there is red,
+			# and the put is refused, no part made. Until sectgap it went
+			# down, the file written while out held two parts in one place,
+			# and Put back was refused.
+			var count: int = _world.brick_count()
+			_main.call("_on_part_chosen", part.part_id)
+			var red: bool = _builder.hold_still(home0) and not _builder.can_place()
+			_builder.follow_by(null)
+			_builder.hide_preview()
+			(_main.get("_verbs") as EditVerbs).set_mode("select")
 			var filled: int = _builder.put_part(part.part_id, part.color_code, home0)
-			done = "put %s at %s's home %s (%d)" % [part.part_id, path, home0.origin, filled]
-			fill = filled != 0
+			done = "put %s at %s's home %s: the ghost %s, put %d" % [part.part_id, path, home0.origin,
+				"red" if red else "NOT red", filled]
+			_check("%s: the ghost where a part of %s goes is red" % [tag, path], red)
+			_check("%s: ...and a part put there is refused, none made (%d, %d parts, were %d)" % [tag,
+				filled, _world.brick_count(), count], filled == 0 and _world.brick_count() == count)
+			fill = true
 	print("    %s: %s" % [edit, done])
 	if one:
 		_shell.assemblies.enter("")
@@ -572,11 +586,35 @@ func _cost(name: String, text: String) -> void:
 	await _edited()
 	var none_size: Array = _sizes()
 	var none_paced: Array = await _paced_best()
+	var none_aim: Array = _aims()
 	var paths: Array = _break(1, false)
 	_check("%s: a section broke out (%s)" % [name, ", ".join(paths)], paths.size() == 1)
 	await _edited()
 	var out_size: Array = _sizes()
 	var out_paced: Array = await _paced_best()
+	# A part in hand aimed over the model: every room it asks asks the
+	# homes kept for the section out as well (sectgap, BrickLattice.kept_from).
+	# Each aim in the order made, the first the first aim after the break
+	# out; then put back and out again twice, so three first aims are seen.
+	var rounds: Array = [_aims()]
+	for _again: int in 2:
+		_put_all_back()
+		await _edited()
+		_break(1, false)
+		await _edited()
+		rounds.append(_aims())
+	for n: int in rounds.size():
+		print("    aims after break-out %d, in order, ms: %s" % [n + 1,
+			", ".join((rounds[n] as Array).map(func(ms: float) -> String: return "%.2f" % ms))])
+	var out_aim: Array = (rounds[0] as Array).duplicate()
+	out_aim.sort()
+	none_aim.sort()
+	print("    a brick aimed over the model ms, none out: median %.2f max %.2f; one out: median %.2f max %.2f"
+		% [none_aim[4], none_aim[8], out_aim[4], out_aim[8]])
+	_notes.append("%s aim median none %.2f / out %.2f ms" % [name, none_aim[4], out_aim[4]])
+	_check("%s: a brick aimed over the model with a section out is within 1.2x of none out, or under 16 ms (median %.2f, none %.2f)"
+		% [name, out_aim[4], none_aim[4]], float(out_aim[4]) < 16.0
+		or float(out_aim[4]) <= 1.2 * float(none_aim[4]))
 	print("    %d parts" % _world.brick_count())
 	print("    ModelSize.of_model after an edit ms, none out: min %.2f median %.2f max %.2f" % [
 		none_size[0], none_size[4], none_size[8]])
@@ -608,6 +646,29 @@ func _paced_best() -> Array:
 		if best.is_empty() or float(run[1]) < float(best[1]):
 			best = run
 	return best
+
+
+## A 2 x 4 brick in hand aimed down at 9 places across the model's middle
+## from above and in front: each aim's ms, in the order made.
+func _aims() -> Array:
+	var box: AABB = AABB()
+	var first: bool = true
+	for brick: BrickWorld.Brick in _world.bricks():
+		box = AABB(brick.transform.origin, Vector3.ZERO) if first else box.expand(brick.transform.origin)
+		first = false
+	_main.call("_on_part_chosen", "3001")
+	var runs: Array = []
+	for n: int in 9:
+		var at: Vector3 = box.get_center() + Vector3((n % 3 - 1) * box.size.x * 0.25, 0.0,
+			(n / 3 - 1) * box.size.z * 0.25)
+		var origin: Vector3 = at + Vector3(0.0, box.size.y + 400.0, 600.0)
+		var started: int = Time.get_ticks_usec()
+		_builder.update_preview(origin, (at - origin).normalized())
+		runs.append((Time.get_ticks_usec() - started) / 1000.0)
+	_builder.follow_by(null)
+	_builder.hide_preview()
+	(_main.get("_verbs") as EditVerbs).set_mode("select")
+	return runs
 
 
 ## ModelSize.of_model's time after a change of the model, 9 times: sorted ms.

@@ -3390,7 +3390,13 @@ func check_edit(edit: Dictionary) -> Dictionary:
 	if op == "place":
 		var at := Transform3D(Basis.IDENTITY, Vector3(float(edit.get("x", 0)),
 			float(edit.get("y", 0)), float(edit.get("z", 0))))
-		var brick_id: int = world.add_brick(str(edit.get("part", "3001")), int(edit.get("colour", 4)), at)
+		# Never where a section out goes back to (BrickLattice.kept_met), as a
+		# part put down any other way.
+		var part_id: String = str(edit.get("part", "3001"))
+		var mesh: Lbm.PartMesh = builder.library.mesh_for(part_id)
+		if mesh != null and not builder.lattice.kept_met(builder.boxes_for(mesh, at)).is_empty():
+			return {"ok": false, "words": "no room: where a section out goes back to"}
+		var brick_id: int = world.add_brick(part_id, int(edit.get("colour", 4)), at)
 		if brick_id == 0:
 			return {"ok": false, "words": "no geometry"}
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)

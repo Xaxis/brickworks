@@ -505,7 +505,9 @@ func _placed(input: Dictionary, name: String) -> String:
 		var placed := Transform3D(at.basis, at.origin + move)
 		placed = Builder._tidy(placed, BrickLattice.is_square_to_grid(placed.basis))
 		var part: String = str(parts[n]["part"])
-		if not builder.room_for(part, placed, true):
+		# Into the sub-assembly it is named into: back with the section out
+		# that is in, when it is (BrickLattice.kept_met).
+		if not builder.room_for(part, placed, true, false, 0, {}, true, builder.joins_section(path)):
 			var blocker: BrickWorld.Brick = world.get_brick(builder.room_blocker) \
 				if builder.room_blocker > 0 else null
 			return ("Not put down: its %s would have no room there (%s). Nothing changed: give "

@@ -585,7 +585,8 @@ func _in_prism(at: Vector2i, reach: float = -1.0) -> bool:
 
 ## Whether a stud's column is empty from plate y0 up to y1.
 func _clear(at: Vector2i, y0: int, y1: int) -> bool:
-	return _world.blockers_boxes(_stud_box(at, y0, y1)).is_empty()
+	var column: PackedInt32Array = _stud_box(at, y0, y1)
+	return _world.blockers_boxes(column).is_empty() and _world.kept_met(column).is_empty()
 
 
 static func _stud_box(at: Vector2i, y0: int, y1: int) -> PackedInt32Array:
@@ -694,13 +695,14 @@ func _boxes(brick: Dictionary) -> PackedInt32Array:
 
 
 ## Whether every brick goes where nothing is, neither what stands nor what
-## this has laid.
+## this has laid, nor where a section out goes back to (BrickLattice.kept_met).
 func _fits(bricks: Array) -> bool:
 	for brick: Dictionary in bricks:
 		var packed: PackedInt32Array = _boxes(brick)
 		if packed.is_empty():
 			return false
 		if not _world.blockers_boxes(packed).is_empty() \
+				or not _world.kept_met(packed).is_empty() \
 				or not _mine.blockers_boxes(packed).is_empty():
 			return false
 	return true

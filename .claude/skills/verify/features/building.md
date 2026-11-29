@@ -2431,7 +2431,70 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   puts each part back exactly. Where each stood is kept on the world
   (`BrickWorld.broken_out`, carried by the history's `sectionout` step) and
   a file is written with every section in place (`BrickWorld.home_of`,
-  `ModelStore`), and so is every reader of the model as built: the plans
+  `ModelStore`). While it is out its place is kept for it, as a part's
+  is: the lattice reads the homes off `broken_out` (`BrickLattice.kept_from`)
+  and every room test asks the one question, `kept_met`, never forgiven
+  (`collides_boxes`, `collides_moved`, the drag's `_clear_round`, J,
+  `Pose._has_room`, `HingeAlign`, Mirror, a merge's split, the AI's rooms,
+  and Grab's box tests that let a part near nothing pass untested:
+  `_boxes_meet`, `_never_meet`'s sweep and `_room_for` ask it of the box,
+  `Grab._kept_near`, so a beam turned level over a wall by a drag on its
+  joint or `move_part` is stopped at the home);
+  on a worker it reads the reserve as a snapshot taken on the window's
+  thread when the work began (`keep_for_worker`: GrabDrag's session moves
+  and big-section check, a motion worked out off the frame), and lattice
+  copies carry it. So a ghost there is red naming the part whose place it is (aimed at the
+  studs in the gap it is seated there, red, not lifted onto the section
+  over it: `room_for`'s `keep`), and a click,
+  `put_part`, a figure, the arrows, the Move handle's drag, J, Pose and
+  `pose_model`, mirror, `move_bricks`, a session's `move_part` on its worker,
+  a copy in hand (paste,
+  Duplicate, Into this model), Grab, Simple's tray, the AI's design check
+  (`edit_model`, the command socket: "is where X goes back to") and
+  Brickify's spot are all refused there; the section's own parts entered,
+  and the whole of it, move over its home freely, but what goes back with
+  the section entered must have room where it would go back to (above the
+  ground, clear of other sections' homes and the model, what it met as
+  built aside, as Put back allows), and the rest is kept from every home,
+  the one entered's too. What goes back with it is decided by membership
+  (`kept_met`'s `ignore` and `joins`, never "no id yet"): a part of it, or
+  a new part only where the act puts it into the section (the hand from
+  the bin, paste and Duplicate, Strengthen, a pattern, a session's palette
+  put, a copy that follows into it, `Builder.joins_entered`);
+  `put_part` (a sticker, a print, Fit), the AI's add, a figure from the bin
+  and a lifted part of the model keep their own group, so they are asked
+  every home (sgrev F1/F2: with a section entered, Select all and the
+  arrows, a hinge drag, `edit_model` and `move_bricks` moved outside parts
+  into its home, and `put_part` and `edit_model` add put parts there).
+  Select all, Select by and The opposite keep to the sub-assembly entered,
+  as a click and a box do. The whole entered turned (R, T, a typed turn)
+  goes back turned and is asked where (`BrickLattice.turning`); slid, it
+  is let through. Put back refused names what is in the way (a
+  part of it going below the ground, another section's part, or the part
+  built there: `Sections._stopped`), and Put every section back says the
+  same (`SectionsUi._put_back_all`, never "nothing is broken out" with
+  one out); Put back always lands,
+  and the place is free again once it is back, undone, another model open
+  or New (nothing is stored: `sectgap_probe --cases` on its own tower,
+  each path with pre261 beside it, and `--pictures=DIR [--simple]` in a
+  window for the ghost red in the gap, aimed by Main's pointer as a pointer
+  event sets it; `sectrev4_probe
+  --phase=gap,release,entered` every way in on a wall, its covers read
+  rather than its boxes, an outside part moved into WallTop's home with it
+  entered by number and by the arrows, and `--phase=cost` Orthanc's aim and
+  handle drag with one out against none, by hand; `sgrev_probe
+  --phase=entered,adds,pointer,grab,cost` each way an outside part or a new
+  one gets into an entered section's home, judged by Put back, the bytes,
+  Undo and Redo; `sgrev2_probe --phase=turn,member,touch,regroup` the same
+  for a section not entered: turned whole, a member moved by number and by
+  `edit_model`, one moved onto what it met as built, and a sub-assembly put
+  into it in the model tree; `sectgap5_probe --phase=lets,into,together,flex`
+  what the one gate, `BrickLattice.kept_met` by membership, lets through: a
+  member moved alone with room going back takes its home with it, a part put
+  into a section out (`Assemblies.move_into`, `Builder.regroup`) keeps its
+  place in the file or is refused with `Builder.regroup_refused`'s words, and
+  Build together's own place onto a home is refused, and a session's
+  `lay_flex` across a home is refused with "Not laid"). So is every reader of the model as built: the plans
   (`copy_paced` twins at home; `Instructions.plan` plans a copy at home),
   the booklet, the build video, a 3D file, the model's size, and Copy
   (`Carry.gather` as_built); a lift and Duplicate take what is shown.

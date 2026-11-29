@@ -18567,6 +18567,36 @@ msgstr "Biegsame Teile werden in Voll verlegt"
 msgid "That part does not sit on studs: Full places it"
 msgstr "Dieses Teil sitzt nicht auf Noppen: Voll setzt es"
 
+# Put back refused, naming what is in the way (Sections._stopped_words): a
+# part of the section, the section's name, and what is there.
+msgid "%s of %s would go back below the ground: move it up, then put %s back"
+msgstr "%1$s von %2$s käme unter den Boden zurück: setze es höher, dann setze %3$s zurück"
+
+msgid "%s of %s would go back where %s of %s goes: put %s back first"
+msgstr "%1$s von %2$s käme dorthin zurück, wo %3$s von %4$s hingehört: setze zuerst %5$s zurück"
+
+msgid "%s was built where %s goes: move it, then put %s back"
+msgstr "%1$s wurde dort gebaut, wo %2$s hingehört: verschiebe es, dann setze %3$s zurück"
+
+# Put every section back (SectionsUi._put_back_all): the sections put back,
+# then the first refusal's words, then how many more stay out.
+msgid "put back %s"
+msgstr "%s zurückgesetzt"
+
+msgid "%d more sections still out"
+msgstr "%d weitere Abschnitte noch draußen"
+
+msgid "nothing is broken out"
+msgstr "nichts ist herausgelöst"
+
+# A part put into a section out in the model tree has no room out with it
+# (Builder.regroup_refused): the part, and what is in the way.
+msgid "Not moved: %s would go out with the section it goes into, where %s is: put that section back first, then move it in"
+msgstr "Nicht verschoben: %1$s käme mit dem Abschnitt heraus, in den es kommt, wo %2$s ist: setze zuerst diesen Abschnitt zurück, dann verschiebe es hinein"
+
+msgid "Not moved: %s would go out with the section it goes into, and has no room there: put that section back first, then move it in"
+msgstr "Nicht verschoben: %s käme mit dem Abschnitt heraus, in den es kommt, und hat dort keinen Platz: setze zuerst diesen Abschnitt zurück, dann verschiebe es hinein"
+
 msgid "Edit steps"
 msgstr "Schritte bearbeiten"
 
@@ -18580,3 +18610,7 @@ msgstr "%d Hinweise"
 
 msgid "%d hidden"
 msgstr "%d ausgeblendet"
+
+# A flexible part (Lay flex, lay_flex) refused where a section out goes back to.
+msgid "Not laid: it would cross where a section that is out goes back to"
+msgstr "Nicht verlegt: es würde dort durchgehen, wo ein herausgelöster Abschnitt zurückkommt"

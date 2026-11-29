@@ -75,6 +75,52 @@ with it, and 21016-1's Base slid up a brick was written into Middle). A
 turn of the whole, or a move of the model round it too, is a change of the
 model, and its home goes with it. Putting back is one more undo step.
 
+While a section is out its place is kept for it, as a part's is: nothing
+else is put down, moved or turned there. With the section entered, what
+goes back with it (its own parts, and what the person puts into it: a click
+from the bin, a paste, Strengthen, a pattern) must have room where it goes
+back to instead: above the ground, clear of the model and of other sections'
+places. Everything else is kept from the section's place as when it is not
+entered. Which is which is the part's own membership, never how it was put
+down: a sticker, a print, Fit, the AI's add and a figure from the bin go in
+no section, and moving a part of the model into the section's place with it
+entered (Select all and the arrows, a hinge, `edit_model`, a session's
+`move_bricks`) was let through until sectgap4 (2026-11-29, sgrev's F1 and
+F2): Put back was then refused, and the file held the part where the
+section goes. Select all and Select by keep to the sub-assembly entered,
+as a click and a box always did. The whole section entered slid (Select
+all and the arrows) is let through, as its offset takes the slide; turned
+whole (R, T, a typed turn) it goes back turned, so it must have room there,
+and is refused naming what is in the way. A Put back refused says what is
+in the way: a part of the section that would go back below the ground, a
+part of another section out, or the part built there, by name and number.
+Put every section back puts back what it can and says the first refusal's
+words, and how many more stay out; it said "nothing is broken out".
+
+Since sectgap5 (2026-11-29, sgrev2's F1-F3) that is one gate, read by
+membership alone. `BrickLattice.kept_met` asks of any boxes: are they where
+a section out goes back to (every member's home, entered or not), and, for
+a part that goes back with a section, is where it would go back to free
+(above the ground, clear of other homes and of the parts standing)? Every
+writer of a part's place asks it through `room_for`, `collides_boxes` or
+`kept_met` itself: a click from the bin, a drag, the arrows, a turn, a
+hinge, a paste, a swap, Fit, a figure, Simple's lift and drop, Strengthen,
+a pattern, the AI's `edit_model` (its check keys the reserve into its own
+lattice, so the worker reads the parts standing too), a session's
+`move_bricks`, Build together's own place, and a flexible part laid (Lay
+flex, a session's `lay_flex`: it lies over the model, so only this stops
+it, "Not laid: it would cross where a section that is out goes back to").
+A part of a section out
+moved alone, entered or not, takes its own home with it, as moving a part
+of a sub-assembly edits the sub-assembly: it is let through where it has
+room going back, and refused naming what is in the way where not. A part
+put into a section out in the model tree (or taken out of one) keeps its
+place in the model: it is shown moved out with the section, so the file
+still has it where it was built; with no room out there nothing moves and
+the status line says what is in the way ("Not moved: ... put that section
+back first, then move it in"). Up to sectgap5 it stayed where it stood and
+was saved 96 LDU lower, below the ground.
+
 Two sections out go back in either order. What a section meets where it
 stands is allowed to meet it again on the way back (a stud in its tube),
 and so is what it meets of a section already out, where that one goes:

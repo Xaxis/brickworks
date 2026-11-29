@@ -2124,7 +2124,7 @@ func _blocked_turned(key: int, mesh: Lbm.PartMesh, to: Transform3D,
 		if not _pair_forgiven(key, other, mesh, to) and not _slides_over(key, mesh, to, other) \
 				and not _touching(mesh, to, other) and not _clear_exactly(key, to, other):
 			return PackedInt64Array([other])
-	return PackedInt64Array()
+	return builder.lattice.kept_met(near, key, skip)
 
 
 ## What [param key], its cover [param packed] at [param to], meets: nothing
@@ -2163,6 +2163,10 @@ func _blocked(key: int, mesh: Lbm.PartMesh, to: Transform3D, packed: PackedInt32
 		hit = builder.lattice.blockers_boxes(asked, 0, skip)
 	for other: int in forgiven:
 		skip.erase(other)
+	# Where a section out goes back to, forgiven nothing: the part whose
+	# place it is (BrickLattice.kept_from).
+	if hit.is_empty():
+		hit = builder.lattice.kept_met(packed, key, skip)
 	return hit
 
 
@@ -2708,7 +2712,9 @@ func _boxes_meet(key: int, mesh: Lbm.PartMesh, to: Transform3D, box: AABB) -> bo
 		if _into_cover(mesh, to, box, other, square):
 			_near_part = other
 			return true
-	return false
+	# Clear of every part near it, but not of a place kept for a section out:
+	# then its cover is asked whole ([method _blocked]).
+	return _kept_near(box, key)
 
 
 ## [param other]'s box, which stays where it is while the grab lasts, as
@@ -2898,7 +2904,25 @@ func _near_anything(box: AABB, key: int = 0, kept: bool = true) -> bool:
 	for other: int in _near(box, key if kept else 0):
 		if not (_across.get(other, {}) as Dictionary).has(key):
 			return true
-	return false
+	return _kept_near(box, key)
+
+
+## Whether [param box] (world LDU) reaches where a section out goes back to
+## (BrickLattice.kept_met, asked of the box's cells): no part stands there,
+## so what is near ([method _near]) does not find it, and a part whose box
+## is near nothing was let pass untested. A 1 x 3 beam turned level on its
+## pin over a wall, away from everything, went into WallTop's home and Put
+## back was refused (sectrev4, move_part 1x3 +90). The box holds the part,
+## and its cells a cell more all round hold its cover (counted from its
+## origin's cell, off the lattice it stands up to a cell short: [method
+## _blocked]), so a box clear of every home is a cover clear of them; one
+## that is not has its cover asked.
+func _kept_near(box: AABB, key: int) -> bool:
+	var cell: float = BrickLattice.CELL
+	var cells := PackedInt32Array([floori(box.position.x / cell) - 1, floori(box.position.y / cell) - 1,
+		floori(box.position.z / cell) - 1, ceili(box.end.x / cell) + 1, ceili(box.end.y / cell) + 1,
+		ceili(box.end.z / cell) + 1])
+	return not builder.lattice.kept_met(cells, key, skip).is_empty()
 
 
 ## What but what the moving side may press on has its bounds within [param
