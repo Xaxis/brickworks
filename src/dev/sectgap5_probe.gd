@@ -13,9 +13,12 @@ extends SceneTree
 ##   of it kept (paths, file, history).
 ## together: Build together's own place (Together.check_edit "place") onto
 ##   the tower's home is refused, as a click from the bin is.
+## flex: a session's lay_flex (FlexTool) across where a section out goes
+##   back to is refused with its words, and laid once it is back (a flexible
+##   part lies over the model, so only the kept place stops it).
 ## Each judged by Save while out, Put back, and Undo/Redo bytes.
 ##
-##   godot --headless --path . --script src/dev/sectgap5_probe.gd -- --phase=lets,into,together
+##   godot --headless --path . --script src/dev/sectgap5_probe.gd -- --phase=lets,into,together,flex
 
 var _failures: int = 0
 var _main: Node
@@ -24,6 +27,8 @@ var _builder: Builder
 var _store: ModelStore
 var _shell: Shell
 var _sections: Sections
+var _socket: CommandSocket
+var _rpc: int = 0
 
 var _path: String = ""
 var _home: Dictionary = {}
@@ -69,13 +74,19 @@ func _run() -> void:
 	_store.keeps = false
 	_shell = _main.get("_shell")
 	_sections = _shell.sections.sections
-	var phases: PackedStringArray = _arg("phase", "lets,into,together").split(",", false)
+	_socket = CommandSocket.new()
+	_socket.assistant = _main.get("_assistant")
+	_socket.app = _main
+	_main.add_child(_socket)
+	var phases: PackedStringArray = _arg("phase", "lets,into,together,flex").split(",", false)
 	if phases.has("lets"):
 		await _lets()
 	if phases.has("into"):
 		await _into()
 	if phases.has("together"):
 		await _together()
+	if phases.has("flex"):
+		await _flex()
 	print("")
 	print("sectgap5: %s" % ("0 FAILED" if _failures == 0 else "%d FAILED" % _failures))
 	quit(1 if _failures > 0 else 0)
@@ -373,3 +384,90 @@ func _together() -> void:
 	await _edited()
 	_check("together: placed where nothing goes back (%s)" % clear, bool(clear.get("ok", false)))
 	await _judge("together", built, h0, {})
+
+
+func _say(tool: String, arguments: Dictionary) -> String:
+	_rpc += 1
+	var answer: Variant = await _socket.answer_rpc({"jsonrpc": "2.0", "id": _rpc,
+		"method": "tools/call", "params": {"name": tool, "arguments": arguments}})
+	var text: String = ""
+	if answer is Dictionary:
+		for block: Variant in ((answer as Dictionary).get("result", {}) as Dictionary).get("content", []):
+			if block is Dictionary:
+				text += str((block as Dictionary).get("text", ""))
+		if text.is_empty() and (answer as Dictionary).has("error"):
+			text = str((answer as Dictionary)["error"])
+	return text.replace("\n", " / ").left(260)
+
+
+# -- flex: a hose laid across where a section out goes back to ---------------------------
+
+
+func _flex() -> void:
+	print("\n== flex: a session's lay_flex across where a section out goes back to ==")
+	_main.call("clear_model")
+	await _frames(2)
+	var one: int = _builder.put_part("3700", 4, Transform3D(Basis.IDENTITY, Vector3(0, 24, 0)))
+	var two: int = _builder.put_part("3700", 4, Transform3D(Basis.IDENTITY, Vector3(80, 24, 0)))
+	await _edited()
+	var tube: Dictionary = {"kind": "pneumatic_tube", "from": {"brick": one}, "to": {"brick": two},
+		"color": 1}
+	var said: String = await _say("lay_flex", tube)
+	await _edited()
+	var items: Dictionary = Flex.items_in(_world)
+	_check("flex: a tube between two Technic bricks, nothing out (%s)" % said.left(80),
+		said.begins_with("Laid") and items.size() == 1)
+	if items.is_empty():
+		return
+	# Where the tube runs: the middle piece's place, kept, then the tube undone.
+	var pieces: Array = _shell.assemblies.ids_under(str(items.keys()[0]))
+	var mid: Vector3 = _world.get_brick(int(pieces[pieces.size() / 2])).transform.origin
+	await _say("undo", {"steps": 1})
+	await _edited()
+	# A column of two 1 x 1 bricks standing on the ground where it ran (a
+	# brick's place is its top: the world's y is up), made a section.
+	var block: int = _builder.put_part("3005", 14, Transform3D(Basis.IDENTITY,
+		Vector3(mid.x, 24.0, mid.z)))
+	var top: int = _builder.put_part("3005", 14, Transform3D(Basis.IDENTITY,
+		Vector3(mid.x, 48.0, mid.z)))
+	await _edited()
+	_builder.clear_selection()
+	_builder.select_brick(block, false)
+	_builder.select_brick(top, true)
+	_path = _shell.assemblies.make("Block")
+	_builder.clear_selection()
+	await _edited()
+	_home = {}
+	for brick_id: int in [block, top]:
+		if brick_id != 0:
+			_home[brick_id] = _world.get_brick(brick_id).transform
+	_built_pairs = _two_in_one(false)
+	print("    flex: the tube's middle piece at %s; the column #%d, #%d" % [mid, block, top])
+	_check("flex: a column where the tube ran, made a section (#%d, #%d, %s)" % [block, top, _path],
+		block != 0 and top != 0 and not _path.is_empty())
+	if block == 0 or top == 0 or _path.is_empty():
+		return
+	var built: String = await _bytes()
+	var h0: int = _history()
+	if not await _break_out():
+		return
+	var before: int = _history()
+	var count: int = _world.bricks().size()
+	said = await _say("lay_flex", tube)
+	await _edited()
+	_check("flex: laid again with Block out, it would cross Block's place: refused, saying so (%s)"
+		% said.left(160), said.contains("Not laid") and Flex.items_in(_world).is_empty()
+		and _world.bricks().size() == count and _history() == before)
+	await _judge("flex", built, h0, _home)
+	# Back where it was (put back, then Redo off): a flexible part lies over it.
+	while _redos() > 0:
+		_builder.redo()
+		await _frames(1)
+	await _edited()
+	if not _world.broken_out.is_empty():
+		_sections.put_back(_path)
+		await _edited()
+	said = await _say("lay_flex", tube)
+	await _edited()
+	_check("flex: with Block back, laid as before (%s)" % said.left(80),
+		said.begins_with("Laid") and Flex.items_in(_world).size() == 1)

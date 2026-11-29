@@ -107,7 +107,10 @@ writer of a part's place asks it through `room_for`, `collides_boxes` or
 hinge, a paste, a swap, Fit, a figure, Simple's lift and drop, Strengthen,
 a pattern, the AI's `edit_model` (its check keys the reserve into its own
 lattice, so the worker reads the parts standing too), a session's
-`move_bricks`, and Build together's own place. A part of a section out
+`move_bricks`, Build together's own place, and a flexible part laid (Lay
+flex, a session's `lay_flex`: it lies over the model, so only this stops
+it, "Not laid: it would cross where a section that is out goes back to").
+A part of a section out
 moved alone, entered or not, takes its own home with it, as moving a part
 of a sub-assembly edits the sub-assembly: it is let through where it has
 room going back, and refused naming what is in the way where not. A part

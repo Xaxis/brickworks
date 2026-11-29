@@ -18605,3 +18605,7 @@ msgstr "Die Werkzeuge des Autors: abspielen, die Reihenfolge, einen Schritt find
 
 msgid "Play the build, Start and End, the order and Find a step"
 msgstr "Den Bau abspielen, Anfang und Ende, die Reihenfolge und Einen Schritt finden"
+
+# A flexible part (Lay flex, lay_flex) refused where a section out goes back to.
+msgid "Not laid: it would cross where a section that is out goes back to"
+msgstr "Nicht verlegt: es würde dort durchgehen, wo ein herausgelöster Abschnitt zurückkommt"
