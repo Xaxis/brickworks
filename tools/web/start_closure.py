@@ -158,6 +158,9 @@ def scripts_of(ref: str, root: Path = ROOT, seen: set[str] | None = None) -> set
 # is a script's class_name.
 ENGINE_LOOPS = frozenset({"SceneTree", "MainLoop"})
 
+# The line that ends a batch in --order's output (BrickworksLoop.BATCH_END).
+BATCH_END = "--"
+
 
 def first_screen(root: Path = ROOT) -> list[str]:
     """Where the start's compile begins: every script the engine loads
@@ -204,18 +207,12 @@ def outside(root: Path = ROOT) -> set[str]:
     return set(scripts(root)) - closure(root)
 
 
-def compile_order(root: Path = ROOT) -> list[str]:
-    """The first screen in loads of its own, each after all it names: one
-    script of each cycle of the first screen (scripts that name each other
-    round and round compile together whatever is asked first), the cycles
-    that name nothing back first.
-
-    Godot holds the parse of every script one load compiles until that load
-    ends, and a script already compiled costs a later load next to nothing.
-    Loaded as one, the first screen's 214 scripts peaked at 591 MB on this
-    box's desktop build; loaded so, a cycle at a time, at 502 MB, the time the
-    same (webstart12, 2026-11-19). The main scene's script and the main loop's
-    are left out: the engine loads those itself."""
+def compile_cycles(root: Path = ROOT, engine: bool = False) -> list[list[str]]:
+    """The first screen's cycles (scripts that name each other round and
+    round compile together whatever is asked first), each after all it
+    names, the cycles that name nothing back first. The main scene's script
+    and the main loop's are left out, the engine loads those itself, unless
+    [param engine]."""
     _, deps = graph(root)
     stops = set(later(root).values())
     seen = closure(root)
@@ -263,12 +260,77 @@ def compile_order(root: Path = ROOT) -> list[str]:
     loop = settings.get("application", {}).get("run/main_loop_type", "SceneTree")
     if loop not in ENGINE_LOOPS:
         engine_loads.add(class_list(scripts(root))[loop])
-    return [cycle[0] for cycle in cycles if not engine_loads & set(cycle)]
+    return [cycle for cycle in cycles if engine or not engine_loads & set(cycle)]
+
+
+def compile_order(root: Path = ROOT) -> list[str]:
+    """The first screen in loads of its own, each after all it names: one
+    script of each cycle ([compile_cycles]).
+
+    Godot holds the parse of every script one load compiles until that load
+    ends, and a script already compiled costs a later load next to nothing.
+    Loaded as one, the first screen's 214 scripts peaked at 591 MB on this
+    box's desktop build; loaded so, a cycle at a time, at 502 MB, the time the
+    same (webstart12, 2026-11-19)."""
+    return [cycle[0] for cycle in compile_cycles(root)]
+
+
+def compile_sizes(root: Path = ROOT) -> list[int]:
+    """The tokens each load of [compile_order] compiles: its cycle's, and
+    those of the engine's own cycles it is the first to name, which it
+    compiles with it (main.gd's is most of the start: its first load is the
+    start's largest compile)."""
+    texts = scripts(root)
+    _, deps = graph(root)
+    every = compile_cycles(root, engine=True)
+    ordered = compile_cycles(root)
+    cycle_of = {path: i for i, cycle in enumerate(every) for path in cycle}
+    made: set[int] = set()
+    sizes = []
+    for cycle in ordered:
+        reach = {cycle_of[cycle[0]]}
+        queue = list(cycle)
+        while queue:
+            for nxt in deps.get(queue.pop(), ()):
+                at = cycle_of.get(nxt)
+                if at is not None and at not in made and at not in reach:
+                    reach.add(at)
+                    queue.extend(every[at])
+        made |= reach
+        sizes.append(sum(tokens(texts[path]) for at in reach for path in every[at]))
+    return sizes
+
+
+def compile_batches(root: Path = ROOT) -> list[list[str]]:
+    """[compile_order] in batches, each compiled in one load: the loads in
+    their order, each batch as many as come to no more tokens than the
+    largest load compiles ([compile_sizes]), so that stays the start's
+    largest compile.
+
+    A load parses again the classes it names that an earlier load compiled.
+    When phonefit cut main.gd's cycle from 134 scripts to 81, the 53 it let
+    go each loaded alone after it, and each parsed main's 81 again: the
+    first screen's compile took 17.2 s on this box's desktop build where
+    pre261's took 13.9 to 17.1 in turn with it, and 1.1 to 3.0 s more on
+    WebKit as an iPhone 13 in every pair (phonefit2, 2026-11-29). Batched,
+    a batch parses them once."""
+    sizes = compile_sizes(root)
+    most = max(sizes, default=0)
+    batches: list[list[str]] = []
+    held = 0
+    for path, size in zip(compile_order(root), sizes):
+        if not batches or held + size > most:
+            batches.append([])
+            held = 0
+        batches[-1].append(path)
+        held += size
+    return batches
 
 
 if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["--order"]:
-        print("\n".join(compile_order()))
+        print(f"\n{BATCH_END}\n".join("\n".join(batch) for batch in compile_batches()))
     else:
-        sys.exit("usage: start_closure.py --order    the first screen's compile order, a script a line")
+        sys.exit("usage: start_closure.py --order    the first screen's compile order, a script a line,"
+                 f" each batch ended by a line {BATCH_END!r}")

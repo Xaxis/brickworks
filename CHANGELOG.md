@@ -500,6 +500,11 @@ whole cycle.
   are now smooth at any screen's sharpness, a light colour unringed and a
   dark one with a soft lighter rim, and every round in Simple is drawn the
   same way. The colour More no longer has a seam down its middle.
+- On an iPhone or iPad the studio asks for less memory as it starts, which
+  iOS answers by closing the page. Its scripts compile in smaller pieces,
+  the parts catalogue is read a column at a time, and its memory grows by
+  what it needs rather than a fifth more each time. The smaller pieces
+  compile in batches, so the start is no slower for them.
 - Making many prints, stickers or moulds in one session no longer grows the
   app's memory by about 20 MB each time the parts search is made again. A
   drag's joints, read in the background, kept an old copy of the parts

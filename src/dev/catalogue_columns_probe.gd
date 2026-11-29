@@ -11,7 +11,9 @@
 ##
 ## The bar (webstart11, 2026-11-18): no field of any part differs; the
 ## columns' height of memory over the start is under half the JSON's; and
-## the read is no slower. Memory is the engine's own count, which a debug
+## the read is no slower. And (phonefit, 2026-11-29) the columns read a
+## column at a time give what the file read whole gives, at a height lower
+## by at least half the file, no more than a fifth slower. Memory is the engine's own count, which a debug
 ## build keeps (OS.get_static_memory_usage): what a web page's Wasm memory
 ## grows to hold, a web page never gives back.
 extends SceneTree
@@ -129,6 +131,56 @@ func _initialize() -> void:
 		print("FAIL: the columns read slower")
 	else:
 		print("ok: the columns read no slower")
+	# The columns read a column at a time (PartLibrary._read_columns_file),
+	# against the file read whole into one PackedByteArray and decoded in one
+	# go, as the web read it until phonefit (2026-11-29): the same parts, a
+	# lower height, by about the file's own size, and no more than a fifth
+	# slower. Each read twice, in turn, its quicker taken.
+	from_columns = null
+	var stream_us: int = 1 << 62
+	var whole_us: int = 1 << 62
+	var stream_height: int = 0
+	var whole_height: int = 0
+	var stream: PartLibrary = null
+	var whole: PartLibrary = null
+	for _turn: int in 2:
+		stream = null
+		base = OS.get_static_memory_usage()
+		_watch()
+		started = Time.get_ticks_usec()
+		stream = PartLibrary.new()
+		stream._root = path.get_base_dir() + "/"
+		stream.load_catalogue(bin)
+		stream_us = mini(stream_us, Time.get_ticks_usec() - started)
+		stream_height = _watched() - base
+		whole = null
+		base = OS.get_static_memory_usage()
+		_watch()
+		started = Time.get_ticks_usec()
+		whole = _read_whole(bin, path.get_base_dir() + "/")
+		whole_us = mini(whole_us, Time.get_ticks_usec() - started)
+		whole_height = _watched() - base
+	print("  a column at a time: %4d ms, memory at its height +%.1f MB" % [stream_us / 1000, stream_height / 1e6])
+	print("  whole:              %4d ms, memory at its height +%.1f MB" % [whole_us / 1000, whole_height / 1e6])
+	said = differences(whole, stream)
+	if not said.is_empty():
+		fails += 1
+		print("FAIL: a column at a time reads differently from whole:\n  " + "\n  ".join(said))
+	else:
+		print("ok: a column at a time, every field of every part as whole")
+	var file_size: int = FileAccess.get_file_as_bytes(bin).size()
+	if whole_height - stream_height < file_size / 2:
+		fails += 1
+		print("FAIL: a column at a time is not lower than whole by half the file (%.1f MB)" % (file_size / 2e6))
+	else:
+		print("ok: a column at a time %.1f MB lower than whole" % ((whole_height - stream_height) / 1e6))
+	if stream_us > whole_us * 1.2:
+		fails += 1
+		print("FAIL: a column at a time is more than a fifth slower than whole")
+	else:
+		print("ok: a column at a time no more than a fifth slower than whole")
+	stream = null
+	whole = null
 	# A file of another format is refused, not read wrong.
 	var wrong := PartLibrary.new()
 	var bad: FileAccess = FileAccess.open(bin, FileAccess.WRITE)
@@ -142,6 +194,18 @@ func _initialize() -> void:
 	DirAccess.remove_absolute(bin)
 	print("catalogue_columns: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(0 if fails == 0 else 1)
+
+
+## catalogue.bin at [param bin] read as the web read it before phonefit:
+## the file whole, decoded in one go, then the parts made of it.
+static func _read_whole(bin: String, root: String) -> PartLibrary:
+	var library := PartLibrary.new()
+	library._root = root
+	var read: Dictionary = bytes_to_var(FileAccess.get_file_as_bytes(bin))
+	library._read_head(read)
+	library._read_columns(read)
+	library._catalogue_read()
+	return library
 
 
 # The height of the memory while a read runs, watched from a thread of its

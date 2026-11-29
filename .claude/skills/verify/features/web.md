@@ -169,7 +169,11 @@ plan with Claude as the client.
   first screen is compiled a cycle at a time before main.tscn
   (`BrickworksLoop.compile_first_screen`, from `assets/web/first_order.txt`,
   which `tools/export.sh web` writes with `tools/web/start_closure.py
-  --order` and `pck_split.py` keeps in index.pck; webstart12, 2026-11-19:
+  --order` and `pck_split.py` keeps in index.pck; the loads after main.gd's
+  cycle in one batch, `--` ending each, `compile_batch`; `python3
+  tools/minitest.py tests/test_start_closure.py` fails when a batch outgrows
+  the largest load or the loads after main's cycle load alone (phonefit2:
+  each parsed main's 81 scripts again); webstart12, 2026-11-19:
   the Wasm's height 432 -> 360 MB, WebKit working 19.4 -> 17.3 s; in
   Chromium it cost 11-13% of the scripts' phase, so Chromium compiles as
   one). `start_phases.mjs --config=iphone13` shows it as "Wasm memory at

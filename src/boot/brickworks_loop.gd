@@ -39,6 +39,9 @@ const FLAG := "--thumbnail"
 ## else as one. Without the file (a desktop build, a checkout never
 ## exported) main.tscn compiles them all.
 const FIRST_ORDER := "res://assets/web/first_order.txt"
+## The line that ends a batch of FIRST_ORDER's, compiled in one compile
+## (compile_batch; start_closure.py BATCH_END).
+const BATCH_END := "--"
 
 ## The scene loaded in the main scene's place, held so the cache keeps it.
 var _stand_in: PackedScene = null
@@ -81,10 +84,35 @@ static func compile_first_screen() -> void:
 	if not FileAccess.file_exists(FIRST_ORDER) or not _apple():
 		return
 	_mark("layered")
-	for path: String in FileAccess.get_file_as_string(FIRST_ORDER).split("\n", false):
-		if path.begins_with("res://") and ResourceLoader.exists(path):
-			load(path)
+	var batch: PackedStringArray = PackedStringArray()
+	for line: String in FileAccess.get_file_as_string(FIRST_ORDER).split("\n", false):
+		if line == BATCH_END:
+			compile_batch(batch)
+			batch.clear()
+		elif line.begins_with("res://") and ResourceLoader.exists(line):
+			batch.append(line)
+	compile_batch(batch)
 	_mark("layers")
+
+
+## Compiles [param paths] in one compile: a load of the one, or a script made
+## here whose constants preload them all. A load parses again each class it
+## names that an earlier load compiled, so the scripts main.gd's cycle let go
+## (phonefit, 2026-11-29), each loaded alone after it, parsed all 81 of its
+## scripts again: 3.3 s more of compile on this box's desktop build, 1.1 to
+## 3.0 s on WebKit as an iPhone 13. tools/web/start_closure.py
+## compile_batches makes no batch larger than main.gd's own compile.
+static func compile_batch(paths: PackedStringArray) -> void:
+	if paths.size() <= 1:
+		for path: String in paths:
+			load(path)
+		return
+	var lines: PackedStringArray = PackedStringArray(["extends RefCounted"])
+	for i: int in paths.size():
+		lines.append("const _%d = preload(%s)" % [i, JSON.stringify(paths[i])])
+	var batch := GDScript.new()
+	batch.source_code = "\n".join(lines) + "\n"
+	batch.reload()
 
 
 ## [param stage] reached, on the page's clock: Main._boot_mark's, for the web.

@@ -138,6 +138,33 @@ def test_the_compile_order_puts_what_a_script_names_before_it(tmp_path: Path) ->
     assert order.index("res://src/d.gd") < order.index("res://src/b.gd")
 
 
+def test_loads_after_the_main_cycle_compile_together_and_no_batch_outgrows_it(tmp_path: Path) -> None:
+    """A load parses again what it names that an earlier load compiled, so
+    the scripts that name main.gd's cycle compile in one batch after it, not
+    each alone (phonefit2); and no batch comes to more tokens than the load
+    that first names main's cycle compiles, which compiles it."""
+    big = "\n".join(f"static func f{n}():\n\tpass" for n in range(200))
+    autoloads = '\n[autoload]\n\nSync="*res://src/m.gd"\nEe="*res://src/e.gd"\nFf="*res://src/f.gd"\n'
+    root = project(tmp_path, '[application]\n\nrun/main_scene="res://src/main.tscn"\n' + autoloads, {
+        "src/main.tscn": scene("", ("Script", "res://src/main.gd")),
+        "src/main.gd": f"class_name Main\nextends Node\n{big}\n",
+        # M names main's cycle (as keymap_sync.gd does): the first load to name it compiles it with its own.
+        "src/m.gd": f"class_name M\nstatic func go():\n\tD.go()\n\tvar main: Main = null\n{big}\n",
+        "src/d.gd": "class_name D\nstatic func go():\n\tpass\n",
+        "src/e.gd": "class_name E\nstatic func go():\n\tM.go()\n",
+        "src/f.gd": "class_name F\nstatic func go():\n\tM.go()\n\tD.go()\n",
+    })
+    sizes = start_closure.compile_sizes(root)
+    order = start_closure.compile_order(root)
+    assert order[sizes.index(max(sizes))] == "res://src/m.gd"
+    batches = start_closure.compile_batches(root)
+    assert [path for batch in batches for path in batch] == order
+    assert ["res://src/m.gd"] in batches
+    assert ["res://src/e.gd", "res://src/f.gd"] in batches
+    for batch in batches:
+        assert sum(sizes[order.index(path)] for path in batch) <= max(sizes)
+
+
 def test_the_app_s_compile_order_is_its_first_screen() -> None:
     """Everything the first screen compiles is reached by the order or is
     the engine's own load (main.gd's cycle, the main loop)."""
