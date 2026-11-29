@@ -652,6 +652,41 @@ func _entered() -> void:
 			% [to.origin.snappedf(0.1), under, offset, moved])
 		_check("outside part moved while entered: a part not of WallTop moves to a free place over the model's part #%d (moved %d)"
 			% [under, moved], under != 0 and moved == 1)
+		# And into WallTop's home, where it does not go back from: kept for
+		# WallTop there as with none entered (sgrev F1; sectgap3's probe moved
+		# it only to a free place, and never asked for the home). By number,
+		# as a session or the seat offer moves it, and by the selection's
+		# arrows, as a person's selection made before entering would.
+		var into := Transform3D.IDENTITY
+		var whose: int = 0
+		for brick_id: int in _home:
+			var at := Transform3D(loose.transform.basis, (_home[brick_id] as Transform3D).origin)
+			var cover: PackedInt32Array = _builder.boxes_for(mesh, at)
+			if not _builder.lattice.blockers_boxes(cover, _loose).is_empty():
+				continue
+			for home: PackedInt32Array in homes:
+				if BrickLattice.shared_cells(cover, home) > 0:
+					into = at
+					whose = brick_id
+			if whose != 0:
+				break
+		var was: Transform3D = _world.get_brick(_loose).transform
+		var by_number: int = _builder.move_bricks({_loose: into}) if whose != 0 else -1
+		var after: Transform3D = _world.get_brick(_loose).transform
+		var shift: Vector3 = (into.origin - after.origin) / 2.0
+		_builder.clear_selection()
+		_builder.selection[_loose] = true
+		var by_arrows: int = _builder.move_selection(Vector3i(roundi(shift.x), roundi(shift.y),
+			roundi(shift.z))) if whose != 0 else -1
+		_builder.clear_selection()
+		print("    outside part into the home: the loose 1 x 1 to %s, where WallTop's #%d goes: by number %d, by the arrows %d"
+			% [into.origin.snappedf(0.1), whose, by_number, by_arrows])
+		_check("outside part moved while entered: a part not of WallTop is refused WallTop's home (#%d), by number (moved %d) and by the selection's arrows (moved %d)"
+			% [whose, by_number, by_arrows], whose != 0 and by_number == 0 and by_arrows == 0)
+		_check("outside part moved while entered: ...it stays where it was put (%s, was %s)"
+			% [_world.get_brick(_loose).transform.origin.snappedf(0.1), after.origin.snappedf(0.1)],
+			_world.get_brick(_loose).transform.origin.is_equal_approx(after.origin)
+			and not was.origin.is_equal_approx(into.origin))
 		_shell.assemblies.enter("")
 		await _frames(3)
 		var back: Dictionary = _sections.put_back(_path)

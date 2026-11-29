@@ -337,16 +337,27 @@ func _cases() -> void:
 	_check("[bytes] Save, autosave and Export/Publish/.io's text are as before them",
 		now == saved)
 
-	# Its own: one part of the tower entered and moved into its home, and the
-	# whole tower moved partly back over it, are free.
+	# Its own: one part of the tower entered and moved into its home goes back
+	# by the tower's offset, under the floor, and Put back could not land it:
+	# refused for that (sgrev F3), not for its home, so nothing is named. The
+	# whole tower entered moved partly back over its home goes back where it
+	# came from (its offset takes the slide), and is free.
 	_shell.assemblies.enter(_path)
 	_builder.clear_selection()
 	_builder.select_brick(_low, false)
 	var low_was: Transform3D = _world.get_brick(_low).transform
 	var back: Vector3 = _home.origin - low_was.origin
 	moved = _builder.move_selection_by(back)
-	_check("[own] in the tower entered, its brick moved by %s into its own home moves (%d, refused by %s)"
-		% [back, moved, str(_builder.refused_by)], moved > 0)
+	_check("[own] in the tower entered, its brick alone moved by %s into its own home is refused, as it would go back below the ground, naming no part (%d, refused by %s)"
+		% [back, moved, str(_builder.refused_by)], moved == 0 and _builder.refused_by.is_empty())
+	if moved > 0:
+		_builder.undo()
+	_builder.clear_selection()
+	var took: int = (_main.get("_verbs") as EditVerbs).select_by("all")
+	var homeward: Vector3 = Vector3(0, 24, 0) if back.y > 0 else Vector3(0, -24, 0)
+	moved = _builder.move_selection_by(homeward)
+	_check("[own] in the tower entered, Select all takes the tower alone (%d) and its whole moved by %s towards its home moves (%d, refused by %s)"
+		% [took, homeward, moved, str(_builder.refused_by)], took == 2 and moved == 2)
 	if moved > 0:
 		_builder.undo()
 	_builder.clear_selection()
