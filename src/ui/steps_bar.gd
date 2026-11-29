@@ -1017,7 +1017,7 @@ func _lay_pictures() -> void:
 	if _strip == null:
 		return
 	# Laid again only for another step: playback shows a brick a frame.
-	var at: Instructions.Step = current_step()
+	var at: Instructions.Step = _said_step()
 	# A phone's Parts switch; a desk's or a tablet's pictures are the
 	# follower's line's own, shown with it.
 	var wanted: bool = _parts_on if _compact else _follow_shown()
@@ -1586,6 +1586,20 @@ func _plan() -> Array[Instructions.Step]:
 func current_step() -> Instructions.Step:
 	var step: int = _current_index()
 	return _steps[step] if step >= 0 else null
+
+
+## The step whose parts the bar says (_show) and pictures (_lay_pictures): the
+## first whose end the timeline shows or is short of. At a callout's last step
+## that is the callout's, where [method current_step] is the step putting the
+## callout on, which adds nothing of its own: the last step of 346-2 said its
+## parts in words and drew no picture of them.
+func _said_step() -> Instructions.Step:
+	if _current_index() < 0:
+		return null
+	var step: int = 0
+	while step < _step_ends.size() - 1 and _step_ends[step] < _shown:
+		step += 1
+	return _steps[step]
 
 
 ## Where [method current_step] is in [member _steps], or -1.

@@ -351,6 +351,7 @@ func _build_it() -> void:
 		# pressed: Right, Left, End and Home, then Right from the start.
 		var keyed: PackedInt32Array = []
 		var at_end: Array = []
+		var end_bar: Dictionary = {}
 		for code: Key in [KEY_RIGHT, KEY_LEFT, KEY_END, KEY_HOME, KEY_RIGHT, KEY_RIGHT]:
 			await _key(code)
 			await _frames(4)
@@ -358,6 +359,7 @@ func _build_it() -> void:
 			keyed.append(at.number if at != null else 0)
 			if code == KEY_END:
 				at_end = _steps.row_state().get("drawn", [])
+				end_bar = _steps.bar_state()
 				await _pic("B2b_last_step")
 		_check("the keys while following: Right, Left, End, Home, Right, Right went to %s (3, 2, %d, start, 1, 2)"
 			% [", ".join(Array(keyed).map(func(n: int) -> String: return str(n))), _steps_count()],
@@ -369,6 +371,11 @@ func _build_it() -> void:
 		_check("at the last step its cell is drawn as its %d steps, every other whole (%s)" % [inside,
 			_list(at_end)], at_end.size() == _steps_count() and inside > 1 and int(at_end[-1]) == inside
 			and at_end.slice(0, -1).all(func(n: int) -> bool: return n == 1))
+		# Its parts as pictures too, the line saying only what they cannot:
+		# the last step said its parts in words and drew no picture of them.
+		_check("the last step's parts as pictures (\"%s\"), the line \"%s\"" % [end_bar.get("pictures_named", ""),
+			end_bar.get("line", "")], str(end_bar.get("pictures_named", "")).contains(" × ")
+			and not str(end_bar.get("line", "")).contains(" × "))
 		# Edit steps: the author's whole bar, one press away.
 		await _click_named("steps_edit")
 		await _frames(10)
