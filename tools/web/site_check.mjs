@@ -231,18 +231,23 @@ console.log("the app");
 const app = await get("/app");
 // The build's own files under /b/<sha>/, and the engine's under an address
 // of its bytes, /e/<hash>/, kept across releases (tools/web/place_build.py).
-// The page names its engines in GODOT_CONFIG and asks for the one it chose
-// (src/boot/shell.html, brickworksEngine): the threaded one, and the one
-// without threads that iPhones and iPads start while the owner's switch is
-// on (nothreads, 2026-11-19).
-const sha = ((app.body || "").match(/href="\/b\/([^/"]+)\/index\.pck"/) || [])[1] || "";
+// The page names its build in GODOT_CONFIG's executable and fetches the pack
+// ahead from there (brickworksAhead; a <link rel=preload> in the head named
+// it until iphonemem, 2026-11-29). It names its engines in GODOT_CONFIG too
+// and asks for the one it chose (src/boot/shell.html, brickworksEngine): the
+// threaded one, and the one without threads that iPhones and iPads start
+// while the owner's switch is on (nothreads, 2026-11-19).
+const config = ((app.body || "").match(/const GODOT_CONFIG = (\{.*?\});/) || [])[1] || "{}";
+let executable = "";
+try { executable = String(JSON.parse(config).executable || ""); } catch { /* named below as no build */ }
+const sha = (executable.match(/^\/b\/([^/]+)\/index$/) || [])[1] || "";
 const engine = ((app.body || "").match(/"engine":"\/e\/([0-9a-f]{16})\/index"/) || [])[1] || "";
 const engineNoThreads = ((app.body || "").match(/"nothreads":\{"engine":"\/e\/([0-9a-f]{16})\/index"/) || [])[1] || "";
 let appCsp = "";
 if (app.status !== 200) {
   fail(`/app answered ${app.status}${app.headers.get("location") ? " -> " + app.headers.get("location") : ""}, not the app`);
 } else if (!sha || !engine) {
-  fail(`/app does not name ${!sha ? "its build's pack under /b/<sha>/" : "its engine under /e/<hash>/"}`);
+  fail(`/app does not name ${!sha ? `its build under /b/<sha>/ (GODOT_CONFIG's executable: ${executable || "none"})` : "its engine under /e/<hash>/"}`);
 } else {
   appCsp = app.headers.get("content-security-policy") || "";
   const want = { "cross-origin-opener-policy": "same-origin", "cross-origin-embedder-policy": "require-corp" };
@@ -255,9 +260,6 @@ if (app.status !== 200) {
   if (!/no-cache|no-store|max-age=0/.test(app.headers.get("cache-control") || "")) {
     fail(`/app is cached: ${app.headers.get("cache-control")}`);
   }
-  const config = (app.body.match(/const GODOT_CONFIG = (\{.*?\});/) || [])[1] || "{}";
-  const executable = JSON.parse(config).executable;
-  if (executable !== `/b/${sha}/index`) fail(`/app's engine is ${executable}, not /b/${sha}/index`);
   ok(`/app 200, build ${sha}, isolated, its own policy, not cached`);
 
   // Visits counted by Overlook: on the public pages and the app, with the
