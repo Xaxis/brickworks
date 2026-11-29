@@ -71,7 +71,7 @@ export function closestDesigners(mine, theirs, { most = ALIKE_MOST } = {}) {
 }
 
 /// What a designer shares with the person, for the line under their name
-/// (web/card.js alikeSaid says it, in the page's language): the themes by
+/// (web/card.js alikeHtml says it, in the page's language): the themes by
 /// name, up to three tags (not one a theme's name says already: "castle"
 /// after Castles and fantasy), and whether a third or more of the parts
 /// are the same. Pure.

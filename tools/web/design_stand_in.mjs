@@ -170,8 +170,12 @@ function model(row) {
 }
 
 const MODELS = [
+  // Its motions (supabase/motions.sql): two named by Robin, in English, and
+  // one the app offered and Robin kept, which a copy says in its language
+  // (web/card.js APP_MOTIONS, sitelang11).
   model({ id: MODEL_ID, owner: ROBIN, name: "Riverside Watchtower", author: "Robin Castell", parts: 412, steps: 6,
     kind: "castle", tags: ["castle", "tower", "medieval"], remixed_from: "DesignPar1",
+    motions: ["Raise the portcullis", "Open the doors", "Hoist the banner on the top"],
     listed_at: "2026-09-28T09:05:00Z", updated_at: "2026-10-15T18:20:00Z",
     description: "A three-storey watchtower on a riverbank, with a portcullis that opens and a banner on top.\n\n"
       + "Built to be built: every step stands on its own, and the walls go up in the order you would lay them. "

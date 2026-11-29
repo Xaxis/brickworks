@@ -97,7 +97,7 @@ def test_the_card_a_client_is_given_says_what_moves() -> None:
     # its motions' names when it has them (supabase/motions.sql), else these,
     # in the page's language (web/_lang).
     cards = (ROOT / "web/card.js").read_text()
-    assert "escapeHtml(`${say(\"Moves:\")} ${motions.length ? motionWords(motions, 3) : moves.map((word) => say(word)).join(\", \")}`)" in cards
+    assert "${escapeHtml(say(\"Moves:\"))} ${motions.length ? motionsHtml(motions, 3)\n      : escapeHtml(moves.map((word) => say(word)).join(\", \"))}" in cards
 
 
 def test_only_additions() -> None:
