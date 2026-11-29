@@ -2122,11 +2122,12 @@ func _lay_pill() -> void:
 	if made != _pill_made:
 		_pill_made = made
 		_pill_words.custom_minimum_size.x = inner
-		_pill_words.text = words
-		_pill_room = foot - _pill.get_combined_minimum_size().y >= ceiling
+		var shown_words: String = words
+		_pill_room = foot - _pill_tall(words, inner) >= ceiling
 		if not _pill_room and words.contains(" · "):
-			_pill_words.text = words.get_slice(" · ", 0)
-			_pill_room = foot - _pill.get_combined_minimum_size().y >= ceiling
+			shown_words = words.get_slice(" · ", 0)
+			_pill_room = foot - _pill_tall(shown_words, inner) >= ceiling
+		_pill_words.text = shown_words
 	var size_now: Vector2 = _pill.get_combined_minimum_size()
 	if _pill.size != size_now:
 		_pill.size = size_now
@@ -2138,6 +2139,20 @@ func _lay_pill() -> void:
 		and _more.covers(_pill.get_global_rect().get_center()))
 	if _pill.visible != shown:
 		_pill.visible = shown
+
+
+## How tall the line is with [param words] wrapped at [param inner], read
+## from its font: the label's own size is the last words' until its panel
+## lays it out again, and read so a line of two words measured a word to a
+## row and stepped aside at 100% (fr, es on a 390 phone).
+func _pill_tall(words: String, inner: float) -> float:
+	var font: Font = _pill_words.get_theme_font("font")
+	var size: int = _pill_words.get_theme_font_size("font_size")
+	var text: Vector2 = font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, inner, size)
+	var lines: int = maxi(1, roundi(text.y / maxf(font.get_height(size), 1.0)))
+	var face: StyleBox = _pill.get_theme_stylebox("panel")
+	return text.y + (lines - 1) * _pill_words.get_theme_constant("line_spacing") \
+		+ (face.get_minimum_size().y if face != null else 0.0)
 
 
 # -- a finger on the model ----------------------------------------------------------

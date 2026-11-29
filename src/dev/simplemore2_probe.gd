@@ -119,7 +119,7 @@ func _case_words() -> void:
 				_builder.select_brick(a, false)
 				await _frames(3)
 			var tag: String = "%s %d%% mid-session" % [lang, roundi(size * 100.0)]
-			await _words_fit(tag, lang)
+			await _words_fit(tag, lang, size < 1.25)
 			if lang != "en":
 				await _shot("words_%s_%d" % [lang, roundi(size * 100.0)])
 	Language.choose("en")
@@ -131,7 +131,7 @@ func _case_words() -> void:
 
 ## Every control Simple draws over the model, in the language and size
 ## shown: inside the window, no word cut, none over another.
-func _words_fit(tag: String, lang: String) -> void:
+func _words_fit(tag: String, lang: String, roomy: bool = true) -> void:
 	await _frames(2)
 	var window: Rect2 = root.get_visible_rect()
 	var named: Dictionary = _simple.call("controls_by_name")
@@ -179,6 +179,12 @@ func _words_fit(tag: String, lang: String) -> void:
 	_check("%s: the line (%s) over no button%s" % [tag, "\"%s\" at %s" % [line_words.text,
 		str(line.get_global_rect())] if line != null and line.visible else "stepped aside",
 		"" if under.is_empty() else " — over " + ", ".join(under)], under.is_empty())
+	# With room (100%) the line is there and says all it says: made again in
+	# a new language, it measured a word to a row and stepped aside.
+	if roomy:
+		var said: String = str(_simple.call("hint"))
+		_check("%s: ...shown whole with room (\"%s\" of \"%s\")" % [tag, line_words.text if line != null else "",
+			said], line != null and line.visible and line_words.text == said)
 	var save: Button = _simple.call("button", "save")
 	var share: Button = _simple.call("button", "share")
 	_note2("%s: Save shows \"%s\", Share \"%s\" (a word left off is its pointer's: \"%s\", \"%s\"); tabs %s" % [
