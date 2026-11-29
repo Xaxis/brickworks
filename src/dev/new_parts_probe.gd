@@ -92,8 +92,11 @@ func _one(bin: PartsBin, number: String, spot: Vector3) -> void:
 		await process_frame
 	var mesh: Lbm.PartMesh = _library.mesh_for(number)
 	var size: Vector3 = mesh.bounds.size.abs() if mesh != null else Vector3.ZERO
+	# The catalogue keeps a size to a thousandth of an LDU (build_meshes'
+	# round(v, 3)): 30015's 43.60255 is its 43.603.
+	var off: Vector3 = (size - info.size.abs()).abs()
 	_check("its mesh read, %s LDU as the catalogue has it (%s)" % [size, info.size.abs()],
-		mesh != null and size.is_equal_approx(info.size.abs()))
+		mesh != null and maxf(off.x, maxf(off.y, off.z)) <= 0.0005 + 1e-6)
 	if mesh == null:
 		return
 	await _frames(20)

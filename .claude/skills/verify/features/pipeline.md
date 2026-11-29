@@ -70,6 +70,21 @@ The Python side: LDraw in, mesh cache and catalogue out.
   catalogue it wrote, and one tool failing fails the run, its old file
   kept), a second run says "0 new or changed",
   and `tools/probe.sh new_parts_probe N N N` places three of the new parts.
+- `a month's new parts probe`: `tools/probe.sh ldrawnew_probe` takes a
+  release's list (`tests/fixtures/ldraw/2026_10_11.txt`: `new RELEASE ID`
+  and `moved RELEASE OLD NEW` lines, from LDraw's release notes) and holds
+  each new part found by its number the three ways a person asks (the bin's
+  search among its first six, Find a command's `part:` row, search_parts
+  over MCP), with its mesh on disk; each moved number a redirect resolving
+  to its new one; and the ten gallery models and ten sets (five of them
+  naming moved numbers) opening. `-- --counts=FILE` writes each model's
+  placed, bricks, unknown and moved counts: run it in this tree and in one
+  on the library before, and the counts must be the same but for unknown
+  falling and moved rising (a placed part holds the number it is drawn as;
+  the number written, a "~Moved to" stub, is counted from the file). Each
+  model saved unedited keeps its part lines as written. An alias LDraw
+  keeps for old files (4723) counts as found when its part (3046) is. A new
+  month adds its own list file and points `LIST` at it.
 - `measure real sets' figures and sizes`: `tools/minifig_sets.py` writes
   `assets/knowledge/minifig_sets.json` from Rebrickable's inventories: each
   minifigure part's sets and how many of those are not a licence or a named cast

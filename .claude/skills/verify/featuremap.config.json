@@ -3204,6 +3204,13 @@
       "area": "pipeline"
     },
     {
+      "kind": "cli",
+      "label": "a month's new parts probe",
+      "entry": "src/dev/ldrawnew_probe.gd",
+      "reach": "tools/probe.sh ldrawnew_probe   (each part of tests/fixtures/ldraw/2026_10_11.txt by number in the bin, Find and search_parts, its mesh on disk; each moved number a redirect to its new one; the ten gallery models and ten sets open; -- --counts=FILE writes their counts to compare with another tree)",
+      "area": "pipeline"
+    },
+    {
       "kind": "ui",
       "label": "open over unsaved work",
       "entry": "src/ui/model_bar.gd",

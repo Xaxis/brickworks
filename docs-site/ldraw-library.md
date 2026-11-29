@@ -100,6 +100,8 @@ ui:a model in 3D on its page
 
 Every part is from the [LDraw Parts Library](https://library.ldraw.org), the community's model of every LEGO® element, licensed CC BY 2.0 and CC BY 4.0. One LDraw unit is 0.4 mm exactly, and every size was read off the parts themselves: studs 8 mm apart, a brick 9.6 mm tall, a plate 3.2 mm. Brickworks reads and writes LDraw files exactly, so a model goes to and from LDCad, LeoCAD and Studio.
 
+The library is LDraw's release of November 2026, 29,740 parts, with each monthly release brought in as it comes out. Its newest parts are found by their number like any other: typed in the [parts bin](/docs/parts-bin#search), in **Find a command** ([[Ctrl+/]]), or asked of an assistant (search_parts). When LDraw gives a part a new number, a model naming the old one opens as it did: the part is drawn as the one it moved to, and [Missing and moved parts](/docs/saving-and-files#moved) offers to write the new number in.
+
 ## Credits {#credits}
 
 **About Brickworks** in the app's menu (**Menu** at the right of the header in a browser, the mark at the left in the desktop app) names every piece of other people's work Brickworks is built with, the LDraw library among them, with its terms. LDraw™ is a trademark owned and licensed by the Estate of James Jessiman; Brickworks is not affiliated with or endorsed by LDraw.org. Catalogue data is from [Rebrickable](https://rebrickable.com/downloads/).
