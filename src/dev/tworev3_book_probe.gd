@@ -247,8 +247,9 @@ func _case_mid(switch: bool) -> void:
 		_builder.selection[a_part] = true
 		print("  deleted part %d of step 1 (%d removed) after %d pictures" % [a_part,
 			_builder.remove_selection(), drawn])
-		# Counted as the parts list counts it: one part can be two pieces
-		# (21011-1's first part of step 1 is: 362 pieces to 360, live too).
+		# Counted as the parts list counts it, at once; the floor laid round
+		# what is left a few frames on can take one more in (21011-1: 362
+		# pieces, 361 at the delete, 360 once the floor is laid, pre261 too).
 		edited = _pieces_now()
 	var waited: int = await _wait_ms(out, STUCK_MS)
 	var got: Array = _page_at(to)
@@ -280,8 +281,8 @@ func _case_mid(switch: bool) -> void:
 	_check("...under its own name (\"%s\")" % after[2], str(after[2]).contains(name)
 		and (not switch or not str(after[2]).contains("Brandenburg")))
 	if not switch:
-		_check("...the model as the delete left it (%d pieces, %d after the delete, %d before)" % [
-			now, edited, whole_before], now == edited and edited < whole_before)
+		_check("...of the model edited (%d pieces now, %d at the delete, %d before)" % [
+			now, edited, whole_before], now < whole_before and edited < whole_before)
 
 
 ## whole: Instructions with nothing changed writes the model whole.
