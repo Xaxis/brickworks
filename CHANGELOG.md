@@ -15,6 +15,13 @@ whole cycle.
 
 ### Added
 
+- **Every part and every colour, in Simple.** Each row of Simple's tray
+  ends in **More**: every part of that kind in the library with big
+  pictures, the most used first, found by typing a size (2x4), a name or a
+  number, tapped to choose or dragged straight onto the model. The colours'
+  **More** opens every colour by its name. What you take comes first in its
+  row from then on. A part that cannot stand on studs is shown dimmed and
+  says Full places it. With a keyboard, **/** and **Shift+C** open them.
 - **Ask the builders, from the studio.** Stuck on a step? **Share** ›
   **Ask the builders** › **Ask in Talk** starts a Help thread with your
   model in 3D at that very step and the parts you picked lit, readable by

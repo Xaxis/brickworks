@@ -281,7 +281,9 @@ func _the_layer() -> void:
 			continue
 		if key.begins_with("simple_brick_"):
 			tiles += 1
-		elif key.begins_with("simple_colour_"):
+		elif key.begins_with("simple_colour_") and key.trim_prefix("simple_colour_").is_valid_int():
+			# A colour by its number: the row's More (simple_colour_more,
+			# simplemore) is no colour, though it too must fit and show.
 			swatches += 1
 		elif key.begins_with("simple_group_"):
 			tabs += 1
