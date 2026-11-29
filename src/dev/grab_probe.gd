@@ -360,18 +360,10 @@ func _open(path: String) -> bool:
 	_main.call("clear_model")
 	await _frames(3)
 	_main.call("_open", ProjectSettings.globalize_path(path))
-	# Until the whole of it is down. A set of 200 parts and more is laid a
-	# slice a frame (ModelStore, BrickWorld.is_being_laid), and its first
-	# slice already has parts and none awaited: read then, at load 100,
-	# 8049-1 was a log loader without its gears ("a worm turns a gear here
-	# (none)"), or with them and changed under the press ("(reading)").
-	var began: int = Time.get_ticks_msec()
-	while Time.get_ticks_msec() - began < 180000:
+	for _n: int in 400:
 		await process_frame
-		if _store.awaited.is_empty() and _world.brick_count() > 0 and not _world.is_being_laid():
+		if _store.awaited.is_empty() and _world.brick_count() > 0:
 			break
-	if _world.is_being_laid():
-		print("  (%s still being laid after 180 s)" % path.get_file())
 	await _frames(10)
 	# As File, Open ends: the bar says it opened, and the model's floor is
 	# laid under it then (main.gd's opened handler). Opened behind the bar's
@@ -2460,6 +2452,26 @@ const WORMS: Array = [
 ## beam on its axle meeting the beam beside it.
 
 
+## Why a set with a worm read no worm turning a gear: the reading GrabDrag
+## holds, and the model as it stands read afresh here. 8049-1 read no gear
+## mesh at all once in a window at load 100 (offgrid2), and five on every
+## other read.
+func _worm_none_said(train: Mechanism) -> void:
+	var gears: int = 0
+	for brick: BrickWorld.Brick in _world.bricks():
+		if not Mechanism.spec_of(brick.part_id).is_empty():
+			gears += 1
+	print("    (held: %d parts, %d gears among them, revision %d; the reading %s, ready %s, %d ms, on a worker %s, %d shapes unread, %s; %d gears read)"
+		% [_world.brick_count(), gears, _world.revision, "of revision %d" % _grab._bodies.revision
+			if _grab._bodies != null else "none", _grab.is_ready(), _grab.ready_ms, _grab.ready_off_thread,
+			_grab.unread_shapes.size(), _grab.ready_took, train.gears.size()])
+	var read: Array = GrabDrag._read_all(_world, _library, _builder.lattice, _store.scenery,
+		_builder.locked.duplicate())
+	var afresh: Mechanism = read[2]
+	print("    (read afresh here: %s)" % ("no trains" if afresh == null else "%d gears, couplings %s"
+		% [afresh.gears.size(), afresh.couplings_said()]))
+
+
 ## Turn a worm by the pointer, as a person turns its crank, two whole turns:
 ## every frame its gear has turned a tooth for each turn of the worm (1/24 of
 ## a turn for a 24, by hand from the teeth its name gives). Then take hold of
@@ -2494,6 +2506,7 @@ func _worm_case(name: String, path: String) -> void:
 		print("    (the worm #%d on %s: %s %s)" % [coupling.one.key, coupling.other.part, state, trial.why])
 	_check("%s: a worm turns a gear here (%s)" % [name, train.couplings_said()], chosen != null)
 	if chosen == null:
+		_worm_none_said(train)
 		return
 	var worm_key: int = chosen.one.key
 	var wheel_key: int = chosen.other.key
