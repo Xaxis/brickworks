@@ -139,8 +139,10 @@ var world: BrickWorld
 var library: PartLibrary:
 	get:
 		# A version given (the reading's own, as Bodies.read is given) is read
-		# as it is, with no look-up at each part a worker reads.
-		if _part_library == null or _part_library.live() != _part_library:
+		# as it is, and so is the library on the main thread: no look-up at
+		# each part read.
+		if _part_library == null or _part_library._live != null \
+				or OS.get_thread_caller_id() == OS.get_main_thread_id():
 			return _part_library
 		return PartLibrary.here(_part_library)
 	set(value):
