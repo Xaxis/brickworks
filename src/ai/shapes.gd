@@ -2106,6 +2106,22 @@ class Plan extends RefCounted:
 	func under_shell(cell: Vector2i, j: int) -> bool:
 		return at(cell, j) >= 0 and shelled.has(Vector3i(cell.x, j + 1, cell.y))
 
+	## Whether the shape about [param cell], as far as an edge part reaches
+	## ([constant EDGE_REACH] studs either way), is the same on the three
+	## plates of the course from [param j]: an edge part laid there is the
+	## same part on each, one on top of the other.
+	func _straight_up(cell: Vector2i, j: int) -> bool:
+		for dx: int in range(-EDGE_REACH, EDGE_REACH + 1):
+			for dz: int in range(-EDGE_REACH, EDGE_REACH + 1):
+				var here := cell + Vector2i(dx, dz)
+				var low: bool = at(here, j) >= 0
+				if (at(here, j + 1) >= 0) != low or (at(here, j + 2) >= 0) != low:
+					return false
+		return true
+
+	## How far an edge part reaches from the stud it is laid at, studs.
+	const EDGE_REACH := 2
+
 	## Studs where course [param k] is whole, in one colour: with [member
 	## bond], in one colour where it shows, but in a thin part's columns
 	## ([member plain_at]) as measured, whose plates cross and hold it.
@@ -6421,9 +6437,25 @@ class Plan extends RefCounted:
 				var cut_before: Dictionary = cut_in.duplicate()
 				_wedged_off(trial, j + 1)
 				cut_in = cut_before
+				var to_plates: Array = []
 				for key: Variant in bricks.keys():
 					if not trial.has(key):
 						bricks.erase(key)
+						to_plates.append(key)
+				# Beside an edge the three plates of the course lay in one part
+				# each, stacked, the studs go to plates too, so the plates beside
+				# cross its seams: the sphere's rim in a grey 30505 is not made
+				# in was three 2450s on top of each other beside bricks, and
+				# nothing crossed the middle one's seams. Only there: every stud
+				# beside one left to plates laid in plates opened two new holes
+				# in the objaverse scene's face.
+				for key: Variant in to_plates:
+					if not _straight_up(key, j):
+						continue
+					for step: Vector2i in Shapes.OUT:
+						var beside: Vector2i = (key as Vector2i) + step
+						if bricks.has(beside):
+							bricks.erase(beside)
 				# Every other course, the outside of a straight side as bricks
 				# with studs on it and a tile on them: the side smooth, as a
 				# set's is, and not a face of plain bricks.
