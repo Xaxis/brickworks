@@ -3220,9 +3220,8 @@ picture the assistant is shown.
   slope's grain small round bumps that glint, each stud a hair off true;
   the tent has two soft boxes behind the model (`TENT_BOX`, `tent_box`) for
   it to mirror, and a panel 60 degrees across (`TENT_TOP`); red, green, blue
-  and black take albedos fitted to the photographs (`PlasticColour.ALBEDO`,
-  docs/RENDERING.md 5am: with yellow and white, in Fast and Good too, the
-  product look's copy of the model drawn in it by `BrickWorld`); the denoise is guided by the first hit's normal and
+  and black take albedos fitted to the photographs (`PathTracer.
+  PRODUCT_ALBEDO`); the denoise is guided by the first hit's normal and
   albedo (`guide`, binding 10 and 2); a stud's logo reads across the part
   (along its z); in a photographed place what the model mirrors past the
   backdrop's floor is the place, not the sweep's rise. Check: `tools/probe.sh

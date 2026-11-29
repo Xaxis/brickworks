@@ -479,17 +479,14 @@ def parts(scene_path: str, opts: argparse.Namespace) -> int:
 
 
 # -- our tracer's albedo for an LDraw colour ------------------------------------------------
-# The product look's plastic is PlasticColour.ALBEDO's fit to the photographs where it has
+# path_tracer.gd: a plastic's albedo is PRODUCT_ALBEDO's fit to the photographs where it has
 # one, else the colour it is drawn in (PartLibrary.shown_for of LDConfig's VALUE) made linear.
-# Kept the same as src/render/plastic_colour.gd (tests/test_cycles_render.py compares them).
 
 FITTED = {
-    (27, 42, 52): (0.0082, 0.0082, 0.0082),
-    (180, 0, 0): (0.575, 0.0026, 0.0025),
+    (180, 0, 0): (0.60, 0.003, 0.003),
     (0, 133, 43): (0.004, 0.235, 0.031),
     (30, 90, 168): (0.019, 0.146, 0.564),
-    (250, 200, 10): (0.955, 0.50, 0.003),
-    (244, 244, 244): (0.925, 0.902, 0.872),
+    (27, 42, 52): (0.009, 0.010, 0.012),
 }
 
 

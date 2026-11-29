@@ -2055,15 +2055,13 @@ func _brick_colour(brick: Brick, surface_color: int) -> PartLibrary.BrickColor:
 ## ...as it is drawn now: faded, tinted, or as it is. View, Stress draws
 ## over the other two while it is on.
 func _shown_colour(brick: Brick, color: PartLibrary.BrickColor) -> Color:
-	# A product look's copy draws the plastic as photographed (PlasticColour).
-	var own: Color = PlasticColour.shown_in_product(color.rgb, color.shown) if product else color.shown
 	if _stress_on:
 		var tint: Variant = _stressed.get(brick.id)
-		return faded(own) if tint == null \
-			else Color(own.lerp(tint, STRESSING), own.a)
+		return faded(color.shown) if tint == null \
+			else Color(color.shown.lerp(tint, STRESSING), color.shown.a)
 	if _painted.has(brick.id):
 		return _painted[brick.id]
-	var shown: Color = faded(own) if _faded.has(brick.id) else own
+	var shown: Color = faded(color.shown) if _faded.has(brick.id) else color.shown
 	if _tinted.has(brick.id):
 		shown = Color(shown.lerp(_tinted[brick.id], TINTING), shown.a)
 	return shown

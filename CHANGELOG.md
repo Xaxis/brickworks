@@ -344,10 +344,6 @@ whole cycle.
 
 ### Changed
 
-- **Render's Product look draws plastic in one set of colours.** Fast and
-  Good now draw red, green, blue, black, yellow and white in the colours
-  Best was fitted to on photographs of real parts, so the three grades
-  agree; black is a neutral black, not blue, and yellow leans less green.
 - **Big models save without a stutter.** A model of a few hundred parts or
   more is no longer written in one go while you wait: the app takes a copy
   of it a sliver at a time and writes the file in the background, so

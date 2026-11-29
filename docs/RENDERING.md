@@ -1036,7 +1036,7 @@ against 0.0% at +8; the blue 8.4% at +30 against 0.1% at +10. Two causes:
   each reflection bends a little, as a real part's do.
 
 **Form.** Red, green, blue and black take albedos fitted to the
-photographs (`PathTracer.PRODUCT_ALBEDO`, since 5am `PlasticColour.ALBEDO`): each face's light in the
+photographs (`PathTracer.PRODUCT_ALBEDO`): each face's light in the
 photograph, uncurved through `camera_curve` and with the camera's
 saturation undone, over the render's, times the albedo it was drawn
 with. Not a global saturation: each colour is moved only as far as
@@ -3696,7 +3696,7 @@ edge (38 of 255); its windscreen (3823) is the same within 0.15 degree everywher
 its frame, whose six corners turn 12.2 degrees (its faces there weigh differently by area and by
 angle; true_normals had left it as it was, past its 12 degree bound).
 
-## 5am. Plastic as it photographs: one colour table; clear plastic tried (photoreal37)
+## 5am. Plastic as it photographs: one colour table; clear plastic tried (photoreal37, NO-GO)
 
 photoreal36's judge named, on the render alone, "clean plastic" 75 times, "idealised refraction"
 37 and "no shadow" 34 (mostly the clear round brick), "saturated colour" 37 (the green plate); the
@@ -3723,21 +3723,24 @@ black 2x4's navy studs are mostly the window's blue sky mirrored, not the albedo
 photograph is a dark, aged teal on a cut-out (L 0.41 against our 0.83): not fitted to. The
 windscreens (trans light blue) already sat within 0.01 of their photographs' chroma.
 
-**Colour, kept** (`src/render/plastic_colour.gd`, `PlasticColour.ALBEDO`): one table of linear
-albedos keyed by the palette's sRGB, read by every grade of the product look. It replaces the
-tracer's own `PathTracer.PRODUCT_ALBEDO` (5g), which only Best read: `BrickWorld` now draws the
-product look's copy of the model in it (`_shown_colour` when `product`), so Fast and Good on the
-card's raster draw what Best draws (Good's black swatch, #26292a and blue-grey before, is
-#191918, dE 1.1 from its target; `product_render_probe`'s swatches now want the table's colour,
-not LDraw's); the window look keeps the palette. Black is neutral (0.0082 a channel; pre261's
+**Colour, the arm kept for the judge, not shipped** (w3, on branch `photoreal37` at `8bdf14b1b`:
+`src/render/plastic_colour.gd`, `PlasticColour.ALBEDO`): one table of linear albedos keyed by the
+palette's sRGB, read by every grade of the product look. It replaced the tracer's own
+`PathTracer.PRODUCT_ALBEDO` (5g), which only Best reads: `BrickWorld` drew the product look's copy
+of the model in it (`_shown_colour` when `product`), so Fast and Good on the card's raster drew
+what Best draws (Good's black swatch, #26292a and blue-grey, became #191918, dE 1.1 from its
+target; `product_render_probe`'s swatches wanted the table's colour, not LDraw's); the window look
+kept the palette. Judged no better than pre261 (below), it stayed on its branch: photoreal39 took
+it out of the clear-part work so that only clear parts differ from pre261, and Best still reads
+`PathTracer.PRODUCT_ALBEDO`. Black is neutral (0.0082 a channel; pre261's
 Best black leaned blue), yellow's green is 0.50 (the palette's 0.578; 6532's yellow 103 -> 101
 degrees, its photograph 96), white warm (0.925, 0.902, 0.872), red photoreal3's fit a twentieth
 darker (0.575). Green and blue keep photoreal3's fit, which Best already drew: the photographs
 measured them a tenth darker (green also a fifth less saturated), and drawn at that depth (the
 second arm, w2, within 0.02 in Oklab of the three 2x2s' photograph) the judge called the bricks
-flat and "highly saturated" and scored them 0.85 -> 0.76. The Cycles reference
-(`tools/photoreal/cycles/render.py FITTED`) holds the same numbers; `tests/test_plastic_colour.py`
-fails if the two differ.
+flat and "highly saturated" and scored them 0.85 -> 0.76. On the branch the Cycles reference
+(`tools/photoreal/cycles/render.py FITTED`) held the same numbers, and `tests/test_plastic_colour.py`
+failed if the two differed.
 
 **Judged** (photoreal16's fixed solo judge, 3 trials x 4 rounds, seed 37, photoreal36's pools:
 close-ups at draws 21-23, sets 21-24; pre261 `b37` and its A/A `a37` at draws 31-34 in the same
