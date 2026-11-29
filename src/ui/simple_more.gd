@@ -76,6 +76,8 @@ var _press: Dictionary = {}
 var _cell: Vector2 = CELL_PHONE
 ## Every colour, in the sheet's order: worked out on the first open.
 var _every_colour: Array = []
+## The frame the last page of tiles was made on.
+var _made_on: int = -1
 
 ## Each kind's parts, most used first, for the catalogue of [member
 ## _order_for] parts: Array of five PackedStringArrays.
@@ -485,6 +487,7 @@ func _more_tiles() -> void:
 	for n: int in range(made, until):
 		_grid.add_child(_colour_cell(int(listed[n])) if kind == COLOUR_SHEET else _part_cell(str(listed[n])))
 	made = until
+	_made_on = Engine.get_process_frames()
 
 
 func _part_cell(part: String) -> Button:
@@ -733,7 +736,11 @@ func _process(_delta: float) -> void:
 		var part: String = str(_press["part"])
 		if not part.is_empty():
 			lift(part, _press["at"])
-	if made < listed.size() and _scroll.scroll_vertical + _scroll.size.y >= _grid.size.y - p(_cell.y * 2.0):
+	# Not on the frame a page was made: a wide sheet that one page leaves
+	# unfilled took its second on the same frame (Every colour at 1280 made
+	# 56 tiles in its first frame, 58 ms); one page a frame halves that.
+	if made < listed.size() and Engine.get_process_frames() > _made_on \
+			and _scroll.scroll_vertical + _scroll.size.y >= _grid.size.y - p(_cell.y * 2.0):
 		_more_tiles()
 	if thumbnails != null and kind != COLOUR_SHEET and _sight.changed():
 		thumbnails.watch(self, _sight.tiles())
