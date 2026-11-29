@@ -44,6 +44,9 @@ var _frames_in: int = 2
 var _only: PackedStringArray = PackedStringArray()
 var _made_n: int = 0
 var _worst: float = 0.0
+## The control rounds (_control): how many, and how many parts made in each.
+var _rounds: int = 3
+var _per_round: int = 350
 
 
 func _initialize() -> void:
@@ -70,6 +73,10 @@ func _run() -> void:
 			_frames_in = int(arg.trim_prefix("--lr-frames="))
 		elif arg.begins_with("--lr-only="):
 			_only = arg.trim_prefix("--lr-only=").split(",", false)
+		elif arg.begins_with("--lr-rounds="):
+			_rounds = int(arg.trim_prefix("--lr-rounds="))
+		elif arg.begins_with("--lr-made="):
+			_per_round = int(arg.trim_prefix("--lr-made="))
 	_main = load("res://src/main.tscn").instantiate()
 	root.add_child(_main)
 	await _frames(90)
@@ -95,7 +102,8 @@ func _run() -> void:
 	for n: int in 3:
 		calm.append(snappedf(_add_made()[0], 0.1))
 	print("  a made part added with no reader out: %s ms" % str(calm))
-	for reader: String in ["weigh", "shapes", "sections", "simulate", "tested", "motion", "autosave"]:
+	for reader: String in ["weigh", "shapes", "sections", "simulate", "tested", "motion", "autosave",
+			"control"]:
 		if not _only.is_empty() and not _only.has(reader):
 			continue
 		await _settled()
@@ -324,3 +332,130 @@ func _autosave() -> void:
 		box["done"] = true,
 	func(bytes: Variant) -> Variant:
 		return [(bytes as PackedByteArray).size(), Marshalls.raw_to_base64(bytes).md5_text()])
+
+
+# --- the control rounds -------------------------------------------------------
+
+## After every reader has been out and ended: parts made with nothing
+## reading, [member _rounds] rounds of [member _per_round], the app left idle
+## after each until its search index is made again. Each make lets go of the
+## index (forget_search), let go of in frames once nothing else holds it.
+## What waits to be let go must drain to 0 or 1, memory must not climb round
+## on round, and no version of the library may be kept once its reader has
+## ended: a kept version holding an index stopped the whole queue, ~23 MB an
+## index (librev N1: 2, 3, 4 waiting and +132 MB over 1,050 parts made).
+func _control() -> void:
+	await _frames(60)
+	var start: int = OS.get_static_memory_usage()
+	var levels: Array = []
+	var settled_waiting: Array = []
+	for round: int in _rounds:
+		var most: int = 0
+		for n: int in _per_round:
+			_add_made()
+			most = maxi(most, _waiting())
+			if n % 3 == 2:
+				await process_frame
+		var made_again: bool = await _index_settled()
+		var level: float = (OS.get_static_memory_usage() - start) / 1048576.0
+		levels.append(level)
+		settled_waiting.append(_waiting())
+		print("    round %d, %d made with nothing reading: %d indexes waiting to be let go once idle (most %d meanwhile); the index made again: %s; memory %+.1f MB from the first round's start"
+			% [round + 1, _per_round, _waiting(), most, str(made_again), level])
+		var going: Array = _library.get("_letting_go")
+		var head: Variant = going[0] if not going.is_empty() else null
+		var kept: Array = _kept_versions(head)
+		print("    versions of the library kept once their readers ended: %d %s" % [kept.size(), str(kept)])
+		if head != null:
+			# Its holders: the queue and the count's own (get_reference_count).
+			print("    the first waiting is held %d times (the queue and the count are 2 of them)"
+				% (head as RefCounted).get_reference_count())
+	for round: int in _rounds:
+		_check("control %d: indexes waiting to be let go once idle: %d (0 or 1)" % [round + 1,
+			int(settled_waiting[round])], int(settled_waiting[round]) <= 1)
+	if levels.size() >= 2:
+		var climb: float = (float(levels[-1]) - float(levels[0])) / float(levels.size() - 1)
+		_check("control: memory flat round on round (%s MB; %+.1f MB a round, under %.0f, an index ~23)"
+			% [str(levels.map(func(mb: float) -> float: return snappedf(mb, 0.1))), climb, MOST_CLIMB_MB],
+			climb < MOST_CLIMB_MB)
+	var left: Array = _kept_versions(null)
+	_check("control: no version of the library kept past its reader (%d: %s)" % [left.size(), str(left)],
+		left.is_empty())
+
+
+const MOST_CLIMB_MB := 8.0
+
+
+func _waiting() -> int:
+	var going: Variant = _library.get("_letting_go")
+	return (going as Array).size() if going is Array else -1
+
+
+## Idle until the search index is made again and what waits to be let go has
+## drained, or 30 s: whether the index is made.
+func _index_settled() -> bool:
+	var began: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - began < 30000:
+		await process_frame
+		if _library.search_ready() and _waiting() <= 0:
+			break
+	await _frames(30)
+	return _library.search_ready()
+
+
+## Every place in the tree of nodes (a node's members, and theirs, three
+## deep) holding a version of the library ([member PartLibrary._live] set):
+## the node's path and script, then each member's name and script; marked
+## where it holds [param head], an index waiting to be let go.
+func _kept_versions(head: Variant) -> Array:
+	var out: Array = []
+	_walk_node(root, out, head, {})
+	return out
+
+
+func _walk_node(node: Node, out: Array, head: Variant, seen: Dictionary) -> void:
+	_walk_value(node, "%s%s" % [str(node.get_path()), _script_of(node)], out, head, seen, 0)
+	for child: Node in node.get_children():
+		_walk_node(child, out, head, seen)
+
+
+func _walk_value(value: Variant, path: String, out: Array, head: Variant, seen: Dictionary,
+		depth: int) -> void:
+	if value is PartLibrary:
+		var version: PartLibrary = value
+		if version._live != null:
+			out.append(path + (" (holds the first waiting index)"
+				if head != null and is_same(version._search_index, head) else ""))
+		return
+	if depth > 4:
+		return
+	if value is Object:
+		if not is_instance_valid(value) or value is Resource or (value is Node and depth > 0):
+			return
+		var id: int = (value as Object).get_instance_id()
+		if seen.has(id):
+			return
+		seen[id] = true
+		for property: Dictionary in (value as Object).get_property_list():
+			if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE == 0:
+				continue
+			var held: Variant = (value as Object).get(str(property["name"]))
+			_walk_value(held, "%s.%s%s" % [path, str(property["name"]), _script_of(held)], out, head,
+				seen, depth + 1)
+	elif value is Array:
+		for n: int in mini((value as Array).size(), 64):
+			_walk_value(value[n], "%s[%d]" % [path, n], out, head, seen, depth + 1)
+	elif value is Dictionary:
+		var n: int = 0
+		for key: Variant in value:
+			if n >= 64:
+				break
+			n += 1
+			_walk_value(value[key], "%s[%s]" % [path, str(key).left(24)], out, head, seen, depth + 1)
+
+
+func _script_of(value: Variant) -> String:
+	if not value is Object or not is_instance_valid(value) or value is PartLibrary:
+		return ""
+	var script: Variant = (value as Object).get_script()
+	return " (%s)" % (script as Script).resource_path.get_file() if script is Script else ""
