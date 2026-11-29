@@ -594,7 +594,21 @@ func _cost(name: String, text: String) -> void:
 	var out_paced: Array = await _paced_best()
 	# A part in hand aimed over the model: every room it asks asks the
 	# homes kept for the section out as well (sectgap, BrickLattice.kept_from).
-	var out_aim: Array = _aims()
+	# Each aim in the order made, the first the first aim after the break
+	# out; then put back and out again twice, so three first aims are seen.
+	var rounds: Array = [_aims()]
+	for _again: int in 2:
+		_put_all_back()
+		await _edited()
+		_break(1, false)
+		await _edited()
+		rounds.append(_aims())
+	for n: int in rounds.size():
+		print("    aims after break-out %d, in order, ms: %s" % [n + 1,
+			", ".join((rounds[n] as Array).map(func(ms: float) -> String: return "%.2f" % ms))])
+	var out_aim: Array = (rounds[0] as Array).duplicate()
+	out_aim.sort()
+	none_aim.sort()
 	print("    a brick aimed over the model ms, none out: median %.2f max %.2f; one out: median %.2f max %.2f"
 		% [none_aim[4], none_aim[8], out_aim[4], out_aim[8]])
 	_notes.append("%s aim median none %.2f / out %.2f ms" % [name, none_aim[4], out_aim[4]])
@@ -635,7 +649,7 @@ func _paced_best() -> Array:
 
 
 ## A 2 x 4 brick in hand aimed down at 9 places across the model's middle
-## from above and in front: each aim's ms, sorted. Put back in the box after.
+## from above and in front: each aim's ms, in the order made.
 func _aims() -> Array:
 	var box: AABB = AABB()
 	var first: bool = true
@@ -654,7 +668,6 @@ func _aims() -> Array:
 	_builder.follow_by(null)
 	_builder.hide_preview()
 	(_main.get("_verbs") as EditVerbs).set_mode("select")
-	runs.sort()
 	return runs
 
 

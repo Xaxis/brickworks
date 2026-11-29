@@ -439,11 +439,9 @@ func _pictures(dir: String, simple: bool) -> void:
 	var mesh: Lbm.PartMesh = _world.library.mesh_for("3001")
 	for brick: BrickWorld.Brick in _world.bricks():
 		all = all.merge(brick.transform * mesh.bounds)
-	# From the side away from the brick beside, so the gap is seen under
-	# the tower lifted out.
-	# (look_from names the way the camera looks: from -z in the world, as
-	# --cases aims. Simple frames its own view.)
-	_camera.call("look_from", Vector3(0.45, 0.55, 1.0))
+	# From the side away from the brick beside (-z in the world, the way
+	# --cases aims), so the gap is seen under the tower lifted out.
+	_camera.call("look_from", Vector3(0.45, 0.55, -1.0))
 	_camera.call("frame", all, 1.6)
 	await _frames(90)
 	var mid: Vector3 = _home_box.get_center()
@@ -469,7 +467,10 @@ func _pictures(dir: String, simple: bool) -> void:
 	else:
 		_main.call("_on_part_chosen", "3001")
 		_builder.held_color = 4
-		_main.call("_aim_at", at)
+		# Aimed as --cases aims (a ray from -z onto the plate's studs in the
+		# gap): a point on the screen, from where the camera ends up, can
+		# strike the brick beside or the floor instead.
+		_aim_down()
 		await _frames(20)
 		var share: float = _in_home(_ghost_box())
 		_check("[full %dx%d] the ghost over the gap stands in it (%.0f%%, at %s, aimed at %s)" % [
