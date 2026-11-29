@@ -6015,7 +6015,123 @@ old `pre261` is its two tie rounds' checks (its check 11.7 s against 5.4, its la
 - **The fox's muzzle:** a turned plate across two colours' rows takes the
   row it shows, not most of its cells.
 
+### The twenty-eighth round: round 27's causes as rules (2026-11-29)
+
+The twenty-seventh round (`snot27`, NO-GO, not merged) found a cause and a
+rule for the fox's two tie rounds, the sphere's seams and the toy car's
+outline hole, and each rule opened a new 4-cell hole in the objaverse
+scene. Unit `snot28`, from `pre261` (`2fe0f35b`). Scripts, logs and traces
+are in `bench/results/snot28-2026-11-29`.
+
+**In short: two of the three rules are kept. The fox is tied in one
+round, the toy car's column stands where it is laid, and the objaverse
+scene keeps more of itself (98.43% in a part against 98.18%). The
+sphere's edge rule is not kept. The judge prefers the round to `pre261`
+0.558 of 224 times (A/A 0.473). The outline still fails on seven models
+and the sphere's seams on `brickify_probe`, as on `pre261`, and the time
+is not shown at or under `pre261`'s on seven models it lays part for part
+alike: the box's load moves two Godots at the same moment further apart
+than anything the round changed.**
+
+#### What was found
+
+- **Why round 27's tie opened the hole.** It tied a brick laid again as
+  its three plates at the plate its piece hangs from *or stands on*. In
+  the mend's tie of pieces apart, a 1 x 2 brick of the objaverse scene
+  (`3005`, x 30, plates 0-2, z 5) with a tile on it was offered ties only
+  at its top plate, the one its tile stands on; none fitted there, so the
+  piece was taken out with its tile, a hole down to the ground. Kept in
+  the load rounds alone, the same half left the milk truck three joints
+  past their load (`quick/hC`).
+- **The fox needs the other half, without a way out.** Its head's brick
+  hangs from its bottom plate. "Tie there, or where no tie fits there, as
+  before" (`a1`) laid the fox as `pre261`: no tie ever fits at that plate,
+  so the brick was still tied at its middle one. Refused every other
+  plate, the round ties another brick and the fox is held in one round.
+  In both the mend and the load rounds (`quick/hA`) the objaverse scene
+  changed by a part; in the load rounds alone (`quick/hB`) it is laid as
+  `pre261` lays it. Kept so (`Laid._at_hanging_plate`, `Laid.loads`): a
+  piece apart hangs from nothing yet.
+- **The toy car's column is a piece the stitch left apart one plate up.**
+  The shape has nothing in plate 11 under x 23, z 8-13. The column over it
+  (a `30414` at plates 12-14 with an `87079` on its side studs, four
+  `3024`s and the `3009` at plates 15-17) meets the rest by no stud; after
+  81 rounds the stitch still had 16 pieces apart, this among them; the
+  check's exact seat moved it 8 LDU down onto plate 10's studs, and plate
+  17 showed. Now, after the stitch, a piece one plate off the rest, its
+  foot over the rest's studs or its studs under the rest's foot with
+  nothing between, is held by plates laid in that plate, in the colour of
+  the part each holds (`Plan.shim`). It holds the column where it stands,
+  and pieces of the objaverse scene too: 10,789 parts against 10,745, 504
+  faces bare against 579, 166 parts left out at its middle against 170.
+- **The narrow edge rule raises the seams too little.** Studs beside an
+  edge's plates went to plates only where the shape runs the same three
+  plates straight up two studs about (`e1`): the sphere's seams 51.6% with
+  1,709 parts, against `pre261`'s 51.5% with 1,586; `brickify_probe` asks
+  51.9% and fewer than 1,606 parts. Not kept. The rim is three corner
+  plates (`2450`) stacked, and the middle one shares no part over or under
+  with the brick beside it however that brick is laid.
+- **The outline count stays seven.** The column's hole is gone (6 faces at
+  x 23, plate 17, z 8-13), but against the twenty-fourth round's lay the
+  toy car has two more 4-face holes at its front corners (x 2-3 and 20-21,
+  plate 4, z 0-1), which `pre261` has too.
+
+#### The numbers
+
+The arm is `f` (`ee64e696`), the two rules on `pre261`; each rule was also
+laid alone (`t2`, `c1`), every lay beside `pre261` in one heavy job a model
+(`scripts/pair2.sh`).
+
+| Bar | Result |
+| --- | --- |
+| Judge preferred beyond A/A | pass: 0.558 (0.478 to 0.638) of 224, A/A 0.473; the fox 0.688, the objaverse scene 0.625, the toy car 0.625; the eleven laid part for part as `pre261` lays them drawn from `pre261`'s pictures, the figure's change inside and its pictures the same pixels |
+| No model under 6 of 16 | pass: Spot 6 (its two pictures the same) |
+| No joint past load | pass: none on the fourteen |
+| No part outside the source's outline | pass: 0 on the fourteen |
+| 98% or more in a part, one piece | pass: one piece each, the objaverse scene 98.43% (`pre261` 98.18%), the rest as `pre261` |
+| The truck's both mirrors | pass: the truck laid part for part as `pre261` |
+| No hole `pre261` lacks (`outline.py`) | pass: 0 against `pre261` laid at the same moment |
+| Fewer than seven outline FAILs | **FAIL**: 7 against the twenty-fourth round's lay, as `pre261`; the toy car's other two holes |
+| Time 1.0x `pre261` or less | **not shown on seven**: the median of one to six pairs a model is 0.87 to 0.99 on seven (the fox 0.95, the toy car 0.99, the objaverse scene 0.89) and 1.01 to 1.15 on seven laid part for part as `pre261` lays them, with the arm's Godot started second or first. There the gap is in steps whose code did not change: the teapot 1.15 in all, 1.47 in its unchanged steps (`lay.core`, `lay.shells`, `lay.stitch`, `measure`) and 1.4 to 4.2 s faster in the rest; `lay.core`, before any changed line, differs 0.39x to 2.29x between the two Godots of one pair; `pre261` beside itself 0.92 (armadillo) and 0.98 (milk truck) |
+| `brickify_probe` | **FAIL** 1, as `pre261`: the sphere's seams 51.5%, the bar 51.9% |
+| Other probes | pass: the twelve beside it, 0 FAIL |
+| Python suite | pass: 2,432 passed, 0 failed |
+
+#### What is left
+
+- **The sphere's seams:** a part made in the grey where `30505` is not,
+  so the rim's middle plate is crossed.
+- **The toy car's front corners:** two 4-face holes at plate 4 that
+  `pre261` also leaves.
+- **The fox's muzzle**, as the twenty-sixth round left it.
+
 ### Proof
+
+The twenty-eighth round's runs (`snot28`, 2026-11-29), all in
+`bench/results/snot28-2026-11-29`, from locked snapshots: `snot28f`
+(`ee64e696`, `f`, the two rules), `snot28t2` and `snot28c1` (each rule
+alone on `pre261`, `tie2.patch` and `car1.patch`), `snot28a1` (the tie
+with its way out), `snot28e1` (the edge rule), `snot28lab` (round 27's
+`lab3.patch` with the plan trace and the tie's halves by switch) and
+`snot28base` (`pre261`, `2fe0f35b`).
+
+- **The fourteen at 48 studs beside `pre261`** (`scripts/pair2.sh`):
+  `quick/f`, `quick/t2`, `quick/c1`, `quick/a1`, with `base_*` beside each,
+  `quick/f2` to `quick/f7` for the times (`quick/r1` with the arm's Godot
+  started first, `scripts/pair2r.sh`; `quick/aa1` `pre261` beside itself);
+  `scripts/pairs.py` says part for part whether two lay the same, with the
+  times, ties, joints past load, share in a part and pieces, and
+  `scripts/pooled2.py` each model's times over its pairs; `scripts/measure.sh f base_f` into
+  `judge/f/`, and `outline.py` against `quick/base_*` and the twenty-fifth
+  round's `quick/base2`.
+- **The tie's halves** (`quick/hA` to `quick/hC`, `snot28lab`).
+- **Pictures** (`views/f`: the fox, the figure, the toy car and the
+  objaverse scene drawn; the rest `pre261`'s, as laid part for part), the
+  judge in `judge/g_both.txt` (`judge/f_both.txt` judged the objaverse
+  scene before it was drawn), each beside `pre261`'s in `sides/`.
+- **Traces** (`diag/`): the toy car's plan by plate (`t_toy2`) and the
+  sphere's seams (`seams_*`).
+- **Probes** (`probes_f/`) and **the Python suite** (`minitest_f.log`).
 
 The twenty-sixth round's runs (`snot26`, 2026-11-28; NO-GO), all in
 `bench/results/snot26-2026-11-28`, from locked snapshots: `snot26f`
