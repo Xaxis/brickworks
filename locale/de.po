@@ -18514,3 +18514,46 @@ msgstr "Angehalten: ein anderes Modell wurde geöffnet, und es wurde nichts mehr
 
 msgid "Takes it into hand, to put down with a click."
 msgstr "Nimmt es in die Hand, mit einem Klick abzulegen."
+
+# simplemore: Simple's sheets of every part and every colour
+msgid "Every brick"
+msgstr "Alle Steine"
+
+msgid "Every plate"
+msgstr "Alle Platten"
+
+msgid "Every slope"
+msgstr "Alle Schrägen"
+
+msgid "Every tile"
+msgstr "Alle Fliesen"
+
+msgid "Every other part"
+msgstr "Alle anderen Teile"
+
+msgid "Every colour"
+msgstr "Alle Farben"
+
+msgid "Find a colour by name"
+msgstr "Eine Farbe nach Namen finden"
+
+msgid "Find by name, size or number"
+msgstr "Nach Name, Größe oder Nummer finden"
+
+msgid "%d found"
+msgstr "%d gefunden"
+
+msgid "%d parts, the most used first"
+msgstr "%d Teile, die meistgenutzten zuerst"
+
+msgid "Finding every part…"
+msgstr "Alle Teile werden gesucht…"
+
+msgid "Nothing found: try a size such as 2x4, or a part's number"
+msgstr "Nichts gefunden: versuche eine Größe wie 2x4 oder die Nummer eines Teils"
+
+msgid "Bendy parts are laid in Full"
+msgstr "Biegsame Teile werden in Voll verlegt"
+
+msgid "That part does not sit on studs: Full places it"
+msgstr "Dieses Teil sitzt nicht auf Noppen: Voll setzt es"

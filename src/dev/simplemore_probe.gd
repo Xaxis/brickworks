@@ -214,8 +214,9 @@ func _mouse_drag(at: Vector2, by: Vector2) -> void:
 
 ## [param part] lifted out of the open sheet and let go at [param to] (where
 ## its ghost is aimed): a mouse's drag, a finger held still and then moved,
-## or headless the sheet's and the layer's own calls. The id put, or 0.
-func _drag_out(part: String, to: Vector2) -> int:
+## or headless the sheet's and the layer's own calls. The id put, or 0. A
+## [param refused] part is checked to stay in the sheet instead of riding.
+func _drag_out(part: String, to: Vector2, refused: bool = false) -> int:
 	var sheet: SimpleMore = _sheet()
 	var cell: Control = _control("simple_more_part_" + part)
 	if cell == null:
@@ -267,7 +268,9 @@ func _drag_out(part: String, to: Vector2) -> int:
 	_note2("%s out of the sheet to %s: riding %s, the sheet %s; the view %s; put %s (%s)" % [part, str(to.round()),
 		str(riding), "see-through" if faded else "SHOWN", "moved" if _view_moved(view_was) else "still", str(put),
 		str((_simple.get("last_drop") as Dictionary).get("why", ""))])
-	if not riding:
+	if refused:
+		_check("%s: refused, never rode out of the sheet" % part, not riding)
+	elif not riding:
 		_check("%s: rode the pointer out of the sheet" % part, false)
 	return int(put[0]) if not put.is_empty() else 0
 
@@ -491,7 +494,7 @@ func _case_refuse() -> void:
 	_check("a tap on it takes nothing: the sheet up, nothing chosen, said why (\"%s\")" % sheet.line_said(),
 		sheet.is_open() and str(_simple.call("chosen_brick")) == chosen and sheet.line_said() == why)
 	await _shot("refused")
-	var put: int = await _drag_out(part, _plate_spot(1)) if sheet.is_open() else 0
+	var put: int = await _drag_out(part, _plate_spot(1), true) if sheet.is_open() else 0
 	_check("a drag of it takes nothing (%d parts, %d before; put %d; carrying %s)" % [_world.brick_count(), count, put,
 		str(sheet.carrying)], _world.brick_count() == count and put == 0 and not sheet.carrying)
 	_check("nor joins the row (%s)" % str(SimpleTray.parts()), not SimpleTray.parts().has(part))

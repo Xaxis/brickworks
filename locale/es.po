@@ -18514,3 +18514,46 @@ msgstr "Detenido: se abrió otro modelo, y no se construyó nada más"
 
 msgid "Takes it into hand, to put down with a click."
 msgstr "La toma en la mano, para ponerla con un clic."
+
+# simplemore: Simple's sheets of every part and every colour
+msgid "Every brick"
+msgstr "Todos los ladrillos"
+
+msgid "Every plate"
+msgstr "Todas las placas"
+
+msgid "Every slope"
+msgstr "Todas las pendientes"
+
+msgid "Every tile"
+msgstr "Todas las baldosas"
+
+msgid "Every other part"
+msgstr "Todas las demás piezas"
+
+msgid "Every colour"
+msgstr "Todos los colores"
+
+msgid "Find a colour by name"
+msgstr "Buscar un color por su nombre"
+
+msgid "Find by name, size or number"
+msgstr "Buscar por nombre, tamaño o número"
+
+msgid "%d found"
+msgstr "%d encontrados"
+
+msgid "%d parts, the most used first"
+msgstr "%d piezas, las más usadas primero"
+
+msgid "Finding every part…"
+msgstr "Buscando todas las piezas…"
+
+msgid "Nothing found: try a size such as 2x4, or a part's number"
+msgstr "Nada encontrado: prueba un tamaño como 2x4, o el número de una pieza"
+
+msgid "Bendy parts are laid in Full"
+msgstr "Las piezas flexibles se colocan en Completo"
+
+msgid "That part does not sit on studs: Full places it"
+msgstr "Esa pieza no se apoya en espigas: Completo la coloca"

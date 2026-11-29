@@ -3794,6 +3794,14 @@
       "tests": []
     },
     {
+      "id": "cli:simplemore probe",
+      "kind": "cli",
+      "entry": "src/dev/simplemore_probe.gd",
+      "reach": "tools/probe.sh simplemore_probe -- --headless-ok [--desktop] [--case=tray,parts,refuse,colours,keys,save,again] [--tray=FILE]; PROBE_SIZE=390x844 tools/probe.sh simplemore_probe -- --pictures=DIR; PROBE_SIZE=1280x800 tools/probe.sh simplemore_probe -- --desktop --pictures=DIR   (headless or windowed; the tray's Mores, every part and colour sheet, finding, taking, dragging out, refusing, the rows kept across a restart with --case=again on a first run's --tray, Simple's save byte for byte Full's; windowed adds timing and pictures)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:simplep1 probe",
       "kind": "cli",
       "entry": "src/dev/simplep1_probe.gd",
@@ -7460,6 +7468,14 @@
       "entry": "web/model-page.js",
       "reach": "signed in, on your own model's page /m/<id>: Enter this month's challenge under Like (GET /api/people?op=challenge_entry&id=X; POST ?op=enter, ?op=withdraw)",
       "area": "web",
+      "tests": []
+    },
+    {
+      "id": "ui:every part and every colour in simple",
+      "kind": "ui",
+      "entry": "src/ui/simple_more.gd",
+      "reach": "in Simple, More at the end of the tray's parts row opens every part of the group shown (SimpleMore, over the model above the tray; its tabs switch kind), the most used first by the parts bin's score, found by size, name or number, tapped to choose or dragged straight onto the model (a finger held still 480 ms first); More at the end of the colours opens every colour by name, solid first; what is taken leads its row from then on (SimpleTray, user://simple_tray.cfg); a part nothing under which takes a stud is dimmed and refused with its reason; keys / and Shift+C open them, Escape shuts only the sheet  (tools/probe.sh simplemore_probe; docs/simple#more; docs/SIMPLE_MORE.md)",
+      "area": "building",
       "tests": []
     },
     {
