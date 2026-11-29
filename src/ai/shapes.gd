@@ -556,6 +556,7 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 			return []
 		if not (stitched and keep_pieces and fixed.is_empty()):
 			plan.stitch()
+		last["shims"] = plan.shim()
 		if _halted(stop):
 			return []
 		if plan.bond:
@@ -6854,6 +6855,64 @@ class Plan extends RefCounted:
 					break
 			if not joined_one:
 				break
+
+	## What the stitch left apart one plate off the rest, its foot over the
+	## rest's studs or its studs under the rest's foot with nothing between,
+	## held there by plates laid in that plate, each in the colour of the part
+	## it holds. Left to the check, such a piece was moved onto the studs by
+	## its exact seat (Assistant._seat_exactly): a toy car's column of a side-
+	## stud brick and the 1 x 6 brick over it, stood over a plate the shape had
+	## nothing in, went 8 LDU down with the tile on its side studs, and its top
+	## plate showed. How many plates were laid.
+	func shim() -> int:
+		var found: Array = pieces()
+		if found.size() <= 1:
+			return 0
+		var filled: Dictionary = {}    ## Vector3i(x, plate, z) -> true
+		for one: Dictionary in made:
+			for p: Vector3i in plates_of(one):
+				filled[p] = true
+		var on_studs: Dictionary = {}    ## a plate over a stud of the rest -> true
+		var under_feet: Dictionary = {}  ## a plate under a foot of the rest -> true
+		for n: int in found[0]:
+			var one: Dictionary = made[n]
+			var y: int = roundi(float(one["y"]))
+			for cell: Vector2i in one.get("_studs", []):
+				on_studs[Vector3i(cell.x, y + int(one.get("_h", 1)), cell.y)] = true
+			for cell: Vector2i in one.get("_base", []):
+				under_feet[Vector3i(cell.x, y - 1, cell.y)] = true
+		var laid: int = 0
+		for piece: Array in found.slice(1):
+			var levels: Dictionary = {}    ## plate -> {cell: colour}
+			for n: int in piece:
+				var one: Dictionary = made[n]
+				var y: int = roundi(float(one["y"]))
+				var wanted: Array = []
+				for cell: Vector2i in one.get("_base", []):
+					var gap := Vector3i(cell.x, y - 1, cell.y)
+					if on_studs.has(gap):
+						wanted.append(gap)
+				for cell: Vector2i in one.get("_studs", []):
+					var gap := Vector3i(cell.x, y + int(one.get("_h", 1)), cell.y)
+					if under_feet.has(gap):
+						wanted.append(gap)
+				for gap: Vector3i in wanted:
+					if gap.y < 0 or filled.has(gap) or taken.has(gap):
+						continue
+					if not levels.has(gap.y):
+						levels[gap.y] = {}
+					(levels[gap.y] as Dictionary)[Vector2i(gap.x, gap.z)] = int(one["color"])
+			var plane: String = axis
+			axis = ""
+			for j: Variant in levels:
+				for one: Dictionary in _layer(levels[j], int(j), Shapes.CORE_PLATES, -1):
+					var plate: Dictionary = _annotated(one, Shapes.CORE_PLATES, 1, true)
+					made.append(plate)
+					laid += 1
+					for p: Vector3i in plates_of(plate):
+						filled[p] = true
+			axis = plane
+		return laid
 
 	## Whether [param piece] is one a lay again joins ([member focus]): a part
 	## of it laid afresh in this lay's core (not kept from the lay before, nor
