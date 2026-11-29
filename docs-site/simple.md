@@ -87,7 +87,7 @@ Hold your finger still on a part for a moment (with a mouse, hold the button dow
 - **Drag** instead, and the part comes with everything standing on it, as your hand would lift it: a part also held up by something else stays where it is. Let go and the stack snaps to the studs where you aimed, as one step to undo, and all of it stays selected, so **Copy** copies the whole stack and a colour paints it all.
 - A part Simple leaves as it is (one on its side from Full, in a sub-assembly or locked) is never carried: if one stands on the part you hold, Simple says so and moves nothing. Switch to **Full** to move them.
 
-![More like this open over a phone's Simple: the placed 1 x 4 brick lit first, then the 1 x 3, 1 x 2, 1 x 6 and 1 x 8 bricks and the other bricks after them, each pictured in the placed brick's colour, with the line saying to tap one to swap it in.](/docs/img/simple-like-phone.webp "Hold a part and let go: More like this, its family first.")
+![More like this open over a phone's Simple, for the house's red 2 x 4 brick: the 2 x 4 lit first, then the 2 x 3, 2 x 2, 1 x 4, 2 x 6 and 2 x 8 bricks nearest it in size, each pictured in its red, with the line saying to tap one to swap it in.](/docs/img/simple-like-phone.webp "Hold a part and let go: More like this, its family first.")
 
 <!-- covers
 ui:more like this and the stack in simple
