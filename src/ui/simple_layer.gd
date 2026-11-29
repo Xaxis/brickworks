@@ -2430,6 +2430,13 @@ func _start_move() -> void:
 	for rider: Variant in found["riders"]:
 		if not left_alone(int(rider)).is_empty():
 			alone = true
+	# A sticker on a part's side is no rider (nothing stands on it), and
+	# Simple leaves it as it is: lifted without it, it hung over nothing
+	# (smrev N1). It stops the lift as such a rider does.
+	if held and not alone:
+		for film: int in builder.films_on([_brick] + Array(found["riders"]), builder.sticker_films()):
+			if not left_alone(film).is_empty():
+				alone = true
 	if held and alone:
 		# A part Simple leaves as it is (on its side from Full, locked, in a
 		# sub-assembly) stands on it: lifted, it would come apart from the
@@ -2704,10 +2711,10 @@ func _take_hold() -> void:
 	# a rider does. Lifted away without it, the 1 x 4 left 80% of the sticker
 	# on its side over nothing (smrev N1).
 	for film: int in builder.films_on(_hold_stack, builder.sticker_films()):
-		if left_alone(film).is_empty():
-			_hold_stack.append(film)
-		else:
+		if not left_alone(film).is_empty():
 			_hold_alone = true
+		elif not _hold_stack.has(film):
+			_hold_stack.append(film)
 	_pick(_hold_stack)
 	counts["held"] += 1
 	if world.drawn_ids().is_empty() or not _seating.is_empty():

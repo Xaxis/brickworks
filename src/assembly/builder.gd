@@ -2441,7 +2441,11 @@ func left_in_the_air(brick: BrickWorld.Brick, into: Lbm.PartMesh, at: Transform3
 		for hung: int in _hanging(other, brick.id, joins, select_by):
 			asked[hung] = true
 			left.append(hung)
-	left.append_array(_films_left(brick, into, at, films))
+	# A sticker the look above found hanging (it covers a cell) is named once.
+	for film: int in _films_left(brick, into, at, films):
+		if not asked.has(film):
+			asked[film] = true
+			left.append(film)
 	return left
 
 

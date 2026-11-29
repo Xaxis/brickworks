@@ -264,16 +264,23 @@ func _case_full() -> void:
 	_check("Full's Replace of the 1 x 4 under a sticker on its side for a 1 x 2: refused (%d; \"%s\"), the sticker %.0f%% on a part"
 		% [int(got[0]), str(got[1]), _sticker_on(s) * 100.0], s != 0 and int(got[0]) == 0 and _sticker_on(s) > 0.9
 		and _text() == text and str(got[1]).contains("held by nothing"))
-	var old: BrickWorld.Brick = _world.get_brick(beam)
-	var six: Lbm.PartMesh = _library.mesh_for("3009")
-	var put: Transform3D = _builder.swap_place(old, "3009", six)
-	var cover: PackedInt32Array = _builder.boxes_for(six, put)
-	_note2("the 1 x 6 for it: laid at %s (the 1 x 4 at %s), room %s, left in the air %s" % [str(put.origin),
-		str(old.transform.origin), str(_builder.has_room_swapped(old, "3009", put, cover)),
-		str(_builder.left_in_the_air(old, six, put, cover, _builder.sticker_films()))])
+	# smrev's 1 x 4 lies half a stud off the 2 x 4's rows; a part swapped in
+	# goes on the rows (Builder._in_place_of), 10 LDU from that face, and a
+	# 1 x 6 there leaves the sticker over nothing, rightly. Laid on a row, a
+	# 1 x 6 lies under all of it.
+	if not await _base("3001"):
+		return
+	beam = _lay("3010", 4, 0.0, 0.0, -10.0)
+	box = _box_of(beam)
+	face = stickers.face_at(_world, _library, box.get_center() + _side() * 60.0, -_side(), false, Vector3.UP)
+	s = stickers.stick(_builder, STICKER, face, 15) if face != null else 0
+	await _laid()
+	var was: Vector3 = _world.get_brick(beam).transform.origin
 	got = await _full_replace(beam, "3009")
-	_check("...for a 1 x 6, under all of the sticker: swapped (%d; \"%s\"), the sticker %.0f%% on a part" % [
-		int(got[0]), str(got[1]), _sticker_on(s) * 100.0], int(got[0]) == 1 and _sticker_on(s) > 0.9)
+	var made: int = int(_builder.selection.keys()[0]) if _builder.selection.size() == 1 else 0
+	_check("...a 1 x 4 on the 2 x 4's row, for a 1 x 6, under all of the sticker: swapped (%d; \"%s\"), laid %s from it, the sticker %.0f%% on a part"
+		% [int(got[0]), str(got[1]), str(_world.get_brick(made).transform.origin - was) if made != 0 else "-",
+		_sticker_on(s) * 100.0], s != 0 and int(got[0]) == 1 and _sticker_on(s) > 0.9)
 
 
 # -- F1: a piece two deep -------------------------------------------------------------
