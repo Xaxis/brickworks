@@ -244,11 +244,19 @@ func _run() -> void:
 			leaked.append(id)
 	_ok(leaked.is_empty(), "search_parts offers no piece of a held set: %s" % (", ".join(leaked)
 		if not leaked.is_empty() else "none of %s" % ", ".join(own_pieces)))
-	_ok(_part_ids(library, ["big ben tile"]).has("4162p0g"),
-		"...and a set not held still has its own (4162p0g, 21013-1's name tile)")
+	var big_ben: PackedStringArray = _part_ids(library, ["big ben"])
+	_ok(big_ben.has("4162p0g"), "...and a set not held still has its own (4162p0g, 21013-1's "
+		+ "name tile): %s" % ", ".join(big_ben.slice(0, 8)))
 	_ok(DesignMemory.holds_part(library.parts.get("6636p03")) and not DesignMemory.holds_part(
 		library.parts.get("4162p0g")) and not DesignMemory.holds_part(library.parts.get("3001")),
 		"a piece is held by its set's number or its name, never a plain brick")
+	# Another set of a held name is held as well: 60249-1 and 605-1 are Street
+	# Sweepers as 7242-1 is. "Set 1470", a Shell Station, on the 1971 Shell
+	# torso reached 40195-1's sessions so (round 51, replayed by design52).
+	var namesakes: PackedStringArray = _part_ids(library, ["recycling arrows", "chevrons sweeper"])
+	_ok(DesignMemory.holds_part(library.parts.get("3010p73")) and DesignMemory.holds_part(
+		library.parts.get("3840d09")) and not namesakes.has("3010p73") and not namesakes.has("3840d09"),
+		"a piece of another set of a held name is held: 3010p73 (Set 60249), 3840d09 (Set 605-1)")
 	# A print's likes are its part's other prints (PartLike, folds_under).
 	var like: String = await assistant._like("4162p0g", "", 400)
 	_ok(not like.contains("4162p15") and like.contains("4162p01"),
@@ -282,6 +290,9 @@ func _run() -> void:
 	DesignMemory._held_words = []
 	_ok(not DesignMemory.holding() and _part_ids(library, ["guggenheim"]).has("4162p15"),
 		"with nothing held, search_parts finds 4162p15 again")
+	var found: PackedStringArray = _part_ids(library, ["recycling arrows", "chevrons sweeper"])
+	_ok(found.has("3010p73") and found.has("3840d09"), "...and 3010p73 and 3840d09 by the words "
+		+ "that found none of them held: %s" % ", ".join(found.slice(0, 12)))
 
 	print("")
 	if _failures == 0:
