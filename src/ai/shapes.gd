@@ -4234,23 +4234,32 @@ class Plan extends RefCounted:
 						capped = capped or at(behind, j0 + CUBE_PLATES) < 0 \
 							or at(behind, j0 + CUBE_PLATES - 1) < 0
 			if not list.has(c - Vector3i(0, 1, 0)):
+				# A ledge one plate thick under the cube's own plates, on the
+				# ground or over air, is laid in tiles (under_shell), and a tile
+				# is held only by what is under it. Where no column of the cube
+				# has more of the model under its ledge, nothing holds any of
+				# it: no part of the core bridges it, as the plates of a cap
+				# over the core behind do, and it was cut off (cut_off), a hole
+				# down to the air: an armadillo's foot, a figure's bottom row
+				# under its feet, an aircraft's belly, 4 to 7 cells each (round
+				# thirty). Refused wherever one column alone is so, the cubes
+				# beside and the cuts after changed on every model, and a
+				# wing two plates thick that a cube turned anew cut off left a
+				# hole of 24 cells in Smithsonian-2.
+				var ledge: int = 0
+				var held_under: int = 0
 				for cell: Vector2i in cells:
 					var under: int = 0
 					while under < 3 and j0 - 1 - under >= 0 and at(cell, j0 - 1 - under) >= 0:
 						under += 1
-					# A ledge one plate thick under the cube's own plate, on the
-					# ground or over air, is laid a tile (under_shell), and a tile
-					# is held only by what is under it: nothing. No part of the
-					# core bridges it, as the plates of a cap over the core
-					# behind do, and it was cut off (cut_off), a hole down to
-					# the air: an armadillo's foot, a figure's bottom row under
-					# its feet, a hole along an aircraft's belly and under its
-					# tail, 4 to 7 cells each (round thirty).
-					if under == 1 and at(cell, j0) >= 0:
-						capped = true
-					elif (under == 1 or under == 2) and j0 - 1 - under >= 0:
+					if under >= 1 and at(cell, j0) >= 0:
+						ledge += 1
+						if under >= 2:
+							held_under += 1
+					if (under == 1 or under == 2) and j0 - 1 - under >= 0:
 						var behind: Vector2i = cell - facing * (1 + _lane(cell, facing, along).y - inmost)
 						capped = capped or at(behind, j0 - 1) < 0 or at(behind, j0) < 0
+				capped = capped or ledge > 0 and held_under == 0
 			if capped:
 				_why_not["capped"] = int(_why_not.get("capped", 0)) + 1
 				_why_here([c.x, j0, c.z, "capped"])
