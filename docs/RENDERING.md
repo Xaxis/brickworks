@@ -3872,6 +3872,89 @@ with the mirrored parts left black, so that only the paper with its shadows (`pa
 added. If that is cheap, it should carry the veil, 6660 and 6657 together: the shadow is what
 the paper arm lacked on 6657.
 
+## 5ao. The paper a clear face mirrors, taken by a share of the samples (photoreal39, NO-GO)
+
+Round 38's Next, built: from a clear face, add only the paper with its shadows (`paper_seen`),
+leave mirrored parts black, add no second copy of the lights. The desktop tracer and the page's
+are one source (`tracer_port.py`). The branch carries round 38's double-count fix
+(`a09adf76f`) under it. Nothing shipped. The last arm holds or wins every set's cockpit against
+its photograph and keeps the page's first compile, but Best's car takes 1.11x on the card, and
+trans_round_1x1 is judged worse beyond the A/A. pre261's tracer stands; the arms are on branch
+`photoreal39`.
+
+**Drawn at once, it cost the card its registers.** The first arm (`67cb691d7`) let the eye's first
+clear face, where its mirrored ray met the paper, run the shadow catcher's own code on that paper
+(weight `f`), and then sent the path on through the face. The catcher was not copied: the same
+call sites served both. It won 6660 (+0.021 and +0.020 against A/As of -0.016 and -0.018), 6657
+and 6512 on both pools (`cl39a`, `cl39b`), but Best's car took 1.33x on the card (4 pairs,
+1.08..1.54). One shadow ray in place of the catcher's estimators (a reservoir over its lights and
+sky, `ac011f828`) cost as much: 1.24x in two pairs, 1.32x beside pre261 in a triplet. The card's
+statistics (`RADV_DEBUG=shaderstats`) show why. The ray-gen shader spilled 686 VGPRs before and
+1374 with the mirror (small version 114 and 270), and its latency rose 1.66x. The path going on
+through the face (`from`, `way`, `carried`, `inside`, `absorb`) and the paper's weight stayed live
+across every trace the catcher makes, where on the paper seen straight on all of that is dead. The
+cost was the live state, not the rays.
+
+**The eye's first face alone left trans_round dark inside.** That arm lost trans_round_1x1 on both
+pools (-0.102 and -0.077 against A/As of -0.031 and -0.008), beyond the A/A. Its outer wall
+mirrored the paper, but the stud's inner faces, seen through the wall, kept pre261's dark arcs
+right beside it. Round 38's full arm mirrored at every clear face and held that shot.
+
+**A share of the samples.** Now, at every outer clear face on the eye's path whose mirrored ray
+meets the paper, a share of the samples as large as the face's reflectance (`min(f, 0.9)`) turns
+down the mirrored way. The next step's own trace finds the paper, and the shadow catcher draws it
+as it draws the paper seen straight on, since a path through clear parts is still `straight`. The
+rest go on through, carried up by `1 / (1 - share)`. The expected picture is the first arm's
+(both branches weighed). Which samples take the paper is spread evenly over each pixel's
+(`paper_pick`, a golden-ratio sequence on the sample index from a per-pixel start, remapped at each
+face), so the share a pixel takes is the face's to within a sample and no grain is added. Nothing
+new stays live but that one number. The catcher and its estimators are the double-count fix's
+again, with no new trace site, so the page gains no walk loop (its photo shader 125,884 bytes;
+pre261 122,819, with the double-count fix). Spills: 788 and 127 against pre261's 686 and 114, and
+latency 1.04x and 1.00x.
+
+**Judged** (`photoreal.py solo`, 3 trials x 4 rounds, against `b37` with the A/A `a37` beside
+it; per shot in `pershot_cl39*.txt`). The split arm (`a2e875e99`), the 5 clear shots twice:
+
+| shot | `cl39g` split | `cl39g` A/A | `cl39h` split | `cl39h` A/A |
+| --- | --- | --- | --- | --- |
+| set_6660 | +0.026 (+0.018..+0.035) | -0.019 | +0.028 (+0.021..+0.036) | -0.016 |
+| set_6657 | -0.021 (-0.077..+0.031) | -0.035 | -0.006 (-0.047..+0.033) | -0.075 |
+| set_6532 | -0.006 | -0.022 | -0.010 | -0.011 |
+| set_6512 | +0.003 | -0.002 | +0.001 | -0.003 |
+| trans_round_1x1 | -0.056 (-0.081..-0.032) | +0.037 (-0.020..+0.100) | -0.066 (-0.094..-0.040) | -0.006 (-0.050..+0.044) |
+
+The veil is what the photographs show: 6660 wins beyond the A/A on both runs, as round 38's full
+arm did, and 6657 now holds with its shadow. trans_round still loses, by less than with the eye's
+first face alone (-0.102 and -0.077), and the sheets show where. At its outline the brick's
+outer wall meets the eye at a grazing angle, its reflectance near one, so most of those samples
+take the paper and the rim fades into the white backdrop. In the photograph, and in pre261, that
+rim is the brick's darkest line. The whole set (`cl39z`, all ten shots): 0.712 against
+pre261's 0.720 (-0.008), the A/A -0.020, so the set holds; trans_round again -0.076 against an A/A
+of -0.022 (-0.063..+0.020). The non-clear close-ups, byte for byte pre261's, moved by at most
+0.006, which is the judge's own noise.
+
+**Timed.** Best's car (`cartime39.gd`, the card's own timestamps, one `gpu --brief` job a run,
+adjacent pairs with the order turned): the split arm 1.114x on the card, median of 6 pairs
+(1.077..1.350); its own time 0.97x. Above 1.05x on all six pairs, though the one adjacent A/A of
+pre261 against itself gave 1.135, so the box's noise is that large; the same-moment pairs did not
+run within the bound. The page's first compile, one pair at the same moment: 123.0 s against
+pre261's 130.9 s (0.94x); the eye-first arm with one shadow ray took 1.93x. An arm with the
+mirrored paper ending its path (`08065c32e`, no floor gloss after it) was imported and snapshotted
+but not timed within the bound. Nothing changed byte for byte where nothing is clear: the five non-clear
+close-ups are pre261's (draw 21). The four probes were stopped once the timing had failed.
+
+**Next:** two things, both measured before any arm. The time: the split keeps the registers, so
+what remains is the work of the samples that take the paper (the catcher's estimators, then the
+floor's gloss path) and the spills the double-count fix brought (788 against 686). Time the fix
+alone against pre261 at the same moment. Then cost the paper samples by `paper_pick`: count them
+on Best's car, and time them with one shadow ray each, which now adds no live state across the
+path. The look: measure the rim of each clear part in its photograph (the band one pixel inside
+the outline, Oklab L against the paper) and what the paper reaches sideways. A real sweep ends,
+and past it a grazing wall mirrors the dark room. If the rim is dark because the paper ends,
+bound the mirrored paper to the sweep's real extent, which is a property of the scene, not of
+trans_round.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
