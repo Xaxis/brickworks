@@ -3980,18 +3980,9 @@ class Plan extends RefCounted:
 								piece.append(q)
 			if piece.size() < HOLE_PIECE:
 				continue
-			# A plate of a sliver past a cube is that cube's (_cube_shell), laid a
-			# stud or two further out, in the cube past it: refused by the cube
-			# past, which is not the shell's, a hole in a sliver refused nothing,
-			# and Spot's flank kept four plates open a stud out (round thirty).
-			var cubes: Array = shell["cubes"]
-			var past := Vector3i((shell["facing"] as Vector2i).x, 0, (shell["facing"] as Vector2i).y)
 			for q: Vector3i in piece:
-				var c := Vector3i(floori((q.x - _shift.x) / float(CUBE_STUDS)),
-					floori((q.y - _phase) / float(CUBE_PLATES)), floori((q.z - _shift.y) / float(CUBE_STUDS)))
-				if not cubes.has(c) and cubes.has(c - past):
-					c -= past
-				out[c] = true
+				out[Vector3i(floori((q.x - _shift.x) / float(CUBE_STUDS)),
+					floori((q.y - _phase) / float(CUBE_PLATES)), floori((q.z - _shift.y) / float(CUBE_STUDS)))] = true
 		return out
 
 	## Plates of a shell's face left open together that refuse the cubes they
