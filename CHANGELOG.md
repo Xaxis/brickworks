@@ -503,6 +503,15 @@ whole cycle.
 
 ### Fixed
 
+- **Replace with the part in hand** could leave a part held by nothing: a
+  1 x 1 clipped under a 1 x 4's end when the 1 x 4 became a 1 x 2, a plate
+  on a side stud the new part lacks, a sticker on a face it does not have.
+  Such a part now stays as it was and flashes, and the status bar counts
+  it. Simple's More like this asks the same, so nothing it holds, under,
+  over or on a side, is ever left in the air there either.
+- A hold on a tall stack in Simple stalled for a moment before it lifted:
+  each part chosen redrew the outline of all those chosen before it. The
+  stack is now chosen at once.
 - Switching the language while Simple was up left its controls sized for
   English: German's Speichern ran under Teilen. Simple now lays itself out
   again in the new language, and its tabs, parts row and buttons fit at

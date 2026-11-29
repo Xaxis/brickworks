@@ -110,8 +110,16 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
   (`Builder.room_for`, which refuses what a section out keeps for itself as well) and by Replace's
   own, and refused with the words on the sheet's line where: there is no room (what is in
   the way lit red), it would stand on nothing (a 1 x 2 for a 1 x 4 bridging two posts), it would
-  stand off the plate, or a part standing on the old one would be left in the air (a 1 x 2 for a
-  1 x 4 with a brick on its end). A part the web has not fetched yet is asked for and swapped in when
+  stand off the plate, or a part the old one held would be left in the air (a 1 x 2 for a
+  1 x 4 with a brick on its end, or a 1 x 1 clipped under it, or a sticker on its side). That last
+  test is `Builder.left_in_the_air`, which Full's Replace asks too: every part joined to the old one
+  (over, under, and at a side where either part's studs point, `SelectBy._joined_to`), followed
+  through what hangs from it until it reaches the ground, the scenery, a part that stays or the new
+  part's own cover; and every sticker lying on the old one, by whether each point behind its film
+  still has a part behind it. smrev (round 2's review) found the old test asked only the top. Its
+  plate swaps refused "would stand on nothing" were its scene's: an LDraw part's origin is its top,
+  so its plates, laid a brick over what was under them, floated 16 LDU in the air; a plate laid at a
+  plate's height swaps (simplemore3_probe's plates and family cases). A part the web has not fetched yet is asked for and swapped in when
   it comes, if the sheet still asks for it. Dragged out of this sheet, a part goes down as a new one,
   as from every sheet.
 - **A drag from the hold** lifts the stack with Full's own lift (`EditVerbs.drag_start`, the chain
