@@ -140,7 +140,10 @@ func build(per_point: float) -> void:
 	_close.custom_minimum_size = Vector2(p(44), p(44))
 	_close.icon = Icons.icon_for(Toolbar.TOOLS + "close.svg", p(20), Icons.density(self))
 	_close.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_dress(_close, p(22), Color(1, 1, 1, 0.06))
+	# Rounded a point short of half its width: at exactly half, the box's
+	# two halves overlap down the middle and its see-through ground showed
+	# there as a line through the circle.
+	_dress(_close, p(21), Color(1, 1, 1, 0.06))
 	_close.pressed.connect(close)
 	head.add_child(_close)
 	_search = LineEdit.new()
