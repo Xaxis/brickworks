@@ -1,5 +1,6 @@
 // The app's loading page (src/boot/shell.html; bootlook, bootlook2,
-// 2026-11-23): our mark built of bricks in 3D as the app arrives, and the
+// 2026-11-23; bootbricks, 2026-11-29): our mark's shape built in real parts
+// as the app arrives (a video of the app's Best, web/img/boot/), and the
 // tips under it, pictured and checked.
 //
 //   set -a; . ./.env; set +a
@@ -15,8 +16,10 @@
 // light, early, mid and late in a load held to a slow network (--kbps,
 // 2500), so the mark is caught being built: DIR/pictures/<size>-<scheme>-
 // <when>.png, each the window as it was (never a full page). In each of
-// those loads: nothing on the page moved (the layout shifts' sum is 0),
-// and the tip changed every 5 s or so with its card where it was.
+// those loads: the theme's video, laid over the ground as it says, the
+// build further on at each look; nothing on the page moved (the layout
+// shifts' sum is 0), and the tip changed every 5 s or so with its card
+// where it was.
 //
 // Checks, each line PASS or FAIL:
 //   - every tip in English, German, French and Spanish, on a computer and on
@@ -25,14 +28,14 @@
 //     page's own clock (page.clock) with the engine kept away;
 //   - under the pointer a tip waits, and the next comes once it leaves;
 //   - the next visit begins at the next tip (localStorage brickworks.tip);
-//   - with reduced motion nothing animates, the mark stands finished, and
-//     a tip changes without a fade;
+//   - with reduced motion nothing animates, the mark stands finished (its
+//     still, no video asked for), and a tip changes without a fade;
 //   - the site's kept theme (brickworks.theme) wins over the system's;
 //   - the page goes on to start the app (#boot done) with the mark
-//     complete, and then nothing on it moves; its tab opened by link in
-//     another tab says where it is, its tip put away and its mark stopped;
-//     with --base, it asked for nothing
-//     the base's page did not;
+//     complete, and then nothing on it moves, the video let go; its tab
+//     opened by link in another tab says where it is, its tip put away and
+//     its mark stopped; with --base, it asked for nothing the base's page
+//     did not but its one video of the build;
 //   - in a browser without WebGL 2, the trouble said, the tip put away and
 //     the mark stopped, nothing moved; the tips also fit a 320-wide phone.
 // Exit 1 on any FAIL.
@@ -140,16 +143,31 @@ async function newPage(browser, device, { scheme = "dark", motion = "no-preferen
   return { context, page, asked };
 }
 
-const read = (page) => page.evaluate(() => ({
-  laid: Number(document.getElementById("laid")?.textContent || 0),
-  total: Number(document.getElementById("total")?.textContent || 0),
-  note: document.getElementById("note")?.textContent || "",
-  done: document.getElementById("boot")?.classList.contains("done") || false,
-  look: window.__look,
-}));
+const read = (page) => page.evaluate(() => {
+  const video = document.getElementById("mark");
+  const still = document.getElementById("mark-still");
+  return {
+    laid: Number(document.getElementById("laid")?.textContent || 0),
+    total: Number(document.getElementById("total")?.textContent || 0),
+    note: document.getElementById("note")?.textContent || "",
+    done: document.getElementById("boot")?.classList.contains("done") || false,
+    look: window.__look,
+    video: video ? { src: video.getAttribute("src") || "", at: video.currentTime, paused: video.paused,
+      hidden: video.hidden, blend: getComputedStyle(video).mixBlendMode, ready: video.readyState } : null,
+    still: still ? { src: still.getAttribute("src") || "", hidden: still.hidden, whole: still.complete && still.naturalWidth > 0 } : null,
+  };
+});
 
 // -- pictures, each load held to a slow network -------------------------
 async function pictures(browser, url) {
+  const walls = {};
+  try {
+    await picturesEach(browser, url, walls);
+  } finally {
+    writeFileSync(join(out, "pictures", "walls.json"), JSON.stringify(walls, null, 1) + "\n");
+  }
+}
+async function picturesEach(browser, url, walls) {
   for (const device of [DESKTOP, PHONE]) {
     for (const scheme of ["dark", "light"]) {
       const { context, page } = await newPage(browser, device, { scheme });
@@ -160,11 +178,12 @@ async function pictures(browser, url) {
       const name = `${device.label}-${scheme}`;
       try {
         await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
-        await page.waitForSelector("#bricks .brick", { state: "attached", timeout: 30000 });
+        await page.waitForSelector("#mark", { state: "attached", timeout: 30000 });
         const stages = [["early", (s) => s.laid >= Math.ceil(s.total * 0.2)], ["mid", (s) => s.laid >= Math.ceil(s.total * 0.5)],
           ["late", (s) => s.laid >= Math.floor(s.total * 0.86)]];
         let last = null;
         let during = null;
+        const at = [];
         for (const [when, reached] of stages) {
           const until = Date.now() + 240000;
           let now = await read(page);
@@ -172,12 +191,16 @@ async function pictures(browser, url) {
             await page.waitForTimeout(250);
             now = await read(page);
           }
-          // The bricks just laid half way in: a flight takes 0.76 s.
-          await page.waitForTimeout(380);
+          // The parts just counted half way down: a step takes half a second.
+          await page.waitForTimeout(240);
           now = await read(page);
           if (now.done) break;
           await page.screenshot({ path: join(out, "pictures", `${name}-${when}.png`) });
-          console.log(`  ${name}-${when}: ${now.laid} of ${now.total} bricks, "${now.note}"`);
+          // Where the wall stood in it, so a sheet can cut the mark out large.
+          const wall = await page.locator("#wall").boundingBox();
+          if (wall) walls[`${name}-${when}`] = { ...wall, scale: device.deviceScaleFactor || 1 };
+          console.log(`  ${name}-${when}: ${now.laid} of ${now.total} parts, "${now.note}", the video at ${now.video?.at.toFixed(2)} s`);
+          at.push(now.video?.at || 0);
           last = now;
           // The tips while the files come: once they are here the engine
           // compiles on the page's thread, and no timer runs until it is done.
@@ -188,9 +211,13 @@ async function pictures(browser, url) {
           continue;
         }
         const { look } = last;
+        const blend = scheme === "dark" ? "screen" : "multiply";
+        check(last.video && new RegExp(`^/img/boot/mark-${scheme}\\.av1\\.mp4$`).test(last.video.src) && last.video.blend === blend
+          && !last.video.hidden && last.still?.hidden && !last.still.src && at.every((t, i) => i === 0 || t > at[i - 1]),
+          `${name}: the ${scheme} video (${last.video?.src}), ${last.video?.blend} over the ground, further on at each look (${at.map((t) => t.toFixed(2)).join(", ")} s), the still never asked for`);
         const moved = look.shifts.reduce((sum, s) => sum + s.value, 0);
         check(moved === 0, `${name}: nothing on the page moved while it loaded (layout shifts ${moved.toFixed(4)}`
-          + `${look.shifts.length ? `, from ${[...new Set(look.shifts.flatMap((s) => s.from))].join(", ")}` : ""})`);
+          + `${look.shifts.length ? `: ${look.shifts.map((s) => `${s.value.toFixed(4)} at ${s.at} ms from ${s.from.join("+")}`).join(", ")}` : ""})`);
         const timed = (during || look).tips;
         const gaps = timed.slice(1).map((tip, i) => tip.at - timed[i].at).slice(1);
         const still = look.tips.every((tip) => tip.tip === look.tips[0].tip && tip.wall === look.tips[0].wall);
@@ -220,9 +247,12 @@ async function tips(browser, url) {
         // Only runFor moves the page's clock: an installed clock also runs in
         // real time, and on a loaded box the seconds before or between two
         // looks brought a tip more (the first gone, a tip heard twice).
+        // Paused a minute on from where it was put, before the page is
+        // asked for: on a loaded box more than a millisecond went by between
+        // the two, and pausing in the clock's past threw ("de 320", bootbricks).
         const start = Date.now();
         await page.clock.install({ time: start });
-        await page.clock.pauseAt(start + 1);
+        await page.clock.pauseAt(start + 60000);
         await page.goto(`${url}${code === "en" ? "" : `?lang=${code}`}`, { waitUntil: "domcontentloaded", timeout: 60000 });
         await page.waitForSelector("#tip-text", { timeout: 30000 });
         const count = await page.evaluate(() => window.brickworksTips.count);
@@ -299,9 +329,10 @@ async function cannot(browser, url) {
     const seen = await page.evaluate(() => ({ note: document.getElementById("note").textContent,
       bad: document.getElementById("note").classList.contains("bad"),
       tip: getComputedStyle(document.getElementById("tip")).visibility, on: window.brickworksTips.on,
-      turn: getComputedStyle(document.querySelector("#wall .scene")).animationPlayState,
+      turn: document.getElementById("wall").classList.contains("held") && document.getElementById("mark").paused
+        && !document.getElementById("mark-still").hidden ? "held" : "moving",
       shifts: window.__look.shifts.reduce((sum, s) => sum + s.value, 0) }));
-    check(seen.bad && seen.tip === "hidden" && !seen.on && seen.turn === "paused" && seen.shifts === 0,
+    check(seen.bad && seen.tip === "hidden" && !seen.on && seen.turn === "held" && seen.shifts === 0,
       `no WebGL 2: "${seen.note.slice(0, 50)}…" said as trouble, the tip put away (${seen.tip}), the mark stopped (${seen.turn}), nothing moved (${seen.shifts.toFixed(4)})`);
   } catch (trouble) {
     check(false, `no WebGL 2: ${String(trouble.message || trouble).split("\n")[0]}`);
@@ -313,23 +344,25 @@ async function cannot(browser, url) {
 // -- motion, the theme kept, and the start --------------------------------
 async function manners(browser, url, base) {
   for (const motion of ["no-preference", "reduce"]) {
-    const { context, page } = await newPage(browser, DESKTOP, { motion });
+    const { context, page, asked } = await newPage(browser, DESKTOP, { motion });
     await context.route(/\/index\.js$/, () => {});
     try {
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
-      await page.waitForSelector("#bricks .brick", { state: "attached" });
+      await page.waitForSelector("#mark", { state: "attached" });
       await page.waitForTimeout(1500);
+      const now = await read(page);
       const said = await page.evaluate(() => ({
         running: document.getAnimations().filter((a) => a.playState === "running").map((a) => a.animationName || "?"),
         fade: getComputedStyle(document.getElementById("tip-text")).transitionDuration,
-        shown: [...document.querySelectorAll("#bricks .brick")].filter((one) => getComputedStyle(one).visibility === "visible").length,
-        bricks: document.querySelectorAll("#bricks .brick").length,
       }));
+      const videos = asked.filter((path) => path.startsWith("/img/boot/mark-"));
       if (motion === "reduce") {
-        check(!said.running.length && /^0s(, 0s)*$/.test(said.fade) && said.bricks > 0 && said.shown === said.bricks,
-          `reduced motion: nothing animates (${said.running.join(", ") || "none"}), the mark stands finished (${said.shown} of ${said.bricks} bricks shown), a tip changes without a fade (${said.fade})`);
+        check(!said.running.length && /^0s(, 0s)*$/.test(said.fade) && now.still?.whole && !now.still.hidden && now.video?.hidden && !videos.length,
+          `reduced motion: nothing animates (${said.running.join(", ") || "none"}), the mark stands finished (its still ${now.still?.whole ? "drawn" : "not drawn"}, ${videos.length} videos asked for), a tip changes without a fade (${said.fade})`);
       } else {
-        check(said.running.includes("turn"), `the mark turns (${said.running.join(", ")})`);
+        // The engine kept away: nothing has come, so it waits on its first frame.
+        check(videos.length === 1 && now.video?.ready >= 1 && now.video.paused && now.video.at === 0 && now.still?.hidden && !now.still.src,
+          `the mark's video asked for once (${videos.join(", ")}) and waiting on the files at its first frame, the still never asked for`);
       }
     } catch (trouble) {
       check(false, `motion ${motion}: ${String(trouble.message || trouble).split("\n")[0]}`);
@@ -364,15 +397,12 @@ async function manners(browser, url, base) {
       await page.waitForTimeout(1500);
       const after = await page.evaluate(() => ({
         running: document.getAnimations().filter((a) => a.playState === "running").length,
-        still: Boolean(document.querySelector(".stage.still")),
-        laid: document.querySelectorAll("#bricks .brick.laid").length,
-        bricks: document.querySelectorAll("#bricks .brick").length,
       }));
-      const { look } = await read(page);
+      const { look, laid, total, video } = await read(page);
       loads[arm] = new Set(asked);
       if (arm === "mine") {
-        check(after.running === 0 && after.still && after.bricks > 0 && after.laid === after.bricks,
-          `the app came up behind it in ${(took / 1000).toFixed(1)} s, the mark complete (${after.laid} of ${after.bricks} bricks), then nothing on the page moved (${after.running} animations)`);
+        check(after.running === 0 && video && video.paused && !video.src && total > 0 && laid === total,
+          `the app came up behind it in ${(took / 1000).toFixed(1)} s, the mark complete (${laid} of ${total} parts), then nothing on the page moved (${after.running} animations, the video ${video?.paused ? "stopped" : "playing"}${video?.src ? "" : " and let go"})`);
         const moved = (look?.shifts || []).reduce((sum, s) => sum + s.value, 0);
         check(moved === 0, `nothing on the page moved before the app was up (layout shifts ${moved.toFixed(4)})`);
         // Its tab asked for by link in another tab of this browser: that page
@@ -398,7 +428,9 @@ async function manners(browser, url, base) {
   }
   if (loads.mine && loads.base) {
     const added = [...loads.mine].filter((path) => !loads.base.has(path));
-    check(!added.length, `the page asked for nothing the base's did not (${loads.mine.size} addresses, base ${loads.base.size}${added.length ? `; new: ${added.join(", ")}` : ""})`);
+    const build = added.filter((path) => /^\/img\/boot\/mark-(dark|light)\.(av1|h264)\.mp4$/.test(path));
+    const other = added.filter((path) => !build.includes(path));
+    check(!other.length && build.length <= 1, `the page asked for nothing the base's did not but its video of the build (${loads.mine.size} addresses, base ${loads.base.size}; the build's ${build.join(", ") || "none"}${other.length ? `; new: ${other.join(", ")}` : ""})`);
   }
 }
 
