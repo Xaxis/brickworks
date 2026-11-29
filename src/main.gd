@@ -75,10 +75,13 @@ var _chat: PanelContainer:
 var _chat_made: PanelContainer = null
 ## What the assistant's dock holds: the panel, once it is made.
 var _chat_seat: Control
-## The baseplate holds the example car of a first visit and nothing has
-## been done to it. A design started then is built on a clear baseplate:
-## it used to be built into the car, so a first-time visitor asking for a
-## house got a house around a car they never asked for.
+## The baseplate holds the example car of a first visit, opened by the app
+## itself (_ready, _maybe_start) and not replaced since: whatever clears the
+## world for another model takes it with it (_build_ui). Whether anything has
+## been done to the car is [method car_untouched]'s to say, the one rule. A
+## design started over it is built on a clear baseplate: it used to be built
+## into the car, so a first-time visitor asking for a house got a house
+## around a car they never asked for.
 var _sample_untouched: bool = false
 ## What the model was named for the work going down on it (see
 ## [method _make_room]), until somebody saves it or opens another: the
@@ -1331,12 +1334,14 @@ func controls_layer() -> StringName:
 
 ## The commands whose keys Simple keeps: the file's, undo and redo, the
 ## selected part's own (Delete, copy, paste, Duplicate), the part in hand's
-## turn, Fit, and the app's. The rest open or change Full's panels hidden
-## behind Simple, or act where nobody can see: Shift+C opened the parts
-## column, "/" put the keys in its hidden search (simplereview F2).
+## turn, Fit, and the app's, and finding a part ("/") or a colour (Shift+C),
+## which open Simple's own sheets of every part and every colour
+## (simplemore). The rest open or change Full's panels hidden behind Simple,
+## or act where nobody can see: Shift+C opened the parts column, "/" put the
+## keys in its hidden search (simplereview F2).
 const SIMPLE_KEEPS: Array[String] = ["new", "open", "save", "save_as", "quit", "undo", "redo",
 	"copy", "paste", "duplicate", "delete", "rotate_held", "fit_model", "fit", "full_screen",
-	"settings", "keys"]
+	"settings", "keys", "search", "find_colour"]
 
 
 ## Whether Simple keeps [param key] ([param command] its command, or none):
@@ -1444,13 +1449,35 @@ func use_controls(layer: StringName) -> bool:
 ## plate put nothing down (off Simple's world), and Simple has no New
 ## (appwalk2, 2026-11-28, before2/1280/1_08_walls_put.png). Build your
 ## first model's offer goes with it: its seven steps name Full's controls.
-## A model of the person's, or the car once anybody has touched it, stays.
+## A model of the person's, or the car once anybody has touched it, stays,
+## and nothing is asked: a plain switch of controls never offers to throw
+## anything away.
 func _simple_over_example() -> void:
-	if not _sample_untouched or _builder.history_depth() > 0 or _store.laying or not _viewing.is_empty():
+	if not car_untouched():
 		return
 	if _shell.first_build != null and str(_shell.first_build.call("step_name")) == "offer":
 		_shell.first_build.call("_withdraw")
 	_bar.ask_for_new()
+
+
+## Whether the model on the baseplate is the example car a first visit is
+## shown, untouched: the one rule, read here by everything that treats the
+## car as nobody's. The app opened it itself and nothing has replaced it
+## ([member _sample_untouched]); it is the car as it ships, by what Save
+## would write of it (ModelStore.as_shipped: the car's file byte for byte,
+## so no part, step, cut, light, view, program or name changed by anyone,
+## and nothing to undo or redo, nothing in hand); and no shared model is
+## being looked at. Never by counting what happened to it: a guest's parts
+## left nothing to undo, and a part lifted and put back marked a change
+## that changed nothing (carreview, carrev2). Its readers: Simple's own plate
+## over it, Start in Simple offered over it alone, the autosave never
+## writing it, a design or a copy taking its place, the account's newest
+## model opened in its place, Claude's tab holding no work, Build your first
+## model's room. Each reader asked its own half of this, so a view kept, a
+## name typed or an undone paint was the car to some and the person's to
+## others (simplesave F2-F4, 2026-11-28).
+func car_untouched() -> bool:
+	return _sample_untouched and _viewing.is_empty() and _store.as_shipped()
 
 
 ## Both properties panels, down the right and under the bin, put away with
@@ -3303,11 +3330,12 @@ func _put_identity(kept: Dictionary) -> Dictionary:
 ## the tower built in its place was "Example Car for Demonstration of LDRAW
 ## Library" and Save saved it as that. A bare baseplate nobody has named is named the
 ## same way. Anything else is somebody's model, and keeps its name.
-## Untouched means nothing done to it since it opened, by anyone: a
-## session's edit to the car is a step of the history and puts down no part
-## the builder hears as placed, and a design after it goes in beside the car.
+## Untouched means nothing done to it since it opened, by anyone
+## ([method car_untouched]): a session's edit to the car is a step of the
+## history and puts down no part the builder hears as placed, and a design
+## after it goes in beside the car.
 func _make_room(name: String) -> void:
-	if _sample_untouched and _builder.history_depth() == 0:
+	if car_untouched():
 		clear_model()
 		if _chat_made != null:
 			_chat_made.note("Took the example car off the baseplate to make room.")
@@ -4530,20 +4558,18 @@ func _shapes_off_frame() -> void:
 			unread[brick.part_id] = true
 	if unread.is_empty():
 		return
-	var parts: PartLibrary = _library
+	# A version of the library (begin_reading): a part made meanwhile waits
+	# for nothing, where it waited for these 825 ms (twofix2 N1).
+	var parts: PartLibrary = _library.begin_reading()
 	var ids: Array = unread.keys()
-	var stop := WorkerTasks.Stop.new()
-	parts.begin_reading()
 	var task: int = WorkerTasks.add(func() -> void:
 		for id: Variant in ids:
-			if stop.asked():
-				return
 			Exact.shape_for(parts, str(id)), false, "read the parts' exact shapes for the booklet's turns")
-	parts.reading_in(task, stop.ask)
+	_library.reading_in(task)
 	while not WorkerThreadPool.is_task_completed(task) and is_inside_tree():
 		await get_tree().process_frame
 	WorkerTasks.collect(task)
-	parts.end_reading(task)
+	_library.end_reading(task)
 
 
 ## A page found to be turned over while it is on screen, in Build it or lit
@@ -5249,7 +5275,9 @@ func _maybe_copy() -> void:
 		# (_view_shared).
 		LotPictures.offer(shared, _thumbnails)
 		name = str(shared.get("name", "Shared model"))
-		if not _sample_untouched and _store.has_unsaved_work():
+		# The person's work kept first; the car untouched is none of it
+		# (car_untouched), the car with a view kept on it is.
+		if _store.has_unsaved_work():
 			_store.save_as(_store.unused_name(_store.title if _store.title != ModelStore.UNTITLED
 				else "Untitled"))
 		var result: Dictionary = await _store.open_text_fetched(str(shared.get("model", "")), name)
@@ -5328,7 +5356,7 @@ func _not_copied(shared: Dictionary, name: String, result: Dictionary) -> void:
 	# Nor is the example car the copy was to replace left in its place: Save
 	# put "Car" among their models as if it were the copy (F2). The person's
 	# own work on the baseplate stays as it was.
-	if _sample_untouched:
+	if car_untouched():
 		clear_model()
 	_bar.say("could not copy “%s”" % name)
 	if _restore_notice != null:
@@ -5370,7 +5398,7 @@ func _open_made(person: String) -> bool:
 		return false
 	_copy_made = made
 	if _store.title != made:
-		if not _asked_open and not _sample_untouched and _store.has_unsaved_work():
+		if not _asked_open and _store.has_unsaved_work():
 			_store.save_as(_store.unused_name(_store.title if _store.title != ModelStore.UNTITLED
 				else "Untitled"))
 		var placed: int = await _bar.open_with_progress(ModelStore.saved_path(made))
@@ -7083,6 +7111,22 @@ func _build_ui() -> void:
 	_store.world = _world
 	_store.library = _library
 	_store.builder = _builder
+	# The first visit's car, untouched, is nobody's: never the working model
+	# a later start brings back (simplesave F1).
+	_store.unkept = car_untouched
+	_store.first_visit_example = SAMPLE_MODEL
+	# Whatever puts another model in the car's place takes the car's flag as
+	# it begins, not once it says so: every open clears the world before its
+	# first part goes down, as do Clear, a mosaic, Brick Art and an undone
+	# open. Together's join opens the session's model, then waits up to 90 s
+	# for its parts on their way before bar.opened, and Simple picked
+	# meanwhile put the session's model away for an empty plate (F6). An
+	# open refused before anything is destroyed leaves the car, flag and all.
+	_world.cleared.connect(func() -> void: _sample_untouched = false)
+	# Steps forgotten over the model as it stands, whoever forgets them (a
+	# Build together session as it starts and ends), leave what they did in
+	# it with nothing to undo: the model is changed (ModelStore.forgot).
+	_builder.forgot_hook = _store.forgot
 	# A drive undone or redone takes what landed after it was kept with it.
 	_builder.motions_hook = _store._follow_motions
 	# And what landed once a sequence played as one step let it.
@@ -8371,7 +8415,7 @@ func _make_connector() -> void:
 	connector.account = _account
 	connector.model_name = func() -> String: return _store.title
 	connector.has_work = func() -> bool: return _world.brick_count() > _store.scenery.size() \
-		and not (_sample_untouched and _builder.history_depth() == 0)
+		and not car_untouched()
 	# Off with the assistant, before a sign-in can switch it on.
 	connector.held = not ShellPrefs.assistant_shown()
 	add_child(connector)
@@ -9049,6 +9093,10 @@ func _turn_model(quarter_turns: int) -> void:
 func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = null,
 		called: String = "") -> String:
 	var title: String = called if not called.is_empty() else _bar.model_name()
+	# The model pressed on, whose name it is (ModelStore.model_now): one opened
+	# while the Save dialog is up or the booklet is drawn is never drawn under
+	# this one's name (tworev3 plainswitch).
+	var model: int = _store.model_now()
 	var given: bool = not to.is_empty()
 	# Where the PDF the person asked for goes, when it was a PDF ("" for a page).
 	var pdf_to: String = ""
@@ -9120,13 +9168,28 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 	_booklet_out.save_wanted.connect(_save_booklet)
 	# A section's own booklet (SectionsUi) leaves the rest of the model out.
 	_booklet_starting = false
-	var made: String = await maker.make(_world,
-		skip if skip is Dictionary else _store.scenery, title)
+	# Drawn of the model as it is from here, and only while it stays so
+	# (BookletMaker.bound): an edit before this is in the booklet, another
+	# model opened since the press is not.
+	maker.bound = _store.still_as_now()
+	var made: String = ""
+	if _store.model_now() == model:
+		made = await maker.make(_world, skip if skip is Dictionary else _store.scenery, title)
+	var changed: bool = maker.changed or _store.model_now() != model
 	var steps: int = maker.document.steps if maker.document != null else 0
 	if given:
 		print("booklet took %s" % ", ".join(maker.laps.map(func(lap: Array) -> String:
 			return "%s %.1f s" % [lap[0], float(lap[1]) / 1000.0])))
 	maker.queue_free()
+	if changed:
+		# What it made goes: the pages written so far, the tab they went to,
+		# and the booklet's Save buttons, which would save another one.
+		_booklet_out.finish(false)
+		_booklet_out.queue_free()
+		_booklet_out = null
+		job.end()
+		_bar.say(BOOKLET_CHANGED)
+		return BOOKLET_CHANGED
 	if job.cancelled or made.is_empty():
 		_booklet_out.finish(false)
 		job.end()
@@ -9179,6 +9242,10 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 
 ## The last booklet drawn, still there to be read (BookletOut).
 var _booklet_out: Node = null
+## Said when the model a booklet was drawn of changed while it drew: another
+## opened over it, or an edit, an undo, a session's or a friend's change.
+## Nothing of it is written.
+const BOOKLET_CHANGED := "Instructions stopped: the model changed"
 ## Where the page a PDF the person asked for is read from is kept: theirs is
 ## the PDF, so the page is not put beside it (ux14).
 const BOOKLET_PAGES := "user://booklets"
@@ -10973,10 +11040,8 @@ func _tell_bin_selection() -> void:
 ## Open a model through the store, the one way models open: stood on the
 ## ground, and parts not yet fetched put down as they arrive (_on_part_fetched).
 func _open(path: String) -> int:
-	# Whatever this opens is no longer the example car untouched; the car's
-	# own opens say so again after (_ready, _maybe_start). Simple over the
-	# car puts it away (_simple_over_example): a model opened here must stay.
-	_sample_untouched = false
+	# Whatever this opens takes the car's flag as the world is cleared for it
+	# (_build_ui); the car's own opens set it again after (_ready, _maybe_start).
 	var placed: int = _store.open(path)
 	if not _store.awaited.is_empty():
 		_bar.say("%d bricks — fetching %d more…%s" % [placed, _store.awaited.size(),
@@ -11458,8 +11523,13 @@ func weigh_joints(margins: bool = true) -> Stability.Report:
 				return null
 			await get_tree().process_frame
 		_weigh_copying = false
+		# A version of the library (begin_reading), for the judge and the
+		# copy it weighs: a part made meanwhile waits for nothing, where it
+		# waited for this weigh 639 ms (twofix2 N1).
+		var reading: PartLibrary = _library.begin_reading()
 		var judge := Stability.new()
-		judge.library = _library
+		judge.library = reading
+		copy.world.library = reading
 		judge.with_margins = margins
 		judge.floor_ids = scenery.duplicate()
 		judge.lattice = copy.lattice
@@ -11472,12 +11542,9 @@ func weigh_joints(margins: bool = true) -> Stability.Report:
 		copy.lattice = null
 		judge = null
 		var weighed: Array = [null]
-		_library.begin_reading()
 		var task: int = WorkerTasks.add(func() -> void:
 			weighed[0] = (job[1] as Stability).check(job[0] as BrickWorld), false, "weigh the model")
-		_library.reading_in(task, func() -> void:
-			if not job.is_empty():
-				(job[1] as Stability).stopped = true)
+		_library.reading_in(task)
 		while not WorkerThreadPool.is_task_completed(task):
 			await get_tree().process_frame
 		WorkerTasks.collect(task)
@@ -12165,7 +12232,7 @@ func _camera_aim() -> Array:
 ## flow starts from; a person who had a model on the screen here gets it
 ## back from this device's own copy before any of this (ModelStore.restore).
 func _open_theirs() -> void:
-	if _theirs_opened or not (_sample_untouched or _still_bare()) or _cloud.newest.is_empty() \
+	if _theirs_opened or not (car_untouched() or _still_bare()) or _cloud.newest.is_empty() \
 			or not _copying.is_empty() or not _from_library.is_empty() or _store.read_only:
 		return
 	var path: String = ModelStore.SAVE_DIR + _cloud.newest + ".ldr"
@@ -12253,12 +12320,13 @@ func _maybe_start() -> void:
 				call_deferred("_simple_over_example")
 		# The car opened here, or in _ready when the sign-in came after
 		# the studio started, and not touched since.
-		if _sample_untouched and _shell != null and _shell.first_build != null \
+		if car_untouched() and _shell != null and _shell.first_build != null \
 				and not _shell.first_build.fits_here():
 			_studio_start_now().call("open", saved, false, true, _offer_simple())
 		return
 	_start_decided = true
-	_studio_start_now().call("open", saved, saved.is_empty(), false, _offer_simple())
+	# Welcome back: Start in Simple is a first visit's offer, over the car.
+	_studio_start_now().call("open", saved, saved.is_empty())
 	if saved.is_empty() and _cloud != null:
 		_studio_start.call("set_listed", _cloud.account_list)
 
@@ -12267,11 +12335,13 @@ func _maybe_start() -> void:
 ## on a touch screen's layout (a phone's or a tablet's) still in Full. There
 ## Simple | Full has no room in a phone's bar and was a tile inside More, so
 ## a phone's first visit never met it (appwalk2, 2026-11-28). A desktop has
-## the switch in its header, and Build your first model.
+## the switch in its header, and Build your first model. Over the first
+## visit's car, untouched, alone: offered on Welcome back too, it put the
+## person's saved model away for a plate (simplesave F5).
 func _offer_simple() -> bool:
 	# The layer wanted too: a device left in Simple goes into it a frame
 	# after the studio is built (call_deferred), maybe after this is asked.
-	return _phone != null and _layer == &"full" and _controls_wanted() == &"full" and _viewing.is_empty()
+	return _phone != null and _layer == &"full" and _controls_wanted() == &"full" and car_untouched()
 
 
 ## StudioStart, made the first time: over the model, under the sign-in screen.
@@ -12309,8 +12379,12 @@ func _studio_start_now() -> Control:
 	_studio_start.set("begin_simple", func() -> void:
 		use_controls(&"simple")
 		# Over the untouched example car Simple began its own plate already
-		# (_simple_over_example); over a model of the person's, a new one.
-		if _world.brick_count() > _store.scenery.size() or _store.title != ModelStore.UNTITLED:
+		# (_simple_over_example). Over work of the person's not saved, asked
+		# whether to start a new one, as New asks. A saved model of theirs
+		# stays, theirs to go on with in Simple: it was put away for a plate
+		# unasked (simplesave F5), and Start in Simple is offered over the
+		# car alone (_offer_simple).
+		if _store.has_unsaved_work():
 			_bar.ask_for_new())
 	$HUD.add_child(_studio_start)
 	if _gate != null:
@@ -12336,7 +12410,7 @@ func _studio_start_now() -> Control:
 
 func _start_state() -> Dictionary:
 	if _studio_start == null:
-		return {"made": false, "bare": _still_bare(), "decided": _start_decided, "car": _sample_untouched}
+		return {"made": false, "bare": _still_bare(), "decided": _start_decided, "car": car_untouched()}
 	var state: Dictionary = _studio_start.call("page_state")
 	state["made"] = true
 	state["bare"] = _still_bare()
@@ -12350,7 +12424,7 @@ func _start_state() -> Dictionary:
 	# The example car on the baseplate, untouched; and how many models are
 	# saved here, by their files' names alone (a device the account's
 	# models are being brought to).
-	state["car"] = _sample_untouched
+	state["car"] = car_untouched()
 	var here: int = 0
 	if DirAccess.dir_exists_absolute(ModelStore.SAVE_DIR):
 		for file_name: String in DirAccess.get_files_at(ModelStore.SAVE_DIR):
@@ -13838,6 +13912,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	# held down, never put off.
 	var command: String = _shell.command_for_key(key) \
 		if _shell != null and _viewing.is_empty() and not key.echo else ""
+	# A key that is no command but the keymap's own ("/" searches the parts,
+	# _key_pressed) is Simple's by that name when Simple keeps it: "/" opens
+	# every part of the row shown (simplemore; it went nowhere before).
+	if _layer == &"simple" and command.is_empty() and not key.echo and not _store.laying:
+		var native: String = Keymap.native_action(Keymap.accel_of(key))
+		if native in SIMPLE_KEEPS and bool(_simple.call("run_key", native)):
+			return
 	if _layer == &"simple" and not _simple_keeps(key, command):
 		return
 	# The kept keys that act on parts or frame the view are Simple's own verbs

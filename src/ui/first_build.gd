@@ -287,7 +287,7 @@ func _on_go() -> void:
 
 ## Whether the baseplate holds nothing of the person's.
 func _room_here() -> bool:
-	if bool(shell.app.get("_sample_untouched")) and shell.builder.history_depth() == 0:
+	if bool(shell.app.call("car_untouched")):
 		return true
 	return _model().is_empty() and shell.store.title == ModelStore.UNTITLED
 

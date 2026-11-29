@@ -347,7 +347,16 @@ func _unindex(shape: Shape) -> void:
 		shape.faces[t] = (b - a).cross(c - a).normalized()
 
 
-## Whether to stop: a Cancel, or the slice spent, which gives the frame back.
+## Whether the model written is still the one on the baseplate, unedited
+## (ModelStore.still_as_now), asked as each slice gives the frame back;
+## none set, it is written whatever happens to the model.
+var bound: Callable = Callable()
+## The model changed while it was written ([member bound]), and it stopped.
+var changed: bool = false
+
+
+## Whether to stop: a Cancel, the model changed ([member bound]), or the slice
+## spent, which gives the frame back.
 func _between_parts(done: int) -> bool:
 	if job != null:
 		job.count(done)
@@ -355,7 +364,9 @@ func _between_parts(done: int) -> bool:
 			return true
 	if _pace.due():
 		await _pace.next()
-	return job != null and job.cancelled
+		if not changed and bound.is_valid() and not bool(bound.call()):
+			changed = true
+	return changed or job != null and job.cancelled
 
 
 static func _name_of(info: PartLibrary.PartInfo, part_id: String) -> String:

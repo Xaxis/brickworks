@@ -333,6 +333,8 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 		# the same (Plan.lay_shell).
 		if prior != null:
 			plan.trials = prior.trials
+			plan.colour_plan = prior.colour_plan
+			plan.colour_plan_known = prior.colour_plan_known
 		# Off the ground — on its own wheels, or raised onto what the design
 		# builds under it — its foot is held only where something is under it:
 		# the chassis, or a brick whose top is there.
@@ -3233,7 +3235,10 @@ class Plan extends RefCounted:
 		# (_colour_planned), then every cut as before, where those leave the
 		# side upright.
 		_allowed = {} if OS.get_environment("SNOT20_BUDGET") != "1" else _colour_budget(cuts)
-		var planned: Array = _colour_planned(cuts)
+		if not colour_plan_known:
+			colour_plan = _colour_planned(cuts)
+			colour_plan_known = true
+		var planned: Array = colour_plan
 		var laid_cuts: int = 0
 		for cut: Array in planned + cuts:
 			_phase = cut[0]
@@ -4689,6 +4694,14 @@ class Plan extends RefCounted:
 	## many this plan took from it.
 	var trials: Dictionary = {}
 	var trials_reused: int = 0
+
+	## The cuts the model's colours plan (_colour_planned), worked out by the
+	## first lay of a model and handed to each lay of it after (Shapes.lay):
+	## they read the model's cells and colours alone, never what a lay
+	## refused, and the milk truck at 48 studs worked them out again in each
+	## of its lays, 0.8 s a lay (round twenty-six).
+	var colour_plan: Array = []
+	var colour_plan_known: bool = false
 
 	## Plates about what a lay again changed (keep_from), where its stitch
 	## joins what is apart: a piece with none of them, and no part laid
@@ -7540,7 +7553,17 @@ class Plan extends RefCounted:
 					# laid upright (round twenty-two).
 					if not _made(_edge_id(named), int(c)):
 						continue
+					# A stud of the part, from the spot: where that stud is not
+					# still to be laid in this colour, the part cannot go there
+					# (_gain's first test), told without the call. Asked of every
+					# spot of every part in every colour, the calls were most of
+					# a milk truck's lay at 48 studs (11 s of its 25 s, round
+					# twenty-six).
+					var one_stud: Vector2i = ((part[2] as Dictionary).keys()[0] as Vector2i) \
+						- (part[4] as Vector2i)
 					for key: Variant in spots:
+						if not wanted.has((key as Vector2i) + one_stud):
+							continue
 						var corner: Vector2i = (key as Vector2i) - (part[4] as Vector2i)
 						var gain: int = _gain(part, corner, wanted, state)
 						if gain >= MIN_GAIN:

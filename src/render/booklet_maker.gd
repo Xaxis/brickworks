@@ -203,7 +203,7 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 	if held:
 		GpuFence.hold()
 	if job != null:
-		steps = await Instructions.plan_paced(world, library, scenery, {}, job, true)
+		steps = await Instructions.plan_paced(world, library, scenery, {}, _PlanJob.under(job, _stopped), true)
 	else:
 		steps = Instructions.plan(world, library, scenery, {}, true)
 	if steps.is_empty() or _stopped():
@@ -240,6 +240,12 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 			_studio.new_width = float(_sheet.outline_width) * px_per_mm / BookletSheet.PX_PER_MM
 		add_child(_studio)
 		await get_tree().process_frame
+	# Each step's parts read from the model from here: stopped, before one of
+	# another model or one deleted is read in its place ([member bound]).
+	if _stopped():
+		if held:
+			GpuFence.let_go()
+		return _forget_all()
 
 	var order: Array = []
 	for step: Instructions.Step in steps:
@@ -253,6 +259,8 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 	# What Instructions' press set going, or the same here (BookletStudio.warm).
 	if not dry:
 		await _studio.warm(world)
+	if _stopped():
+		return _forget_all()
 
 	document = Booklet.Document.new()
 	# The cover's title its designer gave, which names the file's page too.
@@ -325,6 +333,12 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 		# A step's callout's own pages come before its page, and their
 		# pictures are drawn with the step's: so they go out together, after.
 		var some: Array[Booklet.Page] = layout.next()
+		# A wait since the last look, for the last page's pictures, and what a
+		# step adds is read from the model.
+		if _stopped():
+			await _soon(Callable(), 1)
+			await _keep_up(0)
+			return _forget_all()
 		for page: Booklet.Page in some:
 			pages.append(page)
 			for entry: Booklet.Entry in page.entries:
@@ -353,6 +367,8 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 	await _soon(Callable(), 1)
 	await _keep_up(0)
 	_lap("steps drawn")
+	if _stopped():
+		return _forget_all()
 	if dry or not only.is_empty():
 		document.pages = pages
 		_forget_all()
@@ -360,6 +376,8 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 	document.pages.append(cover)
 	document.pages.append_array(pages)
 	var finished: Booklet.Page = await _finished(pages.size() + 2)
+	if _stopped():
+		return _forget_all()
 	document.pages.append(finished)
 	document.lots = _inventory(stock, lots)
 	document.pages.append_array(Booklet.parts_pages(document.lots, finished.number + 1, _sheet, document.credits))
@@ -397,9 +415,51 @@ func _say(words: String, total: int = -1, done: int = 0) -> void:
 	progress.emit(words)
 
 
-## Whether Cancel was pressed.
+## Whether the model it draws is still the one on the baseplate, unedited
+## (ModelStore.still_as_now), asked after every wait; a booklet with none
+## set is drawn whatever happens to the model. Once it answers false the
+## booklet stops ([member changed]): another model opened while it drew had
+## the first one's steps and name drawn of it (tworev3 plainswitch), and a
+## part deleted while it drew stopped it with script errors (bookedit).
+var bound: Callable = Callable()
+## The model changed under it ([member bound]), and it stopped.
+var changed: bool = false
+
+
+## Whether Cancel was pressed, or the model it draws changed ([member bound]).
 func _stopped() -> bool:
-	return job != null and job.cancelled
+	if not changed and bound.is_valid() and not bool(bound.call()):
+		changed = true
+	return changed or job != null and job.cancelled
+
+
+## The job the plan is worked out under (Instructions.plan_paced): the
+## booklet's own, which shows its words and count, cancelled here too once
+## the booklet has stopped, so a plan of a model opened over it ends at its
+## next slice and not seconds later on the steps of a copy half of each.
+class _PlanJob extends Working.Job:
+	var real: Working.Job
+	var stopped: Callable
+
+	static func under(job: Working.Job, asked: Callable) -> _PlanJob:
+		var made := _PlanJob.new()
+		made.real = job
+		made.stopped = asked
+		return made
+
+	func say(text: String) -> void:
+		real.say(text)
+
+	func count(at: int, of: int = -1) -> void:
+		real.count(at, of)
+
+	func due() -> bool:
+		return real.due()
+
+	func next() -> void:
+		await real.next()
+		if not cancelled and bool(stopped.call()):
+			cancelled = true
 
 
 ## Put the stages away, as at the end; an empty booklet, for a stop.
@@ -1158,6 +1218,10 @@ func _facing(attach: Instructions.Step) -> Vector3:
 ## before them: the pages are laid out and drawn as the views are chosen,
 ## so the first is read while the last are still to be seen (_make).
 func _choose_views(entries: Array[Booklet.Entry], from: int, upto: int) -> void:
+	# Reached after the last page's pictures were waited for: what turns over
+	# is read from the model, which may be another now ([member bound]).
+	if _stopped():
+		return
 	_turn_over(entries, from, upto)
 	if dry:
 		for index: int in range(from, upto):
@@ -1878,6 +1942,10 @@ func _adds(entry: Booklet.Entry) -> void:
 ## what is made of it put in place once its worker is done (_later, into
 ## [param into]), in the order they were drawn.
 func _draw(into: Array, entry: Booklet.Entry) -> void:
+	# Begun once a lane was free, frames after it was asked for: nothing drawn
+	# once the booklet has stopped.
+	if _stopped():
+		return
 	var where: Array = _where(entry)
 	var size: Vector2i = entry.pixels(px_per_mm)
 	var view: BookletStudio.View = entry.view(px_per_mm)

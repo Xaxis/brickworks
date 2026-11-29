@@ -138,6 +138,14 @@ var reference_hook: Callable = Callable()
 ## the step a clear kept for its undo (Main.clear_model). Unset, the step does
 ## nothing.
 var store_hook: Callable = Callable()
+## Told when [method forget_history] forgets steps Undo could take back:
+## what they did stays in the model with no step to say so
+## (ModelStore.forgot). Not for Redo's steps alone, as nothing of those is
+## in the model. A
+## part painted, then a Build together session begun over it (Together
+## .start), read as a model as it was opened, and New put the paint away
+## without a word (simplestart3, 2026-11-28). Unset, nothing is told.
+var forgot_hook: Callable = Callable()
 
 ## A step's parts not on the baseplate put back or taken out (ModelStore
 ## ._held_undo: those a delete took with their copy), (step) -> its reverse.
@@ -480,6 +488,7 @@ static func _quarter_turns(basis: Basis) -> int:
 ## to remember, which is how this was missed: every one of those sites
 ## already clears the lattice on the adjacent line.
 func forget_history() -> void:
+	var done: bool = not _history.is_empty()
 	_history.clear()
 	_redo.clear()
 	_renumbered.clear()
@@ -498,6 +507,9 @@ func forget_history() -> void:
 	put_hand_back()
 	grip = null
 	carry_grip = null
+	# Last, the history gone: whoever is told reads the model as it is now.
+	if done and forgot_hook.is_valid():
+		forgot_hook.call()
 
 
 ## Take back the newest thing done. [param person]: the person's own undo,
@@ -2175,9 +2187,12 @@ func replace_selection_paced(part_id: String, in_place: bool = false) -> Vector2
 	var model_at: Array = [world.generation(), world.revision, lattice.revision]
 	var planned: Array = [null]
 	var sharing := Mutex.new()
-	library.begin_reading()
+	# A version of the library, never the library: a part made meanwhile
+	# waits for nothing (PartLibrary.begin_reading).
+	var reading: PartLibrary = library.begin_reading()
 	var task: int = WorkerTasks.add(func() -> void:
-		var made: Dictionary = _replace_plan(alive, parts, places, part_id, into, in_place, asked)
+		var made: Dictionary = _replace_plan(alive, parts, places, part_id, into, in_place, asked,
+			reading)
 		sharing.lock()
 		planned[0] = made
 		sharing.unlock(), false, "ask where the part in hand fits")
@@ -2253,7 +2268,8 @@ const _ASK := 3
 ## Safe on a worker: it reads the library and the covers kept, and changes
 ## nothing but [param asked].
 func _replace_plan(ids: PackedInt64Array, parts: PackedStringArray, places: Array[Transform3D],
-		part_id: String, into: Lbm.PartMesh, in_place: bool, asked: BrickLattice) -> Dictionary:
+		part_id: String, into: Lbm.PartMesh, in_place: bool, asked: BrickLattice,
+		reading: PartLibrary) -> Dictionary:
 	var decided := PackedByteArray()
 	decided.resize(ids.size())
 	var where: Dictionary = {}
@@ -2262,10 +2278,10 @@ func _replace_plan(ids: PackedInt64Array, parts: PackedStringArray, places: Arra
 			decided[n] = _SAME
 			continue
 		var at: Transform3D = places[n] if in_place \
-			else _in_place_of(places[n], library.mesh_for(parts[n]), into)
+			else _in_place_of(places[n], reading.mesh_for(parts[n]), into)
 		var packed: PackedInt32Array = boxes_for(into, at)
 		if asked.collides_boxes(packed, ids[n]):
-			if at.is_equal_approx(places[n]) and same_box(library.mesh_for(parts[n]), into):
+			if at.is_equal_approx(places[n]) and same_box(reading.mesh_for(parts[n]), into):
 				decided[n] = _ASK
 				where[n] = [at, packed]
 			elif not at.is_equal_approx(places[n]) \

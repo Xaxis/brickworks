@@ -355,9 +355,11 @@ func read_mechanism() -> Simulation:
 	for brick: BrickWorld.Brick in standing:
 		library.mesh_for(brick.part_id)
 	var made: Array = [null]
-	library.begin_reading()
+	# A version of the library (begin_reading): a part made meanwhile waits
+	# for nothing.
+	var reading: PartLibrary = library.begin_reading()
 	var task: int = WorkerTasks.add(func() -> void:
-		made[0] = Simulation.read(standing, library, scenery), false, "read the mechanism")
+		made[0] = Simulation.read(standing, reading, scenery), false, "read the mechanism")
 	library.reading_in(task)
 	while not WorkerThreadPool.is_task_completed(task):
 		await get_tree().process_frame
@@ -1152,12 +1154,18 @@ func record_of(simulation: Simulation, of: int, frames: int, turns_of: float = 1
 	var output := RenderOutput.new()
 	output.folder = folder
 	var model: String = str(named.call())
+	# The model named (BrickWorld.generation): another opened while it is
+	# recorded stops it, and no frame of that one is kept under this name.
+	var model_of: int = world.generation()
 	output.begin_turntable(model, chosen, "_mechanism")
 	var started: int = Time.get_ticks_msec()
 	var done: int = await renderer.animate(world, chosen, frames,
 		func(n: int) -> Dictionary: return poses[n],
 		func(_n: int) -> float: return 0.0, _reach(simulation, poses),
 		func(n: int, image: Image) -> void:
+			if world.generation() != model_of:
+				renderer.cancel()
+				return
 			job.count(n + 1)
 			_frame.texture = ImageTexture.create_from_image(image)
 			_frame.visible = true
@@ -1166,7 +1174,7 @@ func record_of(simulation: Simulation, of: int, frames: int, turns_of: float = 1
 	await output.settle()
 	job.cancel_wanted.disconnect(stop)
 	var lines := PackedStringArray()
-	if done == frames:
+	if done == frames and world.generation() == model_of:
 		job.say("Putting the frames together…")
 		job.count(0, 0)
 		lines = await output.finish_turntable()
@@ -1176,7 +1184,8 @@ func record_of(simulation: Simulation, of: int, frames: int, turns_of: float = 1
 	_set_working(false)
 	var seconds: float = float(Time.get_ticks_msec() - started) / 1000.0
 	if lines.is_empty():
-		_status.text = "Cancelled." if done < frames else "Nothing was kept."
+		_status.text = RenderDialog.NOT_RENDERED if world.generation() != model_of \
+			else "Cancelled." if done < frames else "Nothing was kept."
 		_last = {"frames": done, "said": _status.text}
 		return done
 	_last = {"frames": done, "seconds": seconds, "paths": Array(output.paths),

@@ -15,6 +15,13 @@ whole cycle.
 
 ### Added
 
+- **Every part and every colour, in Simple.** Each row of Simple's tray
+  ends in **More**: every part of that kind in the library with big
+  pictures, the most used first, found by typing a size (2x4), a name or a
+  number, tapped to choose or dragged straight onto the model. The colours'
+  **More** opens every colour by its name. What you take comes first in its
+  row from then on. A part that cannot stand on studs is shown dimmed and
+  says Full places it. With a keyboard, **/** and **Shift+C** open them.
 - **Ask the builders, from the studio.** Stuck on a step? **Share** ›
   **Ask the builders** › **Ask in Talk** starts a Help thread with your
   model in 3D at that very step and the parts you picked lit, readable by
@@ -353,6 +360,11 @@ whole cycle.
   it no longer holds it at all. If you keep building without a pause, the
   autosave keeps up, at most a quarter of a minute behind you, and it is
   always the whole model as it was at one moment.
+- **Making a print, a sticker or a mould no longer holds the window.** It
+  waited for whatever the app was reading in the background, the model's
+  weight, its booklet's shapes, its autosave, from a few tenths of a second
+  to three seconds on a big model. Now it is in the parts bin at once, and
+  what was being worked out goes on, its answer the same.
 - **The studio's first hour on a desktop, smoother.** Ctrl+Y redoes, as in
   Studio and Mecabricks. What the status bar says after an act is shown
   whole, the fields beside it making room for those few seconds. A part in
@@ -465,6 +477,12 @@ whole cycle.
 
 ### Fixed
 
+- Opening another model while File › Export › Instructions was drawing gave
+  a booklet named for the first model and drawn of the second. Instructions
+  now stop when another model is opened or the model is edited part way,
+  write nothing, and say "Instructions stopped: the model changed"; press
+  it again for the model as it is. A picture, a 3D file, a render and an
+  animation are the model's they were asked of in the same way.
 - The gallery called this week's pick "New this week" when it was an older
   model the quiet week's pick fell to, and the home's first post called it
   "this week's pick · 24 Oct". The pick's line now says "New this week" only
