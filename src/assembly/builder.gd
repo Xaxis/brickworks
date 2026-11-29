@@ -182,8 +182,10 @@ func _init() -> void:
 ## Where the sections broken out go back to, for the lattice to keep while
 ## they are away (BrickLattice.kept_from): [part -> its section's key, part
 ## -> the section's offset, the section entered or "", each section's offset
-## once], [] with none out.
-## The section entered builds in its own home: its parts are its own.
+## once, the cells the section entered goes back by (Vector3i.ZERO for none),
+## what it met as built (its record's "touching")], [] with none out.
+## The section entered builds in its own home: its parts are its own, and
+## what it puts down goes back with it (BrickLattice._entered_met).
 func kept_now() -> Array:
 	if world == null or world.broken_out.is_empty():
 		return []
@@ -203,7 +205,18 @@ func kept_now() -> Array:
 		var way: Vector3 = (world.broken_out[section] as Dictionary).get("offset", Vector3.ZERO)
 		if not ways.has(way):
 			ways.append(way)
-	return [homes[0], homes[1], entered, ways]
+	var back := Vector3i.ZERO
+	var touching: Dictionary = _NONE_MET
+	if not entered.is_empty():
+		var record: Dictionary = world.broken_out[entered]
+		back = BrickLattice._back(record.get("offset", Vector3.ZERO))
+		touching = record.get("touching", _NONE_MET)
+	return [homes[0], homes[1], entered, ways, back, touching]
+
+
+## What a section entered met as built when its record has none: one
+## Dictionary, so the reserve read again is the same (BrickLattice.kept_now).
+const _NONE_MET: Dictionary = {}
 
 
 func _ready() -> void:
@@ -1931,8 +1944,11 @@ func _clear_round(part_id: String, at: Transform3D) -> bool:
 	var to: Vector3i = BrickLattice.to_cell(hi) + Vector3i(2, 2, 2)
 	if from.y < GROUND_CELL:
 		return false
-	return lattice.blockers_boxes(PackedInt32Array([from.x, from.y, from.z, to.x, to.y, to.z])) \
-		.is_empty()
+	# Nothing standing there, and no place kept there for a section out
+	# (BrickLattice.kept_met): asked of what stands alone, a drag into the
+	# gap a section out left was "room for certain" (sectrev4 F1).
+	var round_box := PackedInt32Array([from.x, from.y, from.z, to.x, to.y, to.z])
+	return lattice.blockers_boxes(round_box).is_empty() and lattice.kept_met(round_box).is_empty()
 
 
 ## The drag let go: the parts moved by [param by] as one step to undo,
@@ -2633,7 +2649,10 @@ func mirror_bricks(alive: PackedInt64Array, axis: int, across: float = NAN,
 	for item: Dictionary in plan:
 		var packed: PackedInt32Array = boxes_for(library.mesh_for(str(item["part"])), item["at"])
 		item["boxes"] = packed
-		if lattice.collides_boxes(packed) and not _meets_as_before(item["brick"], packed, picked):
+		# What the original met forgives a part standing there, never a place
+		# kept for a section out (BrickLattice.kept_met).
+		if not lattice.kept_met(packed).is_empty() \
+				or lattice.collides_boxes(packed) and not _meets_as_before(item["brick"], packed, picked):
 			blocked = true
 			break
 	if blocked:
@@ -3354,12 +3373,20 @@ func swing_selection(degrees: float) -> int:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
 		var to: Transform3D = around * brick.transform
 		var packed: PackedInt32Array = boxes_for(library.mesh_for(brick.part_id), to)
-		for other: int in lattice.blockers_boxes(packed):
-			if not partners.has(other):
-				for back: int in alive:
-					lattice.occupy_boxes(back, boxes_for(
-						library.mesh_for(world.get_brick(back).part_id), was[back]))
-				return 0
+		# Pressing on the joint's partners only, and never where a section out
+		# goes back to (BrickLattice.kept_met): J turned a beam into WallTop's
+		# home, and Put back was refused (sectrev4 F2).
+		var refused: bool = not lattice.kept_met(packed).is_empty()
+		if not refused:
+			for other: int in lattice.blockers_boxes(packed):
+				if not partners.has(other):
+					refused = true
+					break
+		if refused:
+			for back: int in alive:
+				lattice.occupy_boxes(back, boxes_for(
+					library.mesh_for(world.get_brick(back).part_id), was[back]))
+			return 0
 		landing[brick_id] = {"at": to, "boxes": packed}
 	var steps: Array = []
 	for brick_id: int in alive:

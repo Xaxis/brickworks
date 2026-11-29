@@ -2432,20 +2432,32 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   (`BrickWorld.broken_out`, carried by the history's `sectionout` step) and
   a file is written with every section in place (`BrickWorld.home_of`,
   `ModelStore`). While it is out its place is kept for it, as a part's
-  is: the lattice reads the homes off `broken_out` (`BrickLattice.kept_from`,
-  `kept_met`) and counts them in `collides_boxes` and `collides_moved`, so
-  a ghost there is red naming the part whose place it is (aimed at the
+  is: the lattice reads the homes off `broken_out` (`BrickLattice.kept_from`)
+  and every room test asks the one question, `kept_met`, never forgiven
+  (`collides_boxes`, `collides_moved`, the drag's `_clear_round`, J,
+  `Pose._has_room`, `HingeAlign`, Mirror, a merge's split, the AI's rooms);
+  on a worker it reads the reserve as a snapshot taken on the window's
+  thread when the work began (`keep_for_worker`: GrabDrag's session moves
+  and big-section check, a motion worked out off the frame), and lattice
+  copies carry it. So a ghost there is red naming the part whose place it is (aimed at the
   studs in the gap it is seated there, red, not lifted onto the section
   over it: `room_for`'s `keep`), and a click,
-  `put_part`, a figure, the arrows, `move_bricks`, a copy in hand (paste,
+  `put_part`, a figure, the arrows, the Move handle's drag, J, Pose and
+  `pose_model`, mirror, `move_bricks`, a session's `move_part` on its worker,
+  a copy in hand (paste,
   Duplicate, Into this model), Grab, Simple's tray, the AI's design check
   (`edit_model`, the command socket: "is where X goes back to") and
   Brickify's spot are all refused there; the section's own parts entered,
-  and the whole of it, move over its home freely, Put back always lands,
+  and the whole of it, move over its home freely, but what is put down with
+  the section entered must have room where it would go back to (what it
+  met as built aside, as Put back allows); Put back always lands,
   and the place is free again once it is back, undone, another model open
   or New (nothing is stored: `sectgap_probe --cases` on its own tower,
   each path with pre261 beside it, and `--pictures=DIR [--simple]` in a
-  window for the ghost red in the gap). So is every reader of the model as built: the plans
+  window for the ghost red in the gap; `sectrev4_probe
+  --phase=gap,release,entered` every way in on a wall, its covers read
+  rather than its boxes, and `--phase=cost` Orthanc's aim and handle drag
+  with one out against none, by hand). So is every reader of the model as built: the plans
   (`copy_paced` twins at home; `Instructions.plan` plans a copy at home),
   the booklet, the build video, a 3D file, the model's size, and Copy
   (`Carry.gather` as_built); a lift and Duplicate take what is shown.

@@ -924,6 +924,10 @@ func pace_off_frame(paced: Paced, budget_ms: float) -> bool:
 		return pace_on(paced, budget_ms)
 	paced.off_frame = true
 	grabbing.hold_still(true)
+	# Where the sections out go back to, as now, for the worker's room tests
+	# (BrickLattice.keep_for_worker).
+	if builder != null:
+		builder.lattice.keep_for_worker()
 	library.begin_reading()
 	# Ahead of the shapes and geometry read a few at a time meanwhile: at low
 	# priority the house's gates moved 2.1 s after the press for 0.16 s of

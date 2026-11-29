@@ -625,7 +625,9 @@ static func _room_for(builder: Builder, gone: PackedInt64Array, adds: Array) -> 
 	for item: Dictionary in adds:
 		var packed: PackedInt32Array = builder.boxes_for(
 			builder.library.mesh_for(str(item["part"])), item["at"])
-		if packed.is_empty():
+		# What the parts gone ran into forgives a part standing there, never a
+		# place kept for a section out (BrickLattice.kept_met).
+		if packed.is_empty() or not lattice.kept_met(packed).is_empty():
 			room = false
 			break
 		if not lattice.collides_boxes(packed):

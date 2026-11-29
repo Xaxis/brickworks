@@ -1820,10 +1820,11 @@ func _move(targets: Dictionary, words: String, state: Dictionary, path: String,
 				break
 			n += 6
 		# Where another section out goes back to is kept for it
-		# (BrickLattice.kept_from), but what this one met there as built.
-		if blocked or (lattice.collides_boxes(packed) if allowed.is_empty()
-				else not lattice.blockers_boxes(packed, 0, allowed).is_empty()
-					or not lattice.kept_met(packed, 0, allowed).is_empty()):
+		# (BrickLattice.kept_met), but what this one met there as built. Not
+		# asked where these boxes go back to with a section entered: they are
+		# a section's own, going out or back themselves.
+		if blocked or not lattice.kept_met(packed, 0, allowed, false).is_empty() \
+				or not lattice.blockers_boxes(packed, 0, allowed).is_empty():
 			blocked = true
 			break
 		landing[brick_id] = [to, packed, shifted, cells]

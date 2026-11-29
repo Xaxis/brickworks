@@ -482,6 +482,10 @@ func _verify_off_thread(held: Grab) -> void:
 	world.set_drawn(held.drawn().duplicate())
 	held.budget_ms = INF
 	held.pause_budget_ms = INF
+	# Where the sections out go back to, as now, for the worker's room tests
+	# (BrickLattice.kept_met): off the window's thread they found none until
+	# sectgap2 (sectrev4 F4).
+	builder.lattice.keep_for_worker()
 	_verify_task = WorkerTasks.add(func() -> void:
 		while not held.verify_step():
 			pass
@@ -1034,6 +1038,8 @@ func hold_still(on: bool) -> void:
 ## a press waits for it ([method press]), and parts that arrive are held
 ## aside.
 func _worked(work: Callable, what: String) -> Variant:
+	# The reserve as now for its room tests ([method _verify_off_thread]).
+	builder.lattice.keep_for_worker()
 	return await WorkerTasks.awaited(work, what, library)
 
 

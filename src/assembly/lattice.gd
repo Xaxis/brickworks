@@ -118,16 +118,34 @@ var hand_free: bool = false
 ## part is joined to or stands on is where the parts stand now (a lift's
 ## riders, Select connected, a pose).
 ##
-## Read at each question from this Callable (Builder.kept_now): [part -> the
-## key of its section out, part -> that section's offset in LDU, the key of the
-## section entered or "", each section's offset once], or [] with none out.
-## So a break out, a put back,
+## Read on the window's thread at each question from this Callable
+## (Builder.kept_now): [part -> the key of its section out, part -> that
+## section's offset in LDU, the key of the section entered or "", each
+## section's offset once, the cells the section entered goes back by or null,
+## what it met as built], or [] with none out. So a break out, a put back,
 ## their undo and redo, another model and New tell the lattice nothing: the
 ## world's record is the one kept. A part's own home and its section's are
 ## free to it: one moving or in hand is out of the lattice, so its home is not
 ## asked, and the section entered (Assemblies.enter) builds in its own home as
-## anywhere. None on a copy for a worker, nor asked off the window's thread.
+## anywhere, so long as what it puts there has room where it goes back to.
+##
+## Every room test asks it through [method kept_met] (or [method
+## collides_boxes] and [method collides_moved], which do), on any thread: off
+## the window's thread, and on a copy ([method copy_begun], [method
+## reserve_copy]), what is asked is the snapshot [method kept_now] took last on
+## the window's thread. A worker that tests rooms takes it as it starts
+## (GrabDrag._worked and _verify_off_thread, the copies as they are made).
+## Until sectgap2, the Move handle's drag, J, Pose and every move a session
+## made on a worker asked only [method blockers_boxes], and each put a part
+## where a section out goes back to (sectrev4 F1-F4).
 var kept_from: Callable = Callable()
+## The reserve as [method kept_now] last took it on the window's thread, or as
+## a copy was given it: what a worker asks. Replaced whole, never written into
+## (its Dictionaries are the world's, made new when they change), and read
+## and replaced under [member _kept_lock]: a Variant copied on one thread while
+## another assigns it can be freed half way (gdscript-static-tables-threads).
+var _kept: Array = []
+var _kept_lock := Mutex.new()
 ## Goes up with every brick put in or taken out, and when x-ray or the cut
 ## changes what a ray passes through, so an answer kept from before can
 ## tell it still holds (EditVerbs.brick_at). Hiding by hand clears that
@@ -1624,56 +1642,85 @@ func blockers_boxes(packed: PackedInt32Array, ignore: int = 0,
 
 
 ## The parts of sections out whose homes these boxes meet ([member
-## kept_from]), but [param ignore] and those in [param skip]: what a placement
-## that asks [method blockers_boxes] and forgives some of them (a stud in its
-## tube, a pin in its hole) asks as well, and forgives none of. Put back meets
-## nothing but what its parts met as built.
-func kept_met(packed: PackedInt32Array, ignore: int = 0, skip: Dictionary = {}) -> PackedInt64Array:
-	if packed.is_empty() or not kept_from.is_valid():
+## kept_from]), but [param ignore] and those in [param skip]: what every room
+## test asks besides what stands there ([method blockers_boxes]), and forgives
+## none of. A stud in its tube or a pin in its hole is forgiven a part standing
+## there, never a place kept: Put back meets nothing but what its parts met as
+## built. With the section entered out, also the parts standing where these
+## boxes go back to with it, but those it met as built ([method _entered_met]):
+## [param entered] false leaves that out, for the boxes a section itself moves
+## to as it goes out or back (Sections._move). Any thread ([method kept_now]).
+func kept_met(packed: PackedInt32Array, ignore: int = 0, skip: Dictionary = {},
+		entered: bool = true) -> PackedInt64Array:
+	if packed.is_empty():
 		return PackedInt64Array()
-	return _kept_met(packed, _bound_of(packed), _plain(packed), ignore, skip, false)
+	return _kept_met(packed, _bound_of(packed), _plain(packed), ignore, skip, false, entered)
 
 
-## Whether any section is out whose home is kept ([member kept_from]).
+## The reserve ([member kept_from]): on the window's thread read from it, and
+## kept for a worker ([member _kept]); on any other, and on a copy, the one
+## kept. [] with none out.
+func kept_now() -> Array:
+	if kept_from.is_valid() and OS.get_thread_caller_id() == OS.get_main_thread_id():
+		var now: Array = kept_from.call()
+		if not _same_reserve(now, _kept):
+			_kept_lock.lock()
+			_kept = now
+			_kept_lock.unlock()
+		return now
+	_kept_lock.lock()
+	var held: Array = _kept
+	_kept_lock.unlock()
+	return held
+
+
+## The reserve taken now, on the window's thread, for a worker about to test
+## rooms on this lattice: what [method kept_now] gives it until the window's
+## thread asks again. A break out followed at once by a session's move asked
+## nothing on the window's thread in between, and the move's worker found
+## the reserve as it was before the break out.
+func keep_for_worker() -> void:
+	kept_now()
+
+
+## Whether reserves [param a] and [param b] ([method kept_now]) are one: the
+## world's Dictionaries the same ones, the rest equal.
+static func _same_reserve(a: Array, b: Array) -> bool:
+	if a.size() != b.size():
+		return false
+	if a.size() < 6:
+		return a.is_empty()
+	return is_same(a[0], b[0]) and is_same(a[1], b[1]) and a[2] == b[2] and a[3] == b[3] \
+		and a[4] == b[4] and is_same(a[5], b[5])
+
+
+## Whether any section is out whose home is kept ([method kept_now]).
 func _kept_any() -> bool:
-	return kept_from.is_valid() and OS.get_thread_caller_id() == OS.get_main_thread_id() \
-		and (kept_from.call() as Array).size() >= 3
+	return kept_now().size() >= 6
 
 
-## Every home [method kept_met] asks, [part, its boxes there, their bound]
-## each: what a check on a worker asks instead, taken on the window's thread
-## as it begins (Assistant._check, [method home_met]).
-func kept_homes() -> Array:
-	var out: Array = []
-	if not _kept_any():
-		return out
-	var now: Array = kept_from.call()
-	var whose: Dictionary = now[0]
-	var offsets: Dictionary = now[1]
-	var free: String = now[2]
-	for brick_id: int in offsets:
-		if not free.is_empty() and whose.get(brick_id, "") == free:
-			continue
+## A lattice of the parts of the sections out alone, as they stand here, and
+## holding the reserve [method kept_now] takes now: what a check that builds
+## a lattice of its own on a worker asks [method kept_met] of
+## (Assistant._check), answered as this one would answer it. Nothing in it
+## with none out. Window's thread.
+func reserve_copy() -> BrickLattice:
+	var copy := BrickLattice.new()
+	copy.keeps_columns = false
+	var now: Array = kept_now()
+	copy._kept = now
+	if now.size() < 6:
+		return copy
+	for brick_id: int in (now[1] as Dictionary):
 		var bound: Variant = _bounds.get(brick_id)
 		if bound == null or (bound as PackedInt32Array).size() < 6:
 			continue
-		var back: Vector3i = _back(offsets[brick_id])
-		out.append([brick_id, moved_by(_boxes.get(brick_id, PackedInt32Array()), back),
-			moved_by(bound, back)])
-	return out
-
-
-## Of [param homes] ([method kept_homes]), the part whose home [param packed]
-## meets first, but [param ignore]; 0 for none.
-static func home_met(packed: PackedInt32Array, homes: Array, ignore: int = 0) -> int:
-	if packed.is_empty() or homes.is_empty():
-		return 0
-	var mine: PackedInt32Array = _bound_of(packed)
-	for home: Array in homes:
-		if int(home[0]) != ignore and _overlaps_pairwise(mine, home[2]) \
-				and _overlaps_within(packed, mine, home[1], home[2]):
-			return int(home[0])
-	return 0
+		copy._boxes[brick_id] = _boxes.get(brick_id, PackedInt32Array())
+		copy._bounds[brick_id] = bound
+		if _rows.has(brick_id):
+			copy._rows[brick_id] = _rows[brick_id]
+		copy._into_buckets(brick_id, bound)
+	return copy
 
 
 ## How far a part of a section out at [param offset] (LDU) goes back, in
@@ -1685,12 +1732,10 @@ static func _back(offset: Vector3) -> Vector3i:
 ## [method kept_met], with the bound and [method _plain] of [param packed]
 ## given; only the first with [param first].
 func _kept_met(packed: PackedInt32Array, mine: PackedInt32Array, plain: bool, ignore: int,
-		skip: Dictionary, first: bool) -> PackedInt64Array:
+		skip: Dictionary, first: bool, entered: bool = true) -> PackedInt64Array:
 	var found := PackedInt64Array()
-	if not kept_from.is_valid() or OS.get_thread_caller_id() != OS.get_main_thread_id():
-		return found
-	var now: Array = kept_from.call()
-	if now.size() < 3:
+	var now: Array = kept_now()
+	if now.size() < 6:
 		return found
 	var whose: Dictionary = now[0]
 	var offsets: Dictionary = now[1]
@@ -1700,8 +1745,7 @@ func _kept_met(packed: PackedInt32Array, mine: PackedInt32Array, plain: bool, ig
 	# way, find there the parts whose homes they could meet. Each part of
 	# every section out asked in turn, an aim over Base's home with Base out
 	# on Orthanc took 17 to 43 ms, against 5 on pre261 (sectrev2 cost).
-	var ways: Array = now[3] if now.size() > 3 else _ways_of(offsets)
-	for way: Vector3 in ways:
+	for way: Vector3 in now[3]:
 		var back: Vector3i = _back(way)
 		var there: PackedInt32Array = moved_by(mine, -back)
 		for brick_id: int in _near(there):
@@ -1727,16 +1771,37 @@ func _kept_met(packed: PackedInt32Array, mine: PackedInt32Array, plain: bool, ig
 				found.append(brick_id)
 				if first:
 					return found
+	if entered and not free.is_empty():
+		found.append_array(_entered_met(packed, mine, plain, ignore, skip, first, now))
 	return found
 
 
-## The offsets of [param offsets] (part -> its section's offset), each once.
-static func _ways_of(offsets: Dictionary) -> Array:
-	var ways: Array = []
-	for offset: Vector3 in offsets.values():
-		if not ways.has(offset):
-			ways.append(offset)
-	return ways
+## For [method _kept_met] ([param now] its reserve): the parts standing where
+## [param packed] goes back to with the section entered, out, by its offset,
+## but its own and those it met as built. What that section puts down or
+## moves is its part, and goes back with it: put where its home was over the
+## model, Put back was then refused for it (sectrev4 N1, a 2 x 4 clicked onto
+## the wall's top studs under WallTop lifted went back into the wall). Put
+## back meets what it met as built, as this does.
+func _entered_met(packed: PackedInt32Array, mine: PackedInt32Array, plain: bool, ignore: int,
+		skip: Dictionary, first: bool, now: Array) -> PackedInt64Array:
+	var found := PackedInt64Array()
+	var whose: Dictionary = now[0]
+	var free: String = now[2]
+	var back: Vector3i = now[4]
+	var touching: Dictionary = now[5]
+	var home: PackedInt32Array = moved_by(packed, back)
+	var bound: PackedInt32Array = moved_by(mine, back)
+	for other: int in _near(bound):
+		if other == ignore or skip.has(other) or touching.has(other) \
+				or whose.get(other, "") == free:
+			continue
+		var theirs: PackedInt32Array = _bounds.get(other, PackedInt32Array())
+		if _overlaps_pairwise(bound, theirs) and _meets(home, bound, plain, other, theirs):
+			found.append(other)
+			if first:
+				break
+	return found
 
 
 ## Those of [param among] that [method blockers_boxes] would find for
@@ -1781,7 +1846,7 @@ func collides_boxes(packed: PackedInt32Array, ignore: int = 0) -> bool:
 	var plain: bool = _plain(packed)
 	if not _hand_met(packed, mine, plain, ignore, {}, true).is_empty():
 		return true
-	if kept_from.is_valid() and not _kept_met(packed, mine, plain, ignore, {}, true).is_empty():
+	if not _kept_met(packed, mine, plain, ignore, {}, true).is_empty():
 		return true
 	# The buckets of the bound: a bucket holds whatever might reach into it
 	# (_into_buckets), and the boxes are what is tested. Each part asked as
@@ -1823,7 +1888,7 @@ func collides_moved(packed: PackedInt32Array, bound: PackedInt32Array, plain: bo
 	var moved: PackedInt32Array = moved_by(packed, by)
 	if not _hand_met(moved, mine, plain, 0, {}, true).is_empty():
 		return true
-	if kept_from.is_valid() and not _kept_met(moved, mine, plain, 0, {}, true).is_empty():
+	if not _kept_met(moved, mine, plain, 0, {}, true).is_empty():
 		return true
 	for other: int in near:
 		var theirs: PackedInt32Array = _bounds.get(other, PackedInt32Array())
@@ -2396,6 +2461,9 @@ func copy_for_reading() -> BrickLattice:
 func copy_begun() -> BrickLattice:
 	var copy := BrickLattice.new()
 	copy.keeps_columns = false
+	# Where the sections out go back to, as now: a copy's room tests keep it
+	# as this one's do (a Replace planned on a worker, a reading's).
+	copy._kept = kept_now()
 	copy._boxes = _boxes.duplicate()
 	copy._bounds = _bounds.duplicate()
 	copy._rows = _rows.duplicate()
