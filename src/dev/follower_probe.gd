@@ -203,8 +203,9 @@ func _simple_then_steps() -> void:
 	if not _check("Simple chosen in the header", bool(_main.call("use_controls", &"simple"))):
 		return
 	await _frames(30)
+	var opened: bool = await _open_set(false)
 	if not _check("346-2 opened in Simple as Make your own version opens it (%d parts, credited to %s)"
-			% [_world.brick_count(), _store.credit.get("by", "nobody")], await _open_set(false)):
+			% [_world.brick_count(), _store.credit.get("by", "nobody")], opened):
 		return
 	await _frames(90)
 	var simple: Dictionary = _in_view()
@@ -275,8 +276,9 @@ func _view_words(seen: Dictionary) -> String:
 
 func _build_it() -> void:
 	print("\nB. Build it on 346-2's page")
+	var opened: bool = await _open_set(true)
 	if not _check("Build it opens 346-2 at its first step (%d parts, credited)" % _world.brick_count(),
-			await _open_set(true) and _steps.is_playing_back()):
+			opened and _steps.is_playing_back()):
 		return
 	await _frames(30)
 	var at: Instructions.Step = _steps.current_step()
