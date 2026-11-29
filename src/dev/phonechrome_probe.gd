@@ -254,11 +254,18 @@ func _chips_whole(when: String) -> void:
 		var drawn: Transform2D = chip.get_global_transform_with_canvas()
 		var rect: Rect2 = Rect2(drawn.origin, chip.size * drawn.get_scale())
 		var wants: float = button.get_combined_minimum_size().x
-		print("phonechrome chip \"%s\": drawn at %s in a window of %s; its words %s wide for %s" % [
-			button.text.replace("\n", " / "), rect, window, button.size.x, wants])
+		# The words' button inside its chip: one left as wide as its words
+		# on one line, after they folded to two, ran under the chip's ×
+		# ("Show the×", p390d's picture), and nothing was clipped.
+		var shown: Transform2D = button.get_global_transform_with_canvas()
+		var words_rect: Rect2 = Rect2(shown.origin, button.size * shown.get_scale())
+		print("phonechrome chip \"%s\": drawn at %s in a window of %s; its words %s wide for %s, at %s" % [
+			button.text.replace("\n", " / "), rect, window, button.size.x, wants, words_rect])
 		if not window.grow(0.5).encloses(rect) or wants > button.size.x + 0.5 \
+				or not rect.grow(0.5).encloses(words_rect) \
 				or button.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING and button.clip_text:
-			out.append("%s %.0f wide for %.0f, at %s" % [button.text.replace("\n", " / "), button.size.x, wants, rect])
+			out.append("%s %.0f wide for %.0f, at %s in %s" % [button.text.replace("\n", " / "), button.size.x,
+				wants, words_rect, rect])
 	_ok("%s, every chip drawn whole in the window%s" % [when, (": " + ", ".join(out)) if not out.is_empty() else ""],
 		out.is_empty())
 

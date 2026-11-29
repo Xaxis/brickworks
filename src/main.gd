@@ -10012,11 +10012,15 @@ func _chip_lines(chip: Control, lines: int) -> void:
 	if lines <= 1:
 		_offer_show.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 		_offer_show.text = english
-		return
-	# Folded in the language it is drawn in, and drawn as it is.
-	_offer_show.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_offer_show.text = Phone.fold_words(String(TranslationServer.translate(english)),
-		_offer_show.get_theme_font("font"), _offer_show.get_theme_font_size("font_size"), lines)
+	else:
+		# Folded in the language it is drawn in, and drawn as it is.
+		_offer_show.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		_offer_show.text = Phone.fold_words(String(TranslationServer.translate(english)),
+			_offer_show.get_theme_font("font"), _offer_show.get_theme_font_size("font_size"), lines)
+	# As wide as its words now are: folded to two lines at 390, the button
+	# kept its one-line width (242 units in a chip of 222) and its border
+	# ran under the ×, which then sat on "Show the".
+	_offer_show.reset_size()
 
 
 ## What the row of chips came to (phonechrome_probe, tools/web/phonechrome_flow.mjs).

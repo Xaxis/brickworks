@@ -234,6 +234,10 @@ func _redraw_line() -> void:
 		_toggle.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		_toggle.text = Phone.fold_words(String(TranslationServer.translate(whole)),
 			_toggle.get_theme_font("font"), _toggle.get_theme_font_size("font_size"), lines)
+	# A chip's words as wide as they now are: folded, the toggle kept its
+	# one-line width (475 units in a chip of 350), under the chip's ×.
+	if lines > 0:
+		_toggle.reset_size()
 	if whole != _said_whole:
 		_said_whole = whole
 		words_changed.emit()
