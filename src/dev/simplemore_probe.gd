@@ -394,7 +394,10 @@ func _case_parts() -> void:
 		sheet.is_open() and sheet.kind == 1 and _kind_of(str(sheet.listed[0])) == 1)
 	await _hit("simple_group_bricks")
 	_check("back to Bricks: every brick", sheet.is_open() and sheet.kind == 0)
-	for asked: Array in [["2x4", "3001"], ["2 x 4", "3001"], ["3001", "3001"], ["1x6", TAKEN], ["brick 1x8", DRAGGED]]:
+	# A pasted no-break space and a zero-width one find what typed words do.
+	var pasted: String = "2" + String.chr(0xA0) + "x" + String.chr(0x200B) + String.chr(0xA0) + "4"
+	for asked: Array in [["2x4", "3001"], ["2 x 4", "3001"], [pasted, "3001"], ["3001", "3001"], ["1x6", TAKEN],
+			["brick 1x8", DRAGGED]]:
 		sheet.find(str(asked[0]))
 		await _frames(2)
 		var at: int = sheet.listed.find(asked[1])

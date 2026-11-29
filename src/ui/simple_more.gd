@@ -364,7 +364,7 @@ func _ensure_order() -> void:
 	_order = order
 	_order_for = ids.size()
 	_making = false
-	if is_open() and kind != COLOUR_SHEET and _search.text.strip_edges().is_empty():
+	if is_open() and kind != COLOUR_SHEET and StudioStart.plain(_search.text).is_empty():
 		_relist()
 
 
@@ -386,7 +386,9 @@ func parts_of(what: int) -> PackedStringArray:
 func _relist() -> void:
 	if not is_open():
 		return
-	var asked: String = _search.text.strip_edges()
+	# Pasted words find what typed ones do: a no-break or wide space is a
+	# space, a zero-width one nothing.
+	var asked: String = StudioStart.plain(_search.text)
 	listed = []
 	var said: String = ""
 	if kind == COLOUR_SHEET:
