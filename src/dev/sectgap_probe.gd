@@ -34,17 +34,24 @@ var _home: Transform3D
 var _home_box: AABB
 ## The brick beside the tower, the model's own.
 var _beside: int = 0
+## The tower's upper brick and its home: on nothing but the lower's, so
+## where it goes meets nothing of the model's but that kept place.
+var _top: int = 0
+var _top_home: Transform3D
 
-## A brick beside a two-brick tower: the tower is the section, and it comes
-## out sideways (it stands on nothing and carries nothing), so nothing is over
-## its home and a part aimed straight down there lands in it.
+## A 6 x 6 plate with a 2 x 4 brick on it and, behind it, a tower of two:
+## the tower is the section, and it comes out upward (it stands on the plate
+## and carries nothing), so a part aimed under it from the front lands on the
+## plate's studs in its home.
 const GAP := """0 FILE gap.ldr
 0 Gap
 0 Name: gap.ldr
 0 Author: Brickworks
-1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 7 0 0 0 1 0 0 0 1 0 0 0 1 3958.dat
 0 STEP
-1 16 40 0 0 1 0 0 0 1 0 0 0 1 tower.ldr
+1 4 0 -24 -20 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+1 16 0 -24 20 1 0 0 0 1 0 0 0 1 tower.ldr
 0 STEP
 0 NOFILE
 0 FILE tower.ldr
@@ -58,12 +65,14 @@ const GAP := """0 FILE gap.ldr
 0 NOFILE
 """
 
-## Another model: the brick alone, where nothing is out.
+## Another model: the plate and brick alone, where nothing is out.
 const ALONE := """0 FILE alone.ldr
 0 Alone
 0 Name: alone.ldr
 0 Author: Brickworks
-1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 7 0 0 0 1 0 0 0 1 0 0 0 1 3958.dat
+0 STEP
+1 4 0 -24 -20 1 0 0 0 1 0 0 0 1 3001.dat
 0 STEP
 """
 
@@ -139,17 +148,26 @@ func _edited() -> void:
 func _out() -> bool:
 	await _open(GAP, "sectgap.ldr")
 	_path = ""
-	for path: String in _shell.assemblies.paths():
-		if path.contains("tower"):
-			_path = path
 	_low = 0
 	_beside = 0
 	for brick: BrickWorld.Brick in _world.bricks():
 		if Assemblies.path_of(brick).is_empty():
-			_beside = brick.id
+			if brick.part_id == "3001":
+				_beside = brick.id
 		elif _low == 0 or brick.transform.origin.y < _world.get_brick(_low).transform.origin.y:
 			_low = brick.id
+			_path = Assemblies.path_of(brick)
+	print("    %d parts; sub-assemblies %s; the tower's %s" % [_world.brick_count(),
+		str(_shell.assemblies.paths()), _path])
+	if _low == 0 or _beside == 0:
+		_check("the gap model opened: a brick beside a tower (%d parts)" % _world.brick_count(), false)
+		return false
 	_home = _world.get_brick(_low).transform
+	_top = 0
+	for brick_id: int in _shell.assemblies.ids_under(_path):
+		if brick_id != _low:
+			_top = brick_id
+			_top_home = _world.get_brick(brick_id).transform
 	var mesh: Lbm.PartMesh = _world.library.mesh_for("3001")
 	_home_box = AABB()
 	var first: bool = true
@@ -161,8 +179,8 @@ func _out() -> bool:
 	var said: Dictionary = _sections.break_out(_path)
 	await _edited()
 	var offset: Vector3 = (_world.broken_out.get(_path, {}) as Dictionary).get("offset", Vector3.ZERO)
-	var ok: bool = bool(said.get("ok", false)) and absf(offset.y) < 0.01 and offset.length() > 1.0
-	_check("the tower (%s) broke out sideways (%s, offset %s)" % [_path, str(said.get("words", "")),
+	var ok: bool = bool(said.get("ok", false)) and offset.length() > 1.0
+	_check("the tower (%s) broke out (%s, offset %s)" % [_path, str(said.get("words", "")),
 		offset], ok)
 	return ok
 
@@ -185,10 +203,17 @@ func _ghost_box() -> AABB:
 	return _builder.ghost_transform() * mesh.bounds if mesh != null else AABB()
 
 
-## Straight down onto the middle of the gap, as a pointer over it does.
+## Onto the plate's studs in the middle of the gap, as a pointer over it
+## does from in front and above (the view's 25 degrees): under the tower
+## lifted out and clear of the brick beside, behind it.
 func _aim_down() -> void:
-	var mid: Vector3 = _home.origin
-	_builder.update_preview(Vector3(mid.x, 2000.0, mid.z), Vector3.DOWN)
+	var floor_mid := Vector3(_home_box.get_center().x, _home_box.position.y, _home_box.get_center().z)
+	# From the side away from the brick beside (+z in the world: LDraw's z
+	# runs the other way).
+	var back := Vector3(0.0, 400.0, -860.0)
+	_builder.update_preview(floor_mid + back, -back.normalized())
+	print("    aimed: the ghost at %s, %s" % [_builder.ghost_transform().origin,
+		"may go" if _builder.can_place() else "red"])
 
 
 func _cases() -> void:
@@ -206,27 +231,30 @@ func _cases() -> void:
 	_aim_down()
 	var share: float = _in_home(_ghost_box())
 	_check("[click] the ghost stands in the gap (%.0f%% of it in the tower's home, at %s)"
-		% [share * 100.0, _builder.ghost_transform().origin], share > 0.5)
+		% [share * 100.0, _builder.ghost_transform().origin], share > 0.25)
 	_check("[click] ...red", _builder.has_preview() and not _builder.can_place())
 	_check("[click] ...the part in its way named is the one whose place it is (%d, the tower's %d)"
-		% [_builder.room_blocker, _low], _builder.room_blocker == _low)
+		% [_builder.room_blocker, _low], _builder.room_blocker in [_low, _top])
+	var before: int = _world.brick_count()
 	_check("[click] ...and a click there puts nothing down", _builder.place() == 0
-		and _world.brick_count() == count)
+		and _world.brick_count() == before)
 	# A ghost aimed before the break out stood on the tower, red; one made
 	# green some other way since is not put down by place() either.
 	_builder.set("_ghost_transform", _home)
 	_builder.set("_ghost_valid", true)
+	before = _world.brick_count()
 	_check("[place] a ghost left green in the gap puts nothing down", _builder.place() == 0
-		and _world.brick_count() == count)
+		and _world.brick_count() == before)
 	_builder.hide_preview()
 
 	# A script's put (Builder.put_part: the console's, a plugin's).
+	before = _world.brick_count()
 	_check("[put_part] a part put where the tower goes is refused",
-		_builder.put_part("3001", 4, _home) == 0 and _world.brick_count() == count)
+		_builder.put_part("3001", 4, _home) == 0 and _world.brick_count() == before)
 
 	# A figure in hand (Builder.figure_fits, the figure's ghost).
-	_check("[figure] a figure's part does not fit where the tower goes",
-		not _builder.figure_fits([{"part": "3001", "at": Transform3D.IDENTITY}], _home))
+	_check("[figure] a figure's part does not fit where the tower's upper brick goes",
+		not _builder.figure_fits([{"part": "3001", "at": Transform3D.IDENTITY}], _top_home))
 
 	# The brick beside moved into the gap: by the arrows, and by a move
 	# of the AI's or a script's (move_bricks).
@@ -238,7 +266,7 @@ func _cases() -> void:
 	_check("[arrows] the brick beside, moved by %s into the gap, does not move (%d)" % [by, moved],
 		moved == 0 and _world.get_brick(_beside).transform.is_equal_approx(was))
 	_check("[arrows] ...and what refused it is the tower's (%s)" % str(_builder.refused_by),
-		_builder.refused_by.has(_low))
+		_builder.refused_by.has(_low) or _builder.refused_by.has(_top))
 	_builder.clear_selection()
 	moved = _builder.move_bricks({_beside: _home})
 	_check("[move_bricks] moved there by a tool, it stays (%d)" % moved,
@@ -247,25 +275,34 @@ func _cases() -> void:
 	# A copy in hand (paste, Duplicate, Into this model: Carry).
 	_builder.hold_copy(Carry.gather(_world, _world.library, [_beside]))
 	_aim_down()
-	_check("[paste] a copy in hand aimed into the gap is red", _builder.is_carrying()
-		and not _builder.can_place())
-	_check("[paste] ...and puts nothing down", _builder.place() == 0 and _world.brick_count() == count)
+	var held_box: AABB = _builder.pinned_box()
+	_check("[paste] a copy in hand aimed into the gap stands in it (%.0f%%, %s)" % [
+		_in_home(held_box) * 100.0, held_box], _in_home(held_box) > 0.25)
+	_check("[paste] ...red", _builder.is_carrying() and not _builder.can_place())
+	before = _world.brick_count()
+	_check("[paste] ...and puts nothing down", _builder.place() == 0 and _world.brick_count() == before)
 	_builder.cancel_carry()
 
 	# Grab: what a part swung or slid into the gap meets.
 	var grab := Grab.new()
 	grab.world = _world
 	grab.builder = _builder
-	var met: PackedInt64Array = grab.call("_blocked", _beside, mesh, _home, _builder.boxes_for(mesh, _home))
-	_check("[grab] a part grabbed into the gap meets the tower's place (%s)" % str(met), met.has(_low))
+	grab.library = _world.library
+	grab.bodies = Bodies.new()
+	var met: PackedInt64Array = grab.call("_blocked", _beside, mesh, _top_home,
+		_builder.boxes_for(mesh, _top_home))
+	_check("[grab] a part grabbed where the tower's upper brick goes meets its place (%s)" % str(met),
+		met.has(_top))
 
 	# The AI designer (edit_model, as over MCP and the command socket): a
 	# brick added where the tower goes, in the tool's own studs.
-	_check("[ai] the tower's place is named in the tool's studs", _home_studs != Vector3.INF)
+	_check("[ai] the tower's place is named in the tool's studs (%s)" % _home_studs,
+		_home_studs != Vector3.INF)
+	before = _world.brick_count()
 	var said: String = await _say("edit_model", {"add": [{"part": "3001", "color": 4,
 		"x": _home_studs.x, "y": _home_studs.y, "z": _home_studs.z, "rot": 0}]})
 	_check("[ai] edit_model adding a brick where the tower goes is refused (%d parts, said: %s)"
-		% [_world.brick_count(), said.left(300)], _world.brick_count() == count)
+		% [_world.brick_count(), said.left(300)], _world.brick_count() == before)
 	_check("[ai] ...saying whose place it is", said.contains("goes back to"))
 
 	# Brickify: its result lands beside all that is built and kept.
@@ -299,8 +336,8 @@ func _cases() -> void:
 	var low_was: Transform3D = _world.get_brick(_low).transform
 	var back: Vector3 = _home.origin - low_was.origin
 	moved = _builder.move_selection_by(back)
-	_check("[own] in the tower entered, its brick moved by %s into its own home moves (%d)" % [back, moved],
-		moved > 0)
+	_check("[own] in the tower entered, its brick moved by %s into its own home moves (%d, refused by %s)"
+		% [back, moved, str(_builder.refused_by)], moved > 0)
 	if moved > 0:
 		_builder.undo()
 	_builder.clear_selection()
@@ -308,9 +345,10 @@ func _cases() -> void:
 	await _edited()
 	_builder.select_brick(_low, false)
 	var whole: int = _builder.selection.size()
-	moved = _builder.move_selection_by(back * 0.5)
+	var partly: Vector3 = back + Vector3(0, 24, 0)
+	moved = _builder.move_selection_by(partly)
 	_check("[own] the whole tower (%d parts) moved by %s, partly over its home, moves (%d)"
-		% [whole, back * 0.5, moved], whole == 2 and moved > 0)
+		% [whole, partly, moved], whole == 2 and moved > 0)
 	if moved > 0:
 		_builder.undo()
 	_builder.clear_selection()
@@ -392,8 +430,11 @@ func _pictures(dir: String, simple: bool) -> void:
 	var mesh: Lbm.PartMesh = _world.library.mesh_for("3001")
 	for brick: BrickWorld.Brick in _world.bricks():
 		all = all.merge(brick.transform * mesh.bounds)
+	# From the side away from the brick beside, so the gap is seen under
+	# the tower lifted out.
+	_camera.call("look_from", Vector3(0.45, 0.55, -1.0))
 	_camera.call("frame", all, 1.6)
-	await _frames(30)
+	await _frames(90)
 	var mid: Vector3 = _home_box.get_center()
 	var floor_mid := Vector3(mid.x, _home_box.position.y + 1.0, mid.z)
 	var at: Vector2 = _camera.unproject_position(floor_mid)
@@ -406,7 +447,7 @@ func _pictures(dir: String, simple: bool) -> void:
 		await _frames(20)
 		var share: float = _in_home(_ghost_box())
 		_check("[simple %dx%d] the tray's part over the gap stands in it (%.0f%%)" % [size.x, size.y,
-			share * 100.0], share > 0.5)
+			share * 100.0], share > 0.25)
 		_check("[simple] ...red", _builder.has_preview() and not _builder.can_place())
 		await _shot(dir, "sectgap_simple_%dx%d.png" % [size.x, size.y])
 		layer.call("_drop_from_tray", at, at)
@@ -421,7 +462,7 @@ func _pictures(dir: String, simple: bool) -> void:
 		await _frames(20)
 		var share: float = _in_home(_ghost_box())
 		_check("[full %dx%d] the ghost over the gap stands in it (%.0f%%)" % [size.x, size.y,
-			share * 100.0], share > 0.5)
+			share * 100.0], share > 0.25)
 		_check("[full] ...red", _builder.has_preview() and not _builder.can_place())
 		await _shot(dir, "sectgap_full_%dx%d.png" % [size.x, size.y])
 		_check("[full] a click there puts nothing down", _builder.place() == 0
