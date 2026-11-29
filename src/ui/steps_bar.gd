@@ -2094,19 +2094,26 @@ func _draw_row(row: StepRow) -> void:
 	var font: Font = row.get_theme_default_font()
 	# The numbers as big as the row lets them be: a follower's row is taller.
 	var font_size: int = clampi(roundi(tall * 0.5), 10, 15)
-	var gap: float = 1.0 if wide >= 4.0 else 0.0
+	# A pixel of the screen in the row's units, and each edge on one: a
+	# phone's canvas is drawn smaller than its units, and a gap of one unit
+	# at a fraction fell between pixels, 3 and 4 read as one cell at 390.
+	var pixel: float = 1.0 / maxf(row.get_viewport().get_final_transform().get_scale().x, 0.01)
+	var gap: float = pixel if wide >= 4.0 * pixel else 0.0
 	var words_room: float = 0.0
 	for cell: int in cells:
 		var first: int = _cell_first[cell]
 		var inside: int = _cell_steps(cell)
-		var part_wide: float = maxf(wide - gap, 1.0) / inside
+		var left: float = floorf(cell * wide / pixel) * pixel
+		var inner: float = maxf(floorf((cell + 1) * wide / pixel) * pixel - gap - left, pixel)
 		for part: int in inside:
 			var index: int = first + part
-			var box := Rect2(cell * wide + part * part_wide, 0.0, part_wide, tall)
+			var from: float = left + floorf(inner * part / inside / pixel) * pixel
+			var to: float = left + floorf(inner * (part + 1) / inside / pixel) * pixel
+			var box := Rect2(from, 0.0, maxf(to - from, pixel), tall)
 			# A callout's steps are built on the side: shorter than the model's,
 			# a line between each.
 			if _steps[index].in_callout():
-				box = box.grow_individual(0.0, -3.0, -1.0 if part_wide >= 4.0 else 0.0, 0.0)
+				box = box.grow_individual(0.0, -3.0, -pixel if box.size.x >= 4.0 * pixel else 0.0, 0.0)
 			var fill: Color = Color(1, 1, 1, 0.16) if lit >= 0 and index < lit else Color(1, 1, 1, 0.07)
 			if index == lit:
 				fill = Look.CHOSEN
@@ -2135,8 +2142,8 @@ func _draw_row(row: StepRow) -> void:
 		var baseline: float = (tall - 4.0 + font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0
 		# A follower's numbers in the middle of their cells, a booklet's
 		# page of steps; an author's at the start, where a callout's begin.
-		var inset: float = (wide - gap - size.x) / 2.0 if _follow_shown() else 2.0
-		row.draw_string(font, Vector2(cell * wide + inset, baseline), text,
+		var inset: float = (inner - size.x) / 2.0 if _follow_shown() else 2.0
+		row.draw_string(font, Vector2(left + inset, baseline), text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(1, 1, 1, 0.82))
 		words_room = size.x + 4.0
 
