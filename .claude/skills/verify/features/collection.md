@@ -384,7 +384,10 @@ which models they could build from what they have. Added 2026-10-12.
 - `every set's parts at once` (`tools/collection_data.py` `write_index`,
   `src/collection/set_ranking.gd`, APP_UX8 #12 setsbuild): `all_sets.bin`
   beside the shards, written with them by every full run (and alone by
-  `--index`), refused over 2,000,000 bytes (1.93 MB on 2026-11-14). Each part
+  `--index`, which a library update and a refresh run after their catalogue,
+  `refresh_catalogue.knowledge`, since it counts through the catalogue's
+  moves: LDraw 2026-10/11 left 45 sets counted otherwise until then),
+  refused over 2,000,000 bytes (1.93 MB on 2026-11-14). Each part
   and colour with the sets it is in, a set's parts as `OwnCounts.set_needs`
   counts them (no stickers, nothing nobody owns on its own), a pack as its
   own parts and the sets in it, a set whose parts are another's as that one,

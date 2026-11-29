@@ -53,7 +53,11 @@ the inventory written here.
     tools/collection_data.py --colours    rewrite only the colours_NN.json, from
                                           the shards written
     tools/collection_data.py --index      rewrite only all_sets.bin, from the
-                                          shards written
+                                          shards written (a library update and a
+                                          refresh do: it counts through the
+                                          catalogue's moves)
+    ... --generated DIR                   another generated folder than this
+                                          tree's
 """
 
 from __future__ import annotations
@@ -802,7 +806,11 @@ def write_index(records: dict[str, dict], write: bool = True,
 
 
 def main() -> int:
+    global GENERATED, OUT
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--generated", type=Path, default=GENERATED,
+                        help="the generated folder whose catalogue is read and sets/ written "
+                             "(a library update's, refresh_catalogue.knowledge)")
     parser.add_argument("--check", action="store_true", help="write nothing")
     parser.add_argument("--bricklink", action="store_true",
                         help="rewrite only index.json's bricklink_colours, from colors.json")
@@ -811,6 +819,7 @@ def main() -> int:
     parser.add_argument("--index", action="store_true",
                         help=f"rewrite only {INDEX}, from the shards written")
     args = parser.parse_args()
+    GENERATED, OUT = args.generated, args.generated / "sets"
     known = {entry["id"] for entry in
              json.loads((GENERATED / "catalogue.json").read_text())["parts"]}
     if args.colours or args.index:
