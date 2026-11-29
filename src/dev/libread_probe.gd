@@ -140,7 +140,8 @@ func _add_made() -> Array:
 	var id: String = "zzlrmade%d" % _made_n
 	var reading: bool = _library.being_read()
 	var counted: Variant = _library.get("parts_copied")
-	var spare: bool = bool(_library.get("_spare_ready"))
+	# null on pre261, which has no spare: bool(null) is no constructor.
+	var spare: bool = _library.get("_spare_ready") == true
 	var began: int = Time.get_ticks_usec()
 	var added: Dictionary = CustomParts.add(_library, MADE_PART % [_made_n, id], id, false)
 	var ms: float = (Time.get_ticks_usec() - began) / 1000.0
