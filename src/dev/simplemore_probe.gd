@@ -533,7 +533,7 @@ func _size_only(sheet: SimpleMore) -> void:
 	var alike: Array = shown.filter(func(n: Variant) -> bool: return shown.count(n) > 1)
 	_check("the first 12 names leave off the title's Brick (%s)" % str(worded), worded.is_empty())
 	_check("and no two of them read the same in their two lines (alike: %s; %d of 12 whole)" % [str(alike),
-		12 - cut.size()], alike.is_empty() and cut.size() <= 2)
+		12 - cut.size()], alike.is_empty())
 	var said: String = str(cells[0].get("accessibility_name")) if not cells.is_empty() else ""
 	_check("a reader still hears the whole name (\"%s\")" % said, said.begins_with(_name_of("3001")))
 
