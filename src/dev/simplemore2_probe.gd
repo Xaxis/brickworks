@@ -494,6 +494,39 @@ func _case_refuse2() -> void:
 		and brick.part_id == "3004")
 	await _press_button("undo")
 	_check("Undo: the 1 x 4 back, byte for byte", _text() == text)
+	await _refuse_one_end()
+
+
+## A swap asks the room test a part put down has (main, 11-29: never a bare
+## swap_bricks): a 1 x 6 for a 1 x 4 with one neighbour at one end, which
+## the 1 x 6's middle on the 1 x 4's runs into, is refused, said why, the
+## neighbour lit, and nothing changed: no part, no step.
+func _refuse_one_end() -> void:
+	print("\n-- one neighbour at one end")
+	if not await _base():
+		return
+	var beam: int = _lay("3010", 4, 0.0, 0.0)
+	var neighbour: int = _lay("3005", 1, 50.0, 0.0)
+	await _laid()
+	_check("a 1 x 4 with a 1 x 1 at its end (%d %d)" % [beam, neighbour], beam != 0 and neighbour != 0)
+	var text: String = _text()
+	var depth: int = _builder.history_depth()
+	var count: int = _world.brick_count()
+	await _hold_on(beam)
+	if not await _like_open("3010"):
+		return
+	var why: String = await _tap_in_sheet("3009")
+	await _seat_done()
+	var flashed: PackedInt64Array = _verbs.get("flashed")
+	var named: String = str(_main.call("_part_said", "3009"))
+	_check("a 1 x 6 refused, with why (\"%s\")" % why, why == str(_simple.call("atr", "No room for %s there")) % named)
+	_check("...the line says it (\"%s\")" % str(_simple.call("hint")), str(_simple.call("hint")) == why
+		or _sheet().refused_why == why)
+	_check("...the neighbour lit (%s)" % str(flashed), flashed.has(neighbour) and not flashed.has(beam))
+	_check("...nothing changed: the 1 x 4 there, no step", _text() == text and _builder.history_depth() == depth
+		and _world.get_brick(beam) != null and _world.brick_count() == count)
+	_check("...the sheet still open to pick another", _sheet().is_open())
+	await _shot("refuse_one_end")
 
 
 # -- rider: a 1 x 1 on the 1 x 4's end ----------------------------------------------------

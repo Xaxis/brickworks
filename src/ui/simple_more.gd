@@ -157,7 +157,7 @@ func build(per_point: float) -> void:
 	face.set_content_margin_all(p(10))
 	face.shadow_color = Color(0, 0, 0, 0.35)
 	face.shadow_size = ceili(p(10))
-	add_theme_stylebox_override("panel", face)
+	add_theme_stylebox_override("panel", SimpleLayer.smooth(face, Icons.density(self)))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", ceili(p(8)))
 	add_child(column)
@@ -199,7 +199,7 @@ func build(per_point: float) -> void:
 		box.set_border_width_all(ceili(p(2)) if state == "focus" else 1)
 		box.content_margin_left = p(14)
 		box.content_margin_right = p(10)
-		_search.add_theme_stylebox_override(state, box)
+		_search.add_theme_stylebox_override(state, SimpleLayer.smooth(box, Icons.density(self)))
 	_search.text_changed.connect(func(_text: String) -> void: _debounce.start())
 	_search.text_submitted.connect(_take_first)
 	_search.gui_input.connect(_search_input)
@@ -784,12 +784,8 @@ func _colour_cell(code: int) -> Button:
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dot.custom_minimum_size = Vector2(p(40), p(40))
 	dot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var round := StyleBoxFlat.new()
-	round.bg_color = colour.shown if colour != null else Color.GRAY
-	round.set_corner_radius_all(ceili(p(20)))
-	round.border_color = Color.WHITE if code == _colour else Color(1, 1, 1, 0.22)
-	round.set_border_width_all(ceili(p(3)) if code == _colour else 1)
-	dot.add_theme_stylebox_override("panel", round)
+	dot.add_theme_stylebox_override("panel", SimpleLayer.colour_face(colour.shown if colour != null
+		else Color.GRAY, code == _colour, p(40), p(3), p(2), Icons.density(self)))
 	column.add_child(dot)
 	column.add_child(_name_label(said, false))
 	cell.pressed.connect(_colour_pressed.bind(code))
@@ -838,7 +834,7 @@ func _dress(button: Button, radius: float, ground: Color, edge: Color = Color(1,
 		face.set_content_margin_all(p(4))
 		if state == "focus":
 			face.draw_center = true
-		button.add_theme_stylebox_override(state, face)
+		button.add_theme_stylebox_override(state, SimpleLayer.smooth(face, Icons.density(self)))
 
 
 # -- taps, drags and keys -------------------------------------------------------------

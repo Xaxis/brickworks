@@ -105,8 +105,10 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
   33 3 x 2 and 65 2 x 2 x 2 another; Slope 45 2 x 2 Inverted a third.
 - **A tap swaps** (`SimpleLayer.more_swap`): Full's Replace (`Builder.replace_selection`), which lays
   the new part where Replace does (its foot where the old one's was, its middle on its own studs),
-  keeps its colour, and is one Undo. Asked first, with the old part left out as if gone
-  (`_swap_why`), and refused with the words on the sheet's line where: there is no room (what is in
+  keeps its colour, and is one Undo; never a bare `swap_bricks`, which asks no room. Asked first,
+  with the old part left out as if gone (`_swap_why`), by the room test a part put down has
+  (`Builder.room_for`, which refuses what a section out keeps for itself as well) and by Replace's
+  own, and refused with the words on the sheet's line where: there is no room (what is in
   the way lit red), it would stand on nothing (a 1 x 2 for a 1 x 4 bridging two posts), it would
   stand off the plate, or a part standing on the old one would be left in the air (a 1 x 2 for a
   1 x 4 with a brick on its end). A part the web has not fetched yet is asked for and swapped in when
@@ -128,6 +130,15 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
   (150% on a phone). Simple's line never lies over Save, Share and Fit: where the room under Fit is
   short it says only its first part (before its dot), and where even that does not fit a standing
   line steps aside while a line just said (a why, a Copied) lies under Fit for its moment.
+- **Smooth rounds** (owner, 11-29: the colour circles looked jagged). Every round Simple draws (the
+  colour circles, the round buttons, Save and Share, the line, the tabs and tiles, the sheet's dots
+  and buttons) goes through `SimpleLayer.smooth`: its corners cut in as many sides as keep each a
+  tenth of a pixel from the round (StyleBoxFlat's 8 a corner showed at 3x), its edge softened over
+  one pixel at any density, and no ring under two pixels: a ring as thin as its softening reaches
+  its colour on a line alone, and the 22% ring round each colour drew as dots. A colour light
+  enough to stand out from the tray has no ring; a dark one has a rim of itself made lighter,
+  fading into it (`colour_face`). Rounds stay under half their width, or a bordered or see-through
+  one draws a seam down its middle (the colour More had one).
 - **A mouse drag on a part** waits for the slop that lifts the part and never turns the view; only a
   drag on nothing turns it. Its first 4 to 10 points had begun a turn, which went on under the part
   carried.

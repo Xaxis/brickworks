@@ -624,7 +624,7 @@ func _build() -> void:
 	pill_face.content_margin_right = p(12)
 	pill_face.content_margin_top = p(6)
 	pill_face.content_margin_bottom = p(6)
-	_pill.add_theme_stylebox_override("panel", pill_face)
+	_pill.add_theme_stylebox_override("panel", smooth(pill_face, Icons.density(self)))
 	_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pill_words = Label.new()
 	_pill_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -684,7 +684,7 @@ func _round(what: String, said: String, icon: String, size: float, ground: Color
 		round.set_corner_radius_all(floori(p(size * 0.5) - 1.0))
 		round.border_color = Color(1, 1, 1, 0.14)
 		round.set_border_width_all(1)
-		button.add_theme_stylebox_override(state, round)
+		button.add_theme_stylebox_override(state, smooth(round, Icons.density(self)))
 	button.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.3))
 	add_child(button)
 	return button
@@ -1507,16 +1507,75 @@ func _paint_swatches() -> void:
 		var code: int = int(swatch.get_meta("colour"))
 		var shown: Color = library.color(code).shown if library != null else Color.GRAY
 		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			var face := StyleBoxFlat.new()
-			face.bg_color = shown
-			face.set_corner_radius_all(ceili(p(SWATCH * 0.5)))
-			if code == _colour:
-				face.border_color = Color.WHITE
-				face.set_border_width_all(ceili(p(3)))
-			else:
-				face.border_color = Color(1, 1, 1, 0.22)
-				face.set_border_width_all(1)
-			swatch.add_theme_stylebox_override(state, face)
+			swatch.add_theme_stylebox_override(state, colour_face(shown, code == _colour, p(SWATCH),
+				p(3), p(2), Icons.density(self)))
+
+
+## [param face] drawn smooth at [param dense] pixels to a unit
+## (Icons.density). Owner, 11-29: the colour circles' edges looked jagged.
+## A StyleBoxFlat's corner is corner_detail straight sides, 8 unless set,
+## and on a 66-pixel circle at 3x each side shows: here as many as keep
+## each within a tenth of a pixel of the round. Its edge is softened over
+## anti_aliasing_size units, a pixel only where a unit is one: here a
+## pixel at any density. And a border no wider than that softening reaches
+## its colour along a line alone, which pixel centres catch unevenly: the
+## one-unit ring at 22% round each colour drew as dots, as did the rings
+## of the round buttons. A border under two pixels is widened to two, its
+## colour thinned as much so it weighs the same, the room inside it kept.
+static func smooth(face: StyleBoxFlat, dense: float) -> StyleBoxFlat:
+	var radius: int = maxi(maxi(face.corner_radius_top_left, face.corner_radius_top_right),
+		maxi(face.corner_radius_bottom_left, face.corner_radius_bottom_right))
+	if radius == 0:
+		return face
+	face.corner_detail = clampi(ceili(1.76 * sqrt(radius * dense)), 8, 20)
+	face.anti_aliasing = true
+	face.anti_aliasing_size = clampf(1.0 / dense, 0.01, 10.0)
+	var least: int = least_line(dense)
+	var thinnest: int = least
+	for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		var width: int = face.get_border_width(side)
+		if width > 0:
+			thinnest = mini(thinnest, width)
+	if thinnest >= least:
+		return face
+	for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		face.set_content_margin(side, face.get_margin(side))
+		if face.get_border_width(side) > 0:
+			face.set_border_width(side, maxi(face.get_border_width(side), least))
+	face.border_color.a *= float(thinnest) / float(least)
+	return face
+
+
+## The fewest units a line is drawn with to be two pixels wide or more.
+static func least_line(dense: float) -> int:
+	return maxi(1, ceili(2.0 / maxf(dense, 0.01) - 0.001))
+
+
+## A colour's round [param across] units wide, smooth at [param dense]
+## pixels to a unit. [param chosen], ringed white [param ring] units wide.
+## Else no ring where the colour stands out from the tray, and where it
+## does not (black, the dark blues, browns and reds), a rim [param rim]
+## units wide of the colour made lighter, fading into it: what showed a
+## dark colour on the dark tray was the hairline that drew as dots. Its
+## corners under half its width: at half, a bordered or see-through face
+## drew a seam down its middle (the round button's, simplep1's walk 2).
+static func colour_face(shown: Color, chosen: bool, across: float, ring: float, rim: float,
+		dense: float) -> StyleBoxFlat:
+	var face := StyleBoxFlat.new()
+	face.bg_color = shown
+	face.set_corner_radius_all(floori(across * 0.5 - 1.0))
+	if chosen:
+		face.border_color = Color.WHITE
+		face.set_border_width_all(ceili(ring))
+	elif shown.get_luminance() - BACK.get_luminance() < DARK_ON_TRAY:
+		face.border_color = Color(shown.lerp(Color.WHITE, 0.32), shown.a)
+		face.border_blend = true
+		face.set_border_width_all(maxi(ceili(rim), least_line(dense)))
+	return smooth(face, dense)
+
+
+## How much lighter than the tray a colour is to be seen on it unringed.
+const DARK_ON_TRAY := 0.22
 
 
 func _dress_tab(tab: Button) -> void:
@@ -1529,7 +1588,7 @@ func _dress_tab(tab: Button) -> void:
 		face.set_border_width_all(ceili(p(2)) if on else 1)
 		face.content_margin_left = p(4)
 		face.content_margin_right = p(4)
-		tab.add_theme_stylebox_override(state, face)
+		tab.add_theme_stylebox_override(state, smooth(face, Icons.density(self)))
 	tab.add_theme_color_override("font_color", Color(0.706, 0.725, 0.761))
 	tab.add_theme_color_override("font_pressed_color", Color.WHITE)
 	tab.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
@@ -1545,7 +1604,7 @@ func _dress_tiles() -> void:
 		face.border_color = LIT if chosen else Color(1, 1, 1, 0.1)
 		face.set_border_width_all(ceili(p(2)) if chosen else 1)
 		face.set_content_margin_all(p(4))
-		tile.add_theme_stylebox_override("panel", face)
+		tile.add_theme_stylebox_override("panel", smooth(face, Icons.density(self)))
 
 
 ## A tile's picture asked for in the colour chosen, until it is drawn.
@@ -3091,8 +3150,18 @@ func _swap_why(brick: BrickWorld.Brick, part: String) -> String:
 	var at: Transform3D = builder.swap_place(brick, part, into)
 	var cover: PackedInt32Array = builder.boxes_for(into, at)
 	var named: String = _part_name(part)
-	if not builder.has_room_swapped(brick, part, at, cover):
-		verbs.call("_flash", lattice.blockers_boxes(cover, brick.id))
+	# The room test a part put down has (Builder.room_for), the old part
+	# left out: a part in the way and anything room_for keeps for itself
+	# (a section out's home) refuse it, as they refuse a drop there. And
+	# Replace's own (has_room_swapped), which the swap then asks.
+	var room: bool = builder.room_for(part, at, false, false, brick.id)
+	var kept_by: int = builder.room_blocker
+	room = room or builder._joined_as_before(brick, part, at)
+	if not room or not builder.has_room_swapped(brick, part, at, cover):
+		var blockers: PackedInt64Array = lattice.blockers_boxes(cover, brick.id)
+		if blockers.is_empty() and kept_by != 0:
+			blockers.append(kept_by)
+		verbs.call("_flash", blockers)
 		return atr("No room for %s there") % named
 	var box: AABB = at * into.bounds
 	if box.position.y <= float(Builder.GROUND_CELL * BrickLattice.CELL) + ON_GROUND:
@@ -3154,7 +3223,9 @@ func _dress_more() -> void:
 	if _more_parts != null:
 		_dress_more_button(_more_parts, open == _group, p(12))
 	if _more_colours != null:
-		_dress_more_button(_more_colours, open == SimpleMore.COLOUR_SHEET, p(SWATCH * 0.5))
+		# Under half its width, as a round button's: at half its ring drew a
+		# seam down its middle.
+		_dress_more_button(_more_colours, open == SimpleMore.COLOUR_SHEET, floorf(p(SWATCH * 0.5) - 1.0))
 
 
 func _dress_more_button(button: Button, lit: bool, radius: float) -> void:
@@ -3166,7 +3237,7 @@ func _dress_more_button(button: Button, lit: bool, radius: float) -> void:
 		face.border_color = LIT if lit else Color(1, 1, 1, 0.16)
 		face.set_border_width_all(ceili(p(2)) if lit else 1)
 		face.set_content_margin_all(p(4))
-		button.add_theme_stylebox_override(state, face)
+		button.add_theme_stylebox_override(state, smooth(face, Icons.density(self)))
 
 
 ## The sheet of more, for a check.

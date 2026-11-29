@@ -491,6 +491,11 @@ whole cycle.
   150% on a phone too, with its line never over Save, Share and Fit.
 - A slow mouse drag on a part in Simple turned the view as well as
   moving the part. Only a drag on nothing turns the view now.
+- Simple's colour circles had a jagged edge, and its round buttons a
+  dotted one: each was ringed by a line thinner than a pixel. The circles
+  are now smooth at any screen's sharpness, a light colour unringed and a
+  dark one with a soft lighter rim, and every round in Simple is drawn the
+  same way. The colour More no longer has a seam down its middle.
 - Opening another model while File › Export › Instructions was drawing gave
   a booklet named for the first model and drawn of the second. Instructions
   now stop when another model is opened or the model is edited part way,
