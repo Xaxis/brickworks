@@ -467,14 +467,15 @@ func _pictures(dir: String, simple: bool) -> void:
 	else:
 		_main.call("_on_part_chosen", "3001")
 		_builder.held_color = 4
-		# Aimed as --cases aims (a ray from -z onto the plate's studs in the
-		# gap): a point on the screen, from where the camera ends up, can
-		# strike the brick beside or the floor instead. Aimed once the part
-		# chosen has settled: its own refresh, a few frames on, aims from
-		# the window's pointer and took the ghost to the floor.
+		# The pointer over the gap, as the app keeps it from a pointer event
+		# (Main._pointer): every refresh aims from Main's pointer, and with
+		# none set it is the window's own, wherever the system left it,
+		# which took the ghost to the floor beside within two frames of an
+		# aim made straight at the builder.
+		_main.set("_system_at", _main.get_viewport().get_mouse_position())
+		_main.set("_pointer_at", at)
+		_main.call("_refresh_preview", at)
 		await _frames(20)
-		_aim_down()
-		await _frames(2)
 		var share: float = _in_home(_ghost_box())
 		_check("[full %dx%d] the ghost over the gap stands in it (%.0f%%, at %s, aimed at %s)" % [
 			size.x, size.y, share * 100.0, _builder.ghost_transform().origin, at], share > 0.25)

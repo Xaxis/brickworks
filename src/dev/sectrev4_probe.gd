@@ -613,7 +613,7 @@ func _entered() -> void:
 		_check("entered click into the gap: a part put there by the section entered goes back clear of the model, or is refused (placed #%d, Put back: %s)"
 			% [made, back.get("words", "")], made == 0 or bool(back.get("ok", false)))
 	# A part outside it, moved while the section is entered (a session's
-	# selection), is not the section's and does not go back with it: it moves
+	# move by number), is not the section's and does not go back with it: it moves
 	# to a free place even where that place, moved back by WallTop's offset,
 	# would be in the wall (sectgap2's first cut refused it).
 	if await _ready_out("outside part moved while entered"):
@@ -642,11 +642,12 @@ func _entered() -> void:
 				to = at
 				under = brick.id
 				break
-		var by: Vector3 = (to.origin - loose.transform.origin) / 2.0
-		var cells := Vector3i(roundi(by.x), roundi(by.y), roundi(by.z))
-		_select([_loose])
-		var moved: int = _builder.move_selection(cells) if under != 0 else 0
-		_builder.clear_selection()
+		# Moved as a session or the seat offer moves a part by number
+		# (Builder.move_bricks): with a section entered only its own parts can
+		# be selected (Assemblies.enter), on every build, so a selection's move
+		# of the loose part moved nothing on pre261 too and never asked the
+		# reserve (sectgap3).
+		var moved: int = _builder.move_bricks({_loose: to}) if under != 0 else 0
 		print("    outside part: the loose 1 x 1 to %s, over #%d by WallTop's offset %s: moved %d"
 			% [to.origin.snappedf(0.1), under, offset, moved])
 		_check("outside part moved while entered: a part not of WallTop moves to a free place over the model's part #%d (moved %d)"
