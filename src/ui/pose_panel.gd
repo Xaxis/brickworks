@@ -2228,6 +2228,9 @@ func render_poses(poses: Array, fps: int, turn_at: Callable, sheet_at: Array,
 	var output := RenderOutput.new()
 	output.folder = folder
 	output.begin_animation(str(named.call()), motion, chosen)
+	# The model named (BrickWorld.generation): another opened while it is
+	# drawn stops it, and nothing of that one is kept under this name.
+	var of: int = world.generation()
 	_sheet = {}
 	_sheet_fps = fps
 	var stop: Callable = renderer.cancel
@@ -2236,6 +2239,9 @@ func render_poses(poses: Array, fps: int, turn_at: Callable, sheet_at: Array,
 		job.cancel_wanted.connect(stop)
 	var done: int = await MotionRender.draw(renderer, world, chosen, poses, turn_at, output,
 		func(n: int, image: Image) -> void:
+			if world.generation() != of:
+				renderer.cancel()
+				return
 			_frame.texture = ImageTexture.create_from_image(image)
 			_frame.visible = visible
 			_frame_for = world.generation()
@@ -2246,7 +2252,7 @@ func render_poses(poses: Array, fps: int, turn_at: Callable, sheet_at: Array,
 	if job != null:
 		job.cancel_wanted.disconnect(stop)
 	var lines := PackedStringArray()
-	if done == frames:
+	if done == frames and world.generation() == of:
 		_say("Putting the frames together…")
 		if job != null:
 			job.say(_status.text)
@@ -2256,7 +2262,8 @@ func render_poses(poses: Array, fps: int, turn_at: Callable, sheet_at: Array,
 	_set_buttons()
 	var seconds: float = float(Time.get_ticks_msec() - started) / 1000.0
 	if lines.is_empty():
-		_say("Cancelled." if done < frames else "Nothing was kept.")
+		_say(RenderDialog.NOT_RENDERED if world.generation() != of
+			else "Cancelled." if done < frames else "Nothing was kept.")
 		_progress.value = 0.0
 		return done
 	_progress.value = 1.0

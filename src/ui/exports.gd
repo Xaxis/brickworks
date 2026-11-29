@@ -37,11 +37,19 @@ func take_picture(asking: bool = false) -> String:
 	if not Picture.possible():
 		say.call("no picture: a run with no window draws nothing")
 		return ""
+	# The model named in the file: one opened while the person chooses where,
+	# or while it is drawn, is never saved under this one's name.
+	var model: int = store.model_now()
 	var to: String = await _where(_file("png"), asking)
 	if to.is_empty():
 		return ""
+	if store.model_now() != model:
+		return _refused(model, "")
 	say.call("taking the picture…")
+	var still: Callable = store.still_as_now()
 	var image: Image = await picture.take()
+	if not still.call():
+		return _refused(model, CHANGED)
 	if image == null:
 		say.call("nothing to take a picture of")
 		return ""
@@ -291,10 +299,13 @@ func each_submodel(asking: bool = false) -> String:
 	if store == null or world.brick_count() - scenery.size() <= 0:
 		say.call("nothing to export")
 		return ""
+	# Named for the model asked for, before the dialog: one opened while the
+	# person chooses where is not zipped under this one's name.
+	var model: int = store.model_now()
 	var to: String = await _where(_file("zip", "_submodels"), asking)
 	if to.is_empty():
 		return ""
-	var whole: SubmodelFile.Whole = await _whole_model("Exporting each sub-model…")
+	var whole: SubmodelFile.Whole = await _whole_model("Exporting each sub-model…", model)
 	if whole == null:
 		return ""
 	var made: Array[SubmodelFile.Made] = SubmodelFile.each(whole)
@@ -319,11 +330,11 @@ func each_submodel(asking: bool = false) -> String:
 ## The model's file as File › Export writes it (ModelStore.text_for_file: a
 ## big model's order worked out a slice at a time, [param doing] said), read
 ## for cutting; null when there is nothing to export or it was cancelled.
-func _whole_model(doing: String) -> SubmodelFile.Whole:
+func _whole_model(doing: String, asked: int = -1) -> SubmodelFile.Whole:
 	if store == null or world.brick_count() - scenery.size() <= 0:
 		say.call("nothing to export")
 		return null
-	var model: int = store.model_now()
+	var model: int = store.model_now() if asked < 0 else asked
 	var text: String = await store.text_for_file(str(named.call()), doing, model)
 	if text.is_empty():
 		say.call(_stopped(model, "stopped exporting"))
@@ -336,6 +347,18 @@ func _whole_model(doing: String) -> SubmodelFile.Whole:
 ## one was, else [param words].
 func _stopped(model: int, words: String) -> String:
 	return "not exported: another model was opened" if store.model_now() != model else words
+
+
+## [method _stopped]'s words, said, for an export that wrote nothing.
+func _refused(model: int, words: String) -> String:
+	var said: String = _stopped(model, words)
+	say.call(said)
+	return said
+
+
+## What an export says when the model was edited while it was drawn or
+## written (ModelStore.still_as_now): nothing was written, as a booklet stops.
+const CHANGED := "not exported: the model changed while it was written"
 
 
 ## What a sub-model's file holds, in words: "24 parts, 6 steps, 2 sub-models".
@@ -443,17 +466,25 @@ func model_3d(format: String, asking: bool = false) -> String:
 		say.call(refused)
 		return refused
 	var title: String = str(named.call())
+	# The model named: one opened while the person chooses where is not
+	# written under this one's name, nor one edited while it is written.
+	var model: int = store.model_now()
 	var to: String = await _where(MeshExport._file_base(title) + "." + format, asking,
 		PackedStringArray([".mtl"]) if format == "obj" else PackedStringArray())
 	if to.is_empty():
 		return ""
+	if store.model_now() != model:
+		return _refused(model, "")
 	_writing = true
 	var job: Working.Job = Working.begin("Writing the model as %s…" % format.to_upper(), 0, true)
 	maker.job = job
 	await job.shown()
+	maker.bound = store.still_as_now()
 	var made: MeshExport.Made = await maker.write(format, title, to.get_file().get_basename())
 	var line: String
-	if made.cancelled:
+	if maker.changed or not maker.bound.call():
+		line = _stopped(model, CHANGED)
+	elif made.cancelled:
 		line = "stopped writing the 3D model"
 	elif not made.refused.is_empty():
 		line = made.refused

@@ -9093,6 +9093,10 @@ func _turn_model(quarter_turns: int) -> void:
 func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = null,
 		called: String = "") -> String:
 	var title: String = called if not called.is_empty() else _bar.model_name()
+	# The model pressed on, whose name it is (ModelStore.model_now): one opened
+	# while the Save dialog is up or the booklet is drawn is never drawn under
+	# this one's name (tworev3 plainswitch).
+	var model: int = _store.model_now()
 	var given: bool = not to.is_empty()
 	# Where the PDF the person asked for goes, when it was a PDF ("" for a page).
 	var pdf_to: String = ""
@@ -9164,13 +9168,28 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 	_booklet_out.save_wanted.connect(_save_booklet)
 	# A section's own booklet (SectionsUi) leaves the rest of the model out.
 	_booklet_starting = false
-	var made: String = await maker.make(_world,
-		skip if skip is Dictionary else _store.scenery, title)
+	# Drawn of the model as it is from here, and only while it stays so
+	# (BookletMaker.bound): an edit before this is in the booklet, another
+	# model opened since the press is not.
+	maker.bound = _store.still_as_now()
+	var made: String = ""
+	if _store.model_now() == model:
+		made = await maker.make(_world, skip if skip is Dictionary else _store.scenery, title)
+	var changed: bool = maker.changed or _store.model_now() != model
 	var steps: int = maker.document.steps if maker.document != null else 0
 	if given:
 		print("booklet took %s" % ", ".join(maker.laps.map(func(lap: Array) -> String:
 			return "%s %.1f s" % [lap[0], float(lap[1]) / 1000.0])))
 	maker.queue_free()
+	if changed:
+		# What it made goes: the pages written so far, the tab they went to,
+		# and the booklet's Save buttons, which would save another one.
+		_booklet_out.finish(false)
+		_booklet_out.queue_free()
+		_booklet_out = null
+		job.end()
+		_bar.say(BOOKLET_CHANGED)
+		return BOOKLET_CHANGED
 	if job.cancelled or made.is_empty():
 		_booklet_out.finish(false)
 		job.end()
@@ -9223,6 +9242,10 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 
 ## The last booklet drawn, still there to be read (BookletOut).
 var _booklet_out: Node = null
+## Said when the model a booklet was drawn of changed while it drew: another
+## opened over it, or an edit, an undo, a session's or a friend's change.
+## Nothing of it is written.
+const BOOKLET_CHANGED := "Instructions stopped: the model changed"
 ## Where the page a PDF the person asked for is read from is kept: theirs is
 ## the PDF, so the page is not put beside it (ux14).
 const BOOKLET_PAGES := "user://booklets"

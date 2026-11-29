@@ -2350,16 +2350,34 @@ static func _steps_why(said: String, op: String, ids: Array, steps: Array[Instru
 	return said
 
 
+## Said when the model changed while a call laid its booklet out (another
+## model opened, or an edit: ModelStore.still_as_now): nothing was read from
+## the pages or changed on them.
+const LAID_CHANGED := "The model changed while its booklet was laid out (another model was opened, or it was edited), so nothing was read or changed; ask again."
+
+
+## A booklet maker for a call that lays the pages out (lay_out_only), bound
+## to the model as it is now: it stops, [member BookletMaker.changed], when
+## another model is opened or this one edited while it lays out, so a call
+## never reads the pages of one model, or places them onto another.
+func _laying_maker() -> BookletMaker:
+	var store: ModelStore = app.get("_store")
+	var maker := BookletMaker.new()
+	maker.library = app.get("_library")
+	maker.bound = store.still_as_now()
+	app.add_child(maker)
+	return maker
+
+
 ## The pages as the booklet would lay them out now (BookletMaker.lay_out_only).
 func _booklet_layout(input: Dictionary) -> String:
 	var world: BrickWorld = app.get("_world")
-	var library: PartLibrary = app.get("_library")
 	var store: ModelStore = app.get("_store")
-	var maker := BookletMaker.new()
-	maker.library = library
-	app.add_child(maker)
+	var maker: BookletMaker = _laying_maker()
 	var pages: Array[Booklet.Page] = await maker.lay_out_only(world, store.scenery, "Model")
 	maker.queue_free()
+	if maker.changed or not maker.bound.call():
+		return LAID_CHANGED
 	if pages.is_empty():
 		return "There is nothing built to make a booklet of."
 	return BookletLooks.layout_said(world, pages, int(input.get("from", 2)))
@@ -2711,7 +2729,10 @@ static func _guides_said(guides: Dictionary) -> String:
 ## page editor's drags and Add words do: one undo. Each kept with the room
 ## the step has on its page now, as the page editor keeps it.
 func _edit_page(input: Dictionary, at: Instructions.Step, by: String) -> String:
+	var still: Callable = (app.get("_store") as ModelStore).still_as_now()
 	var entry: Booklet.Entry = await _laid_entry(at)
+	if not still.call():
+		return LAID_CHANGED
 	# Kept once the page is laid out, frames on: [param by]'s still.
 	return str(Builder.by(by, _edit_page_on.bind(input, at, entry)))
 
@@ -2812,12 +2833,12 @@ func _edit_page_on(input: Dictionary, at: Instructions.Step, entry: Booklet.Entr
 func _follow_page(at: Instructions.Step, by: String) -> String:
 	var world: BrickWorld = app.get("_world")
 	var store: ModelStore = app.get("_store")
-	var maker := BookletMaker.new()
-	maker.library = app.get("_library")
-	app.add_child(maker)
+	var maker: BookletMaker = _laying_maker()
 	var pages: Array[Booklet.Page] = await maker.lay_out_only(world, store.scenery, "Model")
 	var plan: Array[Instructions.Step] = maker.plan
 	maker.queue_free()
+	if maker.changed or not maker.bound.call():
+		return LAID_CHANGED
 	for index: int in pages.size():
 		if pages[index].kind != "steps" \
 				or not pages[index].entries.any(func(entry: Booklet.Entry) -> bool: return entry.number == at.number):
@@ -2851,11 +2872,11 @@ func _follow_page(at: Instructions.Step, by: String) -> String:
 func _hold_page(input: Dictionary, at: Instructions.Step, by: String) -> String:
 	var world: BrickWorld = app.get("_world")
 	var store: ModelStore = app.get("_store")
-	var maker := BookletMaker.new()
-	maker.library = app.get("_library")
-	app.add_child(maker)
+	var maker: BookletMaker = _laying_maker()
 	var pages: Array[Booklet.Page] = await maker.lay_out_only(world, store.scenery, "Model")
 	maker.queue_free()
+	if maker.changed or not maker.bound.call():
+		return LAID_CHANGED
 	# The plan the booklet was laid out from, whose steps its entries name.
 	var plan: Array[Instructions.Step] = Instructions.plan(world, app.get("_library"), store.scenery,
 		{}, true)
@@ -2925,11 +2946,11 @@ static func _aimed(entry: Booklet.Entry, number: int, points: Array, index: int)
 func _laid_entry(at: Instructions.Step) -> Booklet.Entry:
 	var world: BrickWorld = app.get("_world")
 	var store: ModelStore = app.get("_store")
-	var maker := BookletMaker.new()
-	maker.library = app.get("_library")
-	app.add_child(maker)
+	var maker: BookletMaker = _laying_maker()
 	var pages: Array[Booklet.Page] = await maker.lay_out_only(world, store.scenery, "Model")
 	maker.queue_free()
+	if maker.changed or not maker.bound.call():
+		return null
 	for page: Booklet.Page in pages:
 		if page.kind != "steps":
 			continue
