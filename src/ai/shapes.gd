@@ -1742,7 +1742,15 @@ static func part(library: PartLibrary, id: String, inverted: bool = false) -> Di
 const ROUND_PLATES: Array = ["30565", "30357", "79491"]
 const EDGE_PLATES: Array = ["2450", "26601"]
 const ROUND_BRICKS: Array = ["2577", "5152", "3063b"]
-const EDGE_BRICKS: Array = ["30505", "6564", "6565", "41767", "41768"]
+const EDGE_BRICKS: Array = ["30505", "6564", "6565", "41767", "41768", "2462"]
+
+## An edge part laid only in a colour the part it stands for is not made in:
+## the 3 x 3 facet brick has the 3 x 3 brick without a corner's cut, and the
+## core fills the corner it leaves open. Without it, a light bluish grey
+## sphere's brick-high edges had no part and were laid as stacks of 3 x 3
+## plates without a corner, which no brick beside them bridges: 51.5% of
+## its seams bridged, under brickify_probe's bar (round twenty-nine).
+const STAND_INS: Dictionary = {"2462": "30505"}
 
 ## How much of a stud each part and the shape cover, as 16 bits: a 4 x 4
 ## grid in the stud, bit v * 4 + u.
@@ -3901,7 +3909,10 @@ class Plan extends RefCounted:
 					var was: Vector3i = count.get(c, Vector3i.ZERO)
 					count[c] = was + Vector3i(1, 1 if covered.has(p) else 0,
 						1 if not covered.has(p) and not returned.has(p) else 0)
-				var holed: Dictionary = _holed_cubes(shell, shell.get("seen_at", covered), returned)
+				var seen_back: Dictionary = returned.duplicate()
+				for plate: Variant in _unheld_back(shell, returned):
+					seen_back.erase(plate)
+				var holed: Dictionary = _holed_cubes(shell, shell.get("seen_at", covered), seen_back)
 				var kept: Array = []
 				for c: Vector3i in shell["cubes"]:
 					var n: Vector3i = count.get(c, Vector3i.ZERO)
@@ -3995,6 +4006,29 @@ class Plan extends RefCounted:
 			taken.erase(plate)
 			shelled.erase(plate)
 			given_back[plate] = true
+
+	## The plates of [param returned] ([method _returned]) the core cannot hold
+	## once given back: under a plate the shell keeps, so laid a tile
+	## (under_shell), with nothing of the core under it. Nothing joins a tile
+	## so, and it is cut off after (cut_off): a hole in the face, as if the
+	## shell had left it open, and judged one (_holed_cubes). A toy car's
+	## front corners, the bottom row of its bumper's turned side, were given
+	## back so as a 2 x 2 tile each and came out holes. Counted only so, not
+	## in the fifth of its plates a cube may leave (CUBE_HOLES): counted there
+	## too they changed the lay of twelve models of fourteen, and left
+	## Smithsonian-2 a joint past its load (round twenty-nine).
+	func _unheld_back(shell: Dictionary, returned: Dictionary) -> Array:
+		var out: Array = []
+		var mine: Dictionary = shell["cells"]
+		for plate: Variant in returned:
+			var p: Vector3i = plate
+			var over := p + Vector3i(0, 1, 0)
+			var below := p - Vector3i(0, 1, 0)
+			if p.y < 1 or not mine.has(over) or returned.has(over):
+				continue
+			if at(Vector2i(p.x, p.z), below.y) < 0 or (shelled.has(below) and not returned.has(below)):
+				out.append(p)
+		return out
 
 	## The plates [method _give_back] gives back to the core: in a row of a
 	## lane where no part of the shell is.
@@ -6832,23 +6866,48 @@ class Plan extends RefCounted:
 	## stud brick and the 1 x 6 brick over it, stood over a plate the shape had
 	## nothing in, went 8 LDU down with the tile on its side studs, and its top
 	## plate showed. How many plates were laid.
+	##
+	## Only the plates next to a piece apart are looked at, in the rest and in
+	## what is filled: walked for every plate of every part, the 4,000 parts of
+	## a model at 48 studs took 200 ms a call for the few dozen plates a piece
+	## apart is next to (round twenty-nine).
 	func shim() -> int:
 		var found: Array = pieces()
 		if found.size() <= 1:
 			return 0
-		var filled: Dictionary = {}    ## Vector3i(x, plate, z) -> true
-		for one: Dictionary in made:
-			for p: Vector3i in plates_of(one):
-				filled[p] = true
+		var next_to: Dictionary = {}     ## a plate under a foot or over a stud of a piece apart -> true
+		for piece: Array in found.slice(1):
+			for n: int in piece:
+				var one: Dictionary = made[n]
+				var y: int = roundi(float(one["y"]))
+				for cell: Vector2i in one.get("_base", []):
+					next_to[Vector3i(cell.x, y - 1, cell.y)] = true
+				for cell: Vector2i in one.get("_studs", []):
+					next_to[Vector3i(cell.x, y + int(one.get("_h", 1)), cell.y)] = true
 		var on_studs: Dictionary = {}    ## a plate over a stud of the rest -> true
 		var under_feet: Dictionary = {}  ## a plate under a foot of the rest -> true
 		for n: int in found[0]:
 			var one: Dictionary = made[n]
 			var y: int = roundi(float(one["y"]))
 			for cell: Vector2i in one.get("_studs", []):
-				on_studs[Vector3i(cell.x, y + int(one.get("_h", 1)), cell.y)] = true
+				var key := Vector3i(cell.x, y + int(one.get("_h", 1)), cell.y)
+				if next_to.has(key):
+					on_studs[key] = true
 			for cell: Vector2i in one.get("_base", []):
-				under_feet[Vector3i(cell.x, y - 1, cell.y)] = true
+				var key := Vector3i(cell.x, y - 1, cell.y)
+				if next_to.has(key):
+					under_feet[key] = true
+		if on_studs.is_empty() and under_feet.is_empty():
+			return 0
+		var filled: Dictionary = {}    ## Vector3i(x, plate, z) -> true, of the plates in on_studs or under_feet
+		for one: Dictionary in made:
+			var y: int = roundi(float(one["y"]))
+			var h: int = int(one.get("_h", 1))
+			for cell: Vector2i in one.get("_covers", one.get("_cells", [])):
+				for v: int in h:
+					var key := Vector3i(cell.x, y + v, cell.y)
+					if on_studs.has(key) or under_feet.has(key):
+						filled[key] = true
 		var laid: int = 0
 		for piece: Array in found.slice(1):
 			var levels: Dictionary = {}    ## plate -> {cell: colour}
@@ -7611,6 +7670,9 @@ class Plan extends RefCounted:
 					# bunny's sides and tan on Bob's neck where a turned side was
 					# laid upright (round twenty-two).
 					if not _made(_edge_id(named), int(c)):
+						continue
+					var stands_for: String = str(Shapes.STAND_INS.get(_edge_id(named), ""))
+					if not stands_for.is_empty() and _made(stands_for, int(c)):
 						continue
 					# A stud of the part, from the spot: where that stud is not
 					# still to be laid in this colour, the part cannot go there

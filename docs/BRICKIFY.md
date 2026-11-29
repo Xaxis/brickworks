@@ -6105,7 +6105,128 @@ laid alone (`t2`, `c1`), every lay beside `pre261` in one heavy job a model
   `pre261` also leaves.
 - **The fox's muzzle**, as the twenty-sixth round left it.
 
+### The twenty-ninth round: the time, the toy car's corners, the sphere's seams (2026-11-29)
+
+The twenty-eighth round left three things: a time it could not show at or
+under `pre261`'s, two 4-face holes at the toy car's front corners, and the
+sphere's seams under `brickify_probe`'s bar. Unit `snot29`, from `pre261`
+with round 28 merged (`05f85ca9`). Scripts, logs and traces are in
+`bench/results/snot29-2026-11-29`.
+
+**In short: round 28 cost no time; its shim is made cheaper anyway. Both
+holes are closed, and the sphere's seams pass (52.3%, the bar 51.9%), each
+by a general rule kept only after it passed alone. The judge prefers the
+round to `pre261` 0.549 of 224 times (A/A 0.473). The outline fails on six
+models (seven before), none new. Spot, laid part for part as `pre261`,
+drew 5 and 3 of 16 on two identical pictures.**
+
+#### What was found
+
+- **Round 28's time was the box's load.** Beside `pre261`, both Godots
+  under `/usr/bin/time` with each started first once (`quick/t1`, `t2`),
+  round 28's CPU seconds are 0.97 to 1.01 of `pre261`'s on thirteen models
+  and 0.89 on the objaverse scene, while the wall times of the same pairs
+  run 0.86 to 1.26, the benchy at 1.26 laid part for part alike. Round
+  28's own code (the shim and the hanging-plate filter, timed in place) is
+  under 0.8% of any model's time. Nothing was removed. The shim walked
+  every plate of every part to find the few dozen next to a piece apart;
+  it now looks only at those (`Plan.shim`), and lays the same plates on all
+  fourteen in half the time (the armadillo 285 to 129 ms, the objaverse
+  scene 746 to 384).
+- **The corners are plates given back that nothing can hold.** The corner
+  cube's shell (phase 3, plates 3 to 7) left its plate-4 row uncovered.
+  `_give_back` returned that row to the core, which laid it as a tile
+  under the shell (`under_shell`) with air below it. Nothing joins such a
+  tile, so `cut_off` took it out, and the face showed a hole the shell
+  check never saw: given back, the plates were not counted open. Now a
+  plate given back under a plate the shell keeps, with nothing of the core
+  under it, counts as open when the shell's face is judged for holes
+  (`Plan._unheld_back`, `_holed_cubes`), and the cube is laid the plain way.
+  The toy car's bare faces go from 49 to 41, the figure's from 114 to 95,
+  the benchy's from 84 to 82 and Smithsonian-1's from 209 to 203. The other
+  ten are laid as before.
+- **Counted anywhere else, the rule does harm.** Counted also in the fifth
+  of its plates a cube may leave open (`CUBE_HOLES`, `quick/h1`), it changed
+  twelve models and left Smithsonian-2 a joint past its load (a `3666` on
+  one stud of a `3623`, 1.8 times its load). Calling the cube capped when a
+  ledge a plate thick lies under it (`quick/c1`) missed the corners
+  altogether: the plate is the shell's own row, not a ledge under it. It
+  also cut the turned share 3 to 10% on most models and opened a 24-cell
+  hole in Smithsonian-2.
+- **The sphere's rim had no part to bridge it.** Its brick-high edges are
+  light bluish grey, the one colour `30505` (the 3 x 3 brick without a
+  corner) is not made in, so the edge lay stacked three `2450` corner
+  plates, and nothing beside the middle one shares a part with it. The
+  3 x 3 facet brick (`2462`) has the same cut and is made in that grey; the
+  core fills the corner it leaves open. It is offered only where the part
+  it stands for is not made (`Shapes.STAND_INS`), so a colour with `30505`
+  lays exactly as before. The sphere: 52.3% of its seams bridged (51.5%),
+  1,565 parts (1,586), 31.1% of them 1 x 1. Of the fourteen it changes
+  only the objaverse scene, the bunny and the teapot, with the same bare
+  faces and share in a part.
+- **The teapot's Godot uses 11% more CPU** in all three pairs, but its
+  Brickify is 0.84 and 0.93 of `pre261`'s (`total_ms`). The extra comes
+  after the build is timed, in the bench's colour measure, which loads the
+  facet brick's mesh for its twenty `2462`s.
+
+#### The numbers
+
+The arm is `z` (`6613569b`): the cheaper shim, the stand-in and the
+corner rule. The stand-in (`e1`) and the corner rule (`k1`) were each laid
+and judged alone first. Every lay is beside `pre261` in one heavy job a
+model (`scripts/pair4.sh`), once with each Godot started first (`z1`,
+`z2`).
+
+| Bar | Result |
+| --- | --- |
+| Judge preferred beyond A/A | pass: 0.549 (0.429 to 0.665) of 224, A/A 0.473; alone, the stand-in 0.562 and the corner rule 0.567 |
+| No model under 6 of 16, rerun once | pass but for Spot: Bob 3, then 10 on its rerun; Spot 5, then 3. Spot is laid part for part as `pre261` and its two pictures are the same pixels; across the round's five judgings of them it drew 10, 5, 5, 3 and 6. The corner rule alone: the toy car 5, then 9 |
+| No joint past load | pass: none on the fourteen |
+| No part outside the source's outline | pass: 0 on the fourteen |
+| 98% or more in a part, one piece | pass: one piece each, the lowest the objaverse scene at 98.43% |
+| The truck's both mirrors | pass: the truck laid part for part as `pre261` |
+| No hole `pre261` lacks (`outline.py`) | pass: 0 against `pre261` laid at the same moment |
+| Fewer than seven outline FAILs | pass: 6 against the twenty-fourth round's lay, none new; the toy car's corners no longer fail |
+| Time 1.0x `pre261` or less | by CPU seconds, both orders: 0.89 to 1.02 on thirteen (the objaverse scene 0.89, the fox 0.96, the toy car 0.97); the teapot 1.11, its Brickify 0.84 and 0.93 (above). By the bench's wall time, 0.83 to 1.36 a pair, the widest gaps on models laid part for part as `pre261` (Smithsonian-2 1.36 and 1.27, CPU 1.02) |
+| `brickify_probe` | pass: 0 FAIL; the sphere's seams 52.3%, the bar 51.9% |
+| Other probes | pass on a rerun: `stability_probe` failed one cost ratio of a check under load each of its first two runs (a different one each time), and passed the third; `pre261` passed beside both |
+| Python suite | pass: 2,432 passed, 0 failed (`minitest_z2.log`); the first run failed two wall-clock timers under load (`test_deploy_checks`' 5.5 s, `test_named_calls`' 0.3 s) |
+
+#### What is left
+
+- **The fox's muzzle**, as the twenty-sixth round left it.
+- **Six outline FAILs** against the twenty-fourth round's lay: the
+  armadillo, Bob, the figure, the milk truck, Smithsonian-1 and Spot.
+- **The judge's draws on identical pictures** can fall to 3 of 16, so the
+  6-of-16 bar on its own cannot tell a worse model from an unchanged one.
+
 ### Proof
+
+The twenty-ninth round's runs (`snot29`, 2026-11-29), all in
+`bench/results/snot29-2026-11-29`, from locked snapshots: `snot29z`
+(`6613569b`, the arm), `snot29e` (the stand-in alone), `snot29k` (the
+corner rule alone), `snot29h`, `snot29g` and `snot29c` (the rejected
+corner rules), `snot29s` and `snot29i` (the shims with their timers),
+`snot29d` and `snot29f` (traces) and `snot29base` (`pre261`, `1a3a1c05`).
+
+- **The fourteen at 48 studs beside `pre261`** (`scripts/pair4.sh`, CPU
+  seconds in each model's `cpu.txt`): `quick/z1` and `quick/z2` (each
+  Godot first once), `quick/e1`, `quick/k1`, `quick/h1`, `quick/c1`,
+  `quick/t1`, `quick/t2`, `quick/s1`, each with `base_*`.
+  `scripts/cpu.py` gives the times, `scripts/pairs.py` and `scripts/vs.py`
+  the bars, and `scripts/same.py` shows that `z` lays as the pictured runs.
+  `outline.py` was run against `quick/base_*` and the twenty-fifth round's
+  `quick/base2` (`judge/*/outline_*.txt`).
+- **Pictures** (`views/e1`, `views/k1`, `views/z`; the models laid as
+  round 28 linked from its `views/f`), judged in `judge/z_both.txt`,
+  `judge/e1_both.txt` and `judge/k1_both.txt`, with the reruns in
+  `judge/rr_*_both.txt`. Each changed model is shown beside `pre261` in
+  `side/`.
+- **Traces** (`diag/`): the toy car's plan by plate (`gaps_toycar_*`) and
+  the sphere's seams (`seams2_*`).
+- **Probes** (`probes_z/`, `probes_e1/`, the reruns in `rerun_z`,
+  `rerun2_z` and `rerun2_base`) and **the Python suite** (`minitest_z.log`,
+  `minitest_z2.log`).
 
 The twenty-eighth round's runs (`snot28`, 2026-11-29), all in
 `bench/results/snot28-2026-11-29`, from locked snapshots: `snot28f`
