@@ -335,6 +335,7 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 			plan.trials = prior.trials
 			plan.colour_plan = prior.colour_plan
 			plan.colour_plan_known = prior.colour_plan_known
+			plan.truths = prior.truths
 		# Off the ground — on its own wheels, or raised onto what the design
 		# builds under it — its foot is held only where something is under it:
 		# the chassis, or a brick whose top is there.
@@ -7526,7 +7527,7 @@ class Plan extends RefCounted:
 					bits |= int(built_before.get(Vector3i((key as Vector2i).x, j + n, (key as Vector2i).y), 0))
 				if bits != 0:
 					built[key] = bits
-		var state := {"solid": solid, "edge": edge, "built": built, "claimed": {}, "truth": {},
+		var state := {"solid": solid, "edge": edge, "built": built, "claimed": {},
 			"j": j, "height": height}
 		var out: Array = []
 		var names: Array = parts.keys()
@@ -7671,17 +7672,26 @@ class Plan extends RefCounted:
 	## What the shape covers of the stud at [param cell], in the middle of the
 	## layer, as 16 bits.
 	func _truth(cell: Vector2i, state: Dictionary) -> int:
-		var known: Dictionary = state["truth"]
-		if known.has(cell):
-			return known[cell]
+		# Known for the plan, not the layer: the brick-high layer at a plate
+		# and the trial a plate up ask the same middle, and each layer asked
+		# the shape again sixteen times a stud.
+		var key := Vector3i(cell.x, 2 * int(state["j"]) + int(state["height"]), cell.y)
+		if truths.has(key):
+			return truths[key]
 		var y: float = float(state["j"]) + float(state["height"]) / 2.0
 		var bits: int = 0
 		for v: int in 4:
 			for u: int in 4:
 				if sample.call(cell.x + (u + 0.5) / 4.0, y, cell.y + (v + 0.5) / 4.0):
 					bits |= 1 << (v * 4 + u)
-		known[cell] = bits
+		truths[key] = bits
 		return bits
+
+	## What the shape covers of each stud at each layer's middle ([method
+	## _truth]): Vector3i(x, twice the middle's plate, z) -> 16 bits. Of the
+	## plan's own [member sample], so handed from a lay to the lay again of
+	## one model (Shapes.lay), whose sample is the same.
+	var truths: Dictionary = {}
 
 	## Lay [param part]: what it covers is built, and every stud it covers,
 	## whole or in part, is no longer to be laid. The studs on its top.
