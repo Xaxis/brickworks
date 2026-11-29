@@ -1311,6 +1311,15 @@ func places_csv(library: PartLibrary = null) -> String:
 	return "\r\n".join(lines) + "\r\n"
 
 
+## The parts bin, whose colours by name a places CSV is read with
+## (PartsBin.colours_named), by its path and never by name: the bin names
+## a dozen scripts (the shelf, the thumbnails, the set's booklet) that name
+## this back, and naming it here put them in the first screen's largest
+## cycle, which compiles in one load holding every parse of it (phonefit,
+## 2026-11-29; Keymap.SHELL says why that matters).
+const PARTS_BIN := "res://src/ui/parts_bin.gd"
+
+
 ## A places CSV read ([method places_csv]'s, or a spreadsheet's with a
 ## Part, a Colour and a Place column: Color, Location, Drawer, Bin and
 ## Where are read as their names too): {"places": [{"part", "colour",
@@ -1339,6 +1348,7 @@ static func read_places_csv(text: String, library: PartLibrary) -> Dictionary:
 				lacking.append(str(named[0]))
 		return {"places": out, "bad": PackedStringArray(["its first line names no %s column" % ", no ".join(lacking)])}
 	var seen: Dictionary = {}
+	var parts_bin: GDScript = load(PARTS_BIN)
 	for n: int in range(1, rows.size()):
 		var row: Array = rows[n]
 		if row.size() == 1 and str(row[0]).strip_edges().is_empty():
@@ -1361,9 +1371,9 @@ static func read_places_csv(text: String, library: PartLibrary) -> Dictionary:
 					code = known
 					break
 			if code < 0:
-				var named: Array[PartLibrary.BrickColor] = PartsBin.colours_named(library, colour)
-				code = named[0].code if not named.is_empty() else -1
-		if code in PartsBin.NOT_A_COLOUR or not library.colors.has(code):
+				var named: Array = parts_bin.colours_named(library, colour)
+				code = (named[0] as PartLibrary.BrickColor).code if not named.is_empty() else -1
+		if code in parts_bin.NOT_A_COLOUR or not library.colors.has(code):
 			bad.append("line %d: “%s” is not a colour here" % [n + 1, colour])
 			continue
 		var place: String = place_text(cell.call(at_place))

@@ -254,6 +254,23 @@ static var _built: bool = false
 ## The web, where the browser keeps some keys: set by a check to try them.
 static var web: bool = OS.has_feature("web")
 
+## Shell (the menus' table and how a key is written), ColourKeys and
+## ModelBar, reached by their paths and never by name. Through them this
+## named Main, the bars and the panels, and nineteen of those name Keymap
+## back: so forty scripts joined the first screen's largest cycle, which
+## compiles in one load and holds the parse of every script of it until that
+## load ends (BrickworksLoop): what an iPhone's Wasm memory grew to at the
+## start (phonefit, 2026-11-29). Each of them is made before a key is read:
+## the menus are what tell this the commands (Shell._add, learn).
+const SHELL := "res://src/ui/shell.gd"
+const COLOUR_KEYS := "res://src/ui/colour_keys.gd"
+const MODEL_BAR := "res://src/ui/model_bar.gd"
+
+
+## One of [constant SHELL], [constant COLOUR_KEYS] and [constant MODEL_BAR].
+static func _by_path(path: String) -> GDScript:
+	return load(path)
+
 
 ## A command of the menus' table and its key (Shell._add).
 static func learn(name: String, words: String, accel: int) -> void:
@@ -268,9 +285,10 @@ static func _learn_own() -> void:
 	for action: Array in KEY_ACTIONS:
 		_native[action[0]] = action[2]
 		_words[action[0]] = action[1]
-	for action: String in ColourKeys.ACTIONS:
+	var colour_keys: GDScript = _by_path(COLOUR_KEYS)
+	for action: String in colour_keys.ACTIONS:
 		_native[action] = 0
-		_words[action] = ColourKeys.words(action)
+		_words[action] = colour_keys.words(action)
 
 
 ## The preset chosen: one of [constant PRESETS].
@@ -322,7 +340,7 @@ static func native_action(accel: int) -> String:
 
 ## As the menus write it: "Ctrl+Z"; "" for none.
 static func written(action: String) -> String:
-	return Shell.key_text(key_of(action))
+	return _by_path(SHELL).key_text(key_of(action))
 
 
 ## As the keys list writes it: "Ctrl-shift-S", "shift-R", "F2"; "" for none.
@@ -338,8 +356,9 @@ static func listed_key(accel: int) -> String:
 	if accel == 0:
 		return ""
 	var code: int = accel & KEY_CODE_MASK
-	var parts: PackedStringArray = Shell.key_text(accel & ~KEY_CODE_MASK | KEY_A).split("+")
-	parts[parts.size() - 1] = str(NAMED[code]) if NAMED.has(code) else Shell.key_text(code)
+	var shell: GDScript = _by_path(SHELL)
+	var parts: PackedStringArray = str(shell.key_text(accel & ~KEY_CODE_MASK | KEY_A)).split("+")
+	parts[parts.size() - 1] = str(NAMED[code]) if NAMED.has(code) else str(shell.key_text(code))
 	for n: int in parts.size() - 1:
 		if parts[n] != EditVerbs.held_key():
 			parts[n] = parts[n].to_lower()
@@ -504,7 +523,7 @@ static func _changed() -> void:
 ## The keys as the account keeps them: the preset, the keys set over it,
 ## the favourite colours (ColourKeys) and when.
 static func kept() -> Dictionary:
-	return {"preset": preset(), "own": own(), "colours": ColourKeys.favourites(),
+	return {"preset": preset(), "own": own(), "colours": _by_path(COLOUR_KEYS).favourites(),
 		"at": float(ShellPrefs.value("keys_at"))}
 
 
@@ -523,7 +542,7 @@ static func take(theirs: Dictionary) -> bool:
 	ShellPrefs.put("key_preset", chosen)
 	ShellPrefs.put("keys", mine)
 	# An account kept before there were favourites has none to give.
-	ColourKeys.take(theirs.get("colours"))
+	_by_path(COLOUR_KEYS).take(theirs.get("colours"))
 	ShellPrefs.put("keys_at", float(theirs.get("at", 0.0)))
 	_built = false
 	return true
@@ -567,7 +586,8 @@ static func _build() -> void:
 
 ## A preset's keys: its own lines, over its colour keys (ColourKeys).
 static func _preset_layer(name: String) -> Dictionary:
-	return ColourKeys.preset_keys(name).merged(PRESET_KEYS[name], true)
+	var keys: Dictionary = _by_path(COLOUR_KEYS).preset_keys(name)
+	return keys.merged(PRESET_KEYS[name], true)
 
 
 ## Every action, for the sheet and the checks: commands first, as the
@@ -604,28 +624,33 @@ static func said(action: String, menus: bool = false) -> String:
 ## Where [param action] is in the menus: "View › Show everything"; "" for
 ## one in none.
 static func menu_row(action: String) -> String:
-	for menu: Array in Shell.MENUS:
-		var row: String = _row_in(menu[1], str(menu[0]), action)
+	var shell: GDScript = _by_path(SHELL)
+	var submenus: Dictionary = shell.SUBMENUS
+	var submenu_words: Dictionary = shell.SUBMENU_WORDS
+	var menus: Array = shell.MENUS
+	for menu: Array in menus:
+		var row: String = _row_in(menu[1], str(menu[0]), action, submenus, submenu_words)
 		if not row.is_empty():
 			return row
-	return _row_in(Shell.APP_MENU, ModelBar.NAME, action)
+	return _row_in(shell.APP_MENU, str(_by_path(MODEL_BAR).NAME), action, submenus, submenu_words)
 
 
-static func _row_in(items: Array, path: String, action: String) -> String:
+static func _row_in(items: Array, path: String, action: String, submenus: Dictionary,
+		submenu_words: Dictionary) -> String:
 	for item: String in items:
 		if item == action:
 			return path + INTO + words(action)
 		var kind: String = item.substr(1)
-		if item.begins_with(">") and Shell.SUBMENUS.has(kind):
-			var row: String = _row_in(Shell.SUBMENUS[kind],
-				path + INTO + str(Shell.SUBMENU_WORDS.get(kind, kind)), action)
+		if item.begins_with(">") and submenus.has(kind):
+			var row: String = _row_in(submenus[kind],
+				path + INTO + str(submenu_words.get(kind, kind)), action, submenus, submenu_words)
 			if not row.is_empty():
 				return row
 	return ""
 
 
 static func _is_own(action: String) -> bool:
-	if ColourKeys.owns(action):
+	if _by_path(COLOUR_KEYS).owns(action):
 		return true
 	for own_action: Array in KEY_ACTIONS:
 		if own_action[0] == action:
