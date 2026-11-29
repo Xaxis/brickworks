@@ -6,6 +6,10 @@ A stand-in of Godot's copy_to_fs and MEMFS.write as 4.7.2's Emscripten builds
 them is mended and run in node: before, the file is a copy; after, it is the
 handed bytes. Each of the real templates, where they are installed, mends in
 one place, and a second run leaves it as it is.
+
+And the Wasm heap grows to what is asked and 8 MB, not a fifth more (phonefit):
+Emscripten's _emscripten_resize_heap, run in node over a 300 MB heap asked for
+305, grows it to 360 MB before and to 313 MB after.
 """
 
 from __future__ import annotations
@@ -53,14 +57,30 @@ RUN = (
     "const node=files['/packs/index.pck'];"
     "console.log(JSON.stringify({same:node.contents.buffer===handed,bytes:Array.from(node.contents)}));"
 )
+# Emscripten 4.0.20's _emscripten_resize_heap as the templates have it, over a stand-in heap of [size] bytes
+# that grows to what growMemory is asked.
+RESIZE = (
+    "var size=0;var HEAPU8={get length(){return size}};var getHeapMax=()=>2147483648;"
+    "var alignMemory=(size,alignment)=>Math.ceil(size/alignment)*alignment;"
+    "var growMemory=to=>{size=to;return 1};"
+    "var _emscripten_resize_heap=requestedSize=>{var oldSize=HEAPU8.length;requestedSize>>>=0;"
+    "var maxHeapSize=getHeapMax();if(requestedSize>maxHeapSize){return false}"
+    "for(var cutDown=1;cutDown<=4;cutDown*=2){var overGrownHeapSize=oldSize*(1+.2/cutDown);"
+    "overGrownHeapSize=Math.min(overGrownHeapSize,requestedSize+100663296);"
+    "var newSize=Math.min(maxHeapSize,alignMemory(Math.max(requestedSize,overGrownHeapSize),65536));"
+    "var replacement=growMemory(newSize);if(replacement){return true}}return false};"
+)
+MB = 1 << 20
+# A heap of 300 MB asked for 305: the first screen's at its height on an iPhone (phonefit).
+GROW = f"size={300 * MB};_emscripten_resize_heap({305 * MB});console.log(JSON.stringify({{size}}));"
 
 
-def run(source: str) -> dict:
+def run(source: str, then: str = RUN) -> dict:
     node = shutil.which("node")
     if not node:
         pytest.skip("no node")
     assert node
-    done = subprocess.run([node, "-e", source + RUN], capture_output=True, text=True, timeout=60)
+    done = subprocess.run([node, "-e", source + then], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
 
@@ -70,15 +90,25 @@ def test_before_the_mend_the_file_is_a_copy():
 
 
 def test_after_it_the_file_is_the_handed_bytes():
-    mended, said = fix.mend(MEMFS_WRITE + GODOT)
-    assert "mended" in said
+    mended, said = fix.mend(MEMFS_WRITE + GODOT + RESIZE)
+    assert "mended copy_to_fs" in said
     assert run(FS + mended) == {"same": True, "bytes": [7, 8, 9]}
 
 
+def test_before_the_mend_the_heap_grows_by_a_fifth():
+    assert run(RESIZE, GROW) == {"size": 360 * MB}
+
+
+def test_after_it_the_heap_grows_to_what_is_asked_and_8_mb():
+    mended, said = fix.mend(MEMFS_WRITE + GODOT + RESIZE)
+    assert "mended the heap's growth" in said
+    assert run(mended, GROW) == {"size": 313 * MB}
+
+
 def test_a_second_run_changes_nothing():
-    mended, _ = fix.mend(MEMFS_WRITE + GODOT)
+    mended, _ = fix.mend(MEMFS_WRITE + GODOT + RESIZE)
     again, said = fix.mend(mended)
-    assert again == mended and said.startswith("already mended")
+    assert again == mended and said.startswith("already mended") and said.count("already mended") == 2
 
 
 def refused(text: str) -> bool:
@@ -91,21 +121,24 @@ def refused(text: str) -> bool:
 
 def test_a_template_it_does_not_know_fails_the_build():
     # MEMFS without the canOwn branch: owning would mean nothing, so say so.
-    assert refused(MEMFS_WRITE.replace("if(canOwn){", "if(false){") + GODOT)
+    assert refused(MEMFS_WRITE.replace("if(canOwn){", "if(false){") + GODOT + RESIZE)
     # copy_to_fs written another way.
-    assert refused(MEMFS_WRITE + GODOT.replace("new Uint8Array(buffer))", "buffer)"))
+    assert refused(MEMFS_WRITE + GODOT.replace("new Uint8Array(buffer))", "buffer)") + RESIZE)
     # Two of them.
-    assert refused(MEMFS_WRITE + GODOT + GODOT)
+    assert refused(MEMFS_WRITE + GODOT + GODOT + RESIZE)
+    # The heap grown another way, or not here at all.
+    assert refused(MEMFS_WRITE + GODOT + RESIZE.replace("requestedSize+100663296", "requestedSize+50331648"))
+    assert refused(MEMFS_WRITE + GODOT)
     # ...and the stand-in itself is mended, so each refusal is its change's.
-    assert not refused(MEMFS_WRITE + GODOT)
+    assert not refused(MEMFS_WRITE + GODOT + RESIZE)
 
 
 def test_the_command_mends_in_place(tmp_path):
     js = tmp_path / "index.js"
-    js.write_text(MEMFS_WRITE + GODOT, encoding="utf-8")
+    js.write_text(MEMFS_WRITE + GODOT + RESIZE, encoding="utf-8")
     done = subprocess.run(["python3", str(SCRIPT), str(js)], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stdout
-    assert fix.MENDED in js.read_text(encoding="utf-8")
+    assert fix.MENDED in js.read_text(encoding="utf-8") and fix.GROWN in js.read_text(encoding="utf-8")
     js.write_text("var nothing;", encoding="utf-8")
     done = subprocess.run(["python3", str(SCRIPT), str(js)], capture_output=True, text=True, timeout=60)
     assert done.returncode == 1 and "FAILED" in done.stdout
@@ -119,6 +152,6 @@ def test_each_installed_template_mends_in_one_place(template):
     with zipfile.ZipFile(zipped) as z:
         text = z.read("godot.js").decode("utf-8")
     mended, said = fix.mend(text)
-    assert "mended copy_to_fs" in said
-    assert len(mended) == len(text) + len(fix.MENDED) - len(fix.UNMENDED)
+    assert "mended copy_to_fs" in said and "mended the heap's growth" in said
+    assert len(mended) == len(text) + len(fix.MENDED) - len(fix.UNMENDED) + len(fix.GROWN) - len(fix.UNGROWN)
     assert fix.mend(mended)[0] == mended
