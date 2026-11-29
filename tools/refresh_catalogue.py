@@ -155,6 +155,18 @@ def knowledge(generated: Path, out: Path, tools: Path = ROOT / "tools") -> list[
         made.replace(target)
         said.append(f"{name}: " + (run.stdout.strip().splitlines() or ["made"])[-1]
                     .replace(str(made), str(target)))
+    # Every set's parts at once (What can I build?) are counted through the
+    # catalogue's moves and the parts it has, so a folder that keeps them
+    # has them counted again, or a month's new numbers rank no set.
+    if (generated / "sets" / "all_sets.bin").exists():
+        run = subprocess.run([sys.executable, str(tools / "collection_data.py"), "--index",
+                              "--generated", str(generated)], capture_output=True, text=True)
+        if run.returncode != 0:
+            failed.append(f"tools/collection_data.py --index exited {run.returncode}: "
+                          + (run.stderr.strip().splitlines() or ["(nothing said)"])[-1]
+                          + ", so all_sets.bin is the one from before this refresh")
+        else:
+            said.append((run.stdout.strip().splitlines() or ["all_sets.bin made"])[-1].strip())
     if failed:
         raise Behind("; ".join(failed))
     return said

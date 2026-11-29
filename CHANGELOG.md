@@ -15,6 +15,18 @@ whole cycle.
 
 ### Added
 
+- **LDraw's October and November parts: 379 new.** The parts library is
+  LDraw's 2026-11 release: 129 parts from 2026-10 and 250 from 2026-11,
+  among them Bionicle Kanoka discs, Classic Space's LL918, LL924 and LL928
+  bricks, dress and skirt prints, minifigure torsos, a shark, a reindeer
+  and a Labrador. Type a part's number in the parts bin, in Find a command,
+  or ask an assistant, and it is there, with its picture (the nine that
+  are LDraw's other numbers for a part, such as 4723, find that part,
+  3046). 307 of them were LDraw's unofficial parts until now and are
+  official parts from this release; 72 are new to Brickworks. A model
+  naming one of the 31 numbers LDraw moved (3010p918 is now 3010p0918)
+  opens as it did, each drawn as the part it moved to, and is saved with
+  the number it was written with.
 - **Every part and every colour, in Simple.** Each row of Simple's tray
   ends in **More**: every part of that kind in the library with big
   pictures, the most used first, found by typing a size (2x4), a name or a
