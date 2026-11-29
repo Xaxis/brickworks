@@ -3,7 +3,7 @@
 Turning a sentence into a model that holds together, then looking at it and
 fixing what it got wrong.
 
-<!-- covers: lib:design loop, lib:a big check on a worker, cli:design from a brief, cli:measure how a model is built, cli:score designs on the bench, cli:judge design rounds in pairs, lib:model and effort settings, lib:reference pictures, lib:shapes said as patterns, lib:worked constructions, lib:find a reference picture, lib:real sets' pieces by what they are, lib:recall our own scored designs, cli:run the designer on BrickBench, cli:test designs against real sets, cli:place designs on a ladder of each real set, lib:keep a run to a list of parts, lib:the surface pass, ui:ask claude about the selection, ui:sketch first, lib:claude's design is one undo step, cli:design undo probe, cli:design frame probe, lib:the check by real shapes, lib:placing a part by its connectors, lib:figures told of their joints, lib:characters laid on joints, cli:save_whole probe, cli:saved_without_attack probe, lib:best of two, cli:best of two probe, cli:best of two walk probe, lib:fresh eyes at the first save, cli:fresh eyes probe, lib:designing with any provider on the person's key, cli:design with another provider from a brief, cli:provider loop probe, ui:choose the AI that designs, cli:ai settings probe, lib:designing on Anthropic's Messages or Gemini's own API, cli:provider apis probe, lib:designing on OpenAI's Responses, lib:saying who designs, cli:designer words probe, lib:a design drawn as any provider writes it, cli:test designs on the owner's own ideas, ui:connect your AI, cli:connect any probe, lib:a person's own keys kept in the system's keychain, cli:keychain probe, cli:a keyring of a run's own, cli:key leak probe, cli:photostep bench, cli:photostep reading -->
+<!-- covers: lib:design loop, lib:a big check on a worker, cli:design from a brief, cli:measure how a model is built, cli:score designs on the bench, cli:judge design rounds in pairs, lib:model and effort settings, lib:reference pictures, lib:shapes said as patterns, lib:worked constructions, lib:find a reference picture, lib:real sets' pieces by what they are, lib:recall our own scored designs, cli:run the designer on BrickBench, cli:test designs against real sets, cli:place designs on a ladder of each real set, lib:keep a run to a list of parts, lib:the surface pass, ui:ask claude about the selection, ui:sketch first, lib:claude's design is one undo step, cli:design undo probe, cli:design frame probe, lib:the check by real shapes, lib:placing a part by its connectors, lib:figures told of their joints, lib:characters laid on joints, cli:save_whole probe, cli:saved_without_attack probe, lib:best of two, cli:best of two probe, cli:best of two walk probe, lib:fresh eyes at the first save, cli:fresh eyes probe, lib:what a design is said first and checked as it stands, cli:check reads probe, lib:designing with any provider on the person's key, cli:design with another provider from a brief, cli:provider loop probe, ui:choose the AI that designs, cli:ai settings probe, lib:designing on Anthropic's Messages or Gemini's own API, cli:provider apis probe, lib:designing on OpenAI's Responses, lib:saying who designs, cli:designer words probe, lib:a design drawn as any provider writes it, cli:test designs on the owner's own ideas, ui:connect your AI, cli:connect any probe, lib:a person's own keys kept in the system's keychain, cli:keychain probe, cli:a keyring of a run's own, cli:key leak probe, cli:photostep bench, cli:photostep reading -->
 
 ## Sub-features
 ### A step checked from a photo: the photostep bench
@@ -158,6 +158,26 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   `fresh eyes: the session's own final look (N refused): {...}`.
   `fresh_eyes_probe` chats c14 (Claude Code here, the pass a save hands over),
   c16 and c17 (none, the pass asked for, and before the first look).
+- `what a design is said first and checked as it stands`: `src/ai/fresh_eyes.gd`
+  (design45). submit_design's first property, required, is `subject`
+  (`FreshEyes.SUBJECT`): its kind, what it is, and the 3-5 things a person
+  knows it by (silhouette, proportions, stance, signature parts), with the rule
+  that a name which is a word names a thing to build, never letters to spell.
+  `Assistant.use_tool` keeps what was said (`FreshEyes.said`). Once a chat's
+  first design of a subject stands on a bare baseplate, `CommandSocket._call`
+  passes the answer through `FreshEyes.after_build`: the corner and front views
+  (`_pictures(2)`) and `check_opening` with the features numbered, then every
+  call but `check_reads` (`FreshEyes.check_definition`, always served, its
+  `CommandSocket.HINTS` row read-only) and a save is refused until it answers,
+  at most `MOST_REFUSED` times (`check_not_yet`). An answer without features,
+  or with one that does not read and no fix, is told to answer in full. When
+  no picture could be drawn (a long GPU queue on the bench), the next
+  submit_design or edit_model tries again, `MOST_TRIES` in all. Never for a
+  design that said nothing, a resubmit, or beside a model already standing.
+  The first save's fresh look lists the same features (`known_by_said`). The
+  log says `check reads: asked of {...}` and `check reads: answered (N
+  refused, K of M off): {...}`. `check_reads_probe` (in a window). Through the
+  relay: `realset.py run --via relay`; grep `godot_design.log` for `check reads`.
 - `designing with any provider on the person's key`: `src/ai/designer_loop.gd`
   (`DesignerLoop`), `src/ai/provider.gd` (the adapter's shape and the
   transcript), `src/ai/openai_chat.gd` (Chat Completions: every server that
@@ -3017,13 +3037,23 @@ python3 tools/minitest.py $PWD/tests/test_bench.py    # a turned file is its box
 env -u ANTHROPIC_API_KEY python3 tools/bench/realset.py face --arm A --date D --subjects S1,S2 --jobs 3    # on the GPU, each drawing through gpu; under heavy add --software
 python3 tools/bench/realset.py pair --label lev=A1+A2 --label base=B1+B2 --date D --subjects S1,S2 --into DIR --dry-run --per-order 1 --within   # canned verdicts: the tables, no judge
 env -u ANTHROPIC_API_KEY python3 tools/bench/realset.py pair --label lev=A1+A2 --label base=B1+B2 --date D --subjects ... --into DIR --per-order 2 --within --jobs 6 --out FILE.txt
+python3 tools/bench/realset.py kept --since "$(git merge-base pre261 HEAD)"   # the kept base: its designs a subject, and whether the designer changed since its commit (exit 1)
+env -u ANTHROPIC_API_KEY python3 tools/bench/realset.py pair --label lev=A1+A2+A3 --label base=kept --date D --subjects ... --into DIR --per-order 2 --jobs 6 --out FILE.txt
 ```
+
+The kept base (`tools/bench/kept_base.json`, design50): pre261's designer, four designs a
+subject of the 24, faced, designed once and reused by every lever after (`base=kept`).
+`kept --since REF` lists the commits from its commit to REF that touch the designer's
+paths; any at all and the base is designed again, and the record gets the new arms and
+commit. Proves it when `kept` says all 24 subjects have all four and `--since` the lever's
+branch point lists nothing.
 
 Proves it when `faced.json` says `by: look` and the faced front view shows the same end
 of the model as the set's front view (a telehandler's bucket or forks, a wolf's head),
 and when the same code on
 both labels gives a with-runs interval containing 0 (pair's table: run spread
-measured, floor on 24).
+measured, floor on 24) and names no subject whose own with-runs interval is below 0
+(design50: each subject's interval in the subject table, the ones below 0 under it).
 
 Proves it when: `calibrate` names the set on every dimension of every verdict;
 the dry run writes a record with two verdicts and a report; a real design's log

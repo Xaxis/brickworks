@@ -674,6 +674,7 @@ const HINTS := {
 	"job": ["Follow a long job", "look"],
 	"fresh_eyes": ["Say what it reads as", "look"],
 	"fresh_eyes_final": ["Say what it reads as now", "look"],
+	"check_reads": ["Say whether each feature reads", "look"],
 	# pointat (APP_UX8 #17): shows the others in a Build together session a
 	# part for 5 seconds; nothing of the model or a file changes.
 	"point_at": ["Point a part out to the others", "look"],
@@ -843,14 +844,19 @@ func _call(name: String, input: Dictionary, entry: ToolJobs.Entry = null, chat: 
 		who: String = CLAUDE, connection: String = "") -> Array:
 	if name == ToolJobs.TOOL:
 		return [await jobs.answer(input), true]
-	# The fresh look a new design's first save asked for, and the final look
-	# after the creative pass: answered first.
+	# The check a new design's first build asked for, the fresh look its
+	# first save asked for, and the final look after the creative pass:
+	# answered first.
 	if assistant != null:
+		if name == FreshEyes.CHECK_TOOL:
+			return [assistant.fresh_eyes().check_answered(input), true]
 		if name == FreshEyes.TOOL:
 			return [assistant.fresh_eyes().answered(input), true]
 		if name == FreshEyes.FINAL_TOOL:
 			return [assistant.fresh_eyes().final_answered(input), true]
-		var not_yet: String = assistant.fresh_eyes().not_yet(name)
+		var not_yet: String = assistant.fresh_eyes().check_not_yet(name)
+		if not_yet.is_empty():
+			not_yet = assistant.fresh_eyes().not_yet(name)
 		if not_yet.is_empty():
 			not_yet = assistant.fresh_eyes().final_not_yet(name)
 		if not not_yet.is_empty():
@@ -995,6 +1001,10 @@ func _run(name: String, input: Dictionary, work: Working.Job, chat: String = "",
 	# and one whose case swivels on single studs named at the check.
 	if name in ["attachment_points", "check_design", "edit_model", "submit_design"]:
 		answer = await _the_app_tools().motor_mount_said(name, answer, input)
+	# A subject's first design stands: its two first-seen views, to check
+	# each feature it was said to be known by (FreshEyes.after_build).
+	if name in FreshEyes.CHECKED_AFTER:
+		answer = await assistant.fresh_eyes().after_build(answer)
 	_outside(name, false)
 	_hand_and_view_back(held)
 	return answer
@@ -1308,7 +1318,7 @@ func _the_app_tools() -> AppTools:
 ## posing, undo, opening, the parts list, rendering, exporting.
 func _own_tools() -> Array:
 	return _socket_tools() + _the_app_tools().definitions() + [ToolJobs.definition(),
-		FreshEyes.definition(), FreshEyes.final_definition()]
+		FreshEyes.check_definition(), FreshEyes.definition(), FreshEyes.final_definition()]
 
 
 func _socket_tools() -> Array:
