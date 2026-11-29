@@ -2303,8 +2303,11 @@ func _drag(at: Vector2) -> void:
 		_aim(_aimed(at, p(RAMP)))
 		return
 	if _mouse:
-		# A mouse has no second finger: its left drag on nothing turns the view.
-		if not _turning_view and _travel > p(4.0):
+		# A mouse has no second finger: its left drag on nothing turns the
+		# view. On a part it waits for the slop that lifts the part: a slow
+		# mouse's first 4 to 10 points turned the view as well, and the view
+		# went on turning under the part carried (a held stack at 1280).
+		if _brick == 0 and not _turning_view and _travel > p(4.0):
 			_turning_view = true
 			counts["view_turns"] += 1
 			(app.get("_camera") as CadCamera).begin_drag(MOUSE_BUTTON_LEFT, _down, "turn")
