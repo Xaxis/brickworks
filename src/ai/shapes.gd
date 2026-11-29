@@ -6832,23 +6832,48 @@ class Plan extends RefCounted:
 	## stud brick and the 1 x 6 brick over it, stood over a plate the shape had
 	## nothing in, went 8 LDU down with the tile on its side studs, and its top
 	## plate showed. How many plates were laid.
+	##
+	## Only the plates next to a piece apart are looked at, in the rest and in
+	## what is filled: walked for every plate of every part, the 4,000 parts of
+	## a model at 48 studs took 200 ms a call for the few dozen plates a piece
+	## apart is next to (round twenty-nine).
 	func shim() -> int:
 		var found: Array = pieces()
 		if found.size() <= 1:
 			return 0
-		var filled: Dictionary = {}    ## Vector3i(x, plate, z) -> true
-		for one: Dictionary in made:
-			for p: Vector3i in plates_of(one):
-				filled[p] = true
+		var next_to: Dictionary = {}     ## a plate under a foot or over a stud of a piece apart -> true
+		for piece: Array in found.slice(1):
+			for n: int in piece:
+				var one: Dictionary = made[n]
+				var y: int = roundi(float(one["y"]))
+				for cell: Vector2i in one.get("_base", []):
+					next_to[Vector3i(cell.x, y - 1, cell.y)] = true
+				for cell: Vector2i in one.get("_studs", []):
+					next_to[Vector3i(cell.x, y + int(one.get("_h", 1)), cell.y)] = true
 		var on_studs: Dictionary = {}    ## a plate over a stud of the rest -> true
 		var under_feet: Dictionary = {}  ## a plate under a foot of the rest -> true
 		for n: int in found[0]:
 			var one: Dictionary = made[n]
 			var y: int = roundi(float(one["y"]))
 			for cell: Vector2i in one.get("_studs", []):
-				on_studs[Vector3i(cell.x, y + int(one.get("_h", 1)), cell.y)] = true
+				var key := Vector3i(cell.x, y + int(one.get("_h", 1)), cell.y)
+				if next_to.has(key):
+					on_studs[key] = true
 			for cell: Vector2i in one.get("_base", []):
-				under_feet[Vector3i(cell.x, y - 1, cell.y)] = true
+				var key := Vector3i(cell.x, y - 1, cell.y)
+				if next_to.has(key):
+					under_feet[key] = true
+		if on_studs.is_empty() and under_feet.is_empty():
+			return 0
+		var filled: Dictionary = {}    ## Vector3i(x, plate, z) -> true, of the plates in on_studs or under_feet
+		for one: Dictionary in made:
+			var y: int = roundi(float(one["y"]))
+			var h: int = int(one.get("_h", 1))
+			for cell: Vector2i in one.get("_covers", one.get("_cells", [])):
+				for v: int in h:
+					var key := Vector3i(cell.x, y + v, cell.y)
+					if on_studs.has(key) or under_feet.has(key):
+						filled[key] = true
 		var laid: int = 0
 		for piece: Array in found.slice(1):
 			var levels: Dictionary = {}    ## plate -> {cell: colour}
