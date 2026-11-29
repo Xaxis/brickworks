@@ -4032,6 +4032,70 @@ once), and count the paper samples on Best's car by `paper_pick`. If the fix's s
 it, keep the live state across the catcher's traces down (the reflected way and its weight)
 before anything else. Arm 2 is the look to keep.
 
+## 5aq. Round 40's look at pre261's time (photoreal41, GO)
+
+Round 40's Next: find where its 6% went and cut it at its cause, the look unmoved. The branch
+`photoreal41` carries round 40's arm 2 (`38d080004`) and record (`8939eb09b`), and the cut
+(`1bc14e757`).
+
+**Where the time went.** The card's own compile statistics can be had without the card: RADV's
+null device (`RADV_FORCE_FAMILY=navi22`, `RADV_DEBUG=shaderstats`, no shader cache) compiles the
+imported SPIR-V exactly as the RX 6700 XT does, matching round 40's on-card numbers to the byte
+(`rtstats.c`, a pipeline with the tracer's layout; `stats41.sh`). The photo version's raygen,
+which Best's car is traced with:
+
+| | spilled VGPRs | code bytes | scratch VMEM | static latency |
+| --- | --- | --- | --- | --- |
+| pre261 | 686 | 835,388 | 2,685 | 2,164,370 |
+| the double count's fix alone | 740 | 838,084 | 2,796 | 2,171,310 |
+| round 40 (arm 2) | 804 | 844,568 | 2,925 | 2,233,608 |
+| round 41 | 627 | 840,840 | 2,563 | 2,140,167 (0.989x) |
+
+The fix alone, timed the same way as round 40 (three same-moment pairs against pre261), took
+1.007x on the card (1.004..1.026). Paper samples are not where it went: on Best's car a tracer
+whose samples say what they did found 0.14% of all samples taking the mirrored paper (16,567
+pixels with any), against 6.0% whose eye path meets a clear face at all (`carcount41.gd`). The
+cost was register pressure. To weigh the sky a path escapes to, the fix kept the bounce's
+chance, the way it left by and the surface's facing alive round the whole bounce loop, and round
+40 added the paper's pick and kept the absorption of the clear part a path is inside as three
+floats. Live across every trace the catcher and `direct()` make, they spilled.
+
+**The cut.** Nothing is computed differently; it is computed where it is used.
+`lit_pdf` reads no random number and no path state, so the weight the sky gets after a bounce,
+`balance(pdf, lit_pdf(l, n))`, is worked out at the bounce and one float goes round the loop
+(`last_weight`, 1 while nothing has been bounced and after the floor's mirror), not the seven
+numbers. The clear part a path went in at is kept by its index, and its absorption read from
+it where the path crosses it. Two more were tried and dropped: folding the first hit's guide
+into `guided` at the first event (643 spilled with the others, worse than without, and it moves
+the page port's swaps) and keeping "inside" as the part's index (645).
+
+**The look did not move.** All ten shots at draw 21 are round 40's arm 2 byte for byte (close-ups
+and sets, `bytes.txt`), so round 40's judge pools and the studs' cream share stand as they are;
+the non-clear close-ups are pre261's byte for byte too.
+
+**Timed at the same moment** (`carpair41.sh`, round 40's method: one `gpu --brief` lease running
+both, the order turned each pair, an A/A of pre261 beside each), Best's car, 6 pairs:
+
+| | round 41 / pre261 | A/A, pre261 / pre261 |
+| --- | --- | --- |
+| card (the tracer's timestamps) | 1.002 (0.968..1.043) | 1.010 (0.983..1.082) |
+| own time (the main thread) | 0.978 (0.968..1.128) | 0.992 (0.927..1.039) |
+
+Round 40's arm 2 was 1.060 (1.022..1.085) the same way. Static latency 0.989x pre261 for the
+photo version, 1.005x for the plain one (1,361,368 against 1,354,811; 101 spilled against 114).
+
+**The browser's Best**, the page's tracer (`tracer_port.py --glsl`) on the card by photoreal37's
+`gpu32.py` on round 38's pack of trans_round_1x1, both in one `gpu` lease. The first compile, no
+shader cache, 3 pairs: 0.943x pre261 (0.941..0.993), the photo shader 127,804 bytes against
+122,819. A cold pair cannot time frames: whichever compiles first traces while the other is
+still compiling. So for the frames each pair first fills its own Mesa cache, then runs both
+again at once, compiling from the cache in a moment, 64 samples, 4 a pass: the median pass
+0.993x pre261 (0.989..0.997), 2 pairs (`coldpair41.sh`, `framepair41.sh`).
+
+**Next:** round 40's look at no cost on the card. What a register costs is now measured without
+the card in seconds (`stats41.sh` on an import of the shader alone), so a look's next round can
+see its spills before it is timed.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**

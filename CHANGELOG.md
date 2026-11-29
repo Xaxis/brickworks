@@ -351,6 +351,11 @@ whole cycle.
 
 ### Changed
 
+- **Clear parts at Best look as they do in a set's photograph.** In the
+  Product look on white or paper, a windscreen or a clear brick now
+  mirrors the backdrop it faces where the picture shows it, as a
+  photographed window does, and what stands behind a clear part is no
+  longer lit nearly twice. Best takes no longer than it did.
 - **Big models save without a stutter.** A model of a few hundred parts or
   more is no longer written in one go while you wait: the app takes a copy
   of it a sliver at a time and writes the file in the background, so
