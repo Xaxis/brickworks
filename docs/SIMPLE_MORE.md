@@ -43,10 +43,14 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
    and a tap on it says why: Full places it.
 2. **Every colour** (built, round 1). The colours end in a More dot. It opens every colour by its
    plain name, solid first. Tap one: in hand, painting what is chosen, first in the row from then on.
-3. **More like this.** A hold on a placed part opens its kind's sheet with that part lit and its
-   family beside it (the same brick in other lengths). Quiet way: a hold on a placed part.
-4. **Copy what stands on it.** Holding a part and dragging lifts it with everything standing on it;
-   Copy then copies the stack. Quiet way: the same hold, then a drag.
+3. **More like this** (built, round 2). A hold on a placed part opens its kind's sheet with that part
+   lit and its family beside it (the same brick in other lengths and widths, the same slope at other
+   angles). A tap swaps the placed part for the one tapped, where it stands, on its studs, in its
+   colour: one Undo. Where the new one does not fit there, the sheet says why. Quiet way: a hold on a
+   placed part.
+4. **Copy what stands on it** (built, round 2). Holding a part lifts it and everything standing on
+   it a little, lit; dragging then carries them all and lays them on studs, one Undo, all still
+   chosen, so Copy copies the stack. Quiet way: the same hold, then a drag.
 5. **A part on its side.** After a part is let go against a side face twice, Turn grows a second
    arrow for that part, "on its side", for parts made to be used so (brackets, headlights). Quiet
    way: a suggestion after a repeated act, once.
@@ -84,3 +88,43 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
 - Keys: "/" opens every part of the row shown, Shift+C every colour, each with its search in the
   keys' hands; arrows and Space or Enter choose; Escape shuts the sheet and only the sheet.
 - Proof: `src/dev/simplemore_probe.gd` (its header says how to run it at 390 and 1280).
+
+## Rungs 3 and 4, as built
+
+- **The hold.** A finger, or the mouse, held still on a placed part for 480 ms (`HOLD_MS`, the
+  sheet's own hold) has hold of it. It and what stands on it (Full's own rule, `Carry.riders`:
+  the parts held up through it alone) are lit and drawn lifted 6 LDU, and the phone gives a short
+  buzz. The line says what comes next: "Let go for more like it · drag to lift the stack" (or "to
+  move it" when nothing stands on it). A second finger, or a model opened, puts it all back as it was.
+- **Let go there:** the sheet of more like it (`SimpleLayer.open_like`, `SimpleMore.open_like`),
+  titled "More like this". The part comes first, lit; then its family, nearest first (a size that
+  differs from it in one way before two, then by how far, then most used); then the rest of its
+  kind. A family is the part's LDraw name with its size taken out, and a slope's angle, and the
+  words for what no one sees from outside ("with Centre Tube"): `SimpleMore.family_key`, made with
+  the sheet's order, a slice a frame. So Brick 1 x 2, 1 x 6 and 2 x 4 are one family; Slope 45 2 x 2,
+  33 3 x 2 and 65 2 x 2 x 2 another; Slope 45 2 x 2 Inverted a third.
+- **A tap swaps** (`SimpleLayer.more_swap`): Full's Replace (`Builder.replace_selection`), which lays
+  the new part where Replace does (its foot where the old one's was, its middle on its own studs),
+  keeps its colour, and is one Undo. Asked first, with the old part left out as if gone
+  (`_swap_why`), and refused with the words on the sheet's line where: there is no room (what is in
+  the way lit red), it would stand on nothing (a 1 x 2 for a 1 x 4 bridging two posts), it would
+  stand off the plate, or a part standing on the old one would be left in the air (a 1 x 2 for a
+  1 x 4 with a brick on its end). A part the web has not fetched yet is asked for and swapped in when
+  it comes, if the sheet still asks for it. Dragged out of this sheet, a part goes down as a new one,
+  as from every sheet.
+- **A drag from the hold** lifts the stack with Full's own lift (`EditVerbs.drag_start`, the chain
+  of what rests on it), so it lays on studs and is one Undo as any move is. Let go, the whole stack
+  is chosen, not only the part the finger held (a plain drag still chooses only that one), so Copy,
+  a colour, Turn and Delete act on the stack. A part Simple leaves as it is standing on it (on its
+  side from Full, in a sub-assembly, locked) is never carried: the hold offers no drag, and a drag
+  is refused with "A part on it is one Simple leaves as it is: Full moves them".
+- **Words that fit.** Simple's controls are made again when the language changes mid-session
+  (`NOTIFICATION_TRANSLATION_CHANGED`): each was sized by its English words, and German's Speichern
+  ran under Teilen. Save and Share show their words where both fit before Fit, then Share's picture
+  alone, then Save's (the word kept for a pointer and a reader). The tabs take the largest of 14, 13
+  and 12 points at which every tab's word fits whole, on one row or on two. The parts row shows as
+  many as fit a fingertip each before its More (three to six), the colours as many as fit, and Turn,
+  Copy and Delete stand a row above Undo and Redo where one row of them all is wider than the screen
+  (150% on a phone).
+- Proof: `src/dev/simplemore2_probe.gd` (its header says how to run it at 390 and 1280, and with
+  `--lang=`).

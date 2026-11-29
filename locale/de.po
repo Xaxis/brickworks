@@ -18566,3 +18566,42 @@ msgstr "Biegsame Teile werden in Voll verlegt"
 
 msgid "That part does not sit on studs: Full places it"
 msgstr "Dieses Teil sitzt nicht auf Noppen: Voll setzt es"
+
+msgid "More like this"
+msgstr "Ähnliche Teile"
+
+msgid "Tap one to swap it in"
+msgstr "Tippe eins an, um es einzutauschen"
+
+msgid "%d found: tap one to swap it in"
+msgstr "%d gefunden: tippe eins an, um es einzutauschen"
+
+msgid "Getting %s…"
+msgstr "%s wird geholt…"
+
+msgid "Swapped for %s"
+msgstr "Getauscht gegen %s"
+
+msgid "No room for %s there"
+msgstr "Dort ist kein Platz für %s"
+
+msgid "%s would stand off the plate there"
+msgstr "%s stünde dort neben der Grundplatte"
+
+msgid "%s would stand on nothing there"
+msgstr "%s stünde dort auf nichts"
+
+msgid "What stands on it would be left in the air"
+msgstr "Was darauf steht, hinge in der Luft"
+
+msgid "Let go for more like it · drag to lift the stack"
+msgstr "Loslassen für ähnliche Teile · ziehen, um den Stapel zu heben"
+
+msgid "Let go for more like it · drag to move it"
+msgstr "Loslassen für ähnliche Teile · ziehen, um ihn zu bewegen"
+
+msgid "A part on it is one Simple leaves as it is: Full moves them"
+msgstr "Darauf steht ein Teil, das Einfach lässt, wie es ist: Voll bewegt es"
+
+msgid "Let go for more like it"
+msgstr "Loslassen für ähnliche Teile"

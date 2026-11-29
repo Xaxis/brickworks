@@ -93,6 +93,13 @@ const BIG := 60.0
 const ACT := 56.0
 ## A tray this wide in points or more has its colours on one row.
 const ONE_ROW := 600.0
+## The tabs' words, in points: the largest that lets every tab's word fit
+## whole, on one row or two (simplemore2: Pendientes and Especiales were cut
+## at 390 in Spanish, every tab at 150%).
+const TAB_FONTS: Array[float] = [14.0, 13.0, 12.0]
+## The fewest parts a row shows before its More: at 150% on a phone the
+## six and the More were wider than the screen.
+const LEAST_TILES := 3
 ## How far a finger goes before its press is a drag, in points.
 const SLOP := 10.0
 ## A part within this of the finger, in points, is the one it takes.
@@ -115,6 +122,14 @@ const SAID_MS := 2600
 ## How long, at most, why an act was refused stays on the line when no act
 ## comes after it ([method _say_why]): the next act ends it sooner.
 const WHY_MS := 30000
+
+## A finger (or the mouse) held this long still on a placed part has hold
+## of it (docs/SIMPLE_MORE.md, rungs 3 and 4): let go, its sheet of more
+## like it opens; dragged, it lifts with what stands on it. As long as a
+## hold in the sheet of more.
+const HOLD_MS := SimpleMore.HOLD_MS
+## LDU a held part and what stands on it are drawn lifted, picked up.
+const HOLD_LIFT := 6.0
 
 ## How far over the finger the ghost is aimed, in points: a fingertip
 ## hides what is under it, so the brick rides above it. A part taken off the
@@ -147,6 +162,9 @@ var _save: Button
 var _share: Button
 var _pill: PanelContainer
 var _pill_words: Label
+## Turn, Copy and Delete stand a row over Undo and Redo, where one row of
+## them all is wider than the screen ([method _lay_out]).
+var _acts_raised: bool = false
 ## The sheet of every part of a kind, or every colour (SimpleMore), and the
 ## More at the end of the parts row and of the colours.
 var _more: SimpleMore
@@ -199,10 +217,39 @@ var _hinted: bool = false
 var _touches: Dictionary = {}
 ## Where each part a finger is moving stood when it was taken.
 var _moved_from: Dictionary = {}
+## When the finger on the model came down (ms), and the part it has hold
+## of once it was held still ([constant HOLD_MS]): 0 for none. What a drag
+## from the hold lifts (the part and what stands on it), and what was
+## chosen before it, put back if the hold comes to nothing.
+var _down_ms: int = 0
+var _hold: int = 0
+var _hold_stack: Array = []
+var _hold_was: Array = []
+## The move under way began from a hold: what it carried is chosen after.
+var _hold_moving: bool = false
+## The hold's lift was refused (a part on it Simple leaves as it is): the
+## finger moves nothing until it is lifted. Such a part stands on the part
+## held ([member _hold_alone]): no drag is offered.
+var _lift_refused: bool = false
+var _hold_alone: bool = false
+## The placed part the open sheet of more like it swaps, 0 for none.
+var _like: int = 0
+## A part asked for to swap in that the library is still fetching.
+var _swap_waits: String = ""
+## The language the controls were made in: made again in another.
+var _built_in: String = ""
+## How many of a row's parts its tiles show before its More (as many as
+## fit a fingertip each, three to six).
+var _tile_count: int = 6
+var _rebuild_queued: bool = false
 
-# A seat being drawn: brick id -> where it stands.
+# A seat being drawn: brick id -> where it stands; how far over it it
+# begins, LDU. A hold draws what it would lift picked up ([member
+# _hold_drawn]) until it is let go of.
 var _seating: Dictionary = {}
 var _seat_from: int = 0
+var _seat_ldu: float = SEAT_LDU
+var _hold_drawn: bool = false
 
 var _said: String = ""
 var _said_until: int = 0
@@ -255,7 +302,8 @@ var last_drop: Dictionary = {}
 ## How many of each act there were.
 var counts: Dictionary = {"put": 0, "moved": 0, "refused": 0, "cancelled": 0, "tapped": 0, "hints": 0,
 	"selected": 0, "turned": 0, "copied": 0, "deleted": 0, "binned": 0, "painted": 0, "left_alone": 0,
-	"view_turns": 0, "more_opened": 0, "from_more": 0}
+	"view_turns": 0, "more_opened": 0, "from_more": 0, "held": 0, "like_opened": 0, "swapped": 0,
+	"swap_refused": 0, "stack_lifted": 0, "lift_refused": 0}
 
 
 func _ready() -> void:
@@ -278,7 +326,15 @@ func _ready() -> void:
 	_more.thumbnails = app.get("_thumbnails")
 	add_child(_more)
 	_more.build(_k)
-	_more.visibility_changed.connect(_dress_more)
+	_more.visibility_changed.connect(func() -> void:
+		_dress_more()
+		# Shut, the sheet of more like a part swaps nothing more.
+		if not _more.is_open():
+			_like = 0
+			_swap_waits = "")
+	var library: PartLibrary = app.get("_library")
+	if library != null:
+		library.fetched.connect(_part_came)
 	get_viewport().size_changed.connect(_rebuild, CONNECT_DEFERRED)
 	_paint_swatches()
 	var camera: CadCamera = app.get("_camera")
@@ -324,6 +380,7 @@ func p(points: float) -> float:
 
 
 func _rebuild() -> void:
+	_rebuild_queued = false
 	for child: Node in get_children():
 		if child == notices_slot or child == _more:
 			continue
@@ -335,28 +392,52 @@ func _rebuild() -> void:
 	_swatches.clear()
 	_drawn_in.clear()
 	var was: float = _k
+	var language: String = _built_in
 	_build()
 	_paint_swatches()
 	if _more != null:
 		# Over everything Simple draws over the model.
 		move_child(_more, -1)
-		if was != _k:
+		if was != _k or language != _built_in:
 			_more.build(_k)
 		else:
 			_more.lay_out()
 		_dress_more()
 
 
+## Another language chosen mid-session (Language.apply): every control made
+## again in its words. Each was sized and placed by its English words at the
+## start, and a change of language changes no size: German's Speichern ran
+## under Teilen at the top left, and the tabs kept English widths.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _foot != null and not _rebuild_queued \
+			and TranslationServer.get_locale() != _built_in:
+		_rebuild_queued = true
+		_rebuild.call_deferred()
+
+
 func _build() -> void:
 	_k = Phone.per_point(get_viewport())
+	_built_in = TranslationServer.get_locale()
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var across: float = room.x / maxf(_k, 0.001)
+	# The tray's room inside its margins, in points: at 150% a 390 phone is
+	# 260 points across, and the six parts with their More (352), the seven
+	# colours of a row (308) and the five tabs were wider than the screen.
+	var inner: float = across - 2.0 * MARGIN
 	_row_colours = colour_row()
-	_row = row_parts(_group)
-	# The colours and their More: one row wide, two on a phone.
-	var cells: int = _row_colours.size() + 1
-	var per_row: int = cells if across >= ONE_ROW else ceili(cells / 2.0)
-	var colour_rows: int = ceili(cells / float(per_row))
+	# The colours and their More: one row wide, two on a phone, and as many
+	# as fit a fingertip each; the rest are in More's sheet.
+	var colour_rows: int = 1 if across >= ONE_ROW else 2
+	var per_row: int = mini(ceili((_row_colours.size() + 1) / float(colour_rows)), maxi(2, floori(inner / SWATCH)))
+	if per_row * colour_rows < _row_colours.size() + 1:
+		_row_colours = _row_colours.slice(0, per_row * colour_rows - 1)
+	colour_rows = ceili((_row_colours.size() + 1) / float(per_row))
+	# The parts: as many as fit before the More, a fingertip each.
+	_tile_count = clampi(floori((inner - 48.0) / (Phone.TARGET + GAP)), LEAST_TILES, 6)
+	_row = row_parts(_group).slice(0, _tile_count)
+	var tab_lay: Vector2 = _tab_fit(inner)
+	var tab_rows: int = ceili(GROUPS.size() / tab_lay.y)
 
 	_foot = PanelContainer.new()
 	_foot.name = "simple_foot"
@@ -370,7 +451,8 @@ func _build() -> void:
 	face.content_margin_top = p(GAP)
 	face.content_margin_bottom = p(MARGIN)
 	_foot.add_theme_stylebox_override("panel", face)
-	_tray_tall = GAP + colour_rows * SWATCH_ROW + GAP + TAB + GAP + TILE + MARGIN + 3.0 * GAP
+	_tray_tall = GAP + colour_rows * SWATCH_ROW + GAP + tab_rows * TAB + (tab_rows - 1) * GAP + GAP + TILE \
+		+ MARGIN + 3.0 * GAP
 	_foot.anchor_left = 0.0
 	_foot.anchor_right = 1.0
 	_foot.anchor_top = 1.0
@@ -422,12 +504,17 @@ func _build() -> void:
 	_more_colours.pressed.connect(open_more.bind(SimpleMore.COLOUR_SHEET))
 	more_cell.add_child(_more_colours)
 
-	# The groups, a tab each.
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", ceili(p(GAP)))
-	column.add_child(tabs)
+	# The groups, a tab each, on as many rows as their words need whole.
+	var tab_column := VBoxContainer.new()
+	tab_column.add_theme_constant_override("separation", ceili(p(GAP)))
+	column.add_child(tab_column)
+	var tabs: HBoxContainer = null
 	var group := ButtonGroup.new()
 	for n: int in GROUPS.size():
+		if n % int(tab_lay.y) == 0:
+			tabs = HBoxContainer.new()
+			tabs.add_theme_constant_override("separation", ceili(p(GAP)))
+			tab_column.add_child(tabs)
 		var tab := Button.new()
 		tab.name = "simple_group_%s" % str(GROUPS[n][0]).to_lower()
 		tab.text = str(GROUPS[n][0])
@@ -439,7 +526,7 @@ func _build() -> void:
 		tab.custom_minimum_size = Vector2(0.0, p(TAB))
 		tab.clip_text = true
 		tab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		tab.add_theme_font_size_override("font_size", roundi(p(14.0)))
+		tab.add_theme_font_size_override("font_size", roundi(p(tab_lay.x)))
 		_dress_tab(tab)
 		tab.pressed.connect(_on_group.bind(n))
 		tabs.add_child(tab)
@@ -479,7 +566,9 @@ func _build() -> void:
 	_more_parts.custom_minimum_size = Vector2(p(48), p(TILE))
 	_more_parts.accessibility_name = SimpleMore.title_of(_group)
 	_more_parts.tooltip_text = _more_parts.accessibility_name
-	_more_parts.text = atr("More")
+	# Drawn in the language shown, as every button's own words are: set as
+	# atr's German it stayed Mehr in English.
+	_more_parts.text = "More"
 	_more_parts.icon = Icons.icon_for(Toolbar.TOOLS + "grid.svg", p(20), Icons.density(self))
 	_more_parts.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_more_parts.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
@@ -547,6 +636,27 @@ func _build() -> void:
 	_lay_out()
 
 
+## How the tabs fit [param inner] points: (their words' size in points, how
+## many a row). The largest of [constant TAB_FONTS] at which every tab's word,
+## in the language shown, fits whole in its share of one row; or of two rows,
+## when no size does. Each tab's share is the same: the row's, less its gaps.
+func _tab_fit(inner: float) -> Vector2:
+	var font: Font = get_theme_font("font", "Button")
+	var count: int = GROUPS.size()
+	for rows: int in [1, 2]:
+		var per_row: int = ceili(count / float(rows))
+		var share: float = (inner - GAP * (per_row - 1)) / per_row
+		for size: float in TAB_FONTS:
+			var widest: float = 0.0
+			for group: Array in GROUPS:
+				widest = maxf(widest, font.get_string_size(atr(str(group[0])), HORIZONTAL_ALIGNMENT_LEFT, -1,
+					roundi(p(size))).x / maxf(_k, 0.001))
+			# Its face's margins (4 a side) and a point of slack.
+			if widest + 10.0 <= share:
+				return Vector2(size, per_row)
+	return Vector2(TAB_FONTS[-1], ceili(count / 2.0))
+
+
 ## A round button over the model, [param size] points across, its icon
 ## the toolbar's, its name for the page simple_[param what].
 func _round(what: String, said: String, icon: String, size: float, ground: Color = Color(0, 0, 0, 0)) -> Button:
@@ -581,6 +691,7 @@ func _round(what: String, said: String, icon: String, size: float, ground: Color
 func _worded(what: String, said: String, icon: String) -> Button:
 	var button: Button = _round(what, said, icon, 48.0)
 	button.text = said
+	button.set_meta("word", said)
 	button.tooltip_text = ""
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.add_theme_font_size_override("font_size", ceili(p(15)))
@@ -621,6 +732,12 @@ func _lay_out() -> void:
 		_undo.position = Vector2(p(MARGIN + 4.0), y)
 		_redo.position = Vector2(p(MARGIN + 4.0) + p(BIG) + p(MARGIN), y)
 	var act_y: float = foot - p(MARGIN + 4.0) - p(ACT) - (p(BIG) - p(ACT)) * 0.5
+	# Turn, Copy and Delete a row up where they would meet Redo: at 150% a
+	# 390 phone is 260 points across, and the two rows were 336.
+	var acts_from: float = room.x - p(MARGIN + 4.0) - 3.0 * p(ACT) - 2.0 * p(MARGIN)
+	_acts_raised = room.x / maxf(_k, 0.001) < ONE_ROW and _redo.position.x + p(BIG) + p(MARGIN) > acts_from
+	if _acts_raised:
+		act_y = y - p(MARGIN) - p(ACT)
 	var right: float = room.x - p(MARGIN + 4.0)
 	for button: Button in [_delete, _copy, _turn]:
 		right -= p(ACT)
@@ -628,12 +745,34 @@ func _lay_out() -> void:
 		right -= p(MARGIN)
 	_bin.position = Vector2(room.x - p(MARGIN + 4.0) - p(BIG + 12.0), foot - p(MARGIN + 4.0) - p(BIG + 12.0))
 	_fit.position = Vector2(room.x - p(12.0) - p(48.0), top + notices_slot.size.y + p(12.0))
-	_save.size = _save.get_combined_minimum_size()
-	_share.size = _share.get_combined_minimum_size()
+	# Save and Share with their words where both fit before Fit, in the
+	# language shown; Share's picture alone where they do not, then Save's too.
+	var words_room: float = _fit.position.x - p(12.0) - p(MARGIN)
+	for shown: int in [2, 1, 0]:
+		_worded_words(_save, shown >= 1)
+		_worded_words(_share, shown >= 2)
+		if _save.size.x + p(MARGIN) + _share.size.x <= words_room:
+			break
 	_save.position = Vector2(p(12.0), _fit.position.y)
 	_share.position = Vector2(_save.position.x + _save.size.x + p(MARGIN), _fit.position.y)
 	if _more != null and _more.is_open():
 		_more.lay_out()
+
+
+## [param button] (Save, Share) with its word, or its picture alone and its
+## word said only to a reader and a pointer, sized to what it shows.
+func _worded_words(button: Button, with_words: bool) -> void:
+	var word: String = str(button.get_meta("word", ""))
+	button.text = word if with_words else ""
+	button.tooltip_text = "" if with_words else word
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if with_words else HORIZONTAL_ALIGNMENT_CENTER
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var face: StyleBoxFlat = button.get_theme_stylebox(state) as StyleBoxFlat
+		if face != null:
+			face.content_margin_left = p(12) if with_words else p(4)
+			face.content_margin_right = p(16) if with_words else p(4)
+	button.size = Vector2.ZERO
+	button.size = button.get_combined_minimum_size()
 
 
 ## Where the header ends, in the window's units: the phone's top bar, or the
@@ -987,6 +1126,8 @@ func reset(frame_too: bool = false) -> void:
 		(app.get("_camera") as CadCamera).end_drag(MOUSE_BUTTON_LEFT)
 	var own_hand: bool = not _chosen.is_empty() or _tray_dragging
 	var ghost: bool = _ghost_shown or _ghost_drag
+	_let_go_of_hold(true)
+	_hold_moving = false
 	_moving = false
 	_moving_brick = 0
 	_turning_view = false
@@ -1031,7 +1172,7 @@ func reset(frame_too: bool = false) -> void:
 ## before Full's ladder (Main).
 func has_moment() -> bool:
 	return not _chosen.is_empty() or _tray_dragging or _ghost_shown or _ghost_drag or _moving \
-		or _turning_view or (_more != null and _more.is_open())
+		or _turning_view or _hold != 0 or (_more != null and _more.is_open())
 
 
 ## A model with nothing on it yet and nothing done to it is a new sketch:
@@ -1899,6 +2040,11 @@ func hint() -> String:
 		return _said
 	var builder: Builder = app.get("_builder")
 	var finger: bool = Phone.on()
+	if _hold != 0 and not _moving:
+		if _hold_alone:
+			return atr("Let go for more like it")
+		return atr("Let go for more like it · drag to lift the stack") if _hold_stack.size() > 1 \
+			else atr("Let go for more like it · drag to move it")
 	if _moving:
 		return atr("Let go to put it down · over the bin to delete it")
 	if _tray_dragging or (_ghost_drag and _travel > p(SLOP)):
@@ -1962,7 +2108,8 @@ func _lay_pill() -> void:
 	if _pill.size != size_now:
 		_pill.size = size_now
 	var at := Vector2((room.x - size_now.x) * 0.5,
-		room.y - p(_tray_tall) - p(MARGIN + 4.0) - p(BIG) - p(8.0) - size_now.y)
+		room.y - p(_tray_tall) - p(MARGIN + 4.0) - p(BIG) - p(8.0) - size_now.y
+		- (p(ACT + MARGIN) if _acts_raised else 0.0))
 	if _pill.position != at:
 		_pill.position = at
 	# Under a sheet of more, which has its own line, none.
@@ -2071,6 +2218,10 @@ func _press(at: Vector2, index: int) -> void:
 	_others = 0
 	_turning_view = false
 	_left_one = 0
+	_let_go_of_hold(true)
+	_hold_moving = false
+	_lift_refused = false
+	_down_ms = Time.get_ticks_msec()
 	_brick = _brick_near(at)
 	# Down on the ghost a tap showed: the finger's to carry, not a brick's.
 	_ghost_drag = index != -2 and _on_ghost(at)
@@ -2088,6 +2239,7 @@ func _press(at: Vector2, index: int) -> void:
 func _second_finger() -> void:
 	_others += 1
 	_brick = 0
+	_let_go_of_hold(true)
 	if _ghost_drag:
 		# The shown ghost carried: put back, as a second finger puts back
 		# what the first had.
@@ -2098,6 +2250,7 @@ func _second_finger() -> void:
 		last_drop = {"put": [], "from": "tap", "why": "a second finger"}
 	if _moving:
 		_moving = false
+		_hold_moving = false
 		var verbs: EditVerbs = app.get("_verbs")
 		verbs.put_away()
 		counts["cancelled"] += 1
@@ -2116,11 +2269,14 @@ func _drag(at: Vector2) -> void:
 		if _travel > p(SLOP):
 			_aim(_aimed(_ghost_from + (at - _down), _travel))
 		return
-	if not _moving and _brick != 0 and _travel > p(SLOP):
+	if not _moving and _brick != 0 and _travel > p(SLOP) and not _lift_refused:
 		_start_move()
 	if _moving:
 		_aim(_aimed(at, _travel))
 		_bin_lit(at)
+		return
+	if _lift_refused:
+		# Refused, and said why: the finger moves nothing else, the view too.
 		return
 	if builder.is_carrying():
 		_aim(_aimed(at, p(RAMP)))
@@ -2149,6 +2305,10 @@ func _start_move() -> void:
 	var world: BrickWorld = app.get("_world")
 	var store: ModelStore = app.get("_store")
 	_unchoose()
+	var held: bool = _hold == _brick and _brick != 0
+	# Held still first: the part and everything standing on it, as a hand
+	# lifts them, one lift (EditVerbs.drag_start's, Full's own), chosen after.
+	_let_go_of_hold(false)
 	_pick([_brick])
 	var found: Dictionary = Carry.riders(world, builder.lattice, builder.selection.keys(), store.scenery,
 		builder.takes, builder.locked)
@@ -2156,6 +2316,16 @@ func _start_move() -> void:
 	for rider: Variant in found["riders"]:
 		if not left_alone(int(rider)).is_empty():
 			alone = true
+	if held and alone:
+		# A part Simple leaves as it is (on its side from Full, locked, in a
+		# sub-assembly) stands on it: lifted, it would come apart from the
+		# stack or be moved by Simple. Nothing moves, and why is said.
+		counts["lift_refused"] += 1
+		last_drop = {"put": [], "from": "hold", "why": "a part on it Simple leaves as it is"}
+		_say_why(atr("A part on it is one Simple leaves as it is: Full moves them"))
+		_lift_refused = true
+		return
+	_hold_moving = held
 	# What the finger carries, read before the lift: once lifted it is in
 	# hand, and the selection no longer names it (a drag into the bin
 	# deleted nothing).
@@ -2172,6 +2342,9 @@ func _start_move() -> void:
 	if not _moving:
 		_moved_from.clear()
 		_brick = 0
+		_hold_moving = false
+	elif _hold_moving:
+		counts["stack_lifted"] += 1
 
 
 func _bin_lit(at: Vector2) -> void:
@@ -2204,6 +2377,14 @@ func _release(at: Vector2) -> void:
 		_end_move(at)
 		return
 	var tap: bool = _travel <= p(SLOP)
+	if _hold != 0:
+		# Held still and let go: its sheet of more like it, the part lit and
+		# its family beside it; what it lifted put down again.
+		var held: int = _hold
+		_let_go_of_hold(false, true)
+		if tap:
+			open_like(held)
+		return
 	if ghost_drag and not tap:
 		# The shown ghost carried by the finger: down where it is let go, as
 		# one out of the tray.
@@ -2292,6 +2473,8 @@ func _end_move(at: Vector2) -> void:
 	var ids: Array = _moved_from.keys()
 	var finger_brick: int = _moving_brick
 	_moving_brick = 0
+	var from_hold: bool = _hold_moving
+	_hold_moving = false
 	# Over the bin: put back and taken off, one step to undo.
 	if _bin.get_global_rect().grow(p(8.0)).has_point(at):
 		builder.cancel_carry()
@@ -2337,8 +2520,9 @@ func _end_move(at: Vector2) -> void:
 		_say_why(atr("No room there"))
 	_moved_from.clear()
 	_put_hand_away()
-	# The brick the finger moved is what is chosen, not what rode on it (S6).
-	_pick([finger_brick])
+	# The brick the finger moved is what is chosen, not what rode on it (S6);
+	# lifted from a hold, the stack it carried, for Copy to copy it whole.
+	_pick(moved if from_hold and not moved.is_empty() else [finger_brick])
 
 
 ## The part under [param at] Simple can edit, or the nearest within a
@@ -2359,16 +2543,104 @@ func _brick_near(at: Vector2) -> int:
 	return 0
 
 
+# -- a hold on a placed part (rungs 3 and 4) --------------------------------------------
+
+
+## Whether the finger (or the mouse) on the model has held still on a part
+## long enough to have hold of it: down on a part Simple may act on, no
+## copy in hand, no second finger, not yet moved past a tap. Nor with a part
+## chosen on the tray: there a tap puts one down (a ghost, a click), and a
+## slow one is still that tap, never a sheet that drops the choice.
+func _holding_now() -> bool:
+	if _hold != 0 or _brick == 0 or _moving or _turning_view or _others > 0 or _lift_refused:
+		return false
+	if _finger == -1 and not _mouse:
+		return false
+	var builder: Builder = app.get("_builder")
+	if builder == null or builder.is_carrying() or _ghost_drag or not _held().is_empty():
+		return false
+	return _travel <= p(SLOP) and Time.get_ticks_msec() - _down_ms >= HOLD_MS
+
+
+## The part under the finger held: it and what stands on it (Carry.riders,
+## what a hand lifting it lifts: held through it alone) lit, and drawn picked
+## up a little, so the person sees what a drag will lift. Let go there, its
+## sheet of more like it opens ([method open_like]); dragged, they all lift.
+func _take_hold() -> void:
+	var builder: Builder = app.get("_builder")
+	var world: BrickWorld = app.get("_world")
+	var store: ModelStore = app.get("_store")
+	if world.get_brick(_brick) == null:
+		return
+	_hold = _brick
+	_hold_was = builder.selection.keys()
+	var found: Dictionary = Carry.riders(world, builder.lattice, [_hold], store.scenery, builder.takes,
+		builder.locked)
+	_hold_stack = [_hold]
+	_hold_alone = false
+	for rider: Variant in found["riders"]:
+		if left_alone(int(rider)).is_empty():
+			_hold_stack.append(int(rider))
+		else:
+			# A part Simple leaves as it is stands on it: a drag lifts
+			# nothing ([method _start_move] says why), so none is offered.
+			_hold_alone = true
+	_pick(_hold_stack)
+	counts["held"] += 1
+	if world.drawn_ids().is_empty() or not _seating.is_empty():
+		_seating.clear()
+		var drawn: Dictionary = {}
+		for id: int in _hold_stack:
+			var at: Transform3D = world.get_brick(id).transform
+			drawn[id] = Transform3D(at.basis, at.origin + Vector3.UP * HOLD_LIFT)
+		world.set_drawn(drawn)
+		_hold_drawn = true
+	if Phone.on():
+		Input.vibrate_handheld(20)
+
+
+## The hold ended: with [param put_back], the selection as it was before it
+## (a second finger, Escape, a switch); with [param seat], what it drew
+## picked up comes down onto its studs, else it is drawn where it stands at
+## once (a drag lifting it for real).
+func _let_go_of_hold(put_back: bool, seat: bool = false) -> void:
+	if _hold == 0:
+		return
+	var stack: Array = _hold_stack
+	var was: Array = _hold_was
+	_hold = 0
+	_hold_stack = []
+	_hold_was = []
+	if _hold_drawn:
+		var world: BrickWorld = app.get("_world")
+		if seat:
+			_seat(stack, HOLD_LIFT)
+		else:
+			_hold_drawn = false
+			_seating.clear()
+			if world != null:
+				world.set_drawn({})
+	if put_back:
+		_pick(was)
+
+
+## What the hold lifts, for a check: the part and what stands on it.
+func hold_stack() -> Array:
+	return _hold_stack.duplicate()
+
+
 # -- the seat ----------------------------------------------------------------------
 
 
 ## The parts just put down drawn coming the last few LDU onto their studs.
 ## Only their picture moves (BrickWorld.set_drawn): the model has them
 ## where they stand from the moment they are down.
-func _seat(ids: Array) -> void:
+func _seat(ids: Array, from_ldu: float = SEAT_LDU) -> void:
 	var world: BrickWorld = app.get("_world")
-	if world == null or not world.drawn_ids().is_empty() and _seating.is_empty():
+	if world == null or not world.drawn_ids().is_empty() and _seating.is_empty() and not _hold_drawn:
 		return
+	_hold_drawn = false
+	_seat_ldu = from_ldu
 	_seating.clear()
 	for id: Variant in ids:
 		var brick: BrickWorld.Brick = world.get_brick(int(id))
@@ -2388,7 +2660,7 @@ func _seat_frame() -> void:
 		_seating.clear()
 		world.set_drawn({})
 		return
-	var above: float = SEAT_LDU * pow(1.0 - t, 3.0)
+	var above: float = _seat_ldu * pow(1.0 - t, 3.0)
 	var drawn: Dictionary = {}
 	for id: int in _seating:
 		if world.get_brick(id) == null:
@@ -2401,8 +2673,11 @@ func _seat_frame() -> void:
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	if _holding_now():
+		_take_hold()
 	_picture_tiles()
-	_seat_frame()
+	if not _hold_drawn:
+		_seat_frame()
 	_lay_pill()
 	var shell: Shell = app.get("_shell")
 	var builder: Builder = app.get("_builder")
@@ -2483,7 +2758,7 @@ func controls_by_name() -> Dictionary:
 ## pressed first if it is not the one showing.
 func tile_of(part: String) -> Control:
 	for n: int in GROUPS.size():
-		if row_parts(n).has(part) and n != _group:
+		if row_parts(n).slice(0, _tile_count).has(part) and n != _group:
 			_on_group(n)
 	for tile: Control in _tiles:
 		if str(tile.get_meta("part")) == part:
@@ -2655,6 +2930,177 @@ func more_colour(code: int) -> void:
 	_on_swatch(code)
 	if not _row_colours.has(code) or _row_colours[0] != code:
 		_rebuild()
+
+
+## Rung 3: the sheet of [param brick_id]'s kind with it lit and its family
+## beside it (the same brick in other lengths and widths, the same slope at
+## other angles: SimpleMore.family_of), each pictured in its colour. A tap
+## on one swaps the placed part for it ([method more_swap]). What it is
+## swapped for is the placed part's, chosen alone.
+func open_like(brick_id: int) -> void:
+	var world: BrickWorld = app.get("_world")
+	var brick: BrickWorld.Brick = world.get_brick(brick_id) if world != null else null
+	if brick == null or _more == null or not left_alone(brick_id).is_empty():
+		return
+	_pick([brick_id])
+	_colour_of(brick_id)
+	var group: int = _group_of(brick.part_id)
+	if group != _group:
+		_group = group
+		_rebuild()
+	_like = brick_id
+	_swap_waits = ""
+	counts["like_opened"] += 1
+	_more.open_like(brick.part_id, brick.color_code)
+	_dress_more()
+
+
+## The open sheet of more like a placed part, for its part selected: what a
+## check, a docs picture or a key asks for (a hold is a finger's or the
+## mouse's). False with no one part chosen.
+func like_selected() -> bool:
+	var ids: Array = acts_on()
+	if ids.size() != 1:
+		return false
+	open_like(int(ids[0]))
+	return _like != 0
+
+
+## The placed part the sheet of more like it swaps, 0 for none.
+func like_of() -> int:
+	return _like if _more != null and _more.is_open() else 0
+
+
+## A part tapped in the sheet of more like a placed part: the placed part
+## swapped for it where it stands, on its studs, in its colour (Builder.
+## replace_selection, Full's Replace), one step to undo; it then joins its
+## row first, the sheet shut and the new part chosen. Or refused, with why,
+## where it does not fit there: no room (what is in the way lit), standing
+## on nothing, or leaving what stands on it in the air. Returns why, "" when
+## swapped (or nothing to swap: the same part).
+func more_swap(part: String) -> String:
+	var world: BrickWorld = app.get("_world")
+	var builder: Builder = app.get("_builder")
+	var library: PartLibrary = app.get("_library")
+	var brick: BrickWorld.Brick = world.get_brick(_like) if _like != 0 else null
+	if brick == null or not left_alone(_like).is_empty():
+		_more.close()
+		return ""
+	if part == brick.part_id:
+		_more.close()
+		_pick([brick.id])
+		return ""
+	var why: String = refuses(part)
+	if why.is_empty() and library.mesh_for(part) == null:
+		# On the web most parts are a request away: asked for, and swapped
+		# in when it comes if the sheet still asks for it (_part_came).
+		library.request_mesh(part, true)
+		_swap_waits = part
+		return atr("Getting %s…") % _part_name(part)
+	_swap_waits = ""
+	if why.is_empty():
+		why = _swap_why(brick, part)
+	if not why.is_empty():
+		counts["swap_refused"] += 1
+		last_drop = {"put": [], "from": "like", "why": why}
+		_say_why(why)
+		return why
+	_pick([brick.id])
+	var done: Vector2i = builder.replace_selection(part)
+	if done.x == 0:
+		counts["swap_refused"] += 1
+		why = atr("No room for %s there") % _part_name(part)
+		_say_why(why)
+		return why
+	counts["swapped"] += 1
+	SimpleTray.used_part(part)
+	PartShelf.used(part)
+	_more.close()
+	var put: Array = builder.selection.keys()
+	last_drop = {"put": put, "from": "like"}
+	_pick(put)
+	_edited()
+	_seat(put)
+	_say(atr("Swapped for %s") % _part_name(part))
+	var group: int = _group_of(part)
+	if group != _group or not _row.has(part):
+		_group = group
+		_rebuild()
+	return ""
+
+
+## A part the sheet asked for came: swapped in, as its tap asked.
+func _part_came(part: String) -> void:
+	if part != _swap_waits or like_of() == 0:
+		return
+	var why: String = more_swap(part)
+	if not why.is_empty() and _more.is_open():
+		_more.say(why)
+
+
+## Why [param part] cannot stand where [param brick] stands, swapped for it
+## (where Builder.swap_place lays it: on the studs its own way, its foot
+## where the old one's was), or "": no room there, nothing under it to stand
+## on (a 1 x 2 for a 1 x 4 bridging two posts), or a part standing on the
+## old one left with nothing under it (a 1 x 2 for a 1 x 4 with a brick on
+## its end). Asked with the old part left out, as if gone; changes nothing.
+func _swap_why(brick: BrickWorld.Brick, part: String) -> String:
+	var builder: Builder = app.get("_builder")
+	var verbs: EditVerbs = app.get("_verbs")
+	var lattice: BrickLattice = builder.lattice
+	var into: Lbm.PartMesh = builder.library.mesh_for(part)
+	var at: Transform3D = builder.swap_place(brick, part, into)
+	var cover: PackedInt32Array = builder.boxes_for(into, at)
+	var named: String = _part_name(part)
+	if not builder.has_room_swapped(brick, part, at, cover):
+		verbs.call("_flash", lattice.blockers_boxes(cover, brick.id))
+		return atr("No room for %s there") % named
+	var box: AABB = at * into.bounds
+	if box.position.y <= float(Builder.GROUND_CELL * BrickLattice.CELL) + ON_GROUND:
+		var ground: Rect2 = _ground_rect()
+		if ground.size == Vector2.ZERO or not ground.grow(0.5).has_point(Vector2(box.get_center().x,
+				box.get_center().z)):
+			return atr("%s would stand off the plate there") % named
+	elif lattice.rise_onto(cover, Builder.GROUND_CELL, 0, 0, {brick.id: true}) < -STUD_STOP_CELLS:
+		return atr("%s would stand on nothing there") % named
+	var left: PackedInt64Array = _left_in_the_air(brick, cover)
+	if not left.is_empty():
+		verbs.call("_flash", left)
+		return atr("What stands on it would be left in the air")
+	return ""
+
+
+## The parts standing on [param brick] that nothing would hold up with it
+## gone and [param cover] (the part swapped in) where it was: each one's
+## foot over neither another part nor the new one.
+func _left_in_the_air(brick: BrickWorld.Brick, cover: PackedInt32Array) -> PackedInt64Array:
+	var builder: Builder = app.get("_builder")
+	var store: ModelStore = app.get("_store")
+	var lattice: BrickLattice = builder.lattice
+	var left := PackedInt64Array()
+	for above: int in lattice.blockers_boxes(Carry._slab(lattice.boxes_of(brick.id), true), brick.id):
+		if store.scenery.has(above):
+			continue
+		var foot: PackedInt32Array = Carry._slab(lattice.boxes_of(above), false)
+		var held: bool = false
+		for under: int in lattice.blockers_boxes(foot, above):
+			if under != brick.id:
+				held = true
+				break
+		if not held and not _boxes_meet(foot, cover):
+			left.append(above)
+	return left
+
+
+## Whether any box of [param a] meets any of [param b] (cells, as the
+## lattice packs them: six to a box, low corner then high).
+static func _boxes_meet(a: PackedInt32Array, b: PackedInt32Array) -> bool:
+	for n: int in range(0, a.size(), 6):
+		for m: int in range(0, b.size(), 6):
+			if a[n] < b[m + 3] and b[m] < a[n + 3] and a[n + 1] < b[m + 4] and b[m + 1] < a[n + 4] \
+					and a[n + 2] < b[m + 5] and b[m + 2] < a[n + 5]:
+				return true
+	return false
 
 
 func _group_of(part: String) -> int:

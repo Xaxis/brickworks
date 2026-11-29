@@ -15,6 +15,14 @@ whole cycle.
 
 ### Added
 
+- **Hold a part in Simple: more like it, or the whole stack.** Hold a
+  finger (or the mouse button) still on a placed part: it lifts a little
+  with everything standing on it. Let go and **More like this** opens, the
+  part first and its family beside it (the same brick in other lengths and
+  widths, the same slope at other angles); tap one and it takes the old
+  part's place on the same studs in the same colour, one Undo, or the sheet
+  says why it does not fit. Drag instead and the whole stack moves and stays
+  selected, so **Copy** copies it all.
 - **Every part and every colour, in Simple.** Each row of Simple's tray
   ends in **More**: every part of that kind in the library with big
   pictures, the most used first, found by typing a size (2x4), a name or a
@@ -477,6 +485,10 @@ whole cycle.
 
 ### Fixed
 
+- Switching the language while Simple was up left its controls sized for
+  English: German's Speichern ran under Teilen. Simple now lays itself out
+  again in the new language, and its tabs, parts row and buttons fit at
+  150% on a phone too.
 - Opening another model while File › Export › Instructions was drawing gave
   a booklet named for the first model and drawn of the second. Instructions
   now stop when another model is opened or the model is edited part way,

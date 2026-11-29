@@ -18566,3 +18566,42 @@ msgstr "Les pièces souples se posent en Complet"
 
 msgid "That part does not sit on studs: Full places it"
 msgstr "Cette pièce ne tient pas sur des tenons : Complet la place"
+
+msgid "More like this"
+msgstr "Pièces semblables"
+
+msgid "Tap one to swap it in"
+msgstr "Touche-en une pour l'échanger"
+
+msgid "%d found: tap one to swap it in"
+msgstr "%d trouvées : touche-en une pour l'échanger"
+
+msgid "Getting %s…"
+msgstr "Chargement de %s…"
+
+msgid "Swapped for %s"
+msgstr "Échangée contre %s"
+
+msgid "No room for %s there"
+msgstr "Pas de place ici pour %s"
+
+msgid "%s would stand off the plate there"
+msgstr "%s serait hors de la plaque ici"
+
+msgid "%s would stand on nothing there"
+msgstr "%s ne reposerait sur rien ici"
+
+msgid "What stands on it would be left in the air"
+msgstr "Ce qui est posé dessus resterait dans le vide"
+
+msgid "Let go for more like it · drag to lift the stack"
+msgstr "Lâche pour des pièces semblables · glisse pour soulever la pile"
+
+msgid "Let go for more like it · drag to move it"
+msgstr "Lâche pour des pièces semblables · glisse pour la déplacer"
+
+msgid "A part on it is one Simple leaves as it is: Full moves them"
+msgstr "Une pièce posée dessus est de celles que Simple laisse telles quelles : Complet les déplace"
+
+msgid "Let go for more like it"
+msgstr "Lâche pour des pièces semblables"
