@@ -1742,7 +1742,15 @@ static func part(library: PartLibrary, id: String, inverted: bool = false) -> Di
 const ROUND_PLATES: Array = ["30565", "30357", "79491"]
 const EDGE_PLATES: Array = ["2450", "26601"]
 const ROUND_BRICKS: Array = ["2577", "5152", "3063b"]
-const EDGE_BRICKS: Array = ["30505", "6564", "6565", "41767", "41768"]
+const EDGE_BRICKS: Array = ["30505", "6564", "6565", "41767", "41768", "2462"]
+
+## An edge part laid only in a colour the part it stands for is not made in:
+## the 3 x 3 facet brick has the 3 x 3 brick without a corner's cut, and the
+## core fills the corner it leaves open. Without it, a light bluish grey
+## sphere's brick-high edges had no part and were laid as stacks of 3 x 3
+## plates without a corner, which no brick beside them bridges: 51.5% of
+## its seams bridged, under brickify_probe's bar (round twenty-nine).
+const STAND_INS: Dictionary = {"2462": "30505"}
 
 ## How much of a stud each part and the shape cover, as 16 bits: a 4 x 4
 ## grid in the stud, bit v * 4 + u.
@@ -7636,6 +7644,9 @@ class Plan extends RefCounted:
 					# bunny's sides and tan on Bob's neck where a turned side was
 					# laid upright (round twenty-two).
 					if not _made(_edge_id(named), int(c)):
+						continue
+					var stands_for: String = str(Shapes.STAND_INS.get(_edge_id(named), ""))
+					if not stands_for.is_empty() and _made(stands_for, int(c)):
 						continue
 					# A stud of the part, from the spot: where that stud is not
 					# still to be laid in this colour, the part cannot go there
