@@ -244,15 +244,16 @@ func _run() -> void:
 			leaked.append(id)
 	_ok(leaked.is_empty(), "search_parts offers no piece of a held set: %s" % (", ".join(leaked)
 		if not leaked.is_empty() else "none of %s" % ", ".join(own_pieces)))
-	_ok(_part_ids(library, ["lincoln memorial tile"]).has("4162p0x"),
-		"...and a set not held still has its own (4162p0x, 21022-1's name tile)")
+	_ok(_part_ids(library, ["big ben tile"]).has("4162p0g"),
+		"...and a set not held still has its own (4162p0g, 21013-1's name tile)")
 	_ok(DesignMemory.holds_part(library.parts.get("6636p03")) and not DesignMemory.holds_part(
-		library.parts.get("4162p0x")) and not DesignMemory.holds_part(library.parts.get("3001")),
+		library.parts.get("4162p0g")) and not DesignMemory.holds_part(library.parts.get("3001")),
 		"a piece is held by its set's number or its name, never a plain brick")
-	var like: String = await assistant._like("4162", "", 400)
-	_ok(not like.contains("4162p15") and like.contains("4162p0x"),
-		"parts like 4162 list no held set's print and still one of another set's: %s"
-		% _around(like, "4162p0"))
+	# A print's likes are its part's other prints (PartLike, folds_under).
+	var like: String = await assistant._like("4162p0g", "", 400)
+	_ok(not like.contains("4162p15") and like.contains("4162p01"),
+		"parts like 4162p0g list no held set's print and still another set's: %s"
+		% _around(like, "4162p1"))
 
 	print("── pictures of the real thing ──")
 	var commons := Commons.new()
