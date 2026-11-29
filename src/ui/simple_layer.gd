@@ -1523,9 +1523,10 @@ func _paint_swatches() -> void:
 ## alone, which pixel centres catch unevenly: the one-unit ring at 22%
 ## round each colour drew as dots, as did the rings of the round buttons.
 ## A border is kept a pixel wider than its softening, its colour thinned as
-## much so it weighs the same, the room inside it kept, and on a face the
-## view shows through, blended into it: unblended, such a ring left a row of
-## darker dots along its inside at 400% (Undo's, pre261 too).
+## much so it weighs the same, the room inside it kept. On a face the view
+## shows through it is blended into the face, a soft edge: unblended, such a
+## ring left a row of darker dots along its inside at 400% (Undo's, pre261
+## too), and blended it fades from its colour at the rim to the face's.
 static func smooth(face: StyleBoxFlat, dense: float, point: float) -> StyleBoxFlat:
 	var radius: int = maxi(maxi(face.corner_radius_top_left, face.corner_radius_top_right),
 		maxi(face.corner_radius_bottom_left, face.corner_radius_bottom_right))
