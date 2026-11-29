@@ -134,8 +134,10 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
   colour circles, the round buttons, Save and Share, the line, the tabs and tiles, the sheet's dots
   and buttons) goes through `SimpleLayer.smooth`: its corners cut in as many sides as keep each a
   tenth of a pixel from the round (StyleBoxFlat's 8 a corner showed at 3x), its edge softened over
-  one pixel at any density, and no ring under two pixels: a ring as thin as its softening reaches
-  its colour on a line alone, and the 22% ring round each colour drew as dots. A colour light
+  a point, 1.5 to 2 pixels (`anti_aliasing_size` is in pixels already: Godot divides it by the
+  canvas's scale, and its default of 1 left steps at 400%), and every ring a pixel wider than that
+  softening: a ring as thin as its softening reaches its colour on a line alone, and the 22% ring
+  round each colour drew as dots. A colour light
   enough to stand out from the tray has no ring; a dark one has a rim of itself made lighter,
   fading into it (`colour_face`). Rounds stay under half their width, or a bordered or see-through
   one draws a seam down its middle (the colour More had one).
