@@ -1576,6 +1576,27 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   pubreview's own probe (branch pubreview e4c8e004c); wholereview3's p3
   (`wholereview3_probe --cases=publish_during,publish_small`, branch
   wholereview3) both ways.
+  Instructions are the model's they were pressed on too (instrbind):
+  `main._export_booklet` takes `model_now` at the press, and BookletMaker
+  is bound (`maker.bound = ModelStore.still_as_now()`, the model's
+  `edition`: generation, edits less the open's own landings, outside
+  changes, the history's depth and last step). Another opened, or an edit,
+  while it plans or draws stops it (`_stopped`, `_PlanJob` cancels the paced
+  plan): the part file and the tab are freed, nothing is written, and the
+  bar says "Instructions stopped: the model changed", never "wrote". Up to
+  instrbind the Brandenburg Gate's booklet was drawn of the fox opened over
+  it (tworev3 plainswitch). The same binding: a session's booklet pages
+  (`SeeTools._booklet_page`), its layout reads and page edits
+  (`AppTools._laying_maker`, `LAID_CHANGED`), the page editor's pictures
+  (drawn again), a picture and a 3D file (`Exports.take_picture`,
+  `model_3d`, `MeshExport.bound` checked in `_between_parts`: "not exported:
+  the model changed while it was written"), and a render, a mechanism's
+  recording and a pose animation (bound to the generation only: an edit is
+  drawn as it comes; another opened cancels the renderer, keeps no frame,
+  and says "Not rendered: another model was opened."). `tworev3_book_probe`
+  (windowed) opens the fox or deletes a part as the maker begins
+  (plainswitch, plainedit) and mid-draw (midswitch, midedit), then presses
+  again for the whole booklet of the model now; `whole` is the control.
   The audit is `src/dev/command_probe.gd` (windowed or headless; `--judge`
   fails a command over 250 ms of its own work in one frame that was not
   said first): every command in the shell's table on Orthanc and the car,

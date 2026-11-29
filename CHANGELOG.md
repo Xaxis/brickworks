@@ -465,6 +465,12 @@ whole cycle.
 
 ### Fixed
 
+- Opening another model while File › Export › Instructions was drawing gave
+  a booklet named for the first model and drawn of the second. Instructions
+  now stop when another model is opened or the model is edited part way,
+  write nothing, and say "Instructions stopped: the model changed"; press
+  it again for the model as it is. A picture, a 3D file, a render and an
+  animation are the model's they were asked of in the same way.
 - The gallery called this week's pick "New this week" when it was an older
   model the quiet week's pick fell to, and the home's first post called it
   "this week's pick · 24 Oct". The pick's line now says "New this week" only
