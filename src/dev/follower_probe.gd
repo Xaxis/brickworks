@@ -331,6 +331,17 @@ func _build_it() -> void:
 		await _click_named("steps_back")
 		at = _steps.current_step()
 		_check("Back: step %d" % [at.number if at != null else -1], at != null and at.number == 2)
+		# The keys with the author's buttons put away, focus on the Back just
+		# pressed: Right, Left, End and Home, then Right from the start.
+		var keyed: PackedInt32Array = []
+		for code: Key in [KEY_RIGHT, KEY_LEFT, KEY_END, KEY_HOME, KEY_RIGHT, KEY_RIGHT]:
+			await _key(code)
+			await _frames(4)
+			at = _steps.current_step()
+			keyed.append(at.number if at != null else 0)
+		_check("the keys while following: Right, Left, End, Home, Right, Right went to %s (3, 2, %d, start, 1, 2)"
+			% [", ".join(Array(keyed).map(func(n: int) -> String: return str(n))), _steps_count()],
+			keyed[0] == 3 and keyed[1] == 2 and keyed[2] == _steps_count() and keyed[4] == 1 and keyed[5] == 2)
 		# Edit steps: the author's whole bar, one press away.
 		await _click_named("steps_edit")
 		await _frames(10)
