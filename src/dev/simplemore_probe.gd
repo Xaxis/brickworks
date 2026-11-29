@@ -549,6 +549,11 @@ func _case_colours() -> void:
 	# Behind the parts case's two (a 390 window's _plate_spot(1) lands on the
 	# side of its Brick 1 x 6, where Simple rightly puts nothing).
 	var spot: Vector2 = _plate_spot(1) - Vector2(0, Phone.px(root, 70.0))
+	# Back to Bricks by its tab, as a person goes (the refuse case left
+	# Specials up): _put's own switch hands back a tile not yet laid out,
+	# and its drag began at the tray's corner.
+	await _hit("simple_group_bricks")
+	await _frames(3)
 	var id: int = await _put("3004", SAND_GREEN, spot)
 	if id == 0:
 		_note2("nothing put at %s: %s" % [str(spot), str(_simple.get("last_drop"))])
