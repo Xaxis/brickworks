@@ -176,7 +176,8 @@ layout(set = 0, binding = 2, std430) readonly buffer Scene {
 	// radii, 0 none), the model's radius (z, LDU), and how much the shade's
 	// fill is tinted as daylight is (w, 0 none, 1 as measured).
 	vec4 table;
-	// The way towards that light (xyz; w unused).
+	// The way towards that light (xyz), and how uneven the light across the
+	// backdrop is (w, photoreal42: stops a unit of uneven_at's noise, 0 even).
 	vec4 table_key;
 	// The large bright source a glossy top mirrors (photoreal14): a softbox
 	// or a window card standing above and behind the model as the camera
@@ -1656,20 +1657,44 @@ vec3 table_paper(vec3 at, float amount) {
 	return vec3(1.0 + amount * (0.06 * broad + 0.04 * (c.z - 0.5) - 0.3 * scene.table.x * crease));
 }
 
+// The light across a backdrop is never even (photoreal42): in every
+// photograph whose paper or table is not exposed past white, its broad light
+// spreads 1.3 to 3.4 times as far as ours did (5 to 95%, blurred to a
+// twenty-fifth of the frame: 6657's paper 0.59 stops against 0.32, the three
+// 2x2s' 0.28 against 0.08, grey_1x3's desk 0.84 against 0.51). A window's
+// or a lamp's light is not even where it lands, and paper and tables are
+// not flat: broad patches a model or two across, lighter and darker,
+// irregular, not graded (a smooth fall across the paper read as a render's
+// gradient, 5ak). The amount (scene.table_key.w, StudioRender.PRODUCT_UNEVEN)
+// in stops a unit of the noise; none on a cut-out (no grain, scene.wear.z 0),
+// whose backdrop is its colour exactly.
+const float UNEVEN_SPAN = 3.0;
+
+float uneven_at(vec3 at) {
+	if (scene.table_key.w <= 0.0 || scene.wear.z <= 0.0) {
+		return 1.0;
+	}
+	vec3 q = (at - scene.sweep_origin.xyz) / (UNEVEN_SPAN * max(scene.table.z, 10.0));
+	float n = 0.65 * gloss_noise(q + vec3(5.3, 1.1, 2.9)) + 0.35 * gloss_noise(q * 2.3 + vec3(1.7, 8.2, 4.4));
+	return exp2(scene.table_key.w * n);
+}
+
 // The light falling off across the table from a light that stands near it
 // (scene.table.y of the model's radii from its middle, towards
 // scene.table_key), as a lamp's or a window's does: by the inverse square of
 // the distance and the cosine of its height, 1 under the model. A
-// photograph's desk is never lit evenly across the frame.
+// photograph's desk is never lit evenly across the frame. With the broad
+// patches above on it.
 float table_falloff(vec3 at) {
+	float uneven = uneven_at(at);
 	if (scene.table.y <= 0.0) {
-		return 1.0;
+		return uneven;
 	}
 	vec3 under = scene.sweep_origin.xyz;
 	vec3 light = under + normalize(scene.table_key.xyz) * scene.table.y * scene.table.z;
 	float d0 = length(light - under);
 	float d = length(light - vec3(at.x, under.y, at.z));
-	return pow(d0 / max(d, 1e-3), 3.0);
+	return pow(d0 / max(d, 1e-3), 3.0) * uneven;
 }
 
 // The colour of a shade's fill (scene.table.w): what is left to light a
