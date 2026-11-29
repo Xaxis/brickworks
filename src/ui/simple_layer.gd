@@ -1554,9 +1554,10 @@ static func least_line(dense: float) -> int:
 ## A colour's round [param across] units wide, smooth at [param dense]
 ## pixels to a unit. [param chosen], ringed white [param ring] units wide.
 ## Else no ring where the colour stands out from the tray, and where it
-## does not (black, the dark blues, browns and reds), a rim [param rim]
-## units wide of the colour made lighter, fading into it: what showed a
-## dark colour on the dark tray was the hairline that drew as dots. Its
+## does not (black, the dark blues, greens, browns and reds: under twice
+## the tray's light, as WCAG counts contrast), a rim [param rim] units
+## wide of the colour made lighter, fading into it: what showed a dark
+## colour on the dark tray was the hairline that drew as dots. Its
 ## corners under half its width: at half, a bordered or see-through face
 ## drew a seam down its middle (the round button's, simplep1's walk 2).
 static func colour_face(shown: Color, chosen: bool, across: float, ring: float, rim: float,
@@ -1567,15 +1568,18 @@ static func colour_face(shown: Color, chosen: bool, across: float, ring: float, 
 	if chosen:
 		face.border_color = Color.WHITE
 		face.set_border_width_all(ceili(ring))
-	elif shown.get_luminance() - BACK.get_luminance() < DARK_ON_TRAY:
+	elif (shown.srgb_to_linear().get_luminance() + 0.05) \
+			/ (BACK.srgb_to_linear().get_luminance() + 0.05) < DARK_ON_TRAY:
 		face.border_color = Color(shown.lerp(Color.WHITE, 0.32), shown.a)
 		face.border_blend = true
 		face.set_border_width_all(maxi(ceili(rim), least_line(dense)))
 	return smooth(face, dense)
 
 
-## How much lighter than the tray a colour is to be seen on it unringed.
-const DARK_ON_TRAY := 0.22
+## The contrast with the tray under which a colour is ringed: red (2.3)
+## and blue (2.4) stand out unringed, black (1.1) and reddish brown (1.5)
+## do not.
+const DARK_ON_TRAY := 2.0
 
 
 func _dress_tab(tab: Button) -> void:
