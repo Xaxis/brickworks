@@ -1714,6 +1714,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		if _seeking >= 0:
 			WorkerTasks.collect(_seeking)
+			if library != null:
+				library.end_reading(_seeking)
 			_seeking = -1
 		# Untyped until checked: a tile may have gone with its grid.
 		for item: Variant in _put_by:
@@ -1857,7 +1859,9 @@ func _seek(query: String) -> void:
 	_guesses.clear()
 	_listing_set = false
 	_take_element(query)
-	var from: PartLibrary = library
+	# A version of the library (begin_reading), which the search on the worker
+	# reads: a part made meanwhile changes copies, and waits for nothing.
+	var from: PartLibrary = library.begin_reading()
 	var asked: String = query.strip_edges()
 	var needles: PackedStringArray = PartLibrary.in_ldraw_words(asked).split(" ", false)
 	var wanted: String = _category.to_lower()
@@ -1907,6 +1911,7 @@ func _seek(query: String) -> void:
 			PartsBin._named_ahead(display, display.size() if display.size() <= FIRST_PAGE
 				else mini(display.size(), page), naming)]), false,
 		"search the parts bin")
+	library.reading_in(_seeking)
 
 
 ## What the first search of a run asks here (_seek): a word few parts have.
@@ -2010,6 +2015,7 @@ func _settle_seek(listed: bool = true) -> void:
 	if _seeking < 0:
 		return
 	WorkerTasks.collect(_seeking)
+	library.end_reading(_seeking)
 	_seeking = -1
 	var out: Array = _seek_out
 	var next: Variant = _seek_next
