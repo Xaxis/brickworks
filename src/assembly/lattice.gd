@@ -1694,6 +1694,11 @@ func _kept_met(packed: PackedInt32Array, mine: PackedInt32Array, plain: bool, ig
 	var whose: Dictionary = now[0]
 	var offsets: Dictionary = now[1]
 	var free: String = now[2]
+	# The boxes asked, moved the other way once a section's offset, are
+	# what each part's bound is met with where it stands: no home made for
+	# a part they are nowhere near. Made for each, a section of Orthanc's
+	# out cost an aim an allocation a part.
+	var asked: Dictionary = {}  ## its offset -> [back, mine moved by -back]
 	for brick_id: int in offsets:
 		if brick_id == ignore or skip.has(brick_id) \
 				or (not free.is_empty() and whose.get(brick_id, "") == free):
@@ -1702,10 +1707,16 @@ func _kept_met(packed: PackedInt32Array, mine: PackedInt32Array, plain: bool, ig
 		var bound: Variant = _bounds.get(brick_id)
 		if bound == null or (bound as PackedInt32Array).size() < 6:
 			continue
-		var back: Vector3i = _back(offsets[brick_id])
-		var home: PackedInt32Array = moved_by(bound, back)
-		if not _overlaps_pairwise(mine, home):
+		var offset: Vector3 = offsets[brick_id]
+		var pair: Variant = asked.get(offset)
+		if pair == null:
+			var by: Vector3i = _back(offset)
+			pair = [by, moved_by(mine, -by)]
+			asked[offset] = pair
+		if not _overlaps_pairwise(pair[1], bound):
 			continue
+		var back: Vector3i = pair[0]
+		var home: PackedInt32Array = moved_by(bound, back)
 		var theirs: PackedInt32Array = moved_by(_boxes.get(brick_id, PackedInt32Array()), back)
 		var rows: Array = _rows.get(brick_id, [])
 		var met: bool
