@@ -3217,10 +3217,10 @@ class Plan extends RefCounted:
 	var refused: Dictionary = {}
 	## The plates of the cubes refused for a ledge nothing can hold
 	## (_cube_shell), Vector3i(x, j, z) -> true, for this lay's every cut: no
-	## cube of a later cut takes them. Taken a plate lower or a stud across,
-	## the cut after turned what the refused cube had kept upright, and
-	## Smithsonian-2 lost its wing root, the benchy a row of its stern (round
-	## thirty).
+	## cube of a later cut takes them. Taken a plate away or a stud across,
+	## the cut after turned what the refused cube had kept upright and cut off
+	## the rest: refusing ledges over air too, Smithsonian-2 lost its wing
+	## root and the benchy a row of its stern (round thirty).
 	var _ledged: Dictionary = {}
 	## Shells in the order made: a side stud says which it holds.
 	var _shells_made: int = 0
@@ -4257,32 +4257,27 @@ class Plan extends RefCounted:
 						capped = capped or at(behind, j0 + CUBE_PLATES) < 0 \
 							or at(behind, j0 + CUBE_PLATES - 1) < 0
 			if not list.has(c - Vector3i(0, 1, 0)):
-				# A ledge one plate thick under the cube's own plates, on the
-				# ground or over air, is laid in tiles (under_shell), and a tile
-				# is held only by what is under it. Where no column of the cube
-				# has more of the model under its ledge, nothing holds any of
-				# it: no part of the core bridges it, as the plates of a cap
-				# over the core behind do, and it was cut off (cut_off), a hole
-				# down to the air: an armadillo's foot, a figure's bottom row
-				# under its feet, an aircraft's belly, 4 to 7 cells each (round
-				# thirty). Refused wherever one column alone is so, the cubes
-				# beside and the cuts after changed on every model, and a
-				# wing two plates thick that a cube turned anew cut off left a
-				# hole of 24 cells in Smithsonian-2.
-				var ledge: int = 0
-				var held_under: int = 0
+				# The model's bottom plate under the cube's own plates is laid in
+				# tiles (under_shell), and a tile is held only by what is under
+				# it: on the ground, nothing. No part of the core bridges it, as
+				# a ledge over air is bridged where it runs on back under the
+				# core, and it was cut off (cut_off), a hole in the model's
+				# underside: an armadillo's foot, a figure's bottom row under
+				# its feet (round thirty). Refused for any ledge a plate thick
+				# with nothing of the model under it, over air too, the cubes
+				# beside and the cuts after changed on every model, the turned
+				# share fell by up to a fifth, and Spot's check cost 8% more.
+				var grounded: bool = false
 				for cell: Vector2i in cells:
 					var under: int = 0
 					while under < 3 and j0 - 1 - under >= 0 and at(cell, j0 - 1 - under) >= 0:
 						under += 1
-					if under >= 1 and at(cell, j0) >= 0:
-						ledge += 1
-						if under >= 2:
-							held_under += 1
+					if under == 1 and j0 - 1 - under < 0 and at(cell, j0) >= 0:
+						grounded = true
 					if (under == 1 or under == 2) and j0 - 1 - under >= 0:
 						var behind: Vector2i = cell - facing * (1 + _lane(cell, facing, along).y - inmost)
 						capped = capped or at(behind, j0 - 1) < 0 or at(behind, j0) < 0
-				if ledge > 0 and held_under == 0:
+				if grounded:
 					capped = true
 					for cell: Vector2i in cells:
 						for j: int in range(j0, j0 + CUBE_PLATES):
