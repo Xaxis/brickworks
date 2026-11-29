@@ -546,7 +546,12 @@ func _case_colours() -> void:
 	_check("kept as the tray's own (%s)" % str(SimpleTray.colours()), SimpleTray.colours()[0] == SAND_GREEN)
 	# A brick the Bricks row still shows after the parts case's two took the
 	# row's front (a window's put drags it from its tile).
-	var id: int = await _put("3004", SAND_GREEN, _plate_spot(1))
+	# Behind the parts case's two (a 390 window's _plate_spot(1) lands on the
+	# side of its Brick 1 x 6, where Simple rightly puts nothing).
+	var spot: Vector2 = _plate_spot(1) - Vector2(0, Phone.px(root, 70.0))
+	var id: int = await _put("3004", SAND_GREEN, spot)
+	if id == 0:
+		_note2("nothing put at %s: %s" % [str(spot), str(_simple.get("last_drop"))])
 	await _seat_done()
 	var brick: BrickWorld.Brick = _world.get_brick(id)
 	_check("Brick 1 x 2 put in Sand Green (%d)" % (brick.color_code if brick else -1),
