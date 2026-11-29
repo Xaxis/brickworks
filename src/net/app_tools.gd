@@ -1976,9 +1976,11 @@ func refusal(tool: String, input: Dictionary) -> String:
 		return later
 	# A bench's run (DesignMemory.holding): a picture or a model from a link
 	# can be the answer a design is judged against, as one from Commons or
-	# the gallery can ([method _fetch] is reached only past here).
-	if DesignMemory.holding() and (tool == "brickify" and input.has("url")
-			or tool == "print_part" and input.has("picture_url")):
+	# the gallery can ([method _fetch] is reached only past here). Every link a
+	# tool takes, by its name: edit_steps picture_url= and page_setup's
+	# picture_url= and cover_picture_url= fetched one too, and a booklet page
+	# then showed the session what it held.
+	if DesignMemory.holding() and _takes_a_link(input):
 		return ("While a design is being scored, no link is fetched: what it holds could be the "
 			+ "answer it is judged against.")
 	if app == null:
@@ -2004,6 +2006,17 @@ func refusal(tool: String, input: Dictionary) -> String:
 ## its number: refused for a part of a later step ([method _later_named]).
 const NAMES_A_PART: Dictionary = {"print_part": "brick", "make_unique": "brick",
 	"move_part": "part"}
+
+
+## Whether [param input] gives a link to fetch: any argument named url or
+## ending _url with something in it (brickify url=, print_part, edit_steps
+## and page_setup picture_url=, page_setup cover_picture_url=).
+static func _takes_a_link(input: Dictionary) -> bool:
+	for key: Variant in input:
+		var name: String = str(key)
+		if (name == "url" or name.ends_with("_url")) and not str(input[key]).strip_edges().is_empty():
+			return true
+	return false
 
 
 ## Why [param tool] is not run on the part [param input] names: a part the

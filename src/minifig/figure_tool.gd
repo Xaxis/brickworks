@@ -136,10 +136,12 @@ static func choose(library: PartLibrary, slot: String, wanted: String) -> String
 	var asked: String = wanted.to_lower().strip_edges()
 	if asked.is_empty() or asked == "none" or asked == "nothing":
 		return "" if Minifig.OPTIONAL.has(slot) else "?"
-	# A run kept to a list of parts (PartsOnly) chooses among those alone.
+	# A run kept to a list of parts (PartsOnly) chooses among those alone, and
+	# a bench's run among none of the real set's under test (Gollum's head for
+	# 9470-1: DesignMemory.holds_part).
 	var all: Array[PartLibrary.PartInfo] = []
 	for info: PartLibrary.PartInfo in Minifig.choices(library, slot):
-		if PartsOnly.allows(info.id, library):
+		if PartsOnly.allows(info.id, library) and not DesignMemory.holds_part(info):
 			all.append(info)
 	for info: PartLibrary.PartInfo in all:
 		if info.id == asked:
@@ -506,7 +508,8 @@ static func _lower_headwear(figure: Minifig, asked: String, at: Transform3D,
 	var ranked: Array = []
 	for info: PartLibrary.PartInfo in Minifig.choices(library, "headwear"):
 		if info.id == worn.id or info.bounds.end.y >= worn.bounds.end.y - 2.0 \
-				or not PartsOnly.allows(info.id, library) or SetKnowledge.generic(info.id) == 0:
+				or not PartsOnly.allows(info.id, library) or SetKnowledge.generic(info.id) == 0 \
+				or DesignMemory.holds_part(info):
 			continue
 		var own: PackedStringArray = _words_of(info.name)
 		var said: int = 0
