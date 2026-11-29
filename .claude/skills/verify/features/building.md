@@ -4617,17 +4617,18 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   plate laid a brick high held by nothing and refused "would stand on
   nothing"; a 1 x 4 plate's family, at least half swapped; Full's Replace
   (selection + `held_part` + `EditVerbs.replace`) refusing a 1 x 2 for a 1 x 4
-  with a 1 x 1 under its end, a plain 1 x 1 for an 87087 with a plate on its
-  side stud, a 1 x 2 for a 1 x 4 with a sticker on its side, the text
-  unchanged, the line "held by nothing", a 1 x 6 that still holds them
-  swapped; two 1 x 1s hanging one under the other both flashed; a hold on a
+  with a 1 x 1 under its end and a 1 x 2 for a 1 x 4 with a sticker on its
+  side, the text unchanged, the line "held by nothing", a 1 x 6 that still
+  holds them swapped; a plain 1 x 1 for an 87087 with a plate on its side
+  stud swapped (the plate's back on its side a joint as Select by reads
+  one); two 1 x 1s hanging one under the other both flashed; a hold on a
   40-high stack one `selection_changed`, 40 chosen; `select_bricks` skipping
   locked and repeated ids; a sticker on a 1 x 4's top lifted with it.
 - `smrev probe` (`src/dev/smrev_probe.gd`, review smrev's attacks on Simple
   round 2, also run on pre261 where a swap is Full's Replace; headless
   `tools/probe.sh smrev_probe -- --headless-ok [--case=...]`, windowed
   `PROBE_SIZE=390x844 tools/probe.sh smrev_probe -- --case=time,holdcost`):
-  swaps leaving a part under, on a side stud or a sticker in the air; every
+  swaps leaving a part under, by a side stud or a sticker in the air; every
   family member of a brick, plate and slope; stacks lifted, let go every way,
   copied, saved through someone else's file; the hold's frames on a 40-high
   stack.

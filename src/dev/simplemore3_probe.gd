@@ -16,11 +16,13 @@
 ##   family   F2. Every family member of a 1 x 4 plate laid at a plate's
 ##            height, as smrev's family case does it for bricks: most swap.
 ##   full     F1 in Full. Full's Replace (the same test as Simple's swap,
-##            Builder.left_in_the_air): a 1 x 1 hanging under a 1 x 4, a
-##            plate on an 87087's side stud, a sticker on a 1 x 4's side:
-##            each swap refused, the part or sticker still held, the model's
-##            text unchanged; the 1 x 6 that still covers the 1 x 1 swapped.
-##            The verb's line says why.
+##            Builder.left_in_the_air): a 1 x 1 hanging under a 1 x 4 and a
+##            sticker on a 1 x 4's side, each swapped for a 1 x 2: refused,
+##            the part or sticker still held, the model's text unchanged, the
+##            verb's line says why; for a 1 x 6, which still holds them,
+##            swapped. A plate on an 87087's side stud, the 87087 swapped for
+##            a plain 1 x 1: swapped, the plate's back against its side a
+##            joint as Select by reads one (smrev's snot check reads it so).
 ##   chain    F1. A 1 x 1 under a 1 x 1 under the 1 x 4's end: the whole
 ##            hanging piece, two deep, flashed and refused.
 ##   select   F3. A hold on a 40-high stack: the selection says it changed
@@ -241,11 +243,12 @@ func _case_full() -> void:
 		var at: Transform3D = assistant.call("_transform", Assistant.Placement.from_dict(raw), mesh)
 		ids.append(_builder.put_part(str(raw["part"]), int(raw["color"]), at))
 	await _laid()
-	text = _text()
+	# A plate's back against a brick's plain side is joined as Select by reads
+	# a joint (a side where either part's studs point), so a plain 1 x 1 still
+	# holds it, as smrev's snot check reads it: Full swaps it, as Simple does.
 	got = await _full_replace(int(ids[1]), "3005")
-	_check("Full's Replace of the 87087 for a plain 1 x 1 under a plate on its side stud: refused (%d), the plate held by %s"
-		% [int(got[0]), str(_held_by(int(ids[2])))], int(got[0]) == 0 and not _held_by(int(ids[2])).is_empty()
-		and _text() == text)
+	_check("Full's Replace of the 87087 for a plain 1 x 1 by a plate on its side stud: swapped (%d), the plate joined to %s"
+		% [int(got[0]), str(_held_by(int(ids[2])))], int(got[0]) == 1 and not _held_by(int(ids[2])).is_empty())
 	# A sticker on a 1 x 4's side (smrev's sticker).
 	if not await _base("3001"):
 		return
@@ -261,9 +264,16 @@ func _case_full() -> void:
 	_check("Full's Replace of the 1 x 4 under a sticker on its side for a 1 x 2: refused (%d), the sticker %.0f%% on a part"
 		% [int(got[0]), _sticker_on(s) * 100.0], s != 0 and int(got[0]) == 0 and _sticker_on(s) > 0.9
 		and _text() == text)
+	var old: BrickWorld.Brick = _world.get_brick(beam)
+	var six: Lbm.PartMesh = _library.mesh_for("3009")
+	var put: Transform3D = _builder.swap_place(old, "3009", six)
+	var cover: PackedInt32Array = _builder.boxes_for(six, put)
+	_note2("the 1 x 6 for it: laid at %s (the 1 x 4 at %s), room %s, left in the air %s" % [str(put.origin),
+		str(old.transform.origin), str(_builder.has_room_swapped(old, "3009", put, cover)),
+		str(_builder.left_in_the_air(old, six, put, cover, _builder.sticker_films()))])
 	got = await _full_replace(beam, "3009")
-	_check("...for a 1 x 6, under all of the sticker: swapped (%d), the sticker %.0f%% on a part" % [int(got[0]),
-		_sticker_on(s) * 100.0], int(got[0]) == 1 and _sticker_on(s) > 0.9)
+	_check("...for a 1 x 6, under all of the sticker: swapped (%d; \"%s\"), the sticker %.0f%% on a part" % [
+		int(got[0]), str(got[1]), _sticker_on(s) * 100.0], int(got[0]) == 1 and _sticker_on(s) > 0.9)
 
 
 # -- F1: a piece two deep -------------------------------------------------------------

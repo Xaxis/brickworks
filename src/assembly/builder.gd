@@ -2407,8 +2407,8 @@ func has_room_swapped(brick: BrickWorld.Brick, part_id: String, at: Transform3D,
 ## Replace (Full's, and Simple's More like this) asks before it swaps. Every
 ## part joined to the old one is asked, as Select by reads a joint
 ## (SelectBy._joined_to): over it, under it (a 1 x 1 clipped under a beam's
-## end) and at its sides where studs point that way (a plate on a SNOT
-## brick's side stud). Each is still held if the new part is joined to it, or
+## end) and at its sides where either part's studs point that way (a plate's
+## back against a plain side is joined so too). Each is still held if the new part is joined to it, or
 ## if what it is joined to without the old part reaches the new part, the
 ## scenery or the ground ([method _hanging]). A sticker on it ([param films],
 ## [method sticker_films]) is held if no point under its film that lay on a part

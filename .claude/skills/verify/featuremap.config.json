@@ -7694,7 +7694,7 @@
       "kind": "cli",
       "label": "simplemore3 probe",
       "entry": "src/dev/simplemore3_probe.gd",
-      "reach": "tools/probe.sh simplemore3_probe -- --headless-ok [--case=plates,family,full,chain,select,sticker]   (headless; smrev's findings at their cause: 1 x 4 plates laid at a plate's height on a brick, the baseplate, beside a plate, under a 1 x 2 and by the tray swap to a 1 x 6 and 1 x 2 plate, one Undo back, smrev's plate a brick high held by nothing; a plate's family swaps; Full's Replace refuses a swap leaving a 1 x 1 under, a plate on a side stud or a sticker on a side held by nothing, the line counts it, a 1 x 6 that still holds it swaps; a two-deep hanging piece flashed; a hold on a 40-high stack one selection change; a sticker on top lifted with its part)",
+      "reach": "tools/probe.sh simplemore3_probe -- --headless-ok [--case=plates,family,full,chain,select,sticker]   (headless; smrev's findings at their cause: 1 x 4 plates laid at a plate's height on a brick, the baseplate, beside a plate, under a 1 x 2 and by the tray swap to a 1 x 6 and 1 x 2 plate, one Undo back, smrev's plate a brick high held by nothing; a plate's family swaps; Full's Replace refuses a swap leaving a 1 x 1 under or a sticker on a side held by nothing, the line counts it, a 1 x 6 that still holds it swaps; an 87087 under a side plate made a plain 1 x 1 swaps (a joint as Select by reads one); a two-deep hanging piece flashed; a hold on a 40-high stack one selection change; a sticker on top lifted with its part)",
       "area": "building"
     },
     {

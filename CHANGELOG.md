@@ -504,8 +504,8 @@ whole cycle.
 ### Fixed
 
 - **Replace with the part in hand** could leave a part held by nothing: a
-  1 x 1 clipped under a 1 x 4's end when the 1 x 4 became a 1 x 2, a plate
-  on a side stud the new part lacks, a sticker on a face it does not have.
+  1 x 1 clipped under a 1 x 4's end when the 1 x 4 became a 1 x 2, or a
+  sticker on a face the new part does not have.
   Such a part now stays as it was and flashes, and the status bar counts
   it. Simple's More like this asks the same, so nothing it holds, under,
   over or on a side, is ever left in the air there either.
