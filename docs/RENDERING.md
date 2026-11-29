@@ -3780,6 +3780,95 @@ render and photoreal probes 0 FAIL (pre261 fails photoreal's car time on the loa
 against 8.4). Best's time, interleaved with pre261 over six rounds, 1.08x by the median round,
 where pre261 against itself gave 1.06x; w3's tracer is pre261's shader byte for byte.
 
+## 5an. Light through clear parts counted once, and the paper a windscreen mirrors (photoreal38, NO-GO)
+
+photoreal37 found pre261 counting light through clear parts twice. This round built that fix
+alone, measured what it does to every cockpit against its photograph, and modelled the light the
+double count had stood in for. Nothing shipped: the fix alone is judged worse on 6660, the
+cheap model of the missing light is worse on 6657, and the full model, at or over the A/A on
+every shot, makes Best a quarter slower. pre261's tracer stands; the arms are on branch
+`photoreal38`.
+
+**Counted once** (`75e45ddbc`; desktop Best and the page's tracer by `tracer_port.py`):
+after a bounce, a path marked itself `sharp` at every clear face, so the sky and the tent it then
+reached were added at full weight, though `direct()` at the surface it left had already taken them
+through the part (`through_masked`). The fix weighs them as any bounce's light (the balance
+heuristic), against the way the path left by (`last_way`), not the way it meets the sky after the
+part bent it: `direct()` sampled the way it left by, and only that way's weight sums to one with
+it. A sibling, the same double count by another road: `on_table` was reset by every clear face, so
+a table's source, which `direct()` takes alone off a table, was added again through a clear part;
+the fix keeps whether the surface the path left was a table (`left_table`).
+
+The fix changes only shots with clear parts (the five other close-ups are w3's bytes) and makes
+them a little darker (-0.017 to -0.026 Oklab L on 0.2-3% of a picture's pixels).
+
+**Measured before judging** (`measure38.py`; each set's cockpit or window, a box of its own in
+the photograph and in the render, Oklab, draw 21; `measure_p21.json`). The fix moved four of
+seven regions a little further from their photographs, all darker; two did not move, and 6660's
+windscreen came closer:
+
+| region | photograph L | pre261 dL | fix dL | paper dL (either arm) |
+| --- | --- | --- | --- | --- |
+| 6657 canopy | 0.713 | -0.144 | -0.147 | -0.064 |
+| 6657 pane | 0.765 | -0.099 | -0.099 | -0.046 |
+| 6660 windscreen | 0.750 | +0.015 | +0.007 | +0.080 |
+| 6660 cab floor | 0.630 | -0.067 | -0.083 | +0.062 |
+| 6660 upper pane | 0.872 | +0.070 | +0.070 | +0.087 |
+| 6512 canopy | 0.893 | -0.033 | -0.043 | +0.004 |
+| 6532 headlights | 0.860 | -0.071 | -0.092 | -0.048 |
+
+Their spread said why (`veil38.py`, the darkest 2% of L seen through the glass against
+the darkest 2% of a black part in the open, a tyre or a skid): in the photographs what is behind
+a windscreen sits under a veil, +0.211 (6660), +0.213 (6657) and +0.431 (6512) lighter than the
+open blacks, the white backdrop mirrored in the glass. pre261 had +0.033, -0.074 and -0.016, the
+fix +0.030, -0.070 and -0.014: a cockpit was as dark as a tyre, and darker at a glance, where a
+face mirrors most. A clear face mirrored only the sky and the lights (its own ray, added where it
+escaped); where the mirrored way met the paper or a part, it mirrored nothing. The double count
+had lifted some of what the missing reflection left dark.
+
+**The missing light, modelled three ways:**
+- *The paper and the parts lit in full* (`2a9fcffbe`): at every clear face, `mirrored_light()`
+  lights what the mirrored way meets: a part by `direct()`, the paper as the eye sees it with its
+  shadows (`paper_seen`: `floor_kept`, `shadow_marked`). The veil becomes +0.244, +0.106 and
+  +0.351, and every region in the table moves by the "paper" column (within 0.005 L). The paper's
+  colour is the backdrop the judge is shown beside it, so nothing was fitted. But it is a second
+  copy of the lights in the shader: Best's car 1.26x by the median round (1.61, 1.26, 1.06), the
+  page's first compile with no shader cache 232 s against pre261's 89-91 s, each sample about
+  three times as long.
+- *The mirrored way followed by the main loop* (`042af7912`): the first clear face leaves its
+  way owed and the loop traces it once the path through the glass ends, so there is no second
+  copy (the page's first compile 133 s). Yet Best's car took 1.40, 1.66 and 2.19 times pre261's,
+  most likely from the owed state the whole loop carries. Its first two judge rounds sat below
+  the A/A, and it was stopped there.
+- *The paper alone, from the hit the face's ray already finds* (`f5e41da05`): no new trace; the
+  paper at its colour and its fall along the sweep, without the model's shadow, and a mirrored
+  part still black. The pictures are the full arm's within 0.0001 mean L (0.06-0.6% of pixels over
+  0.02); Best 0.85-1.00x, the page's first compile 98 s, each sample as long as pre261's. Where
+  the windscreen's foot mirrors paper in the model's shadow, it shows a light wedge
+  (`sheets/set_6657_*`, `look/q_6657_zoom.png`), and the judge marks 6657 well down for it.
+
+**Judged** (photoreal16's solo judge; pre261 `b37` and its A/A `a37` are photoreal37's draws,
+which pre261 draws today byte for byte; close-ups at draws 21-23, sets 21-24; `solo_*` and
+`pershot_*.txt` in the results). Against `b37`, with the A/A beside each at the same moment:
+
+| arm | shots (pool) | all | A/A | the shots that decide |
+| --- | --- | --- | --- | --- |
+| fix alone | 5 clear (`cl38f`) | -0.029 (-0.061..-0.006) | -0.024 (-0.050..-0.006) | 6660 -0.031 against -0.020 (-0.028..-0.011) |
+| fix alone | 6660 alone, 6 trials (`cl38s`) | -0.033 (-0.049..-0.022) | -0.015 (-0.022..-0.009) | worse beyond the A/A, twice |
+| paper and parts in full | all 10 (`cl38r`) | -0.006 (-0.030..+0.008) | -0.013 (-0.038..+0.002) | every clear shot at or over; 6660 +0.014 against -0.014 |
+| paper and parts in full | 6657 / 6660 alone (`cl38q`, `cl38s`) | -0.090 / +0.008 | -0.069 / -0.015 | both inside or over |
+| paper alone | 5 clear (`cl38p`) | -0.047 (-0.111..+0.001) | -0.032 (-0.058..-0.011) | 6657 -0.171 against -0.075 (-0.144..-0.003) |
+| paper alone | 6657 alone, 6 trials (`cl38q`) | -0.197 (-0.245..-0.150) | -0.069 (-0.110..-0.029) | worse beyond the A/A, twice; 6660 +0.012 |
+
+The two single-shot pools (`cl38q`, `cl38s`) were declared before they ran, to settle the one
+shot each arm had lost. The fix alone's four probes (photoreal, pathtrace, product_render,
+render) had 0 FAIL, and Best's car took 0.93x; the Python suite had 0 FAILED with the paper arm.
+
+**Next:** the full arm is the physics, and its cost is the second copy of the lights. Time it
+with the mirrored parts left black, so that only the paper with its shadows (`paper_seen`) is
+added. If that is cheap, it should carry the veil, 6660 and 6657 together: the shadow is what
+the paper arm lacked on 6657.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**

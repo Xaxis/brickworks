@@ -348,11 +348,6 @@ whole cycle.
   Good now draw red, green, blue, black, yellow and white in the colours
   Best was fitted to on photographs of real parts, so the three grades
   agree; black is a neutral black, not blue, and yellow leans less green.
-- **A windscreen in Best looks as it does in a photograph.** A clear part
-  mirrors the white paper round the model, so a cockpit or a cab is seen
-  through a faint veil of it, as a camera sees one, and is no longer as
-  dark as a tyre. Light that comes through a clear part is counted once,
-  not twice. The same in Best in the browser.
 - **Big models save without a stutter.** A model of a few hundred parts or
   more is no longer written in one go while you wait: the app takes a copy
   of it a sliver at a time and writes the file in the background, so
