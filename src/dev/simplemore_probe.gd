@@ -544,10 +544,12 @@ func _case_colours() -> void:
 	_check("first in the colours' row, twelve still (%s)" % str(_colour_row()),
 		_colour_row().size() == 12 and _colour_row()[0] == SAND_GREEN)
 	_check("kept as the tray's own (%s)" % str(SimpleTray.colours()), SimpleTray.colours()[0] == SAND_GREEN)
-	var id: int = await _put("3003", SAND_GREEN, _plate_spot(1))
+	# A brick the Bricks row still shows after the parts case's two took the
+	# row's front (a window's put drags it from its tile).
+	var id: int = await _put("3004", SAND_GREEN, _plate_spot(1))
 	await _seat_done()
 	var brick: BrickWorld.Brick = _world.get_brick(id)
-	_check("Brick 2 x 2 put in Sand Green (%d)" % (brick.color_code if brick else -1),
+	_check("Brick 1 x 2 put in Sand Green (%d)" % (brick.color_code if brick else -1),
 		brick != null and brick.color_code == SAND_GREEN)
 	if brick == null:
 		return

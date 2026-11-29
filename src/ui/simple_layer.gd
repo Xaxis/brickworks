@@ -463,7 +463,10 @@ func _build() -> void:
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		picture.custom_minimum_size = Vector2(p(TILE - 14.0), p(TILE - 14.0))
+		# As tall as it was, and as wide as the tile it is given: a picture
+		# 50 points wide held each tile at 58, and six of them with the row's
+		# More (48) were 426 points, past a 390-point phone's edge.
+		picture.custom_minimum_size = Vector2(0.0, p(TILE - 14.0))
 		tile.add_child(picture)
 		row.add_child(tile)
 		_tiles.append(tile)
