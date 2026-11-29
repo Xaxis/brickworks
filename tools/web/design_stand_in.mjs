@@ -650,6 +650,8 @@ function card(m) {
     steps: m.steps, own_steps: m.own_steps, technic: m.technic, views, likes, builds,
     remixes: remixesOf(m.id).length, by: m.author !== null && owner ? { handle: owner.handle, name: owner.name } : null,
     tested: TESTED.has(m.id), ...(APPLIED ? { comments: commentsOn(m.id) } : {}),
+    // What moves in it and its motions' names, as motions.sql's card gives them.
+    moves: m.moves ?? null, motions: m.motions ?? null,
     ...(m.made_with !== undefined ? { made_with: m.made_with } : {}),
     ...(m.made_with_shown !== undefined ? { made_with_shown: m.made_with_shown } : {}) };
 }
