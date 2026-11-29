@@ -525,6 +525,12 @@ drawing, which on an iPhone is the GPU process's):
 | Base (1a3a1c055) | 2 (cold, warm) | 1,679, 1,660 MB | 1,071, 1,096 MB | 360 MB |
 | The engine and pack fetched once | 6 | 1,593-1,653 (median 1,610) | 965-1,046 (median 1,008) | 360 (432 once, 40 s after a warm start) |
 | … and kept by the file system, not copied (the page's first try) | 4 | 1,554-1,619 (median 1,584) | 953-1,010 (median 977) | 360 |
+| … kept by the file system, the engine mended (as shipped) | 4 | 1,564-1,642 (median 1,598) | 929-1,045 (median 974) | 360 |
+| The same, iPhone 15 / signed in (13 and 15) | 2 / 4 | 1,570-1,614 / 1,572-1,646 | 976-978 / 980-1,019 | 360 / 432 twice (13 signed in) |
+
+Every visit was its own browser on a box at load 60-140, one at a time,
+so a single visit's height moves by ±50 MB: the medians say the cut, no
+one visit does.
 
 The budget (1.0 GB, Wasm 300 MB) is not met: what is left is below.
 
@@ -550,11 +556,15 @@ The budget (1.0 GB, Wasm 300 MB) is not met: what is left is below.
   write; four visits a side in turn (ahead, own, own, ahead): held at its
   height 965, 998, 1,046, 1,046 MB before, 953, 1,010, 995, 958 after
   (medians 1,022 → 977); the Gigacage, where the Wasm memory and these
-  bytes live, at most 475-528 MB before and 457-476 after. But changing a
-  built-in's prototype at every write cost Chromium's start: a Pixel 7 in
-  same-moment pairs, base first 1.28x, base second 0.96x, so 1.15x with the
-  side's own bias (1.11x) taken out. The mend does the same in the file
-  system and touches nothing of the page's.
+  bytes live, at most 475-528 MB before and 457-476 after. But it changed
+  a built-in's prototype at every write, which V8 can answer by dropping
+  optimised code that counted on its shape, any page script's (not
+  measured apart); the mend does the
+  same in the file system and touches nothing of the page's. (Chromium's
+  start in same-moment pairs on a Pixel 7 read 1.28x with base first and
+  0.96x with base second for the wrapper, and 1.00x and 0.74x for the mend,
+  which does strictly less work: at load 60-145, five rounds a side cannot
+  tell 15% either way.)
 - **The Wasm memory's height is the compile, then the catalogue.** With
   the heap grown to what is asked and no more, the largest asked is 356 MB
   in the layered compile and 360 MB as the catalogue is read: both must

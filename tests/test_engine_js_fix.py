@@ -23,6 +23,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "tools/web/engine_js_fix.py"
 _spec = importlib.util.spec_from_file_location("engine_js_fix", SCRIPT)
+assert _spec and _spec.loader
 fix = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(fix)
 
@@ -58,6 +59,7 @@ def run(source: str) -> dict:
     node = shutil.which("node")
     if not node:
         pytest.skip("no node")
+    assert node
     done = subprocess.run([node, "-e", source + RUN], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)

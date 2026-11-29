@@ -69,7 +69,7 @@ def mend(text: str) -> tuple[str, str]:
 
 def main(argv: list[str]) -> int:
     if len(argv) != 2:
-        print(__doc__.strip().splitlines()[0])
+        print((__doc__ or "").strip().splitlines()[0])
         print("usage: python3 tools/web/engine_js_fix.py path/to/index.js")
         return 2
     path = Path(argv[1])

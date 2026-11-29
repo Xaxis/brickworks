@@ -5106,8 +5106,10 @@ plan with Claude as the client.
   write in node (the file is the handed bytes) and mends each installed
   template in one place. A first try wrapped copyToFS in the page with
   Uint8Array.prototype.slice set to subarray for the call: as small in
-  WebKit, but Chromium's start on a Pixel 7 was 1.15x in pairs both ways
-  round. Proven by `which engine each browser
+  WebKit, but a built-in's prototype changed at every write. Chromium's
+  start in same-moment pairs (bench/results/iphonemem-2026-11-29/harness/
+  pairs.sh, pairs.mjs) swings 0.74-1.28x between orders at load 60-145, so
+  run both orders and pool them. Proven by `which engine each browser
   starts` (fresh profiles: the question waited for; on WebKit each of
   index.pck and index.wasm requested once) and the stand-in test in
   `bench/results/iphonemem-2026-11-29/engine_kept_test.mjs` (`node
