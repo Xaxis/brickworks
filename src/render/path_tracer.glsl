@@ -2097,14 +2097,17 @@ float floor_over(float amount) {
 }
 #endif
 
-// Whether a point is within the picture: in front of the eye and inside the
-// frame (across and up are the half frame at depth 1).
-bool in_picture(vec3 p) {
+// Where a point falls in the picture: across and up as fractions of the half
+// frame (across and up are the half frame at depth 1), so the picture is where
+// both lie within one; far outside when the point is behind the eye.
+vec2 in_frame(vec3 p) {
 	vec3 q = p - scene.origin.xyz;
 	float depth = -dot(q, scene.back.xyz);
-	return depth > 0.0
-		&& abs(dot(q, scene.across.xyz)) <= dot(scene.across.xyz, scene.across.xyz) * depth
-		&& abs(dot(q, scene.up.xyz)) <= dot(scene.up.xyz, scene.up.xyz) * depth;
+	if (depth <= 0.0) {
+		return vec2(1e9);
+	}
+	return vec2(dot(q, scene.across.xyz) / dot(scene.across.xyz, scene.across.xyz),
+		dot(q, scene.up.xyz) / dot(scene.up.xyz, scene.up.xyz)) / depth;
 }
 
 void main() {
@@ -2299,15 +2302,19 @@ void main() {
 					&& instances[hit.instance].info.y == KIND_SWEEP;
 				if (paper) {
 					// Only where the photographs show paper (photoreal40): the
-					// sweep's rise behind the model, which a set's windscreen and
-					// canopies mirror as a veil, and the floor the picture itself
-					// shows. Past the picture's edge the floor is the room's: a
-					// clear brick's rim mirrors the floor beside and behind it,
-					// and its face the floor towards the camera, and in the
-					// photograph both are dark. Taking the paper there, the rim
-					// faded into the white backdrop.
+					// floor the picture itself shows, and the sweep's rise behind
+					// the model up to the picture's top edge, which a set's
+					// windscreen and canopies mirror as a veil. Past the picture's
+					// edge the floor is the room's: a clear brick's rim mirrors
+					// the floor beside and behind it, and its face the floor
+					// towards the camera, and in the photograph both are dark.
+					// Above the picture the rise is the room's too: a stud's top
+					// mirrors the wall high above it, and in the photographs a
+					// trans-yellow stud is lemon, not the cream the paper made it.
 					vec3 met = at + ng * 0.02 + mirrored * hit.t;
-					paper = met.y - scene.sweep_origin.y >= 0.5 || in_picture(met);
+					vec2 seen = in_frame(met);
+					paper = seen.y <= 1.0 && (met.y - scene.sweep_origin.y >= 0.5
+						|| abs(seen.x) <= 1.0 && seen.y >= -1.0);
 					room = !paper;
 				}
 				if (room) {
