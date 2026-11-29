@@ -266,10 +266,34 @@ const SHELL := "res://src/ui/shell.gd"
 const COLOUR_KEYS := "res://src/ui/colour_keys.gd"
 const MODEL_BAR := "res://src/ui/model_bar.gd"
 
+## Each of those scripts, loaded the first time a key is read and kept, as
+## naming them kept them: phonefit's load() at every lookup was a load each
+## time a hint, a tooltip or the bar's line said a key (filled, said,
+## written), several a line (phonefit2, 2026-11-29: keymap_cost_probe). Kept
+## as [member _bound] and the rest are: Keymap's tables are the main
+## thread's, made as the menus are (Shell._add, learn) and read by what
+## shows keys.
+static var _shell_script: GDScript = null
+static var _colour_keys_script: GDScript = null
+static var _model_bar_script: GDScript = null
 
-## One of [constant SHELL], [constant COLOUR_KEYS] and [constant MODEL_BAR].
-static func _by_path(path: String) -> GDScript:
-	return load(path)
+
+static func _shell() -> GDScript:
+	if _shell_script == null:
+		_shell_script = load(SHELL)
+	return _shell_script
+
+
+static func _colour_keys() -> GDScript:
+	if _colour_keys_script == null:
+		_colour_keys_script = load(COLOUR_KEYS)
+	return _colour_keys_script
+
+
+static func _model_bar() -> GDScript:
+	if _model_bar_script == null:
+		_model_bar_script = load(MODEL_BAR)
+	return _model_bar_script
 
 
 ## A command of the menus' table and its key (Shell._add).
@@ -285,7 +309,7 @@ static func _learn_own() -> void:
 	for action: Array in KEY_ACTIONS:
 		_native[action[0]] = action[2]
 		_words[action[0]] = action[1]
-	var colour_keys: GDScript = _by_path(COLOUR_KEYS)
+	var colour_keys: GDScript = _colour_keys()
 	for action: String in colour_keys.ACTIONS:
 		_native[action] = 0
 		_words[action] = colour_keys.words(action)
@@ -340,7 +364,7 @@ static func native_action(accel: int) -> String:
 
 ## As the menus write it: "Ctrl+Z"; "" for none.
 static func written(action: String) -> String:
-	return _by_path(SHELL).key_text(key_of(action))
+	return _shell().key_text(key_of(action))
 
 
 ## As the keys list writes it: "Ctrl-shift-S", "shift-R", "F2"; "" for none.
@@ -356,7 +380,7 @@ static func listed_key(accel: int) -> String:
 	if accel == 0:
 		return ""
 	var code: int = accel & KEY_CODE_MASK
-	var shell: GDScript = _by_path(SHELL)
+	var shell: GDScript = _shell()
 	var parts: PackedStringArray = str(shell.key_text(accel & ~KEY_CODE_MASK | KEY_A)).split("+")
 	parts[parts.size() - 1] = str(NAMED[code]) if NAMED.has(code) else str(shell.key_text(code))
 	for n: int in parts.size() - 1:
@@ -523,7 +547,7 @@ static func _changed() -> void:
 ## The keys as the account keeps them: the preset, the keys set over it,
 ## the favourite colours (ColourKeys) and when.
 static func kept() -> Dictionary:
-	return {"preset": preset(), "own": own(), "colours": _by_path(COLOUR_KEYS).favourites(),
+	return {"preset": preset(), "own": own(), "colours": _colour_keys().favourites(),
 		"at": float(ShellPrefs.value("keys_at"))}
 
 
@@ -542,7 +566,7 @@ static func take(theirs: Dictionary) -> bool:
 	ShellPrefs.put("key_preset", chosen)
 	ShellPrefs.put("keys", mine)
 	# An account kept before there were favourites has none to give.
-	_by_path(COLOUR_KEYS).take(theirs.get("colours"))
+	_colour_keys().take(theirs.get("colours"))
 	ShellPrefs.put("keys_at", float(theirs.get("at", 0.0)))
 	_built = false
 	return true
@@ -586,7 +610,7 @@ static func _build() -> void:
 
 ## A preset's keys: its own lines, over its colour keys (ColourKeys).
 static func _preset_layer(name: String) -> Dictionary:
-	var keys: Dictionary = _by_path(COLOUR_KEYS).preset_keys(name)
+	var keys: Dictionary = _colour_keys().preset_keys(name)
 	return keys.merged(PRESET_KEYS[name], true)
 
 
@@ -624,7 +648,7 @@ static func said(action: String, menus: bool = false) -> String:
 ## Where [param action] is in the menus: "View › Show everything"; "" for
 ## one in none.
 static func menu_row(action: String) -> String:
-	var shell: GDScript = _by_path(SHELL)
+	var shell: GDScript = _shell()
 	var submenus: Dictionary = shell.SUBMENUS
 	var submenu_words: Dictionary = shell.SUBMENU_WORDS
 	var menus: Array = shell.MENUS
@@ -632,7 +656,7 @@ static func menu_row(action: String) -> String:
 		var row: String = _row_in(menu[1], str(menu[0]), action, submenus, submenu_words)
 		if not row.is_empty():
 			return row
-	return _row_in(shell.APP_MENU, str(_by_path(MODEL_BAR).NAME), action, submenus, submenu_words)
+	return _row_in(shell.APP_MENU, str(_model_bar().NAME), action, submenus, submenu_words)
 
 
 static func _row_in(items: Array, path: String, action: String, submenus: Dictionary,
@@ -650,7 +674,7 @@ static func _row_in(items: Array, path: String, action: String, submenus: Dictio
 
 
 static func _is_own(action: String) -> bool:
-	if _by_path(COLOUR_KEYS).owns(action):
+	if _colour_keys().owns(action):
 		return true
 	for own_action: Array in KEY_ACTIONS:
 		if own_action[0] == action:
