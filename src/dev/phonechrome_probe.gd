@@ -230,32 +230,35 @@ func _chips_whole(when: String) -> void:
 		if str(words).strip_edges().ends_with("…"):
 			cut.append(str(words))
 	_ok("%s, no chip's words end in \"…\" (%s)" % [when, " | ".join(said).replace("\n", " / ")], cut.is_empty())
+	# Laid out as they now are: a chip's lines changed this frame are sorted
+	# into their boxes at its end.
+	await _frames(2)
 	var window: Rect2 = root.get_visible_rect()
 	var out: Array = []
+	# Each chip as [what is drawn, the button its words are in].
 	var chips: Array = []
-	var offer: Variant = _main.get("_offer_show")
-	if offer is Button and (offer as Button).is_visible_in_tree():
-		chips.append(offer)
+	var offer: Variant = _main.get("_offer")
+	if offer is Control and (offer as Control).is_visible_in_tree():
+		chips.append([offer, _main.get("_offer_show")])
 	var line: Variant = _main.get("_challenge_line")
 	if line is Control and (line as Control).is_visible_in_tree():
-		chips.append((line as Control).get("_toggle"))
+		chips.append([line, (line as Control).get("_toggle")])
 	var count: Variant = _main.get("_chips_count")
 	if count is Button and (count as Button).is_visible_in_tree():
-		chips.append(count)
-	for chip: Variant in chips:
-		if not chip is Button:
-			continue
-		var button: Button = chip
+		chips.append([count, count])
+	for pair: Array in chips:
+		var chip: Control = pair[0]
+		var button: Button = pair[1]
 		# Where it is drawn in the window: the strip's layer and the
 		# canvas's own transform in.
-		var drawn: Transform2D = button.get_global_transform_with_canvas()
-		var rect: Rect2 = Rect2(drawn.origin, button.size * drawn.get_scale())
-		var wants: float = button.get_combined_minimum_size().x * drawn.get_scale().x
-		print("phonechrome chip \"%s\": drawn at %s in a window of %s (its own rect %s)" % [
-			button.text.replace("\n", " / "), rect, window, button.get_global_rect()])
-		if not window.grow(0.5).encloses(rect) or wants > rect.size.x + 0.5 \
+		var drawn: Transform2D = chip.get_global_transform_with_canvas()
+		var rect: Rect2 = Rect2(drawn.origin, chip.size * drawn.get_scale())
+		var wants: float = button.get_combined_minimum_size().x
+		print("phonechrome chip \"%s\": drawn at %s in a window of %s; its words %s wide for %s" % [
+			button.text.replace("\n", " / "), rect, window, button.size.x, wants])
+		if not window.grow(0.5).encloses(rect) or wants > button.size.x + 0.5 \
 				or button.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING and button.clip_text:
-			out.append("%s %.0f wide for %.0f, at %s" % [button.text.replace("\n", " / "), rect.size.x, wants, rect])
+			out.append("%s %.0f wide for %.0f, at %s" % [button.text.replace("\n", " / "), button.size.x, wants, rect])
 	_ok("%s, every chip drawn whole in the window%s" % [when, (": " + ", ".join(out)) if not out.is_empty() else ""],
 		out.is_empty())
 
@@ -334,23 +337,40 @@ func _find_and_show() -> void:
 	var more_up: String = _phone_sheet()
 	chip = _named_phone("phone_show_all")
 	if chip != null and _covered_by_sheet(chip):
-		# Under the sheet: its own row, Edit › Show everything, is the way.
+		# Under the sheet, as More fills a phone: its own row, Edit › Show
+		# everything, is the way, and it puts More away as the chip does.
 		print("phonechrome: the chip is under More (%s); Show everything by More's row" % more_up)
-		await _close_all()
-		await _tap(_centre(_named_phone("phone_more")))
-		await _frames(15)
-		more_up = _phone_sheet()
-		chip = _named_phone("phone_show_all")
-	if chip != null:
+		var edit: Control = _named_phone("phone_section_edit")
+		if edit != null:
+			await _scroll_to(edit)
+			await _tap(_centre(edit))
+			await _frames(15)
+		var row: Control = _named_phone("phone_row_show_all")
+		print("phonechrome: Edit %s, its Show everything row %s" % ["open" if edit != null else "not found",
+			"found" if row != null else "not found"])
+		if row != null:
+			await _scroll_to(row)
+			await _tap(_centre(row))
+	elif chip != null:
 		await _tap(_centre(chip))
 	await _frames(20)
 	await _shot(_prefix + "shown_all")
-	_ok("with More up (%s), the chip shows every part (%d hidden) and puts More away (\"%s\")" % [more_up,
+	_ok("with More up (%s), Show everything shows every part (%d hidden) and puts More away (\"%s\")" % [more_up,
 		_builder.lattice.unseen.size(), _phone_sheet()],
 		_builder.lattice.unseen.is_empty() and _phone_sheet().is_empty())
 	_ok("and the chip goes (%s)" % ("gone" if _named_phone("phone_show_all") == null else "still up"),
 		_named_phone("phone_show_all") == null)
 	_small("show_all")
+
+
+## [param control] brought into its sheet's sight, as a finger scrolls it.
+func _scroll_to(control: Control) -> void:
+	var up: Node = control.get_parent()
+	while up != null and not up is ScrollContainer:
+		up = up.get_parent()
+	if up is ScrollContainer:
+		(up as ScrollContainer).ensure_control_visible(control)
+	await _frames(10)
 
 
 ## Whether an open sheet is drawn over [param control]'s middle.
@@ -394,7 +414,7 @@ func _recent() -> void:
 	_main.call("_open", "res://models/house.ldr")
 	await _until_still(120)
 	await _laid()
-	var parts: int = _world.brick_count()
+	var parts: int = _model_parts()
 	_store.keeps = true
 	var saved: bool = _store.save_as(SAVED, true)
 	_store.keeps = false
@@ -423,8 +443,8 @@ func _recent() -> void:
 	await _laid()
 	await _shot(_prefix + "recent_opened")
 	_ok("the newest save open from More in %d taps (\"%s\", %d parts of %d, sheet \"%s\")" % [taps,
-		_store.title, _world.brick_count(), parts, _phone_sheet()],
-		taps <= 3 and _store.title == SAVED and _world.brick_count() == parts and _phone_sheet().is_empty())
+		_store.title, _model_parts(), parts, _phone_sheet()],
+		taps <= 3 and _store.title == SAVED and _model_parts() == parts and _phone_sheet().is_empty())
 
 
 # -- 5. the house of 346-2 -----------------------------------------------------------
@@ -536,6 +556,11 @@ func _named_phone(name: String) -> Control:
 	if found == null:
 		found = (_main.call("_page_controls") as Dictionary).get(name)
 	return found as Control if found is Control and (found as Control).is_visible_in_tree() else null
+
+
+## The model's parts, its baseplate not one (ModelStore.scenery, never saved).
+func _model_parts() -> int:
+	return _world.brick_count() - _store.scenery.size()
 
 
 ## Until a model being opened is all down (ModelStore.laying), 20 s at most.

@@ -10519,7 +10519,8 @@ func _for_a_finger(node: Node) -> void:
 		var control: Control = item as Control
 		if control == null:
 			continue
-		var was: Variant = control.get_meta("for_a_finger", null)
+		# (get_meta's default may not be null: it errs as though none were given.)
+		var was: Variant = control.get_meta("for_a_finger") if control.has_meta("for_a_finger") else null
 		if was is Array and is_equal_approx(float(was[0]), per_point):
 			continue
 		var units: int = int(was[1]) if was is Array else control.get_theme_font_size("font_size")
