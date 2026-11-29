@@ -3215,13 +3215,6 @@ class Plan extends RefCounted:
 	## cut's cube took the same plates and the truck's mirror still went (round
 	## twenty-two).
 	var refused: Dictionary = {}
-	## The plates of the cubes refused for a ledge nothing can hold
-	## (_cube_shell), Vector3i(x, j, z) -> true, for this lay's every cut: no
-	## cube of a later cut takes them. Taken a plate away or a stud across,
-	## the cut after turned what the refused cube had kept upright and cut off
-	## the rest: refusing ledges over air too, Smithsonian-2 lost its wing
-	## root and the benchy a row of its stern (round thirty).
-	var _ledged: Dictionary = {}
 	## Shells in the order made: a side stud says which it holds.
 	var _shells_made: int = 0
 	## Why cubes were left upright, by reason, for a probe to say.
@@ -3256,7 +3249,6 @@ class Plan extends RefCounted:
 			colour_plan_known = true
 		var planned: Array = colour_plan
 		var laid_cuts: int = 0
-		_ledged = {}
 		for cut: Array in planned + cuts:
 			_phase = cut[0]
 			cubes = cut[1]
@@ -4155,17 +4147,6 @@ class Plan extends RefCounted:
 					return true
 		return false
 
-	## Whether any plate of [param cells] from [param j0] up a cube's height is
-	## one of a cube refused for its ledge ([member _ledged]).
-	func _cube_ledged(cells: Array[Vector2i], j0: int) -> bool:
-		if _ledged.is_empty():
-			return false
-		for cell: Vector2i in cells:
-			for j: int in range(j0, j0 + CUBE_PLATES):
-				if _ledged.has(Vector3i(cell.x, j, cell.y)):
-					return true
-		return false
-
 	## Whether a shell's plate is a plate or two past a cube from [param j0]
 	## up any column of [param cells], under it or over it, with the model
 	## between. Not a surface part's: a plate under a slope is held by it.
@@ -4208,10 +4189,6 @@ class Plan extends RefCounted:
 			if _cube_refused(cells, j0):
 				_why_not["refused"] = int(_why_not.get("refused", 0)) + 1
 				_why_here([c.x, j0, c.z, "refused"])
-				continue
-			if _cube_ledged(cells, j0):
-				_why_not["ledged"] = int(_why_not.get("ledged", 0)) + 1
-				_why_here([c.x, j0, c.z, "ledged"])
 				continue
 			# Cut again a few plates up or a stud across, or laid after the
 			# colours' plan, only where no shell before has any of it: half a
@@ -4257,31 +4234,13 @@ class Plan extends RefCounted:
 						capped = capped or at(behind, j0 + CUBE_PLATES) < 0 \
 							or at(behind, j0 + CUBE_PLATES - 1) < 0
 			if not list.has(c - Vector3i(0, 1, 0)):
-				# The model's bottom plate under the cube's own plates is laid in
-				# tiles (under_shell), and a tile is held only by what is under
-				# it: on the ground, nothing. No part of the core bridges it, as
-				# a ledge over air is bridged where it runs on back under the
-				# core, and it was cut off (cut_off), a hole in the model's
-				# underside: an armadillo's foot, a figure's bottom row under
-				# its feet (round thirty). Refused for any ledge a plate thick
-				# with nothing of the model under it, over air too, the cubes
-				# beside and the cuts after changed on every model, the turned
-				# share fell by up to a fifth, and Spot's check cost 8% more.
-				var grounded: bool = false
 				for cell: Vector2i in cells:
 					var under: int = 0
 					while under < 3 and j0 - 1 - under >= 0 and at(cell, j0 - 1 - under) >= 0:
 						under += 1
-					if under == 1 and j0 - 1 - under < 0 and at(cell, j0) >= 0:
-						grounded = true
 					if (under == 1 or under == 2) and j0 - 1 - under >= 0:
 						var behind: Vector2i = cell - facing * (1 + _lane(cell, facing, along).y - inmost)
 						capped = capped or at(behind, j0 - 1) < 0 or at(behind, j0) < 0
-				if grounded:
-					capped = true
-					for cell: Vector2i in cells:
-						for j: int in range(j0, j0 + CUBE_PLATES):
-							_ledged[Vector3i(cell.x, j, cell.y)] = true
 			if capped:
 				_why_not["capped"] = int(_why_not.get("capped", 0)) + 1
 				_why_here([c.x, j0, c.z, "capped"])
