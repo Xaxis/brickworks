@@ -120,7 +120,8 @@ var hand_free: bool = false
 ##
 ## Read at each question from this Callable (Builder.kept_now): [part -> the
 ## key of its section out, part -> that section's offset in LDU, the key of the
-## section entered or ""], or [] with none out. So a break out, a put back,
+## section entered or "", each section's offset once], or [] with none out.
+## So a break out, a put back,
 ## their undo and redo, another model and New tell the lattice nothing: the
 ## world's record is the one kept. A part's own home and its section's are
 ## free to it: one moving or in hand is out of the lattice, so its home is not
@@ -1694,42 +1695,48 @@ func _kept_met(packed: PackedInt32Array, mine: PackedInt32Array, plain: bool, ig
 	var whose: Dictionary = now[0]
 	var offsets: Dictionary = now[1]
 	var free: String = now[2]
-	# The boxes asked, moved the other way once a section's offset, are
-	# what each part's bound is met with where it stands: no home made for
-	# a part they are nowhere near. Made for each, a section of Orthanc's
-	# out cost an aim an allocation a part.
-	var asked: Dictionary = {}  ## its offset -> [back, mine moved by -back]
-	for brick_id: int in offsets:
-		if brick_id == ignore or skip.has(brick_id) \
-				or (not free.is_empty() and whose.get(brick_id, "") == free):
-			continue
-		# Not standing: moving, in hand, or taken off. Its home is its own.
-		var bound: Variant = _bounds.get(brick_id)
-		if bound == null or (bound as PackedInt32Array).size() < 6:
-			continue
-		var offset: Vector3 = offsets[brick_id]
-		var pair: Variant = asked.get(offset)
-		if pair == null:
-			var by: Vector3i = _back(offset)
-			pair = [by, moved_by(mine, -by)]
-			asked[offset] = pair
-		if not _overlaps_pairwise(pair[1], bound):
-			continue
-		var back: Vector3i = pair[0]
-		var home: PackedInt32Array = moved_by(bound, back)
-		var theirs: PackedInt32Array = moved_by(_boxes.get(brick_id, PackedInt32Array()), back)
-		var rows: Array = _rows.get(brick_id, [])
-		var met: bool
-		if plain and not rows.is_empty():
-			met = _meets_rows(packed, theirs, home, [int(rows[0]) + back.y,
-				int(rows[1]) + back.z, rows[2], rows[3], rows[4], rows[5], rows[6]])
-		else:
-			met = _overlaps_within(packed, mine, theirs, home)
-		if met:
-			found.append(brick_id)
-			if first:
-				break
+	# A part of a section out stands its offset from its home, in the
+	# buckets the lattice keeps it in: the boxes asked, moved back the other
+	# way, find there the parts whose homes they could meet. Each part of
+	# every section out asked in turn, an aim over Base's home with Base out
+	# on Orthanc took 17 to 43 ms, against 5 on pre261 (sectrev2 cost).
+	var ways: Array = now[3] if now.size() > 3 else _ways_of(offsets)
+	for way: Vector3 in ways:
+		var back: Vector3i = _back(way)
+		var there: PackedInt32Array = moved_by(mine, -back)
+		for brick_id: int in _near(there):
+			if not offsets.has(brick_id) or offsets[brick_id] != way \
+					or brick_id == ignore or skip.has(brick_id) \
+					or (not free.is_empty() and whose.get(brick_id, "") == free):
+				continue
+			# Not standing: moving, in hand, or taken off. Its home is its own.
+			var bound: Variant = _bounds.get(brick_id)
+			if bound == null or (bound as PackedInt32Array).size() < 6 \
+					or not _overlaps_pairwise(there, bound):
+				continue
+			var home: PackedInt32Array = moved_by(bound, back)
+			var theirs: PackedInt32Array = moved_by(_boxes.get(brick_id, PackedInt32Array()), back)
+			var rows: Array = _rows.get(brick_id, [])
+			var met: bool
+			if plain and not rows.is_empty():
+				met = _meets_rows(packed, theirs, home, [int(rows[0]) + back.y,
+					int(rows[1]) + back.z, rows[2], rows[3], rows[4], rows[5], rows[6]])
+			else:
+				met = _overlaps_within(packed, mine, theirs, home)
+			if met:
+				found.append(brick_id)
+				if first:
+					return found
 	return found
+
+
+## The offsets of [param offsets] (part -> its section's offset), each once.
+static func _ways_of(offsets: Dictionary) -> Array:
+	var ways: Array = []
+	for offset: Vector3 in offsets.values():
+		if not ways.has(offset):
+			ways.append(offset)
+	return ways
 
 
 ## Those of [param among] that [method blockers_boxes] would find for

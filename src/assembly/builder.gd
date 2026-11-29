@@ -173,7 +173,8 @@ func _init() -> void:
 
 ## Where the sections broken out go back to, for the lattice to keep while
 ## they are away (BrickLattice.kept_from): [part -> its section's key, part
-## -> the section's offset, the section entered or ""], [] with none out.
+## -> the section's offset, the section entered or "", each section's offset
+## once], [] with none out.
 ## The section entered builds in its own home: its parts are its own.
 func kept_now() -> Array:
 	if world == null or world.broken_out.is_empty():
@@ -187,7 +188,14 @@ func kept_now() -> Array:
 			if Assemblies.within(place_group, section):
 				entered = section
 				break
-	return [homes[0], homes[1], entered]
+	# And each section's offset once, read off the few sections, not the
+	# many parts (BrickLattice._kept_met finds the parts by it).
+	var ways: Array = []
+	for section: String in world.broken_out:
+		var way: Vector3 = (world.broken_out[section] as Dictionary).get("offset", Vector3.ZERO)
+		if not ways.has(way):
+			ways.append(way)
+	return [homes[0], homes[1], entered, ways]
 
 
 func _ready() -> void:
