@@ -3009,6 +3009,9 @@ msgstr "%d Teile durch %s ersetzt"
 msgid "%d had no room for it"
 msgstr "für %d war kein Platz"
 
+msgid "%d would leave a part held by nothing"
+msgstr "%d ließen ein Teil ohne Halt zurück"
+
 msgid "select what to mirror first"
 msgstr "wähle zuerst aus, was gespiegelt werden soll"
 
@@ -18591,8 +18594,8 @@ msgstr "%s stünde dort neben der Grundplatte"
 msgid "%s would stand on nothing there"
 msgstr "%s stünde dort auf nichts"
 
-msgid "What stands on it would be left in the air"
-msgstr "Was darauf steht, hinge in der Luft"
+msgid "A part held by it would be left in the air"
+msgstr "Ein Teil, das daran hält, hinge in der Luft"
 
 msgid "Let go for more like it · drag to lift the stack"
 msgstr "Loslassen für ähnliche Teile · ziehen, um den Stapel zu heben"

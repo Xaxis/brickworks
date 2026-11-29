@@ -375,9 +375,15 @@ func replace() -> int:
 			if brick != null and brick.part_id == part:
 				in_copies += 1
 		in_copies -= done.x
-	say.call("swapped %s for %s%s%s" % [_parts(done.x), named,
+	# Those a swap would have left a part (or a sticker) held by nothing are
+	# said apart from those with no room, and flashed (Builder.left_in_the_air).
+	var hanging: int = builder.air_left.size()
+	say.call("swapped %s for %s%s%s%s" % [_parts(done.x), named,
 		"" if in_copies <= 0 else " — %s more in its other copies" % _parts(in_copies),
-		"" if done.y == 0 else " — %d had no room for it" % done.y])
+		"" if done.y - hanging <= 0 else " — %d had no room for it" % (done.y - hanging),
+		"" if hanging == 0 else " — %d would leave a part held by nothing" % hanging])
+	if hanging > 0:
+		_flash(builder.air_left)
 	return done.x
 
 

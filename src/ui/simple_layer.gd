@@ -1959,10 +1959,9 @@ func _pick(ids: Array) -> void:
 			keep[int(id)] = true
 	if builder.selection.size() != keep.size() or not keep.keys().all(func(id: int) -> bool:
 			return builder.selection.has(id)):
-		builder.clear_selection()
-		for id: int in keep:
-			if not builder.selection.has(id):
-				builder.select_brick(id, true)
+		# All at once: one change said, not one a part (a hold on a 40-high
+		# stack redrew the outline 40 times in one frame, smrev F3).
+		builder.select_bricks(keep.keys())
 	_picking = false
 	if _up() and not keep.is_empty():
 		_chose_here = true
@@ -2700,6 +2699,15 @@ func _take_hold() -> void:
 			# A part Simple leaves as it is stands on it: a drag lifts
 			# nothing ([method _start_move] says why), so none is offered.
 			_hold_alone = true
+	# A sticker stuck to the stack lifts with it, as what stands on it does;
+	# one Simple leaves as it is (on a part's side) refuses the lift as such
+	# a rider does. Lifted away without it, the 1 x 4 left 80% of the sticker
+	# on its side over nothing (smrev N1).
+	for film: int in builder.films_on(_hold_stack, builder.sticker_films()):
+		if left_alone(film).is_empty():
+			_hold_stack.append(film)
+		else:
+			_hold_alone = true
 	_pick(_hold_stack)
 	counts["held"] += 1
 	if world.drawn_ids().is_empty() or not _seating.is_empty():
@@ -3156,9 +3164,10 @@ func _part_came(part: String) -> void:
 ## Why [param part] cannot stand where [param brick] stands, swapped for it
 ## (where Builder.swap_place lays it: on the studs its own way, its foot
 ## where the old one's was), or "": no room there, nothing under it to stand
-## on (a 1 x 2 for a 1 x 4 bridging two posts), or a part standing on the
-## old one left with nothing under it (a 1 x 2 for a 1 x 4 with a brick on
-## its end). Asked with the old part left out, as if gone; changes nothing.
+## on (a 1 x 2 for a 1 x 4 bridging two posts), or a part the old one holds
+## left held by nothing (a 1 x 2 for a 1 x 4 with a brick on its end, a 1 x 1
+## under it or a sticker on its side). Asked with the old part left out, as
+## if gone; changes nothing.
 func _swap_why(brick: BrickWorld.Brick, part: String) -> String:
 	var builder: Builder = app.get("_builder")
 	var verbs: EditVerbs = app.get("_verbs")
@@ -3188,44 +3197,13 @@ func _swap_why(brick: BrickWorld.Brick, part: String) -> String:
 			return atr("%s would stand off the plate there") % named
 	elif lattice.rise_onto(cover, Builder.GROUND_CELL, 0, 0, {brick.id: true}) < -STUD_STOP_CELLS:
 		return atr("%s would stand on nothing there") % named
-	var left: PackedInt64Array = _left_in_the_air(brick, cover)
+	# Full's Replace asks the same (Builder.left_in_the_air): a part over it,
+	# under it or on its side studs, or a sticker on it, held by nothing.
+	var left: PackedInt64Array = builder.left_in_the_air(brick, into, at, cover, builder.sticker_films())
 	if not left.is_empty():
 		verbs.call("_flash", left)
-		return atr("What stands on it would be left in the air")
+		return atr("A part held by it would be left in the air")
 	return ""
-
-
-## The parts standing on [param brick] that nothing would hold up with it
-## gone and [param cover] (the part swapped in) where it was: each one's
-## foot over neither another part nor the new one.
-func _left_in_the_air(brick: BrickWorld.Brick, cover: PackedInt32Array) -> PackedInt64Array:
-	var builder: Builder = app.get("_builder")
-	var store: ModelStore = app.get("_store")
-	var lattice: BrickLattice = builder.lattice
-	var left := PackedInt64Array()
-	for above: int in lattice.blockers_boxes(Carry._slab(lattice.boxes_of(brick.id), true), brick.id):
-		if store.scenery.has(above):
-			continue
-		var foot: PackedInt32Array = Carry._slab(lattice.boxes_of(above), false)
-		var held: bool = false
-		for under: int in lattice.blockers_boxes(foot, above):
-			if under != brick.id:
-				held = true
-				break
-		if not held and not _boxes_meet(foot, cover):
-			left.append(above)
-	return left
-
-
-## Whether any box of [param a] meets any of [param b] (cells, as the
-## lattice packs them: six to a box, low corner then high).
-static func _boxes_meet(a: PackedInt32Array, b: PackedInt32Array) -> bool:
-	for n: int in range(0, a.size(), 6):
-		for m: int in range(0, b.size(), 6):
-			if a[n] < b[m + 3] and b[m] < a[n + 3] and a[n + 1] < b[m + 4] and b[m + 1] < a[n + 4] \
-					and a[n + 2] < b[m + 5] and b[m + 2] < a[n + 5]:
-				return true
-	return false
 
 
 func _group_of(part: String) -> int:

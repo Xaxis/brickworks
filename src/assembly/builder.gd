@@ -1342,6 +1342,43 @@ func select_brick(brick_id: int, add: bool) -> bool:
 	return done
 
 
+## [param ids] chosen at once, each with what a click on it takes (its
+## sub-assembly or figure, as [method select_brick]), the selection made
+## them alone unless [param add]; one already chosen stays chosen. The
+## selection says it changed once: a hold on a 40-high stack in Simple chose
+## it a part at a time, and each of the 40 changes redrew the outline of all
+## chosen so far, 74-92 ms of one frame (smrev F3). Returns how many it took.
+func select_bricks(ids: Array, add: bool = false) -> int:
+	var was: int = selection.size()
+	if not add:
+		selection.clear()
+		_let_go.clear()
+	var wholes: Array = []
+	var took: int = 0
+	for id: Variant in ids:
+		var brick_id: int = int(id)
+		if brick_id == 0 or selection.has(brick_id) or locked.has(brick_id) \
+				or world.get_brick(brick_id) == null or is_ahead(brick_id):
+			continue
+		var whole: PackedInt64Array = _taken_whole(brick_id)
+		var members: PackedInt64Array = shown_only(whole)
+		if members.is_empty():
+			continue
+		wholes.append(whole)
+		for member: int in members:
+			if not selection.has(member):
+				selection[member] = true
+				took += 1
+	if took > 0 or (not add and was > 0):
+		# What the selection held unseen already stays held, as a click's.
+		var held: Dictionary = _let_go.duplicate()
+		selection_changed.emit(selection.size())
+		_let_go = held
+	for whole: PackedInt64Array in wholes:
+		hold_unseen(whole)
+	return took
+
+
 ## Take everything a box on the screen covers.
 ##
 ## ``where`` turns a brick into its rectangle on screen; ``touching``
@@ -2147,6 +2184,7 @@ func move_bricks(moves: Dictionary) -> int:
 ## the same mould (PrintStudio.swap_to), whose print can reach a hair past
 ## the plain part's box, is the same part and must not move.
 func replace_selection(part_id: String, in_place: bool = false) -> Vector2i:
+	air_left = PackedInt64Array()
 	var alive: PackedInt64Array = _living_selection()
 	var into: Lbm.PartMesh = library.mesh_for(part_id)
 	if alive.is_empty() or into == null:
@@ -2170,6 +2208,7 @@ const REPLACE_ON_A_WORKER_FROM := 600
 ## asked again as it now is. A coroutine; its step is whoever began it's
 ## ([member acting] then), landed frames later.
 func replace_selection_paced(part_id: String, in_place: bool = false) -> Vector2i:
+	air_left = PackedInt64Array()
 	var maker: String = acting
 	var alive: PackedInt64Array = _living_selection()
 	var into: Lbm.PartMesh = library.mesh_for(part_id)
@@ -2219,13 +2258,14 @@ func _land_replace(alive: PackedInt64Array, part_id: String, in_place: bool, int
 	var swapped := PackedInt64Array()
 	var refused: int = 0
 	var asked_laid: bool = false
+	var films: Array = sticker_films()
 	for n: int in alive.size():
 		if decided[n] == _REFUSED:
 			refused += 1
 		elif decided[n] == _ASK:
 			var ask: Array = where[n]
 			var brick: BrickWorld.Brick = world.get_brick(alive[n])
-			if _joined_as_before(brick, part_id, ask[0]) \
+			if _joined_as_before(brick, part_id, ask[0]) and not _leaves_hanging(brick, into, ask[0], ask[1], films) \
 					and _swap(brick, part_id, ask[0], ask[1], steps, swapped):
 				asked_laid = true
 			else:
@@ -2236,6 +2276,9 @@ func _land_replace(alive: PackedInt64Array, part_id: String, in_place: bool, int
 			# after one is laid, each is asked again of the lattice as it now
 			# stands, which is the plan's but for those (a look, not a frame).
 			if asked_laid and not has_room_swapped(world.get_brick(alive[n]), part_id, put[0], put[1]):
+				refused += 1
+				continue
+			if _leaves_hanging(world.get_brick(alive[n]), into, put[0], put[1], films):
 				refused += 1
 				continue
 			if not _swap(world.get_brick(alive[n]), part_id, put[0], put[1], steps, swapped):
@@ -2306,6 +2349,7 @@ func _replace_plan(ids: PackedInt64Array, parts: PackedStringArray, places: Arra
 func _replace_from(alive: PackedInt64Array, start: int, part_id: String, into: Lbm.PartMesh,
 		in_place: bool, steps: Array, swapped: PackedInt64Array) -> int:
 	var refused: int = 0
+	var films: Array = sticker_films()
 	for n: int in range(start, alive.size()):
 		var brick_id: int = alive[n]
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
@@ -2320,9 +2364,30 @@ func _replace_from(alive: PackedInt64Array, start: int, part_id: String, into: L
 		if not has_room_swapped(brick, part_id, at, packed):
 			refused += 1
 			continue
+		if _leaves_hanging(brick, into, at, packed, films):
+			refused += 1
+			continue
 		if not _swap(brick, part_id, at, packed, steps, swapped):
 			refused += 1
 	return refused
+
+
+## What the last Replace left as it was because its swap would have left a
+## part, or a sticker, held by nothing ([method left_in_the_air]): for the
+## line to say so and the view to flash them.
+var air_left := PackedInt64Array()
+
+
+## Whether a swap of [param brick] would leave a part held by nothing, those
+## parts kept in [member air_left].
+func _leaves_hanging(brick: BrickWorld.Brick, into: Lbm.PartMesh, at: Transform3D, packed: PackedInt32Array,
+		films: Array) -> bool:
+	var left: PackedInt64Array = left_in_the_air(brick, into, at, packed, films)
+	if left.is_empty():
+		return false
+	if not air_left.has(brick.id):
+		air_left.append(brick.id)
+	return true
 
 
 ## Whether [param part_id] at [param at], whose cover is [param packed], has
@@ -2335,6 +2400,204 @@ func _replace_from(alive: PackedInt64Array, start: int, part_id: String, into: L
 func has_room_swapped(brick: BrickWorld.Brick, part_id: String, at: Transform3D,
 		packed: PackedInt32Array) -> bool:
 	return not lattice.collides_boxes(packed, brick.id) or _joined_as_before(brick, part_id, at)
+
+
+## What a swap of [param brick] for [param into] laid at [param at] (its cover
+## [param packed]) would leave held by nothing: the one test of it that
+## Replace (Full's, and Simple's More like this) asks before it swaps. Every
+## part joined to the old one is asked, as Select by reads a joint
+## (SelectBy._joined_to): over it, under it (a 1 x 1 clipped under a beam's
+## end) and at its sides where studs point that way (a plate on a SNOT
+## brick's side stud). Each is still held if the new part is joined to it, or
+## if what it is joined to without the old part reaches the new part, the
+## scenery or the ground ([method _hanging]). A sticker on it ([param films],
+## [method sticker_films]) is held if no point under its film that lay on a part
+## lies over nothing then. Returns those left, parts and stickers; empty when
+## none is. Asking only about what stood on the old part's top, a 1 x 4 made
+## a 1 x 2 left the 1 x 1 under its end, and four fifths of a sticker on its
+## side, over nothing, in Simple and in Full (smrev F1).
+func left_in_the_air(brick: BrickWorld.Brick, into: Lbm.PartMesh, at: Transform3D,
+		packed: PackedInt32Array, films: Array) -> PackedInt64Array:
+	var left := PackedInt64Array()
+	if brick == null:
+		return left
+	var select_by: GDScript = Later.script(&"SelectBy")
+	var face: String = BrickLattice.face_of(at.basis)
+	var axis: int = 0 if face == "+x" or face == "-x" else (2 if face == "+z" or face == "-z" else -1)
+	# What the new part is joined to, read from its side as Select by reads
+	# a part's: above and below always, a side where studs point along it.
+	var joins: Dictionary = {}
+	if not packed.is_empty():
+		for other: int in lattice.blockers_boxes(select_by._shell(packed, 1), brick.id):
+			joins[other] = true
+		for side: int in [0, 2]:
+			for other: int in lattice.blockers_boxes(select_by._shell(packed, side), brick.id):
+				if axis == side or select_by._stud_axis(world, other) == side:
+					joins[other] = true
+	var asked: Dictionary = {}
+	for other: int in select_by._joined_to(world, lattice, brick.id):
+		if asked.has(other) or joins.has(other) or scenery.has(other):
+			continue
+		for hung: int in _hanging(other, brick.id, joins, select_by):
+			asked[hung] = true
+			left.append(hung)
+	left.append_array(_films_left(brick, into, at, films))
+	return left
+
+
+## How many parts joined to one a look for what holds it reads before it
+## takes it for held: what a part hangs from is a few parts; a model's
+## wall is hundreds, and stands.
+const HANGING_MOST := 256
+
+
+## The parts joined to [param from], it among them, without [param gone] (a
+## part a swap takes out): none when any of them is joined to a part of
+## [param joins] (the new part's), is the scenery or stands on the ground,
+## or when there are more than [constant HANGING_MOST]; else all of them,
+## held by nothing. Read the lowest first, as Carry reads what rests.
+func _hanging(from: int, gone: int, joins: Dictionary, select_by: GDScript) -> PackedInt64Array:
+	var found: Dictionary = {gone: true, from: true}
+	var piece := PackedInt64Array()
+	var queue: Array = [from]
+	var lowest_last: Callable = func(a: int, b: int) -> bool:
+		return Carry._bottom(lattice, a) > Carry._bottom(lattice, b)
+	while not queue.is_empty():
+		var here: int = queue.pop_back()
+		piece.append(here)
+		if piece.size() > HANGING_MOST or joins.has(here) or scenery.has(here) \
+				or Carry._bottom(lattice, here) <= GROUND_CELL:
+			return PackedInt64Array()
+		var next: Array = Array(select_by._joined_to(world, lattice, here, [], found))
+		next.sort_custom(lowest_last)
+		for other: int in next:
+			found[other] = true
+			queue.append(other)
+	return piece
+
+
+## The stickers of the model, each [id, where, its film's box], for [method
+## left_in_the_air] and Simple's hold: their films have no cover, so the
+## lattice never finds them. Read again only once the model has changed
+## (BrickWorld.revision): a hold on Orthanc would read its 10,101 parts.
+func sticker_films() -> Array:
+	var now: Array = [world.generation(), world.revision]
+	if now == _films_at:
+		return _films
+	var out: Array = []
+	for brick: BrickWorld.Brick in world.bricks():
+		if library.sticks(brick.part_id):
+			var film: Lbm.PartMesh = library.mesh_for(brick.part_id)
+			if film != null:
+				out.append([brick.id, brick.transform, film.bounds])
+	_films = out
+	_films_at = now
+	return out
+
+
+var _films: Array = []
+var _films_at: Array = []
+
+
+## The stickers of [param films] stuck to a part of [param ids]: each held,
+## as the build check holds it (Joints.held_otherwise), by the part under the
+## most of its film (Stickers.lies_on). What lifts a part lifts its stickers.
+func films_on(ids: Array, films: Array) -> PackedInt64Array:
+	var out := PackedInt64Array()
+	if films.is_empty() or ids.is_empty():
+		return out
+	var solids: Array = []
+	var reach := AABB()
+	for id: Variant in ids:
+		var brick: BrickWorld.Brick = world.get_brick(int(id))
+		var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id) if brick != null else null
+		if mesh == null:
+			continue
+		var box: AABB = brick.transform * mesh.bounds
+		reach = box if solids.is_empty() else reach.merge(box)
+		solids.append([brick.id, brick.transform, mesh.bounds])
+	if solids.is_empty():
+		return out
+	var stickers: GDScript = Later.script(&"Stickers")
+	for film: Array in films:
+		var lies: AABB = (film[1] as Transform3D) * (film[2] as AABB)
+		if not lies.intersects(reach.grow(2.0)):
+			continue
+		# Held by the part it covers most of all the model's, not of these.
+		var near: Array = solids.duplicate()
+		for other: int in _near_box(lies.grow(2.0)):
+			if not ids.has(other):
+				var brick: BrickWorld.Brick = world.get_brick(other)
+				var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id) if brick != null else null
+				if mesh != null:
+					near.append([other, brick.transform, mesh.bounds])
+		var under: Array = stickers.lies_on(film[1], film[2], near, film[0])
+		if not under.is_empty() and ids.has(under[0][0]):
+			out.append(int(film[0]))
+	return out
+
+
+## The parts of the lattice whose bounds meet [param box] (LDU).
+func _near_box(box: AABB) -> PackedInt64Array:
+	var lo: Vector3i = BrickLattice.to_cell(box.position)
+	var hi: Vector3i = BrickLattice.to_cell(box.end) + Vector3i.ONE
+	return lattice.near_bounds(PackedInt32Array([lo.x, lo.y, lo.z, hi.x, hi.y, hi.z]))
+
+
+## The stickers of [param films] lying on [param brick] that would lie over
+## nothing where they lay on a part, with [param into] at [param at] in its
+## place: each point under a film (Stickers.behind) that is on a part now
+## must be on a part after, as the build check (Joints.held_otherwise) reads
+## what holds a sticker.
+func _films_left(brick: BrickWorld.Brick, into: Lbm.PartMesh, at: Transform3D, films: Array) -> PackedInt64Array:
+	var left := PackedInt64Array()
+	if films.is_empty():
+		return left
+	var was: Lbm.PartMesh = library.mesh_for(brick.part_id)
+	if was == null:
+		return left
+	var near: AABB = (brick.transform * was.bounds).grow(2.0)
+	var stickers: GDScript = null
+	for film: Array in films:
+		var lies: AABB = (film[1] as Transform3D) * (film[2] as AABB)
+		if not lies.intersects(near):
+			continue
+		if stickers == null:
+			stickers = Later.script(&"Stickers")
+		# What it can lie on: the parts near the old one, by their bounds.
+		var bound: PackedInt32Array = lattice._bounds.get(brick.id, PackedInt32Array())
+		var solids: Array = [[brick.id, brick.transform, was.bounds]]
+		if bound.size() == 6:
+			var grown := PackedInt32Array([bound[0] - 2, bound[1] - 2, bound[2] - 2, bound[3] + 2,
+				bound[4] + 2, bound[5] + 2])
+			for other: int in lattice.near_bounds(grown, brick.id):
+				var part: BrickWorld.Brick = world.get_brick(other)
+				var mesh: Lbm.PartMesh = library.mesh_for(part.part_id) if part != null else null
+				if mesh != null:
+					solids.append([other, part.transform, mesh.bounds])
+		var on_old: bool = false
+		for found: Array in stickers.lies_on(film[1], film[2], solids, film[0]):
+			on_old = on_old or int(found[0]) == brick.id
+		if not on_old:
+			continue
+		var after: Array = solids.slice(1)
+		if into != null:
+			after.append([0, at, into.bounds])
+		var points: Array[Vector3] = stickers.behind(film[1], film[2])
+		for point: Vector3 in points:
+			if _on_any(point, solids) and not _on_any(point, after):
+				left.append(int(film[0]))
+				break
+	return left
+
+
+## Whether [param point] is inside any of [param solids]' boxes ([key, where,
+## box]), grown as Stickers.lies_on grows them.
+static func _on_any(point: Vector3, solids: Array) -> bool:
+	for solid: Array in solids:
+		if ((solid[1] as Transform3D) * (solid[2] as AABB)).grow(0.3).has_point(point):
+			return true
+	return false
 
 
 ## Whether [param part_id], of [param brick]'s box ([method same_box]: a
