@@ -235,6 +235,7 @@ func _case_mid(switch: bool) -> void:
 		await _wait_ms(out, STUCK_MS)
 		return
 	var other: int = -1
+	var edited: int = -1
 	if switch:
 		_main.call("clear_model")
 		_store.open_text(FileAccess.get_file_as_string(FOX), "t3_mid_fox")
@@ -246,6 +247,9 @@ func _case_mid(switch: bool) -> void:
 		_builder.selection[a_part] = true
 		print("  deleted part %d of step 1 (%d removed) after %d pictures" % [a_part,
 			_builder.remove_selection(), drawn])
+		# Counted as the parts list counts it: one part can be two pieces
+		# (21011-1's first part of step 1 is: 362 pieces to 360, live too).
+		edited = _pieces_now()
 	var waited: int = await _wait_ms(out, STUCK_MS)
 	var got: Array = _page_at(to)
 	var said: String = str(out[0]) if not out.is_empty() else ""
@@ -276,8 +280,8 @@ func _case_mid(switch: bool) -> void:
 	_check("...under its own name (\"%s\")" % after[2], str(after[2]).contains(name)
 		and (not switch or not str(after[2]).contains("Brandenburg")))
 	if not switch:
-		_check("...one part fewer than before the delete (%d, %d before)" % [now, whole_before],
-			now == whole_before - 1)
+		_check("...the model as the delete left it (%d pieces, %d after the delete, %d before)" % [
+			now, edited, whole_before], now == edited and edited < whole_before)
 
 
 ## whole: Instructions with nothing changed writes the model whole.
