@@ -2272,40 +2272,9 @@ void main() {
 				// overwrites the payload with whatever it meets (photoreal33: the
 				// scratches below were read at that part's place, not the glass's).
 				vec3 glass_local = hit.local;
-				vec3 mirror_from = at + ng * 0.02;
-				if (!inside && !trace(mirror_from, mirrored, 1e7, lit_mask(mirrored), gl_RayFlagsOpaqueEXT)) {
+				if (!inside && !trace(at + ng * 0.02, mirrored, 1e7, lit_mask(mirrored),
+						gl_RayFlagsOpaqueEXT)) {
 					radiance += carried * f * lit_from(mirrored);
-				} else if (!inside && straight && scene.look.w > 0.5
-						&& instances[hit.instance].info.y == KIND_SWEEP) {
-					// The paper it mirrors, as the eye sees the paper
-					// (photoreal38). A photograph's windscreen mirrors the
-					// white backdrop, and that light lies as a veil over all
-					// that is seen through it: in the set photographs the
-					// darkest of what is behind a windscreen or a canopy is
-					// 0.21 to 0.43 lighter (Oklab L) than a black part in the
-					// open. This face mirrored only the sky and the lights, so
-					// a cockpit was as dark as the open blacks. The paper is
-					// taken at its colour and its fall along the sweep, without
-					// the model's shadow on it, from the hit this ray has
-					// already found: lighting the paper or a mirrored part
-					// fully was a second copy of the lights in the shader (Best
-					// 1.26x, the page's first compile 2.5x). A mirrored part
-					// still mirrors nothing, as before.
-					vec3 paper_at = mirror_from + mirrored * hit.t;
-					if (scene.look.x > 0.5 && (scene.sky.w > 0.5 || scene.stage.w > 0.5)
-							&& paper_at.y - scene.sweep_origin.y > 2.0) {
-						// A photographed place's rise is no wall: the room.
-						radiance += carried * f * lit_from(mirrored);
-					} else {
-						vec3 flat_at = paper_at - scene.sweep_origin.xyz;
-						float along = length(flat_at.xz) + max(flat_at.y, 0.0);
-						float lit = 1.0 - scene.sweep.y * smoothstep(scene.sweep.z, scene.sweep.w, along);
-						vec3 paper_seen = scene.background.rgb * lit * lit;
-#ifdef MARKS
-						paper_seen *= table_falloff(paper_at);
-#endif
-						radiance += carried * f * paper_seen;
-					}
 				}
 				if (scene.look.x > 0.5 && !inside && scene.wear.x > 0.0) {
 					// A handled clear part (photoreal4): fine scratches in its skin
