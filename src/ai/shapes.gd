@@ -3215,6 +3215,13 @@ class Plan extends RefCounted:
 	## cut's cube took the same plates and the truck's mirror still went (round
 	## twenty-two).
 	var refused: Dictionary = {}
+	## The plates of the cubes refused for a ledge nothing can hold
+	## (_cube_shell), Vector3i(x, j, z) -> true, for this lay's every cut: no
+	## cube of a later cut takes them. Taken a plate lower or a stud across,
+	## the cut after turned what the refused cube had kept upright, and
+	## Smithsonian-2 lost its wing root, the benchy a row of its stern (round
+	## thirty).
+	var _ledged: Dictionary = {}
 	## Shells in the order made: a side stud says which it holds.
 	var _shells_made: int = 0
 	## Why cubes were left upright, by reason, for a probe to say.
@@ -3249,6 +3256,7 @@ class Plan extends RefCounted:
 			colour_plan_known = true
 		var planned: Array = colour_plan
 		var laid_cuts: int = 0
+		_ledged = {}
 		for cut: Array in planned + cuts:
 			_phase = cut[0]
 			cubes = cut[1]
@@ -4147,6 +4155,17 @@ class Plan extends RefCounted:
 					return true
 		return false
 
+	## Whether any plate of [param cells] from [param j0] up a cube's height is
+	## one of a cube refused for its ledge ([member _ledged]).
+	func _cube_ledged(cells: Array[Vector2i], j0: int) -> bool:
+		if _ledged.is_empty():
+			return false
+		for cell: Vector2i in cells:
+			for j: int in range(j0, j0 + CUBE_PLATES):
+				if _ledged.has(Vector3i(cell.x, j, cell.y)):
+					return true
+		return false
+
 	## Whether a shell's plate is a plate or two past a cube from [param j0]
 	## up any column of [param cells], under it or over it, with the model
 	## between. Not a surface part's: a plate under a slope is held by it.
@@ -4189,6 +4208,10 @@ class Plan extends RefCounted:
 			if _cube_refused(cells, j0):
 				_why_not["refused"] = int(_why_not.get("refused", 0)) + 1
 				_why_here([c.x, j0, c.z, "refused"])
+				continue
+			if _cube_ledged(cells, j0):
+				_why_not["ledged"] = int(_why_not.get("ledged", 0)) + 1
+				_why_here([c.x, j0, c.z, "ledged"])
 				continue
 			# Cut again a few plates up or a stud across, or laid after the
 			# colours' plan, only where no shell before has any of it: half a
@@ -4259,7 +4282,11 @@ class Plan extends RefCounted:
 					if (under == 1 or under == 2) and j0 - 1 - under >= 0:
 						var behind: Vector2i = cell - facing * (1 + _lane(cell, facing, along).y - inmost)
 						capped = capped or at(behind, j0 - 1) < 0 or at(behind, j0) < 0
-				capped = capped or ledge > 0 and held_under == 0
+				if ledge > 0 and held_under == 0:
+					capped = true
+					for cell: Vector2i in cells:
+						for j: int in range(j0, j0 + CUBE_PLATES):
+							_ledged[Vector3i(cell.x, j, cell.y)] = true
 			if capped:
 				_why_not["capped"] = int(_why_not.get("capped", 0)) + 1
 				_why_here([c.x, j0, c.z, "capped"])
