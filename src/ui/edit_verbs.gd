@@ -715,9 +715,9 @@ func select_by(kind: String) -> int:
 				every_step.call()
 			found = Later.script(&"SelectBy").inverse(world, {}, scenery)
 			if builder.at_a_step():
-				var took: int = select_found(found)
+				var took: int = select_found(_in_reach(found))
 				var later: int = 0
-				for brick_id: int in builder.lattice.ahead:
+				for brick_id: int in _in_reach(builder.lattice.ahead.keys()):
 					if not scenery.has(brick_id) and not builder.lattice.unseen.has(brick_id) \
 							and not builder.is_locked(brick_id):
 						later += 1
@@ -731,7 +731,7 @@ func select_by(kind: String) -> int:
 		"none":
 			builder.clear_selection()
 			return 0
-	return select_found(found)
+	return select_found(_in_reach(found))
 
 
 ## Select these bricks, leaving out the hidden and the locked, and at a step
@@ -744,6 +744,17 @@ func select_found(found: Array) -> int:
 			builder.selection[brick_id] = true
 	builder.selection_changed.emit(builder.selection.size())
 	return builder.selection.size()
+
+
+## Of [param found], what is inside the sub-assembly entered (all of it with
+## none), as a click and a box take it: what Select all and Select by take.
+## They took the parts round a section entered too, and the arrows then moved
+## them into its homes (sgrev F1a).
+func _in_reach(found: Array) -> Array:
+	if assemblies == null or assemblies.entered.is_empty():
+		return found
+	return found.filter(func(brick_id: Variant) -> bool:
+		return assemblies.unit_path_of(int(brick_id)) != null)
 
 
 ## Everything joined to the selection, however far (Select by, Everything
@@ -764,7 +775,7 @@ func select_connected() -> int:
 	if job.cancelled:
 		say.call("stopped looking for what is joined to it")
 		return 0
-	return select_found(found)
+	return select_found(_in_reach(found))
 
 
 # -- hiding -------------------------------------------------------------------
