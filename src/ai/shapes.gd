@@ -7255,7 +7255,8 @@ class Plan extends RefCounted:
 				# colour reaches the piece: pieces of an avocado, a milk truck
 				# and a bust met the rest only at a colour's edge, which no part
 				# of one colour crosses, and were taken out.
-				func() -> bool: return _pair_across(piece, main, {}, true)], before)
+				func() -> bool: return _pair_across(piece, main, {}, true),
+				func() -> bool: return _unbrick_across(piece, main)], before)
 		var ways: Array[Callable] = [
 			func() -> bool: return _pair_across(piece, main),
 			func() -> bool: return _unedge(piece, main),
@@ -7277,6 +7278,69 @@ class Plan extends RefCounted:
 			func() -> bool: return bridges and _replate(piece, main, 2, 2),
 			func() -> bool: return bridges and _replate(piece, main, 3, 2)]
 		return _first_that_joins(ways, before)
+
+	## A piece that meets the rest only beside a brick of it: a plain plate of
+	## the piece with, at its height, a plain brick of the rest beside it, of
+	## its colour or another. A set designer laying a stud-wide stick against a
+	## body reaches a plate across into the body; a brick beside it, its
+	## plates in one part, has none to reach with. So that brick (and its
+	## mirror) is laid again as three plates of its colour, and a plate laid
+	## across the piece's and the one beside it (_pair_across), of one colour
+	## or of two by the studs that show. The milk truck's mirror at 48 studs, a
+	## white column a stud across beside a black 1 x 8 brick, the figure's
+	## arms beside a black brick, and Smithsonian-1's belly beside a brick of
+	## another colour were each a piece of their own, taken out (cut_off,
+	## caps_apart) and the face open (round thirty-two). Whether it was.
+	func _unbrick_across(piece: Array, main: Dictionary) -> bool:
+		var bricks: Dictionary = {}    ## Vector3i plate -> a plain brick of the rest
+		for m: Variant in main:
+			var two: Dictionary = made[m]
+			if _plain(two) and int(two["_h"]) == 3:
+				var y: int = roundi(float(two["y"]))
+				for cell: Vector2i in two["_cells"]:
+					for h: int in 3:
+						bricks[Vector3i(cell.x, y + h, cell.y)] = m
+		if bricks.is_empty():
+			return false
+		var hit: int = -1
+		for n: int in piece:
+			var one: Dictionary = made[n]
+			if hit >= 0 or not _plain(one) or int(one["_h"]) != 1:
+				continue
+			var y: int = roundi(float(one["y"]))
+			for cell: Vector2i in one["_cells"]:
+				for step: Vector2i in Shapes.OUT:
+					if hit < 0:
+						hit = int(bricks.get(Vector3i(cell.x + step.x, y, cell.y + step.y), -1))
+		if hit < 0:
+			return false
+		var unbricked: Array = [hit]
+		var twin: int = _mirror_part(made[hit]) if not axis.is_empty() else -1
+		if twin >= 0 and twin != hit and main.has(twin):
+			unbricked.append(twin)
+		var with_plates: Dictionary = main.duplicate()
+		for m: int in unbricked:
+			var brick: Dictionary = made[m]
+			var cells: Dictionary = {}
+			for cell: Vector2i in brick["_cells"]:
+				cells[cell] = true
+			var y: int = roundi(float(brick["y"]))
+			var colour: int = int(brick["color"])
+			var plates: Array = []
+			for h: int in 3:
+				for part: Dictionary in _tile(cells.duplicate(), y + h, colour, Shapes.CORE_PLATES, {}, -1):
+					plates.append(_annotated(part, Shapes.CORE_PLATES, 1, true))
+			var laid: int = 0
+			for plate: Dictionary in plates:
+				laid += (plate["_cells"] as Array).size()
+			# Every stud of it, three times over, or it stays the brick.
+			if laid != 3 * cells.size():
+				return false
+			made[m] = plates[0]
+			for plate: Dictionary in plates.slice(1):
+				with_plates[made.size()] = true
+				made.append(plate)
+		return _pair_across(piece, with_plates) or _pair_across(piece, with_plates, {}, true)
 
 	## The first of [param ways] that leaves fewer pieces than [param before]
 	## (or as many and the largest bigger), kept; [member made] as it was when
