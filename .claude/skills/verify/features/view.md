@@ -3277,9 +3277,16 @@ picture the assistant is shown.
   Background, `StudioRender.STAGES`; photoreal7, docs/RENDERING.md 5k): at
   Best in the Product look, the model stands on white, paper, a desk, a
   wooden table, a leather desk pad or terrazzo, lit as a photograph is: a
-  soft key near the model (`STAGE_KEY_RISE`, `_FAR`, `_SIZE`, `_SHARE`;
+  key near the model (`STAGE_KEY_RISE`, `_FAR`, `_SIZE`, `_SHARE`;
   path_tracer.glsl `near`, `near_light`, falling off with the square of
-  the distance and across the box's face), the surface lit rather than a
+  the distance and across the box's face); on a table under the studio's
+  light (photoreal44, docs/RENDERING.md 5at, `_keyed_table`) the lights
+  turned so the key stands `STAGE_KEY_TURN` (-120 degrees) round from the
+  camera, behind the model on its left, and 10 degrees across
+  (`STAGE_KEY_SIZE`), so the one shadow falls into the picture sharp at
+  the model; elsewhere the rig's turn and `SOFT_KEY_SIZE`. Check:
+  `tools/probe.sh source_probe` (the key's turn on each table) and
+  photoreal44's stage pools; the surface lit rather than a
   shadow catcher (white keeps the catcher), its grain a Poly Haven tile
   (`assets/surfaces/*.webp`, binding 11 `surface_map`, at its real size in
   LDU, its displacement in alpha tilting the floor's normal by
@@ -3439,10 +3446,11 @@ picture the assistant is shown.
   shows specks on its red hood and windscreen at 2x; set_6512 (age 0) draws
   byte for byte as before.
 - `a large source on a table` (`RenderSettings.source` and `source_*`,
-  `StudioRender.PRODUCT_SOURCE` at `SOURCE_LEVEL` 128 and `SOURCE_KEY` 0.05,
-  `_source_rows`; photoreal14, on by default since photoreal16, docs/RENDERING.md
-  5r and 5t): at Best in the Product look on a table under the studio's
-  light, a bright window behind the model (90
+  `StudioRender.SOURCE_LEVEL` 128 and `SOURCE_KEY` 0.05, `_source_rows`;
+  photoreal14, on by default from photoreal16 to photoreal44, now only where
+  a render asks for it, docs/RENDERING.md 5r, 5t and 5at): at Best in the
+  Product look on a table under the studio's light, asked for, a bright
+  window behind the model (90
   by 50 degrees, sharp-edged) that glossy tops mirror, rising with the
   camera so a flat top mirrors its middle, and the table's own key cut to a
   twentieth; none in the tent. A way towards it passes the sweep
@@ -3452,14 +3460,21 @@ picture the assistant is shown.
   wood and terrazzo nearly white. photoreal14's judge had it ahead by only
   0.012 and 0.022 a draw; the fixed judge (photoreal16, a fresh blind name a
   verdict) found it lifting every table close-up in every draw, 12 pictures
-  of 12, +0.35 over those shots (95%: +0.04 to +0.69), so it is on. Check:
-  `tools/probe.sh source_probe` opens the car, File, Render…, Best, Product,
-  each table and the seamless, Picture at the dialog's size: on each table
-  the source on by default, the picture changed from it asked off and the
-  table's own colour where the meter reads its card within
-  CIEDE2000 8 of the source off (the paling was 29 to 39), none on the
-  seamless, the car on each table at Best within 2.9 s; under Compatibility
-  it says Best has no path tracer and so no source.
+  of 12, +0.35 over those shots (95%: +0.04 to +0.69), so it was on. On a
+  person's stages it drew, with a key a model's radius across, the soft pool
+  the judge called "idealized ambient occlusion"; photoreal44 lights a table
+  by one small key from behind instead (`StudioRender._keyed_table`,
+  `STAGE_KEY_TURN` -120, `STAGE_KEY_SIZE` 0.35; the tent, white and a
+  photographed place's light keep the rig's turn and `SOFT_KEY_SIZE` 1).
+  Check: `tools/probe.sh source_probe` opens the car, File, Render…, Best,
+  Product, each table and the seamless, Picture at the dialog's size: on
+  each table the key stands `STAGE_KEY_TURN` round from the camera within a
+  degree and no source by default, the picture changed by the source asked
+  for at `SOURCE_LEVEL`, the seamless the same with the source asked off,
+  the car on each table at Best within 2.9 s (until photoreal44 it also
+  checked the default source kept the table's colour; no person's render
+  has the source now); under
+  Compatibility it says Best has no path tracer and so no source.
   `tools/probe.sh photoreal_probe -- --tag=T --without=source` draws the
   parent commit's pictures byte for byte; `tools/photoreal/reflect_measure.py
   LABEL=DIR` measures each close-up's top against its side and its edges'

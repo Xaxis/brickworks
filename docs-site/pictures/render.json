@@ -87,8 +87,8 @@
    "settle": 60,
    "crop": "_render._preview",
    "pad": 0,
-   "alt": "The car rendered at Best in the Product look on a wooden table, path traced and lit from behind as by a window: the black studs on its roof catch white highlights, its shadow falls forward onto the grain, and the wood keeps its own colour.",
-   "caption": "On a wooden table at Best: lit from behind, as by a window, so glossy tops shine as a photograph's do.",
+   "alt": "The car rendered at Best in the Product look on a wooden table, path traced and lit by one small light behind it on the left: the light's sheen lies on the varnished wood behind the car, and its one shadow falls forward and to the right across the grain, sharp at the wheels and softer further out.",
+   "caption": "On a wooden table at Best: one small light behind the model, as a photographer lights a set on a table, so it casts one shadow with a direction and an edge.",
    "features": ["lib:staged product photographs", "lib:a large source on a table"]
   },
   {
