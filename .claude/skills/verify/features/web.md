@@ -3413,8 +3413,11 @@ plan with Claude as the client.
   `talkIn`, `liven`, `turn`, `tryHere`; `web/index.html` `#stream`;
   docs/HOME.md, docs/SOCIAL.md section 11): one stream of posts, each
   `article.post.<kind>` (build, talk, challenge, try, people, photo) in the
-  order `compose` takes (the week's pick, Top and New in turn, the
-  challenge third, a Talk thread fifth, Try it here sixth), the first six
+  order `compose` takes (For you: builders' own newest first, `realBuild`,
+  never the house's account, `LEAD` of them, then the week's pick, the
+  rest of theirs, then Top and New in turn, the house's seeds among
+  them; the challenge third, a Talk thread fifth, Try it here sixth; Talk's
+  posts never a month's challenge thread `folds` would fold), the first six
   written into the page at the deploy (`data-stream="served"`), the rest
   asked once the page is idle and put in under them, Show more for the
   next page. A served post is told its counts in place (`freshen`), never
@@ -3551,7 +3554,8 @@ plan with Claude as the client.
   which kinds and whether each answer was live or kept. Never fails a
   deploy for an answer it could not read. `tests/test_home_shelf.py`
   (minitest) drives `decide` and `filled`: nothing read (the skeletons
-  stay), today's answers (the pick first, the challenge third, the
+  stay), today's answers (the newest builder's own build first, the pick
+  heading the house's seeds, the challenge third, the
   studio's verbs and crawlable links on every build, one eager picture,
   every id once), Talk once applied (a thread with its latest reply), words
   typed to break the page (escaped; a thread's address from the answer
@@ -4077,7 +4081,21 @@ plan with Claude as the client.
   as the reader sees it (unread dots, n new, the Unread pill's count) and
   a thread's Not read yet line and banner; Quote, Copy link, Mark as the
   answer (the asker's, Help only; anybody else 403), views counted once a
-  person a day and never for a bot.
+  person a day and never for a bot. Since sitewalk4 (2026-11-30): in a
+  list of every board and no search, the challenges to come and the ones
+  that ran with no reply are one row (`rowsHtml`, `foldRowHtml`:
+  `li.talk-fold[data-fold=n]`, their months and names, to
+  `/talk/b/challenges`), each still its own row in Challenges; the open
+  month's challenge with no entries says how to enter in one line
+  (`p.talk-row-enter`, `thread.challenge.entries` from `challengeCards`);
+  by finger (`pointer: coarse`) every way into a row has 44 points of room
+  where a touch lands: the title the whole row (its `::after`), the board,
+  starter and Reply a 44-point `::before` square out of the flow (the
+  row's line spacing as before), Reply above the title's `::after`; the
+  sorts' pills and the beta bar's Beta and × are 44 tall, and every
+  `.tabs` tab 45 (a scrolling strip clips the 1 px over its line). Count
+  it by `elementFromPoint` over a finger's 43 px round, not by a box
+  (bench/results/sitewalk4-2026-11-30/shots.mjs `smallControls`).
 - `talk2 browser flow` (`tools/web/talk2_flow.mjs`) over the stand-in with
   `--talk-crowd` (`tests/fixtures/talk/crowd.mjs`): Help's 500 threads in
   17 pages, each thread once, page 1 and 17 under 1 s on the server;

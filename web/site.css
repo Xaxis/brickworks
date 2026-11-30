@@ -1789,9 +1789,10 @@ button.pill[aria-pressed="true"], a.pill[aria-current="true"] { border-color: va
 	.beta-bar { gap: 2px; }
 	.beta-bar .long, .beta-bar .third > a.tester { display: none; }
 	.beta-bar .short { display: inline; }
-	.beta-bar > .badge { padding: 0 10px; margin: 0 2px; }
+	/* A finger's 44 points each, Beta and its × too (sitewalk4: 30 and 40). */
+	.beta-bar > .badge { min-height: var(--control-h); padding: 0 10px; margin: 0 2px; }
 	.beta-bar .cta.small { padding-inline: 10px; }
-	.beta-bar .icon-btn.small { min-width: 40px; }
+	.beta-bar .icon-btn.small { min-width: var(--control-h); }
 }
 /* From 600 px it is one line of 32 px, the same parts made smaller, so a
    visitor who never presses its × still has the gallery's first row of
@@ -2515,11 +2516,16 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
    .view3d): the frame's own size, so nothing moves. */
 .post-pic > .view3d { position: absolute; inset: 0; z-index: 1; }
 .post-words { display: flex; flex: 1; flex-direction: column; gap: var(--s-2); padding: var(--s-3) var(--s-4) var(--s-4); }
-/* A post's title is its h3, at the scale's --t-h3 (design_flow headings). */
-.post-title { margin: 0; overflow: hidden; color: var(--ink); font-size: var(--t-h3); font-weight: 650; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+/* A post's title is its h3, at the scale's --t-h3 (design_flow headings).
+   It wraps between words to a second line, never cut mid-word on one: a
+   build's one line cut "A narrow-gauge tank engine and co…" at 390, as the
+   week's line cut its title in Spanish (sitewalk4). */
+.post-title {
+	display: -webkit-box; margin: 0; overflow: hidden; color: var(--ink); font-size: var(--t-h3); font-weight: 650; line-height: 1.35;
+	overflow-wrap: break-word; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}
 .post-title a { color: inherit; text-decoration: none; }
 .post-title a:hover { text-decoration: underline; }
-.post.talk .post-title, .post.challenge .post-title, .post.try .post-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .post-text { display: -webkit-box; margin: 0; overflow: hidden; color: var(--ink-soft); font-size: var(--t-small); -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
 /* How it was made and what it does, one row of pills held at one pill's
    height: one that does not fit is left off, never a second row. */
@@ -2607,8 +2613,10 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 .post.challenge #challenge-brief { display: -webkit-box; min-height: calc(2 * 1.45em); margin: 0; overflow: hidden; color: var(--ink-soft);
 	font-size: var(--t-small); line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .post.challenge .note { margin: 0; }
-/* This week's quick build, a line under the month's days (prompts): one line always. */
-.post.challenge #challenge-week { margin-top: var(--s-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* This week's quick build, a line under the month's days (prompts): it
+   wraps, never cut. One line cut short "Snowed in" on the Spanish home at
+   390, its words longer than English's (rel-m367 site_lang_fr_es). */
+.post.challenge #challenge-week { margin-top: var(--s-1); overflow-wrap: break-word; }
 .post-entries { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); margin: var(--s-2) 0 0; padding: 0; list-style: none; }
 .post-entries a { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-1); background: var(--picture-ground); }
 .post-entries img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -2675,13 +2683,19 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
    mouse keeps their denser 36: a post's Follow, Remix, Build it and Add a
    comment and its count of replies, a card's like, comments and Save, a
    comment's Reply, Hide it and Report it (24 px links before), a
-   snackbar's act, a page's contents. Last in the sheet, so each
-   component's own 36 gives way to it; the beta's strip keeps its own.
-   Pills stay a finger's 32, as chips are on the phone apps people know,
-   and a link inside a sentence keeps its line. */
+   snackbar's act, a page's contents, the theme's three. Last in the
+   sheet, so each component's own 36 gives way to it; the beta's strip
+   keeps its own (44 on a phone, sitewalk4). Pills stay a finger's 32, as
+   chips are on the phone apps people know, but for Talk's sorts, the way
+   through its list (web/talk.css), and a link inside a sentence keeps
+   its line. */
 @media (pointer: coarse) {
 	.cta.small, .icon-btn.small, .model .social .icon-btn, .keep > button, .keep-panel .keep-new-open, .post-say,
-	.said-more, .post-acts, .toast-act, .page-toc a { min-height: var(--control-h); }
+	.said-more, .post-acts, .toast-act, .page-toc a, .theme-choice .segmented > button { min-height: var(--control-h); }
 	.icon-btn.small { min-width: var(--control-h); }
 	.comment-acts > :is(button, a), .post-acts > a.tally { display: inline-flex; align-items: center; min-height: var(--control-h); }
+	/* A tab sits 1 px over its strip's line (margin -1px, its underline on
+	   it), and a strip that scrolls clips that px: Talk's boards took a
+	   touch on 43 of their 44 (sitewalk4, elementFromPoint). One px more. */
+	.tabs a, .tabs button { min-height: calc(var(--control-h) + 1px); }
 }
