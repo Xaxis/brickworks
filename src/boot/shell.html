@@ -727,6 +727,23 @@ $GODOT_HEAD_INCLUDE
 				if (live && document.activeElement === live) return;
 				focusCanvas.call(canvas, options);
 			};
+			// Godot takes its canvas losing the focus for its window losing it
+			// (library_godot_display's canvas blur, WINDOW_EVENT_FOCUS_OUT),
+			// unless the focus went to its own IME element
+			// (DisplayServerWeb::_send_window_event_callback). Told so, the
+			// studio's windows let go of the mouse and a LineEdit draws no
+			// caret: the field being typed in showed none, and the model's
+			// name, which selects its words on a tap, showed them unselected.
+			// This page's element is the studio's keyboard as GodotIME's is,
+			// so the focus passing between it and the canvas is not the
+			// window's, and Godot is not told. Listened for here, before the
+			// engine starts, so ahead of Godot's own listener.
+			const ours = function (node) { return Boolean(node) && (node === input || node === area); };
+			["blur", "focus"].forEach(function (name) {
+				canvas.addEventListener(name, function (event) {
+					if (ours(event.relatedTarget)) event.stopImmediatePropagation();
+				}, true);
+			});
 			// Godot's own element for an IME (GodotIME, library_godot_input.js):
 			// while a field of the studio's edits, Godot focuses a hidden
 			// contenteditable div every 100 ms. That is outside any touch, so
@@ -872,7 +889,8 @@ $GODOT_HEAD_INCLUDE
 			// For a check: what the element holds and whether it has the focus.
 			state: function () {
 				return { live: live ? live.tagName.toLowerCase() : "", focused: Boolean(live && document.activeElement === live),
-					value: live ? live.value : "", shown: shown, fields: where.fields.length };
+					value: live ? live.value : "", from: live ? live.selectionStart : 0, to: live ? live.selectionEnd : 0,
+					shown: shown, fields: where.fields.length };
 			},
 		};
 	})();

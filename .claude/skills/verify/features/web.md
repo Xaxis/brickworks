@@ -5139,7 +5139,12 @@ plan with Claude as the client.
   `phonefeel_flow.mjs --steps=keyboard` (a tap on the bin's search, or on a
   phone's first screen the model's name, in WebKit as an iPhone and
   Chromium as an Android phone: an input focused inside the touchend, and
-  "2x4" typed reads in the field, "Car2x4" for the model's name).
+  "2x4" typed reads in the field; the model's name, whose words a tap
+  selects, reads "2x4", not "Car2x4"). The focus passing between the canvas
+  and the page's element is not told to Godot as its window's (the canvas's
+  `focus`/`blur` stopped ahead of Godot's listener when `relatedTarget` is
+  the element), as Godot does for its own IME element, so the field keeps
+  its caret and its selection.
 - `the numbers a phone is warned by` (`api/_phone.js`): `phone_parts` and
   `phone_start_s`, site_settings switches for one scope (brickworks.diy's,
   or a preview's own), the measured defaults until set. GET

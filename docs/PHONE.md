@@ -832,13 +832,20 @@ The table of before and after is in the unit's FINDINGS.txt
    - *And a second cause.* While one of its fields edits, Godot focuses
      its own hidden IME element every 100 ms (GodotIME). That focus is
      outside any touch too, and it takes the focus from anything else.
+   - *And a third.* Godot takes its canvas losing the focus for its window
+     losing it, unless the focus went to its own IME element. A field then
+     draws no caret, and the model's name, which selects its words on a
+     tap so a new name replaces them, showed them unselected: "2x4" typed
+     read "Car2x4".
    - **Fixed here.** `WebKeyboard` (`src/ui/web_keyboard.gd`) tells the
      page where the fields a tap may land on are, at most every 100 ms and
      the next frame after a dialog shows. The page
      (`window.brickworksKeyboard`, `src/boot/shell.html`) focuses its own
      hidden input in the tap's touchend, where Safari lets the keyboard
      come, and Godot's IME element is never focused where a finger is the
-     pointer. Then the field the studio edits is shown to the input, and
+     pointer. The focus passing between the canvas and that input is not
+     told to Godot, as it is not for its own IME element. Then the field
+     the studio edits is shown to the input, and
      the words and the caret go both ways as the person types:
      - typed words go into the field as typing does, with text_changed and
        max_length;

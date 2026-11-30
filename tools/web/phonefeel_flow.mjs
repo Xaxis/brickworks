@@ -275,19 +275,27 @@ async function keyboard(page, cdp) {
   const focused = after.focus.slice(before);
   const keyed = focused.find((f) => f.editable);
   const inGesture = Boolean(keyed && keyed.inTouchEnd);
+  // What the page's element holds after the tap: the field's words and
+  // selection as the studio told them (the model's name selects all its
+  // words on a tap, model_bar.gd's select_all_on_focus, so a new name
+  // typed replaces the old one, as it does with a computer's keyboard).
+  const tapped = await page.evaluate(() => (window.brickworksKeyboard ? window.brickworksKeyboard.state() : null));
+  const selectsAll = field === "model_name";
   await shot(page, "keyboard-tapped");
   // The words, typed as a phone's keyboard types them into what has focus.
   // (On a build without an element to type in, the keys reach the canvas,
   // which a desktop's keyboard types into and a phone has none to type
   // with: there the words arriving prove nothing.)
   // A field's words before, so what is typed is told from what was there
-  // (the model's name "Car" reads "Car2x4" once typed in, its caret last).
+  // (a search's words "2x4" once typed; the model's name "Car", all
+  // selected by the tap, "2x4").
   const had = new Set(((await askApp(page, "Words", { seconds: 15 })) || []).map(String));
   await page.keyboard.type("2x4", { delay: 60 });
   await page.waitForTimeout(1500);
   const words = (await askApp(page, "Words", { seconds: 15 })) || [];
   const typed = words.map(String).filter((w) => w.includes("2x4") && !had.has(w));
-  const reached = typed.length > 0;
+  // A field that selected its words on the tap has them replaced.
+  const reached = selectsAll ? typed.includes("2x4") : typed.length > 0;
   await shot(page, "keyboard-typed");
   // Put away, as Safari's Done does: the element let go.
   await page.evaluate(() => { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); });
@@ -301,9 +309,11 @@ async function keyboard(page, cdp) {
     anyFine: matchMedia("(any-pointer: fine)").matches,
     wanted: Boolean(window.brickworksKeyboard && window.brickworksKeyboard.wanted()),
   }));
-  return { field, at, active: after.tag, editable: after.editable, inGesture, focused, reached, typed, gone, pointer,
+  const asTyped = typed.length ? `reads "${typed[0]}" in ${field}` : `is not in ${field}`;
+  return { field, at, active: after.tag, editable: after.editable, inGesture, focused, tapped, selectsAll, reached, typed, gone, pointer,
     said: after.editable
-      ? `a ${after.tag.toLowerCase()} has the focus, taken ${inGesture ? "inside" : "after"} the tap's touchend; "2x4" typed ${reached ? `reads "${typed[0]}" in ${field}` : `is not in ${field}`}`
+      ? `a ${after.tag.toLowerCase()} has the focus, taken ${inGesture ? "inside" : "after"} the tap's touchend; "2x4" typed ${asTyped}`
+        + (selectsAll && !reached && typed.length ? " (the name's words, selected by the tap, were not replaced)" : "")
       : `the ${after.tag.toLowerCase() || "page"} has the focus: no element a phone types in, so no keyboard comes up`,
     clunk: after.editable && inGesture && reached ? 0 : 1 };
 }
