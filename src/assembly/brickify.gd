@@ -1781,7 +1781,7 @@ static func parts_needed(library: PartLibrary = null) -> PackedStringArray:
 	for id: Variant in Shapes.ROUND_PLATES + Shapes.EDGE_PLATES + Patterns.WEDGES \
 			+ Shapes.ROUND_BRICKS + Shapes.EDGE_BRICKS:
 		out[str(id)] = true
-	for id: String in ["30414", "11211", "87087", JOIN_PLATE_PART, ONE_PLATE, ONE_BRICK]:
+	for id: String in ["30414", "11211", "87087", JOIN_PLATE_PART, ONE_PLATE, ONE_BRICK, Shapes.LEDGE_PART]:
 		out[id] = true
 	for id: Variant in Assistant.PANELS.values():
 		out[str(id)] = true
