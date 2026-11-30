@@ -5092,6 +5092,45 @@ plan with Claude as the client.
   some iPhones) is said as that, with what to do, from the start's promise
   or the window's error (index.js makes the memory as its script runs,
   outside the promise). Proven by the phonewarn browser flow.
+- `a finger's gestures are the studio's` (phonefeel, 2026-11-30,
+  `src/boot/shell.html`, the first script after `#boot`): the page is never
+  zoomed, by a pinch, a tap twice or a field focused (viewport
+  `maximum-scale=1`; `html, body` and `#boot` `touch-action` pan only;
+  WebKit's `gesturestart`/`gesturechange`/`gestureend` and a touchmove of two
+  fingers cancelled; `window.brickworksGestureGuard` true); no words are
+  picked up by a finger held and no callout comes (`user-select` and
+  `-webkit-touch-callout` none, but a failure's `.note.bad`). The studio's
+  drawing taken back (`webglcontextlost` on the canvas, as iOS does to a tab
+  left in the background) is never Godot's alert: the loading screen comes
+  back saying the work is kept, and the page reloads once it is in view and
+  `brickworksUnstored()` is 0 (10 s at most); `window.brickworksDrawingLost`
+  is when. `window.brickworksSafeArea()` gives the safe-area insets in CSS
+  pixels. Proven by `tools/web/phonefeel_flow.mjs` (`--steps=surface,
+  gestures,away`): every point of a 9x15 grid on the loading screen and the
+  studio, pinch, double tap, hold, pull and edge swipe through Chromium's
+  own gestures (CDP `Input.synthesize*`), the context lost by
+  `WEBGL_lose_context`.
+- `a phone's keyboard in the studio's fields` (phonefeel, 2026-11-30,
+  `src/ui/web_keyboard.gd` WebKeyboard, `window.brickworksKeyboard` in
+  `src/boot/shell.html`): where a finger is the only pointer, a tap on one of
+  the studio's LineEdits or TextEdits brings the phone's keyboard up and what
+  is typed is the field's. WebKeyboard tells the page where the fields a tap
+  may land on are, every frame they changed (`fields()`: CSS pixels, cut to
+  the lists that clip them, a Window's in a layer over the studio's), and the
+  page focuses a hidden `.keys-in` input (a textarea for a field of lines)
+  in the tap's own touchend, where Safari lets the keyboard come. The field
+  the studio then edits is shown to it (`show()`: words, caret, keyboard
+  kind from `virtual_keyboard_type`), typing comes back through
+  `brickworksKeysHeard("text", value, from, to)` as `_set_text(…, true)`
+  (text_changed once, max_length kept), Enter, Escape, Tab, Up and Down and
+  any key with Control or Command go to the canvas as keys, and the keyboard
+  put away ends the field's editing (`unedit()`). A computer's browser and a
+  tablet with a mouse are untouched (`wanted()` false, the node frees
+  itself). `brickworksKeyboard.state()` says what the element holds.
+  Proven by `src/dev/web_keyboard_probe.gd` (headless, a stand-in page) and
+  `phonefeel_flow.mjs --steps=keyboard` (a tap on the bin's search in WebKit
+  as an iPhone and Chromium as an Android phone: an input focused inside
+  the touchend, "2x4" typed and the bin filtered).
 - `the numbers a phone is warned by` (`api/_phone.js`): `phone_parts` and
   `phone_start_s`, site_settings switches for one scope (brickworks.diy's,
   or a preview's own), the measured defaults until set. GET

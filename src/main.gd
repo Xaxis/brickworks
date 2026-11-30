@@ -7463,6 +7463,17 @@ func _build_ui() -> void:
 	# wheel is its own.
 	if Phone.on():
 		add_child(FlingScroll.new())
+	# A phone's or a tablet's keyboard for the studio's fields, in a browser:
+	# without it a tap in a field brought none up (WebKeyboard).
+	if OS.has_feature("web"):
+		add_child(WebKeyboard.new())
+		# The page's way to have the working model written at once: before
+		# the loading screen opens the studio again after the browser took
+		# its drawing back (src/boot/shell.html, webglcontextlost).
+		_keep_now = JavaScriptBridge.create_callback(func(_args: Array) -> void:
+			if _store != null:
+				_store.write_now())
+		JavaScriptBridge.get_interface("window").brickworksKeepNow = _keep_now
 	if _phone_wanted():
 		_phone = Later.make(&"PhoneShell")
 		_phone.app = self
@@ -12049,16 +12060,32 @@ func _page_away() -> bool:
 		_page_hidden = bool(JavaScriptBridge.eval("document.hidden", true))
 		if _on_visibility == null:
 			_on_visibility = JavaScriptBridge.create_callback(func(_args: Array) -> void:
-				_page_hidden = null)
+				_page_hidden = null
+				_keep_on_leaving())
 			var document: JavaScriptObject = JavaScriptBridge.get_interface("document")
 			document.call("addEventListener", "visibilitychange", _on_visibility)
 	return bool(_page_hidden)
+
+
+## The page put out of view (another tab, another app, the phone locked):
+## the working model written now, in the page's own event, rather than once
+## the change has settled. The autosave waits 2.5 s of calm, counted in
+## frames, and a hidden page draws none; and a phone's browser takes a page
+## away while it is out of view (iOS discards a tab in the background, or
+## takes its drawing back), so an edit made in the seconds before the
+## person switched apps was lost (phonefeel, 2026-11-30). Called in the
+## visibilitychange event itself, where the page still runs.
+func _keep_on_leaving() -> void:
+	if _store != null and bool(JavaScriptBridge.eval("document.hidden", true)):
+		_store.write_now()
 
 
 ## What _page_away last heard: null until asked, or once the page said it
 ## changed.
 var _page_hidden: Variant = null
 var _on_visibility: JavaScriptObject = null
+## window.brickworksKeepNow, held so the page's callable stays alive.
+var _keep_now: JavaScriptObject = null
 ## A mouse (not a finger standing in for one) has moved over the window.
 var _mouse_seen: bool = false
 

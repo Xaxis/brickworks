@@ -798,6 +798,98 @@ not judged by the default.
 
 Every line is in English, German, French and Spanish.
 
+## What the browser did with a finger (phonefeel, 2026-11-30)
+
+The owner used the studio in Safari on an iPhone and found it "really
+clunky". Some of that was the browser's: what it does with a finger that
+the page never asked it to do, and what it could not do because the
+studio is one canvas. `tools/web/phonefeel_flow.mjs` counts each one, as a
+clunk a person meets, on WebKit as an iPhone 13 and Chromium as an Android
+phone (360x780 at 3x). Its steps:
+
+- **surface**: what the browser would do with a finger at each point of a
+  9x15 grid, as the loading screen stands and as the studio stands.
+- **gestures**: Chromium's own pinch, double tap, hold, pull and edge
+  swipe, through CDP.
+- **keyboard**: a tap in the parts' search, then "2x4" typed.
+- **left**: an edit, out of view, the tab reloaded.
+- **away**: the studio's WebGL context taken away.
+
+The table of before and after is in the unit's FINDINGS.txt
+(`bench/results/phonefeel-2026-11-30/`).
+
+1. **No keyboard ever came up.** On a phone, a tap in a field of the
+   studio's brought no keyboard: the parts' search, the model's name, Save
+   as, the assistant's box, a sign-in address. Nothing could be typed.
+   - *Cause.* A browser brings its keyboard up only for an element it types
+     in, and Safari only for a focus asked inside the touch's own event. The
+     studio is drawn on a canvas, and the export has Godot's experimental
+     virtual keyboard off. Turned on, it would focus its hidden input a
+     frame after the tap, outside the touch, so Safari would not show the
+     keyboard. And Godot focuses its canvas again at every touchstart.
+   - **Fixed here.** `WebKeyboard` (`src/ui/web_keyboard.gd`) tells the
+     page, every frame they change, where the fields a tap may land on
+     are. The page (`window.brickworksKeyboard`, `src/boot/shell.html`)
+     focuses its own hidden input in the tap's touchend, where Safari lets
+     the keyboard come. Then the field the studio edits is shown to the
+     input, and the words and the caret go both ways as the person types:
+     - typed words go into the field as typing does, with text_changed and
+       max_length;
+     - Enter, Escape, Tab, Up and Down, and anything held with Control or
+       Command, go to the canvas as keys;
+     - Done on the keyboard ends the field's editing;
+     - an address, a number or a password field gets its own keyboard.
+
+     A computer's browser, and a tablet with a mouse, are untouched.
+2. **The page zoomed.** A pinch or a double tap on the loading screen
+   zoomed the page. The zoom stayed in the studio, larger than the screen,
+   with no way back, since every touch on the canvas is the studio's.
+   Safari zooms the page into a focused field whose words are under 16 px.
+   **Fixed here.**
+   - The viewport has `maximum-scale=1`, which Safari honours for a field's
+     zoom.
+   - `touch-action` allows pans only, on the page and on the loading
+     screen's own scroller. WebKit restarts touch-action at an element that
+     may scroll, so the page's value does not reach into it.
+   - WebKit's `gesturestart`, `gesturechange` and `gestureend` are
+     cancelled, as is any touchmove with two fingers. Safari ignores
+     `user-scalable` for a pinch, and these are what stop it.
+3. **A held finger picked words and opened Safari's callout** on the loading
+   screen. **Fixed here.** `user-select` and `-webkit-touch-callout` are
+   none, except for a failure's own words, which can still be copied.
+4. **An edit made just before switching apps was lost.**
+   - *Cause.* The autosave waits for 2.5 s of calm, counted in frames, and
+     a hidden page draws no frames. iOS freezes a tab in the background and
+     may discard it.
+   - **Fixed here.** When the page goes out of view, Main writes the working
+     model at once, in the visibilitychange event itself
+     (`Main._keep_on_leaving`, `ModelStore.write_now`).
+5. **The studio's drawing taken back** (`webglcontextlost`, which iOS does
+   to a tab in the background to free its memory). The user got Godot's raw
+   alert, "WebGL context lost, please reload the page", over a screen that
+   never drew again.
+   **Fixed here.** The loading screen comes back saying the work is kept,
+   in all four languages, and the working model is written
+   (`window.brickworksKeepNow`). The page reloads once it is in view and
+   the browser's storage has every write (`brickworksUnstored()`, 10 s at
+   most).
+6. **Safe areas.** The page is `viewport-fit=cover`, but nothing laid the
+   studio out by the insets: in landscape, an iPhone's notch covers about
+   47 CSS px on one side. The canvas cannot be inset with CSS, since Godot
+   sizes it to the window every frame. `window.brickworksSafeArea()` gives
+   the insets; the layout is phonesizes' to keep clear of them. Playwright's
+   WebKit reports 0 for every inset, so only a real iPhone shows them.
+7. **Left as they are, with the reason for each:**
+   - *Safari's edge swipe back.* A page cannot cancel it. Coming forward
+     again opens the working model, which is written as the page leaves
+     (item 4).
+   - *The address bar's show and hide.* It changes `innerHeight`, and
+     Godot sizes the canvas again. Playwright cannot make Safari's bars
+     move, so it is unmeasured here.
+   - *Inertia after a one-finger turn.* There is none. Many probes read
+     the camera the moment a drag ends, so adding it needs its own unit
+     that moves them together.
+
 ## A mobile version, or one adaptive studio
 
 **My judgement: one adaptive studio. No separate mobile app or mobile mode

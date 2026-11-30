@@ -41,8 +41,13 @@
 <script defer src="/ov/s.js" data-api="https://overlook.technology/e" data-site="ws_3frcuzvdsh" data-exclude="/m/**,/u/**,/c/**,/oauth/**,/admin"></script>
 <!-- minimum-scale: a tablet or phone turned round has the canvas a moment
      at its old width, and a browser zoomed out to fit it, kept the page
-     that wide and the app laid out for it (tablet247). -->
-<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+     that wide and the app laid out for it (tablet247). maximum-scale: the
+     page is never zoomed in either. A pinch is the model's, and a page
+     zoomed in on a phone (a pinch on the loading screen) had the studio
+     larger than the screen with no way back, since every touch on the
+     canvas is the studio's; and Safari zooms in on a field it focuses
+     whose words are under 16 px unless the page may not grow (phonefeel). -->
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <title>$GODOT_PROJECT_NAME</title>
 <style>
@@ -108,7 +113,24 @@ html, body {
 		Roboto, Helvetica, Arial, sans-serif;
 	-webkit-font-smoothing: antialiased;
 	overscroll-behavior: none;
+	/* A finger's gestures are the studio's (phonefeel, 2026-11-30): no
+	   page zoom by a pinch or a tap twice anywhere, the loading screen
+	   included (the canvas cancels every touch of its own); no words picked
+	   up by a finger held, and no Safari callout (Copy, Look Up, Share) over
+	   them; no grey flash where a tap lands. The loading screen still
+	   scrolls up and down where it is taller than the window. */
+	touch-action: pan-x pan-y;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
 }
+/* What went wrong can be copied out, to tell somebody; and what is typed
+   in is typed in (older Safari would not let a field under user-select:
+   none take words). */
+.note.bad, input, textarea { -webkit-user-select: text; user-select: text; }
 
 /* The canvas fills the window once the engine takes over. */
 #canvas {
@@ -123,6 +145,32 @@ html, body {
 	touch-action: none;
 }
 #canvas:focus { outline: none; }
+
+/* The element a phone's keyboard types into for the studio's fields
+   (brickworksKeyboard, below): there to be focused, never seen or touched.
+   Its words 16 px, under which Safari zooms the page in on a field it
+   focuses; at the top of the window, so Safari never scrolls the page to
+   bring it above the keyboard. */
+.keys-in {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 2px;
+	height: 2px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	outline: none;
+	opacity: 0;
+	color: transparent;
+	background: transparent;
+	caret-color: transparent;
+	font-size: 16px;
+	resize: none;
+	overflow: hidden;
+	pointer-events: none;
+	z-index: 0;
+}
 
 #boot {
 	/* The length the mark's stage is counted in: 14 of them wide and 12.6
@@ -139,6 +187,10 @@ html, body {
 	/* Never a scrollbar across, whatever the window. */
 	overflow-x: hidden;
 	overflow-y: auto;
+	/* Scrolled up and down by a finger and nothing else: WebKit begins its
+	   touch-action again at auto at an element that may scroll, so the
+	   page's own (pan-x pan-y, above) does not reach in here. */
+	touch-action: pan-y;
 	background: var(--glow), var(--bg);
 	transition: opacity 520ms ease 140ms, visibility 0s linear 660ms;
 	z-index: 2;
@@ -502,6 +554,330 @@ $GODOT_HEAD_INCLUDE
 </div>
 
 <script>
+// -- A finger's gestures are the studio's (phonefeel, 2026-11-30) --------
+//
+// The owner used the studio in Safari on an iPhone and found it "really
+// clunky". What the browser itself did with a finger was some of it, and
+// this is the page's part: the canvas cancels every touch of its own
+// (Godot's touchstart and touchend), so what is left is the page round it
+// and what the canvas cannot do.
+(function () {
+	const canvas = document.getElementById("canvas");
+	let finger = false;
+	try {
+		finger = matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
+	} catch (e) {}
+
+	// A pinch is never the page's. Safari zooms the page on a pinch whatever
+	// the viewport says (it has ignored user-scalable since iOS 10); its own
+	// gesture events, cancelled, are what stop it. Two fingers moving on the
+	// loading screen likewise: a page zoomed there stayed zoomed in the
+	// studio, larger than the screen, with no way back, since every touch on
+	// the canvas is the studio's.
+	function cancel(event) {
+		if (event.cancelable) event.preventDefault();
+	}
+	["gesturestart", "gesturechange", "gestureend"].forEach(function (kind) {
+		document.addEventListener(kind, cancel, { passive: false });
+	});
+	document.addEventListener("touchmove", function (event) {
+		if (event.touches.length > 1) cancel(event);
+	}, { passive: false });
+	window.brickworksGestureGuard = true;
+
+	// The studio's drawing taken away by the browser (WebGL's context lost),
+	// as iOS does to a tab left in the background a while to give its memory
+	// to another app. Godot's own answer was the browser's raw alert, "WebGL
+	// context lost, please reload the page", over a screen that never drew
+	// again. Every edit is in the browser's storage as it is made (the app's
+	// autosave), so the studio is opened again with the work in it, once the
+	// tab is in view and what the app last wrote has landed (unstored, in
+	// the script below), saying so meanwhile on the loading screen.
+	let lost = false;
+	window.addEventListener("webglcontextlost", function (event) {
+		if (event.target !== canvas) return;
+		event.preventDefault();
+		event.stopImmediatePropagation();
+		if (lost) return;
+		lost = true;
+		window.brickworksDrawingLost = Date.now();
+		const boot = document.getElementById("boot");
+		const note = document.getElementById("note");
+		if (boot) boot.classList.remove("done");
+		try { bootTips.stop(true); bootWall.hold(); } catch (e) {}
+		if (note) {
+			note.textContent = loaderSays("The browser took the studio's drawing back while it was away. Your work is kept: opening it again…");
+			note.classList.remove("bad");
+		}
+		// The working model written now, not once the last change settles
+		// (Main's brickworksKeepNow; the engine runs on without its drawing).
+		try {
+			if (typeof window.brickworksKeepNow === "function") window.brickworksKeepNow();
+		} catch (e) {}
+		let waited = 0;
+		function again() {
+			if (document.visibilityState !== "visible") return;
+			const unstored = typeof window.brickworksUnstored === "function" ? window.brickworksUnstored() : 0;
+			if (unstored > 0 && waited < 10000) {
+				waited += 250;
+				setTimeout(again, 250);
+				return;
+			}
+			location.reload();
+		}
+		document.addEventListener("visibilitychange", again);
+		setTimeout(again, 600);
+	}, true);
+
+	// What a phone's safe area is (the notch, the rounded corners, the home
+	// bar), for the app to keep its controls out of: env(safe-area-inset-*),
+	// in CSS pixels, as the page is laid out now.
+	window.brickworksSafeArea = function () {
+		const probe = document.createElement("div");
+		probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;"
+			+ "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+		document.body.appendChild(probe);
+		const s = getComputedStyle(probe);
+		const inset = { top: parseFloat(s.paddingTop) || 0, right: parseFloat(s.paddingRight) || 0,
+			bottom: parseFloat(s.paddingBottom) || 0, left: parseFloat(s.paddingLeft) || 0 };
+		probe.remove();
+		return inset;
+	};
+
+	// -- The on-screen keyboard (WebKeyboard, src/ui/web_keyboard.gd) ------
+	//
+	// A browser brings its keyboard up only for an element it types in, and
+	// Safari only for a focus asked inside the touch's own event. The studio
+	// is drawn on a canvas, which has none, so on a phone a tap in the parts'
+	// search, the model's name or the assistant's box brought no keyboard up
+	// and nothing could be typed. Here is the element typed in: an input, or
+	// a textarea for a field of lines. The app tells the page where its
+	// fields are (fields()); a tap that lands on one focuses the element in
+	// its own touchend, so the keyboard comes up as for any field of a page,
+	// and the field the app then gives the focus to is shown to it (show()),
+	// its words and caret handed both ways as the person types. The keys a
+	// field acts on, Enter, Escape, Tab and any held with Control or Command,
+	// are the studio's: handed to the canvas, where the engine hears keys.
+	window.brickworksKeyboard = (function () {
+		const ears = function () { return window.brickworksKeysHeard; };
+		let input = null;
+		let area = null;
+		let live = null;
+		let where = { fields: [], windows: [] };
+		let quiet = false;
+		let composing = false;
+		let primedAt = 0;
+		let down = null;
+
+		function make(tag) {
+			const element = document.createElement(tag);
+			element.className = "keys-in";
+			element.setAttribute("autocomplete", "off");
+			element.setAttribute("autocorrect", "off");
+			element.setAttribute("autocapitalize", "off");
+			element.setAttribute("spellcheck", "false");
+			element.setAttribute("aria-hidden", "true");
+			element.tabIndex = -1;
+			element.addEventListener("input", function () { tell(element); });
+			element.addEventListener("compositionstart", function () { composing = true; });
+			element.addEventListener("compositionend", function () { composing = false; tell(element); });
+			// The caret moved by a key (a hardware keyboard's arrows).
+			element.addEventListener("keyup", function () { tell(element); });
+			element.addEventListener("keydown", keyDown);
+			element.addEventListener("blur", function () {
+				if (quiet || live !== element) return;
+				live = null;
+				const heard = ears();
+				if (heard) heard("gone");
+				backToCanvas();
+			});
+			document.body.appendChild(element);
+			return element;
+		}
+		function tell(element) {
+			const heard = ears();
+			if (!heard || live !== element) return;
+			heard("text", element.value, element.selectionStart || 0, element.selectionEnd || 0);
+		}
+		function keyDown(event) {
+			const key = event.key;
+			const single = live === input;
+			if ((key === "Enter" && single) || key === "Escape" || key === "Tab"
+					|| (single && (key === "ArrowUp" || key === "ArrowDown"))
+					|| event.ctrlKey || event.metaKey) {
+				event.preventDefault();
+				const init = { key: key, code: event.code, keyCode: event.keyCode, which: event.which,
+					repeat: event.repeat, ctrlKey: event.ctrlKey, shiftKey: event.shiftKey,
+					altKey: event.altKey, metaKey: event.metaKey, bubbles: true, cancelable: true };
+				canvas.dispatchEvent(new KeyboardEvent("keydown", init));
+				canvas.dispatchEvent(new KeyboardEvent("keyup", init));
+			}
+		}
+		// Godot gives its canvas the focus at every touch (library_godot_input's
+		// touchstart): while a field is typed in, that would put the keyboard
+		// away at each tap in the field.
+		const focusCanvas = HTMLElement.prototype.focus;
+		function backToCanvas() {
+			focusCanvas.call(canvas, { preventScroll: true });
+		}
+		if (finger) {
+			canvas.focus = function (options) {
+				if (live && document.activeElement === live) return;
+				focusCanvas.call(canvas, options);
+			};
+			// Godot's own element for an IME (GodotIME, library_godot_input.js):
+			// while a field of the studio's edits, Godot focuses a hidden
+			// contenteditable div every 100 ms. That is outside any touch, so
+			// Safari brings no keyboard up for it, and it would take the focus
+			// from the element typed in here, putting that keyboard away. Where
+			// a finger is the pointer, this page's element is the one typed in,
+			// and Godot's is never focused.
+			const quiet = function (node) {
+				if (node && node.nodeType === 1 && node.classList.contains("ime") && !node.brickworksQuiet) {
+					node.brickworksQuiet = true;
+					node.focus = function () {};
+				}
+			};
+			new MutationObserver(function (records) {
+				for (const record of records) record.addedNodes.forEach(quiet);
+			}).observe(document.body, { childList: true, subtree: true });
+			document.querySelectorAll("div.ime").forEach(quiet);
+		}
+		function element(lines) {
+			if (lines) return area || (area = make("textarea"));
+			return input || (input = make("input"));
+		}
+		function focus(target) {
+			if (document.activeElement === target) return;
+			quiet = true;
+			try { target.focus({ preventScroll: true }); } finally { quiet = false; }
+		}
+		// After the keyboard, Safari may leave the page scrolled up by what
+		// it scrolled to show the field: the canvas then sat higher than the
+		// window, a band of page under it.
+		function unscroll() {
+			if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+		}
+		// The visual viewport's height with no keyboard up: the keyboard is up
+		// while the viewport is well short of it (keyboardUp).
+		let fullHeight = window.visualViewport ? visualViewport.height : window.innerHeight;
+		if (window.visualViewport) {
+			visualViewport.addEventListener("resize", function () {
+				if (!live || document.activeElement !== live) {
+					fullHeight = visualViewport.height;
+					unscroll();
+				} else if (visualViewport.height > fullHeight) fullHeight = visualViewport.height;
+			});
+		}
+		const KINDS = {
+			text: ["text", "text"], number: ["text", "numeric"], decimal: ["text", "decimal"],
+			tel: ["tel", "tel"], email: ["email", "email"], password: ["password", "text"], url: ["url", "url"],
+		};
+		function fill(target, spec) {
+			if (target === input) {
+				const kind = KINDS[spec.kind] || KINDS.text;
+				if (target.type !== kind[0]) target.type = kind[0];
+				target.setAttribute("inputmode", kind[1]);
+				target.setAttribute("enterkeyhint", "done");
+			}
+			if (target.value !== spec.text) target.value = spec.text;
+			try { target.setSelectionRange(spec.from, spec.to); } catch (e) {}
+		}
+		// Where a finger's tap is a tap in one of the app's fields: the
+		// topmost of the app's windows under it, and a field of that window.
+		function fieldAt(x, y) {
+			const inside = function (r) { return x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]; };
+			let layer = 0;
+			for (const w of where.windows) if (w[4] > layer && inside(w)) layer = w[4];
+			return where.fields.some(function (f) { return f[4] === layer && inside(f); });
+		}
+		function keyboardUp() {
+			const vv = window.visualViewport;
+			return Boolean(vv && vv.height < fullHeight * 0.85);
+		}
+		if (finger) {
+			window.addEventListener("touchstart", function (event) {
+				const t = event.changedTouches[0];
+				down = event.touches.length === 1 && t ? { x: t.clientX, y: t.clientY, at: performance.now() } : null;
+			}, { capture: true, passive: true });
+			window.addEventListener("touchend", function (event) {
+				const t = event.changedTouches[0];
+				const tap = down && t && event.touches.length === 0
+					// A tap as the studio tells one (CadCamera.TAP_POINTS, and
+					// under Main.HOLD_MS, where a finger held is a hold).
+					&& Math.hypot(t.clientX - down.x, t.clientY - down.y) <= 10
+					&& performance.now() - down.at <= 450;
+				down = null;
+				if (!tap || event.target !== canvas || !fieldAt(t.clientX, t.clientY)) return;
+				// The keyboard brought up here, inside the touch, where Safari
+				// lets it come: on the element the field was last typed with,
+				// or a single line's until the app says which (show()). Focused
+				// already with no keyboard (put away, or focused by the app
+				// outside a touch), focused again so it comes.
+				const target = live || input || element(false);
+				if (document.activeElement === target && !keyboardUp()) {
+					quiet = true;
+					try { target.blur(); } finally { quiet = false; }
+				}
+				live = target;
+				focus(target);
+				primedAt = performance.now();
+				const heard = ears();
+				if (heard) heard("primed");
+				// A tap the app did not take as one in a field (a field under
+				// something of the studio's): the keyboard put away again.
+				setTimeout(function () {
+					if (primedAt && live === target && !shown) hide();
+				}, 1500);
+			}, { capture: true, passive: true });
+		}
+		let shown = false;
+		function show(spec) {
+			const target = element(Boolean(spec.lines));
+			fill(target, spec);
+			const was = live;
+			live = target;
+			shown = true;
+			primedAt = 0;
+			focus(target);
+			if (was && was !== target) {
+				was.value = "";
+			}
+		}
+		function sync(spec) {
+			if (!live || composing) return;
+			fill(live, spec);
+		}
+		function hide() {
+			const was = live;
+			live = null;
+			shown = false;
+			primedAt = 0;
+			if (was) {
+				quiet = true;
+				try { was.blur(); } finally { quiet = false; }
+				was.value = "";
+			}
+			if (document.activeElement !== canvas) backToCanvas();
+			unscroll();
+		}
+		return {
+			wanted: function () { return finger; },
+			fields: function (now) { where = now || { fields: [], windows: [] }; },
+			show: show,
+			sync: sync,
+			hide: hide,
+			// For a check: what the element holds and whether it has the focus.
+			state: function () {
+				return { live: live ? live.tagName.toLowerCase() : "", focused: Boolean(live && document.activeElement === live),
+					value: live ? live.value : "", shown: shown, fields: where.fields.length };
+			},
+		};
+	})();
+})();
+</script>
+
+<script>
 // This page in the app's language (2026-11-01): the one the address asks
 // for (/app?lang=de, as every link of the site says it: web/theme.js), else
 // the one chosen on the site or in the app's Settings, which both keep it
@@ -523,6 +899,7 @@ const loaderSays = (function () {
 			"Fetching the model's parts: {done} of {total}": "Die Teile des Modells werden geladen: {done} von {total}",
 			"Opening the model…": "Das Modell wird geöffnet…",
 			"Fetching the model…": "Das Modell wird geladen…",
+			"The browser took the studio's drawing back while it was away. Your work is kept: opening it again…": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine Arbeit ist gespeichert: Es wird neu geöffnet…",
 			"Ready": "Bereit",
 			"This browser is missing: {what}.": "Diesem Browser fehlt: {what}.",
 			"Threads need the page served with {headers}.": "Threads brauchen die Seite mit {headers}.",
@@ -590,6 +967,7 @@ const loaderSays = (function () {
 			"Fetching the model's parts: {done} of {total}": "Chargement des pièces du modèle : {done} sur {total}",
 			"Opening the model…": "Ouverture du modèle…",
 			"Fetching the model…": "Chargement du modèle…",
+			"The browser took the studio's drawing back while it was away. Your work is kept: opening it again…": "Le navigateur a repris l'affichage du studio pendant son absence. Ton travail est conservé : réouverture…",
 			"Ready": "Prêt",
 			"This browser is missing: {what}.": "Il manque à ce navigateur : {what}.",
 			"Threads need the page served with {headers}.": "Les threads demandent une page servie avec {headers}.",
@@ -657,6 +1035,7 @@ const loaderSays = (function () {
 			"Fetching the model's parts: {done} of {total}": "Cargando las piezas del modelo: {done} de {total}",
 			"Opening the model…": "Abriendo el modelo…",
 			"Fetching the model…": "Cargando el modelo…",
+			"The browser took the studio's drawing back while it was away. Your work is kept: opening it again…": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Tu trabajo está guardado: abriéndolo de nuevo…",
 			"Ready": "Listo",
 			"This browser is missing: {what}.": "A este navegador le falta: {what}.",
 			"Threads need the page served with {headers}.": "Los hilos necesitan que la página se sirva con {headers}.",
