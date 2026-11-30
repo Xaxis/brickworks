@@ -106,6 +106,7 @@ func _run() -> void:
 	_check("every part Brickify lays is here (%d): missing %s" % [
 		Brickify.parts_needed().size(), missing], missing.is_empty())
 	_ledge()
+	_ledge_given_back()
 	_hung_tile()
 	_beside_a_brick()
 
@@ -444,6 +445,47 @@ func _ledge() -> void:
 		_check("%s: the ledge laid in %s, its studs under the core behind %s, one piece of %d" % [asked[2],
 			Shapes.LEDGE_PART, studs, pieces.size()], ledges.size() == 1 and studs.size() == 2
 			and studs.has(Vector2i(1, 0)) and studs.has(Vector2i(1, 1)) and pieces.size() == 1)
+
+
+## A plate a turned side gives back over air, under a plate it keeps: not a
+## hole where a ledge holds it (Plan._unheld_back asks the ledge search the
+## core's lay makes), a hole as before where none fits. Round thirty-four:
+## the milk truck's grille bar was refused for five such plates of two
+## shells, and the lay laid a ledge under every one.
+func _ledge_given_back() -> void:
+	print("")
+	print("  a plate given back over air, under a turned side")
+	# As _ledge's "over air": four studs along x by two along z, nothing under
+	# x 0 below plate 2. A shell takes x 0 from plate 2 up and gives plate 2
+	# back. behind: the colour of the core's plate 2 beside it (x 1).
+	for behind: int in [15, 4]:
+		var columns: Dictionary = {}
+		for x: int in 4:
+			for z: int in 2:
+				var column := PackedInt32Array()
+				column.resize(8)
+				column.fill(-1)
+				for j: int in 8:
+					if x > 0 or j >= 2:
+						column[j] = behind if x == 1 and j == 2 else 15
+				columns[Vector2i(x, z)] = column
+		var plan := Shapes.Plan.new(columns, 8, true, _library)
+		var cells: Dictionary = {}
+		for z: int in 2:
+			for j: int in range(2, 8):
+				cells[Vector3i(0, j, z)] = true
+				plan.shelled[Vector3i(0, j, z)] = true
+				plan.taken[Vector3i(0, j, z)] = true
+		var returned: Dictionary = {Vector3i(0, 2, 0): true, Vector3i(0, 2, 1): true}
+		var unheld: Array = plan._unheld_back({"cells": cells}, returned)
+		var kept: bool = plan.shelled.size() == 12 and plan.taken.size() == 12 \
+			and plan.shelled.has(Vector3i(0, 2, 0)) and plan.taken.has(Vector3i(0, 2, 1))
+		if behind == 15:
+			_check("the core behind one colour: no plate counted open, a ledge holds both (%s), the plan as it was %s"
+				% [unheld, kept], unheld.is_empty() and kept)
+		else:
+			_check("the core behind another colour: both counted open as before (%s), the plan as it was %s"
+				% [unheld, kept], unheld.size() == 2 and kept)
 
 
 ## The core's top under a turned side, its front row over air: each tile
