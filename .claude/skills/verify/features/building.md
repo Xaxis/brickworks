@@ -777,7 +777,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the right (`SimpleLayer._side`, `SIDE_TRAY` 232 points, its colours,
   groups and parts bottom-aligned for the thumb) where the column fits the
   height, else along the foot as before; the model 52% in sight at
-  844 x 390 where it was 32%. A sheet from the foot stands on the screen's
+  844 x 390 where it was 32%. Under `PartsBin.SHORT_SCREEN` (500 points
+  tall) the bin is `short` (`_lay_short`, decided again as it turns): the
+  search and the chips share one row (`bin_search_row`), the chips one line
+  a finger slides with no shelf counts, Prints and List in the sheet's head
+  before Done (`set_head`, given back before `PhoneShell._rebuild` frees
+  the sheet), and the status said only where nothing is listed
+  (`_fit_foot_line`): two whole rows of tiles at 844 x 390 where pre261's
+  chips and four status lines left a sliver (`sizes_probe --only=parts`,
+  `bin_list_top_probe` slides the row to reach a chip). A sheet from the foot stands on the screen's
   foot, taller than asked where what it holds needs more, up to the whole
   screen, and back down when it needs less (`Sheet._place`, on every change
   of its least size): it was placed from a fixed top and grew down past the
