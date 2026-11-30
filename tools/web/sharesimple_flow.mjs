@@ -13,7 +13,9 @@
 //   1. the panel is Simple's, with 5 controls or fewer besides More options
 //      (the walk counted 14), every one on the screen;
 //   2. More options: Ask the builders' box is empty, the step's question
-//      its hint (window.brickworksShare.panel.ask.hint);
+//      its hint (window.brickworksShare.panel.ask.hint): "How should I build
+//      this?" for the whole model as a set opens, "… step N?" on a step
+//      (sharesimple_probe follows the steps for that one);
 //   3. the box pressed at its left, middle and right, a question typed: the
 //      app's box holds it whole, read before anything is sent (the walk read
 //      it after Ask, when a sent question has emptied the box).
@@ -138,7 +140,7 @@ for (const way of WAYS) {
     const asked = (await panel()).ask || {};
     await picture("more_options");
     check(`More options: the box empty ("${asked.question || ""}"), "${asked.hint || ""}" its hint`,
-      Boolean(box) && (asked.question || "") === "" && /^How should I build step \d+\?$/.test(asked.hint || ""));
+      Boolean(box) && (asked.question || "") === "" && /^How should I build (this|step \d+)\?$/.test(asked.hint || ""));
     if (!box) continue;
     for (const across of [0.1, 0.5, 0.9]) {
       // Emptied as a person empties it: the caret to its end, and back.
