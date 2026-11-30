@@ -13927,7 +13927,7 @@ func _checked(model: Model, alone: bool = false, weigh: bool = false,
 		named[placement.part] = true
 	for part_id: String in named:
 		Minifig.slot_for(library.parts.get(part_id))
-	_standing_now = _others_standing(alone)
+	_standing_now = _others_standing(alone, model)
 	_kept_now = _kept_homes()
 	_floor_top_now = _floor_top()
 	# The exact shapes read a part at a time, the frame given back between:
@@ -14160,9 +14160,15 @@ func _kept_overlaps(lattice: BrickLattice, homes: Array, key_of: Dictionary, mod
 
 
 ## What will still be standing afterwards and is not this design's: none
-## of the bricks it placed, nor the baseplate. Copies, so a worker reading
-## them shares nothing with the world.
-func _others_standing(alone: bool) -> Array:
+## of the bricks it placed, nor the baseplate, nor a brick [param model] is
+## made of (a placement read off the baseplate carries its brick's number).
+## A model read off the baseplate and checked beside what stands met every
+## part of itself: a saved stall opened again and checked as it stood was
+## "overlap (280): brick 0 (3027 at 0,0,0) overlaps a 3027 already on the
+## baseplate", where the same parts had checked clean as this session's own
+## (reopencheck). Copies, so a worker reading them shares nothing with the
+## world.
+func _others_standing(alone: bool, model: Model = null) -> Array:
 	if _standing_held and OS.get_thread_caller_id() != OS.get_main_thread_id():
 		return _standing_now
 	var standing: Array = []
@@ -14171,6 +14177,10 @@ func _others_standing(alone: bool) -> Array:
 	var mine: Dictionary = {}
 	for brick_id: int in _placed_ids + _sketched_ids:
 		mine[brick_id] = true
+	if model != null:
+		for placement: Placement in model.placements:
+			if placement.id != 0:
+				mine[placement.id] = true
 	for brick: BrickWorld.Brick in world.bricks():
 		if mine.has(brick.id) or scenery.has(brick.id):
 			continue
@@ -14312,7 +14322,7 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 	var key_of: Dictionary = {}
 	if not alone and world != null:
 		var key: int = -1
-		for brick: BrickWorld.Brick in _others_standing(alone):
+		for brick: BrickWorld.Brick in _others_standing(alone, model):
 			var part: Lbm.PartMesh = library.mesh_for(brick.part_id)
 			if part == null:
 				continue
@@ -15056,7 +15066,7 @@ func _weighed(model: Model, lattice: BrickLattice, placed_at: Dictionary,
 			placed_at[index]))
 	if not alone and world != null:
 		var key: int = -1
-		for brick: BrickWorld.Brick in _others_standing(alone):
+		for brick: BrickWorld.Brick in _others_standing(alone, model):
 			if library.mesh_for(brick.part_id) == null:
 				continue
 			bricks.append(BrickWorld.Brick.new(key, brick.part_id, brick.color_code,
@@ -15155,7 +15165,7 @@ func _exact_ids(model: Model, alone: bool) -> Array:
 	for placement: Placement in model.placements:
 		ids[placement.part] = true
 	if not alone and world != null:
-		for brick: BrickWorld.Brick in _others_standing(alone):
+		for brick: BrickWorld.Brick in _others_standing(alone, model):
 			ids[brick.part_id] = true
 	return ids.keys()
 
