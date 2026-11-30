@@ -26,6 +26,7 @@
 //
 // Read only: nothing is entered, voted for or set. Pictures in --out.
 import { launch } from "./browser.mjs";
+import { realBuild } from "../../web/home-feed.js";
 import { mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
@@ -116,9 +117,10 @@ try {
   // This week's pick, as the gallery's front has it: in the home page's feed, marked.
   const front = await (await fetch(`${site}/api/share?op=shelves`, { headers })).json().catch(() => ({}));
   const pick = front?.pick?.model && (front.pick.model.thumb || front.pick.model.image) ? front.pick.model.id : "";
-  // What leads the feed: the newest a builder shared, not the house (web/home-feed.js realBuild).
+  // What leads the feed: the newest a builder shared, not the house, nor one of
+  // its builds the showcase gate passed only to be listed (web/home-feed.js realBuild).
   const newest = await (await fetch(`${site}/api/share?op=list&page=1&sort=newest`, { headers })).json().catch(() => ({}));
-  const lead = (newest?.models || []).find((one) => String(one?.by?.handle || "") !== "brickworks")?.id || "";
+  const lead = (newest?.models || []).find(realBuild)?.id || "";
   console.log(`  --    the challenge shown: ${hub?.challenge ? `"${hub.challenge.title}", ${hub.challenge.state}` : "none"}`);
 
   // --- 1. The home page --------------------------------------------------

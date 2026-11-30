@@ -18,7 +18,8 @@
 //                         ?tests=1 for the flows' own pool) the house's part
 //                         (runPrompts): each prompt's template, the house's
 //                         two entries a week of the four it wrote, and the
-//                         stack of a prompt that ended
+//                         stack of a prompt that ended, each unlisted until
+//                         the showcase gate passed it (docs/showcase/BAR.md)
 //
 // The house is Brickworks' own account (talk_house, handle brickworks). It
 // publishes through the same publish every model goes through
@@ -435,12 +436,18 @@ const LEASE_SECONDS = 600;
 
 /// What is due in [tests]'s pool, done: each prompt's template published by
 /// the house; the two entries of the prompts it wrote, published as copies
-/// of the template (so they enter as anybody's do); and each ended prompt's
-/// stack. [publishAs]({body, test}) publishes as the house and answers the
-/// publish's own answer; [readModel](id) a published model's file;
-/// [measure](text) its {low, high}; [picture](text) its PNG as base64 or
-/// null. {outcome, did: [...]} under the cron's lock.
-export async function runPrompts({ tests = false, holder = "cron", publishAs, readModel, measure, picture,
+/// of the template; and each ended prompt's stack. Every one of them is
+/// published unlisted (gatefix, 2026-11-30: nothing the house makes is in the
+/// gallery before the showcase gate passed it, docs/showcase/BAR.md); an
+/// entry or a stack is listed later only by tools/web/owner_publish.mjs
+/// --list, with a PASS line for its file, and an entry listed while its week
+/// is open is entered then, as anybody's is. So an entry is known made by
+/// the house's copies of the template ([copies](template): their names),
+/// never by its entries. [publishAs]({body, test}) publishes as the house and
+/// answers the publish's own answer; [readModel](id) a published model's
+/// file; [measure](text) its {low, high}; [picture](text) its PNG as base64
+/// or null. {outcome, did: [...]} under the cron's lock.
+export async function runPrompts({ tests = false, holder = "cron", publishAs, copies, readModel, measure, picture,
   origin = "https://brickworks.diy" }) {
   let begun;
   try {
@@ -473,11 +480,13 @@ export async function runPrompts({ tests = false, holder = "cron", publishAs, re
         did.push({ prompt: n(prompt.id), template: made.id });
       }
       if (prompt.state === "open" && HOUSE[prompt.seed]) {
-        for (let k = n(prompt.have); k < 2; k += 1) {
+        const already = new Set(await copies(prompt.template));
+        for (let k = 0; k < 2; k += 1) {
           const entry = houseEntry(prompt.seed, k);
           if (!entry) break;
+          if (already.has(entry.name)) continue;
           const made = await publishAs({ test: tests, body: { name: entry.name, author: "Brickworks", model: entry.text,
-            listed: true, remixed_from: prompt.template, licence: "cc-by-4.0", made_with: "assistant",
+            listed: false, remixed_from: prompt.template, licence: "cc-by-4.0", made_with: "assistant",
             image: await picture(entry.text), tags: ["quick-build"],
             description: `${entry.about}\n\nThe house's entry for this week's quick build, ${prompt.title}. `
               + "Designed by Claude for Brickworks." } });
@@ -495,7 +504,7 @@ export async function runPrompts({ tests = false, holder = "cron", publishAs, re
         const { text } = stackText(prompt, entries, origin);
         const makers = new Set(entries.map((one) => one.handle || one.author)).size;
         const made = await publishAs({ test: tests, body: { name: `${prompt.title}: the stack`, author: "Brickworks",
-          model: text, listed: true, licence: "cc-by-4.0", made_with: "hand", image: await picture(text),
+          model: text, listed: false, licence: "cc-by-4.0", made_with: "hand", image: await picture(text),
           tags: ["quick-build", "stack"],
           description: `Every entry of the week's quick build, ${prompt.title}: ${entries.length} `
             + `${entries.length === 1 ? "model" : "models"} by ${makers} ${makers === 1 ? "builder" : "builders"}, `

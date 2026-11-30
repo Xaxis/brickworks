@@ -242,6 +242,7 @@ import { noted } from "./_noted.js";
 import { AuthError, authConfigured, bearer, isMaster, standingOf, verify } from "./_auth.js";
 import { db, reach } from "./_db.js";
 import { modelHash } from "./_directory.js";
+import { heldFromFeaturing, heldSaid } from "./_showcase.js";
 import { BuildRefusal, photoFileForAdmin, photosReported, removePhoto } from "./_builds.js";
 import { AvatarRefusal, removeAvatar } from "./_avatars.js";
 import { facesOf, pictureAt } from "./_faces.js";
@@ -701,13 +702,17 @@ async function takeAvatarOut(request, response) {
 
 /// Model X this week's pick for N days, in place of the one worked out
 /// (supabase/discovery.sql gallery_choose_pick): refused for a model the
-/// gallery does not show.
+/// gallery does not show, and for one of the house's own builds with no PASS
+/// FEATURED line in the showcase gate (api/_showcase.js; gatefix, 2026-11-30).
 async function pick(request, response) {
   const id = String(request.query?.id || "");
   if (!ID.test(id)) return response.status(400).json({ error: "name a link: ?id=<ten characters>" });
   const days = request.query?.days === undefined ? 7 : Number(request.query.days);
   if (!Number.isInteger(days) || days < 1 || days > 31) {
     return response.status(400).json({ error: "a pick is for 1 to 31 days: ?days=<number>" });
+  }
+  if ((await heldFromFeaturing(db)).has(id)) {
+    return response.status(422).json({ error: heldSaid(id) });
   }
   const made = await db("rpc/gallery_choose_pick", { method: "POST", body: { model_id: id, days } });
   if (made?.refused) {

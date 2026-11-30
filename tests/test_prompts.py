@@ -86,8 +86,11 @@ def picked_out(changed: list[str]) -> bool:
 
 def test_each_month_function_replaced_is_the_last_one_with_the_month_picked_out() -> None:
     replaced = {row[1] for row in MINE}
+    # A later file that replaces one of this file's own, guarded in
+    # later.tsv (prompt_list_listed.sql's prompt_list), is not one it replaces.
+    after = {(row[1], row[2]) for row in LATER if row[0] == "challenge_prompts.sql"}
     others = {name for path in (ROOT / "supabase").glob("*.sql") if path.name != "challenge_prompts.sql"
-              for name in defined(path.read_text())}
+              for name in defined(path.read_text()) if (name, path.name) not in after}
     assert set(defined(SQL)) & others == replaced
     assert all(name.startswith("prompt_") for name in set(defined(SQL)) - replaced)
     for name in replaced:

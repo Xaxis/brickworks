@@ -1,13 +1,21 @@
 # The showcase gate (docs/showcase/BAR.md). One line per model file:
-#   PASS|FAIL <sha256 of the model file's bytes> <link id> "<name>" (<account>): numbers; why
+#   PASS [FEATURED] <sha256 of the model file's bytes> <link id> "<name>" (<account>): numbers; why
+#   FAIL <sha256 of the model file's bytes> <link id> "<name>" (<account>): numbers; why
+#   OWN <link id> (<account>): a build the owner made themselves, not the house
 # tools/web/owner_publish.mjs and tools/web/gallery_seed.mjs publish a model only with a PASS line for
-# its file's sha256 (tools/web/showcase_gate.mjs); --list=ID lists one again only with a PASS line, or
-# with --ungated. A changed byte is a new file, with no line, so refused until it is judged again.
+# its file's sha256 (api/_showcase.js); --list=ID lists one again only with a PASS line. Nothing else lists
+# a build of the house's: the weekly quick build's cron and tools/showcase.py publish theirs unlisted.
+# A changed byte is a new file, with no line, so refused until it is judged again.
+# Two tiers (gatefix, 2026-11-30). PASS is LISTED: in the gallery. PASS FEATURED may also be put first:
+# this week's pick, today's featured model, the first build of the home's feed. The site refuses any of
+# those to a build of the house's or BrickManBill's whose link's last line here is not PASS FEATURED
+# (or OWN); a deployment carries this file beside its functions (tools/package_api.sh).
 # Numbers from tools/bench/showcase_gate.py (results in bench/results/showcase-2026-11-30/gate*/): its
 # picture in a shuffled lineup with every reference of its subject and a byte-identical twin of one;
-# share = the part of the others it is ranked above; it passes with share >= refs' share - A/A (the
-# twin's gap). "Front page" yes is said beside it, not required: the judge gives it to the top fan MOCs only
-# (docs/showcase/BAR.md). The lead looks at hero, side and back before a PASS goes out.
+# share = the part of the others it is ranked above. LISTED: share >= refs' share - A/A (the twin's
+# gap), above the official sets of its subject in most trials, and the lead's look at hero, side and
+# back. FEATURED: LISTED, and the judge's "front page" yes in at least half the trials (the tool prints
+# the tier earned; the lead's go still writes the line).
 #
 # Audit, 2026-11-30: every build we had made public. 4 trials each, Opus as the judge. 30 of 31 FAIL; each
 # unlisted (bench/results/showcase-2026-11-30/PUBLISHED.txt has each undo command). The tractor passes the
@@ -50,6 +58,9 @@ FAIL 22d05cf197bcb3515cfc1d9b3af6362206ab54a56a7085febbbe736957707316 EzEXhtXE2C
 # - Five challenge templates on the house account (Tiny workshop, Quick week, Quick week two, Habitat,
 #   Snowed in: "the template"): starting plates for challenges, shared by link, never listed.
 # - brickmanbill's own Cape Hatteras Lighthouse (KNBYeCvR8K) and robot (2nnLwPoVtQ): the owner's, not ours.
+#   Each has an OWN line, so it is put first on its own merits, as anybody's build is:
+OWN KNBYeCvR8K (brickmanbill): the owner's own Cape Hatteras Lighthouse, not the house's
+OWN 2nnLwPoVtQ (brickmanbill): the owner's own robot, not the house's
 #
 # New builds, 2026-11-30 (6 trials each, path-traced hero, the lead's go before each publish):
 FAIL e050b495ee7cd60c3734d62cfd7c6fa3727344887481a07cd56230eab364431a cottage_r3 "Honeystone Cottage" (brickmanbill): share 0.50 vs bar 0.32 (refs 0.52 - A/A 0.20), front page 0/6, score 6 vs 6.21; places 3,3,3,4,4,4 of 6, above both official sets in 6/6; judge: "A tidy, well-proportioned cottage with a nice brick-textured chimney, porch columns and fence, but it is small and conventional, with a stepped roof and a flat, plain..." Passed the judge, not the lead's look (11-30): a bright green lawn on a bare edge, the porch gable reading a brighter red than the roof, a stray grey slope at the front-left. Made over as cottage_r5.

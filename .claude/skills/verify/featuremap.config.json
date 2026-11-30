@@ -1582,8 +1582,8 @@
     {
       "kind": "cli",
       "label": "showcase gate",
-      "entry": "tools/web/showcase_gate.mjs",
-      "reach": "python3 tools/minitest.py tests/test_showcase_gate.py; python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind WORDS --trials 6; node tools/web/owner_publish.mjs --handle=NAME --unlist=ID | --list=ID [--ungated]   (.env sourced)",
+      "entry": "api/_showcase.js",
+      "reach": "python3 tools/minitest.py tests/test_showcase_gate.py tests/test_gatefix.py; python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind WORDS --trials 6 (prints PASS FEATURED, PASS or FAIL); node tools/web/owner_publish.mjs --handle=NAME --unlist=ID | --list=ID   (.env sourced; --list only with a PASS line); /api/share?op=shelves never has a pick or featured model of the house's without PASS FEATURED",
       "area": "web"
     },
     {
@@ -6735,7 +6735,7 @@
       "kind": "lib",
       "label": "the weekly quick build's house work",
       "entry": "api/_prompts.js",
-      "reach": "GET /api/share/prompts with the cron's key (hourly at :41; ?tests=1 a flow's): each template published as the house, the house's two entries of its own prompts, an ended week's stack; written down in the console's Site as the job prompts",
+      "reach": "GET /api/share/prompts with the cron's key (hourly at :41; ?tests=1 a flow's): each template published as the house, the house's two entries of its own prompts, an ended week's stack, every one unlisted (listed only by owner_publish.mjs --list after a PASS line); written down in the console's Site as the job prompts",
       "area": "web"
     },
     {
