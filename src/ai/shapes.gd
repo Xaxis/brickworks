@@ -6620,15 +6620,20 @@ class Plan extends RefCounted:
 			var j: int = start.y
 			var here := Vector2i(start.x, start.z)
 			var found: Dictionary = {}
-			for rot: int in turns.size():
-				var studs: Array = turns[rot]
-				if studs.is_empty():
-					continue
-				for corner_at: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
-					if studs.has(corner_at):
+			# First where it leaves no plate of the core beside it alone; where
+			# none does, where it fits at all (the armadillo's foot).
+			for strict: bool in [true, false]:
+				for rot: int in turns.size():
+					var studs: Array = turns[rot]
+					if studs.is_empty():
 						continue
-					var corner: Vector2i = here - corner_at
-					found = _ledge_at(corner, j, rot, studs, free)
+					for corner_at: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+						if studs.has(corner_at):
+							continue
+						var corner: Vector2i = here - corner_at
+						found = _ledge_at(corner, j, rot, studs, free, strict)
+						if not found.is_empty():
+							break
 					if not found.is_empty():
 						break
 				if not found.is_empty():
@@ -6643,8 +6648,10 @@ class Plan extends RefCounted:
 
 	## [constant Shapes.LEDGE_PART] at [param corner], plate [param j], turned
 	## [param rot] (its studs [param studs], cells from the corner), as
-	## [method _plan_ledges] asks: a placement, or {} where it does not fit.
-	func _ledge_at(corner: Vector2i, j: int, rot: int, studs: Array, free: Callable) -> Dictionary:
+	## [method _plan_ledges] asks: a placement, or {} where it does not fit
+	## (with [param strict], nor where it leaves a plate beside it alone).
+	func _ledge_at(corner: Vector2i, j: int, rot: int, studs: Array, free: Callable,
+			strict: bool = true) -> Dictionary:
 		var cells: Array[Vector2i] = []
 		var studded: Array[Vector2i] = []
 		var colour: int = -1
@@ -6682,7 +6689,7 @@ class Plan extends RefCounted:
 		# held that one too, and alone it was taken out. Spot's flank (x 8,
 		# plate 111): a 1 x 3 under an anchor gave two cells to the ledge and
 		# the third, with its tile, came away.
-		for cell: Vector2i in cells:
+		for cell: Vector2i in cells if strict else []:
 			for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				if not _held_beside(cell + step, j, cells, free):
 					return {}
