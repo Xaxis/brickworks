@@ -7708,7 +7708,7 @@
       "kind": "ui",
       "label": "a phone's chrome gives the model the screen",
       "entry": "src/main.gd",
-      "reach": "on a phone or a tablet: the notices over the model are one row of chips said whole (one line, else two, else one 'N notices' chip that opens them; Main._lay_chips, Phone.fold_words), the strip 48 points or less; More's first rows begin Save, Find a command, Open recent (PhoneShell.QUICK, _show_recent); 'Show everything · N hidden' over the model while parts are hidden, a tap shows them and puts an open sheet away (PhoneShell._show_all)  (tools/probe.sh phonechrome_probe)",
+      "reach": "on a phone or a tablet: the notices over the model are one row of chips said whole (one line, else two, else one 'N notices' chip that opens them, each on up to three; Main._lay_chips, _fit_chip, Phone.fold_words), laid out to the strip's own width, which the row never widens (Main._chips_room, ChipsRoom), so beside a tablet's model tree or properties drawer too; a challenge name of one word wider than the room cut, its days left never (ChallengeLine._cut_name); the strip 48 points or less; More's first rows begin Save, Find a command, Open recent (PhoneShell.QUICK, _show_recent); 'Show everything · N hidden' over the model while parts are hidden, a tap shows them and puts an open sheet away (PhoneShell._show_all)  (tools/probe.sh phonechrome_probe; PROBE_SIZE=768x1024 tools/probe.sh challengefit_probe -- --tablet)",
       "area": "building"
     },
     {
@@ -7716,6 +7716,13 @@
       "label": "phonechrome probe",
       "entry": "src/dev/phonechrome_probe.gd",
       "reach": "tools/probe.sh phonechrome_probe   (windowed, 390x664 by its header, by finger; PROBE_SIZE=820x1180 with --tablet, PROBE_SIZE=1280x800 with --desktop for pictures only; --pictures=DIR; --only=notices,find,show_all,recent,house,walls)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "challengefit probe",
+      "entry": "src/dev/challengefit_probe.gd",
+      "reach": "tools/probe.sh challengefit_probe -- --tablet   (windowed, 768x1024 by its header, by finger; the challenge's line beside every panel a tablet opens in en/de/fr/es, four ways: every chip control on the screen, in the model's room, 44 points where a finger lands; PROBE_SIZE=820x1180 --tablet, 390x844, 1280x800 -- --desktop; --langs=en,de; --pictures=DIR)",
       "area": "building"
     },
     {
@@ -7780,6 +7787,20 @@
       "entry": "tools/web/buildalong_flow.mjs",
       "reach": "python3 tools/web/serve.py build/web 13281 --parts assets/generated/parts --share Bu1ld3462a=vendor/omr/files/346-2.mpd ... (the five sets), then node tools/web/buildalong_flow.mjs --url=http://127.0.0.1:13281 --out=DIR   (WebKit 390 by a finger with a real voice, Chromium 1280 by the mouse: words asked within 300 ms of the lift, ticks, lit part, speaker off kept and silent, German)",
       "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "showcase gate",
+      "entry": "tools/web/showcase_gate.mjs",
+      "reach": "python3 tools/minitest.py tests/test_showcase_gate.py; python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind WORDS --trials 6; node tools/web/owner_publish.mjs --handle=NAME --unlist=ID | --list=ID [--ungated]   (.env sourced)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "appwalk3 probe",
+      "entry": "src/dev/appwalk3_probe.gd",
+      "reach": "tools/probe.sh appwalk3_probe -- --headless-ok [--case=roof,tabs]; PROBE_SIZE=390x844 tools/probe.sh appwalk3_probe -- --pictures=DIR   (appwalk3's first-timer walk at its cause: \"roof\" typed in the parts search and in Simple's every slope answers with the plain slopes LEGO calls roof tiles (PartSearch NICKNAMES, ROOF_TILES), not the Roof 6 x 8 x 9 Half Pyramid, and \"roof 6 x 8 x 9\" still finds it; in Simple a part chosen on one tab's row is let go of when another tab is shown (SimpleLayer._on_group), so a tap on a brick picks it and puts nothing down, while a choice on the tab still shown is kept)",
+      "area": "building"
     }
   ]
 }

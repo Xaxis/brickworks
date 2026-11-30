@@ -738,7 +738,7 @@ async function putFile(name, body, type) {
   if (!answer.ok) throw new Error(`${what}: ${answer.status}`);
 }
 
-async function getFile(name) {
+export async function getFile(name) {
   const what = `storage GET ${name.split(".").pop()}`;
   const answer = await reach(what, 20, `${project()}/storage/v1/object/${bucketOf(name)}/${name}`, {
     headers: storageHeaders(),

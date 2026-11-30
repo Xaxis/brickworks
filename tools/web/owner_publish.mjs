@@ -6,8 +6,25 @@
 //   node tools/web/owner_publish.mjs --handle=NAME --dir=DIR [--only=A-B] [--dry]
 //       [--photos] [--origin=https://brickworks.diy]
 //   node tools/web/owner_publish.mjs --handle=NAME --remove=ID
+//   node tools/web/owner_publish.mjs --handle=NAME --unlist=ID
+//   node tools/web/owner_publish.mjs --handle=NAME --list=ID [--ungated]
 //   (--account=UUID --email=ADDRESS in place of --handle: a test account,
 //    whose address puts what it publishes in the test pool, as its own would)
+//
+// THE GATE (docs/showcase/BAR.md; owner, 2026-11-30: the builds we share must
+// not suck). A body is published only when docs/showcase/GATE.txt has a PASS
+// line for its model's file (tools/web/showcase_gate.mjs): it passed the blind
+// lineup beside real fan MOCs and official sets, and the lead said go. Every
+// body of DIR is checked before anything is asked of the site, and a run with
+// any body refused publishes none of them.
+//
+// --unlist=ID takes the account's model out of the gallery and nothing else:
+// the Share panel's own update path (publishModel with its link), sent its
+// newest version as it is kept (its file, its pictures, its card, its Tested
+// finding) with listed false. Its page, link, files, photos and versions stay;
+// it is a version more. --list=ID lists it again the same way, counted as a
+// listing; a model with no PASS line is listed again only with --ungated,
+// which says so.
 //
 // DIR holds what the app's Share panel sent for each model (src/dev/
 // gallery_seed.gd, tools/house_models/preview.sh): <n>.json, each its LDraw,
@@ -36,17 +53,39 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
+import { gateOf, refusedByGate } from "./showcase_gate.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
   return [k, rest.join("=") || true];
 }));
-if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
-  console.error("owner_publish: needs SUPABASE_URL and SUPABASE_SECRET_KEY (set -a; . ./.env; set +a)");
+if (!(args.handle || args.account) || !(args.dir || args.remove || args.unlist || args.list)) {
+  console.error("owner_publish: --handle=NAME (or --account=UUID --email=ADDRESS) and --dir=DIR, --remove=ID,"
+    + " --unlist=ID or --list=ID");
   process.exit(2);
 }
-if (!(args.handle || args.account) || !(args.dir || args.remove)) {
-  console.error("owner_publish: --handle=NAME (or --account=UUID --email=ADDRESS) and --dir=DIR or --remove=ID");
+
+// The gate first, before the site is asked anything: every body of DIR, or
+// none of them.
+const bodyNumbers = () => {
+  const [low, high] = args.only ? String(args.only).split("-").map(Number) : [1, Infinity];
+  return readdirSync(args.dir).filter((f) => /^\d+\.json$/.test(f)).map((f) => parseInt(f, 10))
+    .filter((n) => n >= low && n <= (Number.isFinite(high) ? high : Infinity)).sort((a, b) => a - b);
+};
+if (args.dir) {
+  const refused = bodyNumbers().map((n) => {
+    const body = JSON.parse(readFileSync(join(args.dir, `${n}.json`), "utf8"));
+    const why = refusedByGate(String(body.model || ""));
+    return why ? `  REFUSED  ${n}.json ${body.name}: ${why}` : null;
+  }).filter(Boolean);
+  if (refused.length) {
+    console.log(refused.join("\n"));
+    console.log(`owner_publish: ${refused.length} refused by the showcase gate; nothing published`);
+    process.exit(3);
+  }
+}
+if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
+  console.error("owner_publish: needs SUPABASE_URL and SUPABASE_SECRET_KEY (set -a; . ./.env; set +a)");
   process.exit(2);
 }
 
@@ -56,7 +95,7 @@ const after = [];
 globalThis[Symbol.for("@vercel/request-context")] = { get: () => ({ waitUntil: (done) => after.push(done) }) };
 
 const { db } = await import("../../api/_db.js");
-const { publishModel, unpublishModel, putCard, Refusal } = await import("../../api/share.js");
+const { publishModel, unpublishModel, putCard, getFile, Refusal } = await import("../../api/share.js");
 const { startPhoto, keepPhoto, putFile, UPLOADS, MOST_ON_A_MODEL, BuildRefusal } = await import("../../api/_builds.js");
 const { publicTrouble } = await import("../../api/_trust.js");
 const { LIMITS } = await import("../../api/people.js");
@@ -92,9 +131,58 @@ if (args.remove) {
   }
 }
 
-const [least, most] = args.only ? String(args.only).split("-").map(Number) : [1, Infinity];
-const numbers = readdirSync(args.dir).filter((f) => /^\d+\.json$/.test(f)).map((f) => parseInt(f, 10))
-  .filter((n) => n >= least && n <= (Number.isFinite(most) ? most : Infinity)).sort((a, b) => a - b);
+// In or out of the gallery, through the Share panel's own update path: its
+// newest version sent again as it is kept, with listed false or true.
+if (args.unlist || args.list) {
+  const id = String(args.unlist || args.list);
+  const listed = Boolean(args.list);
+  const word = listed ? "list" : "unlist";
+  try {
+    const rows = await db(`shared_models?id=eq.${encodeURIComponent(id)}&owner=eq.${account}&published=is.true`
+      + "&select=id,name,author,listed");
+    const row = rows[0];
+    if (!row) throw new Refusal(`${name || account} has no published model at ${id}`, 404);
+    if (row.listed === listed) {
+      console.log(`  ok    ${id} "${row.name}" is already ${listed ? "listed" : "unlisted"}; nothing sent`);
+      process.exit(0);
+    }
+    const file = await getFile(`${id}.mpd`);
+    if (!file) throw new Refusal(`${id} has no file to send again`, 404);
+    const model = file.toString("utf8");
+    const gate = gateOf(model);
+    if (listed && gate?.verdict !== "PASS") {
+      if (!args.ungated) {
+        throw new Refusal(`${refusedByGate(model)}; --ungated lists it again anyway`, 422);
+      }
+      console.log(`  note  ${id} "${row.name}" has no PASS line in the showcase gate: listed again because --ungated said so`);
+    }
+    const asBase64 = async (stored) => ((await getFile(stored)) || Buffer.alloc(0)).toString("base64") || undefined;
+    const [image, cutout, thumb] = await Promise.all([asBase64(`${id}.png`), asBase64(`${id}.cutout.png`),
+      asBase64(`${id}.webp`)]);
+    // Its newest version's Tested finding, as the app sent it (api/_tested.js checkTested).
+    const newest = (await db(`share_versions?model=eq.${id}&select=n&order=n.desc&limit=1`))[0]?.n;
+    const kept = newest ? (await db(`share_tests?model=eq.${id}&n=eq.${newest}&select=app,file_hash,parts,steps,tests`
+      + "&order=at.desc&limit=1"))[0] : null;
+    const tested = kept ? { v: 1, app: kept.app, model: kept.file_hash, parts: kept.parts, steps: kept.steps,
+      tests: kept.tests } : undefined;
+    const { answer } = await publishModel(claims, { id, name: row.name, ...(row.author ? { author: row.author } : {}),
+      model, image, cutout, thumb, listed, tested }, request);
+    await Promise.allSettled(after);
+    const testedSaid = answer.tested?.kept && answer.tested.passed ? "Tested" : `not Tested (${JSON.stringify(answer.tested)?.slice(0, 160)})`;
+    console.log(`  ok    ${word}ed ${id} "${row.name}": ${answer.url}, version ${answer.version}, `
+      + `${answer.listed ? "listed" : "not listed"}, ${testedSaid}, pictures ${[image && "page", cutout && "cut-out",
+        thumb && "card"].filter(Boolean).join(" + ") || "none"}`);
+    const back = `node tools/web/owner_publish.mjs ${args.handle ? `--handle=${args.handle}` : `--account=${account}`}`
+      + ` --${listed ? "unlist" : "list"}=${id}${!listed && gate?.verdict !== "PASS" ? " --ungated" : ""}`;
+    console.log(`${listed ? "LISTED" : "UNLISTED"} ${id} "${row.name}"  undo: ${back}`);
+    process.exit(0);
+  } catch (trouble) {
+    console.log(`  FAIL  ${word} ${id}: ${said(trouble)}`);
+    process.exit(1);
+  }
+}
+
+const numbers = bodyNumbers();
 if (!numbers.length) {
   console.error(`owner_publish: no bodies in ${args.dir} (src/dev/gallery_seed.gd writes them)`);
   process.exit(2);

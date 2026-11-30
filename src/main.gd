@@ -10030,11 +10030,41 @@ func _make_chips(notes: Control) -> void:
 	_chips_row = BoxContainer.new()
 	_chips_row.name = "notice_chips_row"
 	_chips_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_chips.add_child(_chips_row)
+	var holder := ChipsRoom.new()
+	holder.name = "notice_chips_room"
+	holder.add_child(_chips_row)
+	_chips.add_child(holder)
 	get_viewport().size_changed.connect(_lay_chips_soon)
 	# A tablet's strip is kept in the model's room by its margins
-	# (PhoneShell._lay_beside): the row's room changes with them.
+	# (PhoneShell._lay_beside), and is as wide as the column the model is in,
+	# which a tablet's drawer down the left takes from: the row's room
+	# changes with both.
 	_notices.minimum_size_changed.connect(_lay_chips_soon)
+	_notices.resized.connect(_lay_chips_soon)
+
+
+## The row of chips' holder: as wide as the strip it is in, never wider for
+## what it holds, so the strip is the width its column gives it and the row
+## is laid out to that ([method _lay_chips]). A row too wide for its strip
+## widened the strip, the model's column and the window's layout with it, and
+## put its last chip's × past the window's edge (challenge768: at 768 points
+## with the model tree open, 746 to 791).
+class ChipsRoom extends Container:
+	func _get_minimum_size() -> Vector2:
+		var tall: float = 0.0
+		for child: Node in get_children():
+			var held := child as Control
+			if held != null and held.visible:
+				tall = maxf(tall, held.get_combined_minimum_size().y)
+		return Vector2(0.0, tall)
+
+	func _notification(what: int) -> void:
+		if what != NOTIFICATION_SORT_CHILDREN:
+			return
+		for child: Node in get_children():
+			var held := child as Control
+			if held != null and held.visible:
+				fit_child_in_rect(held, Rect2(Vector2.ZERO, size))
 
 
 var _chips_soon: bool = false
@@ -10090,27 +10120,48 @@ func _lay_chips() -> void:
 			_chips_lines = lines
 			if _chips_row.get_combined_minimum_size().x <= room:
 				return
-		if shown.size() == 1:
-			return
-		_chips_how = "count"
-		_chips_count.text = "%d notices" % shown.size()
-		_chips_count.accessibility_description = "open" if _chips_open else "folded"
-		_chips_count.visible = true
-		_chips_row.visible = _chips_open
-		_chips_row.vertical = true
-	# One under another: each on one line where it has the room, else two.
+		if shown.size() > 1:
+			_chips_how = "count"
+			_chips_count.text = "%d notices" % shown.size()
+			_chips_count.accessibility_description = "open" if _chips_open else "folded"
+			_chips_count.visible = true
+			_chips_row.visible = _chips_open
+			_chips_row.vertical = true
+	# One under another, or the one alone: each on as few lines as its room
+	# takes. One alone was left on two lines however wide they were: the
+	# longest title a challenge can have ran past a phone's edge.
 	_chips_lines = 1
 	for chip: Control in shown:
-		_chip_lines(chip, 1)
-		if chip.get_combined_minimum_size().x > room:
-			_chip_lines(chip, 2)
-			_chips_lines = 2
+		_chips_lines = maxi(_chips_lines, _fit_chip(chip, room))
 
 
-## The strip's width inside its margins, less a gutter: a tablet's is the
-## model's room between its panels (PhoneShell._lay_beside).
+## [param chip] on as few lines as leave it no wider than [param room], up to
+## three; on three, wider still (one word longer than the room), its words
+## cut to the room: the challenge's name, never its days left. Gives the
+## lines it took.
+func _fit_chip(chip: Control, room: float) -> int:
+	for lines: int in [1, 2, 3]:
+		_chip_lines(chip, lines)
+		if chip.get_combined_minimum_size().x <= room:
+			return lines
+	_chip_lines(chip, 3, room)
+	return 3
+
+
+## The strip's own width inside its margins, less a gutter. The strip is in
+## the model's column, so a tablet's drawer down the left (the model tree's,
+## the properties') takes from it, and its margins keep it in the model's
+## room beside a panel over it (PhoneShell._lay_beside). It was the window's
+## width less the margins: at 768 beside the drawer the strip began at 407
+## and the line's x ended at 791, past the window (challenge768, rel-m369's
+## dialogs_768). The row never widens the strip
+## (ChipsRoom), so this is the room the column gives it; hidden, the
+## column's own.
 func _chips_room() -> float:
-	var across: float = get_viewport().get_visible_rect().size.x
+	var across: float = _notices.size.x
+	var column: Control = _notices.get_parent() as Control
+	if not _notices.visible and column != null:
+		across = column.size.x
 	var strip: StyleBox = _notices.get_theme_stylebox("panel")
 	if strip != null:
 		across -= strip.get_margin(SIDE_LEFT) + strip.get_margin(SIDE_RIGHT)
@@ -10129,11 +10180,12 @@ func _chip_open(chip: Control) -> bool:
 	return chip != _offer and bool(chip.get("open_rules"))
 
 
-## A chip's words on [param lines] lines, said in full.
-func _chip_lines(chip: Control, lines: int) -> void:
+## A chip's words on [param lines] lines, said in full, or, given [param most],
+## cut until the chip is no wider than that (the challenge's line's name).
+func _chip_lines(chip: Control, lines: int, most: float = 0.0) -> void:
 	if chip != _offer:
 		if chip.has_method("set_lines"):
-			chip.call("set_lines", lines)
+			chip.call("set_lines", lines, most)
 		return
 	var english: String = _chip_words(chip)
 	if lines <= 1:
