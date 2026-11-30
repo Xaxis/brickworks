@@ -2694,4 +2694,8 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	.said-more, .post-acts, .toast-act, .page-toc a, .theme-choice .segmented > button { min-height: var(--control-h); }
 	.icon-btn.small { min-width: var(--control-h); }
 	.comment-acts > :is(button, a), .post-acts > a.tally { display: inline-flex; align-items: center; min-height: var(--control-h); }
+	/* A tab sits 1 px over its strip's line (margin -1px, its underline on
+	   it), and a strip that scrolls clips that px: Talk's boards took a
+	   touch on 43 of their 44 (sitewalk4, elementFromPoint). One px more. */
+	.tabs a, .tabs button { min-height: calc(var(--control-h) + 1px); }
 }

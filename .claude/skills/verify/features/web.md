@@ -4088,8 +4088,14 @@ plan with Claude as the client.
   `/talk/b/challenges`), each still its own row in Challenges; the open
   month's challenge with no entries says how to enter in one line
   (`p.talk-row-enter`, `thread.challenge.entries` from `challengeCards`);
-  by finger (`pointer: coarse`) a row's title, board, starter and Reply
-  and the sorts' pills are 44 points, the beta bar's Beta and × too.
+  by finger (`pointer: coarse`) every way into a row has 44 points of room
+  where a touch lands: the title the whole row (its `::after`), the board,
+  starter and Reply a 44-point `::before` square out of the flow (the
+  row's line spacing as before), Reply above the title's `::after`; the
+  sorts' pills and the beta bar's Beta and × are 44 tall, and every
+  `.tabs` tab 45 (a scrolling strip clips the 1 px over its line). Count
+  it by `elementFromPoint` over a finger's 43 px round, not by a box
+  (bench/results/sitewalk4-2026-11-30/shots.mjs `smallControls`).
 - `talk2 browser flow` (`tools/web/talk2_flow.mjs`) over the stand-in with
   `--talk-crowd` (`tests/fixtures/talk/crowd.mjs`): Help's 500 threads in
   17 pages, each thread once, page 1 and 17 under 1 s on the server;

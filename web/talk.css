@@ -106,26 +106,22 @@
 	.talk-line .talk-row-title { font-size: var(--t-small); }
 	.talk-tools { gap: var(--s-2); }
 }
-/* By finger, every way into a row is 44 points (sitewalk4: on an iPhone a
-   row's Reply was a link 24 points tall, its title, board and starter 20,
-   the sorts' pills 32): the title, the board and whoever started it, Reply
-   and the sorts each a finger's room, the row's own padding given to them. */
+/* By finger, every way into a row has 44 points of room (sitewalk4: on an
+   iPhone a row's Reply was a link 24 points tall, its board and starter 20,
+   the sorts' pills 32). The title's room is the whole row (its ::after).
+   The board, whoever started it and Reply each get a 44-point square drawn
+   round the word (::before), out of the flow, so the row keeps its lines'
+   spacing and the dot stays by its word. A link made 44 tall in the flow
+   spread a row's three lines ~50 px apart (the lead, 2026-11-30). Reply at
+   the end of the counts' line is above the title's ::after too: under it,
+   a tap there opened the thread. */
 @media (pointer: coarse) {
-	.talk-lines > .talk-line { padding-block: 4px; }
-	/* Who and where in one centred line, its links each 44 tall. */
-	.talk-line .talk-row-meta { margin: 0; }
-	.talk-line .talk-row-meta > span { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.3em; }
-	.talk-line .talk-row-title > a, .talk-line .talk-row-meta a, .talk-row-reply {
-		display: inline-flex; align-items: center; min-height: var(--control-h);
+	.talk-row .talk-row-meta a, .talk-row-reply { position: relative; z-index: 1; }
+	.talk-row .talk-row-meta a::before, .talk-row-reply::before {
+		content: ""; position: absolute; top: 50%; left: 50%; width: var(--control-h); min-width: 100%;
+		height: var(--control-h); transform: translate(-50%, -50%);
 	}
-	.talk-line .talk-row-meta a, .talk-row-reply { min-width: var(--control-h); }
-	.talk-row-reply { justify-content: center; }
-	.talk-line .talk-row-said, .talk-row-enter { margin: 0 0 4px; }
-	.talk-line .talk-stats { margin-top: 0; }
 	.talk-sorts .pill, .talk-periods .pill { min-height: var(--control-h); }
-}
-@media (pointer: coarse) and (width < 600px) {
-	.talk-row-reply.in-stats { display: inline-flex; }
 }
 
 /* The other months' challenges, one row (rowsHtml, sitewalk4): their
