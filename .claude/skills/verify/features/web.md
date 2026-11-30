@@ -5104,21 +5104,29 @@ plan with Claude as the client.
   left in the background) is never Godot's alert: the loading screen comes
   back saying the work is kept, and the page reloads once it is in view and
   `brickworksUnstored()` is 0 (10 s at most); `window.brickworksDrawingLost`
-  is when. `window.brickworksSafeArea()` gives the safe-area insets in CSS
-  pixels. Proven by `tools/web/phonefeel_flow.mjs` (`--steps=surface,
-  gestures,away`): every point of a 9x15 grid on the loading screen and the
-  studio, pinch, double tap, hold, pull and edge swipe through Chromium's
-  own gestures (CDP `Input.synthesize*`), the context lost by
-  `WEBGL_lose_context`.
+  is when. The page put out of view writes the working model and copies
+  user:// to IndexedDB in the visibilitychange event itself
+  (`Main._keep_on_leaving`, `_store_in_browser`: the engine's `GodotFS.sync`
+  by `JavaScriptBridge.eval(…, false)`, asks while one runs queued after it
+  by `_SYNCS_IN_TURN`), since a hidden page draws no frame for the engine
+  to copy it in. `window.brickworksSafeArea()` gives the safe-area insets in
+  CSS pixels. Proven by `tools/web/phonefeel_flow.mjs` (`--steps=surface,
+  gestures,left,away`): every point of a 9x15 grid on the loading screen and
+  the studio, pinch, double tap, hold, pull and edge swipe through
+  Chromium's own gestures (CDP `Input.synthesize*`), a part deleted and the
+  tab hidden with no frame after and thrown away a second on, the context
+  lost by `WEBGL_lose_context`.
 - `a phone's keyboard in the studio's fields` (phonefeel, 2026-11-30,
   `src/ui/web_keyboard.gd` WebKeyboard, `window.brickworksKeyboard` in
   `src/boot/shell.html`): where a finger is the only pointer, a tap on one of
   the studio's LineEdits or TextEdits brings the phone's keyboard up and what
   is typed is the field's. WebKeyboard tells the page where the fields a tap
-  may land on are, every frame they changed (`fields()`: CSS pixels, cut to
-  the lists that clip them, a Window's in a layer over the studio's), and the
+  may land on are, at most every `every_ms` (100) and the next frame after a
+  Window shows or a field comes or goes (`fields()`: CSS pixels, cut to the
+  lists that clip them, a Window's in a layer over the studio's), and the
   page focuses a hidden `.keys-in` input (a textarea for a field of lines)
-  in the tap's own touchend, where Safari lets the keyboard come. The field
+  in the tap's own touchend, where Safari lets the keyboard come; Godot's
+  own IME element (`div.ime`) is never focused there. The field
   the studio then edits is shown to it (`show()`: words, caret, keyboard
   kind from `virtual_keyboard_type`), typing comes back through
   `brickworksKeysHeard("text", value, from, to)` as `_set_text(…, true)`
@@ -5128,9 +5136,10 @@ plan with Claude as the client.
   tablet with a mouse are untouched (`wanted()` false, the node frees
   itself). `brickworksKeyboard.state()` says what the element holds.
   Proven by `src/dev/web_keyboard_probe.gd` (headless, a stand-in page) and
-  `phonefeel_flow.mjs --steps=keyboard` (a tap on the bin's search in WebKit
-  as an iPhone and Chromium as an Android phone: an input focused inside
-  the touchend, "2x4" typed and the bin filtered).
+  `phonefeel_flow.mjs --steps=keyboard` (a tap on the bin's search, or on a
+  phone's first screen the model's name, in WebKit as an iPhone and
+  Chromium as an Android phone: an input focused inside the touchend, and
+  "2x4" typed reads in the field, "Car2x4" for the model's name).
 - `the numbers a phone is warned by` (`api/_phone.js`): `phone_parts` and
   `phone_start_s`, site_settings switches for one scope (brickworks.diy's,
   or a preview's own), the measured defaults until set. GET

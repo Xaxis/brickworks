@@ -811,8 +811,10 @@ phone (360x780 at 3x). Its steps:
   9x15 grid, as the loading screen stands and as the studio stands.
 - **gestures**: Chromium's own pinch, double tap, hold, pull and edge
   swipe, through CDP.
-- **keyboard**: a tap in the parts' search, then "2x4" typed.
-- **left**: an edit, out of view, the tab reloaded.
+- **keyboard**: a tap in the parts' search (on a phone's first screen, the
+  model's name), then "2x4" typed.
+- **left**: an edit, then out of view with no frame drawn after, as a
+  hidden page has it; a second on, the tab thrown away and opened again.
 - **away**: the studio's WebGL context taken away.
 
 The table of before and after is in the unit's FINDINGS.txt
@@ -827,12 +829,17 @@ The table of before and after is in the unit's FINDINGS.txt
      virtual keyboard off. Turned on, it would focus its hidden input a
      frame after the tap, outside the touch, so Safari would not show the
      keyboard. And Godot focuses its canvas again at every touchstart.
+   - *And a second cause.* While one of its fields edits, Godot focuses
+     its own hidden IME element every 100 ms (GodotIME). That focus is
+     outside any touch too, and it takes the focus from anything else.
    - **Fixed here.** `WebKeyboard` (`src/ui/web_keyboard.gd`) tells the
-     page, every frame they change, where the fields a tap may land on
-     are. The page (`window.brickworksKeyboard`, `src/boot/shell.html`)
-     focuses its own hidden input in the tap's touchend, where Safari lets
-     the keyboard come. Then the field the studio edits is shown to the
-     input, and the words and the caret go both ways as the person types:
+     page where the fields a tap may land on are, at most every 100 ms and
+     the next frame after a dialog shows. The page
+     (`window.brickworksKeyboard`, `src/boot/shell.html`) focuses its own
+     hidden input in the tap's touchend, where Safari lets the keyboard
+     come, and Godot's IME element is never focused where a finger is the
+     pointer. Then the field the studio edits is shown to the input, and
+     the words and the caret go both ways as the person types:
      - typed words go into the field as typing does, with text_changed and
        max_length;
      - Enter, Escape, Tab, Up and Down, and anything held with Control or
@@ -859,11 +866,17 @@ The table of before and after is in the unit's FINDINGS.txt
    none, except for a failure's own words, which can still be copied.
 4. **An edit made just before switching apps was lost.**
    - *Cause.* The autosave waits for 2.5 s of calm, counted in frames, and
-     a hidden page draws no frames. iOS freezes a tab in the background and
-     may discard it.
+     a hidden page draws no frames. And a file written to user:// reaches
+     the browser's storage (IndexedDB) only at the engine's next frame
+     (`OS_Web::main_loop_iterate`), which a hidden page never draws. iOS
+     freezes a tab in the background and may discard it.
    - **Fixed here.** When the page goes out of view, Main writes the working
      model at once, in the visibilitychange event itself
-     (`Main._keep_on_leaving`, `ModelStore.write_now`).
+     (`Main._keep_on_leaving`, `ModelStore.write_now`), and copies user://
+     to IndexedDB there too (`Main._store_in_browser`: the engine's own
+     `GodotFS.sync`, reached by `JavaScriptBridge.eval` in the engine's
+     scope). A copy asked while one runs now runs after it, instead of
+     being dropped with "Already syncing!".
 5. **The studio's drawing taken back** (`webglcontextlost`, which iOS does
    to a tab in the background to free its memory). The user got Godot's raw
    alert, "WebGL context lost, please reload the page", over a screen that

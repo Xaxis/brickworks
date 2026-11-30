@@ -7467,12 +7467,16 @@ func _build_ui() -> void:
 	# without it a tap in a field brought none up (WebKeyboard).
 	if OS.has_feature("web"):
 		add_child(WebKeyboard.new())
+		# One write of the browser's storage after another, never one
+		# dropped (_store_in_browser).
+		JavaScriptBridge.eval(_SYNCS_IN_TURN, false)
 		# The page's way to have the working model written at once: before
 		# the loading screen opens the studio again after the browser took
 		# its drawing back (src/boot/shell.html, webglcontextlost).
 		_keep_now = JavaScriptBridge.create_callback(func(_args: Array) -> void:
 			if _store != null:
-				_store.write_now())
+				_store.write_now()
+				_store_in_browser())
 		JavaScriptBridge.get_interface("window").brickworksKeepNow = _keep_now
 	if _phone_wanted():
 		_phone = Later.make(&"PhoneShell")
@@ -12069,15 +12073,46 @@ func _page_away() -> bool:
 
 ## The page put out of view (another tab, another app, the phone locked):
 ## the working model written now, in the page's own event, rather than once
-## the change has settled. The autosave waits 2.5 s of calm, counted in
-## frames, and a hidden page draws none; and a phone's browser takes a page
-## away while it is out of view (iOS discards a tab in the background, or
-## takes its drawing back), so an edit made in the seconds before the
-## person switched apps was lost (phonefeel, 2026-11-30). Called in the
-## visibilitychange event itself, where the page still runs.
+## the change has settled, and into the browser's storage at once. The
+## autosave waits 2.5 s of calm, counted in frames, and the engine copies
+## user:// to the browser's storage at its next frame: a hidden page draws
+## none, and a phone's browser throws a tab away while it is out of view
+## (iOS discards one in the background, or takes its drawing back), so an
+## edit made in the seconds before the person switched apps was lost
+## (phonefeel, 2026-11-30). Called in the visibilitychange event itself,
+## where the page still runs.
 func _keep_on_leaving() -> void:
 	if _store != null and bool(JavaScriptBridge.eval("document.hidden", true)):
 		_store.write_now()
+		_store_in_browser()
+
+
+## user:// copied to the browser's storage (IndexedDB) now, not at the
+## engine's next frame (OS_Web::main_loop_iterate, after a file written was
+## closed): the engine's own GodotFS.sync, reached by an eval in the
+## engine's scope (JavaScriptBridge.eval's second argument false). The page
+## hears when it has landed as for any write (brickworksUnstored).
+func _store_in_browser() -> void:
+	JavaScriptBridge.eval("(typeof GodotFS !== 'undefined' && GodotFS.is_persistent())"
+		+ " ? (GodotFS.sync(), true) : false", false)
+
+
+## The engine's GodotFS.sync, asked while one runs, drops the ask ("Already
+## syncing!"), and what was written meanwhile waits for the next write. So
+## that a write now (_store_in_browser) and the engine's own at its next
+## frame never drop one another, an ask while one runs runs after it.
+## Evaluated in the engine's own scope, once.
+const _SYNCS_IN_TURN := """(function () {
+	if (typeof GodotFS === 'undefined' || GodotFS.brickworksInTurn) return false;
+	const sync = GodotFS.sync;
+	let last = (typeof GodotOS !== 'undefined' && GodotOS._fs_sync_promise) || Promise.resolve();
+	GodotFS.sync = function () {
+		last = GodotFS._syncing ? last.then(function () { return sync(); }) : sync();
+		return last;
+	};
+	GodotFS.brickworksInTurn = true;
+	return true;
+})()"""
 
 
 ## What _page_away last heard: null until asked, or once the page said it

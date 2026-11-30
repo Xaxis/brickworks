@@ -687,6 +687,8 @@ $GODOT_HEAD_INCLUDE
 			element.addEventListener("blur", function () {
 				if (quiet || live !== element) return;
 				live = null;
+				shown = false;
+				primedAt = 0;
 				const heard = ears();
 				if (heard) heard("gone");
 				backToCanvas();
@@ -732,16 +734,16 @@ $GODOT_HEAD_INCLUDE
 			// from the element typed in here, putting that keyboard away. Where
 			// a finger is the pointer, this page's element is the one typed in,
 			// and Godot's is never focused.
-			const quiet = function (node) {
-				if (node && node.nodeType === 1 && node.classList.contains("ime") && !node.brickworksQuiet) {
-					node.brickworksQuiet = true;
+			const keepOut = function (node) {
+				if (node && node.nodeType === 1 && node.classList.contains("ime") && !node.brickworksKeptOut) {
+					node.brickworksKeptOut = true;
 					node.focus = function () {};
 				}
 			};
 			new MutationObserver(function (records) {
-				for (const record of records) record.addedNodes.forEach(quiet);
+				for (const record of records) record.addedNodes.forEach(keepOut);
 			}).observe(document.body, { childList: true, subtree: true });
-			document.querySelectorAll("div.ime").forEach(quiet);
+			document.querySelectorAll("div.ime").forEach(keepOut);
 		}
 		function element(lines) {
 			if (lines) return area || (area = make("textarea"));

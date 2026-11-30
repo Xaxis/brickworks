@@ -47,6 +47,14 @@ var _heard: Array = []
 var _ears: JavaScriptObject = null
 ## CSS pixels to the window's, asked again when the window's size changes.
 var _per_css: float = 1.0
+## How often at most, in ms, where the fields are is worked out again while
+## nothing says it changed: a person taps a field a reaction's time after it
+## shows, far longer than this, and every frame would cost a phone's frames
+## a walk of every field. A Window shown or hidden, a field made or gone and
+## the window resized are told in the next frame.
+var every_ms: int = 100
+var _where_at: int = 0
+var _where_soon: bool = true
 
 
 func _ready() -> void:
@@ -68,6 +76,7 @@ func _ready() -> void:
 func _ratio_again() -> void:
 	var said: float = float(page.call("ratio"))
 	_per_css = said if said > 0.0 else 1.0
+	_where_soon = true
 
 
 func _watch_all(node: Node) -> void:
@@ -82,6 +91,7 @@ func _on_added(node: Node) -> void:
 		if field in _fields:
 			return
 		_fields.append(field)
+		_where_soon = true
 		# A field taken out of the tree and put back keeps its connections.
 		if not field.tree_exiting.is_connected(_forget.bind(field)):
 			field.focus_entered.connect(_on_focus.bind(field, true))
@@ -100,6 +110,7 @@ func _on_added(node: Node) -> void:
 
 func _forget(held: Variant) -> void:
 	_fields.erase(held)
+	_where_soon = true
 	if _focused == held:
 		_focused = null
 	# The field typed in leaving the tree (freed, or its panel gone): the
@@ -112,6 +123,7 @@ func _forget(held: Variant) -> void:
 
 func _window_gone(held: Variant) -> void:
 	_windows.erase(held)
+	_where_soon = true
 
 
 func _on_focus(held: Variant, got: bool) -> void:
@@ -130,6 +142,7 @@ func _on_window(held: Variant) -> void:
 	_windows.erase(window)
 	if window.visible:
 		_windows.append(window)
+	_where_soon = true
 
 
 ## The field being typed in: the one with the focus while it edits (a
@@ -163,6 +176,11 @@ func _process(_delta: float) -> void:
 		if now.text != _told.get("text") or now.from != _told.get("from") or now.to != _told.get("to"):
 			_told = now
 			page.call("sync", now)
+	var now_ms: int = Time.get_ticks_msec()
+	if not _where_soon and now_ms - _where_at < every_ms:
+		return
+	_where_soon = false
+	_where_at = now_ms
 	var where: String = JSON.stringify(_fields_now())
 	if where != _told_where:
 		_told_where = where

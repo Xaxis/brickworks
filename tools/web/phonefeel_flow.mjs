@@ -25,7 +25,12 @@
 //             focus afterwards, and whether it took it inside the tap's own
 //             touchend, which is when Safari brings the keyboard up for a
 //             focus a script asks for (anything later, and no keyboard
-//             comes); then the words typed reach the search
+//             comes); then the words typed reach the search (on a phone's
+//             first screen, with no search shown, the model's name)
+//   left      a part deleted, then the tab out of view with no frame drawn
+//             after (as a hidden page has it) and a second on thrown away
+//             and opened again, as a phone's browser does to a tab in the
+//             background: the edit kept, or lost
 //   turned    the phone turned round and back (390 x 844 <-> 844 x 390): the
 //             time until the studio has laid itself out for the new shape
 //   away      the studio's drawing taken by the browser while the tab was
@@ -34,7 +39,7 @@
 //             back with the model
 //
 //   node tools/web/phonefeel_flow.mjs --url=http://127.0.0.1:13200/app --out=DIR \
-//     [--configs=android,iphone] [--steps=surface,gestures,keyboard,turned,away] [--label=NAME]
+//     [--configs=android,iphone] [--steps=surface,gestures,keyboard,left,turned,away] [--label=NAME]
 //
 // Served by tools/web/relay_server.mjs --static=EXPORT (signed in through
 // browser.mjs, as every flow is). Writes DIR/<label>-<config>.json and a
@@ -275,18 +280,30 @@ async function keyboard(page, cdp) {
   // (On a build without an element to type in, the keys reach the canvas,
   // which a desktop's keyboard types into and a phone has none to type
   // with: there the words arriving prove nothing.)
+  // A field's words before, so what is typed is told from what was there
+  // (the model's name "Car" reads "Car2x4" once typed in, its caret last).
+  const had = new Set(((await askApp(page, "Words", { seconds: 15 })) || []).map(String));
   await page.keyboard.type("2x4", { delay: 60 });
   await page.waitForTimeout(1500);
   const words = (await askApp(page, "Words", { seconds: 15 })) || [];
-  const reached = words.some((w) => String(w) === "2x4");
+  const typed = words.map(String).filter((w) => w.includes("2x4") && !had.has(w));
+  const reached = typed.length > 0;
   await shot(page, "keyboard-typed");
   // Put away, as Safari's Done does: the element let go.
   await page.evaluate(() => { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); });
   await page.waitForTimeout(800);
   const gone = await page.evaluate(() => (window.brickworksKeyboard ? window.brickworksKeyboard.state() : null));
-  return { field, at, active: after.tag, editable: after.editable, inGesture, focused, reached, gone,
+  // What the page took the device for: the page's element to type in is
+  // used only where a finger is the pointer (as on a phone, an iPad with no
+  // trackpad), so a browser that says otherwise never runs it.
+  const pointer = await page.evaluate(() => ({
+    coarse: matchMedia("(pointer: coarse)").matches,
+    anyFine: matchMedia("(any-pointer: fine)").matches,
+    wanted: Boolean(window.brickworksKeyboard && window.brickworksKeyboard.wanted()),
+  }));
+  return { field, at, active: after.tag, editable: after.editable, inGesture, focused, reached, typed, gone, pointer,
     said: after.editable
-      ? `a ${after.tag.toLowerCase()} has the focus, taken ${inGesture ? "inside" : "after"} the tap's touchend; "2x4" ${reached ? "is" : "is not"} the search's`
+      ? `a ${after.tag.toLowerCase()} has the focus, taken ${inGesture ? "inside" : "after"} the tap's touchend; "2x4" typed ${reached ? `reads "${typed[0]}" in ${field}` : `is not in ${field}`}`
       : `the ${after.tag.toLowerCase() || "page"} has the focus: no element a phone types in, so no keyboard comes up`,
     clunk: after.editable && inGesture && reached ? 0 : 1 };
 }
@@ -329,12 +346,19 @@ async function deleteOne(page) {
 async function left(page) {
   const edit = await deleteOne(page);
   if (!edit) return { made: false, said: "no part could be tapped and deleted to leave with", clunk: 0 };
+  // Out of view as a phone has it: the page told it is hidden, and no frame
+  // drawn after (a hidden page gets none, so nothing the engine leaves to
+  // its next frame happens: it writes its files to the browser's storage
+  // there). A second on, as a phone's browser lets a hidden page's timers
+  // and storage finish before it may throw the tab away, the tab is thrown
+  // away and opened again.
   await page.evaluate(() => {
+    window.requestAnimationFrame = () => 0;
     Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(1000);
   const unstored = await page.evaluate(() => (window.brickworksUnstored ? window.brickworksUnstored() : -1));
   // The page's "leave this page?" (unstored writes) answered Leave, as a
   // discarded tab never asks.
@@ -351,7 +375,7 @@ async function left(page) {
   await shot(page, "left-back");
   const kept = bricks === edit.now;
   return { made: true, ...edit, unstored_at_leaving: unstored, back, bricks,
-    said: `a part deleted (${edit.was} -> ${edit.now}), out of view 0.5 s, reloaded: ${bricks} parts (${kept ? "the edit kept" : "the edit lost"})`,
+    said: `a part deleted (${edit.was} -> ${edit.now}), out of view 1 s with no frame drawn, the tab thrown away and opened again: ${bricks} parts (${kept ? "the edit kept" : "the edit lost"})`,
     clunk: back && kept ? 0 : 1 };
 }
 

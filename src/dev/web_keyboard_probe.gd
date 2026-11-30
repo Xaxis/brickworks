@@ -132,6 +132,9 @@ func _run() -> void:
 	var page := FakePage.new()
 	var keys := WebKeyboard.new()
 	keys.page = page
+	# Every frame here, so a check two frames on reads what is told now; the
+	# app's own cadence is checked last.
+	keys.every_ms = 0
 	root.add_child(keys)
 	var changes: Array = []
 	search.text_changed.connect(func(t: String) -> void: changes.append(t))
@@ -278,6 +281,33 @@ func _run() -> void:
 			covers.append(w)
 	_check(covers.size() == 1, "a menu shown covers the whole window for a tap: %s" % [page.where.get("windows", [])])
 	menu.hide()
+	await _frames(2)
+
+	# The app's cadence: where the fields are is worked out again at most
+	# every 100 ms while nothing says it changed (a field moved by its
+	# panel), and at once for a Window shown.
+	keys.every_ms = 100
+	await create_timer(0.15).timeout
+	await _frames(1)
+	var told_before: Array = (page.where.get("fields", []) as Array).duplicate(true)
+	named.position.x += 40.0
+	await _frames(1)
+	var stale: bool = page.where.get("fields", []) == told_before
+	await create_timer(0.15).timeout
+	await _frames(1)
+	var moved: bool = page.where.get("fields", []) != told_before
+	_check(stale and moved, "a field moved is told within 100 ms, not walked for every frame (stale a frame on: %s, told after 150 ms: %s)" % [stale, moved])
+	var second := Window.new()
+	second.size = Vector2i(100, 100)
+	second.visible = false
+	root.add_child(second)
+	await create_timer(0.15).timeout
+	await _frames(1)
+	var windows_before: int = (page.where.get("windows", []) as Array).size()
+	second.show()
+	await _frames(1)
+	_check((page.where.get("windows", []) as Array).size() == windows_before + 1,
+		"a Window shown is told the next frame (%d windows, %d before)" % [(page.where.get("windows", []) as Array).size(), windows_before])
 
 	print("web_keyboard_probe: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
