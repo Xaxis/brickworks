@@ -6827,8 +6827,16 @@ func _search(query: String, limit: int) -> String:
 	for info: PartLibrary.PartInfo in usable:
 		lines.append(_describe(info) + _prints_note(info)
 			+ (Collection.owned_note(info.id, owned, library) if from_collection else ""))
-		if numbers.has(info.id) and info.colors.size() > NAME_THEM:
+		# Named, too, when it is made in none now: _made_in says nothing of
+		# a part no longer in sets, and 86210, the 1 x 4 x 3 window's glass
+		# asked as 60603, read as had in no colour at all (designfric).
+		if numbers.has(info.id) and (info.colors.size() > NAME_THEM
+				or (not info.colors.is_empty() and not info.still_made())):
 			lines.append("  " + _colours_made(info))
+		elif numbers.has(info.id) and info.colors.is_empty():
+			var made_now: String = _made_now_for(info.id)
+			if not made_now.is_empty():
+				lines.append("  " + made_now)
 		if told.is_empty() and not library.prints_of(info.id).is_empty():
 			told = _prints_named(info)
 	if not told.is_empty():
@@ -6850,6 +6858,20 @@ func _search(query: String, limit: int) -> String:
 	if not jointed.is_empty():
 		lines.append(jointed)
 	return "\n".join(lines)
+
+
+## For a part the catalogue has in no colour, an old mould kept for old files
+## (6064, ~Plant Bush (Obsolete)), the mould made in its place under the same
+## number and a letter (6064b), and its colours; "" when there is none. Asked
+## by 6064, a builder was told of no colour and read 6064b's off a data file.
+func _made_now_for(id: String) -> String:
+	for letter: String in "abcdefgh":
+		var next: PartLibrary.PartInfo = library.parts.get(id + letter)
+		if next == null or next.colors.is_empty() or next.is_redirect() or not next.reachable:
+			continue
+		return "%s is had in no colour: it is an old mould, and the one made now is %s (%s). %s" % [
+			id, next.id, _part_called(next.id), _colours_made(next)]
+	return ""
 
 
 ## Every colour [param info] was made in, by name and number, those still in

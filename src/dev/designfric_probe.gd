@@ -87,13 +87,22 @@ func _truth() -> void:
 		{"part": "3001", "color": 4, "x": 0, "y": 0, "z": 0},
 		{"part": "3001", "color": 4, "x": 0, "y": 3, "z": 0}]})
 	_ok(stacked.contains("One piece"), "check_design says \"One piece\" when it is", stacked)
-	# A design (named features), answered as the designer's method answers.
-	var built: String = await _say("submit_design", {"name": "designfric crabber",
-		"floor": "none", "features": ["hull"], "bricks": [sea, hull],
-		"description": "a hull on the sea"})
+	# The showcase boat whole: the hull carries the rest and rests on the sea
+	# baseplate, and nothing joins them. pre261 built it, said it held, and
+	# Tested passed it (designfric_diag 1d, 1e). The hull and the sea alone
+	# are refused as not held on both trees, so never reach Tested.
+	var boat: Dictionary = _fixture("boat")
+	await _say("clear_model", {})
+	var built: String = await _say("submit_design", {"name": "designfric boat",
+		"floor": "none", "bricks": boat["bricks"], "description": str(boat.get("description", ""))})
 	_ok(not built.contains("One piece") and (built.contains("In 2 pieces")
 			or built.contains("not held")),
-		"submit_design of a design says it is in two pieces", built)
+		"submit_design of the boat says it is in two pieces", built)
+	if _world.brick_count() < 2:
+		# Refused at the submit: put down as a person's hands could, for Tested.
+		var model: Assistant.Model = _assistant._read_model({"bricks": boat["bricks"]})
+		await _assistant._ensure_parts(model)
+		await _assistant._apply(model, true, false)
 	if _world.brick_count() >= 2:
 		var found: Dictionary = await _tested()
 		var whole: Dictionary = (found.get("tests", {}) as Dictionary).get("whole", {})
@@ -136,8 +145,12 @@ func _nested() -> void:
 ## as, with that part's colours; a clear colour made solid is said so.
 func _colours() -> void:
 	print("\n3. catalogue colours")
-	for pair: Array in [["4073", "6141"], ["3023", "3023b"], ["6064", "6064b"],
-			["60603", "86210"]]:
+	# 6064 is an old mould of its own, not a number moved (6064b is another
+	# shape): it is named the mould made now, never placed as it.
+	var bush: String = await _say("search_parts", {"query": "6064", "limit": 3})
+	_ok(bush.contains("the one made now is 6064b") and bush.contains("Its colours"),
+		"search_parts 6064, an old mould in no colour, names 6064b made now and its colours", bush)
+	for pair: Array in [["4073", "6141"], ["3023", "3023b"], ["60603", "86210"]]:
 		var said: String = await _say("search_parts", {"query": pair[0], "limit": 3})
 		_ok(said.contains("%s is placed as %s" % [pair[0], pair[1]]) and said.contains("Its colours"),
 			"search_parts %s says it is placed as %s and names that part's colours" % [pair[0], pair[1]],
@@ -265,7 +278,7 @@ func _smaller() -> void:
 	for x: int in [0, 2, 4]:
 		for z: int in [0, 2, 4, 6]:
 			grid.append({"part": "3003", "color": 71, "x": x, "y": 0, "z": z})
-	grid.append({"part": "3937", "color": 4, "x": 0, "y": 1, "z": 0, "rot": 0, "name": "base"})
+	grid.append({"part": "3937", "color": 4, "x": 0, "y": 3, "z": 0, "rot": 0, "name": "base"})
 	grid.append({"part": "3938", "color": 4, "attach": {"to": "base.hinge[0]", "by": "hinge[0]"}})
 	var mirror: String = await _say("check_design", {"bricks": grid})
 	_ok(mirror.contains("mirror of itself") and mirror.contains("3938")
