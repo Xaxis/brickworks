@@ -3785,6 +3785,22 @@
       "tests": []
     },
     {
+      "id": "cli:sharesimple browser flow",
+      "kind": "cli",
+      "entry": "tools/web/sharesimple_flow.mjs",
+      "reach": "BW_BYPASS=$VERCEL_BYPASS node --env-file=.env tools/web/sharesimple_flow.mjs --url=<preview>/app --out=DIR   (preview check sharesimple: Simple's Share in Simple at 1280 Chromium, 390 WebKit and 820 by a finger; Ask's box hint, a question typed after a press anywhere in it held whole; nothing published)",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "cli:sharesimple probe",
+      "kind": "cli",
+      "entry": "src/dev/sharesimple_probe.gd",
+      "reach": "godot --path . --resolution 1280x800 --script src/dev/sharesimple_probe.gd -- --pictures=DIR   (and PROBE_SIZE=390x844 tools/probe.sh sharesimple_probe: Simple's Share at 5 controls or fewer, the link copied in 1 tap, More options = Full's form and the same body published, Ask's box empty with its hint and a typed question whole, the line about it after a recolour)",
+      "area": "account",
+      "tests": []
+    },
+    {
       "id": "cli:sign a machine in",
       "kind": "cli",
       "entry": "src/dev/sign_in.gd",

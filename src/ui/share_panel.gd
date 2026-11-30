@@ -79,6 +79,17 @@
 ## then shows the model in 3D at that step with those parts lit, and its
 ## answers on parts come back to the studio (PartPins, main.gd's watch).
 ##
+## In Simple, the same panel with Simple's few controls (2026-11-29, sharesimple,
+## docs/APP_UX12.md unit 5): the name, List it in the gallery, Publish, and once
+## it has a link the link in words with Copy link, one tap. Every other control
+## of Full's form is behind More options, the very same controls holding the
+## same values, so a person who opens it and sets them publishes exactly what
+## Full's form would; Full's own form is as it was. The box of Ask the builders
+## starts empty in both, its step's question shown as its hint and sent as the
+## question when nothing is typed, so a question typed anywhere in the box is
+## kept whole; and the line above it follows the model as it is edited, a part
+## painted named in its new colour.
+##
 ## Beside Publish, the community guidelines (2026-10-18, web/guidelines.html):
 ## publishing means agreeing to them. And for an account that said it is
 ## under 13 (Account.over_13, supabase/trust.sql), List it in the gallery and
@@ -90,6 +101,9 @@ extends PanelContainer
 ## A question was asked in Talk (Ask the builders): [param said] is the
 ## server's answer, {thread, ask, path, url, every}.
 signal asked(said: Dictionary)
+## The height the panel wants has changed (Simple's few controls, or all of
+## them): Main lays it out again at [method wanted_tall].
+signal relaid
 
 const WIDE := 490.0
 ## A question's first line is its thread's title: 3 to 120 characters.
@@ -246,8 +260,6 @@ var _ask_about: Label
 var _question: LineEdit
 var _ask: Button
 var _ask_open: Button
-## The default question last put in the box, so one typed is never replaced.
-var _question_said: String = ""
 ## The model as this panel last published it: its link and the world's
 ## revision then. A question about it as it still is needs no new version.
 var _published_for: String = ""
@@ -286,6 +298,54 @@ var _open_link: Button
 var _unpublish: Button
 var _done: Button
 
+## Whether Simple's controls are in use (Main: its layer), asked as the panel
+## opens and when the layer changes under it (follow_layer).
+var simple: Callable = Callable()
+## Laid out as Simple's: Full's other controls behind More options.
+var _compact: bool = false
+## More options opened, for the model it was opened on: kept while that model
+## is shown, closed again for another.
+var _more: bool = false
+var _more_button: Button
+var _intro: Label
+var _scroll: ScrollContainer
+## The link in words, in Simple's place of the field Full shows it in.
+var _link_said: Label
+## Full's controls alone: in Simple shown only once More options is open.
+var _full_only: Array[Control] = []
+## What the panel's own logic wants of a control it shows and hides (a credit
+## ticked, a challenge open, a link up), whether or not Simple hides it now:
+## what is sent and what is said follow this, never what Simple shows.
+var _wanted: Dictionary = {}
+## The model's revision the line about the question was last said for: a part
+## painted or moved while the panel is open is said as it is now.
+var _asked_revision: int = -1
+## When the line about a question was last said, in ms.
+var _asked_at: int = -100000
+## The line about a question follows the model no more often than this.
+const FRESH_MS := 250
+## The panel's face, its column and the form in it: in points in Simple, as
+## Simple's other sheets are (_dress).
+var _backing: StyleBoxFlat
+var _column: VBoxContainer
+var _form: VBoxContainer
+## Full's row of Copy link, Copy embed code and Open.
+var _copy_row: HBoxContainer
+## Simple's Copy link: the link's one act, in the strong colour.
+var _copy_simple: Button
+## The points to the unit Simple's tick box was last drawn at.
+var _ticks_at: float = 0.0
+## Simple's More options' chevron, which way it opens.
+const CHEVRON_DOWN := """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+<path d="M4 6 L8 10 L12 6" fill="none" stroke="#d4d9e2" stroke-width="1.8" stroke-linecap="round"
+ stroke-linejoin="round"/></svg>"""
+const CHEVRON_UP := """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+<path d="M4 10 L8 6 L12 10" fill="none" stroke="#d4d9e2" stroke-width="1.8" stroke-linecap="round"
+ stroke-linejoin="round"/></svg>"""
+const INTRO := "A link anyone can open, with no account: the model in 3D, its building steps, the booklet " \
+	+ "and the parts list. It is a copy as it is now; publish again to update it."
+const INTRO_SIMPLE := "A link anyone can open, with no account."
+
 
 func setup() -> void:
 	visible = false
@@ -307,22 +367,24 @@ func setup() -> void:
 	backing.content_margin_top = 15
 	backing.content_margin_bottom = 15
 	add_theme_stylebox_override("panel", backing)
+	_backing = backing
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 9)
 	add_child(column)
+	_column = column
 
 	var title := Label.new()
 	title.text = "Share this model"
 	title.add_theme_font_size_override("font_size", 15)
 	column.add_child(title)
-	column.add_child(_line("A link anyone can open, with no account: the model "
-		+ "in 3D, its building steps, the booklet and the parts list. It is a "
-		+ "copy as it is now; publish again to update it.", 12, 0.7))
+	_intro = _line(INTRO, 12, 0.7)
+	column.add_child(_intro)
 
 	# What is said about it, in a scroll of its own: on a short window the
 	# buttons below stay where they can be pressed.
 	var scroll := ScrollContainer.new()
+	_scroll = scroll
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(scroll)
@@ -330,6 +392,7 @@ func setup() -> void:
 	form.add_theme_constant_override("separation", 7)
 	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(form)
+	_form = form
 
 	form.add_child(_line("Name", 12, 0.85))
 	_name = LineEdit.new()
@@ -344,7 +407,7 @@ func setup() -> void:
 	_credit.focus_mode = Control.FOCUS_NONE
 	_credit.add_theme_font_size_override("font_size", 12)
 	_credit.toggled.connect(func(on: bool) -> void:
-		_author.visible = on
+		_show(_author, on)
 		if on and _author.text.is_empty():
 			_suggest_author()
 		_follow_unnamed())
@@ -353,8 +416,8 @@ func setup() -> void:
 	_author = LineEdit.new()
 	_author.placeholder_text = "The name to credit"
 	_author.max_length = 60
-	_author.visible = false
 	form.add_child(_author)
+	_show(_author, false)
 
 	# Off unless ticked: a link is for whoever it is sent to, and the
 	# gallery is for everybody. Under Show who made it, at the form's top:
@@ -394,23 +457,24 @@ func setup() -> void:
 	_prompt_box.tooltip_text = "Shown in the gallery, it enters this week's quick build"
 	_prompt_box.focus_mode = Control.FOCUS_NONE
 	_prompt_box.add_theme_font_size_override("font_size", 12)
-	_prompt_box.visible = false
 	_prompt_box.toggled.connect(func(on: bool) -> void: _prompt_in = on)
 	form.add_child(_prompt_box)
+	_show(_prompt_box, false)
 	# Off unless ticked: how it was made is the builder's to say. After the
 	# quick build's box, which belongs to List it in the gallery.
 	_say_made = CheckBox.new()
 	_say_made.tooltip_text = "Its page and the gallery say so. Unticked, nothing on the site says how it was made."
 	_say_made.focus_mode = Control.FOCUS_NONE
 	_say_made.add_theme_font_size_override("font_size", 12)
-	_say_made.visible = false
 	form.add_child(_say_made)
+	_show(_say_made, false)
 	_young = _line("The gallery and a name shown on a link are for people 13 and over. "
 		+ "Anyone you send the link to can open it all the same.", 11, 0.7)
 	_young.visible = false
 	form.add_child(_young)
 
-	form.add_child(_line("About it (shown on its page)", 12, 0.85))
+	var about_said: Label = _line("About it (shown on its page)", 12, 0.85)
+	form.add_child(about_said)
 	_about = TextEdit.new()
 	_about.placeholder_text = "What it is, how it goes together, what you would change."
 	_about.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -453,7 +517,8 @@ func setup() -> void:
 	_kind.item_selected.connect(func(_at: int) -> void: _kind_chosen = true)
 	kind_side.add_child(_kind)
 
-	form.add_child(_line("Licence", 12, 0.85))
+	var licence_said: Label = _line("Licence", 12, 0.85)
+	form.add_child(licence_said)
 	_licence = OptionButton.new()
 	_licence.focus_mode = Control.FOCUS_NONE
 	_licence.add_theme_font_size_override("font_size", 12)
@@ -501,8 +566,8 @@ func setup() -> void:
 	# while its rules pass on the model (_follow_enter).
 	_enter_row = HBoxContainer.new()
 	_enter_row.add_theme_constant_override("separation", 6)
-	_enter_row.visible = false
 	column.add_child(_enter_row)
+	_show(_enter_row, false)
 	_enter = Button.new()
 	_enter.custom_minimum_size = Vector2(0, 34)
 	_enter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -522,8 +587,8 @@ func setup() -> void:
 	_way.tooltip_text = "How it was built: the challenge judges the two apart"
 	_enter_row.add_child(_way)
 	_enter_said = _line("", 11, 0.75)
-	_enter_said.visible = false
 	column.add_child(_enter_said)
+	_show(_enter_said, false)
 	_sign_in = Button.new()
 	_sign_in.text = "Sign in"
 	_sign_in.name = "share_sign_in"
@@ -575,7 +640,7 @@ func setup() -> void:
 	ask_row.add_child(_ask)
 	_ask_open = _small(column, "Open the thread", "Open the question's thread in Talk")
 	_ask_open.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_ask_open.visible = false
+	_show(_ask_open, false)
 	_ask_open.pressed.connect(func() -> void:
 		if asked_thread.has("url"):
 			Outside.open_link(str(asked_thread["url"])))
@@ -591,12 +656,27 @@ func setup() -> void:
 	_link.editable = false
 	_link.selecting_enabled = true
 	_link_box.add_child(_link)
+	# Simple's: the link in words, Copy link under it.
+	_link_said = _line("", 13, 0.9)
+	_link_said.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_link_said.visible = false
+	_link_box.add_child(_link_said)
+	# Simple's Copy link, under the link's words: a row across the sheet in
+	# the strong colour, Full's own staying as it is in its row.
+	_copy_simple = Button.new()
+	_copy_simple.text = "Copy link"
+	_copy_simple.tooltip_text = "Put the link on the clipboard"
+	_copy_simple.focus_mode = Control.FOCUS_NONE
+	_copy_simple.theme_type_variation = &"DefaultButton"
+	_copy_simple.visible = false
+	_copy_simple.pressed.connect(_copy_the_link)
+	_link_box.add_child(_copy_simple)
 	# Still, or playing one of the model's motions: a model with none has
 	# no choice to make.
 	_opens_row = HBoxContainer.new()
 	_opens_row.add_theme_constant_override("separation", 6)
-	_opens_row.visible = false
 	_link_box.add_child(_opens_row)
+	_show(_opens_row, false)
 	# On one line: a wrapping label beside a filling choice is squeezed to a
 	# letter a line, and the row grows five lines tall.
 	var opens_said: Label = _line("Opens", 12, 0.85)
@@ -609,15 +689,14 @@ func setup() -> void:
 	_opens.tooltip_text = "Open the link with one of the model's motions playing"
 	_opens.item_selected.connect(func(index: int) -> void:
 		playing = str(_opens.get_item_metadata(index))
-		_link.text = link())
+		_say_link())
 	_opens_row.add_child(_opens)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	_link_box.add_child(row)
+	_copy_row = row
 	_copy_link = _small(row, "Copy link", "Put the link on the clipboard")
-	_copy_link.pressed.connect(func() -> void:
-		DisplayServer.clipboard_set(link())
-		_status.text = "The link is on the clipboard.")
+	_copy_link.pressed.connect(_copy_the_link)
 	_copy_embed = _small(row, "Copy embed code",
 		"An iframe of the model's card, for a blog or a forum")
 	_copy_embed.pressed.connect(func() -> void:
@@ -633,6 +712,23 @@ func setup() -> void:
 	_unpublish.pressed.connect(unpublish)
 	_link_box.add_child(_unpublish)
 
+	# Simple's: the rest of Full's form, the same controls, one tap away; a
+	# quiet row across the sheet, its chevron saying which way it opens.
+	_more_button = Button.new()
+	_more_button.name = "share_more"
+	_more_button.text = "More options"
+	_more_button.tooltip_text = "Who made it, what it is, tags, licence, work in progress, " \
+		+ "the challenge and Ask the builders"
+	_more_button.focus_mode = Control.FOCUS_NONE
+	_more_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_more_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_more_button.add_theme_font_size_override("font_size", 14)
+	_more_button.visible = false
+	_more_button.pressed.connect(func() -> void:
+		_more = not _more
+		_lay_out())
+	column.add_child(_more_button)
+
 	_done = Button.new()
 	# Close, as every window and panel of the app closes (Look.CLOSE).
 	_done.text = "Close"
@@ -640,6 +736,18 @@ func setup() -> void:
 	_done.focus_mode = Control.FOCUS_NONE
 	_done.pressed.connect(func() -> void: visible = false)
 	column.add_child(_done)
+
+	# Full's alone, behind Simple's More options.
+	_full_only = [_credit, _author, _prompt_box, _say_made, about_said, _about, pair, licence_said, _licence,
+		_licence_says, _note_label, _note, _progress, _enter_row, _enter_said, ask_head, _ask_about, ask_row,
+		_ask_open, _link, _opens_row, _copy_embed, _open_link, _unpublish]
+	# Simple's height follows what it shows (a link come, a status said).
+	column.minimum_size_changed.connect(func() -> void:
+		if _compact and not _more:
+			relaid.emit())
+	# The line about a question follows the model while the panel is open.
+	visibility_changed.connect(func() -> void: set_process(visible))
+	set_process(false)
 
 
 ## The community guidelines, on the site this app talks to.
@@ -688,7 +796,7 @@ func _follow_unnamed() -> void:
 func _follow_prompt() -> void:
 	if _prompt_box == null:
 		return
-	_prompt_box.visible = not prompt.is_empty()
+	_show(_prompt_box, not prompt.is_empty())
 	if prompt.is_empty():
 		return
 	_prompt_box.text = "Enters this week's quick build: %s" % prompt["title"]
@@ -757,6 +865,182 @@ func _small(row: Container, words: String, tip: String) -> Button:
 	button.add_theme_font_size_override("font_size", 12)
 	row.add_child(button)
 	return button
+
+
+## [param control] shown when [param yes], as the panel's own logic wants it;
+## one of Full's alone is shown in Simple only once More options is open.
+func _show(control: Control, yes: bool) -> void:
+	_wanted[control] = yes
+	control.visible = yes and (_all_shown() or not _full_only.has(control))
+
+
+## Whether the panel's own logic shows [param control]: what is sent and said
+## follows this, whatever Simple hides.
+func _wants(control: Control) -> bool:
+	return bool(_wanted.get(control, true))
+
+
+## Whether every control of Full's form is shown: in Full, and in Simple once
+## More options is open.
+func _all_shown() -> bool:
+	return not _compact or _more
+
+
+## Simple's controls or Full's as the layer in use is, asked as the panel
+## opens and when the layer changes under it (Main.use_controls).
+func follow_layer() -> void:
+	var now: bool = simple.is_valid() and bool(simple.call())
+	if now == _compact:
+		return
+	_compact = now
+	# Into Simple: its few controls again, whatever was open in Full.
+	_more = false
+	_lay_out()
+
+
+## Laid out as Simple's few controls or Full's whole form: the same controls,
+## each shown as its logic wants it, Full's alone hidden in Simple until More
+## options. Full's form is as it always was.
+func _lay_out() -> void:
+	if _done == null:
+		return
+	var all: bool = _all_shown()
+	for control: Control in _full_only:
+		control.visible = _wants(control) and all
+	_intro.text = INTRO if all else INTRO_SIMPLE
+	_link_said.visible = not all
+	_say_link()
+	_more_button.visible = _compact
+	_more_button.text = "Fewer options" if _more else "More options"
+	# Simple's own Copy link, Full's in its row with the rest of the link's.
+	_copy_simple.visible = _compact
+	_copy_link.visible = not _compact
+	_copy_row.visible = all
+	_said_or_not()
+	_dress()
+	# Simple's few fields need no scroll: they are as tall as they are, and
+	# the panel is no taller than them (wanted_tall).
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if all \
+		else ScrollContainer.SCROLL_MODE_DISABLED
+	# Packed from the top, Close under the rest: on a phone's whole screen
+	# the few fields are not pushed apart.
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL if all else Control.SIZE_FILL
+	relaid.emit()
+
+
+## Simple's sheet in points, as Simple's other sheets are (SimpleMore): its
+## margins, every row a fingertip tall, a tick box a finger can see, More
+## options a quiet row across it, and one act in the strong colour: Publish
+## until there is a link, Copy link once there is. Full's as it always was.
+## Its fonts are left to TouchSizing, which sizes them as the panel shows.
+func _dress() -> void:
+	var k: float = Phone.per_point(get_viewport()) if is_inside_tree() else 1.0
+	_backing.content_margin_left = k * 18.0 if _compact else 18.0
+	_backing.content_margin_right = k * 18.0 if _compact else 18.0
+	_backing.content_margin_top = k * 16.0 if _compact else 15.0
+	_backing.content_margin_bottom = k * 16.0 if _compact else 15.0
+	_column.add_theme_constant_override("separation", ceili(k * 8.0) if _compact else 9)
+	_form.add_theme_constant_override("separation", ceili(k * 8.0) if _compact else 7)
+	for row: Control in [_name, _publish, _done]:
+		_tall_in_simple(row, k * Phone.TARGET)
+	var linked: bool = _link_box.visible and not _copy_link.disabled
+	_publish.theme_type_variation = &"DefaultButton" if _compact and not linked else &""
+	_copy_simple.custom_minimum_size.y = k * Phone.TARGET
+	_more_button.custom_minimum_size.y = k * Phone.TARGET
+	_more_button.icon = _drawn(CHEVRON_UP if _more else CHEVRON_DOWN, k * 16.0)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var face := StyleBoxFlat.new()
+		face.bg_color = Color(1, 1, 1, 0.09 if state.begins_with("hover") else 0.13 if state == "pressed" else 0.05)
+		face.set_corner_radius_all(ceili(k * 12.0))
+		face.content_margin_left = k * 14.0
+		face.content_margin_right = k * 12.0
+		_more_button.add_theme_stylebox_override(state, face)
+	# Its tick boxes, More options' too: 22 points, in a row 44 tall, words
+	# 10 points from them.
+	var ticks: Array[StringName] = [&"checked", &"unchecked", &"checked_disabled", &"unchecked_disabled"]
+	var boxes: Array[CheckBox] = [_list, _credit, _prompt_box, _say_made]
+	if not _compact:
+		for box: CheckBox in boxes:
+			for item: StringName in ticks:
+				box.remove_theme_icon_override(item)
+			box.remove_theme_constant_override("h_separation")
+			_tall_in_simple(box, 0.0)
+		_ticks_at = 0.0
+	elif not is_equal_approx(_ticks_at, k):
+		_ticks_at = k
+		var drawn: Dictionary = {}
+		for item: StringName in ticks:
+			drawn[item] = _drawn(Look.CHECKED if item.begins_with("checked") else Look.UNCHECKED, k * 22.0,
+				item.ends_with("disabled"))
+		for box: CheckBox in boxes:
+			for item: StringName in ticks:
+				box.add_theme_icon_override(item, drawn[item])
+			box.add_theme_constant_override("h_separation", ceili(k * 10.0))
+			_tall_in_simple(box, k * Phone.TARGET)
+	update_minimum_size()
+
+
+## [param control] at least [param tall] high in Simple, as it was in Full.
+func _tall_in_simple(control: Control, tall: float) -> void:
+	if _compact:
+		if not control.has_meta(&"share_was_tall"):
+			control.set_meta(&"share_was_tall", control.custom_minimum_size.y)
+		control.custom_minimum_size.y = maxf(float(control.get_meta(&"share_was_tall")), tall)
+	elif control.has_meta(&"share_was_tall"):
+		control.custom_minimum_size.y = float(control.get_meta(&"share_was_tall"))
+		control.remove_meta(&"share_was_tall")
+
+
+## [param svg], drawn 16 units square, as a picture [param tall] units high
+## for this screen's pixels; faded for a choice that cannot be made.
+func _drawn(svg: String, tall: float, faded: bool = false) -> ImageTexture:
+	var image := Image.new()
+	if image.load_svg_from_string(svg, maxf(tall, 1.0) * Icons.density(self) / 16.0) != OK:
+		return null
+	if faded:
+		image.convert(Image.FORMAT_RGBA8)
+		for y: int in image.get_height():
+			for x: int in image.get_width():
+				var c: Color = image.get_pixel(x, y)
+				c.a *= 0.4
+				image.set_pixel(x, y, c)
+	var texture := ImageTexture.create_from_image(image)
+	texture.set_size_override(Vector2i(roundi(tall), roundi(tall)))
+	return texture
+
+
+## In Simple the status line only while it says something: empty, it stood
+## as a blank line between the guidelines and More options.
+func _said_or_not() -> void:
+	var says: bool = not _compact or not _status.text.is_empty()
+	if _status.visible != says:
+		_status.visible = says
+
+
+func _copy_the_link() -> void:
+	DisplayServer.clipboard_set(link())
+	_status.text = "The link is on the clipboard."
+	_said_or_not()
+
+
+## The height the panel asks for: Full's, or Simple's as tall as what it shows.
+func wanted_tall() -> float:
+	if _all_shown() or _done == null:
+		return TALL
+	return minf(TALL, get_combined_minimum_size().y)
+
+
+## While it is open, the line about a question says the model as it is now:
+## a part painted, moved or taken off since is said so (the walk's recolour).
+## At most every FRESH_MS: the revision moves with what is drawn as well as
+## with edits, and with parts picked the line reads every part of the model
+## (PinPlace.bricks_of), too much for each frame of a big one.
+func _process(_delta: float) -> void:
+	_said_or_not()
+	if store == null or store.world == null or ask_state == "asking":
+		return
+	if store.world.revision != _asked_revision and Time.get_ticks_msec() - _asked_at >= FRESH_MS:
+		_fresh_ask()
 
 
 ## The kind the words say, unless the owner chose one.
@@ -830,7 +1114,7 @@ func made_fields() -> Dictionary:
 	var said: Dictionary = {}
 	if store.made_with in ModelStore.MADE_WAYS:
 		said["made_with"] = store.made_with
-	if _say_made.visible:
+	if _wants(_say_made):
 		said["made_with_shown"] = _say_made.button_pressed
 	return said
 
@@ -841,7 +1125,7 @@ func made_fields() -> Dictionary:
 ## put in by [method _check_link].
 func _follow_made() -> void:
 	var way: String = store.made_with if store != null else ""
-	_say_made.visible = way == "assistant" or way == "brickify"
+	_show(_say_made, way == "assistant" or way == "brickify")
 	_say_made.text = "Say it was made with Brickify" if way == "brickify" else "Say it was made with the assistant"
 	if store == null or store.share_id.is_empty():
 		_say_made.button_pressed = false
@@ -870,6 +1154,8 @@ func open() -> void:
 	visible = not visible
 	if not visible:
 		return
+	# Simple's few controls, or Full's form, as the layer in use is.
+	_compact = simple.is_valid() and bool(simple.call())
 	_show_model()
 
 
@@ -882,6 +1168,9 @@ func open() -> void:
 func _show_model(said: String = "") -> void:
 	var another: bool = _shown_for != store.model_now()
 	_shown_for = store.model_now()
+	# More options is opened for a model: another starts with Simple's few.
+	if another:
+		_more = false
 	var title: String = str(named.call())
 	_name.text = "" if title == ModelStore.UNTITLED else title
 	# A model never named that is one sub-assembly or figure is called what
@@ -927,6 +1216,7 @@ func _show_model(said: String = "") -> void:
 	_fresh_ask()
 	if challenge_line != null:
 		challenge_line.call("check_now")
+	_lay_out()
 
 
 ## Enter's row as the month's challenge and its rules stand on the model
@@ -942,11 +1232,11 @@ func _follow_enter() -> void:
 	var shown: bool = not c.is_empty() and bool(c.get("entering", true)) and prompt.is_empty() \
 		and not _kept_private() and not _list.disabled
 	if shown and not entry.is_empty():
-		_enter_row.visible = false
+		_show(_enter_row, false)
 		_say_enter("In %s, %s. Publishing again keeps it in." % [title,
 			"built with the assistant" if str(entry.get("way", "")) == "assistant" else "built by hand"])
 		return
-	_enter_row.visible = shown
+	_show(_enter_row, shown)
 	if not shown:
 		_say_enter("")
 		return
@@ -968,7 +1258,7 @@ func _follow_enter() -> void:
 
 func _say_enter(words: String) -> void:
 	_enter_said.text = words
-	_enter_said.visible = not words.is_empty()
+	_show(_enter_said, not words.is_empty())
 
 
 ## Whether the model's link is in the month's challenge (?op=challenge_entry),
@@ -999,7 +1289,7 @@ func _ask_entry() -> void:
 ## The status line says it is in and where, or the server's words why not;
 ## a publish that fails says why and enters nothing.
 func publish_and_enter() -> void:
-	if _enter_row == null or not _enter_row.visible or _enter.disabled or not entering.is_empty():
+	if _enter_row == null or not _wants(_enter_row) or _enter.disabled or not entering.is_empty():
 		return
 	# The model whose rules were ticked: one opened while it is entered is
 	# neither published nor entered in its place. Entering… until the entry
@@ -1129,8 +1419,8 @@ func _check_link(id: String, words: bool = true, say: bool = true) -> void:
 ## What changed? is for a model with a link up: the next publish is its
 ## next version.
 func _show_note(yes: bool) -> void:
-	_note_label.visible = yes
-	_note.visible = yes
+	_show(_note_label, yes)
+	_show(_note, yes)
 
 
 func _show_link(id: String) -> void:
@@ -1139,14 +1429,24 @@ func _show_link(id: String) -> void:
 	url = SharedModels.link_for(id) if not id.is_empty() else ""
 	embed = SharedModels.embed_for(id) if not id.is_empty() else ""
 	_fill_opens()
-	_link.text = link()
+	_say_link()
 	var up: bool = not id.is_empty() and state != "unpublished"
 	_copy_link.disabled = not up
+	_copy_simple.disabled = not up
 	_copy_embed.disabled = not up
 	_open_link.disabled = not up
-	_unpublish.visible = up
+	_show(_unpublish, up)
 	_publish.text = "Publish" if id.is_empty() else (
 		"Publish as finished" if up and wip else "Update the link" if up else "Publish again")
+	# The strong colour moves to Copy link once there is a link (_dress).
+	if _compact and _done != null:
+		_dress()
+
+
+## The link in its field (Full's) and in words (Simple's).
+func _say_link() -> void:
+	_link.text = link()
+	_link_said.text = link().trim_prefix("https://")
 
 
 ## The link as it opens: still, or playing [member playing] (?motion=, the
@@ -1179,7 +1479,7 @@ func _fill_opens() -> void:
 			_opens.select(_opens.item_count - 1)
 	if playing.is_empty():
 		_opens.select(0)
-	_opens_row.visible = not names.is_empty()
+	_show(_opens_row, not names.is_empty())
 
 
 ## What the panel says of a model with no link yet, as the account stands:
@@ -1404,7 +1704,7 @@ func _publish_on(as_wip: bool, press: int) -> String:
 			body["remixed_from_version"] = remixed[1]
 	# What changed, for a link already up: its next version's words.
 	var note: String = _note.text.strip_edges()
-	if body.has("id") and _note.visible and not note.is_empty():
+	if body.has("id") and _wants(_note) and not note.is_empty():
 		body["note"] = note
 	var answer: Dictionary = await shared.publish(token, body)
 	# A link that is not this account's — the model came from somebody
@@ -1456,7 +1756,7 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	_show_link(store.share_id)
 	url = str(said.get("url", url))
 	embed = str(said.get("embed", embed))
-	_link.text = link()
+	_say_link()
 	var listed: bool = bool(said.get("listed", false))
 	_list.button_pressed = listed
 	version = int(said.get("version", 1))
@@ -1559,19 +1859,20 @@ static func asked_words(step: int, lit: int) -> String:
 	return said + ". Answers on a part light it here as they come."
 
 
-## The box and its line as the studio stands now: the default question
-## follows the step, never replacing one typed.
+## The box and its line as the studio stands now: the step's question is the
+## box's hint, never its text, so what is typed is the person's alone, whole
+## wherever the box was clicked (the walk's question went in split round the
+## caret: "How should I build ste<typed>p 5?", appwalk2 P6).
 func _fresh_ask() -> void:
 	if _question == null or ask_state == "asking":
 		return
 	_asking = _context()
+	_asked_revision = store.world.revision if store != null and store.world != null else -1
+	_asked_at = Time.get_ticks_msec()
 	var step: int = int(_asking["step"])
 	_ask_about.text = about_words(step, _asking["parts"])
-	# In the language in use: it is what is posted, unless it is changed.
-	var question: String = String(TranslationServer.translate(question_for(step)))
-	if _question.text.strip_edges().is_empty() or _question.text == _question_said:
-		_question.text = question
-	_question_said = question
+	# In the language in use: it is what is posted when nothing is typed.
+	_question.placeholder_text = String(TranslationServer.translate(question_for(step)))
 	_ask.disabled = state in ["publishing", "unpublishing"]
 
 
@@ -1622,7 +1923,7 @@ func _ask_on(press: int) -> void:
 	ask_state = "asking"
 	_ask.disabled = true
 	_ask.text = "Asking…"
-	_ask_open.visible = false
+	_show(_ask_open, false)
 	var name: String = _called()
 	if account.renewing:
 		_status.text = Account.waiting_words("It is asked")
@@ -1677,11 +1978,10 @@ func _ask_on(press: int) -> void:
 			else SharedModels.talk_link(path)}
 	ask_state = "asked"
 	if here:
-		_ask_open.visible = true
+		_show(_ask_open, true)
 		ask_said = asked_words(step, parts.size())
 		# The question asked: the box starts again for the next one.
 		_question.text = ""
-		_question_said = ""
 		_fresh_ask()
 	else:
 		# Asked about the model it was pressed on, whose thread it is: the
@@ -1714,11 +2014,10 @@ func _question_afresh() -> void:
 	if _question == null or ask_state == "asking":
 		return
 	_question.text = ""
-	_question_said = ""
 	asked_thread = {}
 	ask_state = "idle"
 	ask_said = ""
-	_ask_open.visible = false
+	_show(_ask_open, false)
 	_fresh_ask()
 
 
@@ -1884,14 +2183,37 @@ func controls_by_name() -> Dictionary:
 	if _note.is_visible_in_tree():
 		named_controls["share_note"] = _note
 	if _link_box.is_visible_in_tree():
-		named_controls["share_copy_link"] = _copy_link
+		named_controls["share_copy_link"] = _copy_simple if _compact else _copy_link
 		if _opens_row.is_visible_in_tree():
 			named_controls["share_opens"] = _opens
 		named_controls["share_copy_embed"] = _copy_embed
 		named_controls["share_open"] = _open_link
 		if _unpublish.is_visible_in_tree():
 			named_controls["share_unpublish"] = _unpublish
+	if _more_button.is_visible_in_tree():
+		named_controls["share_more"] = _more_button
+	# Simple's: only what it shows, so nothing pressed by name presses a
+	# control put away behind More options.
+	if _compact:
+		for name: String in named_controls.keys():
+			if not (named_controls[name] as Control).is_visible_in_tree():
+				named_controls.erase(name)
 	return named_controls
+
+
+## The controls a person sees in the panel now, by name: every button, box
+## and choice shown, More options apart, and the guidelines' link apart, which
+## is a word in a sentence (Simple's bar is five or fewer, APP_UX12 unit 5).
+func controls_shown() -> PackedStringArray:
+	var shown := PackedStringArray()
+	var named_controls: Dictionary = controls_by_name()
+	for name: String in named_controls:
+		if (named_controls[name] as Control).is_visible_in_tree() and name != "share_more" \
+				and name != "share_guidelines":
+			shown.append(name)
+	if _sign_in.is_visible_in_tree():
+		shown.append("share_sign_in")
+	return shown
 
 
 ## What a browser test cannot read off the canvas.
@@ -1899,7 +2221,9 @@ func page_state() -> Dictionary:
 	return {"open": visible, "state": state, "id": store.share_id if store != null else "",
 		"url": url, "embed": embed, "status": _status.text if _status != null else "",
 		"link": link(), "playing": playing,
-		"opens": _opens_row.visible if _opens_row != null else false,
+		"opens": _wants(_opens_row) if _opens_row != null else false,
+		"simple": _compact, "more": _more, "shown": Array(controls_shown()) if visible else [],
+		"tall": wanted_tall() if _done != null else 0.0,
 		"moves": Array(moves),
 		"listed": _list.button_pressed if _list != null else false,
 		"remixed_from": store.remixed_from if store != null else "",
@@ -1908,7 +2232,7 @@ func page_state() -> Dictionary:
 		"about": _about.text if _about != null else "",
 		"tags": _tags.text if _tags != null else "",
 		"made_with": store.made_with if store != null else "",
-		"say_made": _say_made.text if _say_made != null and _say_made.visible else "",
+		"say_made": _say_made.text if _say_made != null and _wants(_say_made) else "",
 		"made_with_shown": _say_made.button_pressed if _say_made != null else false,
 		"kind": _kind_id() if _kind != null else "",
 		"licence": _licence_id() if _licence != null else "",
@@ -1923,17 +2247,18 @@ func page_state() -> Dictionary:
 		"young": _young.visible if _young != null else false,
 		"unnamed": _unnamed.text if _unnamed != null and _unnamed.visible else "",
 		"prompt": prompt.duplicate(), "prompt_said": prompt_said,
-		"prompt_shown": _prompt_box.visible if _prompt_box != null else false,
+		"prompt_shown": _wants(_prompt_box) if _prompt_box != null else false,
 		"prompt_in": _prompt_box.button_pressed if _prompt_box != null else false,
 		"prompt_disabled": _prompt_box.disabled if _prompt_box != null else false,
-		"enter_shown": _enter_row.visible if _enter_row != null else false,
+		"enter_shown": _wants(_enter_row) if _enter_row != null else false,
 		"enter_text": _enter.text if _enter != null else "",
 		"enter_disabled": _enter.disabled if _enter != null else true,
-		"enter_line": _enter_said.text if _enter_said != null and _enter_said.visible else "",
+		"enter_line": _enter_said.text if _enter_said != null and _wants(_enter_said) else "",
 		"enter_said": enter_said, "entry": entry.duplicate(),
 		"wip": wip, "talk": talk, "publish_text": _publish.text if _publish != null else "",
 		"ask": {"state": ask_state, "said": ask_said, "thread": asked_thread.duplicate(),
 			"question": _question.text if _question != null else "",
+			"hint": _question.placeholder_text if _question != null else "",
 			"about": _ask_about.text if _ask_about != null else "",
 			"step": int(_asking.get("step", 0)), "parts": (_asking.get("parts", []) as Array).size()
 				if _asking.get("parts") is Array else 0,

@@ -241,9 +241,12 @@ func _the_studio() -> void:
 	var ask: Button = named.get("share_ask")
 	var question: LineEdit = named.get("share_question")
 	var want_question: String = "How should I build step %d?" % step
+	# The step's question is the box's hint, its text empty (sharesimple: a
+	# question typed into it went in split round the caret).
 	_check(panel.visible and ask != null and ask.is_visible_in_tree() and not ask.disabled
-		and question != null and question.text == want_question,
-		"the panel asks \"%s\" with %s" % [question.text if question != null else "", "Ask in Talk" if ask != null else "no button"])
+		and question != null and question.text.is_empty() and question.placeholder_text == want_question,
+		"the panel asks \"%s\" (its hint; text \"%s\") with %s" % [question.placeholder_text if question != null
+			else "", question.text if question != null else "", "Ask in Talk" if ask != null else "no button"])
 	var about: String = str(said.get("about", ""))
 	_check(about.begins_with("Asks in Talk's Help about step %d, with the " % step) and about.contains(" and the ")
 		and about.contains("2 × 2 brick") and about.ends_with("lit in 3D."),
@@ -443,9 +446,10 @@ func _the_studio() -> void:
 	share_box.text = "Why does the tower lean?"
 	store.begin("Another model")
 	await _settle()
-	_check(share_box.text != "Why does the tower lean?" and share_box.text.begins_with("How should I build")
+	_check(share_box.text.is_empty() and share_box.placeholder_text.begins_with("How should I build")
 		and panel.ask_state == "idle",
-		"another model begun, the box starts afresh (\"%s\")" % share_box.text)
+		"another model begun, the box starts afresh (\"%s\", hint \"%s\")" % [share_box.text,
+			share_box.placeholder_text])
 	_reached_end = true
 	_main.queue_free()
 	for _n: int in 10:

@@ -1464,6 +1464,9 @@ func use_controls(layer: StringName) -> bool:
 			_timeline_back(steps)
 	_show_notices()
 	_hover_again()
+	# Share open across the change: its controls are the new layer's.
+	if _share_panel_made != null:
+		_share_panel_made.call("follow_layer")
 	return true
 
 
@@ -9038,12 +9041,17 @@ func _make_share_panel() -> void:
 	_builder.selection_changed.connect(follow)
 	_steps.stepped.connect(follow)
 	share.sign_in = func() -> void: _bar.account_wanted.emit()
+	# Simple's few controls in Simple, Full's whole form behind More options
+	# (APP_UX12 unit 5).
+	share.simple = func() -> bool: return _layer == &"simple"
 	share.setup()
 	_add_to_hud(share)
 	var kind: GDScript = Later.script(&"SharePanel")
-	var fit: Callable = func() -> void: _inset(share, float(kind.WIDE), float(kind.TALL))
+	# As tall as it asks: Full's form, or Simple's few controls.
+	var fit: Callable = func() -> void: _inset(share, float(kind.WIDE), float(share.call("wanted_tall")))
 	fit.call()
 	get_viewport().size_changed.connect(fit)
+	share.relaid.connect(fit)
 
 
 ## The booklet's page laid out by hand, over the whole window.

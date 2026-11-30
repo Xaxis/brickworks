@@ -18672,3 +18672,15 @@ msgstr "in diese Richtung ist kein Platz: %1$s von %2$s käme dorthin zurück, w
 # Build together: a part refused where a section out goes back to.
 msgid "no room: where a section out goes back to"
 msgstr "kein Platz: dort kommt ein herausgelöster Abschnitt zurück"
+# Share in Simple: its few controls, the rest of the form behind More options (sharesimple).
+msgid "A link anyone can open, with no account."
+msgstr "Ein Link, den jeder ohne Konto öffnen kann."
+
+msgid "More options"
+msgstr "Weitere Optionen"
+
+msgid "Fewer options"
+msgstr "Weniger Optionen"
+
+msgid "Who made it, what it is, tags, licence, work in progress, the challenge and Ask the builders"
+msgstr "Wer es gebaut hat, was es ist, Tags, Lizenz, Fortschritt teilen, die Challenge und Frag die Bauenden"
