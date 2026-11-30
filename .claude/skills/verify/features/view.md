@@ -3295,7 +3295,14 @@ picture the assistant is shown.
   or the window's).
   The white card where the model stands is metered for exposure as before
   and its colour read (`_floor_colour`) for a white balance
-  (`balance`, `PRODUCT_BALANCE` 1); `tone` (`PRODUCT_TONE` 0.5) bends the
+  (`balance`, `PRODUCT_BALANCE` 1); on a table keyed from behind
+  (photoreal45, docs/RENDERING.md 5au) the balance is instead the colour of
+  the model drawn as a grey card in the second metering round
+  (path_tracer.glsl `look.w` -2, every part grey at its own lightness;
+  `_model_colour`, each pixel's colour over its luminance averaged). Check:
+  photoreal45's `measure45.py` (white's lit faces Oklab C on the studio's
+  tables 0.038-0.047, round 44's 0.051-0.061) and `bytes_g3.txt` (paper,
+  daylight and the bench byte for byte round 44's); `tone` (`PRODUCT_TONE` 0.5) bends the
   encoded picture by a camera's S in the resolve (`camera_tone`), both on
   every photographic product picture, staged or not. With no stage and tone
   and balance 0 every buffer field is zero or one and no random number is

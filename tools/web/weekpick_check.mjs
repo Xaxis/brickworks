@@ -16,7 +16,8 @@
 // design_stand_in.mjs, its pick replaced by each case's, at 1280 and 390:
 //   old    shared 24 Oct, nothing done with it this week, Tested: the
 //          gallery's card marked Week's pick, its line "Shared 24 Oct, and
-//          Tested", never "new this week"; the home's first post marked
+//          Tested", never "new this week"; the home's post of it (first
+//          until sitewalk4, 2026-11-30: builders' own newest lead now) marked
 //          Week's pick, its head "shared a build · 24 Oct", never "this
 //          week's pick"
 //   new    shared two days ago, Tested: "New this week, and Tested"
@@ -28,7 +29,7 @@
 // carries the preview's bypass as Vercel's cookie alone (as a person's does
 // after the preview's link), never as a header on every request (as the
 // other flows send it, which hid this):
-//   the pick's line and the home's first post say what the deployment's
+//   the pick's line and the home's post of it say what the deployment's
 //   own shelves say of it (new only when shared in the past seven days);
 //   View in 3D on a set's page (6208-1) and on the pick's own page draws
 //   the model, at 1280 and 390.
@@ -91,10 +92,12 @@ async function galleryFront(page, at) {
   });
 }
 
-/// What the home's first post says, the week's pick where it leads.
+/// What the home's post of the week's pick says. Builders' own newest lead
+/// the feed (sitewalk4), so the pick may be in the posts put in once the
+/// page is idle: waited for, not the first post read.
 async function homeFirst(page, at) {
   await page.goto(`${at}/`, { waitUntil: "domcontentloaded", timeout: 120000 });
-  await until(page, () => document.querySelector("article.post.build[data-pick]") || document.querySelectorAll("article.post.build").length > 1, null, 90000);
+  await until(page, () => document.querySelector("article.post.build[data-pick]"), null, 90000);
   return page.evaluate(() => {
     const post = document.querySelector("article.post.build[data-pick]");
     return { pick: post?.dataset.id || "", line: post?.querySelector(".post-line")?.textContent.trim() || "",
@@ -149,7 +152,7 @@ if (!remote) {
       // A recent day is said as a time ago once the page is in (web/landing.js): "2 days ago".
       const wantLine = c.listed === OLD ? `shared a build · ${oldSaid}` : "shared a build · 2 days ago";
       check(h.pick && h.marks.includes("Week’s pick") && h.line === wantLine && !/pick/i.test(h.line),
-        `${c.name} ${width}: the home's first post ${h.pick || "none"} marked ${h.marks.join(" + ") || "nothing"}, its head "${h.line}" (wanted "${wantLine}")`);
+        `${c.name} ${width}: the home's pick post ${h.pick || "none"} marked ${h.marks.join(" + ") || "nothing"}, its head "${h.line}" (wanted "${wantLine}")`);
       if (c.name === "old") await shot(page, `home_old_${width}`, "article.post.build[data-pick]");
       await context.close();
     }
@@ -174,7 +177,7 @@ if (!remote) {
     await shot(page, `gallery_${width}`, "#pick");
     const h = await homeFirst(page, remote);
     check(h.pick === pick?.model?.id && !/pick/i.test(h.line) && h.marks.includes("Week’s pick"),
-      `${width}: the home's first post ${h.pick || "none"} marked ${h.marks.join(" + ") || "nothing"}, its head "${h.line}" (says what its builder did and when, not "this week's pick")`);
+      `${width}: the home's pick post ${h.pick || "none"} marked ${h.marks.join(" + ") || "nothing"}, its head "${h.line}" (says what its builder did and when, not "this week's pick")`);
     await shot(page, `home_${width}`, "article.post.build[data-pick]");
     // View in 3D: a set's page, and the pick's own page.
     for (const [where, frame] of [[`/library/set/6208-1`, ".set-page .picture"], [`/m/${pick?.model?.id || ""}`, ".model-page .picture"]]) {

@@ -8,10 +8,11 @@
 //
 // 1. The home page at 390 (a phone) and 1280, light and dark: while a
 //    challenge is open, its post (#challenge) names it with its days left,
-//    third in the feed at the latest, and the feed's first post is This
-//    week's pick, marked so, its picture drawn (homefeed, 2026-11-23: the
-//    feed is the home, #stream), the pick's within the first screen, moving
-//    no more than 0.1 as they come; nothing sideways.
+//    third in the feed at the latest, and the feed's first post is the
+//    newest build a builder shared (not the house's account: sitewalk4,
+//    2026-11-30; This week's pick led it from homefeed, 2026-11-23), its
+//    picture drawn within the first screen, This week's pick in the feed
+//    marked so, moving no more than 0.1 as they come; nothing sideways.
 // 2. /challenge at 390, 768 and 1280, light and dark: it moves no more
 //    than 0.1 as it loads (the layout shifts no press made, summed as
 //    Chrome's CLS sums them, read 3 s after it is drawn).
@@ -112,9 +113,12 @@ try {
   console.log(`against ${site}`);
   const hub = await (await fetch(`${site}/api/people?op=challenge`, { headers })).json().catch(() => ({}));
   const open = hub?.challenge?.state === "open" && !hub.challenge.test ? hub.challenge : null;
-  // This week's pick, as the gallery's front has it: the home page's feed leads with it.
+  // This week's pick, as the gallery's front has it: in the home page's feed, marked.
   const front = await (await fetch(`${site}/api/share?op=shelves`, { headers })).json().catch(() => ({}));
   const pick = front?.pick?.model && (front.pick.model.thumb || front.pick.model.image) ? front.pick.model.id : "";
+  // What leads the feed: the newest a builder shared, not the house (web/home-feed.js realBuild).
+  const newest = await (await fetch(`${site}/api/share?op=list&page=1&sort=newest`, { headers })).json().catch(() => ({}));
+  const lead = (newest?.models || []).find((one) => String(one?.by?.handle || "") !== "brickworks")?.id || "";
   console.log(`  --    the challenge shown: ${hub?.challenge ? `"${hub.challenge.title}", ${hub.challenge.state}` : "none"}`);
 
   // --- 1. The home page --------------------------------------------------
@@ -129,15 +133,17 @@ try {
           return r ? { top: Math.round(r.top + scrollY), bottom: Math.round(r.bottom + scrollY) } : null;
         };
         const posts = [...document.querySelectorAll("#stream > .post:not(.skeleton)")];
-        const card = posts[0]?.matches("[data-pick]") ? posts[0] : null;
-        const img = card?.querySelector(".post-pic img");
+        const first = posts[0]?.matches(".build") ? posts[0] : null;
+        const card = posts.find((post) => post.matches("[data-pick]")) || null;
+        const img = first?.querySelector(".post-pic img");
         return { said: document.documentElement.dataset.challenge, pick: card ? "shown" : "none",
           name: document.getElementById("challenge-h")?.textContent.trim() || "",
           left: document.getElementById("challenge-left")?.hidden ? "" : document.getElementById("challenge-left")?.textContent.trim() || "",
           pickName: card?.querySelector(".post-title")?.textContent.trim() || "",
+          first: first?.dataset.id || "", firstName: first?.querySelector(".post-title")?.textContent.trim() || "",
           pictured: Boolean(img && img.complete && img.naturalWidth > 0),
           at: posts.findIndex((post) => post.id === "challenge"),
-          challenge: box(document.getElementById("challenge")), pickBox: box(card?.querySelector(".post-pic")), screen: innerHeight };
+          challenge: box(document.getElementById("challenge")), firstBox: box(first?.querySelector(".post-pic")), screen: innerHeight };
       });
       const twoScreens = 2 * seen.screen;
       await p.waitForTimeout(1000);
@@ -145,10 +151,12 @@ try {
       check(`home at ${width}${dark ? " dark" : ""} moves ${moved.cls} as the challenge and the pick come${moved.shifts.length ? ` (${moved.shifts.join("; ")})` : ""}`,
         moved.cls <= 0.1);
       check(`home at ${width}${dark ? " dark" : ""}: "${seen.name}" (${seen.said}, "${seen.left}") is post ${seen.at + 1}; `
-        + `the pick "${seen.pickName}" (${seen.pick}${seen.pictured ? ", its picture" : ""}) begins at ${seen.pickBox?.top} px of a ${seen.screen} px screen`,
-        (!open || (seen.at >= 0 && seen.at <= 2)) && (!pick || (seen.pickBox && seen.pickBox.top < seen.screen))
+        + `the first "${seen.firstName}" ${seen.first || "none"} (wanted ${lead || "any"}${seen.pictured ? ", its picture" : ""}) begins at ${seen.firstBox?.top} px of a ${seen.screen} px screen; `
+        + `the pick "${seen.pickName}" ${seen.pick}`,
+        (!open || (seen.at >= 0 && seen.at <= 2)) && Boolean(seen.firstBox && seen.firstBox.top < seen.screen && seen.pictured)
+        && (!lead || seen.first === lead)
         && (!open || (seen.said === "open" && seen.name === open.title && /days? left|Last day|Entries close|judges|Fan vote/i.test(seen.left)))
-        && (!pick || (seen.pick === "shown" && seen.pictured)));
+        && (!pick || seen.pick === "shown"));
       check(`...nothing sideways at ${width}`, !(await sideways(p)));
       await p.screenshot({ path: path.join(out, `home-${width}${dark ? "-dark" : ""}.png`), clip: { x: 0, y: 0, width, height: twoScreens },
         fullPage: true, timeout: 90000 }).catch(() => null);

@@ -228,7 +228,10 @@ SAID_ALL = {"web/account.js": (), "web/first-steps.js": (), "web/beta-welcome.js
                              # Its second round (talk2, 2026-11-27): the list as a
                              # table, its sorts, pages, answers and quotes.
                              "sortSaid", "periodSaid", "threadLineHtml", "solutionHtml", "boardTabsHtml", "sortsHtml",
-                             "threadsHtml"),
+                             "threadsHtml",
+                             # The other months' challenges as one row
+                             # (sitewalk4, 2026-11-30).
+                             "foldRowHtml", "rowsHtml"),
             "web/talk.js": (),
             # Ask the builders (askhelp, 2026-11-23): the ask at the top of
             # its thread and an answer's part.

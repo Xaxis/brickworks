@@ -6418,7 +6418,148 @@ underneath, drew 4 of 16 for `a5`.
   go after the trial** and **the truck's mirror** (`caps_apart`), as the
   thirtieth round found them; the figure's and Smithsonian-1's FAILs.
 
+### The thirty-second round: a stick beside a brick, joined by a plate into it (2026-11-30)
+
+The five outline FAILs the thirty-first round left, each traced to its cause
+first, the cheapest general rule of how a part meets the core fixed. Unit
+`snot32`, from round 31's `99baa7a0`. Scripts, logs and pictures are in
+`bench/results/snot32-2026-11-30`.
+
+**In short: a piece that meets the rest only beside a brick is joined by a
+plate reaching into that brick, laid again as three plates. The milk
+truck's mirrors, the figure's arms and Smithsonian-1's belly stay on: 3
+outline FAILs against the twenty-fourth round's lay, none new. No model
+gains a hole round 31 lacks, no joint is past its load, every model is one
+piece, and the build costs no more. The picture judge, over the eight
+models laid otherwise, is inside its A/A; on the figure it prefers this
+round 15 times of 16.**
+
+#### The five, traced
+
+`snot_gaps.gd` now maps the parts round a cell (`GAPS_MAP`: a 7 x 7 x 7
+block, each part a letter, upper case where it covers the show face, with
+the parts the plan cut off by number), so a hole's cause is read off the
+lay.
+
+- **Bob** (x 37 to 39, plates 20 to 22): a stepped face turned in two
+  shells, two plates of it open in one and three in the next. Each shell's
+  hole is under the four that refuse its cubes (`_holed_cubes`); together
+  they are five.
+- **The figure's arms** (x 7 and 40, plates 26 to 29): a column a stud
+  across, of the arm's colour, meets the body only beside a black 1 x 8
+  brick. The stitch joins two plates side by side (`_pair`, one height),
+  lays plates again in one colour (`_replate`), and `join_cut_off` lays a
+  brick again only in the piece's colour. Nothing joined it, and `cut_off`
+  took it out.
+- **The milk truck's mirrors** (x 3 and 24, plates 16 to 19): a white
+  column a stud across beside a black 1 x 8 brick; the same cause, taken
+  out by `caps_apart`. Round 24 had a 1 x 2 plate across into the body,
+  where the core was plates.
+- **Smithsonian-1**, two holes: a plate and a tile beside a 1 x 1 brick of
+  another colour, the figure's cause again; and two tiles at the front of
+  the core's top, under a turned shell's plates the shell left open, over
+  air. Tiles hold nothing over them, so they were a piece of their own.
+- **Spot**, four holes, each a turned shell's own plates left open where
+  its rows, two and a half plates tall, end half a plate past the face's
+  edge: the top plate over a turned face, the top two plates of a
+  two-stud post, a diagonal step, and a post a stud across in front of the
+  face.
+
+#### The rule
+
+- **Last of the rejoin's ways** (`Plan._unbrick_across`, after the plate
+  across a colour's edge): a plain plate of the piece with, at its height,
+  a plain brick of the rest beside it, found in the round's map of plain
+  plates and bricks (`_replatable_cells`, the map `_replate` reads). That
+  brick, and its mirror, is laid again as three plates of its colour, and
+  a plate laid across the piece's plate and the brick's plate at that
+  height (`_pair_across`, of one colour or, by the studs that show, of
+  two), into those plates only. Kept, as every rejoin way is, only if the
+  pieces drop.
+- **Why a set designer does it so.** A stick a stud across set against a
+  body is tied in by a plate that reaches into the body. A brick there has
+  no plate to reach with; three plates do.
+
+#### What was found
+
+- **A hole across two shells** (`b1`): the open plates of the shells kept
+  so far joined to the next shell's in `_holed_cubes`. Bob's lay did not
+  change, part for part; Smithsonian-2 came out with a new hole of twenty
+  cells and a joint past its load. Dropped.
+- **The plate across into a brick** (`b2`): the truck, the figure and
+  Smithsonian-1's first hole clear; 3 FAILs. Pairing with any part of the
+  rest after the brick was laid as plates (`b2`) or only into those plates
+  (`b3`) laid the same, but `b3` cost Spot's build 1.06 to 1.07 times
+  round 31's: every piece tried mapped every brick of the rest. Read from
+  the round's map instead (`b4`), the cost is gone; the benchy is laid
+  part for part as round 31 lays it: the brick `b3` took apart there is not
+  in that map.
+
+#### The numbers
+
+`b4` (`e09da317`) beside round 31 laid at the same moment:
+
+| Model | Bricks of round 31's gone | Parts | Bare cells | In a part |
+| --- | --- | --- | --- | --- |
+| armadillo | 1 | 3,796 to 3,798 | 221 to 220 | 98.75% to 98.76% |
+| avocado | 11 | 4,424 to 4,445 | 140 to 134 | 99.51% to 99.53% |
+| figure | 3 | 2,757 to 2,767 | 81 to 73 | 99.28% to 99.35% |
+| fox | 2 | 1,063 to 1,070 | 43 to 37 | 99.11% to 99.23% |
+| milk truck | 2 | 4,069 to 4,083 | 44 to 36 | 99.90% to 99.92% |
+| Smithsonian-1 | 3 | 6,504 to 6,511 | 201 to 195 | 98.93% to 98.96% |
+| Spot | 1 | 5,394 to 5,397 | 234 to 230 | 99.38% to 99.39% |
+| bunny | 1 | 6,572 to 6,576 | 273 to 271 | 99.49% to 99.49% |
+
+The benchy, Bob, Objaverse, Smithsonian-2, the toy car and the teapot are
+laid part for part as round 31 lays them. The avocado's and the figure's
+one newly bare cell each are holes of one.
+
+| Arm | Outline FAILs (round 24's lay) | Holes round 31 lacks | Joints past load | Build CPU, worst |
+| --- | --- | --- | --- | --- |
+| `b1` `dc69bb92` | 6 | Smithsonian-2, 20 cells | Smithsonian-2, 1 | 1.02 (one order) |
+| `b2` `973400e0` | 3, none new | none | 0 | Spot 1.06 |
+| `b3` `6f9f4068` | 3, none new | none | 0 | Spot 1.07 |
+| `b4` `e09da317` | 3, none new | none | 0 | 1.01 with round 31's Godot first (the benchy, laid alike), 1.00 with its own |
+
+The judge, on the eight models laid otherwise (16 verdicts each, the six
+laid alike left unjudged; Objaverse has no pictures this round and is laid
+alike), prefers `b4` 0.484 (0.344 to 0.648) of 128 times, each model's A/A
+beside it 0.453 (0.336 to 0.570): inside the A/A. The figure, its arms
+whole again, drew 15 of 16 for `b4` (A/A 8 of 16); Spot, one brick laid
+again as plates, drew 5 of 16 (A/A 4 of 16), and the truck, its mirrors
+small beside the cab, 6 of 16 (A/A 6 of 16).
+
+#### What is left
+
+- **Bob's hole across two shells**: the open plates of two shells counted
+  together refuse nothing on Bob (`b1`); why is not yet read.
+- **Smithsonian-1's tiles under an open shell plate**: the core's top
+  under a shell is laid in tiles; where the shell leaves the plate over
+  them open and nothing is under them, they hold nothing. A studded plate
+  or a tile across into the core beside them would.
+- **Spot's four**: a turned row two and a half plates tall leaves the
+  last plate of a face three plates tall open; the core cannot take it
+  back (the row's half plate is in it).
+
 ### Proof
+
+The thirty-second round's runs (`snot32`, 2026-11-30), all in
+`bench/results/snot32-2026-11-30`, from locked snapshots: `snot32base`
+(round 31, `99baa7a0`), `snot32b1` to `snot32b4` (the arms), `snot32d`
+(the traces: round 31 with `scripts/diag.patch`, the plan's cut parts
+kept for the map; not for merging) and `snot32p` (the probes' tree).
+
+- **The five traced**: `diag/gaps_t0_*.log` (`scripts/trace5.sh`).
+- **The fourteen at 48 studs beside round 31** (`scripts/pair.sh`):
+  `quick/b1` to `quick/b4` with `quick/base_*`, the arm's Godot first in
+  `quick/b4r`. `scripts/cpu.py` gives the build's CPU, `scripts/pairs.py`
+  the joints, shares and pieces, `scripts/outline.py` the holes against
+  `quick/base_b4` and the twenty-fifth round's `quick/base2`, and
+  `scripts/unbricked.py` the bricks each model's lay took apart.
+- **Pictures**: `views/b4`, beside round 31's (`snot31`'s `views/a5`) in
+  `side/`; the judge in `judge/`.
+- **Probes**: `probes_p/`, from `snot32p`, with `brickify_probe`'s "a plate
+  beside a brick of another colour".
 
 The thirty-first round's runs (`snot31`, 2026-11-30), all in
 `bench/results/snot31-2026-11-30`, from locked snapshots: `snot31base`

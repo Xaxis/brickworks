@@ -278,9 +278,11 @@ function coverOf(page, rounds = null) {
 /// The model cards Talk's rows show for challenges [ids] (sitebold,
 /// 2026-11-23: a list of challenge threads was a column of one icon): the
 /// one open now as its own page pictures it (coverOf), one that ran by its
-/// first winner's (challenge_past). A Map of id to {id, has_image,
-/// has_thumb, updated_at}, without the ones with no picture. Read only:
-/// nothing is counted or settled here, and a failure is an empty Map.
+/// first winner's (challenge_past). A Map of id to {card, entries}: card
+/// {id, has_image, has_thumb, updated_at}, or none without a picture; and
+/// for the one open now how many entries it has (Talk's row says how to
+/// enter while it has none, sitewalk4). Read only: nothing is counted or
+/// settled here, and a failure is an empty Map.
 export async function challengeCards(ids, tests = false) {
   const wanted = new Set((ids || []).map(n).filter(Boolean));
   const found = new Map();
@@ -289,10 +291,11 @@ export async function challengeCards(ids, tests = false) {
     db("rpc/challenge_past", { method: "POST", body: { tests } }).catch(() => []),
     db("rpc/challenge_page", { method: "POST", body: { tests } }).catch(() => null)]);
   const keep = (id, card) => {
-    if (card && card.has_image && ID.test(String(card.id || "")) && !found.has(id)) {
-      found.set(id, { id: card.id, has_image: true, has_thumb: card.has_thumb === true, updated_at: card.updated_at || null });
+    if (card && card.has_image && ID.test(String(card.id || "")) && !found.get(id)?.card) {
+      found.set(id, { ...found.get(id), card: { id: card.id, has_image: true, has_thumb: card.has_thumb === true, updated_at: card.updated_at || null } });
     }
   };
+  if (page && wanted.has(n(page.id)) && Array.isArray(page.entries)) found.set(n(page.id), { entries: page.entries.length });
   if (page && wanted.has(n(page.id))) keep(n(page.id), coverOf(page, await roundsAsked(page.id).catch(() => null)));
   for (const row of Array.isArray(past) ? past : []) {
     if (wanted.has(n(row?.id))) keep(n(row.id), (row.winners || []).map((one) => one && one.card).find((card) => card && card.has_image));

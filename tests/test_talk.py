@@ -236,3 +236,61 @@ console.log(JSON.stringify({
     # The month alone: a year on the tile read as a mistake.
     assert not any(year in said[k] for k in ("open", "soon", "ran") for year in (">2026<", ">2027<"))
     assert "talk-month" not in said["none"] and '<span class="talk-tile b-challenges">' in said["none"]
+
+
+def test_other_months_challenges_fold_into_one_row() -> None:
+    """Latest was eleven rows of challenges to come (sitewalk4, 2026-11-30): in a list of
+    every board they are one row, their months and names in it; the open one and one
+    talked about keep their own rows, and the Challenges board and a search list each."""
+    said = node("""
+import { rowsHtml } from "./api/_talk.js";
+const now = Date.parse("2026-11-30T02:00:00Z");
+const by = { name: "Brickworks", handle: "brickworks" };
+const one = (id, title, from, to, more = {}) => ({ id, title, board: "challenges", by, at: "2026-11-22T00:00:00Z", replies: 0,
+  challenge: { id, title, starts_on: from, ends_on: to }, ...more });
+const threads = [
+  { id: 152, title: "How do I brace this?", board: "help", by, at: "2026-11-27T00:00:00Z", replies: 0 },
+  one(17, "Castles", "2027-10-01", "2027-10-31"), one(16, "Animals", "2027-09-01", "2027-09-30"),
+  { id: 9, title: "What next?", board: "ideas", by, at: "2026-11-22T00:00:00Z", replies: 0 },
+  one(2, "Winter village", "2026-12-01", "2026-12-31"), one(3, "Robots", "2026-10-01", "2026-10-31"),
+  one(4, "Talked about", "2026-09-01", "2026-09-30", { replies: 3 }),
+  one(1, "Microscale", "2026-11-01", "2026-11-30"),
+];
+const ids = (html) => [...html.matchAll(/data-(thread|fold)="(\\d+)"/g)].map((m) => `${m[1]}:${m[2]}`);
+const latest = rowsHtml(threads, { now });
+console.log(JSON.stringify({ latest, ids: ids(latest), board: ids(rowsHtml(threads, { now, board: "challenges" })),
+  found: ids(rowsHtml(threads, { now, words: ["castles"] })),
+  alone: ids(rowsHtml([threads[0], threads[1], threads[3]], { now })) }));
+""")
+    # In the first one's place, the rest each where it was.
+    assert said["ids"] == ["thread:152", "fold:4", "thread:9", "thread:4", "thread:1"]
+    fold = re.search(r'<li class="[^"]*talk-fold[^"]*".*?</li>', said["latest"], re.S).group(0)
+    assert re.search(r'<h3 class="row-title talk-row-title"><a href="/talk/b/challenges">', fold)
+    # Those to come first, soonest first, then those that ran, newest first.
+    names = re.findall(r'talk-fold-month">(\w+)</span> <span lang="en">([^<]+)<', fold)
+    assert names == [("Dec", "Winter village"), ("Sept", "Animals"), ("Oct", "Castles"), ("Oct", "Robots")]
+    assert ">4 more challenges<" in fold, "both to come and ran: neither word alone is true"
+    assert said["board"] == [f"thread:{n}" for n in (152, 17, 16, 9, 2, 3, 4, 1)]
+    assert said["found"] == [f"thread:{n}" for n in (152, 17, 16, 9, 2, 3, 4, 1)]
+    # One alone is its own row: a row of one says less than the thread.
+    assert said["alone"] == ["thread:152", "thread:17", "thread:9"]
+
+
+def test_the_months_challenge_with_no_entries_says_how_to_enter() -> None:
+    """The month's open challenge with nothing in it said only its brief (sitewalk4): with no
+    entries its row says how to enter, in the app's own words for the button."""
+    said = node("""
+import { threadLineHtml } from "./api/_talk.js";
+const now = Date.parse("2026-11-20T12:00:00Z");
+const row = (challenge, words = []) => threadLineHtml({ id: 1, title: "Microscale", said: "A city in a hand.", board: "challenges",
+  by: { name: "Brickworks", handle: "brickworks" }, at: "2026-11-01T00:00:00Z", replies: 0, challenge }, { now, words });
+const month = (more = {}) => ({ id: 1, title: "Microscale", starts_on: "2026-11-01", ends_on: "2026-11-30", ...more });
+console.log(JSON.stringify({ none: row(month({ entries: 0 })), some: row(month({ entries: 2 })), unknown: row(month()),
+  soon: row({ ...month({ entries: 0 }), starts_on: "2026-12-01", ends_on: "2026-12-31" }), found: row(month({ entries: 0 }), ["city"]) }));
+""")
+    assert ('<p class="talk-row-enter">No entries yet. Build yours, then press <b>Enter Microscale</b> in Share.</p>'
+            in said["none"])
+    assert "A city in a hand." not in said["none"], "one line: the how in place of the brief"
+    for k in ("some", "unknown", "soon", "found"):
+        assert "talk-row-enter" not in said[k], k
+        assert "A city in a hand." in said[k] or "city" in said[k], k

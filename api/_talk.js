@@ -510,14 +510,70 @@ const timeHtml = (iso, now) => {
 /// board was a column of one icon). Not its year: "2027 / Oct" read as a
 /// mistake (the lead, 2026-11-23). "" without a month.
 const monthTileHtml = (challenge, now) => {
+  const state = challengeState(challenge, now);
+  if (!state) return "";
+  return `<span class="talk-tile talk-month b-challenges ${state}"><b>${escapeHtml(monthOf(challenge))}</b></span>`;
+};
+
+/// Where [challenge] ({starts_on, ends_on}) is at [now]: "soon" before its
+/// first day, "ran" after its last, else "open"; "" without days.
+export function challengeState(challenge, now = Date.now()) {
   const from = Date.parse(`${challenge?.starts_on || ""}T00:00:00Z`);
   if (!Number.isFinite(from)) return "";
   const to = Date.parse(`${challenge.ends_on || ""}T23:59:59Z`);
-  const state = now < from ? "soon" : Number.isFinite(to) && now > to ? "ran" : "open";
+  return now < from ? "soon" : Number.isFinite(to) && now > to ? "ran" : "open";
+}
+
+/// [challenge]'s month, short, in the page's language: "Dec", "déc".
+const monthOf = (challenge) => {
+  const from = Date.parse(`${challenge?.starts_on || ""}T00:00:00Z`);
+  if (!Number.isFinite(from)) return "";
   const locale = globalThis.brickworksLang?.locale || "en-GB";
-  const month = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(from).replace(/\.$/, "");
-  return `<span class="talk-tile talk-month b-challenges ${state}"><b>${escapeHtml(month)}</b></span>`;
+  return new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(from).replace(/\.$/, "");
 };
+
+/// Whether [thread], in a list of every board's, goes into its one row of
+/// the other months' challenges (foldRowHtml): a month's own thread for a
+/// challenge not open at [now], that nobody has replied to.
+const folds = (thread, now) => thread?.board === "challenges" && !thread.pinned && Boolean(thread.challenge)
+  && ["soon", "ran"].includes(challengeState(thread.challenge, now)) && !(Number(thread.replies) > 0);
+
+/// The other months' challenges' threads [threads] (folds) as one row
+/// (sitewalk4, 2026-11-30): eleven threads of next year's challenges, each
+/// at "0 replies, 0 views", were Talk's first screen on a phone, and "Oct",
+/// "Sept" read as months gone. Its title to the Challenges board, and the
+/// next ones by month and name, the soonest first, then the latest that ran.
+export function foldRowHtml(threads, { now = Date.now(), tests = false } = {}) {
+  const at = langAt();
+  const href = `${at}/talk/b/challenges${tests ? "?tests=1" : ""}`;
+  const by = (one) => String(one.challenge?.starts_on || "");
+  const soon = threads.filter((one) => challengeState(one.challenge, now) === "soon").sort((a, b) => by(a).localeCompare(by(b)));
+  const ran = threads.filter((one) => challengeState(one.challenge, now) === "ran").sort((a, b) => by(b).localeCompare(by(a)));
+  const n = threads.length;
+  const title = !ran.length ? say("{n} challenges to come", { n: number(n) })
+    : !soon.length ? say("{n} earlier challenges", { n: number(n) }) : say("{n} more challenges", { n: number(n) });
+  const names = [...soon, ...ran].slice(0, 6).map((one) => `<span class="talk-fold-one"><span class="talk-fold-month">${escapeHtml(monthOf(one.challenge))}</span>`
+    + ` <span lang="en">${escapeHtml(String(one.challenge?.title || one.title || ""))}</span></span>`).join(" · ");
+  return `<li class="list-row talk-row talk-line talk-fold no-picture" data-fold="${n}" data-board="challenges">`
+    + `<a class="row-pic talk-row-pic" href="${href}" tabindex="-1" aria-hidden="true"><span class="talk-tile b-challenges">${iconHtml(boardIcon("challenges"))}</span></a>`
+    + `<div class="row-body talk-row-main"><h3 class="row-title talk-row-title"><a href="${href}">${asText(title)}</a></h3>`
+    + `<p class="row-said talk-row-said talk-fold-names">${names}${n > 6 ? " …" : ""}</p></div></li>`;
+}
+
+/// [threads] as a list's rows (threadLineHtml): in every board's list and
+/// not a search, the other months' challenges nobody has replied to folded
+/// into one row where the first of them was (foldRowHtml).
+export function rowsHtml(threads, { now = Date.now(), board = null, words = [], tests = false } = {}) {
+  const folded = !board && !words.length ? threads.filter((one) => folds(one, now)) : [];
+  const fold = folded.length > 1 ? new Set(folded) : new Set();
+  let put = false;
+  return threads.map((one) => {
+    if (!fold.has(one)) return threadLineHtml(one, { now, board, words, tests });
+    if (put) return "";
+    put = true;
+    return foldRowHtml(folded, { now, tests });
+  }).join("");
+}
 
 /// A person's name, a link to their page when they have one.
 const whoHtml = (who) => (who && who.handle
@@ -541,9 +597,16 @@ const challengeCardsIn = (threads, tests) => {
 };
 
 /// [threads], each challenge's with its picture from [cards] as
-/// thread.challenge.card. Pure.
-const withChallengeCards = (threads, cards) => (threads || []).map((one) => (cards.has(Number(one?.challenge?.id))
-  ? { ...one, challenge: { ...one.challenge, card: cards.get(Number(one.challenge.id)) } } : one));
+/// thread.challenge.card, and the one open now with how many entries it
+/// has as thread.challenge.entries. Pure.
+const withChallengeCards = (threads, cards) => (threads || []).map((one) => {
+  const found = cards.get(Number(one?.challenge?.id));
+  if (!found) return one;
+  const challenge = { ...one.challenge };
+  if (found.card) challenge.card = found.card;
+  if (Number.isSafeInteger(found.entries)) challenge.entries = found.entries;
+  return { ...one, challenge };
+});
 
 /// One row of a list of threads, as a forum lays one out (sitebold,
 /// 2026-11-23): the picture of the model it is about, its challenge's
@@ -647,6 +710,12 @@ export function threadLineHtml(thread, { now = Date.now(), board = null, words =
   const reply = thread.locked ? "" : `<span class="talk-row-reply-at"> · ${replyLink("in-meta")}</span>`;
   const boardLink = board ? "" : `<a class="talk-row-board b-${thread.board}" href="${at}/talk/b/${thread.board}">${asText(boardSaid(thread.board).name)}</a> · `;
   const unread = fresh || newPosts > 0;
+  // The month's challenge with nothing in it yet says how to enter, in one
+  // line shown on a phone too, where a row's words are not (sitewalk4): its
+  // entries counted by challengeCards (withChallengeCards).
+  const enter = !words.length && thread.challenge && thread.challenge.entries === 0 && challengeState(thread.challenge, now) === "open"
+    ? `<p class="talk-row-enter">${sayHtml("No entries yet. Build yours, then press {button} in Share.", {
+      button: `<b>${asText(say("Enter {title}", { title: String(thread.challenge.title || thread.title || "") }))}</b>` })}</p>` : "";
   return `<li class="list-row talk-row talk-line${unread ? " unread" : ""}${thread.pinned ? " pinned" : ""}${thread.answered ? " answered" : ""}${picture ? "" : " no-picture"}"`
     + ` data-thread="${Number(thread.id)}" data-board="${thread.board}">`
     + `<a class="row-pic talk-row-pic" href="${escapeHtml(href)}" tabindex="-1" aria-hidden="true">${picture
@@ -654,8 +723,8 @@ export function threadLineHtml(thread, { now = Date.now(), board = null, words =
       : monthTileHtml(thread.challenge, now) || `<span class="talk-tile b-${thread.board}">${iconHtml(boardIcon(thread.board))}</span>`}</a>`
     + `<div class="row-body talk-row-main"><h3 class="row-title talk-row-title"><a href="${escapeHtml(href)}">${markedHtml(thread.title, words)}</a>`
     + `${marks ? ` <span class="talk-marks">${marks}</span>` : ""}</h3>`
-    + `${said ? `<p class="row-said talk-row-said">${hit && !hit.first ? `<span class="talk-hit-said">${asText(say("In a reply:"))}</span> ` : ""}${said}</p>` : ""}`
-    + `<p class="row-meta talk-row-meta"><span>${boardLink}${sayHtml("{who} started it", { who: whoHtml(thread.by) })}<span class="talk-row-when"> · ${timeHtml(thread.at, now)}</span>${reply}</span></p></div>`
+    + `${said && !enter ? `<p class="row-said talk-row-said">${hit && !hit.first ? `<span class="talk-hit-said">${asText(say("In a reply:"))}</span> ` : ""}${said}</p>` : ""}`
+    + `${enter}<p class="row-meta talk-row-meta"><span>${boardLink}${sayHtml("{who} started it", { who: whoHtml(thread.by) })}<span class="talk-row-when"> · ${timeHtml(thread.at, now)}</span>${reply}</span></p></div>`
     + `<div class="row-act talk-row-end talk-stats"><span class="talk-faces">${faces}</span>`
     + `<span class="talk-stat talk-replies" data-replies="${replies}"><b>${escapeHtml(countShort(replies))}</b> <small>${asText(replies === 1 ? say("reply") : say("replies"))}</small></span>`
     + `${counted ? `<span class="talk-stat talk-views"><b>${escapeHtml(countShort(thread.views))}</b> <small>${asText(Number(thread.views) === 1 ? say("view") : say("views"))}</small></span>` : ""}`
@@ -1233,7 +1302,7 @@ export function threadsHtml({ board = null, q = "", sort = "latest", period = nu
     + `${legacy ? "" : `<span>${asText(say("Views"))}</span>`}<span>${asText(say("Activity"))}</span></div>`;
   const rows = threads.length
     ? `<div class="talk-table${legacy ? " legacy" : ""}">${heads}<ol class="list-rows talk-list talk-lines" id="talk-list">`
-      + `${threads.map((one) => threadLineHtml(one, { now, board, words, tests })).join("")}</ol></div>`
+      + `${rowsHtml(threads, { now, board, words, tests })}</ol></div>`
     : `<p class="state talk-empty">${empty}</p>`;
   if (legacy) {
     const older = listed.more && threads.length
@@ -1567,8 +1636,8 @@ export async function talkList(request, response) {
     const lang = langOf(query);
     answer.html = inLanguage(lang, lang === "en" ? null : siteWords(lang), () => threadsHtml({ ...asked, listed, tests,
       signedIn: Boolean(viewer), legacy }));
-    answer.rows = inLanguage(lang, lang === "en" ? null : siteWords(lang), () => (listed.threads || [])
-      .map((one) => threadLineHtml(one, { board: asked.board, words: searchWords(asked.q), tests })).join(""));
+    answer.rows = inLanguage(lang, lang === "en" ? null : siteWords(lang), () => rowsHtml(listed.threads || [],
+      { board: asked.board, words: searchWords(asked.q), tests }));
   }
   return response.status(200).json(answer);
 }
@@ -1630,15 +1699,21 @@ async function lastReply(thread, tests) {
 /// 2026-11-23) each thread also carries its address (path) and its latest
 /// reply (reply, lastReply's); with &talking=N as well the newest N comments
 /// on the gallery's models (talking, talk_talking's), which the feed's cards
-/// show under their models. Signed out, kept by the CDN.
+/// show under their models. Signed out, kept by the CDN. The other months'
+/// challenges nobody has talked in are left out (folds: Talk's list makes
+/// them one row; the home's feed had three of them for posts, sitewalk4).
 export async function talkLatest(request, response) {
   const query = request.query || {};
   const tests = testsAsked(query);
   response.setHeader("Cache-Control", tests ? TESTS_CACHE : SHARED_CACHE);
   const n = Math.min(8, Math.max(1, whole(query.n) || 4));
   await houseWrites(tests);
-  const listed = await call("talk_threads_of", { p_board: null, p_tests: tests, viewer: null, p_before: null, p_limit: n, p_q: null },
+  const now = Date.now();
+  // As many as talk_threads_of gives (50): the months folded out grow by one
+  // a month as challenges run, and n + 16 would one day leave the home none.
+  const read = await call("talk_threads_of", { p_board: null, p_tests: tests, viewer: null, p_before: null, p_limit: 50, p_q: null },
     () => ({ threads: [], missing: true }));
+  const listed = { ...read, threads: (read.threads || []).filter((one) => !folds(one, now)).slice(0, n) };
   if (String(query.reply || "") === "1" && String(query.html || "") !== "1") {
     const asked = Math.min(24, whole(query.talking) || 0);
     const [replies, talking] = await Promise.all([
@@ -1652,7 +1727,6 @@ export async function talkLatest(request, response) {
   if (String(query.html || "") === "1") {
     const pictured = withChallengeCards(threads, await challengeCardsIn(threads, tests));
     const lang = langOf(query);
-    const now = Date.now();
     const html = inLanguage(lang, lang === "en" ? null : siteWords(lang), () => (threads.length
       ? `<ol class="list-rows talk-list talk-strip-list">${pictured.map((one) => threadRowHtml(one, { now })).join("")}</ol>` : ""));
     return response.status(200).json({ ready: !listed.missing, count: threads.length, html });
