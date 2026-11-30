@@ -18614,3 +18614,16 @@ msgstr "Ocultas: %d"
 # A flexible part (Lay flex, lay_flex) refused where a section out goes back to.
 msgid "Not laid: it would cross where a section that is out goes back to"
 msgstr "No colocada: cruzaría donde vuelve una sección que está fuera"
+
+# Share in Simple: its few controls, the rest of the form behind More options (sharesimple).
+msgid "A link anyone can open, with no account."
+msgstr "Un enlace que cualquiera puede abrir, sin cuenta."
+
+msgid "More options"
+msgstr "Más opciones"
+
+msgid "Fewer options"
+msgstr "Menos opciones"
+
+msgid "Who made it, what it is, tags, licence, work in progress, the challenge and Ask the builders"
+msgstr "Quién lo hizo, qué es, etiquetas, licencia, avance, el reto y Pregunta a quienes construyen"

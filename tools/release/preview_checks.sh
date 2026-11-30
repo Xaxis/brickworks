@@ -163,6 +163,13 @@ declare -A CMD=(
   # with it inside 60 s, a block and a report. Five throwaway accounts,
   # deleted after with their model.
   [askhelp]="tools/web/askhelp_flow.mjs --url=$P --out=$S/${TAG}_askhelp"
+  # Simple's Share (sharesimple, docs/APP_UX12.md unit 5): a set's own
+  # version in Simple, Simple's Share with 5 controls or fewer before More
+  # options, Ask the builders' box empty with the step's question its hint,
+  # and a question typed after a press at its left, middle and right held
+  # whole: 1280 Chromium by the mouse, 390 WebKit and 820 Chromium by a
+  # finger. Nothing published or asked.
+  [sharesimple]="tools/web/sharesimple_flow.mjs --url=$P/app $B --out=$S/${TAG}_sharesimple"
   # Ask the builders on a set's page (hubask, supabase/set_asks.sql, docs/
   # SOCIAL.md section 12): two versions of 346-2 published, an ask about a
   # step refused signed out, under 13, past the last step and for another
