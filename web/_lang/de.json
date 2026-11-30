@@ -3595,6 +3595,8 @@
   "Models built from a set are not counted here yet.": "Modelle aus einem Set werden hier noch nicht gezählt.",
   "Built from this set": "Aus diesem Set gebaut",
   "Nobody has built anything else from this set yet.": "Noch hat niemand etwas anderes aus diesem Set gebaut.",
+  "A model from the gallery, chosen each day.": "Ein Modell aus der Galerie, jeden Tag neu ausgewählt.",
+  "A set from the LDraw library, chosen each day.": "Ein Set aus der LDraw-Bibliothek, jeden Tag neu ausgewählt.",
   "Build something of your own from its parts: Brickworks opens with them in its parts bin, and once you publish it, it is listed here.": "Bau aus seinen Teilen etwas Eigenes: Brickworks öffnet sich mit ihnen in der Teilekiste, und sobald du es veröffentlichst, steht es hier.",
   "Build something from it": "Etwas daraus bauen",
   "{n}% from this set, the rest from {sets}": "{n} % aus diesem Set, der Rest aus {sets}",

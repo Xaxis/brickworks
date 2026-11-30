@@ -77,12 +77,14 @@ export async function promptOfAnswer(request, response, { origin }) {
   return response.status(200).json({ prompt: await promptOf(origin, model) });
 }
 
+/// The entries of a prompt's page ([row], prompt_page_at's) it shows: each with its model's card.
+const entriesShown = (row) => (row.entries || []).filter((one) => one && ID.test(String(one.model || "")) && one.card);
+
 /// A prompt's page ([row], prompt_page_at's) as /challenge?id=N draws it.
 /// Pure.
 export function promptShown(origin, row) {
   const card = (one) => (one && one.id ? cardOf(origin, one) : null);
-  const entries = (row.entries || []).filter((one) => one && ID.test(String(one.model || "")) && one.card)
-    .map((one) => ({ ...cardOf(origin, one.card), way: one.way, entered_at: one.at }));
+  const entries = entriesShown(row).map((one) => ({ ...cardOf(origin, one.card), way: one.way, entered_at: one.at }));
   const template = card(row.template);
   return {
     kind: "prompt", id: n(row.id), title: String(row.title), brief: String(row.brief), starts_on: row.starts_on,
@@ -119,7 +121,19 @@ export async function promptNow(origin, tests) {
   if (!open) return null;
   return { id: n(open.id), title: String(open.title), brief: String(open.brief), starts_on: open.starts_on,
     ends_on: open.ends_on, page: pageOf(origin, open.id, open.test === true),
-    start: ID.test(String(open.template || "")) ? `/app?copy=${open.template}` : null, entries: n(open.entries) };
+    start: ID.test(String(open.template || "")) ? `/app?copy=${open.template}` : null,
+    entries: await shownEntries(origin, open, tests) };
+}
+
+/// How many entries prompt [open] (a row of prompt_list's) has as its page shows them: each while its model is in
+/// the gallery and its maker shown in public. prompt_list counts every row, so the hub said "2 entries" over a
+/// page with none once the house's two were taken out of the gallery (showcase2, 2026-11-30). Asked only when
+/// there are any; the row's own count if the page could not be read.
+async function shownEntries(origin, open, tests) {
+  const all = n(open.entries);
+  if (!all) return 0;
+  const row = await rpc("prompt_page_at", { challenge_id: open.id, tests }).catch(() => null);
+  return row && row.id ? entriesShown(row).length : all;
 }
 
 /// The prompts, each id to {title, template, test}: what a notice of one
