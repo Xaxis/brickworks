@@ -84,6 +84,14 @@ static func _parts_named(library: PartLibrary, words: String) -> Dictionary:
 	var out: Dictionary = {}
 	for info: PartLibrary.PartInfo in library.search(words, library.parts.size(), true, false):
 		out[info.id] = true
+	# A part's own number is that part, whether or not the word search lists
+	# it: edit_steps find="71958c01" found nothing on the showcase boat, its
+	# hull a part the search leaves out (designfric).
+	if library.parts.has(words):
+		out[words] = true
+	var now: String = library.resolve(words)
+	if library.parts.has(now):
+		out[now] = true
 	return out
 
 

@@ -491,7 +491,10 @@ func definitions() -> Array:
 				# stepsearch: the steps that place a part, as the timeline's find.
 				+ " find= lists only the steps that place a part, by its number, name or "
 				+ "colour or both (\"red 3001\", \"2x4 brick\"), as the timeline's find does; "
-				+ "a part in a sub-model is found in the sub-model's own step that puts it on."
+				+ "a part in a sub-model is found in the sub-model's own step that puts it on. "
+				+ "find=\"#41\" gives the step that places part #41 itself. A design submitted "
+				+ "again keeps its steps and their names: a part put in another's place takes "
+				+ "its step, a new one the step of what it rests on."
 				# partstep: a photo of the part in the person's hand, to its step.
 				+ " picture_data= (base64) or picture_url= instead: a photo of a part the person "
 				+ "holds, named by photo search (Brickognize, a third party: only the photo is sent, "
@@ -509,7 +512,7 @@ func definitions() -> Array:
 					"description": "part numbers from look_at_model, for to, next, prev and new"},
 				"step": {"type": "integer", "description": "a step's number, for to, earlier, later, merge, delete and name"},
 				"from": {"type": "integer", "description": "list from this step; 1 when omitted"},
-				"find": {"type": "string", "description": "for list: only the steps that place this part: a number (3001), a name (brick 2 x 4), a colour (red) or both (red 3001)"},
+				"find": {"type": "string", "description": "for list: only the steps that place this part: a number (3001), a name (brick 2 x 4), a colour (red) or both (red 3001); #41 for part #41 itself"},
 				"picture_data": {"type": "string", "description": "for list: a photo of a part the person holds, its bytes as base64 (or a data: URI): the steps that place it"},
 				"picture_url": {"type": "string", "description": "for list: an http(s) link to a photo of a part the person holds"},
 				"agreed": {"type": "boolean", "description": "with a picture: true once the person, told the photo goes to Brickognize, a third party, has agreed"},
@@ -3128,6 +3131,23 @@ static func _steps_where(steps: Array[Instructions.Step]) -> PackedStringArray:
 func _found_steps(steps: Array[Instructions.Step], said: String) -> String:
 	var world: BrickWorld = app.get("_world")
 	var library: PartLibrary = app.get("_library")
+	# "#41": the step that places part #41 itself, as look_at_model and a
+	# submit number it. A session naming steps had only runs of numbers to
+	# go by, and guessed (designfric).
+	if said.begins_with("#") and said.substr(1).is_valid_int():
+		var number: int = said.substr(1).to_int()
+		var wheres_of: PackedStringArray = _steps_where(steps)
+		for index: int in steps.size():
+			var step: Instructions.Step = steps[index]
+			if not step.brick_ids.has(number):
+				continue
+			var brick: BrickWorld.Brick = world.get_brick(number)
+			return "%s\n#%d, %s, is placed in step %d%s%s." % [_steps_whose(steps), number,
+				_lot_words({"part": brick.part_id, "colour": brick.color_code}, library)
+					if brick != null else "a part", step.number, wheres_of[index],
+				"" if step.name.is_empty() else " " + Motions.quoted(step.name)]
+		return ("%s\nNo step places a part #%d: look_at_model numbers the parts there are."
+			% [_steps_whose(steps), number])
 	var found: Dictionary = StepsBar.find_in(StepsBar.step_lots(steps, world), library, said)
 	var hits: Array = found["hits"]
 	var head: String = _steps_whose(steps)

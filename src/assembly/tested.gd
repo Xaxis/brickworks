@@ -1429,7 +1429,8 @@ static func _exactly(bricks: Array, otherwise: Dictionary, near: Dictionary, hel
 	var number: Dictionary = {}    ## brick id -> its number in parts
 	for brick: BrickWorld.Brick in bricks:
 		number[brick.id] = parts.size()
-		parts.append([brick.part_id, brick.transform, library.mesh_for(brick.part_id)])
+		parts.append([brick.part_id, brick.transform, library.mesh_for(brick.part_id),
+			Assemblies.path_of(brick)])
 	var glued: Array = []
 	for one: Variant in otherwise:
 		for other: Variant in (otherwise[one] as Dictionary):
@@ -1448,6 +1449,33 @@ static func _exactly(bricks: Array, otherwise: Dictionary, near: Dictionary, hel
 	var found: Variant = await WorkerTasks.awaited(func() -> Dictionary:
 		return _exact_whole(parts, shapes, glued, joints, resting), "test a model's parts", library)
 	return found if found is Dictionary else {}
+
+
+## Whether the piece of [param members] is a build of its own: every part of
+## it in one sub-model (a part's fourth entry in [param parts], its path) that
+## the part [param on], which it stands on, is not in. 928-1's buggy and
+## 6396-1's helicopter are each their set's own sub-model, parked on its
+## baseplate; the showcase boat's hull and all it carries were in the same
+## model as the baseplate it rested on, and lifted off it whole, yet were
+## Tested as a parked build (designfric). A design that means a piece to stand
+## apart names it an assembly of its own, which is a sub-model.
+static func _own_build(parts: Array, members: Array, on: int) -> bool:
+	var common: String = ""
+	for n: Variant in members:
+		var one: Array = parts[int(n)]
+		var path: String = str(one[3]) if one.size() > 3 else ""
+		if path.is_empty():
+			return false
+		if common.is_empty():
+			common = path
+			continue
+		while not common.is_empty() and path != common and not path.begins_with(common + "/"):
+			common = common.get_base_dir() if common.contains("/") else ""
+		if common.is_empty():
+			return false
+	var under: Array = parts[on]
+	var theirs: String = str(under[3]) if under.size() > 3 else ""
+	return theirs != common and not theirs.begins_with(common + "/")
 
 
 ## How far a part's exact shapes may be off the floor and stand on it, LDU
@@ -1607,7 +1635,8 @@ static func _exact_whole(parts: Array, shapes: Dictionary, glued: Array, joints:
 			if not stands[key] or away.has(key) or atop.has(key) or not exact.comes_away(members[key], gone):
 				continue
 			var on: Array = exact.rests_on(members[key], gone) if (members[key] as Array).size() > 1 else []
-			if not on.is_empty() and exact.on_missing_stud(members[key]) < 0:
+			if not on.is_empty() and exact.on_missing_stud(members[key]) < 0 \
+					and _own_build(parts, members[key], int(on[1])):
 				atop[key] = on
 				continue
 			away[key] = true
