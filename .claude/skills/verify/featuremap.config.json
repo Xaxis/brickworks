@@ -7787,6 +7787,13 @@
       "entry": "tools/web/buildalong_flow.mjs",
       "reach": "python3 tools/web/serve.py build/web 13281 --parts assets/generated/parts --share Bu1ld3462a=vendor/omr/files/346-2.mpd ... (the five sets), then node tools/web/buildalong_flow.mjs --url=http://127.0.0.1:13281 --out=DIR   (WebKit 390 by a finger with a real voice, Chromium 1280 by the mouse: words asked within 300 ms of the lift, ticks, lit part, speaker off kept and silent, German)",
       "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "showcase gate",
+      "entry": "tools/web/showcase_gate.mjs",
+      "reach": "python3 tools/minitest.py tests/test_showcase_gate.py; python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind WORDS --trials 6; node tools/web/owner_publish.mjs --handle=NAME --unlist=ID | --list=ID [--ungated]   (.env sourced)",
+      "area": "web"
     }
   ]
 }

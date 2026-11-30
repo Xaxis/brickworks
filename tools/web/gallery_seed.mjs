@@ -34,6 +34,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { mintSession } from "./session.mjs";
+import { refusedByGate } from "./showcase_gate.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -60,6 +61,19 @@ const bodies = readdirSync(args.dir).filter((f) => /^\d+\.json$/.test(f))
 if (!bodies.length) {
   console.error(`gallery_seed: no bodies in ${args.dir} (src/dev/gallery_seed.gd writes them)`);
   process.exit(2);
+}
+// The showcase gate (tools/web/showcase_gate.mjs, docs/showcase/BAR.md): every
+// body publishes, listed, only with a PASS line for its file in
+// docs/showcase/GATE.txt, checked before the site is asked anything; one
+// refused and none go. --cards publishes nothing (a card on a model already
+// shared), so it is not asked.
+if (!args.cards) {
+  const refused = bodies.map((body) => [body, refusedByGate(String(body.model || ""))]).filter(([, why]) => why);
+  if (refused.length) {
+    for (const [body, why] of refused) console.log(`  REFUSED  ${body.name}: ${why}`);
+    console.log(`gallery_seed: ${refused.length} refused by the showcase gate; nothing published`);
+    process.exit(3);
+  }
 }
 
 const { access_token: token } = await mintSession(EMAIL);
