@@ -320,6 +320,10 @@ var _wanted: Dictionary = {}
 ## The model's revision the line about the question was last said for: a part
 ## painted or moved while the panel is open is said as it is now.
 var _asked_revision: int = -1
+## When the line about a question was last said, in ms.
+var _asked_at: int = -100000
+## The line about a question follows the model no more often than this.
+const FRESH_MS := 250
 ## Copy link's least height before Simple raised it, -1 while it has not.
 var _copy_link_was: float = -1.0
 const INTRO := "A link anyone can open, with no account: the model in 3D, its building steps, the booklet " \
@@ -901,10 +905,13 @@ func wanted_tall() -> float:
 
 ## While it is open, the line about a question says the model as it is now:
 ## a part painted, moved or taken off since is said so (the walk's recolour).
+## At most every FRESH_MS: the revision moves with what is drawn as well as
+## with edits, and with parts picked the line reads every part of the model
+## (PinPlace.bricks_of), too much for each frame of a big one.
 func _process(_delta: float) -> void:
 	if store == null or store.world == null or ask_state == "asking":
 		return
-	if store.world.revision != _asked_revision:
+	if store.world.revision != _asked_revision and Time.get_ticks_msec() - _asked_at >= FRESH_MS:
 		_fresh_ask()
 
 
@@ -1729,6 +1736,7 @@ func _fresh_ask() -> void:
 		return
 	_asking = _context()
 	_asked_revision = store.world.revision if store != null and store.world != null else -1
+	_asked_at = Time.get_ticks_msec()
 	var step: int = int(_asking["step"])
 	_ask_about.text = about_words(step, _asking["parts"])
 	# In the language in use: it is what is posted when nothing is typed.
