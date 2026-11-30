@@ -37,9 +37,11 @@ if [ -n "$uids" ]; then
   echo "$uids" | xargs -d '\n' git add -- && git "${ID[@]}" commit -q --amend --no-edit \
     && echo "with the .uid of $(echo "$uids" | wc -l) new scripts: $(git log --oneline -1)"
 fi
-"$HERE/parse_gate.sh" "$W" || exit 3
+"$HERE/parse_gate.sh" "$W"; code=$?
+[ "$code" = 2 ] && exit 8  # never ran to its end (its words above), as merge_unit.sh's
+[ "$code" = 0 ] || exit 3
 if ! git diff --quiet HEAD^1 HEAD -- src/net src/ai tools/mcp_tools.json 2>/dev/null; then
-  ~/.claude/claude-core/bin/heavy env XDG_DATA_HOME="$PWD/.scratch-data" timeout 1200 godot --headless --path . --script src/dev/mcp_sync_probe.gd -- --write 2>&1 | grep -E "^  (ok|FAIL)|in step"
+  "$HERE/tool_list.sh" || exit 8
   if ! git diff --quiet -- tools/mcp_tools.json; then
     git add tools/mcp_tools.json
     git "${ID[@]}" commit -q -m "The tool list as the merged app serves it" && git log --oneline -1

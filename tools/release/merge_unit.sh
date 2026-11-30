@@ -8,6 +8,10 @@
 # gates once for all of them given MERGE_BASE=<the commit before the first>.
 # Each merge's import and gates waited 15 minutes for heavy, so three units
 # took most of an hour (2026-10-30).
+#
+# Exit 8: a gate (the Python suite, the parse gate, the tool list) never ran
+# to its end (heavy gave no slot, it was killed, it gave no verdict), as
+# its words above say; 3 and 7 are a script or a test that failed.
 set -u
 # Before the cd below: $0 may be relative to where it was called from.
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -153,9 +157,15 @@ if python3 -c 'import pytest' 2>/dev/null; then
 else
   suite=(python3 tools/minitest.py tests/test_*.py)
 fi
-if ! pyout=$(~/.claude/claude-core/bin/heavy timeout 1800 "${suite[@]}" 2>&1 </dev/null); then
-  said=$(echo "$pyout" | awk -f tools/failures.awk)
-  if [ -n "$said" ]; then echo "$said" | head -30; else echo "$pyout" | tail -15; fi
+pyout=$(~/.claude/claude-core/bin/heavy timeout 1800 "${suite[@]}" 2>&1 </dev/null); pystatus=$?
+# Ran to its end, or said it never did: heavy's "no slot" (exit 2, its own
+# words) is not a failing test, and an exit 0 with no verdict is no pass.
+if ! ran=$("$HERE/suite_ran.sh" /dev/stdin <<< "$pyout"); then
+  echo "merge_unit: $ran"; exit 8
+fi
+if [ "$pystatus" != 0 ]; then
+  said=$(awk -f tools/failures.awk <<< "$pyout")
+  if [ -n "$said" ]; then echo "$said" | head -30; else tail -15 <<< "$pyout"; fi
   echo "merge_unit: the Python suite, as ci_gate.sh runs it"; exit 7
 fi
 # MERGE_GATES=ship: the parse gate and the tool list are left to ship.sh,
@@ -164,9 +174,11 @@ if [ "${MERGE_GATES:-}" = ship ]; then
   ~/.claude/claude-core/bin/featuremap check 2>&1 | tail -1
   exit 0
 fi
-"$HERE/parse_gate.sh" "$W" "$BASE" || exit 3
+"$HERE/parse_gate.sh" "$W" "$BASE"; code=$?
+[ "$code" = 2 ] && exit 8  # it never ran to its end, and said so: not a script that does not parse
+[ "$code" = 0 ] || exit 3
 if ! git diff --quiet "$BASE" HEAD -- src/net src/ai tools/mcp_tools.json 2>/dev/null; then
-  ~/.claude/claude-core/bin/heavy env XDG_DATA_HOME="$PWD/.scratch-data" timeout 1200 godot --headless --path . --script src/dev/mcp_sync_probe.gd -- --write 2>&1 | grep -E "^  (ok|FAIL)|in step" 
+  "$HERE/tool_list.sh" || exit 8
   if ! git diff --quiet -- tools/mcp_tools.json; then
     git add tools/mcp_tools.json
     git "${ID[@]}" commit -q -m "The tool list as the merged app serves it" && git log --oneline -1

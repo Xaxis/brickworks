@@ -17,7 +17,8 @@
 # It is removed when the probe passes and kept when it fails.
 # PROBE_DATA=DIR names one instead. The exit is the probe's, 1 when
 # the script failed to load (Godot exits 0 for that), 2 when it was not
-# run, and 3 when the probe skipped itself.
+# run (heavy or gpu gave it no slot: "NEVER RAN"), 3 when the probe skipped
+# itself, and 4 when it exited 0 with no check's result printed.
 #
 # Runs at once in one checkout are safe: a probe never writes .godot. Its
 # class list is brought up to date first when it is behind the scripts
@@ -199,9 +200,34 @@ fi
 # And a probe that skipped itself exits 0 having checked nothing: covers2's
 # joint check "passed" that way with its parts' exact shapes gone, which
 # would have shipped 942 parts with no shape to judge a move by (2026-10-19).
-if [ "$code" = 0 ] && grep -qE '^[a-z_ ]+probe: SKIPPED' "$out"; then
+if [ "$code" = 0 ] && grep -qE '^[a-z0-9_ ]+probe: SKIPPED' "$out"; then
   echo "probe.sh: $name skipped itself (above), which proves nothing, so it failed"
   code=3
+fi
+# Passed only on a mark that a check ran: a line of a check's own (ok, PASS),
+# or a count the probe printed of them. A probe that quit 0 before its first
+# check said nothing a FAIL count could see, and every gate read it as passed.
+# The mark is read from every line a release or nightly probe printed when
+# passed (16,015 green runs to 11-30): each has one.
+if [ "$code" = 0 ] && ! grep -qE '^[[:space:]]*([A-Za-z0-9_ ]*[: ][[:space:]]*)?(ok|PASS)([^A-Za-z0-9_]|$)|[0-9]+ of [0-9]+ checks? pass|DONE: 0 finding|[^0-9]0 failed|passed|lossless|every check|all ok' "$out"; then
+  echo "probe.sh: $name exited 0 with no check's result (no ok or PASS line, no count of checks passed), so it proved nothing: failed"
+  code=4
+fi
+# Never ran, or never ran to its end, said apart from failed: at a load of
+# 100+ heavy gives no slot in hours (exit 2, on stderr), and a gate that read
+# only FAIL lines took a run that never began for a pass (2026-11-30).
+if [ "$code" != 0 ]; then
+  slot=$(grep -m1 -E '^(heavy: no slot within|gpu: no lease within) ' "$out")
+  if [ -n "$slot" ]; then
+    echo "probe.sh: $name NEVER RAN ($slot): nothing of it was checked"; code=2
+  elif [ "$code" = 124 ]; then
+    echo "probe.sh: $name NEVER RAN to its end: PROBE_TIMEOUT (${PROBE_TIMEOUT:-?} s) stopped it"
+  elif [ "$code" -gt 128 ] && [ "$code" -lt 160 ]; then
+    echo "probe.sh: $name NEVER RAN to its end: ended by signal $((code - 128)) (killed or crashed)"
+  elif [ "$code" -gt 224 ]; then
+    # heavy passes a job's death by a signal on as 256 minus the signal.
+    echo "probe.sh: $name NEVER RAN to its end: ended by signal $((256 - code)) (killed or crashed)"
+  fi
 fi
 rm -f "$out"
 if [ -s "$asked" ]; then

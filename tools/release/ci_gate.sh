@@ -15,8 +15,26 @@ if [ -z "${BOX_HEAVY_HELD:-}" ]; then
   # shellcheck source=queue_wrap.sh
   . "$(dirname "$0")/queue_wrap.sh"
   queue_wrap_check || exit 2
-  ~/.claude/claude-core/bin/heavy timeout 1800 "$0" "$PWD"; code=$?
-  [ "$code" = 124 ] && echo "ci gate: timed out after 1800 s in its slot, before its verdict"
+  # heavy's own words are on stderr: kept beside the gate's, so a gate that
+  # never got a slot says so (2026-11-30: no slot in 10800 s, at load 100+).
+  said=$(mktemp "${TMPDIR:-/tmp}/ci_gate.XXXXXX")
+  ~/.claude/claude-core/bin/heavy timeout 1800 "$0" "$PWD" 2>&1 | tee "$said"; code=${PIPESTATUS[0]}
+  slot=$(grep -m1 -E '^heavy: no slot within ' "$said")
+  ended=$(grep -c '^ci gate: every part ran' "$said")
+  rm -f "$said"
+  if [ -n "$slot" ]; then
+    echo "ci gate: NEVER RAN ($slot): the version, the Python suite and the scripts are unchecked"
+    exit 2
+  fi
+  [ "$code" = 124 ] && echo "ci gate: NEVER RAN to its end: timed out after 1800 s in its slot, before its verdict"
+  if [ "$code" -gt 128 ] && [ "$code" != 124 ]; then
+    echo "ci gate: NEVER RAN to its end: ended by signal $(( code > 224 ? 256 - code : code - 128 )), before its verdict"
+  fi
+  # Passed only with the gate's own last line: an exit 0 without it ran
+  # nothing this gate can vouch for.
+  if [ "$code" = 0 ] && [ "$ended" = 0 ]; then
+    echo "ci gate: NEVER RAN to its end: exit 0 with no \"every part ran\" line"; exit 2
+  fi
   exit "$code"
 fi
 fail=0
@@ -29,13 +47,18 @@ else
   suite=(python3 tools/minitest.py tests/test_*.py)
 fi
 pyout=$("${suite[@]}" 2>&1); pystatus=$?
-verdict=$(echo "$pyout" | grep -oE '[0-9]+ passed[^(]*' | tail -1 | sed 's/ *$//')
-if [ "$pystatus" = 0 ]; then
+verdict=$(grep -oE '[0-9]+ passed[^(]*' <<< "$pyout" | tail -1 | sed 's/ *$//')
+# A run is its own verdict line, over every test file (suite_ran.sh). An exit
+# 0 without it ran nothing this gate saw.
+if [ "$pystatus" = 0 ] && ! ran=$("$(dirname "$0")/suite_ran.sh" /dev/stdin "$(ls tests/test_*.py | wc -l)" <<< "$pyout"); then
+  echo "ci gate: python $ran"
+  fail=1
+elif [ "$pystatus" = 0 ]; then
   echo "ci gate: python ok, ${verdict:-no verdict line}"
 else
   echo "ci gate: python FAILED, ${verdict:-no verdict line}"
-  said=$(echo "$pyout" | awk -f tools/failures.awk)
-  if [ -n "$said" ]; then echo "$said"; else echo "$pyout" | grep -E 'FAIL|Error|error' | head -10 | sed 's/^/  /'; fi
+  said=$(awk -f tools/failures.awk <<< "$pyout")
+  if [ -n "$said" ]; then echo "$said"; else grep -E 'FAIL|Error|error' <<< "$pyout" | head -10 | sed 's/^/  /'; fi
   fail=1
 fi
 # -S warning: style opinions on a deploy script are noise, a quoting bug in
@@ -63,4 +86,8 @@ else
   echo "ci gate: viewer bundles FAILED"; echo "$viewer" | tail -5 | sed 's/^/  /'; fail=1
 fi
 echo "ci gate: $SECONDS s in its slot"
+# The last line, and the only one a reader may take for "it ran": a gate cut
+# off after its suite (its timeout, a kill) never prints it, and ship.sh
+# ships past judged test failures only beside it.
+echo "ci gate: every part ran (version, python, shellcheck, viewer)$([ "$fail" = 0 ] && echo ", all ok" || echo ", not all ok: above")"
 exit $fail

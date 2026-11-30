@@ -346,7 +346,27 @@ What each one guards against, all learned the hard way on 2026-10-13:
   conflict, and Godot could not parse `assistant.gd`. The tool-list probe
   hung on it rather than failing. It runs `tools/callcheck.py` over every
   script first (exit 3, `CALL ERRORS:`), as `MERGE_GATES=ship` merges reach
-  it only at ship.
+  it only at ship. It passes only on a `parsed FILE` mark for every file,
+  printed when Godot read it and exited 0, and keeps heavy's stderr: exit 3
+  is a script that does not parse, exit 2 (`NEVER RAN`) a check that did
+  not run to its end (no slot, its import unfinished, Godot killed or
+  crashed). Read stdout alone, a check heavy gave no slot said nothing,
+  and nothing read as "N GDScript files parse" (failopen, 2026-11-30).
+- Every gate passes on a mark that its check ran to its end, never on no
+  failure seen, and says `NEVER RAN` apart from `failed` (failopen,
+  2026-11-30: heavy gave merge_ready's suite no slot in 10800 s, its log
+  had no FAIL line, and four merges went to origin untested). The Python
+  suite passes on minitest's whole-run line, `N passed ... over M files`
+  (`suite_ran.sh LOG [FILES]`; a file's own line is no proof, as a run
+  killed after some files has them). The tool list passes on its probe's
+  verdict (`tool_list.sh`, exit 2 without one). `probe.sh` exits 2 with
+  `NEVER RAN` when heavy or gpu gave it no slot, names a timeout or a
+  signal, and exits 4 when a probe ended 0 with no check's result printed
+  (an `ok` or `PASS` line, `N of N checks pass`, `0 failed`...: what every
+  one of 16,015 green release and nightly runs printed). `ci_gate.sh`'s
+  last line, `ci gate: every part ran`, is what ship.sh needs before it
+  ships past judged failures; a train's probe answer is removed before the
+  probe runs, so a run killed before it answered is never the last one's.
 - Probes may run at once in one checkout (`tools/probe.sh`, so
   `run_probes.sh` too): none writes `.godot`. A class list older than the
   scripts is what fails them, every script naming a class it lacks: a

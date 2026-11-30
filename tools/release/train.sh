@@ -745,14 +745,35 @@ retire() {
 # One probe in the release's tree, its log and "exit FAILs" in release-out.
 probe_one() {
   local log="$RO/${TAG}_probe_$1.log" code
+  # An answer left by an attempt before is never read as this one's.
+  rm -f "$RO/${TAG}_probe_$1.exit"
   # As tools/suite lists it: open_menu_reach run bare held rel-m234.
   (cd "$W" && PROBE_LISTED=1 bash tools/probe.sh "$1") > "$log" 2>&1
   code=$?
   echo "$code $(grep -cE '^\s*FAIL' "$log")" > "$RO/${TAG}_probe_$1.exit"
 }
 
+# A probe's answer: "CODE FAILS", or "none 0" when its run wrote none (killed
+# before its end). Read into the caller's code and fails, never left at the
+# probe before's: a read of a missing file kept them, and a probe that never
+# answered passed as the one before it had.
+probe_read() {
+  code=none fails=0
+  read -r code fails 2>/dev/null < "$RO/${TAG}_probe_$1.exit" || { code=none fails=0; }
+}
+
+# What a probe's exit was, in words: never ran (no slot, killed, no answer)
+# apart from failed.
+probe_words() {
+  local never
+  never=$(grep -m1 -E '^probe.sh: .* (NEVER RAN|proved nothing)' "$RO/${TAG}_probe_$1.log" 2>/dev/null | cut -c1-160)
+  [ "$2" = none ] && never="it wrote no answer: it NEVER RAN to its end"
+  echo "${never:+ ($never)}"
+}
+
 # Either holds: probe.sh exits 1 for a script that did not load, 2 for a
-# probe not run and 3 for one that skipped itself, none with a FAIL line.
+# probe not run, 3 for one that skipped itself and 4 for one that ran no
+# check, none with a FAIL line.
 probe_ok() { [ "$1" = 0 ] && [ "$2" = 0 ]; }
 
 # The probes' file, which ship.sh reads, written whole.
@@ -791,14 +812,14 @@ probes() {
   done
   wait
   for probe in "${probes[@]}"; do
-    read -r code fails < "$RO/${TAG}_probe_$probe.exit"
+    probe_read "$probe"
     if [ "$at_once" -gt 1 ] && ! probe_ok "$code" "$fails"; then
-      say "probe $probe exit=$code FAIL=$fails beside others: again alone"
+      say "probe $probe exit=$code FAIL=$fails beside others$(probe_words "$probe" "$code"): again alone"
       mv -f "$RO/${TAG}_probe_$probe.log" "$RO/${TAG}_probe_$probe.beside.log"
       probe_one "$probe"
-      read -r code fails < "$RO/${TAG}_probe_$probe.exit"
+      probe_read "$probe"
     fi
-    say "probe $probe exit=$code FAIL=$fails"
+    say "probe $probe exit=$code FAIL=$fails$(probe_ok "$code" "$fails" || probe_words "$probe" "$code")"
     if probe_ok "$code" "$fails"; then ok+=("$probe"); else bad="$bad $probe"; fi
   done
   # What passed, as proof for the release after (lean.py): its commit is

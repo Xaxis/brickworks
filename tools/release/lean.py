@@ -285,16 +285,18 @@ def oldest(names: list[str], proofs: list[dict], now: float | None = None) -> li
 
 
 def passed_in(outs: list[Path]) -> list[str]:
-    """The checks a battery's files say passed: NAME exit=0 lines, a later
-    file (a check run again alone) over an earlier one."""
+    """The checks a battery's files say passed: NAME exit=0 lines with no
+    FAIL counted (fails=0), a later file (a check run again alone) over an
+    earlier one. A pass recorded here is proof a later train skips the check
+    by, so a line that counted FAIL lines is none, whatever its exit."""
     state: dict[str, bool] = {}
     for out in outs:
         if not out.exists():
             continue
         for line in out.read_text(errors="ignore").splitlines():
-            m = re.match(r"^([a-z_0-9]+) exit=(\d+) ", line)
+            m = re.match(r"^([a-z_0-9]+) exit=(\d+)(?: fails=(\d+))? ", line)
             if m:
-                state[m.group(1)] = m.group(2) == "0"
+                state[m.group(1)] = m.group(2) == "0" and m.group(3) in (None, "0")
     return [n for n, ok in state.items() if ok]
 
 

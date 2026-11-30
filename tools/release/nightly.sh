@@ -257,7 +257,7 @@ summarize() {
   local state=$1 n line failed=() unrun=() ok
   for n in "${checks[@]}"; do
     line=$(grep -h -m1 "^$n exit=" "$S/${TAG}_alone_$n.out" 2>/dev/null || grep -h -m1 "^$n exit=" "$S/${TAG}_pv.out" 2>/dev/null)
-    case "$line" in *" exit=0 "*) ;; "") unrun+=("$n") ;; *" exit=125 "*) unrun+=("$n") ;; *) failed+=("$n") ;; esac
+    case "$line" in *" exit=0 fails=0 "*) ;; "") unrun+=("$n") ;; *" exit=125 "*) unrun+=("$n") ;; *) failed+=("$n") ;; esac
   done
   ok=$(probes_passed | wc -l)
   {

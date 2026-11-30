@@ -16,7 +16,9 @@ case "$WHO" in SHIP|UNIT) ;; *) echo "preview_lib.sh is sourced with one argumen
 passed() {
   local out=$1 want=$2
   [ -s "$out" ] || return 1
-  grep -qE 'exit=[^0]' "$out" && return 1
+  # A FAIL line counted is a failure, whatever the exit: none of 5,423
+  # exit=0 lines in release-out had one (11-30), so it holds no green run.
+  grep -qE 'exit=[^0]| fails=[^0]' "$out" && return 1
   [ "$want" -eq 0 ] || [ "$(grep -c ' exit=0 ' "$out")" -eq "$want" ]
 }
 

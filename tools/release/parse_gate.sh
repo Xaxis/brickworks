@@ -21,10 +21,27 @@ fi
 # script that uses one "fails" (a fresh worktree, 2026-10-14). A list kept
 # from before the merge lacks the classes it brought, which fails the same
 # way, so it is brought up to date whenever it is behind, not only missing.
-"$HERE/../fresh_import.sh" || exit 3
+"$HERE/../fresh_import.sh" || { echo "parse gate: NEVER RAN: the import did not finish (tools/fresh_import.sh, above), so no script was checked"; exit 2; }
+# Passed only on a mark per file that Godot read it to its end: "parsed FILE"
+# when it exited 0 with no error. heavy speaks on stderr, so it is kept here:
+# with stdout alone a check that never got a slot, or whose Godot was killed,
+# said nothing, and nothing read as "N GDScript files parse" (2026-11-30, at
+# a load of 100+ for hours). Exit 2 says it never ran to its end, 3 that a
+# script does not parse.
 OUT=$(XDG_DATA_HOME="$PWD/.scratch-data" ~/.claude/claude-core/bin/heavy bash -c '
   for f in '"$(echo $FILES)"'; do
-    timeout 120 godot --headless --path . --check-only --script "$f" 2>&1 | grep -E "Parse Error|Compile Error" | sed "s|^|$f: |"
-  done')
-if [ -n "$OUT" ]; then echo "PARSE ERRORS:"; echo "$OUT"; exit 3; fi
-echo "parse gate: $(echo $FILES | wc -w) GDScript files parse, and every call names a method that is there"
+    said=$(timeout 120 godot --headless --path . --check-only --script "$f" 2>&1); code=$?
+    errors=$(grep -E "Parse Error|Compile Error" <<< "$said" | sed "s|^|$f: |")
+    if [ -n "$errors" ]; then echo "$errors"
+    elif [ "$code" = 0 ]; then echo "parsed $f"
+    else echo "not checked $f: godot ended exit $code with no verdict$([ "$code" = 124 ] && echo ", at its 120 s timeout")"; fi
+  done' 2>&1); code=$?
+ERRORS=$(grep -E "Parse Error|Compile Error" <<< "$OUT")
+if [ -n "$ERRORS" ]; then echo "PARSE ERRORS:"; echo "$ERRORS"; exit 3; fi
+want=$(echo $FILES | wc -w); got=$(grep -c '^parsed ' <<< "$OUT")
+if [ "$code" != 0 ] || [ "$got" != "$want" ]; then
+  echo "parse gate: NEVER RAN to its end: $got of $want GDScript files checked, heavy's run ended exit $code:"
+  grep -vE '^parsed ' <<< "$OUT" | tail -5 | sed 's/^/  /'
+  exit 2
+fi
+echo "parse gate: $want GDScript files parse, and every call names a method that is there"

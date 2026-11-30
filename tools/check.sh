@@ -177,13 +177,16 @@ run() {
   # in it reported as passing, and did so for as long as it took
   # somebody to read the file — the stability probe had not run since
   # `_grams` was renamed, and the suite called it ok every time.
-  if echo "$output" | grep -qE 'SCRIPT ERROR|Parse Error|Failed to load script'; then
+  # Read from a here-string, never `echo | grep -q`: under pipefail grep -q
+  # stops at its first match, echo dies of SIGPIPE on output past the pipe's
+  # 64 KB, the pipe says 141, and the error it found reads as none.
+  if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load script' <<< "$output"; then
     status=1
   fi
   # And a probe that skipped itself exits 0 having checked nothing, which
   # tools/probe.sh fails with 3: a joint check "passed" so with its parts'
-  # exact shapes gone (2026-10-19).
-  if [ "$status" = 0 ] && echo "$output" | grep -qE '^[a-z_ ]+probe: SKIPPED'; then
+  # exact shapes gone (2026-10-19). pages3 has a digit in its name.
+  if [ "$status" = 0 ] && grep -qE '^[a-z0-9_ ]+probe: SKIPPED' <<< "$output"; then
     status=3
   fi
   if [ "$status" = 124 ]; then
@@ -200,7 +203,7 @@ run() {
     # once missed: bigmodel failed m87's suite with nothing said under it,
     # and passed alone (2026-10-19). Every probe ends on the same leak
     # lines, so those are left out; with nothing else, its last lines.
-    said=$(echo "$output" | grep -E 'FAIL|ERROR|Error|error|crash|signal|SKIPPED' \
+    said=$(grep -E 'FAIL|ERROR|Error|error|crash|signal|SKIPPED' <<< "$output" \
       | grep -vE 'were leaked at exit|RID allocations|object\.cpp' | head -8)
     [ -n "$said" ] || said=$(echo "$output" | tail -5)
     echo "$said" | sed 's/^/          /'
@@ -225,10 +228,17 @@ if [ "$dry" = 0 ]; then
   timeout 900 godot --headless --path . --import >/dev/null 2>&1
   # A parse error takes every probe down with it, and the message from a
   # probe that could not load says nothing about which file is wrong.
-  parse=$(godot --headless --path . --quit 2>&1)
-  if echo "$parse" | grep -qE 'SCRIPT ERROR|Parse Error'; then
-    echo "$parse" | grep -E 'SCRIPT ERROR|Parse Error|at:' | head -10 | sed 's/^/  /'
+  parse=$(godot --headless --path . --quit 2>&1); parsed=$?
+  if grep -qE 'SCRIPT ERROR|Parse Error' <<< "$parse"; then
+    grep -E 'SCRIPT ERROR|Parse Error|at:' <<< "$parse" | head -10 | sed 's/^/  /'
     echo "  FAIL  the project does not parse — nothing below would mean anything"
+    exit 1
+  fi
+  # A Godot that crashed or was killed says no error either: "no script
+  # errors" only from a load that ran to its end.
+  if [ "$parsed" != 0 ]; then
+    tail -3 <<< "$parse" | sed 's/^/  /'
+    echo "  FAIL  the project's load NEVER RAN to its end (godot exit $parsed), so its parse is unknown"
     exit 1
   fi
   echo "  ok    no script errors"
