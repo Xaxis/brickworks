@@ -5048,9 +5048,18 @@ class Plan extends RefCounted:
 			# plate, as one looking at it sees a plate covered (_holed_cubes):
 			# a row is two and a half plates, and a plate it reaches only half
 			# into, at a turned side's top or foot, shows a gap a plate long.
+			# The part reaching out past the plate's middle too, as the bench's
+			# show face reads it: a slope two plates deep on a row's studs
+			# stops short of the middle of the stud the model's face is in where
+			# the row beside it is three, and the plate shows sunk under it.
 			var seen: Dictionary = {}
+			var out_x: bool = facing.x != 0
+			var out_sign: int = facing.x + facing.y
 			for one: Dictionary in sub.made:
+				var reach: float = float(one["y"]) + int(one.get("_h", 1))
 				for cell: Vector2i in one.get("_cells", []):
+					var outer: Vector3 = to_world.call(cell.x + 0.5, reach, cell.y + 0.5)
+					var outer_at: float = (outer.x if out_x else outer.z) * out_sign
 					for v: int in int(one.get("_h", 1)):
 						var p: Vector3 = to_world.call(cell.x + 0.5, float(one["y"]) + v + 0.5, cell.y + 0.5)
 						var row: float = top - Shapes.PLATES_PER_STUD * (cell.y + 1)
@@ -5058,7 +5067,8 @@ class Plan extends RefCounted:
 							var key := Vector3i(floori(p.x), j_, floori(p.z))
 							if mine.has(key):
 								covered[key] = true
-								if j_ + 0.5 >= row - 0.001 and j_ + 0.5 <= row + Shapes.PLATES_PER_STUD - SEEN_EDGE:
+								if j_ + 0.5 >= row - 0.001 and j_ + 0.5 <= row + Shapes.PLATES_PER_STUD - SEEN_EDGE \
+										and outer_at > ((key.x if out_x else key.z) + 0.5) * out_sign:
 									seen[key] = true
 			shell["covered"] = float(covered.size()) / float(maxi(1, mine.size()))
 			shell["covered_at"] = covered
