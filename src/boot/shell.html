@@ -817,15 +817,15 @@ $GODOT_HEAD_INCLUDE
 		if (finger) {
 			window.addEventListener("touchstart", function (event) {
 				const t = event.changedTouches[0];
-				down = event.touches.length === 1 && t ? { x: t.clientX, y: t.clientY, at: performance.now() } : null;
+				down = event.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null;
 			}, { capture: true, passive: true });
 			window.addEventListener("touchend", function (event) {
 				const t = event.changedTouches[0];
+				// A finger that stayed put (CadCamera.TAP_POINTS), however long:
+				// a field takes the focus at its press, held or not, so a slow
+				// tap on one wants the keyboard as a quick one does.
 				const tap = down && t && event.touches.length === 0
-					// A tap as the studio tells one (CadCamera.TAP_POINTS, and
-					// under Main.HOLD_MS, where a finger held is a hold).
-					&& Math.hypot(t.clientX - down.x, t.clientY - down.y) <= 10
-					&& performance.now() - down.at <= 450;
+					&& Math.hypot(t.clientX - down.x, t.clientY - down.y) <= 10;
 				down = null;
 				if (!tap || event.target !== canvas || !fieldAt(t.clientX, t.clientY)) return;
 				// The keyboard brought up here, inside the touch, where Safari
