@@ -258,6 +258,19 @@ func _smaller() -> void:
 		{"part": "3001", "color": 4, "x": 0, "y": 3.25, "z": 0}]})
 	_ok(high.contains("write it at x 0, y 3, z 0"),
 		"a brick seated by the check is told the y to write", high)
+	# Twelve 2 x 2 bricks in a grid, a mirror of itself both ways, and a
+	# hinge on one corner whose top is put on by its connector: its x, y, z
+	# are never written, and pre261 named it "at 0,0,0".
+	var grid: Array = []
+	for x: int in [0, 2, 4]:
+		for z: int in [0, 2, 4, 6]:
+			grid.append({"part": "3003", "color": 71, "x": x, "y": 0, "z": z})
+	grid.append({"part": "3937", "color": 4, "x": 0, "y": 1, "z": 0, "rot": 0, "name": "base"})
+	grid.append({"part": "3938", "color": 4, "attach": {"to": "base.hinge[0]", "by": "hinge[0]"}})
+	var mirror: String = await _say("check_design", {"bricks": grid})
+	_ok(mirror.contains("mirror of itself") and mirror.contains("3938")
+			and not mirror.contains("3938 at 0,0,0") and mirror.contains("its box from x"),
+		"the symmetry line says where a part put on by its connector is, not 0,0,0", mirror)
 
 
 func _ok(cond: bool, what: String, said: String) -> void:
