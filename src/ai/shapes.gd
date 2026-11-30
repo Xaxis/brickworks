@@ -4008,19 +4008,11 @@ class Plan extends RefCounted:
 			# earlier shell's plates open under a ledge it turned joined a
 			# row of this one's open over it on Smithsonian-2's wing, six that
 			# no one looking at the face sees as one hole, and refusing the cube
-			# lost its whole side and its mirror's. And only a hole this shell
-			# makes: where the earlier shells' open plates are a hole on their
-			# own, refusing this shell's cubes cannot close it. The milk truck's
-			# front keeps a row of eight one plate tall an earlier shell left
-			# open; three of this shell's beside it refused a cube in the
-			# grille and broke its bar.
+			# lost its whole side and its mirror's.
 			var size: int = piece.size()
 			if piece.any(func(q: Vector3i) -> bool: return not open.has(q)):
-				var shown: Array = piece.filter(func(q: Vector3i) -> bool:
-					return at(Vector2i(q.x + facing.x, q.z + facing.y), q.y) < 0)
-				if shown.filter(func(q: Vector3i) -> bool: return not open.has(q)).size() >= HOLE_PIECE:
-					continue
-				size = shown.size()
+				size = piece.filter(func(q: Vector3i) -> bool:
+					return at(Vector2i(q.x + facing.x, q.z + facing.y), q.y) < 0).size()
 			if size < HOLE_PIECE:
 				continue
 			for q: Vector3i in piece:
