@@ -4186,6 +4186,114 @@ shadow catcher this lives in. The photo bench's papers and tables are drawn by i
 where a person's render has a backdrop with grain; and 6657's paper, believed more but still
 named, whose spread is still under its photograph's.
 
+## 5as. The uneven light where a person sees it, and what it was (photoreal43, NO-GO)
+
+Bring 5ar's uneven light to every Background stage a person can choose, the same general property,
+judged where a person sees it. Branch `photoreal43` from round 42 (`0cf4c6562`: pre261 did not hold
+it yet): the stage arm `460cdff9a` with `d4c3bdf56` (the photo version, which draws no stage, left
+as it was), then `b42fa33ef`, which measures the light from where the model stands. Neither ships;
+the code here is round 42's.
+
+**Where it reaches.** A stage's surface is lit as any surface is (`StudioRender._lit_stage`: On
+paper, On a desk, the wooden table, the leather pad, terrazzo), so the arm multiplies what the eye
+sees of it by the same `uneven_light` the shadow catcher's paper has, `PRODUCT_UNEVEN` (0.6) a unit
+of its noise, in `scene.relief.y`, with the model's radius in `relief.z`; none on the white card the
+exposure is metered from. "Photographed on white" is the shadow catcher's, as before. Without
+`d4c3bdf56` the photo version took it too and grey_1x3 and green_plate_macro changed; with it the
+ten bench shots and the white stage are byte for byte round 42's (`bytes.txt`), no new spill in any
+version, and the photo version's code exactly round 42's (`stats/`).
+
+**Judged** on the bench's three sets on each stage (`stageshots43.py`: each set's own camera and
+light, the stage and its colour as the dialog sets them), at draws 21-22 and again at 31-32, each
+time beside round 42 at the same draws and an A/A of round 42 at the other two
+(`pershot_stages_both.txt`, `pershot_stages_rep.txt`, 48 verdicts a shot an arm a pair of draws):
+
+| stage | 6532 | 6657 | 6660 |
+| --- | --- | --- | --- |
+| paper | +0.016, -0.145 | -0.001, +0.023 | -0.004, -0.023 |
+| desk | +0.022, +0.009 | 0.000, +0.019 | +0.008, +0.018 |
+| wood | 0.000, +0.012 | -0.006, +0.001 | -0.023, -0.018 |
+| leather | +0.024, +0.030 | +0.012, -0.006 | +0.031, -0.001 |
+| terrazzo | +0.021, +0.029 | +0.006, +0.011 | 0.000, +0.010 |
+
+(the arm minus round 42 at draws 21-22, then at 31-32). Paper's 6532 at 31-32 (-0.145, -0.230..-0.061,
+both judge seeds) and wood's 6660 at both pairs of draws lose; the background tell is named in 610 of
+720 verdicts against round 42's 613.
+
+**What it was.** Every stage picture the arm drew is brighter than round 42's: the median ratio of
+the pixels it changed 1.02 to 1.09 on all fifteen, at every draw. The noise is measured from the
+sweep's origin, which is where the model stands (`scene.sweep_origin`), so at the model every scene
+has the same noise, +0.49: 2^(0.6 x 0.49) = 1.22, the backdrop round every model 0.29 stops
+brighter, the same in every picture, the patches only farther out. Round 42's own bench draws show
+it too: of the pixels it changed, 82% brighter on 6657, 89% on black_2x4, 80% on three_2x2_top, 78%
+on red_slope_2x4. On paper, already exposed near white, brighter is whiter and flatter: 6532's paper
+at 31-32 is "very clean, even white".
+
+**Measured from the model** (`b42fa33ef`): the noise less its value where the model stands, so the
+light there is the light the exposure was metered for and the patches are lighter and darker round
+it, on the catcher and the stages alike. Every stage picture is now a little darker than round
+42's, not lighter (the changed pixels 1.5 to 5.6 levels down on average, 6660 the most), and it is
+judged the same way, both pairs of draws pooled, 96 verdicts a shot an arm (`pershot_v3_stages.txt`;
+the A/A within 0.022 of round 42 on every one):
+
+| stage | 6532 | 6657 | 6660 |
+| --- | --- | --- | --- |
+| paper | +0.022 | +0.171 (+0.097..+0.241) | -0.041 (-0.059..-0.023) |
+| desk | +0.021 | +0.017 | +0.010 |
+| wood | +0.017 | -0.001 | -0.020 (-0.036..-0.005) |
+| leather | +0.064 | +0.003 | +0.029 |
+| terrazzo | +0.006 | +0.008 | -0.011 (-0.021..0.000) |
+
+6657, whose photograph is grey paper by a window, gains most on paper; 6660, photographed on white,
+loses on paper, wood and terrazzo. The background tell is named in 601 of 720 verdicts against
+round 42's 603 (A/A 605; `tells_stage_background_v3.txt`): not down. On the bench it reaches the
+four shots round 42 reached (the other six and the white stage byte for byte round 42's) and takes
+back what round 42 won (`pershot_v3_bench.txt`, two seeds, 48 verdicts a shot an arm):
+
+| shot | measured from the model - round 42 | A/A |
+| --- | --- | --- |
+| set_6657 | -0.076 (-0.117..-0.040) | -0.118 |
+| black_2x4 | -0.011 (-0.021..-0.002) | -0.015 |
+| three_2x2_top | +0.004 (-0.003..+0.009) | +0.008 |
+| red_slope_2x4 | +0.003 (+0.000..+0.006) | -0.004 |
+
+Round 42 won +0.083 on 6657. What it won was mostly the backdrop round the model lit 1.22 times
+brighter, nearer the photograph's light grey paper (`sheets/bench_6657_d21.jpg`: before round 42,
+round 42 and measured from the model beside the photograph), not the patches: the patches alone are
+worth little there. So what is live since rel-m367 is a backdrop 0.29 stops brighter round every
+model on the photo bench's papers and tables, with patches farther out; 5ar's words for it hold
+only for the patches.
+
+**The stages' tells** (`tells_stage_background.txt`, `tells_shadow_*.txt`). On the stages the
+background is named in 0.85 of round 42's verdicts, and not for evenness: "hdri sky backdrop" past
+the table (6657, whose light is daylight), "seamless gradient backdrop with no texture" behind the
+desk, "smeared, stretched wood texture", "floor looks like a repeating texture map" on terrazzo, and
+on paper "very clean, even white background". The shadow is named in 0.55 of them (792 of 1,440),
+and in none of the photographs' 72; on the bench it is 0.15 against the photographs' own 0.16, the
+cut-outs' "no shadow", which the photographs share. On the stages it is "soft, idealized contact
+shadows" or "ambient-occlusion shadows" (0.37: desk 81% of its verdicts, leather 64%, paper 57%), a
+blue-purple tint in 6657's shadow on paper (6%), and a weak contact shadow under 6532's front on
+terrazzo (4%). 6657's photograph, on grey paper by a window, casts one shadow with a direction and an
+edge.
+
+**Time.** Neither costs Best anything on the card. The car's Best, four same-moment pairs with the
+order turned and an A/A of round 42 beside them (`timing/`): the stage arm on the paper stage 1.011
+(A/A 0.997), on the wooden table 1.002 (A/A 0.998); measured from the model on the paper stage 1.003
+(A/A 1.012), and on the photo bench's grained paper (paper 1.0) 0.999 (A/A 1.016). The browser's
+Best on set_6660's pack given the paper stage (`stagepack43.py`), cold (no shader cache), four pairs with the order
+turned beside four A/A: the first compile 1.022 for the stage arm (A/A 0.977) and 1.020 measured
+from the model (A/A 1.013), its median pass 0.977 (A/A 1.005). The card's raygen (`stats41.sh`'s
+way): no new spill in any version (photo 627, marks 139, plain 101); static latency plain 1.0025x,
+marks 1.0014x, photo the same.
+
+**Next:** two things this separated. The backdrop's level against the model, which round 42 set by
+accident and which the judge rewards where a photograph's backdrop is light: measure it on the
+photographs against ours (the backdrop next to the model, in stops from the model's lit faces) and
+build it as a property of its own, named, before any patches go on it. Then the stages' shadow
+(measured here, not built): a staged key casts its shadow with the room's light filling it from
+everywhere, so it reads as ambient occlusion; measure the cast shadow's depth and edge on the
+photographs against the stages', and build what makes one shadow with a direction.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
