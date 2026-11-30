@@ -6666,11 +6666,113 @@ Smithsonian-1 8 of 16 (A/A 13 of 16). The milk truck drew 4 of 16 for `c5`
   `_open_kept` only what stays open: read what covers those three plates
   (a trace, about 15 minutes), drop them when it is laid, then prove it on
   the fourteen in both orders with pictures and the judge (about 1.5
-  hours with the queue free).
+  hours with the queue free). The thirty-fourth round does so.
 - **Spot's sliver** (x 7 and 8, plates 20 and 21): a turned row's last
   plate beside the leg. Round 30's rule for it opened the armadillo.
 - **Spot's post** (x 8, plates 109 to 112): a post a stud across in front
   of the face, four plates of one stud, each shell's plate alone.
+
+### The thirty-fourth round: an open plate a ledge will hold is not open (2026-11-30)
+
+The milk truck's grille, which round 33's hole across shells broke, traced
+to what covers the plates first. Unit `snot34`, from round 33's
+`0726f250`. Scripts, logs and pictures are in
+`bench/results/snot34-2026-11-30`.
+
+**In short: a plate a turned shell gives back over air, under a plate it
+keeps, is laid by the core in a ledge (round 30) where one fits, so it is
+not open. The shells now ask, as the lay will, which of those a ledge
+holds, plan each run of them whole, and keep those ledges for the lay.
+The truck is laid as round 32 lays it, its grille bar whole, and round
+33's gains stay: 1 outline FAIL against the twenty-fourth round's lay
+(Spot's two), none new. No model gains a piece of four bare cells round
+32 lacks, no joint is past its load, every model is one piece. The judge
+over the twelve models laid otherwise is inside its A/A.**
+
+#### What covers the three
+
+A trace on round 33's code (`diag/t1_milk-truck.log`): the three plates
+an earlier shell left open at plate 28 (x 9 to 11) are given back over
+air under a plate that shell keeps (round 29's `_unheld_back`), so they
+were counted open, and `_open_kept` kept them. The lay laid ledges
+(`33909`) under them. The next shell facing the same way gave back x 12
+and 13 the same way. Five in a row, counted open across the two shells,
+refused the cube round the bar. The ledge planner lays a run two at a
+time, so it lays four of the five; and x 11 can take a ledge only once
+the next shell gives back x 12 beside it.
+
+#### The rule
+
+- **What a ledge will hold is not open** (`_ledged`): each trial asks,
+  of its own given-back plates over air and the open plates kept from
+  earlier shells facing the same way, which a ledge holds once this
+  shell's plates are given back, each run of them planned whole as
+  `_plan_ledges` plans it. Those are not open (`_open_plates`,
+  `_holed_cubes`), and leave `_open_kept` when the shell is kept.
+- **The ledges a kept shell counts on are kept for it**
+  (`_keep_ledges`): their plates are taken till the lay, which lays them
+  first (`_plan_ledges`) and frees their plates; one that no longer fits
+  leaves them to the lay's own plan.
+- **Why a set designer does it so.** A face is judged by what will be
+  there when the model is built, not by what one sub-assembly leaves on
+  its own; and a part one sub-assembly counts on is not given to the
+  next.
+
+#### What was found
+
+- **Each plate asked alone** (`d1`, dropped before its runs finished): a
+  run of five counted all five held where the lay lays four, and x 11,
+  held only once x 12 is given back, was asked too early.
+- **Each run planned whole** (`d2`, `d4f55f22`): the truck is laid as
+  round 32 lays it, part for part. Smithsonian-1 gained a bare piece of
+  four at its back (x 16 to 19, plate 26): a shell facing back was kept
+  counting a run of six held, and the front's side studs, laid after it,
+  took the core behind four of them. One ledge fitted.
+- **The ledges kept** (`d3`, `6bda4180`): Smithsonian-1's back is laid
+  whole, and no model gains a piece of four.
+
+#### The numbers
+
+`d3` beside round 32 laid at the same moment (pre261):
+
+| Model | Parts | Bare cells | In a part |
+| --- | --- | --- | --- |
+| armadillo | 3,798 to 3,806 | 220 to 211 | 98.76% to 98.80% |
+| avocado | 4,445 to 4,448 | 134 to 132 | 99.53% to 99.54% |
+| benchy | 3,349 to 3,354 | 70 to 68 | 99.65% to 99.66% |
+| Bob | 4,293 to 4,293 | 153 to 146 | 99.47% to 99.49% |
+| figure | 2,767 to 2,767 | 73 to 73 | 99.35% to 99.35% |
+| milk truck | 4,083 to 4,083 | 36 to 36 | 99.92% to 99.92% |
+| Smithsonian-1 | 6,511 to 6,529 | 195 to 193 | 98.96% to 98.97% |
+| Smithsonian-2 | 675 to 684 | 30 to 28 | 99.10% to 99.16% |
+| Spot | 5,397 to 5,400 | 230 to 216 | 99.39% to 99.43% |
+| bunny | 6,576 to 6,573 | 271 to 265 | 99.49% to 99.50% |
+| toy car | 3,290 to 3,304 | 37 to 39 | 99.81% to 99.80% |
+| teapot | 3,622 to 3,622 | 115 to 116 | 99.53% to 99.52% |
+
+The fox and Objaverse are laid part for part as round 32 lays them. The
+truck differs only in two mirrored pairs of turned plates laid in the
+other order over the same cells. No newly bare piece is more than three
+cells, in either order of the two Godots, and each lays alike in both.
+
+| Arm | Outline FAILs (round 24's lay) | Holes round 32 lacks | Joints past load | Build CPU, worst |
+| --- | --- | --- | --- | --- |
+| `d2` `d4f55f22` | 1 (Spot's two) | Smithsonian-1, 4 cells | 0 | not timed |
+| `d3` `6bda4180` | 1 (Spot's two) | none | 0 | 1.04 with round 32's Godot first (the truck, four turned plates in another order), 1.04 with its own (the figure, three parts otherwise); medians 1.02 and 1.00 |
+
+The judge, on the twelve models laid otherwise (16 verdicts each),
+prefers round 32 0.521 (0.427 to 0.620) of 192 times, each model's A/A
+beside it 0.484 (0.391 to 0.594): inside the A/A. The milk truck drew 9
+of 16 for `d3` (A/A 11 of 16); benchy leaned to round 32, 3 of 16 (A/A
+7 of 16), as it did in round 33 (5 of 16), its hull laid a little
+otherwise with no plate newly bare; the bunny 6 of 16 (A/A 11 of 16).
+
+#### What is left
+
+- **The truck's hood line** (plate 28, x 13 and 18): two plates the lay
+  leaves bare in round 32 too, the last of runs a two-wide ledge cannot
+  end on. Not reached.
+- **Spot's sliver and post**, as round 33 left them.
 
 ### Proof
 
