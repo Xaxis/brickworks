@@ -442,7 +442,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the picture a finger taps (`ux15_phone_probe --phone` p16); a phone's busy
   line gives way as the desktop's (`StatusBar`); the status bar's hint gives Working its
   place (`StatusBar`, `Working.give_way`); the desktop's step bar stops at
-  55% of the window and scrolls (`StepsBar._cap_height`); a phone's step bar
+  55% of the window and scrolls (`StepsBar._cap_height`), its Edit steps,
+  Instructions and Done on one line where the window leaves the bar room and
+  wrapped at its end where not (`StepsBar._fit_ends`, wide366: at 150% in
+  de/fr/es the three held the column 322-360 wide in a 300 window), the
+  follower's bar walked too (Edit steps off); a phone's step bar
   keeps its widest sign whole (`StepsBar._fit_thumbs`); the bin and colours
   have no least of their own, their buttons and toggles go onto a line under
   in flows, and a wrapping box or label is never narrower than its longest

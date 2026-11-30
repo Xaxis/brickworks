@@ -320,6 +320,8 @@ func _notification(what: int) -> void:
 	# Other words, other widths: the five fitted again to them.
 	if what == NOTIFICATION_TRANSLATION_CHANGED and _compact and _at_button != null:
 		_fit_compact.call_deferred()
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _ends != null:
+		_fit_ends.call_deferred()
 
 
 ## The most of the window's height the desktop's bar takes (_cap_height).
@@ -471,9 +473,12 @@ func _build() -> void:
 
 	# Instructions and Done together at the right-hand end of whichever line
 	# they fall on: the rest of that line is theirs to stand at the end of.
-	var ends := HBoxContainer.new()
-	ends.add_theme_constant_override("separation", 6)
-	ends.alignment = BoxContainer.ALIGNMENT_END
+	# One line where the window leaves the bar that much, wrapped at the
+	# end where it does not (_fit_ends).
+	var ends := HFlowContainer.new()
+	ends.add_theme_constant_override("h_separation", 6)
+	ends.add_theme_constant_override("v_separation", 4)
+	ends.alignment = FlowContainer.ALIGNMENT_END
 	ends.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(ends)
 
@@ -598,6 +603,50 @@ func _build() -> void:
 		_lay_compact(column, line, row, back, forward)
 	else:
 		_lay_follow(column)
+	_watch_ends()
+
+
+## Instructions and Done, and Edit steps before them, on one line where the
+## window leaves the bar that much (LaidOut.offered), and wrapped, still at
+## the end, where it does not. In a box of their own their least width was
+## the three side by side, and at 150% in German, French or Spanish that held
+## the bar, and the window's column with it, 322 to 360 units wide in a
+## window of 300: "Schritte bearbeiten", "Bauanleitung" and "Fertig" (wide366).
+## A flow alone asks only its widest button's width, and the row then laid
+## the three under each other beside its other buttons at any width.
+func _fit_ends() -> void:
+	if _ends == null or not _ends.is_inside_tree():
+		return
+	var whole: float = 0.0
+	var shown: int = 0
+	for child: Node in _ends.get_children():
+		var button: Control = child as Control
+		if button != null and button.visible:
+			whole += button.get_combined_minimum_size().x
+			shown += 1
+	whole = ceilf(whole + float(_ends.get_theme_constant("h_separation") * maxi(shown - 1, 0)))
+	var room: float = floorf(LaidOut.offered(_ends))
+	# Nothing offered out of a window: as wide as the three, until it is in one.
+	var least: float = minf(whole, room) if room > 0.0 else whole
+	if absf(_ends.custom_minimum_size.x - least) > 0.5:
+		_ends.custom_minimum_size.x = least
+
+
+## _fit_ends again whenever what the window leaves the bar, or the three's
+## words, may change: the window, the bar's scroll bar, a column beside it
+## (a row the bar sits in sorted again), the bar shown, another language.
+func _watch_ends() -> void:
+	_ends.minimum_size_changed.connect(_fit_ends)
+	visibility_changed.connect(_fit_ends)
+	get_viewport().size_changed.connect(_fit_ends, CONNECT_DEFERRED)
+	if _held != null:
+		_held.get_v_scroll_bar().visibility_changed.connect(_fit_ends)
+	var holder: Node = get_parent()
+	while holder is Container:
+		if holder is HBoxContainer:
+			(holder as Container).sort_children.connect(_fit_ends, CONNECT_DEFERRED)
+		holder = holder.get_parent()
+	_fit_ends()
 
 
 ## A row of choices, wrapped onto as many lines as it needs. On a phone held
@@ -1063,6 +1112,16 @@ func _lay_pictures() -> void:
 			sized.set_meta(&"for_a_finger", true)
 		_strip.add_child(cell)
 		_tiles.append(tile)
+	# One whole part and its count at the least, where the window leaves that
+	# much: the follower's line is a flow, and the strip, asking for nothing,
+	# was given what the buttons before it left: at 150% in Spanish a brick
+	# and the "1" of its "1x" (wide366). A phone's strip has a row of its own.
+	if not _compact:
+		var cell_wide: float = 0.0
+		for cell: Node in _strip.get_children():
+			cell_wide = maxf(cell_wide, ceilf((cell as Control).get_combined_minimum_size().x))
+		var room: float = floorf(LaidOut.offered(_strip_slide))
+		_strip_slide.custom_minimum_size.x = minf(cell_wide, room) if room > 0.0 else cell_wide
 	if thumbnails != null:
 		_watch_tiles()
 
