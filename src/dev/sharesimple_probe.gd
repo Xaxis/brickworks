@@ -245,6 +245,12 @@ func _the_studio() -> void:
 	var more_shown: PackedStringArray = panel.controls_shown()
 	_check(bool(panel.page_state().get("more", false)) and more.text == "Fewer options" and more_shown.size() >= 14,
 		"More options opens the rest: %d controls (%s)" % [more_shown.size(), ", ".join(more_shown)])
+	var credit: CheckBox = panel.controls_by_name().get("share_credit")
+	var credit_tick: Texture2D = credit.get_theme_icon("checked" if credit.button_pressed else "unchecked") \
+		if credit != null else null
+	_check(credit_tick != null and credit_tick.get_height() >= Phone.per_point(root) * 20.0 - 1.0,
+		"under More options a tick box as Simple's: Show who made it's %d pt" % [
+			roundi(credit_tick.get_height() / Phone.per_point(root)) if credit_tick != null else 0])
 	await _fill(panel)
 	await _picture("simple_more")
 	await _press(panel.controls_by_name().get("share_publish"))

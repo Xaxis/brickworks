@@ -941,7 +941,7 @@ func _dress() -> void:
 	_backing.content_margin_bottom = k * 16.0 if _compact else 15.0
 	_column.add_theme_constant_override("separation", ceili(k * 8.0) if _compact else 9)
 	_form.add_theme_constant_override("separation", ceili(k * 8.0) if _compact else 7)
-	for row: Control in [_name, _list, _publish, _done]:
+	for row: Control in [_name, _publish, _done]:
 		_tall_in_simple(row, k * Phone.TARGET)
 	var linked: bool = _link_box.visible and not _copy_link.disabled
 	_publish.theme_type_variation = &"DefaultButton" if _compact and not linked else &""
@@ -955,19 +955,28 @@ func _dress() -> void:
 		face.content_margin_left = k * 14.0
 		face.content_margin_right = k * 12.0
 		_more_button.add_theme_stylebox_override(state, face)
-	# The tick box: 22 points, in its row's 44, words 10 points from it.
+	# Its tick boxes, More options' too: 22 points, in a row 44 tall, words
+	# 10 points from them.
 	var ticks: Array[StringName] = [&"checked", &"unchecked", &"checked_disabled", &"unchecked_disabled"]
+	var boxes: Array[CheckBox] = [_list, _credit, _prompt_box, _say_made]
 	if not _compact:
-		for item: StringName in ticks:
-			_list.remove_theme_icon_override(item)
-		_list.remove_theme_constant_override("h_separation")
+		for box: CheckBox in boxes:
+			for item: StringName in ticks:
+				box.remove_theme_icon_override(item)
+			box.remove_theme_constant_override("h_separation")
+			_tall_in_simple(box, 0.0)
 		_ticks_at = 0.0
 	elif not is_equal_approx(_ticks_at, k):
 		_ticks_at = k
+		var drawn: Dictionary = {}
 		for item: StringName in ticks:
-			_list.add_theme_icon_override(item, _drawn(Look.CHECKED if item.begins_with("checked")
-				else Look.UNCHECKED, k * 22.0, item.ends_with("disabled")))
-		_list.add_theme_constant_override("h_separation", ceili(k * 10.0))
+			drawn[item] = _drawn(Look.CHECKED if item.begins_with("checked") else Look.UNCHECKED, k * 22.0,
+				item.ends_with("disabled"))
+		for box: CheckBox in boxes:
+			for item: StringName in ticks:
+				box.add_theme_icon_override(item, drawn[item])
+			box.add_theme_constant_override("h_separation", ceili(k * 10.0))
+			_tall_in_simple(box, k * Phone.TARGET)
 	update_minimum_size()
 
 
