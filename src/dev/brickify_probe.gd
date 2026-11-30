@@ -105,6 +105,7 @@ func _run() -> void:
 			missing.append(id)
 	_check("every part Brickify lays is here (%d): missing %s" % [
 		Brickify.parts_needed().size(), missing], missing.is_empty())
+	_ledge()
 
 	print("")
 	print("  reading the files")
@@ -389,6 +390,58 @@ func _run() -> void:
 	else:
 		print("brickify: %d FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
+
+
+## A ledge a plate thick under a turned side, on the ground and over air: laid
+## in the part that runs back under the core (Shapes.LEDGE_PART), smooth under
+## the turned side and studded under the core behind, which it joins. Over the
+## model's own plate, the plate under the turned side is a tile, as before.
+## Round thirty-one: the tile laid there was held by nothing and taken out.
+func _ledge() -> void:
+	print("")
+	print("  a ledge under a turned side")
+	# Four studs along x by two along z, one colour; a shell takes x 0 from
+	# the plate over the ledge up. foot: plates of the model under the ledge
+	# at x 0 (0: the ledge is on the ground; with lift, over air or not).
+	for asked: Array in [[0, 0, "on the ground"], [2, 0, "over air"], [1, 1, "on the model's plate"]]:
+		var lift: int = asked[0]
+		var foot: int = asked[1]
+		var tall: int = 6 + lift
+		var columns: Dictionary = {}
+		for x: int in 4:
+			for z: int in 2:
+				var column := PackedInt32Array()
+				column.resize(tall)
+				column.fill(-1)
+				for j: int in tall:
+					if x > 0 or j >= lift or j < foot:
+						column[j] = 15
+				columns[Vector2i(x, z)] = column
+		var plan := Shapes.Plan.new(columns, tall, true, _library)
+		for z: int in 2:
+			for j: int in range(lift + 1, tall):
+				plan.shelled[Vector3i(0, j, z)] = true
+				plan.taken[Vector3i(0, j, z)] = true
+		plan.lay()
+		var ledges: Array = []
+		var tiled: Array = []
+		for n: int in plan.made.size():
+			var one: Dictionary = plan.made[n]
+			if int(one["y"]) != lift or not (one["_cells"] as Array).has(Vector2i(0, 0)):
+				continue
+			if str(one["part"]) == Shapes.LEDGE_PART:
+				ledges.append(n)
+			else:
+				tiled.append(str(one["part"]))
+		var pieces: Array = plan.pieces()
+		if foot > 0:
+			_check("%s: the plate under the turned side a tile, as before (%s), no ledge part" % [asked[2], tiled],
+				ledges.is_empty() and not tiled.is_empty() and _tiles.has(tiled[0]))
+			continue
+		var studs: Array = (plan.made[ledges[0]] as Dictionary)["_studs"] if ledges.size() == 1 else []
+		_check("%s: the ledge laid in %s, its studs under the core behind %s, one piece of %d" % [asked[2],
+			Shapes.LEDGE_PART, studs, pieces.size()], ledges.size() == 1 and studs.size() == 2
+			and studs.has(Vector2i(1, 0)) and studs.has(Vector2i(1, 1)) and pieces.size() == 1)
 
 
 func _brickify(name: String, mesh: MeshFile, options: Brickify.Options,
