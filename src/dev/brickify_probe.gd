@@ -106,6 +106,7 @@ func _run() -> void:
 	_check("every part Brickify lays is here (%d): missing %s" % [
 		Brickify.parts_needed().size(), missing], missing.is_empty())
 	_ledge()
+	_hung_tile()
 	_beside_a_brick()
 
 	print("")
@@ -443,6 +444,50 @@ func _ledge() -> void:
 		_check("%s: the ledge laid in %s, its studs under the core behind %s, one piece of %d" % [asked[2],
 			Shapes.LEDGE_PART, studs, pieces.size()], ledges.size() == 1 and studs.size() == 2
 			and studs.has(Vector2i(1, 0)) and studs.has(Vector2i(1, 1)) and pieces.size() == 1)
+
+
+## The core's top under a turned side, its front row over air: each tile
+## there laid reaching back across to the row behind, which has the core
+## under it (Plan._hung_tiles), so the whole is one piece. Round thirty-three:
+## Smithsonian-1's two tiles at the front of its chest were tiled along the
+## edge, held by nothing, and taken out.
+func _hung_tile() -> void:
+	print("")
+	print("  a tile under a turned side over air")
+	# x 0 to 3, z 1 and 2: plates 0 to 5; z 0, x 1 and 2: plates 3 to 5 only,
+	# over air. A shell takes plates 4 and 5 of z 0 and 1.
+	var columns: Dictionary = {}
+	for x: int in 4:
+		for z: int in 3:
+			if z == 0 and (x == 0 or x == 3):
+				continue
+			var column := PackedInt32Array()
+			column.resize(6)
+			column.fill(-1)
+			for j: int in 6:
+				if z > 0 or j >= 3:
+					column[j] = 15
+			columns[Vector2i(x, z)] = column
+	var plan := Shapes.Plan.new(columns, 6, true, _library)
+	for key: Variant in columns:
+		var cell: Vector2i = key
+		if cell.y < 2:
+			for j: int in [4, 5]:
+				plan.shelled[Vector3i(cell.x, j, cell.y)] = true
+				plan.taken[Vector3i(cell.x, j, cell.y)] = true
+	plan.lay()
+	var front: Array = []
+	var reach: int = 0
+	for one: Dictionary in plan.made:
+		var cells: Array = one["_cells"]
+		if int(one["y"]) != 3 or not (cells.has(Vector2i(1, 0)) or cells.has(Vector2i(2, 0))):
+			continue
+		front.append("%s %s" % [one["part"], str(cells)])
+		if cells.has(Vector2i(1, 1)) or cells.has(Vector2i(2, 1)):
+			reach += 1
+	var pieces: Array = plan.pieces()
+	_check("the front row's tiles reach back over the core (%s): %d of %d, one piece of %d" % [front, reach,
+		front.size(), pieces.size()], not front.is_empty() and reach == front.size() and pieces.size() == 1)
 
 
 ## A plate of one colour that meets the rest only beside a brick of another,

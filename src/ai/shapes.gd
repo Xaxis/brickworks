@@ -6537,6 +6537,13 @@ class Plan extends RefCounted:
 			for one: Dictionary in _layer(tops, j, Shapes.TOPS, -1):
 				one["_top"] = true
 				made.append(_annotated(one, Shapes.TOPS, 1, false))
+			# A tile under a shell with nothing under it reaches across to one
+			# that has: a tile is held only by what is under it.
+			for one: Dictionary in _hung_tiles(under, j):
+				made.append(_annotated(one, Shapes.TOPS, 1, false))
+				for cell: Vector2i in one["_cells"]:
+					under.erase(cell)
+					covered[Vector3i(cell.x, j, cell.y)] = true
 			# Under a shell, tiles too, but no top's: a top colour is for what
 			# shows from above.
 			for one: Dictionary in _layer(under, j, Shapes.TOPS, -1):
@@ -6551,6 +6558,83 @@ class Plan extends RefCounted:
 		# the stitch and the check meet them in the order they would without.
 		made.append_array(ledged)
 		return made
+
+	## The tiles of the core's plates under a shell ([param under], plate
+	## [param j], cell -> colour) that would hang over nothing, each laid
+	## reaching across to a plate of them that has the core under it, which
+	## holds it: a tile is held only by what is under it, and the turned parts
+	## over it hold nothing. Laid as the rest of [param under] is, a run of
+	## them along the face's edge over air was tiled along the edge, tied to
+	## nothing, and cut off (cut_off): Smithsonian-1's chest, its tiles at
+	## the front of the core's top under a shell's open plates (round
+	## thirty-two). The shortest straight tile of one colour from the plate
+	## to a held one, its mirror's twin with it. Placements; [param under]
+	## is not changed. None on the ground, where nothing under any is.
+	func _hung_tiles(under: Dictionary, j: int) -> Array:
+		var out: Array = []
+		if j == 0 or under.is_empty():
+			return out
+		var held := func(cell: Vector2i) -> bool:
+			return at(cell, j - 1) >= 0 and not shelled.has(Vector3i(cell.x, j - 1, cell.y))
+		var hung: Array = []
+		for key: Variant in under:
+			if not bool(held.call(key)):
+				hung.append(key)
+		if hung.is_empty():
+			return out
+		hung.sort()
+		var free: Dictionary = under.duplicate()
+		var tiles: Dictionary = {}    ## colour -> the tiles made in it
+		for cell: Vector2i in hung:
+			if not free.has(cell):
+				continue
+			var colour: int = int(free[cell])
+			if not tiles.has(colour):
+				tiles[colour] = _made_in(Shapes.TOPS, colour)
+			var found: Dictionary = {}
+			for n: int in range(2, 5):
+				for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var far: Vector2i = cell + step * (n - 1)
+					if not bool(held.call(far)):
+						continue
+					var fits: bool = true
+					for i: int in n:
+						var c: Vector2i = cell + step * i
+						fits = fits and free.has(c) and int(free[c]) == colour
+					if not fits:
+						continue
+					var size := Vector2i(n, 1) if step.x != 0 else Vector2i(1, n)
+					var corner := Vector2i(mini(cell.x, far.x), mini(cell.y, far.y))
+					for entry: Variant in tiles[colour]:
+						var one: Array = entry
+						if int(one[0]) == size.x and int(one[1]) == size.y:
+							found = {"part": one[2], "color": colour, "x": corner.x, "y": j, "z": corner.y,
+								"rot": one[3]}
+							break
+					if not found.is_empty():
+						break
+				if not found.is_empty():
+					break
+			if found.is_empty():
+				continue
+			var laid: Array = [found]
+			if not axis.is_empty():
+				var twin: Dictionary = _reflected(found, Shapes.TOPS)
+				if int(twin["x"]) != int(found["x"]) or int(twin["z"]) != int(found["z"]):
+					laid.append(twin)
+			for one: Dictionary in laid:
+				var cells: Array = _annotated(one.duplicate(), Shapes.TOPS, 1, false)["_cells"]
+				var fits: bool = true
+				var holds: bool = false
+				for c: Vector2i in cells:
+					fits = fits and free.has(c) and int(free[c]) == colour
+					holds = holds or bool(held.call(c))
+				if not fits or not holds:
+					continue
+				for c: Vector2i in cells:
+					free.erase(c)
+				out.append(one)
+		return out
 
 	## The ledges a plate thick under a turned side, each held as a set holds
 	## one: the plate of the core's under the turned parts is a tile, their
