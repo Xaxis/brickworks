@@ -18710,3 +18710,12 @@ msgstr "halte dieses Teil fest"
 
 msgid "No new parts"
 msgstr "Keine neuen Teile"
+
+msgid "Search parts…"
+msgstr "Teile durchsuchen…"
+
+msgid "Search…"
+msgstr "Suchen…"
+
+msgid "Narrow…"
+msgstr "Eingrenzen…"

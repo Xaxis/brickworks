@@ -30,6 +30,17 @@
 ## --shots=DIR. --only=a,b runs those screens. --bar exits non-zero when any
 ## screen has a small, off, tiny or cut count, or a phone's sheet leaves the
 ## model under a fifth of the screen with no way to see it.
+##
+## --turn=390x844,844x390 turns a phone with a screen open, as a person
+## turns it mid-task (phonesizes2): in a window of the larger square
+## (PROBE_SIZE=844x844, Xvfb's screen; the window is laid at the first
+## size), Parts, Share, Comments and the minifigure maker (or --only's) are
+## each opened upright, something typed in their first field and the parts
+## list scrolled, then the window turned to the second size and back. Each
+## of the three is read and pictured (<screen>@<WxH>, the last @...back);
+## each turned reading must have no target off the screen or under 44
+## points, what was typed must still be there, and the parts list must show
+## the part it showed (FAIL lines otherwise).
 extends SceneTree
 
 const AppHeader := preload("res://src/ui/app_header.gd")
@@ -49,6 +60,8 @@ var _bar: bool = false
 var _rows: Array = []
 var _size: Vector2i
 var _failures: int = 0
+## --turn's two sizes, the first the one laid out first.
+var _turn: Array[Vector2i] = []
 
 
 func _initialize() -> void:
@@ -69,8 +82,16 @@ func _run() -> void:
 			_only = arg.trim_prefix("--only=").split(",")
 		elif arg == "--bar":
 			_bar = true
+		elif arg.begins_with("--turn="):
+			for one: String in arg.trim_prefix("--turn=").split(","):
+				_turn.append(Vector2i(int(one.get_slice("x", 0)), int(one.get_slice("x", 1))))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_shots))
 	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
+	# Turned, the window starts at the first size inside Xvfb's larger
+	# screen, as roomfit_probe sizes its window (no window manager).
+	if _turn.size() == 2:
+		root.size = _turn[0]
+		await _frames(4)
 	_size = DisplayServer.window_get_size()
 	var short: float = float(mini(_size.x, _size.y))
 	# As a browser this size lays it out (Phone._wanted, with a finger).
@@ -133,8 +154,177 @@ func _run() -> void:
 	if _world.brick_count() - store.scenery.size() < 3:
 		_shell.run("new")
 		await _frames(10)
-	await _screens()
+	if _turn.size() == 2:
+		await _turns()
+	else:
+		await _screens()
 	_report()
+
+
+## Each of Parts, Share, Comments and the minifigure maker opened at the
+## first size, typed in and scrolled, then the phone turned and turned back
+## with it open (--turn).
+func _turns() -> void:
+	for name: String in ["parts", "share", "comments", "minifig"]:
+		if not _only.is_empty() and not _only.has(name):
+			continue
+		if name != "parts" and _shell.command(name) == null:
+			continue
+		var before: Array = _panels_shown()
+		if name == "parts":
+			_phone.call("_chose", "parts")
+		else:
+			_shell.run(name)
+		await _frames(30)
+		var field: Control = _first_field(name)
+		var typed: String = "turn %s" % name
+		if field is LineEdit:
+			(field as LineEdit).grab_focus()
+			(field as LineEdit).text = typed
+			(field as LineEdit).text_changed.emit(typed)
+		elif field is TextEdit:
+			(field as TextEdit).text = typed
+		else:
+			typed = ""
+		# Then the parts list scrolled by a finger, which lets go of its
+		# hold at the search (PartsBin._input).
+		var bin: PartsBin = _main.get("_bin")
+		var shown_part: String = ""
+		if name == "parts":
+			if field is LineEdit:
+				# Many parts, so the list scrolls.
+				(field as LineEdit).text = "brick"
+				(field as LineEdit).text_changed.emit("brick")
+				typed = "brick"
+			await _frames(60)
+			bin.set("_at_search", false)
+			var scroll: ScrollContainer = bin.get("_scroll")
+			scroll.scroll_vertical = roundi(scroll.get_v_scroll_bar().max_value * 0.3)
+			await _frames(10)
+			shown_part = _part_in_sight(bin)
+		print("  %s opened at %d x %d: typed \"%s\" in %s%s" % [name, _size.x, _size.y, typed,
+			field.name if field != null else "nothing",
+			", the list at %s" % shown_part if name == "parts" else ""])
+		await _turn_read(name, _turn[0], false)
+		await _turn_to(_turn[1])
+		await _turn_read(name, _turn[1], true)
+		_turn_kept(name, field, typed, bin, shown_part)
+		await _turn_to(_turn[0])
+		await _turn_read(name, _turn[0], true, "back")
+		_turn_kept(name, field, typed, bin, shown_part)
+		if field is LineEdit and name == "parts":
+			(field as LineEdit).text = ""
+			(field as LineEdit).text_changed.emit("")
+		await _put_away(name if name != "parts" else "")
+		for control: Control in _panels_shown():
+			if before.has(control):
+				continue
+			if control.has_method("close") and control.get_method_argument_count("close") == 0:
+				control.call("close")
+			else:
+				control.hide()
+		await _frames(10)
+
+
+## The window turned to [param size], laid out as the browser lays a
+## turned phone out: its scale for the new size, Main's sizing held.
+func _turn_to(size: Vector2i) -> void:
+	root.size = size
+	await _frames(2)
+	var main_script: GDScript = _main.get_script()
+	root.content_scale_factor = main_script.sized_factor(float(size.x), float(size.y), true,
+		ShellPrefs.interface_size(), true)
+	_size = size
+	await _frames(40)
+	var bin: PartsBin = _main.get("_bin")
+	print("  turned to %d x %d: %.3f units to the point, the parts bin drawn at %.3f (wants %.3f)" % [
+		size.x, size.y, Phone.per_point(root), bin.zoom, Phone.per_point(root) * 1.12])
+
+
+## One reading of a screen across a turn, pictured; turned, nothing off the
+## screen and nothing under a fingertip.
+func _turn_read(name: String, size: Vector2i, judged: bool, tag: String = "") -> void:
+	var label: String = "%s@%dx%d%s" % [name, size.x, size.y, "_" + tag if not tag.is_empty() else ""]
+	var row: Dictionary = _read(label)
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(ProjectSettings.globalize_path(_shots).path_join(label + ".png"))
+	_rows.append(row)
+	print("  %-24s small %3d  off %3d  tiny %3d  cut %3d  seen %3d%%  %s" % [label, row["small"],
+		row["off"], row["tiny"], row["cut"], row["seen"], str(row["dialogs"])])
+	for kind: String in ["small_of", "off_of", "tiny_of", "cut_of"]:
+		var some: Array = row[kind]
+		if not some.is_empty():
+			print("      %s: %s" % [kind.trim_suffix("_of"), "; ".join(some.slice(0, 8))
+				+ (" and %d more" % (some.size() - 8) if some.size() > 8 else "")])
+	if judged:
+		var bad: int = int(row["small"]) + int(row["off"])
+		print("  %s  %s turned: %d targets off the screen or under 44 points" % [
+			"ok  " if bad == 0 else "FAIL", label, bad])
+		if bad > 0:
+			_failures += 1
+
+
+## What was typed still typed, and the list at the part it showed.
+func _turn_kept(name: String, field: Control, typed: String, bin: PartsBin, shown_part: String) -> void:
+	if not typed.is_empty():
+		var now: String = ""
+		if is_instance_valid(field) and field is LineEdit:
+			now = (field as LineEdit).text
+		elif is_instance_valid(field) and field is TextEdit:
+			now = (field as TextEdit).text
+		var kept: bool = now == typed
+		print("  %s  %s at %d x %d: \"%s\" still typed (\"%s\")" % ["ok  " if kept else "FAIL", name,
+			_size.x, _size.y, typed, now])
+		if not kept:
+			_failures += 1
+	if name == "parts" and not shown_part.is_empty():
+		var now_part: String = _part_in_sight(bin)
+		var kept: bool = now_part == shown_part
+		print("  %s  parts at %d x %d: the list still at %s (%s)" % ["ok  " if kept else "FAIL", _size.x,
+			_size.y, shown_part, now_part])
+		if not kept:
+			_failures += 1
+
+
+## The part of the first tile wholly or partly in sight in the bin's list.
+func _part_in_sight(bin: PartsBin) -> String:
+	var scroll: ScrollContainer = bin.get("_scroll")
+	var grid: Control = bin.get("_grid")
+	var top: float = float(scroll.scroll_vertical) - grid.position.y
+	for cell: Node in grid.get_children():
+		var tile := cell as Control
+		if tile != null and tile.visible and tile.position.y + tile.size.y > top:
+			return str(tile.get_meta("part", tile.name))
+	return ""
+
+
+## The first field a person types in on what [param name] opened: the
+## parts' search, or the first visible LineEdit or TextEdit in the panel or
+## window it showed.
+func _first_field(name: String) -> Control:
+	if name == "parts":
+		return (_main.get("_bin") as PartsBin).get("_search")
+	var holders: Array = _panels_shown()
+	for window: Window in root.get_embedded_subwindows():
+		if window.visible and not Tooltips.is_tooltip(window):
+			holders.append(window)
+	for holder: Node in holders:
+		var found: Control = _field_in(holder)
+		if found != null:
+			return found
+	return null
+
+
+func _field_in(node: Node) -> Control:
+	for child: Node in node.get_children():
+		if (child is LineEdit or child is TextEdit) and (child as Control).is_visible_in_tree() \
+				and (child as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE \
+				and child.get("editable") != false:
+			return child as Control
+		var deeper: Control = _field_in(child)
+		if deeper != null:
+			return deeper
+	return null
 
 
 ## Each screen: opened as a person opens it, read, pictured, put away.
@@ -374,6 +564,20 @@ func _cut_of(control: Control) -> String:
 		var need: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		if need > room + 1.5:
 			return "%s \"%s\" %.0f for %.0f" % [named, text.substr(0, 30), need, room]
+	# An empty field's hint wider than its room: the parts' search said
+	# "Search 28,040 par" on a phone on its side (phonesizes2). What is typed
+	# past the room scrolls, as a field's words do, and is not counted.
+	if control is LineEdit:
+		var field: LineEdit = control
+		text = field.atr(field.placeholder_text) if field.text.is_empty() else ""
+		if text.strip_edges().is_empty() or font == null:
+			return ""
+		room -= field.get_theme_stylebox("normal").get_minimum_size().x
+		if field.right_icon != null:
+			room -= float(field.right_icon.get_width())
+		var need: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		if need > room + 1.5:
+			return "%s hint \"%s\" %.0f for %.0f" % [named, text.substr(0, 30), need, room]
 	return ""
 
 

@@ -269,6 +269,8 @@ func _rebuild() -> void:
 		_share_top()
 		_share_row()
 		return
+	# The parts in sight, in sight again once the bin is in its new sheet.
+	var in_sight: int = bin.first_in_sight()
 	if bin.get_parent() != null:
 		bin.get_parent().remove_child(bin)
 	# Prints and List back at the bin's foot before the head they stand in
@@ -295,6 +297,7 @@ func _rebuild() -> void:
 			_fill_more()
 		_make_room(sheet)
 		sheet.open(str(one[1]))
+	bin.scroll_back(in_sight)
 
 
 ## A phone, not a tablet, wider than it is tall.
@@ -529,6 +532,8 @@ func _build() -> void:
 	# The bin heads itself "Parts", with its own buttons beside.
 	_parts.set_shown_title("")
 	_parts.body.add_child(bin)
+	# Drawn for this layout's points to the unit: a phone turned has others.
+	bin.draw_at(_k)
 	bin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	# On a screen too short for the bin's rows (a phone on its side) its
 	# Prints and List stand here beside Done (PartsBin.short).
@@ -1894,6 +1899,10 @@ class Sheet extends PanelContainer:
 			if phone.side:
 				across = minf(phone.p(PhoneShell.SIDE_PHONE),
 					room.x - rail - phone.p(PhoneShell.MODEL_LEAST))
+				# The parts' panel as wide as the tiles it shows, and no
+				# empty column beside them: the model has the rest.
+				if phone.bin != null and phone.bin.get_parent() == body:
+					across = phone.bin.snug_across(across, get_theme_stylebox("panel").get_minimum_size().x)
 			# The width what it holds is fitted to (LaidOut.ACROSS): the
 			# parts bin's tiles and chips, read from the window, held it 452
 			# of a 768 tablet's width (greenreds2).

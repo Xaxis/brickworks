@@ -798,8 +798,26 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   with few parts still shows them whole, and held there until a finger or
   the wheel moves it (`PartsBin._input`): put back each time the layout
   changes how far the list scrolls (`PartsBin._hold_at_search`, on the scroll
-  bar's `changed`), with the room under the parts made in that layout
-  (`PartsBin._fit_foot`). Put there for three frames instead, a list made
+  bar's `changed`) and each time the page lays its rows out (its
+  `sort_children`: a row over the search taking its height after the bar was
+  told moves the search with no change to the bar; held on the bar alone, a
+  phone on its side opened its first Parts 47 units above its search,
+  phonesizes2), with the room under the parts made in that layout
+  (`PartsBin._fit_foot`). On a phone on its side the Parts sheet is as wide
+  as the tiles it shows and no wider (`PartsBin.snug_across`, from
+  `Sheet._lay`): three across at 844 x 390 with no empty column, the model
+  the rest. The search's hint is the fullest that fits whole
+  (`PartsBin._show_search_hint`: "Search 28,040 parts…", else "Search
+  parts…", else "Search…"; "Narrow…" for the narrowing hints), chosen again
+  as the search is resized. Turned with Parts open, the bin is drawn again
+  at the new points to the unit (`PartsBin.draw_at` from `PhoneShell._build`,
+  `FINGER_ZOOM`; its zoom was set once, so a phone made on its side and
+  turned upright had 29-point targets) and shows the part it showed
+  (`first_in_sight`, `scroll_back`); what was typed stays. Dialogs open
+  across a turn (Share, Comments, the minifigure maker) are sized again for
+  the new points and placed again (`TouchSizing._sized_again`, its `_open`
+  list; they kept the old side's sizes). `sizes_probe --turn=390x844,844x390`
+  (PROBE_SIZE=844x844) checks the turn both ways. Put there for three frames instead, a list made
   while the sheet was put away opened at its head, 52 units off: the first
   Parts on a phone, a shut sheet's list shorter than the last, and upright a
   sheet swiped up to the whole screen (`bin_list_top_probe`, at 844x390 in
@@ -3818,7 +3836,15 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   390x844, 430x932, 507x1080, 844x390, 820x1180 and 1180x820 for the phone
   round's table (bench/results/phonesizes-2026-11-30/FINDINGS.txt). The
   desktop's file dialog Mosaic and Brickify open is put away, the web opening
-  the browser's picker instead.
+  the browser's picker instead. A field's hint or text wider than the field
+  is counted cut. `--turn=AxB,CxD` (phonesizes2; PROBE_SIZE the larger
+  square, e.g. 844x844, so the window can be either) lays the window out at
+  AxB, opens Parts, Share, Comments and the minifigure maker in turn (or
+  `--only=`'s), types in each one's first field, scrolls the parts list,
+  then turns the window to CxD and back with each open: a reading and a
+  picture at each (`<screen>@<WxH>`, `_back` the last), FAIL on a target
+  off the screen or under 44 points after a turn, on typed words lost, or
+  on the parts list showing another part than before the turn.
 - `a phone's chrome gives the model the screen` (`src/main.gd`'s
   `_make_chips`/`_lay_chips`/`chips_state`, `src/ui/challenge_line.gd`'s
   `lines`/`set_lines`, `Phone.fold_words`, `src/ui/phone_shell.gd`'s QUICK,

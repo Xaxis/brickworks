@@ -223,6 +223,18 @@ func _sized_again() -> void:
 	for panel: Node in get_tree().get_nodes_in_group(SIZED):
 		if panel is Control and is_instance_valid(panel):
 			size_tree(panel)
+	# And the dialogs open across it, each sized as it was when it showed,
+	# then placed again at its new size: a phone turned upright with Share
+	# open kept its words and buttons in the units of its side, two thirds
+	# of their points (phonesizes2, turn_probe).
+	for held: Variant in _open.duplicate():
+		if not is_instance_valid(held):
+			_open.erase(held)
+			continue
+		if held is Window:
+			_size_window(held as Window)
+		size_tree(held as Node)
+		_place_later(held as Node)
 
 
 ## One of those made to fit across the room it has, as a dialog is, or

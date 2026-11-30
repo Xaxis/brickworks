@@ -7423,10 +7423,11 @@ func _build_ui() -> void:
 	_bin.thumbnails = _thumbnails
 	_bin.builder = _builder
 	_bin.store = _store
-	# On a phone the bin is the parts sheet's, drawn in points (PhoneShell).
+	# On a phone the bin is the parts sheet's, drawn in points (PhoneShell),
+	# and drawn again when a turn changes them (PartsBin.draw_at).
 	if _phone_wanted():
 		var per_point: float = Phone.per_point(get_viewport())
-		_bin.zoom = per_point * 1.12
+		_bin.zoom = per_point * PartsBin.FINGER_ZOOM
 		_bin.least = per_point * Phone.TARGET
 		_bin.by_finger = true
 	# The eyedropper changes what is held, so the bin and the palette have
