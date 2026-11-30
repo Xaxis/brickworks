@@ -9011,13 +9011,11 @@ func _warm_first_pick() -> void:
 				told = _told_page_at
 		await get_tree().process_frame
 	var mesh: Mesh = null
-	var one: Dictionary = {}
 	for brick: BrickWorld.Brick in _world.bricks():
 		if _library.is_resident(brick.part_id):
 			var part: Lbm.PartMesh = _library.mesh_for(brick.part_id)
 			if part != null and not part.surfaces.is_empty():
 				mesh = part.surfaces[0]
-				one = {brick.id: true}
 				break
 	# Where the camera looks, so in view: not the model's bounds, a walk of
 	# every part (Orthanc's would be this frame's longest work).
@@ -9026,10 +9024,6 @@ func _warm_first_pick() -> void:
 	_builder.warm_ghost(mesh, at)
 	if bool(ShellPrefs.value("joint_marks")):
 		Later.script(&"JointMarks").warm(_builder, at)
-	# And the first tap on a part: its outline's programs (warm_shaders),
-	# unless something is already outlined.
-	if _outline != null and _builder.selection.is_empty():
-		_outline.warm_shaders(one)
 	await RenderingServer.frame_post_draw
 
 

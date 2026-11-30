@@ -221,7 +221,7 @@ many times it has engaged), and `window.brickworksLookAsk = {lighten:
 false}` turns it off. That lets `tools/web/phonespeed_flow.mjs --whole=a`
 time one build both ways at the same moment.
 
-Two more things stood between a touch and its answer, on any device:
+One more thing stood between a touch and its answer, on any device:
 
 - **Telling the page.** `Main._tell_page` writes `brickworksState`,
   `Controls`, `Share`, `Account` and `Claude` through `JavaScriptBridge.eval`
@@ -233,12 +233,16 @@ Two more things stood between a touch and its answer, on any device:
   the finger keeps moving it tells at most every `TELL_MOVING_MS`, as before.
   Frames with no input tell at once, as before, so a check that waits on the
   page state sees the same values a frame later at most.
-- **The first tap's outline.** `SelectionOutline` draws through three targets
-  of its own, and their shaders compiled in the frame that answered the
-  first tap on a part: 580 to 640 ms of WebGL on an iPhone-sized WebKit.
-  `_warm_first_pick` now also draws the outline once, hidden, at 64 x 64,
-  around the first part, while the studio opens (`warm_shaders`), so the
-  first tap finds them compiled.
+
+Not done: the first tap's outline. `SelectionOutline` draws through three
+targets of its own, and their shaders compile in the frame that answers the
+first tap on a part: 580 to 640 ms of WebGL on an iPhone-sized WebKit.
+Drawing it once, hidden, at 64 x 64 as the studio opened cut the
+compiles in that tap's window at 390 (48-56 to 18). But it ran just as the
+page heard the studio was working, which is when a person taps. At 430 and
+on an iPad it landed inside the first tap and made it slower (1.2-1.3 s
+to 2.2-2.3 s, and once 8.6 s). It was taken out
+(bench/results/phonespeed-2026-11-30/FINDINGS.txt, OPEN 3).
 
 ## A person's acts, before and after
 

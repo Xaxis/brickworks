@@ -191,7 +191,10 @@ phonespeed):
 | frame to frame, one-finger turn, the whole look | 1,371 ms | 951 ms |
 | frame to frame, two-finger turn, the whole look | 1,335 ms | 913 ms |
 | frame to frame, a part dragged, the whole look | 1,309 ms | 960 ms |
-| first tap on a part, the look the ladder picks | 2,562 ms | 1,526 ms |
+
+At 430 x 932 and on an iPad at 2x the lighter 3D never engaged. There
+the only change is when the page is told, and the frames' own work and
+frames drawn were no worse.
 
 In software, a tap's own script work is now 12 to 17 ms. Almost all of a
 tap's time is WebGL: the 3D at full DPR, the outline's three window-sized
