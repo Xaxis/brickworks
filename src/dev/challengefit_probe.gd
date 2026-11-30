@@ -196,7 +196,11 @@ func _say(way: String, lang: String) -> void:
 	var today: String = "2026-12-01"
 	match way:
 		"last_day":
-			rules = {"most_parts": 0, "set": null, "tested": false}
+			# No rules, as api/_challenges.js says it: most_parts null. A 0 is
+			# no answer the server gives, and ChallengeRules.rules_in refuses
+			# it, so the line was told no challenge and hid: every last day
+			# went unmeasured and the taps found no line to tap.
+			rules = {"most_parts": null, "set": null, "tested": false}
 			ends = "2026-11-30"
 			today = "2026-11-30"
 		"longest":
@@ -233,6 +237,10 @@ func _measure(what: String, way: String) -> void:
 		% [what, str(_line_made.call("page_state").get("text", "")).replace("\n", " / "),
 		_drawn(strip), face.get_margin(SIDE_LEFT), face.get_margin(SIDE_RIGHT), room, window,
 		JSON.stringify(state)])
+	# A line not shown has no chips to measure, and every check below would
+	# pass on nothing.
+	if not _ok("%s: the line is shown" % what, _line_made.visible):
+		return
 	var off: Array = []
 	var small: Array = []
 	var missed: Array = []
