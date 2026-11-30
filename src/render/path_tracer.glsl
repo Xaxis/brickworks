@@ -718,34 +718,8 @@ const float MOTE_SHARE = 0.3;
 const float MOTE_SMALL = 0.15;
 const float MOTE_LARGE = 0.7;
 const vec3 MOTE_OFFSET = vec3(0.71, 0.37, 0.53);
-// Where a shelf's dust lies (photoreal46). Spread evenly, a speck in the same
-// share of every cell of every part, it read to the judge as "uniform
-// procedural speckle on white bricks" in 0.91 of its verdicts on the light
-// tent, and the tops' soft film as "grime texture". Dust is not even: air
-// leaves it in drifts, a hand or a cloth takes it off where it passes, and
-// each part has stood, been played with and been put away its own way. So it
-// lies in patches DUST_PATCH LDU across, half of every face clear of it and a
-// fifth thick, each part with its own share of it (0.3 to 1.5); and most of
-// it is pale lint and fluff, its dark grit one speck in DUST_GRIT and small,
-// so on a white part it is a faint grey and on a coloured one a pale fleck,
-// as the sets' photographs show it. Returns the patch's weight times the
-// part's share, 0 to 1.5, mean about 0.28; the same everywhere for the same
-// point of the same part.
-const float DUST_PATCH = 24.0;
-const float DUST_GATHER = 2.0;
-const uint DUST_GRIT = 5u;
-
-float dust_lies(vec3 q, uint which) {
-	float share = 0.3 + 1.2 * float(pcg(which * 2246822519u + 1013904223u) & 0xffffu) / 65535.0;
-	float drift = smoothstep(0.5, 0.7, gloss_noise(q / DUST_PATCH + vec3(float(which & 1023u) * 0.37, 2.3, 5.9)));
-	return drift * share;
-}
 
 vec4 mote_at(vec3 q, vec3 ng, uint which, float amount, float sides) {
-	if (amount <= 0.0) {
-		return vec4(0.0);
-	}
-	amount *= DUST_GATHER * dust_lies(q, which);
 	if (amount <= 0.0) {
 		return vec4(0.0);
 	}
@@ -765,8 +739,7 @@ vec4 mote_at(vec3 q, vec3 ng, uint which, float amount, float sides) {
 	uint h2 = pcg(h);
 	uint h3 = pcg(h2);
 	float size = float(h2 & 0xffffu) / 65535.0;
-	bool grit = pcg(h3) % DUST_GRIT == 0u;
-	float radius = MOTE_SMALL + (MOTE_LARGE - MOTE_SMALL) * size * size * size * (grit ? 0.4 : 1.0);
+	float radius = MOTE_SMALL + (MOTE_LARGE - MOTE_SMALL) * size * size * size;
 	vec3 jitter = vec3(float(h2 >> 16u), float(h3 & 0xffffu), float(h3 >> 16u)) / 65535.0;
 	vec3 centre = cell * MOTE_CELL + vec3(radius) + jitter * (MOTE_CELL - 2.0 * radius);
 	vec3 off = q - centre;
@@ -775,7 +748,7 @@ vec4 mote_at(vec3 q, vec3 ng, uint which, float amount, float sides) {
 	if (cover <= 0.0) {
 		return vec4(0.0);
 	}
-	vec3 colour = grit ? vec3(0.07, 0.065, 0.06) : vec3(0.52, 0.5, 0.46);
+	vec3 colour = (pcg(h3) & 1u) == 1u ? vec3(0.52, 0.5, 0.46) : vec3(0.07, 0.065, 0.06);
 	return vec4(colour, 0.9 * cover);
 }
 
@@ -1226,8 +1199,7 @@ Surface surface_of(Instance thing, vec3 at, vec3 local, float textured, uint whi
 			// millimetre across, never a sharp point (a judge called those
 			// fireflies, photoreal1).
 			float film = 0.5 + 0.5 * gloss_noise(at / 6.0 + vec3(own * 17.0, 3.0, 1.0));
-			float mote = smoothstep(0.35, 0.7, gloss_noise(at * 1.3 + vec3(5.0, own * 7.0, 2.0)))
-				* dust_lies(at, which);
+			float mote = smoothstep(0.35, 0.7, gloss_noise(at * 1.3 + vec3(5.0, own * 7.0, 2.0)));
 			float cover = clamp(dust * (0.25 * film + 0.8 * mote), 0.0, 0.8);
 			body = mix(body, vec3(0.5, 0.48, 0.45), cover);
 			s.coat *= 1.0 - cover;
