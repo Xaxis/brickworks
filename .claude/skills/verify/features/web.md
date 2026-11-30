@@ -3413,8 +3413,11 @@ plan with Claude as the client.
   `talkIn`, `liven`, `turn`, `tryHere`; `web/index.html` `#stream`;
   docs/HOME.md, docs/SOCIAL.md section 11): one stream of posts, each
   `article.post.<kind>` (build, talk, challenge, try, people, photo) in the
-  order `compose` takes (the week's pick, Top and New in turn, the
-  challenge third, a Talk thread fifth, Try it here sixth), the first six
+  order `compose` takes (For you: builders' own newest first, `realBuild`,
+  never the house's account, `LEAD` of them, then the week's pick, the
+  rest of theirs, then Top and New in turn, the house's seeds among
+  them; the challenge third, a Talk thread fifth, Try it here sixth; Talk's
+  posts never a month's challenge thread `folds` would fold), the first six
   written into the page at the deploy (`data-stream="served"`), the rest
   asked once the page is idle and put in under them, Show more for the
   next page. A served post is told its counts in place (`freshen`), never
@@ -3551,7 +3554,8 @@ plan with Claude as the client.
   which kinds and whether each answer was live or kept. Never fails a
   deploy for an answer it could not read. `tests/test_home_shelf.py`
   (minitest) drives `decide` and `filled`: nothing read (the skeletons
-  stay), today's answers (the pick first, the challenge third, the
+  stay), today's answers (the newest builder's own build first, the pick
+  heading the house's seeds, the challenge third, the
   studio's verbs and crawlable links on every build, one eager picture,
   every id once), Talk once applied (a thread with its latest reply), words
   typed to break the page (escaped; a thread's address from the answer
