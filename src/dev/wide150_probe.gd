@@ -2,7 +2,8 @@
 ## German, French and Spanish, at 100% and 150% text (wide150, from
 ## wingreview3's F3 and F5). In each language at each size, through a part in
 ## hand, puts and undos on the ground and inside a sub-assembly, the step bar
-## and the side panels open:
+## (the author's, and the follower's with Edit steps off: wide366) and the
+## side panels open:
 ## - the window's column is never wider than the window, in any frame;
 ## - every control shown lies inside the window (what a scroller clips is
 ##   not shown);
@@ -227,6 +228,23 @@ func _one(lang: String, size: float, layout: String, window_px: Vector2i) -> voi
 	await _frames(40)
 	await _fits()
 	await _shot(stem + "_steps")
+	# The follower's bar, Edit steps off: Back, the step, Next, the step's
+	# parts and Done on a line of their own (follower), in these words at this
+	# size (wide366). On again after, as the person's own model keeps it.
+	var bar: StepsBar = _main.get("_steps")
+	var edit: Button = bar.controls_by_name().get("steps_edit") as Button
+	if not _phone or Phone.wide():
+		_check("%s: Edit steps on the step bar" % _config, edit != null and edit.is_visible_in_tree())
+	if edit != null:
+		_doing = "the follower's step bar"
+		edit.button_pressed = false
+		await _frames(40)
+		_check("%s: the follower's bar shown (%s)" % [_config, bar.bar_state()["bar"]],
+			bar.bar_state()["bar"] == "follower")
+		await _fits()
+		await _shot(stem + "_follower")
+		edit.button_pressed = true
+		await _frames(20)
 	await _shell.run("timeline")
 	await _frames(20)
 

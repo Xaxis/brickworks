@@ -73,6 +73,28 @@
    "features": ["ui:every part and every colour in simple"]
   },
   {
+   "id": "simple-like-phone",
+   "source": "app",
+   "window": "390x844",
+   "phone": true,
+   "setup": [
+    {"frames": 60},
+    {"key": "Escape", "after": 20},
+    {"open": "res://tests/fixtures/docs/simple_house.ldr"},
+    {"run": "floor_16"},
+    {"frames": 20},
+    {"call": "use_controls", "args": ["simple"]},
+    {"frames": 40},
+    {"select": {"part": "3001", "colour": 4, "nth": 0}},
+    {"call": "_simple.like_selected"},
+    {"frames": 600}
+   ],
+   "crop": "window",
+   "alt": "More like this open over a phone's Simple, for the house's red 2 x 4 brick: the 2 x 4 lit first, then the 2 x 3, 2 x 2, 1 x 4, 2 x 6 and 2 x 8 bricks nearest it in size, each pictured in its red, with the line saying to tap one to swap it in.",
+   "caption": "Hold a part and let go: More like this, its family first.",
+   "features": ["ui:more like this and the stack in simple"]
+  },
+  {
    "id": "simple-colours-desktop",
    "source": "app",
    "window": "1280x800",

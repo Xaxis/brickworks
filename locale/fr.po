@@ -3009,6 +3009,9 @@ msgstr "%d pièces remplacées par %s"
 msgid "%d had no room for it"
 msgstr "pas de place pour %d"
 
+msgid "%d would leave a part held by nothing"
+msgstr "%d laisseraient une pièce tenue par rien"
+
 msgid "select what to mirror first"
 msgstr "sélectionnez d'abord ce qu'il faut mettre en miroir"
 
@@ -18596,6 +18599,44 @@ msgstr "Non déplacé : %1$s sortirait avec la section où il va, là où se tro
 
 msgid "Not moved: %s would go out with the section it goes into, and has no room there: put that section back first, then move it in"
 msgstr "Non déplacé : %s sortirait avec la section où il va, et n'y a pas de place : remettez d'abord cette section en place, puis déplacez-le dedans"
+msgid "More like this"
+msgstr "Pièces semblables"
+
+msgid "Tap one to swap it in"
+msgstr "Touche-en une pour l'échanger"
+
+msgid "%d found: tap one to swap it in"
+msgstr "%d trouvées : touche-en une pour l'échanger"
+
+msgid "Getting %s…"
+msgstr "Chargement de %s…"
+
+msgid "Swapped for %s"
+msgstr "Échangée contre %s"
+
+msgid "No room for %s there"
+msgstr "Pas de place ici pour %s"
+
+msgid "%s would stand off the plate there"
+msgstr "%s serait hors de la plaque ici"
+
+msgid "%s would stand on nothing there"
+msgstr "%s ne reposerait sur rien ici"
+
+msgid "A part held by it would be left in the air"
+msgstr "Une pièce qu'il tient resterait dans le vide"
+
+msgid "Let go for more like it · drag to lift the stack"
+msgstr "Lâche pour des pièces semblables · glisse pour soulever la pile"
+
+msgid "Let go for more like it · drag to move it"
+msgstr "Lâche pour des pièces semblables · glisse pour la déplacer"
+
+msgid "A part on it is one Simple leaves as it is: Full moves them"
+msgstr "Une pièce posée dessus est de celles que Simple laisse telles quelles : Complet les déplace"
+
+msgid "Let go for more like it"
+msgstr "Lâche pour des pièces semblables"
 
 msgid "Edit steps"
 msgstr "Modifier les étapes"

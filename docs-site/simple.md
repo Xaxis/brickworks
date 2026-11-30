@@ -1,5 +1,5 @@
 ---
-ai: Simple is a second set of controls for the same studio, picked in the header (Simple | Full) and remembered on the device: a tray of common parts in five groups and 12 colours, each row ending in More, which opens every part of that kind (or every colour) in the library to find by size, name or number; what is taken joins its row, kept on the device. One finger builds and two move the view. The model, its undo and its file are the same in both; Simple leaves sub-assemblies, locked parts, tilted parts and bendy parts as they are, and refuses a part nothing under which takes a stud. An assistant edits the model the same way in either.
+ai: Simple is a second set of controls for the same studio, picked in the header (Simple | Full) and remembered on the device: a tray of common parts in five groups and 12 colours, each row ending in More, which opens every part of that kind (or every colour) in the library to find by size, name or number; what is taken joins its row, kept on the device. A finger (or the mouse) held still on a placed part lifts it and what stands on it a little: let go there and More like this opens, the part lit and its family beside it, and a tap swaps it in place on its studs (or says why it does not fit); drag instead and the whole stack moves and stays selected, so Copy copies the stack. One finger builds and two move the view. The model, its undo and its file are the same in both; Simple leaves sub-assemblies, locked parts, tilted parts and bendy parts as they are, and refuses a part nothing under which takes a stud. An assistant edits the model the same way in either.
 rules:
   - Simple and Full edit the same model: switching keeps every part, the undo steps and the save.
   - In Simple a new model starts on a 16 x 16 plate.
@@ -11,9 +11,12 @@ rules:
   - A part put down in Simple while Full's timeline was on a step goes into that step, as one put down in Full would, so Full comes back on the step showing it.
   - Each tray row ends in More, which opens every part of that kind in the library, most used first; the colours end in More, which opens every colour by name. A part or colour taken from them comes first in its row from then on, kept on that device.
   - Simple shows a part nothing under which takes a stud (a minifigure's torso, a Technic pin) in its More, dimmed, and refuses it with the reason; Full places it.
+  - A hold on a placed part in Simple, let go without moving, opens More like this: that part first and lit, then its family (the same brick in other lengths and widths, the same slope at other angles), then the rest of its kind.
+  - A tap in More like this swaps the placed part for the one tapped where it stands, on its studs, in its colour, as one Undo; where it would not fit (no room, nothing under it, off the plate, or a part it holds left in the air: one on it, one clipped under it, a sticker on its face) nothing changes and the sheet says why.
+  - A hold on a placed part then a drag lifts it with every part held up only through it, lays them on the studs together as one Undo, and leaves them all selected, so Copy copies the stack; a part Simple leaves as it is standing on it stops the lift, with the reason.
 title: Simple mode
 nav: Simple mode
-description: Build with big bricks and your fingers: a tray of common parts and colours with every other part and colour one More away, drag to build, tap to select, and Full one tap away.
+description: Build with big bricks and your fingers: a tray of common parts and colours with every other part and colour one More away, drag to build, tap to select, hold a part for more like it, and Full one tap away.
 ---
 
 Simple is Brickworks with fewer, bigger controls: a tray of common parts along the foot, one finger to build and two to look round. It is the same studio and the same model, so you can start in Simple and finish in Full, or the other way round.
@@ -68,15 +71,27 @@ A new model in Simple starts on a 16 x 16 plate that fills the view. Parts go on
 
 Tap a part on the model to select it. **Turn**, **Copy** and **Delete** come up on the right.
 
-- **Drag** a part to move it. Whatever rests on it comes too, and it snaps to the studs where you let go. Let go off the plate and it goes back where it was. The part you dragged is the one selected after.
+- **Drag** a part to move it. Whatever rests on it comes too, and it snaps to the studs where you let go. Let go off the plate and it goes back where it was. The part you dragged is the one selected after (hold it first to keep the whole stack selected: see [below](#hold)).
 - **Turn** turns it a quarter where it stands. Tapping it twice does the same.
 - **Copy** puts a copy beside it, selected, for you to drag where it goes.
 - **Delete** takes it off. Or drag it onto the red bin that shows while you move a part.
 - Tap a colour to paint the selected part.
 
-Holding a finger still on a part does nothing, so a resting thumb never deletes anything.
-
 ![A little red, yellow and blue house with a white roof on a 16 by 16 baseplate in Simple on a phone, one roof slope selected, Save and Share at the top left, and the round Turn, Copy and Delete buttons up on the right over the tray.](/docs/img/simple-selected.webp "A tap on a part selects it: Turn, Copy and Delete come up beside it.")
+
+## Hold a part: more like it, or the whole stack {#hold}
+
+Hold your finger still on a part for a moment (with a mouse, hold the button down). The part and everything standing on it lift a little and light up, and the line over the tray says what comes next. Holding never changes anything by itself.
+
+- **Let go** where you are, and **More like this** opens over the model: the part you held comes first, lit, then its family, the same brick in other lengths and widths or the same slope at other angles, nearest first, then every other part of its kind. **Tap** one and it takes the place of the part you held, on the same studs and in the same colour; **Undo** puts the old one back. If the new part does not fit there, nothing changes and the sheet says why: there is no room (what is in the way flashes red), it would stand on nothing, it would hang off the plate, or a part the old one held would be left in the air (one standing on it, one clipped under its end, a sticker on its face; what would be left flashes).
+- **Drag** instead, and the part comes with everything standing on it, as your hand would lift it: a part also held up by something else stays where it is. Let go and the stack snaps to the studs where you aimed, as one step to undo, and all of it stays selected, so **Copy** copies the whole stack and a colour paints it all.
+- A part Simple leaves as it is (one on its side from Full, in a sub-assembly or locked) is never carried: if one stands on the part you hold, Simple says so and moves nothing. Switch to **Full** to move them.
+
+![More like this open over a phone's Simple, for the house's red 2 x 4 brick: the 2 x 4 lit first, then the 2 x 3, 2 x 2, 1 x 4, 2 x 6 and 2 x 8 bricks nearest it in size, each pictured in its red, with the line saying to tap one to swap it in.](/docs/img/simple-like-phone.webp "Hold a part and let go: More like this, its family first.")
+
+<!-- covers
+ui:more like this and the stack in simple
+-->
 
 ## Undo, redo and the view {#view}
 

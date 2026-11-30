@@ -1752,6 +1752,15 @@ const EDGE_BRICKS: Array = ["30505", "6564", "6565", "41767", "41768", "2462"]
 ## its seams bridged, under brickify_probe's bar (round twenty-nine).
 const STAND_INS: Dictionary = {"2462": "30505"}
 
+## The part a ledge a plate thick under a turned side is laid in, where it
+## runs back under the core (Plan._plan_ledges): a 2 x 2 plate with its two
+## studs on one edge, smooth under the turned parts and studded under the
+## core behind, which holds it. As a tile there, as the core lays one under
+## a turned side, it was held by nothing over air or on the ground, and taken
+## out: the armadillo's foot, the figure's bottom row, Smithsonian-1's belly
+## (round thirty).
+const LEDGE_PART := "33909"
+
 ## How much of a stud each part and the shape cover, as 16 bits: a 4 x 4
 ## grid in the stud, bit v * 4 + u.
 const FULL := 0xFFFF
@@ -2077,6 +2086,14 @@ class Plan extends RefCounted:
 	## The colour of a core part none of which shows: the model's main colour.
 	var core_colour: int = -1
 	var _made_in_colour: Dictionary = {}
+	## The ledges [method lay] holds with [constant Shapes.LEDGE_PART], by
+	## plate (_plan_ledges): j -> [placement]. And the plates they take,
+	## Vector3i(x, j, z) -> true, which no course of bricks is laid over.
+	var _ledges: Dictionary = {}
+	var _ledge_plates: Dictionary = {}
+	## The ledge part's studs at each quarter turn, cells from its corner,
+	## read off its mesh once a plan needs them: [] where it has none.
+	var _ledge_studs: Array = []
 
 	func _init(given: Dictionary, height: int, tiles: bool, parts: PartLibrary) -> void:
 		columns = given
@@ -6410,6 +6427,8 @@ class Plan extends RefCounted:
 			one["_round"] = true
 		made.append_array(round_made)
 		made.append_array(anchors)
+		_plan_ledges(covered)
+		var ledged: Array = []
 		for j: int in tall:
 			if stop.is_valid() and bool(stop.call()):
 				break
@@ -6418,6 +6437,11 @@ class Plan extends RefCounted:
 				var bricks: Dictionary = {}
 				for key: Variant in full(k):
 					var cell: Vector2i = key
+					# Nor over a plate a ledge's part takes: it is laid in plates.
+					if not _ledge_plates.is_empty() and (_ledge_plates.has(Vector3i(cell.x, j, cell.y))
+							or _ledge_plates.has(Vector3i(cell.x, j + 1, cell.y))
+							or _ledge_plates.has(Vector3i(cell.x, j + 2, cell.y))):
+						continue
 					# A course with nothing under it and nothing studded over it
 					# is a bridge, and bricks side by side in one course join
 					# only through what is over and under them. A car's body
@@ -6487,6 +6511,20 @@ class Plan extends RefCounted:
 					under[cell] = at(cell, j)
 				else:
 					plates[cell] = at(cell, j)
+			# A ledge under a turned side held by the part that runs back under
+			# the core, where its plates are still the ledge's and the core's.
+			for one: Dictionary in _ledges.get(j, []):
+				var free: bool = true
+				for cell: Vector2i in one["_cells"]:
+					free = free and (under.has(cell) if not (one["_studs"] as Array).has(cell) \
+						else plates.has(cell))
+				if not free:
+					continue
+				ledged.append(one)
+				for cell: Vector2i in one["_cells"]:
+					under.erase(cell)
+					plates.erase(cell)
+					covered[Vector3i(cell.x, j, cell.y)] = true
 			for one: Dictionary in _wedged_off(plates, j):
 				made.append(one)
 			if pairs_rows and j == 0 and not held.is_empty():
@@ -6509,7 +6547,216 @@ class Plan extends RefCounted:
 				covered[Vector3i((key as Vector2i).x, j, (key as Vector2i).y)] = true
 			for key: Variant in under:
 				covered[Vector3i((key as Vector2i).x, j, (key as Vector2i).y)] = true
+		# After the rest, so every other part keeps its place in the list, and
+		# the stitch and the check meet them in the order they would without.
+		made.append_array(ledged)
 		return made
+
+	## The ledges a plate thick under a turned side, each held as a set holds
+	## one: the plate of the core's under the turned parts is a tile, their
+	## edges standing on it, and a tile is held only by what is under it. On
+	## the ground or over air nothing is, so it was taken out after the lay
+	## (cut_off), the face open where the ledge was: the armadillo's foot, the
+	## figure's bottom row, Smithsonian-1's belly (round thirty). The cube
+	## could neither turn over the ledge nor stand on it for free. So the
+	## ledge runs back under the core in one part, [constant Shapes.LEDGE_PART],
+	## smooth under the turned parts and studded under the core behind them,
+	## whose plate over its studs holds it: two plates of the ledge under a
+	## shell, side by side, and two of the core beside them that the core lays
+	## studs up (body), one at least with the core over it, in one colour
+	## where any of them shows, and the part made in it. The first that fits
+	## for each such plate, in the order of the plates. Filled in [member
+	## _ledges] and [member _ledge_plates] for [method lay]; nothing where no
+	## shell has a ledge under it held by nothing, so a model without one is
+	## laid as before.
+	func _plan_ledges(covered: Dictionary) -> void:
+		_ledges = {}
+		_ledge_plates = {}
+		if shelled.is_empty():
+			return
+		# The core's plates under a turned side, and of those the runs (side by
+		# side, one plate) with no plate of the core under any of them: the
+		# tiles laid there are held by nothing. Where one plate of a run has
+		# the core under it, the tile across it is held, as the Bell X-1's
+		# keel's were, and a ledge there only lays the core anew about it.
+		var under_turned: Dictionary = {}
+		for key: Variant in shelled:
+			var over: Vector3i = key
+			var p := Vector3i(over.x, over.y - 1, over.z)
+			if p.y >= 0 and at(Vector2i(p.x, p.z), p.y) >= 0 and not shelled.has(p):
+				under_turned[p] = true
+		var asked: Array = []
+		var seen: Dictionary = {}
+		for key: Variant in under_turned:
+			if seen.has(key):
+				continue
+			var run: Array = []
+			var held: bool = false
+			var open: Array = [key]
+			while not open.is_empty():
+				var p: Vector3i = open.pop_back()
+				if seen.has(p) or not under_turned.has(p):
+					continue
+				seen[p] = true
+				run.append(p)
+				var below := Vector3i(p.x, p.y - 1, p.z)
+				held = held or p.y > 0 and at(Vector2i(p.x, p.z), p.y - 1) >= 0 and not shelled.has(below)
+				for step: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+					open.append(p + step)
+			if not held:
+				asked.append_array(run)
+		if asked.is_empty():
+			return
+		var turns: Array = _ledge_turns()
+		if turns.is_empty():
+			return
+		asked.sort()
+		var free := func(p: Vector3i) -> bool:
+			return not covered.has(p) and not taken.has(p) and not _ledge_plates.has(p) \
+				and not Shapes.is_glass(library, at(Vector2i(p.x, p.z), p.y))
+		for start: Vector3i in asked:
+			if _ledge_plates.has(start):
+				continue
+			var j: int = start.y
+			var here := Vector2i(start.x, start.z)
+			var found: Dictionary = {}
+			# First where it leaves no plate of the core beside it alone; where
+			# none does, where it fits at all (the armadillo's foot).
+			for strict: bool in [true, false]:
+				for rot: int in turns.size():
+					var studs: Array = turns[rot]
+					if studs.is_empty():
+						continue
+					for corner_at: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+						if studs.has(corner_at):
+							continue
+						var corner: Vector2i = here - corner_at
+						found = _ledge_at(corner, j, rot, studs, free, strict)
+						if not found.is_empty():
+							break
+					if not found.is_empty():
+						break
+				if not found.is_empty():
+					break
+			if found.is_empty():
+				continue
+			if not _ledges.has(j):
+				_ledges[j] = []
+			(_ledges[j] as Array).append(found)
+			for cell: Vector2i in found["_cells"]:
+				_ledge_plates[Vector3i(cell.x, j, cell.y)] = true
+
+	## [constant Shapes.LEDGE_PART] at [param corner], plate [param j], turned
+	## [param rot] (its studs [param studs], cells from the corner), as
+	## [method _plan_ledges] asks: a placement, or {} where it does not fit
+	## (with [param strict], nor where it leaves a plate beside it alone).
+	func _ledge_at(corner: Vector2i, j: int, rot: int, studs: Array, free: Callable,
+			strict: bool = true) -> Dictionary:
+		var cells: Array[Vector2i] = []
+		var studded: Array[Vector2i] = []
+		var colour: int = -1
+		var held: bool = false
+		for dx: int in 2:
+			for dz: int in 2:
+				var cell: Vector2i = corner + Vector2i(dx, dz)
+				var p := Vector3i(cell.x, j, cell.y)
+				if at(cell, j) < 0 or not bool(free.call(p)):
+					return {}
+				cells.append(cell)
+				if studs.has(Vector2i(dx, dz)):
+					if not body(cell, j):
+						return {}
+					studded.append(cell)
+					var over := Vector3i(cell.x, j + 1, cell.y)
+					held = held or (at(cell, j + 1) >= 0 and not shelled.has(over))
+				elif not under_shell(cell, j):
+					return {}
+		if not held:
+			return {}
+		# One colour where it shows: the ledge's plates always do, the core's
+		# behind them only at the model's face.
+		for cell: Vector2i in cells:
+			if studded.has(cell) and not shows(cell, j):
+				continue
+			if colour < 0:
+				colour = at(cell, j)
+			elif at(cell, j) != colour:
+				return {}
+		if colour < 0 or not _made(Shapes.LEDGE_PART, colour):
+			return {}
+		# Nor where it leaves plates of the core beside it alone, held by
+		# nothing: a plate the core laid across the ledge's cells and one more
+		# held that one too, and alone it was taken out. Spot's flank (x 8,
+		# plate 111): a 1 x 3 under an anchor gave two cells to the ledge and
+		# the third, with its tile, came away.
+		for cell: Vector2i in cells if strict else []:
+			for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if not _held_beside(cell + step, j, cells, free):
+					return {}
+		return {"part": Shapes.LEDGE_PART, "color": colour, "x": corner.x, "y": j, "z": corner.y,
+			"rot": rot, "_cells": cells, "_h": 1, "_studs": studded, "_base": cells, "_ledge": true}
+
+	## Whether the core's plates at plate [param j] reached from [param from]
+	## without crossing [param cells] (a ledge's) are held once the ledge
+	## takes those: by the core under one of them, or a part the core lays
+	## studs up or a surface part over one, or by running on past a few cells (then counted
+	## held, as the core goes on). True where [param from] is no plate the core
+	## lays (out of the model, taken, or another ledge's).
+	func _held_beside(from: Vector2i, j: int, cells: Array[Vector2i], free: Callable) -> bool:
+		var open: Array[Vector2i] = [from]
+		var seen: Dictionary = {}
+		while not open.is_empty():
+			var cell: Vector2i = open.pop_back()
+			if seen.has(cell) or cells.has(cell) or at(cell, j) < 0 \
+					or not bool(free.call(Vector3i(cell.x, j, cell.y))):
+				continue
+			seen[cell] = true
+			if seen.size() > 6:
+				return true
+			if j > 0 and at(cell, j - 1) >= 0 and not shelled.has(Vector3i(cell.x, j - 1, cell.y)):
+				return true
+			# Over it, the core studs up, or a surface part (a slope grips what
+			# it stands on); not a tile of the core's own top, held only by it.
+			var over := Vector3i(cell.x, j + 1, cell.y)
+			if not shelled.has(over) and (body(cell, j + 1)
+					or taken.has(over) and at(cell, j + 1) >= 0):
+				return true
+			for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				open.append(cell + step)
+		return seen.is_empty()
+
+	## [constant Shapes.LEDGE_PART]'s studs at each quarter turn, the cells
+	## from its corner they stand on, read off its mesh as a side-stud brick's
+	## turn is (_anchor_turn); [] where its mesh is not to hand.
+	func _ledge_turns() -> Array:
+		if not _ledge_studs.is_empty() or library == null:
+			return _ledge_studs
+		var mesh: Lbm.PartMesh = library.mesh_for(Shapes.LEDGE_PART)
+		if mesh == null:
+			return []
+		var cover: AABB = Rounds._cover(library, Shapes.LEDGE_PART)
+		var out: Array = []
+		for rot: int in 4:
+			var basis: Basis = BrickLattice.basis_for("up", rot)
+			var low: Vector3 = Rounds._low(basis, cover)
+			var cells: Array = []
+			for connector: Lbm.Connector in mesh.connectors:
+				if connector.kind != "stud" or connector.gender != "male" \
+						or (basis * connector.axis).y < 0.9:
+					continue
+				var p: Vector3 = basis * connector.position - low
+				var cell := Vector2i(floori(p.x / 20.0), floori(p.z / 20.0))
+				if cell.x < 0 or cell.y < 0 or cell.x > 1 or cell.y > 1:
+					return []
+				if not cells.has(cell):
+					cells.append(cell)
+			# Two studs on one edge, or it is not the part this is for.
+			if cells.size() != 2 or (cells[0] as Vector2i).x != (cells[1] as Vector2i).x \
+					and (cells[0] as Vector2i).y != (cells[1] as Vector2i).y:
+				return []
+			out.append(cells)
+		_ledge_studs = out
+		return out
 
 	## A core part with the studs it covers, how tall it is, and which of
 	## them carry studs on top ([param studded]: plates and bricks do, tiles
