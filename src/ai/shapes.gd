@@ -3256,6 +3256,7 @@ class Plan extends RefCounted:
 		var first: Dictionary = cubes
 		var out: Array = []
 		var kept_list: Array = []
+		_open_kept = {}
 		var cuts: Array = [[0, cubes]] + cube_phases
 		# The colour budget first, then the cubes the model's colours plan
 		# (_colour_planned), then every cut as before, where those leave the
@@ -3911,6 +3912,7 @@ class Plan extends RefCounted:
 			var facing := Vector2i(group.x, group.y)
 			var list: Array = groups[key]
 			var shell: Dictionary = {}
+			var left_open: Dictionary = {}
 			for _round: int in CUBE_ROUNDS:
 				shell = _cube_shell(facing, list)
 				if shell.is_empty():
@@ -3929,7 +3931,8 @@ class Plan extends RefCounted:
 				var seen_back: Dictionary = returned.duplicate()
 				for plate: Variant in _unheld_back(shell, returned):
 					seen_back.erase(plate)
-				var holed: Dictionary = _holed_cubes(shell, shell.get("seen_at", covered), seen_back)
+				left_open = _open_plates(shell, shell.get("seen_at", covered), seen_back)
+				var holed: Dictionary = _holed_cubes(left_open, facing)
 				var kept: Array = []
 				for c: Vector3i in shell["cubes"]:
 					var n: Vector3i = count.get(c, Vector3i.ZERO)
@@ -3952,6 +3955,9 @@ class Plan extends RefCounted:
 				shell["tried"] = true
 				_give_back(shell)
 				out.append(shell)
+				if not _open_kept.has(facing):
+					_open_kept[facing] = {}
+				(_open_kept[facing] as Dictionary).merge(left_open)
 			else:
 				_why_not["unheld"] = int(_why_not.get("unheld", 0)) + list.size()
 				for c: Vector3i in list:
@@ -3968,15 +3974,17 @@ class Plan extends RefCounted:
 	## flank a plate high and six studs long (its top row ended half a plate
 	## into the flank's top plate), a figure's bottom row, eight models with
 	## holes pre261 did not have. Plates inside, which no one sees, are as
-	## before.
-	func _holed_cubes(shell: Dictionary, covered: Dictionary, returned: Dictionary) -> Dictionary:
-		var open: Dictionary = {}
-		for plate: Variant in shell["cells"]:
-			var p: Vector3i = plate
-			if not covered.has(p) and not returned.has(p) and shows(Vector2i(p.x, p.z), p.y):
-				open[p] = true
+	## before. [param open] is the shell's open plates (_open_plates); a hole
+	## runs on through the open plates of the shells kept before it that face
+	## the same way ([member _open_kept]), as one looking at that face sees
+	## it whatever shell each plate is: Bob's stepped side at 48 studs had
+	## two open in one shell and three in the next a stud along and a plate
+	## down, each under the piece, and a hole of five (round thirty-three).
+	## Only this shell's cubes are refused for it.
+	func _holed_cubes(open: Dictionary, facing: Vector2i) -> Dictionary:
 		var out: Dictionary = {}
-		if open.size() < HOLE_PIECE:
+		var kept: Dictionary = _open_kept.get(facing, {})
+		if open.is_empty() or open.size() < HOLE_PIECE and kept.is_empty():
 			return out
 		var seen: Dictionary = {}
 		for start: Variant in open:
@@ -3992,15 +4000,31 @@ class Plan extends RefCounted:
 					for dy: int in [-1, 0, 1]:
 						for dz: int in [-1, 0, 1]:
 							var q := p + Vector3i(dx, dy, dz)
-							if open.has(q) and not seen.has(q):
+							if (open.has(q) or kept.has(q)) and not seen.has(q):
 								seen[q] = true
 								piece.append(q)
 			if piece.size() < HOLE_PIECE:
 				continue
 			for q: Vector3i in piece:
-				out[Vector3i(floori((q.x - _shift.x) / float(CUBE_STUDS)),
-					floori((q.y - _phase) / float(CUBE_PLATES)), floori((q.z - _shift.y) / float(CUBE_STUDS)))] = true
+				if open.has(q):
+					out[Vector3i(floori((q.x - _shift.x) / float(CUBE_STUDS)),
+						floori((q.y - _phase) / float(CUBE_PLATES)), floori((q.z - _shift.y) / float(CUBE_STUDS)))] = true
 		return out
+
+	## The plates of [param shell]'s face it took from the core that none of its
+	## parts covers as one sees it ([param covered], lay_shell's "seen_at") and
+	## the core does not lay again ([param returned]), where they show.
+	func _open_plates(shell: Dictionary, covered: Dictionary, returned: Dictionary) -> Dictionary:
+		var open: Dictionary = {}
+		for plate: Variant in shell["cells"]:
+			var p: Vector3i = plate
+			if not covered.has(p) and not returned.has(p) and shows(Vector2i(p.x, p.z), p.y):
+				open[p] = true
+		return open
+
+	## The open plates (_open_plates) of every cube's shell kept so far in this
+	## lay, by the way it faces, for the next shell's holes (_holed_cubes).
+	var _open_kept: Dictionary = {}    ## Vector2i facing -> {Vector3i plate: true}
 
 	## Plates of a shell's face left open together that refuse the cubes they
 	## are in (_holed_cubes): the bench's outline counts a hole of four.
