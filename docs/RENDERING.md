@@ -4356,6 +4356,72 @@ pre261's: no bench shot stands on a person's stage.
 **Next:** the noise in a table's shadow, now lit only by the room; and 6657 under daylight on
 paper and leather, whose photographed place's own key still leads.
 
+## 5au. A table's white balance read off the light on the model (photoreal45, GO)
+
+Round 44's tables read white plastic cream or beige (the lead's look at its sheets: 6660's cab,
+the wheel hubs, the minifig's torso), where pre261's read grey-white. Branch `photoreal45` from
+round 44 (`a5a82914b`, not yet in pre261 when it began): the grey card `a05f77e81`, counted by
+size `51c4654de`, the rule `13abe82d6`.
+
+**Measured** (Oklab, white and light grey parts masked by a marker render of each set, the
+lightest 30% of a part colour's pixels its lit faces, draws 21, 22, 31 and 32,
+`measure_g2.txt`). The photographs' white lit faces: chroma C 0.013 (6660), 0.038 (6532), 0.045
+(6657). pre261's tables 0.033-0.047; round 44's 0.051-0.061, its middle band 0.051-0.097 (wood
+the most), hue 83-96, cream. At the same lightness as pre261's, so it is a cast, not exposure.
+The balance was read off the white card on the floor round the model, lit by the white key from
+behind; the faces the camera sees are lit by the warm room and the table.
+
+**The build** (`StudioRender._meter_card`, `_model_colour`, path_tracer.glsl `look.w` -2): a
+photographer sets a custom balance on a grey card held where the subject stands. On a table
+keyed from behind (`_keyed_table`, where `_light_turn` turns the key behind the model) the second
+metering round draws every part grey at its own lightness, clear parts grey, the stage its own
+colour where its light reaches the model, and the balance is the model's colour. The exposure is
+still the white card's. Two ways to read that colour were drawn: summing the pixels' light
+(`a05f77e81`) let the key-lit faces outweigh the rest and hardly moved white (0.049-0.057); each
+pixel's colour over its own luminance, averaged, counts every face the camera sees by its size,
+as a card facing the camera reads (`51c4654de`, 0.038-0.047). Weighting by lightness fell
+between. Pixels darker than a twentieth of the mean are left out (grain at 48 samples).
+
+**Where the card and the model share a light it is not used.** Read off the model on every lit
+stage, the tent on paper lost 6532 -0.245 (-0.340..-0.146, A/A +0.016) and 6657 -0.061, and 6657
+under daylight -0.014 on leather and -0.003 on terrazzo (`pershot_g2_stages.txt`): the floor card
+was already the light on the model there. The rule's 60 stage pictures are byte for byte the
+counted arm's (the 32 on the studio's tables) or round 44's (the 28 on paper and of 6657 under
+daylight), and its 10 bench pictures round 44's (`bytes_g3.txt`).
+
+**White after** (the studio's tables, 4 draws): 6532 C 0.038-0.042, 6660 0.039 (desk), 0.046
+(wood), 0.047 (leather), 0.045 (terrazzo); the cast alone (the band's mean a, b) 0.029-0.038 on
+all eight, against round 44's 0.047-0.056. Light grey on 6532 turns a little cool (hue 166-210, C
+0.019-0.033; the photograph's is warm, 0.025 at 73). White still reads darker than in the
+photographs (lit L 0.79-0.84 against 0.85-0.99): that is the exposure, read off the floor card,
+not the balance.
+
+**Judged** (photoreal17's solo judge, 3 trials, 4 rounds, two pools with seeds 4501 and 4502,
+draws 21-22 and 31-32, round 44 at the same draws and at the others as the A/A):
+
+| table | set_6532 | set_6660 | A/A (6532, 6660) |
+| --- | --- | --- | --- |
+| desk | +0.024 (+0.009..+0.038) | +0.015 (+0.004..+0.027) | +0.003, -0.004 |
+| leather | -0.008 (-0.098..+0.078) | +0.020 (-0.056..+0.094) | -0.004, -0.030 |
+| terrazzo | +0.078 (+0.059..+0.101) | +0.096 (+0.024..+0.164) | +0.000, -0.002 |
+| wood | +0.013 (-0.005..+0.030) | +0.090 (+0.031..+0.152) | +0.007, +0.012 |
+| paper, and 6657 under daylight | 0 (round 44's bytes) | 0 (round 44's bytes) | |
+
+Leather 6532 is level: its two pools split +0.189 and -0.205.
+
+**The shadow's tells** on the studio tables, 384 verdicts an arm (`tells_g3.txt`): "soft" 0.15
+against round 44's 0.17 (A/A 0.18); any shadow named 0.47 against 0.55 (A/A 0.54).
+
+**Time.** Best's car on the desk, same-moment pairs, the order turned, 4 pairs: the card 1.013x
+round 44 (0.945..1.035; A/A 0.957), its own time 0.983x (A/A 1.041); the grey card is the
+second metering round's, which round 44 drew too. The browser's Best on set_6660 on the desk,
+each tree's own capture and its own page shader (`tracer_port.py --glsl`), both at once, the
+order turned, 3 pairs: the median pass 1.001x (0.965..1.001; A/A 1.001). The page shader draws
+the grey card (the packed scene with `look.w` -2, `look/page_grey_6660.png` in the scratch).
+
+**Next:** white on a table is still darker than the photographs' (the exposure is the floor
+card's, lit by the key behind); and light grey's cool turn on 6532.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**

@@ -22,8 +22,8 @@
 //   people     builders to follow
 //   photo      a photo of a real build of a model
 import {
-  appAt, avatarHtml, counted, escapeHtml, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic, motionsHtml, number, photoSrc, pictureOf,
-  say,
+  appAt, avatarHtml, counted, escapeHtml, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic, motionsHtml, number, photoSrc,
+  pictureOf, say,
 } from "./card.js";
 
 /// The cards the deploy writes into the page: a laptop's first two rows of
@@ -365,6 +365,15 @@ export const keyOf = (item) => `${item.kind}:${item.kind === "build" || item.kin
 export const showable = (answer) => (Array.isArray(answer?.models) ? answer.models : [])
   .filter((m) => m && MODEL.test(String(m.id)) && pictureOf(m));
 
+/// Whether [model] is a builder's own, not one of the house's (Brickworks'
+/// own account, card.js HOUSE_HANDLE): the gallery's seeds of October, the
+/// library's sets it shared, the quick build's examples.
+export const realBuild = (model) => String(model?.by?.handle || "") !== HOUSE_HANDLE;
+
+/// How many of builders' own lead For you before the week's pick: a row of
+/// four at its widest, so the pick is on the first page however many.
+const LEAD = 4;
+
 /// The order For you takes, signed out or in: models first and most, the
 /// challenge third, then a thread, the studio to try, and so on; what has
 /// nothing to give is passed over, and what is left of the models after.
@@ -399,9 +408,19 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
   const top = showable(given.top);
   const newest = showable(given.newest);
   const build = (m, extra = {}) => ({ kind: "build", model: m, said: said.get(m.id) || null, ...extra });
-  // Top and New in turn, the week's pick first.
+  // For you: the newest of what builders made first, newest first, so the
+  // first card is the newest real build (sitewalk4, 2026-11-30: signed out
+  // it led with Brickworks' own of 24 October, BrickManBill's of 2 and 5
+  // days ago under them). The week's pick after LEAD of them, still on the
+  // first page however many there are, then the rest of theirs; then Top
+  // and New in turn, the house's seeds among them.
   const builds = [];
-  if (pick && tab === "foryou") builds.push(build(pick, { pick: true }));
+  if (tab === "foryou") {
+    const real = newest.filter(realBuild).map((m) => build(m, pick && m.id === pick.id ? { pick: true } : {}));
+    builds.push(...real.slice(0, LEAD));
+    if (pick) builds.push(build(pick, { pick: true }));
+    builds.push(...real.slice(LEAD));
+  }
   const lists = tab === "new" ? [newest, top] : [top, newest];
   for (let i = 0; i < Math.max(lists[0].length, lists[1].length); i += 1) {
     if (lists[0][i]) builds.push(build(lists[0][i]));

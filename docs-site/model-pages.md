@@ -44,12 +44,17 @@ ui:the model in your room
 3. **Whole step**, where you start, shows each step as the booklet does. **One part** shows the next part alone in its colours, the rest faded, with *3 of 8 in this step* under its picture: Next puts that part down, Back takes it off, and the last part's Next goes on to the next step. The choice is kept on that device.
 4. **Finish** on the last page, or **Close**.
 
+Your hands stay on the bricks. Each step is read aloud as it comes up, in the app's language: *Step 3 of 12. 3 parts. 2 Brick 2 by 4, Red. 1 Plate 1 by 2, Black.* A tap on a part's picture ticks it off as found, and the next one still to find has a blue ring on the card and a blue line round where it goes on the model. A tap anywhere on the model goes to the next step, and a drag only turns it. The speaker beside the comments turns the voice off and on, and that device remembers it. The voice is the browser's, or your computer's own on the desktop app. Where no voice is installed there is no speaker, and Build it is the same apart from that.
+
+![Build along: a step of the sports car with its first part ticked off on the card with a green check, the next part ringed in blue on the card and outlined in blue on the model where it goes, and the speaker beside Comment.](/docs/img/build-along.webp "Build it, the first part found and the next lit.")
+
 A step whose parts go on from below is shown turned over, as its booklet page is. A comment's step pill opens Build it at that step (`/app?view=<id>&step=<n>`).
 
 ![Build it a part at a time: the model built so far, faded, with the next part outlined in its colours, and under it the part's picture with 3 of 8 in this step, its name, One part chosen over Whole step, and Back and Next.](/docs/img/build-it.webp "Build it, One part.")
 
 <!-- covers
 ui:build it step player
+ui:build along
 ui:open a shared model at a step
 -->
 

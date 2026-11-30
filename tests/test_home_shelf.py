@@ -76,12 +76,19 @@ def test_nothing_read_keeps_the_skeletons():
     assert 'data-stream="skeleton"' in page and 'data-stream="served"' not in page
 
 
-def test_todays_answers_lead_with_the_pick_and_the_challenge_third():
+def test_todays_answers_lead_with_the_newest_real_build_and_the_challenge_third():
     given = kept()
     items, page = written(given)
     assert len(items) == 6
+    # A builder's own newest first, the house's month-old seeds below it
+    # (sitewalk4, 2026-11-30: the first card was the house's pick of 10-24).
+    real = [one for one in given["newest"]["models"] if one["by"]["handle"] != "brickworks"]
+    assert real, "web/_home.json keeps a builder's own build"
+    assert items[0] == {"kind": "build", "id": real[0]["id"], "pick": False}
     pick = given["shelves"]["pick"]["model"]["id"]
-    assert items[0] == {"kind": "build", "id": pick, "pick": True}
+    seeds = [one["id"] for one in items if one["kind"] == "build" and one["id"] not in {m["id"] for m in real}]
+    assert seeds and seeds[0] == pick, "the week's pick heads the house's own"
+    assert {"kind": "build", "id": pick, "pick": True} in items
     assert items[2]["kind"] == "challenge"
     assert [one["kind"] for one in items].count("try") == 1
     posts = feed(page)
@@ -106,6 +113,27 @@ def test_todays_answers_lead_with_the_pick_and_the_challenge_third():
     # Each id once.
     ids = re.findall(r'\sid="([^"]+)"', page)
     assert len(ids) == len(set(ids)), [one for one in ids if ids.count(one) > 1]
+
+
+def test_many_builders_lead_and_the_pick_stays_on_the_first_page():
+    """Six builders' own of this week and the house's seeds: four of theirs lead, newest first,
+    then the week's pick, then their other two, then the house's; New is still by date alone."""
+    script = """
+import { compose } from "./web/home-feed.js";
+const m = (id, handle, day) => ({ id, name: id, by: { handle, name: handle }, listed_at: `2026-11-${day}T10:00:00Z`, thumb: "x" });
+const real = [29, 28, 27, 26, 25, 24].map((day, i) => m(`Real${i}AbCde`, `builder${i}`, day));
+const seeds = [m("SeedNewAbC", "brickworks", 30), m("SeedOldAbC", "brickworks", "01")];
+const pick = m("SeedPickAb", "brickworks", "02");
+const given = { newest: { models: [seeds[0], ...real, seeds[1]] }, top: { models: [pick, seeds[1]] }, shelves: { pick: { model: pick } } };
+const ids = (tab) => compose(given, { tab }).filter((one) => one.kind === "build").map((one) => one.model.id + (one.pick ? "*" : ""));
+console.log(JSON.stringify({ foryou: ids("foryou"), placed: compose(given, { tab: "foryou" }).findIndex((one) => one.pick), newTab: ids("new") }));
+"""
+    done = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr[-2000:]
+    said = json.loads(done.stdout.strip().splitlines()[-1])
+    assert said["foryou"][:8] == ["Real0AbCde", "Real1AbCde", "Real2AbCde", "Real3AbCde", "SeedPickAb*", "Real4AbCde", "Real5AbCde", "SeedNewAbC"]
+    assert said["placed"] < 12, "the pick in the first page (web/landing.js PAGE)"
+    assert said["newTab"][0] == "SeedNewAbC", "New is the newest, whoever shared it"
 
 
 def test_talk_once_applied_is_in_the_first_screen_with_its_latest_reply():
