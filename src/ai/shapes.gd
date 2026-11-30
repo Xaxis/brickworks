@@ -7292,16 +7292,10 @@ class Plan extends RefCounted:
 	## another colour were each a piece of their own, taken out (cut_off,
 	## caps_apart) and the face open (round thirty-two). Whether it was.
 	func _unbrick_across(piece: Array, main: Dictionary) -> bool:
-		var bricks: Dictionary = {}    ## Vector3i plate -> a plain brick of the rest
-		for m: Variant in main:
-			var two: Dictionary = made[m]
-			if _plain(two) and int(two["_h"]) == 3:
-				var y: int = roundi(float(two["y"]))
-				for cell: Vector2i in two["_cells"]:
-					for h: int in 3:
-						bricks[Vector3i(cell.x, y + h, cell.y)] = m
-		if bricks.is_empty():
-			return false
+		# The plain plates and bricks by plate, as the round maps them for
+		# _replate: mapped here for each piece tried, every brick of the rest,
+		# it cost Spot's build 6% more.
+		var by_cell: Dictionary = _replatable_cells(0)
 		var hit: int = -1
 		for n: int in piece:
 			var one: Dictionary = made[n]
@@ -7310,8 +7304,9 @@ class Plan extends RefCounted:
 			var y: int = roundi(float(one["y"]))
 			for cell: Vector2i in one["_cells"]:
 				for step: Vector2i in Shapes.OUT:
-					if hit < 0:
-						hit = int(bricks.get(Vector3i(cell.x + step.x, y, cell.y + step.y), -1))
+					var m: int = int(by_cell.get(Vector3i(cell.x + step.x, y, cell.y + step.y), -1))
+					if hit < 0 and m >= 0 and main.has(m) and int((made[m] as Dictionary)["_h"]) == 3:
+						hit = m
 		if hit < 0:
 			return false
 		var unbricked: Array = [hit]
@@ -7347,6 +7342,26 @@ class Plan extends RefCounted:
 		# Across into those plates only: a pair elsewhere would keep the brick
 		# laid as plates for nothing.
 		return _pair_across(piece, main, plated) or _pair_across(piece, main, plated, true)
+
+	## Every plate of the parts [method _replatable] takes at [param kinds],
+	## Vector3i(x, plate, z) -> index. Mapped once a round for each kind: every
+	## way the round tries that does not join is taken back, so the plan is as
+	## it was, part for part. Mapped for every way, it was most of a forty-stud
+	## bunny's rejoin.
+	func _replatable_cells(kinds: int) -> Dictionary:
+		if _replatable_at.has(kinds):
+			return _replatable_at[kinds]
+		var by_cell: Dictionary = {}
+		for n: int in made.size():
+			var one: Dictionary = made[n]
+			if not _replatable(one, kinds):
+				continue
+			var y: int = int(round(float(one["y"])))
+			for cell: Vector2i in one["_cells"]:
+				for h: int in int(one["_h"]):
+					by_cell[Vector3i(cell.x, y + h, cell.y)] = n
+		_replatable_at[kinds] = by_cell
+		return by_cell
 
 	## The first of [param ways] that leaves fewer pieces than [param before]
 	## (or as many and the largest bigger), kept; [member made] as it was when
@@ -7397,20 +7412,7 @@ class Plan extends RefCounted:
 	## beside the bricks of the body, was joined to nothing. As plates, the
 	## courses cross each other's joints there. Whether any were laid again.
 	func _replate(piece: Array, main: Dictionary, reach: int, kinds: int) -> bool:
-		# Mapped once a round for each kind: every way the round tries that
-		# does not join is taken back, so the plan is as it was, part for part.
-		# Mapped for every way, it was most of a forty-stud bunny's rejoin.
-		var by_cell: Dictionary = _replatable_at.get(kinds, {})    ## Vector3i(x, plate, z) -> index
-		if not _replatable_at.has(kinds):
-			for n: int in made.size():
-				var one: Dictionary = made[n]
-				if not _replatable(one, kinds):
-					continue
-				var y: int = int(round(float(one["y"])))
-				for cell: Vector2i in one["_cells"]:
-					for h: int in int(one["_h"]):
-						by_cell[Vector3i(cell.x, y + h, cell.y)] = n
-			_replatable_at[kinds] = by_cell
+		var by_cell: Dictionary = _replatable_cells(kinds)
 		var region: Dictionary = {}
 		for n: int in piece:
 			if _replatable(made[n], kinds):
