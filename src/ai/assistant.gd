@@ -15018,6 +15018,11 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 	# read as one piece, and the showcase crabber's hull, standing on the sea
 	# baseplate's studs with no stud in it, lifted off (designfric).
 	feedback += "\n\n" + _pieces_count_said(pieces, (apart["loose"] as Array).size())
+	if _relaid_in == model and not _relaid.is_empty():
+		feedback += ("\n\nLaid as a plate, not a tile, because a part stands on it and a tile "
+			+ "has no stud to hold it: %s. Its studs round what stands on it are bare; to keep "
+			% "; ".join(_relaid)
+			+ "the tile, stand nothing on it, or tile round a plate the part's own size.")
 	var items := PackedStringArray(apart["items"])
 	if (apart["loose"] as Array).is_empty() and not items.is_empty():
 		feedback += ("\n\n%s stand%s apart from the model, named."
@@ -15280,6 +15285,10 @@ var _floor_top_now: int = 0x7FFFFFFF
 ## design's for the exact check, as well as what an edit adds or moves:
 ## review_model judges a design built from outside that way.
 var _strict_mine: bool = false
+## The tiles [method _studs_where_stood_on] last laid again as plates, said,
+## and the model it changed: its check's answer says them.
+var _relaid := PackedStringArray()
+var _relaid_in: Model = null
 
 
 ## The exact shapes a check of [param model] reads, with what stands beside
@@ -15396,6 +15405,7 @@ func _seat_exactly(model: Model, exact: ExactCheck) -> String:
 		return ""
 	var moved: Dictionary = exact.seat(movable)
 	var said := PackedStringArray()
+	var rewrite: int = 0
 	for index: int in moved:
 		var move: Vector3 = moved[index]
 		var placement: Placement = model.placements[index]
@@ -15421,16 +15431,28 @@ func _seat_exactly(model: Model, exact: ExactCheck) -> String:
 			placement.nudge = was[3]
 			exact.place(index, placement.part, _transform(placement, part))
 			continue
+		# Where it was seated, in the design's own numbers, when that is not
+		# where it was written: told only "8 LDU down", a builder's seventeen
+		# curved slopes (11477) were seated again on every check, because
+		# what they submitted still said the old y (designfric).
+		var write: String = ""
+		if not (is_equal_approx(placement.x, was[0]) and is_equal_approx(placement.y, was[1])
+				and is_equal_approx(placement.z, was[2])):
+			write = ", write it at x %s, y %s, z %s" % [_tidy(placement.x), _tidy(placement.y),
+				_tidy(placement.z)]
+			rewrite += 1
 		if said.size() < WORTH_SAYING:
-			said.append("brick %d (%s) %s" % [index, placement.part,
-				ExactCheck._direction(move)])
+			said.append("brick %d (%s) %s%s" % [index, placement.part,
+				ExactCheck._direction(move), write])
 		elif said.size() == WORTH_SAYING:
 			said.append("...")
 	if said.is_empty():
 		return ""
 	return ("Seated %d part%s exactly on the stud, hole, hinge or bar %s missed by a few LDU "
 		% [moved.size(), "" if moved.size() == 1 else "s", "it" if moved.size() == 1 else "each"]
-		+ "(the app does this on every check; nothing to change): %s." % ", ".join(said))
+		+ "(the app does this on every check; %s): %s." % [
+			"nothing to change" if rewrite == 0 else
+			"written where it says, a part is not seated again", "; ".join(said)])
 
 
 ## Whether item [param i] is a placement in one of the prism pattern's own
@@ -16822,7 +16844,7 @@ func _lopsided(model: Model, box_of: Dictionary,
 			continue
 		var named := PackedStringArray()
 		for index: int in alone:
-			named.append(_name_of(model, index))
+			named.append(_name_of(model, index, box_of))
 		return ("The model is a mirror of itself about %s, except for %s. "
 			% ["its length" if axis == 0 else "its width",
 				" and ".join(named)]
@@ -16849,10 +16871,24 @@ static func _probe_points(near: Vector3i, far: Vector3i) -> Array[Vector3i]:
 
 
 ## A brick as the other messages name it.
-func _name_of(model: Model, index: int) -> String:
+func _name_of(model: Model, index: int, box_of: Dictionary = {}) -> String:
 	if index < 0 or index >= model.placements.size():
 		return "brick %d" % index
 	var placement: Placement = model.placements[index]
+	# A part in a section, or put on by its connectors, is written in its
+	# frame's numbers or in none: the symmetry line named a pilot's arm
+	# (3818, on its torso) "at 0,0,0", far from where it is (designfric).
+	# Where its box starts in the model's own numbers, then, and whose it is.
+	if (not placement.section.is_empty() or not placement.attach.is_empty()) \
+			and box_of.has(index):
+		var near: Vector3i = (box_of[index] as Array)[0]
+		var whose: String = placement.group if not placement.group.is_empty() \
+			else placement.section
+		return "brick %d (%s%s, its box from x %s, y %s, z %s)" % [index, placement.part,
+			(" of " + whose) if not whose.is_empty() else "",
+			_tidy(snappedf(float(near.x) / BrickLattice.CELLS_PER_STUD, 0.5)),
+			_tidy(snappedf(float(near.y) / BrickLattice.CELLS_PER_PLATE, 1.0)),
+			_tidy(snappedf(float(near.z) / BrickLattice.CELLS_PER_STUD, 0.5))]
 	return "brick %d (%s at %s)" % [index, placement.part, placement.where()]
 
 
@@ -19346,6 +19382,7 @@ func _studs_where_stood_on(model: Model) -> int:
 	# About a selection, a tile of the model round it is not this change's.
 	var scoped: bool = _keeps_to_focus()
 	var changed: int = 0
+	var relaid := PackedStringArray()
 	var over: BrickLattice = null    ## every part whose foot is at a tile's top
 	for n: int in tiles:
 		var tile: Placement = model.placements[n]
@@ -19375,8 +19412,15 @@ func _studs_where_stood_on(model: Model) -> int:
 			continue
 		# A part changed is another brick to the edit (Assistant._apply_edit):
 		# the tile comes off and the plate goes on, in this one change.
+		relaid.append("%s at x %s, z %s, y %s became plate %s" % [tile.part,
+			_tidy(tile.x), _tidy(tile.z), _tidy(tile.y), str(TILE_PLATES[tile.part])])
 		tile.part = str(TILE_PLATES[tile.part])
 		changed += 1
+	# Said in the check's answer, not only on the progress line: a builder
+	# read only the answer and found bare studs round a part where a tile
+	# had been, re-laid without a word (designfric).
+	_relaid_in = model if changed > 0 else null
+	_relaid = relaid
 	if changed > 0:
 		progress.emit("laid %d tile%s again as plates, under what stands on %s"
 			% [changed, "" if changed == 1 else "s", "it" if changed == 1 else "them"])

@@ -63,6 +63,7 @@ func _run() -> void:
 	await _steps()
 	await _as_it_stands()
 	await _passes_of_a_design()
+	await _smaller()
 
 	print("\ndesignfric_probe: %d passed, %d FAIL" % [_passes, _fails])
 	_socket.stop()
@@ -228,6 +229,35 @@ func _passes_of_a_design() -> void:
 			kept = kept and (surface.get("zones") as Array).is_empty()
 	_ok(kept, "the surface pass keeps what it was told no for the same design, and only then", "")
 	_assistant._brief = ""
+
+
+## 7. The smaller frictions: a hand left empty is said first, as a hand; a
+## tile laid again as a plate under what stands on it is said in the answer;
+## a part the check seats is told where to be written so it is not seated
+## again on the next check.
+func _smaller() -> void:
+	print("\n7. smaller frictions")
+	await _say("clear_model", {})
+	await _say("submit_design", {"name": "designfric pad", "floor": "none", "bricks": [
+		{"part": "3958", "color": 2, "x": 0, "y": 0, "z": 0}]})
+	var pilot: String = await _say("add_minifig", {"name": "pilot", "x": 2, "z": 2, "y": 1,
+		"facing": "+z", "accessory": "binoculars", "accessory_left": "map"})
+	var empty_at: int = pilot.find("left hand \"map\"")
+	_ok(pilot.begins_with("Placed") and empty_at >= 0 and pilot.contains("empty")
+			and pilot.find("Its parts") > empty_at,
+		"add_minifig says the left hand is empty, before the parts' names", pilot)
+	await _say("clear_model", {})
+	var tiled: String = await _say("check_design", {"bricks": [
+		{"part": "3022", "color": 15, "x": 0, "y": 0, "z": 0},
+		{"part": "3069b", "color": 15, "x": 0, "y": 1, "z": 0},
+		{"part": "3004", "color": 4, "x": 0, "y": 2, "z": 0}]})
+	_ok(tiled.contains("Laid as a plate, not a tile") and tiled.contains("3069b at x 0"),
+		"a tile laid again as a plate under a brick is said in the check's answer", tiled)
+	var high: String = await _say("check_design", {"bricks": [
+		{"part": "3001", "color": 4, "x": 0, "y": 0, "z": 0},
+		{"part": "3001", "color": 4, "x": 0, "y": 3.25, "z": 0}]})
+	_ok(high.contains("write it at x 0, y 3, z 0"),
+		"a brick seated by the check is told the y to write", high)
 
 
 func _ok(cond: bool, what: String, said: String) -> void:
