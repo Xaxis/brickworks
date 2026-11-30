@@ -13833,28 +13833,40 @@ func _mates_clear(model: Model, placement: Placement, target: Placement,
 	var around: Array = [[target.part, target_mesh, target_at,
 		(target_at * target_mesh.bounds).abs()]]
 	around.append_array(_parts_around(model, placement, target))
-	var found: Array = []        ## [distance, words]
-	var offered: Dictionary = {} ## the target's connector -> true, once one is offered on it
-	var tried: Dictionary = {}   ## the target's connectors posed on
+	# Each of the target's connectors once, nearest first, with every one of
+	# the part's that mates it.
+	var order: Array = []          ## the target's connectors' addresses
+	var on: Dictionary = {}        ## address -> [distance, its point, [the part's points]]
 	for row: Array in Attach.mates(theirs, mine, near):
-		var t: Attach.Point = row[1]
-		var s: Attach.Point = row[2]
-		if offered.has(t.address()):
-			continue
-		# Nearest first, three said: a baseplate's thousands of studs are not
-		# each posed on.
-		tried[t.address()] = true
-		if found.size() >= MATES_SAID or tried.size() > MATES_TRIED:
+		var key: String = (row[1] as Attach.Point).address()
+		if not on.has(key):
+			on[key] = [float(row[0]), row[1], []]
+			order.append(key)
+		(on[key][2] as Array).append(row[2])
+	var found: Array = []          ## [distance, words]
+	# Three said, of the nearest few: a baseplate's thousands of studs are
+	# not each posed on.
+	for key: String in order.slice(0, MATES_TRIED):
+		if found.size() >= MATES_SAID:
 			break
+		var t: Attach.Point = on[key][1]
+		var fits: String = ""
+		# The plainest way that fits, by any of the part's connectors, before
+		# one that asks for an end or the other way round.
 		for way: Dictionary in _mate_ways(t):
-			var options: Dictionary = way.duplicate()
-			if Attach.pinned(t, s) and not options.has("seat"):
-				options["slide"] = Attach.seat_slide(target_shape, target_at, shape, t, s, options)
-			var posed: Dictionary = Attach.pose(target_at, t, s, options)
-			if posed.has("at") and not _mate_hits(placement.part, mesh, posed["at"], around):
-				found.append([float(row[0]), Attach.mate_words(ref, t, s, way)])
-				offered[t.address()] = true
+			for s: Attach.Point in on[key][2]:
+				var options: Dictionary = way.duplicate()
+				if Attach.pinned(t, s) and not options.has("seat"):
+					options["slide"] = Attach.seat_slide(target_shape, target_at, shape, t, s,
+						options)
+				var posed: Dictionary = Attach.pose(target_at, t, s, options)
+				if posed.has("at") and not _mate_hits(placement.part, mesh, posed["at"], around):
+					fits = Attach.mate_words(ref, t, s, way)
+					break
+			if not fits.is_empty():
 				break
+		if not fits.is_empty():
+			found.append([float(on[key][0]), fits])
 	return Attach.mates_listed(found, near != null)
 
 
