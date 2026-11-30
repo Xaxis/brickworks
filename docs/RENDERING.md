@@ -4620,6 +4620,111 @@ specks pass. That was not measured.
 - **A larger lever.** Now that each pixel's grain is measured, the tracer itself can spend more
   samples where the grain is (adaptive sampling) rather than clean harder.
 
+## 5ax. The darks cleaned from their neighbours' clean, and the texture a clean must keep (photoreal48, NO-GO)
+
+**Not merged (NO-GO: the judge).** The build is on branch `photoreal48` only (`a635aed2b`, on round
+47's `9807862aa` and pre261 `4da8df81f`). It did what the brief's measure asked: the darks' fine
+grain at the photograph's size came down toward the photographs' on desk, leather and paper, never
+under them, at pre261's time. The judge called it worse than round 45. On the bench, set 6532
+fell from 0.86 to 0.16 and set 6657 from 0.80 to 0.37. The cause is round 47's wide clean, which
+round 48 is built on and which was never judged. It takes out a band of the darks' texture that
+the fine measure does not see, where the renders were already under the photographs. Results and
+scripts are in `bench/results/photoreal48-2026-11-30/`.
+
+**Which stop held the wide clean back** (`stops_v2.txt`: the share of round 47's wide neighbour
+weight each guide stop keeps, alone and with the others, on round 47's own raw draws). On the
+model's darks off edges the light stop keeps 0.58-0.70 alone and the turn stop 0.55-0.75; albedo
+keeps 0.85-0.94. With all three, 0.39-0.55 is left. So light and turn hold it, albedo does not.
+Loosening them moved the grain little and softened edges. On desk 6660 (photograph 0.89, round 47
+0.98, edge strength 18.76): the turn stop at half its tightness gave 0.97; the light stop at half,
+0.87 with edges 18.18; both, 0.85 with 18.09.
+
+**Why loosening could not do it.** The wide clean's neighbours are raw means two pixels apart.
+Two pixels side by side average sets of samples that share none, so whatever the weights, the
+grain from one pixel to the next stays. Taking each neighbour's own near clean instead (a-trous:
+a clean of cleans) took the same pixels to 0.82 with edges 18.82, unchanged.
+
+**The build** (`path_tracer_resolve.glsl`, `path_tracer.gd`):
+
+- **Two passes.** A first pass of the same shader (`NEAR_PASS`, a specialization constant) writes
+  every pixel's 7 x 7 near clean to an image, `nears`. The second pass's wide clean takes its
+  neighbours from there.
+- **Only where the pixel's own grain says noise.** The neighbours' near clean is mixed in by
+  `smoothstep(0.10, 0.15, grain_share)`, times coverage, so only the model's grainy pixels get it.
+  Lit faces, the table and everything under round 47's `WIDE_FROM` are left as they were.
+- **Not in the browser.** `tracer_port.py` swaps the image read for the in-place clean and drops
+  the first pass. The browser's pictures are byte for byte pre261's.
+
+**What it did** (`darks_v3.txt`, `bytes_v3.txt`):
+
+- **Fine grain toward the photographs, not under.** The model's own darks are what the
+  photographs show, since both are on white. Round 45, then round 48: desk 1.07 to 0.96 (6532)
+  and 1.08 to 0.98 (6660); leather 0.95 to 0.78 and 1.08 to 0.97; paper 0.85 to 0.81 and 1.01 to
+  0.93. The photographs' darks are 0.65 (6532) and 0.89 (6660). On all pixels at the photograph's
+  size, desk 6660 went from 1.03 to 0.90 (photograph 0.89).
+- **Edges unchanged.** 19.14 to 19.37 (desk 6532), 18.48 to 18.81 (desk 6660).
+- **Bytes.** Outside the pixels it reaches, round 48's pictures are round 47's to the byte: 0
+  pixels differ on desk, leather and paper, draws 21 and 22, all three sets. Inside, they match
+  an emulator of the shader written in numpy (`resolve48.py`).
+- **Time.** Best on the card (Best's car on the desk, four same-moment pairs, order turned):
+  0.991x pre261 (0.829..1.091; an A/A 1.027). The browser's Best on set 6660: 1.007x (1.000..1.009;
+  A/A 0.997).
+
+**The judge** (two pools of 3 trials, `solo_v3p1`, `solo_v3p2`; `byshot_v3.txt`). The arm against
+round 45 at the same draws, and round 45 at other draws as the A/A:
+
+| shot | round 48 | round 45 | A/A |
+| --- | --- | --- | --- |
+| bench, set 6532 | 0.160 | 0.858 | 0.863 |
+| bench, set 6657 | 0.371 | 0.801 | 0.791 |
+| bench, set 6660 | 0.855 | 0.930 | 0.920 |
+| bench, black 2x4 | 0.821 | 0.929 | 0.929 |
+| paper, set 6532 | 0.326 | 0.634 | 0.641 |
+| leather, set 6532 | 0.490 | 0.612 | 0.573 |
+| wood, set 6660 | 0.256 | 0.390 | 0.369 |
+| desk, set 6660 | 0.266 | 0.231 | 0.230 |
+
+The A/A is within 0.04 everywhere. Round 45 on the bench is called a photograph for "dust specks
+and small scuffs on the black tires and chassis, worn plastic". Round 48 is called a render for
+"uniformly clean plastic" and "tiny dark speckles that look like added fake dirt". In the bench
+tells (`tells_v3_u.txt`) clean plastic decides 0.81 of its render verdicts and the dirt pattern
+0.60. The tyres show why (`sheets/tyre_6532.jpg`): round 45's rubber is mottled, round 48's is
+smooth black, and the played-with dust's specks are left on a clean surface.
+
+**Round 47 did it, and the measure missed it.** On the bench sets, round 45 to round 47 changes
+15-28% of the pixels (3-7% by more than 2 levels); round 47 to round 48 changes 0.05-0.17% by more
+than 2. The darks' texture by size at the photograph's size, as a difference of Gaussians off
+edges (`bands48.py`, `bands_bench.txt`, `bands_stages.txt`), shows what went:
+
+| bench, darks | fine | small (sigma 1-2) | mid (2-4) |
+| --- | --- | --- | --- |
+| 6532: photograph | 0.46 | 0.36 | 0.55 |
+| 6532: round 45 / 47 / 48 | 0.57 / 0.57 / 0.55 | 0.31 / 0.21 / 0.21 | 0.60 / 0.56 / 0.57 |
+| 6657: photograph | 1.44 | 0.52 | 0.52 |
+| 6657: round 45 / 47 / 48 | 0.50 / 0.43 / 0.38 | 0.24 / 0.18 / 0.18 | 0.46 / 0.42 / 0.42 |
+| 6660: photograph | 0.58 | 0.44 | 0.60 |
+| 6660: round 45 / 47 / 48 | 0.92 / 0.84 / 0.71 | 0.56 / 0.37 / 0.36 | 0.86 / 0.70 / 0.69 |
+
+The bar's measure (Immerkaer) sees only the fine band, and there the renders were above the
+photographs. In the small band, texture a few pixels across, they were already under on 6532 and
+6657. Round 47's wide clean, which reaches 13 pixels, took a third more out of it. On the studio's
+tables it is the same: desk 6660's small band went 0.27 to 0.14 (photograph 0.44), paper 6532's
+0.36 to 0.22 (photograph 0.36). The shots the judge dropped most are where it went furthest under.
+On 6657 the fine band went under too: the photograph's darks carry 1.44, the renders 0.38-0.50.
+
+**Next.**
+- **Not round 47's wide clean.** It is not in pre261 and should not go in. Any clean that reaches
+  more than a few pixels takes out the texture that reads as worn plastic.
+- **Measure every band, not one.** A denoise change's bar is each band of the darks' texture at
+  the photograph's size: none goes under the photograph's, and none where round 45 is already
+  under goes lower. `bands48.py` measures it in seconds from the pictures.
+- **If the fine grain must come down,** do it at the fine band only, the pixel against its 3 x 3,
+  or by spending more samples where `grain_share` is high (adaptive sampling), which takes out
+  only the seed's grain and none of the surface's.
+- **The texture round 45 lacks** is in the small and mid bands on the tables (desk 6660: 0.27
+  and 0.35 against the photograph's 0.44 and 0.60). That is the tyres' and plastic's own surface,
+  and a lever there is a material one, not a denoise one.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
