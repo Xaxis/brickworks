@@ -271,6 +271,9 @@ func _rebuild() -> void:
 		return
 	if bin.get_parent() != null:
 		bin.get_parent().remove_child(bin)
+	# Prints and List back at the bin's foot before the head they stand in
+	# is freed with its sheet.
+	bin.set_head(null, null)
 	if _name.get_parent() != null:
 		_name.get_parent().remove_child(_name)
 	# What was open opens again, laid out for the new size.
@@ -527,6 +530,9 @@ func _build() -> void:
 	_parts.set_shown_title("")
 	_parts.body.add_child(bin)
 	bin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# On a screen too short for the bin's rows (a phone on its side) its
+	# Prints and List stand here beside Done (PartsBin.short).
+	bin.set_head(_parts.handle, _parts.done)
 	# A part picked is in hand: the sheet goes, and the model is all there.
 	# So does a construction or a sub-assembly, held whole (Techniques,
 	# Palettes): held with the sheet up over the model, there was nowhere
