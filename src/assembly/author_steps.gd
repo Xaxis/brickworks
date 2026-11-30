@@ -1162,14 +1162,17 @@ static func follow_saved(world: BrickWorld, lattice: BrickLattice, added: Array,
 		var section: String = home(world, Assemblies.path_of(brick))
 		var under: Array = _rests_in(world, lattice, brick, section, skip, given)
 		if brick.step >= 0:
-			# Moved: kept in its step while something it rests on is built
-			# by then.
+			# Moved: kept in its step while everything it rests on is built
+			# by then. Kept while any one was, a brick put across a step-1
+			# wall and a step-9 one stayed in step 1, and the booklet showed
+			# it half in the air until step 9 slid a brick in under it
+			# (dfrev F3, the same test a design's carried step now makes).
 			if under.is_empty():
 				continue
-			var first: int = 1 << 30
+			var latest: int = -1
 			for rest: Array in under:
-				first = mini(first, int(rest[0]))
-			if first <= brick.step:
+				latest = maxi(latest, int(rest[0]))
+			if latest <= brick.step:
 				continue
 		var at: int = _step_on(world, under, section, skip, last, full)
 		undo.append({"undo": "restep", "brick": brick.id, "step": brick.step})

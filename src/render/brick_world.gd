@@ -156,6 +156,10 @@ class Ledger extends RefCounted:
 	## The world was cleared since it opened ([method BrickWorld.clear]): what
 	## it held went with that model, and it holds what was changed since.
 	var begun_again: bool = false
+	## History steps that take back what the maker changed that is no part's
+	## own (a copy's step, [member BrickWorld.unit_steps]), as its code noted
+	## them ([method BrickWorld.note_undo]): taken back with its parts.
+	var also: Array = []
 
 	## The parts put down here that still stand in [param world], in the order
 	## they were laid: a piece's own parts (FeaturePass.lay), never one laid by
@@ -742,6 +746,20 @@ func at_work(by: String, working: bool) -> void:
 	_said_in_no_step.erase(by)
 
 
+## History [param steps] that take back a change of the model that is no
+## part's own (a copy's step, [member unit_steps]), noted in each open ledger
+## of the maker the code making it names, as a part's change is: its Undo then
+## takes it back with that maker's parts (ClaudeStep.steps_of). Kept by no one,
+## a design's copy put down whole kept its step after an Undo took the copy
+## off (dfrev L1).
+func note_undo(steps: Array) -> void:
+	if not Builder.naming() or steps.is_empty():
+		return
+	for ledger: Ledger in _ledgers:
+		if ledger.by == Builder.acting:
+			ledger.also.append_array(steps)
+
+
 ## [param brick_id] about to change, or [param laid] just now: noted as it
 ## stands in each open ledger of the maker the code changing it names
 ## (Builder.naming), the first time only. Code that names no maker changes
@@ -1034,6 +1052,7 @@ func clear(keep_numbers: bool = false) -> void:
 	# beside it is a step of its maker's, not parts in none (savereview5 F2).
 	for ledger: Ledger in _ledgers:
 		ledger.was = {}
+		ledger.also = []
 		ledger.begun_again = true
 	cleared.emit()
 

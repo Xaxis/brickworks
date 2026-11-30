@@ -18900,6 +18900,14 @@ static func _seat_of(at_frame: Transform3D, seat: Array) -> Transform3D:
 ## went out with empty windows and an open doorway (designfric). Anywhere
 ## else an insert stands where it was put, and is judged there: a pane a
 ## plate too high is still refused (techniques_probe).
+##
+## The insert's place and its frame's are read in one frame of reference,
+## the section's own that both are written in ([method _own_at]). The frame's
+## was its place in the world while it stood, and the insert's in the
+## section, so a pane added later to a window of a wall built as a section
+## was put the section's offset away from it, and in a turned section never
+## seated (dfrev F1). An insert already in the model and moved by an edit onto
+## its frame's place is seated as one added there is (dfrev L2).
 func _nest_inserts(model: Model) -> void:
 	if library == null:
 		return
@@ -18911,7 +18919,7 @@ func _nest_inserts(model: Model) -> void:
 			wanted[str(seat[0])] = true
 	for placement: Placement in model.placements:
 		var part: String = library.resolve(placement.part)
-		if placement.id == 0 and NESTS.has(part):
+		if (placement.id == 0 or placement.moved) and NESTS.has(part):
 			inserts.append(placement)
 		elif wanted.has(part):
 			var some: Array = frames.get(part, [])
@@ -18933,22 +18941,41 @@ func _nest_inserts(model: Model) -> void:
 				var frame_mesh: Lbm.PartMesh = library.mesh_for(frame.part)
 				if frame_mesh == null:
 					continue
-				var frame_at: Transform3D = frame.standing_at if frame.standing_at is Transform3D \
-					else _square_transform(frame, frame_mesh)
-				var want: Transform3D = _seat_of(frame_at, seat)
+				var want: Transform3D = _seat_of(_own_at(model, frame, frame_mesh), seat)
 				if not want.basis.is_equal_approx(at.basis):
 					continue
-				insert.nudge += want.origin - at.origin
+				# To the thousandth of an LDU a file writes, as a section's
+				# place is (Section.dusted): what a section's turn carried
+				# there and back leaves is no change.
+				insert.nudge = (insert.nudge + want.origin - at.origin).snapped(
+					Vector3(0.001, 0.001, 0.001))
 				seated = true
 				break
 			if seated:
 				break
 
 
+## Where [param placement] is in the coordinates it is written in, its
+## section's own (the world's outside one), as the exact check takes it
+## (Placement.exact_at): where it stands while it stands unmoved, carried back
+## through its section, else where it will be built.
+func _own_at(model: Model, placement: Placement, mesh: Lbm.PartMesh) -> Transform3D:
+	var square: Transform3D = _square_transform(placement, mesh)
+	var section: Section = model.section_for(placement)
+	var built: Transform3D = square if section == null else section.placed() * square
+	var there: Transform3D = placement.exact_at(built)
+	if there == built:
+		return square
+	return there if section == null else section.placed().affine_inverse() * there
+
+
 ## What attachment_points says of a frame or an insert NESTS seats: which
-## parts go in it (or which it goes in), and that each is given the frame's
-## own x, y, z and rot (a door rot + 2 to hang on the right), "" for any
-## other part.
+## parts go in it (or which it goes in), and the rot each is seated at when
+## given the frame's own x, y, z ([method _nest_rots]), "" for any other part.
+## Read from what [method _nest_inserts] seats, never written beside it: the
+## words said "the frame's own rot" for every pair, and a shutter given its
+## window's rot was refused as an overlap, as sets hang one a quarter turn
+## from it (dfrev F2).
 func _nest_said(part_id: String) -> String:
 	var part: String = library.resolve(part_id) if library != null else part_id
 	var said := PackedStringArray()
@@ -18957,33 +18984,68 @@ func _nest_said(part_id: String) -> String:
 		for seat: Array in NESTS[part]:
 			into[str(seat[0])] = true
 		for frame: String in into:
-			said.append("%s goes in %s (%s): give it the frame's own x, y, z and rot and "
-				% [part, frame, _part_called(frame)] + "it is seated where sets seat it"
-				+ (", hung on the left; rot + 2 hangs it on the right" if _two_hands(part, frame)
-					else "") + ".")
+			said.append("%s goes in %s (%s): give it the frame's own x, y, z (and section) and %s, "
+				% [part, frame, _part_called(frame), _nest_rots(part, frame)]
+				+ "and it is seated where sets seat it.")
 	else:
 		for insert: String in NESTS:
 			for seat: Array in NESTS[insert]:
 				if str(seat[0]) != part:
 					continue
-				said.append("%s (%s) goes in it: give it this frame's own x, y, z and rot and "
-					% [insert, _part_called(insert)] + "it is seated where sets seat it"
-					+ (", hung on the left; rot + 2 hangs it on the right" if _two_hands(insert, part)
-						else "") + ".")
+				said.append("%s (%s) goes in it: give it this frame's own x, y, z (and section) and %s, "
+					% [insert, _part_called(insert), _nest_rots(insert, part)]
+					+ "and it is seated where sets seat it.")
 				break
 	if said.is_empty():
 		return ""
 	return "\n\nWhat nests in it: " + " ".join(said)
 
 
-## Whether NESTS seats [param insert] in [param frame] both ways round, a
-## quarter turn 0 and a half turn: a door on either hinge.
-static func _two_hands(insert: String, frame: String) -> bool:
-	var turns: Dictionary = {}
+## The rots [param insert] is seated at in [param frame] when given the
+## frame's own x, y, z, in words: "its rot", "its rot + 3 on the left, its rot
+## + 1 on the right". Each is what [method _nest_turns] finds [method
+## _nest_inserts] seats; the side is the seat's across the frame's middle.
+static func _nest_rots(insert: String, frame: String) -> String:
+	var turns: Array = _nest_turns(insert, frame)
+	turns.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
+	# A door or a shutter hangs on one side or the other; glass seated either
+	# way round is in the middle both ways.
+	var sided: bool = turns.size() > 1 and turns.any(func(turn: Array) -> bool:
+		return not is_zero_approx(float(turn[1])))
+	var said := PackedStringArray()
+	for turn: Array in turns:
+		var rot: String = "its rot" if int(turn[0]) == 0 else "its rot + %d" % int(turn[0])
+		if sided:
+			var across: float = float(turn[1])
+			rot += (" on the left" if across < 0.0 else " on the right" if across > 0.0
+				else " in the middle")
+		said.append(rot)
+	var out: String = " or ".join(said) if not said.is_empty() else "its rot"
+	if turns.size() > 1 and not sided:
+		out += ", either way round"
+	if out.contains("+"):
+		out += " (a rot past 3 counts on from 0)"
+	return out
+
+
+## For each rot [method _nest_inserts] seats [param insert] at in [param frame]
+## when given the frame's own x, y, z: [the rot past the frame's, the seat's
+## x across the frame], in NESTS's order, the first seat of each turn, as
+## _nest_inserts takes the first seat whose turn is the insert's. Read off
+## BrickLattice.basis_for and [method _seat_of], the two that place them: a
+## turn about a part's own up added to a face's rot, whichever the face.
+static func _nest_turns(insert: String, frame: String) -> Array:
+	var out: Array = []
+	var seen: Dictionary = {}
 	for seat: Array in NESTS.get(insert, []):
-		if str(seat[0]) == frame:
-			turns[int(seat[4])] = true
-	return turns.has(0) and turns.has(2)
+		if str(seat[0]) != frame:
+			continue
+		var turned: Basis = _seat_of(Transform3D.IDENTITY, seat).basis
+		for rot: int in 4:
+			if BrickLattice.basis_for("up", rot).is_equal_approx(turned) and not seen.has(rot):
+				seen[rot] = true
+				out.append([rot, float(seat[1])])
+	return out
 
 
 ## "number 12" or "numbers 12, 14 and 15", capped so a confused edit
@@ -19817,7 +19879,7 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 				world.release_drawing()
 				return
 	if stepped:
-		_steps_carried(fresh_ids, gone)
+		_steps_carried(fresh_ids, gone, actor)
 	if gradually:
 		world.release_drawing()
 
@@ -19852,7 +19914,16 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 ## changed went after the last step, so one brick changed made 45 steps 48,
 ## and each name kept its number while the parts it named moved on: the
 ## showcase boat's builder named its nine steps again after every submit.
-func _steps_carried(fresh: PackedInt64Array, gone: Array) -> void:
+##
+## A step carried is only where the part would be: follow_saved takes each
+## part given one as a part moved, and keeps it there only when everything
+## it rests on now is built by then, else puts it in the step of the latest
+## of those. Kept whatever it rested on, a brick moved onto one in the last
+## step kept its first, and the booklet built it in the air (dfrev F3). What
+## follow_saved changes beyond these parts (a copy's own step) goes into
+## [param actor]'s step of the design, so its Undo takes that back too (dfrev
+## L1); the parts' steps go with the parts.
+func _steps_carried(fresh: PackedInt64Array, gone: Array, actor: String) -> void:
 	var taken: Dictionary = {}
 	var left: Array = []
 	for pass_: int in 2:
@@ -19890,12 +19961,22 @@ func _steps_carried(fresh: PackedInt64Array, gone: Array) -> void:
 			brick.step = int((gone[best] as Array)[3])
 			gone[best] = []
 			taken[brick_id] = true
+	var carried: Array = []
+	var put_down: Dictionary = {}
 	for brick_id: int in fresh:
+		put_down[brick_id] = true
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
 		if brick != null and brick.step < 0:
 			left.append(brick_id)
-	if not left.is_empty():
-		AuthorSteps.follow_saved(world, builder.lattice, left, [], scenery, true)
+		elif taken.has(brick_id):
+			carried.append(brick_id)
+	if left.is_empty() and carried.is_empty():
+		return
+	var undo: Array = AuthorSteps.follow_saved(world, builder.lattice, left, carried, scenery,
+		true).filter(func(step: Dictionary) -> bool:
+			return not (str(step.get("undo", "")) == "restep" and put_down.has(int(step["brick"]))))
+	if not undo.is_empty():
+		Builder.by(actor, world.note_undo.bind(undo))
 
 
 ## The same brick, as far as putting a design down again goes: the part,

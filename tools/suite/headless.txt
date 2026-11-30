@@ -94,6 +94,7 @@ armature
 turned
 detail
 designfric   # showcase builders' frictions: a resting hull said in 2 pieces and refused by Tested, a pane and a door seated in their frames, old numbers answered with their colours, step names kept on a resubmit, check_design {} of the model standing, the passes after a design, an empty hand, a re-laid tile and a seated part said
+designfric2   # dfrev's review of designfric: every NESTS pair seated at exactly the rots attachment_points says, at each face and rot; a pane in a window of an offset or turned section seated, put in at once or added later; a pane moved onto its window seated; a part moved onto the last step's built no earlier than it; a copy's step undone with the design
 chat
 sketch
 project

@@ -152,7 +152,9 @@ static func steps_of(ledger: BrickWorld.Ledger, world: BrickWorld,
 			moved.append({"undo": "move", "brick": brick_id, "transform": was[2]})
 		if int(was[1]) != brick.color_code:
 			painted.append({"undo": "recolor", "brick": brick_id, "color": was[1]})
-	return off + moved + painted + back_on
+	# And what its code noted that is no part's own (a copy's step), last as
+	# it came after them (BrickWorld.note_undo).
+	return off + moved + painted + back_on + ledger.also
 
 
 ## Whether the history step [param step] put any part down: the step that

@@ -839,6 +839,17 @@ above. 41 in all on 2026-10-13, with `job`, `brickify`, `print_part` and `make_u
   the symmetry line names a part in a section by where its box starts;
   tools/brick.py prints a picture's whole path. Probe: `designfric_probe`
   (cases 1-7; pre261 fails them) and `tests/test_brick_cli.py`.
+  designfric2 (dfrev's review): the frame's place and the insert's are read
+  in the section's own coordinates (`_own_at`), so a pane added later to a
+  window of an offset or turned section is seated, and an insert moved onto
+  its frame's place is seated as one added there; attachment_points's rot
+  for each insert is generated from what `_nest_inserts` seats
+  (`_nest_turns`: a shutter "its rot + 3 on the left or its rot + 1 on the
+  right", glass "either way round"); a carried step is kept only when
+  everything the part rests on is built by then, as follow_saved's moved
+  branch now asks too, and what follow_saved changes beyond the parts goes
+  into the design's step (`BrickWorld.note_undo`). Probe:
+  `designfric2_probe` (F1-F3, L1, L2; e272f4e6b fails them).
 
 ## How to reach it
 
@@ -877,6 +888,7 @@ Runtime:
 godot --headless --path . --script src/dev/mcp_probe.gd   # the app's half, queue included
 godot --headless --path . --script src/dev/mcp_sync_probe.gd       # the list, the guide, the menus in step
 tools/probe.sh designfric_probe                                     # builders' frictions: pieces said, nested parts seated, old numbers' colours, steps kept, check as it stands, passes, smaller answers
+tools/probe.sh designfric2_probe                                    # every NESTS pair seated at the rots its words say, panes in sections seated, a carried step never before what it rests on, a copy's step undone
 godot --headless --path . --script src/dev/read_only_probe.gd      # a tool that looks changes nothing
 godot --headless --path . --script src/dev/claude_undo_probe.gd    # what a session changes is one undo step
 tools/probe.sh savereview3_attack_probe                             # whose a step is: the person's Delete, paint, Ctrl+Z, Ctrl+Y by real keys while a chat's call works stay theirs (D1-D4, E1, E2)
