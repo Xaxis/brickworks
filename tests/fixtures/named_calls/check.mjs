@@ -19,7 +19,9 @@ process.env.SUPABASE_URL = "http://db.test";
 process.env.SUPABASE_SECRET_KEY = "secret";
 process.env.SUPABASE_PUBLISHABLE_KEY = "publishable";
 
+const arrived = {};
 const server = http.createServer((request, response) => {
+  arrived[request.url]?.();
   if (request.url === "/ok") return response.end("ok");
   // Headers, then nothing more.
   if (request.url === "/body") {
@@ -28,6 +30,7 @@ const server = http.createServer((request, response) => {
   }
   // /stall: nothing at all.
 });
+const reached = (path) => new Promise((done) => { arrived[path] = done; });
 server.listen(0, "127.0.0.1");
 await once(server, "listening");
 const at = `http://127.0.0.1:${server.address().port}`;
@@ -39,13 +42,44 @@ shut.close();
 
 const { reach, db } = await import("../../../api/_db.js");
 const said = (promise) => promise.then(() => "answered", (trouble) => trouble.message);
+// reach's deadline on this check's clock: the first timer reach sets (its
+// deadline, set before it asks) is held, and comes due when the case says
+// its seconds have passed: after the request reached the server, or after
+// the answer was read. On the box's clock a busy box answered /ok later than
+// 0.3 s, and the check died of a deadline it was there to see not fire
+// (snot29, 11-29).
+const held = (ask) => {
+  const real = globalThis.setTimeout;
+  let due = null;
+  globalThis.setTimeout = (call, ms, ...rest) => {
+    if (due) return real(call, ms, ...rest);
+    due = () => call(...rest);
+    return { unref() { return this; }, ref() { return this; }, hasRef: () => false };
+  };
+  try {
+    const asked = ask();
+    if (!due) throw new Error("reach set no deadline");
+    return { asked, pass: due };
+  } finally {
+    globalThis.setTimeout = real;
+  }
+};
 const out = {};
-out.stalled = await said(reach("storage POST png", 0.3, `${at}/stall`, { method: "POST", body: "x" }));
-out.stalled_body = await said(reach("storage GET mpd", 0.3, `${at}/body`).then((answer) => answer.text()));
+let call = held(() => reach("storage POST png", 0.3, `${at}/stall`, { method: "POST", body: "x" }));
+await reached("/stall");
+call.pass();
+out.stalled = await said(call.asked);
+call = held(() => reach("storage GET mpd", 0.3, `${at}/body`));
+const reading = (await call.asked).text();
+call.pass();
+out.stalled_body = await said(reading);
 out.unreached = await said(reach("storage POST png", 5, `${nobody}/`, { method: "POST", body: "x" }));
-const quick = await reach("storage GET mpd", 0.3, `${at}/ok`);
+call = held(() => reach("storage GET mpd", 0.3, `${at}/ok`));
+const quick = await call.asked;
 const text = await quick.text();
-await new Promise((done) => setTimeout(done, 500));
+// Its seconds pass once it was answered and read: nothing is given up.
+call.pass();
+await new Promise((done) => setImmediate(done));
 out.answered = { status: quick.status, text };
 
 process.env.SUPABASE_URL = nobody;
