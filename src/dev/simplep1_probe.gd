@@ -763,6 +763,15 @@ func _a_placed_brick() -> void:
 	await _frames(3)
 	_check("a finger held still on it a second and a half deletes nothing", _world.brick_count() == before
 		and _world.get_brick(id) != null)
+	# Let go there, it opens the sheet of more like it (simplemore2): shut
+	# by its close, as a person shuts it, and the model as it was.
+	var like: Control = _simple.get("_more")
+	if like != null and like.call("is_open"):
+		var close: Control = like.find_child("simple_more_close", true, false)
+		if close != null:
+			await _tap_at(close.get_global_rect().get_center())
+			await _frames(3)
+		_check("...let go, More like this opened and its close shut it", not like.call("is_open"))
 	was = _world.get_brick(id).transform
 	at = _top_point(id)
 	_touch(0, at, true)

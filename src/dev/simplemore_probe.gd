@@ -345,13 +345,15 @@ func _case_tray() -> void:
 ## of the tray (cut at two lines, a 390 phone lost its end).
 func _note_whole(window: Rect2, tray: Array) -> void:
 	var layer: Control = _sheet().layer
-	var words: Label = layer.get("_pill_words")
-	var pill: Control = layer.get("_pill")
 	for code: String in ["en", "de", "fr", "es"]:
 		Language.apply(code)
 		layer.call("_say", layer.atr("Simple leaves %d parts as they are (in sub-assemblies, locked, tilted or bendy):"
 			+ " Full changes them") % 2, 6000)
 		await _frames(3)
+		# Simple is made again in a new language (simplemore2): its line is
+		# read from the layer as it now is.
+		var words: Label = layer.get("_pill_words")
+		var pill: Control = layer.get("_pill")
 		var box: Rect2 = pill.get_global_rect()
 		var clear: bool = tray.all(func(r: Variant) -> bool: return not (r as Rect2).intersects(box))
 		_check("%s: the note on parts left as they are reads whole (%d of %d lines shown, %s, clear of the tray %s)"
