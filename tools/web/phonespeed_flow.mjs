@@ -93,7 +93,14 @@ function instrument() {
   try { localStorage.setItem("ov_ignore", "1"); } catch {}
   // calls: each WebGL call's count and ms inside engine frames, for where a
   // frame's WebGL time goes (a software GL draws in the call).
-  const P = { frames: [], touches: [], calls: {}, started: performance.now() };
+  // syncs: while watch is set, the first few calls a GPU process must answer
+  // before the page goes on (Chromium waits there for every draw queued),
+  // each with what the frame called just before it, to say which engine step
+  // asks.
+  const P = { frames: [], touches: [], calls: {}, started: performance.now(), watch: false, syncs: [] };
+  const SYNCS = new Set(["checkFramebufferStatus", "getParameter", "readPixels", "getError",
+    "getFramebufferAttachmentParameter", "getInternalformatParameter"]);
+  const trail = [];
   window.phoneSpeed = P;
   const DRAWS = new Set(["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced",
     "drawRangeElements", "clear", "blitFramebuffer"]);
@@ -123,11 +130,21 @@ function instrument() {
     proto[name] = function (...a) {
       if (!inside) return was.apply(this, a);
       if (drawing) { draws += 1; context = this; }
+      if (P.watch) {
+        const said = `${name}(${a.slice(0, 3).map((x) => (typeof x === "number" ? `0x${x.toString(16)}` : typeof x)).join(",")})`;
+        if (SYNCS.has(name) && P.syncs.length < 12) P.syncs.push({ call: said, before: trail.slice(-14) });
+        trail.push(said);
+        if (trail.length > 40) trail.splice(0, 20);
+      }
       const began = performance.now();
       try { return was.apply(this, a); } finally {
         const took = performance.now() - began;
         gl += took;
-        const c = P.calls[name] || (P.calls[name] = [0, 0]);
+        // A blit by its sizes, from and to: which full-screen copy it is.
+        const key = name === "blitFramebuffer"
+          ? `blit ${Math.abs(a[2] - a[0])}x${Math.abs(a[3] - a[1])}>${Math.abs(a[6] - a[4])}x${Math.abs(a[7] - a[5])}`
+          : name;
+        const c = P.calls[key] || (P.calls[key] = [0, 0]);
         c[0] += 1;
         c[1] += took;
       }
@@ -311,13 +328,15 @@ async function actFirst(side) {
   const l = await layout(side);
   const p = places(side, l);
   if (!p.part) return { up_ms: up, why: "no part on the screen to tap", state: s };
+  const calls = await callsOf(side);
   const from = await nowIn(side);
   await tapAt(side, p.part);
   const t = await until(side, (st) => st.selected >= 1, 60);
   await fenced(side.page, 600).catch(() => {});
   const data = await since(side, from);
   return { up_ms: up, mode: s.mode, controls: s.controls, selected: t.selected, lift: answer(data, "touchend"),
-    press: answer(data, "touchstart"), tapped_after_open_ms: Date.now() - side.opened };
+    press: answer(data, "touchstart"), tapped_after_open_ms: Date.now() - side.opened,
+    calls: callsBetween(calls, await callsOf(side), 8) };
 }
 
 async function select(side) {
@@ -363,13 +382,16 @@ async function actSweep(side, p, two) {
     for (const dx of [span, -span]) {
       await quiet(side);
       const calls = await callsOf(side);
+      const first = rows.length === 0;
+      if (first) await side.page.evaluate(() => { window.phoneSpeed.syncs = []; window.phoneSpeed.watch = true; }).catch(() => {});
       const from = await nowIn(side);
       await sweep(side, { x: at.x - dx / 2, y: at.y }, dx, 0, 40, two);
       const to = await nowIn(side);
+      const syncs = first ? await side.page.evaluate(() => { window.phoneSpeed.watch = false; return window.phoneSpeed.syncs; }).catch(() => null) : undefined;
       await fenced(side.page, 600).catch(() => {});
       const data = await since(side, from);
       rows.push({ start: answer(data, "touchmove"), pace: pace(data, from, to),
-        calls: callsBetween(calls, await callsOf(side)) });
+        calls: callsBetween(calls, await callsOf(side)), ...(syncs ? { syncs } : {}) });
     }
   }
   return rows;

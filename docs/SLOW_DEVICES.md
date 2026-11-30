@@ -199,6 +199,47 @@ Compatibility (two of six first-look frames at 48 and 75 ms, the rest 17 to
 27) while the app, judging by the second fastest, rightly cut nothing. It
 now checks the judgment the app makes, and says the worst frame.
 
+## While a finger moves (phonespeed, 2026-11-30)
+
+The ladder judges a device once and keeps what it cut. A phone whose
+frames take 20 to 50 ms is never cut, so it shades every pixel of a 3x
+screen, four samples deep, for every frame of a turn: 2.25 times the
+pixels of 2x, while the eye follows the motion and not the pixels.
+
+So, apart from the ladder, while a finger moves the view (one turning, two
+turning or pinching) or carries a part, on a screen of more than 2 device
+pixels to the point, the 3D is drawn at 2 pixels to the point
+(`FrameBudget.lighten`, `MOVING_PER_POINT`). It is whole again 300 ms after
+the finger stops (`MOVING_REST_MS`), so a second turn straight after the
+first does not make the 3D's targets twice. The interface keeps every
+pixel, because only the 3D is scaled. A finger that is only down, as a
+tap's is, changes nothing, so a tap's outline is drawn at full size. A
+desktop, a 2x iPad and anything a cut already holds at or under 2x draw
+exactly as before. Main asks for this every frame from `_finger_moving()`.
+The page's `brickworksState.look` says `moving`, `scale` and `lightened` (how
+many times it has engaged), and `window.brickworksLookAsk = {lighten:
+false}` turns it off. That lets `tools/web/phonespeed_flow.mjs --whole=a`
+time one build both ways at the same moment.
+
+Two more things stood between a touch and its answer, on any device:
+
+- **Telling the page.** `Main._tell_page` writes `brickworksState`,
+  `Controls`, `Share`, `Account` and `Claude` through `JavaScriptBridge.eval`
+  whenever something changed, and a touch always changes something. That is
+  10 to 35 ms of the main thread on a phone, and it ran inside the frame that
+  drew the touch's answer. Now, in a frame where `Wake` heard input
+  (`Wake.take_heard()`), Main asks `setTimeout(0)` to tell the page
+  (`_tell_after_frame`), which runs after the browser has the frame. While
+  the finger keeps moving it tells at most every `TELL_MOVING_MS`, as before.
+  Frames with no input tell at once, as before, so a check that waits on the
+  page state sees the same values a frame later at most.
+- **The first tap's outline.** `SelectionOutline` draws through three targets
+  of its own, and their shaders compiled in the frame that answered the
+  first tap on a part: 580 to 640 ms of WebGL on an iPhone-sized WebKit.
+  `_warm_first_pick` now also draws the outline once, hidden, at 64 x 64,
+  around the first part, while the studio opens (`warm_shaders`), so the
+  first tap finds them compiled.
+
 ## A person's acts, before and after
 
 `look_cost.mjs --mode=acts --gate` on local exports of rel-m87 and this
