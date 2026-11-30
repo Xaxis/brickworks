@@ -4683,6 +4683,13 @@ func _make_compare() -> void:
 	# setcheck: the set's file from the library, and the selection a row sets.
 	_compare.models = app.get("_model_library") if app != null else null
 	_compare.builder = builder
+	# For a finger, with Main's panels over the model, placed and sized as
+	# they are (place_dialogs): beside the view cube at the desktop's size,
+	# its fields were 14 points tall on a phone and its words 10.
+	if app != null and app.get("_touch") != null:
+		app.call("_add_to_hud", _compare)
+		place_dialogs()
+		return
 	_compare.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_compare.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_compare.offset_right = -14.0
@@ -4719,6 +4726,9 @@ func place_dialogs() -> void:
 	if _collection != null:
 		var mine: GDScript = Later.script(&"CollectionDialog")
 		touch.place_panel(_collection, Vector2(mine.WIDE, mine.TALL))
+	if _compare != null and _compare.get_parent() != model_area:
+		var view: GDScript = Later.script(&"CompareView")
+		touch.place_panel(_compare, view.PARTS_SIZE)
 
 
 ## Where each control is, for a browser test to press it as a person does.

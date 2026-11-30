@@ -893,7 +893,9 @@ func _lay_window(window: Window) -> void:
 	if menu:
 		size = size.max(least)
 		# One opened at a point stays beside it at the size it has now.
-		var beside_at: Variant = window.get_meta(BESIDE, null)
+		# has_meta first: get_meta's null default is no default, and every
+		# menu opened by no point said so in an error (sizes_probe).
+		var beside_at: Variant = window.get_meta(BESIDE) if window.has_meta(BESIDE) else null
 		if beside_at is Array:
 			var placed: Rect2 = beside(size, beside_at[0], beside_at[1], space, k)
 			window.size = Vector2i(placed.size)
