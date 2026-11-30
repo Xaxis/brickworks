@@ -117,7 +117,12 @@ naming a missing class fails, as `"BestOfTwo" not declared`. `probe.sh`
 imports first when the list is behind (`tools/fresh_import.sh`, one import a
 checkout, the others wait for it) and does not run the probe (exit 2) when an
 import cannot fix it. A probe run by hand gets no such check: run
-`tools/fresh_import.sh` first.
+`tools/fresh_import.sh` first. `probe.sh` passes a probe only on a printed
+check result (an `ok` or `PASS` line, `N of N checks pass`, `0 failed`...),
+and exits 4 when it ended 0 with none. It says `NEVER RAN` with exit 2 when
+heavy or gpu gave it no slot, names a timeout or a signal, and exits 3 when
+the probe skipped itself. The merge and release gates read these the same
+way (failopen, 2026-11-30: tools/release/README.md).
 
 Needs: a display (Xvfb, as above) for anything that draws —
 previews, the renders the assistant is shown, and what a dragged box catches all
