@@ -338,9 +338,9 @@ func _fill(said: Dictionary) -> void:
 	else:
 		for one: Dictionary in ChallengeRules.rows(challenge, checked, tested_now(), library):
 			_add_rule(one)
-	# Wrapped to the room the line has: in a row, Test it, Publish to enter
-	# and See the challenge are wider than a tablet's strip beside its
-	# drawer, in German most of all (challenge768).
+	# Wrapped to the room the line has, so Test it, Publish to enter and See
+	# the challenge, however long their words in a language, never set the
+	# line wider than the strip beside a tablet's drawer (challenge768).
 	var buttons := HFlowContainer.new()
 	buttons.add_theme_constant_override("h_separation", 6)
 	buttons.add_theme_constant_override("v_separation", 6)

@@ -10137,8 +10137,9 @@ func _fit_chip(chip: Control, room: float) -> int:
 ## the model's column, so a tablet's drawer down the left (the model tree's,
 ## the properties') takes from it, and its margins keep it in the model's
 ## room beside a panel over it (PhoneShell._lay_beside). It was the window's
-## width less the margins: beside the drawer the row was laid out for 391
-## points in a strip of 361 (challenge768). The row never widens the strip
+## width less the margins: at 768 beside the drawer the strip began at 407
+## and the line's x ended at 791, past the window (challenge768, rel-m369's
+## dialogs_768). The row never widens the strip
 ## (ChipsRoom), so this is the room the column gives it; hidden, the
 ## column's own.
 func _chips_room() -> float:
