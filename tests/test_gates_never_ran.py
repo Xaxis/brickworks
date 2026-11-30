@@ -205,14 +205,20 @@ def test_a_probe_with_a_digit_in_its_name_that_skipped_itself_fails():
 
 
 def test_a_probe_that_ran_its_checks_passes_whatever_way_it_counts_them():
-    """Each way a green release or nightly probe said it ran (16,015 runs to 11-30)."""
+    """Each way a green release or nightly probe said it ran (16,016 runs to 11-30), as it said it:
+    a summary beside its checks' lines, never the summary alone (forev F2)."""
     import tempfile
     with tempfile.TemporaryDirectory() as t:
         r, env = _probe_yard(Path(t))
-        for said in ("  ok    the bar holds\\n", "ok: a catalogue.bin of another format is refused\\n",
-                     "catalogue_columns: PASS\\n", "PASS a 1 x 1 plate is held\\n",
-                     "25 of 25 checks pass\\n", "SUBMENU ok    Open recent opens\\nSUBMENU 0 failed\\n",
-                     "MADE IDS DONE: 0 finding lines\\n", "whatsthis probe: all checks passed\\n"):
+        for said in ("  ok    the bar holds\\n",
+                     "ok: a catalogue.bin of another format is refused\\ncatalogue_columns: PASS\\n",
+                     "PASS a 1 x 1 plate is held\\n", "25 of 25 checks pass\\n",
+                     "SUBMENU ok    Open recent opens\\nSUBMENU 0 failed\\n",
+                     "RESULT  6 kept parts read back\\nMADE SECOND DONE: 0 finding lines\\n",
+                     "  ok   es: each of the 29 reads in the language\\nwhatsthis probe: all checks passed\\n",
+                     "pass cancelled, it answers so, once\\nall passed\\n",
+                     "\\n355 cases over 20 parts\\ngrabseat: passed\\n",
+                     "read back 6 bricks\\nround trip is lossless\\n"):
             out = _probe(r, env, FAKE_GODOT_OUT=said)
             assert out.returncode == 0, said + out.stdout
 

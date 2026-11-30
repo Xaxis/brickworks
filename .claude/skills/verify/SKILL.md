@@ -118,11 +118,14 @@ imports first when the list is behind (`tools/fresh_import.sh`, one import a
 checkout, the others wait for it) and does not run the probe (exit 2) when an
 import cannot fix it. A probe run by hand gets no such check: run
 `tools/fresh_import.sh` first. `probe.sh` passes a probe only on a printed
-check result (an `ok` or `PASS` line, `N of N checks pass`, `0 failed`...),
-and exits 4 when it ended 0 with none. It says `NEVER RAN` with exit 2 when
-heavy or gpu gave it no slot, names a timeout or a signal, and exits 3 when
-the probe skipped itself. The merge and release gates read these the same
-way (failopen, 2026-11-30: tools/release/README.md).
+check result (an `ok` or `PASS` line with its check's words, or a count of
+one or more: `N of M checks pass`), and exits 4 when it ended 0 with none; a
+summary alone (`all checks passed`, `0 failed`) is none. A measure
+`tools/suite/out.txt` lists (open_time) is not asked for one. It says `NEVER
+RAN` with exit 2 when heavy or gpu gave it no slot, names a timeout or a
+signal, exits 3 when the probe skipped itself, and 1 when two scripts are one
+class_name. The merge and release gates read these the same way (failopen,
+forev, 2026-11-30: tools/release/README.md).
 
 Needs: a display (Xvfb, as above) for anything that draws —
 previews, the renders the assistant is shown, and what a dragged box catches all

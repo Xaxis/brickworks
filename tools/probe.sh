@@ -16,9 +16,10 @@
 # probe's user:// is never the owner's app data, and never another run's.
 # It is removed when the probe passes and kept when it fails.
 # PROBE_DATA=DIR names one instead. The exit is the probe's, 1 when
-# the script failed to load (Godot exits 0 for that), 2 when it was not
-# run (heavy or gpu gave it no slot: "NEVER RAN"), 3 when the probe skipped
-# itself, and 4 when it exited 0 with no check's result printed.
+# the script failed to load (Godot exits 0 for that) or two scripts are one
+# class_name, 2 when it was not run (heavy or gpu gave it no slot: "NEVER
+# RAN"), 3 when the probe skipped itself, and 4 when it exited 0 with no
+# check's result printed (a measure tools/suite/out.txt lists excepted).
 #
 # Runs at once in one checkout are safe: a probe never writes .godot. Its
 # class list is brought up to date first when it is behind the scripts
@@ -104,9 +105,17 @@ if [ -z "$block" ]; then
   exit 2
 fi
 
-if [ -z "${PROBE_DRY:-}" ] && ! tools/fresh_import.sh; then
-  echo "probe.sh: $name not run: its class list cannot be brought up to date; fix what is said above (a class_name in two scripts, or the import's error), then run it again"
-  exit 2
+if [ -z "${PROBE_DRY:-}" ]; then
+  tools/fresh_import.sh; code=$?
+  # Two scripts of one class_name (3) is the code's fault: failed, not "not
+  # run", which a gate takes for a rerun that ends the same (forev F4, 11-30).
+  if [ "$code" = 3 ]; then
+    echo "probe.sh: $name failed: two scripts are one class_name (above), which no import or rerun mends"
+    exit 1
+  elif [ "$code" != 0 ]; then
+    echo "probe.sh: $name not run: its class list cannot be brought up to date; fix the import's error above, then run it again"
+    exit 2
+  fi
 fi
 
 data=${PROBE_DATA:-}; made=
@@ -204,13 +213,26 @@ if [ "$code" = 0 ] && grep -qE '^[a-z0-9_ ]+probe: SKIPPED' "$out"; then
   echo "probe.sh: $name skipped itself (above), which proves nothing, so it failed"
   code=3
 fi
-# Passed only on a mark that a check ran: a line of a check's own (ok, PASS),
-# or a count the probe printed of them. A probe that quit 0 before its first
-# check said nothing a FAIL count could see, and every gate read it as passed.
-# The mark is read from every line a release or nightly probe printed when
-# passed (16,015 green runs to 11-30): each has one.
-if [ "$code" = 0 ] && ! grep -qE '^[[:space:]]*([A-Za-z0-9_ ]*[: ][[:space:]]*)?(ok|PASS)([^A-Za-z0-9_]|$)|[0-9]+ of [0-9]+ checks? pass|DONE: 0 finding|[^0-9]0 failed|passed|lossless|every check|all ok' "$out"; then
-  echo "probe.sh: $name exited 0 with no check's result (no ok or PASS line, no count of checks passed), so it proved nothing: failed"
+# Passed only on a mark that a check ran: a line of a check's own (ok or PASS
+# with the check's words, pass or RESULT first), or a count of one or more
+# (N of M checks pass, N cases). A probe that quit 0 before its first check
+# said nothing a FAIL count could see, and every gate read it as passed. A
+# summary counts nothing, so it is no mark: "all checks passed" and "0
+# failed" are printed by a probe whose early way out checked nothing, and
+# "NAME: PASS" or "0 of 0 checks pass" alike (forev F2, 11-30). Every green
+# release and nightly run to 11-30 (16,016) has a mark but rel-m228's
+# `command`; store's is "round trip is lossless", said only at its end.
+# The measures tools/suite/out.txt lists (no pass or fail) are not asked
+# for one (forev F3): their run's end is their result.
+check='^[[:space:]]*(([A-Za-z0-9_ ]*[: ][[:space:]]*)?(ok|PASS)|pass|RESULT)[[:space:]:]+[^[:space:]]'
+summary='(ok|PASS|pass|RESULT)[[:space:]:]+\(?[0-9]+ fail'
+measure=$(sed 's/#.*//' tools/suite/out.txt 2>/dev/null \
+  | awk -v n="${name%_probe}" '{ s = $1; sub(/_probe$/, "", s) } NF && s == n { print s; exit }')
+if [ "$code" = 0 ] && [ -n "$measure" ]; then
+  echo "probe.sh: $name is a measure tools/suite/out.txt lists (no pass or fail): its exit is its run's end"
+elif [ "$code" = 0 ] && ! { grep -E "$check" "$out" | grep -qvE "$summary"; } \
+    && ! grep -qE '[1-9][0-9]* of [0-9]+ checks? pass|[1-9][0-9]* cases|lossless' "$out"; then
+  echo "probe.sh: $name exited 0 with no check's result (no ok or PASS line with its check's words, no count of one or more), so it proved nothing: failed"
   code=4
 fi
 # Never ran, or never ran to its end, said apart from failed: at a load of

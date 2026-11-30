@@ -48,10 +48,16 @@ else
 fi
 pyout=$("${suite[@]}" 2>&1); pystatus=$?
 verdict=$(grep -oE '[0-9]+ passed[^(]*' <<< "$pyout" | tail -1 | sed 's/ *$//')
-# A run is its own verdict line, over every test file (suite_ran.sh). An exit
-# 0 without it ran nothing this gate saw.
-if [ "$pystatus" = 0 ] && ! ran=$("$(dirname "$0")/suite_ran.sh" /dev/stdin "$(ls tests/test_*.py | wc -l)" <<< "$pyout"); then
-  echo "ci gate: python $ran"
+# A run is its own verdict line, over every test file (suite_ran.sh), whatever
+# its exit. A suite cut mid-run (killed at 137 after printing a failure) has
+# no verdict: the files after the cut never ran, and the gate never says
+# every part ran, so ship.sh never ships past that failure as a judged one
+# (forev F1, 11-30).
+cut=""
+if ! ran=$("$(dirname "$0")/suite_ran.sh" /dev/stdin "$(ls tests/test_*.py | wc -l)" <<< "$pyout"); then
+  cut=1
+  echo "ci gate: python $ran (exit $pystatus)"
+  awk -f tools/failures.awk <<< "$pyout"
   fail=1
 elif [ "$pystatus" = 0 ]; then
   echo "ci gate: python ok, ${verdict:-no verdict line}"
@@ -87,7 +93,10 @@ else
 fi
 echo "ci gate: $SECONDS s in its slot"
 # The last line, and the only one a reader may take for "it ran": a gate cut
-# off after its suite (its timeout, a kill) never prints it, and ship.sh
-# ships past judged test failures only beside it.
+# off after its suite (its timeout, a kill) never prints it, nor one whose
+# suite was cut, and ship.sh ships past judged test failures only beside it.
+if [ -n "$cut" ]; then
+  echo "ci gate: NEVER RAN to its end: the Python suite was cut before its verdict (above)"; exit 2
+fi
 echo "ci gate: every part ran (version, python, shellcheck, viewer)$([ "$fail" = 0 ] && echo ", all ok" || echo ", not all ok: above")"
 exit $fail

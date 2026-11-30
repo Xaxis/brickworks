@@ -23,8 +23,9 @@
 # and goes on importing, and the second of two runs started at once found
 # it current a second in and ran its probe with half a minute of the
 # first's import to go (2026-10-22). Exits 0 when the list is the scripts',
-# 1 with the difference when it is not even after an import, and 1 without
-# importing when two scripts have one class_name.
+# 1 with the difference when it is not even after an import, and 3 without
+# importing when two scripts have one class_name: a fault in the code, which
+# a gate says is failed, not "never ran", as no rerun mends it (forev, 11-30).
 #   --check   say what is behind, import nothing
 set -u
 check=; [ "${1:-}" = --check ] && check=1
@@ -108,7 +109,7 @@ fi
 twice=$(in_scripts "$(scanned)" | awk '{ n[$1]++; at[$1] = at[$1] " " $2 }
   END { for (c in n) if (n[c] > 1) print "  two scripts are class_name " c ":" at[c] }')
 if [ -n "$twice" ]; then
-  echo "fresh_import: no import can bring $(pwd)'s class list up to date:"; echo "$twice"; exit 1
+  echo "fresh_import: no import can bring $(pwd)'s class list up to date:"; echo "$twice"; exit 3
 fi
 if [ -n "$check" ]; then
   echo "fresh_import: $(pwd)'s import is behind its files:"; echo "$said" | head -10; exit 1

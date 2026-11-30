@@ -361,12 +361,18 @@ What each one guards against, all learned the hard way on 2026-10-13:
   killed after some files has them). The tool list passes on its probe's
   verdict (`tool_list.sh`, exit 2 without one). `probe.sh` exits 2 with
   `NEVER RAN` when heavy or gpu gave it no slot, names a timeout or a
-  signal, and exits 4 when a probe ended 0 with no check's result printed
-  (an `ok` or `PASS` line, `N of N checks pass`, `0 failed`...: what every
-  one of 16,015 green release and nightly runs printed). `ci_gate.sh`'s
-  last line, `ci gate: every part ran`, is what ship.sh needs before it
-  ships past judged failures; a train's probe answer is removed before the
-  probe runs, so a run killed before it answered is never the last one's.
+  signal, and exits 4 when a probe ended 0 with no check's result printed:
+  an `ok` or `PASS` line with its check's words, or a count of one or more
+  (`N of M checks pass`, `N cases`), what 16,016 green release and nightly
+  runs printed. A summary that counts nothing (`all checks passed`, `0
+  failed`, `NAME: PASS`) is no mark alone (forev, 11-30). The measures
+  `tools/suite/out.txt` lists (no pass or fail) are not asked for one.
+  `ci_gate.sh`'s last line, `ci gate: every part ran`, is what ship.sh needs
+  before it ships past judged failures; a suite cut before its verdict line
+  makes the gate end `NEVER RAN to its end` (exit 2) without it. A train's
+  probe answer is removed before the probe runs, so a run killed before it
+  answered is never the last one's. Two scripts of one `class_name` is a
+  fault in the code: `fresh_import.sh` exits 3, the parse gate 3, probe.sh 1.
 - Probes may run at once in one checkout (`tools/probe.sh`, so
   `run_probes.sh` too): none writes `.godot`. A class list older than the
   scripts is what fails them, every script naming a class it lacks: a

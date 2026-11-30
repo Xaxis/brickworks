@@ -21,7 +21,11 @@ fi
 # script that uses one "fails" (a fresh worktree, 2026-10-14). A list kept
 # from before the merge lacks the classes it brought, which fails the same
 # way, so it is brought up to date whenever it is behind, not only missing.
-"$HERE/../fresh_import.sh" || { echo "parse gate: NEVER RAN: the import did not finish (tools/fresh_import.sh, above), so no script was checked"; exit 2; }
+# Two scripts of one class_name (fresh_import's 3) is a fault in the code, as a
+# parse error is: no import or rerun mends it (forev F4, 11-30).
+"$HERE/../fresh_import.sh"; code=$?
+[ "$code" = 3 ] && { echo "PARSE ERRORS: two scripts are one class_name (above), which no import mends"; exit 3; }
+[ "$code" = 0 ] || { echo "parse gate: NEVER RAN: the import did not finish (tools/fresh_import.sh, above), so no script was checked"; exit 2; }
 # Passed only on a mark per file that Godot read it to its end: "parsed FILE"
 # when it exited 0 with no error. heavy speaks on stderr, so it is kept here:
 # with stdout alone a check that never got a slot, or whose Godot was killed,
