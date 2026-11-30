@@ -1459,7 +1459,14 @@ static func _exactly(bricks: Array, otherwise: Dictionary, near: Dictionary, hel
 ## model as the baseplate it rested on, and lifted off it whole, yet were
 ## Tested as a parked build (designfric). A design that means a piece to stand
 ## apart names it an assembly of its own, which is a sub-model.
+##
+## Or the lesser part of the model: 928-1's two small craft (a tail and nine
+## parts each, on plates of the ship) are in the ship's own model, and are
+## parked on it, as a set's play pieces are. The crabber's boat was 320 of
+## its 321 parts, standing on the sea: the model itself, not a piece of it.
 static func _own_build(parts: Array, members: Array, on: int) -> bool:
+	if members.size() * 2 < parts.size():
+		return true
 	var common: String = ""
 	for n: Variant in members:
 		var one: Array = parts[int(n)]
