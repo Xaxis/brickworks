@@ -6652,13 +6652,21 @@ Smithsonian-1 8 of 16 (A/A 13 of 16). The milk truck drew 4 of 16 for `c5`
 - **The milk truck's grille** (`c4` and `c5`): the hole across shells
   refuses a cube at the front, and the grille's middle bar is laid in two
   with a stud between, two cells more bare (none in a piece of four). The
-  judge leans to round 32 there. The trace (`diag/x6_milk-truck.log`):
-  facing the front, this shell's three open plates join a row of eight an
-  earlier shell left open, one plate tall along the front (plate 17); on
-  the cab's side a row of eight at plate 59 joins two. The outline finds
-  no hole of four there in round 32's lay; why a shell counts such a row
-  open is not yet read. A row one plate tall is a seam, not a hole, to
-  anyone looking at the face.
+  judge leans to round 32 there. The trace (`diag/x6_milk-truck.log`)
+  names three pieces across shells. The one that breaks the bar is at
+  plate 28, the bar itself: a row of five one plate tall, two of this
+  shell's open plates beside three an earlier shell left open. It refuses
+  the cube at x 12 and 13, plates 27 to 31 (the parts round the bar, all
+  of the lay's change). The earlier shell's three are not bare in round
+  32's lay: something laid after the shell is kept covers them, and
+  `_open_kept` does not know it. Skipping a piece whose earlier plates
+  are a hole on their own (`c6`, `efe4f8db`, reverted) skips the other
+  two pieces, rows of eight at plates 17 and 59 that are bare in every
+  lay, and lays the truck part for part as `c5`. The fix is to keep in
+  `_open_kept` only what stays open: read what covers those three plates
+  (a trace, about 15 minutes), drop them when it is laid, then prove it on
+  the fourteen in both orders with pictures and the judge (about 1.5
+  hours with the queue free).
 - **Spot's sliver** (x 7 and 8, plates 20 and 21): a turned row's last
   plate beside the leg. Round 30's rule for it opened the armadillo.
 - **Spot's post** (x 8, plates 109 to 112): a post a stud across in front
