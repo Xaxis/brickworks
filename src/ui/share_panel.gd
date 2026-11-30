@@ -324,8 +324,24 @@ var _asked_revision: int = -1
 var _asked_at: int = -100000
 ## The line about a question follows the model no more often than this.
 const FRESH_MS := 250
-## Copy link's least height before Simple raised it, -1 while it has not.
-var _copy_link_was: float = -1.0
+## The panel's face, its column and the form in it: in points in Simple, as
+## Simple's other sheets are (_dress).
+var _backing: StyleBoxFlat
+var _column: VBoxContainer
+var _form: VBoxContainer
+## Full's row of Copy link, Copy embed code and Open.
+var _copy_row: HBoxContainer
+## Simple's Copy link: the link's one act, in the strong colour.
+var _copy_simple: Button
+## The points to the unit Simple's tick box was last drawn at.
+var _ticks_at: float = 0.0
+## Simple's More options' chevron, which way it opens.
+const CHEVRON_DOWN := """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+<path d="M4 6 L8 10 L12 6" fill="none" stroke="#d4d9e2" stroke-width="1.8" stroke-linecap="round"
+ stroke-linejoin="round"/></svg>"""
+const CHEVRON_UP := """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+<path d="M4 10 L8 6 L12 10" fill="none" stroke="#d4d9e2" stroke-width="1.8" stroke-linecap="round"
+ stroke-linejoin="round"/></svg>"""
 const INTRO := "A link anyone can open, with no account: the model in 3D, its building steps, the booklet " \
 	+ "and the parts list. It is a copy as it is now; publish again to update it."
 const INTRO_SIMPLE := "A link anyone can open, with no account."
@@ -351,10 +367,12 @@ func setup() -> void:
 	backing.content_margin_top = 15
 	backing.content_margin_bottom = 15
 	add_theme_stylebox_override("panel", backing)
+	_backing = backing
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 9)
 	add_child(column)
+	_column = column
 
 	var title := Label.new()
 	title.text = "Share this model"
@@ -374,6 +392,7 @@ func setup() -> void:
 	form.add_theme_constant_override("separation", 7)
 	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(form)
+	_form = form
 
 	form.add_child(_line("Name", 12, 0.85))
 	_name = LineEdit.new()
@@ -642,6 +661,16 @@ func setup() -> void:
 	_link_said.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_link_said.visible = false
 	_link_box.add_child(_link_said)
+	# Simple's Copy link, under the link's words: a row across the sheet in
+	# the strong colour, Full's own staying as it is in its row.
+	_copy_simple = Button.new()
+	_copy_simple.text = "Copy link"
+	_copy_simple.tooltip_text = "Put the link on the clipboard"
+	_copy_simple.focus_mode = Control.FOCUS_NONE
+	_copy_simple.theme_type_variation = &"DefaultButton"
+	_copy_simple.visible = false
+	_copy_simple.pressed.connect(_copy_the_link)
+	_link_box.add_child(_copy_simple)
 	# Still, or playing one of the model's motions: a model with none has
 	# no choice to make.
 	_opens_row = HBoxContainer.new()
@@ -665,10 +694,9 @@ func setup() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	_link_box.add_child(row)
+	_copy_row = row
 	_copy_link = _small(row, "Copy link", "Put the link on the clipboard")
-	_copy_link.pressed.connect(func() -> void:
-		DisplayServer.clipboard_set(link())
-		_status.text = "The link is on the clipboard.")
+	_copy_link.pressed.connect(_copy_the_link)
 	_copy_embed = _small(row, "Copy embed code",
 		"An iframe of the model's card, for a blog or a forum")
 	_copy_embed.pressed.connect(func() -> void:
@@ -684,15 +712,22 @@ func setup() -> void:
 	_unpublish.pressed.connect(unpublish)
 	_link_box.add_child(_unpublish)
 
-	# Simple's: the rest of Full's form, the same controls, one tap away.
-	_more_button = _small(column, "More options", "Who made it, what it is, tags, licence, work in progress, "
-		+ "the challenge and Ask the builders")
+	# Simple's: the rest of Full's form, the same controls, one tap away; a
+	# quiet row across the sheet, its chevron saying which way it opens.
+	_more_button = Button.new()
 	_more_button.name = "share_more"
-	_more_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_more_button.text = "More options"
+	_more_button.tooltip_text = "Who made it, what it is, tags, licence, work in progress, " \
+		+ "the challenge and Ask the builders"
+	_more_button.focus_mode = Control.FOCUS_NONE
+	_more_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_more_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_more_button.add_theme_font_size_override("font_size", 14)
 	_more_button.visible = false
 	_more_button.pressed.connect(func() -> void:
 		_more = not _more
 		_lay_out())
+	column.add_child(_more_button)
 
 	_done = Button.new()
 	# Close, as every window and panel of the app closes (Look.CLOSE).
@@ -877,15 +912,12 @@ func _lay_out() -> void:
 	_say_link()
 	_more_button.visible = _compact
 	_more_button.text = "Fewer options" if _more else "More options"
-	# Simple's Copy link a full row's width and at least as tall as Publish;
-	# Full's as it was, a fingertip's on a touch screen kept (TouchSizing).
-	_copy_link.size_flags_horizontal = Control.SIZE_FILL if all else Control.SIZE_EXPAND_FILL
-	if not all and _copy_link_was < 0.0:
-		_copy_link_was = _copy_link.custom_minimum_size.y
-		_copy_link.custom_minimum_size.y = maxf(_copy_link_was, 34.0)
-	elif all and _copy_link_was >= 0.0:
-		_copy_link.custom_minimum_size.y = _copy_link_was
-		_copy_link_was = -1.0
+	# Simple's own Copy link, Full's in its row with the rest of the link's.
+	_copy_simple.visible = _compact
+	_copy_link.visible = not _compact
+	_copy_row.visible = all
+	_said_or_not()
+	_dress()
 	# Simple's few fields need no scroll: they are as tall as they are, and
 	# the panel is no taller than them (wanted_tall).
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if all \
@@ -894,6 +926,92 @@ func _lay_out() -> void:
 	# the few fields are not pushed apart.
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL if all else Control.SIZE_FILL
 	relaid.emit()
+
+
+## Simple's sheet in points, as Simple's other sheets are (SimpleMore): its
+## margins, every row a fingertip tall, a tick box a finger can see, More
+## options a quiet row across it, and one act in the strong colour: Publish
+## until there is a link, Copy link once there is. Full's as it always was.
+## Its fonts are left to TouchSizing, which sizes them as the panel shows.
+func _dress() -> void:
+	var k: float = Phone.per_point(get_viewport()) if is_inside_tree() else 1.0
+	_backing.content_margin_left = k * 18.0 if _compact else 18.0
+	_backing.content_margin_right = k * 18.0 if _compact else 18.0
+	_backing.content_margin_top = k * 16.0 if _compact else 15.0
+	_backing.content_margin_bottom = k * 16.0 if _compact else 15.0
+	_column.add_theme_constant_override("separation", ceili(k * 8.0) if _compact else 9)
+	_form.add_theme_constant_override("separation", ceili(k * 8.0) if _compact else 7)
+	for row: Control in [_name, _list, _publish, _done]:
+		_tall_in_simple(row, k * Phone.TARGET)
+	var linked: bool = _link_box.visible and not _copy_link.disabled
+	_publish.theme_type_variation = &"DefaultButton" if _compact and not linked else &""
+	_copy_simple.custom_minimum_size.y = k * Phone.TARGET
+	_more_button.custom_minimum_size.y = k * Phone.TARGET
+	_more_button.icon = _drawn(CHEVRON_UP if _more else CHEVRON_DOWN, k * 16.0)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var face := StyleBoxFlat.new()
+		face.bg_color = Color(1, 1, 1, 0.09 if state.begins_with("hover") else 0.13 if state == "pressed" else 0.05)
+		face.set_corner_radius_all(ceili(k * 12.0))
+		face.content_margin_left = k * 14.0
+		face.content_margin_right = k * 12.0
+		_more_button.add_theme_stylebox_override(state, face)
+	# The tick box: 22 points, in its row's 44, words 10 points from it.
+	var ticks: Array[StringName] = [&"checked", &"unchecked", &"checked_disabled", &"unchecked_disabled"]
+	if not _compact:
+		for item: StringName in ticks:
+			_list.remove_theme_icon_override(item)
+		_list.remove_theme_constant_override("h_separation")
+		_ticks_at = 0.0
+	elif not is_equal_approx(_ticks_at, k):
+		_ticks_at = k
+		for item: StringName in ticks:
+			_list.add_theme_icon_override(item, _drawn(Look.CHECKED if item.begins_with("checked")
+				else Look.UNCHECKED, k * 22.0, item.ends_with("disabled")))
+		_list.add_theme_constant_override("h_separation", ceili(k * 10.0))
+	update_minimum_size()
+
+
+## [param control] at least [param tall] high in Simple, as it was in Full.
+func _tall_in_simple(control: Control, tall: float) -> void:
+	if _compact:
+		if not control.has_meta(&"share_was_tall"):
+			control.set_meta(&"share_was_tall", control.custom_minimum_size.y)
+		control.custom_minimum_size.y = maxf(float(control.get_meta(&"share_was_tall")), tall)
+	elif control.has_meta(&"share_was_tall"):
+		control.custom_minimum_size.y = float(control.get_meta(&"share_was_tall"))
+		control.remove_meta(&"share_was_tall")
+
+
+## [param svg], drawn 16 units square, as a picture [param tall] units high
+## for this screen's pixels; faded for a choice that cannot be made.
+func _drawn(svg: String, tall: float, faded: bool = false) -> ImageTexture:
+	var image := Image.new()
+	if image.load_svg_from_string(svg, maxf(tall, 1.0) * Icons.density(self) / 16.0) != OK:
+		return null
+	if faded:
+		image.convert(Image.FORMAT_RGBA8)
+		for y: int in image.get_height():
+			for x: int in image.get_width():
+				var c: Color = image.get_pixel(x, y)
+				c.a *= 0.4
+				image.set_pixel(x, y, c)
+	var texture := ImageTexture.create_from_image(image)
+	texture.set_size_override(Vector2i(roundi(tall), roundi(tall)))
+	return texture
+
+
+## In Simple the status line only while it says something: empty, it stood
+## as a blank line between the guidelines and More options.
+func _said_or_not() -> void:
+	var says: bool = not _compact or not _status.text.is_empty()
+	if _status.visible != says:
+		_status.visible = says
+
+
+func _copy_the_link() -> void:
+	DisplayServer.clipboard_set(link())
+	_status.text = "The link is on the clipboard."
+	_said_or_not()
 
 
 ## The height the panel asks for: Full's, or Simple's as tall as what it shows.
@@ -909,6 +1027,7 @@ func wanted_tall() -> float:
 ## with edits, and with parts picked the line reads every part of the model
 ## (PinPlace.bricks_of), too much for each frame of a big one.
 func _process(_delta: float) -> void:
+	_said_or_not()
 	if store == null or store.world == null or ask_state == "asking":
 		return
 	if store.world.revision != _asked_revision and Time.get_ticks_msec() - _asked_at >= FRESH_MS:
@@ -1304,11 +1423,15 @@ func _show_link(id: String) -> void:
 	_say_link()
 	var up: bool = not id.is_empty() and state != "unpublished"
 	_copy_link.disabled = not up
+	_copy_simple.disabled = not up
 	_copy_embed.disabled = not up
 	_open_link.disabled = not up
 	_show(_unpublish, up)
 	_publish.text = "Publish" if id.is_empty() else (
 		"Publish as finished" if up and wip else "Update the link" if up else "Publish again")
+	# The strong colour moves to Copy link once there is a link (_dress).
+	if _compact and _done != null:
+		_dress()
 
 
 ## The link in its field (Full's) and in words (Simple's).
@@ -2051,7 +2174,7 @@ func controls_by_name() -> Dictionary:
 	if _note.is_visible_in_tree():
 		named_controls["share_note"] = _note
 	if _link_box.is_visible_in_tree():
-		named_controls["share_copy_link"] = _copy_link
+		named_controls["share_copy_link"] = _copy_simple if _compact else _copy_link
 		if _opens_row.is_visible_in_tree():
 			named_controls["share_opens"] = _opens
 		named_controls["share_copy_embed"] = _copy_embed

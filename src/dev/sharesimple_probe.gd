@@ -200,6 +200,7 @@ func _the_studio() -> void:
 		and shown.has("share_name") and shown.has("share_list") and shown.has("share_publish"),
 		"%d controls before More options (5 at most; the walk counted 14): %s" % [shown.size(), ", ".join(shown)])
 	_on_screen(panel, "before its link")
+	_looks_finished(panel, "before its link")
 	var hint_tall: float = float(panel.page_state().get("tall", 0.0))
 	if not _phone:
 		_check(panel.size.y <= hint_tall + 1.0 and panel.size.y < SharePanel.TALL - 200.0,
@@ -225,6 +226,7 @@ func _the_studio() -> void:
 		"with its link: %d controls (%s), the link said \"%s\"" % [shown.size(), ", ".join(shown),
 			link_words.text if link_words != null else ""])
 	_on_screen(panel, "with its link")
+	_looks_finished(panel, "with its link")
 	var copy: Button = panel.controls_by_name().get("share_copy_link")
 	var taps_to_copy: int = _taps
 	if copy != null:
@@ -265,6 +267,15 @@ func _the_studio() -> void:
 		and is_equal_approx(panel.wanted_tall(), SharePanel.TALL)
 		and (panel.get("_intro") as Label).text == SharePanel.INTRO,
 		"Full's: no More options, its whole height (%d), its own words" % roundi(panel.wanted_tall()))
+	var face: StyleBoxFlat = panel.get_theme_stylebox("panel") as StyleBoxFlat
+	var full_copy: Button = panel.controls_by_name().get("share_copy_link")
+	_check(face != null and is_equal_approx(face.content_margin_left, 18.0)
+		and is_equal_approx(face.content_margin_top, 15.0)
+		and (panel.controls_by_name().get("share_publish") as Button).theme_type_variation == &""
+		and full_copy == panel.get("_copy_link") and full_copy.theme_type_variation == &""
+		and not (panel.get("_copy_simple") as Button).visible,
+		"Full's look as it was: its margins %s, Publish and its own Copy link plain" % [
+			face.content_margin_left if face != null else -1.0])
 	var missing: Array = Array(full_shown).filter(func(name: String) -> bool: return not more_shown.has(name))
 	var extra: Array = Array(more_shown).filter(func(name: String) -> bool: return not full_shown.has(name))
 	_check(missing.is_empty() and extra.is_empty() and full_shown.size() >= 14,
@@ -466,6 +477,45 @@ func _on_screen(panel: SharePanel, when: String) -> void:
 			out.append("%s %s" % [name, rect])
 	_check(out.is_empty(), "%s, every control inside the panel and on the screen%s" % [when,
 		"" if out.is_empty() else ": " + ", ".join(out)])
+
+
+## Simple's sheet as it looks finished (the lead's look at 390, 11-30): its
+## words in from the edge as Simple's sheets are, every row a fingertip
+## tall, More options a quiet row as wide as Publish, a tick box a finger
+## can see, no blank line before More options, and one act in the strong
+## colour: Publish before a link, Copy link once there is one.
+func _looks_finished(panel: SharePanel, when: String) -> void:
+	var k: float = Phone.per_point(root)
+	var finger: float = k * Phone.TARGET - 1.0
+	var named: Dictionary = panel.controls_by_name()
+	var publish: Button = named.get("share_publish")
+	var more: Button = named.get("share_more")
+	var list: CheckBox = named.get("share_list")
+	var name_box: LineEdit = named.get("share_name")
+	var copy: Button = named.get("share_copy_link")
+	var linked: bool = copy != null and copy.is_visible_in_tree()
+	var inset: float = name_box.get_global_rect().position.x - panel.get_global_rect().position.x
+	var tick: Texture2D = list.get_theme_icon("checked" if list.button_pressed else "unchecked")
+	var agree: Control = (panel.get("_guidelines") as Control).get_parent()
+	var below: Control = copy.get_parent() if linked else more
+	var gap: float = below.get_global_rect().position.y - agree.get_global_rect().end.y \
+		if not linked else 0.0
+	var sep: float = float((panel.get("_column") as VBoxContainer).get_theme_constant("separation"))
+	var rows: Array = [publish, more, list, panel.get("_done")] + ([copy] if linked else [])
+	var short: Array = rows.filter(func(row: Control) -> bool: return row.size.y < finger)
+	_check(inset >= k * 16.0 - 1.0 and short.is_empty() and more.size.x >= publish.size.x - 1.0
+		and more.alignment == HORIZONTAL_ALIGNMENT_LEFT and more.icon != null
+		and tick != null and tick.get_height() >= k * 20.0 - 1.0 and gap <= sep + 1.0
+		and (panel.get("_status") as Label).visible != (panel.get("_status") as Label).text.is_empty()
+		and publish.theme_type_variation == (&"" if linked else &"DefaultButton")
+		and (not linked or copy.theme_type_variation == &"DefaultButton" and copy.size.x >= publish.size.x - 1.0),
+		("%s, it looks finished: words %d pt in, rows %d pt and up (short: %s), More options %d of " +
+		"Publish's %d across, the tick %d pt, %d pt before More options, %s in the strong colour") % [when,
+			roundi(inset / k), roundi(finger / k + 1.0), ", ".join(short.map(func(row: Control) -> String:
+				return "%s %d" % [row.name, roundi(row.size.y / k)])), roundi(more.size.x / k),
+			roundi(publish.size.x / k), roundi(tick.get_height() / k) if tick != null else 0, roundi(gap / k),
+			"Copy link" if copy != null and copy.theme_type_variation == &"DefaultButton"
+				else "Publish" if publish.theme_type_variation == &"DefaultButton" else "nothing"])
 
 
 func _published(panel: SharePanel, fake: FakeShared, n: int) -> void:
