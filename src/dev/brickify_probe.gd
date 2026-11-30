@@ -107,6 +107,7 @@ func _run() -> void:
 		Brickify.parts_needed().size(), missing], missing.is_empty())
 	_ledge()
 	_ledge_given_back()
+	_ledge_kept()
 	_hung_tile()
 	_beside_a_brick()
 
@@ -501,6 +502,60 @@ func _ledge_given_back() -> void:
 		_check("%s: %d of %d given back counted open (%s), the plan as it was %s, the lay's ledges over the rest %s"
 			% [asked[2], open.size(), unheld.size(), open, kept, same],
 			unheld.size() == deep and open.size() == want and kept and same)
+
+
+## The ledges a kept shell counted on (Plan._keep_ledges): their plates taken
+## till the lay, so nothing laid after (a side stud, another shell's trial)
+## takes them, and laid first by the lay; where one no longer fits there,
+## its plates are the lay's again. Round thirty-four: Smithsonian-1's back
+## was kept counting a run of six held, the front's side studs took the core
+## behind four, and they were bare.
+func _ledge_kept() -> void:
+	print("")
+	print("  ledges a kept shell counted on")
+	for gone: bool in [false, true]:
+		# _ledge_given_back's two deep, one colour: x 0 over air below plate 2.
+		var columns: Dictionary = {}
+		for x: int in 4:
+			for z: int in 2:
+				var column := PackedInt32Array()
+				column.resize(8)
+				column.fill(-1)
+				for j: int in 8:
+					if x > 0 or j >= 2:
+						column[j] = 15
+				columns[Vector2i(x, z)] = column
+		var plan := Shapes.Plan.new(columns, 8, true, _library)
+		var cells: Dictionary = {}
+		var returned: Dictionary = {}
+		for z: int in 2:
+			returned[Vector3i(0, 2, z)] = true
+			for j: int in range(2, 8):
+				cells[Vector3i(0, j, z)] = true
+				plan.shelled[Vector3i(0, j, z)] = true
+				plan.taken[Vector3i(0, j, z)] = true
+		var unheld: Array = plan._unheld_back({"cells": cells}, returned)
+		var held: Dictionary = plan._ledged(returned, unheld)
+		for p: Variant in returned:
+			plan.shelled.erase(p)
+			plan.taken.erase(p)
+		plan._keep_ledges(held)
+		var taken: bool = held.size() == 4 and held.keys().all(func(p: Vector3i) -> bool:
+			return plan.taken.has(p))
+		# A later shell's trial counts none of them its own again.
+		var again: Dictionary = plan._ledged({}, unheld)
+		# Gone: a shell after it takes the core over the ledge's studs, so
+		# nothing holds the ledge there.
+		if gone:
+			for z: int in 2:
+				plan.shelled[Vector3i(1, 3, z)] = true
+				plan.taken[Vector3i(1, 3, z)] = true
+		plan.lay()
+		var laid: bool = held.keys().all(func(p: Vector3i) -> bool: return plan._ledge_plates.has(p))
+		var left: bool = held.keys().all(func(p: Vector3i) -> bool: return not plan.taken.has(p))
+		_check("%s: the 4 plates of its ledge taken %s, counted by no later trial %s, laid by the lay %s, none left taken %s"
+			% ["its studs held no longer" if gone else "kept", taken, again.is_empty(), laid, left],
+			taken and again.is_empty() and laid == (not gone) and left and plan._ledge_kept.is_empty())
 
 
 ## The core's top under a turned side, its front row over air: each tile
