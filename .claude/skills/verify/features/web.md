@@ -5638,9 +5638,10 @@ plan with Claude as the client.
   `python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs
   bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind "WORDS"
   --trials 6` passes (its share in a shuffled lineup with real fan MOCs,
-  official sets and a twin of one >= refs' share - the twins' gap, and
-  "front page" yes in half the trials) and the lead looked at hero, side and
-  back. `owner_publish.mjs --handle=NAME --unlist=ID` takes a model out of
+  official sets and a twin of one >= refs' share - the twins' gap; "front
+  page" yes is said beside it, not required, as the judge gives it only to
+  the top fan MOCs) and the lead looked at hero, side and back.
+  `owner_publish.mjs --handle=NAME --unlist=ID` takes a model out of
   the gallery through the Share panel's update path (its newest file,
   pictures, card and Tested sent again with listed false: one version more,
   its words, tags, licence and moves kept); `--list=ID` lists it again,
@@ -5648,8 +5649,10 @@ plan with Claude as the client.
   `python3 tools/minitest.py tests/test_showcase_gate.py` (refusals, exit
   codes, GATE.txt well formed); an unlist read back from `shared_models`
   (listed false, published, has_image/has_thumb, newest version Tested).
-  The 2026-11-30 audit failed all 31 builds we had made public and unlisted
-  each (bench/results/showcase-2026-11-30/PUBLISHED.txt has every undo).
+  The 2026-11-30 audit failed 30 of the 31 builds we had made public, and
+  every one of the 31 was unlisted. The tractor passes the share bar but was
+  unlisted under the first rule, which also asked for "front page" yes.
+  bench/results/showcase-2026-11-30/PUBLISHED.txt has every undo.
 - `shared model page and card`: `/m/<id>` and `/m/<id>/embed`, rendered by
   `api/share.js` (above) and routed by `deploy.sh` before the catch-all, so the
   app's isolation headers and CSP are not put on them. Since the directory

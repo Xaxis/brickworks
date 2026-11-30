@@ -20,7 +20,10 @@ build's design only: some pictures are photographs and some renders.
 A picture's share in a trial is the fraction of the other pictures ranked below it. Over the
 trials: ours (our mean share), refs (the references' mean share, the twin's second copy left out),
 aa (the judge's own spread: the mean |share| gap between the twins), and yes (the share of trials
-that said yes to ours). The gate passes when ours >= refs - aa and yes >= 0.5. Every verdict is
+that said yes to ours). The gate passes when ours >= refs - aa. yes is said beside it, not
+required: the judge says "front page" to the top fan MOCs only (2026-11-30: in every cottage
+trial both fan MOCs yes, both official sets no), so asking it of ours asks for fan-MOC tier,
+above the brief's bar; the lead's look stands guard over the rest. Every verdict is
 kept in OUT/KEY/trial-N.json and read back on a rerun, so a stopped judging asks only what is
 missing; the answer is OUT/KEY/verdict.json and one line on stdout.
 """
@@ -204,7 +207,7 @@ def score(trials: list[dict]) -> dict:
            "score_ours": round(statistics.mean(scores_ours), 2), "score_refs": round(statistics.mean(scores_refs), 2),
            "places": [t["order"].index("ours") + 1 for t in good], "of": len(good[0]["order"])}
     out["bar"] = round(out["refs"] - out["aa"], 3)
-    out["passed"] = out["ours"] >= out["bar"] and yes >= 0.5
+    out["passed"] = out["ours"] >= out["bar"]
     return out
 
 

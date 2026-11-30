@@ -45,7 +45,10 @@ boxy, cluttered and amateur beside a good fan MOC. The bar is set by real, good 
   are renders; it is told to ignore the camera, lighting and background).
 - **The numbers.** A picture's share in a trial is the fraction of the others it is ranked above. Ours passes when
   its mean share over the trials is at or above the references' mean share minus the A/A spread (the mean
-  difference between the twins' shares), AND at least half the judge's verdicts say yes to it.
+  difference between the twins' shares). How often the judge says "front page" to it is reported beside that and
+  not required: the first runs (2026-11-30) showed the judge says yes to the top fan MOCs only. In all six cottage
+  trials, both fan MOCs got yes and both official sets got no. So a yes rule would ask for fan-MOC tier, above the
+  bar. The lead's look is the guard above the numbers.
 - **By eye too.** The lead looks at the hero, side and back (path traced) and at the 3 m thumbnail before any
   publish. A build that passes the judge but not the eye does not go out.
 - **The gate is encoded.** tools/web/owner_publish.mjs and tools/web/gallery_seed.mjs refuse a model whose LDraw's
