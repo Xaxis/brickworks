@@ -423,7 +423,9 @@ func _case_enter(during: String) -> void:
 		"starts_on": "2026-11-01", "ends_on": "2026-12-31", "entries_until": "2026-12-31", "rules": {}}}}))
 	_panel.set("entry", {})
 	(_panel.get("_author") as LineEdit).text = "Probe Person"
-	(_panel.get("_enter_row") as Control).visible = true
+	# Its rules passing, as the panel says so itself (SharePanel._show): what
+	# the panel wants shown, not what Simple shows, is what Enter reads.
+	_panel.call("_show", _panel.get("_enter_row"), true)
 	(_panel.get("_enter") as Button).disabled = false
 	var status: Label = _panel.get("_status")
 	_fake.enters.clear()
