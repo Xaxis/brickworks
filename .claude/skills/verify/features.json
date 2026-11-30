@@ -3801,6 +3801,14 @@
       "tests": []
     },
     {
+      "id": "cli:showcase gate",
+      "kind": "cli",
+      "entry": "tools/web/showcase_gate.mjs",
+      "reach": "python3 tools/minitest.py tests/test_showcase_gate.py; python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind WORDS --trials 6; node tools/web/owner_publish.mjs --handle=NAME --unlist=ID | --list=ID [--ungated]   (.env sourced)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:sign a machine in",
       "kind": "cli",
       "entry": "src/dev/sign_in.gd",
@@ -4459,7 +4467,9 @@
       "entry": "tools/showcase.py",
       "reach": "python3 tools/showcase.py run --dry-run   (the gates and the next brief; run designs one in a heavy slot and keeps it as a draft; drafts, publish RUN; the timer: tools/install_showcase_timer.sh, left off)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_showcase_gate.py"
+      ]
     },
     {
       "id": "cli:theme browser flow",
@@ -6018,7 +6028,9 @@
       "entry": "src/assembly/bodies.gd",
       "reach": "godot --headless --path . --script src/dev/grab_probe.gd -- --survey vendor/omr/files/4096-1_Crane.mpd",
       "area": "building",
-      "tests": []
+      "tests": [
+        "tests/test_showcase_gate.py"
+      ]
     },
     {
       "id": "lib:round joints",
@@ -7550,7 +7562,8 @@
         "tests/test_docs_site.py",
         "tests/test_assistant_pages.py",
         "tests/test_release.py",
-        "tests/test_release_train.py"
+        "tests/test_release_train.py",
+        "tests/test_showcase_gate.py"
       ]
     },
     {

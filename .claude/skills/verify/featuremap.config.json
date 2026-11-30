@@ -1580,6 +1580,13 @@
       "area": "web"
     },
     {
+      "kind": "cli",
+      "label": "showcase gate",
+      "entry": "tools/web/showcase_gate.mjs",
+      "reach": "python3 tools/minitest.py tests/test_showcase_gate.py; python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind WORDS --trials 6; node tools/web/owner_publish.mjs --handle=NAME --unlist=ID | --list=ID [--ungated]   (.env sourced)",
+      "area": "web"
+    },
+    {
       "kind": "ui",
       "label": "simulate mechanism",
       "entry": "src/ui/simulate_panel.gd",
