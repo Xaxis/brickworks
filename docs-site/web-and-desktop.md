@@ -64,6 +64,7 @@ Saved models are kept in your browser and privately with your account, so **File
 
 On a touch screen the app is laid out for a finger: one row of tools, and the parts, the colours and the rest in panels beside the model or, on a phone, in sheets over it. A browser window as small as a phone gets this layout too, whatever you point with.
 
+- **Held on its side,** a phone keeps the model in sight. The row of tools becomes a column down the right edge, under your right thumb. The parts, the colours and the rest open in a panel beside the model instead of a sheet over it: the parts on the left, the rest by the tools. Turn the phone upright and an open panel comes back as a sheet.
 - **Tap** selects, or puts down the part in hand; **hold** on a part removes it.
 - **Drag** turns the view, and so do two fingers; **pinch** zooms. Two fingers turned about each other turn the model round as far as they turn, as a map does.
 - On a phone, **tap with two fingers** to undo and **with three** to redo, as the buttons along the top do, each saying what it took back. A tap is quick and still: fingers that turn, slide or pinch the view never undo. **Double-tap** a part to select it and turn it a quarter turn, as **Turn** does, in one undo step; a locked part, or a tap on nothing, does nothing. The keys sheet lists all three first.
