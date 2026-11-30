@@ -3567,7 +3567,8 @@ func _rezoom_tree(node: Node, was: float) -> void:
 	if control != null:
 		var base: Dictionary = control.get_meta(UNZOOMED, {})
 		_rezoom_one(control, base, &"custom_minimum_size", was, false)
-		if not control.get_parent() is Container:
+		# Where the bin itself stands is its holder's to say.
+		if control != self and not control.get_parent() is Container:
 			for side: StringName in [&"offset_left", &"offset_top", &"offset_right", &"offset_bottom"]:
 				_rezoom_one(control, base, side, was, false)
 		for property: Dictionary in control.get_property_list():
