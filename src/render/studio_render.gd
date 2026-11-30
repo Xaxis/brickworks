@@ -112,9 +112,24 @@ const STAGES: Dictionary = {
 ## model's radii), and how bright against the room's light (as the tent's
 ## key, TENT_KEY, is 1). Fitted to the photo bench's photographs
 ## (photoreal_probe --keys and tools/photoreal/fit_light.py, docs/RENDERING.md 5k).
+## A lit stage's set is lit as a photographer lights one on a table
+## (photoreal44, docs/RENDERING.md 5at): one key, behind the model to the
+## camera's left (STAGE_KEY_TURN, degrees round from the camera, below 0 to
+## its left as it looks; the person's light turn from there), so its one
+## shadow falls into the picture towards the camera with a direction, and
+## small enough (STAGE_KEY_SIZE, 10 degrees across at STAGE_KEY_FAR) that
+## the shadow's edge is sharp where it meets the model and widens away from
+## it. The bench's table photographs are lit so, each from behind on the
+## left; a key a model's radius across (29 degrees) and a window behind the
+## whole table (the large source) drew the shadow the judge called "soft,
+## idealized ambient occlusion". "white" keeps photoreal7's key, where the
+## rig's key stands and a model's radius across (WHITE_KEY_SIZE): it is no
+## lit stage, and was not judged.
 const STAGE_KEY_RISE := 40.0
+const STAGE_KEY_TURN := -120.0
 const STAGE_KEY_FAR := 4.0
-const STAGE_KEY_SIZE := 1.0
+const STAGE_KEY_SIZE := 0.35
+const WHITE_KEY_SIZE := 1.0
 const STAGE_KEY_SHARE := 2.0
 ## How a staged key's light falls off its axis: the power of the cosine
 ## (a softbox's face sends most of its light straight ahead).
@@ -222,14 +237,13 @@ const PRODUCT_ROUNDING := 0.5
 ## The large source the glossy tops mirror (photoreal14, RenderSettings
 ## source and source_*; path_tracer.glsl's source_light): a bright window
 ## behind the model with the table's own key nearly gone, as a photograph by
-## a window has it. On a table under the studio's light by default
-## (PRODUCT_SOURCE, at SOURCE_LEVEL): judged by the fixed judge (photoreal16,
-## a fresh blind name a verdict; docs/RENDERING.md 5t) it lifted every table
-## close-up in every draw, 12 pictures of 12 (the grey brick 0.12 to 0.82, the
-## black 0.28 to 0.61), +0.35 over the shots it changes (95%: +0.04 to
-## +0.69). photoreal14b's "led by 0.012 and 0.022" was the old judge, whose
-## kept names froze one draw a picture. In the tent it lost the red slope, so
-## the seamless never has one. Its
+## a window has it. Only where asked (RenderSettings.source, SOURCE_LEVEL as
+## photoreal14 judged it): on a table under the studio's light by default from
+## photoreal16 (docs/RENDERING.md 5t: the grey brick 0.12 to 0.82, the black
+## 0.28 to 0.61) to photoreal44, where a person's stages took the one key
+## they are lit by (STAGE_KEY_TURN): a window behind the whole table
+## shadows the model as ambient occlusion does (docs/RENDERING.md 5at). In
+## the tent it lost the red slope. Its
 ## light in the sky's units; where its middle stands
 ## (round from straight behind the model as the camera sees it, in degrees;
 ## and up, where a flat top mirrors it: as high as the camera looks down,
@@ -238,7 +252,6 @@ const PRODUCT_ROUNDING := 0.5
 ## edges are (a share of its half size), how much darker its edges are than
 ## its middle, and how much of a staged table's near key stays beside it.
 const SOURCE_LEVEL := 128.0
-const PRODUCT_SOURCE := SOURCE_LEVEL
 const SOURCE_RISE_LOW := 15.0
 const SOURCE_RISE_HIGH := 65.0
 const SOURCE_TURN := 0.0
@@ -1857,10 +1870,29 @@ static func _fit_points(basis: Basis, points: PackedVector3Array, fov: float,
 	return origin
 
 
+## How far round the model the lights are turned for [param shot]
+## (radians): the rig as the camera sees it, by the person's light turn. On
+## a lit stage (photoreal44, docs/RENDERING.md 5at) turned instead so the
+## key, the rig's or [param panorama]'s own, stands STAGE_KEY_TURN round
+## from the camera and the person's light turn from there, as a
+## photographer stands a set on a table against its light: the room, the
+## key and the staged key near the model all turn together, so the one
+## shadow they cast falls into the picture.
+func _light_turn(settings: RenderSettings, shot: Shot, panorama: StudioPanorama) -> float:
+	var lit: bool = not _stage_of(settings).is_empty() and settings.stage != "white" \
+		and not settings.transparent and settings.lighting != "dark" \
+		and shot.origin.y >= _bounds.position.y
+	if not lit:
+		return shot.heading - RIG_HEADING + deg_to_rad(settings.light_turn)
+	var key: Vector3 = panorama.key if panorama != null else Vector3(PRODUCT_RIG[0][0])
+	return shot.heading + deg_to_rad(STAGE_KEY_TURN + settings.light_turn) - atan2(key.x, key.z)
+
+
 ## The lights, the environment and the sweep, for this shot.
 func _dress(settings: RenderSettings, plan: Plan, shot: Shot) -> void:
 	var full: bool = full_renderer()
-	var turn: float = shot.heading - RIG_HEADING + deg_to_rad(settings.light_turn)
+	var panorama: StudioPanorama = _panorama(settings.lighting)
+	var turn: float = _light_turn(settings, shot, panorama)
 	var spin := Basis(Vector3.UP, turn)
 	var floor_y: float = _bounds.position.y
 	var radius: float = _bounds.size.length() * 0.5
@@ -1868,7 +1900,6 @@ func _dress(settings: RenderSettings, plan: Plan, shot: Shot) -> void:
 
 	var product: bool = settings.look == "product"
 	var dark: bool = settings.lighting == "dark"
-	var panorama: StudioPanorama = _panorama(settings.lighting)
 	_lit_by = panorama
 	_room = 1.0
 	_turn = turn
@@ -3353,14 +3384,12 @@ func _floor_of(settings: RenderSettings) -> float:
 
 
 ## How bright the large source (photoreal14) that [param settings] ask for
-## is, in the sky's units: 0 for none. Where nobody asks, PRODUCT_SOURCE on a
-## table under the studio's light, and none elsewhere. Only where the
-## product look is drawn as a camera draws (on a backdrop).
+## is, in the sky's units: 0 for none, as where nobody asks (photoreal44).
+## Only where the product look is drawn as a camera draws (on a backdrop).
 func _source_level(settings: RenderSettings) -> float:
 	if settings.look != "product" or not _photographic(settings):
 		return 0.0
-	var fallback: float = PRODUCT_SOURCE if _table(settings) and settings.lighting == "studio" else 0.0
-	return maxf(_own(settings.source, fallback), 0.0)
+	return maxf(settings.source, 0.0)
 
 
 ## The large source as path_tracer.glsl's Scene reads it: the way to its
@@ -3641,7 +3670,7 @@ func _stage_key(settings: RenderSettings) -> Array:
 	var centre: Vector3 = _bounds.get_center()
 	var way: Vector3 = _stage_key_way(settings)
 	var far: float = _own(settings.key_far, STAGE_KEY_FAR) * radius
-	var size: float = _own(settings.key_size, STAGE_KEY_SIZE) * radius
+	var size: float = _own(settings.key_size, STAGE_KEY_SIZE if _lit_stage(settings) else WHITE_KEY_SIZE) * radius
 	var tint: Color = _paper_tint(settings) if _tented(settings) else Color(1, 1, 1)
 	var light: Color = tint * TENT_KEY * _own(settings.key_share, STAGE_KEY_SHARE)
 	# Beside a large source (photoreal14), as much of the key as it keeps.
