@@ -6843,6 +6843,24 @@ Brickify probes and the Python suite: see Proof.
 
 ### Proof
 
+The thirty-fifth round's runs (`snot35`, 2026-11-30), all in
+`bench/results/snot35-2026-11-30` (`FINDINGS.txt`), from locked
+snapshots: `snot35base` (pre261), `snot35f1` (`f4377b90`), and for the
+profile `snot35parm` (round 34 merged up to pre261, with
+`scripts/prof_arm.patch`) beside `snot35pbase` (pre261 with
+`scripts/prof_base.patch`); the patches are not for merging. Queued at
+the unit's bound with the box at a load of 100 to 160, none started:
+
+- **The profile**: `quick/p1`, `quick/p1r` (`scripts/prof.sh`); read
+  with `scripts/profcmp.py p1 p1r`.
+- **The fourteen at 48 studs beside pre261**, both orders: `quick/f1`,
+  `quick/f1r`, and the truck, bunny and figure again in `quick/f2`,
+  `quick/f2r` (`scripts/proofs.sh`). `scripts/md5.py f1 f1r` checks
+  each lay against round 34's, `scripts/cpu.py f1 f1r f2 f2r` the
+  build's CPU.
+- **Probes**: `probes_f1/`, from `snot35f1`; the Python suite in
+  `minitest.log`.
+
 The thirty-third round's runs (`snot33`, 2026-11-30), all in
 `bench/results/snot33-2026-11-30`, from locked snapshots: `snot33base`
 (round 32, `53b23c6a`), `snot33c1` to `snot33c5` (the arms), `snot33x4`
