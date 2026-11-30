@@ -6537,16 +6537,22 @@ class Plan extends RefCounted:
 			for one: Dictionary in _layer(tops, j, Shapes.TOPS, -1):
 				one["_top"] = true
 				made.append(_annotated(one, Shapes.TOPS, 1, false))
-			# A tile under a shell with nothing under it reaches across to one
-			# that has: a tile is held only by what is under it.
-			for one: Dictionary in _hung_tiles(under, j):
-				made.append(_annotated(one, Shapes.TOPS, 1, false))
-				for cell: Vector2i in one["_cells"]:
-					under.erase(cell)
-					covered[Vector3i(cell.x, j, cell.y)] = true
 			# Under a shell, tiles too, but no top's: a top colour is for what
-			# shows from above.
-			for one: Dictionary in _layer(under, j, Shapes.TOPS, -1):
+			# shows from above. A tile laid there with nothing under any of its
+			# plates is laid again reaching across to one that has: a tile is
+			# held only by what is under it.
+			var tiled: Array = _layer(under, j, Shapes.TOPS, -1)
+			for _again: int in 2:
+				var hung: Array = _hung_tiles(under, j, tiled)
+				if hung.is_empty():
+					break
+				for one: Dictionary in hung:
+					made.append(_annotated(one, Shapes.TOPS, 1, false))
+					for cell: Vector2i in one["_cells"]:
+						under.erase(cell)
+						covered[Vector3i(cell.x, j, cell.y)] = true
+				tiled = _layer(under, j, Shapes.TOPS, -1)
+			for one: Dictionary in tiled:
 				made.append(_annotated(one, Shapes.TOPS, 1, false))
 			for key: Variant in plates:
 				covered[Vector3i((key as Vector2i).x, j, (key as Vector2i).y)] = true
@@ -6559,27 +6565,42 @@ class Plan extends RefCounted:
 		made.append_array(ledged)
 		return made
 
-	## The tiles of the core's plates under a shell ([param under], plate
-	## [param j], cell -> colour) that would hang over nothing, each laid
-	## reaching across to a plate of them that has the core under it, which
-	## holds it: a tile is held only by what is under it, and the turned parts
-	## over it hold nothing. Laid as the rest of [param under] is, a run of
-	## them along the face's edge over air was tiled along the edge, tied to
-	## nothing, and cut off (cut_off): Smithsonian-1's chest, its tiles at
-	## the front of the core's top under a shell's open plates (round
-	## thirty-two). The shortest straight tile of one colour from the plate
-	## to a held one, its mirror's twin with it. Placements; [param under]
-	## is not changed. None on the ground, where nothing under any is.
-	func _hung_tiles(under: Dictionary, j: int) -> Array:
+	## The tiles [param tiled] that the core's plates under a shell ([param
+	## under], plate [param j], cell -> colour) were laid in and that hang over
+	## nothing, each plate of them laid again reaching across to a plate of
+	## [param under] that has the core under it, which holds it: a tile is
+	## held only by what is under it, and the turned parts over it hold
+	## nothing. Laid as the rest of [param under] is, a run of them along the
+	## face's edge over air was tiled along the edge, tied to nothing, and cut
+	## off (cut_off): Smithsonian-1's chest, its tiles at the front of the
+	## core's top under a shell's open plates (round thirty-two). The shortest
+	## straight tile of one colour from the plate to a held one, its mirror's
+	## twin with it. Only the plates of a tile held by nothing: every plate
+	## hung over air taken out first, a figure's head, whose 2 x 4 tiles each
+	## reached a held plate, came out as 1 x 2s down its middle and its back
+	## row tiled alone and cut off. Placements; [param under] is not changed.
+	## None on the ground, where nothing under any is.
+	func _hung_tiles(under: Dictionary, j: int, tiled: Array) -> Array:
 		var out: Array = []
 		if j == 0 or under.is_empty():
 			return out
 		var held := func(cell: Vector2i) -> bool:
 			return at(cell, j - 1) >= 0 and not shelled.has(Vector3i(cell.x, j - 1, cell.y))
-		var hung: Array = []
+		var any: bool = false
 		for key: Variant in under:
 			if not bool(held.call(key)):
-				hung.append(key)
+				any = true
+				break
+		if not any:
+			return out
+		var hung: Array = []
+		for one: Dictionary in tiled:
+			var cells: Array = _annotated(one.duplicate(), Shapes.TOPS, 1, false)["_cells"]
+			var holds: bool = false
+			for c: Vector2i in cells:
+				holds = holds or bool(held.call(c))
+			if not holds:
+				hung.append_array(cells)
 		if hung.is_empty():
 			return out
 		hung.sort()
