@@ -19412,14 +19412,19 @@ func _studs_where_stood_on(model: Model) -> int:
 			continue
 		# A part changed is another brick to the edit (Assistant._apply_edit):
 		# the tile comes off and the plate goes on, in this one change.
-		relaid.append("%s at x %s, z %s, y %s became plate %s" % [tile.part,
-			_tidy(tile.x), _tidy(tile.z), _tidy(tile.y), str(TILE_PLATES[tile.part])])
+		# Ten named and the rest counted: a floor tiled under a room's
+		# furniture is dozens.
+		if relaid.size() < 10:
+			relaid.append("%s at x %s, z %s, y %s became plate %s" % [tile.part,
+				_tidy(tile.x), _tidy(tile.z), _tidy(tile.y), str(TILE_PLATES[tile.part])])
 		tile.part = str(TILE_PLATES[tile.part])
 		changed += 1
 	# Said in the check's answer, not only on the progress line: a builder
 	# read only the answer and found bare studs round a part where a tile
 	# had been, re-laid without a word (designfric).
 	_relaid_in = model if changed > 0 else null
+	if changed > relaid.size():
+		relaid.append("and %d more" % (changed - relaid.size()))
 	_relaid = relaid
 	if changed > 0:
 		progress.emit("laid %d tile%s again as plates, under what stands on %s"
