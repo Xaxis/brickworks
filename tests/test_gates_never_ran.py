@@ -292,6 +292,54 @@ def test_a_suite_is_judged_by_the_whole_runs_verdict_alone():
     assert out.returncode == 2, out.stdout
 
 
+# --- the tool list (merge_unit, merge_finish, the lead's batch_gates) ---------
+
+def test_a_tool_list_heavy_gave_no_slot_never_ran_and_says_so():
+    """`heavy godot mcp_sync_probe.gd -- --write | grep` kept grep's exit: a probe with no slot wrote
+    no tools/mcp_tools.json, said nothing, and the merge went on with the old list."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        r = Path(t) / "repo"
+        r.mkdir()
+        _copy(r, "tools/release/tool_list.sh")
+        env = _bin(Path(t))
+        out = _run(["bash", str(r / "tools/release/tool_list.sh")], env, r, FAKE_HEAVY="noslot")
+        assert out.returncode == 2, out.stdout + out.stderr
+        assert "tool list: NEVER RAN to its end" in out.stdout and "heavy: no slot within" in out.stdout
+        out = _run(["bash", str(r / "tools/release/tool_list.sh")], env, r, FAKE_GODOT_CODE="139")
+        assert out.returncode == 2 and "NEVER RAN" in out.stdout, out.stdout
+        # Ran to its end, as the probe says it (src/dev/mcp_sync_probe.gd).
+        out = _run(["bash", str(r / "tools/release/tool_list.sh")], env, r,
+                   FAKE_GODOT_OUT="  ok    every tool\\nthe MCP is in step with the app\\n")
+        assert out.returncode == 0, out.stdout
+
+
+# --- a battery's lines: preview_lib's passed() and lean.py's proofs -----------
+
+def test_a_check_that_counted_a_fail_line_never_passes_whatever_its_exit():
+    """passed() and lean.py read "NAME exit=0 fails=2" as a pass, and lean.py kept it as proof a
+    later train skipped the check by. None of 5,423 real exit=0 lines had fails above 0 (11-30)."""
+    import tempfile
+    lib = (ROOT / "tools/release/preview_lib.sh").read_text()
+    start = lib.index("\npassed() {") + 1
+    fn = lib[start:lib.index("\n}\n", start) + 3]
+    with tempfile.TemporaryDirectory() as t:
+        out = Path(t) / "pv.out"
+        def judge(text: str) -> int:
+            out.write_text(text)
+            return subprocess.run(["bash", "-c", fn + '\npassed "$1" 1', "_", str(out)],
+                                  capture_output=True, text=True, timeout=30).returncode
+        assert judge("keys exit=0 fails=0 12 s\n") == 0
+        assert judge("keys exit=0 fails=2 12 s\n") == 1
+        assert judge("keys exit=1 fails=0 12 s\n") == 1
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("lean_for_test", ROOT / "tools/release/lean.py")
+        lean = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(lean)
+        out.write_text("keys exit=0 fails=2 12 s\nsite exit=0 fails=0 3 s\nio exit=0 5 s\n")
+        assert sorted(lean.passed_in([out])) == ["io", "site"]
+
+
 # --- train.sh's probe answers --------------------------------------------------
 
 def _train_fns() -> str:
