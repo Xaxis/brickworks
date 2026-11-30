@@ -15562,7 +15562,7 @@ msgid "%s on %s, %s g past it: its friction pin holds %d% of what hangs on it"
 msgstr "%s an %s, %s g darüber hinaus: sein Reibungspin hält %d % dessen, was daran hängt"
 
 msgid "And %d more."
-msgstr "Und %d weitere."
+msgstr "Und noch %d."
 
 msgid "Friction joints weighed: %d, and none droops."
 msgstr "Gewogene Reibungsverbindungen: %d, keine sackt ab."
@@ -18684,3 +18684,29 @@ msgstr "Weniger Optionen"
 
 msgid "Who made it, what it is, tags, licence, work in progress, the challenge and Ask the builders"
 msgstr "Wer es gebaut hat, was es ist, Tags, Lizenz, Fortschritt teilen, die Challenge und Frag die Bauenden"
+
+# Build it reads each step aloud (buildalong): the speaker's words, and a
+# step's notes as they are said and shown.
+msgid "Read each step aloud"
+msgstr "Jeden Schritt vorlesen"
+
+msgid "Steps read aloud: on"
+msgstr "Schritte vorlesen: an"
+
+msgid "Steps read aloud: off"
+msgstr "Schritte vorlesen: aus"
+
+msgid "Put it on"
+msgstr "Setze es auf"
+
+msgid "Build this on the side"
+msgstr "Baue das daneben"
+
+msgid "Build these %d on the side"
+msgstr "Baue diese %d daneben"
+
+msgid "hold this one in place"
+msgstr "halte dieses Teil fest"
+
+msgid "No new parts"
+msgstr "Keine neuen Teile"
