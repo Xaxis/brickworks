@@ -1709,7 +1709,9 @@ export async function talkLatest(request, response) {
   const n = Math.min(8, Math.max(1, whole(query.n) || 4));
   await houseWrites(tests);
   const now = Date.now();
-  const read = await call("talk_threads_of", { p_board: null, p_tests: tests, viewer: null, p_before: null, p_limit: n + 16, p_q: null },
+  // As many as talk_threads_of gives (50): the months folded out grow by one
+  // a month as challenges run, and n + 16 would one day leave the home none.
+  const read = await call("talk_threads_of", { p_board: null, p_tests: tests, viewer: null, p_before: null, p_limit: 50, p_q: null },
     () => ({ threads: [], missing: true }));
   const listed = { ...read, threads: (read.threads || []).filter((one) => !folds(one, now)).slice(0, n) };
   if (String(query.reply || "") === "1" && String(query.html || "") !== "1") {
