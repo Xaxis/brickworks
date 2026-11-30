@@ -358,6 +358,12 @@ func _largest() -> void:
 
 func _close(main: Node) -> void:
 	main.call("_leave_build")
+	# The pages work out their turns a slice a frame for as long as the app
+	# runs; a probe that frees the app stops them first (on Orthanc, 607
+	# steps, they were still going and read its freed world).
+	var pages: BuildSteps = main.get("_build_pages")
+	if pages != null:
+		pages.stop()
 	await _frames(2)
 	main.queue_free()
 	await process_frame
