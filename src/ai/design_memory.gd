@@ -179,6 +179,79 @@ static func holds(number: String, name: String = "") -> bool:
 	return false
 
 
+## A keyword that names a set, as LDraw writes them: "Set 42107", "set 70127-1".
+static var SET_KEYWORD := RegEx.create_from_string("(?i)^set\\s+([0-9]{3,7})(?:-[0-9]+)?$")
+
+## Every set's number and name (tools/set_catalog.py): which numbers a held
+## name holds ([method _named_set]).
+const SET_CATALOG := "res://assets/generated/set_catalog.json"
+static var _named_numbers: Dictionary = {}
+static var _named_for: int = -1
+
+
+## Whether [param info] is a piece of a real set under test: its LDraw keywords
+## name a held set, by its number ("Set 42107" on 67144, the Panigale's own
+## windscreen) or as another set of a held name ([method _named_set]), or are
+## the whole of a held name ("Solomon R. Guggenheim Museum" on 6636p03, 21004-1's
+## name tile, when 21035-1 is held by its name). search_parts handed 67144 to
+## four of round fifty-one's 42107-1 sessions and 15068p01, the wolf armour
+## printed for 70127-1, to two, one of which built it in. Every path that
+## offers a session parts leaves these out while a set is under test; a part
+## only named like a held set ("Forklift" for Heavy Duty Forklift) stays. A
+## person's app holds nothing out.
+static func holds_part(info: PartLibrary.PartInfo) -> bool:
+	if info == null or info.keywords.is_empty() or not holding():
+		return false
+	for keyword: String in info.keywords:
+		var named: RegExMatch = SET_KEYWORD.search(keyword.strip_edges())
+		if named != null:
+			if holds(named.get_string(1)) or _named_set(named.get_string(1)):
+				return true
+		elif _is_a_held_name(keyword):
+			return true
+	return false
+
+
+## Whether [param number] (a set's, without its -1) is another set of a held
+## name, as [method holds] reads a name: 1470 and 690 are Shell Stations as
+## much as 40195 is, and "Set 1470" on 973p60, the 1971 Shell torso, put it in
+## round fifty-one's 40195-1 sessions' searches and figures (design52's replay
+## of their calls). From every set's catalogue, read once a held name is first
+## asked about. A number two sets share (604-1 Shell Service Car, 604-2
+## Excavator) is held for either.
+static func _named_set(number: String) -> bool:
+	var names: PackedStringArray = held_names()
+	if names.is_empty():
+		return false
+	if _named_for != names.size():
+		var numbers: Dictionary = {}
+		if FileAccess.file_exists(SET_CATALOG):
+			var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(SET_CATALOG))
+			if read is Dictionary:
+				for row: Variant in (read as Dictionary).get("sets", []):
+					if row is Array and (row as Array).size() >= 2 \
+							and holds("", str((row as Array)[1])):
+						numbers[str((row as Array)[0]).get_slice("-", 0)] = true
+		_named_numbers = numbers
+		_named_for = names.size()
+	return _named_numbers.has(number)
+
+
+## Whether [param said] is a held name word for word: not a word more or less,
+## and two words at least. A one-word name says too little alone: "Robin" is
+## the keyword of every Robin figure's torso, and 41587-1 is a BrickHeadz.
+static func _is_a_held_name(said: String) -> bool:
+	held_names()
+	var words: PackedStringArray = RealSnippets.words(said)
+	if words.size() < 2:
+		return false
+	for held: PackedStringArray in _held_words:
+		if held.size() == words.size() and Array(words).all(
+				func(word: String) -> bool: return held.has(word)):
+			return true
+	return false
+
+
 ## The query's words and their weights: each word, and the kinds of
 ## subject a word names at KIND_WEIGHT.
 static func query_words(query: String) -> Dictionary:

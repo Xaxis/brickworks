@@ -47,6 +47,7 @@
         "tests/test_adminclaude.py",
         "tests/test_bench.py",
         "tests/test_booklet_follow.py",
+        "tests/test_brickify_judge.py",
         "tests/test_cadtask.py",
         "tests/test_collection.py",
         "tests/test_collections_tab.py",
@@ -6414,7 +6415,7 @@
       "id": "lib:the web's catalogue as columns",
       "kind": "lib",
       "entry": "src/parts/part_library.gd",
-      "reach": "godot --headless --path . --script src/dev/catalogue_columns_probe.gd   (webstart11: assets/web/catalogue.bin, written by src/dev/write_all_order.gd at every web export from the pack's catalogue.json (PartLibrary.columns_of) and read back field for field or the export stops; the web presets ship it in the JSON's place; the probe judges every field of 29,668 parts the same, its memory height under half the JSON's, no slower, another format refused)",
+      "reach": "godot --headless --path . --script src/dev/catalogue_columns_probe.gd   (webstart11: assets/web/catalogue.bin, written by src/dev/write_all_order.gd at every web export from the pack's catalogue.json (PartLibrary.columns_of) and read back field for field or the export stops; the web presets ship it in the JSON's place; the probe judges every field of 29,668 parts the same, its memory height under half the JSON's, no slower, another format refused; phonefit: read a column at a time (PartLibrary._read_columns_file), every part as the file read whole gives it, the height lower by at least half the file, at most a fifth slower)",
       "area": "parts",
       "tests": []
     },
@@ -9227,7 +9228,7 @@
       "id": "ui:the engine an iPhone or iPad starts",
       "kind": "ui",
       "entry": "src/boot/shell.html",
-      "reach": "<deployment>/app on iOS or iPadOS (an iPhone, iPad or iPod user agent, or a Mac's with navigator.maxTouchPoints over 1): the page asks /api/plans?op=phone before any of the engine, and starts the one without threads (GODOT_CONFIG.nothreads, window.brickworksEngine) while phone_nothreads is on, the threaded one while it is off, unanswered or past 2.5 s; every other browser the threaded one, no question asked. heavy node tools/web/engine_choice.mjs --url=<page> --expect=on|off [--base=<base's page>] --out=DIR; locally tools/web/serve.py <placed tree> PORT --phone-nothreads on|off --compressed --cached (nothreads)",
+      "reach": "<deployment>/app on iOS or iPadOS (an iPhone, iPad or iPod user agent, or a Mac's with navigator.maxTouchPoints over 1): the page asks /api/plans?op=phone before any of the engine, and starts the one without threads (GODOT_CONFIG.nothreads, window.brickworksEngine) while phone_nothreads is on, the threaded one while it is off, unanswered or past 2.5 s; every other browser the threaded one, no question asked. heavy node tools/web/engine_choice.mjs --url=<page> --expect=on|off [--base=<base's page>] --out=DIR; locally tools/web/serve.py <placed tree> PORT --phone-nothreads on|off --compressed --cached (nothreads). That engine's script is mended at export (tools/web/engine_js_fix.py, or the export stops): the file system keeps the bytes the page hands it (iphonemem) and the Wasm heap grows to what is asked and 8 MB, not a fifth more (phonefit); python3 tools/minitest.py tests/test_engine_js_fix.py runs both in node and mends each installed template",
       "area": "web",
       "tests": []
     },

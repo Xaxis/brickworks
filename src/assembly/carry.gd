@@ -406,7 +406,7 @@ func fits_moved(by: Vector3, lattice: BrickLattice, builder: Builder) -> bool:
 		roundi(origin.y / BrickLattice.CELL),
 		roundi((origin.z - _reference.z) / BrickLattice.CELL))
 	return not whole.is_empty() and _lowest(whole) + shift.y >= Builder.GROUND_CELL \
-		and not _meets_model(lattice, whole, covers, shift)
+		and not _meets_model(lattice, whole, covers, shift, builder)
 
 
 ## The frame moved by [param by] and the ghost shown there: where
@@ -420,11 +420,33 @@ func stand_moved(by: Vector3, lattice: BrickLattice, builder: Builder) -> void:
 ## anything on the model. Parts lifted off it are the hand's, and the cells
 ## they stood in are theirs to go back into; a copy's are not, and the cells
 ## of whatever is in hand stay in its way (BrickLattice.hand_free).
+##
+## Where a section out goes back to is asked as the parts carried go
+## (BrickLattice.kept_met): lifted, each by its own membership of a section
+## out, entered or not, the whole asked once for each section among them; a
+## copy, a paste or a model
+## put in whole goes into the sub-assembly being edited where Builder puts it
+## there (_put_carried: brought whole, or each copy named into it by
+## copy_group), and else is a sub-assembly of its own.
 func _meets_model(lattice: BrickLattice, whole: PackedInt32Array, covers: Array,
-		shift: Vector3i) -> bool:
+		shift: Vector3i, builder: Builder) -> bool:
+	# The sections out what is carried goes back with, each asked once: lifted,
+	# each part its own; else the one the sub-assembly being edited is in.
+	var joins: Array = [""]
+	if lifted:
+		var ids: Array = []
+		for item: Dictionary in items:
+			ids.append(int(item.get("brick", 0)))
+		joins = lattice.sections_of(ids)
+	elif brought or builder.copy_group.is_valid():
+		joins = [builder.joins_section(builder.place_group)]
 	var was_free: bool = lattice.hand_free
 	lattice.hand_free = lifted
-	var meets: bool = lattice.collides_moved(whole, covers[3], covers[4], shift)
+	var meets: bool = false
+	for section: String in joins:
+		if lattice.collides_moved(whole, covers[3], covers[4], shift, section):
+			meets = true
+			break
 	lattice.hand_free = was_free
 	return meets
 
@@ -438,7 +460,7 @@ func _stand(lattice: BrickLattice, builder: Builder) -> void:
 		roundi(_frame.origin.y / BrickLattice.CELL),
 		roundi((_frame.origin.z - _reference.z) / BrickLattice.CELL))
 	_valid = not whole.is_empty() and _lowest(whole) + shift.y >= Builder.GROUND_CELL \
-		and not _meets_model(lattice, whole, covers, shift)
+		and not _meets_model(lattice, whole, covers, shift, builder)
 	_aimed = true
 	_ghost.transform = _frame
 	_ghost.visible = true
@@ -574,7 +596,7 @@ func _aim(lattice: BrickLattice, builder: Builder, origin: Vector3,
 	shift.y = rise
 
 	_frame = _frame_at(Vector3(at.x, rise * BrickLattice.CELL, at.z))
-	_valid = not _meets_model(lattice, whole, covers, shift)
+	_valid = not _meets_model(lattice, whole, covers, shift, builder)
 	_aimed = true
 	_ghost.transform = _frame
 	_ghost.visible = true

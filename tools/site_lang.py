@@ -141,14 +141,15 @@ META = {"description", "og:title", "og:description", "og:image:alt", "twitter:ti
 # constants (an "id" is not one), and the plans form's fixed replies; and
 # orangecheck's code's, for its button (web/account.js).
 API_WORDS = {"api/_directory.js": ("KINDS", "SIZES", "SORTS", "WINDOWS", "MADES", "MINE_SORTS", "LDRAW_FROM"),
-             "api/_tested.js": ("SAID", "FAILED"), "api/_trust.js": ("TOO_YOUNG",), "web/card.js": ("HOWS", "HOW_SET", "HOW_MODEL", "TRACKS"),
+             "api/_tested.js": ("SAID", "FAILED"), "api/_trust.js": ("TOO_YOUNG",), "web/card.js": ("HOWS", "HOW_SET", "HOW_MODEL", "TRACKS", "APP_MOTIONS"),
              "api/_library.js": ("SET_SORTS",), "api/_sets.js": ("SETS_SORTS",), "api/plans.js": ("KEPT", "GONE"),
              "api/_feedback.js": ("THANKS",),
              # What a watch page is told when a line or an ask is refused (buildlive).
              "api/together.js": ("WATCH_WORDS",),
              "web/oc-button.mjs": ("SIGN_IN_BUSY_LABEL", "OUTCOME_COPY")}
-# Those each of whose words is said, in a list or not, but a link's (href).
-EVERY_WORD = {"TRACKS"}
+# Those each of whose words is said, in a list or not, but a link's (href):
+# and the names the app gives the motions it offers (sitelang11).
+EVERY_WORD = {"TRACKS", "APP_MOTIONS"}
 STRING = r'"(?:[^"\\\n]|\\.)*"'
 SAY = re.compile(rf"\bsay(?:Html)?\(\s*((?:{STRING}\s*\+\s*)*{STRING})")
 # And either of two: say(one ? "..." : "..."), its question with a call in
@@ -197,7 +198,7 @@ SAID_ALL = {"web/account.js": (), "web/first-steps.js": (), "web/beta-welcome.js
                              "partsSection", "listsSection", "buildFigure", "buildsSection", "commentsSection",
                              "versionsSection", "noVersionPage", "gonePage", "links", "embedCard", "setPage"),
             "api/_versions.js": ("stepsSaid", "saidOf", "changedOf", "lotSaid"), "api/_steps.js": (),
-            "api/_lists.js": ("listCardHtml",), "api/_directory.js": ("movesWords",),
+            "api/_lists.js": ("listCardHtml",), "api/_directory.js": ("movesHtml",),
             "api/_library.js": ("setModel",), "api/_challenges.js": ("wonSaid", "challengeHead"),
             "api/people.js": ("head", "page", "missingPage", "numbersHtml", "achievementsOf", "stripHtml", "tabSaid", "pastEnd",
                               "profilePage", "profileHtml", "listPage", "listHtml", "ownedPanel", "sizeSaid"),

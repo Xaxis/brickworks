@@ -169,7 +169,9 @@ build_web() {
   python3 tools/web/wasm_proxy_fix.py "$dir/index.wasm" || { echo "export FAILED: $dir/index.wasm not mended"; return 1; }
   # Godot writes each file the page hands it with a copy of its bytes, kept
   # beside the page's own through an iPhone's start; the file system keeps
-  # them instead (tools/web/engine_js_fix.py, iphonemem). Only in the engine
+  # them instead (tools/web/engine_js_fix.py, iphonemem); and its heap grows
+  # to what is asked and 8 MB, not a fifth more, as an iPhone gives a page
+  # about 300 MB of Wasm memory and never takes any back (phonefit). Only in the engine
   # without threads, the one iPhones and iPads start: with the threaded one
   # mended, Chromium's start read 1.06-1.16x in same-moment pairs both ways
   # round (A/A 1.02), so it stays as Godot made it.

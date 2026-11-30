@@ -931,6 +931,10 @@ func pace_off_frame(paced: Paced, budget_ms: float) -> bool:
 		return pace_on(paced, budget_ms)
 	paced.off_frame = true
 	grabbing.hold_still(true)
+	# Where the sections out go back to, as now, for the worker's room tests
+	# (BrickLattice.keep_for_worker).
+	if builder != null:
+		builder.lattice.keep_for_worker()
 	# A version of the library, bound to the worker's thread: what this and
 	# the grab read there (PartLibrary.here), so a part made meanwhile waits
 	# for nothing.

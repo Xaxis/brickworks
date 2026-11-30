@@ -1488,7 +1488,8 @@ func definitions() -> Array:
 				+ "it comes off, as Build, Break out the section does: up off the studs it "
 				+ "stands on, or out to the side it is joined on, clear of the rest by two "
 				+ "studs, by whole studs and bricks. One undo step. Work on it there with "
-				+ "edit_model as anywhere. put_back=true puts it exactly where it was (one "
+				+ "edit_model as anywhere; its place is kept while it is out, so nothing is "
+				+ "put or moved there. put_back=true puts it exactly where it was (one "
 				+ "undo step); all=true puts every section back. Saved and exported files "
 				+ "always have every section in place."),
 			"input_schema": {"type": "object", "additionalProperties": false, "properties": {
@@ -1648,7 +1649,7 @@ func _tool(tool: String, input: Dictionary, work: Working.Job) -> Variant:
 		"lay_flex":
 			return await _lay_flex(input)
 		"pose_model":
-			return await _pose(input)
+			return _tag_said(await _pose(input))
 		"move_part":
 			var grabbing: GrabDrag = app.get("_grab_drag")
 			if grabbing == null:
@@ -1687,7 +1688,7 @@ func _tool(tool: String, input: Dictionary, work: Working.Job) -> Variant:
 		"simulate_mechanism":
 			return await _simulate(input, work)
 		"animate_model":
-			return await _animate(input, work)
+			return _tag_said(await _animate(input, work))
 		"list_motions":
 			return _list_motions(input)
 		"define_motion":
@@ -1975,9 +1976,11 @@ func refusal(tool: String, input: Dictionary) -> String:
 		return later
 	# A bench's run (DesignMemory.holding): a picture or a model from a link
 	# can be the answer a design is judged against, as one from Commons or
-	# the gallery can ([method _fetch] is reached only past here).
-	if DesignMemory.holding() and (tool == "brickify" and input.has("url")
-			or tool == "print_part" and input.has("picture_url")):
+	# the gallery can ([method _fetch] is reached only past here). Every link a
+	# tool takes, by its name: edit_steps picture_url= and page_setup's
+	# picture_url= and cover_picture_url= fetched one too, and a booklet page
+	# then showed the session what it held.
+	if DesignMemory.holding() and _takes_a_link(input):
 		return ("While a design is being scored, no link is fetched: what it holds could be the "
 			+ "answer it is judged against.")
 	if app == null:
@@ -2003,6 +2006,17 @@ func refusal(tool: String, input: Dictionary) -> String:
 ## its number: refused for a part of a later step ([method _later_named]).
 const NAMES_A_PART: Dictionary = {"print_part": "brick", "make_unique": "brick",
 	"move_part": "part"}
+
+
+## Whether [param input] gives a link to fetch: any argument named url or
+## ending _url with something in it (brickify url=, print_part, edit_steps
+## and page_setup picture_url=, page_setup cover_picture_url=).
+static func _takes_a_link(input: Dictionary) -> bool:
+	for key: Variant in input:
+		var name: String = str(key)
+		if (name == "url" or name.ends_with("_url")) and not str(input[key]).strip_edges().is_empty():
+			return true
+	return false
 
 
 ## Why [param tool] is not run on the part [param input] names: a part the
@@ -5196,11 +5210,22 @@ func _save_first(store: ModelStore, asked: String) -> String:
 	if FileAccess.file_exists(path) and not store.is_own_file(path):
 		return ("There is already a model called %s, and it is not this one: save_first takes "
 			+ "another name. Nothing was saved or opened.") % file
-	if assistant != null:
-		assistant._tag_assemblies()
+	var left: String = assistant._tag_assemblies() if assistant != null else ""
 	if not bool(app.call("save_model", path)):
 		return "Could not write %s; nothing was opened." % file
-	return "Saved %s as %s, in the person's models, where Open finds it." % [store.title, file]
+	return "Saved %s as %s, in the person's models, where Open finds it.%s" % [store.title, file,
+		" " + left if not left.is_empty() else ""]
+
+
+## [param said], a pose's or an animation's answer, with why the assemblies'
+## tag as it began left parts as they were (Assistant.tag_refused): a section
+## broken out. Said once.
+func _tag_said(said: Variant) -> Variant:
+	if assistant == null or assistant.tag_refused.is_empty() or not said is String:
+		return said
+	var left: String = assistant.tag_refused
+	assistant.tag_refused = ""
+	return "%s\n%s" % [said, left]
 
 
 static func _first(before: String, then: String) -> String:

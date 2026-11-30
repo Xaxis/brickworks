@@ -18567,6 +18567,36 @@ msgstr "Les pièces souples se posent en Complet"
 msgid "That part does not sit on studs: Full places it"
 msgstr "Cette pièce ne tient pas sur des tenons : Complet la place"
 
+# Put back refused, naming what is in the way (Sections._stopped_words): a
+# part of the section, the section's name, and what is there.
+msgid "%s of %s would go back below the ground: move it up, then put %s back"
+msgstr "%1$s de %2$s reviendrait sous le sol : montez-le, puis remettez %3$s en place"
+
+msgid "%s of %s would go back where %s of %s goes: put %s back first"
+msgstr "%1$s de %2$s reviendrait là où va %3$s de %4$s : remettez d'abord %5$s en place"
+
+msgid "%s was built where %s goes: move it, then put %s back"
+msgstr "%1$s a été construit là où va %2$s : déplacez-le, puis remettez %3$s en place"
+
+# Put every section back (SectionsUi._put_back_all): the sections put back,
+# then the first refusal's words, then how many more stay out.
+msgid "put back %s"
+msgstr "%s remis en place"
+
+msgid "%d more sections still out"
+msgstr "%d autres sections encore détachées"
+
+msgid "nothing is broken out"
+msgstr "aucune section n'est détachée"
+
+# A part put into a section out in the model tree has no room out with it
+# (Builder.regroup_refused): the part, and what is in the way.
+msgid "Not moved: %s would go out with the section it goes into, where %s is: put that section back first, then move it in"
+msgstr "Non déplacé : %1$s sortirait avec la section où il va, là où se trouve %2$s : remettez d'abord cette section en place, puis déplacez-le dedans"
+
+msgid "Not moved: %s would go out with the section it goes into, and has no room there: put that section back first, then move it in"
+msgstr "Non déplacé : %s sortirait avec la section où il va, et n'y a pas de place : remettez d'abord cette section en place, puis déplacez-le dedans"
+
 msgid "Edit steps"
 msgstr "Modifier les étapes"
 
@@ -18580,3 +18610,24 @@ msgstr "Avis : %d"
 
 msgid "%d hidden"
 msgstr "Masquées : %d"
+
+# A flexible part (Lay flex, lay_flex) refused where a section out goes back to.
+msgid "Not laid: it would cross where a section that is out goes back to"
+msgstr "Non posé : il traverserait l'endroit où revient une section sortie"
+
+# An arrow nudge of a part of a section out refused: where it would go back (Builder.refused_words).
+msgid "no room that way: %s of %s would go back below the ground when %s is put back: move it up, or put %s back first"
+msgstr "pas de place de ce côté : %1$s de %2$s reviendrait sous le sol quand %3$s sera remis en place : montez-le, ou remettez d'abord %4$s en place"
+
+msgid "no room that way: %s of %s would go back into %s when %s is put back: move that part, or put %s back first"
+msgstr "pas de place de ce côté : %1$s de %2$s reviendrait dans %3$s quand %4$s sera remis en place : déplacez cette pièce, ou remettez d'abord %5$s en place"
+
+msgid "no room that way: %s of %s goes back there: put %s back first"
+msgstr "pas de place de ce côté : %1$s de %2$s revient là : remettez d'abord %3$s en place"
+
+msgid "no room that way: %s of %s would go back where %s of %s goes: put %s back first"
+msgstr "pas de place de ce côté : %1$s de %2$s reviendrait là où va %3$s de %4$s : remettez d'abord %5$s en place"
+
+# Build together: a part refused where a section out goes back to.
+msgid "no room: where a section out goes back to"
+msgstr "pas de place : une section sortie revient là"

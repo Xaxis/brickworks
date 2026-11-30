@@ -1520,8 +1520,12 @@ func move_into(path: String, into: String) -> String:
 		changes[brick.id] = fresh + path_of(brick).substr(path.length())
 	var carry: Callable = func(at: String) -> Array:
 		return [fresh + at.substr(path.length())] if within(at, path) else [at]
-	builder.regroup(changes, "put %s in %s" % [label(path),
-		"the model" if into.is_empty() else label(into)], carry)
+	# Into a section out, its parts keep their place in the model and go out
+	# with it, or nothing moves (Builder.regroup_refused says why).
+	if builder.regroup(changes, "put %s in %s" % [label(path),
+			"the model" if into.is_empty() else label(into)], carry) == 0 \
+			and not builder.regroup_refused.is_empty():
+		return path
 	# Being edited inside, it is still: the path it is edited by is the new
 	# one, as make_unique's is (an old path names nothing now).
 	if within(entered, path):
@@ -2231,11 +2235,11 @@ func room_in_copies(ask: Dictionary, budget_us: int = 0) -> Variant:
 		if mesh == null or laid_already.has(key):
 			continue
 		laid_already[key] = true
-		var blocker: int = in_the_way(str(laid[0]), at, 0, copy[2])
+		var blocker: int = in_the_way(str(laid[0]), at, 0, copy[2], other)
 		# In a copy round this one that lies on the one round the edited copy
 		# as the follow lays it, a part is the copy's own (_own_copy).
 		if blocker > 0 and _round_out(copy):
-			blocker = in_the_way(str(laid[0]), at, 0, copy[2])
+			blocker = in_the_way(str(laid[0]), at, 0, copy[2], other)
 		if blocker != 0:
 			return room_words(other, blocker)
 		var cells: PackedInt32Array = builder.boxes_for(mesh, at)
@@ -2535,10 +2539,12 @@ var _rounds_fit: Dictionary = {}
 ## real parts join, nor below the ground), [param ignore] (the part itself,
 ## standing there already) and [param skip] (brick -> true) left out: the
 ## part in the way, -1 for the ground or a part with no shape here, 0 for
-## room.
+## room. [param path]: the copy a part not laid yet goes into, which takes it
+## back with the section out it is inside (Builder.joins_section).
 func in_the_way(part_id: String, at: Transform3D, ignore: int = 0,
-		skip: Dictionary = {}) -> int:
-	if builder.room_for(part_id, at, true, false, ignore, skip):
+		skip: Dictionary = {}, path: String = "") -> int:
+	if builder.room_for(part_id, at, true, false, ignore, skip, true,
+			builder.joins_section(path) if ignore == 0 else ""):
 		return 0
 	return builder.room_blocker if builder.room_blocker != 0 else -1
 

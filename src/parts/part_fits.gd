@@ -231,11 +231,16 @@ static func put_on(builder: Builder, library: PartLibrary, on: PackedInt64Array,
 ## [param by] it goes on and in the step a part put down by hand goes in.
 static func _put(builder: Builder, part_id: String, colour: int, at: Transform3D,
 		by: int) -> int:
-	var made: int = builder.put_part(part_id, colour, at)
+	# Asked as the part of that sub-assembly it becomes: in a section out, it
+	# goes back with it, and must have room where it goes back to
+	# (BrickLattice.kept_met). Asked as a part of none, a part Fit onto
+	# Tower's brick while Tower was out went back where nothing asked.
+	var beside: BrickWorld.Brick = builder.world.get_brick(by)
+	var made: int = builder.put_part(part_id, colour, at,
+		Assemblies.path_of(beside) if beside != null else "")
 	if made == 0:
 		return 0
 	var brick: BrickWorld.Brick = builder.world.get_brick(made)
-	var beside: BrickWorld.Brick = builder.world.get_brick(by)
 	if beside != null:
 		builder.set_path(brick, Assemblies.path_of(beside))
 	brick.step = int(builder.place_step.call(Assemblies.path_of(brick))) \

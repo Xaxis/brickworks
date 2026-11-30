@@ -293,7 +293,7 @@ import { originOf } from "./_oauth.js";
 import {
   ASSISTANT_TAGS, KINDS, LICENCES, MADES, MINE_SORTS, MOVES, NOTICE, SCORE, SHELF, SIZES, SORTS, TESTS_CACHE, Unacceptable, WINDOWS, cardOf,
   cleanDescription, cleanKind, cleanLicence, cleanTags, count, escapeHtml, isTechnic, kindLabel,
-  LDRAW_FROM, listQuery, looksLikePerson, modelHash, modelledByOf, motionsIn, movesWords, partFacts,
+  LDRAW_FROM, listQuery, looksLikePerson, modelHash, modelledByOf, motionsIn, movesHtml, partFacts,
   inLanguage, SITE_LANGS, asText, sayHtml, siteChrome, siteWords, summary, testsAsked, visitorKey,
 } from "./_directory.js";
 import { namesTrouble } from "./_names.js";
@@ -1537,8 +1537,9 @@ function sharePage(origin, id, model, versions = [], shown = null, mark = null, 
     // How it was made, when not by hand: said here, never on its card
     // (web/card.js).
     madeFact(model),
-    // What it does: its own motions' names, else what its app found moves.
-    movesWords(model) ? `<li class="pill">${escapeHtml(`${say("Moves:")} ${movesWords(model)}`)}</li>` : "",
+    // What it does: its own motions' names (its builder's marked as theirs),
+    // else what its app found moves.
+    movesHtml(model) ? `<li class="pill">${escapeHtml(say("Moves:"))} ${movesHtml(model)}</li>` : "",
     Number(model.views) ? `<li class="pill"><span data-count="views">${counted(model.views, "view")}</span></li>` : "",
     `<li class="pill">${model.listed ? sayHtml("In the gallery since {when}", { when: when(model.listed_at) })
       : asText(say("Shared by link"))}</li>`,

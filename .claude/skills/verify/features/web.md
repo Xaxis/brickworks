@@ -169,7 +169,11 @@ plan with Claude as the client.
   first screen is compiled a cycle at a time before main.tscn
   (`BrickworksLoop.compile_first_screen`, from `assets/web/first_order.txt`,
   which `tools/export.sh web` writes with `tools/web/start_closure.py
-  --order` and `pck_split.py` keeps in index.pck; webstart12, 2026-11-19:
+  --order` and `pck_split.py` keeps in index.pck; the loads after main.gd's
+  cycle in one batch, `--` ending each, `compile_batch`; `python3
+  tools/minitest.py tests/test_start_closure.py` fails when a batch outgrows
+  the largest load or the loads after main's cycle load alone (phonefit2:
+  each parsed main's 81 scripts again); webstart12, 2026-11-19:
   the Wasm's height 432 -> 360 MB, WebKit working 19.4 -> 17.3 s; in
   Chromium it cost 11-13% of the scripts' phase, so Chromium compiles as
   one). `start_phases.mjs --config=iphone13` shows it as "Wasm memory at
@@ -2151,7 +2155,10 @@ plan with Claude as the client.
   reasons a model is not Tested a piece at a time (`web/model-page.js`
   `whySaid`; a piece it has no words for marked `lang="en"`), and More like's
   line from its pieces (`api/_alike.js` `alikeOf`, `web/card.js`
-  `alikeSaid`). What people wrote stays as written. The guard: an `error` or
+  `alikeHtml`: three themes and "+N", the tags `lang=""`, wrapping, never
+  cut). What people wrote stays as written, marked `lang=""` where the page
+  cannot know its language (a motion's name, a tag); `site_lang_flow`'s
+  `readable` reads neither that nor `lang="en"` as English left. The guard: an `error` or
   `why_not` shown not through `told()`/`say()` fails `tools/site_lang.py
   --check` (`untold`), as does a link to a profile written `/u/` (`unled`),
   a word left between two templates, a
@@ -4217,7 +4224,7 @@ plan with Claude as the client.
   on `/gallery` and
   `/library`. Accounts deleted as a person deletes theirs (`?op=delete`),
   and no photo's file nor copy is left.
-- `more like a designer` (`api/_alike.js` `closestDesigners` / `alikeSaid` /
+- `more like a designer` (`api/_alike.js` `closestDesigners` / `alikeHtml` /
   `designersAlike`, `api/people.js` `?op=alike&handle=X`,
   `supabase/designers_alike.sql`, **not applied to the live project** until
   the lead applies it): up to six designers whose listed models share the
@@ -4361,11 +4368,14 @@ plan with Claude as the client.
   applied until the owner does): `shared_models.motions` (names, 12 at most
   of 60 characters, `motion_names_ok`), `directory_card` with `motions`;
   `api/_directory.js` `motionsIn` (the names read from the text published),
-  `motionsOf`, `movesWords`; `keepMoves` sends both in one request, and
+  `motionsOf`, `movesHtml`; `keepMoves` sends both in one request, and
   the words alone when that fails (`motions: null` in the answer before the
   file is applied); the card "Moves: open the dome, extend the telescope"
-  (`motionWords`, three and "and N more", `data-motions`), the page's facts
-  all of them, or the words.
+  (`web/card.js` `motionsHtml`, three and "and N more", `data-motions`; the
+  home feed's pill one and "and N more"), the page's facts all of them, or
+  the words. A name the app offers (`APP_MOTIONS`) in the page's language;
+  a builder's own as written, `lang=""` (sitelang11: `site_lang_flow` reads
+  the stand-in watchtower's three, `tests/test_motions.py`).
 - `share play probe` (`src/dev/share_play_probe.gd`): below.
 - `a link that opens playing` (`src/main.gd` `_viewing_motion`,
   `_open_playing`, `_looped`, `_loop_home`; `Motions.for_link`, `slug`,

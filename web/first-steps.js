@@ -315,7 +315,10 @@ export async function firstSteps({ pending = false, profileOnly = false } = {}) 
           follow.dataset.follow = one.handle;
           const told = make("span", "said");
           told.setAttribute("role", "status");
-          row.append(face, make("div", "names", name, make("small", "", best.length ? best.join(" · ") : `@${one.handle}`)), follow, told);
+          // Their models as they named them, in whatever language (lang="").
+          const line = make("small", "", best.length ? best.join(" · ") : `@${one.handle}`);
+          if (best.length) line.lang = "";
+          row.append(face, make("div", "names", name, line), follow, told);
           followButton(follow, { you_follow: false, mine: false, signed_in: true, may: true, why_not: "" }).catch(() => null);
           list.append(row);
         }

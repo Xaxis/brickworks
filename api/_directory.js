@@ -9,7 +9,7 @@
 
 import { createHash, createHmac } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { ASSISTANT_TAGS, MADE_WITH, madePublic, say } from "./_card.js";
+import { ASSISTANT_TAGS, MADE_WITH, madePublic, motionsHtml, say } from "./_card.js";
 import { SMALL, fold, readQuery, stem } from "./_search.js";
 
 /// The kinds of model the gallery filters by. The same ids, in the same
@@ -486,17 +486,15 @@ export function motionsOf(given) {
   return given.map(motionName).filter(Boolean).slice(0, MOST_MOTIONS);
 }
 
-/// What a card or a page says moves in a model: its motions' names, each
-/// begun in lower case when it begins with a plain word ("open the dome,
-/// extend the telescope"), else Playable's words ("steering, boom"); "" for
-/// neither. [most] names at most, and how many more.
-export function movesWords(card, most = MOST_MOTIONS) {
+/// What a page says moves in a model, as HTML: its motions' names as a
+/// card says them (web/card.js motionsHtml: "open the dome, extend the
+/// telescope", the builder's own marked lang="", the app's in the page's
+/// language), else Playable's words ("steering, boom"); "" for neither.
+/// [most] names at most, and how many more.
+export function movesHtml(card, most = MOST_MOTIONS) {
   const motions = motionsOf(card?.motions);
-  if (motions.length) {
-    const shown = motions.slice(0, most).map((name) => (/^[A-Z][a-z]*\b/.test(name) ? name[0].toLowerCase() + name.slice(1) : name));
-    return shown.join(", ") + (motions.length > most ? ` ${say("and {n} more", { n: motions.length - most })}` : "");
-  }
-  return movesOf(card?.moves).map((word) => say(word)).join(", ");
+  if (motions.length) return motionsHtml(motions, most);
+  return escapeHtml(movesOf(card?.moves).map((word) => say(word)).join(", "));
 }
 
 /// A card as a client is given it: what directory_card read, and where its

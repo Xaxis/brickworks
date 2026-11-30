@@ -74,12 +74,24 @@ export function sayIn(context, words) {
 export const number = (n) => Number(n).toLocaleString(globalThis.brickworksLang?.locale || "en-US");
 
 /// What a designer shares with the person ([alike], api/_alike.js alikeOf),
-/// in a line under their name: "Castles and fantasy, Space · knights ·
-/// many of the same parts". Tags as they were written.
-export function alikeSaid({ themes = [], tags = [], parts = false } = {}) {
-  const said = [themes.map((theme) => say(String(theme))).join(", "), tags.join(", "),
-    parts ? say("many of the same parts") : ""].filter(Boolean).join(" · ");
-  return said ? said[0].toUpperCase() + said.slice(1) : "";
+/// in a line under their name, as HTML: "Castles and fantasy, Space ·
+/// knights · many of the same parts". The themes in the page's language,
+/// three at most and how many more ("+2"); the tags as their builders wrote
+/// them, in whatever language that is (lang=""), never translated. The line
+/// wraps where it has no room (site.css .person-row .names small): it was
+/// cut mid-word at 1280 in French (sitelang11).
+export const ALIKE_THEMES = 3;
+export function alikeHtml({ themes = [], tags = [], parts = false } = {}) {
+  const said = [
+    themes.length ? { text: themes.slice(0, ALIKE_THEMES).map((theme) => say(String(theme))).join(", ")
+      + (themes.length > ALIKE_THEMES ? ` +${themes.length - ALIKE_THEMES}` : "") } : null,
+    tags.length ? { text: tags.join(", "), theirs: true } : null,
+    parts ? { text: say("many of the same parts") } : null,
+  ].filter(Boolean);
+  return said.map(({ text, theirs }, at) => {
+    const shown = escapeHtml(at ? text : text[0].toUpperCase() + text.slice(1));
+    return theirs ? `<span lang="">${shown}</span>` : shown;
+  }).join(" · ");
 }
 
 /// "1 part", "1,234 parts".
@@ -486,13 +498,28 @@ export function ownedHtml(owned) {
   return `<small class="${have >= pieces ? "owned all" : "owned"}" title="${escapeHtml(count)}">${escapeHtml(line)}</small>`;
 }
 
-/// A model's motions as a card says them: "open the dome, extend the
-/// telescope", each begun in lower case when it begins with a plain word
-/// (not "R2" or "LED"), [most] at most and how many more (api/_directory.js
-/// movesWords says them so on its page).
-export function motionWords(names, most = 3) {
-  const shown = names.slice(0, most).map((name) => (/^[A-Z][a-z]*\b/.test(name) ? name[0].toLowerCase() + name.slice(1) : name));
-  return shown.join(", ") + (names.length > most ? ` ${say("and {n} more", { n: names.length - most })}` : "");
+/// The names the app gives the motions it offers a model (src/assembly/
+/// motion_player.gd suggest, DRIVE_NAME), as a list says them. A motion so
+/// named, or numbered apart ("Open the door 2"), has the app's words, said
+/// in the page's language as the app says them in its own; any other name
+/// is its builder's, or their assistant's (sitelang11).
+export const APP_MOTIONS = ["open the door", "open the doors", "steer left and right", "lift the boom",
+  "turn the turntable", "turn the gears", "drive the rack", "drive and turn left"];
+
+/// A model's motions as a card or its page says them, as HTML: "open the
+/// dome, extend the telescope and 1 more", each begun in lower case when it
+/// begins with a plain word (not "R2" or "LED"), [most] at most and how
+/// many more. The app's names (APP_MOTIONS) in the page's language; the
+/// rest as their builder wrote them, in whatever language that is
+/// (lang=""), never translated.
+export function motionsHtml(names, most = 3) {
+  const shown = names.slice(0, most).map((name) => {
+    const plain = /^[A-Z][a-z]*\b/.test(name) ? name[0].toLowerCase() + name.slice(1) : name;
+    const [, base, n = ""] = /^(.*?)( \d+)?$/.exec(plain);
+    return APP_MOTIONS.includes(base.toLowerCase()) ? escapeHtml(`${say(base.toLowerCase())}${n}`)
+      : `<span lang="">${escapeHtml(plain)}</span>`;
+  });
+  return shown.join(", ") + (names.length > most ? ` ${escapeHtml(say("and {n} more", { n: names.length - most }))}` : "");
 }
 
 /// The small picture when there is one, a few KB, and the big one when
@@ -758,13 +785,16 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
   // Something to play with: its own motions by name, read from its file
   // as it was published (supabase/motions.sql), played by a button each on
   // its link; else what moves in it, as its app found from its joints
-  // (supabase/play.sql), to be taken hold of and moved there.
+  // (supabase/play.sql), to be taken hold of and moved there. The names
+  // are its builder's, marked as theirs in the line (motionsHtml): a title
+  // can mark no words of its own, so it says only the page's.
   const moves = Array.isArray(model.moves) ? model.moves.filter((word) => typeof word === "string") : [];
   const motions = Array.isArray(model.motions) ? model.motions.filter((one) => typeof one === "string" && one) : [];
   if (motions.length || moves.length) {
-    const title = motions.length ? `${say(motions.length === 1 ? "Open it and play it:" : "Open it and play them:")} ${motions.join(" · ")}`
+    const title = motions.length ? say(motions.length === 1 ? "Open it and play it" : "Open it and play them")
       : say("Open it and drag what moves, as it was built");
-    lines.push(`<small class="moves" title="${escapeHtml(title)}">${escapeHtml(`${say("Moves:")} ${motions.length ? motionWords(motions, 3) : moves.map((word) => say(word)).join(", ")}`)}</small>`);
+    lines.push(`<small class="moves" title="${escapeHtml(title)}">${escapeHtml(say("Moves:"))} ${motions.length ? motionsHtml(motions, 3)
+      : escapeHtml(moves.map((word) => say(word)).join(", "))}</small>`);
     data.push(`data-moves="${escapeHtml(moves.join(","))}"`);
     if (motions.length) data.push(`data-motions="${escapeHtml(motions.join("|"))}"`);
   }

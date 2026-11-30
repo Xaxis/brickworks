@@ -17,6 +17,13 @@ Emscripten (4.0.20) builds them, once each, or the build fails here, so a new
 template is looked at rather than shipped copying again or owning what it
 should not.
 
+And the Wasm heap grows to what is asked and 8 MB more, not by a fifth of what
+it holds (Emscripten's MEMORY_GROWTH_GEOMETRIC_STEP, up to 96 MB past the
+ask). A page's Wasm memory is never given back, and an iPhone gives a page
+about 300 MB of it: the first screen asked ~330 MB at its height, and the
+fifth made that 360 (300 x 1.2); a 1,000-part model's 360 made 432 (phonefit,
+2026-11-29). Its place must read as 4.0.20 builds it, once, as above.
+
   python3 tools/web/engine_js_fix.py build/web/index.js
 """
 
@@ -43,7 +50,32 @@ class Unmendable(Exception):
     pass
 
 
+# Emscripten's _emscripten_resize_heap: each try grows to the larger of what is
+# asked and a fifth over the heap (a tenth, a twentieth on the tries after a
+# refusal), that fifth at most 96 MB past the ask. Kept at 8 MB past it.
+UNGROWN = "overGrownHeapSize=Math.min(overGrownHeapSize,requestedSize+100663296)"
+GROWN = "overGrownHeapSize=Math.min(overGrownHeapSize,requestedSize+8388608)"
+
+
 def mend(text: str) -> tuple[str, str]:
+    """The script with copy_to_fs's write owned and the heap grown to what is
+    asked, and what was done."""
+    owned, said = _own(text)
+    grown, grew = _grow(owned)
+    return grown, f"{said}; {grew}"
+
+
+def _grow(text: str) -> tuple[str, str]:
+    old, new = text.count(UNGROWN), text.count(GROWN)
+    if (old, new) == (0, 1):
+        return text, "already mended (the heap grows to what is asked)"
+    if (old, new) != (1, 0):
+        raise Unmendable(f"expected _emscripten_resize_heap's {UNGROWN!r} once, found {old}, and {new} mended: "
+                         "a template this does not know; read Emscripten's src/lib/libcore.js")
+    return text.replace(UNGROWN, GROWN), "mended the heap's growth: what is asked and 8 MB, not a fifth more"
+
+
+def _own(text: str) -> tuple[str, str]:
     """The script with copy_to_fs's write owned, and what was done."""
     where = text.find(WHERE)
     if where < 0 or text.count(WHERE) != 1:

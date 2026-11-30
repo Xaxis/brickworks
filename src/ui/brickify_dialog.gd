@@ -1066,6 +1066,10 @@ func _clear_spot(grid: RefCounted) -> Vector2i:
 		if part == null:
 			continue
 		var box: AABB = brick.transform * part.bounds
+		# And where a section broken out goes back to, kept for it
+		# (BrickLattice.kept_from): put down nowhere it would go back into.
+		if not world.broken_out.is_empty():
+			box = box.merge(world.home_of(brick) * part.bounds)
 		built = box if first else built.merge(box)
 		first = false
 	if first:

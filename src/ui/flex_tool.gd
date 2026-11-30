@@ -863,7 +863,20 @@ func _put() -> void:
 			name = str(Flex.KINDS[kind]["label"])
 		_item = Assemblies.join(assemblies.entered, assemblies.unused_name(name) + "#1")
 	var adds: Array = []
+	# Laid over the model as a flexible part lies, but never where a section
+	# out goes back to, as any part put down (BrickLattice.kept_met).
+	var joins: String = builder.joins_section(_item)
 	for piece: Dictionary in laid.pieces:
+		var mesh: Lbm.PartMesh = library.mesh_for(str(piece["part"]))
+		if mesh != null and not builder.lattice.kept_met(builder.boxes_for(mesh, piece["at"]),
+				0, {}, joins).is_empty():
+			_laying = false
+			_status.text = "Not laid: it would cross where a section that is out goes back to"
+			# Said to a session's lay_flex as why nothing was laid.
+			_laid = Flex.Laid.new()
+			_laid.warnings.append(_status.text)
+			_draw()
+			return
 		adds.append({"part": piece["part"], "color": int(piece.get("color", _colour)), "at": piece["at"],
 			"path": _item})
 	var steps: Array = builder.swap_bricks(assemblies.ids_under(_item), adds)

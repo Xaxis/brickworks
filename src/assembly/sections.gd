@@ -1438,6 +1438,11 @@ func accept(numbers: Array = []) -> PackedStringArray:
 
 ## The model the suggestion was made for: one opened since has other parts.
 var _made_in: int = -1
+## What stopped the last [method _move] that moved nothing: [its part that
+## could not go, what was in the way, how: "ground" (BrickLattice.BELOW_GROUND),
+## "kept" (a part of another section out, whose place it is) or "standing"],
+## or [] when it moved ([method _stopped_words]).
+var _stopped: Array = []
 
 
 ## Put the suggestion away when the model it was made for is gone.
@@ -1787,17 +1792,45 @@ func put_back(path: String, words_name: String = "") -> Dictionary:
 		{"undo": "sectionout", "path": kept, "record": record}, kept, null,
 		record.get("touching", {}))
 	if moved == 0 and not targets.is_empty():
-		return {"ok": false, "words": ("something was built where %s goes: move it, then put "
-			% name + "it back")}
+		return {"ok": false, "words": _stopped_words(name)}
 	return {"ok": true, "words": "put %s back" % name}
+
+
+## Why the last [method _move] moved nothing, for the section called
+## [param name] going back, naming what is in the way ([member _stopped]).
+## Every refusal said "something was built where Tower goes", and a part of
+## Tower's own going back under the floor was named as something built there
+## (sgrev F3).
+func _stopped_words(name: String) -> String:
+	if _stopped.size() < 3:
+		return "something was built where %s goes: move it, then put it back" % name
+	var mine: String = _named(int(_stopped[0]))
+	var other: int = int(_stopped[1])
+	match str(_stopped[2]):
+		"ground":
+			return "%s of %s would go back below the ground: move it up, then put %s back" \
+				% [mine, name, name]
+		"kept":
+			var whose: String = str(world.out_parts().get(other, ""))
+			var theirs: String = Assemblies.label(whose) if not whose.is_empty() else "another section"
+			return "%s of %s would go back where %s of %s goes: put %s back first" \
+				% [mine, name, _named(other), theirs, theirs]
+	return "%s was built where %s goes: move it, then put %s back" % [_named(other), name, name]
+
+
+## A part's kind and number in words: "the Brick 1 x 2 (#6)".
+func _named(brick_id: int) -> String:
+	return builder._named(brick_id)
 
 
 ## Move bricks to [param targets] (id -> Transform3D) as one step of the
 ## history with [param state] (the sectionout step that undoes it), and set
 ## the section's record to [param record] (null: not out). None move when
-## any would run into something or through the floor. How many moved.
+## any would run into something or through the floor. How many moved; when
+## none, what stopped them in [member _stopped].
 func _move(targets: Dictionary, words: String, state: Dictionary, path: String,
 		record: Variant, allowed: Dictionary = {}) -> int:
+	_stopped = []
 	var lattice: BrickLattice = builder.lattice
 	var was: Dictionary = {}
 	var covers: Dictionary = {}
@@ -1824,8 +1857,20 @@ func _move(targets: Dictionary, words: String, state: Dictionary, path: String,
 				blocked = true
 				break
 			n += 6
-		if blocked or (lattice.collides_boxes(packed) if allowed.is_empty()
-				else not lattice.blockers_boxes(packed, 0, allowed).is_empty()):
+		if blocked:
+			_stopped = [brick_id, BrickLattice.BELOW_GROUND, "ground"]
+			break
+		# Where another section out goes back to is kept for it
+		# (BrickLattice.kept_met), but what this one met there as built: the
+		# one entered's too, these boxes going with no section but their own
+		# ([param joins] ""). Not asked where they go back to: they are a
+		# section's own, going out or back.
+		var kept: PackedInt64Array = lattice.kept_met(packed, 0, allowed, "")
+		var standing: PackedInt64Array = lattice.blockers_boxes(packed, 0, allowed) \
+			if kept.is_empty() else PackedInt64Array()
+		if not kept.is_empty() or not standing.is_empty():
+			_stopped = [brick_id, kept[0], "kept"] if not kept.is_empty() \
+				else [brick_id, standing[0], "standing"]
 			blocked = true
 			break
 		landing[brick_id] = [to, packed, shifted, cells]

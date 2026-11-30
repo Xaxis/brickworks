@@ -790,12 +790,10 @@ func load_catalogue(path: String = "") -> bool:
 	var columns: String = path.get_base_dir().path_join(COLUMNS)
 	if path.get_file() == COLUMNS or (path.get_file() == "catalogue.json"
 			and not FileAccess.file_exists(path) and FileAccess.file_exists(columns)):
-		var read: Variant = bytes_to_var(FileAccess.get_file_as_bytes(columns))
-		if typeof(read) != TYPE_DICTIONARY or int((read as Dictionary).get("format", 0)) != COLUMNS_FORMAT:
+		# Its columns let go before the indexes are made (_catalogue_read).
+		if not _read_columns_file(columns):
 			push_error("part library: %s is not a catalogue this build reads" % columns)
 			return false
-		_read_head(read)
-		_read_columns(read)
 		return _catalogue_read()
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
 	if file == null:
@@ -1276,6 +1274,120 @@ static func columns_of(document: Dictionary) -> Dictionary:
 		if document.has(field):
 			columns[field] = document[field]
 	return columns
+
+
+## catalogue.bin at [param path] read into the parts (_read_columns) a
+## column at a time, never whole: false when it is not a catalogue of
+## [constant COLUMNS_FORMAT].
+##
+## Its 11.4 MB in one PackedByteArray was the start's one block too large for
+## any hole the compile before it left in the page's Wasm memory, so it was
+## put above them all: on WebKit as an iPhone the heap grew past what the
+## compile had needed for it alone (phonefit, 2026-11-29; an iPhone gives a
+## page about 300 MB). Read so, the largest block is one column's, 2 MB.
+##
+## The file is var_to_bytes of the columns (columns_of): a Dictionary's type
+## and size, then each key and its value. A packed array of numbers is read
+## straight into its array, one of strings as its own bytes, found by the
+## length before each string (_strings_read); what is not a packed array (the
+## catalogue's own fields, at its end), with all after it, as a Dictionary of
+## what is left.
+func _read_columns_file(path: String) -> bool:
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null or file.get_length() < 8 or file.get_32() != TYPE_DICTIONARY:
+		return false
+	var left: int = file.get_32() & 0x7FFFFFFF
+	var columns: Dictionary = {}
+	while left > 0:
+		var at: int = file.get_position()
+		var key: String = _string_read(file)
+		var value: Variant = _packed_read(file)
+		if key.is_empty() or value == null:
+			file.seek(at)
+			var rest := PackedByteArray([TYPE_DICTIONARY, 0, 0, 0, 0, 0, 0, 0])
+			rest.encode_u32(4, left)
+			rest.append_array(file.get_buffer(file.get_length() - at))
+			var tail: Variant = bytes_to_var(rest)
+			if typeof(tail) != TYPE_DICTIONARY:
+				return false
+			columns.merge(tail)
+			break
+		columns[key] = value
+		left -= 1
+	if int(columns.get("format", 0)) != COLUMNS_FORMAT:
+		return false
+	_read_head(columns)
+	_read_columns(columns)
+	return true
+
+
+## A String as var_to_bytes writes one, read from [param file]: its type,
+## its length and its bytes to a 4-byte edge; "" for anything else.
+static func _string_read(file: FileAccess) -> String:
+	if file.get_32() != TYPE_STRING:
+		return ""
+	var length: int = file.get_32()
+	var text: String = file.get_buffer(length).get_string_from_utf8()
+	file.seek(file.get_position() + (-length & 3))
+	return text
+
+
+## The value var_to_bytes wrote next in [param file], if it is a whole
+## number or a packed array of numbers or of strings; else null, and the
+## file read on past it no further than its type.
+static func _packed_read(file: FileAccess) -> Variant:
+	var header: int = file.get_32()
+	var count: int = 0
+	match header & 0xFF:
+		TYPE_INT:
+			# A number past 32 bits is flagged and written in 64.
+			return file.get_64() if header & (1 << 16) else (file.get_32() << 32) >> 32
+		TYPE_PACKED_INT32_ARRAY:
+			count = file.get_32()
+			return file.get_buffer(count * 4).to_int32_array()
+		TYPE_PACKED_FLOAT32_ARRAY:
+			count = file.get_32()
+			return file.get_buffer(count * 4).to_float32_array()
+		TYPE_PACKED_FLOAT64_ARRAY:
+			count = file.get_32()
+			return file.get_buffer(count * 8).to_float64_array()
+		TYPE_PACKED_STRING_ARRAY:
+			return _strings_read(file, file.get_32())
+	return null
+
+
+## How much of a file is read at a time while a column of strings is found.
+const _STRINGS_BLOCK := 1 << 16
+
+
+## A PackedStringArray of [param count] strings, var_to_bytes' own after its
+## type and count: each string's length with its 0 after it, the bytes and
+## the 0, to a 4-byte edge. Its bytes are found by those lengths, a block of
+## the file at a time, and made into the array by the engine in one go; the
+## file is left just past it. Null when the file ends first.
+static func _strings_read(file: FileAccess, count: int) -> Variant:
+	var data := PackedByteArray([TYPE_PACKED_STRING_ARRAY, 0, 0, 0, 0, 0, 0, 0])
+	data.encode_u32(4, count)
+	var at: int = 8
+	var left: int = count
+	while left > 0:
+		if at + 4 > data.size():
+			if file.eof_reached():
+				return null
+			data.append_array(file.get_buffer(_STRINGS_BLOCK))
+			continue
+		var next: int = at + 4 + ((data.decode_u32(at) + 3) & ~3)
+		if next > data.size():
+			if file.eof_reached():
+				return null
+			data.append_array(file.get_buffer(maxi(_STRINGS_BLOCK, next - data.size())))
+			continue
+		at = next
+		left -= 1
+	# Read past it: the next key's bytes, given back.
+	file.seek(file.get_position() - (data.size() - at))
+	data.resize(at)
+	return bytes_to_var(data)
 
 
 ## The parts of catalogue.bin's [param columns], each as _read_part makes
@@ -3088,6 +3200,14 @@ func search(query: String, limit: int = 100, every_word: bool = false,
 		found.push_front(first)
 		if limit >= 0 and found.size() > limit:
 			found.resize(limit)
+	# A bench's run (DesignMemory.holding): no piece of the real set under
+	# test, by any word or its number (DesignMemory.holds_part).
+	if DesignMemory.holding():
+		var open: Array[PartInfo] = []
+		for info: PartInfo in found:
+			if not DesignMemory.holds_part(info):
+				open.append(info)
+		return open
 	return found
 
 
