@@ -690,10 +690,20 @@ float gloss_noise(vec3 p) {
 // as any surface is) draw the same light.
 const float UNEVEN_SPAN = 3.0;
 
+// The two octaves of uneven_light's noise at [param q] (cells, from where
+// the model stands).
+float uneven_noise(vec3 q) {
+	return 0.65 * gloss_noise(q + vec3(5.3, 1.1, 2.9)) + 0.35 * gloss_noise(q * 2.3 + vec3(1.7, 8.2, 4.4));
+}
+
 float uneven_light(vec3 at, float stops, float radius) {
 	vec3 q = (at - scene.sweep_origin.xyz) / (UNEVEN_SPAN * max(radius, 10.0));
-	float n = 0.65 * gloss_noise(q + vec3(5.3, 1.1, 2.9)) + 0.35 * gloss_noise(q * 2.3 + vec3(1.7, 8.2, 4.4));
-	return exp2(stops * n);
+	// Measured from the noise where the model stands (photoreal43), so the
+	// light there is the light the exposure was metered for, and the patches
+	// are lighter and darker round it. Every scene's model stands at q = 0,
+	// where the noise is +0.49: unmeasured, it lit the backdrop round every
+	// model 1.22 times (0.29 stops) brighter, the same in every picture.
+	return exp2(stops * (uneven_noise(q) - uneven_noise(vec3(0.0))));
 }
 
 // A real part's wear, for the product look's moulded plastic: whether a
