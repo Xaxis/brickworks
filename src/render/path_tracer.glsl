@@ -281,10 +281,8 @@ const int FINISH_GLOW = 7;
 const int FINISH_FLUORESCENT = 8;
 const int FINISH_RUBBER = 9;
 const int FINISH_FABRIC = 10;
-// Rubber's satin face (photoreal49, surface_of), and the share of a top's dust
-// specks its sides keep (ABS keeps 0.12).
-const float RUBBER_ROUGHNESS = 0.45;
-const float RUBBER_SIDES = 0.5;
+// Rubber's satin face (photoreal49, surface_of).
+const float RUBBER_ROUGHNESS = 0.32;
 const int LAMP_BULB = 0;
 const int LAMP_SPOT = 1;
 const int LAMP_SUN = 2;
@@ -1222,8 +1220,7 @@ Surface surface_of(Instance thing, vec3 at, vec3 local, float textured, uint whi
 			s.roughness = mix(s.roughness, 0.9, cover);
 		}
 		// Specks of a shelf's dust (photoreal33), sharp where the film is soft.
-		// Rubber is tacky: its flanks hold the dust that slides off an ABS side.
-		vec4 mote = mote_at(at, ng, which, mote_amount(), rubber ? RUBBER_SIDES : 0.12);
+		vec4 mote = mote_at(at, ng, which, mote_amount(), 0.12);
 		if (mote.a > 0.0) {
 			body = mix(body, mote.rgb, mote.a);
 			s.coat *= 1.0 - mote.a;
@@ -3089,7 +3086,7 @@ vec3 sunk(vec3 at, vec3 n, vec4 lo, vec4 hi) {
 // leaning the normal by about RUBBER_SLOPE, each tyre its own.
 const int SKIN_RUBBER = 9;
 const float RUBBER_CELL = 1.2;
-const float RUBBER_SLOPE = 0.15;
+const float RUBBER_SLOPE = 0.1;
 
 vec3 rubber_skin(vec3 at, vec3 n) {
 	vec3 own = vec3(float(part_key & 1023u) * 0.917, float((part_key >> 10) & 1023u) * 0.533, 3.1);
