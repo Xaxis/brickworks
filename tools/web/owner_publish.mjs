@@ -7,7 +7,7 @@
 //       [--photos] [--origin=https://brickworks.diy]
 //   node tools/web/owner_publish.mjs --handle=NAME --remove=ID
 //   node tools/web/owner_publish.mjs --handle=NAME --unlist=ID
-//   node tools/web/owner_publish.mjs --handle=NAME --list=ID [--ungated]
+//   node tools/web/owner_publish.mjs --handle=NAME --list=ID [--ungated] [--card=BODY.json]
 //   (--account=UUID --email=ADDRESS in place of --handle: a test account,
 //    whose address puts what it publishes in the test pool, as its own would)
 //
@@ -175,6 +175,18 @@ if (args.unlist || args.list) {
     const back = `node tools/web/owner_publish.mjs ${args.handle ? `--handle=${args.handle}` : `--account=${account}`}`
       + ` --${listed ? "unlist" : "list"}=${id}${!listed && gate?.verdict !== "PASS" ? " --ungated" : ""}`;
     console.log(`${listed ? "LISTED" : "UNLISTED"} ${id} "${row.name}"  undo: ${back}`);
+    // --card=BODY.json: a card drawn since (gallery_seed.gd's body of the same model, its card and card_kind) put
+    // on it as the panel's op=card puts one, in place of the card it kept. The model is not touched.
+    if (args.card) {
+      try {
+        const drawn = JSON.parse(readFileSync(String(args.card), "utf8"));
+        const put = await putCard(account, id, drawn.card, drawn.card_kind, origin);
+        console.log(`        its card, ${put.kind || "kind not said"}, ${Math.round(Buffer.from(drawn.card, "base64").length / 1024)} KB, from ${args.card}`);
+      } catch (trouble) {
+        console.log(`  FAIL  ${id} is ${word}ed, but its card was not put: ${said(trouble)}`);
+        process.exit(1);
+      }
+    }
     process.exit(0);
   } catch (trouble) {
     console.log(`  FAIL  ${word} ${id}: ${said(trouble)}`);
