@@ -70,6 +70,7 @@ declare -A CMD=(
   # local only: page_tracer_flow.mjs. It path traces Best in SwiftShader, where 32 frames take most of an
   # hour; render_open and product_render carry the Render dialog on previews (photoreal29).
   # local only: bootlook_flow.mjs. It serves a web export (--dir) itself and holds its load to a slow network, so a deployment cannot stand in (bootlook).
+  # local only: buildalong_flow.mjs. Its five sets are links serve.py plays (--share), which no deployment holds; share_steps carries Build it on previews (buildalong).
   # local only: bin_keys_flow.mjs. It times each key's frames in SwiftShader,
   # which on a loaded box times the box, not the app; bin_keys_probe and
   # bin_keys_phone_probe hold the bar in the suite (bintiles, 2026-11-06).
