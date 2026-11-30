@@ -4,7 +4,7 @@ rules:
   - Simple and Full edit the same model: switching keeps every part, the undo steps and the save.
   - In Simple a new model starts on a 16 x 16 plate.
   - On a phone or tablet, a first visit's welcome offers Start in Simple beside New model.
-  - Simple has its own Save and Share, top left over the model: Save asks a new model's name first; Share opens the studio's share panel.
+  - Simple has its own Save and Share, top left over the model: Save asks a new model's name first; Share opens the studio's share panel with 5 controls at most (Name, List it in the gallery, Publish, Close, and Copy link once there is a link), and More options opens the rest of Full's form, nothing lost.
   - Simple never changes a part in a sub-assembly, a locked part, a part turned off the quarter or tilted, or a bendy part.
   - Simple places at the model's top, on the studs, upright, a quarter turn at a time; Full's sub-assembly, snap, turn step and tool are put back as they were on the way out.
   - Simple shows the whole model as it is: parts hidden in Full, the cut-away, x-ray, the exploded view, Stress and Stud directions are set aside while it is up and come back in Full as they were; the cut a file keeps is still saved.
@@ -91,7 +91,10 @@ Holding a finger still on a part does nothing, so a resting thumb never deletes 
 **Save** and **Share** are at the top left of the model, across from Fit, as soon as there is a part on the plate.
 
 - **Save** keeps the model under its name. A new model asks what to call it first, as File › Save does in Full.
-- **Share** opens the same share panel as in Full, over Simple's controls: publish the model for a link anyone can open, or ask the builders about it.
+- **Share** opens the share panel with just what sharing needs: the model's **Name**, **List it in the gallery**, **Publish** and **Close**. Once it is published, its link is under them with **Copy link**: one tap puts it on the clipboard.
+- **More options** opens the rest of [Full's Share form](/docs/sharing#share): who made it, About it, tags, kind, licence, Share progress, the month's challenge and [Ask the builders](/docs/talk#ask). They are the same controls holding the same values, so what you set there is sent when you publish, from Simple or from Full, even after **Fewer options** puts it away again.
+
+![Share in Simple on a phone: Share this model, A link anyone can open, with no account, the Name, List it in the gallery ticked, Update the link, the guidelines, the line saying it is shared and listed, the link said with Copy link a row wide under it, More options and Close.](/docs/img/simple-share-phone.webp "Share in Simple: the name, the gallery, Publish, and the link to copy in one tap.")
 
 You never have to switch to Full to keep or show what you built.
 
