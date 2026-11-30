@@ -199,12 +199,10 @@ const PRODUCT_TABLE_LIGHT := 0.0
 const PRODUCT_FILL := 0.0
 ## The light across a backdrop as uneven as the photographs' (photoreal42,
 ## docs/RENDERING.md 5ar): broad patches a model or two across, in stops a
-## unit of the shader's noise (path_tracer.glsl uneven_light), on any paper or
+## unit of the shader's noise (path_tracer.glsl uneven_at), on any paper or
 ## table that is not a cut-out (a grain above 0), in the product look. Not
 ## where a light falling off across the table is drawn (table_light): that
-## is already the light's unevenness there, matched to its photograph. On a
-## person's Background stages (photoreal43, 5as), lit as any surface is, the
-## same amount.
+## is already the light's unevenness there, matched to its photograph.
 const PRODUCT_UNEVEN := 0.6
 ## Moulded edges (photoreal13, RenderSettings.edge; docs/RENDERING.md 5q):
 ## judged alone beside the photographs against this tree without it, the
@@ -3307,10 +3305,7 @@ func _traced_scene(settings: RenderSettings, plan: Plan, shot: Shot, picture: Ve
 	else:
 		data.append_array([0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.9])
 	data.append_array([_balance.r, _balance.g, _balance.b, 0.0])
-	# A lit stage's relief, and its light as uneven as the catcher's paper
-	# (photoreal43), but not on the white card the exposure is metered from.
-	data.append_array([float(_stage_of(settings)[7]) if lit_stage else 0.0,
-		PRODUCT_UNEVEN if lit_stage and not card else 0.0, maxf(_bounds.size.length() * 0.5, 10.0), 0.0])
+	data.append_array([float(_stage_of(settings)[7]) if lit_stage else 0.0, 0.0, 0.0, 0.0])
 	# No two parts alike (photoreal8): each part's batch, its handling, each
 	# stud's logo (the closest hit reads that one from each part's record).
 	data.append_array([_own(settings.batch, PRODUCT_BATCH) if worn else 0.0,

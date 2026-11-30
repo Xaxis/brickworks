@@ -160,10 +160,7 @@ layout(set = 0, binding = 2, std430) readonly buffer Scene {
 	vec4 balance;
 	// How deep a staged surface's relief is (photoreal7, x, LDU): surface_map's
 	// alpha its height, so leather's pebbles and wood's pores catch the key as
-	// the real surface's do. 0 for none. How uneven the light across a lit
-	// stage is (photoreal43, y: stops a unit of uneven_light's noise, 0 even;
-	// none on the white card the exposure is metered from) and the model's
-	// radius its patches are sized by (z, LDU).
+	// the real surface's do. 0 for none.
 	vec4 relief;
 	// No two parts alike (photoreal8): how far each part's colour batch
 	// strays (x), how unevenly the parts have been handled (y), and how far
@@ -674,36 +671,6 @@ float gloss_noise(vec3 p) {
 			mix(gloss_hash(i + vec3(0, 1, 0)), gloss_hash(i + vec3(1, 1, 0)), f.x), f.y),
 		mix(mix(gloss_hash(i + vec3(0, 0, 1)), gloss_hash(i + vec3(1, 0, 1)), f.x),
 			mix(gloss_hash(i + vec3(0, 1, 1)), gloss_hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-
-// The light across a backdrop is never even (photoreal42): in every
-// photograph whose paper or table is not exposed past white, its broad light
-// spreads 1.3 to 3.4 times as far as ours did (5 to 95%, blurred to a
-// twenty-fifth of the frame: 6657's paper 0.59 stops against 0.32, the three
-// 2x2s' 0.28 against 0.08, grey_1x3's desk 0.84 against 0.51). A window's
-// or a lamp's light is not even where it lands, and paper and tables are
-// not flat: broad patches a model or two across, lighter and darker,
-// irregular, not graded (a smooth fall across the paper read as a render's
-// gradient, 5ak). [param stops] a unit of the noise, cells UNEVEN_SPAN of
-// the model's radii ([param radius], LDU) across. The shadow catcher's paper
-// and tables (uneven_at) and a person's Background stages (photoreal43, lit
-// as any surface is) draw the same light.
-const float UNEVEN_SPAN = 3.0;
-
-// The two octaves of uneven_light's noise at [param q] (cells, from where
-// the model stands).
-float uneven_noise(vec3 q) {
-	return 0.65 * gloss_noise(q + vec3(5.3, 1.1, 2.9)) + 0.35 * gloss_noise(q * 2.3 + vec3(1.7, 8.2, 4.4));
-}
-
-float uneven_light(vec3 at, float stops, float radius) {
-	vec3 q = (at - scene.sweep_origin.xyz) / (UNEVEN_SPAN * max(radius, 10.0));
-	// Measured from the noise where the model stands (photoreal43), so the
-	// light there is the light the exposure was metered for, and the patches
-	// are lighter and darker round it. Every scene's model stands at q = 0,
-	// where the noise is +0.49: unmeasured, it lit the backdrop round every
-	// model 1.22 times (0.29 stops) brighter, the same in every picture.
-	return exp2(stops * (uneven_noise(q) - uneven_noise(vec3(0.0))));
 }
 
 // A real part's wear, for the product look's moulded plastic: whether a
@@ -1690,15 +1657,26 @@ vec3 table_paper(vec3 at, float amount) {
 	return vec3(1.0 + amount * (0.06 * broad + 0.04 * (c.z - 0.5) - 0.3 * scene.table.x * crease));
 }
 
-// The shadow catcher's uneven light (uneven_light, photoreal42): the amount
-// (scene.table_key.w, StudioRender.PRODUCT_UNEVEN) in stops a unit of the
-// noise; none on a cut-out (no grain, scene.wear.z 0), whose backdrop is its
-// colour exactly.
+// The light across a backdrop is never even (photoreal42): in every
+// photograph whose paper or table is not exposed past white, its broad light
+// spreads 1.3 to 3.4 times as far as ours did (5 to 95%, blurred to a
+// twenty-fifth of the frame: 6657's paper 0.59 stops against 0.32, the three
+// 2x2s' 0.28 against 0.08, grey_1x3's desk 0.84 against 0.51). A window's
+// or a lamp's light is not even where it lands, and paper and tables are
+// not flat: broad patches a model or two across, lighter and darker,
+// irregular, not graded (a smooth fall across the paper read as a render's
+// gradient, 5ak). The amount (scene.table_key.w, StudioRender.PRODUCT_UNEVEN)
+// in stops a unit of the noise; none on a cut-out (no grain, scene.wear.z 0),
+// whose backdrop is its colour exactly.
+const float UNEVEN_SPAN = 3.0;
+
 float uneven_at(vec3 at) {
 	if (scene.table_key.w <= 0.0 || scene.wear.z <= 0.0) {
 		return 1.0;
 	}
-	return uneven_light(at, scene.table_key.w, scene.table.z);
+	vec3 q = (at - scene.sweep_origin.xyz) / (UNEVEN_SPAN * max(scene.table.z, 10.0));
+	float n = 0.65 * gloss_noise(q + vec3(5.3, 1.1, 2.9)) + 0.35 * gloss_noise(q * 2.3 + vec3(1.7, 8.2, 4.4));
+	return exp2(scene.table_key.w * n);
 }
 
 // The light falling off across the table from a light that stands near it
@@ -2545,18 +2523,6 @@ void main() {
 			// plastic's colours out, and the shadows on it were lifted away.
 			if (straight && thing.info.y == KIND_SWEEP) {
 				carried *= scene.sweep.x;
-#ifndef PHOTO
-				// The photo version draws no stage (StudioRender._floor_of): left
-				// out of it, its registers are round 42's (627 spilled, not 641).
-				if (scene.relief.y > 0.0) {
-					// A Background stage (photoreal43): the light across what the
-					// model stands on is as uneven as on the shadow catcher's paper
-					// (uneven_light), so all that lights this point of it is. A
-					// stage's near key falls off smoothly, which read as a render's
-					// gradient (5ak); a real table's light is patchy too.
-					carried *= uneven_light(at, scene.relief.y, scene.relief.z);
-				}
-#endif
 			}
 			straight = false;
 			radiance += carried * s.emission;
