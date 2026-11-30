@@ -94,7 +94,6 @@
    "source": "app",
    "window": "390x844",
    "phone": true,
-   "answers": {"publish": {"code": 201, "body": {"id": "DocsHous01", "url": "https://brickworks.diy/m/DocsHous01", "parts": 24, "updated": false, "listed": true, "version": 1, "said": "", "author": "Test builder", "tested": {"kept": true}}}},
    "setup": [
     {"frames": 60},
     {"key": "Escape", "after": 20},
@@ -108,13 +107,11 @@
     {"key": "Ctrl+A"},
     {"type": "Little house"},
     {"click": "_share_panel._list"},
-    {"call": "_share_panel.publish"},
-    {"until": "_share_panel.state", "is": "published", "frames": 3600},
     {"frames": 30}
    ],
    "crop": "window",
-   "alt": "Share in Simple on a phone: Share this model, A link anyone can open, with no account, the Name, List it in the gallery ticked, Update the link, the guidelines, the line saying it is shared and listed, the link said with Copy link a row wide under it, More options and Close.",
-   "caption": "Share in Simple: the name, the gallery, Publish, and the link to copy in one tap.",
+   "alt": "Share in Simple on a phone: Share this model, A link anyone can open, with no account, the Name, List it in the gallery ticked, Publish, the guidelines, More options and Close.",
+   "caption": "Share in Simple: the name, the gallery and Publish; More options holds the rest.",
    "features": ["ui:share panel", "ui:simple mode"]
   }
  ]

@@ -94,7 +94,7 @@ Holding a finger still on a part does nothing, so a resting thumb never deletes 
 - **Share** opens the share panel with just what sharing needs: the model's **Name**, **List it in the gallery**, **Publish** and **Close**. Once it is published, its link is under them with **Copy link**: one tap puts it on the clipboard.
 - **More options** opens the rest of [Full's Share form](/docs/sharing#share): who made it, About it, tags, kind, licence, Share progress, the month's challenge and [Ask the builders](/docs/talk#ask). They are the same controls holding the same values, so what you set there is sent when you publish, from Simple or from Full, even after **Fewer options** puts it away again.
 
-![Share in Simple on a phone: Share this model, A link anyone can open, with no account, the Name, List it in the gallery ticked, Update the link, the guidelines, the line saying it is shared and listed, the link said with Copy link a row wide under it, More options and Close.](/docs/img/simple-share-phone.webp "Share in Simple: the name, the gallery, Publish, and the link to copy in one tap.")
+![Share in Simple on a phone: Share this model, A link anyone can open, with no account, the Name, List it in the gallery ticked, Publish, the guidelines, More options and Close.](/docs/img/simple-share-phone.webp "Share in Simple: the name, the gallery and Publish; More options holds the rest.")
 
 You never have to switch to Full to keep or show what you built.
 
