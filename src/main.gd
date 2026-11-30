@@ -13118,6 +13118,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		# left its press time behind — and the next tap, measured
 		# against a timestamp from minutes ago, read as a hold and took
 		# a brick off instead of putting one on.
+		#
+		# Held still past HOLD_MS by the touch's own times, its timer still
+		# waiting on frames the page drew too slowly to run it: the hold, as
+		# the timer would have had it (touch_held_ms; appwalk3 F6).
+		if _phone_hold != null and not _phone_hold.is_stopped() and touch_held_ms() >= HOLD_MS:
+			_phone_hold.stop()
+			_on_phone_hold()
 		_touch_index = -1
 		# On a phone a finger held still is the part's actions, as it
 		# comes (_on_phone_hold): nothing is taken off as it lifts.
@@ -13629,6 +13636,57 @@ func _dress_for_phone() -> void:
 	_phone_hold.wait_time = HOLD_MS / 1000.0
 	_phone_hold.timeout.connect(_on_phone_hold)
 	add_child(_phone_hold)
+	_hear_touch_times()
+
+
+## How long the last finger lifted was down by the page's own clock, from
+## when the page heard it come down to its touchend's time, ms; -1 outside a
+## browser or before any (_hear_touch_times). A hold
+## timed by frames reads nothing when its press and its lift reach the app in
+## one frame: at a load of 100 a browser drew a frame a second, and holds of
+## a second brought the part's actions 1 time in 3 (appwalk3 F6). Read as the
+## lift is handled (_unhandled_input, SimpleLayer._release): the page heard
+## the touch end before the app's frame did.
+func touch_held_ms() -> int:
+	if not _touch_times_heard:
+		return -1
+	var held: Variant = JavaScriptBridge.eval("window.brickworksTouchHeld", true)
+	return int(held) if held != null else -1
+
+
+var _touch_times_heard: bool = false
+
+
+## The page told to keep each touch's down and up times (touch_held_ms), in
+## its capture phase, before the canvas's own listeners: once, in a browser.
+func _hear_touch_times() -> void:
+	if _touch_times_heard or not OS.has_feature("web"):
+		return
+	_touch_times_heard = true
+	JavaScriptBridge.eval("""(function () {
+	var down = {};
+	window.brickworksTouchHeld = -1;
+	var options = { capture: true, passive: true };
+	// Down from when the page could first hear it, not the finger's own time:
+	// a page busy with a frame hears a quick tap's start late and its end at
+	// once, and a test's tap waits on the page between the two, so timed from
+	// the finger a tap under load read as a hold. Never longer than the
+	// finger was down; a hold the page was busy through reads short, as before.
+	window.addEventListener("touchstart", function (e) {
+		var now = performance.now();
+		for (var i = 0; i < e.changedTouches.length; i++) down[e.changedTouches[i].identifier] = now;
+	}, options);
+	window.addEventListener("touchend", function (e) {
+		for (var i = 0; i < e.changedTouches.length; i++) {
+			var id = e.changedTouches[i].identifier;
+			if (id in down) { window.brickworksTouchHeld = Math.max(0, Math.round(e.timeStamp - down[id])); delete down[id]; }
+		}
+	}, options);
+	window.addEventListener("touchcancel", function (e) {
+		for (var i = 0; i < e.changedTouches.length; i++) delete down[e.changedTouches[i].identifier];
+		window.brickworksTouchHeld = -1;
+	}, options);
+})();""", true)
 
 
 ## A phone's open drawers' panels fitted to the drawer, as each opens and as

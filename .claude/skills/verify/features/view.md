@@ -223,7 +223,15 @@ picture the assistant is shown.
   came down, and the app not given the first finger (a part carried); a turn
   or a pinch goes further in its first frames. A double tap is two one-finger
   taps within `DOUBLE_TAP_MS` (300) and `DOUBLE_TAP_POINTS` (30): on a part the
-  first tap selected, in Select, it turns it as Turn (R) does, one step. A part
+  first tap selected, in Select, it turns it as Turn (R) does, one step; on a
+  sub-assembly the first tap selected whole it goes in instead (Shell's
+  `enter_assembly`, as the desktop's double-click; walk4, appwalk3 F6). A
+  finger's hold on a phone is also read at its lift from the page's own
+  touch times (`Main.touch_held_ms`: from when the page heard the touch
+  begin to its touchend's time, never longer than the finger was down), so
+  a loaded page that handles the press and the lift in one frame still
+  brings the part's actions (`_on_phone_hold`) and Simple's sheet of more
+  like it (`SimpleLayer._release`, `open_like`). A part
   in hand puts one down a tap, adding toggles, Delete takes off, Measure and
   the hose tool take points, Motions and Simulate pick a part, as before;
   nothing under the finger, a locked part or a viewer's page: nothing. The

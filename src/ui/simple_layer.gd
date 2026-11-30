@@ -2552,6 +2552,15 @@ func _release(at: Vector2) -> void:
 		if tap:
 			open_like(held)
 		return
+	# Held still past HOLD_MS by the touch's own times, though no frame saw
+	# it held: a loaded page handled its press and its lift in one frame, and
+	# the hold read as a tap (Main.touch_held_ms; appwalk3 F6). Its sheet, as
+	# a hold the frames saw opens it; nothing was lifted to put down.
+	if tap and brick != 0 and not mouse and not ghost_drag and builder != null \
+			and not builder.is_carrying() and _held().is_empty() \
+			and int(app.call("touch_held_ms")) >= HOLD_MS:
+		open_like(brick)
+		return
 	if ghost_drag and not tap:
 		# The shown ghost carried by the finger: down where it is let go, as
 		# one out of the tray.
