@@ -106,14 +106,15 @@ func _run() -> void:
 	_finish()
 
 
-## Six parts, three a row, a row a step, each its own colour.
+## Six parts, two side by side a row, a row a step (three steps, so the
+## timeline can stand on one that is not its last), each its own colour.
 func _model_text() -> String:
 	var lines := PackedStringArray(["0 Probe Tower", "0 Name: probe_tower.ldr", "0 Author: Brickworks"])
 	for n: int in COLOURS.size():
 		@warning_ignore("integer_division")
-		var row: int = n / 3
-		lines.append("1 %d %d %d %d 1 0 0 0 1 0 0 0 1 3001.dat" % [COLOURS[n], (n % 3 - 1) * 100, -24 * row, 0])
-		if n % 3 == 2:
+		var row: int = n / 2
+		lines.append("1 %d %d %d %d 1 0 0 0 1 0 0 0 1 3001.dat" % [COLOURS[n], (n % 2) * 80 - 40, -24 * row, 0])
+		if n % 2 == 1:
 			lines.append("0 STEP")
 	return "\n".join(lines) + "\n"
 
@@ -359,6 +360,8 @@ func _the_studio() -> void:
 	await _asked(panel, fake, 2)
 	sent = fake.asked[-1] if fake.asked.size() >= 2 else {}
 	_check(str(sent.get("body", "")) == want_hint, "left empty, it sends the hint's question: \"%s\"" % sent.get("body", ""))
+	steps.stop()
+	await _settle()
 
 	# -- (e) the line about the question follows a recolour ------------------------
 	print("\n(e) the line about it, after a recolour")
@@ -410,6 +413,10 @@ func _sent(fake: FakeShared, at: int) -> Dictionary:
 	var body: Dictionary = fake.published[at].duplicate(true)
 	for picture: String in ["image", "cutout", "thumb"]:
 		body.erase(picture)
+	# How long the tests took is the machine's, not the form's: 137 ms one
+	# publish, 192 ms the next, the same model and the same verdicts.
+	if body.get("tested") is Dictionary:
+		(body["tested"] as Dictionary).erase("ms")
 	return body
 
 
