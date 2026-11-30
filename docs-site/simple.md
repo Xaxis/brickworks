@@ -42,13 +42,13 @@ ui:simple's controls swapped in live
 3. Drag a part out of the tray onto the model. A ghost shows where it will go, a little above your finger so you can see it, and it snaps to the studs.
 4. Let go to put it down. Let go over the tray to put nothing down.
 
-You can also tap a part in the tray, then tap the model where one should go. Its see-through ghost shows where it will sit: tap the ghost to put it down, tap somewhere else to show it there instead, or drag the ghost where you want it and let go. With a mouse, the ghost follows the pointer and a click puts it down. Tap the part in the tray again to stop.
+You can also tap a part in the tray, then tap the model where one should go. Its see-through ghost shows where it will sit: tap the ghost to put it down, tap somewhere else to show it there instead, or drag the ghost where you want it and let go. With a mouse, the ghost follows the pointer and a click puts it down. Tap the part in the tray again to stop, or tap another group: a part you can no longer see in the tray is never put down, and the next tap selects what is under your finger.
 
 ## Every part and every colour {#more}
 
 Each row of the tray ends in **More**. It opens every part of that kind in the library over the model, with big pictures and the most used first, and the tray stays underneath: tap another group to see all of its parts instead.
 
-- **Find** one by typing a size (**2x4** or **2 x 4**), a name (**round**, **arch**) or a part's number. A size lists only parts of that size, either way round (**4x2** finds the 2x4s), the plain one first. Words find parts of every kind, this kind's first.
+- **Find** one by typing a size (**2x4** or **2 x 4**), a name (**round**, **arch**, **roof** for the slopes a house is roofed with) or a part's number. A size lists only parts of that size, either way round (**4x2** finds the 2x4s), the plain one first. Words find parts of every kind, this kind's first.
 - **Tap** a part to choose it, as a tap in the tray does, then tap the model where it goes. Or **drag** it straight out onto the model: with a finger, hold it still for a moment first, since a finger's drag scrolls the list.
 - A part you take from More comes first in its row from then on, so the tray grows into your own. Your rows are kept on that device.
 - A part that nothing can hold on studs, such as a minifigure's torso or a Technic pin, is shown dimmed. Tapping it says why and puts nothing down: Full places it.
