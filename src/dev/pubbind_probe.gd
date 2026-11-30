@@ -190,6 +190,7 @@ func _run() -> void:
 	_panel.set("shared", _fake)
 	_main.set("_shared", _fake)
 	_main.call("_make_challenge_line")
+	await _account_started()
 	_sign_in()
 	if "steps" in cases:
 		await _case_steps()
@@ -572,9 +573,23 @@ func _in_languages(text: String, names: Array) -> void:
 	Language.apply("en")
 
 
+## The account's own start ended: it asks 127.0.0.1:9 where accounts live,
+## four times over some 20 s of waits, then, with nothing kept on this
+## device, says signed out. Landing partway through a case, that undid the
+## case's sign-in, and ask_fail found "Sign in to Brickworks to ask in
+## Talk." in 2 of 3 runs at load 110-126 (sharesimple, 2026-11-30).
+func _account_started() -> void:
+	var began: int = Time.get_ticks_msec()
+	for held: Variant in [_panel.get("account"), _main.get("_account")]:
+		if held is Account:
+			var account: Account = held
+			while account.state == Account.State.CHECKING and Time.get_ticks_msec() - began < 240000:
+				await process_frame
+	print("  the account's start ended in %.1f s" % ((Time.get_ticks_msec() - began) / 1000.0))
+
+
 ## Signed in, as the panel and Main hold the account, with a token good for
-## an hour: afresh each case, for the account's own start, answered late
-## with nothing kept on this device, signs it out partway through a run.
+## an hour: afresh each case, for anything else that signs it out.
 func _sign_in() -> void:
 	for held: Variant in [_panel.get("account"), _main.get("_account")]:
 		if held is Account:
