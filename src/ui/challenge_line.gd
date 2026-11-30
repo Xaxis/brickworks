@@ -67,6 +67,10 @@ var open_rules: bool = false
 ## words said in full on this many lines, never cut. 0 on a desktop, where
 ## the line keeps its least width and its name is cut before the days left.
 var lines: int = 0
+## On touch, the most the line may take across on its [member lines] lines
+## (Main._fit_chip), 0 for no bound: where one word longer than that leaves
+## no fold narrow enough, its name is cut short, never its days left.
+var most: float = 0.0
 ## What the line says, or whether its rules are open, changed: the row of
 ## chips is laid out again for it (Main._lay_chips).
 signal words_changed
@@ -234,6 +238,8 @@ func _redraw_line() -> void:
 		_toggle.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		_toggle.text = Phone.fold_words(String(TranslationServer.translate(whole)),
 			_toggle.get_theme_font("font"), _toggle.get_theme_font_size("font_size"), lines)
+	if lines > 0 and most > 0.0 and _row_wide() > most:
+		_cut_name(said, [left, kept])
 	# A chip's words as wide as they now are: folded, the toggle kept its
 	# one-line width (475 units in a chip of 350), under the chip's ×.
 	if lines > 0:
@@ -255,6 +261,50 @@ func _redraw_line() -> void:
 	_details.visible = open_rules
 	if open_rules:
 		_fill(said)
+
+
+## The challenge's name cut short ("…") until the line is no wider than
+## [member most] on its [member lines] lines: a name of one word longer than
+## the room, which no fold breaks, put the line's × past a phone's edge. What
+## the line is for, the days left and the rules kept, is said in full. Drawn
+## in the window's language, as a folded line is.
+func _cut_name(said: Dictionary, rest: Array) -> void:
+	var tail := PackedStringArray()
+	for bit: String in rest:
+		if not bit.is_empty():
+			tail.append(String(TranslationServer.translate(bit)))
+	var title: String = str(said["title"])
+	_toggle.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	# As much of the name as fits, found by halves.
+	var low: int = 1
+	var high: int = title.length() - 1
+	var fits: String = ""
+	while low <= high:
+		var keep: int = (low + high) / 2
+		_toggle.text = _with_name(said, title.left(keep).strip_edges() + "…", tail)
+		if _row_wide() <= most:
+			fits = _toggle.text
+			low = keep + 1
+		else:
+			high = keep - 1
+	_toggle.text = fits if not fits.is_empty() else _with_name(said, "…", tail)
+
+
+## The line's words with [param name] for the challenge's, folded on its lines.
+func _with_name(said: Dictionary, name: String, tail: PackedStringArray) -> String:
+	var bits := PackedStringArray([String(TranslationServer.translate("Quick build: %s")) % name
+		if str(said["kind"]) == "prompt" else name])
+	bits.append_array(tail)
+	return Phone.fold_words(" · ".join(bits), _toggle.get_theme_font("font"),
+		_toggle.get_theme_font_size("font_size"), maxi(lines, 1))
+
+
+## The line's own row across with its panel's margins: what it takes in the
+## row of chips (its rules, open under it, wrap to the room they are given).
+func _row_wide() -> float:
+	var panel: StyleBox = get_theme_stylebox("panel")
+	var row: Control = _toggle.get_parent() as Control
+	return row.get_combined_minimum_size().x + (panel.get_minimum_size().x if panel != null else 0.0)
 
 
 ## "2 of 3 rules kept", or "" while nothing is ticked yet or there are no rules.
@@ -288,8 +338,12 @@ func _fill(said: Dictionary) -> void:
 	else:
 		for one: Dictionary in ChallengeRules.rows(challenge, checked, tested_now(), library):
 			_add_rule(one)
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 6)
+	# Wrapped to the room the line has: in a row, Test it, Publish to enter
+	# and See the challenge are wider than a tablet's strip beside its
+	# drawer, in German most of all (challenge768).
+	var buttons := HFlowContainer.new()
+	buttons.add_theme_constant_override("h_separation", 6)
+	buttons.add_theme_constant_override("v_separation", 6)
 	_details.add_child(buttons)
 	if str(said["kind"]) == "month" and bool(challenge.get("rules", {}).get("tested", false)) \
 			and not tested_now() is Dictionary:
@@ -384,13 +438,15 @@ func full_words() -> String:
 	return _said_whole
 
 
-## Its words on [param count] lines, said in full (Main._lay_chips).
-func set_lines(count: int) -> void:
+## Its words on [param count] lines, said in full (Main._lay_chips); given
+## [param widest], its name cut until the line is no wider than that.
+func set_lines(count: int, widest: float = 0.0) -> void:
 	if lines == 0 and count > 0 and _toggle != null:
 		_as_a_chip()
-	if count == lines:
+	if count == lines and widest == most:
 		return
 	lines = count
+	most = widest
 	_redraw_line()
 
 
