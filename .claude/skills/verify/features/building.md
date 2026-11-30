@@ -763,9 +763,21 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the model in touch words (what was just said, `Phone.touch_words`, or what a
   finger does now; one line on a phone held sideways); Fit in the corner. Sheets from the foot: the parts bin
   (Main's own, `PartsBin.zoom`, a finger's drag scrolling it), half the
-  screen, its handle swiped to the whole screen or away, gone with a pick
-  (on a phone on its side the whole screen: half was its head and no part,
-  `PhoneShell.HALF_LEAST`). A sheet from the foot stands on the screen's
+  screen, its handle swiped to the whole screen or away, gone with a pick.
+  On a phone on its side (wider than tall, not a tablet: `PhoneShell.side`,
+  decided again as it turns, phonesizes) the row is a rail down the right
+  edge, its seven tools in one column or two (`RAIL_TOOL`, `RAIL_TALL`), and
+  the sheets stand beside the model as a tablet's panels do: Parts on the
+  left, Colour, More and the rest against the rail, each as wide as
+  `SIDE_PHONE` where the model keeps `MODEL_LEAST` (423 points at
+  844 x 390); the model's room, the line and Fit are what the rail and the
+  panel leave (`model_room`, `rail_width`, Main's `PhoneRailRoom` spacer);
+  pre261 laid the row along the foot and Parts over the whole screen, 22%
+  of the model in sight. Simple on its side puts its tray in a column down
+  the right (`SimpleLayer._side`, `SIDE_TRAY` 232 points, its colours,
+  groups and parts bottom-aligned for the thumb) where the column fits the
+  height, else along the foot as before; the model 52% in sight at
+  844 x 390 where it was 32%. A sheet from the foot stands on the screen's
   foot, taller than asked where what it holds needs more, up to the whole
   screen, and back down when it needs less (`Sheet._place`, on every change
   of its least size): it was placed from a fixed top and grew down past the
@@ -805,7 +817,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   notices strip is drawn for a finger (`Main._for_a_finger`). Proved by
   `tools/web/phone_flow.mjs` (preview check `phone`), at 390 x 844,
   430 x 932 and 844 x 390 at 3x with touch events: More, New; the parts sheet
-  half, swiped full and back (whole, on its side); searched 3001 and picked; six bricks, a door and a roof
+  half, swiped full and back (on its side a panel beside the model, the
+  model past its edge); searched 3001 and picked; six bricks, a door and a roof
   slope tapped down; Select, a brick tapped, Colour, blue painting it, Undo;
   a held finger's actions; two fingers turning and spreading; at each step
   the app's own audit (`window.brickworksAskPhone`, `Main._phone_audit`):
@@ -3784,6 +3797,20 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   them, Select ending it. `line`: "opened Car" not left over Motions.
   `words`: Simulate's and Measure's lines drawn without click, names kept, no
   visible label saying click with Simulate open. `--only=` any of those.
+- `sizes probe` (`src/dev/sizes_probe.gd`, phonesizes): windowed, at
+  PROBE_SIZE laid out as a phone's browser lays it out from its first frame
+  (Main.scaled_as_web), or a tablet's past 600 points; about eight minutes.
+  Opens each studio screen in turn (the sheets, More and File, a part's
+  menu, every command More's rows run, Simple and its sheets) and counts
+  with Main's own audit: targets under 44 points, controls off the screen,
+  text under 12 points, words cut, the share of the model in sight and
+  tools out of a thumb's reach; each screen's own panels put away before
+  the next. `--shots=DIR` a picture of each, `--json=FILE` the counts,
+  `--only=name,...`, `--bar` fails on any count. Run at each of 360x780,
+  390x844, 430x932, 507x1080, 844x390, 820x1180 and 1180x820 for the phone
+  round's table (bench/results/phonesizes-2026-11-30/FINDINGS.txt). The
+  desktop's file dialog Mosaic and Brickify open is put away, the web opening
+  the browser's picker instead.
 - `a phone's chrome gives the model the screen` (`src/main.gd`'s
   `_make_chips`/`_lay_chips`/`chips_state`, `src/ui/challenge_line.gd`'s
   `lines`/`set_lines`, `Phone.fold_words`, `src/ui/phone_shell.gd`'s QUICK,

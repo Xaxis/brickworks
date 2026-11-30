@@ -35,6 +35,9 @@ var _weighed_revision: int = -1
 var _counts: Label
 var _bin_dock: SideDock
 var _chat_dock: SideDock
+## Beside the assistant's column, the room a phone on its side keeps for its
+## rail of tools (_phone_bars_room).
+var _rail_room: Control
 ## The right-hand column of the model tree and the properties, which the
 ## assistant shares as a tab beside them (SideDock.share_edge). Null on a
 ## phone or a tablet, whose drawer down the left has them.
@@ -766,12 +769,19 @@ static func sized_factor(across: float, down: float, web: bool, size: float,
 	return factor
 
 
+## Scaled as a browser scales it: on the web, and for a check that lays a
+## window out as a phone's browser does from its first frame (sizes_probe).
+## Scaled as a desktop at first, what is sized once as it is made (the parts
+## bin's zoom) was the desktop's when the check set a browser's scale after.
+static var scaled_as_web: bool = OS.has_feature("web")
+
+
 func _match_screen_density() -> void:
 	var across: float = Room.across()
 	var down: float = Room.down()
 	if across <= 0.0 or down <= 0.0:
 		return
-	var factor: float = sized_factor(across, down, OS.has_feature("web"),
+	var factor: float = sized_factor(across, down, scaled_as_web,
 		ShellPrefs.interface_size(), Phone.on())
 	# A tablet's layout for a finger is in points, and turned it keeps them;
 	# the person's interface size scales it as it scales the phone's.
@@ -7714,6 +7724,12 @@ func _build_ui() -> void:
 	_chat_dock.holds = "the assistant"
 	_chat_dock.setup(_chat_seat, SideDock.Edge.RIGHT, SIDE_WIDE)
 	layout.add_child(_chat_dock)
+	# The room a phone's rail of tools takes down the right edge while it is
+	# on its side (PhoneShell.rail_width, _phone_bars_room): none otherwise.
+	_rail_room = Control.new()
+	_rail_room.name = "PhoneRailRoom"
+	_rail_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layout.add_child(_rail_room)
 	# A tab beside the properties: its rail under theirs, one of the two
 	# showing, so the assistant opens beside the parts bin rather than
 	# folding it.
@@ -9149,6 +9165,10 @@ func _make_measure() -> Node3D:
 		_measure.label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		_measure.label.offset_top = 10.0
 		_over_model.add_child(_measure.label)
+		# For a finger in points, as the rest is (TouchSizing): at 13 units
+		# its words were 7 points on a phone (sizes_probe).
+		if _touch != null:
+			_touch.size_panel(_measure.label)
 		add_child(_measure)
 		_verbs.measure = _measure
 	return _measure
@@ -13419,6 +13439,9 @@ func _on_touch_tool(what: String) -> void:
 func _phone_bars_room() -> void:
 	_bar.custom_minimum_size.y = _phone.top_height()
 	_hint_area.custom_minimum_size.y = _phone.foot_height()
+	# A phone on its side has its tools in a rail down the right edge: the
+	# model, the drawers and the panels keep clear of it as of the row.
+	_rail_room.custom_minimum_size.x = _phone.rail_width()
 	var rail: float = Phone.px(get_viewport(), Phone.TARGET)
 	_bin_dock.set_phone_rail(rail, float(_phone.foot_height()))
 	_chat_dock.set_phone_rail(rail, float(_phone.foot_height()))
