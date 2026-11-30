@@ -8365,7 +8365,9 @@ A tap on its picture ticks it and lights the next, and a second tap puts it
 back. A drag across the model turns no page. With the speaker off a tap on
 the model turns the page with nothing said, and the choice is kept. On the
 first set Next says steps 5 to 7 in "de-DE", "fr-FR" and "es-ES", each
-starting "Schritt", "Étape" or "Paso". Pictures go in `--pictures=DIR`
+starting "Schritt", "Étape" or "Paso". On Orthanc at its biggest step the
+words and a tick with the next lit each take under 16 ms ("Orthanc, step N
+of M ... at most X ms"). Pictures go in `--pictures=DIR`
 (`shots/buildalong/` by default): `<size>_<set>_ticked`, `_step2`,
 `_turned` and `_quiet`. After the drag the line is counted only while the
 lit part's middle is still in the view ("the turn took the part out of

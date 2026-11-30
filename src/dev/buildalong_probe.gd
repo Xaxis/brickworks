@@ -24,7 +24,9 @@
 ##   5. The speaker tapped off: kept off; a tap on the model goes on to step 3
 ##      and nothing is said. Tapped on again: Next says step 4.
 ## And on the first set, step words in German, French and Spanish, each in that
-## language's voice ("de-DE", "fr-FR", "es-ES"). Pictures in --pictures=DIR
+## language's voice ("de-DE", "fr-FR", "es-ES"). Last, on the largest model
+## (Orthanc) at its biggest step: its words and a tick with the next lit each
+## take under a frame (16 ms). Pictures in --pictures=DIR
 ## (shots/buildalong/ unless named), by the window's size. Exits non-zero
 ## when a check fails.
 extends SceneTree
@@ -88,6 +90,7 @@ func _run() -> void:
 			continue
 		await _one_set(set_id, text, first)
 		first = false
+	await _largest()
 	_delays.sort()
 	print("\nwords after a press: %d presses, %s ms (most %d, bar %d)" % [_delays.size(),
 		_delays, _delays[-1] if not _delays.is_empty() else -1, WITHIN_MS])
@@ -310,6 +313,47 @@ func _open(id: String, text: String, called: String) -> Node:
 		await process_frame
 	await _frames(20)
 	return main
+
+
+## Time: on the largest model (Orthanc) at its biggest step, what Build along
+## adds to a press, its words and a tick with the next lit, each well inside a
+## frame (16 ms), timed as it runs.
+func _largest() -> void:
+	print("\n== orthanc, the largest model")
+	var text: String = FileAccess.get_file_as_string("res://models/orthanc.ldr")
+	if not _ok(not text.is_empty(), "Orthanc: res://models/orthanc.ldr read"):
+		return
+	var main: Node = await _open("Bu1ldOrthnc", text, "orthanc")
+	var mode: BuildMode = await _build_it(main)
+	var pages: BuildSteps = main.get("_build_pages")
+	if not _ok(mode.is_open() and pages != null and pages.last() >= 1, "Orthanc: Build it opens the step player"):
+		await _close(main)
+		return
+	var big: int = 1
+	var most: int = 0
+	for page: int in range(1, pages.last() + 1):
+		var count: int = 0
+		for lot: Dictionary in pages.lots(page):
+			count += int(lot.get("count", 1))
+		if count > most:
+			most = count
+			big = page
+	main.call("_build_go", big)
+	await _settle()
+	var lots: Array[Dictionary] = pages.lots(big)
+	var started: int = Time.get_ticks_usec()
+	var words: String = BuildVoice.words_for(big, "", "", lots)
+	var words_us: int = Time.get_ticks_usec() - started
+	var worst_us: int = 0
+	for index: int in [0, 0, mini(1, lots.size() - 1)]:
+		started = Time.get_ticks_usec()
+		mode.tick(index)
+		worst_us = maxi(worst_us, Time.get_ticks_usec() - started)
+		await _frames(2)
+	_ok(not words.is_empty() and words_us < 16000 and worst_us < 16000,
+		"Orthanc, step %d of %d (%d parts in %d lots): its words in %.2f ms, a tick and the next lit in at most %.2f ms (a frame 16)" % [
+			big, pages.last(), most, lots.size(), words_us / 1000.0, worst_us / 1000.0])
+	await _close(main)
 
 
 func _close(main: Node) -> void:
