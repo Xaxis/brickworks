@@ -28,6 +28,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { escapeHtml, pictureOf } from "../../web/card.js";
 import { EAGER, FIRST, compose, postHtml } from "../../web/home-feed.js";
+import { gateOfModel } from "../../api/_showcase.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SNAPSHOT = join(ROOT, "web/_home.json");
@@ -64,10 +65,26 @@ async function ask(path) {
   }
 }
 
+/// [given] with each of the house's builds marked with the tier this
+/// checkout's showcase gate gives it (api/_showcase.js gateOfModel), as this
+/// checkout's server marks its cards: a deploy asks the deployment before it,
+/// or reads web/_home.json, neither of which marks them, and what it decides
+/// is baked into the page until the next deploy (gatefix, 2026-11-30).
+export function gated(given) {
+  const mark = (m) => {
+    const gate = m && typeof m === "object" && !m.gate ? gateOfModel(m) : null;
+    return gate ? { ...m, gate } : m;
+  };
+  const list = (answer) => (Array.isArray(answer?.models) ? { ...answer, models: answer.models.map(mark) } : answer);
+  const pick = given.shelves?.pick;
+  return { ...given, top: list(given.top), newest: list(given.newest),
+    shelves: pick?.model ? { ...given.shelves, pick: { ...pick, model: mark(pick.model) } } : given.shelves };
+}
+
 /// The feed's first posts from [given] (each of ASKS's answers, by name):
 /// what web/landing.js would draw first for somebody signed out.
 export function decide(given) {
-  return compose(given, { tab: "foryou" }).slice(0, FIRST);
+  return compose(gated(given), { tab: "foryou" }).slice(0, FIRST);
 }
 
 /// Every picture of a model in [items]: the builds', the studio's to try

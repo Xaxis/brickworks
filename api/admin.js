@@ -956,20 +956,24 @@ async function endChallenge(request, response) {
 
 /// This week's pick as a visitor's gallery shows it, the owner's choices
 /// still open, and the week's best five; none of it before
-/// supabase/discovery.sql.
+/// supabase/discovery.sql. A model of the house's the showcase gate holds
+/// from being put first carries [held], why in words (api/_showcase.js).
 async function picks() {
   try {
-    const [now, choices, week] = await Promise.all([
+    const [now, choices, week, held] = await Promise.all([
       db("rpc/gallery_pick", { method: "POST", body: { tests: false } }),
       db("rpc/gallery_choices", { method: "POST", body: {} }),
       db("rpc/gallery_week", { method: "POST", body: { tests: false, size: 5 } }),
+      // Unread, the panel still opens: Make it the pick asks again, and refuses (pick).
+      heldFromFeaturing(db).catch(() => new Set()),
     ]);
+    const heldOf = (id) => (held.has(id) ? { held: heldSaid(id) } : {});
     const card = (one) => (one ? { id: one.id, name: one.name, parts: one.parts, builds: one.builds,
-      remixes: one.remixes, tested: one.tested === true } : null);
+      remixes: one.remixes, tested: one.tested === true, ...heldOf(one.id) } : null);
     return {
       now: now && now.card ? { pick: now.pick ?? null, chosen: now.chosen === true, until: now.until ?? null,
         week: now.week, model: card(now.card) } : null,
-      choices: choices || [],
+      choices: (choices || []).map((one) => ({ ...one, ...heldOf(one.model) })),
       week: (week || []).map((one) => ({ week: one.week, model: card(one.card) })),
     };
   } catch (trouble) {

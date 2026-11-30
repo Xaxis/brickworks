@@ -2923,7 +2923,8 @@ plan with Claude as the client.
   week's best five with Make it the pick), and Make it the pick beside every
   model in the gallery's table; `?op=pick&id=X&days=N`, `?op=unpick&pick=N`.
   A build of the house's without `PASS FEATURED` is refused, 422 with why
-  (`showcase gate`).
+  (`showcase gate`); the panel says that why in place of its Make it the
+  pick, "no: why" in a held choice's Shown, and "Not shown:" over a held pick.
 - `build with what I own` (`api/_owned.js`): `ownedFacts` (from
   `_part_facts.json`, which `tools/web/part_facts.mjs` now writes with every
   part number anybody owns on its own, the moved ones and the colours' plain
@@ -5676,8 +5677,10 @@ plan with Claude as the client.
   `PASS FEATURED` or `OWN <link> (<account>): why` (the owner's own builds,
   put first on their merits). Its card says `gate: "listed"|"featured"`;
   the featured cron passes the rest over (`runFeatures` `held`), the
-  shelves drop them (falling back to the worked-out pick), and
-  `/api/admin?op=pick` refuses one with 422 and why in words.
+  shelves drop them (falling back to the worked-out pick),
+  `/api/admin?op=pick` refuses one with 422 and why in words, and
+  `tools/web/home_shelf.mjs` (the first posts a deploy bakes, from the
+  deployment before it) marks each card from this checkout's GATE.txt.
   `owner_publish.mjs --handle=NAME --unlist=ID` takes a model out of
   the gallery through the Share panel's update path (its newest file,
   pictures, card and Tested sent again with listed false: one version more,

@@ -404,6 +404,26 @@ def test_the_feed_never_leads_with_a_listed_only_house_build() -> None:
     assert out["listedStillShown"] == ["Annsbuild1", "ListBill01"]
 
 
+def test_the_deploy_bakes_no_listed_only_house_build_first(gate: Path) -> None:
+    """tools/deploy.sh bakes the home's first posts from the deployment before
+    it (or web/_home.json): cards no server marked. home_shelf marks them
+    from this checkout's gate before it decides."""
+    out = node("""
+      const { decide } = await import("./tools/web/home_shelf.mjs");
+      const m = (id, handle, at) => ({ id, name: id, by: { handle, name: handle }, thumb: `https://x/m/${id}.webp`,
+        image: `https://x/m/${id}.png`, listed_at: at });
+      const listed = m("ListBill01", "brickmanbill", "2026-11-30T12:00:00Z");
+      const own = m("OwnBill001", "brickmanbill", "2026-11-30T11:00:00Z");
+      const anns = m("Annsbuild1", "ann", "2026-11-29T12:00:00Z");
+      const first = (newest) => decide({ newest: { models: newest }, top: { models: newest } })
+        .find((item) => item.kind === "build")?.model.id ?? null;
+      console.log(JSON.stringify({ withAnns: first([listed, anns]), withOwn: first([listed, own]) }));
+    """, env_for(gate))
+    assert out["withAnns"] == "Annsbuild1", out
+    # The owner's own build (an OWN line) leads on its merits.
+    assert out["withOwn"] == "OwnBill001", out
+
+
 # --- the tool writes the tier it earned --------------------------------------
 
 def trial(order: list[str], yes: bool) -> dict:
