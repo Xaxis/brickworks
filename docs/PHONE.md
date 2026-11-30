@@ -197,11 +197,16 @@ In software, a tap's own script work is now 12 to 17 ms. Almost all of a
 tap's time is WebGL: the 3D at full DPR, the outline's three window-sized
 targets, and a blit of the whole window to the screen every frame. A real
 iPhone's GPU does that work in a few milliseconds, so on an iPhone the
-script work, which this box measures truly, is what was felt. Chromium
-at 3x also waits for the GPU twice or more a frame
-(`checkFramebufferStatus`, `getParameter`), about 0.9 s a frame at 4x,
-so it never queues one frame while the last is drawn. That is the largest
-lever left (bench/results/phonespeed-2026-11-30/FINDINGS.txt).
+script work, which this box measures truly, is what was felt.
+
+Chromium waits for the GPU three times in every frame, in pre261 and here.
+The engine calls `checkFramebufferStatus` after the 3D's full-screen pass,
+then reads `SCISSOR_TEST` and `FRAMEBUFFER_BINDING` after it draws the
+window to the screen. Each call waits for everything queued before it, so
+the page can never build one frame while the GPU draws the last. Here the
+wait is where the drawing's own time shows (1.8 to 2.8 s a frame at 4x and a
+load of 80, the whole look). How
+much an overlap would win on a real phone's GPU is not measured.
 
 ## The start, phase by phase
 
