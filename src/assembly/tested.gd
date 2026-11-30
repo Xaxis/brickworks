@@ -1737,17 +1737,24 @@ static func _whole_said(whole: Dictionary, bricks: Array, library: PartLibrary) 
 		var rest: int = int(one["size"]) - 1
 		return name.call(int(one["part"])) + (" and %s with it" % _counted(rest, "part") if rest > 0 else "")
 	var parked: Array = (whole.get("parked", []) as Array).map(func(one: Dictionary) -> String:
-		return "%s rests on %s" % [with_it.call(one), name.call(int(one["on"]))])
+		return "%s, on %s" % [with_it.call(one), name.call(int(one["on"]))])
 	if not parked.is_empty():
 		said_all["parked"] = parked
 	if into.is_empty() and apart.is_empty():
-		var builds: int = int(whole.get("builds", 1))
-		var why: String = ("One piece" if builds == 1 else "%d builds, each standing on its own"
-			% builds) + ": every part is held by a stud or a joint, or caught where it is, and none " \
-			+ "passes into another"
-		if not parked.is_empty():
-			why += "; " + _list_within(parked, parked.size(), "build", MOST_WHY - why.length() - 26)
-		return {"ok": true, "why": why}
+		var builds: int = int(whole.get("builds", 1)) - parked.size()
+		if parked.is_empty():
+			return {"ok": true, "why": ("One piece" if builds == 1
+				else "%d builds, each standing on its own" % builds) + ": every part is held by a "
+				+ "stud or a joint, or caught where it is, and none passes into another"}
+		# A build parked on another passes, as a set's play pieces do, and is
+		# said, each with what it rests on, in this and in what the share panel
+		# says (words): passed in silence, a loose roof on a house was as good
+		# as a buggy on its baseplate (designfric).
+		var why: String = ("One build" if builds == 1 else "%d builds, each standing on its own"
+			% builds) + ": every other part is held by a stud or a joint, or caught where it is, " \
+			+ "and none passes into another; " + _parked_head(parked.size(), builds)
+		why += _list_within(parked, parked.size(), "piece", MOST_WHY - why.length() - 26)
+		return {"ok": true, "why": why, "parked": parked}
 	var pairs: Array = into.map(func(one: Array) -> String:
 		return "%s into %s by %s LDU" % [name.call(int(one[0])), name.call(int(one[1])),
 			ExactCheck._n(snappedf(float(one[2]), 0.1))])
@@ -1817,8 +1824,14 @@ static func words(found: Dictionary) -> String:
 	if found.is_empty():
 		return "Not tested: its steps could not be worked out to test."
 	if passed(found):
-		return "Marked Tested: it stands at every step, every step can be reached, every part " \
-			+ "is made in its colour, and every part is held, none in another."
+		var whole: Variant = (found["tests"] as Dictionary).get("whole")
+		var parked: Array = (whole as Dictionary).get("parked", []) if whole is Dictionary else []
+		if parked.is_empty():
+			return "Marked Tested: it stands at every step, every step can be reached, every part " \
+				+ "is made in its colour, and every part is held, none in another."
+		return ("Marked Tested: it stands at every step, every step can be reached, every part "
+			+ "is made in its colour, and none passes into another; %s.") % (
+				_parked_head(parked.size(), 1, true) + _list(parked, parked.size(), "piece"))
 	var tests: Dictionary = found["tests"]
 	var said := PackedStringArray()
 	for name: String in failed(found):
@@ -1888,6 +1901,16 @@ static func _named(part: String, library: PartLibrary) -> String:
 
 static func _counted(n: int, one: String) -> String:
 	return "%s %s%s" % [Working.comma(n), one, "" if n == 1 else "s"]
+
+
+## How the parked pieces ([method _exact_whole]'s "parked") are said, before
+## the list of them: "2 pieces rest unjoined on it, held by nothing: ", on
+## the [param builds] standing by themselves, and [param lifted] that they
+## come away when it is lifted.
+static func _parked_head(n: int, builds: int, lifted: bool = false) -> String:
+	return "%s rest%s unjoined on %s, held by nothing%s: " % [_counted(n, "piece"),
+		"s" if n == 1 else "", "it" if builds <= 1 else "them",
+		(", and come%s away when it is lifted" % ("s" if n == 1 else "")) if lifted else ""]
 
 
 ## The first few of [param said] that fit in [param room] characters (the

@@ -105,7 +105,7 @@ As a model is shared, Brickworks builds it by its own steps and tests whether a 
 1. **It stands at every step.**
 2. **Every step can be reached**: no part is put down in the air or behind what is already built.
 3. **Every part is made in its colour.**
-4. **Nothing is loose**: it is one piece, every part held by a stud, a joint or what catches it, and no part passing into another.
+4. **Nothing is loose**: it is one piece, every part held by a stud, a joint or what catches it, and no part passing into another. A small build standing on the model by its own feet, the way a set's buggy stands on its baseplate, passes, and the panel names each one, its parts and what it rests on, so you can see what comes away when the model is lifted.
 
 A model that passes carries **✓ Tested** on its card and its page. One that does not says which test it failed, to you alone, in the panel and on its page.
 

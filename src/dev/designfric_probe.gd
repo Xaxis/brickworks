@@ -110,6 +110,67 @@ func _truth() -> void:
 			"Tested refuses a hull that lifts off its baseplate", str(whole.get("why", "")))
 	else:
 		_ok(false, "the hull and the sea were built for Tested to judge", built)
+	await _roof()
+
+
+## 1b. A roof of 30 parts sitting loose on a house of 207, on its tiles: the
+## lesser part, parked, as a set's play pieces are, so Tested passes it; and
+## every answer names it, what it rests on and its parts, so the designer and
+## the gate see it. Put down as a person's hands would, so no tile under it
+## is laid again as a plate.
+func _roof() -> void:
+	print("\n1b. a 30-part roof resting loose on a 207-part house")
+	var bricks: Array = []
+	for layer: int in 15:
+		var at: Array = [0, 2, 4, 6] if layer % 2 == 0 else [1, 3, 5]
+		for x: int in at:
+			for z: int in at:
+				bricks.append({"part": "3003", "color": 71, "x": x, "y": layer * 3, "z": z})
+	for x: int in [0, 2, 4, 6]:
+		for z: int in [0, 2, 4, 6]:
+			bricks.append({"part": "3068b", "color": 15, "x": x, "y": 45, "z": z})
+	var house: int = bricks.size()
+	for z: int in [0, 2, 4, 6]:
+		bricks.append({"part": "3034", "color": 4, "x": 0, "y": 46, "z": z})
+	for z: int in [1, 3, 5]:
+		bricks.append({"part": "3034", "color": 4, "x": 0, "y": 47, "z": z})
+	for x: int in [0, 2, 4, 6]:
+		for z: int in [1, 3, 5]:
+			bricks.append({"part": "3003", "color": 4, "x": x, "y": 48, "z": z})
+	for x: int in [0, 4]:
+		for z: int in [2, 4]:
+			bricks.append({"part": "3001", "color": 4, "x": x, "y": 51, "z": z})
+	for x: int in [1, 3, 5]:
+		bricks.append({"part": "3003", "color": 4, "x": x, "y": 54, "z": 3})
+	for x: int in [0, 4]:
+		bricks.append({"part": "3001", "color": 4, "x": x, "y": 57, "z": 3})
+	for x: int in [2, 4]:
+		bricks.append({"part": "3003", "color": 4, "x": x, "y": 60, "z": 3})
+	print("  house %d parts, roof %d" % [house, bricks.size() - house])
+	await _say("clear_model", {})
+	var model: Assistant.Model = _assistant._read_model({"bricks": bricks})
+	await _assistant._ensure_parts(model)
+	await _assistant._apply(model, true, false)
+	if _world.brick_count() != bricks.size():
+		_ok(false, "the house and its roof were put down", "%d of %d parts" % [
+			_world.brick_count(), bricks.size()])
+		return
+	var said: String = await _say("check_design", {})
+	_ok(not said.contains("One piece") and said.contains("In 2 pieces")
+			and said.contains(" and 29 parts joined to it rests on "),
+		"check_design names the loose roof, its parts and what it rests on", said)
+	var found: Dictionary = await _tested()
+	var whole: Dictionary = (found.get("tests", {}) as Dictionary).get("whole", {})
+	var why: String = str(whole.get("why", ""))
+	_ok(bool(whole.get("ok", false)) and why.contains("1 piece rests unjoined on it")
+			and why.contains(" and 29 parts with it, on "),
+		"Tested parks the roof, the lesser part, and its whole test names it", why)
+	var words: String = Tested.words(found)
+	_ok(Tested.passed(found) and words.begins_with("Marked Tested")
+			and words.contains("1 piece rests unjoined on it")
+			and words.contains(" and 29 parts with it, on ")
+			and not words.contains("every part is held"),
+		"the share panel's words name the roof resting unjoined on the house", words)
 
 
 ## 2. A pane in its window frame and a door in its door frame, each given the

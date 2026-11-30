@@ -4729,6 +4729,9 @@ msgstr "Non testé : ses étapes n'ont pas pu être calculées pour le test."
 msgid "Marked Tested: it stands at every step, every step can be reached, every part is made in its colour, and every part is held, none in another."
 msgstr "Marqué « Testé » : il tient debout à chaque étape, chaque étape est réalisable, chaque pièce existe dans sa couleur, et chaque pièce est tenue, aucune dans une autre."
 
+msgid "Marked Tested: it stands at every step, every step can be reached, every part is made in its colour, and none passes into another; %s."
+msgstr "Marqué « Testé » : il tient debout à chaque étape, chaque étape est réalisable, chaque pièce existe dans sa couleur, et aucune n'entre dans une autre ; %s."
+
 msgid "Not marked Tested (only you see why): %s."
 msgstr "Non marqué « Testé » (vous seul voyez pourquoi) : %s."
 

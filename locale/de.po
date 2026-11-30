@@ -4729,6 +4729,9 @@ msgstr "Nicht getestet: Seine Schritte ließen sich zum Testen nicht ermitteln."
 msgid "Marked Tested: it stands at every step, every step can be reached, every part is made in its colour, and every part is held, none in another."
 msgstr "Als „Getestet“ markiert: Es steht bei jedem Schritt, jeder Schritt ist erreichbar, jedes Teil gibt es in seiner Farbe, und jedes Teil hält, keines steckt in einem anderen."
 
+msgid "Marked Tested: it stands at every step, every step can be reached, every part is made in its colour, and none passes into another; %s."
+msgstr "Als „Getestet“ markiert: Es steht bei jedem Schritt, jeder Schritt ist erreichbar, jedes Teil gibt es in seiner Farbe, und keines steckt in einem anderen; %s."
+
 msgid "Not marked Tested (only you see why): %s."
 msgstr "Nicht als „Getestet“ markiert (nur du siehst, warum): %s."
 
