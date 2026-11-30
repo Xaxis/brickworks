@@ -93,6 +93,7 @@ figure_joints
 armature
 turned
 detail
+designfric   # showcase builders' frictions: a resting hull said in 2 pieces and refused by Tested, a pane and a door seated in their frames, old numbers answered with their colours, step names kept on a resubmit, check_design {} of the model standing, the passes after a design, an empty hand, a re-laid tile and a seated part said
 chat
 sketch
 project
