@@ -6574,16 +6574,37 @@ class Plan extends RefCounted:
 		_ledge_plates = {}
 		if shelled.is_empty():
 			return
-		var asked: Array = []
+		# The core's plates under a turned side, and of those the runs (side by
+		# side, one plate) with no plate of the core under any of them: the
+		# tiles laid there are held by nothing. Where one plate of a run has
+		# the core under it, the tile across it is held, as the Bell X-1's
+		# keel's were, and a ledge there only lays the core anew about it.
+		var under_turned: Dictionary = {}
 		for key: Variant in shelled:
 			var over: Vector3i = key
-			var j: int = over.y - 1
-			var cell := Vector2i(over.x, over.z)
-			if j < 0 or at(cell, j) < 0 or shelled.has(Vector3i(cell.x, j, cell.y)):
+			var p := Vector3i(over.x, over.y - 1, over.z)
+			if p.y >= 0 and at(Vector2i(p.x, p.z), p.y) >= 0 and not shelled.has(p):
+				under_turned[p] = true
+		var asked: Array = []
+		var seen: Dictionary = {}
+		for key: Variant in under_turned:
+			if seen.has(key):
 				continue
-			if j > 0 and at(cell, j - 1) >= 0 and not shelled.has(Vector3i(cell.x, j - 1, cell.y)):
-				continue
-			asked.append(Vector3i(cell.x, j, cell.y))
+			var run: Array = []
+			var held: bool = false
+			var open: Array = [key]
+			while not open.is_empty():
+				var p: Vector3i = open.pop_back()
+				if seen.has(p) or not under_turned.has(p):
+					continue
+				seen[p] = true
+				run.append(p)
+				var below := Vector3i(p.x, p.y - 1, p.z)
+				held = held or p.y > 0 and at(Vector2i(p.x, p.z), p.y - 1) >= 0 and not shelled.has(below)
+				for step: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+					open.append(p + step)
+			if not held:
+				asked.append_array(run)
 		if asked.is_empty():
 			return
 		var turns: Array = _ledge_turns()
