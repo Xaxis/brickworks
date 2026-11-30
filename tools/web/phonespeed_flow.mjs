@@ -41,6 +41,9 @@
 //   turn2   two fingers, turned there and back twice (phonetruth's turn)
 //   drag    one finger on a part, carried 60 points down and let go, then
 //           Undo (the toolbar's), three times
+//   look    (asked for only) pictures of each side at rest, with two
+//           fingers held part-way through a turn, and at rest after it
+//           (DIR/<tag>-pair<n>-<side>-rest|held|after.png)
 // --cuts pins FrameBudget's cuts on both sides (window.brickworksLookAsk) for
 // what a cut buys; "none" pins none, as a capable device draws.
 // Writes DIR/<device>-<model>.json and prints medians and b/a per pair.
@@ -88,7 +91,9 @@ const said = (line) => console.log(`${line}  [${Math.round((Date.now() - t0) / 1
 // In the page before the engine: every engine frame and touch timed.
 function instrument() {
   try { localStorage.setItem("ov_ignore", "1"); } catch {}
-  const P = { frames: [], touches: [], started: performance.now() };
+  // calls: each WebGL call's count and ms inside engine frames, for where a
+  // frame's WebGL time goes (a software GL draws in the call).
+  const P = { frames: [], touches: [], calls: {}, started: performance.now() };
   window.phoneSpeed = P;
   const DRAWS = new Set(["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced",
     "drawRangeElements", "clear", "blitFramebuffer"]);
@@ -119,7 +124,13 @@ function instrument() {
       if (!inside) return was.apply(this, a);
       if (drawing) { draws += 1; context = this; }
       const began = performance.now();
-      try { return was.apply(this, a); } finally { gl += performance.now() - began; }
+      try { return was.apply(this, a); } finally {
+        const took = performance.now() - began;
+        gl += took;
+        const c = P.calls[name] || (P.calls[name] = [0, 0]);
+        c[0] += 1;
+        c[1] += took;
+      }
     };
   }
   const timed = (callback) => (time) => {
@@ -324,14 +335,24 @@ async function actTaps(side, p) {
   for (let n = 0; n < 6; n++) {
     await quiet(side);
     const onPart = n % 2 === 0;
+    const calls = await callsOf(side);
     const from = await nowIn(side);
     await tapAt(side, onPart ? p.part : p.ground);
     const t = await until(side, (st) => (onPart ? st.selected >= 1 : st.selected === 0), 30);
     await fenced(side.page, 600).catch(() => {});
     const data = await since(side, from);
-    rows.push({ on: onPart ? "part" : "ground", selected: t.selected, ...answer(data, "touchend") });
+    rows.push({ on: onPart ? "part" : "ground", selected: t.selected, ...answer(data, "touchend"),
+      calls: callsBetween(calls, await callsOf(side), 5) });
   }
   return rows;
+}
+
+/// The WebGL calls made inside engine frames so far, and the ones taking
+/// most time between two of these.
+const callsOf = (side) => side.page.evaluate(() => JSON.parse(JSON.stringify(window.phoneSpeed.calls))).catch(() => ({}));
+function callsBetween(before, after, top = 8) {
+  return Object.entries(after).map(([name, [n, ms]]) => [name, n - ((before[name] || [0, 0])[0]), r1(ms - ((before[name] || [0, 0])[1]))])
+    .filter(([, n]) => n > 0).sort((x, y) => y[2] - x[2]).slice(0, top);
 }
 
 async function actSweep(side, p, two) {
@@ -341,12 +362,14 @@ async function actSweep(side, p, two) {
   for (let n = 0; n < 2; n++) {
     for (const dx of [span, -span]) {
       await quiet(side);
+      const calls = await callsOf(side);
       const from = await nowIn(side);
       await sweep(side, { x: at.x - dx / 2, y: at.y }, dx, 0, 40, two);
       const to = await nowIn(side);
       await fenced(side.page, 600).catch(() => {});
       const data = await since(side, from);
-      rows.push({ start: answer(data, "touchmove"), pace: pace(data, from, to) });
+      rows.push({ start: answer(data, "touchmove"), pace: pace(data, from, to),
+        calls: callsBetween(calls, await callsOf(side)) });
     }
   }
   return rows;
@@ -377,6 +400,35 @@ async function actDrag(side, p) {
     }
   }
   return rows;
+}
+
+/// Pictures: the view at rest, and with two fingers held part-way through a
+/// turn (the 3D as it is drawn while a finger moves), then let go and at
+/// rest again. DIR/<tag>-pair<n>-<side>-{rest,held,after}.png.
+async function actLook(side, p, n) {
+  const shot = async (what) => {
+    const file = join(out, `${tag}-pair${n}-${side.name}-${what}.png`);
+    await side.page.screenshot({ path: file, timeout: 120000 }).catch(() => {});
+    return file;
+  };
+  await quiet(side);
+  const rest = await shot("rest");
+  const at = p.middle;
+  const two = (x) => [{ x: x - 30, y: at.y }, { x: x + 30, y: at.y }];
+  await side.touch("touchStart", two(at.x));
+  for (let i = 1; i <= 6; i++) {
+    await side.touch("touchMove", two(at.x + i * 4));
+    await side.page.waitForTimeout(16);
+  }
+  await fenced(side.page, 600).catch(() => {});
+  const s = await stateOf(side);
+  const held = await shot("held");
+  await side.touch("touchEnd", []);
+  await quiet(side);
+  await side.page.waitForTimeout(500);
+  const after = await shot("after");
+  const t = await until(side, (st) => st.look && !st.look.moving, 10);
+  return { rest, held, after, held_look: s.look || null, after_look: t.look || null };
 }
 
 async function pin(side) {
@@ -432,6 +484,7 @@ for (let n = 1; n <= pairs; n++) {
       });
       said(`  ${name}: ${sides.map((s, i) => `${s.name} ${brief(name, got[i])}${after[i] === null ? "" : ` lighter ${after[i] - before[i]}x`}`).join("; ")}`);
     };
+    await run("look", (s, p) => actLook(s, p, n));
     await run("tap", actTaps);
     await run("orbit", (s, p) => actSweep(s, p, false));
     await run("turn2", (s, p) => actSweep(s, p, true));

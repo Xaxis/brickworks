@@ -251,6 +251,34 @@ func warm(selection: Dictionary) -> void:
 var _shown_count: int = 0
 
 
+## [param selection] outlined once out of sight into targets of
+## [constant WARM_PIXELS], then let go of: the mask's, rows' and line's
+## programs compiled before anybody waits on them, without the window-sized
+## targets [method warm] keeps (three at a 3x phone's 1170 x 2532 are 36 MB).
+## A phone's first tap on a part compiled them in the frame that answered it:
+## 760 to 1,350 ms to the outline in WebKit at 3x, where later taps took 250
+## to 520 (phonespeed, 2026-11-30). The first selection still makes its
+## targets, at the window's size.
+func warm_shaders(selection: Dictionary) -> void:
+	if _mask == null or visible or selection.is_empty():
+		return
+	_warming = true
+	_show(selection)
+	_warming = false
+	_overlay.visible = false
+	var asked: int = _shown_count
+	await RenderingServer.frame_post_draw
+	if asked != _shown_count:
+		return
+	_show({})
+
+
+## The targets' size while warming (warm_shaders): small, as a program does
+## not depend on the size it draws at.
+const WARM_PIXELS := Vector2i(64, 64)
+var _warming: bool = false
+
+
 ## Outline these bricks (id -> anything), or nothing for an empty set.
 func show_selection(selection: Dictionary) -> void:
 	if paced:
@@ -483,7 +511,10 @@ func _fit() -> void:
 ## a few seconds later instead, that was a frame drawn for nothing, and on
 ## Orthanc in software it held the next press 2.7 to 10.8 s.
 func _size_targets() -> void:
-	_resize(_pixels if visible else Vector2i.ZERO)
+	if not visible:
+		_resize(Vector2i.ZERO)
+	else:
+		_resize(_pixels.min(WARM_PIXELS) if _warming else _pixels)
 
 
 ## The size the targets have: none, or the window's.
