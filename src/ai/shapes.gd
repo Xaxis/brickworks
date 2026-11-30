@@ -6671,7 +6671,7 @@ class Plan extends RefCounted:
 	## Whether the core's plates at plate [param j] reached from [param from]
 	## without crossing [param cells] (a ledge's) are held once the ledge
 	## takes those: by the core under one of them, or a part the core lays
-	## studs up over one, or by running on past a few cells (then counted
+	## studs up or a surface part over one, or by running on past a few cells (then counted
 	## held, as the core goes on). True where [param from] is no plate the core
 	## lays (out of the model, taken, or another ledge's).
 	func _held_beside(from: Vector2i, j: int, cells: Array[Vector2i], free: Callable) -> bool:
@@ -6687,7 +6687,11 @@ class Plan extends RefCounted:
 				return true
 			if j > 0 and at(cell, j - 1) >= 0 and not shelled.has(Vector3i(cell.x, j - 1, cell.y)):
 				return true
-			if body(cell, j + 1) and not shelled.has(Vector3i(cell.x, j + 1, cell.y)):
+			# Over it, the core studs up, or a surface part (a slope grips what
+			# it stands on); not a tile of the core's own top, held only by it.
+			var over := Vector3i(cell.x, j + 1, cell.y)
+			if not shelled.has(over) and (body(cell, j + 1)
+					or taken.has(over) and at(cell, j + 1) >= 0):
 				return true
 			for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				open.append(cell + step)
