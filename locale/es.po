@@ -18710,3 +18710,30 @@ msgstr "sujeta esta pieza en su sitio"
 
 msgid "No new parts"
 msgstr "Ninguna pieza nueva"
+
+# walk4: how far a part reaches below the floor, in plates and bricks, never LDU (appwalk3 F3)
+msgid "it reaches about a plate below the floor; the model stays where it stands"
+msgstr "baja una placa más o menos por debajo del suelo; el modelo se queda donde está"
+
+msgid "it reaches about %d plates below the floor; the model stays where it stands"
+msgstr "baja unas %d placas por debajo del suelo; el modelo se queda donde está"
+
+msgid "it reaches about a brick below the floor; the model stays where it stands"
+msgstr "baja un ladrillo más o menos por debajo del suelo; el modelo se queda donde está"
+
+msgid "it reaches about %d bricks below the floor; the model stays where it stands"
+msgstr "baja unos %d ladrillos por debajo del suelo; el modelo se queda donde está"
+
+# walk4: Simple refuses a part that reaches into the plate under it (appwalk3 F4)
+msgid "It would go into the plate there"
+msgstr "Ahí se metería en la placa"
+
+msgid "%s would go into the plate there"
+msgstr "%s se metería en la placa ahí"
+
+# walk4: a drop that puts nothing down says why (appwalk3 F5)
+msgid "The model is still opening: put it down in a moment"
+msgstr "El modelo aún se está abriendo: ponlo en un momento"
+
+msgid "The model changed under it: tap where it goes again"
+msgstr "El modelo cambió debajo: toca otra vez donde va"

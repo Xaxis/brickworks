@@ -1790,9 +1790,19 @@ func _drop_from_tray(at: Vector2, finger: Vector2, from: String = "tray") -> voi
 	if builder == null:
 		return
 	if _over_ui(at) or _foot.get_global_rect().has_point(finger) or (app.get("_store") as ModelStore).laying:
-		# Let go over the tray: put back, nothing down.
+		# Let go over the tray: put back, nothing down. Let go anywhere else
+		# that puts nothing down says why (appwalk3 F5: a drop that put
+		# nothing down said nothing): aimed over a button, or the model still
+		# being laid out as it opens.
 		counts["cancelled"] += 1
 		last_drop["why"] = "over the tray"
+		if not _foot.get_global_rect().has_point(finger):
+			if (app.get("_store") as ModelStore).laying:
+				last_drop["why"] = "still opening"
+				_say_why(atr("The model is still opening: put it down in a moment"))
+			else:
+				last_drop["why"] = "over a button"
+				_say_why(atr("Put it on the plate or on a brick"))
 		_put_hand_away()
 		return
 	_place_at(at)
@@ -1804,6 +1814,15 @@ func _drop_from_tray(at: Vector2, finger: Vector2, from: String = "tray") -> voi
 func _place_at(at: Vector2) -> void:
 	app.call("_aim_at", at)
 	_put_down()
+
+
+## Whether [param part] at [param at] reaches down into the plate under the
+## model, a LDU or more below the floor's top (Builder.below, read before it
+## is put down): Simple refuses it (appwalk3 F4).
+func _into_plate(part: String, at: Transform3D) -> bool:
+	var builder: Builder = app.get("_builder")
+	var mesh: Lbm.PartMesh = builder.library.mesh_for(part) if builder != null else null
+	return mesh != null and mesh.lowest_at(at) <= -1.0
 
 
 ## A part let go of off Simple's world: nothing put down, said why.
@@ -1818,12 +1837,22 @@ func _off_world() -> void:
 ## puts nothing down.
 func _put_down() -> void:
 	var builder: Builder = app.get("_builder")
-	if builder.has_preview() and not _offered():
+	# No ghost at all (aimed at nothing to stand on) is off the world too: it
+	# said "No room there" over empty space (walk4, appwalk3 F5).
+	if not builder.has_preview() or not _offered():
 		_off_world()
 		builder.hide_preview()
 		return
 	last_drop["valid"] = builder.can_place()
 	last_drop["ghost"] = builder.ghost_transform()
+	# A part that would reach down through the plate under it, as the Roof
+	# 6 x 8 x 9 half pyramid did put on a wall (appwalk3 F4): refused in words,
+	# as one held by nothing is. Full puts it down and says how far it goes.
+	if builder.can_place() and _into_plate(builder.held_part, builder.ghost_transform()):
+		counts["refused"] += 1
+		last_drop["why"] = "into the plate"
+		_say_why(atr("It would go into the plate there"))
+		return
 	var id: int = builder.place() if builder.can_place() else 0
 	if id != 0:
 		counts["put"] += 1
@@ -2846,6 +2875,9 @@ func _aim_again(builder: Builder) -> void:
 		_ghost_shown = false
 		builder.hide_preview()
 		_aimed_on = _model_now()
+		# Said, or the tap meant for it only showed it again and nothing went
+		# down with nothing said (appwalk3 F5, wall 2 at 820).
+		_say_why(atr("The model changed under it: tap where it goes again"))
 	elif not Phone.on() and _touches.is_empty() and (builder.is_carrying() or not _held().is_empty()):
 		_aim(get_viewport().get_mouse_position())
 
@@ -3205,6 +3237,10 @@ func _swap_why(brick: BrickWorld.Brick, part: String) -> String:
 			return atr("%s would stand off the plate there") % named
 	elif lattice.rise_onto(cover, Builder.GROUND_CELL, 0, 0, {brick.id: true}) < -STUD_STOP_CELLS:
 		return atr("%s would stand on nothing there") % named
+	# Reaching down through the plate under it, as a drop that would is
+	# refused (_put_down; appwalk3 F4).
+	if _into_plate(part, at):
+		return atr("%s would go into the plate there") % named
 	# Full's Replace asks the same (Builder.left_in_the_air): a part over it,
 	# under it or on its side studs, or a sticker on it, held by nothing.
 	var left: PackedInt64Array = builder.left_in_the_air(brick, into, at, cover, builder.sticker_films())

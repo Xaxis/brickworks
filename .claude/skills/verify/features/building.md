@@ -4415,7 +4415,14 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   next act (`SimpleLayer._say_why`, ended by `_acted` at a press, a key or
   a drop, 30 s at most): what the studio says (`_hear`) never covers it, so
   a brick dragged off the plate, put back and chosen again, says why, not
-  "1 selected" (sitereds390; simple2_probe movedoff); and one reset of the moment
+  "1 selected" (sitereds390; simple2_probe movedoff). Since walk4 (appwalk3
+  F4, F5): a part that would reach a LDU or more into the plate under it is
+  refused, from the tray or a swap ("It would go into the plate there",
+  `_into_plate`; last_drop why "into the plate"); a drop that puts nothing
+  down always says why (aimed over a button, the model still opening, a
+  tapped ghost taken down because the model changed under it); and the
+  below-the-floor line is in plates and bricks, never LDU (`Main.below_words`,
+  floor_gears_probe); and one reset of the moment
   (`reset`: the tray's choice, a ghost, a move, fingers, a half-made
   gesture, and the camera's fingers by `CadCamera.let_go_of_fingers`, so two
   fingers put down on one side of the switch and lifted on the other are

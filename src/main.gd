@@ -1529,6 +1529,22 @@ func car_untouched() -> bool:
 	return _sample_untouched and _viewing.is_empty() and _store.as_shipped()
 
 
+## How far a part put down reaches below the floor, [param ldu], in the
+## builder's own measures: plates (8 LDU) under a brick's height, bricks (24)
+## from there, rounded. The line said as it goes down (appwalk3 F3: "it
+## reaches 110 LDU below the floor" said nothing to a first-timer).
+func below_words(ldu: float) -> String:
+	if ldu < 12.0:
+		return tr("it reaches about a plate below the floor; the model stays where it stands")
+	if ldu < 20.0:
+		return tr("it reaches about %d plates below the floor; the model stays where it stands") \
+			% maxi(2, roundi(ldu / 8.0))
+	var bricks: int = roundi(ldu / 24.0)
+	if bricks <= 1:
+		return tr("it reaches about a brick below the floor; the model stays where it stands")
+	return tr("it reaches about %d bricks below the floor; the model stays where it stands") % bricks
+
+
 ## Both properties panels, down the right and under the bin, put away with
 ## the studio while Simple is shown (Inspector.put_away): the selection Simple
 ## sets aside going in and puts back coming out is then no work for them.
@@ -7775,10 +7791,10 @@ func _build_ui() -> void:
 		_sample_untouched = false
 		# A part the model holds below the ground goes through the floor,
 		# and the model stays where it stands: said, as the reason it looks
-		# sunk into the baseplate.
+		# sunk into the baseplate. In plates and bricks, never LDU: "110 LDU
+		# below the floor" meant nothing to a first-timer (appwalk3 F3).
 		if _builder.below >= 1.0:
-			_bar.say("it reaches %d LDU below the floor; the model stays where it stands"
-				% roundi(_builder.below)))
+			_bar.say(below_words(_builder.below)))
 	_builder.removed.connect(func(_id: int) -> void:
 		_sample_untouched = false)
 
