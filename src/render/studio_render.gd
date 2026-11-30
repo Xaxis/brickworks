@@ -197,6 +197,13 @@ const PRODUCT_RUBBED := 0.0
 const PRODUCT_TABLE := 0.0
 const PRODUCT_TABLE_LIGHT := 0.0
 const PRODUCT_FILL := 0.0
+## The light across a backdrop as uneven as the photographs' (photoreal42,
+## docs/RENDERING.md 5ar): broad patches a model or two across, in stops a
+## unit of the shader's noise (path_tracer.glsl uneven_at), on any paper or
+## table that is not a cut-out (a grain above 0), in the product look. Not
+## where a light falling off across the table is drawn (table_light): that
+## is already the light's unevenness there, matched to its photograph.
+const PRODUCT_UNEVEN := 0.6
 ## Moulded edges (photoreal13, RenderSettings.edge; docs/RENDERING.md 5q):
 ## judged alone beside the photographs against this tree without it, the
 ## solo judge called more renders photographs (16 of 80 against 11), so on.
@@ -3312,7 +3319,8 @@ func _traced_scene(settings: RenderSettings, plan: Plan, shot: Shot, picture: Ve
 	var key_way: Vector3 = _stage_key_way(settings)
 	data.append_array([float(matched.get("table", 0.0)), float(matched.get("table_light", 0.0)),
 		maxf(_bounds.size.length() * 0.5, 10.0), float(matched.get("fill", 0.0))])
-	data.append_array([key_way.x, key_way.y, key_way.z, 0.0])
+	var uneven: float = PRODUCT_UNEVEN if worn and not matched.has("table_light") else 0.0
+	data.append_array([key_way.x, key_way.y, key_way.z, uneven])
 	# The large source (photoreal14), read only by the shader's marks version.
 	data.append_array(_source_rows(settings, shot))
 	# Moulded ABS's own unevenness (photoreal15): the polish split and the

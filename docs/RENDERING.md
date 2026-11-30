@@ -4096,6 +4096,96 @@ again at once, compiling from the cache in a moment, 64 samples, 4 a pass: the m
 the card in seconds (`stats41.sh` on an import of the shader alone), so a look's next round can
 see its spills before it is timed.
 
+## 5ar. The light across a backdrop is uneven (photoreal42, GO)
+
+Count the judge's tells again on today's Best (round 41) and build the largest kind as a property
+true of every set's photograph. Branch `photoreal42` from pre261 (`b78663527`): the arm
+`033b9bb6b`, a gentler one `01cfd0af7` (dropped) and the rule `b3b82622e`.
+
+**The tells.** Photoreal17's solo judge (3 trials, 4 rounds) on all ten shots, today's Best at
+draws 21-24 (close-ups 21-23) and pre261 again at draws 31-34 as its A/A: 720 verdicts outside
+set_6512, whose reference is itself a render, grouped by 5aj's words, a verdict counting once a
+kind (`tells_t42_5aj.txt`, an example crop of each beside its photograph in `sheets/kinds/`):
+
+| kind | clear shots | the others | all | the photographs' own |
+| --- | --- | --- | --- | --- |
+| background | 0.99 | 0.48 | 0.73 | 0.50 |
+| clean | 0.98 | 0.48 | 0.73 | 0.32 |
+| light | 0.50 | 0.11 | 0.31 | 0.17 |
+| edges | 0.15 | 0.01 | 0.08 | 0 |
+| logo | 0.05 | 0.10 | 0.07 | 0 |
+| noise | 0.13 | 0 | 0.07 | 0 |
+| focus, gloss | 0.04, 0.03 | 0, 0 | 0.02, 0.02 | 0 |
+
+The background is the largest (529 verdicts, clean 526, most of each in the same phrase), and
+still the largest with each phrase in one kind only (5ak's way: 0.63 against the photographs'
+0.39, `tells_t42_phrases.txt`). Where the photographs share it,
+nothing in the render can move: a white sweep exposed past white is "a very clean white
+background" in both. Where they do not, it is on 6657's paper (94 of 96 verdicts on ours, none of
+12 on its photograph) and the black brick's leather (37 of 72, none of 12).
+
+**What it is.** Every photograph's backdrop, where it is not exposed past white, has light that
+spreads 1.3 to 3.4 times as far as ours: the 5-95% of its light in stops, blurred to a
+twenty-fifth of the frame, on the frame's outer 15% (`backdrop_spread.txt`). The photograph's is
+not a gradient but broad, irregular patches; a smooth fall across the paper read as a render's
+(5ak). A window's or a lamp's light is not even where it lands, and paper and tables are not flat.
+
+**The property** (`uneven_at` in path_tracer.glsl, `StudioRender.PRODUCT_UNEVEN`, 0.6): the light
+on the backdrop is multiplied by 2 to the power of 0.6 times two octaves of the shader's smooth
+noise, cells three of the model's radii across, so broad patches a model or two wide. One amount
+for every shot. None on a cut-out (a backdrop with no grain, `scene.wear.z` 0), whose backdrop is
+its colour exactly, and none where a light falling off across the table is drawn (`table_light`):
+that falloff, matched to its photograph in 5n, already is the light's unevenness there.
+
+| broad spread, stops | photograph | pre261 | round 42 |
+| --- | --- | --- | --- |
+| set_6657 (paper) | 0.59 | 0.32 | 0.37 |
+| three_2x2_top | 0.28 | 0.08 | 0.20 |
+| black_2x4 (leather) | 4.13 | 3.02 | 3.31 |
+| grey_1x3 (desk, falloff light) | 0.84 | 0.51 | 0.51 |
+| green_plate_macro (falloff light) | 3.92 | 3.08 | 3.08 |
+
+**How the rule came.** At 0.6 everywhere (`033b9bb6b`) two pools at different seeds both scored
+grey_1x3 lower than pre261, -0.013 (-0.019..-0.007) with its A/A at +0.008, its desk's spread
+past its photograph's (0.96). At 0.4 (`01cfd0af7`) its spread was its photograph's (0.82) and it
+lost the same, -0.014, while 6657's gain fell to +0.030: the amount was not why. grey_1x3 and
+green_plate_macro are the two shots whose table has a falloff light, and the noise counted that
+light twice. The rule was found from one shot's loss; it is a rule of the scene, not of a shot.
+
+**Judged.** Every picture of round 42 is byte for byte either the 0.6 arm's (black_2x4,
+red_slope_2x4, three_2x2_top, set_6657) or pre261's (grey_1x3, green_plate_macro and the four
+cut-outs), at every draw (`bytes.txt`), so the two pools of the 0.6 arm are its judgement
+(`pershot_u1_both.txt`, 72 verdicts a close-up and 96 a set an arm):
+
+| shot | round 42 - pre261 | A/A |
+| --- | --- | --- |
+| set_6657 | +0.083 (+0.059..+0.109) | -0.062 |
+| black_2x4 | +0.045 (+0.032..+0.059) | +0.004 |
+| three_2x2_top | +0.014 (+0.008..+0.020) | -0.008 |
+| red_slope_2x4 | +0.002 (-0.002..+0.006) | +0.009 |
+| grey_1x3, green_plate_macro, the four cut-outs | 0 (pre261's bytes) | |
+
+The background's share of the verdicts in those pools: 0.53 against pre261's 0.57 (A/A 0.59);
+on the non-clear shots 0.41 against 0.46. The black brick's leather is named 6 times in 72 where
+it was 30. 6657's paper is still named in all 96 ("a very clean seamless backdrop") while its
+mean rises from 0.72 to 0.80, so the gain is in how much it is believed, not yet in what is said.
+
+**Time.** The card's compile statistics (`stats41.sh`'s way): no new spill in any version (photo
+627, marks 139, plain 101, as pre261); static latency photo 1.0016x, marks 1.0015x, plain the same.
+Best's car, same-moment pairs with an A/A beside each, 4 pairs: with its own white seamless,
+which the property does not reach, card 0.993 (0.949..1.007), A/A 1.010; on a grained backdrop
+(paper 1.0), which it does, card 1.020 (1.010..1.027), A/A 1.004. The browser's Best on round 38's
+pack of set_6660 given a grained backdrop: first compile 0.996x (0.994..0.996, 3 cold pairs), the
+median pass 1.004x (1.001..1.007, 2 warm pairs); on trans_round_1x1's 0.935x.
+
+**Where a person sees it.** Nowhere yet. A person's Best is a cut-out (no grain) unless a
+Background stage is chosen, and a stage's surface is lit as any surface is, not drawn by the
+shadow catcher this lives in. The photo bench's papers and tables are drawn by it.
+
+**Next:** the same uneven light on the Background stages (On paper, On a desk, the tables),
+where a person's render has a backdrop with grain; and 6657's paper, believed more but still
+named, whose spread is still under its photograph's.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
