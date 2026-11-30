@@ -106,6 +106,7 @@ func _run() -> void:
 	_check("every part Brickify lays is here (%d): missing %s" % [
 		Brickify.parts_needed().size(), missing], missing.is_empty())
 	_ledge()
+	_beside_a_brick()
 
 	print("")
 	print("  reading the files")
@@ -442,6 +443,43 @@ func _ledge() -> void:
 		_check("%s: the ledge laid in %s, its studs under the core behind %s, one piece of %d" % [asked[2],
 			Shapes.LEDGE_PART, studs, pieces.size()], ledges.size() == 1 and studs.size() == 2
 			and studs.has(Vector2i(1, 0)) and studs.has(Vector2i(1, 1)) and pieces.size() == 1)
+
+
+## A plate of one colour that meets the rest only beside a brick of another,
+## at the brick's middle plate: the stitch lays the brick again as three
+## plates and a plate across into the middle one (Plan._unbrick_across), so it
+## is one piece. Round thirty-two: the milk truck's mirrors, white columns a
+## stud across beside a black 1 x 8 brick, were each a piece and taken out.
+func _beside_a_brick() -> void:
+	print("")
+	print("  a plate beside a brick of another colour")
+	# x 0: one white plate at plate 1; x 1 to 4: a black brick, plates 0 to 2.
+	var columns: Dictionary = {}
+	for x: int in 5:
+		var column := PackedInt32Array([-1, 15, -1] if x == 0 else [0, 0, 0])
+		columns[Vector2i(x, 0)] = column
+	var plan := Shapes.Plan.new(columns, 3, true, _library)
+	plan.bridges = false
+	plan.rejoin = true
+	plan.made = [
+		plan._annotated({"part": "3010", "color": 0, "x": 1, "y": 0, "z": 0, "rot": 0}, Shapes.CORE_BRICKS, 3, true),
+		plan._annotated({"part": "3024", "color": 15, "x": 0, "y": 1, "z": 0, "rot": 0}, Shapes.CORE_PLATES, 1, true)]
+	var before: int = plan.pieces().size()
+	plan.stitch()
+	var across: Array = []
+	var bricks: int = 0
+	for one: Dictionary in plan.made:
+		var cells: Array = one["_cells"]
+		if int(one["_h"]) == 3:
+			bricks += 1
+		if int(round(float(one["y"]))) == 1 and cells.has(Vector2i(0, 0)) and cells.has(Vector2i(1, 0)):
+			across.append(str(one["part"]))
+	var plates: int = 0
+	for one: Dictionary in plan.made:
+		plates += (one["_cells"] as Array).size() if int(one["_h"]) == 1 else 0
+	_check("pieces %d, then %d; a plate across x 0 and 1 at plate 1 (%s); bricks left %d; %d of 13 plates in parts"
+		% [before, plan.pieces().size(), across, bricks, plates],
+		before == 2 and plan.pieces().size() == 1 and across.size() == 1 and bricks == 0 and plates == 13)
 
 
 func _brickify(name: String, mesh: MeshFile, options: Brickify.Options,

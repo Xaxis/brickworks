@@ -64,6 +64,10 @@ const SELECTED_WIDTH := 2.5
 ## so it never reads as picked.
 const HOVER := Color(0.6, 0.85, 1.0, 0.85)
 const HOVER_WIDTH := 1.75
+## The next part to find in Build it (buildalong): one strong blue, over the
+## step's yellow, as its picture's ring on the card is.
+const LIT := Color(0.12, 0.56, 1.0)
+const LIT_WIDTH := 4.0
 ## The furthest a line reaches, in pixels: the shaders' loops are this long
 ## at most.
 const MOST_REACH := 12
@@ -93,9 +97,22 @@ class Region extends Control:
 
 var library: PartLibrary
 var world: BrickWorld
-var colour: Color = SELECTED
+## Either changed once the outline is up reaches the line at once: Build it
+## turns the hover's pale line into its own blue (buildalong), and only the
+## window's size used to pass them on.
+var colour: Color = SELECTED:
+	set(value):
+		var changed: bool = value != colour
+		colour = value
+		if changed and _down != null and is_inside_tree():
+			_fit()
 ## Points.
-var width: float = SELECTED_WIDTH
+var width: float = SELECTED_WIDTH:
+	set(value):
+		var changed: bool = value != width
+		width = value
+		if changed and _down != null and is_inside_tree():
+			_fit()
 ## What the pointer is over: drawn at the pace the device draws
 ## (PointerPace), the newest asked for kept until it may be.
 var paced: bool = false

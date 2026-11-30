@@ -4356,6 +4356,154 @@ pre261's: no bench shot stands on a person's stage.
 **Next:** the noise in a table's shadow, now lit only by the room; and 6657 under daylight on
 paper and leather, whose photographed place's own key still leads.
 
+## 5au. A table's white balance read off the light on the model (photoreal45, GO)
+
+Round 44's tables read white plastic cream or beige (the lead's look at its sheets: 6660's cab,
+the wheel hubs, the minifig's torso), where pre261's read grey-white. Branch `photoreal45` from
+round 44 (`a5a82914b`, not yet in pre261 when it began): the grey card `a05f77e81`, counted by
+size `51c4654de`, the rule `13abe82d6`.
+
+**Measured** (Oklab, white and light grey parts masked by a marker render of each set, the
+lightest 30% of a part colour's pixels its lit faces, draws 21, 22, 31 and 32,
+`measure_g2.txt`). The photographs' white lit faces: chroma C 0.013 (6660), 0.038 (6532), 0.045
+(6657). pre261's tables 0.033-0.047; round 44's 0.051-0.061, its middle band 0.051-0.097 (wood
+the most), hue 83-96, cream. At the same lightness as pre261's, so it is a cast, not exposure.
+The balance was read off the white card on the floor round the model, lit by the white key from
+behind; the faces the camera sees are lit by the warm room and the table.
+
+**The build** (`StudioRender._meter_card`, `_model_colour`, path_tracer.glsl `look.w` -2): a
+photographer sets a custom balance on a grey card held where the subject stands. On a table
+keyed from behind (`_keyed_table`, where `_light_turn` turns the key behind the model) the second
+metering round draws every part grey at its own lightness, clear parts grey, the stage its own
+colour where its light reaches the model, and the balance is the model's colour. The exposure is
+still the white card's. Two ways to read that colour were drawn: summing the pixels' light
+(`a05f77e81`) let the key-lit faces outweigh the rest and hardly moved white (0.049-0.057); each
+pixel's colour over its own luminance, averaged, counts every face the camera sees by its size,
+as a card facing the camera reads (`51c4654de`, 0.038-0.047). Weighting by lightness fell
+between. Pixels darker than a twentieth of the mean are left out (grain at 48 samples).
+
+**Where the card and the model share a light it is not used.** Read off the model on every lit
+stage, the tent on paper lost 6532 -0.245 (-0.340..-0.146, A/A +0.016) and 6657 -0.061, and 6657
+under daylight -0.014 on leather and -0.003 on terrazzo (`pershot_g2_stages.txt`): the floor card
+was already the light on the model there. The rule's 60 stage pictures are byte for byte the
+counted arm's (the 32 on the studio's tables) or round 44's (the 28 on paper and of 6657 under
+daylight), and its 10 bench pictures round 44's (`bytes_g3.txt`).
+
+**White after** (the studio's tables, 4 draws): 6532 C 0.038-0.042, 6660 0.039 (desk), 0.046
+(wood), 0.047 (leather), 0.045 (terrazzo); the cast alone (the band's mean a, b) 0.029-0.038 on
+all eight, against round 44's 0.047-0.056. Light grey on 6532 turns a little cool (hue 166-210, C
+0.019-0.033; the photograph's is warm, 0.025 at 73). White still reads darker than in the
+photographs (lit L 0.79-0.84 against 0.85-0.99): that is the exposure, read off the floor card,
+not the balance.
+
+**Judged** (photoreal17's solo judge, 3 trials, 4 rounds, two pools with seeds 4501 and 4502,
+draws 21-22 and 31-32, round 44 at the same draws and at the others as the A/A):
+
+| table | set_6532 | set_6660 | A/A (6532, 6660) |
+| --- | --- | --- | --- |
+| desk | +0.024 (+0.009..+0.038) | +0.015 (+0.004..+0.027) | +0.003, -0.004 |
+| leather | -0.008 (-0.098..+0.078) | +0.020 (-0.056..+0.094) | -0.004, -0.030 |
+| terrazzo | +0.078 (+0.059..+0.101) | +0.096 (+0.024..+0.164) | +0.000, -0.002 |
+| wood | +0.013 (-0.005..+0.030) | +0.090 (+0.031..+0.152) | +0.007, +0.012 |
+| paper, and 6657 under daylight | 0 (round 44's bytes) | 0 (round 44's bytes) | |
+
+Leather 6532 is level: its two pools split +0.189 and -0.205.
+
+**The shadow's tells** on the studio tables, 384 verdicts an arm (`tells_g3.txt`): "soft" 0.15
+against round 44's 0.17 (A/A 0.18); any shadow named 0.47 against 0.55 (A/A 0.54).
+
+**Time.** Best's car on the desk, same-moment pairs, the order turned, 4 pairs: the card 1.013x
+round 44 (0.945..1.035; A/A 0.957), its own time 0.983x (A/A 1.041); the grey card is the
+second metering round's, which round 44 drew too. The browser's Best on set_6660 on the desk,
+each tree's own capture and its own page shader (`tracer_port.py --glsl`), both at once, the
+order turned, 3 pairs: the median pass 1.001x (0.965..1.001; A/A 1.001). The page shader draws
+the grey card (the packed scene with `look.w` -2, `look/page_grey_6660.png` in the scratch).
+
+**Next:** white on a table is still darker than the photographs' (the exposure is the floor
+card's, lit by the key behind); and light grey's cool turn on 6532.
+
+## 5av. Which tell decides, and a shelf's dust in patches (photoreal46, NO-GO)
+
+**Not merged (NO-GO).** The dust below lives on branch `photoreal46` (`b825215c3`) only; the app
+keeps round 45's even specks. Branched from round 45 (`d2a94ca90`), which pre261 did not hold
+when the round began. Results and scripts are in `bench/results/photoreal46-2026-11-30/`.
+
+**What decides a verdict now.** Round 45's Best was judged on every stage in one fresh pool
+(`solo_m45`): photoreal17's solo judge, 3 trials and 4 rounds, seed 4601. The five lit stages
+were drawn at draws 21, 22, 31 and 32 with the three judged sets, and the bench's nine shots at 21
+and 22. `tells46.py` puts each phrase of the judge's own words in one kind, first match wins
+(5ak's way). It splits the reason into clauses and drops the conclusion words ("path-traced",
+"Blender", "render"). A kind "decides" a verdict that answered render when the reason names it.
+Mean p: desk 0.148, wood 0.209, terrazzo 0.275, paper 0.362, leather 0.389, the bench 0.816, the
+photographs 0.926. The bench's sets drew no render verdict at all. Decides, on render verdicts
+(`tells_m45.txt`):
+
+| place | first | second | third | fourth |
+| --- | --- | --- | --- | --- |
+| tent (paper, 6532 and 6660) | dirt pattern 0.91 | clean plastic 0.48 | tracer noise 0.46 | stud logo 0.43 |
+| tables (studio's light) | tracer noise 0.74 | clean plastic 0.51 | stud logo 0.49 | dirt pattern 0.47 |
+| daylight (6657, every stage) | clean plastic 0.93 | sky and horizon 0.82 | edges 0.28 | shadow 0.18 |
+| every stage | clean plastic 0.67 | tracer noise 0.43 | dirt pattern 0.37 | sky and horizon 0.34 |
+
+The judge's words for the tent's tell: "The dark specks are spread evenly over every white and
+red surface, like a procedural dirt texture." For the tables' tell: "the shadows and dark areas
+show the speckled noise that path-traced renders leave, not sensor grain." For the plastic: "The
+plastic is too clean and evenly coloured, with no scratches, dust or mould marks."
+
+**Measured against the photographs.** Specks on pale faces (`specks46.py`, each render at its
+photograph's size): a pixel over 14 levels darker than its 7 x 7's median, once a blob. Round 45
+had about the photographs' count (6660: 2.72 in 10,000 pale pixels in the photograph, 2.20 on
+paper, 3.15 on the bench), but more of them dark grit: 0.06-0.24 of them more than 40 levels
+under their surround, against the photographs' 0.00-0.04 (`specks_r45.txt`). The noise
+(`texnoise_r45.txt`, draws 21 and 22, which differ only in the tracer's seed, at the render's
+size): in the darks and middle tones the fine detail is 1.2-2.4 levels, and the two draws
+correlate only 0.14-0.37 there, so about three quarters of it is sampling noise. On the whites
+they correlate 0.44-0.89, the surface's own. At the photograph's size (`grain_r45.txt`) the
+darks of 6532 and 6660 carry 1.1-1.7 times their photographs' fine detail (6660 on the bench
+1.54 levels against 0.89); 6657's carry less than its photograph's.
+
+**The build** (`path_tracer.glsl` `dust_lies`, `DUST_PATCH` 24, `DUST_GATHER` 2, `DUST_GRIT` 5): a
+shelf's dust lies in drifts. Each part carries its own share, 0.3 to 1.5, and the patches are 24
+LDU across with half of every face clear. Four specks in five are pale lint, and the dark grit is
+smaller. The tops' soft mottle follows the same patches. New plastic is untouched: set_6512 (age
+0) is byte for byte round 45's at both draws. Measured, the specks came closer to the
+photographs: grit 0.11 to 0.02 on 6660 on paper (photograph 0.04). Clustering went 3.71 to 4.22
+(photograph 5.02), and the count fell a fifth to a quarter, 2.20 to 1.68 there against the
+photograph's 2.72 (`specks_u1.txt`).
+
+**Judged** in two pools at once, seeds 4611 and 4612. The arm was drawn at draws 21-22 and 31-32 on
+the stages and 21 and 22 on the bench. Round 45 is the reference at the same draws, and round 45
+at the other draws is the A/A. Arm minus round 45, by pool:
+
+| label | pool 1 | pool 2 | A/A |
+| --- | --- | --- | --- |
+| bench | -0.192 | -0.203 | +0.023, -0.022 |
+| paper | -0.134 | -0.125 | +0.006, -0.006 |
+| terrazzo | -0.136 | -0.140 | +0.001, -0.030 |
+| leather | -0.212 | -0.065 | -0.089, +0.142 |
+| wood | -0.059 | -0.092 | -0.002, -0.030 |
+| desk | -0.015 | -0.009 | +0.005, -0.007 |
+
+**Why it lost** (`tells_u1_{u,b,a}.txt`). The tell it was built for fell. Dirt pattern on the
+tent went from 0.90 to 0.39 (A/A 0.89) and on the tables from 0.46 to 0.13 (A/A 0.49). But
+clean plastic rose. On the tent it went from 0.44 to 0.68 (A/A 0.34), and on the tables from 0.45
+to 0.84 (A/A 0.51). The bench's sets, with no render verdict in round 45, drew 24 of 72. There
+the judge reads the patches as "small scuff marks that look like an added texture, not real
+wear". Mean p on every stage fell from 0.281 to 0.182 (A/A 0.280). The even dark specks were what
+held off "spotless" on the tables. Fewer and paler ones leave the plastic reading new, and
+gathered into patches they read as a texture laid on. Best's car on the desk, the card,
+same-moment pairs with the order turned, 4 pairs: 0.995x (0.936..1.027; A/A 1.046). The browser
+was not timed (NO-GO).
+
+Sheets, each photograph beside round 45 and this arm, in `bench/results/photoreal46-2026-11-30/sheets/`:
+`set_6660_paper_u1_d21_zoom.jpg` (the white pillar), `set_6660_bench_u1_d21.jpg`,
+`set_6532_desk_u1_d21.jpg`.
+
+**Next.** On the tables the first tell is the tracer's noise in the darks. About three quarters
+of the darks' fine detail is sampling noise that `cleaned()` leaves in. The plastic's dust is a
+balance the judge reads both ways. An arm that only gathers the specks into patches, and keeps
+round 45's dark share, would show which half lost.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**

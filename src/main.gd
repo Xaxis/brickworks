@@ -3722,6 +3722,8 @@ func _enter_view() -> void:
 	_build_mode.set("world", _world)
 	_build_mode.set("library", _library)
 	_build_mode.place_wanted.connect(_build_place)
+	# Build along: the next part still to find, lit where it goes on.
+	_build_mode.connect(&"light_wanted", _build_light)
 	# Show your build (makes): the step player's last step and the viewer's
 	# timeline at its end, a card each, sent from here.
 	for card: Control in _make_cards():
@@ -4561,6 +4563,14 @@ func _enter_build(page: int = -1) -> void:
 	if not (viewer_card.get("photo") as PackedByteArray).is_empty() or str(viewer_card.get("state")) == "posted":
 		(_build_mode.get("make") as Control).call("adopt", viewer_card)
 	_build_mode.open()
+	# The line round the part under the pointer is the step player's own while
+	# it is up (no part is named under the pointer here, _view_hover): the
+	# next part to find, in its blue, over the step's yellow.
+	_hover_outline.show_selection({})
+	_hover_outline.colour = SelectionOutline.LIT
+	_hover_outline.width = SelectionOutline.LIT_WIDTH
+	_hover_outline.paced = false
+	move_child(_hover_outline, -1)
 	_camera.seen = _build_mode.free_rect
 	_camera.covered = Callable()
 	if page < 0:
@@ -4705,6 +4715,10 @@ func _build_go(page: int, stepped: bool = false, part: int = 1) -> void:
 	# was framed on: the view as the builder left it.
 	var keep_view: bool = page == from and page == _build_framed and (part > 0 or _build_part > 0)
 	_build_part = part
+	# Read aloud as the page is asked for, before the world is laid out for
+	# it (BuildVoice, buildalong): the words start with the turn, not after.
+	_build_mode.call("speak_page", page, _build_pages.caption(page), _build_pages.note(page),
+		_build_pages.lots(page, part), part)
 	# The build's end: Show your build's card up before the view is framed,
 	# so the finished model is framed below it (makes).
 	var ending: bool = page >= 1 and page >= _build_pages.last() \
@@ -4812,6 +4826,27 @@ func _build_place(page: int, bricks: Dictionary) -> void:
 	_build_go(page, false, part)
 	if not _build_mode.by_part and not bricks.is_empty():
 		_build_outline.show_selection(bricks)
+
+
+## Build along: [param bricks], the next part to find, lit in the step
+## player's blue over the step's outline; none, nothing lit.
+func _build_light(bricks: Dictionary) -> void:
+	if _build_mode == null or not _build_mode.is_open():
+		bricks = {}
+	_hover_outline.show_selection(bricks)
+
+
+## A tap on the model while the step player is up, a finger's or the
+## mouse's, still and short: Next, as a hand full of bricks has it. Not on
+## the build's end, where Next is Finish and the card asks for a photo.
+func _build_view_tapped() -> void:
+	if _build_mode == null or not _build_mode.is_open() or bool(_build_mode.get("ending")):
+		return
+	_build_tapped_at = Time.get_ticks_msec()
+	_build_next()
+
+
+var _build_tapped_at: int = -1
 
 
 ## Back: one part taken off, building a part at a time, and from a page's
@@ -4929,6 +4964,12 @@ func _leave_build() -> void:
 	_build_faded = 0
 	_build_faded_part = 0
 	_build_outline.show_selection({})
+	# The line round the part under the pointer, the viewer's again.
+	_hover_outline.show_selection({})
+	_hover_outline.colour = SelectionOutline.HOVER
+	_hover_outline.width = SelectionOutline.HOVER_WIDTH
+	_hover_outline.paced = true
+	_hovered = 0
 	_camera.seen = _model_rect
 	_camera.covered = _model_covered
 	_share_view.show_bar(true)
@@ -5950,6 +5991,15 @@ func _view_input(event: InputEvent) -> void:
 	# plays by its own events (_play_touch).
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
+	# Build along: one finger lifted from the model where it came down, the
+	# step player up, is Next (a turn or a pinch is the camera's). The camera
+	# has seen the lift first and knows whether it travelled.
+	if event is InputEventScreenTouch and _build_mode != null and _build_mode.is_open():
+		var touch: InputEventScreenTouch = event
+		if not touch.pressed and _camera.last_touch_was_a_tap() and _camera.fingers() == 0 \
+				and not _over_panel_at(touch.position):
+			_build_view_tapped()
+		return
 	var moved: InputEventMouseMotion = event as InputEventMouseMotion
 	if moved != null:
 		# Past a few pixels a press on a part is a drag: of the part on its
@@ -5994,6 +6044,11 @@ func _view_input(event: InputEvent) -> void:
 	elif not _left_nav.is_empty():
 		_left_nav = ""
 		_camera.end_drag(MOUSE_BUTTON_LEFT)
+		# A click on the model, not a turn, while the step player is up: Next
+		# (buildalong).
+		if _build_mode != null and _build_mode.is_open() \
+				and button.position.distance_to(_press_at) <= DRAG_SLOP:
+			_build_view_tapped()
 
 
 # -- play: what moves, moved as built, nothing kept --------------------------------
@@ -9960,11 +10015,41 @@ func _make_chips(notes: Control) -> void:
 	_chips_row = BoxContainer.new()
 	_chips_row.name = "notice_chips_row"
 	_chips_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_chips.add_child(_chips_row)
+	var holder := ChipsRoom.new()
+	holder.name = "notice_chips_room"
+	holder.add_child(_chips_row)
+	_chips.add_child(holder)
 	get_viewport().size_changed.connect(_lay_chips_soon)
 	# A tablet's strip is kept in the model's room by its margins
-	# (PhoneShell._lay_beside): the row's room changes with them.
+	# (PhoneShell._lay_beside), and is as wide as the column the model is in,
+	# which a tablet's drawer down the left takes from: the row's room
+	# changes with both.
 	_notices.minimum_size_changed.connect(_lay_chips_soon)
+	_notices.resized.connect(_lay_chips_soon)
+
+
+## The row of chips' holder: as wide as the strip it is in, never wider for
+## what it holds, so the strip is the width its column gives it and the row
+## is laid out to that ([method _lay_chips]). A row too wide for its strip
+## widened the strip, the model's column and the window's layout with it, and
+## put its last chip's × past the window's edge (challenge768: at 768 points
+## with the model tree open, 746 to 791).
+class ChipsRoom extends Container:
+	func _get_minimum_size() -> Vector2:
+		var tall: float = 0.0
+		for child: Node in get_children():
+			var held := child as Control
+			if held != null and held.visible:
+				tall = maxf(tall, held.get_combined_minimum_size().y)
+		return Vector2(0.0, tall)
+
+	func _notification(what: int) -> void:
+		if what != NOTIFICATION_SORT_CHILDREN:
+			return
+		for child: Node in get_children():
+			var held := child as Control
+			if held != null and held.visible:
+				fit_child_in_rect(held, Rect2(Vector2.ZERO, size))
 
 
 var _chips_soon: bool = false
@@ -10020,27 +10105,48 @@ func _lay_chips() -> void:
 			_chips_lines = lines
 			if _chips_row.get_combined_minimum_size().x <= room:
 				return
-		if shown.size() == 1:
-			return
-		_chips_how = "count"
-		_chips_count.text = "%d notices" % shown.size()
-		_chips_count.accessibility_description = "open" if _chips_open else "folded"
-		_chips_count.visible = true
-		_chips_row.visible = _chips_open
-		_chips_row.vertical = true
-	# One under another: each on one line where it has the room, else two.
+		if shown.size() > 1:
+			_chips_how = "count"
+			_chips_count.text = "%d notices" % shown.size()
+			_chips_count.accessibility_description = "open" if _chips_open else "folded"
+			_chips_count.visible = true
+			_chips_row.visible = _chips_open
+			_chips_row.vertical = true
+	# One under another, or the one alone: each on as few lines as its room
+	# takes. One alone was left on two lines however wide they were: the
+	# longest title a challenge can have ran past a phone's edge.
 	_chips_lines = 1
 	for chip: Control in shown:
-		_chip_lines(chip, 1)
-		if chip.get_combined_minimum_size().x > room:
-			_chip_lines(chip, 2)
-			_chips_lines = 2
+		_chips_lines = maxi(_chips_lines, _fit_chip(chip, room))
 
 
-## The strip's width inside its margins, less a gutter: a tablet's is the
-## model's room between its panels (PhoneShell._lay_beside).
+## [param chip] on as few lines as leave it no wider than [param room], up to
+## three; on three, wider still (one word longer than the room), its words
+## cut to the room: the challenge's name, never its days left. Gives the
+## lines it took.
+func _fit_chip(chip: Control, room: float) -> int:
+	for lines: int in [1, 2, 3]:
+		_chip_lines(chip, lines)
+		if chip.get_combined_minimum_size().x <= room:
+			return lines
+	_chip_lines(chip, 3, room)
+	return 3
+
+
+## The strip's own width inside its margins, less a gutter. The strip is in
+## the model's column, so a tablet's drawer down the left (the model tree's,
+## the properties') takes from it, and its margins keep it in the model's
+## room beside a panel over it (PhoneShell._lay_beside). It was the window's
+## width less the margins: at 768 beside the drawer the strip began at 407
+## and the line's x ended at 791, past the window (challenge768, rel-m369's
+## dialogs_768). The row never widens the strip
+## (ChipsRoom), so this is the room the column gives it; hidden, the
+## column's own.
 func _chips_room() -> float:
-	var across: float = get_viewport().get_visible_rect().size.x
+	var across: float = _notices.size.x
+	var column: Control = _notices.get_parent() as Control
+	if not _notices.visible and column != null:
+		across = column.size.x
 	var strip: StyleBox = _notices.get_theme_stylebox("panel")
 	if strip != null:
 		across -= strip.get_margin(SIDE_LEFT) + strip.get_margin(SIDE_RIGHT)
@@ -10059,11 +10165,12 @@ func _chip_open(chip: Control) -> bool:
 	return chip != _offer and bool(chip.get("open_rules"))
 
 
-## A chip's words on [param lines] lines, said in full.
-func _chip_lines(chip: Control, lines: int) -> void:
+## A chip's words on [param lines] lines, said in full, or, given [param most],
+## cut until the chip is no wider than that (the challenge's line's name).
+func _chip_lines(chip: Control, lines: int, most: float = 0.0) -> void:
 	if chip != _offer:
 		if chip.has_method("set_lines"):
-			chip.call("set_lines", lines)
+			chip.call("set_lines", lines, most)
 		return
 	var english: String = _chip_words(chip)
 	if lines <= 1:
