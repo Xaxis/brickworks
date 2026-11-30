@@ -106,6 +106,39 @@
 	.talk-line .talk-row-title { font-size: var(--t-small); }
 	.talk-tools { gap: var(--s-2); }
 }
+/* By finger, every way into a row is 44 points (sitewalk4: on an iPhone a
+   row's Reply was a link 24 points tall, its title, board and starter 20,
+   the sorts' pills 32): the title, the board and whoever started it, Reply
+   and the sorts each a finger's room, the row's own padding given to them. */
+@media (pointer: coarse) {
+	.talk-lines > .talk-line { padding-block: 4px; }
+	/* Who and where in one centred line, its links each 44 tall. */
+	.talk-line .talk-row-meta { margin: 0; }
+	.talk-line .talk-row-meta > span { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.3em; }
+	.talk-line .talk-row-title > a, .talk-line .talk-row-meta a, .talk-row-reply {
+		display: inline-flex; align-items: center; min-height: var(--control-h);
+	}
+	.talk-line .talk-row-meta a, .talk-row-reply { min-width: var(--control-h); }
+	.talk-row-reply { justify-content: center; }
+	.talk-line .talk-row-said, .talk-row-enter { margin: 0 0 4px; }
+	.talk-line .talk-stats { margin-top: 0; }
+	.talk-sorts .pill, .talk-periods .pill { min-height: var(--control-h); }
+}
+@media (pointer: coarse) and (width < 600px) {
+	.talk-row-reply.in-stats { display: inline-flex; }
+}
+
+/* The other months' challenges, one row (rowsHtml, sitewalk4): their
+   months and names under its title, on a phone too. */
+.talk-fold .talk-fold-names { color: var(--ink-soft); -webkit-line-clamp: 2; line-clamp: 2; }
+.talk-found .talk-line.talk-fold .talk-row-said { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.talk-fold-one { white-space: nowrap; }
+.talk-fold-month { color: var(--ink-faint); font-weight: 650; }
+/* The month's challenge with nothing in it yet: how to enter, in one line,
+   on a phone too (where a row's words are not shown). */
+.talk-row-enter { margin: 2px 0 0; color: var(--ink-soft); font-size: var(--t-small); line-height: 1.35; }
+.talk-row-enter b { color: var(--ink); font-weight: 650; }
+
 .talk-found .pager { margin-top: var(--s-5); }
 .talk-empty { padding: var(--s-6) var(--s-4); border: 1px dashed var(--line); border-radius: var(--radius); text-align: center; }
 

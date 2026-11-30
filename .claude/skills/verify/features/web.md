@@ -4081,7 +4081,15 @@ plan with Claude as the client.
   as the reader sees it (unread dots, n new, the Unread pill's count) and
   a thread's Not read yet line and banner; Quote, Copy link, Mark as the
   answer (the asker's, Help only; anybody else 403), views counted once a
-  person a day and never for a bot.
+  person a day and never for a bot. Since sitewalk4 (2026-11-30): in a
+  list of every board and no search, the challenges to come and the ones
+  that ran with no reply are one row (`rowsHtml`, `foldRowHtml`:
+  `li.talk-fold[data-fold=n]`, their months and names, to
+  `/talk/b/challenges`), each still its own row in Challenges; the open
+  month's challenge with no entries says how to enter in one line
+  (`p.talk-row-enter`, `thread.challenge.entries` from `challengeCards`);
+  by finger (`pointer: coarse`) a row's title, board, starter and Reply
+  and the sorts' pills are 44 points, the beta bar's Beta and × too.
 - `talk2 browser flow` (`tools/web/talk2_flow.mjs`) over the stand-in with
   `--talk-crowd` (`tests/fixtures/talk/crowd.mjs`): Help's 500 threads in
   17 pages, each thread once, page 1 and 17 under 1 s on the server;

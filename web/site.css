@@ -1789,9 +1789,10 @@ button.pill[aria-pressed="true"], a.pill[aria-current="true"] { border-color: va
 	.beta-bar { gap: 2px; }
 	.beta-bar .long, .beta-bar .third > a.tester { display: none; }
 	.beta-bar .short { display: inline; }
-	.beta-bar > .badge { padding: 0 10px; margin: 0 2px; }
+	/* A finger's 44 points each, Beta and its × too (sitewalk4: 30 and 40). */
+	.beta-bar > .badge { min-height: var(--control-h); padding: 0 10px; margin: 0 2px; }
 	.beta-bar .cta.small { padding-inline: 10px; }
-	.beta-bar .icon-btn.small { min-width: 40px; }
+	.beta-bar .icon-btn.small { min-width: var(--control-h); }
 }
 /* From 600 px it is one line of 32 px, the same parts made smaller, so a
    visitor who never presses its × still has the gallery's first row of
@@ -2682,13 +2683,15 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
    mouse keeps their denser 36: a post's Follow, Remix, Build it and Add a
    comment and its count of replies, a card's like, comments and Save, a
    comment's Reply, Hide it and Report it (24 px links before), a
-   snackbar's act, a page's contents. Last in the sheet, so each
-   component's own 36 gives way to it; the beta's strip keeps its own.
-   Pills stay a finger's 32, as chips are on the phone apps people know,
-   and a link inside a sentence keeps its line. */
+   snackbar's act, a page's contents, the theme's three. Last in the
+   sheet, so each component's own 36 gives way to it; the beta's strip
+   keeps its own (44 on a phone, sitewalk4). Pills stay a finger's 32, as
+   chips are on the phone apps people know, but for Talk's sorts, the way
+   through its list (web/talk.css), and a link inside a sentence keeps
+   its line. */
 @media (pointer: coarse) {
 	.cta.small, .icon-btn.small, .model .social .icon-btn, .keep > button, .keep-panel .keep-new-open, .post-say,
-	.said-more, .post-acts, .toast-act, .page-toc a { min-height: var(--control-h); }
+	.said-more, .post-acts, .toast-act, .page-toc a, .theme-choice .segmented > button { min-height: var(--control-h); }
 	.icon-btn.small { min-width: var(--control-h); }
 	.comment-acts > :is(button, a), .post-acts > a.tally { display: inline-flex; align-items: center; min-height: var(--control-h); }
 }
