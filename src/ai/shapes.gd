@@ -3980,7 +3980,8 @@ class Plan extends RefCounted:
 	## it whatever shell each plate is: Bob's stepped side at 48 studs had
 	## two open in one shell and three in the next a stud along and a plate
 	## down, each under the piece, and a hole of five (round thirty-three).
-	## Only this shell's cubes are refused for it.
+	## Such a piece counts only its plates with air beside them the way the
+	## shell faces. Only this shell's cubes are refused for it.
 	func _holed_cubes(open: Dictionary, facing: Vector2i) -> Dictionary:
 		var out: Dictionary = {}
 		var kept: Dictionary = _open_kept.get(facing, {})
@@ -4003,7 +4004,16 @@ class Plan extends RefCounted:
 							if (open.has(q) or kept.has(q)) and not seen.has(q):
 								seen[q] = true
 								piece.append(q)
-			if piece.size() < HOLE_PIECE:
+			# Across shells, only the plates open on the face itself count: an
+			# earlier shell's plates open under a ledge it turned joined a
+			# row of this one's open over it on Smithsonian-2's wing, six that
+			# no one looking at the face sees as one hole, and refusing the cube
+			# lost its whole side and its mirror's.
+			var size: int = piece.size()
+			if piece.any(func(q: Vector3i) -> bool: return not open.has(q)):
+				size = piece.filter(func(q: Vector3i) -> bool:
+					return at(Vector2i(q.x + facing.x, q.z + facing.y), q.y) < 0).size()
+			if size < HOLE_PIECE:
 				continue
 			for q: Vector3i in piece:
 				if open.has(q):
