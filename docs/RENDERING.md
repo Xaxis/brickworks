@@ -4504,6 +4504,122 @@ of the darks' fine detail is sampling noise that `cleaned()` leaves in. The plas
 balance the judge reads both ways. An arm that only gathers the specks into patches, and keeps
 round 45's dark share, would show which half lost.
 
+## 5aw. The darks cleaned as wide as their own grain asks (photoreal47, NO-GO on time)
+
+**Not merged (NO-GO: not judged within the bound).** The build below is on branch `photoreal47`
+(`9807862aa`) only. Branched from pre261 (`8a7ee3cec`: round 45 with round 46's record). Its two
+shader imports, a few seconds of work, waited in heavy's queue for 3 h 41 min (03:02 to 06:43;
+brickworks had 85 to 134 jobs waiting behind a load of 80 on 24 cores). Only a first look was
+drawn before the 5-hour bound. Nothing was judged or timed. Results and scripts are in
+`bench/results/photoreal47-2026-11-30/`.
+
+Round 45's first tell on the studio's tables is the tracer's noise in the darks. In 5av it
+decides 0.74 of the render verdicts there: "the shadows and dark areas show the speckled noise
+that path-traced renders leave, not sensor grain".
+
+**The target is the photographs' grain, not none.** Measured at the photograph's own size, in
+the darks (lightness 12-60, Immerkaer's mask over pixels off an edge, 5av's `grain_r45.txt`):
+
+| set | photograph | round 45, desk | round 45, bench |
+| --- | --- | --- | --- |
+| 6532 | 0.65 levels | 0.92 levels | |
+| 6660 | 0.89 levels | 1.03 levels | 1.54 levels |
+
+**Where it comes from.** Draws 21 and 22 differ only in the tracer's seed. Their raw mean light,
+before the clean, was kept as `.exr` (desk and leather, 6532 and 6660; `rawnoise_base.txt`,
+`offclean_base.txt`, `rangew_base.txt`, `rawcorr_base.txt`). How much a pixel's mean varies from
+one seed to the other, as a share of its own light:
+
+| where | share of its light |
+| --- | --- |
+| the model's darks | 0.08-0.24 |
+| the model, lit by the key | 0.02-0.03 |
+| the table in shade | 0.06-0.16 |
+| the table, lit | 0.01-0.02 |
+
+On a table keyed from behind, the faces the camera sees are lit only by the room and by light
+off the table. Few of the paths find that light, so a sample there varies several times more for
+its level than where the key reaches. Three causes were ruled out:
+
+- **Not a pattern.** The noise is white: neighbours 1, 2, 4 and 8 pixels apart correlate -0.03
+  to +0.01.
+- **Not fireflies.** The light's kurtosis is 10-20 only in the darkest band, the model's darkest
+  3%, and `cleaned()`'s own firefly test takes 0.00% of pixels.
+- **Not the light stop.** A neighbour on the same face keeps 0.75-0.90 of its weight from the
+  noise alone, so the stop is not too tight.
+
+The window is too small. Cleaned over the same 7 x 7 without the guide, the model's darks lose
+only 1.5-2.4x of their noise, and the lit table 3-6x. Seven pixels across average too few
+samples of a light that noisy.
+
+**The build** (`path_tracer.glsl` `squares`, `path_tracer_resolve.glsl` `grain_share` and
+`cleaned`):
+
+- **Measured, not assumed.** The tracer sums each sample's light squared beside its light. From
+  the two sums the resolve reads how much grain each pixel's mean carries: its samples' spread
+  over the root of their count, averaged over the pixel and the eight round it.
+- **Wider where it is grainy.** Where that grain passes `WIDE_FROM` (3%) of the light, the same
+  guided clean is taken again over a 7 x 7 of neighbours `WIDE_STEP` (2) pixels apart. It keeps
+  every stop the near one has: the light against the near result, coverage, the surface's turn
+  and its albedo. It is mixed in as the grain goes to twice `WIDE_FROM`.
+- **Lit faces unchanged.** A face the key lights carries less grain and is cleaned as before.
+- **General, not fitted.** It belongs to the denoise, not to a shot: any scene's grainy pixels
+  get it, by measure.
+- **Not in the browser.** The browser cleans with its own filter (`page_denoise.frag`, which
+  measures its own variance), and `tracer_port.py` gives it no squares, so there the wide clean
+  never mixes in.
+
+Every version and stage of both shaders compiles (`shader_check47.gd`, 0 with errors). `godot
+--check-only` passes, and so does `test_page_tracer.py`: the port finds every swap.
+
+**The first look.** Draws 21 and 22, the three judged sets on desk, leather and paper. Two
+variants were drawn: `WIDE_STEP` 2 (the build) and 3. The seed noise is the two draws'
+difference over root 2, in levels (`flatseed_v2v3.txt`). On pixels off an edge it fell by a fifth
+to three tenths:
+
+| stage, set | darks: round 45 | darks: step 2 | mid tones: round 45 | mid tones: step 2 |
+| --- | --- | --- | --- | --- |
+| desk, 6532 | 1.28 | 1.01 | 1.32 | 0.93 |
+| desk, 6660 | 1.51 | 1.22 | 1.77 | 1.37 |
+| leather, 6532 | 1.00 | 0.72 | 0.89 | 0.68 |
+| leather, 6660 | 1.49 | 1.19 | 1.06 | 0.74 |
+| paper, 6532 | 1.34 | 1.04 | 2.01 | 1.57 |
+| paper, 6660 | 1.51 | 1.23 | 1.86 | 1.30 |
+
+On edges it did not move (2.6-4.4 levels both ways). There the seeds differ in where the pixel's
+samples fall on the edge, which no clean takes out. Whites (180-245) were left as they were.
+Step 3 took a little less than step 2 everywhere.
+
+At the photograph's size the darks moved toward their photographs, but not far
+(`grain_v2v3.txt`):
+
+| set, stage | photograph | round 45 | step 2 |
+| --- | --- | --- | --- |
+| 6532, desk | 0.65 | 0.92 | 0.89 |
+| 6660, desk | 0.89 | 1.03 | 0.98 |
+| 6660, leather | 0.89 | 1.00 | 0.91 |
+| 6660, paper | 0.89 | 1.11 | 1.04 |
+
+In the seed difference the flat white panels in shade are much calmer (`look/nd_cmp_desk_6660.jpg`:
+round 45 left, step 2 right, the difference x8 under each).
+
+**Why so little.** With 256 samples every dark pixel passes twice `WIDE_FROM`, so the wide clean
+is mixed in whole. It still takes only a fifth to three tenths, so most of its 48 neighbours are
+held back. The likely stops are the guide's: a turn of 0.01 (about 8 degrees), which the
+plastic's surface bump reaches between pixels a few apart, and albedo 0.03, which the dust's
+specks pass. That was not measured.
+
+**Next.**
+- **Judge it.** The two imports are kept in `res/`, so a later unit skips heavy's wait.
+  `scripts/variant47.sh v2 9807862aa` makes the snapshot from them, then `scripts/go47.sh v2`
+  draws the arm, judges it in two pools beside round 45 and times it.
+- **Watch the side effect.** Check whether "too clean" rises where the speckle falls, as it did
+  for round 46's dust.
+- **Watch the time.** The extra rgba32f image the tracer reads and writes each pass is a cost
+  against the 1.03x bar.
+- **A larger lever.** Now that each pixel's grain is measured, the tracer itself can spend more
+  samples where the grain is (adaptive sampling) rather than clean harder.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
