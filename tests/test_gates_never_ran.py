@@ -334,6 +334,7 @@ def test_a_check_that_counted_a_fail_line_never_passes_whatever_its_exit():
         assert judge("keys exit=1 fails=0 12 s\n") == 1
         import importlib.util
         spec = importlib.util.spec_from_file_location("lean_for_test", ROOT / "tools/release/lean.py")
+        assert spec is not None and spec.loader is not None
         lean = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(lean)
         out.write_text("keys exit=0 fails=2 12 s\nsite exit=0 fails=0 3 s\nio exit=0 5 s\n")
