@@ -143,6 +143,10 @@ var app: Node
 
 ## Where Main's notices strip goes while this is up, under the header.
 var notices_slot: VBoxContainer
+## Where Main's step bar stands while a set's version is up in Simple, under
+## the header and over the notices (Main._steps_in_simple). The model's room
+## starts under it, so the top of the model is not hidden behind the bar.
+var steps_slot: VBoxContainer
 
 var _k: float = 1.0
 var _foot: PanelContainer
@@ -320,6 +324,14 @@ func _ready() -> void:
 	add_child(notices_slot)
 	# Fit kept under the notices as they come and go.
 	notices_slot.resized.connect(_lay_out)
+	steps_slot = VBoxContainer.new()
+	steps_slot.name = "simple_steps"
+	steps_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(steps_slot)
+	# The bar grows with a step's parts and goes when it is done with: the
+	# notices, Fit, Save and Share kept under it each time.
+	steps_slot.resized.connect(_lay_out)
+	steps_slot.minimum_size_changed.connect(_lay_out, CONNECT_DEFERRED)
 	var builder: Builder = app.get("_builder")
 	if builder != null:
 		_colour = builder.held_color if colour_row().has(builder.held_color) else COLOURS[0]
@@ -386,7 +398,7 @@ func p(points: float) -> float:
 func _rebuild() -> void:
 	_rebuild_queued = false
 	for child: Node in get_children():
-		if child == notices_slot or child == _more:
+		if child == notices_slot or child == steps_slot or child == _more:
 			continue
 		remove_child(child)
 		child.queue_free()
@@ -720,6 +732,9 @@ func _lay_out() -> void:
 		return
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var top: float = _header_foot()
+	steps_slot.position = Vector2(0.0, top)
+	steps_slot.size = Vector2(room.x, 0.0)
+	top += steps_slot.size.y
 	notices_slot.position = Vector2(0.0, top)
 	notices_slot.size = Vector2(room.x, 0.0)
 	var foot: float = room.y - p(_tray_tall)
@@ -794,7 +809,7 @@ func _header_foot() -> float:
 
 ## The part of the window the model has: under the header, over the tray.
 func model_room(window: Rect2) -> Rect2:
-	var top: float = _header_foot()
+	var top: float = _header_foot() + (steps_slot.size.y if steps_slot != null else 0.0)
 	var bottom: float = window.end.y - p(_tray_tall)
 	return Rect2(window.position.x, top, window.size.x, maxf(bottom - top, 1.0))
 
@@ -804,7 +819,8 @@ func model_room(window: Rect2) -> Rect2:
 func covers(point: Vector2) -> bool:
 	if _more != null and _more.covers(point):
 		return true
-	for control: Control in [_foot, _undo, _redo, _turn, _copy, _delete, _fit, _save, _share, notices_slot]:
+	for control: Control in [_foot, _undo, _redo, _turn, _copy, _delete, _fit, _save, _share, notices_slot,
+			steps_slot]:
 		if control != null and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
 			return true
 	var phone: Control = app.get("_phone")

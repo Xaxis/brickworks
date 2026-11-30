@@ -2084,6 +2084,13 @@ picture the assistant is shown.
   a third of the screen. Also: Full after Simple frames a model opened in
   Simple whole, where Simple put back the view Full had of the model before
   (`Main._frame_after_simple`; rough edge 13: 346-2's step 5 one wall at 390).
+  A set's version in Simple (someone else's model with its author's steps,
+  `Main._follows_steps`) keeps this bar up there: the phone's five or the
+  follower's line, moved into `SimpleLayer.steps_slot` under the header, at
+  the whole model, Simple's model room starting under it; a part put down
+  goes in the step it shows (`Main._steps_in_simple`, `_place_step`); Full
+  takes the bar back up (`_steps_out_of_simple`); another model or a new one
+  puts it away (walk4, appwalk3 F7: a set fan saw no steps in Simple).
   Probe: `PROBE_SIZE=1280x800 tools/probe.sh follower_probe`, and 820x1180,
   390x844 (a stand-in library on --serve-port, 13321 unless named).
 - `find a step by what it places` (stepsearch, APP_UX9 #13): the timeline's

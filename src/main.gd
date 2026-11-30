@@ -1422,7 +1422,10 @@ func use_controls(layer: StringName) -> bool:
 			if child != _bar and child is Control:
 				put_away[child] = (child as Control).visible
 				(child as Control).visible = false
-		_simple_left = {"steps": _timeline_left(), "notices_at": _notices.get_index(), "put_away": put_away}
+		# A set's version keeps its steps up, on the step they are on, its
+		# bar moved over to Simple (_steps_in_simple).
+		var steps_left: Dictionary = {} if _follows_steps() else _timeline_left()
+		_simple_left = {"steps": steps_left, "notices_at": _notices.get_index(), "put_away": put_away}
 		# The strip goes over Simple's model while a note in it shows, now or
 		# once one does (_show_notices); with none it stays put away with the
 		# column. Moving it took 3-8 ms each way, every note in it leaving the
@@ -1439,6 +1442,7 @@ func use_controls(layer: StringName) -> bool:
 		_simple_gen = _world.generation()
 		_simple.call("entered")
 		_simple_over_example()
+		_steps_in_simple()
 	else:
 		_layer = layer
 		var aim_in_simple: String = _view_aim()
@@ -1458,6 +1462,8 @@ func use_controls(layer: StringName) -> bool:
 			_phone.call("set_simple", false)
 		else:
 			_bar.set_simple(false)
+		# A set's version's bar, up or put away, back in Full's column.
+		_steps_out_of_simple()
 		var steps: Dictionary = _simple_left.get("steps", {})
 		_simple_left = {}
 		if not steps.is_empty():
@@ -1590,6 +1596,53 @@ func _timeline_left() -> Dictionary:
 	return left
 
 
+## Whether the model open is a set's version: steps its author made, and
+## someone else's (its credit, as StepsBar's follower bar reads it). Simple
+## keeps its step bar up for one (_steps_in_simple).
+func _follows_steps() -> bool:
+	return _store != null and not _store.credit.is_empty() and _world.brick_count() > 0 \
+		and AuthorSteps.any(_world, _store.scenery)
+
+
+## Where the step bar stands in Full, for it to go back to from Simple.
+var _steps_home: Control = null
+var _steps_home_at: int = -1
+
+
+## A set's version in Simple: the step bar Full shows, its five on a phone
+## and its line on a tablet or a desktop, under Simple's header, at the
+## whole model as Simple shows it, with nothing asked and no menu to find.
+## A set fan opened one in Simple and saw no steps: following them took
+## Full, then More, then the timeline (appwalk3 F7). Any other model, or none,
+## its bar put away and back where Full has it.
+func _steps_in_simple() -> void:
+	if _layer != &"simple" or _simple == null or _steps == null:
+		return
+	var slot: Control = _simple.get("steps_slot")
+	if not _follows_steps():
+		if _steps.get_parent() == slot:
+			_steps.stop()
+			_steps_out_of_simple()
+		return
+	if _steps.get_parent() != slot:
+		_steps_home = _steps.get_parent()
+		_steps_home_at = _steps.get_index()
+		_steps.reparent(slot, false)
+	if _steps.is_playing_back() or _steps.is_starting():
+		return
+	var model: int = _world.generation()
+	if await _steps.start(_world, _library, _store.scenery) and _world.generation() == model:
+		_steps.to_end()
+
+
+## The step bar back where Full has it, up or put away as it is.
+func _steps_out_of_simple() -> void:
+	if _steps_home == null or not is_instance_valid(_steps_home) or _steps.get_parent() == _steps_home:
+		return
+	_steps.reparent(_steps_home, false)
+	_steps_home.move_child(_steps, mini(_steps_home_at, _steps_home.get_child_count() - 1))
+
+
 ## The step a part put down by hand goes in (Builder.place_step): the one
 ## the timeline shows, in the author's steps; while Simple is up, the one
 ## Full's timeline was left on (_timeline_left), as Full's own put would
@@ -1597,6 +1650,10 @@ func _timeline_left() -> Dictionary:
 ## Full came back on its step with the brick ahead of it, out of sight
 ## (simplereview4 F1).
 func _place_step(path: String) -> int:
+	# A set's version's steps up in Simple (_steps_in_simple): the step its
+	# bar shows, as in Full.
+	if _layer == &"simple" and _steps.is_playing_back():
+		return _steps.place_step(path)
 	if _layer == &"simple":
 		var left: Dictionary = _simple_left.get("steps", {})
 		return StepsBar.step_for(left.get("place", []), _world, path)
@@ -7779,6 +7836,11 @@ func _build_ui() -> void:
 	# only, not for one opened or begun in Simple (use_controls).
 	_store.loaded.connect(func(_name: String, _bricks: int) -> void: _simple_left.erase("steps"))
 	_store.begun.connect(func(_name: String) -> void: _simple_left.erase("steps"))
+	# A set's version opened in Simple shows its steps once its credit is
+	# known (after the parts, ModelBar.opened); another model, or a new
+	# one, puts them away there (_steps_in_simple).
+	_bar.opened.connect(func(_bricks: int) -> void: _steps_in_simple.call_deferred())
+	_store.begun.connect(func(_name: String) -> void: _steps_in_simple.call_deferred())
 	# And again while the studio is open, for a pin written meanwhile.
 	var pins_clock := Timer.new()
 	pins_clock.name = "PinsAgain"
