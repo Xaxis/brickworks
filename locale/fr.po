@@ -18710,3 +18710,27 @@ msgstr "tiens cette pièce en place"
 
 msgid "No new parts"
 msgstr "Aucune nouvelle pièce"
+
+msgid "Brickworks has been updated"
+msgstr "Brickworks a été mis à jour"
+
+msgid "Reload"
+msgstr "Recharger"
+
+msgid "Load the new version. The model in this tab comes back as it is."
+msgstr "Charger la nouvelle version. Le modèle de cet onglet revient tel quel."
+
+msgid "Keeping this tab's model first…"
+msgstr "Le modèle de cet onglet est d'abord conservé…"
+
+msgid "Reloading…"
+msgstr "Rechargement…"
+
+msgid "Not in this browser's storage yet"
+msgstr "Pas encore dans le stockage de ce navigateur"
+
+msgid "This tab's latest changes are not in this browser's storage yet (it may be full): reloading now would lose them."
+msgstr "Les dernières modifications de cet onglet ne sont pas encore dans le stockage de ce navigateur (il est peut-être plein) : recharger maintenant les perdrait."
+
+msgid "Reload anyway"
+msgstr "Recharger quand même"

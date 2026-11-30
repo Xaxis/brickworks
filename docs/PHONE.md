@@ -852,7 +852,11 @@ The table of before and after is in the unit's FINDINGS.txt
      - Enter, Escape, Tab, Up and Down, and anything held with Control or
        Command, go to the canvas as keys;
      - Done on the keyboard ends the field's editing;
-     - an address, a number or a password field gets its own keyboard.
+     - an address, a number or a password field gets its own keyboard;
+     - only the field being edited has its words in the page: the input is
+       blanked as its field stops editing, however it stops (Done, a tap
+       outside, its dialog closed, the next field a box of lines), so a
+       sign-in address or a secret key never stays behind (phonefeel2).
 
      A computer's browser, and a tablet with a mouse, are untouched.
 2. **The page zoomed.** A pinch or a double tap on the loading screen
@@ -888,11 +892,24 @@ The table of before and after is in the unit's FINDINGS.txt
    to a tab in the background to free its memory). The user got Godot's raw
    alert, "WebGL context lost, please reload the page", over a screen that
    never drew again.
-   **Fixed here.** The loading screen comes back saying the work is kept,
-   in all four languages, and the working model is written
-   (`window.brickworksKeepNow`). The page reloads once it is in view and
-   the browser's storage has every write (`brickworksUnstored()`, 10 s at
-   most).
+   **Fixed here.** The loading screen comes back and the working model is
+   written (`window.brickworksKeepNow`). Once the browser's storage has
+   every write (`brickworksUnstored()` 0) and the page is in view, it says
+   the work is kept and reloads. It never says kept before then, and in
+   German and Spanish it says kept as the app does (aufbewahrt, se
+   conserva), not Save's word (phonefeel2, after pfrev's review):
+   - a write still out after 10 s in view (the storage full, or slow) is
+     said in plain words, with a Reload button, and the page never reloads
+     on its own then, which would lose it; the words turn to kept if the
+     write lands later;
+   - it reloads on its own at most once in 2 minutes, counted across loads
+     (sessionStorage): the drawing taken again so soon (a phone short of
+     memory, a GPU process that keeps failing) is said, with Reload, so it
+     never reloads for ever, each load fetching and compiling the engine
+     again.
+   The strip "Brickworks has been updated" had the same flaw: its Reload
+   went ahead after 2 minutes with the model still not stored. It now says
+   so and asks again (**Reload anyway**).
 6. **Safe areas.** The page is `viewport-fit=cover`, but nothing laid the
    studio out by the insets: in landscape, an iPhone's notch covers about
    47 CSS px on one side. The canvas cannot be inset with CSS, since Godot

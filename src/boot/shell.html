@@ -273,6 +273,27 @@ html, body {
 .note { font-size: 13px; color: var(--ink-faint); }
 .note.bad { color: var(--bad); }
 .eta { font-size: 13px; color: var(--ink-soft); }
+/* Reload, when the studio is not opened again on its own after the browser
+   took its drawing back: the site's primary button (web/site.css .cta), a
+   finger's 44 px. */
+.again {
+	justify-self: center;
+	margin-top: 10px;
+	min-height: 44px;
+	padding: 9px 20px;
+	border: 1px solid transparent;
+	border-radius: 10px;
+	font: inherit;
+	font-size: 16px;
+	font-weight: 640;
+	line-height: 24px;
+	color: #17130a;
+	background: linear-gradient(180deg, #ffdc55, #f2cd37);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.35);
+	cursor: pointer;
+}
+.again:hover { filter: brightness(1.06); }
+.again:focus-visible { outline: 2px solid #7cb8ff; outline-offset: 2px; }
 
 /* -- the tip -------------------------------------------------------- */
 
@@ -592,7 +613,38 @@ $GODOT_HEAD_INCLUDE
 	// again. Every edit is in the browser's storage as it is made (the app's
 	// autosave), so the studio is opened again with the work in it, once the
 	// tab is in view and what the app last wrote has landed (unstored, in
-	// the script below), saying so meanwhile on the loading screen.
+	// the script below).
+	//
+	// Opened again on its own only when that is safe, and said truly
+	// (pfrev, 2026-11-30): "kept" only once every write has landed; a write
+	// still out after STORE_WAIT_MS in view (the browser's storage full, or
+	// slow) is said, with a Reload for the person to press, and never a
+	// reload of its own, which would have lost it; and once only within
+	// AGAIN_MS across loads (sessionStorage, which a reload keeps): a
+	// drawing taken again so soon after (a phone short of memory, a GPU
+	// process that keeps failing) would reload for ever, each load fetching
+	// and compiling the engine again, which is more of the memory it lacks.
+	const STORE_WAIT_MS = 10000;
+	const AGAIN_MS = 120000;
+	const AGAIN_KEY = "brickworks.drawingReloaded";
+	// Whether this tab opened the studio again on its own a moment ago. A
+	// tab whose count cannot be read is never reloaded on its own.
+	function reloadedLately() {
+		try {
+			const at = Number(sessionStorage.getItem(AGAIN_KEY) || 0);
+			return at > 0 && Date.now() - at < AGAIN_MS;
+		} catch (e) {
+			return true;
+		}
+	}
+	function markReload() {
+		try {
+			sessionStorage.setItem(AGAIN_KEY, String(Date.now()));
+			return sessionStorage.getItem(AGAIN_KEY) !== null;
+		} catch (e) {
+			return false;
+		}
+	}
 	let lost = false;
 	window.addEventListener("webglcontextlost", function (event) {
 		if (event.target !== canvas) return;
@@ -601,32 +653,73 @@ $GODOT_HEAD_INCLUDE
 		if (lost) return;
 		lost = true;
 		window.brickworksDrawingLost = Date.now();
+		const soon = reloadedLately();
 		const boot = document.getElementById("boot");
 		const note = document.getElementById("note");
 		if (boot) boot.classList.remove("done");
 		try { bootTips.stop(true); bootWall.hold(); } catch (e) {}
-		if (note) {
-			note.textContent = loaderSays("The browser took the studio's drawing back while it was away. Your work is kept: opening it again…");
+		function tell(english) {
+			window.brickworksDrawingSaid = english;
+			if (!note) return;
+			note.textContent = loaderSays(english);
 			note.classList.remove("bad");
 		}
+		// The one thing left to do once the page will not reload itself:
+		// the site's primary button, under the words.
+		let button = null;
+		function offer() {
+			if (button || !note) return;
+			button = document.createElement("button");
+			button.type = "button";
+			button.id = "again";
+			button.className = "again";
+			button.textContent = loaderSays("Reload");
+			button.addEventListener("click", function () { location.reload(); });
+			note.after(button);
+		}
+		tell("The browser took the studio's drawing back while it was away. Putting your work in this browser's storage first…");
 		// The working model written now, not once the last change settles
 		// (Main's brickworksKeepNow; the engine runs on without its drawing).
 		try {
 			if (typeof window.brickworksKeepNow === "function") window.brickworksKeepNow();
 		} catch (e) {}
 		let waited = 0;
-		function again() {
+		let timer = 0;
+		let offered = false;
+		function check() {
+			timer = 0;
 			if (document.visibilityState !== "visible") return;
 			const unstored = typeof window.brickworksUnstored === "function" ? window.brickworksUnstored() : 0;
-			if (unstored > 0 && waited < 10000) {
-				waited += 250;
-				setTimeout(again, 250);
+			if (unstored === 0) {
+				if (!offered && !soon && markReload()) {
+					tell("The browser took the studio's drawing back while it was away. Your work is kept: opening it again…");
+					location.reload();
+					return;
+				}
+				tell(soon && !offered
+					? "The browser took the studio's drawing back again soon after it opened, so it is not opened again on its own. Your work is kept."
+					: "The browser took the studio's drawing back while it was away. Your work is kept.");
+				offer();
 				return;
 			}
-			location.reload();
+			if (!offered && waited < STORE_WAIT_MS) {
+				waited += 250;
+				timer = setTimeout(check, 250);
+				return;
+			}
+			// Past the wait with a write still out: said, and watched on,
+			// so the words change once it lands. The reload is the person's.
+			if (!offered) {
+				offered = true;
+				tell("The browser took the studio's drawing back, and your latest changes are not in this browser's storage yet: it may be full. Reloading now would lose them.");
+				offer();
+			}
+			timer = setTimeout(check, 1000);
 		}
-		document.addEventListener("visibilitychange", again);
-		setTimeout(again, 600);
+		document.addEventListener("visibilitychange", function () {
+			if (!timer) timer = setTimeout(check, 0);
+		});
+		timer = setTimeout(check, 600);
 	}, true);
 
 	// What a phone's safe area is (the notch, the rounded corners, the home
@@ -684,11 +777,21 @@ $GODOT_HEAD_INCLUDE
 			// The caret moved by a key (a hardware keyboard's arrows).
 			element.addEventListener("keyup", function () { tell(element); });
 			element.addEventListener("keydown", keyDown);
+			// The keyboard put away by the person (Safari's Done, a tap on the
+			// page outside it): the field told, and the words let go here and
+			// now. Nothing else would blank them: the app hears "gone" a frame
+			// later and has the field stop editing itself (WebKeyboard
+			// .heard_gone), so it never asks hide() as it does when a field
+			// stops editing in the studio; and the element is the same for the
+			// next field. A sign-in address, a Save as name or an AI key typed
+			// in a secret field stayed in the page after its field had gone
+			// (pfrev F1).
 			element.addEventListener("blur", function () {
 				if (quiet || live !== element) return;
 				live = null;
 				shown = false;
 				primedAt = 0;
+				element.value = "";
 				const heard = ears();
 				if (heard) heard("gone");
 				backToCanvas();
@@ -851,17 +954,21 @@ $GODOT_HEAD_INCLUDE
 			}, { capture: true, passive: true });
 		}
 		let shown = false;
+		// The words of every element but the one typed in now let go: only
+		// the field being edited has its words in the page.
+		function blankBut(keep) {
+			[input, area].forEach(function (one) {
+				if (one && one !== keep && one.value) one.value = "";
+			});
+		}
 		function show(spec) {
 			const target = element(Boolean(spec.lines));
 			fill(target, spec);
-			const was = live;
 			live = target;
 			shown = true;
 			primedAt = 0;
 			focus(target);
-			if (was && was !== target) {
-				was.value = "";
-			}
+			blankBut(target);
 		}
 		function sync(spec) {
 			if (!live || composing) return;
@@ -875,8 +982,8 @@ $GODOT_HEAD_INCLUDE
 			if (was) {
 				quiet = true;
 				try { was.blur(); } finally { quiet = false; }
-				was.value = "";
 			}
+			blankBut(null);
 			if (document.activeElement !== canvas) backToCanvas();
 			unscroll();
 		}
@@ -919,7 +1026,12 @@ const loaderSays = (function () {
 			"Fetching the model's parts: {done} of {total}": "Die Teile des Modells werden geladen: {done} von {total}",
 			"Opening the model…": "Das Modell wird geöffnet…",
 			"Fetching the model…": "Das Modell wird geladen…",
-			"The browser took the studio's drawing back while it was away. Your work is kept: opening it again…": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine Arbeit ist gespeichert: Es wird neu geöffnet…",
+			"The browser took the studio's drawing back while it was away. Putting your work in this browser's storage first…": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine Arbeit kommt zuerst in den Speicher dieses Browsers…",
+			"The browser took the studio's drawing back while it was away. Your work is kept: opening it again…": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine Arbeit ist aufbewahrt: Das Studio wird neu geöffnet…",
+			"The browser took the studio's drawing back while it was away. Your work is kept.": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine Arbeit ist aufbewahrt.",
+			"The browser took the studio's drawing back again soon after it opened, so it is not opened again on its own. Your work is kept.": "Der Browser hat dem Studio die Grafik kurz nach dem Öffnen wieder genommen, darum wird es nicht von selbst neu geöffnet. Deine Arbeit ist aufbewahrt.",
+			"The browser took the studio's drawing back, and your latest changes are not in this browser's storage yet: it may be full. Reloading now would lose them.": "Der Browser hat dem Studio die Grafik genommen, und deine letzten Änderungen sind noch nicht im Speicher dieses Browsers: Er ist vielleicht voll. Wenn du jetzt neu lädst, gehen sie verloren.",
+			"Reload": "Neu laden",
 			"Ready": "Bereit",
 			"This browser is missing: {what}.": "Diesem Browser fehlt: {what}.",
 			"Threads need the page served with {headers}.": "Threads brauchen die Seite mit {headers}.",
@@ -987,7 +1099,12 @@ const loaderSays = (function () {
 			"Fetching the model's parts: {done} of {total}": "Chargement des pièces du modèle : {done} sur {total}",
 			"Opening the model…": "Ouverture du modèle…",
 			"Fetching the model…": "Chargement du modèle…",
-			"The browser took the studio's drawing back while it was away. Your work is kept: opening it again…": "Le navigateur a repris l'affichage du studio pendant son absence. Ton travail est conservé : réouverture…",
+			"The browser took the studio's drawing back while it was away. Putting your work in this browser's storage first…": "Le navigateur a repris l'affichage du studio pendant son absence. Votre travail est d'abord mis dans le stockage de ce navigateur…",
+			"The browser took the studio's drawing back while it was away. Your work is kept: opening it again…": "Le navigateur a repris l'affichage du studio pendant son absence. Votre travail est conservé : réouverture du studio…",
+			"The browser took the studio's drawing back while it was away. Your work is kept.": "Le navigateur a repris l'affichage du studio pendant son absence. Votre travail est conservé.",
+			"The browser took the studio's drawing back again soon after it opened, so it is not opened again on its own. Your work is kept.": "Le navigateur a de nouveau repris l'affichage du studio peu après son ouverture : il n'est donc pas rouvert de lui-même. Votre travail est conservé.",
+			"The browser took the studio's drawing back, and your latest changes are not in this browser's storage yet: it may be full. Reloading now would lose them.": "Le navigateur a repris l'affichage du studio, et vos dernières modifications ne sont pas encore dans le stockage de ce navigateur : il est peut-être plein. Recharger maintenant les perdrait.",
+			"Reload": "Recharger",
 			"Ready": "Prêt",
 			"This browser is missing: {what}.": "Il manque à ce navigateur : {what}.",
 			"Threads need the page served with {headers}.": "Les threads demandent une page servie avec {headers}.",
@@ -1055,7 +1172,12 @@ const loaderSays = (function () {
 			"Fetching the model's parts: {done} of {total}": "Cargando las piezas del modelo: {done} de {total}",
 			"Opening the model…": "Abriendo el modelo…",
 			"Fetching the model…": "Cargando el modelo…",
-			"The browser took the studio's drawing back while it was away. Your work is kept: opening it again…": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Tu trabajo está guardado: abriéndolo de nuevo…",
+			"The browser took the studio's drawing back while it was away. Putting your work in this browser's storage first…": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Primero se pone tu trabajo en el almacenamiento de este navegador…",
+			"The browser took the studio's drawing back while it was away. Your work is kept: opening it again…": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Tu trabajo se conserva: abriendo el estudio de nuevo…",
+			"The browser took the studio's drawing back while it was away. Your work is kept.": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Tu trabajo se conserva.",
+			"The browser took the studio's drawing back again soon after it opened, so it is not opened again on its own. Your work is kept.": "El navegador volvió a quitarle la imagen al estudio poco después de abrirlo, así que no se abre de nuevo por sí solo. Tu trabajo se conserva.",
+			"The browser took the studio's drawing back, and your latest changes are not in this browser's storage yet: it may be full. Reloading now would lose them.": "El navegador le quitó la imagen al estudio, y tus últimos cambios aún no están en el almacenamiento de este navegador: puede que esté lleno. Si recargas ahora, se perderán.",
+			"Reload": "Recargar",
 			"Ready": "Listo",
 			"This browser is missing: {what}.": "A este navegador le falta: {what}.",
 			"Threads need the page served with {headers}.": "Los hilos necesitan que la página se sirva con {headers}.",

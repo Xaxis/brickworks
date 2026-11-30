@@ -5102,9 +5102,18 @@ plan with Claude as the client.
   `-webkit-touch-callout` none, but a failure's `.note.bad`). The studio's
   drawing taken back (`webglcontextlost` on the canvas, as iOS does to a tab
   left in the background) is never Godot's alert: the loading screen comes
-  back saying the work is kept, and the page reloads once it is in view and
-  `brickworksUnstored()` is 0 (10 s at most); `window.brickworksDrawingLost`
-  is when. The page put out of view writes the working model and copies
+  back, the working model is written (`brickworksKeepNow`), and it says the
+  work is kept only once `brickworksUnstored()` is 0 (phonefeel2, pfrev F2):
+  then the page reloads, once it is in view. Past 10 s in view with a write
+  still out (storage full), it says the latest changes are not in the
+  browser's storage and offers Reload (`#again`, the site's primary button)
+  and never reloads on its own; the words turn to kept if the write lands
+  later. It reloads on its own at most once in 2 minutes across loads
+  (sessionStorage `brickworks.drawingReloaded`; pfrev F3): a drawing lost
+  again inside that says so and offers Reload, so a phone that loses it at
+  every load does not reload for ever. `window.brickworksDrawingLost` is
+  when, `window.brickworksDrawingSaid` the English of what it says. de/es
+  say kept as the app does (aufbewahrt, se conserva), never Save's words. The page put out of view writes the working model and copies
   user:// to IndexedDB in the visibilitychange event itself
   (`Main._keep_on_leaving`, `_store_in_browser`: the engine's `GodotFS.sync`
   by `JavaScriptBridge.eval(…, false)`, asks while one runs queued after it
@@ -5132,7 +5141,13 @@ plan with Claude as the client.
   `brickworksKeysHeard("text", value, from, to)` as `_set_text(…, true)`
   (text_changed once, max_length kept), Enter, Escape, Tab, Up and Down and
   any key with Control or Command go to the canvas as keys, and the keyboard
-  put away ends the field's editing (`unedit()`). A computer's browser and a
+  put away ends the field's editing (`unedit()`). Only the field being
+  edited has its words in the page: the element is blanked on its blur (the
+  keyboard's Done, a tap outside), in `hide()` (the field stops editing in
+  the studio, its dialog closed) and the other element in `show()` (the next
+  field a textarea), so a sign-in address, a Save as name or a secret AI
+  key never stays in `.keys-in` after its field (phonefeel2, pfrev F1;
+  pfrev's keys step `k5_done`/`k5_next_field`). A computer's browser and a
   tablet with a mouse are untouched (`wanted()` false, the node frees
   itself). `brickworksKeyboard.state()` says what the element holds.
   Proven by `src/dev/web_keyboard_probe.gd` (headless, a stand-in page) and
@@ -7108,11 +7123,18 @@ plan with Claude as the client.
   saying "saved" for a file never stored, and Claude is told once over the
   connector (`CommandSocket.NEWER_WORDS`). Reload writes the working model at
   once (`ModelStore.write_now`), waits until the browser has stored it, then
-  reloads into the same session. The sign-in in localStorage is not held
+  reloads into the same session. Past `wait_s` (120 s) with it still not
+  stored (storage full), it does not reload: the strip says "Not in this
+  browser's storage yet" and the button turns to **Reload anyway**, the
+  person's to press (phonefeel2: it reloaded regardless, and Safari asks
+  nothing before a write on its way is lost). The strip's words are in
+  de/fr/es. The sign-in in localStorage is not held
   back (a renewed session not kept would sign every tab out).
   **`update probe`** (`src/dev/update_probe.gd`, headless): the page's
   word played with `NewerBuild.pretend`; banner, the refusal, the working
-  model written at once, Reload writing before it reloads, Claude told once.
+  model written at once, Reload writing before it reloads, no reload past
+  the wait with the model unstored (`stored_now` stood in for) until Reload
+  anyway is pressed, Claude told once.
   **`reload browser flow`** (`tools/web/reload_flow.mjs`, real Chromium,
   `.env` sourced): `node tools/web/relay_server.mjs 8790 --static=build/web`
   then `node tools/web/reload_flow.mjs --url=http://127.0.0.1:8790/app

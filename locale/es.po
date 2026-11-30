@@ -18710,3 +18710,27 @@ msgstr "sujeta esta pieza en su sitio"
 
 msgid "No new parts"
 msgstr "Ninguna pieza nueva"
+
+msgid "Brickworks has been updated"
+msgstr "Brickworks se ha actualizado"
+
+msgid "Reload"
+msgstr "Recargar"
+
+msgid "Load the new version. The model in this tab comes back as it is."
+msgstr "Cargar la nueva versión. El modelo de esta pestaña vuelve tal como está."
+
+msgid "Keeping this tab's model first…"
+msgstr "Primero se conserva el modelo de esta pestaña…"
+
+msgid "Reloading…"
+msgstr "Recargando…"
+
+msgid "Not in this browser's storage yet"
+msgstr "Aún no está en el almacenamiento de este navegador"
+
+msgid "This tab's latest changes are not in this browser's storage yet (it may be full): reloading now would lose them."
+msgstr "Los últimos cambios de esta pestaña aún no están en el almacenamiento de este navegador (puede que esté lleno): si recargas ahora, se perderán."
+
+msgid "Reload anyway"
+msgstr "Recargar de todos modos"

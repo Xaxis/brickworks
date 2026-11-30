@@ -78,6 +78,30 @@ func _run() -> void:
 	_check("Reload writes the working model before it would have settled, then reloads",
 		reloaded[0] and had_file[0])
 
+	# The model still not in the browser's storage past the wait (full, or
+	# slow): said, and no reload until the person asks again (phonefeel2).
+	var held := UpdateOffer.new()
+	held.store = store
+	main.add_child(held)
+	held.wait_s = 0.5
+	held.stored_now = func(_path: String) -> bool: return false
+	var held_reloads: Array = [0]
+	held.reload_page = func() -> void: held_reloads[0] += 1
+	held.offer("probe-newer")
+	store.touch()
+	held.reload()
+	await create_timer(1.5).timeout
+	await _frames(5)
+	var held_button: Button = held.controls_by_name().get("update_reload")
+	_check("past the wait with the model not stored: no reload, and it says so: \"%s\", \"%s\""
+			% [held.get("_words").text, held_button.text if held_button != null else "(no button)"],
+		held_reloads[0] == 0 and held.get("_words").text == "Not in this browser's storage yet"
+			and held_button != null and held_button.text == "Reload anyway" and not held_button.disabled)
+	held.reload()
+	await _frames(5)
+	_check("...and Reload anyway, pressed, reloads", held_reloads[0] == 1)
+	held.queue_free()
+
 	# Claude, over the connector, told once.
 	var socket := CommandSocket.new()
 	socket.assistant = main.get("_assistant")
