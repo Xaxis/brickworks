@@ -984,12 +984,68 @@ func _tell_page() -> void:
 	if moment == _told_moment and not Wake.owed(_told_page_at) and not settling and Wake.on \
 			and now - _told_page_at < TELL_RESTING_MS:
 		return
-	if settling:
+	# Never in a frame that answers the person (_answering: a touch, click or
+	# key heard this frame). Telling the page is 10 to 35 ms of a phone's or
+	# this box's main thread (share_steps' laps: the state 5 to 22, the
+	# controls 1 to 10, the share 3 to 7), and the page shows nothing until
+	# the frame's callback returns, so a tap's outline waited for it: a
+	# selection changes the moment, which was told in the frame it changed.
+	# Told instead in a task of its own straight after the frame is handed
+	# over (_tell_after_frame), before the next frame, so a check reading the
+	# page after the act finds it as it did. And while input comes frame
+	# after frame (a finger carrying a part, the pointer sweeping), told every
+	# TELL_MOVING_MS as a turn is, not every half second: each telling was a
+	# frame the finger's part stood still (phonespeed, 2026-11-30).
+	if _tell_after_due:
+		return
+	if _answering:
+		if moment == _told_moment and now - _told_page_at < TELL_MOVING_MS:
+			return
+		_hear_look_ask()
+		_hear_controls_ask()
+		_tell_after_frame()
+		return
+	_hear_look_ask()
+	_hear_controls_ask()
+	_tell_page_now()
+
+
+## Whether this frame answers an input (Wake.take_heard, each frame): the
+## page is told after it, not in it (_tell_page).
+var _answering: bool = false
+## Whether a telling waits for the task after this frame.
+var _tell_after_due: bool = false
+var _tell_after: JavaScriptObject = null
+
+
+## The page told in a task of its own once this frame's callback has
+## returned, so the frame is handed over first: a timeout of 0 runs after
+## the browser's rendering step that took the frame, and before the next
+## frame's callback.
+func _tell_after_frame() -> void:
+	_tell_after_due = true
+	if _tell_after == null:
+		_tell_after = JavaScriptBridge.create_callback(_told_after_frame)
+		JavaScriptBridge.get_interface("window").set(&"brickworksTellAfter", _tell_after)
+	JavaScriptBridge.eval("setTimeout(function () { window.brickworksTellAfter(); }, 0)", true)
+
+
+func _told_after_frame(_args: Array) -> void:
+	if not _tell_after_due:
+		return
+	_tell_after_due = false
+	if _built and is_inside_tree():
+		_tell_page_now()
+
+
+## Everything the page is told (_tell_page says when).
+func _tell_page_now() -> void:
+	var now: int = Time.get_ticks_msec()
+	var moment: Array = _page_moment()
+	if _places_unsettled and _places_settling < PLACES_SETTLING:
 		_places_settling += 1
 	_told_page_at = now
 	_told_moment = moment
-	_hear_look_ask()
-	_hear_controls_ask()
 	var telling: int = Time.get_ticks_usec()
 	var ratio: Variant = JavaScriptBridge.eval("window.devicePixelRatio", true)
 	var per_css: float = float(ratio) if ratio != null and float(ratio) > 0.0 else 1.0
@@ -2994,6 +3050,17 @@ var _sun_unshadowed: float = 0.0
 var _budget: FrameBudget = null
 
 
+## A finger on the model moving the view (one turning, two turning or
+## pinching) or carrying a part: the 3D drawn lighter meanwhile on a dense
+## phone screen (FrameBudget.lighten). A finger only down, as a tap's is,
+## is not: a tap's outline is drawn at the full size.
+func _finger_moving() -> bool:
+	if _camera == null or _camera.fingers() == 0:
+		return false
+	return _camera.is_moving() or _dragging_part or _grabbing \
+		or (_builder != null and _builder.is_carrying())
+
+
 func _watch_frame_cost() -> void:
 	_budget = FrameBudget.new()
 	_budget.name = "FrameBudget"
@@ -3028,6 +3095,10 @@ func _hear_look_ask() -> void:
 			_budget.pin(wanted)
 		else:
 			_budget.unpin()
+	# {lighten: false}: the 3D whole while a finger moves too, for a check
+	# to time the same build both ways (tools/web/phonespeed_flow.mjs).
+	if asked.has("lighten"):
+		_budget.lightens = bool(asked["lighten"])
 	if int(asked.get("look", 0)) > 0:
 		_budget.look(clampi(int(asked["look"]), 1, 60))
 
@@ -12159,6 +12230,9 @@ var _weigh_copies_dropped: int = 0
 
 
 func _process_main(_delta: float) -> void:
+	_answering = Wake.take_heard()
+	if _budget != null:
+		_budget.lighten(_finger_moving())
 	_render_when_idle()
 	_watch_view()
 	_steer_from_keys(_delta)

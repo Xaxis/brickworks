@@ -96,6 +96,27 @@ const SCALE := 0.5
 ## interface not drawn, to measure what it costs.
 const MEASURE_ONLY: Array[String] = ["ui"]
 
+## Device pixels to the point the 3D is drawn at while a finger moves the
+## view or a part ([method lighten]) on a screen denser than that: a phone's
+## 3x is 2.25 times the pixels of 2x, every one of them shaded, multisampled
+## and resolved, while the eye follows the motion, not the pixels. The
+## interface keeps every pixel (only the 3D is scaled), and at rest the 3D
+## is whole again, so nothing standing still is drawn any less sharply.
+## Two, not one (the "dense" cut's): 2x is a sharp screen in its own right.
+const MOVING_PER_POINT := 2.0
+## How long the 3D stays lighter after the last finger lifts and the view
+## stops: a second turn straight after the first is not made to pay for the
+## 3D's targets twice (each new size is a new set of them).
+const MOVING_REST_MS := 300
+
+## Whether a finger is moving the view or a part ([method lighten]).
+var moving: bool = false
+## Whether it lightens the 3D at all (a check's switch, Main._hear_look_ask),
+## and how many times it has (the page's state, for a check to see it did).
+var lightens: bool = true
+var lightened: int = 0
+var _moving_until: int = 0
+
 ## Whether frames are timed and cuts made.
 var watching: bool = false
 ## The cuts in force, in the order made.
@@ -429,20 +450,57 @@ func page_state() -> Dictionary:
 		"timed": timed.map(func(ms: float) -> float: return snappedf(ms, 0.1)),
 		"cost": snappedf(judge(timed), 0.1), "judged": judged,
 		"ladder": _ladder, "looking": _looking, "looks": looks, "fenced": fenced,
-		"queued": _queued.size(), "drawn": Engine.get_frames_drawn()}
+		"queued": _queued.size(), "drawn": Engine.get_frames_drawn(),
+		"moving": moving, "lightened": lightened, "lightens": lightens,
+		"scale": snappedf(_viewport.scaling_3d_scale, 0.001) if _viewport != null else 1.0}
 
 
 func _apply(wanted: Array[String]) -> void:
-	var scale_was: float = _scale_for(cuts)
+	var scale_was: float = _scale_now(cuts)
 	for cut: String in CUTS + MEASURE_ONLY:
 		var on: bool = wanted.has(cut)
 		if on != cuts.has(cut):
 			_set_cut(cut, on)
-	if _scale_for(wanted) != scale_was:
-		_viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-		_viewport.scaling_3d_scale = _scale_for(wanted)
+	if _scale_now(wanted) != scale_was:
+		_set_scale(_scale_now(wanted))
 	cuts.assign(wanted)
 	_since_cut = 0
+
+
+## A finger moving the view or a part ([param on]), or not, as the app says
+## each frame (Main._lighten_while_moving): on a screen of more than
+## MOVING_PER_POINT pixels to the point the 3D is drawn at that many while it
+## moves, and whole again MOVING_REST_MS after it stops. Nothing is written to
+## the renderer on a screen of that density or less, so a desktop or an iPad
+## at 2x draws exactly as before.
+func lighten(on: bool) -> void:
+	if _viewport == null or _ratio <= MOVING_PER_POINT:
+		return
+	var now: int = Time.get_ticks_msec()
+	if on:
+		_moving_until = now + MOVING_REST_MS
+	var wanted: bool = lightens and (on or now < _moving_until)
+	if wanted == moving:
+		return
+	var scale_was: float = _scale_now(cuts)
+	moving = wanted
+	if _scale_now(cuts) != scale_was:
+		_set_scale(_scale_now(cuts))
+		if moving:
+			lightened += 1
+
+
+## The 3D's scale with [param these] cuts, lighter while a finger moves.
+func _scale_now(these: Array[String]) -> float:
+	var whole: float = _scale_for(these)
+	if moving:
+		return minf(whole, MOVING_PER_POINT / _ratio)
+	return whole
+
+
+func _set_scale(scale: float) -> void:
+	_viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	_viewport.scaling_3d_scale = scale
 
 
 func _set_cut(cut: String, on: bool) -> void:
