@@ -112,3 +112,7 @@ driver/driver="Dummy"
 ; core for as long as the tab was open (spinworker, 2026-11-05). Any rate
 ; above 1 gives it a real sleep; this is the engine's own default elsewhere.
 driver/mix_rate.web=44100
+; Build it reads each step aloud (BuildVoice, buildalong): on a desktop
+; through the system's own voice, which the engine reaches only with this
+; on. The browser's speech is asked for by the page itself, not this.
+general/text_to_speech=true

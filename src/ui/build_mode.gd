@@ -51,6 +51,16 @@
 ## puts it up before the view is framed, so the finished model is framed
 ## below it, and sends what it is given.
 ##
+## Build along (APP_UX12 buildalong, 2026-11-30), as one hobby iPad booklet
+## and Tumbly do it, and neither does it all: each step read aloud as Next
+## turns to it, in the app's language (BuildVoice: the step's number, then
+## its parts by count, name and colour, short); each part's picture ticked
+## off with a tap as it is found, and the next one still to find lit, on the
+## card by a blue ring and in the view by a blue line round where it goes; and
+## a tap anywhere on the model is Next (main.gd), so a hand full of bricks
+## need not find the button. One quiet speaker by the comments turns the
+## voice off and on, kept on this device as One part is; off, nothing is said.
+##
 ## This only shows a page and says what was pressed; main.gd turns the
 ## page (BuildSteps says what is on it) and keeps the place.
 class_name BuildMode
@@ -66,6 +76,9 @@ signal by_part_changed(on: bool)
 ## A photo's part found on [param page], or a step chosen on its card: the
 ## page shown with [param bricks], the part's place, lit (partstep).
 signal place_wanted(page: int, bricks: Dictionary)
+## The next part still to find lit in the view: [param bricks] where it goes
+## on, none once every part on the page is ticked off (buildalong).
+signal light_wanted(bricks: Dictionary)
 
 ## Points.
 const BUTTON := 60.0
@@ -92,6 +105,14 @@ const WHERE_WORDS_FROM := 520.0
 ## was a column a few words wide, seven lines on a phone (appchrome 11-23).
 const TITLE_ROW_BELOW := 520.0
 const CLOSE_ICON := "res://assets/ui/tools/close.svg"
+## The voice's toggle, on and off (buildalong).
+const SOUND_ICON := "res://assets/ui/tools/sound.svg"
+const SOUND_OFF_ICON := "res://assets/ui/tools/sound_off.svg"
+## The next part to find, on the card and in the view: one blue, apart from
+## the step's yellow outline (SelectionOutline.LIT). A part ticked off: a
+## green tick, its picture faded.
+const LIT := SelectionOutline.LIT
+const TICKED := Color(0.13, 0.62, 0.30)
 
 var thumbnails: PartThumbnails
 
@@ -178,6 +199,20 @@ var photo_url: String = Brickognize.URL
 ## shown is the build's end.
 var make: MakeCard
 var ending: bool = false
+## Build along: the speaker, and Close's twin across from it so the title
+## stays in the middle; the page's lots ticked off (by "part:colour"), for
+## which page and part; each lot's picture's frame; and what was said last,
+## for which page and part, and when (ms).
+var _sound: Button
+var _close_pad: Control
+var _ticked: Dictionary = {}
+var _ticks_for := Vector2i(-1, -1)
+var _frames: Array[Control] = []
+var _said_for := Vector2i(-1, -1)
+var spoken: String = ""
+var spoken_at: int = -1
+## Where a finger or the mouse went down on a part's picture, by the frame.
+var _tap_from: Dictionary = {}
 
 
 func _ready() -> void:
@@ -213,6 +248,11 @@ func _build_top() -> void:
 	_close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_close.pressed.connect(func() -> void: close_wanted.emit())
 	row.add_child(_close)
+	# As wide as the speaker across from it, so the title stays in the middle.
+	_close_pad = Control.new()
+	_close_pad.name = "ClosePad"
+	_close_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_close_pad)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -253,9 +293,23 @@ func _build_top() -> void:
 	balance.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	balance.name = "Balance"
 	row.add_child(balance)
+	var right := HBoxContainer.new()
+	right.name = "Right"
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	balance.add_child(right)
+	# The voice's toggle, a speaker beside the comments: quiet, an icon
+	# alone, and only where this device has a voice (BuildVoice).
+	_sound = _button("", "Read each step aloud")
+	_sound.toggle_mode = true
+	_sound.accessibility_name = "Read each step aloud"
+	_sound.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_sound.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sound.button_pressed = BuildVoice.recall()
+	_sound.toggled.connect(choose_sound)
+	right.add_child(_sound)
 	comments.remove_child(comments.pill)
 	comments.pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	balance.add_child(comments.pill)
+	right.add_child(comments.pill)
 	_summary = HBoxContainer.new()
 	_summary.name = "Summary"
 	_summary.visible = false
@@ -467,6 +521,7 @@ func _lay_top(narrow: bool) -> void:
 		(TARGET if narrow else BUTTON) * pt)
 	(_close.get_parent().get_node("Balance") as Control).custom_minimum_size.x = \
 		(TARGET if narrow else 88.0) * pt
+	_fit_sound()
 	comments.compact = narrow
 	_summary.add_theme_constant_override("separation", roundi(4.0 * pt))
 	_more.add_theme_font_size_override("font_size", roundi(15.0 * pt))
@@ -474,6 +529,71 @@ func _lay_top(narrow: bool) -> void:
 	_more.add_theme_color_override("font_hover_color", Color(1, 1, 1, 1))
 	_more.custom_minimum_size = Vector2(TARGET * pt, TARGET * pt)
 	_fold_note()
+
+
+## The speaker a fingertip each way, its face the quiet one, its icon on or
+## off; Close's pad as wide, so the title stays in the middle.
+func _fit_sound() -> void:
+	var pt: float = _pt
+	var right: HBoxContainer = _sound.get_parent()
+	right.add_theme_constant_override("separation", roundi(6.0 * pt))
+	_face(_sound, false)
+	_sound.custom_minimum_size = Vector2(TARGET * pt, TARGET * pt)
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var face: StyleBoxFlat = _sound.get_theme_stylebox(state)
+		face.content_margin_left = 10.0 * pt
+		face.content_margin_right = 10.0 * pt
+	# Pressed is on; the face stays the quiet one either way, the icon says it.
+	_sound.add_theme_stylebox_override("hover_pressed", _sound.get_theme_stylebox("hover"))
+	_sound.add_theme_stylebox_override("pressed", _sound.get_theme_stylebox("normal"))
+	_sound_icon()
+	_close_pad.custom_minimum_size.x = (TARGET + 6.0) * pt if _sound.visible else 0.0
+
+
+func _sound_icon() -> void:
+	var on: bool = _sound.button_pressed
+	_sound.icon = Icons.icon_for(SOUND_ICON if on else SOUND_OFF_ICON, 20.0 * _pt, Icons.density(self))
+	_sound.tooltip_text = "Steps read aloud: on" if on else "Steps read aloud: off"
+	_sound.accessibility_name = _sound.tooltip_text
+
+
+## The voice on or off, by the speaker or a check: kept on this device; off,
+## what was being said stops at once.
+func choose_sound(on: bool) -> void:
+	if _sound.button_pressed != on:
+		_sound.set_pressed_no_signal(on)
+	BuildVoice.keep(on)
+	_sound_icon()
+	if not on:
+		BuildVoice.hush()
+		spoken = ""
+
+
+## Whether steps are read aloud now: the speaker on, and a voice here.
+func voice_on() -> bool:
+	return _sound.visible and _sound.button_pressed
+
+
+## [param at] said aloud as the page turns to it: called by main.gd as a
+## page is asked for, before the view is laid out for it, so the words start
+## with the turn and not after it. A page shown again as it was (its party's
+## board come in, the way of building chosen again) is not said again.
+func speak_page(at: int, caption: String, note: String, lots: Array[Dictionary],
+		at_part: int = 0) -> void:
+	var key := Vector2i(at, at_part)
+	if key == _said_for:
+		return
+	_said_for = key
+	if not voice_on():
+		return
+	var words: String = BuildVoice.words_for(at, caption, note, lots, at_part)
+	if words.is_empty():
+		BuildVoice.hush()
+		spoken = ""
+		return
+	BuildVoice.say(words, at)
+	spoken = words
+	spoken_at = Time.get_ticks_msec()
 
 
 ## The step's note, folded again when it says something new.
@@ -637,7 +757,12 @@ func show_page(at: int, of: int, caption: String, note: String, lots: Array[Dict
 	_told.text = _telling(at, lots)
 	_told.visible = not _told.text.is_empty()
 	comments.set_step(at)
+	# A page, or a part of one, turned to starts with nothing ticked off.
+	if Vector2i(at, part) != _ticks_for:
+		_ticked.clear()
+		_ticks_for = Vector2i(at, part)
 	_lay_strip()
+	_relight()
 	_shown_at = Time.get_ticks_msec()
 	_pictures_ms = -1
 	set_process(true)
@@ -701,6 +826,8 @@ func _lay_strip() -> void:
 		_strip.remove_child(child)
 		child.queue_free()
 	_tiles.clear()
+	_frames.clear()
+	_tap_from.clear()
 	_laid_ready = 0
 	# The model's lot pictures asked for as Build it opens, on its cover, so
 	# they are here by step 1 (taken at once where the page fetched them for
@@ -715,7 +842,7 @@ func _lay_strip() -> void:
 		cell.tooltip_text = "%d × %s, %s" % [int(lot["count"]), lot["name"], lot["colour_name"]]
 		cell.add_theme_constant_override("separation", 0)
 		var tile := ThumbTile.new(str(lot["part"]), int(lot["colour"]))
-		tile.custom_minimum_size = Vector2.ONE * (PART_PICTURE if part > 0 else PICTURE) * _pt
+		var side: Vector2 = Vector2.ONE * (PART_PICTURE if part > 0 else PICTURE) * _pt
 		var ready: Texture2D = thumbnails.peek(tile.part_id, tile.color_code) \
 			if thumbnails != null else null
 		if ready != null:
@@ -723,7 +850,27 @@ func _lay_strip() -> void:
 			_laid_ready += 1
 		else:
 			ThumbTile.sketch_for(tile, thumbnails)
-		cell.add_child(tile)
+		# The picture in a frame of its own: a tap on it ticks the part off
+		# (a tick over it, the picture faded), and the next part still to
+		# find has a blue ring round it, as its place in the view has.
+		var frame := Control.new()
+		frame.name = "Lot%d" % _frames.size()
+		frame.custom_minimum_size = side
+		frame.mouse_filter = Control.MOUSE_FILTER_PASS
+		frame.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		frame.accessibility_name = cell.tooltip_text
+		tile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		frame.add_child(tile)
+		var tick := Control.new()
+		tick.name = "Tick"
+		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tick.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tick.draw.connect(_draw_tick.bind(tick, frame))
+		frame.add_child(tick)
+		frame.draw.connect(_draw_ring.bind(frame))
+		frame.gui_input.connect(_tapped_lot.bind(frame))
+		cell.add_child(frame)
+		_frames.append(frame)
 		var count: Label = _count_words() if part > 0 else Label.new()
 		if part == 0:
 			count.text = "%dx" % int(lot["count"])
@@ -733,8 +880,117 @@ func _lay_strip() -> void:
 		cell.add_child(count)
 		_strip.add_child(cell)
 		_tiles.append(tile)
+	_mark_lots()
 	if thumbnails != null:
 		_watch_after_this_frame()
+
+
+# -- Build along: parts ticked off, the next one lit (buildalong) -------------
+
+
+static func _lot_key(lot: Dictionary) -> String:
+	return "%s:%d" % [lot["part"], int(lot["colour"])]
+
+
+## The page's lot still to find first, by its place on the card, or -1 once
+## all are ticked off.
+func lit_lot() -> int:
+	for n: int in _lots.size():
+		if not _ticked.has(_lot_key(_lots[n])):
+			return n
+	return -1
+
+
+## The lot at [param index] on the card ticked off, or back on, as a tap on
+## its picture does: the next still to find is lit.
+func tick(index: int) -> void:
+	if index < 0 or index >= _lots.size():
+		return
+	var key: String = _lot_key(_lots[index])
+	if _ticked.has(key):
+		_ticked.erase(key)
+	else:
+		_ticked[key] = true
+	_mark_lots()
+	_relight()
+
+
+## The pictures drawn again for what is ticked and what is lit.
+func _mark_lots() -> void:
+	var lit: int = lit_lot()
+	for n: int in _frames.size():
+		var frame: Control = _frames[n]
+		if not is_instance_valid(frame) or n >= _lots.size():
+			continue
+		var done: bool = _ticked.has(_lot_key(_lots[n]))
+		(frame.get_child(0) as Control).modulate.a = 0.38 if done else 1.0
+		frame.set_meta("lit", n == lit and part == 0)
+		frame.set_meta("ticked", done)
+		frame.queue_redraw()
+		(frame.get_child(1) as Control).queue_redraw()
+
+
+## The view told which part to light: the first not ticked off, the step
+## whole; none a part at a time (it is alone in its colours already), or once
+## all are found.
+func _relight() -> void:
+	var lit: int = lit_lot()
+	var bricks: Dictionary = {}
+	if lit >= 0 and part == 0 and pages != null and page > 0:
+		bricks = pages.bricks_of(page, str(_lots[lit]["part"]), int(_lots[lit]["colour"]))
+	light_wanted.emit(bricks)
+
+
+func _draw_ring(frame: Control) -> void:
+	if not bool(frame.get_meta("lit", false)):
+		return
+	var ring := StyleBoxFlat.new()
+	ring.draw_center = false
+	ring.border_color = LIT
+	ring.set_border_width_all(maxi(2, roundi(3.0 * _pt)))
+	ring.set_corner_radius_all(roundi(8.0 * _pt))
+	var out: float = 4.0 * _pt
+	frame.draw_style_box(ring, Rect2(Vector2(-out, -out), frame.size + Vector2(out, out) * 2.0))
+
+
+## A green tick in the picture's corner, over it.
+func _draw_tick(tick: Control, frame: Control) -> void:
+	if not bool(frame.get_meta("ticked", false)):
+		return
+	var r: float = 11.0 * _pt
+	var at := Vector2(tick.size.x - r * 0.9, r * 0.9)
+	tick.draw_circle(at, r, TICKED)
+	var w: float = maxf(2.0, 2.6 * _pt)
+	tick.draw_polyline(PackedVector2Array([at + Vector2(-0.45, 0.02) * r, at + Vector2(-0.12, 0.36) * r,
+		at + Vector2(0.48, -0.34) * r]), Color.WHITE, w, true)
+
+
+## A tap on a part's picture, a finger's or the mouse's: ticked off, or back.
+## A finger's own events only, as a swipe's (the click emulated from it is
+## the same finger again), and one that moves is the bar's swipe.
+func _tapped_lot(event: InputEvent, frame: Control) -> void:
+	var down: bool
+	var at: Vector2
+	if event is InputEventScreenTouch:
+		down = (event as InputEventScreenTouch).pressed
+		at = (event as InputEventScreenTouch).position
+	elif event is InputEventMouseButton:
+		var button: InputEventMouseButton = event
+		if button.device == InputEvent.DEVICE_ID_EMULATION or button.button_index != MOUSE_BUTTON_LEFT:
+			return
+		down = button.pressed
+		at = button.position
+	else:
+		return
+	if down:
+		_tap_from[frame] = at
+		return
+	if not _tap_from.has(frame):
+		return
+	var from: Vector2 = _tap_from[frame]
+	_tap_from.erase(frame)
+	if at.distance_to(from) <= TAP * _pt:
+		tick(_frames.find(frame))
 
 
 ## "3 of 8 in this step", under the part's picture on the card.
@@ -977,11 +1233,22 @@ func _read_answer(guesses: Array, seen: Dictionary, pick: int) -> void:
 
 func open() -> void:
 	HudFront.show_panel(self)
+	# The speaker only where there is a voice to turn on, as it was left.
+	_sound.visible = BuildVoice.can_speak()
+	_sound.set_pressed_no_signal(BuildVoice.recall())
+	_said_for = Vector2i(-1, -1)
+	_ticks_for = Vector2i(-1, -1)
 	_fit()
 
 
 func close() -> void:
 	visible = false
+	# Nothing said on after the step player is put away, nor lit.
+	BuildVoice.hush()
+	spoken = ""
+	_said_for = Vector2i(-1, -1)
+	_ticked.clear()
+	light_wanted.emit({})
 	comments.close()
 	_card.hide_card()
 	# Put away with its photo and words kept: Build it again, or the viewer's
@@ -1098,6 +1365,11 @@ func controls_by_name() -> Dictionary:
 		"build_parts": _callout, "build_top": _top, "build_bottom": _bottom,
 		"build_progress": _progress, "build_one_part": _one_part, "build_whole_step": _whole_step,
 		"build_where": _where}
+	if _sound.is_visible_in_tree():
+		named["build_sound"] = _sound
+	for n: int in _frames.size():
+		if is_instance_valid(_frames[n]):
+			named["build_lot_%d" % n] = _frames[n]
 	if _more.is_visible_in_tree():
 		named["build_more"] = _more
 	named.merge(_card.controls_by_name())
@@ -1146,8 +1418,23 @@ func page_state() -> Dictionary:
 		"comment_step": comments.step, "party": _party_page_state(),
 		"partstep": _card.card_state().merged({"photo_ms": photo_ms, "home": _home,
 			"button": _where.text, "read_us": read_us, "index_us": index_us, "telling": _terms != null and _terms.visible}),
-		"ending": ending, "make": make.card_state()}.merged(
-			comments.page_state())
+		"ending": ending, "make": make.card_state(),
+		"along": along_state()}.merged(comments.page_state())
+
+
+## Build along as a check reads it: the voice (offered, on, the last words
+## and when), the card's lots each with whether it is ticked off, and which
+## is lit.
+func along_state() -> Dictionary:
+	var ticks: Array = []
+	for lot: Dictionary in _lots:
+		ticks.append({"part": str(lot["part"]), "colour": int(lot["colour"]),
+			"count": int(lot["count"]), "ticked": _ticked.has(_lot_key(lot))})
+	var lit: int = lit_lot() if part == 0 else -1
+	return {"sound_offered": _sound.visible, "sound": voice_on(), "spoken": spoken,
+		"spoken_at": spoken_at, "said_for": [_said_for.x, _said_for.y], "ticks": ticks,
+		"lit": lit, "lit_part": str(_lots[lit]["part"]) if lit >= 0 else "",
+		"lit_colour": int(_lots[lit]["colour"]) if lit >= 0 else -1}
 
 
 # -- A build party's page (APP_UX5 buildparty, 2026-11-06) --------------------

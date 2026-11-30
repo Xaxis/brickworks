@@ -18631,3 +18631,29 @@ msgstr "no hay sitio en esa dirección: %1$s de %2$s volvería donde va %3$s de 
 # Build together: a part refused where a section out goes back to.
 msgid "no room: where a section out goes back to"
 msgstr "no hay sitio: ahí vuelve una sección que está fuera"
+
+# Build it reads each step aloud (buildalong): the speaker's words, and a
+# step's notes as they are said and shown.
+msgid "Read each step aloud"
+msgstr "Leer cada paso en voz alta"
+
+msgid "Steps read aloud: on"
+msgstr "Leer los pasos: activado"
+
+msgid "Steps read aloud: off"
+msgstr "Leer los pasos: desactivado"
+
+msgid "Put it on"
+msgstr "Ponlo"
+
+msgid "Build this on the side"
+msgstr "Construye esto aparte"
+
+msgid "Build these %d on the side"
+msgstr "Construye estos %d aparte"
+
+msgid "hold this one in place"
+msgstr "sujeta esta pieza en su sitio"
+
+msgid "No new parts"
+msgstr "Ninguna pieza nueva"

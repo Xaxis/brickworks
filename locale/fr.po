@@ -18631,3 +18631,29 @@ msgstr "pas de place de ce côté : %1$s de %2$s reviendrait là où va %3$s de 
 # Build together: a part refused where a section out goes back to.
 msgid "no room: where a section out goes back to"
 msgstr "pas de place : une section sortie revient là"
+
+# Build it reads each step aloud (buildalong): the speaker's words, and a
+# step's notes as they are said and shown.
+msgid "Read each step aloud"
+msgstr "Lire chaque étape à voix haute"
+
+msgid "Steps read aloud: on"
+msgstr "Lecture des étapes : activée"
+
+msgid "Steps read aloud: off"
+msgstr "Lecture des étapes : désactivée"
+
+msgid "Put it on"
+msgstr "Pose-le"
+
+msgid "Build this on the side"
+msgstr "Construis ceci à côté"
+
+msgid "Build these %d on the side"
+msgstr "Construis ces %d à côté"
+
+msgid "hold this one in place"
+msgstr "tiens cette pièce en place"
+
+msgid "No new parts"
+msgstr "Aucune nouvelle pièce"

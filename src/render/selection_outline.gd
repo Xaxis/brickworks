@@ -64,6 +64,10 @@ const SELECTED_WIDTH := 2.5
 ## so it never reads as picked.
 const HOVER := Color(0.6, 0.85, 1.0, 0.85)
 const HOVER_WIDTH := 1.75
+## The next part to find in Build it (buildalong): one strong blue, over the
+## step's yellow, as its picture's ring on the card is.
+const LIT := Color(0.12, 0.56, 1.0)
+const LIT_WIDTH := 4.0
 ## The furthest a line reaches, in pixels: the shaders' loops are this long
 ## at most.
 const MOST_REACH := 12
