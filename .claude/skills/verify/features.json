@@ -738,6 +738,14 @@
       "tests": []
     },
     {
+      "id": "cli:appwalk3 probe",
+      "kind": "cli",
+      "entry": "src/dev/appwalk3_probe.gd",
+      "reach": "tools/probe.sh appwalk3_probe -- --headless-ok [--case=roof,tabs]; PROBE_SIZE=390x844 tools/probe.sh appwalk3_probe -- --pictures=DIR   (appwalk3's first-timer walk at its cause: \"roof\" typed in the parts search and in Simple's every slope answers with the plain slopes LEGO calls roof tiles (PartSearch NICKNAMES, ROOF_TILES), not the Roof 6 x 8 x 9 Half Pyramid, and \"roof 6 x 8 x 9\" still finds it; in Simple a part chosen on one tab's row is let go of when another tab is shown (SimpleLayer._on_group), so a tap on a brick picks it and puts nothing down, while a choice on the tab still shown is kept)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:arrival check",
       "kind": "cli",
       "entry": "tools/web/arrival_check.mjs",
@@ -1276,6 +1284,14 @@
       "entry": "src/dev/challenge_rules_probe.gd",
       "reach": "tools/probe.sh challenge_rules_probe --fixtures=DIR   (the port against challenge_check on the same 30 stored files x 3 rules, 90 of 90; writes DIR/studio, the texts and findings the studio would publish, for challenge_rules_check --studio)",
       "area": "account",
+      "tests": []
+    },
+    {
+      "id": "cli:challengefit probe",
+      "kind": "cli",
+      "entry": "src/dev/challengefit_probe.gd",
+      "reach": "tools/probe.sh challengefit_probe -- --tablet   (windowed, 768x1024 by its header, by finger; the challenge's line beside every panel a tablet opens in en/de/fr/es, four ways: every chip control on the screen, in the model's room, 44 points where a finger lands; PROBE_SIZE=820x1180 --tablet, 390x844, 1280x800 -- --desktop; --langs=en,de; --pictures=DIR)",
+      "area": "building",
       "tests": []
     },
     {
@@ -3825,6 +3841,14 @@
       "tests": []
     },
     {
+      "id": "cli:showcase gate",
+      "kind": "cli",
+      "entry": "tools/web/showcase_gate.mjs",
+      "reach": "python3 tools/minitest.py tests/test_showcase_gate.py; python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind WORDS --trials 6; node tools/web/owner_publish.mjs --handle=NAME --unlist=ID | --list=ID [--ungated]   (.env sourced)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:sign a machine in",
       "kind": "cli",
       "entry": "src/dev/sign_in.gd",
@@ -4483,7 +4507,9 @@
       "entry": "tools/showcase.py",
       "reach": "python3 tools/showcase.py run --dry-run   (the gates and the next brief; run designs one in a heavy slot and keeps it as a draft; drafts, publish RUN; the timer: tools/install_showcase_timer.sh, left off)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_showcase_gate.py"
+      ]
     },
     {
       "id": "cli:theme browser flow",
@@ -6042,7 +6068,9 @@
       "entry": "src/assembly/bodies.gd",
       "reach": "godot --headless --path . --script src/dev/grab_probe.gd -- --survey vendor/omr/files/4096-1_Crane.mpd",
       "area": "building",
-      "tests": []
+      "tests": [
+        "tests/test_showcase_gate.py"
+      ]
     },
     {
       "id": "lib:round joints",
@@ -6920,7 +6948,7 @@
       "id": "ui:a phone's chrome gives the model the screen",
       "kind": "ui",
       "entry": "src/main.gd",
-      "reach": "on a phone or a tablet: the notices over the model are one row of chips said whole (one line, else two, else one 'N notices' chip that opens them; Main._lay_chips, Phone.fold_words), the strip 48 points or less; More's first rows begin Save, Find a command, Open recent (PhoneShell.QUICK, _show_recent); 'Show everything \u00b7 N hidden' over the model while parts are hidden, a tap shows them and puts an open sheet away (PhoneShell._show_all)  (tools/probe.sh phonechrome_probe)",
+      "reach": "on a phone or a tablet: the notices over the model are one row of chips said whole (one line, else two, else one 'N notices' chip that opens them, each on up to three; Main._lay_chips, _fit_chip, Phone.fold_words), laid out to the strip's own width, which the row never widens (Main._chips_room, ChipsRoom), so beside a tablet's model tree or properties drawer too; a challenge name of one word wider than the room cut, its days left never (ChallengeLine._cut_name); the strip 48 points or less; More's first rows begin Save, Find a command, Open recent (PhoneShell.QUICK, _show_recent); 'Show everything \u00b7 N hidden' over the model while parts are hidden, a tap shows them and puts an open sheet away (PhoneShell._show_all)  (tools/probe.sh phonechrome_probe; PROBE_SIZE=768x1024 tools/probe.sh challengefit_probe -- --tablet)",
       "area": "building",
       "tests": []
     },
@@ -7582,7 +7610,8 @@
         "tests/test_docs_site.py",
         "tests/test_assistant_pages.py",
         "tests/test_release.py",
-        "tests/test_release_train.py"
+        "tests/test_release_train.py",
+        "tests/test_showcase_gate.py"
       ]
     },
     {
