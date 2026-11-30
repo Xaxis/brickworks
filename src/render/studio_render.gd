@@ -3809,20 +3809,37 @@ static func _floor_colour(image: Image, level: float) -> Color:
 
 
 ## The colour of the light on the model in a metering picture that drew it
-## as a grey card (photoreal45, _meter_card): all of the model's pixels'
-## light summed in linear light, so each face counts by the light it sends
-## the camera, as a camera's custom balance reads its card, the luminance
-## brought to 1. White when the model is not in the picture.
+## as a grey card (photoreal45, _meter_card), the luminance brought to 1:
+## each of the model's pixels' colour in linear light over its own
+## luminance, averaged, so every face the camera sees counts by its size in
+## the picture, as a card held facing the camera reads the light falling on
+## the subject's camera side. Summing their light instead let the faces a
+## key from behind lights outweigh those the warm table and room light,
+## which are most of what the camera sees (docs/RENDERING.md 5au). Pixels
+## darker than a twentieth of the model's mean are left out: at the
+## metering's samples their colour is mostly grain. White when the model is
+## not in the picture.
 static func _model_colour(image: Image) -> Color:
 	var sum := Vector3.ZERO
 	if image == null:
 		return Color(1, 1, 1)
+	var seen: Array[Vector3] = []
+	var mean: float = 0.0
 	for y: int in range(0, image.get_height(), 2):
 		for x: int in range(0, image.get_width(), 2):
 			var c: Color = image.get_pixel(x, y)
 			if c.a >= 0.5:
 				var lin: Color = Color(c.r, c.g, c.b).srgb_to_linear()
-				sum += Vector3(lin.r, lin.g, lin.b)
+				var v := Vector3(lin.r, lin.g, lin.b)
+				seen.append(v)
+				mean += 0.2126 * v.x + 0.7152 * v.y + 0.0722 * v.z
+	if seen.is_empty():
+		return Color(1, 1, 1)
+	mean /= float(seen.size())
+	for v: Vector3 in seen:
+		var own: float = 0.2126 * v.x + 0.7152 * v.y + 0.0722 * v.z
+		if own > 0.05 * mean:
+			sum += v / own
 	var lum: float = 0.2126 * sum.x + 0.7152 * sum.y + 0.0722 * sum.z
 	if lum <= 0.0:
 		return Color(1, 1, 1)
