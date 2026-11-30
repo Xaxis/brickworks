@@ -191,7 +191,11 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   laid the same pair until all 96 rounds ran out), the plates and
   then the slopes about each joint laid again as plates crossing it, and
   last a plate across a colour's edge laying the fewest studs in the other
-  colour (`_pair_across` with colours) (`rejoin`, each way kept only if it
+  colour (`_pair_across` with colours), and after that (since the
+  thirty-second round) a piece that meets the rest only beside a plain
+  brick at a plate's height: the brick (and its mirror) laid again as three
+  plates of its colour and a plate across into those plates only
+  (`_unbrick_across`; the milk truck's mirrors, the figure's arms) (`rejoin`, each way kept only if it
   leaves fewer pieces; the parts it may lay again mapped once a round; the
   pieces counted in packed arrays, in the same order); the columns of
   thin cells laid plain (`plain_at`: no slope, wedge or top tile); and every
