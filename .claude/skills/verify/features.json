@@ -1063,6 +1063,14 @@
       ]
     },
     {
+      "id": "cli:buildalong browser flow",
+      "kind": "cli",
+      "entry": "tools/web/buildalong_flow.mjs",
+      "reach": "python3 tools/web/serve.py build/web 13281 --parts assets/generated/parts --share Bu1ld3462a=vendor/omr/files/346-2.mpd ... (the five sets), then node tools/web/buildalong_flow.mjs --url=http://127.0.0.1:13281 --out=DIR   (WebKit 390 by a finger with a real voice, Chromium 1280 by the mouse: words asked within 300 ms of the lift, ticks, lit part, speaker off kept and silent, German)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:buildalong probe",
       "kind": "cli",
       "entry": "src/dev/buildalong_probe.gd",

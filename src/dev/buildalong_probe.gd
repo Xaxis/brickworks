@@ -148,12 +148,14 @@ func _one_set(set_id: String, text: String, languages: bool) -> void:
 		"4. a tap on the model turns to step 2 (page %d)" % int(main.call("build_state")["page"]))
 	_check_words(said, 2, pages, pages.lots(2), "   step 2")
 	_check_ticks(mode, pages.lots(2), "   step 2, afresh")
+	await _check_lit(main, mode, world, pages, 2, 0, "   step 2")
+	await _shot("%s_step2" % set_id)
 	heard = BuildVoice.heard.size()
-	await _drag(view.get_center() - Vector2(view.size.x * 0.2, 0), view.get_center() + Vector2(view.size.x * 0.2, 0))
+	await _drag(view.get_center() - Vector2(view.size.x * 0.08, 0), view.get_center() + Vector2(view.size.x * 0.08, 0))
 	_ok(int(main.call("build_state")["page"]) == 2 and BuildVoice.heard.size() == heard,
 		"   a drag across the model turns it: still step %d, nothing said" % int(main.call("build_state")["page"]))
-	await _check_lit(main, mode, world, pages, 2, 0, "   step 2, turned")
-	await _shot("%s_step2" % set_id)
+	await _check_lit(main, mode, world, pages, 2, 0, "   step 2, turned", true)
+	await _shot("%s_turned" % set_id)
 
 	# 5. The speaker off, then on.
 	await _tap(mode.controls_by_name()["build_sound"])
@@ -220,9 +222,11 @@ func _check_ticks(mode: BuildMode, lots: Array[Dictionary], what: String) -> voi
 
 
 ## [param want] lit (-1: none): on the card, and the blue line in the view
-## round where that lot goes on, as the world draws it.
+## round where that lot goes on, as the world draws it. [param turned]: the
+## view turned by hand, which may take the part out of sight; its line is
+## counted only while its middle is in the view.
 func _check_lit(main: Node, mode: BuildMode, world: BrickWorld, pages: BuildSteps, page: int, want: int,
-		what: String) -> void:
+		what: String, turned: bool = false) -> void:
 	await _frames(4)
 	await RenderingServer.frame_post_draw
 	var along: Dictionary = mode.along_state()
@@ -240,7 +244,13 @@ func _check_lit(main: Node, mode: BuildMode, world: BrickWorld, pages: BuildStep
 	var box: AABB = world.drawn_as(bricks)[2]
 	var got: AABB = outline.get("_bounds")
 	var ring: bool = bool((mode.controls_by_name()["build_lot_%d" % want] as Control).get_meta("lit", false))
-	_ok(int(along["lit"]) == want and ring and outline.visible and blue >= 40
+	var camera: Camera3D = root.get_camera_3d()
+	var middle: Vector3 = box.get_center()
+	var seen: bool = camera != null and not camera.is_position_behind(middle) \
+		and mode.free_rect().has_point(camera.unproject_position(middle))
+	if turned and not seen:
+		print("  --    %s: the turn took the part out of sight; its line not counted" % what)
+	_ok(int(along["lit"]) == want and ring and outline.visible and (blue >= 40 or (turned and not seen))
 			and not bricks.is_empty() and got.position.distance_to(box.position) < 0.5
 			and got.size.distance_to(box.size) < 0.5,
 		"%s: lot %d lit (%s), its ring on the card %s, the blue line round its %d part%s: %d blue pixels" % [
