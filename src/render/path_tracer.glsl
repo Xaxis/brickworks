@@ -281,8 +281,12 @@ const int FINISH_GLOW = 7;
 const int FINISH_FLUORESCENT = 8;
 const int FINISH_RUBBER = 9;
 const int FINISH_FABRIC = 10;
-// Rubber's satin face (photoreal49, surface_of).
-const float RUBBER_ROUGHNESS = 0.32;
+// Rubber's satin face (photoreal49, surface_of). At 0.32 (a = 0.10) under one
+// hard light a tread block's sheen was the lit floor's small bright pool
+// found by chance, a few samples in a pixel's 256, and the tyre came out
+// grainy and blotched (photoreal50: leather set 6532). At 0.2 (a = 0.04) the
+// pool is seen as a reflection, the same in every sample of a pixel.
+const float RUBBER_ROUGHNESS = 0.2;
 const int LAMP_BULB = 0;
 const int LAMP_SPOT = 1;
 const int LAMP_SUN = 2;
