@@ -200,8 +200,6 @@ func _panel_shown(held: Variant) -> void:
 ## dialog is, placed where it is.
 func size_panel(panel: Control) -> void:
 	panel.add_to_group(SIZED)
-	if _sized_at <= 0.0:
-		_sized_at = Phone.per_point(get_viewport())
 	size_tree(panel)
 
 
@@ -482,6 +480,9 @@ func typing_dialog() -> Node:
 ## sizing it again (a turn, a list filled afresh) starts from the desktop's.
 func size_tree(root: Node) -> void:
 	var k: float = Phone.per_point(get_viewport())
+	# What was sized, a panel or a dialog, at these points (_sized_again).
+	if _sized_at <= 0.0:
+		_sized_at = k
 	var widest: float = room().size.x - 2.0 * k * GUTTER
 	var walk: Array[Node] = [root]
 	while not walk.is_empty():
@@ -646,13 +647,19 @@ func _size_window(window: Window) -> void:
 				menu.add_theme_font_size_override("font_size", size)
 		var row: float = font.get_height(size) if font != null else 0.0
 		menu.add_theme_constant_override("v_separation", maxi(4, ceili(least - row) + 1))
-	elif not window.borderless and not was.has(&"title"):
-		was[&"title"] = true
+	elif not window.borderless:
+		# The desktop's close icons, kept the first time: sized again for a
+		# turned phone's points from them, not from the square made of them
+		# for the last (_sized_again).
+		if not was.has(&"title"):
+			was[&"title"] = {&"close": window.get_theme_icon(&"close"),
+				&"close_pressed": window.get_theme_icon(&"close_pressed")}
+		var desktop_icons: Dictionary = was[&"title"]
 		window.add_theme_constant_override("title_height", least)
 		# The close button's square, the × in its middle as big as the
 		# title's words.
 		for icon: StringName in [&"close", &"close_pressed"]:
-			window.add_theme_icon_override(icon, _square(window.get_theme_icon(icon), least,
+			window.add_theme_icon_override(icon, _square(desktop_icons[icon], least,
 				ceili(k * 16.0)))
 		window.add_theme_constant_override("close_h_offset", least)
 		window.add_theme_constant_override("close_v_offset", least)
