@@ -6428,6 +6428,7 @@ class Plan extends RefCounted:
 		made.append_array(round_made)
 		made.append_array(anchors)
 		_plan_ledges(covered)
+		var ledged: Array = []
 		for j: int in tall:
 			if stop.is_valid() and bool(stop.call()):
 				break
@@ -6519,7 +6520,7 @@ class Plan extends RefCounted:
 						else plates.has(cell))
 				if not free:
 					continue
-				made.append(one)
+				ledged.append(one)
 				for cell: Vector2i in one["_cells"]:
 					under.erase(cell)
 					plates.erase(cell)
@@ -6546,6 +6547,9 @@ class Plan extends RefCounted:
 				covered[Vector3i((key as Vector2i).x, j, (key as Vector2i).y)] = true
 			for key: Variant in under:
 				covered[Vector3i((key as Vector2i).x, j, (key as Vector2i).y)] = true
+		# After the rest, so every other part keeps its place in the list, and
+		# the stitch and the check meet them in the order they would without.
+		made.append_array(ledged)
 		return made
 
 	## The ledges a plate thick under a turned side, each held as a set holds
@@ -6652,8 +6656,42 @@ class Plan extends RefCounted:
 				return {}
 		if colour < 0 or not _made(Shapes.LEDGE_PART, colour):
 			return {}
+		# Nor where it leaves plates of the core beside it alone, held by
+		# nothing: a plate the core laid across the ledge's cells and one more
+		# held that one too, and alone it was taken out. Spot's flank (x 8,
+		# plate 111): a 1 x 3 under an anchor gave two cells to the ledge and
+		# the third, with its tile, came away.
+		for cell: Vector2i in cells:
+			for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if not _held_beside(cell + step, j, cells, free):
+					return {}
 		return {"part": Shapes.LEDGE_PART, "color": colour, "x": corner.x, "y": j, "z": corner.y,
 			"rot": rot, "_cells": cells, "_h": 1, "_studs": studded, "_base": cells, "_ledge": true}
+
+	## Whether the core's plates at plate [param j] reached from [param from]
+	## without crossing [param cells] (a ledge's) are held once the ledge
+	## takes those: by the core under one of them, or a part the core lays
+	## studs up over one, or by running on past a few cells (then counted
+	## held, as the core goes on). True where [param from] is no plate the core
+	## lays (out of the model, taken, or another ledge's).
+	func _held_beside(from: Vector2i, j: int, cells: Array[Vector2i], free: Callable) -> bool:
+		var open: Array[Vector2i] = [from]
+		var seen: Dictionary = {}
+		while not open.is_empty():
+			var cell: Vector2i = open.pop_back()
+			if seen.has(cell) or cells.has(cell) or at(cell, j) < 0 \
+					or not bool(free.call(Vector3i(cell.x, j, cell.y))):
+				continue
+			seen[cell] = true
+			if seen.size() > 6:
+				return true
+			if j > 0 and at(cell, j - 1) >= 0 and not shelled.has(Vector3i(cell.x, j - 1, cell.y)):
+				return true
+			if body(cell, j + 1) and not shelled.has(Vector3i(cell.x, j + 1, cell.y)):
+				return true
+			for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				open.append(cell + step)
+		return seen.is_empty()
 
 	## [constant Shapes.LEDGE_PART]'s studs at each quarter turn, the cells
 	## from its corner they stand on, read off its mesh as a side-stud brick's
