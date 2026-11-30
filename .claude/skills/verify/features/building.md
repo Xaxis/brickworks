@@ -4420,7 +4420,8 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   refused, from the tray or a swap ("It would go into the plate there",
   `_into_plate`; last_drop why "into the plate"); a drop that puts nothing
   down always says why (aimed over a button, the model still opening, a
-  tapped ghost taken down because the model changed under it); and the
+  tapped ghost taken down because the model changed under it, aimed at
+  nothing: `tools/probe.sh walk4_simple_probe -- --headless-ok`); and the
   below-the-floor line is in plates and bricks, never LDU (`Main.below_words`,
   floor_gears_probe); and one reset of the moment
   (`reset`: the tray's choice, a ghost, a move, fingers, a half-made
