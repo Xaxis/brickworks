@@ -7318,7 +7318,7 @@ class Plan extends RefCounted:
 		var twin: int = _mirror_part(made[hit]) if not axis.is_empty() else -1
 		if twin >= 0 and twin != hit and main.has(twin):
 			unbricked.append(twin)
-		var with_plates: Dictionary = main.duplicate()
+		var plated: Dictionary = {}    ## Vector3i plate -> index, the brick's plates only (_plain_cells)
 		for m: int in unbricked:
 			var brick: Dictionary = made[m]
 			var cells: Dictionary = {}
@@ -7336,11 +7336,17 @@ class Plan extends RefCounted:
 			# Every stud of it, three times over, or it stays the brick.
 			if laid != 3 * cells.size():
 				return false
-			made[m] = plates[0]
-			for plate: Dictionary in plates.slice(1):
-				with_plates[made.size()] = true
-				made.append(plate)
-		return _pair_across(piece, with_plates) or _pair_across(piece, with_plates, {}, true)
+			for k: int in plates.size():
+				var at_: int = m if k == 0 else made.size()
+				if k == 0:
+					made[m] = plates[0]
+				else:
+					made.append(plates[k])
+				for cell: Vector2i in plates[k]["_cells"]:
+					plated[Vector3i(cell.x, roundi(float(plates[k]["y"])), cell.y)] = at_
+		# Across into those plates only: a pair elsewhere would keep the brick
+		# laid as plates for nothing.
+		return _pair_across(piece, main, plated) or _pair_across(piece, main, plated, true)
 
 	## The first of [param ways] that leaves fewer pieces than [param before]
 	## (or as many and the largest bigger), kept; [member made] as it was when
