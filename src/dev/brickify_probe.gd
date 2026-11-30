@@ -447,21 +447,24 @@ func _ledge() -> void:
 			and studs.has(Vector2i(1, 0)) and studs.has(Vector2i(1, 1)) and pieces.size() == 1)
 
 
-## A plate a turned side gives back over air, under a plate it keeps: not a
-## hole where a ledge holds it (Plan._unheld_back asks the ledge search the
-## core's lay makes), a hole as before where none fits. Round thirty-four:
-## the milk truck's grille bar was refused for five such plates of two
-## shells, and the lay laid a ledge under every one.
+## Plates a turned side gives back over air, under plates it keeps: open where
+## no ledge holds them, held where the core's lay will lay one (Plan._ledged
+## plans each run as _plan_ledges does). Round thirty-four: the milk truck's
+## grille bar was refused for five such plates of two shells, and the lay laid
+## ledges under four of them.
 func _ledge_given_back() -> void:
 	print("")
-	print("  a plate given back over air, under a turned side")
-	# As _ledge's "over air": four studs along x by two along z, nothing under
+	print("  plates given back over air, under a turned side")
+	# As _ledge's "over air": four studs along x by deep along z, nothing under
 	# x 0 below plate 2. A shell takes x 0 from plate 2 up and gives plate 2
 	# back. behind: the colour of the core's plate 2 beside it (x 1).
-	for behind: int in [15, 4]:
+	for asked: Array in [[2, 15, "two deep, the core behind one colour"], [3, 15, "three deep"],
+			[2, 4, "the core behind another colour"]]:
+		var deep: int = asked[0]
+		var behind: int = asked[1]
 		var columns: Dictionary = {}
 		for x: int in 4:
-			for z: int in 2:
+			for z: int in deep:
 				var column := PackedInt32Array()
 				column.resize(8)
 				column.fill(-1)
@@ -471,21 +474,33 @@ func _ledge_given_back() -> void:
 				columns[Vector2i(x, z)] = column
 		var plan := Shapes.Plan.new(columns, 8, true, _library)
 		var cells: Dictionary = {}
-		for z: int in 2:
+		var returned: Dictionary = {}
+		for z: int in deep:
+			returned[Vector3i(0, 2, z)] = true
 			for j: int in range(2, 8):
 				cells[Vector3i(0, j, z)] = true
 				plan.shelled[Vector3i(0, j, z)] = true
 				plan.taken[Vector3i(0, j, z)] = true
-		var returned: Dictionary = {Vector3i(0, 2, 0): true, Vector3i(0, 2, 1): true}
 		var unheld: Array = plan._unheld_back({"cells": cells}, returned)
-		var kept: bool = plan.shelled.size() == 12 and plan.taken.size() == 12 \
-			and plan.shelled.has(Vector3i(0, 2, 0)) and plan.taken.has(Vector3i(0, 2, 1))
-		if behind == 15:
-			_check("the core behind one colour: no plate counted open, a ledge holds both (%s), the plan as it was %s"
-				% [unheld, kept], unheld.is_empty() and kept)
-		else:
-			_check("the core behind another colour: both counted open as before (%s), the plan as it was %s"
-				% [unheld, kept], unheld.size() == 2 and kept)
+		var held: Dictionary = plan._ledged(returned, unheld)
+		var open: Array = unheld.filter(func(p: Vector3i) -> bool: return not held.has(p))
+		var kept: bool = plan.shelled.size() == 6 * deep and plan.taken.size() == 6 * deep \
+			and plan.shelled.has(Vector3i(0, 2, 0)) and plan.taken.has(Vector3i(0, 2, deep - 1))
+		# The lay with the plates given back: its ledges cover what was held.
+		for p: Variant in returned:
+			plan.shelled.erase(p)
+			plan.taken.erase(p)
+		plan.lay()
+		var laid: Array = []
+		for p: Variant in returned:
+			if plan._ledge_plates.has(p):
+				laid.append(p)
+		var same: bool = laid.size() == unheld.size() - open.size() and laid.all(func(p: Vector3i) -> bool:
+			return held.has(p))
+		var want: int = {2: 0, 3: 1}[deep] if behind == 15 else deep
+		_check("%s: %d of %d given back counted open (%s), the plan as it was %s, the lay's ledges over the rest %s"
+			% [asked[2], open.size(), unheld.size(), open, kept, same],
+			unheld.size() == deep and open.size() == want and kept and same)
 
 
 ## The core's top under a turned side, its front row over air: each tile

@@ -3913,6 +3913,7 @@ class Plan extends RefCounted:
 			var list: Array = groups[key]
 			var shell: Dictionary = {}
 			var left_open: Dictionary = {}
+			var ledged: Dictionary = {}
 			for _round: int in CUBE_ROUNDS:
 				shell = _cube_shell(facing, list)
 				if shell.is_empty():
@@ -3929,10 +3930,16 @@ class Plan extends RefCounted:
 					count[c] = was + Vector3i(1, 1 if covered.has(p) else 0,
 						1 if not covered.has(p) and not returned.has(p) else 0)
 				var seen_back: Dictionary = returned.duplicate()
-				for plate: Variant in _unheld_back(shell, returned):
-					seen_back.erase(plate)
+				var unheld: Array = _unheld_back(shell, returned)
+				# What a ledge will hold of those, and of the plates an earlier
+				# shell facing this way gave back and left open: this shell's
+				# given back can be what makes a ledge fit there.
+				ledged = _ledged(returned, unheld + (_open_kept.get(facing, {}) as Dictionary).keys())
+				for plate: Variant in unheld:
+					if not ledged.has(plate):
+						seen_back.erase(plate)
 				left_open = _open_plates(shell, shell.get("seen_at", covered), seen_back)
-				var holed: Dictionary = _holed_cubes(left_open, facing)
+				var holed: Dictionary = _holed_cubes(left_open, facing, ledged)
 				var kept: Array = []
 				for c: Vector3i in shell["cubes"]:
 					var n: Vector3i = count.get(c, Vector3i.ZERO)
@@ -3958,6 +3965,9 @@ class Plan extends RefCounted:
 				if not _open_kept.has(facing):
 					_open_kept[facing] = {}
 				(_open_kept[facing] as Dictionary).merge(left_open)
+				# Open no longer once this shell's given back lets a ledge hold them.
+				for plate: Variant in ledged:
+					(_open_kept[facing] as Dictionary).erase(plate)
 			else:
 				_why_not["unheld"] = int(_why_not.get("unheld", 0)) + list.size()
 				for c: Vector3i in list:
@@ -3981,10 +3991,16 @@ class Plan extends RefCounted:
 	## two open in one shell and three in the next a stud along and a plate
 	## down, each under the piece, and a hole of five (round thirty-three).
 	## Such a piece counts only its plates with air beside them the way the
-	## shell faces. Only this shell's cubes are refused for it.
-	func _holed_cubes(open: Dictionary, facing: Vector2i) -> Dictionary:
+	## shell faces. Only this shell's cubes are refused for it. A kept plate a
+	## ledge will hold now ([param ledged], _ledged) is open no longer: the
+	## milk truck's grille bar (round thirty-four).
+	func _holed_cubes(open: Dictionary, facing: Vector2i, ledged: Dictionary = {}) -> Dictionary:
 		var out: Dictionary = {}
 		var kept: Dictionary = _open_kept.get(facing, {})
+		if not ledged.is_empty() and not kept.is_empty():
+			kept = kept.duplicate()
+			for plate: Variant in ledged:
+				kept.erase(plate)
 		if open.is_empty() or open.size() < HOLE_PIECE and kept.is_empty():
 			return out
 		var seen: Dictionary = {}
@@ -4067,16 +4083,8 @@ class Plan extends RefCounted:
 	## back so as a 2 x 2 tile each and came out holes. Counted only so, not
 	## in the fifth of its plates a cube may leave (CUBE_HOLES): counted there
 	## too they changed the lay of twelve models of fourteen, and left
-	## Smithsonian-2 a joint past its load (round twenty-nine).
-	##
-	## But not where a ledge holds it: since round thirty the core lays such a
-	## plate in [constant Shapes.LEDGE_PART] where one fits (_plan_ledges),
-	## running back under the core, and the face is covered. Counted open, the
-	## milk truck's grille bar (plate 28) had three such plates of one shell
-	## and two of the next a stud along, a hole of five across the two shells
-	## (_open_kept) that refused the cube round the bar; both ledges were laid
-	## and nothing there was open (round thirty-four). Asked with this shell's
-	## given-back plates out of it, as the core will find them.
+	## Smithsonian-2 a joint past its load (round twenty-nine). Where a ledge
+	## holds one since round thirty, it is not open (_ledged).
 	func _unheld_back(shell: Dictionary, returned: Dictionary) -> Array:
 		var out: Array = []
 		var mine: Dictionary = shell["cells"]
@@ -4088,25 +4096,48 @@ class Plan extends RefCounted:
 				continue
 			if at(Vector2i(p.x, p.z), below.y) < 0 or (shelled.has(below) and not returned.has(below)):
 				out.append(p)
-		if out.is_empty():
-			return out
+		return out
+
+	## The plates of [param plates] a ledge will hold once [param returned] is
+	## given back, as the core's lay plans them (_plan_ledges, round thirty):
+	## a plate under a turned side with nothing under it is laid in
+	## [constant Shapes.LEDGE_PART] where one fits, running back under the
+	## core, and the face is covered. Each run of such plates side by side is
+	## planned whole, ledge after ledge, so a run of five has four held and
+	## one open. Counted open, the milk truck's grille bar (plate 28) had three
+	## plates one shell gave back and two the next did, a hole of five across
+	## the two shells (_open_kept) that refused the cube round the bar; the lay
+	## laid ledges under four and the fifth was bare in every lay (round
+	## thirty-four). Plates that are no such plate are not held.
+	func _ledged(returned: Dictionary, plates: Array) -> Dictionary:
+		var held: Dictionary = {}
+		var asked: Array = []
+		for p: Variant in plates:
+			if not shelled.has(p) or returned.has(p):
+				asked.append(p)
+		if asked.is_empty():
+			return held
 		var was: Dictionary = {}    ## plate -> [in taken, in shelled]
 		for plate: Variant in returned:
 			was[plate] = [taken.has(plate), shelled.has(plate)]
 			taken.erase(plate)
 			shelled.erase(plate)
 		var free := func(q: Vector3i) -> bool:
-			return not taken.has(q) and not Shapes.is_glass(library, at(Vector2i(q.x, q.z), q.y))
-		var held: Array = []
-		for p: Vector3i in out:
-			if not _ledge_for(p, free).is_empty():
-				held.append(p)
+			return not taken.has(q) and not held.has(q) \
+				and not Shapes.is_glass(library, at(Vector2i(q.x, q.z), q.y))
+		var seen: Dictionary = {}
+		for p: Vector3i in asked:
+			if seen.has(p):
+				continue
+			var run: Array = _ledge_run(p, seen)
+			run.sort()
+			_place_ledges(run, free, held)
 		for plate: Variant in was:
 			if bool(was[plate][0]):
 				taken[plate] = true
 			if bool(was[plate][1]):
 				shelled[plate] = true
-		return out.filter(func(p: Vector3i) -> bool: return not held.has(p))
+		return held
 
 	## The plates [method _give_back] gives back to the core: in a row of a
 	## lane where no part of the shell is.
@@ -6755,51 +6786,24 @@ class Plan extends RefCounted:
 		# tiles laid there are held by nothing. Where one plate of a run has
 		# the core under it, the tile across it is held, as the Bell X-1's
 		# keel's were, and a ledge there only lays the core anew about it.
-		var under_turned: Dictionary = {}
+		var asked: Array = []
+		var seen: Dictionary = {}
 		for key: Variant in shelled:
 			var over: Vector3i = key
 			var p := Vector3i(over.x, over.y - 1, over.z)
-			if _under_turned(p):
-				under_turned[p] = true
-		var asked: Array = []
-		var seen: Dictionary = {}
-		for key: Variant in under_turned:
-			if seen.has(key):
-				continue
-			var run: Array = []
-			var held: bool = false
-			var open: Array = [key]
-			while not open.is_empty():
-				var p: Vector3i = open.pop_back()
-				if seen.has(p) or not under_turned.has(p):
-					continue
-				seen[p] = true
-				run.append(p)
-				held = held or _core_under(p)
-				for step: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
-					open.append(p + step)
-			if not held:
-				asked.append_array(run)
+			if not seen.has(p):
+				asked.append_array(_ledge_run(p, seen))
 		if asked.is_empty():
-			return
-		if _ledge_turns().is_empty():
 			return
 		asked.sort()
 		var free := func(p: Vector3i) -> bool:
 			return not covered.has(p) and not taken.has(p) and not _ledge_plates.has(p) \
 				and not Shapes.is_glass(library, at(Vector2i(p.x, p.z), p.y))
-		for start: Vector3i in asked:
-			if _ledge_plates.has(start):
-				continue
-			var j: int = start.y
-			var found: Dictionary = _ledge_search(start, free)
-			if found.is_empty():
-				continue
+		for found: Dictionary in _place_ledges(asked, free, _ledge_plates):
+			var j: int = found["y"]
 			if not _ledges.has(j):
 				_ledges[j] = []
 			(_ledges[j] as Array).append(found)
-			for cell: Vector2i in found["_cells"]:
-				_ledge_plates[Vector3i(cell.x, j, cell.y)] = true
 
 	## Whether the core's plate [param p] is right under a turned side's
 	## plate and not one itself: a tile there, smooth under the turned parts.
@@ -6807,30 +6811,43 @@ class Plan extends RefCounted:
 		return p.y >= 0 and at(Vector2i(p.x, p.z), p.y) >= 0 and not shelled.has(p) \
 			and shelled.has(Vector3i(p.x, p.y + 1, p.z))
 
-	## Whether the core is under the core's plate [param p], holding it.
-	func _core_under(p: Vector3i) -> bool:
-		return p.y > 0 and at(Vector2i(p.x, p.z), p.y - 1) >= 0 and not shelled.has(Vector3i(p.x, p.y - 1, p.z))
-
-	## The ledge [method _plan_ledges] lays for [param start], a plate under a
-	## turned side: {} where its run of such plates side by side has the core
-	## under one of them (the tile across it is held, and no ledge is laid) or
-	## no ledge fits. What [method _unheld_back] asks of a plate a shell gives
-	## back, before the core is laid.
-	func _ledge_for(start: Vector3i, free: Callable) -> Dictionary:
-		if not _under_turned(start):
-			return {}
-		var seen: Dictionary = {}
+	## The run of plates under a turned side (_under_turned) side by side, one
+	## plate, that [param start] is in, each marked in [param seen]; [] where
+	## one of them has the core under it (the tile across them is held, and no
+	## ledge is laid) or [param start] is no such plate.
+	func _ledge_run(start: Vector3i, seen: Dictionary) -> Array:
+		var run: Array = []
+		var held: bool = false
 		var open: Array = [start]
 		while not open.is_empty():
 			var p: Vector3i = open.pop_back()
 			if seen.has(p) or not _under_turned(p):
 				continue
 			seen[p] = true
-			if _core_under(p):
-				return {}
+			run.append(p)
+			held = held or p.y > 0 and at(Vector2i(p.x, p.z), p.y - 1) >= 0 \
+				and not shelled.has(Vector3i(p.x, p.y - 1, p.z))
 			for step: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
 				open.append(p + step)
-		return _ledge_search(start, free)
+		return [] if held else run
+
+	## A ledge for each plate of [param asked] in its order that no ledge laid
+	## before it here takes, the first that fits (_ledge_search), each one's
+	## plates marked in [param plates], which [param free] reads.
+	func _place_ledges(asked: Array, free: Callable, plates: Dictionary) -> Array:
+		var out: Array = []
+		if _ledge_turns().is_empty():
+			return out
+		for start: Vector3i in asked:
+			if plates.has(start):
+				continue
+			var found: Dictionary = _ledge_search(start, free)
+			if found.is_empty():
+				continue
+			out.append(found)
+			for cell: Vector2i in found["_cells"]:
+				plates[Vector3i(cell.x, start.y, cell.y)] = true
+		return out
 
 	## The first [constant Shapes.LEDGE_PART] that fits with [param start] under
 	## its smooth half (_ledge_at): first where it leaves no plate of the core
