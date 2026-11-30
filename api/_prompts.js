@@ -122,14 +122,14 @@ export async function promptNow(origin, tests) {
   return { id: n(open.id), title: String(open.title), brief: String(open.brief), starts_on: open.starts_on,
     ends_on: open.ends_on, page: pageOf(origin, open.id, open.test === true),
     start: ID.test(String(open.template || "")) ? `/app?copy=${open.template}` : null,
-    entries: await shownEntries(origin, open, tests) };
+    entries: await shownEntries(open, tests) };
 }
 
 /// How many entries prompt [open] (a row of prompt_list's) has as its page shows them: each while its model is in
 /// the gallery and its maker shown in public. prompt_list counts every row, so the hub said "2 entries" over a
 /// page with none once the house's two were taken out of the gallery (showcase2, 2026-11-30). Asked only when
 /// there are any; the row's own count if the page could not be read.
-async function shownEntries(origin, open, tests) {
+async function shownEntries(open, tests) {
   const all = n(open.entries);
   if (!all) return 0;
   const row = await rpc("prompt_page_at", { challenge_id: open.id, tests }).catch(() => null);
