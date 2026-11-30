@@ -4718,8 +4718,12 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   a tray tile chosen on Bricks let go of when Slopes is shown (chosen empty,
   Select), a slope chosen on Slopes kept when Slopes is pressed again, a
   roof taken from the sheet let go of when Bricks is shown, and a tap on the
-  wall then picks the wall, puts nothing down and shows no ghost. On pre261
-  the roof and tabs checks fail (the walk's two frictions).
+  wall then picks the wall, puts nothing down and shows no ghost; a 2 x 4
+  chosen, a roof found by words in Bricks' own More and dragged out onto
+  the model: the tray turns to Slopes and the 2 x 4 is let go of (the
+  let-go is in `SimpleLayer._rebuild`, so every path that changes the row
+  shown takes it). On pre261 the roof and tabs checks fail (the walk's two
+  frictions).
 - `simplereview4 probe` (`src/dev/simplereview4_probe.gd` and
   `simplereview4t_probe.gd`, the fourth review's, headless: `tools/probe.sh
   simplereview4_probe -- --headless-ok --desktop`, phone without `--desktop`,

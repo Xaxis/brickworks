@@ -13,7 +13,9 @@
 ##   tabs   a part chosen on one tab's row is let go of when another tab is
 ##          shown: a tap on a brick then picks the brick and puts nothing
 ##          down (the walk's slope stood on a wall tapped on Bricks); a
-##          choice on the tab still shown is kept
+##          choice on the tab still shown is kept; and the sibling, a roof
+##          dragged out of Bricks' More onto the model turns the tray to
+##          Slopes, where the 2 x 4 chosen before has no tile: let go of
 ## Exits non-zero when a check fails.
 extends "res://src/dev/smrev_probe.gd"
 
@@ -149,3 +151,32 @@ func _case_tabs() -> void:
 	var builder: Builder = _main.get("_builder")
 	_check("no ghost of the slope on it", not builder.has_preview())
 	await _shot("bricks_after_roof")
+	# The sibling: the 2 x 4 chosen on Bricks, a roof found by words in
+	# Bricks' own More and dragged out onto the plate; the tray turns to
+	# Slopes, where the 2 x 4 has no tile, so it is let go of too.
+	var second: int = _lay("3001", 4, 0.0, 0.0, 60.0)
+	await _laid()
+	var plate_at: Vector2 = _point_on_part(second)
+	await _tile("3001")
+	_check("the 2 x 4 chosen again (%s, %s)" % [_simple.call("chosen_brick"), _verbs.mode],
+		str(_simple.call("chosen_brick")) == "3001")
+	await _hit("simple_more_bricks")
+	sheet = _sheet()
+	await _await_order()
+	sheet.find("roof")
+	await _searched()
+	var found: String = ""
+	for one: Variant in sheet.listed:
+		if _kind_of(str(one)) == 2:
+			found = str(one)
+			break
+	parts = _world.brick_count()
+	var put: int = await _drag_out(found, plate_at) if not found.is_empty() and plate_at != Vector2.INF else 0
+	await _frames(4)
+	_check("a roof dragged out of Bricks' More put down (%s, %d parts, %d before)" % [found, _world.brick_count(), parts],
+		put != 0 and _world.brick_count() == parts + 1)
+	_check("the tray turned to Slopes and let the 2 x 4 go (tab %d, chosen \"%s\", %s)" % [
+		_simple.call("shown_group"), _simple.call("chosen_brick"), _verbs.mode],
+		int(_simple.call("shown_group")) == 2 and str(_simple.call("chosen_brick")).is_empty() \
+			and _verbs.mode == "select")
+	await _shot("roof_dragged_from_bricks")

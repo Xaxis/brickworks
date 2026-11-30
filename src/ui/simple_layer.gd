@@ -399,6 +399,13 @@ func _rebuild() -> void:
 	var language: String = _built_in
 	_build()
 	_paint_swatches()
+	# A part chosen whose tile is no longer in the row shown (another tab,
+	# a part dragged out of More onto another tab's row) is let go of: out of
+	# sight, it was still put down by a tap meant to pick a brick, "Tap where
+	# it goes" with no tile lit (appwalk3: a slope stood on a wall tapped on
+	# Bricks).
+	if not _chosen.is_empty() and not _row.has(_chosen):
+		_unchoose()
 	if _more != null:
 		# Over everything Simple draws over the model.
 		move_child(_more, -1)
@@ -1496,11 +1503,6 @@ func _on_group(n: int) -> void:
 		return
 	_group = n
 	_rebuild()
-	# A part chosen on another tab's row is let go of: out of sight here, it
-	# was still put down by a tap meant to pick a brick, "Tap where it goes"
-	# with no tile lit (appwalk3: a slope stood on a wall tapped on Bricks).
-	if not _chosen.is_empty() and not row_parts(n).slice(0, _tile_count).has(_chosen):
-		_unchoose()
 	# The sheet of more, up, shows the group's parts now.
 	if _more != null and _more.is_open() and _more.kind != SimpleMore.COLOUR_SHEET:
 		_more.show_kind(n)
