@@ -5102,18 +5102,26 @@ plan with Claude as the client.
   `-webkit-touch-callout` none, but a failure's `.note.bad`). The studio's
   drawing taken back (`webglcontextlost` on the canvas, as iOS does to a tab
   left in the background) is never Godot's alert: the loading screen comes
-  back, the working model is written (`brickworksKeepNow`), and it says the
-  work is kept only once `brickworksUnstored()` is 0 (phonefeel2, pfrev F2):
-  then the page reloads, once it is in view. Past 10 s in view with a write
-  still out (storage full), it says the latest changes are not in the
-  browser's storage and offers Reload (`#again`, the site's primary button)
-  and never reloads on its own; the words turn to kept if the write lands
-  later. It reloads on its own at most once in 2 minutes across loads
-  (sessionStorage `brickworks.drawingReloaded`; pfrev F3): a drawing lost
-  again inside that says so and offers Reload, so a phone that loses it at
-  every load does not reload for ever. `window.brickworksDrawingLost` is
-  when, `window.brickworksDrawingSaid` the English of what it says. de/es
-  say kept as the app does (aufbewahrt, se conserva), never Save's words. The page put out of view writes the working model and copies
+  back, the working model is written (`brickworksKeepNow`), and the page
+  never reloads on its own (phonefeel3, pfrev2): it says the work is kept,
+  with Reload (`#again`, the site's primary button), only while
+  `brickworksUnstored()` is 0, and otherwise that the latest changes are not
+  in this browser's storage yet, with Reload anyway; the words follow the
+  storage both ways while the screen is up. A write is stored only once
+  IndexedDB's copy hashes the same as the SHA-256 the app told with it
+  (`brickworksWrote(path, size, sha)`, `ModelStore._tell_page_wrote`); a
+  copy of the same length is not it, and with no `crypto.subtle` nothing is
+  said stored. `window.brickworksDrawingLost` is when,
+  `window.brickworksDrawingSaid` the English of what it says. de/es say kept
+  as the app does (aufbewahrt, se conserva), never Save's words. Proven
+  without a browser by `tools/web/pfrev2_watch_check.mjs` (5 writes, none
+  said stored before its bytes land) and `tools/web/pfrev2_drawing_check.mjs`
+  (10 cases: no reload of its own, "kept" never said while the store holds
+  an older copy, the words at the end true), both on the shell as written
+  over fake-indexeddb (`FAKE_INDEXEDDB=…/fake-indexeddb/auto/index.mjs node
+  tools/web/pfrev2_watch_check.mjs src/boot/shell.html`); in a browser by
+  `tools/web/pfrev2_flow.mjs --steps=same,slow` and `pfrev_flow.mjs
+  --steps=lost,loop`. The page put out of view writes the working model and copies
   user:// to IndexedDB in the visibilitychange event itself
   (`Main._keep_on_leaving`, `_store_in_browser`: the engine's `GodotFS.sync`
   by `JavaScriptBridge.eval(…, false)`, asks while one runs queued after it
@@ -5159,7 +5167,17 @@ plan with Claude as the client.
   and the page's element is not told to Godot as its window's (the canvas's
   `focus`/`blur` stopped ahead of Godot's listener when `relatedTarget` is
   the element), as Godot does for its own IME element, so the field keeps
-  its caret and its selection.
+  its caret and its selection. Letters typed between the tap and the app's
+  `show()` (a hardware keyboard on an iPad, a phone under load) are held by
+  the page, not told, and `show()` puts them in the field at its caret, over
+  its selection (or keeps the element's words where it held the field's
+  own), then tells the app: they reach the field shown, never the one being
+  left (phonefeel3, pfrev2 L3; before, `show()` wrote the field's old words
+  over them and the next key made the field that one key). Proven without a
+  browser by `node tools/web/pfrev2_keys_check.mjs src/boot/shell.html` (the
+  bridge as written beside WebKeyboard's frame played: tap and type at once,
+  tap from field to field, the same field tapped again), in a browser by
+  `pfrev2_flow.mjs --steps=keys` (K1 tap and type at once).
 - `the numbers a phone is warned by` (`api/_phone.js`): `phone_parts` and
   `phone_start_s`, site_settings switches for one scope (brickworks.diy's,
   or a preview's own), the measured defaults until set. GET
@@ -7152,14 +7170,19 @@ plan with Claude as the client.
   stored (storage full), it does not reload: the strip says "Not in this
   browser's storage yet" and the button turns to **Reload anyway**, the
   person's to press (phonefeel2: it reloaded regardless, and Safari asks
-  nothing before a write on its way is lost). The strip's words are in
-  de/fr/es. The sign-in in localStorage is not held
+  nothing before a write on its way is lost). From then on the strip
+  follows the storage both ways (phonefeel3, pfrev2 L1): the write landing
+  later brings back "Brickworks has been updated" and **Reload**, which
+  waits for the store again; a newer write out says not stored again. The
+  strip's words are in de/fr/es. The sign-in in localStorage is not held
   back (a renewed session not kept would sign every tab out).
   **`update probe`** (`src/dev/update_probe.gd`, headless): the page's
   word played with `NewerBuild.pretend`; banner, the refusal, the working
   model written at once, Reload writing before it reloads, no reload past
   the wait with the model unstored (`stored_now` stood in for) until Reload
-  anyway is pressed, Claude told once.
+  anyway is pressed, the strip's words following the store both ways and a
+  Reload pressed after they came back waiting for the store, Claude told
+  once.
   **`reload browser flow`** (`tools/web/reload_flow.mjs`, real Chromium,
   `.env` sourced): `node tools/web/relay_server.mjs 8790 --static=build/web`
   then `node tools/web/reload_flow.mjs --url=http://127.0.0.1:8790/app

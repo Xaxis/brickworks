@@ -26,11 +26,14 @@
 //   tabs   two tabs of one browser on one saved model; one saves, the other
 //          (an edit of its own pending) is hidden, then the other way round:
 //          the saved file's bytes after each, and each tab's autosave.
-//   lost   the drawing taken: what comes back after the reload (parts, name,
-//          sub-model, undo) beside what was there, and the words on the
-//          loading screen in en/de/fr/es.
-//   loop   the drawing taken again during each reload for 90 s: how many
-//          reloads.
+//   lost   the drawing taken: the screen's words watched (never a reload of
+//          the page's own, phonefeel3; "kept" with Reload once stored), its
+//          Reload pressed, and what comes back (parts, name, undo) beside
+//          what was there; the words in en/de/fr/es; then with the storage
+//          refusing every write: never "kept", Reload anyway, and the words
+//          just before the press true of what the reload brings back.
+//   loop   the drawing taken again at every load for 90 s: how many
+//          reloads (none: the page waits on the person's Reload).
 //   keys   (finger configs) the keyboard: the model's name typed (one undo
 //          step?), a field switched mid-word, paste, an IME word, the hidden
 //          element's words once its field is gone; (desktop) typing exactly as
@@ -503,15 +506,61 @@ async function stepTabs(browser, config) {
 }
 
 // -- lost ------------------------------------------------------------------
-// What the drawing-taken screen may say (phonefeel2), read in each language.
+// What the drawing-taken screen may say (phonefeel3), read in each language.
+// The page never reloads on its own: it says whether the latest changes are
+// in the browser's storage, and the reload is the person's.
+const KEPT_WORDS = "The browser took the studio's drawing back while it was away. Your work is kept.";
 const LOST_WORDS = [
-  "The browser took the studio's drawing back while it was away. Putting your work in this browser's storage first…",
-  "The browser took the studio's drawing back while it was away. Your work is kept: opening it again…",
-  "The browser took the studio's drawing back while it was away. Your work is kept.",
-  "The browser took the studio's drawing back again soon after it opened, so it is not opened again on its own. Your work is kept.",
-  "The browser took the studio's drawing back, and your latest changes are not in this browser's storage yet: it may be full. Reloading now would lose them.",
+  KEPT_WORDS,
+  "The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.",
   "Reload",
+  "Reload anyway",
 ];
+// The screen as it is now: its words, its button, the page's count of
+// writes not stored, and the loads so far (a reload of its own counted).
+const lostScreen = (page) => page.evaluate(() => ({
+  note: (document.getElementById("note") || {}).textContent || "",
+  button: (document.getElementById("again") || {}).textContent || null,
+  english: window.brickworksDrawingSaid || "",
+  unstored: typeof window.brickworksUnstored === "function" ? window.brickworksUnstored() : -1,
+  loads: window.pfrevLoads,
+})).catch(() => null);
+// The screen watched for [ms]: each change of words or button, and whether
+// the page reloaded on its own (it never is to).
+async function watchLost(page, ms, loads0) {
+  const seen = [];
+  const t0 = Date.now();
+  let reloaded = false;
+  while (Date.now() - t0 < ms) {
+    await page.waitForTimeout(500);
+    const s = await lostScreen(page);
+    if (!s) continue;
+    if (s.loads > loads0) { reloaded = true; break; }
+    const last = seen[seen.length - 1];
+    if (!last || last.english !== s.english || last.button !== s.button) {
+      seen.push({ at_s: Math.round((Date.now() - t0) / 100) / 10, english: s.english, note: s.note, button: s.button, unstored: s.unstored });
+    }
+  }
+  return { seen, reloaded_on_its_own: reloaded, last: seen[seen.length - 1] || null };
+}
+// The screen's button pressed, as the person would; then the page back.
+async function pressAgain(page, config, loads0) {
+  const at = await page.evaluate(() => {
+    const b = document.getElementById("again");
+    if (!b) return null;
+    const box = b.getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }).catch(() => null);
+  if (!at) return { pressed: false };
+  if (config.finger) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
+  let reloaded = false;
+  for (let n = 0; n < 40; n++) {
+    await page.waitForTimeout(500);
+    const loads = await page.evaluate(() => window.pfrevLoads).catch(() => null);
+    if (loads && loads > loads0) { reloaded = true; break; }
+  }
+  return { pressed: true, reloaded, back: reloaded ? await studioUp(page) : false };
+}
 const LOSE = () => {
   const c = document.getElementById("canvas");
   const gl = c && (c.getContext("webgl2") || c.getContext("webgl"));
@@ -536,17 +585,15 @@ async function stepLost(browser, config) {
   await page.waitForTimeout(400);
   r.note = await page.evaluate(() => (document.getElementById("note") || {}).textContent || "");
   await shot(page, "lost-note");
-  // The page reloads by itself, once the write has landed.
-  const t0 = Date.now();
-  let reloaded = false;
-  for (let n = 0; n < 60; n++) {
-    await page.waitForTimeout(500);
-    const loads = await page.evaluate(() => window.pfrevLoads).catch(() => null);
-    if (loads && loads > before.loads) { reloaded = true; break; }
-  }
-  r.reloaded = reloaded;
-  r.reload_s = reloaded ? Math.round((Date.now() - t0) / 100) / 10 : null;
-  r.back = await studioUp(page);
+  // The page stays on its words (never a reload of its own), and they say
+  // the work is kept once it is in the browser's storage, with Reload.
+  r.watched = await watchLost(page, 12000, before.loads);
+  r.reloaded_on_its_own = r.watched.reloaded_on_its_own;
+  r.said_kept = Boolean(r.watched.last && r.watched.last.english === KEPT_WORDS && r.watched.last.button === "Reload");
+  await shot(page, "lost-offer");
+  // Reload pressed, as the person would.
+  r.press = await pressAgain(page, config, before.loads);
+  r.back = r.press.back;
   const after = await state(page);
   r.after = after;
   r.alerts = after.alerts;
@@ -563,11 +610,11 @@ async function stepLost(browser, config) {
     await p.goto(`${site}/app?lang=${lang}`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
     await p.waitForTimeout(1500);
     r.words[lang] = await p.evaluate(() => {
-      try { return loaderSays("The browser took the studio's drawing back while it was away. Your work is kept: opening it again…"); }
+      try { return loaderSays("The browser took the studio's drawing back while it was away. Your work is kept."); }
       catch (e) { return `(no loaderSays: ${e.message})`; }
     }).catch((e) => `(${e.message.split("\n")[0]})`);
-    // phonefeel2: every sentence the drawing-taken screen may say, and its
-    // button, as this language has them (the English back where it has none).
+    // Every sentence the drawing-taken screen may say, and its button's
+    // words, as this language has them (the English back where it has none).
     r.words_all = r.words_all || {};
     r.words_all[lang] = await p.evaluate((keys) => {
       try { return keys.map((k) => loaderSays(k)); } catch (e) { return [`(no loaderSays: ${e.message})`]; }
@@ -584,46 +631,27 @@ async function stepLost(browser, config) {
     await page.waitForTimeout(3500);
     const fullEdited = await state(page);
     await page.evaluate(LOSE);
-    await page.waitForTimeout(400);
-    const said = await page.evaluate(() => (document.getElementById("note") || {}).textContent || "").catch(() => "");
-    const t1 = Date.now();
-    let again = false;
-    for (let n = 0; n < 60; n++) {
-      await page.waitForTimeout(500);
-      const loads = await page.evaluate(() => window.pfrevLoads).catch(() => null);
-      if (loads && loads > fullEdited.loads) { again = true; break; }
-    }
-    // phonefeel2: what the screen says once the wait is past, and its button.
-    const after = again ? null : await page.evaluate(() => ({
-      note: (document.getElementById("note") || {}).textContent || "",
-      button: (document.getElementById("again") || {}).textContent || null,
-      unstored: typeof window.brickworksUnstored === "function" ? window.brickworksUnstored() : -1,
-    })).catch(() => null);
-    if (after) await shot(page, "lost-full-offer");
-    const back2 = again ? await studioUp(page) : false;
+    // The screen while the storage refuses: never a reload of its own, and
+    // never "kept" (the edit is in no storage), with Reload anyway.
+    const full = await watchLost(page, 12000, fullEdited.loads);
+    await shot(page, "lost-full-offer");
+    // The storage taking writes again: what the screen says then, and the
+    // words just before the press, beside what the reload brings back.
+    await page.evaluate(() => { window.pfrevFull = false; });
+    const freed = await watchLost(page, 6000, fullEdited.loads);
+    const beforePress = await lostScreen(page);
+    const pressed = await pressAgain(page, config, fullEdited.loads);
     const s2 = await state(page);
+    const saidKept = Boolean(beforePress && beforePress.english === KEPT_WORDS);
+    const editKept = s2.bricks === fullEdited.bricks;
     r.full = { edit: Boolean(e), bricks_before: fullBefore.bricks, bricks_edited: fullEdited.bricks,
-      unstored_when_lost: fullEdited.unstored, said, reloaded: again, reload_s: again ? Math.round((Date.now() - t1) / 100) / 10 : null,
-      back: back2, bricks_back: s2.bricks, edit_kept: s2.bricks === fullEdited.bricks, after };
-    // The Reload offered, pressed: the page reloads (the browser's own
-    // "leave?" for a write still out accepted, as the person would).
-    if (after && after.button) {
-      await page.evaluate(() => { window.pfrevFull = false; });
-      const at = await page.evaluate(() => {
-        const b = document.getElementById("again");
-        const box = b.getBoundingClientRect();
-        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      });
-      if (config.finger) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
-      let pressed = false;
-      for (let n = 0; n < 40; n++) {
-        await page.waitForTimeout(500);
-        const loads = await page.evaluate(() => window.pfrevLoads).catch(() => null);
-        if (loads && loads > fullEdited.loads) { pressed = true; break; }
-      }
-      r.full.button_reloaded = pressed;
-      r.full.button_back = pressed ? await studioUp(page) : false;
-    }
+      unstored_when_lost: fullEdited.unstored, watched: full.seen, reloaded_on_its_own: full.reloaded_on_its_own || freed.reloaded_on_its_own,
+      never_said_kept_while_full: full.seen.every((w) => w.english !== KEPT_WORDS),
+      said_not_stored: Boolean(full.last && full.last.english !== KEPT_WORDS && full.last.button === "Reload anyway"),
+      after_freed: freed.seen, words_before_press: beforePress, press: pressed,
+      bricks_back: s2.bricks, edit_kept: editKept,
+      // Kept said only of an edit the reload brought back.
+      words_true: !saidKept || editKept };
   }
   await context.close().catch(() => {});
   return r;

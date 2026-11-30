@@ -611,40 +611,19 @@ $GODOT_HEAD_INCLUDE
 	// to another app. Godot's own answer was the browser's raw alert, "WebGL
 	// context lost, please reload the page", over a screen that never drew
 	// again. Every edit is in the browser's storage as it is made (the app's
-	// autosave), so the studio is opened again with the work in it, once the
-	// tab is in view and what the app last wrote has landed (unstored, in
-	// the script below).
+	// autosave), so a reload opens the studio again with the work in it.
 	//
-	// Opened again on its own only when that is safe, and said truly
-	// (pfrev, 2026-11-30): "kept" only once every write has landed; a write
-	// still out after STORE_WAIT_MS in view (the browser's storage full, or
-	// slow) is said, with a Reload for the person to press, and never a
-	// reload of its own, which would have lost it; and once only within
-	// AGAIN_MS across loads (sessionStorage, which a reload keeps): a
-	// drawing taken again so soon after (a phone short of memory, a GPU
-	// process that keeps failing) would reload for ever, each load fetching
-	// and compiling the engine again, which is more of the memory it lacks.
-	const STORE_WAIT_MS = 10000;
-	const AGAIN_MS = 120000;
-	const AGAIN_KEY = "brickworks.drawingReloaded";
-	// Whether this tab opened the studio again on its own a moment ago. A
-	// tab whose count cannot be read is never reloaded on its own.
-	function reloadedLately() {
-		try {
-			const at = Number(sessionStorage.getItem(AGAIN_KEY) || 0);
-			return at > 0 && Date.now() - at < AGAIN_MS;
-		} catch (e) {
-			return true;
-		}
-	}
-	function markReload() {
-		try {
-			sessionStorage.setItem(AGAIN_KEY, String(Date.now()));
-			return sessionStorage.getItem(AGAIN_KEY) !== null;
-		} catch (e) {
-			return false;
-		}
-	}
+	// The reload is the person's, never the page's own (pfrev2, 2026-11-30):
+	// the page says what is true of the browser's storage now, and offers
+	// the button. A reload of its own lost the latest edit whenever the
+	// storage was slow or full, and once the watch took an older copy of
+	// the same length for it, within a second. What is true is the watch's
+	// (brickworksUnstored, in the script below): a write is stored only
+	// once IndexedDB holds its very bytes. Until then the words say the
+	// latest changes are not in the browser's storage yet and the button
+	// says Reload anyway (Safari on an iPhone asks nothing before a reload);
+	// once they are, the work is kept and the button says Reload. Watched
+	// on, both ways, for as long as the screen is up.
 	let lost = false;
 	window.addEventListener("webglcontextlost", function (event) {
 		if (event.target !== canvas) return;
@@ -653,73 +632,44 @@ $GODOT_HEAD_INCLUDE
 		if (lost) return;
 		lost = true;
 		window.brickworksDrawingLost = Date.now();
-		const soon = reloadedLately();
 		const boot = document.getElementById("boot");
 		const note = document.getElementById("note");
 		if (boot) boot.classList.remove("done");
 		try { bootTips.stop(true); bootWall.hold(); } catch (e) {}
-		function tell(english) {
-			window.brickworksDrawingSaid = english;
-			if (!note) return;
-			note.textContent = loaderSays(english);
-			note.classList.remove("bad");
-		}
-		// The one thing left to do once the page will not reload itself:
-		// the site's primary button, under the words.
+		// The working model written now, not once the last change settles
+		// (Main's brickworksKeepNow; the engine runs on without its drawing),
+		// so the words below are about the model as the person left it.
+		try {
+			if (typeof window.brickworksKeepNow === "function") window.brickworksKeepNow();
+		} catch (e) {}
+		// The site's primary button, under the words.
 		let button = null;
-		function offer() {
-			if (button || !note) return;
+		if (note) {
 			button = document.createElement("button");
 			button.type = "button";
 			button.id = "again";
 			button.className = "again";
-			button.textContent = loaderSays("Reload");
 			button.addEventListener("click", function () { location.reload(); });
 			note.after(button);
 		}
-		tell("The browser took the studio's drawing back while it was away. Putting your work in this browser's storage first…");
-		// The working model written now, not once the last change settles
-		// (Main's brickworksKeepNow; the engine runs on without its drawing).
-		try {
-			if (typeof window.brickworksKeepNow === "function") window.brickworksKeepNow();
-		} catch (e) {}
-		let waited = 0;
-		let timer = 0;
-		let offered = false;
+		let said = "";
 		function check() {
-			timer = 0;
-			if (document.visibilityState !== "visible") return;
-			const unstored = typeof window.brickworksUnstored === "function" ? window.brickworksUnstored() : 0;
-			if (unstored === 0) {
-				if (!offered && !soon && markReload()) {
-					tell("The browser took the studio's drawing back while it was away. Your work is kept: opening it again…");
-					location.reload();
-					return;
+			const stored = typeof window.brickworksUnstored !== "function" || window.brickworksUnstored() === 0;
+			const english = stored
+				? "The browser took the studio's drawing back while it was away. Your work is kept."
+				: "The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.";
+			if (english !== said) {
+				said = english;
+				window.brickworksDrawingSaid = english;
+				if (note) {
+					note.textContent = loaderSays(english);
+					note.classList.remove("bad");
 				}
-				tell(soon && !offered
-					? "The browser took the studio's drawing back again soon after it opened, so it is not opened again on its own. Your work is kept."
-					: "The browser took the studio's drawing back while it was away. Your work is kept.");
-				offer();
-				return;
+				if (button) button.textContent = loaderSays(stored ? "Reload" : "Reload anyway");
 			}
-			if (!offered && waited < STORE_WAIT_MS) {
-				waited += 250;
-				timer = setTimeout(check, 250);
-				return;
-			}
-			// Past the wait with a write still out: said, and watched on,
-			// so the words change once it lands. The reload is the person's.
-			if (!offered) {
-				offered = true;
-				tell("The browser took the studio's drawing back, and your latest changes are not in this browser's storage yet: it may be full. Reloading now would lose them.");
-				offer();
-			}
-			timer = setTimeout(check, 1000);
+			setTimeout(check, 500);
 		}
-		document.addEventListener("visibilitychange", function () {
-			if (!timer) timer = setTimeout(check, 0);
-		});
-		timer = setTimeout(check, 600);
+		check();
 	}, true);
 
 	// What a phone's safe area is (the notch, the rounded corners, the home
@@ -760,6 +710,16 @@ $GODOT_HEAD_INCLUDE
 		let quiet = false;
 		let composing = false;
 		let primedAt = 0;
+		// Letters typed after a tap brought the keyboard up and before the
+		// app showed the field (show()): held here, not told, and put in the
+		// field at show(). Told as typed, the app took them after its show()
+		// had filled the element with the field's old words, so the field
+		// held the letters and the element the old words, and the next key
+		// made the field that one key (pfrev2 L3). And a tap from one field
+		// to the next has the letters typed before the app moved told to the
+		// field it was leaving.
+		let primedValue = "";
+		let typedPrimed = false;
 		let down = null;
 
 		function make(tag) {
@@ -800,9 +760,21 @@ $GODOT_HEAD_INCLUDE
 			return element;
 		}
 		function tell(element) {
+			if (live !== element) return;
+			if (primedAt) { typedPrimed = true; return; }
 			const heard = ears();
-			if (!heard || live !== element) return;
+			if (!heard) return;
 			heard("text", element.value, element.selectionStart || 0, element.selectionEnd || 0);
+		}
+		// What was typed into [before] to make [now]: the letters between
+		// what the two share at their start and at their end.
+		function typedInto(before, now) {
+			const most = Math.min(before.length, now.length);
+			let start = 0;
+			while (start < most && before[start] === now[start]) start++;
+			let end = 0;
+			while (end < most - start && before[before.length - 1 - end] === now[now.length - 1 - end]) end++;
+			return now.slice(start, now.length - end);
 		}
 		function keyDown(event) {
 			const key = event.key;
@@ -943,13 +915,20 @@ $GODOT_HEAD_INCLUDE
 				}
 				live = target;
 				focus(target);
-				primedAt = performance.now();
+				const at = primedAt = performance.now();
+				primedValue = target.value;
+				typedPrimed = false;
 				const heard = ears();
 				if (heard) heard("primed");
 				// A tap the app did not take as one in a field (a field under
 				// something of the studio's): the keyboard put away again.
+				// One shown already that the app never showed again: what was
+				// typed since told to it, as typing tells it.
 				setTimeout(function () {
-					if (primedAt && live === target && !shown) hide();
+					if (primedAt !== at || live !== target) return;
+					if (!shown) { hide(); return; }
+					primedAt = 0;
+					if (typedPrimed) tell(target);
 				}, 1500);
 			}, { capture: true, passive: true });
 		}
@@ -963,12 +942,31 @@ $GODOT_HEAD_INCLUDE
 		}
 		function show(spec) {
 			const target = element(Boolean(spec.lines));
-			fill(target, spec);
+			// Letters typed since the tap: in the field, then told to the app.
+			// Typed over the field's own words (a tap again in the field being
+			// typed in), the element's words are the field's; else the letters
+			// go in at the field's caret, over its selection (the model's name
+			// selects its words on a tap, and typing replaces them).
+			let typed = null;
+			if (primedAt && typedPrimed && live) {
+				const now = live.value;
+				if (primedValue === spec.text) {
+					typed = { text: now, from: live.selectionStart || 0, to: live.selectionEnd || 0 };
+				} else {
+					const letters = typedInto(primedValue, now);
+					const at = spec.from + letters.length;
+					typed = { text: spec.text.slice(0, spec.from) + letters + spec.text.slice(spec.to), from: at, to: at };
+				}
+			}
+			fill(target, typed ? Object.assign({}, spec, typed) : spec);
 			live = target;
 			shown = true;
 			primedAt = 0;
+			typedPrimed = false;
 			focus(target);
 			blankBut(target);
+			const heard = ears();
+			if (typed && heard) heard("text", typed.text, typed.from, typed.to);
 		}
 		function sync(spec) {
 			if (!live || composing) return;
@@ -1026,12 +1024,10 @@ const loaderSays = (function () {
 			"Fetching the model's parts: {done} of {total}": "Die Teile des Modells werden geladen: {done} von {total}",
 			"Opening the model…": "Das Modell wird geöffnet…",
 			"Fetching the model…": "Das Modell wird geladen…",
-			"The browser took the studio's drawing back while it was away. Putting your work in this browser's storage first…": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine Arbeit kommt zuerst in den Speicher dieses Browsers…",
-			"The browser took the studio's drawing back while it was away. Your work is kept: opening it again…": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine Arbeit ist aufbewahrt: Das Studio wird neu geöffnet…",
 			"The browser took the studio's drawing back while it was away. Your work is kept.": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine Arbeit ist aufbewahrt.",
-			"The browser took the studio's drawing back again soon after it opened, so it is not opened again on its own. Your work is kept.": "Der Browser hat dem Studio die Grafik kurz nach dem Öffnen wieder genommen, darum wird es nicht von selbst neu geöffnet. Deine Arbeit ist aufbewahrt.",
-			"The browser took the studio's drawing back, and your latest changes are not in this browser's storage yet: it may be full. Reloading now would lose them.": "Der Browser hat dem Studio die Grafik genommen, und deine letzten Änderungen sind noch nicht im Speicher dieses Browsers: Er ist vielleicht voll. Wenn du jetzt neu lädst, gehen sie verloren.",
+			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine letzten Änderungen sind noch nicht im Speicher dieses Browsers: Wenn du jetzt neu lädst, gehen sie verloren.",
 			"Reload": "Neu laden",
+			"Reload anyway": "Trotzdem neu laden",
 			"Ready": "Bereit",
 			"This browser is missing: {what}.": "Diesem Browser fehlt: {what}.",
 			"Threads need the page served with {headers}.": "Threads brauchen die Seite mit {headers}.",
@@ -1099,12 +1095,10 @@ const loaderSays = (function () {
 			"Fetching the model's parts: {done} of {total}": "Chargement des pièces du modèle : {done} sur {total}",
 			"Opening the model…": "Ouverture du modèle…",
 			"Fetching the model…": "Chargement du modèle…",
-			"The browser took the studio's drawing back while it was away. Putting your work in this browser's storage first…": "Le navigateur a repris l'affichage du studio pendant son absence. Votre travail est d'abord mis dans le stockage de ce navigateur…",
-			"The browser took the studio's drawing back while it was away. Your work is kept: opening it again…": "Le navigateur a repris l'affichage du studio pendant son absence. Votre travail est conservé : réouverture du studio…",
 			"The browser took the studio's drawing back while it was away. Your work is kept.": "Le navigateur a repris l'affichage du studio pendant son absence. Votre travail est conservé.",
-			"The browser took the studio's drawing back again soon after it opened, so it is not opened again on its own. Your work is kept.": "Le navigateur a de nouveau repris l'affichage du studio peu après son ouverture : il n'est donc pas rouvert de lui-même. Votre travail est conservé.",
-			"The browser took the studio's drawing back, and your latest changes are not in this browser's storage yet: it may be full. Reloading now would lose them.": "Le navigateur a repris l'affichage du studio, et vos dernières modifications ne sont pas encore dans le stockage de ce navigateur : il est peut-être plein. Recharger maintenant les perdrait.",
+			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "Le navigateur a repris l'affichage du studio pendant son absence. Vos dernières modifications ne sont pas encore dans le stockage de ce navigateur : recharger maintenant les perdrait.",
 			"Reload": "Recharger",
+			"Reload anyway": "Recharger quand même",
 			"Ready": "Prêt",
 			"This browser is missing: {what}.": "Il manque à ce navigateur : {what}.",
 			"Threads need the page served with {headers}.": "Les threads demandent une page servie avec {headers}.",
@@ -1172,12 +1166,10 @@ const loaderSays = (function () {
 			"Fetching the model's parts: {done} of {total}": "Cargando las piezas del modelo: {done} de {total}",
 			"Opening the model…": "Abriendo el modelo…",
 			"Fetching the model…": "Cargando el modelo…",
-			"The browser took the studio's drawing back while it was away. Putting your work in this browser's storage first…": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Primero se pone tu trabajo en el almacenamiento de este navegador…",
-			"The browser took the studio's drawing back while it was away. Your work is kept: opening it again…": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Tu trabajo se conserva: abriendo el estudio de nuevo…",
 			"The browser took the studio's drawing back while it was away. Your work is kept.": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Tu trabajo se conserva.",
-			"The browser took the studio's drawing back again soon after it opened, so it is not opened again on its own. Your work is kept.": "El navegador volvió a quitarle la imagen al estudio poco después de abrirlo, así que no se abre de nuevo por sí solo. Tu trabajo se conserva.",
-			"The browser took the studio's drawing back, and your latest changes are not in this browser's storage yet: it may be full. Reloading now would lose them.": "El navegador le quitó la imagen al estudio, y tus últimos cambios aún no están en el almacenamiento de este navegador: puede que esté lleno. Si recargas ahora, se perderán.",
+			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Tus últimos cambios aún no están en el almacenamiento de este navegador: si recargas ahora, se perderán.",
 			"Reload": "Recargar",
+			"Reload anyway": "Recargar de todos modos",
 			"Ready": "Listo",
 			"This browser is missing: {what}.": "A este navegador le falta: {what}.",
 			"Threads need the page served with {headers}.": "Los hilos necesitan que la página se sirva con {headers}.",
@@ -1827,10 +1819,25 @@ brickworksEngine.ready.then(function (chosen) {
 	// and a tab closed before then lost it. The app reports each write
 	// (ModelStore._tell_page_wrote), asks whether it has landed before
 	// saying "saved", and closing the tab with one on its way asks first.
-	const unstored = new Map(); // path -> { size, at }
+	//
+	// Landed means these bytes (pfrev2, 2026-11-30): the app tells each
+	// write's SHA-256 with its size, and a write is stored once the file
+	// IndexedDB holds at its path hashes the same. A copy of the same
+	// length written a moment before (a brick moved one stud, a colour
+	// changed, a rename of the same length) was taken for the new write,
+	// said "saved", and lost by a reload. Where the page has no
+	// crypto.subtle (served over plain http from another machine) nothing
+	// is said stored: asked before closing, never told saved wrongly.
+	const unstored = new Map(); // path -> { size, sha } of the newest write told
 	let watching = false;
 	function stamp(value) {
 		return value instanceof Date ? value.getTime() : Number(value || 0);
+	}
+	function sha256(view) {
+		if (!(window.crypto && crypto.subtle)) return Promise.resolve("");
+		return crypto.subtle.digest("SHA-256", view).then(function (digest) {
+			return Array.from(new Uint8Array(digest), function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+		}, function () { return ""; });
 	}
 	function watch() {
 		watching = true;
@@ -1845,27 +1852,38 @@ brickworksEngine.ready.then(function (chosen) {
 			}
 			const tx = db.transaction("FILE_DATA", "readonly");
 			const files = tx.objectStore("FILE_DATA");
+			const found = [];
 			unstored.forEach(function (wrote, path) {
 				const read = files.get(path);
 				read.onsuccess = function () {
 					const entry = read.result;
-					// The same size, written no earlier than a moment before
-					// the app said so: an older copy of the file is not it.
-					if (entry && entry.contents && entry.contents.length === wrote.size
-							&& stamp(entry.timestamp) >= wrote.at - 10000) {
-						unstored.delete(path);
-					}
+					// Hashed only where the length already agrees.
+					if (entry && entry.contents && entry.contents.length === wrote.size) found.push([path, wrote, entry.contents]);
 				};
 			});
 			tx.oncomplete = function () {
 				db.close();
-				if (unstored.size) setTimeout(watch, 1000);
-				else watching = false;
+				Promise.all(found.map(function (one) {
+					return sha256(one[2]).then(function (sha) {
+						// A newer write told while this one was read waits
+						// for its own bytes.
+						if (sha && sha === one[1].sha && unstored.get(one[0]) === one[1]) unstored.delete(one[0]);
+					});
+				})).then(function () {
+					if (unstored.size) setTimeout(watch, 1000);
+					else watching = false;
+				});
+			};
+			tx.onabort = function () {
+				db.close();
+				setTimeout(watch, 1000);
 			};
 		};
 	}
-	window.brickworksWrote = function (path, size) {
-		unstored.set(path, { size: size, at: Date.now() });
+	// [sha]: the hex SHA-256 of the bytes written. A write told without one
+	// is never said stored.
+	window.brickworksWrote = function (path, size, sha) {
+		unstored.set(path, { size: size, sha: typeof sha === "string" ? sha : "" });
 		writing.set(path, Date.now());
 		if (!watching) watch();
 	};
@@ -2127,9 +2145,11 @@ brickworksEngine.ready.then(function (chosen) {
 				const stored = await readStored(batch.map(function (c) { return c.path; }));
 				for (const change of batch) {
 					const entry = stored.get(change.path);
-					// This tab's own write of it is on its way, and lands after.
+					// This tab's own write of it is on its way, and lands after:
+					// one of the app's told writes for as long as its bytes are
+					// not stored (however slow the storage), another for 2 min.
 					const mine = writing.get(change.path);
-					if (mine && Date.now() - mine < 120000) continue;
+					if (unstored.has(change.path) || (mine && Date.now() - mine < 120000)) continue;
 					if (entry && entry.contents) {
 						const bytes = entry.contents.slice();
 						// The engine's file system keeps the buffer it is
@@ -2237,7 +2257,8 @@ brickworksEngine.ready.then(function (chosen) {
 		if (session && session[1] === window.brickworksTab) return false;
 		if (value && stamp(value.timestamp) < frozenAt) return false;
 		heldBack.add(key);
-		unstored.delete(key);
+		// Not stored, so not said to be: a write held back is in no storage
+		// at all, and a reload loses it (it stays in unstored).
 		writing.delete(key);
 		return true;
 	}

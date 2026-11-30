@@ -446,7 +446,7 @@ func _autosave_paced() -> void:
 	_land(got, path)
 	var changed: bool = _changed_since(got)
 	if int(got.get("wrote", -1)) >= 0:
-		_tell_page_wrote(path, int(got["wrote"]))
+		_tell_page_wrote_as(path, int(got["wrote"]), str(got.get("sha", "")))
 		_keep_own_file(str(got["title"]))
 		_autosave_is_model = not changed
 		_unwritten_at = int(got["at"]) if changed else -1
@@ -493,8 +493,8 @@ func _land(got: Dictionary, path: String) -> void:
 		DirAccess.remove_absolute(part)
 	else:
 		_held = {"path": held, "to": path, "ticket": ticket, "at": int(got["at"]),
-			"after": _dirty_at, "size": int(got["size"]), "title": str(got["title"]),
-			"file": str(got["file"])}
+			"after": _dirty_at, "size": int(got["size"]), "sha": str(got.get("sha", "")),
+			"title": str(got["title"]), "file": str(got["file"])}
 	got["edited"] = true
 
 
@@ -572,7 +572,7 @@ func _land_held() -> void:
 	var path: String = str(held["to"])
 	if not _moved_over(str(held["path"]), path):
 		return
-	_tell_page_wrote(path, int(held["size"]))
+	_tell_page_wrote_as(path, int(held["size"]), str(held["sha"]))
 	_keep_own_file(str(held["title"]))
 	_unwritten_at = int(held["at"])
 
@@ -676,7 +676,7 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 	got["ticket"] = ticket
 	got["edits"] = edits
 	if made.has("count"):
-		_save_counted = [made["text"], made["count"], made["lines"], made["packed"]]
+		_save_counted = [made["text"], made["count"], made["lines"], made["packed"], made["sha"]]
 	return got
 
 
@@ -824,9 +824,13 @@ func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, fo
 		# is kept as (ModelVersions.keep), 300 ms of Orthanc's Save; and
 		# its placing lines, what the store knows the saved file by
 		# (know), read back from the file on the main thread before.
+		# And on the web its bytes' hash, which the page is told
+		# ([method _tell_page_wrote]): 663 KB of Orthanc's off the frame.
 		if form == MADE_SAVED:
+			var utf8: PackedByteArray = text.to_utf8_buffer()
 			return {"text": text, "count": ModelStore.count_in(text), "lines": _brick_lines(text),
-				"packed": text.to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP)}
+				"packed": utf8.compress(FileAccess.COMPRESSION_GZIP),
+				"sha": sha256_of(utf8) if OS.has_feature("web") else ""}
 		return {"text": text}
 	var out: Dictionary = {"wrote": -1, "refused": ""}
 	# Not written at all once a write of the file or a Save has come since
@@ -856,6 +860,7 @@ func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, fo
 	written.close()
 	out["part"] = part
 	out["size"] = bytes.size()
+	out["sha"] = sha256_of(bytes) if OS.has_feature("web") else ""
 	return out
 
 
@@ -2185,7 +2190,7 @@ func delete_saved(name: String) -> String:
 	if DirAccess.remove_absolute(path) != OK:
 		DirAccess.remove_absolute(kept)
 		return ""
-	_tell_page_wrote(kept, text.to_utf8_buffer().size())
+	_tell_page_wrote(kept, text.to_utf8_buffer())
 	var held: PackedStringArray = DirAccess.get_files_at(TabSession.path(DELETED))
 	held.sort()
 	for n: int in maxi(held.size() - OPENS_KEPT, 0):
@@ -2254,7 +2259,7 @@ static func _write_saved(path: String, text: String) -> bool:
 		return false
 	file.store_string(text)
 	file.close()
-	_tell_page_wrote(path, text.to_utf8_buffer().size())
+	_tell_page_wrote(path, text.to_utf8_buffer())
 	return true
 
 
@@ -6680,7 +6685,7 @@ func _keep_own_file(written_title: String) -> void:
 	file.store_string(said)
 	file.close()
 	_own_file_said = said
-	_tell_page_wrote(path, said.to_utf8_buffer().size())
+	_tell_page_wrote(path, said.to_utf8_buffer())
 
 
 ## The saved model the working model just brought back is
@@ -6771,16 +6776,19 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 		return false
 	file.store_buffer(bytes)
 	file.close()
-	_tell_page_wrote(path, bytes.size())
 	# The bytes are this text's own ([method _store]), not a file's kept as it was.
 	var own: bool = not text.is_empty()
+	# Its placing lines, parts and bytes' hash taken on the worker that made
+	# its text (_save_counted) where this is that text; else here.
+	var made: bool = own and text.length() == str(_save_counted[0]).length() \
+		and text == str(_save_counted[0])
+	if made and not str(_save_counted[4]).is_empty():
+		_tell_page_wrote_as(path, bytes.size(), str(_save_counted[4]))
+	else:
+		_tell_page_wrote(path, bytes)
 	if text.is_empty() and (keep or path.begins_with(SAVE_DIR)):
 		text = LdrModel.text_of(bytes)
 	if path.begins_with(SAVE_DIR):
-		# Its placing lines and parts taken on the worker that made its text
-		# (_save_counted) where this is that text; else read here.
-		var made: bool = own and text.length() == str(_save_counted[0]).length() \
-			and text == str(_save_counted[0])
 		if made:
 			know_lines(path, _save_counted[2])
 		else:
@@ -6788,7 +6796,7 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 		# Each save kept as a version too, the last 20 (File, Versions…).
 		var count: int = int(_save_counted[1]) if made else -1
 		var packed: PackedByteArray = _save_counted[3] if made else PackedByteArray()
-		_save_counted = ["", -1, PackedStringArray(), PackedByteArray()]
+		_save_counted = ["", -1, PackedStringArray(), PackedByteArray(), ""]
 		# Its parts as the worker counted them, for Open recent: counted
 		# ahead half a second after each save (Shell._warm_recent), the file
 		# was read back and Orthanc's 10,105 parts counted on this thread, a
@@ -6798,7 +6806,7 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 		var kept: String = ModelVersions.keep(path.get_file().get_basename(), text, bytes, count,
 			packed)
 		if not kept.is_empty():
-			_tell_page_wrote(kept, FileAccess.get_file_as_bytes(kept).size())
+			_tell_page_wrote(kept, FileAccess.get_file_as_bytes(kept))
 		# A browser asked to keep the person's models, now that there are some.
 		StorageKeep.ask()
 		kept_save.emit(path)
@@ -6817,8 +6825,9 @@ var _stored := PackedByteArray()
 var _stored_parts: bool = false
 ## A save's text as a worker made it, its parts counted and its placing
 ## lines taken there ([method _made_on_worker]), and its version's gzip
-## made there too, until the save stores it: [text, count, lines, packed].
-var _save_counted: Array = ["", -1, PackedStringArray(), PackedByteArray()]
+## made there too, and on the web its bytes' SHA-256, until the save stores
+## it: [text, count, lines, packed, sha].
+var _save_counted: Array = ["", -1, PackedStringArray(), PackedByteArray(), ""]
 
 
 ## An unedited save writes the file the model was opened from, or last saved
@@ -7093,11 +7102,34 @@ func unused_name(name: String) -> String:
 ## closed before then lost the save. The page knows when it has really
 ## landed; the app says "saved" only then (stored), and the page warns
 ## before a tab with a write still on its way is closed.
-static func _tell_page_wrote(path: String, size: int) -> void:
+##
+## Landed means these [param bytes]: the page is told their SHA-256 and
+## counts the write stored only once the browser's copy hashes the same. By
+## length and time alone, an older copy of the same length (a brick moved
+## one stud, a colour changed) was taken for it (pfrev2, 2026-11-30).
+static func _tell_page_wrote(path: String, bytes: PackedByteArray) -> void:
+	if OS.has_feature("web"):
+		_tell_page_wrote_as(path, bytes.size(), sha256_of(bytes))
+
+
+## [method _tell_page_wrote] of bytes hashed already, on the worker that
+## wrote them ([method _made_on_worker]): [param size] of them, and their
+## hex SHA-256 [param sha].
+static func _tell_page_wrote_as(path: String, size: int, sha: String) -> void:
 	if not OS.has_feature("web"):
 		return
-	JavaScriptBridge.eval("window.brickworksWrote && window.brickworksWrote(%s, %d)"
-		% [JSON.stringify(ProjectSettings.globalize_path(path)), size], true)
+	JavaScriptBridge.eval("window.brickworksWrote && window.brickworksWrote(%s, %d, %s)"
+		% [JSON.stringify(ProjectSettings.globalize_path(path)), size, JSON.stringify(sha)], true)
+
+
+## The hex SHA-256 of [param bytes], as the page hashes the browser's copy
+## of a file ([method _tell_page_wrote]).
+static func sha256_of(bytes: PackedByteArray) -> String:
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_SHA256)
+	if not bytes.is_empty():
+		hashing.update(bytes)
+	return hashing.finish().hex_encode()
 
 
 ## Whether a file written here has reached the browser's storage. Always

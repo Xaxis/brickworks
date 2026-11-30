@@ -84,7 +84,8 @@ func _run() -> void:
 	held.store = store
 	main.add_child(held)
 	held.wait_s = 0.5
-	held.stored_now = func(_path: String) -> bool: return false
+	var held_stored: Array = [false]
+	held.stored_now = func(_path: String) -> bool: return held_stored[0]
 	var held_reloads: Array = [0]
 	held.reload_page = func() -> void: held_reloads[0] += 1
 	held.offer("probe-newer")
@@ -97,10 +98,55 @@ func _run() -> void:
 			% [held.get("_words").text, held_button.text if held_button != null else "(no button)"],
 		held_reloads[0] == 0 and held.get("_words").text == "Not in this browser's storage yet"
 			and held_button != null and held_button.text == "Reload anyway" and not held_button.disabled)
+	# The write landing later: the strip follows it, both ways (pfrev2 L1).
+	held_stored[0] = true
+	await create_timer(0.6).timeout
+	await _frames(3)
+	_check("...the model stored later: the offer and Reload again: \"%s\", \"%s\""
+			% [held.get("_words").text, held_button.text],
+		held_reloads[0] == 0 and held.get("_words").text == "Brickworks has been updated"
+			and held_button.text == "Reload" and not held_button.disabled)
+	held_stored[0] = false
+	await create_timer(0.6).timeout
+	await _frames(3)
+	_check("...and not stored again: said again: \"%s\", \"%s\"" % [held.get("_words").text, held_button.text],
+		held.get("_words").text == "Not in this browser's storage yet" and held_button.text == "Reload anyway")
 	held.reload()
 	await _frames(5)
 	_check("...and Reload anyway, pressed, reloads", held_reloads[0] == 1)
 	held.queue_free()
+
+	# Reload pressed once the strip is back to Reload, its latest changes
+	# not stored yet: it waits for them, as the first press did, and does
+	# not reload at once as "anyway" did (pfrev2 L1).
+	var late := UpdateOffer.new()
+	late.store = store
+	main.add_child(late)
+	late.wait_s = 0.5
+	var late_stored: Array = [false]
+	late.stored_now = func(_path: String) -> bool: return late_stored[0]
+	var late_reloads: Array = [0]
+	late.reload_page = func() -> void: late_reloads[0] += 1
+	late.offer("probe-newer")
+	store.touch()
+	late.reload()
+	await create_timer(1.5).timeout
+	late_stored[0] = true
+	await create_timer(0.6).timeout
+	await _frames(3)
+	store.touch()
+	late_stored[0] = false
+	late.reload()
+	await create_timer(0.4).timeout
+	var waited_words: String = late.get("_words").text
+	var reloads_waiting: int = late_reloads[0]
+	late_stored[0] = true
+	await create_timer(0.6).timeout
+	await _frames(3)
+	_check("Reload pressed after the strip came back waits for the store (\"%s\", %d reloads), then reloads (%d)"
+			% [waited_words, reloads_waiting, late_reloads[0]],
+		reloads_waiting == 0 and waited_words == "Keeping this tab's model first…" and late_reloads[0] == 1)
+	late.queue_free()
 
 	# Claude, over the connector, told once.
 	var socket := CommandSocket.new()

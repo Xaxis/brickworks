@@ -893,23 +893,40 @@ The table of before and after is in the unit's FINDINGS.txt
    alert, "WebGL context lost, please reload the page", over a screen that
    never drew again.
    **Fixed here.** The loading screen comes back and the working model is
-   written (`window.brickworksKeepNow`). Once the browser's storage has
-   every write (`brickworksUnstored()` 0) and the page is in view, it says
-   the work is kept and reloads. It never says kept before then, and in
-   German and Spanish it says kept as the app does (aufbewahrt, se
-   conserva), not Save's word (phonefeel2, after pfrev's review):
-   - a write still out after 10 s in view (the storage full, or slow) is
-     said in plain words, with a Reload button, and the page never reloads
-     on its own then, which would lose it; the words turn to kept if the
-     write lands later;
-   - it reloads on its own at most once in 2 minutes, counted across loads
-     (sessionStorage): the drawing taken again so soon (a phone short of
-     memory, a GPU process that keeps failing) is said, with Reload, so it
-     never reloads for ever, each load fetching and compiling the engine
-     again.
+   written (`window.brickworksKeepNow`). The page never reloads on its own:
+   it says what is true of the browser's storage, with a button, and the
+   reload is the person's (phonefeel3, after pfrev2's review):
+   - with every write stored (`brickworksUnstored()` 0) it says the work is
+     kept, with **Reload**;
+   - with one still out (the storage full, or slow) it says the latest
+     changes are not in this browser's storage yet and that reloading now
+     would lose them, with **Reload anyway** (Safari asks nothing before a
+     reload);
+   - the words follow the storage both ways for as long as the screen is
+     up, in en/de/fr/es, and in German and Spanish they say kept as the app
+     does (aufbewahrt, se conserva), not Save's word.
+
+   A write is stored only once the browser's copy is that write's very
+   bytes: the app tells the page each file's SHA-256 with its length
+   (`ModelStore._tell_page_wrote`), and the page hashes what IndexedDB
+   holds (`crypto.subtle`). Before, a copy of the same length that had
+   landed within 10 s was taken for it: a model renamed to a name of the
+   same length, or a brick moved one stud, read as stored while the store
+   held the older copy, and the page's reload of its own lost the edit
+   within a second (pfrev2). With no `crypto.subtle` (a page not served
+   over https), nothing is ever said stored: it fails safe.
+
    The strip "Brickworks has been updated" had the same flaw: its Reload
    went ahead after 2 minutes with the model still not stored. It now says
-   so and asks again (**Reload anyway**).
+   so and asks again (**Reload anyway**), and its words follow the storage
+   both ways: back to the offer and **Reload** once the write lands, which
+   waits for the store again if a newer write is out.
+
+   Letters typed between a tap on a field and the app's next frame (a
+   hardware keyboard on an iPad, a phone under load) are held by the page
+   and put in the field when the app shows it, over its selection, and
+   only in that field (pfrev2 L3: the app's show had written the field's
+   old words into the page's element over them).
 6. **Safe areas.** The page is `viewport-fit=cover`, but nothing laid the
    studio out by the insets: in landscape, an iPhone's notch covers about
    47 CSS px on one side. The canvas cannot be inset with CSS, since Godot
