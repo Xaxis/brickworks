@@ -4294,6 +4294,68 @@ build it as a property of its own, named, before any patches go on it. Then the 
 everywhere, so it reads as ambient occlusion; measure the cast shadow's depth and edge on the
 photographs against the stages', and build what makes one shadow with a direction.
 
+## 5at. A table's set lit by one small key from behind (photoreal44, GO)
+
+Round 43 counted the judge naming the shadow in 0.55 of the verdicts on a person's Background
+stages and in none of the 72 on the photographs, most often "soft, idealized contact / ambient
+occlusion" (0.37). Branch `photoreal44` from pre261 (`484d28a4d`): the first arm `56ebb6332`
+(every lit stage), the rule `1c4f319fd` (a table under the studio's light).
+
+**Measured.** The photographs cast one shadow with a direction and an edge: 6657's on white falls
+to the right from a light on the left, sharp at each foot and opening away from it, and the
+bench's table photographs are each lit from behind on the left, the shadow coming forward into
+the picture (`look/photos_tables.jpg`, read by eye on a grid, `grid44.py`). pre261's stages had
+none of that: their staged key stood where the rig's key stands, wherever the camera was, a
+model's radius across (29 degrees at four radii), and on a table under the studio's light the
+large source (5t) stood behind the whole set as a window does. Between the two the shadow was a
+pool round the model with no direction.
+
+**The build** (`StudioRender._light_turn`, `_keyed_table`, `STAGE_KEY_TURN` -120, `STAGE_KEY_SIZE`
+0.35, `SOFT_KEY_SIZE` 1): on a desk, wood, leather or terrazzo under the studio's light, the rig,
+the room and the staged key turn together so the key stands 120 degrees round from the camera to
+its left, behind the model, as a photographer stands a set on a table against one light; the key
+is 10 degrees across, so the shadow is sharp where it meets the model and widens away from it;
+the large source is no longer on by default (`RenderSettings.source` asks for it, at
+`SOURCE_LEVEL`). **Light from** turns the light from there. With no source, a table's shot takes
+the plain version, not marks (`_tracer.marked`), so round 42's uneven backdrop (5ar) does not
+reach a table: it never reached a person's stage (5ar, where a person sees it).
+
+**The tent and a place's light keep theirs.** The first arm turned every lit stage. It won every
+studio table and lost two others (`pershot_a1_stages.txt`, both pools, A/A beside each): paper
+in the light tent, 6532 -0.529 (-0.596..-0.462, A/A +0.045) and 6657 under daylight -0.135 on
+paper and -0.029 on leather. A set photographed on white is lit softly from the front; under a
+photographed place's light that place's own key leads. So the rule is a table under the studio's
+light. Each of the rule's 60 stage pictures (five stages, three sets, draws 21, 22, 31 and 32) is
+byte for byte the first arm's (the 32 on the studio's tables) or pre261's (the 12 on paper and the
+16 of 6657 under daylight) (`bytes_a2.txt`), so the first arm's pools are its judgement.
+
+**Judged** (photoreal17's solo judge, 3 trials, 4 rounds, two pools with seeds 4401 and 4402,
+draws 21-22 and 31-32, pre261 at the same draws and at the others as the A/A):
+
+| stage | set_6532 | set_6660 | A/A (6532, 6660) |
+| --- | --- | --- | --- |
+| desk | +0.053 (+0.043..+0.063) | +0.136 (+0.126..+0.146) | -0.001, +0.002 |
+| leather | +0.403 (+0.338..+0.465) | +0.299 (+0.249..+0.358) | -0.005, -0.005 |
+| terrazzo | +0.077 (+0.065..+0.088) | +0.305 (+0.258..+0.352) | -0.002, +0.001 |
+| wood | +0.103 (+0.090..+0.116) | +0.180 (+0.153..+0.212) | -0.002, +0.006 |
+| paper, and 6657 under daylight | 0 (pre261's bytes) | 0 (pre261's bytes) | |
+
+**The shadow's tells** on the studio tables, 384 verdicts an arm (`tells_a2.txt`): "soft" 0.19
+against pre261's 0.38 (A/A 0.35); floating, offset or no contact 0.05 against 0.10 (A/A 0.08); any
+shadow named 0.55 against 0.58 (A/A 0.57), because noise in the shadow is named more, 0.25 against
+0.18 (A/A 0.21), and now and then "a crisp single-light shadow" (0.06). Over every stage "soft" is
+0.27 against 0.38.
+
+**Time.** Best's car on the desk, same-moment pairs, the order turned: card 0.692x pre261
+(0.660..0.723, 4 pairs, A/A 1.003), the plain version and no source; on paper card 0.950x (A/A
+0.973), the same code. The browser's Best on set_6660 on the desk (each tree's own capture,
+packed as page_tracer.js packs it, pre261's page shader on both at once, the order turned, 3
+pairs): the median pass 1.008x (0.985..1.009). The bench's ten pictures are byte for byte
+pre261's: no bench shot stands on a person's stage.
+
+**Next:** the noise in a table's shadow, now lit only by the room; and 6657 under daylight on
+paper and leather, whose photographed place's own key still leads.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**

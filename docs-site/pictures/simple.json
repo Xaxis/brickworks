@@ -110,6 +110,31 @@
    "alt": "Every colour open over the model on a computer: round swatches with their names, Red, Orange, Yellow and the rest of the solid colours first, over the tray whose colours end in More.",
    "caption": "Every colour, by its name.",
    "features": ["ui:every part and every colour in simple"]
+  },
+  {
+   "id": "simple-share-phone",
+   "source": "app",
+   "window": "390x844",
+   "phone": true,
+   "setup": [
+    {"frames": 60},
+    {"key": "Escape", "after": 20},
+    {"open": "res://tests/fixtures/docs/simple_house.ldr"},
+    {"run": "floor_16"},
+    {"frames": 20},
+    {"call": "use_controls", "args": ["simple"]},
+    {"frames": 40},
+    {"run": "share", "after": 30},
+    {"click": "_share_panel._name"},
+    {"key": "Ctrl+A"},
+    {"type": "Little house"},
+    {"click": "_share_panel._list"},
+    {"frames": 30}
+   ],
+   "crop": "window",
+   "alt": "Share in Simple on a phone: Share this model, A link anyone can open, with no account, the Name, List it in the gallery ticked, Publish, the guidelines, More options and Close.",
+   "caption": "Share in Simple: the name, the gallery and Publish; More options holds the rest.",
+   "features": ["ui:share panel", "ui:simple mode"]
   }
  ]
 }

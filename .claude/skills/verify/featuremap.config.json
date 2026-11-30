@@ -7225,7 +7225,7 @@
       "kind": "lib",
       "label": "a large source on a table",
       "entry": "src/dev/source_probe.gd",
-      "reach": "tools/probe.sh source_probe [OUT]  (photoreal14, docs/RENDERING.md 5r: File, Render..., Best, the Product look, each table under Background: on by default since photoreal16 (StudioRender.PRODUCT_SOURCE at SOURCE_LEVEL 128, docs/RENDERING.md 5t): a bright window behind the model that glossy tops mirror, the table's own key nearly gone, the table lit by it but not mirroring it (SOURCE_SPILL 0) (RenderSettings.source and source_*, SOURCE_KEY 0.05, _source_rows; path_tracer.glsl source_light, source_pick, lit_mask: a way to it passes the sweep), rising with the camera so a flat top mirrors its middle; none in the tent; the car on each table at Best within 2.9 s; photoreal_probe --without=source draws the parent's pictures byte for byte; tools/photoreal/reflect_measure.py measures each close-up's top against its side and its edges' lines, photograph against render)",
+      "reach": "tools/probe.sh source_probe [OUT]  (photoreal14 and photoreal44, docs/RENDERING.md 5r and 5at: File, Render..., Best, the Product look, each table under Background: the key standing StudioRender.STAGE_KEY_TURN round from the camera within a degree, behind the model on its left (_keyed_table); the source only where asked (on by default from photoreal16 to photoreal44, SOURCE_LEVEL 128, docs/RENDERING.md 5t): a bright window behind the model that glossy tops mirror, the table's own key nearly gone, the table lit by it but not mirroring it (SOURCE_SPILL 0) (RenderSettings.source and source_*, SOURCE_KEY 0.05, _source_rows; path_tracer.glsl source_light, source_pick, lit_mask: a way to it passes the sweep), rising with the camera so a flat top mirrors its middle; none in the tent; the car on each table at Best within 2.9 s; photoreal_probe --without=source draws the parent's pictures byte for byte; tools/photoreal/reflect_measure.py measures each close-up's top against its side and its edges' lines, photograph against render)",
       "area": "view"
     },
     {
@@ -7745,6 +7745,20 @@
       "entry": "src/dev/simplemore2_probe.gd",
       "reach": "tools/probe.sh simplemore2_probe -- --headless-ok [--desktop] [--lang=CODE] [--case=words,like,refuse,rider,slope,stack,two,side,save]; PROBE_SIZE=390x844 tools/probe.sh simplemore2_probe -- --lang=de --pictures=DIR; PROBE_SIZE=1280x800 tools/probe.sh simplemore2_probe -- --desktop --lang=es --pictures=DIR   (headless or windowed; Simple's controls inside the window with no word cut and none over another in each language, from the start and mid-session, at 150% in a window; More like this from a hold, a 1 x 6 and a 1 x 2 swapped or refused with the reason, a slope for another angle, one Undo each; a three-high stack held by its bottom, laid on studs and copied, one Undo each; a brick across two left; a part on its side refusing the lift; saved in Simple, Full's save byte for byte)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "sharesimple probe",
+      "entry": "src/dev/sharesimple_probe.gd",
+      "reach": "godot --path . --resolution 1280x800 --script src/dev/sharesimple_probe.gd -- --pictures=DIR   (and PROBE_SIZE=390x844 tools/probe.sh sharesimple_probe: Simple's Share at 5 controls or fewer, the link copied in 1 tap, More options = Full's form and the same body published, Ask's box empty with its hint and a typed question whole, the line about it after a recolour)",
+      "area": "account"
+    },
+    {
+      "kind": "cli",
+      "label": "sharesimple browser flow",
+      "entry": "tools/web/sharesimple_flow.mjs",
+      "reach": "BW_BYPASS=$VERCEL_BYPASS node --env-file=.env tools/web/sharesimple_flow.mjs --url=<preview>/app --out=DIR   (preview check sharesimple: Simple's Share in Simple at 1280 Chromium, 390 WebKit and 820 by a finger; Ask's box hint, a question typed after a press anywhere in it held whole; nothing published)",
+      "area": "web"
     }
   ]
 }

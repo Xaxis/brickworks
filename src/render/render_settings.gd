@@ -143,8 +143,11 @@ var surface: int = 0
 var stage: String = ""
 ## That staging's key: how high it stands (degrees), how far from the
 ## model's middle and how big (the model's radii), how bright against the
-## room's light. Below 0, StudioRender's STAGE_KEY_RISE, _FAR, _SIZE and
-## _SHARE; the photo bench fits each to its photograph.
+## room's light. Below 0, StudioRender's STAGE_KEY_RISE, _FAR, _SIZE (off a
+## table under the studio's light, SOFT_KEY_SIZE) and _SHARE; the photo
+## bench fits each to its photograph. Which way round it stands is
+## [member light_turn]'s, from STAGE_KEY_TURN on a table under the studio's
+## light (photoreal44).
 var key_rise: float = -1.0
 var key_far: float = -1.0
 var key_size: float = -1.0
@@ -225,9 +228,9 @@ var high_key: float = -1.0
 ## [member source_tall] how big it is seen from the model (degrees),
 ## [member source_fall] how much darker its edges are than its middle (0
 ## even, 1 dark at the corners), and [member source_key] how much of a
-## staged table's near key stays with it (0 none, 1 all). Below 0,
-## StudioRender's PRODUCT_SOURCE (on a table under the studio's light,
-## photoreal16; none elsewhere) and SOURCE_*; [member source_rise] below 0
+## staged table's near key stays with it (0 none, 1 all). Below 0, no
+## source (on a table under the studio's light from photoreal16 to
+## photoreal44) and StudioRender's SOURCE_*; [member source_rise] below 0
 ## stands it where a flat top mirrors it, as high as the camera looks down.
 var source: float = -1.0
 var source_rise: float = -1.0

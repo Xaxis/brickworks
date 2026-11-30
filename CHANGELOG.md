@@ -371,6 +371,15 @@ whole cycle.
 
 ### Changed
 
+- **A model on a table casts one shadow, as in a photograph.** At Best in
+  the Product look, on a desk, a wooden table, a leather pad or terrazzo
+  under the studio's light, the model is lit by one small light behind it
+  on the left, as a photographer lights a set on a table, whichever way
+  the camera looks. Its shadow falls forward into the picture with a
+  direction and an edge, sharp where it meets the model, rather than a
+  soft pool round it. **Light from** turns the light from there. On
+  paper, and under daylight or window light, nothing changes. Best on a
+  table is about a third quicker.
 - **Clear parts at Best look as they do in a set's photograph.** In the
   Product look on white or paper, a windscreen or a clear brick now
   mirrors the backdrop it faces where the picture shows it, as a
