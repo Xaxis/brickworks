@@ -6318,7 +6318,125 @@ failed; `tests/test_brickify_judge.py` holds the judge's "same" and A/A.
 - **Spot's sliver**, once the armadillo's relay no longer hangs on the
   first lay's details.
 
+### The thirty-first round: a ledge held by one part that runs back under the core (2026-11-30)
+
+The thirtieth round found the largest of the six holes: a ledge one plate
+thick under a turned cube, laid in tiles that nothing holds, then cut off.
+A set designer lays one part there that runs on back under the core, so the
+core's own parts above hold it. Unit `snot31`, from `pre261`. Scripts, logs
+and pictures are in `bench/results/snot31-2026-11-30`.
+
+**In short: the ledge is laid in 33909, a 2 x 2 plate with its two studs on
+one edge: its smooth half under the turned parts, its studs under the core
+behind, whose parts over them hold it. 5 outline FAILs against the
+twenty-fourth round's lay, none new: the armadillo's foot clears. No model
+gains a hole `pre261` lacks, no joint is past its load, and the build costs
+no more. The picture judge cannot tell it from `pre261`.**
+
+#### The rule
+
+- **Where.** `Plan._plan_ledges` takes the core's plates under a turned
+  side, side by side in runs a plate thick, and asks for a ledge only in a
+  run with no plate of the core under any of it: on the ground, or over
+  air. Where one plate of the run has the core under it, the tile laid
+  across the run stands on it and is held.
+- **What.** 33909's studs are read off its mesh for each of its four turns
+  (`_ledge_turns`); a turn fits (`_ledge_at`) where its smooth half is under
+  the turned side, its studded half under the core with a part of the core
+  over at least one stud, all in one colour where it shows, and 33909 is
+  made in that colour. The plates it takes leave the core's lay; it goes in
+  the list after the rest.
+- **Leaving no plate alone.** A ledge that takes two cells of a short plate
+  of the core strands the rest. Each turn is tried first where every cell
+  of the core beside it stays held (`_held_beside`: by the core under it, a
+  part over it, or a run of more than six cells); where none does, the turn
+  that fits.
+- **Over the model's own plate** the plate under the turned side is a tile,
+  as before (`brickify_probe`'s "a ledge under a turned side").
+
+#### What was found
+
+- **Laid wherever the plate under a turned side hangs** (`a1`): the
+  armadillo clears, but a ledge on Spot took two cells of a 1 x 3 plate held
+  by its side-stud brick and the third came away (a second piece), and
+  Smithsonian-2 has three joints past their load (1.35 to 1.55), its build
+  1.10 times `pre261`'s.
+- **Never where it strands a plate** (`a2`): Spot is one piece again, but
+  the rule refused the armadillo's foot outright (two ledges), and its hole
+  came back. Counting a slope over the plate as holding it (`a3`) did not
+  bring them back.
+- **Smithsonian-2's joints were its keel's.** Laid at one plate at a time
+  (`snot31d`, a debug tree): its wing's four ledges alone leave no joint
+  past its load; the keel's two lay the core anew about them, the stitch
+  and the props round it go another way, and three joints in the wing are
+  past their load. Each keel ledge stood in a run whose other end has the
+  core under it: the tile there was held all along. Asking by the run
+  (`a4`) leaves the keel to its tile and the joints go.
+- **Both** (`a5`): the turn that strands nothing first, else the one that
+  fits.
+
+#### The numbers
+
+`a5` (`26aeea23`) beside `pre261` laid at the same moment:
+
+| Model | 33909s | Bare cells | In a part |
+| --- | --- | --- | --- |
+| armadillo | 9 | 241 to 221 | 98.65% to 98.75% |
+| benchy | 6 | 82 to 70 | 99.59% to 99.65% |
+| Bob | 3 | 151 to 153 | 99.48% to 99.47% |
+| figure | 7 | 95 to 81 | 99.16% to 99.28% |
+| milk truck | 10 | 64 to 44 | 99.86% to 99.90% |
+| Smithsonian-1 | 1 | 203 to 201 | 98.92% to 98.93% |
+| Smithsonian-2 | 4 | 38 to 30 | 98.86% to 99.10% |
+| Spot | 2 | 236 to 234 | 99.38% to 99.38% |
+| bunny | 9 | 292 to 273 | 99.46% to 99.49% |
+| toy car | 2 | 41 to 37 | 99.79% to 99.81% |
+| teapot | 2 | 119 to 115 | 99.51% to 99.53% |
+
+The avocado, the fox and Objaverse have no ledge and are laid part for part
+as `pre261` lays them. Every 33909 has an upright part of the core over
+both studs (`scripts/ledges.py`). Bob's two newly bare cells and Spot's two
+are pieces under four cells.
+
+| Arm | Outline FAILs (round 24's lay) | Holes `pre261` lacks | Joints past load | Build CPU, worst |
+| --- | --- | --- | --- | --- |
+| `a1` `d84a49fc` | 5 | none | Smithsonian-2, 3 | Smithsonian-2 1.10 |
+| `a2` `2cff92a6` | 6 | none | Smithsonian-2, 3 | Smithsonian-2 1.12 |
+| `a4` `935dedab` | 6 | none | 0 | 1.02 (one order) |
+| `a5` `26aeea23` | 5, none new | none | 0 | 1.00 with its Godot first, 1.03 with `pre261`'s (the fox, laid alike) |
+
+The judge, on the eleven models laid otherwise (16 verdicts each, the
+three laid alike left unjudged), prefers `a5` 0.449 (0.358 to 0.540) of 176
+times, each model's A/A beside it 0.489 (0.392 to 0.585): inside the A/A,
+neither better nor worse. The ledges are under the model, and the pictures
+from the corner and the front barely differ; Spot, 11 parts changed
+underneath, drew 4 of 16 for `a5`.
+
+#### What is left
+
+- **Bob's hole across two shells**, **Spot's sliver**, **Spot's parts that
+  go after the trial** and **the truck's mirror** (`caps_apart`), as the
+  thirtieth round found them; the figure's and Smithsonian-1's FAILs.
+
 ### Proof
+
+The thirty-first round's runs (`snot31`, 2026-11-30), all in
+`bench/results/snot31-2026-11-30`, from locked snapshots: `snot31base`
+(`pre261`), `snot31a1` to `snot31a5` (the arms) and `snot31d` (the ledges
+laid a plate at a time, `BW_LEDGE_J`; not for merging).
+
+- **The fourteen at 48 studs beside `pre261`** (`scripts/pair.sh`):
+  `quick/a1` to `quick/a5` with `quick/base_*`, the arm's Godot first in
+  `quick/a5`, `pre261`'s in `quick/a5b`; `quick/d2`, `quick/d4` the
+  debug tree. `scripts/cpu.py` gives the build's CPU, `scripts/pairs.py`
+  the joints, shares and pieces, `scripts/outline.py` the holes against
+  `quick/base_a5` and the twenty-fifth round's `quick/base2`, and
+  `scripts/holes.py` which part covered each cell an arm leaves bare.
+- **The ledges' parts**: `scripts/ledges.py`, over each 33909's studs and
+  its smooth half.
+- **Pictures**: `views/a5`, beside `pre261`'s (round 29's `views/z`) in
+  `side/`; the judge in `judge/`.
+- **Probes**: `probes_a5/`, from `snot31a5`.
 
 The thirtieth round's runs (`snot30`, 2026-11-29), all in
 `bench/results/snot30-2026-11-29`, from locked snapshots: `snot30base`
