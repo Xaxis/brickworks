@@ -3470,9 +3470,10 @@ picture the assistant is shown.
   Product, each table and the seamless, Picture at the dialog's size: on
   each table the key stands `STAGE_KEY_TURN` round from the camera within a
   degree and no source by default, the picture changed by the source asked
-  for at `SOURCE_LEVEL`, the table's own colour where the meter reads its
-  card within CIEDE2000 8 of the source asked, the seamless the same with
-  the source asked off, the car on each table at Best within 2.9 s; under
+  for at `SOURCE_LEVEL`, the seamless the same with the source asked off,
+  the car on each table at Best within 2.9 s (until photoreal44 it also
+  checked the default source kept the table's colour; no person's render
+  has the source now); under
   Compatibility it says Best has no path tracer and so no source.
   `tools/probe.sh photoreal_probe -- --tag=T --without=source` draws the
   parent commit's pictures byte for byte; `tools/photoreal/reflect_measure.py
