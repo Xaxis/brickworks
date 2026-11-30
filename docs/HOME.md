@@ -114,11 +114,15 @@ What a stranger sees, at 390 x 844 and at 1280 x 800:
    band's foot keeps the page's rhythm: 48 px (`--s-7`) from its last line
    down to its edge and from the edge to the feed's heading, as an inner
    page's head and body are (24, `--s-5`, on a phone).
-2. **The feed**, at once under it (the first post, the week's pick, its
-   picture begun on the first screen on a phone and a laptop):
+2. **The feed**, at once under it (the first post, the newest a builder
+   shared, its picture begun on the first screen on a phone and a laptop):
    one stream of posts, a column on a phone, two from 700 px,
-   three from 1100 and four from 1560. This week's pick first, then Top and
-   New in turn, the month's challenge third with its entries, then a Talk
+   three from 1100 and four from 1560. What builders shared themselves
+   first, newest first: four of theirs, this week's pick, the rest of
+   theirs; then Top and New in turn, the house's own seeds (Brickworks'
+   account) among them. Talk's posts leave out the other months'
+   challenges nobody has talked in. The month's
+   challenge third with its entries, then a Talk
    thread with its latest reply, the studio to try, more builds, another
    thread, builders to follow, a photo of a real build, and so on. Show
    more adds the next page; there is an end, and the footer.

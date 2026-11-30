@@ -77,6 +77,7 @@ func _run() -> void:
 		var upright: Dictionary = _lay(mesh, upright_options)
 		_tell(spec, turned, upright)
 		_cells(turned, upright, built_covered)
+		_maps(turned)
 	print("snot_gaps: done")
 	quit(0)
 
@@ -281,6 +282,89 @@ func _cells(turned: Dictionary, upright: Dictionary, built: PackedByteArray) -> 
 			_where(key, last.get("shell_frames", [])), (turned["before"] as PackedByteArray)[i],
 			(turned["after"] as PackedByteArray)[i], str(built[i]) if not built.is_empty() else "-",
 			(upright["after"] as PackedByteArray)[i]])
+
+
+## GAPS_MAP="x,j,z;x,j,z": round each cell, plates [x - 3, x + 3] by [j - 3,
+## j + 3] by [z - 3, z + 3], whose each plate is: a letter for a core part
+## the lay kept (the same letter, the same part; upper case where the lay
+## covers the plate), a digit for one cut off (cut_off, caps_apart: the
+## plan's cut_parts where it has them), S a shell's covered, u a shell's
+## open, g given back and open, o the model's and open, . air. Then each
+## part a letter or digit stands for.
+func _maps(turned: Dictionary) -> void:
+	var asked: String = OS.get_environment("GAPS_MAP")
+	if asked.is_empty():
+		return
+	var grid: Brickify.Grid = turned["grid"]
+	var last: Dictionary = turned["last"]
+	var plan: Variant = last.get("plan")
+	if not plan is Shapes.Plan:
+		print("  MAP: no plan")
+		return
+	var shelled: Dictionary = last.get("shelled", {})
+	var given: Dictionary = last.get("given_back", {})
+	var ta: PackedByteArray = turned["after"]
+	var whose: Dictionary = {}    ## plate -> [kind, index]
+	var made: Array = (plan as Shapes.Plan).made
+	for n: int in made.size():
+		for p: Vector3i in Shapes.Plan.plates_of(made[n]):
+			whose[p] = ["kept", n]
+	var cut_parts: Array = (plan as Shapes.Plan).get("cut_parts") if (plan as Shapes.Plan).get("cut_parts") != null else []
+	for n: int in cut_parts.size():
+		for p: Vector3i in Shapes.Plan.plates_of(cut_parts[n]):
+			whose[p] = ["cut", n]
+	var letters: String = "abcdefghijklmnopqrstuvwxyz"
+	for one: String in asked.split(";", false):
+		var b: PackedStringArray = one.split(",")
+		var at := Vector3i(int(b[0]), int(b[1]), int(b[2]))
+		var names: Dictionary = {}    ## [kind, index] -> letter
+		var cuts: Dictionary = {}
+		print("  MAP %s, plates %d to %d left to right, x across each, z down" % [str(at), at.y - 3, at.y + 3])
+		for dz: int in range(-3, 4):
+			var row: String = "   "
+			for j: int in range(at.y - 3, at.y + 4):
+				for dx: int in range(-3, 4):
+					var k := Vector3i(at.x + dx, j, at.z + dz)
+					var ch: String = " "
+					if k.x >= 0 and k.z >= 0 and k.x < grid.across and k.z < grid.deep and k.y >= 0 \
+							and k.y < grid.tall:
+						var i: int = grid.index(k.x, k.y, k.z)
+						var w: Variant = whose.get(k)
+						if w != null and str(w[0]) == "kept":
+							if not names.has(w[1]):
+								names[w[1]] = letters[names.size() % 26]
+							ch = str(names[w[1]])
+							if ta[i] == 1:
+								ch = ch.to_upper()
+						elif w != null:
+							if not cuts.has(w[1]):
+								cuts[w[1]] = str(cuts.size() % 10)
+							ch = str(cuts[w[1]])
+						elif shelled.has(k):
+							ch = "S" if ta[i] == 1 else "u"
+						elif given.has(k) and ta[i] == 0:
+							ch = "g"
+						elif grid.state[i] == 1:
+							ch = "#" if ta[i] == 1 else "o"
+						else:
+							ch = "."
+					row += ("*" if k == at and ch == "." else ch)
+				row += "  "
+			print(row)
+		for n: Variant in names:
+			print("    %s: %s" % [names[n], _said_part(made[n])])
+		for n: Variant in cuts:
+			print("    %s: cut %s" % [cuts[n], _said_part(cut_parts[n])])
+
+
+func _said_part(one: Dictionary) -> String:
+	var flags: PackedStringArray = []
+	for key: Variant in one:
+		if str(key).begins_with("_") and one[key] is bool and bool(one[key]):
+			flags.append(str(key))
+	return "%s colour %s at %s,%s,%s rot %s h %s cells %s %s %s" % [one.get("part"), one.get("color"), one.get("x"),
+		one.get("y"), one.get("z"), one.get("rot"), one.get("_h", 1), str(one.get("_cells", [])),
+		" ".join(flags), str(one.get("_why_cut", ""))]
 
 
 ## Where cell [param key] is against the nearest shell, in its frame: in its

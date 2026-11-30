@@ -1464,6 +1464,9 @@ func use_controls(layer: StringName) -> bool:
 			_timeline_back(steps)
 	_show_notices()
 	_hover_again()
+	# Share open across the change: its controls are the new layer's.
+	if _share_panel_made != null:
+		_share_panel_made.call("follow_layer")
 	return true
 
 
@@ -3719,6 +3722,8 @@ func _enter_view() -> void:
 	_build_mode.set("world", _world)
 	_build_mode.set("library", _library)
 	_build_mode.place_wanted.connect(_build_place)
+	# Build along: the next part still to find, lit where it goes on.
+	_build_mode.connect(&"light_wanted", _build_light)
 	# Show your build (makes): the step player's last step and the viewer's
 	# timeline at its end, a card each, sent from here.
 	for card: Control in _make_cards():
@@ -4558,6 +4563,14 @@ func _enter_build(page: int = -1) -> void:
 	if not (viewer_card.get("photo") as PackedByteArray).is_empty() or str(viewer_card.get("state")) == "posted":
 		(_build_mode.get("make") as Control).call("adopt", viewer_card)
 	_build_mode.open()
+	# The line round the part under the pointer is the step player's own while
+	# it is up (no part is named under the pointer here, _view_hover): the
+	# next part to find, in its blue, over the step's yellow.
+	_hover_outline.show_selection({})
+	_hover_outline.colour = SelectionOutline.LIT
+	_hover_outline.width = SelectionOutline.LIT_WIDTH
+	_hover_outline.paced = false
+	move_child(_hover_outline, -1)
 	_camera.seen = _build_mode.free_rect
 	_camera.covered = Callable()
 	if page < 0:
@@ -4702,6 +4715,10 @@ func _build_go(page: int, stepped: bool = false, part: int = 1) -> void:
 	# was framed on: the view as the builder left it.
 	var keep_view: bool = page == from and page == _build_framed and (part > 0 or _build_part > 0)
 	_build_part = part
+	# Read aloud as the page is asked for, before the world is laid out for
+	# it (BuildVoice, buildalong): the words start with the turn, not after.
+	_build_mode.call("speak_page", page, _build_pages.caption(page), _build_pages.note(page),
+		_build_pages.lots(page, part), part)
 	# The build's end: Show your build's card up before the view is framed,
 	# so the finished model is framed below it (makes).
 	var ending: bool = page >= 1 and page >= _build_pages.last() \
@@ -4809,6 +4826,27 @@ func _build_place(page: int, bricks: Dictionary) -> void:
 	_build_go(page, false, part)
 	if not _build_mode.by_part and not bricks.is_empty():
 		_build_outline.show_selection(bricks)
+
+
+## Build along: [param bricks], the next part to find, lit in the step
+## player's blue over the step's outline; none, nothing lit.
+func _build_light(bricks: Dictionary) -> void:
+	if _build_mode == null or not _build_mode.is_open():
+		bricks = {}
+	_hover_outline.show_selection(bricks)
+
+
+## A tap on the model while the step player is up, a finger's or the
+## mouse's, still and short: Next, as a hand full of bricks has it. Not on
+## the build's end, where Next is Finish and the card asks for a photo.
+func _build_view_tapped() -> void:
+	if _build_mode == null or not _build_mode.is_open() or bool(_build_mode.get("ending")):
+		return
+	_build_tapped_at = Time.get_ticks_msec()
+	_build_next()
+
+
+var _build_tapped_at: int = -1
 
 
 ## Back: one part taken off, building a part at a time, and from a page's
@@ -4926,6 +4964,12 @@ func _leave_build() -> void:
 	_build_faded = 0
 	_build_faded_part = 0
 	_build_outline.show_selection({})
+	# The line round the part under the pointer, the viewer's again.
+	_hover_outline.show_selection({})
+	_hover_outline.colour = SelectionOutline.HOVER
+	_hover_outline.width = SelectionOutline.HOVER_WIDTH
+	_hover_outline.paced = true
+	_hovered = 0
 	_camera.seen = _model_rect
 	_camera.covered = _model_covered
 	_share_view.show_bar(true)
@@ -5947,6 +5991,15 @@ func _view_input(event: InputEvent) -> void:
 	# plays by its own events (_play_touch).
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
+	# Build along: one finger lifted from the model where it came down, the
+	# step player up, is Next (a turn or a pinch is the camera's). The camera
+	# has seen the lift first and knows whether it travelled.
+	if event is InputEventScreenTouch and _build_mode != null and _build_mode.is_open():
+		var touch: InputEventScreenTouch = event
+		if not touch.pressed and _camera.last_touch_was_a_tap() and _camera.fingers() == 0 \
+				and not _over_panel_at(touch.position):
+			_build_view_tapped()
+		return
 	var moved: InputEventMouseMotion = event as InputEventMouseMotion
 	if moved != null:
 		# Past a few pixels a press on a part is a drag: of the part on its
@@ -5991,6 +6044,11 @@ func _view_input(event: InputEvent) -> void:
 	elif not _left_nav.is_empty():
 		_left_nav = ""
 		_camera.end_drag(MOUSE_BUTTON_LEFT)
+		# A click on the model, not a turn, while the step player is up: Next
+		# (buildalong).
+		if _build_mode != null and _build_mode.is_open() \
+				and button.position.distance_to(_press_at) <= DRAG_SLOP:
+			_build_view_tapped()
 
 
 # -- play: what moves, moved as built, nothing kept --------------------------------
@@ -9038,12 +9096,17 @@ func _make_share_panel() -> void:
 	_builder.selection_changed.connect(follow)
 	_steps.stepped.connect(follow)
 	share.sign_in = func() -> void: _bar.account_wanted.emit()
+	# Simple's few controls in Simple, Full's whole form behind More options
+	# (APP_UX12 unit 5).
+	share.simple = func() -> bool: return _layer == &"simple"
 	share.setup()
 	_add_to_hud(share)
 	var kind: GDScript = Later.script(&"SharePanel")
-	var fit: Callable = func() -> void: _inset(share, float(kind.WIDE), float(kind.TALL))
+	# As tall as it asks: Full's form, or Simple's few controls.
+	var fit: Callable = func() -> void: _inset(share, float(kind.WIDE), float(share.call("wanted_tall")))
 	fit.call()
 	get_viewport().size_changed.connect(fit)
+	share.relaid.connect(fit)
 
 
 ## The booklet's page laid out by hand, over the whole window.

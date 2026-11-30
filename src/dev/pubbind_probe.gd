@@ -190,6 +190,7 @@ func _run() -> void:
 	_panel.set("shared", _fake)
 	_main.set("_shared", _fake)
 	_main.call("_make_challenge_line")
+	await _account_started()
 	_sign_in()
 	if "steps" in cases:
 		await _case_steps()
@@ -423,7 +424,9 @@ func _case_enter(during: String) -> void:
 		"starts_on": "2026-11-01", "ends_on": "2026-12-31", "entries_until": "2026-12-31", "rules": {}}}}))
 	_panel.set("entry", {})
 	(_panel.get("_author") as LineEdit).text = "Probe Person"
-	(_panel.get("_enter_row") as Control).visible = true
+	# Its rules passing, as the panel says so itself (SharePanel._show): what
+	# the panel wants shown, not what Simple shows, is what Enter reads.
+	_panel.call("_show", _panel.get("_enter_row"), true)
 	(_panel.get("_enter") as Button).disabled = false
 	var status: Label = _panel.get("_status")
 	_fake.enters.clear()
@@ -570,9 +573,23 @@ func _in_languages(text: String, names: Array) -> void:
 	Language.apply("en")
 
 
+## The account's own start ended: it asks 127.0.0.1:9 where accounts live,
+## four times over some 20 s of waits, then, with nothing kept on this
+## device, says signed out. Landing partway through a case, that undid the
+## case's sign-in, and ask_fail found "Sign in to Brickworks to ask in
+## Talk." in 2 of 3 runs at load 110-126 (sharesimple, 2026-11-30).
+func _account_started() -> void:
+	var began: int = Time.get_ticks_msec()
+	for held: Variant in [_panel.get("account"), _main.get("_account")]:
+		if held is Account:
+			var account: Account = held
+			while account.state == Account.State.CHECKING and Time.get_ticks_msec() - began < 240000:
+				await process_frame
+	print("  the account's start ended in %.1f s" % ((Time.get_ticks_msec() - began) / 1000.0))
+
+
 ## Signed in, as the panel and Main hold the account, with a token good for
-## an hour: afresh each case, for the account's own start, answered late
-## with nothing kept on this device, signs it out partway through a run.
+## an hour: afresh each case, for anything else that signs it out.
 func _sign_in() -> void:
 	for held: Variant in [_panel.get("account"), _main.get("_account")]:
 		if held is Account:

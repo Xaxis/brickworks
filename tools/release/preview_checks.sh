@@ -70,6 +70,7 @@ declare -A CMD=(
   # local only: page_tracer_flow.mjs. It path traces Best in SwiftShader, where 32 frames take most of an
   # hour; render_open and product_render carry the Render dialog on previews (photoreal29).
   # local only: bootlook_flow.mjs. It serves a web export (--dir) itself and holds its load to a slow network, so a deployment cannot stand in (bootlook).
+  # local only: buildalong_flow.mjs. Its five sets are links serve.py plays (--share), which no deployment holds; share_steps carries Build it on previews (buildalong).
   # local only: bin_keys_flow.mjs. It times each key's frames in SwiftShader,
   # which on a loaded box times the box, not the app; bin_keys_probe and
   # bin_keys_phone_probe hold the bar in the suite (bintiles, 2026-11-06).
@@ -163,6 +164,13 @@ declare -A CMD=(
   # with it inside 60 s, a block and a report. Five throwaway accounts,
   # deleted after with their model.
   [askhelp]="tools/web/askhelp_flow.mjs --url=$P --out=$S/${TAG}_askhelp"
+  # Simple's Share (sharesimple, docs/APP_UX12.md unit 5): a set's own
+  # version in Simple, Simple's Share with 5 controls or fewer before More
+  # options, Ask the builders' box empty with the step's question its hint,
+  # and a question typed after a press at its left, middle and right held
+  # whole: 1280 Chromium by the mouse, 390 WebKit and 820 Chromium by a
+  # finger. Nothing published or asked.
+  [sharesimple]="tools/web/sharesimple_flow.mjs --url=$P/app $B --out=$S/${TAG}_sharesimple"
   # Ask the builders on a set's page (hubask, supabase/set_asks.sql, docs/
   # SOCIAL.md section 12): two versions of 346-2 published, an ask about a
   # step refused signed out, under 13, past the last step and for another

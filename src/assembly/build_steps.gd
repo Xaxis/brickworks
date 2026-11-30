@@ -401,6 +401,22 @@ func lots(page: int, part: int = 0) -> Array[Dictionary]:
 	return out
 
 
+## The bricks of one of [param page]'s lots, by its part and colour, as
+## [method lots] counts them: where it goes on, lit as the next part to find
+## (BuildMode, buildalong).
+func bricks_of(page: int, part_id: String, colour: int) -> Dictionary:
+	page = clamped(page)
+	var step: Instructions.Step = step_of(page)
+	var out: Dictionary = {}
+	if step == null:
+		return out
+	var key: String = "%s:%d" % [part_id, colour]
+	for brick_id: int in step.brick_ids:
+		if int(_rank.get(brick_id, -1)) == page and str(_lot_of.get(brick_id, "")) == key:
+			out[brick_id] = true
+	return out
+
+
 ## How many pieces [param page] adds, all told.
 func pieces(page: int) -> int:
 	var total: int = 0

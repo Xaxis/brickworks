@@ -4,7 +4,7 @@ Everyone who uses Brickworks signs in, on the web and the desktop, with an
 email address and a code sent to it. Nothing in the builder can be used until
 they have. A Claude connector belongs to the account that switched it on.
 
-<!-- covers: ui:sign-in screen, cli:made with probe, lib:account session, ui:account panel, api:POST /api/otp, api:GET /api/admin, ui:admin page, lib:the console's reads and audit, lib:the console's switches, lib:the console's part B reads, api:Resend's word on each mail, ui:the console's plans and revenue, ui:the console's mail, ui:the console's connector, ui:the console's site, cli:sign a machine in, cli:account browser flow, api:Claude's OAuth sign-in, ui:connect Claude sign-in page, cli:oauth probe, cli:connect Claude browser flow, ui:review sign-in page, cli:review sign-in flow, cli:ChatGPT connector flow, cli:every assistant's sign-in, ui:share panel, api:POST /api/account?op=age, api:POST /api/orangecheck, ui:sign in with orangecheck, ui:sign in with google, ui:sign in with github, ui:how you sign in, ui:the console's sign-in switches, api:GET /auth/google, api:GET /auth/github, api:POST /api/otp?op=way_take, api:POST /api/otp?op=way_bind, api:GET /api/otp?op=ways, cli:ways check, cli:ways browser flow, cli:ways app probe, cli:orangecheck check, cli:orangecheck counts check, cli:orangecheck browser flow, ui:sign in with orangecheck on the desktop, cli:orangecheck desktop flow, cli:orangecheck desktop probe, cli:orangecheck listener probe, cli:orangecheck window answered, cli:signup check, api:GET /api/otp/canary, cli:canary check, ui:the console's moderation, ui:the console's challenges, ui:the console's data, ui:the console's switches section, lib:the console's part C, lib:an account's deletion, cli:deployment variables written down, ui:setting the weekly quick build, ui:the quick build in the studio, cli:prompt probe, ui:the month's challenge in the studio, ui:Enter from Share, cli:challenge line probe, cli:challenge rules probe -->
+<!-- covers: ui:sign-in screen, cli:made with probe, lib:account session, ui:account panel, api:POST /api/otp, api:GET /api/admin, ui:admin page, lib:the console's reads and audit, lib:the console's switches, lib:the console's part B reads, api:Resend's word on each mail, ui:the console's plans and revenue, ui:the console's mail, ui:the console's connector, ui:the console's site, cli:sign a machine in, cli:account browser flow, api:Claude's OAuth sign-in, ui:connect Claude sign-in page, cli:oauth probe, cli:connect Claude browser flow, ui:review sign-in page, cli:review sign-in flow, cli:ChatGPT connector flow, cli:every assistant's sign-in, ui:share panel, api:POST /api/account?op=age, api:POST /api/orangecheck, ui:sign in with orangecheck, ui:sign in with google, ui:sign in with github, ui:how you sign in, ui:the console's sign-in switches, api:GET /auth/google, api:GET /auth/github, api:POST /api/otp?op=way_take, api:POST /api/otp?op=way_bind, api:GET /api/otp?op=ways, cli:ways check, cli:ways browser flow, cli:ways app probe, cli:orangecheck check, cli:orangecheck counts check, cli:orangecheck browser flow, ui:sign in with orangecheck on the desktop, cli:orangecheck desktop flow, cli:orangecheck desktop probe, cli:orangecheck listener probe, cli:orangecheck window answered, cli:signup check, api:GET /api/otp/canary, cli:canary check, ui:the console's moderation, ui:the console's challenges, ui:the console's data, ui:the console's switches section, lib:the console's part C, lib:an account's deletion, cli:deployment variables written down, ui:setting the weekly quick build, ui:the quick build in the studio, cli:prompt probe, ui:the month's challenge in the studio, ui:Enter from Share, cli:challenge line probe, cli:challenge rules probe, cli:sharesimple probe, cli:sharesimple browser flow -->
 
 ## Sub-features
 
@@ -481,6 +481,27 @@ they have. A Claude connector belongs to the account that switched it on.
   your name, it will not be on your profile or in your followers' feeds.",
   in de/fr/es (`locale/*.po`); gone with the name shown or the listing off.
   `share_view_probe` checks all three and draws `8c_listed_unnamed.png`.
+  **In Simple** (sharesimple, 2026-11-29, docs/APP_UX12.md unit 5; it had
+  opened Full's whole form, 14 controls): the same panel shows the name, List
+  it in the gallery, Publish and Close, and once it has a link the link in
+  words with Copy link a row wide (`_link_said`), one tap: 5 or fewer
+  (`controls_shown()`, `page_state` `simple`, `more`, `shown`, `tall`). Every
+  other control of Full's form is behind **More options** (`share_more`,
+  "Fewer options" to fold it): the very same controls with the same values,
+  so what is set there publishes exactly what Full's form sends, and what was
+  set and put away is still sent (`_show`/`_wants`: what is sent follows the
+  panel's own logic, never whether Simple hides it). Full's form, its words
+  and its height are as they were; the panel follows the layer while open
+  (`follow_layer` from `Main.use_controls`) and is as tall as Simple's few
+  (`wanted_tall`, `relaid`). Ask the builders' box starts empty in both, the
+  step's question its hint (`ask.hint`), sent when nothing is typed; the line
+  over it follows the model while the panel is open (`_process` on
+  `world.revision`), a painted part named in its new colour. Words in
+  de/fr/es. Proved by `sharesimple probe` (`src/dev/sharesimple_probe.gd`,
+  `PROBE_SIZE=390x844 tools/probe.sh sharesimple_probe -- --pictures=DIR`
+  and at 1280 x 800) and `sharesimple browser flow`, the preview check
+  `sharesimple` (`tools/web/sharesimple_flow.mjs`: 1280 Chromium, 390 WebKit,
+  820 by a finger; nothing published or asked).
   **Pictures for both themes** (2026-10-24, docs/SOCIAL.md U15): beside that
   PNG, which link previews on other sites keep, the same render with nothing
   behind the model (`cutout`, a PNG under the same limit) for the model's

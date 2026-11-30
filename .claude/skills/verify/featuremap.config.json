@@ -7745,6 +7745,41 @@
       "entry": "src/dev/simplemore2_probe.gd",
       "reach": "tools/probe.sh simplemore2_probe -- --headless-ok [--desktop] [--lang=CODE] [--case=words,like,refuse,rider,slope,stack,two,side,save]; PROBE_SIZE=390x844 tools/probe.sh simplemore2_probe -- --lang=de --pictures=DIR; PROBE_SIZE=1280x800 tools/probe.sh simplemore2_probe -- --desktop --lang=es --pictures=DIR   (headless or windowed; Simple's controls inside the window with no word cut and none over another in each language, from the start and mid-session, at 150% in a window; More like this from a hold, a 1 x 6 and a 1 x 2 swapped or refused with the reason, a slope for another angle, one Undo each; a three-high stack held by its bottom, laid on studs and copied, one Undo each; a brick across two left; a part on its side refusing the lift; saved in Simple, Full's save byte for byte)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "sharesimple probe",
+      "entry": "src/dev/sharesimple_probe.gd",
+      "reach": "godot --path . --resolution 1280x800 --script src/dev/sharesimple_probe.gd -- --pictures=DIR   (and PROBE_SIZE=390x844 tools/probe.sh sharesimple_probe: Simple's Share at 5 controls or fewer, the link copied in 1 tap, More options = Full's form and the same body published, Ask's box empty with its hint and a typed question whole, the line about it after a recolour)",
+      "area": "account"
+    },
+    {
+      "kind": "cli",
+      "label": "sharesimple browser flow",
+      "entry": "tools/web/sharesimple_flow.mjs",
+      "reach": "BW_BYPASS=$VERCEL_BYPASS node --env-file=.env tools/web/sharesimple_flow.mjs --url=<preview>/app --out=DIR   (preview check sharesimple: Simple's Share in Simple at 1280 Chromium, 390 WebKit and 820 by a finger; Ask's box hint, a question typed after a press anywhere in it held whole; nothing published)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "build along",
+      "entry": "src/ui/build_voice.gd",
+      "reach": "https://brickworks.diy/m/<id>, Build it, Start: each step said aloud in the app's language (the browser's speech; the desktop's voice where one is installed), a tap on a part's picture ticks it off and the next is lit blue on the card and in the model, a tap on the model is Next, the speaker beside the comments turns it off (kept on the device); tools/probe.sh buildalong_probe",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "buildalong probe",
+      "entry": "src/dev/buildalong_probe.gd",
+      "reach": "PROBE_SIZE=390x844 tools/probe.sh buildalong_probe; PROBE_SIZE=1280x800 tools/probe.sh buildalong_probe   (346-2, 6657-1, 6660-1, 8808-1 and 31031-1 as links, nothing said out loud: the speaker offered and on, the cover silent, each step's own words within 300 ms of Start, Next or a tap on the model, the tick list the step's lots, a tapped picture ticked and the next lit, the blue line's pixels in the view, a drag no Next, the speaker off silent and kept, de/fr/es words in their voices; pictures in --pictures=DIR)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "buildalong browser flow",
+      "entry": "tools/web/buildalong_flow.mjs",
+      "reach": "python3 tools/web/serve.py build/web 13281 --parts assets/generated/parts --share Bu1ld3462a=vendor/omr/files/346-2.mpd ... (the five sets), then node tools/web/buildalong_flow.mjs --url=http://127.0.0.1:13281 --out=DIR   (WebKit 390 by a finger with a real voice, Chromium 1280 by the mouse: words asked within 300 ms of the lift, ticks, lit part, speaker off kept and silent, German)",
+      "area": "web"
     }
   ]
 }

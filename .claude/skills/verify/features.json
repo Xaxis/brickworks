@@ -1063,6 +1063,22 @@
       ]
     },
     {
+      "id": "cli:buildalong browser flow",
+      "kind": "cli",
+      "entry": "tools/web/buildalong_flow.mjs",
+      "reach": "python3 tools/web/serve.py build/web 13281 --parts assets/generated/parts --share Bu1ld3462a=vendor/omr/files/346-2.mpd ... (the five sets), then node tools/web/buildalong_flow.mjs --url=http://127.0.0.1:13281 --out=DIR   (WebKit 390 by a finger with a real voice, Chromium 1280 by the mouse: words asked within 300 ms of the lift, ticks, lit part, speaker off kept and silent, German)",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "cli:buildalong probe",
+      "kind": "cli",
+      "entry": "src/dev/buildalong_probe.gd",
+      "reach": "PROBE_SIZE=390x844 tools/probe.sh buildalong_probe; PROBE_SIZE=1280x800 tools/probe.sh buildalong_probe   (346-2, 6657-1, 6660-1, 8808-1 and 31031-1 as links, nothing said out loud: the speaker offered and on, the cover silent, each step's own words within 300 ms of Start, Next or a tap on the model, the tick list the step's lots, a tapped picture ticked and the next lit, the blue line's pixels in the view, a drag no Next, the speaker off silent and kept, de/fr/es words in their voices; pictures in --pictures=DIR)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:builds browser flow",
       "kind": "cli",
       "entry": "tools/web/builds_flow.mjs",
@@ -3782,6 +3798,22 @@
       "entry": "src/dev/sharelink_probe.gd",
       "reach": "tools/probe.sh sharelink_probe   (headless: /app?share opens the share panel for the model on the baseplate once signed in, kept while signed out, once; never toggled shut)",
       "area": "web",
+      "tests": []
+    },
+    {
+      "id": "cli:sharesimple browser flow",
+      "kind": "cli",
+      "entry": "tools/web/sharesimple_flow.mjs",
+      "reach": "BW_BYPASS=$VERCEL_BYPASS node --env-file=.env tools/web/sharesimple_flow.mjs --url=<preview>/app --out=DIR   (preview check sharesimple: Simple's Share in Simple at 1280 Chromium, 390 WebKit and 820 by a finger; Ask's box hint, a question typed after a press anywhere in it held whole; nothing published)",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "cli:sharesimple probe",
+      "kind": "cli",
+      "entry": "src/dev/sharesimple_probe.gd",
+      "reach": "godot --path . --resolution 1280x800 --script src/dev/sharesimple_probe.gd -- --pictures=DIR   (and PROBE_SIZE=390x844 tools/probe.sh sharesimple_probe: Simple's Share at 5 controls or fewer, the link copied in 1 tap, More options = Full's form and the same body published, Ask's box empty with its hint and a typed question whole, the line about it after a recolour)",
+      "area": "account",
       "tests": []
     },
     {
@@ -7163,6 +7195,14 @@
       "entry": "src/ui/brickify_dialog.gd",
       "reach": "godot --path . --resolution 1400x900 --script src/dev/brickify_ui_probe.gd  (or I in the app; node tools/web/brickify_flow.mjs --url=<a preview>/app in a browser, and node tools/web/mesh_formats_flow.mjs --url=<a preview>/app for every kind of file)",
       "area": "brickify",
+      "tests": []
+    },
+    {
+      "id": "ui:build along",
+      "kind": "ui",
+      "entry": "src/ui/build_voice.gd",
+      "reach": "https://brickworks.diy/m/<id>, Build it, Start: each step said aloud in the app's language (the browser's speech; the desktop's voice where one is installed), a tap on a part's picture ticks it off and the next is lit blue on the card and in the model, a tap on the model is Next, the speaker beside the comments turns it off (kept on the device); tools/probe.sh buildalong_probe",
+      "area": "web",
       "tests": []
     },
     {
