@@ -6774,6 +6774,73 @@ otherwise with no plate newly bare; the bunny 6 of 16 (A/A 11 of 16).
   end on. Not reached.
 - **Spot's sliver and post**, as round 33 left them.
 
+### The thirty-fifth round: round 34's lay at round 32's cost (2026-11-30)
+
+Rounds 33 and 34 were held on their cost: the milk truck's build took
+1.05 to 1.06 times round 32's CPU and the bunny 1.02 to 1.05, past the
+1.03 a round may add. Unit `snot35`, from round 34's `6c3c729b` merged
+up to pre261. Scripts and logs are in `bench/results/snot35-2026-11-30`.
+
+**In short: the lay is not to change, only what it costs. Four things
+rounds 33 and 34 added were work that decides nothing, and they are
+gone; each leaves every answer as it was, so every model's lay is to
+be byte for byte round 34's.**
+
+#### Where the time went
+
+Round 34's own runs, read by phase: the truck is laid part for part as
+round 32 lays it but for two mirrored pairs of plates, so its extra
+time is the code's, not the lay's. Its core's lay took 0.5 to 1.5 s more
+(the clocks are wall time at a load of 60 to 100, so no finer); the
+stitch's rejoin tried two joints where round 32 tried none (0.2 to
+0.3 s). The bunny's extra is mostly its lay's: the stitch's rejoin tried
+15 joints where round 32 tried 4 (1.3 to 1.7 s), which only another lay
+changes.
+
+What each trial of a turned cube's shell does that round 32 did not:
+
+- `_ledged` asks, every trial, the open plates kept from every shell
+  kept before facing the same way. Only those given back can be asked
+  (a kept shell's own plates stay shelled till the cubes are laid), yet
+  each was listed and looked at, every trial.
+- Each plate it asks is searched for a ledge (`_ledge_search`) twice
+  over: every placement that leaves no plate alone, then every placement
+  at all. A plate no ledge fits, as each one still open is, cost 24 tries
+  every trial.
+- `_holed_cubes` copied all the facing's kept open plates, every trial
+  a ledge held one, to leave those out of its flood.
+- The core's lay (`_plan_ledges`) started a run's search at the plate
+  under every plate a shell keeps, most of them shelled themselves.
+
+A profile counting the calls and the CPU of each of these, beside round
+32's at the same moment (`scripts/prof_arm.patch`, `prof_base.patch`,
+`prof.sh`; read with `profcmp.py`), was queued at 15:12Z and still waited
+on the box, at a load of 60 to 100, when the unit's bound came: see
+Proof. The four changes above are taken from reading the code against
+round 34's clocks, not from it.
+
+#### What changed
+
+- **Each placement tried once** (`_ledge_search`): nothing a placement
+  reads changes between the two asks, so one pass keeps the first that
+  leaves no plate alone and, failing that, the first that fits at all,
+  which is what the second pass returned. Whether a ledge leaves a plate
+  alone is its own function (`_leaves_alone`). And none is tried where
+  the plate asked, under the smooth half of every one, is no such plate.
+- **Only the plates given back are asked** (`_open_back`): of the kept
+  open plates, those not shelled when kept, in the same order, so the
+  runs are planned in the same order as before.
+- **The kept plates a ledge holds are read as not there**, not copied
+  out (`_holed_cubes`); and the flood's 26 steps are one table (`AROUND`).
+- **A run is searched for only from a plate under a turned side**
+  (`_plan_ledges`); from any other, `_ledge_run` found none.
+
+#### The numbers
+
+Lays against round 34's (`6bda4180`, md5 of each model's `smooth.ldr`),
+build CPU against pre261 at the same moment in both orders, the
+Brickify probes and the Python suite: see Proof.
+
 ### Proof
 
 The thirty-third round's runs (`snot33`, 2026-11-30), all in
