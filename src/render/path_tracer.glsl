@@ -281,6 +281,10 @@ const int FINISH_GLOW = 7;
 const int FINISH_FLUORESCENT = 8;
 const int FINISH_RUBBER = 9;
 const int FINISH_FABRIC = 10;
+// Rubber's satin face (photoreal49, surface_of), and the share of a top's dust
+// specks its sides keep (ABS keeps 0.12).
+const float RUBBER_ROUGHNESS = 0.45;
+const float RUBBER_SIDES = 0.5;
 const int LAMP_BULB = 0;
 const int LAMP_SPOT = 1;
 const int LAMP_SUN = 2;
@@ -1108,6 +1112,18 @@ Surface surface_of(Instance thing, vec3 at, vec3 local, float textured, uint whi
 	s.specular = product ? 0.0 : 0.5;
 	s.coat = product ? 1.0 : 0.0;
 	s.coat_roughness = 0.07;
+	// A tyre is rubber (photoreal49): no clear polished skin over its colour,
+	// its one reflection a dielectric's (index about 1.5, F0 0.04) off the
+	// satin face a mould's spark-eroded finish leaves. A softbox shows on its
+	// flank as a soft sheen, not the sharp mirror ABS gives, so its tread is
+	// shaded block by block, as a photograph of a tyre's is. Set here, before
+	// the moulded part's handling, dust and specks, which go on it as on ABS.
+	bool rubber = finish == FINISH_RUBBER;
+	if (rubber) {
+		s.roughness = RUBBER_ROUGHNESS;
+		s.specular = 0.5;
+		s.coat = 0.0;
+	}
 	if (thing.info.y == KIND_SWEEP) {
 		// Paper: matte, its colour falling away from under the model.
 		vec3 flat_at = at - scene.sweep_origin.xyz;
@@ -1206,7 +1222,8 @@ Surface surface_of(Instance thing, vec3 at, vec3 local, float textured, uint whi
 			s.roughness = mix(s.roughness, 0.9, cover);
 		}
 		// Specks of a shelf's dust (photoreal33), sharp where the film is soft.
-		vec4 mote = mote_at(at, ng, which, mote_amount(), 0.12);
+		// Rubber is tacky: its flanks hold the dust that slides off an ABS side.
+		vec4 mote = mote_at(at, ng, which, mote_amount(), rubber ? RUBBER_SIDES : 0.12);
 		if (mote.a > 0.0) {
 			body = mix(body, mote.rgb, mote.a);
 			s.coat *= 1.0 - mote.a;
@@ -1299,7 +1316,10 @@ Surface surface_of(Instance thing, vec3 at, vec3 local, float textured, uint whi
 		s.roughness = 0.3;
 		s.coat = product ? 0.8 : 0.0;
 		s.coat_roughness = 0.08;
-	} else if (finish == FINISH_RUBBER || finish == FINISH_FABRIC) {
+	} else if (rubber) {
+		// Its lobe set at the start; no handling, scratch or grain coats it.
+		s.coat = 0.0;
+	} else if (finish == FINISH_FABRIC) {
 		s.roughness = 0.8;
 		s.specular = 0.25;
 		s.coat = 0.0;
@@ -3059,6 +3079,27 @@ vec3 sunk(vec3 at, vec3 n, vec4 lo, vec4 hi) {
 }
 #endif
 
+// A tyre's rubber skin (photoreal49, PathTracer's FINISH_RUBBER): the mould's
+// spark-eroded face is matt below a pixel (surface_of's satin lobe), and over
+// it the compound flows and sets unevenly, rippling a tenth of a millimetre
+// to half a millimetre across, so a tyre's sheen is mottled where ABS's is
+// one smooth reflection. The photographs' tyres hold twice our texture at
+// sigma 1-4 px (6660: 0.65 against 0.25-0.40). Two octaves of smooth noise in
+// the part's own space, RUBBER_CELL LDU (0.5 mm) and under half that across,
+// leaning the normal by about RUBBER_SLOPE, each tyre its own.
+const int SKIN_RUBBER = 9;
+const float RUBBER_CELL = 1.2;
+const float RUBBER_SLOPE = 0.15;
+
+vec3 rubber_skin(vec3 at, vec3 n) {
+	vec3 own = vec3(float(part_key & 1023u) * 0.917, float((part_key >> 10) & 1023u) * 0.533, 3.1);
+	vec3 s = at / RUBBER_CELL + own;
+	vec3 t = at / (RUBBER_CELL * 0.45) + own * 1.3 + vec3(6.1, 2.4, 0.8);
+	vec3 w = vec3(wave_noise(s), wave_noise(s + vec3(5.2, 1.3, 7.1)), wave_noise(s + vec3(2.9, 8.4, 3.3)))
+		+ 0.6 * vec3(wave_noise(t), wave_noise(t + vec3(4.1, 6.6, 0.7)), wave_noise(t + vec3(8.8, 2.2, 5.5)));
+	return normalize(n + (w - n * dot(w, n)) * RUBBER_SLOPE);
+}
+
 vec3 moulded(vec3 at, vec3 n, vec4 box_min, vec4 box_max) {
 	vec3 high = vec3(box_max.x, min(box_max.y, box_min.w), box_max.z);
 	vec3 bent = bevelled(at, n, box_min.xyz, high);
@@ -3123,7 +3164,11 @@ void main() {
 		// faces'.
 		vec3 face = normalize(g);
 		face = dot(face, n) < 0.0 ? -face : face;
-		if (instances[which].info.y == 0u && n.y > 0.2 && n.y < 0.96 && dot(face, n) > 0.999) {
+		bool rubber = int(floor(instances[which].custom.w + 0.001)) == SKIN_RUBBER;
+		if (rubber) {
+			// A tyre's tread is rubber, its skin its own: no slope's grain.
+			n = rubber_skin(local, n);
+		} else if (instances[which].info.y == 0u && n.y > 0.2 && n.y < 0.96 && dot(face, n) > 0.999) {
 			// A field of small round bumps, as a real slope's moulded texture
 			// is (photoreal3): one in each cell GRAIN_CELL across, set off its
 			// middle and sized by the cell's own hash, flat between. Each bump
