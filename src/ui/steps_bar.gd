@@ -1112,6 +1112,16 @@ func _lay_pictures() -> void:
 			sized.set_meta(&"for_a_finger", true)
 		_strip.add_child(cell)
 		_tiles.append(tile)
+	# One whole part and its count at the least, where the window leaves that
+	# much: the follower's line is a flow, and the strip, asking for nothing,
+	# was given what the buttons before it left: at 150% in Spanish a brick
+	# and the "1" of its "1x" (wide366). A phone's strip has a row of its own.
+	if not _compact:
+		var cell_wide: float = 0.0
+		for cell: Node in _strip.get_children():
+			cell_wide = maxf(cell_wide, ceilf((cell as Control).get_combined_minimum_size().x))
+		var room: float = floorf(LaidOut.offered(_strip_slide))
+		_strip_slide.custom_minimum_size.x = minf(cell_wide, room) if room > 0.0 else cell_wide
 	if thumbnails != null:
 		_watch_tiles()
 
