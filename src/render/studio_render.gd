@@ -3706,20 +3706,21 @@ static func _paper_tint(settings: RenderSettings) -> Color:
 ## picture is read dimmed, so the card is never past white, and its light
 ## worked back from the tone curve (_untoned). 0 when cancelled. Its colour
 ## (_card_colour) is what the white balance takes out: the card's own, or on
-## a lit stage the model's drawn grey (_model_colour).
+## a table keyed from behind the model's drawn grey (_model_colour).
 ##
 ## A photographer sets a custom white balance on a grey card held where the
 ## subject stands, in the light that falls on it (photoreal45, docs/
-## RENDERING.md 5au). On a lit stage the light on the model is not the
-## light on the floor round it: a table keyed from behind (photoreal44)
-## lights the floor with its white key, while the faces the camera sees are
+## RENDERING.md 5au). On a table keyed from behind (photoreal44,
+## _keyed_table) the light on the model is not the light on the floor round
+## it: the white key lights the floor, while the faces the camera sees are
 ## lit by the room and the table, warm, and a white part read cream. So
 ## there the second round draws every part grey, as light as its own colour,
 ## clear parts grey, the stage its own colour where its light reaches the
-## model, and reads the model's colour (path_tracer.glsl, look.w -2). On the
-## white card the photograph is metered from as before, so the exposure is
-## the floor's, and on the seamless the card and the model stand in one
-## tent's light, so its own colour is the light's.
+## model, and reads the model's colour (path_tracer.glsl, look.w -2). The
+## exposure is still the white card's. Wherever else the card and the model
+## stand in one light (the tent on paper and the seamless, a photographed
+## place's light from the front), the card's colour is the light's: reading
+## the model there lost paper 6532 0.245 to the judge.
 func _meter_card(settings: RenderSettings, plan: Plan, shot: Shot, small: Vector2i,
 		exposure: float, tonemapper: int, white: float, contrast: float,
 		saturation: float) -> float:
@@ -3738,9 +3739,11 @@ func _meter_card(settings: RenderSettings, plan: Plan, shot: Shot, small: Vector
 		* pow(2.0, PHOTO_EV + high)
 	var scale: float = 1.0
 	const DIM := 0.2
-	# On a lit stage the white balance is the light on the model (photoreal45,
-	# docs/RENDERING.md 5au): the second round draws the model grey.
-	var grey_card: bool = _lit_stage(settings)
+	# On a table keyed from behind the white balance is the light on the model
+	# (photoreal45, docs/RENDERING.md 5au): the second round draws the model
+	# grey. Where _light_turn turns the key behind it.
+	var grey_card: bool = _lit_stage(settings) \
+		and _keyed_table(settings, shot.origin.y >= _bounds.position.y)
 	for round: int in 2:
 		_tracer.scene = _traced_scene(settings, plan, shot, small, 1.0, false, 0.0,
 			Color(-1.0, 0.0, 0.0), true, grey_card and round == 1)
