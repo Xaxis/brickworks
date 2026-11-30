@@ -1549,8 +1549,12 @@ static func _holding(lattice: BrickLattice, brick_id: int, skip: Dictionary,
 	var low: int = BrickLattice._bound_of(boxes)[1]
 	var out := PackedInt64Array()
 	for other: int in met:
-		if not inside.has(other) \
-				or way * (BrickLattice._bound_of(lattice.boxes_of(other))[1] - low) > 0:
+		if not inside.has(other):
+			out.append(other)
+			continue
+		# A part in hand has no boxes of its own to compare; met as before.
+		var theirs: PackedInt32Array = lattice.boxes_of(other)
+		if theirs.is_empty() or way * (BrickLattice._bound_of(theirs)[1] - low) > 0:
 			out.append(other)
 	return out
 
