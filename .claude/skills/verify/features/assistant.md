@@ -3364,7 +3364,7 @@ hinge folded the way it does not open is refused as the hinge, as BrickAgent's c
 refuses it; through submit_design and edit_model a part attaches to a part named in
 an earlier call and to a brick by number, a later edit passes with the posed arms
 standing, and read back every attached part is written where it stands; what cannot
-be done is refused saying why, with the pairs that do mate (a bar asked into a round brick's hollow stud is told of the clip at the same spot). On the code before it (7740d22) all 43 fail:
+be done is refused saying why, with the pairs that do mate (a bar asked into a round brick's hollow stud is told of the clip at the same spot), each posed as said (an axle joint's ends and its other way round tried, said as "seat"/"flip") and offered only where it runs into nothing by the check's own rule (`Assistant._mates_clear`: the stall's carrot was offered into a 3062b's clip pointing down through the brick under it, reopencheck). On the code before it (7740d22) all 43 fail:
 every part lands at 0, 0, 0. The `--out` files, exported by `brickbench.py`'s
 `export_one` and checked by BrickBench's own `verify.py`, are valid where the
 connector probe says so (scratch `verify_probe.py` in the 2026-10-15 run;

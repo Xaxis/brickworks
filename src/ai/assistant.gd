@@ -13736,7 +13736,8 @@ func _attach_one(model: Model, placement: Placement, named: Dictionary,
 	var many: int = Attach.count_of(theirs, type)
 	if many == 0:
 		return "attaches to %s, and %s has no %s: it has %s%s" % [to_said, target.part, type,
-			Attach.listing(theirs), Attach.mates_said(theirs, mine, ref)]
+			Attach.listing(theirs), _mates_clear(model, placement, target, target_at, theirs,
+				mine, ref)]
 	if where["index"] == null and many > 1:
 		return ("attaches to %s, and %s has %d of those: say which, %s[0] to %s[%d] "
 			% [to_said, target.part, many, type, type, many - 1]
@@ -13763,7 +13764,7 @@ func _attach_one(model: Model, placement: Placement, named: Dictionary,
 		# What does mate, unless it is only which of several fitting ones.
 		return "goes on %s, but %s %s%s" % [to_said, placement.part, source["error"],
 			"" if str(source["error"]).contains("say which")
-				else Attach.mates_said(theirs, mine, ref, a)]
+				else _mates_clear(model, placement, target, target_at, theirs, mine, ref, a)]
 	var b: Attach.Point = source["point"]
 
 	var options: Dictionary = {}
@@ -13802,6 +13803,144 @@ func _attach_one(model: Model, placement: Placement, named: Dictionary,
 	placement.attached_to = target
 	placement.attached_by = "%s on %s's %s" % [b.address(), ref, a.address()]
 	return ""
+
+
+## How many mates a refused attach offers ([method _mates_clear]).
+const MATES_SAID := 3
+## And of the target's connectors, nearest first, how many are posed on.
+const MATES_TRIED := 24
+
+## What does mate where [param placement] was asked onto [param target]
+## (standing at [param target_at]), said as attach takes it, the connector
+## nearest [param near] first (Attach.mates): each pair posed as attach poses
+## it said so, an axle joint's ends and its other way round tried too, and
+## offered only where the part runs into nothing: not [param target] by their
+## real shapes, not another part of [param model] placed so far nor one
+## standing beside it, not the ground. The first pair that mated by kind was
+## offered wherever it put the part: a carrot's long bar offered into a round
+## brick's clip put the carrot down through the brick under it (reopencheck).
+## "" when none fits.
+func _mates_clear(model: Model, placement: Placement, target: Placement,
+		target_at: Transform3D, theirs: Array, mine: Array, ref: String,
+		near: Attach.Point = null) -> String:
+	var mesh: Lbm.PartMesh = library.mesh_for(placement.part)
+	var target_mesh: Lbm.PartMesh = library.mesh_for(target.part)
+	if mesh == null or target_mesh == null:
+		return ""
+	var shape: Exact.Shape = Exact.shape_for(library, placement.part)
+	var target_shape: Exact.Shape = Exact.shape_for(library, target.part)
+	# The part it goes on first, then what stands round it.
+	var around: Array = [[target.part, target_mesh, target_at,
+		(target_at * target_mesh.bounds).abs()]]
+	around.append_array(_parts_around(model, placement, target))
+	var found: Array = []        ## [distance, words]
+	var offered: Dictionary = {} ## the target's connector -> true, once one is offered on it
+	var tried: Dictionary = {}   ## the target's connectors posed on
+	for row: Array in Attach.mates(theirs, mine, near):
+		var t: Attach.Point = row[1]
+		var s: Attach.Point = row[2]
+		if offered.has(t.address()):
+			continue
+		# Nearest first, three said: a baseplate's thousands of studs are not
+		# each posed on.
+		tried[t.address()] = true
+		if found.size() >= MATES_SAID or tried.size() > MATES_TRIED:
+			break
+		for way: Dictionary in _mate_ways(t):
+			var options: Dictionary = way.duplicate()
+			if Attach.pinned(t, s) and not options.has("seat"):
+				options["slide"] = Attach.seat_slide(target_shape, target_at, shape, t, s, options)
+			var posed: Dictionary = Attach.pose(target_at, t, s, options)
+			if posed.has("at") and not _mate_hits(placement.part, mesh, posed["at"], around):
+				found.append([float(row[0]), Attach.mate_words(ref, t, s, way)])
+				offered[t.address()] = true
+				break
+	return Attach.mates_listed(found, near != null)
+
+
+## The ways attach may be asked to seat a joint at [param t], as a session
+## says them: as it comes, and on an axle joint (a pin, an axle, a bar in its
+## clip) by either end and the other way round; a hinge either way round.
+static func _mate_ways(t: Attach.Point) -> Array[Dictionary]:
+	var ways: Array[Dictionary] = [{}]
+	if t.kind == Exact.AXLE:
+		ways.append_array([{"seat": "-end"}, {"seat": "+end"}, {"flip": true},
+			{"seat": "-end", "flip": true}, {"seat": "+end", "flip": true}])
+	elif t.kind == Exact.HINGE:
+		ways.append({"flip": true})
+	return ways
+
+
+## Whether part [param part] ([param mesh]) standing at [param at] runs into
+## anything, as the check would refuse it: below the ground by its shape; or
+## into one of [param around] ([part, mesh, where, box] each, the part it
+## goes on first) by their real shapes, a joint's own parts inside the joint,
+## a fit the sets build and gears in mesh forgiven as the check forgives them
+## (ExactCheck.forgiven, Joints.meshing); by their covers where either has no
+## shape, but for the part it goes on, whose joint the covers cannot judge.
+func _mate_hits(part: String, mesh: Lbm.PartMesh, at: Transform3D, around: Array) -> bool:
+	if mesh.lowest_at(at) < -1.0:
+		return true
+	var box: AABB = (at * mesh.bounds).abs().grow(-0.5)
+	var near: Array = []
+	for n: int in around.size():
+		if n == 0 or box.intersects(around[n][3]):
+			near.append(around[n])
+	var shapes: Dictionary = {}
+	for id: String in [part] + near.map(func(other: Array) -> String: return str(other[0])):
+		var shape: Exact.Shape = Exact.shape_for(library, id)
+		if shape != null:
+			shapes[id] = shape
+	var exact := ExactCheck.new(shapes, near.size() + 1)
+	exact.place(0, part, at)
+	for n: int in near.size():
+		exact.place(n + 1, str(near[n][0]), near[n][2])
+	var cover := PackedInt32Array()
+	for n: int in near.size():
+		var other: Array = near[n]
+		var found: Variant = exact.between(0, n + 1)
+		if found is Dictionary:
+			if not (found as Dictionary).is_empty() and not exact.forgiven(0, n + 1) \
+					and Joints.meshing([[1, at, mesh, part],
+						[2, other[2], other[1], str(other[0])]]).is_empty():
+				return true
+			continue
+		if n == 0:
+			continue
+		if cover.is_empty():
+			cover = builder.boxes_for(mesh, at)
+		var lattice := BrickLattice.new()
+		lattice.keeps_columns = false
+		lattice.occupy_boxes(1, builder.boxes_for(other[1], other[2]))
+		if lattice.collides_boxes(cover):
+			return true
+	return false
+
+
+## What stands round a part being attached in [param model], other than
+## itself and [param target]: the model's parts placed so far, and (as a
+## check of it reads them, [method _others_standing]) the bricks standing
+## beside it. Each [part, mesh, where, box].
+func _parts_around(model: Model, placement: Placement, target: Placement) -> Array:
+	var around: Array = []
+	for other: Placement in model.placements:
+		if other == placement or other == target or not library.parts.has(other.part):
+			continue
+		if not other.attach.is_empty() and other.attached_to == null:
+			continue
+		if not other.section.is_empty() and not model.sections.has(other.section):
+			continue
+		var mesh: Lbm.PartMesh = library.mesh_for(other.part)
+		if mesh == null:
+			continue
+		var at: Transform3D = other.exact_at(_transform(other, mesh, model.section_for(other)))
+		around.append([other.part, mesh, at, (at * mesh.bounds).abs()])
+	for brick: BrickWorld.Brick in _others_standing(false, model):
+		var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id)
+		if mesh != null:
+			around.append([brick.part_id, mesh, brick.transform,
+				(brick.transform * mesh.bounds).abs()])
+	return around
 
 
 ## An orientation said for orient: {yaw, pitch, roll} as a section's, [yaw,
