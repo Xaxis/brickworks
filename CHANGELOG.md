@@ -15,6 +15,14 @@ whole cycle.
 
 ### Added
 
+- **Hold a part in Simple: more like it, or the whole stack.** Hold a
+  finger (or the mouse button) still on a placed part: it lifts a little
+  with everything standing on it. Let go and **More like this** opens, the
+  part first and its family beside it (the same brick in other lengths and
+  widths, the same slope at other angles); tap one and it takes the old
+  part's place on the same studs in the same colour, one Undo, or the sheet
+  says why it does not fit. Drag instead and the whole stack moves and stays
+  selected, so **Copy** copies it all.
 - **LDraw's October and November parts: 379 new.** The parts library is
   LDraw's 2026-11 release: 129 parts from 2026-10 and 250 from 2026-11,
   among them Bionicle Kanoka discs, Classic Space's LL918, LL924 and LL928
@@ -495,6 +503,24 @@ whole cycle.
 
 ### Fixed
 
+- **Replace with the part in hand** could leave a part held by nothing: a
+  1 x 1 clipped under a 1 x 4's end when the 1 x 4 became a 1 x 2, or a
+  sticker on a face the new part does not have.
+  Such a part now stays as it was and flashes, and the status bar counts
+  it. Simple's More like this asks the same, so nothing it holds, under,
+  over or on a side, is ever left in the air there either.
+- In Simple, a part held and dragged away left a sticker on its side
+  hanging in the air. Such a part no longer lifts, as with a part on it
+  Simple leaves as it is.
+- A hold on a tall stack in Simple stalled for a moment before it lifted:
+  each part chosen redrew the outline of all those chosen before it. The
+  stack is now chosen at once.
+- Switching the language while Simple was up left its controls sized for
+  English: German's Speichern ran under Teilen. Simple now lays itself out
+  again in the new language, and its tabs, parts row and buttons fit at
+  150% on a phone too, with its line never over Save, Share and Fit.
+- A slow mouse drag on a part in Simple turned the view as well as
+  moving the part. Only a drag on nothing turns the view now.
 - Simple's colour circles had a jagged edge, and its round buttons a
   dotted one: each was ringed by a line thinner than a pixel. The circles
   are now smooth at any screen's sharpness, a light colour unringed and a

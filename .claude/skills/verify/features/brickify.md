@@ -106,7 +106,18 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   cap runs on back over the core behind the cube, on the core there, laid as a design's
   curved side is (`lay_shell`, its up turned out) and held by bricks with side
   studs (30414, 11211, 87087) in the core's wall behind each cube's top row
-  (`_anchored`; first tier only); its slopes fitted by distance to the side
+  (`_anchored`; first tier only); a ledge a plate thick under the turned
+  parts, where no plate of its run has the core under it (on the ground or
+  over air), laid in one part that runs back under the core (since the
+  thirty-first round): 33909, a 2 x 2 plate with its two studs on one edge
+  (`Shapes.LEDGE_PART`, `Plan._plan_ledges`, `_ledge_at`, its studs read off
+  its mesh by `_ledge_turns`), smooth under the turned parts and studded
+  under the core behind, whose part over a stud holds it, in one colour
+  where it shows, turned first where it leaves no plate of the core beside
+  it held by nothing (`_held_beside`), laid after the rest of the core in
+  the list; over the model's own plate the plate under the turned parts is
+  a tile as before (`brickify_probe`'s "a ledge under a turned side"); its
+  slopes fitted by distance to the side
   (`Grid.side`, rays along x and z at thirds of a stud), one on the core's
   face only where a side stud grips it; a cube its shell covers under
   `CUBE_KEEPS` given back to the core and the shell cut again, up to
@@ -426,6 +437,11 @@ godot --headless --path . --script src/dev/brickify_probe.gd
 #   84: the blue bunny at 20 studs 96.6% in a part, 4 mended (m137 98.7%). Cubes facing
 #   out from 60 degrees fail the bunny at 28 studs (96.4%), and so do the bands
 #   between phases (95.5%): the check that holds what a shell leaves out.
+#   "a ledge under a turned side" (the thirty-first round): a 4 x 2 block with a
+#   shell over its x 0 row from the plate over a ledge up; on the ground and over
+#   air the ledge is one 33909 with its studs at x 1, under the core, and the
+#   lay one piece; over the model's own plate it is a tile, no 33909. On pre261
+#   the first two fail (a tile there, in a piece of its own).
 XDG_DATA_HOME=<scratch> godot --headless --path . --script src/dev/brickify_buy_probe.gd \
     [-- --models=FILE@STUDS@UP,... --out=DIR]
 #   unit 7, buy it or build it from what you own (docs/BRICKIFY.md section 11): the

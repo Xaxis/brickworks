@@ -15,6 +15,11 @@
 ##   a colour            the colour in hand, painting what is chosen, as the
 ##                       row's swatches do
 ##
+## Opened by a hold on a placed part (rung 3, More like this: [method
+## open_like]), it is that part's kind with the part lit first and its
+## family beside it, and a tap swaps the placed part for the one tapped
+## (SimpleLayer.more_swap), or says why it does not fit there.
+##
 ## What is taken joins its row, first (SimpleTray), so the tray grows into
 ## the person's own. A part Simple cannot put upright on studs (nothing under
 ## it takes a stud, or a bendy part laid in Full) is shown, dimmed, and a tap
@@ -68,6 +73,9 @@ var listed: Array = []
 var made: int = 0
 ## Why the last tap or drag was refused, for a check.
 var refused_why: String = ""
+## The placed part's own part the sheet is more like ([method open_like]),
+## "" for a sheet of every part: a tap swaps the placed one for another.
+var like: String = ""
 
 var _k: float = 1.0
 var _title: Label
@@ -98,6 +106,21 @@ static var SIZE_NAMED := RegEx.create_from_string("(\\d+)\\s*x\\s*(\\d+)(?:\\s*x
 static var _order: Array = []
 static var _order_for: int = -1
 static var _making: bool = false
+## Each family's parts, most used first ([method family_key]'s first word
+## -> PackedStringArray), and each part's key: made with the order.
+static var _families: Dictionary = {}
+static var _family_keys: Dictionary = {}
+
+## A size in a part's LDraw name, its height a fraction or a decimal too
+## (Slope Brick 31 1 x 1 x 0.667), and a slope's angle just before it.
+static var FAMILY_SIZE := RegEx.create_from_string("(\\d+)\\s*x\\s*(\\d+)(?:\\s*x\\s*(\\d+(?:\\.\\d+)?(?:/\\d+)?))?")
+static var FAMILY_ANGLE := RegEx.create_from_string("\\s(\\d+)$")
+## Words of a name that say how a part is made inside, which no one sees
+## from outside: a 65 degree slope with its centre tube is the slope.
+const UNSEEN_WORDS: Array[String] = ["with centre tube", "with center tube", "with hollow studs",
+	"with hollow stud", "with solid studs", "with solid stud", "with bottom tubes", "with bottom tube",
+	"without bottom tubes", "without bottom tube", "with inner stopper ring", "without inner stopper ring",
+	"with cross supports", "with inside ridges"]
 
 
 func _ready() -> void:
@@ -201,7 +224,9 @@ func build(per_point: float) -> void:
 	_scroll.add_child(_grid)
 	_sight = ThumbTile.Sight.new(_scroll, _grid)
 	if kind >= 0:
+		# Made again open (another language chosen): its words in it.
 		lay_out()
+		_words()
 		_relist()
 
 
@@ -230,24 +255,23 @@ func is_open() -> bool:
 	return visible and kind >= 0
 
 
-## Shown for [param what] (a group, or the colours), in [param colour].
-func open(what: int, colour: int) -> void:
+## Shown for [param what] (a group, or the colours), in [param colour]; with
+## [param like_part], more like that placed part ([method open_like]).
+func open(what: int, colour: int, like_part: String = "") -> void:
 	_colour = colour
 	carrying = false
 	modulate.a = 1.0
 	refused_why = ""
 	_press = {}
-	var again: bool = visible and kind == what
+	var again: bool = visible and kind == what and like == like_part
 	kind = what
+	like = like_part
 	visible = true
 	set_process(true)
 	lay_out()
 	if not again:
 		_search.text = ""
-		_title.text = title_of(what)
-		_kind_word = _word_of_kind(what)
-		_search.placeholder_text = atr("Find a colour by name") if what == COLOUR_SHEET \
-			else atr("Find by name, size or number")
+		_words()
 		_relist()
 	# A keyboard's place is the search; a phone's keyboard comes up only for
 	# a tap on it.
@@ -255,6 +279,29 @@ func open(what: int, colour: int) -> void:
 		_search.grab_focus()
 	if what != COLOUR_SHEET:
 		_ensure_order()
+
+
+## Rung 3: more like a placed part of [param part], pictured in its
+## [param colour]: its kind's sheet with it lit first and its family beside
+## it ([method family_of]), then the rest of its kind. A tap swaps.
+func open_like(part: String, colour: int) -> void:
+	var info: PartLibrary.PartInfo = library.parts.get(part) if library != null else null
+	if info == null:
+		return
+	open(kind_of(info), colour, part)
+
+
+## The title, the search's hint and the word the cells leave off, in the
+## language shown.
+func _words() -> void:
+	if kind < 0:
+		return
+	_title.text = atr("More like this") if not like.is_empty() else title_of(kind)
+	_kind_word = _word_of_kind(kind)
+	_search.placeholder_text = atr("Find a colour by name") if kind == COLOUR_SHEET \
+		else atr("Find by name, size or number")
+	_close.accessibility_name = atr("Close")
+	_close.tooltip_text = _close.accessibility_name
 
 
 func close() -> void:
@@ -267,7 +314,14 @@ func close() -> void:
 	modulate.a = 1.0
 	_press = {}
 	kind = -1
+	like = ""
 	set_process(false)
+
+
+## [param words] on the sheet's own line (why a swap waits or was refused).
+func say(words: String) -> void:
+	if _line != null:
+		_line.text = words
 
 
 ## Another group's parts, the tray's tab pressed while the sheet is up.
@@ -373,17 +427,31 @@ func _ensure_order() -> void:
 		# the sort is the engine's own and no frame of the script's.
 		(keys[kind_of(info)] as Array).append((((1 << 40) - place) << 20) | n)
 	var order: Array = []
+	# Each family's parts in the kinds' order, most used first.
+	var families: Dictionary = {}
+	var family_keys: Dictionary = {}
 	for k: int in 5:
 		var sorted := PackedInt64Array(keys[k])
 		sorted.sort()
 		var out := PackedStringArray()
 		out.resize(sorted.size())
 		for n: int in sorted.size():
-			out[n] = ids[sorted[n] & ((1 << 20) - 1)]
+			var id: String = ids[sorted[n] & ((1 << 20) - 1)]
+			out[n] = id
+			var key: String = family_key((library.parts.get(id) as PartLibrary.PartInfo).name)
+			if not key.is_empty():
+				family_keys[id] = key
+				if not families.has(key):
+					families[key] = []
+				(families[key] as Array).append(id)
+			if pace.due():
+				await pace.next()
 		order.append(out)
 		if pace.due():
 			await pace.next()
 	_order = order
+	_families = families
+	_family_keys = family_keys
 	_order_for = ids.size()
 	_making = false
 	if is_open() and kind != COLOUR_SHEET and StudioStart.plain(_search.text).is_empty():
@@ -403,6 +471,72 @@ func parts_of(what: int) -> PackedStringArray:
 	return PackedStringArray(layer.call("row_parts", what)) if layer != null else PackedStringArray()
 
 
+## What makes parts one family, from a part's LDraw name: the name with its
+## size taken out, a slope's angle with it, and the words for what no one
+## sees from outside (with centre tube). So Brick 1 x 2, Brick 1 x 6 and
+## Brick 2 x 4 are "brick"; Slope Brick 45 2 x 2 and Slope Brick 33 3 x 2
+## are "slope brick"; Slope Brick 45 2 x 2 Inverted is another, and Brick
+## 1 x 2 with Grille another again. "" for a name with no size: no family.
+static func family_key(name: String) -> String:
+	var said: String = name.to_lower().strip_edges()
+	var size: RegExMatch = FAMILY_SIZE.search(said)
+	if size == null:
+		return ""
+	var before: String = said.substr(0, size.get_start()).strip_edges()
+	var after: String = said.substr(size.get_end())
+	var angle: RegExMatch = FAMILY_ANGLE.search(" " + before)
+	if angle != null:
+		before = (" " + before).substr(0, angle.get_start()).strip_edges()
+	for words: String in UNSEEN_WORDS:
+		after = after.replace(words, " ")
+	return " ".join((before + " " + after).split(" ", false))
+
+
+## A part's size from its name, [a, b, c] (c 0 with none), for nearness.
+static func _size_of(name: String) -> Vector3:
+	var size: RegExMatch = FAMILY_SIZE.search(name.to_lower())
+	if size == null:
+		return Vector3.ZERO
+	var c: String = size.get_string(3)
+	var tall: float = 0.0
+	if "/" in c:
+		tall = c.get_slice("/", 0).to_float() / maxf(c.get_slice("/", 1).to_float(), 1.0)
+	elif not c.is_empty():
+		tall = c.to_float()
+	return Vector3(size.get_string(1).to_float(), size.get_string(2).to_float(), tall)
+
+
+## The family of [param part] (the same brick in other lengths and widths,
+## the same slope at other angles: [method family_key]), it left out, the
+## nearest first: those that differ from it in one size before two, then
+## by how far their size is from its, then most used first. Empty before
+## the order is made, and for a part with no family.
+func family_of(part: String) -> Array:
+	var key: String = str(_family_keys.get(part, ""))
+	if key.is_empty() or library == null:
+		return []
+	var own: PartLibrary.PartInfo = library.parts.get(part)
+	var mine: Vector3 = _size_of(own.name) if own != null else Vector3.ZERO
+	# One number each, so the sort is the engine's: sizes that differ, then
+	# how far, then the most used first.
+	var keyed := PackedInt64Array()
+	var members: Array = _families.get(key, [])
+	for n: int in mini(members.size(), 1 << 20):
+		if members[n] == part:
+			continue
+		var info: PartLibrary.PartInfo = library.parts.get(members[n])
+		var size: Vector3 = _size_of(info.name) if info != null else Vector3.ZERO
+		var differs: int = int(size.x != mine.x) + int(size.y != mine.y) + int(size.z != mine.z)
+		var far: int = mini(roundi(absf(size.x * size.y * maxf(size.z, 1.0)
+			- mine.x * mine.y * maxf(mine.z, 1.0)) * 8.0), (1 << 28) - 1)
+		keyed.append((differs << 50) | (far << 20) | n)
+	keyed.sort()
+	var out: Array = []
+	for one: int in keyed:
+		out.append(members[one & ((1 << 20) - 1)])
+	return out
+
+
 ## What is listed made again: the kind's parts, or what the words typed
 ## find, from every kind with this kind's first; or the colours.
 func _relist() -> void:
@@ -416,6 +550,17 @@ func _relist() -> void:
 	if kind == COLOUR_SHEET:
 		listed = _colours_listed(asked)
 		said = atr("%d colours") % listed.size() if asked.is_empty() else atr("%d found") % listed.size()
+	elif asked.is_empty() and not like.is_empty():
+		# The placed part first, lit, its family beside it, then its kind.
+		listed = [like]
+		var listed_once: Dictionary = {like: true}
+		for part: String in family_of(like):
+			listed.append(part)
+			listed_once[part] = true
+		for part: String in parts_of(kind):
+			if not listed_once.has(part):
+				listed.append(part)
+		said = atr("Tap one to swap it in") if ordered() else atr("Finding every part…")
 	elif asked.is_empty():
 		listed = Array(parts_of(kind))
 		said = atr("%d parts, the most used first") % listed.size() if ordered() \
@@ -449,6 +594,8 @@ func _relist() -> void:
 			listed.append_array(one)
 		said = atr("%d found") % listed.size() if not listed.is_empty() \
 			else atr("Nothing found: try a size such as 2x4, or a part's number")
+		if not like.is_empty() and not listed.is_empty():
+			said = atr("%d found: tap one to swap it in") % listed.size()
 	_line.text = said
 	for child: Node in _grid.get_children():
 		_grid.remove_child(child)
@@ -614,7 +761,7 @@ func _part_cell(part: String) -> Button:
 	column.add_child(_name_label(shown_name(said), not why.is_empty()))
 	cell.gui_input.connect(_cell_input.bind(cell))
 	cell.pressed.connect(_cell_pressed.bind(cell))
-	if part == str(layer.call("chosen_brick")):
+	if part == (like if not like.is_empty() else str(layer.call("chosen_brick"))):
 		_dress(cell, p(12), Color(0.2, 0.3, 0.46, 1.0), SimpleLayer.LIT)
 	return cell
 
@@ -767,6 +914,12 @@ func take(part: String) -> bool:
 		_refuse(why)
 		return false
 	refused_why = ""
+	if not like.is_empty():
+		# More like a placed part: it is swapped for this one, or why not.
+		why = str(layer.call("more_swap", part))
+		if not why.is_empty():
+			_refuse(why)
+		return why.is_empty()
 	layer.call("more_take", part)
 	return true
 
