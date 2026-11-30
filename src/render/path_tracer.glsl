@@ -2535,6 +2535,9 @@ void main() {
 			// plastic's colours out, and the shadows on it were lifted away.
 			if (straight && thing.info.y == KIND_SWEEP) {
 				carried *= scene.sweep.x;
+#ifndef PHOTO
+				// The photo version draws no stage (StudioRender._floor_of): left
+				// out of it, its registers are round 42's (627 spilled, not 641).
 				if (scene.relief.y > 0.0) {
 					// A Background stage (photoreal43): the light across what the
 					// model stands on is as uneven as on the shadow catcher's paper
@@ -2543,6 +2546,7 @@ void main() {
 					// gradient (5ak); a real table's light is patchy too.
 					carried *= uneven_light(at, scene.relief.y, scene.relief.z);
 				}
+#endif
 			}
 			straight = false;
 			radiance += carried * s.emission;
