@@ -38,7 +38,7 @@ def _run() -> dict:
 
 
 def _times(log: list, what: str) -> list[int]:
-    return [at for kind, at, _ in log if kind == what]
+    return [at for kind, at in log if kind == what]
 
 
 def _no_more_often(log: list, where, read_ms: int = 0) -> None:
@@ -47,17 +47,13 @@ def _no_more_often(log: list, where, read_ms: int = 0) -> None:
     after the last read of them ended ([read_ms] each), as live's poll has
     always read them; read POLL_MS apart from when each began, a channel
     slow to join had them read more often than live (pollreads,
-    2026-11-17). Barred by how
-    often, not by how many reads fit in a second, which a busy box makes
-    fewer, never more (rel-m305's gate, 4 reads of the changes in one second
-    against 10 in the next, failed on that, pollreads 2026-11-16). 2 ms for
-    a timer's and a clock's rounding, and what the box held the fixture's
-    process for just before the earlier read, which can only have made it
-    reach the log later than the poll asked."""
+    2026-11-17). Barred by how often, on the fixture's own clock (a busy
+    box runs it no faster or slower). Less the 2 ms the poll itself allows
+    for a timer's rounding (api/together.js)."""
     for what, every in (("GET together_people", PEOPLE_MS), ("GET together_ops", POLL_MS + read_ms),
                         ("GET together_sessions", SESSION_MS)):
-        reads = [(at, held) for kind, at, held in log if kind == what]
-        assert all(b - a >= every - 2 - held for (a, held), (b, _) in zip(reads, reads[1:])), (where, what, reads)
+        reads = _times(log, what)
+        assert all(b - a >= every - 2 for a, b in zip(reads, reads[1:])), (where, what, reads)
 
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
@@ -69,8 +65,7 @@ def test_a_pointer_moved_while_the_poll_waits_goes_out_as_a_line():
     # Who is in it at once, then the other's pointer, each a line of its own.
     assert lines["more"] == [True, True]
     assert lines["at"] == [None, [1, 2, 3]]
-    # Less what the box did not let the fixture run for (poll_check.mjs).
-    assert lines["moved_ms"] is not None and lines["moved_ms"] - lines["stalled"] < 600, lines
+    assert lines["moved_ms"] is not None and lines["moved_ms"] < 600, lines
     # The poll waited on, and ended with the change, as before.
     assert [op["seq"] for op in lines["last"]["ops"]] == [1]
     assert lines["last"]["seen"] == lines["seen_last"]
@@ -80,7 +75,7 @@ def test_a_poll_asked_plainly_is_answered_whole_as_before():
     whole = _run()["whole"]
     assert whole["type"] == "application/json" and whole["writes"] == 0
     assert whole["last"]["ops"] == [] and len(whole["last"]["people"]) == 2
-    assert whole["ms"] - whole["stalled"] < 1000, whole
+    assert whole["ms"] < 1000, whole
 
 
 def test_a_refusal_after_the_first_line_is_said_in_the_last():
@@ -131,7 +126,7 @@ def test_a_change_made_as_a_poll_begins_waits_for_no_channel():
     # on the preview, against 432), not once it has joined; reading them,
     # and who is in it, no more often than ever.
     assert changed["ops"] == [1], changed
-    assert changed["ms"] - changed["stalled"] < POLL_MS + 50, changed
+    assert changed["ms"] < POLL_MS + 50, changed
     _no_more_often(changed["log"], "changed")
 
 
@@ -142,11 +137,9 @@ def test_a_pointer_sent_goes_out_at_once_without_a_read():
         # line with it went out without one (a read beside it counted none,
         # since a busy box's pause lets one fall due between: pollreads).
         assert told["heard"] and [4, 5, 6] in told["shown"], (asked, told)
-        # From the server telling the channel to the line, less what the box
-        # did not let the fixture run for; the send's own way in (its sign-in
-        # check waits on the thread pool a busy box keeps: 81 ms in 1 of 20
-        # under heavy with 2 ms stalled, pollreads) is not the relay's.
-        assert told["relay_ms"] - told["relay_stalled"] < 50, (asked, told)
+        # From the server telling the channel to the line; the send's own way
+        # in (its sign-in check) is not the relay's.
+        assert told["relay_ms"] < 50, (asked, told)
 
 
 def test_nobody_outside_the_session_is_shown_by_the_channel():
@@ -187,10 +180,10 @@ def test_a_part_pointed_out_goes_out_at_once_with_its_age():
     assert looked["sent"] == 200 and looked["ms"] is not None, looked
     # As a pointer is: reads showing them as before, so the line went out
     # without one; timed from the server telling the channel to the line.
-    assert looked["relay_ms"] - looked["relay_stalled"] < 50, looked
+    assert looked["relay_ms"] < 50, looked
     first = next(look for look in looked["looks"] if look and look["n"] == 1763000000000)
     assert first["sel"] == ["ab12.3"] and first["at"] == [1, 2, 3] and first["claude"] is False
-    assert 40 <= first["age"] < 400 + looked["stalled"], looked
+    assert 40 <= first["age"] < 400, looked
 
 
 def test_a_part_pointed_out_ages_out_at_5_s_and_is_taken_back_without_it():
@@ -231,7 +224,7 @@ def test_a_part_pointed_out_while_the_poll_joins_its_channel_is_read_once_joined
     # joined, not at the next read of who is in it (PEOPLE_MS, ~270 ms on).
     assert joining["joinedMs"] is not None and joining["joinedMs"] >= joining["toldMs"], joining
     assert joining["via"] == "read", joining
-    assert joining["ms"] is not None and joining["ms"] - joining["stalled"] < 150, joining
+    assert joining["ms"] is not None and joining["ms"] < 150, joining
 
 
 def test_a_part_pointed_out_beside_a_pointer_on_its_way_is_kept():
@@ -251,4 +244,4 @@ def test_a_part_pointed_out_while_the_poll_reads_goes_out_when_told_not_when_the
     # out the read before (148-320 ms here; 377, 648 and 1144 ms on
     # previews, the server's "say" leg, smalls7 2026-11-19).
     assert len(rounds) == 3 and all(one["ms"] is not None for one in rounds), rounds
-    assert all(one["ms"] - one["stalled"] < 50 for one in rounds), rounds
+    assert all(one["ms"] < 50 for one in rounds), rounds
