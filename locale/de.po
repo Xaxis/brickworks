@@ -15559,7 +15559,7 @@ msgid "%s on %s, %s g past it: its friction pin holds %d% of what hangs on it"
 msgstr "%s an %s, %s g darüber hinaus: sein Reibungspin hält %d % dessen, was daran hängt"
 
 msgid "And %d more."
-msgstr "Und %d weitere."
+msgstr "Und noch %d."
 
 msgid "Friction joints weighed: %d, and none droops."
 msgstr "Gewogene Reibungsverbindungen: %d, keine sackt ab."
