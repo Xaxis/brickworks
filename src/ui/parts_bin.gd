@@ -945,6 +945,9 @@ func _lay_short() -> void:
 		page.remove_child(_category_scroll)
 		_search_row.add_child(_category_scroll)
 		_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# The search the wider: half the row cut its words at "Search 28,548
+		# p" (sizes_probe, 844 x 390), and the chips slide.
+		_search.size_flags_stretch_ratio = 1.5
 		_category_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_category_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		_category_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
