@@ -172,6 +172,37 @@ Its Pss carries the drawing's memory, which an iPhone keeps in a separate
 GPU process. So it is an upper bound on what WebKit's own work costs, not
 an iPhone's figure.
 
+## A touch's answer and a turn's frames
+
+`tools/web/phonespeed_flow.mjs` times pre261 and a branch side by side at
+the same moment. It runs the car in two browsers as a person would: a first
+tap after opening, taps, a one-finger turn, a two-finger turn and a part
+dragged. Each act is timed from the touch to the fence of the frame that
+answered it, and frame to frame while it moves. Every row also says which
+WebGL calls the time went to. What phonespeed changed is in
+[SLOW_DEVICES.md](SLOW_DEVICES.md#while-a-finger-moves-phonespeed-2026-11-30).
+Measured on 2026-11-30 at a load of 80 to 160 on 24 cores (p50, pre261 to
+phonespeed):
+
+| iPhone WebKit 390 x 844 at 3x | pre261 | phonespeed |
+|---|---|---|
+| a tap frame's own work (p95) | 224 ms | 28 ms |
+| a drag frame's own work (p95 of each drag's p95) | 210 ms | 40 ms |
+| frame to frame, one-finger turn, the whole look | 1,371 ms | 951 ms |
+| frame to frame, two-finger turn, the whole look | 1,335 ms | 913 ms |
+| frame to frame, a part dragged, the whole look | 1,309 ms | 960 ms |
+| first tap on a part, the look the ladder picks | 2,562 ms | 1,526 ms |
+
+In software, a tap's own script work is now 12 to 17 ms. Almost all of a
+tap's time is WebGL: the 3D at full DPR, the outline's three window-sized
+targets, and a blit of the whole window to the screen every frame. A real
+iPhone's GPU does that work in a few milliseconds, so on an iPhone the
+script work, which this box measures truly, is what was felt. Chromium
+at 3x also waits for the GPU twice or more a frame
+(`checkFramebufferStatus`, `getParameter`), about 0.9 s a frame at 4x,
+so it never queues one frame while the last is drawn. That is the largest
+lever left (bench/results/phonespeed-2026-11-30/FINDINGS.txt).
+
 ## The start, phase by phase
 
 webstart11, 2026-11-18. Each phase of a first visit timed on the build's
