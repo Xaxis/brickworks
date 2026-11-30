@@ -955,6 +955,13 @@ func _lay_panel(panel: Control) -> void:
 	panel.anchor_top = 0.0
 	panel.anchor_right = 0.0
 	panel.anchor_bottom = 0.0
+	var wants: Vector2 = panel.get_meta(&"touch_wants", Vector2(520, 720))
+	var gap: float = k * GUTTER
+	# One that scrolls what it holds as one where all of it is taller than
+	# its room (SharePanel) told the room, as a window is (_lay_window): on
+	# a phone on its side Share's Close was under the screen (sizes_probe).
+	if panel.has_method(&"fit_to"):
+		panel.call(&"fit_to", space.size.y if not wide else minf(wants.y, space.size.y - gap * 2.0))
 	if not wide:
 		if panel.visible:
 			_narrower(panel, space.size.x - k * 2.0 * GUTTER)
@@ -963,8 +970,6 @@ func _lay_panel(panel: Control) -> void:
 		panel.offset_right = space.end.x
 		panel.offset_bottom = space.end.y
 		return
-	var wants: Vector2 = panel.get_meta(&"touch_wants", Vector2(520, 720))
-	var gap: float = k * GUTTER
 	if panel.visible:
 		_narrower(panel, space.size.x - gap * 4.0)
 	var least: Vector2 = panel.get_combined_minimum_size()
