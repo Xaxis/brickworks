@@ -143,10 +143,11 @@ var surface: int = 0
 var stage: String = ""
 ## That staging's key: how high it stands (degrees), how far from the
 ## model's middle and how big (the model's radii), how bright against the
-## room's light. Below 0, StudioRender's STAGE_KEY_RISE, _FAR, _SIZE (on
-## "white", WHITE_KEY_SIZE) and _SHARE; the photo bench fits each to its
-## photograph. Which way round it stands is [member light_turn]'s, from
-## STAGE_KEY_TURN on a lit stage (photoreal44).
+## room's light. Below 0, StudioRender's STAGE_KEY_RISE, _FAR, _SIZE (off a
+## table under the studio's light, SOFT_KEY_SIZE) and _SHARE; the photo
+## bench fits each to its photograph. Which way round it stands is
+## [member light_turn]'s, from STAGE_KEY_TURN on a table under the studio's
+## light (photoreal44).
 var key_rise: float = -1.0
 var key_far: float = -1.0
 var key_size: float = -1.0

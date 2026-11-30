@@ -112,24 +112,27 @@ const STAGES: Dictionary = {
 ## model's radii), and how bright against the room's light (as the tent's
 ## key, TENT_KEY, is 1). Fitted to the photo bench's photographs
 ## (photoreal_probe --keys and tools/photoreal/fit_light.py, docs/RENDERING.md 5k).
-## A lit stage's set is lit as a photographer lights one on a table
-## (photoreal44, docs/RENDERING.md 5at): one key, behind the model to the
-## camera's left (STAGE_KEY_TURN, degrees round from the camera, below 0 to
-## its left as it looks; the person's light turn from there), so its one
-## shadow falls into the picture towards the camera with a direction, and
-## small enough (STAGE_KEY_SIZE, 10 degrees across at STAGE_KEY_FAR) that
-## the shadow's edge is sharp where it meets the model and widens away from
-## it. The bench's table photographs are lit so, each from behind on the
-## left; a key a model's radius across (29 degrees) and a window behind the
-## whole table (the large source) drew the shadow the judge called "soft,
-## idealized ambient occlusion". "white" keeps photoreal7's key, where the
-## rig's key stands and a model's radius across (WHITE_KEY_SIZE): it is no
-## lit stage, and was not judged.
+## A table under the studio's own light is lit as a photographer lights a
+## set on a table (photoreal44, docs/RENDERING.md 5at, _keyed_table): one
+## key, behind the model to the camera's left (STAGE_KEY_TURN, degrees round
+## from the camera, below 0 to its left as it looks; the person's light turn
+## from there), so its one shadow falls into the picture towards the camera
+## with a direction, and small enough (STAGE_KEY_SIZE, 10 degrees across at
+## STAGE_KEY_FAR) that the shadow's edge is sharp where it meets the model
+## and widens away from it. The bench's table photographs are lit so, each
+## from behind on the left; a key a model's radius across (29 degrees) and a
+## window behind the whole table (the large source) drew the shadow the
+## judge called "soft, idealized ambient occlusion". Elsewhere photoreal7's
+## key, where the rig's or the place's key stands and a model's radius
+## across (SOFT_KEY_SIZE): paper under the studio's light is a light tent,
+## whose soft light a set photographed on white has (lit from behind it lost
+## 0.53 on 6532), and under a photographed place's light that place's own
+## key leads (turned behind, 6657 lost on paper and leather).
 const STAGE_KEY_RISE := 40.0
 const STAGE_KEY_TURN := -120.0
 const STAGE_KEY_FAR := 4.0
 const STAGE_KEY_SIZE := 0.35
-const WHITE_KEY_SIZE := 1.0
+const SOFT_KEY_SIZE := 1.0
 const STAGE_KEY_SHARE := 2.0
 ## How a staged key's light falls off its axis: the power of the cosine
 ## (a softbox's face sends most of its light straight ahead).
@@ -1872,27 +1875,32 @@ static func _fit_points(basis: Basis, points: PackedVector3Array, fov: float,
 
 ## How far round the model the lights are turned for [param shot]
 ## (radians): the rig as the camera sees it, by the person's light turn. On
-## a lit stage (photoreal44, docs/RENDERING.md 5at) turned instead so the
-## key, the rig's or [param panorama]'s own, stands STAGE_KEY_TURN round
-## from the camera and the person's light turn from there, as a
-## photographer stands a set on a table against its light: the room, the
-## key and the staged key near the model all turn together, so the one
-## shadow they cast falls into the picture.
-func _light_turn(settings: RenderSettings, shot: Shot, panorama: StudioPanorama) -> float:
-	var lit: bool = not _stage_of(settings).is_empty() and settings.stage != "white" \
-		and not settings.transparent and settings.lighting != "dark" \
-		and shot.origin.y >= _bounds.position.y
-	if not lit:
+## a table under the studio's light (photoreal44, docs/RENDERING.md 5at)
+## turned instead so the rig's key stands STAGE_KEY_TURN round from the
+## camera and the person's light turn from there, as a photographer stands
+## a set on a table against its light: the room, the key and the staged key
+## near the model all turn together, so the one shadow they cast falls into
+## the picture.
+func _light_turn(settings: RenderSettings, shot: Shot) -> float:
+	if not _keyed_table(settings, not settings.transparent and shot.origin.y >= _bounds.position.y):
 		return shot.heading - RIG_HEADING + deg_to_rad(settings.light_turn)
-	var key: Vector3 = panorama.key if panorama != null else Vector3(PRODUCT_RIG[0][0])
+	var key: Vector3 = PRODUCT_RIG[0][0]
 	return shot.heading + deg_to_rad(STAGE_KEY_TURN + settings.light_turn) - atan2(key.x, key.z)
+
+
+## Whether [param settings] stand the model on a table under the studio's
+## own light, its sweep [param seen]: the set a photographer lights with one
+## small key behind it (photoreal44, STAGE_KEY_TURN and STAGE_KEY_SIZE).
+func _keyed_table(settings: RenderSettings, seen: bool) -> bool:
+	var stage: Array = _stage_of(settings)
+	return not stage.is_empty() and bool(stage[5]) and seen and settings.lighting == "studio"
 
 
 ## The lights, the environment and the sweep, for this shot.
 func _dress(settings: RenderSettings, plan: Plan, shot: Shot) -> void:
 	var full: bool = full_renderer()
 	var panorama: StudioPanorama = _panorama(settings.lighting)
-	var turn: float = _light_turn(settings, shot, panorama)
+	var turn: float = _light_turn(settings, shot)
 	var spin := Basis(Vector3.UP, turn)
 	var floor_y: float = _bounds.position.y
 	var radius: float = _bounds.size.length() * 0.5
@@ -3670,7 +3678,8 @@ func _stage_key(settings: RenderSettings) -> Array:
 	var centre: Vector3 = _bounds.get_center()
 	var way: Vector3 = _stage_key_way(settings)
 	var far: float = _own(settings.key_far, STAGE_KEY_FAR) * radius
-	var size: float = _own(settings.key_size, STAGE_KEY_SIZE if _lit_stage(settings) else WHITE_KEY_SIZE) * radius
+	var size: float = _own(settings.key_size,
+		STAGE_KEY_SIZE if _keyed_table(settings, _backdrop.visible) else SOFT_KEY_SIZE) * radius
 	var tint: Color = _paper_tint(settings) if _tented(settings) else Color(1, 1, 1)
 	var light: Color = tint * TENT_KEY * _own(settings.key_share, STAGE_KEY_SHARE)
 	# Beside a large source (photoreal14), as much of the key as it keeps.
