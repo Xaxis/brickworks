@@ -3170,10 +3170,11 @@ func _through_jpeg(image: Image, quality: float) -> void:
 ## with the model's own lights, unless [param lamps] is false (metering).
 ## [param caught], when its red is not below 0, is the light the shadow
 ## catcher shows the backdrop at; [param card] lays a white card for the
-## sweep, metering (_meter_card).
+## sweep, metering (_meter_card), and [param grey] draws the model on it as
+## the grey card its white balance is read from (photoreal45).
 func _traced_scene(settings: RenderSettings, plan: Plan, shot: Shot, picture: Vector2i,
 		level: float, lamps: bool = true, most: float = 0.0, caught := Color(-1.0, 0.0, 0.0),
-		card: bool = false) -> PackedFloat32Array:
+		card: bool = false, grey: bool = false) -> PackedFloat32Array:
 	var tan_half: float = tan(deg_to_rad(shot.fov) * 0.5)
 	var aspect: float = float(picture.x) / float(maxi(picture.y, 1))
 	var across: Vector3 = shot.basis.x * tan_half * aspect
@@ -3253,7 +3254,7 @@ func _traced_scene(settings: RenderSettings, plan: Plan, shot: Shot, picture: Ve
 			lights.append([toward, plan.key_spread * 0.5 if n == 0 else 0.0, colour,
 				1.0 if light.shadow_enabled else 0.0])
 	data.append_array([1.0 if product else 0.0, float(lights.size()), most,
-		1.0 if caught.r >= 0.0 else (-1.0 if card else 0.0)])
+		1.0 if caught.r >= 0.0 else ((-2.0 if grey else -1.0) if card else 0.0)])
 	# The window's sky (main.tscn's), as its ambient light lights the model.
 	var top := Color(0.53, 0.545, 0.565)
 	var horizon := Color(0.735, 0.74, 0.75)
@@ -3703,7 +3704,23 @@ static func _paper_tint(settings: RenderSettings) -> Color:
 ## when it is paper (PAPER_WHITE or lighter), white otherwise. The card is
 ## the sweep, lit by the set's light, read where nothing shadows it; the
 ## picture is read dimmed, so the card is never past white, and its light
-## worked back from the tone curve (_untoned). 0 when cancelled.
+## worked back from the tone curve (_untoned). 0 when cancelled. Its colour
+## (_card_colour) is what the white balance takes out: the card's own, or on
+## a table keyed from behind the model's drawn grey (_model_colour).
+##
+## A photographer sets a custom white balance on a grey card held where the
+## subject stands, in the light that falls on it (photoreal45, docs/
+## RENDERING.md 5au). On a table keyed from behind (photoreal44,
+## _keyed_table) the light on the model is not the light on the floor round
+## it: the white key lights the floor, while the faces the camera sees are
+## lit by the room and the table, warm, and a white part read cream. So
+## there the second round draws every part grey, as light as its own colour,
+## clear parts grey, the stage its own colour where its light reaches the
+## model, and reads the model's colour (path_tracer.glsl, look.w -2). The
+## exposure is still the white card's. Wherever else the card and the model
+## stand in one light (the tent on paper and the seamless, a photographed
+## place's light from the front), the card's colour is the light's: reading
+## the model there lost paper 6532 0.245 to the judge.
 func _meter_card(settings: RenderSettings, plan: Plan, shot: Shot, small: Vector2i,
 		exposure: float, tonemapper: int, white: float, contrast: float,
 		saturation: float) -> float:
@@ -3722,9 +3739,14 @@ func _meter_card(settings: RenderSettings, plan: Plan, shot: Shot, small: Vector
 		* pow(2.0, PHOTO_EV + high)
 	var scale: float = 1.0
 	const DIM := 0.2
+	# On a table keyed from behind the white balance is the light on the model
+	# (photoreal45, docs/RENDERING.md 5au): the second round draws the model
+	# grey. Where _light_turn turns the key behind it.
+	var grey_card: bool = _lit_stage(settings) \
+		and _keyed_table(settings, shot.origin.y >= _bounds.position.y)
 	for round: int in 2:
 		_tracer.scene = _traced_scene(settings, plan, shot, small, 1.0, false, 0.0,
-			Color(-1.0, 0.0, 0.0), true)
+			Color(-1.0, 0.0, 0.0), true, grey_card and round == 1)
 		if not _tracer.begin(small):
 			return 0.0
 		_doing("metering")
@@ -3738,7 +3760,7 @@ func _meter_card(settings: RenderSettings, plan: Plan, shot: Shot, small: Vector
 		# Its colour from the second, exposed as metered: once, to keep the
 		# frame short (a quarter of its pixels, about 2 ms).
 		if round == 1:
-			_card_colour = _floor_colour(seen, card)
+			_card_colour = _model_colour(seen) if grey_card else _floor_colour(seen, card)
 		if card <= 0.0005:
 			break
 		var light: float = _untoned(card, tonemapper, white, contrast) / (exposure * scale * DIM)
@@ -3783,6 +3805,44 @@ static func _floor_colour(image: Image, level: float) -> Color:
 			if c.a < 0.1 and absf(seen - level) < level * 0.15:
 				var lin: Color = Color(c.r, c.g, c.b).srgb_to_linear()
 				sum += Vector3(lin.r, lin.g, lin.b)
+	var lum: float = 0.2126 * sum.x + 0.7152 * sum.y + 0.0722 * sum.z
+	if lum <= 0.0:
+		return Color(1, 1, 1)
+	return Color(maxf(sum.x / lum, 0.05), maxf(sum.y / lum, 0.05), maxf(sum.z / lum, 0.05))
+
+
+## The colour of the light on the model in a metering picture that drew it
+## as a grey card (photoreal45, _meter_card), the luminance brought to 1:
+## each of the model's pixels' colour in linear light over its own
+## luminance, averaged, so every face the camera sees counts by its size in
+## the picture, as a card held facing the camera reads the light falling on
+## the subject's camera side. Summing their light instead let the faces a
+## key from behind lights outweigh those the warm table and room light,
+## which are most of what the camera sees (docs/RENDERING.md 5au). Pixels
+## darker than a twentieth of the model's mean are left out: at the
+## metering's samples their colour is mostly grain. White when the model is
+## not in the picture.
+static func _model_colour(image: Image) -> Color:
+	var sum := Vector3.ZERO
+	if image == null:
+		return Color(1, 1, 1)
+	var seen: Array[Vector3] = []
+	var mean: float = 0.0
+	for y: int in range(0, image.get_height(), 2):
+		for x: int in range(0, image.get_width(), 2):
+			var c: Color = image.get_pixel(x, y)
+			if c.a >= 0.5:
+				var lin: Color = Color(c.r, c.g, c.b).srgb_to_linear()
+				var v := Vector3(lin.r, lin.g, lin.b)
+				seen.append(v)
+				mean += 0.2126 * v.x + 0.7152 * v.y + 0.0722 * v.z
+	if seen.is_empty():
+		return Color(1, 1, 1)
+	mean /= float(seen.size())
+	for v: Vector3 in seen:
+		var own: float = 0.2126 * v.x + 0.7152 * v.y + 0.0722 * v.z
+		if own > 0.05 * mean:
+			sum += v / own
 	var lum: float = 0.2126 * sum.x + 0.7152 * sum.y + 0.0722 * sum.z
 	if lum <= 0.0:
 		return Color(1, 1, 1)

@@ -154,8 +154,10 @@ var key_size: float = -1.0
 var key_share: float = -1.0
 ## That staged photograph's camera (photoreal7): how far its tone curve bends
 ## the picture (0 the light's own sRGB, 1 a camera JPEG's S), and how much of
-## a white card's cast where the model stands its white balance takes out
-## (0 none, 1 all). Below 0, StudioRender's PRODUCT_TONE and PRODUCT_BALANCE.
+## the light's cast its white balance takes out (0 none, 1 all): a white
+## card's where the model stands, or on a table keyed from behind the
+## model's own drawn grey (photoreal45). Below 0, StudioRender's PRODUCT_TONE and
+## PRODUCT_BALANCE.
 var tone: float = -1.0
 var balance: float = -1.0
 ## How far each part sits from exactly in place, as a built set's never sit

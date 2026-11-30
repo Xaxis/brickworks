@@ -117,7 +117,10 @@ layout(set = 0, binding = 2, std430) readonly buffer Scene {
 	// one sample may give, and 1 where the sweep is a shadow catcher (the
 	// product look on a backdrop, photoreal2): the eye sees the backdrop at
 	// exactly its colour (background) wherever the model casts no shadow, as
-	// a product photograph's white seamless is. The sky's top and horizon
+	// a product photograph's white seamless is; -1 for the white card the
+	// exposure is metered from (StudioRender._meter_card), and -2 for that
+	// card on a staged surface with the model drawn as the grey card its
+	// white balance is read from (photoreal45). The sky's top and horizon
 	// (the window's procedural sky) packed below.
 	vec4 look;
 	vec4 sky_top;
@@ -1425,6 +1428,11 @@ bool trace(vec3 from, vec3 way, float far, uint mask, uint flags) {
 const float GLASS_DEPTH = 8.0;
 
 vec3 absorbed(vec3 colour) {
+	// Clear plastic as grey as it is dark on the grey card the white balance
+	// is read from (photoreal45): the light on the model, not the glass's tint.
+	if (scene.look.w < -1.5) {
+		colour = vec3(dot(colour, vec3(0.2126, 0.7152, 0.0722)));
+	}
 	return -log(clamp(colour, vec3(0.02), vec3(1.0))) / GLASS_DEPTH;
 }
 
@@ -2515,6 +2523,19 @@ void main() {
 				break;
 			}
 			Surface s = surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric);
+			if (scene.look.w < -1.5) {
+				// The grey card a photographer balances on, held where the model
+				// stands (photoreal45, StudioRender._meter_card): every part
+				// grey, as light as its own colour, so what the eye sees of it
+				// is the colour of the light falling on it; the stage the
+				// colour it is wherever its light reaches the model, and the
+				// white card the exposure is read from where the eye sees it.
+				if (thing.info.y != KIND_SWEEP) {
+					s.albedo = vec3(dot(s.albedo, vec3(0.2126, 0.7152, 0.0722)));
+				} else if (!straight) {
+					s.albedo = scene.background.rgb;
+				}
+			}
 			// The sweep is brought to its colour for the eye alone, as the
 			// window brings it (StudioRender meters its level), and by
 			// scaling what it shows, so its shadows keep their depth. As

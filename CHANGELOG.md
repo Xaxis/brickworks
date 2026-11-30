@@ -380,6 +380,13 @@ whole cycle.
   soft pool round it. **Light from** turns the light from there. On
   paper, and under daylight or window light, nothing changes. Best on a
   table is about a third quicker.
+- **White parts on a table stay white at Best.** With the light behind
+  the model, its front is lit by the warm room and the table, and white
+  and grey parts read cream. The camera's white balance is now taken from
+  the light on the model, as a photographer balances on a grey card held
+  where the set stands, so white plastic reads white and the table keeps
+  its own colour. On paper, on the seamless and under daylight or window
+  light nothing changes. Best takes as long as before.
 - **Clear parts at Best look as they do in a set's photograph.** In the
   Product look on white or paper, a windscreen or a clear brick now
   mirrors the backdrop it faces where the picture shows it, as a
