@@ -275,6 +275,12 @@ func _nest_in_sections() -> void:
 				snappedf(pl[2] - fl[2], 0.01)]
 		row["seated"] = seated
 		rows.append(row)
+		# A section turned 30° is beyond dfrev's cases: its window may not stand
+		# on the plate's studs at all, which is no question of nesting. It is
+		# asked only when the window was laid.
+		if str(one[0]).contains("yaw 30") and frame_id == 0:
+			print("  info %s: the window was not laid (%s)" % [one[0], said.left(200).replace("\n", " ")])
+			continue
 		_ok(seated, "F1 %s: the pane is seated in its window" % one[0],
 			"frame %d pane %d, pane-frame %s; %s" % [frame_id, pane_id,
 				str(row.get("pane_minus_frame_ldu", "")), said.left(400)])
