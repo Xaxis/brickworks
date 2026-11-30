@@ -52,3 +52,4 @@ FAIL 22d05cf197bcb3515cfc1d9b3af6362206ab54a56a7085febbbe736957707316 EzEXhtXE2C
 # - brickmanbill's own Cape Hatteras Lighthouse (KNBYeCvR8K) and robot (2nnLwPoVtQ): the owner's, not ours.
 #
 # New builds, 2026-11-30 (6 trials each, path-traced hero, the lead's go before each publish):
+PASS e050b495ee7cd60c3734d62cfd7c6fa3727344887481a07cd56230eab364431a cottage_r3 "Honeystone Cottage" (brickmanbill): share 0.50 vs bar 0.32 (refs 0.52 - A/A 0.20), front page 0/6, score 6 vs 6.21; places 3,3,3,4,4,4 of 6, above both official sets in 6/6; judge: "A tidy, well-proportioned cottage with a nice brick-textured chimney, porch columns and fence, but it is small and conventional, with a stepped roof and a flat, plain..."
