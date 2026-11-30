@@ -2698,4 +2698,15 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	   it), and a strip that scrolls clips that px: Talk's boards took a
 	   touch on 43 of their 44 (sitewalk4, elementFromPoint). One px more. */
 	.tabs a, .tabs button { min-height: calc(var(--control-h) + 1px); }
+	/* A link on a line of its own beside a head, and a page's crumbs: the
+	   home feed's See the gallery and a set page's Gallery › Sets › theme
+	   took a touch on 32 px (appwalk3 F8, 2026-11-30). Each gets a 44-point
+	   square of room drawn round the word (::before), out of the flow, as
+	   Talk's links have (sitewalk4): grown in the flow, the crumbs' line and
+	   the feed's head grew 12 px and the head's rule moved off the tabs'. */
+	.crumbs a, .talk-crumbs a, .feed-head > a, .section-head > a, .scroller-head > a { position: relative; }
+	.crumbs a::before, .talk-crumbs a::before, .feed-head > a::before, .section-head > a::before, .scroller-head > a::before {
+		content: ""; position: absolute; top: 50%; left: 50%; width: var(--control-h); min-width: 100%;
+		height: var(--control-h); transform: translate(-50%, -50%);
+	}
 }

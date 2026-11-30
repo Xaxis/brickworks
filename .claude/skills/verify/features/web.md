@@ -1848,7 +1848,11 @@ plan with Claude as the client.
   button; the mark's word wraps out of sight where there is no room, no
   389 px query) and from 600 px the laptop's; the footer's links and, under
   600, every `.segmented` button 44; a link alone on its line 30-32 px by
-  padding (site.css "targets"). Measured with site273's scripts (copied to
+  padding (site.css "targets"); by finger (pointer: coarse) a page's crumbs
+  (`.crumbs a`, `.talk-crumbs a`) and a link beside a head (`.feed-head >
+  a`, `.section-head > a`, `.scroller-head > a`) take a touch over a
+  44-point square drawn round the word out of the flow (walk4, appwalk3
+  F8: a set page's crumbs and the feed's See the gallery were 32). Measured with site273's scripts (copied to
   site276's scratch): `report.mjs --bars` over `measure.mjs` at 320, 390
   and 1280.
   Since 2026-10-26 (site275, docs/DESIGN_SYSTEM.md "Motion" and
