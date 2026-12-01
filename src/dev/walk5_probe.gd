@@ -18,6 +18,11 @@
 extends "res://src/dev/w4rev_probe.gd"
 
 
+## The Roof 6 x 8 x 9 Half Pyramid: put on a 2 x 4 it reaches down through
+## the plate (w4rev's plate case, -98 LDU).
+const ROOF_33215 := "33215"
+
+
 func _probe_name() -> String:
 	return "walk5_probe"
 
@@ -293,28 +298,40 @@ func _case_whys(shots: bool) -> void:
 	await _fresh()
 	_check("Simple keeps parts out of the plate (floor_takes %s)" % str(_builder.get("floor_takes")),
 		_builder.get("floor_takes") == false)
-	var base: int = await _drop("3001", 4, _base_point(0.0, 0.0))
+	# The part that really reaches the plate: the Roof 6 x 8 x 9 half pyramid
+	# (33215) put on a 2 x 4 goes 98 LDU down through it (w4rev's plate case).
+	# The 1 x 2 down bracket walk5 first aimed stands on its flange, lowest 0,
+	# and nothing it did reached the gate (w5rev F2). The roof stands on the
+	# plate beside the 2 x 4 first, then goes onto the 2 x 4 each way.
+	var base: int = await _drop("3001", 4, _base_point(-0.4, -0.4))
 	await _seat_done()
-	var hang: int = await _drop("99781", 1, _top_point(base))
-	await _seat_done()
-	_check("a 1 x 2 down bracket on a 2 x 4 (%d, lowest %.2f)" % [hang, _lowest(hang)], hang != 0)
-	if hang == 0:
+	var roof: int = 0
+	for spot: Vector2 in [Vector2(0.45, 0.45), Vector2(0.5, -0.3), Vector2(-0.3, 0.5), Vector2(0.3, 0.3)]:
+		roof = await _drop(ROOF_33215, 1, _base_point(spot.x, spot.y))
+		await _seat_done()
+		if roof != 0:
+			break
+		_simple.call("_put_hand_away")
+	_check("a 2 x 4 (%d) and the roof standing on the plate beside it (%d, lowest %.2f)" % [base, roof,
+		_lowest(roof) if roof != 0 else INF], base != 0 and roof != 0 and _lowest(roof) > -1.0)
+	if base == 0 or roof == 0:
 		return
+	var into: String = str(_simple.call("atr", "It would go into the plate there"))
 	var count: int = _world.brick_count()
-	# From the tray, onto the plate.
-	var direct: int = await _drop("99781", 1, _base_point(-0.5, 0.5))
+	# From the tray, onto the 2 x 4.
+	var direct: int = await _drop(ROOF_33215, 2, _top_point(base))
 	await _frames(4)
 	var said: String = _said()
-	_check("from the tray onto the plate: refused, \"%s\" (why %s, put %d)" % [said, _why(), direct],
-		direct == 0 and _why() == "into the plate" and said == _simple.call("atr", "It would go into the plate there"))
+	_check("the roof from the tray onto the 2 x 4: refused, \"%s\" (why %s, put %d)" % [said, _why(), direct],
+		direct == 0 and _why() == "into the plate" and said == into)
 	if shots:
 		await _shot("why_tray_into_plate")
 	_simple.call("_put_hand_away")
 	await _frames(2)
-	# Moved by a finger off the brick onto the plate.
-	var was: Transform3D = _world.get_brick(hang).transform
-	var from: Vector2 = _point_on(hang)
-	var to: Vector2 = _base_point(0.5, 0.5)
+	# Moved by a finger off the plate onto the 2 x 4.
+	var was: Transform3D = _world.get_brick(roof).transform
+	var from: Vector2 = _point_on(roof)
+	var to: Vector2 = _top_point(base)
 	_simple.call("_press", from, 0)
 	for n: int in range(1, 11):
 		_simple.call("_drag", from.lerp(to, n / 10.0))
@@ -323,30 +340,29 @@ func _case_whys(shots: bool) -> void:
 	await _frames(4)
 	await _seat_done()
 	said = _said()
-	_check("moved onto the plate: put back where it was, \"%s\" (why %s, lowest %.2f)" % [said, _why(),
-		_lowest(hang)], _world.get_brick(hang).transform.is_equal_approx(was) and _why() == "into the plate"
-		and said == _simple.call("atr", "It would go into the plate there"))
+	_check("the roof moved onto the 2 x 4: put back where it was, \"%s\" (why %s, lowest %.2f)" % [said, _why(),
+		_lowest(roof)], _world.get_brick(roof).transform.is_equal_approx(was) and _why() == "into the plate"
+		and said == into)
 	if shots:
 		await _shot("why_moved_into_plate")
-	# A copy of it, put down by a tap on the plate: refused. walk5 kept it in
+	# A copy of it in hand, tapped onto the 2 x 4: refused. walk5 kept it in
 	# hand; walk6's one outcome (Builder.refuse) does not put it, the hand
 	# empty (w5rev F3: a copy kept had no way out on a phone).
-	_simple.call("_pick", [hang])
+	_simple.call("_pick", [roof])
 	await _frames(2)
-	_simple.call("copy_selected")
+	_verbs.duplicate_selection(false)
 	await _frames(4)
 	var carrying: bool = _builder.is_carrying()
+	_check("a copy of the roof in hand", carrying)
 	if carrying:
-		_simple.call("_press", _base_point(-0.5, -0.5), 0)
-		_simple.call("_release", _base_point(-0.5, -0.5))
+		await _layer_tap(_top_point(base))
 		await _frames(4)
 	said = _said()
 	var kept: bool = not ("refusal" in _builder)
-	_check("a copy tapped onto the plate: refused, %s, \"%s\" (why %s, in hand %s, parts %d -> %d)"
+	_check("a copy tapped onto the 2 x 4: refused, %s, \"%s\" (why %s, in hand %s, parts %d -> %d)"
 		% ["kept in hand" if kept else "not put and the hand empty", said, _why(), str(_builder.is_carrying()),
-		count, _world.brick_count()], not carrying or (_builder.is_carrying() == kept
-		and _world.brick_count() == count and _why() == "into the plate"))
-	_note2("Copy beside put it in hand: %s" % str(carrying))
+		count, _world.brick_count()], carrying and _builder.is_carrying() == kept
+		and _world.brick_count() == count and _why() == "into the plate" and said == into)
 	if shots:
 		await _shot("why_copy_into_plate")
 	if _builder.is_carrying():

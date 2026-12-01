@@ -11,6 +11,7 @@
 ## Headless by the layer's and Main's own calls (memory
 ## headless-simple-probe-input); "pictures" in a window, for the lead.
 ##
+##   godot --path . --resolution 390x844 --script src/dev/walk6_probe.gd -- --case=pictures
 ##   godot --headless --path . --script src/dev/walk6_probe.gd -- --headless-ok
 ##   tools/probe.sh walk6_probe -- --headless-ok
 ##   PROBE_SIZE=390x844 tools/probe.sh walk6_probe -- --case=pictures --pictures=DIR
