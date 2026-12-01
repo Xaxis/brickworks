@@ -1569,19 +1569,35 @@ static func _exact_whole(parts: Array, shapes: Dictionary, glued: Array, joints:
 	var members: Dictionary = {}       ## root -> its parts
 	var on_floor: Dictionary = {}      ## root -> true
 	var by_covers: Dictionary = {}     ## root -> true: a part of no shape held as before
+	var shaped: Dictionary = {}        ## root -> its parts with an exact shape
+	var covered: Array = []            ## parts of no shape that the covers hold
 	for n: int in count:
 		var key: int = root[n]
 		if not members.has(key):
 			members[key] = []
+			shaped[key] = []
 		(members[key] as Array).append(n)
 		if low[n] - floor_y <= ON_GROUND and (_extent(exact, parts, n)[0] as Vector3).y - floor_y <= ON_GROUND:
 			on_floor[key] = true
-		if exact.items[n] == null and resting.has(n):
-			by_covers[key] = true
+		if exact.items[n] != null:
+			(shaped[key] as Array).append(n)
+		elif resting.has(n):
+			covered.append(n)
 	var model: int = -1
 	for key: int in on_floor:
 		if model < 0 or (members[key] as Array).size() > (members[model] as Array).size():
 			model = key
+	# A part of no shape that the covers hold keeps its piece where the exact
+	# shapes can say nothing of it, or where it meets another piece: a wheel on
+	# an old holder's pin. Not where it meets only its own piece: the covers
+	# hold it through every part under it, one standing on studs among them,
+	# and the crabber's window glass kept its 320-part hull, resting on the sea
+	# baseplate, as if held (designfric5). The rest is judged by its shapes.
+	for n: int in covered:
+		var key: int = root[n]
+		if key != model and not by_covers.has(key) and ((shaped[key] as Array).is_empty()
+				or _meets_another(exact, parts, n, root)):
+			by_covers[key] = true
 	# A piece on the floor beside the model is a build of its own, as a set's
 	# figures and its stretcher stand beside its ambulance (6680-1), when it
 	# stands there by itself (ExactCheck.tips, on a bare floor) and touches no
@@ -1622,7 +1638,7 @@ static func _exact_whole(parts: Array, shapes: Dictionary, glued: Array, joints:
 	for key: int in members:
 		if key == model or by_covers.has(key) or builds.has(key):
 			continue
-		stands[key] = not on_floor.has(key) and exact.rests(members[key])
+		stands[key] = not on_floor.has(key) and exact.rests(shaped[key])
 		if not stands[key]:
 			for n: int in members[key]:
 				gone[n] = true
@@ -1639,10 +1655,10 @@ static func _exact_whole(parts: Array, shapes: Dictionary, glued: Array, joints:
 	while more:
 		more = false
 		for key: int in stands:
-			if not stands[key] or away.has(key) or atop.has(key) or not exact.comes_away(members[key], gone):
+			if not stands[key] or away.has(key) or atop.has(key) or not exact.comes_away(shaped[key], gone):
 				continue
-			var on: Array = exact.rests_on(members[key], gone) if (members[key] as Array).size() > 1 else []
-			if not on.is_empty() and exact.on_missing_stud(members[key]) < 0 \
+			var on: Array = exact.rests_on(shaped[key], gone) if (members[key] as Array).size() > 1 else []
+			if not on.is_empty() and exact.on_missing_stud(shaped[key]) < 0 \
 					and _own_build(parts, members[key], int(on[1])):
 				atop[key] = on
 				continue
@@ -1675,7 +1691,7 @@ static func _exact_whole(parts: Array, shapes: Dictionary, glued: Array, joints:
 					one["on"] = under
 					break
 		if one["kind"] == "away":
-			var missed: int = exact.on_missing_stud(them)
+			var missed: int = exact.on_missing_stud(shaped[one["key"]])
 			if missed >= 0:
 				one["kind"] = "missed"
 				one["on"] = missed
@@ -1725,6 +1741,26 @@ static func _touches(exact: ExactCheck, members: Array, root: PackedInt32Array) 
 			if not points.is_empty():
 				return j
 	return -1
+
+
+## Whether part [param n], of no exact shape, meets a part of another piece
+## than its own ([param root]): where it reaches ([method _extent]) and theirs
+## within ExactCheck.TOUCH.
+static func _meets_another(exact: ExactCheck, parts: Array, n: int, root: PackedInt32Array) -> bool:
+	var mine: Array = _extent(exact, parts, n)
+	var reach := Vector3.ONE * ExactCheck.TOUCH
+	var lo: Vector3 = (mine[0] as Vector3) - reach
+	var hi: Vector3 = (mine[1] as Vector3) + reach
+	for m: int in parts.size():
+		if m == n or root[m] == root[n]:
+			continue
+		var item: Exact.Item = exact.items[m]
+		var theirs: Array = [item.lo, item.hi] if item != null else _extent(exact, parts, m)
+		var a: Vector3 = theirs[0]
+		var b: Vector3 = theirs[1]
+		if a.x <= hi.x and lo.x <= b.x and a.y <= hi.y and lo.y <= b.y and a.z <= hi.z and lo.z <= b.z:
+			return true
+	return false
 
 
 ## The whole test, said: every part held and none in another, or what is

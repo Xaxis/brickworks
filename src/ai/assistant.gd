@@ -15560,6 +15560,35 @@ func _exact_collisions(model: Model, exact: ExactCheck, issues: Dictionary,
 			colliding[maxi(a, b)] = mini(a, b)
 
 
+## Whether placement [param i], a part with no exact shape, meets a part of
+## another piece than its own ([param root]), its box and theirs within
+## ExactCheck.TOUCH: what it is set against there may hold it, as the lattice
+## says. A part whose mesh is not read yet meets whatever it might.
+func _meets_another(model: Model, exact: ExactCheck, i: int, root: PackedInt32Array) -> bool:
+	var placement: Placement = model.placements[i]
+	var part: Lbm.PartMesh = library.mesh_for(placement.part) if library != null else null
+	if part == null:
+		return true
+	var box: AABB = (_joined_at(placement, part, model) * part.bounds).grow(ExactCheck.TOUCH)
+	for j: int in exact.items.size():
+		if j == i or root[j] == root[i]:
+			continue
+		var item: Exact.Item = exact.items[j]
+		var theirs := AABB()
+		if item != null:
+			theirs = AABB(item.lo, item.hi - item.lo)
+		elif j < model.placements.size():
+			var other: Lbm.PartMesh = library.mesh_for(model.placements[j].part)
+			if other == null:
+				continue
+			theirs = _joined_at(model.placements[j], other, model) * other.bounds
+		else:
+			continue
+		if box.intersects(theirs):
+			return true
+	return false
+
+
 ## The parts of this design no connection holds, by BrickNet's rules where
 ## both parts have an exact shape and by this check's own where one has not:
 ## a piece of them is held when it reaches the ground, a brick standing before
@@ -15674,9 +15703,21 @@ func _exact_unheld(model: Model, exact: ExactCheck, issues: Dictionary,
 			other = not _ground_only
 		elif not _exact_subject(model, i):
 			other = not _ground_only
-		elif exact.items[i] == null or _in_a_prism(model, i):
+		elif _in_a_prism(model, i):
 			# Held as the lattice has it, which judges these.
 			other = cells_of.has(i) and not floating.has(i)
+		elif exact.items[i] == null and cells_of.has(i) and not floating.has(i):
+			# A part of no exact shape is in its piece by what the lattice
+			# joins it to (extra), so the lattice holding it says nothing of
+			# the piece: it holds it through every part under it, one standing
+			# on studs among them, which the exact shapes say nothing holds.
+			# The crabber's window glass held its 320-part hull, resting on the
+			# sea baseplate, and the hull came up with it as one piece
+			# (designfric5). It holds its piece where it meets another piece,
+			# as a wheel on an old holder's pin does, or stands on the ground.
+			other = _meets_another(model, exact, i, root)
+			if not other and _on_the_ground(model.placements[i], model):
+				held[root[i]] = true
 		if other:
 			held_otherwise[root[i]] = true
 		if other or exact.on_ground(i):
@@ -16850,8 +16891,10 @@ func _lopsided(model: Model, box_of: Dictionary,
 			for point: Vector3i in _probe_points(near, far):
 				# Only where the part is: a wedge plate fills half its box, and
 				# a mirror pair of 2 x 3 wings, each the other's reflection,
-				# was called lopsided for the empty half of each box.
-				if lattice.brick_at(point) != index + 1:
+				# was called lopsided for the empty half of each box. Its own
+				# cover, not the first named there: a hinge's top in its base's
+				# cover was asked nothing and never named (designfric5).
+				if not lattice.covers(index + 1, point):
 					continue
 				var mirror: Vector3i = point
 				mirror[axis] = lo[axis] + hi[axis] - point[axis]
