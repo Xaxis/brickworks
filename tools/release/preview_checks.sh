@@ -918,6 +918,13 @@ declare -A CMD=(
   # callout, select), the keyboard brought to the studio's fields, the page
   # left and come back to with the work kept, turned on its side.
   [phonefeel]="tools/web/phonefeel_flow.mjs --url=$P/app $B --out=$S/${TAG}_phonefeel"
+  # The whole studio walked by touch as a person walks it (devicewalk): a
+  # set and a blank model, Simple's tray, place, Turn, Undo and a swap held,
+  # Full's tap, carry, Turn and parts search, turned on its side, saved,
+  # shared unlisted, its page and the gallery, on the smallest iPhone (SE,
+  # 375 x 667) and an iPad on its side; each clunk counted with its picture
+  # (clunks.json), an act that never came failing it. All five devices by hand.
+  [devicewalk]="tools/web/devicewalk_flow.mjs --url=$P/app $B --devices=se,ipadside --bar --out=$S/${TAG}_devicewalk"
   # The phone-feel reviews' attacks (pfrev, pfrev2): work kept when the tab
   # hides, the drawing is lost, storage is full or slow; "kept" said only of
   # what the browser's storage holds.

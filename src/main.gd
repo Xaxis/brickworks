@@ -7682,6 +7682,9 @@ func _build_ui() -> void:
 		$HUD.add_child(_phone)
 		_touch = TouchSizing.new()
 		add_child(_touch)
+		# A sheet holding the field typed in lays itself out above the
+		# keyboard as it comes and goes (PhoneShell.Sheet._room).
+		_touch.keyboard_moved.connect(Callable(_phone, &"keyboard_moved"))
 	else:
 		_stack.add_section(_bin)
 		# A shared model's viewer on a phone: its dialogs and sheets (the
@@ -14241,9 +14244,10 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 			walk.append([child, clip, shift, dialog, holder])
 	# And the model's room between a tablet's panels, where a finger turns it.
 	var room: Rect2 = to_window * _phone.model_room(screen)
-	# And the field being typed in, where it is: above the keyboard.
+	# And the field being typed in, where it is: above the keyboard. A
+	# sheet's or a panel's as well as a dialog's (devicewalk).
 	var typing: Array = []
-	var focus: Control = _touch.typing() if _touch != null else null
+	var focus: Control = _touch.typed_field() if _touch != null else null
 	if focus != null:
 		var field: Rect2 = focus.get_global_rect()
 		if focus.get_viewport() != get_viewport():

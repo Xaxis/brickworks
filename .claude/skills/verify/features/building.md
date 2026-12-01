@@ -990,7 +990,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   room above the keyboard (`TouchSizing._show_focus`, `LaidOut.into_view`):
   scrolled at once, it was measured against the room before the keyboard,
   and Settings, AI's Model field was left under the keyboard 8 times in 8
-  (`keyboard_field_probe`, 390x844, Model and Max output 24 times). A dialog wider than the screen is
+  (`keyboard_field_probe`, 390x844, Model and Max output 24 times). A field in
+  no dialog is read the same way (`TouchSizing.typed_field`: the Parts sheet's
+  search, the assistant's box): the phone's sheet holding it is laid out in the
+  room above the keyboard, its whole height there (`PhoneShell.Sheet._room`,
+  `TouchSizing.keyboard_over`, told by `keyboard_moved`), and back at its own
+  height as the keyboard goes; before, only a dialog's field was, and on an
+  iPhone SE the parts' search sat under the keyboard (devicewalk, 2026-12-01;
+  `PROBE_SIZE=375x667 tools/probe.sh keyboard_field_probe --phone`, the Parts
+  sheet's search 6 times, then the dialog's 24). A dialog wider than the screen is
   made narrower (`TouchSizing._narrower`): a line too long wraps, and a row of
   buttons too long flows onto a second line inside its own row. And again
   whenever what it holds grows wider than it was laid out while it is open

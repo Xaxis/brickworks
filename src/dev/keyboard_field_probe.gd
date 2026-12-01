@@ -16,6 +16,17 @@
 ## as a browser tells the app of it (the visual viewport 40% shorter, read
 ## in TouchSizing's frame), then put away. 24 times, and each time the
 ## field must end in the page's view and above the keyboard.
+##
+## And first a field that is in no dialog: the Parts sheet's search, in the
+## sheet from the foot of the screen. The keyboard was read only for a
+## dialog's field, so the sheet stayed where it was under it, and on an
+## iPhone SE (375x667) the search itself was covered as it was typed in, on
+## every phone the parts it found (devicewalk, 2026-12-01). Tapped six
+## times, the keyboard up: the search and the sheet's foot end above it,
+## the parts it finds in the room between; the keyboard gone, the sheet
+## back at its own height on the screen's foot.
+##
+##   PROBE_SIZE=375x667 tools/probe.sh keyboard_field_probe --phone
 extends SceneTree
 
 const TRIES := 24
@@ -61,6 +72,7 @@ func _run() -> void:
 		ShellPrefs.interface_size(), true)
 	await _frames(20)
 	_touch = _main.get("_touch")
+	await _sheet_search()
 	_controls = _main.get("_controls")
 	_page = _controls.get("_ai_page")
 	(_main.get("_shell") as Shell).run("settings")
@@ -126,6 +138,51 @@ func _run() -> void:
 	_check("each field tapped was typed in, and %d of them sat where the keyboard came up" % lows,
 		tapped == TRIES and lows >= TRIES / 2)
 	_finish()
+
+
+## The Parts sheet's search typed in, six times (the head of this file).
+func _sheet_search() -> void:
+	var phone: PhoneShell = _main.get("_phone") as PhoneShell
+	var search: LineEdit = phone.bin.get("_search") if phone != null and phone.bin != null else null
+	var sheet: Control = phone.get("_parts") if phone != null else null
+	if not _check("a phone's layout, with the Parts sheet and its search", search != null and sheet != null):
+		return
+	phone.call("_chose", "parts")
+	await _frames(30)
+	var screen: Vector2 = root.get_visible_rect().size
+	if not _check("the Parts sheet open from the foot (%d tall of %d), its search shown" % [sheet.size.y, screen.y],
+			sheet.visible and search.is_visible_in_tree()):
+		return
+	var keys: float = roundf(screen.y / Phone.per_point(root) * 0.4)
+	var top: float = screen.y - keys * Phone.per_point(root)
+	var own: float = sheet.size.y
+	for n: int in 6:
+		_touch_at(_window_at(search, search.size * 0.5), true)
+		await _frames(3)
+		_touch_at(_at, false)
+		await _frames(8)
+		if not _check("sheet %d: the parts' search tapped is typed in" % (n + 1),
+				search.has_focus() and _touch.typed_field() == search):
+			continue
+		# The keyboard up, as TouchSizing hears it from the browser.
+		await process_frame
+		_touch.keyboard_is(keys)
+		await _frames(12)
+		var field: Rect2 = search.get_global_rect()
+		var held: Rect2 = sheet.get_global_rect()
+		_check("sheet %d: the search in the sheet and above the keyboard (its foot at %d, the keyboard's top at %d); the sheet's foot there too (%d), %d tall for the parts it finds"
+			% [n + 1, field.end.y, top, held.end.y, held.size.y],
+			held.grow(1.0).encloses(field) and field.end.y <= top + 1.0
+			and absf(held.end.y - top) <= 1.0 and held.size.y >= field.size.y * 4.0)
+		search.release_focus()
+		await process_frame
+		_touch.keyboard_is(0.0)
+		await _frames(8)
+		_check("sheet %d: the keyboard gone, the sheet back at its own height (%d, was %d) on the screen's foot (%d)"
+			% [n + 1, sheet.size.y, own, sheet.get_global_rect().end.y],
+			absf(sheet.size.y - own) <= 1.0 and absf(sheet.get_global_rect().end.y - screen.y) <= 1.0)
+	phone.call("_chose", "parts")
+	await _frames(10)
 
 
 func _finish() -> void:
