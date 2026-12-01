@@ -371,6 +371,12 @@ whole cycle.
 
 ### Changed
 
+- **The letters on a stud read as letters at Best.** Each stroke of the
+  logo on a stud's top is now a rounded ridge, lit on one side and shaded
+  on the other, as on a real moulded stud. Before, the strokes were
+  flat-topped bars, and at a set's distance they read as a grid of
+  hairlines. This holds with or without a ray-tracing card, and in the
+  browser. Best takes as long as it did.
 - **Tyres at Best are rubber, not polished plastic.** In the Product look,
   a tyre is drawn as matte rubber with a broad, dim sheen, as in a set's
   photograph. Before, it had the glossy face of the plastic parts around
