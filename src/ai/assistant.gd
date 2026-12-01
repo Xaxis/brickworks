@@ -3650,7 +3650,12 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 				var asked: String = _what_changed(args["edit"], false)
 				checked = ("What if, on a copy of the model as it stands%s: the copy showed this.\n"
 					% ("" if asked.is_empty() else " (" + asked.trim_suffix(".").to_lower() + ")")
-					+ checked + "\n\nThat was the copy. The model itself is as it was: nothing on "
+					+ checked
+					# A colour the change asked that its part was never made in
+					# is checked as the nearest it was, and said so: a what-if
+					# gives no design advice, and it was checked in silence.
+					+ ("" if _made_said.is_empty() else "\n\n" + _made_said)
+					+ "\n\nThat was the copy. The model itself is as it was: nothing on "
 					+ "the baseplate changed, and #N is a part standing. edit_model makes the change.")
 			# From outside nothing a check is given goes on the baseplate,
 			# so a picture is of what stands there, not of what was checked:
@@ -8239,9 +8244,13 @@ func _read_model(args: Dictionary) -> Model:
 ## draws in one colour only is placed in that colour (303923 is 3039 in blue,
 ## whatever colour the design gave it), as it was drawn.
 func _current_parts(model: Model) -> void:
+	# What colours this read or edit changes are said from here on, this
+	# first and then _made_colours's (both said by _made_said).
+	_made_said = ""
 	if library == null:
 		return
 	var told: Dictionary = {}
+	var recoloured: Dictionary = {}  ## "part|asked" -> [part, asked, given, how many]
 	for placement: Placement in model.placements:
 		if placement.id != 0:
 			continue
@@ -8250,6 +8259,14 @@ func _current_parts(model: Model) -> void:
 			continue
 		var was: String = library.resolve(placement.part)
 		var colour: int = library.current_colour(placement.part)
+		# A part drawn in one colour only is placed in it, and that is said
+		# whatever the part is called now: an alias of the same part changed
+		# a design's colour with no word (toolfric).
+		if colour >= 0 and colour != placement.color:
+			var key: String = "%s|%d" % [placement.part, placement.color]
+			if not recoloured.has(key):
+				recoloured[key] = [placement.part, placement.color, colour, 0]
+			recoloured[key][3] = int(recoloured[key][3]) + 1
 		if now != was and not told.has(placement.part):
 			told[placement.part] = true
 			var info: PartLibrary.PartInfo = library.parts.get(now)
@@ -8261,6 +8278,16 @@ func _current_parts(model: Model) -> void:
 		placement.part = now
 		if colour >= 0:
 			placement.color = colour
+	var lines := PackedStringArray()
+	for one: Array in recoloured.values():
+		var line: String = ("%s %s asked in %d %s and placed in %d %s, the one colour it is "
+			+ "drawn in.") % [one[0], "was" if int(one[3]) == 1 else "x%d were" % int(one[3]),
+				int(one[1]), _colour_name(int(one[1])), int(one[2]), _colour_name(int(one[2]))]
+		lines.append(line)
+		# Its note above says the colour when it was renamed; else said here.
+		if not told.has(str(one[0])):
+			_pattern_advice.append(line)
+	_made_said = " ".join(lines)
 
 
 ## Each part a design puts in a colour the catalogue knows it was never made
@@ -8273,8 +8300,8 @@ func _current_parts(model: Model) -> void:
 ## ponytail in reddish brown and the treehouse its leaves in bright green,
 ## each recoloured by hand before it could be marked. A part already standing
 ## keeps its colour unless this change recolours it ([param also], by id).
+## Said after what _current_parts said of the same read, which begins it.
 func _made_colours(model: Model, also: Dictionary = {}) -> void:
-	_made_said = ""
 	if library == null:
 		return
 	var told: Dictionary = {}         ## "part|colour" -> [part, was, now, how many]
@@ -8298,8 +8325,8 @@ func _made_colours(model: Model, also: Dictionary = {}) -> void:
 			_colour_name(int(one[2]))])
 	if lines.is_empty():
 		return
-	_made_said = " ".join(lines)
-	_pattern_advice.append(_made_said)
+	_pattern_advice.append(" ".join(lines))
+	_made_said = (_made_said + " " + " ".join(lines)).strip_edges()
 
 
 ## A finishing pass over what stands: the plain one-wide bricks with an open
@@ -18312,6 +18339,13 @@ func _check_support(
 		# tube side of a connection is not completely modelled in the
 		# library — bottom_sockets exists in occupancy.py precisely
 		# because the primitives do not say where every socket is.
+		# A part a joint holds (a bar in a clip, a pin, a hinge) grips that,
+		# whatever smooth face it rests on: a banana clipped to a tile's clip
+		# was "held by nothing" (toolfric, showcase3's stall). Its studs, if
+		# any reach it, are still asked whether they are on the grid.
+		var jointed: bool = not (joined.get(index, {}) as Dictionary).is_empty()
+		if jointed and not clutched.has(index):
+			continue
 		if sitting_on > 0 and sitting_on - 1 < model.placements.size():
 			_note_loose(loose, model, index, sitting_on - 1,
 				clutched.has(index), issues, studs_in.get(index, []))
