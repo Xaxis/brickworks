@@ -5591,6 +5591,77 @@ swapped between the pools. Round 53's table pictures are round 54's.
   pre261 than the one checked out fails `fresh_import --check`. Rebase onto the current pre261
   before making snapshots.
 
+## 5bg. A photograph's dirt, and the grit gathered where a part is not wiped (photoreal57)
+
+**Built, not yet judged.** The change is on branch `photoreal57` (`1db0a1a48`), from round 56's
+merged letters (`photoreal56go`, `74667432c`). Its one import of three strengths waited in heavy
+from 15:07Z past the unit's four hours, so the look, the eight draws, the two pools, the bytes and
+the time were queued to run on their own after it. Results, scripts and, when they land, the
+judge's pools are in `bench/results/photoreal57-2026-12-01/`.
+
+**What the judge says of the dirt** (round 56's pools, `scripts/dirtcluster57.py`). Wood 6660 was
+called a render in 77 of 96 verdicts, and dirt is named in 77 of them: specks 76, spread evenly 71,
+a procedural or applied texture 73, on the white bricks 71. Not one says where on a part the
+specks are wrong (edges 1, crevices 0). Leather 6532 says the same in 63 render verdicts and
+terrazzo 6660 in 43. On the photographs the judge names something else: 6660's photograph is
+"yellowed unevenly" (23 of 24) and scuffed or smudged (24), with a speck named once; 6532's has
+dust specks on its black tyres and faint scuffs. The bench (the tent) draws the same specks as the
+tables and is called a photograph 96 times in 96, so the specks are not wrong everywhere: they are
+wrong on a white face the key lights from behind. (A first count put 46 of the wood verdicts at
+the edges: the word "rim" matched inside "grime". The pattern now asks for the whole word.)
+
+**What the photographs' dirt is, at the judge's pixels** (each picture 1024 wide, as the judge
+gets it; `scripts/dirtmeasure57.py`). A speck is a pixel more than 6% darker than its 7 x 7 face
+median, counted once a 3 x 3, per 1,000 flat face pixels; seams and stud letters are left out as
+not flat. Round 56 over its 8 draws a shot:
+
+| place (6660 unless named) | photograph | wood | leather | terrazzo | bench |
+| --- | --- | --- | --- | --- | --- |
+| cab door, open white face | 0.00 | 0.50 | 1.00 | 0.89 | 0.24 |
+| cab pillar, open white face | 0.00 | 0.25 | 0.31 | 0.28 | 0.23 |
+| front bricks' sides, with their joints | 7.60 | 3.34 | 0.00 | 2.17 | 8.94 |
+| rear bricks' sides, with their joints | 7.25 | 9.62 | 10.80 | 10.47 | 10.22 |
+| 6532 tyre flank, light specks | 21.8 | | 26.0 | (paper 13.5) | 10.4 |
+
+- **A photograph's open white face has no dark point.** Its dark marks are along the joints
+  between bricks and round the handle, a few pixels wide; over the open face it varies broadly
+  (2-3% of its level over 15 px, yellowing and film), never in points. Its black tyres carry many
+  pale specks.
+- **Ours spreads its dark grit evenly over every face.** A dark speck on the open white door is
+  2-3 pixels across at 20-40% under its face, one in every 1,000-4,000 face pixels: few, but
+  every one is a point the photograph does not have, on the faces the eye reads first. The
+  bench's softer, flatter tent light shows them shallower.
+
+**What was built** (`path_tracer.glsl` `crevice_of`, `GRIT_OPEN`, `GRIT_GATHER`, `CREVICE`; a
+property of the plastic, the same on every shot; the browser's path tracer is ported from this
+shader, so the rule is the same there):
+
+- **The dark grit lies where a part is not wiped.** `crevice_of` is 1 in a part's crevices: the
+  joint along a side's foot where it meets the part below, and the ring round each stud's foot on
+  the part's top, both `CREVICE` (1.5 LDU) wide with a soft edge, and 0 on an open face.
+- **A crevice gathers more.** A crevice holds `GRIT_GATHER` (1.0) more specks, and all of its
+  specks are grit. An open face keeps `GRIT_OPEN` (0.2) of its grit; its other specks are the pale
+  fluff, which on white plastic shows little and on black shows pale, as the photographs' dust
+  does. The count of specks on an open face is round 56's.
+- **New plastic is untouched.** With no dust asked for (the window look, the product look's new
+  plastic) `mote_at` returns before any of it, as before.
+- With `GRIT_OPEN` 1 and `GRIT_GATHER` 0 the rule is round 56's. The crevice is read at the point
+  shaded, not at the speck's centre (`surface_of` has no part transform to carry a speck's centre
+  into the part's own space), so a speck across a crevice's edge is grit inside it and fluff or
+  nothing outside, as grime pressed into a corner is.
+
+**Why this and not round 46's patches** (5av). Round 46 cut the specks by a fifth to a quarter,
+paled them and gathered them into 24 LDU patches. The dirt tell fell, but "clean plastic" rose on
+every stage, and the patches read as "small scuff marks that look like an added texture". This
+round keeps the count of specks on every face and moves only their darkness: dark where a
+photograph is dark, at the joints and the studs' feet, and pale on the open faces.
+
+**Not yet seen.** The look (draw 41: wood 6660, leather 6532 and 6660, the bench, `GRIT_OPEN`
+0.5, 0.2 and 0.0 beside round 56 and the photograph) and the pools wait on the import. Their
+scripts are in `scripts/` (`look57.sh`, `sheet57.sh`, `arm57.sh`, `rest57.sh`, `pools57.sh`,
+`judgego57.sh`, `judge57.py`, `armtells57.py`, `probes57.sh`); the bar is the brief's: no shot
+below round 56's A/A over 8 draws a side, wood 6660 over round 56 at most draws, dirt named less.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
