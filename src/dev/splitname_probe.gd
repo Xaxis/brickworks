@@ -100,6 +100,10 @@ func _sectioned(model: String, out: String) -> void:
 			suggested.get_slice("\n", 0).left(60), made.get_slice("\n", 0).left(40),
 			kinds.size() - 1, split.size()], made.begins_with("Made") or made.contains("Made ")):
 		return
+	var twice: Array = _numbered_twice()
+	_check("%s: ...each copy of a sub-model its own number, as an opened file numbers them%s"
+		% [model, "" if twice.is_empty() else ": " + ", ".join(twice.slice(0, 4))],
+		twice.is_empty())
 	var parts: Array = _parts_now()
 	var saved: String = _store.to_text(model, true)
 	await _again(model, saved, kinds, parts)
@@ -167,6 +171,30 @@ func _text_of(model: String) -> String:
 		return _as_own(FileAccess.get_file_as_string(CASTLE))
 	var path: String = "res://vendor/omr/files/%s.mpd" % model
 	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+
+
+## Each copy's number another copy of its sub-model has too, as "Lower part
+## 3#1/north-east tower#1 = Lower part 4#1/north-east tower#1": a model's
+## copies of a sub-model are numbered across the whole model (Assemblies
+## .next_copy), and a file opened again numbers them so, so two of one
+## number come back numbered anew and the next save is another file
+## (sectmove: sections out left each piece of a split copy its number).
+func _numbered_twice() -> Array:
+	var by_number: Dictionary = {}  ## "def#n" -> {a copy's path: true}
+	for path: String in _by_path():
+		var at: String = ""
+		for segment: String in Assemblies.segments(path):
+			at = Assemblies.join(at, segment)
+			var key: String = "%s#%d" % [Assemblies.definition(segment), Assemblies.copy_of(segment)]
+			(by_number.get_or_add(key, {}) as Dictionary)[at] = true
+	var out: Array = []
+	for key: String in by_number:
+		var copies: Array = (by_number[key] as Dictionary).keys()
+		if copies.size() > 1:
+			copies.sort()
+			out.append(" = ".join(copies.slice(0, 2)))
+	out.sort()
+	return out
 
 
 ## The kinds ([method _by_kind]) a section split: one sub-model's name
