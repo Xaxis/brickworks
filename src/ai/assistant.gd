@@ -18969,20 +18969,30 @@ func _own_at(model: Model, placement: Placement, mesh: Lbm.PartMesh) -> Transfor
 	return there if section == null else section.placed().affine_inverse() * there
 
 
+## Frames whose seats attachment_points does not say: a session that followed
+## the words for 60594's five inserts (60603, 86210, 60608, 60607, 3854) was
+## refused 40 times in 40, "not held, nothing joins it" or an overlap of 2 LDU
+## (dfrev3 W1). Nothing is said of them, as before designfric, until they seat.
+const NEST_UNSAID: Dictionary = {"60594": true}
+
+
 ## What attachment_points says of a frame or an insert NESTS seats: which
 ## parts go in it (or which it goes in), and the rot each is seated at when
 ## given the frame's own x, y, z ([method _nest_rots]), "" for any other part.
 ## Read from what [method _nest_inserts] seats, never written beside it: the
 ## words said "the frame's own rot" for every pair, and a shutter given its
 ## window's rot was refused as an overlap, as sets hang one a quarter turn
-## from it (dfrev F2).
+## from it (dfrev F2). Nothing is said of a frame in [constant NEST_UNSAID].
 func _nest_said(part_id: String) -> String:
 	var part: String = library.resolve(part_id) if library != null else part_id
 	var said := PackedStringArray()
+	if NEST_UNSAID.has(part):
+		return ""
 	if NESTS.has(part):
 		var into: Dictionary = {}
 		for seat: Array in NESTS[part]:
-			into[str(seat[0])] = true
+			if not NEST_UNSAID.has(str(seat[0])):
+				into[str(seat[0])] = true
 		for frame: String in into:
 			said.append("%s goes in %s (%s): give it the frame's own x, y, z (and section) and %s, "
 				% [part, frame, _part_called(frame), _nest_rots(part, frame)]
@@ -19915,14 +19925,12 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 ## and each name kept its number while the parts it named moved on: the
 ## showcase boat's builder named its nine steps again after every submit.
 ##
-## A step carried is only where the part would be: follow_saved takes each
-## part given one as a part moved, and keeps it there only when everything
-## it rests on now is built by then, else puts it in the step of the latest
-## of those. Kept whatever it rested on, a brick moved onto one in the last
-## step kept its first, and the booklet built it in the air (dfrev F3). What
-## follow_saved changes beyond these parts (a copy's own step) goes into
-## [param actor]'s step of the design, so its Undo takes that back too (dfrev
-## L1); the parts' steps go with the parts.
+## A step carried is kept whatever the part rests on now: a brick moved onto
+## one in the last step keeps its first, and the booklet builds it in the air
+## until then (dfrev F3, parked after three reviews). What follow_saved
+## changes beyond the parts (a copy's own step) goes into [param actor]'s
+## step of the design, so its Undo takes that back too (dfrev L1); the parts'
+## steps go with the parts.
 func _steps_carried(fresh: PackedInt64Array, gone: Array, actor: String) -> void:
 	var taken: Dictionary = {}
 	var left: Array = []
@@ -19961,18 +19969,15 @@ func _steps_carried(fresh: PackedInt64Array, gone: Array, actor: String) -> void
 			brick.step = int((gone[best] as Array)[3])
 			gone[best] = []
 			taken[brick_id] = true
-	var carried: Array = []
 	var put_down: Dictionary = {}
 	for brick_id: int in fresh:
 		put_down[brick_id] = true
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
 		if brick != null and brick.step < 0:
 			left.append(brick_id)
-		elif taken.has(brick_id):
-			carried.append(brick_id)
-	if left.is_empty() and carried.is_empty():
+	if left.is_empty():
 		return
-	var undo: Array = AuthorSteps.follow_saved(world, builder.lattice, left, carried, scenery,
+	var undo: Array = AuthorSteps.follow_saved(world, builder.lattice, left, [], scenery,
 		true).filter(func(step: Dictionary) -> bool:
 			return not (str(step.get("undo", "")) == "restep" and put_down.has(int(step["brick"]))))
 	if not undo.is_empty():

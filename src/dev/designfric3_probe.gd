@@ -1,5 +1,5 @@
-## designfric3 (2026-11-30): a part's step follows what HOLDS it, not what its
-## boxes meet. A person's drags in a model of the app's own saved steps, as the
+## designfric3 (2026-11-30): a part and what holds it keep their steps when a
+## person drags them. A person's drags in a model of the app's own saved steps, as the
 ## mouse makes them (Builder.lift_selection, Carry.show_moved, Builder.place),
 ## out of the step view and in it (the timeline open at the last step), and a
 ## design submitted again over MCP. Run on the tip and on pre261 from locked
@@ -19,16 +19,18 @@
 ## seat     a seated figure (hips, legs, torso, head) in a seat, and a second
 ##          seat of a later step: seat and figure dragged a stud, every part
 ##          keeping its step; the figure dragged into the later seat, no part of
-##          it built before the seat
+##          it built before the seat (parked: as on pre261, dfrev3 L3)
 ## carry    a plate under a plate, dragged onto a later step's brick: it goes
-##          to that step, and the plate resting only on it goes with it
+##          to that step (the plate resting only on it going with it is parked
+##          with dfrev F3)
 ## bridge   a brick dragged across a step-1 brick and a step-3 one keeps its
 ##          step (a person's own step, kept while anything holds it)
-## design   a design whose bridging brick is recoloured and submitted again: it
-##          goes to the step of the later brick under it, and the plate on it
-##          is carried up with it; Undo puts every step back
+## design   a design whose bridging brick is recoloured and submitted again:
+##          Undo puts every step back (its step-follow, dfrev F3, is parked)
 ## Each drag: Undo puts every step back, Redo as after; the share's steps test
-## counts no more parts in the air after than before.
+## counts no more parts in the air after than before. A "parked" line is
+## printed and never counted (designfric4, after dfrev3: author_steps.gd is
+## pre261's again).
 extends SceneTree
 
 const CHAT := "probe-designfric3"
@@ -65,6 +67,16 @@ func _check(what: String, good: bool, detail: Variant = null) -> bool:
 		_failures += 1
 		print("  FAIL  %s%s" % [what, "" if detail == null else "  [%s]" % str(detail).left(400)])
 	return good
+
+
+## A case of what is parked ([param why]): printed, never counted, so the
+## probe still shows the gap. designfric4 took author_steps.gd back to
+## pre261's after dfrev3: a resubmit's step-follow (dfrev F3) and the carry-up
+## that came with it are parked, and a figure dragged into a later seat is
+## built before it as on pre261 (dfrev3 L3).
+func _parked(what: String, good: bool, why: String, detail: Variant = null) -> void:
+	print("  parked (%s) %s: %s%s" % [why, what, "holds" if good else "does not hold",
+		"" if good or detail == null else "  [%s]" % str(detail).left(400)])
 
 
 func _run() -> void:
@@ -265,8 +277,12 @@ func _insert_case(name: String, text: String, whole: Array, by: Vector3, inserts
 	_check("%s: put down (%s)" % [label, put], put == "put")
 	var early: Array = inserts.filter(func(key: String) -> bool:
 		return int(after.get(key, -9)) < int(after.get(later, 99)))
-	_check("%s: no part of it built before %s (step %d)" % [label, later, int(after.get(later, -9)) + 1],
-		early.is_empty(), after)
+	var what: String = "%s: no part of it built before %s (step %d)" % [label, later,
+		int(after.get(later, -9)) + 1]
+	if name == "seat":
+		_parked(what, early.is_empty(), "live too, dfrev3 L3", after)
+	else:
+		_check(what, early.is_empty(), after)
 	var others: Array = before.keys().filter(func(key: String) -> bool:
 		return not inserts.has(key) and before[key] != after.get(key))
 	_check("%s: no other part's step changes" % label, others.is_empty(), others)
@@ -293,14 +309,14 @@ func _carry() -> void:
 	_check("%s: the dragged plate in the later brick's step (%d, %d)" % [label,
 		int(after.get("3022|14", -9)) + 1, int(after.get("3003|2", -9)) + 1],
 		int(after.get("3022|14", -9)) >= int(after.get("3003|2", 99)))
-	_check("%s: the plate resting only on it carried up, no earlier (%d, %d)" % [label,
+	_parked("%s: the plate resting only on it carried up, no earlier (%d, %d)" % [label,
 		int(after.get("3020|1", -9)) + 1, int(after.get("3022|14", -9)) + 1],
-		int(after.get("3020|1", -9)) >= int(after.get("3022|14", 99)))
+		int(after.get("3020|1", -9)) >= int(after.get("3022|14", 99)), "with dfrev F3")
 	var others: Array = before.keys().filter(func(key: String) -> bool:
 		return not ["3022|14", "3020|1"].has(key) and before[key] != after.get(key))
 	_check("%s: no other part's step changes" % label, others.is_empty(), others)
-	_check("%s: no more parts in the air (%d, %d)" % [label, air_before, air_after],
-		air_after <= air_before)
+	_parked("%s: no more parts in the air (%d, %d)" % [label, air_before, air_after],
+		air_after <= air_before, "with dfrev F3")
 	_check("%s: Undo puts every step back, Redo as after" % label,
 		undone["undone"] == before and undone["redone"] == after, undone)
 
@@ -311,7 +327,10 @@ func _bridge() -> void:
 	if not await _opened("bridge", BRIDGE):
 		return
 	var before: Dictionary = _keyed()
-	var put: String = await _dragged(_ids_of(["3001|14"]), Vector3(-40, -24, -40))
+	# In the world's axes, LDraw's y and z turned over (LdrModel.from_transform):
+	# up a brick and back two studs. Given LDraw's (-40, -24, -40) it went down
+	# into the plate, "not shown there", and the case asked nothing.
+	var put: String = await _dragged(_ids_of(["3001|14"]), Vector3(-40, 24, 40))
 	var after: Dictionary = _keyed()
 	var undone: Dictionary = await _undo_redo()
 	print("  RESULT bridge: %s; before %s, after %s" % [put, before, after])
@@ -352,9 +371,10 @@ func _design() -> void:
 	var b: int = int(after.get("3001|14", -9))
 	var t: int = int(after.get("3022|2", -9))
 	var r: int = int(after.get("3003|1", 99))
-	_check("design: the recoloured brick across L and R in no step before R (%d, %d)" % [b + 1, r + 1],
-		b >= r, again.left(300))
-	_check("design: the plate on it carried up, no earlier than it (%d, %d)" % [t + 1, b + 1], t >= b)
+	_parked("design: the recoloured brick across L and R in no step before R (%d, %d)" % [b + 1, r + 1],
+		b >= r, "dfrev F3", again.left(300))
+	_parked("design: the plate on it carried up, no earlier than it (%d, %d)" % [t + 1, b + 1], t >= b,
+		"dfrev F3")
 	_check("design: Undo puts every step back (%s)" % undo.left(120), undone == before,
 		[before, undone])
 

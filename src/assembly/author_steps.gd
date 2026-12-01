@@ -1083,16 +1083,15 @@ static func held_name(placement: Object) -> String:
 ## or a new last step of its section where it rests on nothing of it (on the
 ## floor, or held by what stands beside it), or past a full step of parts
 ## put down since the open ([method _step_on]); and each part it moved
-## ([param moved], by any means) left in its step while what holds it is
-## built by then ([method _needs]), else put in the step of the latest of
-## what holds it. The parts are followed from the bottom up, by what holds
-## what ([method _bottom_up]). A part put in a later step carries up with it
-## each part it holds that the edit left in an earlier step and nothing else
-## holds by then ([method _carry_up]); no other part's step changes, and a
-## step the edit emptied is gone with its last part, as the writer writes
-## only steps with something in them. What holds a part is what its boxes,
-## one cell lower, meet in the builder's [param lattice], but what sits
-## inside it ([method _holding]): read about the parts themselves. A part put on one put down in the same
+## ([param moved], by any means) left in its step unless everything it now
+## rests on comes later, when it goes in the step of what it rests on. The
+## parts are followed from the bottom up, by what holds what
+## ([method _bottom_up]). No other part's step
+## changes, and a step the edit emptied is gone with its last part, as the
+## writer writes only steps with something in them. What a part rests on is
+## what its boxes, one cell lower, meet in the builder's [param lattice], as
+## a part lifted one cell is what its studs reach (BrickLattice.moved_by):
+## read about the parts themselves. A part put on one put down in the same
 ## edit takes that one's step, the lowest read first. A copy of a sub-model
 ## put down whole (pasted) is built as the sub-model's other copies are, its
 ## parts in their steps ([method _steps_as_twin], the one time the whole
@@ -1104,9 +1103,7 @@ static func held_name(placement: Object) -> String:
 ## order: a part put on the castle's top moved 240 of its 400 steps
 ## (stepkeep2). Returns the undo for it. [param any_steps] follows a model's
 ## steps whoever's they are: a design submitted again, whose parts are the
-## design's and not ones a person adds after the last (Assistant._steps_carried),
-## and whose moved parts keep their step only while everything that holds
-## them is built by then.
+## design's and not ones a person adds after the last (Assistant._steps_carried).
 static func follow_saved(world: BrickWorld, lattice: BrickLattice, added: Array,
 		moved: Array, skip: Dictionary = {}, any_steps: bool = false) -> Array:
 	var undo: Array = []
@@ -1161,13 +1158,19 @@ static func follow_saved(world: BrickWorld, lattice: BrickLattice, added: Array,
 			continue
 		seen[brick.id] = true
 		parts.append(brick)
-	var later: Array = []           ## parts put in a later step than they had
 	for brick: BrickWorld.Brick in _bottom_up(lattice, parts, lowest, skip):
 		var section: String = home(world, Assemblies.path_of(brick))
 		var under: Array = _rests_in(world, lattice, brick, section, skip, given)
-		var was: int = brick.step
-		if was >= 0 and (under.is_empty() or _needs(under, any_steps) <= was):
-			continue
+		if brick.step >= 0:
+			# Moved: kept in its step while something it rests on is built
+			# by then.
+			if under.is_empty():
+				continue
+			var first: int = 1 << 30
+			for rest: Array in under:
+				first = mini(first, int(rest[0]))
+			if first <= brick.step:
+				continue
 		var at: int = _step_on(world, under, section, skip, last, full)
 		undo.append({"undo": "restep", "brick": brick.id, "step": brick.step})
 		brick.step = at
@@ -1175,60 +1178,12 @@ static func follow_saved(world: BrickWorld, lattice: BrickLattice, added: Array,
 		if full.has(section):
 			var counts: Dictionary = full[section]
 			counts[at] = int(counts.get(at, 0)) + 1
-		if was >= 0 and at > was:
-			later.append(brick)
-	_carry_up(world, lattice, later, skip, given, any_steps, undo)
 	return undo
 
 
-## The step by which what holds a moved part ([param under], [method
-## _rests_in]'s, not empty) is built: the first of it, as a person's own
-## booklet and the share's steps test hold a part (Tested.Steps: a part
-## stands once anything it rests on stands), or, for a design submitted
-## again ([param every]), the latest (dfrev F3: a brick moved across a
-## step-1 wall and a step-9 one stays out of step 1). A person's step is
-## theirs: by the latest, a one-stud nudge of a brick bridging two walls
-## built apart took it, and everything standing on it, to the later wall's
-## step.
-static func _needs(under: Array, every: bool) -> int:
-	var at: int = int((under[0] as Array)[0])
-	for rest: Array in under:
-		at = maxi(at, int(rest[0])) if every else mini(at, int(rest[0]))
-	return at
-
-
-## Each part of [param later], put in a later step by this edit, carries up
-## with it each part it holds ([method _holding]) that is left in an earlier
-## step of its section and is held by then by nothing else ([method _needs]):
-## into the step it is held from, then on up through what that one holds. A
-## window put in a later step left the plate capping it in the step before,
-## built in the air (dfrev2 G1). Only ever into a later step one of the parts
-## already has, so it ends; nothing goes earlier, and a part put earlier
-## carries nothing (what it holds is built after it as before).
-static func _carry_up(world: BrickWorld, lattice: BrickLattice, later: Array, skip: Dictionary,
-		given: Dictionary, every: bool, undo: Array) -> void:
-	var index: int = 0
-	while index < later.size():
-		var holder: BrickWorld.Brick = later[index]
-		index += 1
-		var section: String = home(world, Assemblies.path_of(holder))
-		for upper_id: int in _holding(lattice, holder.id, skip, 1):
-			var upper: BrickWorld.Brick = world.get_brick(upper_id)
-			if upper == null or upper.step < 0 or upper.step >= holder.step \
-					or home(world, Assemblies.path_of(upper)) != section:
-				continue
-			var under: Array = _rests_in(world, lattice, upper, section, skip, given)
-			if under.is_empty() or _needs(under, every) <= upper.step:
-				continue
-			undo.append({"undo": "restep", "brick": upper.id, "step": upper.step})
-			upper.step = _needs(under, every)
-			given[upper.id] = upper.step
-			later.append(upper)
-
-
 ## [param parts] in the order to follow them: each after every one of them
-## that holds it ([method _holding], as [method _rests_in] reads it), the
-## lowest first of those free to go ([param lowest]). Two
+## it rests on (what its boxes meet one cell lower, as [method _rests_in]
+## reads it), the lowest first of those free to go ([param lowest]). Two
 ## stacked parts moved together were followed in the order they were
 ## selected, and the upper, first, read the lower's old step and was built
 ## before it (sk2review F3). By what holds what, not by height: a part's
@@ -1245,8 +1200,10 @@ static func _bottom_up(lattice: BrickLattice, parts: Array, lowest: Callable,
 	var waits: Dictionary = {}      ## a part -> how many of the parts it rests on are still to go
 	var holds: Dictionary = {}      ## a part -> the parts that rest on it
 	for brick: BrickWorld.Brick in parts:
+		var below: PackedInt32Array = BrickLattice.moved_by(lattice.boxes_of(brick.id),
+			Vector3i(0, -1, 0))
 		var count: int = 0
-		for other_id: int in _holding(lattice, brick.id, skip, -1):
+		for other_id: int in lattice.blockers_boxes(below, brick.id, skip):
 			if mine.has(other_id):
 				count += 1
 				(holds.get_or_add(other_id, []) as Array).append(brick.id)
@@ -1493,8 +1450,7 @@ static func cleared(world: BrickWorld, skip: Dictionary = {}) -> Array:
 	return undo
 
 
-## The steps of [param section] that put on what holds [param brick]
-## ([method _holding]): a
+## The steps of [param section] that put on what [param brick] rests on: a
 ## part of the section by its own step ([param given]'s, for one put down
 ## in the same edit), a part of a copy built on the side inside it by the
 ## step the section puts that copy on. What is outside the section (the
@@ -1503,7 +1459,9 @@ static func cleared(world: BrickWorld, skip: Dictionary = {}) -> Array:
 static func _rests_in(world: BrickWorld, lattice: BrickLattice, brick: BrickWorld.Brick,
 		section: String, skip: Dictionary, given: Dictionary) -> Array:
 	var out: Array = []
-	for other_id: int in _holding(lattice, brick.id, skip, -1):
+	var below: PackedInt32Array = BrickLattice.moved_by(lattice.boxes_of(brick.id),
+		Vector3i(0, -1, 0))
+	for other_id: int in lattice.blockers_boxes(below, brick.id, skip):
 		var other: BrickWorld.Brick = world.get_brick(other_id)
 		if other == null:
 			continue
@@ -1523,39 +1481,6 @@ static func _rests_in(world: BrickWorld, lattice: BrickLattice, brick: BrickWorl
 					break
 		if step >= 0:
 			out.append([step, other])
-	return out
-
-
-## The parts that hold [param brick_id] ([param way] -1) or that it holds
-## (+1): what its boxes meet one cell lower, or one higher, as a part lifted
-## one cell is what its studs reach (BrickLattice.moved_by). Of a part it
-## meets where it stands, inside it or it inside that (a pane in its window,
-## a pin in its hole, a figure in its seat, a drawer in its cupboard), only
-## the one reaching lower holds: the window its pane, never the pane its
-## window. Read as what the boxes meet, a window was held by its own pane,
-## put in after it, and a framed window dragged a stud went to the pane's
-## step with the plate on it, emptying two steps (dfrev2 G1). Two that reach
-## as low (gears side by side) hold neither.
-static func _holding(lattice: BrickLattice, brick_id: int, skip: Dictionary,
-		way: int) -> PackedInt64Array:
-	var boxes: PackedInt32Array = lattice.boxes_of(brick_id)
-	var met: PackedInt64Array = lattice.blockers_boxes(BrickLattice.moved_by(boxes,
-		Vector3i(0, way, 0)), brick_id, skip)
-	if met.is_empty():
-		return met
-	var inside: PackedInt64Array = lattice.blockers_boxes(boxes, brick_id, skip)
-	if inside.is_empty():
-		return met
-	var low: int = BrickLattice._bound_of(boxes)[1]
-	var out := PackedInt64Array()
-	for other: int in met:
-		if not inside.has(other):
-			out.append(other)
-			continue
-		# A part in hand has no boxes of its own to compare; met as before.
-		var theirs: PackedInt32Array = lattice.boxes_of(other)
-		if theirs.is_empty() or way * (BrickLattice._bound_of(theirs)[1] - low) > 0:
-			out.append(other)
 	return out
 
 

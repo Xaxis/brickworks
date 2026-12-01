@@ -845,11 +845,14 @@ above. 41 in all on 2026-10-13, with `job`, `brickify`, `print_part` and `make_u
   its frame's place is seated as one added there; attachment_points's rot
   for each insert is generated from what `_nest_inserts` seats
   (`_nest_turns`: a shutter "its rot + 3 on the left or its rot + 1 on the
-  right", glass "either way round"); a carried step is kept only when
-  everything the part rests on is built by then, as follow_saved's moved
-  branch now asks too, and what follow_saved changes beyond the parts goes
-  into the design's step (`BrickWorld.note_undo`). Probe:
-  `designfric2_probe` (F1-F3, L1, L2; e272f4e6b fails them).
+  right", glass "either way round"), and nothing of 60594's five inserts
+  (`NEST_UNSAID`: following those words was refused 40 of 40, dfrev3 W1);
+  what follow_saved changes beyond the parts goes into the design's step
+  (`BrickWorld.note_undo`). A carried step is kept whatever the part rests
+  on now (dfrev F3, parked by designfric4 after dfrev3: author_steps.gd is
+  pre261's but for the `any_steps` a resubmit passes). Probe:
+  `designfric2_probe` (F1, F2, L1, L2, F3's undo and redo; F3's step-follow
+  printed "parked", not counted; e272f4e6b fails them).
 
 ## How to reach it
 
