@@ -445,20 +445,22 @@ signal laid_parts
 signal run_kept
 ## The design standing calls itself this: the name submit_design gave it.
 signal titled(name: String)
-## A design is going down, a sketch or the whole model (submit_design),
-## called [param name]: Main takes the example a first visit opens on off
-## the baseplate first, untouched, so the design is a model of its own
-## (Main._make_room). A session over MCP says nothing else as it begins,
-## and its first design was built into the example car and saved with it
-## (walk256's M15).
-signal designing(name: String)
-## A submit_design that made room ([signal designing]) went no further: it
-## was refused, or never read. Main gives the room back, the example car on
-## the baseplate again and the model under its name before, so a refusal
-## leaves the model as it was: a refused design left it named for itself,
-## and the builder's next add_minifig and save_model wrote a figure-only
-## file under that name (toolfric, showcase3).
-signal room_unused
+## Main's (Main._room_for): a design is going down, a sketch or the whole
+## model (submit_design), called by its one String argument. It takes the
+## example a first visit opens on off the baseplate first, untouched, so the
+## design is a model of its own (Main._make_room): a session over MCP says
+## nothing else as it begins, and its first design was built into the example
+## car and saved with it (walk256's M15). It returns what it did, {} when it
+## did nothing, for the call that made the room to give back ([member
+## room_giver]) and for nothing else.
+var room_maker: Callable = Callable()
+## Main's (Main._give_room_back): given what [member room_maker] did for a
+## submit_design that was refused, it puts the model back as it was, the
+## example car on the baseplate again or the model under its name before,
+## and returns whether it could. A refused design left the model named for
+## itself, and the builder's next add_minifig and save_model wrote a
+## figure-only file under that name (toolfric, showcase3).
+var room_giver: Callable = Callable()
 ## What the design said it stands on (submit_design's floor): {"kind":
 ## ModelFloor's, "colour": an LDraw code or -1, "part": whether a baseplate
 ## goes in the box as part of the build}. Main lays it; the person can
@@ -4018,17 +4020,23 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 
 
 ## A design called [param name] is about to go down: Main makes room for
-## it ([signal designing]), the example a first visit opens on taken off
+## it ([member room_maker]), the example a first visit opens on taken off
 ## when it is untouched, and what was heard of the subject kept. Said by
 ## submit_design itself, and by the MCP port before a session's call
 ## begins its one step of the history, so Undo takes the design back to
 ## the empty model it began, not to the parts without their floor.
-func make_room(name: String) -> void:
-	if _keeps_to_focus():
-		return
+##
+## Returns the room made, {} when none was: the caller's to hand to
+## [method give_room_back] as its call ends, and nobody else's. The port
+## keeps it for the one call (CommandSocket._run); submit_design's own
+## second ask, and the app's own design run, make none to give back.
+func make_room(name: String) -> Dictionary:
+	if _keeps_to_focus() or not room_maker.is_valid():
+		return {}
 	_making_room = true
-	designing.emit(name)
+	var room: Dictionary = room_maker.call(name)
 	_making_room = false
+	return room
 
 
 ## The baseplate as a model, so that changing it is a matter of
@@ -18326,6 +18334,12 @@ func _check_support(
 		_note(issues, "floating", "brick %d (%s at %s) %s" % [index,
 			placement.part, placement.where(), how])
 
+	# Who holds each part up (gives read the other way), made once a part
+	# asks whether its joint holds it (_joint_holds).
+	var takes: Dictionary = {}
+	var ground: Dictionary = {}
+	for index: int in grounded:
+		ground[index] = true
 	for index: int in resting:
 		if not held.has(index):
 			continue
@@ -18344,13 +18358,18 @@ func _check_support(
 		# tube side of a connection is not completely modelled in the
 		# library — bottom_sockets exists in occupancy.py precisely
 		# because the primitives do not say where every socket is.
-		# A part a joint holds (a bar in a clip, a pin, a hinge) grips that,
+		# A part a joint holds (a bar in a clip, a pin) is held by that,
 		# whatever smooth face it rests on: a banana clipped to a tile's clip
-		# was "held by nothing" (toolfric, showcase3's stall). Its studs, if
-		# any reach it, are still asked whether they are on the grid.
-		var jointed: bool = not (joined.get(index, {}) as Dictionary).is_empty()
-		if jointed and not clutched.has(index):
-			continue
+		# was "held by nothing" (toolfric, showcase3's stall). Only where the
+		# joint holds it to something held up without it: a hinge's base on a
+		# smooth tile is joined only to its own top half, which it holds up,
+		# and it was let pass as held (tfrev F2). Its studs, if any reach it,
+		# are still asked whether they are on the grid.
+		if not clutched.has(index) and not (joined.get(index, {}) as Dictionary).is_empty():
+			if takes.is_empty():
+				takes = _held_by_whom(gives)
+			if _joint_holds(index, joined[index], takes, ground):
+				continue
 		if sitting_on > 0 and sitting_on - 1 < model.placements.size():
 			_note_loose(loose, model, index, sitting_on - 1,
 				clutched.has(index), issues, studs_in.get(index, []))
@@ -18479,6 +18498,41 @@ static func _gives(gives: Dictionary, holder: int, held: int) -> void:
 	if not gives.has(holder):
 		gives[holder] = []
 	(gives[holder] as Array).append(held)
+
+
+## [param gives] (holder -> the parts it holds up) read the other way: each
+## part -> the parts that hold it up.
+static func _held_by_whom(gives: Dictionary) -> Dictionary:
+	var takes: Dictionary = {}
+	for holder: Variant in gives:
+		for held: Variant in (gives[holder] as Array):
+			_gives(takes, int(held), int(holder))
+	return takes
+
+
+## Whether a joint holds [param index] to something held up without it: one
+## of its [param mates] reached from [param ground] by who holds whom
+## ([param takes], from [method _held_by_whom]) along a chain that never
+## passes through [param index]. A banana's clip is on the tile it rests on,
+## held by the ground: held. A hinge's base holds its top half up, and the
+## top half holds nothing but the base: not held, whatever the joint.
+static func _joint_holds(index: int, mates: Dictionary, takes: Dictionary,
+		ground: Dictionary) -> bool:
+	var seen: Dictionary = {index: true}
+	var queue: Array[int] = []
+	for mate: Variant in mates:
+		if not seen.has(int(mate)):
+			seen[int(mate)] = true
+			queue.append(int(mate))
+	while not queue.is_empty():
+		var here: int = queue.pop_back()
+		if ground.has(here):
+			return true
+		for by: Variant in takes.get(here, []):
+			if not seen.has(int(by)):
+				seen[int(by)] = true
+				queue.append(int(by))
+	return false
 
 
 ## Parts made to sit inside another, and where real sets put them.
@@ -19798,7 +19852,7 @@ func forget_built() -> void:
 	# subject, or the statue built before it makes the lighthouse after it a
 	# figure. The brief a session was started on stays, and so does what was
 	# heard of this design when it is the design clearing room for itself
-	# ([signal designing]).
+	# ([method make_room]).
 	if not _busy and not _making_room:
 		_begin_subject("")
 
@@ -22575,25 +22629,35 @@ func _not_applied(said: Variant) -> Variant:
 	return said
 
 
-## Whether the submit_design that just ran was refused after making room
-## (_not_applied), for [method give_room_back].
+## Whether the submit_design use_tool just ran was refused (_not_applied):
+## set false as each use_tool begins and read once by the [method
+## give_room_back] of the same call, which sets it false again.
 var _room_unused: bool = false
 
 
 ## [param answer], a submit_design's, as its call ends outside its step of
-## the history (CommandSocket._run): refused, the room made for it is given
-## back ([signal room_unused]) and the model as it now stands is said, so a
-## session never takes its next call to act on a design that is not there.
-func give_room_back(answer: Variant) -> Variant:
-	if not _room_unused:
-		return answer
+## the history (CommandSocket._run), with [param room], what [method
+## make_room] made as that same call began. Refused, the room is given back
+## ([member room_giver]) and the model as it now stands is said, so a session
+## never takes its next call to act on a design that is not there. Stood, or
+## held as sketches, the room stays made. Either way the room is the call's
+## own and goes with it: a room kept past its call was given back by a later
+## refused one, after the design it was made for had stood and been undone,
+## and it reopened the example car over the person's model and its Redo
+## (tfrev F1).
+func give_room_back(answer: Variant, room: Dictionary) -> Variant:
+	var refused: bool = _room_unused
 	_room_unused = false
-	room_unused.emit()
+	if not refused:
+		return answer
+	var as_was: bool = room.is_empty() or (room_giver.is_valid() and bool(room_giver.call(room)))
 	var parts: int = world.brick_count() - scenery.size() if world != null else 0
-	var note: String = ("Nothing of this design went down: the model is as it was before "
-		+ "this call, %s. add_minifig, edit_model and save_model act on that model until a "
-		% ("empty" if parts <= 0 else "%d part%s" % [parts, "" if parts == 1 else "s"])
-		+ "design stands.")
+	var now: String = "empty" if parts <= 0 else "%d part%s" % [parts, "" if parts == 1 else "s"]
+	var note: String = (("Nothing of this design went down: the model is as it was before "
+		+ "this call, %s. " % now) if as_was
+		else ("Nothing of this design went down, but the model was changed while it was "
+		+ "checked, so the room made for it stays: the model is %s. " % now)) \
+		+ "add_minifig, edit_model and save_model act on that model until a design stands."
 	if answer is Array:
 		return (answer as Array) + [{"type": "text", "text": note}]
 	return str(answer) + "\n" + note
@@ -22705,11 +22769,16 @@ func _turned_hinges_said(design: Model) -> String:
 		var mesh: Lbm.PartMesh = library.mesh_for(base.part)
 		if mesh == null:
 			continue
-		var box: AABB = (section.hinge_frame() * _square_transform(base, mesh) * mesh.bounds).abs()
+		# In the frame its x and z were given in, as the rest of the tool says
+		# them: the section it is built within (hinge_own), else the
+		# baseplate. Said in the world's (hinge_frame), a base at P's stud 1
+		# with P at x 6 was said at x 7 "of section 'P'" (tfrev F3).
+		var box: AABB = (section.hinge_own() * _square_transform(base, mesh) * mesh.bounds).abs()
 		var quarter: float = section.yaw / 90.0
 		var square: bool = is_equal_approx(quarter, roundf(quarter))
-		var under: String = "section '%s'" % section.within if not section.within.is_empty() \
-			else "the baseplate"
+		var under: String = "the baseplate" if section.parent == null \
+			else "section '%s'" % (section.within if not section.within.is_empty()
+				else section.parent.name)
 		lines.append(("Section '%s' is turned %s on its %s hinge about its first stud (x %s, "
 			% [section.name, Placement._num(section.yaw), section.hinge_kind,
 				Placement._num(section.x)]

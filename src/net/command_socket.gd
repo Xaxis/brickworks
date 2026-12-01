@@ -944,9 +944,11 @@ func _run(name: String, input: Dictionary, work: Working.Job, chat: String = "",
 		who: String = CLAUDE, connection: String = "") -> Variant:
 	# A design going down on the example a first visit opens on: the example
 	# off first, before the call's step begins (Assistant.make_room), so the
-	# design is a model of its own and its Undo leaves that model empty.
+	# design is a model of its own and its Undo leaves that model empty. What
+	# that did is this call's alone, to give back if its design is refused.
+	var room: Dictionary = {}
 	if name == "submit_design" and assistant != null:
-		assistant.make_room(str(input.get("name", "")))
+		room = assistant.make_room(str(input.get("name", "")))
 	# A part the person lifted, back where it was before the change is
 	# measured (AppTools.put_back_first): put back inside the call, its step
 	# took the part as one the call put down, and its undo took it away.
@@ -992,10 +994,11 @@ func _run(name: String, input: Dictionary, work: Working.Job, chat: String = "",
 	answer = followed[2] if followed.size() > 2 \
 		else await assistant.followed_answer(answer, int(followed[0]), int(followed[1]))
 	assistant.chat = ""
-	# A design refused: the room made for it given back, past its step so the
-	# example car comes back untouched, and the model said as it is.
+	# A design refused: the room this call made given back, past its step so
+	# the example car comes back untouched, and the model said as it is. The
+	# room ends with the call, refused or not.
 	if name == "submit_design":
-		answer = assistant.give_room_back(answer)
+		answer = assistant.give_room_back(answer, room)
 	# A design held to the person's own parts: what it uses against what
 	# they own, said with it (AppTools.held_to_mine, ownlimit).
 	if name == "submit_design" and bool(input.get("mine", false)):
