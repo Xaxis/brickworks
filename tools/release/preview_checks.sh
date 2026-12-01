@@ -913,6 +913,16 @@ declare -A CMD=(
   # target 44 points or more and no text under 12, the parts panel kept
   # open beside the model.
   [tablet]="tools/web/tablet_flow.mjs --url=$P/app $B --out=$S/${TAG}_tablet_web"
+  # The studio on an iPhone and an Android phone, as the browser treats it
+  # (phonefeel): nothing the browser takes from the finger (scroll, zoom,
+  # callout, select), the keyboard brought to the studio's fields, the page
+  # left and come back to with the work kept, turned on its side.
+  [phonefeel]="tools/web/phonefeel_flow.mjs --url=$P/app $B --out=$S/${TAG}_phonefeel"
+  # The phone-feel reviews' attacks (pfrev, pfrev2): work kept when the tab
+  # hides, the drawing is lost, storage is full or slow; "kept" said only of
+  # what the browser's storage holds.
+  [pfrev]="tools/web/pfrev_flow.mjs --url=$P $B --label=${TAG} --out=$S/${TAG}_pfrev"
+  [pfrev2]="tools/web/pfrev2_flow.mjs --url=$P $B --label=${TAG} --out=$S/${TAG}_pfrev2"
   # What a phone is told before the studio opens (phonetruth, docs/PHONE.md),
   # each in its case and in no other, at 1280 x 800, 390 x 844 (touch, three
   # to the point) and 820 x 1180 (touch): a model past the console's number
