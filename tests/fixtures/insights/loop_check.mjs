@@ -288,12 +288,37 @@ try {
     many.push({ h: `${n.toString(16).padStart(4, "0")}${"d".repeat(20)}`, id: `00000000-0000-4000-9000-${String(n + 1).padStart(12, "0")}`,
       plan: "free" });
   }
+  // Each read is timed by the work it is: the server's own time on a CPU
+  // (its process's schedstat, the kernel's count of it), with no parallel
+  // workers, so all of it is that one process's. The clock on the wall
+  // counts the time it waited for a CPU besides, which on a busy box is
+  // most of it: 1,002 to 5,898 ms at loads of 60 to 165, where the read
+  // itself took 590 to 660 ms of a CPU (suitegreen, 11-30). [ms] is that
+  // clock's, said beside it; [queued], the time it waited for a CPU.
+  await db.q("set max_parallel_workers_per_gather = 0");
+  const pid = await db.one("select pg_backend_pid()");
+  const spent = () => {
+    try {
+      const [run, wait] = readFileSync(`/proc/${pid}/schedstat`, "utf8").split(" ").map(Number);
+      return { run: run / 1e6, wait: wait / 1e6 };
+    } catch {
+      // Without schedstat: user and system time, in ticks of 10 ms.
+      const fields = readFileSync(`/proc/${pid}/stat`, "utf8").split(") ")[1].split(" ");
+      return { run: (Number(fields[11]) + Number(fields[12])) * 10, wait: null };
+    }
+  };
   const ms = [];
+  out.load.cpu_ms = [];
+  out.load.queued_ms = [];
   for (let n = 0; n < 3; n += 1) {
+    const before = spent();
     const began = performance.now();
     const got = await rpc("insights_loop", { p_from: T(89), p_to: T(0), p_tests: false, p_filters: { plan: "!owner" },
       p_accounts: [...PEOPLE, ...many], p_steps: LOOP });
     ms.push(Math.round(performance.now() - began));
+    const after = spent();
+    out.load.cpu_ms.push(Math.round(after.run - before.run));
+    out.load.queued_ms.push(after.wait === null ? null : Math.round(after.wait - before.wait));
     out.load.people = got.this.people;
   }
   out.load.ms = ms;
