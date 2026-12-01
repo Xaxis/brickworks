@@ -3386,6 +3386,13 @@
       "area": "account"
     },
     {
+      "kind": "cli",
+      "label": "undokeep probe",
+      "entry": "src/dev/undokeep_probe.gd",
+      "reach": "tools/probe.sh undokeep_probe [--uk=bytes,select,made]   (headless: Brickify then Undo gives Save's bytes back on the car, the castle and the Smithsonian's Hayes; a chat's replace_parts or brickify leaves the person's selection theirs and their C paints exactly it; who laid it goes back with the step that said so)",
+      "area": "brickify"
+    },
+    {
       "kind": "lib",
       "label": "challenges between months",
       "entry": "supabase/challenge_year.sql",

@@ -31,7 +31,8 @@ var scenery: Dictionary = {}
 ## Just before the bricks go down, for the example car to be taken away
 ## and the model named after the file they came from.
 signal placing(name: String)
-## Down, selected, with what to say about it.
+## Down, with what to say about it: selected when it was the person's own
+## Brickify.
 signal brickified(ids: PackedInt64Array, summary: String)
 ## Something for the status line: a file that could not be read.
 signal said(text: String)
@@ -47,6 +48,11 @@ signal need_wanted
 ## (CollectionStore.on_hand, sets expanded): what "Lay it from my
 ## collection" lays from. Empty when they keep none.
 var owned: Callable = func() -> Dictionary: return {}
+## What the build changes beside its parts as it lands (Main._brickify_lands:
+## the floor laid under what is built now, who laid the model's parts), done
+## in the frame its step is kept: the undo entries that put those back, for
+## that one step. Unset, nothing but its parts.
+var landing: Callable = Callable()
 
 var _mesh: MeshFile
 var _picker: MeshFilePicker
@@ -965,8 +971,8 @@ func _fetch_parts() -> PackedStringArray:
 
 
 ## Into the world as one sub-assembly, beside what is there already, as one
-## step to undo, and selected. A slice at a time, so a few thousand parts do
-## not hold the page.
+## step to undo, and selected when it is the person's. A slice at a time, so
+## a few thousand parts do not hold the page.
 ##
 ## A few parts at a time, the slice asked about after each few. It was asked
 ## before each part, with the parts put down only once it was spent; asking
@@ -1044,11 +1050,19 @@ func _put_down(result: Dictionary, name: String) -> PackedInt64Array:
 		steps.append({"undo": "unitstep", "unit": unit,
 			"step": int(world.unit_steps.get(unit, -1))})
 		world.unit_steps[unit] = int(units[unit])
+	# And what it changes beside its parts, in the same step: one undo left
+	# the floor laid round the build and the model said made with Brickify
+	# (savereview4 F5, undokeep).
+	if landing.is_valid():
+		steps.append_array(landing.call())
 	Builder.by(_by, builder.record.bind(steps, "brickified %s" % Assemblies.definition(path)))
-	builder.clear_selection()
-	for brick_id: int in ids:
-		builder.selection[brick_id] = true
-	builder.selection_changed.emit(builder.selection.size())
+	# Selected for the person who pressed Brickify. A session's leaves the
+	# person's selection theirs: the person's C after it painted the build.
+	if _by.is_empty():
+		builder.clear_selection()
+		for brick_id: int in ids:
+			builder.selection[brick_id] = true
+		builder.selection_changed.emit(builder.selection.size())
 	if assemblies != null:
 		assemblies.changed.emit()
 	return ids

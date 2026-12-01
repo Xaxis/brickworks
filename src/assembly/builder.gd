@@ -138,6 +138,11 @@ var reference_hook: Callable = Callable()
 ## the step a clear kept for its undo (Main.clear_model). Unset, the step does
 ## nothing.
 var store_hook: Callable = Callable()
+## Says who laid the model's parts (ModelStore.put_made) and returns who it
+## said before, for the step that laid them: undone, a model's file said
+## "made with Brickify" of a build with no part of Brickify's in it
+## (undokeep). Unset, the step does nothing.
+var made_hook: Callable = Callable()
 ## Told when [method forget_history] forgets steps Undo could take back:
 ## what they did stays in the model with no step to say so
 ## (ModelStore.forgot). Not for Redo's steps alone, as nothing of those is
@@ -755,6 +760,11 @@ func _apply(step: Dictionary) -> Dictionary:
 	if step.get("undo", "") == "store":
 		return {"undo": "store", "store": store_hook.call(step["store"]) if store_hook.is_valid()
 			else step["store"]}
+
+	# Who laid the model's parts, as it was before the step laid some.
+	if step.get("undo", "") == "made":
+		return {"undo": "made", "made": made_hook.call(step["made"]) if made_hook.is_valid()
+			else step["made"]}
 
 	# Parts not on the baseplate a copy deleted took with it, or a paste
 	# brought, put back or taken out again (ModelStore._held_go_with,
@@ -2903,7 +2913,7 @@ func _carry_locks(was: BrickWorld.Brick, made: int, steps: Array) -> void:
 ## or painted where its part is the one it is. One step, called [param words],
 ## that after_edit makes every other copy follow as it does a hand's. One
 ## with no room for its new part stays as it was. Returns [how many changed,
-## how many had no room], those changed selected.
+## how many had no room], those changed selected ([method _select_swapped]).
 func replace_bricks(changes: Array, words: String) -> Vector2i:
 	var steps: Array = []
 	var changed := PackedInt64Array()
@@ -2936,8 +2946,37 @@ func replace_bricks(changes: Array, words: String) -> Vector2i:
 		return Vector2i(0, refused)
 	_keep({"undo": "group", "steps": steps, "words": words})
 	_redo.clear()
-	_select_changed(changed)
+	_select_swapped(changed, steps)
 	return Vector2i(changed.size(), refused)
+
+
+## The selection after a replace that changed [param changed] by [param
+## steps]: the person's own Replace selects what it changed ([method
+## _select_changed]). A session's leaves the person's selection theirs, each
+## part of it swapped followed by the part put down in its place (_swap's
+## "was"): after a chat's replace_parts the person's C painted the 604 parts
+## the chat had changed, not the 5 they had selected, and their Delete would
+## have taken those (undokeep, savereview4 M3).
+func _select_swapped(changed: PackedInt64Array, steps: Array) -> void:
+	if acting.is_empty():
+		_select_changed(changed)
+		return
+	var made: int = 0
+	var followed: bool = false
+	for step: Dictionary in steps:
+		match str(step.get("undo", "")):
+			"remove":
+				made = int(step["brick"])
+			"add":
+				if made != 0 and step.has("was") and selection.erase(int(step["was"])):
+					selection[made] = true
+					followed = true
+				# And a part of a later step held with it ([member _let_go]).
+				if made != 0 and step.has("was") and _let_go.erase(int(step["was"])):
+					_let_go[made] = true
+				made = 0
+	if followed:
+		selection_changed.emit(selection.size())
 
 
 ## The parts an edit just changed selected, those on show at the step the
@@ -2955,8 +2994,8 @@ func _select_changed(changed: PackedInt64Array) -> void:
 	hold_unseen(changed)
 
 
-## A replace's swaps kept as one step, and selected: [how many, how many
-## had no room].
+## A replace's swaps kept as one step, and selected ([method
+## _select_swapped]): [how many, how many had no room].
 func _replaced(part_id: String, steps: Array, swapped: PackedInt64Array,
 		refused: int) -> Vector2i:
 	if steps.is_empty():
@@ -2965,7 +3004,7 @@ func _replaced(part_id: String, steps: Array, swapped: PackedInt64Array,
 	_keep({"undo": "group", "steps": steps, "words": "swapped %s for %s" % [
 		_many(swapped.size()), Inventory._tidy(info.name) if info != null else part_id]})
 	_redo.clear()
-	_select_changed(swapped)
+	_select_swapped(swapped, steps)
 	return Vector2i(swapped.size(), refused)
 
 

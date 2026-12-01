@@ -90,6 +90,9 @@ var _sample_untouched: bool = false
 ## [method _make_room]), until somebody saves it or opens another: the
 ## design's own title, when it stands, is a better name than its brief.
 var _named_for_work: String = ""
+## What a Brickify's [method _make_room] named the model from, for its step
+## to put back ([method _brickify_lands]); {} when it kept its name.
+var _brickify_room: Dictionary = {}
 ## Driven from the command line, off-screen: nobody is watching the window.
 ## Set by [method _unthrottle_if_nobody_is_watching].
 var _driven: bool = false
@@ -3570,15 +3573,22 @@ func _put_identity(kept: Dictionary) -> Dictionary:
 ## ([method car_untouched]): a session's edit to the car is a step of the
 ## history and puts down no part the builder hears as placed, and a design
 ## after it goes in beside the car.
-func _make_room(name: String) -> void:
+##
+## Returns what the model was before it was named, for the step of the work
+## that goes down to put back ({} when it kept its name): a Brickify on a bare
+## baseplate undone left it named after the mesh (undokeep).
+func _make_room(name: String) -> Dictionary:
 	if car_untouched():
 		clear_model()
 		if _chat_made != null:
 			_chat_made.note("Took the example car off the baseplate to make room.")
 	elif _world.brick_count() > _store.scenery.size() or _store.title != ModelStore.UNTITLED:
-		return
+		return {}
+	var was: Dictionary = _store.identity()
+	was["on_disk"] = _bar.on_disk if _bar != null else ""
 	_store.begin(name)
 	_named_for_work = _store.title
+	return was
 
 
 ## Write what is on the baseplate to a file. Returns false if it could not.
@@ -7456,6 +7466,7 @@ func _build_ui() -> void:
 	_builder.scenery = _store.scenery
 	_builder.floor_hook = _floor.put
 	_builder.store_hook = _put_identity
+	_builder.made_hook = _store.put_made
 
 	_stability = Stability.new()
 	_stability.library = _library
@@ -8605,7 +8616,10 @@ func _make_assistant() -> void:
 	_assistant_made.built.connect(func(n: int) -> void:
 		if n > 0:
 			_store.laid_by("assistant"))
-	_assistant_made.laid_parts.connect(_store.laid_by.bind("assistant"))
+	# In the step it kept, the newest (Assistant._record_run, a change to the
+	# selection): undone, the model is said to be made as it was (undokeep).
+	_assistant_made.laid_parts.connect(func() -> void:
+		_builder.extend_last(_store.laid_in_step("assistant")))
 	_assistant_made.built.connect(func(_n: int) -> void:
 		# A design can be bigger than the ground it was given.
 		#
@@ -8968,6 +8982,26 @@ func _make_mosaic() -> void:
 		_shell.collection_store.changed.connect(mosaic.tell_owned)
 
 
+## What a build Brickify lays changes beside its parts, done as it lands: the
+## floor laid again under what is built now, and who laid the model's parts.
+## The entries that put them back, for its one step (BrickifyDialog.landing),
+## with the name a bare baseplate was given for it ([method _make_room]).
+## Done after it, outside its step, one undo left the floor laid round the
+## bunny (2 parts off, savereview4 F5) and the file said "0 !BRICKWORKS MADE
+## brickify" of a model with none of its parts (undokeep). Undone in order,
+## after its parts are off: the floor laid round what is left.
+func _brickify_lands() -> Array:
+	var floor_was: Array = _floor.held() if _floor != null else []
+	var back: Array = _store.laid_in_step("brickify")
+	_ground_for_the_model()
+	if _floor != null and _floor.held() != floor_was:
+		back.append({"undo": "floor", "floor": floor_was})
+	if not _brickify_room.is_empty():
+		back.append({"undo": "store", "store": _brickify_room})
+		_brickify_room = {}
+	return back
+
+
 ## A 3D model laid in bricks, as a sub-assembly beside what is built.
 func _make_brickify() -> void:
 	var brickify: PanelContainer = Later.make(&"BrickifyDialog")
@@ -8983,11 +9017,11 @@ func _make_brickify() -> void:
 	brickify.placing.connect(func(name: String) -> void:
 		if _shell != null:
 			brickify.assemblies = _shell.assemblies
-		_make_room(name))
-	brickify.brickified.connect(func(_ids: PackedInt64Array, summary: String) -> void:
-		_store.laid_by("brickify")
-		_ground_for_the_model()
-		_camera.frame(_selection_bounds(), 1.4)
+		_brickify_room = _make_room(name))
+	# Its name, floor and who laid it are in its step (_brickify_lands).
+	brickify.landing = _brickify_lands
+	brickify.brickified.connect(func(ids: PackedInt64Array, summary: String) -> void:
+		_camera.frame(_selection_bounds(ids), 1.4)
 		_on_model_edited()
 		_bar.say(summary))
 	# Once it is down, its booklet and its lists from the panel, a press each,
@@ -14321,11 +14355,12 @@ func _audit_tree(tree: Tree, shift: Vector2, clip: Rect2, box_of: Callable, name
 		n += 1
 
 
-## A box around everything selected, for framing it.
-func _selection_bounds() -> AABB:
+## A box around everything selected, or around the parts [param ids], for
+## framing it.
+func _selection_bounds(ids: Variant = null) -> AABB:
 	var box := AABB()
 	var first: bool = true
-	for brick_id: int in _builder.selection:
+	for brick_id: int in (_builder.selection if ids == null else ids):
 		var brick: BrickWorld.Brick = _world.get_brick(brick_id)
 		if brick == null:
 			continue

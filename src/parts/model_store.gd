@@ -298,6 +298,25 @@ func laid_by(way: String) -> void:
 		made_with = way
 
 
+## [method laid_by] for the step that lays the parts: the entry that puts
+## [member made_with] back as it was when the step is undone, or none when it
+## stays the same. Once said it stays said of a part taken off again, but an
+## undo is the step never made: Brickify then Undo left "0 !BRICKWORKS MADE
+## brickify" in a model with no part of Brickify's in it, and it would have
+## been published as made with Brickify (undokeep).
+func laid_in_step(way: String) -> Array:
+	var was: String = made_with
+	laid_by(way)
+	return [] if made_with == was else [{"undo": "made", "made": was}]
+
+
+## Builder.made_hook: [member made_with] made [param to]; what it was.
+func put_made(to: String) -> String:
+	var was: String = made_with
+	made_with = to
+	return was
+
+
 func _is_empty() -> bool:
 	return world.brick_count() - scenery.size() <= 0
 

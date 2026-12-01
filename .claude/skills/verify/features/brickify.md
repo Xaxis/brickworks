@@ -2,7 +2,7 @@
 
 A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FBX — laid in LEGO at the size the person picks, the way a builder would lay it, and placed as a sub-assembly.
 
-<!-- covers: ui:brickify a 3d model, lib:brickify, lib:3d model files, cli:measure brickify against outside models, lib:brickify steps, lib:brickify from a collection -->
+<!-- covers: ui:brickify a 3d model, lib:brickify, lib:3d model files, cli:measure brickify against outside models, lib:brickify steps, lib:brickify from a collection, cli:undokeep probe -->
 
 ## Sub-features
 
@@ -275,7 +275,17 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   and standing, weighed, on what, joined, left out). Nothing laid sets the size
   to the smallest that lays it whole and says so. The result goes down beside what is built — in the middle of an
   empty baseplate — as one sub-assembly named after the file, one undo, and
-  selected. The example car, untouched, is taken off first, and the model is
+  selected (a session's brickify leaves the person's selection theirs). That
+  one undo holds what it changes beside its parts, done as it lands
+  (`BrickifyDialog.landing`, `Main._brickify_lands`): the floor laid again
+  round the build (a "floor" entry), who laid the model (`ModelStore
+  .laid_in_step`, a "made" entry, `Builder.made_hook`) and the name a bare
+  baseplate was given for it (a "store" entry from `Main._make_room`). So
+  Brickify then Undo gives Save's bytes back as they were, and Redo the
+  build's (`undokeep_probe` bytes: the car, the castle by a chat, the
+  Smithsonian's Hayes on a bare baseplate; `savereview4_attack_probe` F5/M1:
+  the floor recentred round the bunny and "0 !BRICKWORKS MADE" were left by
+  the undo before). The example car, untouched, is taken off first, and the model is
   then a new one called after the file ("bunny"), as it is on a bare, Untitled
   baseplate; it kept the car's name. `example_name_probe` (headless) brickifies
   the bunny over the car and reads the name. Once it is down the panel stays

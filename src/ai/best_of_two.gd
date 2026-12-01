@@ -365,9 +365,11 @@ func _put_down(text: String) -> bool:
 			first.append(brick.id)
 	builder.clear_selection()
 	var steps: Array = builder.swap_bricks(first, items)
-	builder.record(steps, "Claude's design (%s)" % SelectionScope.words_for(steps))
+	var words: String = "Claude's design (%s)" % SelectionScope.words_for(steps)
+	# Who laid it, in the same step: Undo puts the first back as it was said.
 	if ClaudeStep.lays({"steps": steps}):
-		store.laid_by("assistant")
+		steps.append_array(store.laid_in_step("assistant"))
+	builder.record(steps, words)
 	return true
 
 
