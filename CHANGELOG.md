@@ -371,6 +371,11 @@ whole cycle.
 
 ### Changed
 
+- **Tyres at Best are rubber, not polished plastic.** In the Product look,
+  a tyre is drawn as matte rubber with a broad, dim sheen, as in a set's
+  photograph. Before, it had the glossy face of the plastic parts around
+  it, with sharp glints on its tread. Every other part draws as before.
+  Best takes as long as it did.
 - **A model on a table casts one shadow, as in a photograph.** At Best in
   the Product look, on a desk, a wooden table, a leather pad or terrazzo
   under the studio's light, the model is lit by one small light behind it
