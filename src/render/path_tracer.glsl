@@ -281,11 +281,14 @@ const int FINISH_GLOW = 7;
 const int FINISH_FLUORESCENT = 8;
 const int FINISH_RUBBER = 9;
 const int FINISH_FABRIC = 10;
-// Rubber's satin face (photoreal49, surface_of). At 0.32 (a = 0.10) under one
-// hard light a tread block's sheen was the lit floor's small bright pool
-// found by chance, a few samples in a pixel's 256, and the tyre came out
-// grainy and blotched (photoreal50: leather set 6532). At 0.2 (a = 0.04) the
-// pool is seen as a reflection, the same in every sample of a pixel.
+// Rubber's satin face (photoreal49, surface_of). Under a hard light a
+// tread's sheen is mostly the lit floor's bright pool mirrored, and its grain
+// follows how bright that is, not chance: sampling the pool's light eight
+// times over changed it little (photoreal50). At 0.32 (a = 0.10) the judge
+// ranked leather set 6532 below round 45 (-0.14, photoreal49); at 0.2
+// (a = 0.04) level with it, and above it by 0.16 to 0.30 on four other shots
+// (photoreal50). The lobe is the face's only gloss: a relief leaning the
+// normal further than it spreads sparkles (closest_hit's SKIN_RUBBER).
 const float RUBBER_ROUGHNESS = 0.2;
 const int LAMP_BULB = 0;
 const int LAMP_SPOT = 1;
@@ -3080,26 +3083,15 @@ vec3 sunk(vec3 at, vec3 n, vec4 lo, vec4 hi) {
 }
 #endif
 
-// A tyre's rubber skin (photoreal49, PathTracer's FINISH_RUBBER): the mould's
-// spark-eroded face is matt below a pixel (surface_of's satin lobe), and over
-// it the compound flows and sets unevenly, rippling a tenth of a millimetre
-// to half a millimetre across, so a tyre's sheen is mottled where ABS's is
-// one smooth reflection. The photographs' tyres hold twice our texture at
-// sigma 1-4 px (6660: 0.65 against 0.25-0.40). Two octaves of smooth noise in
-// the part's own space, RUBBER_CELL LDU (0.5 mm) and under half that across,
-// leaning the normal by about RUBBER_SLOPE, each tyre its own.
+// A tyre's rubber (PathTracer's FINISH_RUBBER): its satin face is all in
+// surface_of's lobe, and nothing here leans its normal. Rounds 49 and 50 laid
+// a ripple over it (0.5 mm and 0.2 mm, leaning the normal about 0.1), and
+// under a lobe a = 0.04 wide every bump of it was a small curved mirror: each
+// gathered the room's bright window into a white speck, at the same pixels in
+// every draw, never the sampler's chance (photoreal51: the specks' spread
+// over four draws 3-5 levels against 40-70 over round 45's). A lean of 0.04
+// still sparkled; with none the tread shows one soft sheen, as a tyre does.
 const int SKIN_RUBBER = 9;
-const float RUBBER_CELL = 1.2;
-const float RUBBER_SLOPE = 0.1;
-
-vec3 rubber_skin(vec3 at, vec3 n) {
-	vec3 own = vec3(float(part_key & 1023u) * 0.917, float((part_key >> 10) & 1023u) * 0.533, 3.1);
-	vec3 s = at / RUBBER_CELL + own;
-	vec3 t = at / (RUBBER_CELL * 0.45) + own * 1.3 + vec3(6.1, 2.4, 0.8);
-	vec3 w = vec3(wave_noise(s), wave_noise(s + vec3(5.2, 1.3, 7.1)), wave_noise(s + vec3(2.9, 8.4, 3.3)))
-		+ 0.6 * vec3(wave_noise(t), wave_noise(t + vec3(4.1, 6.6, 0.7)), wave_noise(t + vec3(8.8, 2.2, 5.5)));
-	return normalize(n + (w - n * dot(w, n)) * RUBBER_SLOPE);
-}
 
 vec3 moulded(vec3 at, vec3 n, vec4 box_min, vec4 box_max) {
 	vec3 high = vec3(box_max.x, min(box_max.y, box_min.w), box_max.z);
@@ -3165,11 +3157,9 @@ void main() {
 		// faces'.
 		vec3 face = normalize(g);
 		face = dot(face, n) < 0.0 ? -face : face;
+		// A tyre's tread is rubber (SKIN_RUBBER): no slope's grain.
 		bool rubber = int(floor(instances[which].custom.w + 0.001)) == SKIN_RUBBER;
-		if (rubber) {
-			// A tyre's tread is rubber, its skin its own: no slope's grain.
-			n = rubber_skin(local, n);
-		} else if (instances[which].info.y == 0u && n.y > 0.2 && n.y < 0.96 && dot(face, n) > 0.999) {
+		if (!rubber && instances[which].info.y == 0u && n.y > 0.2 && n.y < 0.96 && dot(face, n) > 0.999) {
 			// A field of small round bumps, as a real slope's moulded texture
 			// is (photoreal3): one in each cell GRAIN_CELL across, set off its
 			// middle and sized by the cell's own hash, flat between. Each bump
