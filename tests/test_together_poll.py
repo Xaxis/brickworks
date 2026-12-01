@@ -19,11 +19,16 @@ import functools
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+# Every time the fixture prints is on its own clock (poll_check.mjs): a busy box stretches none of it, so each
+# ceiling is the number written.
+from loadbound import on_own_clock  # noqa: E402
 # api/together.js's: a step of a poll's wait, and how often in it who is in
 # it and the session are read again.
 POLL_MS, PEOPLE_MS, SESSION_MS = 100, 250, 1000
@@ -65,7 +70,7 @@ def test_a_pointer_moved_while_the_poll_waits_goes_out_as_a_line():
     # Who is in it at once, then the other's pointer, each a line of its own.
     assert lines["more"] == [True, True]
     assert lines["at"] == [None, [1, 2, 3]]
-    assert lines["moved_ms"] is not None and lines["moved_ms"] < 600, lines
+    assert lines["moved_ms"] is not None and lines["moved_ms"] < on_own_clock(600), lines
     # The poll waited on, and ended with the change, as before.
     assert [op["seq"] for op in lines["last"]["ops"]] == [1]
     assert lines["last"]["seen"] == lines["seen_last"]
@@ -75,7 +80,7 @@ def test_a_poll_asked_plainly_is_answered_whole_as_before():
     whole = _run()["whole"]
     assert whole["type"] == "application/json" and whole["writes"] == 0
     assert whole["last"]["ops"] == [] and len(whole["last"]["people"]) == 2
-    assert whole["ms"] < 1000, whole
+    assert whole["ms"] < on_own_clock(1000), whole
 
 
 def test_a_refusal_after_the_first_line_is_said_in_the_last():
@@ -126,7 +131,7 @@ def test_a_change_made_as_a_poll_begins_waits_for_no_channel():
     # on the preview, against 432), not once it has joined; reading them,
     # and who is in it, no more often than ever.
     assert changed["ops"] == [1], changed
-    assert changed["ms"] < POLL_MS + 50, changed
+    assert changed["ms"] < on_own_clock(POLL_MS + 50), changed
     _no_more_often(changed["log"], "changed")
 
 
@@ -139,7 +144,7 @@ def test_a_pointer_sent_goes_out_at_once_without_a_read():
         assert told["heard"] and [4, 5, 6] in told["shown"], (asked, told)
         # From the server telling the channel to the line; the send's own way
         # in (its sign-in check) is not the relay's.
-        assert told["relay_ms"] < 50, (asked, told)
+        assert told["relay_ms"] < on_own_clock(50), (asked, told)
 
 
 def test_nobody_outside_the_session_is_shown_by_the_channel():
@@ -180,10 +185,10 @@ def test_a_part_pointed_out_goes_out_at_once_with_its_age():
     assert looked["sent"] == 200 and looked["ms"] is not None, looked
     # As a pointer is: reads showing them as before, so the line went out
     # without one; timed from the server telling the channel to the line.
-    assert looked["relay_ms"] < 50, looked
+    assert looked["relay_ms"] < on_own_clock(50), looked
     first = next(look for look in looked["looks"] if look and look["n"] == 1763000000000)
     assert first["sel"] == ["ab12.3"] and first["at"] == [1, 2, 3] and first["claude"] is False
-    assert 40 <= first["age"] < 400, looked
+    assert 40 <= first["age"] < on_own_clock(400), looked
 
 
 def test_a_part_pointed_out_ages_out_at_5_s_and_is_taken_back_without_it():
@@ -224,7 +229,7 @@ def test_a_part_pointed_out_while_the_poll_joins_its_channel_is_read_once_joined
     # joined, not at the next read of who is in it (PEOPLE_MS, ~270 ms on).
     assert joining["joinedMs"] is not None and joining["joinedMs"] >= joining["toldMs"], joining
     assert joining["via"] == "read", joining
-    assert joining["ms"] is not None and joining["ms"] < 150, joining
+    assert joining["ms"] is not None and joining["ms"] < on_own_clock(150), joining
 
 
 def test_a_part_pointed_out_beside_a_pointer_on_its_way_is_kept():
@@ -244,4 +249,4 @@ def test_a_part_pointed_out_while_the_poll_reads_goes_out_when_told_not_when_the
     # out the read before (148-320 ms here; 377, 648 and 1144 ms on
     # previews, the server's "say" leg, smalls7 2026-11-19).
     assert len(rounds) == 3 and all(one["ms"] is not None for one in rounds), rounds
-    assert all(one["ms"] < 50 for one in rounds), rounds
+    assert all(one["ms"] < on_own_clock(50) for one in rounds), rounds
