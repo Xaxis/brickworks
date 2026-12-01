@@ -5474,6 +5474,112 @@ photoreal16's fixed solo judge, two pools at new judge seeds (5501, 5502), 3 tri
   first came out of heavy after 1 hour 40 minutes. At that load a four-hour round has room for
   one judged arm. Its strength has to be chosen from the look before the import, not after it.
 
+## 5bf. The studs' letters as rounded ridges (photoreal56, NO-GO)
+
+**Not merged (NO-GO).** The bar asked for wood 6660 above round 53's A/A. It came out at
++0.079, inside round 53's ±0.140. But the tell it was built for nearly went: on wood 6660 the
+judge said the letters decided a render verdict 3 times in 96, against 52 and 59 for round 53.
+No shot fell. The code is kept on branch `photoreal56-v2` (`01cf985cc`, on pre261 `1e8358115`).
+Results, sheets and scripts are in `bench/results/photoreal56-2026-12-01/`.
+
+**What the photograph's letters are, at the judge's pixels.** Each picture was resized to 1024
+wide, as the judge gets it. A white stud's top is then about 45 pixels across and an LDU about 4
+(`scripts/measure56.py`; the stud's top is an ellipse, its letters the inner 0.75 of it).
+
+| stud (wood 6660, draw 41) | dark marks | their depth | mark width | light marks | spread |
+| --- | --- | --- | --- | --- | --- |
+| photograph, back stud 2 | 15% | 6.6 levels | 2.5 px | 7% | 3.5 |
+| photograph, back stud 1 | 2% | 5.5 | 1.7 | 2% | 2.0 |
+| round 53, back stud 2 | 10% | 6.5 | 1.5 | 0% | 2.5 |
+| this round (0.32), back stud 2 | 24% | 8.0 | 2.3 | 9% | 4.5 |
+
+- **The photograph's letters are soft marks.** They are 2 to 4 pixels wide and 6 to 7 levels
+  under a top of about 245. A lighter flank runs beside them. A macro photograph of a stud
+  (`tools/photoreal/photos/three_2x2_top.jpg`) shows why: each stroke is a rounded ridge about
+  0.6 LDU wide, lit on one side and shaded on the other.
+- **Round 53's letters were hairlines.** Their dark marks were as deep as the photograph's, but
+  1.5 pixels wide. They lay in a regular grid of thin bars across a rectangle. The strokes were
+  flat-topped, with flanks a fifth of an LDU wide, so each letter was drawn as an outline one
+  pixel wide.
+- **Coloured studs.** On 6532 the photograph's yellow studs show no letters. Its old grey and
+  black studs show faint mottled marks. Ours show none on grey or yellow, before or after.
+
+**What was built** (`photoreal56-v2`, `path_tracer.glsl` and `plastic_body.gdshaderinc`; the
+browser's path tracer is ported from the first, so the rule is the same there):
+
+- `logo_height` raises each stroke as a rounded ridge: `LOGO_RISE` (0.32 LDU) on its spine,
+  falling as `(1 - x²)²` to the stud's top `LOGO_STROKE` (0.5 LDU) to each side. Before, it was
+  a flat-topped bar 0.2 LDU high. A worn mould's `soft` widens the stroke, as before.
+- The grime in the letters' lee keeps its band at the strokes' new foot.
+- Best without a ray-tracing card raises the same letters (its copy of the rule in
+  `plastic_body.gdshaderinc`).
+
+**The look before the pool.** Three strengths (`LOGO_RISE` 0.22, 0.32, 0.45) rode one import.
+That import waited in heavy from 12:23Z to 13:47Z and ran in 25 seconds. The sheet went to the
+lead at 13:53Z (`sheets/sheet56_d41.jpg`, `back_wood_d41.png`, `back_wood_d41_str.png`):
+photograph, round 53, then the three strengths at draw 41.
+
+- **0.32 was this unit's pick.** Its marks' width (2.3 px) and lit flank (9%) were the
+  photograph's (2.5 px, 7%). 0.22 left almost no lit flank, and 0.45 was twice as deep.
+- **At three times the judge's pixels, every strength still reads as sharp bars.** The
+  photograph's marks are soft blotches.
+- **No word came from the lead by 14:30Z.** As said at 14:15Z, the pools then judged 0.32.
+
+**How it was judged.** As round 55 judged (5be): eight draws a side (41-48), photoreal16's fixed
+solo judge, two pools at new seeds (5601, 5602), 3 trials a round, 4 rounds, the halves
+swapped between the pools. Round 53's table pictures are round 54's.
+
+| shot | this round - round 53, pool by pool | mean | draws under | 95% over draws | round 53's spread |
+| --- | --- | --- | --- | --- | --- |
+| leather, set 6532 | -0.079, -0.011 | -0.045 | 5 of 8 | -0.124..+0.033 | ±0.294 |
+| leather, set 6660 | +0.039, +0.043 | +0.041 | 4 of 8 | -0.012..+0.096 | ±0.129 |
+| wood, set 6660 | +0.098, +0.061 | +0.079 | 0 of 8 | +0.037..+0.133 | ±0.140 |
+| paper, set 6532 | +0.028, -0.019 | +0.004 | 3 of 8 | -0.028..+0.039 | ±0.195 |
+| terrazzo, set 6660 | -0.019, +0.042 | +0.012 | 3 of 8 | -0.071..+0.091 | ±0.237 |
+| bench, set 6532 | +0.013, +0.004 | +0.008 | 3 of 8 | +0.002..+0.015 | ±0.018 |
+| bench, set 6660 | -0.004, +0.001 | -0.002 | 5 of 8 | -0.006..+0.003 | ±0.017 |
+
+- **Nothing falls, and nothing rises past the A/A.** Wood 6660 is over round 53 at every one of
+  its 8 draws, and the interval over draws clears zero. Round 55's darker dirt had +0.057 there,
+  over at 7 of 8.
+- **The tell the round was built for nearly went** (`armtells56.txt`). On wood 6660, the judge
+  named the logo among a render's tells 24 times in 96, against 70 and 71 for round 53 at the
+  same and the other draws. The logo decided the verdict 3 times, against 52 and 59. Over all
+  seven shots it was named 62 times, against 118 and 114.
+- **The judge still calls wood 6660 a render.** It did 77 times in 96, against 88 and 84. Its
+  reason is now the dirt pattern, named 77 times (83, 81). Dirt is named more on terrazzo (31
+  against 18 and 24) and leather 6532 (36 against 24 and 30).
+
+**Bytes and time.**
+
+- **Window look: 4 of 4 the same to the byte** (`bytes_outside.txt`). These are the car at Best,
+  window look, 256 samples, on no stage and on the desk, seeds 1 and 2.
+- **Product look: the 4 pictures differ, by design.** These are the same car in new plastic at
+  32 samples. Its studs are moulded, and every stud's letters changed. On no stage 2% of the
+  pixels differ, all on the model. On the desk 11% differ, but only about 2,300 by more than 8
+  of 255. Those lie on the stud tops and the headlights' studs
+  (`sheets/bytesdiff_desk_s1.png`). The rest are light bounced off the studs.
+- **The card:** Best's played car on the desk, 8 same-moment pairs. The median was 0.999x
+  (0.974..1.030; the A/A pair was 1.017x).
+- **The browser:** the pass on the leather table's set 6660, 3 same-moment pairs. It was 0.984x
+  (A/A 0.993x). The port carries the change: its shaders hold `LOGO_RISE`, and its pictures
+  differ from round 53's on about 2,700 pixels by more than 8.
+
+**Next.**
+
+- **Take 0.32 if a removed tell is enough to merge.** The letters now read as letters to the
+  judge: on wood 6660 they went from its top reason to almost never. Every shot held, the
+  window look is unchanged to the byte, and the time is the same. What still fails the bar is
+  the score, not the tell.
+- **Wood 6660's next tell is the dirt pattern.** It is named in 77 of 96 verdicts. Round 46
+  tried dirt, so read what the judge says of it now before building.
+- **The letters are still sharper than the photograph's.** A softer, wider ridge could read as
+  the photograph's blotches. Try one if the letters come back as a tell.
+- **The import queue was the clock again.** One heavy wait (84 minutes) carried all three
+  strengths, which worked. Snapshots copy pre261's `.godot`, so a branch based on an older
+  pre261 than the one checked out fails `fresh_import --check`. Rebase onto the current pre261
+  before making snapshots.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
