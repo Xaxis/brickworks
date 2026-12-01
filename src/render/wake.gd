@@ -151,7 +151,20 @@ static func end() -> void:
 
 
 static func _heard(event: InputEvent) -> void:
+	heard = true
 	all("input " + event.get_class() if _trace else "input")
+
+
+## Whether an input has been heard since [method take_heard] was last asked:
+## asked once a frame (Main._process_main), it is whether this frame answers
+## the person. Inputs are heard before any node processes.
+static var heard: bool = false
+
+
+static func take_heard() -> bool:
+	var was: bool = heard
+	heard = false
+	return was
 
 
 ## Something happened that may give any node work: every node asleep is

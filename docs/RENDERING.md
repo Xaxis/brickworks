@@ -4725,6 +4725,528 @@ On 6657 the fine band went under too: the photograph's darks carry 1.44, the ren
   and 0.35 against the photograph's 0.44 and 0.60). That is the tyres' and plastic's own surface,
   and a lever there is a material one, not a denoise one.
 
+## 5ay. A tyre traced as rubber, not as polished ABS (photoreal49, NO-GO)
+
+**Not merged (NO-GO: one shot and the band bar).** The build is on branch `photoreal49` only
+(`7869d20c7`, on pre261 `153c521ea`). Tyres were drawn as ABS: a black body under a near-mirror
+clear coat. The judge named it. On paper, round 45's tyres are called renders for "sparkly white
+specks on black tires like render fireflies". On the tables they are called "uniformly clean".
+Round 49 traces them as rubber. The judge rose by 0.13-0.27 on four shots, well past its A/A, but
+fell 0.15 on leather set 6532. The band bar failed on set 6532's tyres. Results and scripts are in
+`bench/results/photoreal49-2026-11-30/`.
+
+**Which surface** (`surf49.py`, `surf_r45.txt`, `surfwords_r45.txt`). Every surface of the three
+judged sets was measured by band at the photograph's size, and the judge's words were sorted by
+surface. The tyres had the largest gap the judge names. On 6660 the photograph's tyres hold about
+twice round 45's texture at sigma 1-4 px (0.65 against 0.25-0.40).
+
+**The build** (`brick_world.gd`, `path_tracer.gd`, `path_tracer.glsl`):
+
+- **Which parts.** A part is rubber when the library calls it a tyre: its category is "Tyre", or
+  its name starts with Tyre or Tire. Its batch carries the meta `rubber`, and `PathTracer.stage`
+  gives it finish 9 (`FINISH_RUBBER`) only where the finish would be plain. A chrome or clear tyre
+  keeps its own finish.
+- **Its surface.** No coat, and one dielectric lobe: F0 0.04 at roughness 0.32
+  (`RUBBER_ROUGHNESS`). Dust and specks go on it as on ABS.
+- **Its skin.** In the part's own space, one octave of smooth noise 1.5 LDU (0.6 mm) across leans
+  the normal by about 0.12, and each tyre gets its own (`rubber_skin`). The ABS grain bumps are
+  skipped on it.
+- **The window's look** is unchanged. The browser's port translates the same shader.
+
+**Arms.**
+
+- **r1:** roughness 0.45, two octaves, extra dust on the flanks. It read grey and grainy and was
+  not judged.
+- **r2:** roughness 0.32, octaves of 0.5 mm and 0.2 mm.
+- **r3:** one octave, 0.6 mm. The finer octave was the first suspect for leather 6532, but taking
+  it out changed nothing there.
+
+**The judge** (two pools of 3 trials, `solo_r3p1`, `solo_r3p2`; `byshot_r3.txt`). Round 49
+against round 45 at the same draws, and round 45 at other draws as the A/A:
+
+| shot | round 49 | round 45 | A/A |
+| --- | --- | --- | --- |
+| paper, set 6532 | 0.876 | 0.610 | 0.635 |
+| terrazzo, set 6660 | 0.748 | 0.505 | 0.543 |
+| leather, set 6660 | 0.712 | 0.520 | 0.467 |
+| wood, set 6660 | 0.509 | 0.381 | 0.419 |
+| bench, set 6532 | 0.875 | 0.857 | 0.865 |
+| leather, set 6532 | 0.463 | 0.612 | 0.579 |
+
+Every other shot is within 0.025 of round 45. The close-ups and set 6657 have no tyres and are
+round 45's pictures to the byte.
+
+- **Paper 6532 rose** because of its tyres. Round 45's tyres are named in 42 of its 48 verdicts:
+  the played-with dust's specks on jet black read as fireflies. With rubber's soft sheen behind
+  them they read as dust, and no verdict of round 49's 48 names the tyres.
+- **Leather 6532 fell** on noise. Round 49 was called a render 29 times in 48, round 45 17
+  times. Its verdicts name noise or grain 42 times against 33, and blotchy, smeared or denoised
+  shading 17 times against 6. r2 fell the same way, with "firefly-like white speckles on the black
+  chassis" named 12 times against 6.
+- **No tell rose past its A/A** (`tellbar_r3.txt`). The bar counts a tell's renders over all
+  verdicts, not over the render verdicts alone. Over the render verdicts alone, an arm that wins
+  verdicts looks worse on tells it never touched.
+
+**Why leather 6532 fell** (`tyregrain49.py`, `tyregrain_r3.txt`, `tyregrain_r4.txt`). On each
+stage's own tyre pixels, the texture was split between the surface and the grain. The surface is
+what two draws share. The grain is what differs between them.
+
+| leather 6532 tyres | round 45 | round 49 | no ripple |
+| --- | --- | --- | --- |
+| luma | 3.8 | 13.9 | 13.5 |
+| grain, fine band | 0.12 | 0.32 | 0.28 |
+| surface, small band | 0.30 | 1.13 | 1.02 |
+
+- **It is the sheen, not the ripple.** A diagnostic arm with no ripple changed nothing there. Set
+  6532's tread is blocky, and under one hard light every block catches the rough lobe. The tyres
+  came out 3.6 times brighter and their grain more than doubled. That grain is the noise the judge
+  names.
+- **On 6660 the opposite.** The ripple carries the texture the photograph has: paper 6660's small
+  band is 0.19 at round 45, 0.31 at round 49 and 0.11 without the ripple. The grain fell (leather
+  6660: 0.34 to 0.16), because there the ABS coat's sharp mirror of the light was the grain.
+- **On the bench** the tyres' median and 90th percentile luma are:
+
+  | set | photograph | round 45 | round 49 |
+  | --- | --- | --- | --- |
+  | 6532 | 29 and 54 | 33 and 45 | 34 and 70 |
+  | 6660 | 41 and 64 | 60 and 70 | 55 and 63 |
+
+  The sheen is right on 6660 and too strong on 6532.
+
+**The band bar** (`bandbar_r3.txt`). It failed, and failed the same way for r2:
+
+- **Past the photograph on 6532.** On the bench, set 6532's tyres in the fine, small and mid bands
+  are 0.45 / 0.41 / 0.62 in the photograph, 0.60 / 0.41 / 0.82 in round 45, and 0.75 / 0.65 /
+  1.03 in round 49. Its darks and its tyres on paper went past the photograph in the same way.
+- **The large band (sigma 4-8) went lower** on most places, against an A/A floor of 0.02.
+- **The bench photograph of 6532 is soft** (focus). Its tyres hold less texture than round 45's
+  already do, so no visible sheen can pass a bar of "no band past the photograph" there.
+- **Tyre boxes on the stages miss the tyres.** `surf49.py`'s boxes are drawn on the bench camera,
+  so its stage rows for "tyres" hold whatever dark pixels fall in them. `tyregrain49.py` masks
+  each stage's own tyres.
+
+**Time.** Best on the card (Best's car on the desk, four same-moment pairs, order turned) was
+1.005x pre261 (0.969..1.019; A/A 1.018). The browser's Best on set 6660 was 0.993x (A/A 1.016).
+
+**Not run.** The Python suite, `check.sh --lists` and the probes waited under `heavy` from about
+20:10Z to 21:45Z (load 104 of 24 cores) and were stopped at the NO-GO.
+
+**Next.**
+
+- **Keep rubber.** It is the right material, and the judge says so where its sheen is right.
+  Finish 9 and the ripple stay.
+- **Stop the sheen doubling the grain under a hard light.** The grain is the rough lobe (a =
+  0.10) finding the lit floor's bright pool by chance. Either tighten the lobe (roughness about
+  0.2 at F0 0.04), or reach the pool by next-event estimation as a light is reached. Judge
+  leather 6532 first.
+- **Bar the tyres on their own pixels and on grain** (`tyregrain49.py`), not on surface texture
+  that the photograph's focus blurs away.
+
+## 5az. A tyre's lobe tightened, then made matte (photoreal50, NO-GO)
+
+**Not merged (NO-GO: neither arm passes every bar).** The builds are on branch `photoreal50` only,
+on round 49's r2 (`abbf84c9f`) merged up to pre261: t1 `c76f98140` (rubber's roughness 0.2, round
+49's first idea) and f1 `5ab002ab7` (0.6). Round 49 guessed that leather set 6532's grain was
+the rough lobe finding the lit floor's pool by chance, so a tighter lobe or reaching the pool by
+next-event estimation would take it out. Measured, neither is the cause. t1 holds the four shots
+round 49 raised and ties round 45 on leather 6532, but four tells rise and Best on the card took
+1.04x. f1 takes the specks out and loses leather 6532 by 0.21. Results and scripts are in
+`bench/results/photoreal50-2026-11-30/`.
+
+**What the grain is** (`tyrequick50.py`, `tyres_leather6532_arms.txt`). Each diagnostic was one
+change to round 49's r2 shader, drawn on leather at draws 21 and 22 and measured on set 6532's
+own tyre pixels. Grain is the fine band's half difference of the two draws; specks are pixels more
+than 12 levels over their 7 x 7 median, per thousand tyre pixels.
+
+| leather 6532 tyres | luma | grain | specks |
+| --- | --- | --- | --- |
+| round 45 (ABS) | 3.8 | 0.12 | 1.3 |
+| round 49 r2 (rubber 0.32) | 13.4 | 0.30 | 33 |
+| no ripple (r4) | 13.4 | 0.28 | 19 |
+| no direct sheen from the lights | 13.5 | 0.28 | 52 |
+| no bounce off a tyre | 1.3 | 0.01 | 0.3 |
+| a tyre's bounce sees only the sky | 5.4 | 0.06 | 23 |
+| ABS on a tyre, its ripple kept | 16.2 | 0.35 | 59 |
+| the table's light taken 8 times after a tyre's bounce, no bounce on | 13.3 | 0.24 | 51 |
+| the same, 1 time | 13.3 | 0.27 | 50 |
+| t1: roughness 0.2 | 13.8 | 0.30 | 50 |
+| roughness 0.45 / 0.5 / 0.6 | 11.3 / 10.3 / 8.5 | 0.30 / 0.29 / 0.23 | 17 / 10 / 4 |
+
+- **All of it is the bounce off the tyre.** Without it the tyre is black and clean. The lit table
+  seen in that bounce is most of the light and most of the grain; the room past the table's edge
+  gives the white specks.
+- **The grain follows how bright the mirrored light is, not how it is found.** Its share of the
+  luma is no larger than round 45's (0.022 against 0.032). Taking the table's light eight times
+  where a tyre's bounce lands, or not bouncing on from there, left it nearly as it was (0.24,
+  0.27), so reaching the lit pool by next-event estimation (round 49's second idea) would not take
+  it out.
+  What is left is the tread's own fine contrast met by each sample's own point in the pixel and on
+  the lens.
+- **A tighter lobe mirrors more.** At 0.2 the ripple cells and tread blocks each show the room's
+  bright points sharply: 50 specks against 33. A matte face (0.6) spreads the same light into a
+  broad sheen: 4 specks, the grain down to 0.23 and the luma to 8.5.
+- **ABS on the same tyre is brighter still.** With round 49's ripple, the sharp ABS coat catches
+  the lit table in many cells (16.2). Round 45's ABS tyre was dark because its flat faces mirror
+  the shadow under the model.
+
+**The judge** (two pools of 3 trials each, `solo_t1p1`/`p2`, `solo_f1p1`/`p2`; `byshot_t1.txt`,
+`byshot_f1.txt`). Each arm against round 45 at the same draws, and round 45 at other draws as
+the A/A:
+
+| shot | t1 (0.2) | its A/A | f1 (0.6) | its A/A |
+| --- | --- | --- | --- | --- |
+| leather, set 6532 | -0.032 | +0.027 | -0.211 | -0.031 |
+| paper, set 6532 | +0.201 | -0.033 | +0.200 | -0.010 |
+| terrazzo, set 6660 | +0.297 | -0.030 | +0.083 | -0.004 |
+| leather, set 6660 | +0.159 | -0.016 | +0.247 | -0.003 |
+| wood, set 6660 | +0.302 | -0.014 | +0.059 | +0.010 |
+| terrazzo, set 6532 | +0.040 | -0.013 | -0.034 | -0.003 |
+| wood, set 6532 | +0.038 | +0.009 | -0.014 | -0.008 |
+| desk, set 6660 | +0.040 | +0.004 | +0.005 | +0.006 |
+| bench, set 6532 | +0.014 | -0.020 | +0.024 | +0.011 |
+| bench, black 2x4 | -0.010 | -0.002 | +0.008 | +0.008 |
+
+Every other shot is above round 45 or within 0.01 of it, for both arms.
+
+- **Leather 6532 is decided by its draw** (`se50.py`). Round 45 against itself, draws 21-22
+  against 31-32, differs by 0.19-0.32 in every pool (3.6-7 standard errors). The A/A in the table is
+  two such swings netted across the pools. At the same draws, t1 was 0.03 under round 45 in each
+  pool (0.5 and 0.7 standard errors): a tie. f1 was 0.23 and 0.19 under (4.3 and 4.4): a loss. A
+  judge of leather 6532 alone at draws 21-22 (`solo_lq_*`) ranks the roughness the same way: 0.2
+  +0.04, 0.45 -0.25, 0.5 -0.13, 0.6 -0.10.
+- **The words there are not about the tyres.** In each arm's 48 verdicts on leather 6532, 43-46
+  name grain or speckle on the yellow tipper. 12-19 name white specks on the black chassis, as
+  often for round 45 as for either arm. f1 was called a render 38 times, round 45 18; t1 24
+  against 20. The words do not say why a matte tyre loses.
+- **Tells** (`tellbar_t1.txt`, `tellbar_f1.txt`). f1: none rise past their A/A and the sampling
+  floor. t1: four. Clear parts in the tent (+0.15) and table surface in the tent (+0.05); shadow
+  on the tables (+0.07); focus in daylight (+0.03). Daylight's pictures are round 45's to the
+  byte, so at least that one is the floor letting chance through.
+
+**Bytes.** The 34 pictures with no tyre (set 6657 on every stage and draw, and the bench's
+close-ups) are round 45's to the byte, for both arms.
+
+**Time.** Best on the card (Best's car on the desk, four same-moment pairs, order turned): f1 was
+1.002x pre261 (A/A 0.999). t1 was 1.030x, then 1.059x at a busier moment (A/A 1.156 and 0.989).
+Its eight pairs' median is 1.039x (0.989..1.221), past the 1.03x bar. The browser's Best on set
+6660: f1 0.986x (A/A 0.966), t1 1.001x (A/A 0.982).
+
+**Next.**
+
+- **Confirm t1 rather than build again.** It holds the four shots (+0.16 to +0.30) and ties
+  round 45 on leather 6532. Two more pools at new judge seeds settle its tells. Eight more card
+  pairs at a quieter moment settle its time. If both hold, it ships with its suite. Its comment
+  says the floor's pool is the same in every sample of a pixel; the grain measures above say
+  otherwise, so rewrite it from this record.
+- **Judge leather 6532 pool by pool, at the same draws.** Its own draws differ by up to 0.3, more
+  than any arm has moved it. A net A/A across pools hides that.
+- **The tyres' grain is not the next thing to take out.** Its share of their light is no larger
+  than round 45's, and the judge does not name it.
+
+## 5ba. A tyre's tread without white specks (photoreal51, NO-GO)
+
+**Not merged (NO-GO: the specks are gone, and the judge's gain went with them).** The build is on
+branch `photoreal51` only: s1 `2d961d18f`, round 50's t1 (`c76f98140`) merged up to pre261 with
+the rubber's ripple taken out. On the lead's look, t1's treads threw single white specks, and a
+render with them does not ship. Their cause is found and taken out as a property of the tracer:
+no tyre in the four tyre shots or in leather 6532 has one in the zoomed sheets. But the judge's
+gain on those shots was the specks. It reads them as a used tyre's scuffs and dust. Without them,
+three of the four shots fall back to round 45's level and leather 6532 loses. Results and scripts
+are in `bench/results/photoreal51-2026-11-30/`.
+
+**What the specks are** (`vars51.py`, `tyrespecks51.py`, `tyres_variants.txt`, `tyres_x5.txt`,
+sheets `leather_6532_front_t1_x1_x2_x3.jpg` and `_rear_`). Round 49 gave rubber a ripple
+(`rubber_skin`): two octaves of cells, 1.2 and 0.54 LDU across, that lean the normal by up to 0.1.
+Round 50's lobe (roughness 0.2, a = 0.04) is narrower than that lean, so each cell is a small
+curved mirror. Where one faces the room's bright window, it gathers it into one white point. The
+specks are the same pixels in every draw: across four draws a speck's pixel moves 3 to 5 levels,
+while it stands 40 to 70 over its neighbours. So they are not noise, and more samples would not
+take them out. Round 50's guess, a narrow lobe meeting the bright light at few samples, is half
+right: the lobe is narrow, but the points are the ripple's shape, not chance. Each diagnostic was
+one change to t1, drawn at the same draw. Specks are pixels over 18 levels above their 9 x 9
+median, per thousand tyre pixels; they count the edges of a tread block's sheen too, so the
+brightest point is the measure of a white speck:
+
+| tyres | leather 6532: specks, brightest | terrazzo 6532: specks, brightest |
+| --- | --- | --- |
+| round 45 (ABS) | 3.2, 99 | 3.7, 100 |
+| t1 | 29.3, 180 | 33.1, 178 |
+| x2: the ripple leans 0.04, the lobe's own a | 17.0, 140 | 18.9, 139 |
+| x3: the coarse octave alone | 23.2, 197 | 28.8, 194 |
+| x1: no lean (built as s1) | 16.0, 109 | 17.9, 108 |
+| x5: s1, the sheen's strength mottled (4 draws) | 16.5, 114 | 17.2, 114 |
+
+- **The lean makes them, not the lobe.** A lean as small as the lobe's own spread still sparkles;
+  the coarse cells alone sparkle more. With no lean each tread block has one soft sheen, and the
+  brightest point on a tyre is round 45's.
+- **s1, as built.** `rubber_skin` and its constants are gone; a tyre's normal is never leaned
+  (closest_hit's slope grain skips rubber, as before). The comment on `RUBBER_ROUGHNESS` is
+  rewritten from round 50's record.
+
+**Bytes and time** (s1). The 34 pictures with no tyre are round 45's to the byte. Best on the card
+(Best's car on the desk, eight same-moment pairs, order turned): 1.005x pre261 (0.959..1.168; A/A
+1.084). The browser's Best on set 6660: 1.009x (A/A 1.060).
+
+**The judge** (two pools at judge seeds new to these rounds, 5101 and 5102: `solo_s1p*`,
+`solo_t1np*`, `solo_x5p*`, `byshot_*.txt`). Each arm against round 45 at the same draws, round 45
+at other draws as the A/A. t1 is round 50's own pictures judged again at the same seeds, so the
+three arms differ only in their tyres. x5 is s1 with the sheen's strength (specular) mottled by
+the ripple's two octaves, 0.4x to 2x of 0.5: a strength scales a highlight where it falls and
+cannot gather light into a point.
+
+| shot | t1 | s1 | x5 | A/A over the three arms' pools |
+| --- | --- | --- | --- | --- |
+| paper, set 6532 | +0.207 | +0.014 | +0.183 | -0.027..+0.001 |
+| terrazzo, set 6660 | +0.297 | +0.221 | +0.151 | -0.034..+0.062 |
+| leather, set 6660 | +0.187 | +0.053 | +0.095 | -0.060..-0.007 |
+| wood, set 6660 | +0.286 | +0.027 | +0.133 | -0.026..+0.070 |
+| leather, set 6532 | -0.023 | -0.250 | -0.196 | +0.002..+0.029 |
+
+On leather 6532, pool by pool at the same draws (`se50.py`, `leather6532_bypool_*.txt`): t1
++0.03 and -0.07 (0.6 and 1.9 standard errors), s1 -0.37 and -0.13 (9.6 and 3.3), x5 -0.32 and
+-0.08 (7.4 and 1.7). Round 45 against itself swings 0.23 to 0.34 between its own draws there.
+
+- **The gain was the specks.** On paper 6532, 33 of t1's 48 verdicts name the tyres ("scuffs and
+  whitish wear marks", "tiny flecks on the tires") and all 48 call it a photograph. s1's name them
+  9 times, and 38 call it a photograph. On leather 6532 in pool 1, t1 was called a photograph 22
+  times of 24, s1 once, x5 6 times. There t1's pictures differ from s1's in 2,200-2,300 pixels,
+  all on the tyres but about 200 (16 levels at most) beside them. With t1's tyres the judge reads
+  the dump bed's speckle as dust (21 of 24); with s1's, as the tracer's noise (dust 6). White
+  points on the tread make it read the whole set as a used one (`why_*.txt`).
+- **x5's mottled sheen brings back part of it**: the four shots +0.10 to +0.18, each past its A/A.
+  Not leather 6532.
+- **Tells** (`tellbar_*.txt`, `tellnoise_*.txt`). The judge's noise on a tell, measured where the
+  pictures are round 45's to the byte (daylight and the bench's close-ups), is 0.82 and 0.79 times
+  the sampling floor. s1: none rise past their A/A and that noise. t1: one, the shadow on the
+  tables (+0.07, as in round 50). x5's were not measured.
+
+**Next.**
+
+- **Rubber is no gain on this judge without the specks, and the specks do not ship.** The judge
+  rewards a used tyre's look: flecks, scuffs, dust. A real worn tyre's are matte, light grey and
+  fixed to the rubber, there under any light, not glints of a window. Build that wear as a
+  property of rubber, diffuse and the same in every draw, first under Played with, where wear
+  belongs. Judge it beside photographs of used sets, with the lead's look on zoomed sheets.
+- **s1 is the clean base for it.** No specks, round 45 to the byte wherever there is no tyre,
+  and Best in the same time.
+- **Judge leather 6532 pool by pool, at the same draws.** A net A/A across pools hides its 0.3
+  swing between draws.
+
+## 5bb. Matte rubber, worn grey on the raised tread (photoreal52, NO-GO)
+
+**Not merged (NO-GO: wood 6660 and leather 6532 lose in every arm).** The build is only on branch
+`photoreal52`. w1 is `f8daa0bac`: round 51's s1 merged up to pre261, with a matte rubber lobe and,
+under Played with, the raised tread worn light grey. The wear is built as round 51 asked: fixed to
+the rubber, diffuse, and the same in every draw. Three more arms test it. In all four, matte rubber
+wins leather 6660 and terrazzo 6660 by more than any A/A. In all four, wood 6660 and leather 6532
+lose. The wear never moves the judge further than the matte lobe does without it. On the lead's
+look, d2 was the closest. Results and scripts are in `bench/results/photoreal52-2026-12-01/`.
+
+**The photographs first** (`tyrephoto52.py`, `tyrephoto_arms.txt`). This table is the bench's two
+sets beside their photographs, in the same boxes. Each cell is three numbers about the tyre pixels:
+the median luma, the 90th-percentile luma, and the share of tyre pixels in a sheen.
+
+| tyres | set 6532 | set 6660 |
+| --- | --- | --- |
+| photographs | 33.5, 51.9, 0.07 | 39.0, 52.0, 0.07 |
+| round 45 (ABS) | 35.1, 42.8, 0.04 | 61.9, 71.9, 0.53 |
+| s1 (satin, 0.2) | 57.3, 74.0, 0.46 | 55.9, 65.9, 0.47 |
+| w1: matte 0.55, wear 0.07 | 57.9, 74.7, 0.22 | 48.9, 61.9, 0.11 |
+| m0: matte, no wear | 53.1, 66.1, 0.26 | 45.6, 52.9, 0.33 |
+| d1: matte, sheen halved (F0 0.02), no wear | 41.7, 51.9, 0.06 | 33.6, 38.6, 0.04 |
+| d2: d1 with wear 0.14 | 45.9, 71.0, 0.11 | 35.9, 72.4, 0.10 |
+
+- **In the photographs, tyres are dark and matte, with a sheen on 7% of the tread.** s1's satin
+  lobe mirrors the window on nearly half of it: that is the checker the lead saw. A matte lobe at
+  F0 0.04 spreads the window's light over the whole tread instead, so the tyre's median sits 15 to
+  20 levels above the photographs'. Halving the sheen's strength (d1) brings the median within
+  8 levels of the photographs' and the sheen share to theirs, on both sets.
+
+**What was built** (w1 as committed; each other arm is a `vars51.py` change of it, drawn from its
+own snapshot).
+
+- `RUBBER_ROUGHNESS` goes from 0.2 to 0.55.
+- `rubber_worn()` gives how worn a tyre's surface is under Played with (`scene.wear.x`). It reads
+  only the part's own box:
+  - The axle runs along the box's odd side; the other two sides are the most nearly equal.
+  - The tread top is the box's outer radius.
+  - The wear is full over the outer 0.5 LDU and gone 3 LDU in.
+  - `gloss_noise` at 4 LDU breaks it into patches, with an offset for each part.
+- Worn rubber is lightened to `RUBBER_WORN` (0.07 linear) and roughened to 0.8.
+- No part or model is named. The wear is the same under any light and in every draw.
+- d1 and d2 set the rubber's `specular` to 0.25 (F0 0.02). m0 and d1 switch the wear off.
+
+**Sparkle, bytes and time.** Specks are counted as in round 51 (`tyrespecks51.py`, four draws,
+`specks_arms.txt`): pixels more than 18 over their 9 x 9 median, per thousand tyre pixels, with the
+brightest point.
+
+| tyres | leather 6532 | paper 6532 | terrazzo 6532 |
+| --- | --- | --- | --- |
+| round 45 | 3.3, 99 | 30.2 | 3.5, 96 |
+| w1 | 2.9, 103 | 37.4 | 3.0, 97 |
+| m0 | 3.0, 100 | 30.6 | 3.6, 98 |
+| d1 | 2.7, 100 | 29.4 | 3.3, 97 |
+| d2 | 4.0, 116 | 59.0 | 4.1, 119 |
+
+- **On 6660**, every arm has a third to a half of round 45's specks, because round 45's glossy
+  blocks count.
+- **d2's lighter wear stands out of its darker rubber as specks on 6532**: twice round 45's count
+  on paper, and the brightest point 17 to 23 levels higher. w1's wear adds a quarter on paper. m0 and d1
+  are at round 45's level or below it everywhere.
+- **Bytes.** In all four arms, the 34 pictures with no tyre are round 45's to the byte.
+- **Time.** The card is Best's car on the desk, 8 same-moment pairs. The browser is Best on set
+  6660, 3 pairs. Each arm is beside pre261.
+
+| arm | card | browser |
+| --- | --- | --- |
+| w1 | 1.041x (0.986..1.072; A/A 0.993) | 1.015x (A/A 0.965) |
+| d1 | 1.016x (0.951..1.060; A/A 0.998) | 1.003x (A/A 1.011) |
+| d2 | 0.975x (0.847..1.044; A/A 0.978) | 0.990x (A/A 0.984) |
+
+  d2 carries the same wear code as w1 and is faster, so w1's card is the pairs' spread, not a
+  cost.
+
+**The judge** (two pools at new judge seeds, 5201 and 5202: `solo_*p*`, `byshot_*.txt`). Each arm
+is against round 45 at the same draws, and round 45 at its other draws is the A/A.
+
+| shot | w1 | m0 | d1 | d2 | A/A in the arms' pools |
+| --- | --- | --- | --- | --- | --- |
+| paper, set 6532 | -0.033 | -0.004 | +0.144 | -0.035 | -0.015..+0.076 |
+| terrazzo, set 6660 | +0.129 | +0.211 | +0.089 | +0.183 | -0.030..+0.026 |
+| leather, set 6660 | +0.154 | +0.190 | +0.201 | +0.204 | -0.033..0.000 |
+| wood, set 6660 | -0.075 | -0.061 | -0.040 | -0.077 | 0.000..+0.046 |
+| leather, set 6532 | -0.144 | -0.168 | -0.206 | -0.165 | -0.028..+0.021 |
+
+- **Leather 6532, pool by pool, at the same draws** (`leather6532_bypool_*.txt`). w1 is -0.25 and
+  -0.04, m0 -0.22 and -0.12, d1 -0.28 and -0.14, d2 -0.25 and -0.09. The draws decide more than the
+  arms do:
+  - Round 45's own pictures read 0.65 to 0.75 at draws 21-22 at both seeds, and 0.41 to 0.54 at
+    draws 31-32.
+  - The arms read 0.41 to 0.54 at draws 21-22 and 0.31 to 0.38 at draws 31-32.
+  - The tyres are named in 2 or 3 of 48 verdicts whichever arm, yet the calls of "photograph" fall
+    from 25-32 of 48 to 9-14.
+- **Wood 6660.** For w1, m0 and d1, 14 to 17 of 48 verdicts call the tyres perfectly clean or
+  uniform (round 45: 10 to 12). d2's wear brings that to 6 (round 45: 7), but its "photograph"
+  calls fall to 1 of 48 (round 45: 7), on other reasons.
+- **Tells** (`tellnoise_*.txt`). The judge's noise on a tell, measured where the pictures are
+  byte-identical, is 0.76 to 0.94 times the floor. Rises past it:
+  - w1: one, gloss on the tables (+0.02, at its floor).
+  - m0 and d1: one each, clear parts in the tent (+0.12 and +0.15).
+  - d2: two, the shadow on the tables (+0.07) and on every stage (+0.04).
+- **w1 against m0, and d2 against d1, are the wear's own effect.** It moves a shot by up to 0.18
+  either way. Neither pair lifts any of the four tyre shots both times. It lifts leather 6532 by
+  0.02 and 0.04, well inside that shot's swing.
+
+**Next.**
+
+- **Leave the tyres as they are.** Over rounds 49 to 52, seven rubber arms without specks have
+  been judged: r2, s1, x5, w1, m0, d1 and d2. Each wins on 6660 where round 45's glossy checker
+  was. Each loses leather 6532, and from this round on, wood 6660 too. Only round 50's white
+  specks held leather 6532, and specks do not ship.
+- **The wear belongs nowhere yet.** It gained over the matte lobe in no shot it was judged on.
+  Under Played with, it does not earn a place in the default plastic. At the lightness that shows
+  on the lead's look, it counts as specks.
+- **If the line is taken up again, d1 is its base.** It is matte with its sheen halved, comes
+  nearest the photographs' median and sheen, and passes specks, bytes and time. Before judging it, judge
+  leather 6532 over eight draws a side. At fixed draws, that bar measures a change against those
+  draws' luck: round 45 reads 0.3 apart between its own draws there.
+
+## 5bc. Round 52's d1 over eight draws: tyres are matte rubber (photoreal53, GO)
+
+**Merged (GO, the lead's call: no shot loses, and one wins at every draw).** Round 52's d1 is the
+code on branch `photoreal53-d1` (`2ba5ac14d`, merged up to pre261). A tyre is traced as matte
+rubber (roughness 0.55) with half a dielectric's sheen (F0 0.02). It has no coat, no wear code
+and no arm switch. Over eight new draws a side (41-48), d1 loses no shot. It wins leather 6660 by
+far more than any A/A, and its mean is above zero on the other four. The brief's bar also asked
+that paper 6532 and terrazzo 6660, wins at round 52's two draws, stay above round 45's A/A. Over
+eight draws they sit inside it. The lead judged that bar stricter than the evidence needs: over
+eight draws, a tie inside the A/A is a tie, not a loss. Results and scripts are in
+`bench/results/photoreal53-2026-12-01/`.
+
+**How it was judged.** Each shot is drawn at the 8 draws, d1 and round 45 from locked snapshots,
+the d1 snapshot holding round 52's checked d1 import. That shader differs from `2ba5ac14d` only by
+a wear branch no value reaches (`age > 2.0` after a clamp to 1) and by comments. Two pools per
+shot, photoreal16's fixed solo judge at new judge seeds (5301-5304), 3 trials a round, 4 rounds:
+
+- Pool 1: d1 and round 45 at draws 41-44, and round 45 at 45-48 as the A/A.
+- Pool 2: the halves swapped.
+
+Leather and wood are in pools 5301-5302. Paper and terrazzo were drawn at 41 and 45 first. There
+round 45's paper read 0.83 at one draw and 0.55 at the other, so two draws could not tell a win.
+They were drawn at all 8 and judged in pools 5303-5304. Two A/As are given:
+
+- **The pools' A/A**: round 45 at one half against itself at the other, one value per pool.
+- **Round 45's spread**: every split of its 8 draws into two halves of four, from its mean at
+  each draw over all its verdicts.
+
+| shot | d1 - round 45, pool by pool | mean | draws d1 under | 95% over draws | pools' A/A | round 45's spread |
+| --- | --- | --- | --- | --- | --- | --- |
+| leather, set 6532 | +0.135, -0.026 | +0.055 | 4 of 8 | -0.021..+0.143 | -0.015, +0.023 | ±0.301 |
+| wood, set 6660 | +0.086, -0.008 | +0.039 | 3 of 8 | -0.016..+0.112 | -0.003, -0.000 | ±0.050 |
+| paper, set 6532 | +0.023, +0.118 | +0.070 | 3 of 8 | +0.007..+0.145 | -0.037, +0.042 | ±0.299 |
+| terrazzo, set 6660 | +0.081, +0.089 | +0.085 | 4 of 8 | -0.032..+0.215 | -0.091, +0.098 | ±0.204 |
+| leather, set 6660 | +0.340, +0.352 | +0.346 | 0 of 8 | +0.268..+0.431 | +0.049, +0.069 | ±0.216 |
+
+- **The two shots that read as losses hold.** No pool and no mean is below round 45's spread, and
+  both means are above zero. Against the pools' two A/A values, pool 2 sits 0.011 (leather 6532)
+  and 0.005 (wood 6660) under the lower one, with standard errors of 0.045 and 0.013. Round 52's
+  -0.206 on leather 6532 was its two draws' luck: round 45 reads 0.27 to 0.82 between its own
+  draws on that shot.
+- **Leather 6660 is the one clear win.** d1 is above round 45 at every draw. The judge calls it a
+  photograph 86 times in 96, round 45 21 times.
+- **Paper 6532 and terrazzo 6660 gain, but within the A/A.** Paper's mean is above the pools'
+  A/A but its first pool is not, and both are inside round 45's spread. Terrazzo is inside both.
+  At two draws (41 and 45) they read +0.042/+0.125 and +0.119/-0.037, inside their A/As too.
+  Paired by draw, paper's interval just clears zero, so it is likely a small real gain; terrazzo's
+  does not clear zero.
+- **What the judge says about the tyres.** Over the four pools, paper's verdicts name the tyres
+  in 101 of 120 for d1, 55 and 50 for round 45. For d1 the tyres carry "dust specks", read as a
+  photograph's. For round 45 they are as often "firefly-like white speckles", read as a render's.
+  On terrazzo they are named in 2 of 120 for d1, and 15 and 17 for round 45. On leather and wood
+  they are named in 0 to 6 of 96.
+- **The lead's look: the checker is weaker, not gone.** The sheet is
+  `sheets/leather_6532_rear_photo_r45_d1.jpg`: the rear pair at three times the judge's pixels,
+  with the photograph above.
+  - On leather 6532, d1's front tyres read as dull rubber, nearer the photograph than round 45's
+    flat black.
+  - On the rear pair, the tread blocks on the near tyre's flank still alternate lit and unlit in
+    their two staggered rows, most at draws 45 and 42. Round 45's tread there is near-black, with
+    no blocks to see.
+  - The photograph shows the same tyres from nearly the same angle, and its tread does not
+    alternate. Every block face is the same dark grey, with black gaps and a faint light line
+    along each block's top edge.
+  - But the photograph was taken on white in a soft, even light. The leather stage lights the
+    truck from one side (its shadows are hard-edged), so the blocks turned to that light catch it
+    and the others do not. The photograph cannot say whether a real tyre under that light would
+    show the checker.
+  - Over the whole tyre they already agree: the 90th-percentile luma is 51.9 in both, and the
+    sheen share is 0.07 in the photograph and 0.06 in d1 (5bb).
+
+**Bytes and time.** The 34 pictures with no tyre are round 45's to the byte. Best's car on the
+desk, 8 same-moment pairs on the card: 1.013x the median (0.976..1.059; the A/A pair 1.004x).
+The browser was not timed again: round 52 timed this shader at 1.003x.
+
+**What was built** (on top of round 52's `f8daa0bac`, which was not merged; the whole tyre change
+against pre261 is in `brick_world.gd`, `path_tracer.gd` and `path_tracer.glsl`):
+
+- `BrickWorld._rubber` marks a tyre's batch (its category is Tyre, or its name begins Tyre or
+  Tire). `PathTracer.stage` gives that batch's solid ABS colours the rubber finish. The window's
+  look and every other part are as they were.
+- `surface_of` gives rubber `RUBBER_ROUGHNESS` 0.55, `RUBBER_SPECULAR` 0.25 (F0 0.02) and no coat.
+  Dust, handling and specks go on it as on ABS, but no coat does. `SKIN_RUBBER` leans no normal
+  (5ba).
+- Round 52's wear (`rubber_worn`, `RUBBER_WORN`) is gone. It lifted no shot, and at a lightness
+  that shows, it read as specks.
+
+**Next.**
+
+- **The rear tyres' checker on a table.** It is the one tyre tell left on the lead's look. A
+  photograph of a tyre under the tables' one-sided light would say whether a real tyre shows it.
+  Only then is it worth a round.
+- **Any later round should be judged over eight draws.** On four of these five shots, round 45's
+  own spread between halves of its draws is 0.2 to 0.3. Two draws cannot read a change smaller
+  than that, whether it shows as a win or a loss.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
