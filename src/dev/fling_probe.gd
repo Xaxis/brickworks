@@ -251,8 +251,14 @@ func _throw(speed: float, still: float, with_last: bool) -> Dictionary:
 	var began: int = last
 	# No further than the room it has: a finger stays on the screen.
 	var drag_ms: float = minf(DRAG_MS, 1400.0 / speed)
-	while (Time.get_ticks_usec() - began) / 1000.0 < drag_ms:
+	# And over two frames at least: the list's pace under the finger is read
+	# in the frame after a move. At 8 frames a second on a loaded box one
+	# frame took the whole 240 ms, the drag ended with nothing read, and the
+	# list was said to go 0.00 a point under the finger (rel-m372).
+	var frames: int = 0
+	while (Time.get_ticks_usec() - began) / 1000.0 < drag_ms or (frames < 2 and moved < 1400.0):
 		await process_frame
+		frames += 1
 		# The moves sent before this frame, heard.
 		if moved > 0.0:
 			tracked = (_scroll.scroll_vertical - from) / moved
