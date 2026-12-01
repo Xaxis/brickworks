@@ -8280,6 +8280,11 @@ func _current_parts(model: Model) -> void:
 			placement.color = colour
 	var lines := PackedStringArray()
 	for one: Array in recoloured.values():
+		# A refusal or a note names at most ten and counts the rest.
+		if lines.size() == 10:
+			lines.append("And %d more parts placed in the one colour each is drawn in."
+				% (recoloured.size() - 10))
+			break
 		var line: String = ("%s %s asked in %d %s and placed in %d %s, the one colour it is "
 			+ "drawn in.") % [one[0], "was" if int(one[3]) == 1 else "x%d were" % int(one[3]),
 				int(one[1]), _colour_name(int(one[1])), int(one[2]), _colour_name(int(one[2]))]
