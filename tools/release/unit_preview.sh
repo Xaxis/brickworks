@@ -118,11 +118,11 @@ fi
 python3 "$HERE/lean.py" record checks "$TAG" "${PREVIEW_MADE:-$SHA}" "$SHA" "$S/${TAG}_pv.out" 2>&1 | sed 's/^/UNIT: /'
 for name in "$@"; do
   line=$(grep -m1 "^$name exit=" "$S/${TAG}_pv.out")
-  case "$line" in
-    "") echo "FAIL $name did not report" ;;
-    "$name exit=0 "*) echo "pass $line" | cut -c1-200 ;;
-    *) echo "FAIL $line" | cut -c1-200 ;;
-  esac
+  # Read as passed() reads it: " exit=0 " alone took "exit=0 fails=2" for a
+  # pass (forev2 G5).
+  if [ -z "$line" ]; then echo "FAIL $name did not report"
+  elif line_passed "$line"; then echo "pass $line" | cut -c1-200
+  else echo "FAIL $line" | cut -c1-200; fi
 done
 if passed "$S/${TAG}_pv.out" $#; then
   echo "UNIT: exit=0, $# checks passed on $URL"; exit 0

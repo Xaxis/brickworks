@@ -27,10 +27,92 @@
 //            slower than PEOPLE_MS: who is in it read once as it begins
 //
 // Each read is logged with its time ([what, ms]), so a test bars how often
-// a poll reads, not how many reads fit in a second of a busy box; and each
-// time a test bars is said with what this process could not run for in it
-// (stalled), so a busy box is not taken for a slow relay.
+// a poll reads, not how many reads fit in a second of a busy box.
+//
+// Its time is its own clock's (below), not the box's: a millisecond passes
+// only when nothing here has work left but to wait for it. Timed by the
+// box's, less what a 1 ms ticker saw this process held for, a box at a load
+// of 100 still failed it: a process given a slice every 2 ms runs at a
+// fraction of its speed and the ticker sees no gap (a change given 189 ms
+// after it was made, "stalled 0", sectfix 11-28), and a channel's 120 ms
+// join came after a 250 ms wait the box had already run out (photoreal46,
+// suitegreen 11-30).
+import { createHook } from "node:async_hooks";
 import { createHash, webcrypto } from "node:crypto";
+
+// The clock: setTimeout, setInterval and Date (the handler's and this
+// file's) on a time that moves to the next timer only once nothing else is
+// left to run: no callback queued (setImmediate) and no request out to the
+// thread pool (the sign-in's signature check, a file read). Work takes no
+// time on it, however slowly the box runs it; waits take what they ask.
+const RealDate = Date;
+const realImmediate = setImmediate;
+const realTimeout = setTimeout;
+let clockNow = RealDate.now();
+const timers = new Map();
+let timerIds = 0;
+// Requests out, by async id, and whether this clock is queuing its own step.
+const out = new Set();
+let ownStep = false;
+createHook({
+  init(id, type) {
+    if ((type === "Immediate" && !ownStep) || /REQ/.test(type)) out.add(id);
+  },
+  after(id) { out.delete(id); },
+  destroy(id) { out.delete(id); },
+}).enable();
+let stepping = false;
+const queueStep = (later) => {
+  ownStep = true;
+  try { later ? realTimeout(step, 1) : realImmediate(step); } finally { ownStep = false; }
+};
+function step() {
+  // A request out: its answer comes on the box's time, not this clock's.
+  if (out.size > 0) return queueStep(true);
+  let next = null;
+  for (const timer of timers.values()) if (!next || timer.at < next.at || (timer.at === next.at && timer.id < next.id)) next = timer;
+  if (!next) {
+    stepping = false;
+    return;
+  }
+  if (next.every) next.at += next.every;
+  else timers.delete(next.id);
+  clockNow = Math.max(clockNow, next.at);
+  try {
+    next.run(...next.args);
+  } finally {
+    queueStep(false);
+  }
+}
+class Timer {
+  constructor(id) { this.id = id; }
+  ref() { return this; }
+  unref() { return this; }
+  hasRef() { return true; }
+  [Symbol.toPrimitive]() { return this.id; }
+}
+const timerOf = (run, ms, args, every) => {
+  const id = ++timerIds;
+  const wait = Math.max(1, Math.floor(Number(ms) || 0));
+  timers.set(id, { id, at: clockNow + wait, run, args, every: every ? wait : 0 });
+  if (!stepping) {
+    stepping = true;
+    queueStep(false);
+  }
+  return new Timer(id);
+};
+const cleared = (timer) => { if (timer !== undefined && timer !== null) timers.delete(Number(timer)); };
+globalThis.setTimeout = (run, ms, ...args) => timerOf(run, ms, args, false);
+globalThis.setInterval = (run, ms, ...args) => timerOf(run, ms, args, true);
+globalThis.clearTimeout = cleared;
+globalThis.clearInterval = cleared;
+globalThis.Date = class extends RealDate {
+  constructor(...given) {
+    if (given.length > 0) super(...given);
+    else super(clockNow);
+  }
+  static now() { return clockNow; }
+};
 
 process.env.SUPABASE_URL = "http://db.test";
 process.env.SUPABASE_SECRET_KEY = "secret";
@@ -54,19 +136,6 @@ async function tokenOf(sub) {
   return `${head}.${claims}.${b64(signature)}`;
 }
 const tokens = { [ME]: await tokenOf(ME), [OTHER]: await tokenOf(OTHER), [STRANGER]: await tokenOf(STRANGER) };
-
-// What this process could not run for, the box being busy: a timer asked for
-// every millisecond, and each gap of more than 2 ms between two of them. A
-// time a test bars is said beside how much of it was that (stalledIn), as
-// the pointat flow's bar is less the frames the box took.
-const stalls = [];
-let tickAt = Date.now();
-const ticker = setInterval(() => {
-  const now = Date.now();
-  if (now - tickAt > 2) stalls.push([tickAt + 1, now]);
-  tickAt = now;
-}, 1);
-const stalledIn = (from, to) => stalls.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, to) - Math.max(a, from)), 0);
 
 // The session: the owner (OTHER) and this person (ME), and its changes.
 let store;
@@ -214,9 +283,9 @@ const point = (at) => Object.assign(store.people[0], { pointer: { at, sel: [], v
 
 // Until [test] holds, looked at each millisecond, [ms] at most: the fixture
 // acts on a poll's state, not on how long it has had. A busy box's sign-in
-// check waits on the thread pool, which stalls nothing the ticker sees, and
-// ran past the sleeps that stood for it: a poll not yet begun when a pointer
-// moved, or not yet listening when one was told (pollreads, 2026-11-16).
+// check, on the thread pool, ran past the sleeps that stood for it on the
+// box's clock: a poll not yet begun when a pointer moved, or not yet
+// listening when one was told (pollreads, 2026-11-16).
 async function until(test, ms = 5000) {
   for (const end = Date.now() + ms; !test() && Date.now() < end;) await sleep(1);
 }
@@ -244,7 +313,6 @@ async function lines() {
     type: response.headers["content-type"], status: response.statusCode,
     more: said.map((one) => one.more === true), at: said.map((one) => one.people.find((p) => !p.me)?.at ?? null),
     moved_ms: moved >= 0 ? response.writes[moved].at - movedAt : null,
-    stalled: moved >= 0 ? stalledIn(movedAt, response.writes[moved].at) : null,
     last: JSON.parse(response.ended), seen_last: said.at(-1)?.seen,
   };
 }
@@ -252,11 +320,10 @@ async function lines() {
 async function whole() {
   reset();
   const response = responseOf();
-  const began = Date.now();
   const done = handler(ask({ s: SECRET, after: 0, seen: "" }), response);
   await done;
   return { type: response.headers["content-type"], writes: response.writes.length, last: JSON.parse(response.ended),
-    ms: response.ms, stalled: stalledIn(began, Date.now()) };
+    ms: response.ms };
 }
 
 async function refused() {
@@ -270,12 +337,7 @@ async function refused() {
 }
 
 // The database's requests logged from [from], each [what, ms after from].
-// A request logged as [what, ms since from, how long this process was held
-// in the 20 ms before it]: a poll's request reaches this log by code that
-// never waits, so all a held process can do to its time is make it later
-// than the poll asked (pollreads: two reads of the changes 96 ms apart under
-// heavy, the first held 4 ms on its way).
-const logged = (from) => ([what, at]) => [what, at - from, stalledIn(at - 20, at)];
+const logged = (from) => ([what, at]) => [what, at - from];
 const loggedSince = (from) => store.log.filter(([, at]) => at >= from).map(logged(from));
 
 async function reads(stream, slow = false) {
@@ -382,8 +444,8 @@ async function told(stream) {
   await done;
   const said = [...response.writes.map((one) => JSON.parse(one.text)), JSON.parse(response.ended)];
   const atOf = (one) => one.people?.find((p) => !p.me)?.at ?? null;
-  return { stranger_status: stranger.statusCode, quiet, heard, ms: outAt - sentAt, stalled: stalledIn(sentAt, outAt),
-    relay_ms: outAt - toldAt, relay_stalled: stalledIn(toldAt, outAt), reads_between: readsBetween, shown: said.map(atOf).filter(Boolean), broadcasts: store.broadcasts,
+  return { stranger_status: stranger.statusCode, quiet, heard, ms: outAt - sentAt,
+    relay_ms: outAt - toldAt, reads_between: readsBetween, shown: said.map(atOf).filter(Boolean), broadcasts: store.broadcasts,
     strangers_shown: said.some((one) => (one.people || []).length !== 2) };
 }
 
@@ -481,7 +543,7 @@ async function looked() {
   }
   Object.assign(store, { unseen: false, shown: new Map() });
   const toldAt = store.toldAt ?? outAt;
-  const relay = outAt === null ? {} : { relay_ms: outAt - toldAt, relay_stalled: stalledIn(toldAt, outAt),
+  const relay = outAt === null ? {} : { relay_ms: outAt - toldAt,
     reads_between: store.log.filter(([what, at]) => what === "GET together_people" && at >= toldAt && at <= outAt).length };
   // Pointed out 4.8 s ago on their side: said with that age, then gone.
   await lookAs(OTHER, { n: 1763000000001, sel: ["ab12.3", "ab12.4"], at: null, age: 4800, claude: true });
@@ -506,7 +568,7 @@ async function looked() {
   const firstLine = said.find((one) => one.people?.find((p) => !p.me)?.look?.n === 1763000000000);
   const who = firstLine?.people?.find((p) => !p.me)?.who;
   return { always: always === seen, sent: sent.statusCode, ms: outAt === null ? null : outAt - sentAt,
-    stalled: outAt === null ? null : stalledIn(sentAt, outAt), ...relay, looks,
+    ...relay, looks,
     kept: store.people[0].pointer, refused, pointed: firstLine?.pointed?.[who] ?? null, sentAt, lineAt: firstLine?.at ?? null };
 }
 
@@ -570,7 +632,7 @@ async function joining(tries = 1) {
     .find((one) => one.people?.find((p) => !p.me)?.look?.n === 1763000000010);
   const who = line?.people?.find((p) => !p.me)?.who;
   return { tries, sentMs: sentAt - began, toldMs: toldAt - began, joinedMs: joinedAt === null ? null : joinedAt - began,
-    ms: outAt === null ? null : outAt - toldAt, stalled: outAt === null ? null : stalledIn(toldAt, outAt),
+    ms: outAt === null ? null : outAt - toldAt,
     via: line?.pointed?.[who]?.[2] ?? null };
 }
 
@@ -591,7 +653,7 @@ async function changeWhileJoining() {
   const endedAt = Date.now();
   const joined = store.joinedAt === null ? null : store.joinedAt - from;
   store.joinMs = 5;
-  return { ms: endedAt - madeAt, stalled: stalledIn(madeAt, endedAt), joined, madeMs: madeAt - from,
+  return { ms: endedAt - madeAt, joined, madeMs: madeAt - from,
     ops: JSON.parse(response.ended).ops.map((op) => op.seq), log: store.log.map(logged(from)) };
 }
 
@@ -625,8 +687,7 @@ async function toldMidRead() {
       if (response.writes.some((one) => one.text.includes(String(n)))) outAt = Date.now();
     }
     const toldAt = store.toldAt ?? outAt;
-    rounds.push({ ms: outAt === null || toldAt === null ? null : outAt - toldAt,
-      stalled: outAt === null || toldAt === null ? null : stalledIn(toldAt, outAt) });
+    rounds.push({ ms: outAt === null || toldAt === null ? null : outAt - toldAt });
   }
   Object.assign(store, { getMs: 0, unseen: false, shown: new Map() });
   store.ops.push({ seq: 2, author: OTHER, client: "abcdef", cid: 1, changes: {} });
@@ -640,4 +701,6 @@ const result = { changed: await changeWhileJoining(), looked: await looked(), mi
   told: { lines: await told(true), whole: await told(false), taken_out: await takenOut() },
   pointing: { listening: await pointing(true), not: await pointing(false) } };
 console.log(JSON.stringify(result));
-clearInterval(ticker);
+// What is still set (a request's 15 s deadline, unref'd on the box's
+// clock) is not run on.
+timers.clear();

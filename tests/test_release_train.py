@@ -85,10 +85,13 @@ exit 0
 """,
     "tools/release/ci_gate.sh": """#!/bin/bash
 # stand-in: the version, the suite and the scripts pass; with STUB_CI_FAIL
-# they fail, once a probe has begun beside them.
-[ -z "${STUB_CI_FAIL:-}" ] && exit 0
+# they fail, once a probe has begun beside them. Its last line, as the real
+# one's, says it ran every part, but with STUB_CI_CUT (cut off before it).
+end="ci gate: every part ran (version, python, shellcheck, viewer)"
+[ -z "${STUB_CI_FAIL:-}" ] && { echo "$end, all ok"; exit 0; }
 for _ in $(seq 1 6000); do [ -e "$RELEASE_OUT/probe_times" ] && break; sleep 0.05; done
 [ -z "${STUB_CI_SAYS:-}" ] || printf '%s\n' "$STUB_CI_SAYS"
+[ -n "${STUB_CI_CUT:-}" ] || echo "$end, not all ok: above"
 exit 1
 """,
     "tools/release/parse_gate.sh": "#!/bin/bash\n# stand-in: every script parses\nexit 0\n",
@@ -2200,5 +2203,14 @@ def test_the_python_suites_failures_the_lead_judged_ship_from_the_spec(tmp_path)
         assert y.spec("t-m3", "result").startswith(
             "not live: ship.sh ended exit 1: SHIP: held, the version, the Python suite or a shell script"), y.logs()
         assert y.spec("t-m3", "result").endswith(": not judged: tests/test_new.py"), y.spec("t-m3", "result")
+        # Only judged failures, but the gate was cut off before its end: the
+        # lint and viewer checks after the suite never ran, and it is held
+        # with words that say so (failopen, 11-30).
+        assert y.train("stage", "t-m4", "unitB", "--checks", "io", "--probes", "slow_one",
+                       "--gate-ok", "tests/test_known.py", STUB_CI_FAIL="1", STUB_CI_SAYS=said,
+                       STUB_CI_CUT="1").returncode == 0
+        y.until(lambda: y.spec("t-m4", "result"))
+        assert y.spec("t-m4", "result").startswith(
+            "not live: ship.sh ended exit 1: SHIP: held, ci_gate.sh NEVER RAN to its end"), y.logs()
     finally:
         y.stop()

@@ -18710,3 +18710,12 @@ msgstr "sujeta esta pieza en su sitio"
 
 msgid "No new parts"
 msgstr "Ninguna pieza nueva"
+
+msgid "Search parts…"
+msgstr "Buscar piezas…"
+
+msgid "Search…"
+msgstr "Buscar…"
+
+msgid "Narrow…"
+msgstr "Acotar…"

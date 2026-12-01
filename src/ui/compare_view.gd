@@ -712,6 +712,13 @@ func _show_mode(which: String) -> void:
 	if _set_column != null:
 		_set_column.visible = which == SET
 	custom_minimum_size.x = SET_WIDE if which == SET else WIDE
+	# For a finger it is placed and sized as Main's panels are, whatever it
+	# shows (TouchSizing, Shell._make_compare): placed as on a desktop, a
+	# phone's Compare two sets had 14-point fields and 10-point words.
+	if is_in_group(TouchSizing.GROUP):
+		if which == SET:
+			_place_set()
+		return
 	if which == PARTS:
 		_place_parts()
 	elif not _side_place.is_empty():
@@ -739,6 +746,8 @@ func _set_place(anchors: Array, offsets: Array) -> void:
 ## Centred over the model, as large as [constant PARTS_SIZE] where there is
 ## room and inset 14 px from its edges where there is not.
 func _place_parts() -> void:
+	if is_in_group(TouchSizing.GROUP):
+		return
 	var area: Vector2 = (get_parent() as Control).size if get_parent() is Control \
 		else get_viewport_rect().size
 	var room: Vector2 = (area - Vector2(28.0, 28.0)).max(Vector2(WIDE, 240.0))

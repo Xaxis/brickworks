@@ -486,8 +486,9 @@ reship() {
     # judgement alone.
     grep -qx "$n" "$RO/${tag}_stale.never" 2>/dev/null && continue
     f=$(grep -m1 "^$n exit=" "$RO/${tag}_stale.out" 2>/dev/null | cut -c1-140)
+    line_passed "$f" && f="PASSED $f"
     case "$f" in
-      *" exit=0 "*) echo "train: $n passes on $SITE ($f): its failure is $tag's, not one to ship past" ;;
+      "PASSED "*) echo "train: $n passes on $SITE (${f#PASSED }): its failure is $tag's, not one to ship past" ;;
       "") echo "train: $n has no run on $SITE: it did not fail on $tag's preview, or its run there has not ended" ;;
       *) if grep -qx "$n" "$RO/${tag}_stale.changed" 2>/dev/null; then
            echo "train: $n's script changed since the build $SITE serves, so its failure there is not the same check's ($f)"
@@ -580,21 +581,50 @@ reship() {
   echo "  log $RO/${tag}_train.out"
 }
 
-# Whether CHECK passed on TAG's preview, in its battery or alone after it.
+# line_passed and line_ran: how a battery's line is read, as preview_lib.sh's
+# of the same names (this script runs a frozen copy of itself, so it keeps its
+# own; tests/test_failopen3.py holds the copies to one answer). Passed: exit
+# 0, no FAIL counted, and a line of its own printed (not said=0). Ran: a
+# verdict either way, not 75, 125 or 127 (never begun) nor said=0 at exit 0.
+line_passed() {
+  local head=" ${1%% :: *} "
+  case "$head" in *" exit=0 "*) ;; *) return 1 ;; esac
+  case "$head" in *" fails="[!0]*|*" fails=0"[0-9]*|*" said=0 "*) return 1 ;; esac
+  return 0
+}
+line_ran() {
+  local head=" ${1%% :: *} "
+  [ -n "$1" ] || return 1
+  case "$head" in *" exit=75 "*|*" exit=125 "*|*" exit=127 "*) return 1 ;; esac
+  case "$head" in *" exit=0 "*" said=0 "*) return 1 ;; esac
+  return 0
+}
+
+# Whether CHECK passed on TAG's preview, in its battery or alone after it:
+# exit 0, no FAIL counted, a line of its own printed (line_passed, written out
+# here whole so the function stands alone). " exit=0 " alone took "io exit=0
+# fails=2" for a pass, and the reship left that check out (forev2 G5, 12-01).
 passed_here() {
-  grep -q "^$2 exit=0 " "$RO/${1}_pv.out" 2>/dev/null && return 0
-  [ "$RO/${1}_alone_$2.out" -nt "$RO/${1}_pv.out" ] && grep -q "^$2 exit=0 " "$RO/${1}_alone_$2.out"
+  local f line head
+  for f in "$RO/${1}_pv.out" "$RO/${1}_alone_$2.out"; do
+    [ "$f" = "$RO/${1}_pv.out" ] || [ "$f" -nt "$RO/${1}_pv.out" ] || continue
+    line=$(grep -m1 "^$2 exit=" "$f" 2>/dev/null); head=" ${line%% :: *} "
+    case "$head" in *" exit=0 "*) ;; *) continue ;; esac
+    case "$head" in *" fails="[!0]*|*" fails=0"[0-9]*|*" said=0 "*) continue ;; esac
+    return 0
+  done
+  return 1
 }
 
 # Whether CHECK ran on brickworks.diy after TAG's preview and failed there,
 # as the script live's build has (ship.sh's TAG_stale.failing). A train
 # staged before ran every check there at its staging: TAG_stale.out, read
-# by the same rule.
+# by the same rule: ran to a verdict there, and not passed.
 fails_there() {
   [ -e "$RO/${1}_stale.failing" ] && { grep -qx "$2" "$RO/${1}_stale.failing"; return; }
-  case "$(grep -m1 "^$2 exit=" "$RO/${1}_stale.out" 2>/dev/null)" in
-    ""|*" exit=0 "*|*" exit=75 "*|*" exit=125 "*|*" exit=127 "*) return 1 ;;
-  esac
+  local line
+  line=$(grep -m1 "^$2 exit=" "$RO/${1}_stale.out" 2>/dev/null)
+  line_ran "$line" && ! line_passed "$line" || return 1
   ! grep -qx "$2" "$RO/${1}_stale.changed" 2>/dev/null
 }
 
@@ -745,14 +775,35 @@ retire() {
 # One probe in the release's tree, its log and "exit FAILs" in release-out.
 probe_one() {
   local log="$RO/${TAG}_probe_$1.log" code
+  # An answer left by an attempt before is never read as this one's.
+  rm -f "$RO/${TAG}_probe_$1.exit"
   # As tools/suite lists it: open_menu_reach run bare held rel-m234.
   (cd "$W" && PROBE_LISTED=1 bash tools/probe.sh "$1") > "$log" 2>&1
   code=$?
   echo "$code $(grep -cE '^\s*FAIL' "$log")" > "$RO/${TAG}_probe_$1.exit"
 }
 
+# A probe's answer: "CODE FAILS", or "none 0" when its run wrote none (killed
+# before its end). Read into the caller's code and fails, never left at the
+# probe before's: a read of a missing file kept them, and a probe that never
+# answered passed as the one before it had.
+probe_read() {
+  code=none fails=0
+  read -r code fails 2>/dev/null < "$RO/${TAG}_probe_$1.exit" || { code=none fails=0; }
+}
+
+# What a probe's exit was, in words: never ran (no slot, killed, no answer)
+# apart from failed.
+probe_words() {
+  local never
+  never=$(grep -m1 -E '^probe.sh: .* (NEVER RAN|proved nothing)' "$RO/${TAG}_probe_$1.log" 2>/dev/null | cut -c1-160)
+  [ "$2" = none ] && never="it wrote no answer: it NEVER RAN to its end"
+  echo "${never:+ ($never)}"
+}
+
 # Either holds: probe.sh exits 1 for a script that did not load, 2 for a
-# probe not run and 3 for one that skipped itself, none with a FAIL line.
+# probe not run, 3 for one that skipped itself and 4 for one that ran no
+# check, none with a FAIL line.
 probe_ok() { [ "$1" = 0 ] && [ "$2" = 0 ]; }
 
 # The probes' file, which ship.sh reads, written whole.
@@ -791,14 +842,14 @@ probes() {
   done
   wait
   for probe in "${probes[@]}"; do
-    read -r code fails < "$RO/${TAG}_probe_$probe.exit"
+    probe_read "$probe"
     if [ "$at_once" -gt 1 ] && ! probe_ok "$code" "$fails"; then
-      say "probe $probe exit=$code FAIL=$fails beside others: again alone"
+      say "probe $probe exit=$code FAIL=$fails beside others$(probe_words "$probe" "$code"): again alone"
       mv -f "$RO/${TAG}_probe_$probe.log" "$RO/${TAG}_probe_$probe.beside.log"
       probe_one "$probe"
-      read -r code fails < "$RO/${TAG}_probe_$probe.exit"
+      probe_read "$probe"
     fi
-    say "probe $probe exit=$code FAIL=$fails"
+    say "probe $probe exit=$code FAIL=$fails$(probe_ok "$code" "$fails" || probe_words "$probe" "$code")"
     if probe_ok "$code" "$fails"; then ok+=("$probe"); else bad="$bad $probe"; fi
   done
   # What passed, as proof for the release after (lean.py): its commit is
@@ -1101,10 +1152,15 @@ eta_of() {
 # failed, and how many are still to run.
 checks_line() {
   local t=$1 total=$2 pv=$RO/${1}_pv.out passed failed="" n ran
-  passed=$(grep -c ' exit=0 ' "$pv"); ran=$(grep -c ' exit=' "$pv")
-  for n in $(grep -E ' exit=[^0]' "$pv" | awk '{print $1}'); do
-    if grep -q ' exit=0 ' "$RO/${t}_alone_$n.out" 2>/dev/null; then failed="$failed $n (passed alone)"; else failed="$failed $n"; fi
-  done
+  local line
+  passed=0; ran=$(grep -c ' exit=' "$pv")
+  # Each line read as line_passed reads it: " exit=0 " alone counted "exit=0
+  # fails=2" among the passed (forev2 G5).
+  while IFS= read -r line; do
+    n=${line%% *}
+    if line_passed "$line"; then passed=$((passed + 1)); continue; fi
+    if line_passed "$(grep -m1 "^$n exit=" "$RO/${t}_alone_$n.out" 2>/dev/null)"; then failed="$failed $n (passed alone)"; else failed="$failed $n"; fi
+  done < <(grep -E '^[a-z_0-9]+ exit=' "$pv")
   if [ "$total" -gt 0 ]; then
     echo "  checks: $passed of $total passed${failed:+; failed:$failed}$( [ "$ran" -lt "$total" ] && echo "; $(( total - ran )) to run")"
   else
@@ -1139,7 +1195,7 @@ stale_line() {
       for n in $(cat "$RO/${t}_stale.asked"); do
         line=$(grep -m1 "^$n exit=" "$f" 2>/dev/null)
         if fails_there "$t" "$n"; then fails+=" $n"
-        elif [[ $line == *" exit=0 "* ]]; then passes+=" $n"
+        elif line_passed "$line"; then passes+=" $n"
         elif [ -n "$line" ] && grep -qx "$n" "$RO/${t}_stale.changed" 2>/dev/null; then changed+=" $n"
         else other+=" $n"; fi
       done
