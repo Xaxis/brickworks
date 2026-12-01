@@ -5175,8 +5175,16 @@ plan with Claude as the client.
   field a textarea), so a sign-in address, a Save as name or a secret AI
   key never stays in `.keys-in` after its field (phonefeel2, pfrev F1;
   pfrev's keys step `k5_done`/`k5_next_field`). A computer's browser and a
-  tablet with a mouse are untouched (`wanted()` false, the node frees
-  itself). `brickworksKeyboard.state()` says what the element holds.
+  tablet with a mouse are untouched: `WebKeyboard.wanted()` (the page's
+  `wanted()`) is false and Main makes no WebKeyboard (pffix: one made and
+  freed in its own `_ready` ran `_process` once with no page, and a release
+  build's call on null trapped, "RuntimeError: null function", a desktop
+  viewer of a taken-down link 5/5; to see it, a release web export served
+  by `relay_server.mjs --static`, a throwaway account's model taken down,
+  `/m/<id>` then `/app?view=<id>` in the same tab at 1280: the console
+  stays clear 30 s after the engine starts). The page's way in
+  (`window.brickworksKeysHeard`) is deleted in the node's `_exit_tree`.
+  `brickworksKeyboard.state()` says what the element holds.
   Proven by `src/dev/web_keyboard_probe.gd` (headless, a stand-in page) and
   `phonefeel_flow.mjs --steps=keyboard` (a tap on the bin's search, or on a
   phone's first screen the model's name, in WebKit as an iPhone and

@@ -23,7 +23,7 @@
 ##
 ## Only where a finger is the pointer and nothing fine is there: a desktop's
 ## browser, or a tablet with a mouse, keeps typing into the canvas as it did
-## (the page answers [code]wanted()[/code] false and this frees itself).
+## ([method wanted] is false there, and the app makes none).
 class_name WebKeyboard
 extends Node
 
@@ -57,12 +57,18 @@ var _where_at: int = 0
 var _where_soon: bool = true
 
 
+## Whether this browser wants one: the page's brickworksKeyboard says a
+## finger is the pointer. Asked before one is made (Main._build_ui), never
+## by the node itself: one that freed itself in _ready on a desktop was still
+## processed in that frame with no page, and a release build's call on null
+## trapped ("RuntimeError: null function", pffix 2026-12-01).
+static func wanted() -> bool:
+	return OS.has_feature("web") and bool(JavaScriptBridge.eval(
+		"!!(window.brickworksKeyboard && window.brickworksKeyboard.wanted())", true))
+
+
 func _ready() -> void:
 	if page == null:
-		if not OS.has_feature("web") or not bool(JavaScriptBridge.eval(
-				"!!(window.brickworksKeyboard && window.brickworksKeyboard.wanted())", true)):
-			queue_free()
-			return
 		page = _Page.new()
 		_ears = JavaScriptBridge.create_callback(_on_page)
 		JavaScriptBridge.get_interface("window").brickworksKeysHeard = _ears
@@ -71,6 +77,14 @@ func _ready() -> void:
 	_ratio_again()
 	get_tree().root.size_changed.connect(_ratio_again)
 	process_priority = 1000
+
+
+## The page's way in (window.brickworksKeysHeard) taken away with the node,
+## so the page never calls into one that is gone.
+func _exit_tree() -> void:
+	if _ears != null:
+		JavaScriptBridge.eval("delete window.brickworksKeysHeard", true)
+		_ears = null
 
 
 func _ratio_again() -> void:

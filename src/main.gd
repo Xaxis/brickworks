@@ -7546,9 +7546,15 @@ func _build_ui() -> void:
 	if Phone.on():
 		add_child(FlingScroll.new())
 	# A phone's or a tablet's keyboard for the studio's fields, in a browser:
-	# without it a tap in a field brought none up (WebKeyboard).
-	if OS.has_feature("web"):
+	# without it a tap in a field brought none up (WebKeyboard). Made only
+	# where the page wants it (a finger is the pointer): one made on a
+	# desktop and freed in its own _ready ran its _process once in that
+	# frame, page unset, and a release build's call on null trapped
+	# ("RuntimeError: null function": a desktop viewer of a taken-down
+	# link, pffix 2026-12-01).
+	if WebKeyboard.wanted():
 		add_child(WebKeyboard.new())
+	if OS.has_feature("web"):
 		# One write of the browser's storage after another, never one
 		# dropped (_store_in_browser).
 		JavaScriptBridge.eval(_SYNCS_IN_TURN, false)
