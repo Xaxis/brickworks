@@ -1138,18 +1138,12 @@ func _one_step(name: String, before: Dictionary, actor: String, who: String = CL
 	builder.fold_since(from, "", actor)
 	var now: Array = builder.steps_now()[0]
 	var made: bool = false
-	# A call's step that put parts down makes the model one made with the
-	# assistant (ModelStore.made_with): a session's parts are Claude's, as
-	# the panel's are. Said in that step, wherever it stands: only when it
-	# was the newest, a design laid while the person put a brick down was
-	# said by no step (ModelStore.laid_in).
-	var store: ModelStore = app.get("_store") if app != null else null
+	# Who laid its parts each part says (Builder.maker_now: a session's are
+	# Claude's), and the model with them (ModelStore.made_with).
 	for k: int in range(from, now.size()):
 		if Builder.whose(now[k]) == actor:
 			made = true
-			if store != null:
-				store.laid_in(now[k], "assistant")
-			# And the name its design gave a bare model (make_room, above),
+			# The name its design gave a bare model (make_room, above),
 			# so its undo leaves the model as it found it (Main.named_in).
 			if name == "submit_design" and app != null and app.has_method("named_in"):
 				app.named_in(now[k])

@@ -52,7 +52,7 @@ class _Api extends Node:
 	var _peers: Array = []
 
 	func _init() -> void:
-		for wanted: int in range(13530, 13540):
+		for wanted: int in range(13510, 13520):
 			if _server.listen(wanted, "127.0.0.1") == OK:
 				port = wanted
 				return
@@ -126,8 +126,9 @@ func _run() -> void:
 	_builder = _main.get("_builder")
 	_store = _main.get("_store")
 	_bar = _main.get("_bar")
-	_branch = _store.has_method("laid_in")
-	print("tree: %s" % ("undokeep2" if _branch else "pre261"))
+	# undokeep2 said it by ModelStore.laid_in; undokeep3 by who laid each part.
+	_branch = _world.has_method("made_count")
+	print("tree: %s" % ("undokeep3" if _branch else "pre261"))
 	Assistant.brickbench = false
 	var parts := PackedStringArray(["twice", "under", "redo", "midrun", "select"])
 	for arg: String in OS.get_cmdline_user_args():

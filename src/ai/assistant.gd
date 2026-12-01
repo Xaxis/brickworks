@@ -22,6 +22,12 @@ extends Node
 ## giving up on a design that may have been running for a long time.
 const TRIES_WHEN_DROPPED := 4
 
+## Who lays every part this lays (BrickWorld.Brick.maker): Claude, whether
+## the person's panel asked or a session did. The panel runs as the person
+## (Builder.acting ""), so its parts say it here: the model is one made with
+## the assistant while one stands (ModelStore.made_with).
+const MAKER := "assistant"
+
 ## Anthropic's Messages API, where every turn of a design goes.
 const MESSAGES_URL := "https://api.anthropic.com/v1/messages"
 ## What designs when nothing has been chosen. The choosing lives in
@@ -244,7 +250,7 @@ func _make_art(args: Dictionary) -> Variant:
 	builder.forget_history()
 	scenery.clear()
 	forget_built()
-	_placed_ids = MosaicArt.put_down(art, world, builder, self)
+	_placed_ids = Builder.laid_as(MAKER, MosaicArt.put_down.bind(art, world, builder, self))
 	_pending = null
 	# A finished piece of work, as an edit is: a run that lays it and says
 	# so has finished, rather than being asked to build something.
@@ -434,10 +440,6 @@ signal said(text: String)
 signal progress(note: String)
 signal finished(ok: bool, summary: String)
 signal built(brick_count: int)
-## Claude put parts down that stay, in a request's one step or a change to
-## the selection: the model is one made with the assistant
-## (ModelStore.made_with), whatever it was before.
-signal laid_parts
 ## A request's change was kept as one step of the history (ClaudeStep.record):
 ## what follows an edit by hand follows it, in that step (Main connects
 ## ModelStore.looks_follow_edit). Up to 2026-11-11 nothing did, and a
@@ -1496,9 +1498,8 @@ func choose_sketch(number: int, by: Variant = null) -> String:
 			+ "from.\n\n" + FROM_SKETCH + " Then review_model, as its answer says.")
 	if _busy:
 		# Another run began while the sketch went down: the sketch is a step of
-		# its own, never parts in none, and says who laid it.
-		if ClaudeStep.record(builder, world, scenery, mark) and ClaudeStep.lays(builder.last_step()):
-			laid_parts.emit()
+		# its own, never parts in none.
+		ClaudeStep.record(builder, world, scenery, mark)
 		return ""
 	_chosen_sketch = one
 	_start(_sketch_brief, actor, mark)
@@ -1582,8 +1583,6 @@ func _record_run() -> void:
 	if not ClaudeStep.record(builder, world, scenery, mark):
 		return
 	run_kept.emit()
-	if ClaudeStep.lays(builder.last_step()):
-		laid_parts.emit()
 
 
 ## The model this run designs for (BrickWorld.generation): another opened,
@@ -1830,7 +1829,7 @@ func _put_back_before() -> void:
 		if not bool(entry["mine"]):
 			continue
 		var brick_id: int = world.add_brick(
-			str(entry["part"]), int(entry["colour"]), entry["at"])
+			str(entry["part"]), int(entry["colour"]), entry["at"], 0, MAKER)
 		if brick_id == 0:
 			continue
 		world.get_brick(brick_id).group = str(entry.get("group", ""))
@@ -1986,7 +1985,7 @@ func _sketch_one(placement: Placement,
 		return
 	var at: Transform3D = _transform(placement, part,
 		sections.get(placement.section))
-	var brick_id: int = world.add_brick(placement.part, placement.color, at)
+	var brick_id: int = world.add_brick(placement.part, placement.color, at, 0, MAKER)
 	if brick_id == 0:
 		return
 	builder.register(brick_id, placement.part, at)
@@ -19247,7 +19246,7 @@ func _apply_edit(model: Model) -> void:
 		var at: Transform3D = _transform(placement, part,
 			model.section_for(placement))
 		var brick_id: int = world.add_brick(
-			placement.part, placement.color, at)
+			placement.part, placement.color, at, 0, MAKER)
 		if brick_id != 0:
 			var was: BrickWorld.Brick = kept_of.get(placement)
 			if was != null:
@@ -19449,7 +19448,7 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 		var brick_id: int = kept.get(index, 0)
 		if brick_id == 0:
 			brick_id = int(Builder.by(actor, world.add_brick.bind(placement.part, placement.color,
-				at_of[index])))
+				at_of[index], 0, MAKER)))
 			if brick_id == 0:
 				continue
 			builder.register(brick_id, placement.part, at_of[index])
@@ -24376,8 +24375,6 @@ func _gather_focus_step(noted: BrickWorld.Ledger, by: String) -> String:
 		focus.own_steps = own
 		Builder.by(by, builder.record.bind(steps, "%s's change to the selection (%s)" % [who, words]))
 		focus.step = builder.last_step()
-	if ClaudeStep.lays({"steps": steps}):
-		laid_parts.emit()
 	if focus.followed > 0:
 		var named: String = Assemblies.definition(Assemblies.leaf(focus.path))
 		words += "; %d other cop%s of %s followed it" % [focus.followed,

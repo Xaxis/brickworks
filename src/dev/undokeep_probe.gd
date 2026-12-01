@@ -14,8 +14,9 @@
 ##           followed to the part now in its place, and their C paints exactly
 ##           those; Builder.replace_bricks by the person still selects what it
 ##           changed; a chat's brickify leaves the person's selection theirs
-##   made    who laid it goes back with the step that said so: a chat's
+##   made    who laid it goes back with the step that took it: a chat's
 ##           edit_model add, a chat's design laid whole, a panel request's step
+##           (undokeep3: each part says who laid it, BrickWorld.Brick.maker)
 ##
 ## Every act of the person's is a real key through Input, heard by the app's
 ## own handlers; the chat's calls go through the app's own CommandSocket.
@@ -299,15 +300,18 @@ func _mades() -> void:
 		"name": "uk wall", "description": "a short red wall", "floor": "none", "bricks": [
 			{"part": "3001", "color": 4, "x": -20, "y": 0, "z": -20},
 			{"part": "3001", "color": 4, "x": -16, "y": 0, "z": -20}]})
+	# The panel's designer runs as the person (Builder.acting ""): its parts
+	# say Claude laid them by their own maker (Assistant.MAKER, undokeep3),
+	# kept as one step of its own as its run ends (ClaudeStep.record).
 	print("\nD3 a panel request's step that lays parts, then the person's Ctrl+Z")
 	_main.call("clear_model")
 	await _frames(4)
 	var made: String = _store.made_with
 	var text: String = _store.saved_text()
-	_builder.update_preview(Vector3(-200.0, 400.0, -200.0), Vector3.DOWN)
-	_builder.place()
-	var assistant: Assistant = _main.get("_assistant")
-	assistant.laid_parts.emit()
+	var at := Transform3D(Basis(), Vector3(-200, 0, -200))
+	var id: int = _world.call("add_brick", "3001", 4, at, 0, "assistant")
+	_builder.register(id, "3001", at)
+	_builder.record([{"undo": "remove", "brick": id}], "Claude's design (1 put down)")
 	_check("D3 laid: made with the assistant (%s)" % _store.made_with, _store.made_with == "assistant")
 	_key(KEY_Z, true)
 	await _frames(8)

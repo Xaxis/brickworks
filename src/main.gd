@@ -3535,7 +3535,7 @@ func _clear_undone() -> Array:
 		back.append({"undo": "add", "part": brick.part_id, "color": brick.color_code,
 			"transform": brick.transform, "group": brick.group, "unit": brick.unit,
 			"step": brick.step, "was": brick.id,
-			"cover": _builder.lattice.cover_of(brick.id)})
+			"cover": _builder.lattice.cover_of(brick.id), "maker": brick.maker})
 	if _floor != null:
 		back.append({"undo": "floor", "floor": _floor.held()})
 	back.append({"undo": "steplooks", "looks": _world.step_looks.duplicate(true)})
@@ -3573,6 +3573,11 @@ func _clear_undone() -> Array:
 			"record": (_world.broken_out[section] as Dictionary).duplicate(true)})
 	var kept: Dictionary = _store.identity()
 	kept["on_disk"] = _bar.on_disk if _bar != null else ""
+	# Who made it, all of it, as the model before the next one (ModelStore
+	# .made_with): what the history said of it goes with the history, and
+	# the parts this puts back say who laid them again. Last, so the step is
+	# read as a clear's (ModelStore._begins_model).
+	kept["made_with"] = _store.made_with
 	back.append({"undo": "store", "store": kept})
 	return back
 
@@ -7490,7 +7495,6 @@ func _build_ui() -> void:
 	_builder.scenery = _store.scenery
 	_builder.floor_hook = _floor.put
 	_builder.store_hook = _put_identity
-	_builder.made_hook = _store.put_made
 
 	_stability = Stability.new()
 	_stability.library = _library
@@ -8629,8 +8633,8 @@ func _make_assistant() -> void:
 			_after: Image) -> void: _store.looks_follow_edit())
 	# And a request's run, kept as one step, as the one by hand does.
 	_assistant_made.run_kept.connect(_store.looks_follow_edit)
-	# With the name its design gave a bare model, before who laid it
-	# (laid_parts): undone, the name goes back as well.
+	# With the name its design gave a bare model: undone, the name goes back
+	# as well.
 	_assistant_made.run_kept.connect(func() -> void: named_in(_builder.last_step()))
 	# So a snapshot does not carry the baseplate off with it.
 	_assistant_made.scenery = _store.scenery
@@ -8640,13 +8644,9 @@ func _make_assistant() -> void:
 		return _store.model_floor.kind if _store.model_floor != null else ""
 
 	# What Claude lays makes the model one made with the assistant, said as
-	# it is published (ModelStore.made_with, SharePanel): in the one step a
-	# request or a change to the selection keeps, the newest as it is kept
-	# (Assistant._record_run), so its Undo takes it back. A design laid whole
-	# is the assistant's while its run goes on (BrickWorld.laid_unkept). Said
-	# as it landed, before the step, no Undo took it back (ukrev A).
-	_assistant_made.laid_parts.connect(func() -> void:
-		_store.laid_in(_builder.last_step(), "assistant"))
+	# it is published (ModelStore.made_with, SharePanel): each part it lays
+	# says so (Assistant.MAKER), and the model says it while one stands or a
+	# step still holds one taken off.
 	_assistant_made.built.connect(func(_n: int) -> void:
 		# A design can be bigger than the ground it was given.
 		#
@@ -9010,16 +9010,13 @@ func _make_mosaic() -> void:
 
 
 ## What a build Brickify lays changes beside its parts, done as it lands, in
-## [param step], its one step, just kept (BrickifyDialog.landing): who laid
-## the model's parts (ModelStore.laid_in), the floor laid again under what
-## is built now, and the name a bare baseplate was given for it ([method
-## _make_room]). Done after it, outside its step, one undo left the floor
-## laid round the bunny (2 parts off, savereview4 F5) and the file said "0
-## !BRICKWORKS MADE brickify" of a model with none of its parts (undokeep).
+## [param step], its one step, just kept (BrickifyDialog.landing): the floor
+## laid again under what is built now, and the name a bare baseplate was
+## given for it ([method _make_room]). Done after it, outside its step, one
+## undo left the floor laid round the bunny (2 parts off, savereview4 F5).
 ## Undone in order, after its parts are off: the floor laid round what is
-## left.
+## left. Who laid its parts each part says (BrickifyDialog._put_down).
 func _brickify_lands(step: Dictionary) -> void:
-	_store.laid_in(step, "brickify")
 	var floor_was: Array = _floor.held() if _floor != null else []
 	_ground_for_the_model()
 	if _floor != null and _floor.held() != floor_was:

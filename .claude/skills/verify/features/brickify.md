@@ -278,17 +278,24 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   selected (a session's brickify leaves the person's selection theirs). That
   one undo holds what it changes beside its parts, done as it lands
   (`BrickifyDialog.landing`, `Main._brickify_lands`): the floor laid again
-  round the build (a "floor" entry), who laid the model (`ModelStore
-  .laid_in`, a "made" entry, `Builder.made_hook`) and the name a bare
-  baseplate was given for it (a "store" entry, `Main.named_in`). Who laid a
-  model is said by the step that keeps its parts on every path (`ModelStore
-  .laid_in`: Brickify's landing, the panel's run, a chat's call in
-  `CommandSocket._one_step`, Best of two), wherever that step stands: a step
-  kept under newer ones has those raised with it, so either actor's undo, in
-  either order, gives back what was said before it (`ukrev_probe` D3-D5).
-  While a design is at work, its parts in no step yet, `made_with` says
-  "assistant" from the open ledger (`BrickWorld.laid_unkept`). The panel's and
-  a chat's design put back the name they gave a bare baseplate the same way. So
+  round the build (a "floor" entry) and the name a bare baseplate was given
+  for it (a "store" entry, `Main.named_in`). Who laid a model (undokeep3) is
+  on each part as it is laid (`BrickWorld.Brick.maker`: `Builder.maker_now`,
+  "assistant" in a session's own code; `Builder.laid_as` for Brickify's own
+  "brickify" (a chat's Brickify lays "assistant"), Best of two, a minifig and
+  MosaicArt; `Assistant.MAKER` at the panel's laying sites, which run as the
+  person) and in every "add" entry that puts a part back. `ModelStore
+  .made_with` is the strongest of what the model was opened or begun as, the
+  makers of the parts standing (`BrickWorld.made_count`, scenery left out)
+  and those of the parts a step still in the history took off (a clear's own
+  step, whose "store" says what the model was, aside). No step says it, so
+  either actor's undo, in either order, takes it back with the part
+  (`ukrev_probe` D3-D5, `ukrev2_probe` T/U/R/M/S); a design at work says it
+  as each part goes down. A forgotten history folds its taken-off makers
+  into what the model was. Nothing per part is written to the file: its
+  `0 !BRICKWORKS MADE` line keeps the strongest, which a reopen starts from;
+  a file with no line opens as "" (nobody vouches). The panel's and a chat's
+  design put back the name they gave a bare baseplate the same way. So
   Brickify then Undo gives Save's bytes back as they were, and Redo the
   build's (`undokeep_probe` bytes: the car, the castle by a chat, the
   Smithsonian's Hayes on a bare baseplate; `savereview4_attack_probe` F5/M1:

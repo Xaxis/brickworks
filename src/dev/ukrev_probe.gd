@@ -17,8 +17,8 @@
 ##           then the person's brick, the person's Undo then the chat's; the
 ##           person's Brickify then a chat's on top, two Undos
 ##   made    a model whose file says made with Brickify: a hand brick undone,
-##           a chat's add undone; Undo past an open of it; a "made" step with
-##           no hook (an old Builder) and a step with no made entry
+##           a chat's add undone; Undo past an open of it; a step that puts a
+##           part back with no maker (as every step before undokeep3)
 ##   select  the person's selection after a chat's replace_parts (holding 2
 ##           of the swapped, none, all), where=selection, a sub-model's copies,
 ##           a part held unseen, a chat's design; then C, Delete, Move, Copy
@@ -55,7 +55,7 @@ class _Api extends Node:
 	var _peers: Array = []
 
 	func _init() -> void:
-		for wanted: int in range(13530, 13540):
+		for wanted: int in range(13510, 13520):
 			if _server.listen(wanted, "127.0.0.1") == OK:
 				port = wanted
 				return
@@ -124,8 +124,10 @@ func _run() -> void:
 	_builder = _main.get("_builder")
 	_store = _main.get("_store")
 	_bar = _main.get("_bar")
-	_branch = _store.has_method("laid_in")
-	print("tree: %s" % ("undokeep" if _branch else "pre261"))
+	# undokeep and undokeep2 said it by ModelStore.laid_in; undokeep3 by who
+	# laid each part.
+	_branch = _world.has_method("made_count")
+	print("tree: %s" % ("undokeep3" if _branch else "pre261"))
 	Assistant.brickbench = false
 	var parts: PackedStringArray = PackedStringArray(["bytes", "save", "chat", "made", "select", "sibs", "open"])
 	for arg: String in OS.get_cmdline_user_args():
@@ -437,23 +439,35 @@ func _mades() -> void:
 	_check("M3 Ctrl+Y: the brickified castle again (%s), made %s" % [_diff(second, _store.saved_text()),
 		_store.made_with], _store.saved_text() == second and _store.made_with == "brickify")
 
-	print("\nM4 a \"made\" step on a Builder with no hook (an old Builder), and a step from before undokeep")
-	if _branch:
-		var bare := Builder.new()
-		var back: Dictionary = bare._apply({"undo": "made", "made": "hand"})
-		_check("M4 applied with no hook: its own reverse, nothing else (%s)" % back,
-			str(back.get("undo", "")) == "made" and str(back.get("made", "")) == "hand")
-		bare.free()
-	# A step as pre-undokeep kept them: the part's alone, made said outside.
+	# undokeep3: no "made" step any more; who laid a part is on the part
+	# (BrickWorld.Brick.maker) and in the "add" entry that puts it back. A
+	# step kept with no maker (as every step before undokeep3) puts its part
+	# back as nobody's, and the model says what it was opened as.
+	print("\nM4 a step that puts a part back with no maker (as before undokeep3)")
 	await _open_text(_res("res://models/castle.ldr"), "castle")
 	text = _store.saved_text()
-	var id: int = _world.add_brick("3001", 2, Transform3D(Basis(), Vector3(400, 0, -400)))
-	_builder.record([{"undo": "remove", "brick": id}], "an old step")
-	_store.laid_by("assistant")
+	var opened_as: String = _store.made_with
+	var at := Transform3D(Basis(), Vector3(400, 0, -400))
+	var id: int = (_world.call("add_brick", "3001", 2, at, 0, "assistant") if _branch
+		else _world.add_brick("3001", 2, at))
+	if _branch:
+		_check("M4 a part Claude laid, outside every step: made assistant (%s, opened as \"%s\")"
+			% [_store.made_with, opened_as], _store.made_with == "assistant")
+	var gone: BrickWorld.Brick = _world.get_brick(id)
+	var old: Dictionary = {"undo": "add", "part": gone.part_id, "color": gone.color_code,
+		"transform": gone.transform, "group": gone.group, "unit": gone.unit, "step": gone.step, "was": id}
+	_world.remove_brick(id)
+	_builder.record([old], "an old step")
+	if _branch:
+		_check("M4 taken off by a step that names no maker: made as opened (%s, \"%s\")" % [
+			_store.made_with, opened_as], _store.made_with == opened_as)
 	_key(KEY_Z, true)
 	await _frames(8)
-	print("    MEASURE M4 an old step undone: made %s (said outside it, as before undokeep), parts back %s" % [
-		_store.made_with, _world.get_brick(id) == null])
+	var back: BrickWorld.Brick = _world.get_brick(id)
+	print("    MEASURE M4 the old step undone: part back %s, made %s" % [back != null, _store.made_with])
+	if _branch:
+		_check("M4 undone: the part back as nobody's, made as opened (%s)" % _store.made_with,
+			back != null and str(back.get("maker")) == "" and _store.made_with == opened_as)
 
 
 # ---- the person's selection ----------------------------------------------------------------

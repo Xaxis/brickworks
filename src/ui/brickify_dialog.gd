@@ -49,7 +49,7 @@ signal need_wanted
 ## collection" lays from. Empty when they keep none.
 var owned: Callable = func() -> Dictionary: return {}
 ## What the build changes beside its parts as it lands (Main._brickify_lands:
-## who laid the model's parts, the floor laid under what is built now), done
+## the floor laid under what is built now, the name it gave), done
 ## in the frame its step is kept and put into that step, handed it. Unset,
 ## nothing but its parts.
 var landing: Callable = Callable()
@@ -1025,9 +1025,15 @@ func _put_down(result: Dictionary, name: String) -> PackedInt64Array:
 	if _put_job != null:
 		_put_job.count(0, adds.size())
 	var from: int = 0
+	# Who lays each part (BrickWorld.Brick.maker, ModelStore.made_with):
+	# Brickify, or Claude when a session asked for it (a session's parts are
+	# Claude's, Builder.maker_now). Said of each slice as it goes down, as
+	# the slices go down a frame apart.
+	var maker: String = "brickify" if _by.is_empty() else "assistant"
 	while from < adds.size():
 		var upto: int = mini(from + PUT_AT_ONCE, adds.size())
-		steps.append_array(builder.swap_bricks(PackedInt64Array(), adds.slice(from, upto)))
+		steps.append_array(Builder.laid_as(maker,
+			builder.swap_bricks.bind(PackedInt64Array(), adds.slice(from, upto))))
 		from = upto
 		if from < adds.size() and pace.due():
 			if _put_job != null:
@@ -1052,8 +1058,7 @@ func _put_down(result: Dictionary, name: String) -> PackedInt64Array:
 		world.unit_steps[unit] = int(units[unit])
 	Builder.by(_by, builder.record.bind(steps, "brickified %s" % Assemblies.definition(path)))
 	# And what it changes beside its parts, in the same step, in the same
-	# frame: one undo left the floor laid round the build and the model said
-	# made with Brickify (savereview4 F5, undokeep).
+	# frame: one undo left the floor laid round the build (savereview4 F5).
 	if landing.is_valid():
 		landing.call(builder.last_step())
 	# Selected for the person who pressed Brickify. A session's leaves the

@@ -388,7 +388,10 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 				+ "and five plates and a head tall; it needs that clear "
 				+ "above its feet, and its arms and what it holds a stud "
 				+ "either side.") + why}
-	var ids: PackedInt64Array = Builder.by(by, builder.put_figure.bind(parts, figure.name, at))
+	# Claude's parts (BrickWorld.Brick.maker, ModelStore.made_with): a design's
+	# figure, the panel's as well as a session's.
+	var ids: PackedInt64Array = Builder.laid_as("assistant",
+		Builder.by.bind(by, builder.put_figure.bind(parts, figure.name, at)))
 	var group: String = world.get_brick(ids[0]).group if not ids.is_empty() else figure.name
 	figure.name = group
 	Minifig.keep(figure)
