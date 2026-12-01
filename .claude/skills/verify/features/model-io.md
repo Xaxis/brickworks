@@ -582,7 +582,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   never a copy written as a definition of its own, whose name nobody gave
   ("courtyard 1++"): a section is read back under its title, so a piece
   sections split, built in one step, came back renamed; after IN lines it
-  keeps its own: `splitname`, `unit_steps`' sections case),
+  keeps its own: `unit_steps`' sections case; `splitname`, in out.txt,
+  holds what is left: a split piece of its own steps still comes back as a
+  definition of its own, and sections out's piece numbers read anew),
   `wkreview` (wholekeep's review repros, wkfix: a part taken off takes its
   TEXMAP NEXT, INVERTNEXT and GROUP_NXT with it; LPub's MULTI_STEP stays
   round its steps; a head line said twice is written twice; a FALLBACK
