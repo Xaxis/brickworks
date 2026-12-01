@@ -1900,7 +1900,9 @@ static func write_tree(
 ## line after a BUILT_META line that says the step each of its section's
 ## steps is built in: those whose definition the file had as a section
 ## ([param files]), or that is new in a file of sections (a sub-assembly
-## made after Plan steps: a new FILE section, as LDCad's own would be); every
+## made after Plan steps: a new FILE section, as LDCad's own would be), each
+## under the name its copies go by (none a copy written as a definition of its
+## own, Assemblies.file_frames); every
 ## copy of it built in the model's own steps all the way out; and each copy
 ## part for part its definition's written copy, each
 ## part where and in the colour that section's lines put it, its steps one
@@ -1929,9 +1931,16 @@ static func built_sections(placements: Array, instances: Dictionary, unit_steps:
 	for path: String in instances:
 		var def: String = str((instances[path] as Dictionary)["def"])
 		(by_def.get_or_add(def, []) as Array).append(path)
+		# And not under a name nobody gave it: a copy that went its own way is
+		# written as a definition of its own (Assemblies.file_frames, "courtyard
+		# 1++"), and a section is read back under its title, so the copy took
+		# that name. After IN lines it keeps its own, as they name each copy by
+		# its path. The castle's sections out split "courtyard" in seven, and
+		# the one built in one step came back "courtyard 1++" (splitname).
 		if int(unit_steps.get(path, -1)) != IN_PARENT \
 				or str(files.get(def, "")).is_empty() and not of_sections \
-				or not _home_in(path, unit_steps).is_empty():
+				or not _home_in(path, unit_steps).is_empty() \
+				or path.get_slice("/", path.count("/")).get_slice("#", 0) != def:
 			refused[def] = true
 	# Each that is not part for part its definition's written copy takes its
 	# definition's others with it, so the copy each is written from stays.

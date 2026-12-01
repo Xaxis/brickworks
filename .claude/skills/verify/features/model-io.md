@@ -578,7 +578,11 @@ Whether what you built is still there tomorrow, and still means the same thing.
   but one the file itself placed after a BUILT line stays its section, and
   the app's COPY and BUILT lines go back where the file had them among its
   comments; unedited, every line in its section in order, and the file
-  opened and saved byte for byte: wholekeep's `built, none`, keepfix),
+  opened and saved byte for byte: wholekeep's `built, none`, keepfix;
+  never a copy written as a definition of its own, whose name nobody gave
+  ("courtyard 1++"): a section is read back under its title, so a piece
+  sections split, built in one step, came back renamed; after IN lines it
+  keeps its own: `splitname`, `unit_steps`' sections case),
   `wkreview` (wholekeep's review repros, wkfix: a part taken off takes its
   TEXMAP NEXT, INVERTNEXT and GROUP_NXT with it; LPub's MULTI_STEP stays
   round its steps; a head line said twice is written twice; a FALLBACK
