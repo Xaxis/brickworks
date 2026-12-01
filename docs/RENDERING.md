@@ -5151,6 +5151,102 @@ is against round 45 at the same draws, and round 45 at its other draws is the A/
   leather 6532 over eight draws a side. At fixed draws, that bar measures a change against those
   draws' luck: round 45 reads 0.3 apart between its own draws there.
 
+## 5bc. Round 52's d1 over eight draws: tyres are matte rubber (photoreal53, GO)
+
+**Merged (GO, the lead's call: no shot loses, and one wins at every draw).** Round 52's d1 is the
+code on branch `photoreal53-d1` (`2ba5ac14d`, merged up to pre261). A tyre is traced as matte
+rubber (roughness 0.55) with half a dielectric's sheen (F0 0.02). It has no coat, no wear code
+and no arm switch. Over eight new draws a side (41-48), d1 loses no shot. It wins leather 6660 by
+far more than any A/A, and its mean is above zero on the other four. The brief's bar also asked
+that paper 6532 and terrazzo 6660, wins at round 52's two draws, stay above round 45's A/A. Over
+eight draws they sit inside it. The lead judged that bar stricter than the evidence needs: over
+eight draws, a tie inside the A/A is a tie, not a loss. Results and scripts are in
+`bench/results/photoreal53-2026-12-01/`.
+
+**How it was judged.** Each shot is drawn at the 8 draws, d1 and round 45 from locked snapshots,
+the d1 snapshot holding round 52's checked d1 import. That shader differs from `2ba5ac14d` only by
+a wear branch no value reaches (`age > 2.0` after a clamp to 1) and by comments. Two pools per
+shot, photoreal16's fixed solo judge at new judge seeds (5301-5304), 3 trials a round, 4 rounds:
+
+- Pool 1: d1 and round 45 at draws 41-44, and round 45 at 45-48 as the A/A.
+- Pool 2: the halves swapped.
+
+Leather and wood are in pools 5301-5302. Paper and terrazzo were drawn at 41 and 45 first. There
+round 45's paper read 0.83 at one draw and 0.55 at the other, so two draws could not tell a win.
+They were drawn at all 8 and judged in pools 5303-5304. Two A/As are given:
+
+- **The pools' A/A**: round 45 at one half against itself at the other, one value per pool.
+- **Round 45's spread**: every split of its 8 draws into two halves of four, from its mean at
+  each draw over all its verdicts.
+
+| shot | d1 - round 45, pool by pool | mean | draws d1 under | 95% over draws | pools' A/A | round 45's spread |
+| --- | --- | --- | --- | --- | --- | --- |
+| leather, set 6532 | +0.135, -0.026 | +0.055 | 4 of 8 | -0.021..+0.143 | -0.015, +0.023 | ±0.301 |
+| wood, set 6660 | +0.086, -0.008 | +0.039 | 3 of 8 | -0.016..+0.112 | -0.003, -0.000 | ±0.050 |
+| paper, set 6532 | +0.023, +0.118 | +0.070 | 3 of 8 | +0.007..+0.145 | -0.037, +0.042 | ±0.299 |
+| terrazzo, set 6660 | +0.081, +0.089 | +0.085 | 4 of 8 | -0.032..+0.215 | -0.091, +0.098 | ±0.204 |
+| leather, set 6660 | +0.340, +0.352 | +0.346 | 0 of 8 | +0.268..+0.431 | +0.049, +0.069 | ±0.216 |
+
+- **The two shots that read as losses hold.** No pool and no mean is below round 45's spread, and
+  both means are above zero. Against the pools' two A/A values, pool 2 sits 0.011 (leather 6532)
+  and 0.005 (wood 6660) under the lower one, with standard errors of 0.045 and 0.013. Round 52's
+  -0.206 on leather 6532 was its two draws' luck: round 45 reads 0.27 to 0.82 between its own
+  draws on that shot.
+- **Leather 6660 is the one clear win.** d1 is above round 45 at every draw. The judge calls it a
+  photograph 86 times in 96, round 45 21 times.
+- **Paper 6532 and terrazzo 6660 gain, but within the A/A.** Paper's mean is above the pools'
+  A/A but its first pool is not, and both are inside round 45's spread. Terrazzo is inside both.
+  At two draws (41 and 45) they read +0.042/+0.125 and +0.119/-0.037, inside their A/As too.
+  Paired by draw, paper's interval just clears zero, so it is likely a small real gain; terrazzo's
+  does not clear zero.
+- **What the judge says about the tyres.** Over the four pools, paper's verdicts name the tyres
+  in 101 of 120 for d1, 55 and 50 for round 45. For d1 the tyres carry "dust specks", read as a
+  photograph's. For round 45 they are as often "firefly-like white speckles", read as a render's.
+  On terrazzo they are named in 2 of 120 for d1, and 15 and 17 for round 45. On leather and wood
+  they are named in 0 to 6 of 96.
+- **The lead's look: the checker is weaker, not gone.** The sheet is
+  `sheets/leather_6532_rear_photo_r45_d1.jpg`: the rear pair at three times the judge's pixels,
+  with the photograph above.
+  - On leather 6532, d1's front tyres read as dull rubber, nearer the photograph than round 45's
+    flat black.
+  - On the rear pair, the tread blocks on the near tyre's flank still alternate lit and unlit in
+    their two staggered rows, most at draws 45 and 42. Round 45's tread there is near-black, with
+    no blocks to see.
+  - The photograph shows the same tyres from nearly the same angle, and its tread does not
+    alternate. Every block face is the same dark grey, with black gaps and a faint light line
+    along each block's top edge.
+  - But the photograph was taken on white in a soft, even light. The leather stage lights the
+    truck from one side (its shadows are hard-edged), so the blocks turned to that light catch it
+    and the others do not. The photograph cannot say whether a real tyre under that light would
+    show the checker.
+  - Over the whole tyre they already agree: the 90th-percentile luma is 51.9 in both, and the
+    sheen share is 0.07 in the photograph and 0.06 in d1 (5bb).
+
+**Bytes and time.** The 34 pictures with no tyre are round 45's to the byte. Best's car on the
+desk, 8 same-moment pairs on the card: 1.013x the median (0.976..1.059; the A/A pair 1.004x).
+The browser was not timed again: round 52 timed this shader at 1.003x.
+
+**What was built** (on top of round 52's `f8daa0bac`, which was not merged; the whole tyre change
+against pre261 is in `brick_world.gd`, `path_tracer.gd` and `path_tracer.glsl`):
+
+- `BrickWorld._rubber` marks a tyre's batch (its category is Tyre, or its name begins Tyre or
+  Tire). `PathTracer.stage` gives that batch's solid ABS colours the rubber finish. The window's
+  look and every other part are as they were.
+- `surface_of` gives rubber `RUBBER_ROUGHNESS` 0.55, `RUBBER_SPECULAR` 0.25 (F0 0.02) and no coat.
+  Dust, handling and specks go on it as on ABS, but no coat does. `SKIN_RUBBER` leans no normal
+  (5ba).
+- Round 52's wear (`rubber_worn`, `RUBBER_WORN`) is gone. It lifted no shot, and at a lightness
+  that shows, it read as specks.
+
+**Next.**
+
+- **The rear tyres' checker on a table.** It is the one tyre tell left on the lead's look. A
+  photograph of a tyre under the tables' one-sided light would say whether a real tyre shows it.
+  Only then is it worth a round.
+- **Any later round should be judged over eight draws.** On four of these five shots, round 45's
+  own spread between halves of its draws is 0.2 to 0.3. Two draws cannot read a change smaller
+  than that, whether it shows as a win or a loss.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**

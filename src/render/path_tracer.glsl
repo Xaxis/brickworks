@@ -3088,7 +3088,7 @@ vec3 sunk(vec3 at, vec3 n, vec4 lo, vec4 hi) {
 }
 #endif
 
-// A tyre's rubber (PathTracer's FINISH_RUBBER): its satin face is all in
+// A tyre's rubber (PathTracer's FINISH_RUBBER): its matte face is all in
 // surface_of's lobe, and nothing here leans its normal. Rounds 49 and 50 laid
 // a ripple over it (0.5 mm and 0.2 mm, leaning the normal about 0.1), and
 // under a lobe a = 0.04 wide every bump of it was a small curved mirror: each
