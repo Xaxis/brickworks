@@ -188,7 +188,8 @@ func _bare() -> void:
 	_store.begin(ModelStore.UNTITLED)
 	_builder.forget_history()
 	_main.set("_sample_untouched", false)
-	_main.set("_room_made", {})
+	# A room is its call's alone (CommandSocket._run), so none is left in Main
+	# to clear here.
 	_assistant.fresh_eyes().begin()
 	await _frames(6)
 
@@ -372,6 +373,49 @@ func _case_room() -> void:
 			and _verbs.assemblies.entered == entered)
 		var bytes2: Dictionary = await _save_own(nest, "r6")
 		_check("R6 ...Save writes nest.mpd byte for byte (%s)" % bytes2["said"], bool(bytes2["same"]))
+
+	# R7 (toolfric2): the person's own file opened and edited, the edit kept and
+	# saved, then a refused design: the name, file, history and the bytes Save
+	# writes are the edited model's, as before the refusal.
+	var shop: String = await _own_copy("6054-1.mpd")
+	if not shop.is_empty():
+		await _bare()
+		_main.call("_open", shop)
+		await _frames(20)
+		said = await _call_as("r7", "edit_model", {"add": [{"part": "3001", "color": 1, "x": -30,
+			"y": 0, "z": -30}]})
+		said = await _call_as("r7", "save_model", {"name": shop.get_file()})
+		var edited: PackedByteArray = FileAccess.get_file_as_bytes(shop)
+		var k0: Dictionary = _state()
+		var inv_k: Array = _inventory()
+		said = await _call_as("r7", "submit_design", _floating("Floating J"))
+		var k1: Dictionary = _state()
+		_seen("R7 6054-1.mpd edited, saved, refused: %s -> %s" % [_said(k0), _said(k1)])
+		_check("R7 refused after an edit kept: as it was (%s)" % _same(k0, k1, keys + ["undo", "redo"]),
+			_same(k0, k1, keys + ["undo", "redo"]).is_empty() and _inventory() == inv_k)
+		said = await _call_as("r7", "save_model", {"name": shop.get_file()})
+		var again: PackedByteArray = FileAccess.get_file_as_bytes(shop)
+		_check("R7 ...Save writes the edited model's bytes again (%d vs %d)" % [again.size(),
+			edited.size()], again == edited and not edited.is_empty())
+
+	# R8 (toolfric2): an untitled model with a part of the person's, kept: no
+	# room is made over it, so a refusal changes nothing, history included.
+	await _bare()
+	said = await _call_as("r8", "edit_model", {"add": [{"part": "3001", "color": 1, "x": 0, "y": 0,
+		"z": 0}]})
+	said = await _call_as("r8", "edit_model", {"add": [{"part": "3001", "color": 4, "x": 4, "y": 0,
+		"z": 0}]})
+	await _undo()
+	var p0: Dictionary = _state()
+	var inv_p: Array = _inventory()
+	said = await _call_as("r8", "submit_design", _floating("Floating K"))
+	var p1: Dictionary = _state()
+	_seen("R8 untitled with a part and a redo, refused: %s -> %s" % [_said(p0), _said(p1)])
+	_check("R8 refused over an untitled model with parts: as it was (%s)" % _same(p0, p1,
+		keys + ["undo", "redo"]), _same(p0, p1, keys + ["undo", "redo"]).is_empty()
+		and _inventory() == inv_p)
+	await _redo()
+	_check("R8 ...Redo still gives back the person's undone part (%d parts)" % _parts(), _parts() == 2)
 
 
 ## [param name] from the review fixtures or the OMR, copied into the person's
@@ -721,6 +765,17 @@ func _case_joint() -> void:
 		str(loose), said.left(400).replace("\n", " | ")])
 	_check("joint: a hinge base resting on a smooth tile, gripping nothing below, is said loose",
 		loose and said.contains("3937"))
+	# And the part #4 was for (toolfric2): a banana in the clip of the tile it
+	# is on is held by that clip, held by the plate, never "held by nothing".
+	var fruit: Array = [{"part": "3020", "color": 72, "x": 0, "y": 0, "z": 0},
+		{"part": "15712", "color": 72, "x": 0, "y": 1, "z": 0, "name": "clip"},
+		{"part": "33085", "color": 14, "name": "banana",
+			"attach": {"to": "clip.clip[0]", "by": "bar[0]"}}]
+	said = await _call_as("j", "check_design", {"bricks": fruit})
+	var banana_loose: bool = said.contains("Resting on a smooth face") and said.contains("33085")
+	_seen("joint: a banana in a 15712's clip on a 2 x 4 plate, check_design: %s" % said.left(400)
+		.replace("\n", " | "))
+	_check("joint: a banana held by its tile's clip is not said loose", not banana_loose)
 
 
 # -- unedited open and save, byte for byte -----------------------------------
