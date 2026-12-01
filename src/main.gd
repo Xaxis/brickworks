@@ -7651,6 +7651,30 @@ func _build_ui() -> void:
 	# wheel is its own.
 	if Phone.on():
 		add_child(FlingScroll.new())
+	# A phone's or a tablet's keyboard for the studio's fields, in a browser:
+	# without it a tap in a field brought none up (WebKeyboard). Made only
+	# where the page wants it (a finger is the pointer): one made on a
+	# desktop and freed in its own _ready ran its _process once in that
+	# frame, page unset, and a release build's call on null trapped
+	# ("RuntimeError: null function": a desktop viewer of a taken-down
+	# link, pffix 2026-12-01).
+	if WebKeyboard.wanted():
+		add_child(WebKeyboard.new())
+	if OS.has_feature("web"):
+		# One write of the browser's storage after another, never one
+		# dropped (_store_in_browser).
+		JavaScriptBridge.eval(_SYNCS_IN_TURN, false)
+		# The page asks this tab's files whether a write it waits on is still
+		# this tab's to store (_PAGE_READS_FILES).
+		JavaScriptBridge.eval(_PAGE_READS_FILES, false)
+		# The page's way to have the working model written at once: before
+		# the loading screen opens the studio again after the browser took
+		# its drawing back (src/boot/shell.html, webglcontextlost).
+		_keep_now = JavaScriptBridge.create_callback(func(_args: Array) -> void:
+			if _store != null:
+				_store.write_now()
+				_store_in_browser())
+		JavaScriptBridge.get_interface("window").brickworksKeepNow = _keep_now
 	if _phone_wanted():
 		_phone = Later.make(&"PhoneShell")
 		_phone.app = self
@@ -12329,16 +12353,89 @@ func _page_away() -> bool:
 		_page_hidden = bool(JavaScriptBridge.eval("document.hidden", true))
 		if _on_visibility == null:
 			_on_visibility = JavaScriptBridge.create_callback(func(_args: Array) -> void:
-				_page_hidden = null)
+				_page_hidden = null
+				_keep_on_leaving())
 			var document: JavaScriptObject = JavaScriptBridge.get_interface("document")
 			document.call("addEventListener", "visibilitychange", _on_visibility)
 	return bool(_page_hidden)
+
+
+## The page put out of view (another tab, another app, the phone locked):
+## the working model written now, in the page's own event, rather than once
+## the change has settled, and into the browser's storage at once. The
+## autosave waits 2.5 s of calm, counted in frames, and the engine copies
+## user:// to the browser's storage at its next frame: a hidden page draws
+## none, and a phone's browser throws a tab away while it is out of view
+## (iOS discards one in the background, or takes its drawing back), so an
+## edit made in the seconds before the person switched apps was lost
+## (phonefeel, 2026-11-30). Called in the visibilitychange event itself,
+## where the page still runs.
+func _keep_on_leaving() -> void:
+	if _store != null and bool(JavaScriptBridge.eval("document.hidden", true)):
+		_store.write_now()
+		_store_in_browser()
+
+
+## user:// copied to the browser's storage (IndexedDB) now, not at the
+## engine's next frame (OS_Web::main_loop_iterate, after a file written was
+## closed): the engine's own GodotFS.sync, reached by an eval in the
+## engine's scope (JavaScriptBridge.eval's second argument false). The page
+## hears when it has landed as for any write (brickworksUnstored).
+func _store_in_browser() -> void:
+	JavaScriptBridge.eval("(typeof GodotFS !== 'undefined' && GodotFS.is_persistent())"
+		+ " ? (GodotFS.sync(), true) : false", false)
+
+
+## The engine's GodotFS.sync, asked while one runs, drops the ask ("Already
+## syncing!"), and what was written meanwhile waits for the next write. So
+## that a write now (_store_in_browser) and the engine's own at its next
+## frame never drop one another, an ask while one runs runs after it.
+## Evaluated in the engine's own scope, once.
+const _SYNCS_IN_TURN := """(function () {
+	if (typeof GodotFS === 'undefined' || GodotFS.brickworksInTurn) return false;
+	const sync = GodotFS.sync;
+	let last = (typeof GodotOS !== 'undefined' && GodotOS._fs_sync_promise) || Promise.resolve();
+	GodotFS.sync = function () {
+		last = GodotFS._syncing ? last.then(function () { return sync(); }) : sync();
+		return last;
+	};
+	GodotFS.brickworksInTurn = true;
+	return true;
+})()"""
+
+
+## What this tab's user:// holds at a path, for the page (src/boot/shell.html,
+## the storage watch): a write it was told of is waited on until the browser
+## stores its bytes, and one the app removed or renamed first (a delete then
+## Undo, a Save then a rename, within a second) never lands, so the page said
+## "not stored" for the rest of its life (pfrev3 F1). Only the engine's own
+## file system knows, so it is asked, from the engine's scope, once.
+## window.brickworksFileHeld(path, size): null where no file is there; the
+## file's bytes where it is [code]size[/code] long; true where it is
+## another length.
+const _PAGE_READS_FILES := """(function () {
+	if (typeof FS === 'undefined' || typeof GodotFS === 'undefined') return false;
+	window.brickworksFileHeld = function (path, size) {
+		let stat;
+		try {
+			stat = FS.stat(String(path));
+		} catch (e) {
+			if (e && e.errno === GodotFS.ENOENT) return null;
+			throw e;
+		}
+		if (!FS.isFile(stat.mode)) throw new Error('not a file: ' + path);
+		return stat.size === size ? FS.readFile(String(path)) : true;
+	};
+	return true;
+})()"""
 
 
 ## What _page_away last heard: null until asked, or once the page said it
 ## changed.
 var _page_hidden: Variant = null
 var _on_visibility: JavaScriptObject = null
+## window.brickworksKeepNow, held so the page's callable stays alive.
+var _keep_now: JavaScriptObject = null
 ## A mouse (not a finger standing in for one) has moved over the window.
 var _mouse_seen: bool = false
 

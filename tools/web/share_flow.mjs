@@ -372,9 +372,9 @@ try {
   await visitor.evaluate(() => {
     window.__writes = [];
     const was = window.brickworksWrote;
-    window.brickworksWrote = (p, s) => {
+    window.brickworksWrote = (p, ...rest) => {
       window.__writes.push(p);
-      return was ? was(p, s) : undefined;
+      return was ? was(p, ...rest) : undefined;
     };
   });
   const names = Object.keys(await controls(visitor));
@@ -522,7 +522,7 @@ try {
     window.__writes = [];
     Object.defineProperty(window, "brickworksWrote", {
       configurable: true,
-      get() { return inner ? (p, s) => { window.__writes.push(p); return inner(p, s); } : undefined; },
+      get() { return inner ? (p, ...rest) => { window.__writes.push(p); return inner(p, ...rest); } : undefined; },
       set(v) { inner = v; },
     });
   });
