@@ -5593,11 +5593,13 @@ swapped between the pools. Round 53's table pictures are round 54's.
 
 ## 5bg. A photograph's dirt, and the grit gathered where a part is not wiped (photoreal57)
 
-**Built, not yet judged.** The change is on branch `photoreal57` (`1db0a1a48`), from round 56's
-merged letters (`photoreal56go`, `74667432c`). Its one import of three strengths waited in heavy
-from 15:07Z to 18:00Z (2 h 53 min, the load gate), so the eight draws, the two pools, the bytes
-and the time were chained to run on their own past the unit's four hours. Results, scripts and, when they land, the
-judge's pools are in `bench/results/photoreal57-2026-12-01/`.
+**NO-GO: a record only; the shader stays round 56's.** The change was built on branch
+`photoreal57` (`1db0a1a48`, taken out again in the record's own commit), from round 56's merged
+letters (`photoreal56go`, `74667432c`). It took the dirt tell off the white bricks (named in 70 of
+672 verdicts, round 56 150) but put paper 6532 below round 56 at all 8 draws: on black plastic
+under a high key the open faces' extra pale fluff reads as a path tracer's fireflies. Its one
+import of three strengths waited in heavy from 15:07Z to 18:00Z (2 h 53 min, the load gate).
+Results, scripts, sheets and the judge's pools are in `bench/results/photoreal57-2026-12-01/`.
 
 **What the judge says of the dirt** (round 56's pools, `scripts/dirtcluster57.py`). Wood 6660 was
 called a render in 77 of 96 verdicts, and dirt is named in 77 of them: specks 76, spread evenly 71,
@@ -5669,15 +5671,57 @@ at 18:08Z:
 | pillar specks' depth | 0.45 | 0.18 | 0.18 | 0.18 | none |
 | rear bricks' sides with their joints, dark | 7.54 | 7.91 | 7.91 | 7.91 | 7.25 |
 
-The count of specks on the door holds; what changes is how dark they are. The tyres and the
-bench's door are as they were within a speck. 0.2 was this unit's pick: two of three dark points
-on an open face go pale, without the open faces going spotless (round 46's loss). Its eight
-draws began at 18:07Z; the pools judge it unless the lead names another strength.
+The count of specks on the door holds; what changes is how dark they are. The leather tyres and
+the bench's door are as they were within a speck. 0.2 was this unit's pick: two of three dark
+points on an open face go pale, without the open faces going spotless (round 46's loss). The
+lead had not answered in 20 minutes, so the pools judged 0.2 on this unit's own look. The look
+held no paper shot, and paper is where it lost.
 
-**Not yet judged.** The pools, bytes and time run on their own after the unit's bound. Their
-scripts are in `scripts/` (`arm57.sh`, `rest57.sh`, `pools57.sh`, `judgego57.sh`, `judge57.py`,
-`armtells57.py`, `probes57.sh`, `tidy57.sh`); the bar is the brief's: no shot below round 56's
-A/A over 8 draws a side, wood 6660 over round 56 at most draws, dirt named less.
+**The judge** (photoreal16's solo judge, two pools, seeds 5701 and 5702, 8 draws a side, the
+halves of round 56's draws as its A/A; `judge57.txt`, `armtells57.txt`, `dirt_clusters57.txt`):
+
+| shot | 0.2 − round 56, pool 1 / 2 | round 56's split A/A | draws under round 56 | verdict |
+| --- | --- | --- | --- | --- |
+| paper 6532 | −0.240 / −0.446 | ±0.177 | 8 of 8 | **below** |
+| leather 6532 | +0.092 / +0.112 | ±0.309 | 2 of 8 | held |
+| leather 6660 | +0.034 / −0.010 | ±0.107 | 3 of 8 | held |
+| wood 6660 | −0.023 / +0.014 | ±0.130 | 4 of 8 | held, not over |
+| terrazzo 6660 | +0.103 / −0.097 | ±0.334 | 4 of 8 | held |
+| bench 6532 | −0.001 / +0.001 | ±0.007 | 4 of 8 | held |
+| bench 6660 | −0.005 / −0.007 | ±0.009 | 5 of 8 | held |
+
+- **Judge bar: fails** on paper 6532. Wood 6660 is not over round 56 at most draws (4 of 8 under,
+  mean −0.004).
+- **Dirt named less: yes,** everywhere but paper. Over the seven shots the dirt is named in 70
+  render verdicts (round 56 150, its other half 148): wood 58 (81), leather 6532 6 (35), terrazzo
+  5 (23). But wood is still called a render 83 times in 96, as round 56 was: with the specks gone
+  quiet, its verdicts name the clean, flat, even plastic and the white tent.
+- **Bytes: hold.** The car at Best with new plastic, window look 256 and product look 32, desk and
+  no stage, seeds 1 and 2: 8 of 8 the same to the byte as round 56 (`bytes_outside.txt`).
+- **Time: within noise, not proven to 1.03x.** Card median 1.039x over 8 same-moment pairs (own
+  time 1.088x), against a same-moment A/A of one pair at 1.187x; the browser's pairs were stopped
+  at NO-GO (`timing/`).
+
+**The tells ranked again** (the arm's render verdicts against round 56's, two pools, 672 a side):
+
+1. **Paper 6532: bright specks on the black tyres and dark plates read as fireflies.** Called a
+   render 70 of 96 (round 56 13); the dirt decides 52 (6). "Small bright specks are scattered evenly
+   over the black tires and dark parts, which looks like path-tracer firefly noise more than real
+   dust." With `GRIT_OPEN` 0.2 nine in ten of an open face's specks are pale fluff, where round
+   56 had one in two; on black plastic under the paper's high key that is a field of bright single
+   pixels. The photograph's tyres do carry pale dust (21.8 a 1,000 against round 56's 13.5 on paper),
+   but as fewer, softer, larger specks, not single bright pixels.
+2. **Wood 6660: clean, even plastic and the tent.** Called a render 83 of 96 either way; dirt
+   named 58 (81), the stud letters 20 (27). With the grit quiet, the judge says "perfectly clean
+   and evenly coloured" and "a seamless white backdrop". The photograph's yellowing and smudges
+   (2-3% broad unevenness, section above) are what wood now lacks.
+3. **Leather and terrazzo: better, inside their A/A.** Leather 6532 is called a render 46 times
+   (61), dirt named 6 (35).
+
+**Next.** Keep this round's grit in the crevices, but let the grit an open face does not keep go,
+not turn into fluff: then a black part's pale specks stay round 56's count, and a white face, on
+which fluff hardly shows, looks as it did at 0.2. After that the wood shot's tell is broad
+unevenness (yellowing, smudges), not points.
 
 ## 6. Web and desktop
 

@@ -3480,15 +3480,7 @@ picture the assistant is shown.
   the dust times the age squared (none on New). Check: set_6660 at Best
   (`photoreal_probe -- --shots=tools/photoreal/shots.json --only=set_6660`)
   shows specks on its red hood and windscreen at 2x; set_6512 (age 0) draws
-  byte for byte as before. The dark grit lies where a part is not wiped
-  (photoreal57, docs/RENDERING.md 5bg; `crevice_of`, `GRIT_OPEN`,
-  `GRIT_GATHER`, `CREVICE`): in the joint along a side's foot and the ring
-  round each stud's foot it is twice as thick and all dark; an open face
-  keeps a fifth of its grit and its other specks are pale fluff, the same
-  count as before. Check: wood 6660 at Best on the table at 1024 wide shows
-  about a fifth of round 56's dark points on the cab's open white door, and
-  dark specks round the studs' feet (`dirtmeasure57.py` in
-  bench/results/photoreal57-2026-12-01/scripts).
+  byte for byte as before.
 - `a large source on a table` (`RenderSettings.source` and `source_*`,
   `StudioRender.SOURCE_LEVEL` 128 and `SOURCE_KEY` 0.05, `_source_rows`;
   photoreal14, on by default from photoreal16 to photoreal44, now only where

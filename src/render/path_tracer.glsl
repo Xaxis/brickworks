@@ -725,50 +725,13 @@ bool worn(vec3 q, float own, float age) {
 // offset by MOTE_OFFSET, off every whole LDU, and a face never flickers
 // between two cells. [param amount] 0 is none and draws nothing; [param
 // sides] the share a side keeps of a top's.
-//
-// The dark grit lies where a part is not wiped (photoreal57): in the
-// crevices, the joint under a part and round each stud's foot ([param
-// crevice], crevice_of), where a crevice holds GRIT_GATHER more specks. An
-// open face keeps GRIT_OPEN of its grit; the rest of its specks are the pale
-// fluff, which on white plastic hardly shows and on black shows pale, as the
-// photographs' dust does. At the judge's pixels a photograph's white faces
-// show no dark point, where ours showed grit spread evenly over every one,
-// "like a procedural grime texture" (77 of 96 verdicts on wood 6660).
 const float MOTE_CELL = 2.0;
 const float MOTE_SHARE = 0.3;
 const float MOTE_SMALL = 0.15;
 const float MOTE_LARGE = 0.7;
 const vec3 MOTE_OFFSET = vec3(0.71, 0.37, 0.53);
-const float GRIT_OPEN = 0.2;
-const float GRIT_GATHER = 1.0;
-const float CREVICE = 1.5;
 
-// How far a point of a part (its own space, y up) lies in a crevice where
-// grime gathers (photoreal57): 1 on a side's lowest CREVICE / 2 LDU, the
-// joint with what it stands on, and on the top's ring round a stud's foot and
-// the stud's side just above it, falling to 0 a CREVICE LDU out. [param
-// studs_from] is where the studs begin (box_min.w); a part with none has no
-// ring.
-float crevice_of(vec3 local, vec3 low, vec3 high, float studs_from) {
-	vec3 size = high - low;
-	if (size.x <= 0.0 || size.y <= 0.0 || size.z <= 0.0) {
-		return 0.0;
-	}
-	float side = min(min(local.x - low.x, high.x - local.x), min(local.z - low.z, high.z - local.z));
-	float joint = (1.0 - smoothstep(0.5 * CREVICE, CREVICE, local.y - low.y))
-		* (1.0 - smoothstep(0.3, 0.6, side));
-	float foot = 0.0;
-	float up = local.y - studs_from;
-	if (studs_from < high.y - 1.0 && abs(up) < CREVICE) {
-		vec2 centre = low.xz + 10.0 + 20.0 * floor((local.xz - low.xz) / 20.0);
-		float r = length(local.xz - centre);
-		foot = smoothstep(5.0, 5.6, r) * (1.0 - smoothstep(6.0 + 0.5 * CREVICE, 6.0 + CREVICE, r))
-			* (1.0 - smoothstep(0.5 * CREVICE, CREVICE, abs(up)));
-	}
-	return max(joint, foot);
-}
-
-vec4 mote_at(vec3 q, vec3 ng, uint which, float amount, float sides, float crevice) {
+vec4 mote_at(vec3 q, vec3 ng, uint which, float amount, float sides) {
 	if (amount <= 0.0) {
 		return vec4(0.0);
 	}
@@ -782,7 +745,7 @@ vec4 mote_at(vec3 q, vec3 ng, uint which, float amount, float sides, float crevi
 	vec3 cell = floor(q / MOTE_CELL);
 	ivec3 c = ivec3(cell) + ivec3(4096);
 	uint h = pcg(uint(c.x) * 73856093u ^ uint(c.y) * 19349663u ^ uint(c.z) * 83492791u ^ (which * 2654435761u + 40503u));
-	if (float(h & 0xffffu) / 65535.0 > MOTE_SHARE * amount * settles * (1.0 + GRIT_GATHER * crevice)) {
+	if (float(h & 0xffffu) / 65535.0 > MOTE_SHARE * amount * settles) {
 		return vec4(0.0);
 	}
 	uint h2 = pcg(h);
@@ -797,9 +760,7 @@ vec4 mote_at(vec3 q, vec3 ng, uint which, float amount, float sides, float crevi
 	if (cover <= 0.0) {
 		return vec4(0.0);
 	}
-	uint h4 = pcg(h3);
-	bool grit = (h4 & 1u) == 0u && float(h4 >> 16u) / 65535.0 < mix(GRIT_OPEN, 1.0, crevice);
-	vec3 colour = grit ? vec3(0.07, 0.065, 0.06) : vec3(0.52, 0.5, 0.46);
+	vec3 colour = (pcg(h3) & 1u) == 1u ? vec3(0.52, 0.5, 0.46) : vec3(0.07, 0.065, 0.06);
 	return vec4(colour, 0.9 * cover);
 }
 
@@ -1269,8 +1230,7 @@ Surface surface_of(Instance thing, vec3 at, vec3 local, float textured, uint whi
 			s.roughness = mix(s.roughness, 0.9, cover);
 		}
 		// Specks of a shelf's dust (photoreal33), sharp where the film is soft.
-		vec4 mote = mote_at(at, ng, which, mote_amount(), 0.12,
-			crevice_of(local, thing.box_min.xyz, thing.box_max.xyz, thing.box_min.w));
+		vec4 mote = mote_at(at, ng, which, mote_amount(), 0.12);
 		if (mote.a > 0.0) {
 			body = mix(body, mote.rgb, mote.a);
 			s.coat *= 1.0 - mote.a;
@@ -2469,8 +2429,7 @@ void main() {
 						radiance += carried * 0.08 * scene.wear.x * sky_light(n);
 					}
 				}
-				vec4 mote = inside ? vec4(0.0) : mote_at(at, ng, thing.info.z, mote_amount(), 0.6,
-					crevice_of(glass_local, thing.box_min.xyz, thing.box_max.xyz, thing.box_min.w));
+				vec4 mote = inside ? vec4(0.0) : mote_at(at, ng, thing.info.z, mote_amount(), 0.6);
 				if (mote.a > 0.0) {
 					// A speck of dust on a clear part's skin (photoreal33): matte, lit
 					// where it sits, and hiding what is behind it.
