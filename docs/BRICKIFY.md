@@ -6929,7 +6929,164 @@ with the top it turns into.
   or two thick whose faces cancel in a cube of two studs.
 - **The seam** (6.8%): the upright parts at a shell's ends.
 
+### The thirty-seventh round: the thin walls, and why the lay's cubes cannot turn them (2026-12-01)
+
+Round 36's second cause: a steep face whose two sides cancel in every
+cube, 9.1% of the fourteen's steep faces at 48 studs (3DBenchy 29.5%,
+the figure 20.0%). What are those walls, and can a cut at the lay's
+cubes lay them on their side, faces out, held by brackets or a turned
+core, as a builder lays one? Unit `snot37`, from pre261 (`1e835811`,
+whose lays are round 34's, as round 36's base). Scripts and logs are in
+`bench/results/snot37-2026-12-01` (`FINDINGS.txt`).
+
+**In short: NO-GO, a record only, no code. A quarter of the thin faces
+are on sheets thinner than the lay's cell, nearly a third on walls one
+cell thick, where nothing behind the face can hold a turned part without
+standing it past the model, and a fifth on walls three cells or more
+that cancel across a corner. The quarter on walls two cells thick
+(2.4 points) is what a cut can reach, and only one face of each: the
+cut a stud across (round 13) turns one face on the other cell, whose
+own face is then the seam's. So a rule at the cubes reaches 1.2 points
+at most over the fourteen, 4.6 on 3DBenchy. None was laid. The seam
+(6.8%) is split below for the next round.**
+
+#### What the thin walls are
+
+`scripts/walls37.py` follows each thin face of round 36's study
+(`study/base`) into the model (a ray straight in), groups the faces into
+walls (their stud x plate x stud cells, joined at faces, edges and
+corners), and counts the lay's cells behind each face: from the cell
+half a stud in, where the cubes bin it (`CUBE_IN`), on in along the
+nearer of x and z, while the cell's middle is inside the model, as
+`Brickify.voxelise` fills them. `scripts/wallsum37.py` sums them as
+shares of each model's steep faces (`wallsum_base.txt`):
+
+| A thin face, by the wall behind it | Mean of the fourteen | 3DBenchy | Figure | Fox | Milk truck | Toy car |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Too thin** (all) | **9.1%** | 29.5% | 20.0% | 13.4% | 12.1% | 16.4% |
+| Thinner than a cell: its own cell is empty (a sheet) | 2.1% | 1.3% | 5.0% | 2.7% | 1.6% | 11.8% |
+| One cell thick | 2.8% | 13.4% | 6.4% | 5.2% | 3.0% | 3.6% |
+| Two cells thick | 2.4% | 9.2% | 4.7% | 5.5% | 5.6% | 0.3% |
+| Three or more (oblique walls, a cube across a corner) | 1.8% | 5.6% | 3.9% | 0.0% | 1.9% | 0.7% |
+| Square to x or z (within 15 degrees) | 5.5% | 21.3% | 8.5% | 4.4% | 11.5% | 13.5% |
+| In a wall 20 plates tall or more | 4.0% | 18.1% | 14.7% | 4.9% | 8.7% | 6.0% |
+
+- **Both faces are steep**: the face the ray meets on the other side is
+  steep for 85% to 95% of the thin faces on the five above, and faces
+  back (within 25 degrees) for 79% to 87%, but the fox's 40%: its legs
+  taper.
+- **Thickness**, by the ray: 3DBenchy's median 1.60 studs (67% at 1.5 to
+  2), the figure's 1.83, the fox's 1.34 (59% at 1 to 1.5), the milk
+  truck's 2.04 (26% under half a stud), the toy car's 0.50 (45% under
+  half a stud: its body's panels are 0.07 studs thick, sheets the lay
+  fills only where they cross a cell's middle).
+- **Where**: 3DBenchy's cabin walls (17% of its thin faces, 32 plates
+  tall, 1.84 studs), the hull's sides round the aft deck (16%), the
+  chimney (13%, 1.17 studs, round), and the bow's rim (12%, 38 degrees
+  off the lattice). The figure's arms (20% each, 1.9 studs, 26 degrees off) and
+  its body. The fox's four legs (89%, 1.3 to 1.4 studs, 18 to 30
+  degrees off) and its ears. The milk truck's lower sides (53%, two
+  studs thick, square).
+- **How near the model they stand already**: on the faces square to
+  the lattice, stacked parts are a flat face. 3DBenchy's square thin
+  faces have a normal error of 20.4 degrees against 31.2 on its turned
+  faces; the figure's 27.9 against 22.8, the milk truck's 25.7 against
+  6.1. The oblique ones are 36 to 63 degrees on every model.
+
+#### Why a cut at the lay's cubes cannot hold them
+
+- **A sheet** has no cell to lay.
+- **A wall one cell thick has nothing behind it.** A turned shell is
+  held by side studs in the core behind it (`_anchored`: the cell a stud
+  behind its face, a brick three plates tall every second row). In a
+  wall one cell thick that cell is the wall's other face. Every holder
+  that fits inside the wall's own cell stands the turned face past it,
+  by the catalogue's own bounds (LDU; a stud is 20, a plate 8):
+  - 87087, a brick with a stud on one side, is the cell with its stud 4
+    past it: a tile on that stud stands a plate past the cell.
+  - 47905, studded on two opposite sides, takes both faces at 36 LDU,
+    1.8 studs, in a wall the lay has as one. Round 15 laid walls round
+    it: a fox's leg stood 14.2 LDU out at the 95th percentile against
+    9.6 for pre261's parts there, and kept only where as near as studs
+    up, a slot a stud tall showed through the legs. Held on its look.
+  - A bracket's upright stands outside its base: in 36840's LDraw file
+    the base is the cell (z -10 to 10), the upright half a plate thick
+    past its edge (to -14) and its stud 4 further. Its base in the
+    wall's cell, a part on its side on that stud faces out 12 past the
+    cell, and the base is a plate across the wall, upright on its other
+    face, on every course a bracket holds.
+- **A wall two cells thick turns one face, not both.** Its faces fall in
+  cells side by side, so the first cut holds both in one cube (they
+  cancel) and the cut a stud across parts them: one face turns, the
+  other cell its core, an 87087's plain side the other face. That other
+  face is in a cube the bench marks turned, with an upright part
+  nearest it: the seam's "across" below. Turning both would need each
+  cell as the other's core. The thin faces on two-cell walls are those
+  whose cube across was refused, and the bench cannot say why: a
+  shifted cut's refusals are only counted (`_why_here` keeps the first
+  cut's). About half of them, 1.2 points, is the most a rule there can
+  turn.
+- **A wall three cells or more** cancels where a cube holds it across a
+  corner or along a diagonal; its faces are mostly oblique (Smithsonian-1
+  6.4 of its 8.0 points).
+
+#### What they look like
+
+pre261's 3DBenchy at 48 studs (`snot36`'s `views/base_f2`) shows its
+cabin's walls, the chimney and the hull's rim stacked: flat where they
+are square to the lattice, stepped a stud a course round the chimney
+and the bow. The figure's arms and the fox's legs step at their slant.
+Round 15 turned such walls round 47905 (its pictures above): 3DBenchy's
+cabin met the stacked parts round it in half-plate steps, its chimney's
+round bricks became plates on their sides 13 degrees further off, and
+the fox's back legs came out narrower with a slot through them. Where a
+thin wall is square to the lattice, stacked is already its flat face;
+where it is round, the round bricks stacked there were nearer it than
+plates on their sides.
+
+#### The seam, split
+
+`scripts/seamsplit37.py` reads round 36's study (its per-cube bits, no
+mesh): a seam face is in a cube of the first cut that was asked and kept
+("own cube"), or only in one the bench marks turned because a cube cut a
+stud across lies in it ("across": the other face of a two-cell wall,
+above). `seamsplit_base.txt`:
+
+| The seam (a face in a turned cube, its nearest part upright) | Mean of the fourteen | 3DBenchy | Toy car | Milk truck | Smithsonian-1 | Bob |
+| --- | --- | --- | --- | --- | --- | --- |
+| In the cube's own cut (own cube) | 5.6% | 5.2% | 9.5% | 2.3% | 7.3% | 8.2% |
+| The other face of a two-cell wall (across) | 1.2% | 6.1% | 3.2% | 3.7% | 0.9% | 0.0% |
+
+The across part is the two-cell wall's, and stays: its cell is the
+turned face's core. Round 14 split the own-cube part on its lays: past
+the cube (a neighbour's part nearer, the shell's end along or over it)
+3.4%, inside the cube (plates and tiles a stud wide in its lowest three
+plates) 2.1%. Round 14's paired rows and round 16's fringe each took
+some; round 36's fringe beside and over did not hold.
+
+#### What is left
+
+- **The two-cell walls' refusals** (2.4 points, 1.2 reachable; 3DBenchy
+  9.2, the fox 5.5, the milk truck 5.6): record a shifted cut's
+  refusals by place for the bench, then take the largest.
+- **The one-cell walls and the sheets** (4.9 points): a builder's way
+  needs a core off the stud lattice (a jumper under a brick studded both
+  sides) or a course of brackets whose base shows on both faces. Neither
+  is a cut of the lay's cubes; it would be its own sub-assembly, laid
+  where a wall is one cell thick for most of its height and judged whole.
+- **The seam in its own cube** (5.6%, over 5% on ten models).
+
 ### Proof
+
+The thirty-seventh round's runs (`snot37`, 2026-12-01), all in
+`bench/results/snot37-2026-12-01` (`FINDINGS.txt`), on round 36's study
+of pre261's lays (`snot36`'s `study/base` and `quick/base_f2`); no lay,
+no code:
+
+- **The walls**: `walls_base.log` (`scripts/walls37.py`, per-face arrays
+  in `walls/base/`), summed in `wallsum_base.txt`
+  (`scripts/wallsum37.py`).
+- **The seam's split**: `seamsplit_base.txt` (`scripts/seamsplit37.py`).
 
 The thirty-sixth round's runs (`snot36`, 2026-12-01), all in
 `bench/results/snot36-2026-12-01` (`FINDINGS.txt`), from locked
