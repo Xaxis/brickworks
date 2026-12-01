@@ -18711,6 +18711,26 @@ msgstr "halte dieses Teil fest"
 msgid "No new parts"
 msgstr "Keine neuen Teile"
 
+# walk4: how far a part reaches below the floor, in plates and bricks, never LDU (appwalk3 F3)
+msgid "it reaches about a plate below the floor; the model stays where it stands"
+msgstr "es reicht etwa eine Platte unter den Boden; das Modell bleibt, wo es steht"
+
+msgid "it reaches about %d plates below the floor; the model stays where it stands"
+msgstr "es reicht etwa %d Platten unter den Boden; das Modell bleibt, wo es steht"
+
+msgid "it reaches about a brick below the floor; the model stays where it stands"
+msgstr "es reicht etwa einen Stein unter den Boden; das Modell bleibt, wo es steht"
+
+msgid "it reaches about %d bricks below the floor; the model stays where it stands"
+msgstr "es reicht etwa %d Steine unter den Boden; das Modell bleibt, wo es steht"
+
+# walk4: a drop that puts nothing down says why (appwalk3 F5)
+msgid "The model is still opening: put it down in a moment"
+msgstr "Das Modell wird noch geöffnet: setz es gleich ab"
+
+msgid "The model changed under it: tap where it goes again"
+msgstr "Das Modell hat sich darunter geändert: tippe noch einmal, wo es hinkommt"
+
 msgid "Search parts…"
 msgstr "Teile durchsuchen…"
 
@@ -18719,3 +18739,15 @@ msgstr "Suchen…"
 
 msgid "Narrow…"
 msgstr "Eingrenzen…"
+
+msgid "nothing there to put it on"
+msgstr "dort ist nichts, worauf es passt"
+
+msgid "put it on the plate or on a brick"
+msgstr "setz ihn auf die Grundplatte oder auf einen Stein"
+
+msgid "the copy is not put down"
+msgstr "die Kopie wird nicht abgelegt"
+
+msgid "put the copy away"
+msgstr "Kopie weggelegt"

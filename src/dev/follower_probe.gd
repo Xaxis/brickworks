@@ -13,9 +13,12 @@
 ## whole, then Full in the header and the timeline: step 5 sat so close one
 ## window filled the view. Here, with a stand-in library (tools/web/serve.py
 ## on --serve-port, 13321 unless named) answering omr-346-2:
-##   A. Simple, the set opened in it as Make your own version opens it, Full,
-##      the timeline, step 5: every corner of the model's box is inside the
-##      view, and the box takes a fair share of it (rough edge 13);
+##   A. Simple, the set opened in it as Make your own version opens it: its
+##      step bar up there, in Simple's place for it, with Back and Next, at
+##      the whole model, the model's room under it (walk4, appwalk3 F7); Full,
+##      the bar back in Full's column and still up, step 5: every corner of
+##      the model's box is inside the view, and the box takes a fair share of
+##      it (rough edge 13);
 ##   B. Build it: on a desk or a tablet the bar is the follower's, 6 controls
 ##      or fewer of the page's steps_ and build_ names (window.brickworks-
 ##      Controls' list); the row draws one cell a step, 11 for 11; at 820 the
@@ -208,14 +211,34 @@ func _simple_then_steps() -> void:
 			% [_world.brick_count(), _store.credit.get("by", "nobody")], opened):
 		return
 	await _frames(90)
+	# walk4 (appwalk3 F7): its steps up in Simple, the bar Full shows, under
+	# Simple's header, at the whole model as Simple shows it, nothing asked.
+	var slot: Control = (_main.get("_simple") as Node).get("steps_slot") as Control
+	var up: bool = await _steps_up()
+	_check("in Simple, the set's step bar is up, in Simple's own place for it (up %s, in Simple %s)"
+		% [up, slot != null and _steps.get_parent() == slot], up and slot != null and _steps.get_parent() == slot)
+	var named: Dictionary = _steps.controls_by_name()
+	_check("...with Back and Next a finger reaches (%s)" % ", ".join(named.keys().filter(
+		func(key: String) -> bool: return key in ["steps_back", "steps_at", "steps_next", "steps_parts", "steps_more"])),
+		named.has("steps_back") and named.has("steps_next") and _steps.is_visible_in_tree())
+	var at_open: Array = _steps.page_state().get("at", [0, 0])
+	_check("...at the whole model, as Simple shows it (step %d of %d)" % [int(at_open[0]), int(at_open[1])],
+		int(at_open[1]) > 1 and int(at_open[0]) == int(at_open[1]))
+	if slot != null and up:
+		var room: Rect2 = (_main.get("_simple") as Node).call("model_room", _main.get_viewport().get_visible_rect())
+		_check("...and the model's room starts under the bar (%d, the bar's foot %d)"
+			% [room.position.y, _steps.get_global_rect().end.y], room.position.y >= _steps.get_global_rect().end.y - 1.0)
 	var simple: Dictionary = _in_view()
 	print("  in Simple: %s" % _view_words(simple))
 	await _pic("A1_simple")
 	_check("Full chosen in the header", bool(_main.call("use_controls", &"full")))
 	await _frames(60)
+	_check("in Full, the bar back in Full's column, still up (%s)" % _steps.is_playing_back(),
+		_steps.get_parent() != slot and _steps.is_playing_back())
 	print("  in Full: %s" % _view_words(_in_view()))
 	await _pic("A2_full")
-	_shell.run("timeline")
+	if not _steps.is_playing_back():
+		_shell.run("timeline")
 	if not _check("the timeline opens on it", await _steps_up()):
 		return
 	_steps.to_start()

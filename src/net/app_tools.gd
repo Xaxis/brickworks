@@ -5639,10 +5639,12 @@ func _open_into(input: Dictionary) -> String:
 			+ "model is as it was.") % [held["name"], "there" if input.has("x") or input.has("z")
 				else "beside the model"]
 	# Put down once the file has been read or fetched: the session's still.
+	# Refused, the Builder's one outcome (Builder.refuse): nothing put, the
+	# hand empty, and why in the answer's words, as the person is told it.
 	var first: int = Builder.by(by, builder.place)
 	if first == 0:
-		builder.cancel_carry()
-		return "Could not put %s down. The model is as it was." % held["name"]
+		var why: String = Builder.refusal_words(str(builder.refusal.get("why", Builder.NO_ROOM)), "")
+		return "Could not put %s down: %s. The model is as it was." % [held["name"], why]
 	var world: BrickWorld = app.get("_world")
 	var path: String = Assemblies.path_of(world.get_brick(first))
 	var box := AABB()

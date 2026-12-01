@@ -207,8 +207,9 @@ func _fingers_tapped(fingers: int) -> void:
 ## (EditVerbs.turn_by, the turn step: 90° unless Settings says otherwise),
 ## one step to undo: Brick Creator 3D's "double-tap a brick to rotate it".
 ## The taps have selected it already (Main's click), and the turn is that
-## selection's, so a part of a sub-assembly turns its sub-assembly, as R
-## does. Where a tap already means something it keeps it, and a double tap
+## selection's. A part of a sub-assembly goes in instead, to edit inside it,
+## as a double-click does on the desktop (walk4). Where a tap already means
+## something it keeps it, and a double tap
 ## is two of them: with a part in hand each puts one down, in Delete each
 ## takes one off, a tool's tap is the tool's (the Rotate tool's second tap
 ## turns it), and with Select's adding on each adds or takes out. In
@@ -239,6 +240,13 @@ func _double_tapped(at: Vector2) -> void:
 		return
 	var brick: int = verbs.brick_at(at)
 	if brick == 0 or builder.is_locked(brick) or not builder.selection.has(brick):
+		return
+	# A sub-assembly, the first tap having selected it whole: in, to edit
+	# its parts, as the desktop's double-click goes in (Studio's), not
+	# turned. Going in took 8 taps through More at 390, the part's actions'
+	# hold timed by frames a loaded page drew late (appwalk3 F6).
+	if shell.can("enter_assembly"):
+		shell.run("enter_assembly")
 		return
 	verbs.turn_by(verbs.turn_step)
 	app.call("_refresh_preview")

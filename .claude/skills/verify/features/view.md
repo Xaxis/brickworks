@@ -223,7 +223,21 @@ picture the assistant is shown.
   came down, and the app not given the first finger (a part carried); a turn
   or a pinch goes further in its first frames. A double tap is two one-finger
   taps within `DOUBLE_TAP_MS` (300) and `DOUBLE_TAP_POINTS` (30): on a part the
-  first tap selected, in Select, it turns it as Turn (R) does, one step. A part
+  first tap selected, in Select, it turns it as Turn (R) does, one step; on a
+  sub-assembly the first tap selected whole it goes in instead (Shell's
+  `enter_assembly`, as the desktop's double-click; walk4, appwalk3 F6). A
+  finger's hold on a phone is also read at its lift from the page's own
+  touch times, that finger's own (`Main.touch_held_ms(index)`: from when
+  the page heard the touch begin to its touchend's time, never longer than
+  the finger was down, kept per touch identifier), so a loaded page that
+  handles the press and the lift in one frame still brings the part's
+  actions (read in `Main._input` before the lift ends the hold, then
+  `_on_phone_hold`) and Simple's sheet of more like it
+  (`SimpleLayer._release`, `open_like`). walk5 (w4rev F1, F5: walk4 read it
+  in `_unhandled_input`, after `_input` had let go of the finger, and one
+  value for the page): `tools/probe.sh walk5_probe -- --headless-ok
+  --case=hold` (`Main.touch_times` stands in for the page) and
+  tests/test_touch_times.py (the page's script under node). A part
   in hand puts one down a tap, adding toggles, Delete takes off, Measure and
   the hose tool take points, Motions and Simulate pick a part, as before;
   nothing under the finger, a locked part or a viewer's page: nothing. The
@@ -2084,6 +2098,21 @@ picture the assistant is shown.
   a third of the screen. Also: Full after Simple frames a model opened in
   Simple whole, where Simple put back the view Full had of the model before
   (`Main._frame_after_simple`; rough edge 13: 346-2's step 5 one wall at 390).
+  A set's version in Simple (someone else's model with its author's steps,
+  `Main._follows_steps`) keeps this bar up there: the phone's five or the
+  follower's line, moved into `SimpleLayer.steps_slot` under the header, at
+  the whole model, Simple's model room starting under it; a part put down
+  goes in the step it shows (`Main._steps_in_simple`, `_place_step`); Full
+  takes the bar back up (`_steps_out_of_simple`); another model or a new one
+  puts it away (walk4, appwalk3 F7: a set fan saw no steps in Simple). Any
+  model in place of another (opened, a recent, a link, a start-up copy, New,
+  a design: `BrickWorld.cleared`) puts the old one's bar away in Full and in
+  Simple (`Main._steps_gone`), so no part goes into its step numbers; Simple
+  puts the new one's up once its credit is known (as its file is read,
+  `ModelBar.opened`, a start-up copy's `_credit_copy`); a part put while its
+  steps are worked out has them worked out again (`_steps_put_off`) (walk5,
+  w4rev F3, F4, F6: `tools/probe.sh walk5_probe -- --headless-ok
+  --case=over,early,startcopy`).
   Probe: `PROBE_SIZE=1280x800 tools/probe.sh follower_probe`, and 820x1180,
   390x844 (a stand-in library on --serve-port, 13321 unless named).
 - `find a step by what it places` (stepsearch, APP_UX9 #13): the timeline's
