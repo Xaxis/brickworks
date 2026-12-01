@@ -5474,12 +5474,15 @@ photoreal16's fixed solo judge, two pools at new judge seeds (5501, 5502), 3 tri
   first came out of heavy after 1 hour 40 minutes. At that load a four-hour round has room for
   one judged arm. Its strength has to be chosen from the look before the import, not after it.
 
-## 5bf. The studs' letters as rounded ridges (photoreal56, NO-GO)
+## 5bf. The studs' letters as rounded ridges (photoreal56, merged on the lead's call)
 
-**Not merged (NO-GO).** The bar asked for wood 6660 above round 53's A/A. It came out at
-+0.079, inside round 53's ±0.140. But the tell it was built for nearly went: on wood 6660 the
-judge said the letters decided a render verdict 3 times in 96, against 52 and 59 for round 53.
-No shot fell. The code is kept on branch `photoreal56-v2` (`01cf985cc`, on pre261 `1e8358115`).
+**Merged, though the bar was not met.** The bar asked for wood 6660 above round 53's A/A. It came
+out at +0.079, inside round 53's ±0.140. But it was over round 53 at all 8 draws, and its
+interval over draws (+0.037..+0.133) clears zero. The tell it was built for nearly went: on wood
+6660 the judge said the letters decided a render verdict 3 times in 96, against 52 and 59 for
+round 53. No shot fell, the window look is the same to the byte, and Best takes as long. The
+lead merged it on that (12-01): a removed tell with nothing lost is the ground the next round
+stands on. The unit's own words below say NO-GO, as it reported.
 Results, sheets and scripts are in `bench/results/photoreal56-2026-12-01/`.
 
 **What the photograph's letters are, at the judge's pixels.** Each picture was resized to 1024
