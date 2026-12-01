@@ -770,6 +770,14 @@ func _row(lot: Inventory.Lot) -> Button:
 	shade.modulate = Color(1, 1, 1, 0.6)
 	shade.clip_text = true
 	row.add_child(shade)
+	# On a phone or a tablet the row is a fingertip tall, two lines of its
+	# words: the name and the colour wrap there rather than lose their ends.
+	# Cut, "Hinge Plate 1 x 4 with Car Roo" and "Trans Very Light Bl" were
+	# all a phone showed of them (sizes_probe, every size).
+	if Phone.on():
+		for words: Label in [name, shade]:
+			words.clip_text = false
+			words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	# Where it is kept (partplaces), as the person named it: a column of
 	# its own while they keep any places, empty for a part kept nowhere, so

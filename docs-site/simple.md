@@ -19,7 +19,7 @@ nav: Simple mode
 description: Build with big bricks and your fingers: a tray of common parts and colours with every other part and colour one More away, drag to build, tap to select, hold a part for more like it, and Full one tap away.
 ---
 
-Simple is Brickworks with fewer, bigger controls: a tray of common parts along the foot, one finger to build and two to look round. It is the same studio and the same model, so you can start in Simple and finish in Full, or the other way round.
+Simple is Brickworks with fewer, bigger controls: a tray of common parts along the foot, one finger to build and two to look round. On a phone held on its side the tray is a column down the right edge instead, so the model keeps the rest of the screen. It is the same studio and the same model, so you can start in Simple and finish in Full, or the other way round.
 
 ![Brickworks on a phone in Simple: Simple pressed beside Full in the header, Save and Share dimmed at the top left over an empty 16 by 16 green plate, and the tray along the foot: twelve colours and More in two rows, the tabs Bricks, Plates, Slopes, Tiles and Specials, six bricks and More, and Undo and Redo above it.](/docs/img/simple-phone.webp "Simple on a phone: a new model starts on a plate that fills the view.")
 

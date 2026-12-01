@@ -280,13 +280,20 @@ try {
     // 3. The parts sheet, and its handle.
     await press("phone_parts");
     let phone = await sheetNow();
-    // Half a phone on its side is too little for a sheet (PhoneShell.HALF_LEAST).
+    // On its side a phone's parts are a panel beside the model, the rest of
+    // the model shown (PhoneShell.side, phonesizes): coming up from the
+    // foot they were the whole screen, half being their head alone.
     const halves = height * 0.5 >= 300;
-    check(`Parts: a sheet ${halves ? "half the screen" : "the whole screen, on its side,"} high (${phone.sheet} ${phone.sheet_state})`,
-      phone.sheet === "Parts" && phone.sheet_state === (halves ? "half" : "full"));
+    const sideways = width > height;
+    check(`Parts: ${sideways ? "a panel beside the model, on its side," : "a sheet half the screen high"} (${phone.sheet} ${phone.sheet_state})`,
+      phone.sheet === "Parts" && phone.sheet_state === (sideways ? "side" : "half"));
     const view = (await controls()).view;
     const handle = await where("phone_sheet_parts");
-    if (!halves) await audit("parts_full");
+    if (sideways && handle) {
+      check(`and the model beside it, past its edge (panel's right ${handle.x + handle.w / 2} of ${width})`,
+        handle.x + handle.w / 2 < width * 0.6);
+    }
+    if (!halves) await audit(sideways ? "parts_side" : "parts_full");
     if (handle && halves) {
       check(`the model shows above it (sheet's top at ${handle.y - handle.h / 2} of ${height})`,
         handle.y - handle.h / 2 > height * 0.4);
