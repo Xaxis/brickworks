@@ -916,6 +916,18 @@ The table of before and after is in the unit's FINDINGS.txt
    within a second (pfrev2). With no `crypto.subtle` (a page not served
    over https), nothing is ever said stored: it fails safe.
 
+   And a write the app took back before it landed is not waited on for
+   ever (pfrev3 F1, phonefeel4): a model deleted and its Undo pressed within
+   a second, or saved and renamed within one, left a write that would never
+   land, and the screen said for the rest of the page's life that a reload
+   would lose work the store held byte for byte. The page now asks the
+   engine's own file system what the tab holds (`window.brickworksHolds`,
+   put there by the app from the engine's scope): no file there, or the
+   store's very bytes, and there is nothing to wait for. It is never
+   inferred from the engine deleting the stored copy: a write made after
+   the engine read its list of files is on its way, and that sync deletes
+   the stored copy all the same.
+
    The strip "Brickworks has been updated" had the same flaw: its Reload
    went ahead after 2 minutes with the model still not stored. It now says
    so and asks again (**Reload anyway**), and its words follow the storage

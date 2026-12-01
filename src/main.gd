@@ -7470,6 +7470,9 @@ func _build_ui() -> void:
 		# One write of the browser's storage after another, never one
 		# dropped (_store_in_browser).
 		JavaScriptBridge.eval(_SYNCS_IN_TURN, false)
+		# The page asks this tab's files whether a write it waits on is still
+		# this tab's to store (_PAGE_READS_FILES).
+		JavaScriptBridge.eval(_PAGE_READS_FILES, false)
 		# The page's way to have the working model written at once: before
 		# the loading screen opens the studio again after the browser took
 		# its drawing back (src/boot/shell.html, webglcontextlost).
@@ -12163,6 +12166,32 @@ const _SYNCS_IN_TURN := """(function () {
 		return last;
 	};
 	GodotFS.brickworksInTurn = true;
+	return true;
+})()"""
+
+
+## What this tab's user:// holds at a path, for the page (src/boot/shell.html,
+## the storage watch): a write it was told of is waited on until the browser
+## stores its bytes, and one the app removed or renamed first (a delete then
+## Undo, a Save then a rename, within a second) never lands, so the page said
+## "not stored" for the rest of its life (pfrev3 F1). Only the engine's own
+## file system knows, so it is asked, from the engine's scope, once.
+## window.brickworksHolds(path, size): null where no file is there; the
+## file's bytes where it is [code]size[/code] long; true where it is
+## another length.
+const _PAGE_READS_FILES := """(function () {
+	if (typeof FS === 'undefined' || typeof GodotFS === 'undefined') return false;
+	window.brickworksHolds = function (path, size) {
+		let stat;
+		try {
+			stat = FS.stat(String(path));
+		} catch (e) {
+			if (e && e.errno === GodotFS.ENOENT) return null;
+			throw e;
+		}
+		if (!FS.isFile(stat.mode)) throw new Error('not a file: ' + path);
+		return stat.size === size ? FS.readFile(String(path)) : true;
+	};
 	return true;
 })()"""
 

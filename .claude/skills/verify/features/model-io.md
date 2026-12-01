@@ -1256,7 +1256,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   (`_tell_page_wrote`), the shell polls IndexedDB until that path holds those
   very bytes, hashed there (`brickworksWrote`, `brickworksStored`,
   `brickworksUnstored`; by length and time an older copy of the same length
-  was taken for the write, pfrev2), the bar says
+  was taken for the write, pfrev2), or until this tab no longer holds the
+  file or holds the store's own bytes (`brickworksHolds`, the engine's file
+  system asked; phonefeel4), the bar says
   "saving … in this browser" until then and "saved" after, and closing the tab
   with a write on its way asks first (`beforeunload`). The flow checks the page
   sees the save land and that closing mid-save asks.

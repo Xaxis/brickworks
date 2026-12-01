@@ -5111,7 +5111,16 @@ plan with Claude as the client.
   IndexedDB's copy hashes the same as the SHA-256 the app told with it
   (`brickworksWrote(path, size, sha)`, `ModelStore._tell_page_wrote`); a
   copy of the same length is not it, and with no `crypto.subtle` nothing is
-  said stored. `window.brickworksDrawingLost` is when,
+  said stored. And what the tab holds now decides as much (phonefeel4,
+  pfrev3 F1): the app puts `window.brickworksHolds(path, size)` on the page
+  from the engine's scope (`main._PAGE_READS_FILES`: `FS.stat`, then
+  `FS.readFile`), and a write whose file the app removed or renamed before
+  it landed (a delete then Undo, a Save then a rename) is no longer waited
+  on, nor one whose file holds the store's very bytes; never decided from
+  the engine's delete, since a write told after its sync read the list is
+  on its way. Another tab's save copied in is this tab's stored copy, and
+  a tab whose own write has committed copies it in (pull skips a path only
+  while its write is still `writing`). `window.brickworksDrawingLost` is when,
   `window.brickworksDrawingSaid` the English of what it says. de/es say kept
   as the app does (aufbewahrt, se conserva), never Save's words. Proven
   without a browser by `tools/web/pfrev2_watch_check.mjs` (5 writes, none
@@ -5119,7 +5128,12 @@ plan with Claude as the client.
   (10 cases: no reload of its own, "kept" never said while the store holds
   an older copy, the words at the end true), both on the shell as written
   over fake-indexeddb (`FAKE_INDEXEDDB=…/fake-indexeddb/auto/index.mjs node
-  tools/web/pfrev2_watch_check.mjs src/boot/shell.html`); in a browser by
+  tools/web/pfrev2_watch_check.mjs src/boot/shell.html`), and
+  `tools/web/phonefeel4_store_check.mjs` (pfrev3's store check with the
+  app's reader played; 7 cases: a delete then Undo and a Save then a rename
+  said stored once every byte is, two tabs saving one model a moment apart
+  both heard, a write told after the engine's list never said stored;
+  `NO_APP_READER=1` plays a build without the reader); in a browser by
   `tools/web/pfrev2_flow.mjs --steps=same,slow` and `pfrev_flow.mjs
   --steps=lost,loop`. The page put out of view writes the working model and copies
   user:// to IndexedDB in the visibilitychange event itself

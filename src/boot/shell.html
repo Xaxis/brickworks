@@ -1828,6 +1828,16 @@ brickworksEngine.ready.then(function (chosen) {
 	// said "saved", and lost by a reload. Where the page has no
 	// crypto.subtle (served over plain http from another machine) nothing
 	// is said stored: asked before closing, never told saved wrongly.
+	//
+	// And what this tab holds now decides as much (pfrev3, 2026-11-30): a
+	// file the app removed or renamed before its write landed (a delete
+	// then Undo, a Save then a rename, within a second) is no longer this
+	// tab's to store, and a file whose bytes the store holds is stored,
+	// however they got there. Asked of the engine's own file system
+	// (window.brickworksHolds, which the app puts there: src/main.gd), never
+	// guessed from what the engine wrote or deleted: a write told after the
+	// engine read its list of files is on its way, and its sync deletes the
+	// stored copy all the same. Without the engine's answer the entry stays.
 	const unstored = new Map(); // path -> { size, sha } of the newest write told
 	let watching = false;
 	function stamp(value) {
@@ -1839,10 +1849,24 @@ brickworksEngine.ready.then(function (chosen) {
 			return Array.from(new Uint8Array(digest), function (b) { return b.toString(16).padStart(2, "0"); }).join("");
 		}, function () { return ""; });
 	}
+	function bytesOf(view) {
+		return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+	}
+	// Whether this tab, now, has nothing at [path] the store lacks: no file
+	// there, or the very bytes of [kept] (the store's copy, or null).
+	function nothingToStore(path, kept) {
+		if (typeof window.brickworksHolds !== "function") return false;
+		let held;
+		try { held = window.brickworksHolds(path, kept ? kept.length : -1); } catch (e) { return false; }
+		if (held === null) return true;
+		return Boolean(kept && held && ArrayBuffer.isView(held) && same(bytesOf(held), bytesOf(kept)));
+	}
 	function watch() {
 		watching = true;
 		const opened = indexedDB.open("/userfs");
-		opened.onerror = function () { watching = false; };
+		// Tried again: stopped here, a write told before was not looked at
+		// until another was told, however its file had changed since.
+		opened.onerror = function () { setTimeout(watch, 1000); };
 		opened.onsuccess = function () {
 			const db = opened.result;
 			if (!db.objectStoreNames.contains("FILE_DATA")) {
@@ -1857,18 +1881,21 @@ brickworksEngine.ready.then(function (chosen) {
 				const read = files.get(path);
 				read.onsuccess = function () {
 					const entry = read.result;
-					// Hashed only where the length already agrees.
-					if (entry && entry.contents && entry.contents.length === wrote.size) found.push([path, wrote, entry.contents]);
+					found.push([path, wrote, entry && entry.contents ? entry.contents : null]);
 				};
 			});
 			tx.oncomplete = function () {
 				db.close();
 				Promise.all(found.map(function (one) {
-					return sha256(one[2]).then(function (sha) {
+					const path = one[0], wrote = one[1], kept = one[2];
+					// Hashed only where the length already agrees.
+					const hashed = kept && kept.length === wrote.size ? sha256(kept) : Promise.resolve("");
+					return hashed.then(function (sha) {
 						// A newer write told while this one was read waits
 						// for its own bytes.
-						if (sha && sha === one[1].sha && unstored.get(one[0]) === one[1]) unstored.delete(one[0]);
-					});
+						if (unstored.get(path) !== wrote) return;
+						if ((sha && sha === wrote.sha) || nothingToStore(path, kept)) unstored.delete(path);
+					}).catch(function () {});
 				})).then(function () {
 					if (unstored.size) setTimeout(watch, 1000);
 					else watching = false;
@@ -2146,10 +2173,15 @@ brickworksEngine.ready.then(function (chosen) {
 				for (const change of batch) {
 					const entry = stored.get(change.path);
 					// This tab's own write of it is on its way, and lands after:
-					// one of the app's told writes for as long as its bytes are
-					// not stored (however slow the storage), another for 2 min.
+					// one of the app's told writes until its own put has
+					// committed (however slow the storage), another for 2 min.
+					// Once it has, another tab's save over it is copied in and
+					// the app told, as before phonefeel3 (pfrev3 F2): skipped
+					// while merely not yet seen stored, this tab never heard of
+					// it and its next Save wrote over it unasked. The copy is
+					// what the store holds, so it is this tab's stored copy.
 					const mine = writing.get(change.path);
-					if (unstored.has(change.path) || (mine && Date.now() - mine < 120000)) continue;
+					if ((unstored.has(change.path) && writing.has(change.path)) || (mine && Date.now() - mine < 120000)) continue;
 					if (entry && entry.contents) {
 						const bytes = entry.contents.slice();
 						// The engine's file system keeps the buffer it is
@@ -2158,6 +2190,7 @@ brickworksEngine.ready.then(function (chosen) {
 						// otherwise change [bytes] too, and the put above
 						// would take the tab's edit for the pulled copy.
 						engine.copyToFS(change.path, bytes.slice().buffer);
+						unstored.delete(change.path);
 						pulled.set(change.path, bytes);
 						seen.set(change.path, stamp(entry.timestamp));
 						changes.push({ path: change.path, gone: false });
