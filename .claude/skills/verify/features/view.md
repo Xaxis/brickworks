@@ -3313,7 +3313,12 @@ picture the assistant is shown.
   turned so the key stands `STAGE_KEY_TURN` (-120 degrees) round from the
   camera, behind the model on its left, and 10 degrees across
   (`STAGE_KEY_SIZE`), so the one shadow falls into the picture sharp at
-  the model; elsewhere the rig's turn and `SOFT_KEY_SIZE`. Check:
+  the model, a quarter as bright as elsewhere (`KEYED_TABLE_KEY_SHARE`
+  0.5 against `STAGE_KEY_SHARE` 2; photoreal58, docs/RENDERING.md 5bh) so
+  the room fills the white faces the camera sees, as a photographer's
+  reflector does (photoreal58's `white58_w1.txt`: white's middle band
+  Oklab L against the photograph's); elsewhere the rig's turn and
+  `SOFT_KEY_SIZE`. Check:
   `tools/probe.sh source_probe` (the key's turn on each table) and
   photoreal44's stage pools; the surface lit rather than a
   shadow catcher (white keeps the catcher), its grain a Poly Haven tile

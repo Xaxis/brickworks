@@ -134,6 +134,17 @@ const STAGE_KEY_FAR := 4.0
 const STAGE_KEY_SIZE := 0.35
 const SOFT_KEY_SIZE := 1.0
 const STAGE_KEY_SHARE := 2.0
+## A table keyed from behind (_keyed_table) has a quarter of that key against
+## the room (photoreal58, docs/RENDERING.md 5bh): the exposure is the floor
+## card's, lit by the key, while the faces the camera sees are lit by the
+## room and the table, so at STAGE_KEY_SHARE a white part's front read L
+## 0.45-0.53 (Oklab) where the photographs' white reads 0.82-0.95, khaki
+## beside them. Its colour cast was a tenth of that (0.004-0.031); turning
+## off the white balance, the table's bounce or the room's colour moved the
+## lightness by 0.005 or less. A photograph of a set on a table lit from
+## behind (6657's) shows its white faces within half a stop of each other:
+## the room fills the front as a photographer's reflector does.
+const KEYED_TABLE_KEY_SHARE := 0.5
 ## How a staged key's light falls off its axis: the power of the cosine
 ## (a softbox's face sends most of its light straight ahead).
 const STAGE_KEY_BEAM := 2.0
@@ -3682,7 +3693,8 @@ func _stage_key(settings: RenderSettings) -> Array:
 	var size: float = _own(settings.key_size,
 		STAGE_KEY_SIZE if _keyed_table(settings, _backdrop.visible) else SOFT_KEY_SIZE) * radius
 	var tint: Color = _paper_tint(settings) if _tented(settings) else Color(1, 1, 1)
-	var light: Color = tint * TENT_KEY * _own(settings.key_share, STAGE_KEY_SHARE)
+	var light: Color = tint * TENT_KEY * _own(settings.key_share,
+		KEYED_TABLE_KEY_SHARE if _keyed_table(settings, _backdrop.visible) else STAGE_KEY_SHARE)
 	# Beside a large source (photoreal14), as much of the key as it keeps.
 	if _source_level(settings) > 0.0:
 		light *= clampf(_own(settings.source_key, SOURCE_KEY), 0.0, 1.0)
