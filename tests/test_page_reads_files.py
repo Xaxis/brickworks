@@ -1,5 +1,5 @@
 """src/main.gd's _PAGE_READS_FILES: the reader of the tab's own files the app
-puts on the page from the engine's scope (window.brickworksHolds), which the
+puts on the page from the engine's scope (window.brickworksFileHeld), which the
 page's storage watch asks whether a write it waits on is still the tab's to
 store (src/boot/shell.html; pfrev3 F1, phonefeel4).
 
@@ -57,15 +57,15 @@ var FS = {
 RUN = """
 const out = {};
 out.installed = installed;
-out.none = window.brickworksHolds('/userfs/none.ldr', 3);
+out.none = window.brickworksFileHeld('/userfs/none.ldr', 3);
 calls.length = 0;
-out.other_length = window.brickworksHolds('/userfs/a.ldr', 5);
+out.other_length = window.brickworksFileHeld('/userfs/a.ldr', 5);
 out.other_length_read = calls.includes('read');
-const held = window.brickworksHolds('/userfs/a.ldr', 3);
+const held = window.brickworksFileHeld('/userfs/a.ldr', 3);
 out.same_length = Array.from(held);
 out.is_bytes = held instanceof Uint8Array;
 for (const [name, path] of [['dir', '/userfs/dir'], ['other_error', '/userfs/locked']]) {
-  try { window.brickworksHolds(path, 3); out[name] = 'answered'; } catch (e) { out[name] = 'threw'; }
+  try { window.brickworksFileHeld(path, 3); out[name] = 'answered'; } catch (e) { out[name] = 'threw'; }
 }
 console.log(JSON.stringify(out));
 """
@@ -97,7 +97,7 @@ def test_the_reader_answers_as_the_page_reads_it():
 
 def test_without_the_engines_file_system_it_puts_nothing_there():
     got = run("var window = {}; var installed = " + reader() + ";"
-              "console.log(JSON.stringify({installed, put: 'brickworksHolds' in window}));")
+              "console.log(JSON.stringify({installed, put: 'brickworksFileHeld' in window}));")
     assert got == {"installed": False, "put": False}
 
 

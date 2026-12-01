@@ -5110,9 +5110,11 @@ plan with Claude as the client.
   storage both ways while the screen is up. A write is stored only once
   IndexedDB's copy hashes the same as the SHA-256 the app told with it
   (`brickworksWrote(path, size, sha)`, `ModelStore._tell_page_wrote`); a
-  copy of the same length is not it, and with no `crypto.subtle` nothing is
-  said stored. And what the tab holds now decides as much (phonefeel4,
-  pfrev3 F1): the app puts `window.brickworksHolds(path, size)` on the page
+  copy of the same length is not it. With no `crypto.subtle` (no hash) a
+  write is said stored only once the store's copy is byte for byte the
+  tab's own file, as the engine holds it (below); never by its length. And
+  what the tab holds now decides as much (phonefeel4,
+  pfrev3 F1): the app puts `window.brickworksFileHeld(path, size)` on the page
   from the engine's scope (`main._PAGE_READS_FILES`: `FS.stat`, then
   `FS.readFile`), and a write whose file the app removed or renamed before
   it landed (a delete then Undo, a Save then a rename) is no longer waited
@@ -5120,7 +5122,10 @@ plan with Claude as the client.
   the engine's delete, since a write told after its sync read the list is
   on its way. Another tab's save copied in is this tab's stored copy, and
   a tab whose own write has committed copies it in (pull skips a path only
-  while its write is still `writing`). `window.brickworksDrawingLost` is when,
+  while its write is still `writing`, or where this tab holds its edit back
+  because a newer build is live: that edit is in no storage, so it stays,
+  closing still asks, and the app is told of the other save; pfrev4 F2).
+  `window.brickworksDrawingLost` is when,
   `window.brickworksDrawingSaid` the English of what it says. de/es say kept
   as the app does (aufbewahrt, se conserva), never Save's words. Proven
   without a browser by `tools/web/pfrev2_watch_check.mjs` (5 writes, none
@@ -7175,7 +7180,9 @@ plan with Claude as the client.
   above the model (control `update_reload`), and the page holds back every
   write and delete outside the tab's own `user://sessions/<id>/`
   (`holdBack`, listed by `window.brickworksHeld()`); a file changed before
-  the newer build was seen is still stored. The app refuses a save to the
+  the newer build was seen is still stored. A write held back stays waited
+  on (closing asks), and another tab's save of that path is never copied
+  over it (pull), though the app is told of it. The app refuses a save to the
   shared models with `NewerBuild.REFUSAL` (`ModelStore._write`) rather than
   saying "saved" for a file never stored, and Claude is told once over the
   connector (`CommandSocket.NEWER_WORDS`). Reload writes the working model at

@@ -914,14 +914,16 @@ The table of before and after is in the unit's FINDINGS.txt
    same length, or a brick moved one stud, read as stored while the store
    held the older copy, and the page's reload of its own lost the edit
    within a second (pfrev2). With no `crypto.subtle` (a page not served
-   over https), nothing is ever said stored: it fails safe.
+   over https) the page cannot hash, and a write is said stored only once
+   the store's copy is byte for byte what the tab's own file holds (the
+   engine asked, below): never by its length, so it still fails safe.
 
    And a write the app took back before it landed is not waited on for
    ever (pfrev3 F1, phonefeel4): a model deleted and its Undo pressed within
    a second, or saved and renamed within one, left a write that would never
    land, and the screen said for the rest of the page's life that a reload
    would lose work the store held byte for byte. The page now asks the
-   engine's own file system what the tab holds (`window.brickworksHolds`,
+   engine's own file system what the tab holds (`window.brickworksFileHeld`,
    put there by the app from the engine's scope): no file there, or the
    store's very bytes, and there is nothing to wait for. It is never
    inferred from the engine deleting the stored copy: a write made after

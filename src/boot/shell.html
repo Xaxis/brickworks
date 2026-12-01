@@ -1826,15 +1826,16 @@ brickworksEngine.ready.then(function (chosen) {
 	// length written a moment before (a brick moved one stud, a colour
 	// changed, a rename of the same length) was taken for the new write,
 	// said "saved", and lost by a reload. Where the page has no
-	// crypto.subtle (served over plain http from another machine) nothing
-	// is said stored: asked before closing, never told saved wrongly.
+	// crypto.subtle (served over plain http from another machine) it cannot
+	// hash, and a write is said stored only once the store's copy is byte
+	// for byte the tab's own file (below): never by its length.
 	//
 	// And what this tab holds now decides as much (pfrev3, 2026-11-30): a
 	// file the app removed or renamed before its write landed (a delete
 	// then Undo, a Save then a rename, within a second) is no longer this
 	// tab's to store, and a file whose bytes the store holds is stored,
 	// however they got there. Asked of the engine's own file system
-	// (window.brickworksHolds, which the app puts there: src/main.gd), never
+	// (window.brickworksFileHeld, which the app puts there: src/main.gd), never
 	// guessed from what the engine wrote or deleted: a write told after the
 	// engine read its list of files is on its way, and its sync deletes the
 	// stored copy all the same. Without the engine's answer the entry stays.
@@ -1855,9 +1856,9 @@ brickworksEngine.ready.then(function (chosen) {
 	// Whether this tab, now, has nothing at [path] the store lacks: no file
 	// there, or the very bytes of [kept] (the store's copy, or null).
 	function nothingToStore(path, kept) {
-		if (typeof window.brickworksHolds !== "function") return false;
+		if (typeof window.brickworksFileHeld !== "function") return false;
 		let held;
-		try { held = window.brickworksHolds(path, kept ? kept.length : -1); } catch (e) { return false; }
+		try { held = window.brickworksFileHeld(path, kept ? kept.length : -1); } catch (e) { return false; }
 		if (held === null) return true;
 		return Boolean(kept && held && ArrayBuffer.isView(held) && same(bytesOf(held), bytesOf(kept)));
 	}
@@ -2180,6 +2181,18 @@ brickworksEngine.ready.then(function (chosen) {
 					// while merely not yet seen stored, this tab never heard of
 					// it and its next Save wrote over it unasked. The copy is
 					// what the store holds, so it is this tab's stored copy.
+					//
+					// Except over an edit this tab holds back (a newer build
+					// is live, holdBack): that edit is in no storage, and the
+					// engine's file is its only copy. Copied over, the tab
+					// lost it and closing stopped asking (pfrev4 F2). It stays
+					// as this tab has it, and in unstored; the app is still
+					// told, and a delete is told as a change, since the app
+					// removes a file told gone.
+					if (heldBack.has(change.path)) {
+						changes.push({ path: change.path, gone: false });
+						continue;
+					}
 					const mine = writing.get(change.path);
 					if ((unstored.has(change.path) && writing.has(change.path)) || (mine && Date.now() - mine < 120000)) continue;
 					if (entry && entry.contents) {
@@ -2291,7 +2304,9 @@ brickworksEngine.ready.then(function (chosen) {
 		if (value && stamp(value.timestamp) < frozenAt) return false;
 		heldBack.add(key);
 		// Not stored, so not said to be: a write held back is in no storage
-		// at all, and a reload loses it (it stays in unstored).
+		// at all, and a reload loses it. It stays in unstored while the tab's
+		// file is not the store's very bytes, so closing the tab asks, and
+		// pull never copies another tab's save over it.
 		writing.delete(key);
 		return true;
 	}

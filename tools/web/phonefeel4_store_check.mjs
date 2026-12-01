@@ -2,12 +2,18 @@
 // (branch pfrev3, 91a196a6a, tools/web/pfrev3_store_check.mjs) with the
 // app's half that phonefeel4 adds played too: the app puts a reader of its
 // own files on the page (src/main.gd, _PAGE_READS_FILES:
-// window.brickworksHolds), and the page asks it whether a write it waits on
+// window.brickworksFileHeld), and the page asks it whether a write it waits on
 // is still the tab's to store. NO_APP_READER=1 plays an app without it (a
 // build before phonefeel4). Two cases more: a write told after the engine
 // read its list of files, whose sync deletes the stored copy, is not said
 // stored (told_after_the_list); and a file put back to the bytes the store
 // holds is (back_to_stored_bytes).
+//
+// phonefeel5 (pfrev4 F2): a Save this tab holds back because a newer build
+// is live is never replaced by another tab's save of it, nor removed by
+// another tab's delete, and closing still asks (held_back_then_saved_elsewhere,
+// held_back_then_deleted_elsewhere). APP_READER_NAME plays the reader under
+// another page name (brickworksHolds for 9d26242ee's shell).
 //
 // pfrev3's words follow.
 //
@@ -127,7 +133,7 @@ class Tab {
     // scope as src/main.gd's _PAGE_READS_FILES puts it: FS.stat (no file:
     // null), then FS.readFile where the length is the one asked about.
     if (process.env.NO_APP_READER !== "1") {
-      this.win.brickworksHolds = (path, size) => {
+      this.win[process.env.APP_READER_NAME || "brickworksFileHeld"] = (path, size) => {
         const f = tab.files.get(String(path));
         if (!f) return null;
         return f.bytes.length === size ? f.bytes.slice() : true;
@@ -449,6 +455,57 @@ const cases = {
     const every = await a.allStored();
     report("a file holding the very bytes the store holds is said stored",
       !(every && !said), { says_stored: said, store_holds_every_file: every, unstored: a.unstored() });
+  },
+  // pfrev4 F2: a newer build is live, so this tab's Save is held back (in no
+  // storage at all), and another tab saves the same model.
+  async held_back_then_saved_elsewhere() {
+    await seed([[SAVE("Ship"), model("Ship", 20)]]);
+    const a = new Tab("jjjj");
+    const b = new Tab("kkkk");
+    await a.populate();
+    await b.populate();
+    a.api.freeze();
+    a.write(SAVE("Ship"), model("Ship", 20, 1));
+    await wait(16);
+    await a.sync();
+    const held = a.api.held.has(SAVE("Ship"));
+    b.write(SAVE("Ship"), model("Ship", 40));
+    await wait(16);
+    await b.sync();
+    await wait(1500);
+    const told = JSON.parse(a.win.brickworksTakeChanges()).filter((c) => c.path === SAVE("Ship"));
+    const kept = a.text(SAVE("Ship")) === model("Ship", 20, 1);
+    report("a held-back Save is not replaced by another tab's save of it, closing still asks, and the app is told",
+      held && kept && a.unstored() > 0 && told.length === 1 && !told[0].gone,
+      { held_back: held, a_engine_holds: kept ? "its own edit" : a.text(SAVE("Ship")) === model("Ship", 40) ? "B's save" : "something else",
+        beforeunload_asks: a.unstored() > 0, a_app_told: told });
+  },
+  // Its sibling: the other tab deletes the model instead. The app removes a
+  // file the page says is gone (main._watch_other_tabs), which took the
+  // held-back edit with it, and with no file there nothing was waited on.
+  async held_back_then_deleted_elsewhere() {
+    await seed([[SAVE("Mill"), model("Mill", 20)]]);
+    const a = new Tab("llll");
+    const b = new Tab("mmmm");
+    await a.populate();
+    await b.populate();
+    a.api.freeze();
+    a.write(SAVE("Mill"), model("Mill", 20, 1));
+    await wait(16);
+    await a.sync();
+    b.remove(SAVE("Mill"));
+    await wait(16);
+    await b.sync();
+    await wait(1500);
+    const storeHas = (await storeNow()).has(SAVE("Mill"));
+    const told = JSON.parse(a.win.brickworksTakeChanges()).filter((c) => c.path === SAVE("Mill"));
+    // The app, as main._watch_other_tabs does: a file told gone is removed.
+    for (const c of told) if (c.gone) a.remove(c.path);
+    await wait(1500);
+    const kept = a.text(SAVE("Mill")) === model("Mill", 20, 1);
+    report("a held-back Save is not removed by another tab's delete of it, and closing still asks",
+      !storeHas && kept && a.unstored() > 0 && told.length === 1,
+      { b_deleted_it_from_the_store: !storeHas, a_engine_holds: kept ? "its own edit" : "nothing", beforeunload_asks: a.unstored() > 0, a_app_told: told });
   },
 };
 

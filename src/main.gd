@@ -12176,12 +12176,12 @@ const _SYNCS_IN_TURN := """(function () {
 ## Undo, a Save then a rename, within a second) never lands, so the page said
 ## "not stored" for the rest of its life (pfrev3 F1). Only the engine's own
 ## file system knows, so it is asked, from the engine's scope, once.
-## window.brickworksHolds(path, size): null where no file is there; the
+## window.brickworksFileHeld(path, size): null where no file is there; the
 ## file's bytes where it is [code]size[/code] long; true where it is
 ## another length.
 const _PAGE_READS_FILES := """(function () {
 	if (typeof FS === 'undefined' || typeof GodotFS === 'undefined') return false;
-	window.brickworksHolds = function (path, size) {
+	window.brickworksFileHeld = function (path, size) {
 		let stat;
 		try {
 			stat = FS.stat(String(path));
