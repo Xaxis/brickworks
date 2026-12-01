@@ -40,13 +40,18 @@ try {
   const [first, second] = [await connect(), await connect()];
   await q("begin", [], first);
   await q("begin", [], second);
-  // The first takes the pool's lock and holds it; the second waits on it.
-  const one1 = decide(bo, "approve", first);
-  await new Promise((done) => setTimeout(done, 150));
-  const one2 = decide(cy, "approve", second);
-  await new Promise((done) => setTimeout(done, 150));
-  out.second_waits = (await q("select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock'"))[0].n;
-  const a1 = await one1;
+  // The first takes the pool's lock and holds it, its transaction open; the
+  // second waits on it. Each step by what the database says, not by the
+  // clock: 150 ms sleeps between them read no waiter on a busy box
+  // (simplemore2, 11-29). The second's answer before any wait is seen is the
+  // lock missing, and is said as no waiter.
+  const a1 = await decide(bo, "approve", first);
+  let answered = false;
+  const one2 = decide(cy, "approve", second).finally(() => { answered = true; });
+  out.second_waits = 0;
+  while (!answered && out.second_waits === 0) {
+    out.second_waits = (await q("select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock'"))[0].n;
+  }
   await q("commit", [], first);
   const a2 = await one2;
   await q("commit", [], second);

@@ -35,6 +35,9 @@ var _weighed_revision: int = -1
 var _counts: Label
 var _bin_dock: SideDock
 var _chat_dock: SideDock
+## Beside the assistant's column, the room a phone on its side keeps for its
+## rail of tools (_phone_bars_room).
+var _rail_room: Control
 ## The right-hand column of the model tree and the properties, which the
 ## assistant shares as a tab beside them (SideDock.share_edge). Null on a
 ## phone or a tablet, whose drawer down the left has them.
@@ -766,12 +769,19 @@ static func sized_factor(across: float, down: float, web: bool, size: float,
 	return factor
 
 
+## Scaled as a browser scales it: on the web, and for a check that lays a
+## window out as a phone's browser does from its first frame (sizes_probe).
+## Scaled as a desktop at first, what is sized once as it is made (the parts
+## bin's zoom) was the desktop's when the check set a browser's scale after.
+static var scaled_as_web: bool = OS.has_feature("web")
+
+
 func _match_screen_density() -> void:
 	var across: float = Room.across()
 	var down: float = Room.down()
 	if across <= 0.0 or down <= 0.0:
 		return
-	var factor: float = sized_factor(across, down, OS.has_feature("web"),
+	var factor: float = sized_factor(across, down, scaled_as_web,
 		ShellPrefs.interface_size(), Phone.on())
 	# A tablet's layout for a finger is in points, and turned it keeps them;
 	# the person's interface size scales it as it scales the phone's.
@@ -984,12 +994,68 @@ func _tell_page() -> void:
 	if moment == _told_moment and not Wake.owed(_told_page_at) and not settling and Wake.on \
 			and now - _told_page_at < TELL_RESTING_MS:
 		return
-	if settling:
+	# Never in a frame that answers the person (_answering: a touch, click or
+	# key heard this frame). Telling the page is 10 to 35 ms of a phone's or
+	# this box's main thread (share_steps' laps: the state 5 to 22, the
+	# controls 1 to 10, the share 3 to 7), and the page shows nothing until
+	# the frame's callback returns, so a tap's outline waited for it: a
+	# selection changes the moment, which was told in the frame it changed.
+	# Told instead in a task of its own straight after the frame is handed
+	# over (_tell_after_frame), before the next frame, so a check reading the
+	# page after the act finds it as it did. And while input comes frame
+	# after frame (a finger carrying a part, the pointer sweeping), told every
+	# TELL_MOVING_MS as a turn is, not every half second: each telling was a
+	# frame the finger's part stood still (phonespeed, 2026-11-30).
+	if _tell_after_due:
+		return
+	if _answering:
+		if moment == _told_moment and now - _told_page_at < TELL_MOVING_MS:
+			return
+		_hear_look_ask()
+		_hear_controls_ask()
+		_tell_after_frame()
+		return
+	_hear_look_ask()
+	_hear_controls_ask()
+	_tell_page_now()
+
+
+## Whether this frame answers an input (Wake.take_heard, each frame): the
+## page is told after it, not in it (_tell_page).
+var _answering: bool = false
+## Whether a telling waits for the task after this frame.
+var _tell_after_due: bool = false
+var _tell_after: JavaScriptObject = null
+
+
+## The page told in a task of its own once this frame's callback has
+## returned, so the frame is handed over first: a timeout of 0 runs after
+## the browser's rendering step that took the frame, and before the next
+## frame's callback.
+func _tell_after_frame() -> void:
+	_tell_after_due = true
+	if _tell_after == null:
+		_tell_after = JavaScriptBridge.create_callback(_told_after_frame)
+		JavaScriptBridge.get_interface("window").set(&"brickworksTellAfter", _tell_after)
+	JavaScriptBridge.eval("setTimeout(function () { window.brickworksTellAfter(); }, 0)", true)
+
+
+func _told_after_frame(_args: Array) -> void:
+	if not _tell_after_due:
+		return
+	_tell_after_due = false
+	if _built and is_inside_tree():
+		_tell_page_now()
+
+
+## Everything the page is told (_tell_page says when).
+func _tell_page_now() -> void:
+	var now: int = Time.get_ticks_msec()
+	var moment: Array = _page_moment()
+	if _places_unsettled and _places_settling < PLACES_SETTLING:
 		_places_settling += 1
 	_told_page_at = now
 	_told_moment = moment
-	_hear_look_ask()
-	_hear_controls_ask()
 	var telling: int = Time.get_ticks_usec()
 	var ratio: Variant = JavaScriptBridge.eval("window.devicePixelRatio", true)
 	var per_css: float = float(ratio) if ratio != null and float(ratio) > 0.0 else 1.0
@@ -1422,7 +1488,10 @@ func use_controls(layer: StringName) -> bool:
 			if child != _bar and child is Control:
 				put_away[child] = (child as Control).visible
 				(child as Control).visible = false
-		_simple_left = {"steps": _timeline_left(), "notices_at": _notices.get_index(), "put_away": put_away}
+		# A set's version keeps its steps up, on the step they are on, its
+		# bar moved over to Simple (_steps_in_simple).
+		var steps_left: Dictionary = {} if _follows_steps() else _timeline_left()
+		_simple_left = {"steps": steps_left, "notices_at": _notices.get_index(), "put_away": put_away}
 		# The strip goes over Simple's model while a note in it shows, now or
 		# once one does (_show_notices); with none it stays put away with the
 		# column. Moving it took 3-8 ms each way, every note in it leaving the
@@ -1439,6 +1508,7 @@ func use_controls(layer: StringName) -> bool:
 		_simple_gen = _world.generation()
 		_simple.call("entered")
 		_simple_over_example()
+		_steps_in_simple()
 	else:
 		_layer = layer
 		var aim_in_simple: String = _view_aim()
@@ -1458,6 +1528,8 @@ func use_controls(layer: StringName) -> bool:
 			_phone.call("set_simple", false)
 		else:
 			_bar.set_simple(false)
+		# A set's version's bar, up or put away, back in Full's column.
+		_steps_out_of_simple()
 		var steps: Dictionary = _simple_left.get("steps", {})
 		_simple_left = {}
 		if not steps.is_empty():
@@ -1529,6 +1601,22 @@ func car_untouched() -> bool:
 	return _sample_untouched and _viewing.is_empty() and _store.as_shipped()
 
 
+## How far a part put down reaches below the floor, [param ldu], in the
+## builder's own measures: plates (8 LDU) under a brick's height, bricks (24)
+## from there, rounded. The line said as it goes down (appwalk3 F3: "it
+## reaches 110 LDU below the floor" said nothing to a first-timer).
+func below_words(ldu: float) -> String:
+	if ldu < 12.0:
+		return tr("it reaches about a plate below the floor; the model stays where it stands")
+	if ldu < 20.0:
+		return tr("it reaches about %d plates below the floor; the model stays where it stands") \
+			% maxi(2, roundi(ldu / 8.0))
+	var bricks: int = roundi(ldu / 24.0)
+	if bricks <= 1:
+		return tr("it reaches about a brick below the floor; the model stays where it stands")
+	return tr("it reaches about %d bricks below the floor; the model stays where it stands") % bricks
+
+
 ## Both properties panels, down the right and under the bin, put away with
 ## the studio while Simple is shown (Inspector.put_away): the selection Simple
 ## sets aside going in and puts back coming out is then no work for them.
@@ -1574,6 +1662,84 @@ func _timeline_left() -> Dictionary:
 	return left
 
 
+## Whether the model open is a set's version: steps its author made, and
+## someone else's (its credit, as StepsBar's follower bar reads it). Simple
+## keeps its step bar up for one (_steps_in_simple).
+func _follows_steps() -> bool:
+	return _store != null and not _store.credit.is_empty() and _world.brick_count() > 0 \
+		and AuthorSteps.any(_world, _store.scenery)
+
+
+## Where the step bar stands in Full, for it to go back to from Simple.
+var _steps_home: Control = null
+var _steps_home_at: int = -1
+
+
+## A set's version in Simple: the step bar Full shows, its five on a phone
+## and its line on a tablet or a desktop, under Simple's header, at the
+## whole model as Simple shows it, with nothing asked and no menu to find.
+## A set fan opened one in Simple and saw no steps: following them took
+## Full, then More, then the timeline (appwalk3 F7). Any other model, or none,
+## its bar put away and back where Full has it.
+func _steps_in_simple() -> void:
+	if _layer != &"simple" or _simple == null or _steps == null:
+		return
+	var slot: Control = _simple.get("steps_slot")
+	if not _follows_steps():
+		if _steps.get_parent() == slot:
+			_steps.stop()
+			_steps_out_of_simple()
+		return
+	if _steps.get_parent() != slot:
+		_steps_home = _steps.get_parent()
+		_steps_home_at = _steps.get_index()
+		_steps.reparent(slot, false)
+	if _steps.is_playing_back() or _steps.is_starting():
+		return
+	var model: int = _world.generation()
+	_steps_put_off = false
+	var began: bool = await _steps.start(_world, _library, _store.scenery)
+	if _world.generation() != model:
+		return
+	if began:
+		_steps.to_end()
+	elif _steps_put_off:
+		# A part put down or taken off while they were worked out cancelled
+		# them (_on_model_changed): worked out again for the model as it is
+		# now. The bar was gone for that model until it was opened again
+		# (w4rev F4).
+		_steps_in_simple.call_deferred()
+
+
+## Whether an edit cancelled the steps being worked out (_on_model_changed),
+## for Simple's bar to work them out again (_steps_in_simple).
+var _steps_put_off: bool = false
+
+
+## The step bar of a model gone, as another is opened in its place, begun
+## or laid out by a design (BrickWorld.cleared): put away in Simple and Full
+## alike, its working out stopped, and the step Simple's parts went in
+## forgotten. Opening set Y over set X's bar kept X's, and a part put in Y
+## went into X's step 4 of Y's 2 (w4rev F3); Simple puts Y's up once its
+## credit is known (_steps_in_simple).
+func _steps_gone() -> void:
+	_simple_left.erase("steps")
+	if _steps == null:
+		return
+	if _steps.is_starting():
+		_steps.cancel_start()
+	if _steps.is_playing_back():
+		_steps.stop()
+
+
+## The step bar back where Full has it, up or put away as it is.
+func _steps_out_of_simple() -> void:
+	if _steps_home == null or not is_instance_valid(_steps_home) or _steps.get_parent() == _steps_home:
+		return
+	_steps.reparent(_steps_home, false)
+	_steps_home.move_child(_steps, mini(_steps_home_at, _steps_home.get_child_count() - 1))
+
+
 ## The step a part put down by hand goes in (Builder.place_step): the one
 ## the timeline shows, in the author's steps; while Simple is up, the one
 ## Full's timeline was left on (_timeline_left), as Full's own put would
@@ -1581,6 +1747,10 @@ func _timeline_left() -> Dictionary:
 ## Full came back on its step with the brick ahead of it, out of sight
 ## (simplereview4 F1).
 func _place_step(path: String) -> int:
+	# A set's version's steps up in Simple (_steps_in_simple): the step its
+	# bar shows, as in Full.
+	if _layer == &"simple" and _steps.is_playing_back():
+		return _steps.place_step(path)
 	if _layer == &"simple":
 		var left: Dictionary = _simple_left.get("steps", {})
 		return StepsBar.step_for(left.get("place", []), _world, path)
@@ -2994,6 +3164,17 @@ var _sun_unshadowed: float = 0.0
 var _budget: FrameBudget = null
 
 
+## A finger on the model moving the view (one turning, two turning or
+## pinching) or carrying a part: the 3D drawn lighter meanwhile on a dense
+## phone screen (FrameBudget.lighten). A finger only down, as a tap's is,
+## is not: a tap's outline is drawn at the full size.
+func _finger_moving() -> bool:
+	if _camera == null or _camera.fingers() == 0:
+		return false
+	return _camera.is_moving() or _dragging_part or _grabbing \
+		or (_builder != null and _builder.is_carrying())
+
+
 func _watch_frame_cost() -> void:
 	_budget = FrameBudget.new()
 	_budget.name = "FrameBudget"
@@ -3028,6 +3209,10 @@ func _hear_look_ask() -> void:
 			_budget.pin(wanted)
 		else:
 			_budget.unpin()
+	# {lighten: false}: the 3D whole while a finger moves too, for a check
+	# to time the same build both ways (tools/web/phonespeed_flow.mjs).
+	if asked.has("lighten"):
+		_budget.lightens = bool(asked["lighten"])
 	if int(asked.get("look", 0)) > 0:
 		_budget.look(clampi(int(asked["look"]), 1, 60))
 
@@ -5529,6 +5714,8 @@ func _credit_copy(shared: Dictionary) -> void:
 	# And which version of it: what its page says the copy was made of.
 	_store.remixed_from_version = maxi(int(shared.get("version", 0)), 0)
 	_store.credit = SharedModels.credit_of(shared, _copying)
+	# A set's version: its step bar up in Simple, now its credit says so.
+	_steps_in_simple.call_deferred()
 
 
 ## Open in Brickworks (/app?copy=<id>), at start: the model asked for on the
@@ -7413,10 +7600,11 @@ func _build_ui() -> void:
 	_bin.thumbnails = _thumbnails
 	_bin.builder = _builder
 	_bin.store = _store
-	# On a phone the bin is the parts sheet's, drawn in points (PhoneShell).
+	# On a phone the bin is the parts sheet's, drawn in points (PhoneShell),
+	# and drawn again when a turn changes them (PartsBin.draw_at).
 	if _phone_wanted():
 		var per_point: float = Phone.per_point(get_viewport())
-		_bin.zoom = per_point * 1.12
+		_bin.zoom = per_point * PartsBin.FINGER_ZOOM
 		_bin.least = per_point * Phone.TARGET
 		_bin.by_finger = true
 	# The eyedropper changes what is held, so the bin and the palette have
@@ -7463,6 +7651,30 @@ func _build_ui() -> void:
 	# wheel is its own.
 	if Phone.on():
 		add_child(FlingScroll.new())
+	# A phone's or a tablet's keyboard for the studio's fields, in a browser:
+	# without it a tap in a field brought none up (WebKeyboard). Made only
+	# where the page wants it (a finger is the pointer): one made on a
+	# desktop and freed in its own _ready ran its _process once in that
+	# frame, page unset, and a release build's call on null trapped
+	# ("RuntimeError: null function": a desktop viewer of a taken-down
+	# link, pffix 2026-12-01).
+	if WebKeyboard.wanted():
+		add_child(WebKeyboard.new())
+	if OS.has_feature("web"):
+		# One write of the browser's storage after another, never one
+		# dropped (_store_in_browser).
+		JavaScriptBridge.eval(_SYNCS_IN_TURN, false)
+		# The page asks this tab's files whether a write it waits on is still
+		# this tab's to store (_PAGE_READS_FILES).
+		JavaScriptBridge.eval(_PAGE_READS_FILES, false)
+		# The page's way to have the working model written at once: before
+		# the loading screen opens the studio again after the browser took
+		# its drawing back (src/boot/shell.html, webglcontextlost).
+		_keep_now = JavaScriptBridge.create_callback(func(_args: Array) -> void:
+			if _store != null:
+				_store.write_now()
+				_store_in_browser())
+		JavaScriptBridge.get_interface("window").brickworksKeepNow = _keep_now
 	if _phone_wanted():
 		_phone = Later.make(&"PhoneShell")
 		_phone.app = self
@@ -7714,6 +7926,12 @@ func _build_ui() -> void:
 	_chat_dock.holds = "the assistant"
 	_chat_dock.setup(_chat_seat, SideDock.Edge.RIGHT, SIDE_WIDE)
 	layout.add_child(_chat_dock)
+	# The room a phone's rail of tools takes down the right edge while it is
+	# on its side (PhoneShell.rail_width, _phone_bars_room): none otherwise.
+	_rail_room = Control.new()
+	_rail_room.name = "PhoneRailRoom"
+	_rail_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layout.add_child(_rail_room)
 	# A tab beside the properties: its rail under theirs, one of the two
 	# showing, so the assistant opens beside the parts bin rather than
 	# folding it.
@@ -7763,6 +7981,16 @@ func _build_ui() -> void:
 	# only, not for one opened or begun in Simple (use_controls).
 	_store.loaded.connect(func(_name: String, _bricks: int) -> void: _simple_left.erase("steps"))
 	_store.begun.connect(func(_name: String) -> void: _simple_left.erase("steps"))
+	# A set's version opened in Simple shows its steps once its credit is
+	# known (after the parts, ModelBar.opened; with the file's own, as it is
+	# read; a start-up copy's, as _credit_copy sets it); another model, or a
+	# new one, puts them away there (_steps_in_simple). A start-up copy
+	# opened with no ModelBar.opened, and its bar could stay down (w4rev F6).
+	_bar.opened.connect(func(_bricks: int) -> void: _steps_in_simple.call_deferred())
+	_store.begun.connect(func(_name: String) -> void: _steps_in_simple.call_deferred())
+	_store.loaded.connect(func(_name: String, _bricks: int) -> void: _steps_in_simple.call_deferred())
+	# The model before's bar goes with it, whatever replaces it (_steps_gone).
+	_world.cleared.connect(_steps_gone)
 	# And again while the studio is open, for a pin written meanwhile.
 	var pins_clock := Timer.new()
 	pins_clock.name = "PinsAgain"
@@ -7775,10 +8003,10 @@ func _build_ui() -> void:
 		_sample_untouched = false
 		# A part the model holds below the ground goes through the floor,
 		# and the model stays where it stands: said, as the reason it looks
-		# sunk into the baseplate.
+		# sunk into the baseplate. In plates and bricks, never LDU: "110 LDU
+		# below the floor" meant nothing to a first-timer (appwalk3 F3).
 		if _builder.below >= 1.0:
-			_bar.say("it reaches %d LDU below the floor; the model stays where it stands"
-				% roundi(_builder.below)))
+			_bar.say(below_words(_builder.below)))
 	_builder.removed.connect(func(_id: int) -> void:
 		_sample_untouched = false)
 
@@ -7881,6 +8109,18 @@ func _build_ui() -> void:
 	_builder.hand_put_back.connect(func(_count: int) -> void:
 		_edited_soon()
 		_refresh_preview.call_deferred())
+	# A place refused, whoever asked it (a drop, a move let go, a copy or a
+	# paste tapped down, a key, a session's open_model): one outcome, the
+	# Builder's (refuse), said where the person is looking: on Simple's line
+	# in its own words, or on the status line.
+	_builder.place_refused.connect(func(outcome: Dictionary) -> void:
+		if _layer == &"simple" and _simple != null:
+			_simple.call("refused", outcome)
+		else:
+			var said: PackedStringArray = []
+			for piece: String in Builder.refusal_pieces(str(outcome["why"]), str(outcome["held"])):
+				said.append(tr(piece))
+			_bar.say(" — ".join(said)))
 	# Watch it go up, in the order it would be built, rather than find
 	# it already there.
 	_playback = BuildPlayback.new()
@@ -7926,6 +8166,8 @@ func _build_ui() -> void:
 
 	_verbs = EditVerbs.new()
 	_verbs.builder = _builder
+	# A refused place lets go of a carry as Escape does (Builder.empty_hand).
+	_builder.puts_away = _verbs.put_away_unsaid
 	_verbs.world = _world
 	_verbs.library = _library
 	_verbs.say = _bar.say
@@ -9149,6 +9391,10 @@ func _make_measure() -> Node3D:
 		_measure.label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		_measure.label.offset_top = 10.0
 		_over_model.add_child(_measure.label)
+		# For a finger in points, as the rest is (TouchSizing): at 13 units
+		# its words were 7 points on a phone (sizes_probe).
+		if _touch != null:
+			_touch.size_panel(_measure.label)
 		add_child(_measure)
 		_verbs.measure = _measure
 	return _measure
@@ -10945,6 +11191,7 @@ func _on_model_changed() -> void:
 	# Steps being worked out are for the model as it was.
 	if _steps != null and _steps.is_starting():
 		_steps.cancel_start()
+		_steps_put_off = true
 
 
 ## Somebody changed the model by hand, so it is theirs now.
@@ -11285,9 +11532,14 @@ func _on_part_chosen(part_id: String) -> void:
 		if _measure != null:
 			_measure.leave()
 		_builder.drop_figure()
+		_builder.empty_hand()
 		_flex.open_with(part_id)
 		return
 	_builder.drop_figure()
+	# A part picked lets go of whatever was carried first, a move back where
+	# it was and a copy put away: kept, the next click or drag put the copy
+	# down in place of the part picked (w5rev F3a).
+	_builder.empty_hand()
 	_builder.held_part = part_id
 	# A part picked is a part in hand, to put down.
 	if _verbs != null:
@@ -12101,16 +12353,89 @@ func _page_away() -> bool:
 		_page_hidden = bool(JavaScriptBridge.eval("document.hidden", true))
 		if _on_visibility == null:
 			_on_visibility = JavaScriptBridge.create_callback(func(_args: Array) -> void:
-				_page_hidden = null)
+				_page_hidden = null
+				_keep_on_leaving())
 			var document: JavaScriptObject = JavaScriptBridge.get_interface("document")
 			document.call("addEventListener", "visibilitychange", _on_visibility)
 	return bool(_page_hidden)
+
+
+## The page put out of view (another tab, another app, the phone locked):
+## the working model written now, in the page's own event, rather than once
+## the change has settled, and into the browser's storage at once. The
+## autosave waits 2.5 s of calm, counted in frames, and the engine copies
+## user:// to the browser's storage at its next frame: a hidden page draws
+## none, and a phone's browser throws a tab away while it is out of view
+## (iOS discards one in the background, or takes its drawing back), so an
+## edit made in the seconds before the person switched apps was lost
+## (phonefeel, 2026-11-30). Called in the visibilitychange event itself,
+## where the page still runs.
+func _keep_on_leaving() -> void:
+	if _store != null and bool(JavaScriptBridge.eval("document.hidden", true)):
+		_store.write_now()
+		_store_in_browser()
+
+
+## user:// copied to the browser's storage (IndexedDB) now, not at the
+## engine's next frame (OS_Web::main_loop_iterate, after a file written was
+## closed): the engine's own GodotFS.sync, reached by an eval in the
+## engine's scope (JavaScriptBridge.eval's second argument false). The page
+## hears when it has landed as for any write (brickworksUnstored).
+func _store_in_browser() -> void:
+	JavaScriptBridge.eval("(typeof GodotFS !== 'undefined' && GodotFS.is_persistent())"
+		+ " ? (GodotFS.sync(), true) : false", false)
+
+
+## The engine's GodotFS.sync, asked while one runs, drops the ask ("Already
+## syncing!"), and what was written meanwhile waits for the next write. So
+## that a write now (_store_in_browser) and the engine's own at its next
+## frame never drop one another, an ask while one runs runs after it.
+## Evaluated in the engine's own scope, once.
+const _SYNCS_IN_TURN := """(function () {
+	if (typeof GodotFS === 'undefined' || GodotFS.brickworksInTurn) return false;
+	const sync = GodotFS.sync;
+	let last = (typeof GodotOS !== 'undefined' && GodotOS._fs_sync_promise) || Promise.resolve();
+	GodotFS.sync = function () {
+		last = GodotFS._syncing ? last.then(function () { return sync(); }) : sync();
+		return last;
+	};
+	GodotFS.brickworksInTurn = true;
+	return true;
+})()"""
+
+
+## What this tab's user:// holds at a path, for the page (src/boot/shell.html,
+## the storage watch): a write it was told of is waited on until the browser
+## stores its bytes, and one the app removed or renamed first (a delete then
+## Undo, a Save then a rename, within a second) never lands, so the page said
+## "not stored" for the rest of its life (pfrev3 F1). Only the engine's own
+## file system knows, so it is asked, from the engine's scope, once.
+## window.brickworksFileHeld(path, size): null where no file is there; the
+## file's bytes where it is [code]size[/code] long; true where it is
+## another length.
+const _PAGE_READS_FILES := """(function () {
+	if (typeof FS === 'undefined' || typeof GodotFS === 'undefined') return false;
+	window.brickworksFileHeld = function (path, size) {
+		let stat;
+		try {
+			stat = FS.stat(String(path));
+		} catch (e) {
+			if (e && e.errno === GodotFS.ENOENT) return null;
+			throw e;
+		}
+		if (!FS.isFile(stat.mode)) throw new Error('not a file: ' + path);
+		return stat.size === size ? FS.readFile(String(path)) : true;
+	};
+	return true;
+})()"""
 
 
 ## What _page_away last heard: null until asked, or once the page said it
 ## changed.
 var _page_hidden: Variant = null
 var _on_visibility: JavaScriptObject = null
+## window.brickworksKeepNow, held so the page's callable stays alive.
+var _keep_now: JavaScriptObject = null
 ## A mouse (not a finger standing in for one) has moved over the window.
 var _mouse_seen: bool = false
 
@@ -12211,6 +12536,9 @@ var _weigh_copies_dropped: int = 0
 
 
 func _process_main(_delta: float) -> void:
+	_answering = Wake.take_heard()
+	if _budget != null:
+		_budget.lighten(_finger_moving())
 	_render_when_idle()
 	_watch_view()
 	_steer_from_keys(_delta)
@@ -12904,15 +13232,14 @@ func _pins_again() -> void:
 
 
 ## The end of a drag that carried a part: down where the pointer is, if it
-## fits there, and back where it came from (or the copy gone) if not.
+## fits there; refused, back where it came from (or the copy gone) and why
+## said, as every place is (Builder.refuse).
 func _drop_dragged(at: Vector2) -> void:
 	_dragging_part = false
 	if not _builder.is_carrying():
 		return
 	_aim_at(at)
-	if _builder.place() == 0:
-		_verbs.put_away()
-		_bar.say("no room there — put back where it was")
+	_builder.place()
 	_refresh_preview(at)
 
 
@@ -13039,7 +13366,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		# started on the model and ended on a panel left this set and
 		# left its press time behind — and the next tap, measured
 		# against a timestamp from minutes ago, read as a hold and took
-		# a brick off instead of putting one on.
+		# a brick off instead of putting one on. (On a phone _input has
+		# cleared it already, and run a hold the frames missed.)
 		_touch_index = -1
 		# On a phone a finger held still is the part's actions, as it
 		# comes (_on_phone_hold): nothing is taken off as it lifts.
@@ -13471,6 +13799,9 @@ func _on_touch_tool(what: String) -> void:
 func _phone_bars_room() -> void:
 	_bar.custom_minimum_size.y = _phone.top_height()
 	_hint_area.custom_minimum_size.y = _phone.foot_height()
+	# A phone on its side has its tools in a rail down the right edge: the
+	# model, the drawers and the panels keep clear of it as of the row.
+	_rail_room.custom_minimum_size.x = _phone.rail_width()
 	var rail: float = Phone.px(get_viewport(), Phone.TARGET)
 	_bin_dock.set_phone_rail(rail, float(_phone.foot_height()))
 	_chat_dock.set_phone_rail(rail, float(_phone.foot_height()))
@@ -13551,6 +13882,85 @@ func _dress_for_phone() -> void:
 	_phone_hold.wait_time = HOLD_MS / 1000.0
 	_phone_hold.timeout.connect(_on_phone_hold)
 	add_child(_phone_hold)
+	_hear_touch_times()
+
+
+## How long the finger [param index] (an InputEventScreenTouch's index) was
+## down by the page's own clock, from when the page heard it come down to its
+## touchend's time, ms, once it has lifted; -1 outside a browser, for a finger
+## not yet lifted, cancelled or never heard (_hear_touch_times). A hold timed
+## by frames reads nothing when its press and its lift reach the app in one
+## frame: at a load of 100 a browser drew a frame a second, and holds of a
+## second brought the part's actions 1 time in 3 (appwalk3 F6). Read as the
+## lift is handled (_input, SimpleLayer._release): the page heard the touch
+## end before the app's frame did. Each finger its own: one value for the
+## page was the last finger lifted's, and a second finger's hold read as the
+## first's (w4rev F5). Godot's web index is the touch's identifier, as an
+## int32. [member touch_times], when set, answers in place of the page.
+func touch_held_ms(index: int) -> int:
+	if touch_times.is_valid():
+		return int(touch_times.call(index))
+	if not _touch_times_heard:
+		return -1
+	var held: Variant = JavaScriptBridge.eval("window.brickworksTouchHeldMs(%d)" % index, true)
+	return int(held) if held != null else -1
+
+
+## What [method touch_held_ms] answers for a finger's index, in place of the
+## page's times: a probe's stand-in for a browser under load.
+var touch_times: Callable = Callable()
+var _touch_times_heard: bool = false
+
+
+## The page told to keep each touch's down and up times (touch_held_ms), in
+## its capture phase, before the canvas's own listeners: once, in a browser.
+func _hear_touch_times() -> void:
+	if _touch_times_heard or not OS.has_feature("web"):
+		return
+	_touch_times_heard = true
+	JavaScriptBridge.eval("""(function () {
+	var down = {};
+	// Each lifted finger's time down, by its identifier as the app's index
+	// (an int32, as Godot passes it), until that identifier comes down again
+	// or ten seconds pass: Android reuses 0, 1, 2; iOS counts on.
+	var held = {};
+	var options = { capture: true, passive: true };
+	window.brickworksTouchHeldMs = function (index) {
+		var one = held[index | 0];
+		return one ? one.ms : -1;
+	};
+	// Down from when the page could first hear it, not the finger's own time:
+	// a page busy with a frame hears a quick tap's start late and its end at
+	// once, and a test's tap waits on the page between the two, so timed from
+	// the finger a tap under load read as a hold. Never longer than the
+	// finger was down; a hold the page was busy through reads short, as before.
+	window.addEventListener("touchstart", function (e) {
+		var now = performance.now();
+		for (var i = 0; i < e.changedTouches.length; i++) {
+			var id = e.changedTouches[i].identifier | 0;
+			down[id] = now;
+			delete held[id];
+		}
+	}, options);
+	window.addEventListener("touchend", function (e) {
+		var now = performance.now();
+		for (var key in held) if (now - held[key].at > 10000) delete held[key];
+		for (var i = 0; i < e.changedTouches.length; i++) {
+			var id = e.changedTouches[i].identifier | 0;
+			if (id in down) {
+				held[id] = { ms: Math.max(0, Math.round(e.timeStamp - down[id])), at: now };
+				delete down[id];
+			}
+		}
+	}, options);
+	window.addEventListener("touchcancel", function (e) {
+		for (var i = 0; i < e.changedTouches.length; i++) {
+			var id = e.changedTouches[i].identifier | 0;
+			delete down[id];
+			delete held[id];
+		}
+	}, options);
+})();""", true)
 
 
 ## A phone's open drawers' panels fitted to the drawer, as each opens and as
@@ -14176,6 +14586,14 @@ func _input(event: InputEvent) -> void:
 	# (ux15's walk 3, after a save).
 	var lifted: InputEventScreenTouch = event as InputEventScreenTouch
 	if lifted != null and not lifted.pressed and lifted.index == _touch_index and _phone_hold != null:
+		# Held still past HOLD_MS by the finger's own times, its timer still
+		# waiting on frames the page drew too slowly to run it: the hold, as
+		# the timer would have had it (touch_held_ms; appwalk3 F6). Here,
+		# before the lift ends it: read in _unhandled_input it never ran, the
+		# finger already let go of here (w4rev F1).
+		if not _phone_hold.is_stopped() and touch_held_ms(lifted.index) >= HOLD_MS:
+			_phone_hold.stop()
+			_on_phone_hold()
 		_touch_index = -1
 		_phone_hold.stop()
 	# Where the pointer is, for the viewer's hover: every move, over the

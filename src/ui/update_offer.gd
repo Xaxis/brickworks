@@ -20,13 +20,29 @@ var reload_page: Callable = func() -> void:
 		+ " var view = at.searchParams.get('view');"
 		+ " at.search = view ? '?view=' + encodeURIComponent(view) : '';"
 		+ " location.replace(at.href); })()", true)
-## How long Reload waits for the model to be stored before reloading anyway
-## (the browser then asks before a write still on its way is lost).
+## How long Reload waits for the model to be stored. Past it, with the model
+## still not in the browser's storage (full, or slow), it says so and the
+## reload is the person's to ask again ("Reload anyway"): it went ahead, and
+## the tab came back without the latest changes, as Safari asks nothing
+## before a page with a write still on its way is reloaded (phonefeel2, the
+## sibling of pfrev F2).
 var wait_s: float = 120.0
+## Whether a file written has reached the browser's storage: a probe stands
+## in for it.
+var stored_now: Callable = func(path: String) -> bool: return ModelStore.stored(path)
 
 var _words: Label
 var _reload: Button
 var _reloading: bool = false
+## Past the wait with the model not stored: the next press reloads.
+var _anyway: bool = false
+## Past the wait, the model's file it waited on, watched from then on: the
+## words and the button say whether it is stored now, both ways. Set once,
+## they said "Not in this browser's storage yet" for good after the write
+## landed, and a press long after reloaded at once, losing the edits of
+## its last moments (pfrev2 L1).
+var _watched: String = ""
+var _since_look: float = 0.0
 
 
 func _ready() -> void:
@@ -78,18 +94,49 @@ func reload() -> void:
 		return
 	_reloading = true
 	_reload.disabled = true
-	if store != null:
+	if store != null and not _anyway:
 		store.touch()
 	var path: String = store.write_now() if store != null else ""
-	if not path.is_empty() and not ModelStore.stored(path):
+	if not _anyway and not path.is_empty() and not stored_now.call(path):
 		_words.text = "Keeping this tab's model first…"
 		var waited: float = 0.0
-		while not ModelStore.stored(path) and waited < wait_s:
+		while not stored_now.call(path) and waited < wait_s:
 			await get_tree().create_timer(0.25).timeout
 			waited += 0.25
+		if not stored_now.call(path):
+			_watched = path
+			_say_stored(false)
+			_reload.disabled = false
+			_reloading = false
+			return
 	_words.text = "Reloading…"
 	await get_tree().process_frame
 	reload_page.call()
+
+
+func _process(delta: float) -> void:
+	if _watched.is_empty() or _reloading:
+		return
+	_since_look += delta
+	if _since_look < 0.25:
+		return
+	_since_look = 0.0
+	_say_stored(bool(stored_now.call(_watched)))
+
+
+## The strip as the model's file is now: the offer and Reload once stored,
+## which waits for the store again; else what is true, and Reload anyway.
+func _say_stored(stored: bool) -> void:
+	_anyway = not stored
+	if stored:
+		_words.text = "Brickworks has been updated"
+		_words.tooltip_text = ""
+		_reload.text = "Reload"
+	else:
+		_words.text = "Not in this browser's storage yet"
+		_words.tooltip_text = ("This tab's latest changes are not in this browser's storage yet"
+			+ " (it may be full): reloading now would lose them.")
+		_reload.text = "Reload anyway"
 
 
 func controls_by_name() -> Dictionary:

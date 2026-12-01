@@ -18713,3 +18713,67 @@ msgstr "tiens cette pièce en place"
 
 msgid "No new parts"
 msgstr "Aucune nouvelle pièce"
+
+# walk4: how far a part reaches below the floor, in plates and bricks, never LDU (appwalk3 F3)
+msgid "it reaches about a plate below the floor; the model stays where it stands"
+msgstr "elle descend d'environ une plaque sous le sol ; le modèle reste où il est"
+
+msgid "it reaches about %d plates below the floor; the model stays where it stands"
+msgstr "elle descend d'environ %d plaques sous le sol ; le modèle reste où il est"
+
+msgid "it reaches about a brick below the floor; the model stays where it stands"
+msgstr "elle descend d'environ une brique sous le sol ; le modèle reste où il est"
+
+msgid "it reaches about %d bricks below the floor; the model stays where it stands"
+msgstr "elle descend d'environ %d briques sous le sol ; le modèle reste où il est"
+
+# walk4: a drop that puts nothing down says why (appwalk3 F5)
+msgid "The model is still opening: put it down in a moment"
+msgstr "Le modèle s'ouvre encore : pose-la dans un instant"
+
+msgid "The model changed under it: tap where it goes again"
+msgstr "Le modèle a changé dessous : touche encore là où elle va"
+msgid "Brickworks has been updated"
+msgstr "Brickworks a été mis à jour"
+
+msgid "Reload"
+msgstr "Recharger"
+
+msgid "Load the new version. The model in this tab comes back as it is."
+msgstr "Charger la nouvelle version. Le modèle de cet onglet revient tel quel."
+
+msgid "Keeping this tab's model first…"
+msgstr "Le modèle de cet onglet est d'abord conservé…"
+
+msgid "Reloading…"
+msgstr "Rechargement…"
+
+msgid "Not in this browser's storage yet"
+msgstr "Pas encore dans le stockage de ce navigateur"
+
+msgid "This tab's latest changes are not in this browser's storage yet (it may be full): reloading now would lose them."
+msgstr "Les dernières modifications de cet onglet ne sont pas encore dans le stockage de ce navigateur (il est peut-être plein) : recharger maintenant les perdrait."
+
+msgid "Reload anyway"
+msgstr "Recharger quand même"
+
+msgid "Search parts…"
+msgstr "Rechercher des pièces…"
+
+msgid "Search…"
+msgstr "Rechercher…"
+
+msgid "Narrow…"
+msgstr "Affiner…"
+
+msgid "nothing there to put it on"
+msgstr "rien ici sur quoi la poser"
+
+msgid "put it on the plate or on a brick"
+msgstr "pose-la sur la plaque ou sur une brique"
+
+msgid "the copy is not put down"
+msgstr "la copie n'est pas posée"
+
+msgid "put the copy away"
+msgstr "copie rangée"

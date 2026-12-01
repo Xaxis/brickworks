@@ -6541,7 +6541,607 @@ small beside the cab, 6 of 16 (A/A 6 of 16).
   last plate of a face three plates tall open; the core cannot take it
   back (the row's half plate is in it).
 
+### The thirty-third round: a tile reaches back, a slope covers to its middle, a hole across two shells (2026-11-30)
+
+The three outline FAILs the thirty-second round left, each traced to its
+cause first, the cheapest general rule of how a set designer covers a face
+built. Unit `snot33`, from round 32's `53b23c6a`. Scripts, logs and
+pictures are in `bench/results/snot33-2026-11-30`.
+
+**In short: a tile under a turned side that hangs over air reaches back to
+a plate the core holds; a turned plate counts as covered only where a part
+reaches past its middle; and a hole split across two turned shells facing
+one way is counted whole. Smithsonian-1's front tiles, Spot's back and its
+diagonal step, and Bob's hole close: 1 outline FAIL against the
+twenty-fourth round's lay (Spot's last two), none new. No model gains a
+hole round 32 lacks, no joint is past its load, every model is one piece,
+and the build costs no more. The picture judge, over the ten models laid
+otherwise, is inside its A/A.**
+
+#### The three, traced
+
+- **Smithsonian-1** (the core's top under a turned shell): the core lays
+  the plates under a shell as tiles. Two at the front of the chest were
+  under shell plates the shell left open, over air. A tile holds nothing
+  over it and is held only by what is under it, so they were a piece of
+  their own, and cut off.
+- **Spot's back** (x 11 to 15, plate 89) **and its diagonal step**: a slope
+  two plates deep stands on the turned plate and stops short of the outer
+  stud's middle. The shell counted the plate covered (`seen_at`), so it
+  was neither turned nor taken back; the bench reads it bare.
+- **Bob** (x 37 to 39, plates 20 to 22): one hole of five, three plates
+  open in one shell and two in the earlier shell facing the same way.
+  `_holed_cubes` counts each shell's own, under the four that refuse a
+  cube.
+- **Spot's sliver** (x 7 and 8, plates 20 and 21) **and post** (x 8, plates
+  109 to 112): not reached; see What is left.
+
+#### The rule
+
+- **A tile over air reaches back** (`Shapes.lay`, `_hung_tiles`): after
+  the core's top under a shell is tiled, a tile with no cell over a plate
+  the core holds is laid again as the shortest straight tile of its colour
+  (1 x 2 to 1 x 4) reaching to one, its mirror's twin with it, and the
+  rest tiled again round it.
+- **A slope covers to its middle** (`lay_shell`): a turned plate is seen
+  covered only where a part over it reaches out past the plate's middle,
+  read in the shell's own frame.
+- **A hole across shells** (`_cube_shells_at`, `_holed_cubes`): each kept
+  shell's open plates (`_open_plates`) are kept by facing; the next shell
+  facing the same way floods its own open plates through them. A piece
+  that takes in another shell's plates counts only the plates with air
+  beside them the way the shell faces, and refuses only its own shell's
+  cubes.
+- **Why a set designer does it so.** A tile is laid where something holds
+  it; a face is covered where the part over it reaches; and a hole is one
+  hole however many sub-assemblies its edge runs through.
+
+#### What was found
+
+- **Every hung tile laid first** (`c1`): Smithsonian-1 clears, but tiles
+  the core already held were broken up; the figure's head lost the back
+  row of a 2 x 4 tile, eight cells newly bare. Laying again only the tiles
+  held by nothing (`c2`) clears Smithsonian-1 with no new hole.
+- **The slope's middle** (`c3`): Spot's back and diagonal step clear; the
+  teapot and Smithsonian-1 are laid a little otherwise.
+- **All of a cross-shell piece counted** (`c4`): Bob clears. Smithsonian-2's
+  wing refused a cube for six plates in two rows along the facing, an
+  earlier shell's under a ledge and this one's over it, that no one looking
+  at the face sees as one hole; the cube went, then its side and its
+  mirror's, a hole of twenty cells, four parts left out and a joint past
+  its load. Counting only the plates open on the face (`c5`) keeps the
+  wing as round 32 lays it, and Bob's five all count.
+
+#### The numbers
+
+`c5` (`37adfd2f`) beside round 32 laid at the same moment:
+
+| Model | Parts | Bare cells | In a part |
+| --- | --- | --- | --- |
+| armadillo | 3,798 to 3,797 | 220 to 211 | 98.76% to 98.81% |
+| avocado | 4,445 to 4,448 | 134 to 132 | 99.53% to 99.54% |
+| benchy | 3,349 to 3,352 | 70 to 68 | 99.65% to 99.66% |
+| Bob | 4,293 to 4,293 | 153 to 146 | 99.47% to 99.49% |
+| figure | 2,767 to 2,767 | 73 to 73 | 99.35% to 99.35% |
+| milk truck | 4,083 to 4,086 | 36 to 38 | 99.92% to 99.92% |
+| Smithsonian-1 | 6,511 to 6,523 | 195 to 193 | 98.96% to 98.97% |
+| Spot | 5,397 to 5,400 | 230 to 216 | 99.39% to 99.43% |
+| bunny | 6,576 to 6,573 | 271 to 265 | 99.49% to 99.50% |
+| teapot | 3,622 to 3,610 | 115 to 116 | 99.53% to 99.52% |
+
+The fox, Objaverse, Smithsonian-2 and the toy car are laid part for part
+as round 32 lays them. No newly bare piece is more than three cells.
+
+| Arm | Outline FAILs (round 24's lay) | Holes round 32 lacks | Joints past load | Build CPU, worst |
+| --- | --- | --- | --- | --- |
+| `c1` `0e8ac796` | 2 (Bob, Spot) | the figure, 8 cells | 0 | 1.03 |
+| `c2` `56bb4eef` | 2 (Bob, Spot's four) | none | 0 | 1.00 |
+| `c3` `4cf8e843` | 2 (Bob, Spot's two) | none | 0 | 1.03 (Smithsonian-2, laid alike) |
+| `c4` `92f533a5` | 2 (Smithsonian-2, Spot's two) | Smithsonian-2, 20 cells | Smithsonian-2, 1 | 1.03 |
+| `c5` `37adfd2f` | 1 (Spot's two) | none | 0 | 1.02 with round 32's Godot first (the teapot), 1.02 with its own (the figure) |
+
+The judge, on the ten models laid otherwise (16 verdicts each, the four
+laid alike left unjudged), prefers round 32 0.481 (0.369 to 0.600) of 160
+times, each model's A/A beside it 0.469 (0.350 to 0.588): inside the A/A.
+Bob drew 10 of 16 for `c5` (A/A 10 of 16), Spot 7 of 16 (A/A 10 of 16),
+Smithsonian-1 8 of 16 (A/A 13 of 16). The milk truck drew 4 of 16 for `c5`
+(A/A 8 of 16): see What is left.
+
+#### What is left
+
+- **The milk truck's grille** (`c4` and `c5`): the hole across shells
+  refuses a cube at the front, and the grille's middle bar is laid in two
+  with a stud between, two cells more bare (none in a piece of four). The
+  judge leans to round 32 there. The trace (`diag/x6_milk-truck.log`)
+  names three pieces across shells. The one that breaks the bar is at
+  plate 28, the bar itself: a row of five one plate tall, two of this
+  shell's open plates beside three an earlier shell left open. It refuses
+  the cube at x 12 and 13, plates 27 to 31 (the parts round the bar, all
+  of the lay's change). The earlier shell's three are not bare in round
+  32's lay: something laid after the shell is kept covers them, and
+  `_open_kept` does not know it. Skipping a piece whose earlier plates
+  are a hole on their own (`c6`, `efe4f8db`, reverted) skips the other
+  two pieces, rows of eight at plates 17 and 59 that are bare in every
+  lay, and lays the truck part for part as `c5`. The fix is to keep in
+  `_open_kept` only what stays open: read what covers those three plates
+  (a trace, about 15 minutes), drop them when it is laid, then prove it on
+  the fourteen in both orders with pictures and the judge (about 1.5
+  hours with the queue free). The thirty-fourth round does so.
+- **Spot's sliver** (x 7 and 8, plates 20 and 21): a turned row's last
+  plate beside the leg. Round 30's rule for it opened the armadillo.
+- **Spot's post** (x 8, plates 109 to 112): a post a stud across in front
+  of the face, four plates of one stud, each shell's plate alone.
+
+### The thirty-fourth round: an open plate a ledge will hold is not open (2026-11-30)
+
+The milk truck's grille, which round 33's hole across shells broke, traced
+to what covers the plates first. Unit `snot34`, from round 33's
+`0726f250`. Scripts, logs and pictures are in
+`bench/results/snot34-2026-11-30`.
+
+**In short: a plate a turned shell gives back over air, under a plate it
+keeps, is laid by the core in a ledge (round 30) where one fits, so it is
+not open. The shells now ask, as the lay will, which of those a ledge
+holds, plan each run of them whole, and keep those ledges for the lay.
+The truck is laid as round 32 lays it, its grille bar whole, and round
+33's gains stay: 1 outline FAIL against the twenty-fourth round's lay
+(Spot's two), none new. No model gains a piece of four bare cells round
+32 lacks, no joint is past its load, every model is one piece. The judge
+over the twelve models laid otherwise is inside its A/A.**
+
+#### What covers the three
+
+A trace on round 33's code (`diag/t1_milk-truck.log`): the three plates
+an earlier shell left open at plate 28 (x 9 to 11) are given back over
+air under a plate that shell keeps (round 29's `_unheld_back`), so they
+were counted open, and `_open_kept` kept them. The lay laid ledges
+(`33909`) under them. The next shell facing the same way gave back x 12
+and 13 the same way. Five in a row, counted open across the two shells,
+refused the cube round the bar. The ledge planner lays a run two at a
+time, so it lays four of the five; and x 11 can take a ledge only once
+the next shell gives back x 12 beside it.
+
+#### The rule
+
+- **What a ledge will hold is not open** (`_ledged`): each trial asks,
+  of its own given-back plates over air and the open plates kept from
+  earlier shells facing the same way, which a ledge holds once this
+  shell's plates are given back, each run of them planned whole as
+  `_plan_ledges` plans it. Those are not open (`_open_plates`,
+  `_holed_cubes`), and leave `_open_kept` when the shell is kept.
+- **The ledges a kept shell counts on are kept for it**
+  (`_keep_ledges`): their plates are taken till the lay, which lays them
+  first (`_plan_ledges`) and frees their plates; one that no longer fits
+  leaves them to the lay's own plan.
+- **Why a set designer does it so.** A face is judged by what will be
+  there when the model is built, not by what one sub-assembly leaves on
+  its own; and a part one sub-assembly counts on is not given to the
+  next.
+
+#### What was found
+
+- **Each plate asked alone** (`d1`, dropped before its runs finished): a
+  run of five counted all five held where the lay lays four, and x 11,
+  held only once x 12 is given back, was asked too early.
+- **Each run planned whole** (`d2`, `d4f55f22`): the truck is laid as
+  round 32 lays it, part for part. Smithsonian-1 gained a bare piece of
+  four at its back (x 16 to 19, plate 26): a shell facing back was kept
+  counting a run of six held, and the front's side studs, laid after it,
+  took the core behind four of them. One ledge fitted.
+- **The ledges kept** (`d3`, `6bda4180`): Smithsonian-1's back is laid
+  whole, and no model gains a piece of four.
+
+#### The numbers
+
+`d3` beside round 32 laid at the same moment (pre261):
+
+| Model | Parts | Bare cells | In a part |
+| --- | --- | --- | --- |
+| armadillo | 3,798 to 3,806 | 220 to 211 | 98.76% to 98.80% |
+| avocado | 4,445 to 4,448 | 134 to 132 | 99.53% to 99.54% |
+| benchy | 3,349 to 3,354 | 70 to 68 | 99.65% to 99.66% |
+| Bob | 4,293 to 4,293 | 153 to 146 | 99.47% to 99.49% |
+| figure | 2,767 to 2,767 | 73 to 73 | 99.35% to 99.35% |
+| milk truck | 4,083 to 4,083 | 36 to 36 | 99.92% to 99.92% |
+| Smithsonian-1 | 6,511 to 6,529 | 195 to 193 | 98.96% to 98.97% |
+| Smithsonian-2 | 675 to 684 | 30 to 28 | 99.10% to 99.16% |
+| Spot | 5,397 to 5,400 | 230 to 216 | 99.39% to 99.43% |
+| bunny | 6,576 to 6,573 | 271 to 265 | 99.49% to 99.50% |
+| toy car | 3,290 to 3,304 | 37 to 39 | 99.81% to 99.80% |
+| teapot | 3,622 to 3,622 | 115 to 116 | 99.53% to 99.52% |
+
+The fox and Objaverse are laid part for part as round 32 lays them. The
+truck differs only in two mirrored pairs of turned plates laid in the
+other order over the same cells. No newly bare piece is more than three
+cells, in either order of the two Godots, and each lays alike in both.
+
+| Arm | Outline FAILs (round 24's lay) | Holes round 32 lacks | Joints past load | Build CPU, worst |
+| --- | --- | --- | --- | --- |
+| `d2` `d4f55f22` | 1 (Spot's two) | Smithsonian-1, 4 cells | 0 | not timed |
+| `d3` `6bda4180` | 1 (Spot's two) | none | 0 | 1.04 with round 32's Godot first (the truck, four turned plates in another order), 1.04 with its own (the figure, three parts otherwise); medians 1.02 and 1.00 |
+
+The judge, on the twelve models laid otherwise (16 verdicts each),
+prefers round 32 0.521 (0.427 to 0.620) of 192 times, each model's A/A
+beside it 0.484 (0.391 to 0.594): inside the A/A. The milk truck drew 9
+of 16 for `d3` (A/A 11 of 16); benchy leaned to round 32, 3 of 16 (A/A
+7 of 16), as it did in round 33 (5 of 16), its hull laid a little
+otherwise with no plate newly bare; the bunny 6 of 16 (A/A 11 of 16).
+
+#### What is left
+
+- **The truck's hood line** (plate 28, x 13 and 18): two plates the lay
+  leaves bare in round 32 too, the last of runs a two-wide ledge cannot
+  end on. Not reached.
+- **Spot's sliver and post**, as round 33 left them.
+
+### The thirty-fifth round: round 34's lay at round 32's cost (2026-11-30)
+
+Rounds 33 and 34 were held on their cost: the milk truck's build took
+1.05 to 1.06 times round 32's CPU and the bunny 1.02 to 1.05, past the
+1.03 a round may add. Unit `snot35`, from round 34's `6c3c729b` merged
+up to pre261. Scripts and logs are in `bench/results/snot35-2026-11-30`.
+
+**In short: the lay is not to change, only what it costs. Four things
+rounds 33 and 34 added were work that decides nothing, and they are
+gone; each leaves every answer as it was, so every model's lay is to
+be byte for byte round 34's.**
+
+#### Where the time went
+
+Round 34's own runs, read by phase: the truck is laid part for part as
+round 32 lays it but for two mirrored pairs of plates, so its extra
+time is the code's, not the lay's. Its core's lay took 0.5 to 1.5 s more
+(the clocks are wall time at a load of 60 to 100, so no finer); the
+stitch's rejoin tried two joints where round 32 tried none (0.2 to
+0.3 s). The bunny's extra is mostly its lay's: the stitch's rejoin tried
+15 joints where round 32 tried 4 (1.3 to 1.7 s), which only another lay
+changes.
+
+What each trial of a turned cube's shell does that round 32 did not:
+
+- `_ledged` asks, every trial, the open plates kept from every shell
+  kept before facing the same way. Only those given back can be asked
+  (a kept shell's own plates stay shelled till the cubes are laid), yet
+  each was listed and looked at, every trial.
+- Each plate it asks is searched for a ledge (`_ledge_search`) twice
+  over: every placement that leaves no plate alone, then every placement
+  at all. A plate no ledge fits, as each one still open is, cost 24 tries
+  every trial.
+- `_holed_cubes` copied all the facing's kept open plates, every trial
+  a ledge held one, to leave those out of its flood.
+- The core's lay (`_plan_ledges`) started a run's search at the plate
+  under every plate a shell keeps, most of them shelled themselves.
+
+A profile counting the calls and the CPU of each of these, beside round
+32's at the same moment (`scripts/prof_arm.patch`, `prof_base.patch`,
+`prof.sh`; read with `profcmp.py`), was queued at 15:12Z and still waited
+on the box, at a load of 60 to 100, when the unit's bound came: see
+Proof. The four changes above are taken from reading the code against
+round 34's clocks, not from it.
+
+#### What changed
+
+- **Each placement tried once** (`_ledge_search`): nothing a placement
+  reads changes between the two asks, so one pass keeps the first that
+  leaves no plate alone and, failing that, the first that fits at all,
+  which is what the second pass returned. Whether a ledge leaves a plate
+  alone is its own function (`_leaves_alone`). And none is tried where
+  the plate asked, under the smooth half of every one, is no such plate.
+- **Only the plates given back are asked** (`_open_back`): of the kept
+  open plates, those not shelled when kept, in the same order, so the
+  runs are planned in the same order as before.
+- **The kept plates a ledge holds are read as not there**, not copied
+  out (`_holed_cubes`); and the flood's 26 steps are one table (`AROUND`).
+- **A run is searched for only from a plate under a turned side**
+  (`_plan_ledges`); from any other, `_ledge_run` found none.
+
+#### The numbers
+
+Lays against round 34's (`6bda4180`, md5 of each model's `smooth.ldr`),
+build CPU against pre261 at the same moment in both orders, the
+Brickify probes and the Python suite: see Proof.
+
+### The thirty-sixth round: the steep sides that still stand upright (2026-12-01)
+
+Where, on round 35's fourteen at 48 studs, do steep faces still stand
+upright, and why? Unit `snot36`, from pre261 (`aa8a52f7`, whose lays are
+round 34's, md5 for md5). Scripts and logs are in
+`bench/results/snot36-2026-12-01`.
+
+#### Why each steep face stands where it does
+
+Each steep face the bench's fourteen views see is given the reason its
+part stands as it does, read from the lay's own record of each cube it
+asked (`cubes_why`) and the mesh (`scripts/study36.py`, round 13's study
+with the reasons rounds 15 to 35 added; `scripts/refusals36.py`). The
+mean of the fourteen models:
+
+| Why | Share of steep faces | Over 5% on |
+| --- | --- | --- |
+| Turned | 40.6% (42.2% pooled) | 13 |
+| A band between phases: the cube there overlaps a shell (shelled) | 10.1% | 13 |
+| Too thin for a shell: its faces cancel in every cube | 9.1% | 9 |
+| Laid again whole, upright (the Objaverse scene only, 96%) | 6.9% | 1 |
+| In a turned cube, nearest an upright part (a shell's end or seam) | 6.8% | 11 |
+| Leans too far: no cube faces out (60 to 65 degrees, rims) | 4.5% | 4 |
+| Two colours in a row of one stud (colour) | 4.3% | 4 |
+| A hole in the shell's face, or too little covered (uncovered) | 4.1% | 5 |
+| The model past the cube (beyond, moved) | 3.7% | 3 |
+| Too little core behind (backed, cut) | 2.5% | 2 |
+| Under or over a cap of the core (capped) | 2.1% | 2 |
+| Too little surface in a cube, or too few plates | 2.1% | 0 |
+| A plate or two from an earlier shell up the column (seam) | 1.6% | 1 |
+| Beside a piece cut off, or about a joint past its load | 0.9% | 0 |
+| No anchor for side studs | 0.4% | 0 |
+
+The band, the largest, split by where the turned cube is in the face's
+own column (`scripts/bandwhy36.py`, the thirteen without the Objaverse
+scene): over a turned cube 3.5%, under one 3.5%, no turned cube within a
+cube 2.7%, between two 1.2%. Over and under alike, the cube at the
+turned cube's own phase that holds the face was mostly never asked,
+being too level as a whole (1.6% over, 1.8% under): a side steep for
+twelve plates fills two cubes of five and leaves two plates in the cube
+with the top it turns into.
+
+#### What was tried
+
+- **Round 16's fringe** (`bd3701df`): the cube over a turned cube in
+  the same cut faces out with it where its lowest two plates do, and the
+  cube beside one along its side where its stud next to it does, each
+  turned only on a core three studs deep. Held then for the colours a
+  fringe laid across a change of colour; every cube with two colours in
+  a row of one stud now stays studs up (round 17's rule), a fringe as
+  well. Not the cube under: round 16's figure hung its head on single
+  studs past their load. Beside pre261 laid at the same moment (pre261's
+  Godot first), on the five laid before it was stopped:
+
+  | Model | Turned share | In a part | Joints past load | Build CPU |
+  | --- | --- | --- | --- | --- |
+  | armadillo | 49.95% to 51.44% | 98.80% to 98.82% | 0 | 0.97 |
+  | figure | 27.07% to 27.35% | 99.35% to 99.31% | 0 | 1.10 |
+  | Smithsonian-1 | 29.43% to 26.98% | 98.97% to 98.73% | 0 | 1.07 |
+  | Spot | 56.32% to 58.62% | 99.43% to 99.38% | 0 | 1.05 |
+  | teapot | 48.21% to 49.37% | 99.52% to 99.47% | 0 | 1.02 |
+
+  Four of the five lay fewer of their cells in a part than pre261, and
+  Smithsonian-1 was laid again in part upright (one relay, none in
+  pre261's), losing 2.5 points of its turned share. Not kept.
+- **A fringe's shell leaves no hole** (`c0f7fdfc`): a turned cube may
+  leave a fifth of its plates neither covered nor given back to the
+  core (`CUBE_HOLES`); a fringe, the top of a side leaning in above its
+  steep plates, now none. On the fourteen, beside pre261 in both orders
+  (the same lays each way), it turns 0.73 points more on the mean (40.56%
+  to 41.28%), and eleven of the fourteen turn more. But Smithsonian-1
+  still loses 2.51 points and milk-truck 1.30, Smithsonian-2 has one
+  joint past its load (pre261 none), and six of the fourteen lay fewer
+  of their cells in a part. The blind judge, on the 104 renders that
+  differ, takes it at 0.500 (0.365 to 0.644), under the models' own A/A
+  of 0.587 (0.471 to 0.702). Build CPU: median 1.015, worst 1.196 (bob).
+  The Brickify probes pass, but cutshapes fails once (one pixel past the
+  box's outline). Not kept.
+
+#### What is left
+
+- **The band under a turned cube** (3.5%): the cube under, turned, hangs
+  what stands on it on less core (round 16's figure). A rule for it
+  would turn it only where the turned cube over it is itself carried.
+- **Too thin** (9.1%, the benchy 29.5%, the figure 20.0%): walls a stud
+  or two thick whose faces cancel in a cube of two studs.
+- **The seam** (6.8%): the upright parts at a shell's ends.
+
+### The thirty-seventh round: the thin walls, and why the lay's cubes cannot turn them (2026-12-01)
+
+Round 36's second cause: a steep face whose two sides cancel in every
+cube, 9.1% of the fourteen's steep faces at 48 studs (3DBenchy 29.5%,
+the figure 20.0%). What are those walls, and can a cut at the lay's
+cubes lay them on their side, faces out, held by brackets or a turned
+core, as a builder lays one? Unit `snot37`, from pre261 (`1e835811`,
+whose lays are round 34's, as round 36's base). Scripts and logs are in
+`bench/results/snot37-2026-12-01` (`FINDINGS.txt`).
+
+**In short: NO-GO, a record only, no code. A quarter of the thin faces
+are on sheets thinner than the lay's cell, nearly a third on walls one
+cell thick, where nothing behind the face can hold a turned part without
+standing it past the model, and a fifth on walls three cells or more
+that cancel across a corner. The quarter on walls two cells thick
+(2.4 points) is what a cut can reach, and only one face of each: the
+cut a stud across (round 13) turns one face on the other cell, whose
+own face is then the seam's. So a rule at the cubes reaches 1.2 points
+at most over the fourteen, 4.6 on 3DBenchy. None was laid. The seam
+(6.8%) is split below for the next round.**
+
+#### What the thin walls are
+
+`scripts/walls37.py` follows each thin face of round 36's study
+(`study/base`) into the model (a ray straight in), groups the faces into
+walls (their stud x plate x stud cells, joined at faces, edges and
+corners), and counts the lay's cells behind each face: from the cell
+half a stud in, where the cubes bin it (`CUBE_IN`), on in along the
+nearer of x and z, while the cell's middle is inside the model, as
+`Brickify.voxelise` fills them. `scripts/wallsum37.py` sums them as
+shares of each model's steep faces (`wallsum_base.txt`):
+
+| A thin face, by the wall behind it | Mean of the fourteen | 3DBenchy | Figure | Fox | Milk truck | Toy car |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Too thin** (all) | **9.1%** | 29.5% | 20.0% | 13.4% | 12.1% | 16.4% |
+| Thinner than a cell: its own cell is empty (a sheet) | 2.1% | 1.3% | 5.0% | 2.7% | 1.6% | 11.8% |
+| One cell thick | 2.8% | 13.4% | 6.4% | 5.2% | 3.0% | 3.6% |
+| Two cells thick | 2.4% | 9.2% | 4.7% | 5.5% | 5.6% | 0.3% |
+| Three or more (oblique walls, a cube across a corner) | 1.8% | 5.6% | 3.9% | 0.0% | 1.9% | 0.7% |
+| Square to x or z (within 15 degrees) | 5.5% | 21.3% | 8.5% | 4.4% | 11.5% | 13.5% |
+| In a wall 20 plates tall or more | 4.0% | 18.1% | 14.7% | 4.9% | 8.7% | 6.0% |
+
+- **Both faces are steep**: the face the ray meets on the other side is
+  steep for 85% to 95% of the thin faces on the five above, and faces
+  back (within 25 degrees) for 79% to 87%, but the fox's 40%: its legs
+  taper.
+- **Thickness**, by the ray: 3DBenchy's median 1.60 studs (67% at 1.5 to
+  2), the figure's 1.83, the fox's 1.34 (59% at 1 to 1.5), the milk
+  truck's 2.04 (26% under half a stud), the toy car's 0.50 (45% under
+  half a stud: its body's panels are 0.07 studs thick, sheets the lay
+  fills only where they cross a cell's middle).
+- **Where**: 3DBenchy's cabin walls (17% of its thin faces, 32 plates
+  tall, 1.84 studs), the hull's sides round the aft deck (16%), the
+  chimney (13%, 1.17 studs, round), and the bow's rim (12%, 38 degrees
+  off the lattice). The figure's arms (20% each, 1.9 studs, 26 degrees off) and
+  its body. The fox's four legs (89%, 1.3 to 1.4 studs, 18 to 30
+  degrees off) and its ears. The milk truck's lower sides (53%, two
+  studs thick, square).
+- **How near the model they stand already**: on the faces square to
+  the lattice, stacked parts are a flat face. 3DBenchy's square thin
+  faces have a normal error of 20.4 degrees against 31.2 on its turned
+  faces; the figure's 27.9 against 22.8, the milk truck's 25.7 against
+  6.1. The oblique ones are 36 to 63 degrees on every model.
+
+#### Why a cut at the lay's cubes cannot hold them
+
+- **A sheet** has no cell to lay.
+- **A wall one cell thick has nothing behind it.** A turned shell is
+  held by side studs in the core behind it (`_anchored`: the cell a stud
+  behind its face, a brick three plates tall every second row). In a
+  wall one cell thick that cell is the wall's other face. Every holder
+  that fits inside the wall's own cell stands the turned face past it,
+  by the catalogue's own bounds (LDU; a stud is 20, a plate 8):
+  - 87087, a brick with a stud on one side, is the cell with its stud 4
+    past it: a tile on that stud stands a plate past the cell.
+  - 47905, studded on two opposite sides, takes both faces at 36 LDU,
+    1.8 studs, in a wall the lay has as one. Round 15 laid walls round
+    it: a fox's leg stood 14.2 LDU out at the 95th percentile against
+    9.6 for pre261's parts there, and kept only where as near as studs
+    up, a slot a stud tall showed through the legs. Held on its look.
+  - A bracket's upright stands outside its base: in 36840's LDraw file
+    the base is the cell (z -10 to 10), the upright half a plate thick
+    past its edge (to -14) and its stud 4 further. Its base in the
+    wall's cell, a part on its side on that stud faces out 12 past the
+    cell, and the base is a plate across the wall, upright on its other
+    face, on every course a bracket holds.
+- **A wall two cells thick turns one face, not both.** Its faces fall in
+  cells side by side, so the first cut holds both in one cube (they
+  cancel) and the cut a stud across parts them: one face turns, the
+  other cell its core, an 87087's plain side the other face. That other
+  face is in a cube the bench marks turned, with an upright part
+  nearest it: the seam's "across" below. Turning both would need each
+  cell as the other's core. The thin faces on two-cell walls are those
+  whose cube across was refused, and the bench cannot say why: a
+  shifted cut's refusals are only counted (`_why_here` keeps the first
+  cut's). About half of them, 1.2 points, is the most a rule there can
+  turn.
+- **A wall three cells or more** cancels where a cube holds it across a
+  corner or along a diagonal; its faces are mostly oblique (Smithsonian-1
+  6.4 of its 8.0 points).
+
+#### What they look like
+
+pre261's 3DBenchy at 48 studs (`snot36`'s `views/base_f2`) shows its
+cabin's walls, the chimney and the hull's rim stacked: flat where they
+are square to the lattice, stepped a stud a course round the chimney
+and the bow. The figure's arms and the fox's legs step at their slant.
+Round 15 turned such walls round 47905 (its pictures above): 3DBenchy's
+cabin met the stacked parts round it in half-plate steps, its chimney's
+round bricks became plates on their sides 13 degrees further off, and
+the fox's back legs came out narrower with a slot through them. Where a
+thin wall is square to the lattice, stacked is already its flat face;
+where it is round, the round bricks stacked there were nearer it than
+plates on their sides.
+
+#### The seam, split
+
+`scripts/seamsplit37.py` reads round 36's study (its per-cube bits, no
+mesh): a seam face is in a cube of the first cut that was asked and kept
+("own cube"), or only in one the bench marks turned because a cube cut a
+stud across lies in it ("across": the other face of a two-cell wall,
+above). `seamsplit_base.txt`:
+
+| The seam (a face in a turned cube, its nearest part upright) | Mean of the fourteen | 3DBenchy | Toy car | Milk truck | Smithsonian-1 | Bob |
+| --- | --- | --- | --- | --- | --- | --- |
+| In the cube's own cut (own cube) | 5.6% | 5.2% | 9.5% | 2.3% | 7.3% | 8.2% |
+| The other face of a two-cell wall (across) | 1.2% | 6.1% | 3.2% | 3.7% | 0.9% | 0.0% |
+
+The across part is the two-cell wall's, and stays: its cell is the
+turned face's core. Round 14 split the own-cube part on its lays: past
+the cube (a neighbour's part nearer, the shell's end along or over it)
+3.4%, inside the cube (plates and tiles a stud wide in its lowest three
+plates) 2.1%. Round 14's paired rows and round 16's fringe each took
+some; round 36's fringe beside and over did not hold.
+
+#### What is left
+
+- **The two-cell walls' refusals** (2.4 points, 1.2 reachable; 3DBenchy
+  9.2, the fox 5.5, the milk truck 5.6): record a shifted cut's
+  refusals by place for the bench, then take the largest.
+- **The one-cell walls and the sheets** (4.9 points): a builder's way
+  needs a core off the stud lattice (a jumper under a brick studded both
+  sides) or a course of brackets whose base shows on both faces. Neither
+  is a cut of the lay's cubes; it would be its own sub-assembly, laid
+  where a wall is one cell thick for most of its height and judged whole.
+- **The seam in its own cube** (5.6%, over 5% on ten models).
+
 ### Proof
+
+The thirty-seventh round's runs (`snot37`, 2026-12-01), all in
+`bench/results/snot37-2026-12-01` (`FINDINGS.txt`), on round 36's study
+of pre261's lays (`snot36`'s `study/base` and `quick/base_f2`); no lay,
+no code:
+
+- **The walls**: `walls_base.log` (`scripts/walls37.py`, per-face arrays
+  in `walls/base/`), summed in `wallsum_base.txt`
+  (`scripts/wallsum37.py`).
+- **The seam's split**: `seamsplit_base.txt` (`scripts/seamsplit37.py`).
+
+The thirty-sixth round's runs (`snot36`, 2026-12-01), all in
+`bench/results/snot36-2026-12-01` (`FINDINGS.txt`), from locked
+snapshots `snot36base` (pre261), `snot36a1` (`bd3701df`) and
+`snot36a2` (`c0f7fdfc`):
+
+- **The study**: `study/base` (pre261's lays, round 35's `quick/f1`),
+  `judge_base_refusals.txt`; the band's split in `diag/band-base`,
+  `diag/band-base.sum.txt`.
+- **`bd3701df`**: `quick/f1` (pre261's Godot first; five models laid,
+  the rest stopped), read with `scripts/bars.py f1`.
+- **`c0f7fdfc`**, queued: the fourteen beside pre261 in both orders with
+  faces (`quick/f2`, `quick/f2r`, `scripts/arm.sh`), the eight Brickify
+  probes (`probes-f2/`), then the renders of each model laid otherwise
+  from one tree, diffed (`rdiff-f2.txt`), the judge with each model's
+  A/A on those that differ (`judge/jf2/`), and the study of its lays
+  (`judge_f2_refusals.txt`, `diag/band-f2.sum.txt`)
+  (`scripts/after.sh`). Read with `scripts/bars.py f2 f2r`.
+
+The thirty-fifth round's runs (`snot35`, 2026-11-30), all in
+`bench/results/snot35-2026-11-30` (`FINDINGS.txt`), from locked
+snapshots: `snot35base` (pre261), `snot35f1` (`f4377b90`), and for the
+profile `snot35parm` (round 34 merged up to pre261, with
+`scripts/prof_arm.patch`) beside `snot35pbase` (pre261 with
+`scripts/prof_base.patch`); the patches are not for merging. Queued at
+the unit's bound with the box at a load of 100 to 160, none started:
+
+- **The profile**: `quick/p1`, `quick/p1r` (`scripts/prof.sh`); read
+  with `scripts/profcmp.py p1 p1r`.
+- **The fourteen at 48 studs beside pre261**, both orders: `quick/f1`,
+  `quick/f1r`, and the truck, bunny and figure again in `quick/f2`,
+  `quick/f2r` (`scripts/proofs.sh`). `scripts/md5.py f1 f1r` checks
+  each lay against round 34's, `scripts/cpu.py f1 f1r f2 f2r` the
+  build's CPU.
+- **Probes**: `probes_f1/`, from `snot35f1`; the Python suite in
+  `minitest.log`.
+
+The thirty-third round's runs (`snot33`, 2026-11-30), all in
+`bench/results/snot33-2026-11-30`, from locked snapshots: `snot33base`
+(round 32, `53b23c6a`), `snot33c1` to `snot33c5` (the arms), `snot33x4`
+and `snot33x6` (`c4` and `c5` with `scripts/xtrace.patch` and
+`scripts/xtrace5.patch`, which print each hole across shells that
+refuses a cube; not for merging) and `snot33p` (the probes' tree).
+
+- **The traces**: `diag/` (`scripts/trace.sh`, `scripts/xtrace.sh`).
+- **The fourteen at 48 studs beside round 32** (`scripts/pair.sh`):
+  `quick/c1` to `quick/c5` with `quick/base_*`, the arm's Godot first in
+  `quick/c3r` and `quick/c5r`. `scripts/cpu.py` gives the build's CPU,
+  `scripts/pairs.py` the joints, shares and pieces, and
+  `scripts/outline.py` the holes against `quick/base_c5` and the
+  twenty-fifth round's `quick/base2`.
+- **Pictures**: `views/c5`, beside round 32's (`snot32`'s `views/b4`) in
+  `side/c5`; the judge in `judge/c5`.
+- **Probes**: `probes_p/`, from `snot33p`, with `brickify_probe`'s "the
+  front row's tiles reach back over the core".
 
 The thirty-second round's runs (`snot32`, 2026-11-30), all in
 `bench/results/snot32-2026-11-30`, from locked snapshots: `snot32base`

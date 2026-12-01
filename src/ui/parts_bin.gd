@@ -127,6 +127,25 @@ var verbs: EditVerbs
 var _swatches: Dictionary = {}         ## int code -> Swatch
 var _category_row: FlowContainer
 var _category_scroll: ScrollContainer
+## A finger's bin on a screen under SHORT_SCREEN points tall: a phone on its
+## side. The search and the chips share one row, the chips in one line a
+## finger slides sideways with no counts. Prints and List stand in the head
+## of the sheet it is in, beside Done (set_head). The status line is said
+## only where no part is listed (_fit_foot_line). At 844 x 390 the chips
+## took three rows and the status four lines, and the parts were a sliver
+## under them (phonesizes, the lead's look).
+var short: bool = false
+var _short_due: bool = false
+## The search and the chips side by side while short (_lay_short).
+var _search_row: HBoxContainer
+## The status line, then Prints and List, under the parts.
+var _foot: HFlowContainer
+## Where Prints and List stand while short: the head of the sheet the bin
+## is in, before its Done (set_head).
+var _head_row: Control
+var _head_done: Control
+## Points tall under which a finger's bin is short.
+const SHORT_SCREEN := 500.0
 
 var _category: String = "All"
 var _make_button: Button
@@ -370,6 +389,8 @@ func _build() -> void:
 	_search.tooltip_text = "A part by its name or number; a set's number, 10497-1, to build from its parts"
 	_search.clear_button_enabled = true
 	_search.text_changed.connect(_on_search_typed)
+	# Its hint said whole in whatever width it is given (_show_search_hint).
+	_search.resized.connect(func() -> void: _show_search_hint())
 	if zoom != 1.0:
 		_search.add_theme_font_size_override("font_size", ceili(_z(14)))
 	_search.custom_minimum_size.y = least
@@ -467,8 +488,15 @@ func _build() -> void:
 		page.sort_children.connect(_fit_foot)
 		_scroll.resized.connect(_fit_foot)
 		# A new list held at its search whenever its layout changes how far
-		# it scrolls (_hold_at_search).
+		# it scrolls (_hold_at_search), and whenever the page lays its rows
+		# out again: the search moves down the page with no change to how far
+		# the list scrolls when a row over it takes its height after the
+		# scroll bar was told (the head, a flow, has no height until it is
+		# first laid out). Held only as the bar changed, a phone on its side
+		# opened its first Parts held at the search's place before the head
+		# had its 47 units: scrolled 4, the search at 51 (bin_list_top).
 		_scroll.get_v_scroll_bar().changed.connect(_hold_at_search)
+		page.sort_children.connect(_hold_at_search)
 
 	# The status line, and at its end how the parts are shown, as a file
 	# window keeps its views at its foot: with their prints or without, as
@@ -480,6 +508,7 @@ func _build() -> void:
 	foot.add_theme_constant_override("h_separation", int(_z(6)))
 	foot.add_theme_constant_override("v_separation", int(_z(4)))
 	root.add_child(foot)
+	_foot = foot
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", ceili(_z(12)))
 	_status.modulate = Color(1, 1, 1, 0.72)
@@ -635,7 +664,7 @@ func populate() -> void:
 			offerable += 1
 	_offerable = offerable
 	library.prepare_search()
-	_search.placeholder_text = _search_hint(_category)
+	_show_search_hint()
 	_build_categories()
 	_build_swatches()
 	_run_search("")
@@ -805,6 +834,13 @@ func _fit_shelves() -> int:
 		if chip != null and chip.visible and not chip.is_queued_for_deletion() \
 				and str(chip.get_meta("category", "")) in SHELVES:
 			chips.append(chip)
+	# Short, one line that slides: the shelves' names without their counts.
+	if short:
+		_shelves_short = true
+		for chip: Button in chips:
+			chip.text = _shelf_text(str(chip.get_meta("category")), true)
+		_shelf_rows = 1
+		return _shelf_rows
 	# The window's width less its scroll bar, which the categories after the
 	# shelves bring.
 	var room: float = _category_scroll.size.x \
@@ -840,6 +876,9 @@ func _fit_chips() -> void:
 	if _category_scroll.size.x > 0.0:
 		room = minf(room, _category_scroll.size.x
 			- _category_scroll.get_v_scroll_bar().get_combined_minimum_size().x)
+	# Short, the chips are one line that slides, and none is cut.
+	if short:
+		room = INF
 	if room <= 0.0:
 		return
 	for child: Node in _category_row.get_children():
@@ -882,6 +921,113 @@ static func rows_of(widths: PackedFloat32Array, room: float, gap: float) -> int:
 			line = 0.0
 		line += wide + gap
 	return rows
+
+
+## Whether this is a finger's bin, in a phone's page, on a screen under
+## SHORT_SCREEN points tall (short).
+func _is_short() -> bool:
+	if not by_finger or _grid == null or _grid.get_parent() == _scroll or not is_inside_tree():
+		return false
+	return get_viewport().get_visible_rect().size.y < Phone.px(get_viewport(), SHORT_SCREEN)
+
+
+## The bin laid out short or back (short), as the screen now is: the search
+## and the chips in one row or one under the other, Prints and List in the
+## sheet's head or at the foot.
+func _lay_short() -> void:
+	_short_due = false
+	var now: bool = _is_short()
+	if now == short or _search == null or _category_scroll == null:
+		return
+	short = now
+	var page: Node = _grid.get_parent()
+	if short:
+		if _search_row == null:
+			_search_row = HBoxContainer.new()
+			_search_row.name = "bin_search_row"
+			_search_row.add_theme_constant_override("separation", int(_z(4)))
+		var at: int = _search.get_index()
+		page.add_child(_search_row)
+		page.move_child(_search_row, at)
+		page.remove_child(_search)
+		_search_row.add_child(_search)
+		page.remove_child(_category_scroll)
+		_search_row.add_child(_category_scroll)
+		_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# The search the wider: half the row cut its words at "Search 28,548
+		# p" (sizes_probe, 844 x 390), and the chips slide.
+		_search.size_flags_stretch_ratio = 1.5
+		_category_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_category_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		_category_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	else:
+		var at: int = _search_row.get_index()
+		_search_row.remove_child(_search)
+		_search_row.remove_child(_category_scroll)
+		page.add_child(_search)
+		page.move_child(_search, at)
+		page.add_child(_category_scroll)
+		page.move_child(_category_scroll, at + 1)
+		page.remove_child(_search_row)
+		_category_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_category_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		_category_row.custom_minimum_size.x = 0.0
+	_place_foot_buttons()
+	_chip_widths.clear()
+	_fit_palette()
+	_update_status()
+
+
+## Where Prints and List stand while the bin is short: in [param row], the
+## head of the sheet the bin is in, before [param done]. PhoneShell gives
+## its Parts sheet's, and none (null) before it frees that sheet, which
+## puts them back at the bin's foot.
+func set_head(row: Control, done: Control) -> void:
+	_head_row = row
+	_head_done = done
+	_place_foot_buttons()
+
+
+func _place_foot_buttons() -> void:
+	if _prints == null or _list == null or _foot == null:
+		return
+	var into_head: bool = short and is_instance_valid(_head_row) and is_instance_valid(_head_done) \
+		and _head_done.get_parent() == _head_row
+	for button: Button in [_prints, _list]:
+		var parent: Node = button.get_parent()
+		if into_head:
+			if parent != _head_row:
+				if parent != null:
+					parent.remove_child(button)
+				_head_row.add_child(button)
+				_head_row.move_child(button, _head_done.get_index())
+		elif parent != _foot:
+			if parent != null:
+				parent.remove_child(button)
+			_foot.add_child(button)
+	_fit_foot_line()
+
+
+## Short, the status line is said only where no part is listed (what to do
+## for Fits, nothing matches, the catalogue coming), and the foot goes with
+## it: the parts have the room. Else as it always was.
+func _fit_foot_line() -> void:
+	if _foot == null or _status == null or _prints == null:
+		return
+	var says: bool = not short or _display.is_empty()
+	if _status.visible != says:
+		_status.visible = says
+	var any: bool = says or _prints.get_parent() == _foot
+	if _foot.visible != any:
+		_foot.visible = any
+
+
+## Where the search's row starts in a phone's page: the search's own place,
+## or its row's while it shares one with the chips (_lay_short).
+func _search_top() -> float:
+	if _search_row != null and _search.get_parent() == _search_row:
+		return _search_row.position.y
+	return _search.position.y
 
 
 func _build_swatches() -> void:
@@ -1109,10 +1255,26 @@ func _fit_palette() -> void:
 	if _palette == null or _palette_scroll == null:
 		return
 	var tall_column: float = column.size.y if column != null else size.y
+	# Turned to short or back, laid out again after this layout (_lay_short).
+	if _is_short() != short and not _short_due:
+		_short_due = true
+		_lay_short.call_deferred()
 	_fit_chips()
 	# Two rows of chips, or one in a column too short to spare them, and
-	# always as many as every shelf takes (_fit_shelves).
-	if _chip_tall > 0.0:
+	# always as many as every shelf takes (_fit_shelves). Short, one line as
+	# wide as its chips, which its row slides along.
+	if _chip_tall > 0.0 and short:
+		_fit_shelves()
+		_category_scroll.custom_minimum_size.y = _chip_tall
+		var gap: float = float(_category_row.get_theme_constant("h_separation"))
+		var line: float = 0.0
+		for child: Node in _category_row.get_children():
+			var chip := child as Control
+			if chip != null and chip.visible and not chip.is_queued_for_deletion():
+				line += chip.get_combined_minimum_size().x + gap
+		if absf(_category_row.custom_minimum_size.x - ceilf(line)) > 0.5:
+			_category_row.custom_minimum_size.x = ceilf(line)
+	elif _chip_tall > 0.0:
 		var rows: int = maxi(2 if tall_column >= SHORT else 1, _fit_shelves())
 		_category_scroll.custom_minimum_size.y = _chip_tall * rows \
 			+ float(_category_row.get_theme_constant("v_separation")) * (rows - 1)
@@ -1674,16 +1836,48 @@ func _words_for(name: String) -> void:
 		_search.text = _typed_before
 		_search.caret_column = _search.text.length()
 		_typed_before = ""
-	_search.placeholder_text = _search_hint(name)
+	_show_search_hint(name)
 
 
 ## What the search's empty box says typing in it does, in [param category].
 func _search_hint(category: String) -> String:
+	return _search_hints(category)[0]
+
+
+## The search's hints for [param category], the fullest first and each
+## after it shorter, the last a word: what fits the search's width is said
+## (_show_search_hint).
+func _search_hints(category: String) -> PackedStringArray:
 	if category == PALETTES:
-		return "Narrow your palettes…"
+		return PackedStringArray(["Narrow your palettes…", "Narrow…"])
 	if category in ABOUT_A_PART or category == NEW:
-		return "Narrow these parts…"
-	return "Search %s parts…" % _comma(_offerable) if _offerable > 0 else "Search parts…"
+		return PackedStringArray(["Narrow these parts…", "Narrow…"])
+	if _offerable > 0:
+		return PackedStringArray(["Search %s parts…" % _comma(_offerable), "Search parts…", "Search…"])
+	return PackedStringArray(["Search parts…", "Search…"])
+
+
+## The search's hint for the shelf shown, whole in the search's width, in
+## the language shown: the fullest that fits, else the shortest. Beside
+## the chips on a phone on its side the search is half its row, and the
+## count's hint was cut at "Search 28,548 p" (sizes_probe, 844 x 390).
+## [param category] the shelf about to be shown, else the one shown.
+func _show_search_hint(category: String = "") -> void:
+	if _search == null:
+		return
+	var hints: PackedStringArray = _search_hints(category if not category.is_empty() else _category)
+	var said: String = hints[hints.size() - 1]
+	var font: Font = _search.get_theme_font("font")
+	var font_size: int = _search.get_theme_font_size("font_size")
+	var room: float = _search.size.x - _search.get_theme_stylebox("normal").get_minimum_size().x
+	for hint: String in hints:
+		# Not laid out yet: the fullest, fitted once it has a width.
+		if room <= 0.0 or font == null or font.get_string_size(_search.atr(hint),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= room:
+			said = hint
+			break
+	if _search.placeholder_text != said:
+		_search.placeholder_text = said
 
 
 ## The shelves about a part, which start from no words (_words_for), and what
@@ -1728,6 +1922,8 @@ func _notification(what: int) -> void:
 	# The chips' words are as wide as the language says them (_fit_shelves).
 	_chip_widths.clear()
 	_fit_palette.call_deferred()
+	# The search's hint whole in its width in this language too.
+	(func() -> void: _show_search_hint()).call_deferred()
 	for cell: Node in _grid.get_children():
 		if not cell.has_meta("name_label") or not library.parts.has(str(cell.get_meta("part", ""))):
 			continue
@@ -2993,7 +3189,7 @@ static func _is_buried(category: String) -> bool:
 ## (bin_list_top_probe, listtop).
 func _to_list_top() -> void:
 	_at_search = by_finger
-	_scroll.scroll_vertical = roundi(_search.position.y) if by_finger else 0
+	_scroll.scroll_vertical = roundi(_search_top()) if by_finger else 0
 
 
 ## On a phone, a new list is at its search until a finger or the wheel
@@ -3012,7 +3208,7 @@ var _page_foot: Control
 ## made under it, and nothing put it back once the frames were spent.
 func _hold_at_search() -> void:
 	if _at_search:
-		_scroll.scroll_vertical = roundi(_search.position.y)
+		_scroll.scroll_vertical = roundi(_search_top())
 
 
 ## The room under the parts, made as they are laid out or the list's view
@@ -3020,7 +3216,7 @@ func _hold_at_search() -> void:
 ## Worked out a frame later, from the last frame's places, the list was
 ## clamped short of its search in between.
 func _fit_foot() -> void:
-	var under: float = maxf(0.0, _scroll.size.y - (_page_foot.position.y - _search.position.y))
+	var under: float = maxf(0.0, _scroll.size.y - (_page_foot.position.y - _search_top()))
 	if absf(_page_foot.custom_minimum_size.y - under) > 0.5:
 		_page_foot.custom_minimum_size.y = under
 
@@ -3228,9 +3424,9 @@ func _first_page(listed: int = -1) -> int:
 		var page: Control = _grid.get_parent()
 		var after: float = _page_foot.position.y - (_grid.position.y + _grid.size.y)
 		var foot_at: float = _grid.position.y + grid_tall + after
-		var foot: float = maxf(0.0, _scroll.size.y - (foot_at - _search.position.y))
+		var foot: float = maxf(0.0, _scroll.size.y - (foot_at - _search_top()))
 		var whole: float = foot_at + foot + (page.size.y - _page_foot.position.y - _page_foot.size.y)
-		below = whole - minf(_search.position.y, maxf(0.0, whole - view)) - view
+		below = whole - minf(_search_top(), maxf(0.0, whole - view)) - view
 	return FIRST_PAGE * 2 if below < MORE_ROOM else FIRST_PAGE
 
 
@@ -3271,6 +3467,148 @@ func _tiles_across() -> int:
 	# A tile is _z(74) across (_make_cell): as many as the column holds, four
 	# where a column is given the bin, fewer in a narrow window's drawer.
 	return maxi(1, floori((room + gap) / (_tile_wide() + gap)))
+
+
+## The width of what holds a finger's bin, [param across] at most, that
+## shows as many tiles across as that width does and no room beside them,
+## [param sides] being the holder's own sides round the bin. Counted as
+## _tiles_across counts them. A phone on its side gives the model the rest
+## (PhoneShell.Sheet): its Parts panel, 416 points of 844, held three tiles
+## and a fourth's empty column (phonesizes2).
+func snug_across(across: float, sides: float) -> float:
+	if _grid == null or _scroll == null:
+		return across
+	var gap: float = float(_grid.get_theme_constant("h_separation"))
+	var round_tiles: float = sides + get_theme_stylebox("panel").get_minimum_size().x \
+		+ _scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	var tile: float = _tile_wide()
+	var n: int = clampi(floori((across - round_tiles + gap) / (tile + gap)), 1, COLUMNS)
+	return minf(across, ceilf(round_tiles + n * tile + (n - 1) * gap + 0.5))
+
+
+## How much bigger than the desktop's a finger's bin is drawn, to the point:
+## its zoom is this times the window's units to the point (Main, draw_at).
+const FINGER_ZOOM := 1.12
+
+
+## A finger's bin drawn again for [param per_point] units to the point. Its
+## zoom is set once, for the window Main is made in, and every size it gives
+## a control is from that zoom. A phone turned has other units to the point,
+## 1.85 upright at 390 x 844 and 1.23 on its side: made on its side and
+## turned upright its targets were 29 points, made upright and turned 66,
+## its tiles one across (sizes_probe's base runs; PhoneShell._rebuild calls
+## this as it lays a turned phone out). Each size is given again from the
+## new zoom; what is listed, typed and scrolled to stays.
+func draw_at(per_point: float) -> void:
+	var wanted: float = per_point * FINGER_ZOOM
+	if not by_finger or zoom <= 0.0 or absf(wanted - zoom) < 0.005 * zoom:
+		return
+	var was: float = zoom
+	zoom = wanted
+	least = per_point * Phone.TARGET
+	# The tiles put by for the next list are of the old size: made again.
+	for item: Variant in _put_by:
+		if is_instance_valid(item):
+			(item as Button).free()
+	_put_by.clear()
+	_rezoom_tree(self, was)
+	_chip_tall *= zoom / was
+	_chip_widths.clear()
+	if _as_tiles and is_inside_tree():
+		_grid.columns = _tiles_across()
+	_fit_palette()
+	_show_search_hint()
+
+
+## The first part in sight in a list a finger has scrolled, by its place in
+## the list; -1 for a list held at its search (_hold_at_search), which is
+## put there again by itself. Read before a turned phone lays the bin out
+## again (PhoneShell._rebuild), then given to [method scroll_back].
+func first_in_sight() -> int:
+	if _at_search or _grid == null:
+		return -1
+	var top: float = float(_scroll.scroll_vertical) - _grid.position.y
+	for cell: Node in _grid.get_children():
+		var tile := cell as Control
+		if tile != null and tile.visible and tile.position.y + tile.size.y > top:
+			return tile.get_index()
+	return -1
+
+
+## The list scrolled so the part [method first_in_sight] read is at the top
+## of the view again, once the bin is laid out in its new room: the same
+## parts in sight after a turn, at the new size and tiles across.
+func scroll_back(index: int) -> void:
+	if index < 0:
+		return
+	await LaidOut.settled(self)
+	if _at_search or not is_instance_valid(_grid) or index >= _grid.get_child_count():
+		return
+	var tile := _grid.get_child(index) as Control
+	if tile != null:
+		_scroll.scroll_vertical = roundi(_grid.position.y + tile.position.y)
+
+
+## What each control's sizes were before the bin's zoom: [size, last given]
+## by property, so a phone turned and turned back is where it began.
+const UNZOOMED := &"bin_unzoomed"
+const STYLE_SIDES: Array[StringName] = [&"content_margin_left", &"content_margin_top",
+	&"content_margin_right", &"content_margin_bottom", &"corner_radius_top_left",
+	&"corner_radius_top_right", &"corner_radius_bottom_right", &"corner_radius_bottom_left",
+	&"expand_margin_left", &"expand_margin_top", &"expand_margin_right", &"expand_margin_bottom"]
+
+
+## Every size [param node] and what it holds were given from the zoom
+## [param was], given again from the zoom now (draw_at): least sizes, the
+## places of what is pinned inside another, font sizes, gaps and the margins
+## and corners of their faces.
+func _rezoom_tree(node: Node, was: float) -> void:
+	var control := node as Control
+	if control != null:
+		var base: Dictionary = control.get_meta(UNZOOMED, {})
+		_rezoom_one(control, base, &"custom_minimum_size", was, false)
+		# Where the bin itself stands is its holder's to say.
+		if control != self and not control.get_parent() is Container:
+			for side: StringName in [&"offset_left", &"offset_top", &"offset_right", &"offset_bottom"]:
+				_rezoom_one(control, base, side, was, false)
+		for property: Dictionary in control.get_property_list():
+			var name: String = property["name"]
+			var item: StringName = StringName(name.get_slice("/", 1))
+			if name.begins_with("theme_override_font_sizes/") and control.has_theme_font_size_override(item):
+				_rezoom_one(control, base, StringName(name), was, true)
+			elif name.begins_with("theme_override_constants/") and control.has_theme_constant_override(item):
+				_rezoom_one(control, base, StringName(name), was, true)
+			elif name.begins_with("theme_override_styles/") and control.has_theme_stylebox_override(item):
+				var style := control.get_theme_stylebox(item) as StyleBoxFlat
+				if style != null:
+					var sides: Dictionary = style.get_meta(UNZOOMED, {})
+					for side: StringName in STYLE_SIDES:
+						_rezoom_one(style, sides, side, was, side.begins_with("corner"))
+					style.set_meta(UNZOOMED, sides)
+		control.set_meta(UNZOOMED, base)
+	for child: Node in node.get_children():
+		_rezoom_tree(child, was)
+
+
+## [param property] of [param holder] given again from the zoom now: from
+## what it was before any zoom, kept in [param base] the first time and
+## while nothing else has set it since.
+func _rezoom_one(holder: Object, base: Dictionary, property: StringName, was: float,
+		whole: bool) -> void:
+	var now: Variant = holder.get(property)
+	if now == null or not (now is float or now is int or now is Vector2):
+		return
+	# A face's margin left to the theme (-1) is no size.
+	if holder is StyleBox and now is float and float(now) < 0.0:
+		return
+	if not base.has(property) or base[property][1] != now:
+		base[property] = [now / was, now]
+	var given: Variant = base[property][0] * zoom
+	if whole:
+		given = ceili(float(given) - 0.01)
+	if given != now:
+		holder.set(property, given)
+	base[property][1] = holder.get(property)
 
 
 ## The least a tile is across: 74, and by a finger its "+N" (a fingertip)
@@ -3552,6 +3890,11 @@ func _tell_apart() -> void:
 
 
 func _update_status() -> void:
+	_say_status()
+	_fit_foot_line()
+
+
+func _say_status() -> void:
 	var total: int = _display.size()
 	# A first page still coming in (_shown_at_once) is said as shown.
 	var shown: int = maxi(_shown, _coming)
@@ -5047,7 +5390,7 @@ func _take_bin(bin: SetBin, records: Dictionary, one: String, booklet: String) -
 	_typed_before = ""
 	_pending = false
 	_category = "All"
-	_search.placeholder_text = _search_hint(_category)
+	_show_search_hint()
 	for child: Node in _category_row.get_children():
 		(child as Button).button_pressed = str(child.get_meta("category", "")) == _category
 	_recount(false)

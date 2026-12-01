@@ -493,7 +493,16 @@ func _during_design_delete() -> void:
 func _during_design_undo() -> void:
 	print("\nK5r the person deletes 5; while the chat's submit_design works, their Ctrl+Z; then Ctrl+Y")
 	await _person_grid(26)
-	_select(5)
+	# Five of the person's own grid, never the floor plate clear_model laid.
+	var five: Array = []
+	for brick: BrickWorld.Brick in _world.bricks():
+		if five.size() < 5 and brick.part_id == "3005" and not _store.scenery.has(brick.id):
+			five.append(brick.id)
+	_select_ids(five)
+	var theirs: Array = []
+	for brick_id: Variant in five:
+		var brick: BrickWorld.Brick = _world.get_brick(int(brick_id))
+		theirs.append([brick.part_id, brick.transform.origin])
 	var start: int = _world.brick_count()
 	_key(KEY_DELETE)
 	await _frames(8)
@@ -516,18 +525,39 @@ func _during_design_undo() -> void:
 			break
 		await process_frame
 	await _frames(5)
-	var wall: int = 2
 	var undone: int = _world.brick_count()
-	print("    the Ctrl+Z landed while the call worked: %s; parts %d -> %d -> %d; top %s" % [landed_during,
-		start, deleted, undone, _stamps(3)])
+	# Their 5 where they stood, not a count: the wall's design has "floor":
+	# "none", and takes the floor plate clear_model laid (the chat's own), so
+	# the count was one short of start + 2 on every tree (savereview4's
+	# FINDINGS, "not a finding"), and the check failed what the person sees.
+	var back: int = _standing(theirs)
+	print("    the Ctrl+Z landed while the call worked: %s; parts %d -> %d -> %d, %d of their %d back; top %s"
+		% [landed_during, start, deleted, undone, back, theirs.size(), _stamps(3)])
 	_check("K5r the person's Ctrl+Z landed while the call worked, and brought back their 5", landed_during
-		and undone == start + wall)
+		and back == theirs.size())
+	# The chat's design is a step newer than the person's Ctrl+Z, and a new
+	# step clears what was undone, as in every editor: Ctrl+Y has nothing of
+	# theirs to do again, and must change nothing. Up to m371reds the check
+	# wanted their delete made again over the chat's step, which no tree did.
 	_key(KEY_Y, true)
 	await _frames(8)
 	var redone: int = _world.brick_count()
-	print("    MEASURE K5r redo: after Ctrl+Y parts %d (their delete again makes it %d)" % [redone,
-		deleted + wall])
-	_check("K5r the person's Ctrl+Y does their delete again", redone == deleted + wall)
+	var kept: int = _standing(theirs)
+	print("    MEASURE K5r redo: after Ctrl+Y parts %d (was %d), %d of their %d still there" % [redone,
+		undone, kept, theirs.size()])
+	_check("K5r the person's Ctrl+Y after the chat's newer step changes nothing", redone == undone
+		and kept == theirs.size())
+
+
+## How many of [param places] ([part, where] each) have that part standing there.
+func _standing(places: Array) -> int:
+	var found: int = 0
+	for one: Array in places:
+		for brick: BrickWorld.Brick in _world.bricks():
+			if brick.part_id == str(one[0]) and brick.transform.origin.distance_to(one[1] as Vector3) < 0.5:
+				found += 1
+				break
+	return found
 
 
 ## A short wall of two bricks beside the person's grid, not on it.

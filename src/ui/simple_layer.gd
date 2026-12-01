@@ -93,6 +93,11 @@ const BIG := 60.0
 const ACT := 56.0
 ## A tray this wide in points or more has its colours on one row.
 const ONE_ROW := 600.0
+## A phone on its side: the tray is a column this wide down the right edge,
+## under the header, where the right thumb holds the phone (phonesizes).
+## Along the foot at 844 x 390 it was 188 points of the 390, and the model
+## had 141 under the header.
+const SIDE_TRAY := 232.0
 ## The tabs' words, in points: the largest that lets every tab's word fit
 ## whole, on one row or two (simplemore2: Pendientes and Especiales were cut
 ## at 390 in Spanish, every tab at 150%).
@@ -143,10 +148,16 @@ var app: Node
 
 ## Where Main's notices strip goes while this is up, under the header.
 var notices_slot: VBoxContainer
+## Where Main's step bar stands while a set's version is up in Simple, under
+## the header and over the notices (Main._steps_in_simple). The model's room
+## starts under it, so the top of the model is not hidden behind the bar.
+var steps_slot: VBoxContainer
 
 var _k: float = 1.0
 var _foot: PanelContainer
 var _tray_tall: float = 0.0
+## The tray a column down the right edge (SIDE_TRAY), not along the foot.
+var _side: bool = false
 var _tabs: Array[Button] = []
 var _tiles: Array[Control] = []
 var _pictures: Array[TextureRect] = []
@@ -320,6 +331,14 @@ func _ready() -> void:
 	add_child(notices_slot)
 	# Fit kept under the notices as they come and go.
 	notices_slot.resized.connect(_lay_out)
+	steps_slot = VBoxContainer.new()
+	steps_slot.name = "simple_steps"
+	steps_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(steps_slot)
+	# The bar grows with a step's parts and goes when it is done with: the
+	# notices, Fit, Save and Share kept under it each time.
+	steps_slot.resized.connect(_lay_out)
+	steps_slot.minimum_size_changed.connect(_lay_out, CONNECT_DEFERRED)
 	var builder: Builder = app.get("_builder")
 	if builder != null:
 		_colour = builder.held_color if colour_row().has(builder.held_color) else COLOURS[0]
@@ -386,7 +405,7 @@ func p(points: float) -> float:
 func _rebuild() -> void:
 	_rebuild_queued = false
 	for child: Node in get_children():
-		if child == notices_slot or child == _more:
+		if child == notices_slot or child == steps_slot or child == _more:
 			continue
 		remove_child(child)
 		child.queue_free()
@@ -432,14 +451,27 @@ func _build() -> void:
 	_built_in = TranslationServer.get_locale()
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var across: float = room.x / maxf(_k, 0.001)
+	# The colours and their More: one row wide, two on a phone, and as many
+	# as fit a fingertip each; the rest are in More's sheet.
+	var colour_rows: int = 1 if across >= ONE_ROW else 2
+	# A phone on its side: a column down the right edge, where it holds two
+	# rows of colours, or one, in the height under the header; along the
+	# foot as before where not even one (150% on a small phone).
+	_side = false
+	var tab_lay := Vector2.ZERO
+	if Phone.on() and not Phone.wide() and room.x > room.y:
+		var down: float = (room.y - _header_foot()) / maxf(_k, 0.001)
+		tab_lay = _tab_fit(SIDE_TRAY - 2.0 * MARGIN)
+		var rest: float = _tray_rest(ceili(GROUPS.size() / tab_lay.y))
+		if rest + SWATCH_ROW <= down:
+			_side = true
+			across = SIDE_TRAY
+			colour_rows = 2 if rest + 2.0 * SWATCH_ROW <= down else 1
 	# The tray's room inside its margins, in points: at 150% a 390 phone is
 	# 260 points across, and the six parts with their More (352), the seven
 	# colours of a row (308) and the five tabs were wider than the screen.
 	var inner: float = across - 2.0 * MARGIN
 	_row_colours = colour_row()
-	# The colours and their More: one row wide, two on a phone, and as many
-	# as fit a fingertip each; the rest are in More's sheet.
-	var colour_rows: int = 1 if across >= ONE_ROW else 2
 	var per_row: int = mini(ceili((_row_colours.size() + 1) / float(colour_rows)), maxi(2, floori(inner / SWATCH)))
 	if per_row * colour_rows < _row_colours.size() + 1:
 		_row_colours = _row_colours.slice(0, per_row * colour_rows - 1)
@@ -447,7 +479,8 @@ func _build() -> void:
 	# The parts: as many as fit before the More, a fingertip each.
 	_tile_count = clampi(floori((inner - 48.0) / (Phone.TARGET + GAP)), LEAST_TILES, 6)
 	_row = row_parts(_group).slice(0, _tile_count)
-	var tab_lay: Vector2 = _tab_fit(inner)
+	if not _side:
+		tab_lay = _tab_fit(inner)
 	var tab_rows: int = ceili(GROUPS.size() / tab_lay.y)
 
 	_foot = PanelContainer.new()
@@ -462,18 +495,32 @@ func _build() -> void:
 	face.content_margin_top = p(GAP)
 	face.content_margin_bottom = p(MARGIN)
 	_foot.add_theme_stylebox_override("panel", face)
-	_tray_tall = GAP + colour_rows * SWATCH_ROW + GAP + tab_rows * TAB + (tab_rows - 1) * GAP + GAP + TILE \
-		+ MARGIN + 3.0 * GAP
-	_foot.anchor_left = 0.0
-	_foot.anchor_right = 1.0
-	_foot.anchor_top = 1.0
-	_foot.anchor_bottom = 1.0
-	_foot.offset_top = -p(_tray_tall)
-	_foot.offset_bottom = 0.0
-	_foot.gui_input.connect(_foot_input)
-	add_child(_foot)
+	_tray_tall = colour_rows * SWATCH_ROW + _tray_rest(tab_rows)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", ceili(p(GAP)))
+	if _side:
+		# Down the right edge from the header to the screen's foot, what it
+		# holds at its foot where the thumb rests: the parts lowest.
+		face.border_width_top = 0
+		face.border_width_left = 1
+		_foot.anchor_left = 1.0
+		_foot.anchor_right = 1.0
+		_foot.anchor_top = 0.0
+		_foot.anchor_bottom = 1.0
+		_foot.offset_left = -p(SIDE_TRAY)
+		_foot.offset_right = 0.0
+		_foot.offset_top = _header_foot()
+		_foot.offset_bottom = 0.0
+		column.alignment = BoxContainer.ALIGNMENT_END
+	else:
+		_foot.anchor_left = 0.0
+		_foot.anchor_right = 1.0
+		_foot.anchor_top = 1.0
+		_foot.anchor_bottom = 1.0
+		_foot.offset_top = -p(_tray_tall)
+		_foot.offset_bottom = 0.0
+	_foot.gui_input.connect(_foot_input)
+	add_child(_foot)
 	_foot.add_child(column)
 
 	# Colour first: a fingertip each.
@@ -537,7 +584,8 @@ func _build() -> void:
 		tab.custom_minimum_size = Vector2(0.0, p(TAB))
 		tab.clip_text = true
 		tab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		tab.add_theme_font_size_override("font_size", roundi(p(tab_lay.x)))
+		# Rounded up, as _tab_fit measures it: rounded, its 12 points were 11.9.
+		tab.add_theme_font_size_override("font_size", ceili(p(tab_lay.x)))
 		_dress_tab(tab)
 		tab.pressed.connect(_on_group.bind(n))
 		tabs.add_child(tab)
@@ -584,7 +632,9 @@ func _build() -> void:
 	_more_parts.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_more_parts.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	_more_parts.clip_text = true
-	_more_parts.add_theme_font_size_override("font_size", roundi(p(12)))
+	# Rounded up: rounded, 12 points at 1.846 units to the point was 22
+	# units, 11.9 points, under Phone.LEAST_TEXT (sizes_probe).
+	_more_parts.add_theme_font_size_override("font_size", ceili(p(Phone.LEAST_TEXT)))
 	_more_parts.add_theme_color_override("font_color", Color(0.706, 0.725, 0.761))
 	_more_parts.add_theme_color_override("font_hover_color", Color.WHITE)
 	_more_parts.pressed.connect(func() -> void: open_more(_group))
@@ -662,7 +712,7 @@ func _tab_fit(inner: float) -> Vector2:
 			var widest: float = 0.0
 			for group: Array in GROUPS:
 				widest = maxf(widest, font.get_string_size(atr(str(group[0])), HORIZONTAL_ALIGNMENT_LEFT, -1,
-					roundi(p(size))).x / maxf(_k, 0.001))
+					ceili(p(size))).x / maxf(_k, 0.001))
 			# Its face's margins (4 a side) and a point of slack.
 			if widest + 10.0 <= share:
 				return Vector2(size, per_row)
@@ -727,9 +777,14 @@ func _lay_out() -> void:
 		return
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var top: float = _header_foot()
+	# Over the model's own room: beside the tray down a phone's side.
+	var model_right: float = _model_right(room)
+	steps_slot.position = Vector2(0.0, top)
+	steps_slot.size = Vector2(model_right, 0.0)
+	top += steps_slot.size.y
 	notices_slot.position = Vector2(0.0, top)
-	notices_slot.size = Vector2(room.x, 0.0)
-	var foot: float = room.y - p(_tray_tall)
+	notices_slot.size = Vector2(model_right, 0.0)
+	var foot: float = _model_foot(room)
 	var y: float = foot - p(MARGIN + 4.0) - p(BIG)
 	if room.x / maxf(_k, 0.001) >= ONE_ROW:
 		# Wide, a tablet's: Undo over Redo up the left side, at the middle of
@@ -746,17 +801,17 @@ func _lay_out() -> void:
 	var act_y: float = foot - p(MARGIN + 4.0) - p(ACT) - (p(BIG) - p(ACT)) * 0.5
 	# Turn, Copy and Delete a row up where they would meet Redo: at 150% a
 	# 390 phone is 260 points across, and the two rows were 336.
-	var acts_from: float = room.x - p(MARGIN + 4.0) - 3.0 * p(ACT) - 2.0 * p(MARGIN)
+	var acts_from: float = model_right - p(MARGIN + 4.0) - 3.0 * p(ACT) - 2.0 * p(MARGIN)
 	_acts_raised = room.x / maxf(_k, 0.001) < ONE_ROW and _redo.position.x + p(BIG) + p(MARGIN) > acts_from
 	if _acts_raised:
 		act_y = y - p(MARGIN) - p(ACT)
-	var right: float = room.x - p(MARGIN + 4.0)
+	var right: float = model_right - p(MARGIN + 4.0)
 	for button: Button in [_delete, _copy, _turn]:
 		right -= p(ACT)
 		button.position = Vector2(right, act_y)
 		right -= p(MARGIN)
-	_bin.position = Vector2(room.x - p(MARGIN + 4.0) - p(BIG + 12.0), foot - p(MARGIN + 4.0) - p(BIG + 12.0))
-	_fit.position = Vector2(room.x - p(12.0) - p(48.0), top + notices_slot.size.y + p(12.0))
+	_bin.position = Vector2(model_right - p(MARGIN + 4.0) - p(BIG + 12.0), foot - p(MARGIN + 4.0) - p(BIG + 12.0))
+	_fit.position = Vector2(model_right - p(12.0) - p(48.0), top + notices_slot.size.y + p(12.0))
 	# Save and Share with their words where both fit before Fit, in the
 	# language shown; Share's picture alone where they do not, then Save's too.
 	var words_room: float = _fit.position.x - p(12.0) - p(MARGIN)
@@ -799,11 +854,30 @@ func _header_foot() -> float:
 	return 0.0
 
 
-## The part of the window the model has: under the header, over the tray.
+## The tray's height in points, but for its colours' rows: the tabs on
+## [param tab_rows] rows, the parts, and the gaps and margins round them.
+static func _tray_rest(tab_rows: int) -> float:
+	return GAP + GAP + tab_rows * TAB + (tab_rows - 1) * GAP + GAP + TILE + MARGIN + 3.0 * GAP
+
+
+## Where the model's room ends below, in the window's units: over the tray
+## along the foot, or the screen's foot beside the tray down the side.
+func _model_foot(room: Vector2) -> float:
+	return room.y if _side else room.y - p(_tray_tall)
+
+
+## Where the model's room ends on the right, in the window's units.
+func _model_right(room: Vector2) -> float:
+	return room.x - p(SIDE_TRAY) if _side else room.x
+
+
+## The part of the window the model has: under the header, over the tray,
+## or beside it on a phone on its side.
 func model_room(window: Rect2) -> Rect2:
-	var top: float = _header_foot()
-	var bottom: float = window.end.y - p(_tray_tall)
-	return Rect2(window.position.x, top, window.size.x, maxf(bottom - top, 1.0))
+	var top: float = _header_foot() + (steps_slot.size.y if steps_slot != null else 0.0)
+	var bottom: float = window.position.y + _model_foot(window.size)
+	var right: float = window.position.x + _model_right(window.size)
+	return Rect2(window.position.x, top, maxf(right - window.position.x, 1.0), maxf(bottom - top, 1.0))
 
 
 ## Whether a point is on this layer's own controls or the header, for Main
@@ -811,7 +885,8 @@ func model_room(window: Rect2) -> Rect2:
 func covers(point: Vector2) -> bool:
 	if _more != null and _more.covers(point):
 		return true
-	for control: Control in [_foot, _undo, _redo, _turn, _copy, _delete, _fit, _save, _share, notices_slot]:
+	for control: Control in [_foot, _undo, _redo, _turn, _copy, _delete, _fit, _save, _share, notices_slot,
+			steps_slot]:
 		if control != null and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
 			return true
 	var phone: Control = app.get("_phone")
@@ -837,9 +912,10 @@ func _over_ui(point: Vector2) -> bool:
 	return bool(app.call("_over_panel_at", point))
 
 
-## The tray's height, in the window's units.
+## The tray's height along the foot, in the window's units: none while it
+## is down the side.
 func foot_height() -> float:
-	return p(_tray_tall)
+	return 0.0 if _side else p(_tray_tall)
 
 
 # -- in and out (Main.use_controls) ---------------------------------------------------
@@ -1749,6 +1825,9 @@ func _take(part: String) -> void:
 	var builder: Builder = app.get("_builder")
 	if builder == null:
 		return
+	# A tray pick lets go of anything carried first: a copy kept in hand was
+	# put down by the next drag in place of the part dragged (w5rev F3a).
+	builder.empty_hand()
 	builder.held_color = _colour
 	if _tray_hand != part or builder.held_part != part \
 			or str((app.get("_verbs") as EditVerbs).mode) != "place":
@@ -1797,9 +1876,19 @@ func _drop_from_tray(at: Vector2, finger: Vector2, from: String = "tray") -> voi
 	if builder == null:
 		return
 	if _over_ui(at) or _foot.get_global_rect().has_point(finger) or (app.get("_store") as ModelStore).laying:
-		# Let go over the tray: put back, nothing down.
+		# Let go over the tray: put back, nothing down. Let go anywhere else
+		# that puts nothing down says why (appwalk3 F5: a drop that put
+		# nothing down said nothing): aimed over a button, or the model still
+		# being laid out as it opens.
 		counts["cancelled"] += 1
 		last_drop["why"] = "over the tray"
+		if not _foot.get_global_rect().has_point(finger):
+			if (app.get("_store") as ModelStore).laying:
+				last_drop["why"] = "still opening"
+				_say_why(atr("The model is still opening: put it down in a moment"))
+			else:
+				last_drop["why"] = "over a button"
+				_say_why(atr("Put it on the plate or on a brick"))
 		_put_hand_away()
 		return
 	_place_at(at)
@@ -1811,6 +1900,20 @@ func _drop_from_tray(at: Vector2, finger: Vector2, from: String = "tray") -> voi
 func _place_at(at: Vector2) -> void:
 	app.call("_aim_at", at)
 	_put_down()
+
+
+## A place refused, whoever asked it: a drop, a move let go, a copy tapped
+## down here, a key, a session's open_model (Builder.refuse, through Main).
+## The Builder has let go of what was in hand already, the model as it was;
+## this says why on Simple's line, in its own words, and counts it.
+func refused(outcome: Dictionary) -> void:
+	var why: String = str(outcome.get("why", ""))
+	if why == Builder.OFF_PLATE or why == Builder.NOWHERE:
+		_off_world()
+	else:
+		counts["refused"] += 1
+		last_drop["why"] = "no room"
+		_say_why(atr("No room there"))
 
 
 ## A part let go of off Simple's world: nothing put down, said why.
@@ -1825,21 +1928,21 @@ func _off_world() -> void:
 ## puts nothing down.
 func _put_down() -> void:
 	var builder: Builder = app.get("_builder")
-	if builder.has_preview() and not _offered():
-		_off_world()
+	# No ghost at all (aimed at nothing to stand on) is off the world too: it
+	# said "No room there" over empty space (walk4, appwalk3 F5).
+	if not builder.has_preview() or not _offered():
 		builder.hide_preview()
+		builder.refuse(Builder.OFF_PLATE)
 		return
 	last_drop["valid"] = builder.can_place()
 	last_drop["ghost"] = builder.ghost_transform()
-	var id: int = builder.place() if builder.can_place() else 0
+	# Refused where it has no room: the Builder's one outcome, said here by
+	# [method refused].
+	var id: int = builder.place() if builder.can_place() else builder.refuse(Builder.NO_ROOM)
 	if id != 0:
 		counts["put"] += 1
 		last_drop["put"] = [id]
 		_seat([id])
-	else:
-		counts["refused"] += 1
-		last_drop["why"] = "no room"
-		_say_why(atr("No room there"))
 
 
 ## Nothing in hand once a drop is done, unless a tap chose a brick: the
@@ -2189,8 +2292,9 @@ func _lay_pill() -> void:
 		return
 	var words: String = hint()
 	var room: Vector2 = get_viewport().get_visible_rect().size
-	var inner: float = minf(room.x - p(MARGIN * 2.0 + 24.0), p(420.0))
-	var foot: float = room.y - p(_tray_tall) - p(MARGIN + 4.0) - p(BIG) - p(8.0) \
+	var model_right: float = _model_right(room)
+	var inner: float = minf(model_right - p(MARGIN * 2.0 + 24.0), p(420.0))
+	var foot: float = _model_foot(room) - p(MARGIN + 4.0) - p(BIG) - p(8.0) \
 		- (p(ACT + MARGIN) if _acts_raised else 0.0)
 	# Never over Save, Share and Fit. With Turn, Copy and Delete a row up
 	# (150% on a 390 phone) the line rose over them: German's three lines
@@ -2214,7 +2318,7 @@ func _lay_pill() -> void:
 	var size_now: Vector2 = _pill.get_combined_minimum_size()
 	if _pill.size != size_now:
 		_pill.size = size_now
-	var at := Vector2((room.x - size_now.x) * 0.5, maxf(foot - size_now.y, ceiling))
+	var at := Vector2((model_right - size_now.x) * 0.5, maxf(foot - size_now.y, ceiling))
 	if _pill.position != at:
 		_pill.position = at
 	# Under a sheet of more, which has its own line, none.
@@ -2482,6 +2586,7 @@ func _bin_lit(at: Vector2) -> void:
 
 
 func _release(at: Vector2) -> void:
+	var finger: int = _finger
 	_finger = -1
 	var mouse: bool = _mouse
 	_mouse = false
@@ -2514,28 +2619,42 @@ func _release(at: Vector2) -> void:
 		if tap:
 			open_like(held)
 		return
+	# Held still past HOLD_MS by the touch's own times, though no frame saw
+	# it held: a loaded page handled its press and its lift in one frame, and
+	# the hold read as a tap (Main.touch_held_ms, this finger's own; appwalk3
+	# F6). Its sheet, as a hold the frames saw opens it; nothing was lifted to
+	# put down.
+	if tap and brick != 0 and not mouse and not ghost_drag and builder != null \
+			and not builder.is_carrying() and _held().is_empty() \
+			and int(app.call("touch_held_ms", finger)) >= HOLD_MS:
+		open_like(brick)
+		return
 	if ghost_drag and not tap:
 		# The shown ghost carried by the finger: down where it is let go, as
 		# one out of the tray.
 		_drop_from_tray(_aimed(_ghost_from + (at - _down), _travel), at, "tap")
 		return
-	# A copy in hand: put down where the finger aims, tapped or dragged; off
-	# Simple's world it stays in hand. Whatever Full's tool: with Place kept
-	# for a part Full had picked, a lift or a paste under way was never put
-	# down, the tap taken for a choice of nothing (simplereview4 F3).
+	# A copy in hand: put down where the finger aims, tapped or dragged.
+	# Whatever Full's tool: with Place kept for a part Full had picked, a lift
+	# or a paste under way was never put down, the tap taken for a choice of
+	# nothing (simplereview4 F3).
 	if builder.is_carrying():
 		var aim: Vector2 = at if tap else _aimed(at, p(RAMP))
 		last_drop = {"aimed": aim, "put": [], "from": "copy"}
 		_aim(aim)
+		# Let go off Simple's world, over its tray or its buttons, or refused
+		# there (no room): the Builder's one outcome, a copy not put and a lift back where it was, the hand
+		# empty, why said ([method refused]). Kept in hand, a copy had no way
+		# out on a phone and the tray's next drag put it down (w5rev F3).
 		if not builder.has_preview():
-			_off_world()
+			builder.refuse(Builder.OFF_PLATE)
 			return
-		app.call("_drop_dragged", aim)
-		if not builder.is_carrying():
-			counts["put"] += 1
-			_pick(builder.selection.keys())
-			last_drop["put"] = builder.selection.keys()
-			_seat(builder.selection.keys())
+		if (builder.place() if builder.can_place() else builder.refuse(Builder.NO_ROOM)) == 0:
+			return
+		counts["put"] += 1
+		_pick(builder.selection.keys())
+		last_drop["put"] = builder.selection.keys()
+		_seat(builder.selection.keys())
 		return
 	if not tap:
 		return
@@ -2623,16 +2742,21 @@ func _end_move(at: Vector2) -> void:
 		_aim(aim)
 		off = not builder.has_preview()
 	if off or _foot.get_global_rect().has_point(at) or _over_ui(aim):
-		verbs.put_away()
 		if off:
-			_off_world()
+			# Let go off Simple's world: refused, back where it was, why said
+			# (Builder.refuse, [method refused]).
+			builder.refuse(Builder.OFF_PLATE)
 		else:
+			# Over the tray, put back by the person, as Escape does.
+			verbs.put_away()
 			counts["cancelled"] += 1
 			last_drop["why"] = "over the tray"
 		_moved_from.clear()
 		_put_hand_away()
 		_pick([finger_brick])
 		return
+	# Down where it is let go, or refused there (no room) and back where it
+	# was, why said: the Builder's one outcome, Full's drag's too (Main._drop_dragged, [method refused]).
 	app.call("_drop_dragged", aim)
 	var moved: Array = []
 	for id: int in _moved_from:
@@ -2643,10 +2767,6 @@ func _end_move(at: Vector2) -> void:
 		counts["moved"] += 1
 		last_drop["put"] = moved
 		_seat(moved)
-	else:
-		counts["refused"] += 1
-		last_drop["why"] = "no room"
-		_say_why(atr("No room there"))
 	_moved_from.clear()
 	_put_hand_away()
 	# The brick the finger moved is what is chosen, not what rode on it (S6);
@@ -2853,6 +2973,9 @@ func _aim_again(builder: Builder) -> void:
 		_ghost_shown = false
 		builder.hide_preview()
 		_aimed_on = _model_now()
+		# Said, or the tap meant for it only showed it again and nothing went
+		# down with nothing said (appwalk3 F5, wall 2 at 820).
+		_say_why(atr("The model changed under it: tap where it goes again"))
 	elif not Phone.on() and _touches.is_empty() and (builder.is_carrying() or not _held().is_empty()):
 		_aim(get_viewport().get_mouse_position())
 

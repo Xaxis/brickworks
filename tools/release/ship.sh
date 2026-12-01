@@ -148,7 +148,13 @@ fi
 # (2026-11-23). Main moves only once it has passed (ci_held, below).
 CI_PID="" CI_LOG=$S/${TAG}_ci_gate.log
 rm -f "$CI_LOG.code"
-if [ -z "$URL" ]; then
+# Run on a reused preview too, unless it passed on this very tree before: a
+# reship whose change was only tests/ or the release tools reused its preview
+# and never started the gate, which is what checks those (failopen, 11-30).
+CI_TREE=$(git -C "$W" rev-parse "HEAD^{tree}")
+if [ -n "$URL" ] && [ "$(cat "$S/${TAG}_ci_gate.passed" 2>/dev/null)" = "$CI_TREE" ]; then
+  echo "SHIP: ci_gate.sh passed on this very tree on an attempt before (${TAG}_ci_gate.passed)"
+else
   setsid bash -c '"$1" "$2" > "$3" 2>&1; echo $? > "$3.code"' _ "$HERE/ci_gate.sh" "$W" "$CI_LOG" &
   CI_PID=$!
   trap '[ -z "$CI_PID" ] || kill -TERM -- "-$CI_PID" 2>/dev/null' EXIT
@@ -167,11 +173,18 @@ ci_held() {
   failed=$(sed -n 's/^ *FAIL  \(tests\/[^: ]*\).*/\1/p' "$CI_LOG" | sort -u)
   other=$(grep -E 'FAILED|FAIL' "$CI_LOG" | grep -vE '^ *FAIL  tests/|python FAILED' | head -3)
   unjudged=$(for f in $failed; do case " ${SHIP_GATE_OK:-} " in *" $f "*) ;; *) echo "$f" ;; esac; done)
-  if [ -n "$failed" ] && [ -z "$unjudged" ] && [ -z "$other" ]; then
+  # Shipped past only when every part ran: a gate cut off by its timeout or a
+  # kill after the suite's judged failures printed no FAIL of its own, and the
+  # lint and viewer checks after it never ran (failopen, 11-30).
+  if [ -n "$failed" ] && [ -z "$unjudged" ] && [ -z "$other" ] && grep -q '^ci gate: every part ran' "$CI_LOG"; then
     [ -n "$CI_JUDGED" ] || { CI_JUDGED=1; echo "SHIP: ships past the Python suite's judged failures (SHIP_GATE_OK): $(echo $failed)"; }
     return 1
   fi
   tail -40 "$CI_LOG"
+  if ! grep -q '^ci gate: every part ran' "$CI_LOG"; then
+    echo "SHIP: held, ci_gate.sh NEVER RAN to its end (exit $(cat "$CI_LOG.code"), ${TAG}_ci_gate.log): the version, the Python suite and the scripts are not all checked"
+    return 0
+  fi
   echo "SHIP: held, the version, the Python suite or a shell script (ci_gate.sh exit $(cat "$CI_LOG.code"), ${TAG}_ci_gate.log)${unjudged:+: not judged: $(echo $unjudged)}"
   return 0
 }
@@ -181,10 +194,20 @@ if [ -z "$URL" ] && [ ${#DEPLOY_DIR[@]} -eq 0 ]; then
   # changed since main parses, and the tool list is the app's. Run per merge
   # without priority, each waited 30 to 70 minutes for a slot at load 50 on
   # 2026-10-16, before the release waited again (MERGE_GATES=ship).
-  "$HERE/parse_gate.sh" "$W" main || { echo "SHIP: held, a script does not parse"; exit 1; }
-  sync=$(~/.claude/claude-core/bin/heavy env XDG_DATA_HOME="$PWD/.scratch-data" timeout 1200 godot --headless --path . --script src/dev/mcp_sync_probe.gd 2>&1)
-  echo "$sync" | grep -q "the MCP is in step with the app" \
-    || { echo "SHIP: held, the tool list is not the app's"; echo "$sync" | grep -E "FAIL" | head -3; exit 1; }
+  "$HERE/parse_gate.sh" "$W" main; code=$?
+  [ "$code" = 2 ] && { echo "SHIP: held, the parse gate NEVER RAN to its end (above)"; exit 1; }
+  [ "$code" = 0 ] || { echo "SHIP: held, a script does not parse"; exit 1; }
+  sync=$(~/.claude/claude-core/bin/heavy env XDG_DATA_HOME="$PWD/.scratch-data" timeout 1200 godot --headless --path . --script src/dev/mcp_sync_probe.gd 2>&1); code=$?
+  if ! grep -q "the MCP is in step with the app" <<< "$sync"; then
+    # A check with no verdict line never ran to its end (no slot, its
+    # timeout, a crash): not the same as one that found the list wrong.
+    if grep -qE '^[0-9]+ FAILURE' <<< "$sync"; then
+      echo "SHIP: held, the tool list is not the app's"; grep -E "FAIL" <<< "$sync" | head -3
+    else
+      echo "SHIP: held, the tool-list check NEVER RAN to its end (exit $code): $(grep -m1 -E '^(heavy|gpu): ' <<< "$sync" || tail -1 <<< "$sync")"
+    fi
+    exit 1
+  fi
 fi
 if [ -z "$URL" ]; then
   probes_failed && exit 1
@@ -213,7 +236,7 @@ TIMING=" frames play progress placing grab "
 still=""; again=""
 for name in "$@"; do
   line=$(grep -m1 "^$name exit=" $S/${TAG}_pv.out)
-  case "$line" in *" exit=0 "*) continue ;; esac
+  line_passed "$line" && continue
   if [ -z "$line" ]; then
     echo "SHIP: $name did not run; once, alone"
   else
@@ -315,11 +338,15 @@ if [ -n "$still" ] && [ -n "${SHIP_STALE:-}" ]; then
     else
       echo "done" > $S/${TAG}_stale.out
     fi
+    # Failing there: a line that ran to a verdict (line_ran) and did not pass
+    # (line_passed), read as every reader of a battery's lines reads it: an
+    # "exit=0 fails=2" there failed there (forev2 G5), and one that printed
+    # nothing of its own proved nothing either way.
     for name in $other; do
-      case "$(grep -m1 "^$name exit=" $S/${TAG}_stale.out)" in
-        ""|*" exit=0 "*|*" exit=75 "*|*" exit=125 "*|*" exit=127 "*) ;;
-        *) grep -qx "$name" $S/${TAG}_stale.changed || echo "$name" ;;
-      esac
+      line=$(grep -m1 "^$name exit=" $S/${TAG}_stale.out)
+      if line_ran "$line" && ! line_passed "$line"; then
+        grep -qx "$name" $S/${TAG}_stale.changed || echo "$name"
+      fi
     done > $S/${TAG}_stale.failing
     for name in $other; do
       why=$(awk -F'\t' -v n="$name" '$1 == n {print $2; exit}' "${SHIP_ACCEPT:-/dev/null}" 2>/dev/null)
@@ -413,7 +440,11 @@ if [ -n "$CI_PID" ]; then
     sleep 5
   done
   ci_held && exit 1
-  [ -n "$CI_JUDGED" ] || echo "SHIP: ci_gate.sh passed beside the ship ($(grep -c '^ci gate: .* ok' "$CI_LOG") parts ok)"
+  if [ -z "$CI_JUDGED" ]; then
+    echo "SHIP: ci_gate.sh passed beside the ship ($(grep -c '^ci gate: .* ok' "$CI_LOG") parts ok)"
+    # The tree it passed on, which a reship on a reused preview may skip it by.
+    echo "$CI_TREE" > "$S/${TAG}_ci_gate.passed"
+  fi
 fi
 # A rehearsal (SHIP_REHEARSE, train.sh's TRAIN_REHEARSE) ends here, every
 # gate passed, with how long the ship took: the release path timed on a
@@ -537,4 +568,21 @@ grep -E "serves|deploy FAILED" $S/${TAG}_prod.log | sed 's/^/SHIP: /'
 # Cleared first, as run_checks clears: an attempt before may have left its own.
 rm -f $S/${TAG}_live.out $S/${TAG}_live2.out
 "$HERE/preview_checks.sh" https://brickworks.diy "$W" ${TAG}_live site share_probe canary
-if ! passed $S/${TAG}_live.out 3; then sleep 120; "$HERE/preview_checks.sh" https://brickworks.diy "$W" ${TAG}_live2 site share_probe canary; cat $S/${TAG}_live2.out | cut -c1-160; else cat $S/${TAG}_live.out | cut -c1-160; fi
+if passed $S/${TAG}_live.out 3; then
+  cut -c1-160 $S/${TAG}_live.out
+else
+  sleep 120; "$HERE/preview_checks.sh" https://brickworks.diy "$W" ${TAG}_live2 site share_probe canary
+  cut -c1-160 $S/${TAG}_live2.out 2>/dev/null
+  # Judged, not only shown: the second run's answer was printed and the ship
+  # ended 0 whatever it said, so a train read live checks that never ran, or
+  # failed twice, as passed (failopen, 11-30). Live either way: main has it
+  # and brickworks.diy serves it, and the train says so with this exit.
+  if ! passed $S/${TAG}_live2.out 3; then
+    if [ -s $S/${TAG}_live2.out ] && ! grep -qE ' exit=(2|75|124|125|127|1[3-9][0-9]|2[0-9][0-9]) ' $S/${TAG}_live2.out; then
+      echo "SHIP: live, but its live checks failed twice (${TAG}_live.out, ${TAG}_live2.out)"
+    else
+      echo "SHIP: live, but its live checks NEVER RAN to their end twice (${TAG}_live.out, ${TAG}_live2.out)"
+    fi
+    exit 1
+  fi
+fi

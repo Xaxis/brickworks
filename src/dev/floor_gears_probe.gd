@@ -102,8 +102,10 @@ func _run() -> void:
 	var below: Array = _heard.filter(func(words: String) -> bool: return words.contains("floor") \
 		or words.contains("rose"))
 	_check("the status line says how far below the floor it reaches, and that the model stays (%s)"
-		% [below], not below.is_empty() and str(below.back()).contains("18 LDU below the floor")
+		% [below], not below.is_empty() and str(below.back()).contains("about 2 plates below the floor")
 		and str(below.back()).contains("stays"))
+	# Plates and bricks, never LDU (walk4, appwalk3 F3).
+	_check("...in plates, not LDU (%s)" % [below], not below.is_empty() and not str(below.back()).contains("LDU"))
 
 	# One undo takes the gear off, and only the gear.
 	_builder.undo()

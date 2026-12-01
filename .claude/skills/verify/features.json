@@ -3046,6 +3046,14 @@
       "tests": []
     },
     {
+      "id": "cli:phonespeed touch answers and frames",
+      "kind": "cli",
+      "entry": "tools/web/phonespeed_flow.mjs",
+      "reach": "heavy node --env-file=.env tools/web/phonespeed_flow.mjs --a=URL --b=URL --device=iphone|iphone430|ipad|android [--model=car|orthanc] [--pairs=3] [--cuts=dense,msaa|none] [--whole=a,b] [--acts=first,tap,orbit,turn2,drag] --out=DIR   (phonespeed: two builds at the same moment, each in its own browser signed in to a throwaway account (local exports served by tools/web/relay_server.mjs PORT --static=DIR); WebKit as an iPhone at 3x or an iPad at 2x, Chromium as an Android phone at 3x with its CPU at a quarter; every engine frame timed in the page (its length, WebGL time, draw calls, a fence after each drawn frame) and every touch as the page got it: open to working and the first tap answered, a tap's outline, one-finger and two-finger turns and a part carried, each answer from the touch to its drawn frame's fence and the gaps between drawn frames while a finger moves; --cuts pins FrameBudget's cuts on both sides, --whole draws those sides' 3D whole while a finger moves (FrameBudget.lighten off); DIR/<device>-<model>.json and .summary.json with b/a per pair)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:phonetruth measures",
       "kind": "cli",
       "entry": "tools/web/phonetruth_flow.mjs",
@@ -3387,6 +3395,7 @@
         "tests/test_console2.py",
         "tests/test_docs_shots.py",
         "tests/test_feedback.py",
+        "tests/test_gates_never_ran.py",
         "tests/test_hero_capture.py",
         "tests/test_insights.py",
         "tests/test_lean.py",
@@ -7576,6 +7585,7 @@
         "tests/test_console2.py",
         "tests/test_docs_shots.py",
         "tests/test_feedback.py",
+        "tests/test_gates_never_ran.py",
         "tests/test_hero_capture.py",
         "tests/test_insights.py",
         "tests/test_lean.py",
@@ -7868,6 +7878,7 @@
         "tests/test_console2.py",
         "tests/test_docs_shots.py",
         "tests/test_feedback.py",
+        "tests/test_gates_never_ran.py",
         "tests/test_hero_capture.py",
         "tests/test_insights.py",
         "tests/test_lean.py",

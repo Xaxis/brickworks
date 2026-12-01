@@ -623,7 +623,7 @@ func _draw_again(brick: Brick) -> void:
 		var key: String = _batch_key(info.mesh_hash, surface_index, part, brick.color_code)
 		var batch: Batch = _batches.get(key)
 		if batch == null:
-			batch = _create_batch(key, part, surface_index, brick.color_code)
+			batch = _create_batch(key, part, surface_index, brick.color_code, _rubber(info))
 			_batches[key] = batch
 		_touching(batch)
 		batch.brick_ids.append(brick.id)
@@ -873,7 +873,7 @@ func _place(part_id: String, color_code: int, at: Transform3D, as_id: int = 0) -
 		var key: String = _batch_key(info.mesh_hash, surface_index, part, color_code)
 		var batch: Batch = _batches.get(key)
 		if batch == null:
-			batch = _create_batch(key, part, surface_index, color_code)
+			batch = _create_batch(key, part, surface_index, color_code, _rubber(info))
 			_batches[key] = batch
 		_touching(batch)
 		batch.brick_ids.append(brick.id)
@@ -978,7 +978,7 @@ func recolor_brick(brick_id: int, color_code: int) -> bool:
 			info.mesh_hash, surface_index, part, color_code)
 		var batch: Batch = _batches.get(key)
 		if batch == null:
-			batch = _create_batch(key, part, surface_index, color_code)
+			batch = _create_batch(key, part, surface_index, color_code, _rubber(info))
 			_batches[key] = batch
 		_touching(batch)
 		batch.brick_ids.append(brick_id)
@@ -1734,8 +1734,16 @@ func _material_class_for(
 	return MaterialClass.TRANSPARENT if color.is_transparent() else MaterialClass.OPAQUE
 
 
+## Whether [param info]'s part is moulded in rubber, not ABS (photoreal49): a
+## tyre, in whatever colour it is drawn. Best traces it as rubber (the batch's
+## "rubber" meta, which PathTracer reads); the window's look is as it was.
+static func _rubber(info: PartLibrary.PartInfo) -> bool:
+	return info != null and (info.category == "Tyre" or info.name.begins_with("Tyre")
+		or info.name.begins_with("Tire"))
+
+
 func _create_batch(
-	key: String, part: Lbm.PartMesh, surface_index: int, color_code: int
+	key: String, part: Lbm.PartMesh, surface_index: int, color_code: int, rubber: bool = false
 ) -> Batch:
 	var batch := Batch.new()
 	batch.multimesh = MultiMesh.new()
@@ -1785,6 +1793,8 @@ func _create_batch(
 			material.render_priority += 1
 			material.next_pass = glass
 	batch.instance.material_override = material
+	if rubber:
+		batch.instance.set_meta("rubber", true)
 	add_child(batch.instance)
 	batch.triangles = _triangles_of(part.surfaces[surface_index])
 	_drawn_as_viewed(batch, part, surface_index)

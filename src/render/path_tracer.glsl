@@ -281,6 +281,18 @@ const int FINISH_GLOW = 7;
 const int FINISH_FLUORESCENT = 8;
 const int FINISH_RUBBER = 9;
 const int FINISH_FABRIC = 10;
+// Rubber's face (photoreal49, surface_of): one dielectric lobe and no coat.
+// The lobe is the face's only gloss: a relief leaning the normal further than
+// it spreads sparkles (closest_hit's SKIN_RUBBER). Under a hard light a
+// tread's sheen is mostly the lit floor's bright pool mirrored, and its grain
+// follows how bright that is, not chance (photoreal50). Matte (photoreal52):
+// at 0.2 (a = 0.04) each tread block's face mirrored the window whole, a
+// checker of bright and dark blocks that read as new vinyl. At 0.55 the
+// window's light spreads over the whole tread, and with the sheen half a
+// dielectric's (F0 0.02) the tyres' median luma and sheen share sit at the
+// photographs' (photoreal52's d1, made the code in photoreal53).
+const float RUBBER_ROUGHNESS = 0.55;
+const float RUBBER_SPECULAR = 0.25;
 const int LAMP_BULB = 0;
 const int LAMP_SPOT = 1;
 const int LAMP_SUN = 2;
@@ -1108,6 +1120,18 @@ Surface surface_of(Instance thing, vec3 at, vec3 local, float textured, uint whi
 	s.specular = product ? 0.0 : 0.5;
 	s.coat = product ? 1.0 : 0.0;
 	s.coat_roughness = 0.07;
+	// A tyre is rubber (photoreal49): no clear polished skin over its colour,
+	// its one reflection a dielectric's off the matte face a mould's
+	// spark-eroded finish leaves. A softbox shows on its flank as a broad dim
+	// sheen, not the sharp mirror ABS gives (RUBBER_ROUGHNESS, RUBBER_SPECULAR).
+	// Set here, before the moulded part's handling, dust and specks, which go
+	// on it as on ABS.
+	bool rubber = finish == FINISH_RUBBER;
+	if (rubber) {
+		s.roughness = RUBBER_ROUGHNESS;
+		s.specular = RUBBER_SPECULAR;
+		s.coat = 0.0;
+	}
 	if (thing.info.y == KIND_SWEEP) {
 		// Paper: matte, its colour falling away from under the model.
 		vec3 flat_at = at - scene.sweep_origin.xyz;
@@ -1299,7 +1323,12 @@ Surface surface_of(Instance thing, vec3 at, vec3 local, float textured, uint whi
 		s.roughness = 0.3;
 		s.coat = product ? 0.8 : 0.0;
 		s.coat_roughness = 0.08;
-	} else if (finish == FINISH_RUBBER || finish == FINISH_FABRIC) {
+	} else if (rubber) {
+		// Its lobe set at the start; no handling, scratch or grain coats it.
+		// No wear either: a worn grey tread (photoreal52) lifted no shot past
+		// the matte lobe alone, and at a lightness that shows it read as specks.
+		s.coat = 0.0;
+	} else if (finish == FINISH_FABRIC) {
 		s.roughness = 0.8;
 		s.specular = 0.25;
 		s.coat = 0.0;
@@ -2877,13 +2906,26 @@ float logo_distance(vec2 p) {
 	return min(d, logo_o(p, 3.0));
 }
 
-// The logo's height, LDU: letters 0.2 high (about 0.08 mm), each stroke
-// about half an LDU wide (0.2 mm), flat on top with short steep flanks, as
-// the moulding raises them, so each letter reads outlined where its flanks
-// catch the light, as the photographs' do. [param soft] widens the flank: a
-// worn mould's letters are softer.
+// The logo's letters as a moulding raises them (photoreal56): each stroke a
+// rounded ridge LOGO_RISE LDU high along its spine, falling smoothly to the
+// stud's top LOGO_STROKE LDU to each side (a stroke about a millimetre's
+// third across at its half height, as a macro photograph of a stud's shows
+// it), so it turns every way across its width: the side towards the light is
+// lit and the side away from it shaded, each about an LDU's half wide. At a
+// set's distance a stud's top is some 45 pixels across and an LDU about 4,
+// and a photograph's letters read there as soft darker marks two to four
+// pixels wide, a few levels under the top. The flat-topped strokes before,
+// with flanks a fifth of an LDU wide, drew each letter as a hairline outline
+// a pixel wide, and the logo as a grid of thin bars the judge never read as
+// letters ("studs lack LEGO logo", photoreal55). [param soft] widens the
+// stroke: a worn mould's letters are softer.
+const float LOGO_RISE = 0.32;
+const float LOGO_STROKE = 0.5;
+
 float logo_height(vec2 p, float soft) {
-	return 0.2 * smoothstep(0.36 + soft, 0.18, logo_distance(p));
+	float x = min(logo_distance(p) / (LOGO_STROKE + soft), 1.0);
+	float r = 1.0 - x * x;
+	return LOGO_RISE * r * r;
 }
 
 vec3 stud_logo(vec3 at, vec3 n, vec3 box_min, vec3 box_max, float body_top) {
@@ -2916,8 +2958,10 @@ vec3 stud_logo(vec3 at, vec3 n, vec3 box_min, vec3 box_max, float body_top) {
 		depth = mix(depth, 0.3 + kept, stud_variety);
 		soft = mix(soft, 0.3 * (1.0 - kept) * key_hash(centre, 22u), stud_variety);
 		// Grime settles in the lee of the letters, more on some studs than
-		// others; surface_of darkens it by the part's age.
-		float d = logo_distance(p);
+		// others; surface_of darkens it by the part's age. Its band is where
+		// each stroke's foot meets the top (0.36 out when the strokes were
+		// flat-topped, LOGO_STROKE out now).
+		float d = logo_distance(p) - (LOGO_STROKE - 0.36);
 		logo_grime = stud_variety * key_hash(centre, 23u) * smoothstep(0.75, 0.4, d)
 			* smoothstep(0.15, 0.3, d);
 	}
@@ -3059,6 +3103,16 @@ vec3 sunk(vec3 at, vec3 n, vec4 lo, vec4 hi) {
 }
 #endif
 
+// A tyre's rubber (PathTracer's FINISH_RUBBER): its matte face is all in
+// surface_of's lobe, and nothing here leans its normal. Rounds 49 and 50 laid
+// a ripple over it (0.5 mm and 0.2 mm, leaning the normal about 0.1), and
+// under a lobe a = 0.04 wide every bump of it was a small curved mirror: each
+// gathered the room's bright window into a white speck, at the same pixels in
+// every draw, never the sampler's chance (photoreal51: the specks' spread
+// over four draws 3-5 levels against 40-70 over round 45's). A lean of 0.04
+// still sparkled; with none the tread shows one soft sheen, as a tyre does.
+const int SKIN_RUBBER = 9;
+
 vec3 moulded(vec3 at, vec3 n, vec4 box_min, vec4 box_max) {
 	vec3 high = vec3(box_max.x, min(box_max.y, box_min.w), box_max.z);
 	vec3 bent = bevelled(at, n, box_min.xyz, high);
@@ -3123,7 +3177,9 @@ void main() {
 		// faces'.
 		vec3 face = normalize(g);
 		face = dot(face, n) < 0.0 ? -face : face;
-		if (instances[which].info.y == 0u && n.y > 0.2 && n.y < 0.96 && dot(face, n) > 0.999) {
+		// A tyre's tread is rubber (SKIN_RUBBER): no slope's grain.
+		bool rubber = int(floor(instances[which].custom.w + 0.001)) == SKIN_RUBBER;
+		if (!rubber && instances[which].info.y == 0u && n.y > 0.2 && n.y < 0.96 && dot(face, n) > 0.999) {
 			// A field of small round bumps, as a real slope's moulded texture
 			// is (photoreal3): one in each cell GRAIN_CELL across, set off its
 			// middle and sized by the cell's own hash, flat between. Each bump

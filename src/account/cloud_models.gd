@@ -565,7 +565,7 @@ func _fetch_model(name: String, was: String) -> int:
 	# Kept as a version too, as a save is (File, Versions…).
 	var version: String = ModelVersions.keep(name, text)
 	if not version.is_empty():
-		ModelStore._tell_page_wrote(version, FileAccess.get_file_as_bytes(version).size())
+		ModelStore._tell_page_wrote(version, FileAccess.get_file_as_bytes(version))
 	_record(name, int((body as Dictionary).get("version", 1)), sum)
 	return 1
 
@@ -580,7 +580,7 @@ func _write(path: String, text: String) -> bool:
 		return false
 	file.store_string(text)
 	file.close()
-	ModelStore._tell_page_wrote(path, text.to_utf8_buffer().size())
+	ModelStore._tell_page_wrote(path, text.to_utf8_buffer())
 	return true
 
 
