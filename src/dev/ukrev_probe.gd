@@ -124,7 +124,7 @@ func _run() -> void:
 	_builder = _main.get("_builder")
 	_store = _main.get("_store")
 	_bar = _main.get("_bar")
-	_branch = _store.has_method("laid_in_step")
+	_branch = _store.has_method("laid_in")
 	print("tree: %s" % ("undokeep" if _branch else "pre261"))
 	Assistant.brickbench = false
 	var parts: PackedStringArray = PackedStringArray(["bytes", "save", "chat", "made", "select", "sibs", "open"])
@@ -467,6 +467,7 @@ func _selects() -> void:
 	await _replace_case("S4 the person's 5 hold 2, then Copy and Paste", [0, 1, 2, 3, 4], "Copy")
 	await _replace_case("S5 where=selection: the chat swaps the person's own 5", [0, 1, 2, 3, 4], "C", "selection")
 	await _held_unseen()
+	await _grid_keeps_held()
 	await _copies()
 	await _design_keeps()
 
@@ -598,6 +599,30 @@ func _held_unseen() -> void:
 		and _builder._let_go.has(new_later.id))
 
 
+## ukrev B's kin (undokeep2): a chat's pattern_parts grid keeps the person's
+## selection (PatternTool), and so the part they hold for a later step too.
+func _grid_keeps_held() -> void:
+	print("\nS9 a part held unseen with the selection, a chat's pattern_parts grid of another part")
+	await _say("clear_model", {})
+	await _frames(2)
+	_builder.forget_history()
+	var shown: int = _world.add_brick("3005", 1, Transform3D(Basis(), Vector3(0, 0, 0)))
+	var later: int = _world.add_brick("3005", 1, Transform3D(Basis(), Vector3(200, 0, 0)))
+	var other: int = _world.add_brick("3004", 4, Transform3D(Basis(), Vector3(-400, 0, -400)))
+	_builder.record([{"undo": "remove", "brick": shown}, {"undo": "remove", "brick": later},
+		{"undo": "remove", "brick": other}], "laid 3")
+	await _frames(2)
+	_select_ids([shown])
+	_builder._let_go[later] = true
+	var said: String = await _say("pattern_parts", {"bricks": [other], "columns": 3, "picture": false})
+	await _frames(5)
+	print("    MEASURE S9 %s; selected %s, held %s" % [said.left(90).replace("\n", " "),
+		_builder.selection.keys(), _builder._let_go.keys()])
+	_check("S9 the grid laid its copies", _world.brick_count() - _store.scenery.size() >= 5)
+	_check("S9 the person's selection is theirs", _same_ids(_builder.selection.keys(), [shown]))
+	_check("S9 and the part they held for a later step is still held", _builder._let_go.has(later))
+
+
 ## 10013: the person selects one log's ten parts (a sub-model placed three
 ## times); a chat swaps every 3941 in the model; the copies follow.
 func _copies() -> void:
@@ -715,6 +740,100 @@ func _siblings() -> void:
 
 	print("\nD3 the person's own panel design (a stand-in for the Messages API), then their Ctrl+Z")
 	await _panel_design()
+	await _two_actors()
+
+
+## ukrev C and its mirror (undokeep2): a chat's call and the person's panel
+## run at work at once, each keeping its own step, undone each by its own.
+func _two_actors() -> void:
+	print("\nD4 a chat's call begins; the panel's design lands and keeps its step; the chat's call lays a"
+		+ " part and keeps its step, the newest; the chat's undo, then the person's Ctrl+Z")
+	await _bare()
+	var text: String = _store.saved_text()
+	var before: Dictionary = _socket._before_change("edit_model", CHAT)
+	await _panel_lays(0)
+	var panel_depth: int = _builder.history_depth()
+	Builder.by(CHAT, func() -> int:
+		return _world.add_brick("3001", 1, Transform3D(Basis(), Vector3(0, 0, 600))))
+	_socket._one_step("edit_model", before, CHAT)
+	await _frames(4)
+	print("    MEASURE D4 history %d -> %d, newest the chat's: %s; made %s" % [panel_depth,
+		_builder.history_depth(), Builder.whose(_builder.last_step()) == CHAT, _store.made_with])
+	_check("D4 both laid: made with the assistant, the chat's step the newest", _store.made_with == "assistant"
+		and Builder.whose(_builder.last_step()) == CHAT)
+	await _undo(true)
+	_check("D4 the chat's undo: the panel's design still stands, made with the assistant (%s)"
+		% _store.made_with, _store.made_with == "assistant" and _builder.history_depth() == panel_depth)
+	await _undo(false)
+	_check("D4 the person's Ctrl+Z: made %s and the bytes before (%s)" % [_store.made_with,
+		_diff(text, _store.saved_text())], _store.made_with == "hand" and _store.saved_text() == text)
+
+	print("\nD5 a chat's call keeps a step of its own first; the panel's design keeps its step on top; the"
+		+ " chat's call ends under it; the person's Ctrl+Z, then the chat's undo")
+	await _bare()
+	text = _store.saved_text()
+	before = _socket._before_change("edit_model", CHAT)
+	Builder.by(CHAT, func() -> void:
+		var id: int = _world.add_brick("3001", 1, Transform3D(Basis(), Vector3(0, 0, 600)))
+		_builder.record([{"undo": "remove", "brick": id}], "the chat's brick"))
+	var made_mid: String = _store.made_with
+	await _panel_lays(0)
+	_socket._one_step("edit_model", before, CHAT)
+	await _frames(4)
+	print("    MEASURE D5 made mid-call %s, after %s; newest the chat's: %s" % [made_mid, _store.made_with,
+		Builder.whose(_builder.last_step()) == CHAT])
+	_check("D5 both laid: made with the assistant, the panel's step the newest", _store.made_with == "assistant"
+		and Builder.whose(_builder.last_step()) != CHAT)
+	await _undo(false)
+	_check("D5 the person's Ctrl+Z of the panel's design: the chat's part stands, made with the assistant (%s)"
+		% _store.made_with, _store.made_with == "assistant")
+	await _undo(true)
+	_check("D5 the chat's undo: made %s and the bytes before (%s)" % [_store.made_with,
+		_diff(text, _store.saved_text())], _store.made_with == "hand" and _store.saved_text() == text)
+
+
+## A bare baseplate, no history, made by hand.
+func _bare() -> void:
+	await _say("clear_model", {})
+	await _frames(4)
+	_builder.forget_history()
+	_main.set("_sample_untouched", false)
+	_store.made_with = "hand"
+
+
+## The person's panel designs a short wall at [param z] (a stand-in for the
+## Messages API), to its run's end: one step of its own.
+func _panel_lays(z: int) -> void:
+	var assistant: Assistant = _main.get("_assistant")
+	var chat: ChatPanel = _main.get("_chat")
+	assistant.forget_built()
+	assistant.forget_conversation()
+	var api := _Api.new()
+	root.add_child(api)
+	assistant.endpoint = "http://127.0.0.1:%d/v1/messages" % api.port
+	assistant.stream_replies = false
+	OwnKey._this_visit = "sk-ant-probe-ukrev-00000000000000000000000000000000000"
+	var ended: Array = []
+	var done: Callable = func(ok: bool, _summary: String) -> void: ended.append(ok)
+	assistant.finished.connect(done)
+	var wall: Array = []
+	for x: int in 4:
+		wall.append({"part": "3001", "color": 4, "x": x * 4, "y": 0, "z": z})
+	api.replies = [{"content": [{"type": "tool_use", "id": "toolu_probe_ukrev2", "name": "submit_design",
+		"input": {"name": "Wall", "description": "a short red wall", "floor": "none", "bricks": wall}}],
+		"stop_reason": "tool_use"}]
+	chat._input.text = "a short red wall"
+	chat._sketch_first.button_pressed = false
+	chat._on_send()
+	var until: int = Time.get_ticks_msec() + 240000
+	while ended.is_empty() and Time.get_ticks_msec() < until:
+		await process_frame
+	await _frames(20)
+	assistant.finished.disconnect(done)
+	print("    the panel's run ended: %s; parts %d; made %s; newest \"%s\"" % [
+		str(ended.back()) if not ended.is_empty() else "never", _world.brick_count() - _store.scenery.size(),
+		_store.made_with, str(_builder.last_step().get("words", "?")).left(60)])
+	api.queue_free()
 
 
 func _panel_design() -> void:

@@ -715,6 +715,19 @@ func ledger_open(ledger: Ledger) -> bool:
 	return ledger != null and _ledgers.has(ledger)
 
 
+## Whether a run or a call of Claude's at work now (an open [class Ledger])
+## has laid a part that still stands, which no step holds yet: the model is
+## the assistant's until its step says so (ModelStore.made_with). A floor's
+## plate is no part.
+func laid_unkept() -> bool:
+	for ledger: Ledger in _ledgers:
+		for brick_id: int in ledger.was:
+			if ledger.was[brick_id] == null and get_brick(brick_id) != null \
+					and not ledger.scenery.has(brick_id):
+				return true
+	return false
+
+
 ## The makers whose run or call is at work now (an assistant's run, a
 ## session's call that keeps a step), each by how many: [method at_work].
 var _at_work: Dictionary = {}

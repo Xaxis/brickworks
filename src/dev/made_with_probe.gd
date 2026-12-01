@@ -136,8 +136,29 @@ func _run() -> void:
 	var assistant: Assistant = _main.get("_assistant")
 	assistant.built.emit(0)
 	_ok(_store.made_with == "hand", "a design that laid nothing leaves it hand-built (%s)" % _store.made_with)
+	# Said by its step (ModelStore.laid_in), so the step's undo takes it back
+	# (ukrev A): "built" alone, outside every step, says nothing now.
 	assistant.built.emit(12)
-	_ok(_store.made_with == "assistant", "a design laid: made with the assistant (%s)" % _store.made_with)
+	_ok(_store.made_with == "hand", "\"built\" alone, no part laid: still hand-built (%s)" % _store.made_with)
+	# At work, its parts laid and in no step yet: said at once all the same
+	# (ModelStore.made_with), so a save or Share meanwhile is honest.
+	var run_by: String = "probe-made-with-run"
+	var mark: Dictionary = ClaudeStep.mark(_builder, _world, assistant.scenery, "", run_by)
+	Builder.by(run_by, func() -> int:
+		return _world.add_brick("3001", 4, Transform3D(Basis(), Vector3(0, 0, 0))))
+	_ok(_store.made_with == "assistant" and _store.to_text("At Work").contains(ModelStore.MADE_META
+		+ "assistant"), "a design at work, its part in no step yet: made with the assistant at once, its "
+		+ "file says so (%s)" % _store.made_with)
+	var kept: bool = Builder.by(run_by, func() -> bool:
+		return ClaudeStep.record(_builder, _world, assistant.scenery, mark))
+	_store.laid_in(_builder.last_step(), "assistant")
+	_ok(kept and _store.made_with == "assistant", "kept as its step: made with the assistant (%s, kept %s)"
+		% [_store.made_with, kept])
+	_builder.undo()
+	_ok(_store.made_with == "hand" and _store.to_text("At Work").contains(ModelStore.MADE_META + "hand"),
+		"its step undone: hand-built again, and its file says so (%s)" % _store.made_with)
+	_builder.redo()
+	_ok(_store.made_with == "assistant", "and redone: made with the assistant again (%s)" % _store.made_with)
 	_main.call("clear_model")
 	_builder.update_preview(Vector3(-200.0, 400.0, -200.0), Vector3.DOWN)
 	_builder.place()

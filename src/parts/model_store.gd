@@ -126,7 +126,22 @@ var reference: Dictionary = {}
 ## assistant from the app and not from its tags (docs/SOCIAL.md D7, U16).
 ## Kept the same way as [member share_id], and once said it stays said: a
 ## part taken off again was still laid.
-var made_with: String = "hand"
+##
+## Said by the steps of the history that laid the parts ([method laid_in]),
+## and undone with them; while a run or a call of Claude's is at work, by the
+## parts it has laid that no step holds yet (BrickWorld.laid_unkept): its
+## design stands on the baseplate for minutes before its run keeps its step,
+## and a Save or a Share then says it is the assistant's.
+var made_with: String:
+	get:
+		if _made != "assistant" and world != null and world.laid_unkept():
+			return "assistant"
+		return _made
+	set(value):
+		_made = value
+## What the history says of [member made_with]: undone and redone with its
+## steps ([method laid_in], [method put_made]).
+var _made: String = "hand"
 const MADE_META := "0 !BRICKWORKS MADE "
 ## The ways [member made_with] says, the strongest last: the assistant over
 ## Brickify over a person's hands.
@@ -294,26 +309,78 @@ func cleared_by_person() -> void:
 ## assistant's says so for good, Brickify's unless the assistant's had, and
 ## a model nobody could vouch for is now at least that.
 func laid_by(way: String) -> void:
-	if way != "hand" and MADE_WAYS.find(way) > MADE_WAYS.find(made_with):
-		made_with = way
+	_made = _raised(_made, way)
 
 
-## [method laid_by] for the step that lays the parts: the entry that puts
-## [member made_with] back as it was when the step is undone, or none when it
-## stays the same. Once said it stays said of a part taken off again, but an
-## undo is the step never made: Brickify then Undo left "0 !BRICKWORKS MADE
-## brickify" in a model with no part of Brickify's in it, and it would have
-## been published as made with Brickify (undokeep).
-func laid_in_step(way: String) -> Array:
-	var was: String = made_with
-	laid_by(way)
-	return [] if made_with == was else [{"undo": "made", "made": was}]
+## [param said] as it is once [param way] has laid parts too: the stronger.
+static func _raised(said: String, way: String) -> String:
+	return way if way != "hand" and MADE_WAYS.find(way) > MADE_WAYS.find(said) else said
 
 
-## Builder.made_hook: [member made_with] made [param to]; what it was.
+## [param way] ("brickify", "assistant") laid the parts [param step] puts
+## down, a step of the history: [member made_with] said in that step, so its
+## Undo says again what was said before it and its Redo says it again. The one
+## place it is said of work in a model: Brickify's step, the panel's run,
+## a chat's call, Best of two (each as it keeps its step). Said beside the
+## step, as a design landed (Assistant.built) or after a chat's call was kept,
+## no Undo took it back: undone, the file still said "0 !BRICKWORKS MADE
+## assistant" of a model with none of Claude's parts (undokeep, ukrev A). Said
+## from what the call found as it began, a chat's step undone took back the
+## panel's design's word too while that design stood (ukrev C).
+##
+## A step kept under newer ones (a chat's call while the person or the panel
+## kept steps of their own, CommandSocket._one_step) says it where it stands:
+## what each newer step puts back is raised as well, so each undo, in the
+## order the history has them, leaves said what the steps under it laid.
+func laid_in(step: Dictionary, way: String) -> void:
+	if builder == null or way == "hand" or not ClaudeStep.lays(step):
+		return
+	var history: Array = builder.steps_now()[0]
+	var at: int = history.size() - 1
+	while at >= 0 and not is_same(history[at], step):
+		at -= 1
+	if at < 0:
+		return
+	# What was said just below it: what the oldest newer step puts back,
+	# else what is said now.
+	var below: Array = []
+	for k: int in range(at + 1, history.size()):
+		_raise_newer(history[k], way, below)
+	var was: String = str(below[0]) if not below.is_empty() else _made
+	_made = _raised(_made, way)
+	if _raised(was, way) != was:
+		builder.add_to(step, [{"undo": "made", "made": was}])
+
+
+## In [param step], a step kept after one that laid by [param way]: what it
+## puts back of [member made_with] raised by that way, as the lay came first.
+## The first such seen, oldest first (a group's steps are kept newest first),
+## goes into [param first].
+func _raise_newer(step: Dictionary, way: String, first: Array) -> void:
+	match str(step.get("undo", "")):
+		"group":
+			var inner: Array = step.get("steps", [])
+			for k: int in range(inner.size() - 1, -1, -1):
+				if inner[k] is Dictionary:
+					_raise_newer(inner[k], way, first)
+		"made":
+			if first.is_empty():
+				first.append(str(step["made"]))
+			step["made"] = _raised(str(step["made"]), way)
+		"store":
+			# A clear's or a name's: the model as it was, said by whoever laid it.
+			var kept: Dictionary = step["store"]
+			if kept.has("made_with"):
+				if first.is_empty():
+					first.append(str(kept["made_with"]))
+				kept["made_with"] = _raised(str(kept["made_with"]), way)
+
+
+## Builder.made_hook: what the history says of [member made_with] made
+## [param to]; what it was.
 func put_made(to: String) -> String:
-	var was: String = made_with
-	made_with = to
+	var was: String = _made
+	_made = to
 	return was
 
 

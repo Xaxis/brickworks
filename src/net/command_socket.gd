@@ -1056,10 +1056,6 @@ func _before_change(name: String, actor: String = NO_SESSION) -> Dictionary:
 	var last: Dictionary = builder.last_step()
 	var before: Dictionary = {"last": last, "size": (last.get("steps", []) as Array).size(),
 		"kept": builder.steps_now()[0]}
-	# Who the model was said to be made by ([method _laid]).
-	var store: ModelStore = app.get("_store") if app != null else null
-	if store != null:
-		before["made"] = store.made_with
 	if not leaves_the_model(name):
 		before["mark"] = ClaudeStep.mark(builder, assistant.world, assistant.scenery, "", actor)
 	return before
@@ -1142,8 +1138,24 @@ func _one_step(name: String, before: Dictionary, actor: String, who: String = CL
 	builder.fold_since(from, "", actor)
 	var now: Array = builder.steps_now()[0]
 	var made: bool = false
+	# A call's step that put parts down makes the model one made with the
+	# assistant (ModelStore.made_with): a session's parts are Claude's, as
+	# the panel's are. Said in that step, wherever it stands: only when it
+	# was the newest, a design laid while the person put a brick down was
+	# said by no step (ModelStore.laid_in).
+	var store: ModelStore = app.get("_store") if app != null else null
 	for k: int in range(from, now.size()):
-		made = made or Builder.whose(now[k]) == actor
+		if Builder.whose(now[k]) == actor:
+			made = true
+			if store != null:
+				store.laid_in(now[k], "assistant")
+			# And the name its design gave a bare model (make_room, above),
+			# so its undo leaves the model as it found it (Main.named_in).
+			if name == "submit_design" and app != null and app.has_method("named_in"):
+				app.named_in(now[k])
+	# A design that kept no step: its name stays, and goes into no later work's.
+	if name == "submit_design" and app != null and app.has_method("named_in"):
+		app.named_in({})
 	if not made or Builder.whose(builder.last_step()) != actor:
 		# Nothing of the call's, or a step of someone else's is newer than the
 		# call's: the copies of a sub-model followed each of the call's steps as
@@ -1153,7 +1165,6 @@ func _one_step(name: String, before: Dictionary, actor: String, who: String = CL
 	var followed: Array = _copies_follow()
 	if followed.size() > 2:
 		return followed
-	_laid(builder.last_step(), str(before.get("made", "")))
 	_looks_follow()
 	return followed
 
@@ -1200,23 +1211,6 @@ func _looks_follow() -> void:
 	var store: ModelStore = app.get("_store") if app != null else null
 	if store != null:
 		store.looks_follow_edit()
-
-
-## A call that put parts down makes the model one made with the assistant
-## (ModelStore.made_with): a session's parts are Claude's, as the panel's are.
-## In the call's step, the newest and the call's own: said after it, a chat's
-## brickify undone left the file saying "made with the assistant" of a model
-## with none of its parts (undokeep). A design laid whole said so as it landed
-## (Main, Assistant.built), before there was a step to say it in: what it was
-## when the call began, [param made_was], goes back with the step.
-func _laid(step: Dictionary, made_was: String) -> void:
-	var store: ModelStore = app.get("_store") if app != null else null
-	if store == null or not ClaudeStep.lays(step):
-		return
-	var back: Array = store.laid_in_step("assistant")
-	if back.is_empty() and made_was != store.made_with:
-		back = [{"undo": "made", "made": made_was}]
-	assistant.builder.extend_last(back)
 
 
 ## Which Claude chat made the newest step (the relay names the chat on a

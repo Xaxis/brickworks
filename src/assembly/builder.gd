@@ -2975,8 +2975,39 @@ func _select_swapped(changed: PackedInt64Array, steps: Array) -> void:
 				if made != 0 and step.has("was") and _let_go.erase(int(step["was"])):
 					_let_go[made] = true
 				made = 0
+	# Said as the selection kept: said as any other change, every part held
+	# for a later step was let go of, and the person's next Move left the
+	# sub-assembly's later parts behind (ukrev B).
 	if followed:
+		_keeping = true
 		selection_changed.emit(selection.size())
+		_keeping = false
+
+
+## The selection and the parts of later steps held with it ([member
+## _let_go]), for [method select_kept] to give back after a session's act
+## that selects what it made on its way.
+func selection_kept() -> Array:
+	return [selection.duplicate(), _let_go.duplicate()]
+
+
+## The selection [method selection_kept] took given back, with what it held
+## for later steps, of the parts still in the model: a session's grid of
+## copies (PatternTool) selected the copies, then gave the person's
+## selection back as a change of its own, and every part they held for a
+## later step was let go of.
+func select_kept(kept: Array) -> void:
+	selection.clear()
+	for brick_id: int in kept[0]:
+		if world.get_brick(brick_id) != null:
+			selection[brick_id] = true
+	_keeping = true
+	selection_changed.emit(selection.size())
+	_keeping = false
+	_let_go.clear()
+	for brick_id: int in kept[1]:
+		if world.get_brick(brick_id) != null:
+			_let_go[brick_id] = true
 
 
 ## The parts an edit just changed selected, those on show at the step the
@@ -3532,6 +3563,31 @@ func _touched(step: Dictionary, out: Dictionary) -> void:
 		var brick: BrickWorld.Brick = world.get_brick(_live(int(step["brick"])))
 		if brick != null:
 			out[Assemblies.path_of(brick)] = true
+
+
+## Put [param entries] into [param step], a step of the history wherever it
+## stands, undone after what it holds: what its maker changed beside its
+## parts, said as it was kept (ModelStore.laid_in, Main._brickify_lands).
+## Nothing when it is not in the history. The step stays the same
+## Dictionary, made a group in place when it was not one: whoever holds it
+## (the next add_to, a call's own steps, [member settled]) still finds it.
+func add_to(step: Dictionary, entries: Array) -> void:
+	if entries.is_empty():
+		return
+	var at: int = _history.size() - 1
+	while at >= 0 and not is_same(_history[at], step):
+		at -= 1
+	if at < 0:
+		return
+	if str(step.get("undo", "")) != "group":
+		var inner: Dictionary = step.duplicate()
+		var words: String = _words_for(inner)
+		step.clear()
+		step["undo"] = "group"
+		step["steps"] = [inner]
+		step["words"] = words
+		carry_whose(inner, step)
+	(step["steps"] as Array).append_array(entries)
 
 
 ## Fold more steps into the newest, so one undo takes back both: what a
