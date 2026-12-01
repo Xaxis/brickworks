@@ -309,6 +309,13 @@ var _more: bool = false
 var _more_button: Button
 var _intro: Label
 var _scroll: ScrollContainer
+## Round the whole column: still, as a plain box is, but where all of it is
+## taller than a finger's screen leaves it (fit_to), when it scrolls as one,
+## Close last. On a phone on its side Full's form, its acts and Ask the
+## builders were 433 units of a screen 390 tall, and Close under it.
+var _whole: ScrollContainer
+## The height a finger's screen leaves the panel (TouchSizing); 0 on a desktop.
+var _most: float = 0.0
 ## The link in words, in Simple's place of the field Full shows it in.
 var _link_said: Label
 ## Full's controls alone: in Simple shown only once More options is open.
@@ -369,9 +376,17 @@ func setup() -> void:
 	add_theme_stylebox_override("panel", backing)
 	_backing = backing
 
+	_whole = ScrollContainer.new()
+	_whole.name = "share_whole"
+	_whole.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_whole.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(_whole)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 9)
-	add_child(column)
+	# The whole room, as it had as the panel's own child.
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_whole.add_child(column)
 	_column = column
 
 	var title := Label.new()
@@ -918,14 +933,37 @@ func _lay_out() -> void:
 	_copy_row.visible = all
 	_said_or_not()
 	_dress()
+	_set_scrolls()
+	relaid.emit()
+
+
+## The room a finger's screen leaves it (TouchSizing._lay_panel), in the
+## window's units: where Full's form, with what is round it and the room of
+## three rows for the form, is taller, all of it scrolls as one.
+func fit_to(most: float) -> void:
+	_most = most
+	if _done != null:
+		_set_scrolls()
+
+
+## What scrolls: Full's form alone in a room that has it, as on a desktop,
+## the acts and Close under it where they can be pressed; all of it as one
+## in a room too short for that; Simple's few fields none.
+func _set_scrolls() -> void:
+	var all: bool = _all_shown()
+	var k: float = Phone.per_point(get_viewport()) if is_inside_tree() else 1.0
+	var around: float = _column.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y \
+		+ _backing.get_minimum_size().y
+	var short: bool = all and _most > 0.0 and around + 3.0 * k * Phone.TARGET > _most
 	# Simple's few fields need no scroll: they are as tall as they are, and
 	# the panel is no taller than them (wanted_tall).
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if all \
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if all and not short \
 		else ScrollContainer.SCROLL_MODE_DISABLED
 	# Packed from the top, Close under the rest: on a phone's whole screen
 	# the few fields are not pushed apart.
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL if all else Control.SIZE_FILL
-	relaid.emit()
+	_whole.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if short \
+		else ScrollContainer.SCROLL_MODE_DISABLED
 
 
 ## Simple's sheet in points, as Simple's other sheets are (SimpleMore): its

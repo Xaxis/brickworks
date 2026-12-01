@@ -25,6 +25,9 @@ SENT_BR = ["index.wasm", "index.pck", "index.data.pck", "index.parts.bin", "inde
 # Stands in for node: each check sleeps and exits as the test says (STUB_<NAME>_SLEEP and
 # _EXIT), and writes down when it began and ended. One process, so a TERM ends it. The
 # build's own scripts (home_shelf.mjs, brotli.mjs) do nothing and pass.
+# With STUB_MEET=N, a check first waits until N have begun (or STUB_MEET_S, 60 s, pass
+# without them, and it says "alone"): side by side, each is begun while the others wait,
+# however long a busy box takes to start them; one after another, the first waits alone.
 NODE = """#!/usr/bin/python3
 import os, sys, time
 name = {"check.mjs": "APP", "fit_check.mjs": "FIT", "landing_check.mjs": "LANDING"}.get(os.path.basename(sys.argv[1]))
@@ -35,6 +38,15 @@ with open(log, "a") as out:
     out.write(f"{name} start {time.time()}\\n")
 print(f"{name.lower()} says its words")
 sys.stdout.flush()
+meet = int(os.environ.get("STUB_MEET", "0"))
+if meet:
+    until = time.monotonic() + float(os.environ.get("STUB_MEET_S", "60"))
+    while sum(" start " in line for line in open(log)) < meet:
+        if time.monotonic() > until:
+            with open(log, "a") as out:
+                out.write(f"{name} alone {time.time()}\\n")
+            break
+        time.sleep(0.02)
 time.sleep(float(os.environ.get(f"STUB_{name}_SLEEP", "0")))
 with open(log, "a") as out:
     out.write(f"{name} end {time.time()}\\n")
@@ -115,14 +127,17 @@ def times(checkout) -> dict[str, dict[str, float]]:
 
 
 def test_the_three_run_side_by_side_and_all_must_pass(checkout):
-    out, took = deploy(checkout, STUB_APP_SLEEP="2", STUB_FIT_SLEEP="2", STUB_LANDING_SLEEP="2")
+    # Side by side by the order things happened in, not by the clock: each check waits until
+    # all three have begun, so none ends before the last begins. Timed (under 5.5 s for three
+    # 2 s checks), a box at a load of 165 took 5.9 to 6.4 s for them side by side.
+    out, _ = deploy(checkout, STUB_MEET="3", STUB_MEET_S="20")
     assert out.returncode == 0, out.stdout + out.stderr
     assert "deploy: landing page ok, app runs" in out.stdout
     assert out.stdout.rstrip().endswith(f"deploy done {URL}")
     ran = times(checkout)
     assert set(ran) == {"APP", "FIT", "LANDING"}
+    assert not [name for name, r in ran.items() if "alone" in r], f"one after another: {ran}"
     assert max(r["start"] for r in ran.values()) < min(r["end"] for r in ran.values()), ran
-    assert took < 5.5, f"{took:.1f} s: one after another"
 
 
 def test_their_words_are_said_in_the_old_order_whichever_ends_first(checkout):
@@ -134,13 +149,15 @@ def test_their_words_are_said_in_the_old_order_whichever_ends_first(checkout):
 
 
 def test_the_app_not_running_fails_at_once_and_stops_the_others(checkout):
-    out, took = deploy(checkout, STUB_APP_EXIT="1", STUB_FIT_SLEEP="60", STUB_LANDING_SLEEP="60")
+    # The other two never end on their own: had it waited for them, deploy() would not
+    # have come back (its 90 s), and each that ended would have said so.
+    out, _ = deploy(checkout, STUB_APP_EXIT="1", STUB_FIT_SLEEP="600", STUB_LANDING_SLEEP="600")
     assert out.returncode == 1, out.stdout + out.stderr
     assert f"deploy FAILED: the build does not run at {URL}/app" in out.stdout
     assert "deploy done" not in out.stdout and "fit says" not in out.stdout
-    assert took < 30, f"{took:.1f} s: waited for the checks it had already failed past"
     ran = times(checkout)
-    assert "end" not in ran["FIT"] and "end" not in ran["LANDING"], ran
+    assert "end" not in ran["FIT"] and "end" not in ran["LANDING"], \
+        f"waited for the checks it had already failed past: {ran}"
 
 
 @pytest.mark.parametrize(("code", "words"), [

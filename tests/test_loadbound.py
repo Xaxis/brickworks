@@ -9,7 +9,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from loadbound import within  # noqa: E402
+from loadbound import on_own_clock, within  # noqa: E402
+
+# Each test file whose ceilings are bound by loadbound.on_own_clock, and the fixture whose clock they were measured on.
+OWN_CLOCKS = {"test_together_poll.py": "tests/fixtures/together/poll_check.mjs"}
 
 
 @contextmanager
@@ -61,4 +64,17 @@ def test_every_tests_millisecond_ceiling_stretches_with_the_load() -> None:
         for at, line in enumerate(path.read_text().splitlines(), 1):
             if bare.search(line) and not line.lstrip().startswith("#"):
                 found.append(f"{path.name}:{at}: {line.strip()}")
-    assert not found, "use loadbound.within(ms, short_of=the hang it rules out):\n" + "\n".join(found)
+    assert not found, ("use loadbound.within(ms, short_of=the hang it rules out), or loadbound.on_own_clock(ms) for a "
+                       "number a fixture in OWN_CLOCKS measured on its own clock:\n" + "\n".join(found))
+
+
+def test_a_ceiling_on_its_own_clock_is_only_where_a_fixture_keeps_one() -> None:
+    """on_own_clock keeps a ceiling as written, so it holds only where a fixture's setTimeout and Date are its own."""
+    users = sorted(path.name for path in (ROOT / "tests").glob("test_*.py")
+                   if path.name != Path(__file__).name and "on_own_clock(" in path.read_text())
+    assert users == sorted(OWN_CLOCKS), f"on_own_clock in {users}; fixtures with a clock of their own: {OWN_CLOCKS}"
+    for name, fixture in OWN_CLOCKS.items():
+        text = (ROOT / fixture).read_text()
+        assert "globalThis.setTimeout =" in text and "globalThis.Date =" in text, f"{fixture} ({name}) has no clock of its own"
+    with _at(137):
+        assert on_own_clock(600) == 600

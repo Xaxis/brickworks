@@ -18734,3 +18734,12 @@ msgstr "Les dernières modifications de cet onglet ne sont pas encore dans le st
 
 msgid "Reload anyway"
 msgstr "Recharger quand même"
+
+msgid "Search parts…"
+msgstr "Rechercher des pièces…"
+
+msgid "Search…"
+msgstr "Rechercher…"
+
+msgid "Narrow…"
+msgstr "Affiner…"

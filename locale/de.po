@@ -18734,3 +18734,12 @@ msgstr "Die letzten Änderungen dieses Tabs sind noch nicht im Speicher dieses B
 
 msgid "Reload anyway"
 msgstr "Trotzdem neu laden"
+
+msgid "Search parts…"
+msgstr "Teile durchsuchen…"
+
+msgid "Search…"
+msgstr "Suchen…"
+
+msgid "Narrow…"
+msgstr "Eingrenzen…"

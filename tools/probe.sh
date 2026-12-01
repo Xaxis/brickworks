@@ -16,8 +16,10 @@
 # probe's user:// is never the owner's app data, and never another run's.
 # It is removed when the probe passes and kept when it fails.
 # PROBE_DATA=DIR names one instead. The exit is the probe's, 1 when
-# the script failed to load (Godot exits 0 for that), 2 when it was not
-# run, and 3 when the probe skipped itself.
+# the script failed to load (Godot exits 0 for that) or two scripts are one
+# class_name, 2 when it was not run (heavy or gpu gave it no slot: "NEVER
+# RAN"), 3 when the probe skipped itself, and 4 when it exited 0 with no
+# check's result printed (one of the measures named below excepted).
 #
 # Runs at once in one checkout are safe: a probe never writes .godot. Its
 # class list is brought up to date first when it is behind the scripts
@@ -103,9 +105,17 @@ if [ -z "$block" ]; then
   exit 2
 fi
 
-if [ -z "${PROBE_DRY:-}" ] && ! tools/fresh_import.sh; then
-  echo "probe.sh: $name not run: its class list cannot be brought up to date; fix what is said above (a class_name in two scripts, or the import's error), then run it again"
-  exit 2
+if [ -z "${PROBE_DRY:-}" ]; then
+  tools/fresh_import.sh; code=$?
+  # Two scripts of one class_name (3) is the code's fault: failed, not "not
+  # run", which a gate takes for a rerun that ends the same (forev F4, 11-30).
+  if [ "$code" = 3 ]; then
+    echo "probe.sh: $name failed: two scripts are one class_name (above), which no import or rerun mends"
+    exit 1
+  elif [ "$code" != 0 ]; then
+    echo "probe.sh: $name not run: its class list cannot be brought up to date; fix the import's error above, then run it again"
+    exit 2
+  fi
 fi
 
 data=${PROBE_DATA:-}; made=
@@ -199,9 +209,56 @@ fi
 # And a probe that skipped itself exits 0 having checked nothing: covers2's
 # joint check "passed" that way with its parts' exact shapes gone, which
 # would have shipped 942 parts with no shape to judge a move by (2026-10-19).
-if [ "$code" = 0 ] && grep -qE '^[a-z_ ]+probe: SKIPPED' "$out"; then
+if [ "$code" = 0 ] && grep -qE '^[a-z0-9_ ]+probe: SKIPPED' "$out"; then
   echo "probe.sh: $name skipped itself (above), which proves nothing, so it failed"
   code=3
+fi
+# Passed only on a mark that a check ran: a line of a check's own (ok or PASS
+# with the check's words, pass or RESULT first), or a count of one or more
+# (N of M checks pass, N cases). A probe that quit 0 before its first check
+# said nothing a FAIL count could see, and every gate read it as passed. A
+# summary counts nothing, so it is no mark: "all checks passed" and "0
+# failed" are printed by a probe whose early way out checked nothing, and
+# "NAME: PASS" or "0 of 0 checks pass" alike (forev F2, 11-30). Every green
+# release and nightly run to 11-30 (16,016) has a mark but rel-m228's
+# `command`; store's is "round trip is lossless", said only at its end.
+# Only the measures named here, whose good run prints no verdict line by
+# design (a person or another tool judges what they print, picture or
+# write), are not asked for one (forev F3): their run's end is their
+# result. They were every name tools/suite/out.txt lists, but out.txt says
+# why a probe is out of the suite (money, the relay's keys, its length), not
+# that it gives no verdict: 49 of its 62 are checks, and connector_probe
+# that quit 0 having checked nothing passed as "a measure" (forev2 G2,
+# 12-01). A measure that grows an ok line leaves this list; tests/
+# test_failopen3.py holds each name to a probe that is there.
+measures=" bakeoff harvest roundtrip daylight technique_sheet gallery anim_walk hairreview_carry
+  simplereview_off simplereview2_full simplereview2_header fastreview_reopen open_time "
+check='^[[:space:]]*(([A-Za-z0-9_ ]*[: ][[:space:]]*)?(ok|PASS)|pass|RESULT)[[:space:]:]+[^[:space:]]'
+summary='(ok|PASS|pass|RESULT)[[:space:]:]+\(?[0-9]+ fail'
+measure=""
+case "$measures" in *[[:space:]]"${name%_probe}"[[:space:]]*) measure=1 ;; esac
+if [ "$code" = 0 ] && [ -n "$measure" ]; then
+  echo "probe.sh: $name is a measure (no verdict line by design, probe.sh's measures): its exit is its run's end"
+elif [ "$code" = 0 ] && ! { grep -E "$check" "$out" | grep -qvE "$summary"; } \
+    && ! grep -qE '[1-9][0-9]* of [0-9]+ checks? pass|[1-9][0-9]* cases|lossless' "$out"; then
+  echo "probe.sh: $name exited 0 with no check's result (no ok or PASS line with its check's words, no count of one or more), so it proved nothing: failed"
+  code=4
+fi
+# Never ran, or never ran to its end, said apart from failed: at a load of
+# 100+ heavy gives no slot in hours (exit 2, on stderr), and a gate that read
+# only FAIL lines took a run that never began for a pass (2026-11-30).
+if [ "$code" != 0 ]; then
+  slot=$(grep -m1 -E '^(heavy: no slot within|gpu: no lease within) ' "$out")
+  if [ -n "$slot" ]; then
+    echo "probe.sh: $name NEVER RAN ($slot): nothing of it was checked"; code=2
+  elif [ "$code" = 124 ]; then
+    echo "probe.sh: $name NEVER RAN to its end: PROBE_TIMEOUT (${PROBE_TIMEOUT:-?} s) stopped it"
+  elif [ "$code" -gt 128 ] && [ "$code" -lt 160 ]; then
+    echo "probe.sh: $name NEVER RAN to its end: ended by signal $((code - 128)) (killed or crashed)"
+  elif [ "$code" -gt 224 ]; then
+    # heavy passes a job's death by a signal on as 256 minus the signal.
+    echo "probe.sh: $name NEVER RAN to its end: ended by signal $((256 - code)) (killed or crashed)"
+  fi
 fi
 rm -f "$out"
 if [ -s "$asked" ]; then

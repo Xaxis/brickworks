@@ -37,6 +37,8 @@ const PASS_MS := 28.0
 ## Glass, opal and the rest, as PartLibrary.BrickColor.Finish numbers them:
 ## those let no light through, clear or not.
 const SOLID_FINISHES: Array[int] = [6, 7, 11]
+const FINISH_PLASTIC := 0
+const FINISH_RUBBER := 9
 
 ## The product look's plastic, fitted to photographs (photoreal3): a solid
 ## colour's sRGB as the colour table gives it (0-255, "r,g,b") -> the linear
@@ -736,6 +738,9 @@ func stage(batches: Array, sweep: MeshInstance3D) -> bool:
 		if material != null and material.get_shader_parameter("part_body_top") != null:
 			body_top = minf(float(material.get_shader_parameter("part_body_top")), box_max.y)
 		var moulded: float = 1.0 if product else 0.0
+		# A tyre is rubber (photoreal49, BrickWorld._rubber), drawn in an ABS
+		# colour: traced with rubber's own skin, not ABS's polished one.
+		var rubber: bool = batch.get_meta("rubber", false)
 		var narrower: Transform3D = _narrower(box_min, box_max)
 		var whole: Transform3D = batch.global_transform
 		var buffer: PackedFloat32Array = multimesh.buffer
@@ -756,6 +761,9 @@ func stage(batches: Array, sweep: MeshInstance3D) -> bool:
 				var c: int = o + (16 if multimesh.use_colors else 12)
 				custom = Color(buffer[c], buffer[c + 1], buffer[c + 2], buffer[c + 3])
 			var finish: int = floori(custom.a + 0.001)
+			if rubber and finish == FINISH_PLASTIC and colour.a >= 0.99:
+				finish = FINISH_RUBBER
+				custom.a += float(FINISH_RUBBER)
 			var kind: int = KIND_GLASS if colour.a < 0.99 and not finish in SOLID_FINISHES \
 				else KIND_PLASTIC
 			_has_glass = _has_glass or kind == KIND_GLASS

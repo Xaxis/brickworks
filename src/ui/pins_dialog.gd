@@ -92,7 +92,24 @@ func open() -> void:
 func _hold_height() -> void:
 	if is_instance_valid(_scroll):
 		var line: float = maxf(float(_pin.get_combined_minimum_size().y), 28.0)
-		_scroll.custom_minimum_size.y = ROWS_TALL * line + (ROWS_TALL - 1) * 4.0
+		var tall: float = ROWS_TALL * line + (ROWS_TALL - 1) * 4.0
+		# On a finger's screen no taller than the room beside the rest, and
+		# never under two rows.
+		if _most > 0.0:
+			var around: float = float(get_contents_minimum_size().y) - _scroll.get_combined_minimum_size().y
+			tall = clampf(_most - around, 2.0 * line + 4.0, tall)
+		_scroll.custom_minimum_size.y = tall
+
+
+## The room a finger's screen leaves it (TouchSizing._lay_window), in the
+## window's units; 0 on a desktop. Six rows a fingertip tall put its title
+## 116 units above a phone on its side (sizes_probe).
+var _most: float = 0.0
+
+
+func fit_to(most: float) -> void:
+	_most = most
+	_hold_height()
 
 
 ## The part a new comment goes on: the first selected, or 0.

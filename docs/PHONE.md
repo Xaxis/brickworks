@@ -172,6 +172,45 @@ Its Pss carries the drawing's memory, which an iPhone keeps in a separate
 GPU process. So it is an upper bound on what WebKit's own work costs, not
 an iPhone's figure.
 
+## A touch's answer and a turn's frames
+
+`tools/web/phonespeed_flow.mjs` times pre261 and a branch side by side at
+the same moment. It runs the car in two browsers as a person would: a first
+tap after opening, taps, a one-finger turn, a two-finger turn and a part
+dragged. Each act is timed from the touch to the fence of the frame that
+answered it, and frame to frame while it moves. Every row also says which
+WebGL calls the time went to. What phonespeed changed is in
+[SLOW_DEVICES.md](SLOW_DEVICES.md#while-a-finger-moves-phonespeed-2026-11-30).
+Measured on 2026-11-30 at a load of 80 to 160 on 24 cores (p50, pre261 to
+phonespeed):
+
+| iPhone WebKit 390 x 844 at 3x | pre261 | phonespeed |
+|---|---|---|
+| a tap frame's own work (p95) | 224 ms | 28 ms |
+| a drag frame's own work (p95 of each drag's p95) | 210 ms | 40 ms |
+| frame to frame, one-finger turn, the whole look | 1,371 ms | 951 ms |
+| frame to frame, two-finger turn, the whole look | 1,335 ms | 913 ms |
+| frame to frame, a part dragged, the whole look | 1,309 ms | 960 ms |
+
+At 430 x 932 and on an iPad at 2x the lighter 3D never engaged. There
+the only change is when the page is told, and the frames' own work and
+frames drawn were no worse.
+
+In software, a tap's own script work is now 12 to 17 ms. Almost all of a
+tap's time is WebGL: the 3D at full DPR, the outline's three window-sized
+targets, and a blit of the whole window to the screen every frame. A real
+iPhone's GPU does that work in a few milliseconds, so on an iPhone the
+script work, which this box measures truly, is what was felt.
+
+Chromium waits for the GPU three times in every frame, in pre261 and here.
+The engine calls `checkFramebufferStatus` after the 3D's full-screen pass,
+then reads `SCISSOR_TEST` and `FRAMEBUFFER_BINDING` after it draws the
+window to the screen. Each call waits for everything queued before it, so
+the page can never build one frame while the GPU draws the last. Here the
+wait is where the drawing's own time shows (1.8 to 2.8 s a frame at 4x and a
+load of 80, the whole look). How
+much an overlap would win on a real phone's GPU is not measured.
+
 ## The start, phase by phase
 
 webstart11, 2026-11-18. Each phase of a first visit timed on the build's

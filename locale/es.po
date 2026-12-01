@@ -18734,3 +18734,12 @@ msgstr "Los últimos cambios de esta pestaña aún no están en el almacenamient
 
 msgid "Reload anyway"
 msgstr "Recargar de todos modos"
+
+msgid "Search parts…"
+msgstr "Buscar piezas…"
+
+msgid "Search…"
+msgstr "Buscar…"
+
+msgid "Narrow…"
+msgstr "Acotar…"

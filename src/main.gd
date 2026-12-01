@@ -35,6 +35,9 @@ var _weighed_revision: int = -1
 var _counts: Label
 var _bin_dock: SideDock
 var _chat_dock: SideDock
+## Beside the assistant's column, the room a phone on its side keeps for its
+## rail of tools (_phone_bars_room).
+var _rail_room: Control
 ## The right-hand column of the model tree and the properties, which the
 ## assistant shares as a tab beside them (SideDock.share_edge). Null on a
 ## phone or a tablet, whose drawer down the left has them.
@@ -766,12 +769,19 @@ static func sized_factor(across: float, down: float, web: bool, size: float,
 	return factor
 
 
+## Scaled as a browser scales it: on the web, and for a check that lays a
+## window out as a phone's browser does from its first frame (sizes_probe).
+## Scaled as a desktop at first, what is sized once as it is made (the parts
+## bin's zoom) was the desktop's when the check set a browser's scale after.
+static var scaled_as_web: bool = OS.has_feature("web")
+
+
 func _match_screen_density() -> void:
 	var across: float = Room.across()
 	var down: float = Room.down()
 	if across <= 0.0 or down <= 0.0:
 		return
-	var factor: float = sized_factor(across, down, OS.has_feature("web"),
+	var factor: float = sized_factor(across, down, scaled_as_web,
 		ShellPrefs.interface_size(), Phone.on())
 	# A tablet's layout for a finger is in points, and turned it keeps them;
 	# the person's interface size scales it as it scales the phone's.
@@ -984,12 +994,68 @@ func _tell_page() -> void:
 	if moment == _told_moment and not Wake.owed(_told_page_at) and not settling and Wake.on \
 			and now - _told_page_at < TELL_RESTING_MS:
 		return
-	if settling:
+	# Never in a frame that answers the person (_answering: a touch, click or
+	# key heard this frame). Telling the page is 10 to 35 ms of a phone's or
+	# this box's main thread (share_steps' laps: the state 5 to 22, the
+	# controls 1 to 10, the share 3 to 7), and the page shows nothing until
+	# the frame's callback returns, so a tap's outline waited for it: a
+	# selection changes the moment, which was told in the frame it changed.
+	# Told instead in a task of its own straight after the frame is handed
+	# over (_tell_after_frame), before the next frame, so a check reading the
+	# page after the act finds it as it did. And while input comes frame
+	# after frame (a finger carrying a part, the pointer sweeping), told every
+	# TELL_MOVING_MS as a turn is, not every half second: each telling was a
+	# frame the finger's part stood still (phonespeed, 2026-11-30).
+	if _tell_after_due:
+		return
+	if _answering:
+		if moment == _told_moment and now - _told_page_at < TELL_MOVING_MS:
+			return
+		_hear_look_ask()
+		_hear_controls_ask()
+		_tell_after_frame()
+		return
+	_hear_look_ask()
+	_hear_controls_ask()
+	_tell_page_now()
+
+
+## Whether this frame answers an input (Wake.take_heard, each frame): the
+## page is told after it, not in it (_tell_page).
+var _answering: bool = false
+## Whether a telling waits for the task after this frame.
+var _tell_after_due: bool = false
+var _tell_after: JavaScriptObject = null
+
+
+## The page told in a task of its own once this frame's callback has
+## returned, so the frame is handed over first: a timeout of 0 runs after
+## the browser's rendering step that took the frame, and before the next
+## frame's callback.
+func _tell_after_frame() -> void:
+	_tell_after_due = true
+	if _tell_after == null:
+		_tell_after = JavaScriptBridge.create_callback(_told_after_frame)
+		JavaScriptBridge.get_interface("window").set(&"brickworksTellAfter", _tell_after)
+	JavaScriptBridge.eval("setTimeout(function () { window.brickworksTellAfter(); }, 0)", true)
+
+
+func _told_after_frame(_args: Array) -> void:
+	if not _tell_after_due:
+		return
+	_tell_after_due = false
+	if _built and is_inside_tree():
+		_tell_page_now()
+
+
+## Everything the page is told (_tell_page says when).
+func _tell_page_now() -> void:
+	var now: int = Time.get_ticks_msec()
+	var moment: Array = _page_moment()
+	if _places_unsettled and _places_settling < PLACES_SETTLING:
 		_places_settling += 1
 	_told_page_at = now
 	_told_moment = moment
-	_hear_look_ask()
-	_hear_controls_ask()
 	var telling: int = Time.get_ticks_usec()
 	var ratio: Variant = JavaScriptBridge.eval("window.devicePixelRatio", true)
 	var per_css: float = float(ratio) if ratio != null and float(ratio) > 0.0 else 1.0
@@ -2994,6 +3060,17 @@ var _sun_unshadowed: float = 0.0
 var _budget: FrameBudget = null
 
 
+## A finger on the model moving the view (one turning, two turning or
+## pinching) or carrying a part: the 3D drawn lighter meanwhile on a dense
+## phone screen (FrameBudget.lighten). A finger only down, as a tap's is,
+## is not: a tap's outline is drawn at the full size.
+func _finger_moving() -> bool:
+	if _camera == null or _camera.fingers() == 0:
+		return false
+	return _camera.is_moving() or _dragging_part or _grabbing \
+		or (_builder != null and _builder.is_carrying())
+
+
 func _watch_frame_cost() -> void:
 	_budget = FrameBudget.new()
 	_budget.name = "FrameBudget"
@@ -3028,6 +3105,10 @@ func _hear_look_ask() -> void:
 			_budget.pin(wanted)
 		else:
 			_budget.unpin()
+	# {lighten: false}: the 3D whole while a finger moves too, for a check
+	# to time the same build both ways (tools/web/phonespeed_flow.mjs).
+	if asked.has("lighten"):
+		_budget.lightens = bool(asked["lighten"])
 	if int(asked.get("look", 0)) > 0:
 		_budget.look(clampi(int(asked["look"]), 1, 60))
 
@@ -7413,10 +7494,11 @@ func _build_ui() -> void:
 	_bin.thumbnails = _thumbnails
 	_bin.builder = _builder
 	_bin.store = _store
-	# On a phone the bin is the parts sheet's, drawn in points (PhoneShell).
+	# On a phone the bin is the parts sheet's, drawn in points (PhoneShell),
+	# and drawn again when a turn changes them (PartsBin.draw_at).
 	if _phone_wanted():
 		var per_point: float = Phone.per_point(get_viewport())
-		_bin.zoom = per_point * 1.12
+		_bin.zoom = per_point * PartsBin.FINGER_ZOOM
 		_bin.least = per_point * Phone.TARGET
 		_bin.by_finger = true
 	# The eyedropper changes what is held, so the bin and the palette have
@@ -7732,6 +7814,12 @@ func _build_ui() -> void:
 	_chat_dock.holds = "the assistant"
 	_chat_dock.setup(_chat_seat, SideDock.Edge.RIGHT, SIDE_WIDE)
 	layout.add_child(_chat_dock)
+	# The room a phone's rail of tools takes down the right edge while it is
+	# on its side (PhoneShell.rail_width, _phone_bars_room): none otherwise.
+	_rail_room = Control.new()
+	_rail_room.name = "PhoneRailRoom"
+	_rail_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layout.add_child(_rail_room)
 	# A tab beside the properties: its rail under theirs, one of the two
 	# showing, so the assistant opens beside the parts bin rather than
 	# folding it.
@@ -9167,6 +9255,10 @@ func _make_measure() -> Node3D:
 		_measure.label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		_measure.label.offset_top = 10.0
 		_over_model.add_child(_measure.label)
+		# For a finger in points, as the rest is (TouchSizing): at 13 units
+		# its words were 7 points on a phone (sizes_probe).
+		if _touch != null:
+			_touch.size_panel(_measure.label)
 		add_child(_measure)
 		_verbs.measure = _measure
 	return _measure
@@ -12302,6 +12394,9 @@ var _weigh_copies_dropped: int = 0
 
 
 func _process_main(_delta: float) -> void:
+	_answering = Wake.take_heard()
+	if _budget != null:
+		_budget.lighten(_finger_moving())
 	_render_when_idle()
 	_watch_view()
 	_steer_from_keys(_delta)
@@ -13562,6 +13657,9 @@ func _on_touch_tool(what: String) -> void:
 func _phone_bars_room() -> void:
 	_bar.custom_minimum_size.y = _phone.top_height()
 	_hint_area.custom_minimum_size.y = _phone.foot_height()
+	# A phone on its side has its tools in a rail down the right edge: the
+	# model, the drawers and the panels keep clear of it as of the row.
+	_rail_room.custom_minimum_size.x = _phone.rail_width()
 	var rail: float = Phone.px(get_viewport(), Phone.TARGET)
 	_bin_dock.set_phone_rail(rail, float(_phone.foot_height()))
 	_chat_dock.set_phone_rail(rail, float(_phone.foot_height()))
