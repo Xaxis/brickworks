@@ -30,6 +30,9 @@ const WANTED: Array = [
 	["bracket", "Bracket"],
 	["round plate", "Round"],
 	["technic pin", "Technic"],
+	# LEGO's own name for the slopes a house is roofed with is Roof Tile;
+	# the oddity that answered was the Roof 6 x 8 x 9 Half Pyramid.
+	["roof", "Slope Brick", "Roof"],
 ]
 
 ## Words whose answer has to be the right *thickness*, not merely a

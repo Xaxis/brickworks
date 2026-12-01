@@ -411,6 +411,13 @@ func _rebuild() -> void:
 	var language: String = _built_in
 	_build()
 	_paint_swatches()
+	# A part chosen whose tile is no longer in the row shown (another tab,
+	# a part dragged out of More onto another tab's row) is let go of: out of
+	# sight, it was still put down by a tap meant to pick a brick, "Tap where
+	# it goes" with no tile lit (appwalk3: a slope stood on a wall tapped on
+	# Bricks).
+	if not _chosen.is_empty() and not _row.has(_chosen):
+		_unchoose()
 	if _more != null:
 		# Over everything Simple draws over the model.
 		move_child(_more, -1)

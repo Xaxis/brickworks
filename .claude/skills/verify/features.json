@@ -738,6 +738,14 @@
       "tests": []
     },
     {
+      "id": "cli:appwalk3 probe",
+      "kind": "cli",
+      "entry": "src/dev/appwalk3_probe.gd",
+      "reach": "tools/probe.sh appwalk3_probe -- --headless-ok [--case=roof,tabs]; PROBE_SIZE=390x844 tools/probe.sh appwalk3_probe -- --pictures=DIR   (appwalk3's first-timer walk at its cause: \"roof\" typed in the parts search and in Simple's every slope answers with the plain slopes LEGO calls roof tiles (PartSearch NICKNAMES, ROOF_TILES), not the Roof 6 x 8 x 9 Half Pyramid, and \"roof 6 x 8 x 9\" still finds it; in Simple a part chosen on one tab's row is let go of when another tab is shown (SimpleLayer._on_group), so a tap on a brick picks it and puts nothing down, while a choice on the tab still shown is kept)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:arrival check",
       "kind": "cli",
       "entry": "tools/web/arrival_check.mjs",
