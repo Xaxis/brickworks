@@ -5549,9 +5549,15 @@ swapped between the pools. Round 53's table pictures are round 54's.
   named the logo among a render's tells 24 times in 96, against 70 and 71 for round 53 at the
   same and the other draws. The logo decided the verdict 3 times, against 52 and 59. Over all
   seven shots it was named 62 times, against 118 and 114.
+- **Where the logo is still named, the judge says it can't see it.** The 24 tells on wood
+  6660 all read "studs lack visible LEGO logo detail" or "no LEGO logo visible on the studs".
+  None says the letters look wrong. On the other 6660 shots the logo was named little before
+  and after: leather 7 times (7, 6), terrazzo 7 (16, 14).
 - **The judge still calls wood 6660 a render.** It did 77 times in 96, against 88 and 84. Its
   reason is now the dirt pattern, named 77 times (83, 81). Dirt is named more on terrazzo (31
   against 18 and 24) and leather 6532 (36 against 24 and 30).
+- **The lead's look at the sheets.** Even stretched, ours read as a crisp grid of upright bars.
+  The photograph's read as soft, irregular blotches on a soft-edged stud top.
 
 **Bytes and time.**
 
@@ -5576,8 +5582,10 @@ swapped between the pools. Round 53's table pictures are round 54's.
   the score, not the tell.
 - **Wood 6660's next tell is the dirt pattern.** It is named in 77 of 96 verdicts. Round 46
   tried dirt, so read what the judge says of it now before building.
-- **The letters are still sharper than the photograph's.** A softer, wider ridge could read as
-  the photograph's blotches. Try one if the letters come back as a tell.
+- **The letters' next lever is their shape and softness, not their strength.** They are still a
+  crisp grid of bars where the photograph's are soft blotches. Change that (bars to blotches at
+  the judge's pixels) if the letters come back as a tell. Deeper or higher ridges are not the
+  lever: 0.45 only drew the same bars darker.
 - **The import queue was the clock again.** One heavy wait (84 minutes) carried all three
   strengths, which worked. Snapshots copy pre261's `.godot`, so a branch based on an older
   pre261 than the one checked out fails `fresh_import --check`. Rebase onto the current pre261
