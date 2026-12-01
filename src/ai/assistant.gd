@@ -22651,6 +22651,9 @@ func _built_from_outside(design: Model, report: Dictionary) -> String:
 	var on_balls: String = JointSnap.balls_said(world, library, builder.lattice, _placed_ids)
 	if not on_balls.is_empty():
 		said.append(on_balls)
+	var turned: String = _turned_hinges_said(design)
+	if not turned.is_empty():
+		said.append(turned)
 	var counted: String = parts_said()
 	if past_count():
 		said.append(counted + ": the passes after this one add their detail only inside "
@@ -22676,6 +22679,54 @@ func _built_from_outside(design: Model, report: Dictionary) -> String:
 			and design.assemblies.size() >= HiddenColours.OFFER_SECTIONS:
 		said.append(OFFER_HIDDEN_COLOURS)
 	return "\n\n".join(said)
+
+
+## Each hinged section turned about the upright: where its hinge's base went,
+## and the rot a second base on its line takes. The base turns with the yaw
+## about its first stud, as a part on one stud swivels, so a roof half at yaw
+## 180 had its base a stud the other side of where its builder looked for it,
+## and its extra bases, laid square, met their tops turned the other way: the
+## stall's builder learned both from refusals over three runs (toolfric,
+## showcase3). "" for none.
+func _turned_hinges_said(design: Model) -> String:
+	if library == null:
+		return ""
+	var lines := PackedStringArray()
+	for raw: Variant in design.sections.values():
+		var section: Section = raw
+		if not section.hinge or not _needs_frame(section):
+			continue
+		var base: Placement = _hinge_base(section)
+		var mesh: Lbm.PartMesh = library.mesh_for(base.part)
+		if mesh == null:
+			continue
+		var box: AABB = (section.hinge_frame() * _square_transform(base, mesh) * mesh.bounds).abs()
+		var quarter: float = section.yaw / 90.0
+		var square: bool = is_equal_approx(quarter, roundf(quarter))
+		var under: String = "section '%s'" % section.within if not section.within.is_empty() \
+			else "the baseplate"
+		lines.append(("Section '%s' is turned %s on its %s hinge about its first stud (x %s, "
+			% [section.name, Placement._num(section.yaw), section.hinge_kind,
+				Placement._num(section.x)]
+			+ "z %s): its base %s stands on studs x %s to %s, z %s to %s of %s, reaching back "
+			% [Placement._num(section.z), base.part, _stud_span(box.position.x),
+				_stud_span(box.end.x, true), _stud_span(box.position.z),
+				_stud_span(box.end.z, true), under]
+			+ "from that stud as the yaw turns it. ")
+			+ (("Another %s under it on the same line, laid as a brick, takes rot %d to open "
+				% [base.part, posmod(section.base_rot + roundi(quarter), 4)]
+				+ "the same way; at rot %d its top half passes through it." % section.base_rot)
+				if square else ("Another hinge on its line is a hinged section of its own "
+				+ "at the same yaw, since a brick laid square cannot turn %s."
+				% Placement._num(section.yaw))))
+	return "\n".join(lines)
+
+
+## A stud of a box's edge in LDU, as the studs a part covers are counted:
+## the first it covers, or with [param last] the last.
+static func _stud_span(ldu: float, last: bool = false) -> String:
+	return Placement._num(float(ceili(ldu / STUD - 0.01) - 1 if last
+		else floori(ldu / STUD + 0.01)))
 
 
 ## Of a design's runs of numbers, at most this many are said.
@@ -22758,6 +22809,9 @@ func _placed_said(design: Model, report: Dictionary) -> String:
 	var apart: String = str(report.get("pieces_said", ""))
 	if not apart.is_empty():
 		said.append(apart)
+	var turned: String = _turned_hinges_said(design)
+	if not turned.is_empty():
+		said.append(turned)
 	if not _made_said.is_empty():
 		said.append(_made_said.strip_edges())
 	if not _mirror_said.is_empty():
@@ -25420,7 +25474,11 @@ func _tools() -> Array:
 				+ "in 63868's clip, rests in line), \"click\" (44302/44301, in "
 				+ "line, where this build's parts have it). x, y, z are then where "
 				+ "the base stands, like any brick, turned by yaw about its first "
-				+ "stud; the section's bricks start at 0,0,0 on the top half's "
+				+ "stud: at yaw 180 a two-stud base reaches back over the stud "
+				+ "before x (z, with the line along z), so give x one more to stand "
+				+ "it where the unturned one would, mirrored; another base on that "
+				+ "line laid as a brick takes rot 2 (rot + yaw / 90) or the two "
+				+ "halves pass through each other. The section's bricks start at 0,0,0 on the top half's "
 				+ "studs, its nose (+z) running away from the joint's line, and "
 				+ "pitch lifts it about that line (or roll, with the line along "
 				+ "z). A section that leans must turn on a joint; this is the "
