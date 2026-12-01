@@ -247,12 +247,19 @@ func _own_replace() -> void:
 		done.x == 2 and _same_ids(_builder.selection.keys(), [first.id, second.id]))
 	_select_ids([bricks[0].id, first.id])
 	var third: BrickWorld.Brick = bricks[7]
-	Builder.by(CHAT, func() -> void:
-		_builder.replace_bricks([{"brick": first.id, "part": "3004", "color": 2, "at": first.transform},
-			{"brick": third.id, "part": "3004", "color": 2, "at": third.transform}], "probe: swapped 2"))
+	# A round 1 x 1 sits as the 1 x 1 did. A 1 x 2 at a 1 x 1's place sits
+	# half a stud off and is refused, so nothing was swapped to follow
+	# (undokeep's runs1: "FAIL S3 ... [3031, 3036]", undokeep2).
+	var first_id: int = first.id
+	var swapped: Vector2i = Builder.by(CHAT, func() -> Vector2i:
+		return _builder.replace_bricks([{"brick": first.id, "part": "3062b", "color": 2,
+			"at": first.transform}, {"brick": third.id, "part": "3062b", "color": 2, "at": third.transform}],
+			"probe: swapped 2"))
 	var now: BrickWorld.Brick = _nearest(first.transform.origin)
+	print("    MEASURE S3 the session's replace: %d swapped, %d refused; at the first's place %s" % [
+		swapped.x, swapped.y, now.part_id if now != null else "nothing"])
 	_check("S3 a session's replace leaves the person's 2 selected, the swapped one followed (%s)" % [
-		_builder.selection.keys()], now != null and now.id != first.id and _same_ids(
+		_builder.selection.keys()], swapped.x == 2 and now != null and now.id != first_id and _same_ids(
 		_builder.selection.keys(), [bricks[0].id, now.id]))
 
 
