@@ -24,6 +24,12 @@
 ##           what-if.
 ##   joint   a hinge's base resting on a smooth tile (#4): advised as loose or not.
 ##   bytes   ten files opened, a design refused over each, saved: byte for byte.
+##
+## Every Save of the person's own file is the person's (ModelBar._on_save), its
+## bytes set beside the same Save of the same file with no design refused
+## (_save_unrefused). A session's save_model over the person's file is refused on
+## pre261 (that save line is parked), so a check read off it saw the file as
+## copied and passed whatever the refusal did.
 extends SceneTree
 
 const CAR := "res://models/car.ldr"
@@ -36,6 +42,7 @@ var _connector: ClaudeConnector
 var _assistant: Assistant
 var _verbs: EditVerbs
 var _next: int = 0
+var _save_result: Variant = null
 
 
 func _initialize() -> void:
@@ -333,7 +340,12 @@ func _case_room() -> void:
 		_same(u2, u3, keys + ["undo", "redo"]).is_empty())
 
 	# R5: the person's own file, opened, edited and undone, then a refused design.
+	var edit_undone := func() -> void:
+		await _call_as("r5", "edit_model", {"add": [{"part": "3001", "color": 1, "x": -30, "y": 0,
+			"z": -30}]})
+		await _undo()
 	for name: String in ["nest.mpd", "6054-1.mpd"]:
+		var want: PackedByteArray = await _save_unrefused(name, edit_undone)
 		var path: String = await _own_copy(name)
 		if path.is_empty():
 			continue
@@ -341,9 +353,7 @@ func _case_room() -> void:
 		await _frames(20)
 		var o0: Dictionary = _state()
 		var inv: Array = _inventory()
-		said = await _call_as("r5", "edit_model", {"add": [{"part": "3001", "color": 1, "x": -30,
-			"y": 0, "z": -30}]})
-		await _undo()
+		await edit_undone.call()
 		var o1: Dictionary = _state()
 		said = await _call_as("r5", "submit_design", _floating("Floating H"))
 		var o2: Dictionary = _state()
@@ -351,19 +361,25 @@ func _case_room() -> void:
 			_said(o2)])
 		_check("R5 %s: refused leaves it as it was (%s)" % [name, _same(o1, o2, keys + ["undo", "redo"])],
 			_same(o1, o2, keys + ["undo", "redo"]).is_empty() and _inventory() == inv)
-		var bytes: Dictionary = await _save_own(path, "r5")
-		_check("R5 %s: Save after writes its own file byte for byte (%s)" % [name, bytes["said"]],
-			bool(bytes["same"]))
+		var got: PackedByteArray = await _person_save()
+		_check("R5 %s: Save after writes what it writes with no design refused (%s)" % [name,
+			_bytes_said(got, want)], got == want and not got.is_empty())
 		_seen("R5 %s: before the edit %s" % [name, _said(o0)])
+		_drop_saved()
 
 	# R6: in a sub-model entered.
+	var enter_last := func() -> void:
+		var paths: PackedStringArray = _verbs.assemblies.paths()
+		if not paths.is_empty():
+			_verbs.assemblies.enter(paths[paths.size() - 1])
+		await _frames(2)
+	var want_e: PackedByteArray = await _save_unrefused("nest.mpd", enter_last)
+	await _bare()
 	var nest: String = await _own_copy("nest.mpd")
 	if not nest.is_empty():
 		_main.call("_open", nest)
 		await _frames(20)
-		var paths: PackedStringArray = _verbs.assemblies.paths()
-		if not paths.is_empty():
-			_verbs.assemblies.enter(paths[paths.size() - 1])
+		await enter_last.call()
 		var entered: String = _verbs.assemblies.entered
 		var e0: Dictionary = _state()
 		var inv_e: Array = _inventory()
@@ -374,8 +390,10 @@ func _case_room() -> void:
 		_check("R6 refused in a sub-model: as it was, still inside it (%s)" % _same(e0, e1, keys),
 			_same(e0, e1, keys).is_empty() and _inventory() == inv_e
 			and _verbs.assemblies.entered == entered)
-		var bytes2: Dictionary = await _save_own(nest, "r6")
-		_check("R6 ...Save writes nest.mpd byte for byte (%s)" % bytes2["said"], bool(bytes2["same"]))
+		var got_e: PackedByteArray = await _person_save()
+		_check("R6 ...Save writes nest.mpd as with no design refused (%s)" % _bytes_said(got_e, want_e),
+			got_e == want_e and not got_e.is_empty())
+		_drop_saved()
 
 	# R7 (toolfric2): the person's own file opened and edited, the edit kept and
 	# saved, then a refused design: the name, file, history and the bytes Save
@@ -387,8 +405,7 @@ func _case_room() -> void:
 		await _frames(20)
 		said = await _call_as("r7", "edit_model", {"add": [{"part": "3001", "color": 1, "x": -30,
 			"y": 0, "z": -30}]})
-		said = await _call_as("r7", "save_model", {"name": shop.get_file()})
-		var edited: PackedByteArray = FileAccess.get_file_as_bytes(shop)
+		var edited: PackedByteArray = await _person_save()
 		var k0: Dictionary = _state()
 		var inv_k: Array = _inventory()
 		said = await _call_as("r7", "submit_design", _floating("Floating J"))
@@ -396,10 +413,10 @@ func _case_room() -> void:
 		_seen("R7 6054-1.mpd edited, saved, refused: %s -> %s" % [_said(k0), _said(k1)])
 		_check("R7 refused after an edit kept: as it was (%s)" % _same(k0, k1, keys + ["undo", "redo"]),
 			_same(k0, k1, keys + ["undo", "redo"]).is_empty() and _inventory() == inv_k)
-		said = await _call_as("r7", "save_model", {"name": shop.get_file()})
-		var again: PackedByteArray = FileAccess.get_file_as_bytes(shop)
-		_check("R7 ...Save writes the edited model's bytes again (%d vs %d)" % [again.size(),
-			edited.size()], again == edited and not edited.is_empty())
+		var again: PackedByteArray = await _person_save()
+		_check("R7 ...Save writes the edited model's bytes again (%s)" % _bytes_said(again, edited),
+			again == edited and not edited.is_empty())
+		_drop_saved()
 
 	# R8 (toolfric2): an untitled model with a part of the person's, kept: no
 	# room is made over it, so a refusal changes nothing, history included.
@@ -441,25 +458,77 @@ func _own_copy(name: String) -> String:
 	return to
 
 
-## The session's save of the model under its own file's name (as Save writes
-## it): {same: the bytes equal the copy's pristine source, said}.
-func _save_own(path: String, chat: String) -> Dictionary:
-	var root: String = ProjectSettings.globalize_path("res://")
-	var name: String = path.get_file()
-	var source: String = ""
-	for dir: String in ["bench/results/kt4review-2026-11-07/fixtures/", "vendor/omr/files/"]:
-		if FileAccess.file_exists(root.path_join(dir + name)):
-			source = root.path_join(dir + name)
-	var said: String = await _call_as(chat, "save_model", {"name": name})
-	var now: PackedByteArray = FileAccess.get_file_as_bytes(path)
-	var was: PackedByteArray = FileAccess.get_file_as_bytes(source)
+## The person's Save (ModelBar._on_save, as Ctrl+S makes it) of the model on
+## the baseplate: the bytes it wrote to that model's saved file, or none when
+## it saved nothing. A name it asks is cancelled, so nothing is saved then.
+func _person_save() -> PackedByteArray:
+	var bar: ModelBar = _main.get("_bar")
+	_press_save(bar)
+	for _n: int in 900:
+		if _save_result != null or bar._ask_name.visible:
+			break
+		await process_frame
+	if bar._ask_name.visible:
+		bar._ask_name.get_cancel_button().pressed.emit()
+		for _n: int in 120:
+			if _save_result != null:
+				break
+			await process_frame
+	if _save_result != true:
+		_seen("the person's Save saved nothing (%s): %s" % [str(_save_result), bar.status_text()])
+		return PackedByteArray()
+	return FileAccess.get_file_as_bytes(ModelStore.saved_path(_store.title))
+
+
+func _press_save(bar: ModelBar) -> void:
+	_save_result = null
+	_save_result = await bar._on_save()
+
+
+## The saved file the last case's Save wrote, taken away, so that the next
+## open of the same fixture saves as a first save (one there already that the
+## model is not is asked about, never written over).
+func _drop_saved() -> void:
+	var path: String = ModelStore.saved_path(_store.title)
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## The bytes the person's Save writes for fixture [param name] opened afresh
+## and [param before] done, with no design refused: what the same Save after a
+## refusal must write too.
+func _save_unrefused(name: String, before: Callable) -> PackedByteArray:
+	await _bare()
+	var path: String = await _own_copy(name)
+	if path.is_empty():
+		return PackedByteArray()
+	_main.call("_open", path)
+	await _frames(20)
+	await before.call()
+	var bytes: PackedByteArray = await _person_save()
+	_drop_saved()
+	return bytes
+
+
+## Two saves' bytes said: sizes and the first byte where they part.
+func _bytes_said(now: PackedByteArray, was: PackedByteArray) -> String:
 	var first: int = -1
 	for i: int in mini(now.size(), was.size()):
 		if now[i] != was[i]:
 			first = i
 			break
-	return {"same": now == was, "said": "%d bytes vs %d, first differs at %d; %s" % [now.size(),
-		was.size(), first, said.left(80).replace("\n", " ")]}
+	if first < 0 and now.size() != was.size():
+		first = mini(now.size(), was.size())
+	return "%d bytes vs %d, first differs at %d" % [now.size(), was.size(), first]
+
+
+## [param name]'s fixture as it is kept in the repo.
+func _source_bytes(name: String) -> PackedByteArray:
+	var root: String = ProjectSettings.globalize_path("res://")
+	for dir: String in ["bench/results/kt4review-2026-11-07/fixtures/", "vendor/omr/files/"]:
+		if FileAccess.file_exists(root.path_join(dir + name)):
+			return FileAccess.get_file_as_bytes(root.path_join(dir + name))
+	return PackedByteArray()
 
 
 # -- #5: the fresh-look gate ----------------------------------------------------
@@ -862,7 +931,11 @@ func _case_bytes() -> void:
 	var names: Array = ["leocad.ldr", "lpub.ldr", "mlcad.ldr", "studio.ldr", "nest.mpd", "hands.mpd",
 		"6054-1.mpd", "5540-1.mpd", "358-1.mpd", "8257-1.mpd"]
 	var same: int = 0
+	var as_read: int = 0
+	var nothing := func() -> void:
+		await _frames(1)
 	for name: String in names:
+		var want: PackedByteArray = await _save_unrefused(name, nothing)
 		await _bare()
 		var path: String = await _own_copy(name)
 		if path.is_empty():
@@ -872,10 +945,17 @@ func _case_bytes() -> void:
 		var s0: Dictionary = _state()
 		var said: String = await _call_as("b", "submit_design", _floating("Floating %s" % name))
 		var s1: Dictionary = _state()
-		var bytes: Dictionary = await _save_own(path, "b")
-		_seen("%s: %d parts; %s; refused -> %s" % [name, opened, bytes["said"],
+		var got: PackedByteArray = await _person_save()
+		_drop_saved()
+		if not want.is_empty() and want == _source_bytes(name):
+			as_read += 1
+		_seen("%s: %d parts; after the refusal %s; unrefused vs the file %s; refused -> %s" % [name,
+			opened, _bytes_said(got, want), _bytes_said(want, _source_bytes(name)),
 			_same(s0, s1, ["title", "parts", "unsaved", "known"])])
-		if bool(bytes["same"]) and _same(s0, s1, ["title", "parts", "unsaved", "known"]).is_empty():
+		if got == want and not got.is_empty() \
+				and _same(s0, s1, ["title", "parts", "unsaved", "known"]).is_empty():
 			same += 1
-	_check("bytes: each of %d files saved as it was opened, the refusal changing nothing (%d)"
+	_check("bytes: each of %d files saved as with no design refused, the refusal changing nothing (%d)"
 		% [names.size(), same], same == names.size())
+	_seen("bytes: %d of %d saved unedited as their file was read (exactsave's, not this unit's)"
+		% [as_read, names.size()])
