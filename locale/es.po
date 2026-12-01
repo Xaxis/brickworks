@@ -18746,3 +18746,18 @@ msgstr "Buscar…"
 
 msgid "Narrow…"
 msgstr "Acotar…"
+
+msgid "it would go into the plate there"
+msgstr "ahí se metería en la placa"
+
+msgid "nothing there to put it on"
+msgstr "ahí no hay nada donde ponerlo"
+
+msgid "put it on the plate or on a brick"
+msgstr "ponlo sobre la placa o sobre un ladrillo"
+
+msgid "the copy is not put down"
+msgstr "la copia no se pone"
+
+msgid "put the copy away"
+msgstr "copia guardada"

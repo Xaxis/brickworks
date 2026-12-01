@@ -4479,11 +4479,22 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   "1 selected" (sitereds390; simple2_probe movedoff). Since walk4 (appwalk3
   F4, F5): a part that would reach a LDU or more into the plate under it is
   refused however it goes down while Simple is up, from the tray, moved, a
-  copy, a copy beside (`Builder.floor_takes` off in Simple, `into_floor`;
-  walk5, w4rev F2: a move and a copy went through the plate), and a swap
+  copy, a copy beside (`Builder.floor_takes` off in Simple; walk5, w4rev
+  F2: a move and a copy went through the plate), and a swap
   ("It would go into the plate there", `_into_plate`; last_drop why "into
-  the plate"; a refused copy stays in hand: `tools/probe.sh walk5_probe --
-  --headless-ok --case=whys`, w4rev_probe's move); a drop that puts nothing
+  the plate": `tools/probe.sh walk5_probe -- --headless-ok --case=whys`,
+  w4rev_probe's move). Since walk6 (w5rev F3, F4) a refused place has one
+  outcome, decided in `Builder.place()` by `Builder.refuse` for every caller
+  (Simple, Full's click, drag, Enter and bin drop, a typed move, a session's
+  open_model into=true): the model as before, no undo step, the hand empty
+  (a move back where it was, a copy or a paste not put, through
+  `EditVerbs.put_away_unsaid`; a part chosen in Full's bin stays chosen, a
+  tool), and why said (`Builder.refusal` {refused, why, held, words},
+  `place_refused`: Simple's line through `SimpleLayer.refused`, Full's
+  status line, the MCP answer's words). A tray or bin pick and the person's
+  Undo put a copy in hand away first: `tools/probe.sh walk6_probe --
+  --headless-ok` (the roof 33215 onto a 2 x 4 by tray, move, copy, paste
+  and MCP; Full beside pre261) and `w5rev_probe -- --headless-ok`; a drop that puts nothing
   down always says why (aimed over a button, the model still opening, a
   tapped ghost taken down because the model changed under it, aimed at
   nothing: `tools/probe.sh walk4_simple_probe -- --headless-ok`); and the

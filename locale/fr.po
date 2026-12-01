@@ -18746,3 +18746,18 @@ msgstr "Rechercher…"
 
 msgid "Narrow…"
 msgstr "Affiner…"
+
+msgid "it would go into the plate there"
+msgstr "ici, elle rentrerait dans la plaque"
+
+msgid "nothing there to put it on"
+msgstr "rien ici sur quoi la poser"
+
+msgid "put it on the plate or on a brick"
+msgstr "pose-la sur la plaque ou sur une brique"
+
+msgid "the copy is not put down"
+msgstr "la copie n'est pas posée"
+
+msgid "put the copy away"
+msgstr "copie rangée"

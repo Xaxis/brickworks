@@ -18746,3 +18746,18 @@ msgstr "Suchen…"
 
 msgid "Narrow…"
 msgstr "Eingrenzen…"
+
+msgid "it would go into the plate there"
+msgstr "dort ginge es in die Grundplatte hinein"
+
+msgid "nothing there to put it on"
+msgstr "dort ist nichts, worauf es passt"
+
+msgid "put it on the plate or on a brick"
+msgstr "setz ihn auf die Grundplatte oder auf einen Stein"
+
+msgid "the copy is not put down"
+msgstr "die Kopie wird nicht abgelegt"
+
+msgid "put the copy away"
+msgstr "Kopie weggelegt"

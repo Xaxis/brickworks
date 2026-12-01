@@ -8014,6 +8014,18 @@ func _build_ui() -> void:
 	_builder.hand_put_back.connect(func(_count: int) -> void:
 		_edited_soon()
 		_refresh_preview.call_deferred())
+	# A place refused, whoever asked it (a drop, a move let go, a copy or a
+	# paste tapped down, a key, a session's open_model): one outcome, the
+	# Builder's (refuse), said where the person is looking: on Simple's line
+	# in its own words, or on the status line.
+	_builder.place_refused.connect(func(outcome: Dictionary) -> void:
+		if _layer == &"simple" and _simple != null:
+			_simple.call("refused", outcome)
+		else:
+			var said: PackedStringArray = []
+			for piece: String in Builder.refusal_pieces(str(outcome["why"]), str(outcome["held"])):
+				said.append(tr(piece))
+			_bar.say(" — ".join(said)))
 	# Watch it go up, in the order it would be built, rather than find
 	# it already there.
 	_playback = BuildPlayback.new()
@@ -8059,6 +8071,8 @@ func _build_ui() -> void:
 
 	_verbs = EditVerbs.new()
 	_verbs.builder = _builder
+	# A refused place lets go of a carry as Escape does (Builder.empty_hand).
+	_builder.puts_away = _verbs.put_away_unsaid
 	_verbs.world = _world
 	_verbs.library = _library
 	_verbs.say = _bar.say
@@ -11423,9 +11437,14 @@ func _on_part_chosen(part_id: String) -> void:
 		if _measure != null:
 			_measure.leave()
 		_builder.drop_figure()
+		_builder.empty_hand()
 		_flex.open_with(part_id)
 		return
 	_builder.drop_figure()
+	# A part picked lets go of whatever was carried first, a move back where
+	# it was and a copy put away: kept, the next click or drag put the copy
+	# down in place of the part picked (w5rev F3a).
+	_builder.empty_hand()
 	_builder.held_part = part_id
 	# A part picked is a part in hand, to put down.
 	if _verbs != null:
@@ -13042,17 +13061,14 @@ func _pins_again() -> void:
 
 
 ## The end of a drag that carried a part: down where the pointer is, if it
-## fits there, and back where it came from (or the copy gone) if not.
+## fits there; refused, back where it came from (or the copy gone) and why
+## said, as every place is (Builder.refuse).
 func _drop_dragged(at: Vector2) -> void:
 	_dragging_part = false
 	if not _builder.is_carrying():
 		return
 	_aim_at(at)
-	if _builder.place() == 0:
-		var floor: bool = _builder.into_floor
-		_verbs.put_away()
-		_bar.say("it would go into the plate there — put back where it was" if floor
-			else "no room there — put back where it was")
+	_builder.place()
 	_refresh_preview(at)
 
 

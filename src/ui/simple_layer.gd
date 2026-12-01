@@ -1829,6 +1829,9 @@ func _take(part: String) -> void:
 	var builder: Builder = app.get("_builder")
 	if builder == null:
 		return
+	# A tray pick lets go of anything carried first: a copy kept in hand was
+	# put down by the next drag in place of the part dragged (w5rev F3a).
+	builder.empty_hand()
 	builder.held_color = _colour
 	if _tray_hand != part or builder.held_part != part \
 			or str((app.get("_verbs") as EditVerbs).mode) != "place":
@@ -1911,9 +1914,20 @@ func _into_plate(part: String, at: Transform3D) -> bool:
 	return builder != null and builder.reaches_into_floor(part, at)
 
 
-## Why nothing went down, said: into the plate ([param into_plate], the
-## builder's refusal at a place it was asked for: Builder.into_floor), or no
-## room.
+## A place refused, whoever asked it: a drop, a move let go, a copy tapped
+## down here, a key, a session's open_model (Builder.refuse, through Main).
+## The Builder has let go of what was in hand already, the model as it was;
+## this says why on Simple's line, in its own words, and counts it.
+func refused(outcome: Dictionary) -> void:
+	var why: String = str(outcome.get("why", ""))
+	if why == Builder.OFF_PLATE or why == Builder.NOWHERE:
+		_off_world()
+	else:
+		_refused(why == Builder.INTO_PLATE)
+
+
+## Why nothing went down, said: into the plate under the model ([param
+## into_plate], Builder.floor_takes), or no room.
 func _refused(into_plate: bool) -> void:
 	counts["refused"] += 1
 	if into_plate:
@@ -1939,22 +1953,20 @@ func _put_down() -> void:
 	# No ghost at all (aimed at nothing to stand on) is off the world too: it
 	# said "No room there" over empty space (walk4, appwalk3 F5).
 	if not builder.has_preview() or not _offered():
-		_off_world()
 		builder.hide_preview()
+		builder.refuse(Builder.OFF_PLATE)
 		return
 	last_drop["valid"] = builder.can_place()
 	last_drop["ghost"] = builder.ghost_transform()
-	# A part that would reach down through the plate under it, as the Roof
-	# 6 x 8 x 9 half pyramid did put on a wall (appwalk3 F4), is refused by the
-	# builder itself while Simple is up (Builder.floor_takes), in words.
-	var tried: bool = builder.can_place()
-	var id: int = builder.place() if tried else 0
+	# Refused where it has no room, or where it would reach down through the
+	# plate under it, as the Roof 6 x 8 x 9 half pyramid did put on a wall
+	# (appwalk3 F4; Builder.floor_takes): the Builder's one outcome, said
+	# here by [method refused].
+	var id: int = builder.place() if builder.can_place() else builder.refuse(Builder.NO_ROOM)
 	if id != 0:
 		counts["put"] += 1
 		last_drop["put"] = [id]
 		_seat([id])
-	else:
-		_refused(tried and builder.into_floor)
 
 
 ## Nothing in hand once a drop is done, unless a tap chose a brick: the
@@ -2646,24 +2658,23 @@ func _release(at: Vector2) -> void:
 		# one out of the tray.
 		_drop_from_tray(_aimed(_ghost_from + (at - _down), _travel), at, "tap")
 		return
-	# A copy in hand: put down where the finger aims, tapped or dragged; off
-	# Simple's world it stays in hand. Whatever Full's tool: with Place kept
-	# for a part Full had picked, a lift or a paste under way was never put
-	# down, the tap taken for a choice of nothing (simplereview4 F3).
+	# A copy in hand: put down where the finger aims, tapped or dragged.
+	# Whatever Full's tool: with Place kept for a part Full had picked, a lift
+	# or a paste under way was never put down, the tap taken for a choice of
+	# nothing (simplereview4 F3).
 	if builder.is_carrying():
 		var aim: Vector2 = at if tap else _aimed(at, p(RAMP))
 		last_drop = {"aimed": aim, "put": [], "from": "copy"}
 		_aim(aim)
+		# Let go off Simple's world, over its tray or its buttons, or refused
+		# there (no room, into the plate: Builder.floor_takes): the Builder's
+		# one outcome, a copy not put and a lift back where it was, the hand
+		# empty, why said ([method refused]). Kept in hand, a copy had no way
+		# out on a phone and the tray's next drag put it down (w5rev F3).
 		if not builder.has_preview():
-			_off_world()
+			builder.refuse(Builder.OFF_PLATE)
 			return
-		# Refused there (no room, or into the plate: Builder.floor_takes),
-		# said why and kept in hand for a tap where it goes, as off Simple's
-		# world. Full's drag's let-go put a refused copy away, gone, and it
-		# was counted put (w4rev F2's copy).
-		var tried: bool = builder.can_place()
-		if not tried or builder.place() == 0:
-			_refused(tried and builder.into_floor)
+		if (builder.place() if builder.can_place() else builder.refuse(Builder.NO_ROOM)) == 0:
 			return
 		counts["put"] += 1
 		_pick(builder.selection.keys())
@@ -2756,17 +2767,22 @@ func _end_move(at: Vector2) -> void:
 		_aim(aim)
 		off = not builder.has_preview()
 	if off or _foot.get_global_rect().has_point(at) or _over_ui(aim):
-		verbs.put_away()
 		if off:
-			_off_world()
+			# Let go off Simple's world: refused, back where it was, why said
+			# (Builder.refuse, [method refused]).
+			builder.refuse(Builder.OFF_PLATE)
 		else:
+			# Over the tray, put back by the person, as Escape does.
+			verbs.put_away()
 			counts["cancelled"] += 1
 			last_drop["why"] = "over the tray"
 		_moved_from.clear()
 		_put_hand_away()
 		_pick([finger_brick])
 		return
-	var tried: bool = builder.is_carrying()
+	# Down where it is let go, or refused there (no room, into the plate:
+	# Builder.floor_takes) and back where it was, why said: the Builder's one
+	# outcome, Full's drag's too (Main._drop_dragged, [method refused]).
 	app.call("_drop_dragged", aim)
 	var moved: Array = []
 	for id: int in _moved_from:
@@ -2777,10 +2793,6 @@ func _end_move(at: Vector2) -> void:
 		counts["moved"] += 1
 		last_drop["put"] = moved
 		_seat(moved)
-	else:
-		# Put back where it was: no room, or it would go into the plate
-		# (Builder.floor_takes), as a drop from the tray is refused there.
-		_refused(tried and builder.into_floor)
 	_moved_from.clear()
 	_put_hand_away()
 	# The brick the finger moved is what is chosen, not what rode on it (S6);

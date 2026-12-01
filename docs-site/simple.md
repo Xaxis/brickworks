@@ -65,7 +65,7 @@ With a keyboard, [[/]] opens every part of the group shown and [[Shift+C]] every
 ui:every part and every colour in simple
 -->
 
-A new model in Simple starts on a 16 x 16 plate that fills the view. Parts go on the plate or on other parts: let go on the side of a part and the new one goes down beside it, on whatever is under it, never in the air; let go beside the plate or over the sky and nothing goes down, and Simple says so. If there is no room where you let go, or the part would reach down into the plate, nothing goes down and Simple says that too. The same holds for a part you move and for a copy: a copy that cannot go down stays in your hand for a tap where it can. [[Esc]] lets go of the part you chose in the tray.
+A new model in Simple starts on a 16 x 16 plate that fills the view. Parts go on the plate or on other parts: let go on the side of a part and the new one goes down beside it, on whatever is under it, never in the air; let go beside the plate or over the sky and nothing goes down, and Simple says so. If there is no room where you let go, or the part would reach down into the plate, nothing goes down and Simple says that too. The same holds for a part you move and for a copy: a part you move goes back where it was, a copy is not put down, and your hand is empty again, with nothing to undo. Picking a part from the tray, or Undo, also puts away a copy you are holding. [[Esc]] lets go of the part you chose in the tray.
 
 ## Move, turn, copy and delete {#edit}
 

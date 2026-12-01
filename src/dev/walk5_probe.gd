@@ -328,7 +328,9 @@ func _case_whys(shots: bool) -> void:
 		and said == _simple.call("atr", "It would go into the plate there"))
 	if shots:
 		await _shot("why_moved_into_plate")
-	# A copy of it, put down by a tap on the plate: refused, kept in hand.
+	# A copy of it, put down by a tap on the plate: refused. walk5 kept it in
+	# hand; walk6's one outcome (Builder.refuse) does not put it, the hand
+	# empty (w5rev F3: a copy kept had no way out on a phone).
 	_simple.call("_pick", [hang])
 	await _frames(2)
 	_simple.call("copy_selected")
@@ -339,9 +341,11 @@ func _case_whys(shots: bool) -> void:
 		_simple.call("_release", _base_point(-0.5, -0.5))
 		await _frames(4)
 	said = _said()
-	_check("a copy tapped onto the plate: refused and kept in hand, \"%s\" (why %s, in hand %s, parts %d -> %d)"
-		% [said, _why(), str(_builder.is_carrying()), count, _world.brick_count()],
-		not carrying or (_builder.is_carrying() and _world.brick_count() == count and _why() == "into the plate"))
+	var kept: bool = not ("refusal" in _builder)
+	_check("a copy tapped onto the plate: refused, %s, \"%s\" (why %s, in hand %s, parts %d -> %d)"
+		% ["kept in hand" if kept else "not put and the hand empty", said, _why(), str(_builder.is_carrying()),
+		count, _world.brick_count()], not carrying or (_builder.is_carrying() == kept
+		and _world.brick_count() == count and _why() == "into the plate"))
 	_note2("Copy beside put it in hand: %s" % str(carrying))
 	if shots:
 		await _shot("why_copy_into_plate")
