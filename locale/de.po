@@ -18737,3 +18737,12 @@ msgstr "Das Modell wird noch geöffnet: setz es gleich ab"
 
 msgid "The model changed under it: tap where it goes again"
 msgstr "Das Modell hat sich darunter geändert: tippe noch einmal, wo es hinkommt"
+
+msgid "Search parts…"
+msgstr "Teile durchsuchen…"
+
+msgid "Search…"
+msgstr "Suchen…"
+
+msgid "Narrow…"
+msgstr "Eingrenzen…"

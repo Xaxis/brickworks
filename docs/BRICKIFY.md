@@ -6541,7 +6541,344 @@ small beside the cab, 6 of 16 (A/A 6 of 16).
   last plate of a face three plates tall open; the core cannot take it
   back (the row's half plate is in it).
 
+### The thirty-third round: a tile reaches back, a slope covers to its middle, a hole across two shells (2026-11-30)
+
+The three outline FAILs the thirty-second round left, each traced to its
+cause first, the cheapest general rule of how a set designer covers a face
+built. Unit `snot33`, from round 32's `53b23c6a`. Scripts, logs and
+pictures are in `bench/results/snot33-2026-11-30`.
+
+**In short: a tile under a turned side that hangs over air reaches back to
+a plate the core holds; a turned plate counts as covered only where a part
+reaches past its middle; and a hole split across two turned shells facing
+one way is counted whole. Smithsonian-1's front tiles, Spot's back and its
+diagonal step, and Bob's hole close: 1 outline FAIL against the
+twenty-fourth round's lay (Spot's last two), none new. No model gains a
+hole round 32 lacks, no joint is past its load, every model is one piece,
+and the build costs no more. The picture judge, over the ten models laid
+otherwise, is inside its A/A.**
+
+#### The three, traced
+
+- **Smithsonian-1** (the core's top under a turned shell): the core lays
+  the plates under a shell as tiles. Two at the front of the chest were
+  under shell plates the shell left open, over air. A tile holds nothing
+  over it and is held only by what is under it, so they were a piece of
+  their own, and cut off.
+- **Spot's back** (x 11 to 15, plate 89) **and its diagonal step**: a slope
+  two plates deep stands on the turned plate and stops short of the outer
+  stud's middle. The shell counted the plate covered (`seen_at`), so it
+  was neither turned nor taken back; the bench reads it bare.
+- **Bob** (x 37 to 39, plates 20 to 22): one hole of five, three plates
+  open in one shell and two in the earlier shell facing the same way.
+  `_holed_cubes` counts each shell's own, under the four that refuse a
+  cube.
+- **Spot's sliver** (x 7 and 8, plates 20 and 21) **and post** (x 8, plates
+  109 to 112): not reached; see What is left.
+
+#### The rule
+
+- **A tile over air reaches back** (`Shapes.lay`, `_hung_tiles`): after
+  the core's top under a shell is tiled, a tile with no cell over a plate
+  the core holds is laid again as the shortest straight tile of its colour
+  (1 x 2 to 1 x 4) reaching to one, its mirror's twin with it, and the
+  rest tiled again round it.
+- **A slope covers to its middle** (`lay_shell`): a turned plate is seen
+  covered only where a part over it reaches out past the plate's middle,
+  read in the shell's own frame.
+- **A hole across shells** (`_cube_shells_at`, `_holed_cubes`): each kept
+  shell's open plates (`_open_plates`) are kept by facing; the next shell
+  facing the same way floods its own open plates through them. A piece
+  that takes in another shell's plates counts only the plates with air
+  beside them the way the shell faces, and refuses only its own shell's
+  cubes.
+- **Why a set designer does it so.** A tile is laid where something holds
+  it; a face is covered where the part over it reaches; and a hole is one
+  hole however many sub-assemblies its edge runs through.
+
+#### What was found
+
+- **Every hung tile laid first** (`c1`): Smithsonian-1 clears, but tiles
+  the core already held were broken up; the figure's head lost the back
+  row of a 2 x 4 tile, eight cells newly bare. Laying again only the tiles
+  held by nothing (`c2`) clears Smithsonian-1 with no new hole.
+- **The slope's middle** (`c3`): Spot's back and diagonal step clear; the
+  teapot and Smithsonian-1 are laid a little otherwise.
+- **All of a cross-shell piece counted** (`c4`): Bob clears. Smithsonian-2's
+  wing refused a cube for six plates in two rows along the facing, an
+  earlier shell's under a ledge and this one's over it, that no one looking
+  at the face sees as one hole; the cube went, then its side and its
+  mirror's, a hole of twenty cells, four parts left out and a joint past
+  its load. Counting only the plates open on the face (`c5`) keeps the
+  wing as round 32 lays it, and Bob's five all count.
+
+#### The numbers
+
+`c5` (`37adfd2f`) beside round 32 laid at the same moment:
+
+| Model | Parts | Bare cells | In a part |
+| --- | --- | --- | --- |
+| armadillo | 3,798 to 3,797 | 220 to 211 | 98.76% to 98.81% |
+| avocado | 4,445 to 4,448 | 134 to 132 | 99.53% to 99.54% |
+| benchy | 3,349 to 3,352 | 70 to 68 | 99.65% to 99.66% |
+| Bob | 4,293 to 4,293 | 153 to 146 | 99.47% to 99.49% |
+| figure | 2,767 to 2,767 | 73 to 73 | 99.35% to 99.35% |
+| milk truck | 4,083 to 4,086 | 36 to 38 | 99.92% to 99.92% |
+| Smithsonian-1 | 6,511 to 6,523 | 195 to 193 | 98.96% to 98.97% |
+| Spot | 5,397 to 5,400 | 230 to 216 | 99.39% to 99.43% |
+| bunny | 6,576 to 6,573 | 271 to 265 | 99.49% to 99.50% |
+| teapot | 3,622 to 3,610 | 115 to 116 | 99.53% to 99.52% |
+
+The fox, Objaverse, Smithsonian-2 and the toy car are laid part for part
+as round 32 lays them. No newly bare piece is more than three cells.
+
+| Arm | Outline FAILs (round 24's lay) | Holes round 32 lacks | Joints past load | Build CPU, worst |
+| --- | --- | --- | --- | --- |
+| `c1` `0e8ac796` | 2 (Bob, Spot) | the figure, 8 cells | 0 | 1.03 |
+| `c2` `56bb4eef` | 2 (Bob, Spot's four) | none | 0 | 1.00 |
+| `c3` `4cf8e843` | 2 (Bob, Spot's two) | none | 0 | 1.03 (Smithsonian-2, laid alike) |
+| `c4` `92f533a5` | 2 (Smithsonian-2, Spot's two) | Smithsonian-2, 20 cells | Smithsonian-2, 1 | 1.03 |
+| `c5` `37adfd2f` | 1 (Spot's two) | none | 0 | 1.02 with round 32's Godot first (the teapot), 1.02 with its own (the figure) |
+
+The judge, on the ten models laid otherwise (16 verdicts each, the four
+laid alike left unjudged), prefers round 32 0.481 (0.369 to 0.600) of 160
+times, each model's A/A beside it 0.469 (0.350 to 0.588): inside the A/A.
+Bob drew 10 of 16 for `c5` (A/A 10 of 16), Spot 7 of 16 (A/A 10 of 16),
+Smithsonian-1 8 of 16 (A/A 13 of 16). The milk truck drew 4 of 16 for `c5`
+(A/A 8 of 16): see What is left.
+
+#### What is left
+
+- **The milk truck's grille** (`c4` and `c5`): the hole across shells
+  refuses a cube at the front, and the grille's middle bar is laid in two
+  with a stud between, two cells more bare (none in a piece of four). The
+  judge leans to round 32 there. The trace (`diag/x6_milk-truck.log`)
+  names three pieces across shells. The one that breaks the bar is at
+  plate 28, the bar itself: a row of five one plate tall, two of this
+  shell's open plates beside three an earlier shell left open. It refuses
+  the cube at x 12 and 13, plates 27 to 31 (the parts round the bar, all
+  of the lay's change). The earlier shell's three are not bare in round
+  32's lay: something laid after the shell is kept covers them, and
+  `_open_kept` does not know it. Skipping a piece whose earlier plates
+  are a hole on their own (`c6`, `efe4f8db`, reverted) skips the other
+  two pieces, rows of eight at plates 17 and 59 that are bare in every
+  lay, and lays the truck part for part as `c5`. The fix is to keep in
+  `_open_kept` only what stays open: read what covers those three plates
+  (a trace, about 15 minutes), drop them when it is laid, then prove it on
+  the fourteen in both orders with pictures and the judge (about 1.5
+  hours with the queue free). The thirty-fourth round does so.
+- **Spot's sliver** (x 7 and 8, plates 20 and 21): a turned row's last
+  plate beside the leg. Round 30's rule for it opened the armadillo.
+- **Spot's post** (x 8, plates 109 to 112): a post a stud across in front
+  of the face, four plates of one stud, each shell's plate alone.
+
+### The thirty-fourth round: an open plate a ledge will hold is not open (2026-11-30)
+
+The milk truck's grille, which round 33's hole across shells broke, traced
+to what covers the plates first. Unit `snot34`, from round 33's
+`0726f250`. Scripts, logs and pictures are in
+`bench/results/snot34-2026-11-30`.
+
+**In short: a plate a turned shell gives back over air, under a plate it
+keeps, is laid by the core in a ledge (round 30) where one fits, so it is
+not open. The shells now ask, as the lay will, which of those a ledge
+holds, plan each run of them whole, and keep those ledges for the lay.
+The truck is laid as round 32 lays it, its grille bar whole, and round
+33's gains stay: 1 outline FAIL against the twenty-fourth round's lay
+(Spot's two), none new. No model gains a piece of four bare cells round
+32 lacks, no joint is past its load, every model is one piece. The judge
+over the twelve models laid otherwise is inside its A/A.**
+
+#### What covers the three
+
+A trace on round 33's code (`diag/t1_milk-truck.log`): the three plates
+an earlier shell left open at plate 28 (x 9 to 11) are given back over
+air under a plate that shell keeps (round 29's `_unheld_back`), so they
+were counted open, and `_open_kept` kept them. The lay laid ledges
+(`33909`) under them. The next shell facing the same way gave back x 12
+and 13 the same way. Five in a row, counted open across the two shells,
+refused the cube round the bar. The ledge planner lays a run two at a
+time, so it lays four of the five; and x 11 can take a ledge only once
+the next shell gives back x 12 beside it.
+
+#### The rule
+
+- **What a ledge will hold is not open** (`_ledged`): each trial asks,
+  of its own given-back plates over air and the open plates kept from
+  earlier shells facing the same way, which a ledge holds once this
+  shell's plates are given back, each run of them planned whole as
+  `_plan_ledges` plans it. Those are not open (`_open_plates`,
+  `_holed_cubes`), and leave `_open_kept` when the shell is kept.
+- **The ledges a kept shell counts on are kept for it**
+  (`_keep_ledges`): their plates are taken till the lay, which lays them
+  first (`_plan_ledges`) and frees their plates; one that no longer fits
+  leaves them to the lay's own plan.
+- **Why a set designer does it so.** A face is judged by what will be
+  there when the model is built, not by what one sub-assembly leaves on
+  its own; and a part one sub-assembly counts on is not given to the
+  next.
+
+#### What was found
+
+- **Each plate asked alone** (`d1`, dropped before its runs finished): a
+  run of five counted all five held where the lay lays four, and x 11,
+  held only once x 12 is given back, was asked too early.
+- **Each run planned whole** (`d2`, `d4f55f22`): the truck is laid as
+  round 32 lays it, part for part. Smithsonian-1 gained a bare piece of
+  four at its back (x 16 to 19, plate 26): a shell facing back was kept
+  counting a run of six held, and the front's side studs, laid after it,
+  took the core behind four of them. One ledge fitted.
+- **The ledges kept** (`d3`, `6bda4180`): Smithsonian-1's back is laid
+  whole, and no model gains a piece of four.
+
+#### The numbers
+
+`d3` beside round 32 laid at the same moment (pre261):
+
+| Model | Parts | Bare cells | In a part |
+| --- | --- | --- | --- |
+| armadillo | 3,798 to 3,806 | 220 to 211 | 98.76% to 98.80% |
+| avocado | 4,445 to 4,448 | 134 to 132 | 99.53% to 99.54% |
+| benchy | 3,349 to 3,354 | 70 to 68 | 99.65% to 99.66% |
+| Bob | 4,293 to 4,293 | 153 to 146 | 99.47% to 99.49% |
+| figure | 2,767 to 2,767 | 73 to 73 | 99.35% to 99.35% |
+| milk truck | 4,083 to 4,083 | 36 to 36 | 99.92% to 99.92% |
+| Smithsonian-1 | 6,511 to 6,529 | 195 to 193 | 98.96% to 98.97% |
+| Smithsonian-2 | 675 to 684 | 30 to 28 | 99.10% to 99.16% |
+| Spot | 5,397 to 5,400 | 230 to 216 | 99.39% to 99.43% |
+| bunny | 6,576 to 6,573 | 271 to 265 | 99.49% to 99.50% |
+| toy car | 3,290 to 3,304 | 37 to 39 | 99.81% to 99.80% |
+| teapot | 3,622 to 3,622 | 115 to 116 | 99.53% to 99.52% |
+
+The fox and Objaverse are laid part for part as round 32 lays them. The
+truck differs only in two mirrored pairs of turned plates laid in the
+other order over the same cells. No newly bare piece is more than three
+cells, in either order of the two Godots, and each lays alike in both.
+
+| Arm | Outline FAILs (round 24's lay) | Holes round 32 lacks | Joints past load | Build CPU, worst |
+| --- | --- | --- | --- | --- |
+| `d2` `d4f55f22` | 1 (Spot's two) | Smithsonian-1, 4 cells | 0 | not timed |
+| `d3` `6bda4180` | 1 (Spot's two) | none | 0 | 1.04 with round 32's Godot first (the truck, four turned plates in another order), 1.04 with its own (the figure, three parts otherwise); medians 1.02 and 1.00 |
+
+The judge, on the twelve models laid otherwise (16 verdicts each),
+prefers round 32 0.521 (0.427 to 0.620) of 192 times, each model's A/A
+beside it 0.484 (0.391 to 0.594): inside the A/A. The milk truck drew 9
+of 16 for `d3` (A/A 11 of 16); benchy leaned to round 32, 3 of 16 (A/A
+7 of 16), as it did in round 33 (5 of 16), its hull laid a little
+otherwise with no plate newly bare; the bunny 6 of 16 (A/A 11 of 16).
+
+#### What is left
+
+- **The truck's hood line** (plate 28, x 13 and 18): two plates the lay
+  leaves bare in round 32 too, the last of runs a two-wide ledge cannot
+  end on. Not reached.
+- **Spot's sliver and post**, as round 33 left them.
+
+### The thirty-fifth round: round 34's lay at round 32's cost (2026-11-30)
+
+Rounds 33 and 34 were held on their cost: the milk truck's build took
+1.05 to 1.06 times round 32's CPU and the bunny 1.02 to 1.05, past the
+1.03 a round may add. Unit `snot35`, from round 34's `6c3c729b` merged
+up to pre261. Scripts and logs are in `bench/results/snot35-2026-11-30`.
+
+**In short: the lay is not to change, only what it costs. Four things
+rounds 33 and 34 added were work that decides nothing, and they are
+gone; each leaves every answer as it was, so every model's lay is to
+be byte for byte round 34's.**
+
+#### Where the time went
+
+Round 34's own runs, read by phase: the truck is laid part for part as
+round 32 lays it but for two mirrored pairs of plates, so its extra
+time is the code's, not the lay's. Its core's lay took 0.5 to 1.5 s more
+(the clocks are wall time at a load of 60 to 100, so no finer); the
+stitch's rejoin tried two joints where round 32 tried none (0.2 to
+0.3 s). The bunny's extra is mostly its lay's: the stitch's rejoin tried
+15 joints where round 32 tried 4 (1.3 to 1.7 s), which only another lay
+changes.
+
+What each trial of a turned cube's shell does that round 32 did not:
+
+- `_ledged` asks, every trial, the open plates kept from every shell
+  kept before facing the same way. Only those given back can be asked
+  (a kept shell's own plates stay shelled till the cubes are laid), yet
+  each was listed and looked at, every trial.
+- Each plate it asks is searched for a ledge (`_ledge_search`) twice
+  over: every placement that leaves no plate alone, then every placement
+  at all. A plate no ledge fits, as each one still open is, cost 24 tries
+  every trial.
+- `_holed_cubes` copied all the facing's kept open plates, every trial
+  a ledge held one, to leave those out of its flood.
+- The core's lay (`_plan_ledges`) started a run's search at the plate
+  under every plate a shell keeps, most of them shelled themselves.
+
+A profile counting the calls and the CPU of each of these, beside round
+32's at the same moment (`scripts/prof_arm.patch`, `prof_base.patch`,
+`prof.sh`; read with `profcmp.py`), was queued at 15:12Z and still waited
+on the box, at a load of 60 to 100, when the unit's bound came: see
+Proof. The four changes above are taken from reading the code against
+round 34's clocks, not from it.
+
+#### What changed
+
+- **Each placement tried once** (`_ledge_search`): nothing a placement
+  reads changes between the two asks, so one pass keeps the first that
+  leaves no plate alone and, failing that, the first that fits at all,
+  which is what the second pass returned. Whether a ledge leaves a plate
+  alone is its own function (`_leaves_alone`). And none is tried where
+  the plate asked, under the smooth half of every one, is no such plate.
+- **Only the plates given back are asked** (`_open_back`): of the kept
+  open plates, those not shelled when kept, in the same order, so the
+  runs are planned in the same order as before.
+- **The kept plates a ledge holds are read as not there**, not copied
+  out (`_holed_cubes`); and the flood's 26 steps are one table (`AROUND`).
+- **A run is searched for only from a plate under a turned side**
+  (`_plan_ledges`); from any other, `_ledge_run` found none.
+
+#### The numbers
+
+Lays against round 34's (`6bda4180`, md5 of each model's `smooth.ldr`),
+build CPU against pre261 at the same moment in both orders, the
+Brickify probes and the Python suite: see Proof.
+
 ### Proof
+
+The thirty-fifth round's runs (`snot35`, 2026-11-30), all in
+`bench/results/snot35-2026-11-30` (`FINDINGS.txt`), from locked
+snapshots: `snot35base` (pre261), `snot35f1` (`f4377b90`), and for the
+profile `snot35parm` (round 34 merged up to pre261, with
+`scripts/prof_arm.patch`) beside `snot35pbase` (pre261 with
+`scripts/prof_base.patch`); the patches are not for merging. Queued at
+the unit's bound with the box at a load of 100 to 160, none started:
+
+- **The profile**: `quick/p1`, `quick/p1r` (`scripts/prof.sh`); read
+  with `scripts/profcmp.py p1 p1r`.
+- **The fourteen at 48 studs beside pre261**, both orders: `quick/f1`,
+  `quick/f1r`, and the truck, bunny and figure again in `quick/f2`,
+  `quick/f2r` (`scripts/proofs.sh`). `scripts/md5.py f1 f1r` checks
+  each lay against round 34's, `scripts/cpu.py f1 f1r f2 f2r` the
+  build's CPU.
+- **Probes**: `probes_f1/`, from `snot35f1`; the Python suite in
+  `minitest.log`.
+
+The thirty-third round's runs (`snot33`, 2026-11-30), all in
+`bench/results/snot33-2026-11-30`, from locked snapshots: `snot33base`
+(round 32, `53b23c6a`), `snot33c1` to `snot33c5` (the arms), `snot33x4`
+and `snot33x6` (`c4` and `c5` with `scripts/xtrace.patch` and
+`scripts/xtrace5.patch`, which print each hole across shells that
+refuses a cube; not for merging) and `snot33p` (the probes' tree).
+
+- **The traces**: `diag/` (`scripts/trace.sh`, `scripts/xtrace.sh`).
+- **The fourteen at 48 studs beside round 32** (`scripts/pair.sh`):
+  `quick/c1` to `quick/c5` with `quick/base_*`, the arm's Godot first in
+  `quick/c3r` and `quick/c5r`. `scripts/cpu.py` gives the build's CPU,
+  `scripts/pairs.py` the joints, shares and pieces, and
+  `scripts/outline.py` the holes against `quick/base_c5` and the
+  twenty-fifth round's `quick/base2`.
+- **Pictures**: `views/c5`, beside round 32's (`snot32`'s `views/b4`) in
+  `side/c5`; the judge in `judge/c5`.
+- **Probes**: `probes_p/`, from `snot33p`, with `brickify_probe`'s "the
+  front row's tiles reach back over the core".
 
 The thirty-second round's runs (`snot32`, 2026-11-30), all in
 `bench/results/snot32-2026-11-30`, from locked snapshots: `snot32base`

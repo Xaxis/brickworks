@@ -200,8 +200,6 @@ func _panel_shown(held: Variant) -> void:
 ## dialog is, placed where it is.
 func size_panel(panel: Control) -> void:
 	panel.add_to_group(SIZED)
-	if _sized_at <= 0.0:
-		_sized_at = Phone.per_point(get_viewport())
 	size_tree(panel)
 
 
@@ -223,6 +221,18 @@ func _sized_again() -> void:
 	for panel: Node in get_tree().get_nodes_in_group(SIZED):
 		if panel is Control and is_instance_valid(panel):
 			size_tree(panel)
+	# And the dialogs open across it, each sized as it was when it showed,
+	# then placed again at its new size: a phone turned upright with Share
+	# open kept its words and buttons in the units of its side, two thirds
+	# of their points (phonesizes2, turn_probe).
+	for held: Variant in _open.duplicate():
+		if not is_instance_valid(held):
+			_open.erase(held)
+			continue
+		if held is Window:
+			_size_window(held as Window)
+		size_tree(held as Node)
+		_place_later(held as Node)
 
 
 ## One of those made to fit across the room it has, as a dialog is, or
@@ -470,6 +480,9 @@ func typing_dialog() -> Node:
 ## sizing it again (a turn, a list filled afresh) starts from the desktop's.
 func size_tree(root: Node) -> void:
 	var k: float = Phone.per_point(get_viewport())
+	# What was sized, a panel or a dialog, at these points (_sized_again).
+	if _sized_at <= 0.0:
+		_sized_at = k
 	var widest: float = room().size.x - 2.0 * k * GUTTER
 	var walk: Array[Node] = [root]
 	while not walk.is_empty():
@@ -634,13 +647,19 @@ func _size_window(window: Window) -> void:
 				menu.add_theme_font_size_override("font_size", size)
 		var row: float = font.get_height(size) if font != null else 0.0
 		menu.add_theme_constant_override("v_separation", maxi(4, ceili(least - row) + 1))
-	elif not window.borderless and not was.has(&"title"):
-		was[&"title"] = true
+	elif not window.borderless:
+		# The desktop's close icons, kept the first time: sized again for a
+		# turned phone's points from them, not from the square made of them
+		# for the last (_sized_again).
+		if not was.has(&"title"):
+			was[&"title"] = {&"close": window.get_theme_icon(&"close"),
+				&"close_pressed": window.get_theme_icon(&"close_pressed")}
+		var desktop_icons: Dictionary = was[&"title"]
 		window.add_theme_constant_override("title_height", least)
 		# The close button's square, the × in its middle as big as the
 		# title's words.
 		for icon: StringName in [&"close", &"close_pressed"]:
-			window.add_theme_icon_override(icon, _square(window.get_theme_icon(icon), least,
+			window.add_theme_icon_override(icon, _square(desktop_icons[icon], least,
 				ceili(k * 16.0)))
 		window.add_theme_constant_override("close_h_offset", least)
 		window.add_theme_constant_override("close_v_offset", least)
@@ -893,7 +912,9 @@ func _lay_window(window: Window) -> void:
 	if menu:
 		size = size.max(least)
 		# One opened at a point stays beside it at the size it has now.
-		var beside_at: Variant = window.get_meta(BESIDE, null)
+		# has_meta first: get_meta's null default is no default, and every
+		# menu opened by no point said so in an error (sizes_probe).
+		var beside_at: Variant = window.get_meta(BESIDE) if window.has_meta(BESIDE) else null
 		if beside_at is Array:
 			var placed: Rect2 = beside(size, beside_at[0], beside_at[1], space, k)
 			window.size = Vector2i(placed.size)
@@ -953,6 +974,13 @@ func _lay_panel(panel: Control) -> void:
 	panel.anchor_top = 0.0
 	panel.anchor_right = 0.0
 	panel.anchor_bottom = 0.0
+	var wants: Vector2 = panel.get_meta(&"touch_wants", Vector2(520, 720))
+	var gap: float = k * GUTTER
+	# One that scrolls what it holds as one where all of it is taller than
+	# its room (SharePanel) told the room, as a window is (_lay_window): on
+	# a phone on its side Share's Close was under the screen (sizes_probe).
+	if panel.has_method(&"fit_to"):
+		panel.call(&"fit_to", space.size.y if not wide else minf(wants.y, space.size.y - gap * 2.0))
 	if not wide:
 		if panel.visible:
 			_narrower(panel, space.size.x - k * 2.0 * GUTTER)
@@ -961,8 +989,6 @@ func _lay_panel(panel: Control) -> void:
 		panel.offset_right = space.end.x
 		panel.offset_bottom = space.end.y
 		return
-	var wants: Vector2 = panel.get_meta(&"touch_wants", Vector2(520, 720))
-	var gap: float = k * GUTTER
 	if panel.visible:
 		_narrower(panel, space.size.x - gap * 4.0)
 	var least: Vector2 = panel.get_combined_minimum_size()

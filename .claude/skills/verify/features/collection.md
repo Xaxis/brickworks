@@ -402,7 +402,10 @@ which models they could build from what they have. Added 2026-10-12.
 - `compare two sets or models` and `parts compare` (APP_UX6 #7, comparesets,
   2026-11-07; `src/ui/compare_view.gd`'s parts sheet, `src/parts/parts_compare.gd`):
   File, Compare, Compare two sets or models… (Shell `compare_sets`) opens Compare as a
-  sheet over the model, as the parts list is: A and B each a set by its number
+  sheet over the model, as the parts list is (on a phone or a tablet one of
+  Main's panels, placed and sized for a finger by TouchSizing whatever it
+  shows, `Shell._make_compare`: pre261 drew the desktop's, 14-point fields
+  and 10-point words, `sizes_probe --only=compare_sets`): A and B each a set by its number
   (`SetInventories`, its spares not counted, as Rebrickable's compare leaves
   them out), a saved model or an example (its file, as What can I build? reads
   it) or the model open now (as What do I need? counts it, stickers and made
