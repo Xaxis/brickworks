@@ -4476,14 +4476,11 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   next act (`SimpleLayer._say_why`, ended by `_acted` at a press, a key or
   a drop, 30 s at most): what the studio says (`_hear`) never covers it, so
   a brick dragged off the plate, put back and chosen again, says why, not
-  "1 selected" (sitereds390; simple2_probe movedoff). Since walk4 (appwalk3
-  F4, F5): a part that would reach a LDU or more into the plate under it is
-  refused however it goes down while Simple is up, from the tray, moved, a
-  copy, a copy beside (`Builder.floor_takes` off in Simple; walk5, w4rev
-  F2: a move and a copy went through the plate), and a swap
-  ("It would go into the plate there", `_into_plate`; last_drop why "into
-  the plate": `tools/probe.sh walk5_probe -- --headless-ok --case=whys`,
-  w4rev_probe's move). Since walk6 (w5rev F3, F4) a refused place has one
+  "1 selected" (sitereds390; simple2_probe movedoff). No part is refused
+  for reaching into the plate under it: walk4's into-plate refusal was
+  parked by walk7 (w6rev F1: wheels, bogies and Technic parts stand 1 LDU
+  under their cover, so a carried set was refused wherever it went). Since
+  walk6 (w5rev F3, F4) a refused place has one
   outcome, decided in `Builder.place()` by `Builder.refuse` for every caller
   (Simple, Full's click, drag, Enter and bin drop, a typed move, a session's
   open_model into=true): the model as before, no undo step, the hand empty
@@ -4493,8 +4490,8 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   `place_refused`: Simple's line through `SimpleLayer.refused`, Full's
   status line, the MCP answer's words). A tray or bin pick and the person's
   Undo put a copy in hand away first: `tools/probe.sh walk6_probe --
-  --headless-ok` (the roof 33215 onto a 2 x 4 by tray, move, copy, paste
-  and MCP; Full beside pre261) and `w5rev_probe -- --headless-ok`; a drop that puts nothing
+  --headless-ok` (MCP's open_model into=true, a copy's ways out, Full
+  beside pre261) and `w5rev_probe -- --headless-ok`; a drop that puts nothing
   down always says why (aimed over a button, the model still opening, a
   tapped ghost taken down because the model changed under it, aimed at
   nothing: `tools/probe.sh walk4_simple_probe -- --headless-ok`); and the

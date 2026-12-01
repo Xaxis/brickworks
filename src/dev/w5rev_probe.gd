@@ -1,22 +1,23 @@
 ## w5rev: an independent review's attacks on walk5 (f45f907c6), the second on
-## the line: the into-plate gate in Builder.place() (floor_takes) wherever a
-## part goes down, a refused copy kept in hand and what the next acts do with
-## it, Full's place() beside it, and the hold read per finger from the page's
-## times (Main.touch_held_ms) in Full and in Simple: a drag, a pinch, two
-## fingers. Headless, by the layer's and Main's own calls (memory
-## headless-simple-probe-input). Runs on walk5 and on pre261 alike: walk5's
-## names are asked for with get/has_method, and each line says what it saw.
+## the line: a copy kept in hand and what the next acts do with it, Full's
+## place() beside pre261, and the hold read per finger from the page's times
+## (Main.touch_held_ms) in Full and in Simple: a drag, a pinch, two fingers.
+## Its gate case, the into-plate refusal in Builder.place() wherever a part
+## goes down, went with that refusal (walk7: parked, w6rev F1, F2). Headless,
+## by the layer's and Main's own calls (memory headless-simple-probe-input).
+## Runs on walk5 and on pre261 alike: walk5's names are asked for with
+## get/has_method, and each line says what it saw.
 ##
 ##   godot --headless --path . --script src/dev/w5rev_probe.gd -- --headless-ok
 ##   tools/probe.sh w5rev_probe -- --headless-ok
-##   tools/probe.sh w5rev_probe -- --headless-ok --case=gate,hand
+##   tools/probe.sh w5rev_probe -- --headless-ok --case=hand,full
 ##
-## --case= gate, hand, full, hold, simplehold (all when not said). Exits
+## --case= wheel, hand, full, hold, simplehold (all when not said). Exits
 ## non-zero when a check fails.
 extends "res://src/dev/walk5_probe.gd"
 
-## The Roof 6 x 8 x 9 Half Pyramid: the one tray part that, put on a 2 x 4,
-## reaches down through the plate (appwalk3 F4; w4rev's plate case, -98 LDU).
+## The Roof 6 x 8 x 9 Half Pyramid: put on a 2 x 4 in Full it reaches down
+## through the plate (appwalk3 F4, -98 LDU).
 const ROOF := "33215"
 
 
@@ -25,19 +26,16 @@ func _probe_name() -> String:
 
 
 func _run() -> void:
-	if not await _start("wheel,gate,hand,full,hold,simplehold"):
+	if not await _start("wheel,hand,full,hold,simplehold"):
 		return
-	print("w5rev: floor_takes here %s, touch_times here %s" % [str("floor_takes" in _builder),
-		str("touch_times" in _main)])
-	for one: String in ["wheel", "gate", "hand", "full", "hold", "simplehold"]:
+	print("w5rev: touch_times here %s" % str("touch_times" in _main))
+	for one: String in ["wheel", "hand", "full", "hold", "simplehold"]:
 		if not _cases.has(one):
 			continue
 		print("\n== %s" % one)
 		match one:
 			"wheel":
 				await _case_wheel()
-			"gate":
-				await _case_gate()
 			"hand":
 				await _case_hand()
 			"full":
@@ -48,10 +46,6 @@ func _run() -> void:
 				await _case_simplehold()
 	print("\n%s: %s" % [_probe_name(), "all passed" if _failures == 0 else "%d failed" % _failures])
 	quit(1 if _failures else 0)
-
-
-func _walk5() -> bool:
-	return "floor_takes" in _builder
 
 
 ## walk6's one outcome for a refused place (Builder.refuse, Builder.refusal).
@@ -137,94 +131,12 @@ func _case_wheel() -> void:
 				print("  WHEEL on the %s's holder, %s" % ["2 x 4" if raised else "plate", result])
 				_simple.call("_put_hand_away")
 				await _frames(2)
-				if put != 0 or _why() == "into the plate":
+				if put != 0:
 					break
-			if put_or_refused(result):
+			if not result.contains(": put 0,"):
 				break
 		if not raised:
 			_note2("a wheel on the holder standing on the plate: %s" % result)
-
-
-func put_or_refused(line: String) -> bool:
-	return not line.contains(": put 0,") or line.contains("into the plate")
-
-
-# -- gate: each way the roof goes down onto the 2 x 4 --------------------------------------
-
-
-func _case_gate() -> void:
-	var made: Array = await _base_and_roof()
-	var base: int = made[0]
-	var roof: int = made[1]
-	_check("a 2 x 4 (%d) and the roof standing on the plate (%d, lowest %.2f)" % [base, roof, _lowest(roof)],
-		base != 0 and roof != 0 and _lowest(roof) > -1.0)
-	if base == 0 or roof == 0:
-		return
-	# From the tray onto the 2 x 4.
-	var count: int = _world.brick_count()
-	var put: int = await _drop(ROOF, 2, _top_point(base))
-	await _seat_done()
-	print("  GATE tray onto the 2 x 4: put %d, why \"%s\", said \"%s\", lowest %.2f, parts %d -> %d" % [put,
-		_why(), _said(), _lowest(put) if put != 0 else INF, count, _world.brick_count()])
-	if _walk5():
-		_check("walk5: the roof from the tray onto the 2 x 4 is refused, into the plate (why %s)" % _why(),
-			put == 0 and _why() == "into the plate")
-	if put != 0:
-		await _press_button("undo")
-		await _frames(3)
-	_simple.call("_put_hand_away")
-	await _frames(2)
-	# Moved by a finger from the plate onto the 2 x 4.
-	var was: Transform3D = _world.get_brick(roof).transform
-	var from: Vector2 = _point_on(roof)
-	var to: Vector2 = _top_point(base)
-	if from == Vector2.INF:
-		_note2("the roof is not under any point of the model's room")
-	else:
-		_simple.call("_press", from, 0)
-		for n: int in range(1, 11):
-			_simple.call("_drag", from.lerp(to, n / 10.0))
-			await _frames(1)
-		_simple.call("_release", to)
-		await _frames(4)
-		await _seat_done()
-		var moved: bool = not _world.get_brick(roof).transform.is_equal_approx(was)
-		print("  GATE moved onto the 2 x 4: moved %s, why \"%s\", said \"%s\", lowest %.2f" % [str(moved), _why(),
-			_said(), _lowest(roof)])
-		if _walk5():
-			_check("walk5: the roof moved onto the 2 x 4 is put back where it was (moved %s, lowest %.2f)" % [
-				str(moved), _lowest(roof)], not moved and _lowest(roof) > -1.0)
-		if moved:
-			await _press_button("undo")
-			await _frames(3)
-	# A copy in hand (as when there is no room beside it) tapped onto the 2 x 4.
-	_simple.call("_pick", [roof])
-	await _frames(2)
-	_verbs.duplicate_selection(false)
-	await _frames(3)
-	count = _world.brick_count()
-	var holding: bool = _builder.is_carrying()
-	if holding:
-		await _layer_tap(_top_point(base))
-		await _frames(3)
-	var lows: Array = []
-	for id: int in _parts_named(ROOF):
-		lows.append(snappedf(_lowest(id), 0.01))
-	print("  GATE copy in hand %s tapped onto the 2 x 4: parts %d -> %d, in hand %s, why \"%s\", said \"%s\", roofs' lowest %s"
-		% [str(holding), count, _world.brick_count(), str(_builder.is_carrying()), _why(), _said(), str(lows)])
-	# walk6 (the lead's one outcome, Builder.refuse): the copy refused is not
-	# put, and the hand is empty; walk5 kept it in hand, which F3 found a trap.
-	if _walk6():
-		_check("walk6: the copy is refused, not put, the hand empty (parts %d -> %d, in hand %s, why %s)" % [count,
-			_world.brick_count(), str(_builder.is_carrying()), _why()],
-			holding and _world.brick_count() == count and not _builder.is_carrying() and _why() == "into the plate")
-	elif _walk5():
-		_check("walk5: the copy is refused and kept in hand (parts %d -> %d, in hand %s)" % [count,
-			_world.brick_count(), str(_builder.is_carrying())],
-			holding and _world.brick_count() == count and _builder.is_carrying())
-	if _builder.is_carrying():
-		_verbs.put_away()
-	await _frames(3)
 
 
 # -- hand: a refused copy kept in hand, then the next acts ---------------------------------
@@ -334,13 +246,10 @@ func _case_hand() -> void:
 
 
 func _case_full() -> void:
-	# Simple first, so its floor_takes is set and put back on the way out.
+	# Simple first, so what it sets is put back on the way out.
 	await _to_simple()
 	await _fresh()
 	await _to_full()
-	if _walk5():
-		_check("Full after Simple: floor_takes put back (%s)" % str(_builder.get("floor_takes")),
-			_builder.get("floor_takes") == true)
 	var base: int = await _full_put("3001", 4, _base_point(-0.4, -0.4))
 	var roof: int = await _full_put(ROOF, 1, _top_point(base) if base != 0 else _base_point(0.0, 0.0))
 	print("  FULL a 2 x 4 %d; the roof put on it %d, lowest %.2f, below %.2f, said \"%s\"" % [base, roof,
@@ -358,8 +267,10 @@ func _case_full() -> void:
 		await _frames(3)
 		print("  FULL the roof lifted and let go on another 2 x 4 (%d): in hand %s, lowest %.2f, said \"%s\"" % [
 			other, str(_builder.is_carrying()), _lowest(roof), _bar_said()])
-		_check("Full's drag puts the roof down on the 2 x 4, into the floor as pre261 (lowest %.2f, in hand %s)" % [
-			_lowest(roof), str(_builder.is_carrying())], not _builder.is_carrying() and _lowest(roof) <= -1.0)
+		# A carry stands by its cover, which reaches the roof's skirt: it goes
+		# down standing on the 2 x 4, lowest 0, in pre261 too (w6rev F2).
+		_check("Full's drag puts the roof down, as pre261 (lowest %.2f, in hand %s)" % [
+			_lowest(roof), str(_builder.is_carrying())], not _builder.is_carrying())
 		# Full's copy and paste onto the 2 x 4.
 		_builder.clear_selection()
 		_builder.select_brick(roof, false)

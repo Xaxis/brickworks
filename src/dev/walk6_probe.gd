@@ -1,14 +1,14 @@
 ## walk6: a refused place has one outcome, the Builder's (Builder.refuse):
 ## the model exactly as before, the hand empty, no undo step, and why said.
-## Proven with the one tray part that really reaches the plate, the Roof
-## 6 x 8 x 9 half pyramid (33215) on a 2 x 4 (lowest -98 LDU, w5rev F2), each
-## way it goes down in Simple: from the tray, moved, a copy, a paste, and a
-## session's open_model into=true; then a carried copy's ways out (a tray
-## pick, Undo, let go off the plate), and Full beside it (the roof put through
-## the floor as pre261 puts it; a refused drag back where it was, said on the
-## status line). Runs on walk6 and on pre261 alike: walk6's checks ask for
-## Builder.refusal, and each line says what it saw for the two runs to compare.
-## Headless by the layer's and Main's own calls (memory
+## A session's open_model into=true in Simple; a carried copy's ways out (a
+## tray pick, Undo, let go off the plate, tapped where there is no room); and
+## Full (the Roof 6 x 8 x 9 half pyramid, 33215, put through the floor as
+## pre261 puts it; a click on a red ghost and a drag with no room refused,
+## said on the status line). The roof onto a 2 x 4 refused "into the plate",
+## from the tray, moved, a copy and a paste, went with that refusal (walk7:
+## parked, w6rev F1, F2). Runs on walk6 and on pre261 alike: walk6's checks
+## ask for Builder.refusal, and each line says what it saw for the two runs to
+## compare. Headless by the layer's and Main's own calls (memory
 ## headless-simple-probe-input); "pictures" in a window, for the lead.
 ##
 ##   godot --path . --resolution 390x844 --script src/dev/walk6_probe.gd -- --case=pictures
@@ -16,8 +16,8 @@
 ##   tools/probe.sh walk6_probe -- --headless-ok
 ##   PROBE_SIZE=390x844 tools/probe.sh walk6_probe -- --case=pictures --pictures=DIR
 ##
-## --case= tray, move, copy, paste, mcp, ways, full (all when not said), and
-## pictures (a window's only). Exits non-zero when a check fails.
+## --case= mcp, ways, full (all when not said), and pictures (a window's
+## only). Exits non-zero when a check fails.
 extends "res://src/dev/w5rev_probe.gd"
 
 var _tools: AppTools
@@ -28,25 +28,17 @@ func _probe_name() -> String:
 
 
 func _run() -> void:
-	if not await _start("tray,move,copy,paste,mcp,ways,full"):
+	if not await _start("mcp,ways,full"):
 		return
-	print("walk6: one outcome here %s (floor_takes %s)" % [str(_walk6()), str(_walk5())])
+	print("walk6: one outcome here %s" % str(_walk6()))
 	_tools = AppTools.new()
 	_tools.app = _main
 	_tools.assistant = _main.get("_assistant")
-	for one: String in ["tray", "move", "copy", "paste", "mcp", "ways", "full", "pictures"]:
+	for one: String in ["mcp", "ways", "full", "pictures"]:
 		if not _cases.has(one):
 			continue
 		print("\n== %s" % one)
 		match one:
-			"tray":
-				await _case_tray(false)
-			"move":
-				await _case_move6(false)
-			"copy":
-				await _case_copy6(false)
-			"paste":
-				await _case_paste6(false)
 			"mcp":
 				await _case_mcp()
 			"ways":
@@ -93,117 +85,21 @@ func _outcome(where: String, was: Array, put: bool, why: String) -> void:
 	_check("%s: the hand empty (carrying %s, lift %s)" % [where, str(_builder.is_carrying()),
 		str(_builder.holds_lift())], empty)
 	if why != "":
-		var words: String = str(_simple.call("atr", "It would go into the plate there" if why == "into the plate"
-			else "No room there" if why == "no room" else "Put it on the plate or on a brick"))
+		var words: String = str(_simple.call("atr", "No room there" if why == "no room"
+			else "Put it on the plate or on a brick"))
 		_check("%s: why said, \"%s\" (why %s)" % [where, said, _why()], _why() == why and said == words)
 	else:
 		_check("%s: why said on the status line, \"%s\"" % [where, said],
 			not refusal.is_empty() and said == str(refusal.get("words", "")) and said != "")
 
 
-# -- tray, move, copy, paste: the roof onto the 2 x 4 in Simple ---------------------------------
-
-
+## A 2 x 4 and the roof standing on the plate beside it: [base, roof], or []
+## when either was not put.
 func _roofed() -> Array:
 	var made: Array = await _base_and_roof()
 	var ok: bool = int(made[0]) != 0 and int(made[1]) != 0 and _lowest(int(made[1])) > -1.0
 	_check("a 2 x 4 (%d) and the roof standing on the plate beside it (%d)" % [made[0], made[1]], ok)
 	return made if ok else []
-
-
-func _case_tray(shots: bool) -> void:
-	var made: Array = await _roofed()
-	if made.is_empty():
-		return
-	var was: Array = _before()
-	var put: int = await _drop(ROOF, 2, _top_point(int(made[0])))
-	await _frames(3)
-	print("  TRAY the roof from the tray onto the 2 x 4: put %d, lowest %.2f" % [put,
-		_lowest(put) if put != 0 else INF])
-	await _outcome("tray", was, put != 0, "into the plate")
-	if shots:
-		await _shot("w6_tray_into_plate")
-	if put != 0:
-		await _press_button("undo")
-	_simple.call("_put_hand_away")
-	await _frames(2)
-
-
-func _case_move6(shots: bool) -> void:
-	var made: Array = await _roofed()
-	if made.is_empty():
-		return
-	var roof: int = made[1]
-	var from: Vector2 = _point_on(roof)
-	if from == Vector2.INF:
-		_check("the roof under a point of the screen", false)
-		return
-	var was: Array = _before()
-	var at: Transform3D = _world.get_brick(roof).transform
-	var to: Vector2 = _top_point(int(made[0]))
-	_simple.call("_press", from, 0)
-	for n: int in range(1, 11):
-		_simple.call("_drag", from.lerp(to, n / 10.0))
-		await _frames(1)
-	_simple.call("_release", to)
-	await _frames(4)
-	await _seat_done()
-	var moved: bool = not _world.get_brick(roof).transform.is_equal_approx(at)
-	print("  MOVE the roof moved onto the 2 x 4: moved %s, lowest %.2f" % [str(moved), _lowest(roof)])
-	await _outcome("move", was, moved, "into the plate")
-	if shots:
-		await _shot("w6_move_into_plate")
-	if moved:
-		await _press_button("undo")
-
-
-## The roof's copy in hand by Copy (no room beside it: in hand, as
-## EditVerbs.duplicate_beside falls back to), tapped onto the 2 x 4.
-func _case_copy6(shots: bool) -> void:
-	var made: Array = await _roofed()
-	if made.is_empty():
-		return
-	_simple.call("_pick", [int(made[1])])
-	await _frames(2)
-	_verbs.duplicate_selection(false)
-	await _frames(3)
-	var holding: bool = _builder.is_carrying()
-	_check("a copy of the roof in hand", holding)
-	var was: Array = _before()
-	await _layer_tap(_top_point(int(made[0])))
-	await _frames(3)
-	await _outcome("copy", was, _sig() != was[0], "into the plate")
-	if shots:
-		await _shot("w6_copy_into_plate")
-	if _builder.is_carrying():
-		_verbs.put_away()
-
-
-## The roof copied and pasted (Ctrl+C, Ctrl+V: the shell's own), in hand,
-## tapped onto the 2 x 4.
-func _case_paste6(shots: bool) -> void:
-	var made: Array = await _roofed()
-	if made.is_empty():
-		return
-	_builder.clear_selection()
-	_builder.select_brick(int(made[1]), false)
-	_shell().run("copy")
-	await _frames(2)
-	_shell().run("paste")
-	await _frames(3)
-	var holding: bool = _builder.is_carrying()
-	print("  PASTE in Simple: in hand %s" % str(holding))
-	if not holding:
-		_note2("paste put nothing in Simple's hand here")
-		return
-	var was: Array = _before()
-	await _layer_tap(_top_point(int(made[0])))
-	await _frames(3)
-	await _outcome("paste", was, _sig() != was[0], "into the plate")
-	if shots:
-		await _shot("w6_paste_into_plate")
-	if _builder.is_carrying():
-		_verbs.put_away()
 
 
 # -- mcp: a session's open_model into=true while Simple is up ----------------------------------
@@ -249,31 +145,8 @@ func _case_mcp() -> void:
 		_check("MCP: refused, the model as it was and no undo step (undo %d -> %d)" % [int(was[1]),
 			_builder.history_depth()], _sig() == was[0] and _builder.history_depth() == int(was[1]))
 		if _walk6():
-			_check("MCP: the refusal says why (\"%s\")" % answer.left(200), answer.contains(": it would go into")
-				or answer.contains(": no room there") or answer.contains(": nothing there"))
-	else:
-		_check("MCP: put, nothing reaching into the plate in Simple (%s)" % str(lows),
-			not _walk6() or lows.all(func(low: float) -> bool: return low > -1.0))
-	# The Builder's own refusal under a session's name, as open_model's
-	# place() is: its words, the hand empty, said on Simple's line too.
-	_simple.call("_pick", [under])
-	await _frames(2)
-	if _walk6():
-		var lone: Array = await _base_and_roof()
-		if int(lone[0]) != 0 and int(lone[1]) != 0:
-			_builder.clear_selection()
-			_builder.hold_copy(Carry.gather(_world, _world.library, [int(lone[1])]))
-			_main.call("_aim_at", _top_point(int(lone[0])))
-			was = _before()
-			var first: int = int(Builder.by("w6 session", _builder.place))
-			await _frames(3)
-			var refusal: Dictionary = _builder.get("refusal")
-			print("  MCP the Builder's place() by a session, the roof's copy onto the 2 x 4: %d, refusal %s" % [
-				first, str(refusal)])
-			_check("a session's place() of the roof onto the 2 x 4: refused into the plate, its words %s" % str(
-				refusal.get("words", "")), first == 0 and str(refusal.get("why", "")) == "into the plate"
-				and str(refusal.get("words", "")).begins_with("it would go into the plate there"))
-			await _outcome("session place", was, first != 0, "into the plate")
+			_check("MCP: the refusal says why (\"%s\")" % answer.left(200), answer.contains(": no room there")
+				or answer.contains(": nothing there"))
 
 
 # -- ways: a copy in hand and the ways out of it --------------------------------------------
@@ -416,7 +289,4 @@ func _case_pictures6() -> void:
 	if DisplayServer.get_name() == "headless":
 		print("  pictures: a window's only")
 		return
-	await _case_tray(true)
-	await _case_move6(true)
-	await _case_copy6(true)
 	await _case_full6(true)

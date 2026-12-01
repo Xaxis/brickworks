@@ -1048,9 +1048,6 @@ func _set_full_aside() -> void:
 	# A part let go on any face rests on what is under it, never in the air
 	# beside it, under it or on its side studs (Builder.stands_only).
 	builder.stands_only = true
-	# Nor through the plate under the model, however it goes down: from the
-	# tray, moved, copied or copied beside (Builder.floor_takes).
-	builder.floor_takes = false
 	# Made Later, as the ruler is (Main._make_measure): not named here.
 	var measure: Node = app.get("_measure")
 	if measure != null and bool(measure.get("active")):
@@ -1074,7 +1071,6 @@ func _put_full_back(where_it_was: bool) -> void:
 	var verbs: EditVerbs = app.get("_verbs")
 	var assemblies: Assemblies = (app.get("_shell") as Shell).assemblies
 	builder.stands_only = false
-	builder.floor_takes = true
 	if verbs.snap != str(context["snap"]):
 		verbs.set_snap(str(context["snap"]), false)
 	if verbs.turn_step != float(context["turn_step"]):
@@ -1906,14 +1902,6 @@ func _place_at(at: Vector2) -> void:
 	_put_down()
 
 
-## Whether [param part] at [param at] reaches down into the plate under the
-## model, a LDU or more below the floor's top: Simple refuses it (appwalk3 F4)
-## wherever it goes down (Builder.floor_takes), and a swap to it (_swap_why).
-func _into_plate(part: String, at: Transform3D) -> bool:
-	var builder: Builder = app.get("_builder")
-	return builder != null and builder.reaches_into_floor(part, at)
-
-
 ## A place refused, whoever asked it: a drop, a move let go, a copy tapped
 ## down here, a key, a session's open_model (Builder.refuse, through Main).
 ## The Builder has let go of what was in hand already, the model as it was;
@@ -1923,17 +1911,7 @@ func refused(outcome: Dictionary) -> void:
 	if why == Builder.OFF_PLATE or why == Builder.NOWHERE:
 		_off_world()
 	else:
-		_refused(why == Builder.INTO_PLATE)
-
-
-## Why nothing went down, said: into the plate under the model ([param
-## into_plate], Builder.floor_takes), or no room.
-func _refused(into_plate: bool) -> void:
-	counts["refused"] += 1
-	if into_plate:
-		last_drop["why"] = "into the plate"
-		_say_why(atr("It would go into the plate there"))
-	else:
+		counts["refused"] += 1
 		last_drop["why"] = "no room"
 		_say_why(atr("No room there"))
 
@@ -1958,10 +1936,8 @@ func _put_down() -> void:
 		return
 	last_drop["valid"] = builder.can_place()
 	last_drop["ghost"] = builder.ghost_transform()
-	# Refused where it has no room, or where it would reach down through the
-	# plate under it, as the Roof 6 x 8 x 9 half pyramid did put on a wall
-	# (appwalk3 F4; Builder.floor_takes): the Builder's one outcome, said
-	# here by [method refused].
+	# Refused where it has no room: the Builder's one outcome, said here by
+	# [method refused].
 	var id: int = builder.place() if builder.can_place() else builder.refuse(Builder.NO_ROOM)
 	if id != 0:
 		counts["put"] += 1
@@ -2667,8 +2643,7 @@ func _release(at: Vector2) -> void:
 		last_drop = {"aimed": aim, "put": [], "from": "copy"}
 		_aim(aim)
 		# Let go off Simple's world, over its tray or its buttons, or refused
-		# there (no room, into the plate: Builder.floor_takes): the Builder's
-		# one outcome, a copy not put and a lift back where it was, the hand
+		# there (no room): the Builder's one outcome, a copy not put and a lift back where it was, the hand
 		# empty, why said ([method refused]). Kept in hand, a copy had no way
 		# out on a phone and the tray's next drag put it down (w5rev F3).
 		if not builder.has_preview():
@@ -2780,9 +2755,8 @@ func _end_move(at: Vector2) -> void:
 		_put_hand_away()
 		_pick([finger_brick])
 		return
-	# Down where it is let go, or refused there (no room, into the plate:
-	# Builder.floor_takes) and back where it was, why said: the Builder's one
-	# outcome, Full's drag's too (Main._drop_dragged, [method refused]).
+	# Down where it is let go, or refused there (no room) and back where it
+	# was, why said: the Builder's one outcome, Full's drag's too (Main._drop_dragged, [method refused]).
 	app.call("_drop_dragged", aim)
 	var moved: Array = []
 	for id: int in _moved_from:
@@ -3361,10 +3335,6 @@ func _swap_why(brick: BrickWorld.Brick, part: String) -> String:
 			return atr("%s would stand off the plate there") % named
 	elif lattice.rise_onto(cover, Builder.GROUND_CELL, 0, 0, {brick.id: true}) < -STUD_STOP_CELLS:
 		return atr("%s would stand on nothing there") % named
-	# Reaching down through the plate under it, as a drop that would is
-	# refused (_put_down; appwalk3 F4).
-	if _into_plate(part, at):
-		return atr("%s would go into the plate there") % named
 	# Full's Replace asks the same (Builder.left_in_the_air): a part over it,
 	# under it or on its side studs, or a sticker on it, held by nothing.
 	var left: PackedInt64Array = builder.left_in_the_air(brick, into, at, cover, builder.sticker_films())

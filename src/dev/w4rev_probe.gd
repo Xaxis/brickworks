@@ -1,18 +1,20 @@
 ## w4rev: an independent review's attacks on walk4 (d2a51ee15): a set's
-## version keeping its step bar in Simple (R1), Simple refusing a part that
-## reaches into the plate (R4), a double tap on a sub-assembly going in (R2),
-## and unedited open/Save byte for byte. Headless, by the layer's own calls
-## (memory headless-simple-probe-input). Runs on walk4 and on pre261 alike:
-## walk4's own names are asked for with has_method/get, and what walk4 adds
-## is printed as "W4" lines to compare between the two runs; checks are
-## what must hold on both (no part lost, Undo exact, bytes kept).
+## version keeping its step bar in Simple (R1), a double tap on a
+## sub-assembly going in (R2), and unedited open/Save byte for byte. Headless,
+## by the layer's own calls (memory headless-simple-probe-input). Runs on
+## walk4 and on pre261 alike: walk4's own names are asked for with
+## has_method/get, and what walk4 adds is printed as "W4" lines to compare
+## between the two runs; checks are what must hold on both (no part lost,
+## Undo exact, bytes kept). Its R4 case, Simple refusing a part that reaches
+## into the plate, went with that refusal (walk7: parked, w6rev F1); a swap
+## and a move still print what they say.
 ##
 ##   godot --headless --path . --script src/dev/w4rev_probe.gd -- --headless-ok
 ##   tools/probe.sh w4rev_probe -- --headless-ok
-##   tools/probe.sh w4rev_probe -- --headless-ok --case=follow,plate
+##   tools/probe.sh w4rev_probe -- --headless-ok --case=follow,bytes
 ##
-## --case= follow, notset, plate, swap, move, dtap, bytes (all when not said).
-## Exits non-zero when a check fails.
+## --case= follow, notset, openover, early, swap, move, dtap, bytes (all when
+## not said). Exits non-zero when a check fails.
 extends "res://src/dev/simplereview4_probe.gd"
 
 const CREDIT := "0 !BRICKWORKS CREDIT {\"by\":\"Some Builder\",\"from\":\"LDraw's Official Model Repository\",\"licence\":\"CCAL 2.0\"}"
@@ -31,14 +33,6 @@ const SET_MODEL := """0 FILE w4r_set.ldr
 0 NOFILE
 """
 
-## Every tray part, its Specials, and parts whose shape reaches below their
-## seat or only touches the plate's top.
-const PARTS: Array[String] = ["3005", "3004", "3622", "3010", "3003", "3001", "3024", "3023b", "3710", "3022",
-	"3020", "3034", "54200", "3040b", "3039", "3298", "3043", "3665a", "3070b", "3069b", "3068b", "6141", "3062b",
-	"3941", "60592c01", "33cc01", "4728", "4600", "4624c01", "3659", "3794b", "15573", "87580", "4032a", "2460",
-	"3700", "4070", "99780", "99781", "2429", "85984", "11477", "3747b", "3660a", "60477", "3044b", "98138",
-	"87079", "33215", "6121"]
-
 const BYTES_MODELS: Array[String] = ["6054-1.mpd", "358-1.mpd", "346-2.mpd", "6399-1.mpd", "7140-1.mpd",
 	"4555-1.mpd", "1484-1.mpd", "10013-1.mpd", "10014-1.mpd", "5540-1.mpd"]
 
@@ -48,10 +42,10 @@ func _probe_name() -> String:
 
 
 func _run() -> void:
-	if not await _start("follow,notset,openover,early,plate,swap,move,dtap,bytes"):
+	if not await _start("follow,notset,openover,early,swap,move,dtap,bytes"):
 		return
 	print("w4rev: walk4 code here: %s" % str(_main.has_method("_steps_in_simple")))
-	for one: String in ["follow", "notset", "openover", "early", "plate", "swap", "move", "dtap", "bytes"]:
+	for one: String in ["follow", "notset", "openover", "early", "swap", "move", "dtap", "bytes"]:
 		if not _cases.has(one):
 			continue
 		print("\n== %s" % one)
@@ -64,8 +58,6 @@ func _run() -> void:
 				await _case_follow(true)
 			"notset":
 				await _case_follow(false)
-			"plate":
-				await _case_plate()
 			"swap":
 				await _case_swap()
 			"move":
@@ -358,46 +350,6 @@ func _case_early() -> void:
 	await _to_full()
 
 
-# -- plate (R4) -------------------------------------------------------------------------
-
-
-func _case_plate() -> void:
-	await _to_simple()
-	await _fresh()
-	var walk4: bool = _simple.has_method("_into_plate")
-	var base: int = await _put("3001", 4, _base_point(0.0, 0.0))
-	await _seat_done()
-	_check("a 2 x 4 on the plate to put parts on (%d, lowest %.2f)" % [base, _lowest(base)], base != 0)
-	var floor_point: Vector2 = _base_point(-0.5, -0.5)
-	for part: String in PARTS:
-		if _library.mesh_for(part) == null:
-			print("  %s: not in the library" % part)
-			continue
-		for where: String in ["plate", "brick"]:
-			var at: Vector2 = floor_point if where == "plate" else _top_point(base)
-			var put: int = await _put(part, 1, at)
-			await _seat_done()
-			var drop: Dictionary = _simple.get("last_drop")
-			var ghost: Variant = drop.get("ghost")
-			var low: float = _lowest(put) if put != 0 else ((_library.mesh_for(part) as Lbm.PartMesh).lowest_at(ghost)
-				if ghost is Transform3D else INF)
-			var yaws: Array = []
-			if walk4 and ghost is Transform3D:
-				for k: int in 4:
-					var t: Transform3D = ghost
-					yaws.append(bool(_simple.call("_into_plate", part,
-						Transform3D(Basis(Vector3.UP, k * PI / 2.0) * t.basis, t.origin))))
-			print("  PLATE %-9s on %-5s put %-5s why %-14s lowest %7.2f into_plate(4 yaws) %s" % [part, where,
-				str(put != 0), str(drop.get("why", "")), low, str(yaws)])
-			if put != 0:
-				if walk4 and low <= -1.0:
-					_check("W4 %s put on the %s although it reaches %.2f into the plate" % [part, where, low], false)
-				await _press_button("undo")
-				await _frames(3)
-			_simple.call("_put_hand_away")
-			await _frames(2)
-
-
 # -- swap (R4) --------------------------------------------------------------------------
 
 
@@ -453,9 +405,6 @@ func _case_move() -> void:
 	var moved: Dictionary = _simple.get("last_drop")
 	_w4("the bracket moved off the brick onto the plate: why %s, put %s, its lowest now %.2f" % [
 		str(moved.get("why", "")), str(moved.get("put", [])), _lowest(hang)])
-	if _simple.has_method("_into_plate"):
-		_check("W4 a part moved onto the plate is refused as a drop is (lowest %.2f)" % _lowest(hang),
-			_lowest(hang) > -1.0)
 	# A copy of it put down on the plate.
 	if _lowest(hang) <= -1.0:
 		await _press_button("undo")
@@ -476,9 +425,6 @@ func _case_move() -> void:
 			lowest_copy = minf(lowest_copy, _lowest(brick.id))
 	_w4("Copy of the bracket (%d, in hand %s), put down by a tap on the plate: parts %d -> %d, the copy's lowest %.2f"
 		% [copied, str(carrying), count_was, _world.brick_count(), lowest_copy])
-	if _simple.has_method("_into_plate"):
-		_check("W4 a copy put down on the plate is refused as a drop is (lowest %.2f)" % lowest_copy,
-			lowest_copy > -1.0)
 
 
 # -- dtap (R2's double tap) ---------------------------------------------------------------

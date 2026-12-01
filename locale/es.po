@@ -18724,13 +18724,6 @@ msgstr "baja un ladrillo más o menos por debajo del suelo; el modelo se queda d
 msgid "it reaches about %d bricks below the floor; the model stays where it stands"
 msgstr "baja unos %d ladrillos por debajo del suelo; el modelo se queda donde está"
 
-# walk4: Simple refuses a part that reaches into the plate under it (appwalk3 F4)
-msgid "It would go into the plate there"
-msgstr "Ahí se metería en la placa"
-
-msgid "%s would go into the plate there"
-msgstr "%s se metería en la placa ahí"
-
 # walk4: a drop that puts nothing down says why (appwalk3 F5)
 msgid "The model is still opening: put it down in a moment"
 msgstr "El modelo aún se está abriendo: ponlo en un momento"
@@ -18746,9 +18739,6 @@ msgstr "Buscar…"
 
 msgid "Narrow…"
 msgstr "Acotar…"
-
-msgid "it would go into the plate there"
-msgstr "ahí se metería en la placa"
 
 msgid "nothing there to put it on"
 msgstr "ahí no hay nada donde ponerlo"
