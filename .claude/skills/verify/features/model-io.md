@@ -838,6 +838,22 @@ Whether what you built is still there tomorrow, and still means the same thing.
   into_kept with `save_as(name, true)`).
   `src/dev/own_file_probe.gd`; the reviewer's `collide2`, `collide2_all`
   (bench/results/viewfix-2026-11-24/f1).
+- `a kill just after a Save brings back the save` (restorefix, 2026-12-01,
+  gaterev G2, live too): autosave_file.json also says, by MD5, the bytes the
+  file held at the autosave's moment (`known`), and a Save since the autosave
+  says itself (`saved_file`, `saved`, `ModelStore._saved_beside`). A tab or
+  window killed within the autosave's delay after a Save (a phone's browser
+  dropping a hidden tab) brings the saved file back when it still holds those
+  bytes (`_saved_since`, `restore`/`restore_fetched`), the autosave rewritten
+  from it; else the autosave's work is bound to its file only when the file is
+  still `known`'s bytes (`_know_if_same`), and otherwise bound unread
+  (`_know_unread`), so its first Save asks, never writes older work over a
+  newer save. A record from before (no `known`) binds on equal placing lines.
+  A version opened keeps what this window knew of the file (`open_version`).
+  **Check:** `tools/probe.sh restorefix_probe` (crashsave, crashbig on
+  Orthanc, saveas, elsewhere, legacy, version, settled; it runs unchanged on
+  a tree from before, where G2's cases fail), gaterev's
+  `GATEREV_CASES=restore,crashsave,plain` (branch gaterev), `own_file_probe`.
 - `open over unsaved work` (2026-10-23, walk180 D6 and A11): every way a
   person opens a model in place of one with changes not saved asks first, as
   New does (`ModelBar.ask_to_replace`): "Save changes to “X”?" with **Save**
