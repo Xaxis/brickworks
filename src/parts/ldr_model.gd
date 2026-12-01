@@ -1900,9 +1900,10 @@ static func write_tree(
 ## line after a BUILT_META line that says the step each of its section's
 ## steps is built in: those whose definition the file had as a section
 ## ([param files]), or that is new in a file of sections (a sub-assembly
-## made after Plan steps: a new FILE section, as LDCad's own would be), each
-## under the name its copies go by (none a copy written as a definition of its
-## own, Assemblies.file_frames); every
+## made after Plan steps: a new FILE section, as LDCad's own would be); a
+## copy written as a definition of its own ("Wing 2", Assemblies.file_frames;
+## or beside a held copy, ModelStore._hold_unit) only where the sub-model it
+## is a copy of is a section too; every
 ## copy of it built in the model's own steps all the way out; and each copy
 ## part for part its definition's written copy, each
 ## part where and in the colour that section's lines put it, its steps one
@@ -1925,26 +1926,39 @@ static func built_sections(placements: Array, instances: Dictionary, unit_steps:
 				built_read[str(def)] = true
 	var by_def: Dictionary = {}      ## def -> its copies
 	var refused: Dictionary = {}     ## def -> true
+	var own_section: Dictionary = {} ## def -> true: a copy of it not built in its parent's steps
+	var came_from: Dictionary = {}   ## a definition of its own -> {the sub-model it copies: true}
 	var of_sections: bool = false    ## the file had a sub-model as a section
 	for def: Variant in files:
 		of_sections = of_sections or not str(def).is_empty() and not str(files[def]).is_empty()
 	for path: String in instances:
 		var def: String = str((instances[path] as Dictionary)["def"])
 		(by_def.get_or_add(def, []) as Array).append(path)
-		# And not under a name nobody gave it: a copy that went its own way is
-		# written as a definition of its own (Assemblies.file_frames, "courtyard
-		# 1++"), and a section is read back under its title, so the copy took
-		# that name. After IN lines it keeps its own, as they name each copy by
-		# its path. The castle's sections out split "courtyard" in seven, and
-		# the one built in one step came back "courtyard 1++" (splitname).
-		if int(unit_steps.get(path, -1)) != IN_PARENT \
-				or str(files.get(def, "")).is_empty() and not of_sections \
-				or not _home_in(path, unit_steps).is_empty() \
-				or path.get_slice("/", path.count("/")).get_slice("#", 0) != def:
+		var origin: String = path.get_slice("/", path.count("/")).get_slice("#", 0)
+		if origin != def:
+			(came_from.get_or_add(def, {}) as Dictionary)[origin] = true
+		if int(unit_steps.get(path, -1)) != IN_PARENT:
+			own_section[def] = true
+			refused[def] = true
+		elif str(files.get(def, "")).is_empty() and not of_sections \
+				or not _home_in(path, unit_steps).is_empty():
 			refused[def] = true
 	# Each that is not part for part its definition's written copy takes its
 	# definition's others with it, so the copy each is written from stays.
 	for _round: int in by_def.size() + 1:
+		# A copy that went its own way is written as the sub-model it is a
+		# copy of is: a section beside a section ("Wing 2" beside its Wing, as
+		# every LDraw reader sees two wings), after IN lines where that one's
+		# copies all are. A section is read back under its title, so a piece
+		# of a sub-model written nowhere as a section came back under a name
+		# nobody gave it: the castle's sections out split "courtyard", written
+		# after IN lines, among seven sections, and the one piece built in one
+		# step came back "courtyard 1++" (splitname). Refused for every such
+		# copy, a painted wing of a BUILT file lost its section (snrev F1).
+		for def: String in came_from:
+			for origin: String in came_from[def]:
+				if refused.has(origin) and not own_section.has(origin):
+					refused[def] = true
 		var chosen: Dictionary = {}
 		for def: String in by_def:
 			if not refused.has(def):

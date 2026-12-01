@@ -314,8 +314,16 @@ func _built(label: String, text: String) -> void:
 			not second.is_empty()):
 		return
 	if await _paint_in(second):
-		await _cycle(label + ".wing2_painted", label, _store.to_text(label, true),
-			_by_kind(_by_path()), _parts_now())
+		var saved: String = _store.to_text(label, true)
+		if label == "built_one":
+			# Each wing built in one step, a BUILT section: the painted one, a
+			# definition of its own ("Wing 2"), is still a section beside its
+			# Wing, so every LDraw reader sees two wings, and no IN line is
+			# written where the file had none (splitname2; snrev F1).
+			_check("%s.wing2_painted: the painted wing still a section, titled \"Wing 2\" (%s)" % [
+				label, _counted(saved)], _section_titles(saved).has("Wing 2")
+				and not saved.contains(LdrModel.IN_META))
+		await _cycle(label + ".wing2_painted", label, saved, _by_kind(_by_path()), _parts_now())
 
 
 ## [param saved] as Save wrote the model whose names were [param kinds] and

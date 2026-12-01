@@ -579,12 +579,18 @@ Whether what you built is still there tomorrow, and still means the same thing.
   the app's COPY and BUILT lines go back where the file had them among its
   comments; unedited, every line in its section in order, and the file
   opened and saved byte for byte: wholekeep's `built, none`, keepfix;
-  never a copy written as a definition of its own, whose name nobody gave
-  ("courtyard 1++"): a section is read back under its title, so a piece
-  sections split, built in one step, came back renamed; after IN lines it
-  keeps its own: `unit_steps`' sections case; `splitname`, in out.txt,
-  holds what is left: a split piece of its own steps still comes back as a
-  definition of its own, and sections out's piece numbers read anew),
+  a copy written as a definition of its own ("Wing 2", `file_frames`, or
+  beside a held copy, `_hold_unit`) is written as the sub-model it is a
+  copy of is: a section beside a section, so a painted wing of a BUILT
+  file is still a section, "Wing 2" (the "wing 2" rule above; `snrev`'s
+  built_one.wing2_painted, splitname2), and after IN lines where every
+  copy of that one is, as a piece of a sub-model sections out split:
+  a section is read back under its title, and the castle's one-step piece
+  of "courtyard", written after IN lines, came back "courtyard 1++"; after
+  IN lines it keeps its own: `unit_steps`' sections case; `splitname`, in
+  out.txt, holds what is left: a split piece of its own steps still comes
+  back as a definition of its own, and sections out's piece numbers read
+  anew),
   `wkreview` (wholekeep's review repros, wkfix: a part taken off takes its
   TEXMAP NEXT, INVERTNEXT and GROUP_NXT with it; LPub's MULTI_STEP stays
   round its steps; a head line said twice is written twice; a FALLBACK
