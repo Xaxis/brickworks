@@ -41,8 +41,13 @@
 <script defer src="/ov/s.js" data-api="https://overlook.technology/e" data-site="ws_3frcuzvdsh" data-exclude="/m/**,/u/**,/c/**,/oauth/**,/admin"></script>
 <!-- minimum-scale: a tablet or phone turned round has the canvas a moment
      at its old width, and a browser zoomed out to fit it, kept the page
-     that wide and the app laid out for it (tablet247). -->
-<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+     that wide and the app laid out for it (tablet247). maximum-scale: the
+     page is never zoomed in either. A pinch is the model's, and a page
+     zoomed in on a phone (a pinch on the loading screen) had the studio
+     larger than the screen with no way back, since every touch on the
+     canvas is the studio's; and Safari zooms in on a field it focuses
+     whose words are under 16 px unless the page may not grow (phonefeel). -->
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <title>$GODOT_PROJECT_NAME</title>
 <style>
@@ -108,7 +113,24 @@ html, body {
 		Roboto, Helvetica, Arial, sans-serif;
 	-webkit-font-smoothing: antialiased;
 	overscroll-behavior: none;
+	/* A finger's gestures are the studio's (phonefeel, 2026-11-30): no
+	   page zoom by a pinch or a tap twice anywhere, the loading screen
+	   included (the canvas cancels every touch of its own); no words picked
+	   up by a finger held, and no Safari callout (Copy, Look Up, Share) over
+	   them; no grey flash where a tap lands. The loading screen still
+	   scrolls up and down where it is taller than the window. */
+	touch-action: pan-x pan-y;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
 }
+/* What went wrong can be copied out, to tell somebody; and what is typed
+   in is typed in (older Safari would not let a field under user-select:
+   none take words). */
+.note.bad, input, textarea { -webkit-user-select: text; user-select: text; }
 
 /* The canvas fills the window once the engine takes over. */
 #canvas {
@@ -123,6 +145,32 @@ html, body {
 	touch-action: none;
 }
 #canvas:focus { outline: none; }
+
+/* The element a phone's keyboard types into for the studio's fields
+   (brickworksKeyboard, below): there to be focused, never seen or touched.
+   Its words 16 px, under which Safari zooms the page in on a field it
+   focuses; at the top of the window, so Safari never scrolls the page to
+   bring it above the keyboard. */
+.keys-in {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 2px;
+	height: 2px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	outline: none;
+	opacity: 0;
+	color: transparent;
+	background: transparent;
+	caret-color: transparent;
+	font-size: 16px;
+	resize: none;
+	overflow: hidden;
+	pointer-events: none;
+	z-index: 0;
+}
 
 #boot {
 	/* The length the mark's stage is counted in: 14 of them wide and 12.6
@@ -139,6 +187,10 @@ html, body {
 	/* Never a scrollbar across, whatever the window. */
 	overflow-x: hidden;
 	overflow-y: auto;
+	/* Scrolled up and down by a finger and nothing else: WebKit begins its
+	   touch-action again at auto at an element that may scroll, so the
+	   page's own (pan-x pan-y, above) does not reach in here. */
+	touch-action: pan-y;
 	background: var(--glow), var(--bg);
 	transition: opacity 520ms ease 140ms, visibility 0s linear 660ms;
 	z-index: 2;
@@ -221,6 +273,27 @@ html, body {
 .note { font-size: 13px; color: var(--ink-faint); }
 .note.bad { color: var(--bad); }
 .eta { font-size: 13px; color: var(--ink-soft); }
+/* Reload, when the studio is not opened again on its own after the browser
+   took its drawing back: the site's primary button (web/site.css .cta), a
+   finger's 44 px. */
+.again {
+	justify-self: center;
+	margin-top: 10px;
+	min-height: 44px;
+	padding: 9px 20px;
+	border: 1px solid transparent;
+	border-radius: 10px;
+	font: inherit;
+	font-size: 16px;
+	font-weight: 640;
+	line-height: 24px;
+	color: #17130a;
+	background: linear-gradient(180deg, #ffdc55, #f2cd37);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.35);
+	cursor: pointer;
+}
+.again:hover { filter: brightness(1.06); }
+.again:focus-visible { outline: 2px solid #7cb8ff; outline-offset: 2px; }
 
 /* -- the tip -------------------------------------------------------- */
 
@@ -502,6 +575,434 @@ $GODOT_HEAD_INCLUDE
 </div>
 
 <script>
+// -- A finger's gestures are the studio's (phonefeel, 2026-11-30) --------
+//
+// The owner used the studio in Safari on an iPhone and found it "really
+// clunky". What the browser itself did with a finger was some of it, and
+// this is the page's part: the canvas cancels every touch of its own
+// (Godot's touchstart and touchend), so what is left is the page round it
+// and what the canvas cannot do.
+(function () {
+	const canvas = document.getElementById("canvas");
+	let finger = false;
+	try {
+		finger = matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
+	} catch (e) {}
+
+	// A pinch is never the page's. Safari zooms the page on a pinch whatever
+	// the viewport says (it has ignored user-scalable since iOS 10); its own
+	// gesture events, cancelled, are what stop it. Two fingers moving on the
+	// loading screen likewise: a page zoomed there stayed zoomed in the
+	// studio, larger than the screen, with no way back, since every touch on
+	// the canvas is the studio's.
+	function cancel(event) {
+		if (event.cancelable) event.preventDefault();
+	}
+	["gesturestart", "gesturechange", "gestureend"].forEach(function (kind) {
+		document.addEventListener(kind, cancel, { passive: false });
+	});
+	document.addEventListener("touchmove", function (event) {
+		if (event.touches.length > 1) cancel(event);
+	}, { passive: false });
+	window.brickworksGestureGuard = true;
+
+	// The studio's drawing taken away by the browser (WebGL's context lost),
+	// as iOS does to a tab left in the background a while to give its memory
+	// to another app. Godot's own answer was the browser's raw alert, "WebGL
+	// context lost, please reload the page", over a screen that never drew
+	// again. Every edit is in the browser's storage as it is made (the app's
+	// autosave), so a reload opens the studio again with the work in it.
+	//
+	// The reload is the person's, never the page's own (pfrev2, 2026-11-30):
+	// the page says what is true of the browser's storage now, and offers
+	// the button. A reload of its own lost the latest edit whenever the
+	// storage was slow or full, and once the watch took an older copy of
+	// the same length for it, within a second. What is true is the watch's
+	// (brickworksUnstored, in the script below): a write is stored only
+	// once IndexedDB holds its very bytes. Until then the words say the
+	// latest changes are not in the browser's storage yet and the button
+	// says Reload anyway (Safari on an iPhone asks nothing before a reload);
+	// once they are, the work is kept and the button says Reload. Watched
+	// on, both ways, for as long as the screen is up.
+	let lost = false;
+	window.addEventListener("webglcontextlost", function (event) {
+		if (event.target !== canvas) return;
+		event.preventDefault();
+		event.stopImmediatePropagation();
+		if (lost) return;
+		lost = true;
+		window.brickworksDrawingLost = Date.now();
+		const boot = document.getElementById("boot");
+		const note = document.getElementById("note");
+		if (boot) boot.classList.remove("done");
+		try { bootTips.stop(true); bootWall.hold(); } catch (e) {}
+		// The working model written now, not once the last change settles
+		// (Main's brickworksKeepNow; the engine runs on without its drawing),
+		// so the words below are about the model as the person left it.
+		try {
+			if (typeof window.brickworksKeepNow === "function") window.brickworksKeepNow();
+		} catch (e) {}
+		// The site's primary button, under the words.
+		let button = null;
+		if (note) {
+			button = document.createElement("button");
+			button.type = "button";
+			button.id = "again";
+			button.className = "again";
+			button.addEventListener("click", function () { location.reload(); });
+			note.after(button);
+		}
+		let said = "";
+		function check() {
+			const stored = typeof window.brickworksUnstored !== "function" || window.brickworksUnstored() === 0;
+			const english = stored
+				? "The browser took the studio's drawing back while it was away. Your work is kept."
+				: "The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.";
+			if (english !== said) {
+				said = english;
+				window.brickworksDrawingSaid = english;
+				if (note) {
+					note.textContent = loaderSays(english);
+					note.classList.remove("bad");
+				}
+				if (button) button.textContent = loaderSays(stored ? "Reload" : "Reload anyway");
+			}
+			setTimeout(check, 500);
+		}
+		check();
+	}, true);
+
+	// What a phone's safe area is (the notch, the rounded corners, the home
+	// bar), for the app to keep its controls out of: env(safe-area-inset-*),
+	// in CSS pixels, as the page is laid out now.
+	window.brickworksSafeArea = function () {
+		const probe = document.createElement("div");
+		probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;"
+			+ "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+		document.body.appendChild(probe);
+		const s = getComputedStyle(probe);
+		const inset = { top: parseFloat(s.paddingTop) || 0, right: parseFloat(s.paddingRight) || 0,
+			bottom: parseFloat(s.paddingBottom) || 0, left: parseFloat(s.paddingLeft) || 0 };
+		probe.remove();
+		return inset;
+	};
+
+	// -- The on-screen keyboard (WebKeyboard, src/ui/web_keyboard.gd) ------
+	//
+	// A browser brings its keyboard up only for an element it types in, and
+	// Safari only for a focus asked inside the touch's own event. The studio
+	// is drawn on a canvas, which has none, so on a phone a tap in the parts'
+	// search, the model's name or the assistant's box brought no keyboard up
+	// and nothing could be typed. Here is the element typed in: an input, or
+	// a textarea for a field of lines. The app tells the page where its
+	// fields are (fields()); a tap that lands on one focuses the element in
+	// its own touchend, so the keyboard comes up as for any field of a page,
+	// and the field the app then gives the focus to is shown to it (show()),
+	// its words and caret handed both ways as the person types. The keys a
+	// field acts on, Enter, Escape, Tab and any held with Control or Command,
+	// are the studio's: handed to the canvas, where the engine hears keys.
+	window.brickworksKeyboard = (function () {
+		const ears = function () { return window.brickworksKeysHeard; };
+		let input = null;
+		let area = null;
+		let live = null;
+		let where = { fields: [], windows: [] };
+		let quiet = false;
+		let composing = false;
+		let primedAt = 0;
+		// Letters typed after a tap brought the keyboard up and before the
+		// app showed the field (show()): held here, not told, and put in the
+		// field at show(). Told as typed, the app took them after its show()
+		// had filled the element with the field's old words, so the field
+		// held the letters and the element the old words, and the next key
+		// made the field that one key (pfrev2 L3). And a tap from one field
+		// to the next has the letters typed before the app moved told to the
+		// field it was leaving.
+		let primedValue = "";
+		let typedPrimed = false;
+		let down = null;
+
+		function make(tag) {
+			const element = document.createElement(tag);
+			element.className = "keys-in";
+			element.setAttribute("autocomplete", "off");
+			element.setAttribute("autocorrect", "off");
+			element.setAttribute("autocapitalize", "off");
+			element.setAttribute("spellcheck", "false");
+			element.setAttribute("aria-hidden", "true");
+			element.tabIndex = -1;
+			element.addEventListener("input", function () { tell(element); });
+			element.addEventListener("compositionstart", function () { composing = true; });
+			element.addEventListener("compositionend", function () { composing = false; tell(element); });
+			// The caret moved by a key (a hardware keyboard's arrows).
+			element.addEventListener("keyup", function () { tell(element); });
+			element.addEventListener("keydown", keyDown);
+			// The keyboard put away by the person (Safari's Done, a tap on the
+			// page outside it): the field told, and the words let go here and
+			// now. Nothing else would blank them: the app hears "gone" a frame
+			// later and has the field stop editing itself (WebKeyboard
+			// .heard_gone), so it never asks hide() as it does when a field
+			// stops editing in the studio; and the element is the same for the
+			// next field. A sign-in address, a Save as name or an AI key typed
+			// in a secret field stayed in the page after its field had gone
+			// (pfrev F1).
+			element.addEventListener("blur", function () {
+				if (quiet || live !== element) return;
+				live = null;
+				shown = false;
+				primedAt = 0;
+				element.value = "";
+				const heard = ears();
+				if (heard) heard("gone");
+				backToCanvas();
+			});
+			document.body.appendChild(element);
+			return element;
+		}
+		function tell(element) {
+			if (live !== element) return;
+			if (primedAt) { typedPrimed = true; return; }
+			const heard = ears();
+			if (!heard) return;
+			heard("text", element.value, element.selectionStart || 0, element.selectionEnd || 0);
+		}
+		// What was typed into [before] to make [now]: the letters between
+		// what the two share at their start and at their end.
+		function typedInto(before, now) {
+			const most = Math.min(before.length, now.length);
+			let start = 0;
+			while (start < most && before[start] === now[start]) start++;
+			let end = 0;
+			while (end < most - start && before[before.length - 1 - end] === now[now.length - 1 - end]) end++;
+			return now.slice(start, now.length - end);
+		}
+		function keyDown(event) {
+			const key = event.key;
+			const single = live === input;
+			if ((key === "Enter" && single) || key === "Escape" || key === "Tab"
+					|| (single && (key === "ArrowUp" || key === "ArrowDown"))
+					|| event.ctrlKey || event.metaKey) {
+				event.preventDefault();
+				const init = { key: key, code: event.code, keyCode: event.keyCode, which: event.which,
+					repeat: event.repeat, ctrlKey: event.ctrlKey, shiftKey: event.shiftKey,
+					altKey: event.altKey, metaKey: event.metaKey, bubbles: true, cancelable: true };
+				canvas.dispatchEvent(new KeyboardEvent("keydown", init));
+				canvas.dispatchEvent(new KeyboardEvent("keyup", init));
+			}
+		}
+		// Godot gives its canvas the focus at every touch (library_godot_input's
+		// touchstart): while a field is typed in, that would put the keyboard
+		// away at each tap in the field.
+		const focusCanvas = HTMLElement.prototype.focus;
+		function backToCanvas() {
+			focusCanvas.call(canvas, { preventScroll: true });
+		}
+		if (finger) {
+			canvas.focus = function (options) {
+				if (live && document.activeElement === live) return;
+				focusCanvas.call(canvas, options);
+			};
+			// Godot takes its canvas losing the focus for its window losing it
+			// (library_godot_display's canvas blur, WINDOW_EVENT_FOCUS_OUT),
+			// unless the focus went to its own IME element
+			// (DisplayServerWeb::_send_window_event_callback). Told so, the
+			// studio's windows let go of the mouse and a LineEdit draws no
+			// caret: the field being typed in showed none, and the model's
+			// name, which selects its words on a tap, showed them unselected.
+			// This page's element is the studio's keyboard as GodotIME's is,
+			// so the focus passing between it and the canvas is not the
+			// window's, and Godot is not told. Listened for here, before the
+			// engine starts, so ahead of Godot's own listener.
+			const ours = function (node) { return Boolean(node) && (node === input || node === area); };
+			["blur", "focus"].forEach(function (name) {
+				canvas.addEventListener(name, function (event) {
+					if (ours(event.relatedTarget)) event.stopImmediatePropagation();
+				}, true);
+			});
+			// Godot's own element for an IME (GodotIME, library_godot_input.js):
+			// while a field of the studio's edits, Godot focuses a hidden
+			// contenteditable div every 100 ms. That is outside any touch, so
+			// Safari brings no keyboard up for it, and it would take the focus
+			// from the element typed in here, putting that keyboard away. Where
+			// a finger is the pointer, this page's element is the one typed in,
+			// and Godot's is never focused.
+			const keepOut = function (node) {
+				if (node && node.nodeType === 1 && node.classList.contains("ime") && !node.brickworksKeptOut) {
+					node.brickworksKeptOut = true;
+					node.focus = function () {};
+				}
+			};
+			new MutationObserver(function (records) {
+				for (const record of records) record.addedNodes.forEach(keepOut);
+			}).observe(document.body, { childList: true, subtree: true });
+			document.querySelectorAll("div.ime").forEach(keepOut);
+		}
+		function element(lines) {
+			if (lines) return area || (area = make("textarea"));
+			return input || (input = make("input"));
+		}
+		function focus(target) {
+			if (document.activeElement === target) return;
+			quiet = true;
+			try { target.focus({ preventScroll: true }); } finally { quiet = false; }
+		}
+		// After the keyboard, Safari may leave the page scrolled up by what
+		// it scrolled to show the field: the canvas then sat higher than the
+		// window, a band of page under it.
+		function unscroll() {
+			if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+		}
+		// The visual viewport's height with no keyboard up: the keyboard is up
+		// while the viewport is well short of it (keyboardUp).
+		let fullHeight = window.visualViewport ? visualViewport.height : window.innerHeight;
+		if (window.visualViewport) {
+			visualViewport.addEventListener("resize", function () {
+				if (!live || document.activeElement !== live) {
+					fullHeight = visualViewport.height;
+					unscroll();
+				} else if (visualViewport.height > fullHeight) fullHeight = visualViewport.height;
+			});
+		}
+		const KINDS = {
+			text: ["text", "text"], number: ["text", "numeric"], decimal: ["text", "decimal"],
+			tel: ["tel", "tel"], email: ["email", "email"], password: ["password", "text"], url: ["url", "url"],
+		};
+		function fill(target, spec) {
+			if (target === input) {
+				const kind = KINDS[spec.kind] || KINDS.text;
+				if (target.type !== kind[0]) target.type = kind[0];
+				target.setAttribute("inputmode", kind[1]);
+				target.setAttribute("enterkeyhint", "done");
+			}
+			if (target.value !== spec.text) target.value = spec.text;
+			try { target.setSelectionRange(spec.from, spec.to); } catch (e) {}
+		}
+		// Where a finger's tap is a tap in one of the app's fields: the
+		// topmost of the app's windows under it, and a field of that window.
+		function fieldAt(x, y) {
+			const inside = function (r) { return x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]; };
+			let layer = 0;
+			for (const w of where.windows) if (w[4] > layer && inside(w)) layer = w[4];
+			return where.fields.some(function (f) { return f[4] === layer && inside(f); });
+		}
+		function keyboardUp() {
+			const vv = window.visualViewport;
+			return Boolean(vv && vv.height < fullHeight * 0.85);
+		}
+		if (finger) {
+			window.addEventListener("touchstart", function (event) {
+				const t = event.changedTouches[0];
+				down = event.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null;
+			}, { capture: true, passive: true });
+			window.addEventListener("touchend", function (event) {
+				const t = event.changedTouches[0];
+				// A finger that stayed put (CadCamera.TAP_POINTS), however long:
+				// a field takes the focus at its press, held or not, so a slow
+				// tap on one wants the keyboard as a quick one does.
+				const tap = down && t && event.touches.length === 0
+					&& Math.hypot(t.clientX - down.x, t.clientY - down.y) <= 10;
+				down = null;
+				if (!tap || event.target !== canvas || !fieldAt(t.clientX, t.clientY)) return;
+				// The keyboard brought up here, inside the touch, where Safari
+				// lets it come: on the element the field was last typed with,
+				// or a single line's until the app says which (show()). Focused
+				// already with no keyboard (put away, or focused by the app
+				// outside a touch), focused again so it comes.
+				const target = live || input || element(false);
+				if (document.activeElement === target && !keyboardUp()) {
+					quiet = true;
+					try { target.blur(); } finally { quiet = false; }
+				}
+				live = target;
+				focus(target);
+				const at = primedAt = performance.now();
+				primedValue = target.value;
+				typedPrimed = false;
+				const heard = ears();
+				if (heard) heard("primed");
+				// A tap the app did not take as one in a field (a field under
+				// something of the studio's): the keyboard put away again.
+				// One shown already that the app never showed again: what was
+				// typed since told to it, as typing tells it.
+				setTimeout(function () {
+					if (primedAt !== at || live !== target) return;
+					if (!shown) { hide(); return; }
+					primedAt = 0;
+					if (typedPrimed) tell(target);
+				}, 1500);
+			}, { capture: true, passive: true });
+		}
+		let shown = false;
+		// The words of every element but the one typed in now let go: only
+		// the field being edited has its words in the page.
+		function blankBut(keep) {
+			[input, area].forEach(function (one) {
+				if (one && one !== keep && one.value) one.value = "";
+			});
+		}
+		function show(spec) {
+			const target = element(Boolean(spec.lines));
+			// Letters typed since the tap: in the field, then told to the app.
+			// Typed over the field's own words (a tap again in the field being
+			// typed in), the element's words are the field's; else the letters
+			// go in at the field's caret, over its selection (the model's name
+			// selects its words on a tap, and typing replaces them).
+			let typed = null;
+			if (primedAt && typedPrimed && live) {
+				const now = live.value;
+				if (primedValue === spec.text) {
+					typed = { text: now, from: live.selectionStart || 0, to: live.selectionEnd || 0 };
+				} else {
+					const letters = typedInto(primedValue, now);
+					const at = spec.from + letters.length;
+					typed = { text: spec.text.slice(0, spec.from) + letters + spec.text.slice(spec.to), from: at, to: at };
+				}
+			}
+			fill(target, typed ? Object.assign({}, spec, typed) : spec);
+			live = target;
+			shown = true;
+			primedAt = 0;
+			typedPrimed = false;
+			focus(target);
+			blankBut(target);
+			const heard = ears();
+			if (typed && heard) heard("text", typed.text, typed.from, typed.to);
+		}
+		function sync(spec) {
+			if (!live || composing) return;
+			fill(live, spec);
+		}
+		function hide() {
+			const was = live;
+			live = null;
+			shown = false;
+			primedAt = 0;
+			if (was) {
+				quiet = true;
+				try { was.blur(); } finally { quiet = false; }
+			}
+			blankBut(null);
+			if (document.activeElement !== canvas) backToCanvas();
+			unscroll();
+		}
+		return {
+			wanted: function () { return finger; },
+			fields: function (now) { where = now || { fields: [], windows: [] }; },
+			show: show,
+			sync: sync,
+			hide: hide,
+			// For a check: what the element holds and whether it has the focus.
+			state: function () {
+				return { live: live ? live.tagName.toLowerCase() : "", focused: Boolean(live && document.activeElement === live),
+					value: live ? live.value : "", from: live ? live.selectionStart : 0, to: live ? live.selectionEnd : 0,
+					shown: shown, fields: where.fields.length };
+			},
+		};
+	})();
+})();
+</script>
+
+<script>
 // This page in the app's language (2026-11-01): the one the address asks
 // for (/app?lang=de, as every link of the site says it: web/theme.js), else
 // the one chosen on the site or in the app's Settings, which both keep it
@@ -523,6 +1024,10 @@ const loaderSays = (function () {
 			"Fetching the model's parts: {done} of {total}": "Die Teile des Modells werden geladen: {done} von {total}",
 			"Opening the model…": "Das Modell wird geöffnet…",
 			"Fetching the model…": "Das Modell wird geladen…",
+			"The browser took the studio's drawing back while it was away. Your work is kept.": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine Arbeit ist aufbewahrt.",
+			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine letzten Änderungen sind noch nicht im Speicher dieses Browsers: Wenn du jetzt neu lädst, gehen sie verloren.",
+			"Reload": "Neu laden",
+			"Reload anyway": "Trotzdem neu laden",
 			"Ready": "Bereit",
 			"This browser is missing: {what}.": "Diesem Browser fehlt: {what}.",
 			"Threads need the page served with {headers}.": "Threads brauchen die Seite mit {headers}.",
@@ -590,6 +1095,10 @@ const loaderSays = (function () {
 			"Fetching the model's parts: {done} of {total}": "Chargement des pièces du modèle : {done} sur {total}",
 			"Opening the model…": "Ouverture du modèle…",
 			"Fetching the model…": "Chargement du modèle…",
+			"The browser took the studio's drawing back while it was away. Your work is kept.": "Le navigateur a repris l'affichage du studio pendant son absence. Votre travail est conservé.",
+			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "Le navigateur a repris l'affichage du studio pendant son absence. Vos dernières modifications ne sont pas encore dans le stockage de ce navigateur : recharger maintenant les perdrait.",
+			"Reload": "Recharger",
+			"Reload anyway": "Recharger quand même",
 			"Ready": "Prêt",
 			"This browser is missing: {what}.": "Il manque à ce navigateur : {what}.",
 			"Threads need the page served with {headers}.": "Les threads demandent une page servie avec {headers}.",
@@ -657,6 +1166,10 @@ const loaderSays = (function () {
 			"Fetching the model's parts: {done} of {total}": "Cargando las piezas del modelo: {done} de {total}",
 			"Opening the model…": "Abriendo el modelo…",
 			"Fetching the model…": "Cargando el modelo…",
+			"The browser took the studio's drawing back while it was away. Your work is kept.": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Tu trabajo se conserva.",
+			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Tus últimos cambios aún no están en el almacenamiento de este navegador: si recargas ahora, se perderán.",
+			"Reload": "Recargar",
+			"Reload anyway": "Recargar de todos modos",
 			"Ready": "Listo",
 			"This browser is missing: {what}.": "A este navegador le falta: {what}.",
 			"Threads need the page served with {headers}.": "Los hilos necesitan que la página se sirva con {headers}.",
@@ -1306,15 +1819,55 @@ brickworksEngine.ready.then(function (chosen) {
 	// and a tab closed before then lost it. The app reports each write
 	// (ModelStore._tell_page_wrote), asks whether it has landed before
 	// saying "saved", and closing the tab with one on its way asks first.
-	const unstored = new Map(); // path -> { size, at }
+	//
+	// Landed means these bytes (pfrev2, 2026-11-30): the app tells each
+	// write's SHA-256 with its size, and a write is stored once the file
+	// IndexedDB holds at its path hashes the same. A copy of the same
+	// length written a moment before (a brick moved one stud, a colour
+	// changed, a rename of the same length) was taken for the new write,
+	// said "saved", and lost by a reload. Where the page has no
+	// crypto.subtle (served over plain http from another machine) it cannot
+	// hash, and a write is said stored only once the store's copy is byte
+	// for byte the tab's own file (below): never by its length.
+	//
+	// And what this tab holds now decides as much (pfrev3, 2026-11-30): a
+	// file the app removed or renamed before its write landed (a delete
+	// then Undo, a Save then a rename, within a second) is no longer this
+	// tab's to store, and a file whose bytes the store holds is stored,
+	// however they got there. Asked of the engine's own file system
+	// (window.brickworksFileHeld, which the app puts there: src/main.gd), never
+	// guessed from what the engine wrote or deleted: a write told after the
+	// engine read its list of files is on its way, and its sync deletes the
+	// stored copy all the same. Without the engine's answer the entry stays.
+	const unstored = new Map(); // path -> { size, sha } of the newest write told
 	let watching = false;
 	function stamp(value) {
 		return value instanceof Date ? value.getTime() : Number(value || 0);
 	}
+	function sha256(view) {
+		if (!(window.crypto && crypto.subtle)) return Promise.resolve("");
+		return crypto.subtle.digest("SHA-256", view).then(function (digest) {
+			return Array.from(new Uint8Array(digest), function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+		}, function () { return ""; });
+	}
+	function bytesOf(view) {
+		return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+	}
+	// Whether this tab, now, has nothing at [path] the store lacks: no file
+	// there, or the very bytes of [kept] (the store's copy, or null).
+	function nothingToStore(path, kept) {
+		if (typeof window.brickworksFileHeld !== "function") return false;
+		let held;
+		try { held = window.brickworksFileHeld(path, kept ? kept.length : -1); } catch (e) { return false; }
+		if (held === null) return true;
+		return Boolean(kept && held && ArrayBuffer.isView(held) && same(bytesOf(held), bytesOf(kept)));
+	}
 	function watch() {
 		watching = true;
 		const opened = indexedDB.open("/userfs");
-		opened.onerror = function () { watching = false; };
+		// Tried again: stopped here, a write told before was not looked at
+		// until another was told, however its file had changed since.
+		opened.onerror = function () { setTimeout(watch, 1000); };
 		opened.onsuccess = function () {
 			const db = opened.result;
 			if (!db.objectStoreNames.contains("FILE_DATA")) {
@@ -1324,27 +1877,41 @@ brickworksEngine.ready.then(function (chosen) {
 			}
 			const tx = db.transaction("FILE_DATA", "readonly");
 			const files = tx.objectStore("FILE_DATA");
+			const found = [];
 			unstored.forEach(function (wrote, path) {
 				const read = files.get(path);
 				read.onsuccess = function () {
 					const entry = read.result;
-					// The same size, written no earlier than a moment before
-					// the app said so: an older copy of the file is not it.
-					if (entry && entry.contents && entry.contents.length === wrote.size
-							&& stamp(entry.timestamp) >= wrote.at - 10000) {
-						unstored.delete(path);
-					}
+					found.push([path, wrote, entry && entry.contents ? entry.contents : null]);
 				};
 			});
 			tx.oncomplete = function () {
 				db.close();
-				if (unstored.size) setTimeout(watch, 1000);
-				else watching = false;
+				Promise.all(found.map(function (one) {
+					const path = one[0], wrote = one[1], kept = one[2];
+					// Hashed only where the length already agrees.
+					const hashed = kept && kept.length === wrote.size ? sha256(kept) : Promise.resolve("");
+					return hashed.then(function (sha) {
+						// A newer write told while this one was read waits
+						// for its own bytes.
+						if (unstored.get(path) !== wrote) return;
+						if ((sha && sha === wrote.sha) || nothingToStore(path, kept)) unstored.delete(path);
+					}).catch(function () {});
+				})).then(function () {
+					if (unstored.size) setTimeout(watch, 1000);
+					else watching = false;
+				});
+			};
+			tx.onabort = function () {
+				db.close();
+				setTimeout(watch, 1000);
 			};
 		};
 	}
-	window.brickworksWrote = function (path, size) {
-		unstored.set(path, { size: size, at: Date.now() });
+	// [sha]: the hex SHA-256 of the bytes written. A write told without one
+	// is never said stored.
+	window.brickworksWrote = function (path, size, sha) {
+		unstored.set(path, { size: size, sha: typeof sha === "string" ? sha : "" });
 		writing.set(path, Date.now());
 		if (!watching) watch();
 	};
@@ -1606,9 +2173,28 @@ brickworksEngine.ready.then(function (chosen) {
 				const stored = await readStored(batch.map(function (c) { return c.path; }));
 				for (const change of batch) {
 					const entry = stored.get(change.path);
-					// This tab's own write of it is on its way, and lands after.
+					// This tab's own write of it is on its way, and lands after:
+					// one of the app's told writes until its own put has
+					// committed (however slow the storage), another for 2 min.
+					// Once it has, another tab's save over it is copied in and
+					// the app told, as before phonefeel3 (pfrev3 F2): skipped
+					// while merely not yet seen stored, this tab never heard of
+					// it and its next Save wrote over it unasked. The copy is
+					// what the store holds, so it is this tab's stored copy.
+					//
+					// Except over an edit this tab holds back (a newer build
+					// is live, holdBack): that edit is in no storage, and the
+					// engine's file is its only copy. Copied over, the tab
+					// lost it and closing stopped asking (pfrev4 F2). It stays
+					// as this tab has it, and in unstored; the app is still
+					// told, and a delete is told as a change, since the app
+					// removes a file told gone.
+					if (heldBack.has(change.path)) {
+						changes.push({ path: change.path, gone: false });
+						continue;
+					}
 					const mine = writing.get(change.path);
-					if (mine && Date.now() - mine < 120000) continue;
+					if ((unstored.has(change.path) && writing.has(change.path)) || (mine && Date.now() - mine < 120000)) continue;
 					if (entry && entry.contents) {
 						const bytes = entry.contents.slice();
 						// The engine's file system keeps the buffer it is
@@ -1617,6 +2203,7 @@ brickworksEngine.ready.then(function (chosen) {
 						// otherwise change [bytes] too, and the put above
 						// would take the tab's edit for the pulled copy.
 						engine.copyToFS(change.path, bytes.slice().buffer);
+						unstored.delete(change.path);
 						pulled.set(change.path, bytes);
 						seen.set(change.path, stamp(entry.timestamp));
 						changes.push({ path: change.path, gone: false });
@@ -1716,7 +2303,10 @@ brickworksEngine.ready.then(function (chosen) {
 		if (session && session[1] === window.brickworksTab) return false;
 		if (value && stamp(value.timestamp) < frozenAt) return false;
 		heldBack.add(key);
-		unstored.delete(key);
+		// Not stored, so not said to be: a write held back is in no storage
+		// at all, and a reload loses it. It stays in unstored while the tab's
+		// file is not the store's very bytes, so closing the tab asks, and
+		// pull never copies another tab's save over it.
 		writing.delete(key);
 		return true;
 	}

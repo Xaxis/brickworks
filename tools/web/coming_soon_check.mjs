@@ -36,7 +36,10 @@
 // system, nothing asked of /releases.json or GitHub; nothing past the edge
 // and no error in the console. The words are each language's own, from
 // web/_lang/<code>.json.
-import { launch } from "./browser.mjs";
+//
+// --static reads files alone, so it loads no browser: browser.mjs (and the
+// playwright under it) only for the browser's part. A checkout without
+// tools/web/node_modules (a snapshot's) still runs the Python suite's check.
 import { createServer } from "node:http";
 import { readFile, readdir, mkdir, mkdtemp, rm, stat } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
@@ -221,6 +224,7 @@ console.log(`  as sent   ${sent} of ${PAGES.length} pages, ${scripts.size} scrip
 
 // -- 2. as drawn ---------------------------------------------------------------------
 if (!args.static) {
+  const { launch } = await import("./browser.mjs");
   const browser = await launch({ signedOut: true });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: bypass });
   // Pictures and the app are not what is judged here, and cost the most.

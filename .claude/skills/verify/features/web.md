@@ -6,7 +6,7 @@ connector's relay. Everyone signs in (see [account](account.md)); the assistant
 runs on the person's own key, sent only to Anthropic, or on their own Claude
 plan with Claude as the client.
 
-<!-- covers: api:GET /api/account, cli:console browser flow, api:POST /api/mcp, cli:web build and deploy, cli:the parts bucket's copy for checks, cli:key leak browser flow, cli:the visit counter served from the site, cli:first visit load check, cli:two builds' first visits at an equal load, cli:browser check, cli:freeze check, cli:progress check, cli:arrival check, cli:redraw check, cli:idle check, cli:each thread's CPU in a browser, api:GET/POST /api/share, cli:share probe, ui:shared model viewer, ui:shared model page and card, cli:share view probe, cli:share browser flow, ui:gallery page, cli:seed the gallery, ui:landing page, ui:changelog page, ui:404 page, ui:FAQ page, ui:compare page, cli:compare media, ui:privacy page, cli:put the website together, cli:site check, ui:build it step player, ui:build along, cli:buildalong probe, cli:buildalong browser flow, ui:where does this part go, cli:partstep probe, cli:partstep bench, lib:build pages, cli:build steps probe, cli:step count probe, cli:build browser flow, cli:share steps browser flow, ui:build party, cli:build party browser flow, cli:versions browser flow, lib:versions of a shared model, lib:steps carried with a shared model, cli:share pages probe, cli:flow models probe, lib:directory, lib:model kinds, cli:part facts, cli:function packaging, cli:list load test, api:GET/POST /api/people, ui:profile and collection pages, ui:collections directory, cli:collections browser flow, ui:plans page, api:POST /api/plans, cli:plans browser flow, cli:plan interest counts, lib:plans from Admission, lib:the Admission client, api:GET /api/plans, api:paying for Pro, ui:your plan on settings, cli:billing browser flow, cli:the stand-in Admission, api:a deleted account's plan ended at Admission, ui:your profile page, ui:model page action bar, ui:change a model with your Claude, cli:claudelink bench, ui:model page pictures and tabs, lib:site sign-in, cli:people browser flow, lib:names filter, ui:report it, ui:takedown page, cli:moderation browser flow, cli:tabs probe, ui:this tab and its claude chats, cli:two chats probe, cli:two chats browser flow, cli:two windows probe, ui:newer build banner, lib:newer build, cli:update probe, cli:reload browser flow, cli:list changed check, cli:page places probe, ui:open a tab by link, ui:terms and guidelines, ui:age question, cli:age browser flow, cli:report digest browser flow, lib:the Tested mark's four tests, cli:tested probe, lib:the Tested mark kept and shown, cli:tested browser flow, lib:real builds: finishes counted and photos of builds, lib:a build photo made safe, cli:builds browser flow, lib:comments on a shared model, ui:comments on a step, cli:comments browser flow, lib:follows and the feed, ui:your feed page, ui:follow a person and the count on Account, ui:the account menu, ui:the app's Account count, cli:follows browser flow, lib:notifications apart from the feed, ui:notifications page, cli:notifications browser flow, lib:latest on Brickworks and designers to follow, cli:feed browser flow, lib:Top builds and this week's pick, ui:the gallery's front shelves, lib:the gallery's daily choice, lib:the weekly look at the OMR, cli:the weekly AI showcase, ui:choosing this week's pick, lib:build with what I own, cli:needs backfill, cli:parts count backfill, cli:discovery browser flow, lib:designers' numbers, ui:a designer's page, ui:your models as a designer, cli:designers browser flow, cli:profile browser flow, cli:gallery browser flow, ui:play in a shared model, lib:what moves in a model, lib:what moves on a gallery card, cli:share play probe, cli:play browser flow, ui:a link that opens playing, cli:playlink probe, ui:design system, cli:design browser flow, cli:accessibility browser flow, cli:keyboard browser flow, ui:theme choice, cli:theme browser flow, cli:what a frame costs in a browser, cli:what the pointer moving costs in a browser, lib:the monthly challenge's rules, ui:this month's challenge page, ui:enter this month's challenge, ui:setting the monthly challenge, cli:challenges browser flow, ui:component kit, ui:model card, cli:picture themes check, cli:card check, lib:more by and similar models, ui:a model's parts and its download, cli:parts page probe, cli:model page browser flow, ui:your settings page, cli:account page browser flow, lib:replies to a comment, ui:comment threads on a model page, ui:open a shared model at a step, cli:step link probe, cli:buildturn probe, ui:first steps after a first sign-in, lib:the house's profile, lib:who modelled a shared model, cli:first steps browser flow, ui:your own picture as your avatar, ui:likes on a profile, cli:avatar browser flow, lib:challenges between months, ui:achievements on a profile, ui:LDraw library page, ui:an LDraw set's page, cli:LDraw library browser flow, ui:every set's page, lib:a set's picture drawn from its parts, cli:set catalogue, cli:sets browser flow, cli:set parts probe, ui:documentation, cli:put the documentation together, cli:docs browser flow, cli:the menus written for the docs, cli:the docs' pictures, cli:relay timing, cli:ask to leave timing, lib:a request asked of the page, ui:beta page, ui:the beta bar, ui:the homepage's open beta, cli:the beta's homepage and bar browser flow, api:applying to the beta, lib:the beta's spots and months, ui:the beta's owner queue, cli:beta browser flow, ui:a list's pages, cli:paging browser flow, ui:send feedback, ui:send feedback in the app, api:sending feedback, lib:feedback kept and answered, ui:the owner's feedback inbox, ui:your feedback on settings, lib:early features for beta testers, cli:feedback browser flow, cli:feedback probe, cli:the feedback stand-in, lib:achievements with levels, lib:challenge notices, lib:what a model is based on, cli:based on browser flow, ui:the embed in 3D, cli:embed browser flow, ui:your achievements tab, ui:a model in 3D on its page, lib:mentions in comments, cli:mentions browser flow, lib:blocking a person, ui:block a person, cli:block browser flow, ui:the gallery's builds tab, lib:builds in the gallery, cli:gallery builds browser flow, lib:more like a designer, ui:more like on a profile, cli:more like browser flow, api:a set's own picture, cli:set pictures, cli:browse browser flow, cli:browse pages, api:POST /api/account?op=fetch, cli:link browser flow, ui:the model in your room, cli:room GLB probe, cli:room browser flow, lib:joining the beta's testers, ui:the beta's welcome at sign-up, ui:the beta's welcome in the app, cli:betajoin browser flow, cli:betajoin probe, ui:report a bug in the app, ui:report a bug on the site, cli:bugreport browser flow, cli:bugreport probe, cli:console2 browser flow, cli:Resend's webhook set up, lib:your sets and lists, ui:own want and save, ui:your lists page, ui:the sets you own on a profile, cli:lists browser flow, cli:console3 browser flow, ui:the site notice, lib:the social desk, lib:the social desk's Reddit adapter, ui:the owner's social desk, cli:socialdesk browser flow, ui:a phone asked before a big model opens, ui:the loader's words for a phone and a browser without WebGL 2, endpoint:the numbers a phone is warned by, ui:the engine an iPhone or iPad starts, cli:which engine each browser starts, cli:phonewarn browser flow, cli:phonetruth measures, lib:the counter's route and its reads, ui:the counter and its ask, ui:the owner's Analytics, ui:what is counted page, cli:insights browser flow, cli:the start by phase, lib:Claude in the console, lib:Claude's read-only tools, lib:the Claude API client, ui:Claude in the owner's console, cli:adminclaude browser flow, lib:the owner's notifications, lib:each server error kept, lib:work after the answer, ui:the owner's notifications page, cli:ownernotify browser flow, lib:announcements, ui:an announcement on a person's Notifications, cli:announce browser flow, lib:a designer's numbers against last month, cli:designer period browser flow, lib:judges and a fan vote and honours, ui:this month's challenge on the home page, cli:challenge home check, cli:week's pick check, ui:the model turning in its link's preview, cli:turntable browser flow, ui:share a model file from the site, lib:a BrickLink Studio file read in the browser, lib:a file's private lines left out of a shared model, cli:share model browser flow, ui:installing the site, lib:the site's service worker, ui:offline page, ui:this device's notifications, lib:push sent to devices, lib:push subscriptions, cli:homescreen browser flow, lib:talk threads and posts, ui:the talk forum, ui:a thread in talk, ui:the latest in talk on the home page, ui:talk in the owner's console, cli:talk browser flow, cli:the talk stand-in, lib:talk's pages unread and answers, ui:talk pages and sorts, ui:talk unread for members, ui:talk answered questions, cli:talk2 browser flow, lib:the loop's read, cli:the loop as JSON, cli:the loop's card check, lib:what a remix changed, ui:what a remix changed and the remix tree, cli:remix browser flow, cli:remix backfill, cli:a page's LCP in two checkouts, lib:comments pinned to parts, ui:comment on a part in 3D, ui:comments on parts in the studio, cli:partpins probe, cli:partpins browser flow, cli:pin version pairs, lib:ask the builders in talk, ui:ask the builders from the studio, cli:askhelp probe, cli:askhelp browser flow, lib:ask a set's builders, ui:ask the builders on a set's page, cli:hubask browser flow, ui:a kit to post a model elsewhere, cli:postkit browser flow, ui:show your build, cli:makes probe, cli:makes browser flow, lib:alternate builds counted, cli:altbuilds probe, cli:alternate builds backfill, cli:alternate builds index, cli:altbuilds set page paint, lib:the weekly quick build, lib:the weekly quick build's house work, lib:the weekly quick build's stack, ui:the weekly quick build's page, ui:the weekly quick build on the home page, ui:a quick build's notice, cli:prompts check, cli:prompt pictures, cli:prompts browser flow, cli:prompt start pair, ui:the fan vote two at a time, cli:challenge pair check, cli:challenge rules check, lib:work in progress kept and ranked, ui:work in progress shared by version, ui:a model's log, cli:wip probe, cli:wip browser flow, cli:the log's largest paint, cli:sharelink probe, ui:the home page's feed, ui:the home page's search, cli:home shelf at deploy, cli:homefeed check, ui:open in brickworks for a stranger, ui:a copy's first acts, cli:firstminute browser flow, cli:firstminute probe, ui:the loading page, cli:loading page browser flow, lib:what you hear of and where, ui:what you hear of in settings, ui:mute a model's notifications, ui:notifications done, ui:the account menu's newest five, cli:inbox browser flow, cli:set3d browser flow, cli:sethub browser flow, lib:a set's versions, ui:an object's page and its tabs, ui:the studio's first screen, cli:studiostart browser flow, cli:studio start probe, lib:the gallery's card as a photograph, cli:card probe, cli:card judge, ui:saying something in place, cli:socialloop browser flow, ui:a minifig of your own as your avatar, cli:minifig avatar layers, cli:card after probe, cli:card sweep, cli:firststart probe, cli:minifig maker tiles, cli:minifig maker probe, lib:your own moulds on your account, ui:hair of your own in the site's minifig maker, cli:sitehair browser flow -->
+<!-- covers: api:GET /api/account, cli:console browser flow, api:POST /api/mcp, cli:web build and deploy, cli:the parts bucket's copy for checks, cli:key leak browser flow, cli:the visit counter served from the site, cli:first visit load check, cli:two builds' first visits at an equal load, cli:browser check, cli:freeze check, cli:progress check, cli:arrival check, cli:redraw check, cli:idle check, cli:each thread's CPU in a browser, api:GET/POST /api/share, cli:share probe, ui:shared model viewer, ui:shared model page and card, cli:share view probe, cli:share browser flow, ui:gallery page, cli:seed the gallery, cli:showcase gate, ui:landing page, ui:changelog page, ui:404 page, ui:FAQ page, ui:compare page, cli:compare media, ui:privacy page, cli:put the website together, cli:site check, ui:build it step player, ui:build along, cli:buildalong probe, cli:buildalong browser flow, ui:where does this part go, cli:partstep probe, cli:partstep bench, lib:build pages, cli:build steps probe, cli:step count probe, cli:build browser flow, cli:share steps browser flow, ui:build party, cli:build party browser flow, cli:versions browser flow, lib:versions of a shared model, lib:steps carried with a shared model, cli:share pages probe, cli:flow models probe, lib:directory, lib:model kinds, cli:part facts, cli:function packaging, cli:list load test, api:GET/POST /api/people, ui:profile and collection pages, ui:collections directory, cli:collections browser flow, ui:plans page, api:POST /api/plans, cli:plans browser flow, cli:plan interest counts, lib:plans from Admission, lib:the Admission client, api:GET /api/plans, api:paying for Pro, ui:your plan on settings, cli:billing browser flow, cli:the stand-in Admission, api:a deleted account's plan ended at Admission, ui:your profile page, ui:model page action bar, ui:change a model with your Claude, cli:claudelink bench, ui:model page pictures and tabs, lib:site sign-in, cli:people browser flow, lib:names filter, ui:report it, ui:takedown page, cli:moderation browser flow, cli:tabs probe, ui:this tab and its claude chats, cli:two chats probe, cli:two chats browser flow, cli:two windows probe, ui:newer build banner, lib:newer build, cli:update probe, cli:reload browser flow, cli:list changed check, cli:page places probe, ui:open a tab by link, ui:terms and guidelines, ui:age question, cli:age browser flow, cli:report digest browser flow, lib:the Tested mark's four tests, cli:tested probe, lib:the Tested mark kept and shown, cli:tested browser flow, lib:real builds: finishes counted and photos of builds, lib:a build photo made safe, cli:builds browser flow, lib:comments on a shared model, ui:comments on a step, cli:comments browser flow, lib:follows and the feed, ui:your feed page, ui:follow a person and the count on Account, ui:the account menu, ui:the app's Account count, cli:follows browser flow, lib:notifications apart from the feed, ui:notifications page, cli:notifications browser flow, lib:latest on Brickworks and designers to follow, cli:feed browser flow, lib:Top builds and this week's pick, ui:the gallery's front shelves, lib:the gallery's daily choice, lib:the weekly look at the OMR, cli:the weekly AI showcase, ui:choosing this week's pick, lib:build with what I own, cli:needs backfill, cli:parts count backfill, cli:discovery browser flow, lib:designers' numbers, ui:a designer's page, ui:your models as a designer, cli:designers browser flow, cli:profile browser flow, cli:gallery browser flow, ui:play in a shared model, lib:what moves in a model, lib:what moves on a gallery card, cli:share play probe, cli:play browser flow, ui:a link that opens playing, cli:playlink probe, ui:design system, cli:design browser flow, cli:accessibility browser flow, cli:keyboard browser flow, ui:theme choice, cli:theme browser flow, cli:what a frame costs in a browser, cli:what the pointer moving costs in a browser, lib:the monthly challenge's rules, ui:this month's challenge page, ui:enter this month's challenge, ui:setting the monthly challenge, cli:challenges browser flow, ui:component kit, ui:model card, cli:picture themes check, cli:card check, lib:more by and similar models, ui:a model's parts and its download, cli:parts page probe, cli:model page browser flow, ui:your settings page, cli:account page browser flow, lib:replies to a comment, ui:comment threads on a model page, ui:open a shared model at a step, cli:step link probe, cli:buildturn probe, ui:first steps after a first sign-in, lib:the house's profile, lib:who modelled a shared model, cli:first steps browser flow, ui:your own picture as your avatar, ui:likes on a profile, cli:avatar browser flow, lib:challenges between months, ui:achievements on a profile, ui:LDraw library page, ui:an LDraw set's page, cli:LDraw library browser flow, ui:every set's page, lib:a set's picture drawn from its parts, cli:set catalogue, cli:sets browser flow, cli:set parts probe, ui:documentation, cli:put the documentation together, cli:docs browser flow, cli:the menus written for the docs, cli:the docs' pictures, cli:relay timing, cli:ask to leave timing, lib:a request asked of the page, ui:beta page, ui:the beta bar, ui:the homepage's open beta, cli:the beta's homepage and bar browser flow, api:applying to the beta, lib:the beta's spots and months, ui:the beta's owner queue, cli:beta browser flow, ui:a list's pages, cli:paging browser flow, ui:send feedback, ui:send feedback in the app, api:sending feedback, lib:feedback kept and answered, ui:the owner's feedback inbox, ui:your feedback on settings, lib:early features for beta testers, cli:feedback browser flow, cli:feedback probe, cli:the feedback stand-in, lib:achievements with levels, lib:challenge notices, lib:what a model is based on, cli:based on browser flow, ui:the embed in 3D, cli:embed browser flow, ui:your achievements tab, ui:a model in 3D on its page, lib:mentions in comments, cli:mentions browser flow, lib:blocking a person, ui:block a person, cli:block browser flow, ui:the gallery's builds tab, lib:builds in the gallery, cli:gallery builds browser flow, lib:more like a designer, ui:more like on a profile, cli:more like browser flow, api:a set's own picture, cli:set pictures, cli:browse browser flow, cli:browse pages, api:POST /api/account?op=fetch, cli:link browser flow, ui:the model in your room, cli:room GLB probe, cli:room browser flow, lib:joining the beta's testers, ui:the beta's welcome at sign-up, ui:the beta's welcome in the app, cli:betajoin browser flow, cli:betajoin probe, ui:report a bug in the app, ui:report a bug on the site, cli:bugreport browser flow, cli:bugreport probe, cli:console2 browser flow, cli:Resend's webhook set up, lib:your sets and lists, ui:own want and save, ui:your lists page, ui:the sets you own on a profile, cli:lists browser flow, cli:console3 browser flow, ui:the site notice, lib:the social desk, lib:the social desk's Reddit adapter, ui:the owner's social desk, cli:socialdesk browser flow, ui:a phone asked before a big model opens, ui:the loader's words for a phone and a browser without WebGL 2, endpoint:the numbers a phone is warned by, ui:the engine an iPhone or iPad starts, cli:which engine each browser starts, cli:phonewarn browser flow, cli:phonetruth measures, cli:phonespeed touch answers and frames, lib:the counter's route and its reads, ui:the counter and its ask, ui:the owner's Analytics, ui:what is counted page, cli:insights browser flow, cli:the start by phase, lib:Claude in the console, lib:Claude's read-only tools, lib:the Claude API client, ui:Claude in the owner's console, cli:adminclaude browser flow, lib:the owner's notifications, lib:each server error kept, lib:work after the answer, ui:the owner's notifications page, cli:ownernotify browser flow, lib:announcements, ui:an announcement on a person's Notifications, cli:announce browser flow, lib:a designer's numbers against last month, cli:designer period browser flow, lib:judges and a fan vote and honours, ui:this month's challenge on the home page, cli:challenge home check, cli:week's pick check, ui:the model turning in its link's preview, cli:turntable browser flow, ui:share a model file from the site, lib:a BrickLink Studio file read in the browser, lib:a file's private lines left out of a shared model, cli:share model browser flow, ui:installing the site, lib:the site's service worker, ui:offline page, ui:this device's notifications, lib:push sent to devices, lib:push subscriptions, cli:homescreen browser flow, lib:talk threads and posts, ui:the talk forum, ui:a thread in talk, ui:the latest in talk on the home page, ui:talk in the owner's console, cli:talk browser flow, cli:the talk stand-in, lib:talk's pages unread and answers, ui:talk pages and sorts, ui:talk unread for members, ui:talk answered questions, cli:talk2 browser flow, lib:the loop's read, cli:the loop as JSON, cli:the loop's card check, lib:what a remix changed, ui:what a remix changed and the remix tree, cli:remix browser flow, cli:remix backfill, cli:a page's LCP in two checkouts, lib:comments pinned to parts, ui:comment on a part in 3D, ui:comments on parts in the studio, cli:partpins probe, cli:partpins browser flow, cli:pin version pairs, lib:ask the builders in talk, ui:ask the builders from the studio, cli:askhelp probe, cli:askhelp browser flow, lib:ask a set's builders, ui:ask the builders on a set's page, cli:hubask browser flow, ui:a kit to post a model elsewhere, cli:postkit browser flow, ui:show your build, cli:makes probe, cli:makes browser flow, lib:alternate builds counted, cli:altbuilds probe, cli:alternate builds backfill, cli:alternate builds index, cli:altbuilds set page paint, lib:the weekly quick build, lib:the weekly quick build's house work, lib:the weekly quick build's stack, ui:the weekly quick build's page, ui:the weekly quick build on the home page, ui:a quick build's notice, cli:prompts check, cli:prompt pictures, cli:prompts browser flow, cli:prompt start pair, ui:the fan vote two at a time, cli:challenge pair check, cli:challenge rules check, lib:work in progress kept and ranked, ui:work in progress shared by version, ui:a model's log, cli:wip probe, cli:wip browser flow, cli:the log's largest paint, cli:sharelink probe, ui:the home page's feed, ui:the home page's search, cli:home shelf at deploy, cli:homefeed check, ui:open in brickworks for a stranger, ui:a copy's first acts, cli:firstminute browser flow, cli:firstminute probe, ui:the loading page, cli:loading page browser flow, lib:what you hear of and where, ui:what you hear of in settings, ui:mute a model's notifications, ui:notifications done, ui:the account menu's newest five, cli:inbox browser flow, cli:set3d browser flow, cli:sethub browser flow, lib:a set's versions, ui:an object's page and its tabs, ui:the studio's first screen, cli:studiostart browser flow, cli:studio start probe, lib:the gallery's card as a photograph, cli:card probe, cli:card judge, ui:saying something in place, cli:socialloop browser flow, ui:a minifig of your own as your avatar, cli:minifig avatar layers, cli:card after probe, cli:card sweep, cli:firststart probe, cli:minifig maker tiles, cli:minifig maker probe, lib:your own moulds on your account, ui:hair of your own in the site's minifig maker, cli:sitehair browser flow -->
 
 ## Sub-features
 
@@ -1848,7 +1848,11 @@ plan with Claude as the client.
   button; the mark's word wraps out of sight where there is no room, no
   389 px query) and from 600 px the laptop's; the footer's links and, under
   600, every `.segmented` button 44; a link alone on its line 30-32 px by
-  padding (site.css "targets"). Measured with site273's scripts (copied to
+  padding (site.css "targets"); by finger (pointer: coarse) a page's crumbs
+  (`.crumbs a`, `.talk-crumbs a`) and a link beside a head (`.feed-head >
+  a`, `.section-head > a`, `.scroller-head > a`) take a touch over a
+  44-point square drawn round the word out of the flow (walk4, appwalk3
+  F8: a set page's crumbs and the feed's See the gallery were 32). Measured with site273's scripts (copied to
   site276's scratch): `report.mjs --bars` over `measure.mjs` at 320, 390
   and 1280.
   Since 2026-10-26 (site275, docs/DESIGN_SYSTEM.md "Motion" and
@@ -5092,6 +5096,119 @@ plan with Claude as the client.
   some iPhones) is said as that, with what to do, from the start's promise
   or the window's error (index.js makes the memory as its script runs,
   outside the promise). Proven by the phonewarn browser flow.
+- `a finger's gestures are the studio's` (phonefeel, 2026-11-30,
+  `src/boot/shell.html`, the first script after `#boot`): the page is never
+  zoomed, by a pinch, a tap twice or a field focused (viewport
+  `maximum-scale=1`; `html, body` and `#boot` `touch-action` pan only;
+  WebKit's `gesturestart`/`gesturechange`/`gestureend` and a touchmove of two
+  fingers cancelled; `window.brickworksGestureGuard` true); no words are
+  picked up by a finger held and no callout comes (`user-select` and
+  `-webkit-touch-callout` none, but a failure's `.note.bad`). The studio's
+  drawing taken back (`webglcontextlost` on the canvas, as iOS does to a tab
+  left in the background) is never Godot's alert: the loading screen comes
+  back, the working model is written (`brickworksKeepNow`), and the page
+  never reloads on its own (phonefeel3, pfrev2): it says the work is kept,
+  with Reload (`#again`, the site's primary button), only while
+  `brickworksUnstored()` is 0, and otherwise that the latest changes are not
+  in this browser's storage yet, with Reload anyway; the words follow the
+  storage both ways while the screen is up. A write is stored only once
+  IndexedDB's copy hashes the same as the SHA-256 the app told with it
+  (`brickworksWrote(path, size, sha)`, `ModelStore._tell_page_wrote`); a
+  copy of the same length is not it. With no `crypto.subtle` (no hash) a
+  write is said stored only once the store's copy is byte for byte the
+  tab's own file, as the engine holds it (below); never by its length. And
+  what the tab holds now decides as much (phonefeel4,
+  pfrev3 F1): the app puts `window.brickworksFileHeld(path, size)` on the page
+  from the engine's scope (`main._PAGE_READS_FILES`: `FS.stat`, then
+  `FS.readFile`), and a write whose file the app removed or renamed before
+  it landed (a delete then Undo, a Save then a rename) is no longer waited
+  on, nor one whose file holds the store's very bytes; never decided from
+  the engine's delete, since a write told after its sync read the list is
+  on its way. Another tab's save copied in is this tab's stored copy, and
+  a tab whose own write has committed copies it in (pull skips a path only
+  while its write is still `writing`, or where this tab holds its edit back
+  because a newer build is live: that edit is in no storage, so it stays,
+  closing still asks, and the app is told of the other save; pfrev4 F2).
+  `window.brickworksDrawingLost` is when,
+  `window.brickworksDrawingSaid` the English of what it says. de/es say kept
+  as the app does (aufbewahrt, se conserva), never Save's words. Proven
+  without a browser by `tools/web/pfrev2_watch_check.mjs` (5 writes, none
+  said stored before its bytes land) and `tools/web/pfrev2_drawing_check.mjs`
+  (10 cases: no reload of its own, "kept" never said while the store holds
+  an older copy, the words at the end true), both on the shell as written
+  over fake-indexeddb (`FAKE_INDEXEDDB=…/fake-indexeddb/auto/index.mjs node
+  tools/web/pfrev2_watch_check.mjs src/boot/shell.html`), and
+  `tools/web/phonefeel4_store_check.mjs` (pfrev3's store check with the
+  app's reader played; 7 cases: a delete then Undo and a Save then a rename
+  said stored once every byte is, two tabs saving one model a moment apart
+  both heard, a write told after the engine's list never said stored;
+  `NO_APP_READER=1` plays a build without the reader); in a browser by
+  `tools/web/pfrev2_flow.mjs --steps=same,slow` and `pfrev_flow.mjs
+  --steps=lost,loop`. The page put out of view writes the working model and copies
+  user:// to IndexedDB in the visibilitychange event itself
+  (`Main._keep_on_leaving`, `_store_in_browser`: the engine's `GodotFS.sync`
+  by `JavaScriptBridge.eval(…, false)`, asks while one runs queued after it
+  by `_SYNCS_IN_TURN`), since a hidden page draws no frame for the engine
+  to copy it in. `window.brickworksSafeArea()` gives the safe-area insets in
+  CSS pixels. Proven by `tools/web/phonefeel_flow.mjs` (`--steps=surface,
+  gestures,left,away`): every point of a 9x15 grid on the loading screen and
+  the studio, pinch, double tap, hold, pull and edge swipe through
+  Chromium's own gestures (CDP `Input.synthesize*`), a part deleted and the
+  tab hidden with no frame after and thrown away a second on, the context
+  lost by `WEBGL_lose_context`.
+- `a phone's keyboard in the studio's fields` (phonefeel, 2026-11-30,
+  `src/ui/web_keyboard.gd` WebKeyboard, `window.brickworksKeyboard` in
+  `src/boot/shell.html`): where a finger is the only pointer, a tap on one of
+  the studio's LineEdits or TextEdits brings the phone's keyboard up and what
+  is typed is the field's. WebKeyboard tells the page where the fields a tap
+  may land on are, at most every `every_ms` (100) and the next frame after a
+  Window shows or a field comes or goes (`fields()`: CSS pixels, cut to the
+  lists that clip them, a Window's in a layer over the studio's), and the
+  page focuses a hidden `.keys-in` input (a textarea for a field of lines)
+  in the tap's own touchend, where Safari lets the keyboard come; Godot's
+  own IME element (`div.ime`) is never focused there. The field
+  the studio then edits is shown to it (`show()`: words, caret, keyboard
+  kind from `virtual_keyboard_type`), typing comes back through
+  `brickworksKeysHeard("text", value, from, to)` as `_set_text(…, true)`
+  (text_changed once, max_length kept), Enter, Escape, Tab, Up and Down and
+  any key with Control or Command go to the canvas as keys, and the keyboard
+  put away ends the field's editing (`unedit()`). Only the field being
+  edited has its words in the page: the element is blanked on its blur (the
+  keyboard's Done, a tap outside), in `hide()` (the field stops editing in
+  the studio, its dialog closed) and the other element in `show()` (the next
+  field a textarea), so a sign-in address, a Save as name or a secret AI
+  key never stays in `.keys-in` after its field (phonefeel2, pfrev F1;
+  pfrev's keys step `k5_done`/`k5_next_field`). A computer's browser and a
+  tablet with a mouse are untouched: `WebKeyboard.wanted()` (the page's
+  `wanted()`) is false and Main makes no WebKeyboard (pffix: one made and
+  freed in its own `_ready` ran `_process` once with no page, and a release
+  build's call on null trapped, "RuntimeError: null function", a desktop
+  viewer of a taken-down link 5/5; to see it, a release web export served
+  by `relay_server.mjs --static`, a throwaway account's model taken down,
+  `/m/<id>` then `/app?view=<id>` in the same tab at 1280: the console
+  stays clear 30 s after the engine starts). The page's way in
+  (`window.brickworksKeysHeard`) is deleted in the node's `_exit_tree`.
+  `brickworksKeyboard.state()` says what the element holds.
+  Proven by `src/dev/web_keyboard_probe.gd` (headless, a stand-in page) and
+  `phonefeel_flow.mjs --steps=keyboard` (a tap on the bin's search, or on a
+  phone's first screen the model's name, in WebKit as an iPhone and
+  Chromium as an Android phone: an input focused inside the touchend, and
+  "2x4" typed reads in the field; the model's name, whose words a tap
+  selects, reads "2x4", not "Car2x4"). The focus passing between the canvas
+  and the page's element is not told to Godot as its window's (the canvas's
+  `focus`/`blur` stopped ahead of Godot's listener when `relatedTarget` is
+  the element), as Godot does for its own IME element, so the field keeps
+  its caret and its selection. Letters typed between the tap and the app's
+  `show()` (a hardware keyboard on an iPad, a phone under load) are held by
+  the page, not told, and `show()` puts them in the field at its caret, over
+  its selection (or keeps the element's words where it held the field's
+  own), then tells the app: they reach the field shown, never the one being
+  left (phonefeel3, pfrev2 L3; before, `show()` wrote the field's old words
+  over them and the next key made the field that one key). Proven without a
+  browser by `node tools/web/pfrev2_keys_check.mjs src/boot/shell.html` (the
+  bridge as written beside WebKeyboard's frame played: tap and type at once,
+  tap from field to field, the same field tapped again), in a browser by
+  `pfrev2_flow.mjs --steps=keys` (K1 tap and type at once).
 - `the numbers a phone is warned by` (`api/_phone.js`): `phone_parts` and
   `phone_start_s`, site_settings switches for one scope (brickworks.diy's,
   or a preview's own), the measured defaults until set. GET
@@ -5646,6 +5763,31 @@ plan with Claude as the client.
   day), and `--collection="From the LDraw library"` puts each in the house's
   public collection of that name, made when it has none. Needs
   `supabase/modelled_by.sql` applied first.
+  Since 2026-11-30 it publishes only bodies the showcase gate passed (below).
+- `showcase gate` (`tools/web/showcase_gate.mjs`, `docs/showcase/GATE.txt`,
+  `docs/showcase/BAR.md`, `tools/bench/showcase_gate.py`): the owner, 11-30,
+  "make sure the new builds you share dont suck". `owner_publish.mjs --dir`
+  and `gallery_seed.mjs` (not `--cards`) refuse a DIR with any body whose
+  LDraw text's sha256 has no PASS line in GATE.txt: `REFUSED ...`, exit 3,
+  before any key or the network is asked. A PASS line is written only after
+  `python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs
+  bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind "WORDS"
+  --trials 6` passes (its share in a shuffled lineup with real fan MOCs,
+  official sets and a twin of one >= refs' share - the twins' gap; "front
+  page" yes is said beside it, not required, as the judge gives it only to
+  the top fan MOCs) and the lead looked at hero, side and back.
+  `owner_publish.mjs --handle=NAME --unlist=ID` takes a model out of
+  the gallery through the Share panel's update path (its newest file,
+  pictures, card and Tested sent again with listed false: one version more,
+  its words, tags, licence and moves kept); `--list=ID` lists it again,
+  refused without a PASS line unless `--ungated`. Check:
+  `python3 tools/minitest.py tests/test_showcase_gate.py` (refusals, exit
+  codes, GATE.txt well formed); an unlist read back from `shared_models`
+  (listed false, published, has_image/has_thumb, newest version Tested).
+  The 2026-11-30 audit failed 30 of the 31 builds we had made public, and
+  every one of the 31 was unlisted. The tractor passes the share bar but was
+  unlisted under the first rule, which also asked for "front page" yes.
+  bench/results/showcase-2026-11-30/PUBLISHED.txt has every undo.
 - `shared model page and card`: `/m/<id>` and `/m/<id>/embed`, rendered by
   `api/share.js` (above) and routed by `deploy.sh` before the catch-all, so the
   app's isolation headers and CSP are not put on them. Since the directory
@@ -7050,16 +7192,30 @@ plan with Claude as the client.
   above the model (control `update_reload`), and the page holds back every
   write and delete outside the tab's own `user://sessions/<id>/`
   (`holdBack`, listed by `window.brickworksHeld()`); a file changed before
-  the newer build was seen is still stored. The app refuses a save to the
+  the newer build was seen is still stored. A write held back stays waited
+  on (closing asks), and another tab's save of that path is never copied
+  over it (pull), though the app is told of it. The app refuses a save to the
   shared models with `NewerBuild.REFUSAL` (`ModelStore._write`) rather than
   saying "saved" for a file never stored, and Claude is told once over the
   connector (`CommandSocket.NEWER_WORDS`). Reload writes the working model at
   once (`ModelStore.write_now`), waits until the browser has stored it, then
-  reloads into the same session. The sign-in in localStorage is not held
+  reloads into the same session. Past `wait_s` (120 s) with it still not
+  stored (storage full), it does not reload: the strip says "Not in this
+  browser's storage yet" and the button turns to **Reload anyway**, the
+  person's to press (phonefeel2: it reloaded regardless, and Safari asks
+  nothing before a write on its way is lost). From then on the strip
+  follows the storage both ways (phonefeel3, pfrev2 L1): the write landing
+  later brings back "Brickworks has been updated" and **Reload**, which
+  waits for the store again; a newer write out says not stored again. The
+  strip's words are in de/fr/es. The sign-in in localStorage is not held
   back (a renewed session not kept would sign every tab out).
   **`update probe`** (`src/dev/update_probe.gd`, headless): the page's
   word played with `NewerBuild.pretend`; banner, the refusal, the working
-  model written at once, Reload writing before it reloads, Claude told once.
+  model written at once, Reload writing before it reloads, no reload past
+  the wait with the model unstored (`stored_now` stood in for) until Reload
+  anyway is pressed, the strip's words following the store both ways and a
+  Reload pressed after they came back waiting for the store, Claude told
+  once.
   **`reload browser flow`** (`tools/web/reload_flow.mjs`, real Chromium,
   `.env` sourced): `node tools/web/relay_server.mjs 8790 --static=build/web`
   then `node tools/web/reload_flow.mjs --url=http://127.0.0.1:8790/app

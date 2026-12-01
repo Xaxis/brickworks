@@ -18710,3 +18710,67 @@ msgstr "sujeta esta pieza en su sitio"
 
 msgid "No new parts"
 msgstr "Ninguna pieza nueva"
+
+# walk4: how far a part reaches below the floor, in plates and bricks, never LDU (appwalk3 F3)
+msgid "it reaches about a plate below the floor; the model stays where it stands"
+msgstr "baja una placa más o menos por debajo del suelo; el modelo se queda donde está"
+
+msgid "it reaches about %d plates below the floor; the model stays where it stands"
+msgstr "baja unas %d placas por debajo del suelo; el modelo se queda donde está"
+
+msgid "it reaches about a brick below the floor; the model stays where it stands"
+msgstr "baja un ladrillo más o menos por debajo del suelo; el modelo se queda donde está"
+
+msgid "it reaches about %d bricks below the floor; the model stays where it stands"
+msgstr "baja unos %d ladrillos por debajo del suelo; el modelo se queda donde está"
+
+# walk4: a drop that puts nothing down says why (appwalk3 F5)
+msgid "The model is still opening: put it down in a moment"
+msgstr "El modelo aún se está abriendo: ponlo en un momento"
+
+msgid "The model changed under it: tap where it goes again"
+msgstr "El modelo cambió debajo: toca otra vez donde va"
+msgid "Brickworks has been updated"
+msgstr "Brickworks se ha actualizado"
+
+msgid "Reload"
+msgstr "Recargar"
+
+msgid "Load the new version. The model in this tab comes back as it is."
+msgstr "Cargar la nueva versión. El modelo de esta pestaña vuelve tal como está."
+
+msgid "Keeping this tab's model first…"
+msgstr "Primero se conserva el modelo de esta pestaña…"
+
+msgid "Reloading…"
+msgstr "Recargando…"
+
+msgid "Not in this browser's storage yet"
+msgstr "Aún no está en el almacenamiento de este navegador"
+
+msgid "This tab's latest changes are not in this browser's storage yet (it may be full): reloading now would lose them."
+msgstr "Los últimos cambios de esta pestaña aún no están en el almacenamiento de este navegador (puede que esté lleno): si recargas ahora, se perderán."
+
+msgid "Reload anyway"
+msgstr "Recargar de todos modos"
+
+msgid "Search parts…"
+msgstr "Buscar piezas…"
+
+msgid "Search…"
+msgstr "Buscar…"
+
+msgid "Narrow…"
+msgstr "Acotar…"
+
+msgid "nothing there to put it on"
+msgstr "ahí no hay nada donde ponerlo"
+
+msgid "put it on the plate or on a brick"
+msgstr "ponlo sobre la placa o sobre un ladrillo"
+
+msgid "the copy is not put down"
+msgstr "la copia no se pone"
+
+msgid "put the copy away"
+msgstr "copia guardada"

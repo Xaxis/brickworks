@@ -115,13 +115,15 @@ async function contextAt(width) {
     Object.defineProperty(window, "brickworksWrote", {
       configurable: true,
       get() {
-        return inner ? (p, s) => {
+        // Every argument handed on: the page says a write stored only by
+        // the hash it is told with it.
+        return inner ? (p, ...rest) => {
           try {
             const kept = JSON.parse(localStorage.getItem("fm.writes") || "[]");
             kept.push(String(p));
             localStorage.setItem("fm.writes", JSON.stringify(kept.slice(-400)));
           } catch {}
-          return inner(p, s);
+          return inner(p, ...rest);
         } : undefined;
       },
       set(v) { inner = v; },

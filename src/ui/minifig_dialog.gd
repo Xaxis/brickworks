@@ -542,6 +542,13 @@ const COLUMNS := 900.0
 ## The rows of colours shown at once where they scroll: a part of the next
 ## one says there are more.
 const COLOUR_ROWS := 2.5
+## A screen fewer points tall than this (a phone on its side, 390) has the
+## three columns at its foot too: the figure 300 units tall and the colours'
+## two and a half rows put Keep, Place in model and the colours' first row
+## under its foot (sizes_probe, 844 x 390). There the figure is two fifths
+## of the screen tall and the colours a row and a half.
+const SHORT := 600.0
+const SHORT_COLOUR_ROWS := 1.5
 
 
 ## Laid out for the room there is, on a phone or a tablet. The desktop's
@@ -564,15 +571,17 @@ func _arrange() -> void:
 		_make_for_a_finger()
 	var turns: bool = get_viewport().get_visible_rect().size.x < COLUMNS
 	var stacked: bool = turns and not Phone.wide()
-	if _laid == [turns, stacked]:
+	var room_tall: float = get_viewport().get_visible_rect().size.y
+	var short: bool = room_tall < Phone.px(get_viewport(), SHORT)
+	if _laid == [turns, stacked, short]:
 		return
-	_laid = [turns, stacked]
+	_laid = [turns, stacked, short]
 	_back.visible = turns
 	_slots_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL if turns else Control.SIZE_FILL
 	var row: float = Phone.px(get_viewport(), Phone.TARGET)
 	_shelf_scroll.custom_minimum_size.y = row * 1.5 if turns else 60.0
 	_palette_scroll.custom_minimum_size.y = (row
-		+ float(_palette.get_theme_constant("v_separation"))) * COLOUR_ROWS
+		+ float(_palette.get_theme_constant("v_separation"))) * (SHORT_COLOUR_ROWS if short else COLOUR_ROWS)
 	# The figure over the slots, or beside them as on the desktop.
 	if stacked:
 		_put(_called, _name_row, 0)
@@ -604,7 +613,7 @@ func _arrange() -> void:
 	_shelf_scroll.size_flags_vertical = Control.SIZE_FILL if stacked else Control.SIZE_EXPAND_FILL
 	# The figure a fifth of the screen tall, and 150 points at the least.
 	_frame.custom_minimum_size = Vector2(0.0, maxf(Phone.px(get_viewport(), 150.0),
-		get_viewport().get_visible_rect().size.y * 0.2)) if stacked else Vector2(250, 300)
+		room_tall * 0.2)) if stacked else Vector2(250, minf(300.0, room_tall * 0.4) if short else 300.0)
 	_name_row.visible = stacked
 	_bench.visible = stacked
 	_figure_column.visible = not stacked

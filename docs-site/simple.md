@@ -19,7 +19,7 @@ nav: Simple mode
 description: Build with big bricks and your fingers: a tray of common parts and colours with every other part and colour one More away, drag to build, tap to select, hold a part for more like it, and Full one tap away.
 ---
 
-Simple is Brickworks with fewer, bigger controls: a tray of common parts along the foot, one finger to build and two to look round. It is the same studio and the same model, so you can start in Simple and finish in Full, or the other way round.
+Simple is Brickworks with fewer, bigger controls: a tray of common parts along the foot, one finger to build and two to look round. On a phone held on its side the tray is a column down the right edge instead, so the model keeps the rest of the screen. It is the same studio and the same model, so you can start in Simple and finish in Full, or the other way round.
 
 ![Brickworks on a phone in Simple: Simple pressed beside Full in the header, Save and Share dimmed at the top left over an empty 16 by 16 green plate, and the tray along the foot: twelve colours and More in two rows, the tabs Bricks, Plates, Slopes, Tiles and Specials, six bricks and More, and Undo and Redo above it.](/docs/img/simple-phone.webp "Simple on a phone: a new model starts on a plate that fills the view.")
 
@@ -42,13 +42,13 @@ ui:simple's controls swapped in live
 3. Drag a part out of the tray onto the model. A ghost shows where it will go, a little above your finger so you can see it, and it snaps to the studs.
 4. Let go to put it down. Let go over the tray to put nothing down.
 
-You can also tap a part in the tray, then tap the model where one should go. Its see-through ghost shows where it will sit: tap the ghost to put it down, tap somewhere else to show it there instead, or drag the ghost where you want it and let go. With a mouse, the ghost follows the pointer and a click puts it down. Tap the part in the tray again to stop.
+You can also tap a part in the tray, then tap the model where one should go. Its see-through ghost shows where it will sit: tap the ghost to put it down, tap somewhere else to show it there instead, or drag the ghost where you want it and let go. With a mouse, the ghost follows the pointer and a click puts it down. Tap the part in the tray again to stop, or tap another group: a part you can no longer see in the tray is never put down, and the next tap selects what is under your finger.
 
 ## Every part and every colour {#more}
 
 Each row of the tray ends in **More**. It opens every part of that kind in the library over the model, with big pictures and the most used first, and the tray stays underneath: tap another group to see all of its parts instead.
 
-- **Find** one by typing a size (**2x4** or **2 x 4**), a name (**round**, **arch**) or a part's number. A size lists only parts of that size, either way round (**4x2** finds the 2x4s), the plain one first. Words find parts of every kind, this kind's first.
+- **Find** one by typing a size (**2x4** or **2 x 4**), a name (**round**, **arch**, **roof** for the slopes a house is roofed with) or a part's number. A size lists only parts of that size, either way round (**4x2** finds the 2x4s), the plain one first. Words find parts of every kind, this kind's first.
 - **Tap** a part to choose it, as a tap in the tray does, then tap the model where it goes. Or **drag** it straight out onto the model: with a finger, hold it still for a moment first, since a finger's drag scrolls the list.
 - A part you take from More comes first in its row from then on, so the tray grows into your own. Your rows are kept on that device.
 - A part that nothing can hold on studs, such as a minifigure's torso or a Technic pin, is shown dimmed. Tapping it says why and puts nothing down: Full places it.
@@ -65,7 +65,7 @@ With a keyboard, [[/]] opens every part of the group shown and [[Shift+C]] every
 ui:every part and every colour in simple
 -->
 
-A new model in Simple starts on a 16 x 16 plate that fills the view. Parts go on the plate or on other parts: let go on the side of a part and the new one goes down beside it, on whatever is under it, never in the air; let go beside the plate or over the sky and nothing goes down, and Simple says so. If there is no room where you let go, nothing goes down and Simple says that too. [[Esc]] lets go of the part you chose in the tray.
+A new model in Simple starts on a 16 x 16 plate that fills the view. Parts go on the plate or on other parts: let go on the side of a part and the new one goes down beside it, on whatever is under it, never in the air; let go beside the plate or over the sky and nothing goes down, and Simple says so. If there is no room where you let go, nothing goes down and Simple says that too. The same holds for a part you move and for a copy: a part you move goes back where it was, a copy is not put down, and your hand is empty again, with nothing to undo. Picking a part from the tray, or Undo, also puts away a copy you are holding. [[Esc]] lets go of the part you chose in the tray.
 
 ## Move, turn, copy and delete {#edit}
 
@@ -120,6 +120,8 @@ A model you open or build in Full opens whole in Simple. Simple leaves some part
 Simple builds its own way whatever Full was set to: every part goes into the model itself, on the studs, upright, and turns a quarter at a time. If you were editing inside a sub-assembly in Full, or had chosen Half or Free snap, another turn step or another tool, Full has them all back as they were when you switch back.
 
 Simple also shows the whole model as it is, every part where it stands: parts you hid in Full are shown, and the cut-away, x-ray, the exploded view, Stress and Stud directions are set aside, so a brick you put down always stands on something you can see. Switch back to **Full** and each is as you left it: the same parts hidden, the same cut, the sections apart again (or together, if you changed the model). If Full's timeline was on a step, the parts you put down in Simple go into that step, as they would in Full, and Full comes back on that step with them showing.
+
+A set's version, or any model with steps someone else made (**Make your own version** on a set's page), keeps its steps in Simple. The same step bar Full shows sits under the header: on a phone **Back**, the step, **Next**, **Parts** and **More**; on a tablet or a computer the line of steps. It opens on the last step, the whole model, so nothing is hidden until you go back through the steps. A part you put down goes into the step showing. **Done** puts the bar away. Switch to **Full** and the bar stays up there, on the same step. Open another set's version and the bar shows its steps instead; open a model of your own, or start a new one, and the bar goes away.
 
 <!-- covers
 ui:simple mode

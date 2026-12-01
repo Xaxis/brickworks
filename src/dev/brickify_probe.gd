@@ -106,6 +106,9 @@ func _run() -> void:
 	_check("every part Brickify lays is here (%d): missing %s" % [
 		Brickify.parts_needed().size(), missing], missing.is_empty())
 	_ledge()
+	_ledge_given_back()
+	_ledge_kept()
+	_hung_tile()
 	_beside_a_brick()
 
 	print("")
@@ -443,6 +446,160 @@ func _ledge() -> void:
 		_check("%s: the ledge laid in %s, its studs under the core behind %s, one piece of %d" % [asked[2],
 			Shapes.LEDGE_PART, studs, pieces.size()], ledges.size() == 1 and studs.size() == 2
 			and studs.has(Vector2i(1, 0)) and studs.has(Vector2i(1, 1)) and pieces.size() == 1)
+
+
+## Plates a turned side gives back over air, under plates it keeps: open where
+## no ledge holds them, held where the core's lay will lay one (Plan._ledged
+## plans each run as _plan_ledges does). Round thirty-four: the milk truck's
+## grille bar was refused for five such plates of two shells, and the lay laid
+## ledges under four of them.
+func _ledge_given_back() -> void:
+	print("")
+	print("  plates given back over air, under a turned side")
+	# As _ledge's "over air": four studs along x by deep along z, nothing under
+	# x 0 below plate 2. A shell takes x 0 from plate 2 up and gives plate 2
+	# back. behind: the colour of the core's plate 2 beside it (x 1).
+	for asked: Array in [[2, 15, "two deep, the core behind one colour"], [3, 15, "three deep"],
+			[2, 4, "the core behind another colour"]]:
+		var deep: int = asked[0]
+		var behind: int = asked[1]
+		var columns: Dictionary = {}
+		for x: int in 4:
+			for z: int in deep:
+				var column := PackedInt32Array()
+				column.resize(8)
+				column.fill(-1)
+				for j: int in 8:
+					if x > 0 or j >= 2:
+						column[j] = behind if x == 1 and j == 2 else 15
+				columns[Vector2i(x, z)] = column
+		var plan := Shapes.Plan.new(columns, 8, true, _library)
+		var cells: Dictionary = {}
+		var returned: Dictionary = {}
+		for z: int in deep:
+			returned[Vector3i(0, 2, z)] = true
+			for j: int in range(2, 8):
+				cells[Vector3i(0, j, z)] = true
+				plan.shelled[Vector3i(0, j, z)] = true
+				plan.taken[Vector3i(0, j, z)] = true
+		var unheld: Array = plan._unheld_back({"cells": cells}, returned)
+		var held: Dictionary = plan._ledged(returned, unheld)
+		var open: Array = unheld.filter(func(p: Vector3i) -> bool: return not held.has(p))
+		var kept: bool = plan.shelled.size() == 6 * deep and plan.taken.size() == 6 * deep \
+			and plan.shelled.has(Vector3i(0, 2, 0)) and plan.taken.has(Vector3i(0, 2, deep - 1))
+		# The lay with the plates given back: its ledges cover what was held.
+		for p: Variant in returned:
+			plan.shelled.erase(p)
+			plan.taken.erase(p)
+		plan.lay()
+		var laid: Array = []
+		for p: Variant in returned:
+			if plan._ledge_plates.has(p):
+				laid.append(p)
+		var same: bool = laid.size() == unheld.size() - open.size() and laid.all(func(p: Vector3i) -> bool:
+			return held.has(p))
+		var want: int = {2: 0, 3: 1}[deep] if behind == 15 else deep
+		_check("%s: %d of %d given back counted open (%s), the plan as it was %s, the lay's ledges over the rest %s"
+			% [asked[2], open.size(), unheld.size(), open, kept, same],
+			unheld.size() == deep and open.size() == want and kept and same)
+
+
+## The ledges a kept shell counted on (Plan._keep_ledges): their plates taken
+## till the lay, so nothing laid after (a side stud, another shell's trial)
+## takes them, and laid first by the lay; where one no longer fits there,
+## its plates are the lay's again. Round thirty-four: Smithsonian-1's back
+## was kept counting a run of six held, the front's side studs took the core
+## behind four, and they were bare.
+func _ledge_kept() -> void:
+	print("")
+	print("  ledges a kept shell counted on")
+	for gone: bool in [false, true]:
+		# _ledge_given_back's two deep, one colour: x 0 over air below plate 2.
+		var columns: Dictionary = {}
+		for x: int in 4:
+			for z: int in 2:
+				var column := PackedInt32Array()
+				column.resize(8)
+				column.fill(-1)
+				for j: int in 8:
+					if x > 0 or j >= 2:
+						column[j] = 15
+				columns[Vector2i(x, z)] = column
+		var plan := Shapes.Plan.new(columns, 8, true, _library)
+		var cells: Dictionary = {}
+		var returned: Dictionary = {}
+		for z: int in 2:
+			returned[Vector3i(0, 2, z)] = true
+			for j: int in range(2, 8):
+				cells[Vector3i(0, j, z)] = true
+				plan.shelled[Vector3i(0, j, z)] = true
+				plan.taken[Vector3i(0, j, z)] = true
+		var unheld: Array = plan._unheld_back({"cells": cells}, returned)
+		var held: Dictionary = plan._ledged(returned, unheld)
+		for p: Variant in returned:
+			plan.shelled.erase(p)
+			plan.taken.erase(p)
+		plan._keep_ledges(held)
+		var taken: bool = held.size() == 4 and held.keys().all(func(p: Vector3i) -> bool:
+			return plan.taken.has(p))
+		# A later shell's trial counts none of them its own again.
+		var again: Dictionary = plan._ledged({}, unheld)
+		# Gone: a shell after it takes the core over the ledge's studs, so
+		# nothing holds the ledge there.
+		if gone:
+			for z: int in 2:
+				plan.shelled[Vector3i(1, 3, z)] = true
+				plan.taken[Vector3i(1, 3, z)] = true
+		plan.lay()
+		var laid: bool = held.keys().all(func(p: Vector3i) -> bool: return plan._ledge_plates.has(p))
+		var left: bool = held.keys().all(func(p: Vector3i) -> bool: return not plan.taken.has(p))
+		_check("%s: the 4 plates of its ledge taken %s, counted by no later trial %s, laid by the lay %s, none left taken %s"
+			% ["its studs held no longer" if gone else "kept", taken, again.is_empty(), laid, left],
+			taken and again.is_empty() and laid == (not gone) and left and plan._ledge_kept.is_empty())
+
+
+## The core's top under a turned side, its front row over air: each tile
+## there laid reaching back across to the row behind, which has the core
+## under it (Plan._hung_tiles), so the whole is one piece. Round thirty-three:
+## Smithsonian-1's two tiles at the front of its chest were tiled along the
+## edge, held by nothing, and taken out.
+func _hung_tile() -> void:
+	print("")
+	print("  a tile under a turned side over air")
+	# x 0 to 3, z 1 and 2: plates 0 to 5; z 0, x 1 and 2: plates 3 to 5 only,
+	# over air. A shell takes plates 4 and 5 of z 0 and 1.
+	var columns: Dictionary = {}
+	for x: int in 4:
+		for z: int in 3:
+			if z == 0 and (x == 0 or x == 3):
+				continue
+			var column := PackedInt32Array()
+			column.resize(6)
+			column.fill(-1)
+			for j: int in 6:
+				if z > 0 or j >= 3:
+					column[j] = 15
+			columns[Vector2i(x, z)] = column
+	var plan := Shapes.Plan.new(columns, 6, true, _library)
+	for key: Variant in columns:
+		var cell: Vector2i = key
+		if cell.y < 2:
+			for j: int in [4, 5]:
+				plan.shelled[Vector3i(cell.x, j, cell.y)] = true
+				plan.taken[Vector3i(cell.x, j, cell.y)] = true
+	plan.lay()
+	var front: Array = []
+	var reach: int = 0
+	for one: Dictionary in plan.made:
+		var cells: Array = one["_cells"]
+		if int(one["y"]) != 3 or not (cells.has(Vector2i(1, 0)) or cells.has(Vector2i(2, 0))):
+			continue
+		front.append("%s %s" % [one["part"], str(cells)])
+		if cells.has(Vector2i(1, 1)) or cells.has(Vector2i(2, 1)):
+			reach += 1
+	var pieces: Array = plan.pieces()
+	_check("the front row's tiles reach back over the core (%s): %d of %d, one piece of %d" % [front, reach,
+		front.size(), pieces.size()], not front.is_empty() and reach == front.size() and pieces.size() == 1)
 
 
 ## A plate of one colour that meets the rest only beside a brick of another,

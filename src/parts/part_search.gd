@@ -136,6 +136,9 @@ const SAME_WORD: Dictionary = {
 ## The headlight brick is the Erling brick after its designer, the brick with
 ## studs on four sides the Travis brick; a macaroni is the 2 x 2 corner
 ## round. Each part's own words still find it, and the rest after these.
+## The plain slopes LEGO calls roof tiles, 45 and 33 degree, single and double.
+const ROOF_TILES: Array = ["3039", "3037", "3038", "3040b", "4445", "3298", "3297", "4286", "3043",
+	"3044b", "3041", "3300", "3299"]
 const NICKNAMES: Dictionary = {
 	"snot": ["87087", "4070", "11211", "99780", "99781", "44728", "99207", "32952",
 		"26604", "4733", "30414", "52107", "22885"],
@@ -144,6 +147,11 @@ const NICKNAMES: Dictionary = {
 	"macaroni": ["85080", "3063b", "27925"], "macaroni brick": ["85080", "3063b"],
 	"macaroni tile": ["27925"],
 	"droid arm": ["30377", "59230"], "battle droid arm": ["30377", "59230"],
+	# LEGO's own name for the slopes a house is roofed with, ROOF TILE 2X2/45°,
+	# which neither LDraw's "Slope Brick 45 2 x 2" nor Rebrickable's name has:
+	# "roof" found only parts named Roof, a 6 x 8 x 9 Half Pyramid first
+	# (appwalk3).
+	"roof": ROOF_TILES, "roof tile": ROOF_TILES, "roof tiles": ROOF_TILES,
 }
 ## Words that tell a part's versions apart, which rank it and which the bin,
 ## where every word must be there, does not require: BrickLink's "Plate,

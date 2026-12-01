@@ -263,6 +263,15 @@ func press(name: String, person: bool = true) -> void:
 			aim_again.call()
 			say.call("put back where it was")
 		return
+	# And with a copy in hand (a paste, a copy with no room beside it), not a
+	# clone's run of them: the copy is put away, as Esc does, and the model
+	# is as it was. Undo took back the last real edit and left the copy in
+	# hand, which a phone had no way to put away (w5rev F3c).
+	if person and name == "undo" and builder.is_carrying() and not builder.carrying.lifted \
+			and not builder.carrying.repeats:
+		put_away_unsaid()
+		say.call("put the copy away")
+		return
 	match name:
 		"undo":
 			var job: Working.Job = await _say_first(builder.next_change_size(),
@@ -2232,6 +2241,14 @@ func _copies_put(what: Dictionary) -> bool:
 ## Put away what is held. A selection that was being moved goes back.
 func put_away() -> void:
 	var lifted: bool = builder.carrying.lifted
+	put_away_unsaid()
+	say.call("put back where it was" if lifted else "")
+
+
+## [method put_away] without its words: a refused place's are said instead
+## (Builder.puts_away, Builder.refuse).
+func put_away_unsaid() -> void:
+	var lifted: bool = builder.carrying.lifted
 	# A drag's: what rested on it goes back unselected, as it was (carryrest).
 	var dragged: bool = lifted and not _alone and is_same(builder.carrying.items, _drag_items)
 	builder.cancel_carry()
@@ -2240,7 +2257,6 @@ func put_away() -> void:
 	if lifted:
 		edited.call()
 	aim_again.call()
-	say.call("put back where it was" if lifted else "")
 
 
 static func _parts(count: int) -> String:

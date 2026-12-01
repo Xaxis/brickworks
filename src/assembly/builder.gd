@@ -323,26 +323,36 @@ static func _cover_moves(part: Lbm.PartMesh, at: Transform3D) -> bool:
 ## Place the held part where the ghost is, if the ghost is legal. Nothing
 ## else moves: a part the model holds below the ground goes there, through
 ## the floor's baseplate, and the model stays where it stands
-## ([member below]).
+## ([member below]). Where nothing can go down it is refused, the one way
+## whoever asked ([method refuse]): 0, and [member refusal] says why.
 func place() -> int:
 	below = 0.0
 	pasted_said = ""
+	refusal = {}
 	if is_carrying():
-		return _put_carried()
-	# Kept where it stands while Connect asks for the point it goes on by.
-	if not _ghost_valid or connect_picking:
+		if not carrying.can_place():
+			return refuse(NO_ROOM if carrying.is_aimed() else NOWHERE)
+		var put: int = _put_carried()
+		return put if put != 0 else refuse(NO_ROOM)
+	# Kept where it stands while Connect asks for the point it goes on by:
+	# nothing is asked of it yet, so nothing is refused.
+	if connect_picking:
 		return 0
+	if not _ghost_valid:
+		return refuse(NO_ROOM if has_preview() else NOWHERE)
 	if not held_figure.is_empty():
-		return _place_figure()
+		var figure: int = _place_figure()
+		return figure if figure != 0 else refuse(NO_ROOM)
 	if holds_lifted_part():
-		return _put_lifted_part()
+		var lifted: int = _put_lifted_part()
+		return lifted if lifted != 0 else refuse(NO_ROOM)
 	# A section broken out since the ghost was aimed: its home is kept.
 	if _in_a_home(library.mesh_for(held_part), _ghost_transform, true):
 		_ghost_valid = false
-		return 0
+		return refuse(NO_ROOM)
 	var brick_id: int = world.add_brick(held_part, held_color, _ghost_transform)
 	if brick_id == 0:
-		return 0
+		return refuse(NO_ROOM)
 	# Into the sub-assembly being edited, when one is.
 	set_path(world.get_brick(brick_id), place_group)
 	world.get_brick(brick_id).step = _new_step(world.get_brick(brick_id))
@@ -4018,6 +4028,12 @@ func put_copy_beside(parts: Array, right: Vector3, lines: Dictionary = {}, frame
 		carrying.drop()
 		return 0
 	carrying.stand_moved(lowest, lattice, self)
+	# Beside it, but no room there after all: no place beside, and the copy
+	# is held to put down instead (EditVerbs.duplicate_beside), not refused
+	# here.
+	if not carrying.can_place():
+		carrying.drop()
+		return 0
 	var put: int = place()
 	if put != 0 and not _history.is_empty():
 		_history.back()["words"] = "duplicated %s" % _many(selection.size())
@@ -5758,6 +5774,107 @@ var snap_across: float = BrickLattice.STUD
 ## else, and side studs are not offered; a carried group (Carry.aim) the
 ## same. Joints still take a part (a wheel onto its axle): held, not stood.
 var stands_only: bool = false
+
+
+# -- a place refused: one outcome, whoever asked ---------------------------
+#
+# A tray's drop, a move let go, a copy or a paste tapped down, a key, a typed
+# number, a session's open_model into=true: every place that puts nothing
+# down comes to the same end, here ([method refuse]). The model is as it was:
+# a move goes back where it was, a part lifted back where it stood, a copy or
+# a paste is not put, and no step is kept. What was lifted or copied leaves
+# the hand, as Escape puts it away. The reason is in [member refusal], and
+# [signal place_refused] says it where the person is looking (Main, Simple)
+# and a session's answer gives its words. Up to walk6 four callers each
+# decided the hand after a refusal, and a copy Simple did not start stayed
+# in hand with no way out on a phone, the tray's next drag put it down in
+# place of the part dragged, and Undo took back the last real edit (w5rev
+# F3). A part kind chosen from the tray or the bin is a tool's, not a thing
+# in hand: refused, it is simply not put; Full's Place tool keeps it chosen,
+# and Simple's tray goes back to Select after every drop.
+
+## Why nothing went down ([member refusal]'s "why"): no room where it is
+## aimed, ...
+const NO_ROOM := "no room"
+## ... aimed at nothing (no ghost), ...
+const NOWHERE := "nowhere"
+## ... or let go off Simple's world, over its tray or its buttons
+## (SimpleLayer._offered: Simple's own refusal, through [method refuse]).
+const OFF_PLATE := "off the plate"
+
+## How the last [method place] ended when it put nothing down: {"refused":
+## true, "why": one of [constant NO_ROOM] and the rest, "held": what was in
+## hand ("move": lifted off the model, "copy": a copy or a paste, "part" or
+## "figure": a kind chosen), "words": why, said}. Empty when it put
+## something down, or was asked nothing (Connect choosing its point).
+var refusal: Dictionary = {}
+
+## A place refused ([method refuse]): [param outcome] is [member refusal].
+signal place_refused(outcome: Dictionary)
+
+## How the app puts what is carried away, as Escape does (EditVerbs's,
+## without its words: the refusal's are said); unset, [method cancel_carry].
+var puts_away: Callable = Callable()
+
+
+## A place refused, the one way whoever asked: what is in hand let go of
+## ([method empty_hand]), nothing put down and no step kept, and [param
+## why] (one of [constant NO_ROOM] and the rest) kept in [member refusal]
+## and said ([signal place_refused]). Always 0, a place's "nothing put".
+func refuse(why: String) -> int:
+	var held: String = _held_kind()
+	empty_hand()
+	refusal = {"refused": true, "why": why, "held": held, "words": refusal_words(why, held)}
+	place_refused.emit(refusal)
+	return 0
+
+
+## What is in hand, as [member refusal] names it.
+func _held_kind() -> String:
+	if is_carrying():
+		return "move" if carrying.lifted else "copy"
+	if holds_lift():
+		return "move"
+	return "figure" if not held_figure.is_empty() else "part"
+
+
+## Whatever lifted off the model or copied is in hand, let go of: a carry
+## put away as Escape does ([member puts_away]: a move back where it was and
+## chosen again, a copy or a paste gone), a part or a figure lifted by X back
+## where it stood. A kind chosen from the tray or the bin stays the tool's.
+## A tray or bin pick does this first (Main._on_part_chosen, SimpleLayer
+## ._take): a copy kept in hand was put down by the next drag in place of the
+## part dragged (w5rev F3a).
+func empty_hand() -> void:
+	if is_carrying():
+		if puts_away.is_valid():
+			puts_away.call()
+		if is_carrying():
+			cancel_carry()
+	elif holds_lift():
+		put_hand_back()
+
+
+## Why a place was refused, in the status line's words and a session's:
+## [param why] as [member refusal] has it, [param held] what was in hand.
+## English, as a session reads it; the status line says each piece in the
+## person's language ([method refusal_pieces]).
+static func refusal_words(why: String, held: String) -> String:
+	return " — ".join(refusal_pieces(why, held))
+
+
+## [method refusal_words] in its pieces, each one the locale's to translate:
+## why, then what became of what was in hand.
+static func refusal_pieces(why: String, held: String) -> PackedStringArray:
+	var words: Dictionary = {NOWHERE: "nothing there to put it on",
+		OFF_PLATE: "put it on the plate or on a brick"}
+	var pieces := PackedStringArray([str(words.get(why, "no room there"))])
+	match held:
+		"move":
+			pieces.append("put back where it was")
+		"copy":
+			pieces.append("the copy is not put down")
+	return pieces
 
 
 ## A point put on the grid ``snap_across`` says: on the studs, keeping a

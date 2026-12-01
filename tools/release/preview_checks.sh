@@ -71,6 +71,7 @@ declare -A CMD=(
   # hour; render_open and product_render carry the Render dialog on previews (photoreal29).
   # local only: bootlook_flow.mjs. It serves a web export (--dir) itself and holds its load to a slow network, so a deployment cannot stand in (bootlook).
   # local only: buildalong_flow.mjs. Its five sets are links serve.py plays (--share), which no deployment holds; share_steps carries Build it on previews (buildalong).
+  # local only: phonespeed_flow.mjs. It times two builds side by side at the same moment in SwiftShader (--a, --b: two local relays), which a single deployment cannot be; frames, phone and idle carry the phone's frames on previews (phonespeed).
   # local only: bin_keys_flow.mjs. It times each key's frames in SwiftShader,
   # which on a loaded box times the box, not the app; bin_keys_probe and
   # bin_keys_phone_probe hold the bar in the suite (bintiles, 2026-11-06).
@@ -912,6 +913,16 @@ declare -A CMD=(
   # target 44 points or more and no text under 12, the parts panel kept
   # open beside the model.
   [tablet]="tools/web/tablet_flow.mjs --url=$P/app $B --out=$S/${TAG}_tablet_web"
+  # The studio on an iPhone and an Android phone, as the browser treats it
+  # (phonefeel): nothing the browser takes from the finger (scroll, zoom,
+  # callout, select), the keyboard brought to the studio's fields, the page
+  # left and come back to with the work kept, turned on its side.
+  [phonefeel]="tools/web/phonefeel_flow.mjs --url=$P/app $B --out=$S/${TAG}_phonefeel"
+  # The phone-feel reviews' attacks (pfrev, pfrev2): work kept when the tab
+  # hides, the drawing is lost, storage is full or slow; "kept" said only of
+  # what the browser's storage holds.
+  [pfrev]="tools/web/pfrev_flow.mjs --url=$P $B --label=${TAG} --out=$S/${TAG}_pfrev"
+  [pfrev2]="tools/web/pfrev2_flow.mjs --url=$P $B --label=${TAG} --out=$S/${TAG}_pfrev2"
   # What a phone is told before the studio opens (phonetruth, docs/PHONE.md),
   # each in its case and in no other, at 1280 x 800, 390 x 844 (touch, three
   # to the point) and 820 x 1180 (touch): a model past the console's number
@@ -1126,7 +1137,17 @@ run() {
     echo "$name exit=75 fails=1 $(( $(date +%s) - t0 ))s :: FAIL the live database stayed busy (gave way to a release after LIVE_GIVE_WAY, $(( ${LIVE_GIVE_WAY:-0} / 60 )) min, or waited LIVE_WAIT, $(( ${LIVE_WAIT:-3600} / 60 )) min): $(tail -1 "$LIVE_DB.log")" >> "$S/$TAG.out"
     return
   fi
-  echo "$name exit=$code fails=$(grep -c 'FAIL' "$S/${TAG}_$name.log") $(( $(date +%s) - t0 ))s :: $(grep -vE '^\s*$' "$S/${TAG}_$name.log" | tail -1 | cut -c1-200)" >> "$S/$TAG.out"
+  # said=N: the lines the check printed of its own, heavy's, the live lock's,
+  # node's warnings and the storage mirror's aside. A flow that exited 0 having
+  # printed none was written "exit=0 fails=0" and passed: the battery had no
+  # mark that a check ran (forev2 G6, 12-01). Every one of 6,444 green lines
+  # whose log is kept said some (5 more had logs a later run wrote over).
+  # said=0 with exit 0 is no pass (preview_lib.sh's line_passed).
+  local said last
+  said=$(grep -cvE '^[[:space:]]*$|^heavy: |^gpu: |^live_db: |^\(node:[0-9]+\) |^[[:space:]]*\(storage mirror:' "$S/${TAG}_$name.log")
+  last=$(grep -vE '^\s*$' "$S/${TAG}_$name.log" | tail -1 | cut -c1-200)
+  [ "$code" = 0 ] && [ "$said" = 0 ] && last="proved nothing: it exited 0 having printed nothing of its own${last:+ (its last line: $last)}"
+  echo "$name exit=$code fails=$(grep -c 'FAIL' "$S/${TAG}_$name.log") $(( $(date +%s) - t0 ))s said=$said :: $last" | cut -c1-400 >> "$S/$TAG.out"
 }
 : > "$S/$TAG.out"
 # Timing checks run alone: beside a heavy flow, idle's ghost drew 4 or 6

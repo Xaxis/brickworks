@@ -172,6 +172,45 @@ Its Pss carries the drawing's memory, which an iPhone keeps in a separate
 GPU process. So it is an upper bound on what WebKit's own work costs, not
 an iPhone's figure.
 
+## A touch's answer and a turn's frames
+
+`tools/web/phonespeed_flow.mjs` times pre261 and a branch side by side at
+the same moment. It runs the car in two browsers as a person would: a first
+tap after opening, taps, a one-finger turn, a two-finger turn and a part
+dragged. Each act is timed from the touch to the fence of the frame that
+answered it, and frame to frame while it moves. Every row also says which
+WebGL calls the time went to. What phonespeed changed is in
+[SLOW_DEVICES.md](SLOW_DEVICES.md#while-a-finger-moves-phonespeed-2026-11-30).
+Measured on 2026-11-30 at a load of 80 to 160 on 24 cores (p50, pre261 to
+phonespeed):
+
+| iPhone WebKit 390 x 844 at 3x | pre261 | phonespeed |
+|---|---|---|
+| a tap frame's own work (p95) | 224 ms | 28 ms |
+| a drag frame's own work (p95 of each drag's p95) | 210 ms | 40 ms |
+| frame to frame, one-finger turn, the whole look | 1,371 ms | 951 ms |
+| frame to frame, two-finger turn, the whole look | 1,335 ms | 913 ms |
+| frame to frame, a part dragged, the whole look | 1,309 ms | 960 ms |
+
+At 430 x 932 and on an iPad at 2x the lighter 3D never engaged. There
+the only change is when the page is told, and the frames' own work and
+frames drawn were no worse.
+
+In software, a tap's own script work is now 12 to 17 ms. Almost all of a
+tap's time is WebGL: the 3D at full DPR, the outline's three window-sized
+targets, and a blit of the whole window to the screen every frame. A real
+iPhone's GPU does that work in a few milliseconds, so on an iPhone the
+script work, which this box measures truly, is what was felt.
+
+Chromium waits for the GPU three times in every frame, in pre261 and here.
+The engine calls `checkFramebufferStatus` after the 3D's full-screen pass,
+then reads `SCISSOR_TEST` and `FRAMEBUFFER_BINDING` after it draws the
+window to the screen. Each call waits for everything queued before it, so
+the page can never build one frame while the GPU draws the last. Here the
+wait is where the drawing's own time shows (1.8 to 2.8 s a frame at 4x and a
+load of 80, the whole look). How
+much an overlap would win on a real phone's GPU is not measured.
+
 ## The start, phase by phase
 
 webstart11, 2026-11-18. Each phase of a first visit timed on the build's
@@ -797,6 +836,166 @@ answers. A press made before the answer waits up to 2 s for it, so it is
 not judged by the default.
 
 Every line is in English, German, French and Spanish.
+
+## What the browser did with a finger (phonefeel, 2026-11-30)
+
+The owner used the studio in Safari on an iPhone and found it "really
+clunky". Some of that was the browser's: what it does with a finger that
+the page never asked it to do, and what it could not do because the
+studio is one canvas. `tools/web/phonefeel_flow.mjs` counts each one, as a
+clunk a person meets, on WebKit as an iPhone 13 and Chromium as an Android
+phone (360x780 at 3x). Its steps:
+
+- **surface**: what the browser would do with a finger at each point of a
+  9x15 grid, as the loading screen stands and as the studio stands.
+- **gestures**: Chromium's own pinch, double tap, hold, pull and edge
+  swipe, through CDP.
+- **keyboard**: a tap in the parts' search (on a phone's first screen, the
+  model's name), then "2x4" typed.
+- **left**: an edit, then out of view with no frame drawn after, as a
+  hidden page has it; a second on, the tab thrown away and opened again.
+- **away**: the studio's WebGL context taken away.
+
+The table of before and after is in the unit's FINDINGS.txt
+(`bench/results/phonefeel-2026-11-30/`).
+
+1. **No keyboard ever came up.** On a phone, a tap in a field of the
+   studio's brought no keyboard: the parts' search, the model's name, Save
+   as, the assistant's box, a sign-in address. Nothing could be typed.
+   - *Cause.* A browser brings its keyboard up only for an element it types
+     in, and Safari only for a focus asked inside the touch's own event. The
+     studio is drawn on a canvas, and the export has Godot's experimental
+     virtual keyboard off. Turned on, it would focus its hidden input a
+     frame after the tap, outside the touch, so Safari would not show the
+     keyboard. And Godot focuses its canvas again at every touchstart.
+   - *And a second cause.* While one of its fields edits, Godot focuses
+     its own hidden IME element every 100 ms (GodotIME). That focus is
+     outside any touch too, and it takes the focus from anything else.
+   - *And a third.* Godot takes its canvas losing the focus for its window
+     losing it, unless the focus went to its own IME element. A field then
+     draws no caret, and the model's name, which selects its words on a
+     tap so a new name replaces them, showed them unselected: "2x4" typed
+     read "Car2x4".
+   - **Fixed here.** `WebKeyboard` (`src/ui/web_keyboard.gd`) tells the
+     page where the fields a tap may land on are, at most every 100 ms and
+     the next frame after a dialog shows. The page
+     (`window.brickworksKeyboard`, `src/boot/shell.html`) focuses its own
+     hidden input in the tap's touchend, where Safari lets the keyboard
+     come, and Godot's IME element is never focused where a finger is the
+     pointer. The focus passing between the canvas and that input is not
+     told to Godot, as it is not for its own IME element. Then the field
+     the studio edits is shown to the input, and
+     the words and the caret go both ways as the person types:
+     - typed words go into the field as typing does, with text_changed and
+       max_length;
+     - Enter, Escape, Tab, Up and Down, and anything held with Control or
+       Command, go to the canvas as keys;
+     - Done on the keyboard ends the field's editing;
+     - an address, a number or a password field gets its own keyboard;
+     - only the field being edited has its words in the page: the input is
+       blanked as its field stops editing, however it stops (Done, a tap
+       outside, its dialog closed, the next field a box of lines), so a
+       sign-in address or a secret key never stays behind (phonefeel2).
+
+     A computer's browser, and a tablet with a mouse, are untouched.
+2. **The page zoomed.** A pinch or a double tap on the loading screen
+   zoomed the page. The zoom stayed in the studio, larger than the screen,
+   with no way back, since every touch on the canvas is the studio's.
+   Safari zooms the page into a focused field whose words are under 16 px.
+   **Fixed here.**
+   - The viewport has `maximum-scale=1`, which Safari honours for a field's
+     zoom.
+   - `touch-action` allows pans only, on the page and on the loading
+     screen's own scroller. WebKit restarts touch-action at an element that
+     may scroll, so the page's value does not reach into it.
+   - WebKit's `gesturestart`, `gesturechange` and `gestureend` are
+     cancelled, as is any touchmove with two fingers. Safari ignores
+     `user-scalable` for a pinch, and these are what stop it.
+3. **A held finger picked words and opened Safari's callout** on the loading
+   screen. **Fixed here.** `user-select` and `-webkit-touch-callout` are
+   none, except for a failure's own words, which can still be copied.
+4. **An edit made just before switching apps was lost.**
+   - *Cause.* The autosave waits for 2.5 s of calm, counted in frames, and
+     a hidden page draws no frames. And a file written to user:// reaches
+     the browser's storage (IndexedDB) only at the engine's next frame
+     (`OS_Web::main_loop_iterate`), which a hidden page never draws. iOS
+     freezes a tab in the background and may discard it.
+   - **Fixed here.** When the page goes out of view, Main writes the working
+     model at once, in the visibilitychange event itself
+     (`Main._keep_on_leaving`, `ModelStore.write_now`), and copies user://
+     to IndexedDB there too (`Main._store_in_browser`: the engine's own
+     `GodotFS.sync`, reached by `JavaScriptBridge.eval` in the engine's
+     scope). A copy asked while one runs now runs after it, instead of
+     being dropped with "Already syncing!".
+5. **The studio's drawing taken back** (`webglcontextlost`, which iOS does
+   to a tab in the background to free its memory). The user got Godot's raw
+   alert, "WebGL context lost, please reload the page", over a screen that
+   never drew again.
+   **Fixed here.** The loading screen comes back and the working model is
+   written (`window.brickworksKeepNow`). The page never reloads on its own:
+   it says what is true of the browser's storage, with a button, and the
+   reload is the person's (phonefeel3, after pfrev2's review):
+   - with every write stored (`brickworksUnstored()` 0) it says the work is
+     kept, with **Reload**;
+   - with one still out (the storage full, or slow) it says the latest
+     changes are not in this browser's storage yet and that reloading now
+     would lose them, with **Reload anyway** (Safari asks nothing before a
+     reload);
+   - the words follow the storage both ways for as long as the screen is
+     up, in en/de/fr/es, and in German and Spanish they say kept as the app
+     does (aufbewahrt, se conserva), not Save's word.
+
+   A write is stored only once the browser's copy is that write's very
+   bytes: the app tells the page each file's SHA-256 with its length
+   (`ModelStore._tell_page_wrote`), and the page hashes what IndexedDB
+   holds (`crypto.subtle`). Before, a copy of the same length that had
+   landed within 10 s was taken for it: a model renamed to a name of the
+   same length, or a brick moved one stud, read as stored while the store
+   held the older copy, and the page's reload of its own lost the edit
+   within a second (pfrev2). With no `crypto.subtle` (a page not served
+   over https) the page cannot hash, and a write is said stored only once
+   the store's copy is byte for byte what the tab's own file holds (the
+   engine asked, below): never by its length, so it still fails safe.
+
+   And a write the app took back before it landed is not waited on for
+   ever (pfrev3 F1, phonefeel4): a model deleted and its Undo pressed within
+   a second, or saved and renamed within one, left a write that would never
+   land, and the screen said for the rest of the page's life that a reload
+   would lose work the store held byte for byte. The page now asks the
+   engine's own file system what the tab holds (`window.brickworksFileHeld`,
+   put there by the app from the engine's scope): no file there, or the
+   store's very bytes, and there is nothing to wait for. It is never
+   inferred from the engine deleting the stored copy: a write made after
+   the engine read its list of files is on its way, and that sync deletes
+   the stored copy all the same.
+
+   The strip "Brickworks has been updated" had the same flaw: its Reload
+   went ahead after 2 minutes with the model still not stored. It now says
+   so and asks again (**Reload anyway**), and its words follow the storage
+   both ways: back to the offer and **Reload** once the write lands, which
+   waits for the store again if a newer write is out.
+
+   Letters typed between a tap on a field and the app's next frame (a
+   hardware keyboard on an iPad, a phone under load) are held by the page
+   and put in the field when the app shows it, over its selection, and
+   only in that field (pfrev2 L3: the app's show had written the field's
+   old words into the page's element over them).
+6. **Safe areas.** The page is `viewport-fit=cover`, but nothing laid the
+   studio out by the insets: in landscape, an iPhone's notch covers about
+   47 CSS px on one side. The canvas cannot be inset with CSS, since Godot
+   sizes it to the window every frame. `window.brickworksSafeArea()` gives
+   the insets; the layout is phonesizes' to keep clear of them. Playwright's
+   WebKit reports 0 for every inset, so only a real iPhone shows them.
+7. **Left as they are, with the reason for each:**
+   - *Safari's edge swipe back.* A page cannot cancel it. Coming forward
+     again opens the working model, which is written as the page leaves
+     (item 4).
+   - *The address bar's show and hide.* It changes `innerHeight`, and
+     Godot sizes the canvas again. Playwright cannot make Safari's bars
+     move, so it is unmeasured here.
+   - *Inertia after a one-finger turn.* There is none. Many probes read
+     the camera the moment a drag ends, so adding it needs its own unit
+     that moves them together.
 
 ## A mobile version, or one adaptive studio
 

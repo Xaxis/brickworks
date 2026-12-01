@@ -193,6 +193,11 @@ func _reach(chip: Button) -> bool:
 	var on_row: float = chip.get_global_rect().get_center().y - row.get_global_rect().position.y \
 		+ row.scroll_vertical
 	row.scroll_vertical = roundi(on_row - row.size.y * 0.5)
+	# On a phone on its side the chips are one line a finger slides
+	# sideways (PartsBin.short), beside the search.
+	var along: float = chip.get_global_rect().get_center().x - row.get_global_rect().position.x \
+		+ row.scroll_horizontal
+	row.scroll_horizontal = roundi(along - row.size.x * 0.5)
 	var down: float = row.get_global_rect().get_center().y - _scroll.get_global_rect().position.y \
 		+ _scroll.scroll_vertical
 	_scroll.scroll_vertical = roundi(down - _scroll.size.y * 0.5)
