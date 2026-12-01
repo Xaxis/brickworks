@@ -402,8 +402,13 @@ func _in_view() -> void:
 	var step: Instructions.Step = steps.current_step()
 	_main.call("_on_part_chosen", "3001")
 	_builder.held_color = 4
-	var ids: Array[int] = _model_ids()
-	_select([ids[0], ids[1]])
+	# Two parts the step shows, as a person picks them: at a step a part not
+	# yet put on is not drawn, and since a4b8f7567 (11-24) the selection lets
+	# it go the first time it is read (Builder._living_selection). The first
+	# two by number were both ahead at 40% of the car's timeline, so the
+	# inspector's read emptied the selection before in_view asked.
+	var shown: Array = _model_ids().filter(func(id: int) -> bool: return not _builder.is_ahead(id))
+	_select([shown[0], shown[1]])
 	var model: Array = _signature(_model_ids())
 	var depth: int = _builder.history_depth()
 	var kept: Dictionary = reference.said()
