@@ -128,12 +128,23 @@ func _run() -> void:
 	await _seconds(1.5)
 	var bin: PartsBin = _main.get("_bin")
 	if bin != null:
+		var asked: int = Time.get_ticks_msec()
 		bin.search_for("brick 2 x 4")
 		await _frames(2)
 		var kept: bool = bin.is_processing()
-		await _seconds(1.5)
-		_check("the bin awake for its search (%s), asleep once found (%s)" % [kept,
-			not bin.is_processing()], kept and not bin.is_processing())
+		var held: Dictionary = await _bin_held(bin, asked, 1.5)
+		var slept: bool = not bin.is_processing()
+		_check("the bin awake for its search (%s), asleep once found (%s)" % [kept, slept],
+			kept and slept)
+		# What it was awake for, so a red names its cause (phonespeed2,
+		# 2026-11-30: it failed 2 of 4 on a branch whose changes do not run
+		# here, and the line said only that it was awake).
+		print("    awake for: %s" % _said_held(held))
+		if not slept:
+			held = await _bin_held(bin, asked, 10.0, true)
+			print("    ...and asleep %s; awake for: %s" % [
+				"%d ms after the search" % held["asleep at"] if held["asleep at"] >= 0
+					else "not within 10 s more", _said_held(held)])
 	var grab: GrabDrag = _main.get("_grab_drag")
 	if grab != null:
 		Wake.off(grab)
@@ -165,6 +176,54 @@ func _wakes(what: String, act: Callable) -> void:
 		Wake.wakes > before and slept.is_empty() and asleep > 0)
 	await _seconds(1.5)
 	_all_asleep("...and they sleep again")
+
+
+## What keeps [param bin] awake, looked at every frame for [param seconds]
+## (or until it sleeps, with [param till_asleep]): for each of its reasons
+## the last time it held (ms after [param asked], -1 never), the frames drawn
+## and the wakes meanwhile, and when it slept.
+func _bin_held(bin: PartsBin, asked: int, seconds: float, till_asleep: bool = false) -> Dictionary:
+	var last: Dictionary = {}
+	var drawn: int = Engine.get_frames_drawn()
+	var wakes: int = Wake.wakes
+	var frames: int = 0
+	var asleep_at: int = -1
+	var until: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < until:
+		await process_frame
+		frames += 1
+		var at: int = Time.get_ticks_msec() - asked
+		if not bin.is_processing():
+			if asleep_at < 0:
+				asleep_at = at
+			if till_asleep:
+				break
+			continue
+		asleep_at = -1
+		var likeness: Variant = bin.get("_likeness")
+		var set_bin: Variant = bin.get("_set_bin")
+		var reasons: Dictionary = {
+			"a search on a worker": int(bin.get("_seeking")) >= 0,
+			"a key's search to come": bool(bin.get("_pending")),
+			"the search's index": bool(bin.get("_waiting")),
+			"likenesses to read": likeness != null and not bool(likeness.call("ready")),
+			"tiles to come": int(bin.get("_coming")) > 0,
+			"a set's counts": set_bin != null,
+			"a wake lately": Wake.lately(),
+		}
+		for reason: String in reasons:
+			if reasons[reason]:
+				last[reason] = at
+	return {"last": last, "drawn": Engine.get_frames_drawn() - drawn,
+		"wakes": Wake.wakes - wakes, "frames": frames, "asleep at": asleep_at}
+
+
+func _said_held(held: Dictionary) -> String:
+	var said: Array[String] = []
+	for reason: String in held["last"]:
+		said.append("%s (to %d ms)" % [reason, held["last"][reason]])
+	return "%s; %d frames, %d drawn, %d wakes" % [", ".join(said) if not said.is_empty()
+		else "nothing", held["frames"], held["drawn"], held["wakes"]]
 
 
 func _all_asleep(what: String) -> void:

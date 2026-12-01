@@ -5984,6 +5984,13 @@
     },
     {
       "kind": "cli",
+      "label": "phonespeed touch answers and frames",
+      "entry": "tools/web/phonespeed_flow.mjs",
+      "reach": "heavy node --env-file=.env tools/web/phonespeed_flow.mjs --a=URL --b=URL --device=iphone|iphone430|ipad|android [--model=car|orthanc] [--pairs=3] [--cuts=dense,msaa|none] [--whole=a,b] [--acts=first,tap,orbit,turn2,drag] --out=DIR   (phonespeed: two builds at the same moment, each in its own browser signed in to a throwaway account (local exports served by tools/web/relay_server.mjs PORT --static=DIR); WebKit as an iPhone at 3x or an iPad at 2x, Chromium as an Android phone at 3x with its CPU at a quarter; every engine frame timed in the page (its length, WebGL time, draw calls, a fence after each drawn frame) and every touch as the page got it: open to working and the first tap answered, a tap's outline, one-finger and two-finger turns and a part carried, each answer from the touch to its drawn frame's fence and the gaps between drawn frames while a finger moves; --cuts pins FrameBudget's cuts on both sides, --whole draws those sides' 3D whole while a finger moves (FrameBudget.lighten off); DIR/<device>-<model>.json and .summary.json with b/a per pair)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
       "label": "the start by phase",
       "entry": "tools/web/start_phases.mjs",
       "reach": "heavy node --env-file=.env tools/web/start_phases.mjs --urls=A,B --labels=base,after --config=desktop|phone|cpu4|iphone13 --pairs=5 [--warm] [--hold=S] [--from=/ [--from-wait=MS]] --out=DIR   (webstart11; a URL may be a deployment, live timed beside a build (webstart13), a protected preview let in by BW_BYPASS; --from: the first visit comes from that page, as Start building's does (webstart14): two builds at the same moment, each in a browser and node process of its own, the launch order alternating per pair; Chromium on SwiftShader (cpu4: CPU/4 + Fast 4G by CDP), WebKit as an iPhone 13; each phase's end and length from the build's own marks (Resource Timing, compileStreaming and instantiate timed apart, the Build configuration line, brickworksBoot): files, compile, instantiate, engine, scripts, data, catalogue, window, first part, working; Wasm memory at each mark, the content process's Pss and per-thread CPU from /proc; webstart13: BrickworksLoop's layered compile as its own phase (layered/layers marks), each heap growth the page's thread asked for (emscripten's resize wrapped: when, asked, before, after), the memory held S s past working, the frames from the window to working, when the wasm and op=phone were asked, and which engine the page chose; DIR/phases.md and pairs.json)",
@@ -7719,13 +7726,6 @@
       "area": "building"
     },
     {
-      "kind": "cli",
-      "label": "challengefit probe",
-      "entry": "src/dev/challengefit_probe.gd",
-      "reach": "tools/probe.sh challengefit_probe -- --tablet   (windowed, 768x1024 by its header, by finger; the challenge's line beside every panel a tablet opens in en/de/fr/es, four ways: every chip control on the screen, in the model's room, 44 points where a finger lands; PROBE_SIZE=820x1180 --tablet, 390x844, 1280x800 -- --desktop; --langs=en,de; --pictures=DIR)",
-      "area": "building"
-    },
-    {
       "kind": "ui",
       "label": "more like this and the stack in simple",
       "entry": "src/ui/simple_layer.gd",
@@ -7787,6 +7787,13 @@
       "entry": "tools/web/buildalong_flow.mjs",
       "reach": "python3 tools/web/serve.py build/web 13281 --parts assets/generated/parts --share Bu1ld3462a=vendor/omr/files/346-2.mpd ... (the five sets), then node tools/web/buildalong_flow.mjs --url=http://127.0.0.1:13281 --out=DIR   (WebKit 390 by a finger with a real voice, Chromium 1280 by the mouse: words asked within 300 ms of the lift, ticks, lit part, speaker off kept and silent, German)",
       "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "challengefit probe",
+      "entry": "src/dev/challengefit_probe.gd",
+      "reach": "tools/probe.sh challengefit_probe -- --tablet   (windowed, 768x1024 by its header, by finger; the challenge's line beside every panel a tablet opens in en/de/fr/es, four ways: every chip control on the screen, in the model's room, 44 points where a finger lands; PROBE_SIZE=820x1180 --tablet, 390x844, 1280x800 -- --desktop; --langs=en,de; --pictures=DIR)",
+      "area": "building"
     },
     {
       "kind": "cli",
