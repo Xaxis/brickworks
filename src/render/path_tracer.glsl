@@ -281,24 +281,18 @@ const int FINISH_GLOW = 7;
 const int FINISH_FLUORESCENT = 8;
 const int FINISH_RUBBER = 9;
 const int FINISH_FABRIC = 10;
-// Rubber's satin face (photoreal49, surface_of). Under a hard light a
+// Rubber's face (photoreal49, surface_of): one dielectric lobe and no coat.
+// The lobe is the face's only gloss: a relief leaning the normal further than
+// it spreads sparkles (closest_hit's SKIN_RUBBER). Under a hard light a
 // tread's sheen is mostly the lit floor's bright pool mirrored, and its grain
-// follows how bright that is, not chance: sampling the pool's light eight
-// times over changed it little (photoreal50). At 0.32 (a = 0.10) the judge
-// ranked leather set 6532 below round 45 (-0.14, photoreal49); at 0.2
-// (a = 0.04) level with it, and above it by 0.16 to 0.30 on four other shots
-// (photoreal50). The lobe is the face's only gloss: a relief leaning the
-// normal further than it spreads sparkles (closest_hit's SKIN_RUBBER).
-// Matte (photoreal52): at 0.2 each tread block's face mirrored the window
-// whole, a checker of bright and dark blocks that read as new vinyl; the
-// photographs' tyres are matte, their sheen broad and dim.
+// follows how bright that is, not chance (photoreal50). Matte (photoreal52):
+// at 0.2 (a = 0.04) each tread block's face mirrored the window whole, a
+// checker of bright and dark blocks that read as new vinyl. At 0.55 the
+// window's light spreads over the whole tread, and with the sheen half a
+// dielectric's (F0 0.02) the tyres' median luma and sheen share sit at the
+// photographs' (photoreal52's d1, made the code in photoreal53).
 const float RUBBER_ROUGHNESS = 0.55;
-// A played-with tyre's wear (photoreal52, rubber_worn): the raised tread
-// rubbed light grey and duller still, as the photographs of used sets show
-// it, diffuse and fixed to the rubber, the same under any light and in every
-// draw (round 51's gain was white specks the judge read as this wear).
-const vec3 RUBBER_WORN = vec3(0.07);
-const float RUBBER_WORN_ROUGHNESS = 0.8;
+const float RUBBER_SPECULAR = 0.25;
 const int LAMP_BULB = 0;
 const int LAMP_SPOT = 1;
 const int LAMP_SUN = 2;
@@ -1106,36 +1100,6 @@ void sparse_scuffs(vec3 local, uint which, float amount, inout vec3 body, inout 
 }
 #endif
 
-// How worn a point of a tyre is (photoreal52), 0 to 1, in the part's own
-// space: most on the tread that stands furthest out from the axle, where a
-// tyre meets the floor, none from 3 LDU in (a groove's floor, the sidewall
-// nearer the rim). The axle runs along the box's odd side out, the other two
-// being the tyre's diameter. Patches about 4 LDU across, broad enough that no
-// pixel stands out of its neighbours as a speck; own (the part's own number,
-// 0 to 1) puts them in another place on each tyre, never more or less.
-float rubber_worn(vec3 local, vec3 low, vec3 high, float own) {
-	vec3 size = high - low;
-	vec3 d = local - 0.5 * (low + high);
-	float xy = abs(size.x - size.y);
-	float xz = abs(size.x - size.z);
-	float yz = abs(size.y - size.z);
-	float r;
-	float outer;
-	if (xy <= xz && xy <= yz) {
-		r = length(d.xy);
-		outer = 0.5 * max(size.x, size.y);
-	} else if (xz <= yz) {
-		r = length(d.xz);
-		outer = 0.5 * max(size.x, size.z);
-	} else {
-		r = length(d.yz);
-		outer = 0.5 * max(size.y, size.z);
-	}
-	float raised = smoothstep(outer - 3.0, outer - 0.5, r);
-	float patches = 0.5 + 0.5 * gloss_noise(local / 4.0 + vec3(own * 53.0, 1.7, own * 29.0));
-	return raised * (0.35 + 0.65 * smoothstep(0.25, 0.75, patches));
-}
-
 // textured: the hit is on a straight slope's face (closest_hit's grain);
 // which: the part's own number (info.z: its body, print and window alike),
 // so no two parts are worn alike and one part is worn as one; ng: the
@@ -1157,15 +1121,15 @@ Surface surface_of(Instance thing, vec3 at, vec3 local, float textured, uint whi
 	s.coat = product ? 1.0 : 0.0;
 	s.coat_roughness = 0.07;
 	// A tyre is rubber (photoreal49): no clear polished skin over its colour,
-	// its one reflection a dielectric's (index about 1.5, F0 0.04) off the
-	// satin face a mould's spark-eroded finish leaves. A softbox shows on its
-	// flank as a soft sheen, not the sharp mirror ABS gives, so its tread is
-	// shaded block by block, as a photograph of a tyre's is. Set here, before
-	// the moulded part's handling, dust and specks, which go on it as on ABS.
+	// its one reflection a dielectric's off the matte face a mould's
+	// spark-eroded finish leaves. A softbox shows on its flank as a broad dim
+	// sheen, not the sharp mirror ABS gives (RUBBER_ROUGHNESS, RUBBER_SPECULAR).
+	// Set here, before the moulded part's handling, dust and specks, which go
+	// on it as on ABS.
 	bool rubber = finish == FINISH_RUBBER;
 	if (rubber) {
 		s.roughness = RUBBER_ROUGHNESS;
-		s.specular = 0.5;
+		s.specular = RUBBER_SPECULAR;
 		s.coat = 0.0;
 	}
 	if (thing.info.y == KIND_SWEEP) {
@@ -1361,15 +1325,9 @@ Surface surface_of(Instance thing, vec3 at, vec3 local, float textured, uint whi
 		s.coat_roughness = 0.08;
 	} else if (rubber) {
 		// Its lobe set at the start; no handling, scratch or grain coats it.
+		// No wear either: a worn grey tread (photoreal52) lifted no shot past
+		// the matte lobe alone, and at a lightness that shows it read as specks.
 		s.coat = 0.0;
-		float age = clamp(scene.wear.x, 0.0, 1.0);
-		if (age > 0.0) {
-			// Played with: its raised tread worn light grey and matte.
-			float own = float(pcg(which * 747796405u + 2891336453u) & 0xffffu) / 65535.0;
-			float worn = age * rubber_worn(local, thing.box_min.xyz, thing.box_max.xyz, own);
-			s.albedo = mix(s.albedo, max(s.albedo, RUBBER_WORN), worn);
-			s.roughness = mix(s.roughness, RUBBER_WORN_ROUGHNESS, worn);
-		}
 	} else if (finish == FINISH_FABRIC) {
 		s.roughness = 0.8;
 		s.specular = 0.25;
