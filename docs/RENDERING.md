@@ -5363,6 +5363,116 @@ The bar is round 53's spread: every split of its 8 draws into two halves of four
   darks given the most, the picture's count in all. It also checks that the window look gives every
   pixel the same. That probe was not run, because the round stopped at its bars. `photoreal_probe`
   printed each draw's counts and grain in this round's 64 draws.
+## 5be. The judge's top untried tell: the studs' letters (photoreal55, NO-GO)
+
+**Not merged (NO-GO: no shot moved past round 53's A/A).** Round 55 read the judge's own reasons
+on round 53 (pre261's Best), took the most-named one no round had tried, and built it as a
+property of Best. It moved no shot past round 53's spread and lost none. The code is kept on
+branch `photoreal55-g1` (`80c0a39e8`). Results, the ranked reasons and the scripts are in
+`bench/results/photoreal55-2026-12-01/`.
+
+**The ranked reasons.** Every verdict round 53's Best has had on the five table shots was read:
+1,728 verdicts, 785 of them "render". Each verdict's reason and render tells were sorted into
+kinds (`tells_round53.txt`, made by `scripts/tells55.py`). The count is the render verdicts whose
+reason names the kind:
+
+| kind | decides | named in all | rounds that tried it |
+| --- | --- | --- | --- |
+| dirt pattern | 588 (0.75) | 0.29 | 46 |
+| tracer noise | 502 (0.64) | 0.44 | 47, 48, 54 |
+| **stud logo** | **330 (0.42)** | **0.25** | **none: this round** |
+| table surface | 326 (0.42) | 0.07 | none (one stage's material) |
+| focus | 283 (0.36) | 0.14 | 23, 35 |
+| clean plastic | 217 (0.28) | 0.47 | 15, 36, 46 |
+| light | 212 (0.27) | 0.18 | 44 |
+| geometry/alignment | 190 (0.24) | 0.06 | none |
+| backdrop | 163 (0.21) | 0.42 (photographs 0.81) | 36, 42, 43 |
+| edges/bevels | 154 (0.20) | 0.19 | none |
+
+- **The stud logo was the top untried kind.** The judge never names it on a photograph. Most of
+  it is wood 6660, which names it in 205 of its 298 render verdicts. Leather 6532 has 43 of 210,
+  terrazzo 6660 45 of 176, paper 6532 17 of 53, leather 6660 20 of 48. The phrases are all one:
+  "studs lack LEGO logo", "studs without LEGO logo", "no LEGO logo visible on the studs".
+- **The table surface is next, but it is one stage's material.** Wood names it in 186 verdicts and
+  terrazzo in 101. The brief allows no change made per stage.
+- **The bench's two sets on white have no render verdicts.** The judge called them photographs in
+  all 48 of round 53's verdicts, and in all 576 of this round's.
+
+**What the look showed.** At the judge's pixels (the 1024 JPEG), the 6660 photograph's white
+studs show their letters as soft dark marks. Round 53's studs show a faint grid of light
+hairlines: the letters' lit flanks, with almost no dirt on most studs. The grime in the letters'
+lee (photoreal8, 5l) was there, but its amount was `key_hash` from 0 to 1 a stud, at 0.45 of the
+light at most.
+
+**What was built** (`80c0a39e8`, only `path_tracer.glsl`; the browser's shader is made from it, so
+the rule is the same there):
+
+- In `stud_logo`, every stud's letters now hold at least `LOGO_GRIME_LEAST` (0.6) of the dirt the
+  dirtiest stud holds, where before some held next to none.
+- In `surface_of`, that dirt takes `LOGO_GRIME_DARK` (0.6) of the light at its densest (0.45
+  before), times the part's age.
+- New plastic (age 0) and the window look draw as before.
+- A stronger arm (0.8 of the dirt, 0.85 of the light) was queued for import at the same time. It
+  was taken out of the queue unjudged: this arm's import waited 1 hour 40 minutes for heavy's slot
+  (load 100 to 130), which left time to judge one arm.
+
+**The sheet before the judge** (`sheets/wood6660_d41_studs_r53_mine.jpg`, sent to the lead before
+the pools): wood 6660 at draw 41, at four times the judge's pixels, round 53 beside this round.
+The letters' strokes read a little darker, but still not as the photograph's dark letters. On the
+6660 shots, about 1,450 of the judge's pixels moved by more than 6 of 255 in luma, by 9 on
+average. On the 6532 shots, at most 11 did: its studs are mostly too small, or not white.
+
+**How it was judged.** It was judged as round 54 was (5bd): eight draws a side (41-48),
+photoreal16's fixed solo judge, two pools at new judge seeds (5501, 5502), 3 trials a round,
+4 rounds.
+
+- Pool 1: this round and round 53 at draws 41-44, and round 53 at 45-48 as the A/A.
+- Pool 2: the halves swapped.
+- Round 53's table pictures are round 54's (the same shaders to the md5). Its bench pictures were
+  drawn here from a snapshot holding round 54's checked import.
+
+| shot | this round - round 53, pool by pool | mean | draws under | 95% over draws | round 53's spread |
+| --- | --- | --- | --- | --- | --- |
+| leather, set 6532 | -0.107, +0.005 | -0.051 | 4 of 8 | -0.197..+0.081 | ±0.322 |
+| leather, set 6660 | -0.001, +0.073 | +0.036 | 3 of 8 | -0.031..+0.113 | ±0.126 |
+| wood, set 6660 | +0.063, +0.051 | +0.057 | 1 of 8 | +0.005..+0.109 | ±0.117 |
+| paper, set 6532 | +0.001, -0.070 | -0.034 | 6 of 8 | -0.089..+0.001 | ±0.229 |
+| terrazzo, set 6660 | -0.001, +0.093 | +0.046 | 3 of 8 | -0.066..+0.154 | ±0.233 |
+| bench, set 6532 | +0.003, -0.002 | +0.000 | 5 of 8 | -0.005..+0.007 | ±0.018 |
+| bench, set 6660 | -0.002, -0.003 | -0.003 | 6 of 8 | -0.006..+0.002 | ±0.019 |
+
+- **Nothing falls, nothing rises past the A/A.** No pool and no mean is below round 53's spread,
+  and none is above it.
+- **Wood 6660 is likely a small real gain.** It is the shot where the tell lives. This round is
+  over round 53 at 7 of its 8 draws, and the interval over draws clears zero. But +0.057 is half
+  of round 53's own spread there.
+- **The tell itself barely moved.** Wood 6660's verdicts named the logo among their render tells
+  59 times in 96 for this round, against 66 and 65 for round 53 at the same and the other draws.
+  Over all seven shots it was 107 against 119 and 114. The dirt pattern was named 141 times
+  against 147 and 150, so the darker letters did not read as added dirt (`armtells55.txt`).
+
+**Bytes and time.**
+
+- The car at Best, window look at 256 samples and the product look's new plastic at 32, on no stage
+  and the desk, seeds 1 and 2: all 8 pictures are round 53's to the byte (`bytes_outside.txt`).
+- Best's played car on the desk, 8 same-moment pairs on the card: 1.009x the median (0.974..1.064;
+  the A/A pair 1.043x).
+- The browser's pass on the desk's set 6660, 3 same-moment pairs: 0.979x (A/A 0.990x). The port
+  carries the change.
+
+**Next.**
+
+- **The letters must read at the judge's pixels before they are judged.** At 1024 a white stud's
+  top is about 45 pixels across, and a 0.6 LDU band of dirt is about 2 pixels. Measure the
+  photograph's letters there first: luma of the strokes and of the stud top between them, on 6660's
+  white studs. Then build the letters to that contrast, and look at the sheet before any pool.
+  The dirt may need to fill the letters' counters, or the strokes may need to shade darker.
+  Thin dirt at their feet is not enough.
+- **Then the untried kinds.** Geometry/alignment (190) and edges/bevels (154) are general
+  properties. Table surface (326) is a material per stage, so it is not one.
+- **The import queue is the round's clock.** Both strengths were queued at the start, and the
+  first came out of heavy after 1 hour 40 minutes. At that load a four-hour round has room for
+  one judged arm. Its strength has to be chosen from the look before the import, not after it.
 
 ## 6. Web and desktop
 
