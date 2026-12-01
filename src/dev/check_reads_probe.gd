@@ -7,7 +7,7 @@
 ## required. Once a chat's first design of a subject stands on a bare
 ## baseplate, the build's answer hands back the corner and front views with
 ## what was said, and every call but check_reads and a save is refused until
-## it answers (twice at most); an answer that leaves out the features, or
+## it answers, the same each time; an answer that leaves out the features, or
 ## names one that does not read with no fix, is told to answer in full. Once
 ## a subject: not at a resubmit; never for a design that said nothing, nor
 ## beside a model already standing. The first save's fresh look lists the
@@ -153,20 +153,31 @@ func _answers_in_full() -> void:
 		_text(said).begins_with("Then it reads") and not bool(_eyes().call("check_waiting")))
 
 
+## Not answered yet: every call but a save is refused, the same each time,
+## until it answers (toolfric: two were refused and the third let through).
 func _unanswered() -> void:
-	print("\n── a chat that never answers ──")
+	print("\n── a chat that does not answer ──")
 	await _call_as("r3", "clear_model", {})
 	await _call_as("r3", "submit_design", _tower(true))
 	var refused: int = 0
+	var wordings: Dictionary = {}
 	var said: Array = []
-	for n: int in 2:
-		said = await _call_as("r3", "view_model", {})
+	for tool: String in ["view_model", "view_model", "render_model", "view_model", "edit_model"]:
+		said = await _call_as("r3", tool, {})
 		refused += 1 if _text(said).begins_with("Not yet") else 0
-	_check("two calls refused (%d)" % refused, refused == 2)
+		wordings[_text(said)] = true
+	_check("every call refused alike, however many: %d of 5, %d wording(s)"
+		% [refused, wordings.size()], refused == 5 and wordings.size() == 1
+		and bool(_eyes().call("check_waiting")))
+	var all_read: Dictionary = _answer_one_off()
+	(all_read["features"] as Array)[1]["reads"] = true
+	all_read["fixes"] = []
+	said = await _call_as("r3", "check_reads", all_read)
+	_check("...until it answers: %s" % _text(said).left(30),
+		_text(said).begins_with("Then it reads") and not bool(_eyes().call("check_waiting")))
 	said = await _call_as("r3", "view_model", {})
-	_check("...the third goes ahead, and the check is let go of: %d pictures" % _images(said),
-		not _text(said).begins_with("Not yet") and _images(said) > 0
-		and not bool(_eyes().call("check_waiting")))
+	_check("...and then a call goes ahead: %d pictures" % _images(said),
+		not _text(said).begins_with("Not yet") and _images(said) > 0)
 
 
 func _nothing_said() -> void:

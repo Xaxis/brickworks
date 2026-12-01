@@ -6,7 +6,7 @@
 ## of a new design, the save hands the session the design's three pictures and
 ## the judge's question, in place of the close looks, which come at the next
 ## save. Every call but a save and fresh_eyes is refused until it answers in
-## the judge's shape (twice at most), and the answer is kept. Once a subject:
+## the judge's shape, the same each time, and the answer is kept. Once a subject:
 ## never at a later save or a second design of the sitting; a new chat's new
 ## design is asked again, and so is one over the example car a tab opens on
 ## (the relay's); a chat that designs beside a model already standing, and a
@@ -180,10 +180,13 @@ func _asked_once() -> void:
 		_starts() == starts)
 
 
-## Never answered: two calls refused, then the session builds on; a save goes
-## ahead throughout, so what stands is never lost.
+## Not answered yet: every call but a save is refused, in the same words,
+## however many come, until it answers; a save goes ahead throughout, so what
+## stands is never lost. Two were refused and the third let through: a
+## builder's hero and side renders were refused and its back drawn in the
+## same run (toolfric, showcase3).
 func _unanswered() -> void:
-	print("\n── a new chat that never answers ──")
+	print("\n── a new chat that does not answer ──")
 	await _call_as("c9", "clear_model", {})
 	await _call_as("c9", "submit_design", _tower())
 	var said: Array = await _call_as("c9", "save_model", {"name": "tower9.ldr"})
@@ -193,14 +196,21 @@ func _unanswered() -> void:
 	_check("a save before the answer goes ahead: %s" % _text(said).left(40),
 		_text(said).begins_with("Written to tower9.ldr") and bool(_eyes().call("waiting")))
 	var refused: int = 0
-	for n: int in 2:
-		said = await _call_as("c9", "view_model", {})
+	var wordings: Dictionary = {}
+	for tool: String in ["view_model", "view_model", "render_model", "view_model", "edit_model"]:
+		said = await _call_as("c9", tool, {})
 		refused += 1 if _text(said).begins_with("Not yet") else 0
-	_check("two more calls refused (%d)" % refused, refused == 2)
+		wordings[_text(said)] = true
+	_check("every call refused alike, however many: %d of 5, %d wording(s)"
+		% [refused, wordings.size()], refused == 5 and wordings.size() == 1
+		and bool(_eyes().call("waiting")))
+	said = await _call_as("c9", "fresh_eyes", {"reads_as": "a red column of six bricks",
+		"generic": "one straight stack", "changes": ["ONE", "TWO", "THREE"]})
+	_check("...until it answers: %s" % _text(said).left(30),
+		_text(said).begins_with("Now make them") and not bool(_eyes().call("waiting")))
 	said = await _call_as("c9", "view_model", {})
-	_check("...and the third goes ahead, and the look is let go of: %d pictures" % _images(said),
-		not _text(said).begins_with("Not yet") and _images(said) > 0
-		and not bool(_eyes().call("waiting")))
+	_check("...and then a call goes ahead: %d pictures" % _images(said),
+		not _text(said).begins_with("Not yet") and _images(said) > 0)
 
 
 ## As the relay's tab opens: the example car on the baseplate as the chat

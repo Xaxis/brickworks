@@ -3581,6 +3581,35 @@ func _make_room(name: String) -> void:
 	_named_for_work = _store.title
 
 
+## The room the assistant's last design was given ([method _make_room]):
+## {car: the untouched example car came off for it, identity: the model's
+## (ModelStore.identity) before, named: [member _named_for_work] before,
+## title: what it was named, depth: the history's depth then}, or {}.
+var _room_made: Dictionary = {}
+
+
+## A design that made room did not stand (Assistant.room_unused): the model
+## made what it was, the example car back untouched or the bare model under
+## its name before, so a refusal changes nothing. Only while nothing has
+## been done to the model since the room was made; a person's part laid in
+## the meantime keeps the room.
+func _give_room_back() -> void:
+	var made: Dictionary = _room_made
+	_room_made = {}
+	if made.is_empty() or _store.title != str(made["title"]) \
+			or _world.brick_count() > _store.scenery.size() \
+			or _builder.history_depth() != int(made["depth"]):
+		return
+	if bool(made["car"]):
+		_sample_untouched = _open(SAMPLE_MODEL) > 0
+		_lay_baseplate()
+		if _chat_made != null:
+			_chat_made.note("The design did not stand: the example car is back.")
+	else:
+		_store.put_identity(made["identity"])
+	_named_for_work = str(made["named"])
+
+
 ## Write what is on the baseplate to a file. Returns false if it could not.
 ##
 ## Into the person's models (save_model over MCP) as Save writes them, so it
@@ -8568,8 +8597,16 @@ func _make_assistant() -> void:
 	# A design over MCP, or the assistant's, going down on the example a
 	# first visit opens on: a model of its own (walk256's M15).
 	_assistant_made.designing.connect(func(name: String) -> void:
+		var kept: Dictionary = _store.identity()
+		var car: bool = car_untouched()
+		var named: String = _named_for_work
 		_make_room(ModelStore.name_for(name) if not name.strip_edges().is_empty() \
-			else ModelStore.UNTITLED))
+			else ModelStore.UNTITLED)
+		# What it did, for a design that does not stand to give back.
+		if car or _store.title != str(kept["title"]):
+			_room_made = {"car": car, "identity": kept, "named": named, "title": _store.title,
+				"depth": _builder.history_depth()})
+	_assistant_made.room_unused.connect(_give_room_back)
 	# What the design said it stands on, laid when it stands.
 	_assistant_made.floor_chosen.connect(_on_floor_chosen)
 	_assistant_made.finished.connect(func(ok: bool, _summary: String) -> void:

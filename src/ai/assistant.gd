@@ -452,6 +452,13 @@ signal titled(name: String)
 ## and its first design was built into the example car and saved with it
 ## (walk256's M15).
 signal designing(name: String)
+## A submit_design that made room ([signal designing]) went no further: it
+## was refused, or never read. Main gives the room back, the example car on
+## the baseplate again and the model under its name before, so a refusal
+## leaves the model as it was: a refused design left it named for itself,
+## and the builder's next add_minifig and save_model wrote a figure-only
+## file under that name (toolfric, showcase3).
+signal room_unused
 ## What the design said it stands on (submit_design's floor): {"kind":
 ## ModelFloor's, "colour": an LDraw code or -1, "part": whether a baseplate
 ## goes in the box as part of the build}. Main lays it; the person can
@@ -22473,19 +22480,24 @@ func use_tool(name: String, input: Dictionary) -> Variant:
 	var by: String = Builder.acting
 	var bare: bool = name == "submit_design" and world != null \
 		and world.brick_count() <= scenery.size()
+	var sketching: bool = bool(input.get("sketch", false)) or _sketch_round
+	_room_unused = false
 	var answer: Variant = await _run_tool({"name": name, "input": input}, by)
-	if name != "submit_design" or _pending == null:
+	if name != "submit_design":
 		return answer
+	if _pending == null:
+		# Held as sketches, the design is still to come: the room stays made.
+		return answer if sketching else _not_applied(answer)
 	var design: Model = _pending
 	_pending = null
 	var unjointed: String = _unjointed_refusal(design)
 	if not unjointed.is_empty():
-		return unjointed
+		return _not_applied(unjointed)
 	await _ready_to_check(design)
 	var report: Dictionary = await _checked(design)
 	if not bool(report["ok"]):
-		return "Not applied — it does not hold together yet.\n%s%s" \
-			% [report["feedback"], _where_it_would_stand(design, report)]
+		return _not_applied("Not applied — it does not hold together yet.\n%s%s"
+			% [report["feedback"], _where_it_would_stand(design, report)])
 	await _ensure_parts(design)
 	await _apply(design, true, true, by)
 	var designing: bool = is_design(design)
@@ -22515,6 +22527,37 @@ func use_tool(name: String, input: Dictionary) -> Variant:
 		fresh_eyes().said(input.get("subject"))
 		fresh_eyes().designed(bare)
 	return _built_from_outside(design, report) if designing else _placed_said(design, report)
+
+
+## [param said], submit_design's refusal: the room made for it is to be
+## given back once the call's step is over ([method give_room_back]).
+func _not_applied(said: Variant) -> Variant:
+	_room_unused = true
+	return said
+
+
+## Whether the submit_design that just ran was refused after making room
+## (_not_applied), for [method give_room_back].
+var _room_unused: bool = false
+
+
+## [param answer], a submit_design's, as its call ends outside its step of
+## the history (CommandSocket._run): refused, the room made for it is given
+## back ([signal room_unused]) and the model as it now stands is said, so a
+## session never takes its next call to act on a design that is not there.
+func give_room_back(answer: Variant) -> Variant:
+	if not _room_unused:
+		return answer
+	_room_unused = false
+	room_unused.emit()
+	var parts: int = world.brick_count() - scenery.size() if world != null else 0
+	var note: String = ("Nothing of this design went down: the model is as it was before "
+		+ "this call, %s. add_minifig, edit_model and save_model act on that model until a "
+		% ("empty" if parts <= 0 else "%d part%s" % [parts, "" if parts == 1 else "s"])
+		+ "design stands.")
+	if answer is Array:
+		return (answer as Array) + [{"type": "text", "text": note}]
+	return str(answer) + "\n" + note
 
 
 ## A design built from outside — Claude over the connector, or a session

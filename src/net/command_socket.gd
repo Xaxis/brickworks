@@ -854,11 +854,13 @@ func _call(name: String, input: Dictionary, entry: ToolJobs.Entry = null, chat: 
 			return [assistant.fresh_eyes().answered(input), true]
 		if name == FreshEyes.FINAL_TOOL:
 			return [assistant.fresh_eyes().final_answered(input), true]
-		var not_yet: String = assistant.fresh_eyes().check_not_yet(name)
+		# Held for the session it was asked of, every call of its own alike.
+		var asked_of: String = actor_of(chat, connection)
+		var not_yet: String = assistant.fresh_eyes().check_not_yet(name, asked_of)
 		if not_yet.is_empty():
-			not_yet = assistant.fresh_eyes().not_yet(name)
+			not_yet = assistant.fresh_eyes().not_yet(name, asked_of)
 		if not_yet.is_empty():
-			not_yet = assistant.fresh_eyes().final_not_yet(name)
+			not_yet = assistant.fresh_eyes().final_not_yet(name, asked_of)
 		if not not_yet.is_empty():
 			return [not_yet, true]
 	if entry == null:
@@ -990,6 +992,10 @@ func _run(name: String, input: Dictionary, work: Working.Job, chat: String = "",
 	answer = followed[2] if followed.size() > 2 \
 		else await assistant.followed_answer(answer, int(followed[0]), int(followed[1]))
 	assistant.chat = ""
+	# A design refused: the room made for it given back, past its step so the
+	# example car comes back untouched, and the model said as it is.
+	if name == "submit_design":
+		answer = assistant.give_room_back(answer)
 	# A design held to the person's own parts: what it uses against what
 	# they own, said with it (AppTools.held_to_mine, ownlimit).
 	if name == "submit_design" and bool(input.get("mine", false)):
@@ -1004,7 +1010,7 @@ func _run(name: String, input: Dictionary, work: Working.Job, chat: String = "",
 	# A subject's first design stands: its two first-seen views, to check
 	# each feature it was said to be known by (FreshEyes.after_build).
 	if name in FreshEyes.CHECKED_AFTER:
-		answer = await assistant.fresh_eyes().after_build(answer)
+		answer = await assistant.fresh_eyes().after_build(answer, actor)
 	_outside(name, false)
 	_hand_and_view_back(held)
 	return answer
@@ -1527,7 +1533,7 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null) -> Variant:
 			# save after the creative pass, a final look after what it says.
 			var more: Variant = ""
 			if assistant != null:
-				more = await assistant.fresh_eyes().after_save()
+				more = await assistant.fresh_eyes().after_save(actor)
 			if assistant != null and str(more).is_empty():
 				more = await assistant.fresh_eyes().reviewed(actor)
 			return Assistant._joined(written, more)

@@ -42,9 +42,13 @@ extends RefCounted
 ## The tool a session answers the fresh look with ([method definition]).
 const TOOL := "fresh_eyes"
 
-## The calls refused while the fresh look is unanswered (not_yet): after
-## them it builds on as it would have, so a session is never stuck.
-const MOST_REFUSED := 2
+## While a look waits for its answer (not_yet, check_not_yet, final_not_yet),
+## every call of the session it was asked of but the answer and a save is
+## refused, the same words each time, until it answers; the answer always
+## goes ahead, so it is never stuck. Another session's calls go ahead: it was
+## not asked. Two refusals and then everything went ahead: a builder's hero
+## and side renders were refused and the back drawn in the same run, so what
+## a call got hung on how many had come before it (toolfric, showcase3).
 
 ## The answer's shape. What it reads as comes first, so the changes are made
 ## on what was seen.
@@ -224,8 +228,9 @@ const MOST_TRIES := 3
 ## this call stood the subject's first design and it said what the model is
 ## (or a try before it drew no picture): its two views and the question,
 ## answered with CHECK_TOOL before anything else goes ahead (check_not_yet).
-## The answer as it was otherwise, and with no picture.
-func after_build(answer: Variant) -> Variant:
+## The answer as it was otherwise, and with no picture. [param by] is the
+## session that made the call, whose calls wait for the answer.
+func after_build(answer: Variant, by: String = "") -> Variant:
 	var now: bool = _built_now and check.is_empty()
 	_built_now = false
 	var tries: int = int(check.get("tries", 0))
@@ -240,7 +245,7 @@ func after_build(answer: Variant) -> Variant:
 		check = {"tries": tries + 1, "error": "no pictures"}
 		print("check reads: no pictures (try %d of %d), nothing said" % [tries + 1, MOST_TRIES])
 		return answer
-	check = {"refused": 0}
+	check = {"refused": 0, "by": by}
 	print("check reads: asked of %s, with %d pictures" % [JSON.stringify(subject), views.size()])
 	var content: Array = [{"type": "text", "text": check_opening(subject)}]
 	for i: int in views.size():
@@ -276,20 +281,23 @@ func check_waiting() -> bool:
 
 
 ## What a call is told while the check waits, as not_yet is for the fresh
-## look: "" when it goes ahead. The answer and a save go ahead; anything
-## else is refused, up to MOST_REFUSED times.
-func check_not_yet(tool: String) -> String:
-	if not check_waiting() or tool in [CHECK_TOOL, "save_model"]:
-		return ""
-	if int(check["refused"]) >= MOST_REFUSED:
-		check["unanswered"] = true
-		print("check reads: never answered; %s goes ahead" % tool)
+## look: "" when it goes ahead. The answer, a save and another session's
+## calls go ahead; [param by]'s every other call is refused until it answers.
+func check_not_yet(tool: String, by: String = "") -> String:
+	if not check_waiting() or tool in [CHECK_TOOL, "save_model"] or not _asked_of(check, by):
 		return ""
 	check["refused"] = int(check["refused"]) + 1
 	print("check reads: %s refused, the check unanswered" % tool)
-	return ("Not yet: first answer the check the build asked for. Call %s with reads_as, "
-		% CHECK_TOOL + "features (each feature you said: reads, and what the views show) and "
+	return ("Not yet: first answer the check the build asked for; every call but a save waits "
+		+ "for it. Call %s with reads_as, " % CHECK_TOOL
+		+ "features (each feature you said: reads, and what the views show) and "
 		+ "fixes, from the two views alone; then make the fixes.")
+
+
+## Whether the look [param gate] was asked of the session [param by]: one it
+## was not asked of (another chat, another connection) is not held by it.
+static func _asked_of(gate: Dictionary, by: String) -> bool:
+	return str(gate.get("by", "")) == by
 
 
 ## The check, answered with CHECK_TOOL: kept ([member check]); the fixes
@@ -341,8 +349,9 @@ static func check_definition() -> Dictionary:
 ## What a whole save of a new design says in place of its close looks, the
 ## first time only: the three pictures and the judge's question, framed as
 ## the judge is asked it, for the session to answer with TOOL; or "" (and
-## the save says what it did).
-func after_save() -> Variant:
+## the save says what it did). [param by] is the session that saved, whose
+## calls wait for the answer.
+func after_save(by: String = "") -> Variant:
 	# Of a design only: parts placed for a person (Assistant.is_design) are not
 	# looked at as a subject is.
 	if asked or not fresh or assistant == null or assistant._busy \
@@ -355,7 +364,7 @@ func after_save() -> Variant:
 		last = {"error": "no pictures"}
 		print("fresh eyes: no pictures, nothing said")
 		return ""
-	last = {"refused": 0}
+	last = {"refused": 0, "by": by}
 	print("fresh eyes: the session's own look asked, with %d pictures" % views.size())
 	# Saved, as next_review would have marked it.
 	assistant._outside_unsaved = false
@@ -446,19 +455,16 @@ func waiting() -> bool:
 
 ## What a call is told while the session's own look waits for its answer:
 ## "" when it goes ahead. The answer goes ahead, and so does a save, so
-## what stands is never lost; anything else is refused, up to MOST_REFUSED
-## times.
-func not_yet(tool: String) -> String:
-	if not waiting() or tool in [TOOL, "save_model"]:
-		return ""
-	if int(last["refused"]) >= MOST_REFUSED:
-		last["unanswered"] = true
-		print("fresh eyes: the session's own look never answered; %s goes ahead" % tool)
+## what stands is never lost, and another session's calls; [param by]'s every
+## other call is refused until it answers.
+func not_yet(tool: String, by: String = "") -> String:
+	if not waiting() or tool in [TOOL, "save_model"] or not _asked_of(last, by):
 		return ""
 	last["refused"] = int(last["refused"]) + 1
 	print("fresh eyes: %s refused, the session's own look unanswered" % tool)
-	return ("Not yet: first answer the fresh look the save asked for. Call %s with "
-		% TOOL + "reads_as, generic and the three changes, from the save's three pictures "
+	return ("Not yet: first answer the fresh look the save asked for; every call but a save "
+		+ "waits for it. Call %s with " % TOOL
+		+ "reads_as, generic and the three changes, from the save's three pictures "
 		+ "alone, as the judge would; then make the changes.")
 
 
@@ -577,7 +583,7 @@ func reviewed(by: Variant = null) -> Variant:
 	var more: Variant = await assistant.next_review(actor)
 	if not final_due(closing):
 		return more
-	var look: Variant = await final_look()
+	var look: Variant = await final_look(actor)
 	if look is String and (look as String).is_empty():
 		return more
 	if more is Array:
@@ -604,15 +610,15 @@ func final_due(closing: bool) -> bool:
 ## The final look, as the first: the session is handed the pictures and the
 ## question to answer with FINAL_TOOL before anything else goes ahead
 ## (final_not_yet). "" when no picture could be taken: the save says what
-## it would have.
-func final_look() -> Variant:
+## it would have. [param by] is the session that saved, whose calls wait.
+func final_look(by: String = "") -> Variant:
 	final = {"asked": true}
 	var views: Array = await _pictures()
 	if views.is_empty():
 		final = {"error": "no pictures"}
 		print("fresh eyes: final look, no pictures, nothing said")
 		return ""
-	final = {"refused": 0}
+	final = {"refused": 0, "by": by}
 	print("fresh eyes: final look, the session's own, asked after the creative pass "
 		+ "(it came to: %s), with %d pictures" % [assistant._creative_record, views.size()])
 	return [{"type": "text", "text": FINAL_OPENING}] \
@@ -705,18 +711,15 @@ func final_waiting() -> bool:
 
 ## What a call is told while the session's own final look waits, as
 ## not_yet is for the first: "" when it goes ahead. The answer and a save
-## go ahead; anything else is refused, up to MOST_REFUSED times.
-func final_not_yet(tool: String) -> String:
-	if not final_waiting() or tool in [FINAL_TOOL, "save_model"]:
-		return ""
-	if int(final["refused"]) >= MOST_REFUSED:
-		final["unanswered"] = true
-		print("fresh eyes: the session's own final look never answered; %s goes ahead" % tool)
+## go ahead, and another session's calls; [param by]'s every other call is
+## refused until it answers.
+func final_not_yet(tool: String, by: String = "") -> String:
+	if not final_waiting() or tool in [FINAL_TOOL, "save_model"] or not _asked_of(final, by):
 		return ""
 	final["refused"] = int(final["refused"]) + 1
 	print("fresh eyes: %s refused, the session's own final look unanswered" % tool)
-	return ("Not yet: first answer the final fresh look the save asked for. Call %s with "
-		% FINAL_TOOL + "landed, reads_as, generic, done and change, from the save's three "
+	return ("Not yet: first answer the final fresh look the save asked for; every call but a "
+		+ "save waits for it. Call %s with " % FINAL_TOOL + "landed, reads_as, generic, done and change, from the save's three "
 		+ "pictures alone, as the judge would; then make the change.")
 
 
