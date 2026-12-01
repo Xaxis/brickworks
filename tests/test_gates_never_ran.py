@@ -327,8 +327,10 @@ def test_a_check_that_counted_a_fail_line_never_passes_whatever_its_exit():
     later train skipped the check by. None of 5,423 real exit=0 lines had fails above 0 (11-30)."""
     import tempfile
     lib = (ROOT / "tools/release/preview_lib.sh").read_text()
-    start = lib.index("\npassed() {") + 1
-    fn = lib[start:lib.index("\n}\n", start) + 3]
+    fn = ""
+    for name in ("passed", "line_passed"):  # passed() reads each line with line_passed (failopen3)
+        start = lib.index(f"\n{name}() {{") + 1
+        fn += lib[start:lib.index("\n}\n", start) + 3]
     with tempfile.TemporaryDirectory() as t:
         out = Path(t) / "pv.out"
         def judge(text: str) -> int:

@@ -257,7 +257,8 @@ summarize() {
   local state=$1 n line failed=() unrun=() ok
   for n in "${checks[@]}"; do
     line=$(grep -h -m1 "^$n exit=" "$S/${TAG}_alone_$n.out" 2>/dev/null || grep -h -m1 "^$n exit=" "$S/${TAG}_pv.out" 2>/dev/null)
-    case "$line" in *" exit=0 fails=0 "*) ;; "") unrun+=("$n") ;; *" exit=125 "*) unrun+=("$n") ;; *) failed+=("$n") ;; esac
+    if line_passed "$line"; then :
+    else case "$line" in "") unrun+=("$n") ;; *" exit=125 "*) unrun+=("$n") ;; *) failed+=("$n") ;; esac; fi
   done
   ok=$(probes_passed | wc -l)
   {
@@ -288,6 +289,13 @@ if [ "$MODE" = run ]; then
   read -r -a oldest_first <<< "$(python3 "$LEAN" oldest probes "${probes[@]}" 2>/dev/null)"
   [ ${#oldest_first[@]} -eq ${#probes[@]} ] && probes=("${oldest_first[@]}")
 fi
+# An earlier same-day run's answers go before this one's recorder or any probe
+# begins: a probe's is written only at its end, so a rerun killed on its way
+# kept the first run's "0 0", and the summary and the proofs (record_now, its
+# first one at once) read it as this run's pass (forev, still open in forev2's
+# report, 12-01). The battery's files alike, until preview_checks.sh empties
+# its own.
+rm -f "$S/${TAG}"_probe_*.exit "$S/${TAG}_pv.out" "$S/${TAG}"_alone_*.out
 # Every minute, when something new has ended, the proof so far.
 (
   seen=""
@@ -326,13 +334,17 @@ say "the battery: $(forecast "$BOUNDS" "$SOLO")"
 say "the checks by $(date -u -d "@$PAIRED_BY" +%H:%MZ), the timing ones by $(date -u -d "@$TIMED_BY" +%H:%MZ), the reruns by $(date -u -d "@$DEADLINE" +%H:%MZ)"
 PC_DEADLINE=$PAIRED_BY PC_SOLO_DEADLINE=$TIMED_BY BOX_HEAVY_SOLO_WAIT=$SOLO_WAIT PC_AT_ONCE=$AT_ONCE \
   run_checks "$URL" "${TAG}_pv" "${PAIRED[@]}" "${TIMED[@]}" > /dev/null 2>&1
-say "the battery ended: $(grep -c ' exit=0 ' "$S/${TAG}_pv.out") of ${#checks[@]} passed"
+# Passed as passed() reads a line: " exit=0 " alone counted "exit=0 fails=2"
+# among the passes and left it out of the reruns (forev2 G5).
+pv_passed() { line_passed "$(grep -m1 "^$1 exit=" "$S/${TAG}_pv.out" 2>/dev/null)"; }
+npass=0; for n in "${checks[@]}"; do pv_passed "$n" && npass=$((npass + 1)); done
+say "the battery ended: $npass of ${#checks[@]} passed"
 record_now
 # Each failure once more alone: the paired ones ALONE_AT_ONCE at a time, then
 # the timing ones one by one, as the battery ran them.
 again=(); again_timed=()
-for n in "${PAIRED[@]}"; do grep -q "^$n exit=0 " "$S/${TAG}_pv.out" || again+=("$n"); done
-for n in "${TIMED[@]}"; do grep -q "^$n exit=0 " "$S/${TAG}_pv.out" || again_timed+=("$n"); done
+for n in "${PAIRED[@]}"; do pv_passed "$n" || again+=("$n"); done
+for n in "${TIMED[@]}"; do pv_passed "$n" || again_timed+=("$n"); done
 (
   for n in "${again[@]}"; do
     while [ "$(jobs -rp | wc -l)" -ge "$ALONE_AT_ONCE" ]; do wait -n; done

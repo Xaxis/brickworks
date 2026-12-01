@@ -288,7 +288,9 @@ def passed_in(outs: list[Path]) -> list[str]:
     """The checks a battery's files say passed: NAME exit=0 lines with no
     FAIL counted (fails=0), a later file (a check run again alone) over an
     earlier one. A pass recorded here is proof a later train skips the check
-    by, so a line that counted FAIL lines is none, whatever its exit."""
+    by, so a line that counted FAIL lines is none, whatever its exit, nor one
+    that printed nothing of its own (said=0, forev2 G6): preview_lib.sh's
+    line_passed, which tests/test_failopen3.py holds this to."""
     state: dict[str, bool] = {}
     for out in outs:
         if not out.exists():
@@ -296,7 +298,9 @@ def passed_in(outs: list[Path]) -> list[str]:
         for line in out.read_text(errors="ignore").splitlines():
             m = re.match(r"^([a-z_0-9]+) exit=(\d+)(?: fails=(\d+))? ", line)
             if m:
-                state[m.group(1)] = m.group(2) == "0" and m.group(3) in (None, "0")
+                head = " %s " % line.split(" :: ", 1)[0]
+                state[m.group(1)] = (m.group(2) == "0" and m.group(3) in (None, "0")
+                                     and " said=0 " not in head)
     return [n for n, ok in state.items() if ok]
 
 

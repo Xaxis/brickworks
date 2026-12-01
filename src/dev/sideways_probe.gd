@@ -103,7 +103,8 @@ func _run() -> void:
 
 	print("")
 	if tipped > 0:
-		print("it turned %d parts on their side to answer the brief" % tipped)
+		# Its pass is a check's own line, as probe.sh asks of every check (forev2 G2).
+		print("  ok    it turned %d parts on their side to answer the brief" % tipped)
 	else:
 		print("FAIL every part is studs-up, for a brief that cannot be "
 			+ "answered studs-up")

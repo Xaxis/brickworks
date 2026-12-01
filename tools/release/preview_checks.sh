@@ -1126,7 +1126,17 @@ run() {
     echo "$name exit=75 fails=1 $(( $(date +%s) - t0 ))s :: FAIL the live database stayed busy (gave way to a release after LIVE_GIVE_WAY, $(( ${LIVE_GIVE_WAY:-0} / 60 )) min, or waited LIVE_WAIT, $(( ${LIVE_WAIT:-3600} / 60 )) min): $(tail -1 "$LIVE_DB.log")" >> "$S/$TAG.out"
     return
   fi
-  echo "$name exit=$code fails=$(grep -c 'FAIL' "$S/${TAG}_$name.log") $(( $(date +%s) - t0 ))s :: $(grep -vE '^\s*$' "$S/${TAG}_$name.log" | tail -1 | cut -c1-200)" >> "$S/$TAG.out"
+  # said=N: the lines the check printed of its own, heavy's, the live lock's,
+  # node's warnings and the storage mirror's aside. A flow that exited 0 having
+  # printed none was written "exit=0 fails=0" and passed: the battery had no
+  # mark that a check ran (forev2 G6, 12-01). Every one of 6,444 green lines
+  # whose log is kept said some (5 more had logs a later run wrote over).
+  # said=0 with exit 0 is no pass (preview_lib.sh's line_passed).
+  local said last
+  said=$(grep -cvE '^[[:space:]]*$|^heavy: |^gpu: |^live_db: |^\(node:[0-9]+\) |^[[:space:]]*\(storage mirror:' "$S/${TAG}_$name.log")
+  last=$(grep -vE '^\s*$' "$S/${TAG}_$name.log" | tail -1 | cut -c1-200)
+  [ "$code" = 0 ] && [ "$said" = 0 ] && last="proved nothing: it exited 0 having printed nothing of its own${last:+ (its last line: $last)}"
+  echo "$name exit=$code fails=$(grep -c 'FAIL' "$S/${TAG}_$name.log") $(( $(date +%s) - t0 ))s said=$said :: $last" | cut -c1-400 >> "$S/$TAG.out"
 }
 : > "$S/$TAG.out"
 # Timing checks run alone: beside a heavy flow, idle's ghost drew 4 or 6

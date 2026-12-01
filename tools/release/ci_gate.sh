@@ -41,10 +41,12 @@ fail=0
 python3 tools/release.py version || fail=1
 # The suite as tools/check.sh runs it: pytest where it is installed, else
 # tools/minitest.py on the same files (no pip on this machine).
+# The gate names the runner it ran to suite_ran.sh, which reads that one's
+# own line: pytest -q's "2 passed in 0.01s" was read as NEVER RAN (forev2 G1).
 if python3 -c 'import pytest' 2>/dev/null; then
-  suite=(python3 -m pytest tests/ -q)
+  runner=pytest; suite=(python3 -m pytest tests/ -q)
 else
-  suite=(python3 tools/minitest.py tests/test_*.py)
+  runner=minitest; suite=(python3 tools/minitest.py tests/test_*.py)
 fi
 pyout=$("${suite[@]}" 2>&1); pystatus=$?
 verdict=$(grep -oE '[0-9]+ passed[^(]*' <<< "$pyout" | tail -1 | sed 's/ *$//')
@@ -54,7 +56,7 @@ verdict=$(grep -oE '[0-9]+ passed[^(]*' <<< "$pyout" | tail -1 | sed 's/ *$//')
 # every part ran, so ship.sh never ships past that failure as a judged one
 # (forev F1, 11-30).
 cut=""
-if ! ran=$("$(dirname "$0")/suite_ran.sh" /dev/stdin "$(ls tests/test_*.py | wc -l)" <<< "$pyout"); then
+if ! ran=$("$(dirname "$0")/suite_ran.sh" /dev/stdin "$(ls tests/test_*.py | wc -l)" "$runner" <<< "$pyout"); then
   cut=1
   echo "ci gate: python $ran (exit $pystatus)"
   awk -f tools/failures.awk <<< "$pyout"
@@ -68,9 +70,16 @@ else
   fail=1
 fi
 # -S warning: style opinions on a deploy script are noise, a quoting bug in
-# one is a broken release. A machine without shellcheck says so and goes on.
-if command -v shellcheck >/dev/null; then
-  if shellcheck -S warning tools/*.sh tools/release/*.sh; then
+# one is a broken release. A machine without shellcheck says so and goes on,
+# and the gate's last line names only the parts that ran: it said "every part
+# ran (version, python, shellcheck, viewer)" with no shellcheck on PATH
+# (forev2 G4, 12-01). ~/.local/bin, where it is put, is looked in too: a
+# systemd unit's or cron's PATH leaves it out.
+ran="version, python"
+lint=$(command -v shellcheck || { [ -x "$HOME/.local/bin/shellcheck" ] && echo "$HOME/.local/bin/shellcheck"; })
+if [ -n "$lint" ]; then
+  ran="$ran, shellcheck"
+  if "$lint" -S warning tools/*.sh tools/release/*.sh; then
     echo "ci gate: shellcheck ok, $(ls tools/*.sh tools/release/*.sh | wc -l) scripts"
   else
     echo "ci gate: shellcheck FAILED"; fail=1
@@ -98,5 +107,5 @@ echo "ci gate: $SECONDS s in its slot"
 if [ -n "$cut" ]; then
   echo "ci gate: NEVER RAN to its end: the Python suite was cut before its verdict (above)"; exit 2
 fi
-echo "ci gate: every part ran (version, python, shellcheck, viewer)$([ "$fail" = 0 ] && echo ", all ok" || echo ", not all ok: above")"
+echo "ci gate: every part ran ($ran, viewer)$([ "$fail" = 0 ] && echo ", all ok" || echo ", not all ok: above")"
 exit $fail

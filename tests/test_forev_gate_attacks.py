@@ -167,12 +167,21 @@ def test_f3_a_measure_in_out_txt_is_not_failed_for_saying_no_verdict():
     """tools/suite/out.txt lists the probes with "no pass or fail" (open_time, gallery, daylight,
     roundtrip, the simplereview2 pictures...). The verify skill runs open_time as `tools/probe.sh
     open_time_probe`; its good run prints times and no ok line, and now exits 4, "proved nothing:
-    failed", which a pair's exits (timing_ab.sh) read as a failure."""
+    failed", which a pair's exits (timing_ab.sh) read as a failure.
+    failopen3: the waiver is probe.sh's own list of measures, not every name out.txt lists (forev2
+    G2): open_time is on it and passes; a probe out.txt lists that is not on it is asked for a mark."""
+    said = ("opening 10030-1 (3412 parts) in the window\\n"
+            "  first picture 812 ms, the open ended 2400 ms, fully open 3100 ms\\n")
     with tempfile.TemporaryDirectory() as t:
-        r, env = _probe_yard(Path(t), out_txt="thing   # a measure: no pass or fail\n")
-        out = _probe(r, env, "opening 10030-1 (3412 parts) in the window\\n"
-                             "  first picture 812 ms, the open ended 2400 ms, fully open 3100 ms\\n")
+        r, env = _probe_yard(Path(t), out_txt="open_time   # a measure: no pass or fail\n")
+        _write(r, "src/dev/open_time_probe.gd",
+               "## godot --headless --path . --script src/dev/open_time_probe.gd\nextends SceneTree\n")
+        out = _run(["bash", str(r / "tools/probe.sh"), "open_time"], env, r, FAKE_GODOT_OUT=said)
         assert out.returncode == 0, out.stdout
+    with tempfile.TemporaryDirectory() as t:
+        r, env = _probe_yard(Path(t), out_txt="thing   # needs the relay's keys\n")
+        out = _probe(r, env, said)
+        assert out.returncode == 4, out.stdout
 
 
 # --- F4: parse_gate.sh ------------------------------------------------------------

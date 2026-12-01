@@ -19,7 +19,7 @@
 # the script failed to load (Godot exits 0 for that) or two scripts are one
 # class_name, 2 when it was not run (heavy or gpu gave it no slot: "NEVER
 # RAN"), 3 when the probe skipped itself, and 4 when it exited 0 with no
-# check's result printed (a measure tools/suite/out.txt lists excepted).
+# check's result printed (one of the measures named below excepted).
 #
 # Runs at once in one checkout are safe: a probe never writes .godot. Its
 # class list is brought up to date first when it is behind the scripts
@@ -222,14 +222,23 @@ fi
 # "NAME: PASS" or "0 of 0 checks pass" alike (forev F2, 11-30). Every green
 # release and nightly run to 11-30 (16,016) has a mark but rel-m228's
 # `command`; store's is "round trip is lossless", said only at its end.
-# The measures tools/suite/out.txt lists (no pass or fail) are not asked
-# for one (forev F3): their run's end is their result.
+# Only the measures named here, whose good run prints no verdict line by
+# design (a person or another tool judges what they print, picture or
+# write), are not asked for one (forev F3): their run's end is their
+# result. They were every name tools/suite/out.txt lists, but out.txt says
+# why a probe is out of the suite (money, the relay's keys, its length), not
+# that it gives no verdict: 49 of its 62 are checks, and connector_probe
+# that quit 0 having checked nothing passed as "a measure" (forev2 G2,
+# 12-01). A measure that grows an ok line leaves this list; tests/
+# test_failopen3.py holds each name to a probe that is there.
+measures=" bakeoff harvest roundtrip daylight technique_sheet gallery anim_walk hairreview_carry
+  simplereview_off simplereview2_full simplereview2_header fastreview_reopen open_time "
 check='^[[:space:]]*(([A-Za-z0-9_ ]*[: ][[:space:]]*)?(ok|PASS)|pass|RESULT)[[:space:]:]+[^[:space:]]'
 summary='(ok|PASS|pass|RESULT)[[:space:]:]+\(?[0-9]+ fail'
-measure=$(sed 's/#.*//' tools/suite/out.txt 2>/dev/null \
-  | awk -v n="${name%_probe}" '{ s = $1; sub(/_probe$/, "", s) } NF && s == n { print s; exit }')
+measure=""
+case "$measures" in *[[:space:]]"${name%_probe}"[[:space:]]*) measure=1 ;; esac
 if [ "$code" = 0 ] && [ -n "$measure" ]; then
-  echo "probe.sh: $name is a measure tools/suite/out.txt lists (no pass or fail): its exit is its run's end"
+  echo "probe.sh: $name is a measure (no verdict line by design, probe.sh's measures): its exit is its run's end"
 elif [ "$code" = 0 ] && ! { grep -E "$check" "$out" | grep -qvE "$summary"; } \
     && ! grep -qE '[1-9][0-9]* of [0-9]+ checks? pass|[1-9][0-9]* cases|lossless' "$out"; then
   echo "probe.sh: $name exited 0 with no check's result (no ok or PASS line with its check's words, no count of one or more), so it proved nothing: failed"

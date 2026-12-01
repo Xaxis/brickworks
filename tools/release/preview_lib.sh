@@ -14,12 +14,45 @@ case "$WHO" in SHIP|UNIT) ;; *) echo "preview_lib.sh is sourced with one argumen
 # no results, and "no failed line" read as a pass: m31 went on to deploy
 # production with no check run (2026-10-15).
 passed() {
-  local out=$1 want=$2
+  local out=$1 want=$2 line n=0
   [ -s "$out" ] || return 1
-  # A FAIL line counted is a failure, whatever the exit: none of 5,423
-  # exit=0 lines in release-out had one (11-30), so it holds no green run.
-  grep -qE 'exit=[^0]| fails=[^0]' "$out" && return 1
-  [ "$want" -eq 0 ] || [ "$(grep -c ' exit=0 ' "$out")" -eq "$want" ]
+  while IFS= read -r line; do
+    case "$line" in [a-z0-9_]*" exit="*) ;; *) continue ;; esac
+    line_passed "$line" || return 1
+    n=$((n + 1))
+  done < "$out"
+  [ "$want" -eq 0 ] || [ "$n" -eq "$want" ]
+}
+
+# line_passed LINE: a battery's line (preview_checks.sh's "NAME exit=E
+# fails=F Ts said=S :: ITS LAST LINE") says its check passed: it exited 0,
+# counted no FAIL line, and printed a line of its own. A FAIL counted is a
+# failure whatever the exit: none of 5,423 exit=0 lines in release-out had one
+# (11-30). said=0 is a check that exited 0 having printed nothing of its own,
+# which proved nothing (forev2 G6). A line written before said= was has none,
+# and is read as it was. Every reader of a battery's lines asks here, or in
+# train.sh's copy (a train runs a frozen copy of itself), which
+# tests/test_failopen3.py holds to the same answers: a reader of " exit=0 "
+# alone took "exit=0 fails=2" for a pass, and the reship skipped that check
+# (forev2 G5, 12-01).
+line_passed() {
+  local head=" ${1%% :: *} "
+  case "$head" in *" exit=0 "*) ;; *) return 1 ;; esac
+  case "$head" in *" fails="[!0]*|*" fails=0"[0-9]*|*" said=0 "*) return 1 ;; esac
+  return 0
+}
+
+# line_ran LINE: whether the check of a battery's line ran to a verdict there,
+# passed or failed: not when it wrote no line, was never begun (75: the live
+# lock stayed busy, 125: not begun in its time, 127: no such check), or exited
+# 0 having printed nothing of its own (said=0). Read where a failure must be
+# one that ran: on brickworks.diy, "fails there too" lets a release ship past.
+line_ran() {
+  local head=" ${1%% :: *} "
+  [ -n "$1" ] || return 1
+  case "$head" in *" exit=75 "*|*" exit=125 "*|*" exit=127 "*) return 1 ;; esac
+  case "$head" in *" exit=0 "*" said=0 "*) return 1 ;; esac
+  return 0
 }
 
 # The browser flows added since BASE that no check runs, by name. A new flow

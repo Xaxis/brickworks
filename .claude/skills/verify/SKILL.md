@@ -120,12 +120,16 @@ import cannot fix it. A probe run by hand gets no such check: run
 `tools/fresh_import.sh` first. `probe.sh` passes a probe only on a printed
 check result (an `ok` or `PASS` line with its check's words, or a count of
 one or more: `N of M checks pass`), and exits 4 when it ended 0 with none; a
-summary alone (`all checks passed`, `0 failed`) is none. A measure
-`tools/suite/out.txt` lists (open_time) is not asked for one. It says `NEVER
-RAN` with exit 2 when heavy or gpu gave it no slot, names a timeout or a
-signal, exits 3 when the probe skipped itself, and 1 when two scripts are one
-class_name. The merge and release gates read these the same way (failopen,
-forev, 2026-11-30: tools/release/README.md).
+summary alone (`all checks passed`, `0 failed`) is none. Only a measure
+named in probe.sh's own `measures` list (open_time, gallery, daylight...:
+numbers or pictures, no verdict by design) is not asked for one; a check
+`tools/suite/out.txt` keeps out of the suite (money, the relay's keys) is
+asked like any other. It says `NEVER RAN` with exit 2 when heavy or gpu gave
+it no slot, names a timeout or a signal, exits 3 when the probe skipped
+itself, and 1 when two scripts are one class_name. The merge and release
+gates read these the same way, and a browser check's battery line that
+exited 0 having said nothing (`said=0`) has not passed (failopen, forev,
+2026-11-30; forev2, failopen3, 12-01: tools/release/README.md).
 
 Needs: a display (Xvfb, as above) for anything that draws —
 previews, the renders the assistant is shown, and what a dragged box catches all

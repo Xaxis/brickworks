@@ -352,24 +352,39 @@ What each one guards against, all learned the hard way on 2026-10-13:
   not run to its end (no slot, its import unfinished, Godot killed or
   crashed). Read stdout alone, a check heavy gave no slot said nothing,
   and nothing read as "N GDScript files parse" (failopen, 2026-11-30).
+  A deleted script counts as changed (`git diff --no-renames`), and every
+  script that names a deleted file's `class_name` is parsed: a merge that
+  only took a class out once passed as "no GDScript changed", with its
+  callers left naming it (forev2 G3, 12-01).
 - Every gate passes on a mark that its check ran to its end, never on no
   failure seen, and says `NEVER RAN` apart from `failed` (failopen,
   2026-11-30: heavy gave merge_ready's suite no slot in 10800 s, its log
   had no FAIL line, and four merges went to origin untested). The Python
-  suite passes on minitest's whole-run line, `N passed ... over M files`
-  (`suite_ran.sh LOG [FILES]`; a file's own line is no proof, as a run
-  killed after some files has them). The tool list passes on its probe's
+  suite passes on its runner's own whole-run line (`suite_ran.sh LOG
+  [FILES] [RUNNER]`, the gate naming the runner it ran): minitest's `N
+  passed ... over M files`, a file's own line no proof, as a run killed
+  after some files has them; pytest's summary as its last line, with `-q`
+  (`2 passed in 0.01s`) or without (`=== 2 passed in 0.01s ===`). Only the
+  `===` form was known, which would have failed every green gate on a box
+  with pytest (forev2 G1, 12-01). The tool list passes on its probe's
   verdict (`tool_list.sh`, exit 2 without one). `probe.sh` exits 2 with
   `NEVER RAN` when heavy or gpu gave it no slot, names a timeout or a
   signal, and exits 4 when a probe ended 0 with no check's result printed:
   an `ok` or `PASS` line with its check's words, or a count of one or more
   (`N of M checks pass`, `N cases`), what 16,016 green release and nightly
   runs printed. A summary that counts nothing (`all checks passed`, `0
-  failed`, `NAME: PASS`) is no mark alone (forev, 11-30). The measures
-  `tools/suite/out.txt` lists (no pass or fail) are not asked for one.
-  `ci_gate.sh`'s last line, `ci gate: every part ran`, is what ship.sh needs
-  before it ships past judged failures; a suite cut before its verdict line
-  makes the gate end `NEVER RAN to its end` (exit 2) without it. A train's
+  failed`, `NAME: PASS`) is no mark alone (forev, 11-30). Only the measures
+  `probe.sh` names in its own list (open_time, gallery, daylight..., which
+  print numbers or pictures and no verdict by design) are not asked for
+  one. Being in `tools/suite/out.txt` is no leave: 49 of its 62 probes are
+  checks kept out of the suite for their time or keys, and a check there
+  that ran nothing passed (forev2 G2, 12-01). A new measure goes on
+  probe.sh's list, which `tests/test_failopen3.py` holds to real probes.
+  `ci_gate.sh`'s last line, `ci gate: every part ran (...)`, names the parts
+  that ran (shellcheck only when it did, found on PATH or in
+  `~/.local/bin`), and is what ship.sh needs before it ships past judged
+  failures; a suite cut before its verdict line makes the gate end `NEVER
+  RAN to its end` (exit 2) without it. A train's
   probe answer is removed before the probe runs, so a run killed before it
   answered is never the last one's. Two scripts of one `class_name` is a
   fault in the code: `fresh_import.sh` exits 3, the parse gate 3, probe.sh 1.
@@ -403,6 +418,17 @@ What each one guards against, all learned the hard way on 2026-10-13:
   battery that wrote no results holds the release. It used to look only for
   a failed line, so when the checks could not even start (a relative
   worktree path) m31 went on to deploy production unchecked (2026-10-15).
+  A battery's line is `NAME exit=E fails=F Ts said=N :: ITS LAST LINE`:
+  `said` counts the check's own lines (not heavy's, gpu's, live_db's or
+  node's), and a check that exited 0 having said nothing reads `said=0 ::
+  proved nothing` and has not passed; heavy's slot line had been its last
+  line, so its words were never empty (forev2 G6, 12-01). Every reader asks
+  one rule, `line_passed` (exit 0, no FAIL counted, not said=0) and
+  `line_ran` (preview_lib.sh, a copy in train.sh, lean.py's `passed_in`,
+  nightly's `pv_passed`): a reader of ` exit=0 ` alone took `exit=0
+  fails=2` for a pass and a reship left that check out (forev2 G5).
+  nightly removes the day's probe `.exit`, battery and alone files before
+  it runs, so a run that never began is not read as the morning's.
 - `RELEASE_OUT=<folder> ship_after.sh <prev-tag> <worktree> <tag> <check…>`
   queues a release behind the one before it: it waits for that release's
   result (`<prev>.done`), ships only if it shipped, and writes its own. `-` for none before. A

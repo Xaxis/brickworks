@@ -236,7 +236,7 @@ TIMING=" frames play progress placing grab "
 still=""; again=""
 for name in "$@"; do
   line=$(grep -m1 "^$name exit=" $S/${TAG}_pv.out)
-  case "$line" in *" exit=0 fails=0 "*) continue ;; esac
+  line_passed "$line" && continue
   if [ -z "$line" ]; then
     echo "SHIP: $name did not run; once, alone"
   else
@@ -338,11 +338,15 @@ if [ -n "$still" ] && [ -n "${SHIP_STALE:-}" ]; then
     else
       echo "done" > $S/${TAG}_stale.out
     fi
+    # Failing there: a line that ran to a verdict (line_ran) and did not pass
+    # (line_passed), read as every reader of a battery's lines reads it: an
+    # "exit=0 fails=2" there failed there (forev2 G5), and one that printed
+    # nothing of its own proved nothing either way.
     for name in $other; do
-      case "$(grep -m1 "^$name exit=" $S/${TAG}_stale.out)" in
-        ""|*" exit=0 "*|*" exit=75 "*|*" exit=125 "*|*" exit=127 "*) ;;
-        *) grep -qx "$name" $S/${TAG}_stale.changed || echo "$name" ;;
-      esac
+      line=$(grep -m1 "^$name exit=" $S/${TAG}_stale.out)
+      if line_ran "$line" && ! line_passed "$line"; then
+        grep -qx "$name" $S/${TAG}_stale.changed || echo "$name"
+      fi
     done > $S/${TAG}_stale.failing
     for name in $other; do
       why=$(awk -F'\t' -v n="$name" '$1 == n {print $2; exit}' "${SHIP_ACCEPT:-/dev/null}" 2>/dev/null)

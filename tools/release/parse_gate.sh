@@ -6,8 +6,22 @@
 HERE=$(cd "$(dirname "$0")" && pwd)
 cd "$1" || exit 1
 BASE=${2:-HEAD^1}
-FILES=$(git diff --name-only "$BASE" HEAD -- '*.gd' | while read -r f; do [ -f "$f" ] && echo "$f"; done)
-[ -z "$FILES" ] && { echo "parse gate: no GDScript changed"; exit 0; }
+# Deleted scripts count as changed: a merge that only took one out said "no
+# GDScript changed" and passed before callcheck ran, and a caller of the
+# deleted class elsewhere was never read (forev2 G3, 12-01). A rename is a
+# deletion and an addition here (--no-renames), so the old name's callers are
+# found the same way. Each deleted script's class_name, read from BASE, puts
+# every script that still names it among those parsed: one that only names
+# the class (Foo.new(), a type) calls no method callcheck could miss.
+CHANGED=$(git diff --no-renames --name-only "$BASE" HEAD -- '*.gd')
+[ -z "$CHANGED" ] && { echo "parse gate: no GDScript changed"; exit 0; }
+FILES=$(while read -r f; do [ -f "$f" ] && echo "$f"; done <<< "$CHANGED")
+GONE=$(while read -r f; do [ -f "$f" ] || echo "$f"; done <<< "$CHANGED")
+for f in $GONE; do
+  class=$(git show "$BASE:$f" 2>/dev/null | sed -nE 's/^class_name[[:space:]]+([A-Za-z_][A-Za-z0-9_]*).*/\1/p' | head -1)
+  [ -n "$class" ] || continue
+  FILES=$(printf '%s\n%s\n' "$FILES" "$(git grep -lw "$class" -- '*.gd' 2>/dev/null)" | awk 'NF && !seen[$0]++')
+done
 # A call to a method that is not there parses: Godot's check passed
 # `builder._lift_on_top()` on a typed member and `_builder.call("_lift_on_top")`
 # after handkeep2 took the method out, and six probes went red on the train
@@ -16,6 +30,10 @@ FILES=$(git diff --name-only "$BASE" HEAD -- '*.gd' | while read -r f; do [ -f "
 # checker, which a tree from before it lacks.
 if [ -f tools/callcheck.py ] && ! CALLS=$(python3 tools/callcheck.py --root "$PWD" 2>&1); then
   echo "CALL ERRORS:"; echo "$CALLS" | tail -40; exit 3
+fi
+if [ -z "$FILES" ]; then
+  echo "parse gate: $(echo $GONE | wc -w) GDScript files deleted, none left to parse, and every call names a method that is there"
+  exit 0
 fi
 # Without an import Godot knows none of the project's class names, and every
 # script that uses one "fails" (a fresh worktree, 2026-10-14). A list kept

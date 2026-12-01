@@ -5,6 +5,10 @@
 # on the code as it is goes here only with its finding and the day it was
 # found, as a unit to fix and bring back, under the last heading. A new one
 # goes on a line of its own (merged a probe at a time, as headless.txt).
+# Being here is no leave to pass without a verdict: run by hand, a check here
+# passes only on a line of its own check, as every probe does; only the
+# measures tools/probe.sh names (no verdict line by design) pass on their
+# run's end (forev2 G2).
 # The relay's own (account, connector, tabs, tabpair, together,
 # desktop_cloud, mybricks, mysets, localbricks, keptbuilt, partplaces, ppreview, ppreview2) run by hand with tools/relay_probe.sh NAME.
 bakeoff           # spends money: real designs on the API key, dollars a run

@@ -144,23 +144,26 @@ fi
 # The release gate's shellcheck, here, where a unit's script is merged:
 # ENGINE_CHECKS (webflows) passed every merge gate and held rel-m334 at
 # ci_gate (2026-11-24).
-if command -v shellcheck >/dev/null && ! git diff --quiet "$BASE" HEAD -- 'tools/*.sh' 'tools/release/*.sh' 2>/dev/null; then
-  if ! shellcheck -S warning tools/*.sh tools/release/*.sh >/dev/null 2>&1; then
-    shellcheck -S warning tools/*.sh tools/release/*.sh 2>&1 | head -20; echo "merge_unit: shellcheck, as ci_gate.sh runs it"; exit 5
+# Found where ci_gate.sh finds it: ~/.local/bin is not on a systemd unit's PATH.
+lint=$(command -v shellcheck || { [ -x "$HOME/.local/bin/shellcheck" ] && echo "$HOME/.local/bin/shellcheck"; })
+if [ -n "$lint" ] && ! git diff --quiet "$BASE" HEAD -- 'tools/*.sh' 'tools/release/*.sh' 2>/dev/null; then
+  if ! "$lint" -S warning tools/*.sh tools/release/*.sh >/dev/null 2>&1; then
+    "$lint" -S warning tools/*.sh tools/release/*.sh 2>&1 | head -20; echo "merge_unit: shellcheck, as ci_gate.sh runs it"; exit 5
   fi
 fi
 # The release gate's Python suite, here: a unit's words went red only at a
 # train's ci gate twice in a day (test_made_with after pubbind, then
 # test_trademarks after photoreal27's docs line held rel-m346, 2026-11-26).
 if python3 -c 'import pytest' 2>/dev/null; then
-  suite=(python3 -m pytest tests/ -q)
+  runner=pytest; suite=(python3 -m pytest tests/ -q)
 else
-  suite=(python3 tools/minitest.py tests/test_*.py)
+  runner=minitest; suite=(python3 tools/minitest.py tests/test_*.py)
 fi
 pyout=$(~/.claude/claude-core/bin/heavy timeout 1800 "${suite[@]}" 2>&1 </dev/null); pystatus=$?
 # Ran to its end, or said it never did: heavy's "no slot" (exit 2, its own
-# words) is not a failing test, and an exit 0 with no verdict is no pass.
-if ! ran=$("$HERE/suite_ran.sh" /dev/stdin <<< "$pyout"); then
+# words) is not a failing test, and an exit 0 with no verdict is no pass. The
+# runner it ran is named, so its own line is read (forev2 G1), over every file.
+if ! ran=$("$HERE/suite_ran.sh" /dev/stdin "$(ls tests/test_*.py | wc -l)" "$runner" <<< "$pyout"); then
   echo "merge_unit: $ran"; exit 8
 fi
 if [ "$pystatus" != 0 ]; then
