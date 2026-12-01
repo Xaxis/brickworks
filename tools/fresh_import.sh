@@ -96,7 +96,11 @@ behind() {
 hold() {
   flock -n "$1" 9 && return
   echo "fresh_import: another run is importing $(pwd); waiting for it"
-  flock -w 1200 "$1" 9 || { echo "fresh_import: still importing after 20 minutes; gave up" >&2; exit 1; }
+  # The import it waits on is queued in heavy, and heavy can hold it for hours on a busy box (toolfric 12-01: six
+  # probes on one snapshot each gave up after 20 minutes while the first one's import was still queued). Wait as
+  # long as heavy waits.
+  local wait=${BOX_HEAVY_WAIT:-21600}
+  flock -w "$wait" "$1" 9 || { echo "fresh_import: still importing after $((wait / 60)) minutes; gave up" >&2; exit 1; }
 }
 
 said=$(behind)
