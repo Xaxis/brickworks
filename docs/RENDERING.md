@@ -5247,6 +5247,123 @@ against pre261 is in `brick_world.gd`, `path_tracer.gd` and `path_tracer.glsl`):
   own spread between halves of its draws is 0.2 to 0.3. Two draws cannot read a change smaller
   than that, whether it shows as a win or a loss.
 
+## 5bd. Best's samples where its grain is, at the same count (photoreal54, NO-GO)
+
+**Not merged: two bars fail.** Leather 6660 falls below round 53's A/A, and Best takes 1.33x as long
+on the card for the same number of samples. The code is kept on branch `photoreal54-a1` (`6f35276b6`).
+Results and scripts are in `bench/results/photoreal54-2026-12-01/`.
+
+**Where the samples went.** On a table at 1024 px, every tile got its 128. Then 900 to 1,270 of the
+4,096 tiles got more than 256, up to 1,024 (four times the count), and the median tile kept 128. Those
+tiles are the darks: the shadow under the model, its dark parts and the shaded side of the stage.
+Their grain measured 160 to 280 levels squared at the share, against a median of 2.5 to 16.
+
+**How it was judged.** Each shot was drawn at the 8 draws 41-48 in both arms, from locked snapshots
+holding each tree's own import: round 53's (`7f124e04`) and the arm's. Two pools ran photoreal16's
+fixed solo judge at seeds 5401-5402, 3 trials a round, 4 rounds:
+
+- Pool 1: the arm and round 53 at 41-44, and round 53 at 45-48 as the A/A.
+- Pool 2: the halves swapped.
+
+The bar is round 53's spread: every split of its 8 draws into two halves of four.
+
+| shot | arm - round 53, pool by pool | mean | draws under | 95% over draws | round 53's spread |
+| --- | --- | --- | --- | --- | --- |
+| leather, set 6532 | +0.072, +0.093 | +0.083 | 3 of 8 | -0.061..+0.236 | ±0.319 |
+| leather, set 6660 | -0.264, -0.180 | **-0.222** | 7 of 8 | -0.328..-0.115 | ±0.165 |
+| wood, set 6660 | -0.101, +0.015 | -0.043 | 3 of 8 | -0.127..+0.025 | ±0.156 |
+| paper, set 6532 | +0.161, +0.077 | +0.119 | 2 of 8 | +0.022..+0.250 | ±0.222 |
+| terrazzo, set 6660 | -0.045, +0.320 | +0.137 | 2 of 8 | -0.018..+0.280 | ±0.203 |
+
+- **Leather 6660, round 53's clear win, is lost.** The judge calls the arm a render on 65 of 96
+  verdicts, against 27 for round 53. It names the shadow 43 times (against 20), and smear or
+  denoising 18 times (against 5). Its reasons:
+  - the white bricks' specks look evenly spread, "like path-tracing sampling noise" or a procedural
+    grime texture;
+  - the floor "looks like denoised path-tracing noise".
+- **Paper 6532 likely gains.** It is above zero paired by draw, but inside the spread. Terrazzo gains
+  inside the spread too.
+- **The grain a person sees does not move.** The fine grain (luma minus its 1.5 px blur) was measured
+  in each picture's darkest and lightest quarter, as the median over the 8 draws, in 8-bit levels:
+
+  | shot | darkest quarter, round 53 → arm | lightest quarter, round 53 → arm |
+  | --- | --- | --- |
+  | leather 6532 | 2.22 → 2.21 | 5.12 → 5.09 |
+  | leather 6660 | 4.52 → 4.50 | 7.13 → 7.13 |
+  | wood 6660 | 5.12 → 5.10 | 6.15 → 6.14 |
+  | paper 6532 | 7.26 → 7.18 | 0.75 → 0.75 |
+  | terrazzo 6660 | 5.50 → 5.48 | 5.99 → 5.97 |
+
+  The clean, kept as round 45/53's, reads each pixel's noise from its own count. So a tile given four
+  times the samples is cleaned half as wide, and comes out with the same grain. What moves is the clean's
+  width: it is narrower in the darks and wider in the tiles left at 128. On leather 6660 the judge
+  reads the second as sampling noise and smear. The sheet sent before the judge is
+  `sheets/darks_leather_d41.jpg`.
+
+**Bytes and time.**
+
+- **Bytes.** The 8 pictures the change must leave alone are round 53's to the byte: the window look
+  at 256 samples, and the product look at 32 (under the 64 it starts at), with and without a desk,
+  at seeds 1 and 2.
+- **The card.** Best's car on the desk, 8 same-moment pairs: card time 1.330x the median
+  (1.244..1.398) and own time 1.263x, against an A/A pair of 1.008x.
+- **Why it is slower.** In 3 more pairs, each tile was given another tile's count: the same counts and
+  the same samples in all, but not where the grain is. The card time was then 1.101x
+  (1.075..1.139). About a tenth is the counts being uneven within a pass. The rest is where they go: a
+  sample in the darks, among the model's parts and under it, costs the card more than one on the open
+  table or the paper.
+- **The browser.** The page's port of the resolve did not compile: GLSL ES 3.00 has no
+  `unpackUnorm4x8`, so Best in a browser could not have drawn. `6f35276b6` unpacks the bytes by hand.
+  With the fix, the ported shaders compile and draw set 6660. The pass is 1.003x round 53's over 3
+  same-moment pairs (0.999..1.011; A/A 1.024). That run is 8 samples, under the 64 the sharing starts
+  at, so it times only what the shaders added. The browser's sharing itself was never timed, and on
+  the card it costs 1.33x.
+
+**Next.**
+
+- **Spend by the card's time, not by samples.** Even with the samples where they cost the same, the
+  rule could not pass the time bar. A rule that weighs a tile's grain against its cost needs each
+  tile's time, which the tracer does not measure.
+- **A clean that keeps its width.** More samples only help the look if the clean does not narrow to
+  match them. Raising a tile's count while keeping round 53's width would lower its grain. The
+  leather 6660 loss says the tiles left at 128 must not get worse to pay for it.
+
+**What was built** (branch `photoreal54-a1`, on round 53's `5a4ef31de` merged up to pre261):
+
+- **The rule, the same on the desktop and in a browser.** Best's picture asks for its samples (256 unless
+  the person sets fewer). Every pixel is given the first half of them. Then each 16-pixel tile's grain is
+  measured as the picture shows it: the two halves of its samples are drawn through the look's own
+  exposure, curve and sRGB, and the grain is the mean square of how many 8-bit levels apart the two
+  draw, over four (the variance a pixel's mean of all of them carries). Round 47 measured the darks'
+  grain the same way.
+- **Where the rest go.** Each tile over one level of grain is given as many samples as bring it down
+  to that level (its share times its grain over the level), at most four times the picture's count. A
+  tile under it keeps its share. The level is found by halving (40 steps) so the samples in all are the
+  picture's: no more and no fewer than the same picture drew before, to within the tiles' rounding down.
+  This spends them where the grain is greatest, which on a table is the darks: the shadow under the
+  model, its dark parts and the stage's shaded side.
+- **What it is not.** It is not per model, stage, look or colour. It applies wherever Best cleans its
+  picture (the Product look) at 64 samples or more. The window's look, a picture of fewer samples, and a
+  picture with nothing measured draw every pixel the same, as before, to the byte. The clean is round
+  45/53's: each pixel's noise is read from its own count, so a tile given more is cleaned no wider for
+  it.
+- **How the sums are kept.** Each pixel's sums stay its mean times the picture's count, so the resolve,
+  the clean and the gauge divide by the picture's count as before. `samples_of` in both shaders maps
+  the picture's count to a pixel's own: the same up to the share, then its tile's own count spread over
+  the rest, so a picture half done has each tile half way to its own.
+- **Desktop.** `PathTracer.adapt` is called by `StudioRender` when it cleans. `trace` ends a block at
+  half the share (`_half` keeps a copy of the sums) and at the share. The resolve shader's measure mode
+  writes each tile's grain as a float's bytes, and `shared_out` writes the counts to the `Quota` buffer
+  both shaders read (binding 12 in the tracer, 4 in the resolve).
+- **Browser.** The page already keeps its even samples apart for its clean, so the grain is read from
+  them. The counts go in the place's table texture at `QUOTA_AT` (WebGL2 has only 16 texture units).
+  `tracer_port.py` ports `samples_of` to read them there.
+- **Proof, on the branch.** `tools/probe.sh pathtrace -- --only=shared` checks the rule on made-up
+  grain, then the car in the Product look: half its samples everywhere, the grainiest tiles and the
+  darks given the most, the picture's count in all. It also checks that the window look gives every
+  pixel the same. That probe was not run, because the round stopped at its bars. `photoreal_probe`
+  printed each draw's counts and grain in this round's 64 draws.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
