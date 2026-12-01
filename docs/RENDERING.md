@@ -5595,8 +5595,8 @@ swapped between the pools. Round 53's table pictures are round 54's.
 
 **Built, not yet judged.** The change is on branch `photoreal57` (`1db0a1a48`), from round 56's
 merged letters (`photoreal56go`, `74667432c`). Its one import of three strengths waited in heavy
-from 15:07Z past the unit's four hours, so the look, the eight draws, the two pools, the bytes and
-the time were queued to run on their own after it. Results, scripts and, when they land, the
+from 15:07Z to 18:00Z (2 h 53 min, the load gate), so the eight draws, the two pools, the bytes
+and the time were chained to run on their own past the unit's four hours. Results, scripts and, when they land, the
 judge's pools are in `bench/results/photoreal57-2026-12-01/`.
 
 **What the judge says of the dirt** (round 56's pools, `scripts/dirtcluster57.py`). Wood 6660 was
@@ -5656,11 +5656,28 @@ every stage, and the patches read as "small scuff marks that look like an added 
 round keeps the count of specks on every face and moves only their darkness: dark where a
 photograph is dark, at the joints and the studs' feet, and pale on the open faces.
 
-**Not yet seen.** The look (draw 41: wood 6660, leather 6532 and 6660, the bench, `GRIT_OPEN`
-0.5, 0.2 and 0.0 beside round 56 and the photograph) and the pools wait on the import. Their
-scripts are in `scripts/` (`look57.sh`, `sheet57.sh`, `arm57.sh`, `rest57.sh`, `pools57.sh`,
-`judgego57.sh`, `judge57.py`, `armtells57.py`, `probes57.sh`); the bar is the brief's: no shot
-below round 56's A/A over 8 draws a side, wood 6660 over round 56 at most draws, dirt named less.
+**The look before the pool.** The import ran at 18:00Z, in 30 seconds, every version and stage
+compiled. Draw 41 of wood 6660, leather 6532 and 6660 and the bench, at `GRIT_OPEN` 0.5, 0.2 and
+0, beside round 56 and the photograph at the judge's pixels (`sheets/wood6660.png`,
+`sheets/leather6532_bench.png`, `sheets/rows/`; `look/dirtmeasure_look.txt`), went to the lead
+at 18:08Z:
+
+| wood 6660, draw 41 | round 56 | 0.5 | 0.2 | 0 | photograph |
+| --- | --- | --- | --- | --- | --- |
+| dark points on the open cab door (`rows/wood_door.png`) | 3 | 2, 1 pale | 1, 2 pale | 3 pale | none |
+| door specks over 15% deep, a 1,000 face px | 0.44 | 0.29 | 0.15 | 0.00 | 0.00 |
+| pillar specks' depth | 0.45 | 0.18 | 0.18 | 0.18 | none |
+| rear bricks' sides with their joints, dark | 7.54 | 7.91 | 7.91 | 7.91 | 7.25 |
+
+The count of specks on the door holds; what changes is how dark they are. The tyres and the
+bench's door are as they were within a speck. 0.2 was this unit's pick: two of three dark points
+on an open face go pale, without the open faces going spotless (round 46's loss). Its eight
+draws began at 18:07Z; the pools judge it unless the lead names another strength.
+
+**Not yet judged.** The pools, bytes and time run on their own after the unit's bound. Their
+scripts are in `scripts/` (`arm57.sh`, `rest57.sh`, `pools57.sh`, `judgego57.sh`, `judge57.py`,
+`armtells57.py`, `probes57.sh`, `tidy57.sh`); the bar is the brief's: no shot below round 56's
+A/A over 8 draws a side, wood 6660 over round 56 at most draws, dirt named less.
 
 ## 6. Web and desktop
 
