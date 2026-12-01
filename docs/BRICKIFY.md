@@ -6841,7 +6841,113 @@ Lays against round 34's (`6bda4180`, md5 of each model's `smooth.ldr`),
 build CPU against pre261 at the same moment in both orders, the
 Brickify probes and the Python suite: see Proof.
 
+### The thirty-sixth round: the steep sides that still stand upright (2026-12-01)
+
+Where, on round 35's fourteen at 48 studs, do steep faces still stand
+upright, and why? Unit `snot36`, from pre261 (`aa8a52f7`, whose lays are
+round 34's, md5 for md5). Scripts and logs are in
+`bench/results/snot36-2026-12-01`.
+
+#### Why each steep face stands where it does
+
+Each steep face the bench's fourteen views see is given the reason its
+part stands as it does, read from the lay's own record of each cube it
+asked (`cubes_why`) and the mesh (`scripts/study36.py`, round 13's study
+with the reasons rounds 15 to 35 added; `scripts/refusals36.py`). The
+mean of the fourteen models:
+
+| Why | Share of steep faces | Over 5% on |
+| --- | --- | --- |
+| Turned | 40.6% (42.2% pooled) | 13 |
+| A band between phases: the cube there overlaps a shell (shelled) | 10.1% | 13 |
+| Too thin for a shell: its faces cancel in every cube | 9.1% | 9 |
+| Laid again whole, upright (the Objaverse scene only, 96%) | 6.9% | 1 |
+| In a turned cube, nearest an upright part (a shell's end or seam) | 6.8% | 11 |
+| Leans too far: no cube faces out (60 to 65 degrees, rims) | 4.5% | 4 |
+| Two colours in a row of one stud (colour) | 4.3% | 4 |
+| A hole in the shell's face, or too little covered (uncovered) | 4.1% | 5 |
+| The model past the cube (beyond, moved) | 3.7% | 3 |
+| Too little core behind (backed, cut) | 2.5% | 2 |
+| Under or over a cap of the core (capped) | 2.1% | 2 |
+| Too little surface in a cube, or too few plates | 2.1% | 0 |
+| A plate or two from an earlier shell up the column (seam) | 1.6% | 1 |
+| Beside a piece cut off, or about a joint past its load | 0.9% | 0 |
+| No anchor for side studs | 0.4% | 0 |
+
+The band, the largest, split by where the turned cube is in the face's
+own column (`scripts/bandwhy36.py`, the thirteen without the Objaverse
+scene): over a turned cube 3.5%, under one 3.5%, no turned cube within a
+cube 2.7%, between two 1.2%. Over and under alike, the cube at the
+turned cube's own phase that holds the face was mostly never asked,
+being too level as a whole (1.6% over, 1.8% under): a side steep for
+twelve plates fills two cubes of five and leaves two plates in the cube
+with the top it turns into.
+
+#### What was tried
+
+- **Round 16's fringe** (`bd3701df`): the cube over a turned cube in
+  the same cut faces out with it where its lowest two plates do, and the
+  cube beside one along its side where its stud next to it does, each
+  turned only on a core three studs deep. Held then for the colours a
+  fringe laid across a change of colour; every cube with two colours in
+  a row of one stud now stays studs up (round 17's rule), a fringe as
+  well. Not the cube under: round 16's figure hung its head on single
+  studs past their load. Beside pre261 laid at the same moment (pre261's
+  Godot first), on the five laid before it was stopped:
+
+  | Model | Turned share | In a part | Joints past load | Build CPU |
+  | --- | --- | --- | --- | --- |
+  | armadillo | 49.95% to 51.44% | 98.80% to 98.82% | 0 | 0.97 |
+  | figure | 27.07% to 27.35% | 99.35% to 99.31% | 0 | 1.10 |
+  | Smithsonian-1 | 29.43% to 26.98% | 98.97% to 98.73% | 0 | 1.07 |
+  | Spot | 56.32% to 58.62% | 99.43% to 99.38% | 0 | 1.05 |
+  | teapot | 48.21% to 49.37% | 99.52% to 99.47% | 0 | 1.02 |
+
+  Four of the five lay fewer of their cells in a part than pre261, and
+  Smithsonian-1 was laid again in part upright (one relay, none in
+  pre261's), losing 2.5 points of its turned share. Not kept.
+- **A fringe's shell leaves no hole** (`c0f7fdfc`): a turned cube may
+  leave a fifth of its plates neither covered nor given back to the
+  core (`CUBE_HOLES`); a fringe, the top of a side leaning in above its
+  steep plates, now none. On the fourteen, beside pre261 in both orders
+  (the same lays each way), it turns 0.73 points more on the mean (40.56%
+  to 41.28%), and eleven of the fourteen turn more. But Smithsonian-1
+  still loses 2.51 points and milk-truck 1.30, Smithsonian-2 has one
+  joint past its load (pre261 none), and six of the fourteen lay fewer
+  of their cells in a part. The blind judge, on the 104 renders that
+  differ, takes it at 0.500 (0.365 to 0.644), under the models' own A/A
+  of 0.587 (0.471 to 0.702). Build CPU: median 1.015, worst 1.196 (bob).
+  The Brickify probes pass, but cutshapes fails once (one pixel past the
+  box's outline). Not kept.
+
+#### What is left
+
+- **The band under a turned cube** (3.5%): the cube under, turned, hangs
+  what stands on it on less core (round 16's figure). A rule for it
+  would turn it only where the turned cube over it is itself carried.
+- **Too thin** (9.1%, the benchy 29.5%, the figure 20.0%): walls a stud
+  or two thick whose faces cancel in a cube of two studs.
+- **The seam** (6.8%): the upright parts at a shell's ends.
+
 ### Proof
+
+The thirty-sixth round's runs (`snot36`, 2026-12-01), all in
+`bench/results/snot36-2026-12-01` (`FINDINGS.txt`), from locked
+snapshots `snot36base` (pre261), `snot36a1` (`bd3701df`) and
+`snot36a2` (`c0f7fdfc`):
+
+- **The study**: `study/base` (pre261's lays, round 35's `quick/f1`),
+  `judge_base_refusals.txt`; the band's split in `diag/band-base`,
+  `diag/band-base.sum.txt`.
+- **`bd3701df`**: `quick/f1` (pre261's Godot first; five models laid,
+  the rest stopped), read with `scripts/bars.py f1`.
+- **`c0f7fdfc`**, queued: the fourteen beside pre261 in both orders with
+  faces (`quick/f2`, `quick/f2r`, `scripts/arm.sh`), the eight Brickify
+  probes (`probes-f2/`), then the renders of each model laid otherwise
+  from one tree, diffed (`rdiff-f2.txt`), the judge with each model's
+  A/A on those that differ (`judge/jf2/`), and the study of its lays
+  (`judge_f2_refusals.txt`, `diag/band-f2.sum.txt`)
+  (`scripts/after.sh`). Read with `scripts/bars.py f2 f2r`.
 
 The thirty-fifth round's runs (`snot35`, 2026-11-30), all in
 `bench/results/snot35-2026-11-30` (`FINDINGS.txt`), from locked
