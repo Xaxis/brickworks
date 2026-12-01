@@ -11521,7 +11521,8 @@ func _make_together() -> void:
 	made.run_tool = func(name: String, arguments: Dictionary) -> String:
 		var answering: Node = _connector.get("rpc")
 		var got: Variant = await answering.answer_rpc({"jsonrpc": "2.0", "id": 1,
-			"method": "tools/call", "params": {"name": name, "arguments": arguments}})
+			"method": "tools/call", "params": {"name": name, "arguments": arguments}}, "",
+			CommandSocket.TOGETHER)
 		var said := PackedStringArray()
 		for block: Variant in ((got as Dictionary).get("result", {}) as Dictionary).get("content", []):
 			if (block as Dictionary).get("type", "") == "text":

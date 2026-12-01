@@ -361,8 +361,10 @@ static func _from_a_web_page(head: String) -> bool:
 ## One JSON-RPC request answered, or null for a notification, which wants
 ## none. The desktop's HTTP port and the web's connector relay
 ## (src/net/claude_connector.gd) both come here, so the two cannot answer the
-## protocol differently.
-func answer_rpc(request: Dictionary, connection: String = "") -> Variant:
+## protocol differently. [param caller] names an in-app caller that sends
+## neither a chat nor a connection ([constant DESIGNER], [constant TOGETHER]):
+## a session of its own to a look's gate ([method asked_of]).
+func answer_rpc(request: Dictionary, connection: String = "", caller: String = "") -> Variant:
 	var method: String = str(request.get("method", ""))
 	var sent_id: Variant = request.get("id")
 	var params: Dictionary = request.get("params", {}) as Dictionary
@@ -403,7 +405,8 @@ func answer_rpc(request: Dictionary, connection: String = "") -> Variant:
 				jobs.running() != null or _in_hand > 0))
 		asked.emit(name)
 		var call := ToolJobs.Entry.new()
-		var called: Array = await _call(name, input, call, chat_of(params), who_of(params), connection)
+		var called: Array = await _call(name, input, call, chat_of(params), who_of(params), connection,
+			caller)
 		if not bool(called[1]):
 			return _result(sent_id, {"isError": true, "content": [
 				{"type": "text", "text": QUEUED_OUT}]})
@@ -841,7 +844,7 @@ var jobs := ToolJobs.new()
 ## the app until the work ends. While a job holds the app every other call
 ## is told so at once, and [code]job[/code] says how it is going.
 func _call(name: String, input: Dictionary, entry: ToolJobs.Entry = null, chat: String = "",
-		who: String = CLAUDE, connection: String = "") -> Array:
+		who: String = CLAUDE, connection: String = "", caller: String = "") -> Array:
 	if name == ToolJobs.TOOL:
 		return [await jobs.answer(input), true]
 	# The check a new design's first build asked for, the fresh look its
@@ -855,12 +858,12 @@ func _call(name: String, input: Dictionary, entry: ToolJobs.Entry = null, chat: 
 		if name == FreshEyes.FINAL_TOOL:
 			return [assistant.fresh_eyes().final_answered(input), true]
 		# Held for the session it was asked of, every call of its own alike.
-		var asked_of: String = actor_of(chat, connection)
-		var not_yet: String = assistant.fresh_eyes().check_not_yet(name, asked_of)
+		var asking: String = asked_of(chat, connection, caller)
+		var not_yet: String = assistant.fresh_eyes().check_not_yet(name, asking)
 		if not_yet.is_empty():
-			not_yet = assistant.fresh_eyes().not_yet(name, asked_of)
+			not_yet = assistant.fresh_eyes().not_yet(name, asking)
 		if not_yet.is_empty():
-			not_yet = assistant.fresh_eyes().final_not_yet(name, asked_of)
+			not_yet = assistant.fresh_eyes().final_not_yet(name, asking)
 		if not not_yet.is_empty():
 			return [not_yet, true]
 	if entry == null:
@@ -894,8 +897,9 @@ func _call(name: String, input: Dictionary, entry: ToolJobs.Entry = null, chat: 
 			assistant.who = who
 			# Not queued, so it runs beside another call: whose it is goes in
 			# the call itself, never in a member the other call also sets.
+			var asks: String = asked_of(chat, connection, caller)
 			var said: Variant = await _by(actor, func() -> Variant:
-				return await _run_own(name, input, actor))
+				return await _run_own(name, input, actor, asks))
 			assistant.chat = ""
 			assistant.who = CLAUDE
 			_working(before, false)
@@ -923,7 +927,7 @@ func _call(name: String, input: Dictionary, entry: ToolJobs.Entry = null, chat: 
 		var answer: Variant = "Cancelled before it began: nothing was done."
 		await _until_whole()
 		if work == null or not work.cancelled:
-			answer = await _run(name, input, work, chat, who, connection)
+			answer = await _run(name, input, work, chat, who, connection, caller)
 		_hand_back()
 		return answer, doing, entry), true]
 
@@ -941,7 +945,7 @@ func _heard(note: String) -> void:
 ## the Working job it reports to when it is a job, or the assistant's. What
 ## it changes is one step of the history (see [method _one_step]).
 func _run(name: String, input: Dictionary, work: Working.Job, chat: String = "",
-		who: String = CLAUDE, connection: String = "") -> Variant:
+		who: String = CLAUDE, connection: String = "", caller: String = "") -> Variant:
 	# A design going down on the example a first visit opens on: the example
 	# off first, before the call's step begins (Assistant.make_room), so the
 	# design is a model of its own and its Undo leaves that model empty. What
@@ -1013,7 +1017,7 @@ func _run(name: String, input: Dictionary, work: Working.Job, chat: String = "",
 	# A subject's first design stands: its two first-seen views, to check
 	# each feature it was said to be known by (FreshEyes.after_build).
 	if name in FreshEyes.CHECKED_AFTER:
-		answer = await assistant.fresh_eyes().after_build(answer, actor)
+		answer = await assistant.fresh_eyes().after_build(answer, asked_of(chat, connection, caller))
 	_outside(name, false)
 	_hand_and_view_back(held)
 	return answer
@@ -1259,6 +1263,25 @@ static func actor_of(chat: String, connection: String) -> String:
 	return connection if not connection.is_empty() else NO_SESSION
 
 
+## The in-app callers that send neither a chat nor a connection
+## ([method answer_rpc]'s caller): the designer on the person's key
+## (DesignerLoop) and Build together's checks (Together.run_tool).
+const DESIGNER := "designer"
+const TOGETHER := "together"
+
+
+## Which session a look (FreshEyes) asked of a call waits on, and whose calls
+## it holds: [method actor_of]'s, and for a call with neither a chat nor a
+## connection, its in-app caller's as a session of its own. All three were
+## one "session" to the gate, so a check asked of the designer on the
+## person's key held Build together's calls and a chat-less connector's
+## until it answered (tfrev F4). Whose steps a call keeps stays
+## [method actor_of]'s.
+static func asked_of(chat: String, connection: String, caller: String) -> String:
+	var actor: String = actor_of(chat, connection)
+	return "%s/%s" % [actor, caller] if actor == NO_SESSION and not caller.is_empty() else actor
+
+
 ## [param act] run as [param actor]'s (Builder.by_wait), awaited.
 static func _by(actor: String, act: Callable) -> Variant:
 	return await Builder.by_wait(actor, act)
@@ -1444,9 +1467,11 @@ static func _model_file(asked: String) -> String:
 ## pose all draw or change the one model. A String, or the blocks of an
 ## answer with a picture in it. [param by] whose the call is ([method
 ## actor_of]), else whoever is [member Builder.acting] as it begins: handed
-## to what keeps its steps once it has waited.
-func _run_own(tool: String, input: Dictionary, by: Variant = null) -> Variant:
+## to what keeps its steps once it has waited. [param asks] the session a
+## look this save asks for waits on ([method asked_of]), else [param by]'s.
+func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String = "") -> Variant:
 	var actor: String = Builder.acting if by == null else str(by)
+	var asker: String = asks if not asks.is_empty() else actor
 	if tool == "review_model" and assistant != null:
 		if bool(input.get("surface", false)):
 			return await assistant.surface_review(actor)
@@ -1536,9 +1561,9 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null) -> Variant:
 			# save after the creative pass, a final look after what it says.
 			var more: Variant = ""
 			if assistant != null:
-				more = await assistant.fresh_eyes().after_save(actor)
+				more = await assistant.fresh_eyes().after_save(asker)
 			if assistant != null and str(more).is_empty():
-				more = await assistant.fresh_eyes().reviewed(actor)
+				more = await assistant.fresh_eyes().reviewed(actor, asker)
 			return Assistant._joined(written, more)
 	return "No tool called %s." % tool
 

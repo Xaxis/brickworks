@@ -359,8 +359,10 @@ func _call_app(name: String, input: Variant) -> Dictionary:
 ## isError answer for a call) when it refused.
 func _ask_app(method: String, params: Dictionary) -> Dictionary:
 	_next_id += 1
+	# A session of its own to a look's gate (CommandSocket.asked_of): Build
+	# together's checks and a chat-less connector are never held by its look.
 	var answer: Variant = await rpc.answer_rpc({"jsonrpc": "2.0", "id": _next_id,
-		"method": method, "params": params})
+		"method": method, "params": params}, "", CommandSocket.DESIGNER)
 	if answer is Dictionary and (answer as Dictionary).get("result") is Dictionary:
 		return (answer as Dictionary)["result"]
 	var why: String = str(((answer as Dictionary).get("error", {}) as Dictionary)

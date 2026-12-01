@@ -121,8 +121,12 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   reads as, what reads as generic, and three changes, none of which takes away
   what the brief asks for. Every call but `fresh_eyes` (`FreshEyes.definition`,
   always served, its `CommandSocket.HINTS` row read-only) and a save is refused
-  until it answers in that shape, at most `MOST_REFUSED` times (`not_yet`, in
-  `CommandSocket._call`). The same with Claude Code on the machine or without:
+  until it answers in that shape, or for `WAITS_MINUTES` from the ask, then
+  let go of as unanswered (`not_yet`, `_holds`, in `CommandSocket._call`).
+  Only the session it was asked of is held (`CommandSocket.asked_of`: a chat,
+  a connection, or an in-app caller, the designer on the person's key and
+  Build together's checks each its own); `tfrev_probe --case=gate` proves
+  both (toolfric2, tfrev F4). The same with Claude Code on the machine or without:
   a separate Claude Code critic asked the same question did no better
   (design328: 23% against the set to the own look's 24%, 49% head to head) and
   was removed (design330). The subject is the person's request, whole, in
@@ -169,7 +173,8 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   (`_pictures(2)`) and `check_opening` with the features numbered, then every
   call but `check_reads` (`FreshEyes.check_definition`, always served, its
   `CommandSocket.HINTS` row read-only) and a save is refused until it answers,
-  at most `MOST_REFUSED` times (`check_not_yet`). An answer without features,
+  or for `WAITS_MINUTES` from the ask, held for the asked session alone
+  (`check_not_yet`). An answer without features,
   or with one that does not read and no fix, is told to answer in full. When
   no picture could be drawn (a long GPU queue on the bench), the next
   submit_design or edit_model tries again, `MOST_TRIES` in all. Never for a

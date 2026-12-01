@@ -120,11 +120,14 @@ func _call_as(chat: String, tool: String, arguments: Dictionary) -> String:
 
 
 ## A call straight to the port's answer, as a line connection or an in-app
-## caller makes it: [param connection] names it, "" for none.
-func _call_raw(tool: String, arguments: Dictionary, connection: String = "") -> String:
+## caller makes it: [param connection] names it, "" for none; [param caller]
+## the in-app caller (CommandSocket.DESIGNER, TOGETHER), "" for none.
+func _call_raw(tool: String, arguments: Dictionary, connection: String = "",
+		caller: String = "") -> String:
 	_next += 1
 	var answer: Variant = await _connector.rpc.answer_rpc({"jsonrpc": "2.0", "id": _next,
-		"method": "tools/call", "params": {"name": tool, "arguments": arguments}}, connection)
+		"method": "tools/call", "params": {"name": tool, "arguments": arguments}}, connection,
+		caller)
 	return _text(((answer as Dictionary).get("result", {}) as Dictionary).get("content", []))
 
 
@@ -510,6 +513,79 @@ func _case_gate() -> void:
 		await _call_as("gA", "search_parts", {"query": "plate", "limit": 1})
 	_seen("gate: after 3 more of gA's calls, refused count %s, waiting %s" % [
 		str(eyes.check.get("refused")), str(eyes.check_waiting())])
+	eyes.begin()
+	await _gate_sessions(eyes)
+	await _gate_bound(eyes)
+
+
+## F4a (toolfric2): the in-app callers that send neither a chat nor a
+## connection are each a session of their own to the gate. A check asked of
+## the designer on the person's key holds its calls and no one else's: not
+## Build together's checks, not a chat-less connector call, not a line.
+func _gate_sessions(eyes: FreshEyes) -> void:
+	var designer: String = CommandSocket.asked_of("", "", CommandSocket.DESIGNER)
+	var together: String = CommandSocket.asked_of("", "", CommandSocket.TOGETHER)
+	var bare: String = CommandSocket.asked_of("", "", "")
+	_check("gate: the designer, Build together's checks and a chat-less call are three sessions "
+		+ "(%s, %s, %s)" % [designer, together, bare],
+		designer != together and designer != bare and together != bare)
+	_check("gate: a chat's or a connection's session is its own whatever calls it (%s, %s)"
+		% [CommandSocket.asked_of("gA", "", CommandSocket.DESIGNER),
+			CommandSocket.asked_of("", "line-x", CommandSocket.TOGETHER)],
+		CommandSocket.asked_of("gA", "", CommandSocket.DESIGNER) == "gA"
+		and CommandSocket.asked_of("", "line-x", CommandSocket.TOGETHER) == "line-x")
+	eyes.check = {"refused": 0, "by": designer, "at": Time.get_ticks_msec()}
+	var own: String = await _call_raw("search_parts", {"query": "plate", "limit": 1}, "",
+		CommandSocket.DESIGNER)
+	_check("gate: asked of the designer, its own call is held (%s)" % own.left(60).replace("\n", " "),
+		own.begins_with("Not yet"))
+	var mate: String = await _call_raw("search_parts", {"query": "plate", "limit": 1}, "",
+		CommandSocket.TOGETHER)
+	_check("gate: ...Build together's check goes ahead (%s)" % mate.left(60).replace("\n", " "),
+		not mate.begins_with("Not yet"))
+	var plain: String = await _call_raw("search_parts", {"query": "plate", "limit": 1})
+	_check("gate: ...a chat-less connector call goes ahead (%s)" % plain.left(60).replace("\n", " "),
+		not plain.begins_with("Not yet"))
+	# The fresh look and the final look are held the same way.
+	eyes.check = {}
+	eyes.last = {"refused": 0, "by": together, "at": Time.get_ticks_msec()}
+	var held_t: String = await _call_raw("search_parts", {"query": "plate", "limit": 1}, "",
+		CommandSocket.TOGETHER)
+	var free_d: String = await _call_raw("search_parts", {"query": "plate", "limit": 1}, "",
+		CommandSocket.DESIGNER)
+	_check("gate: a fresh look asked of Build together's checks holds theirs, not the designer's",
+		held_t.begins_with("Not yet") and not free_d.begins_with("Not yet"))
+	eyes.last = {}
+	eyes.final = {"refused": 0, "by": bare, "at": Time.get_ticks_msec()}
+	var held_b: String = await _call_raw("search_parts", {"query": "plate", "limit": 1})
+	var free_t: String = await _call_raw("search_parts", {"query": "plate", "limit": 1}, "",
+		CommandSocket.TOGETHER)
+	_check("gate: a final look asked of a chat-less call holds its, not Build together's",
+		held_b.begins_with("Not yet") and not free_t.begins_with("Not yet"))
+	eyes.begin()
+
+
+## F4b (toolfric2): a look has a bound. Unanswered past FreshEyes.WAITS_MS
+## from its ask, it is let go of and the asked session's calls go ahead,
+## each of the three looks alike; within it, every call is held whatever
+## came before. A new chat's first call still lets every chat's look go
+## (pre261's, seen in the gate case above, left as it is).
+func _gate_bound(eyes: FreshEyes) -> void:
+	var old: int = Time.get_ticks_msec() - FreshEyes.WAITS_MS - 1000
+	var young: int = Time.get_ticks_msec() - FreshEyes.WAITS_MS + 60_000
+	for look: String in ["check", "last", "final"]:
+		eyes.begin()
+		eyes.set(look, {"refused": 0, "by": "gA", "at": young})
+		var held: String = await _call_as("gA", "search_parts", {"query": "plate", "limit": 1})
+		eyes.set(look, {"refused": 7, "by": "gA", "at": old})
+		var went: String = await _call_as("gA", "search_parts", {"query": "plate", "limit": 1})
+		var gate: Dictionary = eyes.get(look)
+		_seen("gate bound: %s a minute inside: %s; past it: %s, %s" % [look,
+			held.left(40).replace("\n", " "), went.left(40).replace("\n", " "), JSON.stringify(gate)])
+		_check("gate bound: the %s look a minute inside its bound still holds the asked chat" % look,
+			held.begins_with("Not yet"))
+		_check("gate bound: the %s look past its bound is let go: the call goes ahead, marked "
+			% look + "unanswered", not went.begins_with("Not yet") and bool(gate.get("unanswered", false)))
 	eyes.begin()
 
 
