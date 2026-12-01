@@ -988,6 +988,9 @@ func _set_full_aside() -> void:
 	# A part let go on any face rests on what is under it, never in the air
 	# beside it, under it or on its side studs (Builder.stands_only).
 	builder.stands_only = true
+	# Nor through the plate under the model, however it goes down: from the
+	# tray, moved, copied or copied beside (Builder.floor_takes).
+	builder.floor_takes = false
 	# Made Later, as the ruler is (Main._make_measure): not named here.
 	var measure: Node = app.get("_measure")
 	if measure != null and bool(measure.get("active")):
@@ -1011,6 +1014,7 @@ func _put_full_back(where_it_was: bool) -> void:
 	var verbs: EditVerbs = app.get("_verbs")
 	var assemblies: Assemblies = (app.get("_shell") as Shell).assemblies
 	builder.stands_only = false
+	builder.floor_takes = true
 	if verbs.snap != str(context["snap"]):
 		verbs.set_snap(str(context["snap"]), false)
 	if verbs.turn_step != float(context["turn_step"]):
@@ -1840,12 +1844,24 @@ func _place_at(at: Vector2) -> void:
 
 
 ## Whether [param part] at [param at] reaches down into the plate under the
-## model, a LDU or more below the floor's top (Builder.below, read before it
-## is put down): Simple refuses it (appwalk3 F4).
+## model, a LDU or more below the floor's top: Simple refuses it (appwalk3 F4)
+## wherever it goes down (Builder.floor_takes), and a swap to it (_swap_why).
 func _into_plate(part: String, at: Transform3D) -> bool:
 	var builder: Builder = app.get("_builder")
-	var mesh: Lbm.PartMesh = builder.library.mesh_for(part) if builder != null else null
-	return mesh != null and mesh.lowest_at(at) <= -1.0
+	return builder != null and builder.reaches_into_floor(part, at)
+
+
+## Why nothing went down, said: into the plate ([param into_plate], the
+## builder's refusal at a place it was asked for: Builder.into_floor), or no
+## room.
+func _refused(into_plate: bool) -> void:
+	counts["refused"] += 1
+	if into_plate:
+		last_drop["why"] = "into the plate"
+		_say_why(atr("It would go into the plate there"))
+	else:
+		last_drop["why"] = "no room"
+		_say_why(atr("No room there"))
 
 
 ## A part let go of off Simple's world: nothing put down, said why.
@@ -1869,22 +1885,16 @@ func _put_down() -> void:
 	last_drop["valid"] = builder.can_place()
 	last_drop["ghost"] = builder.ghost_transform()
 	# A part that would reach down through the plate under it, as the Roof
-	# 6 x 8 x 9 half pyramid did put on a wall (appwalk3 F4): refused in words,
-	# as one held by nothing is. Full puts it down and says how far it goes.
-	if builder.can_place() and _into_plate(builder.held_part, builder.ghost_transform()):
-		counts["refused"] += 1
-		last_drop["why"] = "into the plate"
-		_say_why(atr("It would go into the plate there"))
-		return
-	var id: int = builder.place() if builder.can_place() else 0
+	# 6 x 8 x 9 half pyramid did put on a wall (appwalk3 F4), is refused by the
+	# builder itself while Simple is up (Builder.floor_takes), in words.
+	var tried: bool = builder.can_place()
+	var id: int = builder.place() if tried else 0
 	if id != 0:
 		counts["put"] += 1
 		last_drop["put"] = [id]
 		_seat([id])
 	else:
-		counts["refused"] += 1
-		last_drop["why"] = "no room"
-		_say_why(atr("No room there"))
+		_refused(tried and builder.into_floor)
 
 
 ## Nothing in hand once a drop is done, unless a tap chose a brick: the
@@ -2527,6 +2537,7 @@ func _bin_lit(at: Vector2) -> void:
 
 
 func _release(at: Vector2) -> void:
+	var finger: int = _finger
 	_finger = -1
 	var mouse: bool = _mouse
 	_mouse = false
@@ -2561,11 +2572,12 @@ func _release(at: Vector2) -> void:
 		return
 	# Held still past HOLD_MS by the touch's own times, though no frame saw
 	# it held: a loaded page handled its press and its lift in one frame, and
-	# the hold read as a tap (Main.touch_held_ms; appwalk3 F6). Its sheet, as
-	# a hold the frames saw opens it; nothing was lifted to put down.
+	# the hold read as a tap (Main.touch_held_ms, this finger's own; appwalk3
+	# F6). Its sheet, as a hold the frames saw opens it; nothing was lifted to
+	# put down.
 	if tap and brick != 0 and not mouse and not ghost_drag and builder != null \
 			and not builder.is_carrying() and _held().is_empty() \
-			and int(app.call("touch_held_ms")) >= HOLD_MS:
+			and int(app.call("touch_held_ms", finger)) >= HOLD_MS:
 		open_like(brick)
 		return
 	if ghost_drag and not tap:
@@ -2584,12 +2596,18 @@ func _release(at: Vector2) -> void:
 		if not builder.has_preview():
 			_off_world()
 			return
-		app.call("_drop_dragged", aim)
-		if not builder.is_carrying():
-			counts["put"] += 1
-			_pick(builder.selection.keys())
-			last_drop["put"] = builder.selection.keys()
-			_seat(builder.selection.keys())
+		# Refused there (no room, or into the plate: Builder.floor_takes),
+		# said why and kept in hand for a tap where it goes, as off Simple's
+		# world. Full's drag's let-go put a refused copy away, gone, and it
+		# was counted put (w4rev F2's copy).
+		var tried: bool = builder.can_place()
+		if not tried or builder.place() == 0:
+			_refused(tried and builder.into_floor)
+			return
+		counts["put"] += 1
+		_pick(builder.selection.keys())
+		last_drop["put"] = builder.selection.keys()
+		_seat(builder.selection.keys())
 		return
 	if not tap:
 		return
@@ -2687,6 +2705,7 @@ func _end_move(at: Vector2) -> void:
 		_put_hand_away()
 		_pick([finger_brick])
 		return
+	var tried: bool = builder.is_carrying()
 	app.call("_drop_dragged", aim)
 	var moved: Array = []
 	for id: int in _moved_from:
@@ -2698,9 +2717,9 @@ func _end_move(at: Vector2) -> void:
 		last_drop["put"] = moved
 		_seat(moved)
 	else:
-		counts["refused"] += 1
-		last_drop["why"] = "no room"
-		_say_why(atr("No room there"))
+		# Put back where it was: no room, or it would go into the plate
+		# (Builder.floor_takes), as a drop from the tray is refused there.
+		_refused(tried and builder.into_floor)
 	_moved_from.clear()
 	_put_hand_away()
 	# The brick the finger moved is what is chosen, not what rode on it (S6);

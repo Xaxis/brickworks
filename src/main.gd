@@ -1631,8 +1631,39 @@ func _steps_in_simple() -> void:
 	if _steps.is_playing_back() or _steps.is_starting():
 		return
 	var model: int = _world.generation()
-	if await _steps.start(_world, _library, _store.scenery) and _world.generation() == model:
+	_steps_put_off = false
+	var began: bool = await _steps.start(_world, _library, _store.scenery)
+	if _world.generation() != model:
+		return
+	if began:
 		_steps.to_end()
+	elif _steps_put_off:
+		# A part put down or taken off while they were worked out cancelled
+		# them (_on_model_changed): worked out again for the model as it is
+		# now. The bar was gone for that model until it was opened again
+		# (w4rev F4).
+		_steps_in_simple.call_deferred()
+
+
+## Whether an edit cancelled the steps being worked out (_on_model_changed),
+## for Simple's bar to work them out again (_steps_in_simple).
+var _steps_put_off: bool = false
+
+
+## The step bar of a model gone, as another is opened in its place, begun
+## or laid out by a design (BrickWorld.cleared): put away in Simple and Full
+## alike, its working out stopped, and the step Simple's parts went in
+## forgotten. Opening set Y over set X's bar kept X's, and a part put in Y
+## went into X's step 4 of Y's 2 (w4rev F3); Simple puts Y's up once its
+## credit is known (_steps_in_simple).
+func _steps_gone() -> void:
+	_simple_left.erase("steps")
+	if _steps == null:
+		return
+	if _steps.is_starting():
+		_steps.cancel_start()
+	if _steps.is_playing_back():
+		_steps.stop()
 
 
 ## The step bar back where Full has it, up or put away as it is.
@@ -5602,6 +5633,8 @@ func _credit_copy(shared: Dictionary) -> void:
 	# And which version of it: what its page says the copy was made of.
 	_store.remixed_from_version = maxi(int(shared.get("version", 0)), 0)
 	_store.credit = SharedModels.credit_of(shared, _copying)
+	# A set's version: its step bar up in Simple, now its credit says so.
+	_steps_in_simple.call_deferred()
 
 
 ## Open in Brickworks (/app?copy=<id>), at start: the model asked for on the
@@ -7837,10 +7870,15 @@ func _build_ui() -> void:
 	_store.loaded.connect(func(_name: String, _bricks: int) -> void: _simple_left.erase("steps"))
 	_store.begun.connect(func(_name: String) -> void: _simple_left.erase("steps"))
 	# A set's version opened in Simple shows its steps once its credit is
-	# known (after the parts, ModelBar.opened); another model, or a new
-	# one, puts them away there (_steps_in_simple).
+	# known (after the parts, ModelBar.opened; with the file's own, as it is
+	# read; a start-up copy's, as _credit_copy sets it); another model, or a
+	# new one, puts them away there (_steps_in_simple). A start-up copy
+	# opened with no ModelBar.opened, and its bar could stay down (w4rev F6).
 	_bar.opened.connect(func(_bricks: int) -> void: _steps_in_simple.call_deferred())
 	_store.begun.connect(func(_name: String) -> void: _steps_in_simple.call_deferred())
+	_store.loaded.connect(func(_name: String, _bricks: int) -> void: _steps_in_simple.call_deferred())
+	# The model before's bar goes with it, whatever replaces it (_steps_gone).
+	_world.cleared.connect(_steps_gone)
 	# And again while the studio is open, for a pin written meanwhile.
 	var pins_clock := Timer.new()
 	pins_clock.name = "PinsAgain"
@@ -11023,6 +11061,7 @@ func _on_model_changed() -> void:
 	# Steps being worked out are for the model as it was.
 	if _steps != null and _steps.is_starting():
 		_steps.cancel_start()
+		_steps_put_off = true
 
 
 ## Somebody changed the model by hand, so it is theirs now.
@@ -12989,8 +13028,10 @@ func _drop_dragged(at: Vector2) -> void:
 		return
 	_aim_at(at)
 	if _builder.place() == 0:
+		var floor: bool = _builder.into_floor
 		_verbs.put_away()
-		_bar.say("no room there — put back where it was")
+		_bar.say("it would go into the plate there — put back where it was" if floor
+			else "no room there — put back where it was")
 	_refresh_preview(at)
 
 
@@ -13117,14 +13158,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		# started on the model and ended on a panel left this set and
 		# left its press time behind — and the next tap, measured
 		# against a timestamp from minutes ago, read as a hold and took
-		# a brick off instead of putting one on.
-		#
-		# Held still past HOLD_MS by the touch's own times, its timer still
-		# waiting on frames the page drew too slowly to run it: the hold, as
-		# the timer would have had it (touch_held_ms; appwalk3 F6).
-		if _phone_hold != null and not _phone_hold.is_stopped() and touch_held_ms() >= HOLD_MS:
-			_phone_hold.stop()
-			_on_phone_hold()
+		# a brick off instead of putting one on. (On a phone _input has
+		# cleared it already, and run a hold the frames missed.)
 		_touch_index = -1
 		# On a phone a finger held still is the part's actions, as it
 		# comes (_on_phone_hold): nothing is taken off as it lifts.
@@ -13639,21 +13674,30 @@ func _dress_for_phone() -> void:
 	_hear_touch_times()
 
 
-## How long the last finger lifted was down by the page's own clock, from
-## when the page heard it come down to its touchend's time, ms; -1 outside a
-## browser or before any (_hear_touch_times). A hold
-## timed by frames reads nothing when its press and its lift reach the app in
-## one frame: at a load of 100 a browser drew a frame a second, and holds of
-## a second brought the part's actions 1 time in 3 (appwalk3 F6). Read as the
-## lift is handled (_unhandled_input, SimpleLayer._release): the page heard
-## the touch end before the app's frame did.
-func touch_held_ms() -> int:
+## How long the finger [param index] (an InputEventScreenTouch's index) was
+## down by the page's own clock, from when the page heard it come down to its
+## touchend's time, ms, once it has lifted; -1 outside a browser, for a finger
+## not yet lifted, cancelled or never heard (_hear_touch_times). A hold timed
+## by frames reads nothing when its press and its lift reach the app in one
+## frame: at a load of 100 a browser drew a frame a second, and holds of a
+## second brought the part's actions 1 time in 3 (appwalk3 F6). Read as the
+## lift is handled (_input, SimpleLayer._release): the page heard the touch
+## end before the app's frame did. Each finger its own: one value for the
+## page was the last finger lifted's, and a second finger's hold read as the
+## first's (w4rev F5). Godot's web index is the touch's identifier, as an
+## int32. [member touch_times], when set, answers in place of the page.
+func touch_held_ms(index: int) -> int:
+	if touch_times.is_valid():
+		return int(touch_times.call(index))
 	if not _touch_times_heard:
 		return -1
-	var held: Variant = JavaScriptBridge.eval("window.brickworksTouchHeld", true)
+	var held: Variant = JavaScriptBridge.eval("window.brickworksTouchHeldMs(%d)" % index, true)
 	return int(held) if held != null else -1
 
 
+## What [method touch_held_ms] answers for a finger's index, in place of the
+## page's times: a probe's stand-in for a browser under load.
+var touch_times: Callable = Callable()
 var _touch_times_heard: bool = false
 
 
@@ -13665,8 +13709,15 @@ func _hear_touch_times() -> void:
 	_touch_times_heard = true
 	JavaScriptBridge.eval("""(function () {
 	var down = {};
-	window.brickworksTouchHeld = -1;
+	// Each lifted finger's time down, by its identifier as the app's index
+	// (an int32, as Godot passes it), until that identifier comes down again
+	// or ten seconds pass: Android reuses 0, 1, 2; iOS counts on.
+	var held = {};
 	var options = { capture: true, passive: true };
+	window.brickworksTouchHeldMs = function (index) {
+		var one = held[index | 0];
+		return one ? one.ms : -1;
+	};
 	// Down from when the page could first hear it, not the finger's own time:
 	// a page busy with a frame hears a quick tap's start late and its end at
 	// once, and a test's tap waits on the page between the two, so timed from
@@ -13674,17 +13725,29 @@ func _hear_touch_times() -> void:
 	// finger was down; a hold the page was busy through reads short, as before.
 	window.addEventListener("touchstart", function (e) {
 		var now = performance.now();
-		for (var i = 0; i < e.changedTouches.length; i++) down[e.changedTouches[i].identifier] = now;
+		for (var i = 0; i < e.changedTouches.length; i++) {
+			var id = e.changedTouches[i].identifier | 0;
+			down[id] = now;
+			delete held[id];
+		}
 	}, options);
 	window.addEventListener("touchend", function (e) {
+		var now = performance.now();
+		for (var key in held) if (now - held[key].at > 10000) delete held[key];
 		for (var i = 0; i < e.changedTouches.length; i++) {
-			var id = e.changedTouches[i].identifier;
-			if (id in down) { window.brickworksTouchHeld = Math.max(0, Math.round(e.timeStamp - down[id])); delete down[id]; }
+			var id = e.changedTouches[i].identifier | 0;
+			if (id in down) {
+				held[id] = { ms: Math.max(0, Math.round(e.timeStamp - down[id])), at: now };
+				delete down[id];
+			}
 		}
 	}, options);
 	window.addEventListener("touchcancel", function (e) {
-		for (var i = 0; i < e.changedTouches.length; i++) delete down[e.changedTouches[i].identifier];
-		window.brickworksTouchHeld = -1;
+		for (var i = 0; i < e.changedTouches.length; i++) {
+			var id = e.changedTouches[i].identifier | 0;
+			delete down[id];
+			delete held[id];
+		}
 	}, options);
 })();""", true)
 
@@ -14312,6 +14375,14 @@ func _input(event: InputEvent) -> void:
 	# (ux15's walk 3, after a save).
 	var lifted: InputEventScreenTouch = event as InputEventScreenTouch
 	if lifted != null and not lifted.pressed and lifted.index == _touch_index and _phone_hold != null:
+		# Held still past HOLD_MS by the finger's own times, its timer still
+		# waiting on frames the page drew too slowly to run it: the hold, as
+		# the timer would have had it (touch_held_ms; appwalk3 F6). Here,
+		# before the lift ends it: read in _unhandled_input it never ran, the
+		# finger already let go of here (w4rev F1).
+		if not _phone_hold.is_stopped() and touch_held_ms(lifted.index) >= HOLD_MS:
+			_phone_hold.stop()
+			_on_phone_hold()
 		_touch_index = -1
 		_phone_hold.stop()
 	# Where the pointer is, for the viewer's hover: every move, over the

@@ -4417,8 +4417,12 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   a brick dragged off the plate, put back and chosen again, says why, not
   "1 selected" (sitereds390; simple2_probe movedoff). Since walk4 (appwalk3
   F4, F5): a part that would reach a LDU or more into the plate under it is
-  refused, from the tray or a swap ("It would go into the plate there",
-  `_into_plate`; last_drop why "into the plate"); a drop that puts nothing
+  refused however it goes down while Simple is up, from the tray, moved, a
+  copy, a copy beside (`Builder.floor_takes` off in Simple, `into_floor`;
+  walk5, w4rev F2: a move and a copy went through the plate), and a swap
+  ("It would go into the plate there", `_into_plate`; last_drop why "into
+  the plate"; a refused copy stays in hand: `tools/probe.sh walk5_probe --
+  --headless-ok --case=whys`, w4rev_probe's move); a drop that puts nothing
   down always says why (aimed over a button, the model still opening, a
   tapped ghost taken down because the model changed under it, aimed at
   nothing: `tools/probe.sh walk4_simple_probe -- --headless-ok`); and the

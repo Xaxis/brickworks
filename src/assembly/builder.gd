@@ -327,10 +327,17 @@ static func _cover_moves(part: Lbm.PartMesh, at: Transform3D) -> bool:
 func place() -> int:
 	below = 0.0
 	pasted_said = ""
+	into_floor = false
 	if is_carrying():
+		if not floor_takes and carrying.can_place() and _going_into_floor():
+			into_floor = true
+			return 0
 		return _put_carried()
 	# Kept where it stands while Connect asks for the point it goes on by.
 	if not _ghost_valid or connect_picking:
+		return 0
+	if not floor_takes and _going_into_floor():
+		into_floor = true
 		return 0
 	if not held_figure.is_empty():
 		return _place_figure()
@@ -5758,6 +5765,39 @@ var snap_across: float = BrickLattice.STUD
 ## else, and side studs are not offered; a carried group (Carry.aim) the
 ## same. Joints still take a part (a wheel onto its axle): held, not stood.
 var stands_only: bool = false
+## Whether what is put down may reach into the plate under the model: off
+## while Simple is up, which sets it as it sets [member stands_only]. Off,
+## [method place] puts nothing down where a part, the part lifted off the
+## model or any part of a hand carried would reach a LDU or more under the
+## floor's top, and says so in [member into_floor]. A drop, a move, a copy
+## and a copy beside all go down through [method place]: Simple's tray drop
+## alone was asked, and a part moved or copied there went through the plate
+## (w4rev F2). Full puts it down and says how far below it goes
+## ([member below]). A figure stands on its feet and is not asked.
+var floor_takes: bool = true
+## Whether the last [method place] put nothing down because it would have
+## gone into the plate ([member floor_takes]). Read only after a place.
+var into_floor: bool = false
+
+
+## Whether [param part] at [param at] reaches a LDU or more under the floor's
+## top, into the plate under the model. One that sits on the plate reads 0.
+func reaches_into_floor(part: String, at: Transform3D) -> bool:
+	var mesh: Lbm.PartMesh = library.mesh_for(part)
+	return mesh != null and mesh.lowest_at(at) <= -1.0
+
+
+## Whether what [method place] would put down now reaches into the plate:
+## each part of the hand carried where it is aimed, or the part in hand (or
+## lifted off the model) where its ghost stands.
+func _going_into_floor() -> bool:
+	if is_carrying():
+		for item: Dictionary in carrying.items:
+			if reaches_into_floor(str(item["part"]), carrying._frame * (item["at"] as Transform3D)):
+				return true
+		return false
+	return held_figure.is_empty() and not holds_lifted_figure() \
+		and reaches_into_floor(held_part, _ghost_transform)
 
 
 ## A point put on the grid ``snap_across`` says: on the studs, keeping a

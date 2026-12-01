@@ -65,7 +65,7 @@ With a keyboard, [[/]] opens every part of the group shown and [[Shift+C]] every
 ui:every part and every colour in simple
 -->
 
-A new model in Simple starts on a 16 x 16 plate that fills the view. Parts go on the plate or on other parts: let go on the side of a part and the new one goes down beside it, on whatever is under it, never in the air; let go beside the plate or over the sky and nothing goes down, and Simple says so. If there is no room where you let go, nothing goes down and Simple says that too. [[Esc]] lets go of the part you chose in the tray.
+A new model in Simple starts on a 16 x 16 plate that fills the view. Parts go on the plate or on other parts: let go on the side of a part and the new one goes down beside it, on whatever is under it, never in the air; let go beside the plate or over the sky and nothing goes down, and Simple says so. If there is no room where you let go, or the part would reach down into the plate, nothing goes down and Simple says that too. The same holds for a part you move and for a copy: a copy that cannot go down stays in your hand for a tap where it can. [[Esc]] lets go of the part you chose in the tray.
 
 ## Move, turn, copy and delete {#edit}
 
@@ -121,7 +121,7 @@ Simple builds its own way whatever Full was set to: every part goes into the mod
 
 Simple also shows the whole model as it is, every part where it stands: parts you hid in Full are shown, and the cut-away, x-ray, the exploded view, Stress and Stud directions are set aside, so a brick you put down always stands on something you can see. Switch back to **Full** and each is as you left it: the same parts hidden, the same cut, the sections apart again (or together, if you changed the model). If Full's timeline was on a step, the parts you put down in Simple go into that step, as they would in Full, and Full comes back on that step with them showing.
 
-A set's version, or any model with steps someone else made (**Make your own version** on a set's page), keeps its steps in Simple. The same step bar Full shows sits under the header: on a phone **Back**, the step, **Next**, **Parts** and **More**; on a tablet or a computer the line of steps. It opens on the last step, the whole model, so nothing is hidden until you go back through the steps. A part you put down goes into the step showing. **Done** puts the bar away. Switch to **Full** and the bar stays up there, on the same step.
+A set's version, or any model with steps someone else made (**Make your own version** on a set's page), keeps its steps in Simple. The same step bar Full shows sits under the header: on a phone **Back**, the step, **Next**, **Parts** and **More**; on a tablet or a computer the line of steps. It opens on the last step, the whole model, so nothing is hidden until you go back through the steps. A part you put down goes into the step showing. **Done** puts the bar away. Switch to **Full** and the bar stays up there, on the same step. Open another set's version and the bar shows its steps instead; open a model of your own, or start a new one, and the bar goes away.
 
 <!-- covers
 ui:simple mode
