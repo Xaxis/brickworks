@@ -50,10 +50,14 @@ else
 fi
 # A scene that does not parse takes every probe with it and says so in a
 # message that names the probe rather than the broken file.
-parse=$(godot --headless --path . --quit 2>&1)
-if echo "$parse" | grep -qE 'SCRIPT ERROR|Parse Error'; then
+# Read from a here-string: under pipefail `echo | grep -q` past 64 KB reads
+# a found error as none. And a load that crashed or hung found none either.
+parse=$(timeout 600 godot --headless --path . --quit 2>&1); loaded=$?
+if grep -qE 'SCRIPT ERROR|Parse Error' <<< "$parse"; then
   bad "the project does not parse — run tools/check.sh to see which file"
-  echo "$parse" | grep -E 'SCRIPT ERROR|Parse Error' | head -3 | sed 's/^/        /'
+  grep -E 'SCRIPT ERROR|Parse Error' <<< "$parse" | head -3 | sed 's/^/        /'
+elif [ "$loaded" != 0 ]; then
+  bad "the project's load never ran to its end (godot exit $loaded), so whether it parses is unknown"
 else
   ok "every script and scene parses"
 fi
