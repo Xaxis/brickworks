@@ -7076,6 +7076,67 @@ some; round 36's fringe beside and over did not hold.
   where a wall is one cell thick for most of its height and judged whole.
 - **The seam in its own cube** (5.6%, over 5% on ten models).
 
+### The fortieth and forty-first rounds: a shell set in lays nothing else otherwise (2026-12-02)
+
+Round 39's set-in shells, weighed against the same shell standing out
+(`_deep_or_standing`, round 40, `0e143a03`), kept the milk truck's
+windscreen edge clean and took the flush share at shells' ends from 23.7%
+to 26.1%, but failed three bars: the Bell X-1 lost the pod at its right
+wing tip (coverage 0.9871 against 0.9916) and put one joint of its left
+wing past its load (3666 on 3031, two studs, 1.04), and 3DBenchy's build
+was 1.17 times pre261's both ways round. Units `snot40` and `snot41`;
+scripts and logs in `bench/results/snot41-2026-12-02` (`FINDINGS.txt`).
+
+**In short: CODE DONE (`bfa56a33`), its runs queued behind a release
+train. The cause was not the trial but the core: a stud a set-in shell
+takes re-laid whole layers of the core out to their ends.**
+
+#### Why the pod went (a lay of our own, `diag/`)
+
+`scripts/diag.gd` lays a model as the bench does and keeps the parts
+before the check's mend and after it. Round 40 on the X-1 set its
+fuselage's right side in on plates 5 to 9 (68 plates), and nothing else
+differs from pre261's shells; yet before the mend the parts differ on
+every plate from 2 to 11, out to both wing tips. At the right tip pre261
+ties the pod (four 1 x 1 plates, black and dark grey, plates 8 to 11) to
+the wing through light grey plates beside it; round 40's lay had none of
+those, the pod stood alone, and the mend took it out ("nothing could hold
+it up"). On 3DBenchy the shells set in at plates 11 to 15 and 73 to 75
+left a 1 x 1 at the far side of the hull, plate 15, laid where pre261
+laid a 1 x 3 across it: held by nothing, taken out, and the check run a
+second time, +4.3 s of a 5.5 s check (`diag/r40/benchy.json`). The
+trials cost 43 to 138 ms a build; the second check was the whole 1.17.
+
+The core lays each layer's plates (`_tile`) those with the fewest free
+beside them first, and among as many in the order Godot's sort leaves,
+which is not stable: it turns on every plate of the layer. Take a stud
+anywhere and every tie in the layer falls otherwise, and with it every
+part. The bricks' courses are ranked by place as well (`_bonded`) and
+move only about the stud. So the trial judged the shell's face on a model that was not the
+one kept.
+
+#### The rule (`_set_in_carved`, `src/ai/shapes.gd`)
+
+The core is laid as though the plates the shells set in have taken were
+still its own (the lay with those shells standing out), and then each
+part on one of them, or on the plate right under one (a tile now, under
+a shell), is taken out and the rest of its plates laid again as the core
+lays them. The model is the one laid with the shell standing out but for
+the parts about the plates it takes. A first try, `1642fcb0`, kept a
+shell standing out where its layers ran on to a thin reach past it (a
+wing): it guarded one shape of the symptom and missed 3DBenchy's, whose
+loose plate lay behind the shell; it was taken back.
+
+#### What is left
+
+- **The bars**, queued (`all.sh`): the fourteen paired with pre261 both
+  ways (`quick/a1`, `quick/a1r`), `setback39.py`, the bars and CPU, the
+  renders diffed and the judge on those that differ, the eight Brickify
+  probes, cutshapes on pre261 (`probes-base`), the Python suite.
+- The plates' order itself: ranked by place as the bricks are, every
+  layer would be laid alike whatever is taken anywhere. That re-lays all
+  fourteen against pre261, a round of its own.
+
 ### Proof
 
 The thirty-seventh round's runs (`snot37`, 2026-12-01), all in
