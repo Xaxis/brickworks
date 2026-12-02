@@ -55,7 +55,7 @@ class _Api extends Node:
 	var _peers: Array = []
 
 	func _init() -> void:
-		for wanted: int in range(13630, 13640):
+		for wanted: int in range(13660, 13670):
 			if _server.listen(wanted, "127.0.0.1") == OK:
 				port = wanted
 				return
