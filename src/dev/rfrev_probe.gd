@@ -42,10 +42,10 @@ const CASES := {
 }
 const BYTES_FILES := ["res://models/car.ldr", "res://models/house.ldr", "res://models/castle.ldr",
 	"res://models/boat.ldr", "res://models/rocket.ldr", "res://models/lighthouse.ldr",
-	"res://bench/results/kt4review-2026-11-07/fixtures/leocad.ldr",
-	"res://bench/results/kt4review-2026-11-07/fixtures/lpub.ldr",
-	"res://bench/results/kt4review-2026-11-07/fixtures/mlcad.ldr",
-	"res://bench/results/kt4review-2026-11-07/fixtures/studio.ldr"]
+	"/mnt/Projects/brickworks/bench/results/kt4review-2026-11-07/fixtures/leocad.ldr",
+	"/mnt/Projects/brickworks/bench/results/kt4review-2026-11-07/fixtures/lpub.ldr",
+	"/mnt/Projects/brickworks/bench/results/kt4review-2026-11-07/fixtures/mlcad.ldr",
+	"/mnt/Projects/brickworks/bench/results/kt4review-2026-11-07/fixtures/studio.ldr"]
 
 var _failures: int = 0
 var _checks: int = 0
