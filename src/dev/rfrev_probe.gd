@@ -103,6 +103,16 @@ const CASES := {
 	# shows, the person saves under another name, then presses Keep mine if
 	# the offer is still there. Killed; the restart binds the new name's file.
 	"keep_after_saveas": ["small", 2, false, 2],
+	# restorefix5: a record in a form with no times beside the autosave of newer
+	# work, its file byte for byte the record's "known" and last written after
+	# that autosave (gaterev beside_same, by a real kill). {title, file, known}:
+	# the form before a record named its autosave. Bound by the bytes: the file
+	# this window last saw, nothing asked, whatever the times say.
+	"known_no_times": ["small", 1, false, 1],
+	# restorefix5: the form before the times (the autosave named, "wrote" and
+	# "last_saved" carried, no "last_at"), after a Save and an edit's autosave,
+	# the file byte for byte "known" and last written after the autosave.
+	"known_rf3_form": ["small", 2, false, 2],
 }
 ## old_long_name's title: 59 letters, then a space at the 60th.
 const OLD_LONG := "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefg tail"
@@ -304,6 +314,11 @@ func _judge(name: String, noted: Dictionary, got: Dictionary) -> void:
 			models.size() == 1 and str(models[0]) == str(noted.get("path", "")).get_file())
 		_check("%s: Versions keeps one history: the version from before and both Saves (%d)"
 			% [name, int(got.get("versions", -1))], int(got.get("versions", -1)) >= 3)
+	if name in ["known_no_times", "known_rf3_form"]:
+		_check("%s: as set up, the file is the record's \"known\", no times in the record, and the file last written after the autosave (%d > %d)"
+			% [name, int(noted.get("file_at", 0)), int(noted.get("autosave_at", 0))],
+			bool(noted.get("file_is_known", false)) and not bool(noted.get("record_has_times", true))
+			and int(noted.get("file_at", 0)) > int(noted.get("autosave_at", 0)))
 	if name == "keep_after_saveas":
 		_check("%s: as set up, the offer showed before the Save as" % name, bool(noted.get("raised", false)))
 		_check("%s: the offer is gone once the model is saved under another name" % name,
@@ -766,6 +781,38 @@ func _phase_a(name: String) -> void:
 			_store.keeps = false
 			_note({"record": _own_file()})
 			_die("Save as Rf Other while the offer showed, then Keep mine if it still showed")
+		"known_no_times":
+			_store.keeps = false
+			_put(TabSession.path("autosave_file.json"), JSON.stringify({"title": _store.title,
+				"file": path.get_file(), "known": _md5(_bytes(path))}).to_utf8_buffer())
+			_after_autosave(path)
+			_die("a record with \"known\" and no times, its file those bytes, written after the autosave")
+		"known_rf3_form":
+			var saved: bool = await _bar_save()
+			_paint(1)
+			if not saved or not await _autosave_lands() or _own_file().contains("\"saved\""):
+				_note({"why": "the Save (%s) or the autosave after it never landed: %s" % [saved, _own_file()]})
+				return
+			_store.keeps = false
+			var record: Dictionary = _read_json(TabSession.path("autosave_file.json"))
+			_note({"record_had_times": record.has("last_at")})
+			record.erase("last_at")
+			record.erase("saved_at")
+			_put(TabSession.path("autosave_file.json"), JSON.stringify(record).to_utf8_buffer())
+			_after_autosave(path)
+			_die("the autosave after a Save beside its record with no times, the file written after it")
+
+
+## [param path] given a last write two seconds after the autosave's, its bytes
+## as they are (a copy that keeps no times, the same bytes put back), and both
+## times noted with the record.
+func _after_autosave(path: String) -> void:
+	_touch_at(path, FileAccess.get_modified_time(ModelStore.autosave()) + 2)
+	var record: Dictionary = _read_json(TabSession.path("autosave_file.json"))
+	_note({"record": _own_file(), "file_at": FileAccess.get_modified_time(path),
+		"autosave_at": FileAccess.get_modified_time(ModelStore.autosave()),
+		"file_is_known": _md5(_bytes(path)) == str(record.get("known", "")),
+		"record_has_times": record.has("last_at") or record.has("saved_at")})
 
 
 ## [param bytes] put where the rule before restorefix3 saved a model called

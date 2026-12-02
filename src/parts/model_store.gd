@@ -7102,8 +7102,9 @@ func _restored_from_save(newer: Dictionary, placed: int) -> int:
 ## The record says so only of the autosave it names by its bytes ("autosave"):
 ## beside another (one of them stored without the other, or a kill between
 ## their writes), it says nothing of this work, and the file is never known
-## as its: bound unread, Save asks. A record from before it named one, or none
-## at all, is judged by time ([method _know_by_time]).
+## as its: bound unread, Save asks. A record from before it named one is known
+## by its "known" bytes when it has them, else, like none at all, judged by
+## time ([method _know_by_time]).
 ##
 ## Beside its own autosave, the record knows more than the one file it was made
 ## against: the bytes this window's Saves wrote over and wrote before that
@@ -7140,7 +7141,7 @@ func _bind_restored(text: String) -> void:
 		_forget_known()
 		return
 	if not kept.has("autosave"):
-		_know_by_time(path, text, int(left.get("time", 0)))
+		_know_by_time(path, text, int(left.get("time", 0)), str(kept.get("known", "")))
 	elif str(kept["autosave"]) == str(left.get("sum", "")):
 		_saves_said = _saves_of(kept)
 		_know_if_same(path, [str(kept.get("known", ""))], _saves_said.get("wrote", []),
@@ -7193,21 +7194,29 @@ func _know_if_same(path: String, sums: Array, ours: Array = [], ours_by: int = 0
 		_know_unread(path)
 
 
-## [method _know_if_same] for a record that kept no bytes of the file, from
-## before it did ({title, file}), or none at all: the work brought back,
-## [param text], is known as the file at [param path] when the file was last
-## written before the autosave ([param autosave_time], s), so the work was made
-## after it, or when its placing lines are the work's. Otherwise bound unread.
-## By placing lines alone, the usual tab, unsaved work over its unchanged file,
-## was bound unread at the first start after this came: "saved in another
-## tab", Save refused, and Reload dropped the person's work (rfrev R2).
-func _know_by_time(path: String, text: String, autosave_time: int) -> void:
+## [method _know_if_same] for a record that names no autosave, from before it
+## did: live's {title, file}, or {title, file, known} with the bytes the work
+## was made against ([param known]), or none at all. The work brought back,
+## [param text], is known as the file at [param path] when the file holds
+## [param known]: the file this window last saw, the work newer, whatever the
+## times say. By time alone, a file written in the autosave's second or after
+## it (its bytes put back unchanged, a copy that keeps no times) was asked
+## about, "changed since this window last saw it", byte for byte what it saw,
+## where every build before wrote unasked (gaterev beside_same, restorefix4).
+## Times decide only what bytes cannot: with no [param known], or another file
+## than it, the file is known when it was last written before the autosave
+## ([param autosave_time], s), so the work was made after it, or when its
+## placing lines are the work's. Otherwise bound unread. By placing lines alone,
+## the usual tab, unsaved work over its unchanged file, was bound unread at the
+## first start after this came: "saved in another tab", Save refused, and
+## Reload dropped the person's work (rfrev R2).
+func _know_by_time(path: String, text: String, autosave_time: int, known: String = "") -> void:
 	var at: int = _time_of(path)
 	if at == 0:
 		know(path)
 		return
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
-	if (autosave_time > 0 and at < autosave_time) \
+	if (not known.is_empty() and md5_of(bytes) == known) or (autosave_time > 0 and at < autosave_time) \
 			or _brick_lines(bytes.get_string_from_utf8()) == _brick_lines(text):
 		_know_read(path, bytes, at)
 	else:

@@ -891,6 +891,15 @@ Whether what you built is still there tomorrow, and still means the same thing.
   are compared by `saved_path`. The reload offer keeps the file it was raised
   for (`ReloadOffer._path`), is dismissed at any Save (Main, `saved`), and Keep
   mine does nothing unless the model is still that file.
+  restorefix5 (gaterev beside_same): a file whose bytes are the record's
+  `known` is the file the window last saw, bound known with no ask whatever
+  the times say and whatever form the record is in; the time rule decides
+  only what bytes cannot (a `wrote` sum, F1; bringing the file back, F2). A
+  record that names no autosave is read by `_know_by_time(path, text, time,
+  known)`: `known` first when it has one ({title, file, known}, test builds
+  only), else, like live's {title, file}, the file older than the autosave or
+  its placing lines the work's; else asks. A record naming another autosave
+  still asks (F2).
   **Check:** `tools/probe.sh restorefix_probe` (crashsave, crashbig on
   Orthanc, saveas, elsewhere, legacy, version, settled; it runs unchanged on
   a tree from before, where G2's cases fail), `tools/probe.sh rfrev_probe`
@@ -899,7 +908,8 @@ Whether what you built is still there tomorrow, and still means the same thing.
   save_not_stored, note_file_not_stored, legacy_after_save, keep_then_restart
   (rfrev2), long_name; revert_elsewhere, undo_before_save, spaced_title
   (rfrev3); revert_then_edit, undo_after_note, old_long_name,
-  keep_after_saveas (restorefix4); legacy_unsaved, legacy_none; every ask names no other
+  keep_after_saveas (restorefix4); known_no_times, known_rf3_form
+  (restorefix5); legacy_unsaved, legacy_none; every ask names no other
   tab; its driver checks `_safe_name` made again the same), gaterev's
   `GATEREV_CASES=restore,crashsave,plain` (branch gaterev), `own_file_probe`.
   `tools/web/rfrev_flow.mjs --url=<local export>/app --slow=4000` (local
