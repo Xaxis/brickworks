@@ -16,6 +16,7 @@ revise            # spends money: a design on the API key
 sideways          # spends money: a design on the API key
 stream            # spends money: a request on the API key
 best_of_two_walk  # spends two designs and a pick of the subscription; best_of_two is its offline half
+rfrev             # needs longer than a probe's ten minutes: 18 cases, each two app processes (run A killed by SIGKILL, run B restores), Orthanc twice, then 10 real files byte for byte; run by hand with PROBE_TIMEOUT=5400 (restorefix2)
 account           # needs the relay with .env's keys, and makes accounts in production Supabase
 connector         # needs the relay with .env's keys, and makes accounts in production Supabase
 tabs              # needs the relay with .env's keys; tabs_flow holds it on a deployment

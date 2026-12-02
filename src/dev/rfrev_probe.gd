@@ -39,6 +39,11 @@ const CASES := {
 	"legacy_none": ["small", 1, false, 1],
 	"big_after_note": ["big", 2, false, 2],
 	"big_before_note": ["big", 1, true, -1],
+	# restorefix2: the record and the autosave stored apart (R1), as the web's
+	# copy to IndexedDB leaves them: the newer record beside the older autosave,
+	# and the Save's note beside the autosave after it.
+	"record_newer": ["small", 1, true, -1],
+	"record_older_note": ["small", 3, true, -1],
 }
 const BYTES_FILES := ["res://models/car.ldr", "res://models/house.ldr", "res://models/castle.ldr",
 	"res://models/boat.ldr", "res://models/rocket.ldr", "res://models/lighthouse.ldr",
@@ -188,6 +193,9 @@ func _judge(name: String, noted: Dictionary, got: Dictionary) -> void:
 			bool(got.get("file_kept", false)))
 		_check("%s: what comes back is the newest work this window had (%d marked)" % [name, newest],
 			back == newest)
+		# restorefix2 R3: nobody is known to have saved it elsewhere.
+		_check("%s: the ask names no other tab or window (\"%s\")" % [name, str(got.get("words", "")).left(160)],
+			not str(got.get("words", "")).contains("another"))
 	else:
 		_check("%s: the newest (%d marked) comes back" % [name, newest], back == newest)
 		_check("%s: nothing changed elsewhere: nothing asked (no offer, Save not refused)" % name,
@@ -442,6 +450,35 @@ func _phase_a(name: String) -> void:
 			_store.keeps = false
 			DirAccess.remove_absolute(TabSession.path("autosave_file.json"))
 			_die("no record at all (before 11-24)")
+		"record_newer":
+			# The autosave after a Save lands with its record; the storage
+			# keeps that record but still the autosave before the Save.
+			_paint(1)
+			var older: PackedByteArray = _bytes(ModelStore.autosave())
+			await _bar_save()
+			if not await _autosave_lands() or _own_file().contains("\"saved\""):
+				_note({"why": "the autosave after the Save never landed: %s" % _own_file()})
+				return
+			_store.keeps = false
+			_note({"newer_record": _own_file()})
+			_put(ModelStore.autosave(), older)
+			_die("the record of the autosave after the Save, beside the autosave before it")
+		"record_older_note":
+			# The Save's note stored, and the autosave after the next edit,
+			# but not the record that went with that autosave.
+			_paint(1)
+			await _bar_save()
+			var noted: PackedByteArray = _bytes(TabSession.path("autosave_file.json"))
+			if not noted.get_string_from_utf8().contains("\"saved\""):
+				_note({"why": "the Save left no note: %s" % noted.get_string_from_utf8()})
+				return
+			_paint(2)
+			if not await _autosave_lands():
+				_note({"why": "the autosave after the next edit never landed"})
+				return
+			_store.keeps = false
+			_put(TabSession.path("autosave_file.json"), noted)
+			_die("the Save's note beside the autosave of the edit after it")
 
 
 func _touch_on(path: String, seconds: int) -> void:
@@ -488,7 +525,9 @@ func _phase_b(name: String, left: Dictionary) -> void:
 		"offer": _offer() != null and _offer().showing(), "record_at_start": str(left.get("own", ""))}
 	print("RF B restored %d as \"%s\" (%d marked), bound %s to %s; offer %s" % [back, _store.title,
 		got["marks"], got["bound"], got["file"], got["offer"]])
+	var words: String = ""
 	if _offer() != null and _offer().showing():
+		words = str((_offer().get("_words") as Label).text)
 		_offer().dismiss()
 	var ok: bool = await _bar_save()
 	await _frames(6)
@@ -497,6 +536,9 @@ func _phase_b(name: String, left: Dictionary) -> void:
 	got["saved"] = ok
 	got["refused"] = str(_store.refused)
 	got["asked_at_save"] = not ok and (_offer() != null and _offer().showing())
+	if _offer() != null and _offer().showing():
+		words += " | " + str((_offer().get("_words") as Label).text)
+	got["words"] = (words + " | " + str(_store.refused)).strip_edges()
 	got["file_marks_after"] = _marked(after)
 	got["file_kept"] = after == file_before
 	print("RFRESULT " + JSON.stringify(got))
