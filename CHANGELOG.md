@@ -15,6 +15,14 @@ whole cycle.
 
 ### Added
 
+- **Start from a picture, or describe it, in Simple.** While the plate is
+  empty, Simple offers Start from a picture at the model's foot: your
+  device's own picture chooser, and the picture laid in plates on a plate
+  grown to fit, every plate a part like any other. With your own assistant
+  connected, Describe it sits beside it: one line at the top, above where a
+  phone's keyboard comes, sent to the AI designer, with its progress on
+  Simple's line and Stop. Either is one Undo. Both go when a part goes down
+  and come back when the plate is empty again; Ctrl+I and Ctrl+K open them.
 - **Hold a part in Simple: more like it, or the whole stack.** Hold a
   finger (or the mouse button) still on a placed part: it lifts a little
   with everything standing on it. Let go and **More like this** opens, the

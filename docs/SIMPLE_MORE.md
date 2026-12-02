@@ -60,10 +60,11 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
    Back and Next. Quiet way: inside Share, once the model has ten parts.
 8. **A picture.** Share's sheet holds a picture of the model on its plate, drawn at the studio's
    best. Quiet way: inside Share.
-9. **Brickify.** An empty plate offers "Start from a picture", once, beside the tray. Quiet way:
-   only when the plate is empty.
-10. **The AI designer.** An empty plate offers "Describe it" beside Start from a picture. Quiet way:
-    only when the plate is empty, only with the person's own assistant connected.
+9. **Brickify** (built, simplestart5). An empty plate offers "Start from a picture" beside the tray.
+   Quiet way: only when the plate is empty, gone with the first part, back when it is empty again.
+10. **The AI designer** (built, simplestart5). An empty plate offers "Describe it" beside Start from
+    a picture. Quiet way: only when the plate is empty, only with the person's own assistant
+    connected.
 11. **Share to the site.** There (Share). Nothing to add but the rungs above inside its sheet.
 
 ## What Simple never shows
@@ -159,3 +160,56 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
   carried.
 - Proof: `src/dev/simplemore2_probe.gd` (its header says how to run it at 390 and 1280, and with
   `--lang=`).
+
+## Rungs 9 and 10, as built
+
+- **What counts as empty.** The plate is empty when nothing of the model's is on it: no part but
+  the scenery (`SimpleStart.plate_empty`: `brick_count` less the scenery). That is a new model
+  (New, or Simple entered over the first visit's untouched example car, whose one rule,
+  `car_untouched`, is unchanged), or the last part taken off by Undo or Delete. A model opened
+  with parts on it, or the car once anybody has touched it, is not empty, so nothing is offered.
+- **The offers** (`SimpleLayer._show_offers`, `_lay_offers`): "Start from a picture", and "Describe
+  it" beside it only while `SimpleStart.describe_ready` (the app can send the words itself: the
+  person's own key, another AI on their own key, or their own Claude Code or Copilot chosen; the
+  MCP connector is not one, since it cannot be handed a brief). Two of Save and Share's worded
+  pills, a fingertip tall, at the model's foot by the tray where Turn, Copy and Delete stand once a
+  part is chosen: in a row where both fit beside Undo and Redo (along a phone's foot) or across the
+  foot (a tablet's or a computer's, Undo and Redo up the side), else in a column, over the Undo row
+  where even one does not fit beside it (German at 150%). The line rises over them where they meet.
+  No dialog, no menu, nothing pressed on the person: they show only while the hand is empty (no
+  part chosen in the tray, none carried or held, no sheet of more open), and go the moment a part
+  goes down. They come back whenever the plate is empty again, quietly, never said or flashed.
+- **Start from a picture** (`SimpleStart.choose_picture`, `take_picture`, `plan`, `_lay`): the
+  device's own chooser from the press itself (PickImage: the camera roll or camera on an iPhone or
+  Android, a file chooser on a computer and the web); the chooser shut with no picture says nothing.
+  Full's mosaic engine (`Mosaic.make`, Classic) with Simple's defaults and no setting shown: 32
+  studs along the picture's long side, its short side to the nearest 8 (16 at least), cut from the
+  middle to that shape, each run of a colour in the largest plate it fills (`mixed`), no blending.
+  Read and planned off the main thread (`WorkerTasks.awaited`; inline on a browser without
+  threads), then the plate grown to the picture (`FloorLayer.put`, a 32 x 24 plate for a 4:3 photo)
+  and the plates laid on it a slice a frame (`FramePace`), every one a part of the model's top, so
+  the tray puts parts on them and a colour, Turn, Copy and Delete act on each. One step of the
+  history holds the plates and the plate's size together: one Undo takes the whole picture back
+  and the plate to its 16 x 16, and the offers return. A part put down, a model opened or New while
+  it reads leaves the plate as it is and says so. Full's Brickify takes 3D models, not pictures;
+  Brick Art makes panels Simple leaves alone, so Simple lays plates.
+- **Describe it** (`SimpleLayer.open_describe`, `send_describe`, `SimpleStart.describe`): one line
+  across the top of the model's room, under Save, Share and Fit, where a phone's keyboard, which
+  comes up from the foot, never reaches. The words are kept while it is shut (Escape, its cross,
+  or anything else opened) and the field outlives a change of size, so a keyboard coming up never
+  takes it. Enter or Build it sends them, once (never also on the field being left); empty, over
+  500 letters, or with parts on the plate is refused with words; every kind of space becomes one
+  space and invisible characters go. They go through the AI designer's own path
+  (`ChatPanel.ask_design`, which is `ask` with three sketches off: Simple has nowhere to show
+  them), a fresh conversation. Its progress is Simple's own line ("Building it · " and the run's
+  own words), and Stop, a third pill, is the run's own Stop: the app's own loop puts the plate back
+  as it was, another AI keeps what it built. However the run ends, everything it built is one step
+  of the history (`Builder.fold_since` for each actor's steps since it began; the person's own
+  steps meanwhile stay theirs), and the line says how it ended.
+- **Keys.** Full's [[Ctrl+I]] (Brickify) and [[Ctrl+K]] (Ask Claude) are kept in Simple
+  (`SIMPLE_KEEPS`) as the two offers: each opens its offer where it is shown, else says why not,
+  and never opens Full's own.
+- **Words** in en/de/fr/es (`locale/*.po`).
+- Proof: `src/dev/simplestart5_probe.gd` (its header says how to run it at 390, 844 x 390, an iPad
+  and 1280): the offers' coming and going, a picture laid, painted, built on and undone in one
+  Undo, a description built through a stand-in Messages API and undone in one, Stop, the keys.

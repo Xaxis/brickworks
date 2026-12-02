@@ -1,0 +1,442 @@
+## Simple's empty plate offers (simplestart5, docs/SIMPLE_MORE.md rungs 9 and
+## 10): Start from a picture and, with the person's own assistant connected,
+## Describe it; each driven for real, Undo after each, and the offers' coming
+## and going.
+##
+##   godot --headless --path . --script src/dev/simplestart5_probe.gd -- --headless-ok
+##   godot --path . --resolution 1280x800 --script src/dev/simplestart5_probe.gd -- --desktop --pictures=DIR
+##   PROBE_SIZE=390x844 tools/probe.sh simplestart5_probe -- --pictures=DIR   a phone, touch
+##   PROBE_SIZE=844x390 tools/probe.sh simplestart5_probe -- --pictures=DIR   a phone on its side
+##   PROBE_SIZE=820x1180 tools/probe.sh simplestart5_probe -- --tablet --pictures=DIR   an iPad
+## (tools/probe.sh simplestart5_probe -- --headless-ok runs it headless, a
+## phone's layout; --desktop a computer's.)
+##
+## Headless, Simple's buttons are pressed by their own signals and its tray by
+## its own calls (memory headless-simple-probe-input). No network and no key
+## spent: Describe it is answered by a stand-in for the Messages API on this
+## machine, with a key for this run only, written nowhere.
+##
+## (a) An empty plate (Simple entered on the first visit's untouched car, or
+##     after New) offers Start from a picture; Describe it only once a key of
+##     the person's own is there. Each on the screen, a fingertip tall, clear
+##     of Undo, Redo, the tray and the line.
+## (b) A part put down: the offers go; Undo, the plate empty: they come back.
+##     A part chosen in the tray: they step aside until it is let go of.
+## (c) Start from a picture: the picture read and laid in plates on a plate
+##     grown to it, one step of the history; every plate one Simple acts on,
+##     each on the plate; a colour paints one, the tray puts a part on it;
+##     Undo takes each back, then the picture and the plate's size, the
+##     offers back; Redo lays it again exactly.
+## (d) Describe it: one field at the top, clear of where a phone's keyboard
+##     comes; words over 500 letters refused with words; sent, the line says
+##     it is building and Stop shows; the design lands as one step, Undo
+##     takes it all back. Stop in a second run puts the plate back as it was.
+## (e) Ctrl+I and Ctrl+K are kept in Simple and are the two offers.
+##
+## One PASS or FAIL line per check; it exits 1 on any FAIL.
+extends SceneTree
+
+var _failures: int = 0
+var _pictures: String = ""
+var _size: String = ""
+var _main: Node
+var _layer: SimpleLayer
+var _start: SimpleStart
+var _world: BrickWorld
+var _builder: Builder
+var _store: ModelStore
+var _api: _Api
+
+
+## A stand-in for the Messages API (design_undo_probe's): each POST answered
+## with the next reply written here, "Done." once they run out; none answered
+## past [member open_to].
+class _Api extends Node:
+	var replies: Array = []
+	var asked: int = 0
+	var open_to: int = 1 << 30
+	var port: int = 0
+	var _server := TCPServer.new()
+	var _peers: Array = []
+
+	func _init() -> void:
+		for wanted: int in range(13810, 13820):
+			if _server.listen(wanted, "127.0.0.1") == OK:
+				port = wanted
+				return
+
+	func _process(_delta: float) -> void:
+		while _server.is_connection_available():
+			_peers.append([_server.take_connection(), PackedByteArray(), 0])
+		for held: Array in _peers.duplicate():
+			var peer: StreamPeerTCP = held[0]
+			peer.poll()
+			if peer.get_available_bytes() > 0:
+				held[1] = (held[1] as PackedByteArray) \
+					+ (peer.get_data(peer.get_available_bytes())[1] as PackedByteArray)
+			var got: PackedByteArray = held[1]
+			var text: String = got.get_string_from_utf8()
+			var cut: int = text.find("\r\n\r\n")
+			if cut < 0:
+				continue
+			var length: RegExMatch = RegEx.create_from_string("(?i)content-length: *(\\d+)") \
+				.search(text.left(cut))
+			if length != null and got.size() < cut + 4 + int(length.get_string(1)):
+				continue
+			if int(held[2]) == 0:
+				asked += 1
+				held[2] = asked
+			if int(held[2]) > open_to:
+				continue
+			var reply: Dictionary = replies.pop_front() if not replies.is_empty() \
+				else {"content": [{"type": "text", "text": "Done."}], "stop_reason": "end_turn"}
+			var bytes: PackedByteArray = JSON.stringify(reply).to_utf8_buffer()
+			peer.put_data(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+				+ "Content-Length: %d\r\nConnection: close\r\n\r\n" % bytes.size()).to_utf8_buffer())
+			peer.put_data(bytes)
+			peer.disconnect_from_host()
+			_peers.erase(held)
+
+	func _exit_tree() -> void:
+		_server.stop()
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _run() -> void:
+	var desktop: bool = false
+	var tablet: bool = false
+	for given: String in OS.get_cmdline_user_args():
+		if given.begins_with("--pictures="):
+			_pictures = given.substr("--pictures=".length())
+		if given == "--desktop":
+			desktop = true
+		if given == "--tablet":
+			tablet = true
+	await process_frame
+	var window: Vector2i = DisplayServer.window_get_size()
+	var headless: bool = DisplayServer.get_name() == "headless"
+	_size = "headless" if headless else "%dx%d" % [window.x, window.y]
+	# A phone's layout and touch unless --desktop; a tablet's with --tablet.
+	# No site: nothing here reaches the network but the stand-in below.
+	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
+	Phone._on = 0 if desktop else 1
+	Phone._wide = tablet
+	print("simplestart5_probe: %s, %s" % [_size, "desktop" if desktop else ("tablet" if tablet else "phone")])
+	_main = load("res://src/main.tscn").instantiate()
+	root.add_child(_main)
+	for _n: int in 1800:
+		await process_frame
+		if bool(_main.get("_built")):
+			break
+	for _n: int in 30:
+		await process_frame
+	(_main.get("_store") as ModelStore).keeps = false
+	if _main.get("_phone") != null and not headless:
+		(_main.get("_phone") as Node).set("holds_scale", true)
+		for link: Dictionary in root.size_changed.get_connections():
+			var call: Callable = link["callable"]
+			if call.get_method() == &"_match_screen_density":
+				root.size_changed.disconnect(call)
+		var main_script: GDScript = _main.get_script()
+		root.content_scale_factor = main_script.sized_factor(Room.across(), Room.down(), true,
+			ShellPrefs.interface_size(), true)
+	var playback: Node = _main.get("_playback")
+	if playback != null and playback.has_method("stop"):
+		playback.call("stop")
+	_world = _main.get("_world")
+	_builder = _main.get("_builder")
+	_store = _main.get("_store")
+	await _settle()
+	print("\n(a) the empty plate (%s)" % _size)
+	var car: bool = bool(_main.call("car_untouched"))
+	_main.call("use_controls", &"simple")
+	_layer = _main.get("_simple")
+	_start = _layer.start()
+	await _settle()
+	if car:
+		_check(_start.plate_empty(), "Simple entered on the untouched car: the car put away, the plate empty")
+	if not _start.plate_empty():
+		(_main.get("_shell") as Shell).run("new")
+		await _settle()
+	_check(_start.plate_empty(), "the plate is empty (%d parts, %d scenery)"
+		% [_world.brick_count(), _store.scenery.size()])
+	var picture: Button = _layer.button("from_picture")
+	var describe: Button = _layer.button("describe")
+	_check(picture != null and picture.is_visible_in_tree(), "Start from a picture is offered")
+	var had_key: bool = OwnKey.has_key()
+	_check(describe.is_visible_in_tree() == _start.describe_ready(),
+		"Describe it shows only with the person's own assistant (shown %s, ready %s)"
+		% [describe.is_visible_in_tree(), _start.describe_ready()])
+	# A key for this run only, sent nowhere but the stand-in.
+	OwnKey._this_visit = "sk-ant-probe-simplestart5-0000000000000000000000000000000"
+	_start._ready_at = 0
+	await _settle()
+	_check(describe.is_visible_in_tree(), "with a key of their own, Describe it is offered beside it%s"
+		% (" (a key was kept here already)" if had_key else ""))
+	_placed_well([picture, describe])
+	await _picture("offer")
+
+	print("\n(b) coming and going")
+	var depth: int = _builder.history_depth()
+	_layer._take("3001")
+	await _settle()
+	_check(not picture.is_visible_in_tree(), "a part chosen in the tray: the offers step aside")
+	var at: Vector2 = _plate_point()
+	_layer._drop_from_tray(at, at)
+	await _settle()
+	_check(_parts() == 1, "a part put down from the tray (%d)" % _parts())
+	_layer.reset(false)
+	await _settle()
+	_check(not picture.is_visible_in_tree() and not describe.is_visible_in_tree(),
+		"a part on the plate: the offers are gone")
+	(_main.get("_shell") as Shell).run("undo")
+	await _settle()
+	_check(_parts() == 0 and _builder.history_depth() == depth, "Undo: the plate empty again")
+	_check(picture.is_visible_in_tree() and describe.is_visible_in_tree(), "...and the offers come back")
+
+	print("\n(c) Start from a picture")
+	var floor_was: String = _store.model_floor.whole_words()
+	depth = _builder.history_depth()
+	_start.take_picture(_test_picture(), "png")
+	await process_frame
+	_check(_start.busy() and not picture.is_visible_in_tree(), "reading the picture: the offers step aside")
+	_check(_layer.hint() == _start.said and not _start.said.is_empty(), "the line says so: %s" % _layer.hint())
+	await _picture("picture_reading")
+	await _until(func() -> bool: return not _start.busy(), 60.0)
+	await _settle()
+	var laid: Dictionary = _start.last_laid
+	var plates: int = int(laid.get("plates", 0))
+	_check(plates > 50, "the picture is laid in plates (%d, %s studs)" % [plates, str(laid.get("studs"))])
+	_check(_parts() == plates, "...all of them on the model (%d)" % _parts())
+	_check(_builder.history_depth() == depth + 1, "...as one step of the history (%d over %d)"
+		% [_builder.history_depth(), depth])
+	_check(_store.model_floor.across == 32 and _store.model_floor.deep == 24,
+		"the plate grown to the picture: %d x %d" % [_store.model_floor.across, _store.model_floor.deep])
+	var alone: int = 0
+	var outside: int = 0
+	var floor: FloorLayer = _main.get("_floor")
+	var area: AABB = floor.area
+	for id: int in laid.get("ids", PackedInt64Array()):
+		if not _layer.left_alone(id).is_empty():
+			alone += 1
+		var brick: BrickWorld.Brick = _world.get_brick(id)
+		var box: AABB = brick.transform * (_main.get("_library") as PartLibrary).mesh_for(brick.part_id).bounds
+		if box.position.x < area.position.x - 1.0 or box.end.x > area.end.x + 1.0 \
+				or box.position.z < area.position.z - 1.0 or box.end.z > area.end.z + 1.0 \
+				or minf(absf(box.position.y - area.position.y), absf(box.end.y - area.position.y)) > 1.0:
+			outside += 1
+	_check(alone == 0, "every plate is one Simple acts on (%d left alone)" % alone)
+	_check(outside == 0, "every plate lies on the plate, on its top (%d off it)" % outside)
+	_check(_layer.hint() != _start.said or _start.said.is_empty(), "the line says what it came to: %s"
+		% _layer.hint())
+	_check(not picture.is_visible_in_tree(), "the plate has the picture on it: no offers")
+	await _picture("picture_landed")
+	# Simple's own acts on it: a colour, and a part from the tray on it.
+	var one: int = int((laid["ids"] as PackedInt64Array)[plates / 2])
+	_layer._pick([one])
+	_layer._on_swatch(1)
+	await _settle()
+	_check(_world.get_brick(one).color_code == 1, "a colour paints a plate of the picture")
+	_layer._take("3003")
+	at = _plate_point()
+	_layer._drop_from_tray(at, at)
+	await _settle()
+	_check(_parts() == plates + 1, "the tray puts a part on the picture (%d)" % _parts())
+	_layer.reset(false)
+	var shell: Shell = _main.get("_shell")
+	shell.run("undo")
+	shell.run("undo")
+	await _settle()
+	_check(_parts() == plates and _builder.history_depth() == depth + 1,
+		"Undo, Undo: the part and the colour back, the picture as laid")
+	var words_laid: String = _model_words()
+	shell.run("undo")
+	await _settle()
+	_check(_parts() == 0 and _builder.history_depth() == depth, "one Undo takes the whole picture back")
+	_check(_store.model_floor.whole_words() == floor_was, "...and the plate's size: %s" % _store.model_floor.whole_words())
+	_check(picture.is_visible_in_tree(), "...and the offers are back")
+	shell.run("redo")
+	await _settle()
+	_check(_parts() == plates and _model_words() == words_laid, "Redo lays it again exactly")
+	shell.run("undo")
+	await _settle()
+	_check(_parts() == 0, "and Undo again: the plate empty")
+
+	print("\n(d) Describe it")
+	_api = _Api.new()
+	root.add_child(_api)
+	var assistant: Assistant = _main.get("_assistant")
+	assistant.endpoint = "http://127.0.0.1:%d/v1/messages" % _api.port
+	assistant.stream_replies = false
+	_layer.button("describe").pressed.emit()
+	await _settle()
+	var field: LineEdit = _layer.describe_field()
+	var room: Vector2 = root.get_visible_rect().size
+	_check(field != null and field.is_visible_in_tree(), "Describe it opens its field")
+	_check(field.get_global_rect().end.y < room.y * 0.45 and field.get_global_rect().position.y >= 0.0,
+		"...at the top, where a phone's keyboard never reaches (its foot at %d of %d)"
+		% [field.get_global_rect().end.y, room.y])
+	_check(not picture.is_visible_in_tree(), "...the offers aside while it is open")
+	_check(field.get_global_rect().size.y >= Phone.TARGET * _layer.p(1.0) - 1.0, "...a fingertip tall")
+	await _picture("describe_field")
+	field.text = "a".repeat(SimpleStart.MOST_LETTERS + 1)
+	_layer.button("describe_go").pressed.emit()
+	await _settle()
+	_check(not _start.busy() and field.is_visible_in_tree() and _layer.hint().contains("500"),
+		"words over 500 letters refused with words: %s" % _layer.hint())
+	var wall: Array = []
+	for course: int in 3:
+		for n: int in 3:
+			wall.append({"part": "3010", "color": 0,
+				"x": 4 * n + (2 if course % 2 else 0), "y": 3 * course, "z": 0, "rot": 0})
+	_api.replies = [{"content": [{"type": "tool_use", "id": "toolu_probe_1", "name": "submit_design",
+		"input": {"name": "A wall", "description": "a black wall", "bricks": wall}}], "stop_reason": "tool_use"}]
+	_api.open_to = _api.asked
+	depth = _builder.history_depth()
+	field.text = "a small black  wall​"
+	_layer.button("describe_go").pressed.emit()
+	await _settle()
+	_check(_start.state == "designing", "Build it sends the words: designing (%s)" % _start.state)
+	_check(not field.is_visible_in_tree(), "...the field shut")
+	_check(_layer.button("stop_run").is_visible_in_tree(), "...Stop shows")
+	_check(_layer.hint().begins_with(_layer.atr("Building it")), "...and the line says so: %s" % _layer.hint())
+	await _picture("describe_running")
+	_api.open_to = 1 << 30
+	await _until(func() -> bool: return not _start.busy(), 120.0)
+	await _settle()
+	_check(_start.last_design == "built", "the design lands (%s)" % _start.last_design)
+	var built: int = _parts()
+	_check(built >= wall.size(), "...its parts on the plate (%d)" % built)
+	_check(_builder.history_depth() == depth + 1, "...as one step of the history (%d over %d)"
+		% [_builder.history_depth(), depth])
+	await _picture("describe_landed")
+	shell.run("undo")
+	await _settle()
+	_check(_parts() == 0, "one Undo takes the whole design back (%d left)" % _parts())
+	await _until(func() -> bool: return describe.is_visible_in_tree(), 3.0)
+	_check(describe.is_visible_in_tree(), "...and the offers are back")
+	# Stop: a second run held at its first request, stopped there.
+	_api.open_to = _api.asked
+	depth = _builder.history_depth()
+	_layer.button("describe").pressed.emit()
+	await _settle()
+	field.text = "a tall red tower"
+	_layer.button("describe_go").pressed.emit()
+	await _settle()
+	_check(_start.state == "designing", "a second design under way")
+	_layer.button("stop_run").pressed.emit()
+	await _until(func() -> bool: return not _start.busy(), 30.0)
+	await _settle()
+	_check(_start.last_design == "stopped" and _parts() == 0 and _builder.history_depth() == depth,
+		"Stop: the run ends, the plate as it was (%s, %d parts, %d steps over %d)"
+		% [_start.last_design, _parts(), _builder.history_depth(), depth])
+	_api.open_to = 1 << 30
+
+	print("\n(e) the keys")
+	var keeps: Array = (_main.get_script() as GDScript).get_script_constant_map().get("SIMPLE_KEEPS", [])
+	_check(keeps.has("brickify") and keeps.has("ask_claude"), "Ctrl+I and Ctrl+K are kept in Simple")
+	_check(_layer.run_key("ask_claude") and _layer.describe_field().is_visible_in_tree(),
+		"Ctrl+K on the empty plate opens Describe it")
+	_layer.reset(false)
+	_layer._take("3001")
+	at = _plate_point()
+	_layer._drop_from_tray(at, at)
+	_layer.reset(false)
+	await _settle()
+	_check(_layer.run_key("brickify") and not _start.busy() and _layer.hint().length() > 0,
+		"Ctrl+I with a part on the plate opens nothing and says why: %s" % _layer.hint())
+	shell.run("undo")
+	OwnKey._this_visit = ""
+	print("")
+	print("%d FAILED" % _failures if _failures else "Simple's empty plate: every check passed")
+	quit(1 if _failures else 0)
+
+
+## Each offer on the screen, a fingertip tall, clear of Undo, Redo, the tray
+## and the line.
+func _placed_well(offers: Array) -> void:
+	var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size)
+	var others: Array = [_layer.button("undo"), _layer.button("redo"), _layer.button("save"),
+		_layer.button("share"), _layer.button("fit"), _layer.controls_by_name().get("simple_foot")]
+	var line: Control = _layer.get_node_or_null("simple_line")
+	if line != null and line.visible:
+		others.append(line)
+	for offer: Button in offers:
+		var rect: Rect2 = offer.get_global_rect()
+		_check(screen.encloses(rect), "%s on the screen (%s)" % [offer.text, rect])
+		_check(rect.size.y >= Phone.TARGET * _layer.p(1.0) - 1.0, "%s a fingertip tall (%d)"
+			% [offer.text, rect.size.y])
+		for other: Variant in others:
+			if other is Control and (other as Control).is_visible_in_tree():
+				_check(not rect.intersects((other as Control).get_global_rect()),
+					"%s clear of %s" % [offer.text, (other as Control).name])
+
+
+## A point on the plate's middle, on the screen.
+func _plate_point() -> Vector2:
+	var floor: FloorLayer = _main.get("_floor")
+	var camera: Camera3D = _main.get("_camera")
+	var middle: Vector3 = floor.area.get_center() + Vector3(0.0, 24.0, 0.0)
+	return camera.unproject_position(middle)
+
+
+## A picture to start from: a sky, a sun, a house and grass, 640 x 480.
+func _test_picture() -> PackedByteArray:
+	var image := Image.create_empty(640, 480, false, Image.FORMAT_RGB8)
+	image.fill(Color(0.35, 0.6, 0.95))
+	image.fill_rect(Rect2i(0, 330, 640, 150), Color(0.2, 0.6, 0.2))
+	image.fill_rect(Rect2i(220, 200, 200, 140), Color(0.8, 0.15, 0.1))
+	image.fill_rect(Rect2i(290, 260, 60, 80), Color(0.4, 0.25, 0.1))
+	for y: int in range(40, 140):
+		for x: int in range(480, 580):
+			if Vector2(x - 530, y - 90).length() < 48.0:
+				image.set_pixel(x, y, Color(1.0, 0.85, 0.1))
+	return image.save_png_to_buffer()
+
+
+func _parts() -> int:
+	return _world.brick_count() - _store.scenery.size()
+
+
+## The model's parts as words, sorted: what Redo must give back exactly.
+func _model_words() -> String:
+	var out: PackedStringArray = []
+	for brick: BrickWorld.Brick in _world.bricks():
+		if not _store.scenery.has(brick.id):
+			out.append("%s %d %s" % [brick.part_id, brick.color_code, brick.transform])
+	out.sort()
+	return "\n".join(out) + "\n" + _store.model_floor.whole_words()
+
+
+func _until(ok: Callable, most: float) -> void:
+	var until: int = Time.get_ticks_msec() + int(most * 1000.0)
+	while not bool(ok.call()) and Time.get_ticks_msec() < until:
+		await process_frame
+
+
+func _settle() -> void:
+	for _n: int in 20:
+		await process_frame
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+
+
+func _picture(name: String) -> void:
+	if _pictures.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	DirAccess.make_dir_recursive_absolute(_pictures)
+	var image: Image = root.get_texture().get_image()
+	if image != null and not image.is_empty():
+		var file: String = _pictures.path_join("%s_%s.png" % [_size, name])
+		image.save_png(file)
+		print("     wrote %s" % file)
+
+
+func _check(ok: bool, what: String) -> void:
+	print("%s %s" % ["PASS" if ok else "FAIL", what])
+	if not ok:
+		_failures += 1

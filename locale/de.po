@@ -18774,3 +18774,87 @@ msgstr "die Kopie wird nicht abgelegt"
 
 msgid "put the copy away"
 msgstr "Kopie weggelegt"
+
+msgid "Start from a picture"
+msgstr "Mit einem Bild anfangen"
+
+msgid "Describe it"
+msgstr "Beschreib es"
+
+msgid "What to build"
+msgstr "Was gebaut werden soll"
+
+msgid "A red fire engine, a castle with two towers…"
+msgstr "Ein rotes Feuerwehrauto, eine Burg mit zwei Türmen…"
+
+msgid "Start from a picture is offered on an empty plate"
+msgstr "Mit einem Bild anfangen gibt es auf einer leeren Grundplatte"
+
+msgid "Describe it is offered on an empty plate, with your own assistant connected"
+msgstr "Beschreib es gibt es auf einer leeren Grundplatte, wenn dein eigener Assistent verbunden ist"
+
+msgid "Reading the picture…"
+msgstr "Das Bild wird gelesen…"
+
+msgid "Laying it in plates…"
+msgstr "Es wird in Platten gelegt…"
+
+msgid "Your picture in %d plates · Undo takes it back"
+msgstr "Dein Bild in %d Platten · Rückgängig nimmt es zurück"
+
+msgid "The plate has parts on it now: the picture was not laid"
+msgstr "Auf der Grundplatte liegen jetzt Teile: das Bild wurde nicht gelegt"
+
+msgid "Say what to build first"
+msgstr "Sag zuerst, was gebaut werden soll"
+
+msgid "That is more than %d letters: say it shorter"
+msgstr "Das sind mehr als %d Zeichen: sag es kürzer"
+
+msgid "Wait for this one to finish first"
+msgstr "Warte, bis dieser Bau fertig ist"
+
+msgid "Describe it builds on an empty plate"
+msgstr "Beschreib es baut auf einer leeren Grundplatte"
+
+msgid "Connect your own assistant in Full first"
+msgstr "Verbinde zuerst deinen eigenen Assistenten in Voll"
+
+msgid "The assistant is not here yet"
+msgstr "Der Assistent ist noch nicht da"
+
+msgid "Building it"
+msgstr "Wird gebaut"
+
+msgid "Stopping…"
+msgstr "Wird gestoppt…"
+
+msgid "It did not start"
+msgstr "Es hat nicht angefangen"
+
+msgid "Stopped: the plate is as it was"
+msgstr "Gestoppt: die Grundplatte ist wie vorher"
+
+msgid "Stopped · Undo takes back what it built"
+msgstr "Gestoppt · Rückgängig nimmt zurück, was gebaut wurde"
+
+msgid "Built · Undo takes it all back"
+msgstr "Gebaut · Rückgängig nimmt alles zurück"
+
+msgid "It did not finish"
+msgstr "Es wurde nicht fertig"
+
+msgid "Could not read that file"
+msgstr "Die Datei ließ sich nicht lesen"
+
+msgid "This build cannot open files"
+msgstr "Diese Version kann keine Dateien öffnen"
+
+msgid "That picture is too large"
+msgstr "Das Bild ist zu groß"
+
+msgid "That file is not a picture this can read"
+msgstr "Die Datei ist kein Bild, das sich hier lesen lässt"
+
+msgid "Nothing in that picture to lay out"
+msgstr "In dem Bild ist nichts zum Legen"

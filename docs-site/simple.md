@@ -3,6 +3,8 @@ ai: Simple is a second set of controls for the same studio, picked in the header
 rules:
   - Simple and Full edit the same model: switching keeps every part, the undo steps and the save.
   - In Simple a new model starts on a 16 x 16 plate.
+  - While the plate is empty, Simple offers Start from a picture at the model's foot, and Describe it beside it only when the person's own assistant is connected; both go when a part goes down and come back when the plate is empty again (New, or the last part undone or deleted). Neither is a dialog or a menu.
+  - Start from a picture lays the chosen picture in plates, 32 studs along its long side, on a plate grown to fit; Describe it sends the words to the AI designer through the person's own assistant, with Stop. Either lands as one Undo.
   - On a phone or tablet, a first visit's welcome offers Start in Simple beside New model.
   - Simple has its own Save and Share, top left over the model: Save asks a new model's name first; Share opens the studio's share panel with 5 controls at most (Name, List it in the gallery, Publish, Close, and Copy link once there is a link), and More options opens the rest of Full's form, nothing lost.
   - Simple never changes a part in a sub-assembly, a locked part, a part turned off the quarter or tilted, or a bendy part.
@@ -66,6 +68,19 @@ ui:every part and every colour in simple
 -->
 
 A new model in Simple starts on a 16 x 16 plate that fills the view. Parts go on the plate or on other parts: let go on the side of a part and the new one goes down beside it, on whatever is under it, never in the air; let go beside the plate or over the sky and nothing goes down, and Simple says so. If there is no room where you let go, nothing goes down and Simple says that too. The same holds for a part you move and for a copy: a part you move goes back where it was, a copy is not put down, and your hand is empty again, with nothing to undo. Picking a part from the tray, or Undo, also puts away a copy you are holding. [[Esc]] lets go of the part you chose in the tray.
+
+## Start from a picture, or describe it {#start}
+
+While the plate is empty, **Start from a picture** waits quietly at the foot of the model, beside the tray. If your own assistant is connected (your own key, or your own Claude Code or Copilot, set up in Full under Settings › AI), **Describe it** waits beside it. Nothing opens by itself: they go the moment you put a part down, and come back whenever the plate is empty again (a new model, or the last part taken off by Undo or Delete).
+
+- **Start from a picture** opens your device's own picture chooser: your photos on an iPhone or an Android phone, a file chooser on a computer. The picture is laid on the plate in flat plates, 32 studs along its long side, cut to fit from the middle, and the plate grows to fit it. Every plate is a part like any other: paint it, build on it, turn it, copy it or delete it.
+- **Describe it** opens one line across the top of the model, where a phone's keyboard never covers it. Say what to build ("a red fire engine") and tap **Build it**, or press [[Enter]]. The line over the tray shows how it is going, and **Stop** stops it. Your words stay in the line if you close it.
+- Either way, one **Undo** takes back everything it put on the plate, and the plate goes back to its size.
+- With a keyboard, [[Ctrl+I]] is Start from a picture and [[Ctrl+K]] opens Describe it, while they are offered.
+
+<!-- covers
+ui:start from a picture or a description in simple
+-->
 
 ## Move, turn, copy and delete {#edit}
 

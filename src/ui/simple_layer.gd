@@ -183,6 +183,23 @@ var _acts_raised: bool = false
 ## The sheet of every part of a kind, or every colour (SimpleMore), and the
 ## More at the end of the parts row and of the colours.
 var _more: SimpleMore
+## The empty plate's offers and their runs (rungs 9 and 10): Start from a
+## picture, Describe it while the person's own assistant is connected, Stop
+## while a design runs, and Describe it's one field across the top.
+var _start: SimpleStart
+var _from_picture: Button
+var _describe: Button
+var _stop_run: Button
+var _ask: PanelContainer
+var _ask_field: LineEdit
+var _ask_go: Button
+var _ask_shut: Button
+var _ask_open: bool = false
+## Where the offers were last laid, and their top and left edges (INF while
+## none shows): the line rises over them where they meet.
+var _offers_key: String = ""
+var _offers_top: float = INF
+var _offers_left: float = INF
 var _more_parts: Button
 var _more_colours: Button
 ## What the rows show now: the parts of the group shown, and the colours.
@@ -355,6 +372,13 @@ func _ready() -> void:
 		if not _more.is_open():
 			_like = 0
 			_swap_waits = "")
+	# Its runs outlive the controls made again for a size or a language.
+	_start = SimpleStart.new()
+	_start.name = "simple_start"
+	_start.app = app
+	_start.layer = self
+	add_child(_start)
+	_start.changed.connect(func() -> void: _lay_offers(true))
 	var library: PartLibrary = app.get("_library")
 	if library != null:
 		library.fetched.connect(_part_came)
@@ -405,7 +429,7 @@ func p(points: float) -> float:
 func _rebuild() -> void:
 	_rebuild_queued = false
 	for child: Node in get_children():
-		if child == notices_slot or child == steps_slot or child == _more:
+		if child == notices_slot or child == steps_slot or child == _more or child == _start or child == _ask:
 			continue
 		remove_child(child)
 		child.queue_free()
@@ -425,6 +449,19 @@ func _rebuild() -> void:
 	# Bricks).
 	if not _chosen.is_empty() and not _row.has(_chosen):
 		_unchoose()
+	# Describe it's field outlives a change of size, so a phone's keyboard
+	# coming up never takes the field it came up for; made again in a new
+	# size of the interface or a new language, the hands still in it.
+	if _ask != null:
+		if was != _k or language != _built_in:
+			var focused: bool = _ask_field.has_focus()
+			remove_child(_ask)
+			_ask.queue_free()
+			_ask = null
+			_build_ask()
+			if focused:
+				_ask_field.grab_focus()
+		move_child(_ask, -1)
 	if _more != null:
 		# Over everything Simple draws over the model.
 		move_child(_more, -1)
@@ -669,6 +706,20 @@ func _build() -> void:
 	_delete.pressed.connect(delete_selected)
 	_fit.pressed.connect(fit)
 	_bin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The empty plate's offers, by the tray where Turn, Copy and Delete stand
+	# once something is chosen: shown only while the plate is empty and the
+	# hand is, laid out and shown by _process.
+	_from_picture = _worded("from_picture", "Start from a picture", "photo")
+	_describe = _worded("describe", "Describe it", "comment")
+	_stop_run = _worded("stop_run", "Stop", "close")
+	_from_picture.pressed.connect(start_from_picture)
+	_describe.pressed.connect(open_describe)
+	_stop_run.pressed.connect(func() -> void: _start.stop())
+	for offer: Button in [_from_picture, _describe, _stop_run]:
+		offer.visible = false
+	_offers_key = ""
+	if _ask == null:
+		_build_ask()
 
 	# What a finger does now, over the buttons.
 	_pill = PanelContainer.new()
@@ -822,6 +873,8 @@ func _lay_out() -> void:
 			break
 	_save.position = Vector2(p(12.0), _fit.position.y)
 	_share.position = Vector2(_save.position.x + _save.size.x + p(MARGIN), _fit.position.y)
+	_lay_offers(true)
+	_lay_ask()
 	if _more != null and _more.is_open():
 		_more.lay_out()
 
@@ -886,7 +939,7 @@ func covers(point: Vector2) -> bool:
 	if _more != null and _more.covers(point):
 		return true
 	for control: Control in [_foot, _undo, _redo, _turn, _copy, _delete, _fit, _save, _share, notices_slot,
-			steps_slot]:
+			steps_slot, _from_picture, _describe, _stop_run, _ask]:
 		if control != null and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
 			return true
 	var phone: Control = app.get("_phone")
@@ -906,7 +959,10 @@ func _over_ui(point: Vector2) -> bool:
 		return true
 	if _more != null and _more.covers(point):
 		return true
-	for control: Control in [_undo, _redo, _turn, _copy, _delete, _fit, _bin, _save, _share]:
+	if _ask != null and _ask.is_visible_in_tree() and _ask.get_global_rect().has_point(point):
+		return true
+	for control: Control in [_undo, _redo, _turn, _copy, _delete, _fit, _bin, _save, _share, _from_picture,
+			_describe, _stop_run]:
 		if control != null and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
 			return false
 	return bool(app.call("_over_panel_at", point))
@@ -1247,6 +1303,9 @@ func reset(frame_too: bool = false) -> void:
 	# A sheet of more shut, and a part riding out of it let go of.
 	if _more != null and _more.is_open():
 		_more.close()
+	# Describe it's field shut, its words kept for the next time.
+	if _ask_open:
+		close_describe()
 	if own_hand:
 		_put_hand_away()
 	elif ghost and builder != null:
@@ -1260,7 +1319,7 @@ func reset(frame_too: bool = false) -> void:
 ## before Full's ladder (Main).
 func has_moment() -> bool:
 	return not _chosen.is_empty() or _tray_dragging or _ghost_shown or _ghost_drag or _moving \
-		or _turning_view or _hold != 0 or (_more != null and _more.is_open())
+		or _turning_view or _hold != 0 or (_more != null and _more.is_open()) or _ask_open
 
 
 ## A model with nothing on it yet and nothing done to it is a new sketch:
@@ -1875,7 +1934,8 @@ func _drop_from_tray(at: Vector2, finger: Vector2, from: String = "tray") -> voi
 	last_drop = {"aimed": at, "put": [], "from": from}
 	if builder == null:
 		return
-	if _over_ui(at) or _foot.get_global_rect().has_point(finger) or (app.get("_store") as ModelStore).laying:
+	if _over_ui(at) or _foot.get_global_rect().has_point(finger) or (app.get("_store") as ModelStore).laying \
+			or (_start != null and _start.state == "laying"):
 		# Let go over the tray: put back, nothing down. Let go anywhere else
 		# that puts nothing down says why (appwalk3 F5: a drop that put
 		# nothing down said nothing): aimed over a button, or the model still
@@ -2182,6 +2242,21 @@ func run_key(command: String) -> bool:
 			open_more(_group)
 		"find_colour":
 			open_more(SimpleMore.COLOUR_SHEET)
+		# Full's keys for a picture or a model brought in as bricks (Ctrl+I)
+		# and for asking Claude (Ctrl+K) are the empty plate's two offers,
+		# where they are offered; else why not, and never Full's own.
+		"brickify":
+			if _from_picture != null and _from_picture.visible:
+				start_from_picture()
+			else:
+				_say_why(atr("Start from a picture is offered on an empty plate"))
+		"ask_claude":
+			if _describe != null and _describe.visible:
+				open_describe()
+			elif _ask_open:
+				_ask_field.grab_focus()
+			else:
+				_say_why(atr("Describe it is offered on an empty plate, with your own assistant connected"))
 		_:
 			return false
 	return true
@@ -2248,6 +2323,9 @@ func hint() -> String:
 		return atr("Tap it to put it down · drag it to move it")
 	if not _held().is_empty():
 		return atr("Tap where it goes") if finger else atr("Tap the model to put one there")
+	# A picture being laid or a design at work: how far it has got.
+	if _start != null and _start.busy() and not _start.said.is_empty():
+		return _start.said
 	if not acts_on().is_empty():
 		return atr("Drag it to move it · tap a colour to paint it")
 	return atr("Drag a brick onto the model · two fingers turn the view") if finger \
@@ -2303,7 +2381,13 @@ func _lay_pill() -> void:
 	# does next, not the tip after its dot); where even that is too tall, a
 	# standing line steps aside (the buttons say what they do), and what
 	# was just said (a why, a Copied) lies under Fit for its moment.
+	# Over the empty plate's offers where they meet the line's width.
+	if _offers_top < INF and _offers_left < (model_right + inner) * 0.5 + p(12.0):
+		foot = minf(foot, _offers_top - p(8.0))
 	var ceiling: float = _fit.position.y + _fit.size.y + p(MARGIN) if _fit != null else 0.0
+	# Under Describe it's field while it is open.
+	if _ask_open and _ask != null:
+		ceiling = maxf(ceiling, _ask.position.y + _ask.size.y + p(MARGIN))
 	var said: bool = Time.get_ticks_msec() < _said_until and words == _said and _hold == 0
 	var made: String = str([words, inner, foot, ceiling, said])
 	if made != _pill_made:
@@ -2386,7 +2470,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or (app.get("_store") as ModelStore).laying:
+	# Nor while a picture's plates go down, a slice a frame: a part put among
+	# them would fall between its one step's halves.
+	if not is_visible_in_tree() or (app.get("_store") as ModelStore).laying \
+			or (_start != null and _start.state == "laying"):
 		return
 	var touch := event as InputEventScreenTouch
 	var drag := event as InputEventScreenDrag
@@ -2936,6 +3023,8 @@ func _process(_delta: float) -> void:
 	_picture_tiles()
 	if not _hold_drawn:
 		_seat_frame()
+	_start.step()
+	_show_offers()
 	_lay_pill()
 	var shell: Shell = app.get("_shell")
 	var builder: Builder = app.get("_builder")
@@ -2998,9 +3087,13 @@ func controls_by_name() -> Dictionary:
 	if not is_visible_in_tree():
 		return {}
 	var out: Dictionary = {"simple_foot": _foot}
-	for button: Button in [_undo, _redo, _turn, _copy, _delete, _fit, _bin, _save, _share]:
+	for button: Button in [_undo, _redo, _turn, _copy, _delete, _fit, _bin, _save, _share, _from_picture,
+			_describe, _stop_run]:
 		if button.is_visible_in_tree():
 			out[button.name] = button
+	if _ask != null and _ask.is_visible_in_tree():
+		for control: Control in [_ask, _ask_field, _ask_go, _ask_shut]:
+			out[control.name] = control
 	for tab: Button in _tabs:
 		out[tab.name] = tab
 	for tile: Control in _tiles:
@@ -3051,7 +3144,13 @@ func shown_group() -> int:
 ## The round button named [param what] ("undo", "turn", "bin"...), for a check.
 func button(what: String) -> Button:
 	return {"undo": _undo, "redo": _redo, "turn": _turn, "copy": _copy, "delete": _delete,
-		"bin": _bin, "fit": _fit, "save": _save, "share": _share}.get(what)
+		"bin": _bin, "fit": _fit, "save": _save, "share": _share, "from_picture": _from_picture,
+		"describe": _describe, "stop_run": _stop_run, "describe_go": _ask_go, "describe_shut": _ask_shut}.get(what)
+
+
+## Describe it's field, for a check.
+func describe_field() -> LineEdit:
+	return _ask_field
 
 
 # -- more: every part, every colour (SimpleMore, SimpleTray) --------------------------
@@ -3376,3 +3475,236 @@ func _dress_more_button(button: Button, lit: bool, radius: float) -> void:
 ## The sheet of more, for a check.
 func more() -> SimpleMore:
 	return _more
+
+
+# -- the empty plate: Start from a picture, Describe it (SimpleStart) ------------------
+
+
+## The empty plate's runs, for a check.
+func start() -> SimpleStart:
+	return _start
+
+
+## Describe it's field: one line across the top of the model's room, under
+## Save, Share and Fit, where a phone's keyboard, which comes up from the
+## foot, never reaches; the words, Build it, and a cross to shut it.
+func _build_ask() -> void:
+	_ask = PanelContainer.new()
+	_ask.name = "simple_describe"
+	_ask.mouse_filter = Control.MOUSE_FILTER_STOP
+	var face := StyleBoxFlat.new()
+	face.bg_color = BACK
+	face.border_color = Color(1, 1, 1, 0.14)
+	face.set_border_width_all(1)
+	face.set_corner_radius_all(ceili(p(16)))
+	face.content_margin_left = p(8)
+	face.content_margin_right = p(6)
+	face.content_margin_top = p(6)
+	face.content_margin_bottom = p(6)
+	_ask.add_theme_stylebox_override("panel", smooth(face, Icons.density(self), p(1.0)))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", ceili(p(GAP * 2.0)))
+	_ask.add_child(row)
+	_ask_field = LineEdit.new()
+	_ask_field.name = "simple_describe_words"
+	_ask_field.placeholder_text = "A red fire engine, a castle with two towers…"
+	_ask_field.accessibility_name = "What to build"
+	_ask_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ask_field.custom_minimum_size = Vector2(0.0, p(Phone.TARGET))
+	_ask_field.add_theme_font_size_override("font_size", ceili(p(16)))
+	_ask_field.clear_button_enabled = false
+	_ask_field.text = _start.draft
+	_ask_field.text_changed.connect(func(words: String) -> void: _start.draft = words)
+	# Enter alone sends: never on the field being left too, which sent twice.
+	_ask_field.text_submitted.connect(func(_words: String) -> void: send_describe())
+	row.add_child(_ask_field)
+	_ask_go = Button.new()
+	_ask_go.name = "simple_describe_go"
+	_ask_go.text = "Build it"
+	_ask_go.focus_mode = Control.FOCUS_NONE
+	_ask_go.custom_minimum_size = Vector2(p(Phone.TARGET), p(Phone.TARGET))
+	_ask_go.add_theme_font_size_override("font_size", ceili(p(15)))
+	var go_face := StyleBoxFlat.new()
+	go_face.bg_color = Color(LIT, 0.85)
+	go_face.set_corner_radius_all(ceili(p(12)))
+	go_face.content_margin_left = p(14)
+	go_face.content_margin_right = p(14)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var shown: StyleBoxFlat = go_face.duplicate()
+		if state.contains("pressed"):
+			shown.bg_color = LIT.darkened(0.2)
+		_ask_go.add_theme_stylebox_override(state, smooth(shown, Icons.density(self), p(1.0)))
+	_ask_go.add_theme_color_override("font_color", Color.WHITE)
+	_ask_go.pressed.connect(send_describe)
+	row.add_child(_ask_go)
+	_ask_shut = Button.new()
+	_ask_shut.name = "simple_describe_shut"
+	_ask_shut.accessibility_name = "Close"
+	_ask_shut.tooltip_text = "Close"
+	_ask_shut.flat = true
+	_ask_shut.focus_mode = Control.FOCUS_NONE
+	_ask_shut.custom_minimum_size = Vector2(p(Phone.TARGET), p(Phone.TARGET))
+	_ask_shut.icon = Icons.icon_for(Toolbar.TOOLS + "close.svg", p(20), Icons.density(self))
+	_ask_shut.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ask_shut.pressed.connect(close_describe)
+	row.add_child(_ask_shut)
+	_ask.visible = _ask_open
+	add_child(_ask)
+	_lay_ask()
+
+
+func _lay_ask() -> void:
+	if _ask == null or _fit == null:
+		return
+	var room: Vector2 = get_viewport().get_visible_rect().size
+	var model_right: float = _model_right(room)
+	var wide: float = minf(model_right - p(24.0), p(560.0))
+	_ask.size = Vector2(wide, 0.0)
+	_ask.size = Vector2(wide, _ask.get_combined_minimum_size().y)
+	_ask.position = Vector2((model_right - wide) * 0.5, _fit.position.y + _fit.size.y + p(MARGIN))
+
+
+## Whether nothing is in hand or under way: no part chosen in the tray, none
+## carried, no hold, no sheet of more open.
+func _hand_empty() -> bool:
+	return _chosen.is_empty() and not _tray_dragging and not _ghost_shown and not _ghost_drag \
+		and not _moving and _hold == 0 and not (_more != null and _more.is_open())
+
+
+## Which offers show now: on an empty plate with nothing in hand, Start from
+## a picture, and Describe it beside it with the person's own assistant
+## connected; while a design runs, its Stop. Gone the moment a part goes
+## down, and back whenever the plate is empty again (New, or the last part
+## taken off by Undo or Delete); never while the field is open.
+func _show_offers() -> void:
+	if _from_picture == null or _start == null:
+		return
+	var offered: bool = _up() and not _start.busy() and not _ask_open and _hand_empty() \
+		and _start.plate_empty()
+	var picture: bool = offered
+	var describe: bool = offered and _start.describe_ready()
+	var stop: bool = _up() and _start.state == "designing"
+	var changed: bool = false
+	for pair: Array in [[_from_picture, picture], [_describe, describe], [_stop_run, stop]]:
+		var button: Button = pair[0]
+		if button.visible != bool(pair[1]):
+			button.visible = bool(pair[1])
+			changed = true
+	if changed:
+		_lay_offers(true)
+
+
+## The offers shown laid at the model's foot by the tray, right-aligned
+## where Turn, Copy and Delete stand once a part is chosen: in a row where
+## they fit beside Undo and Redo (a phone's, along the foot) or across the
+## foot (wide, where Undo and Redo stand up the side), else in a column, the
+## first on top, over the Undo row where even one does not fit beside it.
+func _lay_offers(force: bool = false) -> void:
+	if _from_picture == null or _undo == null or _redo == null:
+		return
+	var shown: Array[Button] = []
+	for button: Button in [_from_picture, _describe, _stop_run]:
+		if button.visible:
+			shown.append(button)
+	var room: Vector2 = get_viewport().get_visible_rect().size
+	var key: String = str([shown.size(), _from_picture.visible, _describe.visible, _stop_run.visible, room,
+		_k, _built_in, _side])
+	if key == _offers_key and not force:
+		return
+	_offers_key = key
+	_offers_top = INF
+	_offers_left = INF
+	if shown.is_empty():
+		return
+	var model_right: float = _model_right(room)
+	var bottom: float = _model_foot(room) - p(MARGIN + 4.0)
+	var right: float = model_right - p(MARGIN + 4.0)
+	var narrow: bool = room.x / maxf(_k, 0.001) < ONE_ROW
+	var from: float = _redo.position.x + _redo.size.x + p(MARGIN) if narrow else p(MARGIN + 4.0)
+	var widths: float = p(MARGIN) * (shown.size() - 1)
+	var widest: float = 0.0
+	for button: Button in shown:
+		button.size = Vector2.ZERO
+		button.size = button.get_combined_minimum_size()
+		widths += button.size.x
+		widest = maxf(widest, button.size.x)
+	if right - widths >= from:
+		var x: float = right
+		for n: int in range(shown.size() - 1, -1, -1):
+			x -= shown[n].size.x
+			shown[n].position = Vector2(x, bottom - shown[n].size.y)
+			x -= p(MARGIN)
+		_offers_top = bottom - shown[0].size.y
+		_offers_left = x + p(MARGIN)
+		return
+	# A column: beside Undo and Redo where the widest fits there, over them
+	# where it does not (150% on a phone, German's longer words).
+	if narrow and right - widest < from:
+		bottom = _undo.position.y - p(MARGIN)
+	var y: float = bottom
+	for n: int in range(shown.size() - 1, -1, -1):
+		y -= shown[n].size.y
+		shown[n].position = Vector2(right - shown[n].size.x, y)
+		_offers_left = minf(_offers_left, shown[n].position.x)
+		y -= p(MARGIN)
+	_offers_top = y + p(MARGIN)
+
+
+## Start from a picture pressed (or Ctrl+I): the device's own chooser,
+## straight from the press.
+func start_from_picture() -> void:
+	reset(false)
+	_start.choose_picture()
+
+
+## Describe it pressed (or Ctrl+K): its field open across the top, the words
+## typed before still in it, the keys' hands in it.
+func open_describe() -> void:
+	reset(false)
+	_ask_open = true
+	if _ask != null:
+		_ask_field.text = _start.draft
+		_ask.visible = true
+		_lay_ask()
+		_ask_field.grab_focus()
+		_ask_field.caret_column = _ask_field.text.length()
+	_show_offers()
+
+
+## The field shut; its words kept for the next time it opens.
+func close_describe() -> void:
+	_ask_open = false
+	if _ask != null:
+		_ask.visible = false
+		if _ask_field.has_focus():
+			_ask_field.release_focus()
+	_show_offers()
+
+
+## The words sent (Build it, or Enter): the field shut once they went, open
+## with why where they did not.
+func send_describe() -> void:
+	if _ask_field == null:
+		return
+	var why: String = _start.describe(_ask_field.text)
+	if not why.is_empty():
+		_say_why(why)
+		return
+	_ask_field.text = ""
+	close_describe()
+
+
+## A run landed (SimpleStart): what it came to said on the line, and the
+## view fitted to what is on the plate now.
+func landed(words: String) -> void:
+	if not words.is_empty():
+		_say(words, 8000)
+	if _up() and not _start.plate_empty():
+		fit()
+	_show_offers()
+
+
+## A run refused or a picture not read, said as a why.
+func start_refused(words: String) -> void:
+	if not words.is_empty():
+		_say_why(words)

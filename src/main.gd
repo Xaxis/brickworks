@@ -1429,7 +1429,7 @@ func controls_layer() -> StringName:
 ## keys in its hidden search (simplereview F2).
 const SIMPLE_KEEPS: Array[String] = ["new", "open", "save", "save_as", "quit", "undo", "redo",
 	"copy", "paste", "duplicate", "delete", "rotate_held", "fit_model", "fit", "full_screen",
-	"settings", "keys", "search", "find_colour"]
+	"settings", "keys", "search", "find_colour", "brickify", "ask_claude"]
 
 
 ## Whether Simple keeps [param key] ([param command] its command, or none):
