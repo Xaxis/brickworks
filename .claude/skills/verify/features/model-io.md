@@ -854,6 +854,11 @@ Whether what you built is still there tomorrow, and still means the same thing.
   Orthanc, saveas, elsewhere, legacy, version, settled; it runs unchanged on
   a tree from before, where G2's cases fail), gaterev's
   `GATEREV_CASES=restore,crashsave,plain` (branch gaterev), `own_file_probe`.
+  On the web a page put out of view writes its autosave at once
+  (`Main._keep_on_leaving`), so the case there is a tab whose renderer dies
+  with no such event: `tools/web/restorefix_flow.mjs --url=<local export>/app
+  [--model=res://models/orthanc.ldr]` (local only: CDP Page.crash just after a
+  Save, the site opened again in a new tab, which takes the dead tab's session).
 - `open over unsaved work` (2026-10-23, walk180 D6 and A11): every way a
   person opens a model in place of one with changes not saved asks first, as
   New does (`ModelBar.ask_to_replace`): "Save changes to “X”?" with **Save**
