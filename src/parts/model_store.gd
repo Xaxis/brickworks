@@ -3762,7 +3762,7 @@ static func _hold_unit(instances: Dictionary, unit: String, frame: Transform3D) 
 		for other: String in instances:
 			names[str((instances[other] as Dictionary)["def"])] = true
 		if placed.any(func(other: String) -> bool: return bool((instances[other] as Dictionary).get("held", false))):
-			def = LdrModel.own_name(def, Assemblies.copy_of(leaf), names, instances.keys())
+			def = LdrModel.own_name(def, 0, names, instances.keys())
 		elif not placed.is_empty():
 			var own: String = LdrModel.own_name(def,
 				Assemblies.copy_of(Assemblies.leaf(str(placed[0]))), names, instances.keys())

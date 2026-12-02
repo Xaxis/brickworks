@@ -2461,7 +2461,16 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   copy only some of whose parts it takes): a file opened again numbers a
   sub-model's copies across the whole model, so seven pieces of the
   castle's tower each still "#1" came back 1 to 7 and the next save was
-  another file (sectmove; `splitname_probe`'s numbers check). How it
+  another file (sectmove; `splitname_probe`'s numbers check). A copy all
+  of whose placed parts one section takes keeps its number, what it holds
+  that is not on the baseplate going with it (`sectmove3_probe`'s n1
+  cases; snrev4 N1 saved Wing#2 as "Wing 3"). A suggestion asked again,
+  put away (another model opened, New, closed) or acted on while it is
+  worked out lets the first go: each ask its own number and list, shown
+  only while the latest on the same model (`Sections._asked`); the tally
+  read the shared list across its frame waits, so a second ask mid-run
+  stopped it with script errors and its MCP job never ended
+  (`suggestrace_probe`, 10 rounds on 10179-1). How it
   decides: the booklet planner's reading (`Instructions._survey`,
   supports, `_find_assemblies`, `_find_bundles`; the reading the booklet
   and the timeline keep when the model's shape is the one they read,

@@ -582,7 +582,12 @@ Whether what you built is still there tomorrow, and still means the same thing.
   a copy written as a definition of its own ("Wing 2", `file_frames`, or
   beside a held copy, `_hold_unit`; or, of a section the file BUILT, one
   not step for step its first copy, a part of it a step later:
-  `built_sections`, splitname3) is written as the sub-model it is a
+  `built_sections`, splitname3; each named "<its definition> <its copy's
+  number>", or where a name the model has takes that, the next number of
+  its definition free across the whole model, never a "+": a person's own
+  "Wing 2" stays and the painted second wing is "Wing 3", held_one's
+  second held lamp "Lamp 2", `LdrModel.own_name`, `sectmove3_probe`'s
+  names cases) is written as the sub-model it is a
   copy of is: a section beside a section, BUILT in however many of the
   model's steps where the file BUILT that one, so a painted wing of a BUILT
   file is still a section, "Wing 2" (the "wing 2" rule above; `snrev`'s

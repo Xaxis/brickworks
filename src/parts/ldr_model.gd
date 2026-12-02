@@ -2003,7 +2003,7 @@ static func built_sections(placements: Array, instances: Dictionary, unit_steps:
 			var leaf: String = path.get_slice("/", path.count("/"))
 			var origin: String = leaf.get_slice("#", 0)
 			var was: String = str((instances[path] as Dictionary)["def"])
-			var name: String = own_name(origin, leaf.get_slice("#", 1).to_int(), by_def,
+			var name: String = own_name(origin, maxi(leaf.get_slice("#", 1).to_int(), 1), by_def,
 				instances.keys())
 			var entry: Dictionary = (instances[path] as Dictionary).duplicate()
 			entry["def"] = name
@@ -2023,10 +2023,13 @@ static func built_sections(placements: Array, instances: Dictionary, unit_steps:
 ## the whole model: one past the highest any copy of it in [param paths]
 ## ("Wing#3") or any name in [param names] ("Wing 4") has. A builder names
 ## the next one "Building 3", never "Building 1+" or "1++" (sectmove3).
-## Written so, it is the reopened file's own section, and keeps its name.
+## [param number] 0: no number of its own (a held copy whose definition's
+## name is taken), the next free at once: a second held "Lamp" is "Lamp 2",
+## not "Lamp+". Written so, it is the reopened file's own section, and keeps
+## its name.
 static func own_name(def: String, number: int, names: Dictionary, paths: Array) -> String:
-	var name: String = "%s %d" % [def, maxi(number, 1)]
-	if not names.has(name):
+	var name: String = "%s %d" % [def, number]
+	if number > 0 and not names.has(name):
 		return name
 	var highest: int = maxi(number, 1)
 	for path: Variant in paths:
