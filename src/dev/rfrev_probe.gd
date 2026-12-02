@@ -1,0 +1,567 @@
+## rfrev: what comes back after a window really dies around a Save (restorefix,
+## gaterev G2). Each case is two runs of the app in its own process, one data
+## folder: run A opens a model, edits, lets its autosave land, and acts (Save,
+## Save as, another program's write, a record from before) until the process
+## kills itself (OS.kill, SIGKILL: nothing more written, nothing flushed); run B
+## is a new process that restores as a start does, then presses Save once.
+## This driver judges what B brought back and what its Save wrote against
+## three rules: the newest of the autosave and the last Save comes back (or the
+## person is asked), a file holding newer work is never written over unasked,
+## and nothing is asked where nothing changed (no false "saved in another
+## window").
+##
+##   godot --headless --path . --script src/dev/rfrev_probe.gd
+##   RFREV_CASES=kill_after_note,legacy_unsaved (default: all)
+## Runs unchanged on pre261 (it names nothing only restorefix has).
+extends SceneTree
+
+const MODELS := "user://models/"
+const SESSION := "user://sessions/probe/"
+const ORTHANC := "res://models/orthanc.ldr"
+const MARK := 22
+const WATCHDOG := 3000.0
+## case: [model, newest marks expected back, file changed since the work knew
+## it (an ask is right), what B's Save leaves in the file (marks; -1: as it was)]
+const CASES := {
+	"kill_before_save": ["small", 1, false, 1],
+	"kill_in_save_before_note": ["small", 1, true, -1],
+	"kill_after_note": ["small", 2, false, 2],
+	"kill_during_write": ["small", 1, true, -1],
+	"kill_after_next_autosave": ["small", 3, false, 3],
+	"kill_edit_after_save": ["small", 2, false, 2],
+	"saveas_new": ["small", 2, false, 2],
+	"save_over_other": ["small", 2, false, 2],
+	"outside_change": ["small", 1, true, -1],
+	"outside_after_save": ["small", 1, true, -1],
+	"deleted": ["small", 1, false, 1],
+	"same_bytes": ["small", 1, false, 1],
+	"legacy_unsaved": ["small", 1, false, 1],
+	"legacy_none": ["small", 1, false, 1],
+	"big_after_note": ["big", 2, false, 2],
+	"big_before_note": ["big", 1, true, -1],
+}
+const BYTES_FILES := ["res://models/car.ldr", "res://models/house.ldr", "res://models/castle.ldr",
+	"res://models/boat.ldr", "res://models/rocket.ldr", "res://models/lighthouse.ldr",
+	"res://bench/results/kt4review-2026-11-07/fixtures/leocad.ldr",
+	"res://bench/results/kt4review-2026-11-07/fixtures/lpub.ldr",
+	"res://bench/results/kt4review-2026-11-07/fixtures/mlcad.ldr",
+	"res://bench/results/kt4review-2026-11-07/fixtures/studio.ldr"]
+
+var _failures: int = 0
+var _checks: int = 0
+var _main: Node
+var _world: BrickWorld
+var _builder: Builder
+var _store: ModelStore
+var _bar: ModelBar
+var _socket: Variant
+var _rpc_id: int = 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(what: String, ok: bool) -> bool:
+	_checks += 1
+	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
+	if not ok:
+		_failures += 1
+	return ok
+
+
+func _frames(count: int) -> void:
+	for _n: int in count:
+		await process_frame
+
+
+func _arg(name: String) -> String:
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with(name + "="):
+			return argument.substr(name.length() + 1)
+	return ""
+
+
+func _run() -> void:
+	create_timer(WATCHDOG).timeout.connect(func() -> void:
+		print("rfrev probe: FAILED, not finished in %d s" % int(WATCHDOG))
+		quit(1))
+	var phase: String = _arg("--rfphase")
+	if phase.is_empty():
+		await _drive()
+		return
+	# What run A left, read before this run's start can touch anything.
+	var left: Dictionary = _left_on_disk() if phase == "b" else {}
+	await _up()
+	if phase == "a":
+		await _phase_a(_arg("--rfcase"))
+		_note({"killed": "never"})
+		quit(3)
+	elif phase == "b":
+		await _phase_b(_arg("--rfcase"), left)
+		quit(0)
+	elif phase == "bytes":
+		await _phase_bytes()
+		quit(1 if _failures > 0 else 0)
+
+
+# -- the driver: one process per run, the data folder shared ----------------------
+
+
+func _drive() -> void:
+	var listed: Array = Array(OS.get_environment("RFREV_CASES").split(",", false))
+	if listed.is_empty():
+		listed = CASES.keys()
+	listed.append("bytes")
+	print("TREE %s" % ["restorefix" if ModelStore.new().has_method("md5_of") else "pre261"])
+	for name: String in listed:
+		print("\n== %s" % name)
+		var started: int = Time.get_ticks_msec()
+		var before: int = _failures
+		if name == "bytes":
+			var said: Array = _child("bytes", "")
+			_check("bytes: the run passed (exit %d)" % int(said[0]), int(said[0]) == 0)
+		elif CASES.has(name):
+			_wipe()
+			var a: Array = _child("a", name)
+			var noted: Dictionary = _read_json("user://rf_a.json")
+			print("  A exit %d, noted %s" % [int(a[0]), JSON.stringify(noted).left(300)])
+			var b: Array = _child("b", name)
+			var got: Dictionary = {}
+			for line: String in str(b[1]).split("\n"):
+				if line.begins_with("RFRESULT "):
+					got = JSON.parse_string(line.substr(9))
+			_judge(name, noted, got)
+		else:
+			_check("no such case %s" % name, false)
+		print("CASE %s: %s (%.1f s)" % [name, "green" if _failures == before
+			else "red, %d failed" % (_failures - before), (Time.get_ticks_msec() - started) / 1000.0])
+	print("\nrfrev probe: %d checks, %s" % [_checks, "all passed" if _failures == 0
+		else "%d FAILED" % _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+## Run this script again as [param phase] of [param name], in its own process.
+## [exit, its RF lines].
+func _child(phase: String, name: String) -> Array:
+	var output: Array = []
+	var arguments := PackedStringArray(["--headless", "--path", ProjectSettings.globalize_path("res://"),
+		"--script", "res://src/dev/rfrev_probe.gd", "--", "--rfphase=" + phase, "--rfcase=" + name])
+	var code: int = OS.execute(OS.get_executable_path(), arguments, output, true)
+	var text: String = str(output[0]) if not output.is_empty() else ""
+	var kept := PackedStringArray()
+	for line: String in text.split("\n"):
+		if line.begins_with("RF") or line.begins_with("  ok") or line.begins_with("  FAIL") \
+				or line.contains("SCRIPT ERROR") or line.begins_with("   at:") or line.begins_with("  rf "):
+			kept.append(line)
+			print("    %s: %s" % [phase, line.left(400)])
+	return [code, "\n".join(kept)]
+
+
+func _wipe() -> void:
+	for folder: String in [MODELS, SESSION]:
+		DirAccess.make_dir_recursive_absolute(folder)
+		for file: String in DirAccess.get_files_at(folder):
+			DirAccess.remove_absolute(folder + file)
+	DirAccess.remove_absolute("user://rf_a.json")
+
+
+func _judge(name: String, noted: Dictionary, got: Dictionary) -> void:
+	var want: Array = CASES[name]
+	if got.is_empty():
+		_check("%s: B reported" % name, false)
+		return
+	if not _check("%s: A was killed where meant (%s)" % [name, str(noted.get("killed", "?"))],
+			str(noted.get("killed", "never")) != "never"):
+		return
+	var back: int = int(got.get("marks", -1))
+	var asked: bool = bool(got.get("offer", false)) or bool(got.get("asked_at_save", false))
+	print("  B: back %d parts, %d marked, as \"%s\", its file %s (%s); offer %s; Save %s (%s); file after %d marked"
+		% [int(got.get("back", -1)), back, str(got.get("title", "")), str(got.get("file", "")),
+		str(got.get("bound", "")), got.get("offer", false), got.get("saved", false),
+		str(got.get("refused", "")).left(120), int(got.get("file_marks_after", -9))])
+	var newest: int = int(want[1])
+	var changed: bool = bool(want[2])
+	if changed:
+		_check("%s: the file changed since the work knew it: the person is asked" % name, asked)
+		_check("%s: and the file is left as it was by the first Save" % name,
+			bool(got.get("file_kept", false)))
+		_check("%s: what comes back is the newest work this window had (%d marked)" % [name, newest],
+			back == newest)
+	else:
+		_check("%s: the newest (%d marked) comes back" % [name, newest], back == newest)
+		_check("%s: nothing changed elsewhere: nothing asked (no offer, Save not refused)" % name,
+			not asked)
+		_check("%s: the first Save writes it (%d marked in the file)" % [name, int(want[3])],
+			bool(got.get("saved", false)) and int(got.get("file_marks_after", -9)) == int(want[3]))
+
+
+# -- the app in this process ------------------------------------------------------
+
+
+func _up() -> void:
+	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
+	await process_frame
+	_main = load("res://src/main.tscn").instantiate()
+	root.add_child(_main)
+	_store = _main.get("_store")
+	if _store != null:
+		_store.keeps = false
+	await _frames(120)
+	var playback: Variant = _main.get("_playback")
+	if playback is BuildPlayback:
+		(playback as BuildPlayback).stop()
+	_world = _main.get("_world")
+	_builder = _main.get("_builder")
+	_store = _main.get("_store")
+	_store.keeps = false
+	_bar = _main.get("_bar")
+	_socket = (_main.get("_connector") as ClaudeConnector).rpc
+
+
+static func _bytes(path: String) -> PackedByteArray:
+	return FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
+
+
+static func _put(path: String, bytes: PackedByteArray) -> void:
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+
+
+static func _read_json(path: String) -> Dictionary:
+	var said: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) \
+		if FileAccess.file_exists(path) else null
+	return said if said is Dictionary else {}
+
+
+## What run A did, kept on disk before it dies (its printing is lost with it).
+static func _note(said: Dictionary) -> void:
+	var was: Dictionary = _read_json("user://rf_a.json")
+	was.merge(said, true)
+	_put("user://rf_a.json", JSON.stringify(was).to_utf8_buffer())
+
+
+func _die(where: String) -> void:
+	_note({"killed": where, "own_file": _own_file(), "autosave_marks": _marked(_bytes(ModelStore.autosave()))})
+	OS.kill(OS.get_process_id())
+
+
+static func _own_file() -> String:
+	var path: String = TabSession.path("autosave_file.json")
+	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else "(none)"
+
+
+static func _small(title: String) -> PackedByteArray:
+	return "\n".join(PackedStringArray(["0 " + title, "0 Name: " + title + ".ldr",
+		"0 Author: rfrev", "1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat",
+		"1 1 80 0 0 1 0 0 0 1 0 0 0 1 3001.dat", "0 STEP",
+		"1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat", "0 STEP", ""])).to_utf8_buffer()
+
+
+## The colour of the first part line changed by one digit: another program's save.
+static func _mutate(bytes: PackedByteArray) -> PackedByteArray:
+	var lines: PackedStringArray = bytes.get_string_from_utf8().split("\n")
+	for n: int in lines.size():
+		var fields: PackedStringArray = lines[n].strip_edges().split(" ", false)
+		if fields.size() >= 15 and fields[0] == "1":
+			fields[1] = "4" if fields[1] != "4" else "1"
+			lines[n] = " ".join(fields)
+			break
+	return "\n".join(lines).to_utf8_buffer()
+
+
+static func _marked(bytes: PackedByteArray) -> int:
+	var count: int = 0
+	for line: String in bytes.get_string_from_utf8().split("\n"):
+		var fields: PackedStringArray = line.strip_edges().split(" ", false)
+		if fields.size() >= 15 and fields[0] == "1" and fields[1] == str(MARK):
+			count += 1
+	return count
+
+
+func _world_marked() -> int:
+	var count: int = 0
+	for brick: BrickWorld.Brick in _world.bricks():
+		if brick.color_code == MARK:
+			count += 1
+	return count
+
+
+func _until(done: Callable, seconds: float) -> bool:
+	var by: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while not bool(done.call()):
+		if Time.get_ticks_msec() > by:
+			return false
+		await process_frame
+	return true
+
+
+func _settled() -> void:
+	await _until(func() -> bool: return not _store.laying and _store.awaited.is_empty(), 900.0)
+	await _frames(8)
+
+
+func _say(tool: String, arguments: Dictionary) -> String:
+	_rpc_id += 1
+	var answer: Variant = await _socket.answer_rpc({"jsonrpc": "2.0", "id": _rpc_id,
+		"method": "tools/call", "params": {"name": tool, "arguments": arguments}})
+	var text: String = ""
+	if answer is Dictionary:
+		for block: Dictionary in ((answer as Dictionary).get("result", {}) as Dictionary).get("content", []):
+			text += str(block.get("text", ""))
+	return text
+
+
+## [param bytes] put at the file [param title] names and opened as open_model
+## opens it. The file.
+func _fresh(bytes: PackedByteArray, title: String) -> String:
+	var path: String = ModelStore.saved_path(title)
+	_put(path, bytes)
+	_main.call("clear_model")
+	await _frames(4)
+	var said: String = await _say("open_model", {"name": path.get_file().get_basename()})
+	await _settled()
+	print("  rf opened %s: %s" % [path.get_file(), said.get_slice("\n", 0).left(120)])
+	return path
+
+
+func _paint(which: int) -> void:
+	var bricks: Array = _world.bricks()
+	bricks.sort_custom(func(a: BrickWorld.Brick, b: BrickWorld.Brick) -> bool: return a.id < b.id)
+	var brick: BrickWorld.Brick = bricks[which % bricks.size()]
+	_builder.paint_brick(brick.id, MARK)
+	_store.touch()
+
+
+func _autosave_lands() -> bool:
+	_store.keeps = true
+	await _frames(2)
+	var landed: bool = await _until(func() -> bool: return _store.written(), 900.0)
+	await _frames(10)
+	return landed and _store.written()
+
+
+func _bar_save() -> bool:
+	return await _bar._on_save()
+
+
+func _offer() -> ReloadOffer:
+	return _main.get("_reload_offer")
+
+
+func _poll() -> void:
+	_main.set("_tabs_looked", 0)
+	_main.call("_watch_other_tabs")
+	await _frames(2)
+
+
+# -- run A: up to the kill --------------------------------------------------------
+
+
+func _phase_a(name: String) -> void:
+	var want: Array = CASES[name]
+	var big: bool = str(want[0]) == "big"
+	var title: String = "Rf Model"
+	var base: PackedByteArray = FileAccess.get_file_as_bytes(ORTHANC) if big else _small(title)
+	if big:
+		title = ModelStore.title_in(base.get_string_from_utf8(), "orthanc")
+	var path: String = await _fresh(base, title)
+	_note({"path": path, "title": _store.title, "parts": _world.brick_count()})
+	_paint(0)
+	if not await _autosave_lands():
+		_note({"killed": "never", "why": "the first autosave never landed"})
+		return
+	_note({"after_first_autosave": _own_file()})
+	match name:
+		"kill_before_save":
+			_paint(1)
+			await _frames(2)
+			_die("an edit after the autosave, no Save")
+		"kill_in_save_before_note", "big_before_note":
+			_paint(1)
+			_store.kept_save.connect(func(_p: String) -> void: _die("the file written, before the note"),
+				CONNECT_ONE_SHOT)
+			await _bar_save()
+		"kill_after_note", "big_after_note":
+			_paint(1)
+			_store.saved.connect(func(_n: String) -> void: _die("Save done (its saved signal)"),
+				CONNECT_ONE_SHOT)
+			await _bar_save()
+		"kill_during_write":
+			_paint(1)
+			var text: PackedByteArray = _store.saved_text().to_utf8_buffer()
+			_put(path, text.slice(0, text.size() / 2))
+			_die("half the Save's bytes written")
+		"kill_after_next_autosave":
+			_paint(1)
+			await _bar_save()
+			_paint(2)
+			if await _autosave_lands():
+				_die("the autosave after the Save landed")
+		"kill_edit_after_save":
+			_paint(1)
+			await _bar_save()
+			_store.keeps = false
+			_paint(2)
+			await _frames(2)
+			_die("an edit after the Save, its autosave not landed")
+		"saveas_new":
+			_paint(1)
+			_store.saved.connect(func(_n: String) -> void: _die("Save as Rf Second done"), CONNECT_ONE_SHOT)
+			_store.save_as("Rf Second")
+		"save_over_other":
+			_put(ModelStore.saved_path("Rf Other"), _small("Rf Other"))
+			_paint(1)
+			_store.saved.connect(func(_n: String) -> void: _die("Saved over Rf Other"), CONNECT_ONE_SHOT)
+			_store.save_as("Rf Other", true)
+		"outside_change", "outside_after_save":
+			if name == "outside_after_save":
+				_paint(1)
+				await _bar_save()
+				_note({"after_save": _own_file()})
+			var theirs: PackedByteArray = _mutate(_bytes(path))
+			_put(path, theirs)
+			_touch_on(path, 2)
+			_note({"theirs_md5": _md5(theirs)})
+			_die("another program wrote the file")
+		"deleted":
+			DirAccess.remove_absolute(path)
+			_die("the file deleted")
+		"same_bytes":
+			_store.keeps = false
+			_put(path, _bytes(path))
+			_touch_on(path, 2)
+			_die("the file written again, the same bytes")
+		"legacy_unsaved":
+			_store.keeps = false
+			_put(TabSession.path("autosave_file.json"),
+				JSON.stringify({"title": _store.title, "file": path.get_file()}).to_utf8_buffer())
+			_die("a record from before restorefix (no known)")
+		"legacy_none":
+			_store.keeps = false
+			DirAccess.remove_absolute(TabSession.path("autosave_file.json"))
+			_die("no record at all (before 11-24)")
+
+
+func _touch_on(path: String, seconds: int) -> void:
+	var at: int = FileAccess.get_modified_time(path) + seconds
+	OS.execute("touch", ["-m", "-d", "@%d" % at, ProjectSettings.globalize_path(path)], [])
+
+
+static func _md5(bytes: PackedByteArray) -> String:
+	var sum := HashingContext.new()
+	sum.start(HashingContext.HASH_MD5)
+	if not bytes.is_empty():
+		sum.update(bytes)
+	return sum.finish().hex_encode()
+
+
+# -- run B: the start's restore, then one Save ------------------------------------
+
+
+func _phase_b(name: String, left: Dictionary) -> void:
+	# What run A left, put back after this run's own start (a probe's start
+	# opens the sample car), so the restore reads exactly that.
+	_store.keeps = false
+	_main.call("clear_model")
+	await _frames(4)
+	if _offer() != null:
+		_offer().dismiss()
+	_put_back(left)
+	var noted: Dictionary = _read_json("user://rf_a.json")
+	var path: String = str(noted.get("path", ""))
+	if name == "saveas_new":
+		path = ModelStore.saved_path("Rf Second")
+	elif name == "save_over_other":
+		path = ModelStore.saved_path("Rf Other")
+	var file_before: PackedByteArray = _bytes(path)
+	_store.set("_own_file_said", "")
+	_store.keeps = true
+	var back: int = await _store.restore_fetched()
+	await _settled()
+	_bar._name.text = _store.title
+	await _poll()
+	var got: Dictionary = {"back": back, "title": _store.title, "marks": _world_marked(),
+		"file": str(_store.get("_known_path")).get_file(), "bound": "unread" if int(_store.get("_known_time")) < 0
+		else ("known" if _store.is_own_file(path) else "other"),
+		"offer": _offer() != null and _offer().showing(), "record_at_start": str(left.get("own", ""))}
+	print("RF B restored %d as \"%s\" (%d marked), bound %s to %s; offer %s" % [back, _store.title,
+		got["marks"], got["bound"], got["file"], got["offer"]])
+	if _offer() != null and _offer().showing():
+		_offer().dismiss()
+	var ok: bool = await _bar_save()
+	await _frames(6)
+	await _poll()
+	var after: PackedByteArray = _bytes(path)
+	got["saved"] = ok
+	got["refused"] = str(_store.refused)
+	got["asked_at_save"] = not ok and (_offer() != null and _offer().showing())
+	got["file_marks_after"] = _marked(after)
+	got["file_kept"] = after == file_before
+	print("RFRESULT " + JSON.stringify(got))
+
+
+func _left_on_disk() -> Dictionary:
+	var files: Dictionary = {}
+	for folder: String in [MODELS, SESSION]:
+		for file: String in DirAccess.get_files_at(folder):
+			files[folder + file] = _bytes(folder + file)
+	var own: String = SESSION + "autosave_file.json"
+	return {"files": files, "own": FileAccess.get_file_as_string(own) if FileAccess.file_exists(own) else "(none)",
+		"times": _times(files.keys())}
+
+
+func _times(paths: Array) -> Dictionary:
+	var times: Dictionary = {}
+	for path: String in paths:
+		times[path] = FileAccess.get_modified_time(path)
+	return times
+
+
+## [param left] ([method _left_on_disk], read before this run's start touched
+## anything): every file as it was, with its time, and nothing else.
+func _put_back(left: Dictionary) -> void:
+	var files: Dictionary = left["files"]
+	for folder: String in [MODELS, SESSION]:
+		for file: String in DirAccess.get_files_at(folder):
+			if not files.has(folder + file):
+				DirAccess.remove_absolute(folder + file)
+	for path: String in files:
+		if _bytes(path) != (files[path] as PackedByteArray):
+			_put(path, files[path])
+		var at: int = int((left["times"] as Dictionary)[path])
+		OS.execute("touch", ["-m", "-d", "@%d" % at, ProjectSettings.globalize_path(path)], [])
+
+
+# -- bytes: unedited opens of real files, Save, byte for byte ---------------------
+
+
+func _phase_bytes() -> void:
+	for source: String in BYTES_FILES:
+		if not FileAccess.file_exists(source):
+			_check("%s is here" % source, false)
+			continue
+		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(source)
+		var title: String = ModelStore.title_in(bytes.get_string_from_utf8(), source.get_file().get_basename())
+		var path: String = ModelStore.saved_path(title)
+		_put(path, bytes)
+		var stamp: int = FileAccess.get_modified_time(path)
+		_main.call("clear_model")
+		await _frames(4)
+		await _say("open_model", {"name": path.get_file().get_basename()})
+		await _settled()
+		var own: String = ModelStore.saved_path(_store.title)
+		var ok: bool = await _bar_save()
+		await _frames(4)
+		_check("RF bytes %s: opened as \"%s\" (%d parts), saved unedited into %s, byte for byte" % [
+			source.get_file(), _store.title, _world.brick_count(), own.get_file()],
+			ok and own == path and _bytes(path) == bytes and FileAccess.get_modified_time(path) >= stamp)
+	# What the store's hash of a file costs on this thread (an unedited Save of
+	# Orthanc hashes its bytes here, not on a worker).
+	var orthanc: PackedByteArray = FileAccess.get_file_as_bytes(ORTHANC)
+	var began: int = Time.get_ticks_usec()
+	for _n: int in 20:
+		_md5(orthanc)
+	print("RF md5 of Orthanc's %d bytes: %.2f ms each" % [orthanc.size(),
+		(Time.get_ticks_usec() - began) / 20000.0])
