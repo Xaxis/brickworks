@@ -8151,12 +8151,14 @@ func _suggest_sections() -> String:
 	var ui: SectionsUi = _sections_ui()
 	if ui == null:
 		return "This app has no sections."
-	await ui.suggest()
-	var made: Array = ui.sections.suggested
+	# This call's own suggestion, not the list as it is by the time it ends:
+	# asked again meanwhile, that was another's (Sections._asked).
+	var made: Array = []
+	var said: String = await ui.suggest(made)
 	if made.is_empty():
-		return "No sections suggested: %s." % ui.sections.why_none
+		return "No sections suggested: %s." % said
 	var lines := PackedStringArray()
-	var level: String = ui.sections.level
+	var level: String = (made[0] as Sections.Suggestion).level
 	lines.append("%d sections%s, in the order they are built (shown in the person's model "
 		% [made.size(), "" if level.is_empty() else " of %s" % Assemblies.label(level)]
 		+ "tree). Parts, joints to the rest, what each is built onto, the way it comes off:")
