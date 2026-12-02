@@ -281,7 +281,7 @@ func _own(n: int) -> int:
 func _session_lay(name: String, tool: String, args: Callable) -> void:
 	print("\n" + name)
 	await _bare()
-	_owned = _lay_own()
+	_owned = _lay_own(true)
 	await _frames(2)
 	var text: String = _store.saved_text()
 	var made: String = _store.made_with
@@ -293,7 +293,7 @@ func _session_lay(name: String, tool: String, args: Callable) -> void:
 	for id: int in fresh:
 		makers[_maker(id)] = int(makers.get(_maker(id), 0)) + 1
 	print("    MEASURE %s: \"%s\"; %d new, makers %s, made %s -> %s" % [name.get_slice(" ", 0),
-		said.left(100).replace("\n", " "), fresh.size(), makers, made, _store.made_with])
+		said.left(400).replace("\n", " "), fresh.size(), makers, made, _store.made_with])
 	_check("%s laid parts (%d)" % [name.get_slice(" ", 0), fresh.size()], fresh.size() > 0)
 	if _branch:
 		_check("%s every part the chat laid is Claude's (%s)" % [name.get_slice(" ", 0), makers],
@@ -306,12 +306,22 @@ func _session_lay(name: String, tool: String, args: Callable) -> void:
 		_store.made_with == made and _store.saved_text() == text)
 
 
-func _lay_own() -> Array:
-	var ids: Array = [
-		_world.add_brick("3005", 4, Transform3D(Basis(), Vector3(0, 0, 0))),
-		_world.add_brick("3005", 4, Transform3D(Basis(), Vector3(200, 0, 0))),
-		_world.add_brick("3004", 14, Transform3D(Basis(), Vector3(0, 0, 200))),
-	]
+## [param standing]: each on the floor as a person's part stands, its
+## underside on the ground (its origin is its top) and in the builder's
+## lattice. Laid at y 0 by BrickWorld.add_brick alone they stood sunk in the
+## baseplate and in no lattice, so L2's copies and L4's swaps were refused
+## for no room, here and on pre261 alike (undokeep5). The other cases keep
+## the parts they were measured on.
+func _lay_own(standing: bool = false) -> Array:
+	var ids: Array = []
+	for one: Array in [["3005", 4, Vector3(0, 0, 0)], ["3005", 4, Vector3(200, 0, 0)],
+			["3004", 14, Vector3(0, 0, 200)]]:
+		var at := Transform3D(Basis(), one[2])
+		if standing:
+			at.origin.y = -_builder.library.mesh_for(str(one[0])).bounds.position.y
+		ids.append(_world.add_brick(str(one[0]), int(one[1]), at))
+		if standing:
+			_builder.register(ids[-1], str(one[0]), at)
 	var steps: Array = []
 	for id: int in ids:
 		steps.append({"undo": "remove", "brick": id})

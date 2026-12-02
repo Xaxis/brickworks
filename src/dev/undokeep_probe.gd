@@ -233,7 +233,7 @@ func _replace_keeps(what: String, column: int) -> void:
 ## Replace always has; by a session, the person's selection stays theirs.
 func _own_replace() -> void:
 	print("\nS3 Builder.replace_bricks, the person's and a session's")
-	await _grid(4)
+	await _grid(4, true)
 	var bricks: Array = []
 	for brick: BrickWorld.Brick in _world.bricks():
 		if not _store.scenery.has(brick.id):
@@ -354,15 +354,24 @@ func _open(text: String) -> void:
 	_builder.clear_selection()
 
 
-func _grid(side: int) -> void:
+## [param standing]: each part on the floor as a person's stands, its
+## underside on the ground (its origin is its top) and in the builder's
+## lattice. Laid at y 0 by BrickWorld.add_brick alone, a part stood sunk in
+## the baseplate and in no lattice, and S3's swap was refused for no room at
+## every place (undokeep5). S1 and S2 keep the grid they were measured on.
+func _grid(side: int, standing: bool = false) -> void:
 	await _say("clear_model", {})
 	await _frames(2)
 	_builder.forget_history()
 	_builder.clear_selection()
 	var ids: Array = []
+	var y: float = -_builder.library.mesh_for("3005").bounds.position.y if standing else 0.0
 	for x: int in side:
 		for z: int in side:
-			ids.append(_world.add_brick("3005", 1, Transform3D(Basis(), Vector3(x * SPACE, 0, z * SPACE))))
+			var at := Transform3D(Basis(), Vector3(x * SPACE, y, z * SPACE))
+			ids.append(_world.add_brick("3005", 1, at))
+			if standing:
+				_builder.register(ids[-1], "3005", at)
 	var steps: Array = []
 	for brick_id: int in ids:
 		steps.append({"undo": "remove", "brick": brick_id})

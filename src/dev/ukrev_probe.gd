@@ -503,8 +503,7 @@ func _replace_case(what: String, picks: Array, verb: String, where: String = "al
 	_builder.clear_selection()
 	var ids: Array = []
 	for n: int in 12:
-		ids.append(_world.add_brick("3005" if n % 3 == 0 else "3004", 1,
-			Transform3D(Basis(), Vector3(n * SPACE * 2.0, 0, 0))))
+		ids.append(_standing("3005" if n % 3 == 0 else "3004", 1, n * SPACE * 2.0, 0))
 	var steps: Array = []
 	for brick_id: int in ids:
 		steps.append({"undo": "remove", "brick": brick_id})
@@ -597,9 +596,11 @@ func _held_unseen() -> void:
 	await _say("clear_model", {})
 	await _frames(2)
 	_builder.forget_history()
-	var shown: int = _world.add_brick("3005", 1, Transform3D(Basis(), Vector3(0, 0, 0)))
-	var later: int = _world.add_brick("3005", 1, Transform3D(Basis(), Vector3(200, 0, 0)))
-	var other: int = _world.add_brick("3004", 1, Transform3D(Basis(), Vector3(400, 0, 0)))
+	var shown: int = _standing("3005", 1, 0, 0)
+	var later: int = _standing("3005", 1, 200, 0)
+	var other: int = _standing("3004", 1, 400, 0)
+	var shown_at: Vector3 = _world.get_brick(shown).transform.origin
+	var later_at: Vector3 = _world.get_brick(later).transform.origin
 	_builder.record([{"undo": "remove", "brick": shown}, {"undo": "remove", "brick": later},
 		{"undo": "remove", "brick": other}], "laid 3")
 	await _frames(2)
@@ -607,8 +608,12 @@ func _held_unseen() -> void:
 	_builder._let_go[later] = true
 	await _say("replace_parts", {"find": {"part": "3005"}, "replace": {"part": "3062b"}})
 	await _frames(5)
-	var new_shown: BrickWorld.Brick = _nearest(Vector3(0, 0, 0))
-	var new_later: BrickWorld.Brick = _nearest(Vector3(200, 0, 0))
+	var new_shown: BrickWorld.Brick = _nearest(shown_at)
+	var new_later: BrickWorld.Brick = _nearest(later_at)
+	# Followed only if swapped: a swap refused for no room left the same
+	# part, and the checks below passed on nothing done (undokeep5).
+	_check("S6 the chat swapped both 3005s", new_shown != null and new_shown.id != shown
+		and new_later != null and new_later.id != later)
 	print("    MEASURE S6 selected %s, held %s; the swapped %s and %s" % [_builder.selection.keys(),
 		_builder._let_go.keys(), new_shown.id if new_shown != null else -1,
 		new_later.id if new_later != null else -1])
@@ -625,9 +630,9 @@ func _grid_keeps_held() -> void:
 	await _say("clear_model", {})
 	await _frames(2)
 	_builder.forget_history()
-	var shown: int = _world.add_brick("3005", 1, Transform3D(Basis(), Vector3(0, 0, 0)))
-	var later: int = _world.add_brick("3005", 1, Transform3D(Basis(), Vector3(200, 0, 0)))
-	var other: int = _world.add_brick("3004", 4, Transform3D(Basis(), Vector3(-400, 0, -400)))
+	var shown: int = _standing("3005", 1, 0, 0)
+	var later: int = _standing("3005", 1, 200, 0)
+	var other: int = _standing("3004", 4, -200, -200)
 	_builder.record([{"undo": "remove", "brick": shown}, {"undo": "remove", "brick": later},
 		{"undo": "remove", "brick": other}], "laid 3")
 	await _frames(2)
@@ -635,7 +640,7 @@ func _grid_keeps_held() -> void:
 	_builder._let_go[later] = true
 	var said: String = await _say("pattern_parts", {"bricks": [other], "columns": 3, "picture": false})
 	await _frames(5)
-	print("    MEASURE S9 %s; selected %s, held %s" % [said.left(90).replace("\n", " "),
+	print("    MEASURE S9 %s; selected %s, held %s" % [said.left(400).replace("\n", " "),
 		_builder.selection.keys(), _builder._let_go.keys()])
 	_check("S9 the grid laid its copies", _world.brick_count() - _store.scenery.size() >= 5)
 	_check("S9 the person's selection is theirs", _same_ids(_builder.selection.keys(), [shown]))
@@ -1027,6 +1032,20 @@ func _place_by_hand(at: Vector3) -> void:
 	_builder.held_color = 1
 	_builder.update_preview(at, Vector3.DOWN)
 	_builder.place()
+
+
+## A part laid standing on the floor, as a person's stands: its underside on
+## the ground (a part's origin is its top; Builder.GROUND_CELL), and in the
+## builder's lattice, as every lay of the app's is. Laid at y 0 with
+## BrickWorld.add_brick alone it stood sunk in the baseplate and in no
+## lattice, so every swap or copy beside it on the baseplate was refused for
+## no room: S1-S5 swapped 2 of 4, S6 none, S9 laid no copies (undokeep5).
+func _standing(part: String, colour: int, x: float, z: float) -> int:
+	var mesh: Lbm.PartMesh = _builder.library.mesh_for(part)
+	var at := Transform3D(Basis(), Vector3(x, -mesh.bounds.position.y, z))
+	var id: int = _world.add_brick(part, colour, at)
+	_builder.register(id, part, at)
+	return id
 
 
 func _select_ids(ids: Array) -> void:
