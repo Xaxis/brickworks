@@ -46,18 +46,19 @@ const TOOL := "fresh_eyes"
 ## every call of the session it was asked of but the answer and a save is
 ## refused, the same words each time, until it answers; the answer always
 ## goes ahead, so it is never stuck. Another session's calls go ahead: it was
-## not asked. Two refusals and then everything went ahead: a builder's hero
-## and side renders were refused and the back drawn in the same run, so what
-## a call got hung on how many had come before it (toolfric, showcase3).
+## not asked. Which session it holds is CommandSocket.asked_of's: the designer
+## on the person's key and Build together's checks each their own.
 ##
-## Bounded in time, not in calls: a look not answered within WAITS_MINUTES
-## of being asked is let go of (unanswered) and the session's calls go ahead.
-## With no bound a chat that never came back held its name's calls for good,
-## and a chat-less session's name is the next run's too (tfrev F4). Which
-## session it holds is CommandSocket.asked_of's: the designer on the
-## person's key and Build together's checks each their own. A new chat's
+## Bounded both ways: a look is let go of (unanswered) and the session's
+## calls go ahead at whichever comes first, MOST_REFUSED refusals or
+## WAITS_MINUTES from the ask. With no bound in time a chat that never came
+## back held its name's calls for good, and a chat-less session's name is the
+## next run's too (tfrev F4); with no bound in calls a provider model that
+## never answers the look spent the person's own tokens on refusals for ten
+## minutes, where pre261 let it build on after two (tfrev2 G2). A new chat's
 ## first call still begins a sitting that lets every chat's look go
 ## (Assistant.sitting_begun): as pre261 has it, left as it is.
+const MOST_REFUSED := 2
 const WAITS_MINUTES := 10
 const WAITS_MS := WAITS_MINUTES * 60 * 1000
 
@@ -293,33 +294,36 @@ func check_waiting() -> bool:
 
 ## What a call is told while the check waits, as not_yet is for the fresh
 ## look: "" when it goes ahead. The answer, a save and another session's
-## calls go ahead; [param by]'s every other call is refused until it answers.
+## calls go ahead; [param by]'s every other call is refused until it answers
+## or the check is let go of (_holds).
 func check_not_yet(tool: String, by: String = "") -> String:
 	if not check_waiting() or tool in [CHECK_TOOL, "save_model"] \
 			or not _holds(check, by, "check reads"):
 		return ""
 	check["refused"] = int(check["refused"]) + 1
 	print("check reads: %s refused, the check unanswered" % tool)
-	return ("Not yet: first answer the check the build asked for; every call but a save waits "
-		+ "for it. Call %s with reads_as, " % CHECK_TOOL
-		+ "features (each feature you said: reads, and what the views show) and "
+	return ("Not yet: first answer the check the build asked for. Call %s with reads_as, "
+		% CHECK_TOOL + "features (each feature you said: reads, and what the views show) and "
 		+ "fixes, from the two views alone; then make the fixes.")
 
 
 ## Whether the look [param gate], waiting for its answer, holds the session
 ## [param by]'s calls: asked of it (another chat, connection or in-app
-## caller is not held), and asked within WAITS_MS. One past it is let go of
-## here, as unanswered, said in the log as [param what]'s.
+## caller is not held), refused fewer than MOST_REFUSED times and asked
+## within WAITS_MS. One past either is let go of here, as unanswered, said in
+## the log as [param what]'s.
 static func _holds(gate: Dictionary, by: String, what: String) -> bool:
 	if str(gate.get("by", "")) != by:
 		return false
 	var now: int = Time.get_ticks_msec()
 	if not gate.has("at"):
 		gate["at"] = now
-	if now - int(gate["at"]) <= WAITS_MS:
+	var refused: int = int(gate.get("refused", 0))
+	if refused < MOST_REFUSED and now - int(gate["at"]) <= WAITS_MS:
 		return true
 	gate["unanswered"] = true
-	print("%s: never answered in %d minutes; let go, every call goes ahead" % [what, WAITS_MINUTES])
+	print("%s: never answered (%d refused, %d s); let go, every call goes ahead"
+		% [what, refused, (now - int(gate["at"])) / 1000])
 	return false
 
 
@@ -479,16 +483,15 @@ func waiting() -> bool:
 ## What a call is told while the session's own look waits for its answer:
 ## "" when it goes ahead. The answer goes ahead, and so does a save, so
 ## what stands is never lost, and another session's calls; [param by]'s every
-## other call is refused until it answers.
+## other call is refused until it answers or the look is let go of (_holds).
 func not_yet(tool: String, by: String = "") -> String:
 	if not waiting() or tool in [TOOL, "save_model"] \
 			or not _holds(last, by, "fresh eyes: the session's own look"):
 		return ""
 	last["refused"] = int(last["refused"]) + 1
 	print("fresh eyes: %s refused, the session's own look unanswered" % tool)
-	return ("Not yet: first answer the fresh look the save asked for; every call but a save "
-		+ "waits for it. Call %s with " % TOOL
-		+ "reads_as, generic and the three changes, from the save's three pictures "
+	return ("Not yet: first answer the fresh look the save asked for. Call %s with "
+		% TOOL + "reads_as, generic and the three changes, from the save's three pictures "
 		+ "alone, as the judge would; then make the changes.")
 
 
@@ -736,15 +739,15 @@ func final_waiting() -> bool:
 ## What a call is told while the session's own final look waits, as
 ## not_yet is for the first: "" when it goes ahead. The answer and a save
 ## go ahead, and another session's calls; [param by]'s every other call is
-## refused until it answers.
+## refused until it answers or the look is let go of (_holds).
 func final_not_yet(tool: String, by: String = "") -> String:
 	if not final_waiting() or tool in [FINAL_TOOL, "save_model"] \
 			or not _holds(final, by, "fresh eyes: the final look"):
 		return ""
 	final["refused"] = int(final["refused"]) + 1
 	print("fresh eyes: %s refused, the session's own final look unanswered" % tool)
-	return ("Not yet: first answer the final fresh look the save asked for; every call but a "
-		+ "save waits for it. Call %s with " % FINAL_TOOL + "landed, reads_as, generic, done and change, from the save's three "
+	return ("Not yet: first answer the final fresh look the save asked for. Call %s with "
+		% FINAL_TOOL + "landed, reads_as, generic, done and change, from the save's three "
 		+ "pictures alone, as the judge would; then make the change.")
 
 

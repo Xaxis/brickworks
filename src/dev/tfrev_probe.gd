@@ -13,7 +13,8 @@
 ##           empty model; over the person's own file opened, edited and undone; in a
 ##           sub-model entered. What is on the baseplate, has_unsaved_work, the
 ##           name, the file Save writes, Undo/Redo after.
-##   gate    the fresh-look gate (#5): held for the asked chat only, never let go;
+##   gate    the fresh-look gate (#5): held for the asked chat only, let go of after
+##           two refusals or ten minutes, whichever comes first (tfrev2 G2);
 ##           another chat, a call with no chat, the answer from another chat.
 ##   hinge   a hinged section turned about the upright (#6): the base's said studs
 ##           and rot against where the base stands, every yaw, both lines, three kinds,
@@ -535,7 +536,7 @@ func _source_bytes(name: String) -> PackedByteArray:
 
 
 func _case_gate() -> void:
-	print("\n── #5 the check gate holds the asked chat's calls, every one, until answered ──")
+	print("\n── #5 the check gate holds the asked chat's calls, twice, until answered ──")
 	await _bare()
 	# Each chat's sitting begun first, as a chat already at work has one.
 	for chat: String in ["gA", "gB"]:
@@ -548,8 +549,12 @@ func _case_gate() -> void:
 		if said.begins_with("Not yet"):
 			refused_a += 1
 	_seen("gate: gA's 5 calls, %d refused" % refused_a)
-	_check("gate: every one of the asked chat's calls is refused (%d of 5)" % refused_a,
-		refused_a == 5)
+	# tfrev2 G2: MOST_REFUSED, then it builds on, as pre261 does.
+	_check("gate: the asked chat's first %d calls are refused, then the check is let go of "
+		% FreshEyes.MOST_REFUSED + "(%d of 5, waiting %s)" % [refused_a, str(eyes.check_waiting())],
+		refused_a == FreshEyes.MOST_REFUSED and not eyes.check_waiting())
+	# Asked again, so the calls below are asked of a check that holds.
+	eyes.check = {"refused": 0, "by": "gA"}
 	var said_b: String = await _call_as("gB", "search_parts", {"query": "plate", "limit": 1})
 	_check("gate: another chat's call goes ahead (%s)" % said_b.left(60).replace("\n", " "),
 		not said_b.begins_with("Not yet"))
@@ -634,27 +639,38 @@ func _gate_sessions(eyes: FreshEyes) -> void:
 	eyes.begin()
 
 
-## F4b (toolfric2): a look has a bound. Unanswered past FreshEyes.WAITS_MS
-## from its ask, it is let go of and the asked session's calls go ahead,
-## each of the three looks alike; within it, every call is held whatever
-## came before. A new chat's first call still lets every chat's look go
-## (pre261's, seen in the gate case above, left as it is).
+## F4b (toolfric2) and tfrev2 G2: a look has two bounds, whichever comes
+## first. Unanswered past FreshEyes.WAITS_MS from its ask, or once refused
+## MOST_REFUSED times, it is let go of and the asked session's calls go
+## ahead, each of the three looks alike; inside both, the call is held. A new
+## chat's first call still lets every chat's look go (pre261's, seen in the
+## gate case above, left as it is).
 func _gate_bound(eyes: FreshEyes) -> void:
 	var old: int = Time.get_ticks_msec() - FreshEyes.WAITS_MS - 1000
 	var young: int = Time.get_ticks_msec() - FreshEyes.WAITS_MS + 60_000
+	var last_one: int = FreshEyes.MOST_REFUSED - 1
 	for look: String in ["check", "last", "final"]:
 		eyes.begin()
-		eyes.set(look, {"refused": 0, "by": "gA", "at": young})
+		eyes.set(look, {"refused": last_one, "by": "gA", "at": young})
 		var held: String = await _call_as("gA", "search_parts", {"query": "plate", "limit": 1})
-		eyes.set(look, {"refused": 7, "by": "gA", "at": old})
+		eyes.set(look, {"refused": 0, "by": "gA", "at": old})
 		var went: String = await _call_as("gA", "search_parts", {"query": "plate", "limit": 1})
 		var gate: Dictionary = eyes.get(look)
-		_seen("gate bound: %s a minute inside: %s; past it: %s, %s" % [look,
-			held.left(40).replace("\n", " "), went.left(40).replace("\n", " "), JSON.stringify(gate)])
-		_check("gate bound: the %s look a minute inside its bound still holds the asked chat" % look,
-			held.begins_with("Not yet"))
-		_check("gate bound: the %s look past its bound is let go: the call goes ahead, marked "
+		eyes.set(look, {"refused": FreshEyes.MOST_REFUSED, "by": "gA",
+			"at": Time.get_ticks_msec()})
+		var spent: String = await _call_as("gA", "search_parts", {"query": "plate", "limit": 1})
+		var spent_gate: Dictionary = eyes.get(look)
+		_seen("gate bound: %s a minute inside, refused %d: %s; past the time: %s, %s; refused %d "
+			% [look, last_one, held.left(40).replace("\n", " "), went.left(40).replace("\n", " "),
+				JSON.stringify(gate), FreshEyes.MOST_REFUSED]
+			+ "at once: %s, %s" % [spent.left(40).replace("\n", " "), JSON.stringify(spent_gate)])
+		_check("gate bound: the %s look a minute inside its time, refused %d times, still holds "
+			% [look, last_one] + "the asked chat", held.begins_with("Not yet"))
+		_check("gate bound: the %s look past its time is let go: the call goes ahead, marked "
 			% look + "unanswered", not went.begins_with("Not yet") and bool(gate.get("unanswered", false)))
+		_check("gate bound: the %s look refused %d times is let go at once: the call goes ahead, "
+			% [look, FreshEyes.MOST_REFUSED] + "marked unanswered",
+			not spent.begins_with("Not yet") and bool(spent_gate.get("unanswered", false)))
 	eyes.begin()
 
 

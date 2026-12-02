@@ -3,7 +3,7 @@ tools: fresh_eyes, fresh_eyes_final
 ai: Every new AI design from outside the app's own loop (the connector, Claude Code, the desktop's port, another AI on the person's key) gets one second look at its first whole save: three pictures and the person's whole request, answered as a judge with what it reads as, what reads as a generic box, and the three changes to make first, which it then makes; and one last look once the creative pass is in.
 rules:
   - Once a subject, at a new design's first whole save; never for a change to a selection, a sketch, or a model already being built.
-  - Until fresh_eyes is answered that session's next calls wait, for ten minutes at most; other sessions' calls go ahead.
+  - Until fresh_eyes is answered that session's next calls wait, twice at most and for ten minutes at most; other sessions' calls go ahead.
   - One last look, once, at the first whole save after the creative pass: what landed of the first look's changes, then done or the one change still needed.
   - The look never takes away anything the request names.
 title: Fresh eyes
@@ -24,7 +24,7 @@ lib:fresh eyes at the first save
 3. The AI answers as a judge shown nothing but those: **what the model reads as**, **what reads as a generic box**, and **the three changes a set designer would make first**, the biggest first. It is shown no real set: what the subject needs is its own to say.
 4. Then it makes those changes, and goes on.
 
-The answer comes before anything else: until it is given, every other call of the AI that was asked waits (a save goes ahead, so nothing is lost), and after ten minutes unanswered the look is let go, so a design is never stuck. Another AI at work on the same model, another chat or Build together, is never held by it.
+The answer comes before anything else: until it is given, every other call of the AI that was asked waits (a save goes ahead, so nothing is lost), and after two calls waited, or ten minutes unanswered, whichever comes first, the look is let go, so a design is never stuck and an AI that never answers spends no more of your tokens on it. Another AI at work on the same model, another chat or Build together, is never held by it.
 
 ## When it happens {#when}
 
@@ -40,7 +40,7 @@ lib:what a design is said first and checked as it stands
 
 Before the AI lays a part of a new model, it says what the model is: its kind (a vehicle, a creature, a building, a machine, a scene), what it is in plain words, and the three to five things a person knows it by at a glance, such as its silhouette, its proportions, how it stands and its signature parts. A name that is a word is the thing it names, so *Excavator* is a digger to build, never the letters E-X-C-A-V-A-T-O-R, unless you ask for lettering or a sign.
 
-Once that first design stands, the AI is shown the two views a person sees first, from a corner and from the front, with those things listed. It says what the model reads as, whether each thing reads, and what it will change for each one that does not, and then it makes those changes. As with fresh eyes, that AI's next calls wait for that answer, for ten minutes at most. The same things are listed again at the first save's fresh look.
+Once that first design stands, the AI is shown the two views a person sees first, from a corner and from the front, with those things listed. It says what the model reads as, whether each thing reads, and what it will change for each one that does not, and then it makes those changes. As with fresh eyes, that AI's next calls wait for that answer, twice at most and for ten minutes at most. The same things are listed again at the first save's fresh look.
 
 ## Why {#why}
 
