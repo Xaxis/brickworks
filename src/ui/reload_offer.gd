@@ -81,12 +81,25 @@ static func button(words: String, main: bool) -> Button:
 	return made
 
 
-## Say that [param name] was saved elsewhere, and ask.
+## Say that [param name] was saved elsewhere, and ask. Or, bound to its file
+## unread at a restore (ModelStore.known_unread), that it changed since this
+## tab or window last saw it: nobody is known to have saved it elsewhere, and
+## a kill in the middle of this window's own Save leaves it so too.
 func offer(name: String) -> void:
 	_name = name
-	_words.text = ("“%s” was saved in %s. Reload it to work on that one, or keep "
-		+ "yours — saving then replaces it.") % [name, TabSession.elsewhere()]
+	_unread = store != null and store.known_unread()
+	if _unread:
+		_words.text = (tr("“%s” changed since this tab last saw it. Reload it to work on that one, or keep yours — saving then replaces it.")
+			if OS.has_feature("web") else
+			tr("“%s” changed since this window last saw it. Reload it to work on that one, or keep yours — saving then replaces it.")) % name
+	else:
+		_words.text = ("“%s” was saved in %s. Reload it to work on that one, or keep "
+			+ "yours — saving then replaces it.") % [name, TabSession.elsewhere()]
 	visible = true
+
+
+## Whether the offer showing is of a file bound unread ([method offer]).
+var _unread: bool = false
 
 
 func showing() -> bool:
@@ -96,14 +109,16 @@ func showing() -> bool:
 func reload() -> void:
 	visible = false
 	reopen.call(ModelStore.saved_path(_name))
-	say.call("reloaded “%s” as it was saved in %s" % [_name, TabSession.elsewhere()])
+	say.call(tr("reloaded “%s” as it is saved") % _name if _unread
+		else "reloaded “%s” as it was saved in %s" % [_name, TabSession.elsewhere()])
 
 
 func keep() -> void:
 	visible = false
 	if store != null:
 		store.know(ModelStore.saved_path(_name))
-	say.call("kept yours — Save replaces “%s” as saved in %s" % [_name, TabSession.elsewhere()])
+	say.call(tr("kept yours — Save replaces “%s” as it is saved") % _name if _unread
+		else "kept yours — Save replaces “%s” as saved in %s" % [_name, TabSession.elsewhere()])
 
 
 ## The model has changed under the offer (opened, begun again): nothing to ask.

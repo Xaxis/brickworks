@@ -848,12 +848,31 @@ Whether what you built is still there tomorrow, and still means the same thing.
   from it; else the autosave's work is bound to its file only when the file is
   still `known`'s bytes (`_know_if_same`), and otherwise bound unread
   (`_know_unread`), so its first Save asks, never writes older work over a
-  newer save. A record from before (no `known`) binds on equal placing lines.
-  A version opened keeps what this window knew of the file (`open_version`).
+  newer save. A version opened keeps what this window knew of the file
+  (`open_version`).
+  restorefix2 (rfrev R1-R4): the record names the autosave it was written
+  beside by its MD5 (`autosave`, hashed on the worker for a paced one), and
+  says anything (`known`, the Save's note) only beside that autosave: on the
+  web the engine's IndexedDB copy stores files apart, so a record could be
+  stored with a Save while its autosave was not; beside another autosave the
+  work is bound unread (`_bind_restored`, `_saved_since`). A record from before
+  it (no `autosave`), or none, is judged by time: known when the file was last
+  written before the autosave or its placing lines are the work's, else unread
+  (`_know_by_time`). Bound unread, the offer and Save's refusal say the file
+  "changed since this tab/window last saw it" and name no other tab
+  (`ModelStore.known_unread`, ReloadOffer). An open, a restore and a version
+  know the file by the bytes they read, its time taken before the read
+  (`_know_read`), not as found after the open's waits.
   **Check:** `tools/probe.sh restorefix_probe` (crashsave, crashbig on
   Orthanc, saveas, elsewhere, legacy, version, settled; it runs unchanged on
-  a tree from before, where G2's cases fail), gaterev's
+  a tree from before, where G2's cases fail), `tools/probe.sh rfrev_probe`
+  (each case two processes, A ends in SIGKILL; record_newer and
+  record_older_note put the record and the autosave apart; legacy_unsaved,
+  legacy_none; every ask names no other tab), gaterev's
   `GATEREV_CASES=restore,crashsave,plain` (branch gaterev), `own_file_probe`.
+  `tools/web/rfrev_flow.mjs --url=<local export>/app --slow=4000` (local
+  only): the autosave lands inside the engine's IndexedDB copy of a Save, the
+  tab crashes, the site again in a new tab; asked or the save back.
   On the web a page put out of view writes its autosave at once
   (`Main._keep_on_leaving`), so the case there is a tab whose renderer dies
   with no such event: `tools/web/restorefix_flow.mjs --url=<local export>/app

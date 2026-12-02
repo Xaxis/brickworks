@@ -18774,3 +18774,21 @@ msgstr "die Kopie wird nicht abgelegt"
 
 msgid "put the copy away"
 msgstr "Kopie weggelegt"
+
+msgid "“%s” changed since this tab last saw it. Reload it to work on that one, or keep yours — saving then replaces it."
+msgstr "„%s“ hat sich geändert, seit dieser Tab es zuletzt gesehen hat. Lade es neu, um mit diesem zu arbeiten, oder behalte deins – Speichern ersetzt es dann."
+
+msgid "“%s” changed since this window last saw it. Reload it to work on that one, or keep yours — saving then replaces it."
+msgstr "„%s“ hat sich geändert, seit dieses Fenster es zuletzt gesehen hat. Lade es neu, um mit diesem zu arbeiten, oder behalte deins – Speichern ersetzt es dann."
+
+msgid "“%s” changed since this tab last saw it — reload it, or keep yours and save again"
+msgstr "„%s“ hat sich geändert, seit dieser Tab es zuletzt gesehen hat – lade es neu, oder behalte deins und speichere erneut"
+
+msgid "“%s” changed since this window last saw it — reload it, or keep yours and save again"
+msgstr "„%s“ hat sich geändert, seit dieses Fenster es zuletzt gesehen hat – lade es neu, oder behalte deins und speichere erneut"
+
+msgid "reloaded “%s” as it is saved"
+msgstr "„%s“ neu geladen, wie es gespeichert ist"
+
+msgid "kept yours — Save replaces “%s” as it is saved"
+msgstr "deins behalten – Speichern ersetzt „%s“, wie es gespeichert ist"

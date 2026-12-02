@@ -18774,3 +18774,21 @@ msgstr "la copia no se pone"
 
 msgid "put the copy away"
 msgstr "copia guardada"
+
+msgid "“%s” changed since this tab last saw it. Reload it to work on that one, or keep yours — saving then replaces it."
+msgstr "«%s» ha cambiado desde que esta pestaña lo vio por última vez. Vuelve a cargarlo para trabajar en ese, o quédate con el tuyo: al guardar, lo sustituye."
+
+msgid "“%s” changed since this window last saw it. Reload it to work on that one, or keep yours — saving then replaces it."
+msgstr "«%s» ha cambiado desde que esta ventana lo vio por última vez. Vuelve a cargarlo para trabajar en ese, o quédate con el tuyo: al guardar, lo sustituye."
+
+msgid "“%s” changed since this tab last saw it — reload it, or keep yours and save again"
+msgstr "«%s» ha cambiado desde que esta pestaña lo vio por última vez: vuelve a cargarlo, o quédate con el tuyo y guarda de nuevo"
+
+msgid "“%s” changed since this window last saw it — reload it, or keep yours and save again"
+msgstr "«%s» ha cambiado desde que esta ventana lo vio por última vez: vuelve a cargarlo, o quédate con el tuyo y guarda de nuevo"
+
+msgid "reloaded “%s” as it is saved"
+msgstr "«%s» vuelto a cargar tal como está guardado"
+
+msgid "kept yours — Save replaces “%s” as it is saved"
+msgstr "te quedas con el tuyo: Guardar sustituye «%s» tal como está guardado"
