@@ -69,7 +69,23 @@ const CASES := {
 	# the person answers Keep yours, then closes with no edit. The next start
 	# has nothing new to ask: they chose, and nothing changed since.
 	"keep_then_restart": ["small", 1, false, 1],
+	# rfrev3: another window (Versions, or Keep mine and Save of an older copy,
+	# or a program) puts back the bytes this window's first Save replaced,
+	# after the work's autosave landed: a change made elsewhere, newer than
+	# the work. The start asks; the first Save does not write over it.
+	"revert_elsewhere": ["small", 3, true, -1],
+	# rfrev3: Save, its autosave lands, then the edit before the Save is undone:
+	# the undone model's autosave is byte for byte the one that Save came after.
+	# Killed between that autosave's move and its record's write: the newest
+	# work is the undone model, beside the record of the autosave after the
+	# Save. Asked, as record_behind, with the undone model back.
+	"undo_before_save": ["small", 1, true, -1],
+	# rfrev3: a title with two spaces in a row (rfrev2 L1's commoner sibling),
+	# saved, an edit's autosave lands, killed. Nothing changed elsewhere.
+	"spaced_title": ["small", 2, false, 2],
 }
+## spaced_title's title, as typed into the name field.
+const SPACED := "Rf  Spaced"
 const KEEP_CASE := "keep_then_restart"
 ## long_name's title: after the old rule's one replace it kept two spaces, and
 ## the 60th character of the name made from it is a space.
@@ -257,6 +273,9 @@ func _judge(name: String, noted: Dictionary, got: Dictionary) -> void:
 		% [int(got.get("back", -1)), back, str(got.get("title", "")), str(got.get("file", "")),
 		str(got.get("bound", "")), got.get("offer", false), got.get("saved", false),
 		str(got.get("refused", "")).left(120), int(got.get("file_marks_after", -9))])
+	if name == "undo_before_save":
+		_check("%s: as set up, the undone model's autosave is byte for byte the one the Save came after"
+			% name, bool(noted.get("undone_is_before_save", false)))
 	var newest: int = int(want[1])
 	var changed: bool = bool(want[2])
 	if changed:
@@ -600,6 +619,49 @@ func _phase_a(name: String) -> void:
 			_put(TabSession.path("autosave_file.json"),
 				JSON.stringify({"title": _store.title, "file": path.get_file()}).to_utf8_buffer())
 			_die("a record from before restorefix beside the autosave before a Save")
+		"revert_elsewhere":
+			var replaced: PackedByteArray = _bytes(path)
+			_paint(1)
+			await _bar_save()
+			_paint(2)
+			if not await _autosave_lands() or _own_file().contains("\"saved\""):
+				_note({"why": "the autosave after the Save never landed: %s" % _own_file()})
+				return
+			_store.keeps = false
+			_put(path, replaced)
+			_touch_on(path, 2)
+			_note({"record": _own_file(), "put_back_marks": _marked(replaced),
+				"put_back_md5": _md5(replaced)})
+			_die("another window put back the bytes this window's first Save replaced")
+		"undo_before_save":
+			var before_save: PackedByteArray = _bytes(ModelStore.autosave())
+			_paint(1)
+			await _bar_save()
+			if not await _autosave_lands() or _own_file().contains("\"saved\""):
+				_note({"why": "the autosave after the Save never landed: %s" % _own_file()})
+				return
+			var behind: PackedByteArray = _bytes(TabSession.path("autosave_file.json"))
+			var undid: bool = _builder.undo()
+			_store.touch()
+			if not await _autosave_lands():
+				_note({"why": "the undone model's autosave never landed"})
+				return
+			var undone: PackedByteArray = _bytes(ModelStore.autosave())
+			_note({"undid": undid, "undone_is_before_save": undone == before_save,
+				"undone_marks": _marked(undone), "before_save_md5": _md5(before_save),
+				"undone_md5": _md5(undone), "record_put_back": behind.get_string_from_utf8()})
+			_store.keeps = false
+			_put(TabSession.path("autosave_file.json"), behind)
+			_die("the undone model's autosave beside the record of the autosave after the Save")
+		"spaced_title":
+			var saved: bool = _store.save_as(SPACED)
+			_paint(1)
+			if not saved or not await _autosave_lands():
+				_note({"why": "Save as \"%s\" (%s) or its autosave never landed" % [SPACED, saved]})
+				return
+			_store.keeps = false
+			_note({"path": ModelStore.saved_path(SPACED), "record": _own_file()})
+			_die("an edit's autosave after a Save under a title with two spaces in a row")
 
 
 func _touch_on(path: String, seconds: int) -> void:
