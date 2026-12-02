@@ -828,11 +828,33 @@ func _case_figure() -> void:
 				floori(box.position.z / 20.0 + 0.01))
 	_seen("figure ground in baseplate studs: %s" % str(where))
 	var slope: Vector2i = where.get("3039", Vector2i.ZERO)
+	# A 2 x 2 slope's corner row is not its slant: one of its two rows holds its
+	# two studs, where a figure does stand, and the other is the slant. Which is
+	# which is the part's turn, so both rows are asked, each on the ground as
+	# built. Asked only at the corner, the figure stood on the studs every time
+	# and "on the slant" failed on every branch (toolfric4).
+	var refused: String = ""
+	var stood: int = 0
+	var last_refused: bool = false
+	for row: int in [slope.y, slope.y + 1]:
+		await _bare()
+		await _call_as("f", "submit_design", design)
+		var before_row: int = _parts()
+		var answer: String = await _call_as("f", "add_minifig", {"name": "Deckhand",
+			"x": slope.x, "z": row})
+		_seen("figure on the slope's row z %d: %s" % [row, answer.left(300).replace("\n", " | ")])
+		last_refused = answer.begins_with("Not placed") and _parts() == before_row
+		if last_refused and answer.contains("slant"):
+			refused = answer
+		elif _parts() > before_row and answer.contains("feet on the studs"):
+			stood += 1
+	_check("figure: on a slope's slant it is refused, on its studs it stands (refused %s, stood %d)"
+		% [str(not refused.is_empty()), stood], not refused.is_empty() and stood == 1)
+	if not last_refused:
+		await _bare()
+		await _call_as("f", "submit_design", design)
+	said = refused
 	var before: int = _parts()
-	said = await _call_as("f", "add_minifig", {"name": "Deckhand", "x": slope.x, "z": slope.y})
-	_seen("figure on the slope: %s" % said.left(300).replace("\n", " | "))
-	_check("figure: on a slope's slant it is refused (%d parts added)" % (_parts() - before),
-		said.contains("Not placed") and _parts() == before)
 	var re := RegEx.new()
 	re.compile("nearest clear spot is x (-?[0-9.]+), z (-?[0-9.]+), y (-?[0-9.]+)")
 	var m: RegExMatch = re.search(said)
@@ -875,7 +897,10 @@ func _case_colour() -> void:
 		var colour: int = library.current_colour(part)
 		if colour < 0 or library.resolve(part) != part:
 			continue
-		var info: PartLibrary.PartInfo = library.parts[part]
+		# Of the family of the part it is placed as: a part LDraw draws in one
+		# colour files itself under Obsolete (or Figure), never Brick or Plate,
+		# so asked of itself none was found (toolfric4). 241901 is placed as 2419.
+		var info: PartLibrary.PartInfo = library.parts.get(library.current(part))
 		if info == null or not ["Brick", "Tile", "Slope", "Plate"].has(info.family_category()):
 			continue
 		picked.append([part, colour])
@@ -910,22 +935,58 @@ func _case_colour() -> void:
 # -- #4: a jointed part resting on a smooth face ------------------------------
 
 
+## The headings a check says a part loose under: the exact check's pieces
+## nothing joins ("not held"), parts held up only by those ("floating"), the
+## pieces apart ("loose"), and the advice for a part on a smooth face.
+const LOOSE_HEADINGS: Array[String] = ["not held", "floating", "loose", "Resting on a smooth face"]
+
+
+## The heading under which [param said] names one of [param parts] loose, or
+## "". A check says each heading on a line of its own and its items indented
+## under it; an item names its subject first, before the first ")", and the
+## part counts only there, not as what something else rests on (tfrev2_probe
+## has the same reading).
+static func _said_loose(said: String, parts: Array) -> String:
+	var heading: String = ""
+	for line: String in said.split("\n"):
+		if line.strip_edges().is_empty():
+			heading = ""
+			continue
+		if not line.begins_with(" "):
+			heading = line.strip_edges() if line.strip_edges().ends_with(":") else ""
+			continue
+		var loose: bool = false
+		for word: String in LOOSE_HEADINGS:
+			if heading.begins_with(word):
+				loose = true
+		if not loose:
+			continue
+		var subject: String = line.get_slice(")", 0)
+		for part: Variant in parts:
+			if subject.contains("(" + str(part)) or subject.contains(", " + str(part)):
+				return heading
+	return ""
+
+
 func _case_joint() -> void:
 	print("\n── #4 a jointed part: held, or resting loose on a tile ──")
 	await _bare()
+	# On a 6 x 6 tile: a 2 x 2 tile under a part that takes studs is laid again
+	# as the plate of its size (Assistant._studs_where_stood_on), and the base
+	# is then clutched by it; 10202 has no plate of its size and stays smooth.
 	var design: Dictionary = {"name": "Hinge on a tile", "description": "a hinge laid on a tile",
-		"floor": "none", "bricks": [{"part": "3068b", "color": 15, "x": 0, "y": 0, "z": 0},
+		"floor": "none", "bricks": [{"part": "10202", "color": 15, "x": -2, "y": 0, "z": -2},
 			{"part": "3023", "color": 4, "x": 0, "y": 0, "z": 0, "section": "S"}],
 		"sections": [{"name": "S", "x": 0, "y": 1, "z": 0, "hinge": "tilting", "axis": "x"}],
 		"assemblies": [], "features": [], "subject": {"kind": "object", "is": "a hinge",
 			"known_by": ["a tile", "a hinge", "a plate"]}}
 	var said: String = await _call_as("j", "check_design", {"bricks": design["bricks"],
 		"sections": design["sections"]})
-	var loose: bool = said.contains("Resting on a smooth face")
-	_seen("joint: a 3937 hinge base laid on a 2 x 2 tile, check_design: loose said %s: %s" % [
-		str(loose), said.left(400).replace("\n", " | ")])
+	var under: String = _said_loose(said, ["3937"])
+	_seen("joint: a 3937 hinge base laid on a smooth tile, check_design: loose said under \"%s\": %s"
+		% [under, said.right(600).replace("\n", " | ")])
 	_check("joint: a hinge base resting on a smooth tile, gripping nothing below, is said loose",
-		loose and said.contains("3937"))
+		not under.is_empty())
 	# And the part #4 was for (toolfric2): a banana in the clip of the tile it
 	# is on is held by that clip, held by the plate, never "held by nothing".
 	var fruit: Array = [{"part": "3020", "color": 72, "x": 0, "y": 0, "z": 0},
@@ -933,7 +994,7 @@ func _case_joint() -> void:
 		{"part": "33085", "color": 14, "name": "banana",
 			"attach": {"to": "clip.clip[0]", "by": "bar[0]"}}]
 	said = await _call_as("j", "check_design", {"bricks": fruit})
-	var banana_loose: bool = said.contains("Resting on a smooth face") and said.contains("33085")
+	var banana_loose: bool = not _said_loose(said, ["33085", "15712"]).is_empty()
 	_seen("joint: a banana in a 15712's clip on a 2 x 4 plate, check_design: %s" % said.left(400)
 		.replace("\n", " | "))
 	_check("joint: a banana held by its tile's clip is not said loose", not banana_loose)

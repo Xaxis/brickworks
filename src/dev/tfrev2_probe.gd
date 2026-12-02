@@ -517,6 +517,42 @@ func _case_sets() -> void:
 # -- joints: hinges and clips, said against what is true ----------------------
 
 
+## The headings a check says a part loose under: the exact check's pieces
+## nothing joins ("not held"), parts held up only by those ("floating"), the
+## pieces apart ("loose"), and the advice for a part on a smooth face.
+const LOOSE_HEADINGS: Array[String] = ["not held", "floating", "loose", "Resting on a smooth face"]
+
+
+## The heading under which [param said] names one of [param parts] loose, or
+## "". A check says each heading on a line of its own ("not held (1):") and
+## its items indented under it, so a line holds the part and never the word:
+## read line by line, the heading and its item were never on one line, and
+## every case read "not said" whatever the check said (toolfric4). An item
+## names its subject first, "brick 0 (3937 ...) and 2 parts joined to it
+## rests on brick 3 (3068b ...)": the part counts only there, before the
+## first ")", not as what something else rests on.
+static func _said_loose(said: String, parts: Array) -> String:
+	var heading: String = ""
+	for line: String in said.split("\n"):
+		if line.strip_edges().is_empty():
+			heading = ""
+			continue
+		if not line.begins_with(" "):
+			heading = line.strip_edges() if line.strip_edges().ends_with(":") else ""
+			continue
+		var loose: bool = false
+		for word: String in LOOSE_HEADINGS:
+			if heading.begins_with(word):
+				loose = true
+		if not loose:
+			continue
+		var subject: String = line.get_slice(")", 0)
+		for part: Variant in parts:
+			if subject.contains("(" + str(part)) or subject.contains(", " + str(part)):
+				return heading
+	return ""
+
+
 ## Four 6 x 6 smooth tiles meeting at the origin: 12 x 12 studs of smooth face.
 func _smooth_floor() -> Array:
 	var floor_tiles: Array = []
@@ -528,11 +564,21 @@ func _smooth_floor() -> Array:
 func _case_joints() -> void:
 	print("\n── joints: hinges and clips on tiles, on studs, nested ──")
 	var hinge: Dictionary = {"name": "S", "x": 0, "y": 1, "z": 0, "hinge": "tilting", "axis": "x"}
+	# Where a design puts a part that takes studs on a 2 x 2 tile, the check lays
+	# the tile again as the plate of its size (Assistant._studs_where_stood_on),
+	# so the part is clutched in what is built: on a 3068b the hinge base and the
+	# clip are held, and said so (toolfric4). A smooth face the check keeps is a
+	# 6 x 6 tile (10202, which has no plate of its size) or a tile in a section.
 	var cases: Array = [
-		# [what, bricks, sections, part said loose or "", whether it should be]
-		["a hinge base on a smooth tile", [{"part": "3068b", "color": 15, "x": 0, "y": 0, "z": 0},
-			{"part": "3023", "color": 4, "x": 0, "y": 0, "z": 0, "section": "S"}], [hinge], "3937",
-			true],
+		# [what, bricks, sections, parts said loose (any of), whether they should
+		# be, whether the check lays a tile again as a plate first]
+		["a hinge base on a smooth 6 x 6 tile", _smooth_floor() + [
+			{"part": "3023", "color": 4, "x": 0, "y": 0, "z": 0, "section": "S"}], [hinge],
+			["3937", "3938"], true, false],
+		["a hinge base on a 2 x 2 tile, laid again as a plate under it",
+			[{"part": "3068b", "color": 15, "x": 0, "y": 0, "z": 0},
+			{"part": "3023", "color": 4, "x": 0, "y": 0, "z": 0, "section": "S"}], [hinge],
+			["3937", "3938"], false, true],
 		["a hinge base on a plate's studs", [{"part": "3022", "color": 15, "x": 0, "y": 0, "z": 0},
 			{"part": "3023", "color": 4, "x": 0, "y": 0, "z": 0, "section": "S"}], [hinge], "3937",
 			false],
@@ -553,10 +599,16 @@ func _case_joints() -> void:
 			"z": 0}, {"part": "15712", "color": 72, "x": 0, "y": 1, "z": 0, "name": "clip"},
 			{"part": "33085", "color": 14, "name": "banana",
 				"attach": {"to": "clip.clip[0]", "by": "bar[0]"}}], [], "33085", false],
-		["a 15712 clip resting on a tile, its banana nowhere else", [{"part": "3068b", "color": 72,
-			"x": 0, "y": 0, "z": 0}, {"part": "15712", "color": 72, "x": 0, "y": 1, "z": 0,
+		["a 15712 clip resting on a smooth 6 x 6 tile, its banana nowhere else",
+			_smooth_floor() + [{"part": "15712", "color": 72, "x": 0, "y": 1, "z": 0,
 			"name": "clip"}, {"part": "33085", "color": 14, "name": "banana",
-				"attach": {"to": "clip.clip[0]", "by": "bar[0]"}}], [], "15712", true],
+				"attach": {"to": "clip.clip[0]", "by": "bar[0]"}}], [], ["15712", "33085"], true,
+			false],
+		["a 15712 clip on a 2 x 2 tile, laid again as a plate under it", [{"part": "3068b",
+			"color": 72, "x": 0, "y": 0, "z": 0}, {"part": "15712", "color": 72, "x": 0, "y": 1,
+			"z": 0, "name": "clip"}, {"part": "33085", "color": 14, "name": "banana",
+				"attach": {"to": "clip.clip[0]", "by": "bar[0]"}}], [], ["15712", "33085"], false,
+			true],
 		# Both halves of a hinge lying flat on one smooth tile: the joint holds
 		# each half to the other, and neither to anything; the pair slides off
 		# whole. Each half's mate rests on the tile, which stands on the ground.
@@ -570,18 +622,24 @@ func _case_joints() -> void:
 			"color": 4, "x": 0, "y": 0, "z": 0, "section": "S"}], [{"name": "S", "x": 0, "y": 1,
 			"z": 0, "hinge": "clip", "axis": "z"}], "60478", true],
 	]
+	# What the check says as it works: "laid 1 tile again as plates, ...".
+	var notes: Array[String] = []
+	_assistant.progress.connect(func(note: String) -> void: notes.append(note))
 	for one: Array in cases:
 		await _bare()
 		var args: Dictionary = {"bricks": one[1]}
 		if not (one[2] as Array).is_empty():
 			args["sections"] = one[2]
+		notes.clear()
 		var said: String = await _call_as("j", "check_design", args)
-		var loose_line: bool = false
-		for line: String in said.split("\n"):
-			if (line.contains("Resting on a smooth face") or line.contains("held by nothing")
-					or line.contains("loose") or line.contains("floating")) \
-					and line.contains(str(one[3])):
-				loose_line = true
-		_seen("%s: %s" % [one[0], said.left(500).replace("\n", " | ")])
-		_check("%s: %s said loose or floating %s, and it %s" % [one[0], one[3], str(loose_line),
-			"is" if bool(one[4]) else "is not"], loose_line == bool(one[4]))
+		var parts: Array = one[3] if one[3] is Array else [one[3]]
+		var under: String = _said_loose(said, parts)
+		var relaid: bool = notes.any(func(note: String) -> bool:
+			return note.begins_with("laid ") and note.contains("again as plates"))
+		_seen("%s: %s" % [one[0], said.right(700).replace("\n", " | ")])
+		_check("%s: %s said loose or floating %s%s, and it %s" % [one[0], "/".join(parts),
+			str(not under.is_empty()), " (%s)" % under if not under.is_empty() else "",
+			"is" if bool(one[4]) else "is not"], under.is_empty() != bool(one[4]))
+		if one.size() > 5:
+			_check("%s: the tile under it laid again as a plate %s, and it %s" % [one[0],
+				str(relaid), "is" if bool(one[5]) else "is not"], relaid == bool(one[5]))
