@@ -580,10 +580,14 @@ Whether what you built is still there tomorrow, and still means the same thing.
   comments; unedited, every line in its section in order, and the file
   opened and saved byte for byte: wholekeep's `built, none`, keepfix;
   a copy written as a definition of its own ("Wing 2", `file_frames`, or
-  beside a held copy, `_hold_unit`) is written as the sub-model it is a
-  copy of is: a section beside a section, so a painted wing of a BUILT
+  beside a held copy, `_hold_unit`; or, of a section the file BUILT, one
+  not step for step its first copy, a part of it a step later:
+  `built_sections`, splitname3) is written as the sub-model it is a
+  copy of is: a section beside a section, BUILT in however many of the
+  model's steps where the file BUILT that one, so a painted wing of a BUILT
   file is still a section, "Wing 2" (the "wing 2" rule above; `snrev`'s
-  built_one.wing2_painted, splitname2), and after IN lines where every
+  built_one.wing2_painted, splitname2; `snrev3`'s built_two.paint and
+  built_one.step, splitname3), and after IN lines where every
   copy of that one is, as a piece of a sub-model sections out split:
   a section is read back under its title, and the castle's one-step piece
   of "courtyard", written after IN lines, came back "courtyard 1++"; after

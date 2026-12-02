@@ -1900,20 +1900,32 @@ static func write_tree(
 ## line after a BUILT_META line that says the step each of its section's
 ## steps is built in: those whose definition the file had as a section
 ## ([param files]), or that is new in a file of sections (a sub-assembly
-## made after Plan steps: a new FILE section, as LDCad's own would be); a
-## copy written as a definition of its own ("Wing 2", Assemblies.file_frames;
-## or beside a held copy, ModelStore._hold_unit) only where the sub-model it
-## is a copy of is a section too; every
+## made after Plan steps: a new FILE section, as LDCad's own would be); every
 ## copy of it built in the model's own steps all the way out; and each copy
-## part for part its definition's written copy, each
-## part where and in the colour that section's lines put it, its steps one
-## map of that section's ([method _built_in]). One that is not has its parts
-## written in the model's steps after its IN lines, as before. {} where none
-## is. Its "units" are the steps the save writes (Assemblies.lines_written
-## and lines_within write each sub-model's own lines by them: in its section,
-## in its coordinates), and the whole goes to write_tree's [param sectioned].
-## [param kept]: the file's kept lines ([member kept_lines]), whose "built"
-## names each section the file itself placed after a BUILT_META line.
+## part for part its definition's written copy, each part where and in the
+## colour that section's lines put it, its steps one map of that section's
+## ([method _built_in]).
+##
+## A copy that is not its definition's written copy, by its parts (painted,
+## a part moved or added: Assemblies.file_frames' "Wing 2"; or renamed beside
+## a held copy, ModelStore._hold_unit) or, where the file BUILT that
+## definition, by its steps (a part of it a step later: [method _built_in],
+## named as file_frames names one), is a definition of its own, and is
+## written as the sub-model it is a copy of is: a section beside a section,
+## built in however many of the model's steps where the file BUILT that one;
+## after IN lines where every copy of that one is. A copy of one the file
+## did not BUILT, or placed by a mirror, is not made one: its definition's
+## copies go after IN lines with it, so a sub-model the file had after IN
+## lines stays so. A copy kept no way here has its parts written in the
+## model's steps after its IN lines, as before. {}
+## where none is. Its "units" are the steps the save writes
+## (Assemblies.lines_written and lines_within write each sub-model's own
+## lines by them: in its section, in its coordinates), its "instances"
+## [param instances] with each copy made a definition of its own here so
+## (the caller's untouched), and the whole goes to write_tree's [param
+## sectioned]. [param kept]: the file's kept lines ([member kept_lines]),
+## whose "built" names each section the file itself placed after a
+## BUILT_META line.
 static func built_sections(placements: Array, instances: Dictionary, unit_steps: Dictionary,
 		files: Dictionary, steps: Dictionary = {}, kept: Dictionary = {}) -> Dictionary:
 	# The definitions whose section the file built in its parent's steps
@@ -1943,9 +1955,10 @@ static func built_sections(placements: Array, instances: Dictionary, unit_steps:
 		elif str(files.get(def, "")).is_empty() and not of_sections \
 				or not _home_in(path, unit_steps).is_empty():
 			refused[def] = true
-	# Each that is not part for part its definition's written copy takes its
-	# definition's others with it, so the copy each is written from stays.
-	for _round: int in by_def.size() + 1:
+	# Each round refuses a definition more, or makes a copy one of its own
+	# (each copy once: it is then its definition's only copy), or is the last.
+	var copied: bool = false
+	for _round: int in by_def.size() + 2 * instances.size() + 1:
 		# A copy that went its own way is written as the sub-model it is a
 		# copy of is: a section beside a section ("Wing 2" beside its Wing, as
 		# every LDraw reader sees two wings), after IN lines where that one's
@@ -1955,10 +1968,15 @@ static func built_sections(placements: Array, instances: Dictionary, unit_steps:
 		# after IN lines, among seven sections, and the one piece built in one
 		# step came back "courtyard 1++" (splitname). Refused for every such
 		# copy, a painted wing of a BUILT file lost its section (snrev F1).
+		# And built as that one is: where the file BUILT it, so in however many
+		# of the model's steps. A definition the file never had, "Wing 2" built
+		# in two went after IN lines beside its BUILT Wing (snrev3 L1).
 		for def: String in came_from:
 			for origin: String in came_from[def]:
 				if refused.has(origin) and not own_section.has(origin):
 					refused[def] = true
+				if built_read.has(origin):
+					built_read[def] = true
 		var chosen: Dictionary = {}
 		for def: String in by_def:
 			if not refused.has(def):
@@ -1968,9 +1986,33 @@ static func built_sections(placements: Array, instances: Dictionary, unit_steps:
 			return {}
 		var made: Dictionary = _built_in(placements, instances, unit_steps, chosen, steps,
 			built_read)
-		if (made["refused"] as Dictionary).is_empty():
+		var own: Dictionary = made.get("own", {})
+		if (made["refused"] as Dictionary).is_empty() and own.is_empty():
+			made["instances"] = instances
 			return made
 		refused.merge(made["refused"])
+		# Each copy not built as the section the file BUILT builds it, a
+		# definition of its own, named as file_frames names one that went its
+		# own way by its parts. Its whole definition refused for it, one wing a
+		# part of which went a step later took every wing out of its section,
+		# IN lines where the file had none (snrev3 L2).
+		if not own.is_empty() and not copied:
+			instances = instances.duplicate()
+			copied = true
+		for path: String in own:
+			var leaf: String = path.get_slice("/", path.count("/"))
+			var origin: String = leaf.get_slice("#", 0)
+			var was: String = str((instances[path] as Dictionary)["def"])
+			var name: String = "%s %d" % [origin, maxi(leaf.get_slice("#", 1).to_int(), 1)]
+			while by_def.has(name):
+				name += "+"
+			var entry: Dictionary = (instances[path] as Dictionary).duplicate()
+			entry["def"] = name
+			entry["master"] = true
+			instances[path] = entry
+			(by_def[was] as Array).erase(path)
+			by_def[name] = [path]
+			came_from[name] = {origin: true, was: true}
 	return {}
 
 
@@ -1983,8 +2025,13 @@ static func built_sections(placements: Array, instances: Dictionary, unit_steps:
 ## one of them is built in, so its STEP lines number them as the model does;
 ## "built": each such copy whose line is written -> its section's steps ->
 ## the step of the section placing it each is built in, BUILT_META's;
-## "refused": the definitions of the copies that are not part for part their
-## written copy, {} where none is}. Steps of a section are numbered as it is
+## "refused": the definitions none of whose copies are written so (a copy in
+## no step, or in two or more where the file did not BUILT it; a copy not
+## built as the one its section is written from, where the file did not
+## BUILT it or that copy is placed by a mirror), "own": each other copy of a
+## definition the file BUILT not part for part and step for step the one
+## its section is written from, to be a definition of its own; each {}
+## where none is}. Steps of a section are numbered as it is
 ## read again: 0, 1, 2... in order, the model's own by its STEP lines.
 ## [param built_read]: the definitions the file itself wrote so (BUILT_META),
 ## kept so in any number of the model's steps.
@@ -2036,7 +2083,7 @@ static func _built_in(placements: Array, instances: Dictionary, unit_steps: Dict
 		if span.is_empty() or span.size() > 1 and not built_read.has(def):
 			refused[def] = true
 	if not refused.is_empty():
-		return {"refused": refused}
+		return {"refused": refused, "own": {}}
 	# The model's own steps as its section is written and read again: those of
 	# its parts, the copies it puts on and every part built in its steps.
 	var model_steps: Dictionary = {}
@@ -2065,6 +2112,7 @@ static func _built_in(placements: Array, instances: Dictionary, unit_steps: Dict
 		var parent: String = _home_in(parent_of.call(path), units)
 		return int(model_rank[step]) if parent.is_empty() else int(local[parent][step])
 	var built: Dictionary = {}
+	var own: Dictionary = {}
 	for path: String in chosen:
 		var parent: String = _home_in(parent_of.call(path), units)
 		var def: String = str((instances[path] as Dictionary)["def"])
@@ -2081,14 +2129,14 @@ static func _built_in(placements: Array, instances: Dictionary, unit_steps: Dict
 				chosen, parts_in, refs_in)
 			var mine: Dictionary = _built_leaves(path, placements, instances, unit_steps,
 				chosen, parts_in, refs_in)
-			if theirs.size() != mine.size():
-				refused[def] = true
-				continue
+			var alike: bool = theirs.size() == mine.size()
 			for key: String in theirs:
+				if not alike:
+					break
 				var a: Array = theirs[key]
 				var b: Array = mine.get(key, [])
 				if a.size() != b.size():
-					refused[def] = true
+					alike = false
 					break
 				a.sort()
 				b.sort()
@@ -2098,14 +2146,31 @@ static func _built_in(placements: Array, instances: Dictionary, unit_steps: Dict
 					var from: int = int(local[master][int(a[n])])
 					var to: int = placing.call(path, int(b[n]))
 					if int(map.get(from, to)) != to:
-						refused[def] = true
+						alike = false
 						break
 					map[from] = to
-				if refused.has(def):
-					break
+			if not alike:
+				# Not built as the section the file BUILT builds it, part for part
+				# and step for step: a definition of its own (built_sections), as
+				# a copy that went its own way by its parts is (Assemblies.file_frames),
+				# and the section stays the file's. Refused for it, one wing a part
+				# of which went a step later took every wing out of the section
+				# (snrev3 L2). One the file did not BUILT is all or none, as
+				# before: a sub-model the file had after IN lines stays so, its
+				# file unedited byte for byte. And not one placed by a mirror: its
+				# section would be written in the frame that reflects, each line
+				# of it a reflection (Assemblies.as_lined makes such lines parts
+				# again only in the sections file_frames' first copies are
+				# written from).
+				if built_read.has(def) and ((instances[path] as Dictionary)["frame"] \
+						as Transform3D).basis.determinant() > 0.0:
+					own[path] = true
+				else:
+					refused[def] = true
+				continue
 		built[path] = map
-	if not refused.is_empty():
-		return {"refused": refused}
+	if not refused.is_empty() or not own.is_empty():
+		return {"refused": refused, "own": own}
 	# Each written in its section's steps, and each placed in the step of the
 	# section placing it its first part is built in.
 	for path: String in chosen:
@@ -2134,7 +2199,7 @@ static func _built_in(placements: Array, instances: Dictionary, unit_steps: Dict
 		if chosen.has(masters[def]):
 			stepped[def] = range((local[masters[def]] as Dictionary).size())
 	return {"units": units, "placements": written, "steps": stepped, "built": built,
-		"refused": {}}
+		"refused": {}, "own": {}}
 
 
 ## What the copy at [param path] holds, as its section and those of the
