@@ -1268,7 +1268,11 @@ All of these are in `tools/check.sh`.
   the person's file, over an untitled model with parts, and in a sub-model
   (Save writes the same bytes). `--case=joint`: a hinge base on a smooth
   tile is said loose, a banana in its tile's clip is not. `--case=hinge`:
-  a nested hinge's studs are said in its section's frame.
+  a nested hinge's studs are said in its section's frame. A joint holds a
+  part only through what grips (`Assistant._joint_holds` over clutch and
+  joints, never resting), so a click or clip-and-bar hinge lying flat on
+  smooth tiles is said loose (tfrev2 J1, fixed by toolfric3):
+  `tfrev2_probe --case=joints`, with hinges on studs, nested and clips.
   `first_design_undo_probe`: a call that keeps steps of its own and changes
   the model past them too is both, one step. A session's first submit_design
   lays its parts with no step, then the floor it chose is kept

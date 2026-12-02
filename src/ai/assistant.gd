@@ -18217,6 +18217,9 @@ func _check_support(
 	# set's sub-model; and counting clutch both ways without asking
 	# about the ground let a stack hanging in mid-air hold itself up.
 	var gives: Dictionary = {}       ## index -> indices it holds up
+	# The same by grip alone, both ways: clutch and joints, never resting on a
+	# part. What a joint holds a part to is asked over these (_joint_holds).
+	var grips: Dictionary = {}
 	var clutched: Dictionary = {}    ## index -> true, held by some stud
 	var studs_in: Dictionary = {}    ## index -> [where, way] of studs in it
 	var reaching: Array = _studs_reaching_in(model, cells_of, lattice)
@@ -18228,6 +18231,8 @@ func _check_support(
 			continue
 		_gives(gives, owner, into)
 		_gives(gives, into, owner)
+		_gives(grips, owner, into)
+		_gives(grips, into, owner)
 		clutched[owner] = true
 		clutched[into] = true
 		clutched_pairs.append([owner, into])
@@ -18237,6 +18242,7 @@ func _check_support(
 	for index: int in joined:
 		for mate: Variant in (joined[index] as Dictionary):
 			_gives(gives, int(mate), index)
+			_gives(grips, int(mate), index)
 	var grounded: Array[int] = []
 	var resting: Dictionary = {}     ## index -> the part it rests on
 	for index: int in cells_of:
@@ -18334,8 +18340,8 @@ func _check_support(
 		_note(issues, "floating", "brick %d (%s at %s) %s" % [index,
 			placement.part, placement.where(), how])
 
-	# Who holds each part up (gives read the other way), made once a part
-	# asks whether its joint holds it (_joint_holds).
+	# Who grips each part (grips read the other way), made once a part asks
+	# whether its joint holds it (_joint_holds).
 	var takes: Dictionary = {}
 	var ground: Dictionary = {}
 	for index: int in grounded:
@@ -18363,11 +18369,14 @@ func _check_support(
 		# was "held by nothing" (toolfric, showcase3's stall). Only where the
 		# joint holds it to something held up without it: a hinge's base on a
 		# smooth tile is joined only to its own top half, which it holds up,
-		# and it was let pass as held (tfrev F2). Its studs, if any reach it,
-		# are still asked whether they are on the grid.
+		# and it was let pass as held (tfrev F2). And held by grip alone, not
+		# by resting: a hinge lying whole on smooth tiles, or two bricks pinned
+		# together on them, each half resting on what the ground holds, excused
+		# each other, and the pair slides off whole (tfrev2 J1). Its studs, if
+		# any reach it, are still asked whether they are on the grid.
 		if not clutched.has(index) and not (joined.get(index, {}) as Dictionary).is_empty():
 			if takes.is_empty():
-				takes = _held_by_whom(gives)
+				takes = _held_by_whom(grips)
 			if _joint_holds(index, joined[index], takes, ground):
 				continue
 		if sitting_on > 0 and sitting_on - 1 < model.placements.size():
@@ -18511,11 +18520,13 @@ static func _held_by_whom(gives: Dictionary) -> Dictionary:
 
 
 ## Whether a joint holds [param index] to something held up without it: one
-## of its [param mates] reached from [param ground] by who holds whom
-## ([param takes], from [method _held_by_whom]) along a chain that never
-## passes through [param index]. A banana's clip is on the tile it rests on,
-## held by the ground: held. A hinge's base holds its top half up, and the
-## top half holds nothing but the base: not held, whatever the joint.
+## of its [param mates] reached from [param ground] by who grips whom
+## ([param takes], from [method _held_by_whom] over clutch and joints, never
+## resting) along a chain that never passes through [param index]. A banana's
+## clip is clutched to the plate under it, which stands on the ground: held.
+## A hinge's base holds its top half up, and the top half holds nothing but
+## the base: not held, whatever the joint. Nor is a hinge lying flat on smooth
+## tiles: each half only rests on a tile, so neither reaches the ground.
 static func _joint_holds(index: int, mates: Dictionary, takes: Dictionary,
 		ground: Dictionary) -> bool:
 	var seen: Dictionary = {index: true}
