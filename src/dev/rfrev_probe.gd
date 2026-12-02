@@ -44,7 +44,23 @@ const CASES := {
 	# and the Save's note beside the autosave after it.
 	"record_newer": ["small", 1, true, -1],
 	"record_older_note": ["small", 3, true, -1],
+	# rfrev2: the other store orders of the web's copy. The Save's file never
+	# stored while the autosave after it and its record were (one copy listed
+	# the autosave and the record just before the Save and stored them after
+	# the next autosave; the copy that listed the file died with the tab): the
+	# file holds this tab's own last save but one, older than all the work.
+	"save_not_stored": ["small", 3, false, 3],
+	# The Save's note stored with the autosave before it, its file not.
+	"note_file_not_stored": ["small", 1, false, 1],
+	# The first start after the update: a record from before (no "autosave",
+	# no "known") beside the autosave before a Save (G2 at the update).
+	"legacy_after_save": ["small", 1, true, -1],
+	# Another program changed the file after the autosave; the start asks and
+	# the person answers Keep yours, then closes with no edit. The next start
+	# has nothing new to ask: they chose, and nothing changed since.
+	"keep_then_restart": ["small", 1, false, 1],
 }
+const KEEP_CASE := "keep_then_restart"
 const BYTES_FILES := ["res://models/car.ldr", "res://models/house.ldr", "res://models/castle.ldr",
 	"res://models/boat.ldr", "res://models/rocket.ldr", "res://models/lighthouse.ldr",
 	"/mnt/Projects/brickworks/bench/results/kt4review-2026-11-07/fixtures/leocad.ldr",
@@ -96,7 +112,7 @@ func _run() -> void:
 		await _drive()
 		return
 	# What run A left, read before this run's start can touch anything.
-	var left: Dictionary = _left_on_disk() if phase == "b" else {}
+	var left: Dictionary = _left_on_disk() if phase in ["b", "bkeep"] else {}
 	await _up()
 	if phase == "a":
 		await _phase_a(_arg("--rfcase"))
@@ -104,6 +120,9 @@ func _run() -> void:
 		quit(3)
 	elif phase == "b":
 		await _phase_b(_arg("--rfcase"), left)
+		quit(0)
+	elif phase == "bkeep":
+		await _phase_bkeep(left)
 		quit(0)
 	elif phase == "bytes":
 		await _phase_bytes()
@@ -131,6 +150,11 @@ func _drive() -> void:
 			var a: Array = _child("a", name)
 			var noted: Dictionary = _read_json("user://rf_a.json")
 			print("  A exit %d, noted %s" % [int(a[0]), JSON.stringify(noted).left(300)])
+			if name == KEEP_CASE:
+				# A start that asks, answered Keep yours, the app closed with no
+				# edit; then the next start, judged as B.
+				var kept: Array = _child("bkeep", name)
+				print("  B1 (Keep yours, closed) exit %d" % int(kept[0]))
 			var b: Array = _child("b", name)
 			var got: Dictionary = {}
 			for line: String in str(b[1]).split("\n"):
@@ -423,7 +447,7 @@ func _phase_a(name: String) -> void:
 			_paint(1)
 			_store.saved.connect(func(_n: String) -> void: _die("Saved over Rf Other"), CONNECT_ONE_SHOT)
 			_store.save_as("Rf Other", true)
-		"outside_change", "outside_after_save":
+		"outside_change", "outside_after_save", "keep_then_restart":
 			if name == "outside_after_save":
 				_paint(1)
 				await _bar_save()
@@ -479,10 +503,46 @@ func _phase_a(name: String) -> void:
 			_store.keeps = false
 			_put(TabSession.path("autosave_file.json"), noted)
 			_die("the Save's note beside the autosave of the edit after it")
+		"save_not_stored":
+			_paint(1)
+			var before: PackedByteArray = _bytes(path)
+			var before_at: int = FileAccess.get_modified_time(path)
+			await _bar_save()
+			_paint(2)
+			if not await _autosave_lands() or _own_file().contains("\"saved\""):
+				_note({"why": "the autosave after the Save never landed: %s" % _own_file()})
+				return
+			_store.keeps = false
+			_note({"record": _own_file(), "file_before_save_marks": _marked(before)})
+			_put(path, before)
+			_touch_at(path, before_at)
+			_die("the autosave after the Save and its record stored, the Save's file not")
+		"note_file_not_stored":
+			_paint(1)
+			var before: PackedByteArray = _bytes(path)
+			var before_at: int = FileAccess.get_modified_time(path)
+			_store.saved.connect(func(_n: String) -> void:
+				_store.keeps = false
+				_put(path, before)
+				_touch_at(path, before_at)
+				_die("the Save's note stored, its file not"), CONNECT_ONE_SHOT)
+			await _bar_save()
+		"legacy_after_save":
+			_paint(1)
+			await _bar_save()
+			_store.keeps = false
+			_put(TabSession.path("autosave_file.json"),
+				JSON.stringify({"title": _store.title, "file": path.get_file()}).to_utf8_buffer())
+			_die("a record from before restorefix beside the autosave before a Save")
 
 
 func _touch_on(path: String, seconds: int) -> void:
-	var at: int = FileAccess.get_modified_time(path) + seconds
+	_touch_at(path, FileAccess.get_modified_time(path) + seconds)
+
+
+## The file's last write put back to [param at] (s), as the browser's storage
+## gives a file back the time it was stored with.
+func _touch_at(path: String, at: int) -> void:
 	OS.execute("touch", ["-m", "-d", "@%d" % at, ProjectSettings.globalize_path(path)], [])
 
 
@@ -542,6 +602,33 @@ func _phase_b(name: String, left: Dictionary) -> void:
 	got["file_marks_after"] = _marked(after)
 	got["file_kept"] = after == file_before
 	print("RFRESULT " + JSON.stringify(got))
+
+
+## A start as the app makes it (restore, then the store listens, as Main
+## does), the ask answered Keep yours, a few seconds with no edit, and the
+## app closed as a person closes it (no kill).
+func _phase_bkeep(left: Dictionary) -> void:
+	_store.keeps = false
+	_main.call("clear_model")
+	await _frames(4)
+	if _offer() != null:
+		_offer().dismiss()
+	_put_back(left)
+	_store.set("_own_file_said", "")
+	_store.keeps = true
+	var back: int = await _store.restore_fetched()
+	await _settled()
+	# Main listens once the restore is done: what the restore laid is not an
+	# edit, and writes no autosave.
+	_store.listen()
+	_bar._name.text = _store.title
+	await _poll()
+	var asked: bool = _offer() != null and _offer().showing()
+	if asked:
+		_offer().keep()
+	await _until(func() -> bool: return false, 5.0)
+	print("RF B1 restored %d, bound %s, asked %s, Keep yours pressed; record now %s" % [back,
+		"unread" if int(_store.get("_known_time")) < 0 else "known", asked, _own_file().left(300)])
 
 
 func _left_on_disk() -> Dictionary:
