@@ -3756,13 +3756,16 @@ static func _hold_unit(instances: Dictionary, unit: String, frame: Transform3D) 
 			return instances.keys().filter(func(other: String) -> bool:
 				return str((instances[other] as Dictionary)["def"]) == name)
 		var placed: Array = named.call(def)
+		# A name of its own where it needs one, as every writer gives one: its
+		# number, or the next of its definition free (LdrModel.own_name).
+		var names: Dictionary = {}
+		for other: String in instances:
+			names[str((instances[other] as Dictionary)["def"])] = true
 		if placed.any(func(other: String) -> bool: return bool((instances[other] as Dictionary).get("held", false))):
-			while not (named.call(def) as Array).is_empty():
-				def += "+"
+			def = LdrModel.own_name(def, Assemblies.copy_of(leaf), names, instances.keys())
 		elif not placed.is_empty():
-			var own: String = "%s %d" % [def, Assemblies.copy_of(Assemblies.leaf(str(placed[0])))]
-			while not (named.call(own) as Array).is_empty():
-				own += "+"
+			var own: String = LdrModel.own_name(def,
+				Assemblies.copy_of(Assemblies.leaf(str(placed[0]))), names, instances.keys())
 			for other: String in placed:
 				(instances[other] as Dictionary)["def"] = own
 		instances[path] = {"frame": frame, "def": def, "held": true}
