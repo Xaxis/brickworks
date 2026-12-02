@@ -116,7 +116,7 @@ func reload() -> void:
 func keep() -> void:
 	visible = false
 	if store != null:
-		store.know(ModelStore.saved_path(_name))
+		store.keep_mine(ModelStore.saved_path(_name))
 	say.call(tr("kept yours — Save replaces “%s” as it is saved") % _name if _unread
 		else "kept yours — Save replaces “%s” as saved in %s" % [_name, TabSession.elsewhere()])
 

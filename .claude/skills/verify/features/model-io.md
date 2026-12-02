@@ -863,12 +863,28 @@ Whether what you built is still there tomorrow, and still means the same thing.
   (`ModelStore.known_unread`, ReloadOffer). An open, a restore and a version
   know the file by the bytes they read, its time taken before the read
   (`_know_read`), not as found after the open's waits.
+  restorefix3 (rfrev2 N1, N2, L1): each record also carries what this window's
+  Saves wrote to the file until the next Save (`wrote`: the MD5s each Save wrote
+  over and wrote; `last_saved`, `last_after`: the last Save's bytes and the
+  autosave it came after; `ModelStore._saves_said`, `_saved_beside(replaced)`,
+  the note's `saved_over`). Beside its own autosave, a file holding one of
+  `wrote` is older than the work (its Save never stored, the autosave after it
+  was): bound known, no ask (`_bind_restored`, `_know_if_same(path, sums)`).
+  Beside the very autosave the last Save came after, a record of a later
+  autosave brings that Save's file back (`_saved_since`); beside any other
+  autosave it asks. Keep mine writes the record at once when the autosave on
+  disk is the model, else marks it pending (`ModelStore.keep_mine`), so the
+  next start does not ask again. `_safe_name` is idempotent (every run of
+  spaces one, none at either end after the cut to 60): titles with three
+  spaces in a row or a space at the 60th character get a new file name.
   **Check:** `tools/probe.sh restorefix_probe` (crashsave, crashbig on
   Orthanc, saveas, elsewhere, legacy, version, settled; it runs unchanged on
   a tree from before, where G2's cases fail), `tools/probe.sh rfrev_probe`
-  (each case two processes, A ends in SIGKILL; record_newer and
-  record_older_note put the record and the autosave apart; legacy_unsaved,
-  legacy_none; every ask names no other tab), gaterev's
+  (each case two processes, A ends in SIGKILL; record_newer,
+  record_older_note and record_behind put the record and the autosave apart;
+  save_not_stored, note_file_not_stored, legacy_after_save, keep_then_restart
+  (rfrev2), long_name; legacy_unsaved, legacy_none; every ask names no other
+  tab; its driver checks `_safe_name` made again the same), gaterev's
   `GATEREV_CASES=restore,crashsave,plain` (branch gaterev), `own_file_probe`.
   `tools/web/rfrev_flow.mjs --url=<local export>/app --slow=4000` (local
   only): the autosave lands inside the engine's IndexedDB copy of a Save, the
