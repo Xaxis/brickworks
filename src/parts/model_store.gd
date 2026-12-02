@@ -137,8 +137,15 @@ var reference: Dictionary = {}
 ## rule, and three reviews found one missing (ukrev2's root). Set, it is what
 ## the model was before any of its parts: a file's MADE line as it opened,
 ## "hand" for one begun empty.
+##
+## A snapshot's store ([method _snapshot_store]) answers only what the model
+## was at the snapshot's moment, worked out then on the main thread: it is
+## asked on a worker while the person edits, and the history is the live
+## builder's, changed meanwhile (ukrev3 A).
 var made_with: String:
 	get:
+		if _is_snapshot:
+			return _made
 		var said: String = _made
 		for way: String in MADE_WAYS:
 			if _raised(said, way) != said and (_made_stands(way) or _made_taken(way)):
@@ -801,12 +808,23 @@ func _snapshot_store(stand: BrickWorld, home: BrickWorld) -> ModelStore:
 	twin.moved = moved.duplicate()
 	twin.bin_sets = bin_sets.duplicate()
 	twin.credit = credit.duplicate(true)
-	twin.made_with = made_with
+	# Who made it, as the live model says now, on this thread: the twin's whole
+	# answer ([member made_with]), never worked out again from the history.
+	twin._made = made_with
 	twin.reference = reference.duplicate(true)
 	twin.remixed_from = remixed_from
 	twin.remixed_from_version = remixed_from_version
 	twin.share_id = share_id
 	twin._metas_then = _metas_asked(source)
+	# A lock's part numbered again since (an undo put it back under a new
+	# number, Builder._live) is found now, on this thread, in the snapshot's
+	# own copy of the locks: on the worker the twin asks the live builder
+	# nothing but covers ([method _lock_lines]).
+	if stand.motions != null and builder != null:
+		for lock: Motions.Lock in stand.motions.locks:
+			for joint: Motions.Joint in [lock.a, lock.b]:
+				if joint.lead != 0 and stand.get_brick(joint.lead) == null:
+					joint.lead = builder._live(joint.lead)
 	twin.world = stand
 	twin._home = home
 	if home != null:
@@ -4100,7 +4118,9 @@ func _lock_lines() -> PackedStringArray:
 	for lock: Motions.Lock in motions.locks:
 		var kept: bool = true
 		for joint: Motions.Joint in [lock.a, lock.b]:
-			var id: int = Motions.lock_part(joint, world, builder)
+			# A snapshot's locks were numbered as the live model's at its moment
+			# ([method _snapshot_store]); its builder is the live one.
+			var id: int = Motions.lock_part(joint, world, null if _is_snapshot else builder)
 			if id == 0 and joint.lead == 0:
 				id = Motions.part_at(joint, world, back)
 			var part: BrickWorld.Brick = world.get_brick(id) if id != 0 else null
