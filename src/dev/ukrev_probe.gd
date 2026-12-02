@@ -295,7 +295,12 @@ func _save() -> String:
 			break
 		await process_frame
 	if done.is_empty():
-		_bar.call("_answer_name", "")
+		# The question's own Cancel button, as the person presses it: it
+		# answers "" and puts the question away. Answering alone left it up
+		# over the app, and from V2 on every key the probe pressed went to it
+		# (undokeep5: "0 red", "[] gone", Ctrl+Z doing nothing, here and on
+		# pre261 alike).
+		(_bar.get("_ask_name") as ConfirmationDialog).get_cancel_button().pressed.emit()
 		for _n: int in 60:
 			if not done.is_empty():
 				break
@@ -1141,8 +1146,14 @@ func _settle() -> void:
 	await _frames(8)
 
 
+## A key the person presses. A window up over the app (a question left
+## unanswered) takes every key instead, and the check after would read
+## "nothing happened" as the app's answer: said as a FAIL of its own.
 func _key(code: Key, ctrl: bool = false) -> void:
 	root.gui_release_focus()
+	for sub: Window in root.get_embedded_subwindows():
+		if sub.visible and not Tooltips.is_tooltip(sub):
+			_check("the person's key reaches the app (\"%s\" is up over it)" % sub.title, false)
 	for pressed: bool in [true, false]:
 		var event := InputEventKey.new()
 		event.keycode = code

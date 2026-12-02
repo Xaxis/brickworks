@@ -740,8 +740,14 @@ func _settle() -> void:
 	await _frames(8)
 
 
+## A key the person presses. A window up over the app (a question left
+## unanswered) takes every key instead, and the check after would read
+## "nothing happened" as the app's answer: said as a FAIL of its own.
 func _key(code: Key, ctrl: bool = false) -> void:
 	root.gui_release_focus()
+	for sub: Window in root.get_embedded_subwindows():
+		if sub.visible and not Tooltips.is_tooltip(sub):
+			_check("the person's key reaches the app (\"%s\" is up over it)" % sub.title, false)
 	for pressed: bool in [true, false]:
 		var event := InputEventKey.new()
 		event.keycode = code
