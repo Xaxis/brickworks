@@ -226,7 +226,9 @@ try {
   const r2 = await storedText(page, note);
   if (reached) {
     const cdp = await context.newCDPSession(page);
-    await cdp.send("Page.crash").catch(() => {});
+    // Page.crash's reply never comes (the renderer dies first): not awaited
+    // past a few seconds, or the flow hangs to its outer timeout (restorefix5).
+    await Promise.race([cdp.send("Page.crash").catch(() => {}), wait(5000)]);
     say(`crashed at +${Date.now() - t0} ms; cursor ends held ${await page.evaluate(() => window.__rfHeld).catch(() => "?")}`);
   }
   const watcher = await opened(new URL("/faq.html", url).href).catch(() => null);

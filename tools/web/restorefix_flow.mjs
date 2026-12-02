@@ -183,7 +183,12 @@ try {
   }, 60, 100);
   const s2 = await storedText(page, savedKey);
   const cdp = await context.newCDPSession(page);
-  await cdp.send("Page.crash").catch(() => {});
+  // The renderer dies before it answers, and the call's promise never
+  // settles: awaited, it held the flow until its outer timeout closed the
+  // browser (restorefix4's web runs: crashed 7 s after Save, then 21 min
+  // until "Target page, context or browser has been closed"). A few seconds
+  // for the crash, then on.
+  await Promise.race([cdp.send("Page.crash").catch(() => {}), wait(5000)]);
   console.log(`  the save stored ${savedIn ? `${Date.now() - before} ms after Save` : "never"}; the tab crashed`);
   await page.screenshot({ path: `${out}/${label}-crashed.png` }).catch(() => {});
   // What the dead tab left, read by another page of the site.
