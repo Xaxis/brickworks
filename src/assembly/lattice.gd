@@ -2481,19 +2481,6 @@ func bricks_at(cell: Vector3i, ignore: int = 0) -> PackedInt64Array:
 	return out
 
 
-## Whether [param brick_id]'s cover has [param cell], whatever else's has it
-## too. [method brick_at] names only the first: a hinge's top on its base,
-## their covers one in the other, was never where it is to the symmetry line
-## (designfric5).
-func covers(brick_id: int, cell: Vector3i) -> bool:
-	var bound: PackedInt32Array = _bounds.get(brick_id, PackedInt32Array())
-	if bound.is_empty() or cell.x < bound[0] or cell.x >= bound[3] \
-			or cell.y < bound[1] or cell.y >= bound[4] \
-			or cell.z < bound[2] or cell.z >= bound[5]:
-		return false
-	return _has_cell(brick_id, cell)
-
-
 ## The first brick but [param own] whose cover has [param cell], 0 for none:
 ## what a stud's tip is in, as [method brick_at] names it past the stud's own
 ## part. A turned part's cover keeps every cell its boxes touch, its own

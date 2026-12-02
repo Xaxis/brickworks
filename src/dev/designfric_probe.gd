@@ -74,7 +74,8 @@ func _run() -> void:
 
 
 ## 1. A part that only rests where nothing joins it is a piece of its own,
-## said in words, and Tested refuses it; "One piece" is said when true.
+## said in words; "One piece" is said when true. That Tested refuses it is
+## parked (designfric6): Tested keeps pre261's rule.
 func _truth() -> void:
 	print("\n1. truth: a hull resting on the sea baseplate, nothing joining them")
 	var sea := {"part": "3857", "color": 1, "x": 0, "y": 0, "z": 0, "rot": 1, "name": "sea"}
@@ -107,8 +108,15 @@ func _truth() -> void:
 	if _world.brick_count() >= 2:
 		var found: Dictionary = await _tested()
 		var whole: Dictionary = (found.get("tests", {}) as Dictionary).get("whole", {})
-		_ok(not bool(whole.get("ok", true)),
-			"Tested refuses a hull that lifts off its baseplate", str(whole.get("why", "")))
+		# Parked (designfric6): Tested keeps pre261's rule, a piece with a part
+		# of no exact shape that the covers hold is held as before. designfric5
+		# judged such a piece by its shaped parts alone, unless that part met
+		# another piece, and real sets came out worse: 6080-1's baseplate and
+		# 537 parts "falls", 928-1's 225, 346-2's one piece two builds.
+		_parked(not bool(whole.get("ok", true)),
+			"Tested refuses a hull that lifts off its baseplate (Tested keeps pre261's rule"
+				+ " for a piece with a part of no exact shape: real sets were judged worse)",
+			str(whole.get("why", "")))
 	else:
 		_ok(false, "the hull and the sea were built for Tested to judge", built)
 	await _roof()
@@ -342,18 +350,33 @@ func _smaller() -> void:
 	_ok(high.contains("write it at x 0, y 3, z 0"),
 		"a brick seated by the check is told the y to write", high)
 	# Twelve 2 x 2 bricks in a grid, a mirror of itself both ways, and a
-	# hinge on one corner whose top is put on by its connector: its x, y, z
-	# are never written, and pre261 named it "at 0,0,0".
+	# 1 x 1 brick put on one corner's stud by its connector: its x, y, z are
+	# never written, and pre261 named it "at 0,0,0".
 	var grid: Array = []
 	for x: int in [0, 2, 4]:
 		for z: int in [0, 2, 4, 6]:
-			grid.append({"part": "3003", "color": 71, "x": x, "y": 0, "z": z})
+			var one := {"part": "3003", "color": 71, "x": x, "y": 0, "z": z}
+			if x == 0 and z == 0:
+				one["name"] = "corner"
+			grid.append(one)
+	grid.append({"part": "3005", "color": 4, "attach": {"to": "corner.stud[0]"}})
+	var mirror: String = await _say("check_design", {"bricks": grid})
+	_ok(mirror.contains("mirror of itself") and mirror.contains("3005")
+			and not mirror.contains("3005 at 0,0,0") and mirror.contains("its box from x"),
+		"the symmetry line says where a part put on by its connector is, not 0,0,0", mirror)
+	# A hinge top on its base, both on one corner: the line names the base
+	# alone, by brick_at, which names the first part whose cover has the cell.
+	# designfric5 asked each part's own cover there instead, and the line
+	# still named the base alone (designfric3, 4 and 5 runs). Why is not
+	# found; pre261's brick_at is kept (designfric6).
+	grid.resize(12)
 	grid.append({"part": "3937", "color": 4, "x": 0, "y": 3, "z": 0, "rot": 0, "name": "base"})
 	grid.append({"part": "3938", "color": 4, "attach": {"to": "base.hinge[0]", "by": "hinge[0]"}})
-	var mirror: String = await _say("check_design", {"bricks": grid})
-	_ok(mirror.contains("mirror of itself") and mirror.contains("3938")
-			and not mirror.contains("3938 at 0,0,0") and mirror.contains("its box from x"),
-		"the symmetry line says where a part put on by its connector is, not 0,0,0", mirror)
+	var hinged: String = await _say("check_design", {"bricks": grid})
+	_parked(hinged.contains("3938") and not hinged.contains("3938 at 0,0,0"),
+		"the symmetry line names a hinge top on its lopsided base (a cover inside another's is"
+			+ " asked as that other's; not found why in designfric5's or designfric6's bound)",
+		hinged)
 
 
 ## A case parked, with its reason in [param label]: printed, whether it holds

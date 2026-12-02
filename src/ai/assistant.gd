@@ -16891,10 +16891,8 @@ func _lopsided(model: Model, box_of: Dictionary,
 			for point: Vector3i in _probe_points(near, far):
 				# Only where the part is: a wedge plate fills half its box, and
 				# a mirror pair of 2 x 3 wings, each the other's reflection,
-				# was called lopsided for the empty half of each box. Its own
-				# cover, not the first named there: a hinge's top in its base's
-				# cover was asked nothing and never named (designfric5).
-				if not lattice.covers(index + 1, point):
+				# was called lopsided for the empty half of each box.
+				if lattice.brick_at(point) != index + 1:
 					continue
 				var mirror: Vector3i = point
 				mirror[axis] = lo[axis] + hi[axis] - point[axis]
