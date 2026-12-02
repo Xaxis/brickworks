@@ -1434,7 +1434,7 @@ func know(path: String) -> void:
 ## (rfrev2 N2).
 func keep_mine(path: String) -> void:
 	know(path)
-	if not keeps or read_only or not is_own_file(path):
+	if not keeps or read_only:
 		return
 	_hear()
 	if _autosave_is_model and not _pending and not _autosaving and _held.is_empty() \
