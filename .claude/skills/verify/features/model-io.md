@@ -877,13 +877,29 @@ Whether what you built is still there tomorrow, and still means the same thing.
   next start does not ask again. `_safe_name` is idempotent (every run of
   spaces one, none at either end after the cut to 60): titles with three
   spaces in a row or a space at the 60th character get a new file name.
+  restorefix4 (rfrev3 F1, F2, L1a, L1b, L2): a sum in `wrote` vouches for the
+  file, and `last_after` brings the file back, only when the times are what
+  this window's own writes left: the file not written after the record's last
+  Save (`last_at`, the note's `saved_at`), and the autosave not written after
+  it (`_saved_since`, `_know_if_same(path, sums, ours, ours_by)`); anything
+  else asks. IDBFS keeps each file's mtime with its bytes and sets it again at
+  load, so the web judges the same times the desktop's file system gives; a
+  record without them asks. A model whose file the old name rule made
+  (`_safe_name_was`: one pass of two spaces, a cut that can end in a space)
+  keeps saving to that file: `saved_path` names it while it exists, so Save,
+  Versions, the restore and the watch name one file and nothing forks. Titles
+  are compared by `saved_path`. The reload offer keeps the file it was raised
+  for (`ReloadOffer._path`), is dismissed at any Save (Main, `saved`), and Keep
+  mine does nothing unless the model is still that file.
   **Check:** `tools/probe.sh restorefix_probe` (crashsave, crashbig on
   Orthanc, saveas, elsewhere, legacy, version, settled; it runs unchanged on
   a tree from before, where G2's cases fail), `tools/probe.sh rfrev_probe`
   (each case two processes, A ends in SIGKILL; record_newer,
   record_older_note and record_behind put the record and the autosave apart;
   save_not_stored, note_file_not_stored, legacy_after_save, keep_then_restart
-  (rfrev2), long_name; legacy_unsaved, legacy_none; every ask names no other
+  (rfrev2), long_name; revert_elsewhere, undo_before_save, spaced_title
+  (rfrev3); revert_then_edit, undo_after_note, old_long_name,
+  keep_after_saveas (restorefix4); legacy_unsaved, legacy_none; every ask names no other
   tab; its driver checks `_safe_name` made again the same), gaterev's
   `GATEREV_CASES=restore,crashsave,plain` (branch gaterev), `own_file_probe`.
   `tools/web/rfrev_flow.mjs --url=<local export>/app --slow=4000` (local

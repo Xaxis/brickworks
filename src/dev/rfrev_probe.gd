@@ -83,7 +83,29 @@ const CASES := {
 	# rfrev3: a title with two spaces in a row (rfrev2 L1's commoner sibling),
 	# saved, an edit's autosave lands, killed. Nothing changed elsewhere.
 	"spaced_title": ["small", 2, false, 2],
+	# restorefix4: F1 with the work going on. Another window puts back the
+	# bytes this window's Save replaced, and this window edits on: its next
+	# autosave lands after that write, so the autosave's time cannot tell the
+	# revert from this window's own older Save. The time the Save left the
+	# file can.
+	"revert_then_edit": ["small", 3, true, -1],
+	# restorefix4: F2's sibling in the Save's note. Save, then the edit before
+	# it undone; the undone model's autosave lands, its record lost: the note
+	# beside an autosave byte for byte the one it came after, written after
+	# the Save. Asked, with the undone model back.
+	"undo_after_note": ["small", 1, true, -1],
+	# restorefix4: rfrev3 L1a. A model the old rule saved as "<59 letters> .ldr"
+	# (a title over 60 with a space at the 60th), with a version kept then:
+	# opened from File › Open, edited, saved, edited, killed. Its Saves write
+	# that file, Versions keeps one history, and the restart binds it.
+	"old_long_name": ["small", 3, false, 3],
+	# restorefix4: rfrev3 L2. Another program changes the file, the offer
+	# shows, the person saves under another name, then presses Keep mine if
+	# the offer is still there. Killed; the restart binds the new name's file.
+	"keep_after_saveas": ["small", 2, false, 2],
 }
+## old_long_name's title: 59 letters, then a space at the 60th.
+const OLD_LONG := "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefg tail"
 ## spaced_title's title, as typed into the name field.
 const SPACED := "Rf  Spaced"
 const KEEP_CASE := "keep_then_restart"
@@ -273,9 +295,19 @@ func _judge(name: String, noted: Dictionary, got: Dictionary) -> void:
 		% [int(got.get("back", -1)), back, str(got.get("title", "")), str(got.get("file", "")),
 		str(got.get("bound", "")), got.get("offer", false), got.get("saved", false),
 		str(got.get("refused", "")).left(120), int(got.get("file_marks_after", -9))])
-	if name == "undo_before_save":
+	if name in ["undo_before_save", "undo_after_note"]:
 		_check("%s: as set up, the undone model's autosave is byte for byte the one the Save came after"
 			% name, bool(noted.get("undone_is_before_save", false)))
+	if name == "old_long_name":
+		var models: Array = got.get("models", [])
+		_check("%s: one file for the model, the old rule's (%s)" % [name, ", ".join(models)],
+			models.size() == 1 and str(models[0]) == str(noted.get("path", "")).get_file())
+		_check("%s: Versions keeps one history: the version from before and both Saves (%d)"
+			% [name, int(got.get("versions", -1))], int(got.get("versions", -1)) >= 3)
+	if name == "keep_after_saveas":
+		_check("%s: as set up, the offer showed before the Save as" % name, bool(noted.get("raised", false)))
+		_check("%s: the offer is gone once the model is saved under another name" % name,
+			not bool(noted.get("offer_after_save", true)))
 	var newest: int = int(want[1])
 	var changed: bool = bool(want[2])
 	if changed:
@@ -461,11 +493,16 @@ func _poll() -> void:
 func _phase_a(name: String) -> void:
 	var want: Array = CASES[name]
 	var big: bool = str(want[0]) == "big"
-	var title: String = LONG_TITLE if name == "long_name" else "Rf Model"
+	var title: String = LONG_TITLE if name == "long_name" else (OLD_LONG if name == "old_long_name"
+		else "Rf Model")
 	var base: PackedByteArray = FileAccess.get_file_as_bytes(ORTHANC) if big else _small(title)
 	if big:
 		title = ModelStore.title_in(base.get_string_from_utf8(), "orthanc")
-	var path: String = await _fresh(base, title)
+	var path: String = ""
+	if name == "old_long_name":
+		path = await _fresh_old(base, title)
+	else:
+		path = await _fresh(base, title)
 	_note({"path": path, "title": _store.title, "parts": _world.brick_count()})
 	_paint(0)
 	if not await _autosave_lands():
@@ -546,6 +583,9 @@ func _phase_a(name: String) -> void:
 			# keeps that record but still the autosave before the Save.
 			_paint(1)
 			var older: PackedByteArray = _bytes(ModelStore.autosave())
+			# Kept with it, as the browser's storage keeps a file's time
+			# with its bytes and gives both back (restorefix4).
+			var older_at: int = FileAccess.get_modified_time(ModelStore.autosave())
 			await _bar_save()
 			if not await _autosave_lands() or _own_file().contains("\"saved\""):
 				_note({"why": "the autosave after the Save never landed: %s" % _own_file()})
@@ -553,6 +593,7 @@ func _phase_a(name: String) -> void:
 			_store.keeps = false
 			_note({"newer_record": _own_file()})
 			_put(ModelStore.autosave(), older)
+			_touch_at(ModelStore.autosave(), older_at)
 			_die("the record of the autosave after the Save, beside the autosave before it")
 		"record_older_note":
 			# The Save's note stored, and the autosave after the next edit,
@@ -662,6 +703,104 @@ func _phase_a(name: String) -> void:
 			_store.keeps = false
 			_note({"path": ModelStore.saved_path(SPACED), "record": _own_file()})
 			_die("an edit's autosave after a Save under a title with two spaces in a row")
+		"revert_then_edit":
+			var replaced: PackedByteArray = _bytes(path)
+			_paint(1)
+			await _bar_save()
+			_put(path, replaced)
+			_touch_on(path, 1)
+			_paint(2)
+			if not await _autosave_lands() or _own_file().contains("\"saved\""):
+				_note({"why": "the autosave after the put back never landed: %s" % _own_file()})
+				return
+			_store.keeps = false
+			_note({"record": _own_file(), "put_back_md5": _md5(replaced),
+				"file_at": FileAccess.get_modified_time(path),
+				"autosave_at": FileAccess.get_modified_time(ModelStore.autosave())})
+			_die("another window put back the bytes this window's Save replaced, then this one's autosave landed")
+		"undo_after_note":
+			var before_save: PackedByteArray = _bytes(ModelStore.autosave())
+			_paint(1)
+			await _bar_save()
+			var noted: PackedByteArray = _bytes(TabSession.path("autosave_file.json"))
+			if not noted.get_string_from_utf8().contains("\"saved\""):
+				_note({"why": "the Save left no note: %s" % noted.get_string_from_utf8()})
+				return
+			var undid: bool = _builder.undo()
+			_store.touch()
+			if not await _autosave_lands():
+				_note({"why": "the undone model's autosave never landed"})
+				return
+			var undone: PackedByteArray = _bytes(ModelStore.autosave())
+			_note({"undid": undid, "undone_is_before_save": undone == before_save,
+				"undone_marks": _marked(undone), "note_put_back": noted.get_string_from_utf8()})
+			_store.keeps = false
+			_put(TabSession.path("autosave_file.json"), noted)
+			_die("the undone model's autosave beside the Save's note")
+		"old_long_name":
+			_paint(1)
+			var saved: bool = await _bar_save()
+			_paint(2)
+			if not saved or not await _autosave_lands():
+				_note({"why": "the Save (%s) or the autosave after it never landed" % saved})
+				return
+			_store.keeps = false
+			_note({"saved_to": _newest_model(), "record": _own_file()})
+			_die("an edit's autosave after a Save of a model the old rule named")
+		"keep_after_saveas":
+			var theirs: PackedByteArray = _mutate(_bytes(path))
+			_put(path, theirs)
+			_touch_on(path, 2)
+			await _poll()
+			var raised: bool = _offer() != null and _offer().showing()
+			_paint(1)
+			var saved: bool = _store.save_as("Rf Other")
+			var still: bool = _offer() != null and _offer().showing()
+			if still:
+				_offer().keep()
+			_note({"raised": raised, "saved_as": saved, "offer_after_save": still,
+				"theirs_md5": _md5(theirs)})
+			if not saved or not await _autosave_lands():
+				_note({"why": "Save as Rf Other (%s) or its autosave never landed" % saved})
+				return
+			_store.keeps = false
+			_note({"record": _own_file()})
+			_die("Save as Rf Other while the offer showed, then Keep mine if it still showed")
+
+
+## [param bytes] put where the rule before restorefix3 saved a model called
+## [param title], a version kept of it as a Save kept one then, and opened as
+## File › Open opens it. The file.
+func _fresh_old(bytes: PackedByteArray, title: String) -> String:
+	var path: String = MODELS + _old_safe_name(title) + ".ldr"
+	for stem: String in [_old_safe_name(title), ModelStore._safe_name(title)]:
+		var folder: String = ModelVersions.folder(stem)
+		for file: String in DirAccess.get_files_at(folder):
+			DirAccess.remove_absolute(folder + file)
+	_put(path, bytes)
+	ModelVersions.keep(path.get_file().get_basename(), bytes.get_string_from_utf8(), bytes)
+	_main.call("clear_model")
+	await _frames(4)
+	var placed: int = await _bar.open_with_progress(path)
+	if placed >= 0:
+		_bar.opened.emit(placed)
+	await _settled()
+	_bar._name.text = _store.title
+	print("  rf opened %s as \"%s\" (%d placed), bound %s" % [path.get_file(), _store.title, placed,
+		str(_store.get("_known_path")).get_file()])
+	return path
+
+
+## The saved model written last, by name.
+static func _newest_model() -> String:
+	var newest: String = ""
+	var at: int = -1
+	for file: String in DirAccess.get_files_at(MODELS):
+		var when: int = FileAccess.get_modified_time(MODELS + file)
+		if when > at:
+			newest = file
+			at = when
+	return newest
 
 
 func _touch_on(path: String, seconds: int) -> void:
@@ -698,7 +837,7 @@ func _phase_b(name: String, left: Dictionary) -> void:
 	var path: String = str(noted.get("path", ""))
 	if name == "saveas_new":
 		path = ModelStore.saved_path("Rf Second")
-	elif name == "save_over_other":
+	elif name in ["save_over_other", "keep_after_saveas"]:
 		path = ModelStore.saved_path("Rf Other")
 	var file_before: PackedByteArray = _bytes(path)
 	_store.set("_own_file_said", "")
@@ -729,6 +868,12 @@ func _phase_b(name: String, left: Dictionary) -> void:
 	got["words"] = (words + " | " + str(_store.refused)).strip_edges()
 	got["file_marks_after"] = _marked(after)
 	got["file_kept"] = after == file_before
+	got["versions"] = _store.versions().size()
+	var models: Array = []
+	for file: String in DirAccess.get_files_at(MODELS):
+		if file.ends_with(".ldr"):
+			models.append(file)
+	got["models"] = models
 	print("RFRESULT " + JSON.stringify(got))
 
 

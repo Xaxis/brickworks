@@ -1186,10 +1186,9 @@ func keep_unopened_copy(text: String, name: String, remix: String, remix_version
 
 
 func save_as(name: String, over: bool = false) -> bool:
-	var clean: String = _safe_name(name)
-	if clean.is_empty():
+	if _safe_name(name).is_empty():
 		return false
-	var path: String = SAVE_DIR + clean + ".ldr"
+	var path: String = saved_path(name)
 	if _saved_over_another(path, name, over) or _saved_over_elsewhere(path, name):
 		return false
 	var was: Array = [title, _known_path]
@@ -1410,9 +1409,21 @@ var taken: String = ""
 signal saved_by_another(name: String)
 
 
-## The file a model called [param name] is saved in.
+## The file a model called [param name] is saved in. Where the rule before
+## restorefix3 named it otherwise ([method _safe_name_was]: a title over 60
+## characters with a space at the 60th, or three spaces in a row) and that
+## file is there, that file: the model saved there goes on saving there, with
+## its versions, as every build before this one saves it. Named anew, its next
+## Save wrote a second file beside the first with no word, two entries in File
+## › Open that differ by a space no one sees, and Versions lost its history
+## (rfrev3 L1a). Never renamed: a window of an older build names it the same,
+## so the two still save one file.
 static func saved_path(name: String) -> String:
-	return SAVE_DIR + _safe_name(name) + ".ldr"
+	var clean: String = _safe_name(name)
+	var was: String = _safe_name_was(name)
+	if was != clean and not was.is_empty() and FileAccess.file_exists(SAVE_DIR + was + ".ldr"):
+		return SAVE_DIR + was + ".ldr"
+	return SAVE_DIR + clean + ".ldr"
 
 
 ## This tab now takes [param path] to hold what is on disk: after it opened
@@ -1781,7 +1792,7 @@ func _land_arrived() -> Array:
 static func _free_name(name: String) -> String:
 	var tried: String = name
 	for n: int in range(2, 100):
-		if not FileAccess.file_exists(SAVE_DIR + _safe_name(tried) + ".ldr"):
+		if not FileAccess.file_exists(saved_path(tried)):
 			break
 		tried = "%s %d" % [name.left(50), n]
 	return tried
@@ -2691,7 +2702,7 @@ func reopen(again: bool = false, job: Working.Job = null) -> int:
 func versions() -> Array[ModelVersions.Version]:
 	if title == UNTITLED or example:
 		return [] as Array[ModelVersions.Version]
-	return ModelVersions.of(_safe_name(title))
+	return ModelVersions.of(saved_path(title).get_file().get_basename())
 
 
 ## Open the version at [param path] on the baseplate, as the model it is a
@@ -6562,10 +6573,9 @@ func save_as_paced(name: String, job: Working.Job, over: bool = false, model: in
 
 func _save_as_paced(name: String, job: Working.Job, over: bool, model: int) -> bool:
 	var mine: int = model_now() if model < 0 else model
-	var clean: String = _safe_name(name)
-	if clean.is_empty():
+	if _safe_name(name).is_empty():
 		return false
-	var path: String = SAVE_DIR + clean + ".ldr"
+	var path: String = saved_path(name)
 	if _saved_over_another(path, name, over) or _saved_over_elsewhere(path, name):
 		return false
 	if _another_opened(mine):
@@ -6875,14 +6885,30 @@ func _keep_own_file(written_title: String, known_sum: String, autosave_sum: Stri
 			record["wrote"] = _saves_said["wrote"]
 			record["last_saved"] = _saves_said["last_saved"]
 			record["last_after"] = _saves_said["last_after"]
+			record["last_at"] = _saves_said.get("last_at", 0)
 	_write_own_file(JSON.stringify(record))
 
 
 ## [member _saves_said] after a Save of [param file] wrote the bytes [param saved]
 ## over [param replaced] ("" for none known), the autosave on disk then
-## [param after]: [param prior]'s sums kept when they are of the same file.
+## [param after], the file's last write then [param at] (s):
+## [param prior]'s sums kept when they are of the same file.
+##
+## The time is what lets the sums speak (rfrev3 F1, F2). A sum says which bytes
+## this window wrote or replaced, not that this window put them there: another
+## window putting back the bytes the first Save replaced (Versions, Keep mine
+## and an unedited Save, git) left the file as this window's own older Save
+## would, and the restore took it for one, and wrote over that choice unasked.
+## And an autosave byte for byte the one a Save came after need not be it: an
+## undo back to the model before the Save makes it again. So each is trusted
+## only as this window's writes leave it: the file not written after the last
+## Save ("last_at"), the autosave on disk not written after the Save that is
+## brought back ([method _saved_since]). Anything else asks. The web's storage
+## gives each file back the time it was written in the tab that wrote it (IDBFS
+## keeps a file's mtime with its bytes and sets it again at the load), on the
+## same clock as this window's own writes; the desktop's is the file system's.
 static func _saves_after(prior: Dictionary, file: String, replaced: String, saved: String,
-		after: String) -> Dictionary:
+		after: String, at: int) -> Dictionary:
 	var wrote: Array = (prior.get("wrote", []) as Array).duplicate() \
 		if str(prior.get("file", "")) == file else []
 	for sum: String in [replaced, saved]:
@@ -6891,7 +6917,7 @@ static func _saves_after(prior: Dictionary, file: String, replaced: String, save
 			wrote.append(sum)
 	while wrote.size() > SAVES_KEPT:
 		wrote.pop_front()
-	return {"file": file, "wrote": wrote, "last_saved": saved, "last_after": after}
+	return {"file": file, "wrote": wrote, "last_saved": saved, "last_after": after, "last_at": at}
 
 
 ## [member _saves_said] as the record [param record] carries it, {} for none.
@@ -6905,7 +6931,7 @@ static func _saves_of(record: Dictionary) -> Dictionary:
 		if sum is String and not (sum as String).is_empty():
 			sums.append(sum)
 	return {"file": file, "wrote": sums, "last_saved": str(record["last_saved"]),
-		"last_after": str(record.get("last_after", ""))}
+		"last_after": str(record.get("last_after", "")), "last_at": int(record.get("last_at", 0))}
 
 
 ## The MD5 of the autosave as it is on disk now, "" for none: what a record
@@ -6965,12 +6991,15 @@ func _saved_beside(replaced: String) -> void:
 	record["saved_file"] = file
 	record["saved"] = _known_sum
 	record["saved_over"] = replaced
+	# When the Save left the file ([method _saves_after]).
+	record["saved_at"] = _known_time
 	# The note is of the autosave the record is beside: one from before this
 	# build named none, and is named here as it is on disk.
 	if not record.has("autosave"):
 		record["autosave"] = _autosave_sum_now()
 	_write_own_file(JSON.stringify(record))
-	_saves_said = _saves_after(_saves_said, file, replaced, _known_sum, str(record["autosave"]))
+	_saves_said = _saves_after(_saves_said, file, replaced, _known_sum, str(record["autosave"]),
+		_known_time)
 
 
 ## What a Save of [param path] writes over, as this window knows that file: the
@@ -7006,22 +7035,36 @@ func _saved_since() -> Dictionary:
 	var file: String = ""
 	var sum: String = ""
 	var saves: Dictionary = {}
+	# When that Save left the file (s), 0 when the record does not say.
+	var at: int = 0
 	if record.has("saved_file") and beside == on_disk:
 		file = str(record.get("saved_file", ""))
 		sum = str(record.get("saved", ""))
-		saves = _saves_after(_saves_of(record), file, str(record.get("saved_over", "")), sum, beside)
+		at = int(record.get("saved_at", 0))
+		saves = _saves_after(_saves_of(record), file, str(record.get("saved_over", "")), sum, beside, at)
 	elif beside != on_disk and record.has("last_after") and str(record["last_after"]) == on_disk:
 		file = str(record.get("file", ""))
 		sum = str(record.get("last_saved", ""))
 		saves = _saves_of(record)
-	if file.is_empty() or sum.is_empty() or not file.ends_with(".ldr") \
-			or _safe_name(file.get_basename()) != file.get_basename():
+		at = int(saves.get("last_at", 0))
+	# The autosave on disk named by its bytes is the one the Save came after
+	# only if it was written no later than that Save: an undo back to the model
+	# before the Save writes those bytes again, and the Save brought back over
+	# that newer autosave dropped the undo, unasked (rfrev3 F2). Asked instead.
+	if file.is_empty() or sum.is_empty() or not file.ends_with(".ldr") or at <= 0 \
+			or _time_of(autosave()) > at:
 		return {}
 	var path: String = SAVE_DIR + file
 	if not FileAccess.file_exists(path):
 		return {}
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
-	if md5_of(bytes) != sum or not _has_parts(LdrModel.text_of(bytes)):
+	var text: String = LdrModel.text_of(bytes)
+	if md5_of(bytes) != sum or not _has_parts(text):
+		return {}
+	# A file the app names: as the rule names it now, or as its title names it
+	# (a name the old rule made, which Save goes on writing: saved_path).
+	if _safe_name(file.get_basename()) != file.get_basename() \
+			and saved_path(title_in(text, file)) != path:
 		return {}
 	return {"path": path, "saves": saves}
 
@@ -7064,7 +7107,8 @@ func _restored_from_save(newer: Dictionary, placed: int) -> int:
 ##
 ## Beside its own autosave, the record knows more than the one file it was made
 ## against: the bytes this window's Saves wrote over and wrote before that
-## ("wrote"). The file holding one of them is older than the work: this
+## ("wrote"). The file holding one of them, last written no later than this
+## window's last Save left it ("last_at"), is older than the work: this
 ## window's last Save never reached storage, while the autosave after it did
 ## (the web's copy of a Save that the tab did not outlive). The work is bound
 ## to it known, and its first Save writes the newest work over it. Taken as a
@@ -7084,19 +7128,25 @@ func _bind_restored(text: String) -> void:
 	_own_file_said = str(left.get("said", ""))
 	var kept: Dictionary = left.get("record", {})
 	var file: String = str(kept.get("file", ""))
-	if str(kept.get("title", "")) != title or file.is_empty() or _safe_name(file.get_basename()) \
-			!= file.get_basename():
+	var path: String = SAVE_DIR + file
+	# The record's title and the model's compared by the file each names, not
+	# by their text: a title typed with two spaces in a row is kept so in the
+	# record and read back from the autosave with one, and the record was
+	# refused, the work bound to no file, its first Save refused (rfrev3 L1b).
+	# And the file is one the app names: as the rule names it now, or the
+	# title's own file (one the old rule named, saved_path).
+	if file.is_empty() or saved_path(str(kept.get("title", ""))) != saved_path(title) \
+			or (path != saved_path(title) and _safe_name(file.get_basename()) != file.get_basename()):
 		_forget_known()
 		return
 	if not kept.has("autosave"):
-		_know_by_time(SAVE_DIR + file, text, int(left.get("time", 0)))
+		_know_by_time(path, text, int(left.get("time", 0)))
 	elif str(kept["autosave"]) == str(left.get("sum", "")):
 		_saves_said = _saves_of(kept)
-		var sums: Array = [str(kept.get("known", ""))]
-		sums.append_array(_saves_said.get("wrote", []))
-		_know_if_same(SAVE_DIR + file, sums)
+		_know_if_same(path, [str(kept.get("known", ""))], _saves_said.get("wrote", []),
+			int(_saves_said.get("last_at", 0)))
 	else:
-		_know_if_same(SAVE_DIR + file, [])
+		_know_if_same(path, [])
 
 
 ## What the last session left beside its autosave, read with the autosave at a
@@ -7121,20 +7171,23 @@ func _left_beside(bytes: PackedByteArray) -> Dictionary:
 
 ## The work brought back bound to the saved model at [param path]: known as
 ## that file when the file holds bytes the work is newer than, their MD5s
-## [param sums] (the bytes it was made against, and those this window's Saves
-## wrote before; none the record can speak for: []). Otherwise the file has
+## [param sums] (the bytes it was made against; none the record can speak for:
+## []), or [param ours] (those this window's Saves wrote over and wrote before)
+## with the file last written no later than this window's last Save left it,
+## [param ours_by] (s): put there by this window, not put back by another
+## (rfrev3 F1, [method _saves_after]). Otherwise the file has
 ## changed since the work knew it, or nothing says what the work knew, and it
 ## is bound to it unread ([method _know_unread]): Save asks before it goes over
 ## that file, and the look for saves made elsewhere offers to reload it. No
 ## file there now: Save makes it, as before.
-func _know_if_same(path: String, sums: Array) -> void:
+func _know_if_same(path: String, sums: Array, ours: Array = [], ours_by: int = 0) -> void:
 	var at: int = _time_of(path)
 	if at == 0:
 		know(path)
 		return
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
 	var sum: String = md5_of(bytes)
-	if sums.has(sum):
+	if sums.has(sum) or (ours.has(sum) and at <= ours_by):
 		_know_read(path, bytes, at)
 	else:
 		_know_unread(path)
@@ -7549,7 +7602,7 @@ static func _link_read(said: String) -> Variant:
 func unused_name(name: String) -> String:
 	var tried: String = name
 	var n: int = 1
-	while FileAccess.file_exists(SAVE_DIR + _safe_name(tried) + ".ldr"):
+	while FileAccess.file_exists(saved_path(tried)):
 		tried = "%s (copy)" % name if n == 1 else "%s (copy %d)" % [name, n]
 		n += 1
 	return tried
@@ -7691,3 +7744,16 @@ static func _safe_name(name: String) -> String:
 		elif character.to_lower() != character.to_upper() or character.is_valid_int():
 			out += character
 	return " ".join(out.split(" ", false)).substr(0, 60).strip_edges()
+
+
+## [method _safe_name] as it was before restorefix3: one replace of two spaces,
+## and a cut to 60 that could end in a space. The name of a file saved then,
+## which [method saved_path] goes on finding.
+static func _safe_name_was(name: String) -> String:
+	var out: String = ""
+	for character: String in name.strip_edges():
+		if character.is_valid_identifier() or character in " -_":
+			out += character
+		elif character.to_lower() != character.to_upper() or character.is_valid_int():
+			out += character
+	return out.strip_edges().replace("  ", " ").substr(0, 60)

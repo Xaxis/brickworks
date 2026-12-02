@@ -1115,7 +1115,7 @@ func _save_then_new() -> void:
 ## some seconds after it is written (ModelStore.stored), and saying so
 ## sooner told a person their work was safe while closing the tab lost it.
 func _say_when_stored(name: String) -> void:
-	var path: String = ModelStore.SAVE_DIR + ModelStore._safe_name(name) + ".ldr"
+	var path: String = ModelStore.saved_path(name)
 	# A joint of a motion whose part is gone, written as it was.
 	var gone: String = " — " + store.motions_gone_words if not store.motions_gone_words.is_empty() else ""
 	if ModelStore.stored(path):

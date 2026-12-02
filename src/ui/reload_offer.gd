@@ -87,6 +87,7 @@ static func button(words: String, main: bool) -> Button:
 ## a kill in the middle of this window's own Save leaves it so too.
 func offer(name: String) -> void:
 	_name = name
+	_path = ModelStore.saved_path(name)
 	_unread = store != null and store.known_unread()
 	if _unread:
 		_words.text = (tr("“%s” changed since this tab last saw it. Reload it to work on that one, or keep yours — saving then replaces it.")
@@ -100,6 +101,12 @@ func offer(name: String) -> void:
 
 ## Whether the offer showing is of a file bound unread ([method offer]).
 var _unread: bool = false
+## The file the offer was raised for, as the name named it then: Reload and
+## Keep mine act on it, never on a file the model's name names by the time
+## they are pressed. Rebuilt from the name, Save as "Other" while the offer
+## showed, then Keep mine, bound "Other" to the old name's file, and the
+## record kept that binding past a restart (rfrev3 L2).
+var _path: String = ""
 
 
 func showing() -> bool:
@@ -108,15 +115,18 @@ func showing() -> bool:
 
 func reload() -> void:
 	visible = false
-	reopen.call(ModelStore.saved_path(_name))
+	reopen.call(_path)
 	say.call(tr("reloaded “%s” as it is saved") % _name if _unread
 		else "reloaded “%s” as it was saved in %s" % [_name, TabSession.elsewhere()])
 
 
+## Keep mine, while the model is still the file the offer was raised for: it
+## is dismissed at any Save (Main), so this is only a guard.
 func keep() -> void:
 	visible = false
-	if store != null:
-		store.keep_mine(ModelStore.saved_path(_name))
+	if store == null or not store.is_own_file(_path):
+		return
+	store.keep_mine(_path)
 	say.call(tr("kept yours — Save replaces “%s” as it is saved") % _name if _unread
 		else "kept yours — Save replaces “%s” as saved in %s" % [_name, TabSession.elsewhere()])
 

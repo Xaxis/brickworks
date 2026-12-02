@@ -306,7 +306,10 @@ func _kill_and_restore(autosave: PackedByteArray) -> int:
 	_main.call("clear_model")
 	await _frames(4)
 	_dismiss()
-	_put(ModelStore.autosave(), autosave)
+	# Put back only if it differs: a kill leaves the files as they are, their
+	# times too, and the restore reads the autosave's time (restorefix4).
+	if _bytes(ModelStore.autosave()) != autosave:
+		_put(ModelStore.autosave(), autosave)
 	var back: int = _store.restore()
 	await _settled()
 	_bar._name.text = _store.title
