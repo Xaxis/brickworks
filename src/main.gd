@@ -11522,7 +11522,7 @@ func _make_together() -> void:
 		var answering: Node = _connector.get("rpc")
 		var got: Variant = await answering.answer_rpc({"jsonrpc": "2.0", "id": 1,
 			"method": "tools/call", "params": {"name": name, "arguments": arguments}}, "",
-			CommandSocket.TOGETHER)
+			Later.script(&"CommandSocket").TOGETHER)
 		var said := PackedStringArray()
 		for block: Variant in ((got as Dictionary).get("result", {}) as Dictionary).get("content", []):
 			if (block as Dictionary).get("type", "") == "text":
