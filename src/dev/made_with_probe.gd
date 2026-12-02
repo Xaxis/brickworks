@@ -171,6 +171,15 @@ func _run() -> void:
 	var assistant: Assistant = _main.get("_assistant")
 	assistant.built.emit(12)
 	_ok(_store.made_with == "hand", "\"built\" alone, no part laid: still hand-built (%s)" % _store.made_with)
+	# The person's own code under a ledger of theirs (the panel's run is the
+	# person's, Builder.acting "", and so is their Replace): their parts are
+	# theirs, never Claude's, while it is open (ukrev2 F3).
+	var persons: Dictionary = ClaudeStep.mark(_builder, _world, assistant.scenery, "", "")
+	Builder.by("", func() -> int:
+		return _world.add_brick("3001", 4, Transform3D(Basis(), Vector3(200, 0, 0))))
+	_ok(_store.made_with == "hand" and _laid_by("assistant") == 0,
+		"the person's part laid while their own ledger is open: still hand-built (%s)" % _store.made_with)
+	ClaudeStep.drop(_world, persons)
 	# At work, its parts laid and in no step yet: each says who laid it, so a
 	# save or Share meanwhile is honest.
 	var run_by: String = "probe-made-with-run"

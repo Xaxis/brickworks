@@ -289,10 +289,15 @@ func _redo_kept() -> void:
 
 
 func _midrun() -> void:
-	print("\nM1 the castle saved; the panel's design down, its run waiting on the API: made, Save, autosave;"
-		+ " the run ends; Undo, Save; Redo")
-	await _open_text(_res("res://models/castle.ldr"), "castle")
-	_main.set("_sample_untouched", false)
+	# undokeep3: on the castle the wall stood 40 studs out, off any floor, so
+	# the panel's check refused it and its run asked again before laying
+	# anything: "laid 0" on pre261 and undokeep2 alike (ukrev2's B and P
+	# logs). The person's own model on a bare baseplate instead, the wall
+	# where ukrev's D3 lays it, so the design is down while the run waits.
+	print("\nM1 the person's model saved; the panel's design down, its run waiting on the API: made, Save,"
+		+ " autosave; the run ends; Undo, Save; Redo")
+	await _bare()
+	_own_part()
 	_bar.set("on_disk", "")
 	_name_as("ukrev2 castle m1")
 	var path: String = ModelStore.saved_path("ukrev2 castle m1")
@@ -316,13 +321,13 @@ func _midrun() -> void:
 	assistant.finished.connect(done)
 	var wall: Array = []
 	for x: int in 4:
-		wall.append({"part": "3001", "color": 4, "x": 40 + x * 4, "y": 0, "z": 40})
+		wall.append({"part": "3001", "color": 4, "x": x * 4, "y": 0, "z": 0})
 	api.replies = [{"content": [{"type": "tool_use", "id": "toolu_probe_ukrev2_m1", "name": "submit_design",
 		"input": {"name": "Wall", "description": "a short red wall", "floor": "none", "bricks": wall}}],
 		"stop_reason": "tool_use"}]
 	api.hold_from = 1
 	api.held = true
-	chat._input.text = "a short red wall beside the castle"
+	chat._input.text = "a short red wall"
 	chat._sketch_first.button_pressed = false
 	chat._on_send()
 	var until: int = Time.get_ticks_msec() + 240000
@@ -365,8 +370,8 @@ func _midrun() -> void:
 	api.queue_free()
 
 	print("\nM2 the same mid-run, then the person presses Stop: made and the bytes")
-	await _open_text(_res("res://models/castle.ldr"), "castle")
-	_main.set("_sample_untouched", false)
+	await _bare()
+	_own_part()
 	var text: String = _store.saved_text()
 	count = _world.brick_count()
 	assistant.forget_built()
@@ -381,7 +386,7 @@ func _midrun() -> void:
 		"stop_reason": "tool_use"}]
 	api.hold_from = 1
 	api.held = true
-	chat._input.text = "a short red wall beside the castle"
+	chat._input.text = "a short red wall"
 	chat._on_send()
 	until = Time.get_ticks_msec() + 240000
 	while ended.is_empty() and api.waiting == 0 and Time.get_ticks_msec() < until:
@@ -440,6 +445,14 @@ func _bare() -> void:
 	_builder.forget_history()
 	_main.set("_sample_untouched", false)
 	_store.made_with = "hand"
+
+
+## One part the person lays by hand, away from where M1's wall goes.
+func _own_part() -> void:
+	_builder.held_part = "3001"
+	_builder.held_color = 4
+	_builder.update_preview(Vector3(-200.0, 400.0, -200.0), Vector3.DOWN)
+	_builder.place()
 
 
 func _made_line(text: String) -> String:
