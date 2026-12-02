@@ -41,9 +41,19 @@ const CASES := {
 	"big_before_note": ["big", 1, true, -1],
 	# restorefix2: the record and the autosave stored apart (R1), as the web's
 	# copy to IndexedDB leaves them: the newer record beside the older autosave,
-	# and the Save's note beside the autosave after it.
-	"record_newer": ["small", 1, true, -1],
+	# and the Save's note beside the autosave after it. restorefix3: the newer
+	# record carries the Save's note ("last_saved", "last_after"), so beside the
+	# very autosave that Save came after, the save comes back unasked.
+	"record_newer": ["small", 2, false, 2],
 	"record_older_note": ["small", 3, true, -1],
+	# restorefix3: the record of the autosave after a Save beside a still newer
+	# autosave (a kill between that autosave's move and its record's write).
+	# The carried note does not bring the older save back over it: asked.
+	"record_behind": ["small", 3, true, -1],
+	# rfrev2 L1: a title whose file name the old rule did not make again the
+	# same (three spaces in a row, a space at the 60th character). Killed just
+	# after its Save, as kill_after_note.
+	"long_name": ["small", 2, false, 2],
 	# rfrev2: the other store orders of the web's copy. The Save's file never
 	# stored while the autosave after it and its record were (one copy listed
 	# the autosave and the record just before the Save and stored them after
@@ -61,6 +71,15 @@ const CASES := {
 	"keep_then_restart": ["small", 1, false, 1],
 }
 const KEEP_CASE := "keep_then_restart"
+## long_name's title: after the old rule's one replace it kept two spaces, and
+## the 60th character of the name made from it is a space.
+const LONG_TITLE := "Rf   Long aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa tail"
+## Names whose file name is checked made again the same, and kept where the
+## old rule's already was.
+const NAMES := ["Rf Model", "Rf   Model", "A    B", "  lead and trail  ", "My  Castle",
+	"Wizard's Tower", "x/y:z*?", LONG_TITLE,
+	"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefg tail",
+	"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefgh tail"]
 const BYTES_FILES := ["res://models/car.ldr", "res://models/house.ldr", "res://models/castle.ldr",
 	"res://models/boat.ldr", "res://models/rocket.ldr", "res://models/lighthouse.ldr",
 	"/mnt/Projects/brickworks/bench/results/kt4review-2026-11-07/fixtures/leocad.ldr",
@@ -138,6 +157,7 @@ func _drive() -> void:
 		listed = CASES.keys()
 	listed.append("bytes")
 	print("TREE %s" % ["restorefix" if ModelStore.new().has_method("md5_of") else "pre261"])
+	_names()
 	for name: String in listed:
 		print("\n== %s" % name)
 		var started: int = Time.get_ticks_msec()
@@ -168,6 +188,34 @@ func _drive() -> void:
 	print("\nrfrev probe: %d checks, %s" % [_checks, "all passed" if _failures == 0
 		else "%d FAILED" % _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+## rfrev2 L1: a model's file name, made from its title, is made again the same
+## (every restore check asks that of it), and a title whose name the old rule
+## already made so keeps that name. Prints each name both ways: those that
+## differ are the saved files whose names change.
+func _names() -> void:
+	print("\n== names")
+	for name: String in NAMES:
+		var once: String = ModelStore._safe_name(name)
+		var old: String = _old_safe_name(name)
+		print("  name \"%s\" -> \"%s\" (the old rule: \"%s\"%s)" % [name, once, old,
+			", its own" if _old_safe_name(old) == old else ", not its own"])
+		_check("names: \"%s\" is made again the same" % once, ModelStore._safe_name(once) == once)
+		if _old_safe_name(old) == old:
+			_check("names: \"%s\" keeps the name the old rule gave it" % name, once == old)
+
+
+## ModelStore._safe_name as it was before restorefix3.
+static func _old_safe_name(name: String) -> String:
+	var out: String = ""
+	for character: String in name.strip_edges():
+		if character.is_valid_identifier() or character in " -_":
+			out += character
+		elif character.to_lower() != character.to_upper() or character.is_valid_int():
+			out += character
+	out = out.strip_edges().replace("  ", " ")
+	return out.substr(0, 60)
 
 
 ## Run this script again as [param phase] of [param name], in its own process.
@@ -394,7 +442,7 @@ func _poll() -> void:
 func _phase_a(name: String) -> void:
 	var want: Array = CASES[name]
 	var big: bool = str(want[0]) == "big"
-	var title: String = "Rf Model"
+	var title: String = LONG_TITLE if name == "long_name" else "Rf Model"
 	var base: PackedByteArray = FileAccess.get_file_as_bytes(ORTHANC) if big else _small(title)
 	if big:
 		title = ModelStore.title_in(base.get_string_from_utf8(), "orthanc")
@@ -415,7 +463,7 @@ func _phase_a(name: String) -> void:
 			_store.kept_save.connect(func(_p: String) -> void: _die("the file written, before the note"),
 				CONNECT_ONE_SHOT)
 			await _bar_save()
-		"kill_after_note", "big_after_note":
+		"kill_after_note", "big_after_note", "long_name":
 			_paint(1)
 			_store.saved.connect(func(_n: String) -> void: _die("Save done (its saved signal)"),
 				CONNECT_ONE_SHOT)
@@ -503,6 +551,24 @@ func _phase_a(name: String) -> void:
 			_store.keeps = false
 			_put(TabSession.path("autosave_file.json"), noted)
 			_die("the Save's note beside the autosave of the edit after it")
+		"record_behind":
+			# Edit, Save, the autosave after the Save lands with its record;
+			# edit, the next autosave lands, and its record is lost (killed
+			# between the autosave's move and the record's write).
+			_paint(1)
+			await _bar_save()
+			if not await _autosave_lands() or _own_file().contains("\"saved\""):
+				_note({"why": "the autosave after the Save never landed: %s" % _own_file()})
+				return
+			var behind: PackedByteArray = _bytes(TabSession.path("autosave_file.json"))
+			_paint(2)
+			if not await _autosave_lands():
+				_note({"why": "the autosave after the next edit never landed"})
+				return
+			_store.keeps = false
+			_note({"record_put_back": behind.get_string_from_utf8()})
+			_put(TabSession.path("autosave_file.json"), behind)
+			_die("the newest autosave beside the record of the one before it")
 		"save_not_stored":
 			_paint(1)
 			var before: PackedByteArray = _bytes(path)
@@ -615,6 +681,12 @@ func _phase_bkeep(left: Dictionary) -> void:
 		_offer().dismiss()
 	_put_back(left)
 	_store.set("_own_file_said", "")
+	# As at a start: nothing pending and nothing listened to until the restore
+	# is down. This run's own start listened, and its clear above was heard as
+	# an edit: the restore's model was then written again with its record at
+	# whatever moment, before Keep yours or after, and the case judged that.
+	_store.set("_pending", false)
+	_store.set("_heard", [])
 	_store.keeps = true
 	var back: int = await _store.restore_fetched()
 	await _settled()
