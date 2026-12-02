@@ -292,7 +292,14 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   either actor's undo, in either order, takes it back with the part
   (`ukrev_probe` D3-D5, `ukrev2_probe` T/U/R/M/S); a design at work says it
   as each part goes down. A forgotten history folds its taken-off makers
-  into what the model was. Nothing per part is written to the file: its
+  into what the model was. Every part a session's call or a design's run lays
+  in its own step is Claude's whatever waits it crossed: the two lays after a
+  wait (`FlexTool._put`, `PaletteTool._placed`) are wrapped in `Builder.by`,
+  and `ClaudeStep.own_laid` claims any left with no maker at the end of
+  `CommandSocket._one_step` and `Assistant._record_run` (`ukrev3_probe` A1/A2).
+  A save's snapshot store answers `made_with` as it was at its moment, worked
+  out on the main thread; on its worker it asks the live builder nothing but
+  covers (`ukrev3_probe` W1). Nothing per part is written to the file: its
   `0 !BRICKWORKS MADE` line keeps the strongest, which a reopen starts from;
   a file with no line opens as "" (nobody vouches). The panel's and a chat's
   design put back the name they gave a bare baseplate the same way. So

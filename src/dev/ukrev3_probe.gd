@@ -19,8 +19,10 @@
 ##   twin     a save's snapshot of the model (ModelStore._snapshot_store, what
 ##            a worker writes a 300-part model's text from) asked who made it
 ##            after the model changed: what it was when taken
-##   wait     a session's act that waits a frame and then lays a part
-##            (FlexTool._put, PaletteTool._placed): whose the part is
+##   wait     a session's call whose act waits a frame and then lays a part
+##            (FlexTool._put, PaletteTool._placed): whose the part is, the
+##            model's made, its MADE line and the chat's undo (undokeep4:
+##            through the call, as a bare by_wait act keeps no step)
 ##   restore  a session's design, the autosave's text, the app quit and the
 ##            autosave restored: made, and after the person's delete
 ##   select   the person's selection after a chat's brickify; their C
@@ -189,15 +191,24 @@ func _twin() -> void:
 
 
 func _wait() -> void:
-	print("\nA1 a session's act lays a part, waits a frame (as FlexTool._put waits on _fetch, PaletteTool._placed"
-		+ " on _shapes_here), then lays another")
+	# undokeep4: a bare act under Builder.by_wait is in no call and keeps no step:
+	# its code after a wait is nobody's by design (by_wait names only its first
+	# stretch, so the person's edits while it waits stay theirs). Measured, not
+	# checked. A1 and A2 run the act as a session's call is run (CommandSocket:
+	# its mark, the act under by_wait, _one_step), the part after the wait laid
+	# bare and kept in the call's own step, as FlexTool._put and
+	# PaletteTool._placed laid theirs before undokeep4.
+	print("\nA0 (measured) a bare act, in no call and keeping no step, lays a part after a frame")
+	await _bare()
+	var bare: Array = await Builder.by_wait(CHAT, func() -> Variant:
+		await process_frame
+		return [_world.add_brick("3001", 2, Transform3D(Basis(), Vector3(400, 0, 400)))])
+	print("    MEASURE A0 the part: %s" % _maker(int(bare[0])))
+	print("\nA1 a session's call lays a part, waits a frame (as FlexTool._put waits on _fetch, PaletteTool._placed"
+		+ " on _shapes_here), then lays another with no maker said and keeps it as its step")
 	await _bare()
 	var made: String = _store.made_with
-	var ids: Array = await Builder.by_wait(CHAT, func() -> Variant:
-		var first: int = _world.add_brick("3001", 1, Transform3D(Basis(), Vector3(-400, 0, -400)))
-		await process_frame
-		var second: int = _world.add_brick("3001", 2, Transform3D(Basis(), Vector3(400, 0, 400)))
-		return [first, second])
+	var ids: Array = await _waiting_call(true)
 	print("    MEASURE A1 before the wait: %s; after it: %s; made %s" % [_maker(int(ids[0])),
 		_maker(int(ids[1])), _store.made_with])
 	if _branch:
@@ -205,15 +216,43 @@ func _wait() -> void:
 			_maker(int(ids[0])) == "assistant")
 		_check("A1 the part laid after the wait is Claude's too (%s)" % _maker(int(ids[1])),
 			_maker(int(ids[1])) == "assistant")
-	print("\nA2 the same act laying only after its wait: who the model is made with")
+	print("\nA2 the same call laying only after its wait: who the model is made with; the chat's undo")
 	await _bare()
-	var only: Array = await Builder.by_wait(CHAT, func() -> Variant:
-		await process_frame
-		return [_world.add_brick("3001", 2, Transform3D(Basis(), Vector3(400, 0, 400)))])
-	print("    MEASURE A2 the part: %s; made %s (was %s)" % [_maker(int(only[0])), _store.made_with, made])
+	var text: String = _store.saved_text()
+	var only: Array = await _waiting_call(false)
+	print("    MEASURE A2 the part: %s; made %s (was %s); MADE lines %s" % [_maker(int(only[0])),
+		_store.made_with, made, _made_lines(_store.saved_text())])
+	_check("A2 a model with only Claude's part (laid after a wait) is made with the assistant (%s)"
+		% _store.made_with, _store.made_with == "assistant")
+	_check("A2 Save says it (%s)" % _made_lines(_store.saved_text()),
+		_made_lines(_store.saved_text()).ends_with("MADE assistant"))
 	if _branch:
-		_check("A2 a model with only Claude's part (laid after a wait) is made with the assistant (%s)"
-			% _store.made_with, _store.made_with == "assistant")
+		await _undo(true)
+		_check("A2 the chat's undo: made %s (was %s), the bytes before (%s)" % [_store.made_with, made,
+			_diff(text, _store.saved_text())], _store.made_with == made and _store.saved_text() == text)
+
+
+## A session's call run as CommandSocket runs one (_before_change, _working,
+## its act under Builder.by_wait, _one_step), whose act lays a part first when
+## [param first], waits a frame, then lays one with no maker said and keeps it
+## as the call's step (Builder.by on the record only). Returns the ids laid.
+func _waiting_call(first: bool) -> Array:
+	var before: Dictionary = _socket._before_change("edit_model", CHAT)
+	_socket._working(before, true)
+	var ids: Array = await Builder.by_wait(CHAT, func() -> Variant:
+		var by: String = Builder.acting
+		var out: Array = []
+		if first:
+			out.append(_world.add_brick("3001", 1, Transform3D(Basis(), Vector3(-400, 0, -400))))
+		await process_frame
+		var after: int = _world.add_brick("3001", 2, Transform3D(Basis(), Vector3(400, 0, 400)))
+		Builder.by(by, _builder.record.bind([{"undo": "remove", "brick": after}], "laid after a wait"))
+		out.append(after)
+		return out)
+	_socket._working(before, false)
+	_socket._one_step("edit_model", before, CHAT)
+	await _frames(4)
+	return ids
 
 
 # ---- every session tool that lays parts ----------------------------------------------------

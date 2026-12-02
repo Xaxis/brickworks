@@ -1139,10 +1139,15 @@ func _one_step(name: String, before: Dictionary, actor: String, who: String = CL
 	var now: Array = builder.steps_now()[0]
 	var made: bool = false
 	# Who laid its parts each part says (Builder.maker_now: a session's are
-	# Claude's), and the model with them (ModelStore.made_with).
+	# Claude's), and the model with them (ModelStore.made_with). Every part the
+	# call's own steps laid is Claude's, one its code laid after a wait too
+	# (ClaudeStep.own_laid).
 	for k: int in range(from, now.size()):
 		if Builder.whose(now[k]) == actor:
 			made = true
+			if not actor.is_empty():
+				ClaudeStep.own_laid(builder, assistant.world, assistant.scenery, now[k],
+					Assistant.MAKER)
 			# The name its design gave a bare model (make_room, above),
 			# so its undo leaves the model as it found it (Main.named_in).
 			if name == "submit_design" and app != null and app.has_method("named_in"):
@@ -1159,6 +1164,10 @@ func _one_step(name: String, before: Dictionary, actor: String, who: String = CL
 	var followed: Array = _copies_follow()
 	if followed.size() > 2:
 		return followed
+	# The copies of a sub-model laid following the call's edit, in its step.
+	if not actor.is_empty():
+		ClaudeStep.own_laid(builder, assistant.world, assistant.scenery, builder.last_step(),
+			Assistant.MAKER)
 	_looks_follow()
 	return followed
 

@@ -1498,8 +1498,9 @@ func choose_sketch(number: int, by: Variant = null) -> String:
 			+ "from.\n\n" + FROM_SKETCH + " Then review_model, as its answer says.")
 	if _busy:
 		# Another run began while the sketch went down: the sketch is a step of
-		# its own, never parts in none.
-		ClaudeStep.record(builder, world, scenery, mark)
+		# its own, never parts in none, and Claude's (ClaudeStep.own_laid).
+		if ClaudeStep.record(builder, world, scenery, mark):
+			ClaudeStep.own_laid(builder, world, scenery, builder.last_step(), MAKER)
 		return ""
 	_chosen_sketch = one
 	_start(_sketch_brief, actor, mark)
@@ -1582,6 +1583,9 @@ func _record_run() -> void:
 		world.close_ledger(_run_ledger)
 	if not ClaudeStep.record(builder, world, scenery, mark):
 		return
+	# Every part its step laid is Claude's, one laid after a wait with no
+	# maker said too (ClaudeStep.own_laid).
+	ClaudeStep.own_laid(builder, world, scenery, builder.last_step(), MAKER)
 	run_kept.emit()
 
 

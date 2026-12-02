@@ -113,6 +113,34 @@ static func record(builder: Builder, world: BrickWorld, scenery: Dictionary,
 	return true
 
 
+## Each part [param step] laid that stands and says no maker, said to be
+## [param maker]'s (BrickWorld.Brick.maker): every part a session's call or a
+## design's run lays in its own step is theirs, whatever waits its code
+## crossed. Builder.by_wait names only an act's first stretch, so a part laid
+## after a wait with no maker said (a hose laid once its shapes came,
+## FlexTool._put) stood as nobody's, and the model said the person made what
+## Claude laid (ukrev3 B). Asked at the end of a call (CommandSocket._one_step)
+## and of a run (Assistant._record_run), after any such path. A floor's plate
+## is no part. Returns how many it said.
+static func own_laid(builder: Builder, world: BrickWorld, scenery: Dictionary, step: Dictionary,
+		maker: String) -> int:
+	if builder == null or world == null:
+		return 0
+	var said: int = 0
+	match str(step.get("undo", "")):
+		"group":
+			for inner: Variant in step.get("steps", []):
+				if inner is Dictionary:
+					said += own_laid(builder, world, scenery, inner, maker)
+		"remove":
+			var brick_id: int = builder._live(int(step["brick"]))
+			var brick: BrickWorld.Brick = world.get_brick(brick_id)
+			if brick != null and brick.maker.is_empty() and not scenery.has(brick_id):
+				world.set_maker(brick_id, maker)
+				said += 1
+	return said
+
+
 ## The history steps that take back what [param ledger] noted, in the order
 ## undo applies them: each part it put down taken off, each it moved or
 ## painted put back as it was, each it took off put down again under its own
