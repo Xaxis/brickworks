@@ -214,6 +214,9 @@ await $.shot("1_printed.png");
 // two red tiles found where they are drawn, the sticker put half way between
 // the points found on each (the seam), or on the one found.
 const tiles = await $.pointAt(4, 2);
+// The plain white 2 x 2 for step 3, found now: once the sticker is on the
+// tiles it is a white part too, and a click there picks it.
+const whiteFound = await $.pointAt(15);
 const viewWas = await $.where("view");
 await $.click("stickers");
 await $.click("sheet_new");
@@ -250,9 +253,10 @@ await $.shot("2_sticker.png");
 await page.keyboard.press("Escape");
 await page.waitForTimeout(1500);
 let picked = false;
-// The white tile found where it is drawn first, then points round the view's
+// The white tile where it was found before the sticker, then points round the view's
 // middle (each read again, as the column opened moves it).
-const white = await $.pointAt(15);
+const viewNow = await $.where("view");
+const white = whiteFound.map((w) => ({ x: w.x + viewNow.x - viewWas.x, y: w.y + viewNow.y - viewWas.y }));
 for (const aim of [...white, ...[[-206, 50], [-196, 44], [-216, 56], [-190, 60], [-226, 40], [-206, 30],
   [-60, 40], [60, 20], [-120, 60]]]) {
   const at = Array.isArray(aim) ? await $.where("view") : null;
