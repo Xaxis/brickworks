@@ -654,6 +654,8 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 	var cut: int = plan.cut_off() if shelled_core else 0
 	if keep_pieces:
 		last["tied_reaches"] = plan.tie_reaches()
+		last["untied"] = plan.untied
+		last["reach_counts"] = plan.reach_counts
 	if shelled_core:
 		last["cut_off"] = cut + plan.caps_apart()
 	# What a sculpt's turned sides took from the core and gave back, and what
@@ -3248,6 +3250,13 @@ class Plan extends RefCounted:
 	const REACH_TRIES := 96
 	const REACH_PIECE := 24
 	const REACH_WAYS := 4
+	## What [method tie_reaches] left apart, a piece each, for the bench to say
+	## why no way joined it ([method _untied_record]).
+	var untied: Array = []
+	## [method tie_reaches]' ways: "laid" (each way tried), "counted" (those
+	## the whole lay's pieces were counted for), "local" (those the local
+	## test refused first, no count).
+	var reach_counts: Dictionary = {}
 	## Plates no cube of any cut may take, Vector3i(x, j, z) -> true: beside a
 	## piece of the core a lay before cut off, or about a joint it left past its
 	## load (Shapes.lay's "refused"). A cube with any of them stays studs up, and
@@ -4574,8 +4583,11 @@ class Plan extends RefCounted:
 		var tied: int = 0
 		var tries: int = 0
 		var spent: Dictionary = {}    ## a piece's key -> true: no pair of it joined
+		var found: Array = []
+		var current: bool = false    ## found is of made as it is
 		while tries < REACH_TRIES:
-			var found: Array = pieces()
+			found = pieces()
+			current = true
 			if found.size() <= 1:
 				break
 			var main: Dictionary = {}
@@ -4610,11 +4622,96 @@ class Plan extends RefCounted:
 						break
 				if joined:
 					tied += 1
+					current = false
 					break
 				spent[key] = true
 			if not joined:
 				break
+		reach_counts = {"laid": tries, "counted": tries, "local": 0}
+		untied = _untied_records(found if current else pieces())
 		return tied
+
+	## Each piece of [param found] ([method pieces]'s, the largest first) but
+	## the largest, as [member untied] keeps it: its size, box and colours, its
+	## first parts ([part, colour, foot plate, height, kind, cells]), and what
+	## is round it, plate by plate of its own: "where:kind" -> how many, where
+	## beside, over or under, and kind [method _kind]'s of the part there
+	## ("~apart" where that part is of another piece apart), "shell" for a
+	## turned side's plate, "unlaid" for a plate of the shape no part fills,
+	## "air" outside it; and the parts of the rest it meets, each [where, kind,
+	## part, colour, foot plate, height, the plate met].
+	func _untied_records(found: Array) -> Array:
+		if found.size() <= 1:
+			return []
+		var label: Dictionary = {}    ## index -> piece number
+		for k: int in found.size():
+			for n: int in found[k]:
+				label[n] = k
+		var by_plate: Dictionary = {}
+		for n: int in made.size():
+			for p: Vector3i in plates_of(made[n]):
+				by_plate[p] = n
+		var out: Array = []
+		for k: int in range(1, mini(found.size(), 25)):
+			var piece: Array = found[k]
+			var low := Vector3i(1 << 20, 1 << 20, 1 << 20)
+			var high := -low
+			var colours: Dictionary = {}
+			var parts: Array = []
+			var round_it: Dictionary = {}
+			var met: Dictionary = {}
+			for n: int in piece:
+				var one: Dictionary = made[n]
+				colours[int(one["color"])] = true
+				if parts.size() < 12:
+					parts.append([str(one["part"]), int(one["color"]), roundi(float(one["y"])),
+						int(one.get("_h", 1)), _kind(one),
+						(one.get("_cells", []) as Array).map(func(c: Vector2i) -> Array: return [c.x, c.y])])
+				for p: Vector3i in plates_of(one):
+					low = low.min(p)
+					high = high.max(p)
+					for step: Vector3i in SIX:
+						var q: Vector3i = p + step
+						var m: int = int(by_plate.get(q, -1))
+						if m >= 0 and int(label.get(m, -1)) == k:
+							continue
+						var where: String = "over" if step.y > 0 else ("under" if step.y < 0 else "beside")
+						var what: String = "air"
+						if m >= 0:
+							what = _kind(made[m]) + ("" if int(label.get(m, -1)) == 0 else "~apart")
+							if int(label.get(m, -1)) == 0 and not met.has(m) and met.size() < 16:
+								var two: Dictionary = made[m]
+								met[m] = [where, _kind(two), str(two["part"]), int(two["color"]),
+									roundi(float(two["y"])), int(two.get("_h", 1)), q.y]
+						elif shelled.has(q):
+							what = "shell"
+						elif at(Vector2i(q.x, q.z), q.y) >= 0:
+							what = "unlaid"
+						var key: String = where + ":" + what
+						round_it[key] = int(round_it.get(key, 0)) + 1
+			out.append({"parts": piece.size(), "low": [low.x, low.y, low.z], "high": [high.x, high.y, high.z],
+				"colours": colours.keys(), "some": parts, "round": round_it, "met": met.values()})
+		return out
+
+	## What kind of part [param one] is, as [member untied] says it.
+	func _kind(one: Dictionary) -> String:
+		if one.has("panel"):
+			return "turned"
+		if one.has("_holds"):
+			return "side_studs"
+		if bool(one.get("_fixed", false)):
+			return "fixed"
+		if bool(one.get("_slope", false)):
+			return "slope"
+		if bool(one.get("_edge", false)):
+			return "wedge"
+		if bool(one.get("_round", false)):
+			return "round"
+		if not _plain(one):
+			return "other"
+		if (one["_studs"] as Array).is_empty():
+			return "tile"
+		return "plate" if int(one["_h"]) == 1 else ("brick" if int(one["_h"]) == 3 else "part")
 
 	## Every pair [method _pair] could give of [param piece] and the rest
 	## ([param cells] is [method _plain_cells] of it), each once, ordered by
