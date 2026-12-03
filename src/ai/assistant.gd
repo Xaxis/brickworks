@@ -1058,6 +1058,15 @@ class Model extends RefCounted:
 	var feature_spots: Dictionary = {}
 	## What it stands on, as floor_chosen says it; empty when not said.
 	var stands_on: Dictionary = {}
+	## Of an edit ([method Assistant._edit]), the model it was worked out from,
+	## as it was read: each part by number -> [part, colour, where it stood].
+	## An edit lands seconds after its read (the check gives frames back), and
+	## what it changes is worked out against this alone: it takes off only what
+	## was read and is not in it, and moves or paints only where it differs
+	## from it ([method Assistant._edit_plan]). Worked out against the model as
+	## it is when it lands, it took off a part laid while it was checked and
+	## painted back a part painted meanwhile (tfqrev2 F1). Empty for none read.
+	var read: Dictionary = {}
 
 	func section_for(placement: Placement) -> Section:
 		return sections.get(placement.section)
@@ -3961,6 +3970,14 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 			if scoped and focus.before == null and ModelShot.possible():
 				_ensure_shot().highlight = {}
 				focus.before = await _shot.take(world, "corner", scenery, focus.region)
+			# No wait from here to the edit's last part: what it changes is
+			# worked out against its own read, and refused where the model
+			# changed under it meanwhile ([method _changed_since_read]).
+			var plan: Array = _edit_plan(edited)
+			var moved_on: String = _changed_since_read(edited, plan)
+			if not moved_on.is_empty():
+				progress.emit("tried a change on a model changed while it was checked")
+				return moved_on
 			# What the edit itself changes, part by part, for its own step about
 			# the selection ([method _gather_focus_step]).
 			var own: BrickWorld.Ledger = world.open_ledger(by, scenery) if scoped else null
@@ -3969,7 +3986,7 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 				if lean else AABB()
 			# As [param by]'s, whose the edit is, for the step its run or call
 			# keeps of what it changed (ClaudeStep).
-			Builder.by(by, _apply_edit.bind(edited))
+			Builder.by(by, _apply_edit.bind(edited, plan))
 			if own != null:
 				world.close_ledger(own)
 			_name_assemblies(edited.assemblies)
@@ -4467,6 +4484,7 @@ func _edit(args: Dictionary) -> Model:
 	var by_id: Dictionary = {}
 	for placement: Placement in model.placements:
 		by_id[placement.id] = placement
+		model.read[placement.id] = [placement.part, placement.color, placement.standing_at]
 	_unknown = PackedInt64Array()
 	_touched = 0
 
@@ -19934,10 +19952,14 @@ static func _square_on_grid(placement: Placement) -> bool:
 ## that reads the numbers once and then makes two changes has its second
 ## change land on whatever now happens to hold those numbers. Which is
 ## to say: on the wrong bricks, silently.
-func _apply_edit(model: Model) -> void:
+##
+## [param plan] is [method _edit_plan]'s, asked in the same frame, after
+## [method _changed_since_read] found nothing in its way; asked here if none.
+func _apply_edit(model: Model, plan: Array = []) -> void:
 	_changed_ids = PackedInt64Array()
 	_added_ids = PackedInt64Array()
-	var plan: Array = _edit_plan(model)
+	if plan.is_empty():
+		plan = _edit_plan(model)
 	var wanted: Dictionary = plan[0]
 	var fresh: Array[Placement] = plan[1]
 	var doomed: PackedInt64Array = plan[2]
@@ -19981,7 +20003,10 @@ func _apply_edit(model: Model) -> void:
 			_remember_section(brick_id, placement, model)
 			builder.lattice.release(brick_id)
 			builder.register(brick_id, placement.part, at)
-		if brick.color_code != placement.color:
+		# Only what the edit painted, against the colour it read: compared with
+		# the brick as it is now, a part the person painted while the edit was
+		# checked had their colour put back (tfqrev2 F1).
+		if placement.color != _read_colour(model, brick_id, brick):
 			world.recolor_brick(brick_id, placement.color)
 
 	for placement: Placement in fresh:
@@ -20030,6 +20055,13 @@ func _apply_edit(model: Model) -> void:
 ## a session's swap made a part of nothing, on no line, and the save wrote it
 ## into the model at the file's top (copyfaults). Reads the world and changes
 ## nothing, so the check asks it too ([method _joins_of]).
+##
+## Of an edit, worked out against its own read ([member Model.read]), not the
+## world as it is when it lands: only a part it read and left out is taken
+## off, and a part's swap is a part changed from the one it read. A part laid
+## since the read (the person's, a partner's, a paste in hand) is in no read
+## and never the edit's to take off (tfqrev2 F1). A model with no read (a
+## whole design) is everything there is, as before.
 func _edit_plan(model: Model) -> Array:
 	var wanted: Dictionary = {}
 	var fresh: Array[Placement] = []
@@ -20038,6 +20070,7 @@ func _edit_plan(model: Model) -> Array:
 			wanted[placement.id] = placement
 		else:
 			fresh.append(placement)
+	var read: Dictionary = model.read
 	var doomed := PackedInt64Array()
 	var kept_of: Dictionary = {}
 	for brick: BrickWorld.Brick in world.bricks():
@@ -20045,14 +20078,115 @@ func _edit_plan(model: Model) -> Array:
 			continue
 		var placement: Placement = wanted.get(brick.id)
 		if placement == null:
-			doomed.append(brick.id)
-		elif placement.part != brick.part_id:
+			if read.is_empty() or read.has(brick.id):
+				doomed.append(brick.id)
+		elif placement.part != (str(read[brick.id][0]) if read.has(brick.id) else brick.part_id):
 			doomed.append(brick.id)
 			fresh.append(placement)
 			wanted.erase(brick.id)
 			kept_of[placement] = brick
 	_swaps_found(model, fresh, doomed, kept_of)
 	return [wanted, fresh, doomed, kept_of]
+
+
+## The colour [param brick_id] had as [param model]'s edit read it, which is
+## what the edit's own colour for it is weighed against; the brick's own now
+## for a model with no read.
+static func _read_colour(model: Model, brick_id: int, brick: BrickWorld.Brick) -> int:
+	return int(model.read[brick_id][1]) if model.read.has(brick_id) else brick.color_code
+
+
+## Whether part [param brick_id] stands as [param read] read it: there, the same
+## part and colour, where it stood, and not in the person's hand.
+func _as_read(read: Dictionary, brick_id: int) -> bool:
+	var brick: BrickWorld.Brick = world.get_brick(brick_id)
+	if brick == null or brick.in_hand:
+		return false
+	var was: Array = read[brick_id]
+	return brick.part_id == str(was[0]) and brick.color_code == int(was[1]) \
+		and was[2] is Transform3D and brick.transform.is_equal_approx(was[2])
+
+
+## Why [param model]'s edit, as [param plan] ([method _edit_plan]) has it, may
+## not land now; "" when it may. Asked in the frame it lands, after every wait:
+## the check gives frames back for seconds, and the person builds meanwhile.
+## Not where a part it takes off, moves, swaps or paints no longer stands as
+## it read it (moved, painted, taken off, in hand): the person's change is kept
+## and the edit refused. Nor where anything changed since the read (a part laid,
+## moved or taken off) meets a part the edit takes off or moves, where it stood
+## or where it goes, or one it puts down: their part would be left in the air,
+## or the edit's laid into theirs, by a check that never saw it. Worked out
+## against the world as it stood at the read and as it stands now, by each
+## part's box.
+func _changed_since_read(model: Model, plan: Array) -> String:
+	var read: Dictionary = model.read
+	if read.is_empty() or world == null or library == null:
+		return ""
+	var wanted: Dictionary = plan[0]
+	var fresh: Array[Placement] = plan[1]
+	var doomed: PackedInt64Array = plan[2]
+	var changes: Dictionary = {}       ## brick id -> what the edit does to it
+	for brick_id: int in doomed:
+		changes[brick_id] = "take off"
+	for brick_id: int in wanted:
+		var placement: Placement = wanted[brick_id]
+		if not read.has(brick_id):
+			continue
+		if placement.moved:
+			changes[brick_id] = "move"
+		elif placement.color != int(read[brick_id][1]):
+			changes[brick_id] = "paint"
+	for brick_id: int in changes:
+		if read.has(brick_id) and not _as_read(read, brick_id):
+			return ("Not applied — the model changed while it was checked: #%d, which this "
+				% brick_id + "edit would %s, is not as it was read. Nothing was changed; "
+				% changes[brick_id] + "call look_at_model and make the edit again.")
+	# What came, went or changed since the read, where it stood then and now.
+	var since: Array = []
+	for brick_id: int in read:
+		var brick: BrickWorld.Brick = world.get_brick(brick_id)
+		if brick != null and _as_read(read, brick_id):
+			continue
+		since.append(SelectionScope.box_of(str(read[brick_id][0]), read[brick_id][2], library)
+			if read[brick_id][2] is Transform3D else AABB())
+		if brick != null and not brick.in_hand:
+			since.append(SelectionScope.box_of(brick.part_id, brick.transform, library))
+	for brick: BrickWorld.Brick in world.bricks():
+		if not read.has(brick.id) and not scenery.has(brick.id) and not brick.in_hand:
+			since.append(SelectionScope.box_of(brick.part_id, brick.transform, library))
+	if since.is_empty():
+		return ""
+	# Where the edit works: what it takes off and moves where they stand, and
+	# what it moves and puts down where they go.
+	var works: Array = []
+	for brick_id: int in doomed:
+		var brick: BrickWorld.Brick = world.get_brick(brick_id)
+		if brick != null:
+			works.append(SelectionScope.box_of(brick.part_id, brick.transform, library))
+	for brick_id: int in wanted:
+		var placement: Placement = wanted[brick_id]
+		var brick: BrickWorld.Brick = world.get_brick(brick_id)
+		var part: Lbm.PartMesh = library.mesh_for(placement.part)
+		if not placement.moved or brick == null or part == null:
+			continue
+		works.append(SelectionScope.box_of(brick.part_id, brick.transform, library))
+		works.append(SelectionScope.box_of(placement.part,
+			_transform(placement, part, model.section_for(placement)), library))
+	for placement: Placement in fresh:
+		var part: Lbm.PartMesh = library.mesh_for(placement.part)
+		if part != null:
+			works.append(SelectionScope.box_of(placement.part,
+				_transform(placement, part, model.section_for(placement)), library))
+	for there: AABB in since:
+		if not there.has_volume():
+			continue
+		var inside: AABB = there.grow(-0.05)
+		for box: AABB in works:
+			if box.has_volume() and inside.intersects(box.grow(-0.05)):
+				return ("Not applied — the model changed while it was checked: a part was "
+					+ "laid, moved or taken off where this edit works. Nothing was changed; "
+					+ "call look_at_model and make the edit again.")
+	return ""
 
 
 ## Each part an edit puts down where one it takes off stood, into

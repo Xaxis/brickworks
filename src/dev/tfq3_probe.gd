@@ -404,18 +404,21 @@ func _two_after_first(first_parts: int) -> Node:
 	two.set("library", _main.get("_library"))
 	two.set("store", _store)
 	root.add_child(two)
-	# As BestOfTwo.start hears them: the person's parts, while it lives
-	# ([method _done_with] lets go of it).
+	# As BestOfTwo.start hears them where it listens: the person's parts, while
+	# it lives ([method _done_with] lets go of it). tfq5's hears nothing.
 	_two_heard = func(id: int, _part: String) -> void:
-		(two.get("_theirs") as Dictionary)[id] = true
+		if two.get("_theirs") is Dictionary:
+			(two.get("_theirs") as Dictionary)[id] = true
 	_builder.placed.connect(_two_heard)
-	var steps: Array = []
-	for n: int in first_parts:
-		var at := Transform3D(Basis.IDENTITY, Vector3(n * 80.0, 0.0, 0.0))
-		var id: int = _world.add_brick("3001", 4, at)
-		steps.append({"undo": "remove", "brick": id})
-	# Laid as the first design lays its parts: one step, the assistant's.
-	_builder.record(steps, "the first design")
+	# Laid as the first design lays its parts: one step, the session's
+	# (Builder.by, as ClaudeStep keeps a call's).
+	Builder.by("first", func() -> void:
+		var steps: Array = []
+		for n: int in first_parts:
+			var at := Transform3D(Basis.IDENTITY, Vector3(n * 80.0, 0.0, 0.0))
+			var id: int = _world.add_brick("3001", 4, at)
+			steps.append({"undo": "remove", "brick": id})
+		_builder.record(steps, "the first design"))
 	await _frames(3)
 	two.call("_first_ended", true, "first")
 	return two
@@ -464,12 +467,15 @@ func _best_of_two_cases() -> void:
 		% [undone, _parts()], not put and _parts() == undone)
 	_done_with(two)
 
-	# A part the person put down meanwhile stays, and the second still goes down.
+	# A part the person put down meanwhile stays, and the first with it: any step
+	# of the person's keeps the first (tfq5, BestOfTwo._first_only; tfq3 had
+	# the second go down beside it).
 	two = await _two_after_first(3)
 	var theirs: int = _place_by_hand(-400.0)
 	await _frames(3)
 	put = bool(two.call("_put_down", SECOND))
 	_seen("two, a part of theirs meanwhile: put %s, %s" % [put, _said()])
-	_check("two: a part the person put down stays beside the second (%d parts)" % _parts(),
-		put and theirs != 0 and _world.get_brick(theirs) != null and _parts() == 3)
+	_check("two: a part the person put down stays, the first beside it, the second not put over"
+		+ " their work (%d parts)" % _parts(),
+		not put and theirs != 0 and _world.get_brick(theirs) != null and _parts() == 4)
 	_done_with(two)

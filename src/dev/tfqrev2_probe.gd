@@ -20,6 +20,14 @@
 ## R: the refused design's room
 ##   R4 a paste in hand on the room as the design is refused: it still goes
 ##      down whole after, and one Undo takes only it.
+## tfq5's own (writes tied to their read; the second by whose steps are kept):
+##   W4 an edit_model that paints the part the person paints meanwhile, and
+##      W5 one that adds where the person lays a part meanwhile: refused in
+##      words, nothing of it applied.
+##   B12 inside the first's sub-assembly, and B13 the first saved under a
+##      name, as the second is ready (neither keeps a step): the first stays.
+## After each case but B12/B13 the model is saved and opened again: every
+## part of the person's and the design's own where and in the colour it was.
 ##
 ##   godot --headless --path . --script src/dev/tfqrev2_probe.gd
 ##   tools/probe.sh tfqrev2_probe
@@ -232,16 +240,22 @@ func _session_edit(bricks: Array) -> void:
 	_bg["done"] = true
 
 
-## The person's model of three parts, laid by hand; [param start] begins an
-## edit through the window, and the person lays a part and paints one of
-## theirs the first frame its check is out. Returns what was seen.
-func _mid_edit(case: String, start: Callable) -> void:
+## The person's model of three parts, laid by hand; [param start] (given the
+## assistant and those three) begins an edit through the window, and the
+## person lays a part and paints one of theirs the first frame its check is
+## out, the part at [param lay_at] (by default beside the model, away from
+## the edit). With [param refused], the edit is to be refused in words and
+## nothing of it applied (tfq5: it changes what the person changed, or works
+## where they laid). Then the model is saved and opened again ([method
+## _reopened]).
+func _mid_edit(case: String, start: Callable, refused: bool = false,
+		lay_at: Transform3D = Transform3D(Basis.IDENTITY, Vector3(-400, 24, 0))) -> void:
 	await _bare()
 	var theirs: Array = [_lay(0, 0), _lay(80, 0), _lay(160, 0)]
 	await _frames(3)
 	var assistant: Node = _main.get("_assistant")
 	var before: int = _undo_depth()
-	start.call(assistant)
+	start.call(assistant, theirs)
 	var mid: bool = false
 	var frames: int = 0
 	var mine: int = 0
@@ -250,7 +264,7 @@ func _mid_edit(case: String, start: Callable) -> void:
 		if _bg.has("done"):
 			break
 		if bool(assistant.get("_standing_held")):
-			mine = _lay(-400, 0, 1)
+			mine = _builder.put_part("3001", 1, lay_at)
 			painted = _builder.paint_brick(int(theirs[1]), 14)
 			mid = true
 			frames = n
@@ -270,23 +284,127 @@ func _mid_edit(case: String, start: Callable) -> void:
 		mid and mine != 0 and kept)
 	_check("%s: the part the person painted while the edit was checked keeps their colour (%d)"
 		% [case, colour], mid and painted and colour == 14)
-	_seen("%s: steps kept since the person's three: %d" % [case, _undo_depth() - before])
+	var steps: int = _undo_depth() - before
+	_seen("%s: steps kept since the person's three: %d" % [case, steps])
+	if refused:
+		var said: String = str(_bg.get("said", ""))
+		_check("%s: the edit is refused in words and nothing of it applied (%d parts, %d steps"
+			% [case, _parts(), steps] + " since: the person's two)",
+			said.contains("changed while it was checked") and _parts() == 4 and steps == 2)
+	await _reopened(case, theirs + [mine])
 
 
 func _window_cases() -> void:
 	print("\n── W: edit_model's read-then-apply window ──")
 	var one: Array = [{"part": "3001", "color": 2, "x": 20, "y": 0, "z": 10, "rot": 0}]
-	await _mid_edit("W1 FeaturePass.lay", func(a: Node) -> void: _feature_lay(a, one))
-	await _mid_edit("W2 SurfacePass._edit", func(a: Node) -> void: _surface_edit(a, one))
-	await _mid_edit("W3 a session's edit_model", func(_a: Node) -> void: _session_edit(one))
+	await _mid_edit("W1 FeaturePass.lay", func(a: Node, _t: Array) -> void: _feature_lay(a, one))
+	await _mid_edit("W2 SurfacePass._edit", func(a: Node, _t: Array) -> void: _surface_edit(a, one))
+	await _mid_edit("W3 a session's edit_model", func(_a: Node, _t: Array) -> void:
+		_session_edit(one))
+	# tfq5's own. W4: the edit paints the part the person paints meanwhile.
+	await _mid_edit("W4 an edit_model painting the part the person painted",
+		func(_a: Node, t: Array) -> void: _call_bg("w4", "edit_model",
+			{"add": one, "recolor": [{"bricks": [int(t[1])], "color": 2}]}), true)
+	# W5: the edit adds where the person lays a part meanwhile: where it lands
+	# is learnt from the same edit on the same model first.
+	await _bare()
+	for x: float in [0.0, 80.0, 160.0]:
+		_lay(x, 0)
+	await _frames(3)
+	var known: Dictionary = {}
+	for brick: BrickWorld.Brick in _world.bricks():
+		known[brick.id] = true
+	await _call_as("w5a", "edit_model", {"add": one})
+	var spot := Transform3D()
+	var learnt: bool = false
+	for brick: BrickWorld.Brick in _world.bricks():
+		if not known.has(brick.id) and not _store.scenery.has(brick.id):
+			spot = brick.transform
+			learnt = true
+	_seen("W5: the edit's part lands at %s (%s)" % [spot.origin, learnt])
+	await _mid_edit("W5 an edit_model adding where the person laid a part",
+		func(_a: Node, _t: Array) -> void: _call_bg("w5", "edit_model", {"add": one}), true, spot)
+
+
+func _call_bg(chat: String, tool: String, arguments: Dictionary) -> void:
+	_bg = {}
+	_bg["said"] = await _call_as(chat, tool, arguments)
+	_bg["done"] = true
+
+
+# -- the save path: saved and opened again ------------------------------------
+
+
+## Every part but the floor as its file keeps it: part, colour, and place and
+## turn to a thousandth, sorted.
+func _records() -> Array:
+	var out: Array = []
+	for brick: BrickWorld.Brick in _world.bricks():
+		if not _store.scenery.has(brick.id):
+			out.append(_record(brick))
+	out.sort()
+	return out
+
+
+static func _record(brick: BrickWorld.Brick) -> String:
+	var t: Transform3D = brick.transform
+	var numbers := PackedStringArray()
+	for v: Vector3 in [t.origin, t.basis.x, t.basis.y, t.basis.z]:
+		for n: int in 3:
+			numbers.append("%.3f" % v[n])
+	return "%s %d %s" % [brick.part_id, brick.color_code, " ".join(numbers)]
+
+
+## The save path after [param case]: the model as the case left it is saved,
+## opened again, and has every part of the person's ([param person], ids now)
+## and every other one (the design's own change) where and in the colour it
+## was, compared as text.
+func _reopened(case: String, person: Array) -> void:
+	var before: Array = _records()
+	var theirs: Array = []
+	for id: Variant in person:
+		var brick: BrickWorld.Brick = _world.get_brick(int(id)) if int(id) != 0 else null
+		if brick != null:
+			theirs.append(_record(brick))
+	var name: String = "tfq5-reopen-%s" % case.get_slice(" ", 0).get_slice(":", 0).to_lower()
+	var saved: bool = _store.save_as(name, true)
+	var path: String = ModelStore.saved_path(name)
+	_main.call("clear_model")
+	await _frames(3)
+	_main.call("_open", path)
+	for _n: int in 600:
+		if _store.awaited.is_empty():
+			break
+		await process_frame
+	await _frames(6)
+	var after: Array = _records()
+	var left: Dictionary = {}
+	for record: String in after:
+		left[record] = int(left.get(record, 0)) + 1
+	var lost: Array = []
+	for record: String in before:
+		if int(left.get(record, 0)) > 0:
+			left[record] = int(left[record]) - 1
+		else:
+			lost.append(record)
+	var gone_theirs: int = theirs.filter(func(r: Variant) -> bool: return lost.has(r)).size()
+	_seen("%s reopened: saved %s (sha256 %s), %d parts before, %d after, %d of the person's"
+		% [case.get_slice(" ", 0), saved, _hash(path).substr(0, 12), before.size(), after.size(),
+			theirs.size()] + ("; lost %s" % str(lost.slice(0, 3)) if not lost.is_empty() else ""))
+	_check("%s: saved and opened again, each of the person's %d parts and the design's own %d"
+		% [case.get_slice(" ", 0), theirs.size(), before.size() - theirs.size()]
+		+ " where and in the colour they were", saved and lost.is_empty() and gone_theirs == 0
+		and after.size() == before.size())
 
 
 # -- B: BestOfTwo ----------------------------------------------------------------
 
 
 ## A BestOfTwo as the panel makes one, hearing the person's puts as start
-## does (its _heard where it has one, else the release's lambda), with the
-## first design [param first_parts] laid as one step: not yet ended.
+## does where it listens (the release's lambda into _theirs; tfq5 decides by
+## the steps' authors and hears nothing), with the first design
+## [param first_parts] laid as one step of the first session's (Builder.by), as
+## ClaudeStep keeps a session's call: not yet ended.
 func _two_with_first(first_parts: int) -> Node:
 	await _bare()
 	var two: Node = Later.make(&"BestOfTwo")
@@ -295,15 +413,17 @@ func _two_with_first(first_parts: int) -> Node:
 	two.set("library", _main.get("_library"))
 	two.set("store", _store)
 	root.add_child(two)
-	_heard = Callable(two, "_heard") if two.has_method("_heard") \
-		else func(id: int, _part: String) -> void: (two.get("_theirs") as Dictionary)[id] = true
-	_builder.placed.connect(_heard)
-	var steps: Array = []
-	for n: int in first_parts:
-		var at := Transform3D(Basis.IDENTITY, Vector3(n * 80.0, 24.0, 0.0))
-		var id: int = _world.add_brick("3001", 4, at)
-		steps.append({"undo": "remove", "brick": id})
-	_builder.record(steps, "the first design")
+	_heard = (func(id: int, _part: String) -> void: (two.get("_theirs") as Dictionary)[id] = true) \
+		if two.get("_theirs") is Dictionary else Callable()
+	if _heard.is_valid():
+		_builder.placed.connect(_heard)
+	Builder.by("first", func() -> void:
+		var steps: Array = []
+		for n: int in first_parts:
+			var at := Transform3D(Basis.IDENTITY, Vector3(n * 80.0, 24.0, 0.0))
+			var id: int = _world.add_brick("3001", 4, at)
+			steps.append({"undo": "remove", "brick": id})
+		_builder.record(steps, "the first design"))
 	await _frames(3)
 	return two
 
@@ -332,6 +452,7 @@ func _two_cases() -> void:
 	_check("B0: nothing done, the second goes down (2 parts); one Undo gives the first back"
 		+ " exactly, one Redo the second", put and second.size() == 2 and undone == first
 		and _inventory() == second)
+	await _reopened("B0", [])
 	await _done_with(two)
 
 	# B9: the person lays a part on the first after it ended.
@@ -353,6 +474,8 @@ func _two_cases() -> void:
 		await _verbs.press("undo")
 		await _frames(3)
 		_check("B9: one Undo gives back the model as the person left it", _inventory() == before)
+	else:
+		await _reopened("B9", [mine])
 	await _done_with(two)
 
 	# B10: a paste of the person's in hand as the second goes down.
@@ -370,6 +493,7 @@ func _two_cases() -> void:
 	_seen("B10: held %d, put %s, pasted after %d, %s" % [held, put, pasted.size(), _said()])
 	_check("B10: the paste in the person's hand as the second went down still goes down whole"
 		+ " (%d of %d)" % [pasted.size(), held], held == 3 and pasted.size() == held)
+	await _reopened("B10", pasted)
 	await _done_with(two)
 
 	# B11: the person mirrors their own part while the first is designed.
@@ -380,7 +504,7 @@ func _two_cases() -> void:
 	var mirrored: int = _verbs.mirror()
 	await _frames(3)
 	var made: Array = _builder.selection.keys()
-	var theirs: Dictionary = two.get("_theirs")
+	var theirs: Dictionary = two.get("_theirs") if two.get("_theirs") is Dictionary else {}
 	two.call("_first_ended", true, "first")
 	put = bool(two.call("_put_down", SECOND))
 	var kept: int = made.filter(func(id: Variant) -> bool: return _world.get_brick(int(id)) != null).size()
@@ -389,6 +513,42 @@ func _two_cases() -> void:
 		put, kept, _said()])
 	_check("B11: the part the person mirrored while the first was designed stays (%d of %d)"
 		% [kept, made.size()], mirrored > 0 and not made.is_empty() and kept == made.size())
+	await _reopened("B11", [mine] + made)
+	await _done_with(two)
+
+	# tfq5's own. B12: the person enters the first's sub-assembly after it
+	# ended (no step kept): a part they put down now goes into it, so the
+	# second is not put over it.
+	two = await _two_with_first(3)
+	_select(_ids())
+	Builder.by("first", func() -> void: _builder.name_group("Tower"))
+	_builder.clear_selection()
+	two.call("_first_ended", true, "first")
+	var assemblies: Assemblies = (_main.get("_shell") as Shell).assemblies
+	_builder.select_brick(int(_ids()[0]), false)
+	var tower: String = assemblies.selected_assembly()
+	_builder.clear_selection()
+	assemblies.enter(tower)
+	await _frames(3)
+	var inside: Array = _inventory()
+	put = bool(two.call("_put_down", SECOND))
+	_seen("B12: inside \"%s\", put %s, held \"%s\", %s" % [tower, put, str(two.get("held")),
+		_said()])
+	_check("B12: inside the first's sub-assembly as the second is ready, the first stays",
+		not tower.is_empty() and not put and _inventory() == inside)
+	assemblies.leave_to("")
+	await _done_with(two)
+
+	# B13: the person saves the first under a name after it ended (no step
+	# kept): the second is not put over what they saved.
+	two = await _two_with_first(3)
+	two.call("_first_ended", true, "first")
+	var named: bool = _store.save_as("tfq5-b13-mine", true)
+	var kept_first: Array = _inventory()
+	put = bool(two.call("_put_down", SECOND))
+	_seen("B13: saved %s, put %s, held \"%s\", %s" % [named, put, str(two.get("held")), _said()])
+	_check("B13: the first saved by the person as the second is ready stays as they saved it",
+		named and not put and _inventory() == kept_first)
 	await _done_with(two)
 
 
@@ -454,3 +614,4 @@ func _room_cases() -> void:
 	await _frames(3)
 	_check("R4: one Undo takes only the paste off (%d parts back to %d)" % [after.size(),
 		_parts()], _parts() == after.size() - pasted.size() and _undo_depth() == depth)
+	await _reopened("R4", [])

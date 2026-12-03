@@ -3420,6 +3420,11 @@ func _second_design(brief: String) -> Node:
 	second.finished.connect(func(_ok: bool, _summary: String) -> void:
 		# Its name in no step: kept as it is, never put into the next work's.
 		_named_room = {}
+		# Made, preferred and not put over what changed meanwhile (BestOfTwo
+		# ._first_only): said, so the person knows a second exists.
+		if not str(second.get("held")).is_empty() and _chat_made != null:
+			_chat_made.note("A second design was made as well, and not put over your model: %s."
+				% str(second.get("held")))
 		if second.record.get("kept", "") == "second":
 			# The first's parts are gone, and what the assistant kept of them;
 			# the subject is the same brief.
@@ -3666,7 +3671,10 @@ func _room_for(name: String) -> Dictionary:
 ## puts a part down or keeps a step); and the Build together session it is
 ## shared in. Started over an empty room, a session kept no step and moved no
 ## generation, so a refusal gave the example car back under it and the
-## session saw the model replaced and ended (tfq3).
+## session saw the model replaced and ended (tfq3). And whether the person
+## holds anything (Builder.holds_anything), which keeps no step either: the
+## car reopened under a paste in hand left it holding 1 of its 3 parts
+## (tfqrev2 F4).
 func _room_moment() -> Array:
 	var steps: Array = _builder.steps_now()
 	var done: Array = steps[0]
@@ -3675,21 +3683,23 @@ func _room_moment() -> Array:
 	var shared: String = str(_together_made.get("link")) \
 		if _together_made != null and bool(_together_made.get("live")) else ""
 	return [_world.generation(), done.size(), done.back() if not done.is_empty() else null,
-		(steps[1] as Array).size(), kept, shared]
+		(steps[1] as Array).size(), kept, shared, _builder.holds_anything()]
 
 
 ## A refused design's room ([method _room_for]) given back
 ## (Assistant.room_giver): the example car back untouched, or the bare model
 ## under its name and file before, so the refusal changes nothing. Only on
 ## the model the room was made on, at the moment it was made, and with
-## nothing but the scenery on the baseplate; otherwise the room stays as the
-## person or the session left it. Returns whether it was given back.
+## nothing but the scenery on the baseplate and nothing in the person's hand;
+## otherwise the room stays as the person or the session left it, and what
+## they hold stays whole. Returns whether it was given back.
 func _give_room_back(made: Dictionary) -> bool:
 	var moment: Array = _room_moment()
 	var then: Array = made["moment"]
 	if _store.title != str(made["title"]) or _world.brick_count() > _store.scenery.size() \
 			or moment[0] != then[0] or moment[1] != then[1] or not is_same(moment[2], then[2]) \
-			or moment[3] != then[3] or moment[4] != then[4] or moment[5] != then[5]:
+			or moment[3] != then[3] or moment[4] != then[4] or moment[5] != then[5] \
+			or bool(moment[6]) or bool(then[6]):
 		return false
 	if bool(made["car"]):
 		_sample_untouched = _open(SAMPLE_MODEL) > 0
