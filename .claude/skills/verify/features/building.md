@@ -4781,7 +4781,10 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   (`SEEN_MS`) or more, those tiles stay where they are and the rest comes
   after them (`_relist(true)`): laid out again, the family moved under a
   finger on its way and a 1 x 1 tapped swapped in a 2 x 2 (devicewalk2,
-  2026-12-03). A tap in it calls `more_swap`:
+  2026-12-03). Its scroll keeps the bar's room whether the bar shows or not
+  (`SCROLL_MODE_RESERVE`): the tiles stretch to the width, and the list grown
+  past an iPad's sheet brought the bar and moved the top row 5 to 8 points.
+  A tap in it calls `more_swap`:
   `_swap_why` first (no room with the blockers flashed, off the plate, would
   stand on nothing by `BrickLattice.rise_onto`, a part it holds left in the
   air by `Builder.left_in_the_air`, flashed: every part joined to it by
