@@ -1,6 +1,7 @@
 ## What the person holds is theirs while a session works (tfq5b, tfqrev2
 ## R4's siblings): a session's call never lets go of it.
 ##
+##   godot --headless --path . --script src/dev/hand_kept_probe.gd
 ##   tools/probe.sh hand_kept_probe
 ##
 ## A paste in the person's hand as a session calls open_model into=true: the
