@@ -4664,7 +4664,13 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   Simple nothing moves from under a finger on its way, and a press goes to
   the control the person saw under it (`SimpleLayer.routed_press`, from
   `_input`; every button of the layer, its step bar and its notices, noted
-  at each `_lay_out`). A set's step bar, worked out seconds after Simple
+  where it stood when a frame was drawn after a `_lay_out`, never at a pass
+  between two draws: an opened notice is laid twice before it is first
+  drawn, and the first, never seen, once made a tap on Got it Report this's
+  or Fit's, uprightfit2). A control that came into view under the finger
+  before it came down is the press's: that is what the person saw there
+  (Got it over Fit's place a moment after the step's parts moved the row).
+  A set's step bar, worked out seconds after Simple
   opened on a loaded phone, came in over Save and Share and put them 160
   points lower, and a tap on Share as it went opened nothing (8 of 20 at
   390 in WebKit, rel-m372). The row of Fit, Save and Share stands under the
@@ -4689,7 +4695,10 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   opened goes under the row and a notice under the field, the row unmoved;
   a tap on the field where the notice stood a moment before is the field's
   (the layer's own controls are never "drawn over" it); shut, the notice
-  goes back. Headless the window's input never reaches the layer: each press
+  goes back. A bar of 160 points put in over a notice moves the notice under
+  it (came, uprightfit2): a finger down on the notice's old place before the
+  bar's place there was drawn is the notice's, one down after it was drawn
+  goes where it lands (the bar). Headless the window's input never reaches the layer: each press
   is given to `routed_press` (or `_input`) as the window gives it.
 - `steproom probe` (`src/dev/steproom_probe.gd`; windowed, `tools/probe.sh
   steproom_probe` at 390 x 844, `PROBE_SIZE=820x1180` or `1280x800` too,
@@ -4736,7 +4745,14 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   checked on every phone window, either way round, and the layout printed
   (Save, Share and Fit under the header or, `_row_under`, over the model's
   top under the bar; the tray's colours on fewer rows, `_colours_given`, or
-  folded).
+  folded). At every size (uprightfit2): the opened notice is not laid again
+  after its first drawn frame (each control's place read every frame for 30
+  frames after), its buttons are noted as come into view (from no place, not
+  from where the strip last sorted them for the size before), and a press on
+  Got it is Got it's; the moves of the notice's coming, its opening and the
+  step's parts shown from More are printed. On uprightfit (8011f44ea) a press
+  on Got it went to Report this or Fit at 390 x 844 130% and 150%, 375 x 667
+  115% and 150%.
 - `uprightfit probe` (`src/dev/uprightfit_probe.gd`; windowed, `tools/probe.sh
   uprightfit_probe -- --pictures=DIR` for a phone at 390 x 844,
   `PROBE_SIZE=1280x1024 ... -- --tablet` for a tablet at 1024 x 768; railfit
