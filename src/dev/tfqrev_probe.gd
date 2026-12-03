@@ -251,14 +251,23 @@ func _room_cases() -> void:
 
 	# R1: the app's own autosave lands mid-check.
 	await _car()
-	var wrote: Array = [false, false]
+	# A probe's store keeps no autosave: turned on for this case, in the
+	# probe's own data folder, and the autosave made due as 60 s had passed.
+	var wrote: Array = [false, false, ""]
+	var kept_before: bool = _store.keeps
+	if FileAccess.file_exists(_store.autosave()):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_store.autosave()))
 	mid = await _act_mid_call("r1", _floating("Floating One"), func() -> void:
-		wrote[0] = _store.keeps
+		_store.keeps = true
+		wrote[0] = bool(_store.get("_pending"))
 		_store.set("_dirty_at", Time.get_ticks_msec() - 60000)
 		_store.set("_unwritten_at", Time.get_ticks_msec() - 60000)
 		_store.tick()
-		wrote[1] = FileAccess.file_exists(_store.autosave()), named)
-	_seen("R1 (mid %s, keeps %s, autosave file %s): %s" % [mid["mid"], wrote[0], wrote[1], _said()])
+		wrote[1] = FileAccess.file_exists(_store.autosave())
+		wrote[2] = _hash(_store.autosave()).substr(0, 12), named)
+	_store.keeps = kept_before
+	_seen("R1 (mid %s, pending %s, autosave written %s %s): %s" % [mid["mid"], wrote[0], wrote[1],
+		wrote[2], _said()])
 	_check("R1: an autosave landing mid-check is nothing the person did: the car is back",
 		bool(mid["mid"]) and _inventory() == car and bool(_main.call("car_untouched")))
 
