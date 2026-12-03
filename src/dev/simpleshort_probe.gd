@@ -268,8 +268,10 @@ func _one(size: float) -> void:
 	if bool(_steps.bar_state().get("parts_in_more", false)):
 		await _parts_from_more(tag)
 	var notice: Control = _main.get("_restore_notice")
+	var told: Dictionary = _laid()
 	notice.call("tell", NOTICE)
 	await _frames(30)
+	print("  (%s%%: the notice's coming moved: %s)" % [tag, _moves_said(_moves(told, _laid(), false))])
 	_measure("%s%% notice" % tag, phone)
 	await _pic("%s_notice" % tag)
 	# Folded to its line, a tap opens the whole notice, its Got it a
@@ -279,8 +281,23 @@ func _one(size: float) -> void:
 		_check("%s%%: the notice a line of its words (%s)" % [tag, line.text.left(40) if line != null else "none"],
 			line != null and line.is_visible_in_tree() and line.text.begins_with(NOTICE.left(20)))
 	if line != null and line.is_visible_in_tree():
+		# Opened, laid once: where its first drawn frame shows it, and what its
+		# opening moved, is where it stays. Laid again lower a frame on, Got it
+		# came where Report this (130%) and Fit (150%) had just been drawn, and
+		# a tap on it went to them (uprightfit, 390 x 844).
+		var closed: Dictionary = _laid()
 		line.pressed.emit()
-		await _frames(20)
+		await RenderingServer.frame_post_draw
+		var first: Dictionary = _laid()
+		print("  (%s%%: the notice's opening moved: %s)" % [tag, _moves_said(_moves(closed, first, false))])
+		var again: Array[String] = []
+		for n: int in 30:
+			await process_frame
+			for moved: String in _moves(first, _laid(), true):
+				again.append("%s, %d frames on" % [moved, n + 1])
+			first = _laid()
+		_check("%s%%: the opened notice is not laid again after its first frame (%s)" % [tag,
+			_moves_said(again)], again.is_empty())
 		var got: Control = notice.get("_close") as Control
 		var rect: Rect2 = _shown_rect(got)
 		var pt_now: float = _pt()
@@ -539,6 +556,49 @@ func _over_header(rects: Dictionary) -> Array[String]:
 		if (over[1] as Rect2).has_area() and (over[1] as Rect2).grow(-0.5).intersects(head):
 			found.append("%s over the header" % over[0])
 	return found
+
+
+## Where each button of Simple's layer, its step bar and its notices is, and
+## the notices themselves, while shown: {instance id: [its words, its rect]}.
+func _laid() -> Dictionary:
+	var laid: Dictionary = {}
+	var shown: Array = (_simple.call("_placed_buttons") as Array).duplicate()
+	shown.append_array([_main.get("_notices"), _simple.get("notices_slot"), _simple.get("steps_slot")])
+	for item: Variant in shown:
+		var control: Control = item as Control
+		if control == null or not is_instance_valid(control) or not control.is_visible_in_tree():
+			continue
+		var words: String = str(control.name)
+		if control is Button and not (control as Button).text.is_empty():
+			words = "%s (%s)" % [words, (control as Button).text.left(16)]
+		laid[control.get_instance_id()] = [words, control.get_global_rect()]
+	return laid
+
+
+## What changed from [param was] to [param now] (_laid): each one moved, and
+## with [param comings], each come or gone.
+static func _moves(was: Dictionary, now: Dictionary, comings: bool) -> Array[String]:
+	var said: Array[String] = []
+	for id: int in now:
+		var place: Rect2 = now[id][1]
+		if not was.has(id):
+			if comings:
+				said.append("%s came at %s" % [now[id][0], _rect_words(place)])
+		elif not (was[id][1] as Rect2).is_equal_approx(place):
+			said.append("%s from %s to %s" % [now[id][0], _rect_words(was[id][1]), _rect_words(place)])
+	if comings:
+		for id: int in was:
+			if not now.has(id):
+				said.append("%s went" % was[id][0])
+	return said
+
+
+static func _moves_said(moves: Array[String]) -> String:
+	return "none" if moves.is_empty() else "; ".join(moves)
+
+
+static func _rect_words(rect: Rect2) -> String:
+	return "%d,%d %dx%d" % [roundi(rect.position.x), roundi(rect.position.y), roundi(rect.size.x), roundi(rect.size.y)]
 
 
 ## Where [param control] is drawn, or an empty Rect2 while it is not shown.
