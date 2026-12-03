@@ -11,6 +11,14 @@
 ## never does), a run let go publishes nothing, and the list left is one
 ## clean suggestion: every part of the clean run's once, numbered 1 to n.
 ## Prints "suggestrace: N of 10 rounds passed".
+##
+## The two overlap: the act is made only once the run's laps say it is
+## inside the phase (begun, not ended), so the run is waiting on a frame
+## there, and it resumes after the act. A run let go that came back with a
+## list would have finished without seeing it; on pre261 the run resumes
+## into the emptied list and dies. The rounds' slices are a millisecond
+## (FramePace.slice_us_for_probe): at the app's 12 ms the naming gave no
+## frame back on this box and no round reached it.
 ##   godot --headless --path . --script src/dev/suggestrace_probe.gd
 extends "res://src/dev/unit_steps_probe.gd"
 
@@ -21,6 +29,8 @@ const PHASES: Array = [["the cut", "the lattice copied", "collected"],
 	["the naming", "put in turn", "named, over frames"]]
 const ACTS: Array = ["asked again", "dismissed", "rows acted on"]
 const WAIT_MS := 600000
+## Each slice of the rounds' work spread over frames (FramePace), usec.
+const PROBE_SLICE_US := 1000
 
 var _sections: Sections
 var _runs: Dictionary = {}   ## a run's key -> what it returned, null while running
@@ -53,12 +63,17 @@ func _run() -> void:
 		_whole += made.ids.size()
 	_check("clean: %d sections of %d parts, every part once, numbered 1 to n%s" % [clean.size(),
 		_whole, _unclean(clean, true)], not clean.is_empty() and _unclean(clean, true).is_empty())
+	# Slices of a millisecond: the naming, 10 ms on this box, fits one slice
+	# of 12 and gives no frame back, so nothing could come between (rounds
+	# 3, 6 and 9 never reached it). On a phone it gives frames back.
+	FramePace.slice_us_for_probe = PROBE_SLICE_US
 	var passed: int = 0
 	for turn: int in 10:
 		var phase: Array = PHASES[turn % PHASES.size()]
 		var act: String = ACTS[floori(float(turn) / PHASES.size()) % ACTS.size()]
 		if await _round(turn, phase, act):
 			passed += 1
+	FramePace.slice_us_for_probe = 0
 	print("suggestrace: %d of 10 rounds passed" % passed)
 	_check("suggestrace: 10 of 10 rounds passed", passed == 10)
 	_end(passed)

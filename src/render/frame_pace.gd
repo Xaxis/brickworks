@@ -29,6 +29,13 @@ const UNWATCHED_US := 200000
 ## Whether nobody can see the app. Main says so.
 static var unwatched: bool = false
 
+## A probe's: every slice this long, usec, where more than 0. Work that
+## fits one slice on a fast box gives no frame back, so what can come
+## between its frames on a phone (another ask, a dismissal) cannot be made
+## to here: Sections' naming of 10179-1's 47 sections took 10 ms of a
+## 12 ms slice, and suggestrace never reached it (sectmove3b).
+static var slice_us_for_probe: int = 0
+
 ## Work beside the person's own, which must drop no frame while they orbit
 ## or build (Properties' count and steps, Inspector): slices of 4 ms, an
 ## eighth of a frame where frames are slow. At half a frame from 12 ms,
@@ -90,6 +97,8 @@ static func light_us() -> int:
 
 
 static func _slice(least: int = LEAST_US, share: int = 2) -> int:
+	if slice_us_for_probe > 0:
+		return slice_us_for_probe
 	if unwatched:
 		return maxi(UNWATCHED_US, least)
 	# No share of the frame: the least, whatever the frame ([method light]).

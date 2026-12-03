@@ -2470,7 +2470,9 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   only while the latest on the same model (`Sections._asked`); the tally
   read the shared list across its frame waits, so a second ask mid-run
   stopped it with script errors and its MCP job never ended
-  (`suggestrace_probe`, 10 rounds on 10179-1). How it
+  (`suggestrace_probe`, 10 rounds on 10179-1, its slices a millisecond by
+  `FramePace.slice_us_for_probe`: the naming fits one 12 ms slice on a fast
+  box and gives no frame back, so no round reached it; sectmove3b). How it
   decides: the booklet planner's reading (`Instructions._survey`,
   supports, `_find_assemblies`, `_find_bundles`; the reading the booklet
   and the timeline keep when the model's shape is the one they read,
