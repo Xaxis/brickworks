@@ -63,6 +63,7 @@ import { SITE_LANGS, TESTS_CACHE, Unacceptable, cardOf, escapeHtml, inLanguage, 
 import { brokenSaid as brokenWords, rulesSaid, say } from "./_card.js";
 import { promptAnswer, promptNow } from "./_prompts.js";
 import { keyed, readShard, shardOf } from "./_owned.js";
+import { byTime } from "./_time_order.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -268,7 +269,7 @@ function coverOf(page, rounds = null) {
   const cards = new Map((page.entries || []).filter((one) => one && one.card && one.card.has_image)
     .map((one) => [one.model, one.card]));
   const newest = [...(page.entries || [])].filter((one) => cards.has(one.model))
-    .sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")))[0];
+    .sort(byTime("at", { newest: true }))[0];
   return (rounds?.cover && rounds.cover.has_image && ID.test(String(rounds.cover.id || "")) ? rounds.cover : null)
     || (page.winners || []).map((one) => cards.get(one.model)).find(Boolean)
     || (rounds?.shortlist || []).map((one) => cards.get(one.model)).find(Boolean)

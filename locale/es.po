@@ -18778,6 +18778,90 @@ msgstr "la copia no se pone"
 msgid "put the copy away"
 msgstr "copia guardada"
 
+msgid "Start from a picture"
+msgstr "Empezar con una imagen"
+
+msgid "Describe it"
+msgstr "Descríbelo"
+
+msgid "What to build"
+msgstr "Qué construir"
+
+msgid "A red fire engine, a castle with two towers…"
+msgstr "Un camión de bomberos rojo, un castillo con dos torres…"
+
+msgid "Start from a picture is offered on an empty plate"
+msgstr "Empezar con una imagen se ofrece en una placa base vacía"
+
+msgid "Describe it is offered on an empty plate, with your own assistant connected"
+msgstr "Descríbelo se ofrece en una placa base vacía, con tu propio asistente conectado"
+
+msgid "Reading the picture…"
+msgstr "Leyendo la imagen…"
+
+msgid "Laying it in plates…"
+msgstr "Colocándola en placas…"
+
+msgid "Your picture in %d plates · Undo takes it back"
+msgstr "Tu imagen en %d placas · Deshacer la quita"
+
+msgid "The plate has parts on it now: the picture was not laid"
+msgstr "La placa base ya tiene piezas: la imagen no se colocó"
+
+msgid "Say what to build first"
+msgstr "Primero di qué construir"
+
+msgid "That is more than %d letters: say it shorter"
+msgstr "Son más de %d caracteres: dilo más corto"
+
+msgid "Wait for this one to finish first"
+msgstr "Espera a que termine este primero"
+
+msgid "Describe it builds on an empty plate"
+msgstr "Descríbelo construye en una placa base vacía"
+
+msgid "Connect your own assistant in Full first"
+msgstr "Conecta primero tu propio asistente en Completo"
+
+msgid "The assistant is not here yet"
+msgstr "El asistente aún no está aquí"
+
+msgid "Building it"
+msgstr "Construyendo"
+
+msgid "Stopping…"
+msgstr "Deteniendo…"
+
+msgid "It did not start"
+msgstr "No empezó"
+
+msgid "Stopped: the plate is as it was"
+msgstr "Detenido: la placa base está como estaba"
+
+msgid "Stopped · Undo takes back what it built"
+msgstr "Detenido · Deshacer quita lo que construyó"
+
+msgid "Built · Undo takes it all back"
+msgstr "Construido · Deshacer lo quita todo"
+
+msgid "It did not finish"
+msgstr "No terminó"
+
+msgid "Could not read that file"
+msgstr "No se pudo leer ese archivo"
+
+msgid "This build cannot open files"
+msgstr "Esta versión no puede abrir archivos"
+
+msgid "That picture is too large"
+msgstr "Esa imagen es demasiado grande"
+
+msgid "That file is not a picture this can read"
+msgstr "Ese archivo no es una imagen que se pueda leer aquí"
+
+msgid "Nothing in that picture to lay out"
+msgstr "No hay nada que colocar en esa imagen"
+
 msgid "“%s” changed since this tab last saw it. Reload it to work on that one, or keep yours — saving then replaces it."
 msgstr "«%s» ha cambiado desde que esta pestaña lo vio por última vez. Vuelve a cargarlo para trabajar en ese, o quédate con el tuyo: al guardar, lo sustituye."
 

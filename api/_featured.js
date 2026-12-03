@@ -26,6 +26,7 @@
 // finds the lock held does nothing and is written down as locked.
 //
 // Pure but for [db], which a test gives its own: tests/test_gallery_crons.py.
+import { compareTimes } from "./_time_order.js";
 
 /// What each signal weighs. A build finished counts most, as Top builds
 /// (_directory.js SCORE) counts it; a like and a comment say less.
@@ -106,7 +107,7 @@ export function chooseModel(signals, { day, recent = [], gapDays = FEATURED_GAP_
   const scored = (fresh.length ? fresh : pool).map((one) => ({ one, ...scoreOf(one, day),
     last: last.get(one.id) || "", tie: stableHash(`${day}:${one.id}`) }));
   if (!scored.length) return null;
-  scored.sort((a, b) => (fresh.length ? 0 : a.last.localeCompare(b.last)) || b.score - a.score || a.tie - b.tie
+  scored.sort((a, b) => (fresh.length ? 0 : compareTimes(a.last, b.last)) || b.score - a.score || a.tie - b.tie
     || a.one.id.localeCompare(b.one.id));
   const best = scored[0];
   return {
@@ -163,11 +164,11 @@ export function chooseSet(sets, { day, recent = [], gapDays = LIBRARY_GAP_DAYS }
   if (!pool.length) return null;
   // Longest ago first: never ("") before any day; then by the day's hash.
   const order = (last, key) => [last.get(key) || "", stableHash(`${day}:${key}`)];
-  const before = ([a, x], [b, y]) => a.localeCompare(b) || x - y;
+  const before = ([a, x], [b, y]) => compareTimes(a, b) || x - y;
   const theme = [...new Set(pool.map(themeOf))].sort((a, b) => before(order(themeLast, a), order(themeLast, b)))[0];
   const ofTheme = pool.filter((set) => themeOf(set) === theme);
   const decade = [...new Set(ofTheme.map(decadeOf))].sort((a, b) =>
-    (decadeLast.get(`${theme}|${a}`) || "").localeCompare(decadeLast.get(`${theme}|${b}`) || "")
+    compareTimes(decadeLast.get(`${theme}|${a}`), decadeLast.get(`${theme}|${b}`))
     || before(order(decadeLast, a), order(decadeLast, b)))[0];
   const set = ofTheme.filter((one) => decadeOf(one) === decade)
     .sort((a, b) => stableHash(`${day}:${a.id}`) - stableHash(`${day}:${b.id}`) || a.id.localeCompare(b.id))[0];

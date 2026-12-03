@@ -21,6 +21,7 @@
 
 import { checkModel } from "../../api/share.js";
 import { keyed } from "../../api/_owned.js";
+import { byTime, compareTimes } from "../../web/time-order.js";
 
 const SUPABASE = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
 const SECRET = process.env.SUPABASE_SECRET_KEY || "";
@@ -136,20 +137,20 @@ async function card(m) {
 function listOrder(a, b) {
   const rank = { open: 0, upcoming: 1, ended: 2 };
   return rank[stateOf(a)] - rank[stateOf(b)]
-    || (stateOf(a) === "upcoming" ? (a.starts_on < b.starts_on ? -1 : a.starts_on > b.starts_on ? 1 : 0) : 0)
-    || (endedOn(b) < endedOn(a) ? -1 : endedOn(b) > endedOn(a) ? 1 : 0) || b.id - a.id;
+    || (stateOf(a) === "upcoming" ? compareTimes(a.starts_on, b.starts_on) : 0)
+    || compareTimes(endedOn(b), endedOn(a)) || b.id - a.id;
 }
 
 const openFor = (tests) => challenges.filter((c) => c.test === Boolean(tests) && stateOf(c) === "open")
-  .sort((a, b) => (b.starts_on < a.starts_on ? -1 : 1) || b.id - a.id)[0] || null;
+  .sort((a, b) => compareTimes(b.starts_on, a.starts_on) || b.id - a.id)[0] || null;
 
 function shownFor(tests) {
   const rank = { open: 0, upcoming: 1, ended: 2 };
   return challenges.filter((c) => (!c.test || tests) && (stateOf(c) !== "ended" || entries.some((e) => e.challenge === c.id))
     && (stateOf(c) !== "upcoming" || announced(c)))
     .sort((a, b) => rank[stateOf(a)] - rank[stateOf(b)] || Number(b.test) - Number(a.test)
-      || (stateOf(a) === "upcoming" ? (a.starts_on < b.starts_on ? -1 : a.starts_on > b.starts_on ? 1 : 0) : 0)
-      || (b.ends_on < a.ends_on ? -1 : b.ends_on > a.ends_on ? 1 : 0) || b.id - a.id)[0] || null;
+      || (stateOf(a) === "upcoming" ? compareTimes(a.starts_on, b.starts_on) : 0)
+      || compareTimes(b.ends_on, a.ends_on) || b.id - a.id)[0] || null;
 }
 
 const rulesOf = (c) => ({ most_parts: c.most_parts, set_number: c.set_number, set_name: c.set_name, tested: c.tested });
@@ -165,7 +166,7 @@ const FUNCTIONS = {
   async challenge_set(a) {
     if (a.ends_on < today()) return { refused: "past" };
     const other = challenges.filter((c) => c.test === Boolean(a.test) && !c.ended_at && c.starts_on <= a.ends_on
-      && c.ends_on >= a.starts_on).sort((x, y) => (x.starts_on < y.starts_on ? -1 : 1))[0];
+      && c.ends_on >= a.starts_on).sort(byTime("starts_on"))[0];
     if (other) return { refused: "overlap", with: { id: other.id, title: other.title } };
     if (a.set_number && (!Array.isArray(a.set_parts) || !a.set_parts.length)) return { refused: "set_empty" };
     if (a.ends_on < a.starts_on || a.ends_on > addDays(a.starts_on, 62)) throw new Error("challenges_check");
@@ -289,7 +290,7 @@ const FUNCTIONS = {
     if (!c || c.settled_at || stateOf(c) !== "ended") return false;
     for (const way of ["assistant", "hand"]) {
       let best = null;
-      for (const e of entries.filter((one) => one.challenge === c.id && one.way === way).sort((a, b) => (a.at < b.at ? -1 : 1))) {
+      for (const e of entries.filter((one) => one.challenge === c.id && one.way === way).sort(byTime("at"))) {
         const m = await model(e.model);
         if (!(await inGallery(m, true)) || !(await yes("shown_publicly", { account: e.owner })) || !(await check(c, m)).ok) continue;
         const n = await votesFor(c, e.model);
@@ -319,7 +320,7 @@ const FUNCTIONS = {
         votes: state === "ended" ? await votesFor(c, e.model) : null, card: await card(m) });
     }
     shown.sort((a, b) => (a.way < b.way ? 1 : a.way > b.way ? -1 : 0) || (state === "ended" ? b.votes - a.votes : 0)
-      || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0) || (a.model < b.model ? -1 : 1));
+      || compareTimes(a.at, b.at) || (a.model < b.model ? -1 : 1));
     return { id: c.id, title: c.title, brief: c.brief, starts_on: c.starts_on, ends_on: c.ends_on, state, test: c.test,
       settled: Boolean(c.settled_at), rules: rulesOf(c), entries: shown,
       winners: winners.filter((w) => w.challenge === c.id).sort((a, b) => (a.way < b.way ? 1 : -1))
@@ -338,7 +339,7 @@ const FUNCTIONS = {
   async challenge_next({ tests = false, after = null }) {
     const c = challenges.filter((one) => (!one.test || tests) && stateOf(one) === "upcoming" && announced(one)
       && one.id !== Number(after)).sort((a, b) => Number(b.test) - Number(a.test)
-      || (a.starts_on < b.starts_on ? -1 : a.starts_on > b.starts_on ? 1 : a.id - b.id))[0];
+      || compareTimes(a.starts_on, b.starts_on) || a.id - b.id)[0];
     return c ? { ...c } : { id: null };
   },
 
@@ -366,7 +367,7 @@ const FUNCTIONS = {
 
   async challenge_plan({ themes, lead_days = 31, test = false }) {
     if (!Array.isArray(themes) || !themes.length || themes.length > 12) return { refused: "none" };
-    const sorted = themes.map((one, at) => ({ ...one, at })).sort((a, b) => (a.starts_on < b.starts_on ? -1 : a.starts_on > b.starts_on ? 1 : a.at - b.at));
+    const sorted = themes.map((one, at) => ({ ...one, at })).sort(byTime("starts_on", { tie: "at" }));
     let last = null;
     for (const one of sorted) {
       const words = (text, most) => typeof text === "string" && text.length >= 1 && text.length <= most;
@@ -376,7 +377,7 @@ const FUNCTIONS = {
       if (last && one.starts_on <= last) return { refused: "overlap", at: one.at };
       last = one.ends_on;
       const other = challenges.filter((c) => c.test === Boolean(test) && !c.ended_at && c.starts_on <= one.ends_on
-        && c.ends_on >= one.starts_on).sort((x, y) => (x.starts_on < y.starts_on ? -1 : 1))[0];
+        && c.ends_on >= one.starts_on).sort(byTime("starts_on"))[0];
       if (other) return { refused: "overlap", at: one.at, with: { id: other.id, title: other.title } };
     }
     const planned = [];
@@ -400,7 +401,7 @@ const FUNCTIONS = {
       if (!m || !m.published || m.barred) continue;
       out.push({ challenge: c.id, title: c.title, ends_on: c.ends_on, way: w.way, model: w.model, name: m.name, votes: w.votes });
     }
-    return out.sort((a, b) => (b.ends_on < a.ends_on ? -1 : 1) || b.challenge - a.challenge);
+    return out.sort((a, b) => compareTimes(b.ends_on, a.ends_on) || b.challenge - a.challenge);
   },
 };
 
