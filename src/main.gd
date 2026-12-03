@@ -96,6 +96,9 @@ var _named_for_work: String = ""
 ## [member _named_in_world] numbers, and only that one.
 var _named_room: Dictionary = {}
 var _named_in_world: int = -1
+## The name and share the work gave the model, as it named it: put back by its
+## step only while the model still has them ([method named_in]).
+var _named_as: Array = []
 ## Driven from the command line, off-screen: nobody is watching the window.
 ## Set by [method _unthrottle_if_nobody_is_watching].
 var _driven: bool = false
@@ -3446,16 +3449,20 @@ func _name_for_work(name: String) -> void:
 		_named_in_world = _world.generation()
 	_store.begin(name)
 	_named_for_work = _store.title
+	_named_as = [_store.title, _store.share_id]
 
 
 ## The name the work going down gave the model ([method _name_for_work]) put
 ## into [param step], the step that work kept: its undo gives the model back
-## its name as it was. Once; nothing when nothing named it, or it named
-## another model.
+## its name as it was. Once; nothing when nothing named it, it named another
+## model, or the person renamed or published it since: judged by the world's
+## generation alone, a rename or a Publish while the work went down moved
+## neither, and Undo of the work took the person's name and share back off the
+## model (tfq4, the sibling of tfq3's room).
 func named_in(step: Dictionary) -> void:
 	if _named_room.is_empty():
 		return
-	if _named_in_world == _world.generation():
+	if _named_in_world == _world.generation() and _named_as == [_store.title, _store.share_id]:
 		_builder.add_to(step, [{"undo": "store", "store": _named_room}])
 	_named_room = {}
 
