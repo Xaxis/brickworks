@@ -273,6 +273,7 @@ func _run() -> void:
 	_check(_parts() == 0 and _builder.history_depth() == depth, "one Undo takes the whole picture back")
 	_check(_store.model_floor.whole_words() == floor_was, "...and the plate's size: %s" % _store.model_floor.whole_words())
 	_check(picture.is_visible_in_tree(), "...and the offers are back")
+	await _picture("picture_undone")
 	shell.run("redo")
 	await _settle()
 	_check(_parts() == plates and _model_words() == words_laid, "Redo lays it again exactly")
@@ -333,6 +334,7 @@ func _run() -> void:
 	_check(_parts() == 0, "one Undo takes the whole design back (%d left)" % _parts())
 	await _until(func() -> bool: return describe.is_visible_in_tree(), 3.0)
 	_check(describe.is_visible_in_tree(), "...and the offers are back")
+	await _picture("describe_undone")
 	# Stop: a second run held at its first request, stopped there.
 	_api.open_to = _api.asked
 	depth = _builder.history_depth()
