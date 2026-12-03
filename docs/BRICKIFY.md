@@ -7382,8 +7382,19 @@ What the diags already show:
 - Objaverse ties only what the caps would take.
 - The other ten lay as pre261.
 
-The set has to prove all of that. Until it does, this order is not
-proven.
+The set's first builds agree, as of 07:13Z: all fourteen in one order
+and 11 in the other.
+
+- Only Objaverse and the X-1 lay otherwise. The avocado and the figure
+  are byte for byte pre261's.
+- Turned share +0.00 on every model.
+- No coverage lower.
+- 0 joints past load.
+- Build CPU: worst 1.09 (Objaverse), the X-1 0.92.
+
+The rest (the other builds, the judge, the probes, the stud count and
+the suite) was still queued at the bound. Until it is in, this order is
+not proven.
 
 #### What is left
 
