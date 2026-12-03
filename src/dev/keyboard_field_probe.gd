@@ -16,6 +16,20 @@
 ## as a browser tells the app of it (the visual viewport 40% shorter, read
 ## in TouchSizing's frame), then put away. 24 times, and each time the
 ## field must end in the page's view and above the keyboard.
+##
+## And first a field that is in no dialog: the Parts sheet's search, in the
+## sheet from the foot of the screen. The keyboard was read only for a
+## dialog's field, so the sheet stayed where it was under it, and on an
+## iPhone SE (375x667) the search itself was covered as it was typed in, on
+## every phone the parts it found (devicewalk, 2026-12-01). Tapped six
+## times, the keyboard up: the search and the sheet's foot end above it,
+## the parts it finds in the room between; the keyboard gone, the sheet
+## back at its own height on the screen's foot.
+##
+##   PROBE_SIZE=375x667 tools/probe.sh keyboard_field_probe --phone [--shots=DIR]
+##
+## With --shots=DIR the screen is kept as the first time the keyboard is up
+## (parts_search_keyboard_WxH.png): the sheet's head, opaque, over Simple's chips.
 extends SceneTree
 
 const TRIES := 24
@@ -61,6 +75,7 @@ func _run() -> void:
 		ShellPrefs.interface_size(), true)
 	await _frames(20)
 	_touch = _main.get("_touch")
+	await _sheet_search()
 	_controls = _main.get("_controls")
 	_page = _controls.get("_ai_page")
 	(_main.get("_shell") as Shell).run("settings")
@@ -126,6 +141,101 @@ func _run() -> void:
 	_check("each field tapped was typed in, and %d of them sat where the keyboard came up" % lows,
 		tapped == TRIES and lows >= TRIES / 2)
 	_finish()
+
+
+## The Parts sheet's search typed in, six times (the head of this file).
+func _sheet_search() -> void:
+	var phone: PhoneShell = _main.get("_phone") as PhoneShell
+	var search: LineEdit = phone.bin.get("_search") if phone != null and phone.bin != null else null
+	var sheet: Control = phone.get("_parts") if phone != null else null
+	if not _check("a phone's layout, with the Parts sheet and its search", search != null and sheet != null):
+		return
+	phone.call("_chose", "parts")
+	await _frames(30)
+	var screen: Vector2 = root.get_visible_rect().size
+	if not _check("the Parts sheet open from the foot (%d tall of %d), its search shown" % [sheet.size.y, screen.y],
+			sheet.visible and search.is_visible_in_tree()):
+		return
+	var keys: float = roundf(screen.y / Phone.per_point(root) * 0.4)
+	var top: float = screen.y - keys * Phone.per_point(root)
+	var own: float = sheet.size.y
+	for n: int in 6:
+		_touch_at(_window_at(search, search.size * 0.5), true)
+		await _frames(3)
+		_touch_at(_at, false)
+		await _frames(8)
+		if not _check("sheet %d: the parts' search tapped is typed in" % (n + 1),
+				search.has_focus() and _touch.typed_field() == search):
+			continue
+		# The keyboard up, as TouchSizing hears it from the browser.
+		await process_frame
+		_touch.keyboard_is(keys)
+		await _frames(12)
+		var field: Rect2 = search.get_global_rect()
+		var held: Rect2 = sheet.get_global_rect()
+		_check("sheet %d: the search in the sheet and above the keyboard (its foot at %d, the keyboard's top at %d); the sheet's foot there too (%d), %d tall for the parts it finds"
+			% [n + 1, field.end.y, top, held.end.y, held.size.y],
+			held.grow(1.0).encloses(field) and field.end.y <= top + 1.0
+			and absf(held.end.y - top) <= 1.0 and held.size.y >= field.size.y * 4.0)
+		if n == 0:
+			_raised_head(phone, sheet)
+			await _shot("parts_search_keyboard")
+		search.release_focus()
+		await process_frame
+		_touch.keyboard_is(0.0)
+		await _frames(8)
+		_check("sheet %d: the keyboard gone, the sheet back at its own height (%d, was %d) on the screen's foot (%d)"
+			% [n + 1, sheet.size.y, own, sheet.get_global_rect().end.y],
+			absf(sheet.size.y - own) <= 1.0 and absf(sheet.get_global_rect().end.y - screen.y) <= 1.0)
+	phone.call("_chose", "parts")
+	await _frames(10)
+
+
+## Raised over the keyboard, the sheet's head sits over Simple's chips on an
+## SE: at 0.985 they read through behind Prints, List and Done, and List
+## stood 5 points short of Done (devicewalk2). Every sheet's body opaque, and
+## the head's buttons one height.
+func _raised_head(phone: PhoneShell, sheet: Control) -> void:
+	var sheets: Array = phone.get("_sheets")
+	var see_through: Array[String] = []
+	for each: Control in sheets:
+		var face := each.get_theme_stylebox("panel") as StyleBoxFlat
+		if face == null or face.bg_color.a < 1.0:
+			see_through.append("%s %.3f" % [each.get("title"), face.bg_color.a if face != null else -1.0])
+	_check("every sheet's body opaque (%d sheets; see-through: %s)" % [sheets.size(),
+		", ".join(see_through) if not see_through.is_empty() else "none"],
+		not sheets.is_empty() and see_through.is_empty())
+	var head: Control = sheet.get("handle")
+	var tall: Array[String] = []
+	var heights: Dictionary = {}
+	for child: Node in head.get_children():
+		if child is BaseButton and (child as Control).visible:
+			var h: float = roundf((child as Control).size.y)
+			heights[h] = true
+			tall.append("%s %d" % [(child as Button).text, h])
+	# Prints and List stand in the head only where the sheet is short (an SE);
+	# on a Pro Max Done is there alone.
+	_check("the raised sheet's head buttons one height (%s)" % ", ".join(tall),
+		not tall.is_empty() and heights.size() == 1)
+
+
+## The screen as it is, in --shots=DIR when given (the raised sheet's head
+## looked at, devicewalk2); nothing else.
+func _shot(name: String) -> void:
+	var out: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--shots="):
+			out = arg.trim_prefix("--shots=")
+	if out.is_empty():
+		return
+	DirAccess.make_dir_recursive_absolute(out)
+	await _frames(4)
+	await RenderingServer.frame_post_draw
+	var image: Image = root.get_texture().get_image()
+	var path: String = out.path_join("%s_%dx%d.png" % [name, image.get_width(), image.get_height()]) \
+		if image != null else ""
+	if image != null and image.save_png(path) == OK:
+		print("    picture: %s" % path)
 
 
 func _finish() -> void:

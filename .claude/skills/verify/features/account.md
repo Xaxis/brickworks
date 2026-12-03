@@ -491,7 +491,14 @@ they have. A Claude connector belongs to the account that switched it on.
   so what is set there publishes exactly what Full's form sends, and what was
   set and put away is still sent (`_show`/`_wants`: what is sent follows the
   panel's own logic, never whether Simple hides it). Full's form, its words
-  and its height are as they were; the panel follows the layer while open
+  and its height are as they were, its scrolls decided again whenever what it
+  holds changes size (`_set_scrolls` on the column's `minimum_size_changed`:
+  decided only as it opened, Publish's link rows made it taller than an
+  iPhone SE with nothing scrolling, Close under the screen; devicewalk2,
+  2026-12-03), and grown into scrolling as one while open it scrolls the
+  link, or Publish's row before there is one, into view
+  (`_keep_acts_in_view`: from its top the unfolded form pushed both below
+  the screen); the panel follows the layer while open
   (`follow_layer` from `Main.use_controls`) and is as tall as Simple's few
   (`wanted_tall`, `relaid`). Ask the builders' box starts empty in both, the
   step's question its hint (`ask.hint`), sent when nothing is typed; the line

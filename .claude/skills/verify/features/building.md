@@ -778,7 +778,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   groups and parts bottom-aligned for the thumb) where the column fits the
   height, else along the foot as before; the model 52% in sight at
   844 x 390 where it was 32%. Under `PartsBin.SHORT_SCREEN` (500 points
-  tall) the bin is `short` (`_lay_short`, decided again as it turns): the
+  tall), or given under `SHORT_ROOM` (400 points) of its own height (a half
+  sheet on a 667-point iPhone SE gave it 277: no whole row of parts, the part
+  a search found first under the foot and not tapped; devicewalk2,
+  2026-12-03), the bin is `short` (`_lay_short`, decided again as it turns): the
   search and the chips share one row (`bin_search_row`), the chips one line
   a finger slides with no shelf counts, Prints and List in the sheet's head
   before Done (`set_head`, given back before `PhoneShell._rebuild` frees
@@ -850,7 +853,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the app's own audit (`window.brickworksAskPhone`, `Main._phone_audit`):
   every target 44 points or more, no text under 12, nothing off the screen
   (a control wholly under the screen counts: the audit passed over those,
-  and so missed the bin's foot on a phone on its side).
+  and so missed the bin's foot on a phone on its side). A target its scrolls
+  cut also carries `seen`, the box of what they show (devicewalk2: a list's
+  last row half under its own edge is not under what lies past it). The
+  device walk (`tools/web/devicewalk_flow.mjs`, five devices, clunks.json
+  with a picture each) reads the same audit: a control of the screen before
+  a sheet (`phone_panel_<t>`) or a panel came over it is not counted under
+  it, two targets overlap by their `seen` boxes and one may sit inside
+  another by a point, and Save is judged by the model's name in the page
+  state (`storage.title`).
   That audit, and every other ask of the app's in tools/web (Phone, Layout,
   Words: `askApp` in `tools/web/browser.mjs`), is waited for by the app's
   tellings, not the clock: it fails once the app has told the page 20 times
@@ -990,7 +1001,21 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   room above the keyboard (`TouchSizing._show_focus`, `LaidOut.into_view`):
   scrolled at once, it was measured against the room before the keyboard,
   and Settings, AI's Model field was left under the keyboard 8 times in 8
-  (`keyboard_field_probe`, 390x844, Model and Max output 24 times). A dialog wider than the screen is
+  (`keyboard_field_probe`, 390x844, Model and Max output 24 times). A field in
+  no dialog is read the same way (`TouchSizing.typed_field`: the Parts sheet's
+  search, the assistant's box): the phone's sheet holding it is laid out in the
+  room above the keyboard, its whole height there (`PhoneShell.Sheet._room`,
+  `TouchSizing.keyboard_over`, told by `keyboard_moved`), and back at its own
+  height as the keyboard goes; before, only a dialog's field was, and on an
+  iPhone SE the parts' search sat under the keyboard (devicewalk, 2026-12-01;
+  `PROBE_SIZE=375x667 tools/probe.sh keyboard_field_probe --phone`, the Parts
+  sheet's search 6 times, then the dialog's 24). Raised over the keyboard on an
+  SE the sheet's head sits over Simple's chips, so every sheet's body is
+  opaque (the phone's `Sheet` face, its bars' and Simple's tray `BACK`, More
+  like this and Share in Simple: at 0.985 "Show the assistant" read through
+  behind Done), and Prints and List in the head take the row's height as Done
+  does (`PartsBin._place_foot_buttons`; List stood 5 points short). The probe
+  checks both with the keyboard up (devicewalk2). A dialog wider than the screen is
   made narrower (`TouchSizing._narrower`): a line too long wraps, and a row of
   buttons too long flows onto a second line inside its own row. And again
   whenever what it holds grows wider than it was laid out while it is open
@@ -4767,7 +4792,16 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   (`BrickWorld.set_drawn`), the hint "Let go for more like it · drag to lift
   the stack". Let go unmoved opens the sheet in like mode (title "More like
   this", the part first and lit, then its family sorted by sizes differing in
-  one way first, then the rest of its kind). A tap in it calls `more_swap`:
+  one way first, then the rest of its kind). Before every part's order is
+  made (`SimpleMore.ordered()` false, "Finding every part…") it lists the
+  part and the tray row's; when the order comes to a list shown 250 ms
+  (`SEEN_MS`) or more, those tiles stay where they are and the rest comes
+  after them (`_relist(true)`): laid out again, the family moved under a
+  finger on its way and a 1 x 1 tapped swapped in a 2 x 2 (devicewalk2,
+  2026-12-03). Its scroll keeps the bar's room whether the bar shows or not
+  (`SCROLL_MODE_RESERVE`): the tiles stretch to the width, and the list grown
+  past an iPad's sheet brought the bar and moved the top row 5 to 8 points.
+  A tap in it calls `more_swap`:
   `_swap_why` first (no room with the blockers flashed, off the plate, would
   stand on nothing by `BrickLattice.rise_onto`, a part it holds left in the
   air by `Builder.left_in_the_air`, flashed: every part joined to it by

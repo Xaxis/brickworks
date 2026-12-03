@@ -137,7 +137,8 @@ const WIDE_NAME := 320.0
 ## Redo leaves the top bar for More's Edit, where it is too.
 const NAME := 120.0
 const NAME_LEAST := 80.0
-const BACK := Color(0.11, 0.12, 0.14, 0.97)
+## Opaque, as every sheet's body: what is under a bar never reads through it.
+const BACK := Color(0.11, 0.12, 0.14, 1.0)
 const LIT := Color(0.36, 0.6, 1.0, 0.38)
 
 ## More's first rows, two to a line above the menus' names: the commands
@@ -1025,6 +1026,15 @@ func dock_toggled(_open: bool = false) -> void:
 			sheet.close(false)
 
 
+## The on-screen keyboard came, went or changed (TouchSizing.keyboard_moved):
+## each open sheet laid out again, the one holding the field typed in above
+## it (Sheet._room).
+func keyboard_moved() -> void:
+	for sheet: Sheet in _sheets:
+		if sheet.is_open():
+			sheet._place()
+
+
 ## The other sheets put away for one about to open: every one on a phone;
 ## on a tablet the one on its side, and the far side's too where the model
 ## would be left too little between them, kept to come back as this goes.
@@ -1771,7 +1781,10 @@ class Sheet extends PanelContainer:
 		visible = false
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		var face := StyleBoxFlat.new()
-		face.bg_color = Color(0.12, 0.13, 0.155, 0.985)
+		# Opaque: raised over the keyboard on an SE, its head over the
+		# Simple chips, "Show the assistant" read through behind Done at
+		# 0.985 (devicewalk2). No sheet's body lets what is under it read.
+		face.bg_color = Color(0.12, 0.13, 0.155, 1.0)
 		face.border_color = Color(1, 1, 1, 0.12)
 		if edge == "foot":
 			face.border_width_top = 1
@@ -1873,8 +1886,22 @@ class Sheet extends PanelContainer:
 		if give_back and back != null and not back.is_open():
 			back.open("side")
 
+	## The screen this sheet has: above the on-screen keyboard while the
+	## field typed in is in it. The keyboard was never asked for here, so on
+	## an iPhone SE the Parts sheet's search sat under it as it was typed in,
+	## and on every phone the parts it found did (devicewalk, 2026-12-01).
 	func _room() -> Vector2:
-		return get_viewport().get_visible_rect().size
+		var room: Vector2 = get_viewport().get_visible_rect().size
+		var under: float = _keyboard()
+		if under > 0.0:
+			room.y = maxf(room.y - under, room.y * 0.3)
+		return room
+
+	## The keyboard's height over this sheet, in the window's units: 0 while
+	## it is down or the field typed in is elsewhere.
+	func _keyboard() -> float:
+		var sizing := get_tree().get_first_node_in_group(TouchSizing.SELF) as TouchSizing
+		return sizing.keyboard_over(self) if sizing != null else 0.0
 
 	## Whether half the screen holds more than the sheet's head
 	## (PhoneShell.HALF_LEAST): not on a phone on its side.
@@ -1898,10 +1925,13 @@ class Sheet extends PanelContainer:
 		if state == "closed":
 			return
 		var room: Vector2 = _room()
+		# Typed in with the keyboard up: the whole room above the keyboard,
+		# its field at the top and what it finds under it, in sight.
+		var typed: bool = _keyboard() > 0.0
 		PhoneShell._pin(self, 0.0, 0.0, 0.0, 0.0, Rect2())
 		if state == "side":
 			var top: float = phone.p(PhoneShell.TOP)
-			var tall: float = room.y - top - phone.foot_height()
+			var tall: float = room.y - top - (0.0 if typed else phone.foot_height())
 			# A phone on its side: as wide as leaves the model its least
 			# beside it and the rail, and the rail kept clear on the right.
 			var rail: float = phone.rail_width()
@@ -1928,6 +1958,8 @@ class Sheet extends PanelContainer:
 		custom_minimum_size = Vector2(wide, 0.0)
 		var tall: float = clampf(maxf(_height, get_combined_minimum_size().y), 0.0,
 			_height_for("full"))
+		if typed:
+			tall = _height_for("full")
 		position = Vector2((room.x - wide) * 0.5, room.y - tall)
 		size = Vector2(wide, tall)
 		custom_minimum_size = Vector2(wide, tall)
