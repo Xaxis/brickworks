@@ -818,6 +818,41 @@ above. 41 in all on 2026-10-13, with `job`, `brickify`, `print_part` and `make_u
   closes every part. Red on cdc640d3e: 25 checks, before the cover check. Probes that keep their
   files between runs read the name a write took, never the name asked
   (render, lineart, animation).
+- **What a builder hears is true and said where it is read** (designfric,
+  2026-11-30, from showcase's builders' notes). Every check and every
+  design's submit says in how many pieces the model comes up
+  (`Assistant._pieces_count_said`): a hull resting on the sea baseplate is
+  "In 2 pieces", never "One piece", and Tested parks a resting piece only
+  when its own sub-model says it is one (`Tested._own_build`). A pane or
+  door given its frame's x, y, z and rot is seated where sets seat it
+  (`_nest_inserts`), and attachment_points says "What nests in it". An old
+  part number in search_parts is answered as the part placed for it, with
+  its colours by name (`_colours_made`); a clear colour made solid is said
+  with clear parts of its kind (`_clear_lost`). A design submitted again
+  keeps its steps and their names (`_steps_carried`); edit_steps finds a
+  step by "#N". check_design `{}` or by name checks the model standing.
+  The fresh-look gate lets say-only tools through; the surface pass keeps
+  its "no" zones for the same design; the detail pass measures an assembly
+  as the model's kind (`_kinds_of_assembly`). add_minifig says an empty
+  hand first, as a hand; a tile laid again as a plate under a part is said
+  in the check's answer; a part the check seats is told where to be written;
+  the symmetry line names a part in a section by where its box starts;
+  tools/brick.py prints a picture's whole path. Probe: `designfric_probe`
+  (cases 1-7; pre261 fails them) and `tests/test_brick_cli.py`.
+  designfric2 (dfrev's review): the frame's place and the insert's are read
+  in the section's own coordinates (`_own_at`), so a pane added later to a
+  window of an offset or turned section is seated, and an insert moved onto
+  its frame's place is seated as one added there; attachment_points's rot
+  for each insert is generated from what `_nest_inserts` seats
+  (`_nest_turns`: a shutter "its rot + 3 on the left or its rot + 1 on the
+  right", glass "either way round"), and nothing of 60594's five inserts
+  (`NEST_UNSAID`: following those words was refused 40 of 40, dfrev3 W1);
+  what follow_saved changes beyond the parts goes into the design's step
+  (`BrickWorld.note_undo`). A carried step is kept whatever the part rests
+  on now (dfrev F3, parked by designfric4 after dfrev3: author_steps.gd is
+  pre261's but for the `any_steps` a resubmit passes). Probe:
+  `designfric2_probe` (F1, F2, L1, L2, F3's undo and redo; F3's step-follow
+  printed "parked", not counted; e272f4e6b fails them).
 
 ## How to reach it
 
@@ -855,6 +890,8 @@ Runtime:
 ```sh
 godot --headless --path . --script src/dev/mcp_probe.gd   # the app's half, queue included
 godot --headless --path . --script src/dev/mcp_sync_probe.gd       # the list, the guide, the menus in step
+tools/probe.sh designfric_probe                                     # builders' frictions: pieces said, nested parts seated, old numbers' colours, steps kept, check as it stands, passes, smaller answers
+tools/probe.sh designfric2_probe                                    # every NESTS pair seated at the rots its words say, panes in sections seated, a carried step never before what it rests on, a copy's step undone
 godot --headless --path . --script src/dev/read_only_probe.gd      # a tool that looks changes nothing
 godot --headless --path . --script src/dev/claude_undo_probe.gd    # what a session changes is one undo step
 tools/probe.sh savereview3_attack_probe                             # whose a step is: the person's Delete, paint, Ctrl+Z, Ctrl+Y by real keys while a chat's call works stay theirs (D1-D4, E1, E2)

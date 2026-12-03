@@ -1829,7 +1829,14 @@ picture the assistant is shown.
   is marked `"moved"` by `Builder._put_carried`; sk2review F1), keeps its
   step unless all it rests on comes later; several followed from the bottom
   up by what holds what (`AuthorSteps._bottom_up`; F3); a part taken off
-  leaves its step, an emptied step gone. **Check:** `tools/probe.sh
+  leaves its step, an emptied step gone. **Check:** `PROBE_SIZE=1280x720
+  tools/probe.sh designfric3_probe` (in a window, for the step view: a
+  framed window, a Technic brick and its pin, a seated figure dragged out of
+  and in the step view keep their steps; a pane and a pin dragged into a
+  holder of a later step go no earlier; a bridging brick keeps a person's
+  step; Undo and Redo; "parked" lines, never counted, for a figure dragged
+  into a later seat (as pre261, dfrev3 L3), the carry-up and a design's
+  step-follow (dfrev F3, parked by designfric4)). `tools/probe.sh
   sk2review_probe` (headless; `SK2R_ONLY=drag,pair,stack,hand,looks`, the
   review's repros: each FAIL is a finding back; drag, pair and redo move
   the yard's bricks, `YARD`, and say how many were tried, since the

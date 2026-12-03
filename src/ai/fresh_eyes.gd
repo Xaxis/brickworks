@@ -46,6 +46,18 @@ const TOOL := "fresh_eyes"
 ## them it builds on as it would have, so a session is never stuck.
 const MOST_REFUSED := 2
 
+## The calls that go ahead while a look waits, as its answer and a save do:
+## each answers in words and draws no picture of the model, and none changes
+## it, so the look is still made from the pictures it handed over alone. A
+## look's wait refused check_design, so showcase's builders' "check until
+## clean" stopped at a gate nothing had said, and the boat's builder was
+## refused a picture, then a check, then had the late answer thrown away
+## (designfric, 2026-11-30).
+const SAYS_ONLY: Array[String] = ["check_design", "look_at_model", "search_parts",
+	"read_guide", "attachment_points", "weakest_joints", "parts_list", "measure",
+	"show_technique", "how_real_sets_build_this", "search_gear_ratio", "plan_scale",
+	"list_motions", "booklet_layout"]
+
 ## The answer's shape. What it reads as comes first, so the changes are made
 ## on what was seen.
 const SCHEMA: Dictionary = {
@@ -279,7 +291,7 @@ func check_waiting() -> bool:
 ## look: "" when it goes ahead. The answer and a save go ahead; anything
 ## else is refused, up to MOST_REFUSED times.
 func check_not_yet(tool: String) -> String:
-	if not check_waiting() or tool in [CHECK_TOOL, "save_model"]:
+	if not check_waiting() or tool in [CHECK_TOOL, "save_model"] or tool in SAYS_ONLY:
 		return ""
 	if int(check["refused"]) >= MOST_REFUSED:
 		check["unanswered"] = true
@@ -295,7 +307,7 @@ func check_not_yet(tool: String) -> String:
 ## The check, answered with CHECK_TOOL: kept ([member check]); the fixes
 ## for what does not read are to be made now.
 func check_answered(input: Dictionary) -> String:
-	if not check_waiting():
+	if not check_waiting() and not late(check, "features"):
 		return "Nothing to answer: a new design's first build asks for this, once."
 	var reads_as: String = str(input.get("reads_as", "")).strip_edges()
 	var features: Array[Dictionary] = []
@@ -439,6 +451,15 @@ const OWN_ASK := ("Answer before any other call: %s, with reads_as (what it read
 	+ "Where you are sure one is wrong for this subject, say why in a line and make the others.")
 
 
+## Whether [param look] (check, last or final) was let go unanswered after
+## MOST_REFUSED calls and still has no answer ([param answered_by], the key
+## its answer keeps): an answer that comes late is kept as one in time is,
+## and the final look it leads to still comes. "Nothing to answer" was said
+## to the boat's builder's late answer and it was thrown away (designfric).
+static func late(look: Dictionary, answered_by: String) -> bool:
+	return look.has("unanswered") and not look.has(answered_by)
+
+
 ## Whether the fresh look waits for its answer.
 func waiting() -> bool:
 	return last.has("refused") and not last.has("changes") and not last.has("unanswered")
@@ -449,7 +470,7 @@ func waiting() -> bool:
 ## what stands is never lost; anything else is refused, up to MOST_REFUSED
 ## times.
 func not_yet(tool: String) -> String:
-	if not waiting() or tool in [TOOL, "save_model"]:
+	if not waiting() or tool in [TOOL, "save_model"] or tool in SAYS_ONLY:
 		return ""
 	if int(last["refused"]) >= MOST_REFUSED:
 		last["unanswered"] = true
@@ -465,7 +486,7 @@ func not_yet(tool: String) -> String:
 ## The session's own look, answered with TOOL: kept as the eyes' answer is
 ## ([member last]), and the changes it named are to be made now.
 func answered(input: Dictionary) -> String:
-	if not waiting():
+	if not waiting() and not late(last, "changes"):
 		return "Nothing to answer: a new design's first save asks for this, once."
 	var changes: Array[String] = []
 	for change: Variant in (input.get("changes") as Array if input.get("changes") is Array else []):
@@ -707,7 +728,7 @@ func final_waiting() -> bool:
 ## not_yet is for the first: "" when it goes ahead. The answer and a save
 ## go ahead; anything else is refused, up to MOST_REFUSED times.
 func final_not_yet(tool: String) -> String:
-	if not final_waiting() or tool in [FINAL_TOOL, "save_model"]:
+	if not final_waiting() or tool in [FINAL_TOOL, "save_model"] or tool in SAYS_ONLY:
 		return ""
 	if int(final["refused"]) >= MOST_REFUSED:
 		final["unanswered"] = true
@@ -723,7 +744,7 @@ func final_not_yet(tool: String) -> String:
 ## The session's own final look, answered with FINAL_TOOL: kept ([member
 ## final]); done ends it, and the one change is to be made now.
 func final_answered(input: Dictionary) -> String:
-	if not final_waiting():
+	if not final_waiting() and not late(final, "done"):
 		return "Nothing to answer: the first save after the creative pass asks for this, once."
 	var read: Dictionary = _final_read(input)
 	if read.has("error"):
