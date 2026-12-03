@@ -29,6 +29,7 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
+import probe_watch
 from ldraw.parser import read_text
 from rebrickable import BIG_PIECE, piece_size
 
@@ -84,7 +85,10 @@ def kinds_for(brief: str) -> list[str]:
     with tempfile.TemporaryDirectory() as scratch:
         out = Path(scratch) / "kinds.json"
         env = dict(os.environ, XDG_DATA_HOME=str(Path(scratch) / "data"))
-        done = subprocess.run(["godot", "--headless", "--path", str(ROOT), "--script",
+        # One brief's kinds, in seconds: the watchdog (tools/probe_watch.py) says a hang in
+        # its words before the timeout under it would end it without any.
+        done = subprocess.run([*probe_watch.command("texture.py: brief_kinds.gd", 120, 240),
+                               "godot", "--headless", "--path", str(ROOT), "--script",
                                BRIEF_KINDS, "--", f"--out={out}", brief],
                               cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
         # Godot exits 0 when the script fails to load, so the file says.

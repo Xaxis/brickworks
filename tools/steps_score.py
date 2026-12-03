@@ -67,6 +67,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from ldraw.parser import read_text
+import probe_watch
 
 ROOT = Path(__file__).resolve().parent.parent
 SETS = ROOT / "vendor" / "omr" / "files"
@@ -96,6 +97,13 @@ RESAMPLES = 2000
 ## Seconds a shard may go without finishing a file before it is stopped.
 STALL = 2400
 RESTARTS = 20
+## The watchdog round each shard's Godot (tools/probe_watch.py), inside heavy.
+## A file's line comes when it is done, so a shard is quiet a whole file: the
+## slowest on record took 391.7 s (bench/results, 12-03). GRACE after a script
+## error is about twice that; SILENCE is STALL and ten minutes more, so the
+## stall, which records the file it stalled on, decides a long file, and the
+## watchdog ends what it cannot see: a shard quiet before its first file.
+GRACE, SILENCE = 900, STALL + 600
 
 
 # -- the sample ---------------------------------------------------------------
@@ -260,7 +268,8 @@ def run(which: str, out: Path, shards: int, parallel: int, project: Path = ROOT,
         if not todo:
             return
         log = open(out / f"shard-{shard}.log", "a")
-        command = [str(HEAVY), "godot", "--headless", "--path", str(project), "--script", PROBE,
+        command = [str(HEAVY), *probe_watch.command(f"steps_score.py: shard {shard}", GRACE, SILENCE),
+                   "godot", "--headless", "--path", str(project), "--script", PROBE,
                    "--", f"--out={out / f'shard-{shard}.jsonl'}"] + (extra or [])
         command += ["res://vendor/omr/files/" + f for f in todo]
         live[shard] = subprocess.Popen(command, cwd=project, env=env, stdout=log,
@@ -276,7 +285,8 @@ def run(which: str, out: Path, shards: int, parallel: int, project: Path = ROOT,
             path = out / f"shard-{shard}.jsonl"
             if process.poll() is None:
                 if _crashed_on(path) and time.time() - path.stat().st_mtime > STALL:
-                    process.kill()
+                    # SIGTERM: heavy stops its job on it; a SIGKILL to heavy left Godot running.
+                    process.terminate()
                     process.wait()
                 else:
                     continue
@@ -286,6 +296,10 @@ def run(which: str, out: Path, shards: int, parallel: int, project: Path = ROOT,
                 with path.open("a") as f:
                     f.write(json.dumps({"file": crashed, "error": "crashed"}) + "\n")
                 restarts[shard] += 1
+            elif watched := probe_watch.verdict_in(out / f"shard-{shard}.log"):
+                # Ended before or between files: every run of it ends so again.
+                print(f"  shard {shard}: {watched}; given up", flush=True)
+                continue
             if left(shard) and restarts[shard] < RESTARTS:
                 waiting.append(shard)
         done = sum(len(mine[k]) - len(left(k)) for k in range(shards))

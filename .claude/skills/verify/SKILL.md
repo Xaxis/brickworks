@@ -131,7 +131,17 @@ inside heavy, by `tools/probe_watch.py`: a script error followed by 120 s of
 quiet (a coroutine's error ends its function, not Godot) is ended and failed
 at exit 1, and a run silent for an hour NEVER RAN to its end, exit 124, each
 said once as the watchdog's (`PROBE_GRACE`, `PROBE_SILENCE` in seconds; its
-proof: `tests/test_probe_watch.py`). The merge and release
+proof: `tests/test_probe_watch.py`). Every Python tool that runs Godot and
+waits on it puts the same watchdog just before `godot`, inside heavy, gpu,
+xvfb-run and its timeout, by `probe_watch.command(label, grace, silence)`,
+with bounds fitted to that tool's longest quiet on record (connection_audit,
+known_fits, steps_score, kinefuncs, steer_sweep, library covers, texture,
+release, bench's realset audit, views and candidate probe, cadtask,
+booklet_follow, pick_pairs, design.py); a shard tool reads
+`probe_watch.verdict_in(log)` and gives that shard up. Not wrapped: an app
+a session or check drives over --mcp (its quiet is the session's, bounded
+by the session's own timeouts) and keychain_check (Mac and Windows). Which
+bound and why: bench/results/probewatch2-2026-12-03/FINDINGS.txt. The merge and release
 gates read these the same way, and a browser check's battery line that
 exited 0 having said nothing (`said=0`) has not passed (failopen, forev,
 2026-11-30; forev2, failopen3, 12-01: tools/release/README.md).

@@ -32,6 +32,9 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import probe_watch  # noqa: E402
+
 OUT = ROOT / "build" / "connection_audit"
 HEAVY = Path.home() / ".claude" / "claude-core" / "bin" / "heavy"
 PROBE = "src/dev/connection_audit.gd"
@@ -42,6 +45,14 @@ RESTARTS = 40
 ## Seconds a running shard may go without finishing a file before it is
 ## stopped: the slowest file measured took six minutes.
 STALL = 1800
+## The watchdog round each shard's Godot (tools/probe_watch.py), inside heavy.
+## A shard prints a file's line when the file is done, so it is quiet for a
+## whole file: GRACE after a script error is twice and a half the slowest file
+## measured (six minutes, above), and SILENCE is STALL and
+## ten minutes more, so that the stall above, which marks the file it stalled
+## on, decides a long file; the watchdog ends what the stall cannot see, a
+## shard that never began a file or erred and fell quiet between two.
+GRACE, SILENCE = 900, STALL + 600
 
 
 # -- run ----------------------------------------------------------------------
@@ -74,7 +85,8 @@ def _crashed_on(path: Path) -> str | None:
 
 def _shard_command(shard: int, shards: int, out: Path, files: list[str],
                    project: Path = ROOT, probe: str = PROBE, extra: tuple = ()) -> list[str]:
-    command = [str(HEAVY), "godot", "--headless", "--path", str(project), "--script", probe,
+    command = [str(HEAVY), *probe_watch.command(f"{Path(probe).name} shard {shard}", GRACE, SILENCE),
+               "godot", "--headless", "--path", str(project), "--script", probe,
                "--", f"--shard={shard}/{shards}", f"--out={out}", *extra]
     return command + files
 
@@ -135,10 +147,15 @@ def run(shards: int, out: Path, files: list[str], parallel: int = 2,
                       f"({(time.time() - started) / 60:.0f} min)")
                 continue
             restarts[shard] += 1
+            watched = probe_watch.verdict_in(out / f"shard-{shard}.log")
             if died_on is not None:
                 with path.open("a") as rows:
                     rows.write(json.dumps({"file": died_on, "crashed": True}) + "\n")
                 print(f"shard {shard}: died on {died_on} (exit {process.returncode}); again")
+            elif watched:
+                # Ended before or between files: every run of it ends so again.
+                print(f"shard {shard}: {watched}; given up")
+                continue
             if restarts[shard] > RESTARTS:
                 print(f"shard {shard}: given up after {RESTARTS} restarts")
                 continue

@@ -40,11 +40,44 @@ def _alive(pid: int) -> bool:
 
 
 def test_a_run_that_ends_on_its_own_is_passed_through_byte_for_byte():
-    """Output and errors in the order written, no line added, the exit its own."""
+    """Output and errors each where the caller keeps them, no line added, the exit its own: a
+    Python tool that reads Godot's output for its answer (capture_output) reads no error in it."""
     out, _ = _watch("printf 'a\\n'; printf 'b\\n' >&2; printf 'c'; exit 3")
     assert out.returncode == 3
-    assert out.stdout == b"a\nb\nc"
-    assert out.stderr == b""
+    assert out.stdout == b"a\nc"
+    assert out.stderr == b"b\n"
+
+
+def test_output_and_errors_joined_by_the_caller_keep_their_order():
+    """probe.sh's 2>&1 and a tool's stderr=STDOUT: one log, in the order written."""
+    script = "for i in 1 2 3 4 5; do printf \"o$i\\n\"; sleep 0.05; printf \"e$i\\n\" >&2; sleep 0.05; done; exit 4"
+    done = subprocess.run([sys.executable, "-I", str(WATCH), "--", "bash", "-c", script],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30, stdin=subprocess.DEVNULL)
+    assert done.returncode == 4
+    assert done.stdout == b"".join(b"o%d\ne%d\n" % (i, i) for i in range(1, 6))
+
+
+def test_a_script_error_on_the_error_stream_alone_is_heard():
+    """Godot prints SCRIPT ERROR on stderr: with the streams apart it still starts the grace."""
+    out, took = _watch("echo 'running'; echo 'SCRIPT ERROR: x' >&2; sleep 300", "--grace", "2", "--silence", "60")
+    assert out.returncode == 1, out
+    assert out.stderr == b"SCRIPT ERROR: x\n"
+    assert out.stdout.decode().splitlines()[-1].endswith(ENDED + ": failed")
+    assert 2 <= took < 2 + 10 + 5
+
+
+def test_a_python_tool_puts_the_watchdog_just_before_godot():
+    """command() is what the tools put before `godot`: this watchdog, its label and bounds."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import probe_watch
+    words = probe_watch.command("steps_score.py: shard 2", grace=900, silence=3000)
+    assert words == [sys.executable, "-I", str(WATCH), "--label", "steps_score.py: shard 2",
+                     "--grace", "900", "--silence", "3000", "--"]
+    done = subprocess.run(words + ["bash", "-c", "echo hi"], capture_output=True, timeout=30)
+    assert done.stdout == b"hi\n" and done.returncode == 0
+    said = "x\nsteps_score.py: shard 2 NEVER RAN to its end: it printed nothing for 50 min, " + ENDED + "\n"
+    assert probe_watch.verdict(said) == said.splitlines()[1]
+    assert probe_watch.verdict("x\ny\n") == ""
 
 
 def test_a_script_error_then_nothing_is_ended_at_the_grace_and_fails_once():

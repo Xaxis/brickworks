@@ -89,6 +89,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
+import probe_watch  # noqa: E402
 import running  # noqa: E402
 from bench import calibrate, judge, pairwise, scores, suite  # noqa: E402
 
@@ -390,6 +391,10 @@ def design(subject: suite.Subject, run_dir: Path, timeout: int, canned: Path | N
         # slot for its whole session, so two ran at once and other jobs'
         # draws queued behind them. The timeout is the app's own: a drawer's
         # wait in the lease's queue is inside a call the session waits on.
+        # No watchdog (tools/probe_watch.py) round it: the app prints when it
+        # draws, and 980 sessions of 11-23..12-03 went up to 2,292 s without a
+        # picture, script errors in tool calls among them, so any bound on its
+        # quiet that ends no healthy session is the timeout itself.
         command = ["timeout", "--kill-after=30", str(timeout), "godot", "--headless",
                    "--path", str(app), *tail, "--draw-by=" + json.dumps(DRAWER), *extra]
     else:
@@ -455,7 +460,10 @@ def render(model: Path, prefix: Path, log: Path, software: bool = False,
         return wanted
     prefix.parent.mkdir(parents=True, exist_ok=True)
     command = [HEAVY if software else GPU, "xvfb-run", "-a", f"--server-args={SCREEN}",
-               "timeout", "--kill-after=30", "900", "godot", "--path", str(ROOT), "--resolution", "1600x900",
+               "timeout", "--kill-after=30", "900",
+               # One model's views, drawn in seconds: probe.sh's grace, and 10 min of nothing.
+               *probe_watch.command("bench_views.gd", 120, 600),
+               "godot", "--path", str(ROOT), "--resolution", "1600x900",
                "--log-file", str(log.with_name(log.stem + "_godot.log")),
                "--script", "src/dev/bench_views.gd", "--",
                f"--model={model}", f"--views_out={prefix}",
@@ -472,7 +480,10 @@ def probe(run_dir: Path) -> dict:
     done = run_dir / "probe.json"
     if done.exists():
         return json.loads(done.read_text())
-    command = [HEAVY, "timeout", "--kill-after=30", "1800", "godot", "--headless",
+    # One design's checks: the watchdog (tools/probe_watch.py) 5 min after a script error with
+    # nothing since, or 20 min of nothing, inside heavy and the run's own 30 min.
+    command = [HEAVY, "timeout", "--kill-after=30", "1800",
+               *probe_watch.command("candidate_probe.gd", 300, 1200), "godot", "--headless",
                "--path", str(ROOT), "--log-file", str(run_dir / "probe_godot.log"),
                "--script", "src/dev/candidate_probe.gd", "--", str(run_dir / "design.ldr")]
     text = subprocess.run(command, cwd=ROOT, env=_billing_free_env(), capture_output=True,

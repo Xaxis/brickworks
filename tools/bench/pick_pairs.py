@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
 from bench import run as bench  # noqa: E402
+import probe_watch  # noqa: E402
 
 RESULTS = bench.RESULTS
 
@@ -53,7 +54,10 @@ def ask(first: dict, second: dict, number: str, out: Path) -> dict:
         return json.loads(path.read_text())
     env = {k: v for k, v in os.environ.items()
            if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
-    command = ["timeout", "--kill-after=10", "300", "godot", "--headless", "--path", str(ROOT),
+    # One pair's pick in seconds: the watchdog (tools/probe_watch.py) says a hang in its words
+    # inside the 300 s that would end it without any.
+    command = ["timeout", "--kill-after=10", "300", *probe_watch.command("pick_pairs.py: pick_pair.gd", 120, 240),
+               "godot", "--headless", "--path", str(ROOT),
                "--script", "src/dev/pick_pair.gd", "--", f"--brief={first['brief']}",
                f"--a={first['views']}", f"--b={second['views']}"]
     with tempfile.TemporaryDirectory(prefix="pick-data.") as data:     # its own user://
