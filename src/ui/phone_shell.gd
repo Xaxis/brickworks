@@ -274,9 +274,14 @@ func _rebuild() -> void:
 	if absf(k - _k) < 0.01 * _k and _sideways() == side:
 		# The same points to the unit, as after Settings, Interface size,
 		# which scales the window and its units alike: only the bars' share
-		# of the width has changed.
+		# of the window has changed, across and, for the rail, down. A rail
+		# grown to two columns is told, so the model keeps clear of it.
+		var rail_was: float = _rail
+		_lay_rail()
 		_share_top()
 		_share_row()
+		if _rail != rail_was:
+			laid_out.emit()
 		return
 	# The parts in sight, in sight again once the bin is in its new sheet.
 	var in_sight: int = bin.first_in_sight()
@@ -438,14 +443,7 @@ func _build() -> void:
 		face.border_width_left = 1
 		face.content_margin_left = p(4)
 		face.content_margin_right = p(4)
-		var down: float = get_viewport().get_visible_rect().size.y - p(TOP) - face.get_minimum_size().y
-		var columns: int = 1 if down / TOOLS.size() >= p(RAIL_TALL) else 2
-		var rows: int = ceili(TOOLS.size() / float(columns))
-		var tall: float = minf(p(RAIL_TALL), floorf(down / rows))
-		_rail = p(RAIL_TOOL) * columns + face.get_minimum_size().x
-		_pin(_row, 1.0, 0.0, 1.0, 1.0, Rect2(-_rail, p(TOP), 0, 0))
 		var grid := GridContainer.new()
-		grid.columns = columns
 		grid.add_theme_constant_override("h_separation", 0)
 		grid.add_theme_constant_override("v_separation", 0)
 		grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -453,8 +451,8 @@ func _build() -> void:
 		for tool: Array in TOOLS:
 			var button: Button = _tool(str(tool[0]), str(tool[1]), str(tool[2]))
 			button.size_flags_horizontal = Control.SIZE_FILL
-			button.custom_minimum_size = Vector2(p(RAIL_TOOL), tall)
 			grid.add_child(button)
+		_lay_rail()
 	else:
 		_pin(_row, 0.0, 1.0, 1.0, 1.0, Rect2(0, -p(ROW), 0, 0))
 		var line := HBoxContainer.new()
@@ -563,6 +561,32 @@ func _build() -> void:
 	_lay_pill()
 	_share_top.call_deferred()
 	laid_out.emit()
+
+
+## The rail's columns and each button's height, for the window's height
+## now: one column where each has its picture over its word, two where seven
+## of them are taller than the rail. Laid out again whenever the window
+## changes with the points to the unit kept ([method _rebuild]): Settings,
+## Interface size takes the window's height in units down by its scale, and
+## the rail kept the rows it had at 100%, so at 150% on an 844 x 390 phone
+## More stood under the window's foot, and with it Settings, the way back
+## (app_a11y, from 1332fb2c0).
+func _lay_rail() -> void:
+	if not side or _row == null or _row.get_child_count() == 0:
+		return
+	var grid: GridContainer = _row.get_child(0) as GridContainer
+	if grid == null:
+		return
+	var face: StyleBox = _row.get_theme_stylebox("panel")
+	var down: float = get_viewport().get_visible_rect().size.y - p(TOP) - face.get_minimum_size().y
+	var columns: int = 1 if down / TOOLS.size() >= p(RAIL_TALL) else 2
+	var rows: int = ceili(TOOLS.size() / float(columns))
+	var tall: float = minf(p(RAIL_TALL), floorf(down / rows))
+	_rail = p(RAIL_TOOL) * columns + face.get_minimum_size().x
+	_pin(_row, 1.0, 0.0, 1.0, 1.0, Rect2(-_rail, p(TOP), 0, 0))
+	grid.columns = columns
+	for button: Node in grid.get_children():
+		(button as Control).custom_minimum_size = Vector2(p(RAIL_TOOL), tall)
 
 
 ## Simple's controls over the model or the studio's (Main.use_controls): in
