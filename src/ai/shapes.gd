@@ -4622,7 +4622,9 @@ class Plan extends RefCounted:
 	##
 	## Every way is first looked at where it is ([method _reaches_both]), and
 	## the whole lay's pieces counted only for one whose parts reach both the
-	## piece and the rest: at most [constant REACH_PIECE] counts a piece and
+	## piece and the rest and that does not split the rest by its own bridges
+	## or leave the part across apart ([method _splits], round forty-seven):
+	## at most [constant REACH_PIECE] counts a piece and
 	## [constant REACH_TRIES] a lay, of at most [constant REACH_LAID_PIECE] and
 	## [constant REACH_LAID] ways laid. How many pieces were tied.
 	func tie_reaches() -> int:
@@ -5057,8 +5059,10 @@ class Plan extends RefCounted:
 	## not the whole lay. A part of the rest that bridges two of its parts,
 	## laid again with a part across that holds only one side, leaves the
 	## other side apart: the piece is joined and the rest split, as many
-	## pieces as before. The Objaverse scene at 48 studs counted 32 such ways
-	## of its 96 (round forty-four) and had none left for 24 pieces.
+	## pieces as before. And a part across that touches the rest only through
+	## a leftover beside it, not its own studs, stands apart with the piece.
+	## The Objaverse scene at 48 studs counted 32 such ways of its 96 (15 and
+	## 17) and ran out of counts with 108 pieces apart (round forty-seven).
 	##
 	## Exact where it answers: false (count it) for a mirrored plan, whose
 	## mirror is laid too, for a way taking two parts of the rest out, and for
