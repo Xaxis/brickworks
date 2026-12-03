@@ -21,6 +21,7 @@
 import { $, TESTS, adminJson, ago, ask, cell, emptyRow, make, post, rowAct as act, say, segmented, when } from "/admin-kit.js";
 import { again, onReport } from "/admin-gallery.js";
 import { rulesSaid } from "/card.js";
+import { byTime } from "/time-order.js";
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const dayOf = (iso) => DAY.format(new Date(`${String(iso).slice(0, 10)}T00:00:00Z`));
@@ -54,7 +55,7 @@ function rulesShort(rules) {
 function drawNow(list) {
   const mine = (list || []).filter((one) => Boolean(one.test) === TESTS);
   const open = mine.find((one) => one.state === "open");
-  const next = mine.filter((one) => one.state === "upcoming").sort((a, b) => String(a.starts_on).localeCompare(String(b.starts_on)))[0];
+  const next = mine.filter((one) => one.state === "upcoming").sort(byTime("starts_on"))[0];
   const one = open || next;
   const h = $("challenge-now-h");
   if (list === null || list === undefined) {

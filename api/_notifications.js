@@ -81,6 +81,7 @@ import { Unacceptable, inLanguage, siteWords, testsAsked } from "./_directory.js
 import { counted, levelName, number, pictureOf, say } from "./_card.js";
 import { blockCounts, blockedHandles, blockedModels, rowsWithout } from "./_blocks.js";
 import { pinnedAmong } from "./_comments.js";
+import { compareTimes } from "./_time_order.js";
 
 /// The kinds a pin is told by: a comment on your model, and a mention.
 export const PINNABLE = new Set(["comment", "mention"]);
@@ -404,7 +405,7 @@ export async function listBefore(viewer, mark) {
     const key = `${like.model} ${like.at.slice(0, 10)}`;
     const day = days.get(key) || { kind: "likes", at: like.at, on: like.model, model: like.model, likes: 0, day: like.at.slice(0, 10) };
     day.likes += 1;
-    if (like.at > day.at) day.at = like.at;
+    if (compareTimes(like.at, day.at) > 0) day.at = like.at;
     days.set(key, day);
   }
   const all = [...rows, ...days.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));

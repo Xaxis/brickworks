@@ -12,6 +12,7 @@
 // Names, notes and comments strangers wrote: text, never markup.
 import { $, address, ask, cell, make, post, rowAct as act, say, segmented, sift, timeCell } from "/admin-kit.js";
 import { again, keepInView, modelCell, onReport, tokenDrawnWith } from "/admin-gallery.js";
+import { byTime } from "/time-order.js";
 
 const to = (href, text) => { const a = make("a", "", text); a.href = href; return a; };
 const modelOf = (report) => to(`/m/${encodeURIComponent(report.model)}`, report.name ?? report.model);
@@ -156,7 +157,7 @@ function drawQueue(list) {
   const reports = $("reports");
   reports.replaceChildren();
   // The oldest first: the queue is worked from its oldest (api/admin.js asks so).
-  const sorted = [...(list || [])].sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const sorted = [...(list || [])].sort(byTime("at"));
   for (const report of sorted) {
     const kind = kindOf(report);
     const row = make("tr");

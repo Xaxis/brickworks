@@ -88,6 +88,8 @@ import { cardOf } from "../../api/_photo.js";
 import { basesAsked, basesSaid } from "../../api/_bases.js";
 // Who a comment names (@handle), read as the API reads it.
 import { madeOf as madeSaid, mentionsIn } from "../../web/card.js";
+// Times put in order as the API puts them: as times, never as text.
+import { byTime, compareTimes } from "../../web/time-order.js";
 
 // The site's origin; STAND_IN_ORIGIN=https://design.test for a flow whose
 // page needs a secure one (WebCodecs, which a kit's turn is recorded with:
@@ -636,10 +638,10 @@ const likedBy = (account, id) => LIKES.some(([who, what]) => who === account && 
 /// The models [account] liked that the gallery shows, newest like first.
 const likedOf = (account, tests = false) => LIKES.map(([who, id], at) => ({ who, m: modelOf(id), at: LIKED_AT(at) }))
   .filter(({ who, m }) => who === account && m && m.published && m.listed && !m.barred && (tests || !m.test))
-  .sort(byTime("at")).map(({ m }) => m);
+  .sort(newestFirst("at")).map(({ m }) => m);
 const keptBy = (account, id) => FAVOURITES.some(([who, what]) => who === account && what === id);
 const listOf = (id) => LISTS.find((one) => one.id === id) || null;
-const byTime = (key) => (a, b) => String(b[key]).localeCompare(String(a[key]));
+const newestFirst = (key) => byTime(key, { newest: true });
 
 /// directory_card: a model as every list gives it.
 function card(m) {
@@ -675,7 +677,7 @@ function modelPage(id) {
   for (let up = modelOf(m.remixed_from); up && up.published && from.length < 8; up = modelOf(up.remixed_from)) {
     from.push(up.listed && !up.barred ? { id: up.id, name: up.name, author: up.author } : { id: null, by_link: true });
   }
-  const remixes = remixesOf(id).filter((one) => one.listed && !one.barred).sort(byTime("listed_at"));
+  const remixes = remixesOf(id).filter((one) => one.listed && !one.barred).sort(newestFirst("listed_at"));
   return { ...card(m), description: m.description, listed: m.listed, from, remixes_listed: remixes.map(card) };
 }
 
@@ -712,10 +714,10 @@ function remixTree(id) {
   }
   const shown = (c) => c.published && c.listed && !c.barred && (!c.test || m.test) && c.id !== m.id;
   const down = [];
-  let level = remixesOf(id).filter(shown).sort(byTime("listed_at")).slice(0, 24).map((c) => ({ c, parent: id }));
+  let level = remixesOf(id).filter(shown).sort(newestFirst("listed_at")).slice(0, 24).map((c) => ({ c, parent: id }));
   for (let depth = 1; depth <= 3 && level.length; depth += 1) {
     for (const { c, parent } of level) down.push({ ...card(c), parent, depth, changes: remixCounts(c.id) });
-    level = level.flatMap(({ c }) => remixesOf(c.id).filter(shown).sort(byTime("listed_at")).slice(0, 12).map((k) => ({ c: k, parent: c.id })));
+    level = level.flatMap(({ c }) => remixesOf(c.id).filter(shown).sort(newestFirst("listed_at")).slice(0, 12).map((k) => ({ c: k, parent: c.id })));
   }
   return { changes: remixCounts(id), up, down };
 }
@@ -776,10 +778,10 @@ function listModels(query = {}) {
     return rows.slice(skip, skip + (Number(query.size) || 25)).map((one) => ({ ...card(one), ...(query.pool ? { owned: owned(one) } : {}) }));
   }
   const counted = { views: 0, likes: 1, builds: 2 };
-  if (sort === "newest") rows.sort(byTime("listed_at"));
+  if (sort === "newest") rows.sort(newestFirst("listed_at"));
   else if (sort in counted) rows.sort((a, b) => statsOf(b.id)[counted[sort]] - statsOf(a.id)[counted[sort]]);
   else if (sort === "remixes") rows.sort((a, b) => remixesOf(b.id).length - remixesOf(a.id).length);
-  else if (sort === "top") rows.sort((a, b) => scoreOf(b) - scoreOf(a) || String(b.listed_at).localeCompare(String(a.listed_at)));
+  else if (sort === "top") rows.sort((a, b) => scoreOf(b) - scoreOf(a) || compareTimes(b.listed_at, a.listed_at));
   else if (sort === "owned") rows.sort((a, b) => owned(b).have / b.parts - owned(a).have / a.parts);
   const skip = Number(query.skip) || 0;
   const size = Number(query.size) || 25;
@@ -806,12 +808,12 @@ function profilePage(handle, tests = false) {
   const theirs = listModels({ owner: person.account, size: 1000, tests });
   return { handle: person.handle, name: person.name, bio: person.bio, since: person.created_at,
     models: theirs.length, likes: theirs.reduce((sum, one) => sum + one.likes, 0),
-    collections: LISTS.filter((list) => list.owner === person.account && list.public).sort(byTime("updated_at"))
+    collections: LISTS.filter((list) => list.owner === person.account && list.public).sort(newestFirst("updated_at"))
       .map((list) => ({ id: list.id, name: list.name, description: list.description, count: collectionCount(list.id, false) })) };
 }
 
 /// The photos that may be shown, newest first.
-const photosWhere = (test) => PHOTOS.filter((one) => !one.removed_at && !one.hidden_at && !LIVE && test(one)).sort(byTime("at"));
+const photosWhere = (test) => PHOTOS.filter((one) => !one.removed_at && !one.hidden_at && !LIVE && test(one)).sort(newestFirst("at"));
 
 /// achievement_levels: [account]'s number and level on each track, as
 /// designer_page counts them; challenges entered are this month's and
@@ -880,7 +882,7 @@ function collectionDirectory({ sort = "recent", page = 1, size = 24 } = {}) {
   const shown = LISTS.filter((list) => list.public && collectionCount(list.id, false) > 0)
     .map((list) => ({ id: list.id, name: list.name, description: list.description, count: collectionCount(list.id, false),
       followers: LIST_FOLLOWS.filter((one) => one.collection === list.id).length, added: list.updated_at, by: named(list.owner) }))
-    .sort((a, b) => (sort === "followed" ? b.followers - a.followers : 0) || String(b.added).localeCompare(String(a.added)));
+    .sort((a, b) => (sort === "followed" ? b.followers - a.followers : 0) || compareTimes(b.added, a.added));
   const size_ = Math.min(Math.max(Number(size) || 24, 1), 48);
   const page_ = Math.max(Number(page) || 1, 1);
   return { sort: sort === "followed" ? "followed" : "recent", page: page_, size: size_, total: shown.length,
@@ -891,7 +893,7 @@ function collectionDirectory({ sort = "recent", page = 1, size = 24 } = {}) {
 /// one it was put in last first (the newest-updated list, here).
 function modelLists(id, most = 12) {
   const m = shownModel(id);
-  const lists = m && m.listed ? LISTS.filter((list) => list.public && list.models.includes(id)).sort(byTime("updated_at")) : [];
+  const lists = m && m.listed ? LISTS.filter((list) => list.public && list.models.includes(id)).sort(newestFirst("updated_at")) : [];
   return { count: lists.length, lists: lists.slice(0, most).map((list) => ({ id: list.id, name: list.name,
     count: collectionCount(list.id, false), by: named(list.owner) })) };
 }
@@ -901,7 +903,7 @@ function followList(handle) {
   const person = personNamed(handle);
   if (!person) return null;
   const shows = SHOWS_FOLLOWS.has(person.account);
-  return { shows, people: shows ? FOLLOWS.filter((one) => one.follower === person.account).sort(byTime("at"))
+  return { shows, people: shows ? FOLLOWS.filter((one) => one.follower === person.account).sort(newestFirst("at"))
     .map((one) => named(one.followed)).filter(Boolean) : [] };
 }
 
@@ -1066,6 +1068,15 @@ function notHere(what) {
   return reply(404, { code: "PGRST205", message: `Could not find ${what}` });
 }
 
+/// Two column values as Postgres ranks them: numbers as numbers, a
+/// timestamptz or a date as the moment it is, and other text as text.
+const STAMP = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?(Z|[+-]\d{2}(:?\d{2})?)?$/;
+function ranked(x, y) {
+  if (typeof x === "number" && typeof y === "number") return x - y;
+  if (STAMP.test(String(x ?? "")) && STAMP.test(String(y ?? ""))) return compareTimes(x, y);
+  return String(x ?? "").localeCompare(String(y ?? ""));
+}
+
 /// One PostgREST filter (eq., in., is., gte., not.is. ...) on one value.
 function passes(value, filter) {
   if (filter.startsWith("not.")) return !passes(value, filter.slice(4));
@@ -1074,7 +1085,7 @@ function passes(value, filter) {
   const arg = filter.slice(at + 1);
   const text = value === null || value === undefined ? null : String(value);
   const compare = () => (Number.isFinite(Number(value)) && Number.isFinite(Number(arg))
-    ? Number(value) - Number(arg) : String(text).localeCompare(arg));
+    ? Number(value) - Number(arg) : ranked(text, arg));
   if (op === "eq") return text === arg;
   if (op === "neq") return text !== arg;
   if (op === "in") return arg.replace(/^\(|\)$/g, "").split(",").map((one) => one.replace(/^"|"$/g, "")).includes(text);
@@ -1097,8 +1108,7 @@ function chosen(rows, params) {
     const keys = order.split(",").map((one) => one.split("."));
     out = [...out].sort((a, b) => {
       for (const [key, way] of keys) {
-        const diff = typeof a[key] === "number" && typeof b[key] === "number" ? a[key] - b[key]
-          : String(a[key] ?? "").localeCompare(String(b[key] ?? ""));
+        const diff = ranked(a[key], b[key]);
         if (diff) return way === "desc" ? -diff : diff;
       }
       return 0;
@@ -1548,7 +1558,7 @@ function comments(params, who, state) {
   if (!versions.some((one) => one.n === shown)) return answer(404, { error: "That model has no such version." });
   const owner = who === m.owner;
   const list = COMMENTS.filter((one) => one.model === id && !one.removed_at
-    && (!one.hidden_at || (who && (one.author === who || owner)))).sort((a, b) => String(a.at).localeCompare(String(b.at)) || a.id - b.id)
+    && (!one.hidden_at || (who && (one.author === who || owner)))).sort(byTime("at", { tie: "id" }))
     .map((one) => commentSaid(one, shown, versions, who));
   const trouble = !who ? "sign_in" : state.askAge ? "ask_first" : null;
   return answer(200, { model: id, ready: true, version: shown, newest: versions[0].n, open: true, replies: true, count: list.length,
@@ -1732,7 +1742,7 @@ function people(method, params, body, who, state) {
     if (op === "me") {
       const me = personOf(ME);
       return answer(200, { profile: { handle: me.handle, name: me.name, bio: me.bio, created_at: me.created_at },
-        collections: LISTS.filter((list) => list.owner === ME).sort(byTime("updated_at")).map(({ models, owner, ...list }) =>
+        collections: LISTS.filter((list) => list.owner === ME).sort(newestFirst("updated_at")).map(({ models, owner, ...list }) =>
           ({ ...list, count: collectionCount(list.id, true) })),
         mail: { ...MAIL, ready: true, kinds: true }, follows: { ready: true, shows_follows: SHOWS_FOLLOWS.has(ME) },
         // What their profile shows (supabase/profile_shows.sql): nothing chosen
@@ -1758,7 +1768,7 @@ function people(method, params, body, who, state) {
     if (op === "marks") {
       if (!ID.test(id)) return answer(400, { error: "name a link: ?id=<ten characters>" });
       return answer(200, { liked: likes(state, id), favourite: keptBy(ME, id),
-        collections: LISTS.filter((list) => list.owner === ME).sort(byTime("updated_at"))
+        collections: LISTS.filter((list) => list.owner === ME).sort(newestFirst("updated_at"))
           .map((list) => ({ id: list.id, name: list.name, public: list.public, has: list.models.includes(id) })) });
     }
     if (op === "favourites") return answer(200, cardPage({ favourites: ME, private: true, sort: "added" }, page));
@@ -1766,7 +1776,7 @@ function people(method, params, body, who, state) {
     // listItems answer: Sam's lists of models, no sets owned or wanted, and
     // what they saved.
     if (op === "lists" || op === "keeps") {
-      const mine = LISTS.filter((list) => list.owner === ME).sort(byTime("updated_at")).map(({ models, owner, ...list }) =>
+      const mine = LISTS.filter((list) => list.owner === ME).sort(newestFirst("updated_at")).map(({ models, owner, ...list }) =>
         ({ ...list, description: list.description || null, visibility: list.public ? "public" : "private", link: null, kind: null,
           sort: "added", cover: null, down: false, sets: 0, models: models.length, count: models.length }));
       if (op === "lists") {
@@ -1814,7 +1824,7 @@ function people(method, params, body, who, state) {
     if (op === "following" && !params.get("handle")) {
       // Your own, for you alone (your account page), whatever you show.
       if (!who) return answer(401, { error: FOLLOW_WORDS.sign_in });
-      return answer(200, { mine: true, ready: true, following: FOLLOWS.filter((one) => one.follower === who).sort(byTime("at"))
+      return answer(200, { mine: true, ready: true, following: FOLLOWS.filter((one) => one.follower === who).sort(newestFirst("at"))
         .map((one) => named(one.followed)).filter(Boolean) });
     }
     if (op === "following") {
@@ -2002,7 +2012,7 @@ function freshPeople(method, op, params, body, fresh) {
     // follow_page: what the people it follows listed, newest first.
     const rows = params.get("before") ? [] : theirs()
       .flatMap((one) => listModels({ owner: one.account, size: 100, tests: true }).map((m) => ({ m, by: one.account })))
-      .sort((a, b) => String(b.m.listed_at).localeCompare(String(a.m.listed_at)))
+      .sort(byTime((one) => one.m.listed_at, { newest: true }))
       .map(({ m, by }) => ({ ...feedRow({ kind: "model", at: m.listed_at, by, model: m.id, name: m.name }), new: true,
         card: apiCard(m) }));
     return answer(200, { ready: true, rows, more: false, seen_at: null,
@@ -2347,7 +2357,7 @@ function adminPeople() {
       connector_seen: ADMIN.connectors_of[one.account]?.[1] || null, barred: out ? { at: out.at, reason: out.reason } : null,
       beta: one.account === ROBIN ? { state: "tester", joined_at: BETA_AT, via: "welcome", application: null } : null,
       plan: one.account === ME ? { name: "Owner", said: "every feature, unlimited" } : { name: "Free", said: "plans are off" } };
-  }).sort(byTime("last_sign_in")) };
+  }).sort(newestFirst("last_sign_in")) };
 }
 
 /// One account whole (api/_console.js person).
@@ -2476,8 +2486,8 @@ function admin(method, params, who, state) {
     email: { sender: "Brickworks <noreply@brickworks.diy>", borrowing: null },
     people: everyone.map((one) => ({ id: one.account, email: one.email, joined: one.created_at, last_sign_in: one.last_sign_in,
       connectors: ADMIN.connectors_of[one.account]?.[0] || 0, connector_seen: ADMIN.connectors_of[one.account]?.[1] || null }))
-      .sort(byTime("last_sign_in")),
-    gallery: MODELS.filter((one) => one.listed && one.published).sort(byTime("listed_at")).map((one) => ({ id: one.id, name: one.name,
+      .sort(newestFirst("last_sign_in")),
+    gallery: MODELS.filter((one) => one.listed && one.published).sort(newestFirst("listed_at")).map((one) => ({ id: one.id, name: one.name,
       author: one.author, parts: one.parts, listed_at: one.listed_at, email: emailOf(one.owner) })),
     reports: ADMIN.reports.map((one) => {
       const about = modelOf(one.model);
@@ -2490,12 +2500,12 @@ function admin(method, params, who, state) {
         kind: reportKind(one, Boolean(photo)),
         list: list ? { name: list.name, description: list.description, wishlist: false, public: list.public, down: false,
           email: emailOf(list.owner) } : null };
-    }).sort(byTime("at")).reverse(),
-    comments: [...COMMENTS].sort(byTime("at")).map(commentOf),
+    }).sort(newestFirst("at")).reverse(),
+    comments: [...COMMENTS].sort(newestFirst("at")).map(commentOf),
     barred: ADMIN.barred.map((one) => ({ ...one, email: emailOf(one.account) })),
     barred_models: [{ id: "SpamModel1", name: "Free bricks here", at: "2026-10-02T10:05:00Z", email: emailOf(SPAMMER), account: SPAMMER }],
     tested: testRows().map(({ model: id, n, at, app, parts, steps }) => ({ model: id, n, at, app, parts, steps, name: modelOf(id).name }))
-      .sort(byTime("at")),
+      .sort(newestFirst("at")),
     picks: { now: { pick: null, chosen: false, until: null, week: PICK.week, model: small(modelOf(PICK.model)) },
       choices: ADMIN.choices.map((one) => ({ ...one, name: modelOf(one.model).name, shown: Boolean(shownModel(one.model)?.listed) })),
       week: WEEK.map((one) => ({ week: one.week, model: small(modelOf(one.model)) })) },

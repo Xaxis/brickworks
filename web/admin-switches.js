@@ -12,6 +12,7 @@
 // Everything is put on the page as text, never as markup.
 import { $, act, adminJson, ago, ask, cell, emptyRow, make, post, say, segmented, sift, when } from "/admin-kit.js";
 import { keepInView } from "/admin-gallery.js";
+import { compareTimes } from "/time-order.js";
 
 const LANGS = { en: "English", de: "Deutsch", fr: "Français", es: "Español" };
 let tone = "info";
@@ -261,7 +262,7 @@ function drawSettings(s) {
   body.replaceChildren();
   // This site's first, then each preview's.
   const list = [...(s.settings || [])].sort((a, b) => Number(b.here) - Number(a.here) || Number(b.scope === "live") - Number(a.scope === "live")
-    || String(b.set_at).localeCompare(String(a.set_at)));
+    || compareTimes(b.set_at, a.set_at));
   for (const one of list) {
     const row = make("tr");
     row.dataset.setting = `${one.name}@${one.scope}`;

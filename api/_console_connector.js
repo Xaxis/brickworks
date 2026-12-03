@@ -21,6 +21,7 @@
 import { createHash } from "node:crypto";
 import { dbAll } from "./_db.js";
 import { allUsers, isTestAddress } from "./_console.js";
+import { byTime, compareTimes } from "./_time_order.js";
 
 const DAY = 864e5;
 // As api/mcp.js has them: a page heard from in this long is there
@@ -99,12 +100,12 @@ export async function connectorRead(tests = false, account = null, now = Date.no
     one.calls.month += day.calls;
     if (day.day > weekAgo) one.calls.week += day.calls;
     if (day.day === today) one.calls.today += day.calls;
-    if (!one.last || day.last_at > one.last.at) one.last = { at: day.last_at, tool: day.last_tool || null };
+    if (!one.last || compareTimes(day.last_at, one.last.at) > 0) one.last = { at: day.last_at, tool: day.last_tool || null };
   }
   const rows = [...accounts.values()]
     .filter((one) => account || isTestAddress(one.email) === tests)
     .map((one) => {
-      for (const s of one.sessions) if (s.last_call && (!one.last || s.last_call > one.last.at)) one.last = { at: s.last_call, tool: s.tool };
+      for (const s of one.sessions) if (s.last_call && (!one.last || compareTimes(s.last_call, one.last.at) > 0)) one.last = { at: s.last_call, tool: s.tool };
       const live = one.sessions.filter((s) => s.live).length;
       const open = one.tabs.filter((tab) => tab.live).length;
       // Where it stands, in a word: a conversation working now, a tab on and
@@ -112,8 +113,8 @@ export async function connectorRead(tests = false, account = null, now = Date.no
       const state = live ? "working" : open ? "on" : one.claudes.length ? "added" : one.tabs.length ? "tab" : "none";
       return { ...one, state, live_sessions: live, live_tabs: open };
     })
-    .sort((a, b) => String(b.last?.at || b.tabs[0]?.seen_at || "").localeCompare(String(a.last?.at || a.tabs[0]?.seen_at || "")));
+    .sort(byTime((one) => one.last?.at || one.tabs[0]?.seen_at, { newest: true }));
   return { tests, counted: counted !== null, days_kept: days !== null, accounts: rows,
     sessions: rows.flatMap((one) => one.sessions.map((s) => ({ ...s, account: one.account, email: one.email })))
-      .sort((a, b) => String(b.last_call || b.since).localeCompare(String(a.last_call || a.since))) };
+      .sort(byTime((s) => s.last_call || s.since, { newest: true })) };
 }
