@@ -307,7 +307,7 @@ def test_a_tool_list_heavy_gave_no_slot_never_ran_and_says_so():
     with tempfile.TemporaryDirectory() as t:
         r = Path(t) / "repo"
         r.mkdir()
-        _copy(r, "tools/release/tool_list.sh")
+        _copy(r, "tools/release/tool_list.sh", "tools/probe_watch.py")
         env = _bin(Path(t))
         out = _run(["bash", str(r / "tools/release/tool_list.sh")], env, r, FAKE_HEAVY="noslot")
         assert out.returncode == 2, out.stdout + out.stderr

@@ -170,7 +170,11 @@ run() {
   # other projects' suites — above about load twelve they wait for frames
   # that never come — and that is not a pass either. Ten minutes: a probe
   # that needs longer on a calm box is not in the suite (out, above).
-  output=$(timeout "${PROBE_SECONDS:-600}" "$@" 2>&1); status=$?
+  # And one that printed a script error and then fell quiet ends 120 s on,
+  # failed (tools/probe_watch.py): a coroutine's error ends its function,
+  # not Godot, which then idles to the bound (surface_probe, 12-03).
+  output=$(timeout "${PROBE_SECONDS:-600}" python3 -I tools/probe_watch.py --label "check.sh: $label" \
+    -- "$@" 2>&1); status=$?
   # Each line says how long, so a probe growing toward the bound is seen.
   took="($((SECONDS - started))s)"
   # Godot exits 0 when a script fails to parse. So a probe with a typo
