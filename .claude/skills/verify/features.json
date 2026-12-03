@@ -3415,6 +3415,14 @@
       "tests": []
     },
     {
+      "id": "cli:railfit probe",
+      "kind": "cli",
+      "entry": "src/dev/railfit_probe.gd",
+      "reach": "tools/probe.sh railfit_probe -- --pictures=DIR   (windowed, 940x940 by its header; the rail on a phone on its side at 844x390, 667x375, 932x430, 100-150%, en/de/fr/es; More's head; tools/probe.sh railfit_tablet_probe for 1024x768, 768x1024, 1280x800 and the other sheets' rows below the fold)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:rareswap probe",
       "kind": "cli",
       "entry": "src/dev/rareswap_probe.gd",

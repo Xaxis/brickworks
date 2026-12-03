@@ -7850,6 +7850,13 @@
       "entry": "src/dev/steproom_probe.gd",
       "reach": "tools/probe.sh steproom_probe   (windowed, 390 x 844; PROBE_SIZE=820x1180 or 1280x800 too: 346-2 opened in Simple from a stand-in library, its step bar comes up and nothing of Fit, Save, Share, Undo, Redo, Turn, Copy, Delete and the bin moves, then or three steps on and back; the bar under the row and over none of the layer's buttons, the model's room under the bar; pictures in --pictures=DIR)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "railfit probe",
+      "entry": "src/dev/railfit_probe.gd",
+      "reach": "tools/probe.sh railfit_probe -- --pictures=DIR   (windowed, 940x940 by its header; the rail on a phone on its side at 844x390, 667x375, 932x430, 100-150%, en/de/fr/es; More's head; tools/probe.sh railfit_tablet_probe for 1024x768, 768x1024, 1280x800 and the other sheets' rows below the fold)",
+      "area": "building"
     }
   ]
 }

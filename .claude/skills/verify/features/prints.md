@@ -333,7 +333,12 @@ Proves it when:
   on, a tile swapped for a printed version, a .io out and in, and a Studio file's
   decorations, in the browser`: the scene opened, a photograph printed on 3068b
   through Add a picture… and clicked down, a sticker across the two 2431s, the white
-  3068b clicked (a click on the 2431s picks the sticker) and swapped through Properties' Printed versions…, File > Export >
+  3068b clicked (a click on the 2431s picks the sticker) and swapped through Properties' Printed versions…
+  (both found as a person finds them: points round the model's drawn middle,
+  `brickworksLayout.centre`, clicked until one selects a part of their colour, red 4 and white
+  15; the model is framed in its whole room, the notices strip's rows included, and the middle
+  of `view` under the strip put the sticker on the floor once the challenge's line was there,
+  livereds373), File > Export >
   BrickLink Studio model with the sticker and the print in CustomParts/ in PE_TEX
   form and in model.ldr as TEXMAP and !DATA, and in a second empty browser that
   .io (print, sticker and version back) and decor_2025.io (bl_3068pb9001,

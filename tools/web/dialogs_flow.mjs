@@ -295,6 +295,37 @@ try {
         return false;
       };
       const tried = [];
+      const top = head.y + head.h / 2 + 6;
+      const bottom = panel.y + panel.h / 2 - 6;
+      // A menu's name or a row scrolled into the panel, as a finger scrolls
+      // the list, before it is tapped: one under the panel's foot is told
+      // where it is drawn, clipped, and a tap there lands on what lies over
+      // it. At 1024 x 768 Make, Tools and Help stand under Build, below the
+      // foot, and their taps went to the row of tools, More itself among
+      // them, so Settings was never reached (livereds373). Its place, or why
+      // it was not reached.
+      const shown = async (name, seconds = 8) => {
+        for (let n = 0; n < 40; n++) {
+          // Told where it is once it stands still: a flicked list glides on.
+          const at = await where(name, n ? 8 : seconds);
+          if (!at) return { why: "not told" };
+          if (at.y - at.h / 2 >= top && at.y + at.h / 2 <= bottom) return { at };
+          const span = (bottom - top) * 0.6;
+          const by = at.y < top ? Math.min(top - at.y + 40, span) : -Math.min(at.y - bottom + 40, span);
+          const from = by > 0 ? top + 12 : bottom - 12;
+          // Held still before it lifts. Lifted moving, the list glides on
+          // (ScrollContainer's fling): 434 points dragged went 8,500, end to end,
+          // once the app drew at a phone's frame rate (f8596e3f). Each scroll
+          // passed the row, and More never stopped on floor_custom.
+          await drag({ x: panel.x, y: from }, { x: panel.x, y: from + by }, 16, 400);
+          const moved = await where(name, 8);
+          if (moved && Math.abs(moved.y - at.y) < 4) {
+            return { why: `More scrolls under a finger (a drag of ${Math.round(by)} moved ${name} `
+              + `${moved.y - at.y} points)`, stuck: true };
+          }
+        }
+        return { why: `More scrolled to ${name}`, stuck: true };
+      };
       // The menu whose rows are showing: the last name above the first row.
       const openMenu = async () => {
         const named = await controls();
@@ -308,55 +339,37 @@ try {
         const left = await openMenu();
         if (!left) break;
         tried.push(`${left} left open, folded`);
-        const name = await where(`phone_section_${left}`, 15);
-        if (!name) break;
-        await tap(name);
+        const name = await shown(`phone_section_${left}`, 15);
+        if (!name.at) break;
+        await tap(name.at);
         await told(async () => (await openMenu()) !== left);
       }
       for (const menu of MENUS) {
         if ((await controls())[`phone_row_${row}`]) break;
-        const section = await where(`phone_section_${menu}`, 15);
-        if (!section) {
-          tried.push(`${menu} not told`);
+        const section = await shown(`phone_section_${menu}`, 15);
+        if (!section.at) {
+          tried.push(`${menu} ${section.why}`);
+          if (section.stuck) break;
           continue;
         }
-        await tap(section);
+        await tap(section.at);
         // A tap lost under load: once more.
         if (!(await told(async () => (await rowsNow()).length > 0))) {
-          await tap((await where(`phone_section_${menu}`, 15)) || section);
+          await tap((await shown(`phone_section_${menu}`, 15)).at || section.at);
           await told(async () => (await rowsNow()).length > 0);
         }
         tried.push(`${menu} ${(await rowsNow()).length} rows`);
         if ((await controls())[`phone_row_${row}`]) break;
-        await tap((await where(`phone_section_${menu}`, 15)) || section);
+        await tap((await shown(`phone_section_${menu}`, 15)).at || section.at);
         await told(async () => (await rowsNow()).length === 0);
       }
-      const top = head.y + head.h / 2 + 6;
-      const bottom = panel.y + panel.h / 2 - 6;
-      for (let n = 0; n < 40; n++) {
-        // Told where it is once it stands still: a flicked list glides on.
-        const at = await where(`phone_row_${row}`, 8);
-        if (!at) return check(`More has ${row}${tried.length ? ` (${tried.join("; ")})` : ""}`, false);
-        if (at.y - at.h / 2 >= top && at.y + at.h / 2 <= bottom) {
-          await tap(at);
-          await page.waitForTimeout(1200);
-          return true;
-        }
-        const span = (bottom - top) * 0.6;
-        const by = at.y < top ? Math.min(top - at.y + 40, span) : -Math.min(at.y - bottom + 40, span);
-        const from = by > 0 ? top + 12 : bottom - 12;
-        // Held still before it lifts. Lifted moving, the list glides on
-        // (ScrollContainer's fling): 434 points dragged went 8,500, end to end,
-        // once the app drew at a phone's frame rate (f8596e3f). Each scroll
-        // passed the row, and More never stopped on floor_custom.
-        await drag({ x: panel.x, y: from }, { x: panel.x, y: from + by }, 16, 400);
-        const moved = await where(`phone_row_${row}`, 8);
-        if (moved && Math.abs(moved.y - at.y) < 4) {
-          return check(`More scrolls under a finger (a drag of ${Math.round(by)} moved ${row} `
-            + `${moved.y - at.y} points)`, false);
-        }
+      const reached = await shown(`phone_row_${row}`);
+      if (!reached.at) {
+        return check(reached.stuck ? reached.why : `More has ${row}${tried.length ? ` (${tried.join("; ")})` : ""}`, false);
       }
-      return check(`More scrolled to ${row}`, false);
+      await tap(reached.at);
+      await page.waitForTimeout(1200);
+      return true;
     };
     // A dialog put away by its own way out: its close button, or a Done,
     // Close or Cancel in it.
