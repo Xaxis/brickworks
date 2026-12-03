@@ -40,6 +40,12 @@
 # queued for a slot is never counted: `timeout N probe.sh` counts the
 # queue, and on 11-22 every probe of a gate run died at exit 124 that way
 # without starting. heavy's own BOX_HEAVY_WAIT bounds the queue.
+# And every run is watched, inside heavy too (tools/probe_watch.py): one
+# that printed a script error and then nothing for PROBE_GRACE seconds (120)
+# fails at exit 1, and one that printed nothing for PROBE_SILENCE seconds
+# (3600) NEVER RAN to its end, exit 124, each said once in the watchdog's
+# words. A script error in a coroutine ends that function, not Godot: rel-m373's
+# surface_probe held heavy's solo slot 7 h 20 min after its error (12-03).
 set -u
 # Read whole before it runs: bash reads a script as it goes, and the
 # release's own edit to this file, made while a probe ran, cut that run off
@@ -127,6 +133,9 @@ core="$HOME/.claude/claude-core/bin"
 heavy=(); [ -x "$core/heavy" ] && heavy=("$core/heavy")
 gpu=(); [ -x "$core/gpu" ] && gpu=("$core/gpu")
 limit=(); [ -n "${PROBE_TIMEOUT:-}" ] && limit=(timeout "$PROBE_TIMEOUT")
+# Round Godot alone, inside heavy, gpu and xvfb-run: a slot's wait never counts.
+watch=(python3 -I "$PWD/tools/probe_watch.py" --label "probe.sh: $name"
+  ${PROBE_GRACE:+--grace "$PROBE_GRACE"} ${PROBE_SILENCE:+--silence "$PROBE_SILENCE"} --)
 tail=(); [ $# -gt 0 ] && tail=(-- "${@/#@out/$data/$name}")
 # This shell's desktop is the owner's, and nothing a probe does opens on it.
 # A probe's run opens no link and no folder (Outside, in the app), and
@@ -170,7 +179,7 @@ case " $block " in
   *" --headless "*)
     how="headless"
     cmd=("${heavy[@]}" "${limit[@]}" "${held[@]}" XDG_DATA_HOME="$data"
-      godot --headless --path . --script "$file" "${tail[@]}") ;;
+      "${watch[@]}" godot --headless --path . --script "$file" "${tail[@]}") ;;
   *)
     size=$(grep -oE -- '--resolution [0-9]+x[0-9]+' <<<"$block" | head -1 | cut -d' ' -f2)
     size=${PROBE_SIZE:-${size:-1400x900}}
@@ -184,7 +193,7 @@ case " $block " in
     fi
     cmd=("${heavy[@]}" "${gpu[@]}" "${limit[@]}" "${held[@]}" XDG_DATA_HOME="$data" MESA_VK_WSI_DEBUG=sw
       "${compat[@]}" xvfb-run -a --server-args="-screen 0 ${size}x24"
-      godot --path . "${engine[@]}" --resolution "$size" --script "$file" "${tail[@]}") ;;
+      "${watch[@]}" godot --path . "${engine[@]}" --resolution "$size" --script "$file" "${tail[@]}") ;;
 esac
 echo "probe.sh: $how, as its header says"
 if [ -n "${PROBE_DRY:-}" ]; then echo "${cmd[*]}"; exit 0; fi
@@ -194,7 +203,9 @@ if [ -n "${PROBE_DRY:-}" ]; then echo "${cmd[*]}"; exit 0; fi
 out=$(mktemp "${TMPDIR:-/tmp}/probe-out.$name.XXXXXX")
 "${cmd[@]}" 2>&1 | tee "$out"
 code=${PIPESTATUS[0]}
-if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load script' "$out"; then
+# The watchdog's line, when it ended the run, is the run's whole verdict.
+watched=$(grep -F "probe.sh: $name " "$out" | grep -m1 -F 'so the watchdog (tools/probe_watch.py) ended it')
+if [ -z "$watched" ] && grep -qE 'SCRIPT ERROR|Parse Error|Failed to load script' "$out"; then
   echo "probe.sh: $name printed a script error (above), so it failed"
   [ "$code" = 0 ] && code=1
 fi
@@ -247,7 +258,7 @@ fi
 # Never ran, or never ran to its end, said apart from failed: at a load of
 # 100+ heavy gives no slot in hours (exit 2, on stderr), and a gate that read
 # only FAIL lines took a run that never began for a pass (2026-11-30).
-if [ "$code" != 0 ]; then
+if [ "$code" != 0 ] && [ -z "$watched" ]; then
   slot=$(grep -m1 -E '^(heavy: no slot within|gpu: no lease within) ' "$out")
   if [ -n "$slot" ]; then
     echo "probe.sh: $name NEVER RAN ($slot): nothing of it was checked"; code=2

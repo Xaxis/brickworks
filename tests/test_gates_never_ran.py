@@ -146,7 +146,7 @@ def test_a_parse_gate_still_fails_a_parse_error_and_passes_a_clean_run():
 def _probe_yard(tmp: Path) -> tuple[Path, dict]:
     r = tmp / "repo"
     r.mkdir()
-    _copy(r, "tools/probe.sh", "tools/release/queue_wrap.sh")
+    _copy(r, "tools/probe.sh", "tools/probe_watch.py", "tools/release/queue_wrap.sh")
     (r / "tools/fresh_import.sh").write_text("#!/bin/bash\nexit 0\n")
     (r / "tools/fresh_import.sh").chmod(0o755)
     (r / "tools/suite").mkdir()
