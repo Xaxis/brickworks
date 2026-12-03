@@ -20,20 +20,23 @@ var _failed: int = 0
 
 ## Part -> the places snot45b puts a hole back (LDraw frame), as its catalogue scan found them (exrev45b_probe).
 const PLACES: Dictionary = {
-	# Roof 6 x 8 x 9 Half Pyramid: on the real mesh nothing within 6.5 LDU of the stud's line, one face at 6.5.
+	# Roof 6 x 8 x 9 Half Pyramid: a slot 13 LDU across, two faces at 6.5 on opposite sides and nothing nearer, on
+	# the real mesh and on the exact shape's pieces alike: a 6 LDU stud there has half an LDU of play each way. The
+	# rule's reach is 6.5 to the hundredth, so it is held on a tie (exrev45b F1).
 	"33215": [Vector3(-70, 216, -80), Vector3(70, 216, -80)],
-	# Technic Plate 4 x 6 with Gear Shift Gate: a post stands 5.48 LDU from the stud's line, inside a stud's 6.
+	# Technic Plate 4 x 6 with Gear Shift Gate: a post 5.5 to 5.6 LDU from the stud's line, inside a stud's 6, as
+	# at none of the 3,185 labelled holes of the same parts (5.84 the nearest); 3936's cell has its slanted wall at
+	# 5.7. Reported only: whether a stud is pressed in there is a tenth of an LDU from 3936's.
 	"6543": [Vector3(-30, 8, -10), Vector3(-50, 8, 10), Vector3(30, 8, 10), Vector3(50, 8, -10)],
 	# Opposite walls, one at 6.0 to 6.1 and the other at 6.3 to 6.5: loose by a few tenths (reported only).
 	"47406": [Vector3(-30, 0, -10)],
 	"76409": [Vector3(-10, 143.63, 10)],
-	# The wing snot45 is for: grips on the real mesh (three places within 6.25 all round).
+	# The wing snot45 is for: three places within 6.25 all round on the real mesh.
 	"3936": [Vector3(-10, 8, -10)],
 }
 
 const TRUTH: Dictionary = {
 	"33215": "apart",
-	"6543": "apart",
 	"3936": "held",
 }
 
