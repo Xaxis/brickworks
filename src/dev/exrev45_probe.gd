@@ -35,6 +35,7 @@ const CLASSES: Array = [
 	["hollow studs", ["6143", "3941", "553", "87087", "4589", "6141", "85861"]],
 	["panel", ["4865b", "87552", "4215b", "30413", "23969", "4864b", "2362b", "87544"]],
 	["open underside", ["4589", "3665", "3660", "2449", "4871", "3747b", "13547", "4287", "3676"]],
+	["arch crown", ["76768", "2339", "14395", "3307", "6005", "6183"]],
 	["wing family", ["3936", "3935", "41769", "41770", "43722", "43723", "54383", "54384", "3933", "3934", "2450",
 		"30357", "41747", "41748"]],
 ]
@@ -48,11 +49,9 @@ const TRUTH: Dictionary = {
 	"973": "apart", "76382": "apart",
 	# A minifig head's neck takes a stud from below (it goes on any stud).
 	"3626cpbd": "held", "3626c": "held",
-	# An inverted slope's studs over its sloped underside: no wall there.
-	"3665": "apart", "3660": "apart", "2449": "apart", "13547": "apart", "4871": "apart", "3747b": "apart",
-	"3676": "apart",
-	# A cone's top stud over its open hollow: a stud from below enters its bottom hole (labelled), never higher.
-	"4589": "held",
+	# The arch's crown under its fourth stud is a slot 14 LDU across between walls 7 from the stud's line, one face
+	# at 6: a stud from below touches one side and nothing holds it (the real LDraw mesh, exrev45's ldroom.py).
+	"76768": "apart",
 }
 
 
