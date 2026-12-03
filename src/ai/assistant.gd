@@ -23219,17 +23219,25 @@ func give_room_back(answer: Variant, room: Dictionary) -> Variant:
 	_room_unused = false
 	if not refused:
 		return answer
-	var as_was: bool = room.is_empty() or (room_giver.is_valid() and bool(room_giver.call(room)))
+	# "As it was" only for a room given back. With none made (a design over a
+	# model that was already somebody's), nothing here knows what happened to
+	# the model while it was checked: the person may have opened another, and
+	# the session was told that one was its model as before (tfqrev F3). So it
+	# is named as it stands.
+	var given: bool = not room.is_empty() and room_giver.is_valid() and bool(room_giver.call(room))
 	var parts: int = world.brick_count() - scenery.size() if world != null else 0
 	var now: String = "empty" if parts <= 0 else "%d part%s" % [parts, "" if parts == 1 else "s"]
 	var named: String = str(model_named.call()) if model_named.is_valid() else ""
 	var model: String = now if named.is_empty() else "\"%s\", %s" % [named, now]
-	var note: String = (("Nothing of this design went down: the model is as it was before "
-		+ "this call, %s. " % now) if as_was
-		else ("Nothing of this design went down, but the model was changed while it was "
-		+ "checked, so nothing was put back over that change: the model on the baseplate "
-		+ "is %s. " % model)) \
-		+ "add_minifig, edit_model and save_model act on that model until a design stands."
+	var note: String = "Nothing of this design went down"
+	if given:
+		note += ": the model is as it was before this call, %s. " % now
+	elif room.is_empty():
+		note += ": the model on the baseplate is %s. " % model
+	else:
+		note += (", but the model was changed while it was checked, so nothing was put back "
+			+ "over that change: the model on the baseplate is %s. " % model)
+	note += "add_minifig, edit_model and save_model act on that model until a design stands."
 	if answer is Array:
 		return (answer as Array) + [{"type": "text", "text": note}]
 	return str(answer) + "\n" + note
