@@ -140,8 +140,10 @@ release, bench's realset audit, views and candidate probe, cadtask,
 booklet_follow, pick_pairs, design.py); a shard tool reads
 `probe_watch.verdict_in(log)` and gives that shard up. A run that ends so
 reaches its callers as the failure they already read: no pictures (views),
-`ran` false (candidate probe), no audit rows, and `pick_pairs.py run`
-exits 1 naming how many asks got no pick (`tests/test_pick_pairs.py`). Not wrapped: an app
+`ran` false (candidate probe), no audit rows; `pick_pairs.py run` exits 1
+naming how many asks got no pick, and connection_audit/known_fits and
+steps_score runs exit 1 naming the shards or files given up
+(`tests/test_pick_pairs.py`, `tests/test_shard_give_up.py`). Not wrapped: an app
 a session or check drives over --mcp (its quiet is the session's, bounded
 by the session's own timeouts) and keychain_check (Mac and Windows). Which
 bound and why: bench/results/probewatch2-2026-12-03/FINDINGS.txt. The merge and release

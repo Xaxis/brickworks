@@ -304,6 +304,11 @@ def run(which: str, out: Path, shards: int, parallel: int, project: Path = ROOT,
                 waiting.append(shard)
         done = sum(len(mine[k]) - len(left(k)) for k in range(shards))
         print(f"  {done}/{len(files)} files, {time.time() - started:.0f} s", flush=True)
+    # A shard given up leaves files with no row, and the report reads only the rows.
+    unscored = sum(len(left(k)) for k in range(shards))
+    if unscored:
+        print(f"  {unscored} of {len(files)} files never scored (shards given up, above)", flush=True)
+        return 1
     return 0
 
 

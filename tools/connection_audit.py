@@ -104,6 +104,7 @@ def run(shards: int, out: Path, files: list[str], parallel: int = 2,
              for f in files]
     live: dict[int, subprocess.Popen] = {}
     restarts: Counter = Counter()
+    given_up: set[int] = set()
     logs = {}
 
     def start(shard: int) -> None:
@@ -155,11 +156,17 @@ def run(shards: int, out: Path, files: list[str], parallel: int = 2,
             elif watched:
                 # Ended before or between files: every run of it ends so again.
                 print(f"shard {shard}: {watched}; given up")
+                given_up.add(shard)
                 continue
             if restarts[shard] > RESTARTS:
                 print(f"shard {shard}: given up after {RESTARTS} restarts")
+                given_up.add(shard)
                 continue
             waiting.insert(0, shard)
+    # A shard given up leaves its files unread, and the report reads only the rows.
+    if given_up:
+        print(f"{len(given_up)} of {shards} shards given up (above): their files are not in the rows")
+        return 1
     return 0
 
 
