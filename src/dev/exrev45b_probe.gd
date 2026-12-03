@@ -92,7 +92,7 @@ func _run() -> void:
 		var t0: int = Time.get_ticks_usec()
 		var read: Exact.Shape = Exact.parse(bytes)
 		var t1: int = Time.get_ticks_usec()
-		var owned: Exact.Shape = Exact.own(read, shaped.bounds)
+		var owned: Exact.Shape = Exact.own(read, shaped.bounds, bytes)
 		var t2: int = Time.get_ticks_usec()
 		parse_us += t1 - t0
 		own_us += t2 - t1
@@ -139,7 +139,7 @@ func _run() -> void:
 				if studs.has(column) and float(studs[column]) > h.y:
 					labelled.append(_ld(h))
 			control.append("%s\t%s" % [shaped.id, " ".join(labelled)])
-			var again: int = Exact.own(owned, shaped.bounds).kind.size()
+			var again: int = Exact.own(owned, shaped.bounds, bytes).kind.size()
 			_ok(again == owned.kind.size(), "%s: own read again adds %d more holes" % [shaped.id,
 				again - n - added])
 		rows.append("%s\t%s\t%s\t%d\t%d\t%s\t%s" % [shaped.mesh_hash, shaped.id, shaped.name.strip_edges(), n, added,

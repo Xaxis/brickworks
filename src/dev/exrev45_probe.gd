@@ -140,7 +140,7 @@ func _attack(klass: String, part: String) -> void:
 		_hang(klass, part, raw, up_holes, b[0], str(b[1]), str(b[2]))
 
 
-## The cells Exact.missed_holes asks of, found as it finds them but without its room and grip tests: under each top
+## The cells tools/holes_put_back.py judges, found as it finds them but without its verdict: under each top
 ## stud (up, stud or open) with no connector on its line below, at the highest labelled up hole's level below it
 ## with such a hole a stud's pitch beside it. [where (app frame)] each.
 static func _asked(shape: Exact.Shape) -> Array:
