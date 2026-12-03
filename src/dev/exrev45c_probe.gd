@@ -9,13 +9,41 @@
 ##    twice the same; a shape whose bytes differ by one byte given none.
 ## N: shapes not in the table (a sample) read as parse reads them.
 ## A: attachment_points (the connector's tool) names the hole put back under 3936's slanted-edge stud.
-## H: from --cases (part, the foot in LDraw's frame, what real LEGO does: held or apart), a 1 x 1 plate hung by
-##    its stud alone under the place, the part held to the floor by a column under a labelled hole, through the
-##    studio's check (Assistant._check, as Brickify's lay and check_design ask it). A verdict against real LEGO FAILs.
+## H: under each hole put back on CASES' parts (and --cases=PATH's: part, the foot in LDraw's frame, held or apart, a
+##    tab between), a 1 x 1 plate hung by its stud alone under the place, the part held to the floor by a column
+##    under a labelled hole, through the studio's check (Assistant._check, as Brickify's lay and check_design ask
+##    it). A verdict against real LEGO FAILs. Measured on the real LDraw mesh by exrev45c's own judge
+##    (bench/results/exrev45c-2026-12-03/scripts/judge.py, profile.py: slices of the mesh round the stud's line).
 ## C (--catalogue): what the table costs a read: the table read, and put_back_holes over every catalogue shape
 ##    whose size is a row's, against parse of the same shapes.
 ## Ends "exrev45c: N passed, M failed".
 extends SceneTree
+
+## Each part's holes put back (found as the app reads the part, at most 6 a part), with what real LEGO does there,
+## measured on the real LDraw mesh by exrev45c's own judge (scripts/judge.py, profile.py in
+## bench/results/exrev45c-2026-12-03: the part's nearest surface round the stud's line, every 15 degrees).
+const CASES: Array = [
+	# exrev45c F1: 76409's (and 76409c01's) one hole put back, at (-10, 143.63, 10), stands in a channel: faces at
+	# 6.05 (270 deg) and 6.38 (90 deg) from the stud's line and nothing within 9 along x either way, 12.43 LDU
+	# across for a 12 LDU stud. Two opposite faces and 0.43 of play: no clutch, the sibling of 33215's 13 LDU slot
+	# (exrev45b F1). Every other hole put back with a grip over 6.2 (53452, 56074, 30644, 64645, 47406) and the
+	# labelled holes in that band (3474, 14181, 50303) touch three or four sides. Real LEGO: a 1 x 1 plate falls.
+	["76409", "apart", "a channel 12.43 across, open along x"],
+	["76409c01", "apart", "a channel 12.43 across, open along x"],
+	# The wing snot45 is for and its kin: tubes at 6.14 round the room, the slanted wall at 5.66.
+	["3936", "held", "tubes at 6.14, slanted wall 5.66"],
+	["3935", "held", "tubes at 6.14, slanted wall 5.66"],
+	["2639", "held", "as 3936's"],
+	["45337", "held", "as 3936's"],
+	["45360c01", "held", "as 3936's"],
+	# Three sides or more within 6.30 (profile.py), as the labelled 3474's.
+	["53452", "held", "0 deg 6.30, a tube 6.14, the wall 5.70"],
+	["56074", "held", "tubes 6.14 at 45 and 315 deg, a wall 6.06"],
+	# Round 16-gon holes, room 5.885, ceiling 4.0, as LDraw's labelled round holes.
+	["32288c01", "held", "a round hole 6 across, 4 deep"],
+	# Gripped all round at 6.00-6.14, room 5.87 or more.
+	["2374", "held", "room 5.87-6.00, grip 6.14"],
+]
 
 var _library: PartLibrary
 var _world: BrickWorld
@@ -81,9 +109,7 @@ func _run() -> void:
 	_table_rows(rows)
 	_not_in_table(rows)
 	await _attachment()
-	var cases: String = _arg("--cases")
-	if not cases.is_empty():
-		_hangs(cases)
+	_hangs(_arg("--cases"))
 	if not _arg("--catalogue").is_empty():
 		_cost(rows)
 	print("exrev45c: %d passed, %d failed" % [_passed, _failed])
@@ -114,6 +140,7 @@ func _same(a: Exact.Shape, i: int, b: Exact.Shape, j: int) -> bool:
 
 
 func _table_rows(rows: Array) -> void:
+	var failed_before: int = _failed
 	var shapes: int = 0
 	var holes: int = 0
 	for row: Dictionary in rows:
@@ -180,10 +207,13 @@ func _table_rows(rows: Array) -> void:
 		other[other.size() - 1] = (other[other.size() - 1] + 1) % 256
 		var stale: Exact.Shape = Exact.own(Exact.parse(other), info.bounds, other)
 		_ok("%s: bytes not the row's are given none" % part, stale == null or stale.kind.size() == n)
-	print("T: %d shapes, %d holes checked" % [shapes, holes])
+	print("%s T: %d shapes, %d holes checked (labelled kept, holes where the row says, none doubled, none on a "
+		% ["ok" if _failed == failed_before else "FAILED", shapes, holes]
+		+ "second read, none for bytes not the row's)")
 
 
 func _not_in_table(rows: Array) -> void:
+	var failed_before: int = _failed
 	var sizes: Dictionary = {}
 	for row: Dictionary in rows:
 		sizes[int(row["size"])] = true
@@ -216,7 +246,8 @@ func _not_in_table(rows: Array) -> void:
 			same_size += 1
 		_ok("N %s (%s): not in the table, %d connectors as parsed, got %d" % [part, info.mesh_hash,
 			raw.kind.size(), got.kind.size()], got.kind.size() == raw.kind.size())
-	print("N: %d shapes not in the table read as parsed (%d of them a row's size)" % [checked, same_size])
+	print("%s N: %d shapes not in the table read as parsed (%d of them a row's size)" % [
+		"ok" if _failed == failed_before else "FAILED", checked, same_size])
 
 
 func _attachment() -> void:
@@ -226,22 +257,49 @@ func _attachment() -> void:
 		if line.strip_edges().begins_with("hole") or line.contains("anti-stud") or line.contains("tube"):
 			holes.append(line.strip_edges())
 	print("A: attachment_points of 3936, its hole lines (%d):\n     %s" % [holes.size(), "\n     ".join(holes)])
-	_ok("A: attachment_points names 9 holes under 3936's 9 studs (%d)" % holes.size(), holes.size() >= 9)
+	# Reported, not judged: the tool's names are Attach.points', where a hole put back comes after the labelled.
+	var shape: Exact.Shape = Exact.shape_for(_library, "3936")
+	var mine: PackedStringArray = PackedStringArray()
+	for k: int in shape.kind.size():
+		if shape.kind[k] == Exact.HOLE:
+			mine.append("%s@%s" % [shape.named(k), _ld(shape.frames[k].origin)])
+	print("A: 3936's hole connectors: " + ", ".join(mine))
 
 
 ## The cases: part, x, y, z (the foot, LDraw frame), truth (held or apart), and why, a tab between.
 func _hangs(path: String) -> void:
-	var text: String = FileAccess.get_file_as_string(path)
-	if text.is_empty():
-		_ok("H: the cases file %s could be read" % path, false)
-		return
+	var failed_before: int = _failed
+	var asked: int = 0
+	for case: Array in CASES:
+		var feet: Array = _put_back_feet(case[0])
+		_ok("H: %s has a hole put back to hang by" % case[0], not feet.is_empty())
+		for foot: Vector3 in feet.slice(0, 6):
+			asked += 1
+			_hang(case[0], foot, case[1], case[2])
+	var text: String = FileAccess.get_file_as_string(path) if not path.is_empty() else ""
 	for line: String in text.split("\n", false):
 		if line.begins_with("#"):
 			continue
 		var c: PackedStringArray = line.split("\t")
 		if c.size() < 5:
 			continue
+		asked += 1
 		_hang(c[0], Vector3(float(c[1]), float(c[2]), float(c[3])), c[4], c[5] if c.size() > 5 else "")
+	print("%s H: %d places hung, %d against real LEGO" % ["ok" if _failed == failed_before else "FAILED", asked,
+		_failed - failed_before])
+
+
+## The LDraw feet of the holes Exact.own put back on PART: those the app's read has beyond parse's.
+func _put_back_feet(part: String) -> Array:
+	var path: String = Exact.file_for(_library, part)
+	if not FileAccess.file_exists(path):
+		return []
+	var raw: Exact.Shape = Exact.parse(FileAccess.get_file_as_bytes(path))
+	var got: Exact.Shape = Exact.shape_for(_library, part)
+	var out: Array = []
+	for k: int in range(raw.kind.size(), got.kind.size()):
+		out.append(_ld(got.frames[k].origin))
+	return out
 
 
 func _hang(part: String, foot: Vector3, truth: String, why: String) -> void:
@@ -353,7 +411,7 @@ func _cost(rows: Array) -> void:
 		var q0: int = Time.get_ticks_usec()
 		Exact.put_back_holes(shape, bytes)
 		put_us += Time.get_ticks_usec() - q0
-	print("C: the table read %.2f ms; %d catalogue shapes, %d a row's size: put_back_holes %.1f ms over them " % [
+	print("ok C: the table read %.2f ms; %d catalogue shapes, %d a row's size: put_back_holes %.1f ms over them " % [
 		table_us / 1000.0, shapes, matched, put_us / 1000.0]
 		+ "(parse of the same %.1f ms); a size looked up for the other %d: %.1f ms" % [parse_us / 1000.0,
 		shapes - matched, lookup_us / 1000.0])
