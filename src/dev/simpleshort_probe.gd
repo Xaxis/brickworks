@@ -300,8 +300,33 @@ func _one(size: float) -> void:
 		# A finger on Got it, through the window: what is drawn over it (the
 		# tray) would take the tap.
 		if rect.has_area():
+			# Said: what is under the finger there (the hovered control after a
+			# move to it), so a tap that misses names what took it.
+			var move := InputEventMouseMotion.new()
+			move.position = rect.get_center()
+			move.global_position = rect.get_center()
+			root.push_input(move, true)
+			await process_frame
+			var under: Control = root.gui_get_hovered_control()
+			print("  (%s%%: under Got it's middle: %s)" % [tag, str(under.get_path()) if under != null else "nothing"])
+			# And what a press there would be taken for: a control laid there a
+			# moment ago and moved (SimpleLayer.routed_press) takes it.
+			var moved: Dictionary = _simple.get("_moved")
+			for id: int in moved:
+				var from: Rect2 = (moved[id] as Dictionary)["from"]
+				if from.has_point(rect.get_center()):
+					var was: Object = instance_from_id(id)
+					print("  (%s%%: moved from under Got it's middle: %s from %s, shown %s, now %d)" % [tag,
+						str((was as Node).name) if was is Node else "?", str(from),
+						str((moved[id] as Dictionary)["shown"]), Time.get_ticks_msec()])
+			var aimed: Object = _simple.call("_aimed_at", rect.get_center(), Time.get_ticks_msec())
+			_check("%s%%: a press on Got it is Got it's (not given to a control laid there a moment before: %s)"
+				% [tag, str((aimed as Node).name) if aimed is Node else "none"], aimed == null)
 			await _tap_at(rect.get_center())
 			await _frames(10)
+			if line.is_visible_in_tree() or _shown_rect(_main.get("_notices")).has_area():
+				print("  (%s%%: after the tap: the line %s, the notices %s, Got it %s)" % [tag,
+					str(line.is_visible_in_tree()), str(_shown_rect(_main.get("_notices"))), str(_shown_rect(got))])
 		_check("%s%%: a tap on Got it takes the notice and its line away" % tag, not line.is_visible_in_tree()
 			and not _shown_rect(_main.get("_notices")).has_area())
 	notice.call("dismiss")

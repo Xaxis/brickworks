@@ -1268,7 +1268,16 @@ func _note_moves() -> void:
 		now[id] = rect
 		var was: Variant = _placed.get(id)
 		if was == null or not (was as Rect2).is_equal_approx(rect):
-			_moved[id] = {"from": was if was != null else Rect2(), "shown": -1,
+			# From the place last drawn: laid again before a frame was drawn
+			# (a notice opened grows, its resize lays it again), the place
+			# between was never seen. Taken as where it stood, a tap on Got it
+			# went to Report this, laid there a moment in the first pass
+			# (uprightfit, simpleshort_probe at 390 x 844).
+			var from: Rect2 = was if was != null else Rect2()
+			var pending: Variant = _moved.get(id)
+			if pending != null and int((pending as Dictionary)["shown"]) < 0 					and _frames_drawn() <= int((pending as Dictionary)["drawn"]):
+				from = (pending as Dictionary)["from"]
+			_moved[id] = {"from": from, "shown": -1,
 				"drawn": _frames_drawn(), "at": Time.get_ticks_msec()}
 	_placed = now
 
