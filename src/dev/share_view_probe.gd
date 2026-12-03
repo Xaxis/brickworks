@@ -52,6 +52,7 @@
 ## lists and the booklet to user://share_probe_out/; both are removed.
 extends SceneTree
 
+const Sight := preload("res://src/dev/probe_sight.gd")
 const SHOTS := "res://shots/share/"
 const PARTS_DIR := "user://share_probe_parts/"
 const OUT_DIR := "user://share_probe_out/"
@@ -1453,8 +1454,18 @@ func _button(at: Vector2, down: bool) -> void:
 	Input.parse_input_event(event)
 
 
-## Press a button where it is on screen, with the mouse.
+## Press a button where it is on screen, with the mouse: brought into sight
+## first by the wheel where a list has put it out of sight, as a person
+## brings it, and never pressed past the screen's edge (probe_sight.gd).
 func _press(control: Control) -> void:
+	if not Sight.in_sight(control):
+		var was: Vector2 = control.get_global_rect().get_center()
+		var turns: int = await Sight.bring(control, false, _as_event)
+		_ok(turns >= 0, "%s out of sight at (%d, %d) before its click: %s" % [control.name, roundi(was.x),
+			roundi(was.y), "brought into sight by %d turns of the wheel" % turns if turns >= 0
+				else "not brought into sight, so not clicked"])
+		if turns < 0:
+			return
 	var at: Vector2 = control.get_global_rect().get_center()
 	_move(at)
 	await process_frame
