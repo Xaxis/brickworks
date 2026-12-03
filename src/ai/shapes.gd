@@ -4807,7 +4807,7 @@ class Plan extends RefCounted:
 		var seen: Dictionary = {}
 		for n: int in piece:
 			var one: Dictionary = made[n]
-			if not _plain(one):
+			if not _tieable(one):
 				continue
 			var y: int = roundi(float(one["y"]))
 			var h: int = int(one["_h"])
@@ -4819,7 +4819,7 @@ class Plan extends RefCounted:
 						if m < 0 or int(label.get(m, -1)) != 0 or seen.has(Vector3i(n, m, y + v)):
 							continue
 						var two: Dictionary = made[m]
-						if not _plain(two) or int(two["_h"]) == h and roundi(float(two["y"])) == y \
+						if not _tieable(two) or int(two["_h"]) == h and roundi(float(two["y"])) == y \
 								or (int(two["color"]) == int(one["color"])) == colours:
 							continue
 						seen[Vector3i(n, m, y + v)] = true
@@ -5096,7 +5096,7 @@ class Plan extends RefCounted:
 		var seen: Dictionary = {}
 		for n: int in piece:
 			var one: Dictionary = made[n]
-			if not _plain(one):
+			if not _tieable(one):
 				continue
 			var y: int = int(round(float(one["y"])))
 			for cell: Vector2i in one["_cells"]:
@@ -5106,7 +5106,7 @@ class Plan extends RefCounted:
 					if m < 0 or seen.has(Vector2i(n, m)):
 						continue
 					var two: Dictionary = made[m]
-					if int(two["_h"]) != int(one["_h"]) \
+					if not _tieable(two) or int(two["_h"]) != int(one["_h"]) \
 							or (int(two["color"]) == int(one["color"])) == colours:
 						continue
 					seen[Vector2i(n, m)] = true
@@ -8630,6 +8630,14 @@ class Plan extends RefCounted:
 		var studs: int = (one["_studs"] as Array).size()
 		return studs == (one["_cells"] as Array).size() or (studs == 0 and bool(one.get("_top", false)))
 
+	## A plain part [method tie_reaches] may lay again: not a turned side's
+	## brick, whose tile carries the surface. On 3DBenchy's bow a 1 x 1 brick
+	## with a stud on its side was laid again as three plates to tie two
+	## plates beside it, and the bow lost its turned tiles there: 0.27 points
+	## of turned share (round forty-four).
+	func _tieable(one: Dictionary) -> bool:
+		return _plain(one) and not one.has("panel")
+
 	## The parts that are the mirror of a pair, or [].
 	func _mirror_pair(pair: Array) -> Array:
 		if axis.is_empty():
@@ -8678,8 +8686,7 @@ class Plan extends RefCounted:
 	##
 	## [param held]: something not yet in [member made] stands on one of the
 	## two (a brick laid again as plates, [method _cross_moves]), so the part
-	## across has studs. Where it has, a top tile's own studs it does not
-	## reach are laid as tiles again, its top smooth where nothing stands.
+	## across has studs.
 	func _across_ways(one: Dictionary, two: Dictionary, colours: bool, most: int,
 			held: bool = false) -> Array:
 		var height: int = int(one["_h"])
@@ -8687,29 +8694,23 @@ class Plan extends RefCounted:
 		# A top tile beside a plate nothing stands on: the two laid again as
 		# tiles, one reaching across, so the top stays smooth. A tile holds
 		# what is under both its ends as a plate does.
-		var topped: Dictionary = {}    ## a top tile's cells, of either
-		for side: Dictionary in [one, two]:
-			if height == 1 and bool(side.get("_top", false)):
-				for cell: Vector2i in side["_cells"]:
-					topped[cell] = true
-		var stood: Dictionary = {}    ## cells of the two something stands on
-		if not topped.is_empty():
+		var smooth_top: bool = height == 1 and not held and (bool(one.get("_top", false)) \
+			or bool(two.get("_top", false)))
+		if smooth_top:
 			var y_over: int = int(round(float(one["y"]))) + 1
 			for other: Dictionary in made:
 				if int(round(float(other["y"]))) != y_over:
 					continue
 				for cell: Vector2i in other.get("_base", []):
 					if (one["_cells"] as Array).has(cell) or (two["_cells"] as Array).has(cell):
-						stood[cell] = true
+						smooth_top = false
 			# Nor where the plan keeps studs ([member studded]) for what stands
 			# there that is not its own: an engine's magnet coupling, its plate
 			# on the last two rows, stood on the tiles this laid, held by nothing.
 			for cell: Vector2i in (one["_cells"] as Array) + (two["_cells"] as Array):
-				if studded.has(cell):
-					stood[cell] = true
-		var smooth_top: bool = not held and not topped.is_empty() and stood.is_empty()
-		if smooth_top:
-			tiles = Shapes.TOPS
+				smooth_top = smooth_top and not studded.has(cell)
+			if smooth_top:
+				tiles = Shapes.TOPS
 		var cells: Dictionary = {}
 		var first: Dictionary = {}
 		for cell: Vector2i in one["_cells"]:
@@ -8800,35 +8801,12 @@ class Plan extends RefCounted:
 					if not first.has(key_):
 						rest_two[key_] = true
 						rest.erase(key_)
-			# A top tile's studs the part across leaves, with nothing on them:
-			# tiles again, each side's in its colour, not plates whose studs
-			# show where the top was smooth.
-			var flat: Array = [{}, {}]
-			if not smooth_top and not topped.is_empty():
-				for s: int in 2:
-					var side: Dictionary = rest if s == 0 else rest_two
-					for key_: Variant in side.keys():
-						if topped.has(key_) and not stood.has(key_):
-							(flat[s] as Dictionary)[key_] = true
-							side.erase(key_)
 			for part: Dictionary in _tile(rest, y, colour, tiles, laid, -1):
 				out.append(_annotated(part, tiles, height, not smooth_top))
 			if not rest_two.is_empty():
 				for part: Dictionary in _tile(rest_two, y, int(two["color"]),
 						_made_in(tiles, int(two["color"])), laid, -1):
 					out.append(_annotated(part, tiles, height, not smooth_top))
-			for s: int in 2:
-				var c: int = colour if s == 0 else int(two["color"])
-				var cells_flat: Dictionary = flat[s]
-				if cells_flat.is_empty():
-					continue
-				# Each side in its own colour. What no tile covers (_tile leaves it
-				# in cells_flat) goes back to its side's rest, and the way is not one.
-				for part: Dictionary in _tile(cells_flat, y, c, Shapes.TOPS, laid, -1):
-					var top: Dictionary = _annotated(part, Shapes.TOPS, 1, false)
-					top["_top"] = true
-					out.append(top)
-				(rest if s == 0 else rest_two).merge(cells_flat)
 			if smooth_top:
 				for part: Dictionary in out:
 					part["_top"] = true
