@@ -18879,3 +18879,6 @@ msgstr "„%s“ neu geladen, wie es gespeichert ist"
 
 msgid "kept yours — Save replaces “%s” as it is saved"
 msgstr "deins behalten – Speichern ersetzt „%s“, wie es gespeichert ist"
+
+msgid "Show the whole notice"
+msgstr "Den ganzen Hinweis zeigen"

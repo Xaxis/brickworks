@@ -432,6 +432,7 @@ func _build() -> void:
 	# then, or the name kept the room the switch needed, and a phone 390
 	# across that opened in Full had Full cut off at its edge.
 	_switch.minimum_size_changed.connect(_share_top, CONNECT_DEFERRED)
+	_switch.item_rect_changed.connect(func() -> void: header_moved.emit())
 	if AppHeader.web_layout:
 		_menu = Button.new()
 		_menu.name = "phone_app_menu"
@@ -446,6 +447,7 @@ func _build() -> void:
 		AppHeader.dress_button(_menu, p(1.0))
 		_menu.add_theme_font_size_override("font_size", ceili(p(16)))
 		_menu.pressed.connect(_open_app_menu)
+		_menu.item_rect_changed.connect(func() -> void: header_moved.emit())
 		top_row.add_child(_menu)
 	_share_top()
 
@@ -1618,6 +1620,29 @@ func covers(point: Vector2) -> bool:
 ## model's column keeps clear of them (Main).
 func top_height() -> float:
 	return p(TOP)
+
+
+## The top bar's room nothing of its own takes in Simple, in the window's
+## units: from Simple | Full's end to Menu (in a browser) or the bar's right
+## gutter, the bar's height. Simple's Save, Share and Fit stand there on a
+## short window (SimpleLayer._lay_out). Empty outside Simple or before the
+## bar is laid; [member header_moved] says when it is laid again.
+func header_room() -> Rect2:
+	if _top == null or _switch == null or not simple or not _switch.is_visible_in_tree():
+		return Rect2()
+	var bar: Rect2 = _top.get_global_rect()
+	var left: float = _switch.get_global_rect().end.x + p(8)
+	var right: float = bar.end.x - p(AppHeader.GUTTER_NARROW)
+	if _menu != null and _menu.is_visible_in_tree():
+		right = minf(right, _menu.get_global_rect().position.x - p(8))
+	if right <= left or bar.size.y <= 0.0:
+		return Rect2()
+	return Rect2(left, bar.position.y, right - left, bar.size.y)
+
+
+## Simple | Full or Menu moved or changed size: Simple's Save, Share and Fit
+## in the bar are laid again (header_room).
+signal header_moved
 
 
 func foot_height() -> float:

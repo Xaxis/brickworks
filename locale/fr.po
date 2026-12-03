@@ -18879,3 +18879,6 @@ msgstr "« %s » rechargé tel qu'il est enregistré"
 
 msgid "kept yours — Save replaces “%s” as it is saved"
 msgstr "le vôtre est gardé — Enregistrer remplace « %s » tel qu'il est enregistré"
+
+msgid "Show the whole notice"
+msgstr "Afficher tout l'avis"

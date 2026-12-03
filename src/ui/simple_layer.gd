@@ -182,6 +182,34 @@ var _pill_room: bool = true
 ## them all is wider than the screen ([method _lay_out]).
 var _acts_raised: bool = false
 
+# -- a short window (simpleshort) ---------------------------------------------------
+# A phone on its side, at any size of the interface: under the header, Fit,
+# Save and Share's row, a set's step bar of strip, parts, words and five, a
+# notice of words over buttons and Simple's line took all but a sliver of
+# the model's height at 844 x 390 (sharetap2's pictures), and at 150% on 667
+# x 375 the tray fell to the foot and took the rest. One rule on a window
+# under SHORT_DOWN points tall: Save, Share and Fit stand in the header's
+# row, the step bar is one line (StepsBar.SHORT_DOWN), a notice is a line of
+# its words that opens to the whole of it, and what lies over the model's
+# top stops at its middle; the tray stays down the side, its colours folded
+# into one by the tabs where a row of them does not fit.
+
+## A window shorter than this, in points, is a short one.
+const SHORT_DOWN := 500.0
+## Save, Share and Fit in the header's row ([method _lay_out]).
+var _in_header: bool = false
+## The colours folded into one swatch of the chosen one beside the tabs,
+## which opens them all: a column too short for a row of them ([method _build]).
+var _colours_folded: bool = false
+## A notice on a short window: its words on a line, a fingertip tall, that
+## opens to the whole notice with its buttons ([method _lay_notices]).
+var _notice_line: Button
+## The notice opened from its line, until no notice shows.
+var _notice_open: bool = false
+## The note the line says, and the label its words are read from.
+var _notice_note: Control = null
+var _notice_label: Label = null
+
 ## A press goes to the control the person saw under the finger. Simple's
 ## controls move when what is over them comes late: a set's step bar,
 ## worked out seconds after Simple opens on a loaded phone, came in over
@@ -384,6 +412,7 @@ func _ready() -> void:
 	# The notices under the step bar as they come and go; the row of Fit,
 	# Save and Share over both, never moved by them (_lay_out).
 	notices_slot.resized.connect(_lay_out)
+	notices_slot.child_exiting_tree.connect(_notices_given_back)
 	steps_slot = VBoxContainer.new()
 	steps_slot.name = "simple_steps"
 	steps_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -422,6 +451,11 @@ func _ready() -> void:
 	if library != null:
 		library.fetched.connect(_part_came)
 	get_viewport().size_changed.connect(_rebuild, CONNECT_DEFERRED)
+	# Save, Share and Fit in the header's row on a short window: laid again
+	# as Simple | Full or Menu move.
+	var phone: Node = app.get("_phone")
+	if phone != null and phone.has_signal("header_moved"):
+		phone.connect("header_moved", _lay_out, CONNECT_DEFERRED)
 	_paint_swatches()
 	var camera: CadCamera = app.get("_camera")
 	if camera != null:
@@ -534,6 +568,7 @@ func _build() -> void:
 	# rows of colours, or one, in the height under the header; along the
 	# foot as before where not even one (150% on a small phone).
 	_side = false
+	_colours_folded = false
 	var tab_lay := Vector2.ZERO
 	if Phone.on() and not Phone.wide() and room.x > room.y:
 		var down: float = (room.y - _header_foot()) / maxf(_k, 0.001)
@@ -543,15 +578,28 @@ func _build() -> void:
 			_side = true
 			across = SIDE_TRAY
 			colour_rows = 2 if rest + 2.0 * SWATCH_ROW <= down else 1
+		elif rest <= down + 0.5:
+			# Not even one row of colours over the tabs and the parts (150% on
+			# a phone on its side: 199 points under the header at 844 x 390,
+			# 189 at 667 x 375): the colours fold into one swatch of the chosen
+			# colour by the tabs, which opens them all, and the tray stays
+			# beside the model. Along the foot it took the model's whole height.
+			_side = true
+			across = SIDE_TRAY
+			_colours_folded = true
 	# The tray's room inside its margins, in points: at 150% a 390 phone is
 	# 260 points across, and the six parts with their More (352), the seven
 	# colours of a row (308) and the five tabs were wider than the screen.
 	var inner: float = across - 2.0 * MARGIN
-	_row_colours = colour_row()
-	var per_row: int = mini(ceili((_row_colours.size() + 1) / float(colour_rows)), maxi(2, floori(inner / SWATCH)))
-	if per_row * colour_rows < _row_colours.size() + 1:
-		_row_colours = _row_colours.slice(0, per_row * colour_rows - 1)
-	colour_rows = ceili((_row_colours.size() + 1) / float(per_row))
+	_row_colours = [] if _colours_folded else colour_row()
+	var per_row: int = 1
+	if _colours_folded:
+		colour_rows = 0
+	else:
+		per_row = mini(ceili((_row_colours.size() + 1) / float(colour_rows)), maxi(2, floori(inner / SWATCH)))
+		if per_row * colour_rows < _row_colours.size() + 1:
+			_row_colours = _row_colours.slice(0, per_row * colour_rows - 1)
+		colour_rows = ceili((_row_colours.size() + 1) / float(per_row))
 	# The parts: as many as fit before the More, a fingertip each.
 	_tile_count = clampi(floori((inner - 48.0) / (Phone.TARGET + GAP)), LEAST_TILES, 6)
 	_row = row_parts(_group).slice(0, _tile_count)
@@ -604,7 +652,8 @@ func _build() -> void:
 	strip.columns = per_row
 	strip.add_theme_constant_override("h_separation", 0)
 	strip.add_theme_constant_override("v_separation", 0)
-	column.add_child(strip)
+	if not _colours_folded:
+		column.add_child(strip)
 	for code: int in _row_colours:
 		var cell := CenterContainer.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -626,7 +675,10 @@ func _build() -> void:
 	more_cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	more_cell.custom_minimum_size.y = p(SWATCH_ROW)
 	more_cell.mouse_filter = Control.MOUSE_FILTER_PASS
-	strip.add_child(more_cell)
+	if _colours_folded:
+		strip.queue_free()
+	else:
+		strip.add_child(more_cell)
 	_more_colours = Button.new()
 	_more_colours.name = "simple_colour_more"
 	_more_colours.custom_minimum_size = Vector2(p(SWATCH), p(SWATCH))
@@ -666,6 +718,12 @@ func _build() -> void:
 		tab.pressed.connect(_on_group.bind(n))
 		tabs.add_child(tab)
 		_tabs.append(tab)
+	# The colours folded: their More at the tabs' last row's end, drawn in the
+	# chosen colour (_paint_swatches), the sheet of every colour a tap away.
+	if _colours_folded and tabs != null:
+		more_cell.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		more_cell.custom_minimum_size = Vector2(p(SWATCH), p(TAB))
+		tabs.add_child(more_cell)
 
 	# The group's parts, pictured in the colour chosen.
 	var row := HBoxContainer.new()
@@ -785,7 +843,55 @@ func _build() -> void:
 	_pill_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pill.add_child(_pill_words)
 	add_child(_pill)
+	_build_notice_line()
 	_lay_out()
+
+
+## A notice's line on a short window ([member _notice_line]): the notices'
+## own strip, a fingertip tall, its words on one line cut where they meet
+## Show, the whole of it a button that opens the notice.
+func _build_notice_line() -> void:
+	_notice_note = null
+	_notice_label = null
+	_notice_line = Button.new()
+	_notice_line.name = "simple_notice_line"
+	_notice_line.focus_mode = Control.FOCUS_NONE
+	_notice_line.visible = false
+	_notice_line.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_notice_line.clip_text = true
+	_notice_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_notice_line.add_theme_font_size_override("font_size", ceili(p(14)))
+	_notice_line.add_theme_color_override("font_color", Color(0.96, 0.93, 0.88))
+	_notice_line.add_theme_color_override("font_hover_color", Color.WHITE)
+	_notice_line.add_theme_color_override("font_pressed_color", Color.WHITE)
+	add_child(_notice_line)
+	var opens := Label.new()
+	opens.name = "show"
+	opens.text = "Show"
+	opens.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	opens.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	opens.add_theme_font_size_override("font_size", ceili(p(14)))
+	opens.add_theme_color_override("font_color", LIT)
+	_notice_line.add_child(opens)
+	var opens_across: float = opens.get_combined_minimum_size().x
+	opens.anchor_left = 1.0
+	opens.anchor_right = 1.0
+	opens.anchor_bottom = 1.0
+	opens.offset_left = -opens_across - p(12)
+	opens.offset_right = -p(12)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var face := StyleBoxFlat.new()
+		face.bg_color = Color(0.2, 0.3, 0.46, 1.0) if state.contains("pressed") else Color(0.11, 0.12, 0.14, 0.94)
+		face.border_color = Color(1.0, 0.72, 0.36, 0.6)
+		face.border_width_bottom = maxi(1, roundi(p(1)))
+		face.border_width_left = maxi(2, roundi(p(3)))
+		face.content_margin_left = p(12)
+		face.content_margin_right = p(12) + opens_across + p(12)
+		_notice_line.add_theme_stylebox_override(state, face)
+	# Opened, the notice is laid again: as wide as the window (_lay_out).
+	_notice_line.pressed.connect(func() -> void:
+		_notice_open = true
+		_lay_out())
 
 
 ## How the tabs fit [param inner] points: (their words' size in points, how
@@ -874,17 +980,17 @@ func _lay_out() -> void:
 	# under the row moves none of it: the step bar, worked out seconds after
 	# Simple opens on a loaded phone, once came in over the row and put Save
 	# and Share 160 points lower under a finger on its way to Share (sharetap).
-	_fit.position = Vector2(model_right - p(12.0) - p(48.0), top + p(12.0))
-	# Save and Share with their words where both fit before Fit, in the
-	# language shown; Share's picture alone where they do not, then Save's too.
-	var words_room: float = _fit.position.x - p(12.0) - p(MARGIN)
-	for shown: int in [2, 1, 0]:
-		_worded_words(_save, shown >= 1)
-		_worded_words(_share, shown >= 2)
-		if _save.size.x + p(MARGIN) + _share.size.x <= words_room:
-			break
-	_save.position = Vector2(p(12.0), _fit.position.y)
-	_share.position = Vector2(_save.position.x + _save.size.x + p(MARGIN), _fit.position.y)
+	# On a short window the row is the header's: after Simple | Full, where
+	# nothing of the header's own stands in Simple (_lay_in_header).
+	var short: bool = _short()
+	_in_header = short and _lay_in_header()
+	if not _in_header:
+		_fit.position = Vector2(model_right - p(12.0) - p(48.0), top + p(12.0))
+		# Save and Share with their words where both fit before Fit, in the
+		# language shown; Share's picture alone where they do not, then Save's too.
+		_lay_words(_fit.position.x - p(12.0) - p(MARGIN))
+		_save.position = Vector2(p(12.0), _fit.position.y)
+		_share.position = Vector2(_save.position.x + _save.size.x + p(MARGIN), _fit.position.y)
 	# Describe it's field next, under the row or in it: the bar and the
 	# notices come under it too, never over it (_row_foot).
 	_lay_ask()
@@ -895,8 +1001,32 @@ func _lay_out() -> void:
 	var bar_left: float = p(MARGIN + 4.0) + p(BIG) + p(MARGIN) if side_column else 0.0
 	steps_slot.position = Vector2(bar_left, _row_foot())
 	steps_slot.size = Vector2(model_right - bar_left, 0.0)
-	notices_slot.position = Vector2(0.0, steps_slot.position.y + steps_slot.size.y)
-	notices_slot.size = Vector2(model_right, 0.0)
+	# The bar told its room: the slot grows to the bar's least width, and at
+	# 667 x 375 and 150% a bar fitted wider kept it so, More under the tray.
+	var across: float = model_right - bar_left
+	if not is_equal_approx(float(steps_slot.get_meta("across", -1.0)), across):
+		steps_slot.set_meta("across", across)
+		for bar: Node in steps_slot.get_children():
+			if bar is StepsBar:
+				(bar as StepsBar).fit_room.call_deferred()
+	# A short window's notices leave Undo and Redo's column too: across it,
+	# at 932 x 430 a notice of three lines came down over Redo.
+	var notices_left: float = bar_left if short else 0.0
+	# A short window's notice the person opened from its line is the window's
+	# width, over the tray a moment: beside it, 213 points across at 667 x 375
+	# and 150%, its words ran so many lines that Got it fell off the screen.
+	var notices_right: float = room.x - p(MARGIN) if short and _notice_open else model_right
+	_notices_across = notices_right - notices_left
+	_fit_notices()
+	var notices_top: float = steps_slot.position.y + steps_slot.size.y
+	if short and _notice_open:
+		# And all of it in the window: lifted over the bar where it is taller
+		# than the room under it (it lays again as it grows: resized).
+		notices_top = maxf(0.0, minf(notices_top,
+			room.y - p(MARGIN) - notices_slot.get_combined_minimum_size().y))
+	notices_slot.position = Vector2(notices_left, notices_top)
+	notices_slot.size = Vector2(_notices_across, 0.0)
+	_lay_notices()
 	var foot: float = _model_foot(room)
 	var y: float = foot - p(MARGIN + 4.0) - p(BIG)
 	if side_column:
@@ -928,6 +1058,110 @@ func _lay_out() -> void:
 	if _more != null and _more.is_open():
 		_more.lay_out()
 	_note_moves()
+
+
+## The room the notices have across (_lay_out): the model's, right of Undo
+## and Redo's column on a short window.
+var _notices_across: float = 0.0
+## The room the notices were last fitted to (_fit_notices).
+var _notices_fitted: float = -1.0
+## A notice's words' own least width, as Main made it, kept on the label.
+const OWN_LEAST := &"simple_own_least"
+
+
+## The notices Main lends this layer fitted to its room. A note's words over
+## its buttons are as wide as the window less 56 points
+## (Main._words_over_buttons): beside a phone's tray on its side they ran
+## under the tray and took the slot with them, Got it off the screen
+## (simpleshort's pictures). Each wrapping label is as wide as Main made it or
+## the room, whichever is less, as the room changes (an opened notice is the
+## window's width: taken in to the room beside the tray and kept so, it ran
+## off the window's foot), and Main's own again when the strip goes back.
+func _fit_notices() -> void:
+	var strip: Control = app.get("_notices") as Control if app != null else null
+	if strip == null or strip.get_parent() != notices_slot or _notices_across <= 0.0:
+		return
+	if is_equal_approx(_notices_fitted, _notices_across) \
+			and strip.get_combined_minimum_size().x <= _notices_across + 0.5:
+		return
+	_notices_fitted = _notices_across
+	var inner: float = maxf(p(Phone.TARGET), _notices_across - p(56.0))
+	for found: Node in strip.find_children("*", "Label", true, false):
+		var label := found as Label
+		if label.autowrap_mode == TextServer.AUTOWRAP_OFF:
+			continue
+		if not label.has_meta(OWN_LEAST):
+			label.set_meta(OWN_LEAST, label.custom_minimum_size.x)
+		var want: float = minf(float(label.get_meta(OWN_LEAST)), inner)
+		if not is_equal_approx(label.custom_minimum_size.x, want):
+			label.custom_minimum_size.x = want
+
+
+## Main's strip taken back (Full): its words as wide as Main made them.
+func _notices_given_back(strip: Node) -> void:
+	_notices_fitted = -1.0
+	for found: Node in strip.find_children("*", "Label", true, false):
+		var label := found as Label
+		if label.has_meta(OWN_LEAST):
+			label.custom_minimum_size.x = float(label.get_meta(OWN_LEAST))
+			label.remove_meta(OWN_LEAST)
+
+
+## The notices Main lends this layer on a short window: folded to a line
+## of the first shown note's words ([member _notice_line]) where the
+## notices' slot is, the slot itself put away, until the line is pressed;
+## then the notices whole, words over buttons, until none shows. As words
+## over buttons a notice took 87 to 120 points of the model's 189 to 369
+## under the header (simpleshort's pictures). Elsewhere the slot as it was.
+func _lay_notices() -> void:
+	if _notice_line == null or notices_slot == null:
+		return
+	_fit_notices()
+	var strip: Control = app.get("_notices") as Control if app != null else null
+	var shown: bool = strip != null and strip.get_parent() == notices_slot and strip.visible
+	if not shown and _notice_open:
+		# Gone: the slot back to the model's width.
+		_notice_open = false
+		_lay_out.call_deferred()
+	var fold: bool = shown and _short() and not _notice_open
+	if notices_slot.visible == fold:
+		notices_slot.visible = not fold
+	# Opened over the tray, drawn over it and first to a finger; else under
+	# everything, as it was.
+	var over: int = get_child_count() - 1 if _notice_open and _short() else 0
+	if notices_slot.get_index() != over:
+		move_child(notices_slot, over)
+	var note: Control = null
+	if fold:
+		for child: Node in strip.get_child(0).get_children():
+			if (child as Control).visible:
+				note = child as Control
+				break
+	if note == null:
+		_notice_note = null
+		_notice_label = null
+		if _notice_line.visible:
+			_notice_line.visible = false
+		return
+	if note != _notice_note or _notice_label == null or not is_instance_valid(_notice_label):
+		_notice_note = note
+		_notice_label = null
+		for found: Node in note.find_children("*", "Label", true, false):
+			var label := found as Label
+			if label.visible and not label.text.strip_edges().is_empty():
+				_notice_label = label
+				break
+	var words: String = _notice_label.text.replace("\n", " ") if _notice_label != null else ""
+	if _notice_line.text != words:
+		_notice_line.text = words
+		_notice_line.accessibility_name = words
+		_notice_line.accessibility_description = atr("Show the whole notice")
+	var rect := Rect2(notices_slot.position, Vector2(_notices_across, p(Phone.TARGET)))
+	if _notice_line.position != rect.position or _notice_line.size != rect.size:
+		_notice_line.position = rect.position
+		_notice_line.size = rect.size
+	if not _notice_line.visible:
+		_notice_line.visible = true
 
 
 ## What this laying out moved or brought, against the one before: each
@@ -977,7 +1211,7 @@ static func _frames_drawn() -> int:
 ## empty plate's offers, and those of the step bar and the notices.
 func _placed_buttons() -> Array[BaseButton]:
 	var found: Array[BaseButton] = [_undo, _redo, _turn, _copy, _delete, _bin, _fit, _save, _share,
-		_from_picture, _describe, _stop_run]
+		_from_picture, _describe, _stop_run, _notice_line]
 	for slot: Control in [steps_slot, notices_slot]:
 		if slot != null:
 			for node: Node in slot.find_children("*", "BaseButton", true, false):
@@ -1151,6 +1385,43 @@ func routed_press(event: InputEvent) -> bool:
 	return true
 
 
+## Save and Share with their words where both fit [param room], Share's
+## picture alone where they do not, then Save's too.
+func _lay_words(room: float) -> void:
+	for shown: int in [2, 1, 0]:
+		_worded_words(_save, shown >= 1)
+		_worded_words(_share, shown >= 2)
+		if _save.size.x + p(MARGIN) + _share.size.x <= room:
+			break
+
+
+## Whether the window is a short one: a phone's, under [constant SHORT_DOWN]
+## points tall (on its side, at any size of the interface).
+func _short() -> bool:
+	return Phone.on() and get_viewport().get_visible_rect().size.y / maxf(_k, 0.001) < SHORT_DOWN
+
+
+## Save, Share and Fit in the header's row on a short window, centred in its
+## height: Fit at the end of the room the header leaves in Simple
+## (PhoneShell.header_room), before Menu, where it was at the model's top
+## right; Save and Share from the room's start, after Simple | Full. False,
+## and nothing moved, where the room does not take even their three pictures.
+func _lay_in_header() -> bool:
+	var phone: Node = app.get("_phone")
+	if phone == null or not phone.has_method("header_room"):
+		return false
+	var span: Rect2 = phone.call("header_room")
+	if span.size.x < 3.0 * p(48.0) + 2.0 * p(MARGIN):
+		return false
+	span.position -= get_global_rect().position
+	var y: float = span.position.y + (span.size.y - p(48.0)) * 0.5
+	_fit.position = Vector2(span.end.x - p(48.0), y)
+	_lay_words(_fit.position.x - p(MARGIN) - span.position.x)
+	_save.position = Vector2(span.position.x, y)
+	_share.position = Vector2(_save.position.x + _save.size.x + p(MARGIN), y)
+	return true
+
+
 ## [param button] (Save, Share) with its word, or its picture alone and its
 ## word said only to a reader and a pointer, sized to what it shows.
 func _worded_words(button: Button, with_words: bool) -> void:
@@ -1172,9 +1443,12 @@ func _worded_words(button: Button, with_words: bool) -> void:
 ## side), a margin under it: where a set's step bar starts (_lay_out). A
 ## notice come while the field is open goes under it, not over its words.
 func _row_foot() -> float:
-	var foot: float = _fit.position.y + _fit.size.y
-	for button: Control in [_save, _share]:
-		foot = maxf(foot, button.position.y + button.size.y)
+	# The row in the header: the bar right under it.
+	var foot: float = _header_foot() - p(MARGIN)
+	if not _in_header:
+		foot = _fit.position.y + _fit.size.y
+		for button: Control in [_save, _share]:
+			foot = maxf(foot, button.position.y + button.size.y)
 	if _ask_open and _ask != null:
 		foot = maxf(foot, _ask.position.y + _ask.size.y)
 	return foot + p(MARGIN)
@@ -1228,7 +1502,7 @@ func covers(point: Vector2) -> bool:
 	if _more != null and _more.covers(point):
 		return true
 	for control: Control in [_foot, _undo, _redo, _turn, _copy, _delete, _fit, _save, _share, notices_slot,
-			steps_slot, _from_picture, _describe, _stop_run, _ask]:
+			steps_slot, _from_picture, _describe, _stop_run, _ask, _notice_line]:
 		if control != null and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
 			return true
 	var phone: Control = app.get("_phone")
@@ -1248,8 +1522,9 @@ func _over_ui(point: Vector2) -> bool:
 		return true
 	if _more != null and _more.covers(point):
 		return true
-	if _ask != null and _ask.is_visible_in_tree() and _ask.get_global_rect().has_point(point):
-		return true
+	for strip: Control in [_ask, _notice_line]:
+		if strip != null and strip.is_visible_in_tree() and strip.get_global_rect().has_point(point):
+			return true
 	for control: Control in [_undo, _redo, _turn, _copy, _delete, _fit, _bin, _save, _share, _from_picture,
 			_describe, _stop_run]:
 		if control != null and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
@@ -1940,6 +2215,7 @@ func _paint_swatches() -> void:
 		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 			swatch.add_theme_stylebox_override(state, colour_face(shown, code == _colour, p(SWATCH),
 				p(3), p(2), Icons.density(self), p(1.0)))
+	_paint_well()
 
 
 ## [param face] drawn smooth at [param dense] pixels to a unit
@@ -2680,28 +2956,70 @@ func _lay_pill() -> void:
 	# Under Describe it's field while it is open.
 	if _ask_open and _ask != null:
 		ceiling = maxf(ceiling, _ask.position.y + _ask.size.y + p(MARGIN))
+	# A short window: under the step bar and a notice's line, from their left,
+	# and no further down than the middle of the model's height, which stays
+	# the model's (the note at SHORT_DOWN). Over the model's foot it parted
+	# the model's room where it was tallest.
+	var left: float = 0.0
+	var short: bool = _short()
+	if short:
+		left = notices_slot.position.x
+		var stack: float = maxf(steps_slot.position.y + steps_slot.size.y,
+			notices_slot.position.y + (notices_slot.size.y if notices_slot.visible else 0.0))
+		if _notice_line != null and _notice_line.visible:
+			stack = maxf(stack, _notice_line.position.y + _notice_line.size.y)
+		ceiling = maxf(stack, _row_foot()) + p(MARGIN)
+		var top: float = _header_foot()
+		foot = top + (_model_foot(room) - top) * 0.5
+		inner = minf(model_right - left - p(MARGIN * 2.0 + 24.0), p(420.0))
 	var said: bool = Time.get_ticks_msec() < _said_until and words == _said and _hold == 0
-	var made: String = str([words, inner, foot, ceiling, said])
+	var made: String = str([words, inner, foot, ceiling, said, left])
 	if made != _pill_made:
 		_pill_made = made
 		_pill_words.custom_minimum_size.x = inner
+		_pill_words.max_lines_visible = -1
+		_pill_words.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		var shown_words: String = words
 		_pill_room = foot - _pill_tall(words, inner) >= ceiling
 		if not _pill_room and words.contains(" · "):
 			shown_words = words.get_slice(" · ", 0)
 			_pill_room = foot - _pill_tall(shown_words, inner) >= ceiling
+		# What was just said, too long for the room a short window leaves:
+		# the lines that fit, ended with an ellipsis, rather than over the
+		# model's middle.
+		if short and not _pill_room and said:
+			var lines: int = _pill_lines(shown_words, inner, foot - ceiling)
+			if lines > 0:
+				_pill_words.max_lines_visible = lines
+				_pill_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				_pill_room = true
 		_pill_words.text = shown_words
 	var size_now: Vector2 = _pill.get_combined_minimum_size()
 	if _pill.size != size_now:
 		_pill.size = size_now
-	var at := Vector2((model_right - size_now.x) * 0.5, maxf(foot - size_now.y, ceiling))
+	var at := Vector2(left + (model_right - left - size_now.x) * 0.5,
+		ceiling if short else maxf(foot - size_now.y, ceiling))
 	if _pill.position != at:
 		_pill.position = at
 	# Under a sheet of more, which has its own line, none.
-	var shown: bool = not words.is_empty() and (_pill_room or said) and not (_more != null
+	var shown: bool = not words.is_empty() and (_pill_room or (said and not short)) and not (_more != null
 		and _more.covers(_pill.get_global_rect().get_center()))
 	if _pill.visible != shown:
 		_pill.visible = shown
+
+
+## How many lines of [param words] wrapped at [param inner] the line holds in
+## [param room] units, its face's margins and all; 0 for none.
+func _pill_lines(words: String, inner: float, room: float) -> int:
+	var font: Font = _pill_words.get_theme_font("font")
+	var size: int = _pill_words.get_theme_font_size("font_size")
+	var face: StyleBox = _pill.get_theme_stylebox("panel")
+	var spacing: float = _pill_words.get_theme_constant("line_spacing")
+	var line: float = font.get_height(size) + spacing
+	var free: float = room - (face.get_minimum_size().y if face != null else 0.0) + spacing
+	var most: int = maxi(1, roundi(font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, inner,
+		size).y / maxf(font.get_height(size), 1.0)))
+	return mini(floori(free / maxf(line, 1.0)), most)
 
 
 ## How tall the line is with [param words] wrapped at [param inner], read
@@ -3323,6 +3641,10 @@ func _process(_delta: float) -> void:
 		_seat_frame()
 	_start.step()
 	_show_offers()
+	# A notice comes or goes in Main's strip, put away here on a short
+	# window, so nothing it does lays this layer out (_lay_notices).
+	if notices_slot.get_child_count() > 0 or _notice_line.visible:
+		_lay_notices()
 	_lay_pill()
 	var shell: Shell = app.get("_shell")
 	var builder: Builder = app.get("_builder")
@@ -3586,7 +3908,8 @@ func more_colour(code: int) -> void:
 	counts["from_more"] += 1
 	_more.close()
 	_on_swatch(code)
-	if not _row_colours.has(code) or _row_colours[0] != code:
+	# Folded, the row is the one swatch, drawn in it already (_paint_well).
+	if not _colours_folded and (not _row_colours.has(code) or _row_colours[0] != code):
 		_rebuild()
 
 
@@ -3752,10 +4075,32 @@ func _dress_more() -> void:
 	var open: int = _more.kind if _more != null and _more.is_open() else -1
 	if _more_parts != null:
 		_dress_more_button(_more_parts, open == _group, p(12))
-	if _more_colours != null:
+	if _more_colours != null and _colours_folded:
+		_paint_well()
+	elif _more_colours != null:
 		# Under half its width, as a round button's: at half its ring drew a
 		# seam down its middle.
 		_dress_more_button(_more_colours, open == SimpleMore.COLOUR_SHEET, floorf(p(SWATCH * 0.5) - 1.0))
+
+
+## The colours folded ([member _colours_folded]): their More drawn as a
+## swatch of the chosen colour, ringed as a chosen swatch is, its picture of
+## more dark on a light colour, named for a reader with the colour it holds.
+func _paint_well() -> void:
+	if not _colours_folded or _more_colours == null:
+		return
+	var library: PartLibrary = app.get("_library")
+	var shown: Color = library.color(_colour).shown if library != null else Color.GRAY
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		_more_colours.add_theme_stylebox_override(state, colour_face(shown, true, p(SWATCH), p(3), p(2),
+			Icons.density(self), p(1.0)))
+	var ink: Color = Color(0.08, 0.09, 0.1) if shown.get_luminance() > 0.6 else Color.WHITE
+	for state: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color",
+			"icon_focus_color"]:
+		_more_colours.add_theme_color_override(state, ink)
+	_more_colours.accessibility_name = "%s: %s" % [atr(SimpleMore.title_of(SimpleMore.COLOUR_SHEET)),
+		_colour_name(_colour)]
+	_more_colours.tooltip_text = _more_colours.accessibility_name
 
 
 func _dress_more_button(button: Button, lit: bool, radius: float) -> void:
