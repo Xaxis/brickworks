@@ -361,8 +361,17 @@ func _smaller() -> void:
 			grid.append(one)
 	grid.append({"part": "3005", "color": 4, "attach": {"to": "corner.stud[0]"}})
 	var mirror: String = await _say("check_design", {"bricks": grid})
-	_ok(mirror.contains("mirror of itself") and mirror.contains("3005")
-			and not mirror.contains("3005 at 0,0,0") and mirror.contains("its box from x"),
+	# Where it is: on the corner brick, a brick up (y 3) and over that brick's
+	# studs (x and z 0 or 1). The attach is done before the check, so the part
+	# has its x, y, z and is named "at" them, in the model's own numbers; "its
+	# box from x" is for a part still waiting on its connector or in a section
+	# (designfric6 asked that wording here and merged red on it, its own run's
+	# one FAIL; rel-m373's train failed it at every merge from d0171f9c7 on).
+	var at: RegExMatch = RegEx.create_from_string(
+		"3005 at (-?[0-9.]+),(-?[0-9.]+),(-?[0-9.]+)").search(mirror)
+	var on_corner: bool = at != null and float(at.get_string(2)) == 3.0 \
+		and float(at.get_string(1)) in [0.0, 1.0] and float(at.get_string(3)) in [0.0, 1.0]
+	_ok(mirror.contains("mirror of itself") and (on_corner or mirror.contains("its box from x")),
 		"the symmetry line says where a part put on by its connector is, not 0,0,0", mirror)
 	# A hinge top on its base, both on one corner: the line names the base
 	# alone, by brick_at, which names the first part whose cover has the cell.
