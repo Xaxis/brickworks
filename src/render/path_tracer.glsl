@@ -753,7 +753,7 @@ const float CREVICE = 1.5;
 // A tenth of a fleck's light is its film's colour, so on black it lifts a
 // pixel by about a photograph's fleck and on white it hardly shows.
 const float FINE_CELL = 1.5;
-const float FINE_SHARE = 0.5;
+const float FINE_SHARE = 1.0;
 const float FINE_SIDES = 0.8;
 const float FINE_SMALL = 0.3;
 const float FINE_LARGE = 0.6;
