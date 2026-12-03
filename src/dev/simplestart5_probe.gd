@@ -181,6 +181,18 @@ func _run() -> void:
 	await _who_is_offered(picture, describe)
 	_check(describe.is_visible_in_tree(), "with a key of their own, Describe it is offered beside it")
 	_placed_well([picture, describe])
+	# The builder's own part, its shape arriving with nothing in hand (late,
+	# as in the iPad's window): the line said "Brick 2 × 4 ready to put down"
+	# beside the offers, which stand only while the hand is empty.
+	var kept: String = _builder.held_part
+	if kept.is_empty():
+		print("--  the builder holds no part: its arrival not tried")
+	else:
+		(_main.get("_library") as PartLibrary).fetched.emit(kept)
+		await _settle()
+		_check(not _layer.hint().contains("ready to put down") and picture.is_visible_in_tree(),
+			"the builder's part arriving with nothing in hand says nothing of putting it down (the line: %s)"
+			% _layer.hint())
 	await _picture("offer")
 
 	print("\n(b) coming and going")
