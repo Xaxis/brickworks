@@ -42,6 +42,10 @@
 ##             the row and the notice under the field, the row unmoved; a tap
 ##             on the field where the notice stood a moment before is the
 ##             field's; shut, the notice goes back (sharetap2)
+##   came      a bar comes in where a notice stood and moves it down: a finger
+##             down on the notice's old place before the bar was drawn there
+##             is the notice's; down after, the bar's, which the person saw
+##             (uprightfit2)
 ## One PASS or FAIL line per check; it exits 1 on any FAIL.
 extends SceneTree
 
@@ -232,7 +236,61 @@ func _run() -> void:
 		"a mouse's click on Undo's place a moment before: Undo's (%s, %s)" % [str(clicked), str(_counted())])
 	_counts.clear()
 	await _field_case()
+	await _came_case()
 	_finish()
+
+
+## came: a control come into view where another stood a moment before. A
+## bar put in over a notice moves the notice down under it; a finger down on
+## the notice's old place before the bar's place there was drawn is the
+## notice's (sharetap's rule), one down after it was drawn is the bar's, the
+## control the person saw there (uprightfit2: Got it drawn where Fit had just
+## stood took the tap away to Fit).
+func _came_case() -> void:
+	_main.set("touch_down", Callable())
+	var notice := Button.new()
+	notice.name = "SimpletapCameNotice"
+	notice.text = "a notice"
+	notice.custom_minimum_size = Vector2(0.0, _simple.p(44.0))
+	notice.pressed.connect(_count.bind("notice"))
+	_simple.notices_slot.add_child(notice)
+	await _frames(6)
+	var stood: Rect2 = notice.get_global_rect()
+	var bar := Button.new()
+	bar.name = "SimpletapCameBar"
+	bar.text = "a bar"
+	bar.custom_minimum_size = Vector2(0.0, _simple.p(160.0))
+	bar.pressed.connect(_count.bind("bar"))
+	_simple.steps_slot.add_child(bar)
+	var shown: int = -1
+	for _n: int in 30:
+		await process_frame
+		var moved: Dictionary = _simple.get("_moved")
+		if moved.has(bar.get_instance_id()) and int(moved[bar.get_instance_id()]["shown"]) >= 0:
+			shown = int(moved[bar.get_instance_id()]["shown"])
+			break
+	var at: Vector2 = stood.get_center()
+	_check(shown >= 0 and bar.get_global_rect().has_point(at) and not notice.get_global_rect().has_point(at),
+		"came: a bar comes in where a notice stood, the notice under it (the bar %s, the notice %s -> %s)"
+		% [str(bar.get_global_rect()), str(stood), str(notice.get_global_rect())])
+	_down_at(shown - 100)
+	var before: Array[bool] = _tap(18, at)
+	_check(before == [true, true, true, true] and _counted() == {"notice": 1},
+		"...a finger down before the bar was drawn there: the notice's (taken %s, pressed %s)"
+		% [str(before), str(_counted())])
+	_counts.clear()
+	_down_at(shown + 100)
+	var after: Array[bool] = _tap(19, at)
+	_check(after == [false, false, false, false] and _counted().is_empty(),
+		"...down 100 ms after the bar was drawn there: the bar's, where it lands (taken %s, pressed %s)"
+		% [str(after), str(_counted())])
+	_counts.clear()
+	_main.set("touch_down", Callable())
+	_simple.steps_slot.remove_child(bar)
+	bar.free()
+	_simple.notices_slot.remove_child(notice)
+	notice.free()
+	await _frames(4)
 
 
 ## field: Describe it's field (the Simple start screen) and a notice. The

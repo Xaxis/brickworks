@@ -250,7 +250,8 @@ const MOVED_SEEN_MS := 500
 ## How long a control's last place is kept after its move was drawn.
 const MOVED_KEPT_MS := 10000
 ## The buttons of this layer, its step bar and its notices, by instance id:
-## where each was at the last laying out ([method _lay_out]).
+## where each was when a frame was last drawn after a laying out
+## ([method _note_moves]).
 var _placed: Dictionary = {}
 ## Those that moved or came since, by instance id: {"from": its place
 ## before (an empty Rect2 for one that came), "shown": ticks of the first
@@ -1255,22 +1256,84 @@ func _lay_notices() -> void:
 		_notice_line.visible = true
 
 
-## What this laying out moved or brought, against the one before: each
-## button of the layer, its step bar and its notices, whose place changed or
-## that came ([member _moved]), for a press that lands where it was.
+## What this laying out moved or brought, against the places last drawn
+## ([member _placed]): each button of the layer, its step bar and its
+## notices, whose place changed or that came ([member _moved]), for a press
+## that lands where it was. Then the places are taken again as the next frame
+## is drawn ([method _take_drawn]).
+##
+## Only a drawn place is one a control stood at. Opening a notice lays the
+## layer out twice before a frame is drawn: first with the notice's buttons
+## where its strip last sorted them (for the size before, its slot already
+## moved), then, its containers sorted at the new width, where they are
+## drawn. The first, never seen, was kept as where Report this stood, under
+## where Got it is drawn, and a tap on Got it within half a second went to
+## Report this (uprightfit2, simpleshort_probe at 390 x 844, 130% and 150%).
 func _note_moves() -> void:
+	_note_against(_places())
+	_take_at_draw()
+
+
+## Where each shown button of the layer is now: {instance id: its rect}.
+func _places() -> Dictionary:
 	var now: Dictionary = {}
 	for button: BaseButton in _placed_buttons():
-		if not button.is_visible_in_tree():
-			continue
-		var id: int = button.get_instance_id()
-		var rect: Rect2 = button.get_global_rect()
-		now[id] = rect
+		if button.is_visible_in_tree():
+			now[button.get_instance_id()] = button.get_global_rect()
+	return now
+
+
+## [param now]'s places against those last drawn: a move noted from the
+## drawn place, once until it is drawn; one laid back where it was drawn
+## before any frame showed it elsewhere is no move.
+func _note_against(now: Dictionary) -> void:
+	for id: int in now:
+		var rect: Rect2 = now[id]
 		var was: Variant = _placed.get(id)
-		if was == null or not (was as Rect2).is_equal_approx(rect):
-			_moved[id] = {"from": was if was != null else Rect2(), "shown": -1,
-				"drawn": _frames_drawn(), "at": Time.get_ticks_msec()}
+		var pending: Variant = _moved.get(id)
+		var unseen: bool = pending != null and int((pending as Dictionary)["shown"]) < 0
+		if was != null and (was as Rect2).is_equal_approx(rect):
+			if unseen:
+				_moved.erase(id)
+			continue
+		var from: Rect2 = was if was != null else Rect2()
+		if unseen and ((pending as Dictionary)["from"] as Rect2).is_equal_approx(from):
+			continue
+		_moved[id] = {"from": from, "shown": -1, "drawn": _frames_drawn(), "at": Time.get_ticks_msec()}
+
+
+## Whether the places are to be taken as the next frame is drawn.
+var _taking: bool = false
+
+
+func _take_at_draw() -> void:
+	if _taking or not is_inside_tree():
+		return
+	_taking = true
+	_drawing().connect(_take_drawn, CONNECT_ONE_SHOT)
+
+
+## The places as this frame is drawn, every container sorted: noted against
+## the last drawn, then kept as the drawn ones. Taken again at the next frame
+## while they still change (a sort that wants another).
+func _take_drawn() -> void:
+	_taking = false
+	if not is_inside_tree():
+		return
+	var now: Dictionary = _places() if is_visible_in_tree() else {}
+	_note_against(now)
+	var changed: bool = now != _placed
 	_placed = now
+	if changed:
+		_take_at_draw()
+
+
+## Emitted as a frame is about to be drawn; headless, where none is, as a
+## frame begins (_frames_drawn counts frames gone by there).
+static func _drawing() -> Signal:
+	if DisplayServer.get_name() == "headless":
+		return (Engine.get_main_loop() as SceneTree).process_frame
+	return RenderingServer.frame_pre_draw
 
 
 ## Each move's new place first drawn: stamped in the first frame after a
@@ -1338,9 +1401,20 @@ func _aimed_at(at: Vector2, down_ms: int) -> BaseButton:
 	# press on it, open, is the field's (opened, the notices under it moved).
 	if _ask != null and _ask.is_visible_in_tree() and _ask.get_global_rect().has_point(at):
 		return null
+	# A control under the finger that stood still, or that came into view
+	# there before the finger came down, is what the person saw: the press is
+	# its own. A notice opened over where Fit stood a moment before (its row
+	# had moved with the step's parts, shown and put away) has Got it drawn
+	# there; a tap on Got it went to Fit (uprightfit2, 390 x 844 at 150%).
+	# One there whose place was not yet drawn when the finger came down was
+	# never seen: the press goes to what stood there (sharetap: a step bar
+	# came in over Share in a frame not drawn until after the tap).
 	for button: BaseButton in _placed_buttons():
-		if button.is_visible_in_tree() and not unseen.has(button.get_instance_id()) \
-				and button.get_global_rect().has_point(at):
+		if not button.is_visible_in_tree() or not button.get_global_rect().has_point(at):
+			continue
+		var id: int = button.get_instance_id()
+		var shown: int = int((_moved[id] as Dictionary)["shown"]) if _moved.has(id) else -1
+		if not unseen.has(id) or (shown >= 0 and down_ms >= shown):
 			return null
 	if _drawn_over(at):
 		return null

@@ -270,8 +270,7 @@ func _one(size: float) -> void:
 	var notice: Control = _main.get("_restore_notice")
 	var told: Dictionary = _laid()
 	notice.call("tell", NOTICE)
-	await _frames(30)
-	print("  (%s%%: the notice's coming moved: %s)" % [tag, _moves_said(_moves(told, _laid(), false))])
+	print("  (%s%%: the notice's coming, frame by frame: %s)" % [tag, _moves_said(await _watch(30, told))])
 	_measure("%s%% notice" % tag, phone)
 	await _pic("%s_notice" % tag)
 	# Folded to its line, a tap opens the whole notice, its Got it a
@@ -289,15 +288,28 @@ func _one(size: float) -> void:
 		line.pressed.emit()
 		await RenderingServer.frame_post_draw
 		var first: Dictionary = _laid()
-		print("  (%s%%: the notice's opening moved: %s)" % [tag, _moves_said(_moves(closed, first, false))])
-		var again: Array[String] = []
-		for n: int in 30:
-			await process_frame
-			for moved: String in _moves(first, _laid(), true):
-				again.append("%s, %d frames on" % [moved, n + 1])
-			first = _laid()
+		print("  (%s%%: the notice's opening, as first drawn: %s)" % [tag, _moves_said(_moves(closed, first, true))])
+		var again: Array[String] = await _watch(30, first)
 		_check("%s%%: the opened notice is not laid again after its first frame (%s)" % [tag,
 			_moves_said(again)], again.is_empty())
+		# What the layer holds as moved a moment ago, for the press's rule: the
+		# notice's buttons came into view, from no place (before uprightfit2,
+		# Report this from where the strip last sorted it, never drawn).
+		var moved_now: Dictionary = _simple.get("_moved")
+		var from_unseen: Array[String] = []
+		for id: int in moved_now:
+			var was: Object = instance_from_id(id)
+			if not was is Control or not ((was as Control).name == &"simple_fit"
+					or (_main.get("_notices") as Node).is_ancestor_of(was)):
+				continue
+			var from: Rect2 = (moved_now[id] as Dictionary)["from"]
+			print("  (%s%%: noted as moved: %s from %s, its new place drawn at %s, now %d)" % [tag,
+				str((was as Node).name), _rect_words(from), str((moved_now[id] as Dictionary)["shown"]),
+				Time.get_ticks_msec()])
+			if (_main.get("_notices") as Node).is_ancestor_of(was) and from.has_area():
+				from_unseen.append("%s from %s" % [str((was as Node).name), _rect_words(from)])
+		_check("%s%%: the opened notice's buttons came into view, noted from no place never drawn (%s)" % [tag,
+			_moves_said(from_unseen)], from_unseen.is_empty())
 		var got: Control = notice.get("_close") as Control
 		var rect: Rect2 = _shown_rect(got)
 		var pt_now: float = _pt()
@@ -357,8 +369,10 @@ func _parts_from_more(tag: String) -> void:
 		and rect.size.y * pt >= Phone.TARGET - 0.5 and root.get_visible_rect().grow(0.5).encloses(rect))
 	if not rect.has_area():
 		return
+	var closed: Dictionary = _laid()
 	in_more.button_pressed = true
 	await _frames(10)
+	print("  (%s%%: the step's parts shown moved: %s)" % [tag, _moves_said(_moves(closed, _laid(), false))])
 	var strip: Control = named.get("steps_strip") as Control
 	_check("%s%%: Parts from More shows the step's parts, the sheet put away" % tag,
 		bool(_steps.get("_parts_on_short")) and strip != null and strip.is_visible_in_tree()
@@ -562,8 +576,10 @@ func _over_header(rects: Dictionary) -> Array[String]:
 ## the notices themselves, while shown: {instance id: [its words, its rect]}.
 func _laid() -> Dictionary:
 	var laid: Dictionary = {}
-	var shown: Array = (_simple.call("_placed_buttons") as Array).duplicate()
-	shown.append_array([_main.get("_notices"), _simple.get("notices_slot"), _simple.get("steps_slot")])
+	var shown: Array = []
+	shown.append_array(_simple.call("_placed_buttons") as Array)
+	shown.append_array([_main.get("_notices"), _simple.get("notices_slot"), _simple.get("steps_slot"),
+		_simple.get("_notice_line")])
 	for item: Variant in shown:
 		var control: Control = item as Control
 		if control == null or not is_instance_valid(control) or not control.is_visible_in_tree():
@@ -573,6 +589,20 @@ func _laid() -> Dictionary:
 			words = "%s (%s)" % [words, (control as Button).text.left(16)]
 		laid[control.get_instance_id()] = [words, control.get_global_rect()]
 	return laid
+
+
+## Each frame for [param count] frames, what of Simple's moved, came or went
+## since the frame before ([param was] before the first), with the frame's
+## number and the frames drawn by then.
+func _watch(count: int, was: Dictionary) -> Array[String]:
+	var said: Array[String] = []
+	for n: int in count:
+		await process_frame
+		var now: Dictionary = _laid()
+		for moved: String in _moves(was, now, true):
+			said.append("%s (frame %d, %d drawn)" % [moved, n + 1, Engine.get_frames_drawn()])
+		was = now
+	return said
 
 
 ## What changed from [param was] to [param now] (_laid): each one moved, and
