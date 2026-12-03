@@ -31,8 +31,10 @@
 // other flows send it, which hid this):
 //   the pick's line and the home's post of it say what the deployment's
 //   own shelves say of it (new only when shared in the past seven days);
-//   View in 3D on a set's page (6208-1) and on the pick's own page draws
-//   the model, at 1280 and 390.
+//   with no pick in its shelves (one of the house's builds the gate holds
+//   back, gatefix), none in its gallery and no post marked on its home;
+//   View in 3D on a set's page (6208-1) and on the pick's own page (with no
+//   pick, the home's first build's) draws the model, at 1280 and 390.
 // Pictures in --out. Exits 1 on any FAIL.
 import { mkdirSync } from "node:fs";
 import path from "node:path";
@@ -95,13 +97,20 @@ async function galleryFront(page, at) {
 /// What the home's post of the week's pick says. Builders' own newest lead
 /// the feed (sitewalk4), so the pick may be in the posts put in once the
 /// page is idle: waited for, not the first post read.
-async function homeFirst(page, at) {
+/// With no pick to look for ([picked] false), the feed once the page is in
+/// and idle (its posts asked again), and its first build.
+async function homeFirst(page, at, picked = true) {
   await page.goto(`${at}/`, { waitUntil: "domcontentloaded", timeout: 120000 });
-  await until(page, () => document.querySelector("article.post.build[data-pick]"), null, 90000);
+  if (picked) await until(page, () => document.querySelector("article.post.build[data-pick]"), null, 90000);
+  else {
+    await until(page, () => document.querySelector("article.post.build"), null, 90000);
+    await page.waitForLoadState("networkidle", { timeout: 30000 }).catch(() => {});
+  }
   return page.evaluate(() => {
     const post = document.querySelector("article.post.build[data-pick]");
     return { pick: post?.dataset.id || "", line: post?.querySelector(".post-line")?.textContent.trim() || "",
-      marks: [...(post?.querySelectorAll(".pill") || [])].map((one) => one.textContent.trim()) };
+      marks: [...(post?.querySelectorAll(".pill") || [])].map((one) => one.textContent.trim()),
+      first: document.querySelector("article.post.build")?.dataset.id || "" };
   });
 }
 
@@ -171,16 +180,30 @@ if (!remote) {
     const quiet = pick && !pick.week?.builds && !pick.week?.remixes;
     const fresh = Number.isFinite(listed) && Date.now() - listed <= 7 * DAY;
     const g = await galleryFront(page, remote);
-    check(Boolean(pick) && g.pick === pick.model.id && (!quiet || /new this week/i.test(g.why) === fresh),
-      `${width}: the gallery's pick ${g.pick || "none"} (shared ${pick?.model?.listed_at?.slice(0, 10) || "?"}, `
-      + `built ${pick?.week?.builds ?? "?"}, remixed ${pick?.week?.remixes ?? "?"} this week): "${g.why}"${quiet ? (fresh ? ", new this week" : ", never new this week") : ""}`);
+    // A week with no pick is one the deployment may have: its shelves hold
+    // back one of the house's builds the showcase gate passed only to be
+    // listed (gatefix), as rel-m373's held live's j4cZU8nYT4. Then neither
+    // page may show one (m373held).
+    if (front && !pick) {
+      check(!g.pick, `${width}: no week's pick in the deployment's shelves, and none in its gallery ("${g.pick || "none"}")`);
+    } else {
+      check(Boolean(pick) && g.pick === pick.model.id && (!quiet || /new this week/i.test(g.why) === fresh),
+        `${width}: the gallery's pick ${g.pick || "none"} (shared ${pick?.model?.listed_at?.slice(0, 10) || "?"}, `
+        + `built ${pick?.week?.builds ?? "?"}, remixed ${pick?.week?.remixes ?? "?"} this week): "${g.why}"${quiet ? (fresh ? ", new this week" : ", never new this week") : ""}`);
+    }
     await shot(page, `gallery_${width}`, "#pick");
-    const h = await homeFirst(page, remote);
-    check(h.pick === pick?.model?.id && !/pick/i.test(h.line) && h.marks.includes("Week’s pick"),
-      `${width}: the home's pick post ${h.pick || "none"} marked ${h.marks.join(" + ") || "nothing"}, its head "${h.line}" (says what its builder did and when, not "this week's pick")`);
-    await shot(page, `home_${width}`, "article.post.build[data-pick]");
-    // View in 3D: a set's page, and the pick's own page.
-    for (const [where, frame] of [[`/library/set/6208-1`, ".set-page .picture"], [`/m/${pick?.model?.id || ""}`, ".model-page .picture"]]) {
+    const h = await homeFirst(page, remote, Boolean(pick));
+    if (pick) {
+      check(h.pick === pick.model.id && !/pick/i.test(h.line) && h.marks.includes("Week’s pick"),
+        `${width}: the home's pick post ${h.pick || "none"} marked ${h.marks.join(" + ") || "nothing"}, its head "${h.line}" (says what its builder did and when, not "this week's pick")`);
+    } else {
+      check(!h.pick, `${width}: with no pick in its shelves, the home marks no post Week's pick (${h.pick || "none"}${h.pick ? `, "${h.marks.join(" + ")}"` : ""})`);
+    }
+    await shot(page, `home_${width}`, pick ? "article.post.build[data-pick]" : "article.post.build");
+    // View in 3D: a set's page, and the pick's own page (with no pick, the
+    // home's first build's).
+    const model = pick?.model?.id || h.first;
+    for (const [where, frame] of [[`/library/set/6208-1`, ".set-page .picture"], [`/m/${model}`, ".model-page .picture"]]) {
       await page.goto(`${remote}${where}`, { waitUntil: "domcontentloaded", timeout: 120000 });
       const ready = await until(page, (sel) => document.querySelector(`${sel} .go`), frame, 60000);
       if (ready) {
