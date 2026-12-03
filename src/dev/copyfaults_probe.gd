@@ -207,7 +207,8 @@ func _case_rename() -> void:
 	_select_assembly("Tower#1")
 	_shell.run("rename_assembly")
 	await _frames(2)
-	print("  %s" % _name_it("Turret"))
+	var turret: String = await _name_it("Turret")
+	print("  %s" % turret)
 	await _frames(6)
 	_shell.assemblies.leave_to("")
 	var defs: Array = _defs_now()
@@ -278,7 +279,8 @@ func _case_rename_undo() -> void:
 	_select_assembly("Tower#1")
 	_shell.run("rename_assembly")
 	await _frames(2)
-	print("  %s" % _name_it("Turret"))
+	var turret: String = await _name_it("Turret")
+	print("  %s" % turret)
 	await _frames(6)
 	_shell.assemblies.leave_to("")
 	var renamed: String = _save()
@@ -1550,7 +1552,8 @@ func _case_colour_copies() -> void:
 	_select_assembly("Tower#1")
 	_shell.run("rename_assembly")
 	await _frames(2)
-	print("  %s" % _name_it("Turret"))
+	var turret: String = await _name_it("Turret")
+	print("  %s" % turret)
 	await _frames(6)
 	_shell.assemblies.leave_to("")
 	var renamed: Array = _defs_now()
@@ -2084,10 +2087,17 @@ func _select_assembly(path: String) -> void:
 	_builder.selection_changed.emit(_builder.selection.size())
 
 
+## Its dialog waited for, 240 frames at most: a command said first comes up
+## frames after the press (keep_text_probe._name_it, rel-m372).
 func _name_it(name: String) -> String:
 	var verbs: EditVerbs = _main.get("_verbs")
-	var field: LineEdit = verbs.get("_name_field")
 	var dialog: ConfirmationDialog = verbs.get("_naming")
+	for _n: int in 240:
+		dialog = verbs.get("_naming")
+		if dialog != null and dialog.visible:
+			break
+		await process_frame
+	var field: LineEdit = verbs.get("_name_field")
 	if field == null or dialog == null or not dialog.visible:
 		return "no naming dialog"
 	field.text = name

@@ -232,7 +232,7 @@ func _session() -> void:
 	_select_only(ids)
 	_shell.run("make_submodel")
 	await _frames(2)
-	var named: String = _name_it("Wing pod")
+	var named: String = await _name_it("Wing pod")
 	await _frames(4)
 	var made: bool = _world.bricks().any(func(brick: BrickWorld.Brick) -> bool:
 		return Assemblies.path_of(brick) == "Wing pod#1")
@@ -1122,11 +1122,17 @@ func _select_only(ids: Array) -> void:
 
 
 ## The naming dialog Make a sub-assembly opened, [param name] typed in it and
-## OK pressed.
+## OK pressed. Its dialog waited for, 240 frames at most: a command said
+## first comes up frames after the press (keep_text_probe._name_it, rel-m372).
 func _name_it(name: String) -> String:
 	var verbs: Node = _shell.verbs
-	var field: LineEdit = verbs.get("_name_field") if verbs != null else null
 	var dialog: ConfirmationDialog = verbs.get("_naming") if verbs != null else null
+	for _n: int in 240:
+		dialog = verbs.get("_naming") if verbs != null else null
+		if dialog != null and dialog.visible:
+			break
+		await process_frame
+	var field: LineEdit = verbs.get("_name_field") if verbs != null else null
 	if field == null or dialog == null or not dialog.visible:
 		return "no naming dialog"
 	field.text = name
