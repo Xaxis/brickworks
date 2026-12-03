@@ -4609,13 +4609,16 @@ class Plan extends RefCounted:
 	## fox's ears at 48 studs, a 1 x 1 brick whose only neighbour on the body
 	## was a tile at its foot, were taken out by the mend for want of that.
 	##
-	## And a plate beside a plate of the rest that only its far end holds is
-	## tied by a corner plate across the L of the three studs ([method
-	## _corner_ways]), which stands on what held the far end: a straight part
-	## across reaches only the end held by nothing (round forty-six).
-	## 3DBenchy's two plate stacks inside its cabin wall at 48 studs, whose
-	## other neighbour is a turned brick showing them its plain back, were
-	## taken out at the core's top for want of it.
+	## Then, with what is left of the counts, each piece still apart tried
+	## again with a corner plate across an L of three studs of a pair ([method
+	## _corner_ways]): where a plate of the rest is held only at its far end, a
+	## straight part across reaches only the end held by nothing, and the
+	## corner stands on what held the far end (round forty-six). 3DBenchy's
+	## two plate stacks inside its cabin wall at 48 studs, whose other
+	## neighbour is a turned brick showing them its plain back, were taken out
+	## at the core's top for want of it. Tried after every other way of every
+	## piece, so a lay whose counts run out first (the Objaverse model's) ties
+	## all it did before.
 	##
 	## Every way is first looked at where it is ([method _reaches_both]), and
 	## the whole lay's pieces counted only for one whose parts reach both the
@@ -4625,43 +4628,49 @@ class Plan extends RefCounted:
 	func tie_reaches() -> int:
 		var tied: int = 0
 		var state: Dictionary = {"laid": 0, "counted": 0, "local": 0, "piece_laid": 0, "piece_counted": 0}
-		var spent: Dictionary = {}    ## a piece's key -> true: no way of it joined
 		var found: Array = []
 		var current: bool = false    ## found is of made as it is
-		while int(state["counted"]) < REACH_TRIES and int(state["laid"]) < REACH_LAID:
-			found = pieces()
-			current = true
-			if found.size() <= 1:
+		for corners: bool in [false, true]:
+			if corners and current and found.size() <= 1:
 				break
-			var main: Dictionary = {}
-			for n: int in found[0]:
-				main[n] = true
-			var label: Dictionary = {}    ## index -> its piece, 0 the largest
-			for k: int in found.size():
-				for n: int in found[k]:
-					label[n] = k
-			var plain: Dictionary = _plain_cells(main)
-			var joints: Dictionary = _joints_map()
-			var before := Vector2i(found.size(), _bulk(found[0]))
-			var joined: bool = false
-			for k: int in range(found.size() - 1, 0, -1):
-				var piece: Array = found[k]
-				var key: String = _piece_key(piece)
-				if spent.has(key):
-					continue
-				state["piece_laid"] = 0
-				state["piece_counted"] = 0
-				var ctx: Dictionary = {"label": label, "k": k, "joints": joints, "before": before,
-					"piece": piece}
-				joined = _tie_level(piece, plain, ctx, state) or _tie_stacked(piece, ctx, state) \
-					or _tie_heights(piece, ctx, state)
-				if joined:
-					tied += 1
-					current = false
+			var spent: Dictionary = {}    ## a piece's key -> true: no way of it joined
+			while int(state["counted"]) < REACH_TRIES and int(state["laid"]) < REACH_LAID:
+				found = pieces()
+				current = true
+				if found.size() <= 1:
 					break
-				spent[key] = true
-			if not joined:
-				break
+				var main: Dictionary = {}
+				for n: int in found[0]:
+					main[n] = true
+				var label: Dictionary = {}    ## index -> its piece, 0 the largest
+				for k: int in found.size():
+					for n: int in found[k]:
+						label[n] = k
+				var plain: Dictionary = _plain_cells(main)
+				var joints: Dictionary = _joints_map()
+				var before := Vector2i(found.size(), _bulk(found[0]))
+				var joined: bool = false
+				for k: int in range(found.size() - 1, 0, -1):
+					var piece: Array = found[k]
+					var key: String = _piece_key(piece)
+					if spent.has(key):
+						continue
+					state["piece_laid"] = 0
+					state["piece_counted"] = 0
+					var ctx: Dictionary = {"label": label, "k": k, "joints": joints, "before": before,
+						"piece": piece}
+					if corners:
+						joined = _tie_corner(piece, plain, ctx, state)
+					else:
+						joined = _tie_level(piece, plain, ctx, state) or _tie_stacked(piece, ctx, state) \
+							or _tie_heights(piece, ctx, state)
+					if joined:
+						tied += 1
+						current = false
+						break
+					spent[key] = true
+				if not joined:
+					break
 		reach_counts = state
 		reach_counts.erase("piece_laid")
 		reach_counts.erase("piece_counted")
@@ -4698,17 +4707,29 @@ class Plan extends RefCounted:
 
 	## Round forty-three's ways: a plain part of [param piece] beside a plain
 	## part of the rest of its height on its own plate ([method _pairs]), of
-	## one colour and then of two, laid again with a part across; then a
-	## corner plate across an L of their studs ([method _tie_ways]).
+	## one colour and then of two, laid again with a part across.
 	func _tie_level(piece: Array, plain: Dictionary, ctx: Dictionary, state: Dictionary) -> bool:
 		for colours: bool in [false, true]:
 			for pair: Array in _pairs(piece, plain, colours):
-				for way: Array in _tie_ways(made[pair[0]], made[pair[1]], colours):
+				for way: Array in _across_ways(made[pair[0]], made[pair[1]], colours, REACH_WAYS):
 					if _tie_spent(state):
 						return false
 					if _try_tie("level", {pair[0]: true, pair[1]: true}, way,
 							func() -> bool: return _lay_pair(pair, colours, way), ctx, state):
 						return true
+		return false
+
+	## Round forty-six's: the pairs of [method _tie_level] of one colour laid
+	## again with a corner plate across an L of their studs ([method
+	## _corner_ways]).
+	func _tie_corner(piece: Array, plain: Dictionary, ctx: Dictionary, state: Dictionary) -> bool:
+		for pair: Array in _pairs(piece, plain, false):
+			for way: Array in _corner_ways(made[pair[0]], made[pair[1]], false):
+				if _tie_spent(state):
+					return false
+				if _try_tie("corner", {pair[0]: true, pair[1]: true}, way,
+						func() -> bool: return _lay_pair(pair, false, way), ctx, state):
+					return true
 		return false
 
 	## A part of [param piece] standing on a tile of the rest, or a tile of it
@@ -8277,8 +8298,9 @@ class Plan extends RefCounted:
 	## [param pair] ([method _pair]'s, of two colours with [param colours])
 	## laid again as parts one of which reaches across, and the same at the
 	## mirror: the first way [method _across] has, or [param way] (one of
-	## [method _across_ways]'s), the mirror then laid by its own way whose part
-	## across is that one's mirror. Whether it was.
+	## [method _across_ways]'s or [method _corner_ways]'s), the mirror then
+	## laid by its own way of the same kind whose part across is that one's
+	## mirror. Whether it was.
 	func _lay_pair(pair: Array, colours: bool, way: Array = []) -> bool:
 		var twin: Array = _mirror_pair(pair)
 		var gone: Dictionary = {pair[0]: true, pair[1]: true}
@@ -8287,8 +8309,13 @@ class Plan extends RefCounted:
 		if added.is_empty():
 			return false
 		if not twin.is_empty() and not gone.has(twin[0]) and not gone.has(twin[1]):
-			var mirrored: Array = _across(made[twin[0]], made[twin[1]], colours) if way.is_empty() \
-				else _mirror_way(_tie_ways(made[twin[0]], made[twin[1]], colours), way)
+			var mirrored: Array = []
+			if way.is_empty():
+				mirrored = _across(made[twin[0]], made[twin[1]], colours)
+			elif str((way[0] as Dictionary)["part"]) == Shapes.CORNER_PLATE:
+				mirrored = _mirror_way(_corner_ways(made[twin[0]], made[twin[1]], colours), way)
+			else:
+				mirrored = _mirror_way(_across_ways(made[twin[0]], made[twin[1]], colours, REACH_WAYS), way)
 			if not mirrored.is_empty():
 				gone[twin[0]] = true
 				gone[twin[1]] = true
@@ -8836,12 +8863,6 @@ class Plan extends RefCounted:
 				if ways.size() >= most:
 					break
 		return ways
-
-	## The ways [method tie_reaches] lays a level pair again ([method
-	## _tie_level], and its mirror in [method _lay_pair]): [method
-	## _across_ways]' first, then [method _corner_ways]'.
-	func _tie_ways(one: Dictionary, two: Dictionary, colours: bool) -> Array:
-		return _across_ways(one, two, colours, REACH_WAYS) + _corner_ways(one, two, colours)
 
 	## Plate [param one] (of a piece apart) and plate [param two] (of the
 	## rest) laid again with a [constant Shapes.CORNER_PLATE] across an L of
