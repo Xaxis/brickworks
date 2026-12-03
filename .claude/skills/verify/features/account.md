@@ -505,8 +505,12 @@ they have. A Claude connector belongs to the account that switched it on.
   over it follows the model while the panel is open (`_process` on
   `world.revision`), a painted part named in its new colour. Words in
   de/fr/es. Proved by `sharesimple probe` (`src/dev/sharesimple_probe.gd`,
-  `PROBE_SIZE=390x844 tools/probe.sh sharesimple_probe -- --pictures=DIR`
-  and at 1280 x 800) and `sharesimple browser flow`, the preview check
+  `PROBE_SIZE=390x844 tools/probe.sh sharesimple_probe -- --pictures=DIR`,
+  at 375 x 667 and at 1280 x 800; it taps a control only once it is in
+  sight, brought there by a finger's drags on the form or the wheel
+  (`src/dev/probe_sight.gd`, as share_view and share_play press; at 375
+  Publish under More options sits past the screen's foot until the form is
+  dragged, share375) and `sharesimple browser flow`, the preview check
   `sharesimple` (`tools/web/sharesimple_flow.mjs`: 1280 Chromium, 390 WebKit,
   820 by a finger; nothing published or asked).
   **Pictures for both themes** (2026-10-24, docs/SOCIAL.md U15): beside that
