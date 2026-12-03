@@ -11574,7 +11574,20 @@ func _on_part_fetched(part_id: String) -> void:
 			_on_landed())
 	if _builder.held_part == part_id:
 		_refresh_preview()
-		_bar.say("%s ready to put down" % _part_said(part_id))
+		if _in_hand(part_id):
+			_bar.say("%s ready to put down" % _part_said(part_id))
+
+
+## Whether [param part_id], the builder's part, is in the person's hand: Full's
+## place mode, or the brick chosen in Simple's tray (SimpleLayer._held reads
+## it the same way). The builder keeps a part with nothing in hand, and its
+## shape arriving then said "Brick 2 × 4 ready to put down" over Simple's
+## empty plate and its offers (simplestart6's picture at 820 x 1180).
+func _in_hand(part_id: String) -> bool:
+	if _verbs != null and _verbs.mode == "place" and not _builder.is_carrying():
+		return true
+	return _layer == &"simple" and _simple != null \
+		and String(_simple.call("chosen_brick")) == part_id
 
 
 ## Parts on their way put down: as each arrives, or once motions kept as one
