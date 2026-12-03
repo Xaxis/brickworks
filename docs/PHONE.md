@@ -888,8 +888,16 @@ The table of before and after is in the unit's FINDINGS.txt
      the words and the caret go both ways as the person types:
      - typed words go into the field as typing does, with text_changed and
        max_length;
-     - Enter, Escape, Tab, Up and Down, and anything held with Control or
-       Command, go to the canvas as keys;
+     - Enter, Escape, Tab, Up and Down, and the rest held with Control or
+       Command (Undo, Save), go to the canvas as keys;
+     - what edits the input's own words stays in it, as in any field of a
+       page: Control or Command with A, C, X, V, Backspace, Delete, Left,
+       Right, Home and End, and a phone's Select All, are told to the field
+       as they change it. Handed to the canvas, Control+A selected the
+       field and not the input, and a new name typed after it went in at
+       the input's old caret: Save as kept "CarTouch…" (livereds373). A
+       select all before the field is shown (the tap's touchend comes
+       first) selects all of the field's words when it is;
      - Done on the keyboard ends the field's editing;
      - an address, a number or a password field gets its own keyboard;
      - only the field being edited has its words in the page: the input is

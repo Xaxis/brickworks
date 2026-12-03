@@ -766,7 +766,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   screen, its handle swiped to the whole screen or away, gone with a pick.
   On a phone on its side (wider than tall, not a tablet: `PhoneShell.side`,
   decided again as it turns, phonesizes) the row is a rail down the right
-  edge, its seven tools in one column or two (`RAIL_TOOL`, `RAIL_TALL`), and
+  edge, its seven tools in one column or two (`RAIL_TOOL`, `RAIL_TALL`; laid
+  out again by `_lay_rail` whenever the window changes with the points to
+  the unit kept, as Settings, Interface size does: at 130% and 150% the rail
+  kept 100%'s one column and More lay under the window's foot, app_a11y at
+  844 x 390, livereds373), and
   the sheets stand beside the model as a tablet's panels do: Parts on the
   left, Colour, More and the rest against the rail, each as wide as
   `SIDE_PHONE` where the model keeps `MODEL_LEAST` (423 points at
@@ -1082,7 +1086,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `tools/web/dialogs_flow.mjs` (preview checks `dialogs`, `dialogs_430`,
   `dialogs_768` and `dialogs_1024`, a size each), at 390 x 844,
   430 x 932 (3x), 768 x 1024 and 1024 x 768 (2x) with touch events: from More,
-  scrolled to by a finger, Save as typed into above the keyboard and saved;
+  scrolled to by a finger (each menu's name too, before its tap: at 1024 x 768
+  Make, Tools and Help stand below the list's foot, and taps where they were
+  drawn went to the row of tools, livereds373), Save as typed into above the keyboard and saved;
   Open's menu, Rename or delete saved models, one renamed and deleted and its
   Undo; a version opened from Versions; Share's name typed, published by link
   where signed in; Settings, Reduce motion changed and back; Build together
