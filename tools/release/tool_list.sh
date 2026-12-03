@@ -10,7 +10,9 @@
 # one (failopen, 11-30). Its FAIL lines are left to the release's own check
 # (ship.sh), as before: this one writes the list.
 mkdir -p .scratch-data
+# Watched inside heavy (tools/probe_watch.py): a script error then quiet ends in 120 s, not 1200.
 out=$(~/.claude/claude-core/bin/heavy env XDG_DATA_HOME="$PWD/.scratch-data" timeout 1200 \
+  python3 -I tools/probe_watch.py --label "tool list: mcp_sync_probe" -- \
   godot --headless --path . --script src/dev/mcp_sync_probe.gd -- --write 2>&1 </dev/null); code=$?
 grep -E "^  (ok|FAIL)|in step" <<< "$out"
 if ! grep -qE '^the MCP is in step with the app|^[0-9]+ FAILURE' <<< "$out"; then
