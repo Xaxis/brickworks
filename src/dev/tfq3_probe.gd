@@ -32,6 +32,8 @@ var _bar: ModelBar
 var _next: int = 0
 var _bg: Dictionary = {}
 var _car_parts: int = 0
+## What hears the person's parts for the BestOfTwo of the moment.
+var _two_heard: Callable = Callable()
 
 
 func _initialize() -> void:
@@ -402,8 +404,11 @@ func _two_after_first(first_parts: int) -> Node:
 	two.set("library", _main.get("_library"))
 	two.set("store", _store)
 	root.add_child(two)
-	_builder.placed.connect(func(id: int, _part: String) -> void:
-		(two.get("_theirs") as Dictionary)[id] = true)
+	# As BestOfTwo.start hears them: the person's parts, while it lives
+	# ([method _done_with] lets go of it).
+	_two_heard = func(id: int, _part: String) -> void:
+		(two.get("_theirs") as Dictionary)[id] = true
+	_builder.placed.connect(_two_heard)
 	var steps: Array = []
 	for n: int in first_parts:
 		var at := Transform3D(Basis.IDENTITY, Vector3(n * 80.0, 0.0, 0.0))
@@ -414,6 +419,13 @@ func _two_after_first(first_parts: int) -> Node:
 	await _frames(3)
 	two.call("_first_ended", true, "first")
 	return two
+
+
+## [param two] gone, and what heard the person's parts for it with it.
+func _done_with(two: Node) -> void:
+	if _builder.placed.is_connected(_two_heard):
+		_builder.placed.disconnect(_two_heard)
+	two.queue_free()
 
 
 const SECOND := "0 Second\n0 Name: second.ldr\n1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat\n" \
@@ -428,7 +440,7 @@ func _best_of_two_cases() -> void:
 	var put: bool = bool(two.call("_put_down", SECOND))
 	_seen("two, nothing done: put %s, %s" % [put, _said()])
 	_check("two: nothing done, the second stands in the first's place (2 parts)", put and _parts() == 2)
-	two.queue_free()
+	_done_with(two)
 
 	# The person opened their file while the two were compared.
 	two = await _two_after_first(3)
@@ -439,7 +451,7 @@ func _best_of_two_cases() -> void:
 	_seen("two, opened meanwhile: put %s, %s" % [put, _said()])
 	_check("two: a model opened meanwhile stays whole, nothing swapped (%d parts)" % _parts(),
 		not put and _inventory() == opened and opened.size() > 0)
-	two.queue_free()
+	_done_with(two)
 
 	# The person undid the first design while the two were compared.
 	two = await _two_after_first(3)
@@ -450,7 +462,7 @@ func _best_of_two_cases() -> void:
 	_seen("two, first undone: put %s, %s" % [put, _said()])
 	_check("two: the first undone, the second is not put down over the empty model (%d -> %d)"
 		% [undone, _parts()], not put and _parts() == undone)
-	two.queue_free()
+	_done_with(two)
 
 	# A part the person put down meanwhile stays, and the second still goes down.
 	two = await _two_after_first(3)
@@ -460,4 +472,4 @@ func _best_of_two_cases() -> void:
 	_seen("two, a part of theirs meanwhile: put %s, %s" % [put, _said()])
 	_check("two: a part the person put down stays beside the second (%d parts)" % _parts(),
 		put and theirs != 0 and _world.get_brick(theirs) != null and _parts() == 3)
-	two.queue_free()
+	_done_with(two)
