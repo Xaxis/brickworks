@@ -38,6 +38,10 @@
 ##             left is Undo's
 ##   elsewhere a press where no control was, and one on Undo where it is:
 ##             each goes where it lands
+##   field     a notice under the row; Describe it's field opened goes under
+##             the row and the notice under the field, the row unmoved; a tap
+##             on the field where the notice stood a moment before is the
+##             field's; shut, the notice goes back (sharetap2)
 ## One PASS or FAIL line per check; it exits 1 on any FAIL.
 extends SceneTree
 
@@ -226,7 +230,58 @@ func _run() -> void:
 		_simple.routed_press(_click(mouse_at, false, 0))]
 	_check(clicked == [true, true] and _counted() == {"undo": 1},
 		"a mouse's click on Undo's place a moment before: Undo's (%s, %s)" % [str(clicked), str(_counted())])
+	_counts.clear()
+	await _field_case()
 	_finish()
+
+
+## field: Describe it's field (the Simple start screen) and a notice. The
+## notice stands under the row; the field opened goes under the row too and
+## the notice under the field, the row unmoved; a tap on the field's words
+## where the notice stood a moment before is the field's (the layer's own
+## controls are never "drawn over" it); shut, the notice goes back.
+func _field_case() -> void:
+	_main.set("touch_down", Callable())
+	var notice := Button.new()
+	notice.name = "SimpletapNotice"
+	notice.text = "a notice"
+	notice.custom_minimum_size = Vector2(0.0, _simple.p(44.0))
+	notice.pressed.connect(_count.bind("notice"))
+	_simple.notices_slot.add_child(notice)
+	await _frames(6)
+	var row_names: Array[String] = ["fit", "save", "share"]
+	var row: Dictionary = _rects(row_names)
+	var row_foot: float = 0.0
+	for name: String in row.keys():
+		row_foot = maxf(row_foot, (row[name] as Rect2).end.y)
+	var stood: Rect2 = notice.get_global_rect()
+	_check(stood.position.y >= row_foot - 0.5,
+		"field: a notice stands under the row of Fit, Save and Share (its top %d, the row's foot %d)"
+		% [stood.position.y, row_foot])
+	_simple.open_describe()
+	await _frames(4)
+	var field: Control = _simple.get("_ask")
+	var field_rect: Rect2 = field.get_global_rect() if field != null else Rect2()
+	var now: Rect2 = notice.get_global_rect()
+	_check(field != null and field.is_visible_in_tree() and field_rect.position.y >= row_foot - 0.5
+		and now.position.y >= field_rect.end.y - 0.5 and _moved_of(row).is_empty(),
+		"...Describe it opened: its field under the row (%s), the notice under the field (%s), the row unmoved (%s)"
+		% [str(field_rect), str(now), _said(_moved_of(row))])
+	var at: Vector2 = stood.get_center()
+	_down_at(Time.get_ticks_msec() - 50)
+	var taken: Array[bool] = _tap(17, at)
+	_check(field_rect.has_point(at) and taken == [false, false, false, false] and _counted().is_empty(),
+		"...a tap on the field where the notice stood a moment before is the field's (taken %s, pressed %s)"
+		% [str(taken), str(_counted())])
+	_counts.clear()
+	_main.set("touch_down", Callable())
+	_simple.close_describe()
+	await _frames(4)
+	_check(not field.is_visible_in_tree() and notice.get_global_rect().is_equal_approx(stood),
+		"...shut, the notice back under the row (%s)" % str(notice.get_global_rect()))
+	_simple.notices_slot.remove_child(notice)
+	notice.free()
+	await _frames(4)
 
 
 func _count(name: String) -> void:

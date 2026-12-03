@@ -4631,7 +4631,11 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   is carried from the tray puts the brick back and presses Redo; a drag
   aside, a press on the model and one on Undo where it is now go where they
   land; a mouse's click on the place Undo left when the tray went back is
-  Undo's. Headless the window's input never reaches the layer: each press
+  Undo's. With the Simple start screen (sharetap2): Describe it's field
+  opened goes under the row and a notice under the field, the row unmoved;
+  a tap on the field where the notice stood a moment before is the field's
+  (the layer's own controls are never "drawn over" it); shut, the notice
+  goes back. Headless the window's input never reaches the layer: each press
   is given to `routed_press` (or `_input`) as the window gives it.
 - `steproom probe` (`src/dev/steproom_probe.gd`; windowed, `tools/probe.sh
   steproom_probe` at 390 x 844, `PROBE_SIZE=820x1180` or `1280x800` too,
