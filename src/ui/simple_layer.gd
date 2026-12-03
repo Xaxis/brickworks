@@ -999,11 +999,21 @@ func _lay_out() -> void:
 	var bar_left: float = p(MARGIN + 4.0) + p(BIG) + p(MARGIN) if side_column else 0.0
 	steps_slot.position = Vector2(bar_left, _row_foot())
 	steps_slot.size = Vector2(model_right - bar_left, 0.0)
+	# The bar told its room: the slot grows to the bar's least width, and at
+	# 667 x 375 and 150% a bar fitted wider kept it so, More under the tray.
+	var across: float = model_right - bar_left
+	if not is_equal_approx(float(steps_slot.get_meta("across", -1.0)), across):
+		steps_slot.set_meta("across", across)
+		for bar: Node in steps_slot.get_children():
+			if bar is StepsBar:
+				(bar as StepsBar).fit_room.call_deferred()
 	# A short window's notices leave Undo and Redo's column too: across it,
 	# at 932 x 430 a notice of three lines came down over Redo.
 	var notices_left: float = bar_left if short else 0.0
+	_notices_across = model_right - notices_left
+	_fit_notices()
 	notices_slot.position = Vector2(notices_left, steps_slot.position.y + steps_slot.size.y)
-	notices_slot.size = Vector2(model_right - notices_left, 0.0)
+	notices_slot.size = Vector2(_notices_across, 0.0)
 	_lay_notices()
 	var foot: float = _model_foot(room)
 	var y: float = foot - p(MARGIN + 4.0) - p(BIG)
@@ -1038,6 +1048,29 @@ func _lay_out() -> void:
 	_note_moves()
 
 
+## The room the notices have across (_lay_out): the model's, right of Undo
+## and Redo's column on a short window.
+var _notices_across: float = 0.0
+
+
+## The notices Main lends this layer fitted to its room. A note's words over
+## its buttons are as wide as the window less 56 points
+## (Main._words_over_buttons): beside a phone's tray on its side they ran
+## under the tray and took the slot with them, Got it off the screen
+## (simpleshort's pictures). Each wrapping label wider than the room is taken
+## in to it, only while the notices overrun it.
+func _fit_notices() -> void:
+	var strip: Control = app.get("_notices") as Control if app != null else null
+	if strip == null or strip.get_parent() != notices_slot or _notices_across <= 0.0 \
+			or strip.get_combined_minimum_size().x <= _notices_across + 0.5:
+		return
+	var inner: float = maxf(p(Phone.TARGET), _notices_across - p(56.0))
+	for found: Node in strip.find_children("*", "Label", true, false):
+		var label := found as Label
+		if label.autowrap_mode != TextServer.AUTOWRAP_OFF and label.custom_minimum_size.x > inner:
+			label.custom_minimum_size.x = inner
+
+
 ## The notices Main lends this layer on a short window: folded to a line
 ## of the first shown note's words ([member _notice_line]) where the
 ## notices' slot is, the slot itself put away, until the line is pressed;
@@ -1047,6 +1080,7 @@ func _lay_out() -> void:
 func _lay_notices() -> void:
 	if _notice_line == null or notices_slot == null:
 		return
+	_fit_notices()
 	var strip: Control = app.get("_notices") as Control if app != null else null
 	var shown: bool = strip != null and strip.get_parent() == notices_slot and strip.visible
 	if not shown:
@@ -1079,7 +1113,7 @@ func _lay_notices() -> void:
 		_notice_line.text = words
 		_notice_line.accessibility_name = words
 		_notice_line.accessibility_description = atr("Show the whole notice")
-	var rect := Rect2(notices_slot.position, Vector2(notices_slot.size.x, p(Phone.TARGET)))
+	var rect := Rect2(notices_slot.position, Vector2(_notices_across, p(Phone.TARGET)))
 	if _notice_line.position != rect.position or _notice_line.size != rect.size:
 		_notice_line.position = rect.position
 		_notice_line.size = rect.size

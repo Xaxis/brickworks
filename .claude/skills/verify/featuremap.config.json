@@ -7850,6 +7850,13 @@
       "entry": "src/dev/steproom_probe.gd",
       "reach": "tools/probe.sh steproom_probe   (windowed, 390 x 844; PROBE_SIZE=820x1180 or 1280x800 too: 346-2 opened in Simple from a stand-in library, its step bar comes up and nothing of Fit, Save, Share, Undo, Redo, Turn, Copy, Delete and the bin moves, then or three steps on and back; the bar under the row and over none of the layer's buttons, the model's room under the bar; pictures in --pictures=DIR)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "simpleshort probe",
+      "entry": "src/dev/simpleshort_probe.gd",
+      "reach": "tools/probe.sh simpleshort_probe   (windowed, 844 x 390; PROBE_SIZE=667x375, 932x430 or 390x844 too; -- --sizes=100,115,130,150: 346-2 opened in Simple from a stand-in library with its steps up, Simple's line and a notice: the model's share of its view, at least half its height on a short window; Save, Share, Fit, Undo, Redo and the five a fingertip, in the window, over none of the others and none under the tray; the notice a line that opens whole; Parts from More where the line has no room; pictures in --pictures=DIR)",
+      "area": "building"
     }
   ]
 }

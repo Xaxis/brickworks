@@ -3967,6 +3967,14 @@
       "tests": []
     },
     {
+      "id": "cli:simpleshort probe",
+      "kind": "cli",
+      "entry": "src/dev/simpleshort_probe.gd",
+      "reach": "tools/probe.sh simpleshort_probe   (windowed, 844 x 390; PROBE_SIZE=667x375, 932x430 or 390x844 too; -- --sizes=100,115,130,150: 346-2 opened in Simple from a stand-in library with its steps up, Simple's line and a notice: the model's share of its view, at least half its height on a short window; Save, Share, Fit, Undo, Redo and the five a fingertip, in the window, over none of the others and none under the tray; the notice a line that opens whole; Parts from More where the line has no room; pictures in --pictures=DIR)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:simplesides probe",
       "kind": "cli",
       "entry": "src/dev/simplesides_probe.gd",

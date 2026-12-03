@@ -23,6 +23,13 @@ description: Build with big bricks and your fingers: a tray of common parts and 
 
 Simple is Brickworks with fewer, bigger controls: a tray of common parts along the foot, one finger to build and two to look round. On a phone held on its side the tray is a column down the right edge instead, so the model keeps the rest of the screen. It is the same studio and the same model, so you can start in Simple and finish in Full, or the other way round.
 
+On a phone held on its side, at any interface size, the model keeps at least half the height of its view:
+
+- **Save**, **Share** and **Fit** sit in the header beside **Simple** and **Full**, with their words where there is room.
+- A set's steps are one line under the header: the row of steps beside **Back**, the step, **Next**, **Parts** and **More**. **Parts** shows the step's parts and words under the line, and starts off. Where the line has no room for the row, tap the step to pick any step.
+- A notice is one line of its words; tap it for the whole notice and its buttons.
+- When the tray's column is too short for a row of colours, the colours fold into one swatch of the colour you have chosen, beside the tabs. Tap it for every colour.
+
 ![Brickworks on a phone in Simple: Simple pressed beside Full in the header, Save and Share dimmed at the top left over an empty 16 by 16 green plate, and the tray along the foot: twelve colours and More in two rows, the tabs Bricks, Plates, Slopes, Tiles and Specials, six bricks and More, and Undo and Redo above it.](/docs/img/simple-phone.webp "Simple on a phone: a new model starts on a plate that fills the view.")
 
 ## Switch between Simple and Full {#switch}

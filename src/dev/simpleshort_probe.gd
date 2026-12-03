@@ -198,6 +198,8 @@ func _one(size: float) -> void:
 		_check("%s%%: Save, Share and Fit in the header's row" % tag, bool(_simple.get("_in_header")))
 		_check("%s%%: the step bar one line" % tag, bool(_steps.bar_state().get("one_line", false)))
 		_check("%s%%: the tray down the side" % tag, bool(_simple.get("_side")))
+	if bool(_steps.bar_state().get("parts_in_more", false)):
+		await _parts_from_more(tag)
 	var notice: Control = _main.get("_restore_notice")
 	notice.call("tell", NOTICE)
 	await _frames(30)
@@ -215,9 +217,12 @@ func _one(size: float) -> void:
 		var got: Control = notice.get("_close") as Control
 		var rect: Rect2 = _shown_rect(got)
 		var pt_now: float = _pt()
-		_check("%s%%: its line opens the notice, Got it a fingertip inside the window (%s)" % [tag, str(rect)],
+		var strip: Rect2 = _shown_rect(_main.get("_notices"))
+		var right: float = float(_simple.call("_model_right", root.get_visible_rect().size)) + 0.5
+		_check("%s%%: its line opens the notice, Got it a fingertip inside the window, the notice beside the tray (%s; the notice to %d of %d)"
+			% [tag, str(rect), roundi(strip.end.x), roundi(right)],
 			rect.has_area() and root.get_visible_rect().grow(0.5).encloses(rect)
-			and rect.size.y * pt_now >= Phone.TARGET - 0.5)
+			and rect.size.y * pt_now >= Phone.TARGET - 0.5 and strip.has_area() and strip.end.x <= right)
 		await _pic("%s_opened" % tag)
 	notice.call("dismiss")
 	await _frames(10)
@@ -226,6 +231,34 @@ func _one(size: float) -> void:
 			and not _shown_rect(_main.get("_notices")).has_area())
 	_simple.call("_say", "", 0)
 	await _frames(20)
+
+
+## Parts folded into More's sheet (a line too narrow for four signs a
+## fingertip each beside the step's number): in the sheet, a fingertip,
+## turning the step's parts on from there and off again, the sheet put away.
+func _parts_from_more(tag: String) -> void:
+	var named: Dictionary = _steps.controls_by_name()
+	var in_more: Button = named.get("steps_parts_in_more") as Button
+	_steps.open_more()
+	await _frames(10)
+	var rect: Rect2 = _shown_rect(in_more)
+	var pt: float = _pt()
+	_check("%s%%: Parts in More's sheet, a fingertip (%s)" % [tag, str(rect)], rect.has_area()
+		and rect.size.y * pt >= Phone.TARGET - 0.5 and root.get_visible_rect().grow(0.5).encloses(rect))
+	if not rect.has_area():
+		return
+	in_more.button_pressed = true
+	await _frames(10)
+	var strip: Control = named.get("steps_strip") as Control
+	_check("%s%%: Parts from More shows the step's parts, the sheet put away" % tag,
+		bool(_steps.get("_parts_on_short")) and strip != null and strip.is_visible_in_tree()
+		and not in_more.is_visible_in_tree())
+	_steps.open_more()
+	await _frames(10)
+	in_more.button_pressed = false
+	await _frames(10)
+	_check("%s%%: and from More again puts them away" % tag, not bool(_steps.get("_parts_on_short"))
+		and (strip == null or not strip.is_visible_in_tree()))
 
 
 ## The model's view, what covers it, and the controls' reach.
@@ -318,9 +351,28 @@ func _reach(tag: String, panels: Array[Rect2]) -> void:
 	for name: String in ["_save", "_share", "_fit", "_undo", "_redo"]:
 		named[name.trim_prefix("_")] = _simple.get(name)
 	var bar: Dictionary = _steps.controls_by_name()
+	# Parts in More's sheet where a short window's line has no room for it
+	# (its own check, _parts_in_more).
+	var parts_in_more: bool = bool(_steps.bar_state().get("parts_in_more", false))
 	for name: String in ["steps_back", "steps_at", "steps_next", "steps_parts", "steps_more"]:
+		if name == "steps_parts" and parts_in_more:
+			print("  (%s: Parts in More's sheet)" % tag)
+			continue
 		named[name] = bar.get(name)
 	var problems: Array[String] = []
+	# The bar, its five, the line and the notices in the model's room: none
+	# under the tray beside it (at 667 x 375 and 150% More was).
+	var right: float = float(_simple.call("_model_right", root.get_visible_rect().size)) + 0.5
+	for over: Array in [["the step bar", _shown_rect(_steps)], ["the line", _shown_rect(_simple.get("_pill"))],
+			["the notices", _shown_rect(_main.get("_notices"))],
+			["the notice line", _shown_rect(_simple.get("_notice_line"))]]:
+		if (over[1] as Rect2).has_area() and (over[1] as Rect2).end.x > right:
+			problems.append("%s under the tray (to %d of %d)" % [over[0], roundi((over[1] as Rect2).end.x),
+				roundi(right)])
+	for name: String in ["steps_back", "steps_at", "steps_next", "steps_parts", "steps_more"]:
+		var rect: Rect2 = _shown_rect(bar.get(name))
+		if rect.has_area() and rect.end.x > right:
+			problems.append("%s under the tray" % name)
 	var rects: Dictionary = {}
 	for name: String in named:
 		var control: Control = named[name] as Control
