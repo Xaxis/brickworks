@@ -424,6 +424,22 @@ func _two_after_first(first_parts: int) -> Node:
 	return two
 
 
+## Why [param two] held its second, as it says (BestOfTwo.held), and what it
+## decides on: whether the person holds anything, the sub-assembly entered,
+## and the steps kept since it began with whose each is.
+func _why(two: Node) -> String:
+	var began: Variant = two.get("_began")
+	var since: Variant = _builder.call("steps_since", int((began as Dictionary).get("depth", 0))) \
+		if began is Dictionary and _builder.has_method("steps_since") else null
+	var whose := PackedStringArray()
+	for step: Variant in (since as Array if since is Array else []):
+		whose.append("%s:%s" % [str((step as Dictionary).get("words", "")).left(24),
+			str((step as Dictionary).get(Builder.BY, ""))])
+	return "held \"%s\", hand %s, inside \"%s\", steps since [%s]" % [str(two.get("held")),
+		str(_builder.call("holds_anything")) if _builder.has_method("holds_anything") else "?",
+		_builder.place_group, ", ".join(whose)]
+
+
 ## [param two] gone, and what heard the person's parts for it with it.
 func _done_with(two: Node) -> void:
 	if _builder.placed.is_connected(_two_heard):
@@ -441,7 +457,7 @@ func _best_of_two_cases() -> void:
 	# Nothing done: the second goes down in the first's place.
 	var two: Node = await _two_after_first(3)
 	var put: bool = bool(two.call("_put_down", SECOND))
-	_seen("two, nothing done: put %s, %s" % [put, _said()])
+	_seen("two, nothing done: put %s, %s; %s" % [put, _said(), _why(two)])
 	_check("two: nothing done, the second stands in the first's place (2 parts)", put and _parts() == 2)
 	_done_with(two)
 
@@ -451,7 +467,7 @@ func _best_of_two_cases() -> void:
 	await _frames(20)
 	var opened: Array = _inventory()
 	put = bool(two.call("_put_down", SECOND))
-	_seen("two, opened meanwhile: put %s, %s" % [put, _said()])
+	_seen("two, opened meanwhile: put %s, %s; %s" % [put, _said(), _why(two)])
 	_check("two: a model opened meanwhile stays whole, nothing swapped (%d parts)" % _parts(),
 		not put and _inventory() == opened and opened.size() > 0)
 	_done_with(two)
@@ -462,7 +478,7 @@ func _best_of_two_cases() -> void:
 	await _frames(3)
 	var undone: int = _parts()
 	put = bool(two.call("_put_down", SECOND))
-	_seen("two, first undone: put %s, %s" % [put, _said()])
+	_seen("two, first undone: put %s, %s; %s" % [put, _said(), _why(two)])
 	_check("two: the first undone, the second is not put down over the empty model (%d -> %d)"
 		% [undone, _parts()], not put and _parts() == undone)
 	_done_with(two)
@@ -474,7 +490,7 @@ func _best_of_two_cases() -> void:
 	var theirs: int = _place_by_hand(-400.0)
 	await _frames(3)
 	put = bool(two.call("_put_down", SECOND))
-	_seen("two, a part of theirs meanwhile: put %s, %s" % [put, _said()])
+	_seen("two, a part of theirs meanwhile: put %s, %s; %s" % [put, _said(), _why(two)])
 	_check("two: a part the person put down stays, the first beside it, the second not put over"
 		+ " their work (%d parts)" % _parts(),
 		not put and theirs != 0 and _world.get_brick(theirs) != null and _parts() == 4)
