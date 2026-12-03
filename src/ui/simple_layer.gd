@@ -1093,17 +1093,20 @@ func _lay_out() -> void:
 	var phone: bool = _phone()
 	var notices_right: float = room.x - p(MARGIN) if phone and _notice_open else model_right
 	_notices_across = notices_right - notices_left
-	_fit_notices()
 	var notices_top: float = steps_slot.position.y + steps_slot.size.y
 	if _tight and not _notice_open:
 		# Tight (375 x 667 at 150%): a notice's line at the model's foot right
 		# of Undo and Redo, level with them. Under the bar it pushed Save,
 		# Share and Fit down over them: the bar, the line, the row and Undo
-		# were 228 points of the 196.
+		# were 228 points of the 196. Its width set before the words are
+		# fitted to it: fitted to the wider one, the slot grew past the width
+		# given, its resize laid out again and that narrowed it, over and
+		# over until the stack ran out (simpleshort_probe, 375 x 667).
 		notices_left = p(MARGIN + 4.0) + 2.0 * p(_big()) + 2.0 * p(MARGIN)
 		_notices_across = model_right - p(MARGIN + 4.0) - notices_left
 		notices_top = _model_foot(room) - p(GAP) - p(Phone.TARGET)
-	elif phone and _notice_open:
+	_fit_notices()
+	if phone and _notice_open:
 		# And all of it in the window: lifted over the bar where it is taller
 		# than the room under it (it lays again as it grows: resized).
 		notices_top = maxf(0.0, minf(notices_top,
