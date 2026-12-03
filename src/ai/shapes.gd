@@ -642,6 +642,11 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 	# mend would take them out, so the check is asked once. Spot at 48
 	# studs left seven such, and its mend checked it three times over; a milk
 	# truck's strip a stud wide under its flank was 29 parts in three pieces.
+	# Each tied in first where a part can reach across into the rest, by rule
+	# and not by the lay's draw (Plan.tie_reaches), for a caller that keeps
+	# every piece.
+	if keep_pieces:
+		last["tied_reaches"] = plan.tie_reaches()
 	if not plan.cubes.is_empty() and not shells.is_empty():
 		last["cut_off"] = plan.cut_off() + plan.caps_apart()
 	# What a sculpt's turned sides took from the core and gave back, and what
@@ -3229,6 +3234,11 @@ class Plan extends RefCounted:
 	## The most parts of a piece of the core a shell cuts off that are taken
 	## out before the check (Shapes.lay).
 	const CUT_OFF := 16
+	## The most pairs [method tie_reaches] lays again a lay, each a count of
+	## the pieces, and a piece: a scene's sheet a stud deep, 127 parts beside
+	## its body, has a joint at every stud.
+	const REACH_TRIES := 64
+	const REACH_PAIRS := 16
 	## Plates no cube of any cut may take, Vector3i(x, j, z) -> true: beside a
 	## piece of the core a lay before cut off, or about a joint it left past its
 	## load (Shapes.lay's "refused"). A cube with any of them stays studs up, and
@@ -4535,6 +4545,87 @@ class Plan extends RefCounted:
 		for c: Vector3i in kept:
 			_why_here([c.x, c.y * CUBE_PLATES + _phase, c.z, "unanchored"])
 		return {}
+
+	## Each piece still apart from the rest once the lay is done, tied into it
+	## by rule before anything takes it out (cut_off, caps_apart, the mend's
+	## check): every plain plate or brick of it that stands beside one of the
+	## rest on the same plate is a joint a part can reach across, and each is
+	## tried, of one colour first and then of two, in the order of where it is
+	## (plate, x, z), the pair laid again with a part across them as the
+	## stitch's first way lays it, kept only if it leaves fewer pieces. The
+	## stitch tries the first such pair it meets in a piece, which is the
+	## lay's draw: the Bell X-1 at 48 studs held its right wing tip and the
+	## pod beside it on pre261's draw and lost both on two others (rounds
+	## forty and forty-two), the tip taken out before the check and the pod
+	## with nothing left beside it. The smallest pieces first, and at most
+	## [constant REACH_PAIRS] pairs a piece and [constant REACH_TRIES] a lay.
+	## How many pieces were tied.
+	func tie_reaches() -> int:
+		var tied: int = 0
+		var tries: int = 0
+		var spent: Dictionary = {}    ## a piece's key -> true: no pair of it joined
+		while tries < REACH_TRIES:
+			var found: Array = pieces()
+			if found.size() <= 1:
+				break
+			var main: Dictionary = {}
+			for n: int in found[0]:
+				main[n] = true
+			var before := Vector2i(found.size(), _bulk(found[0]))
+			var plain: Dictionary = _plain_cells(main)
+			var apart: Array = found.slice(1)
+			apart.reverse()
+			var joined: bool = false
+			for piece: Array in apart:
+				var key: String = _piece_key(piece)
+				if spent.has(key):
+					continue
+				var mine: int = 0
+				for colours: bool in [false, true]:
+					for pair: Array in _pairs(piece, plain, colours):
+						if tries >= REACH_TRIES or mine >= REACH_PAIRS:
+							break
+						tries += 1
+						mine += 1
+						if _first_that_joins([func() -> bool: return _lay_pair(pair, colours)], before):
+							joined = true
+							break
+					if joined:
+						break
+				if joined:
+					tied += 1
+					break
+				spent[key] = true
+			if not joined:
+				break
+		return tied
+
+	## Every pair [method _pair] could give of [param piece] and the rest
+	## ([param cells] is [method _plain_cells] of it), each once, ordered by
+	## where the two meet: the piece's plate, then its stud's x and z, then
+	## the way to the other.
+	func _pairs(piece: Array, cells: Dictionary, colours: bool) -> Array:
+		var keyed: Array = []    ## [order, [n, m]]
+		var seen: Dictionary = {}
+		for n: int in piece:
+			var one: Dictionary = made[n]
+			if not _plain(one):
+				continue
+			var y: int = int(round(float(one["y"])))
+			for cell: Vector2i in one["_cells"]:
+				for k: int in Shapes.OUT.size():
+					var step: Vector2i = Shapes.OUT[k]
+					var m: int = int(cells.get(Vector3i(cell.x + step.x, y, cell.y + step.y), -1))
+					if m < 0 or seen.has(Vector2i(n, m)):
+						continue
+					var two: Dictionary = made[m]
+					if int(two["_h"]) != int(one["_h"]) \
+							or (int(two["color"]) == int(one["color"])) == colours:
+						continue
+					seen[Vector2i(n, m)] = true
+					keyed.append([((y * 4096 + cell.x) * 4096 + cell.y) * 4 + k, [n, m]])
+		keyed.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
+		return keyed.map(func(one: Array) -> Array: return one[1])
 
 	## The pieces of the core apart from the rest, of [constant CUT_OFF] parts
 	## or fewer, that touch a shell: taken out of [member made]. How many
@@ -7685,8 +7776,12 @@ class Plan extends RefCounted:
 	func _pair_across(piece: Array, main: Dictionary, cells: Dictionary = {},
 			colours: bool = false) -> bool:
 		var pair: Array = _pair(piece, main, cells, colours)
-		if pair.is_empty():
-			return false
+		return not pair.is_empty() and _lay_pair(pair, colours)
+
+	## [param pair] ([method _pair]'s, of two colours with [param colours])
+	## laid again as parts one of which reaches across, and the same at the
+	## mirror. Whether it was.
+	func _lay_pair(pair: Array, colours: bool) -> bool:
 		var twin: Array = _mirror_pair(pair)
 		var gone: Dictionary = {pair[0]: true, pair[1]: true}
 		var added: Array = _across(made[pair[0]], made[pair[1]], colours)
