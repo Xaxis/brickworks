@@ -351,7 +351,12 @@ try {
   await until(phonePage, () => document.documentElement.dataset.gallery === "ready"
     && document.documentElement.dataset.shelves === "ready", "the front with the chosen pick");
   drawn = await frontDrawn(phonePage);
-  check(`...and says so on a phone: "${drawn.why}"`, drawn.pick === ids.shed && drawn.why === "Chosen by Brickworks"
+  // Chosen, and what else is true of it (web/models.js whyPicked, weekpick
+  // 2f47b1272): Shed was listed by this run and nobody finished it, so it is
+  // new this week. The line said only "Chosen by Brickworks" before weekpick,
+  // and this held every preview since (rel-m372, 2026-12-02).
+  check(`...and says so on a phone: "${drawn.why}"`, drawn.pick === ids.shed
+    && drawn.why === "Chosen by Brickworks · new this week"
     && drawn.chosen === "yes" && !(await sideways(phonePage)));
   await shot(phonePage, "6_front_chosen-390.png");
   const visitorsPick = await api("/api/share?op=shelves");

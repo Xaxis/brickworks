@@ -732,9 +732,14 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {"model_name": _name, "account": _account, "app_menu": mark, "app_header": self}
 	if home != null:
 		out["app_home"] = home
+	# Simple | Full by the names AppHeader.controls_switch gives them, written
+	# out: tools/insights_names.py keeps the names a body here writes, and
+	# one read off the node (button.name) it never saw, so the server dropped
+	# every press of the switch the studio counted (insights, since 11-26).
 	if controls.is_visible_in_tree():
-		for button: Node in controls.get_child(0).get_children():
-			out[button.name] = button
+		var row: Node = controls.get_child(0)
+		out["controls_simple"] = row.get_node("controls_simple")
+		out["controls_full"] = row.get_node("controls_full")
 	if _claude_tab != null and _claude_tab.is_visible_in_tree():
 		out["claude_tab"] = _claude_words
 	# New's question, for tools/web/progress_check.mjs.
