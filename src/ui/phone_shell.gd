@@ -137,7 +137,8 @@ const WIDE_NAME := 320.0
 ## Redo leaves the top bar for More's Edit, where it is too.
 const NAME := 120.0
 const NAME_LEAST := 80.0
-const BACK := Color(0.11, 0.12, 0.14, 0.97)
+## Opaque, as every sheet's body: what is under a bar never reads through it.
+const BACK := Color(0.11, 0.12, 0.14, 1.0)
 const LIT := Color(0.36, 0.6, 1.0, 0.38)
 
 ## More's first rows, two to a line above the menus' names: the commands
@@ -1778,7 +1779,10 @@ class Sheet extends PanelContainer:
 		visible = false
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		var face := StyleBoxFlat.new()
-		face.bg_color = Color(0.12, 0.13, 0.155, 0.985)
+		# Opaque: raised over the keyboard on an SE, its head over the
+		# Simple chips, "Show the assistant" read through behind Done at
+		# 0.985 (devicewalk2). No sheet's body lets what is under it read.
+		face.bg_color = Color(0.12, 0.13, 0.155, 1.0)
 		face.border_color = Color(1, 1, 1, 0.12)
 		if edge == "foot":
 			face.border_width_top = 1

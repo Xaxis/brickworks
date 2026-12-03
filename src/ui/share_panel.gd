@@ -365,7 +365,8 @@ func setup() -> void:
 	store.loaded.connect(func(_title: String, _bricks: int) -> void: _follow_model())
 	store.begun.connect(func(_title: String) -> void: _follow_model())
 	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.98)
+	# Opaque, as every sheet's body (devicewalk2).
+	backing.bg_color = Color(0.10, 0.11, 0.13, 1.0)
 	backing.border_color = Color(1, 1, 1, 0.14)
 	backing.set_border_width_all(1)
 	backing.set_corner_radius_all(6)

@@ -1009,6 +1009,10 @@ func _place_foot_buttons() -> void:
 		and _head_done.get_parent() == _head_row
 	for button: Button in [_prints, _list]:
 		var parent: Node = button.get_parent()
+		# In the head, the row's height as Done has it: List stood 5 points
+		# short of Done beside it (devicewalk2). At the foot, at its top.
+		button.size_flags_vertical = _head_done.size_flags_vertical if into_head \
+			else Control.SIZE_SHRINK_BEGIN
 		if into_head:
 			if parent != _head_row:
 				if parent != null:

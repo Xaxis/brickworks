@@ -119,7 +119,8 @@ const SKETCH := 16
 ## studs, in this many ms.
 const SEAT_LDU := 14.0
 const SEAT_MS := 160.0
-const BACK := Color(0.11, 0.12, 0.14, 0.97)
+## Opaque, as every sheet's body: what is under the tray never reads through it.
+const BACK := Color(0.11, 0.12, 0.14, 1.0)
 const LIT := Color(0.36, 0.6, 1.0, 1.0)
 const BIN := Color(0.78, 0.2, 0.18, 0.92)
 ## How long a word said stays on the line, in ms.

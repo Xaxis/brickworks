@@ -174,6 +174,8 @@ func _sheet_search() -> void:
 			% [n + 1, field.end.y, top, held.end.y, held.size.y],
 			held.grow(1.0).encloses(field) and field.end.y <= top + 1.0
 			and absf(held.end.y - top) <= 1.0 and held.size.y >= field.size.y * 4.0)
+		if n == 0:
+			_raised_head(phone, sheet)
 		search.release_focus()
 		await process_frame
 		_touch.keyboard_is(0.0)
@@ -183,6 +185,32 @@ func _sheet_search() -> void:
 			absf(sheet.size.y - own) <= 1.0 and absf(sheet.get_global_rect().end.y - screen.y) <= 1.0)
 	phone.call("_chose", "parts")
 	await _frames(10)
+
+
+## Raised over the keyboard, the sheet's head sits over Simple's chips on an
+## SE: at 0.985 they read through behind Prints, List and Done, and List
+## stood 5 points short of Done (devicewalk2). Every sheet's body opaque, and
+## the head's buttons one height.
+func _raised_head(phone: PhoneShell, sheet: Control) -> void:
+	var sheets: Array = phone.get("_sheets")
+	var see_through: Array[String] = []
+	for each: Control in sheets:
+		var face := each.get_theme_stylebox("panel") as StyleBoxFlat
+		if face == null or face.bg_color.a < 1.0:
+			see_through.append("%s %.3f" % [each.get("title"), face.bg_color.a if face != null else -1.0])
+	_check("every sheet's body opaque (%d sheets; see-through: %s)" % [sheets.size(),
+		", ".join(see_through) if not see_through.is_empty() else "none"],
+		not sheets.is_empty() and see_through.is_empty())
+	var head: Control = sheet.get("handle")
+	var tall: Array[String] = []
+	var heights: Dictionary = {}
+	for child: Node in head.get_children():
+		if child is BaseButton and (child as Control).visible:
+			var h: float = roundf((child as Control).size.y)
+			heights[h] = true
+			tall.append("%s %d" % [(child as Button).text, h])
+	_check("the raised sheet's head buttons one height (%s)" % ", ".join(tall),
+		tall.size() >= 2 and heights.size() == 1)
 
 
 func _finish() -> void:

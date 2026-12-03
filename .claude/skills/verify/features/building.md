@@ -1009,7 +1009,13 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   height as the keyboard goes; before, only a dialog's field was, and on an
   iPhone SE the parts' search sat under the keyboard (devicewalk, 2026-12-01;
   `PROBE_SIZE=375x667 tools/probe.sh keyboard_field_probe --phone`, the Parts
-  sheet's search 6 times, then the dialog's 24). A dialog wider than the screen is
+  sheet's search 6 times, then the dialog's 24). Raised over the keyboard on an
+  SE the sheet's head sits over Simple's chips, so every sheet's body is
+  opaque (the phone's `Sheet` face, its bars' and Simple's tray `BACK`, More
+  like this and Share in Simple: at 0.985 "Show the assistant" read through
+  behind Done), and Prints and List in the head take the row's height as Done
+  does (`PartsBin._place_foot_buttons`; List stood 5 points short). The probe
+  checks both with the keyboard up (devicewalk2). A dialog wider than the screen is
   made narrower (`TouchSizing._narrower`): a line too long wraps, and a row of
   buttons too long flows onto a second line inside its own row. And again
   whenever what it holds grows wider than it was laid out while it is open

@@ -155,7 +155,8 @@ func build(per_point: float) -> void:
 			remove_child(child)
 			child.queue_free()
 	var face := StyleBoxFlat.new()
-	face.bg_color = Color(0.11, 0.12, 0.14, 0.98)
+	# Opaque, as every sheet's body (devicewalk2): Simple's chips read through.
+	face.bg_color = Color(0.11, 0.12, 0.14, 1.0)
 	face.set_corner_radius_all(ceili(p(16)))
 	face.border_color = Color(1, 1, 1, 0.1)
 	face.set_border_width_all(1)
