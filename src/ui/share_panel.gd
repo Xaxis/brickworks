@@ -757,9 +757,14 @@ func setup() -> void:
 		_licence_says, _note_label, _note, _progress, _enter_row, _enter_said, ask_head, _ask_about, ask_row,
 		_ask_open, _link, _opens_row, _copy_embed, _open_link, _unpublish]
 	# Simple's height follows what it shows (a link come, a status said).
+	# Full's scrolls are decided again as what it holds grows: decided when
+	# it opened, the link's rows that Publish brings made it taller than an
+	# iPhone SE, all of it fixed, its Close under the screen (devicewalk2).
 	column.minimum_size_changed.connect(func() -> void:
 		if _compact and not _more:
-			relaid.emit())
+			relaid.emit()
+		else:
+			_set_scrolls.call_deferred())
 	# The line about a question follows the model while the panel is open.
 	visibility_changed.connect(func() -> void: set_process(visible))
 	set_process(false)
