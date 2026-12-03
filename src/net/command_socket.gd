@@ -1454,6 +1454,13 @@ func tool_names() -> PackedStringArray:
 var _saved_here: Dictionary = {}
 
 
+## [param file] as a model's name is said whatever its letters' case and
+## however its spaces are written (" ", "_" or "-"): red_house.ldr is
+## "Red House.ldr" so.
+static func _loose(file: String) -> String:
+	return file.to_lower().replace("_", " ").replace("-", " ")
+
+
 ## A file name for a model out of whatever was asked for: the last part of
 ## a path, in characters a file system takes, ending .ldr. Empty if there
 ## is nothing usable left.
@@ -1526,8 +1533,9 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 			if file.is_empty():
 				return "Give the model a file name, such as orthanc.ldr."
 			var path: String = ModelStore.SAVE_DIR + file
-			# The model's own name in other letters (orthanc.ldr for "Orthanc",
-			# as this tool's own example asks) is the model's own file, while
+			# The model's own name in other letters or with _ or - for its
+			# spaces (orthanc.ldr for "Orthanc", as this tool's own example
+			# asks; red_house.ldr for "Red House") is the model's own file, while
 			# that is nobody's yet or this session's: written there, the model
 			# is that file, and the person's Save writes over what the session
 			# saved. Written beside it, the model was bound to no file, and
@@ -1537,7 +1545,7 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 			var own_store: ModelStore = app.get("_store")
 			var own: String = ModelStore.saved_path(own_store.title) \
 				if own_store != null and own_store.title != ModelStore.UNTITLED else ""
-			if not own.is_empty() and own != path and own.get_file().to_lower() == file.to_lower() \
+			if not own.is_empty() and own != path and _loose(own.get_file()) == _loose(file) \
 					and (not FileAccess.file_exists(own) or _saved_here.has(own)):
 				path = own
 				file = own.get_file()
