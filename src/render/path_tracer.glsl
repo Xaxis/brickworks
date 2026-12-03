@@ -742,6 +742,23 @@ const vec3 MOTE_OFFSET = vec3(0.71, 0.37, 0.53);
 const float GRIT_OPEN = 0.2;
 const float GRIT_GATHER = 1.0;
 const float CREVICE = 1.5;
+// Fine dust (photoreal62): beside the specks, many more flecks, each a thin
+// pale film a little over a pixel across at a set's distance, in their own
+// FINE_CELL grid. A set's photographs hold 29-58 pale flecks a 10,000 pixels
+// of black at the judge's pixels, about 19 levels over the face and 8-11
+// pixels at half that, where round 59's specks gave 1.3-7.2, brighter and
+// half the size, each a lone point. Fine dust clings to a side nearly as
+// well as it settles on a top ([const FINE_SIDES], where a speck keeps
+// [param sides]): a photograph's black tyres wear it over their whole face.
+// A tenth of a fleck's light is its film's colour, so on black it lifts a
+// pixel by about a photograph's fleck and on white it hardly shows.
+const float FINE_CELL = 1.5;
+const float FINE_SHARE = 0.5;
+const float FINE_SIDES = 0.8;
+const float FINE_SMALL = 0.3;
+const float FINE_LARGE = 0.6;
+const float FINE_COVER = 0.12;
+const vec3 FINE_OFFSET = vec3(0.29, 0.83, 0.17);
 
 // How far a point of a part (its own space, y up) lies in a crevice where
 // grime gathers (photoreal57): 1 on a side's lowest CREVICE / 2 LDU, the
@@ -768,16 +785,9 @@ float crevice_of(vec3 local, vec3 low, vec3 high, float studs_from) {
 	return max(joint, foot);
 }
 
-vec4 mote_at(vec3 q, vec3 ng, uint which, float amount, float sides, float crevice) {
-	if (amount <= 0.0) {
-		return vec4(0.0);
-	}
-	// Level either way up: surface_of's normal is the triangle's as it was
-	// wound, which faces out of the part or into it as the part's file has
-	// it: read only as up, the 6660's hood and the red slope had none. An
-	// underside is seldom seen in a product photograph, and a speck there
-	// is unlit.
-	float settles = mix(sides, 1.0, smoothstep(0.2, 0.85, abs(ng.y)));
+// A shelf's speck (mote_at), where [param settles] is the share of a top's
+// specks the face keeps.
+vec4 speck_at(vec3 q, vec3 ng, uint which, float amount, float settles, float crevice) {
 	q += MOTE_OFFSET;
 	vec3 cell = floor(q / MOTE_CELL);
 	ivec3 c = ivec3(cell) + ivec3(4096);
@@ -809,6 +819,46 @@ vec4 mote_at(vec3 q, vec3 ng, uint which, float amount, float sides, float crevi
 	}
 	vec3 colour = grit ? vec3(0.07, 0.065, 0.06) : vec3(0.52, 0.5, 0.46);
 	return vec4(colour, 0.9 * cover);
+}
+
+// A fleck of fine dust (photoreal62): one in a cell FINE_CELL LDU across, its
+// own grid and numbers apart from the specks', a thin film FINE_COVER at its
+// middle fading to nothing at its rim, of the fluff's pale colour. [param up]
+// 1 on a top, 0 on a side.
+vec4 fine_dust_at(vec3 q, vec3 ng, uint which, float amount, float up) {
+	q += FINE_OFFSET;
+	vec3 cell = floor(q / FINE_CELL);
+	ivec3 c = ivec3(cell) + ivec3(8192);
+	uint h = pcg(uint(c.x) * 83492791u ^ uint(c.y) * 73856093u ^ uint(c.z) * 19349663u ^ (which * 2246822519u + 7919u));
+	if (float(h & 0xffffu) / 65535.0 > FINE_SHARE * amount * mix(FINE_SIDES, 1.0, up)) {
+		return vec4(0.0);
+	}
+	uint h2 = pcg(h);
+	uint h3 = pcg(h2);
+	float radius = mix(FINE_SMALL, FINE_LARGE, float(h2 & 0xffffu) / 65535.0);
+	vec3 jitter = vec3(float(h2 >> 16u), float(h3 & 0xffffu), float(h3 >> 16u)) / 65535.0;
+	vec3 centre = cell * FINE_CELL + vec3(radius) + jitter * (FINE_CELL - 2.0 * radius);
+	vec3 off = q - centre;
+	off -= ng * dot(off, ng);
+	float cover = 1.0 - smoothstep(0.2 * radius, radius, length(off));
+	if (cover <= 0.0) {
+		return vec4(0.0);
+	}
+	return vec4(0.52, 0.5, 0.46, FINE_COVER * cover);
+}
+
+vec4 mote_at(vec3 q, vec3 ng, uint which, float amount, float sides, float crevice) {
+	if (amount <= 0.0) {
+		return vec4(0.0);
+	}
+	// Level either way up: surface_of's normal is the triangle's as it was
+	// wound, which faces out of the part or into it as the part's file has
+	// it: read only as up, the 6660's hood and the red slope had none. An
+	// underside is seldom seen in a product photograph, and a speck there
+	// is unlit.
+	float up = smoothstep(0.2, 0.85, abs(ng.y));
+	vec4 speck = speck_at(q, ng, which, amount, mix(sides, 1.0, up), crevice);
+	return speck.a > 0.0 ? speck : fine_dust_at(q, ng, which, amount, up);
 }
 
 // How much of a set's dust a part carries: the dust asked for (wear.y) by
