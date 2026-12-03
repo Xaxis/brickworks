@@ -341,13 +341,98 @@ static func parse(bytes: PackedByteArray) -> Shape:
 ## 73587p01's moved 1.59 LDU down and 4.77 back: its base stood 1.6 LDU in
 ## the plate under it in four of the gallery's real sets, and BrickNet
 ## held it by one connector of its two (tested303). Such a part is judged
-## as the parts BrickNet does not have are, by its cover.
-static func own(shape: Shape, box: AABB) -> Shape:
-	if shape == null or not shape.has_pieces() or not box.has_volume():
+## as the parts BrickNet does not have are, by its cover. One that is its
+## own gets the holes its labels miss, by its file's [param bytes]
+## ([method put_back_holes]).
+static func own(shape: Shape, box: AABB, bytes: PackedByteArray) -> Shape:
+	if shape == null or not shape.has_pieces():
 		return shape
-	var lo: Vector3 = (shape.lo - box.position).abs()
-	var hi: Vector3 = (shape.hi - box.end).abs()
-	return shape if maxf(lo[lo.max_axis_index()], hi[hi.max_axis_index()]) <= TAU else null
+	if box.has_volume():
+		var lo: Vector3 = (shape.lo - box.position).abs()
+		var hi: Vector3 = (shape.hi - box.end).abs()
+		if maxf(lo[lo.max_axis_index()], hi[hi.max_axis_index()]) > TAU:
+			return null
+	if not PartsOnly.active():
+		put_back_holes(shape, bytes)
+	return shape
+
+
+## Where the holes a part's labels miss are kept: tools/holes_put_back.py
+## judges each once on the part's real LDraw mesh and writes them here.
+const HOLES_PUT_BACK := "res://data/holes_put_back.txt"
+## The table, read when the class loads (a worker reads it as the main
+## thread does): a shape's file size -> {its MD5 -> [stud, like, ...]}.
+static var _put_back: Dictionary = _read_put_back()
+
+
+static func _read_put_back() -> Dictionary:
+	var out: Dictionary = {}
+	var text: String = FileAccess.get_file_as_string(HOLES_PUT_BACK)
+	if text.is_empty():
+		push_error("Exact: %s could not be read; no hole a part's labels miss is put back" % HOLES_PUT_BACK)
+		return out
+	for line: String in text.split("\n", false):
+		if line.begins_with("#"):
+			continue
+		var cells: PackedStringArray = line.split("\t")
+		if cells.size() < 5:
+			continue
+		var pairs := PackedInt32Array()
+		for pair: String in cells[4].split(" ", false):
+			var two: PackedStringArray = pair.split(":")
+			if two.size() == 2:
+				pairs.append(int(two[0]))
+				pairs.append(int(two[1]))
+		var size: int = int(cells[0])
+		if not out.has(size):
+			out[size] = {}
+		(out[size] as Dictionary)[cells[1]] = pairs
+	return out
+
+
+## [param shape] (read from [param bytes]) with a hole under each stud on
+## its top where its labels have none and its real shape grips a stud from
+## below, as [constant HOLES_PUT_BACK] has them for exactly these bytes: a
+## hole/hole connector there, framed as the labelled hole beside it, at that
+## hole's level on the stud's line. BrickNet labels 8 holes under 3936's 9
+## studs (and 3935's, its mirror): the one under the stud nearest the
+## slanted edge has none, three tubes round its room as round the others'.
+## A 1 x 1 plate under it, held there by its stud as by any other, was
+## joined to nothing by the check's exact shapes, called a piece that comes
+## away in the hand (Assistant._exact_unheld), and Brickify's mend took it
+## out of Bob and the bunny (snot45, 2026-12-03). snot45 and snot45b judged
+## such holes at every read, on the shape's convex pieces: a stud in 33215's
+## 13 LDU slot was held on a tie with the rule's reach, and 52 places sat on
+## a knife edge a browser could read the other way (exrev45b). Judged once,
+## on the real mesh, they read alike everywhere. Not in a run kept to
+## BrickBench's parts ([method own]): its verify.py reads BrickNet's labels
+## as they are, and the check counts pieces as it does.
+static func put_back_holes(shape: Shape, bytes: PackedByteArray) -> void:
+	var by_size: Dictionary = _put_back.get(bytes.size(), {})
+	# A shape read again keeps the holes it was given once: only the file's
+	# own connectors are its labels.
+	if by_size.is_empty() or bytes.size() < 10 or shape.kind.size() != bytes.decode_u16(8):
+		return
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_MD5)
+	hashing.update(bytes)
+	var pairs: PackedInt32Array = by_size.get(hashing.finish().hex_encode(), PackedInt32Array())
+	var labelled: int = shape.kind.size()
+	for i: int in range(0, pairs.size() - 1, 2):
+		var stud: int = pairs[i]
+		var like: int = pairs[i + 1]
+		if stud >= labelled or like >= labelled or shape.kind[stud] != STUD or shape.kind[like] != HOLE \
+				or shape.sub[like] != S_HOLE:
+			push_error("Exact: %s names connectors %d and %d its shape does not have as a stud and a hole"
+				% [HOLES_PUT_BACK, stud, like])
+			return
+		var top: Vector3 = shape.frames[stud].origin
+		var level: Transform3D = shape.frames[like]
+		shape.kind.append(HOLE)
+		shape.sub.append(S_HOLE)
+		shape.pol.append(shape.pol[like])
+		shape.length.append(shape.length[like])
+		shape.frames.append(Transform3D(level.basis, Vector3(top.x, level.origin.y, top.z)))
 
 
 ## The shape a round part with no exact shape of its own makes (a tyre, a
@@ -468,7 +553,8 @@ static func shape_for(library: PartLibrary, part_id: String) -> Shape:
 	if (not OS.has_feature("web") or _carried(library)) and FileAccess.file_exists(path):
 		if main:
 			read_here += 1
-		shape = own(parse(FileAccess.get_file_as_bytes(path)), info.bounds)
+		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+		shape = own(parse(bytes), info.bounds, bytes)
 	elif OS.has_feature("web"):
 		# Fetched as the geometry is (PartLibrary.request_exact); null until then.
 		if library.request_exact(info.id) and main and noting:
@@ -506,7 +592,7 @@ static var _carried_by: Dictionary = {}
 ## Kept from a fetch: the web build's way in (PartLibrary._on_fetched_exact),
 ## for the part whose box is [param box].
 static func keep(mesh_hash: String, bytes: PackedByteArray, box: AABB = AABB()) -> void:
-	keep_shape(mesh_hash, own(parse(bytes), box) if not bytes.is_empty() else null)
+	keep_shape(mesh_hash, own(parse(bytes), box, bytes) if not bytes.is_empty() else null)
 
 
 ## [param shape] kept for the geometry [param mesh_hash], read from its bytes

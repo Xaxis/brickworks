@@ -2587,7 +2587,7 @@ static func _read_one(item: Array) -> Variant:
 		var source: String = item[3]
 		return Lbm.parse(bytes, source, false)
 	var box: AABB = item[4]
-	return Exact.own(Exact.parse(bytes), box)
+	return Exact.own(Exact.parse(bytes), box, bytes)
 
 
 ## [param made], read from [param item], kept here on the main thread and said
