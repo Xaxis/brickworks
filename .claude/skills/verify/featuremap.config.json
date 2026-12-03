@@ -5727,7 +5727,7 @@
       "kind": "cli",
       "label": "railfit probe",
       "entry": "src/dev/railfit_probe.gd",
-      "reach": "PROBE_SIZE=940x940 tools/probe.sh railfit_probe -- --phone --pictures=DIR   (windowed; the rail on a phone on its side at 844x390, 667x375, 932x430, 100-150%, en/de/fr/es; More's head; --tablet with PROBE_SIZE=1280x1024 for 1024x768, 768x1024, 1280x800 and the other sheets' rows below the fold)",
+      "reach": "tools/probe.sh railfit_probe -- --pictures=DIR   (windowed, 940x940 by its header; the rail on a phone on its side at 844x390, 667x375, 932x430, 100-150%, en/de/fr/es; More's head; tools/probe.sh railfit_tablet_probe for 1024x768, 768x1024, 1280x800 and the other sheets' rows below the fold)",
       "area": "building"
     },
     {

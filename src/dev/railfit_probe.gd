@@ -1,9 +1,10 @@
 ## The phone's rail on a short window, and Settings in More's head on every
 ## size (railfit, 2026-12-03).
 ##
-##   PROBE_SIZE=940x940 tools/probe.sh railfit_probe -- --phone --pictures=DIR
-##   PROBE_SIZE=1280x1024 tools/probe.sh railfit_probe -- --tablet --pictures=DIR
-##   godot --path . --resolution 940x940 --script src/dev/railfit_probe.gd -- --phone
+##   godot --path . --resolution 940x940 --script src/dev/railfit_probe.gd -- --pictures=DIR
+##
+## A phone by default (--phone says so); --tablet, in a 1280 x 1024 window,
+## is railfit_tablet_probe, which the suite runs.
 ##
 ## livereds373 brought More onto the screen at 130% and 150% on a phone on
 ## its side by shrinking the rail's buttons to fit: the lead saw Parts,
@@ -296,6 +297,16 @@ func _more(size: Vector2i, scale: float, lang: String) -> void:
 				_r(account.get_global_rect())])
 	else:
 		print("  --    %s: Account gives way in More's head (no room); it is in Help" % label)
+	# More's title whole or not drawn: never a cut word ("Meh", "Mor").
+	var title: Label = (_phone.get("_more") as Object).get("_title") as Label
+	if title != null and title.is_visible_in_tree():
+		var title_font: Font = title.get_theme_font("font")
+		var title_wide: float = title_font.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			title.get_theme_font_size("font_size")).x
+		var drawn: bool = title.self_modulate.a > 0.0
+		_ok(not drawn or title_wide <= title.size.x + 0.5,
+			"%s: More's title \"%s\" whole (%.0f in %.0f) or not drawn: %s" % [label, title.text,
+				title_wide, title.size.x, "drawn" if drawn else "not drawn"])
 	# The words in the head whole: the title cut is allowed, a button's not.
 	for button: Button in [settings, account]:
 		if button != null and button.is_visible_in_tree():

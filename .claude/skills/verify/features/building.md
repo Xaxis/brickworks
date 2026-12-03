@@ -3870,8 +3870,10 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   (who is signed in, and Sign out) gives way where the head has no room
   (`Sheet.fit_head`, measured, never shown to try) and stays in Help; a
   bare Sign out beside Done was not put there, one tap from signing out by
-  mistake. `railfit_probe --tablet` (1024 x 768, 768 x 1024, 1280 x 800)
-  and `--phone` (844 x 390, 390 x 844) at 100% and 150% in en and de:
+  mistake. On a phone the head grows by the grip's room, so the grip lies
+  on no button; the title is whole or not drawn, never a cut word ("Meh",
+  "Mor"). `railfit_tablet_probe` (1024 x 768, 768 x 1024, 1280 x 800) and
+  `railfit_probe` (844 x 390, 390 x 844) at 100% and 150% in en and de:
   Settings on the screen with no scroll, pressed it opens Settings. Select tapped
   while lit with nothing in hand turns `EditVerbs.adding` on (the pointer
   with a plus; the hint says "tap parts to add or take out · Select when
@@ -3904,20 +3906,24 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
 - `railfit probe` (`src/dev/railfit_probe.gd`, railfit): windowed, laid out
   as a browser of each size lays the studio out (the window sized inside
   Xvfb's larger screen, the browser's scale set, Interface size and the
-  language chosen as Settings chooses them); about ten minutes. `--phone`
-  (PROBE_SIZE=940x940): 844 x 390, 667 x 375 and 932 x 430 at 100, 115,
-  130 and 150% in en, de, fr and es, FAIL on a rail button off the window
-  or under the header, over another, under 44 points either way, its
-  picture under 24 points, its word cut or without a line's room under the
-  picture, Colour's swatch reaching its word, or some words shown and some
-  not; a line per case with the columns, the pictures' points, the rail's
-  and the model's width. Then More at 844 x 390 and 390 x 844 (100% and
-  150%, en and de). `--tablet` (PROBE_SIZE=1280x1024): More at 1024 x 768,
-  768 x 1024 and 1280 x 800; then Colour, Open recent and This part at
-  1024 x 768, each printing which rows stand below its foot. More's checks:
-  wholly on the screen, Settings in its head on the screen with no scroll
-  and a fingertip, its word whole, pressed it opens Settings and More goes;
-  Account beside it where it fits. A picture of each in `--pictures=DIR`.
+  language chosen as Settings chooses them); about ten minutes, in the
+  suite. A phone (940 x 940 by its header): 844 x 390, 667 x 375 and
+  932 x 430 at 100, 115, 130 and 150% in en, de, fr and es, FAIL on a rail
+  button off the window or under the header, over another, under 44 points
+  either way, its picture under the app's own 24 points in that window
+  (whole units: 23.3 at 932 x 430) or under 23, its word cut or without
+  its room beside or under the picture, Colour's swatch reaching its word,
+  or some words shown and some not; a line per case with the columns, the
+  mode (over, beside, alone), the pictures' points, the rail's and the
+  model's width. Then More at 844 x 390 and 390 x 844 (100% and 150%, en
+  and de). `railfit_tablet_probe` (1280 x 1024 by its header, the same
+  script with `--tablet`): More at 1024 x 768, 768 x 1024 and 1280 x 800;
+  then Colour, Open recent and a part's sheet at 1024 x 768, each printing
+  which rows stand below its foot. More's checks: wholly on the screen,
+  Settings in its head on the screen with no scroll and a fingertip, its
+  word whole, pressed it opens Settings and More goes; Account beside it
+  where it fits; More's title whole or not drawn. A picture of each in
+  `--pictures=DIR`.
 - `sizes probe` (`src/dev/sizes_probe.gd`, phonesizes): windowed, at
   PROBE_SIZE laid out as a phone's browser lays it out from its first frame
   (Main.scaled_as_web), or a tablet's past 600 points; about eight minutes.

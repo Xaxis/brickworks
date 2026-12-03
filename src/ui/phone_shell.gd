@@ -2134,6 +2134,20 @@ class Sheet extends PanelContainer:
 				used += wants
 			if control.visible != fits:
 				control.visible = fits
+		# No word of the title cut: where not even its first word fits (with
+		# "…" after it when more follow), the title is not drawn; cut, it
+		# read "Meh" for German's More at 390 x 844 at 150% and "Mor" on a
+		# phone on its side. Its place and its words for a screen reader
+		# are kept, and the sheet was opened from its own lit button. A
+		# longer title still loses its last words to "…". Drawn or not
+		# changes no size.
+		var font: Font = _title.get_theme_font("font")
+		var words: PackedStringArray = _title.text.strip_edges().split(" ", false)
+		var first: String = (words[0] if not words.is_empty() else "") + ("…" if words.size() > 1 else "")
+		var needs: float = font.get_string_size(first, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			_title.get_theme_font_size("font_size")).x
+		var room: float = inside - used + _title.get_combined_minimum_size().x
+		_title.self_modulate.a = 1.0 if needs <= room + 0.5 else 0.0
 
 	## What the head says, where that is not its name.
 	func set_shown_title(words: String) -> void:
