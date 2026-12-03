@@ -141,6 +141,14 @@ const CASES: Array = [
 		"1 15 0 -16 0 1 0 0 0 1 0 0 0 1 87079.dat",
 		"1 14 -20 -24 0 1 0 0 0 1 0 0 0 1 3068b.dat"],
 		{"resting": ["3068b"], "pieces": 2}],
+	# A 1 x 1 plate hung by its stud alone under the second stud of 76768's tip: a slot 14 across, walls 7 from the
+	# stud's line either side and one face at 6, so the stud touches one side and nothing grips it. The labels have
+	# no hole there, and Exact.own must not put one back (exrev45 F1: a reach of 7 took the walls for a grip).
+	["a 1 x 1 plate hung under an arch's tip by its stud alone (3024 under 76768)",
+		["1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3005.dat",
+		"1 14 0 -120 0 1 0 0 0 1 0 0 0 1 76768.dat",
+		"1 1 0 -104 60 1 0 0 0 1 0 0 0 1 3024.dat"],
+		{"not held": ["3024"], "pieces": 2}],
 ]
 
 ## Built right, these must say nothing: [name, lines].

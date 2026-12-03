@@ -359,12 +359,19 @@ static func own(shape: Shape, box: AABB) -> Shape:
 ## How far round a stud's line, LDU, the room a stud from below stands in
 ## must be clear of the part: the stud's 6 less half an LDU.
 const STUD_ROOM := 5.5
-## How far round a stud's line, LDU, the part's own walls and tubes stand
-## where they grip a stud from below: the stud's 6 and one more, inside a
-## wall's 4 LDU or a tube's 2.
-const GRIP_REACH := 7.0
-## The ways round a stud's line its grip is looked for, a turn in as many steps.
-const GRIP_WAYS := 8
+## How far out from a stud's line, LDU, the part's own walls and tubes begin
+## where they grip a stud from below: the stud's 6 and half an LDU. At every
+## hole BrickNet labels under a stud (32,475 over the catalogue), the part
+## touches the stud at 6.0 (a wall) or 6.14 (a tube: 8 round, its line 14.14
+## off), and not one has its nearest wall between 6.25 and 7 (snot45b). 7, as
+## it was, took a wall standing 1 LDU clear of the stud for a grip: 76768's
+## tip is a slot 14 across, walls at 7 either side and one face at 6, and a
+## stud under it is loose (exrev45).
+const GRIP_REACH := 6.5
+## The ways round a stud's line its grip is looked for, a turn in as many
+## steps: a wall at 6 is met within the reach on five of them, a tube on one
+## to three, so a grip reads the same whichever way the part is drawn.
+const GRIP_WAYS := 32
 
 
 ## [param shape] with a hole under each stud on its top where its labels
@@ -472,11 +479,13 @@ static func _labelled_under(under: Dictionary, top: Vector3) -> bool:
 ## Whether [param shape] takes a stud from below whose foot is at [param
 ## at] (its own frame): the room the stud stands in clear of the shape (its
 ## middle and [constant STUD_ROOM] round it, at its foot, halfway and near
-## its top), and the shape round that room near enough to grip it
-## ([constant GRIP_REACH], halfway up) in three ways or more with no gap
-## between them of more than half a turn: held from every side, as a
-## plate's walls and tubes hold a stud at each of its own holes, and not
-## pressed from one or two. Only the pieces near the room are asked, by the
+## its top), and the shape round that room near enough to grip it: out from
+## the stud's line halfway up, the shape begins within [constant
+## GRIP_REACH] on two of [constant GRIP_WAYS] ways or more, with no gap
+## between them past half a turn. So the stud is held all round, as in a
+## 1 x 1 plate, or from opposite sides, as a tube and the walls across from
+## it hold one, and not pressed from one side only: a hole put back is one
+## stud's join on its own. Only the pieces near the room are asked, by the
 ## shape's tree.
 static func takes_stud_at(shape: Shape, at: Vector3) -> bool:
 	var near: Array[Piece] = _pieces_in(shape, at - Vector3(GRIP_REACH, 0.0, GRIP_REACH),
@@ -489,11 +498,12 @@ static func takes_stud_at(shape: Shape, at: Vector3) -> bool:
 			if _in_pieces(near, at + Vector3(cos(turn) * STUD_ROOM, up, sin(turn) * STUD_ROOM)):
 				return false
 	var held: Array[int] = []
+	var middle: Vector3 = at + Vector3(0.0, 2.0, 0.0)
 	for n: int in GRIP_WAYS:
 		var turn: float = TAU_TURN * n / GRIP_WAYS
-		if _in_pieces(near, at + Vector3(cos(turn) * GRIP_REACH, 2.0, sin(turn) * GRIP_REACH)):
+		if _met_within(near, middle, Vector3(cos(turn), 0.0, sin(turn)), GRIP_REACH):
 			held.append(n)
-	if held.size() < 3:
+	if held.size() < 2:
 		return false
 	for i: int in held.size():
 		var gap: int = (held[(i + 1) % held.size()] - held[i] + GRIP_WAYS) % GRIP_WAYS
@@ -526,6 +536,54 @@ static func _pieces_in(shape: Shape, lo: Vector3, hi: Vector3) -> Array[Piece]:
 					or piece.lo.x > hi.x or piece.lo.y > hi.y or piece.lo.z > hi.z):
 				out.append(piece)
 	return out
+
+
+## Whether one of [param pieces] begins within [param reach] of [param from]
+## along [param way] (a unit length): the first of the part that way, as
+## [method _in_pieces] reads a piece (its box and its normals' spans), met
+## by the line out to [param reach]. A thin wall the line crosses counts,
+## where a point at [param reach] alone would miss it.
+static func _met_within(pieces: Array[Piece], from: Vector3, way: Vector3, reach: float) -> bool:
+	for piece: Piece in pieces:
+		if piece.normals.is_empty():
+			continue
+		var near: float = 0.0
+		var far: float = reach
+		var met: bool = true
+		for axis: int in 3:
+			var span: Vector2 = _span_along(way[axis], from[axis], piece.lo[axis], piece.hi[axis])
+			near = maxf(near, span.x)
+			far = minf(far, span.y)
+			if near > far:
+				met = false
+				break
+		if not met:
+			continue
+		for k: int in piece.normals.size():
+			var normal: Vector3 = piece.normals[k]
+			var span: Vector2 = _span_along(normal.dot(way), normal.dot(from), piece.spans[2 * k],
+				piece.spans[2 * k + 1])
+			near = maxf(near, span.x)
+			far = minf(far, span.y)
+			if near > far:
+				met = false
+				break
+		if met:
+			return true
+	return false
+
+
+## Where along a line a slab is, as [method _met_within] asks of each of a
+## piece's extents: the line's step [param rate] across the slab's normal
+## per unit along it, where it starts across ([param start]), and the slab
+## [param lo] to [param hi]. All of the line, or none, where it runs along
+## the slab.
+static func _span_along(rate: float, start: float, lo: float, hi: float) -> Vector2:
+	if absf(rate) < 1e-9:
+		return Vector2(-INF, INF) if start >= lo and start <= hi else Vector2(INF, -INF)
+	var a: float = (lo - start) / rate
+	var b: float = (hi - start) / rate
+	return Vector2(minf(a, b), maxf(a, b))
 
 
 ## Whether [param point] is inside one of [param pieces], as [method
