@@ -112,7 +112,8 @@ for (const way of WAYS) {
     await page.evaluate(() => { window.brickworksUseControls = "simple"; });
     const simple = await until(async () => (await state()).controls === "simple" && (await state()), 60);
     check(`Simple chosen, the model kept (${simple ? simple.bricks : 0} parts)`, Boolean(simple && simple.bricks > 100));
-    if (!(await press("simple_share", 60))) {
+    const shareAt = await clickStill(page, "simple_share", { find: (n) => where(n, 60), optional: true, act: tapAt });
+    if (!shareAt) {
       check("Simple's own Share is on the screen", false);
       continue;
     }
@@ -120,11 +121,22 @@ for (const way of WAYS) {
       const p = await panel();
       return p.simple && (p.shown || []).length ? p : null;
     }, 30);
+    if (!shown) {
+      const now = (await controls()).simple_share;
+      say(`Share pressed at ${shareAt.x}, ${shareAt.y}; told now at ${now ? `${now.x}, ${now.y}` : "nowhere"}`);
+    }
     const few = shown ? shown.shown : [];
+    // The panel says its controls in the telling it shows them, and the page
+    // is told a control's place only once it stood still since the telling
+    // before (Main._page_places): read at once, every one was missing, at
+    // 1280 as at 390, as often as the load let a telling pass (rel-m372).
+    const all = (await until(async () => {
+      const now = await controls();
+      return few.every((name) => now[name]) && now.share_more ? now : null;
+    }, 15)) || (await controls());
     await picture("simple_share");
     check(`Simple's Share: ${few.length} controls before More options (${few.join(", ")})`,
-      Boolean(shown) && few.length > 0 && few.length <= 5 && Boolean((await controls()).share_more));
-    const all = await controls();
+      Boolean(shown) && few.length > 0 && few.length <= 5 && Boolean(all.share_more));
     const off = few.filter((name) => {
       const at = all[name];
       return !at || at.x - at.w / 2 < -1 || at.y - at.h / 2 < -1 || at.x + at.w / 2 > way.width + 1
@@ -142,17 +154,24 @@ for (const way of WAYS) {
     check(`More options: the box empty ("${asked.question || ""}"), "${asked.hint || ""}" its hint`,
       Boolean(box) && (asked.question || "") === "" && /^How should I build (this|step \d+)\?$/.test(asked.hint || ""));
     if (!box) continue;
+    // The box tapped where it shows, brought into sight first as a person
+    // brings it (clickStill: a finger up the list on a phone, the wheel
+    // elsewhere). Where a phone's screen is short, More options leaves Ask
+    // the builders under the panel's foot, as the panel scrolls as one
+    // (7524fe965), and a tap at the place told for it, past the screen's
+    // edge, pressed nothing: the box held "" at 390 and 820 (rel-m372).
+    const tapBox = (across) => clickStill(page, "share_question", { find: (n) => where(n, 10), optional: true,
+      act: (at) => tapAt({ x: at.x - at.w / 2 + at.w * across, y: at.y }) });
     for (const across of [0.1, 0.5, 0.9]) {
       // Emptied as a person empties it: the caret to its end, and back.
       const before = (await panel()).ask?.question || "";
       if (before) {
-        await tapAt(await where("share_question", 10));
+        await tapBox(0.5);
         await page.keyboard.press("End");
         for (let n = 0; n < before.length + 2; n++) await page.keyboard.press("Backspace");
         await page.waitForTimeout(600);
       }
-      const at = (await where("share_question", 10)) || box;
-      await tapAt({ x: at.x - at.w / 2 + at.w * across, y: at.y });
+      await tapBox(across);
       await page.keyboard.type(TYPED, { delay: 50 });
       const held = await until(async () => {
         const q = (await panel()).ask?.question || "";
