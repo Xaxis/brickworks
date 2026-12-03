@@ -14279,6 +14279,12 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 				off = seen and not bounds.grow(1.0).encloses(shown)
 			if (seen or off) and TouchSizing.takes(control):
 				var target: Dictionary = {"name": named, "box": box, "off": off, "in": dialog}
+				# What of it its scrolls show, where they cut it: a list's last row
+				# half under its own edge is not under what lies past that edge
+				# (devicewalk2 read More like this's cut row as under Simple's
+				# colours, seven times on an iPhone SE).
+				if seen and not clip.encloses(rect):
+					target["seen"] = box_of.call(shown)
 				if control is BaseButton and (control as BaseButton).toggle_mode:
 					target["on"] = (control as BaseButton).button_pressed
 				if control is Button:

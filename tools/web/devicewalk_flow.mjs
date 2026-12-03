@@ -288,13 +288,19 @@ async function shot(D, page, slug, extra = {}) {
       }
       // Under another: two targets of one layer whose boxes overlap by a quarter of the smaller.
       // Not a target wholly inside another, a chip's close on its chip: the finger on it takes it,
-      // and the rest of the chip is the chip's (its size is "small"'s to judge).
-      const on = seen.filter((t) => !t.off && t.box[2] > 1 && t.box[3] > 1);
+      // and the rest of the chip is the chip's (its size is "small"'s to judge). Within a point:
+      // the Parts search's photo button, its child anchored to its right edge, read as "under"
+      // the search 14 times on an iPad by a fraction of a point.
+      // What of each its scrolls show (the audit's "seen", where they cut it): a list's last row
+      // half under its own edge is not under what lies past that edge.
+      const on = seen.filter((t) => !t.off && t.box[2] > 1 && t.box[3] > 1)
+        .map((t) => (t.seen && t.seen[2] > 1 && t.seen[3] > 1 ? { ...t, box: t.seen } : t))
+        .filter((t) => !t.seen || (t.seen[2] > 1 && t.seen[3] > 1));
       for (let i = 0; i < on.length; i++) {
         for (let j = i + 1; j < on.length; j++) {
           const a = on[i]; const b = on[j];
           if ((a.in || "") !== (b.in || "")) continue;
-          if (inside(a.box, b.box, 0) || inside(b.box, a.box, 0)) continue;
+          if (inside(a.box, b.box) || inside(b.box, a.box)) continue;
           const w = Math.min(a.box[0] + a.box[2], b.box[0] + b.box[2]) - Math.max(a.box[0], b.box[0]);
           const h = Math.min(a.box[1] + a.box[3], b.box[1] + b.box[3]) - Math.max(a.box[1], b.box[1]);
           if (w <= 0 || h <= 0) continue;
