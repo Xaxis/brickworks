@@ -10,6 +10,7 @@ its bounds in seconds; tools/probe.sh's words are proved in a yard with a stand-
 from __future__ import annotations
 
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -78,6 +79,40 @@ def test_a_python_tool_puts_the_watchdog_just_before_godot():
     said = "x\nsteps_score.py: shard 2 NEVER RAN to its end: it printed nothing for 50 min, " + ENDED + "\n"
     assert probe_watch.verdict(said) == said.splitlines()[1]
     assert probe_watch.verdict("x\ny\n") == ""
+
+
+# Tools that name godot and do not run it under the watchdog, and why
+# (the measures: bench/results/probewatch2-2026-12-03/FINDINGS.txt).
+NOT_WATCHED = {
+    "tools/bench/busy_tab.py": "an app a check drives over --mcp; its socket and wait timeouts bound it",
+    "tools/bench/claudelink.py": "an app a session drives over --mcp; its quiet is the session's",
+    "tools/bench/leased_shots_check.py": "an app a check drives over --mcp; 600 s to listen, then killed",
+    "tools/design_ladder.py": "an app asked over --mcp under timeout 600, then killed",
+    "tools/mcp_check.py": "apps a check drives over --mcp; its socket timeouts bound it",
+    "tools/windows_check.py": "apps a check drives over --mcp; killed at the end",
+    "tools/showcase.py": "an app asked over --mcp with a timeout on each ask, then killed",
+    "tools/callcheck.py": "--dump-extension-api and --doctool: no script, timeout 120",
+    "tools/update_check.py": "an exported release, its own QUIET_S loop and SIGKILL",
+    "tools/release/thumbnail_check.py": "names godot only to find a window, starts none",
+}
+
+
+def test_every_tool_that_runs_godot_runs_it_under_the_watchdog():
+    """A tool that starts Godot and waits on it puts probe_watch.command just before godot,
+    or is named above with why: a new one that does neither fails here."""
+    names = re.compile(r"""["']godot["']""")
+    unsaid = []
+    for path in sorted((ROOT / "tools").rglob("*.py")):
+        where = path.relative_to(ROOT).as_posix()
+        text = path.read_text(errors="replace")
+        if where == "tools/probe_watch.py" or not names.search(text):
+            continue
+        if "probe_watch.command(" in text:
+            assert where not in NOT_WATCHED, f"{where} is watched now: take it out of NOT_WATCHED"
+        elif where not in NOT_WATCHED:
+            unsaid.append(where)
+    assert not unsaid, f"run godot under probe_watch.command, or say why not in NOT_WATCHED: {unsaid}"
+    assert [w for w in NOT_WATCHED if not (ROOT / w).exists()] == []
 
 
 def test_a_script_error_then_nothing_is_ended_at_the_grace_and_fails_once():
