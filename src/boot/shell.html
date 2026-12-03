@@ -720,6 +720,12 @@ $GODOT_HEAD_INCLUDE
 		// field it was leaving.
 		let primedValue = "";
 		let typedPrimed = false;
+		// All of it selected (Ctrl+A, or a phone's Select All) before the app
+		// showed the field: the element then held none of the field's words,
+		// so its select-all took nothing, and what was typed went in at the
+		// field's caret, the old name kept round it (livereds373). At show()
+		// it selects all of the field's words.
+		let primedAll = false;
 		let down = null;
 
 		function make(tag) {
@@ -736,6 +742,13 @@ $GODOT_HEAD_INCLUDE
 			element.addEventListener("compositionend", function () { composing = false; tell(element); });
 			// The caret moved by a key (a hardware keyboard's arrows).
 			element.addEventListener("keyup", function () { tell(element); });
+			// Its words selected with no key: a phone's Select All, from the
+			// menu over the field, which fires no key at all.
+			element.addEventListener("select", function () {
+				if (primedAt && live === element && element.value
+						&& element.selectionStart === 0 && element.selectionEnd === element.value.length) primedAll = true;
+				tell(element);
+			});
 			element.addEventListener("keydown", keyDown);
 			// The keyboard put away by the person (Safari's Done, a tap on the
 			// page outside it): the field told, and the words let go here and
@@ -761,7 +774,10 @@ $GODOT_HEAD_INCLUDE
 		}
 		function tell(element) {
 			if (live !== element) return;
-			if (primedAt) { typedPrimed = true; return; }
+			// Held until show(), and only for letters: a key that typed none
+			// (Shift, or Ctrl+A's own keyup) taken for typing replaced the
+			// field's selected words with nothing at show().
+			if (primedAt) { if (element.value !== primedValue) typedPrimed = true; return; }
 			const heard = ears();
 			if (!heard) return;
 			heard("text", element.value, element.selectionStart || 0, element.selectionEnd || 0);
@@ -776,9 +792,23 @@ $GODOT_HEAD_INCLUDE
 			while (end < most - start && before[before.length - 1 - end] === now[now.length - 1 - end]) end++;
 			return now.slice(start, now.length - end);
 		}
+		// The keys held with Control or Command that edit the element's own
+		// words or move its caret, as in any field of a page: select all, the
+		// clipboard's three, a word back or on, a word deleted. Handed to the
+		// canvas they changed the field and not the element, and the letters
+		// typed next went into the element's old words and caret, so they
+		// came back to the field with the old name round them: Ctrl+A and a
+		// new name saved "CarTouch…" (livereds373, from 8940eccb2). Kept
+		// here, the element does them and tells the field (input, select,
+		// keyup), and a paste brings what another app copied.
+		const EDITS = /^([acvx]|Backspace|Delete|ArrowLeft|ArrowRight|Home|End)$/i;
 		function keyDown(event) {
 			const key = event.key;
 			const single = live === input;
+			if ((event.ctrlKey || event.metaKey) && !event.altKey && EDITS.test(key)) {
+				if (primedAt && (key === "a" || key === "A")) primedAll = true;
+				return;
+			}
 			if ((key === "Enter" && single) || key === "Escape" || key === "Tab"
 					|| (single && (key === "ArrowUp" || key === "ArrowDown"))
 					|| event.ctrlKey || event.metaKey) {
@@ -918,6 +948,7 @@ $GODOT_HEAD_INCLUDE
 				const at = primedAt = performance.now();
 				primedValue = target.value;
 				typedPrimed = false;
+				primedAll = false;
 				const heard = ears();
 				if (heard) heard("primed");
 				// A tap the app did not take as one in a field (a field under
@@ -928,7 +959,7 @@ $GODOT_HEAD_INCLUDE
 					if (primedAt !== at || live !== target) return;
 					if (!shown) { hide(); return; }
 					primedAt = 0;
-					if (typedPrimed) tell(target);
+					if (typedPrimed || primedAll) tell(target);
 				}, 1500);
 			}, { capture: true, passive: true });
 		}
@@ -946,12 +977,19 @@ $GODOT_HEAD_INCLUDE
 			// Typed over the field's own words (a tap again in the field being
 			// typed in), the element's words are the field's; else the letters
 			// go in at the field's caret, over its selection (the model's name
-			// selects its words on a tap, and typing replaces them).
+			// selects its words on a tap, and typing replaces them). All of it
+			// selected since the tap (primedAll), the field's words are what
+			// was selected: the letters are all there is, or with none typed
+			// yet, the field's words are shown selected.
 			let typed = null;
-			if (primedAt && typedPrimed && live) {
+			if (primedAt && (typedPrimed || primedAll) && live) {
 				const now = live.value;
 				if (primedValue === spec.text) {
 					typed = { text: now, from: live.selectionStart || 0, to: live.selectionEnd || 0 };
+				} else if (primedAll) {
+					const letters = typedPrimed ? now : "";
+					typed = letters ? { text: letters, from: letters.length, to: letters.length }
+						: { text: spec.text, from: 0, to: spec.text.length };
 				} else {
 					const letters = typedInto(primedValue, now);
 					const at = spec.from + letters.length;
@@ -963,6 +1001,7 @@ $GODOT_HEAD_INCLUDE
 			shown = true;
 			primedAt = 0;
 			typedPrimed = false;
+			primedAll = false;
 			focus(target);
 			blankBut(target);
 			const heard = ears();
