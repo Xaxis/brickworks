@@ -3,8 +3,8 @@
 ## Describe it; each driven for real, Undo after each, and the offers' coming
 ## and going.
 ##
-##   godot --headless --path . --script src/dev/simplestart5_probe.gd -- --headless-ok
 ##   godot --path . --resolution 1280x800 --script src/dev/simplestart5_probe.gd -- --desktop --pictures=DIR
+##   godot --headless --path . --script src/dev/simplestart5_probe.gd -- --headless-ok
 ##   PROBE_SIZE=390x844 tools/probe.sh simplestart5_probe -- --pictures=DIR   a phone, touch
 ##   PROBE_SIZE=844x390 tools/probe.sh simplestart5_probe -- --pictures=DIR   a phone on its side
 ##   PROBE_SIZE=820x1180 tools/probe.sh simplestart5_probe -- --tablet --pictures=DIR   an iPad
@@ -546,8 +546,15 @@ func _settle() -> void:
 		await RenderingServer.frame_post_draw
 
 
+## The window as it is, as DIR/<size>_<name>.png. Asked for headless, where
+## there is nothing drawn, it fails rather than pass with none: tools/probe.sh
+## runs a header's first command, and with the headless one first every
+## picture run went headless and passed with no pictures (simplestart6).
 func _picture(name: String) -> void:
-	if _pictures.is_empty() or DisplayServer.get_name() == "headless":
+	if _pictures.is_empty():
+		return
+	if DisplayServer.get_name() == "headless":
+		_check(false, "a picture of %s: this run is headless, nothing is drawn" % name)
 		return
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(_pictures)
