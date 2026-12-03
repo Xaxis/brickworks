@@ -260,6 +260,14 @@ func _run() -> void:
 	_check(_layer.hint() != _start.said or _start.said.is_empty(), "the line says what it came to: %s"
 		% _layer.hint())
 	_check(not picture.is_visible_in_tree(), "the plate has the picture on it: no offers")
+	# Who laid it is read from its parts (pre261's 6c1daf227): each plate Brickify's.
+	var by_brickify: int = 0
+	for id: int in laid.get("ids", PackedInt64Array()):
+		if _world.get_brick(id).maker == "brickify":
+			by_brickify += 1
+	_check(by_brickify == plates and _store.made_with == "brickify",
+		"each plate laid by Brickify (%d of %d), the model made with %s"
+		% [by_brickify, plates, _store.made_with])
 	await _picture("picture_landed")
 	# Simple's own acts on it: a colour, and a part from the tray on it.
 	var one: int = int((laid["ids"] as PackedInt64Array)[plates / 2])

@@ -281,7 +281,10 @@ func _lay(laid: Mosaic.Laid, mine: int, generation: int) -> void:
 		var origin: Transform3D = at_origin[key]
 		var here := Transform3D(origin.basis, origin.origin + corner
 			+ Vector3(one.x * BrickLattice.STUD, 0.0, one.z * BrickLattice.STUD))
-		var brick_id: int = world.add_brick(one.part, one.color_code, here)
+		# Each plate says Brickify laid it (BrickWorld.Brick.maker): the model's
+		# made_with is read from its parts. Said here, not by Builder.laid_as,
+		# since the laying waits on frames between slices.
+		var brick_id: int = world.add_brick(one.part, one.color_code, here, 0, "brickify")
 		if brick_id == 0:
 			continue
 		builder.register(brick_id, one.part, here)
@@ -292,7 +295,6 @@ func _lay(laid: Mosaic.Laid, mine: int, generation: int) -> void:
 	if not floor_step.is_empty():
 		steps.append(floor_step)
 	builder.record(steps, "started from a picture (%d plates)" % ids.size())
-	store.laid_by("brickify")
 	if app.has_method("_on_model_edited"):
 		app.call("_on_model_edited")
 	counts["laid"] = int(counts["laid"]) + 1
