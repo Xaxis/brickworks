@@ -406,7 +406,8 @@ func _put_plates(wanted: Array) -> void:
 	for plate: Array in adding:
 		var part_id: String = plate[0]
 		var at: Transform3D = plate[2]
-		var brick_id: int = world.add_brick(part_id, int(plate[1]), at)
+		# Nobody's part (BrickWorld.Brick.maker), whoever lays the floor.
+		var brick_id: int = world.add_brick(part_id, int(plate[1]), at, 0, "")
 		if brick_id == 0:
 			# Not to hand yet, which on the web is most parts: laid when
 			# it comes.

@@ -236,10 +236,14 @@ func _init(of: Assistant) -> void:
 	assistant = of
 
 
-## A new design: nothing found, nothing kept, the pass still to come.
-func reset() -> void:
+## A new design: nothing found, nothing kept, the pass still to come. The same
+## design submitted again ([param again]) keeps where it said no: the showcase
+## quay, its edges rejected and its studs kept, was offered the same thirty
+## curved slopes after every submit (designfric).
+func reset(again: bool = false) -> void:
 	findings = []
-	zones = []
+	if not again:
+		zones = []
 	ran = false
 	reminded = false
 	since_said = false

@@ -215,7 +215,8 @@ func _sections() -> void:
 	# On workers, the joint graph read beside the order, as Suggest sections
 	# reads a big model: the same sections as in one go.
 	from = Time.get_ticks_msec()
-	var paced: Dictionary = await sections._cut_on_a_worker(bricks, wanted, null)
+	var paced: Dictionary = await sections._cut_on_a_worker(bricks, wanted, null,
+		sections._asked)
 	var paced_ms: int = Time.get_ticks_msec() - from
 	_check("...and on workers, the joint graph beside the order (%d ms): the same %d" % [paced_ms,
 		(paced.get("sections", []) as Array).size()],

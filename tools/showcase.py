@@ -29,10 +29,13 @@ turns it on after looking at a first run by hand). One run:
    render.png, the session and draft.json; showcase.log a line for every run,
    made or skipped.
 
-`publish RUN` is the one command that puts a draft in the gallery: shared by
-the showcase account, listed, made with the assistant, its render as its
-picture. A person runs it after looking at the render; nothing AI-made goes
-public otherwise.
+`publish RUN` shares a draft as the showcase account, made with the
+assistant, its render as its picture, and NOT listed: no gallery, feed or
+search shows it (gatefix, 2026-11-30). It is listed only through
+`node tools/web/owner_publish.mjs --handle=brickworks --list=ID`, which asks
+for a PASS line in docs/showcase/GATE.txt for its file: the blind lineup
+beside real MOCs and official sets, and the lead's go (docs/showcase/BAR.md).
+A person runs both after looking; nothing AI-made goes public otherwise.
 
 The showcase account is BRICKWORKS_SHOWCASE_EMAIL (showcase@brickworks.diy
 unless set), signed in from .env's secret key as the probes are
@@ -346,7 +349,7 @@ def publish(args: argparse.Namespace) -> int:
     image, thumb = pictures(run_dir / "render.png")
     signed = session()
     body = {"name": record["title"][:80], "author": AUTHOR, "model": (run_dir / "design.ldr").read_text(),
-            "image": image, "thumb": thumb, "listed": True, "made_with": "assistant",
+            "image": image, "thumb": thumb, "listed": False, "made_with": "assistant",
             "description": f"Designed by the Brickworks assistant from the brief: {record['words']}"[:1000],
             "kind": None}
     body = {k: v for k, v in body.items() if v is not None}
@@ -357,7 +360,7 @@ def publish(args: argparse.Namespace) -> int:
     record.update(state="published", link=said.get("url") or said.get("id"),
                   published_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
     (run_dir / "draft.json").write_text(json.dumps(record, indent=1))
-    log(f"published: {args.run} as {record['link']}")
+    log(f"published, not listed: {args.run} as {record['link']} (listed only through owner_publish.mjs --list after a PASS line, docs/showcase/BAR.md)")
     return 0
 
 

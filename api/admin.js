@@ -242,6 +242,7 @@ import { noted } from "./_noted.js";
 import { AuthError, authConfigured, bearer, isMaster, standingOf, verify } from "./_auth.js";
 import { db, reach } from "./_db.js";
 import { modelHash } from "./_directory.js";
+import { heldFromFeaturing, heldSaid } from "./_showcase.js";
 import { BuildRefusal, photoFileForAdmin, photosReported, removePhoto } from "./_builds.js";
 import { AvatarRefusal, removeAvatar } from "./_avatars.js";
 import { facesOf, pictureAt } from "./_faces.js";
@@ -701,13 +702,17 @@ async function takeAvatarOut(request, response) {
 
 /// Model X this week's pick for N days, in place of the one worked out
 /// (supabase/discovery.sql gallery_choose_pick): refused for a model the
-/// gallery does not show.
+/// gallery does not show, and for one of the house's own builds with no PASS
+/// FEATURED line in the showcase gate (api/_showcase.js; gatefix, 2026-11-30).
 async function pick(request, response) {
   const id = String(request.query?.id || "");
   if (!ID.test(id)) return response.status(400).json({ error: "name a link: ?id=<ten characters>" });
   const days = request.query?.days === undefined ? 7 : Number(request.query.days);
   if (!Number.isInteger(days) || days < 1 || days > 31) {
     return response.status(400).json({ error: "a pick is for 1 to 31 days: ?days=<number>" });
+  }
+  if ((await heldFromFeaturing(db)).has(id)) {
+    return response.status(422).json({ error: heldSaid(id) });
   }
   const made = await db("rpc/gallery_choose_pick", { method: "POST", body: { model_id: id, days } });
   if (made?.refused) {
@@ -951,20 +956,24 @@ async function endChallenge(request, response) {
 
 /// This week's pick as a visitor's gallery shows it, the owner's choices
 /// still open, and the week's best five; none of it before
-/// supabase/discovery.sql.
+/// supabase/discovery.sql. A model of the house's the showcase gate holds
+/// from being put first carries [held], why in words (api/_showcase.js).
 async function picks() {
   try {
-    const [now, choices, week] = await Promise.all([
+    const [now, choices, week, held] = await Promise.all([
       db("rpc/gallery_pick", { method: "POST", body: { tests: false } }),
       db("rpc/gallery_choices", { method: "POST", body: {} }),
       db("rpc/gallery_week", { method: "POST", body: { tests: false, size: 5 } }),
+      // Unread, the panel still opens: Make it the pick asks again, and refuses (pick).
+      heldFromFeaturing(db).catch(() => new Set()),
     ]);
+    const heldOf = (id) => (held.has(id) ? { held: heldSaid(id) } : {});
     const card = (one) => (one ? { id: one.id, name: one.name, parts: one.parts, builds: one.builds,
-      remixes: one.remixes, tested: one.tested === true } : null);
+      remixes: one.remixes, tested: one.tested === true, ...heldOf(one.id) } : null);
     return {
       now: now && now.card ? { pick: now.pick ?? null, chosen: now.chosen === true, until: now.until ?? null,
         week: now.week, model: card(now.card) } : null,
-      choices: choices || [],
+      choices: (choices || []).map((one) => ({ ...one, ...heldOf(one.model) })),
       week: (week || []).map((one) => ({ week: one.week, model: card(one.card) })),
     };
   } catch (trouble) {

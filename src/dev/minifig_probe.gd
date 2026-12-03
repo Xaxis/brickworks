@@ -1762,7 +1762,7 @@ func _the_assistant_adds_one() -> void:
 		"name": "Skipper", "x": 19, "z": 1, "y": 3}))
 	print("    %s" % blocked)
 	var spot: RegExMatch = RegEx.create_from_string(
-		"nearest spot it stands is x (-?[\\d.]+), z (-?[\\d.]+)").search(blocked)
+		"nearest clear spot is x (-?[\\d.]+), z (-?[\\d.]+)").search(blocked)
 	_check("a figure refused for a part in the way names it (#%d 3005)" % post_id,
 		blocked.begins_with("Not placed") and blocked.contains("#%d 3005" % post_id))
 	_check("...and the nearest spot that is clear", spot != null)

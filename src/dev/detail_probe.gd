@@ -85,8 +85,12 @@ func _run() -> void:
 	_ok(gatehouse.contains("The gatehouse: 4 parts, 1 shapes"),
 		"the gatehouse is measured on its own, not the whole model")
 	_ok(not gatehouse.contains("The tower"), "...and only the gatehouse")
-	_ok(gatehouse.contains("Real castle and tower sets reach for these"),
-		"it is told the parts of every kind the brief named that it lacks")
+	# The model's kind, the brief's first: its tower is a feature, and the
+	# gatehouse is not one (designfric: a starfighter's "engines" brought
+	# fire engines' tyres to its hull).
+	_ok(gatehouse.contains("Real castle sets reach for these")
+			and not gatehouse.contains("tower sets"),
+		"it is told the parts of the model's kind it lacks, not a feature's")
 	# And the ordinary parts most castle sets use, which a model of one
 	# brick and nothing else lacks — the 1 x 2 plate is in 80% of them.
 	_ok(gatehouse.contains("one or two, in") and gatehouse.contains("2343"),
@@ -119,6 +123,8 @@ func _run() -> void:
 		"told what the gatehouse brought, so it need not bring it again")
 	_ok(tower.contains("nowhere in the model yet"),
 		"...and which of the kind's parts the whole model still lacks")
+	_ok(tower.contains("Real tower and castle sets reach for these"),
+		"the tower is measured as a tower first, then as the castle it is of")
 	_ok(_said("detailing the tower (2 of 2)"), "...as the second of two")
 
 	print("\na pass that keeps calling tools is moved on")

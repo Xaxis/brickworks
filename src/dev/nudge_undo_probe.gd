@@ -90,6 +90,8 @@ func _c_nudge() -> void:
 		made += 1
 		var raised: Transform3D = brick.transform
 		var expected: float = Working.expected_ms("undo", _world.brick_count() - _store.scenery.size())
+		if not by_frames:
+			expected = _undo_said_first()
 		var waited: int = await _ctrl_z(by_frames)
 		var first: bool = waited > 0 and _said_undoing
 		if first:
@@ -111,12 +113,24 @@ func _c_nudge() -> void:
 			guard += 1
 	_check("some nudges were made (%d)" % made, made > 0)
 	if not by_frames:
-		_check("an Undo said first and run after it was drawn, as the review's were (%d)" % said_first,
-			said_first > 0)
+		_check("each Undo said first and run after it was drawn, as the review's were (%d of %d)" % [
+			said_first, made], made > 0 and said_first == made)
 	_check("the file as it opened, after every nudge undone", _save() == start)
 
 
 var _said_undoing: bool = false
+
+
+## The Undo known slow, as on a machine where it costs what it cost flreview
+## (150 ms or more on 10179), so it is said first and runs frames after its
+## key: the path this probe is for. Left to this machine's own timing, an
+## Undo that cost under Working.SAY_FIRST_MS here ran in the key's frame,
+## and the probe read nothing it was written to read (rel-m371: 0 of 5 said
+## first, on live's code too). What the app expects it to cost now.
+func _undo_said_first() -> float:
+	var slow: float = Working.SAY_FIRST_MS * 2.0
+	Working.costs["undo@%d" % Working._size_class(_shell.work_size("undo"))] = [slow, slow]
+	return Working.expected_ms("undo", _shell.work_size("undo"))
 
 
 ## Ctrl+Z pressed and let go, as a person does, and the model read two

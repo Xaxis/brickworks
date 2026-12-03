@@ -879,7 +879,9 @@ func _put() -> void:
 			return
 		adds.append({"part": piece["part"], "color": int(piece.get("color", _colour)), "at": piece["at"],
 			"path": _item})
-	var steps: Array = builder.swap_bricks(assemblies.ids_under(_item), adds)
+	# Laid as whoever's the step is: after the fetch's wait Builder.acting is
+	# the person's again, and a session's hose stood as theirs (ukrev3 B).
+	var steps: Array = Builder.by(by, builder.swap_bricks.bind(assemblies.ids_under(_item), adds))
 	var depth: int = builder.history_depth()
 	var words: String = ("laid %s" if first else "reshaped %s") % Assemblies.label(_item)
 	Builder.by(by, builder.record.bind(steps, words))

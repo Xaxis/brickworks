@@ -347,8 +347,14 @@ func _case_comment() -> void:
 	var texts: Array = await _into("Clash Host", ["Obs Comment"], "comment")
 	_check("comment: its note kept (%d)" % (texts[0] as String).count("0 // the builder's own note"),
 		(texts[0] as String).count("0 // the builder's own note") == 1)
-	_check("comment: the brought words say its BFC line and ROTSTEP are not kept (%s)" % _held_said,
-		_held_said.contains("not kept: its BFC line") and _held_said.contains("its ROTSTEP"))
+	# Its steps are its saved ones and kept since a559477c2 (11-25: a model put
+	# into another keeps its saved steps), so its ROTSTEP stays with the step
+	# it turns the view after, in the save, and is not said lost. Its BFC line
+	# heads no file here and is.
+	var rotsteps: int = (texts[0] as String).count("0 ROTSTEP")
+	_check("comment: the brought words say its BFC line is not kept, and not its ROTSTEP, kept with its step (%d in the save) (%s)"
+		% [rotsteps, _held_said], _held_said.contains("not kept: its BFC line")
+		and not _held_said.contains("ROTSTEP") and rotsteps == 1)
 
 
 func _case_nested() -> void:
