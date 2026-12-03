@@ -3325,9 +3325,14 @@ advice said in the edit's one line, `resting`; its 54200 on a round plate's rim,
 into a tipped lid read as clear. A shape the library loads gets the holes its
 labels miss (`Exact.own`, `missed_holes`: under a stud on its top, at a labelled
 hole's level a stud's pitch beside one, where a stud from below has room and the
-part's walls or tubes grip it round more than half a turn; never in a PartsOnly
-run). Over the catalogue's 15,270 shapes `bench/results/snot45-2026-12-03/scripts/holes45.gd`
-lists them, and 3936 and 3935 each get the one under the stud by the slanted edge.
+part's walls or tubes begin within 6.5 LDU of its line on two of 32 ways or more, with
+no gap between them past half a turn: all round, or from opposite sides; never in a
+PartsOnly run). The reach is read off the labelled holes: their walls stand at 6.0 or
+6.14, none between 6.25 and 7 (`bench/results/snot45b-2026-12-03/scripts/grip45b.gd`
+measures every one, `grip_spread.py` and `tiers.py` judge a rule against them). Over
+the catalogue's 15,270 shapes `bench/results/snot45-2026-12-03/scripts/holes45.gd`
+lists the holes put back (1,278 on 137 parts), and 3936 and 3935 each get the one
+under the stud by the slanted edge; 76768's tip, walls 7 off either side, gets none.
 Proves it when: `exact_probe` ends "42
 passed, 0 failed" (a 1 x 1 plate under that stud of 3936, the wing on a brick,
 says nothing and is one piece: before snot45 it was said not held, as Brickify's
