@@ -150,6 +150,10 @@ func _run() -> void:
 			["weakest_joints", {}], ["fresh_eyes", {"reads_as": "a house", "generic": "its walls",
 				"changes": ["one", "two", "three"]}], ["fresh_eyes_final", {"landed": "both",
 				"reads_as": "a house", "generic": "nothing", "done": true, "change": ""}],
+			# The third look's answer (b03775ce3 told Claude it is read-only):
+			# with no check asked, it says so and keeps nothing.
+			["check_reads", {"reads_as": "a house", "features": [{"feature": "its walls",
+				"reads": true, "seen": "four walls"}]}],
 			# The window's hand tools that only look (mcphand).
 			["measure", {"from": "0 0 0", "to": "2 3 1"}], ["in_view", {}],
 			# What a session sees as a person does (seeing).
