@@ -35,6 +35,7 @@ Held upright, the model keeps at least half of the height between the header and
 - A set's steps are the same one line under the header, and a notice the same one line of its words.
 - **Save**, **Share** and **Fit** stand under the header, or, where their row would leave the model less than half, over the model's top just under the step line. **Undo** and **Redo** stay at the foot by your thumb.
 - On a small phone at a big interface size the tray gives the model room as well: one row of colours instead of two, or, if even that is too much, the colours fold into one swatch by the tabs, as on a phone held on its side.
+- On the smallest of all (an iPhone SE at the biggest interface size), **Save**, **Share** and **Fit** sit right under the step line, **Undo** and **Redo** are a fingertip wide at the foot, and a notice's line stands beside them there, so nothing sits on top of anything else.
 
 ![Brickworks on a phone in Simple: Simple pressed beside Full in the header, Save and Share dimmed at the top left over an empty 16 by 16 green plate, and the tray along the foot: twelve colours and More in two rows, the tabs Bricks, Plates, Slopes, Tiles and Specials, six bricks and More, and Undo and Redo above it.](/docs/img/simple-phone.webp "Simple on a phone: a new model starts on a plate that fills the view.")
 

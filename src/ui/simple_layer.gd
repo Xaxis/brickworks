@@ -229,6 +229,10 @@ var _row_under: bool = false
 ## The tray's colours on fewer rows than the width gives them, for the
 ## model's room on a phone held upright ([method _build]).
 var _colours_given: int = 0
+## Upright with the colours folded and still too short for the left edge's
+## stack ([method _build]): Simple's own line gives way and Undo and Redo
+## are a fingertip.
+var _tight: bool = false
 ## The note the line says, and the label its words are read from.
 var _notice_note: Control = null
 var _notice_label: Label = null
@@ -621,16 +625,30 @@ func _build() -> void:
 	# the chosen colour by the tabs, which opens them all. 375 x 667 at 130%
 	# and 150% left the model 168 and 100 points under two rows. Decided by
 	# the window alone, so a set's bar coming or going never changes the tray.
+	# And as many as leave the left edge room for its whole stack: the bar's
+	# line, a notice's or Simple's line, Save, Share and Fit's row, and Undo
+	# and Redo over the tray. Counted by the half alone, 390 x 844 at 150%
+	# kept two rows and its 218 points put Save over Undo (the stack is 230).
 	_colours_given = 0
+	_tight = false
 	if not _side and _upright():
 		var down: float = (room.y - _header_foot()) / maxf(_k, 0.001)
 		var stack: float = Phone.TARGET + 6.0 / maxf(_k, 0.001) + Phone.TARGET
+		var column: float = stack + MARGIN + 48.0 + MARGIN + BIG + MARGIN + 4.0
 		var tab_rows_now: int = ceili(GROUPS.size() / _tab_fit(inner).y)
-		while colour_rows > 0 and (down - colour_rows * SWATCH_ROW - _tray_rest(tab_rows_now)) * 0.5 < stack:
+		var view: Callable = func(rows: int) -> float:
+			return down - rows * SWATCH_ROW - _tray_rest(tab_rows_now)
+		while colour_rows > 0 and (view.call(colour_rows) * 0.5 < stack or view.call(colour_rows) < column):
 			colour_rows -= 1
 			_colours_given += 1
 		if colour_rows == 0:
 			_colours_folded = true
+			# Folded and still short of the stack (375 x 667 at 150%: 196 of
+			# 230): Save, Share and Fit right under the bar, Undo and Redo a
+			# fingertip at the foot with a notice's line beside them, and
+			# Simple's own line gives way (_lay_out, _lay_pill). The bar and
+			# the line are then 91 points of the 196, the model the rest.
+			_tight = view.call(0) < column
 	_row_colours = [] if _colours_folded else colour_row()
 	var per_row: int = 1
 	if _colours_folded:
@@ -820,8 +838,8 @@ func _build() -> void:
 	# Over the model's foot: Undo and Redo by the thumb at the left, and a
 	# selected brick's Turn, Copy and Delete at the right; while one is
 	# carried, the bin in their place.
-	_undo = _round("undo", "Undo", "undo", BIG)
-	_redo = _round("redo", "Redo", "redo", BIG)
+	_undo = _round("undo", "Undo", "undo", _big())
+	_redo = _round("redo", "Redo", "redo", _big())
 	_turn = _round("turn", "Turn", "rotate", ACT)
 	_copy = _round("copy", "Copy", "duplicate", ACT)
 	_delete = _round("delete", "Delete", "delete", ACT)
@@ -1037,7 +1055,11 @@ func _lay_out() -> void:
 	if not _in_header:
 		var row_top: float = top + p(12.0)
 		if _row_under:
-			row_top = top + steps_slot.get_combined_minimum_size().y + p(Phone.TARGET) + p(MARGIN)
+			# Under the bar, a line's room left between them for a notice's line
+			# or Simple's. Tight, none: the notice's line is at the foot beside
+			# Undo and Redo, and Simple's gives way.
+			row_top = top + steps_slot.get_combined_minimum_size().y \
+				+ (0.0 if _tight else p(Phone.TARGET)) + p(MARGIN)
 		_fit.position = Vector2(model_right - p(12.0) - p(48.0), row_top)
 		# Save and Share with their words where both fit before Fit, in the
 		# language shown; Share's picture alone where they do not, then Save's too.
@@ -1073,7 +1095,15 @@ func _lay_out() -> void:
 	_notices_across = notices_right - notices_left
 	_fit_notices()
 	var notices_top: float = steps_slot.position.y + steps_slot.size.y
-	if phone and _notice_open:
+	if _tight and not _notice_open:
+		# Tight (375 x 667 at 150%): a notice's line at the model's foot right
+		# of Undo and Redo, level with them. Under the bar it pushed Save,
+		# Share and Fit down over them: the bar, the line, the row and Undo
+		# were 228 points of the 196.
+		notices_left = p(MARGIN + 4.0) + 2.0 * p(_big()) + 2.0 * p(MARGIN)
+		_notices_across = model_right - p(MARGIN + 4.0) - notices_left
+		notices_top = _model_foot(room) - p(GAP) - p(Phone.TARGET)
+	elif phone and _notice_open:
 		# And all of it in the window: lifted over the bar where it is taller
 		# than the room under it (it lays again as it grows: resized).
 		notices_top = maxf(0.0, minf(notices_top,
@@ -1082,7 +1112,8 @@ func _lay_out() -> void:
 	notices_slot.size = Vector2(_notices_across, 0.0)
 	_lay_notices()
 	var foot: float = _model_foot(room)
-	var y: float = foot - p(MARGIN + 4.0) - p(BIG)
+	# Tight, a fingertip at the foot, the model's half over them (_tight).
+	var y: float = foot - (p(GAP) if _tight else p(MARGIN + 4.0)) - p(_big())
 	if side_column:
 		# Wide, a tablet's: Undo over Redo up the left side, at the middle of
 		# the model's height where a thumb holding it rests (Procreate's side
@@ -1094,12 +1125,12 @@ func _lay_out() -> void:
 		_redo.position = Vector2(p(MARGIN + 4.0), middle + p(MARGIN) * 0.5)
 	else:
 		_undo.position = Vector2(p(MARGIN + 4.0), y)
-		_redo.position = Vector2(p(MARGIN + 4.0) + p(BIG) + p(MARGIN), y)
+		_redo.position = Vector2(p(MARGIN + 4.0) + p(_big()) + p(MARGIN), y)
 	var act_y: float = foot - p(MARGIN + 4.0) - p(ACT) - (p(BIG) - p(ACT)) * 0.5
 	# Turn, Copy and Delete a row up where they would meet Redo: at 150% a
 	# 390 phone is 260 points across, and the two rows were 336.
 	var acts_from: float = model_right - p(MARGIN + 4.0) - 3.0 * p(ACT) - 2.0 * p(MARGIN)
-	_acts_raised = room.x / maxf(_k, 0.001) < ONE_ROW and _redo.position.x + p(BIG) + p(MARGIN) > acts_from
+	_acts_raised = room.x / maxf(_k, 0.001) < ONE_ROW and _redo.position.x + p(_big()) + p(MARGIN) > acts_from
 	if _acts_raised:
 		act_y = y - p(MARGIN) - p(ACT)
 	var right: float = model_right - p(MARGIN + 4.0)
@@ -1570,6 +1601,12 @@ func _header_foot() -> float:
 ## [param tab_rows] rows, the parts, and the gaps and margins round them.
 static func _tray_rest(tab_rows: int) -> float:
 	return GAP + GAP + tab_rows * TAB + (tab_rows - 1) * GAP + GAP + TILE + MARGIN + 3.0 * GAP
+
+
+## Undo and Redo's size in points: a thumb's, or a fingertip's where the
+## window is too short for the thumb's ([member _tight]).
+func _big() -> float:
+	return Phone.TARGET if _tight else BIG
 
 
 ## Where the model's room ends below, in the window's units: over the tray
@@ -3037,7 +3074,7 @@ func _lay_pill() -> void:
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var model_right: float = _model_right(room)
 	var inner: float = minf(model_right - p(MARGIN * 2.0 + 24.0), p(420.0))
-	var foot: float = _model_foot(room) - p(MARGIN + 4.0) - p(BIG) - p(8.0) \
+	var foot: float = _model_foot(room) - p(MARGIN + 4.0) - p(_big()) - p(8.0) \
 		- (p(ACT + MARGIN) if _acts_raised else 0.0)
 	# Never over Save, Share and Fit. With Turn, Copy and Delete a row up
 	# (150% on a 390 phone) the line rose over them: German's three lines
@@ -3078,7 +3115,8 @@ func _lay_pill() -> void:
 		var top: float = _header_foot()
 		foot = top + (_model_foot(room) - top) * 0.5
 		inner = minf(model_right - left - p(MARGIN * 2.0 + 24.0), p(420.0))
-		if _row_under and not (_notice_line != null and _notice_line.visible) and not notices_slot.visible:
+		if _row_under and not _tight and not (_notice_line != null and _notice_line.visible) \
+				and not notices_slot.visible:
 			in_slot = true
 			ceiling = steps_slot.position.y + steps_slot.size.y
 			foot = ceiling + p(Phone.TARGET)

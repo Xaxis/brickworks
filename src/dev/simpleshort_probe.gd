@@ -252,13 +252,14 @@ func _one(size: float) -> void:
 	await _pic("%s_line" % tag)
 	# Read so that a build from before uprightfit lays out and is measured too.
 	var given: int = int(_simple.get("_colours_given")) if _simple.get("_colours_given") != null else 0
-	print("  layout: Save, Share and Fit %s; the step bar %s; the tray %s%s" % [
+	print("  layout: Save, Share and Fit %s; the step bar %s; the tray %s%s%s" % [
 		"in the header" if bool(_simple.get("_in_header")) else ("over the model's top, under the bar"
 			if bool(_simple.get("_row_under")) else "under the header"),
 		"one line" if bool(_steps.bar_state().get("one_line", false)) else "of rows",
 		"down the side" if bool(_simple.get("_side")) else "along the foot",
 		(", its colours folded" if bool(_simple.get("_colours_folded"))
-			else (", its colours on %d row(s) fewer" % given if given > 0 else ""))])
+			else (", its colours on %d row(s) fewer" % given if given > 0 else "")),
+		"; Undo and Redo a fingertip, a notice's line beside them" if _simple.get("_tight") == true else ""])
 	if short and not upright:
 		_check("%s%%: Save, Share and Fit in the header's row" % tag, bool(_simple.get("_in_header")))
 		_check("%s%%: the tray down the side" % tag, bool(_simple.get("_side")))

@@ -207,6 +207,12 @@ func _in_hand(size: Vector2i, layer: StringName, what: String) -> void:
 		account.email = "probe@example.com"
 		account._access = ""
 		account.state = Account.State.SIGNED_IN
+		# Account asks the feed's count with the session's token as it opens:
+		# with none kept it renews, is refused, and the session ends there
+		# (the hand put back then, by the same rule). A renewal under way
+		# holds the ask, so the panel opens on a live session as a person's
+		# does, and nothing is sent to a server.
+		account.renewing = true
 		account.changed.emit()
 		await _frames(10)
 	# Pressed where a finger finds it: More's head in Full, the header's menu
@@ -270,6 +276,7 @@ func _in_hand(size: Vector2i, layer: StringName, what: String) -> void:
 	elif panel != null:
 		var sign_out: Button = panel.get("_sign_out") as Button
 		_ok(sign_out != null and sign_out.is_visible_in_tree(), "%s: Account shows Sign out" % label)
+		account.renewing = false
 		if sign_out != null:
 			sign_out.pressed.emit()
 		await _frames(40)
