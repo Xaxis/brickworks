@@ -187,6 +187,8 @@ var _more: SimpleMore
 ## picture, Describe it while the person's own assistant is connected, Stop
 ## while a design runs, and Describe it's one field across the top.
 var _start: SimpleStart
+## Whether a run was under way when SimpleStart last changed.
+var _start_was_busy: bool = false
 var _from_picture: Button
 var _describe: Button
 var _stop_run: Button
@@ -359,6 +361,16 @@ func _ready() -> void:
 	var builder: Builder = app.get("_builder")
 	if builder != null:
 		_colour = builder.held_color if colour_row().has(builder.held_color) else COLOURS[0]
+	# Its runs outlive the controls made again for a size or a language. Made
+	# before them: Describe it's field, made with them, holds its draft
+	# (simplestart6: made after, the field never joined the window and every
+	# Simple opened printed a script error).
+	_start = SimpleStart.new()
+	_start.name = "simple_start"
+	_start.app = app
+	_start.layer = self
+	add_child(_start)
+	_start.changed.connect(_start_changed)
 	_build()
 	_more = SimpleMore.new()
 	_more.layer = self
@@ -372,13 +384,6 @@ func _ready() -> void:
 		if not _more.is_open():
 			_like = 0
 			_swap_waits = "")
-	# Its runs outlive the controls made again for a size or a language.
-	_start = SimpleStart.new()
-	_start.name = "simple_start"
-	_start.app = app
-	_start.layer = self
-	add_child(_start)
-	_start.changed.connect(func() -> void: _lay_offers(true))
 	var library: PartLibrary = app.get("_library")
 	if library != null:
 		library.fetched.connect(_part_came)
@@ -3564,11 +3569,23 @@ func _lay_ask() -> void:
 	_ask.position = Vector2((model_right - wide) * 0.5, _fit.position.y + _fit.size.y + p(MARGIN))
 
 
-## Whether nothing is in hand or under way: no part chosen in the tray, none
+## Whether nothing is in hand or under way: no part chosen in the tray or
+## otherwise in hand to put down (kept from Full, or picked by a key), none
 ## carried, no hold, no sheet of more open.
 func _hand_empty() -> bool:
-	return _chosen.is_empty() and not _tray_dragging and not _ghost_shown and not _ghost_drag \
+	return _held().is_empty() and not _tray_dragging and not _ghost_shown and not _ghost_drag \
 		and not _moving and _hold == 0 and not (_more != null and _more.is_open())
+
+
+## A run began or ended (SimpleStart): its offers laid again; begun, its
+## progress takes the line from what was said before it (an Undo's words
+## stood over "Reading the picture…" for their moment, simplestart6).
+func _start_changed() -> void:
+	if _start.busy() and not _start_was_busy:
+		_said_until = 0
+		_why_held = false
+	_start_was_busy = _start.busy()
+	_lay_offers(true)
 
 
 ## Which offers show now: on an empty plate with nothing in hand, Start from

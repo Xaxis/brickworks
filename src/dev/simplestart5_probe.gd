@@ -17,11 +17,15 @@
 ## machine, with a key for this run only, written nowhere.
 ##
 ## (a) An empty plate (Simple entered on the first visit's untouched car, or
-##     after New) offers Start from a picture; Describe it only once a key of
-##     the person's own is there. Each on the screen, a fingertip tall, clear
-##     of Undo, Redo, the tray and the line.
-## (b) A part put down: the offers go; Undo, the plate empty: they come back.
-##     A part chosen in the tray: they step aside until it is let go of.
+##     after New) offers Start from a picture; Describe it only with the
+##     assistant shown and something of the person's own to design with: a
+##     key of their own, another AI ready on its key, their own Claude Code
+##     or Copilot ticked; never with none, the assistant off, or another AI
+##     chosen without its key (simplestart6). Each on the screen, a fingertip
+##     tall, clear of Undo, Redo, the tray and the line.
+## (b) A part chosen in the tray (its tile tapped): the offers step aside;
+##     tapped again, they come back; a part in hand the tray did not choose:
+##     aside too. A part put down: they go; Undo, the plate empty: back.
 ## (c) Start from a picture: the picture read and laid in plates on a plate
 ##     grown to it, one step of the history; every plate one Simple acts on,
 ##     each on the plate; a colour paints one, the tray puts a part on it;
@@ -60,7 +64,7 @@ class _Api extends Node:
 	var _peers: Array = []
 
 	func _init() -> void:
-		for wanted: int in range(13810, 13820):
+		for wanted: int in range(13870, 13880):
 			if _server.listen(wanted, "127.0.0.1") == OK:
 				port = wanted
 				return
@@ -71,6 +75,11 @@ class _Api extends Node:
 		for held: Array in _peers.duplicate():
 			var peer: StreamPeerTCP = held[0]
 			peer.poll()
+			# A request let go of by its asker (Stop, a held one): gone, and
+			# asked nothing more.
+			if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+				_peers.erase(held)
+				continue
 			if peer.get_available_bytes() > 0:
 				held[1] = (held[1] as PackedByteArray) \
 					+ (peer.get_data(peer.get_available_bytes())[1] as PackedByteArray)
@@ -166,24 +175,30 @@ func _run() -> void:
 	var picture: Button = _layer.button("from_picture")
 	var describe: Button = _layer.button("describe")
 	_check(picture != null and picture.is_visible_in_tree(), "Start from a picture is offered")
-	var had_key: bool = OwnKey.has_key()
 	_check(describe.is_visible_in_tree() == _start.describe_ready(),
 		"Describe it shows only with the person's own assistant (shown %s, ready %s)"
 		% [describe.is_visible_in_tree(), _start.describe_ready()])
-	# A key for this run only, sent nowhere but the stand-in.
-	OwnKey._this_visit = "sk-ant-probe-simplestart5-0000000000000000000000000000000"
-	_start._ready_at = 0
-	await _settle()
-	_check(describe.is_visible_in_tree(), "with a key of their own, Describe it is offered beside it%s"
-		% (" (a key was kept here already)" if had_key else ""))
+	await _who_is_offered(picture, describe)
+	_check(describe.is_visible_in_tree(), "with a key of their own, Describe it is offered beside it")
 	_placed_well([picture, describe])
 	await _picture("offer")
 
 	print("\n(b) coming and going")
 	var depth: int = _builder.history_depth()
+	# A tap on a tile in the tray, as the tile hears it (headless, a
+	# finger's events never reach the layer: memory headless-simple-probe-input).
+	var tile: Control = _layer._tiles[0] if not _layer._tiles.is_empty() else null
+	var tapped: String = str(tile.get_meta("part")) if tile != null else ""
+	await _tap_tile(tile)
+	_check(not tapped.is_empty() and _layer._held() == tapped and not picture.is_visible_in_tree()
+		and not describe.is_visible_in_tree(), "a part chosen in the tray (%s tapped): the offers step aside" % tapped)
+	await _tap_tile(tile)
+	_check(_layer._held().is_empty() and picture.is_visible_in_tree() and describe.is_visible_in_tree(),
+		"...tapped again, let go of: they come back")
+	# In hand but not the tray's choice: kept from Full, or picked by a key.
 	_layer._take("3001")
 	await _settle()
-	_check(not picture.is_visible_in_tree(), "a part chosen in the tray: the offers step aside")
+	_check(not picture.is_visible_in_tree(), "a part in hand the tray did not choose: they step aside too")
 	var at: Vector2 = _plate_point()
 	_layer._drop_from_tray(at, at)
 	await _settle()
@@ -346,13 +361,102 @@ func _run() -> void:
 	_layer._drop_from_tray(at, at)
 	_layer.reset(false)
 	await _settle()
-	_check(_layer.run_key("brickify") and not _start.busy() and _layer.hint().length() > 0,
+	_check(_layer.run_key("brickify") and not _start.busy()
+		and _layer.hint() == _layer.atr("Start from a picture is offered on an empty plate"),
 		"Ctrl+I with a part on the plate opens nothing and says why: %s" % _layer.hint())
 	shell.run("undo")
 	OwnKey._this_visit = ""
 	print("")
 	print("%d FAILED" % _failures if _failures else "Simple's empty plate: every check passed")
 	quit(1 if _failures else 0)
+
+
+## Who Describe it is offered to (SimpleStart.describe_ready, the assistant
+## panel's own rule, ChatPanel._why_not), with the assistant shown in
+## Settings: a key of their own, another AI ready on its own key, or their
+## own Claude Code or Copilot ticked (My Claude, My Copilot); never with
+## none of these, nor with the assistant turned off, nor with another AI
+## chosen whose key is not given. A probe keeps nothing (ShellPrefs.keeps),
+## so the assistant is shown here as a person's choice in Settings shows it.
+## Ends with a key of their own, for (d). Start from a picture is offered
+## to everyone throughout.
+func _who_is_offered(picture: Button, describe: Button) -> void:
+	var providers_were: String = ProviderSettings.where
+	ProviderSettings.where = "user://simplestart5_probe_providers.cfg"
+	_forget_providers()
+	OwnKey._this_visit = ""
+	ShellPrefs.put("assistant", "on")
+	await _offered_now()
+	_check(not describe.is_visible_in_tree() and picture.is_visible_in_tree(),
+		"with the assistant shown and nothing to design with, Describe it is not offered (Start from a picture is)")
+	OwnKey._this_visit = KEY
+	await _offered_now()
+	_check(describe.is_visible_in_tree(), "a key of their own: Describe it is offered")
+	ShellPrefs.put("assistant", "off")
+	await _offered_now()
+	_check(not describe.is_visible_in_tree() and picture.is_visible_in_tree(),
+		"...but not with the assistant turned off in Settings, the key kept")
+	ShellPrefs.put("assistant", "on")
+	# Another AI on the person's own key (Settings, AI): Mistral, its key for
+	# this run only. A variable in the environment would stand for a key.
+	OwnKey._this_visit = ""
+	ProviderSettings.set_who(ProviderSettings.WHO_KEY)
+	ProviderSettings.choose("mistral", "mistral-large-4-0")
+	var env_key: bool = not OS.get_environment("MISTRAL_API_KEY").is_empty()
+	await _offered_now()
+	_check(not describe.is_visible_in_tree() or env_key, "another AI chosen, its key not given: not offered%s"
+		% (" (MISTRAL_API_KEY is set here)" if env_key else ""))
+	ProviderSettings.remember("mistral", "probe0simplestart5mistral0000000", false)
+	await _offered_now()
+	_check(describe.is_visible_in_tree(), "another AI on their own key, ready: Describe it is offered")
+	OwnKey._this_visit = KEY
+	ProviderSettings.forget("mistral")
+	await _offered_now()
+	_check(not describe.is_visible_in_tree() or env_key,
+		"...not while that AI is chosen and its key gone, a Claude key or not (it would not send)")
+	_forget_providers()
+	OwnKey._this_visit = ""
+	# Their own Claude Code or Copilot, ticked in the assistant's column (My
+	# Claude, My Copilot). The panel makes each box only where the program is
+	# found on the machine; where it is not, a box of the panel's own kind
+	# stands where the panel keeps it, as the panel would make it there.
+	var chat: ChatPanel = _main.get("_chat")
+	for way: Array in [["_use_claude_code", "their own Claude Code"], ["_use_copilot", "their own Copilot"]]:
+		var box: CheckBox = chat.get(way[0])
+		var stand_in: bool = box == null
+		if stand_in:
+			box = CheckBox.new()
+			chat.set(way[0], box)
+		box.button_pressed = true
+		await _offered_now()
+		_check(describe.is_visible_in_tree(), "%s ticked, no key: Describe it is offered%s"
+			% [way[1], " (the box stood in: not found on this machine)" if stand_in else ""])
+		box.button_pressed = false
+		await _offered_now()
+		_check(not describe.is_visible_in_tree(), "...unticked: not offered")
+		if stand_in:
+			chat.set(way[0], null)
+			box.free()
+	ProviderSettings.where = providers_were
+	OwnKey._this_visit = KEY
+	await _offered_now()
+
+
+## A key for this run only, sent nowhere but the stand-in.
+const KEY := "sk-ant-probe-simplestart5-0000000000000000000000000000000"
+
+
+func _forget_providers() -> void:
+	ProviderSettings.forget("mistral")
+	if FileAccess.file_exists(ProviderSettings.where):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(ProviderSettings.where))
+
+
+## Whether Describe it is offered read again now, not from its one second
+## of memory, and the offers laid.
+func _offered_now() -> void:
+	_start._ready_at = 0
+	await _settle()
 
 
 ## Each offer on the screen, a fingertip tall, clear of Undo, Redo, the tray
@@ -373,6 +477,22 @@ func _placed_well(offers: Array) -> void:
 			if other is Control and (other as Control).is_visible_in_tree():
 				_check(not rect.intersects((other as Control).get_global_rect()),
 					"%s clear of %s" % [offer.text, (other as Control).name])
+
+
+## [param tile] tapped as its own input handler hears a tap: pressed, then
+## let go where it was pressed (SimpleLayer._tile_input).
+func _tap_tile(tile: Control) -> void:
+	if tile == null:
+		return
+	var part: String = str(tile.get_meta("part"))
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = tile.get_global_rect().get_center()
+		event.global_position = event.position
+		_layer._tile_input(event, tile, part)
+	await _settle()
 
 
 ## A point on the plate's middle, on the screen.
