@@ -1649,9 +1649,11 @@ func controls_by_name() -> Dictionary:
 	if _menu != null:
 		out["app_home"] = _mark
 	out["app_header"] = _top
+	# Written out, as ModelBar.controls_by_name says why.
 	if _switch != null and _switch.is_visible_in_tree():
-		for button: Node in _switch.get_child(0).get_children():
-			out[button.name] = button
+		var row: Node = _switch.get_child(0)
+		out["controls_simple"] = row.get_node("controls_simple")
+		out["controls_full"] = row.get_node("controls_full")
 	for sheet: Sheet in _sheets:
 		if not sheet.is_open():
 			continue
