@@ -300,16 +300,7 @@ func _one(size: float) -> void:
 		# A finger on Got it, through the window: what is drawn over it (the
 		# tray) would take the tap.
 		if rect.has_area():
-			# Said: what is under the finger there (the hovered control after a
-			# move to it), so a tap that misses names what took it.
-			var move := InputEventMouseMotion.new()
-			move.position = rect.get_center()
-			move.global_position = rect.get_center()
-			root.push_input(move, true)
-			await process_frame
-			var under: Control = root.gui_get_hovered_control()
-			print("  (%s%%: under Got it's middle: %s)" % [tag, str(under.get_path()) if under != null else "nothing"])
-			# And what a press there would be taken for: a control laid there a
+			# What a press there would be taken for: a control laid there a
 			# moment ago and moved (SimpleLayer.routed_press) takes it.
 			var moved: Dictionary = _simple.get("_moved")
 			for id: int in moved:
