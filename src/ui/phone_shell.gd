@@ -275,6 +275,7 @@ func _notification(what: int) -> void:
 		_share_top()
 		_share_row()
 		_show_name()
+		_head_more()
 		if _rail != rail_was:
 			laid_out.emit()
 
@@ -569,6 +570,7 @@ func _build() -> void:
 		bin.construction_chosen.connect(_held_whole)
 	_colours = _sheet("Colour", true)
 	_more = _sheet("More", true)
+	_head_more()
 	_context = _sheet("This part", true)
 	_recent = _sheet("Open recent", true)
 	_show_simple()
@@ -1621,6 +1623,7 @@ func _fill_context(words: String) -> void:
 ## hundred rows long to scroll through.
 func _fill_more() -> void:
 	_more.clear()
+	_head_more()
 	var quick: Array = []
 	for item: String in QUICK:
 		if item == RECENT:
@@ -1652,6 +1655,40 @@ func _fill_more() -> void:
 
 ## The menus open in More, by name, while it is up: each opens folded.
 var _more_open: Dictionary = {}
+
+
+## More's head: Settings and Account beside Done, where they are reached
+## without a scroll on every screen. Settings was the last row of Tools,
+## the sixth of seven menus under thirteen tiles: on a 1024 x 768 tablet
+## below the panel's foot, reached by a drag down a long list and a tap
+## to open Tools (rel-m373's dialogs_1024, the lead's look). Account holds
+## Sign out and who is signed in; it gives way where the head has no room
+## for it beside Settings and Done (a 390 phone at 150%), and stays in
+## Help as before. Each is in its menu too, and the window's own rule for
+## a command shown or not (Shell._shown) holds here as there.
+func _head_more() -> void:
+	if _more == null or _more.handle == null or shell == null:
+		return
+	for what: String in ["settings", "account"]:
+		var command: Shell.Command = shell.command(what)
+		var shown: bool = command != null and not shell._shown([what]).is_empty()
+		var button: Button = _more.handle.get_node_or_null(NodePath("head_" + what)) as Button
+		if button == null:
+			if not shown:
+				continue
+			button = _more.head_button(what, func() -> void:
+				_more.close()
+				shell.run(what))
+			button.set_meta("gives_way", what == "account")
+		button.set_meta("wanted", shown)
+		# One that gives way is shown or not by the head's room (fit_head).
+		if not bool(button.get_meta("gives_way", false)) and button.visible != shown:
+			button.visible = shown
+		if shown:
+			# Its menu's words, without the "…" a menu row has.
+			button.text = String(tr(command.words)).trim_suffix("…").strip_edges()
+			button.accessibility_name = button.text
+	_more.fit_head()
 
 
 ## More's rows for a menu's items, [words, command] each, a submenu's under
@@ -1773,6 +1810,10 @@ func controls_by_name() -> Dictionary:
 		var key: String = "phone_sheet_" + sheet.title.to_lower().replace(" ", "_")
 		out[key] = sheet.handle
 		out[key + "_done"] = sheet.done
+		# More's Settings and Account beside Done (_head_more).
+		for extra: Node in sheet.handle.get_children():
+			if extra.has_meta("head") and (extra as Control).is_visible_in_tree():
+				out[key + "_" + str(extra.get_meta("head"))] = extra
 		out[key.replace("phone_sheet_", "phone_panel_")] = sheet
 		for row: Control in sheet.rows():
 			out["phone_row_" + str(row.get_meta("command", row.name))] = row
@@ -1973,6 +2014,58 @@ class Sheet extends PanelContainer:
 		title = words
 		_title.text = words
 
+	## A button in the head before Done, dressed as Done is, named
+	## "head_" + [param what]: More's Settings and Account
+	## (PhoneShell._head_more).
+	func head_button(what: String, action: Callable) -> Button:
+		var button := Button.new()
+		button.name = "head_" + what
+		button.set_meta("head", what)
+		button.focus_mode = Control.FOCUS_NONE
+		button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		button.custom_minimum_size = Vector2(0, phone.p(Phone.TARGET))
+		button.add_theme_font_size_override("font_size", ceili(phone.p(16)))
+		button.pressed.connect(action)
+		handle.add_child(button)
+		handle.move_child(button, done.get_index())
+		return button
+
+	## The head inside the sheet's width: a button that gives way
+	## ("gives_way") is put away while the head with it is wider than the
+	## sheet, the title cut first. A head wider than its sheet made the
+	## sheet as wide, its foot's edge off the screen.
+	func fit_head(across: float = -1.0) -> void:
+		if handle == null:
+			return
+		if across < 0.0:
+			across = float(get_meta(LaidOut.ACROSS, size.x))
+		var inside: float = across - get_theme_stylebox("panel").get_minimum_size().x
+		var gap: float = float(handle.get_theme_constant("separation"))
+		# Measured, not tried: a button shown and hidden again to see is a
+		# change of the head's least size, which places the sheet again,
+		# which tries again, a frame drawn every frame (IdleDraw).
+		var used: float = -gap
+		var giving: Array[Control] = []
+		for child: Node in handle.get_children():
+			var control: Control = child as Control
+			if control == null:
+				continue
+			if bool(child.get_meta("gives_way", false)):
+				if bool(child.get_meta("wanted", true)):
+					giving.append(control)
+				elif control.visible:
+					control.visible = false
+				continue
+			if control.visible:
+				used += control.get_combined_minimum_size().x + gap
+		for control: Control in giving:
+			var wants: float = control.get_combined_minimum_size().x + gap
+			var fits: bool = used + wants <= inside
+			if fits:
+				used += wants
+			if control.visible != fits:
+				control.visible = fits
+
 	## What the head says, where that is not its name.
 	func set_shown_title(words: String) -> void:
 		_title.text = words
@@ -2064,12 +2157,14 @@ class Sheet extends PanelContainer:
 			# parts bin's tiles and chips, read from the window, held it 452
 			# of a 768 tablet's width (greenreds2).
 			set_meta(LaidOut.ACROSS, across)
+			fit_head(across)
 			custom_minimum_size = Vector2(across, tall)
 			size = Vector2(get_combined_minimum_size().x, tall)
 			position = Vector2(0.0 if edge == "left" else room.x - rail - size.x, top)
 			return
 		var wide: float = minf(room.x, phone.p(560))
 		set_meta(LaidOut.ACROSS, wide)
+		fit_head(wide)
 		# Its foot on the screen's: taller than asked where what it holds
 		# needs more, up to the whole screen.
 		custom_minimum_size = Vector2(wide, 0.0)
