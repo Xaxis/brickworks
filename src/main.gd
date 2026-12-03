@@ -3653,12 +3653,22 @@ func _room_for(name: String) -> Dictionary:
 ## Which model is on the baseplate and where its history stands: the world's
 ## generation (an Open, New or Clear moves it), and the history's depth, its
 ## newest step by identity and the redo's depth (any step, Undo or Redo
-## moves one of them).
+## moves one of them); what the model is as the store keeps it (its name, the
+## file it is known as and how it was last read or saved, its share, views,
+## lights and floor: a Save, a rename or a Publish moves it, none of which
+## puts a part down or keeps a step); and the Build together session it is
+## shared in. Started over an empty room, a session kept no step and moved no
+## generation, so a refusal gave the example car back under it and the
+## session saw the model replaced and ended (tfq3).
 func _room_moment() -> Array:
 	var steps: Array = _builder.steps_now()
 	var done: Array = steps[0]
+	var kept: Dictionary = _store.identity()
+	kept["on_disk"] = _bar.on_disk if _bar != null else ""
+	var shared: String = str(_together_made.get("link")) \
+		if _together_made != null and bool(_together_made.get("live")) else ""
 	return [_world.generation(), done.size(), done.back() if not done.is_empty() else null,
-		(steps[1] as Array).size()]
+		(steps[1] as Array).size(), kept, shared]
 
 
 ## A refused design's room ([method _room_for]) given back
@@ -3672,7 +3682,7 @@ func _give_room_back(made: Dictionary) -> bool:
 	var then: Array = made["moment"]
 	if _store.title != str(made["title"]) or _world.brick_count() > _store.scenery.size() \
 			or moment[0] != then[0] or moment[1] != then[1] or not is_same(moment[2], then[2]) \
-			or moment[3] != then[3]:
+			or moment[3] != then[3] or moment[4] != then[4] or moment[5] != then[5]:
 		return false
 	if bool(made["car"]):
 		_sample_untouched = _open(SAMPLE_MODEL) > 0
@@ -8677,6 +8687,7 @@ func _make_assistant() -> void:
 	# did goes back to the call that asked, for it alone to give back.
 	_assistant_made.room_maker = _room_for
 	_assistant_made.room_giver = _give_room_back
+	_assistant_made.model_named = func() -> String: return _store.title
 	# What the design said it stands on, laid when it stands.
 	_assistant_made.floor_chosen.connect(_on_floor_chosen)
 	_assistant_made.finished.connect(func(ok: bool, _summary: String) -> void:

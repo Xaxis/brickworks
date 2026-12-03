@@ -90,6 +90,10 @@ var _shot: ModelShot = null
 ## Parts the person put down while the two were designed: theirs, and left
 ## standing whichever design is kept.
 var _theirs: Dictionary = {}
+## The model the first design ended on ([method _first_stood]): the world's
+## generation and the first's parts, by number. The second goes down in
+## their place only on that model with those parts.
+var _first_on: Array = []
 
 
 ## The second design's folder, when this app is one; "" otherwise.
@@ -221,6 +225,7 @@ func _draw(asked: String) -> void:
 func _first_ended(ok: bool, summary: String) -> void:
 	var seconds: float = (Time.get_ticks_msec() - _started_ms) / 1000.0
 	_first = {"ok": ok, "summary": summary, "seconds": seconds, "parts": _parts()}
+	_first_on = _first_stood()
 	record["first"] = _first
 	_deadline_ms = Time.get_ticks_msec() + int(maxf(LEAST_WAIT_S, seconds * WAIT_SHARE) * 1000.0)
 	_maybe_decide()
@@ -354,21 +359,33 @@ func _placements(text: String) -> Array:
 
 ## The second in place of the first, as one step of the history: Undo puts
 ## the first back, and every step before it stays as it was. What the
-## person put down meanwhile stays where they put it.
+## person put down meanwhile stays where they put it. Only over the first as
+## it ended ([member _first_on]): the second's wait and the pick take minutes,
+## and a model the person opened, began or dropped in meanwhile, or the first
+## they undid, had every part not put down by hand swapped for the second
+## (tfq3). Then the model stays as the person left it.
 func _put_down(text: String) -> bool:
 	var items: Array = _placements(text)
-	if items.is_empty():
+	if items.is_empty() or _first_stood() != _first_on:
 		return false
-	var first := PackedInt64Array()
-	for brick: BrickWorld.Brick in world.bricks():
-		if not store.scenery.has(brick.id) and not _theirs.has(brick.id):
-			first.append(brick.id)
+	var first: PackedInt64Array = _first_on[1]
 	builder.clear_selection()
 	# Each part Claude's (BrickWorld.Brick.maker), and the first's put back
 	# by its Undo as whoever laid them.
 	var steps: Array = Builder.laid_as("assistant", builder.swap_bricks.bind(first, items))
 	builder.record(steps, "Claude's design (%s)" % SelectionScope.words_for(steps))
 	return true
+
+
+## The world's generation and the first design's parts as they stand: every
+## part but the scenery and those the person put down ([member _theirs]).
+func _first_stood() -> Array:
+	var first := PackedInt64Array()
+	for brick: BrickWorld.Brick in world.bricks():
+		if not store.scenery.has(brick.id) and not _theirs.has(brick.id):
+			first.append(brick.id)
+	first.sort()
+	return [world.generation(), first]
 
 
 func _parts() -> int:

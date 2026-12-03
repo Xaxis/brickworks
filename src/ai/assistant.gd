@@ -463,6 +463,12 @@ var room_maker: Callable = Callable()
 ## itself, and the builder's next add_minifig and save_model wrote a
 ## figure-only file under that name (toolfric, showcase3).
 var room_giver: Callable = Callable()
+## Main's: the name of the model on the baseplate now. A refused design
+## whose room was not given back, as the person opened, began or saved
+## another model while it was checked, says which model stands; told only
+## "the room made for it stays", a session took the person's model for its
+## own empty room (tfq3).
+var model_named: Callable = Callable()
 ## What the design said it stands on (submit_design's floor): {"kind":
 ## ModelFloor's, "colour": an LDraw code or -1, "part": whether a baseplate
 ## goes in the box as part of the build}. Main lays it; the person can
@@ -23216,10 +23222,13 @@ func give_room_back(answer: Variant, room: Dictionary) -> Variant:
 	var as_was: bool = room.is_empty() or (room_giver.is_valid() and bool(room_giver.call(room)))
 	var parts: int = world.brick_count() - scenery.size() if world != null else 0
 	var now: String = "empty" if parts <= 0 else "%d part%s" % [parts, "" if parts == 1 else "s"]
+	var named: String = str(model_named.call()) if model_named.is_valid() else ""
+	var model: String = now if named.is_empty() else "\"%s\", %s" % [named, now]
 	var note: String = (("Nothing of this design went down: the model is as it was before "
 		+ "this call, %s. " % now) if as_was
 		else ("Nothing of this design went down, but the model was changed while it was "
-		+ "checked, so the room made for it stays: the model is %s. " % now)) \
+		+ "checked, so nothing was put back over that change: the model on the baseplate "
+		+ "is %s. " % model)) \
 		+ "add_minifig, edit_model and save_model act on that model until a design stands."
 	if answer is Array:
 		return (answer as Array) + [{"type": "text", "text": note}]
