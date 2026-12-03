@@ -888,7 +888,9 @@ faces from that light, so each try costs no render:
   (`PHOTO_LINEAR_SATURATION` 1.6);
 - `camera_curve`: linear to 0.6, then a shoulder reaching white at 2.5
   times white, so a lit red keeps its shading. A narrow shoulder clipped
-  the red slope to flat pure red;
+  the red slope to flat pure red. Since round 66 (5bo) the shoulder bends
+  a colour's brightest and dimmest channels and keeps its hue; bent one
+  channel at a time, a lit yellow turned lemon;
 - no contrast or saturation after the curve: contrast round 0.5 capped
   white at 0.91, and the paper's goal ran off the top again.
 - A full 3x3 matrix fitted no better. It turned LDraw yellow orange, so
@@ -6348,6 +6350,90 @@ every face but one wall and two faces' 4-8 px. The yellow's hue is off (`next_le
    ratios), then measure every colour's hue against its LDraw value, never against one photograph.
 2. r65's stray at 0.0375 held every shot and lifted bench 6532, at no cost, so it can ride with that
    lever.
+
+## 5bo. A camera shoulder that keeps each colour's hue (photoreal66)
+
+Results, scripts, sheets and pools are in `bench/results/photoreal66-2026-12-03/` (`FINDINGS.txt`
+first). Round 62 is the base. Two arms were drawn at the same 8 draws, 41-48, at all five places and
+the bench:
+
+- r66 `51b0d91cf` (branch `photoreal66`): `camera_curve` keeps the hue. Taken.
+- r66s `a52bfde90` (branch `photoreal66s`): r66 with round 65's body stray at 0.0375 (`ded4ecbc2`).
+
+**Which shoulder** (`meas66.txt`). Round 62's light before the camera (4,096 samples, `--raw`) was
+finished offline through each candidate, on the same pixels. Oklab hue of 6532's yellow faces on the
+bench; the colour the app is given, LDraw 14 `FAC80A`, is 90.2°:
+
+| face | photograph | r62, each channel alone | luminance | hue (taken) | Oklab fix |
+| --- | --- | --- | --- | --- | --- |
+| bed wall | 94.0 | 103.0 | 98.5 | 90.0 | 94.3 |
+| bed end | 92.6 | 102.6 | 97.3 | 89.4 | 93.5 |
+| front face | 91.7 | 101.8 | 97.2 | 89.3 | 92.6 |
+| front tops | 95.0 | 102.0 | 97.3 | 87.2 | 91.5 |
+| hubs | 92.6 | 103.0 | 98.4 | 90.5 | 94.2 |
+| bed inside | 91.0 | 100.1 | 94.4 | 79.3 | 85.7 |
+
+- **Luminance** (the shoulder on the level, the channels scaled by it) is nearest the photograph's L
+  and C, but a lit white takes a tint (C up to 0.048) and a channel can pass 1 and clip.
+- **Oklab fix** (each channel alone, then the hue put back) drops the chroma to 0.12-0.16: washed out.
+- **Hue** is the DNG SDK's `RefBaselineRGBTone`, the curve Adobe's raw converters draw with. The
+  brightest and dimmest channels go through the shoulder, and the middle one keeps its place between
+  them. A grey is drawn exactly as before, white still reaches white, and it has an exact inverse,
+  which the white card's metering needs.
+- Red keeps its hue under every curve (the bonnet's 22.3° against the photograph's 29.8° comes from
+  something else).
+- The bed's inside is lit mostly by the yellow bed itself, so the light reaching it is already orange
+  (hue 76.0°); the hue-keeping curve shows that, at 79.3°. The photograph's is 91.0°.
+
+**The rule, in every copy of the curve.**
+
+- `path_tracer_resolve.glsl`'s `camera_curve` (the desktop's resolve). `tools/web/tracer_port.py`
+  builds the browser's resolve from it, so the browser has the same curve with no edit of its own.
+- `StudioRender._camera_level` is the shoulder of one level, used by `_toned` on a grey.
+  `StudioRender._untoned_colour` undoes `camera_curve` for `caught`, which meters the backdrop's
+  colour. Both run on the desktop and in the browser.
+- `tools/photoreal/cycles/finish.py` (`camera_curve`, `uncurve_colour`), so Cycles' grade draws the
+  same.
+
+**The judge** (two pools for each arm, against round 62's split A/A in the same pools):
+
+| shot | r66 | r66s |
+| --- | --- | --- |
+| leather 6532 | +0.124 **above** (95% +0.071..+0.185, over r62 at 8 of 8 draws) | +0.091 held |
+| leather 6660 | +0.020 held | +0.035 above |
+| wood 6660 | +0.011 held | +0.011 held |
+| paper 6532 | +0.019 above | +0.029 above |
+| terrazzo 6660 | +0.024 held | +0.020 held |
+| bench 6532 | +0.009 held | +0.022 above |
+| bench 6660 | +0.003 held | +0.001 held |
+
+No shot of either arm falls below. r66 is the only one with leather 6532 above, so r66 is taken.
+
+**The render tells the judge names** (its `render_tells` for each arm's pictures against round 62's
+at the same draws, 672 verdicts each):
+
+| word | r62 | r66 |
+| --- | --- | --- |
+| yellow named at all | 137 | 58 |
+| colour off, wrong yellow | 0 | 0 |
+| CG | 1 | 0 |
+| flat | 5 | 1 |
+| washed out | 0 | 0 |
+| noise | 128 | 65 |
+
+**Time.** Best on the card: 0.994x round 62 over 8 same-moment pairs (A/A 1.013). In the browser,
+0.997x (A/A 1.001).
+
+**Bytes** (`bytes_r66.txt`, round 57's `bytes57.gd` on the car). The window look at Best is the same
+to the byte as round 62's, at both seeds, with and without the desk. Only the product camera's four
+pictures differ.
+
+**Look** (`sheets/look66_bench_d42.png`, `sheets/look66_leather_d42.png`). The tipper's yellow is the
+photograph's golden yellow, not lemon. Two places go the other way:
+
+- The bed's inside is more orange than the photograph's (see above).
+- 6660's trans-yellow lights are amber, where the photograph has them lemon (about 99°). Their colour
+  comes from what the glass absorbs, so the next lever is trans yellow's absorption, not the camera.
 
 ## 6. Web and desktop
 

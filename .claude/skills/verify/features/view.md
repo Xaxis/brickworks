@@ -3291,7 +3291,12 @@ picture the assistant is shown.
   with the model's shadow on it (the shadow catcher), a white card where the
   model stands metered `PHOTO_EV` over the paper's own light, and a
   camera's response: saturation in linear light (`PHOTO_LINEAR_SATURATION`)
-  and `camera_curve`'s wide shoulder. Clear parts absorb by Beer-Lambert.
+  and `camera_curve`'s wide shoulder, which bends a colour's level and keeps
+  its hue (photoreal66, docs/RENDERING.md 5bo: a lit yellow stays LDraw's
+  yellow, not lemon; a grey or white is drawn exactly as before; each
+  colour's lit faces against colors.json in
+  `bench/results/photoreal66-2026-12-03/hue66.txt`). Clear parts absorb by
+  Beer-Lambert.
   The plastic is gloss as ABS is (photoreal3, docs/RENDERING.md 5g): one
   sharp coat at index 1.55 (`ABS_F0`) over the colour, stud tops satin, a
   slope's grain small round bumps that glint, each stud a hair off true;
