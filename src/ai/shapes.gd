@@ -3234,11 +3234,13 @@ class Plan extends RefCounted:
 	## The most parts of a piece of the core a shell cuts off that are taken
 	## out before the check (Shapes.lay).
 	const CUT_OFF := 16
-	## The most pairs [method tie_reaches] lays again a lay, each a count of
-	## the pieces, and a piece: a scene's sheet a stud deep, 127 parts beside
-	## its body, has a joint at every stud.
-	const REACH_TRIES := 64
-	const REACH_PAIRS := 16
+	## The most ways [method tie_reaches] lays a pair again in a lay, each a
+	## count of the pieces, and for one piece: a scene's sheet a stud deep, 127
+	## parts beside its body, has a joint at every stud. And the most ways it
+	## tries of one pair ([method _across_ways]).
+	const REACH_TRIES := 96
+	const REACH_PIECE := 24
+	const REACH_WAYS := 4
 	## Plates no cube of any cut may take, Vector3i(x, j, z) -> true: beside a
 	## piece of the core a lay before cut off, or about a joint it left past its
 	## load (Shapes.lay's "refused"). A cube with any of them stays studs up, and
@@ -4551,15 +4553,15 @@ class Plan extends RefCounted:
 	## check): every plain plate or brick of it that stands beside one of the
 	## rest on the same plate is a joint a part can reach across, and each is
 	## tried, of one colour first and then of two, in the order of where it is
-	## (plate, x, z), the pair laid again with a part across them as the
-	## stitch's first way lays it, kept only if it leaves fewer pieces. The
-	## stitch tries the first such pair it meets in a piece, which is the
-	## lay's draw: the Bell X-1 at 48 studs held its right wing tip and the
-	## pod beside it on pre261's draw and lost both on two others (rounds
-	## forty and forty-two), the tip taken out before the check and the pod
-	## with nothing left beside it. The smallest pieces first, and at most
-	## [constant REACH_PAIRS] pairs a piece and [constant REACH_TRIES] a lay.
-	## How many pieces were tied.
+	## (plate, x, z), the pair laid again with a part across them each way
+	## the stitch's first way has of laying it ([method _across_ways]), kept
+	## only if it leaves fewer pieces. The stitch tries the first such pair it
+	## meets in a piece and the first way of it, which is the lay's draw: the
+	## Bell X-1 at 48 studs held its right wing tip and the pod beside it on
+	## pre261's draw and lost both on two others (rounds forty and forty-two),
+	## the tip taken out before the check and the pod with nothing left beside
+	## it. The smallest pieces first, and at most [constant REACH_PIECE] ways
+	## a piece and [constant REACH_TRIES] a lay. How many pieces were tied.
 	func tie_reaches() -> int:
 		var tied: int = 0
 		var tries: int = 0
@@ -4583,12 +4585,18 @@ class Plan extends RefCounted:
 				var mine: int = 0
 				for colours: bool in [false, true]:
 					for pair: Array in _pairs(piece, plain, colours):
-						if tries >= REACH_TRIES or mine >= REACH_PAIRS:
+						if tries >= REACH_TRIES or mine >= REACH_PIECE:
 							break
-						tries += 1
-						mine += 1
-						if _first_that_joins([func() -> bool: return _lay_pair(pair, colours)], before):
-							joined = true
+						for way: Array in _across_ways(made[pair[0]], made[pair[1]], colours, REACH_WAYS):
+							if tries >= REACH_TRIES or mine >= REACH_PIECE:
+								break
+							tries += 1
+							mine += 1
+							if _first_that_joins([func() -> bool: return _lay_pair(pair, colours, way)],
+									before):
+								joined = true
+								break
+						if joined:
 							break
 					if joined:
 						break
@@ -7780,15 +7788,19 @@ class Plan extends RefCounted:
 
 	## [param pair] ([method _pair]'s, of two colours with [param colours])
 	## laid again as parts one of which reaches across, and the same at the
-	## mirror. Whether it was.
-	func _lay_pair(pair: Array, colours: bool) -> bool:
+	## mirror: the first way [method _across] has, or [param way] (one of
+	## [method _across_ways]'s), the mirror then laid by its own way whose part
+	## across is that one's mirror. Whether it was.
+	func _lay_pair(pair: Array, colours: bool, way: Array = []) -> bool:
 		var twin: Array = _mirror_pair(pair)
 		var gone: Dictionary = {pair[0]: true, pair[1]: true}
-		var added: Array = _across(made[pair[0]], made[pair[1]], colours)
+		var added: Array = way.duplicate() if not way.is_empty() \
+			else _across(made[pair[0]], made[pair[1]], colours)
 		if added.is_empty():
 			return false
 		if not twin.is_empty() and not gone.has(twin[0]) and not gone.has(twin[1]):
-			var mirrored: Array = _across(made[twin[0]], made[twin[1]], colours)
+			var mirrored: Array = _across(made[twin[0]], made[twin[1]], colours) if way.is_empty() \
+				else _mirror_way(_across_ways(made[twin[0]], made[twin[1]], colours, REACH_WAYS), way)
 			if not mirrored.is_empty():
 				gone[twin[0]] = true
 				gone[twin[1]] = true
@@ -7800,6 +7812,23 @@ class Plan extends RefCounted:
 		kept.append_array(added)
 		made = kept
 		return true
+
+	## Of [param ways] ([method _across_ways]'s), the one whose part across is
+	## the mirror of [param way]'s; [] where none is.
+	func _mirror_way(ways: Array, way: Array) -> Array:
+		var want: Dictionary = {}
+		for cell: Vector2i in (way[0] as Dictionary)["_cells"]:
+			want[reflect(cell)] = true
+		for other: Array in ways:
+			var cells: Array = (other[0] as Dictionary)["_cells"]
+			if cells.size() != want.size():
+				continue
+			var same: bool = true
+			for cell: Vector2i in cells:
+				same = same and want.has(cell)
+			if same:
+				return other
+		return []
 
 	## The plain plates and bricks of [param piece], and every plain plate and
 	## brick beside them out to [param reach] parts away, laid again as
@@ -8170,6 +8199,16 @@ class Plan extends RefCounted:
 	## laid the largest that covers a stud of each; with [param colours], two
 	## of two colours, the one across laying fewest studs in the other's colour.
 	func _across(one: Dictionary, two: Dictionary, colours: bool = false) -> Array:
+		var ways: Array = _across_ways(one, two, colours, 1)
+		return ways[0] if not ways.is_empty() else []
+
+	## The ways [method _across] has of laying the two again, in its order, at
+	## most [param most]: what the part across holds on each side is what the
+	## rest of each is laid as, and the first way may hold none of it. The
+	## Bell X-1's pod at 48 studs, a column of 1 x 1 plates beside its wing's
+	## tip, laid as one 1 x 4 with the tip's own 1 x 4 joined the pod to the
+	## tip and cut the tip from the wing; laid as a 1 x 3 it joins all three.
+	func _across_ways(one: Dictionary, two: Dictionary, colours: bool, most: int) -> Array:
 		var height: int = int(one["_h"])
 		var tiles: Array = Shapes.CORE_PLATES if height == 1 else Shapes.CORE_BRICKS
 		# A top tile beside a plate nothing stands on: the two laid again as
@@ -8229,6 +8268,7 @@ class Plan extends RefCounted:
 				if int(a[3]) != int(b[3]):
 					return int(a[3]) < int(b[3])
 				return int(a[4]) < int(b[4]))
+		var ways: Array = []
 		for one_way: Array in reaching:
 			var entry: Array = one_way[0]
 			var corner: Vector2i = one_way[1]
@@ -8291,8 +8331,10 @@ class Plan extends RefCounted:
 				for part: Dictionary in out:
 					part["_top"] = true
 			if rest.is_empty() and rest_two.is_empty():
-				return out
-		return []
+				ways.append(out)
+				if ways.size() >= most:
+					break
+		return ways
 
 	func _free(covered: Dictionary, cell: Vector2i, j: int) -> bool:
 		var key := Vector3i(cell.x, j, cell.y)
