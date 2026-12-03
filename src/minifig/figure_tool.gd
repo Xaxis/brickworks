@@ -35,15 +35,17 @@ static func schema() -> Dictionary:
 			+ "for it (\"wizard hat\", \"long beard\", \"robe\", \"staff\"); "
 			+ "leave a slot out for a plain one. It stands on whatever is "
 			+ "highest under its feet, two studs side by side, and is "
-			+ "refused if something is in the way. Its parts are not counted "
+			+ "refused if something is in the way or its feet would be on a "
+			+ "slope's slant; a refusal names the nearest clear spot. Its parts are not counted "
 			+ "in the model's variety, as a set's figures are not."),
 		"input_schema": {
 			"type": "object",
 			"properties": {
 				"name": slot.call("who it is; the name of its sub-model in the saved file"),
 				"x": {"type": "number", "description":
-					"studs: the first of the two studs it stands on"},
-				"z": {"type": "number", "description": "studs"},
+					"studs: the first of the two studs it stands on, on the "
+					+ "baseplate's grid, never a section's own"},
+				"z": {"type": "number", "description": "studs, on the baseplate's grid"},
 				"y": {"type": "number", "description":
 					"plates: the height of the floor it stands on, which a "
 					+ "room or a balcony with anything over it needs; left "
@@ -278,6 +280,15 @@ static func _under_foot(builder: Builder, library: PartLibrary, foot: Vector3) -
 		found.append(other)
 	if not found.is_empty():
 		return found
+	return _studs_at_sole(builder, library, foot)
+
+
+## The parts with a stud up at the sole of a foot at [param foot], within its
+## stud square: what grips that leg.
+static func _studs_at_sole(builder: Builder, library: PartLibrary, foot: Vector3) -> Array[int]:
+	var found: Array[int] = []
+	var lo: Vector3i = BrickLattice.to_cell(foot + Vector3(-9.0, -1.0, -9.0))
+	var hi: Vector3i = BrickLattice.to_cell(foot + Vector3(9.0, -1.0, 9.0))
 	var deep: Vector3i = BrickLattice.to_cell(foot + Vector3(0.0, -1.0 - Exact.SUNK_REACH, 0.0))
 	for other: int in builder.lattice.blockers_boxes(PackedInt32Array([lo.x, deep.y, lo.z,
 			hi.x + 1, hi.y + 1, hi.z + 1])):
@@ -293,6 +304,70 @@ static func _under_foot(builder: Builder, library: PartLibrary, foot: Vector3) -
 				found.append(other)
 				break
 	return found
+
+
+## The slope a figure standing at [param at] would stand on, or 0: neither
+## foot on a stud and a slope under one, so it would stand tipped on the
+## slant, held by nothing. A trawler's deckhand was put on the hull's slope
+## at a first try and said placed (toolfric, showcase3).
+static func _slope_under(builder: Builder, library: PartLibrary, at: Transform3D) -> int:
+	var sloped: int = 0
+	for side: float in [-10.0, 10.0]:
+		var foot: Vector3 = at * Vector3(side, 0.0, 0.0)
+		if not _studs_at_sole(builder, library, foot).is_empty():
+			return 0
+		for other: int in _under_foot(builder, library, foot):
+			var brick: BrickWorld.Brick = builder.world.get_brick(other)
+			var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) \
+				if brick != null else null
+			if info != null and info.family_category() == "Slope":
+				sloped = other
+	return sloped
+
+
+## Where a figure stands at [param at] is somewhere it may: on the baseplate or
+## on something under its feet that is not a slope, nor another figure, and
+## clear for the whole figure.
+static func _stands_at(parts: Array[Dictionary], at: Transform3D, library: PartLibrary,
+		builder: Builder) -> bool:
+	var under_feet: Array[int] = []
+	for side: float in [-10.0, 10.0]:
+		under_feet.append_array(_under_foot(builder, library, at * Vector3(side, 0.0, 0.0)))
+	if at.origin.y > 0.0 and under_feet.is_empty():
+		return false
+	for under: int in under_feet:
+		if builder.figure_of(under).size() > 1:
+			return false
+	return _slope_under(builder, library, at) == 0 and builder.figure_fits(parts, at)
+
+
+## The nearest spot, by whole studs out from [param spot] to [constant
+## CLEAR_REACH] each way, where the figure stands ([method _stands_at]):
+## settled on what is highest there, or at [param at]'s height when the call
+## gave one. [x, z, y in plates], or [] when none is. Only a stud or two at
+## the same height was tried, so a figure under a pavilion's roof was told
+## what was in the way and nowhere it would stand (toolfric, showcase3).
+static func _clear_spot(parts: Array[Dictionary], at: Transform3D, spot: Vector2,
+		rotation: int, keep_height: bool, library: PartLibrary, builder: Builder) -> Array:
+	var tries: Array[Vector2i] = []
+	for dx: int in range(-CLEAR_REACH, CLEAR_REACH + 1):
+		for dz: int in range(-CLEAR_REACH, CLEAR_REACH + 1):
+			if dx != 0 or dz != 0:
+				tries.append(Vector2i(dx, dz))
+	tries.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return a.length_squared() < b.length_squared() \
+			or a.length_squared() == b.length_squared() and (a.x < b.x or a.x == b.x and a.y < b.y))
+	for by: Vector2i in tries:
+		var there: Transform3D = at.translated(Vector3(by.x * STUD, 0.0, by.y * STUD))
+		if not keep_height:
+			there = builder.settle_figure(there.origin, rotation, null, parts)
+		if _stands_at(parts, there, library, builder):
+			return [spot.x + by.x, spot.y + by.y, snappedf(there.origin.y / PLATE, 0.01)]
+	return []
+
+
+## How far out, in studs each way, a refused figure's clear spot is looked for.
+const CLEAR_REACH := 6
 
 
 ## Stand the figure the arguments describe in the world. A coroutine: a
@@ -361,6 +436,14 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 	if not args.has("y"):
 		at.origin.y += builder.figure_lift(parts, at)
 		resting_plates = at.origin.y / PLATE
+	var slope: int = _slope_under(builder, library, at)
+	if slope != 0:
+		var tipped: BrickWorld.Brick = world.get_brick(slope)
+		return {"ok": false, "ids": PackedInt64Array(), "box": AABB(),
+			"text": ("Not placed: at x %s, z %s, y %s its feet would be on the slant of #%d %s, "
+				% [_n(x), _n(z), _n(resting_plates), slope, tipped.part_id]
+				+ "with no stud under either: it would stand tipped, held by nothing.")
+				+ _clear_said(parts, at, Vector2(x, z), rotation, args.has("y"), library, builder)}
 	# What it holds, clear of the model by its real shape as well as its cover:
 	# a rod 1.2 LDU into a bollard's cone fits the lattice and fails Tested.
 	var around: Array = _model_near(library, world, at)
@@ -369,7 +452,8 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 	if not fits.call(parts):
 		parts = turned_to_fit(library, parts, fits)
 	if not builder.figure_fits(parts, at):
-		var why: String = _in_the_way(parts, at, Vector2(x, z), library, world, builder)
+		var why: String = _in_the_way(parts, at, Vector2(x, z), library, world, builder,
+			rotation, args.has("y"))
 		# Bare-headed it would stand: a lower hat of the kind asked for, which
 		# is what a designer reaches for under a wheelhouse roof. Told only to
 		# go bare-headed, a session put its captain in a knit cap by guessing,
@@ -446,7 +530,8 @@ static func unheld_in_hand(library: PartLibrary, parts: Array[Dictionary]) -> Pa
 ## wheelhouse five times, with a probe figure and an undo, to find the roof
 ## plate over his hat (walk180, 2026-10-23).
 static func _in_the_way(parts: Array[Dictionary], at: Transform3D, spot: Vector2,
-		library: PartLibrary, world: BrickWorld, builder: Builder) -> String:
+		library: PartLibrary, world: BrickWorld, builder: Builder, rotation: int = 0,
+		keep_height: bool = false) -> String:
 	var hit: Dictionary = {}
 	var by_slot: Dictionary = {}
 	for item: Dictionary in parts:
@@ -481,18 +566,20 @@ static func _in_the_way(parts: Array[Dictionary], at: Transform3D, spot: Vector2
 			bare.append(item)
 	if bare.size() < parts.size() and builder.figure_fits(bare, at):
 		return said + " Without headwear it stands there (headwear \"none\")."
-	var nearest: Vector3 = Vector3.INF
-	for dx: int in range(-2, 3):
-		for dz: int in range(-2, 3):
-			var by := Vector3(dx * STUD, 0.0, dz * STUD)
-			if by == Vector3.ZERO or by.length() >= nearest.length():
-				continue
-			if builder.figure_fits(parts, at.translated(by)):
-				nearest = by
-	if nearest != Vector3.INF:
-		return said + " The nearest spot it stands is x %s, z %s." % [
-			_n(spot.x + nearest.x / STUD), _n(spot.y + nearest.z / STUD)]
-	return said
+	return said + _clear_said(parts, at, spot, rotation, keep_height, library, builder)
+
+
+## Where a refused figure would stand, said for the next call ([method
+## _clear_spot]), or that nowhere near does.
+static func _clear_said(parts: Array[Dictionary], at: Transform3D, spot: Vector2,
+		rotation: int, keep_height: bool, library: PartLibrary, builder: Builder) -> String:
+	var clear: Array = _clear_spot(parts, at, spot, rotation, keep_height, library, builder)
+	if clear.is_empty():
+		return (" No spot within %d studs is clear for it, on studs or a flat top: " % CLEAR_REACH
+			+ "make room, or give y for a floor under a roof.")
+	return (" The nearest clear spot is x %s, z %s, y %s: add_minifig there (x and z are the "
+		% [_n(float(clear[0])), _n(float(clear[1])), _n(float(clear[2]))]
+		+ "baseplate's studs, not a section's own).")
 
 
 ## The headgear lower than the figure's that stands at [param at], or "":
