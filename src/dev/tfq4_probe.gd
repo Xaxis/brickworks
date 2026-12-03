@@ -214,7 +214,8 @@ func _two_cases() -> void:
 	var one: int = int(_ids()[0])
 	var was: Vector3 = _world.get_brick(one).transform.origin
 	_select([one])
-	_main.call("_nudge_by", Vector3i(0, 0, 1))
+	# As an arrow key nudges it: one step across (Main's arrow handler).
+	_main.call("_nudge_by", Vector3i(0, 0, _verbs.across_cells()))
 	await _frames(3)
 	_builder.clear_selection()
 	var now: Vector3 = _world.get_brick(one).transform.origin
