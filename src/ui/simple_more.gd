@@ -220,6 +220,10 @@ func build(per_point: float) -> void:
 	_scroll.name = "simple_more_scroll"
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# The bar's room kept whether it shows or not: the tiles stretch to the
+	# width, and a list grown past the sheet (every part's order come) brought
+	# the bar and moved every tile under a finger 5 to 8 points (devicewalk2).
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	column.add_child(_scroll)
 	_grid = GridContainer.new()
 	_grid.name = "simple_more_grid"
