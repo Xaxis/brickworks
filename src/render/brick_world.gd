@@ -122,6 +122,14 @@ class Brick extends RefCounted:
 			origin = value
 			if journal != null:
 				journal[id] = true
+	## Who laid it, one of ModelStore.MADE_WAYS past a person's hand:
+	## "assistant" (the panel's designer, a Claude session's call) or
+	## "brickify"; "" for a part laid by hand, read from a file, or brought by
+	## anyone else. Set as it is laid ([method BrickWorld.add_brick], [method
+	## BrickWorld.set_maker]) and given back with it by the history step that
+	## puts it back (Builder's "add" entries carry it). Never written to a
+	## file: the file says the strongest, once (ModelStore.made_with).
+	var maker: String = ""
 	## A brick of a world's own (BrickWorld._place): that world's
 	## [member BrickWorld._changed], where each write of a field a file is
 	## written from puts this brick's number, so a snapshot taken over frames
@@ -150,8 +158,8 @@ class Ledger extends RefCounted:
 	var by: String = ""
 	## The model's scenery (ModelStore.scenery): a floor's plate is no part.
 	var scenery: Dictionary = {}
-	## Part number -> [part, colour, transform, group, unit, step] as it stood
-	## before its first change here, or null for one put down here.
+	## Part number -> [part, colour, transform, group, unit, step, maker] as it
+	## stood before its first change here, or null for one put down here.
 	var was: Dictionary = {}
 	## The world was cleared since it opened ([method BrickWorld.clear]): what
 	## it held went with that model, and it holds what was changed since.
@@ -783,7 +791,7 @@ func _ledger_note(brick_id: int, laid: bool = false) -> void:
 			continue
 		var brick: Brick = _bricks[brick_id]
 		ledger.was[brick_id] = [brick.part_id, brick.color_code, brick.transform, brick.group,
-			brick.unit, brick.step]
+			brick.unit, brick.step, brick.maker]
 	if not theirs and _at_work.has(who):
 		in_no_step += 1
 		if say_in_no_step and not _said_in_no_step.has(who):
@@ -801,9 +809,16 @@ func _ledger_note(brick_id: int, laid: bool = false) -> void:
 ## Back under a new one, every holder of the old went stale: a session's
 ## next edit by the number it was told found no brick, and a reject of the
 ## surface pass's pieces said they were off while they stood.
-func add_brick(part_id: String, color_code: int, at: Transform3D, as_id: int = 0) -> int:
+##
+## [param maker] who lays it ([member Brick.maker]): null for whoever the code
+## running now names (Builder.maker_now: a session's call is Claude's), a
+## String to say it (the panel's designer, an undo giving a part back, a
+## file's parts).
+func add_brick(part_id: String, color_code: int, at: Transform3D, as_id: int = 0,
+		maker: Variant = null) -> int:
 	var brick_id: int = _place(part_id, color_code, at, as_id)
 	if brick_id != 0:
+		set_maker(brick_id, Builder.maker_now() if maker == null else str(maker))
 		if not (_ledgers.is_empty() and _at_work.is_empty()):
 			_ledger_note(brick_id, true)
 		_note({"op": "add", "id": brick_id, "part": _bricks[brick_id].part_id,
@@ -899,6 +914,8 @@ func _unplace(brick_id: int) -> void:
 	var going: Brick = _bricks.get(brick_id)
 	if going != null and not going.origin.is_empty():
 		_gone_origins[brick_id] = going.origin
+	if going != null and not going.maker.is_empty():
+		_made_count[going.maker] = int(_made_count[going.maker]) - 1
 	for key: String in _brick_batches.get(brick_id, PackedStringArray()):
 		var batch: Batch = _batches.get(key)
 		if batch == null:
@@ -918,6 +935,35 @@ func _unplace(brick_id: int) -> void:
 ## The origin a brick taken off had (Brick.origin), "" for none.
 func gone_origin(brick_id: int) -> String:
 	return str(_gone_origins.get(brick_id, ""))
+
+
+## How many parts standing each maker laid ([member Brick.maker]), "" not
+## counted: so who laid what stands is read at once, whatever the model's
+## size (ModelStore.made_with, read by every save and autosave).
+var _made_count: Dictionary = {}
+
+
+## [param brick_id] laid by [param maker] ([member Brick.maker]).
+func set_maker(brick_id: int, maker: String) -> void:
+	var brick: Brick = _bricks.get(brick_id)
+	if brick == null or _ghosts.has(brick_id) or brick.maker == maker:
+		return
+	if not brick.maker.is_empty():
+		_made_count[brick.maker] = int(_made_count[brick.maker]) - 1
+	brick.maker = maker
+	if not maker.is_empty():
+		_made_count[maker] = int(_made_count.get(maker, 0)) + 1
+
+
+## Whether a part [param maker] laid stands in the model now; a floor's plate
+## is never laid by anyone (FloorLayer).
+func has_made(maker: String) -> bool:
+	return int(_made_count.get(maker, 0)) > 0
+
+
+## How many parts standing [param maker] laid.
+func made_count(maker: String) -> int:
+	return int(_made_count.get(maker, 0))
 
 
 func move_brick(brick_id: int, to: Transform3D) -> bool:
@@ -1013,6 +1059,7 @@ func clear(keep_numbers: bool = false) -> void:
 		batch.instance.queue_free()
 	_batches.clear()
 	_bricks.clear()
+	_made_count.clear()
 	_changed.clear()
 	_brick_batches.clear()
 	_dirty.clear()

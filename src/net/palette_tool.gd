@@ -517,7 +517,9 @@ func _placed(input: Dictionary, name: String) -> String:
 				+ "another at=, or rot=.")
 		adds.append({"part": part, "color": int(parts[n]["color"]), "at": placed, "path": path,
 			"step": int(builder.place_step.call(path)) if builder.place_step.is_valid() else -1})
-	var steps: Array = builder.swap_bricks(PackedInt64Array(), adds)
+	# Laid as whoever's the step is: after the wait for shapes Builder.acting is
+	# the person's again, and a session's sub-assembly stood as theirs (ukrev3 B).
+	var steps: Array = Builder.by(by, builder.swap_bricks.bind(PackedInt64Array(), adds))
 	for step: Dictionary in steps:
 		changed.append(int(step["brick"]))
 	Builder.by(by, builder.record.bind(steps, "pasted %s" % Counted.of(changed.size(), "part")))

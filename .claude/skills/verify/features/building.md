@@ -2018,7 +2018,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   3023x" and Replace off). A printed version of the
   same mould goes exactly where the plain one stood. A session's
   `replace_parts` (`AppTools._replace_parts`) gives the same file in one
-  call, `preview: true` lists and says the fit and changes nothing; it takes
+  call, and leaves the person's selection theirs, each part of it the chat
+  swapped followed by the part now in its place (`Builder._select_swapped`,
+  for `replace_bricks` and a replace of the selection): it selected the 604
+  it changed, and the person's C painted those, not their 5
+  (`savereview4_attack_probe` M3, `undokeep_probe` select); the person's own
+  Replace selects what it changed. `preview: true` lists and says the fit and changes nothing; it takes
   a part only by a number the library has (`FindReplace.known_part`, named in
   the answer), a direct colour (0x2RRGGBB), and refuses 16, 24, colours
   below -1 and a find= or replace= that is no object, showing the shape to

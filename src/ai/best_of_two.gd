@@ -364,10 +364,10 @@ func _put_down(text: String) -> bool:
 		if not store.scenery.has(brick.id) and not _theirs.has(brick.id):
 			first.append(brick.id)
 	builder.clear_selection()
-	var steps: Array = builder.swap_bricks(first, items)
+	# Each part Claude's (BrickWorld.Brick.maker), and the first's put back
+	# by its Undo as whoever laid them.
+	var steps: Array = Builder.laid_as("assistant", builder.swap_bricks.bind(first, items))
 	builder.record(steps, "Claude's design (%s)" % SelectionScope.words_for(steps))
-	if ClaudeStep.lays({"steps": steps}):
-		store.laid_by("assistant")
 	return true
 
 

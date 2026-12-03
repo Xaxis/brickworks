@@ -102,13 +102,11 @@ func run(input: Dictionary) -> String:
 		Vector3(0, 0, apart[1] * STUD), Vector3(0, apart[2] * PLATE, 0), places)
 	var laid: String = _laid(counts, apart)
 	# Put down as the window puts it, the person's selection kept: Pattern.put
-	# selects the copies, as a person who just made them wants.
-	var theirs: Dictionary = builder.selection.duplicate()
+	# selects the copies, as a person who just made them wants. With the parts
+	# of later steps it held (Builder.select_kept, ukrev B's kin).
+	var theirs: Array = builder.selection_kept()
 	var made: PackedInt64Array = pattern.put(ids, moves, "a grid of %d copies" % moves.size())
-	builder.selection.clear()
-	for brick_id: Variant in theirs:
-		builder.selection[brick_id] = true
-	builder.selection_changed.emit(builder.selection.size())
+	builder.select_kept(theirs)
 	if made.is_empty():
 		var why: String = pattern.refusal(ids, moves, places)
 		var blocker: BrickWorld.Brick = world.get_brick(pattern.blocker) \

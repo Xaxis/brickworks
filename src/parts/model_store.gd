@@ -126,7 +126,38 @@ var reference: Dictionary = {}
 ## assistant from the app and not from its tags (docs/SOCIAL.md D7, U16).
 ## Kept the same way as [member share_id], and once said it stays said: a
 ## part taken off again was still laid.
-var made_with: String = "hand"
+##
+## Read from what is so, never stamped (undokeep3): the strongest of what the
+## model was as it opened or began ([member _made]), who laid the parts that
+## stand (BrickWorld.Brick.maker), and who laid the parts a step still in the
+## history took off (each "add" entry that puts one back says who laid it).
+## So an Undo, a Redo, two actors' steps in either order and a Save while a
+## design is going down all say it of the parts as they are: stamped as
+## whole values into steps after the fact, each path needed its own ordering
+## rule, and three reviews found one missing (ukrev2's root). Set, it is what
+## the model was before any of its parts: a file's MADE line as it opened,
+## "hand" for one begun empty.
+##
+## A snapshot's store ([method _snapshot_store]) answers only what the model
+## was at the snapshot's moment, worked out then on the main thread: it is
+## asked on a worker while the person edits, and the history is the live
+## builder's, changed meanwhile (ukrev3 A).
+var made_with: String:
+	get:
+		if _is_snapshot:
+			return _made
+		var said: String = _made
+		for way: String in MADE_WAYS:
+			if _raised(said, way) != said and (_made_stands(way) or _made_taken(way)):
+				said = way
+		return said
+	set(value):
+		_made = value
+## What [member made_with] is of the model before any part standing or in a
+## step of the history: its file's MADE line as it opened, "hand" begun empty
+## here ([method begin]), or what the steps Undo can no longer reach took off
+## ([method forgot]).
+var _made: String = "hand"
 const MADE_META := "0 !BRICKWORKS MADE "
 ## The ways [member made_with] says, the strongest last: the assistant over
 ## Brickify over a person's hands.
@@ -290,12 +321,62 @@ func cleared_by_person() -> void:
 	made_with = "hand"
 
 
-## [param way], "assistant" or "brickify", laid parts in this model: the
-## assistant's says so for good, Brickify's unless the assistant's had, and
-## a model nobody could vouch for is now at least that.
-func laid_by(way: String) -> void:
-	if way != "hand" and MADE_WAYS.find(way) > MADE_WAYS.find(made_with):
-		made_with = way
+## [param said] as it is once [param way] has laid parts too: the stronger.
+static func _raised(said: String, way: String) -> String:
+	return way if way != "hand" and MADE_WAYS.find(way) > MADE_WAYS.find(said) else said
+
+
+## Whether a part [param way] laid stands in the model; a floor's plate is no
+## part of it.
+func _made_stands(way: String) -> bool:
+	if world == null or not world.has_made(way):
+		return false
+	var standing: int = world.made_count(way)
+	for brick_id: int in scenery:
+		var plate: BrickWorld.Brick = world.get_brick(brick_id)
+		if plate != null and plate.maker == way:
+			standing -= 1
+	return standing > 0
+
+
+## Whether a step still in the history took off a part [param way] laid.
+func _made_taken(way: String) -> bool:
+	if builder == null:
+		return false
+	var history: Array = builder.steps_now()[0]
+	for k: int in range(history.size() - 1, -1, -1):
+		if _took_off(history[k], way):
+			return true
+	return false
+
+
+## Whether [param step] took off a part [param way] laid: one of its "add"
+## entries, which put a part back, says so. Not a clear's step kept for its
+## undo (Main._clear_undone, its "store" says what the model was): what it
+## took off was the model before this one, said there.
+static func _took_off(step: Dictionary, way: String) -> bool:
+	match str(step.get("undo", "")):
+		"add":
+			return str(step.get("maker", "")) == way
+		"group":
+			var inner: Array = step.get("steps", [])
+			if _begins_model(inner):
+				return false
+			for entry: Variant in inner:
+				if entry is Dictionary and _took_off(entry, way):
+					return true
+	return false
+
+
+## Whether a step's [param entries] are a clear's, kept for its undo: its
+## "store", last, says what the model was before it (Main._clear_undone; what
+## follows from a step goes in before it, Builder.extend_last). A name's
+## "store" (Main.named_in) says nothing of it.
+static func _begins_model(entries: Array) -> bool:
+	if entries.is_empty() or not entries.back() is Dictionary:
+		return false
+	var last: Dictionary = entries.back()
+	return str(last.get("undo", "")) == "store" and (last["store"] as Dictionary).has("made_with")
 
 
 func _is_empty() -> bool:
@@ -727,12 +808,23 @@ func _snapshot_store(stand: BrickWorld, home: BrickWorld) -> ModelStore:
 	twin.moved = moved.duplicate()
 	twin.bin_sets = bin_sets.duplicate()
 	twin.credit = credit.duplicate(true)
-	twin.made_with = made_with
+	# Who made it, as the live model says now, on this thread: the twin's whole
+	# answer ([member made_with]), never worked out again from the history.
+	twin._made = made_with
 	twin.reference = reference.duplicate(true)
 	twin.remixed_from = remixed_from
 	twin.remixed_from_version = remixed_from_version
 	twin.share_id = share_id
 	twin._metas_then = _metas_asked(source)
+	# A lock's part numbered again since (an undo put it back under a new
+	# number, Builder._live) is found now, on this thread, in the snapshot's
+	# own copy of the locks: on the worker the twin asks the live builder
+	# nothing but covers ([method _lock_lines]).
+	if stand.motions != null and builder != null:
+		for lock: Motions.Lock in stand.motions.locks:
+			for joint: Motions.Joint in [lock.a, lock.b]:
+				if joint.lead != 0 and stand.get_brick(joint.lead) == null:
+					joint.lead = builder._live(joint.lead)
 	twin.world = stand
 	twin._home = home
 	if home != null:
@@ -1551,7 +1643,7 @@ func identity() -> Dictionary:
 		"bin_sets": bin_sets.duplicate(), "views_kept": _views_kept,
 		"lights_kept": _lights_kept, "program_kept": _program_kept,
 		"reference": reference.duplicate(true),
-		"made_with": made_with, "source": _live_source(), "known": _known_now(),
+		"source": _live_source(), "known": _known_now(),
 		"opened": world != null and world.generation() == _opened_in, "lifted_by": _lifted_by,
 		"awaited": awaited.duplicate() if world != null and world.generation() == _awaited_in
 			else null,
@@ -1596,7 +1688,12 @@ func put_identity(kept: Dictionary) -> Dictionary:
 	if kept.has("known"):
 		_know_again(kept["known"])
 	reference = (kept["reference"] as Dictionary).duplicate(true)
-	made_with = str(kept["made_with"])
+	# Who made the model before its parts: only a clear's step says it
+	# (Main._clear_undone), as it begins another model. A name's step
+	# (Main.named_in) leaves it to the parts, which its own step takes off.
+	if kept.has("made_with"):
+		was["made_with"] = _made
+		_made = str(kept["made_with"])
 	# Opened from a file, it stands as that file was lifted to (lift), and is
 	# written back down by as much: undone, a clear's model was saved 16 LDU
 	# from where its file had it.
@@ -1722,9 +1819,18 @@ var _forgot_in: int = -1
 ## ([method touch]). Every open and every clear for another model forgets
 ## the history once the world is empty: nothing of the person's is lost there,
 ## and nothing is marked.
-func forgot() -> void:
+##
+## Who laid the parts [param gone] took off stays said ([member made_with]):
+## no step holds them now, so what the model was before its parts holds it.
+func forgot(gone: Array = []) -> void:
 	if world == null or world.brick_count() == 0:
 		return
+	for way: String in MADE_WAYS:
+		if _raised(_made, way) != _made:
+			for step: Variant in gone:
+				if step is Dictionary and _took_off(step, way):
+					_made = way
+					break
 	_forgot_in = world.generation()
 	touch()
 
@@ -2934,8 +3040,10 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 		# Asked for first: on the desktop the geometry is read from disk
 		# when it is asked for, and only a part that still has none is
 		# waited for.
+		# A file's part, nobody's here: the file's MADE line says who made
+		# it (made_with), whoever opens it, a session's call too.
 		var brick_id: int = world.add_brick(
-			placement.part_id, placement.color_code, placement.transform)
+			placement.part_id, placement.color_code, placement.transform, 0, "")
 		down.append(brick_id)
 		if brick_id == 0:
 			awaited.append(placement)
@@ -3008,7 +3116,8 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 					still.append(placement)
 					continue
 				var at: Transform3D = awaited_at(placement)
-				var brick_id: int = world.add_brick(placement.part_id, placement.color_code, at)
+				var brick_id: int = world.add_brick(placement.part_id, placement.color_code, at,
+					0, "")
 				if brick_id == 0:
 					still.append(placement)
 					continue
@@ -3556,7 +3665,8 @@ func replace_moved(numbers: Array) -> Dictionary:
 		var off: Dictionary = builder._apply({"undo": "remove", "brick": brick_id})
 		var on: Dictionary = builder._apply({"undo": "add", "part": to, "color": off["color"],
 			"transform": off["transform"], "group": off["group"], "unit": off["unit"],
-			"step": off["step"], "was": brick_id, "cover": off.get("cover")})
+			"step": off["step"], "was": brick_id, "cover": off.get("cover"),
+			"maker": off.get("maker", "")})
 		steps.append(on)
 		steps.append(off)
 	var words: String = replaced_words(parts, asked)
@@ -4008,7 +4118,9 @@ func _lock_lines() -> PackedStringArray:
 	for lock: Motions.Lock in motions.locks:
 		var kept: bool = true
 		for joint: Motions.Joint in [lock.a, lock.b]:
-			var id: int = Motions.lock_part(joint, world, builder)
+			# A snapshot's locks were numbered as the live model's at its moment
+			# ([method _snapshot_store]); its builder is the live one.
+			var id: int = Motions.lock_part(joint, world, null if _is_snapshot else builder)
 			if id == 0 and joint.lead == 0:
 				id = Motions.part_at(joint, world, back)
 			var part: BrickWorld.Brick = world.get_brick(id) if id != 0 else null
@@ -4777,7 +4889,7 @@ func place_awaited(part_id: String, landed_into: Array = []) -> int:
 			still.append(placement)
 			continue
 		var at: Transform3D = awaited_at(placement)
-		var brick_id: int = world.add_brick(placement.part_id, placement.color_code, at)
+		var brick_id: int = world.add_brick(placement.part_id, placement.color_code, at, 0, "")
 		if brick_id != 0:
 			world.get_brick(brick_id).group = placement.group
 			world.get_brick(brick_id).unit = placement.unit
