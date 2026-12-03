@@ -215,6 +215,12 @@ func _in_hand(size: Vector2i, layer: StringName, what: String) -> void:
 		account.renewing = true
 		account.changed.emit()
 		await _frames(10)
+	# Account's open() turns it over: left open by the pass before (signed
+	# out, it stays), the command closed it and "Account opens" failed.
+	var left_open: Control = _main.get("_controls" if what == "settings" else "_account_panel") as Control
+	if left_open != null and left_open.visible:
+		left_open.visible = false
+		await _frames(5)
 	# Pressed where a finger finds it: More's head in Full, the header's menu
 	# in Simple (the menu row runs the same command).
 	var pressed: bool = false
