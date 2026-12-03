@@ -240,7 +240,13 @@ def test_mail_reads_each_mail_once_with_what_became_of_it() -> None:
     assert mail["mails"] == ["em_2:beta:nobody@example.com:bounced:Permanent: General: No such mailbox",
                              "em_1:sign_in_code:ada@example.com:delivered+sent:"]
     assert mail["totals"]["sent"] == 1 and mail["totals"]["delivered"] == 1 and mail["totals"]["bounced"] == 1
-    # The checks' own apart.
+    # The checks' own apart, newest first: em_3 on a whole second, which
+    # Postgres writes with no fraction, and em_6 half a second later. Text
+    # order put em_3 first (wave 12's suite, 12-02): the list orders times.
+    stamps = got["mail_tests_at"]
+    assert re.search(r":\d\d([+-]\d\d:\d\d|Z)$", stamps["em_3"]), stamps
+    assert re.search(r":\d\d\.5\d*([+-]\d\d:\d\d|Z)$", stamps["em_6"]), stamps
+    assert stamps["em_3"][:19] == stamps["em_6"][:19], stamps
     assert got["mail_tests"] == ["em_6:bounced@resend.dev", "em_3:delivered+console@resend.dev"]
     assert got["overview_site"]["delivery"]["bounced"] == 1
 

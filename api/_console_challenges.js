@@ -26,6 +26,7 @@
 
 import { db } from "./_db.js";
 import { allUsers } from "./_console.js";
+import { compareTimes } from "./_time_order.js";
 
 const notYet = (trouble) => /: 404$/.test(String(trouble?.message || ""));
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -159,7 +160,7 @@ export async function challengeView(id, tests) {
       email: emails.get(entry.owner) || null, at: entry.at, votes: Number(entry.votes) || 0, keeps: entry.keeps !== false,
       failed: entry.keeps === false ? failedOf(entry.check) : [], shown: entry.listed === true && entry.barred !== true });
   }
-  for (const list of Object.values(groups)) list.sort((a, b) => b.votes - a.votes || String(a.at).localeCompare(String(b.at)));
+  for (const list of Object.values(groups)) list.sort((a, b) => b.votes - a.votes || compareTimes(a.at, b.at));
   // What visitors see: the page /challenge?id=N draws, or when it opens to them.
   const told = one.announced_at && Date.parse(one.announced_at) > Date.now() ? one.announced_at : null;
   const shown = page && typeof page === "object" ? page : null;

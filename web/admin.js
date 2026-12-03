@@ -36,6 +36,7 @@ import { loadSite, releaseOf, versionOf } from "/admin-site.js";
 import { loadSocial, whenChanged as socialChanged } from "/admin-social.js";
 import { loadClaude, startClaude } from "/admin-claude.js";
 import { loadNotify, offFromLink, whenChanged as notifyChanged } from "/admin-notify.js";
+import { compareTimes } from "/time-order.js";
 // Its tables scroll as every scroller on the site does; it has no kit.
 import "/scroller.js";
 
@@ -600,7 +601,7 @@ async function person(account, again = false, told = "") {
   const toConnector = make("a", "", one.connectors.length || one.claudes?.length ? "its sessions" : "none");
   toConnector.href = `#connector/${account}`;
   fact("Connector", one.connectors.length ? `${one.connectors.length} ${one.connectors.length === 1 ? "tab" : "tabs"}, last heard `
-    + `${ago(one.connectors.map((c) => c.seen_at).sort().at(-1))}; ` : "", one.claudes?.length ? `${one.claudes.length} `
+    + `${ago(one.connectors.map((c) => c.seen_at).sort(compareTimes).at(-1))}; ` : "", one.claudes?.length ? `${one.claudes.length} `
     + `${one.claudes.length === 1 ? "Claude" : "Claudes"} let in; ` : "", toConnector);
   if (one.barred) fact("Taken out", `${when(one.barred.at)}${one.barred.reason ? `: ${one.barred.reason}` : ""}`);
   // How many people blocked it (supabase/block.sql), never who: read only.

@@ -17,13 +17,7 @@
 
 /// A listed_at to the microsecond: Postgres gives up to six places, which
 /// Date.parse drops, and a tie read as one is not one.
-function when(stamp) {
-  if (!stamp) return -Infinity;
-  const text = String(stamp);
-  const fraction = (text.match(/\.(\d+)/) || ["", ""])[1];
-  const whole = Date.parse(text.replace(/\.\d+/, ""));
-  return Number.isNaN(whole) ? -Infinity : whole * 1000 + Number(fraction.padEnd(6, "0").slice(0, 6));
-}
+import { instant as when } from "../../web/time-order.js";
 
 function nth(n) {
   if (n % 100 >= 11 && n % 100 <= 13) return `${n}th`;

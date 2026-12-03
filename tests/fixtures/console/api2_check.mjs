@@ -154,7 +154,13 @@ try {
   out.event_delivered = (await post(mail("delivered", "ada@example.com"))).json;
   out.event_bounced = (await post(mail("bounced", "nobody@example.com", { email: "em_2", subject: "You're in the Brickworks beta",
     tags: [{ name: "kind", value: "beta" }], data: { bounce: { type: "Permanent", subType: "General", message: "No such mailbox" } } }))).json;
-  out.event_test = (await post(mail("delivered", "delivered+console@resend.dev", { email: "em_3" }))).json;
+  // em_3 lands on a whole second, which Postgres writes with no fraction
+  // ("...:12+00:00"), and em_6 half a second later in that second
+  // ("...:12.5+00:00"): the list puts em_6 first only if it orders times as
+  // times (wave 12's suite, 12-02: text put em_3 first).
+  const second = Math.floor(Date.now() / 1000) * 1000 - 1000;
+  out.event_test = (await post(mail("delivered", "delivered+console@resend.dev", { email: "em_3",
+    at: new Date(second).toISOString() }))).json;
   out.event_foreign = (await post(mail("delivered", "someone@example.com", { email: "em_4", from: "Other <hi@other.example>" }))).json;
   out.event_not_mail = (await post({ type: "contact.created", created_at: new Date().toISOString(), data: {} })).json;
   out.event_badly_signed = (await post(mail("delivered", "ada@example.com"), `whsec_${Buffer.from("not the secret at all").toString("base64")}`)).status;
@@ -167,12 +173,15 @@ try {
   const { STAND_IN_MAIL_SECRET } = await import("../../../api/_console_mail.js");
   process.env.RESEND_WEBHOOK_SECRET = STAND_IN_MAIL_SECRET;
   out.stand_in_real = (await post(mail("delivered", "ada@example.com", { email: "em_5" }), STAND_IN_MAIL_SECRET)).json;
-  out.stand_in_test = (await post(mail("delivered", "bounced@resend.dev", { email: "em_6" }), STAND_IN_MAIL_SECRET)).json;
+  out.stand_in_test = (await post(mail("delivered", "bounced@resend.dev", { email: "em_6",
+    at: new Date(second + 500).toISOString() }), STAND_IN_MAIL_SECRET)).json;
   process.env.RESEND_WEBHOOK_SECRET = secret;
   const m = await read({ op: "mail", days: "30" });
   out.mail = { status: m.status, ready: m.json.ready, webhook: m.json.webhook, totals: m.json.totals,
     mails: m.json.mails.map((one) => `${one.id}:${one.kind}:${one.address}:${[...one.states].sort().join("+")}:${one.detail || ""}`) };
-  out.mail_tests = (await read({ op: "mail", tests: "1" })).json.mails.map((one) => `${one.id}:${one.address}`);
+  const mailTests = (await read({ op: "mail", tests: "1" })).json.mails;
+  out.mail_tests = mailTests.map((one) => `${one.id}:${one.address}`);
+  out.mail_tests_at = Object.fromEntries(mailTests.map((one) => [one.id, one.at]));
 
   // Connector: bob let a Claude in, switched a tab on, and a conversation in it
   // called twice; ada's tab went quiet an hour ago with no Claude.

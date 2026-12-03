@@ -32,6 +32,7 @@ import { showFeedCount, showTabCounts } from "/follow.js";
 import { langAt, say, told } from "/card.js";
 import { group } from "/notice-view.js";
 import { iconButtonHtml, iconHtml, toast } from "/kit.js";
+import { compareTimes } from "/time-order.js";
 
 const $ = (id) => document.getElementById(id);
 /// Which list is shown: the inbox, or what was marked done.
@@ -371,7 +372,7 @@ $("all-read").addEventListener("click", async () => {
 });
 // Mark all done: everything shown, up to its newest, with Undo.
 $("all-done").addEventListener("click", async () => {
-  const newest = [...drawn()].map((one) => one.dataset.at).filter(Boolean).sort().pop();
+  const newest = [...drawn()].map((one) => one.dataset.at).filter(Boolean).sort(compareTimes).pop();
   if (!newest) return;
   $("all-done").disabled = true;
   const answer = await doneCall({ all: true, at: newest });
