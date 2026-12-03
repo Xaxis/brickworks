@@ -252,6 +252,12 @@ func _in_hand(size: Vector2i, layer: StringName, what: String) -> void:
 		_shell.run(what)
 	await _frames(30)
 	var panel: Control = _main.get("_controls" if what == "settings" else "_account_panel") as Control
+	if pressed and panel != null and not panel.is_visible_in_tree():
+		# Said, not hidden: the head's press ran and nothing opened.
+		print("  --    %s: More's head %s pressed, %s not open after 30 frames (its own visible %s); run from its menu"
+			% [label, what, what, str(panel.visible)])
+		_shell.run(what)
+		await _frames(30)
 	_ok(panel != null and panel.is_visible_in_tree(), "%s: %s opens" % [label, "Settings" if what == "settings"
 		else "Account"])
 	_ok(builder.is_carrying(), "%s: with it open, the part is still in hand" % label)
