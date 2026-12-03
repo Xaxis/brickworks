@@ -60,6 +60,7 @@ declare -A CMD=(
   # local only: made_shown_flow.mjs. It runs a local relay against production's functions with throwaway accounts (aiprivate); model_page and gallery carry what a stranger sees.
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
+  # local only: simplestart_flow.mjs. Its design is answered in the page by a stand-in for api.anthropic.com with a key typed into the shared test account's browser, and it pictures each step on a local export (simplestart6); simplestart5_probe holds Simple's empty plate at four sizes.
   # local only: restorefix_flow.mjs. It crashes the tab's renderer (CDP Page.crash) just after a Save, on a local web export beside pre261's (restorefix).
   # local only: rfrev_flow.mjs. It slows the engine's IndexedDB copy by a hook it puts in the page and crashes the tab's renderer, on a local web export (rfrev).
   # local only: postkit_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (postkit).
@@ -920,6 +921,13 @@ declare -A CMD=(
   # callout, select), the keyboard brought to the studio's fields, the page
   # left and come back to with the work kept, turned on its side.
   [phonefeel]="tools/web/phonefeel_flow.mjs --url=$P/app $B --out=$S/${TAG}_phonefeel"
+  # The whole studio walked by touch as a person walks it (devicewalk): a
+  # set and a blank model, Simple's tray, place, Turn, Undo and a swap held,
+  # Full's tap, carry, Turn and parts search, turned on its side, saved,
+  # shared unlisted, its page and the gallery, on the smallest iPhone (SE,
+  # 375 x 667) and an iPad on its side; each clunk counted with its picture
+  # (clunks.json), an act that never came failing it. All five devices by hand.
+  [devicewalk]="tools/web/devicewalk_flow.mjs --url=$P/app $B --devices=se,ipadside --bar --out=$S/${TAG}_devicewalk"
   # The phone-feel reviews' attacks (pfrev, pfrev2): work kept when the tab
   # hides, the drawing is lost, storage is full or slow; "kept" said only of
   # what the browser's storage holds.

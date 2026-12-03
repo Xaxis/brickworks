@@ -18778,6 +18778,90 @@ msgstr "la copie n'est pas posée"
 msgid "put the copy away"
 msgstr "copie rangée"
 
+msgid "Start from a picture"
+msgstr "Partir d’une image"
+
+msgid "Describe it"
+msgstr "Le décrire"
+
+msgid "What to build"
+msgstr "Ce qu’il faut construire"
+
+msgid "A red fire engine, a castle with two towers…"
+msgstr "Un camion de pompiers rouge, un château à deux tours…"
+
+msgid "Start from a picture is offered on an empty plate"
+msgstr "Partir d’une image est proposé sur une plaque de base vide"
+
+msgid "Describe it is offered on an empty plate, with your own assistant connected"
+msgstr "Le décrire est proposé sur une plaque de base vide, avec votre propre assistant connecté"
+
+msgid "Reading the picture…"
+msgstr "Lecture de l’image…"
+
+msgid "Laying it in plates…"
+msgstr "Pose en plaques…"
+
+msgid "Your picture in %d plates · Undo takes it back"
+msgstr "Votre image en %d plaques · Annuler la retire"
+
+msgid "The plate has parts on it now: the picture was not laid"
+msgstr "La plaque de base porte des pièces maintenant : l’image n’a pas été posée"
+
+msgid "Say what to build first"
+msgstr "Dites d’abord quoi construire"
+
+msgid "That is more than %d letters: say it shorter"
+msgstr "Cela fait plus de %d caractères : dites-le plus court"
+
+msgid "Wait for this one to finish first"
+msgstr "Attendez d’abord que celui-ci se termine"
+
+msgid "Describe it builds on an empty plate"
+msgstr "Le décrire construit sur une plaque de base vide"
+
+msgid "Connect your own assistant in Full first"
+msgstr "Connectez d’abord votre propre assistant en mode Complet"
+
+msgid "The assistant is not here yet"
+msgstr "L’assistant n’est pas encore là"
+
+msgid "Building it"
+msgstr "Construction en cours"
+
+msgid "Stopping…"
+msgstr "Arrêt…"
+
+msgid "It did not start"
+msgstr "Cela n’a pas démarré"
+
+msgid "Stopped: the plate is as it was"
+msgstr "Arrêté : la plaque de base est comme avant"
+
+msgid "Stopped · Undo takes back what it built"
+msgstr "Arrêté · Annuler retire ce qui a été construit"
+
+msgid "Built · Undo takes it all back"
+msgstr "Construit · Annuler retire tout"
+
+msgid "It did not finish"
+msgstr "Cela n’a pas abouti"
+
+msgid "Could not read that file"
+msgstr "Impossible de lire ce fichier"
+
+msgid "This build cannot open files"
+msgstr "Cette version ne peut pas ouvrir de fichiers"
+
+msgid "That picture is too large"
+msgstr "Cette image est trop grande"
+
+msgid "That file is not a picture this can read"
+msgstr "Ce fichier n’est pas une image lisible ici"
+
+msgid "Nothing in that picture to lay out"
+msgstr "Rien à poser dans cette image"
+
 msgid "“%s” changed since this tab last saw it. Reload it to work on that one, or keep yours — saving then replaces it."
 msgstr "« %s » a changé depuis que cet onglet l'a vu pour la dernière fois. Rechargez-le pour travailler sur celui-ci, ou gardez le vôtre — l'enregistrer le remplace alors."
 
@@ -18795,3 +18879,6 @@ msgstr "« %s » rechargé tel qu'il est enregistré"
 
 msgid "kept yours — Save replaces “%s” as it is saved"
 msgstr "le vôtre est gardé — Enregistrer remplace « %s » tel qu'il est enregistré"
+
+msgid "Show the whole notice"
+msgstr "Afficher tout l'avis"

@@ -1438,7 +1438,7 @@ func controls_layer() -> StringName:
 ## keys in its hidden search (simplereview F2).
 const SIMPLE_KEEPS: Array[String] = ["new", "open", "save", "save_as", "quit", "undo", "redo",
 	"copy", "paste", "duplicate", "delete", "rotate_held", "fit_model", "fit", "full_screen",
-	"settings", "keys", "search", "find_colour"]
+	"settings", "keys", "search", "find_colour", "brickify", "ask_claude"]
 
 
 ## Whether Simple keeps [param key] ([param command] its command, or none):
@@ -7813,6 +7813,9 @@ func _build_ui() -> void:
 		$HUD.add_child(_phone)
 		_touch = TouchSizing.new()
 		add_child(_touch)
+		# A sheet holding the field typed in lays itself out above the
+		# keyboard as it comes and goes (PhoneShell.Sheet._room).
+		_touch.keyboard_moved.connect(Callable(_phone, &"keyboard_moved"))
 	else:
 		_stack.add_section(_bin)
 		# A shared model's viewer on a phone: its dialogs and sheets (the
@@ -11727,7 +11730,20 @@ func _on_part_fetched(part_id: String) -> void:
 			_on_landed())
 	if _builder.held_part == part_id:
 		_refresh_preview()
-		_bar.say("%s ready to put down" % _part_said(part_id))
+		if _in_hand(part_id):
+			_bar.say("%s ready to put down" % _part_said(part_id))
+
+
+## Whether [param part_id], the builder's part, is in the person's hand: Full's
+## place mode, or the brick chosen in Simple's tray (SimpleLayer._held reads
+## it the same way). The builder keeps a part with nothing in hand, and its
+## shape arriving then said "Brick 2 × 4 ready to put down" over Simple's
+## empty plate and its offers (simplestart6's picture at 820 x 1180).
+func _in_hand(part_id: String) -> bool:
+	if _verbs != null and _verbs.mode == "place" and not _builder.is_carrying():
+		return true
+	return _layer == &"simple" and _simple != null \
+		and String(_simple.call("chosen_brick")) == part_id
 
 
 ## Parts on their way put down: as each arrives, or once motions kept as one
@@ -14065,6 +14081,26 @@ var touch_times: Callable = Callable()
 var _touch_times_heard: bool = false
 
 
+## How long ago the finger [param index] came down, by the touch's own time,
+## ms; -1 for the latest finger of any; -1 back outside a browser or for a
+## finger not heard (_hear_touch_times). A press can reach the app a long
+## frame after the finger came down, so what was drawn when it came down is
+## what the person aimed at (SimpleLayer.routed_press). [member touch_down],
+## when set, answers in place of the page.
+func touch_down_ago_ms(index: int) -> int:
+	if touch_down.is_valid():
+		return int(touch_down.call(index))
+	if not _touch_times_heard:
+		return -1
+	var ago: Variant = JavaScriptBridge.eval("window.brickworksTouchDownAgoMs(%d)" % index, true)
+	return int(ago) if ago != null else -1
+
+
+## What [method touch_down_ago_ms] answers, in place of the page's times: a
+## probe's stand-in for a finger that came down a long frame ago.
+var touch_down: Callable = Callable()
+
+
 ## The page told to keep each touch's down and up times (touch_held_ms), in
 ## its capture phase, before the canvas's own listeners: once, in a browser.
 func _hear_touch_times() -> void:
@@ -14082,6 +14118,23 @@ func _hear_touch_times() -> void:
 		var one = held[index | 0];
 		return one ? one.ms : -1;
 	};
+	// When each finger came down by its own time (the event's), and the
+	// latest of them as -1: what the person saw as they pressed is what
+	// was drawn by then (touch_down_ago_ms).
+	var came = {};
+	var cameLast = -1;
+	window.brickworksTouchDownAgoMs = function (index) {
+		var at = index < 0 ? cameLast : came[index | 0];
+		return at === undefined || at < 0 ? -1 : Math.max(0, Math.round(performance.now() - at));
+	};
+	window.addEventListener("touchstart", function (e) {
+		var now = performance.now();
+		// A browser whose event time is not the page's clock: when heard.
+		var at = e.timeStamp > 0 && e.timeStamp <= now ? e.timeStamp : now;
+		for (var key in came) if (now - came[key] > 10000) delete came[key];
+		for (var i = 0; i < e.changedTouches.length; i++) came[e.changedTouches[i].identifier | 0] = at;
+		cameLast = at;
+	}, options);
 	// Down from when the page could first hear it, not the finger's own time:
 	// a page busy with a frame hears a quick tap's start late and its end at
 	// once, and a test's tap waits on the page between the two, so timed from
@@ -14370,6 +14423,12 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 				off = seen and not bounds.grow(1.0).encloses(shown)
 			if (seen or off) and TouchSizing.takes(control):
 				var target: Dictionary = {"name": named, "box": box, "off": off, "in": dialog}
+				# What of it its scrolls show, where they cut it: a list's last row
+				# half under its own edge is not under what lies past that edge
+				# (devicewalk2 read More like this's cut row as under Simple's
+				# colours, seven times on an iPhone SE).
+				if seen and not clip.encloses(rect):
+					target["seen"] = box_of.call(shown)
 				if control is BaseButton and (control as BaseButton).toggle_mode:
 					target["on"] = (control as BaseButton).button_pressed
 				if control is Button:
@@ -14394,9 +14453,10 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 			walk.append([child, clip, shift, dialog, holder])
 	# And the model's room between a tablet's panels, where a finger turns it.
 	var room: Rect2 = to_window * _phone.model_room(screen)
-	# And the field being typed in, where it is: above the keyboard.
+	# And the field being typed in, where it is: above the keyboard. A
+	# sheet's or a panel's as well as a dialog's (devicewalk).
 	var typing: Array = []
-	var focus: Control = _touch.typing() if _touch != null else null
+	var focus: Control = _touch.typed_field() if _touch != null else null
 	if focus != null:
 		var field: Rect2 = focus.get_global_rect()
 		if focus.get_viewport() != get_viewport():

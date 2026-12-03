@@ -15,6 +15,7 @@
 // Never fails a deploy: what it cannot read it says is not known.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { compareTimes } from "../../web/time-order.js";
 
 const out = process.argv[2];
 if (!out) {
@@ -44,7 +45,7 @@ if (existsSync(vendor)) {
     tables[name.replace(/\.csv\.gz$/, "")] = at(path.join(vendor, name));
   }
 }
-const times = Object.values(tables).filter(Boolean).sort();
+const times = Object.values(tables).filter(Boolean).sort(compareTimes);
 
 const catalogueFile = path.join(root, "assets/generated/set_catalog.json");
 const catalogue = read(catalogueFile);

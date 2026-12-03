@@ -3386,13 +3386,6 @@
       "area": "account"
     },
     {
-      "kind": "cli",
-      "label": "undokeep probe",
-      "entry": "src/dev/undokeep_probe.gd",
-      "reach": "tools/probe.sh undokeep_probe [--uk=bytes,select,made]   (headless: Brickify then Undo gives Save's bytes back on the car, the castle and the Smithsonian's Hayes; a chat's replace_parts or brickify leaves the person's selection theirs and their C paints exactly it; who laid it goes back with the step that said so)",
-      "area": "brickify"
-    },
-    {
       "kind": "lib",
       "label": "challenges between months",
       "entry": "supabase/challenge_year.sql",
@@ -7755,6 +7748,27 @@
     },
     {
       "kind": "cli",
+      "label": "simplestart5 probe",
+      "entry": "src/dev/simplestart5_probe.gd",
+      "reach": "tools/probe.sh simplestart5_probe -- --headless-ok [--desktop]; PROBE_SIZE=390x844 / 844x390 tools/probe.sh simplestart5_probe -- --pictures=DIR; PROBE_SIZE=820x1180 ... --tablet; PROBE_SIZE=1280x800 ... --desktop   (headless or windowed; Simple entered over the untouched car an empty plate with Start from a picture offered, Describe it only with a key of the person's own; both on the screen, a fingertip tall, clear of Undo, Redo, the tray and the line; gone for a part chosen and put down, back after Undo; a 640 x 480 picture laid in plates on a 32 x 24 plate as one step, every plate one Simple acts on and on the plate, painted and built on, one Undo back to the 16 x 16 and the offers, Redo exact; Describe it's field at the top, 500 letters refused, a design through a stand-in Messages API landed as one step and undone in one; Stop of a held run leaves the plate as it was; Ctrl+I and Ctrl+K kept)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "simplestart browser flow",
+      "entry": "tools/web/simplestart_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; node tools/web/relay_server.mjs PORT --static=build/web; tools/release/live_db.sh NAME node tools/web/simplestart_flow.mjs --url=http://127.0.0.1:PORT/app --out=DIR --picture=FILE.png [--only=webkit|chromium]   (Simple's empty plate at 390 by a finger in WebKit as an iPhone and in Chromium: Start from a picture offered and Describe it not; the picture laid in plates and undone; a key pasted in Full's assistant, Anthropic answered in the page, Describe it offered, a wall designed, held while pictured, landed and undone; pictures <engine>_390_<n>_<moment>.png)",
+      "area": "building"
+    },
+    {
+      "kind": "ui",
+      "label": "start from a picture or a description in simple",
+      "entry": "src/ui/simple_start.gd",
+      "reach": "in Simple, while the plate is empty (SimpleStart.plate_empty: no part but the scenery) and the hand is, Start from a picture shows at the model's foot by the tray, and Describe it beside it while SimpleStart.describe_ready (the person's own key, another AI, or their own Claude Code or Copilot); they go when a part goes down and come back when the plate is empty again (SimpleLayer._show_offers/_lay_offers). Start from a picture: PickImage's device chooser, SimpleStart.plan (Mosaic.make, 32 studs on the long side, no blending) off the main thread, the plate grown (FloorLayer.put) and the plates laid a slice a frame as top-level parts, one step with the plate's size. Describe it: one field at the top (SimpleLayer.open_describe/send_describe), ChatPanel.ask_design (sketches off), progress on Simple's line, Stop (ChatPanel.stop_run), the run folded to one step per actor (Builder.fold_since). Ctrl+I and Ctrl+K kept in Simple as the two (tools/probe.sh simplestart5_probe; docs/simple#start; docs/SIMPLE_MORE.md rungs 9 and 10)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
       "label": "simplemore2 probe",
       "entry": "src/dev/simplemore2_probe.gd",
       "reach": "tools/probe.sh simplemore2_probe -- --headless-ok [--desktop] [--lang=CODE] [--case=words,like,refuse,rider,slope,stack,two,side,save]; PROBE_SIZE=390x844 tools/probe.sh simplemore2_probe -- --lang=de --pictures=DIR; PROBE_SIZE=1280x800 tools/probe.sh simplemore2_probe -- --desktop --lang=es --pictures=DIR   (headless or windowed; Simple's controls inside the window with no word cut and none over another in each language, from the start and mid-session, at 150% in a window; More like this from a hold, a 1 x 6 and a 1 x 2 swapped or refused with the reason, a slope for another angle, one Undo each; a three-high stack held by its bottom, laid on studs and copied, one Undo each; a brick across two left; a part on its side refusing the lift; saved in Simple, Full's save byte for byte)",
@@ -7814,6 +7828,41 @@
       "label": "appwalk3 probe",
       "entry": "src/dev/appwalk3_probe.gd",
       "reach": "tools/probe.sh appwalk3_probe -- --headless-ok [--case=roof,tabs]; PROBE_SIZE=390x844 tools/probe.sh appwalk3_probe -- --pictures=DIR   (appwalk3's first-timer walk at its cause: \"roof\" typed in the parts search and in Simple's every slope answers with the plain slopes LEGO calls roof tiles (PartSearch NICKNAMES, ROOF_TILES), not the Roof 6 x 8 x 9 Half Pyramid, and \"roof 6 x 8 x 9\" still finds it; in Simple a part chosen on one tab's row is let go of when another tab is shown (SimpleLayer._on_group), so a tap on a brick picks it and puts nothing down, while a choice on the tab still shown is kept)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "undokeep probe",
+      "entry": "src/dev/undokeep_probe.gd",
+      "reach": "tools/probe.sh undokeep_probe [--uk=bytes,select,made]   (headless: Brickify then Undo gives Save's bytes back on the car, the castle and the Smithsonian's Hayes; a chat's replace_parts or brickify leaves the person's selection theirs and their C paints exactly it; who laid it goes back with the step that said so)",
+      "area": "brickify"
+    },
+    {
+      "kind": "cli",
+      "label": "simpletap probe",
+      "entry": "src/dev/simpletap_probe.gd",
+      "reach": "tools/probe.sh simpletap_probe [-- --desktop]   (headless; a bar of 160 points in a set's step bar's place moves none of the layer's buttons; the tray taller moves the round ones, and a tap where one stood until a moment before (down before its new place was drawn or under 500 ms after) is that control's; 800 ms after, a drag aside, a panel over the place, a press elsewhere and one on Undo where it is go where they land)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "steproom probe",
+      "entry": "src/dev/steproom_probe.gd",
+      "reach": "tools/probe.sh steproom_probe   (windowed, 390 x 844; PROBE_SIZE=820x1180 or 1280x800 too: 346-2 opened in Simple from a stand-in library, its step bar comes up and nothing of Fit, Save, Share, Undo, Redo, Turn, Copy, Delete and the bin moves, then or three steps on and back; the bar under the row and over none of the layer's buttons, the model's room under the bar; pictures in --pictures=DIR)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "railfit probe",
+      "entry": "src/dev/railfit_probe.gd",
+      "reach": "tools/probe.sh railfit_probe -- --pictures=DIR   (windowed, 940x940 by its header; the rail on a phone on its side at 844x390, 667x375, 932x430, 100-150%, en/de/fr/es; More's head; tools/probe.sh railfit_tablet_probe for 1024x768, 768x1024, 1280x800 and the other sheets' rows below the fold)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "simpleshort probe",
+      "entry": "src/dev/simpleshort_probe.gd",
+      "reach": "tools/probe.sh simpleshort_probe   (windowed, 844 x 390; PROBE_SIZE=667x375, 932x430 or 390x844 too; -- --sizes=100,115,130,150: 346-2 opened in Simple from a stand-in library with its steps up, Simple's line and a notice: the model's share of its view, at least half its height on a short window; Save, Share, Fit, Undo, Redo and the five a fingertip, in the window, over none of the others and none under the tray; the notice a line that opens whole; Parts from More where the line has no room; pictures in --pictures=DIR)",
       "area": "building"
     }
   ]

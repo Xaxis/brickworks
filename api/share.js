@@ -356,6 +356,7 @@ import {
   BuildRefusal, UPLOADS, buildsOf, countBuild, deleteFiles as deleteBuildFiles, fromTheApp, photosWhere,
   sweepPhotos, uploadsLeft,
 } from "./_builds.js";
+import { compareTimes } from "./_time_order.js";
 
 export const MAX_MODEL_BYTES = 2 * 1024 * 1024;
 export const MAX_IMAGE_BYTES = 600 * 1024;
@@ -1284,7 +1285,7 @@ async function nextOf(origin, id, model, own) {
     if (row && !shown.has(row.id) && !found.has(row.id)) found.set(row.id, row);
   }
   const like = [...found.values()].sort((a, b) => near(b) - near(a) || top(b) - top(a)
-    || String(b.listed_at || "").localeCompare(String(a.listed_at || ""))).slice(0, NEXT_MOST);
+    || compareTimes(b.listed_at, a.listed_at)).slice(0, NEXT_MOST);
   const cards = (rows) => (rows.length >= NEXT_LEAST ? rows.map((row) => cardOf(origin, row)) : []);
   const next = { by: cards(by), like: cards(like), gallery: [] };
   // Neither row: the gallery's own Top, so the page's last screen always

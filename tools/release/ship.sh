@@ -197,7 +197,10 @@ if [ -z "$URL" ] && [ ${#DEPLOY_DIR[@]} -eq 0 ]; then
   "$HERE/parse_gate.sh" "$W" main; code=$?
   [ "$code" = 2 ] && { echo "SHIP: held, the parse gate NEVER RAN to its end (above)"; exit 1; }
   [ "$code" = 0 ] || { echo "SHIP: held, a script does not parse"; exit 1; }
-  sync=$(~/.claude/claude-core/bin/heavy env XDG_DATA_HOME="$PWD/.scratch-data" timeout 1200 godot --headless --path . --script src/dev/mcp_sync_probe.gd 2>&1); code=$?
+  # Watched inside heavy (tools/probe_watch.py): a script error then quiet ends in 120 s, not 1200.
+  sync=$(~/.claude/claude-core/bin/heavy env XDG_DATA_HOME="$PWD/.scratch-data" timeout 1200 \
+    python3 -I tools/probe_watch.py --label "the tool-list check" -- \
+    godot --headless --path . --script src/dev/mcp_sync_probe.gd 2>&1); code=$?
   if ! grep -q "the MCP is in step with the app" <<< "$sync"; then
     # A check with no verdict line never ran to its end (no slot, its
     # timeout, a crash): not the same as one that found the list wrong.

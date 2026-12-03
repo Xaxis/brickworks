@@ -1105,6 +1105,49 @@ func ask(text: String) -> String:
 	return ""
 
 
+## Send [param text] as [method ask] does, as one whole design and never
+## three sketches to choose from first: how Simple's Describe it starts a run
+## (SimpleStart), which has nowhere to show sketches. The person's own
+## choice of sketches is left as it was for the panel.
+func ask_design(text: String) -> String:
+	last_run = {}
+	var kept: bool = _sketch_first != null and _sketch_first.button_pressed
+	if _sketch_first != null:
+		_sketch_first.set_pressed_no_signal(false)
+	var why: String = ask(text)
+	if _sketch_first != null:
+		_sketch_first.set_pressed_no_signal(kept)
+	return why
+
+
+## Whether a run asked here is going (a design, a change or sketches).
+func working() -> bool:
+	return _working
+
+
+## What the run is doing now, as its card says it large; the status line's
+## words while there is no card.
+func run_line() -> String:
+	if _run != null and is_instance_valid(_run) and _run_now != null:
+		return _run_now.text
+	return _status.text if _status != null else ""
+
+
+## The status line's words: why a run did not start.
+func status_words() -> String:
+	return _status.text if _status != null else ""
+
+
+## The run's own Stop pressed, as the person presses it on its card: the
+## app's own design puts back what was there, another AI's keeps what it
+## built. False when there is no run to stop.
+func stop_run() -> bool:
+	if _run_stop == null or not is_instance_valid(_run_stop) or not _run_stop.visible:
+		return false
+	_run_stop.pressed.emit()
+	return true
+
+
 func new_chat() -> void:
 	# Ends the conversation, not the model. This used to call
 	# clear_built(), so a button labelled "New" with the tooltip "Start
@@ -1526,6 +1569,11 @@ func _elapsed() -> String:
 	return "%d:%02d" % [seconds / 60, seconds % 60]
 
 
+## How the last run ended: {"ok", "summary"} as it finished ("cancelled",
+## "stopped" or what it built); empty from an ask until it ends.
+var last_run: Dictionary = {}
+
+
 func _on_built(brick_count: int) -> void:
 	_add("Built %d brick%s." % [
 		brick_count, "" if brick_count == 1 else "s"], _Role.NOTE)
@@ -1533,6 +1581,7 @@ func _on_built(brick_count: int) -> void:
 
 func _on_finished(ok: bool, summary: String) -> void:
 	var ours: bool = _working
+	last_run = {"ok": ok, "summary": summary}
 	_working = false
 	# The chip taken off while it ran: the next request is about the model.
 	if not _chip.visible and assistant != null:

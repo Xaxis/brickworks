@@ -146,6 +146,13 @@ var _head_row: Control
 var _head_done: Control
 ## Points tall under which a finger's bin is short.
 const SHORT_SCREEN := 500.0
+## Points of its own height under which a finger's bin is short, whatever
+## the screen: the search, two rows of chips and a foot of three lines
+## take about 290 points, and under 400 they left no whole row of parts.
+## The Parts sheet opened half a 667-point phone gave the bin 277 points:
+## its first row of parts sat cut under the foot, and the part a search
+## found first could not be tapped (devicewalk2, 2026-12-03).
+const SHORT_ROOM := 400.0
 
 var _category: String = "All"
 var _make_button: Button
@@ -924,11 +931,18 @@ static func rows_of(widths: PackedFloat32Array, room: float, gap: float) -> int:
 
 
 ## Whether this is a finger's bin, in a phone's page, on a screen under
-## SHORT_SCREEN points tall (short).
+## SHORT_SCREEN points tall or given under SHORT_ROOM points of its own
+## (short).
 func _is_short() -> bool:
 	if not by_finger or _grid == null or _grid.get_parent() == _scroll or not is_inside_tree():
 		return false
-	return get_viewport().get_visible_rect().size.y < Phone.px(get_viewport(), SHORT_SCREEN)
+	var viewport: Viewport = get_viewport()
+	if viewport.get_visible_rect().size.y < Phone.px(viewport, SHORT_SCREEN):
+		return true
+	# Its own height, as the sheet it is in gives it: a sheet half a phone's
+	# screen, or the room above the keyboard. Laid out short or not it is
+	# as tall (the sheet's height is the sheet's), so this does not turn.
+	return is_visible_in_tree() and size.y > 0.0 and size.y < Phone.px(viewport, SHORT_ROOM)
 
 
 ## The bin laid out short or back (short), as the screen now is: the search
@@ -995,6 +1009,10 @@ func _place_foot_buttons() -> void:
 		and _head_done.get_parent() == _head_row
 	for button: Button in [_prints, _list]:
 		var parent: Node = button.get_parent()
+		# In the head, the row's height as Done has it: List stood 5 points
+		# short of Done beside it (devicewalk2). At the foot, at its top.
+		button.size_flags_vertical = _head_done.size_flags_vertical if into_head \
+			else Control.SIZE_SHRINK_BEGIN
 		if into_head:
 			if parent != _head_row:
 				if parent != null:

@@ -86,6 +86,9 @@ for handler in api/*.js; do
   # The minifig maker's parts (web/minifig-parts.js), which api/_minifig_parts.js
   # passes through: what a figure kept with an avatar may be.
   cp web/minifig-parts.js "$fn/_minifig_parts.js"
+  # Times put in order as times, never as text (web/time-order.js), which
+  # api/_time_order.js passes through.
+  cp web/time-order.js "$fn/_time_order.js"
   # The stand-in Admission, beside the function only on a preview that asks
   # for it: no other deployment holds it at all.
   if [ "$stand_in" = 1 ]; then cp tests/fixtures/billing/fake_admission.mjs "$fn/_admission_stand_in.mjs"; fi

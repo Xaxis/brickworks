@@ -7076,6 +7076,453 @@ some; round 36's fringe beside and over did not hold.
   where a wall is one cell thick for most of its height and judged whole.
 - **The seam in its own cube** (5.6%, over 5% on ten models).
 
+### The fortieth and forty-first rounds: a shell set in lays nothing else otherwise (2026-12-02)
+
+Round 39's set-in shells, weighed against the same shell standing out
+(`_deep_or_standing`, round 40, `0e143a03`), kept the milk truck's
+windscreen edge clean and took the flush share at shells' ends from 23.7%
+to 26.1%, but failed three bars: the Bell X-1 lost the pod at its right
+wing tip (coverage 0.9871 against 0.9916) and put one joint of its left
+wing past its load (3666 on 3031, two studs, 1.04), and 3DBenchy's build
+was 1.17 times pre261's both ways round. Units `snot40` and `snot41`;
+scripts and logs in `bench/results/snot41-2026-12-02` (`FINDINGS.txt`).
+
+**In short: CODE DONE (`bfa56a33`), its runs queued behind a release
+train. The cause was not the trial but the core: a stud a set-in shell
+takes re-laid whole layers of the core out to their ends.**
+
+#### Why the pod went (a lay of our own, `diag/`)
+
+`scripts/diag.gd` lays a model as the bench does and keeps the parts
+before the check's mend and after it. Round 40 on the X-1 set its
+fuselage's right side in on plates 5 to 9 (68 plates), and nothing else
+differs from pre261's shells; yet before the mend the parts differ on
+every plate from 2 to 11, out to both wing tips. At the right tip pre261
+ties the pod (four 1 x 1 plates, black and dark grey, plates 8 to 11) to
+the wing through light grey plates beside it; round 40's lay had none of
+those, the pod stood alone, and the mend took it out ("nothing could hold
+it up"). On 3DBenchy the shells set in at plates 11 to 15 and 73 to 75
+left a 1 x 1 at the far side of the hull, plate 15, laid where pre261
+laid a 1 x 3 across it: held by nothing, taken out, and the check run a
+second time, +4.3 s of a 5.5 s check (`diag/r40/benchy.json`). The
+trials cost 43 to 138 ms a build; the second check was the whole 1.17.
+
+The core lays each layer's plates (`_tile`) those with the fewest free
+beside them first, and among as many in the order Godot's sort leaves,
+which is not stable: it turns on every plate of the layer. Take a stud
+anywhere and every tie in the layer falls otherwise, and with it every
+part. The bricks' courses are ranked by place as well (`_bonded`) and
+move only about the stud. So the trial judged the shell's face on a model that was not the
+one kept.
+
+#### The rule (`_set_in_carved`, `src/ai/shapes.gd`)
+
+The core is laid as though the plates the shells set in have taken were
+still its own (the lay with those shells standing out), and then each
+part on one of them, or on the plate right under one (a tile now, under
+a shell), is taken out and the rest of its plates laid again as the core
+lays them. The model is the one laid with the shell standing out but for
+the parts about the plates it takes. A first try, `1642fcb0`, kept a
+shell standing out where its layers ran on to a thin reach past it (a
+wing): it guarded one shape of the symptom and missed 3DBenchy's, whose
+loose plate lay behind the shell; it was taken back.
+
+#### What is left
+
+- **The bars**, queued (`all.sh`): the fourteen paired with pre261 both
+  ways (`quick/a1`, `quick/a1r`), `setback39.py`, the bars and CPU, the
+  renders diffed and the judge on those that differ, the eight Brickify
+  probes, cutshapes on pre261 (`probes-base`), the Python suite.
+- The plates' order itself: ranked by place as the bricks are, every
+  layer would be laid alike whatever is taken anywhere. That re-lays all
+  fourteen against pre261, a round of its own.
+
+### The forty-second round: one order for a layer's plates (2026-12-03)
+
+Rounds 40 and 41 blamed a set-in shell's far re-lay on the order the
+core lays a layer's plates in: the fewest free beside first, and among
+as many, in whatever order Godot's sort left them. Round 42 makes that
+order total, by place, and does the same for every other sort in the lay
+whose ties pick parts. Then it tests the claim directly: take one stud
+out and count what else moves. Unit `snot42`, from pre261 (`f365d367`),
+code `cf81bca5`. Scripts and logs are in
+`bench/results/snot42-2026-12-03` (`FINDINGS.txt`).
+
+**In short: NO-GO, a record only. The order was not the cause. Take a
+stud out of a plate layer and the lay moves as many parts off that
+stud's three plates as pre261 does: 60 against 62, on the eleven models
+where both took the same stud. Take one out of a course of bricks and
+it moves 58 against 79 over the fourteen. Most of the far re-lay is the
+lay itself: a run along a row starts a stud later, and so does the next,
+to the row's end; the courses round it change too. And a new order is a
+new draw. It re-lays all fourteen, and on the X-1 it loses the pod at
+the right wing tip, as round 40 did, with a joint past its load and no
+shell set in. Objaverse has seven joints past load, and 3DBenchy's build
+costs 1.21 times pre261's.**
+
+#### The order (`src/ai/shapes.gd`)
+
+Four sorts now break every tie:
+
+- **`_tile`**, a layer's plates: the fewest free beside first, then by
+  place, along x on even plates and along z on odd ones, as `_ordered`
+  and `_bonded` walk them.
+- **`_cube_shell`**: the outermost first, then by plate, x and z.
+  `_runs_on` reads what the cubes kept before have taken, so the order
+  of ties picked which cubes turned.
+- **`round_runs`**: by the plate a run starts on, then its corner, its
+  depth and its colour.
+- **`pieces()`**: the largest first, then by its first part.
+
+These were already total: `_bonded` (its rank is its free count times
+the layer's size, plus its place), `_ordered`, the cells of `_fit` and
+`_fit_near`, `_wedged`'s tries, `_across`'s reaches (an index breaks
+ties), `_side_planned`'s phases, every plain `.sort()` on numbers,
+strings and vectors, and the three in `patterns.gd`. `_fit_near`'s found
+list and `_face_on_shell`'s tries break ties within one cell, not across
+the layer. `_chassis`, `_solid` and `_points` lay designs, not models.
+`_colour_budget` runs only with `SNOT20_BUDGET=1`. The sorts in
+`brickify.gd` and `brickify_stock.gd` come after the lay.
+
+#### A stud taken out (`scripts/diag42.gd`)
+
+`diag42.gd` lays each model at 48 studs as the bench does, up to the
+first mend, twice: once as it is, and once with one stud's cell left out,
+as a piece left out is. The stud is the deepest in its plate across the
+seven plates round it, so far from any thin reach. (Where a lay is its
+own mirror the twin would go too; none was.) The deepest studs fell in
+courses of bricks on 13 of the 14, where `_bonded`'s order was already
+total. So a second set (`DIAG_PLATE=1`, `diagp/`) takes the deepest stud
+that a plate holds, in a layer `_tile` lays. `diag42.py` counts the parts
+that differ, before the mend:
+
+| Parts that differ | Brick course, 14: mine | pre261 | Plate layer, same stud, 11: mine | pre261 |
+| --- | --- | --- | --- | --- |
+| **On none of the stud's own plate and the plates over and under it** | **58** | **79** | **60** | **62** |
+| Anywhere but over the stud's own column | 333 | 398 | 293 | 317 |
+| More than 2 studs off, or off those three plates | 210 | 275 | 188 | 211 |
+| More than 8 studs off, or 4 plates or more | 34 | 96 | 36 | 56 |
+
+The first row, by model, mine against pre261. In a brick course: the X-1
+0 against 14, the fox 8 against 13, Bob 3 against 7, the toy car 1
+against 5, Smithsonian-1 11 against 5. The figure is 24 both ways, and
+the other eight are equal too. In a plate layer: the fox 4 against 5 and
+Objaverse 0 against 1 (4 parts against 21 beside the stud, the farthest
+0 studs against 16); the other nine are equal (3DBenchy 9, the truck 8,
+Smithsonian-1 29). On the toy car, the figure and the teapot, the two
+lays picked different studs, so those three are left out of the plate
+columns.
+
+What moves far:
+
+- **Along a row.** A course lays each stud under the first part that
+  covers it. A stud gone makes a run one stud shorter, so the next starts
+  a stud later, and so on to the row's end. The fox's course at plate 33
+  changes 17 studs out; the truck's at plate 15, 11 studs out.
+- **Across courses.** The truck's course under that one (plates 12 to
+  14) is laid otherwise too, 8 studs out. A plate stud on Smithsonian-1
+  at plate 43 moves parts on plates 45 to 50. This round did not trace
+  what carries the change from course to course.
+
+On the X-1 the order does help. A stud out of a course moves 6 parts
+against 55, none off its plates against 14, none past 5 studs against
+19. That is round 40's model.
+
+#### The bars
+
+Every model is laid otherwise.
+
+| Bar | Round 42 |
+| --- | --- |
+| No joint past its load | **fails**: the X-1 1 (a 1 x 6 hung from a 2 x 4 tile, one stud, 1.07), Objaverse 7 (one stud each, up to 3.07); pre261 has none |
+| Coverage no lower than pre261's | **fails**: the X-1 0.9886 against 0.9916, its right wing tip's pod gone. 3DBenchy, the truck, Objaverse, the toy car and the teapot are lower by 0.0001 to 0.0003 |
+| Turned share no lower, beyond noise (none: both orders lay part for part alike) | **fails**: 3DBenchy -0.56 points (343 cubes against 345), Bob -0.43, Smithsonian-1 -0.13, the figure -0.03. The teapot +0.50, Spot and the bunny +0.22. The mean over 14 is unchanged |
+| Build CPU under 1.15 times pre261's | **fails**: 3DBenchy 1.21 and 1.22, the toy car 1.14 and 1.15; the median of 28 is 0.997. 3DBenchy's lay needs the mend for 2 parts where pre261's needs none, and the toy car 6 against 2 |
+| The picture judge (round 21's, 8 draws; 12 models whose renders differ) | prefers pre261 0.542 (0.354 to 0.708) of 96, with an A/A of 0.521 (0.396 to 0.646): inside it. Two models fall outside it toward pre261: the X-1 8 of 8 (A/A 4, the pod) and the bunny 6 of 8 (A/A 2). Two lean to round 42: the toy car 0 of 8 for pre261 (A/A 3; its rear's cubes turned clean) and the fox 1 of 8 (A/A 4) |
+| The seven Brickify probes | 269 checks, 0 FAIL. `cutshapes_probe` fails one check, the same as on pre261 |
+
+#### Should round 40's set-in shells be tried again on this order?
+
+No.
+
+1. **The order does not keep a stud's change local.** That holds on most
+   models. A set-in shell would still re-lay rows to their ends, and the
+   courses round them. On the X-1 alone it would re-lay less.
+2. **The X-1's pod is held only by a lucky draw.** pre261's draw happens
+   to hold it. Round 40's lost it, and so does this order's, with no
+   shell set in. Any re-lay is a new draw on fourteen models, and the
+   bars let none of them lose.
+
+Try the shells again once a lay ties a thin reach by rule, not by draw,
+and a stud taken out moves almost nothing.
+
+#### What is left
+
+- **Tie by rule, not by draw.** Before the mend takes out a piece that
+  nothing holds (the X-1's pod), or leaves a joint past its load, lay
+  again the plates over and under it so that one reaches into the body.
+  Or, among the parts `_tile` could lay over a hemmed-in stud, take one
+  that crosses a joint of the layer under it. Then any re-lay keeps the
+  pod, and the mend's extra passes (3DBenchy's time) go with it.
+- **Then lay runs from fixed points by place.** Put a joint every so
+  many studs, its phase set by the course, so a stud gone changes only
+  its own run. Find what carries a change from course to course. Then
+  try the shells again.
+
+### The forty-third round: a thin reach tied by rule (2026-12-03)
+
+Round 42 found the X-1's right wing-tip pod held by the draw of its
+plates alone. Round 43 ties such a reach by rule. Unit `snot43`, from
+pre261 (`74d27fd3`), code `bfe6a695`. Scripts and logs are in
+`bench/results/snot43-2026-12-03` (`FINDINGS.txt`).
+
+**In short: the rule keeps the X-1's pod in the lay, on pre261's draw
+and on round 42's, and the X-1's mend checks once instead of twice. Its
+first order, the tie before every cut, passed every bar but one: it kept
+bits of core beside turned sides that the cut takes, and the avocado and
+the figure lost 0.01 and 0.02 points of turned share. The order that
+ships cuts those first, ties, then takes the caps. It passes every
+bar: only Objaverse and the X-1 lay otherwise, and the judge leans to
+both.**
+
+#### Every thin reach on the fourteen (`scripts/diag43.gd`)
+
+`diag43.gd` lays each model at 48 studs as the bench does, runs the
+mend once, and writes what stood at the mend's first check.
+`thin43.py` prints it. On pre261 the lay leaves seven pieces apart, on
+five models:
+
+| Model | Piece | pre261 holds it by |
+| --- | --- | --- |
+| The X-1 | the right wing tip's pod: four 1 x 1 plates of two colours | the mend's 1 x 2 added under it, a second check |
+| The X-1 | the left wing tip, four parts | the same, the same check |
+| The fox | both ears, four parts each | nothing: the mend takes them out, 8 parts |
+| Objaverse | a sheet a stud deep, 122 parts, and a strip of 5 beside it | nothing: taken out, 127 parts |
+| Objaverse | 9 parts and 4 parts | the mend ties them |
+| Bob, the bunny | a lone 1 x 1 plate each | nothing: taken out |
+
+Reaches held through one joint are the joints past load after the
+mend: the X-1 11 (wing plates hung by one stud), Objaverse 10, the
+figure 4, the truck 3, the fox 2, the toy car 1. pre261's props and
+lay-again bring each to 0 later in the build.
+
+Round 42's draw (`cf81bca5`) loses three that pre261's draw holds. The
+X-1's pod comes apart, and the mend takes it out. Two of 3DBenchy's
+1 x 1 plates come apart, and so does a column of 4 on the toy car.
+
+Why the pod is apart in pre261's lay: its colours differ from the
+tip's. `_replate` lays one colour at a time, so it never crosses there.
+`_pair_across` tries two colours but only the first way, a 1 x 4 along
+the tip. That joins the pod to the tip but cuts the tip's end from the
+body, so the piece count is no better, and the way is dropped. A 1 x 3
+joins all three.
+
+#### The rule (`Shapes.Plan.tie_reaches`)
+
+Of the brief's two, this is the first. It is a pass in the lay, before
+the mend. For each piece still apart, smallest first, it takes every
+pair of a plain part of the piece and a plain part of the body beside
+it on the same plate. It goes in order of place, one colour before two.
+For each pair it tries every way (up to 4) of laying the two again with
+one part across. It keeps the first that leaves fewer pieces, as the
+stitch keeps its ways. A mirrored model takes the mirrored way. It is
+bounded at 96 tries a lay and 24 a piece.
+
+Why not the second (a `_tile` that prefers a part across the joint
+under it)? It re-lays every plate layer: a new draw, which round 42
+showed costs the pod. And `_tile` lays one colour at a time, so it
+cannot cross the pod's colour edge. Where nothing is apart, the pass
+changes nothing: ten of the fourteen lay part for part as pre261.
+
+Where it runs matters. The lay takes two kinds of bit out before the
+check:
+
+- **`cut_off`:** core beside a turned side, whose shell carries the
+  surface.
+- **`caps_apart`:** pieces at the core's top that the mend would take
+  out anyway.
+
+Tied before both (`156483e2`), the rule kept cut bits on the avocado (1
+piece) and the figure (2). They stand nearer the side's steep faces than
+the side does, and turned share fell. Tied after both (`5fabd2ea`), it
+would lose round 42's wing tip, which is a cap. Cut, then tie, then
+caps (`bfe6a695`) keeps the tip and leaves the cut alone.
+
+#### The bars, `156483e2` (the tie before every cut)
+
+Four models were laid otherwise: the avocado, the figure, Objaverse and
+the X-1.
+
+| Bar | `156483e2` |
+| --- | --- |
+| No joint past its load | passes: 0 on all fourteen |
+| Coverage no lower than pre261's | passes: none lower; the X-1 0.9916 as pre261, the pod kept by a 1 x 3 across, not a 1 x 2 under |
+| Turned share no lower, beyond noise (none) | **fails**: the avocado -0.01 points, the figure -0.02 |
+| Build CPU under 1.15 times pre261's | passes: worst Objaverse 1.10 and 1.08 (63 bits tied); the X-1 0.90; median 1.006 of 28 |
+| The picture judge (round 21's, 8 draws, the 4 that differ) | passes: prefers pre261 0.438 (0.219 to 0.688) of 32, A/A 0.500. Each model is inside its A/A or leans to the arm |
+| The seven Brickify probes | 0 FAIL; `cutshapes_probe` fails one check, the same as on pre261 |
+| A stud taken out (round 42's count) | 469 parts differ against 469, model for model alike |
+
+The mend's extra passes go where the rule ties what reaches the check:
+the X-1 checks once instead of twice, on both draws. The fox, Objaverse,
+Bob, the bunny, Smithsonian-1 and the toy car keep theirs. Their pieces
+are not tied, or the mend found colliding parts.
+
+#### The bars, `bfe6a695` (cut, then tie, then caps)
+
+The same set as `156483e2`'s, ended 12-03 07:48Z. Only Objaverse and
+the X-1 lay otherwise, in both orders. The avocado and the figure take
+the cut before the tie, so they lay byte for byte as on pre261.
+
+| Bar | `bfe6a695` |
+| --- | --- |
+| No joint past its load | passes: 0 on all fourteen |
+| Coverage no lower than pre261's | passes: Objaverse 0.98433 against 0.98430; the X-1 0.9916 as pre261, its pod kept |
+| Turned share no lower, beyond noise (none) | passes: +0.00 on every model, mean 0.4056 as pre261 |
+| Build CPU under 1.15 times pre261's | passes: worst Objaverse 1.09; the X-1 0.92 |
+| The picture judge (round 21's, 8 draws, the 2 that differ) | passes: prefers pre261 0.312 (0 to 0.625) of 16, A/A 0.625. Objaverse 0.500 (A/A 0.750), the X-1 0.125 (A/A 0.500) |
+| The seven Brickify probes | 0 FAIL; `cutshapes_probe` fails one check, the same as on pre261 |
+| A stud taken out (round 42's count) | 469 parts differ against 469, model for model alike |
+| The Python suite | 2540 passed, 0 failed |
+
+#### What is left
+
+- **Pairs of two heights.** The fox's ears and 3DBenchy's plates (on
+  round 42's draw) have no plain part of their own height beside them.
+  The ear's 1 x 1 brick has only a tile beside its foot plate. Lay the
+  taller part again as plates, so that its foot plate can pair. That
+  ties the ears pre261's mend takes out.
+- **Why the bunny's and Bob's lone plates stay apart.** A 2 x 2 plate
+  is beside the bunny's on its own plate, and no way joined. Run
+  `diag43.sh` with `DIAG_BOXES=1` and read the boxes round it with
+  `thin43w.py`. That run waited behind the release and was stopped.
+- **A cheaper count.** Each try counts the pieces of the whole lay.
+  Objaverse's big sheet takes all 24 of its tries and joins none. A
+  local test first (does the part across stand on the body and the
+  piece both?) would skip most of them.
+- **Then try round 40's shells again.** That is round 42's condition,
+  now half met.
+
+### The forty-fourth round: tied whatever the height (2026-12-03)
+
+Round 43 tied a piece only to a part of its own height beside it.
+Round 44 ties across heights and onto tiles, as a builder would. Unit
+`snot44`, from pre261 (`c450d2ad`), code `8f2134b9`. Scripts and logs
+are in `bench/results/snot44-2026-12-03` (`FINDINGS.txt`).
+
+**In short: the fox keeps both ears, which pre261's mend takes out,
+and its mend checks once instead of twice. Only the fox and Objaverse
+lay otherwise. The first arm failed two bars: it laid a turned brick
+on 3DBenchy's bow as plates, and its change to the part across left a
+tile on the X-1 held by one stud. The arm that ships never pairs a
+turned side's brick and lays the part across as before. It passes
+every bar, and the judge prefers it on both models it changes.**
+
+#### What round 43 leaves untied (`scripts/diag44.gd`)
+
+`diag44.gd` lays each model at 48 studs as the bench does. It records
+each piece the tie left apart, and what is round it. `untied44.py` says
+why. On pre261's draw, 42 pieces stay untied on nine models, and 8 are
+apart at the mend's first check:
+
+| Model | Untied | Why |
+| --- | --- | --- |
+| The armadillo | 8 | 4 of one height beside a 1 x 2 plate, no way joined; 3 only slopes or turned sides; 1 of two heights |
+| Objaverse | 24 | 16 of two heights, 5 of one, 3 meet nothing (the sheet a stud deep) |
+| The fox | 2 | the ears: a 1 x 1 brick whose only neighbour is a tile at its foot, in its own colour. The mend takes out 8 parts |
+| 3DBenchy | 2 | stacks of two 1 x 2 plates beside a plate and a turned 1 x 1 brick; every way split the rest |
+| The X-1 | 1 | one height, at a colour edge |
+| Bob, avocado, Spot, the bunny | 5 | their own parts are slopes |
+
+Bob and the bunny also have a lone 1 x 1 plate at the check. A later
+pass leaves it apart after the tie. On round 42's draw, the toy car's
+column of four is of two heights too.
+
+Pieces of two heights (18) and pairs whose ways split the rest (14)
+are most of it. Only the X-1's one stays apart for its colour edge.
+
+#### The rule (`Shapes.Plan.tie_reaches`)
+
+Each piece apart, smallest first, tries three kinds of way in turn:
+
+- **Level:** round 43's pairs.
+- **Stacked:** a part of the piece stands on a tile of the rest, or a
+  tile of the piece is under a part of the rest. The tile is laid as a
+  plate where the part stands and as tiles elsewhere. If that does not
+  join, it is laid as plates all over.
+- **Heights:** a plain part of the piece and one of the rest, side by
+  side on a plate both stand in. Each brick of the two is laid as three
+  plates of its colour. Then the plates side by side on that plate are
+  laid again with one part across. A brick's foot plate reaches under
+  the rest of it, its top plate over.
+
+A turned side's brick is never paired. Its tile carries the surface.
+
+At a colour edge, pairs of one colour go first. The part across takes
+round 43's colour: that of most of its studs, then of the studs that
+show, in a colour it is made in. A brick's plates keep its colour, and
+a tile laid as a plate keeps its own. So a crossing changes the colour
+of the one part across and nothing else.
+
+Each way is first looked at where it stands. A way whose new parts do
+not touch both the piece and the rest is refused before the whole lay's
+pieces are counted.
+
+On pre261's draw the test refused 9 of 117 ways laid (the armadillo 4,
+3DBenchy 2, Objaverse 3), each a count of the whole lay saved. That is
+few: most ways laid already touch both. Objaverse counts 96 ways and 64
+tie a piece. The other 32 touch both and still fail. Most likely a part
+of the body they lay again was a bridge, and the body splits there.
+
+#### The first arm, `3e109c2d`
+
+It failed two bars:
+
+- **3DBenchy's bow lost 0.27 points of turned share.** The tie laid a
+  turned 1 x 1 brick (87087) as three plates to hold two plates beside
+  it. That arm let the tie pair a turned side's brick.
+- **The X-1 had a joint past its load.** A 2 x 3 tile was held by one
+  stud of a 1 x 4 plate. That arm also laid a top tile's leftover studs
+  as tiles again. The part across is laid for other passes too, so the
+  change reached them. Spot, the toy car and Smithsonian-2 laid
+  otherwise for it.
+
+`8f2134b9` drops both.
+
+#### The bars, `8f2134b9`
+
+The set ended 12-03 10:59Z. Only the fox and Objaverse lay otherwise,
+in both orders.
+
+| Bar | `8f2134b9` |
+| --- | --- |
+| No joint past its load | passes: 0 on all fourteen |
+| Coverage no lower than pre261's | passes: the fox 0.9952 against 0.9923 (its ears), Objaverse 0.9845 against 0.9843, the rest as pre261 |
+| Pieces untied fewer than round 43's | passes: 40 against 42 on pre261's draw. The fox's ears are tied, and the mend takes out 0 parts instead of 8 |
+| Turned share no lower, beyond noise | passes within the measure's grain: the fox -0.006 points, 2 of its 32,362 steep points sampled; Objaverse -0.002, 1 of 48,348 (+0.004 on the first arm). Their nearest part is one both lays have: the ears move the build's samples, and no turned part is lost (`scripts/ears44.py`). The other twelve lay as pre261 |
+| Build CPU under 1.15 times pre261's | passes: worst Objaverse 1.03; the fox 0.85, one check instead of two; median 1.004 of 28 |
+| The picture judge (round 21's, 8 draws, the 2 that differ) | passes: prefers pre261 0.062 (0 to 0.250) of 16, A/A 0.688. The fox 0.000 (A/A 0.750), Objaverse 0.125 (A/A 0.625) |
+| The seven Brickify probes | 0 FAIL; `cutshapes_probe` fails one check, the same as on pre261 |
+| A stud taken out (round 42's count) | 469 parts differ against 469, model for model alike |
+| The Python suite | 2543 passed, 0 failed |
+
+#### What is left
+
+- **Bob's and the bunny's lone plate.** Each is a 1 x 1 plate under a
+  wing (3936). The check joins the two alone, and among the lay's parts
+  within two studs. Among those within four it does not. Leaving out
+  any one of three bricks a few studs off (two 1 x 4s, a 2 x 3) joins it
+  again (`scripts/wing44c.gd`). So the check's exact shapes
+  (`_exact_unheld`) are where to look, not the lay.
+- **3DBenchy's two stacks.** Their neighbours are a 1 x 2 plate, whose
+  ways do not touch the body, and a turned brick. Tie them through the
+  turned brick's tile, or by a plate over.
+- **Objaverse's bridges.** It still spends all 96 counts. A test of
+  the body's own bridges before the count would refuse its ways.
+- **The toy car's column on round 42's draw.** Its one way of two
+  heights splits the rest.
+- **The X-1's piece at a colour edge.**
+
 ### Proof
 
 The thirty-seventh round's runs (`snot37`, 2026-12-01), all in

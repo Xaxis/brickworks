@@ -62,6 +62,12 @@ var wide: bool = false
 var side: bool = false
 ## The rail's width, in units, while the phone is on its side.
 var _rail: float = 0.0
+## Each rail button's size, how it lays its picture and word out (one of
+## [constant RAIL_MODES], or "alone"), and whether the rail shows the
+## buttons' words at all ([method _lay_rail]).
+var _rail_cell: Vector2 = Vector2.ZERO
+var _rail_mode: String = "over"
+var _rail_words: bool = true
 
 ## Points to units, when the chrome was last laid out.
 var _k: float = 1.0
@@ -123,6 +129,15 @@ const RAIL_TOOL := 60.0
 ## A rail button's height, at most: the foot row's own, its picture over
 ## its word.
 const RAIL_TALL := ROW - 10.0
+## The least air beside a rail button's word, to the next column's.
+const RAIL_AIR := 8.0
+## The most columns the rail takes with its words beside their pictures,
+## and one more with its pictures alone ([method _lay_rail]).
+const RAIL_MOST := 3
+## How a rail button lays its picture and word out, in the order the rail
+## tries them: the picture over the word, then beside it ([method
+## _lay_rail]).
+const RAIL_MODES: Array[String] = ["over", "beside"]
 ## The least a sheet opened half way is, in points: its head and a row of
 ## what it holds. Half a phone held sideways, 195 of its 390, was the Parts
 ## sheet's Done, search and tabs and not one part, so none could be tapped
@@ -137,7 +152,8 @@ const WIDE_NAME := 320.0
 ## Redo leaves the top bar for More's Edit, where it is too.
 const NAME := 120.0
 const NAME_LEAST := 80.0
-const BACK := Color(0.11, 0.12, 0.14, 0.97)
+## Opaque, as every sheet's body: what is under a bar never reads through it.
+const BACK := Color(0.11, 0.12, 0.14, 1.0)
 const LIT := Color(0.36, 0.6, 1.0, 0.38)
 
 ## More's first rows, two to a line above the menus' names: the commands
@@ -259,9 +275,15 @@ func p(points: float) -> float:
 ## Another language: the bars' words are as wide as it says them.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and _row != null and is_inside_tree():
+		# The rail's columns are as wide as its words are said (_lay_rail).
+		var rail_was: float = _rail
+		_lay_rail()
 		_share_top()
 		_share_row()
 		_show_name()
+		_head_more()
+		if _rail != rail_was:
+			laid_out.emit()
 
 
 ## Laid out again for a new size (a phone turned): the bin and the name
@@ -273,9 +295,14 @@ func _rebuild() -> void:
 	if absf(k - _k) < 0.01 * _k and _sideways() == side:
 		# The same points to the unit, as after Settings, Interface size,
 		# which scales the window and its units alike: only the bars' share
-		# of the width has changed.
+		# of the window has changed, across and, for the rail, down. A rail
+		# grown to two columns is told, so the model keeps clear of it.
+		var rail_was: float = _rail
+		_lay_rail()
 		_share_top()
 		_share_row()
+		if _rail != rail_was:
+			laid_out.emit()
 		return
 	# The parts in sight, in sight again once the bin is in its new sheet.
 	var in_sight: int = bin.first_in_sight()
@@ -405,6 +432,7 @@ func _build() -> void:
 	# then, or the name kept the room the switch needed, and a phone 390
 	# across that opened in Full had Full cut off at its edge.
 	_switch.minimum_size_changed.connect(_share_top, CONNECT_DEFERRED)
+	_switch.item_rect_changed.connect(func() -> void: header_moved.emit())
 	if AppHeader.web_layout:
 		_menu = Button.new()
 		_menu.name = "phone_app_menu"
@@ -419,6 +447,7 @@ func _build() -> void:
 		AppHeader.dress_button(_menu, p(1.0))
 		_menu.add_theme_font_size_override("font_size", ceili(p(16)))
 		_menu.pressed.connect(_open_app_menu)
+		_menu.item_rect_changed.connect(func() -> void: header_moved.emit())
 		top_row.add_child(_menu)
 	_share_top()
 
@@ -437,14 +466,7 @@ func _build() -> void:
 		face.border_width_left = 1
 		face.content_margin_left = p(4)
 		face.content_margin_right = p(4)
-		var down: float = get_viewport().get_visible_rect().size.y - p(TOP) - face.get_minimum_size().y
-		var columns: int = 1 if down / TOOLS.size() >= p(RAIL_TALL) else 2
-		var rows: int = ceili(TOOLS.size() / float(columns))
-		var tall: float = minf(p(RAIL_TALL), floorf(down / rows))
-		_rail = p(RAIL_TOOL) * columns + face.get_minimum_size().x
-		_pin(_row, 1.0, 0.0, 1.0, 1.0, Rect2(-_rail, p(TOP), 0, 0))
 		var grid := GridContainer.new()
-		grid.columns = columns
 		grid.add_theme_constant_override("h_separation", 0)
 		grid.add_theme_constant_override("v_separation", 0)
 		grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -452,8 +474,8 @@ func _build() -> void:
 		for tool: Array in TOOLS:
 			var button: Button = _tool(str(tool[0]), str(tool[1]), str(tool[2]))
 			button.size_flags_horizontal = Control.SIZE_FILL
-			button.custom_minimum_size = Vector2(p(RAIL_TOOL), tall)
 			grid.add_child(button)
+		_lay_rail()
 	else:
 		_pin(_row, 0.0, 1.0, 1.0, 1.0, Rect2(0, -p(ROW), 0, 0))
 		var line := HBoxContainer.new()
@@ -556,12 +578,128 @@ func _build() -> void:
 		bin.construction_chosen.connect(_held_whole)
 	_colours = _sheet("Colour", true)
 	_more = _sheet("More", true)
+	_head_more()
 	_context = _sheet("This part", true)
 	_recent = _sheet("Open recent", true)
 	_show_simple()
 	_lay_pill()
 	_share_top.call_deferred()
 	laid_out.emit()
+
+
+## The rail laid out for the room under the header now, by one rule for
+## every short window: every picture whole, at 100%'s 24 points, and every
+## word whole, the button laid out the first of these ways that fits:
+##   "over"    its picture over its word, in one column or two, where the
+##             seven fit down the window at their own height (as at 100%);
+##   "beside"  its picture beside its word, a fingertip tall, in one to
+##             three columns, where the window is too short for that;
+##   "alone"   its picture alone, a fingertip square, said by its word and
+##             its tooltip ([method _share_row]), only where neither fits
+##             or the words would leave the model under [constant
+##             MODEL_LEAST] across (an SE on its side at 150%).
+## Each column as wide as the widest word in the window's language. Each
+## button's height read from the button itself with its full picture and
+## its word ([method _rail_cell_for]): estimated, it came out 10 points
+## short and _share_row shrank every picture to fit (21 points at 100%).
+##
+## Never a smaller picture: shrunk to fit at 150% on an 844 x 390 phone,
+## Parts, Turn, Tip, Select and Delete were specks and Colour's swatch lay
+## over its word (livereds373's 569963d64, the lead's look). A word beside
+## its picture is a toolbar's own short form, and keeps the words for the
+## person who chose a bigger interface to read them.
+## Laid out again whenever the window changes with the points to the unit
+## kept ([method _rebuild]): Settings, Interface size takes the window's
+## height in units down by its scale (app_a11y, from 1332fb2c0).
+func _lay_rail() -> void:
+	if not side or _row == null or _row.get_child_count() == 0:
+		return
+	var grid: GridContainer = _row.get_child(0) as GridContainer
+	if grid == null:
+		return
+	var face: Vector2 = _row.get_theme_stylebox("panel").get_minimum_size()
+	var room: Vector2 = get_viewport().get_visible_rect().size
+	var down: float = room.y - p(TOP) - face.y
+	var across: float = room.x - p(MODEL_LEAST) - face.x
+	var columns: int = 0
+	var cell := Vector2.ZERO
+	for mode: String in RAIL_MODES:
+		cell = _rail_cell_for(grid, mode)
+		columns = _rail_columns(down, cell.y, 2 if mode == "over" else RAIL_MOST)
+		if columns > 0 and cell.x * columns <= across:
+			_rail_mode = mode
+			break
+		columns = 0
+	if columns == 0:
+		_rail_mode = "alone"
+		cell = _rail_cell_for(grid, "alone")
+		columns = _rail_columns(down, cell.y, RAIL_MOST + 1)
+		if columns == 0:
+			columns = RAIL_MOST + 1
+	_rail_words = _rail_mode != "alone"
+	var rows: int = ceili(TOOLS.size() / float(columns))
+	# As tall as the foot row's buttons where there is room, as tall as each
+	# needs where there is not, and never less.
+	var tall: float = maxf(cell.y, minf(p(RAIL_TALL), floorf(down / rows)))
+	_rail_cell = Vector2(cell.x, tall)
+	_rail = cell.x * columns + face.x
+	_pin(_row, 1.0, 0.0, 1.0, 1.0, Rect2(-_rail, p(TOP), 0, 0))
+	grid.columns = columns
+	for button: Node in grid.get_children():
+		_rail_dress(button as Button, _rail_mode)
+		(button as Control).custom_minimum_size = _rail_cell
+
+
+## The fewest columns, up to [param most], in which the rail's rows each
+## [param least] tall fit [param down]; 0 where none do.
+func _rail_columns(down: float, least: float, most: int = RAIL_MOST) -> int:
+	for columns: int in range(1, most + 1):
+		if ceili(TOOLS.size() / float(columns)) * least <= down:
+			return columns
+	return 0
+
+
+## A rail button's picture and word put as [param mode] lays them out
+## ([method _lay_rail]): over, beside, or the picture alone.
+func _rail_dress(button: Button, mode: String) -> void:
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if mode == "beside" else HORIZONTAL_ALIGNMENT_CENTER
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT if mode == "beside" else HORIZONTAL_ALIGNMENT_CENTER
+	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if mode == "over" else VERTICAL_ALIGNMENT_CENTER
+
+
+## The least cell a rail button needs laid out as [param mode] with its
+## whole 24-point picture and its whole word: the height read from the
+## button (its face, the picture, the gap Button puts between picture and
+## word, the word's line), the width from the widest word in the window's
+## language, and a fingertip each way at the least. Each button is left
+## dressed for [param mode] with its full picture and word, as
+## [method _share_row] dresses it next.
+func _rail_cell_for(grid: GridContainer, mode: String) -> Vector2:
+	var cell := Vector2(p(Phone.TARGET + 4.0), p(Phone.TARGET))
+	for node: Node in grid.get_children():
+		var button: Button = node as Button
+		_rail_dress(button, mode)
+		var word: String = str(button.get_meta("word", ""))
+		button.text = "" if mode == "alone" else word
+		button.icon = _row_picture(button, p(24))
+		var least: Vector2 = button.get_minimum_size()
+		cell.y = maxf(cell.y, ceilf(least.y))
+		if mode == "alone":
+			continue
+		var wide: float = _word_needs(button) + p(RAIL_AIR)
+		if mode == "beside":
+			wide += float(button.icon.get_width()) + float(button.get_theme_constant("h_separation"))
+		cell.x = maxf(cell.x, maxf(p(RAIL_TOOL), wide))
+	return cell
+
+
+## How wide [param button]'s word is in the window's language, inside its
+## face's margins: "Auswählen" is near twice "Select" (wide150b).
+func _word_needs(button: Button) -> float:
+	var font: Font = button.get_theme_font("font")
+	return ceilf(font.get_string_size(button.atr(str(button.get_meta("word", ""))),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size")).x
+		+ button.get_theme_stylebox("normal").get_minimum_size().x)
 
 
 ## Simple's controls over the model or the studio's (Main.use_controls): in
@@ -862,8 +1000,9 @@ func _show_name() -> void:
 ## over it said "Parts to pick one" of a button with no word Parts (ux12, a
 ## first visit at 390).
 func _share_row() -> void:
-	# The rail's buttons on a phone on its side are its own width each.
-	var share: float = p(RAIL_TOOL) if side else _row_share()
+	# The rail's buttons on a phone on its side are its own width each, as
+	# wide as its widest word wherever it shows words (_lay_rail).
+	var share: float = _rail_cell.x if side else _row_share()
 	var inside: float = get_viewport().get_visible_rect().size.x - p(8) * 2.0
 	var each: float = share if wide or side else maxf(share, floorf(inside / TOOLS.size()))
 	var fits: bool = true
@@ -889,6 +1028,9 @@ func _share_row() -> void:
 		fits = true
 		for button: Button in wants:
 			button.custom_minimum_size.x = float(wants[button])
+	# The rail decided when it was laid out.
+	if side:
+		fits = _rail_words
 	# Each picture inside its share, within its face's margins, and with its
 	# word inside the bar's height (ROW): the row's words go first, then its
 	# pictures shrink, and the bar never grows. At 150% on a 320 phone the
@@ -896,10 +1038,10 @@ func _share_row() -> void:
 	# and its word asked 1.5 units more and the bar's foot was under the
 	# screen's (wide150b).
 	var tall: float = p(ROW) - _row.get_theme_stylebox("panel").get_minimum_size().y
-	# On the rail, its cell's height (_build).
-	var parts: Button = _tool_buttons.get("parts")
-	if side and parts != null:
-		tall = parts.custom_minimum_size.y
+	# On the rail, its cell's height (_lay_rail), which holds the whole
+	# picture over the whole word.
+	if side:
+		tall = _rail_cell.y
 	for tool: Array in TOOLS:
 		var button: Button = _tool_buttons.get(str(tool[0]))
 		if button == null:
@@ -908,12 +1050,21 @@ func _share_row() -> void:
 		button.tooltip_text = "" if fits else str(tool[1])
 		var picture: Texture2D = _row_picture(button, p(24))
 		button.icon = picture
-		var high: float = floorf(p(24) - maxf(0.0, button.get_combined_minimum_size().y - tall))
+		# Shrunk only by what it is over: floored whatever it was, every
+		# picture lost up to a unit wherever 24 points is not whole (23.6
+		# at 844 x 390), though it fitted.
+		var over: float = button.get_combined_minimum_size().y - tall
+		var high: float = floorf(p(24) - over) if over > 0.0 else p(24)
 		var inside_face: float = button.custom_minimum_size.x - button.get_theme_stylebox("normal").get_minimum_size().x
 		if picture.get_width() > inside_face:
 			high = minf(high, floorf(p(24) * inside_face / picture.get_width()))
 		if high < p(24):
 			button.icon = _row_picture(button, high)
+		# Colour's swatch and More's dots drawn where, and as big as, the
+		# picture they stand for is now (RowPicture).
+		for child: Node in button.get_children():
+			if child is RowPicture:
+				(child as RowPicture).queue_redraw()
 
 
 ## A row button's picture [param high] units tall: its own icon, or for
@@ -923,7 +1074,10 @@ func _row_picture(button: Button, high: float) -> Texture2D:
 	var path: String = str(button.get_meta("icon_path", ""))
 	if not path.is_empty():
 		return Icons.icon_for(path, high, Icons.density(self))
-	return ImageTexture.create_from_image(Image.create(1, maxi(1, roundi(high)), false, Image.FORMAT_RGBA8))
+	# Colour's swatch and More's dots are drawn (RowPicture): an empty
+	# square holds their place, so a word beside it starts after it.
+	var side: int = maxi(1, roundi(high))
+	return ImageTexture.create_from_image(Image.create(side, side, false, Image.FORMAT_RGBA8))
 
 
 ## What a button of the row does: the desktop's own command or verb.
@@ -1023,6 +1177,15 @@ func dock_toggled(_open: bool = false) -> void:
 		if sheet.is_open() and sheet.edge == "right" and dock != null \
 				and get_viewport().get_visible_rect().size.x - sheet.size.x - dock.open_width() < p(MODEL_LEAST):
 			sheet.close(false)
+
+
+## The on-screen keyboard came, went or changed (TouchSizing.keyboard_moved):
+## each open sheet laid out again, the one holding the field typed in above
+## it (Sheet._room).
+func keyboard_moved() -> void:
+	for sheet: Sheet in _sheets:
+		if sheet.is_open():
+			sheet._place()
 
 
 ## The other sheets put away for one about to open: every one on a phone;
@@ -1459,6 +1622,29 @@ func top_height() -> float:
 	return p(TOP)
 
 
+## The top bar's room nothing of its own takes in Simple, in the window's
+## units: from Simple | Full's end to Menu (in a browser) or the bar's right
+## gutter, the bar's height. Simple's Save, Share and Fit stand there on a
+## short window (SimpleLayer._lay_out). Empty outside Simple or before the
+## bar is laid; [member header_moved] says when it is laid again.
+func header_room() -> Rect2:
+	if _top == null or _switch == null or not simple or not _switch.is_visible_in_tree():
+		return Rect2()
+	var bar: Rect2 = _top.get_global_rect()
+	var left: float = _switch.get_global_rect().end.x + p(8)
+	var right: float = bar.end.x - p(AppHeader.GUTTER_NARROW)
+	if _menu != null and _menu.is_visible_in_tree():
+		right = minf(right, _menu.get_global_rect().position.x - p(8))
+	if right <= left or bar.size.y <= 0.0:
+		return Rect2()
+	return Rect2(left, bar.position.y, right - left, bar.size.y)
+
+
+## Simple | Full or Menu moved or changed size: Simple's Save, Share and Fit
+## in the bar are laid again (header_room).
+signal header_moved
+
+
 func foot_height() -> float:
 	# On its side the row is a rail (rail_width), and the foot is the model's.
 	return 0.0 if side else p(ROW)
@@ -1508,6 +1694,7 @@ func _fill_context(words: String) -> void:
 ## hundred rows long to scroll through.
 func _fill_more() -> void:
 	_more.clear()
+	_head_more()
 	var quick: Array = []
 	for item: String in QUICK:
 		if item == RECENT:
@@ -1539,6 +1726,46 @@ func _fill_more() -> void:
 
 ## The menus open in More, by name, while it is up: each opens folded.
 var _more_open: Dictionary = {}
+
+
+## More's head: Settings and Account beside Done, where they are reached
+## without a scroll on every screen. Settings was the last row of Tools,
+## the sixth of seven menus under thirteen tiles: on a 1024 x 768 tablet
+## below the panel's foot, reached by a drag down a long list and a tap
+## to open Tools (rel-m373's dialogs_1024, the lead's look). Account holds
+## Sign out and who is signed in; it gives way where the head has no room
+## for it beside Settings and Done (a 390 phone at 150%), and stays in
+## Help as before. Each is in its menu too, and the window's own rule for
+## a command shown or not (Shell._shown) holds here as there.
+func _head_more() -> void:
+	if _more == null or _more.handle == null or shell == null:
+		return
+	for what: String in ["settings", "account"]:
+		var command: Shell.Command = shell.command(what)
+		var shown: bool = command != null and not shell._shown([what]).is_empty()
+		var button: Button = _more.handle.get_node_or_null(NodePath("head_" + what)) as Button
+		if button == null:
+			if not shown:
+				continue
+			button = _more.head_button(what, func() -> void:
+				_more.close()
+				shell.run(what))
+			button.set_meta("gives_way", what == "account")
+		button.set_meta("wanted", shown)
+		# One that gives way is shown or not by the head's room (fit_head).
+		if not bool(button.get_meta("gives_way", false)) and button.visible != shown:
+			button.visible = shown
+		if shown:
+			# Its menu's words, without the "…" a menu row has, with Done's
+			# air round them: at 390 x 844 in German "Einstellungen" touched
+			# its button's edges.
+			button.text = String(tr(command.words)).trim_suffix("…").strip_edges()
+			button.accessibility_name = button.text
+			var font: Font = button.get_theme_font("font")
+			var wide: float = font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				button.get_theme_font_size("font_size")).x
+			button.custom_minimum_size.x = maxf(_more.done.custom_minimum_size.x, ceilf(wide + p(20)))
+	_more.fit_head()
 
 
 ## More's rows for a menu's items, [words, command] each, a submenu's under
@@ -1660,6 +1887,10 @@ func controls_by_name() -> Dictionary:
 		var key: String = "phone_sheet_" + sheet.title.to_lower().replace(" ", "_")
 		out[key] = sheet.handle
 		out[key + "_done"] = sheet.done
+		# More's Settings and Account beside Done (_head_more).
+		for extra: Node in sheet.handle.get_children():
+			if extra.has_meta("head") and (extra as Control).is_visible_in_tree():
+				out[key + "_" + str(extra.get_meta("head"))] = extra
 		out[key.replace("phone_sheet_", "phone_panel_")] = sheet
 		for row: Control in sheet.rows():
 			out["phone_row_" + str(row.get_meta("command", row.name))] = row
@@ -1720,12 +1951,34 @@ class RowPicture extends Control:
 		return Color(library.color(builder.held_color).shown, 1.0)
 
 	func _draw() -> void:
-		var middle := Vector2(size.x * 0.5, phone.p(4) + phone.p(12))
+		# Where its button draws a picture, and as big: the blank picture it
+		# holds the room with (PhoneShell._row_picture), inside the face's
+		# margins as the button aligns it: at the top over its word, at the
+		# left beside it, in the middle alone (PhoneShell._rail_dress).
+		# Drawn at a fixed place and size, the swatch stayed whole while the
+		# row's pictures were made smaller, and lay over the word "Colour"
+		# (the rail at 150%, livereds373).
+		var button: Button = get_parent() as Button
+		var high: float = phone.p(24)
+		var middle := Vector2(size.x * 0.5, phone.p(2) + high * 0.5)
+		if button != null and button.icon != null and kind != "assistant":
+			high = float(button.icon.get_height())
+			var face: StyleBox = button.get_theme_stylebox("normal")
+			var inside := Rect2(face.get_margin(SIDE_LEFT), face.get_margin(SIDE_TOP),
+				size.x - face.get_minimum_size().x, size.y - face.get_minimum_size().y)
+			middle = Vector2(inside.get_center().x, inside.position.y + high * 0.5)
+			if button.icon_alignment == HORIZONTAL_ALIGNMENT_LEFT:
+				middle.x = inside.position.x + float(button.icon.get_width()) * 0.5
+			if button.vertical_icon_alignment == VERTICAL_ALIGNMENT_CENTER:
+				middle.y = inside.get_center().y
+		var unit: float = high / 24.0
 		if kind == "colour":
 			var colour: Color = _colour()
 			_drawn = colour
-			draw_circle(middle, phone.p(11), Color(1, 1, 1, 0.85))
-			draw_circle(middle, phone.p(9.5), colour)
+			# As big as the row's pictures are drawn inside their 24 (the bin
+			# from 3 to 21, the bin's lid 4 to 20): a disc 19 across.
+			draw_circle(middle, 9.5 * unit, Color(1, 1, 1, 0.85))
+			draw_circle(middle, 8.0 * unit, colour)
 		elif kind == "assistant":
 			# The spark its rail has (SideDock), in the middle of the button.
 			var ink := Color(1, 1, 1, 0.9)
@@ -1740,7 +1993,7 @@ class RowPicture extends Control:
 					c + Vector2(-r, 0), c + Vector2(-w, -w)]), ink)
 		else:
 			for n: int in 3:
-				draw_circle(middle + Vector2(phone.p(7) * (n - 1), 0), phone.p(2.2),
+				draw_circle(middle + Vector2(7.0 * unit * (n - 1), 0), 2.2 * unit,
 					Color(1, 1, 1, 0.9))
 
 
@@ -1771,7 +2024,10 @@ class Sheet extends PanelContainer:
 		visible = false
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		var face := StyleBoxFlat.new()
-		face.bg_color = Color(0.12, 0.13, 0.155, 0.985)
+		# Opaque: raised over the keyboard on an SE, its head over the
+		# Simple chips, "Show the assistant" read through behind Done at
+		# 0.985 (devicewalk2). No sheet's body lets what is under it read.
+		face.bg_color = Color(0.12, 0.13, 0.155, 1.0)
 		face.border_color = Color(1, 1, 1, 0.12)
 		if edge == "foot":
 			face.border_width_top = 1
@@ -1842,10 +2098,89 @@ class Sheet extends PanelContainer:
 	func set_title(words: String) -> void:
 		title = words
 		_title.text = words
+		# Drawn or not by the new words (fit_head), not the last ones'.
+		fit_head()
+
+	## A button in the head before Done, dressed as Done is, named
+	## "head_" + [param what]: More's Settings and Account
+	## (PhoneShell._head_more).
+	func head_button(what: String, action: Callable) -> Button:
+		var button := Button.new()
+		button.name = "head_" + what
+		button.set_meta("head", what)
+		button.focus_mode = Control.FOCUS_NONE
+		button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		button.custom_minimum_size = Vector2(0, phone.p(Phone.TARGET))
+		button.add_theme_font_size_override("font_size", ceili(phone.p(16)))
+		button.pressed.connect(action)
+		handle.add_child(button)
+		handle.move_child(button, done.get_index())
+		# A sheet from the foot has its grip at the head's top middle, where
+		# only the title stood: with buttons across the middle (German's
+		# "Einstellungen" at 390), the grip lay on a button's edge. The
+		# head grows by the grip's room and its row sits under it.
+		if edge == "foot":
+			handle.custom_minimum_size.y = phone.p(Phone.TARGET + 4.0 + 6.0)
+			for child: Node in handle.get_children():
+				(child as Control).size_flags_vertical = Control.SIZE_SHRINK_END
+			_title.custom_minimum_size.y = phone.p(Phone.TARGET)
+		return button
+
+	## The head inside the sheet's width: a button that gives way
+	## ("gives_way") is put away while the head with it is wider than the
+	## sheet, the title cut first. A head wider than its sheet made the
+	## sheet as wide, its foot's edge off the screen.
+	func fit_head(across: float = -1.0) -> void:
+		if handle == null:
+			return
+		if across < 0.0:
+			across = float(get_meta(LaidOut.ACROSS, size.x))
+		var inside: float = across - get_theme_stylebox("panel").get_minimum_size().x
+		var gap: float = float(handle.get_theme_constant("separation"))
+		# Measured, not tried: a button shown and hidden again to see is a
+		# change of the head's least size, which places the sheet again,
+		# which tries again, a frame drawn every frame (IdleDraw).
+		var used: float = -gap
+		var giving: Array[Control] = []
+		for child: Node in handle.get_children():
+			var control: Control = child as Control
+			if control == null:
+				continue
+			if bool(child.get_meta("gives_way", false)):
+				if bool(child.get_meta("wanted", true)):
+					giving.append(control)
+				elif control.visible:
+					control.visible = false
+				continue
+			if control.visible:
+				used += control.get_combined_minimum_size().x + gap
+		for control: Control in giving:
+			var wants: float = control.get_combined_minimum_size().x + gap
+			var fits: bool = used + wants <= inside
+			if fits:
+				used += wants
+			if control.visible != fits:
+				control.visible = fits
+		# No word of the title cut: where not even its first word fits (with
+		# "…" after it when more follow), the title is not drawn; cut, it
+		# read "Meh" for German's More at 390 x 844 at 150% and "Mor" on a
+		# phone on its side. Its place and its words for a screen reader
+		# are kept, and the sheet was opened from its own lit button. A
+		# longer title still loses its last words to "…". Drawn or not
+		# changes no size. Measured in the words it draws (the Label keeps
+		# English and translates as it draws).
+		var font: Font = _title.get_theme_font("font")
+		var words: PackedStringArray = _title.atr(_title.text).strip_edges().split(" ", false)
+		var first: String = (words[0] if not words.is_empty() else "") + ("…" if words.size() > 1 else "")
+		var needs: float = font.get_string_size(first, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			_title.get_theme_font_size("font_size")).x
+		var room: float = inside - used + _title.get_combined_minimum_size().x
+		_title.self_modulate.a = 1.0 if needs <= room + 0.5 else 0.0
 
 	## What the head says, where that is not its name.
 	func set_shown_title(words: String) -> void:
 		_title.text = words
+		fit_head()
 
 	func is_open() -> bool:
 		return state != "closed"
@@ -1873,8 +2208,22 @@ class Sheet extends PanelContainer:
 		if give_back and back != null and not back.is_open():
 			back.open("side")
 
+	## The screen this sheet has: above the on-screen keyboard while the
+	## field typed in is in it. The keyboard was never asked for here, so on
+	## an iPhone SE the Parts sheet's search sat under it as it was typed in,
+	## and on every phone the parts it found did (devicewalk, 2026-12-01).
 	func _room() -> Vector2:
-		return get_viewport().get_visible_rect().size
+		var room: Vector2 = get_viewport().get_visible_rect().size
+		var under: float = _keyboard()
+		if under > 0.0:
+			room.y = maxf(room.y - under, room.y * 0.3)
+		return room
+
+	## The keyboard's height over this sheet, in the window's units: 0 while
+	## it is down or the field typed in is elsewhere.
+	func _keyboard() -> float:
+		var sizing := get_tree().get_first_node_in_group(TouchSizing.SELF) as TouchSizing
+		return sizing.keyboard_over(self) if sizing != null else 0.0
 
 	## Whether half the screen holds more than the sheet's head
 	## (PhoneShell.HALF_LEAST): not on a phone on its side.
@@ -1898,10 +2247,13 @@ class Sheet extends PanelContainer:
 		if state == "closed":
 			return
 		var room: Vector2 = _room()
+		# Typed in with the keyboard up: the whole room above the keyboard,
+		# its field at the top and what it finds under it, in sight.
+		var typed: bool = _keyboard() > 0.0
 		PhoneShell._pin(self, 0.0, 0.0, 0.0, 0.0, Rect2())
 		if state == "side":
 			var top: float = phone.p(PhoneShell.TOP)
-			var tall: float = room.y - top - phone.foot_height()
+			var tall: float = room.y - top - (0.0 if typed else phone.foot_height())
 			# A phone on its side: as wide as leaves the model its least
 			# beside it and the rail, and the rail kept clear on the right.
 			var rail: float = phone.rail_width()
@@ -1917,17 +2269,21 @@ class Sheet extends PanelContainer:
 			# parts bin's tiles and chips, read from the window, held it 452
 			# of a 768 tablet's width (greenreds2).
 			set_meta(LaidOut.ACROSS, across)
+			fit_head(across)
 			custom_minimum_size = Vector2(across, tall)
 			size = Vector2(get_combined_minimum_size().x, tall)
 			position = Vector2(0.0 if edge == "left" else room.x - rail - size.x, top)
 			return
 		var wide: float = minf(room.x, phone.p(560))
 		set_meta(LaidOut.ACROSS, wide)
+		fit_head(wide)
 		# Its foot on the screen's: taller than asked where what it holds
 		# needs more, up to the whole screen.
 		custom_minimum_size = Vector2(wide, 0.0)
 		var tall: float = clampf(maxf(_height, get_combined_minimum_size().y), 0.0,
 			_height_for("full"))
+		if typed:
+			tall = _height_for("full")
 		position = Vector2((room.x - wide) * 0.5, room.y - tall)
 		size = Vector2(wide, tall)
 		custom_minimum_size = Vector2(wide, tall)

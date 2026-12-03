@@ -62,6 +62,10 @@ const FONTS: Array[StringName] = [&"font_size", &"normal_font_size", &"bold_font
 ## Laid out wide, for a tablet (Phone.wide).
 var wide: bool = false
 
+## The on-screen keyboard came up, went or changed its height ([member
+## keyboard]): what holds the field typed in lays itself out above it again.
+signal keyboard_moved
+
 ## The on-screen keyboard's height, in points: 0 while it is down.
 var keyboard: float = 0.0
 
@@ -418,7 +422,7 @@ func _process(_delta: float) -> void:
 				_place(held)
 	# Asleep with nothing waiting for a finger and no field typed in (Wake):
 	# a touch, a focus and the page's resize as the keyboard comes wake it.
-	if _after_lift.is_empty() and keyboard == 0.0 and (not OS.has_feature("web") or typing() == null):
+	if _after_lift.is_empty() and keyboard == 0.0 and (not OS.has_feature("web") or typed_field() == null):
 		Wake.rest(self)
 	if not OS.has_feature("web") or Time.get_ticks_msec() < _look_at:
 		return
@@ -426,12 +430,48 @@ func _process(_delta: float) -> void:
 	# Only while a field is being typed in: the keyboard is down otherwise,
 	# whatever the visual viewport is doing (a pinch zooms it too).
 	var now: float = 0.0
-	if typing() != null:
+	if typed_field() != null:
 		var told: Variant = JavaScriptBridge.eval("window.brickworksKeyboardNow || 0", true)
 		now = float(told) if told != null else 0.0
 	if absf(now - keyboard) >= 1.0:
-		keyboard = now
-		_place_all()
+		keyboard_is(now)
+
+
+## The keyboard [param points] tall now (0: down): the dialog typed in placed
+## above it, and the sheets told (keyboard_moved).
+func keyboard_is(points: float) -> void:
+	keyboard = points
+	_place_all()
+	keyboard_moved.emit()
+
+
+## The field being typed in anywhere in the layout for a finger: in an open
+## dialog ([method typing]), else the one the window's focus is on, in a
+## sheet, a panel or the bar. A field in the Parts sheet or the assistant's
+## box was never asked for: the keyboard was read only for a dialog's, and
+## on an iPhone SE the parts search sat under it as it was typed in
+## (devicewalk, 2026-12-01).
+func typed_field() -> Control:
+	var field: Control = typing()
+	if field != null:
+		return field
+	var focus: Control = get_viewport().gui_get_focus_owner()
+	if focus != null and (focus is LineEdit or focus is TextEdit) and focus.is_visible_in_tree():
+		return focus
+	return null
+
+
+## The keyboard's height over [param holder], in the window's units, while
+## the field being typed in is inside it; 0 while the keyboard is down or
+## the field is elsewhere. What lays itself out round the keyboard (a phone's
+## sheet, PhoneShell.Sheet) asks this as it is placed.
+func keyboard_over(holder: Node) -> float:
+	if keyboard <= 0.0 or holder == null:
+		return 0.0
+	var field: Control = typed_field()
+	if field == null or not holder.is_ancestor_of(field):
+		return 0.0
+	return keyboard * Phone.per_point(get_viewport())
 
 
 ## The field being typed in, in an open dialog, if there is one.

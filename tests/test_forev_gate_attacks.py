@@ -136,7 +136,7 @@ def test_f1_a_suite_cut_mid_run_is_never_shipped_past_on_its_judged_failures():
 def _probe_yard(tmp: Path, out_txt: str = "") -> tuple[Path, dict]:
     r = tmp / "repo"
     r.mkdir()
-    _copy(r, "tools/probe.sh", "tools/release/queue_wrap.sh")
+    _copy(r, "tools/probe.sh", "tools/probe_watch.py", "tools/release/queue_wrap.sh")
     _write(r, "tools/fresh_import.sh", "#!/bin/bash\nexit 0\n", 0o755)
     _write(r, "tools/suite/headless.txt", "" if out_txt else "thing\n")
     _write(r, "tools/suite/windowed.txt", "")

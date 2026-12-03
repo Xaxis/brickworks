@@ -126,7 +126,12 @@ numbers or pictures, no verdict by design) is not asked for one; a check
 `tools/suite/out.txt` keeps out of the suite (money, the relay's keys) is
 asked like any other. It says `NEVER RAN` with exit 2 when heavy or gpu gave
 it no slot, names a timeout or a signal, exits 3 when the probe skipped
-itself, and 1 when two scripts are one class_name. The merge and release
+itself, and 1 when two scripts are one class_name. Every run is watched,
+inside heavy, by `tools/probe_watch.py`: a script error followed by 120 s of
+quiet (a coroutine's error ends its function, not Godot) is ended and failed
+at exit 1, and a run silent for an hour NEVER RAN to its end, exit 124, each
+said once as the watchdog's (`PROBE_GRACE`, `PROBE_SILENCE` in seconds; its
+proof: `tests/test_probe_watch.py`). The merge and release
 gates read these the same way, and a browser check's battery line that
 exited 0 having said nothing (`said=0`) has not passed (failopen, forev,
 2026-11-30; forev2, failopen3, 12-01: tools/release/README.md).

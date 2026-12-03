@@ -86,6 +86,7 @@ import {
   ASK_EVERY_S, LIBRARY, NOT_YET as ASKS_NOT_YET, SET, SET_NOT_YET, askHtml, askOf, askPicture, askRefused, asksOn, asksReady,
   pinLineHtml, placesAsked, placesOnAsk, setAsksReady, setDrawing, withAsks,
 } from "./_asks.js";
+import { byTime } from "./_time_order.js";
 
 export const BOARDS = ["show", "help", "ideas", "challenges", "news"];
 export const MOST_CHARACTERS = 4000;
@@ -546,9 +547,9 @@ const folds = (thread, now) => thread?.board === "challenges" && !thread.pinned 
 export function foldRowHtml(threads, { now = Date.now(), tests = false } = {}) {
   const at = langAt();
   const href = `${at}/talk/b/challenges${tests ? "?tests=1" : ""}`;
-  const by = (one) => String(one.challenge?.starts_on || "");
-  const soon = threads.filter((one) => challengeState(one.challenge, now) === "soon").sort((a, b) => by(a).localeCompare(by(b)));
-  const ran = threads.filter((one) => challengeState(one.challenge, now) === "ran").sort((a, b) => by(b).localeCompare(by(a)));
+  const by = (one) => one.challenge?.starts_on;
+  const soon = threads.filter((one) => challengeState(one.challenge, now) === "soon").sort(byTime(by));
+  const ran = threads.filter((one) => challengeState(one.challenge, now) === "ran").sort(byTime(by, { newest: true }));
   const n = threads.length;
   const title = !ran.length ? say("{n} challenges to come", { n: number(n) })
     : !soon.length ? say("{n} earlier challenges", { n: number(n) }) : say("{n} more challenges", { n: number(n) });

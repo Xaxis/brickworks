@@ -5800,6 +5800,338 @@ whose w1 pictures are round 57's bytes; `judge59_g1.txt`, `judge59_g1pb.txt`):
 "blotchy, smeared" shading on its yellow faces, a denoiser's mottle, not dirt. Wood's tell is
 the broad unevenness a photograph's white has (yellowing, smudges), not points.
 
+## 5bi. Spread samples: the sand on a shaded face (photoreal60)
+
+Results, scripts, sheets and pools are in `bench/results/photoreal60-2026-12-03/` (`FINDINGS.txt`
+first).
+
+**The tell.** Over round 59's 672 verdicts a side (51 answered render, 43 of them on leather
+6532), clean plastic decides most (48) but is said of the photographs too (half their verdicts).
+The tracer's own noise is said of no photograph: speckle or grain decides 30, a denoiser's blotch
+28, noise on the yellow faces 22 and on the ground 20 ("The yellow surfaces have a blotchy grain
+that looks like leftover path-tracing noise rather than sensor noise", d43). On leather 6532 a
+verdict naming it answers render 0.68-0.70 of the time, one not naming it 0.27. Drawn again at
+1024 and 4096 samples, the sand and blotches on the dump bed's shaded faces fade: it is sampling
+noise, not a surface.
+
+**More samples is not the lever.** Round 59's own snapshot at 1024 samples (the proxy, 8 draws)
+was judged worse on leather 6532 (−0.278, under round 59 at 7 of 8 draws; a render 87 of 96). The
+clean's tolerance is `denoise / sqrt(samples)`, so four times the samples halves its width: the
+leather and the ground come through crisp, "procedural texture" on the ground is named 66 times
+(9) and the depth of field, which the judge reads as a photograph's, 8 times (51). Round 54 found
+the same from the other side. The lever has to lower the noise at the same count.
+
+**s1: spread samples** (`path_tracer.glsl`, the product look only). Each pixel's samples are an
+Owen-scrambled Sobol (0,2)-sequence (Burley 2020's hash scramble, `spread2()`), every choice of a
+path in a fixed slot of 24 (`spread_skip`), the even and odd samples separate replicates, past 24
+slots the old random stream. Pixel place, lens, the lights' and sky's picks and the bounce's lobe
+and way are spread; a binary choice and its pick share one point, its x spread again over the
+part taken. Roulette and the table's gloss are not spread. The window look draws as before (its
+pictures are round 59's to the byte). At 256 points against random the RMS error falls 25x on a
+smooth light, 5.4x on a step, 2.2x on a small light. The browser's tracer is ported from this
+shader.
+
+The look (`sheets/shade_6532_s1_d43.png`, `shade_6660_s1_d43.png`): the shaded bed and side on
+leather 6532 lose most of their sand, the larger blotches stay, fainter; the 6660 cab's white
+door and glass are smoother. Fine grain on the shaded yellow falls 40% (0.0088 → 0.0053 of its
+level), the blotch band 6%. The judge (seeds 6003/6004): leather 6532 −0.111 (±0.344), paper
++0.129 (every draw 0.85-0.88 where round 59's ran 0.40-0.87), the 6660 tables held, the bench
+**below** (6532 −0.006 against ±0.004, 6660 pool 1 −0.018 against ±0.016). And the judge named
+something new on leather 6532: "isolated, perfectly square black pixels ... like render NaN".
+
+**The squares were s1's bug.** Black 9 x 9 squares, 41 on paper's 8 pictures, 6-10 on each other
+table's, none in round 59's or the proxy's. A bounce that takes the coat spreads its x as
+`(u - diffuse) - base`; for the first `u` at or over `fl(diffuse + base)` that rounds below 0 for a
+quarter of shares, its square root in `ggx_normal` is NaN, and the clean spreads the one pixel
+over its window. s2 (`37c1652ec`) holds the x in [0, 1), as `rand()`'s always was.
+
+**s2: NO-GO.** Squares 0 on every table, the card 1.055x, the browser 0.989x, the window look the
+same to the byte. The judge (seeds 6005/6006): leather 6660 +0.024 and terrazzo +0.038 above
+round 59's split A/A, wood, paper and bench 6660 held, bench 6532 **below** (−0.007 against
+±0.003), leather 6532 −0.213 (inside ±0.332, but under round 59 at 6 of 8 draws). On leather 6532
+it called s2 a render 80 of 96 (round 59 44), naming speckle more (66 to 42), not less: "bright
+white specks on the dark parts that look like path-tracing fireflies". Those specks are not the
+sampler's. They sit at the same pixels in round 59's picture and s2's (27 of 32 within a pixel),
+and at another draw's seed: the shelf dust's pale fluff on black, single sharp points that stand
+alone once the sand round them is gone.
+
+**Next.** Taking noise out, by the sampler or by the count, was judged worse on leather 6532 both
+times: the photograph's lit yellow varies more at the blotch scale (0.0199 of its level) than
+round 59's (0.0060), and what a smoother picture leaves bare reads as a renderer's. Measure the
+photographs' dust on black parts (size, contrast, softness) against the fluff and make it read as
+dust, not a lone bright point (a draw with the dust off first settles whether the specks are all
+the fluff); then try s2 again over it. The clean's tolerance from each pixel's measured noise
+(its even and odd halves, as the browser's `page_denoise` does) is the lever after that.
+s2 stays on this branch, unmerged.
+
+## 5bj. Shelf dust on black: one fleck, three faces (photoreal61)
+
+Results, scripts, sheets and pools are in `bench/results/photoreal61-2026-12-03/` (`FINDINGS.txt`
+first). Round 59 (photoreal59's g1 draws, which pre261 `7c70a885d` draws to the byte) is the
+base; every arm was drawn at the same 8 draws, 41-48, at all five places.
+
+**The cause.** Draw 42 again with the dust off (`--without=dust`): pale specks on black a
+10,000 dark pixels fall on leather 6532 from 1.58 to 1.06, paper 6532 4.60 to 1.52, the bench's
+6532 5.00 to 1.25 and its 6660 5.24 to 1.51 (`cause61.txt`). The fluff makes two thirds to three
+quarters of them; the rest are the scene's own glints, at the same pixels either way.
+
+**The photographs' dust on black** (`fluff61_d42.txt`, at the judge's pixels; a speck is a peak
+12 levels or more over its face): 6532's 28.7 a 10,000 dark pixels, its rise over the face 19.6
+levels at the median and 55 at the 90th, 11 px at half its rise (a disc 3.7 px across), its 8
+neighbours 0.47 of the peak, 0.29 lone points (neighbours under 0.35); 6660's 57.6, 19.0 / 49.9
+levels, 8 px (3.2), 0.41, 0.42 lone. Round 59's fluff alone: 1.3-7.2 a 10,000, 23-28.5 / 54-74
+levels, 4-5.5 px (2.3-2.6), 0.35-0.42, 0.42-0.47 lone. A little brighter at the median, brighter
+at the top, half the size, sharper, and a tenth as many.
+
+**Four fleck arms** (`path_tracer.glsl` `mote_at`; the grit and every other face as round 59):
+
+| arm | the fluff | on black (d42: rise p50 / p90, px, lone) |
+| --- | --- | --- |
+| r59 | 0.52 covering 0.9, a disc 0.15-0.7 LDU (size cubed), sharp from 0.55 of it | 23-28.5 / 54-74, 4-5.5, 0.42-0.47 |
+| c1 `6fd2f7bee` | 0.52 at 0.25, a bell squared 0.75-1 LDU | 16-27 / 23-53, 6-10, 0.06-0.20 |
+| c2 `75ec30abc` | 0.52 at 0.9, a bell 0.35-0.8 LDU | 26-37 / 49-109, 5-7, 0.22-0.37 |
+| c3 `83337f7d2` | grey 0.3 at 0.45, a bell squared 0.75-1 LDU | 16-27 / 23-53, 6.5-9.5, 0.06-0.21 |
+| c4 `06c4db2c3` | grey 0.3 at 0.5, round 59's discs and sizes | 16-21 / 24-55, 4-6, 0.30-0.38 (0.4-3.9 a 10,000) |
+
+The look: `sheets/dust_6532_ARM_d42.png` and `dust_6660_ARM_d42.png` for c1, c3 and c4, `_d41`
+for c2 (photograph | r59 | the arm, whole and x3 on the black parts). On the bench's 6660 tyre the
+photograph shows dozens of fine pale flecks and scuffs, round 59 a few pale points, c4 almost
+none.
+
+What a fleck adds over black is its colour times its covering; what it takes from white is the
+white less its colour, times the same. So a thinner pale fleck (c1) is dimmer on black and
+fainter on white alike; grey lint (c3, c4) is dim on black and still marks white. How far each
+moves a face, wood 6660 at d41, pixels a 10,000 moved by 8 levels or more (`faces61.txt`, the
+same draw with the dust off as the base): on dark faces lighter r59 15.1, c1 20.1, c2 32.6, c3
+20.2, c4 4.2 (by 22.1, 15.7, 22.0, 15.7, 15.6 levels); on mid faces darker 4.9, 2.9, 8.1, 9.3,
+3.6; on light faces darker 1.7, 1.1, 2.0, 2.6, 1.3.
+
+**The judge** (photoreal16's solo judge from the pinned tree `judgetree-9330067aa`, two pools an
+arm, 3 trials and 4 rounds; round 59's split A/A over its own 8 draws; `judge61_c*.txt`):
+
+| shot | c1 | c2 | c3 | c4 | r59's split A/A |
+| --- | --- | --- | --- | --- | --- |
+| leather 6532 | +0.210 held (1 of 8 under) | +0.062 held | +0.184 held (1 of 8) | +0.143 held (2 of 8) | ±0.28-0.35 |
+| leather 6660 | −0.029 **below** | −0.012 held | −0.164 **below** | −0.058 **below** | ±0.018-0.023 |
+| wood 6660 | −0.228 **below** | −0.150 **below** | −0.316 **below** | −0.251 **below** | ±0.015-0.045 |
+| paper 6532 | +0.070 held | −0.202 **below** | +0.079 held | +0.073 held | ±0.14-0.18 |
+| terrazzo 6660 | −0.151 **below** | −0.101 **below** | −0.162 **below** | −0.332 **below** | ±0.03-0.04 |
+| bench 6532 | −0.001 held | +0.004 held | −0.002 **below** (pool 1) | −0.002 **below** (pool 1) | ±0.004-0.005 |
+| bench 6660 | −0.015 **below** | −0.006 held | −0.006 held | −0.018 **below** | ±0.011-0.018 |
+| called a render, of 672 (r59 in the same pools) | 53 (51) | 101 (50) | 89 (60) | 84 (40) | |
+| sampler speckle decides (r59) | 7 (34) | 82 (30) | 63 (31) | 9 (23) | |
+| tyre sparkle decides (r59) | 0 (9) | 67 (9) | 0 (8) | 0 (1) | |
+
+- **c1** took the firefly tell away (tyre sparkle 0, speckle 7) and lifted leather 6532 at 7 of 8
+  draws, but every 6660 table fell, called spotless, with "no dust, scratches or mould marks".
+  Its marks on wood's mid and light faces fell by a third, and
+  the windscreen's dark specks (the fluff seen against the bright room through the glass, where
+  it hides what is behind it), which the judge counts for a photograph ("dust specks and
+  scratches on the transparent windscreen"), faded.
+- **c2** kept the strength in a soft bell: on black it was brighter than round 59 (the 90th
+  percentile 72-95 levels over the 8 draws) and the judge named fireflies more, not less: paper
+  6532 under round 59 at 8 of 8 draws, 47 of 96 a render, "white specks on the tyres look like
+  path-tracing fireflies".
+- **c3** was as dim as c1 on black and marked 6660's white and mid faces more than round 59 did;
+  the judge read those marks as the sampler's: "the white plastic has fine speckled noise like a
+  path-tracing sampler leaves" (speckle decides 37 of wood's 43 render answers).
+- **c4** changed only the fluff's colour and covering: round 59's flecks, where they were, as
+  large, grey. On black it lifted a quarter of the pixels round 59 did, and dimmer; on white it
+  marked about as much (1.3 against 1.7). Leather 6532 and paper rose again, the firefly and
+  speckle tells went (0 and 9), and the 6660 tables fell furthest, terrazzo −0.332: "the vintage
+  truck has no dust, scratches or mould marks", "noise-free tires" (clean plastic decides 44 of
+  terrazzo's 45 render answers).
+
+**Bars: NO-GO.** No arm keeps every shot at round 59's A/A. The 6660 tables, which call round 59
+a render 0 to 1 times in 96 on wood, leather and terrazzo, fall with every change to the fluff:
+fainter, brighter, larger or greyer. What the judge calls fireflies on 6532's black is the dust
+it counts for a photograph on 6660's: its black tyres, its windscreen and its white. Squares 0
+in every arm's 56 pictures, as round 59's (`squares61.txt`). Time within noise: the card
+1.007x, 1.003x, 0.991x, 0.988x over 8 same-moment pairs (same-moment A/A 1.002x, 0.997x, 1.013x,
+1.004x), the browser's pass 1.017x, 1.006x, 1.010x, 0.995x over 3 pairs (A/A 0.996x-1.003x). New
+plastic, window look and desk: 8 of 8 the same to the byte as round 59 for every arm
+(`bytes_c*.txt`). s2 was not drawn: the brief runs it only over a fleck that passes.
+
+**Next.** Keep round 59's fluff: on 6660 it is the dust. Two levers remain. The photographs' own
+count: 28.7-57.6 specks a 10,000 dark pixels, each about 19 levels over black, against round
+59's 1.3-7.2 at 23-28. Many more flecks, each dimmer, with as much light over black in all as
+round 59's, mark every face more often and no one fleck as a point. Or leave the dust and take
+the blotch out of leather 6532's yellow, where "fireflies" is said (32 to 51 of round 59's 40
+to 60 render answers in an arm's pools are on leather 6532): the clean's tolerance from each
+pixel's measured noise (5bi), then s2 over it. The four arms stay on branch `photoreal61`,
+unmerged.
+
+## 5bk. Fine dust: the photographs' many dim flecks beside round 59's few (photoreal62)
+
+Results, scripts, sheets and pools are in `bench/results/photoreal62-2026-12-03/` (`FINDINGS.txt`
+first). Round 59 (photoreal59's g1 draws; pre261 `faaf5ef92` draws the bench's d42 to the byte) is
+the base; every arm drawn at the same 8 draws, 41-48, at all five places.
+
+**The photographs' dust by tone and place** (`step1_faces62.txt`, `meas62.py`, at the judge's
+pixels: a fleck is a peak 8 levels or more over its face's 9 px median; a 10,000 face pixels; the
+bench is the clean comparison, a table's dark ground falls into black). On 6660's black tyres the
+photograph holds 58 flecks a 10,000 on the tread and 63 on the flank, 14-17 levels over the face
+at the median, 5-7 px; round 59 holds 13-14 at 18-19 levels, its 90th percentile 48-68 against the
+photograph's 28-34. Its other black 89 against 18, red 42 against 11, dark grey 92 against 20, each
+dimmer at the median (16-22 levels against 26-34). 6532's photograph is cleaner: tread 26.5, flank
+14 (round 59 16 and 16), but its flecks are larger (10-12 px). White: the photographs' grain is
+2-10x ours with no more flecks: the camera's noise, a different lever. The photographs' count,
+rise and size together put 2-4x round 59's fleck light on black; the brief's "as much light as
+round 59's" and "the photographs' count" cannot both hold, and the arms follow the count.
+
+**The 6660 hub is cream; the photograph's is white** (`hub62.txt`). The file's colour is 15,
+f4f4f4. The photograph's hub is sRGB (250, 244, 233), Oklab b +0.016, the same warmth as its cab.
+Round 59's on the bench is (215, 208, 174), b +0.047 against its cab's +0.011; the same draw with
+Played with's age off gives (213, 214, 213), b +0.001. So the cream is Played with's yellowing,
+each part its own age and the hubs drawing a high one, and the hub's lower lightness (L 0.86
+against 0.97) is the light: it sits in its tyre's shade. The judge names it the other way: over
+rounds 59 and 61's 5,760 render verdicts on 6660, yellowed or cream white is a photograph's tell
+5,655 times and a render's 49, hub and yellow in one render tell never. Not a lever; left as is.
+
+**Fine dust** (`path_tracer.glsl` `fine_dust_at`; round 59's specks are `speck_at`, unchanged): a
+second population in its own 1.5 LDU grid and numbers, a fleck in a cell with chance `FINE_SHARE`
+x the plastic's dust amount, 0.8 of that on a side (`FINE_SIDES`; a speck keeps 0.12 there: the
+photograph's tyres wear dust over the whole flank), 0.3-0.6 LDU across, a thin film of the fluff's
+pale colour at `FINE_COVER` 0.12 at its middle fading to its rim. It draws only where no speck
+does, so round 59's specks keep their bytes; New plastic and windows return before any dust.
+Three strengths at d42 (`look62_d42.txt`): v1 `FINE_SHARE` 0.5, v2 0.5 at cover 0.2, v3 1.0. v2's
+flecks rose 20-26 levels (round 61's bright flecks again), so it was dropped. Over the 8 draws
+(`faces62_f3.txt`), f3 = v3 on the bench's 6660 tyres: tread 53 and flank 62 a 10,000 at 17-19
+levels (p90 25-31), the photograph's count and rise; 3-4 px, smaller than the photograph's 5-7.
+6532's flank 32-44 against its photograph's 14. Red, yellow and white within noise of round 59.
+Round 59's own count (`speck59.py`, pale points 22 levels or more over black, `specks62_f3.txt`)
+doubles on paper 6532 (4.9 to 9.1 a 10,000 dark pixels) and the bench (5.2 to 10.6-10.8), and
+holds on the other four: the fine dust's brightest tenth crosses that line.
+
+The look (`sheets/dust_6660_f3_d42.png`, `dust_6532_f3_d42.png`: photograph | r59 | f3, whole
+and x3 on a black tyre and a dark top): on the 6660 tyre round 59 is a deep even black with three
+or four lone points; f3 wears a fine dim pepper over the whole flank and the lugs, the nearest yet
+to the photograph's grain (which reads more as a mottle with scuffs). The red hood is unchanged;
+on wood the tyre is so dark (level 13-15 against the photograph's 36-42) that the dust hardly
+shows: there the tone is the light's.
+
+**The judge** (photoreal16's solo judge from `judgetree-9330067aa`, two pools an arm, 3 trials and
+4 rounds, new seeds; round 59's split A/A; `judge62_f*.txt`, `words62_f*.txt`):
+
+| shot | f1 `c5f7897c4` (half the count) | f3 `77afb9c11` (the count) | r59's split A/A (f1 / f3 pools) |
+| --- | --- | --- | --- |
+| leather 6532 | +0.068 held (under r59 at 3 of 8 draws) | +0.088 held (2 of 8) | ±0.239 / ±0.220 |
+| leather 6660 | +0.004 held (4 of 8) | +0.016 held (0 of 8) | ±0.022 / ±0.018 |
+| wood 6660 | −0.001 held (4 of 8) | +0.000 held (3 of 8) | ±0.018 / ±0.017 |
+| paper 6532 | +0.063 held (0 of 8) | +0.078 held (0 of 8) | ±0.096 / ±0.112 |
+| terrazzo 6660 | +0.014 held (2 of 8) | +0.009 held (1 of 8) | ±0.024 / ±0.024 |
+| bench 6532 | +0.013 **above** (1 of 8) | +0.016 **above** (0 of 8) | ±0.008 / ±0.005 |
+| bench 6660 | +0.007 held (1 of 8) | +0.009 held (1 of 8) | ±0.015 / ±0.013 |
+| called a render, of 672 (r59 in the same pools) | 15 (31) | 16 (35) | |
+
+Every shot's mean is at or over round 59's in f3, and over f1's on six of seven: the count is
+the lever. In f3's pools the speck tell (fireflies, sparkles, specks, glitter) is named 231 times
+against round 59's 272, a render tell 16 times against 22, and in a render answer's reason 8
+times against 19. "Spotless" and "too clean" together are named 6 times against 12, all on
+leather 6532 (in render answers' reasons 4 against 5; "too clean" alone 5 against 3, two of
+them in photograph answers). Clean plastic decides 14 renders against round 59's 34, the
+sampler's speckle 11 against 25, noise on yellow 10 against 25.
+
+**Bars: GO for f3.** No shot below round 59's A/A, bench 6532 above in both pools. Squares 0 in
+all 56 pictures (`squares62.txt`). The card 1.042x over 8 same-moment pairs (1.016-1.087; A/A
+1.028x), the browser's pass 0.996x over 3 pairs (A/A 1.015x). New plastic, window look and desk:
+8 of 8 the same to the byte as round 59 (`bytes_f3.txt`).
+
+**s2 over f3** (`5660a4ef8` on branch `photoreal62s2`: round 60's spread sampler, `c87a4539d`
+and its fix `37c1652ec`, cherry-picked over f3; `judge62_s2.txt`, `words62_s2.txt`). It passes
+the bar too: above on leather 6660 (+0.032) and the bench's 6532 (+0.017), and wood +0.016,
+terrazzo +0.018, paper +0.078, the bench's 6660 +0.006. But leather 6532 falls in both pools
+(−0.067 and −0.069, under round 59 at 5 of 8 draws), and it is called a render 39 times in 672
+against round 59's 29 in the same pools, the denoiser's blotch deciding 34 of them. "Spotless"
+and "too clean" are named 20 times against 20; 19 of its render answers on leather 6532 name them
+against round 59's 16. The card 1.095x over 8 pairs (A/A 1.013x), the browser's pass 0.984x;
+squares 0; New plastic, window and desk 4 of 8 the same (the sampler draws every picture anew).
+f3 is the better arm: s2 lifts the 6660 tables a little more but loses leather 6532.
+
+**Next.** The fleck's size: f3's are 3-4 px where the photograph's are 5-12, so the count matches
+with smaller, lone grains. And the tone of a black tyre on the tables (13-15 levels on wood against
+the photograph's 36-42) is the light's, the "shade grey and matte" the photograph's tyre reads as.
+
+## 5bl. Black on the tables: the room behind the photographer (photoreal63)
+
+Results, scripts, sheets and pools are in `bench/results/photoreal63-2026-12-03/` (`FINDINGS.txt`
+first). Round 62 (photoreal62's f3, `4f35dd6a7`) is the base; the arm drawn at the same 8 draws,
+41-48, at all five places. The arm is `8a5e5f015` on branch `photoreal63`; this record holds
+nothing of it.
+
+**Black's tone and whose it is** (`step1_tone63.txt`, `meas63.py`, at the judge's pixels; a level
+is the 9 px median's median in sRGB levels). 6660's photograph has its tyre's tread at 42.6 (2.47%
+of a lit white face's light), its flank 36.5, its other black 24.2. Round 62 on wood and terrazzo
+has the tread at 15-16 (0.56-0.62%), the flank 13-14 and the other black 23-25; under the bench's
+tent the same tread is 33 (1.59%). So the plates and chassis are the photograph's already, and the
+tyre on the keyed tables is 4.4x short in light. Of that, the camera's S (`camera_tone`,
+`PRODUCT_TONE` 0.5) takes 2.0x (the tread is 1.13% before it), but it takes the same from the
+plates, and 6532's photograph has its tyres deep (15-19 against round 62's 35-54), so a toe would
+lift what is right. The bench and the table share the rubber and the camera; what parts them is
+light, 2.8x of the 4.4x. With one light out at a time (`shares63.py`, `--raw` draws at d42), the
+wood tread's light is 86% the room's, 63% by way of the table's bounce, 55% the rubber's own
+sheen (terrazzo 94/42/46): the camera's side of the room is dark. Light grey's warmth (Oklab b,
+lit half): the photographs +0.033/+0.037, round 62 on wood +0.027, on leather −0.006/−0.022 and on
+terrazzo −0.020, already cool in the light before the S: the light's too.
+
+**The photographs disagree with each other.** In like light, a product shot on white, 6660's tread
+is 2.47% of its lit white and 6532's 0.54%: 4.6x. It is not a veil of lens glare: 6660's deepest
+tenth of black is 8.8 levels, 0.27% of white, so a glare even over the frame is under a ninth of
+its tread. One rubber cannot match both; on the bench round 62's 6660 tread is 1.5x short of its
+photograph and its 6532 tread 4.9x over. And the judge never names round 62's black too dark: 0
+times in 2,016 verdicts.
+
+**The room behind the photographer** (`path_tracer.glsl` `room_behind`, `StudioRender`
+`KEYED_TABLE_ROOM_BEHIND` 2, the source rows' z; only on a table keyed from behind, drawn as a
+camera draws): a table photographed in a room has the room's walls and the photographer behind
+the camera, lit by its windows. Added to the place's light in the sky's units (the place's mean is
+1), falling off as the cosine from the camera's way, dark at its middle as the tent's port. The
+key, the place and the exposure's metering are as they were. Its look before any code, the large
+source turned behind the camera (`filllook63.sh`, d42): wood's tread 15.6 to 25.6 at 2, 34.4 at 8,
+where the key's modelling went flat. Over the 8 draws (`tone63_g1.txt`) the tread is 26.2 on wood
+and 26.1 on terrazzo, the flank 25-26, the other black 26-28 (the photograph's 24); leather 6532's
+grey warms from −0.006 to +0.031 (the photograph's +0.033). Bench and paper are untouched.
+
+The look (`sheets/black_tables_g1_d42.png`, `sheets/black_6532_g1_d42.png`: photograph | r62 |
+g1, whole and close): on wood and terrazzo the tyre is a dark charcoal with its lugs parted, as
+the photograph's, where round 62's was one black mass. But it wears a pepper of pale points over
+its whole face: round 62's fine dust, too dark to see on a table under a grazing key, is lit from
+the front, where the rubber's own light is low and a pale fleck's high. The truck's faces toward
+the camera are lit evenly; on leather 6532 the ground turns from blue-grey to warm grey-brown and
+the cast shadow nearly goes.
+
+**The judge** (photoreal16's solo judge from `judgetree-9330067aa`, two pools, new seeds 6331 and
+6332, 3 trials and 4 rounds; `judge63_g1.txt`, `words63_g1.txt`, `tells63_g1_*.txt`):
+
+| shot | g1 − r62 (pool 1 / pool 2) | r62's split A/A | called a photograph, g1 / r62 of 96 |
+| --- | --- | --- | --- |
+| leather 6532 | −0.350 / −0.348 **below** | ±0.129 | 25 / 85 |
+| leather 6660 | −0.292 / −0.347 **below** | ±0.018 | 52 / 96 |
+| wood 6660 | −0.098 / −0.545 **below** | ±0.017 | 52 / 96 |
+| terrazzo 6660 | −0.668 / −0.580 **below** | ±0.024 | 7 / 96 |
+| paper 6532 | −0.000 / −0.004 held | ±0.013 | 96 / 96 |
+| bench 6532 | −0.002 / −0.004 held | ±0.011 | 96 / 96 |
+| bench 6660 | +0.000 / +0.001 held | ±0.005 | 96 / 96 |
+
+g1 is under round 62 at 31 of the 32 table draws. Speckle and fireflies near black are named 531
+times against round 62's 206 (its A/A 211), as a render tell 246 times against 7; the tyre's
+sparkle and the sampler's speckle decide 220 and 224 of g1's 248 render answers (round 62's 0 and
+6 of 11). Even light is a render tell 53 times against 5. Grey near black is named 99 times against
+59 (A/A 55), as a render tell 49 against 1; "too dark" 0 against 0; washed out or flat 4 against 3.
+The card 1.112x round 62 over 8 same-moment pairs (1.104-1.149; A/A 1.005x), the browser's pass
+0.999x over 3 (A/A 0.984x).
+
+**Bars: NO-GO.** Four of seven shots below round 62's A/A, none above; grey named more; the card
+over 1.10x. Squares, bytes, probes and the suite were not run.
+
+**Next.** Not the tyre's tone: the judge does not ask for it on the tables, the two photographs
+disagree 4.6x on it, and light that lifts it lifts the fine dust into the sampler's speckle (fleck
+size was gated on this step and not reached; when it is, round 62's sides overshoot 6532's tyre,
+32-44 flecks a 10,000 against its photograph's 14, so the same general property should bring a
+side's count down by the face's slope, never by a set's name). The weakest shot is still leather 6532 (round 62
+0.69-0.78 against its photograph's 0.90): its render answers name clean plastic (9 of 11) and the
+denoiser's blotch on the leather (answered render 0.28 when named, 0.04 when not).
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**

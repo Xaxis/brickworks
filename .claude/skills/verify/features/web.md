@@ -5175,7 +5175,13 @@ plan with Claude as the client.
   kind from `virtual_keyboard_type`), typing comes back through
   `brickworksKeysHeard("text", value, from, to)` as `_set_text(…, true)`
   (text_changed once, max_length kept), Enter, Escape, Tab, Up and Down and
-  any key with Control or Command go to the canvas as keys, and the keyboard
+  the other keys with Control or Command go to the canvas as keys, while
+  Control or Command with A, C, X, V, Backspace, Delete, Left, Right, Home or
+  End, and a phone's Select All, stay in the element and are told to the
+  field (input, select, keyup; a select all before `show()` selects all of
+  the field's words when it is shown: livereds373, where Ctrl+A handed to
+  the canvas left Save as and Rename "CarTouch…", seen by `dialogs_flow.mjs`
+  `--only=save_as,saved` at 390, 430, 768 and 1024), and the keyboard
   put away ends the field's editing (`unedit()`). Only the field being
   edited has its words in the page: the element is blanked on its blur (the
   keyboard's Done, a tap outside), in `hide()` (the field stops editing in
