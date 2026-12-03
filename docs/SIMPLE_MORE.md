@@ -177,8 +177,12 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
   foot (a tablet's or a computer's, Undo and Redo up the side), else in a column, over the Undo row
   where even one does not fit beside it (German at 150%). The line rises over them where they meet.
   No dialog, no menu, nothing pressed on the person: they show only while the hand is empty (no
-  part chosen in the tray, none carried or held, no sheet of more open), and go the moment a part
-  goes down. They come back whenever the plate is empty again, quietly, never said or flashed.
+  part in hand however it was chosen, the tray, kept from Full or picked by a key; none carried or
+  held; no sheet of more open), and go the moment a part goes down, and the moment a run begins
+  (`SimpleLayer._start_changed`, not a frame later). They come back whenever the plate is empty
+  again, quietly, never said or flashed. Describe it needs the assistant shown as well
+  (`ShellPrefs.assistant_shown`); the rule is `SimpleStart._ready_now`, ChatPanel's `_why_not` read
+  the same way, asked again at most once a second.
 - **Start from a picture** (`SimpleStart.choose_picture`, `take_picture`, `plan`, `_lay`): the
   device's own chooser from the press itself (PickImage: the camera roll or camera on an iPhone or
   Android, a file chooser on a computer and the web); the chooser shut with no picture says nothing.
@@ -195,7 +199,8 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
   Brick Art makes panels Simple leaves alone, so Simple lays plates.
 - **Describe it** (`SimpleLayer.open_describe`, `send_describe`, `SimpleStart.describe`): one line
   across the top of the model's room, under Save, Share and Fit, where a phone's keyboard, which
-  comes up from the foot, never reaches. The words are kept while it is shut (Escape, its cross,
+  comes up from the foot, never reaches; on a phone on its side in their own row, between Share and
+  Fit, where it fits (under them it reached 47% of the height and covered Undo's top). The words are kept while it is shut (Escape, its cross,
   or anything else opened) and the field outlives a change of size, so a keyboard coming up never
   takes it. Enter or Build it sends them, once (never also on the field being left); empty, over
   500 letters, or with parts on the plate is refused with words; every kind of space becomes one
