@@ -13,7 +13,7 @@
 ## written as it was; held_one's second held lamp is "Lamp 2", not "Lamp+".
 ## Each saved, opened and saved again byte for byte, its names and parts the
 ## same, opened a third time and saved byte for byte again.
-##   godot --headless --path . --script res://src/dev/sectmove3_probe.gd
+##   godot --headless --path . --script src/dev/sectmove3_probe.gd
 extends "res://src/dev/snrev3_probe.gd"
 
 const UNSHOWN := "res://src/dev/fixtures/kt_unshown.mpd"

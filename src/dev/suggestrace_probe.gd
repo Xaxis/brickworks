@@ -11,7 +11,7 @@
 ## never does), a run let go publishes nothing, and the list left is one
 ## clean suggestion: every part of the clean run's once, numbered 1 to n.
 ## Prints "suggestrace: N of 10 rounds passed".
-##   godot --headless --path . --script res://src/dev/suggestrace_probe.gd
+##   godot --headless --path . --script src/dev/suggestrace_probe.gd
 extends "res://src/dev/unit_steps_probe.gd"
 
 const MODEL := "res://vendor/omr/files/10179-1.mpd"
