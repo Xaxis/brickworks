@@ -9,8 +9,8 @@
 ##    twice the same; a shape whose bytes differ by one byte given none.
 ## N: shapes not in the table (a sample) read as parse reads them.
 ## A: attachment_points (the connector's tool) names the hole put back under 3936's slanted-edge stud.
-## H: under each hole put back on CASES' parts (and --cases=PATH's: part, the foot in LDraw's frame, held or apart, a
-##    tab between), a 1 x 1 plate hung by its stud alone under the place, the part held to the floor by a column
+## H: under each hole put back on CASES' parts, or at the foot a case gives (and --cases=PATH's: part, the foot in
+##    LDraw's frame, held or apart, a tab between), a 1 x 1 plate hung by its stud alone under the place, the part held to the floor by a column
 ##    under a labelled hole, through the studio's check (Assistant._check, as Brickify's lay and check_design ask
 ##    it). A verdict against real LEGO FAILs. Measured on the real LDraw mesh by exrev45c's own judge
 ##    (bench/results/exrev45c-2026-12-03/scripts/judge.py, profile.py: slices of the mesh round the stud's line).
@@ -28,8 +28,10 @@ const CASES: Array = [
 	# across for a 12 LDU stud. Two opposite faces and 0.43 of play: no clutch, the sibling of 33215's 13 LDU slot
 	# (exrev45b F1). Every other hole put back with a grip over 6.2 (53452, 56074, 30644, 64645, 47406) and the
 	# labelled holes in that band (3474, 14181, 50303) touch three or four sides. Real LEGO: a 1 x 1 plate falls.
-	["76409", "apart", "a channel 12.43 across, open along x"],
-	["76409c01", "apart", "a channel 12.43 across, open along x"],
+	# snot48 takes REACH to 6.34 and the table drops both holes: so these two are hung at the place itself (the
+	# foot given), with or without a hole put back there.
+	["76409", "apart", "a channel 12.43 across, open along x", Vector3(-10, 143.63, 10)],
+	["76409c01", "apart", "a channel 12.43 across, open along x", Vector3(-10, 143.625, 10)],
 	# The wing snot45 is for and its kin: tubes at 6.14 round the room, the slanted wall at 5.66.
 	["3936", "held", "tubes at 6.14, slanted wall 5.66"],
 	["3935", "held", "tubes at 6.14, slanted wall 5.66"],
@@ -272,6 +274,8 @@ func _hangs(path: String) -> void:
 	var asked: int = 0
 	for case: Array in CASES:
 		var feet: Array = _put_back_feet(case[0])
+		if case.size() > 3:
+			feet = [case[3]]
 		_ok("H: %s has a hole put back to hang by" % case[0], not feet.is_empty())
 		for foot: Vector3 in feet.slice(0, 6):
 			asked += 1
