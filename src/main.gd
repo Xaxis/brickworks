@@ -3781,6 +3781,17 @@ func _on_account_changed() -> void:
 	# Signed out, or in as somebody else: the copy made before goes.
 	if _verbs != null:
 		_verbs.account_changed()
+	# Signed out (Account's Sign out, or the session ended): what was in hand
+	# goes back where it stood, as Esc puts it, and a figure in hand is let
+	# go of, as a hold's actions do. Lifted parts are the model's where they
+	# stood (Builder._take_into_hand), so none is lost; but left in hand they
+	# hung over the model under the sign-in screen, and the next to sign in
+	# found someone else's move half made (uprightfit). Only on SIGNED_OUT: a
+	# renewal's changes keep the hand.
+	if _verbs != null and _builder != null and _account.state == Account.State.SIGNED_OUT:
+		if _builder.is_carrying():
+			_verbs.put_away()
+		_builder.drop_figure()
 	# A viewer is nobody's session: no connector, ever.
 	if not _viewing.is_empty():
 		return
