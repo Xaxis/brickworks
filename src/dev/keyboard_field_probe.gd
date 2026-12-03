@@ -26,7 +26,10 @@
 ## the parts it finds in the room between; the keyboard gone, the sheet
 ## back at its own height on the screen's foot.
 ##
-##   PROBE_SIZE=375x667 tools/probe.sh keyboard_field_probe --phone
+##   PROBE_SIZE=375x667 tools/probe.sh keyboard_field_probe --phone [--shots=DIR]
+##
+## With --shots=DIR the screen is kept as the first time the keyboard is up
+## (parts_search_keyboard_WxH.png): the sheet's head, opaque, over Simple's chips.
 extends SceneTree
 
 const TRIES := 24
@@ -176,6 +179,7 @@ func _sheet_search() -> void:
 			and absf(held.end.y - top) <= 1.0 and held.size.y >= field.size.y * 4.0)
 		if n == 0:
 			_raised_head(phone, sheet)
+			await _shot("parts_search_keyboard")
 		search.release_focus()
 		await process_frame
 		_touch.keyboard_is(0.0)
@@ -211,6 +215,25 @@ func _raised_head(phone: PhoneShell, sheet: Control) -> void:
 			tall.append("%s %d" % [(child as Button).text, h])
 	_check("the raised sheet's head buttons one height (%s)" % ", ".join(tall),
 		tall.size() >= 2 and heights.size() == 1)
+
+
+## The screen as it is, in --shots=DIR when given (the raised sheet's head
+## looked at, devicewalk2); nothing else.
+func _shot(name: String) -> void:
+	var out: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--shots="):
+			out = arg.trim_prefix("--shots=")
+	if out.is_empty():
+		return
+	DirAccess.make_dir_recursive_absolute(out)
+	await _frames(4)
+	await RenderingServer.frame_post_draw
+	var image: Image = root.get_texture().get_image()
+	var path: String = out.path_join("%s_%dx%d.png" % [name, image.get_width(), image.get_height()]) \
+		if image != null else ""
+	if image != null and image.save_png(path) == OK:
+		print("    picture: %s" % path)
 
 
 func _finish() -> void:
