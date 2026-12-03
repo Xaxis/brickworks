@@ -4010,7 +4010,7 @@
       "id": "cli:simpletap probe",
       "kind": "cli",
       "entry": "src/dev/simpletap_probe.gd",
-      "reach": "tools/probe.sh simpletap_probe [-- --desktop]   (headless; a press goes to the control the person saw under the finger: a bar coming in over Fit, Save and Share moves them, and a tap where one stood until a moment before, or one held down as it moved, is that control's, not the bar's; 800 ms after the new place was drawn, a drag off, a press elsewhere and one on Share where it is go where they land)",
+      "reach": "tools/probe.sh simpletap_probe [-- --desktop]   (headless; a bar of 160 points in a set's step bar's place moves none of the layer's buttons; the tray taller moves the round ones, and a tap where one stood until a moment before (down before its new place was drawn or under 500 ms after) is that control's; 800 ms after, a drag aside, a panel over the place, a press elsewhere and one on Undo where it is go where they land)",
       "area": "building",
       "tests": []
     },
@@ -4166,6 +4166,14 @@
       "kind": "cli",
       "entry": "src/dev/stepreview_probe.gd",
       "reach": "PROBE_SIZE=1280x720 tools/probe.sh stepreview_probe   (346-2 at a step: the house nudged, turned and dragged whole, its later parts with it; line and properties counts; print_part, make_unique, move_part on a later part refused; a paint's copies said; a minifig lifted at a step; a step's time; PROBE_SIZE=390x844)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:steproom probe",
+      "kind": "cli",
+      "entry": "src/dev/steproom_probe.gd",
+      "reach": "tools/probe.sh steproom_probe   (windowed, 390 x 844; PROBE_SIZE=820x1180 or 1280x800 too: 346-2 opened in Simple from a stand-in library, its step bar comes up and nothing of Fit, Save, Share, Undo, Redo, Turn, Copy, Delete and the bin moves, then or three steps on and back; the bar under the row and over none of the layer's buttons, the model's room under the bar; pictures in --pictures=DIR)",
       "area": "building",
       "tests": []
     },

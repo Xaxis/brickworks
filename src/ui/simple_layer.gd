@@ -361,14 +361,15 @@ func _ready() -> void:
 	notices_slot.name = "simple_notices"
 	notices_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(notices_slot)
-	# Fit kept under the notices as they come and go.
+	# The notices under the step bar as they come and go; the row of Fit,
+	# Save and Share over both, never moved by them (_lay_out).
 	notices_slot.resized.connect(_lay_out)
 	steps_slot = VBoxContainer.new()
 	steps_slot.name = "simple_steps"
 	steps_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(steps_slot)
 	# The bar grows with a step's parts and goes when it is done with: the
-	# notices, Fit, Save and Share kept under it each time.
+	# notices kept under it each time.
 	steps_slot.resized.connect(_lay_out)
 	steps_slot.minimum_size_changed.connect(_lay_out, CONNECT_DEFERRED)
 	var builder: Builder = app.get("_builder")
@@ -811,14 +812,34 @@ func _lay_out() -> void:
 	var top: float = _header_foot()
 	# Over the model's own room: beside the tray down a phone's side.
 	var model_right: float = _model_right(room)
-	steps_slot.position = Vector2(0.0, top)
-	steps_slot.size = Vector2(model_right, 0.0)
-	top += steps_slot.size.y
-	notices_slot.position = Vector2(0.0, top)
+	# Fit, Save and Share first, a row under the header that nothing above it
+	# moves; then a set's step bar, then the notices. What comes and goes
+	# under the row moves none of it: the step bar, worked out seconds after
+	# Simple opens on a loaded phone, once came in over the row and put Save
+	# and Share 160 points lower under a finger on its way to Share (sharetap).
+	_fit.position = Vector2(model_right - p(12.0) - p(48.0), top + p(12.0))
+	# Save and Share with their words where both fit before Fit, in the
+	# language shown; Share's picture alone where they do not, then Save's too.
+	var words_room: float = _fit.position.x - p(12.0) - p(MARGIN)
+	for shown: int in [2, 1, 0]:
+		_worded_words(_save, shown >= 1)
+		_worded_words(_share, shown >= 2)
+		if _save.size.x + p(MARGIN) + _share.size.x <= words_room:
+			break
+	_save.position = Vector2(p(12.0), _fit.position.y)
+	_share.position = Vector2(_save.position.x + _save.size.x + p(MARGIN), _fit.position.y)
+	# Where Undo and Redo stand up the left side (a tablet's, a desktop's, a
+	# phone on its side), the bar leaves their column: on a phone on its side
+	# the bar of five with its parts came down past the middle, over both.
+	var side_column: bool = room.x / maxf(_k, 0.001) >= ONE_ROW
+	var bar_left: float = p(MARGIN + 4.0) + p(BIG) + p(MARGIN) if side_column else 0.0
+	steps_slot.position = Vector2(bar_left, _row_foot())
+	steps_slot.size = Vector2(model_right - bar_left, 0.0)
+	notices_slot.position = Vector2(0.0, steps_slot.position.y + steps_slot.size.y)
 	notices_slot.size = Vector2(model_right, 0.0)
 	var foot: float = _model_foot(room)
 	var y: float = foot - p(MARGIN + 4.0) - p(BIG)
-	if room.x / maxf(_k, 0.001) >= ONE_ROW:
+	if side_column:
 		# Wide, a tablet's: Undo over Redo up the left side, at the middle of
 		# the model's height where a thumb holding it rests (Procreate's side
 		# bar). In the corner over a tray the width of the screen, the three
@@ -843,17 +864,6 @@ func _lay_out() -> void:
 		button.position = Vector2(right, act_y)
 		right -= p(MARGIN)
 	_bin.position = Vector2(model_right - p(MARGIN + 4.0) - p(BIG + 12.0), foot - p(MARGIN + 4.0) - p(BIG + 12.0))
-	_fit.position = Vector2(model_right - p(12.0) - p(48.0), top + notices_slot.size.y + p(12.0))
-	# Save and Share with their words where both fit before Fit, in the
-	# language shown; Share's picture alone where they do not, then Save's too.
-	var words_room: float = _fit.position.x - p(12.0) - p(MARGIN)
-	for shown: int in [2, 1, 0]:
-		_worded_words(_save, shown >= 1)
-		_worded_words(_share, shown >= 2)
-		if _save.size.x + p(MARGIN) + _share.size.x <= words_room:
-			break
-	_save.position = Vector2(p(12.0), _fit.position.y)
-	_share.position = Vector2(_save.position.x + _save.size.x + p(MARGIN), _fit.position.y)
 	if _more != null and _more.is_open():
 		_more.lay_out()
 	_note_moves()
@@ -1091,6 +1101,15 @@ func _worded_words(button: Button, with_words: bool) -> void:
 	button.size = button.get_combined_minimum_size()
 
 
+## Where the row of Fit, Save and Share under the header ends, a margin
+## under it: where a set's step bar starts (_lay_out).
+func _row_foot() -> float:
+	var foot: float = _fit.position.y + _fit.size.y
+	for button: Control in [_save, _share]:
+		foot = maxf(foot, button.position.y + button.size.y)
+	return foot + p(MARGIN)
+
+
 ## Where the header ends, in the window's units: the phone's top bar, or the
 ## studio's own header kept over Simple.
 func _header_foot() -> float:
@@ -1123,7 +1142,11 @@ func _model_right(room: Vector2) -> float:
 ## The part of the window the model has: under the header, over the tray,
 ## or beside it on a phone on its side.
 func model_room(window: Rect2) -> Rect2:
-	var top: float = _header_foot() + (steps_slot.size.y if steps_slot != null else 0.0)
+	# Under a set's step bar while it is up (under the row of Fit, Save and
+	# Share); else under the header, the row over the model's top.
+	var top: float = _header_foot()
+	if steps_slot != null and steps_slot.size.y > 0.0:
+		top = steps_slot.position.y + steps_slot.size.y
 	var bottom: float = window.position.y + _model_foot(window.size)
 	var right: float = window.position.x + _model_right(window.size)
 	return Rect2(window.position.x, top, maxf(right - window.position.x, 1.0), maxf(bottom - top, 1.0))
@@ -2552,7 +2575,8 @@ func _lay_pill() -> void:
 	# does next, not the tip after its dot); where even that is too tall, a
 	# standing line steps aside (the buttons say what they do), and what
 	# was just said (a why, a Copied) lies under Fit for its moment.
-	var ceiling: float = _fit.position.y + _fit.size.y + p(MARGIN) if _fit != null else 0.0
+	var ceiling: float = maxf(_fit.position.y + _fit.size.y, notices_slot.position.y + notices_slot.size.y) \
+		+ p(MARGIN) if _fit != null else 0.0
 	var said: bool = Time.get_ticks_msec() < _said_until and words == _said and _hold == 0
 	var made: String = str([words, inner, foot, ceiling, said])
 	if made != _pill_made:
@@ -2616,17 +2640,14 @@ func _input(event: InputEvent) -> void:
 	if _why_held and event.is_pressed() and not event.is_echo() and (event is InputEventScreenTouch
 			or event is InputEventMouseButton or event is InputEventKey):
 		_acted()
-	# A press where a control stood until a moment ago: that control's.
-	if is_visible_in_tree() and routed_press(event):
-		get_viewport().set_input_as_handled()
+	if not is_visible_in_tree():
 		return
 	# A second finger while a brick is carried out of the tray: the view's,
 	# and the brick goes back to the tray, as a second finger always puts
-	# what the first had back.
+	# what the first had back. Counted before a press is routed below, so a
+	# second finger on a moved control's old place puts it back too.
 	var touch := event as InputEventScreenTouch
-	if touch == null or not is_visible_in_tree():
-		return
-	if touch.pressed:
+	if touch != null and touch.pressed:
 		_touches[touch.index] = true
 		if _touches.size() >= 2 and _tray_dragging:
 			_tray_dragging = false
@@ -2634,8 +2655,11 @@ func _input(event: InputEvent) -> void:
 			counts["cancelled"] += 1
 			last_drop = {"put": [], "from": "tray", "why": "a second finger"}
 			_put_hand_away()
-	else:
+	elif touch != null:
 		_touches.erase(touch.index)
+	# A press where a control stood until a moment ago: that control's.
+	if routed_press(event):
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
