@@ -3975,6 +3975,14 @@
       "tests": []
     },
     {
+      "id": "cli:simplestart browser flow",
+      "kind": "cli",
+      "entry": "tools/web/simplestart_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; node tools/web/relay_server.mjs PORT --static=build/web; tools/release/live_db.sh NAME node tools/web/simplestart_flow.mjs --url=http://127.0.0.1:PORT/app --out=DIR --picture=FILE.png [--only=webkit|chromium]   (Simple's empty plate at 390 by a finger in WebKit as an iPhone and in Chromium: Start from a picture offered and Describe it not; the picture laid in plates and undone; a key pasted in Full's assistant, Anthropic answered in the page, Describe it offered, a wall designed, held while pictured, landed and undone; pictures <engine>_390_<n>_<moment>.png)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:simplestart probe",
       "kind": "cli",
       "entry": "src/dev/simplestart_probe.gd",
@@ -4003,6 +4011,14 @@
       "kind": "cli",
       "entry": "src/dev/simplestart4_probe.gd",
       "reach": "tools/probe.sh simplestart4_probe -- --headless-ok [--desktop] [--case=bytes,cache,redo,forget,example]   (headless; the car untouched by what Save would write: the fresh car's file byte for byte, the rule asked again costs no write and reads a light or view at once, a paint undone keeps its Redo, steps forgotten over a file or another example make New ask and the autosave hold it, a file opened over a model with history asks nothing)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:simplestart5 probe",
+      "kind": "cli",
+      "entry": "src/dev/simplestart5_probe.gd",
+      "reach": "tools/probe.sh simplestart5_probe -- --headless-ok [--desktop]; PROBE_SIZE=390x844 / 844x390 tools/probe.sh simplestart5_probe -- --pictures=DIR; PROBE_SIZE=820x1180 ... --tablet; PROBE_SIZE=1280x800 ... --desktop   (headless or windowed; Simple entered over the untouched car an empty plate with Start from a picture offered, Describe it only with a key of the person's own; both on the screen, a fingertip tall, clear of Undo, Redo, the tray and the line; gone for a part chosen and put down, back after Undo; a 640 x 480 picture laid in plates on a 32 x 24 plate as one step, every plate one Simple acts on and on the plate, painted and built on, one Undo back to the 16 x 16 and the offers, Redo exact; Describe it's field at the top, 500 letters refused, a design through a stand-in Messages API landed as one step and undone in one; Stop of a held run leaves the plate as it was; Ctrl+I and Ctrl+K kept)",
       "area": "building",
       "tests": []
     },
@@ -8962,6 +8978,14 @@
       "entry": "src/ui/split_view.gd",
       "reach": "tools/probe.sh split_probe   (PROBE_SIZE=1400x900 too; by hand: View, Split or F8, then Front, Top, Side or Back over the second view, and a part put down from it)",
       "area": "view",
+      "tests": []
+    },
+    {
+      "id": "ui:start from a picture or a description in simple",
+      "kind": "ui",
+      "entry": "src/ui/simple_start.gd",
+      "reach": "in Simple, while the plate is empty (SimpleStart.plate_empty: no part but the scenery) and the hand is, Start from a picture shows at the model's foot by the tray, and Describe it beside it while SimpleStart.describe_ready (the person's own key, another AI, or their own Claude Code or Copilot); they go when a part goes down and come back when the plate is empty again (SimpleLayer._show_offers/_lay_offers). Start from a picture: PickImage's device chooser, SimpleStart.plan (Mosaic.make, 32 studs on the long side, no blending) off the main thread, the plate grown (FloorLayer.put) and the plates laid a slice a frame as top-level parts, one step with the plate's size. Describe it: one field at the top (SimpleLayer.open_describe/send_describe), ChatPanel.ask_design (sketches off), progress on Simple's line, Stop (ChatPanel.stop_run), the run folded to one step per actor (Builder.fold_since). Ctrl+I and Ctrl+K kept in Simple as the two (tools/probe.sh simplestart5_probe; docs/simple#start; docs/SIMPLE_MORE.md rungs 9 and 10)",
+      "area": "building",
       "tests": []
     },
     {
