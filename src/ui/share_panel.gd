@@ -764,7 +764,7 @@ func setup() -> void:
 		if _compact and not _more:
 			relaid.emit()
 		else:
-			_set_scrolls.call_deferred())
+			_set_scrolls.call_deferred(true))
 	# The line about a question follows the model while the panel is open.
 	visibility_changed.connect(func() -> void: set_process(visible))
 	set_process(false)
@@ -954,7 +954,8 @@ func fit_to(most: float) -> void:
 ## What scrolls: Full's form alone in a room that has it, as on a desktop,
 ## the acts and Close under it where they can be pressed; all of it as one
 ## in a room too short for that; Simple's few fields none.
-func _set_scrolls() -> void:
+func _set_scrolls(grown: bool = false) -> void:
+	var was_whole: bool = _whole.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
 	var all: bool = _all_shown()
 	var k: float = Phone.per_point(get_viewport()) if is_inside_tree() else 1.0
 	var around: float = _column.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y \
@@ -969,6 +970,17 @@ func _set_scrolls() -> void:
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL if all else Control.SIZE_FILL
 	_whole.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if short \
 		else ScrollContainer.SCROLL_MODE_DISABLED
+	# Grown into scrolling as one while open (Publish's link rows on a small
+	# phone): from its top, the form unfolded and pushed the link and the
+	# row just pressed below the screen. What came is kept in view.
+	if grown and short and not was_whole and is_visible_in_tree():
+		_keep_acts_in_view()
+
+
+func _keep_acts_in_view() -> void:
+	await get_tree().process_frame
+	if is_visible_in_tree() and _whole.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+		_whole.ensure_control_visible(_link_box if _link_box.visible else _publish)
 
 
 ## Simple's sheet in points, as Simple's other sheets are (SimpleMore): its
