@@ -5246,6 +5246,25 @@ func lift_for(placements: Array, lower: bool = false) -> Vector3:
 	return Vector3(0.0, _lifted_by, 0.0)
 
 
+## How far [param placements] must come up to stand on the ground, as [method
+## lift_for] works it out, for parts that are not the model being opened: a
+## design put into the model (BestOfTwo's second). The model's own lift, the
+## one its file is written back by, is left as it is. Worked out by [method
+## lift_for], the second's lift became the model's: [method identity] moved
+## as the second was read, so BestOfTwo held every second as "saved, renamed
+## or shared meanwhile" (tfq3), and a model opened from a file was written
+## back by the second's lift instead of its file's ([method lift]).
+func lift_of(placements: Array) -> Vector3:
+	var pairs: Array = []
+	for item: Variant in placements:
+		var placement: LdrModel.Placement = item
+		pairs.append([placement.part_id, placement.transform])
+	var unsure: bool = _lift_unsure
+	var up: float = _lift_from(lowest_of(pairs))
+	_lift_unsure = unsure
+	return Vector3(0.0, up, 0.0)
+
+
 ## How far up a model whose lowest point is [param lowest] comes: to the
 ## next whole cell, so what stood on the lattice still does. And with
 ## [param lower], down by whole cells when it is drawn up in the air: a file

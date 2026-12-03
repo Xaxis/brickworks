@@ -371,7 +371,8 @@ func _placements(text: String) -> Array:
 		placed.append(placement)
 	if placed.is_empty():
 		return []
-	var up: Vector3 = store.lift_for(placed)
+	# The model's own lift kept: the second is put into the model, not opened.
+	var up: Vector3 = store.lift_of(placed)
 	var items: Array = []
 	for placement: LdrModel.Placement in placed:
 		var at: Transform3D = placement.transform
