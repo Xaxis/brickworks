@@ -227,16 +227,25 @@ func _redo() -> void:
 	await _frames(6)
 
 
+## Where the review fixtures (kt4review's) and the OMR's files are kept, by
+## the name each is asked for. The fixtures as the repo keeps them, under
+## src/dev: read from kt4review's results folder, which only the main
+## checkout has, every release and unit snapshot found none, opened nothing
+## and judged the example car it left (rel-m373 held on Q3 for it, tfq3).
+const FIXTURES := ["src/dev/fixtures/mlattack/kt4review-_", "vendor/omr/files/"]
+
+
 ## [param name] from the review fixtures or the OMR, copied into the person's
-## models: the path, or "".
+## models: the path, or "" and a FAIL when this tree has no such file, so a
+## case is never judged on a model it could not open.
 func _own_copy(name: String) -> String:
 	var root: String = ProjectSettings.globalize_path("res://")
 	var from: String = ""
-	for dir: String in ["bench/results/kt4review-2026-11-07/fixtures/", "vendor/omr/files/"]:
+	for dir: String in FIXTURES:
 		if FileAccess.file_exists(root.path_join(dir + name)):
 			from = root.path_join(dir + name)
 	if from.is_empty():
-		_seen("no %s to open" % name)
+		_check("%s is in this tree to open" % name, false)
 		return ""
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ModelStore.SAVE_DIR))
 	var to: String = ModelStore.SAVE_DIR + name
@@ -277,7 +286,8 @@ func _case_room() -> void:
 	await _bare()
 	var path: String = await _own_copy("nest.mpd")
 	var on_disk: PackedByteArray = FileAccess.get_file_as_bytes(path)
-	_main.call("_open", path)
+	_check("Q2 ...nest.mpd opened (%s)" % path, not path.is_empty()
+		and int(_main.call("_open", path)) > 0)
 	await _frames(20)
 	var bar: ModelBar = _main.get("_bar")
 	await bar._start_new()
@@ -295,20 +305,25 @@ func _case_room() -> void:
 	await _car()
 	var nest: String = await _own_copy("nest.mpd")
 	var nest_parts: Array = []
-	_main.call("_open", nest)
+	_check("Q3 nest.mpd opens alone (%s)" % nest, not nest.is_empty()
+		and int(_main.call("_open", nest)) > 0)
 	await _frames(20)
 	nest_parts = _inventory()
 	var nest_title: String = _store.title
 	await _car()
+	var opened: Array = [0]
 	var mid: Dictionary = await _act_mid_call("q3", _floating("Floating O"), func() -> void:
-		_main.call("_open", nest))
+		opened[0] = int(_main.call("_open", nest)))
 	var o1: Dictionary = _state()
-	_seen("Q3 the person opened nest.mpd mid-check (%s): %s; said %s" % [JSON.stringify(mid),
-		_said(o1), str(_bg.get("said", "")).right(160).replace("\n", " | ")])
+	var told: String = str(_bg.get("said", ""))
+	_seen("Q3 the person opened nest.mpd mid-check (%s, %d placed): %s; said %s" % [
+		JSON.stringify(mid), opened[0], _said(o1), told.right(160).replace("\n", " | ")])
 	if bool(mid.get("mid", false)):
 		_check("Q3 ...the opened nest.mpd stands after the refusal, not the car (%s, %d parts)"
-			% [o1["title"], o1["parts"]], _inventory() == nest_parts and o1["title"] == nest_title
-			and not bool(o1["car"]))
+			% [o1["title"], o1["parts"]], int(opened[0]) > 0 and _inventory() == nest_parts
+			and o1["title"] == nest_title and not bool(o1["car"]))
+		_check("Q3 ...the session is told the model changed and its %d parts" % o1["parts"],
+			told.contains("changed while it was checked") and told.contains("%d parts" % o1["parts"]))
 	else:
 		_seen("Q3 the call ended before the act: nothing to judge")
 

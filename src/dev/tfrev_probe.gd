@@ -445,16 +445,29 @@ func _case_room() -> void:
 	_check("R8 ...Redo still gives back the person's undone part (%d parts)" % _parts(), _parts() == 2)
 
 
+## Where the review fixtures (kt4review's) and the OMR's files are kept, by
+## the name each is asked for. The fixtures as the repo keeps them, under
+## src/dev: read from kt4review's results folder, which only the main
+## checkout has, every release and unit snapshot skipped R5 and R6 unsaid and
+## counted six of the ten files of the byte case as failed (tfq3).
+const FIXTURES := ["src/dev/fixtures/mlattack/kt4review-_", "vendor/omr/files/"]
+## The fixtures this tree has not got, each said failed once.
+var _missing: Dictionary = {}
+
+
 ## [param name] from the review fixtures or the OMR, copied into the person's
-## models (this run's own data folder): the path, or "".
+## models (this run's own data folder): the path, or "" and a FAIL when this
+## tree has no such file, so no case is skipped or judged without it.
 func _own_copy(name: String) -> String:
 	var root: String = ProjectSettings.globalize_path("res://")
 	var from: String = ""
-	for dir: String in ["bench/results/kt4review-2026-11-07/fixtures/", "vendor/omr/files/"]:
+	for dir: String in FIXTURES:
 		if FileAccess.file_exists(root.path_join(dir + name)):
 			from = root.path_join(dir + name)
 	if from.is_empty():
-		_seen("no %s to open" % name)
+		if not _missing.has(name):
+			_missing[name] = true
+			_check("%s is in this tree to open" % name, false)
 		return ""
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ModelStore.SAVE_DIR))
 	var to: String = ModelStore.SAVE_DIR + name
@@ -532,7 +545,7 @@ func _bytes_said(now: PackedByteArray, was: PackedByteArray) -> String:
 ## [param name]'s fixture as it is kept in the repo.
 func _source_bytes(name: String) -> PackedByteArray:
 	var root: String = ProjectSettings.globalize_path("res://")
-	for dir: String in ["bench/results/kt4review-2026-11-07/fixtures/", "vendor/omr/files/"]:
+	for dir: String in FIXTURES:
 		if FileAccess.file_exists(root.path_join(dir + name)):
 			return FileAccess.get_file_as_bytes(root.path_join(dir + name))
 	return PackedByteArray()
