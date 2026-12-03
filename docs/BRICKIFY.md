@@ -7403,6 +7403,126 @@ the cut before the tie, so they lay byte for byte as on pre261.
 - **Then try round 40's shells again.** That is round 42's condition,
   now half met.
 
+### The forty-fourth round: tied whatever the height (2026-12-03)
+
+Round 43 tied a piece only to a part of its own height beside it.
+Round 44 ties across heights and onto tiles, as a builder would. Unit
+`snot44`, from pre261 (`c450d2ad`), code `8f2134b9`. Scripts and logs
+are in `bench/results/snot44-2026-12-03` (`FINDINGS.txt`).
+
+**In short: the fox keeps both ears, which pre261's mend takes out,
+and its mend checks once instead of twice. Only the fox and Objaverse
+lay otherwise. The first arm failed two bars: it laid a turned brick
+on 3DBenchy's bow as plates, and its change to the part across left a
+tile on the X-1 held by one stud. The arm that ships never pairs a
+turned side's brick and lays the part across as before. It passes
+every bar, and the judge prefers it on both models it changes.**
+
+#### What round 43 leaves untied (`scripts/diag44.gd`)
+
+`diag44.gd` lays each model at 48 studs as the bench does. It records
+each piece the tie left apart, and what is round it. `untied44.py` says
+why. On pre261's draw, 42 pieces stay untied on nine models, and 8 are
+apart at the mend's first check:
+
+| Model | Untied | Why |
+| --- | --- | --- |
+| The armadillo | 8 | 4 of one height beside a 1 x 2 plate, no way joined; 3 only slopes or turned sides; 1 of two heights |
+| Objaverse | 24 | 16 of two heights, 5 of one, 3 meet nothing (the sheet a stud deep) |
+| The fox | 2 | the ears: a 1 x 1 brick whose only neighbour is a tile at its foot, in its own colour. The mend takes out 8 parts |
+| 3DBenchy | 2 | stacks of two 1 x 2 plates beside a plate and a turned 1 x 1 brick; every way split the rest |
+| The X-1 | 1 | one height, at a colour edge |
+| Bob, avocado, Spot, the bunny | 5 | their own parts are slopes |
+
+Bob and the bunny also have a lone 1 x 1 plate at the check. A later
+pass leaves it apart after the tie. On round 42's draw, the toy car's
+column of four is of two heights too.
+
+Pieces of two heights (18) and pairs whose ways split the rest (14)
+are most of it. Only the X-1's one stays apart for its colour edge.
+
+#### The rule (`Shapes.Plan.tie_reaches`)
+
+Each piece apart, smallest first, tries three kinds of way in turn:
+
+- **Level:** round 43's pairs.
+- **Stacked:** a part of the piece stands on a tile of the rest, or a
+  tile of the piece is under a part of the rest. The tile is laid as a
+  plate where the part stands and as tiles elsewhere. If that does not
+  join, it is laid as plates all over.
+- **Heights:** a plain part of the piece and one of the rest, side by
+  side on a plate both stand in. Each brick of the two is laid as three
+  plates of its colour. Then the plates side by side on that plate are
+  laid again with one part across. A brick's foot plate reaches under
+  the rest of it, its top plate over.
+
+A turned side's brick is never paired. Its tile carries the surface.
+
+At a colour edge, pairs of one colour go first. The part across takes
+round 43's colour: that of most of its studs, then of the studs that
+show, in a colour it is made in. A brick's plates keep its colour, and
+a tile laid as a plate keeps its own. So a crossing changes the colour
+of the one part across and nothing else.
+
+Each way is first looked at where it stands. A way whose new parts do
+not touch both the piece and the rest is refused before the whole lay's
+pieces are counted.
+
+On pre261's draw the test refused 9 of 117 ways laid (the armadillo 4,
+3DBenchy 2, Objaverse 3), each a count of the whole lay saved. That is
+few: most ways laid already touch both. Objaverse counts 96 ways and 64
+tie a piece. The other 32 touch both and still fail. Most likely a part
+of the body they lay again was a bridge, and the body splits there.
+
+#### The first arm, `3e109c2d`
+
+It failed two bars:
+
+- **3DBenchy's bow lost 0.27 points of turned share.** The tie laid a
+  turned 1 x 1 brick (87087) as three plates to hold two plates beside
+  it. That arm let the tie pair a turned side's brick.
+- **The X-1 had a joint past its load.** A 2 x 3 tile was held by one
+  stud of a 1 x 4 plate. That arm also laid a top tile's leftover studs
+  as tiles again. The part across is laid for other passes too, so the
+  change reached them. Spot, the toy car and Smithsonian-2 laid
+  otherwise for it.
+
+`8f2134b9` drops both.
+
+#### The bars, `8f2134b9`
+
+The set ended 12-03 10:59Z. Only the fox and Objaverse lay otherwise,
+in both orders.
+
+| Bar | `8f2134b9` |
+| --- | --- |
+| No joint past its load | passes: 0 on all fourteen |
+| Coverage no lower than pre261's | passes: the fox 0.9952 against 0.9923 (its ears), Objaverse 0.9845 against 0.9843, the rest as pre261 |
+| Pieces untied fewer than round 43's | passes: 40 against 42 on pre261's draw. The fox's ears are tied, and the mend takes out 0 parts instead of 8 |
+| Turned share no lower, beyond noise | passes within the measure's grain: the fox -0.006 points, 2 of its 32,362 steep points sampled; Objaverse -0.002, 1 of 48,348 (+0.004 on the first arm). Their nearest part is one both lays have: the ears move the build's samples, and no turned part is lost (`scripts/ears44.py`). The other twelve lay as pre261 |
+| Build CPU under 1.15 times pre261's | passes: worst Objaverse 1.03; the fox 0.85, one check instead of two; median 1.004 of 28 |
+| The picture judge (round 21's, 8 draws, the 2 that differ) | passes: prefers pre261 0.062 (0 to 0.250) of 16, A/A 0.688. The fox 0.000 (A/A 0.750), Objaverse 0.125 (A/A 0.625) |
+| The seven Brickify probes | 0 FAIL; `cutshapes_probe` fails one check, the same as on pre261 |
+| A stud taken out (round 42's count) | 469 parts differ against 469, model for model alike |
+| The Python suite | 2543 passed, 0 failed |
+
+#### What is left
+
+- **Bob's and the bunny's lone plate.** Each is a 1 x 1 plate under a
+  wing (3936). The check joins the two alone, and among the lay's parts
+  within two studs. Among those within four it does not. Leaving out
+  any one of three bricks a few studs off (two 1 x 4s, a 2 x 3) joins it
+  again (`scripts/wing44c.gd`). So the check's exact shapes
+  (`_exact_unheld`) are where to look, not the lay.
+- **3DBenchy's two stacks.** Their neighbours are a 1 x 2 plate, whose
+  ways do not touch the body, and a turned brick. Tie them through the
+  turned brick's tile, or by a plate over.
+- **Objaverse's bridges.** It still spends all 96 counts. A test of
+  the body's own bridges before the count would refuse its ways.
+- **The toy car's column on round 42's draw.** Its one way of two
+  heights splits the rest.
+- **The X-1's piece at a colour edge.**
+
 ### Proof
 
 The thirty-seventh round's runs (`snot37`, 2026-12-01), all in
