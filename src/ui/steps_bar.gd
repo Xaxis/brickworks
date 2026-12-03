@@ -1100,6 +1100,9 @@ func _fit_thumbs(pt: float) -> void:
 	if thumb == null:
 		return
 	var least: float = Phone.TARGET * pt
+	# What a fingertip takes on the line: the row lays each button out to
+	# whole units (three of 56.3 took 171 at 667 x 375 and 150%).
+	var whole: float = ceilf(least)
 	var gap: float = float(thumb.get_theme_constant("separation"))
 	# The line's room as at the panel's own sides, 12 units each (they may
 	# have given way below on a tight line).
@@ -1107,6 +1110,7 @@ func _fit_thumbs(pt: float) -> void:
 	var across: float = _bar_across()
 	if backing != null:
 		across += backing.content_margin_left + backing.content_margin_right - SIDES * 2.0
+	var line_room: float = across
 	var font: Font = _at_button.get_theme_font("font")
 	var font_size: int = _at_button.get_theme_font_size("font_size")
 	# Back's margins: the step's number's own are taken in on a tight line.
@@ -1131,28 +1135,17 @@ func _fit_thumbs(pt: float) -> void:
 	# the line.
 	var row_room: float = ROW_LEAST * pt + gap
 	var with_row: bool = one_line and (wanted + row_room <= across
-		or gap * 4.0 + number + least * 4.0 + row_room <= across)
+		or gap * 4.0 + number + whole * 4.0 + row_room <= across)
 	if with_row:
 		across -= row_room
 	_lay_one_line(one_line, pt, with_row)
 	# Where even four signs a fingertip each leave the line too little for
 	# the step's number, Parts goes into More's sheet: every target a
 	# fingertip, none under the tray.
-	_parts_folded = one_line and gap * 4.0 + number + least * 4.0 > across
+	_parts_folded = one_line and gap * 4.0 + number + whole * 4.0 > across
 	_parts_button.visible = not _parts_folded
 	_parts_in_more.visible = _parts_folded
 	var buttons: int = 3 if _parts_folded else 4
-	# Four a fingertip each and their gaps wider than even that: the panel's
-	# sides give way, to 2 units at the least. At 12 a side the bar ran 2
-	# units under the tray at 667 x 375 and 150%.
-	var sides: float = SIDES
-	if one_line:
-		var short_by: float = gap * buttons + least * (buttons + 1) - across
-		if short_by > 0.0:
-			sides = maxf(2.0, floorf(SIDES - short_by * 0.5))
-	if backing != null and backing.content_margin_left != sides:
-		backing.content_margin_left = sides
-		backing.content_margin_right = sides
 	var words: bool = wanted <= across
 	var each: float = least if words \
 		else minf(least, floorf((across - gap * buttons - number) / buttons))
@@ -1190,7 +1183,7 @@ func _fit_thumbs(pt: float) -> void:
 			button.text = str(THUMB_WORDS[name]) if words else str(THUMB_SIGNS[name])
 	var side: float = margins * 0.5
 	if one_line:
-		_at_button.custom_minimum_size.x = maxf(least, floorf(minf(number, across - gap * buttons - least * buttons)))
+		_at_button.custom_minimum_size.x = maxf(least, floorf(minf(number, across - gap * buttons - whole * buttons)))
 		# Its margins taken in where its shortest words would be cut: "11/11"
 		# read "11/" at 667 x 375 and 150%.
 		var said: float = font.get_string_size(_at_button.atr(_at_words[-1]), HORIZONTAL_ALIGNMENT_LEFT, -1,
@@ -1203,6 +1196,23 @@ func _fit_thumbs(pt: float) -> void:
 		if face != null:
 			face.content_margin_left = side
 			face.content_margin_right = side
+	# What the panel holds, as laid, still wider than its line (a fingertip
+	# each and their gaps more than a narrow window's room): its sides give
+	# way, to 2 units at the least, and nothing goes under the tray.
+	if backing == null:
+		return
+	var sides: float = SIDES
+	if one_line:
+		var held: float = 0.0
+		for child: Node in get_children():
+			var inside := child as Control
+			if inside != null and inside.visible and not inside.top_level:
+				held = maxf(held, inside.get_combined_minimum_size().x)
+		if held > line_room:
+			sides = maxf(2.0, floorf(SIDES - (held - line_room) * 0.5))
+	if backing.content_margin_left != sides:
+		backing.content_margin_left = sides
+		backing.content_margin_right = sides
 
 
 ## What the step's number button says: the whole of it where it fits, else
