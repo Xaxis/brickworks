@@ -256,18 +256,45 @@ async function shot(D, page, slug, extra = {}) {
   if (inApp) {
     const told = await phoneTold(page);
     if (told) {
-      const seen = (told.targets || []).filter((t) => t.box);
+      // What an open sheet covers whole is not a target a person sees: the sheet's panel takes the
+      // finger. The walk read the bar's seven buttons as "under" More's rows on every open More
+      // (30 of the SE's 41 clunks on its first run). A target found with no sheet open (D.base)
+      // lying wholly inside an open sheet is the sheet's cover. The sheets: the phone's own
+      // (phone_panel_*, the whole sheet; phone_sheet_* is its head), and any other panel that
+      // came over what was there, as the box of its own targets (Simple's More like this).
+      const all = (told.targets || []).filter((t) => t.box);
+      const named = await controls(page);
+      const sheets = Object.entries(named).filter(([k, at]) => k.startsWith("phone_panel_") && at && at.w > 0)
+        .map(([, at]) => [at.x - at.w / 2, at.y - at.h / 2, at.w, at.h]);
+      const inside = (box, outer, slack = 1) => box[0] >= outer[0] - slack && box[1] >= outer[1] - slack
+        && box[0] + box[2] <= outer[0] + outer[2] + slack && box[1] + box[3] <= outer[1] + outer[3] + slack;
+      const panels = {};
+      for (const t of all) {
+        if (D.base.has(t.name) || t.off) continue;
+        const panel = String(t.name).split(" ")[0];
+        const b = panels[panel] || (panels[panel] = [t.box[0], t.box[1], t.box[0] + t.box[2], t.box[1] + t.box[3]]);
+        b[0] = Math.min(b[0], t.box[0]); b[1] = Math.min(b[1], t.box[1]);
+        b[2] = Math.max(b[2], t.box[0] + t.box[2]); b[3] = Math.max(b[3], t.box[1] + t.box[3]);
+      }
+      const over = Object.values(panels).map((b) => [b[0], b[1], b[2] - b[0], b[3] - b[1]]);
+      const before = new Set(D.base);
+      const covered = (t) => before.has(t.name) && [...sheets, ...over].some((sheet) => inside(t.box, sheet, 8));
+      if (!sheets.length && !told.phone?.sheet) for (const t of all) if (!covered(t)) D.base.add(t.name);
+      const seen = all.filter((t) => !covered(t));
       for (const t of seen) {
         const label = `${t.name}${t.text ? ` "${t.text}"` : ""}${t.in ? ` in ${t.in}` : ""}`;
         if (t.off) met("off", `${label} off the screen`, { box: t.box });
         else if (Math.min(t.box[2], t.box[3]) < 44) met("small", `${label} ${t.box[2]}x${t.box[3]}`, { box: t.box });
       }
       // Under another: two targets of one layer whose boxes overlap by a quarter of the smaller.
+      // Not a target wholly inside another, a chip's close on its chip: the finger on it takes it,
+      // and the rest of the chip is the chip's (its size is "small"'s to judge).
       const on = seen.filter((t) => !t.off && t.box[2] > 1 && t.box[3] > 1);
       for (let i = 0; i < on.length; i++) {
         for (let j = i + 1; j < on.length; j++) {
           const a = on[i]; const b = on[j];
           if ((a.in || "") !== (b.in || "")) continue;
+          if (inside(a.box, b.box, 0) || inside(b.box, a.box, 0)) continue;
           const w = Math.min(a.box[0] + a.box[2], b.box[0] + b.box[2]) - Math.max(a.box[0], b.box[0]);
           const h = Math.min(a.box[1] + a.box[3], b.box[1] + b.box[3]) - Math.max(a.box[1], b.box[1]);
           if (w <= 0 || h <= 0) continue;
@@ -384,7 +411,7 @@ async function person(browser, key) {
     try { if (!localStorage.getItem(k)) localStorage.setItem(k, kept); } catch (e) { /* none */ }
     try { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); } catch (e) { /* none */ }
   }, [STORAGE_KEY, JSON.stringify(session.kept)]);
-  return { key, dev, context, n: 0, email, errors: [] };
+  return { key, dev, context, n: 0, email, errors: [], base: new Set() };
 }
 
 async function appUp(page, seconds = 400) {
@@ -405,6 +432,14 @@ async function firstScreen(D, page) {
 /// A row of More, as a finger reaches it (walk.mjs's moreRow, shortened): More, its first rows,
 /// else each menu opened in turn until the row is there, the row tapped.
 async function moreRow(D, page, row) {
+  // Another sheet open over the bar (Parts left open after its part was not taken): its Done
+  // first, as a person puts it away to reach More.
+  for (const [name] of Object.entries(await controls(page))) {
+    if (/^phone_sheet_.*_done$/.test(name) && name !== "phone_sheet_more_done") {
+      await press(D, page, name, 2);
+      await settle(page, 500);
+    }
+  }
   if (!(await where(page, "phone_sheet_more", 1))) await press(D, page, "phone_more", 8);
   if (!(await where(page, "phone_sheet_more", 8))) return null;
   const quick = await where(page, `phone_quick_${row}`, 3);
@@ -468,7 +503,10 @@ async function walkDevice(browser, key) {
 
     // Simple.
     if ((await state(page)).controls !== "simple") {
-      from = await press(D, page, "controls_simple", 10);
+      // The header's Simple | Full where the bar has room for it, else Simple's tile in More, as a
+      // person on a narrow phone finds it (PhoneShell._share_top).
+      from = await press(D, page, "controls_simple", 4);
+      if (from === null) from = await moreRow(D, page, "simple_mode");
       s = await until(page, (now) => now.controls === "simple", 10);
       if (s.controls !== "simple") await dead(D, page, "simple", "Simple never came");
       await settle(page, 1200);
