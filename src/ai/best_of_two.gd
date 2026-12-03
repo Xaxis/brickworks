@@ -92,7 +92,8 @@ var _shot: ModelShot = null
 var _theirs: Dictionary = {}
 ## The model the first design ended on ([method _first_stood]): the world's
 ## generation and the first's parts, by number. The second goes down in
-## their place only on that model with those parts.
+## their place only while that model and those parts stand ([method
+## _first_stands]).
 var _first_on: Array = []
 
 
@@ -360,15 +361,15 @@ func _placements(text: String) -> Array:
 ## The second in place of the first, as one step of the history: Undo puts
 ## the first back, and every step before it stays as it was. What the
 ## person put down meanwhile stays where they put it. Only over the first as
-## it ended ([member _first_on]): the second's wait and the pick take minutes,
+## it ended ([method _first_stands]): the second's wait and the pick take minutes,
 ## and a model the person opened, began or dropped in meanwhile, or the first
 ## they undid, had every part not put down by hand swapped for the second
 ## (tfq3). Then the model stays as the person left it.
 func _put_down(text: String) -> bool:
 	var items: Array = _placements(text)
-	if items.is_empty() or _first_stood() != _first_on:
+	if items.is_empty() or not _first_stands():
 		return false
-	var first: PackedInt64Array = _first_on[1]
+	var first: PackedInt64Array = _first_stood()[1]
 	builder.clear_selection()
 	# Each part Claude's (BrickWorld.Brick.maker), and the first's put back
 	# by its Undo as whoever laid them.
@@ -384,8 +385,21 @@ func _first_stood() -> Array:
 	for brick: BrickWorld.Brick in world.bricks():
 		if not store.scenery.has(brick.id) and not _theirs.has(brick.id):
 			first.append(brick.id)
-	first.sort()
 	return [world.generation(), first]
+
+
+## Whether the model is still the one the first ended on, with every part
+## it had then: no Open, New or file dropped in since (the generation), and
+## none of its parts taken off (an Undo of the first, a delete). Parts added
+## since (the floor taken into the model as the design ends, Main.
+## floor_part_of_model) leave it standing.
+func _first_stands() -> bool:
+	if _first_on.is_empty() or world.generation() != int(_first_on[0]):
+		return false
+	for id: int in _first_on[1]:
+		if world.get_brick(id) == null:
+			return false
+	return true
 
 
 func _parts() -> int:
