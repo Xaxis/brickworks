@@ -6132,6 +6132,109 @@ side's count down by the face's slope, never by a set's name). The weakest shot 
 0.69-0.78 against its photograph's 0.90): its render answers name clean plastic (9 of 11) and the
 denoiser's blotch on the leather (answered render 0.28 when named, 0.04 when not).
 
+## 5bm. The clean's tolerance from the measured noise (photoreal64)
+
+Results, scripts, sheets and pools are in `bench/results/photoreal64-2026-12-03/` (`FINDINGS.txt`
+first). Round 62 (`4f35dd6a7`) is the base. Two arms on branch `photoreal64` were drawn at the same 8
+draws, 41-48, at all five places and the bench: n `8ed3fc918`, then w `5c3f05106`. This record holds
+nothing of them.
+
+**What reads as a render on leather 6532** (`step1_words64_r62.txt`; round 62's 2,016 verdicts held
+41 render answers, all on leather 6532). Every render answer names clean plastic, and most also name
+a tracer's noise beside it: speckle, blotch or smear on the yellow or in the darks. The judge never
+says those words of its photographs. "Clean" alone is said of the photographs half the time (0.52),
+so it decides only together with the noise.
+
+**Whose variation it is** (`step1_meas64.txt`, octave bands of luma at the judge's pixels in sRGB
+levels RMS: B1 1-2 px, B2 2-4, B4 4-8, B8 8-16). Noise is draw 42 minus draw 43 over √2. Surface is
+4,096 samples with no clean.
+
+On the yellow of leather 6532:
+
+| | B1 | B2 | B4 | B8 |
+| --- | --- | --- | --- | --- |
+| photograph | 0.41 | 0.36 | 0.56 | 0.71 |
+| round 62's picture | 0.54 | 0.25 | 0.31 | 0.23 |
+| round 62's noise (the tracer's) | 0.45 | 0.23 | 0.25 | 0.14 |
+| round 62's surface (the material's) | 0.57 | 0.21 | 0.26 | 0.19 |
+
+- Round 62's 1-8 px variation is the tracer's noise, which the clean leaves behind.
+- Its own 4-16 px variation is a third to a half of the photograph's.
+- The noise is luminance: Oklab a/b is a tenth of L.
+- The surface holds the plastic's own marks: 6660's black has 58 a 10,000 px, its photograph 114. The
+  clean erases most of them (15 are left), because round 62's tolerance (a third of the level at Best)
+  is wider than the real noise on most faces.
+- More peel and scuff moved the marks and bands by less than a draw's own spread.
+
+**Arm n, the measured noise alone.** The tracer sums each sample's radiance² and luminance² into a
+`squares` image (binding 12). The resolve reads each pixel's variance of its mean, and merges a
+neighbour only within denoise × 0.8 × √(var here + var there), 4σ at Best. On 6660's black it keeps 40
+marks where round 62 kept 16, and 1 px noise on lit faces falls (6660 table 0.86 → 0.58, bench 6532
+black 1.12 → 0.61). But on dim faces, where the measured noise is under a third of the level, it is
+narrower than round 62's, and their noise rises (6532 table 0.34 → 0.40, grey 0.38 → 0.46).
+
+**Arm w, wider only.** The tolerance is round 62's, widened to the measured one where that is more.
+The 1 px noise is never higher than round 62's and is lower where it was highest (6660 table 0.86 →
+0.53, bench 6532 black 1.12 → 0.60). The marks are round 62's. Red's blotch rises on 6532 (5.1 → 10.2)
+and on the bench (31 → 37). Whole and at x3-x4 (`sheets/*_w_d42.png`), it looks the same as round 62;
+the tipper's floor is a touch smoother. The browser's page shader stays round 62's in function,
+because `tracer_port.py` swaps the squares out.
+
+**The judge** (photoreal16's solo judge from `judgetree-9330067aa`, two pools for each arm, seeds 6441/6442
+and 6451/6452; arm − round 62, beside round 62's split A/A in the same pools):
+
+| shot | n | A/A | w | A/A |
+| --- | --- | --- | --- | --- |
+| leather 6532 | −0.230 / −0.165 **below** | ±0.172 | −0.037 / −0.105 held | ±0.135 |
+| leather 6660 | +0.012 / +0.017 held | ±0.019 | +0.007 / +0.015 held | ±0.020 |
+| wood 6660 | −0.028 / −0.022 **below** | ±0.023 | +0.010 / +0.000 held | ±0.024 |
+| terrazzo 6660 | +0.028 / +0.013 held | ±0.024 | +0.017 / +0.017 held | ±0.022 |
+| paper 6532 | +0.005 / +0.001 held | ±0.013 | −0.000 / −0.004 held | ±0.016 |
+| bench 6532 | +0.006 / −0.004 held | ±0.011 | +0.003 / −0.009 held | ±0.012 |
+| bench 6660 | +0.002 / +0.001 held | ±0.006 | +0.010 / +0.003 **above** | ±0.006 |
+
+How often each word is named, arm against round 62 (`wordbars64_*.txt`, 672 verdicts each):
+
+| word | n | w |
+| --- | --- | --- |
+| clean | 495 / 506 | 465 / 507 |
+| blotch | 30 / 9 | 9 / 10 |
+| smeared | 7 / 2 | 1 / 6 |
+| speckle | 69 / 33 | 32 / 35 |
+| noise | 154 / 155 | 132 / 142 |
+| fireflies | 10 / 3 | 12 / 4 |
+
+- In arm n, the dim leather's leftover noise was read as a procedural ground: on leather 6532,
+  "procedural" was named 0.27 a verdict against 0.03.
+- Arm w's fall in "clean" is on 6660, not on 6532 (281 against 282). All 12 of its "fireflies" are on
+  6532. It answered render 31 times against 18, still for clean plastic beside speckle and blotch.
+
+**Time and the rest.**
+
+- Card: n 1.021x over 8 same-moment pairs (A/A 0.990x); w 1.016x (0.988-1.067).
+- Browser: w 0.999x over 3 pairs (A/A 1.004x).
+- Squares: 0 on every place for both arms.
+- Window look: the same to the byte.
+- Product look with new plastic: differs, as any general change to Best's clean must.
+- Suite: 2559 passed, 0 failed, for each arm.
+- check.sh --lists and the probes were stopped at the NO-GO.
+
+**Bars: NO-GO.**
+
+- n: two shots below round 62's A/A, and both word bars fail.
+- w: leather 6532 not above its A/A, fireflies named more, and new plastic's bytes changed.
+
+**Next.** The clean's tolerance is not what parts leather 6532 from its photograph. Narrower lost it,
+and wider left it where it was. Step 1 says why: on the yellow, the photograph's 4-16 px variation is
+about twice round 62's, and the material's own light at 4,096 samples holds no more, so no tolerance
+and no sample count reaches it.
+
+1. Measure first whose that band is, on every colour: the moulded face's own low-frequency relief
+   (sink and flow bending its reflection), or the reflected room's gradient (6532's photograph is a
+   product shot on white).
+2. Then build it as a property of every moulded face, never of a shot.
+3. Arm w's widening costs nothing and held every shot, so it can ride with that lever.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
