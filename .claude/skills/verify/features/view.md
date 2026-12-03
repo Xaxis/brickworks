@@ -3496,11 +3496,17 @@ picture the assistant is shown.
   (photoreal57, docs/RENDERING.md 5bg; `crevice_of`, `GRIT_OPEN`,
   `GRIT_GATHER`, `CREVICE`): in the joint along a side's foot and the ring
   round each stud's foot it is twice as thick and all dark; an open face
-  keeps a fifth of its grit and its other specks are pale fluff, the same
-  count as before. Check: wood 6660 at Best on the table at 1024 wide shows
-  about a fifth of round 56's dark points on the cab's open white door, and
-  dark specks round the studs' feet (`dirtmeasure57.py` in
-  bench/results/photoreal57-2026-12-01/scripts).
+  keeps a fifth of its grit and the rest is wiped off, its pale fluff round
+  56's, one speck in two (photoreal58, judged in photoreal59,
+  docs/RENDERING.md 5bh: turning the lost grit to fluff made paper 6532's
+  black tyres read as fireflies).
+  Check: wood 6660 at Best on the table at 1024 wide shows about a fifth of
+  round 56's dark points on the cab's open white door, and dark specks
+  round the studs' feet (`dirtmeasure57.py` in
+  bench/results/photoreal57-2026-12-01/scripts); paper 6532's tyres no more
+  pale specks than round 56's (`speck59.py` in
+  bench/results/photoreal59-2026-12-03/scripts: about 5 a 10,000 dark
+  pixels over 8 draws, where round 57's fluff drew 8).
 - `a large source on a table` (`RenderSettings.source` and `source_*`,
   `StudioRender.SOURCE_LEVEL` 128 and `SOURCE_KEY` 0.05, `_source_rows`;
   photoreal14, on by default from photoreal16 to photoreal44, now only where

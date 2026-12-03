@@ -729,9 +729,9 @@ bool worn(vec3 q, float own, float age) {
 // The dark grit lies where a part is not wiped (photoreal57): in the
 // crevices, the joint under a part and round each stud's foot ([param
 // crevice], crevice_of), where a crevice holds GRIT_GATHER more specks. An
-// open face keeps GRIT_OPEN of its grit; the rest of its specks are the pale
+// open face keeps GRIT_OPEN of its grit and the rest is wiped off; its pale
 // fluff, which on white plastic hardly shows and on black shows pale, as the
-// photographs' dust does. At the judge's pixels a photograph's white faces
+// photographs' dust does, is round 56's. At the judge's pixels a photograph's white faces
 // show no dark point, where ours showed grit spread evenly over every one,
 // "like a procedural grime texture" (77 of 96 verdicts on wood 6660).
 const float MOTE_CELL = 2.0;
@@ -798,7 +798,15 @@ vec4 mote_at(vec3 q, vec3 ng, uint which, float amount, float sides, float crevi
 		return vec4(0.0);
 	}
 	uint h4 = pcg(h3);
-	bool grit = (h4 & 1u) == 0u && float(h4 >> 16u) / 65535.0 < mix(GRIT_OPEN, 1.0, crevice);
+	bool grit = (h4 & 1u) == 0u;
+	// The grit an open face does not keep is wiped off, not left as fluff
+	// (photoreal58): its fluff stays round 56's, one speck in two, so a
+	// black tyre's pale specks are as many as before, where turning the lost
+	// grit to fluff made nine in ten pale and paper 6532's tyres read as a
+	// path tracer's fireflies (docs/RENDERING.md 5bg).
+	if (grit && float(h4 >> 16u) / 65535.0 >= mix(GRIT_OPEN, 1.0, crevice)) {
+		return vec4(0.0);
+	}
 	vec3 colour = grit ? vec3(0.07, 0.065, 0.06) : vec3(0.52, 0.5, 0.46);
 	return vec4(colour, 0.9 * cover);
 }
