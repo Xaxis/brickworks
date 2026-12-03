@@ -7754,6 +7754,13 @@
       "area": "building"
     },
     {
+      "kind": "cli",
+      "label": "simplestart browser flow",
+      "entry": "tools/web/simplestart_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; node tools/web/relay_server.mjs PORT --static=build/web; tools/release/live_db.sh NAME node tools/web/simplestart_flow.mjs --url=http://127.0.0.1:PORT/app --out=DIR --picture=FILE.png [--only=webkit|chromium]   (Simple's empty plate at 390 by a finger in WebKit as an iPhone and in Chromium: Start from a picture offered and Describe it not; the picture laid in plates and undone; a key pasted in Full's assistant, Anthropic answered in the page, Describe it offered, a wall designed, held while pictured, landed and undone; pictures <engine>_390_<n>_<moment>.png)",
+      "area": "building"
+    },
+    {
       "kind": "ui",
       "label": "start from a picture or a description in simple",
       "entry": "src/ui/simple_start.gd",

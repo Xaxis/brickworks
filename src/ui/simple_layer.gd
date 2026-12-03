@@ -3495,7 +3495,9 @@ func start() -> SimpleStart:
 ## foot, never reaches; the words, Build it, and a cross to shut it.
 func _build_ask() -> void:
 	_ask = PanelContainer.new()
-	_ask.name = "simple_describe"
+	# Not "simple_describe": that is Describe it's button, its sibling, and
+	# the second of a name among siblings is renamed (an @-name on the page).
+	_ask.name = "simple_describe_panel"
 	_ask.mouse_filter = Control.MOUSE_FILTER_STOP
 	var face := StyleBoxFlat.new()
 	face.bg_color = BACK
@@ -3563,6 +3565,20 @@ func _lay_ask() -> void:
 		return
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var model_right: float = _model_right(room)
+	# A phone on its side: in Save, Share and Fit's own row, between them,
+	# where it fits. Under them its foot was at 47% of the height, where a
+	# phone's keyboard on its side reaches, and it covered Undo's top
+	# (simplestart6's picture at 844 x 390).
+	if _share != null and room.x > room.y and room.y / maxf(_k, 0.001) < 600.0:
+		var left: float = _share.position.x + _share.size.x + p(MARGIN)
+		var right: float = _fit.position.x - p(MARGIN)
+		var across: float = minf(right - left, p(560.0))
+		_ask.size = Vector2.ZERO
+		if across >= maxf(_ask.get_combined_minimum_size().x, p(300.0)):
+			_ask.size = Vector2(across, _ask.get_combined_minimum_size().y)
+			_ask.position = Vector2(left + (right - left - across) * 0.5,
+				_fit.position.y + (_fit.size.y - _ask.size.y) * 0.5)
+			return
 	var wide: float = minf(model_right - p(24.0), p(560.0))
 	_ask.size = Vector2(wide, 0.0)
 	_ask.size = Vector2(wide, _ask.get_combined_minimum_size().y)
@@ -3577,14 +3593,17 @@ func _hand_empty() -> bool:
 		and not _moving and _hold == 0 and not (_more != null and _more.is_open())
 
 
-## A run began or ended (SimpleStart): its offers laid again; begun, its
-## progress takes the line from what was said before it (an Undo's words
-## stood over "Reading the picture…" for their moment, simplestart6).
+## A run began or ended (SimpleStart): its offers shown or put aside at
+## once, not at the next frame's _process (a window drew one frame of Start
+## from a picture beside "Reading the picture…", simplestart6), and laid
+## again; begun, its progress takes the line from what was said before it
+## (an Undo's words stood over "Reading the picture…" for their moment).
 func _start_changed() -> void:
 	if _start.busy() and not _start_was_busy:
 		_said_until = 0
 		_why_held = false
 	_start_was_busy = _start.busy()
+	_show_offers()
 	_lay_offers(true)
 
 

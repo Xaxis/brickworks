@@ -292,9 +292,25 @@ func _run() -> void:
 	var field: LineEdit = _layer.describe_field()
 	var room: Vector2 = root.get_visible_rect().size
 	_check(field != null and field.is_visible_in_tree(), "Describe it opens its field")
+	# A browser check finds it by these names; a name two siblings shared
+	# came to the page as an @-name (simplestart6).
+	var named: Dictionary = _layer.controls_by_name()
+	var unnamed: Array = named.keys().filter(func(n: Variant) -> bool: return str(n).begins_with("@"))
+	_check(named.has("simple_describe_words") and named.has("simple_describe_go") and unnamed.is_empty(),
+		"...the page knows it by name (unnamed: %s)" % [unnamed])
 	_check(field.get_global_rect().end.y < room.y * 0.45 and field.get_global_rect().position.y >= 0.0,
 		"...at the top, where a phone's keyboard never reaches (its foot at %d of %d)"
 		% [field.get_global_rect().end.y, room.y])
+	# Under Save and Share on a phone on its side it covered Undo's top
+	# (simplestart6's picture at 844 x 390).
+	var panel: Control = _layer.get("_ask")
+	var under: Array = []
+	for name: String in ["undo", "redo", "save", "share", "fit"]:
+		var button: Button = _layer.button(name)
+		if button != null and button.is_visible_in_tree() \
+				and button.get_global_rect().grow(-1.0).intersects(panel.get_global_rect()):
+			under.append(name)
+	_check(under.is_empty(), "...over none of Simple's buttons (over: %s)" % [under])
 	_check(not picture.is_visible_in_tree(), "...the offers aside while it is open")
 	_check(field.get_global_rect().size.y >= Phone.TARGET * _layer.p(1.0) - 1.0, "...a fingertip tall")
 	await _picture("describe_field")
