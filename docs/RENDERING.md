@@ -5723,6 +5723,83 @@ not turn into fluff: then a black part's pale specks stay round 56's count, and 
 which fluff hardly shows, looks as it did at 0.2. After that the wood shot's tell is broad
 unevenness (yellowing, smudges), not points.
 
+## 5bh. White on a table keyed from behind, and the grit an open face wipes off (photoreal58, photoreal59)
+
+**READY: round 57's grit, w1 and g1 together.** Round 58 brought round 57's grit back as the base
+(`1df60aa9c`) and built two arms on it; w1 was judged GO in round 58 and g1 in round 59, on w1
+(branch `photoreal59`, w1 `0ec9a1e37` + g1 cherry-picked). Results, scripts, sheets and pools are
+in `bench/results/photoreal58-2026-12-01/` and `bench/results/photoreal59-2026-12-03/`.
+
+**w1: a table keyed from behind keeps a quarter of its key** (`studio_render.gd`,
+`KEYED_TABLE_KEY_SHARE` 0.5 against `STAGE_KEY_SHARE` 2). On wood, leather and terrazzo round
+57's whites read tan. The tan is lightness, not colour: the white's middle band sat at Oklab L
+0.45-0.53 where the photographs' is 0.87-0.95 (dL −0.29..−0.41; the cast only 0.004-0.031). White
+balance, the table's bounce and the room's colour moved the cast and not the lightness. The
+lightness came from the exposure: it is metered on the floor card, which the key lights from
+behind, while the faces the camera sees are lit by the room. A smaller key share raises the
+exposure the card asks for, and so the room-lit fronts, without blowing the lit band as +1 EV
+did. Paper, the seamless and the bench are not keyed tables and drew round 57's bytes. Judged
+against round 57 over 8 draws: wood 6660 above its split A/A (+0.382 against ±0.204), the other
+table shots held (`judge58_w1.txt`; its lines name the base "round 56", a label left over: the
+pictures are round 57's); card 1.02x over 8 same-moment pairs, own time 0.98x.
+
+**g1: grit an open face does not keep is wiped off** (`path_tracer.glsl` `mote_at`). Round 57
+turned the grit an open face lets go into pale fluff, nine specks in ten, and on paper 6532's
+black tyres that read as a path tracer's fireflies. Now that grit is not drawn at all; the
+fluff stays round 56's, one speck in two, and the crevices keep all their grit. New plastic
+(no dust asked for) returns before any of it. The browser's tracer is ported from this shader.
+
+**The look** (`sheets/grit_6532_d41.png`, `grit_6660_d41.png` and the d45 pair: photograph |
+w1 | w1+g1, whole and close on a black tyre and an open white face). Paper 6532's front tyre
+had about ten single bright pixels with w1 and three with g1; leather 6532's a few fewer; the
+6660 cab's white door on wood, leather and terrazzo looks the same. Nothing else moved. Counted
+over the 8 draws, pale specks a 10,000 dark pixels (`specks59.txt`):
+
+| shot | w1 | w1+g1 | photograph |
+| --- | --- | --- | --- |
+| paper 6532 | 8.24 (7.44..8.64) | 4.91 (4.36..5.31) | 13.57 |
+| bench 6532 | 9.20 | 5.16 | |
+| leather 6532 | 2.38 | 1.77 | |
+| wood 6660 | 7.80 | 7.06 | 25.88 |
+| bench 6660 | 7.52 | 5.26 | |
+
+The fireflies are not all gone: round 56's fluff remains, by design. The photographs measure
+higher (real dust and JPEG), but as softer, larger specks. On white, the faint grey points the
+fluff made on wood 6660's door went from 0.46 to 0.20 a 1,000 face pixels and on its pillar
+from 0.11 to 0 (`dirt59.txt`); every other face is as it was within a speck.
+
+**The judge** (photoreal16's solo judge, two pools a group, 8 draws a side, w1's halves as its
+A/A; seeds 5901/5902 on the four table shots the brief named, 5905/5906 on paper and the bench,
+whose w1 pictures are round 57's bytes; `judge59_g1.txt`, `judge59_g1pb.txt`):
+
+| shot | w1+g1 − w1, pool 1 / 2 | w1's split A/A | draws under w1 | verdict |
+| --- | --- | --- | --- | --- |
+| paper 6532 | +0.230 / +0.489 | ±0.289 | 0 of 8 | **above** |
+| leather 6532 | +0.047 / −0.003 | ±0.333 | 3 of 8 | held |
+| leather 6660 | −0.001 / +0.009 | ±0.035 | 4 of 8 | held |
+| wood 6660 | +0.130 / +0.098 | ±0.237 | 1 of 8 | held (95% +0.018..+0.247) |
+| terrazzo 6660 | +0.055 / +0.082 | ±0.123 | 2 of 8 | held (95% +0.008..+0.149) |
+| bench 6532 | −0.002 / +0.001 | ±0.013 | 6 of 8 | held |
+| bench 6660 | −0.005 / −0.008 | ±0.015 | 7 of 8 | held (−0.006, at 0.91) |
+
+- **Judge bar: passes** over the seven shots, no shot below and paper above. On the brief's four
+  table shots alone it is none below and none above: wood and terrazzo are over w1 at 7 and 6 of
+  8 draws, but w1's split spread there is set by its own worst draws, wood d41 (0.35) and
+  terrazzo d47 (0.58), which the judge called a render for "dust specks spread evenly, like a
+  procedural texture". g1 lifts those draws to 0.85 and 0.90.
+- **Tells named less: yes.** Over the 672 verdicts a side, called a render 51 times (w1 140); the
+  grit decides 39 (136) and sparkle or fireflies decide 6 (111). Paper 6532 alone: a render 8 of
+  96 (73), sparkle deciding 3 (72) (`tells59_g1.txt`, `tells59_g1pb.txt`).
+- **Bytes: hold.** New plastic, window look 256 and product look 32, desk and no stage, seeds 1
+  and 2: 8 of 8 the same to the byte as w1 (`bytes_outside.txt`).
+- **Time: within noise.** Card median 1.017x over 8 same-moment pairs (own 1.005x), same-moment
+  A/A 1.056x; the browser's pass 0.986x over 3 pairs (A/A 1.000x). source_probe's one fail is
+  Best's absolute time on wood under load, which w1 fails too at the same moment of the day.
+
+**Next.** Leather 6532 is the shot still called a render most (43 of 96): the judge names
+"blotchy, smeared" shading on its yellow faces, a denoiser's mottle, not dirt. Wood's tell is
+the broad unevenness a photograph's white has (yellowing, smudges), not points.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
