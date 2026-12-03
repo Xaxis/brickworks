@@ -3259,6 +3259,14 @@ class Plan extends RefCounted:
 	## count of the pieces, and for one piece: a scene's sheet a stud deep, 127
 	## parts beside its body, has a joint at every stud. And the most ways it
 	## tries of one pair ([method _across_ways]).
+	##
+	## A lay's [constant REACH_TRIES] are the counts that tie nothing: a way
+	## kept gives back a count for each piece fewer it leaves apart (round
+	## forty-eight). So the budget grows with the pieces it ties, and cannot
+	## run away on a large model: it never grows by more than the pieces apart
+	## when the tie begins, and [constant REACH_LAID] bounds the ways laid in
+	## all, counted or not. The Objaverse scene at 48 studs spent all 96 counts
+	## on ties with 77 pieces still apart (round forty-seven).
 	const REACH_TRIES := 96
 	const REACH_PIECE := 24
 	const REACH_WAYS := 4
@@ -3271,6 +3279,9 @@ class Plan extends RefCounted:
 	## What [method tie_reaches] left apart, a piece each, for the bench to say
 	## why no way joined it ([method _untied_record]).
 	var untied: Array = []
+	## The pieces [method _first_that_joins] counted for the way it last kept
+	## ([method pieces] of [member made] as that way left it).
+	var _kept_pieces: Array = []
 	## [method tie_reaches]' ways: "laid" (each way tried), "counted" (those
 	## the whole lay's pieces were counted for), "local" (those the local
 	## test refused first, no count), and each by kind of way ("laid_level",
@@ -4625,19 +4636,27 @@ class Plan extends RefCounted:
 	## piece and the rest and that does not split the rest by its own bridges
 	## or leave the part across apart ([method _splits], round forty-seven):
 	## at most [constant REACH_PIECE] counts a piece and
-	## [constant REACH_TRIES] a lay, of at most [constant REACH_LAID_PIECE] and
-	## [constant REACH_LAID] ways laid. How many pieces were tied.
+	## [constant REACH_TRIES] a lay that tie nothing (a way kept gives back a
+	## count for each piece fewer it leaves), of at most [constant
+	## REACH_LAID_PIECE] and [constant REACH_LAID] ways laid. How many pieces
+	## were tied.
 	func tie_reaches() -> int:
 		var tied: int = 0
-		var state: Dictionary = {"laid": 0, "counted": 0, "local": 0, "piece_laid": 0, "piece_counted": 0}
+		var state: Dictionary = {"laid": 0, "counted": 0, "local": 0, "piece_laid": 0, "piece_counted": 0,
+			"given": 0}
 		var found: Array = []
 		var current: bool = false    ## found is of made as it is
+		var kept: Array = []    ## the pieces the way last kept left, as its count found them
 		for corners: bool in [false, true]:
 			if corners and current and found.size() <= 1:
 				break
 			var spent: Dictionary = {}    ## a piece's key -> true: no way of it joined
-			while int(state["counted"]) < REACH_TRIES and int(state["laid"]) < REACH_LAID:
-				found = pieces()
+			while not _tie_spent_lay(state):
+				# After a way is kept the pieces are those its count found:
+				# made has not changed since, and counting them again was a
+				# second count of the whole lay for every piece tied.
+				found = kept if not kept.is_empty() else pieces()
+				kept = []
 				current = true
 				if found.size() <= 1:
 					break
@@ -4670,21 +4689,32 @@ class Plan extends RefCounted:
 					if joined:
 						tied += 1
 						current = false
+						kept = _kept_pieces
+						state["given"] = int(state["given"]) + maxi(0, found.size() - kept.size())
 						break
 					spent[key] = true
 				if not joined:
 					break
+		_kept_pieces = []
 		reach_counts = state
 		reach_counts.erase("piece_laid")
 		reach_counts.erase("piece_counted")
-		untied = _untied_records(found if current else pieces())
+		if not current:
+			found = kept if not kept.is_empty() else pieces()
+		untied = _untied_records(found)
 		return tied
 
 	## Whether [method tie_reaches] has laid or counted all it may, for the
 	## lay or for this piece.
 	func _tie_spent(state: Dictionary) -> bool:
-		return int(state["counted"]) >= REACH_TRIES or int(state["laid"]) >= REACH_LAID \
+		return _tie_spent_lay(state) \
 			or int(state["piece_counted"]) >= REACH_PIECE or int(state["piece_laid"]) >= REACH_LAID_PIECE
+
+	## Whether [method tie_reaches] has laid or counted all it may for the lay:
+	## [constant REACH_TRIES] counts beyond those given back, or [constant
+	## REACH_LAID] ways.
+	func _tie_spent_lay(state: Dictionary) -> bool:
+		return int(state["counted"]) - int(state["given"]) >= REACH_TRIES or int(state["laid"]) >= REACH_LAID
 
 	## One way of tying piece ctx["k"], [param added] in place of [param gone]
 	## (indices of [member made]), of kind [param kind]: refused at once where
@@ -8584,6 +8614,7 @@ class Plan extends RefCounted:
 			if bool(way.call()):
 				var after: Array = pieces()
 				if after.size() < before.x or after.size() == before.x and _bulk(after[0]) > before.y:
+					_kept_pieces = after
 					return true
 			made = was.duplicate()
 		return false
