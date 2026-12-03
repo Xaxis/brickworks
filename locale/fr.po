@@ -18777,3 +18777,21 @@ msgstr "la copie n'est pas posée"
 
 msgid "put the copy away"
 msgstr "copie rangée"
+
+msgid "“%s” changed since this tab last saw it. Reload it to work on that one, or keep yours — saving then replaces it."
+msgstr "« %s » a changé depuis que cet onglet l'a vu pour la dernière fois. Rechargez-le pour travailler sur celui-ci, ou gardez le vôtre — l'enregistrer le remplace alors."
+
+msgid "“%s” changed since this window last saw it. Reload it to work on that one, or keep yours — saving then replaces it."
+msgstr "« %s » a changé depuis que cette fenêtre l'a vu pour la dernière fois. Rechargez-le pour travailler sur celui-ci, ou gardez le vôtre — l'enregistrer le remplace alors."
+
+msgid "“%s” changed since this tab last saw it — reload it, or keep yours and save again"
+msgstr "« %s » a changé depuis que cet onglet l'a vu pour la dernière fois — rechargez-le, ou gardez le vôtre et enregistrez à nouveau"
+
+msgid "“%s” changed since this window last saw it — reload it, or keep yours and save again"
+msgstr "« %s » a changé depuis que cette fenêtre l'a vu pour la dernière fois — rechargez-le, ou gardez le vôtre et enregistrez à nouveau"
+
+msgid "reloaded “%s” as it is saved"
+msgstr "« %s » rechargé tel qu'il est enregistré"
+
+msgid "kept yours — Save replaces “%s” as it is saved"
+msgstr "le vôtre est gardé — Enregistrer remplace « %s » tel qu'il est enregistré"

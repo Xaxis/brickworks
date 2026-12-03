@@ -8369,6 +8369,9 @@ func _build_ui() -> void:
 	_bar.opened.connect(func(_bricks: int) -> void: _reload_offer.dismiss())
 	_bar.started_new.connect(_reload_offer.dismiss)
 	_bar.cleared.connect(_reload_offer.dismiss)
+	# And at any Save: the model is then the file it wrote, and Keep mine acts
+	# only on the file the offer was raised for (rfrev3 L2).
+	_store.saved.connect(func(_name: String) -> void: _reload_offer.dismiss())
 	_store.saved_by_another.connect(_reload_offer.offer)
 	# The working model could not be opened at start-up and was kept, not
 	# written over: said, with where it is (ModelStore.restore).

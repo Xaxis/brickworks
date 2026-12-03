@@ -854,6 +854,88 @@ Whether what you built is still there tomorrow, and still means the same thing.
   into_kept with `save_as(name, true)`).
   `src/dev/own_file_probe.gd`; the reviewer's `collide2`, `collide2_all`
   (bench/results/viewfix-2026-11-24/f1).
+- `a kill just after a Save brings back the save` (restorefix, 2026-12-01,
+  gaterev G2, live too): autosave_file.json also says, by MD5, the bytes the
+  file held at the autosave's moment (`known`), and a Save since the autosave
+  says itself (`saved_file`, `saved`, `ModelStore._saved_beside`). A tab or
+  window killed within the autosave's delay after a Save (a phone's browser
+  dropping a hidden tab) brings the saved file back when it still holds those
+  bytes (`_saved_since`, `restore`/`restore_fetched`), the autosave rewritten
+  from it; else the autosave's work is bound to its file only when the file is
+  still `known`'s bytes (`_know_if_same`), and otherwise bound unread
+  (`_know_unread`), so its first Save asks, never writes older work over a
+  newer save. A version opened keeps what this window knew of the file
+  (`open_version`).
+  restorefix2 (rfrev R1-R4): the record names the autosave it was written
+  beside by its MD5 (`autosave`, hashed on the worker for a paced one), and
+  says anything (`known`, the Save's note) only beside that autosave: on the
+  web the engine's IndexedDB copy stores files apart, so a record could be
+  stored with a Save while its autosave was not; beside another autosave the
+  work is bound unread (`_bind_restored`, `_saved_since`). A record from before
+  it (no `autosave`), or none, is judged by time: known when the file was last
+  written before the autosave or its placing lines are the work's, else unread
+  (`_know_by_time`). Bound unread, the offer and Save's refusal say the file
+  "changed since this tab/window last saw it" and name no other tab
+  (`ModelStore.known_unread`, ReloadOffer). An open, a restore and a version
+  know the file by the bytes they read, its time taken before the read
+  (`_know_read`), not as found after the open's waits.
+  restorefix3 (rfrev2 N1, N2, L1): each record also carries what this window's
+  Saves wrote to the file until the next Save (`wrote`: the MD5s each Save wrote
+  over and wrote; `last_saved`, `last_after`: the last Save's bytes and the
+  autosave it came after; `ModelStore._saves_said`, `_saved_beside(replaced)`,
+  the note's `saved_over`). Beside its own autosave, a file holding one of
+  `wrote` is older than the work (its Save never stored, the autosave after it
+  was): bound known, no ask (`_bind_restored`, `_know_if_same(path, sums)`).
+  Beside the very autosave the last Save came after, a record of a later
+  autosave brings that Save's file back (`_saved_since`); beside any other
+  autosave it asks. Keep mine writes the record at once when the autosave on
+  disk is the model, else marks it pending (`ModelStore.keep_mine`), so the
+  next start does not ask again. `_safe_name` is idempotent (every run of
+  spaces one, none at either end after the cut to 60): titles with three
+  spaces in a row or a space at the 60th character get a new file name.
+  restorefix4 (rfrev3 F1, F2, L1a, L1b, L2): a sum in `wrote` vouches for the
+  file, and `last_after` brings the file back, only when the times are what
+  this window's own writes left: the file not written after the record's last
+  Save (`last_at`, the note's `saved_at`), and the autosave not written after
+  it (`_saved_since`, `_know_if_same(path, sums, ours, ours_by)`); anything
+  else asks. IDBFS keeps each file's mtime with its bytes and sets it again at
+  load, so the web judges the same times the desktop's file system gives; a
+  record without them asks. A model whose file the old name rule made
+  (`_safe_name_was`: one pass of two spaces, a cut that can end in a space)
+  keeps saving to that file: `saved_path` names it while it exists, so Save,
+  Versions, the restore and the watch name one file and nothing forks. Titles
+  are compared by `saved_path`. The reload offer keeps the file it was raised
+  for (`ReloadOffer._path`), is dismissed at any Save (Main, `saved`), and Keep
+  mine does nothing unless the model is still that file.
+  restorefix5 (gaterev beside_same): a file whose bytes are the record's
+  `known` is the file the window last saw, bound known with no ask whatever
+  the times say and whatever form the record is in; the time rule decides
+  only what bytes cannot (a `wrote` sum, F1; bringing the file back, F2). A
+  record that names no autosave is read by `_know_by_time(path, text, time,
+  known)`: `known` first when it has one ({title, file, known}, test builds
+  only), else, like live's {title, file}, the file older than the autosave or
+  its placing lines the work's; else asks. A record naming another autosave
+  still asks (F2).
+  **Check:** `tools/probe.sh restorefix_probe` (crashsave, crashbig on
+  Orthanc, saveas, elsewhere, legacy, version, settled; it runs unchanged on
+  a tree from before, where G2's cases fail), `tools/probe.sh rfrev_probe`
+  (each case two processes, A ends in SIGKILL; record_newer,
+  record_older_note and record_behind put the record and the autosave apart;
+  save_not_stored, note_file_not_stored, legacy_after_save, keep_then_restart
+  (rfrev2), long_name; revert_elsewhere, undo_before_save, spaced_title
+  (rfrev3); revert_then_edit, undo_after_note, old_long_name,
+  keep_after_saveas (restorefix4); known_no_times, known_rf3_form
+  (restorefix5); legacy_unsaved, legacy_none; every ask names no other
+  tab; its driver checks `_safe_name` made again the same), gaterev's
+  `GATEREV_CASES=restore,crashsave,plain` (branch gaterev), `own_file_probe`.
+  `tools/web/rfrev_flow.mjs --url=<local export>/app --slow=4000` (local
+  only): the autosave lands inside the engine's IndexedDB copy of a Save, the
+  tab crashes, the site again in a new tab; asked or the save back.
+  On the web a page put out of view writes its autosave at once
+  (`Main._keep_on_leaving`), so the case there is a tab whose renderer dies
+  with no such event: `tools/web/restorefix_flow.mjs --url=<local export>/app
+  [--model=res://models/orthanc.ldr]` (local only: CDP Page.crash just after a
+  Save, the site opened again in a new tab, which takes the dead tab's session).
 - `open over unsaved work` (2026-10-23, walk180 D6 and A11): every way a
   person opens a model in place of one with changes not saved asks first, as
   New does (`ModelBar.ask_to_replace`): "Save changes to “X”?" with **Save**
