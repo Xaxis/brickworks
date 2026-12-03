@@ -7523,6 +7523,124 @@ in both orders.
   heights splits the rest.
 - **The X-1's piece at a colour edge.**
 
+### The forty-sixth round: two stacks tied round a corner (2026-12-03)
+
+Round 44 left 3DBenchy's two stacks apart, and the mend took them out.
+Round 46 ties them with a 2 x 2 corner plate (2420), as a builder
+would. Unit `snot46`, from round 45's `snot45` (`f79af7e9`), code
+`8397a952`. Scripts and logs are in `bench/results/snot46-2026-12-03`
+(`FINDINGS.txt`).
+
+**In short: 3DBenchy keeps both stacks. The same rule ties 3 of the
+armadillo's 8 untied pieces and Smithsonian-2's one: 6 of round 44's
+42. Only those three models lay otherwise. The first arm spent
+Objaverse's counts on corners and left it two pieces it used to tie.
+The arm that ships tries corners only with what is left once every
+other way is tried. It passes every bar, and the judge prefers it on
+the one model whose pictures differ.**
+
+#### The two stacks (`scripts/diag46.gd`)
+
+Each stack is two 1 x 1 plates on the sloped face of a 2 x 3 wedge
+(6565). The wedge has studs only on its far row. Beside the stack, on
+the same plate, are a 1 x 2 plate held only at its far end and a
+turned 1 x 1 brick (87087) that shows the stack its plain back. Over
+the stack is air.
+
+None of round 44's ways fits:
+
+- **Level:** each way lays a part across the stack's foot and the
+  1 x 2's near stud, which has air under it. The 1 x 2's far stud is
+  laid again as a 1 x 1, and that holds the rest. No new part touches
+  both, so the local test refuses both ways.
+- **Stacked:** no tile lies under either side.
+- **Heights:** the turned brick is never paired (round 44), and the
+  1 x 2 is the stack's own height.
+
+The two levers round 44 named do not fit either. The turned brick's
+back has no stud, and a plate over both would be in the air.
+
+A 2420 at the stack's foot does fit. Its L covers the stack's cell and
+both cells of the 1 x 2. It stands on the wedge's stud where the 1 x 2
+stood. The stack's upper plate stands on it, and so does the plate
+over the 1 x 2's far end.
+
+The same shape on the fourteen is a plate of a piece beside a plate of
+the rest that only its far end holds, or that bridges two parts. A
+straight part across reaches nothing of the rest. 6 of the 42 untied
+pieces are that shape: 3DBenchy's 2, 3 of the armadillo's 8 (a 1 x 1
+plate and its tile beside a 1 x 2 held at the far end) and
+Smithsonian-2's 1.
+
+#### The rule (`Plan._tie_corner`)
+
+`tie_reaches` goes over every piece as before: level, stacked, heights.
+Then, with what is left of its counts, each piece still apart tries
+corners. For each one-colour pair of plates of the piece and the rest
+(round 43's pairs), a 2420 is laid across an L of three of their
+studs, at least one from each. The rest of both is laid again as
+before (`_corner_ways`). The local test and the counts are those of
+every way; `reach_counts` counts corners on their own.
+
+Only plates qualify: one colour, studded (no tile), not glass. The
+corner's studs at each turn are read off its mesh, as the ledge's are
+(`_corner_turns`). Where the mesh is not to hand, the tie lays what it
+did before. `Brickify.parts_needed` names 2420, so a browser fetches
+it before the lay. No other pass changes.
+
+`brickify_probe` gains "a stack beside a plate held at its far end".
+At each quarter turn the tie lays one 2420, and the check finds one
+piece. So each turn's studs are where its cells say.
+
+#### The first arm, `4f3ba8c3`
+
+It tried the corner right after each pair's straight ways. Objaverse's
+tie spends all 96 of its counts. Corners counted early left it 2
+pieces it used to tie, and the mend took out 4 parts more (cut 259
+against 255, tied 62 against 64). The set was stopped before it ran.
+`8397a952` tries corners last, and Objaverse lays as before, way for
+way.
+
+At 48 studs (`diag/q2`):
+
+| Model | Untied | Cut at the core's top | First check |
+| --- | --- | --- | --- |
+| 3DBenchy | 2 to 0 | 39 to 35 parts | 1 piece, 0 floating, 0 joints past load |
+| The armadillo | 8 to 5 | 62 to 56 | 1 piece, 0 floating, 0 joints past load |
+| Smithsonian-2 | 1 to 0 | 6 to 4 | 1 piece, 0 floating, 11 joints past load (11 on `snot45`) |
+| Objaverse | as `snot45` | as `snot45` | as `snot45` |
+
+#### The bars, `8397a952`
+
+The set ended 12-03 16:04Z, `snot45` beside, both orders. Only
+3DBenchy, the armadillo and Smithsonian-2 lay otherwise.
+
+| Bar | `8397a952` |
+| --- | --- |
+| No joint past its load | passes: 0 on all fourteen, both orders |
+| Coverage no lower than `snot45`'s | passes: 3DBenchy 0.9968 against 0.9966, the armadillo 0.9883 against 0.9880, Smithsonian-2 0.9922 against 0.9916, the rest the same |
+| 3DBenchy keeps both stacks | passes: two 2420s and the stacks' two upper plates are in the bench's lay (3,356 parts against 3,354), one piece, 0 floating |
+| Turned share no lower, beyond noise | passes: +0.00 points on all fourteen (mean 0.4056 on both) |
+| Build CPU under 1.15 times `snot45`'s | passes: worst 1.033 (the character, laid as `snot45`), median 1.003 of 28 |
+| The picture judge (round 21's, 8 draws, renders diffed first) | passes: only the armadillo's renders differ (3DBenchy's 178 pixels, Smithsonian-2's 398, under the diff's 500). Prefers `snot45` 0.250 (0 to 0.625) of 8, A/A 0.500 (0.125 to 0.875) |
+| The seven Brickify probes | 0 FAIL (brickify 98 ok, with the four new turns); `cutshapes_probe` fails one check, as on `snot45` |
+| The studio's stability probes | no new FAIL: stability, stabletruth, balance, clutch, joints, exact and pieces 0 FAIL on both; tested fails the same 8 on both |
+| A stud taken out (round 42's count) | 469 parts differ against 469, model for model alike |
+| Round 39's set-back count | the same on both, line for line |
+| The Python suite | 2542 passed, 0 failed |
+
+#### What is left
+
+- **The armadillo's other 5.** Beside a side-stud brick with nothing
+  over or under; a 1 x 2 and 1 x 1 whose corner leaves a cell apart;
+  slopes.
+- **Objaverse's 24.** Its tie still spends all 96 counts. A test of the
+  body's own bridges before the count would refuse its ways, and leave
+  counts for corners.
+- **A corner across two heights.** The corner is tried only between
+  plates of one height. A brick laid as plates (round 44's heights)
+  could take one on its foot plate.
+
 ### Proof
 
 The thirty-seventh round's runs (`snot37`, 2026-12-01), all in
