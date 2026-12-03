@@ -1532,9 +1532,11 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 			# is that file, and the person's Save writes over what the session
 			# saved. Written beside it, the model was bound to no file, and
 			# Save wrote a second one, "Tower D.ldr" beside the session's
-			# "tower d.ldr" (tfrev R3). A file of the person's is never this.
+			# "tower d.ldr" (tfrev R3). A file of the person's is never this,
+			# nor is a model not yet named ("untitled.ldr" names no model).
 			var own_store: ModelStore = app.get("_store")
-			var own: String = ModelStore.saved_path(own_store.title) if own_store != null else ""
+			var own: String = ModelStore.saved_path(own_store.title) \
+				if own_store != null and own_store.title != ModelStore.UNTITLED else ""
 			if not own.is_empty() and own != path and own.get_file().to_lower() == file.to_lower() \
 					and (not FileAccess.file_exists(own) or _saved_here.has(own)):
 				path = own

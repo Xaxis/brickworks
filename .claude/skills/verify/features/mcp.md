@@ -1322,7 +1322,13 @@ All of these are in `tools/check.sh`.
   takes away only the first's own parts as it ended (`BestOfTwo._swapped`:
   all three parts the person pasted meanwhile stay) and goes down only while
   each of them looks as it did (`BestOfTwo._look`: not over a part the
-  person painted). `--case=joint`: a hinge base on a smooth
+  person painted). `read_tie_probe` (tfq5b): edit_model is tied to the
+  model as it read it (`Assistant._changed_since_read`), reading what
+  changed since from the world's record (`Assistant._since_read`:
+  `BrickWorld.history` past `Model.read_mark`, the hand, and a full pass
+  after a whole-model turn, `BrickWorld.unrecorded`); on Orthanc under 5 ms
+  with nothing changed and 16 ms with one part laid, and a part painted or
+  moved meanwhile, or the model turned, still refuses. `--case=joint`: a hinge base on a smooth
   6 x 6 tile is said loose, a banana in its tile's clip is not. `--case=hinge`:
   a nested hinge's studs are said in its section's frame. A joint holds a
   part only through what grips (`Assistant._joint_holds` over clutch and

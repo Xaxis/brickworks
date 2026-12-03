@@ -1068,7 +1068,8 @@ class Model extends RefCounted:
 	## painted back a part painted meanwhile (tfqrev2 F1). Empty for none read.
 	var read: Dictionary = {}
 	## Where the world's record of its changes stood as [member read] was
-	## made: [generation, the record (BrickWorld.history), its length]. What
+	## made: [generation, the record (BrickWorld.history), its length, the
+	## changes it holds no event of (BrickWorld.unrecorded)]. What
 	## changed since is read from there on ([method Assistant._since_read]),
 	## not by a pass over every part read.
 	var read_mark: Array = []
@@ -4490,8 +4491,8 @@ func _edit(args: Dictionary) -> Model:
 	for placement: Placement in model.placements:
 		by_id[placement.id] = placement
 		model.read[placement.id] = [placement.part, placement.color, placement.standing_at]
-	if world != null:
-		model.read_mark = [world.generation(), world.history, world.history.size()]
+	if world != null and world.keeps_history:
+		model.read_mark = [world.generation(), world.history, world.history.size(), world.unrecorded]
 	_unknown = PackedInt64Array()
 	_touched = 0
 
@@ -20215,14 +20216,15 @@ static func _change_of(read: Dictionary, wanted: Dictionary, doomed: PackedInt64
 ## (id -> true): each the world's record ([member BrickWorld.history]) has laid,
 ## taken off, moved or painted since [member Model.read_mark], and each in the
 ## person's hand now, which no record holds. Where that record cannot say (its
-## oldest events let go, the model cleared, no mark), every part read and every
-## part standing now.
+## oldest events let go, the model cleared or turned whole, no mark), every
+## part read and every part standing now.
 func _since_read(model: Model) -> Dictionary:
 	var out: Dictionary = world.hand().duplicate()
 	var mark: Array = model.read_mark
 	var history: Array = world.history
-	if mark.size() == 3 and world.keeps_history and int(mark[0]) == world.generation() \
-			and is_same(mark[1], history) and history.size() >= int(mark[2]):
+	if mark.size() == 4 and world.keeps_history and int(mark[0]) == world.generation() \
+			and is_same(mark[1], history) and history.size() >= int(mark[2]) \
+			and int(mark[3]) == world.unrecorded:
 		var known: bool = true
 		for n: int in range(int(mark[2]), history.size()):
 			var event: Dictionary = history[n]
