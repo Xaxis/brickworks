@@ -10,7 +10,11 @@
 ## with a second roof, the second taken whole, painted.
 ## Names: a person's own sub-model "Wing 2" beside built_one's two wings,
 ## the second painted: the save names it "Wing 3", the person's "Wing 2" is
-## written as it was; held_one's second held lamp is "Lamp 2", not "Lamp+".
+## written as it was, line for line (the blank and lone "0" lines a whole
+## write gives every block aside); held_one's second held lamp is "Lamp 2",
+## not "Lamp+". A painted copy taken whole is "<def> 2" where it is written
+## as a definition of its own, and may need none: kt_unshown's painted roof
+## plate goes on its placing line, the definition's plate 16.
 ## Each saved, opened and saved again byte for byte, its names and parts the
 ## same, opened a third time and saved byte for byte again.
 ##   godot --headless --path . --script src/dev/sectmove3_probe.gd
@@ -89,7 +93,7 @@ func _whole_copy(label: String, text: String, title: String, def: String, paint:
 	def = Assemblies.definition(second)
 	if paint:
 		_check("%s: %s painted" % [label, second], await _paint_in(_first_placed(second)))
-	var held_before: Array = _held_under(second)
+	var held_before: Array = _held_at(second)
 	var low := PackedInt64Array()
 	var high := PackedInt64Array()
 	for brick: BrickWorld.Brick in _world.bricks():
@@ -122,11 +126,7 @@ func _whole_copy(label: String, text: String, title: String, def: String, paint:
 				copies[Assemblies.copy_of(segment)] = true
 	_check("%s: %s keeps its number, no %s#3 (%s)" % [label, second, def, str(copies.keys())],
 		copies.has(2) and not copies.has(3))
-	var held_after: Array = []
-	for held: Variant in _world.held_paths.values():
-		if str(held).contains(second):
-			held_after.append(str(held).get_slice(second, 1))
-	held_after.sort()
+	var held_after: Array = _held_at(second)
 	_check("%s: what %s held went with it (%s -> %s)" % [label, second, str(held_before),
 		str(held_after)], held_after == held_before)
 	var saved: String = _store.to_text(title, true)
@@ -134,7 +134,14 @@ func _whole_copy(label: String, text: String, title: String, def: String, paint:
 	print("  ....sections: %s" % ", ".join(titles))
 	_check("%s: no section \"%s 3\"" % [label, def], not titles.has("%s 3" % def))
 	if paint:
-		_check("%s: the painted copy saved as \"%s 2\"" % [label, def], titles.has("%s 2" % def))
+		# Its own definition where it needs one, "<def> 2"; none where the
+		# paint goes on its placing line (kt_unshown's plate, written 16 in the
+		# definition and 0 and 4 on the two lines). _stable checks the colour.
+		var family: Array = titles.filter(func(one: String) -> bool:
+			return one == def or one.begins_with(def + " "))
+		_check("%s: the painted copy saved as \"%s 2\" or on its line in \"%s\" (%s)" % [label,
+			def, def, ", ".join(family)], family.all(func(one: String) -> bool:
+				return one == def or one == def + " 2"))
 	await _stable(label, title, saved)
 
 
@@ -149,6 +156,7 @@ func _held_lamp() -> void:
 	print("  ....sections: %s" % ", ".join(titles))
 	_check("%s: no section named with a \"+\"" % label,
 		titles.filter(func(one: String) -> bool: return one.ends_with("+")).is_empty())
+	_check("%s: the second held lamp is \"Lamp 2\"" % label, titles.has("Lamp 2"))
 	await _stable(label, "held_one", saved)
 
 
@@ -177,8 +185,13 @@ func _own_wing2() -> void:
 	_check("%s: the painted wing saved as \"Wing 3\", no name with a \"+\"" % label,
 		titles.has("Wing 3") and titles.filter(func(one: String) -> bool:
 			return one.ends_with("+")).is_empty())
-	_check("%s: the person's \"Wing 2\" written as the file had it" % label,
-		saved.contains(OWN_WING2))
+	# A whole write puts a blank line under every block's header and a lone
+	# "0" before its NOFILE (built_one's own wing.ldr gets them too); every
+	# line of the person's block is kept, in order.
+	var theirs: PackedStringArray = _block(OWN_WING2, "wing 2.ldr")
+	var written: PackedStringArray = _block(saved, "wing 2.ldr")
+	_check("%s: the person's \"Wing 2\" written as the file had it (%s)" % [label,
+		" | ".join(written)], written == theirs and not theirs.is_empty())
 	await _stable(label, "own_wing2", saved)
 
 
@@ -218,11 +231,34 @@ func _first_placed(copy: String) -> String:
 	return copy
 
 
-## What [param copy] holds that is not on the baseplate, as paths under it.
-func _held_under(copy: String) -> Array:
+## What [param copy] holds that is not on the baseplate, wherever the copy is
+## in the tree: each held path through it, as what follows it ("" the copy
+## itself held). Read the same before sections and after, under one.
+func _held_at(copy: String) -> Array:
 	var out: Array = []
 	for held: Variant in _world.held_paths.values():
-		if str(held).begins_with(copy + "/"):
-			out.append(str(held).get_slice(copy, 1))
+		var segments: PackedStringArray = Assemblies.segments(str(held))
+		var at: int = segments.find(copy)
+		if at < 0:
+			continue
+		var rest: String = "/".join(segments.slice(at + 1))
+		out.append("" if rest.is_empty() else "/" + rest)
 	out.sort()
+	return out
+
+
+## The lines of [param text]'s block "0 FILE [param file]" to its NOFILE,
+## without blank lines and lone "0" lines.
+static func _block(text: String, file: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var inside: bool = false
+	for line: String in text.split("\n"):
+		var bare: String = line.strip_edges()
+		if bare == "0 FILE " + file:
+			inside = true
+		if not inside or bare.is_empty() or bare == "0":
+			continue
+		out.append(bare)
+		if bare == "0 NOFILE":
+			break
 	return out
