@@ -6126,7 +6126,9 @@ over 1.10x. Squares, bytes, probes and the suite were not run.
 
 **Next.** Not the tyre's tone: the judge does not ask for it on the tables, the two photographs
 disagree 4.6x on it, and light that lifts it lifts the fine dust into the sampler's speckle (fleck
-size was gated on this step and not reached). The weakest shot is still leather 6532 (round 62
+size was gated on this step and not reached; when it is, round 62's sides overshoot 6532's tyre,
+32-44 flecks a 10,000 against its photograph's 14, so the same general property should bring a
+side's count down by the face's slope, never by a set's name). The weakest shot is still leather 6532 (round 62
 0.69-0.78 against its photograph's 0.90): its render answers name clean plastic (9 of 11) and the
 denoiser's blotch on the leather (answered render 0.28 when named, 0.04 when not).
 
