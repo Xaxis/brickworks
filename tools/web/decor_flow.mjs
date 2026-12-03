@@ -127,7 +127,46 @@ function tools(page) {
   }
   const custom = async () => (await state()).custom || [];
   const parts = async () => (await state()).parts || [];
-  return { controls, state, shot, until, where, click, choose, open, type, custom, parts };
+  // Where the model's middle is drawn (brickworksLayout.centre). The model
+  // is framed in the whole of its room, the notices strip's rows over its
+  // top included, so the middle of "view", the room under the strip, lies
+  // half a strip below it: with the challenge's line under Show the
+  // assistant, a click there for the two tiles put the sticker on the
+  // floor beside them (livereds373).
+  async function room() {
+    await page.evaluate(() => { window.brickworksLayout = null; window.brickworksAskLayout = true; });
+    let layout = null;
+    await until(async () => Boolean(layout = await page.evaluate(() => window.brickworksLayout || null)), 20, "layout");
+    if (layout && layout.centre) return layout.centre;
+    return where("view");
+  }
+  // A part of a colour found as a person finds it, by looking and pointing:
+  // points round the room's middle, nearest first, each clicked with Select
+  // until it selects one part of that colour; the selection put away again.
+  // Up to `most` such points on different parts.
+  const AROUND = [];
+  for (let dx = -200; dx <= 200; dx += 40) for (let dy = -120; dy <= 120; dy += 30) AROUND.push([dx, dy]);
+  AROUND.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  async function pointAt(colour, most = 1) {
+    const middle = await room();
+    const found = [];
+    for (const [dx, dy] of AROUND) {
+      const at = { x: middle.x + dx, y: middle.y + dy };
+      await page.mouse.click(at.x, at.y);
+      await page.waitForTimeout(900);
+      const s = await state();
+      const part = (s.selection || [])[0];
+      if (s.selected === 1 && (s.selected_colours || [])[0] === colour && !found.some((f) => f.part === part)) {
+        found.push({ ...at, part });
+        if (found.length >= most) break;
+      }
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(800);
+    console.log(`  (colour ${colour} found at ${found.map((f) => `${Math.round(f.x)},${Math.round(f.y)}`).join("; ") || "no point"}; the room's middle ${Math.round(middle.x)},${Math.round(middle.y)})`);
+    return found;
+  }
+  return { controls, state, shot, until, where, click, choose, open, type, custom, parts, pointAt };
 }
 
 const page = await pageFor("first");
@@ -171,11 +210,23 @@ await page.keyboard.press("Escape");
 await page.waitForTimeout(2000);
 await $.shot("1_printed.png");
 
-// 2. A sticker across the two 1 x 4 tiles in the middle of the view.
+// 2. A sticker across the two 1 x 4 tiles in the middle of the model: the
+// two red tiles found where they are drawn, the sticker put half way between
+// the points found on each (the seam), or on the one found.
+const tiles = await $.pointAt(4, 2);
+// The plain white 2 x 2 for step 3, found now: once the sticker is on the
+// tiles it is a white part too, and a click there picks it.
+const whiteFound = await $.pointAt(15);
+const viewWas = await $.where("view");
 await $.click("stickers");
 await $.click("sheet_new");
 const view = await $.where("view");
-await page.mouse.click(view.x, view.y);
+const seam = tiles.length >= 2 ? { x: (tiles[0].x + tiles[1].x) / 2, y: (tiles[0].y + tiles[1].y) / 2 }
+  : tiles.length === 1 ? tiles[0] : view;
+// The view moved by Stickers… (a column opened): the point moves with it.
+seam.x += view.x - viewWas.x;
+seam.y += view.y - viewWas.y;
+await page.mouse.click(seam.x, seam.y);
 await page.waitForTimeout(2000);
 const canvas = await $.where("print_canvas");
 await $.click("print_tool_fill");
@@ -202,10 +253,14 @@ await $.shot("2_sticker.png");
 await page.keyboard.press("Escape");
 await page.waitForTimeout(1500);
 let picked = false;
-for (const [dx, dy] of [[-206, 50], [-196, 44], [-216, 56], [-190, 60], [-226, 40], [-206, 30],
-  [-60, 40], [60, 20], [-120, 60]]) {
-  const at = await $.where("view");
-  await page.mouse.click(at.x + dx, at.y + dy);
+// The white tile where it was found before the sticker, then points round the view's
+// middle (each read again, as the column opened moves it).
+const viewNow = await $.where("view");
+const white = whiteFound.map((w) => ({ x: w.x + viewNow.x - viewWas.x, y: w.y + viewNow.y - viewWas.y }));
+for (const aim of [...white, ...[[-206, 50], [-196, 44], [-216, 56], [-190, 60], [-226, 40], [-206, 30],
+  [-60, 40], [60, 20], [-120, 60]]]) {
+  const at = Array.isArray(aim) ? await $.where("view") : null;
+  await page.mouse.click(at ? at.x + aim[0] : aim.x, at ? at.y + aim[1] : aim.y);
   await page.waitForTimeout(2500);
   if ((await $.state()).selected !== 1) continue;
   await openColumnFor(page, "prop_versions");

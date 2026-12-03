@@ -2107,7 +2107,8 @@ picture the assistant is shown.
   (`Main._frame_after_simple`; rough edge 13: 346-2's step 5 one wall at 390).
   A set's version in Simple (someone else's model with its author's steps,
   `Main._follows_steps`) keeps this bar up there: the phone's five or the
-  follower's line, moved into `SimpleLayer.steps_slot` under the header, at
+  follower's line, moved into `SimpleLayer.steps_slot` under Simple's row of
+  Fit, Save and Share (sharetap: its coming moves no control), at
   the whole model, Simple's model room starting under it; a part put down
   goes in the step it shows (`Main._steps_in_simple`, `_place_step`); Full
   takes the bar back up (`_steps_out_of_simple`); another model or a new one
@@ -3506,7 +3507,15 @@ picture the assistant is shown.
   bench/results/photoreal57-2026-12-01/scripts); paper 6532's tyres no more
   pale specks than round 56's (`speck59.py` in
   bench/results/photoreal59-2026-12-03/scripts: about 5 a 10,000 dark
-  pixels over 8 draws, where round 57's fluff drew 8).
+  pixels over 8 draws, where round 57's fluff drew 8). Between the specks
+  lies a fine dust (photoreal62, docs/RENDERING.md 5bk; `fine_dust_at`,
+  `FINE_SHARE`, `FINE_SIDES`, `FINE_COVER`): many dim pale flecks in their
+  own grid, on the sides nearly as on the tops, drawn only where no speck
+  is. Check: the bench's 6660 black tyres at Best over draws 41-48 show
+  about 50-60 flecks a 10,000 tyre pixels at 17-19 levels over the black at
+  the median, round 59's 13-14 (`meas62.py` in
+  bench/results/photoreal62-2026-12-03/scripts); New plastic, the window
+  look and the desk byte for byte as round 59's (`bytes62.sh`).
 - `a large source on a table` (`RenderSettings.source` and `source_*`,
   `StudioRender.SOURCE_LEVEL` 128 and `SOURCE_KEY` 0.05, `_source_rows`;
   photoreal14, on by default from photoreal16 to photoreal44, now only where

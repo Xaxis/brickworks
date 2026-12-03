@@ -3415,6 +3415,14 @@
       "tests": []
     },
     {
+      "id": "cli:railfit probe",
+      "kind": "cli",
+      "entry": "src/dev/railfit_probe.gd",
+      "reach": "tools/probe.sh railfit_probe -- --pictures=DIR   (windowed, 940x940 by its header; the rail on a phone on its side at 844x390, 667x375, 932x430, 100-150%, en/de/fr/es; More's head; tools/probe.sh railfit_tablet_probe for 1024x768, 768x1024, 1280x800 and the other sheets' rows below the fold)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:rareswap probe",
       "kind": "cli",
       "entry": "src/dev/rareswap_probe.gd",
@@ -3967,6 +3975,14 @@
       "tests": []
     },
     {
+      "id": "cli:simpleshort probe",
+      "kind": "cli",
+      "entry": "src/dev/simpleshort_probe.gd",
+      "reach": "tools/probe.sh simpleshort_probe   (windowed, 844 x 390; PROBE_SIZE=667x375, 932x430 or 390x844 too; -- --sizes=100,115,130,150: 346-2 opened in Simple from a stand-in library with its steps up, Simple's line and a notice: the model's share of its view, at least half its height on a short window; Save, Share, Fit, Undo, Redo and the five a fingertip, in the window, over none of the others and none under the tray; the notice a line that opens whole; Parts from More where the line has no room; pictures in --pictures=DIR)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:simplesides probe",
       "kind": "cli",
       "entry": "src/dev/simplesides_probe.gd",
@@ -4019,6 +4035,14 @@
       "kind": "cli",
       "entry": "src/dev/simplestart5_probe.gd",
       "reach": "tools/probe.sh simplestart5_probe -- --headless-ok [--desktop]; PROBE_SIZE=390x844 / 844x390 tools/probe.sh simplestart5_probe -- --pictures=DIR; PROBE_SIZE=820x1180 ... --tablet; PROBE_SIZE=1280x800 ... --desktop   (headless or windowed; Simple entered over the untouched car an empty plate with Start from a picture offered, Describe it only with a key of the person's own; both on the screen, a fingertip tall, clear of Undo, Redo, the tray and the line; gone for a part chosen and put down, back after Undo; a 640 x 480 picture laid in plates on a 32 x 24 plate as one step, every plate one Simple acts on and on the plate, painted and built on, one Undo back to the 16 x 16 and the offers, Redo exact; Describe it's field at the top, 500 letters refused, a design through a stand-in Messages API landed as one step and undone in one; Stop of a held run leaves the plate as it was; Ctrl+I and Ctrl+K kept)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:simpletap probe",
+      "kind": "cli",
+      "entry": "src/dev/simpletap_probe.gd",
+      "reach": "tools/probe.sh simpletap_probe [-- --desktop]   (headless; a bar of 160 points in a set's step bar's place moves none of the layer's buttons; the tray taller moves the round ones, and a tap where one stood until a moment before (down before its new place was drawn or under 500 ms after) is that control's; 800 ms after, a drag aside, a panel over the place, a press elsewhere and one on Undo where it is go where they land)",
       "area": "building",
       "tests": []
     },
@@ -4174,6 +4198,14 @@
       "kind": "cli",
       "entry": "src/dev/stepreview_probe.gd",
       "reach": "PROBE_SIZE=1280x720 tools/probe.sh stepreview_probe   (346-2 at a step: the house nudged, turned and dragged whole, its later parts with it; line and properties counts; print_part, make_unique, move_part on a later part refused; a paint's copies said; a minifig lifted at a step; a step's time; PROBE_SIZE=390x844)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:steproom probe",
+      "kind": "cli",
+      "entry": "src/dev/steproom_probe.gd",
+      "reach": "tools/probe.sh steproom_probe   (windowed, 390 x 844; PROBE_SIZE=820x1180 or 1280x800 too: 346-2 opened in Simple from a stand-in library, its step bar comes up and nothing of Fit, Save, Share, Undo, Redo, Turn, Copy, Delete and the bin moves, then or three steps on and back; the bar under the row and over none of the layer's buttons, the model's room under the bar; pictures in --pictures=DIR)",
       "area": "building",
       "tests": []
     },

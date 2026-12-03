@@ -244,7 +244,8 @@ def test_a_check_out_txt_lists_that_said_its_check_still_passes():
     with tempfile.TemporaryDirectory() as t:
         r = Path(t) / "repo"
         r.mkdir()
-        _copy(r, "tools/probe.sh", "tools/release/queue_wrap.sh", "tools/suite/out.txt", "src/dev/connector_probe.gd")
+        _copy(r, "tools/probe.sh", "tools/probe_watch.py", "tools/release/queue_wrap.sh", "tools/suite/out.txt",
+              "src/dev/connector_probe.gd")
         _write(r, "tools/fresh_import.sh", "#!/bin/bash\nexit 0\n", 0o755)
         _write(r, "tools/suite/headless.txt", "")
         _write(r, "tools/suite/windowed.txt", "")

@@ -261,6 +261,42 @@ var _tiles: Array[ThumbTile] = []
 var thumbnails: PartThumbnails
 ## Whether the strip shows, kept for the next time the bar opens.
 static var _parts_on: bool = true
+
+# -- a short window's bar (simpleshort) ----------------------------------------------
+#
+# On a phone on its side the bar's four rows (the row of steps, the step's
+# parts, its words and the five) were 170 of the 330 points under the
+# header, and with Simple's line under them a sliver of the model showed
+# (sharetap2's picture at 844 x 390). In a window under SHORT_DOWN points the
+# row of steps stands on the five's line, the rest of it beside them, and the
+# step's parts and words fold into Parts: on, they come under the line; off,
+# the bar is one line, and it starts off. The row keeps ROW_LEAST points at
+# the least; where it and the five would not share one line a fingertip each,
+# it folds into the step's number, which opens every step (Go to a step).
+
+## A window shorter than this, in points, is a short one: a phone on its
+## side at any interface size (Simple's own row reads the same).
+const SHORT_DOWN := 500.0
+## The least the row of steps keeps beside the five on one line, points.
+const ROW_LEAST := 96.0
+## The bar's panel's own room each side of what it holds, units.
+const SIDES := 12.0
+## The row of steps on the five's line (a short window's).
+var _one_line: bool = false
+## The row of steps folded into the step's number: a short window too
+## narrow for it beside the five (_fit_thumbs).
+var _row_folded: bool = false
+## Whether the bar's order and mode show the row of steps (_lay_rows).
+var _row_wanted: bool = true
+## Parts on a short window's one line, kept apart: off there unless the
+## person turns it on, as the line is the model's room.
+static var _parts_on_short: bool = false
+## Parts folded into More's sheet ([member _parts_in_more]): a short window's
+## line with no room for four signs a fingertip each beside the step's number
+## (667 x 375 at 150%: 213 points beside the tray, More went under it).
+var _parts_folded: bool = false
+## Parts in More's sheet, shown while it is folded there.
+var _parts_in_more: Button
 ## A swipe along the bar: where the finger came down, or x < 0.
 var _swipe_from := Vector2(-1, -1)
 ## Points, as Build it's: how far a thumb goes for a swipe, and a picture.
@@ -314,11 +350,21 @@ func _ready() -> void:
 	if _compact:
 		get_viewport().size_changed.connect(_fit_compact, CONNECT_DEFERRED)
 		_fit_compact.call_deferred()
+		# The five and the row of steps fitted to the bar's own width: in
+		# Simple on a phone on its side the bar is the model's, beside the
+		# tray, and it is laid there after the window changes.
+		resized.connect(func() -> void:
+			if absf(size.x - _fitted_across) > 0.5:
+				_fit_compact.call_deferred())
 
 
 func _notification(what: int) -> void:
 	# Other words, other widths: the five fitted again to them.
 	if what == NOTIFICATION_TRANSLATION_CHANGED and _compact and _at_button != null:
+		_fit_compact.call_deferred()
+	# Another holder, another room (_bar_across): into Simple's slot beside
+	# the tray, or back.
+	if what == NOTIFICATION_PARENTED and _compact and _at_button != null:
 		_fit_compact.call_deferred()
 	if what == NOTIFICATION_TRANSLATION_CHANGED and _ends != null:
 		_fit_ends.call_deferred()
@@ -346,8 +392,8 @@ func _build() -> void:
 	backing.bg_color = Color(0.09, 0.10, 0.12, 0.93)
 	backing.border_color = Color(1, 1, 1, 0.12)
 	backing.border_width_top = 1
-	backing.content_margin_left = 12
-	backing.content_margin_right = 12
+	backing.content_margin_left = SIDES
+	backing.content_margin_right = SIDES
 	backing.content_margin_top = 7
 	backing.content_margin_bottom = 7
 	add_theme_stylebox_override("panel", backing)
@@ -719,10 +765,18 @@ func _lay_compact(column: VBoxContainer, line: Container, row: Container, back: 
 	_parts_button = _button("Parts", "This step's parts as pictures, how many of each beside them")
 	_parts_button.toggle_mode = true
 	_parts_button.set_pressed_no_signal(_parts_on)
-	_parts_button.toggled.connect(func(on: bool) -> void:
-		_parts_on = on
-		_lay_strip())
+	_parts_button.toggled.connect(_parts_toggled)
 	thumb.add_child(_parts_button)
+	# The same switch in More's sheet, for a line with no room for it.
+	_parts_in_more = _button("Parts", "This step's parts as pictures, how many of each beside them")
+	_parts_in_more.toggle_mode = true
+	_parts_in_more.visible = false
+	_parts_in_more.toggled.connect(func(on: bool) -> void:
+		_parts_toggled(on)
+		_close_more())
+	_more_box.add_child(_parts_in_more)
+	_more_box.move_child(_parts_in_more, 0)
+	_named["steps_parts_in_more"] = _parts_in_more
 	_more_button = _button("More", "Play, Start and End, the order, Find, Instructions, "
 		+ "Done and how the booklet prints the step")
 	_more_button.pressed.connect(open_more)
@@ -837,7 +891,8 @@ func _lay_rows() -> void:
 	# The row of steps for the steps a drop changes: the author's, or the
 	# worked-out ones of a model that has none of its own yet; a follower's
 	# to jump along.
-	_row.visible = stepped if follower else editable and (_mode == AUTHORS or (_mode == 0 and not _authored))
+	_row_wanted = stepped if follower else editable and (_mode == AUTHORS or (_mode == 0 and not _authored))
+	_row.visible = _row_wanted and not _row_folded
 	# The booklet follows the build order or the author's steps, and an
 	# edit of how a step is printed gives a model the worked-out steps
 	# first, as a step edit does.
@@ -904,10 +959,15 @@ func _say_pieces() -> void:
 	var pictured: bool = _strip != null and _strip_slide.visible and _strip.get_child_count() > 0
 	_pieces.text = _pieces_aside if pictured else _pieces_said
 	_pieces.tooltip_text = _pieces_said
-	_pieces.visible = not (pictured and _pieces_aside.is_empty())
+	# On a short window's one line, folded into Parts with the pictures: the
+	# words are the step's number's tip and the row's name then.
+	var folded: bool = _one_line and not _parts_on_short
+	_pieces.visible = not (pictured and _pieces_aside.is_empty()) and not folded
 	if _strip_slide != null:
 		_strip_slide.tooltip_text = _pieces_said if pictured else ""
 		_strip_slide.accessibility_name = _pieces_said if pictured else ""
+	if _row != null and _compact:
+		_row.accessibility_description = _pieces_said if folded else ""
 
 
 ## The five a fingertip each and their words in points, the row of steps a
@@ -941,9 +1001,81 @@ func _fit_compact() -> void:
 	# The row of steps a selection is dropped on, where the studio shows it:
 	# a fingertip tall, to drop on and to scrub along.
 	_row.custom_minimum_size = Vector2(0, least)
+	_fitted_across = size.x
 	_fit_thumbs(pt)
 	_lay_strip()
 	_fit_at_words.call_deferred()
+
+
+## The bar's width when the five were last fitted, for its own resizing to
+## fit them again only when it is another width.
+var _fitted_across: float = -1.0
+
+
+## The bar's width inside its margins, in units: what it is laid in (Simple's
+## room for it beside the tray on a phone on its side, its holder's "across":
+## a container grows to the bar's least width, so its size cannot say the
+## room once the bar is wider than it), at most the window's.
+func _bar_across() -> float:
+	var wide: float = get_viewport().get_visible_rect().size.x
+	var holder: Control = get_parent() as Control
+	if holder != null and holder.has_meta("across"):
+		wide = minf(wide, float(holder.get_meta("across")))
+	elif holder != null and holder.size.x > 0.0:
+		wide = minf(wide, holder.size.x)
+	return wide - get_theme_stylebox("panel").get_minimum_size().x
+
+
+## The five fitted again to the room the bar's holder gives it (Simple's,
+## when the tray or the window moves it).
+func fit_room() -> void:
+	_fit_compact()
+
+
+## Whether the window is a short one (SHORT_DOWN), [param pt] units to the point.
+func _short(pt: float) -> bool:
+	return get_viewport().get_visible_rect().size.y / maxf(pt, 0.001) < SHORT_DOWN
+
+
+## The row of steps on the five's line, first on it ([param with_row]; else
+## folded into the step's number), and that line over the step's parts and
+## words; or, [param on] false, the row over them all as a phone held
+## upright has it. Parts reads the switch kept for each.
+func _lay_one_line(on: bool, pt: float, with_row: bool) -> void:
+	var thumb: HBoxContainer = _named.get("steps_thumb_row")
+	if thumb == null or _row == null:
+		return
+	_row.custom_minimum_size.x = ROW_LEAST * pt if with_row else 0.0
+	_row_folded = on and not with_row
+	_row.visible = _row_wanted and not _row_folded
+	# The row takes what the five leave; upright, or with no row on the line,
+	# the step's number does.
+	_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL if on else Control.SIZE_FILL
+	_at_button.size_flags_horizontal = Control.SIZE_FILL if on and not _row_folded \
+		else Control.SIZE_EXPAND_FILL
+	# A line's panel slimmer: 7 units over and under the five were 9 points of
+	# 189 at 667 x 375 and 150%.
+	var backing := get_theme_stylebox("panel") as StyleBoxFlat
+	if backing != null:
+		backing.content_margin_top = 3 if on else 7
+		backing.content_margin_bottom = 3 if on else 7
+	if on == _one_line:
+		return
+	_one_line = on
+	var column: Container = thumb.get_parent() as Container
+	_row.get_parent().remove_child(_row)
+	if on:
+		thumb.add_child(_row)
+		thumb.move_child(_row, 0)
+		column.move_child(thumb, 0)
+	else:
+		column.add_child(_row)
+		column.move_child(_row, 0)
+		column.move_child(thumb, -1)
+	_parts_button.set_pressed_no_signal(_parts_on_short if on else _parts_on)
+	_parts_in_more.set_pressed_no_signal(_parts_on_short if on else _parts_on)
+	_strip_key = ""
+	_lay_strip()
 
 
 ## What Back, Next and More say where their words do not fit: Parts shows
@@ -968,35 +1100,74 @@ func _fit_thumbs(pt: float) -> void:
 	if thumb == null:
 		return
 	var least: float = Phone.TARGET * pt
+	# What a fingertip takes on the line: the row lays each button out to
+	# whole units (three of 56.3 took 171 at 667 x 375 and 150%).
+	var whole: float = ceilf(least)
 	var gap: float = float(thumb.get_theme_constant("separation"))
-	var across: float = get_viewport().get_visible_rect().size.x \
-		- get_theme_stylebox("panel").get_minimum_size().x
+	# The line's room as at the panel's own sides, 12 units each (they may
+	# have given way below on a tight line).
+	var backing := get_theme_stylebox("panel") as StyleBoxFlat
+	var across: float = _bar_across()
+	if backing != null:
+		across += backing.content_margin_left + backing.content_margin_right - SIDES * 2.0
+	var line_room: float = across
 	var font: Font = _at_button.get_theme_font("font")
 	var font_size: int = _at_button.get_theme_font_size("font_size")
-	var margins: float = _at_button.get_theme_stylebox("normal").get_minimum_size().x
+	# Back's margins: the step's number's own are taken in on a tight line.
+	var margins: float = (_named["steps_back"] as Button).get_theme_stylebox("normal").get_minimum_size().x
+	var one_line: bool = _short(pt)
+	# On a short window's line the step's number is a fingertip at the least
+	# too: beside the row it took no width and read nothing (20 points).
 	var number: float = ceilf(margins + font.get_string_size(_at_button.atr(_at_words[-1]),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	if one_line:
+		number = maxf(number, least)
 	var wanted: float = gap * 4.0 + number
 	for name: String in THUMB_WORDS:
 		var said: String = _at_button.atr(str(THUMB_WORDS[name]))
 		wanted += maxf(least, ceilf(margins + font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			font_size).x))
+	# A short window's: the row of steps on the five's line, ROW_LEAST at the
+	# least, where the five fit beside it in words or by their signs, each a
+	# fingertip; the rest of the line the five's to share as before.
+	# Where even the five by their signs leave the row less, it folds into the
+	# step's number (Go to a step: every step, to tap one) and the five are
+	# the line.
+	var row_room: float = ROW_LEAST * pt + gap
+	var with_row: bool = one_line and (wanted + row_room <= across
+		or gap * 4.0 + number + whole * 4.0 + row_room <= across)
+	if with_row:
+		across -= row_room
+	_lay_one_line(one_line, pt, with_row)
+	# Where even four signs a fingertip each leave the line too little for
+	# the step's number, Parts goes into More's sheet: every target a
+	# fingertip, none under the tray.
+	_parts_folded = one_line and gap * 4.0 + number + whole * 4.0 > across
+	_parts_button.visible = not _parts_folded
+	_parts_in_more.visible = _parts_folded
+	var buttons: int = 3 if _parts_folded else 4
 	var words: bool = wanted <= across
-	var each: float = least if words else minf(least, floorf((across - gap * 4.0 - number) / 4.0))
+	var each: float = least if words \
+		else minf(least, floorf((across - gap * buttons - number) / buttons))
 	if not words:
 		# A sign wider than its share ("…" at 150%) keeps its own width, and
 		# the rest share what it leaves: in equal shares the row was a unit
 		# wider than the window (wide150b).
 		var held: float = 0.0
-		var sharing: int = 4
+		var sharing: int = buttons
 		for name: String in THUMB_SIGNS:
 			var sign: float = ceilf(margins + font.get_string_size(str(THUMB_SIGNS[name]),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
 			if sign > each:
 				held += sign
 				sharing -= 1
-		if sharing < 4:
-			each = minf(least, floorf((across - gap * 4.0 - number - held) / sharing))
+		if sharing < buttons:
+			each = minf(least, floorf((across - gap * buttons - number - held) / sharing))
+	if one_line:
+		# A fingertip each on a short window's line; the step's number takes
+		# what the line has over (clipped to its shortest words, still a
+		# fingertip: Go to a step).
+		each = least
 	for name: String in THUMB_WORDS:
 		var button: Button = _named[name]
 		button.custom_minimum_size.x = each
@@ -1010,7 +1181,38 @@ func _fit_thumbs(pt: float) -> void:
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		else:
 			button.text = str(THUMB_WORDS[name]) if words else str(THUMB_SIGNS[name])
-	_at_button.custom_minimum_size.x = 0.0 if words else number
+	var side: float = margins * 0.5
+	if one_line:
+		_at_button.custom_minimum_size.x = maxf(least, floorf(minf(number, across - gap * buttons - whole * buttons)))
+		# Its margins taken in where its shortest words would be cut: "11/11"
+		# read "11/" at 667 x 375 and 150%.
+		var said: float = font.get_string_size(_at_button.atr(_at_words[-1]), HORIZONTAL_ALIGNMENT_LEFT, -1,
+			font_size).x
+		side = clampf(floorf((_at_button.custom_minimum_size.x - said) * 0.5), 2.0 * pt, side)
+	else:
+		_at_button.custom_minimum_size.x = 0.0 if words else number
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var face := _at_button.get_theme_stylebox(state) as StyleBoxFlat
+		if face != null:
+			face.content_margin_left = side
+			face.content_margin_right = side
+	# What the panel holds, as laid, still wider than its line (a fingertip
+	# each and their gaps more than a narrow window's room): its sides give
+	# way, to 2 units at the least, and nothing goes under the tray.
+	if backing == null:
+		return
+	var sides: float = SIDES
+	if one_line:
+		var held: float = 0.0
+		for child: Node in get_children():
+			var inside := child as Control
+			if inside != null and inside.visible and not inside.top_level:
+				held = maxf(held, inside.get_combined_minimum_size().x)
+		if held > line_room:
+			sides = maxf(2.0, floorf(SIDES - (held - line_room) * 0.5))
+	if backing.content_margin_left != sides:
+		backing.content_margin_left = sides
+		backing.content_margin_right = sides
 
 
 ## What the step's number button says: the whole of it where it fits, else
@@ -1069,7 +1271,7 @@ func _lay_pictures() -> void:
 	var at: Instructions.Step = _said_step()
 	# A phone's Parts switch; a desk's or a tablet's pictures are the
 	# follower's line's own, shown with it.
-	var wanted: bool = _parts_on if _compact else _follow_shown()
+	var wanted: bool = _parts_switch() if _compact else _follow_shown()
 	var key: String = "%s|%s|%s|%.3f" % [at.get_instance_id() if at != null else 0, wanted, visible,
 		Phone.per_point(get_viewport()) if is_inside_tree() else 1.0]
 	if key == _strip_key:
@@ -1175,7 +1377,7 @@ func parts_state() -> Dictionary:
 	for tile: ThumbTile in _tiles:
 		if is_instance_valid(tile) and tile.state == ThumbTile.State.READY:
 			drawn += 1
-	return {"on": _parts_on, "pictures": _tiles.size() if _strip_slide != null and _strip_slide.visible else 0,
+	return {"on": _parts_switch(), "pictures": _tiles.size() if _strip_slide != null and _strip_slide.visible else 0,
 		"drawn": drawn}
 
 
@@ -2576,7 +2778,28 @@ func bar_state() -> Dictionary:
 		"edit_words": _edit_button.text if _edit_button != null else "",
 		# The line under the row as it reads, and the parts' pictures' name.
 		"line": _pieces.text if _pieces.is_visible_in_tree() else "",
-		"pictures_named": _strip_slide.accessibility_name if _strip_slide != null else ""}
+		"pictures_named": _strip_slide.accessibility_name if _strip_slide != null else "",
+		# A short window's bar: the row of steps on the five's line, and Parts
+		# in More's sheet where the line has no room for it.
+		"one_line": _one_line, "parts_in_more": _parts_folded}
+
+
+## Parts on or off for the bar as it is laid: a short window's one line
+## keeps its own switch (_parts_on_short).
+func _parts_switch() -> bool:
+	return _parts_on_short if _one_line else _parts_on
+
+
+## Parts turned on or off, from the line or from More's sheet: the switch
+## of the bar as it is laid, both buttons showing it.
+func _parts_toggled(on: bool) -> void:
+	if _one_line:
+		_parts_on_short = on
+	else:
+		_parts_on = on
+	_parts_button.set_pressed_no_signal(on)
+	_parts_in_more.set_pressed_no_signal(on)
+	_lay_strip()
 
 
 # -- find a step by what it places (stepsearch, APP_UX9 #13) -------------------

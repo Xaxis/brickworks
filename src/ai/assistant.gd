@@ -463,6 +463,12 @@ var room_maker: Callable = Callable()
 ## itself, and the builder's next add_minifig and save_model wrote a
 ## figure-only file under that name (toolfric, showcase3).
 var room_giver: Callable = Callable()
+## Main's: the name of the model on the baseplate now. A refused design
+## whose room was not given back, as the person opened, began or saved
+## another model while it was checked, says which model stands; told only
+## "the room made for it stays", a session took the person's model for its
+## own empty room (tfq3).
+var model_named: Callable = Callable()
 ## What the design said it stands on (submit_design's floor): {"kind":
 ## ModelFloor's, "colour": an LDraw code or -1, "part": whether a baseplate
 ## goes in the box as part of the build}. Main lays it; the person can
@@ -6795,9 +6801,8 @@ func _search(query: String, limit: int) -> String:
 	# builder read the colours off a data file by hand and built with no
 	# glass in its 1 x 4 x 3 windows (designfric).
 	var moved_said := PackedStringArray()
-	for word: String in query.strip_edges().to_lower().split(" ", false):
-		if not library.parts.has(word):
-			continue
+	var typed_numbers: PackedStringArray = _numbers_typed(query)
+	for word: String in typed_numbers:
 		var now: String = library.current(word)
 		var now_info: PartLibrary.PartInfo = library.parts.get(now)
 		if now == word or now_info == null:
@@ -6846,8 +6851,8 @@ func _search(query: String, limit: int) -> String:
 	# Asked by its number, a part's colours by name: "made in 37 colours" left
 	# which 37 to a data file read by hand.
 	var numbers: Dictionary = {}
-	for word: String in query.strip_edges().to_lower().split(" ", false):
-		numbers[library.current(word) if library.parts.has(word) else word] = true
+	for word: String in typed_numbers:
+		numbers[library.current(word)] = true
 	for info: PartLibrary.PartInfo in usable:
 		lines.append(_describe(info) + _prints_note(info)
 			+ (Collection.owned_note(info.id, owned, library) if from_collection else ""))
@@ -6882,6 +6887,19 @@ func _search(query: String, limit: int) -> String:
 	if not jointed.is_empty():
 		lines.append(jointed)
 	return "\n".join(lines)
+
+
+## The part numbers [param query] was typed as: its words when every one is a
+## part's number, else none, as PartLibrary.search reads a number typed. A
+## size or a length is a number too, and LDraw keeps old parts under small
+## ones: "brick 1 x 4" was answered "4 is placed as 3191 (Door 1 x 3 x 3 ...)"
+## before the 1 x 4 brick, and "axle 4" would have been the same.
+func _numbers_typed(query: String) -> PackedStringArray:
+	var words: PackedStringArray = query.strip_edges().to_lower().split(" ", false)
+	for word: String in words:
+		if not library.parts.has(word):
+			return PackedStringArray()
+	return words
 
 
 ## For a part the catalogue has in no colour, an old mould kept for old files
@@ -23201,14 +23219,25 @@ func give_room_back(answer: Variant, room: Dictionary) -> Variant:
 	_room_unused = false
 	if not refused:
 		return answer
-	var as_was: bool = room.is_empty() or (room_giver.is_valid() and bool(room_giver.call(room)))
+	# "As it was" only for a room given back. With none made (a design over a
+	# model that was already somebody's), nothing here knows what happened to
+	# the model while it was checked: the person may have opened another, and
+	# the session was told that one was its model as before (tfqrev F3). So it
+	# is named as it stands.
+	var given: bool = not room.is_empty() and room_giver.is_valid() and bool(room_giver.call(room))
 	var parts: int = world.brick_count() - scenery.size() if world != null else 0
 	var now: String = "empty" if parts <= 0 else "%d part%s" % [parts, "" if parts == 1 else "s"]
-	var note: String = (("Nothing of this design went down: the model is as it was before "
-		+ "this call, %s. " % now) if as_was
-		else ("Nothing of this design went down, but the model was changed while it was "
-		+ "checked, so the room made for it stays: the model is %s. " % now)) \
-		+ "add_minifig, edit_model and save_model act on that model until a design stands."
+	var named: String = str(model_named.call()) if model_named.is_valid() else ""
+	var model: String = now if named.is_empty() else "\"%s\", %s" % [named, now]
+	var note: String = "Nothing of this design went down"
+	if given:
+		note += ": the model is as it was before this call, %s. " % now
+	elif room.is_empty():
+		note += ": the model on the baseplate is %s. " % model
+	else:
+		note += (", but the model was changed while it was checked, so nothing was put back "
+			+ "over that change: the model on the baseplate is %s. " % model)
+	note += "add_minifig, edit_model and save_model act on that model until a design stands."
 	if answer is Array:
 		return (answer as Array) + [{"type": "text", "text": note}]
 	return str(answer) + "\n" + note
