@@ -2918,13 +2918,17 @@ plan with Claude as the client.
   it on the owner's path in a heavy slot, renders it in the Product look on
   the GPU and writes `bench/results/showcase/<date>-<brief>/draft.json`,
   `render.png` and a line in `showcase.log`; `drafts`; `publish RUN` shares
-  one listed as the showcase account. The timer:
+  one unlisted as the showcase account (listed later only by
+  `owner_publish.mjs --list` after a PASS line, `showcase gate`). The timer:
   `tools/install_showcase_timer.sh` then `systemctl --user list-timers
   brickworks-showcase.timer` (installed, not enabled). `tests/test_showcase.py`.
 - `choosing this week's pick` (`web/admin.js`, `api/admin.js`): This week's
   pick on `/admin` (what visitors see, the open choices with End, the
   week's best five with Make it the pick), and Make it the pick beside every
   model in the gallery's table; `?op=pick&id=X&days=N`, `?op=unpick&pick=N`.
+  A build of the house's without `PASS FEATURED` is refused, 422 with why
+  (`showcase gate`); the panel says that why in place of its Make it the
+  pick, "no: why" in a held choice's Shown, and "Not shown:" over a held pick.
 - `build with what I own` (`api/_owned.js`): `ownedFacts` (from
   `_part_facts.json`, which `tools/web/part_facts.mjs` now writes with every
   part number anybody owns on its own, the moved ones and the colours' plain
@@ -5764,7 +5768,8 @@ plan with Claude as the client.
   public collection of that name, made when it has none. Needs
   `supabase/modelled_by.sql` applied first.
   Since 2026-11-30 it publishes only bodies the showcase gate passed (below).
-- `showcase gate` (`tools/web/showcase_gate.mjs`, `docs/showcase/GATE.txt`,
+- `showcase gate` (`api/_showcase.js`, which `tools/web/showcase_gate.mjs`
+  passes through, `docs/showcase/GATE.txt`,
   `docs/showcase/BAR.md`, `tools/bench/showcase_gate.py`): the owner, 11-30,
   "make sure the new builds you share dont suck". `owner_publish.mjs --dir`
   and `gallery_seed.mjs` (not `--cards`) refuse a DIR with any body whose
@@ -5772,17 +5777,37 @@ plan with Claude as the client.
   before any key or the network is asked. A PASS line is written only after
   `python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs
   bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind "WORDS"
-  --trials 6` passes (its share in a shuffled lineup with real fan MOCs,
-  official sets and a twin of one >= refs' share - the twins' gap; "front
-  page" yes is said beside it, not required, as the judge gives it only to
-  the top fan MOCs) and the lead looked at hero, side and back.
+  --trials 6` earns a tier and the lead looked at hero, side and back. Two
+  tiers (gatefix): LISTED, `PASS` (its share in a shuffled lineup with real
+  fan MOCs, official sets and a twin of one >= refs' share - the twins' gap,
+  and above every official set, CREDITS.txt's "official set" lines, in most
+  trials) and FEATURED, `PASS FEATURED` (that and the judge's "front page"
+  yes in at least half the trials); the tool prints `K: PASS FEATURED ...`,
+  `K: PASS ...` or `K: FAIL ...; why` and keeps `tier` in verdict.json.
+  Nothing else lists a build of the house's: the weekly quick build's cron
+  publishes its entries and stacks unlisted, and `tools/showcase.py publish`
+  its draft. Featuring: the site (`api/_showcase.js` reading the GATE.txt
+  `tools/package_api.sh` puts beside each function as `_gate.txt`) never
+  makes a build of the house's or BrickManBill's that another did not model
+  (`modelled_by`) the week's pick, today's featured model or the first build
+  of For you, nor the Try it card's model, unless its link's last line is
+  `PASS FEATURED` or `OWN <link> (<account>): why` (the owner's own builds,
+  put first on their merits). Its card says `gate: "listed"|"featured"`;
+  the featured cron passes the rest over (`runFeatures` `held`), the
+  shelves drop them (falling back to the worked-out pick),
+  `/api/admin?op=pick` refuses one with 422 and why in words, and
+  `tools/web/home_shelf.mjs` (the first posts a deploy bakes, from the
+  deployment before it) marks each card from this checkout's GATE.txt.
   `owner_publish.mjs --handle=NAME --unlist=ID` takes a model out of
   the gallery through the Share panel's update path (its newest file,
   pictures, card and Tested sent again with listed false: one version more,
   its words, tags, licence and moves kept); `--list=ID` lists it again,
-  refused without a PASS line unless `--ungated`. Check:
-  `python3 tools/minitest.py tests/test_showcase_gate.py` (refusals, exit
-  codes, GATE.txt well formed); an unlist read back from `shared_models`
+  refused without a PASS line for its newest file (no way round). Check:
+  `python3 tools/minitest.py tests/test_showcase_gate.py tests/test_gatefix.py`
+  (refusals, exit codes, GATE.txt well formed; the cron, showcase.py and
+  `--list` on stubs; tiers; the featured cron, the shelves and the feed);
+  `supabase/prompt_list_listed.sql` dry run (the week's counts are listed
+  entries only); an unlist read back from `shared_models`
   (listed false, published, has_image/has_thumb, newest version Tested).
   The 2026-11-30 audit failed 30 of the 31 builds we had made public, and
   every one of the 31 was unlisted. The tractor passes the share bar but was
@@ -9202,9 +9227,13 @@ they are (`Exact.Item.low` and `high`), not from their boxes turned with them,
 and a piece resting on another is judged square by the parts it rests by
 (`ExactCheck.rests`), not by every part it is built of. A build of two parts
 or more parked on another, standing by its foot alone with its weight over
-what it stands on (`ExactCheck.rests_on`), is a build of its own, as one on
-the floor is, and no fault: the whole test's reason ends "...; <it> rests on
-<part>". Wedged into, worn on, hanging from or against another, or on studs
+what it stands on (`ExactCheck.rests_on`), and the lesser part of the model or
+a sub-model of its own (`Tested._own_build`: 928-1's two craft on the ship's
+plates, not the crabber's hull on its sea), is a build of its own, as one on
+the floor is, and no fault, but said: the whole test's reason ends "...; 2
+pieces rest unjoined on it, held by nothing: <part> and 9 parts with it, on
+<part>; ...", and the share panel's "Marked Tested" words name each one with
+what it rests on in place of "every part is held". Wedged into, worn on, hanging from or against another, or on studs
 where it has no stud, it is still held by nothing, and so is one part alone
 resting on another (`tested_models_probe`'s brick on a tile):
 
@@ -9215,8 +9244,11 @@ tools/probe.sh tested_falls_probe
 Proves it when it ends "a part is said to fall when it falls, and not when it
 stands": a stack beside 6043-1's halberdier, whose halberd's turned box reaches
 under the floor, is "2 builds"; 928-1's buggy, its driver's arm raised, parked
-on a 6 x 6 plate's studs, passes as "2 builds" ending "...Tread and 22 parts
-with it rests on Plate 6 x 6", a tyre of it named; the same buggy with its back
+on a 6 x 6 plate's studs, passes as "One build" with "1 piece rests unjoined
+on it", ending "...Tread and 22 parts with it, on Plate 6 x 6", a tyre of it
+named (and `designfric_probe` 1b: a 30-part roof loose on the tiles of a
+207-part house passes, named so in Tested's reason and words, and check_design
+names it "...and 29 parts joined to it rests on ..."); the same buggy with its back
 wheels off the plate's edge "falls off Plate 6 x 6"; a 1 x 2 brick in the air, a 1 x 6 plate
 past the edge of the tile under it, and a 1 x 2 tile lying on a slope's face,
 each joined to nothing, fall; and four 1 x 1 bricks against a stack each "stand

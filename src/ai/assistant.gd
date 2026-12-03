@@ -22,6 +22,12 @@ extends Node
 ## giving up on a design that may have been running for a long time.
 const TRIES_WHEN_DROPPED := 4
 
+## Who lays every part this lays (BrickWorld.Brick.maker): Claude, whether
+## the person's panel asked or a session did. The panel runs as the person
+## (Builder.acting ""), so its parts say it here: the model is one made with
+## the assistant while one stands (ModelStore.made_with).
+const MAKER := "assistant"
+
 ## Anthropic's Messages API, where every turn of a design goes.
 const MESSAGES_URL := "https://api.anthropic.com/v1/messages"
 ## What designs when nothing has been chosen. The choosing lives in
@@ -244,7 +250,7 @@ func _make_art(args: Dictionary) -> Variant:
 	builder.forget_history()
 	scenery.clear()
 	forget_built()
-	_placed_ids = MosaicArt.put_down(art, world, builder, self)
+	_placed_ids = Builder.laid_as(MAKER, MosaicArt.put_down.bind(art, world, builder, self))
 	_pending = null
 	# A finished piece of work, as an edit is: a run that lays it and says
 	# so has finished, rather than being asked to build something.
@@ -434,10 +440,6 @@ signal said(text: String)
 signal progress(note: String)
 signal finished(ok: bool, summary: String)
 signal built(brick_count: int)
-## Claude put parts down that stay, in a request's one step or a change to
-## the selection: the model is one made with the assistant
-## (ModelStore.made_with), whatever it was before.
-signal laid_parts
 ## A request's change was kept as one step of the history (ClaudeStep.record):
 ## what follows an edit by hand follows it, in that step (Main connects
 ## ModelStore.looks_follow_edit). Up to 2026-11-11 nothing did, and a
@@ -445,13 +447,22 @@ signal laid_parts
 signal run_kept
 ## The design standing calls itself this: the name submit_design gave it.
 signal titled(name: String)
-## A design is going down, a sketch or the whole model (submit_design),
-## called [param name]: Main takes the example a first visit opens on off
-## the baseplate first, untouched, so the design is a model of its own
-## (Main._make_room). A session over MCP says nothing else as it begins,
-## and its first design was built into the example car and saved with it
-## (walk256's M15).
-signal designing(name: String)
+## Main's (Main._room_for): a design is going down, a sketch or the whole
+## model (submit_design), called by its one String argument. It takes the
+## example a first visit opens on off the baseplate first, untouched, so the
+## design is a model of its own (Main._make_room): a session over MCP says
+## nothing else as it begins, and its first design was built into the example
+## car and saved with it (walk256's M15). It returns what it did, {} when it
+## did nothing, for the call that made the room to give back ([member
+## room_giver]) and for nothing else.
+var room_maker: Callable = Callable()
+## Main's (Main._give_room_back): given what [member room_maker] did for a
+## submit_design that was refused, it puts the model back as it was, the
+## example car on the baseplate again or the model under its name before,
+## and returns whether it could. A refused design left the model named for
+## itself, and the builder's next add_minifig and save_model wrote a
+## figure-only file under that name (toolfric, showcase3).
+var room_giver: Callable = Callable()
 ## What the design said it stands on (submit_design's floor): {"kind":
 ## ModelFloor's, "colour": an LDraw code or -1, "part": whether a baseplate
 ## goes in the box as part of the build}. Main lays it; the person can
@@ -1496,8 +1507,9 @@ func choose_sketch(number: int, by: Variant = null) -> String:
 			+ "from.\n\n" + FROM_SKETCH + " Then review_model, as its answer says.")
 	if _busy:
 		# Another run began while the sketch went down: the sketch is a step of
-		# its own, never parts in none.
-		ClaudeStep.record(builder, world, scenery, mark)
+		# its own, never parts in none, and Claude's (ClaudeStep.own_laid).
+		if ClaudeStep.record(builder, world, scenery, mark):
+			ClaudeStep.own_laid(builder, world, scenery, builder.last_step(), MAKER)
 		return ""
 	_chosen_sketch = one
 	_start(_sketch_brief, actor, mark)
@@ -1580,9 +1592,10 @@ func _record_run() -> void:
 		world.close_ledger(_run_ledger)
 	if not ClaudeStep.record(builder, world, scenery, mark):
 		return
+	# Every part its step laid is Claude's, one laid after a wait with no
+	# maker said too (ClaudeStep.own_laid).
+	ClaudeStep.own_laid(builder, world, scenery, builder.last_step(), MAKER)
 	run_kept.emit()
-	if ClaudeStep.lays(builder.last_step()):
-		laid_parts.emit()
 
 
 ## The model this run designs for (BrickWorld.generation): another opened,
@@ -1829,7 +1842,7 @@ func _put_back_before() -> void:
 		if not bool(entry["mine"]):
 			continue
 		var brick_id: int = world.add_brick(
-			str(entry["part"]), int(entry["colour"]), entry["at"])
+			str(entry["part"]), int(entry["colour"]), entry["at"], 0, MAKER)
 		if brick_id == 0:
 			continue
 		world.get_brick(brick_id).group = str(entry.get("group", ""))
@@ -1985,7 +1998,7 @@ func _sketch_one(placement: Placement,
 		return
 	var at: Transform3D = _transform(placement, part,
 		sections.get(placement.section))
-	var brick_id: int = world.add_brick(placement.part, placement.color, at)
+	var brick_id: int = world.add_brick(placement.part, placement.color, at, 0, MAKER)
 	if brick_id == 0:
 		return
 	builder.register(brick_id, placement.part, at)
@@ -3072,7 +3085,8 @@ func _assembly_measured(name: String, inside: Array[BrickWorld.Brick],
 	var present := PackedStringArray()
 	var palette := PackedStringArray()
 	var listed: Dictionary = {}
-	for raw: Variant in library.kinds_for(_asked_as()):
+	var kinds_read: Array = _kinds_of_assembly(name)
+	for raw: Variant in kinds_read:
 		var kind: Dictionary = raw
 		kinds.append(str(kind.get("kind", "")))
 		for entry: Variant in kind.get("parts", []):
@@ -3113,7 +3127,7 @@ func _assembly_measured(name: String, inside: Array[BrickWorld.Brick],
 		have[library.resolve(part_id)] = true
 	var lacking := PackedStringArray()
 	var offered: Dictionary = {}
-	for raw: Variant in library.kinds_for(_asked_as()):
+	for raw: Variant in kinds_read:
 		for entry: Variant in (raw as Dictionary).get("common", []):
 			var part_id: String = str((entry as Array)[0])
 			if offered.has(part_id) or have.has(library.resolve(part_id)):
@@ -3140,7 +3154,7 @@ func _assembly_measured(name: String, inside: Array[BrickWorld.Brick],
 	# the message above, did not move: 21 one-off shapes, then 13.
 	var accents := PackedStringArray()
 	var named_accent: Dictionary = {}
-	for raw: Variant in library.kinds_for(_asked_as()):
+	for raw: Variant in kinds_read:
 		for entry: Variant in (raw as Dictionary).get("accents", []):
 			var part_id: String = str((entry as Array)[0])
 			if named_accent.has(part_id) or have.has(library.resolve(part_id)):
@@ -3160,6 +3174,37 @@ func _assembly_measured(name: String, inside: Array[BrickWorld.Brick],
 			+ "come from — the smaller part where the edge or the surface "
 			+ "changes:\n" + "\n".join(lacking.slice(0, 15)))
 	return "\n".join(said)
+
+
+## The kinds of real set an assembly named [param name] is measured against:
+## the one its own name says in a whole word, then the one the model is (the
+## brief's first kind, its subject). Every kind the brief's words named was
+## each assembly's, three at most, and a brief names its features after its
+## subject: the showcase starfighter's "engines with trans glow" told its
+## hull what engine sets use, steam and fire engines' wheels and tyres
+## (designfric). A stand that shows a model off is no kind of set at all: a
+## display stand's "stand" is a market stall's, flowers and fruit.
+func _kinds_of_assembly(name: String) -> Array:
+	var said: String = name.to_lower()
+	for word: String in ["display", "plinth", "pedestal", "showcase"]:
+		if said.contains(word):
+			return []
+	var out: Array = []
+	var seen: Dictionary = {}
+	var words: Array = []
+	for word: String in SubjectWords.of(said):
+		words.append_array(SubjectWords.forms(word))
+	for raw: Variant in library.kinds_for(name):
+		var kind: String = str((raw as Dictionary).get("kind", ""))
+		if words.has(kind) and not seen.has(kind) and out.size() < 1:
+			seen[kind] = true
+			out.append(raw)
+	for raw: Variant in library.kinds_for(_asked_as(), 1):
+		var kind: String = str((raw as Dictionary).get("kind", ""))
+		if not seen.has(kind):
+			seen[kind] = true
+			out.append(raw)
+	return out
 
 
 ## Every brick of the model whose corner is inside a box in studs and
@@ -3566,7 +3611,15 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 			# "what breaks first" typed 53 to 89 of the tug's parts into four
 			# checks, 7.3 minutes of a session most of it writing them out.
 			var what_if: bool = args.get("edit") is Dictionary
+			# No parts given: the model as it stands, checked whole with all its
+			# advice. "That design has no parts in it" was the answer to
+			# check_design '{}' and to one naming the model, and three of
+			# showcase's five builders typed their whole model out again to
+			# check it (designfric).
 			var trial: Model = _edit(args["edit"]) if what_if else _read_model(args)
+			var as_it_stands: bool = not what_if and trial.placements.is_empty()
+			if as_it_stands:
+				trial = _edit({})
 			# Fetch what the check will need first. Without this the web
 			# build tells the model that real catalogue parts do not
 			# exist — they are simply not loaded yet — and it goes off
@@ -3581,7 +3634,12 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 			# A what-if is asked of the change: its faults and its weighing,
 			# not the whole model's design advice again.
 			_joining = _joins_of(trial) if what_if else {}
+			# Every part this session placed is judged, as review_model judges
+			# the whole: read off the baseplate, each is a part standing, and
+			# the exact check asked nothing of any of them.
+			_strict_mine = as_it_stands
 			var report: Dictionary = await _checked(trial, what_if, true, not what_if)
+			_strict_mine = false
 			_joining = {}
 			# This app's own run, stopped while it was checked.
 			if running and not _busy:
@@ -3606,7 +3664,7 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 			# design in the panel was at work went down on it, "Claude's
 			# design (408 put down)" for a hut of 12 (savereview4).
 			var applied: bool = _busy and by == _run_by and not trial.placements.is_empty() \
-				and not _edited and not _keeps_to_focus()
+				and not _edited and not _keeps_to_focus() and not as_it_stands
 			if applied:
 				await _apply(trial, false, true, by)
 			progress.emit("checked %d bricks%s: %s" % [
@@ -3624,6 +3682,9 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 			# a house. The picture has to arrive whether or not anyone
 			# thought to ask for it.
 			if trial.placements.is_empty():
+				if as_it_stands:
+					return ("Nothing stands on the baseplate to check. Give bricks (or "
+						+ "patterns) to check a design, or open_model to check a saved one.")
 				return report["feedback"]
 			var weighed: String = _balance_said(report, trial, applied)
 			# From outside, where each floating part would stand, as a refused
@@ -3643,13 +3704,25 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 				var asked: String = _what_changed(args["edit"], false)
 				checked = ("What if, on a copy of the model as it stands%s: the copy showed this.\n"
 					% ("" if asked.is_empty() else " (" + asked.trim_suffix(".").to_lower() + ")")
-					+ checked + "\n\nThat was the copy. The model itself is as it was: nothing on "
+					+ checked
+					# A colour the change asked that its part was never made in
+					# is checked as the nearest it was, and said so: a what-if
+					# gives no design advice, and it was checked in silence.
+					+ ("" if _made_said.is_empty() else "\n\n" + _made_said)
+					+ "\n\nThat was the copy. The model itself is as it was: nothing on "
 					+ "the baseplate changed, and #N is a part standing. edit_model makes the change.")
 			# From outside nothing a check is given goes on the baseplate,
 			# so a picture is of what stands there, not of what was checked:
 			# walk180's four checks of a bow were handed the same picture of
 			# the whole tug four times, and its sizes, as if they were the
 			# bow's.
+			if as_it_stands:
+				var named: String = str(args.get("model", args.get("name", ""))).strip_edges()
+				return ("The model on the baseplate as it stands, %d parts%s:\n"
+					% [trial.placements.size(), "" if named.is_empty()
+						else " (check_design checks what stands; open_model opens \"%s\" if it is another)"
+							% named]
+					+ checked + "\n\nview_model draws it.")
 			if not running:
 				return checked + ("" if what_if else "\n\nNot drawn: a check changes nothing "
 					+ "on the baseplate, so a picture would be of what stands there. "
@@ -4006,17 +4079,23 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 
 
 ## A design called [param name] is about to go down: Main makes room for
-## it ([signal designing]), the example a first visit opens on taken off
+## it ([member room_maker]), the example a first visit opens on taken off
 ## when it is untouched, and what was heard of the subject kept. Said by
 ## submit_design itself, and by the MCP port before a session's call
 ## begins its one step of the history, so Undo takes the design back to
 ## the empty model it began, not to the parts without their floor.
-func make_room(name: String) -> void:
-	if _keeps_to_focus():
-		return
+##
+## Returns the room made, {} when none was: the caller's to hand to
+## [method give_room_back] as its call ends, and nobody else's. The port
+## keeps it for the one call (CommandSocket._run); submit_design's own
+## second ask, and the app's own design run, make none to give back.
+func make_room(name: String) -> Dictionary:
+	if _keeps_to_focus() or not room_maker.is_valid():
+		return {}
 	_making_room = true
-	designing.emit(name)
+	var room: Dictionary = room_maker.call(name)
 	_making_room = false
+	return room
 
 
 ## The baseplate as a model, so that changing it is a matter of
@@ -4516,6 +4595,7 @@ func _edit(args: Dictionary) -> Model:
 	_touched += model.placements.size() - before
 	_touched += gone.size()
 	_current_parts(model)
+	_nest_inserts(model)
 	_made_colours(model, recoloured)
 	# Painted a colour its part was never made in, and put back in the
 	# nearest it was, which is the colour it was: no change (suite236's tyre,
@@ -5494,6 +5574,7 @@ func _attachment_points(args: Dictionary) -> String:
 	if found == 0 and not holes.is_empty() and not args.has("brick"):
 		holes += _every_way(part_id, part, args) + _joined_as_real_sets(part_id, part)
 	holes += _hinge_mount_said(part_id)
+	holes += _nest_said(part_id)
 
 	if found > MOST_STUDS:
 		return ("%s has %d studs, which is too many to list. " % [label, found]
@@ -6707,8 +6788,29 @@ func _search(query: String, limit: int) -> String:
 		maxi(1, limit) * (4 if limited else 1))
 	var usable: Array[PartLibrary.PartInfo] = []
 	var barred: int = 0
+	# A number LDraw keeps only for old files (moved, an alias, obsolete) is
+	# answered as the part a design is given for it, said so, with that
+	# part's colours: searched by 4073, 3023, 6064 or 60603, the answer was
+	# nothing or a part said to be made in no colour, and showcase's shop
+	# builder read the colours off a data file by hand and built with no
+	# glass in its 1 x 4 x 3 windows (designfric).
+	var moved_said := PackedStringArray()
+	for word: String in query.strip_edges().to_lower().split(" ", false):
+		if not library.parts.has(word):
+			continue
+		var now: String = library.current(word)
+		var now_info: PartLibrary.PartInfo = library.parts.get(now)
+		if now == word or now_info == null:
+			continue
+		moved_said.append("%s is placed as %s (%s): LDraw keeps %s only for old files." % [
+			word, now, _part_called(now), word])
+		if not found.has(now_info):
+			found.insert(0, now_info)
 	for info: PartLibrary.PartInfo in found:
 		if info.is_redirect() or not info.reachable:
+			continue
+		if not moved_said.is_empty() and PartLibrary.is_stale(info) \
+				and library.current(info.id) != info.id:
 			continue
 		if not PartsOnly.allows(info.id):
 			barred += 1
@@ -6733,7 +6835,7 @@ func _search(query: String, limit: int) -> String:
 			if not library.is_resident(info.id):
 				library.request_mesh(info.id)
 
-	var lines: PackedStringArray = PackedStringArray()
+	var lines: PackedStringArray = PackedStringArray(moved_said)
 	# An element number names a colour as well as a part: said first, so
 	# the part is placed in it.
 	var element: Array = library.part_of_element(query)
@@ -6741,9 +6843,24 @@ func _search(query: String, limit: int) -> String:
 		lines.append("Element %s is %s in %s (colour %d)." % [query.strip_edges(), element[0],
 			_colour_name(int(element[1])), int(element[1])])
 	var told: String = ""
+	# Asked by its number, a part's colours by name: "made in 37 colours" left
+	# which 37 to a data file read by hand.
+	var numbers: Dictionary = {}
+	for word: String in query.strip_edges().to_lower().split(" ", false):
+		numbers[library.current(word) if library.parts.has(word) else word] = true
 	for info: PartLibrary.PartInfo in usable:
 		lines.append(_describe(info) + _prints_note(info)
 			+ (Collection.owned_note(info.id, owned, library) if from_collection else ""))
+		# Named, too, when it is made in none now: _made_in says nothing of
+		# a part no longer in sets, and 86210, the 1 x 4 x 3 window's glass
+		# asked as 60603, read as had in no colour at all (designfric).
+		if numbers.has(info.id) and (info.colors.size() > NAME_THEM
+				or (not info.colors.is_empty() and not info.still_made())):
+			lines.append("  " + _colours_made(info))
+		elif numbers.has(info.id) and info.colors.is_empty():
+			var made_now: String = _made_now_for(info.id)
+			if not made_now.is_empty():
+				lines.append("  " + made_now)
 		if told.is_empty() and not library.prints_of(info.id).is_empty():
 			told = _prints_named(info)
 	if not told.is_empty():
@@ -6765,6 +6882,35 @@ func _search(query: String, limit: int) -> String:
 	if not jointed.is_empty():
 		lines.append(jointed)
 	return "\n".join(lines)
+
+
+## For a part the catalogue has in no colour, an old mould kept for old files
+## (6064, ~Plant Bush (Obsolete)), the mould made in its place under the same
+## number and a letter (6064b), and its colours; "" when there is none. Asked
+## by 6064, a builder was told of no colour and read 6064b's off a data file.
+func _made_now_for(id: String) -> String:
+	for letter: String in "abcdefgh":
+		var next: PartLibrary.PartInfo = library.parts.get(id + letter)
+		if next == null or next.colors.is_empty() or next.is_redirect() or not next.reachable:
+			continue
+		return "%s is had in no colour: it is an old mould, and the one made now is %s (%s). %s" % [
+			id, next.id, _part_called(next.id), _colours_made(next)]
+	return ""
+
+
+## Every colour [param info] was made in, by name and number, those still in
+## sets first: what a part asked for by number is had in.
+func _colours_made(info: PartLibrary.PartInfo) -> String:
+	var now := PackedStringArray()
+	var before := PackedStringArray()
+	for code: int in info.colors:
+		var named: String = "%s %d" % [_colour_name(code), code]
+		if info.colors_recent.has(code):
+			now.append(named)
+		else:
+			before.append(named)
+	return "Its colours: %s%s." % [", ".join(now), ("; no longer in sets: "
+		+ ", ".join(before)) if not before.is_empty() else ""]
 
 
 ## The parts like [param part] (PartLike), as the bin's Like this lists them,
@@ -8127,6 +8273,8 @@ func _floor_of(args: Dictionary) -> Dictionary:
 	return {"kind": said, "colour": colour, "part": said == ModelFloor.BASEPLATE}
 
 
+
+
 func _read_model(args: Dictionary) -> Model:
 	var shell_trouble: Array = []
 	var shell_said: Array = []
@@ -8220,6 +8368,7 @@ func _read_model(args: Dictionary) -> Model:
 	model.features = _read_features(args)
 	model.feature_spots = FeaturePass.read_spots(args)
 	_current_parts(model)
+	_nest_inserts(model)
 	_made_colours(model)
 	return model
 
@@ -8232,9 +8381,13 @@ func _read_model(args: Dictionary) -> Model:
 ## draws in one colour only is placed in that colour (303923 is 3039 in blue,
 ## whatever colour the design gave it), as it was drawn.
 func _current_parts(model: Model) -> void:
+	# What colours this read or edit changes are said from here on, this
+	# first and then _made_colours's (both said by _made_said).
+	_made_said = ""
 	if library == null:
 		return
 	var told: Dictionary = {}
+	var recoloured: Dictionary = {}  ## "part|asked" -> [part, asked, given, how many]
 	for placement: Placement in model.placements:
 		if placement.id != 0:
 			continue
@@ -8243,6 +8396,14 @@ func _current_parts(model: Model) -> void:
 			continue
 		var was: String = library.resolve(placement.part)
 		var colour: int = library.current_colour(placement.part)
+		# A part drawn in one colour only is placed in it, and that is said
+		# whatever the part is called now: an alias of the same part changed
+		# a design's colour with no word (toolfric).
+		if colour >= 0 and colour != placement.color:
+			var key: String = "%s|%d" % [placement.part, placement.color]
+			if not recoloured.has(key):
+				recoloured[key] = [placement.part, placement.color, colour, 0]
+			recoloured[key][3] = int(recoloured[key][3]) + 1
 		if now != was and not told.has(placement.part):
 			told[placement.part] = true
 			var info: PartLibrary.PartInfo = library.parts.get(now)
@@ -8254,6 +8415,21 @@ func _current_parts(model: Model) -> void:
 		placement.part = now
 		if colour >= 0:
 			placement.color = colour
+	var lines := PackedStringArray()
+	for one: Array in recoloured.values():
+		# A refusal or a note names at most ten and counts the rest.
+		if lines.size() == 10:
+			lines.append("And %d more parts placed in the one colour each is drawn in."
+				% (recoloured.size() - 10))
+			break
+		var line: String = ("%s %s asked in %d %s and placed in %d %s, the one colour it is "
+			+ "drawn in.") % [one[0], "was" if int(one[3]) == 1 else "x%d were" % int(one[3]),
+				int(one[1]), _colour_name(int(one[1])), int(one[2]), _colour_name(int(one[2]))]
+		lines.append(line)
+		# Its note above says the colour when it was renamed; else said here.
+		if not told.has(str(one[0])):
+			_pattern_advice.append(line)
+	_made_said = " ".join(lines)
 
 
 ## Each part a design puts in a colour the catalogue knows it was never made
@@ -8266,8 +8442,8 @@ func _current_parts(model: Model) -> void:
 ## ponytail in reddish brown and the treehouse its leaves in bright green,
 ## each recoloured by hand before it could be marked. A part already standing
 ## keeps its colour unless this change recolours it ([param also], by id).
+## Said after what _current_parts said of the same read, which begins it.
 func _made_colours(model: Model, also: Dictionary = {}) -> void:
-	_made_said = ""
 	if library == null:
 		return
 	var told: Dictionary = {}         ## "part|colour" -> [part, was, now, how many]
@@ -8285,14 +8461,43 @@ func _made_colours(model: Model, also: Dictionary = {}) -> void:
 	var lines := PackedStringArray()
 	for one: Array in told.values():
 		var count: int = int(one[3])
-		lines.append("%s (%s) %s never made in %d %s, so %s placed in %d %s, the nearest colour it was made in." % [
+		lines.append("%s (%s) %s never made in %d %s, so %s placed in %d %s, the nearest colour it was made in.%s" % [
 			one[0], _part_called(str(one[0])), "was" if count == 1 else "x%d were" % count, int(one[1]),
 			_colour_name(int(one[1])), "it is" if count == 1 else "they are", int(one[2]),
-			_colour_name(int(one[2]))])
+			_colour_name(int(one[2])), _clear_lost(str(one[0]), int(one[1]), int(one[2]))])
 	if lines.is_empty():
 		return
-	_made_said = " ".join(lines)
-	_pattern_advice.append(_made_said)
+	_pattern_advice.append(" ".join(lines))
+	_made_said = (_made_said + " " + " ".join(lines)).strip_edges()
+
+
+## Where a clear colour was asked of a part made in no clear colour and it was
+## given a solid one: that it is solid now, and the parts of its kind made in
+## that clear colour, nearest its size first. The showcase starfighter's
+## canopy tile 87079 in Trans-Clear came out White, a wall where glass was
+## meant, said only as the colour it was given (designfric). "" otherwise.
+func _clear_lost(part_id: String, wanted: int, given: int) -> String:
+	var want: PartLibrary.BrickColor = library.colors.get(wanted)
+	var got: PartLibrary.BrickColor = library.colors.get(given)
+	var info: PartLibrary.PartInfo = library.parts.get(part_id)
+	if want == null or got == null or info == null or not want.is_transparent() \
+			or got.is_transparent():
+		return ""
+	var near: Array = []    ## [how far its size is, -how used, id]
+	for raw: Variant in library.parts.values():
+		var other: PartLibrary.PartInfo = raw
+		if other.category != info.category or other.is_redirect() \
+				or not other.reachable or PartLibrary.is_stale(other) \
+				or other.never_made_in(wanted) or other.colors.is_empty():
+			continue
+		near.append([(other.size - info.size).length(), -other.commonness(), other.id])
+	near.sort()
+	var named := PackedStringArray()
+	for row: Array in near.slice(0, 3):
+		named.append("%s (%s)" % [row[2], _part_called(str(row[2]))])
+	return (" It is solid now, not clear: %s was made in no clear colour%s." % [part_id,
+		"; of its kind, %s %s made in %s" % [", ".join(named),
+			"is" if named.size() == 1 else "are", want.name] if not named.is_empty() else ""])
 
 
 ## A finishing pass over what stands: the plain one-wide bricks with an open
@@ -13736,7 +13941,8 @@ func _attach_one(model: Model, placement: Placement, named: Dictionary,
 	var many: int = Attach.count_of(theirs, type)
 	if many == 0:
 		return "attaches to %s, and %s has no %s: it has %s%s" % [to_said, target.part, type,
-			Attach.listing(theirs), Attach.mates_said(theirs, mine, ref)]
+			Attach.listing(theirs), _mates_clear(model, placement, target, target_at, theirs,
+				mine, ref)]
 	if where["index"] == null and many > 1:
 		return ("attaches to %s, and %s has %d of those: say which, %s[0] to %s[%d] "
 			% [to_said, target.part, many, type, type, many - 1]
@@ -13763,7 +13969,7 @@ func _attach_one(model: Model, placement: Placement, named: Dictionary,
 		# What does mate, unless it is only which of several fitting ones.
 		return "goes on %s, but %s %s%s" % [to_said, placement.part, source["error"],
 			"" if str(source["error"]).contains("say which")
-				else Attach.mates_said(theirs, mine, ref, a)]
+				else _mates_clear(model, placement, target, target_at, theirs, mine, ref, a)]
 	var b: Attach.Point = source["point"]
 
 	var options: Dictionary = {}
@@ -13802,6 +14008,156 @@ func _attach_one(model: Model, placement: Placement, named: Dictionary,
 	placement.attached_to = target
 	placement.attached_by = "%s on %s's %s" % [b.address(), ref, a.address()]
 	return ""
+
+
+## How many mates a refused attach offers ([method _mates_clear]).
+const MATES_SAID := 3
+## And of the target's connectors, nearest first, how many are posed on.
+const MATES_TRIED := 24
+
+## What does mate where [param placement] was asked onto [param target]
+## (standing at [param target_at]), said as attach takes it, the connector
+## nearest [param near] first (Attach.mates): each pair posed as attach poses
+## it said so, an axle joint's ends and its other way round tried too, and
+## offered only where the part runs into nothing: not [param target] by their
+## real shapes, not another part of [param model] placed so far nor one
+## standing beside it, not the ground. The first pair that mated by kind was
+## offered wherever it put the part: a carrot's long bar offered into a round
+## brick's clip put the carrot down through the brick under it (reopencheck).
+## "" when none fits.
+func _mates_clear(model: Model, placement: Placement, target: Placement,
+		target_at: Transform3D, theirs: Array, mine: Array, ref: String,
+		near: Attach.Point = null) -> String:
+	var mesh: Lbm.PartMesh = library.mesh_for(placement.part)
+	var target_mesh: Lbm.PartMesh = library.mesh_for(target.part)
+	if mesh == null or target_mesh == null:
+		return ""
+	var shape: Exact.Shape = Exact.shape_for(library, placement.part)
+	var target_shape: Exact.Shape = Exact.shape_for(library, target.part)
+	# The part it goes on first, then what stands round it.
+	var around: Array = [[target.part, target_mesh, target_at,
+		(target_at * target_mesh.bounds).abs()]]
+	around.append_array(_parts_around(model, placement, target))
+	# Each of the target's connectors once, nearest first, with every one of
+	# the part's that mates it.
+	var order: Array = []          ## the target's connectors' addresses
+	var on: Dictionary = {}        ## address -> [distance, its point, [the part's points]]
+	for row: Array in Attach.mates(theirs, mine, near):
+		var key: String = (row[1] as Attach.Point).address()
+		if not on.has(key):
+			on[key] = [float(row[0]), row[1], []]
+			order.append(key)
+		(on[key][2] as Array).append(row[2])
+	var found: Array = []          ## [distance, words]
+	# Three said, of the nearest few: a baseplate's thousands of studs are
+	# not each posed on.
+	for key: String in order.slice(0, MATES_TRIED):
+		if found.size() >= MATES_SAID:
+			break
+		var t: Attach.Point = on[key][1]
+		var fits: String = ""
+		# The plainest way that fits, by any of the part's connectors, before
+		# one that asks for an end or the other way round.
+		for way: Dictionary in _mate_ways(t):
+			for s: Attach.Point in on[key][2]:
+				var options: Dictionary = way.duplicate()
+				if Attach.pinned(t, s) and not options.has("seat"):
+					options["slide"] = Attach.seat_slide(target_shape, target_at, shape, t, s,
+						options)
+				var posed: Dictionary = Attach.pose(target_at, t, s, options)
+				if posed.has("at") and not _mate_hits(placement.part, mesh, posed["at"], around):
+					fits = Attach.mate_words(ref, t, s, way)
+					break
+			if not fits.is_empty():
+				break
+		if not fits.is_empty():
+			found.append([float(on[key][0]), fits])
+	return Attach.mates_listed(found, near != null)
+
+
+## The ways attach may be asked to seat a joint at [param t], as a session
+## says them: as it comes, and on an axle joint (a pin, an axle, a bar in its
+## clip) by either end and the other way round; a hinge either way round.
+static func _mate_ways(t: Attach.Point) -> Array[Dictionary]:
+	var ways: Array[Dictionary] = [{}]
+	if t.kind == Exact.AXLE:
+		ways.append_array([{"seat": "-end"}, {"seat": "+end"}, {"flip": true},
+			{"seat": "-end", "flip": true}, {"seat": "+end", "flip": true}])
+	elif t.kind == Exact.HINGE:
+		ways.append({"flip": true})
+	return ways
+
+
+## Whether part [param part] ([param mesh]) standing at [param at] runs into
+## anything, as the check would refuse it: below the ground by its shape; or
+## into one of [param around] ([part, mesh, where, box] each, the part it
+## goes on first) by their real shapes, a joint's own parts inside the joint,
+## a fit the sets build and gears in mesh forgiven as the check forgives them
+## (ExactCheck.forgiven, Joints.meshing); by their covers where either has no
+## shape, but for the part it goes on, whose joint the covers cannot judge.
+func _mate_hits(part: String, mesh: Lbm.PartMesh, at: Transform3D, around: Array) -> bool:
+	if mesh.lowest_at(at) < -1.0:
+		return true
+	var box: AABB = (at * mesh.bounds).abs().grow(-0.5)
+	var near: Array = []
+	for n: int in around.size():
+		if n == 0 or box.intersects(around[n][3]):
+			near.append(around[n])
+	var shapes: Dictionary = {}
+	for id: String in [part] + near.map(func(other: Array) -> String: return str(other[0])):
+		var shape: Exact.Shape = Exact.shape_for(library, id)
+		if shape != null:
+			shapes[id] = shape
+	var exact := ExactCheck.new(shapes, near.size() + 1)
+	exact.place(0, part, at)
+	for n: int in near.size():
+		exact.place(n + 1, str(near[n][0]), near[n][2])
+	var cover := PackedInt32Array()
+	for n: int in near.size():
+		var other: Array = near[n]
+		var found: Variant = exact.between(0, n + 1)
+		if found is Dictionary:
+			if not (found as Dictionary).is_empty() and not exact.forgiven(0, n + 1) \
+					and Joints.meshing([[1, at, mesh, part],
+						[2, other[2], other[1], str(other[0])]]).is_empty():
+				return true
+			continue
+		if n == 0:
+			continue
+		if cover.is_empty():
+			cover = builder.boxes_for(mesh, at)
+		var lattice := BrickLattice.new()
+		lattice.keeps_columns = false
+		lattice.occupy_boxes(1, builder.boxes_for(other[1], other[2]))
+		if lattice.collides_boxes(cover):
+			return true
+	return false
+
+
+## What stands round a part being attached in [param model], other than
+## itself and [param target]: the model's parts placed so far, and (as a
+## check of it reads them, [method _others_standing]) the bricks standing
+## beside it. Each [part, mesh, where, box].
+func _parts_around(model: Model, placement: Placement, target: Placement) -> Array:
+	var around: Array = []
+	for other: Placement in model.placements:
+		if other == placement or other == target or not library.parts.has(other.part):
+			continue
+		if not other.attach.is_empty() and other.attached_to == null:
+			continue
+		if not other.section.is_empty() and not model.sections.has(other.section):
+			continue
+		var mesh: Lbm.PartMesh = library.mesh_for(other.part)
+		if mesh == null:
+			continue
+		var at: Transform3D = other.exact_at(_transform(other, mesh, model.section_for(other)))
+		around.append([other.part, mesh, at, (at * mesh.bounds).abs()])
+	for brick: BrickWorld.Brick in _others_standing(false, model):
+		var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id)
+		if mesh != null:
+			around.append([brick.part_id, mesh, brick.transform,
+				(brick.transform * mesh.bounds).abs()])
+	return around
 
 
 ## An orientation said for orient: {yaw, pitch, roll} as a section's, [yaw,
@@ -13927,7 +14283,7 @@ func _checked(model: Model, alone: bool = false, weigh: bool = false,
 		named[placement.part] = true
 	for part_id: String in named:
 		Minifig.slot_for(library.parts.get(part_id))
-	_standing_now = _others_standing(alone)
+	_standing_now = _others_standing(alone, model)
 	_kept_now = _kept_homes()
 	_floor_top_now = _floor_top()
 	# The exact shapes read a part at a time, the frame given back between:
@@ -14160,9 +14516,15 @@ func _kept_overlaps(lattice: BrickLattice, homes: Array, key_of: Dictionary, mod
 
 
 ## What will still be standing afterwards and is not this design's: none
-## of the bricks it placed, nor the baseplate. Copies, so a worker reading
-## them shares nothing with the world.
-func _others_standing(alone: bool) -> Array:
+## of the bricks it placed, nor the baseplate, nor a brick [param model] is
+## made of (a placement read off the baseplate carries its brick's number).
+## A model read off the baseplate and checked beside what stands met every
+## part of itself: a saved stall opened again and checked as it stood was
+## "overlap (280): brick 0 (3027 at 0,0,0) overlaps a 3027 already on the
+## baseplate", where the same parts had checked clean as this session's own
+## (reopencheck). Copies, so a worker reading them shares nothing with the
+## world.
+func _others_standing(alone: bool, model: Model = null) -> Array:
 	if _standing_held and OS.get_thread_caller_id() != OS.get_main_thread_id():
 		return _standing_now
 	var standing: Array = []
@@ -14171,6 +14533,10 @@ func _others_standing(alone: bool) -> Array:
 	var mine: Dictionary = {}
 	for brick_id: int in _placed_ids + _sketched_ids:
 		mine[brick_id] = true
+	if model != null:
+		for placement: Placement in model.placements:
+			if placement.id != 0:
+				mine[placement.id] = true
 	for brick: BrickWorld.Brick in world.bricks():
 		if mine.has(brick.id) or scenery.has(brick.id):
 			continue
@@ -14312,7 +14678,7 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 	var key_of: Dictionary = {}
 	if not alone and world != null:
 		var key: int = -1
-		for brick: BrickWorld.Brick in _others_standing(alone):
+		for brick: BrickWorld.Brick in _others_standing(alone, model):
 			var part: Lbm.PartMesh = library.mesh_for(brick.part_id)
 			if part == null:
 				continue
@@ -14882,6 +15248,15 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 	var feedback: String = _feedback(issues, summary, advice)
 	var pieces_said: String = _pieces_said(model, apart, pieces, box_of)
 	feedback += pieces_said
+	# In how many pieces, said of every check: a model said nothing of was
+	# read as one piece, and the showcase crabber's hull, standing on the sea
+	# baseplate's studs with no stud in it, lifted off (designfric).
+	feedback += "\n\n" + _pieces_count_said(pieces, (apart["loose"] as Array).size())
+	if _relaid_in == model and not _relaid.is_empty():
+		feedback += ("\n\nLaid as a plate, not a tile, because a part stands on it and a tile "
+			+ "has no stud to hold it: %s. Its studs round what stands on it are bare; to keep "
+			% "; ".join(_relaid)
+			+ "the tile, stand nothing on it, or tile round a plate the part's own size.")
 	var items := PackedStringArray(apart["items"])
 	if (apart["loose"] as Array).is_empty() and not items.is_empty():
 		feedback += ("\n\n%s stand%s apart from the model, named."
@@ -15009,6 +15384,17 @@ func _pieces_said(model: Model, apart: Dictionary, pieces: int, box_of: Dictiona
 	return said
 
 
+## In how many pieces a checked model comes up when it is picked up, in a
+## sentence: "One piece" only where every part is held to the rest, so a part
+## resting where nothing joins it is never counted in.
+static func _pieces_count_said(pieces: int, loose: int) -> String:
+	if pieces <= 1:
+		return "One piece: every part is held to the rest, so it comes up whole."
+	return ("In %d pieces: picked up, it comes up as %d separate things%s."
+		% [pieces, pieces, (", %d of them a piece apart that nothing names" % loose)
+			if loose > 0 else ""])
+
+
 ## Whether a design checked by check_design would stand, for the session:
 ## Balance over it as checked, or, once it stands in the world with parts
 ## that turn on a hinge or a turntable, over every pose they reach
@@ -15056,7 +15442,7 @@ func _weighed(model: Model, lattice: BrickLattice, placed_at: Dictionary,
 			placed_at[index]))
 	if not alone and world != null:
 		var key: int = -1
-		for brick: BrickWorld.Brick in _others_standing(alone):
+		for brick: BrickWorld.Brick in _others_standing(alone, model):
 			if library.mesh_for(brick.part_id) == null:
 				continue
 			bricks.append(BrickWorld.Brick.new(key, brick.part_id, brick.color_code,
@@ -15133,6 +15519,10 @@ var _floor_top_now: int = 0x7FFFFFFF
 ## design's for the exact check, as well as what an edit adds or moves:
 ## review_model judges a design built from outside that way.
 var _strict_mine: bool = false
+## The tiles [method _studs_where_stood_on] last laid again as plates, said,
+## and the model it changed: its check's answer says them.
+var _relaid := PackedStringArray()
+var _relaid_in: Model = null
 
 
 ## The exact shapes a check of [param model] reads, with what stands beside
@@ -15155,7 +15545,7 @@ func _exact_ids(model: Model, alone: bool) -> Array:
 	for placement: Placement in model.placements:
 		ids[placement.part] = true
 	if not alone and world != null:
-		for brick: BrickWorld.Brick in _others_standing(alone):
+		for brick: BrickWorld.Brick in _others_standing(alone, model):
 			ids[brick.part_id] = true
 	return ids.keys()
 
@@ -15249,6 +15639,7 @@ func _seat_exactly(model: Model, exact: ExactCheck) -> String:
 		return ""
 	var moved: Dictionary = exact.seat(movable)
 	var said := PackedStringArray()
+	var rewrite: int = 0
 	for index: int in moved:
 		var move: Vector3 = moved[index]
 		var placement: Placement = model.placements[index]
@@ -15274,16 +15665,28 @@ func _seat_exactly(model: Model, exact: ExactCheck) -> String:
 			placement.nudge = was[3]
 			exact.place(index, placement.part, _transform(placement, part))
 			continue
+		# Where it was seated, in the design's own numbers, when that is not
+		# where it was written: told only "8 LDU down", a builder's seventeen
+		# curved slopes (11477) were seated again on every check, because
+		# what they submitted still said the old y (designfric).
+		var write: String = ""
+		if not (is_equal_approx(placement.x, was[0]) and is_equal_approx(placement.y, was[1])
+				and is_equal_approx(placement.z, was[2])):
+			write = ", write it at x %s, y %s, z %s" % [_tidy(placement.x), _tidy(placement.y),
+				_tidy(placement.z)]
+			rewrite += 1
 		if said.size() < WORTH_SAYING:
-			said.append("brick %d (%s) %s" % [index, placement.part,
-				ExactCheck._direction(move)])
+			said.append("brick %d (%s) %s%s" % [index, placement.part,
+				ExactCheck._direction(move), write])
 		elif said.size() == WORTH_SAYING:
 			said.append("...")
 	if said.is_empty():
 		return ""
 	return ("Seated %d part%s exactly on the stud, hole, hinge or bar %s missed by a few LDU "
 		% [moved.size(), "" if moved.size() == 1 else "s", "it" if moved.size() == 1 else "each"]
-		+ "(the app does this on every check; nothing to change): %s." % ", ".join(said))
+		+ "(the app does this on every check; %s): %s." % [
+			"nothing to change" if rewrite == 0 else
+			"written where it says, a part is not seated again", "; ".join(said)])
 
 
 ## Whether item [param i] is a placement in one of the prism pattern's own
@@ -15367,6 +15770,35 @@ func _exact_collisions(model: Model, exact: ExactCheck, issues: Dictionary,
 		# (Brickify.mend) to take out as it does a part that overlaps.
 		if maxi(a, b) < count:
 			colliding[maxi(a, b)] = mini(a, b)
+
+
+## Whether placement [param i], a part with no exact shape, meets a part of
+## another piece than its own ([param root]), its box and theirs within
+## ExactCheck.TOUCH: what it is set against there may hold it, as the lattice
+## says. A part whose mesh is not read yet meets whatever it might.
+func _meets_another(model: Model, exact: ExactCheck, i: int, root: PackedInt32Array) -> bool:
+	var placement: Placement = model.placements[i]
+	var part: Lbm.PartMesh = library.mesh_for(placement.part) if library != null else null
+	if part == null:
+		return true
+	var box: AABB = (_joined_at(placement, part, model) * part.bounds).grow(ExactCheck.TOUCH)
+	for j: int in exact.items.size():
+		if j == i or root[j] == root[i]:
+			continue
+		var item: Exact.Item = exact.items[j]
+		var theirs := AABB()
+		if item != null:
+			theirs = AABB(item.lo, item.hi - item.lo)
+		elif j < model.placements.size():
+			var other: Lbm.PartMesh = library.mesh_for(model.placements[j].part)
+			if other == null:
+				continue
+			theirs = _joined_at(model.placements[j], other, model) * other.bounds
+		else:
+			continue
+		if box.intersects(theirs):
+			return true
+	return false
 
 
 ## The parts of this design no connection holds, by BrickNet's rules where
@@ -15483,9 +15915,21 @@ func _exact_unheld(model: Model, exact: ExactCheck, issues: Dictionary,
 			other = not _ground_only
 		elif not _exact_subject(model, i):
 			other = not _ground_only
-		elif exact.items[i] == null or _in_a_prism(model, i):
+		elif _in_a_prism(model, i):
 			# Held as the lattice has it, which judges these.
 			other = cells_of.has(i) and not floating.has(i)
+		elif exact.items[i] == null and cells_of.has(i) and not floating.has(i):
+			# A part of no exact shape is in its piece by what the lattice
+			# joins it to (extra), so the lattice holding it says nothing of
+			# the piece: it holds it through every part under it, one standing
+			# on studs among them, which the exact shapes say nothing holds.
+			# The crabber's window glass held its 320-part hull, resting on the
+			# sea baseplate, and the hull came up with it as one piece
+			# (designfric5). It holds its piece where it meets another piece,
+			# as a wheel on an old holder's pin does, or stands on the ground.
+			other = _meets_another(model, exact, i, root)
+			if not other and _on_the_ground(model.placements[i], model):
+				held[root[i]] = true
 		if other:
 			held_otherwise[root[i]] = true
 		if other or exact.on_ground(i):
@@ -16675,7 +17119,7 @@ func _lopsided(model: Model, box_of: Dictionary,
 			continue
 		var named := PackedStringArray()
 		for index: int in alone:
-			named.append(_name_of(model, index))
+			named.append(_name_of(model, index, box_of))
 		return ("The model is a mirror of itself about %s, except for %s. "
 			% ["its length" if axis == 0 else "its width",
 				" and ".join(named)]
@@ -16702,10 +17146,24 @@ static func _probe_points(near: Vector3i, far: Vector3i) -> Array[Vector3i]:
 
 
 ## A brick as the other messages name it.
-func _name_of(model: Model, index: int) -> String:
+func _name_of(model: Model, index: int, box_of: Dictionary = {}) -> String:
 	if index < 0 or index >= model.placements.size():
 		return "brick %d" % index
 	var placement: Placement = model.placements[index]
+	# A part in a section, or put on by its connectors, is written in its
+	# frame's numbers or in none: the symmetry line named a pilot's arm
+	# (3818, on its torso) "at 0,0,0", far from where it is (designfric).
+	# Where its box starts in the model's own numbers, then, and whose it is.
+	if (not placement.section.is_empty() or not placement.attach.is_empty()) \
+			and box_of.has(index):
+		var near: Vector3i = (box_of[index] as Array)[0]
+		var whose: String = placement.group if not placement.group.is_empty() \
+			else placement.section
+		return "brick %d (%s%s, its box from x %s, y %s, z %s)" % [index, placement.part,
+			(" of " + whose) if not whose.is_empty() else "",
+			_tidy(snappedf(float(near.x) / BrickLattice.CELLS_PER_STUD, 0.5)),
+			_tidy(snappedf(float(near.y) / BrickLattice.CELLS_PER_PLATE, 1.0)),
+			_tidy(snappedf(float(near.z) / BrickLattice.CELLS_PER_STUD, 0.5))]
 	return "brick %d (%s at %s)" % [index, placement.part, placement.where()]
 
 
@@ -18009,6 +18467,9 @@ func _check_support(
 	# set's sub-model; and counting clutch both ways without asking
 	# about the ground let a stack hanging in mid-air hold itself up.
 	var gives: Dictionary = {}       ## index -> indices it holds up
+	# The same by grip alone, both ways: clutch and joints, never resting on a
+	# part. What a joint holds a part to is asked over these (_joint_holds).
+	var grips: Dictionary = {}
 	var clutched: Dictionary = {}    ## index -> true, held by some stud
 	var studs_in: Dictionary = {}    ## index -> [where, way] of studs in it
 	var reaching: Array = _studs_reaching_in(model, cells_of, lattice)
@@ -18020,6 +18481,8 @@ func _check_support(
 			continue
 		_gives(gives, owner, into)
 		_gives(gives, into, owner)
+		_gives(grips, owner, into)
+		_gives(grips, into, owner)
 		clutched[owner] = true
 		clutched[into] = true
 		clutched_pairs.append([owner, into])
@@ -18029,6 +18492,7 @@ func _check_support(
 	for index: int in joined:
 		for mate: Variant in (joined[index] as Dictionary):
 			_gives(gives, int(mate), index)
+			_gives(grips, int(mate), index)
 	var grounded: Array[int] = []
 	var resting: Dictionary = {}     ## index -> the part it rests on
 	for index: int in cells_of:
@@ -18126,6 +18590,12 @@ func _check_support(
 		_note(issues, "floating", "brick %d (%s at %s) %s" % [index,
 			placement.part, placement.where(), how])
 
+	# Who grips each part (grips read the other way), made once a part asks
+	# whether its joint holds it (_joint_holds).
+	var takes: Dictionary = {}
+	var ground: Dictionary = {}
+	for index: int in grounded:
+		ground[index] = true
 	for index: int in resting:
 		if not held.has(index):
 			continue
@@ -18144,6 +18614,21 @@ func _check_support(
 		# tube side of a connection is not completely modelled in the
 		# library — bottom_sockets exists in occupancy.py precisely
 		# because the primitives do not say where every socket is.
+		# A part a joint holds (a bar in a clip, a pin) is held by that,
+		# whatever smooth face it rests on: a banana clipped to a tile's clip
+		# was "held by nothing" (toolfric, showcase3's stall). Only where the
+		# joint holds it to something held up without it: a hinge's base on a
+		# smooth tile is joined only to its own top half, which it holds up,
+		# and it was let pass as held (tfrev F2). And held by grip alone, not
+		# by resting: a hinge lying whole on smooth tiles, or two bricks pinned
+		# together on them, each half resting on what the ground holds, excused
+		# each other, and the pair slides off whole (tfrev2 J1). Its studs, if
+		# any reach it, are still asked whether they are on the grid.
+		if not clutched.has(index) and not (joined.get(index, {}) as Dictionary).is_empty():
+			if takes.is_empty():
+				takes = _held_by_whom(grips)
+			if _joint_holds(index, joined[index], takes, ground):
+				continue
 		if sitting_on > 0 and sitting_on - 1 < model.placements.size():
 			_note_loose(loose, model, index, sitting_on - 1,
 				clutched.has(index), issues, studs_in.get(index, []))
@@ -18272,6 +18757,43 @@ static func _gives(gives: Dictionary, holder: int, held: int) -> void:
 	if not gives.has(holder):
 		gives[holder] = []
 	(gives[holder] as Array).append(held)
+
+
+## [param gives] (holder -> the parts it holds up) read the other way: each
+## part -> the parts that hold it up.
+static func _held_by_whom(gives: Dictionary) -> Dictionary:
+	var takes: Dictionary = {}
+	for holder: Variant in gives:
+		for held: Variant in (gives[holder] as Array):
+			_gives(takes, int(held), int(holder))
+	return takes
+
+
+## Whether a joint holds [param index] to something held up without it: one
+## of its [param mates] reached from [param ground] by who grips whom
+## ([param takes], from [method _held_by_whom] over clutch and joints, never
+## resting) along a chain that never passes through [param index]. A banana's
+## clip is clutched to the plate under it, which stands on the ground: held.
+## A hinge's base holds its top half up, and the top half holds nothing but
+## the base: not held, whatever the joint. Nor is a hinge lying flat on smooth
+## tiles: each half only rests on a tile, so neither reaches the ground.
+static func _joint_holds(index: int, mates: Dictionary, takes: Dictionary,
+		ground: Dictionary) -> bool:
+	var seen: Dictionary = {index: true}
+	var queue: Array[int] = []
+	for mate: Variant in mates:
+		if not seen.has(int(mate)):
+			seen[int(mate)] = true
+			queue.append(int(mate))
+	while not queue.is_empty():
+		var here: int = queue.pop_back()
+		if ground.has(here):
+			return true
+		for by: Variant in takes.get(here, []):
+			if not seen.has(int(by)):
+				seen[int(by)] = true
+				queue.append(int(by))
+	return false
 
 
 ## Parts made to sit inside another, and where real sets put them.
@@ -18659,6 +19181,198 @@ static func _seated_in(insert: String, at_insert: Transform3D,
 		if same:
 			return true
 	return false
+
+
+## Where [param seat] (a NESTS row: frame, x, y, z in the frame's own LDraw
+## coordinates, quarter turns about its up) puts its insert, for a frame
+## standing at [param at_frame]: the inverse of [method _seated_in]'s reading.
+static func _seat_of(at_frame: Transform3D, seat: Array) -> Transform3D:
+	var f: PackedFloat64Array = LdrModel.from_transform(at_frame)
+	var rows: Array = [Vector3(f[3], f[4], f[5]), Vector3(f[6], f[7], f[8]),
+		Vector3(f[9], f[10], f[11])]
+	var offset := Vector3(float(seat[1]), float(seat[2]), float(seat[3]))
+	var angle: float = int(seat[4]) * PI * 0.5
+	var turn: Array = [Vector3(cos(angle), 0, sin(angle)), Vector3(0, 1, 0),
+		Vector3(-sin(angle), 0, cos(angle))]
+	var out := PackedFloat64Array()
+	out.resize(12)
+	for i: int in 3:
+		out[i] = f[i] + (rows[i] as Vector3).dot(offset)
+		for j: int in 3:
+			var sum: float = 0.0
+			for k: int in 3:
+				sum += (rows[i] as Vector3)[k] * (turn[k] as Vector3)[j]
+			# Quarter turns of a square frame: 0 and 1 exactly, not 6e-17.
+			out[3 + i * 3 + j] = roundf(sum) if absf(sum - roundf(sum)) < 1e-6 else sum
+	return LdrModel.to_transform(out)
+
+
+## Each insert a design gives its frame's own place (a pane 60602 at the x,
+## y, z and rot of its window 60593, a door 60623 at its frame 60596's), set
+## in the frame where real sets seat it (NESTS): a nudge past the lattice's
+## cells, which the corner rule cannot reach, as a pane's seat is a fifth of
+## a stud in from its frame's corner. At a door's frame's rot it hangs on the
+## left hinge, at rot + 2 on the right. Before this a pane or a door was an
+## overlap at every place a session could type, and showcase's corner shop
+## went out with empty windows and an open doorway (designfric). Anywhere
+## else an insert stands where it was put, and is judged there: a pane a
+## plate too high is still refused (techniques_probe).
+##
+## The insert's place and its frame's are read in one frame of reference,
+## the section's own that both are written in ([method _own_at]). The frame's
+## was its place in the world while it stood, and the insert's in the
+## section, so a pane added later to a window of a wall built as a section
+## was put the section's offset away from it, and in a turned section never
+## seated (dfrev F1). An insert already in the model and moved by an edit onto
+## its frame's place is seated as one added there is (dfrev L2).
+func _nest_inserts(model: Model) -> void:
+	if library == null:
+		return
+	var inserts: Array[Placement] = []
+	var frames: Dictionary = {}          ## frame part -> its placements
+	var wanted: Dictionary = {}
+	for raw: Variant in NESTS.values():
+		for seat: Array in raw:
+			wanted[str(seat[0])] = true
+	for placement: Placement in model.placements:
+		var part: String = library.resolve(placement.part)
+		if (placement.id == 0 or placement.moved) and NESTS.has(part):
+			inserts.append(placement)
+		elif wanted.has(part):
+			var some: Array = frames.get(part, [])
+			some.append(placement)
+			frames[part] = some
+	for insert: Placement in inserts:
+		var mesh: Lbm.PartMesh = library.mesh_for(insert.part)
+		if mesh == null:
+			continue
+		var at: Transform3D = _square_transform(insert, mesh)
+		for seat: Array in NESTS[library.resolve(insert.part)]:
+			var seated: bool = false
+			for frame: Placement in frames.get(str(seat[0]), []):
+				if frame.section != insert.section or frame.face != insert.face \
+						or not is_equal_approx(frame.x, insert.x) \
+						or not is_equal_approx(frame.y, insert.y) \
+						or not is_equal_approx(frame.z, insert.z):
+					continue
+				var frame_mesh: Lbm.PartMesh = library.mesh_for(frame.part)
+				if frame_mesh == null:
+					continue
+				var want: Transform3D = _seat_of(_own_at(model, frame, frame_mesh), seat)
+				if not want.basis.is_equal_approx(at.basis):
+					continue
+				# To the thousandth of an LDU a file writes, as a section's
+				# place is (Section.dusted): what a section's turn carried
+				# there and back leaves is no change.
+				insert.nudge = (insert.nudge + want.origin - at.origin).snapped(
+					Vector3(0.001, 0.001, 0.001))
+				seated = true
+				break
+			if seated:
+				break
+
+
+## Where [param placement] is in the coordinates it is written in, its
+## section's own (the world's outside one), as the exact check takes it
+## (Placement.exact_at): where it stands while it stands unmoved, carried back
+## through its section, else where it will be built.
+func _own_at(model: Model, placement: Placement, mesh: Lbm.PartMesh) -> Transform3D:
+	var square: Transform3D = _square_transform(placement, mesh)
+	var section: Section = model.section_for(placement)
+	var built: Transform3D = square if section == null else section.placed() * square
+	var there: Transform3D = placement.exact_at(built)
+	if there == built:
+		return square
+	return there if section == null else section.placed().affine_inverse() * there
+
+
+## Frames whose seats attachment_points does not say: a session that followed
+## the words for 60594's five inserts (60603, 86210, 60608, 60607, 3854) was
+## refused 40 times in 40, "not held, nothing joins it" or an overlap of 2 LDU
+## (dfrev3 W1). Nothing is said of them, as before designfric, until they seat.
+const NEST_UNSAID: Dictionary = {"60594": true}
+
+
+## What attachment_points says of a frame or an insert NESTS seats: which
+## parts go in it (or which it goes in), and the rot each is seated at when
+## given the frame's own x, y, z ([method _nest_rots]), "" for any other part.
+## Read from what [method _nest_inserts] seats, never written beside it: the
+## words said "the frame's own rot" for every pair, and a shutter given its
+## window's rot was refused as an overlap, as sets hang one a quarter turn
+## from it (dfrev F2). Nothing is said of a frame in [constant NEST_UNSAID].
+func _nest_said(part_id: String) -> String:
+	var part: String = library.resolve(part_id) if library != null else part_id
+	var said := PackedStringArray()
+	if NEST_UNSAID.has(part):
+		return ""
+	if NESTS.has(part):
+		var into: Dictionary = {}
+		for seat: Array in NESTS[part]:
+			if not NEST_UNSAID.has(str(seat[0])):
+				into[str(seat[0])] = true
+		for frame: String in into:
+			said.append("%s goes in %s (%s): give it the frame's own x, y, z (and section) and %s, "
+				% [part, frame, _part_called(frame), _nest_rots(part, frame)]
+				+ "and it is seated where sets seat it.")
+	else:
+		for insert: String in NESTS:
+			for seat: Array in NESTS[insert]:
+				if str(seat[0]) != part:
+					continue
+				said.append("%s (%s) goes in it: give it this frame's own x, y, z (and section) and %s, "
+					% [insert, _part_called(insert), _nest_rots(insert, part)]
+					+ "and it is seated where sets seat it.")
+				break
+	if said.is_empty():
+		return ""
+	return "\n\nWhat nests in it: " + " ".join(said)
+
+
+## The rots [param insert] is seated at in [param frame] when given the
+## frame's own x, y, z, in words: "its rot", "its rot + 3 on the left, its rot
+## + 1 on the right". Each is what [method _nest_turns] finds [method
+## _nest_inserts] seats; the side is the seat's across the frame's middle.
+static func _nest_rots(insert: String, frame: String) -> String:
+	var turns: Array = _nest_turns(insert, frame)
+	turns.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
+	# A door or a shutter hangs on one side or the other; glass seated either
+	# way round is in the middle both ways.
+	var sided: bool = turns.size() > 1 and turns.any(func(turn: Array) -> bool:
+		return not is_zero_approx(float(turn[1])))
+	var said := PackedStringArray()
+	for turn: Array in turns:
+		var rot: String = "its rot" if int(turn[0]) == 0 else "its rot + %d" % int(turn[0])
+		if sided:
+			var across: float = float(turn[1])
+			rot += (" on the left" if across < 0.0 else " on the right" if across > 0.0
+				else " in the middle")
+		said.append(rot)
+	var out: String = " or ".join(said) if not said.is_empty() else "its rot"
+	if turns.size() > 1 and not sided:
+		out += ", either way round"
+	if out.contains("+"):
+		out += " (a rot past 3 counts on from 0)"
+	return out
+
+
+## For each rot [method _nest_inserts] seats [param insert] at in [param frame]
+## when given the frame's own x, y, z: [the rot past the frame's, the seat's
+## x across the frame], in NESTS's order, the first seat of each turn, as
+## _nest_inserts takes the first seat whose turn is the insert's. Read off
+## BrickLattice.basis_for and [method _seat_of], the two that place them: a
+## turn about a part's own up added to a face's rot, whichever the face.
+static func _nest_turns(insert: String, frame: String) -> Array:
+	var out: Array = []
+	var seen: Dictionary = {}
+	for seat: Array in NESTS.get(insert, []):
+		if str(seat[0]) != frame:
+			continue
+		var turned: Basis = _seat_of(Transform3D.IDENTITY, seat).basis
+		for rot: int in 4:
+			if BrickLattice.basis_for("up", rot).is_equal_approx(turned) and not seen.has(rot):
+				seen[rot] = true
+				out.append([rot, float(seat[1])])
+	return out
 
 
 ## "number 12" or "numbers 12, 14 and 15", capped so a confused edit
@@ -19079,6 +19793,7 @@ func _studs_where_stood_on(model: Model) -> int:
 	# About a selection, a tile of the model round it is not this change's.
 	var scoped: bool = _keeps_to_focus()
 	var changed: int = 0
+	var relaid := PackedStringArray()
 	var over: BrickLattice = null    ## every part whose foot is at a tile's top
 	for n: int in tiles:
 		var tile: Placement = model.placements[n]
@@ -19108,8 +19823,20 @@ func _studs_where_stood_on(model: Model) -> int:
 			continue
 		# A part changed is another brick to the edit (Assistant._apply_edit):
 		# the tile comes off and the plate goes on, in this one change.
+		# Ten named and the rest counted: a floor tiled under a room's
+		# furniture is dozens.
+		if relaid.size() < 10:
+			relaid.append("%s at x %s, z %s, y %s became plate %s" % [tile.part,
+				_tidy(tile.x), _tidy(tile.z), _tidy(tile.y), str(TILE_PLATES[tile.part])])
 		tile.part = str(TILE_PLATES[tile.part])
 		changed += 1
+	# Said in the check's answer, not only on the progress line: a builder
+	# read only the answer and found bare studs round a part where a tile
+	# had been, re-laid without a word (designfric).
+	_relaid_in = model if changed > 0 else null
+	if changed > relaid.size():
+		relaid.append("and %d more" % (changed - relaid.size()))
+	_relaid = relaid
 	if changed > 0:
 		progress.emit("laid %d tile%s again as plates, under what stands on %s"
 			% [changed, "" if changed == 1 else "s", "it" if changed == 1 else "them"])
@@ -19246,7 +19973,7 @@ func _apply_edit(model: Model) -> void:
 		var at: Transform3D = _transform(placement, part,
 			model.section_for(placement))
 		var brick_id: int = world.add_brick(
-			placement.part, placement.color, at)
+			placement.part, placement.color, at, 0, MAKER)
 		if brick_id != 0:
 			var was: BrickWorld.Brick = kept_of.get(placement)
 			if was != null:
@@ -19432,8 +20159,17 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 	# changed (ClaudeStep): laid over frames, with no step until it ends, a
 	# design was taken whole into the step of a chat's review_model at work
 	# meanwhile (savereview5 F1).
+	#
+	# A model given steps keeps them (_steps_carried): what each part taken
+	# off stood in, and where, for the part put down in its place.
+	var stepped: bool = AuthorSteps.any(world, scenery)
+	var gone: Array = []
 	for key: String in standing:
 		for brick_id: int in standing[key]:
+			var leaving: BrickWorld.Brick = world.get_brick(brick_id)
+			if stepped and leaving != null and leaving.step >= 0:
+				gone.append([library.resolve(leaving.part_id), leaving.color_code,
+					BrickLattice._bound_of(builder.lattice.boxes_of(brick_id)), leaving.step])
 			builder.lattice.release(brick_id)
 			Builder.by(actor, world.remove_brick.bind(brick_id))
 	_sketched_ids = PackedInt64Array()
@@ -19448,7 +20184,7 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 		var brick_id: int = kept.get(index, 0)
 		if brick_id == 0:
 			brick_id = int(Builder.by(actor, world.add_brick.bind(placement.part, placement.color,
-				at_of[index])))
+				at_of[index], 0, MAKER)))
 			if brick_id == 0:
 				continue
 			builder.register(brick_id, placement.part, at_of[index])
@@ -19469,6 +20205,8 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 						Builder.by(actor, world.remove_brick.bind(standing_id))
 				world.release_drawing()
 				return
+	if stepped:
+		_steps_carried(fresh_ids, gone, actor)
 	if gradually:
 		world.release_drawing()
 
@@ -19491,6 +20229,76 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 		built.emit(_placed_ids.size())
 	else:
 		sketched.emit(_placed_ids.size())
+
+
+## On a model given steps (a step named, or opened in its own), each part a
+## design put down ([param fresh]) in the step of what it took the place of
+## ([param gone]: part, colour, cells, step, of each part taken off): of a
+## part whose cells start where it starts (recoloured, swapped, turned), else
+## of the same part in the same colour nearest it, within two studs (moved).
+## A part new to the design goes in the step of what it rests on, or a new
+## last one (AuthorSteps.follow_saved). Up to designfric every part a submit
+## changed went after the last step, so one brick changed made 45 steps 48,
+## and each name kept its number while the parts it named moved on: the
+## showcase boat's builder named its nine steps again after every submit.
+##
+## A step carried is kept whatever the part rests on now: a brick moved onto
+## one in the last step keeps its first, and the booklet builds it in the air
+## until then (dfrev F3, parked after three reviews). What follow_saved
+## changes beyond the parts (a copy's own step) goes into [param actor]'s
+## step of the design, so its Undo takes that back too (dfrev L1); the parts'
+## steps go with the parts.
+func _steps_carried(fresh: PackedInt64Array, gone: Array, actor: String) -> void:
+	var taken: Dictionary = {}
+	var left: Array = []
+	for pass_: int in 2:
+		for brick_id: int in fresh:
+			var brick: BrickWorld.Brick = world.get_brick(brick_id)
+			if brick == null or brick.step >= 0 or taken.has(brick_id):
+				continue
+			var cells: PackedInt32Array = BrickLattice._bound_of(builder.lattice.boxes_of(brick_id))
+			if cells.is_empty():
+				continue
+			var part: String = library.resolve(brick.part_id)
+			var best: int = -1
+			var nearest: int = 1 << 30
+			for index: int in gone.size():
+				var was: Array = gone[index]
+				if was.is_empty():
+					continue
+				var at: PackedInt32Array = was[2]
+				if at.is_empty():
+					continue
+				if pass_ == 0:
+					if at[0] == cells[0] and at[1] == cells[1] and at[2] == cells[2]:
+						best = index
+						break
+					continue
+				if str(was[0]) != part or int(was[1]) != brick.color_code:
+					continue
+				var far: int = absi(at[0] - cells[0]) + absi(at[1] - cells[1]) + absi(at[2] - cells[2])
+				if far < nearest and absi(at[0] - cells[0]) <= 20 and absi(at[2] - cells[2]) <= 20 \
+						and absi(at[1] - cells[1]) <= 12:
+					nearest = far
+					best = index
+			if best < 0:
+				continue
+			brick.step = int((gone[best] as Array)[3])
+			gone[best] = []
+			taken[brick_id] = true
+	var put_down: Dictionary = {}
+	for brick_id: int in fresh:
+		put_down[brick_id] = true
+		var brick: BrickWorld.Brick = world.get_brick(brick_id)
+		if brick != null and brick.step < 0:
+			left.append(brick_id)
+	if left.is_empty():
+		return
+	var undo: Array = AuthorSteps.follow_saved(world, builder.lattice, left, [], scenery,
+		true).filter(func(step: Dictionary) -> bool:
+			return not (str(step.get("undo", "")) == "restep" and put_down.has(int(step["brick"]))))
+	if not undo.is_empty():
+		Builder.by(actor, world.note_undo.bind(undo))
 
 
 ## The same brick, as far as putting a design down again goes: the part,
@@ -19591,7 +20399,7 @@ func forget_built() -> void:
 	# subject, or the statue built before it makes the lighthouse after it a
 	# figure. The brief a session was started on stays, and so does what was
 	# heard of this design when it is the design clearing room for itself
-	# ([signal designing]).
+	# ([method make_room]).
 	if not _busy and not _making_room:
 		_begin_subject("")
 
@@ -22312,19 +23120,24 @@ func use_tool(name: String, input: Dictionary) -> Variant:
 	var by: String = Builder.acting
 	var bare: bool = name == "submit_design" and world != null \
 		and world.brick_count() <= scenery.size()
+	var sketching: bool = bool(input.get("sketch", false)) or _sketch_round
+	_room_unused = false
 	var answer: Variant = await _run_tool({"name": name, "input": input}, by)
-	if name != "submit_design" or _pending == null:
+	if name != "submit_design":
 		return answer
+	if _pending == null:
+		# Held as sketches, the design is still to come: the room stays made.
+		return answer if sketching else _not_applied(answer)
 	var design: Model = _pending
 	_pending = null
 	var unjointed: String = _unjointed_refusal(design)
 	if not unjointed.is_empty():
-		return unjointed
+		return _not_applied(unjointed)
 	await _ready_to_check(design)
 	var report: Dictionary = await _checked(design)
 	if not bool(report["ok"]):
-		return "Not applied — it does not hold together yet.\n%s%s" \
-			% [report["feedback"], _where_it_would_stand(design, report)]
+		return _not_applied("Not applied — it does not hold together yet.\n%s%s"
+			% [report["feedback"], _where_it_would_stand(design, report)])
 	await _ensure_parts(design)
 	await _apply(design, true, true, by)
 	var designing: bool = is_design(design)
@@ -22336,7 +23149,11 @@ func use_tool(name: String, input: Dictionary) -> Variant:
 		_detail_added = []
 		_exact_save_refusals = 0
 		_pieces_advised = false
-		# Submitted again with the same features keeps what was done for them.
+		# Submitted again with the same features keeps what was done for them,
+		# and the surface pass where it was told no.
+		var again: bool = design.features == _outside_features \
+			and not design.name.strip_edges().is_empty() and design.name == _outside_named
+		_outside_named = design.name
 		if design.features != _outside_features:
 			_feature_used = {}
 		_outside_features = design.features.duplicate()
@@ -22350,10 +23167,51 @@ func use_tool(name: String, input: Dictionary) -> Variant:
 		_outside_unsaved = true
 		_outside_creative_handed = false
 		_outside_creative = {}
-		surface_pass().reset()
+		surface_pass().reset(again)
 		fresh_eyes().said(input.get("subject"))
 		fresh_eyes().designed(bare)
 	return _built_from_outside(design, report) if designing else _placed_said(design, report)
+
+
+## [param said], submit_design's refusal: the room made for it is to be
+## given back once the call's step is over ([method give_room_back]).
+func _not_applied(said: Variant) -> Variant:
+	_room_unused = true
+	return said
+
+
+## Whether the submit_design use_tool just ran was refused (_not_applied):
+## set false as each use_tool begins and read once by the [method
+## give_room_back] of the same call, which sets it false again.
+var _room_unused: bool = false
+
+
+## [param answer], a submit_design's, as its call ends outside its step of
+## the history (CommandSocket._run), with [param room], what [method
+## make_room] made as that same call began. Refused, the room is given back
+## ([member room_giver]) and the model as it now stands is said, so a session
+## never takes its next call to act on a design that is not there. Stood, or
+## held as sketches, the room stays made. Either way the room is the call's
+## own and goes with it: a room kept past its call was given back by a later
+## refused one, after the design it was made for had stood and been undone,
+## and it reopened the example car over the person's model and its Redo
+## (tfrev F1).
+func give_room_back(answer: Variant, room: Dictionary) -> Variant:
+	var refused: bool = _room_unused
+	_room_unused = false
+	if not refused:
+		return answer
+	var as_was: bool = room.is_empty() or (room_giver.is_valid() and bool(room_giver.call(room)))
+	var parts: int = world.brick_count() - scenery.size() if world != null else 0
+	var now: String = "empty" if parts <= 0 else "%d part%s" % [parts, "" if parts == 1 else "s"]
+	var note: String = (("Nothing of this design went down: the model is as it was before "
+		+ "this call, %s. " % now) if as_was
+		else ("Nothing of this design went down, but the model was changed while it was "
+		+ "checked, so the room made for it stays: the model is %s. " % now)) \
+		+ "add_minifig, edit_model and save_model act on that model until a design stands."
+	if answer is Array:
+		return (answer as Array) + [{"type": "text", "text": note}]
+	return str(answer) + "\n" + note
 
 
 ## A design built from outside — Claude over the connector, or a session
@@ -22368,6 +23226,9 @@ var _outside_assemblies: Array[Dictionary] = []
 ## A design built from outside stands on the baseplate, so a check is a
 ## check and not a replacement for it.
 var _outside_standing: bool = false
+## The name the last design from outside was submitted under: the same name
+## and features again is the same design revised (SurfacePass.reset).
+var _outside_named: String = ""
 ## The assembly being reviewed, and the parts the model had before, so the
 ## next review can say what this one brought.
 var _outside_reviewing: Dictionary = {}
@@ -22405,14 +23266,24 @@ small and joined, where they are seen."""
 
 func _built_from_outside(design: Model, report: Dictionary) -> String:
 	var said := PackedStringArray()
-	said.append("Built. %d bricks on the baseplate. %s" % [
-		design.placements.size(), report["summary"]])
+	said.append("Built. %d bricks on the baseplate. %s. %s" % [
+		design.placements.size(), report["summary"], _pieces_count_said(
+			int(report.get("pieces", 1)), int(report.get("loose", 0)))])
+	# What stands apart, and how to join it, as a check says it: a design
+	# from outside was told only its summary, and the crabber's hull resting
+	# on the baseplate was never said to be a piece of its own (designfric).
+	var apart: String = str(report.get("pieces_said", ""))
+	if not apart.is_empty():
+		said.append(apart)
 	var numbers: String = _numbers_said()
 	if not numbers.is_empty():
 		said.append(numbers)
 	var on_balls: String = JointSnap.balls_said(world, library, builder.lattice, _placed_ids)
 	if not on_balls.is_empty():
 		said.append(on_balls)
+	var turned: String = _turned_hinges_said(design)
+	if not turned.is_empty():
+		said.append(turned)
 	var counted: String = parts_said()
 	if past_count():
 		said.append(counted + ": the passes after this one add their detail only inside "
@@ -22438,6 +23309,59 @@ func _built_from_outside(design: Model, report: Dictionary) -> String:
 			and design.assemblies.size() >= HiddenColours.OFFER_SECTIONS:
 		said.append(OFFER_HIDDEN_COLOURS)
 	return "\n\n".join(said)
+
+
+## Each hinged section turned about the upright: where its hinge's base went,
+## and the rot a second base on its line takes. The base turns with the yaw
+## about its first stud, as a part on one stud swivels, so a roof half at yaw
+## 180 had its base a stud the other side of where its builder looked for it,
+## and its extra bases, laid square, met their tops turned the other way: the
+## stall's builder learned both from refusals over three runs (toolfric,
+## showcase3). "" for none.
+func _turned_hinges_said(design: Model) -> String:
+	if library == null:
+		return ""
+	var lines := PackedStringArray()
+	for raw: Variant in design.sections.values():
+		var section: Section = raw
+		if not section.hinge or not _needs_frame(section):
+			continue
+		var base: Placement = _hinge_base(section)
+		var mesh: Lbm.PartMesh = library.mesh_for(base.part)
+		if mesh == null:
+			continue
+		# In the frame its x and z were given in, as the rest of the tool says
+		# them: the section it is built within (hinge_own), else the
+		# baseplate. Said in the world's (hinge_frame), a base at P's stud 1
+		# with P at x 6 was said at x 7 "of section 'P'" (tfrev F3).
+		var box: AABB = (section.hinge_own() * _square_transform(base, mesh) * mesh.bounds).abs()
+		var quarter: float = section.yaw / 90.0
+		var square: bool = is_equal_approx(quarter, roundf(quarter))
+		var under: String = "the baseplate" if section.parent == null \
+			else "section '%s'" % (section.within if not section.within.is_empty()
+				else section.parent.name)
+		lines.append(("Section '%s' is turned %s on its %s hinge about its first stud (x %s, "
+			% [section.name, Placement._num(section.yaw), section.hinge_kind,
+				Placement._num(section.x)]
+			+ "z %s): its base %s stands on studs x %s to %s, z %s to %s of %s, reaching back "
+			% [Placement._num(section.z), base.part, _stud_span(box.position.x),
+				_stud_span(box.end.x, true), _stud_span(box.position.z),
+				_stud_span(box.end.z, true), under]
+			+ "from that stud as the yaw turns it. ")
+			+ (("Another %s under it on the same line, laid as a brick, takes rot %d to open "
+				% [base.part, posmod(section.base_rot + roundi(quarter), 4)]
+				+ "the same way; at rot %d its top half passes through it." % section.base_rot)
+				if square else ("Another hinge on its line is a hinged section of its own "
+				+ "at the same yaw, since a brick laid square cannot turn %s."
+				% Placement._num(section.yaw))))
+	return "\n".join(lines)
+
+
+## A stud of a box's edge in LDU, as the studs a part covers are counted:
+## the first it covers, or with [param last] the last.
+static func _stud_span(ldu: float, last: bool = false) -> String:
+	return Placement._num(float(ceili(ldu / STUD - 0.01) - 1 if last
+		else floori(ldu / STUD + 0.01)))
 
 
 ## Of a design's runs of numbers, at most this many are said.
@@ -22520,6 +23444,9 @@ func _placed_said(design: Model, report: Dictionary) -> String:
 	var apart: String = str(report.get("pieces_said", ""))
 	if not apart.is_empty():
 		said.append(apart)
+	var turned: String = _turned_hinges_said(design)
+	if not turned.is_empty():
+		said.append(turned)
 	if not _made_said.is_empty():
 		said.append(_made_said.strip_edges())
 	if not _mirror_said.is_empty():
@@ -24375,8 +25302,6 @@ func _gather_focus_step(noted: BrickWorld.Ledger, by: String) -> String:
 		focus.own_steps = own
 		Builder.by(by, builder.record.bind(steps, "%s's change to the selection (%s)" % [who, words]))
 		focus.step = builder.last_step()
-	if ClaudeStep.lays({"steps": steps}):
-		laid_parts.emit()
 	if focus.followed > 0:
 		var named: String = Assemblies.definition(Assemblies.leaf(focus.path))
 		words += "; %d other cop%s of %s followed it" % [focus.followed,
@@ -25182,7 +26107,11 @@ func _tools() -> Array:
 				+ "in 63868's clip, rests in line), \"click\" (44302/44301, in "
 				+ "line, where this build's parts have it). x, y, z are then where "
 				+ "the base stands, like any brick, turned by yaw about its first "
-				+ "stud; the section's bricks start at 0,0,0 on the top half's "
+				+ "stud: at yaw 180 a two-stud base reaches back over the stud "
+				+ "before x (z, with the line along z), so give x one more to stand "
+				+ "it where the unturned one would, mirrored; another base on that "
+				+ "line laid as a brick takes rot 2 (rot + yaw / 90) or the two "
+				+ "halves pass through each other. The section's bricks start at 0,0,0 on the top half's "
 				+ "studs, its nose (+z) running away from the joint's line, and "
 				+ "pitch lifts it about that line (or roll, with the line along "
 				+ "z). A section that leans must turn on a joint; this is the "
@@ -25293,7 +26222,8 @@ func _tools() -> Array:
 				+ "what it stands on, in every pose its hinges and turntables "
 				+ "reach), the counterweight that would hold it, and its most "
 				+ "loaded stud joints. Safe to call on a partial design while "
-				+ "you work. Or edit= instead of bricks: the model as it stands "
+				+ "you work. With no bricks ({}), the model on the baseplate as it "
+				+ "stands. Or edit= instead of bricks: the model as it stands "
 				+ "with that change made to a copy, to ask what if."),
 			"input_schema": {
 				"type": "object",

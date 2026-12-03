@@ -138,9 +138,10 @@ var reference_hook: Callable = Callable()
 ## the step a clear kept for its undo (Main.clear_model). Unset, the step does
 ## nothing.
 var store_hook: Callable = Callable()
-## Told when [method forget_history] forgets steps Undo could take back:
-## what they did stays in the model with no step to say so
-## (ModelStore.forgot). Not for Redo's steps alone, as nothing of those is
+## Told when [method forget_history] forgets steps Undo could take back, with
+## those steps: what they did stays in the model with no step to say so
+## (ModelStore.forgot), and the parts they took off were laid by someone
+## (ModelStore.made_with). Not for Redo's steps alone, as nothing of those is
 ## in the model. A
 ## part painted, then a Build together session begun over it (Together
 ## .start), read as a model as it was opened, and New put the paint away
@@ -420,6 +421,7 @@ func remove_hovered() -> bool:
 		"color": brick.color_code,
 		"transform": brick.transform,
 		"group": brick.group, "unit": brick.unit, "step": brick.step, "was": brick.id,
+		"maker": brick.maker,
 	})
 	_redo.clear()
 
@@ -559,7 +561,7 @@ static func _quarter_turns(basis: Basis) -> int:
 ## to remember, which is how this was missed: every one of those sites
 ## already clears the lattice on the adjacent line.
 func forget_history() -> void:
-	var done: bool = not _history.is_empty()
+	var gone: Array = _history.duplicate()
 	_history.clear()
 	_redo.clear()
 	_renumbered.clear()
@@ -579,8 +581,8 @@ func forget_history() -> void:
 	grip = null
 	carry_grip = null
 	# Last, the history gone: whoever is told reads the model as it is now.
-	if done and forgot_hook.is_valid():
-		forgot_hook.call()
+	if not gone.is_empty() and forgot_hook.is_valid():
+		forgot_hook.call(gone)
 
 
 ## Take back the newest thing done. [param person]: the person's own undo,
@@ -1003,7 +1005,7 @@ func _apply(step: Dictionary) -> Dictionary:
 			"color": brick.color_code,
 			"transform": brick.transform,
 			"group": brick.group, "unit": brick.unit, "step": brick.step, "was": brick.id,
-			"cover": lattice.cover_of(brick_id),
+			"cover": lattice.cover_of(brick_id), "maker": brick.maker,
 		}
 		lattice.release(brick_id)
 		world.remove_brick(brick_id)
@@ -1011,8 +1013,10 @@ func _apply(step: Dictionary) -> Dictionary:
 
 	var part_id: String = step.get("part", "")
 	var at: Transform3D = step.get("transform", Transform3D.IDENTITY)
+	# Back with who laid it (BrickWorld.Brick.maker), whoever undoes or redoes
+	# it: who made the model is read from what stands (ModelStore.made_with).
 	var new_id: int = world.add_brick(part_id, int(step.get("color", 0)), at,
-		int(step.get("was", 0)))
+		int(step.get("was", 0)), str(step.get("maker", "")))
 	if new_id != 0:
 		world.get_brick(new_id).group = str(step.get("group", ""))
 		world.get_brick(new_id).unit = str(step.get("unit", ""))
@@ -1581,7 +1585,7 @@ func remove_selection() -> int:
 		steps.append({"undo": "add", "part": brick.part_id,
 			"color": brick.color_code, "transform": brick.transform,
 			"group": brick.group, "unit": brick.unit, "step": brick.step, "was": brick.id,
-			"cover": lattice.cover_of(brick_id)})
+			"cover": lattice.cover_of(brick_id), "maker": brick.maker})
 		lattice.release(brick_id)
 		world.remove_brick(brick_id)
 		removed.emit(brick_id)
@@ -2866,7 +2870,7 @@ func _swap(brick: BrickWorld.Brick, part_id: String, at: Transform3D, packed: Pa
 	steps.append({"undo": "remove", "brick": made})
 	steps.append({"undo": "add", "part": brick.part_id, "color": brick.color_code,
 		"transform": brick.transform, "group": brick.group, "unit": brick.unit,
-		"step": brick.step, "was": brick.id})
+		"step": brick.step, "was": brick.id, "maker": brick.maker})
 	_carry_locks(brick, made, steps)
 	world.remove_brick(brick_id)
 	removed.emit(brick_id)
@@ -2903,7 +2907,7 @@ func _carry_locks(was: BrickWorld.Brick, made: int, steps: Array) -> void:
 ## or painted where its part is the one it is. One step, called [param words],
 ## that after_edit makes every other copy follow as it does a hand's. One
 ## with no room for its new part stays as it was. Returns [how many changed,
-## how many had no room], those changed selected.
+## how many had no room], those changed selected ([method _select_swapped]).
 func replace_bricks(changes: Array, words: String) -> Vector2i:
 	var steps: Array = []
 	var changed := PackedInt64Array()
@@ -2936,8 +2940,68 @@ func replace_bricks(changes: Array, words: String) -> Vector2i:
 		return Vector2i(0, refused)
 	_keep({"undo": "group", "steps": steps, "words": words})
 	_redo.clear()
-	_select_changed(changed)
+	_select_swapped(changed, steps)
 	return Vector2i(changed.size(), refused)
+
+
+## The selection after a replace that changed [param changed] by [param
+## steps]: the person's own Replace selects what it changed ([method
+## _select_changed]). A session's leaves the person's selection theirs, each
+## part of it swapped followed by the part put down in its place (_swap's
+## "was"): after a chat's replace_parts the person's C painted the 604 parts
+## the chat had changed, not the 5 they had selected, and their Delete would
+## have taken those (undokeep, savereview4 M3).
+func _select_swapped(changed: PackedInt64Array, steps: Array) -> void:
+	if acting.is_empty():
+		_select_changed(changed)
+		return
+	var made: int = 0
+	var followed: bool = false
+	for step: Dictionary in steps:
+		match str(step.get("undo", "")):
+			"remove":
+				made = int(step["brick"])
+			"add":
+				if made != 0 and step.has("was") and selection.erase(int(step["was"])):
+					selection[made] = true
+					followed = true
+				# And a part of a later step held with it ([member _let_go]).
+				if made != 0 and step.has("was") and _let_go.erase(int(step["was"])):
+					_let_go[made] = true
+				made = 0
+	# Said as the selection kept: said as any other change, every part held
+	# for a later step was let go of, and the person's next Move left the
+	# sub-assembly's later parts behind (ukrev B).
+	if followed:
+		_keeping = true
+		selection_changed.emit(selection.size())
+		_keeping = false
+
+
+## The selection and the parts of later steps held with it ([member
+## _let_go]), for [method select_kept] to give back after a session's act
+## that selects what it made on its way.
+func selection_kept() -> Array:
+	return [selection.duplicate(), _let_go.duplicate()]
+
+
+## The selection [method selection_kept] took given back, with what it held
+## for later steps, of the parts still in the model: a session's grid of
+## copies (PatternTool) selected the copies, then gave the person's
+## selection back as a change of its own, and every part they held for a
+## later step was let go of.
+func select_kept(kept: Array) -> void:
+	selection.clear()
+	for brick_id: int in kept[0]:
+		if world.get_brick(brick_id) != null:
+			selection[brick_id] = true
+	_keeping = true
+	selection_changed.emit(selection.size())
+	_keeping = false
+	_let_go.clear()
+	for brick_id: int in kept[1]:
+		if world.get_brick(brick_id) != null:
+			_let_go[brick_id] = true
 
 
 ## The parts an edit just changed selected, those on show at the step the
@@ -2955,8 +3019,8 @@ func _select_changed(changed: PackedInt64Array) -> void:
 	hold_unseen(changed)
 
 
-## A replace's swaps kept as one step, and selected: [how many, how many
-## had no room].
+## A replace's swaps kept as one step, and selected ([method
+## _select_swapped]): [how many, how many had no room].
 func _replaced(part_id: String, steps: Array, swapped: PackedInt64Array,
 		refused: int) -> Vector2i:
 	if steps.is_empty():
@@ -2965,7 +3029,7 @@ func _replaced(part_id: String, steps: Array, swapped: PackedInt64Array,
 	_keep({"undo": "group", "steps": steps, "words": "swapped %s for %s" % [
 		_many(swapped.size()), Inventory._tidy(info.name) if info != null else part_id]})
 	_redo.clear()
-	_select_changed(swapped)
+	_select_swapped(swapped, steps)
 	return Vector2i(swapped.size(), refused)
 
 
@@ -3049,7 +3113,7 @@ func mirror_bricks(alive: PackedInt64Array, axis: int, across: float = NAN,
 			var brick: BrickWorld.Brick = item["brick"]
 			steps.append({"undo": "add", "part": brick.part_id, "color": brick.color_code,
 				"transform": brick.transform, "group": brick.group, "unit": brick.unit,
-				"step": brick.step, "was": brick.id})
+				"step": brick.step, "was": brick.id, "maker": brick.maker})
 			world.remove_brick(brick.id)
 			selection.erase(brick.id)
 			removed.emit(brick.id)
@@ -3495,6 +3559,31 @@ func _touched(step: Dictionary, out: Dictionary) -> void:
 			out[Assemblies.path_of(brick)] = true
 
 
+## Put [param entries] into [param step], a step of the history wherever it
+## stands, undone after what it holds: what its maker changed beside its
+## parts, said as it was kept (Main._brickify_lands, Main.named_in).
+## Nothing when it is not in the history. The step stays the same
+## Dictionary, made a group in place when it was not one: whoever holds it
+## (the next add_to, a call's own steps, [member settled]) still finds it.
+func add_to(step: Dictionary, entries: Array) -> void:
+	if entries.is_empty():
+		return
+	var at: int = _history.size() - 1
+	while at >= 0 and not is_same(_history[at], step):
+		at -= 1
+	if at < 0:
+		return
+	if str(step.get("undo", "")) != "group":
+		var inner: Dictionary = step.duplicate()
+		var words: String = _words_for(inner)
+		step.clear()
+		step["undo"] = "group"
+		step["steps"] = [inner]
+		step["words"] = words
+		carry_whose(inner, step)
+	(step["steps"] as Array).append_array(entries)
+
+
 ## Fold more steps into the newest, so one undo takes back both: what a
 ## person did and what followed from it (the other copies of an assembly).
 func extend_last(steps: Array) -> void:
@@ -3639,6 +3728,33 @@ static func naming() -> bool:
 	return _naming > 0
 
 
+## Who lays a part laid now and not said otherwise (BrickWorld.Brick.maker):
+## the maker [method laid_as] names, or "assistant" in a session's own code
+## ([method naming], [member acting] not the person's: a chat's call over MCP
+## is Claude's work), or "" (the person, a file, anyone else). The panel's
+## designer runs as the person ([member acting] ""), so it says itself.
+static func maker_now() -> String:
+	if not _laying_as.is_empty():
+		return _laying_as
+	return "assistant" if _naming > 0 and not acting.is_empty() else ""
+
+
+## The maker [method laid_as] names now; "" for none.
+static var _laying_as: String = ""
+
+
+## [param act] run with every part it lays laid by [param maker] (ModelStore
+## .MADE_WAYS), and what it returns. [param act] runs to its end without
+## waiting, as for [method by]: a part the person lays while it waits on a
+## frame is theirs.
+static func laid_as(maker: String, act: Callable) -> Variant:
+	var was: String = _laying_as
+	_laying_as = maker
+	var out: Variant = act.call()
+	_laying_as = was
+	return out
+
+
 ## [method by] for [param act] that may wait, awaited: `await
 ## Builder.by_wait(chat, func() -> Variant: return await tool())`. Its steps
 ## are [param actor]'s only as far as its first wait: what it keeps after one
@@ -3699,7 +3815,7 @@ func swap_bricks(remove_ids: PackedInt64Array, adds: Array) -> Array:
 			continue
 		taken.append({"undo": "add", "part": brick.part_id, "color": brick.color_code,
 			"transform": brick.transform, "group": brick.group, "unit": brick.unit,
-			"step": brick.step, "was": brick.id})
+			"step": brick.step, "was": brick.id, "maker": brick.maker})
 		lattice.release(brick_id)
 		world.remove_brick(brick_id)
 		selection.erase(brick_id)
@@ -3768,7 +3884,7 @@ func remove_brick_id(brick_id: int) -> bool:
 		return false
 	_keep({"undo": "add", "part": brick.part_id, "color": brick.color_code,
 		"transform": brick.transform, "group": brick.group, "unit": brick.unit,
-		"step": brick.step, "was": brick.id})
+		"step": brick.step, "was": brick.id, "maker": brick.maker})
 	_redo.clear()
 	lattice.release(brick_id)
 	world.remove_brick(brick_id)

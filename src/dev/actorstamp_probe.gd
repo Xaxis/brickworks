@@ -14,7 +14,9 @@
 ##   S1 edit_steps names a step of 676 parts: its plan is worked out a slice
 ##      a frame first (AppTools._edit_steps, STEPS_PACED_FROM)
 ##   S2 edit_booklet puts words on step 1's page: the page is laid out first,
-##      a frame at least (AppTools._edit_page, BookletMaker)
+##      a frame at least (AppTools._edit_page, BookletMaker). Since d3dd2f6be
+##      a paint that lands in that layout refuses the call (LAID_CHANGED,
+##      nothing kept); asked again, its step is the chat's.
 extends SceneTree
 
 const CHAT := "probe-actorstamp-chat"
@@ -127,9 +129,26 @@ func _paint_during(tag: String, what: String, tool: String, input: Dictionary) -
 	var before_the_call: bool = paint_at >= 0 and chat_at >= 0 and paint_at <= chat_at
 	print("    MEASURE %s: painted while at work %s, kept before the call's own step %s; %d steps kept since: %s" % [
 		tag, mid, before_the_call, kept.size(), ", ".join(told)])
-	_check("%s the person's paint landed while the chat's call worked" % tag, mid or before_the_call)
-	_check("%s the chat's change is one step, the chat's" % tag, chats == 1)
-	_check("%s the person's paint is a step of their own" % tag, persons == 1)
+	if _bg_said.contains(AppTools.LAID_CHANGED):
+		# The paint changed the model under the call's layout, and a session's
+		# layout read of a changed model refuses rather than answers
+		# (d3dd2f6be, 11-28: one model's layout is never placed onto another
+		# edition): nothing of the call's is kept, and it says to ask again.
+		# Asked again with nothing in its way, the step it keeps after its
+		# layout's frames is the chat's.
+		_check("%s the person's paint landed while the chat's call worked, and the call kept nothing, saying to ask again" % tag,
+			paint_at >= 0 and chats == 0)
+		_check("%s the person's paint is a step of their own" % tag, persons == 1)
+		var asked_at: int = _builder.history_depth()
+		var again_said: String = await _say(tool, input, CHAT)
+		print("    SAID (asked again): " + again_said.left(240).replace("\n", " "))
+		var since: Array = (_builder.steps_now()[0] as Array).slice(asked_at)
+		_check("%s asked again, the chat's change is one step, the chat's" % tag,
+			since.size() == 1 and str((since[0] as Dictionary).get("by", "")) == CHAT)
+	else:
+		_check("%s the person's paint landed while the chat's call worked" % tag, mid or before_the_call)
+		_check("%s the chat's change is one step, the chat's" % tag, chats == 1)
+		_check("%s the person's paint is a step of their own" % tag, persons == 1)
 	var said: String = await _say("undo", {}, CHAT)
 	print("    SAID (undo): " + said.left(240).replace("\n", " "))
 	var red_after_chat: int = _count_colour(ids, 4)

@@ -1185,11 +1185,12 @@ func _the_panel(text: String) -> void:
 	panel._tags.text_changed.emit(panel._tags.text)
 	panel._licence.select(1)
 	panel._licence.item_selected.emit(1)
-	# Claude laid a part in it (ClaudeStep.lays, Assistant.laid_parts).
-	store.laid_by("assistant")
+	# Claude laid a part in it: the part says so (BrickWorld.Brick.maker).
+	var claudes: int = (_main.get("_world") as BrickWorld).add_brick("3001", 4,
+		Transform3D(Basis(), Vector3(400, 0, 400)), 0, "assistant")
 	await panel.publish()
 	var words: Dictionary = fake.published[-1]
-	_ok(str(words.get("made_with", "")) == "assistant",
+	_ok(claudes != 0 and str(words.get("made_with", "")) == "assistant",
 		"once Claude laid parts in it, it says made with the assistant (%s)" % words.get("made_with", "nothing"))
 	_ok(str(words.get("description", "")) == "A small house.\nTwo windows and a door."
 		and str(words.get("tags", "")) == "house, town" and str(words.get("licence", "")) == "cc-by-sa-4.0"

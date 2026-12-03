@@ -101,6 +101,16 @@ const KEPT := Color(0.55, 0.85, 0.55)
 const BROKEN := Color(1.0, 0.62, 0.55)
 
 
+## A rule not known yet: its ring drawn, as the tick is an icon. The font has
+## no white circle (U+25CB), so the ring written as a character drew as an
+## empty box beside every such rule (glyph_probe, rel-m371).
+class Ring extends Control:
+	var colour: Color = Color.WHITE
+
+	func _draw() -> void:
+		draw_arc(size * 0.5, 5.0, 0.0, TAU, 24, colour, 1.5, true)
+
+
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -396,14 +406,19 @@ func _add_rule(one: Dictionary) -> void:
 		tick.custom_minimum_size = Vector2(14, 14)
 		tick.modulate = KEPT
 		row.add_child(tick)
-	else:
+	elif state == "no":
 		var mark := Label.new()
-		mark.text = "×" if state == "no" else "○"
+		mark.text = "×"
 		mark.add_theme_font_size_override("font_size", 14)
 		mark.add_theme_color_override("font_color", colour)
 		mark.custom_minimum_size = Vector2(14, 0)
 		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		row.add_child(mark)
+	else:
+		var ring := Ring.new()
+		ring.colour = colour
+		ring.custom_minimum_size = Vector2(14, 14)
+		row.add_child(ring)
 	var label := Label.new()
 	label.text = str(one["words"])
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

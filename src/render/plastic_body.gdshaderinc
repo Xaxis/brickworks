@@ -453,9 +453,9 @@ vec3 stud_rim(vec3 at, vec3 n, float width, float small) {
 // The logo raised on every stud's top, as the path tracer draws it
 // (path_tracer.glsl's stud_logo, photoreal5 and photoreal8), at Best where
 // nothing traces rays (photoreal27: the solo judge named "studs with no LEGO
-// logo" in 332 of 480 verdicts on the browser's Best). Its letters are a
-// fifth of an LDU high and half an LDU wide, finer than a pixel on a set,
-// which Best's averaged frames resolve as the tracer's samples do.
+// logo" in 332 of 480 verdicts on the browser's Best). Its strokes are about
+// an LDU wide, a few pixels on a set, which Best's averaged frames resolve
+// as the tracer's samples do.
 uniform float stud_logos : hint_range(0.0, 1.0) = 0.0;
 
 float logo_segment(vec2 p, vec2 a, vec2 b) {
@@ -488,8 +488,17 @@ float logo_distance(vec2 p) {
 	return min(d, logo_o(p, 3.0));
 }
 
+// Each stroke a rounded ridge, as the tracer's logo_height raises it
+// (photoreal56): LOGO_RISE LDU high on its spine, down to the top LOGO_STROKE
+// LDU to each side, so its lit and shaded sides are each about an LDU's half
+// wide and read at a set's distance as a photograph's soft letters do.
+const float LOGO_RISE = 0.32;
+const float LOGO_STROKE = 0.5;
+
 float logo_height(vec2 p, float soft) {
-	return 0.2 * smoothstep(0.36 + soft, 0.18, logo_distance(p));
+	float x = min(logo_distance(p) / (LOGO_STROKE + soft), 1.0);
+	float r = 1.0 - x * x;
+	return LOGO_RISE * r * r;
 }
 
 // The normal on a stud's top with its logo raised, in the part's own space;

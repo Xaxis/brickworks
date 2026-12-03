@@ -187,6 +187,7 @@
         "tests/test_comment_mentions.py",
         "tests/test_console.py",
         "tests/test_console3.py",
+        "tests/test_gatefix.py",
         "tests/test_loop.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
@@ -1063,6 +1064,7 @@
         "tests/test_billing.py",
         "tests/test_brickbench.py",
         "tests/test_gallery_crons.py",
+        "tests/test_gatefix.py",
         "tests/test_home_shelf.py",
         "tests/test_insights.py",
         "tests/test_loop.py",
@@ -3844,8 +3846,8 @@
     {
       "id": "cli:showcase gate",
       "kind": "cli",
-      "entry": "tools/web/showcase_gate.mjs",
-      "reach": "python3 tools/minitest.py tests/test_showcase_gate.py; python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind WORDS --trials 6; node tools/web/owner_publish.mjs --handle=NAME --unlist=ID | --list=ID [--ungated]   (.env sourced)",
+      "entry": "api/_showcase.js",
+      "reach": "python3 tools/minitest.py tests/test_showcase_gate.py tests/test_gatefix.py; python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind WORDS --trials 6 (prints PASS FEATURED, PASS or FAIL); node tools/web/owner_publish.mjs --handle=NAME --unlist=ID | --list=ID   (.env sourced; --list only with a PASS line); /api/share?op=shelves never has a pick or featured model of the house's without PASS FEATURED",
       "area": "web",
       "tests": []
     },
@@ -4630,6 +4632,14 @@
       "entry": "src/dev/undo_ids_probe.gd",
       "reach": "tools/probe.sh undo_ids_probe",
       "area": "mcp",
+      "tests": []
+    },
+    {
+      "id": "cli:undokeep probe",
+      "kind": "cli",
+      "entry": "src/dev/undokeep_probe.gd",
+      "reach": "tools/probe.sh undokeep_probe [--uk=bytes,select,made]   (headless: Brickify then Undo gives Save's bytes back on the car, the castle and the Smithsonian's Hayes; a chat's replace_parts or brickify leaves the person's selection theirs and their C paints exactly it; who laid it goes back with the step that said so)",
+      "area": "brickify",
       "tests": []
     },
     {
@@ -6070,6 +6080,7 @@
       "reach": "godot --headless --path . --script src/dev/grab_probe.gd -- --survey vendor/omr/files/4096-1_Crane.mpd",
       "area": "building",
       "tests": [
+        "tests/test_gatefix.py",
         "tests/test_showcase_gate.py"
       ]
     },
@@ -6288,6 +6299,7 @@
         "tests/test_achievements.py",
         "tests/test_discovery.py",
         "tests/test_gallery_crons.py",
+        "tests/test_gatefix.py",
         "tests/test_release_train.py",
         "tests/test_share_unknowns.py"
       ]
@@ -6532,7 +6544,7 @@
       "id": "lib:the weekly quick build's house work",
       "kind": "lib",
       "entry": "api/_prompts.js",
-      "reach": "GET /api/share/prompts with the cron's key (hourly at :41; ?tests=1 a flow's): each template published as the house, the house's two entries of its own prompts, an ended week's stack; written down in the console's Site as the job prompts",
+      "reach": "GET /api/share/prompts with the cron's key (hourly at :41; ?tests=1 a flow's): each template published as the house, the house's two entries of its own prompts, an ended week's stack, every one unlisted (listed only by owner_publish.mjs --list after a PASS line); written down in the console's Site as the job prompts",
       "area": "web",
       "tests": []
     },
@@ -6652,6 +6664,7 @@
       "area": "web",
       "tests": [
         "tests/test_modelled_by.py",
+        "tests/test_gatefix.py",
         "tests/test_sets.py"
       ]
     },
@@ -6833,6 +6846,7 @@
         "tests/test_console.py",
         "tests/test_console3.py",
         "tests/test_gallery_builds.py",
+        "tests/test_gatefix.py",
         "tests/test_loop.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
@@ -7059,6 +7073,7 @@
         "tests/test_console.py",
         "tests/test_console3.py",
         "tests/test_gallery_builds.py",
+        "tests/test_gatefix.py",
         "tests/test_loop.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
@@ -8054,6 +8069,7 @@
         "tests/test_alts.py",
         "tests/test_billing_pay.py",
         "tests/test_gallery_builds.py",
+        "tests/test_gatefix.py",
         "tests/test_library_site.py",
         "tests/test_sets.py"
       ]
@@ -8525,6 +8541,7 @@
         "tests/test_console.py",
         "tests/test_console3.py",
         "tests/test_gallery_builds.py",
+        "tests/test_gatefix.py",
         "tests/test_loop.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
@@ -9378,6 +9395,7 @@
         "tests/test_designers.py",
         "tests/test_discovery.py",
         "tests/test_gallery_crons.py",
+        "tests/test_gatefix.py",
         "tests/test_library_site.py",
         "tests/test_model_page.py",
         "tests/test_share_unknowns.py"
@@ -9482,6 +9500,7 @@
         "tests/test_alts.py",
         "tests/test_billing_pay.py",
         "tests/test_gallery_builds.py",
+        "tests/test_gatefix.py",
         "tests/test_library_site.py",
         "tests/test_sets.py"
       ]
@@ -9578,6 +9597,7 @@
         "tests/test_console.py",
         "tests/test_console3.py",
         "tests/test_gallery_builds.py",
+        "tests/test_gatefix.py",
         "tests/test_loop.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",

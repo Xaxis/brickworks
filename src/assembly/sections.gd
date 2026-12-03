@@ -127,6 +127,17 @@ var level: String = ""
 ## Why nothing was suggested, or "".
 var why_none: String = ""
 signal suggested_changed()
+## Each ask for a suggestion, and each dismissal, numbered. A suggestion is
+## worked out over frames, and meanwhile the person (or a session) may ask
+## again, dismiss it or open another model: [member suggested] is then
+## another's. One still being worked out for an older ask is let go when it
+## next resumes, and never shown. Built into [member suggested] as it went,
+## 10179-1's was read by index while a second ask had emptied it: out of
+## bounds in every frame, the first ask never ended, and its job held the
+## app busy (sectmove3).
+var _asked: int = 0
+## What a suggestion let go says ([member _asked]).
+const LET_GO := "stopped before it was done: asked again, put away, or another model opened"
 
 
 static func joins_words(studs: int, links: int) -> String:
@@ -306,14 +317,23 @@ const PHASES := 8
 ## into sections. Kept in [member suggested]; [member why_none] says why
 ## there are none. A coroutine: a big model is read on a worker, said on
 ## [param job] ("Suggesting sections… 3 of 8") and stopped by its Cancel.
+##
+## Asked again, dismissed or another model opened before it is done, it is
+## let go and gives none ([member _asked]); what it was asked for is then
+## the newer one's.
 func suggest(job: Working.Job = null) -> Array[Suggestion]:
+	_asked += 1
+	var ask: int = _asked
+	var none: Array[Suggestion] = []
 	suggested = []
 	why_none = ""
 	laps.clear()
 	var began: int = Time.get_ticks_usec()
-	_made_in = world.generation()
+	var made_in: int = world.generation()
+	_made_in = made_in
 	level = _level()
-	var bricks: Array = _bricks_in(level)
+	var at_level: String = level
+	var bricks: Array = _bricks_in(at_level)
 	_lap("its parts found", began)
 	if bricks.size() < SMALLEST:
 		why_none = ("%d parts is built in one go: nothing to split" % bricks.size()
@@ -326,13 +346,28 @@ func suggest(job: Working.Job = null) -> Array[Suggestion]:
 	if count < ON_A_WORKER_FROM or OS.has_feature("nothreads"):
 		cut = _cut(bricks, wanted)
 	else:
-		cut = await _cut_on_a_worker(bricks, wanted, job)
+		cut = await _cut_on_a_worker(bricks, wanted, job, ask)
+		if _let_go(ask, made_in):
+			return none
 	if cut.is_empty():
 		why_none = "stopped before it was done"
 		suggested_changed.emit()
 		return suggested
-	await _suggest_from(bricks, cut)
+	var made: Array[Suggestion] = await _suggest_from(bricks, cut, at_level, ask, made_in)
+	if _let_go(ask, made_in):
+		return none
+	var told: int = Time.get_ticks_usec()
+	suggested = made
+	suggested_changed.emit()
+	_lap("the tree told", told)
 	return suggested
+
+
+## Whether the suggestion asked as [param ask] of the model of generation
+## [param made_in] is no longer wanted: asked again or dismissed since, or
+## that model gone.
+func _let_go(ask: int, made_in: int) -> bool:
+	return ask != _asked or world.generation() != made_in
 
 
 ## [method _cut] on a worker, as the build check runs on one
@@ -351,7 +386,7 @@ func _lap(what: String, since: int) -> int:
 	return now
 
 
-func _cut_on_a_worker(bricks: Array, wanted: int, job: Working.Job) -> Dictionary:
+func _cut_on_a_worker(bricks: Array, wanted: int, job: Working.Job, ask: int) -> Dictionary:
 	await Minifig.index_paced(library)
 	var at: int = Time.get_ticks_usec()
 	var named: Dictionary = {}
@@ -454,12 +489,15 @@ func _cut_on_a_worker(bricks: Array, wanted: int, job: Working.Job) -> Dictionar
 			or not WorkerThreadPool.is_task_completed(joining) \
 			or not WorkerThreadPool.is_task_completed(picturing):
 		await Engine.get_main_loop().process_frame
+		# Cancelled, or asked again or dismissed meanwhile: the worker stops at
+		# its next phase.
+		sharing.lock()
+		var phase: int = shared[0]
+		shared[1] = (job != null and job.cancelled) or ask != _asked
+		sharing.unlock()
 		if job != null:
-			sharing.lock()
-			var phase: int = shared[0]
-			shared[1] = job.cancelled
-			sharing.unlock()
 			job.count(phase, PHASES)
+	var gone: bool = ask != _asked
 	at = Time.get_ticks_usec()
 	WorkerTasks.collect(task)
 	library.end_reading(task)
@@ -467,18 +505,27 @@ func _cut_on_a_worker(bricks: Array, wanted: int, job: Working.Job) -> Dictionar
 	library.end_reading(joining)
 	WorkerTasks.collect(picturing)
 	library.end_reading(picturing)
-	at = _lap("collected", at)
+	# A newer ask's laps are its own.
+	if not gone:
+		at = _lap("collected", at)
 	still.free()
-	at = _lap("the copy freed", at)
-	if job != null and job.cancelled:
+	if not gone:
+		at = _lap("the copy freed", at)
+	if gone or job != null and job.cancelled:
 		return {}
 	return out[0]
 
 
 ## The suggestion made of what [method _cut] found: numbered, named, what
 ## joins each and which way it comes off. Paced: on a big model it is a
-## fifth of a second of the window's.
-func _suggest_from(bricks: Array, cut: Dictionary) -> void:
+## fifth of a second of the window's. Made in a list of its own, handed back
+## whole: [member suggested] is another ask's, or none, while this one waits
+## for a frame. None where it is let go ([method _let_go]): [param ask] of
+## generation [param made_in], at [param at_level].
+func _suggest_from(bricks: Array, cut: Dictionary, at_level: String, ask: int,
+		made_in: int) -> Array[Suggestion]:
+	var list: Array[Suggestion] = []
+	var none: Array[Suggestion] = []
 	var pace := FramePace.new()
 	var began: int = Time.get_ticks_usec()
 	var count: int = bricks.size()
@@ -503,11 +550,11 @@ func _suggest_from(bricks: Array, cut: Dictionary) -> void:
 		names_taken[Assemblies.definition(Assemblies.leaf(path))] = true
 	for c: int in groups.size():
 		var made := Suggestion.new()
-		made.level = level
+		made.level = at_level
 		made.number = c + 1
 		for n: int in groups[c]:
 			made.ids.append((bricks[n] as BrickWorld.Brick).id)
-		suggested.append(made)
+		list.append(made)
 	var at: int = _lap("suggestions set up", began)
 	# What joins each to the rest, and which way it comes off.
 	var sits: Dictionary = {}      ## section -> it stands on another's studs
@@ -524,7 +571,7 @@ func _suggest_from(bricks: Array, cut: Dictionary) -> void:
 			var c: int = side[0]
 			if c < 0:
 				continue
-			var made: Suggestion = suggested[c]
+			var made: Suggestion = list[c]
 			if is_stud:
 				made.studs += int(studs[key])
 				var low: int = index_of[int(under[key])]
@@ -540,6 +587,8 @@ func _suggest_from(bricks: Array, cut: Dictionary) -> void:
 	for key: int in studs:
 		if pace.due():
 			await pace.next()
+			if _let_go(ask, made_in):
+				return none
 		if not overlapped.has(key):
 			tally.call(key, true)
 		elif not links.has(key):
@@ -547,6 +596,8 @@ func _suggest_from(bricks: Array, cut: Dictionary) -> void:
 	for key: int in links:
 		if pace.due():
 			await pace.next()
+			if _let_go(ask, made_in):
+				return none
 		tally.call(key, false)
 	at = _lap("joins tallied, over frames", at)
 	# What each is built onto: what its parts need first, as the planner has it.
@@ -596,7 +647,7 @@ func _suggest_from(bricks: Array, cut: Dictionary) -> void:
 	for k: int in order.size():
 		place[order[k]] = k
 	for k: int in order.size():
-		var made: Suggestion = suggested[order[k]]
+		var made: Suggestion = list[order[k]]
 		made.number = k + 1
 		renumbered.append(made)
 		new_groups.append(groups[order[k]])
@@ -608,14 +659,16 @@ func _suggest_from(bricks: Array, cut: Dictionary) -> void:
 			sits[-1 - k] = true
 		if carries.has(order[k]):
 			carries[-1 - k] = true
-	suggested = renumbered
+	list = renumbered
 	groups = new_groups
 	onto = new_onto
 	at = _lap("put in turn", at)
 	for c: int in groups.size():
 		if pace.due():
 			await pace.next()
-		var made: Suggestion = suggested[c]
+			if _let_go(ask, made_in):
+				return none
+		var made: Suggestion = list[c]
 		var box: AABB = _bounds_of_indices(bricks, groups[c])
 		made.way = _way(box.get_center() - model_box.get_center(), sits.has(-1 - c),
 			carries.has(-1 - c))
@@ -630,16 +683,14 @@ func _suggest_from(bricks: Array, cut: Dictionary) -> void:
 		if members.is_empty():
 			continue
 		var made := Suggestion.new()
-		made.level = level
+		made.level = at_level
 		made.apart = true
 		for n: int in members:
 			made.ids.append((bricks[n] as BrickWorld.Brick).id)
 		made.name = _unused(str(apart[1]), names_taken)
-		made.number = suggested.size() + 1
-		suggested.append(made)
-	var told: int = Time.get_ticks_usec()
-	suggested_changed.emit()
-	_lap("the tree told", told)
+		made.number = list.size() + 1
+		list.append(made)
+	return list
 
 
 ## [param bricks] cut into about [param wanted] sections the way a set's bags
@@ -1421,9 +1472,11 @@ func accept(numbers: Array = []) -> PackedStringArray:
 			changes[brick_id] = path if rest.is_empty() else path + "/" + rest
 	if changes.is_empty():
 		return PackedStringArray()
-	builder.regroup(changes, "made %d section%s of %s" % [made_paths.size(),
-		"" if made_paths.size() == 1 else "s", Builder._many(changes.size())],
-		assemblies.wrapped(changes), assemblies.made_steps(made_paths))
+	# A copy split among sections is a copy in each, each numbered apart.
+	var numbered: Dictionary = assemblies.numbered_apart(changes)
+	builder.regroup(numbered, "made %d section%s of %s" % [made_paths.size(),
+		"" if made_paths.size() == 1 else "s", Builder._many(numbered.size())],
+		assemblies.wrapped(numbered, changes), assemblies.made_steps(made_paths))
 	assemblies.no_copies_follow()
 	var kept: Array[Suggestion] = []
 	for made: Suggestion in suggested:
@@ -1451,7 +1504,10 @@ func forget_if_stale() -> void:
 		dismiss()
 
 
+## Put the suggestion away, and let go of one still being worked out
+## ([member _asked]): another model opened, or the person closed it.
 func dismiss() -> void:
+	_asked += 1
 	suggested = []
 	why_none = ""
 	suggested_changed.emit()

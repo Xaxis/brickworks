@@ -296,28 +296,46 @@ static func source_for(points: Array, target: Point, type: String, index: Varian
 		_a(target.type), ", ".join(names), "..." if fits.size() > 6 else ""]}
 
 
-## The pairs of connectors that do mate, said as attach takes them: each of
-## [param theirs] (the target's, named [param ref]) with each of [param mine]
-## (the new part's) that fits it, the nearest [param near] (the target's
-## connector asked for, or null) first, a few at most. A session that asked
-## for a bar in a round brick's hollow stud ("open") is told the same spot is
-## its clip, which a bar goes in. "" when none mate.
-static func mates_said(theirs: Array, mine: Array, ref: String, near: Point = null) -> String:
-	var found: Array = []      ## [distance, words]
+## Every pair of connectors that mates, [distance from [param near] (the target's
+## connector asked for, or null: 0), one of [param theirs] (the target's), one of
+## [param mine] (the new part's)], nearest first: a session that asked for a bar
+## in a round brick's hollow stud ("open") is told the same spot is its clip,
+## which a bar goes in. Each is posed and offered only where it fits
+## (Assistant._mates_clear): the first that mated by kind alone was offered,
+## and a carrot's middle offered into a round brick's clip went down through
+## the brick under it (reopencheck).
+static func mates(theirs: Array, mine: Array, near: Point = null) -> Array:
+	var found: Array = []
 	for t: Point in theirs:
 		for s: Point in mine:
-			if not compatible(t, s):
-				continue
-			var off: float = 0.0 if near == null else t.frame.origin.distance_to(near.frame.origin)
-			found.append([off, "\"to\": \"%s.%s\", \"by\": \"%s\"" % [ref, t.address(), s.address()]])
-			break
+			if compatible(t, s):
+				found.append([0.0 if near == null else t.frame.origin.distance_to(
+					near.frame.origin), t, s])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	return found
+
+
+## One mate as attach takes it: target [param t] of [param ref], by [param s],
+## with [param options] ("seat", "flip") as attach takes those.
+static func mate_words(ref: String, t: Point, s: Point, options: Dictionary = {}) -> String:
+	var said: String = "\"to\": \"%s.%s\", \"by\": \"%s\"" % [ref, t.address(), s.address()]
+	if options.has("seat"):
+		said += ", \"seat\": \"%s\"" % str(options["seat"])
+	if bool(options.get("flip", false)):
+		said += ", \"flip\": true"
+	return said
+
+
+## [param found] ([distance, words]) said as the answer's last words, the
+## nearest three; "(the same spot)" where it is the connector asked for
+## ([param near] given). "" for none.
+static func mates_listed(found: Array, near: bool) -> String:
 	if found.is_empty():
 		return ""
 	found.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	var said := PackedStringArray()
 	for row: Array in found.slice(0, 3):
-		said.append(str(row[1]) + (" (the same spot)" if near != null and float(row[0]) < 1.0
-			else ""))
+		said.append(str(row[1]) + (" (the same spot)" if near and float(row[0]) < 1.0 else ""))
 	return "; what does mate: " + "; ".join(said)
 
 

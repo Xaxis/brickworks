@@ -818,6 +818,41 @@ above. 41 in all on 2026-10-13, with `job`, `brickify`, `print_part` and `make_u
   closes every part. Red on cdc640d3e: 25 checks, before the cover check. Probes that keep their
   files between runs read the name a write took, never the name asked
   (render, lineart, animation).
+- **What a builder hears is true and said where it is read** (designfric,
+  2026-11-30, from showcase's builders' notes). Every check and every
+  design's submit says in how many pieces the model comes up
+  (`Assistant._pieces_count_said`): a hull resting on the sea baseplate is
+  "In 2 pieces", never "One piece", and Tested parks a resting piece only
+  when its own sub-model says it is one (`Tested._own_build`). A pane or
+  door given its frame's x, y, z and rot is seated where sets seat it
+  (`_nest_inserts`), and attachment_points says "What nests in it". An old
+  part number in search_parts is answered as the part placed for it, with
+  its colours by name (`_colours_made`); a clear colour made solid is said
+  with clear parts of its kind (`_clear_lost`). A design submitted again
+  keeps its steps and their names (`_steps_carried`); edit_steps finds a
+  step by "#N". check_design `{}` or by name checks the model standing.
+  The fresh-look gate lets say-only tools through; the surface pass keeps
+  its "no" zones for the same design; the detail pass measures an assembly
+  as the model's kind (`_kinds_of_assembly`). add_minifig says an empty
+  hand first, as a hand; a tile laid again as a plate under a part is said
+  in the check's answer; a part the check seats is told where to be written;
+  the symmetry line names a part in a section by where its box starts;
+  tools/brick.py prints a picture's whole path. Probe: `designfric_probe`
+  (cases 1-7; pre261 fails them) and `tests/test_brick_cli.py`.
+  designfric2 (dfrev's review): the frame's place and the insert's are read
+  in the section's own coordinates (`_own_at`), so a pane added later to a
+  window of an offset or turned section is seated, and an insert moved onto
+  its frame's place is seated as one added there; attachment_points's rot
+  for each insert is generated from what `_nest_inserts` seats
+  (`_nest_turns`: a shutter "its rot + 3 on the left or its rot + 1 on the
+  right", glass "either way round"), and nothing of 60594's five inserts
+  (`NEST_UNSAID`: following those words was refused 40 of 40, dfrev3 W1);
+  what follow_saved changes beyond the parts goes into the design's step
+  (`BrickWorld.note_undo`). A carried step is kept whatever the part rests
+  on now (dfrev F3, parked by designfric4 after dfrev3: author_steps.gd is
+  pre261's but for the `any_steps` a resubmit passes). Probe:
+  `designfric2_probe` (F1, F2, L1, L2, F3's undo and redo; F3's step-follow
+  printed "parked", not counted; e272f4e6b fails them).
 
 ## How to reach it
 
@@ -855,6 +890,8 @@ Runtime:
 ```sh
 godot --headless --path . --script src/dev/mcp_probe.gd   # the app's half, queue included
 godot --headless --path . --script src/dev/mcp_sync_probe.gd       # the list, the guide, the menus in step
+tools/probe.sh designfric_probe                                     # builders' frictions: pieces said, nested parts seated, old numbers' colours, steps kept, check as it stands, passes, smaller answers
+tools/probe.sh designfric2_probe                                    # every NESTS pair seated at the rots its words say, panes in sections seated, a carried step never before what it rests on, a copy's step undone
 godot --headless --path . --script src/dev/read_only_probe.gd      # a tool that looks changes nothing
 godot --headless --path . --script src/dev/claude_undo_probe.gd    # what a session changes is one undo step
 tools/probe.sh savereview3_attack_probe                             # whose a step is: the person's Delete, paint, Ctrl+Z, Ctrl+Y by real keys while a chat's call works stay theirs (D1-D4, E1, E2)
@@ -1238,7 +1275,7 @@ All of these are in `tools/check.sh`.
   on, Claude called the car's parts "placed by hand", and saved them with the
   lighthouse; the panel took the car off only for a brief that began a
   conversation. Now every submit_design says it is going down
-  (`Assistant.designing`) and `Main._make_room` takes the untouched example
+  (`Assistant.make_room`) and `Main._make_room` takes the untouched example
   off first, the design named for itself; `look_at_model` calls a baseplate
   part of the model "(the baseplate, part of the model)", never placed by
   hand (`Assistant._floor_plate`). Untouched means no step in the history
@@ -1256,6 +1293,31 @@ All of these are in `tools/check.sh`.
   a person's own part stays, placed by hand. A tile laid on the floor beside
   the car is refused as a piece apart from the model with no name
   (`Assistant._standing_apart`), and the world's y is up.
+  The room a design makes belongs to its own call (`Main._room_for`, held
+  by `CommandSocket._run`): a refused design gives it back
+  (`Main._give_room_back`) only on the model it was made on, at the moment
+  it was made (world generation, history depth, newest step and redo), with
+  an empty baseplate; a design that stands keeps it and nothing is left for
+  a later refusal. `tfrev_probe --case=room` (tfrev F1, fixed by
+  toolfric2): a design stood and undone, from the car and from a saved
+  untitled start, then a refused submit leaves the model, its name, its
+  file and its Redo; so does one after an edit undone or kept and saved on
+  the person's file, over an untitled model with parts, and in a sub-model
+  (Save writes the same bytes). `--case=joint`: a hinge base on a smooth
+  6 x 6 tile is said loose, a banana in its tile's clip is not. `--case=hinge`:
+  a nested hinge's studs are said in its section's frame. A joint holds a
+  part only through what grips (`Assistant._joint_holds` over clutch and
+  joints, never resting), so a click or clip-and-bar hinge lying flat on
+  smooth tiles is said loose (tfrev2 J1, fixed by toolfric3):
+  `tfrev2_probe --case=joints`, with hinges on studs, nested and clips.
+  "Said loose" is a part named first in an item under a loose heading
+  ("not held", "floating", "loose", "Resting on a smooth face"): the check
+  says each heading on its own line, so a probe that reads one line at a
+  time never sees one (toolfric4). A part that takes studs put on a 2 x 2
+  tile in a design stands on the plate of its size, which the check lays
+  in the tile's place (`Assistant._studs_where_stood_on`, "laid 1 tile again
+  as plates"): held, and the joints case says so; a smooth face the check
+  keeps is a 6 x 6 tile (10202) or a tile in a section.
   `first_design_undo_probe`: a call that keeps steps of its own and changes
   the model past them too is both, one step. A session's first submit_design
   lays its parts with no step, then the floor it chose is kept

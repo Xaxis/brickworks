@@ -380,6 +380,18 @@ export function modelsList(page) {
       ["library", front.library, SET_ID, sayIn("mark", "LDraw library")]]
       .filter(([, one, valid]) => one && one.model && valid.test(String(one.model.id))) : [];
     $("spotlight").hidden = spot.length === 0;
+    // Its line says what is on it. A day with no model featured (none of the gallery's qualified, or the one
+    // featured was taken out of it: showcase2, 2026-11-30) shows the library's set alone, under "A model from
+    // the gallery and a set from the LDraw library", which was not so. The page's own line (in its language)
+    // when both are there.
+    const spotSaid = $("spotlight").querySelector(".shelf-said");
+    if (spotSaid) {
+      spotSaid.dataset.both ??= spotSaid.textContent;
+      const slots = spot.map(([slot]) => slot).join(" ");
+      spotSaid.textContent = slots === "featured" ? say("A model from the gallery, chosen each day.")
+        : slots === "library" ? say("A set from the LDraw library, chosen each day.")
+          : spotSaid.dataset.both;
+    }
     $("spotlight-models").replaceChildren(...spot.map(([slot, one, , label]) => {
       const drawn = slot === "featured" ? card({ ...one.model, ...(listed.get(String(one.model.id)) || {}) })
         : modelCard(one.model);

@@ -19,13 +19,19 @@ build's design only: some pictures are photographs and some renders.
 
 A picture's share in a trial is the fraction of the other pictures ranked below it. Over the
 trials: ours (our mean share), refs (the references' mean share, the twin's second copy left out),
-aa (the judge's own spread: the mean |share| gap between the twins), and yes (the share of trials
-that said yes to ours). The gate passes when ours >= refs - aa. yes is said beside it, not
-required: the judge says "front page" to the top fan MOCs only (2026-11-30: in every cottage
-trial both fan MOCs yes, both official sets no), so asking it of ours asks for fan-MOC tier,
-above the brief's bar; the lead's look stands guard over the rest. Every verdict is
-kept in OUT/KEY/trial-N.json and read back on a rerun, so a stopped judging asks only what is
-missing; the answer is OUT/KEY/verdict.json and one line on stdout.
+aa (the judge's own spread: the mean |share| gap between the twins), above (the trials that ranked
+ours above every official set of the lineup, DIR/CREDITS.txt's "official set" lines), and yes (the
+share of trials that said yes to ours). Two tiers (gatefix, 2026-11-30; docs/showcase/BAR.md):
+
+- LISTED: ours >= refs - aa, and above the official sets in a majority of the trials. It may be
+  in the gallery, once the lead has looked (GATE.txt's line: PASS).
+- FEATURED: LISTED, and the judge's "front page" yes in at least half the trials. Only such a
+  build may be the week's pick, today's featured model or the first build of the home's feed
+  (GATE.txt's line: PASS FEATURED; api/_showcase.js).
+
+Every verdict is kept in OUT/KEY/trial-N.json and read back on a rerun, so a stopped judging asks
+only what is missing; the answer is OUT/KEY/verdict.json (its tier: "FEATURED", "LISTED" or null)
+and one line on stdout.
 """
 
 from __future__ import annotations
@@ -167,6 +173,20 @@ def _ask(kind: str, lineup: list[tuple[str, bytes]], model: str) -> dict:
         shutil.rmtree(folder, ignore_errors=True)
 
 
+def officials(refs: Path) -> list[str]:
+    """The references that are official sets, by their lineup names (ref:NN.jpg): CREDITS.txt's lines
+    "NN.jpg | official set ..." (a MOC's line says MOC)."""
+    credits = refs / "CREDITS.txt"
+    if not credits.is_file():
+        return []
+    found = []
+    for row in credits.read_text(encoding="utf-8").splitlines():
+        name, _, what = row.partition("|")
+        if what.strip().lower().startswith("official set"):
+            found.append(f"ref:{name.strip()}")
+    return found
+
+
 def references(refs: Path) -> list[Path]:
     found = sorted(p for p in refs.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"))
     if len(found) < 3:
@@ -183,11 +203,12 @@ def lineup_for(trial: int, seed: int, ours: bytes, refs: list[tuple[str, bytes]]
     return lineup
 
 
-def score(trials: list[dict]) -> dict:
-    """The gate's numbers over the trials that answered."""
+def score(trials: list[dict], official: list[str] | None = None) -> dict:
+    """The gate's numbers over the trials that answered, and the tier they earn ([official]: the
+    references that are official sets, by lineup name)."""
     good = [t for t in trials if "shares" in t]
     if not good:
-        return {"trials": 0, "passed": False, "why": "no trial answered"}
+        return {"trials": 0, "passed": False, "tier": None, "why": "no trial answered"}
     ours = [t["shares"]["ours"] for t in good]
     refs, gaps, scores_ours, scores_refs = [], [], [], []
     for t in good:
@@ -207,7 +228,21 @@ def score(trials: list[dict]) -> dict:
            "score_ours": round(statistics.mean(scores_ours), 2), "score_refs": round(statistics.mean(scores_refs), 2),
            "places": [t["order"].index("ours") + 1 for t in good], "of": len(good[0]["order"])}
     out["bar"] = round(out["refs"] - out["aa"], 3)
-    out["passed"] = out["ours"] >= out["bar"]
+    # Above every official set in a trial: ranked before each of them (a twin is a second copy, not counted).
+    sets = [who for who in official or [] if all(who in t["order"] for t in good)]
+    out["officials"] = len(sets)
+    out["above_official"] = sum(1 for t in good if sets
+                                and all(t["order"].index("ours") < t["order"].index(who) for who in sets))
+    out["share_passed"] = out["ours"] >= out["bar"]
+    above = out["above_official"] * 2 > len(good)
+    out["passed"] = out["share_passed"] and above
+    out["tier"] = ("FEATURED" if out["yes"] >= 0.5 else "LISTED") if out["passed"] else None
+    if not out["passed"]:
+        out["why"] = "; ".join(why for why, failed in (
+            (f"share {out['ours']:.2f} under the bar {out['bar']:.2f}", not out["share_passed"]),
+            ("no official set among the references (CREDITS.txt)" if not sets
+             else f"above the official sets in {out['above_official']} of {len(good)} trials, not most", not above))
+            if failed)
     return out
 
 
@@ -218,8 +253,8 @@ def judge_one(args: argparse.Namespace) -> int:
     ours = jpeg(Path(args.ours))
     (out / "ours.jpg").write_bytes(ours)
     meta = {"key": args.key, "kind": args.kind, "ours": str(Path(args.ours).resolve()),
-            "refs": str(Path(args.refs).resolve()), "references": [who for who, _ in refs], "seed": args.seed,
-            "model": args.model}
+            "refs": str(Path(args.refs).resolve()), "references": [who for who, _ in refs],
+            "official": officials(Path(args.refs)), "seed": args.seed, "model": args.model}
     (out / "meta.json").write_text(json.dumps(meta, indent=1))
     todo = [n for n in range(1, args.trials + 1) if not (out / f"trial-{n}.json").exists()]
 
@@ -240,7 +275,12 @@ def judge_one(args: argparse.Namespace) -> int:
 
 def report(out: Path) -> int:
     trials = [json.loads(p.read_text()) for p in sorted(out.glob("trial-*.json"))]
-    got = score(trials)
+    meta = json.loads((out / "meta.json").read_text()) if (out / "meta.json").is_file() else {}
+    # A judging made before the tiers kept no official list: its references' CREDITS.txt says.
+    official = meta.get("official")
+    if official is None and meta.get("refs") and Path(meta["refs"]).is_dir():
+        official = officials(Path(meta["refs"]))
+    got = score(trials, official or [])
     got["key"] = out.name
     (out / "verdict.json").write_text(json.dumps(got, indent=1))
     print(line(got))
@@ -250,10 +290,12 @@ def report(out: Path) -> int:
 def line(got: dict) -> str:
     if not got.get("trials"):
         return f"{got.get('key')}: no trials"
-    return (f"{got['key']}: {'PASS' if got['passed'] else 'FAIL'} ours {got['ours']:.3f} vs refs {got['refs']:.3f}"
-            f" - aa {got['aa']:.3f} = bar {got['bar']:.3f}; front page yes {got['yes']:.2f} (refs {got['refs_yes']:.2f});"
+    verdict = {"FEATURED": "PASS FEATURED", "LISTED": "PASS"}.get(got.get("tier"), "FAIL")
+    return (f"{got['key']}: {verdict} ours {got['ours']:.3f} vs refs {got['refs']:.3f}"
+            f" - aa {got['aa']:.3f} = bar {got['bar']:.3f}; above the official sets in {got['above_official']}"
+            f" of {got['trials']}; front page yes {got['yes']:.2f} (refs {got['refs_yes']:.2f});"
             f" score {got['score_ours']} vs {got['score_refs']}; places {got['places']} of {got['of']};"
-            f" {got['trials']} trials")
+            f" {got['trials']} trials" + (f"; {got['why']}" if got.get("why") else ""))
 
 
 def summary(args: argparse.Namespace) -> int:

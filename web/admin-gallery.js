@@ -135,7 +135,10 @@ function drawPicks(picks) {
     const week = picks.now.week || {};
     said.textContent = picks.now.chosen ? ` — chosen, until ${when(picks.now.until)}` : ` — worked out: built ${
       week.builds || 0} this week, remixed ${week.remixes || 0}${week.tested ? ", Tested" : ""} (score ${week.score || 0})`;
-    now.append(make("b", "", "Visitors see "), to, said);
+    // One of the house's the showcase gate holds back: visitors never see it as the pick (api/_showcase.js).
+    if (picks.now.model.held) said.textContent += `. Held from visitors: ${picks.now.model.held}`;
+    now.append(make("b", "", picks.now.model.held ? "Not shown: " : "Visitors see "), to, said);
+    now.dataset.held = picks.now.model.held ? "yes" : "no";
     now.dataset.model = picks.now.model.id;
     now.dataset.chosen = picks.now.chosen ? "yes" : "no";
   }
@@ -148,7 +151,8 @@ function drawPicks(picks) {
     modelCell(row, one.model, one.name);
     cell(row, when(one.chosen_at));
     cell(row, when(one.until));
-    cell(row, one.shown ? "yes" : one.test ? "no: a test account's" : "no: not in the gallery now", one.shown ? "" : "faint");
+    cell(row, one.held ? `no: ${one.held}` : one.shown ? "yes" : one.test ? "no: a test account's" : "no: not in the gallery now",
+      one.shown && !one.held ? "" : "faint");
     const acts = make("td", "acts");
     acts.append(act("End", () => post({ op: "unpick", pick: one.pick }, "pick-note", "Ended: back to the pick worked out.",
       { after: again })));
@@ -166,7 +170,8 @@ function drawPicks(picks) {
     cell(row, one.week?.tested ? "yes" : "no", one.week?.tested ? "" : "faint");
     cell(row, String(one.week?.score ?? 0), "n");
     const acts = make("td", "acts");
-    acts.append(pickButton(one.model.id, one.model.name));
+    // One the showcase gate holds back is not offered: why, in its place (the server refuses it too).
+    acts.append(one.model.held ? make("span", "faint", one.model.held) : pickButton(one.model.id, one.model.name));
     row.append(acts);
     week.append(row);
   }
