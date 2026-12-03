@@ -105,6 +105,8 @@ class Frame extends Control:
 
 
 func _ready() -> void:
+	# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
+	set_meta(&"notice_title", "First model")
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -201,9 +201,17 @@ var _in_header: bool = false
 ## The colours folded into one swatch of the chosen one beside the tabs,
 ## which opens them all: a column too short for a row of them ([method _build]).
 var _colours_folded: bool = false
-## A notice on a short window: its words on a line, a fingertip tall, that
+## A notice on a short window: its title on a line, a fingertip tall, that
 ## opens to the whole notice with its buttons ([method _lay_notices]).
 var _notice_line: Button
+## The meta each notice of Main's strip carries its title in: the few words
+## its folded line says of what it is about ("Model kept"), set where the
+## notice is made or as what it says changes (RestoreNotice, SeatOffer, ...).
+## The first words of its sentence said nothing ("The model you were
+## working…", "The m" beside Undo and Redo at 375 x 667 and 150%); its
+## title is the same on every phone, either way round, in every language,
+## and fits every line the layer lays (noticeline).
+const NOTICE_TITLE := &"notice_title"
 ## The notice opened from its line, until no notice shows.
 var _notice_open: bool = false
 
@@ -233,6 +241,15 @@ var _colours_given: int = 0
 ## stack ([method _build]): Simple's own line gives way and Undo and Redo
 ## are a fingertip.
 var _tight: bool = false
+## Tight, with a notice shown ([method _lay_out]): its line takes the row
+## under the step bar (or the header) that Save, Share and Fit stood in, and
+## they stand a line lower until it goes. Beside Undo and Redo the line had
+## 47 points for its words: "The m" (noticeline).
+var _line_first: bool = false
+## Tight and shorter still than the bar's line, a notice's line, the row and
+## Undo and Redo ([method _build]): the notice's line beside Undo and Redo,
+## its title to its last whole word that fits.
+var _line_beside: bool = false
 ## The note the line says, and the label its words are read from.
 var _notice_note: Control = null
 var _notice_label: Label = null
@@ -632,6 +649,7 @@ func _build() -> void:
 	# kept two rows and its 218 points put Save over Undo (the stack is 230).
 	_colours_given = 0
 	_tight = false
+	_line_beside = false
 	if not _side and _upright():
 		var down: float = (room.y - _header_foot()) / maxf(_k, 0.001)
 		var stack: float = Phone.TARGET + 6.0 / maxf(_k, 0.001) + Phone.TARGET
@@ -646,10 +664,14 @@ func _build() -> void:
 			_colours_folded = true
 			# Folded and still short of the stack (375 x 667 at 150%: 196 of
 			# 230): Save, Share and Fit right under the bar, Undo and Redo a
-			# fingertip at the foot with a notice's line beside them, and
-			# Simple's own line gives way (_lay_out, _lay_pill). The bar and
-			# the line are then 91 points of the 196, the model the rest.
+			# fingertip at the foot, and Simple's own line gives way
+			# (_lay_out, _lay_pill). The bar and the row are then 104 points
+			# of the 196, the model the rest. A notice's line takes the row's
+			# place and the row stands under it while it shows (_line_first):
+			# the bar and the line are 92 points then, the model's half kept.
 			_tight = view.call(0) < column
+			# Where even that meets Undo and Redo, the line beside them.
+			_line_beside = _tight and view.call(0) < stack + GAP + 48.0 + GAP + Phone.TARGET + GAP
 	_row_colours = [] if _colours_folded else colour_row()
 	var per_row: int = 1
 	if _colours_folded:
@@ -908,8 +930,10 @@ func _build() -> void:
 
 
 ## A notice's line on a short window ([member _notice_line]): the notices'
-## own strip, a fingertip tall, its words on one line cut where they meet
-## Show, the whole of it a button that opens the notice.
+## own strip, a fingertip tall, the notice's title on one line before Show,
+## the whole of it a button that opens the notice. Never a word cut: a title
+## too long for the room (only beside Undo and Redo) ends at its last whole
+## word that fits, with an ellipsis.
 func _build_notice_line() -> void:
 	_notice_note = null
 	_notice_label = null
@@ -919,7 +943,7 @@ func _build_notice_line() -> void:
 	_notice_line.visible = false
 	_notice_line.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_notice_line.clip_text = true
-	_notice_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_notice_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 	_notice_line.add_theme_font_size_override("font_size", ceili(p(14)))
 	_notice_line.add_theme_color_override("font_color", Color(0.96, 0.93, 0.88))
 	_notice_line.add_theme_color_override("font_hover_color", Color.WHITE)
@@ -1053,14 +1077,22 @@ func _lay_out() -> void:
 	if bool(steps_slot.get_meta(&"one_line", false)) != upright:
 		steps_slot.set_meta(&"one_line", upright)
 		steps_slot.set_meta(&"across", -1.0)
+	# Tight with a notice shown, folded or opened (noticeline): its line in
+	# the row under the bar, or under the header, and the row a line lower,
+	# Undo and Redo where they were. Opening it moves nothing more.
+	_line_first = _tight and not _line_beside and not _in_header and _notice_shown()
 	if not _in_header:
 		var row_top: float = top + p(12.0)
 		if _row_under:
 			# Under the bar, a line's room left between them for a notice's line
-			# or Simple's. Tight, none: the notice's line is at the foot beside
-			# Undo and Redo, and Simple's gives way.
-			row_top = top + steps_slot.get_combined_minimum_size().y \
-				+ (0.0 if _tight else p(Phone.TARGET)) + p(MARGIN)
+			# or Simple's. Tight, none (Simple's gives way) but while a notice's
+			# line stands there, the row a gap under it.
+			var under: float = p(Phone.TARGET) + p(MARGIN)
+			if _tight:
+				under = p(Phone.TARGET) + p(GAP) if _line_first else p(MARGIN)
+			row_top = top + steps_slot.get_combined_minimum_size().y + under
+		elif _line_first:
+			row_top = top + p(Phone.TARGET) + p(GAP)
 		_fit.position = Vector2(model_right - p(12.0) - p(48.0), row_top)
 		# Save and Share with their words where both fit before Fit, in the
 		# language shown; Share's picture alone where they do not, then Save's too.
@@ -1095,11 +1127,13 @@ func _lay_out() -> void:
 	var notices_right: float = room.x - p(MARGIN) if phone and _notice_open else model_right
 	_notices_across = notices_right - notices_left
 	var notices_top: float = steps_slot.position.y + steps_slot.size.y
-	if _tight and not _notice_open:
-		# Tight (375 x 667 at 150%): a notice's line at the model's foot right
+	if _line_first and not _row_under:
+		# Tight with no bar: under the header, where the row stood.
+		notices_top = top
+	if _line_beside and not _notice_open:
+		# Shorter than tight takes: a notice's line at the model's foot right
 		# of Undo and Redo, level with them. Under the bar it pushed Save,
-		# Share and Fit down over them: the bar, the line, the row and Undo
-		# were 228 points of the 196. Its width set before the words are
+		# Share and Fit down over them. Its width set before the words are
 		# fitted to it: fitted to the wider one, the slot grew past the width
 		# given, its resize laid out again and that narrowed it, over and
 		# over until the stack ran out (simpleshort_probe, 375 x 667).
@@ -1196,22 +1230,35 @@ func _notices_given_back(strip: Node) -> void:
 			label.remove_meta(OWN_LEAST)
 
 
+## Whether Main's strip of notices is lent to this layer and shows.
+func _notice_shown() -> bool:
+	var strip: Control = app.get("_notices") as Control if app != null else null
+	return strip != null and strip.get_parent() == notices_slot and strip.visible
+
+
 ## The notices Main lends this layer on a short window: folded to a line
-## of the first shown note's words ([member _notice_line]) where the
-## notices' slot is, the slot itself put away, until the line is pressed;
-## then the notices whole, words over buttons, until none shows. As words
-## over buttons a notice took 87 to 120 points of the model's 189 to 369
-## under the header (simpleshort's pictures). Elsewhere the slot as it was.
+## of the first shown note's title ([member _notice_line], [constant
+## NOTICE_TITLE]) where the notices' slot is, the slot itself put away,
+## until the line is pressed; then the notices whole, words over buttons,
+## until none shows. As words over buttons a notice took 87 to 120 points
+## of the model's 189 to 369 under the header (simpleshort's pictures).
+## Elsewhere the slot as it was.
 func _lay_notices() -> void:
 	if _notice_line == null or notices_slot == null:
 		return
 	_fit_notices()
 	var strip: Control = app.get("_notices") as Control if app != null else null
-	var shown: bool = strip != null and strip.get_parent() == notices_slot and strip.visible
+	var shown: bool = _notice_shown()
 	if not shown and _notice_open:
 		# Gone: the slot back to the model's width.
 		_notice_open = false
 		_lay_out.call_deferred()
+	# Tight, a notice come or gone takes the row under the bar or gives it back
+	# (_line_first): laid out again at once, before a frame shows the line on
+	# the row. _lay_out lays the notices with it, its _line_first this one.
+	if _tight and not _line_beside and not _in_header and shown != _line_first:
+		_lay_out()
+		return
 	# On every phone, upright too (uprightfit): words over buttons took 120 to
 	# 140 points of the 218 to 547 a set's steps left the model at 390 x 844,
 	# and at 130% and 150% ran under the tray.
@@ -1243,10 +1290,14 @@ func _lay_notices() -> void:
 			if label.visible and not label.text.strip_edges().is_empty():
 				_notice_label = label
 				break
-	var words: String = _notice_label.text.replace("\n", " ") if _notice_label != null else ""
-	if _notice_line.text != words:
-		_notice_line.text = words
-		_notice_line.accessibility_name = words
+	# Its title; a notice made without one says its words, to the last whole
+	# word that fits (the line's overrun), and simpleshort_probe fails on it.
+	var said: String = notice_title(note)
+	if said.is_empty():
+		said = _notice_label.text.replace("\n", " ") if _notice_label != null else ""
+	if _notice_line.text != said:
+		_notice_line.text = said
+		_notice_line.accessibility_name = said
 		_notice_line.accessibility_description = atr("Show the whole notice")
 	var rect := Rect2(notices_slot.position, Vector2(_notices_across, p(Phone.TARGET)))
 	if _notice_line.position != rect.position or _notice_line.size != rect.size:
@@ -1254,6 +1305,27 @@ func _lay_notices() -> void:
 		_notice_line.size = rect.size
 	if not _notice_line.visible:
 		_notice_line.visible = true
+
+
+## The title [param note] carries for its folded line ([constant
+## NOTICE_TITLE]): its own, or for a holder of several (the row of chips a
+## touch screen gathers the challenge's line and the assistant's offer in),
+## that of the first of them shown in it. "" for none.
+static func notice_title(note: Control) -> String:
+	if note == null:
+		return ""
+	if note.has_meta(NOTICE_TITLE):
+		return str(note.get_meta(NOTICE_TITLE))
+	for found: Node in note.find_children("*", "Control", true, false):
+		if not found.has_meta(NOTICE_TITLE):
+			continue
+		# Shown inside the note: the strip itself is put away while folded.
+		var at: Node = found
+		while at != note and at is CanvasItem and (at as CanvasItem).visible:
+			at = at.get_parent()
+		if at == note:
+			return str(found.get_meta(NOTICE_TITLE))
+	return ""
 
 
 ## What this laying out moved or brought, against the places last drawn

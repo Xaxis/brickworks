@@ -18882,3 +18882,40 @@ msgstr "te quedas con el tuyo: Guardar sustituye «%s» tal como está guardado"
 
 msgid "Show the whole notice"
 msgstr "Mostrar todo el aviso"
+
+# noticeline: each notice's title, its folded line in Simple on a phone (SimpleLayer.NOTICE_TITLE)
+msgid "Model kept"
+msgstr "Modelo a salvo"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Challenge"
+msgstr "Reto"
+
+msgid "Answer"
+msgstr "Respuesta"
+
+msgid "Your copy"
+msgstr "Tu copia"
+
+msgid "Newer save"
+msgstr "Más reciente"
+
+msgid "Update"
+msgstr "Actualización"
+
+msgid "Keep a copy"
+msgstr "Guardar copia"
+
+msgid "Account full"
+msgstr "Cuenta llena"
+
+msgid "Almost full"
+msgstr "Casi llena"
+
+msgid "Part numbers"
+msgstr "Referencias"
+
+msgid "First model"
+msgstr "Primer modelo"

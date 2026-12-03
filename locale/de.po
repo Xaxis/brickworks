@@ -18882,3 +18882,40 @@ msgstr "deins behalten – Speichern ersetzt „%s“, wie es gespeichert ist"
 
 msgid "Show the whole notice"
 msgstr "Den ganzen Hinweis zeigen"
+
+# noticeline: each notice's title, its folded line in Simple on a phone (SimpleLayer.NOTICE_TITLE)
+msgid "Model kept"
+msgstr "Modell behalten"
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "Challenge"
+msgstr "Challenge"
+
+msgid "Answer"
+msgstr "Antwort"
+
+msgid "Your copy"
+msgstr "Deine Kopie"
+
+msgid "Newer save"
+msgstr "Neuere Fassung"
+
+msgid "Update"
+msgstr "Aktualisierung"
+
+msgid "Keep a copy"
+msgstr "Kopie behalten"
+
+msgid "Account full"
+msgstr "Konto voll"
+
+msgid "Almost full"
+msgstr "Fast voll"
+
+msgid "Part numbers"
+msgstr "Teilenummern"
+
+msgid "First model"
+msgstr "Erstes Modell"
