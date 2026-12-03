@@ -279,6 +279,8 @@ static var _parts_on: bool = true
 const SHORT_DOWN := 500.0
 ## The least the row of steps keeps beside the five on one line, points.
 const ROW_LEAST := 96.0
+## The bar's panel's own room each side of what it holds, units.
+const SIDES := 12.0
 ## The row of steps on the five's line (a short window's).
 var _one_line: bool = false
 ## The row of steps folded into the step's number: a short window too
@@ -390,8 +392,8 @@ func _build() -> void:
 	backing.bg_color = Color(0.09, 0.10, 0.12, 0.93)
 	backing.border_color = Color(1, 1, 1, 0.12)
 	backing.border_width_top = 1
-	backing.content_margin_left = 12
-	backing.content_margin_right = 12
+	backing.content_margin_left = SIDES
+	backing.content_margin_right = SIDES
 	backing.content_margin_top = 7
 	backing.content_margin_bottom = 7
 	add_theme_stylebox_override("panel", backing)
@@ -1099,10 +1101,16 @@ func _fit_thumbs(pt: float) -> void:
 		return
 	var least: float = Phone.TARGET * pt
 	var gap: float = float(thumb.get_theme_constant("separation"))
+	# The line's room as at the panel's own sides, 12 units each (they may
+	# have given way below on a tight line).
+	var backing := get_theme_stylebox("panel") as StyleBoxFlat
 	var across: float = _bar_across()
+	if backing != null:
+		across += backing.content_margin_left + backing.content_margin_right - SIDES * 2.0
 	var font: Font = _at_button.get_theme_font("font")
 	var font_size: int = _at_button.get_theme_font_size("font_size")
-	var margins: float = _at_button.get_theme_stylebox("normal").get_minimum_size().x
+	# Back's margins: the step's number's own are taken in on a tight line.
+	var margins: float = (_named["steps_back"] as Button).get_theme_stylebox("normal").get_minimum_size().x
 	var one_line: bool = _short(pt)
 	# On a short window's line the step's number is a fingertip at the least
 	# too: beside the row it took no width and read nothing (20 points).
@@ -1134,6 +1142,17 @@ func _fit_thumbs(pt: float) -> void:
 	_parts_button.visible = not _parts_folded
 	_parts_in_more.visible = _parts_folded
 	var buttons: int = 3 if _parts_folded else 4
+	# Four a fingertip each and their gaps wider than even that: the panel's
+	# sides give way, to 2 units at the least. At 12 a side the bar ran 2
+	# units under the tray at 667 x 375 and 150%.
+	var sides: float = SIDES
+	if one_line:
+		var short_by: float = gap * buttons + least * (buttons + 1) - across
+		if short_by > 0.0:
+			sides = maxf(2.0, floorf(SIDES - short_by * 0.5))
+	if backing != null and backing.content_margin_left != sides:
+		backing.content_margin_left = sides
+		backing.content_margin_right = sides
 	var words: bool = wanted <= across
 	var each: float = least if words \
 		else minf(least, floorf((across - gap * buttons - number) / buttons))
@@ -1169,10 +1188,21 @@ func _fit_thumbs(pt: float) -> void:
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		else:
 			button.text = str(THUMB_WORDS[name]) if words else str(THUMB_SIGNS[name])
+	var side: float = margins * 0.5
 	if one_line:
-		_at_button.custom_minimum_size.x = maxf(least, minf(number, across - gap * buttons - least * buttons))
+		_at_button.custom_minimum_size.x = maxf(least, floorf(minf(number, across - gap * buttons - least * buttons)))
+		# Its margins taken in where its shortest words would be cut: "11/11"
+		# read "11/" at 667 x 375 and 150%.
+		var said: float = font.get_string_size(_at_button.atr(_at_words[-1]), HORIZONTAL_ALIGNMENT_LEFT, -1,
+			font_size).x
+		side = clampf(floorf((_at_button.custom_minimum_size.x - said) * 0.5), 2.0 * pt, side)
 	else:
 		_at_button.custom_minimum_size.x = 0.0 if words else number
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var face := _at_button.get_theme_stylebox(state) as StyleBoxFlat
+		if face != null:
+			face.content_margin_left = side
+			face.content_margin_right = side
 
 
 ## What the step's number button says: the whole of it where it fits, else

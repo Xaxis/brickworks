@@ -887,9 +887,10 @@ func _build_notice_line() -> void:
 		face.content_margin_left = p(12)
 		face.content_margin_right = p(12) + opens_across + p(12)
 		_notice_line.add_theme_stylebox_override(state, face)
+	# Opened, the notice is laid again: as wide as the window (_lay_out).
 	_notice_line.pressed.connect(func() -> void:
 		_notice_open = true
-		_lay_notices())
+		_lay_out())
 
 
 ## How the tabs fit [param inner] points: (their words' size in points, how
@@ -1010,7 +1011,11 @@ func _lay_out() -> void:
 	# A short window's notices leave Undo and Redo's column too: across it,
 	# at 932 x 430 a notice of three lines came down over Redo.
 	var notices_left: float = bar_left if short else 0.0
-	_notices_across = model_right - notices_left
+	# A short window's notice the person opened from its line is the window's
+	# width, over the tray a moment: beside it, 213 points across at 667 x 375
+	# and 150%, its words ran so many lines that Got it fell off the screen.
+	var notices_right: float = room.x - p(MARGIN) if short and _notice_open else model_right
+	_notices_across = notices_right - notices_left
 	_fit_notices()
 	notices_slot.position = Vector2(notices_left, steps_slot.position.y + steps_slot.size.y)
 	notices_slot.size = Vector2(_notices_across, 0.0)
@@ -1083,11 +1088,18 @@ func _lay_notices() -> void:
 	_fit_notices()
 	var strip: Control = app.get("_notices") as Control if app != null else null
 	var shown: bool = strip != null and strip.get_parent() == notices_slot and strip.visible
-	if not shown:
+	if not shown and _notice_open:
+		# Gone: the slot back to the model's width.
 		_notice_open = false
+		_lay_out.call_deferred()
 	var fold: bool = shown and _short() and not _notice_open
 	if notices_slot.visible == fold:
 		notices_slot.visible = not fold
+	# Opened over the tray, drawn over it and first to a finger; else under
+	# everything, as it was.
+	var over: int = get_child_count() - 1 if _notice_open and _short() else 0
+	if notices_slot.get_index() != over:
+		move_child(notices_slot, over)
 	var note: Control = null
 	if fold:
 		for child: Node in strip.get_child(0).get_children():

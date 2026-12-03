@@ -69,6 +69,19 @@ func _frames(n: int) -> void:
 		await process_frame
 
 
+## A tap at [param at] (the window's units) through the window, a press and
+## a release: whatever is on top there takes it, as a finger's would.
+func _tap_at(at: Vector2) -> void:
+	for down: bool in [true, false]:
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = down
+		press.position = at
+		press.global_position = at
+		root.push_input(press, true)
+		await process_frame
+
+
 func _until(done: Callable, most: int = 600) -> bool:
 	for _n: int in most:
 		if done.call():
@@ -217,18 +230,24 @@ func _one(size: float) -> void:
 		var got: Control = notice.get("_close") as Control
 		var rect: Rect2 = _shown_rect(got)
 		var pt_now: float = _pt()
+		# Opened, the whole notice in the window (over the tray a moment: the
+		# person asked for it), Got it a fingertip in it.
 		var strip: Rect2 = _shown_rect(_main.get("_notices"))
-		var right: float = float(_simple.call("_model_right", root.get_visible_rect().size)) + 0.5
-		_check("%s%%: its line opens the notice, Got it a fingertip inside the window, the notice beside the tray (%s; the notice to %d of %d)"
-			% [tag, str(rect), roundi(strip.end.x), roundi(right)],
+		_check("%s%%: its line opens the notice, whole in the window, Got it a fingertip in it (Got it %s; the notice %s)"
+			% [tag, str(rect), str(strip)],
 			rect.has_area() and root.get_visible_rect().grow(0.5).encloses(rect)
-			and rect.size.y * pt_now >= Phone.TARGET - 0.5 and strip.has_area() and strip.end.x <= right)
+			and rect.size.y * pt_now >= Phone.TARGET - 0.5 and strip.has_area()
+			and root.get_visible_rect().grow(0.5).encloses(strip))
 		await _pic("%s_opened" % tag)
+		# A finger on Got it, through the window: what is drawn over it (the
+		# tray) would take the tap.
+		if rect.has_area():
+			await _tap_at(rect.get_center())
+			await _frames(10)
+		_check("%s%%: a tap on Got it takes the notice and its line away" % tag, not line.is_visible_in_tree()
+			and not _shown_rect(_main.get("_notices")).has_area())
 	notice.call("dismiss")
 	await _frames(10)
-	if line != null:
-		_check("%s%%: Got it takes the notice and its line away" % tag, not line.is_visible_in_tree()
-			and not _shown_rect(_main.get("_notices")).has_area())
 	_simple.call("_say", "", 0)
 	await _frames(20)
 
