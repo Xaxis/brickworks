@@ -168,6 +168,9 @@ func _decided(text: String, first_ok: bool, second_ok: bool, stopped: bool,
 	file.store_string(text)
 	file.close()
 	get_root().add_child(pair)
+	# The first ends as start connects it to: the model it ended on kept, the
+	# only one the second goes down over (BestOfTwo._first_on).
+	pair._first_ended(first_ok, "first's summary")
 	pair._first = {"ok": first_ok, "summary": "first's summary", "seconds": 100.0,
 		"parts": pair._parts() if first_ok else 0}
 	pair._second = {"ok": second_ok and not stopped, "summary": "second's summary",
@@ -217,6 +220,7 @@ func _undo_check(text: String) -> void:
 		"color": 2, "at": Transform3D(Basis.IDENTITY, Vector3(-200, 24, -200))}])
 	builder.record(during, "theirs, meanwhile")
 	pair._theirs[int(during[0]["brick"])] = true
+	pair._first_ended(true, "")
 	first = _parts_of(world, store)
 	depth = builder.history_depth()
 	_check(pair._put_down(text), "the second put down")

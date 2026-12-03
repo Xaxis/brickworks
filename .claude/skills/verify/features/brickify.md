@@ -294,7 +294,10 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   one undo holds what it changes beside its parts, done as it lands
   (`BrickifyDialog.landing`, `Main._brickify_lands`): the floor laid again
   round the build (a "floor" entry) and the name a bare baseplate was given
-  for it (a "store" entry, `Main.named_in`). Who laid a model (undokeep3) is
+  for it (a "store" entry, `Main.named_in`; kept only while the model still has
+  the name and share the work gave it, `Main._named_as`: a rename or Publish
+  meanwhile moves neither the generation nor the history, and its Undo then
+  leaves the person's name, tfq4_probe N0/N1). Who laid a model (undokeep3) is
   on each part as it is laid (`BrickWorld.Brick.maker`: `Builder.maker_now`,
   "assistant" in a session's own code; `Builder.laid_as` for Brickify's own
   "brickify" (a chat's Brickify lays "assistant"), Best of two, a minifig and

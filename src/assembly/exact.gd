@@ -342,8 +342,9 @@ static func parse(bytes: PackedByteArray) -> Shape:
 ## the plate under it in four of the gallery's real sets, and BrickNet
 ## held it by one connector of its two (tested303). Such a part is judged
 ## as the parts BrickNet does not have are, by its cover. One that is its
-## own gets the holes its labels miss ([method add_missed_holes]).
-static func own(shape: Shape, box: AABB) -> Shape:
+## own gets the holes its labels miss, by its file's [param bytes]
+## ([method put_back_holes]).
+static func own(shape: Shape, box: AABB, bytes: PackedByteArray) -> Shape:
 	if shape == null or not shape.has_pieces():
 		return shape
 	if box.has_volume():
@@ -352,256 +353,86 @@ static func own(shape: Shape, box: AABB) -> Shape:
 		if maxf(lo[lo.max_axis_index()], hi[hi.max_axis_index()]) > TAU:
 			return null
 	if not PartsOnly.active():
-		add_missed_holes(shape)
+		put_back_holes(shape, bytes)
 	return shape
 
 
-## How far round a stud's line, LDU, the room a stud from below stands in
-## must be clear of the part: the stud's 6 less half an LDU.
-const STUD_ROOM := 5.5
-## How far out from a stud's line, LDU, the part's own walls and tubes begin
-## where they grip a stud from below: the stud's 6 and half an LDU. At every
-## hole BrickNet labels under a stud (32,475 over the catalogue), the part
-## touches the stud at 6.0 (a wall) or 6.14 (a tube: 8 round, its line 14.14
-## off), and not one has its nearest wall between 6.25 and 7 (snot45b). 7, as
-## it was, took a wall standing 1 LDU clear of the stud for a grip: 76768's
-## tip is a slot 14 across, walls at 7 either side and one face at 6, and a
-## stud under it is loose (exrev45).
-const GRIP_REACH := 6.5
-## The ways round a stud's line its grip is looked for, a turn in as many
-## steps: a wall at 6 is met within the reach on five of them, a tube on one
-## to three, so a grip reads the same whichever way the part is drawn.
-const GRIP_WAYS := 32
+## Where the holes a part's labels miss are kept: tools/holes_put_back.py
+## judges each once on the part's real LDraw mesh and writes them here.
+const HOLES_PUT_BACK := "res://data/holes_put_back.txt"
+## The table, read when the class loads (a worker reads it as the main
+## thread does): a shape's file size -> {its MD5 -> [stud, like, ...]}.
+static var _put_back: Dictionary = _read_put_back()
 
 
-## [param shape] with a hole under each stud on its top where its labels
-## have none and its own shape takes a stud from below as its labelled holes
-## do ([method missed_holes]): a hole/hole connector there, framed as one of
-## them. BrickNet labels 8 holes under 3936's 9 studs (and 3935's, its
-## mirror): the one under the stud nearest the slanted edge has none, three
-## tubes round its room as round the others'. A 1 x 1 plate under it, held
-## there by its stud as by any other, was joined to nothing by the check's
-## exact shapes, called a piece that comes away in the hand
-## (Assistant._exact_unheld), and Brickify's mend took it out of Bob and the
-## bunny (snot45, 2026-12-03). The lattice, which reads the wing's cells,
-## held it, so a part only came away where the check asked the exact shapes:
-## one standing on the ground through what holds it. Not in a run kept to
+static func _read_put_back() -> Dictionary:
+	var out: Dictionary = {}
+	var text: String = FileAccess.get_file_as_string(HOLES_PUT_BACK)
+	if text.is_empty():
+		push_error("Exact: %s could not be read; no hole a part's labels miss is put back" % HOLES_PUT_BACK)
+		return out
+	for line: String in text.split("\n", false):
+		if line.begins_with("#"):
+			continue
+		var cells: PackedStringArray = line.split("\t")
+		if cells.size() < 5:
+			continue
+		var pairs := PackedInt32Array()
+		for pair: String in cells[4].split(" ", false):
+			var two: PackedStringArray = pair.split(":")
+			if two.size() == 2:
+				pairs.append(int(two[0]))
+				pairs.append(int(two[1]))
+		var size: int = int(cells[0])
+		if not out.has(size):
+			out[size] = {}
+		(out[size] as Dictionary)[cells[1]] = pairs
+	return out
+
+
+## [param shape] (read from [param bytes]) with a hole under each stud on
+## its top where its labels have none and its real shape grips a stud from
+## below, as [constant HOLES_PUT_BACK] has them for exactly these bytes: a
+## hole/hole connector there, framed as the labelled hole beside it, at that
+## hole's level on the stud's line. BrickNet labels 8 holes under 3936's 9
+## studs (and 3935's, its mirror): the one under the stud nearest the
+## slanted edge has none, three tubes round its room as round the others'.
+## A 1 x 1 plate under it, held there by its stud as by any other, was
+## joined to nothing by the check's exact shapes, called a piece that comes
+## away in the hand (Assistant._exact_unheld), and Brickify's mend took it
+## out of Bob and the bunny (snot45, 2026-12-03). snot45 and snot45b judged
+## such holes at every read, on the shape's convex pieces: a stud in 33215's
+## 13 LDU slot was held on a tie with the rule's reach, and 52 places sat on
+## a knife edge a browser could read the other way (exrev45b). Judged once,
+## on the real mesh, they read alike everywhere. Not in a run kept to
 ## BrickBench's parts ([method own]): its verify.py reads BrickNet's labels
 ## as they are, and the check counts pieces as it does.
-static func add_missed_holes(shape: Shape) -> void:
-	for one: Array in missed_holes(shape):
-		var like: int = one[1]
+static func put_back_holes(shape: Shape, bytes: PackedByteArray) -> void:
+	var by_size: Dictionary = _put_back.get(bytes.size(), {})
+	# A shape read again keeps the holes it was given once: only the file's
+	# own connectors are its labels.
+	if by_size.is_empty() or bytes.size() < 10 or shape.kind.size() != bytes.decode_u16(8):
+		return
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_MD5)
+	hashing.update(bytes)
+	var pairs: PackedInt32Array = by_size.get(hashing.finish().hex_encode(), PackedInt32Array())
+	var labelled: int = shape.kind.size()
+	for i: int in range(0, pairs.size() - 1, 2):
+		var stud: int = pairs[i]
+		var like: int = pairs[i + 1]
+		if stud >= labelled or like >= labelled or shape.kind[stud] != STUD or shape.kind[like] != HOLE \
+				or shape.sub[like] != S_HOLE:
+			push_error("Exact: %s names connectors %d and %d its shape does not have as a stud and a hole"
+				% [HOLES_PUT_BACK, stud, like])
+			return
+		var top: Vector3 = shape.frames[stud].origin
+		var level: Transform3D = shape.frames[like]
 		shape.kind.append(HOLE)
 		shape.sub.append(S_HOLE)
 		shape.pol.append(shape.pol[like])
 		shape.length.append(shape.length[like])
-		shape.frames.append(Transform3D(shape.frames[like].basis, one[0]))
-
-
-## Where [param shape] takes a stud from below that its labels miss: [where
-## in its own frame, the labelled hole it is framed as] each. Under a stud
-## on its top (pointing up), at the level of a labelled hole (hole/hole,
-## pointing up) a stud's pitch or less beside it, where no connector of its
-## own is on the stud's line below the stud, a stud from below fits and is
-## gripped there ([method takes_stud_at]), as at its labelled holes. None
-## for a part with no labelled hole pointing up: a baseplate, a tile with
-## studs on a face that takes none.
-static func missed_holes(shape: Shape) -> Array:
-	var out: Array = []
-	if shape == null or not shape.has_pieces():
-		return out
-	var levels: Dictionary = {}   ## y -> its labelled holes, [x, z, connector] each
-	## Every connector's place across, by cells of ON_LINE: Vector2i -> [x, z, y] each.
-	var under: Dictionary = {}
-	for k: int in shape.kind.size():
-		var at: Vector3 = shape.frames[k].origin
-		var way: Vector3 = -shape.frames[k].basis.y
-		if shape.kind[k] == HOLE and shape.sub[k] == S_HOLE and way.y >= AXIS_THR:
-			var level: float = snappedf(at.y, 0.01)
-			if not levels.has(level):
-				levels[level] = []
-			(levels[level] as Array).append([at.x, at.z, k])
-		var cell := Vector2i(floori(at.x / ON_LINE), floori(at.z / ON_LINE))
-		if not under.has(cell):
-			under[cell] = []
-		(under[cell] as Array).append([at.x, at.z, at.y])
-	if levels.is_empty():
-		return out
-	var heights: Array = levels.keys()
-	heights.sort()
-	heights.reverse()
-	for k: int in shape.kind.size():
-		var way: Vector3 = -shape.frames[k].basis.y
-		if shape.kind[k] != STUD or (shape.sub[k] != S_STUD and shape.sub[k] != S_OPEN) or way.y < AXIS_THR:
-			continue
-		var top: Vector3 = shape.frames[k].origin
-		if _labelled_under(under, top):
-			continue
-		for y: Variant in heights:
-			if float(y) >= top.y:
-				continue
-			var beside: int = -1
-			for hole: Array in levels[y]:
-				if absf(float(hole[0]) - top.x) <= PITCH and absf(float(hole[1]) - top.z) <= PITCH:
-					beside = int(hole[2])
-					break
-			if beside < 0:
-				continue
-			var at := Vector3(top.x, float(y), top.z)
-			if takes_stud_at(shape, at):
-				out.append([at, beside])
-				break
-	return out
-
-
-## How near a stud's line, LDU, a connector of the part is on that line
-## (POS_THR, BrickNet's own reach), as cells to look in.
-const ON_LINE := 4.0
-## A stud's pitch and half an LDU: how far across a labelled hole stands
-## beside a stud whose hole its labels miss.
-const PITCH := 20.5
-
-
-## Whether a connector of the part stands on the line of its stud at [param
-## top] below it, within POS_THR across ([param under]: [method
-## missed_holes]'s): a hole, a tube, a pin's hole, as its labels have it.
-static func _labelled_under(under: Dictionary, top: Vector3) -> bool:
-	var cell := Vector2i(floori(top.x / ON_LINE), floori(top.z / ON_LINE))
-	for dx: int in [-1, 0, 1]:
-		for dz: int in [-1, 0, 1]:
-			for one: Array in under.get(cell + Vector2i(dx, dz), []):
-				var across := Vector2(float(one[0]) - top.x, float(one[1]) - top.z)
-				if across.length_squared() <= POS_THR * POS_THR and float(one[2]) < top.y - 0.5:
-					return true
-	return false
-
-
-## Whether [param shape] takes a stud from below whose foot is at [param
-## at] (its own frame): the room the stud stands in clear of the shape (its
-## middle and [constant STUD_ROOM] round it, at its foot, halfway and near
-## its top), and the shape round that room near enough to grip it: out from
-## the stud's line halfway up, the shape begins within [constant
-## GRIP_REACH] on two of [constant GRIP_WAYS] ways or more, with no gap
-## between them past half a turn. So the stud is held all round, as in a
-## 1 x 1 plate, or from opposite sides, as a tube and the walls across from
-## it hold one, and not pressed from one side only: a hole put back is one
-## stud's join on its own. Only the pieces near the room are asked, by the
-## shape's tree.
-static func takes_stud_at(shape: Shape, at: Vector3) -> bool:
-	var near: Array[Piece] = _pieces_in(shape, at - Vector3(GRIP_REACH, 0.0, GRIP_REACH),
-		at + Vector3(GRIP_REACH, 4.0, GRIP_REACH))
-	for up: float in [0.5, 2.0, 3.5]:
-		if _in_pieces(near, at + Vector3(0.0, up, 0.0)):
-			return false
-		for n: int in GRIP_WAYS:
-			var turn: float = TAU_TURN * n / GRIP_WAYS
-			if _in_pieces(near, at + Vector3(cos(turn) * STUD_ROOM, up, sin(turn) * STUD_ROOM)):
-				return false
-	var held: Array[int] = []
-	var middle: Vector3 = at + Vector3(0.0, 2.0, 0.0)
-	for n: int in GRIP_WAYS:
-		var turn: float = TAU_TURN * n / GRIP_WAYS
-		if _met_within(near, middle, Vector3(cos(turn), 0.0, sin(turn)), GRIP_REACH):
-			held.append(n)
-	if held.size() < 2:
-		return false
-	for i: int in held.size():
-		var gap: int = (held[(i + 1) % held.size()] - held[i] + GRIP_WAYS) % GRIP_WAYS
-		if gap * 2 > GRIP_WAYS:
-			return false
-	return true
-
-
-## The pieces of [param shape] whose boxes meet the box [param lo] to
-## [param hi] (its own frame), found by its tree.
-static func _pieces_in(shape: Shape, lo: Vector3, hi: Vector3) -> Array[Piece]:
-	var out: Array[Piece] = []
-	if shape.tree_lo.is_empty():
-		return out
-	var stack := PackedInt32Array([0])
-	while not stack.is_empty():
-		var n: int = stack[stack.size() - 1]
-		stack.resize(stack.size() - 1)
-		var n_lo: Vector3 = shape.tree_lo[n]
-		var n_hi: Vector3 = shape.tree_hi[n]
-		if n_hi.x < lo.x or n_hi.y < lo.y or n_hi.z < lo.z or n_lo.x > hi.x or n_lo.y > hi.y or n_lo.z > hi.z:
-			continue
-		if shape.tree_left[n] >= 0:
-			stack.append(shape.tree_left[n])
-			stack.append(shape.tree_right[n])
-			continue
-		for m: int in shape.tree_right[n]:
-			var piece: Piece = shape.pieces[shape.tree_pieces[shape.tree_first[n] + m]]
-			if not (piece.hi.x < lo.x or piece.hi.y < lo.y or piece.hi.z < lo.z
-					or piece.lo.x > hi.x or piece.lo.y > hi.y or piece.lo.z > hi.z):
-				out.append(piece)
-	return out
-
-
-## Whether one of [param pieces] begins within [param reach] of [param from]
-## along [param way] (a unit length): the first of the part that way, as
-## [method _in_pieces] reads a piece (its box and its normals' spans), met
-## by the line out to [param reach]. A thin wall the line crosses counts,
-## where a point at [param reach] alone would miss it.
-static func _met_within(pieces: Array[Piece], from: Vector3, way: Vector3, reach: float) -> bool:
-	for piece: Piece in pieces:
-		if piece.normals.is_empty():
-			continue
-		var near: float = 0.0
-		var far: float = reach
-		var met: bool = true
-		for axis: int in 3:
-			var span: Vector2 = _span_along(way[axis], from[axis], piece.lo[axis], piece.hi[axis])
-			near = maxf(near, span.x)
-			far = minf(far, span.y)
-			if near > far:
-				met = false
-				break
-		if not met:
-			continue
-		for k: int in piece.normals.size():
-			var normal: Vector3 = piece.normals[k]
-			var span: Vector2 = _span_along(normal.dot(way), normal.dot(from), piece.spans[2 * k],
-				piece.spans[2 * k + 1])
-			near = maxf(near, span.x)
-			far = minf(far, span.y)
-			if near > far:
-				met = false
-				break
-		if met:
-			return true
-	return false
-
-
-## Where along a line a slab is, as [method _met_within] asks of each of a
-## piece's extents: the line's step [param rate] across the slab's normal
-## per unit along it, where it starts across ([param start]), and the slab
-## [param lo] to [param hi]. All of the line, or none, where it runs along
-## the slab.
-static func _span_along(rate: float, start: float, lo: float, hi: float) -> Vector2:
-	if absf(rate) < 1e-9:
-		return Vector2(-INF, INF) if start >= lo and start <= hi else Vector2(INF, -INF)
-	var a: float = (lo - start) / rate
-	var b: float = (hi - start) / rate
-	return Vector2(minf(a, b), maxf(a, b))
-
-
-## Whether [param point] is inside one of [param pieces], as [method
-## in_shape] asks of a shape's every piece.
-static func _in_pieces(pieces: Array[Piece], point: Vector3) -> bool:
-	for piece: Piece in pieces:
-		if point.x < piece.lo.x or point.y < piece.lo.y or point.z < piece.lo.z \
-				or point.x > piece.hi.x or point.y > piece.hi.y or point.z > piece.hi.z:
-			continue
-		var inside: bool = not piece.normals.is_empty()
-		for k: int in piece.normals.size():
-			var along: float = piece.normals[k].dot(point)
-			if along < piece.spans[2 * k] or along > piece.spans[2 * k + 1]:
-				inside = false
-				break
-		if inside:
-			return true
-	return false
+		shape.frames.append(Transform3D(level.basis, Vector3(top.x, level.origin.y, top.z)))
 
 
 ## The shape a round part with no exact shape of its own makes (a tyre, a
@@ -722,7 +553,8 @@ static func shape_for(library: PartLibrary, part_id: String) -> Shape:
 	if (not OS.has_feature("web") or _carried(library)) and FileAccess.file_exists(path):
 		if main:
 			read_here += 1
-		shape = own(parse(FileAccess.get_file_as_bytes(path)), info.bounds)
+		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+		shape = own(parse(bytes), info.bounds, bytes)
 	elif OS.has_feature("web"):
 		# Fetched as the geometry is (PartLibrary.request_exact); null until then.
 		if library.request_exact(info.id) and main and noting:
@@ -760,7 +592,7 @@ static var _carried_by: Dictionary = {}
 ## Kept from a fetch: the web build's way in (PartLibrary._on_fetched_exact),
 ## for the part whose box is [param box].
 static func keep(mesh_hash: String, bytes: PackedByteArray, box: AABB = AABB()) -> void:
-	keep_shape(mesh_hash, own(parse(bytes), box) if not bytes.is_empty() else null)
+	keep_shape(mesh_hash, own(parse(bytes), box, bytes) if not bytes.is_empty() else null)
 
 
 ## [param shape] kept for the geometry [param mesh_hash], read from its bytes

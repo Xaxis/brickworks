@@ -1303,7 +1303,26 @@ All of these are in `tools/check.sh`.
   untitled start, then a refused submit leaves the model, its name, its
   file and its Redo; so does one after an edit undone or kept and saved on
   the person's file, over an untitled model with parts, and in a sub-model
-  (Save writes the same bytes). `--case=joint`: a hinge base on a smooth
+  (Save writes the same bytes). The moment also holds the model as the
+  store keeps it (`ModelStore.identity`: name, file, share) and the Build
+  together link it is shared on, so a Save, rename, Publish or a session
+  started on the room while it is checked keeps it; a session whose room
+  was not given back, or whose design made none (over a model that was
+  already somebody's), is told the model on the baseplate by name and parts
+  (`Assistant.model_named`); "as it was before this call" only when the room
+  was given back (`Assistant.give_room_back`, tfqrev F3). `tfq3_probe`
+  (tfq3): a refused design over the
+  car with the person's Open, Open recent, a dropped file, New, an edit,
+  Undo, Redo, a Save, a Build together start and another window's save
+  mid-check, each leaving what the person did and its file's bytes; and
+  BestOfTwo's second design put down only over the first as it ended
+  (`BestOfTwo._first_stands`: not over a model opened meanwhile, nor the
+  first undone). `tfqrev_probe` (tfqrev, fixed by tfq4): a refusal with no
+  room after the person opened another model names that model; the second
+  takes away only the first's own parts as it ended (`BestOfTwo._swapped`:
+  all three parts the person pasted meanwhile stay) and goes down only while
+  each of them looks as it did (`BestOfTwo._look`: not over a part the
+  person painted). `--case=joint`: a hinge base on a smooth
   6 x 6 tile is said loose, a banana in its tile's clip is not. `--case=hinge`:
   a nested hinge's studs are said in its section's frame. A joint holds a
   part only through what grips (`Assistant._joint_holds` over clutch and

@@ -216,8 +216,10 @@ build_rest() {
   # as this build's app says them, for the site's parts lists: deploy.sh
   # puts them beside /api/share (src/dev/write_part_names.gd).
   rm -rf "$dir/part_names" && mkdir -p "$dir/part_names"
-  godot --headless --path . --script src/dev/write_part_names.gd -- --out="$dir/part_names" > "$dir/part_names/log.txt" 2>&1 \
-    || { echo "export FAILED: no part names (src/dev/write_part_names.gd: $dir/part_names/log.txt)"; return 1; }
+  # Watched (tools/probe_watch.py): a script error then quiet would idle forever.
+  python3 -I tools/probe_watch.py --label "export: write_part_names.gd" -- \
+    godot --headless --path . --script src/dev/write_part_names.gd -- --out="$dir/part_names" > "$dir/part_names/log.txt" 2>&1 \
+    || { echo "export FAILED: no part names (src/dev/write_part_names.gd: $dir/part_names/log.txt)"; tail -1 "$dir/part_names/log.txt"; return 1; }
   grep -E '^part_names' "$dir/part_names/log.txt"
   # Best path traced in the browser (photoreal28): the desktop's tracer as
   # WebGL2 shaders in the page's tracer, beside the build, fetched only when
@@ -318,7 +320,9 @@ took "primitives, import"
 case "$target" in
   web|web-nothreads|all)
     rm -f assets/web/all_order.txt assets/web/catalogue.bin
-    godot --headless --path . --script src/dev/write_all_order.gd 2>&1 | grep -E '^(all_order|catalogue_columns)'
+    python3 -I tools/probe_watch.py --label "export: write_all_order.gd" -- \
+      godot --headless --path . --script src/dev/write_all_order.gd 2>&1 \
+      | grep -E '^(all_order|catalogue_columns)|the watchdog \(tools/probe_watch.py\)'
     [ -s assets/web/all_order.txt ] || { echo "export FAILED: no assets/web/all_order.txt (src/dev/write_all_order.gd)"; exit 1; }
     [ -s assets/web/catalogue.bin ] || { echo "export FAILED: no assets/web/catalogue.bin (src/dev/write_all_order.gd)"; exit 1; }
     # The first screen's compile a cycle at a time, in the order the main
