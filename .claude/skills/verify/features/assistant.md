@@ -3322,8 +3322,16 @@ passed, 0 failed" (a tile walled in and roofed over is caught, `caught`, and say
 nothing; its toilet roll a stud off the studs beside it, said not held
 with where to seat it, is advice on 3cff0d3c, and its tile set down on a tile is
 advice said in the edit's one line, `resting`; its 54200 on a round plate's rim, said not held and counted
-into a tipped lid read as clear. Proves it when: `exact_probe` ends "41
-passed, 0 failed" (a figure leaning with its beard under its head, clamped
+into a tipped lid read as clear. A shape the library loads gets the holes its
+labels miss (`Exact.own`, `missed_holes`: under a stud on its top, at a labelled
+hole's level a stud's pitch beside one, where a stud from below has room and the
+part's walls or tubes grip it round more than half a turn; never in a PartsOnly
+run). Over the catalogue's 15,270 shapes `bench/results/snot45-2026-12-03/scripts/holes45.gd`
+lists them, and 3936 and 3935 each get the one under the stud by the slanted edge.
+Proves it when: `exact_probe` ends "42
+passed, 0 failed" (a 1 x 1 plate under that stud of 3936, the wing on a brick,
+says nothing and is one piece: before snot45 it was said not held, as Brickify's
+mend took Bob's and the bunny's out; a figure leaning with its beard under its head, clamped
 on the neck, says nothing and is one piece: without `ExactCheck.clamped`, 39
 passed and 2 failed; its 54200 on a round plate's rim, said not held and counted
 two pieces, fails both on d05a59be, 33 passed and 2 failed; on the code before

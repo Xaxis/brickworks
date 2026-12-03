@@ -167,6 +167,14 @@ const CLEAN: Array = [
 	["a cheese slope on a round plate's stud",
 		["1 71 80 -8 -100 1 0 0 0 1 0 0 0 1 11213.dat",
 		"1 71 70 -8 -150 1 0 0 0 1 0 0 0 1 54200.dat"]],
+	# Brickify laid Bob's and the bunny's lone 1 x 1 plate so, under the wing's stud nearest its slanted edge, and
+	# the check took it out as apart (snot45): BrickNet's labels of 3936 and 3935 leave out the hole under that
+	# one stud, which Exact.own puts back from the shape.
+	["a 1 x 1 plate under a wing's stud by its slanted edge (3024 under 3936)",
+		["1 15 0 -8 0 1 0 0 0 1 0 0 0 1 3958.dat",
+		"1 4 10 -32 10 1 0 0 0 1 0 0 0 1 3005.dat",
+		"1 14 40 -40 -20 1 0 0 0 1 0 0 0 1 3936.dat",
+		"1 1 30 -32 -30 1 0 0 0 1 0 0 0 1 3024.dat"]],
 	# Nothing joins the upper tile, and it cannot come out: walls round it and
 	# a plate over it, as the orrery's planet rings are caught round its core
 	# (ExactCheck.caught).

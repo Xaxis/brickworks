@@ -341,13 +341,209 @@ static func parse(bytes: PackedByteArray) -> Shape:
 ## 73587p01's moved 1.59 LDU down and 4.77 back: its base stood 1.6 LDU in
 ## the plate under it in four of the gallery's real sets, and BrickNet
 ## held it by one connector of its two (tested303). Such a part is judged
-## as the parts BrickNet does not have are, by its cover.
+## as the parts BrickNet does not have are, by its cover. One that is its
+## own gets the holes its labels miss ([method add_missed_holes]).
 static func own(shape: Shape, box: AABB) -> Shape:
-	if shape == null or not shape.has_pieces() or not box.has_volume():
+	if shape == null or not shape.has_pieces():
 		return shape
-	var lo: Vector3 = (shape.lo - box.position).abs()
-	var hi: Vector3 = (shape.hi - box.end).abs()
-	return shape if maxf(lo[lo.max_axis_index()], hi[hi.max_axis_index()]) <= TAU else null
+	if box.has_volume():
+		var lo: Vector3 = (shape.lo - box.position).abs()
+		var hi: Vector3 = (shape.hi - box.end).abs()
+		if maxf(lo[lo.max_axis_index()], hi[hi.max_axis_index()]) > TAU:
+			return null
+	if not PartsOnly.active():
+		add_missed_holes(shape)
+	return shape
+
+
+## How far round a stud's line, LDU, the room a stud from below stands in
+## must be clear of the part: the stud's 6 less half an LDU.
+const STUD_ROOM := 5.5
+## How far round a stud's line, LDU, the part's own walls and tubes stand
+## where they grip a stud from below: the stud's 6 and one more, inside a
+## wall's 4 LDU or a tube's 2.
+const GRIP_REACH := 7.0
+## The ways round a stud's line its grip is looked for, a turn in as many steps.
+const GRIP_WAYS := 8
+
+
+## [param shape] with a hole under each stud on its top where its labels
+## have none and its own shape takes a stud from below as its labelled holes
+## do ([method missed_holes]): a hole/hole connector there, framed as one of
+## them. BrickNet labels 8 holes under 3936's 9 studs (and 3935's, its
+## mirror): the one under the stud nearest the slanted edge has none, three
+## tubes round its room as round the others'. A 1 x 1 plate under it, held
+## there by its stud as by any other, was joined to nothing by the check's
+## exact shapes, called a piece that comes away in the hand
+## (Assistant._exact_unheld), and Brickify's mend took it out of Bob and the
+## bunny (snot45, 2026-12-03). The lattice, which reads the wing's cells,
+## held it, so a part only came away where the check asked the exact shapes:
+## one standing on the ground through what holds it. Not in a run kept to
+## BrickBench's parts ([method own]): its verify.py reads BrickNet's labels
+## as they are, and the check counts pieces as it does.
+static func add_missed_holes(shape: Shape) -> void:
+	for one: Array in missed_holes(shape):
+		var like: int = one[1]
+		shape.kind.append(HOLE)
+		shape.sub.append(S_HOLE)
+		shape.pol.append(shape.pol[like])
+		shape.length.append(shape.length[like])
+		shape.frames.append(Transform3D(shape.frames[like].basis, one[0]))
+
+
+## Where [param shape] takes a stud from below that its labels miss: [where
+## in its own frame, the labelled hole it is framed as] each. Under a stud
+## on its top (pointing up), at the level of a labelled hole (hole/hole,
+## pointing up) a stud's pitch or less beside it, where no connector of its
+## own is on the stud's line below the stud, a stud from below fits and is
+## gripped there ([method takes_stud_at]), as at its labelled holes. None
+## for a part with no labelled hole pointing up: a baseplate, a tile with
+## studs on a face that takes none.
+static func missed_holes(shape: Shape) -> Array:
+	var out: Array = []
+	if shape == null or not shape.has_pieces():
+		return out
+	var levels: Dictionary = {}   ## y -> its labelled holes, [x, z, connector] each
+	## Every connector's place across, by cells of ON_LINE: Vector2i -> [x, z, y] each.
+	var under: Dictionary = {}
+	for k: int in shape.kind.size():
+		var at: Vector3 = shape.frames[k].origin
+		var way: Vector3 = -shape.frames[k].basis.y
+		if shape.kind[k] == HOLE and shape.sub[k] == S_HOLE and way.y >= AXIS_THR:
+			var level: float = snappedf(at.y, 0.01)
+			if not levels.has(level):
+				levels[level] = []
+			(levels[level] as Array).append([at.x, at.z, k])
+		var cell := Vector2i(floori(at.x / ON_LINE), floori(at.z / ON_LINE))
+		if not under.has(cell):
+			under[cell] = []
+		(under[cell] as Array).append([at.x, at.z, at.y])
+	if levels.is_empty():
+		return out
+	var heights: Array = levels.keys()
+	heights.sort()
+	heights.reverse()
+	for k: int in shape.kind.size():
+		var way: Vector3 = -shape.frames[k].basis.y
+		if shape.kind[k] != STUD or (shape.sub[k] != S_STUD and shape.sub[k] != S_OPEN) or way.y < AXIS_THR:
+			continue
+		var top: Vector3 = shape.frames[k].origin
+		if _labelled_under(under, top):
+			continue
+		for y: Variant in heights:
+			if float(y) >= top.y:
+				continue
+			var beside: int = -1
+			for hole: Array in levels[y]:
+				if absf(float(hole[0]) - top.x) <= PITCH and absf(float(hole[1]) - top.z) <= PITCH:
+					beside = int(hole[2])
+					break
+			if beside < 0:
+				continue
+			var at := Vector3(top.x, float(y), top.z)
+			if takes_stud_at(shape, at):
+				out.append([at, beside])
+				break
+	return out
+
+
+## How near a stud's line, LDU, a connector of the part is on that line
+## (POS_THR, BrickNet's own reach), as cells to look in.
+const ON_LINE := 4.0
+## A stud's pitch and half an LDU: how far across a labelled hole stands
+## beside a stud whose hole its labels miss.
+const PITCH := 20.5
+
+
+## Whether a connector of the part stands on the line of its stud at [param
+## top] below it, within POS_THR across ([param under]: [method
+## missed_holes]'s): a hole, a tube, a pin's hole, as its labels have it.
+static func _labelled_under(under: Dictionary, top: Vector3) -> bool:
+	var cell := Vector2i(floori(top.x / ON_LINE), floori(top.z / ON_LINE))
+	for dx: int in [-1, 0, 1]:
+		for dz: int in [-1, 0, 1]:
+			for one: Array in under.get(cell + Vector2i(dx, dz), []):
+				var across := Vector2(float(one[0]) - top.x, float(one[1]) - top.z)
+				if across.length_squared() <= POS_THR * POS_THR and float(one[2]) < top.y - 0.5:
+					return true
+	return false
+
+
+## Whether [param shape] takes a stud from below whose foot is at [param
+## at] (its own frame): the room the stud stands in clear of the shape (its
+## middle and [constant STUD_ROOM] round it, at its foot, halfway and near
+## its top), and the shape round that room near enough to grip it
+## ([constant GRIP_REACH], halfway up) in three ways or more with no gap
+## between them of more than half a turn: held from every side, as a
+## plate's walls and tubes hold a stud at each of its own holes, and not
+## pressed from one or two. Only the pieces near the room are asked, by the
+## shape's tree.
+static func takes_stud_at(shape: Shape, at: Vector3) -> bool:
+	var near: Array[Piece] = _pieces_in(shape, at - Vector3(GRIP_REACH, 0.0, GRIP_REACH),
+		at + Vector3(GRIP_REACH, 4.0, GRIP_REACH))
+	for up: float in [0.5, 2.0, 3.5]:
+		if _in_pieces(near, at + Vector3(0.0, up, 0.0)):
+			return false
+		for n: int in GRIP_WAYS:
+			var turn: float = TAU_TURN * n / GRIP_WAYS
+			if _in_pieces(near, at + Vector3(cos(turn) * STUD_ROOM, up, sin(turn) * STUD_ROOM)):
+				return false
+	var held: Array[int] = []
+	for n: int in GRIP_WAYS:
+		var turn: float = TAU_TURN * n / GRIP_WAYS
+		if _in_pieces(near, at + Vector3(cos(turn) * GRIP_REACH, 2.0, sin(turn) * GRIP_REACH)):
+			held.append(n)
+	if held.size() < 3:
+		return false
+	for i: int in held.size():
+		var gap: int = (held[(i + 1) % held.size()] - held[i] + GRIP_WAYS) % GRIP_WAYS
+		if gap * 2 > GRIP_WAYS:
+			return false
+	return true
+
+
+## The pieces of [param shape] whose boxes meet the box [param lo] to
+## [param hi] (its own frame), found by its tree.
+static func _pieces_in(shape: Shape, lo: Vector3, hi: Vector3) -> Array[Piece]:
+	var out: Array[Piece] = []
+	if shape.tree_lo.is_empty():
+		return out
+	var stack := PackedInt32Array([0])
+	while not stack.is_empty():
+		var n: int = stack[stack.size() - 1]
+		stack.resize(stack.size() - 1)
+		var n_lo: Vector3 = shape.tree_lo[n]
+		var n_hi: Vector3 = shape.tree_hi[n]
+		if n_hi.x < lo.x or n_hi.y < lo.y or n_hi.z < lo.z or n_lo.x > hi.x or n_lo.y > hi.y or n_lo.z > hi.z:
+			continue
+		if shape.tree_left[n] >= 0:
+			stack.append(shape.tree_left[n])
+			stack.append(shape.tree_right[n])
+			continue
+		for m: int in shape.tree_right[n]:
+			var piece: Piece = shape.pieces[shape.tree_pieces[shape.tree_first[n] + m]]
+			if not (piece.hi.x < lo.x or piece.hi.y < lo.y or piece.hi.z < lo.z
+					or piece.lo.x > hi.x or piece.lo.y > hi.y or piece.lo.z > hi.z):
+				out.append(piece)
+	return out
+
+
+## Whether [param point] is inside one of [param pieces], as [method
+## in_shape] asks of a shape's every piece.
+static func _in_pieces(pieces: Array[Piece], point: Vector3) -> bool:
+	for piece: Piece in pieces:
+		if point.x < piece.lo.x or point.y < piece.lo.y or point.z < piece.lo.z \
+				or point.x > piece.hi.x or point.y > piece.hi.y or point.z > piece.hi.z:
+			continue
+		var inside: bool = not piece.normals.is_empty()
+		for k: int in piece.normals.size():
+			var along: float = piece.normals[k].dot(point)
+			if along < piece.spans[2 * k] or along > piece.spans[2 * k + 1]:
+				inside = false
+				break
+		if inside:
+			return true
+	return false
 
 
 ## The shape a round part with no exact shape of its own makes (a tyre, a
