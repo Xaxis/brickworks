@@ -75,7 +75,9 @@ def main(argv: list[str]) -> int:
             where = png if pictures == 1 else png.with_name(
                 "%s-%d%s" % (png.stem, pictures, png.suffix))
             where.write_bytes(base64.b64decode(block["data"]))
-            print("[picture: %s]" % where)
+            # Whole, so a relative --png is found: read from a wrapper that
+            # changed folder, "x.png" was a file nobody could find (designfric).
+            print("[picture: %s]" % where.resolve())
         else:
             print(block.get("text", ""))
     # Everything the socket said that was neither text nor a picture, so a

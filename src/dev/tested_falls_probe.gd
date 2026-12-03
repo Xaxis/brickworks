@@ -89,10 +89,16 @@ func _run() -> void:
 	var parked: Dictionary = await _test(_model("parked", [["1 7 0 0 0 1 0 0 0 1 0 0 0 1 3958.dat"],
 		["1 16 0 -4 0 1 0 0 0 1 0 0 0 1 928 - Space Buggy.ldr"]], buggy))
 	print("  %s" % _said(parked))
-	_ok(_passes(parked, "whole") and _why(parked, "whole").begins_with("2 builds")
-		and _why(parked, "whole").ends_with(" and 22 parts with it rests on Plate 6 x 6"),
-		"928-1's buggy, its driver's arm raised, parked on a plate's studs, is a build of its own: %s"
-		% _why(parked, "whole"))
+	# Passed, and said, what it rests on with it, in the share panel's words
+	# too: a parked piece passed in silence was as good as a roof left loose
+	# on a house (designfric).
+	_ok(_passes(parked, "whole") and _why(parked, "whole").begins_with("One build")
+		and _why(parked, "whole").contains("1 piece rests unjoined on it")
+		and _why(parked, "whole").ends_with(" and 22 parts with it, on Plate 6 x 6")
+		and (not Tested.passed(parked) or (Tested.words(parked).contains("1 piece rests unjoined on it")
+			and Tested.words(parked).contains(" and 22 parts with it, on Plate 6 x 6"))),
+		"928-1's buggy, its driver's arm raised, parked on a plate's studs, is a build of its own, "
+		+ "said: %s / %s" % [_why(parked, "whole"), Tested.words(parked)])
 
 	print("\nfalls, and is said to")
 	# The buggy 80 LDU along, its front wheels on the plate, its back ones and

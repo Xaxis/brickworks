@@ -314,7 +314,7 @@ func _time_pieces(name: String, path: String) -> void:
 		"_moment": func() -> void: _store.call("_moment"),
 		"saved.emit": func() -> void: _store.saved.emit(_store.title),
 		"kept_save.emit": func() -> void: _store.kept_save.emit(ModelStore.saved_path(_store.title)),
-		"_keep_own_file": func() -> void: _store.call("_keep_own_file", _store.title),
+		"_keep_own_file": func() -> void: _store.call("_keep_own_file", _store.title, "", ""),
 		"_model_now": func() -> void: _store.model_now(),
 	}
 	for piece: String in pieces:

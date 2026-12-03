@@ -388,7 +388,10 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 				+ "and five plates and a head tall; it needs that clear "
 				+ "above its feet, and its arms and what it holds a stud "
 				+ "either side.") + why}
-	var ids: PackedInt64Array = Builder.by(by, builder.put_figure.bind(parts, figure.name, at))
+	# Claude's parts (BrickWorld.Brick.maker, ModelStore.made_with): a design's
+	# figure, the panel's as well as a session's.
+	var ids: PackedInt64Array = Builder.laid_as("assistant",
+		Builder.by.bind(by, builder.put_figure.bind(parts, figure.name, at)))
 	var group: String = world.get_brick(ids[0]).group if not ids.is_empty() else figure.name
 	figure.name = group
 	Minifig.keep(figure)
@@ -401,11 +404,9 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 		var here: AABB = (brick.transform * mesh.bounds).abs()
 		box = here if first else box.merge(here)
 		first = false
-	var said: String = "Placed %s, %d parts, facing %s, feet on the studs at x %s, z %s, y %s: %s." % [
+	var said: String = "Placed %s, %d parts, facing %s, feet on the studs at x %s, z %s, y %s.%s Its parts: %s." % [
 		group, ids.size(), facing, _n(x), _n(z), _n(resting_plates),
-		_describe(figure, library)]
-	if not unmatched.is_empty():
-		said += " Nothing matched %s, so those are plain." % ", ".join(unmatched)
+		_unmatched_said(library, unmatched), _describe(figure, library)]
 	for part_id: String in unheld_in_hand(library, parts):
 		var info: PartLibrary.PartInfo = library.parts.get(part_id)
 		said += (" %s (%s) is in the hand by its own grip, but the connectors the save's check "
@@ -799,6 +800,42 @@ static func _turns_for(facing: String) -> int:
 		if looks.distance_to(want) < 0.01:
 			return turns
 	return 0
+
+
+## What was asked of a slot and matched nothing, said straight after where
+## the figure stands so it is read: said last, after every part's name, a
+## balloon pilot's empty left hand ("map") went unseen (designfric). A hand
+## left empty is said as one, with things a hand of a set's figure holds.
+static func _unmatched_said(library: PartLibrary, unmatched: PackedStringArray) -> String:
+	var plain := PackedStringArray()
+	var hands := PackedStringArray()
+	for one: String in unmatched:
+		if one.begins_with("accessory_left "):
+			hands.append("left hand " + one.trim_prefix("accessory_left "))
+		elif one.begins_with("accessory "):
+			hands.append("right hand " + one.trim_prefix("accessory "))
+		else:
+			plain.append(one)
+	var said: String = ""
+	if not plain.is_empty():
+		said += " Nothing matched %s, so those are plain." % ", ".join(plain)
+	if hands.is_empty():
+		return said
+	var held := PackedStringArray()
+	var seen: Dictionary = {}
+	for info: PartLibrary.PartInfo in Minifig.choices(library, "accessory"):
+		var words: String = info.name.to_lower().trim_prefix("minifig ").trim_prefix("tool ") \
+			.trim_prefix("utensil ").strip_edges()
+		if words.is_empty() or seen.has(words) or words.contains(" with "):
+			continue
+		seen[words] = true
+		held.append("%s %s" % [info.id, words])
+		if held.size() >= 8:
+			break
+	said += (" Nothing matched %s, so %s empty: give it a part number or a word of one "
+		% [", ".join(hands), "that hand is" if hands.size() == 1 else "those hands are"]
+		+ "a set's figure holds%s." % ((", such as " + ", ".join(held)) if not held.is_empty() else ""))
+	return said
 
 
 static func _describe(figure: Minifig, library: PartLibrary) -> String:

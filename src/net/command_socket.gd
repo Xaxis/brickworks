@@ -1138,8 +1138,23 @@ func _one_step(name: String, before: Dictionary, actor: String, who: String = CL
 	builder.fold_since(from, "", actor)
 	var now: Array = builder.steps_now()[0]
 	var made: bool = false
+	# Who laid its parts each part says (Builder.maker_now: a session's are
+	# Claude's), and the model with them (ModelStore.made_with). Every part the
+	# call's own steps laid is Claude's, one its code laid after a wait too
+	# (ClaudeStep.own_laid).
 	for k: int in range(from, now.size()):
-		made = made or Builder.whose(now[k]) == actor
+		if Builder.whose(now[k]) == actor:
+			made = true
+			if not actor.is_empty():
+				ClaudeStep.own_laid(builder, assistant.world, assistant.scenery, now[k],
+					Assistant.MAKER)
+			# The name its design gave a bare model (make_room, above),
+			# so its undo leaves the model as it found it (Main.named_in).
+			if name == "submit_design" and app != null and app.has_method("named_in"):
+				app.named_in(now[k])
+	# A design that kept no step: its name stays, and goes into no later work's.
+	if name == "submit_design" and app != null and app.has_method("named_in"):
+		app.named_in({})
 	if not made or Builder.whose(builder.last_step()) != actor:
 		# Nothing of the call's, or a step of someone else's is newer than the
 		# call's: the copies of a sub-model followed each of the call's steps as
@@ -1149,7 +1164,10 @@ func _one_step(name: String, before: Dictionary, actor: String, who: String = CL
 	var followed: Array = _copies_follow()
 	if followed.size() > 2:
 		return followed
-	_laid(builder.last_step())
+	# The copies of a sub-model laid following the call's edit, in its step.
+	if not actor.is_empty():
+		ClaudeStep.own_laid(builder, assistant.world, assistant.scenery, builder.last_step(),
+			Assistant.MAKER)
 	_looks_follow()
 	return followed
 
@@ -1196,14 +1214,6 @@ func _looks_follow() -> void:
 	var store: ModelStore = app.get("_store") if app != null else null
 	if store != null:
 		store.looks_follow_edit()
-
-
-## A call that put parts down makes the model one made with the assistant
-## (ModelStore.made_with): a session's parts are Claude's, as the panel's are.
-func _laid(step: Dictionary) -> void:
-	var store: ModelStore = app.get("_store") if app != null else null
-	if store != null and ClaudeStep.lays(step):
-		store.laid_by("assistant")
 
 
 ## Which Claude chat made the newest step (the relay names the chat on a

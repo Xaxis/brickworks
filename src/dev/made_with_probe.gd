@@ -14,13 +14,16 @@
 ## Here, in the app as it opens: the baseplate cleared is hand-built, and
 ## stays so as the person lays a part; a session's call that lays a part (as
 ## the connector makes it, CommandSocket.answer_rpc) makes it the
-## assistant's; the panel's designer laying a design or keeping a step that
-## lays parts does too (Assistant.built, Assistant.laid_parts); Brickify's
-## parts make it Brickify's, unless Claude's were laid; a part only moved or
-## painted is still whoever laid it (ClaudeStep.lays). It goes with the
-## model's text (0 !BRICKWORKS MADE) through a save and an open, and a text
-## without it says nothing; named as a design stands, it keeps what it was;
-## cleared, it is hand-built again.
+## assistant's; the panel's designer laying parts does too, though it runs
+## as the person (Assistant.MAKER); Brickify's parts make it Brickify's,
+## unless Claude's were laid; a part only moved or painted is still whoever
+## laid it. Each part says who laid it (BrickWorld.Brick.maker, undokeep3):
+## the model says the strongest of what it was opened as, its parts standing
+## and the parts a step still in the history took off, so an undo takes it
+## back and a part taken off still counts while its step can put it back.
+## It goes with the model's text (0 !BRICKWORKS MADE) through a save and an
+## open, and a text without it says nothing; named as a design stands, it
+## keeps what it was; cleared, it is hand-built again.
 ##
 ## And Share's one box (2026-11-23): none for a hand-built model, Say it was
 ## made with the assistant (or with Brickify) unticked for the others, sent
@@ -78,17 +81,39 @@ func _run() -> void:
 	_ok(parts == 2 and _store.made_with == "assistant",
 		"Claude's edit_model lays one: made with the assistant (%s, %d parts; %s)"
 		% [_store.made_with, parts, said.left(80)])
-	_ok(ClaudeStep.lays(_builder.last_step()), "...its one step is one that lays a part")
 
-	print("\nwhat a step lays")
-	_ok(not ClaudeStep.lays({"undo": "recolor", "brick": 1, "color": 4})
-		and not ClaudeStep.lays({"undo": "group", "steps": [{"undo": "move", "brick": 1,
-			"transform": Transform3D.IDENTITY}]})
-		and not ClaudeStep.lays({"undo": "add", "part": "3001", "color": 4}),
-		"a part painted, moved or taken off lays nothing")
-	_ok(ClaudeStep.lays({"undo": "group", "steps": [{"undo": "recolor", "brick": 1, "color": 4},
-		{"undo": "group", "steps": [{"undo": "remove", "brick": 2}]}]}),
-		"a part put down, however deep in its step, lays one")
+	# Who laid each part, on the part (BrickWorld.Brick.maker, undokeep3): the
+	# model says what its parts say, standing or held by a step.
+	print("\nwho laid each part")
+	var claudes: int = _laid_by("assistant")
+	_ok(claudes != 0 and _world.get_brick(theirs).maker == "",
+		"the session's part says Claude laid it, the person's says nobody did (%d)" % claudes)
+	_builder.remove_brick_id(claudes)
+	_ok(_store.made_with == "assistant",
+		"the person takes Claude's part off: still the assistant's while the step holds it (%s)"
+		% _store.made_with)
+	_builder.undo()
+	_ok(_laid_by("assistant") != 0 and _store.made_with == "assistant",
+		"undone, the part is back as Claude's (%s)" % _store.made_with)
+	_builder.redo()
+	_builder.forget_history()
+	_ok(_store.made_with == "assistant" and _laid_by("assistant") == 0,
+		"taken off and the history forgotten: still the assistant's, as it was laid (%s)" % _store.made_with)
+	var text_now: String = _store.saved_text()
+	_main.call("clear_model")
+	_builder.held_part = "3001"
+	_builder.held_color = 4
+	_builder.update_preview(Vector3(-200.0, 400.0, -200.0), Vector3.DOWN)
+	var own: int = _builder.place()
+	Builder.by("probe-made-with-call", func() -> void:
+		_world.recolor_brick(own, 2)
+		_world.move_brick(own, _world.get_brick(own).transform.translated(Vector3(40.0, 0.0, 0.0))))
+	_ok(_store.made_with == "hand" and _world.get_brick(own).maker == "",
+		"a session paints and moves the person's part: still hand-built (%s)" % _store.made_with)
+	_store.open_text(text_now, "Made With Probe")
+	await process_frame
+	_ok(_store.made_with == "assistant", "the model saved before is opened again: the assistant's (%s)"
+		% _store.made_with)
 
 	print("\nkept with the model")
 	var text: String = ModelStore.with_share(_store.to_text("Made With Probe"), "", "", 0, {},
@@ -117,39 +142,107 @@ func _run() -> void:
 
 	print("\nBrickify and the assistant")
 	_main.call("clear_model")
-	_store.laid_by("brickify")
-	_ok(_store.made_with == "brickify", "Brickify lays a model: made with Brickify (%s)" % _store.made_with)
-	_store.laid_by("assistant")
-	_store.laid_by("brickify")
-	_ok(_store.made_with == "assistant", "Claude lays parts too: the assistant's, and Brickify after "
+	var brickified: int = _lay_as("brickify", 0.0)
+	_ok(brickified != 0 and _world.get_brick(brickified).maker == "brickify"
+		and _store.made_with == "brickify", "Brickify lays a part: made with Brickify (%s)" % _store.made_with)
+	_lay_as("assistant", 40.0)
+	_lay_as("brickify", 80.0)
+	_ok(_store.made_with == "assistant", "Claude lays one too: the assistant's, and Brickify after "
 		+ "does not take it back (%s)" % _store.made_with)
-	_store.laid_by("hand")
+	_builder.update_preview(Vector3(-200.0, 400.0, -200.0), Vector3.DOWN)
+	_builder.place()
 	_ok(_store.made_with == "assistant", "a hand never takes it back either (%s)" % _store.made_with)
+	_builder.undo()
+	_builder.undo()
+	_builder.undo()
+	_ok(_store.made_with == "brickify", "the hand's, Brickify's and Claude's parts undone: Brickify's again "
+		+ "(%s)" % _store.made_with)
+	_builder.undo()
+	_ok(_store.made_with == "hand", "and Brickify's first undone: hand-built, as it was begun (%s)"
+		% _store.made_with)
 	_store.open_text(_store.to_text("Made With Probe"), "Made With Probe")
 	await process_frame
-	_store.laid_by("brickify")
+	_lay_as("brickify", 0.0)
 	_ok(_store.made_with == "brickify", "a model nobody could vouch for, Brickify lays parts in: at least "
 		+ "Brickify's (%s)" % _store.made_with)
 
 	print("\nthe panel's designer")
 	_main.call("clear_model")
 	var assistant: Assistant = _main.get("_assistant")
-	assistant.built.emit(0)
-	_ok(_store.made_with == "hand", "a design that laid nothing leaves it hand-built (%s)" % _store.made_with)
 	assistant.built.emit(12)
-	_ok(_store.made_with == "assistant", "a design laid: made with the assistant (%s)" % _store.made_with)
+	_ok(_store.made_with == "hand", "\"built\" alone, no part laid: still hand-built (%s)" % _store.made_with)
+	# The person's own code under a ledger of theirs (the panel's run is the
+	# person's, Builder.acting "", and so is their Replace): their parts are
+	# theirs, never Claude's, while it is open (ukrev2 F3).
+	var persons: Dictionary = ClaudeStep.mark(_builder, _world, assistant.scenery, "", "")
+	Builder.by("", func() -> int:
+		return _world.add_brick("3001", 4, Transform3D(Basis(), Vector3(200, 0, 0))))
+	_ok(_store.made_with == "hand" and _laid_by("assistant") == 0,
+		"the person's part laid while their own ledger is open: still hand-built (%s)" % _store.made_with)
+	ClaudeStep.drop(_world, persons)
+	# At work, its parts laid and in no step yet: each says who laid it, so a
+	# save or Share meanwhile is honest.
+	var run_by: String = "probe-made-with-run"
+	var mark: Dictionary = ClaudeStep.mark(_builder, _world, assistant.scenery, "", run_by)
+	Builder.by(run_by, func() -> int:
+		return _world.add_brick("3001", 4, Transform3D(Basis(), Vector3(0, 0, 0))))
+	_ok(_store.made_with == "assistant" and _store.saved_text().contains(ModelStore.MADE_META
+		+ "assistant"), "a design at work, its part in no step yet: made with the assistant at once, its "
+		+ "file says so (%s)" % _store.made_with)
+	var kept: bool = Builder.by(run_by, func() -> bool:
+		return ClaudeStep.record(_builder, _world, assistant.scenery, mark))
+	_ok(kept and _store.made_with == "assistant", "kept as its step: made with the assistant (%s, kept %s)"
+		% [_store.made_with, kept])
+	_builder.undo()
+	_ok(_store.made_with == "hand" and _store.saved_text().contains(ModelStore.MADE_META + "hand"),
+		"its step undone: hand-built again, and its file says so (%s)" % _store.made_with)
+	_builder.redo()
+	_ok(_store.made_with == "assistant", "and redone: made with the assistant again (%s)" % _store.made_with)
+	# The panel runs as the person (Builder.acting ""): its own parts say
+	# Claude laid them all the same (Assistant.MAKER).
 	_main.call("clear_model")
 	_builder.update_preview(Vector3(-200.0, 400.0, -200.0), Vector3.DOWN)
 	_builder.place()
-	assistant.laid_parts.emit()
-	_ok(_store.made_with == "assistant", "a request's step that lays parts: made with the assistant (%s)"
-		% _store.made_with)
+	_ok(_store.made_with == "hand", "the person lays a part: hand-built (%s)" % _store.made_with)
+	assistant.sketch_brick({"part": "3001", "color": 1, "x": 0, "y": 0, "z": 0})
+	_ok(_laid_by("assistant") != 0 and _store.made_with == "assistant",
+		"the panel's designer draws one: made with the assistant (%s)" % _store.made_with)
+	assistant.clear_sketch()
+	_ok(_store.made_with == "hand", "its sketch taken away, in no step: hand-built again (%s)" % _store.made_with)
+	assistant.sketch_brick({"part": "3001", "color": 1, "x": 0, "y": 0, "z": 0})
 	# Named as the design stands (Main._on_titled), over parts already laid.
 	_store.begin("A Probe Tower")
 	_ok(_store.made_with == "assistant", "named as it stands, its parts are still Claude's (%s)"
 		% _store.made_with)
+	assistant.clear_sketch()
 	_main.call("clear_model")
 	_ok(_store.made_with == "hand", "and begun empty again, hand-built (%s)" % _store.made_with)
+
+	# Read from the history each time (ModelStore._made_taken): its cost
+	# where nobody's but the person's parts are in it, so every step is
+	# walked to the end, a big Brickify-sized step among them.
+	print("\nwhat reading it costs")
+	var many: Array = []
+	for n: int in 3000:
+		many.append({"part": "3001", "color": 4, "at": Transform3D(Basis(),
+			Vector3(float(n % 50) * 20.0, -float(n / 50) * 24.0, 600.0))})
+	_builder.record(Builder.laid_as("", _builder.swap_bricks.bind(PackedInt64Array(), many)),
+		"3000 by hand")
+	for n: int in 300:
+		_builder.record(Builder.laid_as("", _builder.swap_bricks.bind(PackedInt64Array(), [{"part": "3001",
+			"color": 4, "at": Transform3D(Basis(), Vector3(float(n % 30) * 20.0, 0.0, -600.0 - float(n / 30) * 40.0))}])),
+			"one by hand")
+	var took: Array = Builder.laid_as("", _builder.swap_bricks.bind(_world_ids(2000), []))
+	_builder.record(took, "2000 taken off by hand")
+	var said_now: String = ""
+	var began: int = Time.get_ticks_usec()
+	for _n: int in 100:
+		said_now = _store.made_with
+	var each: float = float(Time.get_ticks_usec() - began) / 100.0
+	print("    MEASURE made_with read: %.1f us each, %d steps in the history, %d parts standing" % [
+		each, _builder.history_depth(), _world.brick_count() - _store.scenery.size()])
+	_ok(said_now == "hand", "a history of only the person's steps walked to its end: hand-built (%s)" % said_now)
+	_main.call("clear_model")
 
 	# How it was made is its owner's to say (the owner, 2026-11-23;
 	# supabase/made_with_shown.sql): Share offers one box, unticked, for a
@@ -163,7 +256,7 @@ saying how it was made, in Share")
 	_ok(not panel.controls_by_name().has("share_say_made") and not panel.made_fields().has("made_with_shown"),
 		"a hand-built model: no box, and nothing sent of it (%s)" % panel.made_fields())
 	panel.visible = false
-	_store.laid_by("assistant")
+	_lay_as("assistant", 0.0)
 	panel.open()
 	await process_frame
 	var box: CheckBox = panel.controls_by_name().get("share_say_made") as CheckBox
@@ -176,7 +269,7 @@ saying how it was made, in Share")
 	_ok(panel.made_fields().get("made_with_shown") == true, "...ticked, sent as shown (%s)" % panel.made_fields())
 	panel.visible = false
 	_main.call("clear_model")
-	_store.laid_by("brickify")
+	_lay_as("brickify", 0.0)
 	panel.open()
 	await process_frame
 	box = panel.controls_by_name().get("share_say_made") as CheckBox
@@ -184,6 +277,37 @@ saying how it was made, in Share")
 		"Brickify's: Say it was made with Brickify, unticked again on a model with no link")
 	panel.visible = false
 	_finish()
+
+
+## The first part standing that [param maker] laid (BrickWorld.Brick.maker),
+## else 0.
+func _laid_by(maker: String) -> int:
+	for brick: BrickWorld.Brick in _world.bricks():
+		if brick.maker == maker and not _store.scenery.has(brick.id):
+			return brick.id
+	return 0
+
+
+## The first [param count] parts standing, scenery left out.
+func _world_ids(count: int) -> PackedInt64Array:
+	var ids := PackedInt64Array()
+	for brick: BrickWorld.Brick in _world.bricks():
+		if ids.size() >= count:
+			break
+		if not _store.scenery.has(brick.id):
+			ids.append(brick.id)
+	return ids
+
+
+## A part laid as [param maker] lays one (Builder.laid_as, as Brickify's
+## dialog and Best of two do), kept as one step; its number, else 0.
+func _lay_as(maker: String, x: float) -> int:
+	var steps: Array = Builder.laid_as(maker, _builder.swap_bricks.bind(PackedInt64Array(), [{
+		"part": "3001", "color": 4, "at": Transform3D(Basis(), Vector3(x, 0.0, 120.0))}]))
+	if steps.is_empty():
+		return 0
+	_builder.record(steps, "laid as %s" % maker)
+	return int((steps[0] as Dictionary).get("brick", 0))
 
 
 func _call(tool: String, input: Dictionary) -> String:

@@ -625,7 +625,8 @@ func _edit(edit: String) -> String:
 			_select_only([brick])
 			_shell.run("make_submodel")
 			await _frames(2)
-			print("  make_submodel: %s" % _name_it("Roof Top"))
+			var roof_top: String = await _name_it("Roof Top")
+			print("  make_submodel: %s" % roof_top)
 			await _frames(4)
 			_shell.assemblies.leave_to("")
 			for item: BrickWorld.Brick in _world.bricks():
@@ -640,7 +641,8 @@ func _edit(edit: String) -> String:
 			_select_only(two)
 			_shell.run("make_submodel")
 			await _frames(2)
-			print("  make_submodel: %s" % _name_it("Pair"))
+			var pair: String = await _name_it("Pair")
+			print("  make_submodel: %s" % pair)
 			await _frames(4)
 			_shell.assemblies.leave_to("")
 			return ""
@@ -964,10 +966,17 @@ func _select_only(ids: Array) -> void:
 	_builder.selection_changed.emit(_builder.selection.size())
 
 
+## Its dialog waited for, 240 frames at most: a command said first comes up
+## frames after the press (keep_text_probe._name_it, rel-m372).
 func _name_it(name: String) -> String:
 	var verbs: EditVerbs = _main.get("_verbs")
-	var field: LineEdit = verbs.get("_name_field")
 	var dialog: ConfirmationDialog = verbs.get("_naming")
+	for _n: int in 240:
+		dialog = verbs.get("_naming")
+		if dialog != null and dialog.visible:
+			break
+		await process_frame
+	var field: LineEdit = verbs.get("_name_field")
 	if field == null or dialog == null or not dialog.visible:
 		return "no naming dialog"
 	field.text = name

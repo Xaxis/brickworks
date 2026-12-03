@@ -9202,9 +9202,13 @@ they are (`Exact.Item.low` and `high`), not from their boxes turned with them,
 and a piece resting on another is judged square by the parts it rests by
 (`ExactCheck.rests`), not by every part it is built of. A build of two parts
 or more parked on another, standing by its foot alone with its weight over
-what it stands on (`ExactCheck.rests_on`), is a build of its own, as one on
-the floor is, and no fault: the whole test's reason ends "...; <it> rests on
-<part>". Wedged into, worn on, hanging from or against another, or on studs
+what it stands on (`ExactCheck.rests_on`), and the lesser part of the model or
+a sub-model of its own (`Tested._own_build`: 928-1's two craft on the ship's
+plates, not the crabber's hull on its sea), is a build of its own, as one on
+the floor is, and no fault, but said: the whole test's reason ends "...; 2
+pieces rest unjoined on it, held by nothing: <part> and 9 parts with it, on
+<part>; ...", and the share panel's "Marked Tested" words name each one with
+what it rests on in place of "every part is held". Wedged into, worn on, hanging from or against another, or on studs
 where it has no stud, it is still held by nothing, and so is one part alone
 resting on another (`tested_models_probe`'s brick on a tile):
 
@@ -9215,8 +9219,11 @@ tools/probe.sh tested_falls_probe
 Proves it when it ends "a part is said to fall when it falls, and not when it
 stands": a stack beside 6043-1's halberdier, whose halberd's turned box reaches
 under the floor, is "2 builds"; 928-1's buggy, its driver's arm raised, parked
-on a 6 x 6 plate's studs, passes as "2 builds" ending "...Tread and 22 parts
-with it rests on Plate 6 x 6", a tyre of it named; the same buggy with its back
+on a 6 x 6 plate's studs, passes as "One build" with "1 piece rests unjoined
+on it", ending "...Tread and 22 parts with it, on Plate 6 x 6", a tyre of it
+named (and `designfric_probe` 1b: a 30-part roof loose on the tiles of a
+207-part house passes, named so in Tested's reason and words, and check_design
+names it "...and 29 parts joined to it rests on ..."); the same buggy with its back
 wheels off the plate's edge "falls off Plate 6 x 6"; a 1 x 2 brick in the air, a 1 x 6 plate
 past the edge of the tile under it, and a 1 x 2 tile lying on a slope's face,
 each joined to nothing, fall; and four 1 x 1 bricks against a stack each "stand

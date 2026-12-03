@@ -1429,7 +1429,8 @@ static func _exactly(bricks: Array, otherwise: Dictionary, near: Dictionary, hel
 	var number: Dictionary = {}    ## brick id -> its number in parts
 	for brick: BrickWorld.Brick in bricks:
 		number[brick.id] = parts.size()
-		parts.append([brick.part_id, brick.transform, library.mesh_for(brick.part_id)])
+		parts.append([brick.part_id, brick.transform, library.mesh_for(brick.part_id),
+			Assemblies.path_of(brick)])
 	var glued: Array = []
 	for one: Variant in otherwise:
 		for other: Variant in (otherwise[one] as Dictionary):
@@ -1448,6 +1449,40 @@ static func _exactly(bricks: Array, otherwise: Dictionary, near: Dictionary, hel
 	var found: Variant = await WorkerTasks.awaited(func() -> Dictionary:
 		return _exact_whole(parts, shapes, glued, joints, resting), "test a model's parts", library)
 	return found if found is Dictionary else {}
+
+
+## Whether the piece of [param members] is a build of its own: every part of
+## it in one sub-model (a part's fourth entry in [param parts], its path) that
+## the part [param on], which it stands on, is not in. 928-1's buggy and
+## 6396-1's helicopter are each their set's own sub-model, parked on its
+## baseplate; the showcase boat's hull and all it carries were in the same
+## model as the baseplate it rested on, and lifted off it whole, yet were
+## Tested as a parked build (designfric). A design that means a piece to stand
+## apart names it an assembly of its own, which is a sub-model.
+##
+## Or the lesser part of the model: 928-1's two small craft (a tail and nine
+## parts each, on plates of the ship) are in the ship's own model, and are
+## parked on it, as a set's play pieces are. The crabber's boat was 320 of
+## its 321 parts, standing on the sea: the model itself, not a piece of it.
+static func _own_build(parts: Array, members: Array, on: int) -> bool:
+	if members.size() * 2 < parts.size():
+		return true
+	var common: String = ""
+	for n: Variant in members:
+		var one: Array = parts[int(n)]
+		var path: String = str(one[3]) if one.size() > 3 else ""
+		if path.is_empty():
+			return false
+		if common.is_empty():
+			common = path
+			continue
+		while not common.is_empty() and path != common and not path.begins_with(common + "/"):
+			common = common.get_base_dir() if common.contains("/") else ""
+		if common.is_empty():
+			return false
+	var under: Array = parts[on]
+	var theirs: String = str(under[3]) if under.size() > 3 else ""
+	return theirs != common and not theirs.begins_with(common + "/")
 
 
 ## How far a part's exact shapes may be off the floor and stand on it, LDU
@@ -1607,7 +1642,8 @@ static func _exact_whole(parts: Array, shapes: Dictionary, glued: Array, joints:
 			if not stands[key] or away.has(key) or atop.has(key) or not exact.comes_away(members[key], gone):
 				continue
 			var on: Array = exact.rests_on(members[key], gone) if (members[key] as Array).size() > 1 else []
-			if not on.is_empty() and exact.on_missing_stud(members[key]) < 0:
+			if not on.is_empty() and exact.on_missing_stud(members[key]) < 0 \
+					and _own_build(parts, members[key], int(on[1])):
 				atop[key] = on
 				continue
 			away[key] = true
@@ -1701,17 +1737,24 @@ static func _whole_said(whole: Dictionary, bricks: Array, library: PartLibrary) 
 		var rest: int = int(one["size"]) - 1
 		return name.call(int(one["part"])) + (" and %s with it" % _counted(rest, "part") if rest > 0 else "")
 	var parked: Array = (whole.get("parked", []) as Array).map(func(one: Dictionary) -> String:
-		return "%s rests on %s" % [with_it.call(one), name.call(int(one["on"]))])
+		return "%s, on %s" % [with_it.call(one), name.call(int(one["on"]))])
 	if not parked.is_empty():
 		said_all["parked"] = parked
 	if into.is_empty() and apart.is_empty():
-		var builds: int = int(whole.get("builds", 1))
-		var why: String = ("One piece" if builds == 1 else "%d builds, each standing on its own"
-			% builds) + ": every part is held by a stud or a joint, or caught where it is, and none " \
-			+ "passes into another"
-		if not parked.is_empty():
-			why += "; " + _list_within(parked, parked.size(), "build", MOST_WHY - why.length() - 26)
-		return {"ok": true, "why": why}
+		var builds: int = int(whole.get("builds", 1)) - parked.size()
+		if parked.is_empty():
+			return {"ok": true, "why": ("One piece" if builds == 1
+				else "%d builds, each standing on its own" % builds) + ": every part is held by a "
+				+ "stud or a joint, or caught where it is, and none passes into another"}
+		# A build parked on another passes, as a set's play pieces do, and is
+		# said, each with what it rests on, in this and in what the share panel
+		# says (words): passed in silence, a loose roof on a house was as good
+		# as a buggy on its baseplate (designfric).
+		var why: String = ("One build" if builds == 1 else "%d builds, each standing on its own"
+			% builds) + ": every other part is held by a stud or a joint, or caught where it is, " \
+			+ "and none passes into another; " + _parked_head(parked.size(), builds)
+		why += _list_within(parked, parked.size(), "piece", MOST_WHY - why.length() - 26)
+		return {"ok": true, "why": why, "parked": parked}
 	var pairs: Array = into.map(func(one: Array) -> String:
 		return "%s into %s by %s LDU" % [name.call(int(one[0])), name.call(int(one[1])),
 			ExactCheck._n(snappedf(float(one[2]), 0.1))])
@@ -1781,8 +1824,14 @@ static func words(found: Dictionary) -> String:
 	if found.is_empty():
 		return "Not tested: its steps could not be worked out to test."
 	if passed(found):
-		return "Marked Tested: it stands at every step, every step can be reached, every part " \
-			+ "is made in its colour, and every part is held, none in another."
+		var whole: Variant = (found["tests"] as Dictionary).get("whole")
+		var parked: Array = (whole as Dictionary).get("parked", []) if whole is Dictionary else []
+		if parked.is_empty():
+			return "Marked Tested: it stands at every step, every step can be reached, every part " \
+				+ "is made in its colour, and every part is held, none in another."
+		return ("Marked Tested: it stands at every step, every step can be reached, every part "
+			+ "is made in its colour, and none passes into another; %s.") % (
+				_parked_head(parked.size(), 1, true) + _list(parked, parked.size(), "piece"))
 	var tests: Dictionary = found["tests"]
 	var said := PackedStringArray()
 	for name: String in failed(found):
@@ -1852,6 +1901,16 @@ static func _named(part: String, library: PartLibrary) -> String:
 
 static func _counted(n: int, one: String) -> String:
 	return "%s %s%s" % [Working.comma(n), one, "" if n == 1 else "s"]
+
+
+## How the parked pieces ([method _exact_whole]'s "parked") are said, before
+## the list of them: "2 pieces rest unjoined on it, held by nothing: ", on
+## the [param builds] standing by themselves, and [param lifted] that they
+## come away when it is lifted.
+static func _parked_head(n: int, builds: int, lifted: bool = false) -> String:
+	return "%s rest%s unjoined on %s, held by nothing%s: " % [_counted(n, "piece"),
+		"s" if n == 1 else "", "it" if builds <= 1 else "them",
+		(", and come%s away when it is lifted" % ("s" if n == 1 else "")) if lifted else ""]
 
 
 ## The first few of [param said] that fit in [param room] characters (the

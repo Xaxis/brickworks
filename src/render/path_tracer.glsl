@@ -2906,13 +2906,26 @@ float logo_distance(vec2 p) {
 	return min(d, logo_o(p, 3.0));
 }
 
-// The logo's height, LDU: letters 0.2 high (about 0.08 mm), each stroke
-// about half an LDU wide (0.2 mm), flat on top with short steep flanks, as
-// the moulding raises them, so each letter reads outlined where its flanks
-// catch the light, as the photographs' do. [param soft] widens the flank: a
-// worn mould's letters are softer.
+// The logo's letters as a moulding raises them (photoreal56): each stroke a
+// rounded ridge LOGO_RISE LDU high along its spine, falling smoothly to the
+// stud's top LOGO_STROKE LDU to each side (a stroke about a millimetre's
+// third across at its half height, as a macro photograph of a stud's shows
+// it), so it turns every way across its width: the side towards the light is
+// lit and the side away from it shaded, each about an LDU's half wide. At a
+// set's distance a stud's top is some 45 pixels across and an LDU about 4,
+// and a photograph's letters read there as soft darker marks two to four
+// pixels wide, a few levels under the top. The flat-topped strokes before,
+// with flanks a fifth of an LDU wide, drew each letter as a hairline outline
+// a pixel wide, and the logo as a grid of thin bars the judge never read as
+// letters ("studs lack LEGO logo", photoreal55). [param soft] widens the
+// stroke: a worn mould's letters are softer.
+const float LOGO_RISE = 0.32;
+const float LOGO_STROKE = 0.5;
+
 float logo_height(vec2 p, float soft) {
-	return 0.2 * smoothstep(0.36 + soft, 0.18, logo_distance(p));
+	float x = min(logo_distance(p) / (LOGO_STROKE + soft), 1.0);
+	float r = 1.0 - x * x;
+	return LOGO_RISE * r * r;
 }
 
 vec3 stud_logo(vec3 at, vec3 n, vec3 box_min, vec3 box_max, float body_top) {
@@ -2945,8 +2958,10 @@ vec3 stud_logo(vec3 at, vec3 n, vec3 box_min, vec3 box_max, float body_top) {
 		depth = mix(depth, 0.3 + kept, stud_variety);
 		soft = mix(soft, 0.3 * (1.0 - kept) * key_hash(centre, 22u), stud_variety);
 		// Grime settles in the lee of the letters, more on some studs than
-		// others; surface_of darkens it by the part's age.
-		float d = logo_distance(p);
+		// others; surface_of darkens it by the part's age. Its band is where
+		// each stroke's foot meets the top (0.36 out when the strokes were
+		// flat-topped, LOGO_STROKE out now).
+		float d = logo_distance(p) - (LOGO_STROKE - 0.36);
 		logo_grime = stud_variety * key_hash(centre, 23u) * smoothstep(0.75, 0.4, d)
 			* smoothstep(0.15, 0.3, d);
 	}

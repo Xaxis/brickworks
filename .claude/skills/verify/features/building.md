@@ -2026,7 +2026,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   3023x" and Replace off). A printed version of the
   same mould goes exactly where the plain one stood. A session's
   `replace_parts` (`AppTools._replace_parts`) gives the same file in one
-  call, `preview: true` lists and says the fit and changes nothing; it takes
+  call, and leaves the person's selection theirs, each part of it the chat
+  swapped followed by the part now in its place (`Builder._select_swapped`,
+  for `replace_bricks` and a replace of the selection): it selected the 604
+  it changed, and the person's C painted those, not their 5
+  (`savereview4_attack_probe` M3, `undokeep_probe` select); the person's own
+  Replace selects what it changed. `preview: true` lists and says the fit and changes nothing; it takes
   a part only by a number the library has (`FindReplace.known_part`, named in
   the answer), a direct colour (0x2RRGGBB), and refuses 16, 24, colours
   below -1 and a find= or replace= that is no object, showing the shape to
@@ -2463,7 +2468,13 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   browser too, where both presses come in one frame) or `F2` renames it, dragging one
   onto another or Merge joins it to the one it is held to most, Split
   parts it where it is held least, the tick or Accept makes it a
-  sub-assembly, Accept all makes every one in one undo step. How it
+  sub-assembly, Accept all makes every one in one undo step. A copy the
+  sections split is a copy in each, each piece but the first numbered as a
+  new copy is (`Assemblies.numbered_apart`, and Make sub-assembly's for a
+  copy only some of whose parts it takes): a file opened again numbers a
+  sub-model's copies across the whole model, so seven pieces of the
+  castle's tower each still "#1" came back 1 to 7 and the next save was
+  another file (sectmove; `splitname_probe`'s numbers check). How it
   decides: the booklet planner's reading (`Instructions._survey`,
   supports, `_find_assemblies`, `_find_bundles`; the reading the booklet
   and the timeline keep when the model's shape is the one they read,

@@ -149,7 +149,8 @@ func _case_title() -> void:
 	_select_assembly(str(paths[0]))
 	_shell.run("rename_assembly")
 	await _frames(2)
-	print("  renamed %s: %s" % [paths[0], _name_it("Left Wing")])
+	var left: String = await _name_it("Left Wing")
+	print("  renamed %s: %s" % [paths[0], left])
 	await _frames(4)
 	_shell.assemblies.leave_to("")
 	var saved: String = await _saved("rename", text, depth, [])
@@ -463,7 +464,8 @@ func _case_unshown_edits() -> void:
 	_select_assembly(path)
 	_shell.run("rename_assembly")
 	await _frames(2)
-	print("  renamed %s: %s" % [path, _name_it("Board")])
+	var board: String = await _name_it("Board")
+	print("  renamed %s: %s" % [path, board])
 	await _frames(4)
 	_shell.assemblies.leave_to("")
 	saved = await _saved("the copy renamed", text, depth, [placing, "0 FILE sign.ldr", "0 Sign",
@@ -587,7 +589,8 @@ func _case_castle() -> void:
 			_select_only(taken)
 			_shell.run("make_submodel")
 			await _frames(2)
-			print("  make_submodel: %s" % _name_it("Made Here"))
+			var made: String = await _name_it("Made Here")
+			print("  make_submodel: %s" % made)
 			await _frames(4)
 			_shell.assemblies.leave_to("")
 		var t0: int = Time.get_ticks_usec()
@@ -1000,10 +1003,17 @@ func _select_only(ids: Array) -> void:
 	_builder.selection_changed.emit(_builder.selection.size())
 
 
+## Its dialog waited for, 240 frames at most: a command said first comes up
+## frames after the press (keep_text_probe._name_it, rel-m372).
 func _name_it(name: String) -> String:
 	var verbs: EditVerbs = _main.get("_verbs")
-	var field: LineEdit = verbs.get("_name_field")
 	var dialog: ConfirmationDialog = verbs.get("_naming")
+	for _n: int in 240:
+		dialog = verbs.get("_naming")
+		if dialog != null and dialog.visible:
+			break
+		await process_frame
+	var field: LineEdit = verbs.get("_name_field")
 	if field == null or dialog == null or not dialog.visible:
 		return "no naming dialog"
 	field.text = name

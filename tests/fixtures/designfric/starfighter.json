@@ -1,0 +1,1191 @@
+{
+"name": "showcase_starfighter",
+"floor": "none",
+"subject": {
+"kind": "vehicle",
+"is": "a small one-pilot starfighter on a display stand",
+"known_by": [
+"a long arrowhead outline, about 28 studs nose to tail and 18 across the wings",
+"swept wedge-plate delta wings, one plate thick, the full rear half of the ship",
+"a bubble canopy over the pilot, the highest point, a third of the way back from the nose",
+"two round engine pods beside the hull with orange glowing exhausts at the back",
+"a clear column on a black base holding it as if in flight"
+]
+},
+"brief": "a small one-pilot starfighter of your own design: a sleek, clean, purposeful silhouette, wedge-plate wings, a canopy, engines with trans glow, two or three colours in big clean areas plus an accent. It may stand on a small display stand. Its pilot in the cockpit.",
+"parts": 180,
+"description": "Original one-pilot starfighter in white and dark bluish grey with an orange accent, on a black display stand with a clear column (floor none: a vehicle on its own stand).",
+"assemblies": [
+{
+"name": "display stand",
+"x_from": 7,
+"x_to": 13,
+"z_from": 8,
+"z_to": 14,
+"y_from": 0,
+"y_to": 13
+},
+{
+"name": "starfighter",
+"x_from": 0,
+"x_to": 20,
+"z_from": 0,
+"z_to": 30,
+"y_from": 13,
+"y_to": 27
+}
+],
+"bricks": [
+{
+"part": "60474",
+"color": 0,
+"x": 8,
+"y": 0,
+"z": 8,
+"name": "stand base"
+},
+{
+"part": "3941",
+"color": 47,
+"x": 9,
+"y": 1,
+"z": 9
+},
+{
+"part": "3941",
+"color": 47,
+"x": 9,
+"y": 4,
+"z": 9
+},
+{
+"part": "3941",
+"color": 47,
+"x": 9,
+"y": 7,
+"z": 9
+},
+{
+"part": "3941",
+"color": 47,
+"x": 9,
+"y": 10,
+"z": 9
+},
+{
+"part": "41539",
+"color": 72,
+"x": 6,
+"y": 13,
+"z": 2,
+"name": "bellyR"
+},
+{
+"part": "41539",
+"color": 72,
+"x": 6,
+"y": 13,
+"z": 10,
+"name": "bellyF"
+},
+{
+"part": "41765",
+"color": 72,
+"x": 12,
+"y": 10,
+"z": 7
+},
+{
+"part": "41765",
+"color": 72,
+"x": 6.0,
+"y": 10,
+"z": 7
+},
+{
+"part": "3700",
+"color": 71,
+"x": 12,
+"y": 10,
+"z": 3,
+"rot": 1
+},
+{
+"part": "3700",
+"color": 71,
+"x": 7.0,
+"y": 10,
+"z": 3,
+"rot": 3
+},
+{
+"part": "3700",
+"color": 71,
+"x": 12,
+"y": 10,
+"z": 5,
+"rot": 1
+},
+{
+"part": "3700",
+"color": 71,
+"x": 7.0,
+"y": 10,
+"z": 5,
+"rot": 3
+},
+{
+"part": "3795",
+"color": 72,
+"x": 7,
+"y": 13,
+"z": 18
+},
+{
+"part": "3020",
+"color": 72,
+"x": 8,
+"y": 13,
+"z": 20
+},
+{
+"part": "30355",
+"color": 15,
+"x": 13,
+"y": 14,
+"z": 2
+},
+{
+"part": "30356",
+"color": 15,
+"x": 1.0,
+"y": 14,
+"z": 2
+},
+{
+"part": "54384",
+"color": 15,
+"x": 13,
+"y": 14,
+"z": 14
+},
+{
+"part": "54383",
+"color": 15,
+"x": 4.0,
+"y": 14,
+"z": 14
+},
+{
+"part": "3033",
+"color": 15,
+"x": 7,
+"y": 14,
+"z": 2,
+"rot": 1
+},
+{
+"part": "3460",
+"color": 15,
+"x": 12,
+"y": 14,
+"z": 12,
+"rot": 1
+},
+{
+"part": "3460",
+"color": 15,
+"x": 7.0,
+"y": 14,
+"z": 12,
+"rot": 3
+},
+{
+"part": "3031",
+"color": 15,
+"x": 8,
+"y": 14,
+"z": 18
+},
+{
+"part": "30355",
+"color": 15,
+"x": 13,
+"y": 15,
+"z": 2
+},
+{
+"part": "30356",
+"color": 15,
+"x": 1.0,
+"y": 15,
+"z": 2
+},
+{
+"part": "50950",
+"color": 72,
+"x": 17,
+"y": 16,
+"z": 2
+},
+{
+"part": "50950",
+"color": 72,
+"x": 2.0,
+"y": 16,
+"z": 2
+},
+{
+"part": "63864",
+"color": 25,
+"x": 18,
+"y": 16,
+"z": 2,
+"rot": 1
+},
+{
+"part": "63864",
+"color": 25,
+"x": 1.0,
+"y": 16,
+"z": 2,
+"rot": 3
+},
+{
+"part": "2412b",
+"color": 71,
+"x": 15,
+"y": 16,
+"z": 2
+},
+{
+"part": "2412b",
+"color": 71,
+"x": 3.0,
+"y": 16,
+"z": 2
+},
+{
+"part": "2412b",
+"color": 71,
+"x": 15,
+"y": 16,
+"z": 3
+},
+{
+"part": "2412b",
+"color": 71,
+"x": 3.0,
+"y": 16,
+"z": 3
+},
+{
+"part": "2412b",
+"color": 71,
+"x": 15,
+"y": 16,
+"z": 4
+},
+{
+"part": "2412b",
+"color": 71,
+"x": 3.0,
+"y": 16,
+"z": 4
+},
+{
+"part": "26603",
+"color": 15,
+"x": 15,
+"y": 16,
+"z": 5,
+"rot": 1
+},
+{
+"part": "26603",
+"color": 15,
+"x": 3.0,
+"y": 16,
+"z": 5,
+"rot": 3
+},
+{
+"part": "63864",
+"color": 15,
+"x": 17,
+"y": 16,
+"z": 5,
+"rot": 1
+},
+{
+"part": "63864",
+"color": 15,
+"x": 2.0,
+"y": 16,
+"z": 5,
+"rot": 3
+},
+{
+"part": "26603",
+"color": 15,
+"x": 15,
+"y": 16,
+"z": 8,
+"rot": 1
+},
+{
+"part": "26603",
+"color": 15,
+"x": 3.0,
+"y": 16,
+"z": 8,
+"rot": 3
+},
+{
+"part": "3069b",
+"color": 15,
+"x": 13,
+"y": 16,
+"z": 10
+},
+{
+"part": "3069b",
+"color": 15,
+"x": 5.0,
+"y": 16,
+"z": 10
+},
+{
+"part": "26603",
+"color": 15,
+"x": 13,
+"y": 16,
+"z": 11,
+"rot": 1
+},
+{
+"part": "26603",
+"color": 15,
+"x": 5.0,
+"y": 16,
+"z": 11,
+"rot": 3
+},
+{
+"part": "63864",
+"color": 15,
+"x": 15,
+"y": 16,
+"z": 11,
+"rot": 1
+},
+{
+"part": "63864",
+"color": 15,
+"x": 4.0,
+"y": 16,
+"z": 11,
+"rot": 3
+},
+{
+"part": "26603",
+"color": 15,
+"x": 13,
+"y": 16,
+"z": 14,
+"rot": 1
+},
+{
+"part": "26603",
+"color": 15,
+"x": 5.0,
+"y": 16,
+"z": 14,
+"rot": 3
+},
+{
+"part": "63864",
+"color": 15,
+"x": 13,
+"y": 16,
+"z": 17,
+"rot": 1
+},
+{
+"part": "63864",
+"color": 15,
+"x": 6.0,
+"y": 16,
+"z": 17,
+"rot": 3
+},
+{
+"part": "54384",
+"color": 15,
+"x": 13,
+"y": 15,
+"z": 14
+},
+{
+"part": "54383",
+"color": 15,
+"x": 4.0,
+"y": 15,
+"z": 14
+},
+{
+"part": "6111",
+"color": 15,
+"x": 12,
+"y": 15,
+"z": 2,
+"rot": 1
+},
+{
+"part": "6111",
+"color": 15,
+"x": 7.0,
+"y": 15,
+"z": 2,
+"rot": 3
+},
+{
+"part": "3700",
+"color": 72,
+"x": 8,
+"y": 15,
+"z": 2,
+"name": "tail engine"
+},
+{
+"part": "3700",
+"color": 72,
+"x": 10.0,
+"y": 15,
+"z": 2,
+"name": "tail engine R"
+},
+{
+"part": "4519",
+"color": 0,
+"x": 9,
+"y": 16.75,
+"z": 1.5,
+"axis": "z"
+},
+{
+"part": "4519",
+"color": 0,
+"x": 11.0,
+"y": 16.75,
+"z": 1.5,
+"axis": "z"
+},
+{
+"part": "3941",
+"color": 72,
+"x": 9,
+"y": 16.75,
+"z": 1.9,
+"axis": "-z"
+},
+{
+"part": "3941",
+"color": 72,
+"x": 11.0,
+"y": 16.75,
+"z": 1.9,
+"axis": "-z"
+},
+{
+"part": "3941",
+"color": 57,
+"x": 9,
+"y": 16.75,
+"z": 0.7,
+"axis": "-z"
+},
+{
+"part": "3941",
+"color": 57,
+"x": 11.0,
+"y": 16.75,
+"z": 0.7,
+"axis": "-z"
+},
+{
+"part": "3010",
+"color": 15,
+"x": 12,
+"y": 15,
+"z": 12,
+"rot": 1
+},
+{
+"part": "3010",
+"color": 15,
+"x": 7.0,
+"y": 15,
+"z": 12,
+"rot": 3
+},
+{
+"part": "2877",
+"color": 72,
+"x": 12,
+"y": 15,
+"z": 16,
+"rot": 1
+},
+{
+"part": "2877",
+"color": 72,
+"x": 7.0,
+"y": 15,
+"z": 16,
+"rot": 3
+},
+{
+"part": "3004",
+"color": 15,
+"x": 12,
+"y": 15,
+"z": 18,
+"rot": 1
+},
+{
+"part": "3004",
+"color": 15,
+"x": 7.0,
+"y": 15,
+"z": 18,
+"rot": 3
+},
+{
+"part": "3010",
+"color": 15,
+"x": 8,
+"y": 15,
+"z": 12
+},
+{
+"part": "3004",
+"color": 72,
+"x": 9,
+"y": 14,
+"z": 13
+},
+{
+"part": "3001",
+"color": 15,
+"x": 8,
+"y": 15,
+"z": 18
+},
+{
+"part": "43712",
+"color": 15,
+"x": 8,
+"y": 15,
+"z": 20,
+"name": "nose"
+},
+{
+"part": "3033",
+"color": 15,
+"x": 7,
+"y": 18,
+"z": 2,
+"rot": 1
+},
+{
+"part": "3710",
+"color": 15,
+"x": 8,
+"y": 18,
+"z": 12
+},
+{
+"part": "3024",
+"color": 15,
+"x": 12,
+"y": 18,
+"z": 12
+},
+{
+"part": "3024",
+"color": 15,
+"x": 7.0,
+"y": 18,
+"z": 12
+},
+{
+"part": "11477",
+"color": 25,
+"x": 12,
+"y": 18,
+"z": 13,
+"rot": 1
+},
+{
+"part": "11477",
+"color": 25,
+"x": 6.0,
+"y": 18,
+"z": 13,
+"rot": 3
+},
+{
+"part": "11477",
+"color": 25,
+"x": 12,
+"y": 18,
+"z": 14,
+"rot": 1
+},
+{
+"part": "11477",
+"color": 25,
+"x": 6.0,
+"y": 18,
+"z": 14,
+"rot": 3
+},
+{
+"part": "11477",
+"color": 25,
+"x": 12,
+"y": 18,
+"z": 15,
+"rot": 1
+},
+{
+"part": "11477",
+"color": 25,
+"x": 6.0,
+"y": 18,
+"z": 15,
+"rot": 3
+},
+{
+"part": "11477",
+"color": 25,
+"x": 12,
+"y": 18,
+"z": 16,
+"rot": 1
+},
+{
+"part": "11477",
+"color": 25,
+"x": 6.0,
+"y": 18,
+"z": 16,
+"rot": 3
+},
+{
+"part": "11477",
+"color": 25,
+"x": 12,
+"y": 18,
+"z": 17,
+"rot": 1
+},
+{
+"part": "11477",
+"color": 25,
+"x": 6.0,
+"y": 18,
+"z": 17,
+"rot": 3
+},
+{
+"part": "11477",
+"color": 25,
+"x": 12,
+"y": 18,
+"z": 18,
+"rot": 1
+},
+{
+"part": "11477",
+"color": 25,
+"x": 6.0,
+"y": 18,
+"z": 18,
+"rot": 3
+},
+{
+"part": "11477",
+"color": 25,
+"x": 12,
+"y": 18,
+"z": 19,
+"rot": 1
+},
+{
+"part": "11477",
+"color": 25,
+"x": 6.0,
+"y": 18,
+"z": 19,
+"rot": 3
+},
+{
+"part": "2431",
+"color": 15,
+"x": 8,
+"y": 18,
+"z": 18
+},
+{
+"part": "3070b",
+"color": 15,
+"x": 8,
+"y": 18,
+"z": 19
+},
+{
+"part": "15712",
+"color": 72,
+"x": 9,
+"y": 18,
+"z": 19,
+"rot": 1,
+"name": "clip"
+},
+{
+"part": "3069b",
+"color": 15,
+"x": 10,
+"y": 18,
+"z": 19
+},
+{
+"part": "44126",
+"color": 15,
+"x": 9,
+"y": 19,
+"z": 7,
+"rot": 2
+},
+{
+"part": "3068b",
+"color": 25,
+"x": 9,
+"y": 22,
+"z": 11
+},
+{
+"part": "15068",
+"color": 72,
+"x": 11,
+"y": 19,
+"z": 3,
+"rot": 1
+},
+{
+"part": "15068",
+"color": 72,
+"x": 7.0,
+"y": 19,
+"z": 3,
+"rot": 3
+},
+{
+"part": "15068",
+"color": 72,
+"x": 11,
+"y": 19,
+"z": 5,
+"rot": 1
+},
+{
+"part": "15068",
+"color": 72,
+"x": 7.0,
+"y": 19,
+"z": 5,
+"rot": 3
+},
+{
+"part": "15068",
+"color": 72,
+"x": 11,
+"y": 19,
+"z": 7,
+"rot": 1
+},
+{
+"part": "15068",
+"color": 72,
+"x": 7.0,
+"y": 19,
+"z": 7,
+"rot": 3
+},
+{
+"part": "15068",
+"color": 72,
+"x": 11,
+"y": 19,
+"z": 9,
+"rot": 1
+},
+{
+"part": "15068",
+"color": 72,
+"x": 7.0,
+"y": 19,
+"z": 9,
+"rot": 3
+},
+{
+"part": "15068",
+"color": 72,
+"x": 11,
+"y": 19,
+"z": 11,
+"rot": 1
+},
+{
+"part": "15068",
+"color": 72,
+"x": 7.0,
+"y": 19,
+"z": 11,
+"rot": 3
+},
+{
+"part": "87079",
+"color": 15,
+"x": 9,
+"y": 19,
+"z": 3,
+"rot": 1
+},
+{
+"part": "3069b",
+"color": 15,
+"x": 9,
+"y": 19,
+"z": 2
+},
+{
+"part": "2412b",
+"color": 72,
+"x": 11,
+"y": 19,
+"z": 2
+},
+{
+"part": "2412b",
+"color": 72,
+"x": 7.0,
+"y": 19,
+"z": 2
+},
+{
+"part": "3068b",
+"color": 25,
+"x": 9,
+"y": 18,
+"z": 20
+},
+{
+"part": "92279",
+"color": 40,
+"name": "canopy",
+"attach": {
+"to": "clip.clip[0]",
+"by": "bar[0]",
+"align": [
+"+y",
+"up"
+],
+"slide": 10,
+"flip": true
+}
+},
+{
+"attach": {
+"by": "hole[0]",
+"to": "bellyF.stud[26]",
+"align": [
+"+y",
+"-z"
+]
+},
+"color": 72,
+"name": "right leg",
+"part": "3816c"
+},
+{
+"attach": {
+"by": "hinge[0]",
+"to": "right leg.hinge[0]",
+"yaw": 90
+},
+"color": 72,
+"name": "hips",
+"part": "3815b"
+},
+{
+"attach": {
+"by": "hinge[0]",
+"to": "hips.hinge[1]",
+"yaw": 90
+},
+"color": 72,
+"name": "left leg",
+"part": "3817c"
+},
+{
+"attach": {
+"by": "fixed[0]",
+"to": "hips.fixed[1]"
+},
+"color": 25,
+"name": "torso",
+"part": "973"
+},
+{
+"attach": {
+"by": "hinge[0]",
+"to": "torso.hinge[0]",
+"yaw": 220
+},
+"color": 25,
+"name": "right arm",
+"part": "3818"
+},
+{
+"attach": {
+"by": "hinge[0]",
+"to": "right arm.hinge[1]"
+},
+"color": 0,
+"name": "right hand",
+"part": "3820"
+},
+{
+"attach": {
+"by": "hinge[0]",
+"to": "torso.hinge[1]",
+"yaw": 140
+},
+"color": 25,
+"name": "left arm",
+"part": "3819"
+},
+{
+"attach": {
+"by": "hinge[0]",
+"to": "left arm.hinge[1]"
+},
+"color": 0,
+"name": "left hand",
+"part": "3820"
+},
+{
+"attach": {
+"by": "socket[0]",
+"to": "torso.pin[0]"
+},
+"color": 14,
+"name": "head",
+"part": "3626b"
+},
+{
+"attach": {
+"by": "tube[0]",
+"to": "head.open[0]"
+},
+"color": 15,
+"name": "helmet",
+"part": "50665"
+},
+{
+"part": "3700",
+"color": 72,
+"x": 13,
+"y": 16,
+"z": 2,
+"name": "engine"
+},
+{
+"part": "3700",
+"color": 72,
+"x": 5.0,
+"y": 16,
+"z": 2,
+"name": "engine R"
+},
+{
+"part": "3010",
+"color": 15,
+"x": 13,
+"y": 16,
+"z": 3,
+"rot": 1
+},
+{
+"part": "3010",
+"color": 15,
+"x": 6.0,
+"y": 16,
+"z": 3,
+"rot": 3
+},
+{
+"part": "2877",
+"color": 72,
+"x": 14,
+"y": 16,
+"z": 3,
+"rot": 1
+},
+{
+"part": "2877",
+"color": 72,
+"x": 5.0,
+"y": 16,
+"z": 3,
+"rot": 3
+},
+{
+"part": "2877",
+"color": 72,
+"x": 14,
+"y": 16,
+"z": 5,
+"rot": 1
+},
+{
+"part": "2877",
+"color": 72,
+"x": 5.0,
+"y": 16,
+"z": 5,
+"rot": 3
+},
+{
+"part": "3004",
+"color": 15,
+"x": 13,
+"y": 16,
+"z": 7
+},
+{
+"part": "3004",
+"color": 15,
+"x": 5.0,
+"y": 16,
+"z": 7
+},
+{
+"part": "44126",
+"color": 15,
+"x": 13,
+"y": 19,
+"z": 2
+},
+{
+"part": "44126",
+"color": 15,
+"x": 5.0,
+"y": 19,
+"z": 2
+},
+{
+"part": "2412b",
+"color": 72,
+"x": 13,
+"y": 22,
+"z": 2
+},
+{
+"part": "2412b",
+"color": 72,
+"x": 5.0,
+"y": 22,
+"z": 2
+},
+{
+"part": "2412b",
+"color": 72,
+"x": 13,
+"y": 22,
+"z": 3
+},
+{
+"part": "2412b",
+"color": 72,
+"x": 5.0,
+"y": 22,
+"z": 3
+},
+{
+"part": "15068",
+"color": 15,
+"x": 13,
+"y": 16,
+"z": 8
+},
+{
+"part": "15068",
+"color": 15,
+"x": 5.0,
+"y": 16,
+"z": 8
+},
+{
+"part": "3705",
+"color": 0,
+"x": 14,
+"y": 17.75,
+"z": 1.0,
+"axis": "z"
+},
+{
+"part": "3705",
+"color": 0,
+"x": 6.0,
+"y": 17.75,
+"z": 1.0,
+"axis": "z"
+},
+{
+"part": "3941",
+"color": 72,
+"x": 14,
+"y": 17.75,
+"z": 1.9,
+"axis": "-z"
+},
+{
+"part": "3941",
+"color": 72,
+"x": 6.0,
+"y": 17.75,
+"z": 1.9,
+"axis": "-z"
+},
+{
+"part": "3941",
+"color": 57,
+"x": 14,
+"y": 17.75,
+"z": 0.7,
+"axis": "-z"
+},
+{
+"part": "3941",
+"color": 57,
+"x": 6.0,
+"y": 17.75,
+"z": 0.7,
+"axis": "-z"
+}
+]
+}
