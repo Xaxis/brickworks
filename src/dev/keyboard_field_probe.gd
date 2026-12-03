@@ -213,8 +213,10 @@ func _raised_head(phone: PhoneShell, sheet: Control) -> void:
 			var h: float = roundf((child as Control).size.y)
 			heights[h] = true
 			tall.append("%s %d" % [(child as Button).text, h])
+	# Prints and List stand in the head only where the sheet is short (an SE);
+	# on a Pro Max Done is there alone.
 	_check("the raised sheet's head buttons one height (%s)" % ", ".join(tall),
-		tall.size() >= 2 and heights.size() == 1)
+		not tall.is_empty() and heights.size() == 1)
 
 
 ## The screen as it is, in --shots=DIR when given (the raised sheet's head
