@@ -23,8 +23,16 @@
 // Nothing is published or asked: the deployment's database is the live one.
 // Pictures go to --out, <engine>_<size>_<n>_<what>.png. Prints "sharesimple:
 // all ok", and exits 1 on any FAIL.
+//
+// What the page heard round the tap on Share goes to --out too, as
+// <engine>_<size>_share_tap.json, and its gist to the log: where the tap
+// went and the place the app told for Share at that moment, every telling
+// of Share's place round it, the touches the page heard and on what, and
+// the app's own log of its frames and the inputs it heard
+// (window.brickworksWakeTrace, Wake). A tap on Share opened nothing in 3 of
+// 14 runs at webkit_390 on a loaded box, and left no record of why (rel-m372).
 import { clickStill, framesDrawn, launch, START_MS } from "./browser.mjs";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -63,6 +71,75 @@ const check = (what, ok) => {
 };
 const say = (what) => console.log(`  --    ${what}`);
 
+// Kept by the page from its start: every touch, pointer and click it hears
+// (in its capture phase, before the canvas's own listeners) with what it
+// landed on, and each place the app tells for Share (a setter on
+// brickworksControls, which the app sets whole at each telling). And the
+// app's own log, which it keeps only when the page made it an array first.
+function hearTheTap() {
+  window.brickworksWakeTrace = [];
+  const heard = { touches: [], tellings: [] };
+  window.sharesimpleHeard = heard;
+  const on = (target) => !target ? "" : `${String(target.tagName || "").toLowerCase()}`
+    + `${target.id ? `#${target.id}` : ""}${typeof target.className === "string" && target.className
+      ? `.${target.className.trim().split(/\s+/).join(".")}` : ""}`;
+  for (const type of ["touchstart", "touchend", "touchcancel", "pointerdown", "pointerup", "mousedown",
+    "mouseup", "click"]) {
+    window.addEventListener(type, (e) => {
+      const at = e.changedTouches && e.changedTouches.length ? e.changedTouches[0] : e;
+      heard.touches.push({ t: Math.round(performance.now()), type, x: Math.round(at.clientX),
+        y: Math.round(at.clientY), on: on(e.target), stamp: Math.round(e.timeStamp) });
+    }, { capture: true, passive: true });
+  }
+  let told;
+  Object.defineProperty(window, "brickworksControls", { configurable: true, enumerable: true,
+    get: () => told,
+    set: (value) => {
+      told = value;
+      const share = value && value.simple_share;
+      heard.tellings.push({ t: Math.round(performance.now()),
+        share: share ? [share.x, share.y, share.w, share.h] : null });
+    } });
+}
+
+// The record of a tap on Share made from [page]'s log between [from] and
+// [to] (the page's clock, ms): the tap, the tellings and touches round it,
+// the app's frames and what it heard, and its gist in a line.
+async function tapRecord(page, tapped, from, to, opened) {
+  const got = await page.evaluate(() => ({ heard: window.sharesimpleHeard || { touches: [], tellings: [] },
+    trace: window.brickworksWakeTrace || [], now: performance.now() })).catch(() => null);
+  if (!got) return { gist: "the page did not answer", record: { tapped } };
+  const near = (t) => t >= from - 5000 && t <= to + 1000;
+  const tellings = got.heard.tellings.filter((one) => near(one.t));
+  const touches = got.heard.touches.filter((one) => near(one.t));
+  const trace = got.trace.filter((one) => near(one[0]))
+    .map(([t, frame, drawn, what]) => ({ t: Math.round(t), frame, drawn, what }));
+  const frames = trace.filter((one) => one.what === "frame");
+  const gaps = frames.slice(1).map((one, n) => ({ at: frames[n].t, ms: one.t - frames[n].t }));
+  const after = gaps.filter((one) => one.at >= tapped.t - 2000 && one.at <= tapped.t + 3000);
+  const longest = after.reduce((most, one) => Math.max(most, one.ms), 0);
+  const inputs = trace.filter((one) => /input/.test(one.what) && one.t >= tapped.t - 500);
+  // The place told at the tap: the last telling before it.
+  const before = tellings.filter((one) => one.t <= tapped.t).pop() || null;
+  const first = touches.find((one) => one.t >= tapped.t - 50 && /touchstart|mousedown|pointerdown/.test(one.type));
+  const inside = (rect, x, y) => rect && Math.abs(rect[0] - x) <= rect[2] / 2 && Math.abs(rect[1] - y) <= rect[3] / 2;
+  const movedAfter = tellings.filter((one) => one.t > tapped.t && one.share
+    && (!before || !before.share || one.share[0] !== before.share[0] || one.share[1] !== before.share[1]));
+  const gist = `Share tapped at ${tapped.x}, ${tapped.y}`
+    + ` (told ${before && before.share ? `${before.share.join(", ")} at ${tapped.t - before.t} ms before` : "nowhere"});`
+    + ` the page heard ${first ? `${first.type} at ${first.x}, ${first.y} on ${first.on || "nothing"},`
+      + ` ${first.t - tapped.t} ms after` : "no touch"};`
+    + ` the app heard ${inputs.length ? inputs.map((one) => `${one.what.replace(/^(all|again) input /, "")}`
+      + ` (frame ${one.frame}, +${one.t - tapped.t} ms)`).slice(0, 4).join(", ") : "nothing"};`
+    + ` longest frame round it ${longest} ms;`
+    + ` Share told elsewhere after: ${movedAfter.length ? movedAfter.slice(0, 2).map((one) =>
+      `${one.share.join(", ")} at +${one.t - tapped.t} ms`).join("; ") : "no"};`
+    + ` ${opened ? `opened +${opened - tapped.t} ms` : "opened nothing"}`
+    + `${first && before && before.share && !inside(before.share, first.x, first.y) ? " (the touch was off Share's told place)" : ""}`;
+  return { gist, record: { tapped, opened: opened ? opened - tapped.t : null, told: before, tellings, touches,
+    trace, frameGaps: after } };
+}
+
 for (const way of WAYS) {
   const tag = `${way.engine}_${way.width}`;
   console.log(`\n${way.width} x ${way.height} in ${way.engine}, by ${way.touch ? "a finger" : "the mouse"}`);
@@ -71,6 +148,7 @@ for (const way of WAYS) {
     const context = await browser.newContext({ viewport: { width: way.width, height: way.height },
       deviceScaleFactor: way.ratio, isMobile: way.touch, hasTouch: way.touch,
       ...(way.agent ? { userAgent: way.agent } : {}) });
+    await context.addInitScript(hearTheTap);
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
@@ -112,19 +190,28 @@ for (const way of WAYS) {
     await page.evaluate(() => { window.brickworksUseControls = "simple"; });
     const simple = await until(async () => (await state()).controls === "simple" && (await state()), 60);
     check(`Simple chosen, the model kept (${simple ? simple.bricks : 0} parts)`, Boolean(simple && simple.bricks > 100));
-    const shareAt = await clickStill(page, "simple_share", { find: (n) => where(n, 60), optional: true, act: tapAt });
+    let tapped = null;
+    const shareAt = await clickStill(page, "simple_share", { find: (n) => where(n, 60), optional: true,
+      act: async (at) => {
+        tapped = { x: at.x, y: at.y, w: at.w, h: at.h, t: Math.round(await page.evaluate(() => performance.now())) };
+        await tapAt(at);
+      } });
     if (!shareAt) {
       check("Simple's own Share is on the screen", false);
       continue;
     }
+    let shownAt = 0;
     const shown = await until(async () => {
       const p = await panel();
-      return p.simple && (p.shown || []).length ? p : null;
+      if (p.simple && (p.shown || []).length) {
+        shownAt = Math.round(await page.evaluate(() => performance.now()).catch(() => 0));
+        return p;
+      }
+      return null;
     }, 30);
-    if (!shown) {
-      const now = (await controls()).simple_share;
-      say(`Share pressed at ${shareAt.x}, ${shareAt.y}; told now at ${now ? `${now.x}, ${now.y}` : "nowhere"}`);
-    }
+    const tap = await tapRecord(page, tapped, tapped.t, tapped.t + 30000, shownAt);
+    writeFileSync(`${out}/${tag}_share_tap.json`, JSON.stringify(tap.record, null, 1));
+    say(tap.gist);
     const few = shown ? shown.shown : [];
     // The panel says its controls in the telling it shows them, and the page
     // is told a control's place only once it stood still since the telling
