@@ -23,7 +23,12 @@ asking for an API key.
   Probe: `session_hand_probe` (edit_model forty studs long framed whole;
   print_part with Select, and with a 1 x 2 in hand, leaves the hand as it
   was; look_at_model leaves the view where the person turned it; red on the
-  base).
+  base). Only what a call took up itself is put away as it ends
+  (`Carry.by`): a paste the person held while a design was checked went
+  with the call's end (tfqrev2 R4). open_model into=true while the person
+  holds a copy is refused and the copy kept. Probe: `hand_kept_probe`
+  (tfq5b; paste kept through the refusal and a call, all 3 put down; into
+  with nothing held puts the model in and leaves nothing in hand).
 - `mcp server`: `tools/brickworks_mcp.py`, which speaks MCP on stdio and relays to
   that port. Stdlib only, no dependencies. It carries no tool definitions of its
   own: it fetches them from the app, so the two cannot drift, and keeps a copy in

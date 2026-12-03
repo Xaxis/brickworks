@@ -13053,12 +13053,16 @@ func hand_and_view() -> Dictionary:
 func after_session_call(before: Dictionary) -> void:
 	if before.is_empty() or _verbs == null:
 		return
+	# Only what a session took up itself (Carry.by): parts the person pasted,
+	# duplicated or picked up while it worked are theirs to put down. Taken
+	# for the call's because they were not in hand as it began, a paste held
+	# while a design was checked went with the call's end (tfqrev2 R4).
+	var sessions: bool = _builder.is_carrying() and not _builder.carrying.by.is_empty()
 	var handed: bool = _builder.held_part != str(before["part"]) \
 		or _builder.held_color != int(before["colour"]) or _verbs.mode != str(before["mode"]) \
-		or (_builder.is_carrying() and not bool(before["carrying"])) \
-		or (not _builder.held_figure.is_empty() and not bool(before["figure"]))
+		or sessions or (not _builder.held_figure.is_empty() and not bool(before["figure"]))
 	if handed:
-		if _builder.is_carrying() and not bool(before["carrying"]):
+		if sessions:
 			_verbs.put_away()
 		if not bool(before["figure"]):
 			_builder.drop_figure()
