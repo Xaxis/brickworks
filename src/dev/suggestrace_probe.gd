@@ -7,16 +7,18 @@
 ## Ten rounds on 10179-1. Each starts a suggestion and, in one of its three
 ## phases (the cut on a worker, the joins tallied over frames, the naming
 ## over frames), asks again, dismisses, or merges, splits and renames rows.
-## A round passes when every run it started comes back (a run that errors
-## never does), a run let go publishes nothing, and the list left is one
+## A round passes when every run it started comes back with no script error
+## on the way, a run let go publishes nothing, and the list left is one
 ## clean suggestion: every part of the clean run's once, numbered 1 to n.
 ## Prints "suggestrace: N of 10 rounds passed".
 ##
 ## The two overlap: the act is made only once the run's laps say it is
 ## inside the phase (begun, not ended), so the run is waiting on a frame
 ## there, and it resumes after the act. A run let go that came back with a
-## list would have finished without seeing it; on pre261 the run resumes
-## into the emptied list and dies. The rounds' slices are a millisecond
+## list would have finished without seeing it. On pre261 (f365d367a) it
+## resumes into the list another emptied: the tally's lambda reads past its
+## end, 594 script errors a round, and the run goes on to publish a list
+## that is not its own (5 of 10 rounds). The rounds' slices are a millisecond
 ## (FramePace.slice_us_for_probe): at the app's 12 ms the naming gave no
 ## frame back on this box and no round reached it.
 ##   godot --headless --path . --script src/dev/suggestrace_probe.gd
@@ -35,9 +37,39 @@ const PROBE_SLICE_US := 1000
 var _sections: Sections
 var _runs: Dictionary = {}   ## a run's key -> what it returned, null while running
 var _whole: int = 0          ## the parts the clean run's sections hold
+var _errors := _Errors.new()
+
+
+## Script errors, as they are logged: a run that reads past a list's end
+## goes on, so its coming back says nothing of them.
+class _Errors extends Logger:
+	var lines: PackedStringArray = []
+	var _lock := Mutex.new()
+
+	func _log_error(function: String, file: String, line: int, _code: String,
+			rationale: String, _editor_notify: bool, _error_type: int,
+			_script_backtraces: Array[ScriptBacktrace]) -> void:
+		if not file.begins_with("res://"):
+			return
+		_lock.lock()
+		lines.append("%s (%s:%d, %s)" % [rationale, file, line, function])
+		_lock.unlock()
+
+	func count() -> int:
+		_lock.lock()
+		var n: int = lines.size()
+		_lock.unlock()
+		return n
+
+	func since(from: int) -> PackedStringArray:
+		_lock.lock()
+		var said: PackedStringArray = lines.slice(from)
+		_lock.unlock()
+		return said
 
 
 func _run() -> void:
+	OS.add_logger(_errors)
 	await process_frame
 	_main = load("res://src/main.tscn").instantiate()
 	root.add_child(_main)
@@ -95,6 +127,7 @@ func _round(turn: int, phase: Array, act: String) -> bool:
 	print("\n" + label)
 	var first: String = "r%d.first" % turn
 	var second: String = "r%d.second" % turn
+	var errors_from: int = _errors.count()
 	_go(first)
 	var reached: String = await _in_phase(first, phase)
 	if not _check("%s: the run reached %s (%s)" % [label, phase[0], reached], reached == "there"):
@@ -110,9 +143,11 @@ func _round(turn: int, phase: Array, act: String) -> bool:
 		"rows acted on":
 			print("  ....merge: %s; split: %s; rename: %s" % [_sections.merge(1),
 				_sections.split(1), _sections.rename(1, "Wing")])
-	var back: bool = _check("%s: every run came back (no run died mid-way)" % label,
-		await _ended(keys))
-	if not back:
+	var back: bool = _check("%s: every run came back" % label, await _ended(keys))
+	var errors: PackedStringArray = _errors.since(errors_from)
+	var clean_run: bool = _check("%s: no script error on the way (%d%s)" % [label, errors.size(),
+		"" if errors.is_empty() else ", first: " + errors[0]], errors.is_empty())
+	if not back or not clean_run:
 		return false
 	var mine: Array = _sections.suggested
 	var ok: bool = true
