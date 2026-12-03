@@ -5278,6 +5278,9 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	var sectioned: Dictionary = LdrModel.built_sections(placements, instances, unit_steps,
 		world.section_files, steps, world.kept_lines) if not instances.is_empty() else {}
 	var units_written: Dictionary = sectioned.get("units", unit_steps)
+	# With each copy it made a definition of its own by its steps ("Wing 2"),
+	# as file_frames makes one by its parts: its section, lines and name.
+	instances = sectioned.get("instances", instances)
 	# Someone else's file written whole: each line written from a line of the
 	# file (a part's origin, a copy's line) is that line where it still says
 	# it, read back to be sure (SourceFile.kept_said). The writer says which
