@@ -412,6 +412,7 @@ func _ready() -> void:
 	# The notices under the step bar as they come and go; the row of Fit,
 	# Save and Share over both, never moved by them (_lay_out).
 	notices_slot.resized.connect(_lay_out)
+	notices_slot.child_exiting_tree.connect(_notices_given_back)
 	steps_slot = VBoxContainer.new()
 	steps_slot.name = "simple_steps"
 	steps_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1017,7 +1018,13 @@ func _lay_out() -> void:
 	var notices_right: float = room.x - p(MARGIN) if short and _notice_open else model_right
 	_notices_across = notices_right - notices_left
 	_fit_notices()
-	notices_slot.position = Vector2(notices_left, steps_slot.position.y + steps_slot.size.y)
+	var notices_top: float = steps_slot.position.y + steps_slot.size.y
+	if short and _notice_open:
+		# And all of it in the window: lifted over the bar where it is taller
+		# than the room under it (it lays again as it grows: resized).
+		notices_top = maxf(0.0, minf(notices_top,
+			room.y - p(MARGIN) - notices_slot.get_combined_minimum_size().y))
+	notices_slot.position = Vector2(notices_left, notices_top)
 	notices_slot.size = Vector2(_notices_across, 0.0)
 	_lay_notices()
 	var foot: float = _model_foot(room)
@@ -1056,24 +1063,48 @@ func _lay_out() -> void:
 ## The room the notices have across (_lay_out): the model's, right of Undo
 ## and Redo's column on a short window.
 var _notices_across: float = 0.0
+## The room the notices were last fitted to (_fit_notices).
+var _notices_fitted: float = -1.0
+## A notice's words' own least width, as Main made it, kept on the label.
+const OWN_LEAST := &"simple_own_least"
 
 
 ## The notices Main lends this layer fitted to its room. A note's words over
 ## its buttons are as wide as the window less 56 points
 ## (Main._words_over_buttons): beside a phone's tray on its side they ran
 ## under the tray and took the slot with them, Got it off the screen
-## (simpleshort's pictures). Each wrapping label wider than the room is taken
-## in to it, only while the notices overrun it.
+## (simpleshort's pictures). Each wrapping label is as wide as Main made it or
+## the room, whichever is less, as the room changes (an opened notice is the
+## window's width: taken in to the room beside the tray and kept so, it ran
+## off the window's foot), and Main's own again when the strip goes back.
 func _fit_notices() -> void:
 	var strip: Control = app.get("_notices") as Control if app != null else null
-	if strip == null or strip.get_parent() != notices_slot or _notices_across <= 0.0 \
-			or strip.get_combined_minimum_size().x <= _notices_across + 0.5:
+	if strip == null or strip.get_parent() != notices_slot or _notices_across <= 0.0:
 		return
+	if is_equal_approx(_notices_fitted, _notices_across) \
+			and strip.get_combined_minimum_size().x <= _notices_across + 0.5:
+		return
+	_notices_fitted = _notices_across
 	var inner: float = maxf(p(Phone.TARGET), _notices_across - p(56.0))
 	for found: Node in strip.find_children("*", "Label", true, false):
 		var label := found as Label
-		if label.autowrap_mode != TextServer.AUTOWRAP_OFF and label.custom_minimum_size.x > inner:
-			label.custom_minimum_size.x = inner
+		if label.autowrap_mode == TextServer.AUTOWRAP_OFF:
+			continue
+		if not label.has_meta(OWN_LEAST):
+			label.set_meta(OWN_LEAST, label.custom_minimum_size.x)
+		var want: float = minf(float(label.get_meta(OWN_LEAST)), inner)
+		if not is_equal_approx(label.custom_minimum_size.x, want):
+			label.custom_minimum_size.x = want
+
+
+## Main's strip taken back (Full): its words as wide as Main made them.
+func _notices_given_back(strip: Node) -> void:
+	_notices_fitted = -1.0
+	for found: Node in strip.find_children("*", "Label", true, false):
+		var label := found as Label
+		if label.has_meta(OWN_LEAST):
+			label.custom_minimum_size.x = float(label.get_meta(OWN_LEAST))
+			label.remove_meta(OWN_LEAST)
 
 
 ## The notices Main lends this layer on a short window: folded to a line

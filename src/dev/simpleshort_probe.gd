@@ -69,6 +69,31 @@ func _frames(n: int) -> void:
 		await process_frame
 
 
+## What makes [param bar] as wide as it is, for a FAIL's words: its own least
+## width and margins, then each shown control inside it three deep and its
+## least width, widest first.
+func _widest(bar: Control) -> String:
+	if bar == null:
+		return "no bar"
+	var found: Array = []
+	var walk: Array = [[bar, 0]]
+	while not walk.is_empty():
+		var at: Array = walk.pop_back()
+		for child: Node in (at[0] as Node).get_children():
+			var control := child as Control
+			if control == null or not control.visible or control.top_level:
+				continue
+			found.append([control.get_combined_minimum_size().x, "%s/%s" % [control.get_parent().name, control.name]])
+			if int(at[1]) < 2:
+				walk.append([control, int(at[1]) + 1])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+	var said: PackedStringArray = ["bar least %.1f, sides %.1f" % [bar.get_combined_minimum_size().x,
+		bar.get_theme_stylebox("panel").get_minimum_size().x]]
+	for item: Array in found.slice(0, 6):
+		said.append("%s %.1f" % [item[1], float(item[0])])
+	return ", ".join(said)
+
+
 ## A tap at [param at] (the window's units) through the window, a press and
 ## a release: whatever is on top there takes it, as a finger's would.
 func _tap_at(at: Vector2) -> void:
@@ -386,8 +411,8 @@ func _reach(tag: String, panels: Array[Rect2]) -> void:
 			["the notices", _shown_rect(_main.get("_notices"))],
 			["the notice line", _shown_rect(_simple.get("_notice_line"))]]:
 		if (over[1] as Rect2).has_area() and (over[1] as Rect2).end.x > right:
-			problems.append("%s under the tray (to %d of %d)" % [over[0], roundi((over[1] as Rect2).end.x),
-				roundi(right)])
+			problems.append("%s under the tray (to %.1f of %.1f%s)" % [over[0], (over[1] as Rect2).end.x,
+				right - 0.5, "; " + _widest(_steps) if over[0] == "the step bar" else ""])
 	for name: String in ["steps_back", "steps_at", "steps_next", "steps_parts", "steps_more"]:
 		var rect: Rect2 = _shown_rect(bar.get(name))
 		if rect.has_area() and rect.end.x > right:
