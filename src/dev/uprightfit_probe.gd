@@ -72,6 +72,16 @@ func _part_sheet(size: Vector2i, scale: float) -> void:
 	var label: String = "%dx%d_%d" % [size.x, size.y, roundi(scale * 100.0)]
 	_close_sheets()
 	await _frames(5)
+	# Held on, the part is chosen first, as a finger's hold does: else every
+	# row said "Select a part first".
+	var builder: Builder = _main.get("_builder")
+	var world: BrickWorld = _main.get("_world")
+	builder.clear_selection()
+	for brick: BrickWorld.Brick in world.bricks():
+		if brick.color_code == 4:
+			builder.selection[brick.id] = true
+	builder.selection_changed.emit(builder.selection.size())
+	await _frames(5)
 	_phone.open_context("Brick 2 x 4")
 	await _frames(30)
 	var rows: Dictionary = _rows_by_sight(_sheet("Brick 2 x 4"))
@@ -88,6 +98,8 @@ func _part_sheet(size: Vector2i, scale: float) -> void:
 		", ".join(rows["under"]) if not (rows["under"] as Array).is_empty() else "none"])
 	await _picture("part_" + label)
 	_close_sheets()
+	builder.clear_selection()
+	builder.selection_changed.emit(0)
 	await _frames(5)
 
 
