@@ -2003,9 +2003,8 @@ static func built_sections(placements: Array, instances: Dictionary, unit_steps:
 			var leaf: String = path.get_slice("/", path.count("/"))
 			var origin: String = leaf.get_slice("#", 0)
 			var was: String = str((instances[path] as Dictionary)["def"])
-			var name: String = "%s %d" % [origin, maxi(leaf.get_slice("#", 1).to_int(), 1)]
-			while by_def.has(name):
-				name += "+"
+			var name: String = own_name(origin, maxi(leaf.get_slice("#", 1).to_int(), 1), by_def,
+				instances.keys())
 			var entry: Dictionary = (instances[path] as Dictionary).duplicate()
 			entry["def"] = name
 			entry["master"] = true
@@ -2014,6 +2013,35 @@ static func built_sections(placements: Array, instances: Dictionary, unit_steps:
 			by_def[name] = [path]
 			came_from[name] = {origin: true, was: true}
 	return {}
+
+
+## The name a copy that went its own way is written under, a definition of
+## its own (Assemblies.file_frames, ModelStore._hold_unit, [method
+## built_sections]): "<its definition> <its copy's number>", "Wing 2". Where
+## that is a name [param names] has (a person's own sub-model of that name,
+## or one given another copy), the next number of its definition free across
+## the whole model: one past the highest any copy of it in [param paths]
+## ("Wing#3") or any name in [param names] ("Wing 4") has. A builder names
+## the next one "Building 3", never "Building 1+" or "1++" (sectmove3).
+## [param number] 0: no number of its own (a held copy whose definition's
+## name is taken), the next free at once: a second held "Lamp" is "Lamp 2",
+## not "Lamp+". Written so, it is the reopened file's own section, and keeps
+## its name.
+static func own_name(def: String, number: int, names: Dictionary, paths: Array) -> String:
+	var name: String = "%s %d" % [def, number]
+	if number > 0 and not names.has(name):
+		return name
+	var highest: int = maxi(number, 1)
+	for path: Variant in paths:
+		for segment: String in str(path).split("/", false):
+			if segment.get_slice("#", 0) == def:
+				highest = maxi(highest, segment.get_slice("#", 1).to_int())
+	var said: String = def + " "
+	for other: Variant in names:
+		var named: String = str(other)
+		if named.begins_with(said) and named.substr(said.length()).is_valid_int():
+			highest = maxi(highest, named.substr(said.length()).to_int())
+	return "%s %d" % [def, highest + 1]
 
 
 ## [method built_sections]'s work for the copies [param chosen] (path ->

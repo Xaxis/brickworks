@@ -1451,7 +1451,18 @@ func numbered_apart(changes: Dictionary) -> Dictionary:
 			highest[definition(segment)] = maxi(int(highest.get(definition(segment), 0)),
 				copy_of(segment))
 	var holder: Dictionary = {}     ## a copy's segment -> the path of the copy that has it
-	var staying: Array = world.held_paths.values()
+	# A copy only parts not on the baseplate are in (BrickWorld.held_paths)
+	# stays where the change leaves it as Builder.regroup carries it
+	# (Assemblies.carried, by [method wrapped]): with the copy round it that
+	# goes whole, so it keeps no number here. Counted as staying, a wing all
+	# of whose placed parts went into a section, holding a part the catalogue
+	# lacks, was numbered Wing#3 with nothing left at Wing#2, and saved as
+	# "Wing 3" (snrev4 N1).
+	var staying: Array = []
+	var carry: Callable = wrapped(changes)
+	for held: Variant in world.held_paths.values():
+		if carried(carry, str(held)) == str(held):
+			staying.append(str(held))
 	for brick: BrickWorld.Brick in world.bricks():
 		if str(changes.get(brick.id, path_of(brick))) == path_of(brick):
 			staying.append(path_of(brick))
@@ -4013,10 +4024,11 @@ func _written_as(path: String, ctx: Dictionary) -> void:
 				(out[path] as Dictionary)["colour"] = swap.y
 			(ctx["laid"] as Dictionary)[path] = [swap, fit["inner"]]
 			return
-	var own: String = "%s %d" % [def, copy_of(leaf(path))]
+	# Its number, or the next of its definition free across the whole model:
+	# every copy, held ones too, and every name given (LdrModel.own_name).
 	var taken: Dictionary = ctx["taken"]
-	while taken.has(own):
-		own += "+"
+	var own: String = LdrModel.own_name(def, copy_of(leaf(path)), taken,
+		(ctx["ordered"] as Array) + (ctx["holding"] as Dictionary).keys())
 	taken[own] = true
 	(masters[def] as Array).append(path)
 	out[path] = {"frame": _first_frame(ctx, path), "def": own}

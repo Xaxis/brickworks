@@ -64,12 +64,15 @@ func _model_replaced() -> void:
 
 
 ## Suggest sections for the model (or the sub-assembly being edited), shown
-## in the model tree. What the status bar says.
-func suggest() -> String:
+## in the model tree. What the status bar says. [param made], where given,
+## is filled with this ask's own suggestion: none where it was let go for a
+## newer ask (Sections._asked), whose list [member Sections.suggested] is
+## then, so a caller reads its own, not another's.
+func suggest(made: Array = []) -> String:
 	# Said and counted, with Cancel: a big model is read on a worker.
 	var job: Working.Job = Working.begin("Suggesting sections…", Sections.PHASES, true)
 	await job.shown()
-	var made: Array = await sections.suggest(job)
+	made.assign(await sections.suggest(job))
 	var ending: int = Time.get_ticks_usec()
 	job.end()
 	if shell.outliner != null and not shell.outliner.is_open():
@@ -77,7 +80,9 @@ func suggest() -> String:
 	sections._lap("said", ending)
 	var said: String
 	if made.is_empty():
-		said = sections.why_none
+		# Every suggestion that gives none says why, but one let go: the why
+		# then is the newer ask's, still being worked out.
+		said = sections.why_none if not sections.why_none.is_empty() else Sections.LET_GO
 	else:
 		said = "%d sections suggested, in the model tree: accept, rename, merge or split them" \
 			% made.size()
