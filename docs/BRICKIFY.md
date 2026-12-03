@@ -7137,6 +7137,138 @@ loose plate lay behind the shell; it was taken back.
   layer would be laid alike whatever is taken anywhere. That re-lays all
   fourteen against pre261, a round of its own.
 
+### The forty-second round: one order for a layer's plates (2026-12-03)
+
+Rounds 40 and 41 blamed a set-in shell's far re-lay on the order the
+core lays a layer's plates in: the fewest free beside first, and among
+as many, in whatever order Godot's sort left them. Round 42 makes that
+order total, by place, and does the same for every other sort in the lay
+whose ties pick parts. Then it tests the claim directly: take one stud
+out and count what else moves. Unit `snot42`, from pre261 (`f365d367`),
+code `cf81bca5`. Scripts and logs are in
+`bench/results/snot42-2026-12-03` (`FINDINGS.txt`).
+
+**In short: NO-GO, a record only. The order was not the cause. Take a
+stud out of a plate layer and the lay moves as many parts off that
+stud's three plates as pre261 does: 60 against 62, on the eleven models
+where both took the same stud. Take one out of a course of bricks and
+it moves 58 against 79 over the fourteen. Most of the far re-lay is the
+lay itself: a run along a row starts a stud later, and so does the next,
+to the row's end; the courses round it change too. And a new order is a
+new draw. It re-lays all fourteen, and on the X-1 it loses the pod at
+the right wing tip, as round 40 did, with a joint past its load and no
+shell set in. Objaverse has seven joints past load, and 3DBenchy's build
+costs 1.21 times pre261's.**
+
+#### The order (`src/ai/shapes.gd`)
+
+Four sorts now break every tie:
+
+- **`_tile`**, a layer's plates: the fewest free beside first, then by
+  place, along x on even plates and along z on odd ones, as `_ordered`
+  and `_bonded` walk them.
+- **`_cube_shell`**: the outermost first, then by plate, x and z.
+  `_runs_on` reads what the cubes kept before have taken, so the order
+  of ties picked which cubes turned.
+- **`round_runs`**: by the plate a run starts on, then its corner, its
+  depth and its colour.
+- **`pieces()`**: the largest first, then by its first part.
+
+These were already total: `_bonded` (its rank is its free count times
+the layer's size, plus its place), `_ordered`, the cells of `_fit` and
+`_fit_near`, `_wedged`'s tries, `_across`'s reaches (an index breaks
+ties), `_side_planned`'s phases, every plain `.sort()` on numbers,
+strings and vectors, and the three in `patterns.gd`. `_fit_near`'s found
+list and `_face_on_shell`'s tries break ties within one cell, not across
+the layer. `_chassis`, `_solid` and `_points` lay designs, not models.
+`_colour_budget` runs only with `SNOT20_BUDGET=1`. The sorts in
+`brickify.gd` and `brickify_stock.gd` come after the lay.
+
+#### A stud taken out (`scripts/diag42.gd`)
+
+`diag42.gd` lays each model at 48 studs as the bench does, up to the
+first mend, twice: once as it is, and once with one stud's cell left out,
+as a piece left out is. The stud is the deepest in its plate across the
+seven plates round it, so far from any thin reach. (Where a lay is its
+own mirror the twin would go too; none was.) The deepest studs fell in
+courses of bricks on 13 of the 14, where `_bonded`'s order was already
+total. So a second set (`DIAG_PLATE=1`, `diagp/`) takes the deepest stud
+that a plate holds, in a layer `_tile` lays. `diag42.py` counts the parts
+that differ, before the mend:
+
+| Parts that differ | Brick course, 14: mine | pre261 | Plate layer, same stud, 11: mine | pre261 |
+| --- | --- | --- | --- | --- |
+| **On none of the stud's own plate and the plates over and under it** | **58** | **79** | **60** | **62** |
+| Anywhere but over the stud's own column | 333 | 398 | 293 | 317 |
+| More than 2 studs off, or off those three plates | 210 | 275 | 188 | 211 |
+| More than 8 studs off, or 4 plates or more | 34 | 96 | 36 | 56 |
+
+The first row, by model, mine against pre261. In a brick course: the X-1
+0 against 14, the fox 8 against 13, Bob 3 against 7, the toy car 1
+against 5, Smithsonian-1 11 against 5. The figure is 24 both ways, and
+the other eight are equal too. In a plate layer: the fox 4 against 5 and
+Objaverse 0 against 1 (4 parts against 21 beside the stud, the farthest
+0 studs against 16); the other nine are equal (3DBenchy 9, the truck 8,
+Smithsonian-1 29). On the toy car, the figure and the teapot, the two
+lays picked different studs, so those three are left out of the plate
+columns.
+
+What moves far:
+
+- **Along a row.** A course lays each stud under the first part that
+  covers it. A stud gone makes a run one stud shorter, so the next starts
+  a stud later, and so on to the row's end. The fox's course at plate 33
+  changes 17 studs out; the truck's at plate 15, 11 studs out.
+- **Across courses.** The truck's course under that one (plates 12 to
+  14) is laid otherwise too, 8 studs out. A plate stud on Smithsonian-1
+  at plate 43 moves parts on plates 45 to 50. This round did not trace
+  what carries the change from course to course.
+
+On the X-1 the order does help. A stud out of a course moves 6 parts
+against 55, none off its plates against 14, none past 5 studs against
+19. That is round 40's model.
+
+#### The bars
+
+Every model is laid otherwise.
+
+| Bar | Round 42 |
+| --- | --- |
+| No joint past its load | **fails**: the X-1 1 (a 1 x 6 hung from a 2 x 4 tile, one stud, 1.07), Objaverse 7 (one stud each, up to 3.07); pre261 has none |
+| Coverage no lower than pre261's | **fails**: the X-1 0.9886 against 0.9916, its right wing tip's pod gone. 3DBenchy, the truck, Objaverse, the toy car and the teapot are lower by 0.0001 to 0.0003 |
+| Turned share no lower, beyond noise (none: both orders lay part for part alike) | **fails**: 3DBenchy -0.56 points (343 cubes against 345), Bob -0.43, Smithsonian-1 -0.13, the figure -0.03. The teapot +0.50, Spot and the bunny +0.22. The mean over 14 is unchanged |
+| Build CPU under 1.15 times pre261's | **fails**: 3DBenchy 1.21 and 1.22, the toy car 1.14 and 1.15; the median of 28 is 0.997. 3DBenchy's lay needs the mend for 2 parts where pre261's needs none, and the toy car 6 against 2 |
+| The picture judge (round 21's, 8 draws; 12 models whose renders differ) | prefers pre261 0.542 (0.354 to 0.708) of 96, with an A/A of 0.521 (0.396 to 0.646): inside it. Two models fall outside it toward pre261: the X-1 8 of 8 (A/A 4, the pod) and the bunny 6 of 8 (A/A 2). Two lean to round 42: the toy car 0 of 8 for pre261 (A/A 3; its rear's cubes turned clean) and the fox 1 of 8 (A/A 4) |
+| The seven Brickify probes | 269 checks, 0 FAIL. `cutshapes_probe` fails one check, the same as on pre261 |
+
+#### Should round 40's set-in shells be tried again on this order?
+
+No.
+
+1. **The order does not keep a stud's change local.** That holds on most
+   models. A set-in shell would still re-lay rows to their ends, and the
+   courses round them. On the X-1 alone it would re-lay less.
+2. **The X-1's pod is held only by a lucky draw.** pre261's draw happens
+   to hold it. Round 40's lost it, and so does this order's, with no
+   shell set in. Any re-lay is a new draw on fourteen models, and the
+   bars let none of them lose.
+
+Try the shells again once a lay ties a thin reach by rule, not by draw,
+and a stud taken out moves almost nothing.
+
+#### What is left
+
+- **Tie by rule, not by draw.** Before the mend takes out a piece that
+  nothing holds (the X-1's pod), or leaves a joint past its load, lay
+  again the plates over and under it so that one reaches into the body.
+  Or, among the parts `_tile` could lay over a hemmed-in stud, take one
+  that crosses a joint of the layer under it. Then any re-lay keeps the
+  pod, and the mend's extra passes (3DBenchy's time) go with it.
+- **Then lay runs from fixed points by place.** Put a joint every so
+  many studs, its phase set by the course, so a stud gone changes only
+  its own run. Find what carries a change from course to course. Then
+  try the shells again.
+
 ### Proof
 
 The thirty-seventh round's runs (`snot37`, 2026-12-01), all in
