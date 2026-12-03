@@ -6052,6 +6052,84 @@ f3 is the better arm: s2 lifts the 6660 tables a little more but loses leather 6
 with smaller, lone grains. And the tone of a black tyre on the tables (13-15 levels on wood against
 the photograph's 36-42) is the light's, the "shade grey and matte" the photograph's tyre reads as.
 
+## 5bl. Black on the tables: the room behind the photographer (photoreal63)
+
+Results, scripts, sheets and pools are in `bench/results/photoreal63-2026-12-03/` (`FINDINGS.txt`
+first). Round 62 (photoreal62's f3, `4f35dd6a7`) is the base; the arm drawn at the same 8 draws,
+41-48, at all five places. The arm is `8a5e5f015` on branch `photoreal63`; this record holds
+nothing of it.
+
+**Black's tone and whose it is** (`step1_tone63.txt`, `meas63.py`, at the judge's pixels; a level
+is the 9 px median's median in sRGB levels). 6660's photograph has its tyre's tread at 42.6 (2.47%
+of a lit white face's light), its flank 36.5, its other black 24.2. Round 62 on wood and terrazzo
+has the tread at 15-16 (0.56-0.62%), the flank 13-14 and the other black 23-25; under the bench's
+tent the same tread is 33 (1.59%). So the plates and chassis are the photograph's already, and the
+tyre on the keyed tables is 4.4x short in light. Of that, the camera's S (`camera_tone`,
+`PRODUCT_TONE` 0.5) takes 2.0x (the tread is 1.13% before it), but it takes the same from the
+plates, and 6532's photograph has its tyres deep (15-19 against round 62's 35-54), so a toe would
+lift what is right. The bench and the table share the rubber and the camera; what parts them is
+light, 2.8x of the 4.4x. With one light out at a time (`shares63.py`, `--raw` draws at d42), the
+wood tread's light is 86% the room's, 63% by way of the table's bounce, 55% the rubber's own
+sheen (terrazzo 94/42/46): the camera's side of the room is dark. Light grey's warmth (Oklab b,
+lit half): the photographs +0.033/+0.037, round 62 on wood +0.027, on leather −0.006/−0.022 and on
+terrazzo −0.020, already cool in the light before the S: the light's too.
+
+**The photographs disagree with each other.** In like light, a product shot on white, 6660's tread
+is 2.47% of its lit white and 6532's 0.54%: 4.6x. It is not a veil of lens glare: 6660's deepest
+tenth of black is 8.8 levels, 0.27% of white, so a glare even over the frame is under a ninth of
+its tread. One rubber cannot match both; on the bench round 62's 6660 tread is 1.5x short of its
+photograph and its 6532 tread 4.9x over. And the judge never names round 62's black too dark: 0
+times in 2,016 verdicts.
+
+**The room behind the photographer** (`path_tracer.glsl` `room_behind`, `StudioRender`
+`KEYED_TABLE_ROOM_BEHIND` 2, the source rows' z; only on a table keyed from behind, drawn as a
+camera draws): a table photographed in a room has the room's walls and the photographer behind
+the camera, lit by its windows. Added to the place's light in the sky's units (the place's mean is
+1), falling off as the cosine from the camera's way, dark at its middle as the tent's port. The
+key, the place and the exposure's metering are as they were. Its look before any code, the large
+source turned behind the camera (`filllook63.sh`, d42): wood's tread 15.6 to 25.6 at 2, 34.4 at 8,
+where the key's modelling went flat. Over the 8 draws (`tone63_g1.txt`) the tread is 26.2 on wood
+and 26.1 on terrazzo, the flank 25-26, the other black 26-28 (the photograph's 24); leather 6532's
+grey warms from −0.006 to +0.031 (the photograph's +0.033). Bench and paper are untouched.
+
+The look (`sheets/black_tables_g1_d42.png`, `sheets/black_6532_g1_d42.png`: photograph | r62 |
+g1, whole and close): on wood and terrazzo the tyre is a dark charcoal with its lugs parted, as
+the photograph's, where round 62's was one black mass. But it wears a pepper of pale points over
+its whole face: round 62's fine dust, too dark to see on a table under a grazing key, is lit from
+the front, where the rubber's own light is low and a pale fleck's high. The truck's faces toward
+the camera are lit evenly; on leather 6532 the ground turns from blue-grey to warm grey-brown and
+the cast shadow nearly goes.
+
+**The judge** (photoreal16's solo judge from `judgetree-9330067aa`, two pools, new seeds 6331 and
+6332, 3 trials and 4 rounds; `judge63_g1.txt`, `words63_g1.txt`, `tells63_g1_*.txt`):
+
+| shot | g1 − r62 (pool 1 / pool 2) | r62's split A/A | called a photograph, g1 / r62 of 96 |
+| --- | --- | --- | --- |
+| leather 6532 | −0.350 / −0.348 **below** | ±0.129 | 25 / 85 |
+| leather 6660 | −0.292 / −0.347 **below** | ±0.018 | 52 / 96 |
+| wood 6660 | −0.098 / −0.545 **below** | ±0.017 | 52 / 96 |
+| terrazzo 6660 | −0.668 / −0.580 **below** | ±0.024 | 7 / 96 |
+| paper 6532 | −0.000 / −0.004 held | ±0.013 | 96 / 96 |
+| bench 6532 | −0.002 / −0.004 held | ±0.011 | 96 / 96 |
+| bench 6660 | +0.000 / +0.001 held | ±0.005 | 96 / 96 |
+
+g1 is under round 62 at 31 of the 32 table draws. Speckle and fireflies near black are named 531
+times against round 62's 206 (its A/A 211), as a render tell 246 times against 7; the tyre's
+sparkle and the sampler's speckle decide 220 and 224 of g1's 248 render answers (round 62's 0 and
+6 of 11). Even light is a render tell 53 times against 5. Grey near black is named 99 times against
+59 (A/A 55), as a render tell 49 against 1; "too dark" 0 against 0; washed out or flat 4 against 3.
+The card 1.112x round 62 over 8 same-moment pairs (1.104-1.149; A/A 1.005x), the browser's pass
+0.999x over 3 (A/A 0.984x).
+
+**Bars: NO-GO.** Four of seven shots below round 62's A/A, none above; grey named more; the card
+over 1.10x. Squares, bytes, probes and the suite were not run.
+
+**Next.** Not the tyre's tone: the judge does not ask for it on the tables, the two photographs
+disagree 4.6x on it, and light that lifts it lifts the fine dust into the sampler's speckle (fleck
+size was gated on this step and not reached). The weakest shot is still leather 6532 (round 62
+0.69-0.78 against its photograph's 0.90): its render answers name clean plastic (9 of 11) and the
+denoiser's blotch on the leather (answered render 0.28 when named, 0.04 when not).
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
