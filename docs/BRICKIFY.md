@@ -7281,8 +7281,9 @@ and on round 42's, and the X-1's mend checks once instead of twice. Its
 first order, the tie before every cut, passed every bar but one: it kept
 bits of core beside turned sides that the cut takes, and the avocado and
 the figure lost 0.01 and 0.02 points of turned share. The order that
-ships cuts those first, ties, then takes the caps. Its own set was
-queued behind release rel-m373's checks at the round's bound.**
+ships cuts those first, ties, then takes the caps. It passes every
+bar: only Objaverse and the X-1 lay otherwise, and the judge leans to
+both.**
 
 #### Every thin reach on the fourteen (`scripts/diag43.gd`)
 
@@ -7369,32 +7370,20 @@ are not tied, or the mend found colliding parts.
 
 #### The bars, `bfe6a695` (cut, then tie, then caps)
 
-The set is the same as `156483e2`'s. It and the Python suite were
-queued at 06:05Z on 12-03, behind rel-m373's checks.
+The same set as `156483e2`'s, ended 12-03 07:48Z. Only Objaverse and
+the X-1 lay otherwise, in both orders. The avocado and the figure take
+the cut before the tie, so they lay byte for byte as on pre261.
 
-What the diags already show:
-
-- The avocado and the figure take the cut before the tie, so they lay
-  as on pre261. Their turned share is then pre261's, and that was the
-  one bar `156483e2` failed.
-- The X-1 ties its pod and left tip as `156483e2` did. Neither is a cap
-  on pre261's draw.
-- Objaverse ties only what the caps would take.
-- The other ten lay as pre261.
-
-The set's first builds agree, as of 07:13Z: all fourteen in one order
-and 11 in the other.
-
-- Only Objaverse and the X-1 lay otherwise. The avocado and the figure
-  are byte for byte pre261's.
-- Turned share +0.00 on every model.
-- No coverage lower.
-- 0 joints past load.
-- Build CPU: worst 1.09 (Objaverse), the X-1 0.92.
-
-The rest (the other builds, the judge, the probes, the stud count and
-the suite) was still queued at the bound. Until it is in, this order is
-not proven.
+| Bar | `bfe6a695` |
+| --- | --- |
+| No joint past its load | passes: 0 on all fourteen |
+| Coverage no lower than pre261's | passes: Objaverse 0.98433 against 0.98430; the X-1 0.9916 as pre261, its pod kept |
+| Turned share no lower, beyond noise (none) | passes: +0.00 on every model, mean 0.4056 as pre261 |
+| Build CPU under 1.15 times pre261's | passes: worst Objaverse 1.09; the X-1 0.92 |
+| The picture judge (round 21's, 8 draws, the 2 that differ) | passes: prefers pre261 0.312 (0 to 0.625) of 16, A/A 0.625. Objaverse 0.500 (A/A 0.750), the X-1 0.125 (A/A 0.500) |
+| The seven Brickify probes | 0 FAIL; `cutshapes_probe` fails one check, the same as on pre261 |
+| A stud taken out (round 42's count) | 469 parts differ against 469, model for model alike |
+| The Python suite | 2540 passed, 0 failed |
 
 #### What is left
 
