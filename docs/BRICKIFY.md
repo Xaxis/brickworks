@@ -7641,6 +7641,125 @@ The set ended 12-03 16:04Z, `snot45` beside, both orders. Only
   plates of one height. A brick laid as plates (round 44's heights)
   could take one on its foot plate.
 
+### The forty-seventh round: no count spent on a way that splits the rest (2026-12-03)
+
+Round 46 left the armadillo 5 pieces apart and Objaverse "24". Round 47
+traced them, counted the same shapes across the fourteen, and built the
+largest of round 46's three levers. Unit `snot47`, from round 46's
+`snot46` (`c032111c`) with `snot45b`'s grip fix (`344796fd`) merged, as
+the base it is measured against. Code `5b463936`, probe `e8194847`.
+Scripts and logs are in `bench/results/snot47-2026-12-03`
+(`FINDINGS.txt`).
+
+**In short: Objaverse's tie spent a third of its counts on ways that
+could not join. A test of the body's own bridges now refuses them
+before the count. With those counts back, Objaverse ties 96 pieces
+instead of 64: 77 stay apart instead of 108, and 62 fewer parts are
+taken out at the core's top. Only Objaverse lays otherwise. It passes
+every bar.**
+
+#### The trace (`scripts/diag47.gd`, `scripts/audit47.py`)
+
+The tie's audit records every way it lays: what goes, what comes, what
+stopped it, and how the pieces fell for each way counted.
+
+- **"Objaverse's 24" was a cap.** The lay keeps at most 24 records of
+  the pieces apart. Objaverse has 167 pieces apart before the tie and
+  108 after it. Its tie counts all 96 ways it may and ties 64.
+- **Its 32 failed counts** touch both sides, as the local test asks,
+  and still leave as many pieces. 15 split the rest: a part of the body
+  laid again was its bridge, so the piece joins one side and the other
+  side falls away. 17 leave the piece apart: the part across touches
+  the rest only through a leftover 1 x 1 beside it, or stands on
+  nothing of it.
+- **The armadillo's 5.** One is two 1 x 1 plates whose only neighbour
+  is a side-stud brick (11211) facing away. One is a 1 x 2 and 1 x 1
+  whose corner leaves a cell of the rest apart. One is a 1 x 1 brick
+  beside a 1 x 2 held at its far end, which a corner across two heights
+  would tie. Two are a curved slope and a plate beside tiles over a
+  studless overhang.
+- **Across the fourteen:** ways that split the rest or leave the piece
+  apart account for 40 counted ways (Objaverse 32, Smithsonian-2 6, the
+  armadillo 2), and none of them tied. A side-stud brick and a corner
+  across heights account for one of the armadillo's pieces each. Six
+  pieces are slopes with no stud under the foot (the armadillo,
+  avocado, Bob twice, Spot, the bunny), and the tie never pairs slopes.
+
+#### The rule (`Plan._splits`)
+
+After the local test and before the whole lay is counted, each way is
+read against the largest piece's own bridges. `Plan._bridges` walks
+that piece once a round (Tarjan's articulation points, iteratively).
+For each separating part it notes what hangs below it: its parts and
+bulk. The way's new parts are then joined, by what they touch, with
+three kinds of group:
+
+- the groups of the rest left when its one gone part is taken out;
+- the bits of the piece left after its gone parts;
+- the new parts themselves.
+
+More than two groups left means the way leaves more pieces, and it is
+refused. Two groups means it is refused only if the largest is clearly
+largest and no bulkier than the body was. A tie in size is counted, as
+`_first_that_joins` would.
+
+It answers only where it is exact. It always counts these ways:
+
+- a mirrored plan, whose mirror is laid too;
+- a way that takes out two parts of the rest;
+- a way whose parts touch a third piece;
+- a way whose part the walk did not reach.
+
+In shadow on all fourteen it said "splits" for all 40 counted ways that
+failed, and "joins" for all 75 that tied. `reach_counts` gains
+`"split"` and `"split_<kind>"`. `brickify_probe` gains "a way that
+splits the rest is refused before its count". In that case a stack sits
+beside a 1 x 2 that bridges a plate under one end and a plate over the
+other. The first way is refused, and the next ties all four with the
+one count spent. Round 46 counted both.
+
+At 48 studs (`diag/s1` in shadow against `diag/a1`, the same lays as
+the set's):
+
+| Model | Ways laid | Refused as splits | Counted | Tied | Apart after the tie | Cut at the core's top |
+| --- | --- | --- | --- | --- | --- | --- |
+| Objaverse | 99 to 145 | 45 | 96 to 96 | 64 to 96 | 108 to 77 | 255 to 193 parts |
+| The armadillo | 10 | 2 | 5 to 3 | 3 | 5 | 56 |
+| Smithsonian-2 | 10 | 6 | 10 to 4 | 4 | 0 | 4 |
+
+#### The bars, `e8194847`
+
+The set ended 12-03 17:13Z, with the base (`snot46` and `snot45b`)
+beside, both orders. Only Objaverse lays otherwise.
+
+| Bar | `e8194847` |
+| --- | --- |
+| No joint past its load | passes: 0 on all fourteen, both orders |
+| Coverage no lower than the base's | passes: Objaverse 0.9848 against 0.9845, the rest the same |
+| Untied pieces fewer on the armadillo or Objaverse | passes: Objaverse 77 against 108 after the tie. In the finished lay, 87 parts tie joints against 130, 3 parts are laid across against 6, and 158 parts are left out at its middle against 164. 10,760 parts against 10,782 |
+| Turned share no lower, beyond noise | passes: +0.00 points on all fourteen (mean 0.4056 on both) |
+| Build CPU under 1.15 times the base's | passes: worst Objaverse 1.078 (1.073 the other order), median 1.000 of 28 |
+| The picture judge (round 21's, 8 draws, renders diffed first) | passes: only Objaverse's renders differ (1,128 and 2,629 pixels). Prefers the base 0.375 (0.125 to 0.750) of 8, A/A 0.750 (0.375 to 1.000). Every verdict says "almost the same" (confidence 52 to 55) |
+| The seven Brickify probes | 0 FAIL (brickify 99 ok on `e8194847`); `cutshapes_probe` fails one check, as on the base |
+| The studio's stability probes | no new FAIL: stability, stabletruth, balance, clutch, joints, exact (48 passed) and pieces 0 FAIL on both; tested fails the same 8 on both |
+| A stud taken out (round 42's count) | 469 parts differ against 469, model for model alike |
+| Round 39's set-back count | the same on both, line for line |
+| The Python suite | 2542 passed, 0 failed |
+
+On `95fc2725` the new probe case asked for a corner plate, but the lay
+needs none, and it failed. `e8194847` asks for what the rule does, and
+it passes. The code under test is the same.
+
+#### What is left
+
+- **Objaverse still spends all 96 counts,** now every one on a tie. 77
+  pieces stay apart. A larger budget for a model with many pieces
+  apart, at the cost of time, is the next lever on it.
+- **A corner across two heights:** one of the armadillo's pieces, and
+  some of Objaverse's two-height pieces.
+- **A tie through a side-stud brick's studs:** one of the armadillo's.
+- **Slopes whose foot misses a stud:** six pieces on five models.
+
 ### Proof
 
 The thirty-seventh round's runs (`snot37`, 2026-12-01), all in
