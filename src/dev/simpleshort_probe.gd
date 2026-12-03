@@ -292,6 +292,10 @@ func _one(size: float) -> void:
 			rect.has_area() and root.get_visible_rect().grow(0.5).encloses(rect)
 			and rect.size.y * pt_now >= Phone.TARGET - 0.5 and strip.has_area()
 			and root.get_visible_rect().grow(0.5).encloses(strip))
+		# Opened, still under the header: what stands in it stays a finger's.
+		var heads: Array[String] = _over_header({})
+		_check("%s%%: opened, the notice and Simple's own clear of the header (%s)" % [tag,
+			"; ".join(heads) if not heads.is_empty() else "all"], heads.is_empty())
 		await _pic("%s_opened" % tag)
 		# A finger on Got it, through the window: what is drawn over it (the
 		# tray) would take the tap.
@@ -486,8 +490,39 @@ func _reach(tag: String, panels: Array[Rect2]) -> void:
 				problems.append("%s over %s" % [over[0], name])
 		if bar_rect.has_area() and rect.grow(-0.5).intersects(bar_rect.grow(-0.5)):
 			problems.append("%s on the step bar" % over[0])
+	problems.append_array(_over_header(rects))
 	_check("%s: every control shown, in the window, a fingertip each way, none over another (%s)"
 		% [tag, "; ".join(problems) if not problems.is_empty() else "all"], problems.is_empty())
+
+
+## What stands over the header's own (its logo, Simple | Full, Menu): at
+## 375 x 667 and 150% a layout that ran away put Save over the logo and Share
+## over Simple | Full (uprightfit, v2). Save, Share and Fit may stand in the
+## header's row only inside the room it leaves them
+## (PhoneShell.header_room); nothing else of Simple's is over the header.
+func _over_header(rects: Dictionary) -> Array[String]:
+	var found: Array[String] = []
+	var shell: Node = _main.get("_phone") as Node
+	if shell == null:
+		return found
+	var head: Rect2 = _shown_rect(shell.get("_top"))
+	if not head.has_area():
+		return found
+	var room: Rect2 = shell.call("header_room")
+	var in_header: bool = bool(_simple.get("_in_header"))
+	for name: String in rects:
+		var rect: Rect2 = rects[name]
+		if in_header and name in ["save", "share", "fit"]:
+			if not room.grow(0.5).encloses(rect):
+				found.append("%s in the header outside its room (%s; the room %s)" % [name, str(rect), str(room)])
+		elif rect.grow(-0.5).intersects(head):
+			found.append("%s over the header (%s; the header %s)" % [name, str(rect), str(head)])
+	for over: Array in [["the step bar", _shown_rect(_steps)], ["the line", _shown_rect(_simple.get("_pill"))],
+			["the notices", _shown_rect(_main.get("_notices"))],
+			["the notice line", _shown_rect(_simple.get("_notice_line"))]]:
+		if (over[1] as Rect2).has_area() and (over[1] as Rect2).grow(-0.5).intersects(head):
+			found.append("%s over the header" % over[0])
+	return found
 
 
 ## Where [param control] is drawn, or an empty Rect2 while it is not shown.
