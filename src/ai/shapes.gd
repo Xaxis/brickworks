@@ -642,13 +642,15 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 	# mend would take them out, so the check is asked once. Spot at 48
 	# studs left seven such, and its mend checked it three times over; a milk
 	# truck's strip a stud wide under its flank was 29 parts in three pieces.
-	# Each tied in first where a part can reach across into the rest, by rule
-	# and not by the lay's draw (Plan.tie_reaches), for a caller that keeps
-	# every piece.
-	if keep_pieces:
-		last["tied_reaches"] = plan.tie_reaches()
 	if not plan.cubes.is_empty() and not shells.is_empty():
 		last["cut_off"] = plan.cut_off() + plan.caps_apart()
+	# What is still apart then is tied in where a part can reach across into
+	# the rest, by rule and not by the lay's draw (Plan.tie_reaches), for a
+	# caller that keeps every piece. After the cut and not before: a bit of
+	# core kept beside a turned side stands nearer its steep faces than the
+	# side does (the avocado and the figure at 48 studs, round 43).
+	if keep_pieces:
+		last["tied_reaches"] = plan.tie_reaches()
 	# What a sculpt's turned sides took from the core and gave back, and what
 	# was cut off beside them, for src/dev/snot_gaps.gd to say which of the
 	# model no part fills, and why.
@@ -4548,9 +4550,10 @@ class Plan extends RefCounted:
 			_why_here([c.x, c.y * CUBE_PLATES + _phase, c.z, "unanchored"])
 		return {}
 
-	## Each piece still apart from the rest once the lay is done, tied into it
-	## by rule before anything takes it out (cut_off, caps_apart, the mend's
-	## check): every plain plate or brick of it that stands beside one of the
+	## Each piece still apart from the rest once the lay is done and the bits
+	## beside turned sides are cut ([method cut_off], [method caps_apart]),
+	## tied into it by rule before the mend's check takes it out or props it:
+	## every plain plate or brick of it that stands beside one of the
 	## rest on the same plate is a joint a part can reach across, and each is
 	## tried, of one colour first and then of two, in the order of where it is
 	## (plate, x, z), the pair laid again with a part across them each way
