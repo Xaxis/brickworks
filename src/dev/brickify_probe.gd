@@ -110,6 +110,7 @@ func _run() -> void:
 	_ledge_kept()
 	_hung_tile()
 	_beside_a_brick()
+	_corner_tie()
 
 	print("")
 	print("  reading the files")
@@ -637,6 +638,50 @@ func _beside_a_brick() -> void:
 	_check("pieces %d, then %d; a plate across x 0 and 1 at plate 1 (%s); bricks left %d; %d of 13 plates in parts"
 		% [before, plan.pieces().size(), across, bricks, plates],
 		before == 2 and plan.pieces().size() == 1 and across.size() == 1 and bricks == 0 and plates == 13)
+
+
+## Two plates stacked beside the end of a 1 x 2 plate that only its other
+## end holds, on a plate under it: a straight plate across reaches the free
+## end, which stands on nothing, so the tie lays the three studs of the L as
+## a corner plate (Plan._corner_ways), held where the 1 x 2 was. At each
+## quarter turn, so each of the corner's turns is placed where its studs
+## are read, and the check says so. Round forty-six: 3DBenchy's two stacks
+## of plates inside its cabin wall at 48 studs were taken out for want of it.
+func _corner_tie() -> void:
+	print("")
+	print("  a stack beside a plate held at its far end")
+	var turn := func(cell: Vector2i, quarters: int) -> Vector2i:
+		var out: Vector2i = cell
+		for _q: int in quarters:
+			out = Vector2i(1 - out.y, out.x)
+		return out
+	for quarters: int in 4:
+		var stack: Vector2i = turn.call(Vector2i(0, 0), quarters)
+		var free: Vector2i = turn.call(Vector2i(0, 1), quarters)
+		var held: Vector2i = turn.call(Vector2i(1, 1), quarters)
+		var columns: Dictionary = {
+			stack: PackedInt32Array([-1, 15, 15]),
+			free: PackedInt32Array([-1, 15, -1]),
+			held: PackedInt32Array([15, 15, -1])}
+		var plan := Shapes.Plan.new(columns, 3, false, _library)
+		var plate := func(cell: Vector2i, y: int) -> Dictionary:
+			return plan._annotated({"part": "3024", "color": 15, "x": cell.x, "y": y, "z": cell.y, "rot": 0},
+				Shapes.CORE_PLATES, 1, true)
+		plan.made = [plate.call(held, 0), plate.call(stack, 1), plate.call(stack, 2)]
+		for part: Dictionary in plan._tile({free: true, held: true}, 1, 15, Shapes.CORE_PLATES, {}, -1):
+			plan.made.append(plan._annotated(part, Shapes.CORE_PLATES, 1, true))
+		var before: int = plan.pieces().size()
+		var tied: int = plan.tie_reaches()
+		var corner: Array = []
+		for one: Dictionary in plan.made:
+			if str(one["part"]) == Shapes.CORNER_PLATE:
+				corner.append(str(one["_cells"]))
+		var model: Assistant.Model = Brickify._model_of(plan.made, "corner", _checker)
+		var verdict: Dictionary = _checker._check(model, true)
+		_check("turned %d: pieces %d, tied %d, then %d; the corner over %s; the check: %s, %d pieces"
+			% [quarters, before, tied, plan.pieces().size(), corner, verdict["summary"], int(verdict["pieces"])],
+			before == 2 and tied == 1 and plan.pieces().size() == 1 and corner.size() == 1
+			and bool(verdict["ok"]) and int(verdict["pieces"]) == 1)
 
 
 func _brickify(name: String, mesh: MeshFile, options: Brickify.Options,

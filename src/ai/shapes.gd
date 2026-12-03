@@ -1775,6 +1775,16 @@ const STAND_INS: Dictionary = {"2462": "30505"}
 ## (round thirty).
 const LEDGE_PART := "33909"
 
+## The part a level tie lays across an L of three studs (Plan._corner_ways):
+## a 2 x 2 corner plate. A plate of a piece apart beside one end of a plate
+## of the rest that only its other end holds is not tied by a straight part
+## across, which lands on nothing of the rest, nor by laying that plate again
+## as two, which cuts the rest where it was a bridge. 3DBenchy's two plate
+## stacks inside its cabin wall at 48 studs were taken out at the core's top
+## for want of it: their other neighbour, a turned brick, shows them only its
+## plain back (round forty-six).
+const CORNER_PLATE := "2420"
+
 ## How much of a stud each part and the shape cover, as 16 bits: a 4 x 4
 ## grid in the stud, bit v * 4 + u.
 const FULL := 0xFFFF
@@ -2112,6 +2122,8 @@ class Plan extends RefCounted:
 	## The ledge part's studs at each quarter turn, cells from its corner,
 	## read off its mesh once a plan needs them: [] where it has none.
 	var _ledge_studs: Array = []
+	## [constant Shapes.CORNER_PLATE]'s the same ([method _corner_turns]).
+	var _corner_studs: Array = []
 
 	func _init(given: Dictionary, height: int, tiles: bool, parts: PartLibrary) -> void:
 		columns = given
@@ -4597,6 +4609,14 @@ class Plan extends RefCounted:
 	## fox's ears at 48 studs, a 1 x 1 brick whose only neighbour on the body
 	## was a tile at its foot, were taken out by the mend for want of that.
 	##
+	## And a plate beside a plate of the rest that only its far end holds is
+	## tied by a corner plate across the L of the three studs ([method
+	## _corner_ways]), which stands on what held the far end: a straight part
+	## across reaches only the end held by nothing (round forty-six).
+	## 3DBenchy's two plate stacks inside its cabin wall at 48 studs, whose
+	## other neighbour is a turned brick showing them its plain back, were
+	## taken out at the core's top for want of it.
+	##
 	## Every way is first looked at where it is ([method _reaches_both]), and
 	## the whole lay's pieces counted only for one whose parts reach both the
 	## piece and the rest: at most [constant REACH_PIECE] counts a piece and
@@ -4678,11 +4698,12 @@ class Plan extends RefCounted:
 
 	## Round forty-three's ways: a plain part of [param piece] beside a plain
 	## part of the rest of its height on its own plate ([method _pairs]), of
-	## one colour and then of two, laid again with a part across.
+	## one colour and then of two, laid again with a part across; then a
+	## corner plate across an L of their studs ([method _tie_ways]).
 	func _tie_level(piece: Array, plain: Dictionary, ctx: Dictionary, state: Dictionary) -> bool:
 		for colours: bool in [false, true]:
 			for pair: Array in _pairs(piece, plain, colours):
-				for way: Array in _across_ways(made[pair[0]], made[pair[1]], colours, REACH_WAYS):
+				for way: Array in _tie_ways(made[pair[0]], made[pair[1]], colours):
 					if _tie_spent(state):
 						return false
 					if _try_tie("level", {pair[0]: true, pair[1]: true}, way,
@@ -8267,7 +8288,7 @@ class Plan extends RefCounted:
 			return false
 		if not twin.is_empty() and not gone.has(twin[0]) and not gone.has(twin[1]):
 			var mirrored: Array = _across(made[twin[0]], made[twin[1]], colours) if way.is_empty() \
-				else _mirror_way(_across_ways(made[twin[0]], made[twin[1]], colours, REACH_WAYS), way)
+				else _mirror_way(_tie_ways(made[twin[0]], made[twin[1]], colours), way)
 			if not mirrored.is_empty():
 				gone[twin[0]] = true
 				gone[twin[1]] = true
@@ -8815,6 +8836,109 @@ class Plan extends RefCounted:
 				if ways.size() >= most:
 					break
 		return ways
+
+	## The ways [method tie_reaches] lays a level pair again ([method
+	## _tie_level], and its mirror in [method _lay_pair]): [method
+	## _across_ways]' first, then [method _corner_ways]'.
+	func _tie_ways(one: Dictionary, two: Dictionary, colours: bool) -> Array:
+		return _across_ways(one, two, colours, REACH_WAYS) + _corner_ways(one, two, colours)
+
+	## Plate [param one] (of a piece apart) and plate [param two] (of the
+	## rest) laid again with a [constant Shapes.CORNER_PLATE] across an L of
+	## three of their studs, at least one of each, and the rest of each laid
+	## as [method _across_ways] lays it. A straight part across reaches only
+	## the stud of [param two] beside [param one]; the corner reaches that and
+	## the next, so where [param two] is held only at its far end, or bridges
+	## two parts under it, the corner still stands on what held it. Plates
+	## with studs of one colour only, and only where the corner's studs can be
+	## read off its mesh ([method _corner_turns]): no tile, no glass. Each way
+	## the corner first; at most [constant REACH_WAYS].
+	func _corner_ways(one: Dictionary, two: Dictionary, colours: bool) -> Array:
+		if colours or int(one["_h"]) != 1 or int(two["_h"]) != 1 \
+				or (one["_studs"] as Array).size() != (one["_cells"] as Array).size() \
+				or (two["_studs"] as Array).size() != (two["_cells"] as Array).size() \
+				or int(one["color"]) != int(two["color"]):
+			return []
+		var colour: int = int(one["color"])
+		if Shapes.is_glass(library, colour) or made_only and not _made(Shapes.CORNER_PLATE, colour):
+			return []
+		var turns: Array = _corner_turns()
+		if turns.is_empty():
+			return []
+		var cells: Dictionary = {}
+		var first: Dictionary = {}
+		var low := Vector2i(1 << 30, 1 << 30)
+		var high := -low
+		for cell: Vector2i in one["_cells"]:
+			cells[cell] = true
+			first[cell] = true
+		for cell: Vector2i in two["_cells"]:
+			cells[cell] = true
+		for key: Variant in cells:
+			var cell: Vector2i = key
+			low = low.min(cell)
+			high = high.max(cell)
+		var y: int = roundi(float(one["y"]))
+		var ways: Array = []
+		for cx: int in range(low.x - 1, high.x + 1):
+			for cz: int in range(low.y - 1, high.y + 1):
+				for rot: int in 4:
+					var studs: Array[Vector2i] = []
+					var mine: int = 0
+					for step: Vector2i in turns[rot]:
+						var at_: Vector2i = Vector2i(cx, cz) + step
+						if not cells.has(at_):
+							studs.clear()
+							break
+						studs.append(at_)
+						mine += 1 if first.has(at_) else 0
+					if studs.is_empty() or mine == 0 or mine == studs.size():
+						continue
+					var rest: Dictionary = cells.duplicate()
+					for at_: Vector2i in studs:
+						rest.erase(at_)
+					var out: Array = [{"part": Shapes.CORNER_PLATE, "color": colour, "x": cx, "y": y, "z": cz,
+						"rot": rot, "_cells": studs, "_h": 1, "_studs": studs, "_base": studs}]
+					for part: Dictionary in _tile(rest, y, colour, Shapes.CORE_PLATES, {}, -1):
+						out.append(_annotated(part, Shapes.CORE_PLATES, 1, true))
+					if rest.is_empty():
+						ways.append(out)
+						if ways.size() >= REACH_WAYS:
+							return ways
+		return ways
+
+	## [constant Shapes.CORNER_PLATE]'s studs at each quarter turn, the cells
+	## from its corner they stand on, read off its mesh as [method
+	## _ledge_turns] reads the ledge's; [] where its mesh is not to hand, as
+	## in a browser before it fetches the part.
+	func _corner_turns() -> Array:
+		if not _corner_studs.is_empty() or library == null:
+			return _corner_studs
+		var mesh: Lbm.PartMesh = library.mesh_for(Shapes.CORNER_PLATE)
+		if mesh == null:
+			return []
+		var cover: AABB = Rounds._cover(library, Shapes.CORNER_PLATE)
+		var out: Array = []
+		for rot: int in 4:
+			var basis: Basis = BrickLattice.basis_for("up", rot)
+			var low: Vector3 = Rounds._low(basis, cover)
+			var cells: Array[Vector2i] = []
+			for connector: Lbm.Connector in mesh.connectors:
+				if connector.kind != "stud" or connector.gender != "male" \
+						or (basis * connector.axis).y < 0.9:
+					continue
+				var p: Vector3 = basis * connector.position - low
+				var cell := Vector2i(floori(p.x / 20.0), floori(p.z / 20.0))
+				if cell.x < 0 or cell.y < 0 or cell.x > 1 or cell.y > 1:
+					return []
+				if not cells.has(cell):
+					cells.append(cell)
+			# Three studs of a 2 x 2, or it is not the part this is for.
+			if cells.size() != 3:
+				return []
+			out.append(cells)
+		_corner_studs = out
+		return out
 
 	func _free(covered: Dictionary, cell: Vector2i, j: int) -> bool:
 		var key := Vector3i(cell.x, j, cell.y)
