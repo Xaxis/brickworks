@@ -5800,6 +5800,70 @@ whose w1 pictures are round 57's bytes; `judge59_g1.txt`, `judge59_g1pb.txt`):
 "blotchy, smeared" shading on its yellow faces, a denoiser's mottle, not dirt. Wood's tell is
 the broad unevenness a photograph's white has (yellowing, smudges), not points.
 
+## 5bi. Spread samples: the sand on a shaded face (photoreal60)
+
+Results, scripts, sheets and pools are in `bench/results/photoreal60-2026-12-03/` (`FINDINGS.txt`
+first).
+
+**The tell.** Over round 59's 672 verdicts a side (51 answered render, 43 of them on leather
+6532), clean plastic decides most (48) but is said of the photographs too (half their verdicts).
+The tracer's own noise is said of no photograph: speckle or grain decides 30, a denoiser's blotch
+28, noise on the yellow faces 22 and on the ground 20 ("The yellow surfaces have a blotchy grain
+that looks like leftover path-tracing noise rather than sensor noise", d43). On leather 6532 a
+verdict naming it answers render 0.68-0.70 of the time, one not naming it 0.27. Drawn again at
+1024 and 4096 samples, the sand and blotches on the dump bed's shaded faces fade: it is sampling
+noise, not a surface.
+
+**More samples is not the lever.** Round 59's own snapshot at 1024 samples (the proxy, 8 draws)
+was judged worse on leather 6532 (−0.278, under round 59 at 7 of 8 draws; a render 87 of 96). The
+clean's tolerance is `denoise / sqrt(samples)`, so four times the samples halves its width: the
+leather and the ground come through crisp, "procedural texture" on the ground is named 66 times
+(9) and the depth of field, which the judge reads as a photograph's, 8 times (51). Round 54 found
+the same from the other side. The lever has to lower the noise at the same count.
+
+**s1: spread samples** (`path_tracer.glsl`, the product look only). Each pixel's samples are an
+Owen-scrambled Sobol (0,2)-sequence (Burley 2020's hash scramble, `spread2()`), every choice of a
+path in a fixed slot of 24 (`spread_skip`), the even and odd samples separate replicates, past 24
+slots the old random stream. Pixel place, lens, the lights' and sky's picks and the bounce's lobe
+and way are spread; a binary choice and its pick share one point, its x spread again over the
+part taken. Roulette and the table's gloss are not spread. The window look draws as before (its
+pictures are round 59's to the byte). At 256 points against random the RMS error falls 25x on a
+smooth light, 5.4x on a step, 2.2x on a small light. The browser's tracer is ported from this
+shader.
+
+The look (`sheets/shade_6532_s1_d43.png`, `shade_6660_s1_d43.png`): the shaded bed and side on
+leather 6532 lose most of their sand, the larger blotches stay, fainter; the 6660 cab's white
+door and glass are smoother. Fine grain on the shaded yellow falls 40% (0.0088 → 0.0053 of its
+level), the blotch band 6%. The judge (seeds 6003/6004): leather 6532 −0.111 (±0.344), paper
++0.129 (every draw 0.85-0.88 where round 59's ran 0.40-0.87), the 6660 tables held, the bench
+**below** (6532 −0.006 against ±0.004, 6660 pool 1 −0.018 against ±0.016). And the judge named
+something new on leather 6532: "isolated, perfectly square black pixels ... like render NaN".
+
+**The squares were s1's bug.** Black 9 x 9 squares, 41 on paper's 8 pictures, 6-10 on each other
+table's, none in round 59's or the proxy's. A bounce that takes the coat spreads its x as
+`(u - diffuse) - base`; for the first `u` at or over `fl(diffuse + base)` that rounds below 0 for a
+quarter of shares, its square root in `ggx_normal` is NaN, and the clean spreads the one pixel
+over its window. s2 (`37c1652ec`) holds the x in [0, 1), as `rand()`'s always was.
+
+**s2: NO-GO.** Squares 0 on every table, the card 1.055x, the browser 0.989x, the window look the
+same to the byte. The judge (seeds 6005/6006): leather 6660 +0.024 and terrazzo +0.038 above
+round 59's split A/A, wood, paper and bench 6660 held, bench 6532 **below** (−0.007 against
+±0.003), leather 6532 −0.213 (inside ±0.332, but under round 59 at 6 of 8 draws). On leather 6532
+it called s2 a render 80 of 96 (round 59 44), naming speckle more (66 to 42), not less: "bright
+white specks on the dark parts that look like path-tracing fireflies". Those specks are not the
+sampler's. They sit at the same pixels in round 59's picture and s2's (27 of 32 within a pixel),
+and at another draw's seed: the shelf dust's pale fluff on black, single sharp points that stand
+alone once the sand round them is gone.
+
+**Next.** Taking noise out, by the sampler or by the count, was judged worse on leather 6532 both
+times: the photograph's lit yellow varies more at the blotch scale (0.0199 of its level) than
+round 59's (0.0060), and what a smoother picture leaves bare reads as a renderer's. Measure the
+photographs' dust on black parts (size, contrast, softness) against the fluff and make it read as
+dust, not a lone bright point (a draw with the dust off first settles whether the specks are all
+the fluff); then try s2 again over it. The clean's tolerance from each pixel's measured noise
+(its even and odd halves, as the browser's `page_denoise` does) is the lever after that.
+s2 stays on this branch, unmerged.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
