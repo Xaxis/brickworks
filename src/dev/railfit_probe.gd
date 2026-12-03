@@ -141,8 +141,11 @@ func _tablets() -> void:
 			"part":
 				_phone.open_context("Brick 2 x 4")
 		await _frames(30)
-		var sheet: Control = _sheet(str(what[1]))
-		var scrolls: Array[Node] = sheet.find_children("*", "ScrollContainer", true, false) if sheet != null else []
+		# A part's sheet is titled with the part's name.
+		var sheet: Control = _sheet("Brick 2 x 4" if what[0] == "part" else str(what[1]))
+		var scrolls: Array[Node] = []
+		if sheet != null:
+			scrolls = sheet.find_children("*", "ScrollContainer", true, false)
 		if scrolls.is_empty():
 			print("  --    %s at 1024 x 768: not open, or no list" % what[1])
 			continue
@@ -205,31 +208,49 @@ func _rail(size: Vector2i, scale: float, lang: String) -> void:
 			bad.append("%s under the header" % what)
 		if at.size.x / k < LEAST or at.size.y / k < LEAST:
 			bad.append("%s %.0f x %.0f points" % [what, at.size.x / k, at.size.y / k])
+		# 24 points as the app draws its pictures in this window, in whole
+		# units (Icons.icon_for): at 932 x 430, 23.3 points. A shrunk
+		# picture is under it; under 23 points fails whatever the rounding.
+		var full: float = float(maxi(1, roundi(float(_phone.call("p", 24.0))))) / k
 		var high: float = float(button.icon.get_height()) / k if button.icon != null else 0.0
-		sizes.append("%.0f" % high)
-		if high < 24.0 - 0.6:
-			bad.append("%s's picture %.1f points (24 at 100%%)" % [what, high])
+		sizes.append("%.1f" % high)
+		if high < maxf(full - 0.05, 23.0):
+			bad.append("%s's picture %.1f points (%.1f at 100%%)" % [what, high, full])
 		var face: StyleBox = button.get_theme_stylebox("normal")
 		var top: float = face.get_margin(SIDE_TOP)
 		var icon_high: float = float(button.icon.get_height()) if button.icon != null else 0.0
+		var icon_wide: float = float(button.icon.get_width()) if button.icon != null else 0.0
+		var gap: float = float(button.get_theme_constant("h_separation"))
+		var beside: bool = button.icon_alignment == HORIZONTAL_ALIGNMENT_LEFT
 		if not button.text.is_empty():
 			words += 1
 			var font: Font = button.get_theme_font("font")
 			var font_size: int = button.get_theme_font_size("font_size")
 			var line: float = font.get_height(font_size)
 			var wide: float = font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-			var room: float = button.size.y - face.get_minimum_size().y - icon_high
-			if room < line - 0.5:
-				bad.append("%s's word has %.1f of the %.1f it needs under its picture" % [what, room, line])
-			if wide > button.size.x - face.get_minimum_size().x + 0.5:
-				bad.append("%s's word \"%s\" wider than its button" % [what, button.text])
+			# Beside its picture the word has the face's height and what
+			# the picture leaves across; over it, what the picture leaves
+			# down and the face's width.
+			var room_down: float = button.size.y - face.get_minimum_size().y - (0.0 if beside else icon_high)
+			var room_across: float = button.size.x - face.get_minimum_size().x - (icon_wide + gap if beside else 0.0)
+			if room_down < line - 0.5:
+				bad.append("%s's word has %.1f of the %.1f it needs down" % [what, room_down, line])
+			if wide > room_across + 0.5:
+				bad.append("%s's word \"%s\" %.0f wide in %.0f" % [what, button.text, wide, room_across])
 			# Colour's swatch, drawn over the button (RowPicture): inside the
-			# picture's place, so clear of the word under it.
+			# picture's place, so clear of the word beside or under it.
 			if what == "colour":
-				var word_top: float = top + icon_high + (room - line) * 0.5
-				var disc_foot: float = top + icon_high * 0.5 + 9.5 * icon_high / 24.0
-				if disc_foot > word_top + 0.5:
-					bad.append("Colour's swatch reaches %.1f, its word starts at %.1f" % [disc_foot, word_top])
+				var swatch: float = 9.5 * icon_high / 24.0
+				if beside:
+					var word_left: float = face.get_margin(SIDE_LEFT) + icon_wide + gap
+					var disc_right: float = face.get_margin(SIDE_LEFT) + icon_wide * 0.5 + swatch
+					if disc_right > word_left + 0.5:
+						bad.append("Colour's swatch reaches %.1f across, its word starts at %.1f" % [disc_right, word_left])
+				else:
+					var word_top: float = top + icon_high + (room_down - line) * 0.5
+					var disc_foot: float = top + icon_high * 0.5 + swatch
+					if disc_foot > word_top + 0.5:
+						bad.append("Colour's swatch reaches %.1f, its word starts at %.1f" % [disc_foot, word_top])
 	for i: int in rects.size():
 		for j: int in range(i + 1, rects.size()):
 			if rects[i].grow(-0.5).intersects(rects[j].grow(-0.5)):
@@ -242,7 +263,7 @@ func _rail(size: Vector2i, scale: float, lang: String) -> void:
 	_ok(bad.is_empty(), "%s: every rail button on the window, whole, a fingertip, its picture full size: "
 		% label + ("yes" if bad.is_empty() else "; ".join(bad.slice(0, 6))))
 	print("  --    %s: %d column%s, %s, pictures %s points, rail %.0f points, model %.0f of %.0f" % [label,
-		columns, "" if columns == 1 else "s", "words" if words > 0 else "pictures alone",
+		columns, "" if columns == 1 else "s", str(_phone.get("_rail_mode")),
 		"/".join(sizes), rail, model, screen.size.x / k])
 	if lang == "en" or scale >= 1.5 or size == Vector2i(667, 375):
 		await _picture("rail_" + label)

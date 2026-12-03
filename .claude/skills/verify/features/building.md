@@ -767,21 +767,25 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   On a phone on its side (wider than tall, not a tablet: `PhoneShell.side`,
   decided again as it turns, phonesizes) the row is a rail down the right
   edge, its seven tools laid out by one rule for every short window
-  (`_lay_rail`, railfit): each keeps its whole picture at 100%'s 24 points
-  over its whole word, and the rail adds columns, up to `RAIL_MOST` (3),
-  each as wide as the longest word in the language shown plus `RAIL_AIR`
-  (at least `RAIL_TOOL`), until the seven fit down the window; only where
-  no count fits, or the rail would leave the model under `MODEL_LEAST`, the
-  words go and the pictures stand alone in fingertip cells (48 x 44 points,
-  up to four columns), each still named for a screen reader. Laid out again
-  whenever the window changes with the points to the unit kept, as Settings,
-  Interface size does, and when the language changes. Colour's swatch and
-  More's dots are drawn at the button's picture, as big (`RowPicture`).
-  livereds373 shrank one column's buttons to fit at 130% and 150%: its
-  pictures were specks and Colour's swatch lay over its word; before it,
-  More lay under the window's foot (app_a11y at 844 x 390). 844 x 390 has
-  2 columns at 100-130% and 3 at 150%; `railfit_probe --phone` reads 844 x
-  390, 667 x 375 and 932 x 430 at 100-150% in en/de/fr/es. And
+  (`_lay_rail`, railfit): every picture whole at 100%'s 24 points and every
+  word whole, each button laid out the first of `RAIL_MODES` that fits down
+  the window: "over" (picture over word, one or two columns, as at 100%),
+  then "beside" (picture beside word, a fingertip tall, up to `RAIL_MOST`
+  columns); only where neither fits, or the rail would leave the model
+  under `MODEL_LEAST`, "alone" (pictures in fingertip cells, 48 x 44
+  points, up to four columns, each still named for a screen reader and by
+  its tooltip). Each column as wide as the longest word in the language
+  shown plus `RAIL_AIR`; each button's height read from the button with its
+  full picture and word (`_rail_cell_for`: an estimate came out 10 points
+  short, and `_share_row` shrank every picture to 21 points at 100%). Laid
+  out again whenever the window changes with the points to the unit kept,
+  as Settings, Interface size does, and when the language changes. Colour's
+  swatch and More's dots are drawn at the button's picture, as big, over or
+  beside its word (`RowPicture`). livereds373 shrank one column's buttons
+  to fit at 130% and 150%: its pictures were specks and Colour's swatch lay
+  over its word; before it, More lay under the window's foot (app_a11y at
+  844 x 390). `railfit_probe --phone` reads 844 x 390, 667 x 375 and
+  932 x 430 at 100-150% in en/de/fr/es and prints each case's mode. And
   the sheets stand beside the model as a tablet's panels do: Parts on the
   left, Colour, More and the rest against the rail, each as wide as
   `SIDE_PHONE` where the model keeps `MODEL_LEAST` (423 points at
