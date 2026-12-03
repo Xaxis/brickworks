@@ -4,7 +4,14 @@
 ##   godot --path . --resolution 844x390 --script src/dev/simpleshort_probe.gd
 ##   tools/probe.sh simpleshort_probe                          a phone on its side, as above
 ##   PROBE_SIZE=667x375 tools/probe.sh simpleshort_probe       a small phone on its side
-##   PROBE_SIZE=390x844 tools/probe.sh simpleshort_probe       held upright: nothing changes
+##   PROBE_SIZE=390x844 tools/probe.sh simpleshort_probe       held upright (uprightfit)
+##   PROBE_SIZE=375x667 tools/probe.sh simpleshort_probe -- --langs=en,de,fr,es
+##
+## Held upright (uprightfit, 2026-12-03) the same bar holds: the model keeps
+## half the height between the header and the tray, the step bar is one line,
+## a notice is a line of its words, Simple's line lies over nothing, and Save,
+## Share and Fit stand under the header, or over the model's top under the
+## bar where their row would leave the model under half.
 ##
 ## On a phone on its side Simple's row of Save, Share and Fit, a set's step
 ## bar of strip, parts, words and five buttons, and the line of what Simple
@@ -46,6 +53,10 @@ var _pictures: String = "res://shots/simpleshort/"
 var _port: int = 13990
 var _server: int = 0
 var _sizes: Array[float] = [1.0, 1.15, 1.3, 1.5]
+## The languages each size is laid out in (--langs=en,de,fr,es), English alone
+## unless named; pictures of another language end _xx.
+var _langs: Array[String] = ["en"]
+var _lang: String = "en"
 var _main: Node
 var _simple: Control
 var _steps: StepsBar
@@ -129,6 +140,10 @@ func _run() -> void:
 			_sizes.clear()
 			for one: String in argument.trim_prefix("--sizes=").split(",", false):
 				_sizes.append(float(one) / 100.0)
+		elif argument.begins_with("--langs="):
+			_langs.clear()
+			for one: String in argument.trim_prefix("--langs=").split(",", false):
+				_langs.append(one)
 	create_timer(WATCHDOG).timeout.connect(func() -> void:
 		print("simpleshort_probe: FAILED, not finished in %d s" % int(WATCHDOG))
 		_stop_server()
@@ -168,8 +183,13 @@ func _run() -> void:
 	_world = _main.get("_world")
 	print("simpleshort_probe: a %s window, laid out for a %s" % [_size, _layout])
 	if await _opened():
-		for size: float in _sizes:
-			await _one(size)
+		for lang: String in _langs:
+			_lang = lang
+			Language.apply(lang)
+			await _frames(30)
+			for size: float in _sizes:
+				await _one(size)
+		Language.apply("en")
 	_stop_server()
 	print("\nsimpleshort_probe: %s" % ("all passed" if _failures == 0 else "%d failed" % _failures))
 	quit(1 if _failures else 0)
@@ -214,39 +234,47 @@ func _opened() -> bool:
 ## One interface size: the line, then the line and a notice.
 func _one(size: float) -> void:
 	await _scaled(size)
-	var tag: String = "%d" % roundi(size * 100.0)
+	var tag: String = "%d" % roundi(size * 100.0) + ("" if _lang == "en" else "_" + _lang)
 	var window: Rect2 = root.get_visible_rect()
 	var pt: float = _pt()
 	var short: bool = window.size.y * pt < SHORT_DOWN
-	print("\n  -- %s at %s%%: %dx%d points, %s" % [_size, tag, roundi(window.size.x * pt),
-		roundi(window.size.y * pt), "short" if short else "not short"])
+	# A phone's either way round: held upright the bar holds too (uprightfit).
+	var phone: bool = _layout == "phone"
+	var upright: bool = phone and window.size.y > window.size.x
+	print("\n  -- %s at %s%%: %dx%d points, %s%s" % [_size, tag, roundi(window.size.x * pt),
+		roundi(window.size.y * pt), "short" if short else "not short", ", upright" if upright else ""])
 	_check("%s%%: the step bar still up" % tag, _steps.is_playing_back() and _steps.is_visible_in_tree())
 	# Simple's line saying what it leaves alone, as it says it on opening a set.
 	_simple.call("_say", _simple.atr("Simple leaves %d parts as they are (in sub-assemblies, locked, tilted or bendy): "
 		+ "Full changes them") % 165, 600000)
 	await _frames(30)
-	_measure("%s%% line" % tag, short)
+	_measure("%s%% line" % tag, phone)
 	await _pic("%s_line" % tag)
-	print("  layout: Save, Share and Fit %s; the step bar %s; the tray %s" % [
-		"in the header" if bool(_simple.get("_in_header")) else "under the header",
+	# Read so that a build from before uprightfit lays out and is measured too.
+	var given: int = int(_simple.get("_colours_given")) if _simple.get("_colours_given") != null else 0
+	print("  layout: Save, Share and Fit %s; the step bar %s; the tray %s%s" % [
+		"in the header" if bool(_simple.get("_in_header")) else ("over the model's top, under the bar"
+			if bool(_simple.get("_row_under")) else "under the header"),
 		"one line" if bool(_steps.bar_state().get("one_line", false)) else "of rows",
-		("down the side" + (", its colours folded" if bool(_simple.get("_colours_folded")) else ""))
-			if bool(_simple.get("_side")) else "along the foot"])
-	if short:
+		"down the side" if bool(_simple.get("_side")) else "along the foot",
+		(", its colours folded" if bool(_simple.get("_colours_folded"))
+			else (", its colours on %d row(s) fewer" % given if given > 0 else ""))])
+	if short and not upright:
 		_check("%s%%: Save, Share and Fit in the header's row" % tag, bool(_simple.get("_in_header")))
-		_check("%s%%: the step bar one line" % tag, bool(_steps.bar_state().get("one_line", false)))
 		_check("%s%%: the tray down the side" % tag, bool(_simple.get("_side")))
+	if phone:
+		_check("%s%%: the step bar one line" % tag, bool(_steps.bar_state().get("one_line", false)))
 	if bool(_steps.bar_state().get("parts_in_more", false)):
 		await _parts_from_more(tag)
 	var notice: Control = _main.get("_restore_notice")
 	notice.call("tell", NOTICE)
 	await _frames(30)
-	_measure("%s%% notice" % tag, short)
+	_measure("%s%% notice" % tag, phone)
 	await _pic("%s_notice" % tag)
 	# Folded to its line, a tap opens the whole notice, its Got it a
 	# fingertip inside the window (no control lost).
 	var line: Button = _simple.get("_notice_line") as Button
-	if short:
+	if phone:
 		_check("%s%%: the notice a line of its words (%s)" % [tag, line.text.left(40) if line != null else "none"],
 			line != null and line.is_visible_in_tree() and line.text.begins_with(NOTICE.left(20)))
 	if line != null and line.is_visible_in_tree():
