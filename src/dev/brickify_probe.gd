@@ -687,13 +687,14 @@ func _corner_tie() -> void:
 
 ## A stack beside a 1 x 2 plate of the rest that is its bridge: a plate
 ## under one end holds it, a plate over the other end stands on it. The
-## straight way lays a 1 x 2 across the stack's foot and the bridge's far
-## end, and the bridge's near end alone: the stack joins the plate over,
-## and the plate under is cut off with the near end, as many pieces as
-## before. Round forty-seven refuses that way where it is, with no count of
-## the whole lay (Plan._splits, "split" in reach_counts), and the corner
-## plate ties all three with the one count left to it. The Objaverse scene
-## at 48 studs spent 32 of its 96 counts on such ways.
+## first way lays a 1 x 2 across the stack's foot and the bridge's far end,
+## and the bridge's near end alone: the stack joins the plate over, and the
+## plate under is cut off with the near end, as many pieces as before.
+## Round forty-seven refuses that way where it is, with no count of the
+## whole lay (Plan._splits, "split" in reach_counts). The next way, a 1 x 2
+## across the stack's top and the plate over, stands on the bridge and ties
+## all four with the one count spent; round forty-six counted both. The
+## Objaverse scene at 48 studs spent 32 of its 96 counts on such ways.
 func _split_refused() -> void:
 	print("")
 	print("  a way that splits the rest is refused before its count")
@@ -719,12 +720,12 @@ func _split_refused() -> void:
 		corner += 1 if str(one["part"]) == Shapes.CORNER_PLATE else 0
 	var model: Assistant.Model = Brickify._model_of(plan.made, "split", _checker)
 	var verdict: Dictionary = _checker._check(model, true)
-	_check("pieces %d, tied %d, then %d; ways laid %d, refused as splits %d, counted %d; corners %d; the check: %s, %d pieces"
+	_check("pieces %d, tied %d, then %d; ways laid %d, refused as splits %d, counted %d; %d parts, corners %d; the check: %s, %d pieces"
 		% [before, tied, plan.pieces().size(), int(counts.get("laid", 0)), int(counts.get("split", 0)),
-		int(counts.get("counted", 0)), corner, verdict["summary"], int(verdict["pieces"])],
-		before == 2 and tied == 1 and plan.pieces().size() == 1 and int(counts.get("split", 0)) == 1
-		and int(counts.get("counted", 0)) == 1 and corner == 1 and bool(verdict["ok"])
-		and int(verdict["pieces"]) == 1)
+		int(counts.get("counted", 0)), plan.made.size(), corner, verdict["summary"], int(verdict["pieces"])],
+		before == 2 and tied == 1 and plan.pieces().size() == 1 and int(counts.get("laid", 0)) == 2
+		and int(counts.get("split", 0)) == 1 and int(counts.get("counted", 0)) == 1 and plan.made.size() == 4
+		and corner == 0 and bool(verdict["ok"]) and int(verdict["pieces"]) == 1)
 
 
 func _brickify(name: String, mesh: MeshFile, options: Brickify.Options,
