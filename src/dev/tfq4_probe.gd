@@ -146,7 +146,9 @@ func _two_with_first(first_parts: int) -> Node:
 	_builder.placed.connect(_heard)
 	var steps: Array = []
 	for n: int in first_parts:
-		var at := Transform3D(Basis.IDENTITY, Vector3(n * 80.0, 0.0, 0.0))
+		# Standing on the ground (a box below it is through the floor, and a
+		# move of it is refused).
+		var at := Transform3D(Basis.IDENTITY, Vector3(n * 80.0, 24.0, 0.0))
 		var id: int = _world.add_brick("3001", 4, at)
 		steps.append({"undo": "remove", "brick": id})
 	_builder.record(steps, "the first design")
@@ -220,7 +222,8 @@ func _two_cases() -> void:
 	_builder.clear_selection()
 	var now: Vector3 = _world.get_brick(one).transform.origin
 	put = bool(two.call("_put_down", SECOND))
-	_seen("B5: moved %s -> %s, put %s, %s" % [was, now, put, _said()])
+	_seen("B5: moved %s -> %s (%s), put %s, %s" % [was, now, _builder.refused_words(), put,
+		_said()])
 	_check("B5: a part of the first the person moved stays where they put it, the second not put"
 		+ " over it", now != was and not put and _world.get_brick(one) != null
 		and _world.get_brick(one).transform.origin == now)
