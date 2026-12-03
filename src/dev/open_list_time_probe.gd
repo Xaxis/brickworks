@@ -8,8 +8,8 @@
 ## Here a model is saved, and File › Open's list and File › Open recent are
 ## read as the menus show them: its row must say "today at HH:MM:SS" by the
 ## local clock, a second either side of the save, and not the time in UTC.
-## And one saved on another day says the day as Versions… does ("11 Oct at
-## 09:30:00").
+## And one saved three days before says the day, the minute and how long ago
+## ("30 Nov at 02:37, 3 days ago").
 extends SceneTree
 
 const NAME := "Open List Time Probe"
@@ -49,16 +49,18 @@ func _run() -> void:
 	shell._fill_recent(recent)
 	_held("File › Open recent", _row(recent), saved_at, bias)
 
-	# Saved on another day (its file's time set back three days): the day,
-	# as Versions… says it.
+	# Saved on another day (its file's time set back three days): the day and
+	# the minute by the local clock, and how many days ago, as a returning
+	# builder reads it (ux13 p14, 5e23934c5: "30 Nov at 02:37, 3 days ago";
+	# the seconds this asked for went with that, so it failed on live too).
 	var then: int = saved_at - 3 * 86400
 	OS.execute("touch", ["-d", "@%d" % then, ProjectSettings.globalize_path(ModelStore.saved_path(NAME))])
 	var day: Dictionary = Time.get_datetime_dict_from_unix_time(then + bias * 60)
 	var months: PackedStringArray = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
 		"Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-	var want: String = "%d %s%s at %02d:%02d:%02d" % [day.day, months[int(day.month) - 1],
+	var want: String = "%d %s%s at %02d:%02d, 3 days ago" % [day.day, months[int(day.month) - 1],
 		"" if day.year == Time.get_datetime_dict_from_system().year else " %d" % day.year,
-		day.hour, day.minute, day.second]
+		day.hour, day.minute]
 	bar._on_open()
 	row = _row(bar.get("_saves"))
 	(bar.get("_saves") as PopupMenu).hide()
