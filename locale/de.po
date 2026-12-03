@@ -10,6 +10,9 @@
 # a line's parts joined by " · ", " — ", ". " or "; ", and "…" at a row's end
 # are matched without entries of their own; so is a row's words with its first
 # letter lowered, as the keys sheet writes them.
+# A pattern's %s takes words with no entry only when none is the interface's
+# own English (a name, a key, a code is not): a line no entry says is drawn
+# whole in English, never in two languages (langpat, src/ui/language.gd).
 #
 # The LEGO® names for parts, as the LEGO Group's own German pages write them:
 # Stein, Platte, Fliese, Dachstein, Noppe, Grundplatte, Minifigur, Bauanleitung, Bauschritt, Baugruppe. LEGO® stays an adjective. Colours keep LDraw's and
@@ -18882,3 +18885,125 @@ msgstr "deins behalten – Speichern ersetzt „%s“, wie es gespeichert ist"
 
 msgid "Show the whole notice"
 msgstr "Den ganzen Hinweis zeigen"
+
+# A model that could not be opened, and why (langpat): the notice over the
+# model when the last one did not come back, and the reasons an open gives.
+msgid "Your last model, “%s”, could not be opened: %s. It is kept as it was, as “%s” in File › Open."
+msgstr "Dein letztes Modell „%1$s“ konnte nicht geöffnet werden: %2$s. Es wird so aufbewahrt, wie es war, als „%3$s“ unter Datei › Öffnen."
+
+msgid "Your last model, “%s”, could not be opened: %s. It could not be copied anywhere, so it is left as it was and this tab keeps nothing until it is reloaded."
+msgstr "Dein letztes Modell „%1$s“ konnte nicht geöffnet werden: %2$s. Es konnte nirgendwohin kopiert werden, also bleibt es, wie es war, und dieser Tab behält nichts, bis er neu geladen wird."
+
+msgid "Your last model, “%s”, could not be opened: %s. It could not be copied anywhere, so it is left as it was and this window keeps nothing until it is reloaded."
+msgstr "Dein letztes Modell „%1$s“ konnte nicht geöffnet werden: %2$s. Es konnte nirgendwohin kopiert werden, also bleibt es, wie es war, und dieses Fenster behält nichts, bis es neu geladen wird."
+
+msgid "none of its %d parts came back"
+msgstr "keines seiner %d Teile kam zurück"
+
+msgid "none of the %d parts in that file are in the library (%s)"
+msgstr "keines der %d Teile in dieser Datei ist in der Bibliothek (%s)"
+
+msgid "none of the %d parts in that file are in the library (%s): %s"
+msgstr "keines der %d Teile in dieser Datei ist in der Bibliothek (%s): %s"
+
+msgid "%s could not be drawn: %s"
+msgstr "%s konnte nicht gezeichnet werden: %s"
+
+msgid "there are no parts in that file"
+msgstr "in dieser Datei sind keine Teile"
+
+msgid "it is empty"
+msgstr "es ist leer"
+
+msgid "it was put away before all of it was down"
+msgstr "es wurde weggelegt, bevor alle Teile lagen"
+
+msgid "there is no such file"
+msgstr "diese Datei gibt es nicht"
+
+msgid "it could not be read"
+msgstr "es konnte nicht gelesen werden"
+
+msgid "its copy could not be read"
+msgstr "seine Kopie konnte nicht gelesen werden"
+
+msgid "It could not be opened here: %s."
+msgstr "Es konnte hier nicht geöffnet werden: %s."
+
+msgid "This model did not open"
+msgstr "Dieses Modell wurde nicht geöffnet"
+
+msgid "could not open it: %s"
+msgstr "es konnte nicht geöffnet werden: %s"
+
+msgid "that file is too large"
+msgstr "diese Datei ist zu groß"
+
+msgid "could not read that file"
+msgstr "diese Datei konnte nicht gelesen werden"
+
+msgid "that is not a Studio .io file"
+msgstr "das ist keine .io-Datei von Studio"
+
+msgid "that .io file is damaged"
+msgstr "diese .io-Datei ist beschädigt"
+
+msgid "there is no model.ldr inside that .io file"
+msgstr "in dieser .io-Datei ist keine model.ldr"
+
+msgid "that .io file is locked with AES-192, which Brickworks cannot open: saving it again in a current Studio writes one it can"
+msgstr "diese .io-Datei ist mit AES-192 verschlüsselt, das Brickworks nicht öffnen kann: in einem aktuellen Studio erneut gespeichert, wird sie eine, die es öffnen kann"
+
+msgid "could not unpack the model from that .io file: it is damaged, or locked with a password that is not Studio's"
+msgstr "das Modell konnte nicht aus dieser .io-Datei entpackt werden: sie ist beschädigt oder mit einem Passwort verschlüsselt, das nicht das von Studio ist"
+
+msgid "that is not an LDD .lxf file"
+msgstr "das ist keine .lxf-Datei von LDD"
+
+msgid "there is no model inside that .lxf file"
+msgstr "in dieser .lxf-Datei ist kein Modell"
+
+msgid "could not unpack the model from that .lxf file"
+msgstr "das Modell konnte nicht aus dieser .lxf-Datei entpackt werden"
+
+msgid "this build has no table of LDD's part numbers"
+msgstr "diese Version hat keine Tabelle der Teilenummern von LDD"
+
+msgid "that LDD file could not be read"
+msgstr "diese LDD-Datei konnte nicht gelesen werden"
+
+msgid "that is not an LDD model"
+msgstr "das ist kein LDD-Modell"
+
+msgid "that LDD file is from before LDD 4 and has no placements this reads — open it in LDD 4 and save it again"
+msgstr "diese LDD-Datei stammt von vor LDD 4 und hat keine Platzierungen, die diese Version liest – öffne sie in LDD 4 und speichere sie erneut"
+
+msgid "there are no parts in that LDD file"
+msgstr "in dieser LDD-Datei sind keine Teile"
+
+msgid "this build cannot open files"
+msgstr "diese Version kann keine Dateien öffnen"
+
+msgid "The library has no model %s."
+msgstr "Die Bibliothek hat kein Modell %s."
+
+msgid "Could not reach the library. Check the connection and try again."
+msgstr "Die Bibliothek ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut."
+
+msgid "The library did not send %s (it answered %d). Try again later."
+msgstr "Die Bibliothek hat %s nicht gesendet (Antwort %d). Versuche es später erneut."
+
+msgid "A library id is a kind and a name, like omr-10179-1."
+msgstr "Eine Kennung der Bibliothek ist eine Art und ein Name, etwa omr-10179-1."
+
+msgid "Could not open the session's model: %s"
+msgstr "Das Modell der Sitzung konnte nicht geöffnet werden: %s"
+
+msgid "“%s” is open, but %d parts did not arrive: save it once they have"
+msgstr "„%1$s“ ist geöffnet, aber %2$d Teile sind nicht angekommen: speichere es, sobald sie da sind"
+
+msgid "opened “%s” in place of “%s”"
+msgstr "„%1$s“ anstelle von „%2$s“ geöffnet"
+
+msgid "opened “%s” again"
+msgstr "„%s“ erneut geöffnet"

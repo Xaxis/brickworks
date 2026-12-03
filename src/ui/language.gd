@@ -17,14 +17,23 @@
 ##
 ## Words made at the moment ("Press Ctrl+S to save “Car”", a tool's tooltip
 ## with its key after it) are matched as patterns: an entry whose English has
-## %s or %d in it takes any words, or a number, in that place, and they go
-## into the translation's own place for them ("%2$s" names which), translated
-## themselves when they are words of the interface. A key after a row's words
+## %s or %d in it takes a number in a %d, and in a %s what a place may hold,
+## and they go into the translation's own place for them ("%2$s" names
+## which). A %s holds words of the interface said whole in the language (an
+## entry, a part's or a colour's name), or what nobody translates, drawn as
+## it is: a name in quotes or one a person gave, a key, a count, a code, a
+## name's words. Never the interface's own English with no entry: "%s as %s"
+## took any sentence with " as " in it, and a model that could not be opened
+## was told "… so it was kept als it was: …", English with one German word
+## (langpat). A line no pattern takes so is drawn whole in English, never
+## mixed: one language a person can read, and a check finds it whole as the
+## line with no entry. A key after a row's words
 ## (three spaces or more, then the key) and a tooltip's lines are found one
 ## by one, and so are a line's parts where " · ", " — ", ". " or "; " joins
 ## them (the status bar's), or " › " a menu's path (View › Show everything,
 ## where the status bar names a command with no key), when the whole is in
-## no entry. A part's and a colour's name are said through a glossary of
+## no entry: each part said, or a name, else the line is not said. A part's
+## and a colour's name are said through a glossary of
 ## LDraw's words (PartWords: "Plaque lisse 1×4 avec rainure", "Gris bleuté
 ## clair"), whole or not at all; a model's name is in no file, and is
 ## drawn as it is, as is what an entry's English puts in quotes (“%s”),
@@ -49,6 +58,15 @@ const CAPITALISED: Array[String] = ["de"]
 ## from, draws it half a space wide, 1.4 px in the parts bin's 11 px type,
 ## so "10 850" read "10850" there (languages2, 2026-10-31).
 const THOUSANDS: Dictionary = {"de": ".", "fr": "\u00a0", "es": "."}
+## The small words a name is joined with, which say nothing of whether words
+## are the interface's or a name: LDraw writes only these in lower case in a
+## part's name (of 29,740 names: with, x, and, on, to, without, in, for,
+## over, of, at; "Hat with Hair in Braid", "Brick 1 x 2 without Bottom
+## Tube"), and the units a measure is written in ("12 mm", "3 s").
+const NAME_JOINS: Dictionary = {"with": true, "without": true, "and": true, "or": true, "x": true,
+	"on": true, "to": true, "in": true, "for": true, "over": true, "of": true, "at": true, "by": true,
+	"from": true, "w/": true, "w/o": true, "mm": true, "cm": true, "ms": true, "px": true, "kg": true,
+	"min": true}
 
 ## The one in use: "en" until another is applied.
 static var _code: String = "en"
@@ -224,10 +242,19 @@ class Words extends Translation:
 	## solid", "Trans Red (36), transparent".
 	var _finished: RegEx = RegEx.create_from_string("^(.+?)( \\(\\d+\\))?, (%s)$"
 		% "|".join(PartLibrary.FINISH_NAMES + ["transparent"]))
+	## The interface's own English: every word its entries write in lower
+	## case ("kept", "was", "could"), but the small words a name is joined
+	## with. A place's words found nowhere with one of these in them are the
+	## interface's, with no entry, not a name (_holds).
+	var _interface: Dictionary = {}
+	## A word that is a code, not a word: a digit, or ".", "/", "@", "_", "+",
+	## "\\" or "#" inside it ("3023b", "car.ldr", "brickworks.diy/m/x").
+	var _code: RegEx = RegEx.create_from_string(r"\d|\S[./@_+\\#]\S")
 
 	func _init(source: Translation) -> void:
 		_source = source
 		for english: String in source.get_message_list():
+			_learn_words(english)
 			if _places.search(english) == null:
 				continue
 			var translated: String = String(source.get_message(english))
@@ -261,6 +288,39 @@ class Words extends Translation:
 		for first: String in _patterns:
 			(_patterns[first] as Array).sort_custom(func(a: Array, b: Array) -> bool:
 				return int(a[2]) > int(b[2]))
+
+	## [param english]'s words in lower case kept as the interface's own
+	## ([member _interface]).
+	func _learn_words(english: String) -> void:
+		for word: String in english.replace("\n", " ").split(" ", false):
+			word = _bare(word)
+			var first: int = word.unicode_at(0) if word.length() > 1 else 0
+			if first >= 97 and first <= 122 and not Language.NAME_JOINS.has(word) \
+					and _code.search(word) == null:
+				_interface[word] = true
+
+	## [param word] without the stops, quotes and brackets around it.
+	static func _bare(word: String) -> String:
+		return word.lstrip("(“\"'‘[«¿¡").rstrip(".,:;!?…)”\"'’]»")
+
+	## Whether [param value], a place's words or a line's part found nowhere,
+	## may stand as it is in a line said in the language: what nobody
+	## translates. A name a person gave (Language.keep_name), or words that
+	## are a name's, a key's, a count's or a code's: each word capitalised
+	## ("Hat with Hair in Braid", "Ctrl+S", "House"), a code ("3023b",
+	## "car.ldr"), with no letters, a small word a name is joined with
+	## (NAME_JOINS), or a word the interface never writes (a handle,
+	## "brickmanbill"). Not when one word is the interface's own English in
+	## lower case: "it was: it is in Files, Recovered" has no entry, and is
+	## no name, so a pattern that takes it as one would draw the line half
+	## in each language.
+	func _holds(value: String) -> bool:
+		if Language._is_kept_name(value):
+			return true
+		for word: String in value.replace("\n", " ").split(" ", false):
+			if _interface.has(_bare(word)):
+				return false
+		return true
 
 	func _get_message(src_message: StringName, context: StringName) -> StringName:
 		# A word with two senses has an entry of its own for the second:
@@ -397,8 +457,10 @@ class Words extends Translation:
 
 	## [param text]'s parts, where " · ", " — ", ". ", "; " or " › " joins
 	## them, each found, or "" when none is. A part found nowhere is kept as
-	## it is, as a name is ("House — 71 bricks", an example's name and its
-	## count), and said in [param kept].
+	## it is where it is a name ("House — 71 bricks", an example's name and
+	## its count), and said in [param kept]; where it is the interface's own
+	## English, the line is not said (_holds): "Gespeichert. The file could
+	## not be written" is neither language.
 	func _joined(text: String, depth: int, kept: Array) -> String:
 		var joins: Array[RegExMatch] = _joins.search_all(text)
 		if joins.is_empty():
@@ -412,6 +474,8 @@ class Words extends Translation:
 			var part: String = text.substr(at, end - at)
 			var said: String = _find(part, depth + 1, left)
 			if said.is_empty() and _letter.search(part) != null:
+				if not _holds(part):
+					return ""
 				left.append(part)
 			any = any or not said.is_empty()
 			out += said if not said.is_empty() else part
@@ -450,8 +514,11 @@ class Words extends Translation:
 					tried += 1
 					# One with no words of its own only where it has words of the
 					# interface in it: "Brick 1448", but not a part's name,
-					# "Technic Beam 15". A place never takes a line's parts.
-					if bool(placed[3]) or (not worded and not bool(placed[2])):
+					# "Technic Beam 15". A place never takes a line's parts, nor
+					# the interface's English found nowhere: "%s as %s" took
+					# "kept as it was: it is in Files", and drew "kept als it
+					# was: …" (langpat).
+					if bool(placed[3]) or bool(placed[4]) or (not worded and not bool(placed[2])):
 						continue
 					# The first that leaves nothing in English, else the first.
 					if left.is_empty():
@@ -473,7 +540,8 @@ class Words extends Translation:
 
 	## [param values] in [param pattern]'s places, each found: [taken,
 	## what it left in English, whether any was found, whether one took a
-	## line's parts].
+	## line's parts, whether one is the interface's English found nowhere,
+	## which no place holds (_holds)].
 	func _placed(pattern: Array, values: Array[String], depth: int, worded: bool) -> Array:
 		var taken: Array[String] = []
 		var left: Array = []
@@ -497,8 +565,10 @@ class Words extends Translation:
 			any = any or not own.is_empty()
 			if own.is_empty() and _letter.search(said) != null:
 				left.append(said)
+				if not _holds(said):
+					return [taken, left, any, across, true]
 			taken.append(own if not own.is_empty() else said)
-		return [taken, left, any, across]
+		return [taken, left, any, across, false]
 
 	## Every way [param text] splits into the places between [param pieces]
 	## (a pattern's own words, one more than its places; a count's place,

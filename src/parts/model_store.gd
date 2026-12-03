@@ -1237,9 +1237,13 @@ func _keep_unopened(text: String, why: String) -> void:
 		kept = unused_name("%s - could not open" % name)
 		if not NewerBuild.may_write(saved_path(kept)) or not _store(saved_path(kept), text):
 			keeps = false
+			# Whole sentences, so each language words its own tab and window
+			# (a German "dieser Tab", "dieses Fenster"), not a word put in.
 			unrestored = ("Your last model, “%s”, could not be opened: %s. It could not be "
-				+ "copied anywhere, so it is left as it was and this %s keeps nothing "
-				+ "until it is reloaded.") % [name, why, "tab" if OS.has_feature("web") else "window"]
+				+ "copied anywhere, so it is left as it was and this tab keeps nothing "
+				+ "until it is reloaded." if OS.has_feature("web") else "Your last model, “%s”, "
+				+ "could not be opened: %s. It could not be copied anywhere, so it is left as it "
+				+ "was and this window keeps nothing until it is reloaded.") % [name, why]
 			push_warning("could not keep the working model that did not open: " + why)
 			not_restored.emit(unrestored)
 			return

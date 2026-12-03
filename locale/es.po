@@ -10,6 +10,9 @@
 # a line's parts joined by " · ", " — ", ". " or "; ", and "…" at a row's end
 # are matched without entries of their own; so is a row's words with its first
 # letter lowered, as the keys sheet writes them.
+# A pattern's %s takes words with no entry only when none is the interface's
+# own English (a name, a key, a code is not): a line no entry says is drawn
+# whole in English, never in two languages (langpat, src/ui/language.gd).
 #
 # The LEGO® names for parts, as the LEGO Group's own Spanish pages write them:
 # ladrillo, placa, baldosa, teja, espiga, placa base, minifigura, instrucciones de montaje, paso, subconjunto. LEGO® stays an adjective. Colours keep LDraw's and
@@ -18882,3 +18885,125 @@ msgstr "te quedas con el tuyo: Guardar sustituye «%s» tal como está guardado"
 
 msgid "Show the whole notice"
 msgstr "Mostrar todo el aviso"
+
+# A model that could not be opened, and why (langpat): the notice over the
+# model when the last one did not come back, and the reasons an open gives.
+msgid "Your last model, “%s”, could not be opened: %s. It is kept as it was, as “%s” in File › Open."
+msgstr "No se ha podido abrir tu último modelo, «%1$s»: %2$s. Se guarda tal como estaba, como «%3$s» en Archivo › Abrir."
+
+msgid "Your last model, “%s”, could not be opened: %s. It could not be copied anywhere, so it is left as it was and this tab keeps nothing until it is reloaded."
+msgstr "No se ha podido abrir tu último modelo, «%1$s»: %2$s. No se ha podido copiar en ningún sitio, así que se deja tal como estaba y esta pestaña no guarda nada hasta que se recargue."
+
+msgid "Your last model, “%s”, could not be opened: %s. It could not be copied anywhere, so it is left as it was and this window keeps nothing until it is reloaded."
+msgstr "No se ha podido abrir tu último modelo, «%1$s»: %2$s. No se ha podido copiar en ningún sitio, así que se deja tal como estaba y esta ventana no guarda nada hasta que se recargue."
+
+msgid "none of its %d parts came back"
+msgstr "no ha vuelto ninguna de sus %d piezas"
+
+msgid "none of the %d parts in that file are in the library (%s)"
+msgstr "ninguna de las %d piezas de ese archivo está en la biblioteca (%s)"
+
+msgid "none of the %d parts in that file are in the library (%s): %s"
+msgstr "ninguna de las %d piezas de ese archivo está en la biblioteca (%s): %s"
+
+msgid "%s could not be drawn: %s"
+msgstr "no se ha podido dibujar %s: %s"
+
+msgid "there are no parts in that file"
+msgstr "ese archivo no tiene piezas"
+
+msgid "it is empty"
+msgstr "está vacío"
+
+msgid "it was put away before all of it was down"
+msgstr "se guardó antes de que todas sus piezas estuvieran colocadas"
+
+msgid "there is no such file"
+msgstr "ese archivo no existe"
+
+msgid "it could not be read"
+msgstr "no se ha podido leer"
+
+msgid "its copy could not be read"
+msgstr "no se ha podido leer su copia"
+
+msgid "It could not be opened here: %s."
+msgstr "No se ha podido abrir aquí: %s."
+
+msgid "This model did not open"
+msgstr "Este modelo no se ha abierto"
+
+msgid "could not open it: %s"
+msgstr "no se ha podido abrir: %s"
+
+msgid "that file is too large"
+msgstr "ese archivo es demasiado grande"
+
+msgid "could not read that file"
+msgstr "no se ha podido leer ese archivo"
+
+msgid "that is not a Studio .io file"
+msgstr "no es un archivo .io de Studio"
+
+msgid "that .io file is damaged"
+msgstr "ese archivo .io está dañado"
+
+msgid "there is no model.ldr inside that .io file"
+msgstr "ese archivo .io no contiene ningún model.ldr"
+
+msgid "that .io file is locked with AES-192, which Brickworks cannot open: saving it again in a current Studio writes one it can"
+msgstr "ese archivo .io está cifrado con AES-192, que Brickworks no puede abrir: al guardarlo de nuevo en un Studio actual se escribe uno que sí puede"
+
+msgid "could not unpack the model from that .io file: it is damaged, or locked with a password that is not Studio's"
+msgstr "no se ha podido extraer el modelo de ese archivo .io: está dañado o cifrado con una contraseña que no es la de Studio"
+
+msgid "that is not an LDD .lxf file"
+msgstr "no es un archivo .lxf de LDD"
+
+msgid "there is no model inside that .lxf file"
+msgstr "ese archivo .lxf no contiene ningún modelo"
+
+msgid "could not unpack the model from that .lxf file"
+msgstr "no se ha podido extraer el modelo de ese archivo .lxf"
+
+msgid "this build has no table of LDD's part numbers"
+msgstr "esta versión no tiene la tabla de números de pieza de LDD"
+
+msgid "that LDD file could not be read"
+msgstr "no se ha podido leer ese archivo LDD"
+
+msgid "that is not an LDD model"
+msgstr "no es un modelo de LDD"
+
+msgid "that LDD file is from before LDD 4 and has no placements this reads — open it in LDD 4 and save it again"
+msgstr "ese archivo LDD es anterior a LDD 4 y no tiene colocaciones que esta versión sepa leer — ábrelo en LDD 4 y vuelve a guardarlo"
+
+msgid "there are no parts in that LDD file"
+msgstr "ese archivo LDD no tiene piezas"
+
+msgid "this build cannot open files"
+msgstr "esta versión no puede abrir archivos"
+
+msgid "The library has no model %s."
+msgstr "La biblioteca no tiene ningún modelo %s."
+
+msgid "Could not reach the library. Check the connection and try again."
+msgstr "No se ha podido conectar con la biblioteca. Comprueba la conexión y vuelve a intentarlo."
+
+msgid "The library did not send %s (it answered %d). Try again later."
+msgstr "La biblioteca no ha enviado %s (respondió %d). Vuelve a intentarlo más tarde."
+
+msgid "A library id is a kind and a name, like omr-10179-1."
+msgstr "Un identificador de la biblioteca es un tipo y un nombre, como omr-10179-1."
+
+msgid "Could not open the session's model: %s"
+msgstr "No se ha podido abrir el modelo de la sesión: %s"
+
+msgid "“%s” is open, but %d parts did not arrive: save it once they have"
+msgstr "«%1$s» está abierto, pero no han llegado %2$d piezas: guárdalo cuando lleguen"
+
+msgid "opened “%s” in place of “%s”"
+msgstr "se abrió «%1$s» en lugar de «%2$s»"
+
+msgid "opened “%s” again"
+msgstr "se volvió a abrir «%s»"

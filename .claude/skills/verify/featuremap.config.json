@@ -7453,6 +7453,13 @@
       "area": "building"
     },
     {
+      "kind": "cli",
+      "label": "langpat probe",
+      "entry": "src/dev/langpat_probe.gd",
+      "reach": "tools/probe.sh langpat_probe --words   (headless; in de, fr and es: sentences with no entry and \" as \", \" in \", \" of \" in them drawn whole in English, never mixed; the patterns the app uses (a kept name, a key and a quoted name, a menu's path, a row's key, the status bar's joined parts, a count, a handle, a file) still said, keeping only their names in English; the notices of a last model that did not open said whole)   PROBE_SIZE=390x844 tools/probe.sh langpat_probe --pictures=DIR   (the same, then start-up kept a model none of whose parts this build has: its notice pictured in en/de/fr/es, DIR/390x844_<code>_notice.png, drawn whole in each)",
+      "area": "building"
+    },
+    {
       "kind": "lib",
       "label": "your own moulds on your account",
       "entry": "api/_moulds.js",
