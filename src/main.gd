@@ -3620,6 +3620,71 @@ func _make_room(name: String) -> void:
 	_name_for_work(name)
 
 
+## Room for a design called [param name] (Assistant.room_maker), made as
+## [method _make_room] makes it. Returns what it did, {} when it did nothing:
+## {car: the untouched example car came off, identity: the model's (as
+## [method _put_identity] takes it) before, named: [member _named_for_work]
+## before, title: what it was named, moment: [method _room_moment] once made}.
+##
+## The one rule for a room: it belongs to the submit_design call that made
+## it, and to the model it was made on at the moment it was made. Nobody
+## keeps it here. The call holds it (CommandSocket._run) and lets it go as it
+## ends: a design that stands, or is held as sketches, keeps the room; one
+## refused gives it back ([method _give_room_back]), only while the model is
+## the one it was made on (an Open, New or Clear makes another), at that
+## moment (an Undo, a Redo, or anybody's edit moves it), with nothing on the
+## baseplate. Kept here for the next refusal, a design that stood and was
+## undone had its room given back by a later refused call: the example car
+## reopened over the person's model and its Redo, or an untitled start's
+## saved name and file were dropped (tfrev F1).
+func _room_for(name: String) -> Dictionary:
+	var kept: Dictionary = _store.identity()
+	kept["on_disk"] = _bar.on_disk if _bar != null else ""
+	var car: bool = car_untouched()
+	var named: String = _named_for_work
+	_make_room(ModelStore.name_for(name) if not name.strip_edges().is_empty() \
+		else ModelStore.UNTITLED)
+	if not car and _store.title == str(kept["title"]):
+		return {}
+	return {"car": car, "identity": kept, "named": named, "title": _store.title,
+		"moment": _room_moment()}
+
+
+## Which model is on the baseplate and where its history stands: the world's
+## generation (an Open, New or Clear moves it), and the history's depth, its
+## newest step by identity and the redo's depth (any step, Undo or Redo
+## moves one of them).
+func _room_moment() -> Array:
+	var steps: Array = _builder.steps_now()
+	var done: Array = steps[0]
+	return [_world.generation(), done.size(), done.back() if not done.is_empty() else null,
+		(steps[1] as Array).size()]
+
+
+## A refused design's room ([method _room_for]) given back
+## (Assistant.room_giver): the example car back untouched, or the bare model
+## under its name and file before, so the refusal changes nothing. Only on
+## the model the room was made on, at the moment it was made, and with
+## nothing but the scenery on the baseplate; otherwise the room stays as the
+## person or the session left it. Returns whether it was given back.
+func _give_room_back(made: Dictionary) -> bool:
+	var moment: Array = _room_moment()
+	var then: Array = made["moment"]
+	if _store.title != str(made["title"]) or _world.brick_count() > _store.scenery.size() \
+			or moment[0] != then[0] or moment[1] != then[1] or not is_same(moment[2], then[2]) \
+			or moment[3] != then[3]:
+		return false
+	if bool(made["car"]):
+		_sample_untouched = _open(SAMPLE_MODEL) > 0
+		_lay_baseplate()
+		if _chat_made != null:
+			_chat_made.note("The design did not stand: the example car is back.")
+	else:
+		_put_identity(made["identity"])
+	_named_for_work = str(made["named"])
+	return true
+
+
 ## Write what is on the baseplate to a file. Returns false if it could not.
 ##
 ## Into the person's models (save_model over MCP) as Save writes them, so it
@@ -8608,10 +8673,10 @@ func _make_assistant() -> void:
 			_chat_dock.set_open(true))
 	_assistant_made.titled.connect(_on_titled)
 	# A design over MCP, or the assistant's, going down on the example a
-	# first visit opens on: a model of its own (walk256's M15).
-	_assistant_made.designing.connect(func(name: String) -> void:
-		_make_room(ModelStore.name_for(name) if not name.strip_edges().is_empty() \
-			else ModelStore.UNTITLED))
+	# first visit opens on: a model of its own (walk256's M15). What that
+	# did goes back to the call that asked, for it alone to give back.
+	_assistant_made.room_maker = _room_for
+	_assistant_made.room_giver = _give_room_back
 	# What the design said it stands on, laid when it stands.
 	_assistant_made.floor_chosen.connect(_on_floor_chosen)
 	_assistant_made.finished.connect(func(ok: bool, _summary: String) -> void:
@@ -11515,7 +11580,8 @@ func _make_together() -> void:
 	made.run_tool = func(name: String, arguments: Dictionary) -> String:
 		var answering: Node = _connector.get("rpc")
 		var got: Variant = await answering.answer_rpc({"jsonrpc": "2.0", "id": 1,
-			"method": "tools/call", "params": {"name": name, "arguments": arguments}})
+			"method": "tools/call", "params": {"name": name, "arguments": arguments}}, "",
+			Later.script(&"CommandSocket").TOGETHER)
 		var said := PackedStringArray()
 		for block: Variant in ((got as Dictionary).get("result", {}) as Dictionary).get("content", []):
 			if (block as Dictionary).get("type", "") == "text":

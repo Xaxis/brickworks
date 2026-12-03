@@ -1275,7 +1275,7 @@ All of these are in `tools/check.sh`.
   on, Claude called the car's parts "placed by hand", and saved them with the
   lighthouse; the panel took the car off only for a brief that began a
   conversation. Now every submit_design says it is going down
-  (`Assistant.designing`) and `Main._make_room` takes the untouched example
+  (`Assistant.make_room`) and `Main._make_room` takes the untouched example
   off first, the design named for itself; `look_at_model` calls a baseplate
   part of the model "(the baseplate, part of the model)", never placed by
   hand (`Assistant._floor_plate`). Untouched means no step in the history
@@ -1293,6 +1293,31 @@ All of these are in `tools/check.sh`.
   a person's own part stays, placed by hand. A tile laid on the floor beside
   the car is refused as a piece apart from the model with no name
   (`Assistant._standing_apart`), and the world's y is up.
+  The room a design makes belongs to its own call (`Main._room_for`, held
+  by `CommandSocket._run`): a refused design gives it back
+  (`Main._give_room_back`) only on the model it was made on, at the moment
+  it was made (world generation, history depth, newest step and redo), with
+  an empty baseplate; a design that stands keeps it and nothing is left for
+  a later refusal. `tfrev_probe --case=room` (tfrev F1, fixed by
+  toolfric2): a design stood and undone, from the car and from a saved
+  untitled start, then a refused submit leaves the model, its name, its
+  file and its Redo; so does one after an edit undone or kept and saved on
+  the person's file, over an untitled model with parts, and in a sub-model
+  (Save writes the same bytes). `--case=joint`: a hinge base on a smooth
+  6 x 6 tile is said loose, a banana in its tile's clip is not. `--case=hinge`:
+  a nested hinge's studs are said in its section's frame. A joint holds a
+  part only through what grips (`Assistant._joint_holds` over clutch and
+  joints, never resting), so a click or clip-and-bar hinge lying flat on
+  smooth tiles is said loose (tfrev2 J1, fixed by toolfric3):
+  `tfrev2_probe --case=joints`, with hinges on studs, nested and clips.
+  "Said loose" is a part named first in an item under a loose heading
+  ("not held", "floating", "loose", "Resting on a smooth face"): the check
+  says each heading on its own line, so a probe that reads one line at a
+  time never sees one (toolfric4). A part that takes studs put on a 2 x 2
+  tile in a design stands on the plate of its size, which the check lays
+  in the tile's place (`Assistant._studs_where_stood_on`, "laid 1 tile again
+  as plates"): held, and the joints case says so; a smooth face the check
+  keeps is a 6 x 6 tile (10202) or a tile in a section.
   `first_design_undo_probe`: a call that keeps steps of its own and changes
   the model past them too is both, one step. A session's first submit_design
   lays its parts with no step, then the floor it chose is kept
