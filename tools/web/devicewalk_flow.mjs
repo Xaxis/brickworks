@@ -541,13 +541,17 @@ async function walkDevice(browser, key) {
       await tap(D, page, named);
       await page.waitForTimeout(600);
       await keyboardOver(D, page, "save_name", "save_name");
-      await page.keyboard.press("Control+A");
+      // A phone's keyboard has no Control: Control+A typed an "A" before the name ("AWalk se").
+      // A person clears the field with its delete key.
+      for (let n = 0; n < 40; n++) await page.keyboard.press("Backspace");
       await page.keyboard.type(`Walk ${key}`, { delay: 40 });
       await page.keyboard.press("Enter");
-      s = await until(page, (now) => String(now.title || "").includes(`Walk ${key}`), 20);
+      // The model's name is the state's storage.title (there is no top-level title).
+      const titled = (now) => String(now.storage?.title ?? now.title ?? "");
+      s = await until(page, (now) => titled(now).includes(`Walk ${key}`), 20);
       await settle(page, 1200);
       await shot(D, page, "saved");
-      if (!String(s.title || "").includes(`Walk ${key}`)) await dead(D, page, "saved", `Save did not take the name (title "${s.title}")`);
+      if (!titled(s).includes(`Walk ${key}`)) await dead(D, page, "saved", `Save did not take the name (title "${titled(s)}")`);
     }
 
     // Share: not listed, Publish, the link.
