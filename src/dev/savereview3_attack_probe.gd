@@ -3,6 +3,10 @@
 ## chat of the call at work). Run the same on pre261 to compare.
 ##
 ##   godot --headless --path . --script src/dev/savereview3_attack_probe.gd
+##   godot --headless --path . --script src/dev/savereview3_attack_probe.gd -- --hold-first=200
+##
+## --hold-first=MS holds the main thread MS after each D arm's first key, as a
+## loaded box does: the arm loses its race and must win it on a try after.
 ##
 ## Every act of the person's here is a real key, through Input, heard by the
 ## app's own handlers (Main._unhandled_key_input, Shell.attend, Working): a
@@ -31,6 +35,8 @@ var _builder: Builder
 var _store: ModelStore
 var _bg_said: String = ""
 var _bg_done: bool = false
+## Whether [method _act_during] pressed the person's key (the call was still at work).
+var _pressed: bool = false
 var _pid: int = 0
 
 
@@ -78,6 +84,12 @@ func _run() -> void:
 
 
 func _while_a_call_works() -> void:
+	# --hold-first=MS: the main thread held MS after the first try's key, as
+	# a loaded box holds it while the call's worker runs on (reds374).
+	var hold: int = 0
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--hold-first="):
+			hold = int(argument.get_slice("=", 1))
 	for arm: Array in [
 			["D1 Delete, 5 selected, while the chat's view_model looks", 5, "delete", "view_model"],
 			["D2 Delete, 320 selected, while the chat's view_model looks", 320, "delete", "view_model"],
@@ -85,13 +97,32 @@ func _while_a_call_works() -> void:
 			["D4 Delete, 320 selected, while the chat's check_design checks", 320, "delete", "check_design"]]:
 		var tag: String = str(arm[0]).left(2)
 		print("\n%s; then the chat asks undo" % arm[0])
-		await _person_grid()
-		var ids: Array = _select(int(arm[1]))
-		var before: int = _world.brick_count()
-		var colours_before: int = _count_colour(ids, 4)
+		var ids: Array = []
+		var before: int = 0
+		var colours_before: int = 0
+		var mid: bool = false
 		var input: Dictionary = {} if arm[3] == "view_model" else {"name": "grid", "bricks": [
 			{"part": "3005", "color": 1, "x": 0, "y": 0, "z": 0}]}
-		var mid: bool = await _act_during(str(arm[3]), input, str(arm[2]), ids)
+		# The act pressed while the call was at work but landing after it
+		# ended is a race the probe lost, not a step the app gave away: the
+		# check's worker (~110 ms) against a Delete of 320 said first (four
+		# frames, ~35 ms). A main thread held 80 ms or more by a loaded box
+		# loses it on any tree (rel-m374's train, at load 27 and 73; reds374's
+		# stall series on rel-m373 and rel-m374 alike). Tried again on a fresh
+		# grid, three tries in all; a call that ends before the act is even
+		# pressed (view_model) is never retried, as no try can win it.
+		for attempt: int in 3:
+			await _person_grid()
+			ids = _select(int(arm[1]))
+			before = _world.brick_count()
+			colours_before = _count_colour(ids, 4)
+			mid = await _act_during(str(arm[3]), input, str(arm[2]), ids, hold if attempt == 0 else 0)
+			if mid or not _pressed or attempt == 2:
+				break
+			print("    try %d: the person's %s landed only after the call ended (lost the race): again" % [
+				attempt + 1, arm[2]])
+			# The lost act said first lands frames on: landed before the grid goes.
+			await _frames(8)
 		var after: int = _world.brick_count()
 		var painted: int = _count_colour(ids, 4)
 		print("    the person's %s landed while the call was at work: %s; parts %d -> %d; painted red %d -> %d; top %s" % [
@@ -113,8 +144,11 @@ func _while_a_call_works() -> void:
 
 ## The person's [param verb] by its key while the chat's [param tool] is at
 ## work; whether the act's step was kept while the call was still at work.
-func _act_during(tool: String, input: Dictionary, verb: String, ids: Array) -> bool:
+## [member _pressed] says whether the key was pressed at all; [param hold]
+## ms the main thread is held right after it (--hold-first).
+func _act_during(tool: String, input: Dictionary, verb: String, ids: Array, hold: int = 0) -> bool:
 	_bg_done = false
+	_pressed = false
 	_spawned(tool, input, CHAT)
 	for _n: int in 600:
 		if _bg_done or CommandSocket.at_work():
@@ -125,6 +159,9 @@ func _act_during(tool: String, input: Dictionary, verb: String, ids: Array) -> b
 		return false
 	var depth: int = _builder.history_depth()
 	_key(KEY_DELETE if verb == "delete" else KEY_C)
+	_pressed = true
+	if hold > 0:
+		OS.delay_msec(hold)
 	var mid: bool = false
 	for _n: int in 600:
 		await process_frame
