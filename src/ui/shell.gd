@@ -1870,6 +1870,25 @@ const ON_A_PART: Array = ["ask_claude", "brace", "comments", "together_point", "
 	"replace", "printed_versions", "swing", "-", "step_prev", "step_next", "step_to", "make_submodel", "-",
 	"show_properties"]
 
+## The same rows for a finger, the most used first (uprightfit): a finger
+## held on a part on a phone or a tablet opens them as a sheet (This part),
+## where at 1024 x 768 the list was 1006 points tall in a room of 538, and
+## Delete and Paint stood at its foot behind Comment, Point and the three
+## Selects (railfit's measure). Nothing in the app counts which row is chosen
+## (docs/ANALYTICS.md: a menu's items are not counted yet), so the order is
+## reasoned from what a part under a finger is held for: first the four
+## edits of the part itself (Delete, Paint, Duplicate, Copy); then what
+## changes it in place (Replace, Swing, its printed versions, split and
+## merge); then what is seen (Hide, Isolate); then what is selected by it;
+## then where it is built (the steps, a sub-assembly); then talk about it
+## (Comment, Point, Ask Claude, Brace); its properties last. The desktop's
+## right-click menu keeps ON_A_PART's order. Holds exactly ON_A_PART's
+## commands (tests/test_part_sheet_order.py).
+const ON_A_PART_BY_USE: Array = ["delete", "paint", "duplicate", "copy", "replace", "swing", "printed_versions",
+	"split_parts", "merge_parts", "hide", "isolate", "select_connected", "select_part", "select_colour",
+	"step_prev", "step_next", "step_to", "make_submodel", "comments", "together_point", "ask_claude", "brace",
+	"show_properties"]
+
 ## A row's words on a part where the menus' would not say it: Select by's
 ## "Same part" there is the same as the part clicked.
 const ON_A_PART_WORDS: Dictionary = {"comments": "Comment on it…",
