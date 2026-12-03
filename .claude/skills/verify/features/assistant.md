@@ -102,8 +102,13 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   the app ends the session named in `DIR/session.pid`, then the second. When both have ended
   DesignPick is asked once (the first as A) on the corner, front and close
   pictures, kept in DIR beside `record.json`, and the second, when kept, is
-  swapped in as one undo step (`Builder.swap_bricks`), the person's own parts
-  put down meanwhile left standing. The second gets 30% of the first's time
+  swapped in as one undo step (`Builder.swap_bricks`) for the first's own
+  parts as it ended and the floor taken into the model since, the person's
+  own parts put down meanwhile left standing (every part of a paste, a carry
+  or a figure). It goes down only while the model is the one the first ended
+  on and each of the first's parts looks as it did then (part, colour,
+  place, step, sub-assembly, lock, floor, not in hand); otherwise the first
+  stays as the person left it (`tfqrev_probe`). The second gets 30% of the first's time
   more, at least 90 s. Either failing, the other is kept with no pick; the
   pick failing, the first. `Assistant.BEST_OF` = 1 turns it off. The panel's
   card ends on the pair's end (`ChatPanel.follow(session, ends)`), with the
