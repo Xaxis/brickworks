@@ -38,6 +38,9 @@ const COLOUR_SHEET := 5
 ## Tiles made at a time: a screenful and a little.
 const PAGE := 28
 const SEARCH_DEBOUNCE := 0.16
+## A list shown this long may have a finger on its way to one of its tiles,
+## ms: a list made again after it keeps those tiles where they are.
+const SEEN_MS := 250
 ## A finger held still on a part this long lifts it out, ms: a finger's drag
 ## scrolls the sheet (FlingScroll.HOLD_MS, as long as a hold on a part).
 const HOLD_MS := 480
@@ -93,6 +96,8 @@ var _cell: Vector2 = CELL_PHONE
 var _every_colour: Array = []
 ## The frame the last page of tiles was made on.
 var _made_on: int = -1
+## When the list was last made again, ms ([method _relist]).
+var _listed_ms: int = 0
 ## The word the sheet's title already says, left off its parts' names.
 var _kind_word: String = ""
 
@@ -455,7 +460,7 @@ func _ensure_order() -> void:
 	_order_for = ids.size()
 	_making = false
 	if is_open() and kind != COLOUR_SHEET and StudioStart.plain(_search.text).is_empty():
-		_relist()
+		_relist(true)
 
 
 ## Whether every kind's order is made, for a check.
@@ -539,9 +544,16 @@ func family_of(part: String) -> Array:
 
 ## What is listed made again: the kind's parts, or what the words typed
 ## find, from every kind with this kind's first; or the colours.
-func _relist() -> void:
+## [param ordered_late]: the order of every part has just been made, and the
+## tiles shown while it was being made (the tray row's) have been seen.
+## Those stay where they are and the rest comes after them. Laid out again,
+## the family moved in front of them: a finger on its way to the 1 x 1 met
+## a 2 x 2 there and swapped that in (devicewalk2, 2026-12-03).
+func _relist(ordered_late: bool = false) -> void:
 	if not is_open():
 		return
+	var shown: Array = listed.slice(0, made) \
+		if ordered_late and Time.get_ticks_msec() - _listed_ms >= SEEN_MS else []
 	# Pasted words find what typed ones do: a no-break or wide space is a
 	# space, a zero-width one nothing.
 	var asked: String = StudioStart.plain(_search.text)
@@ -597,6 +609,18 @@ func _relist() -> void:
 		if not like.is_empty() and not listed.is_empty():
 			said = atr("%d found: tap one to swap it in") % listed.size()
 	_line.text = said
+	if not shown.is_empty():
+		var once: Dictionary = {}
+		for part: Variant in shown:
+			once[part] = true
+		var rest: Array = shown.duplicate()
+		for part: Variant in listed:
+			if not once.has(part):
+				rest.append(part)
+		listed = rest
+		# The tiles made stay; the pages after them come as the sheet scrolls.
+		return
+	_listed_ms = Time.get_ticks_msec()
 	for child: Node in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
