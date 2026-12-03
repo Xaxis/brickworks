@@ -1,7 +1,7 @@
 // Does the pointer say what the mouse will do, in a real browser?
 //
 //   node tools/web/cursor_check.mjs [--url=https://brickworks.diy/app] [--bypass=…]
-//        [--scales=1,2] [--out=shots/cursors] [--no-wheel]
+//        [--scales=1,2] [--out=shots/cursors] [--no-wheel] [--lose=2]
 //
 // The owner, on the live site: "we're not seeing the cursor change based on
 // the mode and context, as you obviously need to do." So each row of the
@@ -212,10 +212,33 @@ async function run(scale) {
     return { ok: true, what: `${what}, 32 and 64 px` };
   }
 
+  // Once the canvas's WebGL context is lost, the page puts its own screen
+  // over the studio, its Reload button (src/boot/shell.html, since
+  // phonefeel), so no pointer reaches the canvas again and its CSS keeps the
+  // last cursor it had: every step after read as the app's fault ("wanted
+  // paint, shows the orbit picture") on rel-m373's preview, twice, each time
+  // after its GPU process crashed in SwiftShader (m373held). Not judged after
+  // that, and the loss said once among the failures.
+  let lostSaid = false;
+  const lostNow = async () => Boolean(await page.evaluate(() => window.__glLost || 0));
+  function notMeasured(what) {
+    console.log(`  FAIL  ${what}: not measured (the canvas's WebGL context is lost)`);
+    if (!lostSaid) {
+      failures.push(`${scale}x the browser lost the canvas's WebGL context (its GPU process ended)`);
+      console.log("        (the browser's GPU process ended: the page covers the studio with its Reload screen; "
+        + "the browser's, not the app's; run it again)");
+    }
+    lostSaid = true;
+  }
+
   /// Poll until the canvas shows a state, for up to ms. `app` is the state
   /// the app should say it is in, or null where a control is under the
   /// pointer and the control's own shape wins.
   async function expect(name, what, wanted, at, app = wanted, ms = 8000 * slow) {
+    if (lostSaid || await lostNow()) {
+      notMeasured(what);
+      return false;
+    }
     const end = Date.now() + ms;
     let last = { state: "", css: "" };
     let verdict = { ok: false, what: "" };
@@ -228,6 +251,10 @@ async function run(scale) {
       await page.waitForTimeout(60);
     }
     if (!verdict.ok) verdict = await shows(last.css, wanted);
+    if (!verdict.ok && await lostNow()) {
+      notMeasured(what);
+      return false;
+    }
     const said = app === null ? "" : ` (the app says ${last.state || "nothing"})`;
     console.log(`  ${verdict.ok ? "ok  " : "FAIL"}  ${what}: wanted ${wanted}, shows ${verdict.what}${said}`);
     if (!verdict.ok) failures.push(`${scale}x ${what}`);
@@ -330,6 +357,14 @@ async function run(scale) {
   await moveTo(nothing);
   await expect("select_shift", "...Shift held: a drag slides it", "hand", nothing);
   await page.keyboard.up("Shift");
+  // --lose=2: the canvas's context taken here at that scale (WEBGL_lose_context),
+  // where SwiftShader's crashes took it on rel-m373's preview, to see what
+  // the check says of a loss.
+  if (String(args.lose || "").split(",").map(Number).includes(scale)) {
+    await page.evaluate(() => document.getElementById("canvas").getContext("webgl2")
+      ?.getExtension("WEBGL_lose_context")?.loseContext());
+    await page.waitForTimeout(2000);
+  }
 
   console.log("  the tools, over a part");
   for (const [tool, wanted] of [["paint", "paint"], ["delete", "delete"], ["hide", "hide"],
@@ -489,7 +524,8 @@ async function run(scale) {
     await expect("ui_button", "over Save", "select", save, null);
   }
   const name = await where("model_name");
-  if (name) {
+  if (name && (lostSaid || await lostNow())) notMeasured("over the model's name");
+  else if (name) {
     await moveTo(name);
     await page.waitForTimeout(300);
     const css = (await read()).css.trim();
