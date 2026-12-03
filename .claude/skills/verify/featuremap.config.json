@@ -7836,6 +7836,20 @@
       "entry": "src/dev/undokeep_probe.gd",
       "reach": "tools/probe.sh undokeep_probe [--uk=bytes,select,made]   (headless: Brickify then Undo gives Save's bytes back on the car, the castle and the Smithsonian's Hayes; a chat's replace_parts or brickify leaves the person's selection theirs and their C paints exactly it; who laid it goes back with the step that said so)",
       "area": "brickify"
+    },
+    {
+      "kind": "cli",
+      "label": "simpletap probe",
+      "entry": "src/dev/simpletap_probe.gd",
+      "reach": "tools/probe.sh simpletap_probe [-- --desktop]   (headless; a bar of 160 points in a set's step bar's place moves none of the layer's buttons; the tray taller moves the round ones, and a tap where one stood until a moment before (down before its new place was drawn or under 500 ms after) is that control's; 800 ms after, a drag aside, a panel over the place, a press elsewhere and one on Undo where it is go where they land)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "steproom probe",
+      "entry": "src/dev/steproom_probe.gd",
+      "reach": "tools/probe.sh steproom_probe   (windowed, 390 x 844; PROBE_SIZE=820x1180 or 1280x800 too: 346-2 opened in Simple from a stand-in library, its step bar comes up and nothing of Fit, Save, Share, Undo, Redo, Turn, Copy, Delete and the bin moves, then or three steps on and back; the bar under the row and over none of the layer's buttons, the model's room under the bar; pictures in --pictures=DIR)",
+      "area": "building"
     }
   ]
 }
