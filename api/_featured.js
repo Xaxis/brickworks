@@ -179,9 +179,12 @@ export function chooseSet(sets, { day, recent = [], gapDays = LIBRARY_GAP_DAYS }
 /// featured model and today's set, each kept unless kept already. [db] is
 /// api/_db.js's; [sets] the library's (api/_library.js librarySets). Returns
 /// {outcome: done | unchanged | locked, run, day, pick, featured, library},
-/// each slot's {item, made} or {none}. Throws, having written the run down
-/// as failed, on anything the database refuses.
-export async function runFeatures({ db, sets, now = new Date(), holder = "cron" }) {
+/// each slot's {item, made} or {none}. [held]: the links never chosen, the
+/// house's own builds with no PASS FEATURED line in the showcase gate
+/// (api/_showcase.js heldFromFeaturing; gatefix, 2026-11-30), whatever their
+/// signals. Throws, having written the run down as failed, on anything the
+/// database refuses.
+export async function runFeatures({ db, sets, now = new Date(), holder = "cron", held = new Set() }) {
   const rpc = (name, body) => db(`rpc/${name}`, { method: "POST", body });
   const begun = await rpc("cron_begin", { job: JOB, holder, seconds: LEASE_SECONDS });
   const day = dayOf(now);
@@ -203,11 +206,11 @@ export async function runFeatures({ db, sets, now = new Date(), holder = "cron" 
     const pickKept = already(picks, week);
     said.pick = pickKept ? { item: pickKept.item, made: false }
       : await keep("pick", week, chooseModel(await rpc("gallery_feature_signals", { days: PICK_DAYS }),
-        { day: week, recent: picks, gapDays: PICK_GAP_DAYS }));
+        { day: week, recent: picks, gapDays: PICK_GAP_DAYS, avoid: held }));
     const todays = already(featured, day);
     said.featured = todays ? { item: todays.item, made: false }
       : await keep("featured", day, chooseModel(await rpc("gallery_feature_signals", { days: FEATURED_DAYS }),
-        { day, recent: featured, avoid: new Set(said.pick.item ? [said.pick.item] : []) }));
+        { day, recent: featured, avoid: new Set([...held, ...(said.pick.item ? [said.pick.item] : [])]) }));
     const set = already(library, day);
     said.library = set ? { item: set.item, made: false }
       : await keep("library", day, chooseSet(await sets(), { day, recent: library }));

@@ -367,8 +367,15 @@ export const showable = (answer) => (Array.isArray(answer?.models) ? answer.mode
 
 /// Whether [model] is a builder's own, not one of the house's (Brickworks'
 /// own account, card.js HOUSE_HANDLE): the gallery's seeds of October, the
-/// library's sets it shared, the quick build's examples.
-export const realBuild = (model) => String(model?.by?.handle || "") !== HOUSE_HANDLE;
+/// library's sets it shared, the quick build's examples. Nor one of the
+/// house's builds for BrickManBill the showcase gate passed only to be
+/// listed (its card's gate, api/_showcase.js; gatefix, 2026-11-30).
+export const realBuild = (model) => String(model?.by?.handle || "") !== HOUSE_HANDLE && model?.gate !== "listed";
+
+/// Whether [model] may be the first build of For you: anybody's but one of
+/// the house's own builds the showcase gate did not pass as FEATURED
+/// (docs/showcase/BAR.md: front page, the week's pick, the feed's lead).
+export const leads = (model) => model?.gate !== "listed";
 
 /// How many of builders' own lead For you before the week's pick: a row of
 /// four at its widest, so the pick is on the first page however many.
@@ -434,8 +441,9 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
   // This week's quick build, a line in the month's post (prompts: api/_prompts.js promptNow).
   const week = given.challenge?.prompt_now || given.shelves?.prompt_now || null;
   const challenge = live ? [{ kind: "challenge", challenge: live, entries, week }] : [];
+  // The model to try in 3D: one that may lead (leads), as the feed's first build is.
   const movers = [...top, ...newest].filter((m) => (m.motions || []).length || (m.moves || []).length);
-  const tryModel = movers[0] || top[0] || newest[0] || pick;
+  const tryModel = [...movers, top[0], newest[0], pick].find((m) => m && leads(m));
   const trying = tryModel && tab === "foryou" ? [{ kind: "try", model: tryModel }] : [];
   const designers = Array.isArray(given.latest?.designers) ? given.latest.designers.filter((one) => personOf(one)) : [];
   const people = designers.length && tab === "foryou" ? [{ kind: "people", designers }] : [];
@@ -443,6 +451,14 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
   const items = [];
   const next = (kind) => {
     const queue = queues[kind];
+    // For you opens on a build only one that may lead (leads): one of the
+    // house's own the showcase gate passed only to be listed waits behind
+    // it, and with none that may, the feed opens on what else there is.
+    if (kind === "build" && tab === "foryou" && !items.length) {
+      const at = queue.findIndex((item) => leads(item.model) && !seen.has(keyOf(item)));
+      if (at < 0) return null;
+      queue.unshift(...queue.splice(at, 1));
+    }
     while (queue.length) {
       const item = take(queue.shift());
       if (item) return item;
@@ -462,6 +478,8 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
     const item = next(kind);
     if (item) items.push(item);
   }
+  // Nothing but builds that may not lead: they are the feed, not a blank one.
+  if (!items.length) for (const item of builds.splice(0)) if (take(item)) items.push(item);
   for (const kind of ["build", "talk", "photo"]) {
     let item = next(kind);
     while (item) {

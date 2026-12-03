@@ -2918,13 +2918,17 @@ plan with Claude as the client.
   it on the owner's path in a heavy slot, renders it in the Product look on
   the GPU and writes `bench/results/showcase/<date>-<brief>/draft.json`,
   `render.png` and a line in `showcase.log`; `drafts`; `publish RUN` shares
-  one listed as the showcase account. The timer:
+  one unlisted as the showcase account (listed later only by
+  `owner_publish.mjs --list` after a PASS line, `showcase gate`). The timer:
   `tools/install_showcase_timer.sh` then `systemctl --user list-timers
   brickworks-showcase.timer` (installed, not enabled). `tests/test_showcase.py`.
 - `choosing this week's pick` (`web/admin.js`, `api/admin.js`): This week's
   pick on `/admin` (what visitors see, the open choices with End, the
   week's best five with Make it the pick), and Make it the pick beside every
   model in the gallery's table; `?op=pick&id=X&days=N`, `?op=unpick&pick=N`.
+  A build of the house's without `PASS FEATURED` is refused, 422 with why
+  (`showcase gate`); the panel says that why in place of its Make it the
+  pick, "no: why" in a held choice's Shown, and "Not shown:" over a held pick.
 - `build with what I own` (`api/_owned.js`): `ownedFacts` (from
   `_part_facts.json`, which `tools/web/part_facts.mjs` now writes with every
   part number anybody owns on its own, the moved ones and the colours' plain
@@ -5764,7 +5768,8 @@ plan with Claude as the client.
   public collection of that name, made when it has none. Needs
   `supabase/modelled_by.sql` applied first.
   Since 2026-11-30 it publishes only bodies the showcase gate passed (below).
-- `showcase gate` (`tools/web/showcase_gate.mjs`, `docs/showcase/GATE.txt`,
+- `showcase gate` (`api/_showcase.js`, which `tools/web/showcase_gate.mjs`
+  passes through, `docs/showcase/GATE.txt`,
   `docs/showcase/BAR.md`, `tools/bench/showcase_gate.py`): the owner, 11-30,
   "make sure the new builds you share dont suck". `owner_publish.mjs --dir`
   and `gallery_seed.mjs` (not `--cards`) refuse a DIR with any body whose
@@ -5772,17 +5777,37 @@ plan with Claude as the client.
   before any key or the network is asked. A PASS line is written only after
   `python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs
   bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind "WORDS"
-  --trials 6` passes (its share in a shuffled lineup with real fan MOCs,
-  official sets and a twin of one >= refs' share - the twins' gap; "front
-  page" yes is said beside it, not required, as the judge gives it only to
-  the top fan MOCs) and the lead looked at hero, side and back.
+  --trials 6` earns a tier and the lead looked at hero, side and back. Two
+  tiers (gatefix): LISTED, `PASS` (its share in a shuffled lineup with real
+  fan MOCs, official sets and a twin of one >= refs' share - the twins' gap,
+  and above every official set, CREDITS.txt's "official set" lines, in most
+  trials) and FEATURED, `PASS FEATURED` (that and the judge's "front page"
+  yes in at least half the trials); the tool prints `K: PASS FEATURED ...`,
+  `K: PASS ...` or `K: FAIL ...; why` and keeps `tier` in verdict.json.
+  Nothing else lists a build of the house's: the weekly quick build's cron
+  publishes its entries and stacks unlisted, and `tools/showcase.py publish`
+  its draft. Featuring: the site (`api/_showcase.js` reading the GATE.txt
+  `tools/package_api.sh` puts beside each function as `_gate.txt`) never
+  makes a build of the house's or BrickManBill's that another did not model
+  (`modelled_by`) the week's pick, today's featured model or the first build
+  of For you, nor the Try it card's model, unless its link's last line is
+  `PASS FEATURED` or `OWN <link> (<account>): why` (the owner's own builds,
+  put first on their merits). Its card says `gate: "listed"|"featured"`;
+  the featured cron passes the rest over (`runFeatures` `held`), the
+  shelves drop them (falling back to the worked-out pick),
+  `/api/admin?op=pick` refuses one with 422 and why in words, and
+  `tools/web/home_shelf.mjs` (the first posts a deploy bakes, from the
+  deployment before it) marks each card from this checkout's GATE.txt.
   `owner_publish.mjs --handle=NAME --unlist=ID` takes a model out of
   the gallery through the Share panel's update path (its newest file,
   pictures, card and Tested sent again with listed false: one version more,
   its words, tags, licence and moves kept); `--list=ID` lists it again,
-  refused without a PASS line unless `--ungated`. Check:
-  `python3 tools/minitest.py tests/test_showcase_gate.py` (refusals, exit
-  codes, GATE.txt well formed); an unlist read back from `shared_models`
+  refused without a PASS line for its newest file (no way round). Check:
+  `python3 tools/minitest.py tests/test_showcase_gate.py tests/test_gatefix.py`
+  (refusals, exit codes, GATE.txt well formed; the cron, showcase.py and
+  `--list` on stubs; tiers; the featured cron, the shelves and the feed);
+  `supabase/prompt_list_listed.sql` dry run (the week's counts are listed
+  entries only); an unlist read back from `shared_models`
   (listed false, published, has_image/has_thumb, newest version Tested).
   The 2026-11-30 audit failed 30 of the 31 builds we had made public, and
   every one of the 31 was unlisted. The tractor passes the share bar but was

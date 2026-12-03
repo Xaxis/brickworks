@@ -43,15 +43,31 @@ boxy, cluttered and amateur beside a good fan MOC. The bar is set by real, good 
   measures the judge's own spread. The judge is asked which it would put on a LEGO fan site's front page: it ranks
   every picture and says yes or no for each, judging the build's design only (some pictures are photographs, some
   are renders; it is told to ignore the camera, lighting and background).
-- **The numbers.** A picture's share in a trial is the fraction of the others it is ranked above. Ours passes when
-  its mean share over the trials is at or above the references' mean share minus the A/A spread (the mean
-  difference between the twins' shares). How often the judge says "front page" to it is reported beside that and
-  not required: the first runs (2026-11-30) showed the judge says yes to the top fan MOCs only. In all six cottage
-  trials, both fan MOCs got yes and both official sets got no. So a yes rule would ask for fan-MOC tier, above the
-  bar. The lead's look is the guard above the numbers.
+- **The numbers.** A picture's share in a trial is the fraction of the others it is ranked above. The A/A spread
+  is the mean difference between the twins' shares. The official sets are the references CREDITS.txt calls
+  "official set".
+- **Two tiers** (gatefix, 2026-11-30). The first runs showed the judge says "front page" to the top fan MOCs only
+  (in all six cottage r3 trials both fan MOCs got yes and both official sets no), so a yes rule for everything
+  would ask fan-MOC tier of every listing. It is asked of what is put first instead:
+  - **LISTED** (GATE.txt: `PASS`): mean share at or above the references' mean share minus the A/A spread;
+    ranked above every official set of its subject in a majority of the trials; and the lead's go. It may be in
+    the gallery.
+  - **FEATURED** (GATE.txt: `PASS FEATURED`): all of LISTED, and the judge's "front page" yes in at least half the
+    trials. Only such a build may be this week's pick, today's featured model or the first build of the home's
+    feed.
+  tools/bench/showcase_gate.py prints the tier earned and keeps it in verdict.json; the lead's go writes the line.
 - **By eye too.** The lead looks at the hero, side and back (path traced) and at the 3 m thumbnail before any
   publish. A build that passes the judge but not the eye does not go out.
 - **The gate is encoded.** tools/web/owner_publish.mjs and tools/web/gallery_seed.mjs refuse a model whose LDraw's
-  sha256 has no PASS line in docs/showcase/GATE.txt.
+  sha256 has no PASS line in docs/showcase/GATE.txt, and `--list=ID` lists one only with a PASS line for its newest
+  file. Nothing else lists a build of the house's: the weekly quick build's cron (api/_prompts.js) and
+  tools/showcase.py publish theirs unlisted, and the week's quick build counts listed entries only
+  (supabase/prompt_list_listed.sql).
+- **Featuring is encoded too.** The site (api/_showcase.js, the GATE.txt a deployment carries) refuses to make a
+  build of the house's or BrickManBill's the week's pick (the cron's and the owner's Make it the pick), today's
+  featured model or the first build of the home's feed unless its link's last line is `PASS FEATURED`. A library
+  set modelled by another, and a build the owner made themselves (an `OWN <link id>` line), is not the house's
+  and is put first on its own merits.
 
-A build that fails is unlisted, reversibly, never deleted (owner_publish.mjs --unlist=ID; --list=ID lists it again).
+A build that fails is unlisted, reversibly, never deleted (owner_publish.mjs --unlist=ID; --list=ID lists it again
+once it has a PASS line).

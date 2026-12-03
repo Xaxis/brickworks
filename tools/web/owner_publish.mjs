@@ -7,7 +7,7 @@
 //       [--photos] [--origin=https://brickworks.diy]
 //   node tools/web/owner_publish.mjs --handle=NAME --remove=ID
 //   node tools/web/owner_publish.mjs --handle=NAME --unlist=ID
-//   node tools/web/owner_publish.mjs --handle=NAME --list=ID [--ungated]
+//   node tools/web/owner_publish.mjs --handle=NAME --list=ID [--card=BODY.json]
 //   (--account=UUID --email=ADDRESS in place of --handle: a test account,
 //    whose address puts what it publishes in the test pool, as its own would)
 //
@@ -23,8 +23,10 @@
 // newest version as it is kept (its file, its pictures, its card, its Tested
 // finding) with listed false. Its page, link, files, photos and versions stay;
 // it is a version more. --list=ID lists it again the same way, counted as a
-// listing; a model with no PASS line is listed again only with --ungated,
-// which says so.
+// listing, and only with a PASS line for its newest file: no other path
+// lists a build of the house's (gatefix, 2026-11-30: the weekly quick
+// build's cron, tools/showcase.py and gallery_seed.mjs publish unlisted or
+// through the same gate).
 //
 // DIR holds what the app's Share panel sent for each model (src/dev/
 // gallery_seed.gd, tools/house_models/preview.sh): <n>.json, each its LDraw,
@@ -150,12 +152,7 @@ if (args.unlist || args.list) {
     if (!file) throw new Refusal(`${id} has no file to send again`, 404);
     const model = file.toString("utf8");
     const gate = gateOf(model);
-    if (listed && gate?.verdict !== "PASS") {
-      if (!args.ungated) {
-        throw new Refusal(`${refusedByGate(model)}; --ungated lists it again anyway`, 422);
-      }
-      console.log(`  note  ${id} "${row.name}" has no PASS line in the showcase gate: listed again because --ungated said so`);
-    }
+    if (listed && gate?.verdict !== "PASS") throw new Refusal(refusedByGate(model), 422);
     const asBase64 = async (stored) => ((await getFile(stored)) || Buffer.alloc(0)).toString("base64") || undefined;
     const [image, cutout, thumb] = await Promise.all([asBase64(`${id}.png`), asBase64(`${id}.cutout.png`),
       asBase64(`${id}.webp`)]);
@@ -173,8 +170,20 @@ if (args.unlist || args.list) {
       + `${answer.listed ? "listed" : "not listed"}, ${testedSaid}, pictures ${[image && "page", cutout && "cut-out",
         thumb && "card"].filter(Boolean).join(" + ") || "none"}`);
     const back = `node tools/web/owner_publish.mjs ${args.handle ? `--handle=${args.handle}` : `--account=${account}`}`
-      + ` --${listed ? "unlist" : "list"}=${id}${!listed && gate?.verdict !== "PASS" ? " --ungated" : ""}`;
+      + ` --${listed ? "unlist" : "list"}=${id}${!listed && gate?.verdict !== "PASS" ? " (once it has a PASS line)" : ""}`;
     console.log(`${listed ? "LISTED" : "UNLISTED"} ${id} "${row.name}"  undo: ${back}`);
+    // --card=BODY.json: a card drawn since (gallery_seed.gd's body of the same model, its card and card_kind) put
+    // on it as the panel's op=card puts one, in place of the card it kept. The model is not touched.
+    if (args.card) {
+      try {
+        const drawn = JSON.parse(readFileSync(String(args.card), "utf8"));
+        const put = await putCard(account, id, drawn.card, drawn.card_kind, origin);
+        console.log(`        its card, ${put.kind || "kind not said"}, ${Math.round(Buffer.from(drawn.card, "base64").length / 1024)} KB, from ${args.card}`);
+      } catch (trouble) {
+        console.log(`  FAIL  ${id} is ${word}ed, but its card was not put: ${said(trouble)}`);
+        process.exit(1);
+      }
+    }
     process.exit(0);
   } catch (trouble) {
     console.log(`  FAIL  ${word} ${id}: ${said(trouble)}`);
