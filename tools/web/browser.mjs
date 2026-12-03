@@ -17,6 +17,7 @@
 // in an hour or a day, such as publishing: its pages are signed in as an
 // account of the run's own, deleted when the run ends (session.mjs).
 import { steadyShots } from "./steady_shots.mjs";
+import { madeTouch } from "./fingers.mjs";
 import { pageRoute } from "./page_routes.mjs";
 // Every browser any script here starts reads the parts bucket from this
 // machine's copy (storage_mirror.mjs), each object from Supabase at most once.
@@ -535,12 +536,32 @@ async function intoSight(page, name, at, still, tried = []) {
     && Math.abs(c.x - x) <= c.w / 2 && Math.abs(c.y - y) <= c.h / 2);
   const view = told.view;
   const inView = (x, y) => view && Math.abs(view.x - x) <= view.w / 2 && Math.abs(view.y - y) <= view.h / 2;
+  // A phone's WebKit has no wheel ("Mouse wheel is not supported in mobile
+  // WebKit"), and a person on an iPhone scrolls a list with a finger: drawn
+  // up the list to bring what is under its foot up, from a place on none of
+  // the controls the app tells (a field or a button keeps a finger for
+  // itself) and never on the list's scroll bar, which a finger drags the
+  // other way. sharesimple stopped there at webkit_390 on Share's Close, cut
+  // off by the panel since it scrolls as one (7524fe965; m372held).
+  const finger = page.context().browser()?.browserType().name() === "webkit"
+    && Boolean(await page.evaluate(() => matchMedia("(pointer: coarse)").matches
+      && !matchMedia("(any-pointer: fine)").matches).catch(() => false));
   const turn = async (x, y, way) => {
     let moved = false;
     const from = at.y;
     for (let n = 0; n < 20 && at && at.clipped; n++) {
-      await page.mouse.move(x, y);
-      await page.mouse.wheel(0, way * 120);
+      if (finger) {
+        const to = Math.max(2, Math.min(size.height - 2, y - way * 120));
+        await madeTouch(page, "touchStart", [{ x, y }]);
+        for (let k = 1; k <= 8; k++) {
+          await madeTouch(page, "touchMove", [{ x, y: y + ((to - y) * k) / 8 }]);
+          await page.waitForTimeout(30);
+        }
+        await madeTouch(page, "touchEnd", []);
+      } else {
+        await page.mouse.move(x, y);
+        await page.mouse.wheel(0, way * 120);
+      }
       // A telling made before the wheel was heard passed by, so one where
       // it stood is not read as the wheel moving nothing.
       await nextTelling(page, name);
@@ -558,7 +579,7 @@ async function intoSight(page, name, at, still, tried = []) {
     const top = Math.max(2, list.y - list.h / 2 + 4), foot = Math.min(size.height - 2, list.y + list.h / 2 - 4);
     const right = Math.min(size.width - 2, list.x + list.w / 2 - 4), left = Math.max(2, list.x - list.w / 2 + 4);
     const near = way > 0 ? foot : top;
-    const places = [[right, list.y], [right, near], [left, near], [left, list.y]];
+    const places = finger ? [] : [[right, list.y], [right, near], [left, near], [left, list.y]];
     for (let y = near; y >= top && y <= foot && places.length < 8; y -= way * 24) {
       if (!over(at.x, y)) places.push([at.x, y]);
     }

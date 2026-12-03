@@ -4729,6 +4729,9 @@ msgstr "No probado: no se pudieron calcular sus pasos para probarlo."
 msgid "Marked Tested: it stands at every step, every step can be reached, every part is made in its colour, and every part is held, none in another."
 msgstr "Marcado como «Probado»: se sostiene en cada paso, cada paso se puede alcanzar, cada pieza existe en su color y cada pieza está sujeta, ninguna dentro de otra."
 
+msgid "Marked Tested: it stands at every step, every step can be reached, every part is made in its colour, and none passes into another; %s."
+msgstr "Marcado como «Probado»: se sostiene en cada paso, cada paso se puede alcanzar, cada pieza existe en su color y ninguna entra en otra; %s."
+
 msgid "Not marked Tested (only you see why): %s."
 msgstr "No marcado como «Probado» (solo tú ves por qué): %s."
 
@@ -18858,3 +18861,21 @@ msgstr "Ese archivo no es una imagen que se pueda leer aquí"
 
 msgid "Nothing in that picture to lay out"
 msgstr "No hay nada que colocar en esa imagen"
+
+msgid "“%s” changed since this tab last saw it. Reload it to work on that one, or keep yours — saving then replaces it."
+msgstr "«%s» ha cambiado desde que esta pestaña lo vio por última vez. Vuelve a cargarlo para trabajar en ese, o quédate con el tuyo: al guardar, lo sustituye."
+
+msgid "“%s” changed since this window last saw it. Reload it to work on that one, or keep yours — saving then replaces it."
+msgstr "«%s» ha cambiado desde que esta ventana lo vio por última vez. Vuelve a cargarlo para trabajar en ese, o quédate con el tuyo: al guardar, lo sustituye."
+
+msgid "“%s” changed since this tab last saw it — reload it, or keep yours and save again"
+msgstr "«%s» ha cambiado desde que esta pestaña lo vio por última vez: vuelve a cargarlo, o quédate con el tuyo y guarda de nuevo"
+
+msgid "“%s” changed since this window last saw it — reload it, or keep yours and save again"
+msgstr "«%s» ha cambiado desde que esta ventana lo vio por última vez: vuelve a cargarlo, o quédate con el tuyo y guarda de nuevo"
+
+msgid "reloaded “%s” as it is saved"
+msgstr "«%s» vuelto a cargar tal como está guardado"
+
+msgid "kept yours — Save replaces “%s” as it is saved"
+msgstr "te quedas con el tuyo: Guardar sustituye «%s» tal como está guardado"

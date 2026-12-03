@@ -4729,6 +4729,9 @@ msgstr "Non testé : ses étapes n'ont pas pu être calculées pour le test."
 msgid "Marked Tested: it stands at every step, every step can be reached, every part is made in its colour, and every part is held, none in another."
 msgstr "Marqué « Testé » : il tient debout à chaque étape, chaque étape est réalisable, chaque pièce existe dans sa couleur, et chaque pièce est tenue, aucune dans une autre."
 
+msgid "Marked Tested: it stands at every step, every step can be reached, every part is made in its colour, and none passes into another; %s."
+msgstr "Marqué « Testé » : il tient debout à chaque étape, chaque étape est réalisable, chaque pièce existe dans sa couleur, et aucune n'entre dans une autre ; %s."
+
 msgid "Not marked Tested (only you see why): %s."
 msgstr "Non marqué « Testé » (vous seul voyez pourquoi) : %s."
 
@@ -18858,3 +18861,21 @@ msgstr "Ce fichier n’est pas une image lisible ici"
 
 msgid "Nothing in that picture to lay out"
 msgstr "Rien à poser dans cette image"
+
+msgid "“%s” changed since this tab last saw it. Reload it to work on that one, or keep yours — saving then replaces it."
+msgstr "« %s » a changé depuis que cet onglet l'a vu pour la dernière fois. Rechargez-le pour travailler sur celui-ci, ou gardez le vôtre — l'enregistrer le remplace alors."
+
+msgid "“%s” changed since this window last saw it. Reload it to work on that one, or keep yours — saving then replaces it."
+msgstr "« %s » a changé depuis que cette fenêtre l'a vu pour la dernière fois. Rechargez-le pour travailler sur celui-ci, ou gardez le vôtre — l'enregistrer le remplace alors."
+
+msgid "“%s” changed since this tab last saw it — reload it, or keep yours and save again"
+msgstr "« %s » a changé depuis que cet onglet l'a vu pour la dernière fois — rechargez-le, ou gardez le vôtre et enregistrez à nouveau"
+
+msgid "“%s” changed since this window last saw it — reload it, or keep yours and save again"
+msgstr "« %s » a changé depuis que cette fenêtre l'a vu pour la dernière fois — rechargez-le, ou gardez le vôtre et enregistrez à nouveau"
+
+msgid "reloaded “%s” as it is saved"
+msgstr "« %s » rechargé tel qu'il est enregistré"
+
+msgid "kept yours — Save replaces “%s” as it is saved"
+msgstr "le vôtre est gardé — Enregistrer remplace « %s » tel qu'il est enregistré"

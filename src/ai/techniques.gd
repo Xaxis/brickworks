@@ -1339,12 +1339,18 @@ static func written() -> Array:
 			"group": "angles",
 			"when": "a corner entrance, a corner window or tower, a wall "
 				+ "or anything else that stands at an angle to the street "
-				+ "on a square base",
+				+ "on a square base; a ship's bow, each side a wall turned in "
+				+ "to meet the other at the stem",
 			"why": "A 2 x 2 turntable is a base (3680) and a top (3679) that "
 				+ "turns on it about their shared middle. Build the base "
 				+ "square, and the top and everything on it in a section "
 				+ "turned about that middle, at any angle; the top's studs "
-				+ "carry the rest. As the LEGO Group built it in 10182 Cafe Corner, "
+				+ "carry the rest. A bow is two of them: each side built "
+				+ "square and smooth in its own section, one turned +30 and "
+				+ "one -30 about the upright (yaw), so the hull narrows to its "
+				+ "stem in two straight skins, not a staircase; a flare is that "
+				+ "side's roll on a hinge as well (leaning on a hinge). "
+				+ "As the LEGO Group built it in 10182 Cafe Corner, "
 				+ "the corner entrance's steps turned 45 degrees: 20 parts, "
 				+ "from LDraw's model repository (model by Max Martin "
 				+ "Richter, CC BY 2.0).",

@@ -748,8 +748,8 @@ func _do(edit: String, text: String) -> Dictionary:
 			_select_assembly(path)
 			_shell.run("rename_assembly")
 			await _frames(2)
-			return {"said": "%s: %s" % [path, _name_it("Renamed " + kind)],
-				"lines": _title_of(text, kind)}
+			var renamed: String = await _name_it("Renamed " + kind)
+			return {"said": "%s: %s" % [path, renamed], "lines": _title_of(text, kind)}
 		"copy":
 			var path: String = _smallest()
 			if path.is_empty():
@@ -829,9 +829,9 @@ func _do(edit: String, text: String) -> Dictionary:
 			_select_only(parts)
 			_shell.run("make_submodel")
 			await _frames(2)
+			var made: String = await _name_it("Made Here")
 			return {"said": "%d parts of %s: %s" % [parts.size(),
-				level if not level.is_empty() else "the model", _name_it("Made Here")],
-				"moving": moving}
+				level if not level.is_empty() else "the model", made], "moving": moving}
 		"move a part of a mirrored copy":
 			# Its line written again in the copy's mirrored frame; until
 			# keeptext4 the file was written whole.
@@ -1309,11 +1309,24 @@ func _select_only(ids: Array) -> void:
 
 
 ## The naming dialog the command opened, [param name] typed in it and OK
-## pressed. What the status bar then says.
+## pressed. What the status bar then says. A command the app has seen take
+## 150 ms or more is said first (Working.attend: its busy line drawn, up to
+## three frames, then the command run), so its dialog comes up frames after
+## the press: waited for, as a person waits, 240 frames at most, as
+## unit_steps does since 11-09. Two frames were taken for enough, and at
+## load 100 (rel-m372) the run's second rename and one make of 26 found
+## none after them.
 func _name_it(name: String) -> String:
 	var verbs: EditVerbs = _main.get("_verbs")
-	var field: LineEdit = verbs.get("_name_field")
 	var dialog: ConfirmationDialog = verbs.get("_naming")
+	for waited: int in 240:
+		dialog = verbs.get("_naming")
+		if dialog != null and dialog.visible:
+			if waited > 0:
+				print("  ....the naming dialog up %d frames after the press and the two taken" % waited)
+			break
+		await process_frame
+	var field: LineEdit = verbs.get("_name_field")
 	if field == null or dialog == null or not dialog.visible:
 		return "no naming dialog"
 	field.text = name

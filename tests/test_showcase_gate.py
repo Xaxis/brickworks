@@ -135,13 +135,20 @@ def test_gallery_seed_cards_are_not_gated(gate: Path, tmp_path: Path) -> None:
 
 def test_the_real_gate_file_is_well_formed() -> None:
     text = (ROOT / "docs" / "showcase" / "GATE.txt").read_text(encoding="utf-8")
-    verdicts = [line for line in text.splitlines() if line.strip() and not line.startswith("#")]
+    lines = [line for line in text.splitlines() if line.strip() and not line.startswith("#")]
+    own = [line for line in lines if line.startswith("OWN ")]
+    verdicts = [line for line in lines if not line.startswith("OWN ")]
     assert verdicts
     ids = []
     for line in verdicts:
-        found = re.match(r"^(PASS|FAIL) ([0-9a-f]{64}) (\S+) \"[^\"]+\" \((\w+)\): ", line)
+        found = re.match(r"^(PASS(?: FEATURED)?|FAIL) ([0-9a-f]{64}) (\S+) \"[^\"]+\" \((\w+)\): ", line)
         assert found, line
         ids.append(found.group(3))
+    # The owner's own builds (api/_showcase.js OWN): a link and its account, never one judged too.
+    for line in own:
+        found = re.match(r"^OWN ([A-Za-z0-9]{10}) \((\w+)\): \S", line)
+        assert found, line
+        ids.append(found.group(1))
     assert len(ids) == len(set(ids))
     # The audit's links (bench/results/showcase-2026-11-30): the six of brickmanbill's, all failed.
     for bill in ("Xv9SnCbkjt", "bTErgeZwMW", "FfADi3QKeh", "wSoUzq5qXL", "2FoAtFa6Tn", "3ysntVGEwJ"):

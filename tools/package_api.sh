@@ -71,6 +71,11 @@ for handler in api/*.js; do
   cp web/card.js "$fn/_card.js"
   # And the one pager (web/pager.js), which api/_pager.js passes through.
   cp web/pager.js "$fn/_pager.js"
+  # The showcase gate's lines (docs/showcase/GATE.txt), which api/_showcase.js
+  # reads beside it: which of the house's own builds may be put first.
+  if ! cp docs/showcase/GATE.txt "$fn/_gate.txt"; then
+    echo "deploy FAILED: no docs/showcase/GATE.txt for the functions (api/_showcase.js)"; exit 1
+  fi
   # A part's geometry as the app reads it (web/lbm.js), which api/_lbm.js
   # passes through in a checkout: the pictures the share function draws of
   # a set's parts (api/_flatlay.js).

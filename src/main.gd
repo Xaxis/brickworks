@@ -90,6 +90,12 @@ var _sample_untouched: bool = false
 ## [method _make_room]), until somebody saves it or opens another: the
 ## design's own title, when it stands, is a better name than its brief.
 var _named_for_work: String = ""
+## What the model was before the work going down on it named it ([method
+## _make_room], [method _on_titled]), for the step that work keeps to put
+## back ([method named_in]); {} when nothing named it since. Of the model
+## [member _named_in_world] numbers, and only that one.
+var _named_room: Dictionary = {}
+var _named_in_world: int = -1
 ## Driven from the command line, off-screen: nobody is watching the window.
 ## Set by [method _unthrottle_if_nobody_is_watching].
 var _driven: bool = false
@@ -3409,6 +3415,8 @@ func _second_design(brief: String) -> Node:
 	_best_of_two = second
 	second.titled.connect(_on_titled)
 	second.finished.connect(func(_ok: bool, _summary: String) -> void:
+		# Its name in no step: kept as it is, never put into the next work's.
+		_named_room = {}
 		if second.record.get("kept", "") == "second":
 			# The first's parts are gone, and what the assistant kept of them;
 			# the subject is the same brief.
@@ -3424,8 +3432,32 @@ func _second_design(brief: String) -> Node:
 ## model, or over none; never over a name somebody gave it.
 func _on_titled(name: String) -> void:
 	if name != _store.title and _store.title in [ModelStore.UNTITLED, _named_for_work]:
-		_store.begin(name)
-		_named_for_work = _store.title
+		_name_for_work(name)
+
+
+## The model named [param name] for the work going down on it, what it was
+## kept for that work's step ([method named_in]): undone, the panel's design
+## left a bare baseplate called "Wall", and a Brickify one called after the
+## mesh (undokeep, undokeep2).
+func _name_for_work(name: String) -> void:
+	if _named_room.is_empty() or _named_in_world != _world.generation():
+		_named_room = _store.identity()
+		_named_room["on_disk"] = _bar.on_disk if _bar != null else ""
+		_named_in_world = _world.generation()
+	_store.begin(name)
+	_named_for_work = _store.title
+
+
+## The name the work going down gave the model ([method _name_for_work]) put
+## into [param step], the step that work kept: its undo gives the model back
+## its name as it was. Once; nothing when nothing named it, or it named
+## another model.
+func named_in(step: Dictionary) -> void:
+	if _named_room.is_empty():
+		return
+	if _named_in_world == _world.generation():
+		_builder.add_to(step, [{"undo": "store", "store": _named_room}])
+	_named_room = {}
 
 
 ## Select the parts whose middles are inside a box given as
@@ -3503,7 +3535,7 @@ func _clear_undone() -> Array:
 		back.append({"undo": "add", "part": brick.part_id, "color": brick.color_code,
 			"transform": brick.transform, "group": brick.group, "unit": brick.unit,
 			"step": brick.step, "was": brick.id,
-			"cover": _builder.lattice.cover_of(brick.id)})
+			"cover": _builder.lattice.cover_of(brick.id), "maker": brick.maker})
 	if _floor != null:
 		back.append({"undo": "floor", "floor": _floor.held()})
 	back.append({"undo": "steplooks", "looks": _world.step_looks.duplicate(true)})
@@ -3541,6 +3573,11 @@ func _clear_undone() -> Array:
 			"record": (_world.broken_out[section] as Dictionary).duplicate(true)})
 	var kept: Dictionary = _store.identity()
 	kept["on_disk"] = _bar.on_disk if _bar != null else ""
+	# Who made it, all of it, as the model before the next one (ModelStore
+	# .made_with): what the history said of it goes with the history, and
+	# the parts this puts back say who laid them again. Last, so the step is
+	# read as a clear's (ModelStore._begins_model).
+	kept["made_with"] = _store.made_with
 	back.append({"undo": "store", "store": kept})
 	return back
 
@@ -3570,6 +3607,9 @@ func _put_identity(kept: Dictionary) -> Dictionary:
 ## ([method car_untouched]): a session's edit to the car is a step of the
 ## history and puts down no part the builder hears as placed, and a design
 ## after it goes in beside the car.
+##
+## What it was before it was named goes back with the step the work keeps
+## ([method named_in]).
 func _make_room(name: String) -> void:
 	if car_untouched():
 		clear_model()
@@ -3577,8 +3617,72 @@ func _make_room(name: String) -> void:
 			_chat_made.note("Took the example car off the baseplate to make room.")
 	elif _world.brick_count() > _store.scenery.size() or _store.title != ModelStore.UNTITLED:
 		return
-	_store.begin(name)
-	_named_for_work = _store.title
+	_name_for_work(name)
+
+
+## Room for a design called [param name] (Assistant.room_maker), made as
+## [method _make_room] makes it. Returns what it did, {} when it did nothing:
+## {car: the untouched example car came off, identity: the model's (as
+## [method _put_identity] takes it) before, named: [member _named_for_work]
+## before, title: what it was named, moment: [method _room_moment] once made}.
+##
+## The one rule for a room: it belongs to the submit_design call that made
+## it, and to the model it was made on at the moment it was made. Nobody
+## keeps it here. The call holds it (CommandSocket._run) and lets it go as it
+## ends: a design that stands, or is held as sketches, keeps the room; one
+## refused gives it back ([method _give_room_back]), only while the model is
+## the one it was made on (an Open, New or Clear makes another), at that
+## moment (an Undo, a Redo, or anybody's edit moves it), with nothing on the
+## baseplate. Kept here for the next refusal, a design that stood and was
+## undone had its room given back by a later refused call: the example car
+## reopened over the person's model and its Redo, or an untitled start's
+## saved name and file were dropped (tfrev F1).
+func _room_for(name: String) -> Dictionary:
+	var kept: Dictionary = _store.identity()
+	kept["on_disk"] = _bar.on_disk if _bar != null else ""
+	var car: bool = car_untouched()
+	var named: String = _named_for_work
+	_make_room(ModelStore.name_for(name) if not name.strip_edges().is_empty() \
+		else ModelStore.UNTITLED)
+	if not car and _store.title == str(kept["title"]):
+		return {}
+	return {"car": car, "identity": kept, "named": named, "title": _store.title,
+		"moment": _room_moment()}
+
+
+## Which model is on the baseplate and where its history stands: the world's
+## generation (an Open, New or Clear moves it), and the history's depth, its
+## newest step by identity and the redo's depth (any step, Undo or Redo
+## moves one of them).
+func _room_moment() -> Array:
+	var steps: Array = _builder.steps_now()
+	var done: Array = steps[0]
+	return [_world.generation(), done.size(), done.back() if not done.is_empty() else null,
+		(steps[1] as Array).size()]
+
+
+## A refused design's room ([method _room_for]) given back
+## (Assistant.room_giver): the example car back untouched, or the bare model
+## under its name and file before, so the refusal changes nothing. Only on
+## the model the room was made on, at the moment it was made, and with
+## nothing but the scenery on the baseplate; otherwise the room stays as the
+## person or the session left it. Returns whether it was given back.
+func _give_room_back(made: Dictionary) -> bool:
+	var moment: Array = _room_moment()
+	var then: Array = made["moment"]
+	if _store.title != str(made["title"]) or _world.brick_count() > _store.scenery.size() \
+			or moment[0] != then[0] or moment[1] != then[1] or not is_same(moment[2], then[2]) \
+			or moment[3] != then[3]:
+		return false
+	if bool(made["car"]):
+		_sample_untouched = _open(SAMPLE_MODEL) > 0
+		_lay_baseplate()
+		if _chat_made != null:
+			_chat_made.note("The design did not stand: the example car is back.")
+	else:
+		_put_identity(made["identity"])
+	_named_for_work = str(made["named"])
+	return true
 
 
 ## Write what is on the baseplate to a file. Returns false if it could not.
@@ -8330,6 +8434,9 @@ func _build_ui() -> void:
 	_bar.opened.connect(func(_bricks: int) -> void: _reload_offer.dismiss())
 	_bar.started_new.connect(_reload_offer.dismiss)
 	_bar.cleared.connect(_reload_offer.dismiss)
+	# And at any Save: the model is then the file it wrote, and Keep mine acts
+	# only on the file the offer was raised for (rfrev3 L2).
+	_store.saved.connect(func(_name: String) -> void: _reload_offer.dismiss())
 	_store.saved_by_another.connect(_reload_offer.offer)
 	# The working model could not be opened at start-up and was kept, not
 	# written over: said, with where it is (ModelStore.restore).
@@ -8566,13 +8673,15 @@ func _make_assistant() -> void:
 			_chat_dock.set_open(true))
 	_assistant_made.titled.connect(_on_titled)
 	# A design over MCP, or the assistant's, going down on the example a
-	# first visit opens on: a model of its own (walk256's M15).
-	_assistant_made.designing.connect(func(name: String) -> void:
-		_make_room(ModelStore.name_for(name) if not name.strip_edges().is_empty() \
-			else ModelStore.UNTITLED))
+	# first visit opens on: a model of its own (walk256's M15). What that
+	# did goes back to the call that asked, for it alone to give back.
+	_assistant_made.room_maker = _room_for
+	_assistant_made.room_giver = _give_room_back
 	# What the design said it stands on, laid when it stands.
 	_assistant_made.floor_chosen.connect(_on_floor_chosen)
 	_assistant_made.finished.connect(func(ok: bool, _summary: String) -> void:
+		# A name its run kept no step for stays as it is (named_in).
+		_named_room = {}
 		# Whoever's floor it was, whoever acts as the design ends: the
 		# person's own design in the panel, a chat's at work beside it.
 		if not _plate_after_design.is_empty() and ok:
@@ -8592,6 +8701,9 @@ func _make_assistant() -> void:
 			_after: Image) -> void: _store.looks_follow_edit())
 	# And a request's run, kept as one step, as the one by hand does.
 	_assistant_made.run_kept.connect(_store.looks_follow_edit)
+	# With the name its design gave a bare model: undone, the name goes back
+	# as well.
+	_assistant_made.run_kept.connect(func() -> void: named_in(_builder.last_step()))
 	# So a snapshot does not carry the baseplate off with it.
 	_assistant_made.scenery = _store.scenery
 	# And what the model stands on, read when asked: on a bare floor what only
@@ -8600,12 +8712,9 @@ func _make_assistant() -> void:
 		return _store.model_floor.kind if _store.model_floor != null else ""
 
 	# What Claude lays makes the model one made with the assistant, said as
-	# it is published (ModelStore.made_with, SharePanel): a design laid
-	# whole, and the one step a request or a change to the selection keeps.
-	_assistant_made.built.connect(func(n: int) -> void:
-		if n > 0:
-			_store.laid_by("assistant"))
-	_assistant_made.laid_parts.connect(_store.laid_by.bind("assistant"))
+	# it is published (ModelStore.made_with, SharePanel): each part it lays
+	# says so (Assistant.MAKER), and the model says it while one stands or a
+	# step still holds one taken off.
 	_assistant_made.built.connect(func(_n: int) -> void:
 		# A design can be bigger than the ground it was given.
 		#
@@ -8968,6 +9077,21 @@ func _make_mosaic() -> void:
 		_shell.collection_store.changed.connect(mosaic.tell_owned)
 
 
+## What a build Brickify lays changes beside its parts, done as it lands, in
+## [param step], its one step, just kept (BrickifyDialog.landing): the floor
+## laid again under what is built now, and the name a bare baseplate was
+## given for it ([method _make_room]). Done after it, outside its step, one
+## undo left the floor laid round the bunny (2 parts off, savereview4 F5).
+## Undone in order, after its parts are off: the floor laid round what is
+## left. Who laid its parts each part says (BrickifyDialog._put_down).
+func _brickify_lands(step: Dictionary) -> void:
+	var floor_was: Array = _floor.held() if _floor != null else []
+	_ground_for_the_model()
+	if _floor != null and _floor.held() != floor_was:
+		_builder.add_to(step, [{"undo": "floor", "floor": floor_was}])
+	named_in(step)
+
+
 ## A 3D model laid in bricks, as a sub-assembly beside what is built.
 func _make_brickify() -> void:
 	var brickify: PanelContainer = Later.make(&"BrickifyDialog")
@@ -8984,10 +9108,10 @@ func _make_brickify() -> void:
 		if _shell != null:
 			brickify.assemblies = _shell.assemblies
 		_make_room(name))
-	brickify.brickified.connect(func(_ids: PackedInt64Array, summary: String) -> void:
-		_store.laid_by("brickify")
-		_ground_for_the_model()
-		_camera.frame(_selection_bounds(), 1.4)
+	# Its name, floor and who laid it are in its step (_brickify_lands).
+	brickify.landing = _brickify_lands
+	brickify.brickified.connect(func(ids: PackedInt64Array, summary: String) -> void:
+		_camera.frame(_selection_bounds(ids), 1.4)
 		_on_model_edited()
 		_bar.say(summary))
 	# Once it is down, its booklet and its lists from the panel, a press each,
@@ -11456,7 +11580,8 @@ func _make_together() -> void:
 	made.run_tool = func(name: String, arguments: Dictionary) -> String:
 		var answering: Node = _connector.get("rpc")
 		var got: Variant = await answering.answer_rpc({"jsonrpc": "2.0", "id": 1,
-			"method": "tools/call", "params": {"name": name, "arguments": arguments}})
+			"method": "tools/call", "params": {"name": name, "arguments": arguments}}, "",
+			Later.script(&"CommandSocket").TOGETHER)
 		var said := PackedStringArray()
 		for block: Variant in ((got as Dictionary).get("result", {}) as Dictionary).get("content", []):
 			if (block as Dictionary).get("type", "") == "text":
@@ -14334,11 +14459,12 @@ func _audit_tree(tree: Tree, shift: Vector2, clip: Rect2, box_of: Callable, name
 		n += 1
 
 
-## A box around everything selected, for framing it.
-func _selection_bounds() -> AABB:
+## A box around everything selected, or around the parts [param ids], for
+## framing it.
+func _selection_bounds(ids: Variant = null) -> AABB:
 	var box := AABB()
 	var first: bool = true
-	for brick_id: int in _builder.selection:
+	for brick_id: int in (_builder.selection if ids == null else ids):
 		var brick: BrickWorld.Brick = _world.get_brick(brick_id)
 		if brick == null:
 			continue

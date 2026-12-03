@@ -6735,7 +6735,7 @@
       "kind": "lib",
       "label": "the weekly quick build's house work",
       "entry": "api/_prompts.js",
-      "reach": "GET /api/share/prompts with the cron's key (hourly at :41; ?tests=1 a flow's): each template published as the house, the house's two entries of its own prompts, an ended week's stack; written down in the console's Site as the job prompts",
+      "reach": "GET /api/share/prompts with the cron's key (hourly at :41; ?tests=1 a flow's): each template published as the house, the house's two entries of its own prompts, an ended week's stack, every one unlisted (listed only by owner_publish.mjs --list after a PASS line); written down in the console's Site as the job prompts",
       "area": "web"
     },
     {
@@ -7819,8 +7819,8 @@
     {
       "kind": "cli",
       "label": "showcase gate",
-      "entry": "tools/web/showcase_gate.mjs",
-      "reach": "python3 tools/minitest.py tests/test_showcase_gate.py; python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind WORDS --trials 6; node tools/web/owner_publish.mjs --handle=NAME --unlist=ID | --list=ID [--ungated]   (.env sourced)",
+      "entry": "api/_showcase.js",
+      "reach": "python3 tools/minitest.py tests/test_showcase_gate.py tests/test_gatefix.py; python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind WORDS --trials 6 (prints PASS FEATURED, PASS or FAIL); node tools/web/owner_publish.mjs --handle=NAME --unlist=ID | --list=ID   (.env sourced; --list only with a PASS line); /api/share?op=shelves never has a pick or featured model of the house's without PASS FEATURED",
       "area": "web"
     },
     {
@@ -7829,6 +7829,13 @@
       "entry": "src/dev/appwalk3_probe.gd",
       "reach": "tools/probe.sh appwalk3_probe -- --headless-ok [--case=roof,tabs]; PROBE_SIZE=390x844 tools/probe.sh appwalk3_probe -- --pictures=DIR   (appwalk3's first-timer walk at its cause: \"roof\" typed in the parts search and in Simple's every slope answers with the plain slopes LEGO calls roof tiles (PartSearch NICKNAMES, ROOF_TILES), not the Roof 6 x 8 x 9 Half Pyramid, and \"roof 6 x 8 x 9\" still finds it; in Simple a part chosen on one tab's row is let go of when another tab is shown (SimpleLayer._on_group), so a tap on a brick picks it and puts nothing down, while a choice on the tab still shown is kept)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "undokeep probe",
+      "entry": "src/dev/undokeep_probe.gd",
+      "reach": "tools/probe.sh undokeep_probe [--uk=bytes,select,made]   (headless: Brickify then Undo gives Save's bytes back on the car, the castle and the Smithsonian's Hayes; a chat's replace_parts or brickify leaves the person's selection theirs and their C paints exactly it; who laid it goes back with the step that said so)",
+      "area": "brickify"
     }
   ]
 }

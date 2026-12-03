@@ -1101,11 +1101,13 @@ static func held_name(placement: Object) -> String:
 ## nested model's pasted copy, 8 of 10 parts in another step). Worked out afresh at each
 ## open, these steps were the plan of a model given its parts in another
 ## order: a part put on the castle's top moved 240 of its 400 steps
-## (stepkeep2). Returns the undo for it.
+## (stepkeep2). Returns the undo for it. [param any_steps] follows a model's
+## steps whoever's they are: a design submitted again, whose parts are the
+## design's and not ones a person adds after the last (Assistant._steps_carried).
 static func follow_saved(world: BrickWorld, lattice: BrickLattice, added: Array,
-		moved: Array, skip: Dictionary = {}) -> Array:
+		moved: Array, skip: Dictionary = {}, any_steps: bool = false) -> Array:
 	var undo: Array = []
-	if not world.steps_own or lattice == null or not any(world, skip):
+	if not (world.steps_own or any_steps) or lattice == null or not any(world, skip):
 		return undo
 	var placed: Array = []
 	var copies: Dictionary = {}     ## a copy put down whole -> its parts

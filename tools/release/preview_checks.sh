@@ -61,6 +61,8 @@ declare -A CMD=(
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
   # local only: simplestart_flow.mjs. Its design is answered in the page by a stand-in for api.anthropic.com with a key typed into the shared test account's browser, and it pictures each step on a local export (simplestart6); simplestart5_probe holds Simple's empty plate at four sizes.
+  # local only: restorefix_flow.mjs. It crashes the tab's renderer (CDP Page.crash) just after a Save, on a local web export beside pre261's (restorefix).
+  # local only: rfrev_flow.mjs. It slows the engine's IndexedDB copy by a hook it puts in the page and crashes the tab's renderer, on a local web export (rfrev).
   # local only: postkit_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (postkit).
   # local only: talk2_flow.mjs. It pages a crowd of 560 threads and a 200-post thread that only the stand-in
   # relay holds (--talk-crowd); talk carries a thread, a reply and the list on previews (talk2).

@@ -399,13 +399,24 @@ whole cycle.
   soft pool round it. **Light from** turns the light from there. On
   paper, and under daylight or window light, nothing changes. Best on a
   table is about a third quicker.
+- **Dust on a played-with set lies where a hand would not wipe it.** At
+  Best with **Plastic › Played with**, the dark grit gathers in each
+  part's crevices, along the joint at a brick's foot and round each
+  stud's foot, and an open face keeps only a fifth of it, so a white door
+  or wall no longer carries dark points spread evenly over it. The pale
+  dust is as it was, and black tyres carry no more bright specks than
+  before. New plastic draws as before, in the browser too. Best takes as
+  long as it did.
 - **White parts on a table stay white at Best.** With the light behind
   the model, its front is lit by the warm room and the table, and white
   and grey parts read cream. The camera's white balance is now taken from
   the light on the model, as a photographer balances on a grey card held
   where the set stands, so white plastic reads white and the table keeps
-  its own colour. On paper, on the seamless and under daylight or window
-  light nothing changes. Best takes as long as before.
+  its own colour. The light behind is a quarter as strong against the
+  room, so the picture is exposed for the model's front, not for the
+  table behind it, and white parts read light rather than tan. On paper,
+  on the seamless and under daylight or window light nothing changes.
+  Best takes as long as before.
 - **Clear parts at Best look as they do in a set's photograph.** In the
   Product look on white or paper, a windscreen or a clear brick now
   mirrors the backdrop it faces where the picture shows it, as a

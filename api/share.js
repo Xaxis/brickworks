@@ -301,6 +301,7 @@ import { withoutPrivateLines } from "./_private_lines.js";
 import { libraryCredit, storeBytes, storeFile, storeRoot } from "./_omr_credit.js";
 // What the front leads with, chosen once a day; and the weekly look at the OMR.
 import { featuredSaid, runFeatures } from "./_featured.js";
+import { heldFromFeaturing, refusedToFeature } from "./_showcase.js";
 import { runOmrWatch } from "./_omr_watch.js";
 // The LDraw library's sets, each a page made as a model's is (library333).
 import {
@@ -3627,7 +3628,7 @@ async function shelves(request, response, origin) {
   const tests = testsAsked(request.query || {});
   const mine = await whoseOwn(request, origin);
   const notYet = (trouble) => (/: 404$/.test(String(trouble?.message || "")) ? null : Promise.reject(trouble));
-  const [pick, small, ready, challenge, kept, week] = await Promise.all([
+  const [pick, small, ready, challenge, kept, week, held] = await Promise.all([
     db("rpc/gallery_pick", { method: "POST", body: { tests } }).catch(notYet),
     rankedRows({ most: SIZES.small.most, sort: "top", size: SHELF + 1, ...(tests ? { tests: true } : {}),
       ...(mine?.pool ? { pool: mine.account } : {}) }),
@@ -3640,13 +3641,19 @@ async function shelves(request, response, origin) {
     db("rpc/gallery_features_now", { method: "POST", body: { tests } }).catch(notYet),
     // This week's quick build (api/_prompts.js), for the home's line under the month's.
     promptNow(origin, tests).catch(() => null),
+    // The house's own builds in the gallery with no PASS FEATURED line (api/_showcase.js).
+    heldFromFeaturing(db).catch(() => new Set()),
   ]);
+  // A model that may be put first: shown, and none of the house's own builds
+  // without a PASS FEATURED line in the showcase gate (gatefix, 2026-11-30),
+  // however it was chosen: the cron, the owner, or worked out from the week.
   const shown = (card) => Boolean(card && ID.test(String(card.id || "")));
+  const first = (card) => shown(card) && !held.has(card.id) && !refusedToFeature(card);
   // The week's pick the cron kept, unless the owner chose one; a list asked
   // with tests keeps the pick worked out from its own week.
-  const keptPick = !tests && pick?.chosen !== true && shown(kept?.pick?.card) ? kept.pick : null;
-  const thePick = keptPick || (pick && shown(pick.card) ? pick : null);
-  const featured = shown(kept?.featured?.card) && kept.featured.card.id !== thePick?.card?.id ? kept.featured : null;
+  const keptPick = !tests && pick?.chosen !== true && first(kept?.pick?.card) ? kept.pick : null;
+  const thePick = keptPick || (pick && first(pick.card) ? pick : null);
+  const featured = first(kept?.featured?.card) && kept.featured.card.id !== thePick?.card?.id ? kept.featured : null;
   const set = kept?.library?.item ? await librarySet(kept.library.item) : null;
   const cards = {
     ready: (ready || []).slice(0, SHELF).map((row) => ownedCard(origin, row)),
@@ -4630,7 +4637,8 @@ const holderOf = (request) => (/^vercel-cron\b/.test(String(request.headers?.["u
 async function feature(request, response) {
   response.setHeader("Cache-Control", "no-store");
   if (!isCron(request)) return response.status(401).json({ error: "the front's choice is the cron's" });
-  return response.status(200).json(await runFeatures({ db, sets: () => librarySets(), holder: holderOf(request) }));
+  return response.status(200).json(await runFeatures({ db, sets: () => librarySets(), holder: holderOf(request),
+    held: await heldFromFeaturing(db) }));
 }
 
 /// /api/share/prompts, the cron's every hour (and ?tests=1 a flow's, with
@@ -4661,6 +4669,10 @@ async function prompts(request, response) {
   const done = await runPrompts({
     tests, holder: holderOf(request), origin: originOf(request),
     publishAs: async ({ body, test }) => (await publishModel({ sub: house, email: "" }, body, request, { test })).answer,
+    // The names of the house's published copies of a template, listed or not: its entries made.
+    copies: async (template) => (ID.test(String(template || ""))
+      ? (await db(`shared_models?owner=eq.${house}&remixed_from=eq.${template}&published=is.true&select=name`))
+        .map((row) => row.name) : []),
     readModel: async (id) => (ID.test(id) ? (await getFile(`${id}.mpd`))?.toString("utf8") ?? null : null),
     measure: async (text) => heightOf((await placedWith(text)).map((one) => ({ m: one.m, corners: cornersOf(one.bytes) }))),
     picture: async (text) => {

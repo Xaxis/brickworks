@@ -120,9 +120,20 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   judge shown only the subject and the pictures is asked it, saying what it
   reads as, what reads as generic, and three changes, none of which takes away
   what the brief asks for. Every call but `fresh_eyes` (`FreshEyes.definition`,
-  always served, its `CommandSocket.HINTS` row read-only) and a save is refused
-  until it answers in that shape, at most `MOST_REFUSED` times (`not_yet`, in
-  `CommandSocket._call`). The same with Claude Code on the machine or without:
+  always served, its `CommandSocket.HINTS` row read-only), a save and a call
+  that only says (`FreshEyes.SAYS_ONLY`: check_design, look_at_model,
+  search_parts and the like, which go ahead uncounted, designfric) is refused
+  until it answers in that shape, or until `MOST_REFUSED` refusals or
+  `WAITS_MINUTES` from the ask, whichever comes first, then let go of as
+  unanswered (`not_yet`, `_holds`, in `CommandSocket._call`; the count bound
+  is tfrev2 G2: a provider model that never answers spent the person's tokens
+  on refusals for ten minutes).
+  Only the session it was asked of is held (`CommandSocket.asked_of`: a chat,
+  a connection, or an in-app caller, the designer on the person's key and
+  Build together's checks each its own); `tfrev_probe --case=gate` proves
+  all three (toolfric2, tfrev F4; toolfric3), and that the asked chat's
+  search_parts goes ahead uncounted while its `palettes` is held (tfmerge).
+  A look let go of still keeps an answer that comes late (`FreshEyes.late`). The same with Claude Code on the machine or without:
   a separate Claude Code critic asked the same question did no better
   (design328: 23% against the set to the own look's 24%, 49% head to head) and
   was removed (design330). The subject is the person's request, whole, in
@@ -168,8 +179,10 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   passes the answer through `FreshEyes.after_build`: the corner and front views
   (`_pictures(2)`) and `check_opening` with the features numbered, then every
   call but `check_reads` (`FreshEyes.check_definition`, always served, its
-  `CommandSocket.HINTS` row read-only) and a save is refused until it answers,
-  at most `MOST_REFUSED` times (`check_not_yet`). An answer without features,
+  `CommandSocket.HINTS` row read-only), a save and a `SAYS_ONLY` call is
+  refused until it answers,
+  or for `MOST_REFUSED` refusals or `WAITS_MINUTES` from the ask, whichever
+  comes first, held for the asked session alone (`check_not_yet`). An answer without features,
   or with one that does not read and no fix, is told to answer in full. When
   no picture could be drawn (a long GPU queue on the bench), the next
   submit_design or edit_model tries again, `MOST_TRIES` in all. Never for a
@@ -3364,7 +3377,7 @@ hinge folded the way it does not open is refused as the hinge, as BrickAgent's c
 refuses it; through submit_design and edit_model a part attaches to a part named in
 an earlier call and to a brick by number, a later edit passes with the posed arms
 standing, and read back every attached part is written where it stands; what cannot
-be done is refused saying why, with the pairs that do mate (a bar asked into a round brick's hollow stud is told of the clip at the same spot). On the code before it (7740d22) all 43 fail:
+be done is refused saying why, with the pairs that do mate (a bar asked into a round brick's hollow stud is told of the clip at the same spot), each posed as said (an axle joint's ends and its other way round tried, said as "seat"/"flip") and offered only where it runs into nothing by the check's own rule (`Assistant._mates_clear`: the stall's carrot was offered into a 3062b's clip pointing down through the brick under it, reopencheck). On the code before it (7740d22) all 43 fail:
 every part lands at 0, 0, 0. The `--out` files, exported by `brickbench.py`'s
 `export_one` and checked by BrickBench's own `verify.py`, are valid where the
 connector probe says so (scratch `verify_probe.py` in the 2026-10-15 run;

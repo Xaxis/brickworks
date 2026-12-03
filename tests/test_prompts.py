@@ -86,8 +86,11 @@ def picked_out(changed: list[str]) -> bool:
 
 def test_each_month_function_replaced_is_the_last_one_with_the_month_picked_out() -> None:
     replaced = {row[1] for row in MINE}
+    # A later file that replaces one of this file's own, guarded in
+    # later.tsv (prompt_list_listed.sql's prompt_list), is not one it replaces.
+    after = {(row[1], row[2]) for row in LATER if row[0] == "challenge_prompts.sql"}
     others = {name for path in (ROOT / "supabase").glob("*.sql") if path.name != "challenge_prompts.sql"
-              for name in defined(path.read_text())}
+              for name in defined(path.read_text()) if (name, path.name) not in after}
     assert set(defined(SQL)) & others == replaced
     assert all(name.startswith("prompt_") for name in set(defined(SQL)) - replaced)
     for name in replaced:
@@ -207,6 +210,46 @@ def test_a_quick_builds_notice_and_page_start_the_studio_on_its_template() -> No
     assert any(name.startswith("Challenge: ") and start is None for name, start in out["groups"])
     assert out["start"] == "/app?copy=Template01" and out["kind"] == "prompt"
     assert out["entries"] == ["EntryNew01", "EntryOld01"]
+
+
+def test_the_hub_counts_a_weeks_entries_as_its_page_shows_them() -> None:
+    """The hub's count is the page's: an entry whose model was taken out of the
+    gallery is in neither. prompt_list counts every row, so Snowed in's hub
+    said "2 entries" over a page with none once the house's two were unlisted
+    (showcase2, 2026-11-30). With none, the page is not asked at all."""
+    out = node("""
+      process.env.SUPABASE_URL = "https://db.test";
+      process.env.SUPABASE_SECRET_KEY = "k";
+      const asked = [];
+      let rows = [];
+      let page = null;
+      globalThis.fetch = async (url, init = {}) => {
+        const name = new URL(url).pathname.replace("/rest/v1/rpc/", "");
+        asked.push(name);
+        const answer = name === "prompt_list" ? rows : name === "prompt_page_at" ? page : null;
+        return new Response(JSON.stringify(answer), { status: answer === null ? 404 : 200 });
+      };
+      const { promptNow } = await import("./api/_prompts.js");
+      const open = { id: 738, title: "Snowed in", brief: "Snow.", starts_on: "2026-11-30", ends_on: "2026-12-06",
+        state: "open", test: false, template: "Template01" };
+      const said = [];
+      rows = [{ ...open, entries: 2 }];
+      page = { id: 738, title: "Snowed in", brief: "Snow.", state: "open", template: null, entries: [] };
+      said.push((await promptNow("https://x", false)).entries);
+      page = { ...page, entries: [{ model: "EntryOne01", card: { id: "EntryOne01", name: "One" }, way: "hand", at: "2026-12-01" }] };
+      said.push((await promptNow("https://x", false)).entries);
+      asked.length = 0;
+      rows = [{ ...open, entries: 0 }];
+      said.push((await promptNow("https://x", false)).entries);
+      const none = [...asked];
+      rows = [{ ...open, entries: 3 }];
+      page = null;
+      said.push((await promptNow("https://x", false)).entries);
+      console.log(JSON.stringify({ said, none }));
+    """)
+    # Two rows, both unlisted: none; one shown: one; none at all: the page not asked; the page unread: the rows'.
+    assert out["said"] == [0, 1, 0, 3]
+    assert out["none"] == ["prompt_list"]
 
 
 def test_a_models_picture_drawn_on_the_server_is_a_png() -> None:

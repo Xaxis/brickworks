@@ -11,6 +11,7 @@ import { createHash, createHmac } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { ASSISTANT_TAGS, MADE_WITH, madePublic, motionsHtml, say } from "./_card.js";
 import { SMALL, fold, readQuery, stem } from "./_search.js";
+import { gateOfModel } from "./_showcase.js";
 
 /// The kinds of model the gallery filters by. The same ids, in the same
 /// order, as src/net/model_kinds.gd, which guesses one from a model's name
@@ -505,7 +506,11 @@ export function cardOf(origin, given) {
   const row = madePublic(given);
   const url = `${origin}/m/${row.id}`;
   const version = Date.parse(row.updated_at || "") || 0;
+  // One of the house's own builds: the showcase gate's tier, "listed" or
+  // "featured" (api/_showcase.js); only a featured one leads the home's feed.
+  const gate = gateOfModel(row);
   return {
+    ...(gate ? { gate } : {}),
     id: row.id, name: row.name, author: row.author, parts: row.parts, listed_at: row.listed_at,
     kind: row.kind ?? null, tags: row.tags || [], licence: row.licence ?? null,
     steps: row.steps ?? null, own_steps: row.own_steps === true, technic: row.technic === true,

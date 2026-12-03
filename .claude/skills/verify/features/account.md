@@ -511,10 +511,11 @@ they have. A Claude connector belongs to the account that switched it on.
   `GalleryTool` also puts a cut-out on before a session is shown it.
   **Who laid its parts** (U16): `made_with`, sent when the app knows
   (`ModelStore.made_with`: "hand" for a model begun empty here, "assistant"
-  once Claude laid parts — `Assistant.built`/`laid_parts`, a session's call
-  through `CommandSocket._one_step`, `BestOfTwo` — "brickify" once Brickify
-  did, `ClaudeStep.lays` says whether a step put a part down; "" for a file
-  that does not say, which sends nothing). Kept as `0 !BRICKWORKS MADE <way>`
+  once Claude laid parts — the panel's designer (`Assistant.MAKER`), a
+  session's call, `BestOfTwo` — "brickify" once Brickify did, read from who
+  laid each part standing or held by a step (`BrickWorld.Brick.maker`,
+  undokeep3), so an undo takes it back; "" for a file that does not say,
+  which sends nothing). Kept as `0 !BRICKWORKS MADE <way>`
   with the autosave and saves (`with_share`, `made_in`), never in what is
   published; Clear and a model begun empty make it "hand" again. Proved by
   `made_with_probe` (headless, the app as it opens, a session's real call)

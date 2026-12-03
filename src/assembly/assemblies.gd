@@ -496,8 +496,11 @@ func make(name: String) -> String:
 		changes[brick_id] = path if rest.is_empty() else path + "/" + rest
 	if changes.is_empty():
 		return ""
-	builder.regroup(changes, "made the sub-assembly %s of %s" % [definition(segment),
-		Builder._many(changes.size())], wrapped(changes),
+	# A copy only some of whose parts go in is a copy in each place, numbered
+	# apart.
+	var numbered: Dictionary = numbered_apart(changes)
+	builder.regroup(numbered, "made the sub-assembly %s of %s" % [definition(segment),
+		Builder._many(numbered.size())], wrapped(numbered, changes),
 		made_steps(PackedStringArray([path])))
 	changed.emit()
 	return path
@@ -1428,13 +1431,90 @@ static func _renamed_path(path: String, old: String, name: String) -> String:
 	return "/".join(parts)
 
 
+## [param changes] (brick id -> the path it is given, the path below its
+## level kept, as [method wrapped] reads them) with each copy they split
+## numbered apart: a copy whose parts go to two places or more is a copy in
+## each, and each but the first is numbered as [method next_copy] numbers a
+## new one, the next after the highest of its definition in the whole model,
+## and so is each copy inside it that goes with it. A definition's copies are
+## numbered across the whole model, as a file opened again numbers them
+## (LdrModel._inline: a number another copy has is not that one's): the
+## castle's north-east tower, split among seven sections, was seven
+## "north-east tower#1", the file opened again numbered them 1 to 7, and the
+## next save wrote it anew (splitname). A copy keeps its number where parts
+## of it stay put (the change's own first), else its first piece does.
+func numbered_apart(changes: Dictionary) -> Dictionary:
+	var highest: Dictionary = {}    ## definition -> the highest number of a copy of it
+	for path: String in paths() + PackedStringArray(world.unit_steps.keys()) \
+			+ PackedStringArray(world.held_paths.values()):
+		for segment: String in segments(path):
+			highest[definition(segment)] = maxi(int(highest.get(definition(segment), 0)),
+				copy_of(segment))
+	var holder: Dictionary = {}     ## a copy's segment -> the path of the copy that has it
+	# A copy only parts not on the baseplate are in (BrickWorld.held_paths)
+	# stays where the change leaves it as Builder.regroup carries it
+	# (Assemblies.carried, by [method wrapped]): with the copy round it that
+	# goes whole, so it keeps no number here. Counted as staying, a wing all
+	# of whose placed parts went into a section, holding a part the catalogue
+	# lacks, was numbered Wing#3 with nothing left at Wing#2, and saved as
+	# "Wing 3" (snrev4 N1).
+	var staying: Array = []
+	var carry: Callable = wrapped(changes)
+	for held: Variant in world.held_paths.values():
+		if carried(carry, str(held)) == str(held):
+			staying.append(str(held))
+	for brick: BrickWorld.Brick in world.bricks():
+		if str(changes.get(brick.id, path_of(brick))) == path_of(brick):
+			staying.append(path_of(brick))
+	for path: String in staying:
+		var at: String = ""
+		for segment: String in segments(path):
+			at = join(at, segment)
+			if not holder.has(segment):
+				holder[segment] = at
+	var renumbered: Dictionary = {}  ## a copy's path as asked -> as numbered here
+	var out: Dictionary = {}
+	for brick_id: int in changes:
+		var brick: BrickWorld.Brick = world.get_brick(brick_id)
+		var asked: String = str(changes[brick_id])
+		if brick == null or asked == path_of(brick):
+			out[brick_id] = asked
+			continue
+		var was: PackedStringArray = segments(path_of(brick))
+		var now: PackedStringArray = segments(asked)
+		var kept: int = 0
+		while kept < mini(was.size(), now.size()) \
+				and was[was.size() - 1 - kept] == now[now.size() - 1 - kept]:
+			kept += 1
+		var at: String = ""
+		for n: int in now.size():
+			var segment: String = now[n]
+			if n >= now.size() - kept:
+				var said: String = "/".join(now.slice(0, n + 1))
+				if renumbered.has(said):
+					segment = leaf(str(renumbered[said]))
+				else:
+					if str(holder.get(segment, join(at, segment))) != join(at, segment):
+						var def: String = definition(segment)
+						highest[def] = int(highest.get(def, 0)) + 1
+						segment = "%s#%d" % [def, int(highest[def])]
+					holder[segment] = join(at, segment)
+					renumbered[said] = join(at, segment)
+			at = join(at, segment)
+		out[brick_id] = at
+	return out
+
+
 ## Where a change that puts parts inside new sub-assemblies ([method make],
 ## Sections.accept) puts each assembly they were in, as Builder.regroup
 ## carries what is kept by its path: [param changes] are brick id -> the
 ## path it is given, the path below its level kept ("Tower#1" in "Keep#1/
 ## Tower#1"). An assembly some of whose parts stay where they were is split:
-## in both places. Read before the change.
-func wrapped(changes: Dictionary) -> Callable:
+## in both places. [param asked]: the change as it was asked, where
+## [param changes] numbered its pieces apart ([method numbered_apart]): the
+## copies below its level are those of its paths, each numbered as
+## [param changes] numbers it. Read before the change.
+func wrapped(changes: Dictionary, asked: Dictionary = {}) -> Callable:
 	var to: Dictionary = {}         ## path -> {a path it is at after: true}
 	var going: Dictionary = {}      ## path -> how many of its parts go
 	for brick_id: int in changes:
@@ -1443,9 +1523,10 @@ func wrapped(changes: Dictionary) -> Callable:
 			continue
 		var was: PackedStringArray = segments(path_of(brick))
 		var now: PackedStringArray = segments(str(changes[brick_id]))
+		var like: PackedStringArray = segments(str(asked.get(brick_id, changes[brick_id])))
 		var kept: int = 0
-		while kept < mini(was.size(), now.size()) \
-				and was[was.size() - 1 - kept] == now[now.size() - 1 - kept]:
+		while kept < mini(was.size(), like.size()) \
+				and was[was.size() - 1 - kept] == like[like.size() - 1 - kept]:
 			kept += 1
 		for n: int in kept:
 			var path: String = "/".join(was.slice(0, was.size() - n))
@@ -3943,10 +4024,11 @@ func _written_as(path: String, ctx: Dictionary) -> void:
 				(out[path] as Dictionary)["colour"] = swap.y
 			(ctx["laid"] as Dictionary)[path] = [swap, fit["inner"]]
 			return
-	var own: String = "%s %d" % [def, copy_of(leaf(path))]
+	# Its number, or the next of its definition free across the whole model:
+	# every copy, held ones too, and every name given (LdrModel.own_name).
 	var taken: Dictionary = ctx["taken"]
-	while taken.has(own):
-		own += "+"
+	var own: String = LdrModel.own_name(def, copy_of(leaf(path)), taken,
+		(ctx["ordered"] as Array) + (ctx["holding"] as Dictionary).keys())
 	taken[own] = true
 	(masters[def] as Array).append(path)
 	out[path] = {"frame": _first_frame(ctx, path), "def": own}

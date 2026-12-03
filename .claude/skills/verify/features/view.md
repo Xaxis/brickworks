@@ -1829,7 +1829,14 @@ picture the assistant is shown.
   is marked `"moved"` by `Builder._put_carried`; sk2review F1), keeps its
   step unless all it rests on comes later; several followed from the bottom
   up by what holds what (`AuthorSteps._bottom_up`; F3); a part taken off
-  leaves its step, an emptied step gone. **Check:** `tools/probe.sh
+  leaves its step, an emptied step gone. **Check:** `PROBE_SIZE=1280x720
+  tools/probe.sh designfric3_probe` (in a window, for the step view: a
+  framed window, a Technic brick and its pin, a seated figure dragged out of
+  and in the step view keep their steps; a pane and a pin dragged into a
+  holder of a later step go no earlier; a bridging brick keeps a person's
+  step; Undo and Redo; "parked" lines, never counted, for a figure dragged
+  into a later seat (as pre261, dfrev3 L3), the carry-up and a design's
+  step-follow (dfrev F3, parked by designfric4)). `tools/probe.sh
   sk2review_probe` (headless; `SK2R_ONLY=drag,pair,stack,hand,looks`, the
   review's repros: each FAIL is a finding back; drag, pair and redo move
   the yard's bricks, `YARD`, and say how many were tried, since the
@@ -3313,7 +3320,12 @@ picture the assistant is shown.
   turned so the key stands `STAGE_KEY_TURN` (-120 degrees) round from the
   camera, behind the model on its left, and 10 degrees across
   (`STAGE_KEY_SIZE`), so the one shadow falls into the picture sharp at
-  the model; elsewhere the rig's turn and `SOFT_KEY_SIZE`. Check:
+  the model, a quarter as bright as elsewhere (`KEYED_TABLE_KEY_SHARE`
+  0.5 against `STAGE_KEY_SHARE` 2; photoreal58, docs/RENDERING.md 5bh) so
+  the room fills the white faces the camera sees, as a photographer's
+  reflector does (photoreal58's `white58_w1.txt`: white's middle band
+  Oklab L against the photograph's); elsewhere the rig's turn and
+  `SOFT_KEY_SIZE`. Check:
   `tools/probe.sh source_probe` (the key's turn on each table) and
   photoreal44's stage pools; the surface lit rather than a
   shadow catcher (white keeps the catcher), its grain a Poly Haven tile
@@ -3480,7 +3492,21 @@ picture the assistant is shown.
   the dust times the age squared (none on New). Check: set_6660 at Best
   (`photoreal_probe -- --shots=tools/photoreal/shots.json --only=set_6660`)
   shows specks on its red hood and windscreen at 2x; set_6512 (age 0) draws
-  byte for byte as before.
+  byte for byte as before. The dark grit lies where a part is not wiped
+  (photoreal57, docs/RENDERING.md 5bg; `crevice_of`, `GRIT_OPEN`,
+  `GRIT_GATHER`, `CREVICE`): in the joint along a side's foot and the ring
+  round each stud's foot it is twice as thick and all dark; an open face
+  keeps a fifth of its grit and the rest is wiped off, its pale fluff round
+  56's, one speck in two (photoreal58, judged in photoreal59,
+  docs/RENDERING.md 5bh: turning the lost grit to fluff made paper 6532's
+  black tyres read as fireflies).
+  Check: wood 6660 at Best on the table at 1024 wide shows about a fifth of
+  round 56's dark points on the cab's open white door, and dark specks
+  round the studs' feet (`dirtmeasure57.py` in
+  bench/results/photoreal57-2026-12-01/scripts); paper 6532's tyres no more
+  pale specks than round 56's (`speck59.py` in
+  bench/results/photoreal59-2026-12-03/scripts: about 5 a 10,000 dark
+  pixels over 8 draws, where round 57's fluff drew 8).
 - `a large source on a table` (`RenderSettings.source` and `source_*`,
   `StudioRender.SOURCE_LEVEL` 128 and `SOURCE_KEY` 0.05, `_source_rows`;
   photoreal14, on by default from photoreal16 to photoreal44, now only where

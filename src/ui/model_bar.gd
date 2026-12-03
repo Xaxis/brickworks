@@ -732,9 +732,14 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {"model_name": _name, "account": _account, "app_menu": mark, "app_header": self}
 	if home != null:
 		out["app_home"] = home
+	# Simple | Full by the names AppHeader.controls_switch gives them, written
+	# out: tools/insights_names.py keeps the names a body here writes, and
+	# one read off the node (button.name) it never saw, so the server dropped
+	# every press of the switch the studio counted (insights, since 11-26).
 	if controls.is_visible_in_tree():
-		for button: Node in controls.get_child(0).get_children():
-			out[button.name] = button
+		var row: Node = controls.get_child(0)
+		out["controls_simple"] = row.get_node("controls_simple")
+		out["controls_full"] = row.get_node("controls_full")
 	if _claude_tab != null and _claude_tab.is_visible_in_tree():
 		out["claude_tab"] = _claude_words
 	# New's question, for tools/web/progress_check.mjs.
@@ -1115,7 +1120,7 @@ func _save_then_new() -> void:
 ## some seconds after it is written (ModelStore.stored), and saying so
 ## sooner told a person their work was safe while closing the tab lost it.
 func _say_when_stored(name: String) -> void:
-	var path: String = ModelStore.SAVE_DIR + ModelStore._safe_name(name) + ".ldr"
+	var path: String = ModelStore.saved_path(name)
 	# A joint of a motion whose part is gone, written as it was.
 	var gone: String = " — " + store.motions_gone_words if not store.motions_gone_words.is_empty() else ""
 	if ModelStore.stored(path):
