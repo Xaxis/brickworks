@@ -83,11 +83,18 @@ def run(args: argparse.Namespace) -> int:
         made = [design(arm, number) for arm in arms]
         for x, y in itertools.combinations(made, 2):
             tasks += [(x, y, number), (y, x, number)]
+    unasked = 0
     with ThreadPoolExecutor(args.jobs) as pool:
         for found in pool.map(lambda t: ask(t[0], t[1], t[2], out), tasks):
             print(found["number"], found["first"].split(":")[0], found["second"].split(":")[0],
                   "->", found.get("kept", "").split(":")[0] or found.get("error", "")[:120],
                   f"{found.get('seconds', 0):.1f}s", flush=True)
+            unasked += "keep" not in found
+    # A pair with no pick writes nothing, so `report` would read a smaller run as whole.
+    if unasked:
+        print(f"{unasked} of {len(tasks)} asks got no pick (above); run again to ask only those",
+              flush=True)
+        return 1
     return 0
 
 

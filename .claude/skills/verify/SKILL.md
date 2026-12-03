@@ -138,7 +138,10 @@ with bounds fitted to that tool's longest quiet on record (connection_audit,
 known_fits, steps_score, kinefuncs, steer_sweep, library covers, texture,
 release, bench's realset audit, views and candidate probe, cadtask,
 booklet_follow, pick_pairs, design.py); a shard tool reads
-`probe_watch.verdict_in(log)` and gives that shard up. Not wrapped: an app
+`probe_watch.verdict_in(log)` and gives that shard up. A run that ends so
+reaches its callers as the failure they already read: no pictures (views),
+`ran` false (candidate probe), no audit rows, and `pick_pairs.py run`
+exits 1 naming how many asks got no pick (`tests/test_pick_pairs.py`). Not wrapped: an app
 a session or check drives over --mcp (its quiet is the session's, bounded
 by the session's own timeouts) and keychain_check (Mac and Windows). Which
 bound and why: bench/results/probewatch2-2026-12-03/FINDINGS.txt. The merge and release
