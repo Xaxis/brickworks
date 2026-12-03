@@ -96,6 +96,9 @@ var _named_for_work: String = ""
 ## [member _named_in_world] numbers, and only that one.
 var _named_room: Dictionary = {}
 var _named_in_world: int = -1
+## The name and share the work gave the model, as it named it: put back by its
+## step only while the model still has them ([method named_in]).
+var _named_as: Array = []
 ## Driven from the command line, off-screen: nobody is watching the window.
 ## Set by [method _unthrottle_if_nobody_is_watching].
 var _driven: bool = false
@@ -3446,16 +3449,20 @@ func _name_for_work(name: String) -> void:
 		_named_in_world = _world.generation()
 	_store.begin(name)
 	_named_for_work = _store.title
+	_named_as = [_store.title, _store.share_id]
 
 
 ## The name the work going down gave the model ([method _name_for_work]) put
 ## into [param step], the step that work kept: its undo gives the model back
-## its name as it was. Once; nothing when nothing named it, or it named
-## another model.
+## its name as it was. Once; nothing when nothing named it, it named another
+## model, or the person renamed or published it since: judged by the world's
+## generation alone, a rename or a Publish while the work went down moved
+## neither, and Undo of the work took the person's name and share back off the
+## model (tfq4, the sibling of tfq3's room).
 func named_in(step: Dictionary) -> void:
 	if _named_room.is_empty():
 		return
-	if _named_in_world == _world.generation():
+	if _named_in_world == _world.generation() and _named_as == [_store.title, _store.share_id]:
 		_builder.add_to(step, [{"undo": "store", "store": _named_room}])
 	_named_room = {}
 
@@ -3653,12 +3660,22 @@ func _room_for(name: String) -> Dictionary:
 ## Which model is on the baseplate and where its history stands: the world's
 ## generation (an Open, New or Clear moves it), and the history's depth, its
 ## newest step by identity and the redo's depth (any step, Undo or Redo
-## moves one of them).
+## moves one of them); what the model is as the store keeps it (its name, the
+## file it is known as and how it was last read or saved, its share, views,
+## lights and floor: a Save, a rename or a Publish moves it, none of which
+## puts a part down or keeps a step); and the Build together session it is
+## shared in. Started over an empty room, a session kept no step and moved no
+## generation, so a refusal gave the example car back under it and the
+## session saw the model replaced and ended (tfq3).
 func _room_moment() -> Array:
 	var steps: Array = _builder.steps_now()
 	var done: Array = steps[0]
+	var kept: Dictionary = _store.identity()
+	kept["on_disk"] = _bar.on_disk if _bar != null else ""
+	var shared: String = str(_together_made.get("link")) \
+		if _together_made != null and bool(_together_made.get("live")) else ""
 	return [_world.generation(), done.size(), done.back() if not done.is_empty() else null,
-		(steps[1] as Array).size()]
+		(steps[1] as Array).size(), kept, shared]
 
 
 ## A refused design's room ([method _room_for]) given back
@@ -3672,7 +3689,7 @@ func _give_room_back(made: Dictionary) -> bool:
 	var then: Array = made["moment"]
 	if _store.title != str(made["title"]) or _world.brick_count() > _store.scenery.size() \
 			or moment[0] != then[0] or moment[1] != then[1] or not is_same(moment[2], then[2]) \
-			or moment[3] != then[3]:
+			or moment[3] != then[3] or moment[4] != then[4] or moment[5] != then[5]:
 		return false
 	if bool(made["car"]):
 		_sample_untouched = _open(SAMPLE_MODEL) > 0
@@ -8680,6 +8697,7 @@ func _make_assistant() -> void:
 	# did goes back to the call that asked, for it alone to give back.
 	_assistant_made.room_maker = _room_for
 	_assistant_made.room_giver = _give_room_back
+	_assistant_made.model_named = func() -> String: return _store.title
 	# What the design said it stands on, laid when it stands.
 	_assistant_made.floor_chosen.connect(_on_floor_chosen)
 	_assistant_made.finished.connect(func(ok: bool, _summary: String) -> void:
