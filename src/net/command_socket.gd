@@ -1526,6 +1526,19 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 			if file.is_empty():
 				return "Give the model a file name, such as orthanc.ldr."
 			var path: String = ModelStore.SAVE_DIR + file
+			# The model's own name in other letters (orthanc.ldr for "Orthanc",
+			# as this tool's own example asks) is the model's own file, while
+			# that is nobody's yet or this session's: written there, the model
+			# is that file, and the person's Save writes over what the session
+			# saved. Written beside it, the model was bound to no file, and
+			# Save wrote a second one, "Tower D.ldr" beside the session's
+			# "tower d.ldr" (tfrev R3). A file of the person's is never this.
+			var own_store: ModelStore = app.get("_store")
+			var own: String = ModelStore.saved_path(own_store.title) if own_store != null else ""
+			if not own.is_empty() and own != path and own.get_file().to_lower() == file.to_lower() \
+					and (not FileAccess.file_exists(own) or _saved_here.has(own)):
+				path = own
+				file = own.get_file()
 			if FileAccess.file_exists(path) and not _saved_here.has(path):
 				return ("There is already a model called %s, which this "
 					+ "session did not write. Choose another name.") % file
