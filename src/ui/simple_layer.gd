@@ -180,6 +180,38 @@ var _pill_room: bool = true
 ## Turn, Copy and Delete stand a row over Undo and Redo, where one row of
 ## them all is wider than the screen ([method _lay_out]).
 var _acts_raised: bool = false
+
+## A press goes to the control the person saw under the finger. Simple's
+## controls move when what is over them comes late: a set's step bar,
+## worked out seconds after Simple opens on a loaded phone, came in over
+## Save and Share and put them 160 points lower, and a tap on Share as it
+## went landed on the bar and opened nothing (3 runs of 14 at 390 in
+## WebKit, rel-m372; sharetap). So a press where a control stood until a
+## moment before the finger came down, on no control that stood still
+## there, is that control's: within [constant MOVED_SEEN_MS] of its new
+## place first being drawn, a person's finger was already on its way.
+const MOVED_SEEN_MS := 500
+## How long a control's last place is kept after its move was drawn.
+const MOVED_KEPT_MS := 10000
+## The buttons of this layer, its step bar and its notices, by instance id:
+## where each was at the last laying out ([method _lay_out]).
+var _placed: Dictionary = {}
+## Those that moved or came since, by instance id: {"from": its place
+## before (an empty Rect2 for one that came), "shown": ticks of the first
+## frame after its new place was drawn, -1 until then}.
+var _moved: Dictionary = {}
+## The control a press went to for having moved from under the finger,
+## while that press's events and their lifts come in: the finger's touch
+## (its index, -2 once lifted) and the left click Godot raises from it, or a
+## mouse's (held or not); where the control was; the frame and ticks of the
+## press.
+var _routed: BaseButton = null
+var _routed_touch: int = -2
+var _routed_click: bool = false
+var _routed_fired: bool = false
+var _routed_from: Rect2 = Rect2()
+var _routed_frame: int = 0
+var _routed_at: int = 0
 ## The sheet of every part of a kind, or every colour (SimpleMore), and the
 ## More at the end of the parts row and of the colours.
 var _more: SimpleMore
@@ -824,6 +856,223 @@ func _lay_out() -> void:
 	_share.position = Vector2(_save.position.x + _save.size.x + p(MARGIN), _fit.position.y)
 	if _more != null and _more.is_open():
 		_more.lay_out()
+	_note_moves()
+
+
+## What this laying out moved or brought, against the one before: each
+## button of the layer, its step bar and its notices, whose place changed or
+## that came ([member _moved]), for a press that lands where it was.
+func _note_moves() -> void:
+	var now: Dictionary = {}
+	for button: BaseButton in _placed_buttons():
+		if not button.is_visible_in_tree():
+			continue
+		var id: int = button.get_instance_id()
+		var rect: Rect2 = button.get_global_rect()
+		now[id] = rect
+		var was: Variant = _placed.get(id)
+		if was == null or not (was as Rect2).is_equal_approx(rect):
+			_moved[id] = {"from": was if was != null else Rect2(), "shown": -1,
+				"drawn": _frames_drawn(), "at": Time.get_ticks_msec()}
+	_placed = now
+
+
+## Each move's new place first drawn: stamped in the first frame after a
+## frame was drawn since the move. Not the frame after the move: a resting
+## app goes on with frames it does not draw, and in the misses the step bar
+## came in over Share in a frame not drawn until after the tap, 1.5 s on.
+func _stamp_moves() -> void:
+	var now: int = Time.get_ticks_msec()
+	var drawn: int = _frames_drawn()
+	for id: int in _moved.keys():
+		var move: Dictionary = _moved[id]
+		if int(move["shown"]) < 0 and drawn > int(move["drawn"]):
+			move["shown"] = now
+			var moved: Control = instance_from_id(id) as Control
+			if moved != null and (move["from"] as Rect2).has_area():
+				Wake.trace("TRACE moved %s from %s to %s" % [moved.name, _rect_said(move["from"]),
+					_rect_said(moved.get_global_rect())])
+		elif now - int(move["at"]) > MOVED_KEPT_MS and (int(move["shown"]) < 0
+				or now - int(move["shown"]) > MOVED_KEPT_MS):
+			_moved.erase(id)
+
+
+## Frames drawn so far; headless, where nothing is drawn, frames gone by.
+static func _frames_drawn() -> int:
+	return Engine.get_process_frames() if DisplayServer.get_name() == "headless" else Engine.get_frames_drawn()
+
+
+## The buttons a laying out can move: the round ones over the model, and
+## those of the step bar and the notices over them.
+func _placed_buttons() -> Array[BaseButton]:
+	var found: Array[BaseButton] = [_undo, _redo, _turn, _copy, _delete, _bin, _fit, _save, _share]
+	for slot: Control in [steps_slot, notices_slot]:
+		if slot != null:
+			for node: Node in slot.find_children("*", "BaseButton", true, false):
+				found.append(node as BaseButton)
+	return found.filter(func(button: BaseButton) -> bool: return button != null)
+
+
+## The control a press at [param at], its finger down at [param down_ms]
+## (ticks), was aimed at: one that stood there until a moment before, whose
+## new place the person had not yet seen for [constant MOVED_SEEN_MS], where
+## no control stands that stood still. Null for none: the press goes where
+## it lands.
+func _aimed_at(at: Vector2, down_ms: int) -> BaseButton:
+	var now: int = Time.get_ticks_msec()
+	var found: BaseButton = null
+	var unseen: Dictionary = {}
+	for id: int in _moved.keys():
+		var move: Dictionary = _moved[id]
+		var shown: int = int(move["shown"])
+		if shown >= 0 and now - shown > MOVED_KEPT_MS:
+			_moved.erase(id)
+			continue
+		if shown >= 0 and down_ms >= shown + MOVED_SEEN_MS:
+			continue
+		unseen[id] = true
+		var control: BaseButton = instance_from_id(id) as BaseButton
+		if control != null and control.is_visible_in_tree() and (move["from"] as Rect2).has_point(at) \
+				and not control.get_global_rect().has_point(at):
+			found = control
+	if found == null:
+		return null
+	for button: BaseButton in _placed_buttons():
+		if button.is_visible_in_tree() and not unseen.has(button.get_instance_id()) \
+				and button.get_global_rect().has_point(at):
+			return null
+	if _drawn_over(at):
+		return null
+	return found
+
+
+## Whether something not of this layer is drawn over it at [param at] and
+## takes a pointer there (a panel, a sheet, a dialog of the window's own):
+## the press is that one's, as it lands. Read only for a press that would
+## go to a control that moved, so seldom.
+func _drawn_over(at: Vector2) -> bool:
+	var mine: int = _layer_of(self)
+	var root: Window = get_tree().root
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node == self or (node is Viewport and node != root):
+			continue
+		# Main is a Node3D with the HUD under it: a 3D node's own 3D children
+		# (the model's thousands of parts) are passed over, not the node.
+		if node is Node3D:
+			for child: Node in node.get_children():
+				if not child is Node3D:
+					stack.append(child)
+			continue
+		if node is CanvasItem and not (node as CanvasItem).visible:
+			continue
+		var control := node as Control
+		if control != null and control.mouse_filter != Control.MOUSE_FILTER_IGNORE \
+				and not control.is_ancestor_of(self) and control.get_global_rect().has_point(at):
+			var layer: int = _layer_of(control)
+			if layer > mine or (layer == mine and control.is_greater_than(self)):
+				return true
+		stack.append_array(node.get_children())
+	return false
+
+
+static func _layer_of(item: CanvasItem) -> int:
+	var canvas: CanvasLayer = item.get_canvas_layer_node()
+	return canvas.layer if canvas != null else 0
+
+
+static func _rect_said(rect: Rect2) -> String:
+	return "%d,%d %dx%d" % [roundi(rect.position.x), roundi(rect.position.y), roundi(rect.size.x),
+		roundi(rect.size.y)]
+
+
+## When the finger behind [param event] came down, in ticks: by the page's
+## own clock in a browser (Main.touch_down_ago_ms: a press can wait a long
+## frame to be heard), else now.
+func _finger_down_ms(event: InputEvent) -> int:
+	var now: int = Time.get_ticks_msec()
+	var index: int = -2
+	if event is InputEventScreenTouch:
+		index = (event as InputEventScreenTouch).index
+	elif event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
+		index = -1
+	if index == -2 or app == null or not app.has_method("touch_down_ago_ms"):
+		return now
+	var ago: int = int(app.call("touch_down_ago_ms", index))
+	return now - ago if ago >= 0 else now
+
+
+## Whether [param event] is a press, or a part of one, that goes to a
+## control moved from under the finger ([method _aimed_at]): the press and
+## its twin (a finger's touch and the click Godot raises from it, in the same
+## frame) are taken here, and their lifts; the control is pressed at the
+## first lift, as a button is, unless the finger was dragged off where the
+## control was, or cancelled.
+func routed_press(event: InputEvent) -> bool:
+	var drag := event as InputEventScreenDrag
+	if drag != null:
+		return _routed != null and drag.index == _routed_touch
+	var click := event as InputEventMouseButton
+	var touch := event as InputEventScreenTouch
+	if (click == null or click.button_index != MOUSE_BUTTON_LEFT) and touch == null:
+		return false
+	var now: int = Time.get_ticks_msec()
+	# A press whose lift never came (a cancelled touch the page dropped).
+	if _routed != null and now - _routed_at > 5000:
+		_routed = null
+	if _routed != null:
+		var ours: bool = (touch != null and touch.index == _routed_touch) or (click != null and _routed_click)
+		if event.is_pressed():
+			if not ours and Engine.get_process_frames() == _routed_frame:
+				if touch != null:
+					_routed_touch = touch.index
+				else:
+					_routed_click = true
+				return true
+			# Another press altogether: the routed one is let go of unpressed.
+			_routed = null
+		elif not ours:
+			return false
+		else:
+			var fire: bool = not _routed_fired
+			_routed_fired = true
+			if touch != null:
+				_routed_touch = -2
+			else:
+				_routed_click = false
+			var at: Vector2 = click.position if click != null else touch.position
+			var target: BaseButton = _routed
+			if _routed_touch == -2 and not _routed_click:
+				_routed = null
+			# Pressed once, at the first of the twins' lifts.
+			if fire and is_instance_valid(target) and target.is_visible_in_tree() and not target.disabled \
+					and not (touch != null and touch.canceled) \
+					and (_routed_from.grow(p(16.0)).has_point(at) or target.get_global_rect().has_point(at)):
+				if target.toggle_mode:
+					target.button_pressed = not target.button_pressed
+				target.pressed.emit()
+			return true
+	if _moved.is_empty() or not is_visible_in_tree():
+		return false
+	if not event.is_pressed():
+		return false
+	var at: Vector2 = click.position if click != null else touch.position
+	var down: int = _finger_down_ms(event)
+	var target: BaseButton = _aimed_at(at, down)
+	if target == null:
+		return false
+	var shown: int = int(_moved[target.get_instance_id()]["shown"])
+	Wake.trace("TRACE press at %d,%d goes to %s, down %s" % [roundi(at.x), roundi(at.y), target.name,
+		"before its new place was drawn" if shown < 0 or down < shown else "%d ms after its new place was drawn" % (down - shown)])
+	_routed = target
+	_routed_touch = touch.index if touch != null else -2
+	_routed_click = click != null
+	_routed_fired = false
+	_routed_from = _moved[target.get_instance_id()]["from"]
+	_routed_frame = Engine.get_process_frames()
+	_routed_at = now
+	return true
 
 
 ## [param button] (Save, Share) with its word, or its picture alone and its
@@ -2367,6 +2616,10 @@ func _input(event: InputEvent) -> void:
 	if _why_held and event.is_pressed() and not event.is_echo() and (event is InputEventScreenTouch
 			or event is InputEventMouseButton or event is InputEventKey):
 		_acted()
+	# A press where a control stood until a moment ago: that control's.
+	if is_visible_in_tree() and routed_press(event):
+		get_viewport().set_input_as_handled()
+		return
 	# A second finger while a brick is carried out of the tray: the view's,
 	# and the brick goes back to the tray, as a second finger always puts
 	# what the first had back.
@@ -2931,6 +3184,8 @@ func _seat_frame() -> void:
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	if not _moved.is_empty():
+		_stamp_moves()
 	if _holding_now():
 		_take_hold()
 	_picture_tiles()

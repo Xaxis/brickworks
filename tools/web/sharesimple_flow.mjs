@@ -119,6 +119,8 @@ async function tapRecord(page, tapped, from, to, opened) {
   const after = gaps.filter((one) => one.at >= tapped.t - 2000 && one.at <= tapped.t + 3000);
   const longest = after.reduce((most, one) => Math.max(most, one.ms), 0);
   const inputs = trace.filter((one) => /input/.test(one.what) && one.t >= tapped.t - 500);
+  const said = trace.filter((one) => /^TRACE (moved|press at)/.test(one.what)
+    && one.t >= tapped.t - 3000 && one.t <= tapped.t + 3000);
   // The place told at the tap: the last telling before it.
   const before = tellings.filter((one) => one.t <= tapped.t).pop() || null;
   const first = touches.find((one) => one.t >= tapped.t - 50 && /touchstart|mousedown|pointerdown/.test(one.type));
@@ -132,6 +134,10 @@ async function tapRecord(page, tapped, from, to, opened) {
     + ` the app heard ${inputs.length ? inputs.map((one) => `${one.what.replace(/^(all|again) input /, "")}`
       + ` (frame ${one.frame}, +${one.t - tapped.t} ms)`).slice(0, 4).join(", ") : "nothing"};`
     + ` longest frame round it ${longest} ms;`
+    // What the app said of its own controls round the tap (SimpleLayer: a
+    // move drawn, a press given to the control that stood there).
+    + `${said.length ? ` the app said: ${said.map((one) => `${one.what.replace(/^TRACE /, "")}`
+      + ` (${one.t - tapped.t >= 0 ? "+" : ""}${one.t - tapped.t} ms)`).join("; ")};` : ""}`
     + ` Share told elsewhere after: ${movedAfter.length ? movedAfter.slice(0, 2).map((one) =>
       `${one.share.join(", ")} at +${one.t - tapped.t} ms`).join("; ") : "no"};`
     + ` ${opened ? `opened +${opened - tapped.t} ms` : "opened nothing"}`

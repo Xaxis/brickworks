@@ -14037,6 +14037,26 @@ var touch_times: Callable = Callable()
 var _touch_times_heard: bool = false
 
 
+## How long ago the finger [param index] came down, by the touch's own time,
+## ms; -1 for the latest finger of any; -1 back outside a browser or for a
+## finger not heard (_hear_touch_times). A press can reach the app a long
+## frame after the finger came down, so what was drawn when it came down is
+## what the person aimed at (SimpleLayer.routed_press). [member touch_down],
+## when set, answers in place of the page.
+func touch_down_ago_ms(index: int) -> int:
+	if touch_down.is_valid():
+		return int(touch_down.call(index))
+	if not _touch_times_heard:
+		return -1
+	var ago: Variant = JavaScriptBridge.eval("window.brickworksTouchDownAgoMs(%d)" % index, true)
+	return int(ago) if ago != null else -1
+
+
+## What [method touch_down_ago_ms] answers, in place of the page's times: a
+## probe's stand-in for a finger that came down a long frame ago.
+var touch_down: Callable = Callable()
+
+
 ## The page told to keep each touch's down and up times (touch_held_ms), in
 ## its capture phase, before the canvas's own listeners: once, in a browser.
 func _hear_touch_times() -> void:
@@ -14054,6 +14074,23 @@ func _hear_touch_times() -> void:
 		var one = held[index | 0];
 		return one ? one.ms : -1;
 	};
+	// When each finger came down by its own time (the event's), and the
+	// latest of them as -1: what the person saw as they pressed is what
+	// was drawn by then (touch_down_ago_ms).
+	var came = {};
+	var cameLast = -1;
+	window.brickworksTouchDownAgoMs = function (index) {
+		var at = index < 0 ? cameLast : came[index | 0];
+		return at === undefined || at < 0 ? -1 : Math.max(0, Math.round(performance.now() - at));
+	};
+	window.addEventListener("touchstart", function (e) {
+		var now = performance.now();
+		// A browser whose event time is not the page's clock: when heard.
+		var at = e.timeStamp > 0 && e.timeStamp <= now ? e.timeStamp : now;
+		for (var key in came) if (now - came[key] > 10000) delete came[key];
+		for (var i = 0; i < e.changedTouches.length; i++) came[e.changedTouches[i].identifier | 0] = at;
+		cameLast = at;
+	}, options);
 	// Down from when the page could first hear it, not the finger's own time:
 	// a page busy with a frame hears a quick tap's start late and its end at
 	// once, and a test's tap waits on the page between the two, so timed from

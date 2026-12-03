@@ -4007,6 +4007,14 @@
       "tests": []
     },
     {
+      "id": "cli:simpletap probe",
+      "kind": "cli",
+      "entry": "src/dev/simpletap_probe.gd",
+      "reach": "tools/probe.sh simpletap_probe [-- --desktop]   (headless; a press goes to the control the person saw under the finger: a bar coming in over Fit, Save and Share moves them, and a tap where one stood until a moment before, or one held down as it moved, is that control's, not the bar's; 800 ms after the new place was drawn, a drag off, a press elsewhere and one on Share where it is go where they land)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:site check",
       "kind": "cli",
       "entry": "tools/web/site_check.mjs",
