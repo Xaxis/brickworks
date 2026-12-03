@@ -6235,6 +6235,120 @@ and no sample count reaches it.
 2. Then build it as a property of every moulded face, never of a shot.
 3. Arm w's widening costs nothing and held every shot, so it can ride with that lever.
 
+## 5bn. A moulded face's own body variation (photoreal65)
+
+Results, scripts, sheets and pools are in `bench/results/photoreal65-2026-12-03/` (`FINDINGS.txt`
+first). Round 62 is the base. Three arms on branch `photoreal65` were drawn at the same 8 draws, 41-48,
+at all five places and the bench:
+
+- r65 `ded4ecbc2`: the body stray at 0.0375.
+- r65w `441ad096f`: r65 with arm w (round 64's `5c3f05106`).
+- r65b `b74ed4a4c`: the stray at 0.12.
+
+This record holds nothing of them.
+
+**Whose the 4-16 px band is** (`step1_meas65_byface.txt`, `step1_relief_trials.txt`). Round 64's
+yellow class mixed studs, hubs and the printed head into one number. Measured instead on each named
+face, the photograph beside round 62's surface (4,096 samples, no clean), B4 / B8 in sRGB levels:
+
+| face | photograph | round 62 |
+| --- | --- | --- |
+| 6532 yellow outer wall (side) | 0.47 / 0.43 | 0.14 / 0.10 |
+| 6532 yellow far inner wall (side) | 0.22 / 0.31 | 0.22 / 0.34 |
+| 6532 yellow front face (end) | 0.67 / 0.76 | 0.90 / 0.68 |
+| 6532 yellow bed end (end) | 0.64 / 0.57 | 0.35 / 0.63 |
+| 6532 yellow front tops (up, studded) | 1.30 / - | 0.68 / 0.80 |
+| 6532 black tyres (side) | 0.81 / 1.11 | 1.53 / 1.64 |
+| 6660 white side | 0.57 / 0.57 | 0.80 / 0.59 |
+| 6660 white tops (up) | 0.73 / 0.83 | 0.69 / 0.81 |
+| 6660 red bonnet (up) | 0.80 / 0.98 | 1.11 / 1.26 |
+| 6660 red boom (side) | 0.79 / 0.78 | 1.02 / 1.11 |
+
+- Round 62 already holds the band, or more, on every face but 6532's outer wall, and the 4-8 px of
+  its bed end and studded front tops. On 6660 it has as much as the photograph, or more.
+- It is not the room's gradient. A quadratic fitted to each patch takes 1 to 10 percent of the band on
+  every face of both photographs that is not clipped white.
+- It is not relief either. On the wall the band lies along the face's own colour (0.43), not white
+  (0.15). Peel at 4 (a lean of 0.12) moved the wall by 0.13 but doubled a red bonnet's. Sink moved
+  nothing.
+- So the wall's surplus is in the light the body scatters, in soft patches about 10 px across.
+- Not the JPEG either (`step1_jpeg_blocks*.txt`, `step1_photo_path.txt`). The judge writes every
+  picture at 92, so round 62 carries the same 8 x 8 block edges. Put through the photograph's own path
+  (1080 px at its tables, LANCZOS, 92), the wall stays at 0.15 / 0.11.
+
+**The property.** Each moulded part's diffuse colour strays by a two-octave noise (cells of 3 and 1.35
+LDU) in its own space. It is seeded by the part, so it holds still as the camera moves. It sits in
+`surface_of`, so every version has it, and `tracer_port.py` carries it to the browser.
+
+Through the product camera's per-channel shoulder, 0.0375 adds only 0.09 / 0.10 to the wall. 0.12
+adds 0.31 / 0.33, but on 6660's white it goes past the photograph (0.82 / 0.70 against 0.57 / 0.57).
+
+**The judge** (two pools for each arm, against round 62's split A/A in the same pools):
+
+| shot | r65 | r65w | r65b | A/A |
+| --- | --- | --- | --- | --- |
+| leather 6532 | +0.039 held | −0.033 held | −0.156 **below** | ±0.115 |
+| leather 6660 | −0.003 held | −0.001 held | −0.184 **below** | ±0.020 |
+| wood 6660 | +0.000 held | +0.008 held | −0.086 **below** | ±0.022 |
+| paper 6532 | +0.006 held | +0.003 held | +0.025 above | ±0.014 |
+| terrazzo 6660 | +0.004 held | +0.009 held | −0.011 held | ±0.022 |
+| bench 6532 | +0.013 **above** | +0.003 held | +0.033 above | ±0.013 |
+| bench 6660 | +0.002 held | +0.004 held | −0.001 held | ±0.005 |
+
+r65 on bench 6532 is under round 62 at 0 of 8 draws. On leather 6532 it is at +0.021 / +0.057, under
+round 62 at 2 of 8.
+
+Words, the arm against round 62 at the same draws (672 verdicts each):
+
+| word | r65 | r65w | r65b |
+| --- | --- | --- | --- |
+| clean | 497 / 514 | 456 / 532 | 477 / 525 |
+| perfect | 22 / 27 | 34 / 30 | 24 / 27 |
+| CG | 5 / 6 | 3 / 4 | 5 / 1 |
+| speckle | 23 / 28 | 35 / 28 | 22 / 34 |
+| noise | 145 / 152 | 160 / 132 | 333 / 146 |
+| fireflies | 0 / 2 | 8 / 3 | 1 / 0 |
+| bumpy | 1 / 1 | 0 / 3 | 0 / 4 |
+| blotch | 12 / 7 | 15 / 12 | 248 / 13 |
+| mottle | 18 / 8 | 14 / 10 | 216 / 7 |
+
+At 0.12 the judge reads the body's patches as the tracer's noise on the tables. At 0.0375 it names
+them as mottle 18 times, and it says "clean", "perfect" and "CG" less.
+
+**Time and the rest.**
+
+- Card, 8 same-moment pairs: r65 1.010x (its one A/A pair 1.018x); r65w 1.016x (0.970x).
+- Browser, 3 pairs: r65 1.000x (A/A 1.019x); r65w 1.006x (A/A 1.008x).
+- Window look: the same to the byte, every arm.
+- Product look with new plastic: differs, as a property of every moulded face must.
+- Black squares: 0 in all 56 pictures of each arm and of round 62 (`squares65.txt`).
+
+**Bars: NO-GO.**
+
+- r65 passes every bar but one: leather 6532 is not above round 62's A/A (+0.039 against ±0.115).
+- r65w names speckle, noise and fireflies more, and has no shot above.
+- r65b has three shots below.
+
+**Next.** The 4-16 px band is not what parts leather 6532 from its photograph: round 62 holds it on
+every face but one wall and two faces' 4-8 px. The yellow's hue is off (`next_lever_hue.txt`, Oklab):
+
+- On every yellow face of bench 6532, round 62 draws hue 100-103°. The colour it is given, LDraw's
+  Yellow `F2CD37`, is 94.3°, and 6532's photograph is 90-94°. (6660's photograph has its yellow roof
+  at 99.1°.)
+- The product camera's shoulder (`camera_curve`, knee 0.6, top 2.5) works on each channel alone. A
+  bright yellow's red passes the knee and is pressed down, while its green, below it, is not, so the
+  colour turns green as it brightens. Offline, `F2CD37` at full light comes out (220, 204, 55), hue
+  103.0°, which is exactly round 62's wall. At 0.6 of the light it keeps 94.2°. Plain clipping turns it
+  too, at 1.4 of the light (103.5°).
+- Red keeps its hue through the shoulder (30.2° at every light), because only its red is bright. So
+  6660's lit bonnet, drawn at 22.2° against the photograph's 30.1°, is turned by something else, most
+  likely what it reflects. Its boom keeps its hue (28.7° against 28.4°).
+
+1. Shoulder the light's level and keep its hue (a luminance shoulder, or one that keeps each colour's
+   ratios), then measure every colour's hue against its LDraw value, never against one photograph.
+2. r65's stray at 0.0375 held every shot and lifted bench 6532, at no cost, so it can ride with that
+   lever.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
