@@ -419,8 +419,13 @@ func _case_mates() -> void:
 			var model: Array = [{"part": "3001", "color": 71, "x": 0, "y": 0, "z": 0},
 				{"part": target, "color": 14, "x": 1, "y": 3, "z": 0, "name": "base"}]
 			await _call_as("m", "clear_model", {})
+			# A connector type the target has none of: "track", which no part
+			# here has. The refusal "has no track" lists what does mate. "none"
+			# is no type at all, refused as an address before any mate is
+			# looked for (Attach.parse_address, since f64620be2), so this
+			# offered 0 of 0 on pre261 and on every tree since.
 			var asked: Array = model + [{"part": part, "color": 4, "name": "it",
-				"attach": {"to": "base.none[0]", "by": "none[0]"}}]
+				"attach": {"to": "base.track[0]"}}]
 			var refused: String = await _call_as("m", "check_design", {"bricks": asked})
 			var offers: Array = _offers(refused)
 			_seen("%s on %s: %d offered%s" % [part, target, offers.size(),
