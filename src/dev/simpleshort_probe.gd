@@ -1,0 +1,418 @@
+## Simple on a short window keeps the model the biggest thing on the screen
+## with a set's steps up and a notice showing (simpleshort, 2026-12-03).
+##
+##   godot --path . --resolution 844x390 --script src/dev/simpleshort_probe.gd
+##   tools/probe.sh simpleshort_probe                          a phone on its side, as above
+##   PROBE_SIZE=667x375 tools/probe.sh simpleshort_probe       a small phone on its side
+##   PROBE_SIZE=390x844 tools/probe.sh simpleshort_probe       held upright: nothing changes
+##
+## On a phone on its side Simple's row of Save, Share and Fit, a set's step
+## bar of strip, parts, words and five buttons, and the line of what Simple
+## leaves alone covered most of the model: a sliver of 346-2's house showed
+## at 844 x 390 (sharetap2's pictures). Here, with a stand-in library
+## (tools/web/serve.py on --serve-port, 13990 unless named) answering
+## omr-346-2, opened in Simple as Make your own version opens it, at each
+## interface size of --sizes (100,115,130,150 unless named) in turn:
+##   - with its step bar up and Simple's line saying what it leaves alone,
+##     and then with a notice in the strip too: the share of the model's
+##     view (under the header, beside or over the tray) that nothing covers,
+##     and the tallest band of it whose middle half nothing crosses ("the
+##     model's height"); printed as "share ..." lines either way, and on a
+##     short window (under SHORT_DOWN points) the band is at least half the
+##     view's height;
+##   - every one of Save, Share, Fit, Undo, Redo, the five step buttons and
+##     the step strip is shown, inside the window, a fingertip (44 points)
+##     each way, and over none of the others; the line and the notice over
+##     none of them;
+##   - held upright the layout is the one it was: Save, Share and Fit under
+##     the header, the bar of strip, parts, words and five.
+## Pictures in --pictures=DIR (shots/simpleshort/ unless named), the window
+## as it is: WxH_S_line.png and WxH_S_notice.png. Exits non-zero when a check
+## fails.
+extends SceneTree
+
+const SET_ID := "omr-346-2"
+const WATCHDOG := 900.0
+## A window shorter than this, in points, is a short one (a phone on its
+## side at any interface size).
+const SHORT_DOWN := 500.0
+const NOTICE := "The model you were working on could not be opened, so it was kept as it was: " \
+	+ "it is in Files, Recovered, under its own name."
+
+var _failures: int = 0
+var _size: String = ""
+var _layout: String = "desktop"
+var _pictures: String = "res://shots/simpleshort/"
+var _port: int = 13990
+var _server: int = 0
+var _sizes: Array[float] = [1.0, 1.15, 1.3, 1.5]
+var _main: Node
+var _simple: Control
+var _steps: StepsBar
+var _store: ModelStore
+var _world: BrickWorld
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(what: String, ok: bool) -> bool:
+	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
+	if not ok:
+		_failures += 1
+	return ok
+
+
+func _frames(n: int) -> void:
+	for _n: int in n:
+		await process_frame
+
+
+func _until(done: Callable, most: int = 600) -> bool:
+	for _n: int in most:
+		if done.call():
+			return true
+		await process_frame
+	return bool(done.call())
+
+
+func _run() -> void:
+	if DisplayServer.get_name() == "headless":
+		print("simpleshort_probe: needs a window")
+		quit(1)
+		return
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--pictures="):
+			_pictures = argument.trim_prefix("--pictures=").trim_suffix("/") + "/"
+		elif argument.begins_with("--serve-port="):
+			_port = int(argument.trim_prefix("--serve-port="))
+		elif argument.begins_with("--sizes="):
+			_sizes.clear()
+			for one: String in argument.trim_prefix("--sizes=").split(",", false):
+				_sizes.append(float(one) / 100.0)
+	create_timer(WATCHDOG).timeout.connect(func() -> void:
+		print("simpleshort_probe: FAILED, not finished in %d s" % int(WATCHDOG))
+		_stop_server()
+		quit(1))
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var window: Vector2i = DisplayServer.window_get_size()
+	_size = "%dx%d" % [window.x, window.y]
+	if mini(window.x, window.y) < int(Phone.NARROW):
+		_layout = "phone"
+	elif window.x < 1000 or window.y > window.x:
+		_layout = "tablet"
+	Phone._on = 0 if _layout == "desktop" else 1
+	Phone._wide = _layout == "tablet"
+	_start_server()
+	await create_timer(1.5).timeout
+	_main = load("res://src/main.tscn").instantiate()
+	root.add_child(_main)
+	await _frames(120)
+	if _main.get("_shell") == null:
+		print("simpleshort_probe: SKIPPED, the window did not come up")
+		_stop_server()
+		quit(3)
+		return
+	var playback: Variant = _main.get("_playback")
+	if playback is BuildPlayback:
+		(playback as BuildPlayback).stop()
+	if _layout == "phone":
+		(_main.get("_phone") as Node).set("holds_scale", true)
+		for link: Dictionary in root.size_changed.get_connections():
+			var call: Callable = link["callable"]
+			if call.get_method() == &"_match_screen_density":
+				root.size_changed.disconnect(call)
+	await _scaled(_sizes[0])
+	_store = _main.get("_store")
+	_store.keeps = false
+	_steps = _main.get("_steps")
+	_world = _main.get("_world")
+	print("simpleshort_probe: a %s window, laid out for a %s" % [_size, _layout])
+	if await _opened():
+		for size: float in _sizes:
+			await _one(size)
+	_stop_server()
+	print("\nsimpleshort_probe: %s" % ("all passed" if _failures == 0 else "%d failed" % _failures))
+	quit(1 if _failures else 0)
+
+
+## The interface at [param size] (Settings, Interface size), the window
+## scaled as a phone's browser scales it.
+func _scaled(size: float) -> void:
+	ShellPrefs.put("interface_size", size)
+	if _layout == "phone":
+		var main_script: GDScript = _main.get_script()
+		root.content_scale_factor = main_script.sized_factor(Room.across(), Room.down(), true, size, true)
+	else:
+		_main.call("_match_screen_density")
+	await _frames(40)
+
+
+func _opened() -> bool:
+	if not _check("Simple chosen in the header", bool(_main.call("use_controls", &"simple"))):
+		return false
+	await _frames(30)
+	_simple = _main.get("_simple")
+	if not _check("Simple's layer is up", _simple != null and _simple.is_visible_in_tree()):
+		return false
+	_main.set("_from_library", SET_ID)
+	_main.set("_from_library_build", false)
+	await _main.call("_maybe_open_library")
+	if not _check("346-2 opened in Simple as Make your own version opens it (%d parts, credited to %s)"
+			% [_world.brick_count(), _store.credit.get("by", "nobody")],
+			_world.brick_count() > 100 and not _store.credit.is_empty()):
+		return false
+	var slot: Control = _simple.get("steps_slot")
+	var up: bool = await _until(func() -> bool:
+		return _steps.is_playing_back() and not _steps.is_starting() and _steps.get_parent() == slot \
+			and slot.size.y > 0.0, 1200)
+	if not _check("its step bar came up in Simple", up):
+		return false
+	await _frames(60)
+	return true
+
+
+## One interface size: the line, then the line and a notice.
+func _one(size: float) -> void:
+	await _scaled(size)
+	var tag: String = "%d" % roundi(size * 100.0)
+	var window: Rect2 = root.get_visible_rect()
+	var pt: float = _pt()
+	var short: bool = window.size.y * pt < SHORT_DOWN
+	print("\n  -- %s at %s%%: %dx%d points, %s" % [_size, tag, roundi(window.size.x * pt),
+		roundi(window.size.y * pt), "short" if short else "not short"])
+	_check("%s%%: the step bar still up" % tag, _steps.is_playing_back() and _steps.is_visible_in_tree())
+	# Simple's line saying what it leaves alone, as it says it on opening a set.
+	_simple.call("_say", _simple.atr("Simple leaves %d parts as they are (in sub-assemblies, locked, tilted or bendy): "
+		+ "Full changes them") % 165, 600000)
+	await _frames(30)
+	_measure("%s%% line" % tag, short)
+	await _pic("%s_line" % tag)
+	print("  layout: Save, Share and Fit %s; the step bar %s; the tray %s" % [
+		"in the header" if bool(_simple.get("_in_header")) else "under the header",
+		"one line" if bool(_steps.bar_state().get("one_line", false)) else "of rows",
+		("down the side" + (", its colours folded" if bool(_simple.get("_colours_folded")) else ""))
+			if bool(_simple.get("_side")) else "along the foot"])
+	if short:
+		_check("%s%%: Save, Share and Fit in the header's row" % tag, bool(_simple.get("_in_header")))
+		_check("%s%%: the step bar one line" % tag, bool(_steps.bar_state().get("one_line", false)))
+		_check("%s%%: the tray down the side" % tag, bool(_simple.get("_side")))
+	var notice: Control = _main.get("_restore_notice")
+	notice.call("tell", NOTICE)
+	await _frames(30)
+	_measure("%s%% notice" % tag, short)
+	await _pic("%s_notice" % tag)
+	# Folded to its line, a tap opens the whole notice, its Got it a
+	# fingertip inside the window (no control lost).
+	var line: Button = _simple.get("_notice_line") as Button
+	if short:
+		_check("%s%%: the notice a line of its words (%s)" % [tag, line.text.left(40) if line != null else "none"],
+			line != null and line.is_visible_in_tree() and line.text.begins_with(NOTICE.left(20)))
+	if line != null and line.is_visible_in_tree():
+		line.pressed.emit()
+		await _frames(20)
+		var got: Control = notice.get("_close") as Control
+		var rect: Rect2 = _shown_rect(got)
+		var pt_now: float = _pt()
+		_check("%s%%: its line opens the notice, Got it a fingertip inside the window (%s)" % [tag, str(rect)],
+			rect.has_area() and root.get_visible_rect().grow(0.5).encloses(rect)
+			and rect.size.y * pt_now >= Phone.TARGET - 0.5)
+		await _pic("%s_opened" % tag)
+	notice.call("dismiss")
+	await _frames(10)
+	if line != null:
+		_check("%s%%: Got it takes the notice and its line away" % tag, not line.is_visible_in_tree()
+			and not _shown_rect(_main.get("_notices")).has_area())
+	_simple.call("_say", "", 0)
+	await _frames(20)
+
+
+## The model's view, what covers it, and the controls' reach.
+func _measure(tag: String, short: bool) -> void:
+	var window: Rect2 = root.get_visible_rect()
+	var pt: float = _pt()
+	var room: Vector2 = window.size
+	var top: float = float(_simple.call("_header_foot"))
+	var right: float = float(_simple.call("_model_right", room))
+	var foot: float = float(_simple.call("_model_foot", room))
+	var view := Rect2(0.0, top, right, foot - top)
+	var panels: Array[Rect2] = []
+	var said: Array[String] = []
+	var bar: Rect2 = _shown_rect(_steps)
+	if bar.has_area():
+		panels.append(bar)
+		said.append("bar %d pt" % roundi(bar.size.y * pt))
+	var notices: Control = _main.get("_notices")
+	var strip: Rect2 = _shown_rect(notices)
+	if strip.has_area():
+		panels.append(strip)
+		said.append("notices %d pt" % roundi(strip.size.y * pt))
+	# A short window's notice folded to a line of its words (simpleshort).
+	var folded: Rect2 = _shown_rect(_simple.get("_notice_line"))
+	if folded.has_area():
+		panels.append(folded)
+		said.append("notice line %d pt" % roundi(folded.size.y * pt))
+	var pill: Rect2 = _shown_rect(_simple.get("_pill"))
+	if pill.has_area():
+		panels.append(pill)
+		said.append("line %d pt" % roundi(pill.size.y * pt))
+	var buttons: Array[Rect2] = []
+	for name: String in ["_save", "_share", "_fit", "_undo", "_redo"]:
+		var rect: Rect2 = _shown_rect(_simple.get(name))
+		if rect.has_area():
+			buttons.append(rect)
+	var step: float = 2.0 / pt
+	var seen: int = 0
+	var all: int = 0
+	var run: float = 0.0
+	var tallest: float = 0.0
+	var y: float = view.position.y + step * 0.5
+	while y < view.end.y:
+		var row_clear: bool = true
+		var x: float = view.position.x + step * 0.5
+		while x < view.end.x:
+			var at := Vector2(x, y)
+			var covered: bool = false
+			for rect: Rect2 in panels + buttons:
+				if rect.has_point(at):
+					covered = true
+					break
+			all += 1
+			if not covered:
+				seen += 1
+			var middle: bool = x >= view.position.x + view.size.x * 0.25 and x <= view.end.x - view.size.x * 0.25
+			if covered and middle and _in_any(at, panels):
+				row_clear = false
+			x += step
+		if row_clear:
+			run += step
+			tallest = maxf(tallest, run)
+		else:
+			run = 0.0
+		y += step
+	var area: float = float(seen) / maxf(float(all), 1.0)
+	var height: float = tallest / maxf(view.size.y, 0.001)
+	print("  share %s %s: area %d%%, height %d%% (the view %dx%d pt; %s)" % [_size, tag, roundi(area * 100.0),
+		roundi(height * 100.0), roundi(view.size.x * pt), roundi(view.size.y * pt), ", ".join(said)])
+	if short:
+		_check("%s: the model keeps at least half the view's height (%d%%)" % [tag, roundi(height * 100.0)],
+			height >= 0.5)
+	_reach(tag, panels)
+
+
+static func _in_any(at: Vector2, rects: Array[Rect2]) -> bool:
+	for rect: Rect2 in rects:
+		if rect.has_point(at):
+			return true
+	return false
+
+
+## Every control a person needs shown, inside the window, a fingertip each
+## way, over none of the others, and neither the line nor the notice over
+## any of them.
+func _reach(tag: String, panels: Array[Rect2]) -> void:
+	var window: Rect2 = root.get_visible_rect().grow(0.5)
+	var pt: float = _pt()
+	var named: Dictionary = {}
+	for name: String in ["_save", "_share", "_fit", "_undo", "_redo"]:
+		named[name.trim_prefix("_")] = _simple.get(name)
+	var bar: Dictionary = _steps.controls_by_name()
+	for name: String in ["steps_back", "steps_at", "steps_next", "steps_parts", "steps_more"]:
+		named[name] = bar.get(name)
+	var problems: Array[String] = []
+	var rects: Dictionary = {}
+	for name: String in named:
+		var control: Control = named[name] as Control
+		if control == null or not control.is_visible_in_tree():
+			problems.append("%s not shown" % name)
+			continue
+		var rect: Rect2 = control.get_global_rect()
+		rects[name] = rect
+		if not window.encloses(rect):
+			problems.append("%s out of the window (%s)" % [name, str(rect)])
+		if rect.size.x * pt < Phone.TARGET - 0.5 or rect.size.y * pt < Phone.TARGET - 0.5:
+			problems.append("%s %dx%d pt" % [name, roundi(rect.size.x * pt), roundi(rect.size.y * pt)])
+	var names: Array = rects.keys()
+	for i: int in names.size():
+		for j: int in range(i + 1, names.size()):
+			if (rects[names[i]] as Rect2).grow(-0.5).intersects((rects[names[j]] as Rect2).grow(-0.5)):
+				problems.append("%s over %s" % [names[i], names[j]])
+	# The row of steps a finger drags along: shown, a fingertip tall; or, on a
+	# short window's one line too narrow for it, folded into the step's
+	# number, which opens every step (Go to a step).
+	var row: Control = _steps.get("_row") as Control
+	if bool(_steps.get("_row_folded")):
+		print("  (%s: the row of steps folded into the step's number)" % tag)
+	elif row == null or not row.is_visible_in_tree():
+		problems.append("the row of steps not shown")
+	elif row.get_global_rect().size.y * pt < Phone.TARGET - 0.5:
+		problems.append("the row of steps %d pt tall" % roundi(row.get_global_rect().size.y * pt))
+	# The line and the notices: over none of the buttons, and not on the bar.
+	var bar_rect: Rect2 = _shown_rect(_steps)
+	for over: Array in [["the line", _shown_rect(_simple.get("_pill"))],
+			["the notices", _shown_rect(_main.get("_notices"))],
+			["the notice line", _shown_rect(_simple.get("_notice_line"))]]:
+		var rect: Rect2 = over[1]
+		if not rect.has_area():
+			continue
+		for name: String in rects:
+			if rect.grow(-0.5).intersects((rects[name] as Rect2).grow(-0.5)):
+				problems.append("%s over %s" % [over[0], name])
+		if bar_rect.has_area() and rect.grow(-0.5).intersects(bar_rect.grow(-0.5)):
+			problems.append("%s on the step bar" % over[0])
+	_check("%s: every control shown, in the window, a fingertip each way, none over another (%s)"
+		% [tag, "; ".join(problems) if not problems.is_empty() else "all"], problems.is_empty())
+
+
+## Where [param control] is drawn, or an empty Rect2 while it is not shown.
+func _shown_rect(control: Variant) -> Rect2:
+	var shown: Control = control as Control
+	if shown == null or not is_instance_valid(shown) or not shown.is_visible_in_tree():
+		return Rect2()
+	return shown.get_global_rect()
+
+
+## Points of the screen (the window's pixels, a phone's CSS points) to one
+## of the layer's units, scaled as the app scales its interface.
+func _pt() -> float:
+	return float(DisplayServer.window_get_size().x) / maxf(root.get_visible_rect().size.x, 1.0) \
+		/ ShellPrefs.interface_size()
+
+
+# -- the stand-in library --------------------------------------------------------
+
+
+## serve.py answering the library's index (an omr-346-2 entry of its own, in
+## the run's data folder) and library/omr/ from vendor/omr/files.
+func _start_server() -> void:
+	var folder: String = ProjectSettings.globalize_path("user://simpleshort_library")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var index: Dictionary = {"version": 1, "models": [{
+		"id": SET_ID, "kind": "set", "set": "346-2", "name": "House with Car",
+		"theme": "Town > Classic Town", "year": 1981, "parts": 165,
+		"file": "library/omr/346-2.mpd", "cover": "library/covers/%s.webp" % SET_ID,
+		"author": "the OMR's author", "licence": "CCAL 2.0",
+		"page": "https://library.ldraw.org/omr/sets/346-2", "alternate_of": null}]}
+	var file := FileAccess.open(folder + "/index.json", FileAccess.WRITE)
+	file.store_string(JSON.stringify(index))
+	file.close()
+	_server = OS.create_process("python3", [ProjectSettings.globalize_path("res://tools/web/serve.py"),
+		folder, str(_port), "--library", folder, "--omr", ProjectSettings.globalize_path("res://vendor/omr/files")])
+	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:%d" % _port)
+
+
+func _stop_server() -> void:
+	if _server > 0:
+		OS.kill(_server)
+		_server = 0
+
+
+## The window as it is drawn.
+func _pic(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var folder: String = ProjectSettings.globalize_path(_pictures) if _pictures.begins_with("res://") \
+		or _pictures.begins_with("user://") else _pictures
+	DirAccess.make_dir_recursive_absolute(folder)
+	var image: Image = root.get_texture().get_image()
+	image.save_png("%s%s_%s.png" % [folder, _size, name])
