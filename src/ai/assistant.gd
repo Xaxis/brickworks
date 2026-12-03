@@ -6795,9 +6795,8 @@ func _search(query: String, limit: int) -> String:
 	# builder read the colours off a data file by hand and built with no
 	# glass in its 1 x 4 x 3 windows (designfric).
 	var moved_said := PackedStringArray()
-	for word: String in query.strip_edges().to_lower().split(" ", false):
-		if not library.parts.has(word):
-			continue
+	var typed_numbers: PackedStringArray = _numbers_typed(query)
+	for word: String in typed_numbers:
 		var now: String = library.current(word)
 		var now_info: PartLibrary.PartInfo = library.parts.get(now)
 		if now == word or now_info == null:
@@ -6846,8 +6845,8 @@ func _search(query: String, limit: int) -> String:
 	# Asked by its number, a part's colours by name: "made in 37 colours" left
 	# which 37 to a data file read by hand.
 	var numbers: Dictionary = {}
-	for word: String in query.strip_edges().to_lower().split(" ", false):
-		numbers[library.current(word) if library.parts.has(word) else word] = true
+	for word: String in typed_numbers:
+		numbers[library.current(word)] = true
 	for info: PartLibrary.PartInfo in usable:
 		lines.append(_describe(info) + _prints_note(info)
 			+ (Collection.owned_note(info.id, owned, library) if from_collection else ""))
@@ -6882,6 +6881,19 @@ func _search(query: String, limit: int) -> String:
 	if not jointed.is_empty():
 		lines.append(jointed)
 	return "\n".join(lines)
+
+
+## The part numbers [param query] was typed as: its words when every one is a
+## part's number, else none, as PartLibrary.search reads a number typed. A
+## size or a length is a number too, and LDraw keeps old parts under small
+## ones: "brick 1 x 4" was answered "4 is placed as 3191 (Door 1 x 3 x 3 ...)"
+## before the 1 x 4 brick, and "axle 4" would have been the same.
+func _numbers_typed(query: String) -> PackedStringArray:
+	var words: PackedStringArray = query.strip_edges().to_lower().split(" ", false)
+	for word: String in words:
+		if not library.parts.has(word):
+			return PackedStringArray()
+	return words
 
 
 ## For a part the catalogue has in no colour, an old mould kept for old files
