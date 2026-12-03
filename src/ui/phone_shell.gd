@@ -2073,6 +2073,8 @@ class Sheet extends PanelContainer:
 	func set_title(words: String) -> void:
 		title = words
 		_title.text = words
+		# Drawn or not by the new words (fit_head), not the last ones'.
+		fit_head()
 
 	## A button in the head before Done, dressed as Done is, named
 	## "head_" + [param what]: More's Settings and Account
@@ -2140,9 +2142,10 @@ class Sheet extends PanelContainer:
 		# phone on its side. Its place and its words for a screen reader
 		# are kept, and the sheet was opened from its own lit button. A
 		# longer title still loses its last words to "…". Drawn or not
-		# changes no size.
+		# changes no size. Measured in the words it draws (the Label keeps
+		# English and translates as it draws).
 		var font: Font = _title.get_theme_font("font")
-		var words: PackedStringArray = _title.text.strip_edges().split(" ", false)
+		var words: PackedStringArray = _title.atr(_title.text).strip_edges().split(" ", false)
 		var first: String = (words[0] if not words.is_empty() else "") + ("…" if words.size() > 1 else "")
 		var needs: float = font.get_string_size(first, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			_title.get_theme_font_size("font_size")).x
@@ -2152,6 +2155,7 @@ class Sheet extends PanelContainer:
 	## What the head says, where that is not its name.
 	func set_shown_title(words: String) -> void:
 		_title.text = words
+		fit_head()
 
 	func is_open() -> bool:
 		return state != "closed"

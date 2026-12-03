@@ -300,12 +300,14 @@ func _more(size: Vector2i, scale: float, lang: String) -> void:
 	# More's title whole or not drawn: never a cut word ("Meh", "Mor").
 	var title: Label = (_phone.get("_more") as Object).get("_title") as Label
 	if title != null and title.is_visible_in_tree():
+		# In the words it draws: the Label keeps English and translates as it draws.
+		var title_words: String = title.atr(title.text)
 		var title_font: Font = title.get_theme_font("font")
-		var title_wide: float = title_font.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		var title_wide: float = title_font.get_string_size(title_words, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			title.get_theme_font_size("font_size")).x
 		var drawn: bool = title.self_modulate.a > 0.0
 		_ok(not drawn or title_wide <= title.size.x + 0.5,
-			"%s: More's title \"%s\" whole (%.0f in %.0f) or not drawn: %s" % [label, title.text,
+			"%s: More's title \"%s\" whole (%.0f in %.0f) or not drawn: %s" % [label, title_words,
 				title_wide, title.size.x, "drawn" if drawn else "not drawn"])
 	# The words in the head whole: the title cut is allowed, a button's not.
 	for button: Button in [settings, account]:
