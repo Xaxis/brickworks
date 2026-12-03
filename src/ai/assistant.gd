@@ -1067,6 +1067,11 @@ class Model extends RefCounted:
 	## it is when it lands, it took off a part laid while it was checked and
 	## painted back a part painted meanwhile (tfqrev2 F1). Empty for none read.
 	var read: Dictionary = {}
+	## Where the world's record of its changes stood as [member read] was
+	## made: [generation, the record (BrickWorld.history), its length]. What
+	## changed since is read from there on ([method Assistant._since_read]),
+	## not by a pass over every part read.
+	var read_mark: Array = []
 
 	func section_for(placement: Placement) -> Section:
 		return sections.get(placement.section)
@@ -4485,6 +4490,8 @@ func _edit(args: Dictionary) -> Model:
 	for placement: Placement in model.placements:
 		by_id[placement.id] = placement
 		model.read[placement.id] = [placement.part, placement.color, placement.standing_at]
+	if world != null:
+		model.read_mark = [world.generation(), world.history, world.history.size()]
 	_unknown = PackedInt64Array()
 	_touched = 0
 
@@ -20118,6 +20125,11 @@ func _as_read(read: Dictionary, brick_id: int) -> bool:
 ## or the edit's laid into theirs, by a check that never saw it. Worked out
 ## against the world as it stood at the read and as it stands now, by each
 ## part's box.
+##
+## Only what changed since the read is looked at ([method _since_read]): the
+## world's own record of every part laid, taken off, moved or painted since,
+## and the parts in the person's hand. A pass over every part read took 55-97
+## ms in one frame on Orthanc (tfq5's time_read), for an edit that adds one.
 func _changed_since_read(model: Model, plan: Array) -> String:
 	var read: Dictionary = model.read
 	if read.is_empty() or world == null or library == null:
@@ -20125,34 +20137,29 @@ func _changed_since_read(model: Model, plan: Array) -> String:
 	var wanted: Dictionary = plan[0]
 	var fresh: Array[Placement] = plan[1]
 	var doomed: PackedInt64Array = plan[2]
-	var changes: Dictionary = {}       ## brick id -> what the edit does to it
-	for brick_id: int in doomed:
-		changes[brick_id] = "take off"
-	for brick_id: int in wanted:
-		var placement: Placement = wanted[brick_id]
-		if not read.has(brick_id):
+	var looked: Dictionary = _since_read(model)
+	if looked.is_empty():
+		return ""
+	for brick_id: int in looked:
+		if not read.has(brick_id) or _as_read(read, brick_id):
 			continue
-		if placement.moved:
-			changes[brick_id] = "move"
-		elif placement.color != int(read[brick_id][1]):
-			changes[brick_id] = "paint"
-	for brick_id: int in changes:
-		if read.has(brick_id) and not _as_read(read, brick_id):
+		var change: String = _change_of(read, wanted, doomed, brick_id)
+		if not change.is_empty():
 			return ("Not applied — the model changed while it was checked: #%d, which this "
 				% brick_id + "edit would %s, is not as it was read. Nothing was changed; "
-				% changes[brick_id] + "call look_at_model and make the edit again.")
+				% change + "call look_at_model and make the edit again.")
 	# What came, went or changed since the read, where it stood then and now.
 	var since: Array = []
-	for brick_id: int in read:
+	for brick_id: int in looked:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
-		if brick != null and _as_read(read, brick_id):
+		if read.has(brick_id):
+			if brick != null and _as_read(read, brick_id):
+				continue
+			since.append(SelectionScope.box_of(str(read[brick_id][0]), read[brick_id][2], library)
+				if read[brick_id][2] is Transform3D else AABB())
+		elif brick == null or scenery.has(brick_id):
 			continue
-		since.append(SelectionScope.box_of(str(read[brick_id][0]), read[brick_id][2], library)
-			if read[brick_id][2] is Transform3D else AABB())
 		if brick != null and not brick.in_hand:
-			since.append(SelectionScope.box_of(brick.part_id, brick.transform, library))
-	for brick: BrickWorld.Brick in world.bricks():
-		if not read.has(brick.id) and not scenery.has(brick.id) and not brick.in_hand:
 			since.append(SelectionScope.box_of(brick.part_id, brick.transform, library))
 	if since.is_empty():
 		return ""
@@ -20165,9 +20172,11 @@ func _changed_since_read(model: Model, plan: Array) -> String:
 			works.append(SelectionScope.box_of(brick.part_id, brick.transform, library))
 	for brick_id: int in wanted:
 		var placement: Placement = wanted[brick_id]
+		if not placement.moved:
+			continue
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
 		var part: Lbm.PartMesh = library.mesh_for(placement.part)
-		if not placement.moved or brick == null or part == null:
+		if brick == null or part == null:
 			continue
 		works.append(SelectionScope.box_of(brick.part_id, brick.transform, library))
 		works.append(SelectionScope.box_of(placement.part,
@@ -20187,6 +20196,47 @@ func _changed_since_read(model: Model, plan: Array) -> String:
 					+ "laid, moved or taken off where this edit works. Nothing was changed; "
 					+ "call look_at_model and make the edit again.")
 	return ""
+
+
+## What the edit of [param read] does to part [param brick_id] ([param wanted]
+## and [param doomed], [method _edit_plan]'s): "take off", "move", "paint", or
+## "" for nothing.
+static func _change_of(read: Dictionary, wanted: Dictionary, doomed: PackedInt64Array,
+		brick_id: int) -> String:
+	var placement: Placement = wanted.get(brick_id)
+	if placement == null:
+		return "take off" if doomed.has(brick_id) else ""
+	if placement.moved:
+		return "move"
+	return "paint" if placement.color != int(read[brick_id][1]) else ""
+
+
+## The parts that may have changed since [param model]'s edit read the world
+## (id -> true): each the world's record ([member BrickWorld.history]) has laid,
+## taken off, moved or painted since [member Model.read_mark], and each in the
+## person's hand now, which no record holds. Where that record cannot say (its
+## oldest events let go, the model cleared, no mark), every part read and every
+## part standing now.
+func _since_read(model: Model) -> Dictionary:
+	var out: Dictionary = world.hand().duplicate()
+	var mark: Array = model.read_mark
+	var history: Array = world.history
+	if mark.size() == 3 and world.keeps_history and int(mark[0]) == world.generation() \
+			and is_same(mark[1], history) and history.size() >= int(mark[2]):
+		var known: bool = true
+		for n: int in range(int(mark[2]), history.size()):
+			var event: Dictionary = history[n]
+			if not event.has("id"):
+				known = false
+				break
+			out[int(event["id"])] = true
+		if known:
+			return out
+	for brick_id: int in model.read:
+		out[brick_id] = true
+	for brick: BrickWorld.Brick in world.bricks():
+		out[brick.id] = true
+	return out
 
 
 ## Each part an edit puts down where one it takes off stood, into
