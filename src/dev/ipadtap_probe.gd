@@ -19,6 +19,8 @@
 ##          a tap shows the ghost, a second tap at the same point puts it
 ##          down where it showed, or says why it cannot; never nothing
 ##   ghost  a tap on the ghost itself where it stands puts it down there
+##   laying a tap on the model while it is still laid in, a brick in hand:
+##          nothing down, and why said (it said nothing)
 ## One ok or FAIL line per check; exits 1 on any FAIL.
 extends "res://src/dev/simplep1_probe.gd"
 
@@ -67,6 +69,8 @@ func _run() -> void:
 	await _scan()
 	print("\nghost: a tap on the ghost where it stands")
 	await _on_the_ghost()
+	print("\nlaying: a tap while the model is still laid in")
+	await _while_laying()
 	print("\nipadtap_probe: %s" % ["all passed" if _failures == 0 else "%d failed" % _failures])
 	quit(1 if _failures else 0)
 
@@ -217,3 +221,20 @@ func _on_the_ghost() -> void:
 	_check("a tap on the ghost puts it down where it showed (%s; %s)" % [_said_of(first), _said_of(second)],
 		int(second["put"]) == 1 and put.size() == 1
 		and _world.get_brick(int(put[0])).transform.origin.is_equal_approx(shown.origin))
+
+
+## A tap with a brick in hand while the model is still being laid in (the
+## store's laying, as a model opened over frames holds it): nothing goes
+## down, and the line says why. The store's laying is held for the tap
+## alone, as an opening holds it.
+func _while_laying() -> void:
+	await _fresh()
+	await _press_fit()
+	await _take_2x4()
+	var mid: Vector2 = _camera.unproject_position((_main.call("_built_bounds") as AABB).get_center())
+	_store.set("_laying_in", _world.generation())
+	var held: bool = _store.laying
+	var tapped: Dictionary = await _one_tap(mid)
+	_store.set("_laying_in", -1)
+	_check("a tap while the model is laid in puts nothing down and says why (%s)" % _said_of(tapped),
+		held and int(tapped["put"]) == 0 and not str(tapped["said"]).is_empty())

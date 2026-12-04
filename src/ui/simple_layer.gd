@@ -2061,6 +2061,7 @@ func reset(frame_too: bool = false) -> void:
 	_moving_brick = 0
 	_turning_view = false
 	_finger = -1
+	_laying_press = -1
 	_mouse = false
 	_brick = 0
 	_left_one = 0
@@ -3324,8 +3325,10 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# Nor while a picture's plates go down, a slice a frame: a part put among
 	# them would fall between its one step's halves.
-	if not is_visible_in_tree() or (app.get("_store") as ModelStore).laying \
-			or (_start != null and _start.state == "laying"):
+	if not is_visible_in_tree():
+		return
+	if (app.get("_store") as ModelStore).laying or (_start != null and _start.state == "laying"):
+		_tapped_while_laying(event)
 		return
 	var touch := event as InputEventScreenTouch
 	var drag := event as InputEventScreenDrag
@@ -3365,6 +3368,47 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif (app.get("_builder") as Builder).is_carrying() or not _held().is_empty():
 			# A copy in hand, or a brick chosen: its ghost where the mouse is.
 			_aim(motion.position)
+
+
+## The finger (or -2, the mouse) down on the model while it was being laid
+## in; -1 when none.
+var _laying_press: int = -1
+
+
+## A tap or a click on the model while it is still being laid in, a part to
+## put down in hand: nothing goes down (a part put among its slices would
+## fall between its one step's halves), and that is said, as a drop from the
+## tray says it. Unsaid, a tap then was the one way a brick in hand did
+## nothing at all (ipadtap). A picture's plates going down say so on the
+## start's own line.
+func _tapped_while_laying(event: InputEvent) -> void:
+	var touch := event as InputEventScreenTouch
+	var button := event as InputEventMouseButton
+	var index: int = -1
+	var at := Vector2.ZERO
+	var pressed: bool = false
+	if touch != null:
+		index = touch.index
+		at = touch.position
+		pressed = touch.pressed
+	elif button != null and button.button_index == MOUSE_BUTTON_LEFT \
+			and button.device != InputEvent.DEVICE_ID_EMULATION:
+		index = -2
+		at = button.position
+		pressed = button.pressed
+	else:
+		return
+	if pressed:
+		_laying_press = index if _laying_press == -1 and not _over_ui(at) else _laying_press
+		return
+	if index != _laying_press:
+		return
+	_laying_press = -1
+	if _held().is_empty() or not (app.get("_store") as ModelStore).laying or _over_ui(at):
+		return
+	counts["cancelled"] += 1
+	last_drop = {"aimed": at, "put": [], "from": "tap", "why": "still opening"}
+	_say_why(atr("The model is still opening: put it down in a moment"))
 
 
 func _press(at: Vector2, index: int) -> void:
