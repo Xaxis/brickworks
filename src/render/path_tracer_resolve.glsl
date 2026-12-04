@@ -111,15 +111,34 @@ float aces_white(float white) {
 // light in proportion up to its knee, as a photograph's JPEG has it, then a
 // shoulder that reaches white at CAMERA_TOP times white, so a lit red face
 // keeps its shading rather than clipping flat (as a phone's picture of one
-// does). StudioRender._toned is the same curve; its CAMERA_KNEE and
+// does). StudioRender._camera_level is the same curve of one level, and
+// StudioRender._untoned_colour undoes camera_curve; its CAMERA_KNEE and
 // CAMERA_TOP are these. Filmic drew a 50% grey near white: its shoulder
 // starts in the middle tones.
 const float CAMERA_KNEE = 0.6;
 const float CAMERA_TOP = 2.5;
+float camera_shoulder(float level) {
+	float t = clamp((level - CAMERA_KNEE) / (CAMERA_TOP - CAMERA_KNEE), 0.0, 1.0);
+	return level < CAMERA_KNEE ? level : CAMERA_KNEE + (1.0 - CAMERA_KNEE) * (2.0 * t - t * t);
+}
+
+// The shoulder bends a colour's level, never its hue (photoreal66), as a raw
+// converter applies its tone curve (the DNG SDK's RefBaselineRGBTone, Adobe
+// Camera Raw's): the brightest and the dimmest channel each go through the
+// curve, and the middle one keeps its share of the way between them. A grey
+// is drawn as before. A colour keeps its hue, and fades toward white only as
+// far as its dimmest channel is lifted toward its brightest, so a lit white
+// still reaches white. Each channel through the curve alone, a lit yellow's
+// red passed the knee and was pressed while its green was not, and it turned
+// green as it brightened: round 62 drew the 6532 tipper's yellow at Oklab hue
+// 100-103 where its colour, LDraw's FAC80A, is 90 (docs/RENDERING.md 5bo).
 vec3 camera_curve(vec3 color) {
-	vec3 t = clamp((color - vec3(CAMERA_KNEE)) / (CAMERA_TOP - CAMERA_KNEE), vec3(0.0), vec3(1.0));
-	vec3 rolled = vec3(CAMERA_KNEE) + (1.0 - CAMERA_KNEE) * (2.0 * t - t * t);
-	return mix(color, rolled, step(vec3(CAMERA_KNEE), color));
+	float hi = max(color.r, max(color.g, color.b));
+	float lo = min(color.r, min(color.g, color.b));
+	float hi_drawn = camera_shoulder(hi);
+	float lo_drawn = camera_shoulder(lo);
+	return hi - lo > 1e-6 ? vec3(lo_drawn) + (color - vec3(lo)) * ((hi_drawn - lo_drawn) / (hi - lo))
+		: vec3(hi_drawn);
 }
 
 // A camera's tone curve over its encoded picture (photoreal7): an S through
