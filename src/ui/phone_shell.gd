@@ -2260,7 +2260,12 @@ class Sheet extends PanelContainer:
 		return room.y * 0.5
 
 	func _place() -> void:
-		if state == "closed":
+		# A sheet taken off the screen has no room to be placed in: turned,
+		# PhoneShell._rebuild takes the old sheets out and frees them, and the
+		# place their least size asked as the bin left them came after, a
+		# script error on every turn with a sheet open (binsearch150's measure,
+		# pre261's too).
+		if state == "closed" or not is_inside_tree():
 			return
 		var room: Vector2 = _room()
 		# Typed in with the keyboard up: the whole room above the keyboard,
