@@ -44,6 +44,8 @@ var _failures: int = 0
 var _main: Node
 var _world: BrickWorld
 var _builder: Builder
+## With LIFTSAME=1, every lift's ask also asked of pre261's (src/dev/lift_same.gd).
+var _liftsame: RefCounted = null
 var _store: ModelStore
 var _connector: ClaudeConnector
 var _assistant: Assistant
@@ -75,6 +77,7 @@ func _run() -> void:
 		playback.stop()
 	_world = _main.get("_world")
 	_builder = _main.get("_builder")
+	_liftsame = load("res://src/dev/lift_same.gd").from_env(_main, "tfrev")
 	_store = _main.get("_store")
 	_connector = _main.get("_connector")
 	_assistant = _main.get("_assistant")
@@ -96,6 +99,8 @@ func _run() -> void:
 	if cases.has("bytes"):
 		await _case_bytes()
 	print("")
+	if _liftsame != null:
+		_failures += int(_liftsame.call("report"))
 	print("tfrev: %d FAILED" % _failures if _failures > 0 else "tfrev: all held")
 	_main.queue_free()
 	await process_frame

@@ -37,6 +37,8 @@ const FIND_CASES: Array = ["car", "mcp", "two_colours", "mirror", "three_deep", 
 const CAR := "swapfind_car.mpd"
 const CTRL := KEY_MASK_CMD_OR_CTRL
 const SHIFT := KEY_MASK_SHIFT
+## With LIFTSAME=1, every lift's ask also asked of pre261's (src/dev/lift_same.gd).
+var _same: RefCounted = null
 const ALT := KEY_MASK_ALT
 const BLACK := 0
 const DARK_BLUISH_GREY := 72
@@ -59,6 +61,7 @@ func _run() -> void:
 		playback.stop()
 	_world = _main.get("_world")
 	_builder = _main.get("_builder")
+	_same = load("res://src/dev/lift_same.gd").from_env(_main, "swapfind")
 	_store = _main.get("_store")
 	_store.keeps = false
 	_library = _main.get("_library")
@@ -86,6 +89,8 @@ func _run() -> void:
 			"puts": await _case_puts()
 			"key": await _case_key()
 			_: _check("no such case %s" % name, false)
+	if _same != null:
+		_failures += int(_same.call("report"))
 	print("\nswapfind probe: %s" % ("all checks passed" if _failures == 0
 		else "%d checks failed" % _failures))
 	_world.clear()

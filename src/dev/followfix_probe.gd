@@ -67,6 +67,8 @@ const ATTACKS: Array = ["mirror", "nested", "own_definition", "together", "undo_
 ## _attack_big]).
 const BIG_SET := "10294-1.mpd"
 const BIG_PARTS := 9000
+## With LIFTSAME=1, every lift's ask also asked of pre261's (src/dev/lift_same.gd).
+var _same: RefCounted = null
 const REAL_ALLOWED: Array = [["10179-1.mpd", 1028, "44294", true],
 	["10179-1.mpd", 1030, "32123a", false], ["10179-1.mpd", 1076, "44294", true],
 	["10030-1.mpd", 446, "4599a", true]]
@@ -133,6 +135,7 @@ func _run() -> void:
 		playback.stop()
 	_world = _main.get("_world")
 	_builder = _main.get("_builder")
+	_same = load("res://src/dev/lift_same.gd").from_env(_main, "followfix")
 	_store = _main.get("_store")
 	_store.keeps = false
 	_library = _main.get("_library")
@@ -167,6 +170,8 @@ func _run() -> void:
 	print("\nthe table:")
 	for line: String in _table:
 		print("  " + line)
+	if _same != null:
+		_failures += int(_same.call("report"))
 	print("\nfollowfix probe: %s" % ("all checks passed" if _failures == 0
 		else "%d checks failed" % _failures))
 	_world.clear()
@@ -965,6 +970,9 @@ func _attack_big() -> void:
 			var began: int = Time.get_ticks_usec()
 			said = _assemblies.locked_in_copies(asked[1])
 			times.append(Time.get_ticks_usec() - began)
+			if _same != null:
+				_same.call("compare", asked[1], said, times[times.size() - 1],
+					"big: %s, %s" % [asked[0], "cold" if cold else "again"])
 		var words: bool = true
 		if asked[2] != null:
 			words = said.begins_with("Locked in one copy of") if bool(asked[2]) else said.is_empty()
