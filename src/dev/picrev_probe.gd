@@ -245,6 +245,10 @@ func _lifted_cleared() -> void:
 	_check("CL cleared: the file it would save puts it where it lies (%s, lies at %s less lift %s)" % [str(at),
 		centre, _store.lift()], str(kept.get("picture", "")) == data
 		and Vector3(at[0], at[1], at[2]).distance_to(centre - _store.lift()) < 0.01)
+	# Built on again (Save refuses a model of no parts): a brick standing on
+	# the floor beside the picture.
+	_builder.put_part("3001", 4, Transform3D(Basis.IDENTITY, Vector3(80.0, 24.0, 0.0)))
+	await _frames(6)
 	_rename("picdrop2 CL")
 	await _frames(4)
 	var path: String = ModelStore.saved_path(_store.title)
