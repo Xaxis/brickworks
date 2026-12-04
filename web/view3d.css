@@ -86,6 +86,15 @@
 	font-size: var(--t-tiny); line-height: 1.35; box-shadow: 0 1px 3px var(--shade); pointer-events: none; text-align: center;
 }
 :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-hint[hidden] { display: none; }
+/* A card's view (inline.js given.card: a post in the home's feed, the
+   gallery's pick, a quick build's entries), as a video in a list: its
+   tools, the way into the app and the hint come while it is touched,
+   hovered or focused and fade a few seconds after (data-rest), so at rest
+   the model has the whole card and is framed in all of it. See-through,
+   never hidden: the keys and a screen reader reach each, and a press goes
+   through to the model. */
+:is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d[data-card] :is(.view3d-tools, .view3d-app, .view3d-hint) { transition: opacity 200ms var(--ease); }
+:is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d[data-rest] :is(.view3d-tools, .view3d-app, .view3d-hint) { opacity: 0; pointer-events: none; }
 /* What changed's counts, while it is on (a remix's page, tools/viewer/inline.js). */
 :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-legend {
 	position: absolute; top: var(--s-3); left: var(--s-3); margin: 0; max-width: calc(100% - 2 * var(--s-3));
@@ -108,7 +117,8 @@
 }
 html.view3d-full { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
-	:is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d.shown, :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-bar > span { transition: none; }
+	:is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d.shown, :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-bar > span,
+	:is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d[data-card] :is(.view3d-tools, .view3d-app, .view3d-hint) { transition: none; }
 }
 
 /* In your room (APP_UX5 #13, arview; web/model-page.js offerRoom,

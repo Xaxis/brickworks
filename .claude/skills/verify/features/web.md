@@ -1512,6 +1512,22 @@ plan with Claude as the client.
   scene and 603 KB of geometry, first frame 1.2-2.3 s after the click; the
   Millennium Falcon (5,246 parts, 5.1 M triangles) 61 KB and 5.3 MB, first
   frame 1.5-2.6 s at 1280, asking first at 390.
+  **A card's 3D** (pillroom2, 2026-12-04): where the view is one card of
+  many (the home feed's post, `web/landing.js` `turn`; the gallery's pick,
+  `web/turn3d.js`; a quick build's entries, `web/challenge.js` `turning`,
+  `start3d(picture, {card: true})`), `open3d` `card: true` draws its tools,
+  Open in the app and the hint only while it is touched, hovered or focused
+  and puts them to rest 3 s after (`.view3d[data-rest]`: opacity 0 and no
+  pointer events, never hidden, so Tab and a screen reader reach each; a
+  press that wakes them presses none of them, `pressWoke`); at rest the
+  model is framed in the whole card (`over` returns none while not full
+  screen), so nothing re-fits as they come and go; full screen keeps them
+  and frames clear of them. `window.brickworks3d.card` and `.tools()`
+  ("rest" or "shown") say which. Prove it with
+  `bench/results/pillroom2-2026-12-04/measure_cards.mjs --url=<preview>`
+  (pre261, pillroom and this tree routed in at the same moment: the share
+  of the model's box under a drawn control at rest and touched, its fill at
+  the home camera, and `refit` false).
 - `the embed in 3D` (docs/SOCIAL.md section 7, item 4, 2026-10-30;
   `web/embed.js`, `api/share.js` `embedCard`, `embedCsp`): `/m/<id>/embed`'s
   picture says View in 3D and turns the model in 3D in the frame, with the

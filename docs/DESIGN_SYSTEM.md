@@ -747,7 +747,17 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   these leave (`inline.js over`, `view.js fitting`, the studio's clear-rect
   rule): its box is under none of them as it opens, at any size, and the
   point it turns about is its own middle, so a finger turning it never
-  moves it about the frame. Turned by a
+  moves it about the frame. **A card's view** (one of many on its page: a
+  post in the home's feed, the gallery's pick, a quick build's entries;
+  `open3d` `card: true`) is a video in a list: its tools, Open in the app
+  and the hint come while it is touched, hovered or focused and fade 3 s
+  after the last (`data-rest`, see-through and let through to the model,
+  never hidden, so the keys and a screen reader reach each; a press that
+  brings them back presses none of them). At rest the model has the whole
+  card, framed in all of it and centred, as large as before any of this;
+  nothing re-fits as they come and go. Each card has its own way into the
+  app under its picture. Full screen is no card: there they stay, and the
+  model is framed clear of them. Turned by a
   drag, zoomed by the wheel once pressed (before that the wheel scrolls
   the page), the keys with it focused (arrows, + and −, 0, F). On a touch
   screen a finger up or down scrolls the page until the person takes hold

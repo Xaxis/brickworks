@@ -1128,7 +1128,8 @@ function drawWeek(week) {
 
 /// [card] (modelCard's) with its picture a way into the model in 3D, in its
 /// place, on a tap (web/start3d.js, as the embed's): the 3D code and looks
-/// asked for only then.
+/// asked for only then. One card of many: its tools show while it is used
+/// (inline.js given.card).
 function turning(card, entry) {
   const img = card.querySelector(".frame > img");
   if (!img) return card;
@@ -1146,7 +1147,7 @@ function turning(card, entry) {
     if (!document.querySelector('link[href="/view3d.css"]')) {
       document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/view3d.css" }));
     }
-    import("/start3d.js").then(({ start3d }) => start3d(picture).open("tap")).catch(() => { location.href = picture.href; });
+    import("/start3d.js").then(({ start3d }) => start3d(picture, { card: true }).open("tap")).catch(() => { location.href = picture.href; });
   };
   picture.addEventListener("click", go);
   return card;

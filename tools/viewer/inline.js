@@ -67,6 +67,8 @@ const HOLD = 500;
 const HOLD_SLACK = 8;
 // The colour a part is lit in: the card's picked part's (card.js PICKED).
 const LIT = 0xffd84d;
+// How long a card's tools stay after the last touch, move or key (given.card).
+const REST = 3000;
 
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const coarse = () => matchMedia("(pointer: coarse)").matches;
@@ -87,7 +89,10 @@ const state = window.brickworks3d = window.brickworks3d || { state: "closed", ti
 /// parts lit while none is pressed: a thread's question's, [{part, colour,
 /// at}]),
 /// placed([{id, n, index, moved}], index -1 for on no part here),
-/// pinPressed(id) (words to show) and partName(part, colour).
+/// pinPressed(id) (words to show) and partName(part, colour). And card:
+/// true where the view is one card of many (a post in the home's feed, the
+/// gallery's pick, a quick build's entries), whose tools show only while
+/// it is touched, hovered or focused.
 export function open3d(shell, given) {
   const timings = Object.assign(state.timings, given.timings || {});
   const mark = (what) => { if (!timings[what]) timings[what] = now(); };
@@ -105,6 +110,12 @@ export function open3d(shell, given) {
   let engaged = given.how !== "touch";
   let full = false;
   let bytes = 0;
+  // One card of many (given.card): its picture is short, and the tools and
+  // the way into the app had covered its model or, kept clear of, cost it a
+  // third of its size (pillroom2). As a video in a list does, they show
+  // while somebody touches, hovers or focuses it, and go REST after the
+  // last; full screen is no card, and there they stay.
+  const card = given.card === true;
 
   const tell = (words, busy = false) => {
     said.textContent = words || "";
@@ -175,6 +186,13 @@ export function open3d(shell, given) {
     shell.style.setProperty("--app-w", `${Math.round(app.width)}px`);
     shell.style.setProperty("--app-h", `${Math.round(app.height)}px`);
     shell.style.setProperty("--tools-w", `${Math.round(tools.getBoundingClientRect().width)}px`);
+    // A card's are over it only while somebody is using it (rest): the
+    // model is framed in the whole card, so it is as big as it can be at
+    // rest and nothing moves as they come and go.
+    if (card && !full) {
+      [tools.hidden, inApp.hidden] = was;
+      return [];
+    }
     if (!hinted) {
       hint.textContent = firstHint();
       hint.hidden = false;
@@ -202,6 +220,55 @@ export function open3d(shell, given) {
   menu.setAttribute("role", "menu");
   menu.hidden = true;
   shell.append(menu);
+
+  // A card's tools, the way into the app and the hint, at rest (data-rest,
+  // web/view3d.css): see-through and let through to the model, never
+  // hidden, so the keys reach each and a screen reader reads each. They
+  // come back at a touch, a move of the mouse over it, a key or the focus,
+  // and go REST after the last; not from under the pointer, nor from the
+  // key's focus on one of them, nor with the part's menu open.
+  let restTimer = 0;
+  let pressWoke = null;
+  const resting = () => shell.hasAttribute("data-rest");
+  const rest = () => {
+    clearTimeout(restTimer);
+    if (!card || full) return;
+    const keyed = document.activeElement && (tools.contains(document.activeElement) || inApp === document.activeElement)
+      && document.activeElement.matches(":focus-visible");
+    if (keyed || tools.matches(":hover") || inApp.matches(":hover") || !menu.hidden) {
+      restTimer = setTimeout(rest, REST);
+      return;
+    }
+    shell.setAttribute("data-rest", "");
+  };
+  const wake = () => {
+    if (!card) return;
+    clearTimeout(restTimer);
+    shell.removeAttribute("data-rest");
+    if (!full) restTimer = setTimeout(rest, REST);
+  };
+  if (card) {
+    shell.setAttribute("data-card", "");
+    shell.addEventListener("pointerdown", (event) => {
+      pressWoke = resting() ? event.pointerId : null;
+      wake();
+    }, true);
+    shell.addEventListener("pointermove", (event) => { if (event.pointerType !== "touch") wake(); }, { passive: true });
+    shell.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") rest(); });
+    shell.addEventListener("focusin", wake);
+    shell.addEventListener("keydown", wake, true);
+    shell.addEventListener("wheel", wake, { capture: true, passive: true });
+    // A press that brought them back presses none of them: a tool that came
+    // up under a finger, or a mouse let go over one, was never seen there.
+    shell.addEventListener("click", (event) => {
+      const woke = pressWoke !== null;
+      pressWoke = null;
+      if (woke && event.detail > 0 && event.target instanceof Element && event.target.closest(".view3d-tools, .view3d-app")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
+  }
 
   // Where it cannot be drawn, or something on the way fails: why, in the
   // status line over the picture, with Try again.
@@ -356,6 +423,8 @@ export function open3d(shell, given) {
     tools.hidden = false;
     inApp.hidden = false;
     layer.hidden = false;
+    // Asked for this moment: a card's tools are shown, then go to rest.
+    wake();
     view.size();
   }
 
@@ -643,6 +712,9 @@ export function open3d(shell, given) {
     b.setAttribute("aria-label", yes ? say("Leave full screen") : say("Full screen"));
     b.querySelector("use")?.setAttribute("href", `/icons.svg#${yes ? "shrink" : "expand"}`);
     state.full = yes;
+    // A card's tools stay in full screen (wake keeps no timer there), and
+    // go to rest again once it is a card again.
+    wake();
     if (view) { view.touch(); requestAnimationFrame(() => view && view.size()); }
   }
   // The window's at once, then the screen's as the browser gives it: a
@@ -826,6 +898,7 @@ export function open3d(shell, given) {
     if (full) toggleFull();
     closeMenu(false);
     engage(false);
+    clearTimeout(restTimer);
     shell.classList.remove("shown");
     shell.hidden = true;
     state.state = "closed";
@@ -838,6 +911,7 @@ export function open3d(shell, given) {
     if (view && data && state.state !== "failed") {
       view.start();
       shell.classList.add("shown");
+      wake();
       state.state = "ready";
       return;
     }
@@ -850,6 +924,9 @@ export function open3d(shell, given) {
   state.angle = () => (view ? view.angle() : null);
   state.shown = () => (view ? view.instances() : 0);
   state.engaged = () => engaged;
+  // A card's tools: "rest" (see-through, the model alone) or "shown".
+  state.card = card;
+  state.tools = () => (resting() ? "rest" : "shown");
   state.touchAction = () => (view && view.renderer ? view.renderer.domElement.style.touchAction : "");
   state.bytes = () => bytes;
   // What changed as drawn: the lit parts' indexes, how many are faded, the
