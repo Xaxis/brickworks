@@ -1,0 +1,72 @@
+{
+ "shots": [
+  {
+   "id": "simple-selected",
+   "source": "app",
+   "window": "390x844",
+   "phone": true,
+   "setup": [
+    {"frames": 60},
+    {"key": "Escape", "after": 20},
+    {"open": "res://tests/fixtures/docs/simple_house.ldr"},
+    {"run": "floor_16"},
+    {"frames": 20},
+    {"call": "use_controls", "args": ["simple"]},
+    {"frames": 40},
+    {"select": {"part": "3039", "nth": 0}},
+    {"frames": 40}
+   ],
+   "crop": "window",
+   "alt": "A little red, yellow and blue house with a white roof on a 16 by 16 baseplate in Simple on a phone, one roof slope selected, Save and Share at the top left, and the round Turn, Copy and Delete buttons up on the right over the tray.",
+   "caption": "A tap on a part selects it: Turn, Copy and Delete come up beside it.",
+   "features": ["ui:simple mode"]
+  },
+  {
+   "id": "simple-like-phone",
+   "source": "app",
+   "window": "390x844",
+   "phone": true,
+   "setup": [
+    {"frames": 60},
+    {"key": "Escape", "after": 20},
+    {"open": "res://tests/fixtures/docs/simple_house.ldr"},
+    {"run": "floor_16"},
+    {"frames": 20},
+    {"call": "use_controls", "args": ["simple"]},
+    {"frames": 40},
+    {"select": {"part": "3001", "colour": 4, "nth": 0}},
+    {"call": "_simple.like_selected"},
+    {"frames": 600}
+   ],
+   "crop": "window",
+   "alt": "More like this open over a phone's Simple, for the house's red 2 x 4 brick: the 2 x 4 lit first, then the 2 x 3, 2 x 2, 1 x 4, 2 x 6 and 2 x 8 bricks nearest it in size, each pictured in its red, with the line saying to tap one to swap it in.",
+   "caption": "Hold a part and let go: More like this, its family first.",
+   "features": ["ui:more like this and the stack in simple"]
+  },
+  {
+   "id": "simple-share-phone",
+   "source": "app",
+   "window": "390x844",
+   "phone": true,
+   "setup": [
+    {"frames": 60},
+    {"key": "Escape", "after": 20},
+    {"open": "res://tests/fixtures/docs/simple_house.ldr"},
+    {"run": "floor_16"},
+    {"frames": 20},
+    {"call": "use_controls", "args": ["simple"]},
+    {"frames": 40},
+    {"run": "share", "after": 30},
+    {"click": "_share_panel._name"},
+    {"key": "Ctrl+A"},
+    {"type": "Little house"},
+    {"click": "_share_panel._list"},
+    {"frames": 30}
+   ],
+   "crop": "window",
+   "alt": "Share in Simple on a phone: Share this model, A link anyone can open, with no account, the Name, List it in the gallery ticked, Publish, the guidelines, More options and Close.",
+   "caption": "Share in Simple: the name, the gallery and Publish; More options holds the rest.",
+   "features": ["ui:share panel", "ui:simple mode"]
+  }
+ ]
+}

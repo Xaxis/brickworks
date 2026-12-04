@@ -5179,7 +5179,7 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
 - `more like this and the stack in simple` (`src/ui/simple_layer.gd`
   `_holding_now`/`_take_hold`/`open_like`/`more_swap`/`_swap_why`,
   `src/ui/simple_more.gd` `open_like`/`family_key`/`family_of`; simplemore2,
-  2026-11-29; docs-site/simple.md#hold, docs/SIMPLE_MORE.md rungs 3 and 4):
+  2026-11-29; docs-site/simple-editing.md#hold, docs/SIMPLE_MORE.md rungs 3 and 4):
   a finger or the mouse held within the drag slop for 480 ms
   (`SimpleMore.HOLD_MS`) on a placed part takes hold (`counts.held`): the part
   and its riders (`Carry.riders`, parts Simple leaves as they are taken out
