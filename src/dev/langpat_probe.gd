@@ -79,14 +79,15 @@ const PATTERNED: Array = [
 	# A title is what a pattern with words of its own holds, and what a part
 	# said beside it names ("%s — %d bricks", the examples' list), though its
 	# words are the interface's: langpat left these whole in English
-	# (langpat2).
+	# (langpat2). "797 bricks" was "797 Teile" here and "797 Steine" after
+	# "opened": one count of bricks is said one way now (plurals).
 	["A small modular corner shop — 797 bricks", ["A small modular corner shop"],
-		"A small modular corner shop — 797 Teile"],
+		"A small modular corner shop — 797 Steine"],
 	["A sports car, and its driver — 187 bricks", ["A sports car, and its driver"],
-		"A sports car, and its driver — 187 Teile"],
+		"A sports car, and its driver — 187 Steine"],
 	["Orrery of the Sun and eight planets — 502 bricks", ["Orrery of the Sun and eight planets"],
-		"Orrery of the Sun and eight planets — 502 Teile"],
-	["The Brickworks mark — 189 bricks", ["The Brickworks mark"], "The Brickworks mark — 189 Teile"],
+		"Orrery of the Sun and eight planets — 502 Steine"],
+	["The Brickworks mark — 189 bricks", ["The Brickworks mark"], "The Brickworks mark — 189 Steine"],
 	["opened A small modular corner shop — 797 bricks", ["A small modular corner shop"],
 		"A small modular corner shop geöffnet — 797 Steine"],
 	# Ask's line: its own words name it, each part in "the %s in %s", a bare
