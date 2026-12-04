@@ -466,6 +466,13 @@ func _ready() -> void:
 	# notices kept under it each time.
 	steps_slot.resized.connect(_lay_out)
 	steps_slot.minimum_size_changed.connect(_lay_out, CONNECT_DEFERRED)
+	# What either holds sorted again (a notice or a bar come, gone or grown):
+	# its buttons' places noted, as a laying out notes them. A slot already as
+	# tall as what came into it does not resize, so nothing laid out, and a
+	# notice that came so was never noted where it stood: a bar come over it
+	# then gave a press there to neither (uprightfit2's came case, ipadtap).
+	notices_slot.sort_children.connect(_note_moves)
+	steps_slot.sort_children.connect(_note_moves)
 	var builder: Builder = app.get("_builder")
 	if builder != null:
 		_colour = builder.held_color if colour_row().has(builder.held_color) else COLOURS[0]
@@ -2126,6 +2133,7 @@ func reset(frame_too: bool = false) -> void:
 	_moving_brick = 0
 	_turning_view = false
 	_finger = -1
+	_laying_press = -1
 	_mouse = false
 	_brick = 0
 	_left_one = 0
@@ -3389,8 +3397,10 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# Nor while a picture's plates go down, a slice a frame: a part put among
 	# them would fall between its one step's halves.
-	if not is_visible_in_tree() or (app.get("_store") as ModelStore).laying \
-			or (_start != null and _start.state == "laying"):
+	if not is_visible_in_tree():
+		return
+	if (app.get("_store") as ModelStore).laying or (_start != null and _start.state == "laying"):
+		_tapped_while_laying(event)
 		return
 	var touch := event as InputEventScreenTouch
 	var drag := event as InputEventScreenDrag
@@ -3430,6 +3440,47 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif (app.get("_builder") as Builder).is_carrying() or not _held().is_empty():
 			# A copy in hand, or a brick chosen: its ghost where the mouse is.
 			_aim(motion.position)
+
+
+## The finger (or -2, the mouse) down on the model while it was being laid
+## in; -1 when none.
+var _laying_press: int = -1
+
+
+## A tap or a click on the model while it is still being laid in, a part to
+## put down in hand: nothing goes down (a part put among its slices would
+## fall between its one step's halves), and that is said, as a drop from the
+## tray says it. Unsaid, a tap then was the one way a brick in hand did
+## nothing at all (ipadtap). A picture's plates going down say so on the
+## start's own line.
+func _tapped_while_laying(event: InputEvent) -> void:
+	var touch := event as InputEventScreenTouch
+	var button := event as InputEventMouseButton
+	var index: int = -1
+	var at := Vector2.ZERO
+	var pressed: bool = false
+	if touch != null:
+		index = touch.index
+		at = touch.position
+		pressed = touch.pressed
+	elif button != null and button.button_index == MOUSE_BUTTON_LEFT \
+			and button.device != InputEvent.DEVICE_ID_EMULATION:
+		index = -2
+		at = button.position
+		pressed = button.pressed
+	else:
+		return
+	if pressed:
+		_laying_press = index if _laying_press == -1 and not _over_ui(at) else _laying_press
+		return
+	if index != _laying_press:
+		return
+	_laying_press = -1
+	if _held().is_empty() or not (app.get("_store") as ModelStore).laying or _over_ui(at):
+		return
+	counts["cancelled"] += 1
+	last_drop = {"aimed": at, "put": [], "from": "tap", "why": "still opening"}
+	_say_why(atr("The model is still opening: put it down in a moment"))
 
 
 func _press(at: Vector2, index: int) -> void:
@@ -3680,10 +3731,25 @@ func _release(at: Vector2) -> void:
 				_ghost_shown = false
 				builder.hide_preview()
 		else:
+			var waited: bool = ghost_waits()
+			var stood: Transform3D = builder.ghost_transform()
 			_aim(at)
 			_ghost_shown = builder.has_preview()
 			last_drop["shown"] = _ghost_shown
-			if not _ghost_shown and not _over_ui(at):
+			if waited and ghost_waits() and builder.ghost_transform().is_equal_approx(stood):
+				# Aimed where its ghost already stands: the tap is on it, wherever
+				# the finger is. A ghost that stands off the finger (risen onto a
+				# brick beside the point, a stud out from a face) was never under
+				# a second tap there; that tap only showed it where it stood, and
+				# no tap at that point ever put it down (ipadtap: an iPad's 2 x 4
+				# beside the first brick rose onto it, its box over the finger's
+				# line of sight, two taps and nothing).
+				last_drop["again"] = true
+				_put_down()
+				if not (last_drop["put"] as Array).is_empty():
+					_ghost_shown = false
+					builder.hide_preview()
+			elif not _ghost_shown and not _over_ui(at):
 				_off_world()
 		return
 	var under: int = verbs.brick_at(at) if mouse else brick
