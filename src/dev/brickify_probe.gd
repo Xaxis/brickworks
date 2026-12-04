@@ -114,6 +114,7 @@ func _run() -> void:
 	_split_refused()
 	_ties_give_back()
 	await _disc_behind()
+	await _disc_beside()
 
 	print("")
 	print("  reading the files")
@@ -838,6 +839,80 @@ func _disc_behind() -> void:
 		% [laid, disc, (report["lost"] as Dictionary)["regions"], balance.over if balance != null else -1],
 		disc > 0 and laid * 10 >= disc * 9 and ((report["lost"] as Dictionary)["regions"] as Array).is_empty()
 		and balance != null and balance.over == 0)
+
+
+## A heavy disc floating off to one side, high behind a block, as Objaverse's
+## moon floats beside and behind its mountains: the shortest way across the
+## air meets the disc at its edge, so it would hang off the tip of an arm,
+## its weight five studs and more past where the arm meets the block. A
+## builder stands it on a post under its weight: the measuring adds one, two
+## studs square under the disc's centre of mass to the ground, and no joint
+## of the build is past its load. Hung on the arm alone, two of the arm's
+## plates held it on one stud each at 2.3 times their working load (round
+## fifty).
+func _disc_beside() -> void:
+	print("")
+	print("  a heavy disc floating off to one side, held where its weight is")
+	var mesh: MeshFile = _slab([Vector2(0, 0), Vector2(10, 0), Vector2(10, 20), Vector2(0, 20)], 4.0, 9.8)
+	mesh.name = "disc beside"
+	var rim: int = 24
+	for n: int in rim:
+		var a: float = TAU * n / rim
+		var b: float = TAU * (n + 1) / rim
+		for corner: Vector3 in [Vector3(14, 15, 0), Vector3(14 + 4.5 * cos(a), 15 + 4.5 * sin(a), 0),
+				Vector3(14 + 4.5 * cos(b), 15 + 4.5 * sin(b), 0)]:
+			mesh.positions.append(corner)
+			mesh.normals.append(Vector3(0, 0, 1))
+			mesh.colours.append(Color.WHITE)
+			mesh.uvs.append(Vector2.ZERO)
+		mesh.texture_of.append(-1)
+	var options := Brickify.Options.new()
+	options.studs = 20
+	var grid: Brickify.Grid = Brickify.voxelise(mesh, options, _library)
+	# The disc's own cells (z 0, not added), its centre of mass, and the join's
+	# cells straight under it.
+	var cells: int = 0
+	var mass_x: float = 0.0
+	var low: int = grid.tall
+	for x: int in grid.across:
+		for j: int in grid.tall:
+			var i: int = grid.index(x, j, 0)
+			if grid.state[i] == 1 and grid.added[i] != 2:
+				cells += 1
+				mass_x += x + 0.5
+				low = mini(low, j)
+	mass_x /= maxf(cells, 1.0)
+	var under: int = 0
+	var reaches: bool = false
+	for x: int in [floori(mass_x) - 1, floori(mass_x)]:
+		for j: int in low:
+			var i: int = grid.index(x, j, 0)
+			if grid.state[i] == 1 and grid.added[i] == 2:
+				under += 1
+				reaches = reaches or j == 0
+	_check("a post under the disc's weight (its centre of mass %.1f studs across): %s; %d cells of it under the disc, to the ground %s"
+		% [mass_x, grid.joins, under, reaches], cells > 0 and under >= low and reaches
+		and grid.joins.any(func(one: Dictionary) -> bool: return int(one.get("post", 0)) > 0))
+	var result: Dictionary = await _brickify("disc beside", mesh, options, "")
+	if result.is_empty():
+		return
+	var built: Brickify.Grid = result["grid"]
+	var report: Dictionary = result["report"]
+	var lift: int = int((report.get("stand", {}) as Dictionary).get("lift", 0))
+	var covered: PackedByteArray = Brickify._covered(built, result["model"], _checker, lift)
+	var disc: int = 0
+	var laid: int = 0
+	for x: int in built.across:
+		for j: int in built.tall:
+			var i: int = built.index(x, j, 0)
+			if built.state[i] == 1 and built.added[i] != 2:
+				disc += 1
+				laid += covered[i]
+	var balance: Balance.Report = report.get("balance")
+	_check("the disc built, in one piece, nothing past its load: %d of its %d studs and plates in a part, %d pieces, %d joints past their load; %s"
+		% [laid, disc, int(report.get("pieces", 0)), balance.over if balance != null else -1, Brickify.said(result)],
+		disc > 0 and laid * 10 >= disc * 9 and int(report.get("pieces", 0)) == 1 and balance != null
+		and balance.over == 0 and Brickify.said(result).contains("propped by a post"))
 
 
 ## An outline anticlockwise in x and y (y up), every corner of it in sight

@@ -1037,6 +1037,12 @@ static func _join(grid: Grid, touched: PackedByteArray, studs: int) -> void:
 	var limit: int = _join_reach(studs)
 	var reach: Dictionary = _reach(grid, touched, kept, JOIN_STUD * 2, limit)
 	var dist: PackedInt32Array = reach["dist"]
+	# What holds a piece joined here: the rest, and each piece joined, with its
+	# way. A post stands only on that.
+	var held := PackedByteArray()
+	held.resize(grid.state.size())
+	for i: int in kept:
+		held[i] = 1
 	for n: int in rest:
 		var piece: PackedInt32Array = pieces[n]
 		# From the cell beside it the way there is cheapest, and of those the
@@ -1067,11 +1073,36 @@ static func _join(grid: Grid, touched: PackedByteArray, studs: int) -> void:
 					grid.state[i] = 0
 					grid.added[i] = 0
 			else:
-				if piece.size() >= speck:
-					path.append_array(_widened(grid, path))
-				path.append_array(_two_thick(grid, path))
-				grid.joins.append({"cells": piece.size(), "path": path.size(),
-					"to": "the ground" if to_ground else "the rest", "way": way})
+				# Held where its weight is when the way, levered from where it
+				# meets what holds it, is past what one stud of it holds.
+				var centre: Vector2 = middle + Vector2(0.5, 0.5)
+				var root: int = path[path.size() - 1]
+				var lever: float = Vector2(root / (grid.tall * grid.deep) + 0.5,
+					(root / grid.tall) % grid.deep + 0.5).distance_to(centre)
+				var post: Dictionary = _post(grid, piece, centre, held) \
+					if _past_a_stud(piece.size(), lever) else {}
+				var under: PackedInt32Array = post.get("cells", PackedInt32Array())
+				if bool(post.get("rest", false)):
+					# The post stands on the model: it is the join, and the way
+					# across the air is not laid.
+					for i: int in path:
+						grid.state[i] = 0
+						grid.added[i] = 0
+					path = under
+					way = "pillar"
+					to_ground = false
+				else:
+					if piece.size() >= speck:
+						path.append_array(_widened(grid, path))
+					path.append_array(_two_thick(grid, path))
+					path.append_array(under)
+				for i: int in piece + path:
+					held[i] = 1
+				var join: Dictionary = {"cells": piece.size(), "path": path.size(),
+					"to": "the ground" if to_ground else "the rest", "way": way}
+				if not under.is_empty() and not bool(post.get("rest", false)):
+					join["post"] = under.size()
+				grid.joins.append(join)
 				continue
 		for i: int in piece:
 			grid.state[i] = 2
@@ -1232,6 +1263,64 @@ static func _two_thick(grid: Grid, path: PackedInt32Array) -> PackedInt32Array:
 		grid.added[next] = 2
 		out.append(next)
 	return out
+
+
+## Whether a piece of [param cells] studs and plates, its centre of mass
+## [param lever] studs across from where its way meets what holds it, is past
+## what one stud of that way holds: its weight (a 2 x 4 brick's, [constant
+## Balance.BRICK_GRAMS], over the 24 it fills, a cell) levered that far,
+## against a stud's working load ([constant Balance.ALLOWABLE_N]) half a stud
+## from the edge it would turn on, as Balance weighs a joint. One stud is the
+## weakest joint a way laid in plates may have: Objaverse's moon at 48 studs
+## (456 cells, 11.8 studs from its way's root) hung that way's plates on one
+## and two studs at up to 9.9 times their working load (round fifty).
+static func _past_a_stud(cells: int, lever: float) -> bool:
+	var newtons: float = cells * Balance.BRICK_GRAMS / 24.0 / 1000.0 * Balance.GRAVITY
+	return newtons * lever > Balance.ALLOWABLE_N * 0.5
+
+
+## A post two studs square under [param piece]'s centre of mass ([param
+## centre], studs across and along), from under its lowest cell in each of
+## the post's columns straight down to what [param held] holds, or the
+## ground: where a builder holds a piece out in the air, its moon on a stick,
+## never the tip of an arm. Its cells made the model's (added), in
+## {"cells", "rest": whether every column stands on the model, not the
+## ground}; nothing where the piece has no cell over the post's columns, or
+## a column would stand on what nothing holds yet (a piece apart, which may
+## yet be left out), or on the piece's own way.
+static func _post(grid: Grid, piece: PackedInt32Array, centre: Vector2,
+		held: PackedByteArray) -> Dictionary:
+	var tall: int = grid.tall
+	var column: int = tall * grid.deep
+	var x0: int = clampi(roundi(centre.x - 1.0), 0, maxi(grid.across - 2, 0))
+	var z0: int = clampi(roundi(centre.y - 1.0), 0, maxi(grid.deep - 2, 0))
+	# The piece's lowest plate in each of the post's columns.
+	var lowest: Dictionary = {}    ## Vector2i -> plate
+	for i: int in piece:
+		var at := Vector2i(i / column, (i / tall) % grid.deep)
+		if at.x >= x0 and at.x <= x0 + 1 and at.y >= z0 and at.y <= z0 + 1:
+			lowest[at] = mini(int(lowest.get(at, tall)), i % tall)
+	if lowest.is_empty():
+		return {}
+	var top: int = tall
+	for at: Variant in lowest:
+		top = mini(top, int(lowest[at]))
+	var cells := PackedInt32Array()
+	var rest: bool = true
+	for x: int in range(x0, mini(x0 + 2, grid.across)):
+		for z: int in range(z0, mini(z0 + 2, grid.deep)):
+			var j: int = int(lowest.get(Vector2i(x, z), top)) - 1
+			while j >= 0 and grid.state[grid.index(x, j, z)] != 1:
+				cells.append(grid.index(x, j, z))
+				j -= 1
+			if j < 0:
+				rest = false
+			elif held[grid.index(x, j, z)] != 1:
+				return {}
+	for i: int in cells:
+		grid.state[i] = 1
+		grid.added[i] = 2
+	return {"cells": cells, "rest": rest}
 
 
 ## Whether a path is more up and down than across.
@@ -2862,6 +2951,8 @@ static func said(result: Dictionary) -> String:
 		for one: Dictionary in joins:
 			var way: String = "a pillar to the ground" if str(one["to"]) == "the ground" \
 				else ("a pillar" if str(one["way"]) == "pillar" else "a bridge")
+			if one.has("post"):
+				way += " propped by a post under its weight"
 			ways[way] = int(ways.get(way, 0)) + 1
 		var named := PackedStringArray()
 		for way: String in ways:
