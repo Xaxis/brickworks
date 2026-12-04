@@ -234,9 +234,12 @@ func _differ(edit: String, path: String) -> String:
 		return "nothing"
 	if mine.is_empty():
 		return "refused: no part directly in %s" % path
+	# The world names a part by its number alone ("3005"), as the catalogue
+	# does: asked for "3005.dat", the paint and the move took the plate and
+	# the add put nothing on every form (builttwo, 12-04).
 	var first: BrickWorld.Brick = mine[0]
 	for brick: BrickWorld.Brick in mine:
-		if brick.part_id == "3005.dat":
+		if brick.part_id == "3005":
 			first = brick
 	match edit:
 		"paint":
@@ -253,11 +256,11 @@ func _differ(edit: String, path: String) -> String:
 		"add":
 			var plate: BrickWorld.Brick = first
 			for brick: BrickWorld.Brick in mine:
-				if brick.part_id == "3020.dat":
+				if brick.part_id == "3020":
 					plate = brick
 			var at := Transform3D(plate.transform.basis, plate.transform.origin
 				+ Vector3(-20, -8, 0))
-			var added: int = _builder.put_part("3024.dat", 1, at, path)
+			var added: int = _builder.put_part("3024", 1, at, path)
 			await _frames(2)
 			if added == 0:
 				return "refused: 3024 not put"
