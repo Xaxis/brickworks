@@ -158,6 +158,8 @@ func _size(mesh: MeshFile, up: String, studs: int, dir: String, slug: String,
 		var info: Dictionary = {"arm": arm, "studs": studs}
 		# How far a stand lifts the model, plates.
 		var lift: int = 0
+		# What the build said it left out, for where each region it lost went.
+		var said_out: Array = []
 		var t0: int = Time.get_ticks_msec()
 		var cpu0: int = _cpu_ms()
 		if arm == "greedy":
@@ -178,6 +180,7 @@ func _size(mesh: MeshFile, up: String, studs: int, dir: String, slug: String,
 			model = result["model"]
 			grid = result["grid"]
 			var report: Dictionary = result["report"]
+			said_out = report.get("left_out", [])
 			info["ms"] = result["ms"]
 			info["mended"] = int(report.get("mended", 0))
 			info["coverage"] = float(report.get("coverage", 0.0))
@@ -250,6 +253,7 @@ func _size(mesh: MeshFile, up: String, studs: int, dir: String, slug: String,
 		if arm != "greedy":
 			info["colour"] = _colour_off(grid, model, lift)
 			info["under"] = _under(grid, model, lift, (info.get("stand", {}) as Dictionary).get("parts", []))
+			info["lost_detail"] = _lost_detail(grid, model, lift, said_out)
 		if arm == "greedy":
 			info["coverage"] = Brickify.coverage(grid, model, _checker)
 		if not FileAccess.file_exists(dir.path_join("frame.json")):
@@ -464,6 +468,76 @@ func _cpu_ms() -> int:
 	if after.size() < 13:
 		return -1
 	return (int(after[11]) + int(after[12])) * 10
+
+
+## Each region of the model no part fills, down to six cells (Brickify's own
+## "lost" says only those a hundredth of the model or more), with what it is
+## and where it went: {"regions": the 16 largest, each {"cells", "low",
+## "high" ([x, plate, z] in the grid), "where", "thin" (cells the measuring
+## added for a part thinner than a stud), "join" (cells it added to join a
+## piece apart), "inner" (cells with the model on every side), "said" (the
+## build's own left-out line whose parts were there: why it took them out;
+## empty where it never laid any)}, "more" (regions past the 16),
+## "crumbs" (cells in regions under six)}. What round forty-nine measured
+## each model's losses by: Objaverse's moon, laid and taken out, against
+## a sliver under a turned side never laid.
+func _lost_detail(grid: Brickify.Grid, model: Assistant.Model, lift: int, said_out: Array) -> Dictionary:
+	var covered: PackedByteArray = Brickify._covered(grid, model, _checker, lift)
+	var seen := PackedByteArray()
+	seen.resize(grid.state.size())
+	var regions: Array = []
+	var crumbs: int = 0
+	for start: int in grid.state.size():
+		if grid.state[start] != 1 or covered[start] == 1 or seen[start] == 1:
+			continue
+		var region := PackedInt32Array([start])
+		seen[start] = 1
+		var n: int = 0
+		while n < region.size():
+			for next: int in Brickify._faces(grid, region[n]):
+				if grid.state[next] == 1 and covered[next] == 0 and seen[next] == 0:
+					seen[next] = 1
+					region.append(next)
+			n += 1
+		if region.size() < 6:
+			crumbs += region.size()
+			continue
+		var low := Vector3i(1 << 20, 1 << 20, 1 << 20)
+		var high := -low
+		var thin: int = 0
+		var join: int = 0
+		var inner: int = 0
+		var column: int = grid.tall * grid.deep
+		for i: int in region:
+			var at := Vector3i(i / column, i % grid.tall, (i / grid.tall) % grid.deep)
+			low = low.min(at)
+			high = high.max(at)
+			if not grid.added.is_empty():
+				thin += 1 if grid.added[i] == 1 else 0
+				join += 1 if grid.added[i] == 2 else 0
+			var shut: bool = true
+			for next: int in Brickify._faces(grid, i):
+				shut = shut and grid.state[next] == 1
+			inner += 1 if shut and Brickify._faces(grid, i).size() == 6 else 0
+		# The build's left-out lines are in the model's plates, a stand's lift
+		# over the grid's.
+		var why: String = ""
+		for one: Variant in said_out:
+			if not one is Dictionary or not (one as Dictionary).has("parts"):
+				continue
+			var a: Vector3i = (one as Dictionary)["low"]
+			var b: Vector3i = (one as Dictionary)["high"]
+			a.y -= lift
+			b.y -= lift
+			if a.x <= high.x and b.x >= low.x and a.y <= high.y and b.y >= low.y and a.z <= high.z \
+					and b.z >= low.z:
+				why = "%d parts: %s" % [int(one["parts"]), str(one["why"])]
+				break
+		regions.append({"cells": region.size(), "low": [low.x, low.y, low.z], "high": [high.x, high.y, high.z],
+			"where": Brickify.where_on(grid, low, high), "thin": thin, "join": join, "inner": inner,
+			"said": why})
+	regions.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["cells"]) > int(b["cells"]))
+	return {"regions": regions.slice(0, 16), "more": maxi(0, regions.size() - 16), "crumbs": crumbs}
 
 
 func _open(grid: Brickify.Grid, x: int, j: int, z: int) -> bool:

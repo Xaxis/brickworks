@@ -49,7 +49,15 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   (`_two_plates`: the Bell X-1's wing tip at 48 studs held so). Then join, don't drop (`_join`): each piece
   apart is joined to the rest by the cheapest way (`_reach`: through the
   model free, along its thin surface cheaply, through air a plate up or down
-  2 and a stud across 5), a floating largest piece is stood on the ground by
+  2 and a stud across 5), a way's cells one plate thick made two as a thin
+  part's are (since the forty-ninth: `_two_thick`, or a way across the air
+  is plates side by side that hold nothing; `brickify_probe`'s "a disc
+  floating behind a block"), a piece whose weight, levered from where its
+  way meets the rest, is past what one stud holds (since the fiftieth:
+  `_past_a_stud`) stood on a post two studs square under its centre of mass
+  (`_post`) down to the model (the post is then its join) or the ground (the
+  way stays and ties it; `brickify_probe`'s "a disc beside a block"), a
+  floating largest piece is stood on the ground by
   a pillar, a piece on the ground too far to join is kept for a stand, and
   only dust (a speck reachable only by its own pillar) or a piece too far is
   left out, in `grid.left_out` with where and why. Then whether it stands

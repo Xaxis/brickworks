@@ -7929,6 +7929,156 @@ puts exrev45c's probe in a suite list, which `check.sh --lists` asks.
   studs, and slopes whose foot misses a stud** (round 47's) are as they
   were.
 
+### The forty-ninth round: a join two plates thick (2026-12-04)
+
+Round 48 kept Objaverse's turned build but left it 0.41 points under
+the build without turned sides, because the turned build loses the moon.
+Round 49 measured what is lost on the fourteen and why. Unit `snot49`,
+from `152f41b12` (round 48's record; not yet in pre261, whose tip was
+`9893f1bb9`). The bench change is `43b653b04` (the base, `snot49base`),
+the fix `980507682` (the arm, `snot49a1`). Scripts, logs and pictures are
+in `bench/results/snot49-2026-12-04` (`FINDINGS.txt`).
+
+#### What is lost, and why
+
+`brickify_bench` now says, for each region no part fills down to six
+cells, where it is, how many of its cells the measuring added (thin:
+thinner than a stud; join: a way to a piece apart), how many lie inside,
+and which line of the build's `left_out` took its parts out, if any
+(`"lost_detail"`; `scripts/lost49.py` reads it across the fourteen).
+
+- **Objaverse:** the one region of a hundredth or more is the moon
+  (`pictures/objaverse_front_mesh_base.png`: the mesh, left, beside the
+  base's build). Round 48 called it "the moon on its stick", but the
+  file has no stick. The moon is a disc of no thickness standing free,
+  about six studs behind the mountains, at the back of the grid (z = 0).
+  The measuring makes it a wall one stud thick of thin cells. `_join`
+  joins it to the mountain by a way through the air at plate 62, z 1
+  to 6, x 24 to 27. `_widened` makes that way two studs wide, but it
+  stays one plate thick, because `_two_plates` runs before the join.
+- **Laid,** that way is six plates side by side in one layer. Plates
+  side by side hold nothing, so each is a piece apart (round 48's diag:
+  one-part pieces at plate 62, z 1 to 6). The moon (122 to 127 parts)
+  touches only them, no tie reaches it, and the check takes it out, in
+  the turned build and in the build without turned sides alike. The
+  "grey arm with a black tip" in the base's pictures is that way.
+- **The other thirteen** lose between 0.2 and 1.2 per cent, in no region
+  of a hundredth, scattered over their surfaces. None of them has a
+  way across the air.
+
+#### The rule (`Brickify._two_thick`)
+
+Each cell of a join's way that is one plate thick is given the cell under
+it, or the cell over it where that one is not free, as `_two_plates`
+does for a thin part. A builder joins a part that hangs in the air with
+bricks or plates that overlap. A way two plates thick laid by the
+pattern has its seams crossed, so it holds what it carries, and the
+balance check weighs it as any other joint. A pillar's cells already
+stand one on another and are left as they were.
+
+`brickify_probe` gains "a disc floating behind a block": a slab 20
+studs tall and, about two and a half studs behind it, a flat disc of
+seven studs. The join must be a way across the air with no cell one
+plate thick. The build must cover nine tenths of the disc, lose no
+region, and leave no joint past its load. The same case runs alone on
+the base and the arm (`scripts/disc49.gd`, into `disc/`).
+
+#### The bars
+
+The set (the fourteen with the base beside at the same moment, both
+orders, the Brickify and stability probes, renders, the picture judge
+with its A/A, the Python suite and the static checks) was queued behind
+rel-m374's release job. Its numbers go in `FINDINGS.txt` as each run
+ends.
+
+### The fiftieth round: a piece joined across the air is held under its weight (2026-12-04)
+
+Round 49 built Objaverse's moon (coverage 0.9807 to 0.9959) but left
+five joints past their load. Unit `snot50`, from `snot49` (`7a9b2fc81`)
+with pre261 (`9f4d5eddb`) merged first. The fix is `00b1720da` (the arm,
+`snot50a1`); the base is pre261 (`snot50base`). Scripts, logs and the
+pictures are in `bench/results/snot50-2026-12-04` (`FINDINGS.txt`).
+
+#### What carries the moon
+
+`task1_moon.png` draws round 49's measuring grid (`grid/obj_a49`, dumped
+by `scripts/grid50.gd`) from the front and from above. The moon is 456
+cells, about 73 g, its centre of mass at x 33.2, plate 71.5. Round 49's
+way to it is the shortest: a bridge of 39 cells at plates 61 and 62,
+x 24 to 27, z 1 to 8, that meets the disc at its left edge. Where the
+bridge meets the mountain is 11.8 studs from the moon's centre of mass,
+and nothing of the model is under the moon down to the ground. Laid, the
+bridge's plates hold the whole moon off their tips, and the balance check
+finds them past their load:
+
+| joint | what hangs on what | studs | load |
+| --- | --- | --- | --- |
+| 1 | 1x3 plate 3623 on 2x3 plate 3021 | 1 | 9.9x |
+| 2 | 1x3 plate 3623 on 1x3 plate 3623 | 1 | 9.7x |
+| 3 | 2x2 plate 3022 on 1x3 plate 3623 | 1 | 7.0x |
+| 4 | 1x3 plate 3623 on 2x2 plate 3022 | 2 | 3.1x |
+| 5 | 1x3 plate 3623 on 1x3 plate 3623 | 2 | 3.0x |
+
+Each carries 70 to 74 g, levered from the plate's edge. The way's cost
+counts only cells, so the join takes the shortest way whatever it has to
+carry. The props after the check (`_propped`) cannot help: they stand
+only inside the model as measured, and at most 24 plates.
+
+#### The rule (`Brickify._past_a_stud`, `Brickify._post`)
+
+A builder stands such a piece on a post under its weight. For each piece
+joined by a way, the measuring now weighs it: its cells at a 2x4 brick's
+weight per 24 cells, levered from where its way meets what holds it
+(the rest, or a piece already joined) to its centre of mass. Past half
+what one stud holds at its working load (`Balance.ALLOWABLE_N` over half
+a stud, the weakest joint a way of plates may have), it is given a post
+two studs square under its centre of mass, from its lowest cells straight
+down to the first held cell or the ground. A post that stands on the
+model in all four columns is the piece's join, and the way across the
+air is not laid (`way` "pillar"). A post that reaches the ground keeps
+the way: it ties the piece to the rest, and the post carries its weight.
+A post is refused where the piece has no cell over its columns, or a
+column would stand on what nothing holds yet. Light pieces on short ways
+are joined as before; the status bar says "propped by a post under its
+weight".
+
+On Objaverse only the moon's join changes: a post of 212 cells (53 plates
+by four columns) at x 32 to 33, z 0 to 1, to the ground; the other 23
+joins are as they were (`grid/obj_a50`).
+
+`brickify_probe` gains "a disc beside a block": a slab 20 studs tall and,
+off to one side and in front of it, a flat disc nine studs across whose
+lowest edge is ten studs up. Its centre of mass is five studs and more
+past where the shortest way meets the slab. On round 49's code two of the way's plates held it
+on one stud each at 2.3 times their load; the probe asks for a post
+under the disc's centre of mass to the ground, nine tenths of the disc
+covered, one piece, and no joint past its load.
+
+#### The bars
+
+The fourteen at 48 studs with pre261 laid beside at the same moment, in
+both orders (`quick/a1`, `quick/a1r`):
+
+- **Joints past load:** 0 on all fourteen (round 49 left 5 on
+  Objaverse). Objaverse stands in one piece, margin 17.9 (pre261 17.4).
+- **Coverage:** no lower on any model. Objaverse 0.9959 (pre261 0.9807);
+  armadillo (0.9885) and the toy car (0.9981) a little higher; the other eleven laid
+  byte for byte as pre261.
+- **Turned share:** mean 0.4118 against 0.4119. Objaverse is 0.017 points
+  lower: its moon, now built, is plain plates, because its cells are thin
+  and a thin column is laid plain; pre261 has no moon. The post raised it a
+  little over round 49 (0.12656 to 0.12660). Armadillo is 0.0024 points
+  lower from round 49's two-plate way; round 50 lays it byte for byte as
+  round 49.
+- **Build CPU** over pre261: worst 1.048 (the fox), median 0.997.
+- **The picture judge,** eight verdicts a model in each order with its
+  A/A, on the two whose renders differ: Objaverse 8 of 8 for round 50 in
+  both orders; armadillo 0.625 against an A/A of 0.500, and the other way
+  0.250 against 0.625. The moon stands on a grey post on the ground behind
+  the mountains, tied to them by its bridge (`views/a1/objaverse_corner.png`).
+- **Probes** (brickify, snot, shapes, bond, brickify_worker, stability,
+  stabletruth, balance): no FAIL. The Python suite: 2582 passed, 0 failed.
+
 ### Proof
 
 The thirty-seventh round's runs (`snot37`, 2026-12-01), all in
