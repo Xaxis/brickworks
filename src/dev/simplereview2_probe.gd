@@ -193,7 +193,17 @@ func _point_on(id: int) -> Vector2:
 		var at: Vector2 = _camera.unproject_position(spot)
 		if room.has_point(at) and _verbs.brick_at(at) == id:
 			return at
-	return Vector2.INF
+	# Simple frames the model close (framefit2), so a part in front can hide
+	# those spots while the rest of it shows: the point of its picture nearest
+	# its middle, as a finger finds it (reds377).
+	var rect: Rect2 = _screen_box(box)
+	var best := Vector2.INF
+	for step: int in 81:
+		var at: Vector2 = rect.position + rect.size * Vector2((step % 9 + 0.5) / 9.0, (step / 9 + 0.5) / 9.0)
+		if room.has_point(at) and _verbs.brick_at(at) == id and (not (best.x < INF)
+				or at.distance_to(rect.get_center()) < best.distance_to(rect.get_center())):
+			best = at
+	return best
 
 
 # -- framing ---------------------------------------------------------------------------
