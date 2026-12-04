@@ -820,8 +820,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   presses ends the typing (`_end_typing`). `binshelf_phone_probe` lays
   375 x 667, 390 x 844, 430 x 932, 844 x 390 and 667 x 375 at 100, 130 and
   150%: each shelf whole in the chips' window, unscrolled, and brought whole
-  into sight by a drag of the list (which are out of sight as the sheet
-  opens is said, "--"), the head's buttons one height, Techniques tapped
+  into sight by a drag of the list after a tap on More where folded (each in
+  sight or folded behind a More in sight as the sheet opens), the head's
+  buttons one height, Techniques tapped
   where a finger sees it lists "window in a wall" with its first
   construction whole, the first row of parts whole above the foot after a
   search, and with the keyboard up at 375 x 667 and 390 x 844. A sheet from the foot stands on the screen's
@@ -836,15 +837,23 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   over the row; put back in the bin before `PhoneShell._rebuild` frees the
   sheet), kept in place as the list scrolls: in the list it scrolled away,
   cut in half under Done at 390 x 844 150% and gone above the chips at
-  375 x 667 150% (binsearch150). The chips stand over the list, kept in
-  place too, where the list keeps a whole row of parts under them, else at
-  its top (`PartsBin._pin_chips`, on the list's `resized`; over it they take
-  their height from the list's least, so the sheet grows no taller: a phone
-  on its side had its list pushed under the screen). `binsearch_phone_probe`
-  lays the five phone sizes at 100, 130 and 150%, opens a new list and
-  scrolls it a view's height by the wheel: the search whole on screen,
-  44 points, nothing drawn over it, a tap at its middle types in it, and the
-  first row whole as it opens. In the bin the rows
+  375 x 667 150% (binsearch150). The sheet has one scroller, the list: the
+  chips sit at its top and scroll with the parts, their window never
+  scrolling rows of its own. The shelves fold to as many rows as leave a
+  whole row of parts under them as the sheet opens, the rest behind a More
+  chip that unfolds every shelf and category (Fewer folds them again; the
+  chosen chip always shown), and where no row is left (a phone on its side at
+  150%) More stands in the head beside the search (`PartsBin._fold_chips`,
+  `_chip_rows_room`, on the list's and the chips' `resized`). binsearch150
+  pinned the chips over the list instead: at 150% their window scrolled its
+  own rows beside the list's bar (two scrollers), and binrow_phone counted
+  the shelves out of sight above the list (binsearch151).
+  `binsearch_phone_probe` lays the five phone sizes at 100, 130 and 150%,
+  opens a new list and scrolls it a view's height by the wheel: the search
+  whole on screen, 44 points, nothing drawn over it, a tap at its middle
+  types in it, the first row whole as it opens, each shelf whole in sight or
+  folded behind a More in sight, and no window in the sheet with a scroll
+  bar but the list's. In the bin the rows
   above the parts (the set's lines, the chips where not kept over the list)
   scroll with the parts and its foot (the status, Prints, List) stays; a
   new list is put at its search (`PartsBin._to_list_top`), so a search

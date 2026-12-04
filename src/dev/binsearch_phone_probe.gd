@@ -22,8 +22,14 @@
 ## - nothing drawn over it: no button, word, picture or panel drawn after it
 ##   that crosses it;
 ## - tapped by a finger at its middle, it is typed in.
-## As the sheet opens, the first row of parts whole in the list.
-## Counts at the end: searches cut, short, under something, not typed in.
+## As the sheet opens, the first row of parts whole in the list, and the
+## eight shelves each whole in sight or folded behind a More chip that is
+## (binsearch151). Each time, one scroller in the sheet: no window in it but
+## the list shows a scroll bar (binsearch150's chips scrolled their own rows
+## in a window of their own at 150%, its bar beside the list's).
+## Counts at the end: searches cut, short, under something, not typed in;
+## sheets opened with no whole row, with a shelf out of sight, with more
+## than one scroller.
 ## Pictures in --pictures=DIR (open_WxH_S, scrolled_WxH_S), else
 ## user://binsearch.
 extends SceneTree
@@ -39,7 +45,10 @@ var _main: Node
 var _phone: PhoneShell
 var _pictures: String = "user://binsearch"
 var _at := Vector2.ZERO
-var _counts: Dictionary = {"cut": 0, "short": 0, "under": 0, "untyped": 0, "no row": 0}
+var _counts: Dictionary = {"cut": 0, "short": 0, "under": 0, "untyped": 0, "no row": 0, "shelves": 0,
+	"scrollers": 0}
+const SHELVES: Array[String] = ["All", "Recent", "Favourites", "Palettes", "New", "Techniques",
+	"Fits", "Like this"]
 
 
 func _initialize() -> void:
@@ -181,6 +190,8 @@ func _sheet(size: Vector2i, scale: float) -> void:
 		_counts["no row"] += 1
 	_ok(whole, "%s, the sheet opened: the first row of parts whole in the list (%s in %s)" % [label,
 		_r(row.get_global_rect()) if row != null else "none", _r(list.get_global_rect())])
+	_shelves_ok(bin, "%s, the sheet opened" % label)
+	_one_scroller("%s, the sheet opened" % label)
 	if not whole:
 		var focus: Control = root.gui_get_focus_owner()
 		var was_at: int = list.scroll_vertical
@@ -204,7 +215,77 @@ func _sheet(size: Vector2i, scale: float) -> void:
 	await _frames(10)
 	await _picture("scrolled_" + tag)
 	await _search_ok(bin, "%s, the list scrolled %d" % [label, list.scroll_vertical - from])
+	_one_scroller("%s, the list scrolled" % label)
 	await _close_parts()
+
+
+## The eight shelves as the sheet opens: each whole where a person sees it
+## (the screen and every window round it that cuts what it holds), or
+## folded behind More where More is so (binsearch151). New is not offered
+## by a catalogue that says no part's year.
+func _shelves_ok(bin: PartsBin, label: String) -> void:
+	var more := bin.get("_more_chip") as Control
+	var more_seen: bool = more != null and _seen(more)
+	var seen: Array[String] = []
+	var folded: Array[String] = []
+	var out: Array[String] = []
+	for shelf: String in SHELVES:
+		var chip: Button = null
+		for child: Node in (bin.get("_category_row") as Node).get_children():
+			if str(child.get_meta("category", "")) == shelf and not child.is_queued_for_deletion():
+				chip = child as Button
+		if chip == null:
+			out.append("%s none" % shelf)
+		elif chip.is_visible_in_tree():
+			if _seen(chip):
+				seen.append(shelf)
+			else:
+				out.append("%s at %s, shown %s" % [shelf, _r(chip.get_global_rect()), _r(_shown(chip))])
+		elif bool(chip.get_meta("folded", false)):
+			if more_seen:
+				folded.append(shelf)
+			else:
+				out.append("%s folded, More out of sight" % shelf)
+		elif bool(chip.get_meta("offered", true)) or shelf != "New":
+			out.append("%s hidden" % shelf)
+	if not out.is_empty():
+		_counts["shelves"] += 1
+	_ok(out.is_empty(), "%s: the shelves in sight (%s), folded behind More in sight (%s)%s" % [label,
+		", ".join(seen) if not seen.is_empty() else "none", ", ".join(folded) if not folded.is_empty()
+		else "none", "" if out.is_empty() else "; out of sight: " + "; ".join(out)])
+
+
+## Whole where a person sees it: on the screen and inside every window
+## round it that cuts what it holds.
+func _seen(control: Control) -> bool:
+	if not control.is_visible_in_tree():
+		return false
+	var at: Rect2 = control.get_global_rect()
+	var shown: Rect2 = _shown(control)
+	return shown.size.x >= at.size.x - 1.0 and shown.size.y >= at.size.y - 1.0
+
+
+## One scroller in the Parts sheet: no window in it shows a scroll bar but
+## the list.
+func _one_scroller(label: String) -> void:
+	var sheet: Node = _phone.get("_parts")
+	var list: Control = _phone.bin.get("_scroll")
+	var barred: Array[String] = []
+	var others: Array[String] = []
+	for node: Node in sheet.find_children("*", "ScrollContainer", true, false):
+		var scroller := node as ScrollContainer
+		if not scroller.is_visible_in_tree():
+			continue
+		var bars: bool = scroller.get_v_scroll_bar().is_visible_in_tree() \
+			or scroller.get_h_scroll_bar().is_visible_in_tree()
+		if bars:
+			barred.append("%s %s" % [scroller.name, _r(scroller.get_global_rect())])
+			if scroller != list:
+				others.append(str(scroller.name))
+	if not others.is_empty():
+		_counts["scrollers"] += 1
+	_ok(others.is_empty(), "%s: one scroller in the sheet, the list (with a bar: %s)" % [label,
+		", ".join(barred) if not barred.is_empty() else "none"])
 
 
 ## The search whole, a fingertip tall, nothing over it, and typed in when
@@ -391,6 +472,8 @@ func _ok(cond: bool, what: String) -> void:
 func _finish() -> void:
 	print("\nsearches: %d cut, %d short of a fingertip, %d under something, %d not typed in; %d opened with no whole row"
 		% [_counts["cut"], _counts["short"], _counts["under"], _counts["untyped"], _counts["no row"]])
+	print("sheets: %d opened with a shelf out of sight, %d with more than one scroller" % [_counts["shelves"],
+		_counts["scrollers"]])
 	print("binsearch probe: %d checks, %s" % [_checks, "the search whole and in reach at every size"
 		if _failures == 0 else "%d FAILED" % _failures])
 	quit(1 if _failures > 0 else 0)
