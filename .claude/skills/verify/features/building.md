@@ -898,7 +898,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   a sheet (`phone_panel_<t>`) or a panel came over it is not counted under
   it, two targets overlap by their `seen` boxes and one may sit inside
   another by a point, and Save is judged by the model's name in the page
-  state (`storage.title`).
+  state (`storage.title`). Its two fingers turning the view come down on a
+  free row of the plate (`freeRow`: clear of every named control and of
+  what Layout says covers it; at 0.85 down one came down on Simple's Redo),
+  and a More section or tile below the sheet's fold is dragged into view
+  first as a finger does (`reachIn`): unscrolled, New and Share were out of
+  reach on a phone on its side and counted dead (phonewalk2).
   That audit, and every other ask of the app's in tools/web (Phone, Layout,
   Words: `askApp` in `tools/web/browser.mjs`), is waited for by the app's
   tellings, not the clock: it fails once the app has told the page 20 times
@@ -3970,6 +3975,17 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   2 x 2 on the screen (`SimpleLayer.GROUPS` most built with first, so a row
   cut short at 130% or on its side keeps them). `MEASURE|size|full_fit_fill|`
   lines; pictures of each in `--pictures=DIR`.
+- `phonewalk2 probe` (`src/dev/phonewalk2_probe.gd`, phonewalk2 2026-12-04):
+  windowed (940 x 940 by its header), laid out as phonewalk's is, at the same
+  five sizes. FAIL where Save's name, asked on an unnamed model and typed in
+  with the keyboard up as a browser tells it (336 CSS px upright, 209 on its
+  side, kept in points: CSS px over Settings, Interface size), has its field,
+  Save, Cancel or its top off the screen or under the keyboard; where its
+  title is not back once the keyboard goes (`TouchSizing._bare`: a dialog
+  with a Cancel gives up its title bar only while typed in with no room for
+  it); or where, in Simple, a notice's line stays up under More's sheet, or
+  is not back once the sheet is shut. `MEASURE|size|save_top|` lines;
+  pictures in `--pictures=DIR`. `PROBE_TIMEOUT=1500`.
 - `railfit probe` (`src/dev/railfit_probe.gd`, railfit): windowed, laid out
   as a browser of each size lays the studio out (the window sized inside
   Xvfb's larger screen, the browser's scale set, Interface size and the

@@ -7913,6 +7913,13 @@
       "entry": "src/dev/phonewalk_probe.gd",
       "reach": "tools/probe.sh phonewalk_probe -- --pictures=DIR   (windowed, 940x940 by its header; 390x844 at 100 and 130%, 430x932, 844x390 at 100 and 130%: in Simple the header's Menu has Settings…, which opens Settings, and a brick taken from the tray is still in hand after; in Full a new model fitted fills at least 80% of the room the bars leave; Simple's Bricks row shows the 2 x 4 and 2 x 2 whole; MEASURE lines with the fill)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "phonewalk2 probe",
+      "entry": "src/dev/phonewalk2_probe.gd",
+      "reach": "PROBE_TIMEOUT=1500 tools/probe.sh phonewalk2_probe --pictures=DIR   (windowed, 940x940 by its header; 390x844 at 100 and 130%, 430x932, 844x390 at 100 and 130%: Save's name asked and typed in with a browser's keyboard up (336 or 209 CSS px), its field, Save, Cancel and its top on the screen and above the keyboard, its title given up only while the keyboard leaves no room and back after; in Simple a notice's line put away while More's sheet is up and back once it is shut; MEASURE lines with the dialog's top)",
+      "area": "building"
     }
   ]
 }
