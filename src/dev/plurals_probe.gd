@@ -24,7 +24,7 @@ const COUNTS: Array[int] = [0, 1, 2, 5]
 const WATCHDOG := 900.0
 ## The lines drawn in the pictures: a part's description (Part tool) and the
 ## collection's summary, whose counts each take their own form. Before, the
-## first was English at 1 and 5 and the second English at 1.
+## first was English at every count and the second English at 1.
 const PICTURED: Array = [
 	["%d Technic hole through it", "%d Technic holes through it"],
 	["%s and %s — %s piece in all, kept with your account", "%s and %s — %s pieces in all, kept with your account"],
@@ -228,6 +228,9 @@ static func _unquoted(quoted: String) -> String:
 func _pictured() -> void:
 	DirAccess.make_dir_recursive_absolute(_pictures)
 	Language.apply("de")
+	# The project's stretch draws a 390 window at a third of its size; a
+	# picture to read is drawn at the window's own pixels, as a phone shows it.
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(panel)
@@ -237,6 +240,7 @@ func _pictured() -> void:
 		for n: int in COUNTS:
 			var row := Label.new()
 			row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			row.add_theme_font_size_override("font_size", 18)
 			row.text = _english(line, n)
 			rows.add_child(row)
 	await _frames(6)
