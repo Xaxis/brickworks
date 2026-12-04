@@ -148,10 +148,11 @@ func _ready() -> void:
 	if store != null:
 		store.loaded.connect(func(_name: String, _bricks: int) -> void: from_store())
 		store.begun.connect(func(_name: String) -> void: from_store())
-		# The model stood by its parts' shapes on the web: the picture, kept
-		# in the file's coordinates, goes with it. Left where it lay, a fade
-		# or a lock wrote it as far off as the model came down.
-		store.settled.connect(func(_by: Vector3) -> void: _set_to(store.reference))
+		# The model's frame moved (ModelStore._frame_moved: the web's settle,
+		# a naming): the store's picture is said again where it now lies, and
+		# shown from it goes with the model. Left where it lay, a fade or a
+		# lock wrote it as far off as the model came down.
+		store.framed.connect(func(_by: Vector3) -> void: _set_to(store.reference))
 		from_store()
 
 
@@ -268,7 +269,7 @@ func from_store() -> void:
 func put(kept: Dictionary) -> Dictionary:
 	var was: Dictionary = _in_world(store.reference if store != null else said())
 	_press = {}
-	_set_to(_shifted(kept, -_lift()))
+	_set_to(moved(kept, -_lift()))
 	if store != null:
 		store.reference = said()
 		store.touch()
@@ -283,16 +284,18 @@ func put(kept: Dictionary) -> Dictionary:
 ## where it was laid when its move was undone under the lift the run's undo
 ## gave back (picrev F1).
 func _in_world(kept: Dictionary) -> Dictionary:
-	return _shifted(kept, _lift())
+	return moved(kept, _lift())
 
 
 func _lift() -> Vector3:
 	return store.lift() if store != null else Vector3.ZERO
 
 
-## [param kept] with its place moved by [param by]. Not rounded: a place in
+## [param kept] with its place moved by [param by]: a step's, as the lift
+## turns it to the world's and back, and as the model's frame moves under it
+## (ModelStore._frame_moved, Builder.move_history). Not rounded: a place in
 ## the world is never written, and [method said] rounds what is.
-static func _shifted(kept: Dictionary, by: Vector3) -> Dictionary:
+static func moved(kept: Dictionary, by: Vector3) -> Dictionary:
 	if kept.is_empty() or by == Vector3.ZERO:
 		return kept
 	var out: Dictionary = kept.duplicate()

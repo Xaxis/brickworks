@@ -23,6 +23,13 @@
 ##        picture laid and moved on the bare plate: Ctrl+Z x3, Ctrl+Y x3
 ##   ae   the autosave of a lifted Untitled file emptied by hand with a picture,
 ##        restored as a reload restores it; ae1 the same with its part kept
+##   fc   (picdrop3) the settle with a cut on and a part deleted before it:
+##        the cut goes with the model, the file's cut stays; Ctrl+Z puts the
+##        part back over the model, its lattice cover moved with it, and the
+##        file is the one before the delete, by sha256
+##   cn   (picdrop3) a cut on a lifted Untitled file, the model named for work
+##        (lift to none), then the settle: the cut the file keeps lies over
+##        the model each time
 ##
 ## The person's acts are the app's own calls (ReferenceImage.take and its
 ## _changed after a drag or a field, remove_picture, Builder selection moves,
@@ -112,7 +119,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var cases := PackedStringArray(["su", "sn", "lv", "lp", "cu", "ae", "ae1"])
+	var cases := PackedStringArray(["su", "sn", "lv", "lp", "cu", "ae", "ae1", "fc", "cn"])
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--prv2="):
 			cases = arg.trim_prefix("--prv2=").split(",")
@@ -166,6 +173,8 @@ func _run() -> void:
 			"cu": await _cleared_undone()
 			"ae": await _autosave_lifted(true)
 			"ae1": await _autosave_lifted(false)
+			"fc": await _settle_with_cut()
+			"cn": await _cut_named()
 	_quit()
 
 
@@ -293,6 +302,132 @@ func _settle_after_naming() -> void:
 		str(kept.get("at", "none"))])
 	_check("SN settled after the naming: the picture went with the model (off by %.3f)" % rel2.distance_to(rel),
 		rel2.distance_to(rel) < 0.01)
+
+
+## The model stood 8 LDU low on a turned part's box, as SU stands it: the
+## lift 8 less than the open's and unsure, every part 8 under.
+func _stand_low() -> void:
+	var down := Vector3(0.0, -8.0, 0.0)
+	_store.set("_lifted_by", _store.lift().y + down.y)
+	_store.set("_lift_unsure", true)
+	for brick: BrickWorld.Brick in _world.bricks():
+		if _store.scenery.has(brick.id):
+			continue
+		var to: Transform3D = brick.transform.translated(down)
+		_builder.lattice.release(brick.id)
+		_world.move_brick(brick.id, to)
+		_builder.register(brick.id, brick.part_id, to)
+	_builder.forget_history()
+	await _frames(4)
+
+
+## Where the cut the model keeps (BrickWorld.cut_kept, a plane across y in
+## the file's coordinates) stands in the world under the lift now.
+func _kept_cut_y() -> float:
+	var kept: Dictionary = _world.cut_kept
+	if kept.is_empty() or str(kept.get("axis")) != "y":
+		return INF
+	return float(kept["at"]) * LdrModel.FLIP.y + _store.lift().y
+
+
+## picdrop3: the settle with a cut on and a part deleted before it. The cut
+## shown goes up with the model and the file's stays; Ctrl+Z of the delete
+## puts the part back over the model with its cover moved by whole cells, and
+## the file is the one before the delete, by sha256.
+func _settle_with_cut() -> void:
+	print("\nFC the web's settle with a cut on and a part deleted before it; Ctrl+Z")
+	var see: SeeInside = _shell.see_inside
+	var path: String = await _open_lifted("fc", "Lifted Wall FC", "Someone Else",
+		["1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat", "1 1 80 0 0 1 0 0 0 1 0 0 0 1 3001.dat",
+			"1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat"])
+	if not _check("FC a file of someone's, three parts, lifted (lift %s)" % _store.lift(),
+			_parts() == 3 and _store.lift() != Vector3.ZERO):
+		return
+	await _stand_low()
+	see.cut_along(1)
+	await _frames(4)
+	var cut_was: float = see.at
+	var kept_was: Dictionary = _world.cut_kept.duplicate(true)
+	var part: int = _brick_of_colour(1)
+	var part_was: Vector3 = _world.get_brick(part).transform.origin
+	var cover_was: PackedInt32Array = (_builder.lattice.cover_of(part)[0] as PackedInt32Array).duplicate()
+	var top: String = _store.saved_text()
+	_builder.clear_selection()
+	_builder.select_brick(part, false)
+	_shell.run("delete")
+	await _frames(8)
+	print("    MEASURE FC before the settle: cut %s at y %.3f, kept %s; %d parts, history %d" % [see.cutting,
+		cut_was, str(kept_was), _parts(), _builder.history_depth()])
+	if not _check("FC a cut on and the blue part deleted, a step (%d parts, history %d)" % [_parts(),
+			_builder.history_depth()], see.cutting and _parts() == 2 and _builder.history_depth() == 1):
+		return
+	_store.call("_settle")
+	await _frames(6)
+	var up := Vector3(0.0, 8.0, 0.0)
+	print("    MEASURE FC settled: lift %s; cut at y %.3f (was %.3f), kept %s; the kept one stands at y %.3f" % [
+		_store.lift(), see.at, cut_was, str(_world.cut_kept), _kept_cut_y()])
+	_check("FC settled: the cut went up with the model (at %.3f, was %.3f)" % [see.at, cut_was],
+		absf(see.at - (cut_was + up.y)) < 0.01)
+	_check("FC settled: the file's cut is the one before (%s, was %s)" % [str(_world.cut_kept), str(kept_was)],
+		_world.cut_kept == kept_was)
+	await _undo()
+	var back: int = _brick_of_colour(1)
+	var back_at: Vector3 = _world.get_brick(back).transform.origin if back != 0 else Vector3.INF
+	var cover_now: PackedInt32Array = _builder.lattice.cover_of(back)[0] if back != 0 else PackedInt32Array()
+	print("    MEASURE FC Ctrl+Z: the blue part at %s (stood at %s over the model); cover %d boxes" % [back_at,
+		part_was + up, cover_now.size() / 6])
+	_check("FC Ctrl+Z of a delete made before the settle: the part where it stood over the model (off by %.3f)"
+		% back_at.distance_to(part_was + up), back_at.distance_to(part_was + up) < 0.01)
+	_check("FC ...its cover moved with it by whole cells (%d boxes, same as before moved %s)" % [
+		cover_now.size() / 6, Vector3i(0, 4, 0)],
+		cover_now == BrickLattice.moved_by(cover_was, Vector3i(0, 4, 0)))
+	var again: String = _store.saved_text()
+	_check("FC ...and the file is the one before the delete, by sha256 (%s)" % _diff(top, again),
+		again.sha256_text() == top.sha256_text())
+	see.set_cut(false)
+	await _frames(2)
+	print("    MEASURE FC opened from %s" % path.get_file())
+
+
+## picdrop3: a cut on a lifted Untitled file, the model named for work (lift
+## to none) as a design's first reply names it, then the settle: the cut the
+## file keeps stands where the cut is shown, over the model, each time.
+func _cut_named() -> void:
+	print("\nCN a cut on a lifted Untitled file; named for work; then the web's settle")
+	var see: SeeInside = _shell.see_inside
+	await _open_lifted("cn", "Untitled", "Someone Else",
+		["1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat", "1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat"])
+	if not _check("CN an Untitled file, two parts, lifted (lift %s)" % _store.lift(), _parts() == 2
+			and _store.lift() != Vector3.ZERO and _store.title == ModelStore.UNTITLED):
+		return
+	await _stand_low()
+	see.cut_along(1)
+	await _frames(4)
+	var part: int = _brick_of_colour(4)
+	var rel: float = see.at - _world.get_brick(part).transform.origin.y
+	print("    MEASURE CN cut at y %.3f, kept %s (stands at %.3f); lift %s" % [see.at, str(_world.cut_kept),
+		_kept_cut_y(), _store.lift()])
+	_check("CN the cut kept stands where it is shown (%.3f, shown %.3f)" % [_kept_cut_y(), see.at],
+		absf(_kept_cut_y() - see.at) < 0.01)
+	_main.call("_name_for_work", "Wall CN")
+	await _frames(4)
+	print("    MEASURE CN named %s: lift %s; cut at y %.3f, kept %s (stands at %.3f)" % [_store.title,
+		_store.lift(), see.at, str(_world.cut_kept), _kept_cut_y()])
+	_check("CN named: the cut kept still stands where it is shown, over the model (%.3f, shown %.3f)"
+		% [_kept_cut_y(), see.at], absf(_kept_cut_y() - see.at) < 0.01)
+	_store.call("_settle")
+	await _frames(6)
+	var rel2: float = see.at - _world.get_brick(part).transform.origin.y
+	print("    MEASURE CN settled: lift %s; cut at y %.3f, kept %s (stands at %.3f); from the part %.3f (was %.3f)"
+		% [_store.lift(), see.at, str(_world.cut_kept), _kept_cut_y(), rel2, rel])
+	_check("CN settled after the naming: the cut went with the model (from the part %.3f, was %.3f)" % [rel2, rel],
+		absf(rel2 - rel) < 0.01)
+	_check("CN ...and the cut kept stands where it is shown (%.3f, shown %.3f)" % [_kept_cut_y(), see.at],
+		absf(_kept_cut_y() - see.at) < 0.01)
+	var said: Dictionary = CutShape.read(_store.saved_text())
+	_check("CN ...and the file says that cut (%s)" % str(said), said == _world.cut_kept)
+	see.set_cut(false)
+	await _frames(2)
 
 
 ## The bar's Save, then the model reopened from what it wrote: the picture
