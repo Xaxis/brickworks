@@ -172,6 +172,30 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+## A waiting tile sketching [param info] in [param colour] drawn once ahead,
+## where no one sees it: in the corner of [param viewport], 12 points wide
+## at a hundredth of its strength, for two frames. The renderer makes its
+## ways of drawing a sketch under the shimmer (its polygons, lines and studs)
+## the first time it draws one, and a grid kept out of sight until asked for,
+## a phone's Parts sheet, made them all in the frame it opened: 5 of them,
+## 9 to 17 ms (sheetspeed). Made here, they are made once and kept.
+static func warm(viewport: Viewport, info: PartLibrary.PartInfo, colour: Color) -> void:
+	var tile := ThumbTile.new(info.id, 0)
+	tile.sketch = info
+	tile.sketch_colour = colour
+	tile.top_level = true
+	tile.size = Vector2(12, 12)
+	tile.modulate = Color(1, 1, 1, 0.01)
+	var frames: Array[int] = [0]
+	var drawn: Callable = func() -> void:
+		frames[0] += 1
+		if frames[0] >= 2 and is_instance_valid(tile):
+			tile.queue_free()
+	tile.tree_exiting.connect(func() -> void: RenderingServer.frame_post_draw.disconnect(drawn))
+	RenderingServer.frame_post_draw.connect(drawn)
+	viewport.add_child.call_deferred(tile)
+
+
 ## The light crossing a waiting picture, or none under Settings, Reduce
 ## motion: the placeholder keeps still.
 static func _shimmer_material() -> ShaderMaterial:
@@ -262,6 +286,12 @@ func _draw_placeholder(strength: float) -> void:
 ## when the part, its colour or the square is not the one it was drawn for,
 ## and otherwise only faded.
 func _show_sketch(square: Rect2, strength: float) -> void:
+	# Not laid out yet: a tile in a sheet shown this frame is drawn once
+	# before its row gives it a width, and drawn again when it has one.
+	# Worked out for the empty square, a phone's first Parts sheet spent 6 ms
+	# of its first frame on 32 sketches no one saw (sheetspeed).
+	if not square.has_area():
+		return
 	if not _sketch_item.is_valid():
 		_sketch_item = RenderingServer.canvas_item_create()
 		RenderingServer.canvas_item_set_parent(_sketch_item, get_canvas_item())
