@@ -33,7 +33,10 @@
 ##     of a brick from the tray aimed at the empty plate as a person aims, the
 ##     ghost on the plate's picture a little off where they meant (a
 ##     fingertip's slip each way), each let go through the layer's own calls:
-##     every one must put the brick down.
+##     at least eight of the ten on the plate's picture (a plate big enough to
+##     hit), and every one on it must put the brick down (one off it is
+##     rightly refused: 41d29a0c2's plate, cut by the window's sides, had two
+##     off it).
 ## A "SIZE|" line per measure: SIZE|WxH|text|model|challenge|across|down|span|float|names.
 ## Pictures at 390 x 844 at 100% and 130% and 1180 x 820 (the empty plate and
 ## the house, the challenge shown). Exits 1 when a check fails.
@@ -443,6 +446,8 @@ func _drags(challenge: bool) -> void:
 	# A fingertip's slip each way, in points.
 	var slip: float = 0.35 * Phone.TARGET
 	var landed: int = 0
+	var on_plate: int = 0
+	var landed_on: int = 0
 	# Five along each of two rows across the plate as it is drawn (a plate seen
 	# from a corner is a diamond: the corners of its box are off it), a fifth
 	# to four fifths of the way across.
@@ -470,8 +475,12 @@ func _drags(challenge: bool) -> void:
 		_simple.call("_drop_from_tray", aim, finger)
 		await _frames(6)
 		var put: bool = _world.brick_count() > before
+		if on:
+			on_plate += 1
 		if put:
 			landed += 1
+			if on:
+				landed_on += 1
 			var undo: Variant = _simple.get("_undo")
 			if undo is BaseButton:
 				(undo as BaseButton).pressed.emit()
@@ -488,13 +497,25 @@ func _drags(challenge: bool) -> void:
 				if control is Control and (control as Control).is_visible_in_tree() \
 						and (control as Control).get_global_rect().has_point(aim):
 					whose.append("%s %s" % [name, _said((control as Control).get_global_rect())])
+			# And the phone's own (PhoneShell.covers), which SimpleLayer.covers
+			# asks too.
+			var phone: Variant = _main.get("_phone")
+			if phone is Node:
+				for name: String in ["_top", "_row", "_fit", "_show_all"]:
+					var control: Variant = (phone as Node).get(name)
+					if control is Control and (control as Control).is_visible_in_tree() \
+							and (control as Control).get_global_rect().has_point(aim):
+						whose.append("phone %s %s" % [name, _said((control as Control).get_global_rect())])
 		print("  drag: ghost aimed at %s (on the plate's picture: %s), finger at %s: %s%s" % [_at(aim),
 			"yes" if on else "no", _at(finger), "put down" if put else "missed (%s)"
 			% str((_simple.get("last_drop") as Dictionary).get("why", "?")),
 			"" if whose.is_empty() else ", over " + ", ".join(whose)])
-	print("DRAG|%dx%d|%d|%s|%d|10|plate %s" % [_size.x, _size.y, roundi(_text * 100.0),
-		"shown" if challenge else "not", landed, _said(box)])
-	_ok(landed == 10, "%s: ten drags aimed at the plate a fingertip's slip off, %d put down" % [label, landed])
+	print("DRAG|%dx%d|%d|%s|%d|10|plate %s|on %d, of them put down %d" % [_size.x, _size.y,
+		roundi(_text * 100.0), "shown" if challenge else "not", landed, _said(box), on_plate, landed_on])
+	_ok(on_plate >= 8, "%s: of ten drags aimed at the plate a fingertip's slip off, %d on its picture (8 at least)"
+		% [label, on_plate])
+	_ok(landed_on == on_plate, "%s: every drag let go on the plate's picture puts the brick down, %d of %d"
+		% [label, landed_on, on_plate])
 
 
 # -- the rest --------------------------------------------------------------------------
