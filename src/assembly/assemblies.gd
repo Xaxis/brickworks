@@ -3520,9 +3520,12 @@ func _index() -> void:
 	_model_walked += world.brick_count()
 
 
-## The model as the index is kept for.
+## The model as the index is kept for: its parts and their paths, which a
+## part lifted or put back where it stood changes neither of (model_revision).
+## Made again after each, the walk and the index of Orthanc's 10,101 parts
+## were most of the frame that picks a lifted copy again (liftframe).
 func _model() -> Array:
-	return [world.generation(), world.revision, BrickWorld.paths_written, scenery.size()]
+	return [world.generation(), world.model_revision, BrickWorld.paths_written, scenery.size()]
 
 
 ## [method content] of every assembly at once, path -> its content: one

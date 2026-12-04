@@ -387,8 +387,8 @@ func _show_size() -> void:
 		builder.selection_changed.connect(func(_count: int) -> void: _selection_moves += 1)
 	var scenery: Dictionary = shell.store.scenery if shell.store != null else {}
 	var picked: bool = not builder.selection.is_empty()
-	var key: Array = [world.get_instance_id(), world.revision, world.generation(), scenery.size(),
-		_selection_moves if picked else -1, builder.selection.size(),
+	var key: Array = [world.get_instance_id(), world.model_revision, world.generation(),
+		scenery.size(), _selection_moves if picked else -1, builder.selection.size(),
 		ModelSize.coming(shell.store).size()]
 	if key == _size_key:
 		return
