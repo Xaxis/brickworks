@@ -1512,6 +1512,22 @@ plan with Claude as the client.
   scene and 603 KB of geometry, first frame 1.2-2.3 s after the click; the
   Millennium Falcon (5,246 parts, 5.1 M triangles) 61 KB and 5.3 MB, first
   frame 1.5-2.6 s at 1280, asking first at 390.
+  **A card's 3D** (pillroom2, 2026-12-04): where the view is one card of
+  many (the home feed's post, `web/landing.js` `turn`; the gallery's pick,
+  `web/turn3d.js`; a quick build's entries, `web/challenge.js` `turning`,
+  `start3d(picture, {card: true})`), `open3d` `card: true` draws its tools,
+  Open in the app and the hint only while it is touched, hovered or focused
+  and puts them to rest 3 s after (`.view3d[data-rest]`: opacity 0 and no
+  pointer events, never hidden, so Tab and a screen reader reach each; a
+  press that wakes them presses none of them, `pressWoke`); at rest the
+  model is framed in the whole card (`over` returns none while not full
+  screen), so nothing re-fits as they come and go; full screen keeps them
+  and frames clear of them. `window.brickworks3d.card` and `.tools()`
+  ("rest" or "shown") say which. Prove it with
+  `bench/results/pillroom2-2026-12-04/measure_cards.mjs --url=<preview>`
+  (pre261, pillroom and this tree routed in at the same moment: the share
+  of the model's box under a drawn control at rest and touched, its fill at
+  the home camera, and `refit` false).
 - `the embed in 3D` (docs/SOCIAL.md section 7, item 4, 2026-10-30;
   `web/embed.js`, `api/share.js` `embedCard`, `embedCsp`): `/m/<id>/embed`'s
   picture says View in 3D and turns the model in 3D in the frame, with the
@@ -3802,9 +3818,12 @@ plan with Claude as the client.
   (`[data-on-part]` over the reply box, `op=talk_reply {part}`), each answer's
   `.talk-on-part` line; the studio asks `op=talk_asks&model=X` every 20 s
   while the model has asks and lights each new answer's part. Its 3D's
-  first view (`start3d margin: 0.08`, `view.js fitting` with the tools'
-  band as `foot`) holds the whole step about 8% clear of each edge and
-  above the tools: the flow projects all 32 corners (within 0.85 of the
+  first view (`start3d margin: 0.08`, `view.js fitting` in the clear part
+  of the room `inline.js over` says its tools, Open in the app, its hint
+  (shown only where it costs the model none of its size, `optional`)
+  and What changed's line leave, as every page's 3D view is framed,
+  pillroom) holds the whole step about 8% clear of each edge and
+  clear of all of them: the flow projects all 32 corners (within 0.85 of the
   frame's half, at the stage's own aspect) and hits each with
   `elementFromPoint` (the 3D itself, no button or hint over it); the frame
   is square under 600 px and 16:10 from 900, as a model's page; the ask
