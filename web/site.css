@@ -2771,4 +2771,11 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	.table th, .table td { padding-block: 11px; }
 	.post-made { height: var(--control-h); padding-block: 6px; margin-block: -6px; pointer-events: none; }
 	.post-made > * { pointer-events: auto; }
+	/* A post's name and title clip their own words (one line, a "…"; two
+	   lines), and a clip cuts the box round them: the name's own room is
+	   its padding, the title's reaches up from its foot over the picture's
+	   edge, clear of the pills under it. */
+	.post-who a.who { padding-block: 10px; margin-block: -10px; }
+	.post-title { padding-top: 20px; margin-top: -20px; }
+	.post-title a::after { top: auto; bottom: 0; transform: translateX(-50%); }
 }
