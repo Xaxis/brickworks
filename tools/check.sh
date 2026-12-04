@@ -102,6 +102,13 @@ if ! called=$(python3 tools/callcheck.py 2>&1); then
   echo "$called" | tail -40
   exit 1
 fi
+# No count said with an English "s" ("%d set%s"): German, French and Spanish
+# drew one form for every count (plurals, 2026-12-04). Language.count and
+# Counted, each an entry with a form for each count (tools/plural_check.py).
+if ! plurals=$(python3 tools/plural_check.py 2>&1); then
+  echo "$plurals" | tail -40
+  exit 1
+fi
 # --lists: only these, which a merge can ask in seconds.
 case " $* " in *" --lists "*) echo "check: every probe in src/dev is in a list, the site asks in its own dialog, and every call names a method that is there"; exit 0 ;; esac
 network=0 dry=0

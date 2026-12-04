@@ -12232,7 +12232,7 @@ func _on_rebuilt(brick_count: int, batch_count: int, triangle_count: int) -> voi
 		_counts_base = "Nothing built yet: pick a part, then click the %s" % (
 			"baseplate" if _store != null and _store.model_floor.is_plate() else "ground")
 	else:
-		_counts_base = "%s brick%s" % [_comma(own), "" if own == 1 else "s"]
+		_counts_base = Language.count(own, "%s brick", "%s bricks") % _comma(own)
 	_weigh()
 	# Nothing to stand up, whenever the last check was; and the first
 	# brick placed is weighed at once rather than up to a second later.

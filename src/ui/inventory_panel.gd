@@ -634,8 +634,9 @@ func _filter() -> void:
 	elif lots == 0:
 		_heading.text = "Nothing in this model answers “%s”" % said
 	else:
-		_heading.text = "%d piece%s in %d lot%s answer “%s”: Enter selects them" % [
-			pieces, "" if pieces == 1 else "s", lots, "" if lots == 1 else "s", said]
+		# Said by the pieces, the lots a count in its own place.
+		_heading.text = Language.count(pieces, "%d piece in %s answers “%s”: Enter selects it",
+			"%d pieces in %s answer “%s”: Enter selects them") % [pieces, Counted.of(lots, "lot"), said]
 
 
 ## Whether a lot answers [param said] ([method _filter]): a Callable of the

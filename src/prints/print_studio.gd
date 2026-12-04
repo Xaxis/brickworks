@@ -165,8 +165,8 @@ func _on_made(ids: Array, slot: String) -> void:
 	if slot == "sticker" and _face != null:
 		var brick: int = Stickers.stick(builder, id, _face)
 		last_placed = brick
-		said.emit("Stuck %s on %d part%s" % [id, _face.bricks.size(),
-			"" if _face.bricks.size() == 1 else "s"] if brick != 0 else "Could not stick %s on" % id)
+		said.emit(Language.count(_face.bricks.size(), "Stuck %s on %d part", "Stuck %s on %d parts") % [id,
+			_face.bricks.size()] if brick != 0 else "Could not stick %s on" % id)
 		_face = null
 		sheet.refresh()
 	elif _replacing != 0 and _in_place(id):
@@ -378,8 +378,8 @@ func swap_to(ids: PackedInt64Array, version: String) -> String:
 	if done.x == 0:
 		return "Nothing swapped: %s has no room where %s stands." % [version,
 			"they stand" if ids.size() > 1 else "it stands"]
-	return "Swapped %d part%s for %s, %s%s." % [done.x, "" if done.x == 1 else "s", version,
-		Inventory._tidy(info.name), "" if done.y == 0 else "; %d had no room for it" % done.y]
+	return Language.count(done.x, "Swapped %d part for %s, %s%s.", "Swapped %d parts for %s, %s%s.") % [
+		done.x, version, Inventory._tidy(info.name), "" if done.y == 0 else "; %d had no room for it" % done.y]
 
 
 static func _same_ids(a: Array, b: Array) -> bool:

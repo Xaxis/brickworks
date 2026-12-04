@@ -287,7 +287,7 @@ class JointLoad extends RefCounted:
 			"studs":
 				if studs == 0:
 					return "on no stud"
-				return "on %d stud%s" % [studs, "" if studs == 1 else "s"]
+				return Language.count(studs, "on %d stud", "on %d studs") % studs
 			"axle":
 				return "on an axle keyed in its hole"
 			"two lines":
@@ -410,21 +410,21 @@ class Report extends RefCounted:
 				if not worst_pose.is_empty() else " as it stands, its worst of %d poses" % (poses + 1))
 		out += "."
 		if counterweight > 0.0:
-			out += " Add %d g (%d 2x4 bricks) %s, or widen it %d stud%s to the %s." % [
+			out += Language.count(widen, " Add %d g (%d 2x4 bricks) %s, or widen it %d stud to the %s.",
+				" Add %d g (%d 2x4 bricks) %s, or widen it %d studs to the %s.") % [
 				ceili(counterweight), ceili(counterweight / Balance.BRICK_GRAMS),
 				counterweight_where.replace("within %s studs of" % Balance.studs(
-					Balance.WEIGHT_IN * 2.0), "near"), widen, "" if widen == 1 else "s",
-				widen_toward]
+					Balance.WEIGHT_IN * 2.0), "near"), widen, widen_toward]
 		elif needs_help() and widen > 0:
-			out += " Widen it %d stud%s to the %s." % [widen, "" if widen == 1 else "s",
-				widen_toward]
+			out += Language.count(widen, " Widen it %d stud to the %s.", " Widen it %d studs to the %s.") % [
+				widen, widen_toward]
 		# Joints, not stud joints: a pin or an axle among them has no studs
 		# (drvrecheck F4).
 		# A friction joint that droops is over too, and said on its own, once.
 		var droops: Array = PoseHold.drooping(self)
 		var others: int = over - droops.size()
 		if others > 0:
-			out += " %d joint%s overloaded, in red." % [others, "" if others == 1 else "s"]
+			out += Language.count(others, " %d joint overloaded, in red.", " %d joints overloaded, in red.") % others
 		if droops.size() == 1:
 			out += " 1 friction joint droops, in red, holding %d%% of what hangs on it." % PoseHold.percent(
 				(droops[0] as JointLoad).share())

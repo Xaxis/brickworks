@@ -1821,9 +1821,9 @@ func _touching_out(own: Dictionary, box: AABB, touching: Dictionary) -> void:
 static func _distance(reach: float, way: Vector3) -> String:
 	if way.y != 0.0:
 		var bricks: int = roundi(reach / BrickLattice.BRICK)
-		return "%d brick%s" % [bricks, "" if bricks == 1 else "s"]
+		return Language.count(bricks, "%d brick", "%d bricks") % bricks
 	var studs: int = roundi(reach / BrickLattice.STUD)
-	return "%d stud%s" % [studs, "" if studs == 1 else "s"]
+	return Counted.of(studs, "stud")
 
 
 ## Put the section at [param path] back where it was pulled from, as one

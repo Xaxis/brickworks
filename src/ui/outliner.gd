@@ -348,7 +348,7 @@ func _refresh(now: bool) -> void:
 	if not _open or not is_visible_in_tree():
 		var total: int = Inventory.pieces_of_model(shell.world, shell.library,
 			assemblies.scenery, builder.history_depth())
-		_count.text = "%d part%s" % [total, "" if total == 1 else "s"]
+		_count.text = Counted.of(total, "part")
 		_shown = ""
 		_shown_base = ""
 		_made_from = []
@@ -386,7 +386,7 @@ func _refresh(now: bool) -> void:
 		return
 	_shown = state
 	_shown_base = base
-	_count.text = "%d part%s" % [root.total, "" if root.total == 1 else "s"]
+	_count.text = Counted.of(root.total, "part")
 	_tree.clear()
 	var top: TreeItem = _tree.create_item()
 	_fill(top, root, folded)

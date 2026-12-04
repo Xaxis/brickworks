@@ -264,17 +264,16 @@ static func describe(library: PartLibrary, id: String) -> String:
 	said.append("Footprint %d x %d studs (x by z), %s plates tall." % [size.x, size.z,
 		str(int(plates)) if is_equal_approx(plates, roundf(plates)) else str(plates)])
 	var attach := PackedStringArray()
-	attach.append("%d stud%s on top" % [top, "" if top == 1 else "s"])
+	attach.append(Language.count(top, "%d stud on top", "%d studs on top") % top)
 	for face: String in sides:
 		attach.append("%d on its %s face, pointing %s" % [sides[face], face, face])
 	if holes > 0:
-		attach.append("%d Technic hole%s through it" % [holes, "" if holes == 1 else "s"])
+		attach.append(Language.count(holes, "%d Technic hole through it", "%d Technic holes through it") % holes)
 	if under > 0:
-		attach.append("%d tube%s or pin%s underneath" % [under, "" if under == 1 else "s",
-			"" if under == 1 else "s"])
+		attach.append(Language.count(under, "%d tube or pin underneath", "%d tubes or pins underneath") % under)
 	if clips > 0:
-		attach.append("%d clip%s that grip%s a bar 3.2 mm across" % [clips,
-			"" if clips == 1 else "s", "s" if clips == 1 else ""])
+		attach.append(Language.count(clips, "%d clip that grips a bar 3.2 mm across",
+			"%d clips that grip a bar 3.2 mm across") % clips)
 	said.append("It has " + ", ".join(attach) + ".")
 	if not sides.is_empty():
 		said.append("A part held by a side stud is placed with face set to that "

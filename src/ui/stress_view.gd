@@ -611,13 +611,15 @@ static func said(weighed: Stability.Report, world: BrickWorld, library: PartLibr
 	if all == 0:
 		lines.append("No joint alone holds what is past it: every part is held more than one way.")
 	else:
-		lines.append(("%d joint%s each hold alone what is past them: on studs, levered about the "
+		var how: String = ("on studs, levered about the "
 			+ "edge each would turn on (%s N a stud working; it lets go at about %s N, %s N into "
 			+ "a part a stud wide); on pins or axles "
 			+ "in a line, turned about it (a friction pin about 0.75 N·cm working, 1 slips; a "
 			+ "frictionless one nothing); an axle keyed in its hole or pins on two lines, held "
-			+ "square; the weakest:") % [
-			all, "" if all == 1 else "s", Balance.tidy(Balance.ALLOWABLE_N),
+			+ "square; the weakest:")
+		lines.append(Language.count(all, "%d joint holds alone what is past it: " + how,
+			"%d joints each hold alone what is past them: " + how) % [
+			all, Balance.tidy(Balance.ALLOWABLE_N),
 			Balance.tidy(Balance.ULTIMATE_N), Balance.tidy(Balance.ULTIMATE_ONE_WIDE_N)])
 	# A piece on a touch past where it touches first: it falls.
 	for risk: Stability.Risk in weighed.risks:

@@ -3250,6 +3250,14 @@
       "tests": []
     },
     {
+      "id": "cli:plurals probe",
+      "kind": "cli",
+      "entry": "src/dev/plurals_probe.gd",
+      "reach": "tools/probe.sh plurals_probe   (headless; every entry with a form for each count in locale/<code>.po (Language.count, Counted) drawn at 0, 1, 2 and 5 in en, de, fr and es: the English as written, each language the form its own rule gives the count (fr one for 0 and 1, de and es for 1 only), never English, never the other form; -- --expect=DIR judges another tree by DIR's entries)   PROBE_SIZE=390x844 tools/probe.sh plurals_probe --pictures=DIR   (two counted lines at 0, 1, 2, 5 in German, DIR/390x844_de_plurals.png); tools/plural_check.py (in check.sh --lists) refuses a count said with an English \"s\"",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:postkit browser flow",
       "kind": "cli",
       "entry": "tools/web/postkit_flow.mjs",
