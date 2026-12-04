@@ -14,10 +14,13 @@ extends SceneTree
 ## top with horn_tip_front_left placed twice inside it), each case cold
 ## (Mirror's weighings let go, the index made again by the edit) then again:
 ## - a paint on a part of the nested copy, then that copy lifted whole and
-##   but one part, a part locked in the twin of the copy round it: the ask
-##   under 50 ms cold, no shape weighed for it, the words the same as asked
-##   of pre261's (src/dev/lift_same_old.gd, its best_match verbatim);
-## - the same after a paint on a part of the copy round it;
+##   but one part, a part locked in its twin in the other copy round it: the
+##   ask under 50 ms cold, no shape weighed for it, the words the same as
+##   asked of pre261's (src/dev/lift_same_old.gd, its best_match verbatim);
+## - the same after a paint on a part of the copy round it, not in the
+##   nested one;
+## - the same after a move, printed: a moved copy may lie on its twin
+##   mirrored, so the mirror is still tried and weighs its shapes;
 ## - the paint and the lift as a person makes them, a frame at a time, the
 ##   builder's lift asking the copies: no frame over 33 ms;
 ## - best_match and exact_match of every pair of copies, painted and not,
@@ -85,8 +88,11 @@ func _run() -> void:
 		await _end()
 		return
 	print("\n== the ask after a paint, cold then again")
-	await _paint_then_ask("a part of the nested copy", nested, guard, copies[0])
-	await _paint_then_ask("a part of the copy round it", guard, guard, copies[0])
+	await _edit_then_ask("paint", "a part of the nested copy", nested, "", nested, copies[0], true)
+	await _edit_then_ask("paint", "a part of the copy round it", guard, nested, nested, copies[0],
+		true)
+	print("\n== the ask after a move, cold then again (a measure: a mirror may lay a moved copy)")
+	await _edit_then_ask("move", "a part of the nested copy", nested, "", nested, copies[0], false)
 	print("\n== the paint and the lift as a person makes them, a frame at a time")
 	await _walk(nested, guard, copies[0])
 	print("\n== best_match and exact_match as pre261 answered them")
@@ -108,20 +114,34 @@ func _end() -> void:
 # -- the ask ----------------------------------------------------------------------
 
 
-## A part of [param painted] painted, a part of [param twin] (a copy of
-## [param guard]) locked, then [param painted]'s copy inside [param guard]
-## lifted whole and but one part, each asked cold and again.
-func _paint_then_ask(what: String, painted: String, guard: String, twin: String) -> void:
+## [param edit] ("paint" or "move") made on a part of [param edited] not
+## under [param keep_out], a part locked in [param twin]'s copy of
+## [param lifted_path] (or in [param twin]), then [param lifted_path] lifted
+## whole and but one part, each asked cold and again. With [param bar], each
+## cold ask under ASK_BAR_US and weighing no shape; else its times printed.
+func _edit_then_ask(edit: String, what: String, edited: String, keep_out: String,
+		lifted_path: String, twin: String, bar: bool) -> void:
 	_builder.unlock_all()
-	var lifted: Array = Array(_assemblies.ids_under(painted))
-	var brick: BrickWorld.Brick = _world.get_brick(int(lifted[lifted.size() / 2]))
-	var colour: int = 4 if brick.color_code != 4 else 1
-	_builder.paint_brick(brick.id, colour)
-	var held: int = _a_part_not_in(twin, painted)
+	var own: Array = []
+	for brick_id: int in _assemblies.ids_under(edited):
+		var part: BrickWorld.Brick = _world.get_brick(brick_id)
+		if keep_out.is_empty() or not Assemblies.path_of(part).begins_with(keep_out):
+			own.append(brick_id)
+	var brick: BrickWorld.Brick = _world.get_brick(int(own[own.size() / 2]))
+	if edit == "paint":
+		_builder.paint_brick(brick.id, 4 if brick.color_code != 4 else 1)
+	else:
+		var to: Transform3D = brick.transform
+		to.origin += Vector3(0.0, 6.0 * BrickLattice.STUD, 0.0)
+		_builder.move_bricks({brick.id: to})
+	var twin_inside: String = Assemblies.join(twin, Assemblies.leaf(lifted_path))
+	var held: int = int(_assemblies.ids_under(twin_inside)[0]) \
+		if not _assemblies.ids_under(twin_inside).is_empty() else _a_part_not_in(twin, lifted_path)
 	_builder.locked[held] = true
+	var lifted: Array = Array(_assemblies.ids_under(lifted_path))
 	var but_one: Array = lifted.duplicate()
-	but_one.erase(brick.id)
-	for asked: Array in [["whole", lifted], ["but the painted part", but_one]]:
+	but_one.remove_at(0 if not but_one.has(brick.id) else but_one.find(brick.id))
+	for asked: Array in [["whole", lifted], ["but one part", but_one]]:
 		var said: String = ""
 		var took: Array = []
 		var weighed: Array = []
@@ -137,11 +157,16 @@ func _paint_then_ask(what: String, painted: String, guard: String, twin: String)
 			weighed.append(Mirror._found.size() - shapes)
 		var read: Dictionary = _assemblies.ask_read.duplicate()
 		var was: String = _old_ask(asked[1])
-		_check("after a paint on %s (%s), %s lifted %s (%d parts), a lock in %s: cold %.1f ms, %d shapes weighed (bar %d ms, none); again %.1f ms; copies laid %.1f ms of it"
-				% [what, brick.part_id, painted, asked[0], (asked[1] as Array).size(), twin,
-				int(took[0]) / 1000.0, int(weighed[0]), ASK_BAR_US / 1000, int(took[1]) / 1000.0,
-				int(read["copies_us"]) / 1000.0],
-				int(took[0]) < ASK_BAR_US and int(weighed[0]) == 0)
+		var words: String = "after a %s on %s (%s), %s lifted %s (%d parts), a lock in %s: cold %.1f ms, %d shapes weighed%s; again %.1f ms; copies laid %.1f ms of it" \
+			% [edit, what, brick.part_id, lifted_path, asked[0], (asked[1] as Array).size(),
+			Assemblies.path_of(_world.get_brick(held)),
+			int(took[0]) / 1000.0, int(weighed[0]),
+			" (bar %d ms, none)" % (ASK_BAR_US / 1000) if bar else "", int(took[1]) / 1000.0,
+			int(read["copies_us"]) / 1000.0]
+		if bar:
+			_check(words, int(took[0]) < ASK_BAR_US and int(weighed[0]) == 0)
+		else:
+			print("  MIRRORWARM measure: " + words)
 		_check("  the words as pre261's: \"%s\"%s" % [said, "" if said == was
 				else " (pre261: \"%s\")" % was], said == was)
 	_builder.unlock_all()
