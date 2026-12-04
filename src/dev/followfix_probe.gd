@@ -62,6 +62,11 @@ const ATTACKS: Array = ["mirror", "nested", "own_definition", "together", "undo_
 ## plate up by the move handles, as the review's sweep made it. The bush's
 ## first undo leaves it a plate up, on pre261 as here: a fault of its own,
 ## said and not asked here.
+## The big case's set, in vendor/omr/files, and the parts it opens to at
+## least: a set the size of Orthanc whose sub-models are copied ([method
+## _attack_big]).
+const BIG_SET := "10294-1.mpd"
+const BIG_PARTS := 9000
 const REAL_ALLOWED: Array = [["10179-1.mpd", 1028, "44294", true],
 	["10179-1.mpd", 1030, "32123a", false], ["10179-1.mpd", 1076, "44294", true],
 	["10030-1.mpd", 446, "4599a", true]]
@@ -899,13 +904,17 @@ func _attack_unchanged() -> void:
 	_table.append("%-11s %-6s %s" % ["unchanged", "", "pass" if ok else "FAIL"])
 
 
-## On Orthanc (10,119 parts), one part locked in a copy of its biggest copied
-## sub-model: what a lift asks of the copies first (Assemblies.locked_in_copies,
-## trainreds) in a frame's time, cold (the index and the copies read afresh)
-## and again, for the whole model lifted, a twin copy lifted whole, and that
-## copy but one part, which is refused with the lock's words.
+## On a big real set with copied sub-models, one part locked in a copy of its
+## biggest copied sub-model: what a lift asks of the copies first
+## (Assemblies.locked_in_copies, trainreds) in a frame's time, cold (the index
+## and the copies read afresh) and again, for the whole model lifted, a twin
+## copy lifted whole, and that copy but one part, which is refused with the
+## lock's words. The set is BIG_SET, the Titanic: 9,720 parts and 91 sub-models
+## placed more than once, nested, up to four times. Orthanc (10,119 parts),
+## which the case opened first, places each of its 18 sub-models once, so it
+## had no copy to lock and the case failed on its own setup (reds376).
 func _attack_big() -> void:
-	await _open(FileAccess.get_file_as_string("res://models/orthanc.ldr"))
+	await _open(FileAccess.get_file_as_string("res://vendor/omr/files/" + BIG_SET))
 	var sizes: Dictionary = {}
 	for brick: BrickWorld.Brick in _world.bricks():
 		var path: String = Assemblies.path_of(brick)
@@ -920,8 +929,9 @@ func _attack_big() -> void:
 		if not others.is_empty():
 			level = path
 			copies = others
-	if not _check("big: Orthanc has a copied sub-model (%s, %d parts, %d other copies)"
-			% [level, int(sizes.get(level, 0)), copies.size()], not copies.is_empty()):
+	if not _check("big: %s (%d parts) has a copied sub-model (%s, %d parts, %d other copies)"
+			% [BIG_SET, _world.brick_count(), level, int(sizes.get(level, 0)), copies.size()],
+			not copies.is_empty() and _world.brick_count() >= BIG_PARTS):
 		_table.append("%-11s %-6s %s" % ["big", "", "FAIL"])
 		return
 	var mine: PackedInt64Array = _assemblies.ids_under(level)
@@ -942,7 +952,7 @@ func _attack_big() -> void:
 		everything.append(brick.id)
 	var ok: bool = true
 	# A copy lifted whole is refused only if a copy of the one round it holds
-	# the lock, which Orthanc's tree decides: its words are printed, not asked.
+	# the lock, which the set's tree decides: its words are printed, not asked.
 	for asked: Array in [["the whole model", everything, false],
 			["%s whole" % copies[0], Array(twin_copy), null],
 			["%s but one part" % copies[0], but_one, true]]:
