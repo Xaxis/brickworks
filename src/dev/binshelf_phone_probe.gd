@@ -1,6 +1,6 @@
-## On a phone, the Parts sheet's shelves are in sight at every size, a tap on
-## one shows its list, and the first row of parts is whole above the sheet's
-## foot (binphone, 2026-12-04).
+## On a phone, the Parts sheet's shelves are within a finger's reach at every
+## size, a tap on one shows its list, and the first row of parts is whole
+## above the sheet's foot (binphone, 2026-12-04).
 ##
 ##   godot --path . --resolution 932x932 --script src/dev/binshelf_phone_probe.gd -- --pictures=DIR
 ##   tools/probe.sh binshelf_phone_probe --pictures=DIR
@@ -20,11 +20,15 @@
 ## 844, 430 x 932, 844 x 390 and 667 x 375, each at 100, 130 and 150%, the
 ## Parts sheet opened by its button:
 ## - each shelf, All, Recent, Favourites, Palettes, New, Techniques, Fits
-##   and Like this, wholly inside the window, the chips' window (unscrolled)
-##   and the sheet's list;
+##   and Like this, whole inside the chips' window, unscrolled, and brought
+##   whole into sight by a drag of the sheet's own list, as bin_flow's wheel
+##   and a finger bring it. Which are out of sight as the sheet opens is said
+##   ("--"): at 130% and 150% a phone on its side gives the bin 130 to 180
+##   points, under a search, eight shelves and a row of parts;
 ## - the sheet's head on the screen, its buttons one height (d26ca9d72);
-## - Techniques tapped by a finger: it is the shelf shown, and its first
-##   construction is whole in the list ("window in a wall" among them);
+## - Techniques tapped by a finger where it sees it: it is the shelf shown,
+##   and its first construction is whole in the list ("window in a wall"
+##   among them);
 ## - All tapped back, and "2x4" searched: the first row of parts whole in
 ##   the list, above the sheet's foot (dfc79318a's whole parts).
 ## And at 375 x 667 and 390 x 844 (100%) the search tapped with the keyboard
@@ -138,12 +142,15 @@ func _sheet(size: Vector2i, scale: float) -> void:
 		"on its side" if _phone.side else "upright", "short" if bin.short else "whole"])
 	await _picture("parts_" + tag)
 	var out: Array[String] = _shelves_out(bin)
-	_ok(out.is_empty(), "%s: every shelf in sight, unscrolled, in the window and the sheet's list (%s)"
-		% [label, ", ".join(out) if not out.is_empty() else "all eight"])
+	print("  --    %s: shelves out of sight as the sheet opens: %s" % [label,
+		", ".join(out) if not out.is_empty() else "none, all eight in sight"])
 	_head(label)
-	# Techniques, tapped as a finger taps it.
+	var cut: Array[String] = await _shelves_cut(bin)
+	_ok(cut.is_empty(), "%s: every shelf whole in the chips' window, unscrolled, and brought whole into sight by a drag of the sheet's list (%s)"
+		% [label, ", ".join(cut) if not cut.is_empty() else "all eight"])
+	# Techniques, tapped as a finger taps it, where a finger sees it.
 	var chip: Button = _chip(bin, "Techniques")
-	if chip == null or not chip.is_visible_in_tree():
+	if chip == null or not chip.is_visible_in_tree() or not await _bring(bin, chip):
 		_ok(false, "%s: a Techniques chip shown" % label)
 	else:
 		await _tap(chip)
@@ -160,7 +167,7 @@ func _sheet(size: Vector2i, scale: float) -> void:
 		await _picture("techniques_" + tag)
 	# All again, and a search: the first row of parts whole above the foot.
 	chip = _chip(bin, "All")
-	if chip != null and chip.is_visible_in_tree():
+	if chip != null and chip.is_visible_in_tree() and await _bring(bin, chip):
 		await _tap(chip)
 		await _frames(20)
 	await _search(bin, "2x4")
@@ -238,6 +245,48 @@ func _shelves_out(bin: PartsBin) -> Array[String]:
 		if not why.is_empty():
 			out.append("%s at %s %s" % [shelf, _r(at), " and ".join(why)])
 	return out
+
+
+## The shelves a finger cannot see whole: cut by the chips' window or with it
+## scrolled, or not brought whole into sight by a drag of the sheet's list,
+## each with why.
+func _shelves_cut(bin: PartsBin) -> Array[String]:
+	var out: Array[String] = []
+	var window: ScrollContainer = bin.get("_category_scroll")
+	var list: Control = bin.get("_scroll")
+	for shelf: String in SHELVES:
+		var chip: Button = _chip(bin, shelf)
+		if chip == null:
+			out.append("%s none" % shelf)
+			continue
+		# A catalogue that says no part's year has no New.
+		if not chip.visible:
+			continue
+		var why: Array[String] = []
+		if not window.get_global_rect().grow(0.5).encloses(chip.get_global_rect()):
+			why.append("cut by the chips' window")
+		if window.scroll_horizontal != 0 or window.scroll_vertical != 0:
+			why.append("the chips scrolled")
+		if not await _bring(bin, chip):
+			why.append("not brought whole into sight (%s, the list %s)" % [_r(chip.get_global_rect()),
+				_r(list.get_global_rect())])
+		if not why.is_empty():
+			out.append("%s %s" % [shelf, " and ".join(why)])
+	return out
+
+
+## [param chip] brought into sight as a finger's drag of the sheet's list
+## brings it, which lets go of a new list's hold at its search
+## (PartsBin._input): the list scrolled until the chip's middle is at the
+## list's. Whether it is then whole in the list and on the screen.
+func _bring(bin: PartsBin, chip: Control) -> bool:
+	var list: ScrollContainer = bin.get("_scroll")
+	if not _whole_in_list(bin, chip):
+		bin.set("_at_search", false)
+		list.scroll_vertical = roundi(list.scroll_vertical + chip.get_global_rect().get_center().y
+			- list.get_global_rect().get_center().y)
+		await _frames(6)
+	return _whole_in_list(bin, chip)
 
 
 ## The sheet's head: on the screen, its buttons one height.

@@ -11,7 +11,9 @@
 ## For a finger the rows over the parts (the head, the search, the chips)
 ## scroll away with them, and a new list is put at its search, so that a
 ## phone on its side shows parts and not only the rows over them
-## (PartsBin._to_list_top).
+## (PartsBin._to_list_top). Where the search, the shelves and a row are
+## taller than the list, it is held lower by as little as shows its first
+## row whole, and that counts as at its search here (_held, binphone).
 ##
 ## laidout2's version of this probe tapped each chip where it was laid out:
 ## the chips' own row scrolls, and from Tile on they are on its second line,
@@ -121,8 +123,9 @@ func _run() -> void:
 			_finish()
 			return
 		var first: float = _off()
+		var first_held: bool = _held()
 		await _wait(600)
-		var ok: bool = absf(first) <= 1.5 and absf(_off()) <= 1.5
+		var ok: bool = first_held and _held()
 		topped += 1 if ok else 0
 		_check("%d: %s, %d listed: at its search once settled and 600 ms on (%d off, then %d; scrolled %d of %d)"
 			% [n + 1, what, (_bin.get("_grid") as Node).get_child_count(), first, _off(),
@@ -141,7 +144,7 @@ func _run() -> void:
 		await _wait(600)
 		_check("the sheet swiped up from half (%d) to the whole screen (%d), %d listed: still at its search (%d off)"
 			% [was, _parts.size.y, (_bin.get("_grid") as Node).get_child_count(), _off()],
-			_parts.get("state") == "full" and absf(_off()) <= 1.5)
+			_parts.get("state") == "full" and _held())
 
 	# Lists made while the sheet is put away, as the app makes them: a
 	# category shown, a part just made shown under Custom.
@@ -171,10 +174,30 @@ func _off() -> float:
 	return _search.get_global_rect().position.y - _scroll.get_global_rect().position.y
 
 
+## Whether the list is held where a new list belongs: at its search, or,
+## where the search, the shelves and a row are taller than the list (a short
+## sheet at 130% or 150%), lower by as little as shows its first row whole,
+## the search scrolled above the list's top and the row's foot at the list's
+## (PartsBin._search_top, binphone).
+func _held() -> bool:
+	if absf(_off()) <= 1.5:
+		return true
+	var row: Control = null
+	for child: Node in (_bin.get("_grid") as Node).get_children():
+		if child is Control and (child as Control).visible and not child is Label:
+			row = child
+			break
+	if row == null or _off() > 0.0:
+		return false
+	var list: Rect2 = _scroll.get_global_rect()
+	var at: Rect2 = row.get_global_rect()
+	return list.grow(1.5).encloses(at) and absf(at.end.y - list.end.y) <= 1.5
+
+
 func _at_search(what: String) -> bool:
 	return _check("%s (%d off, %d listed, scrolled %d of %d)" % [what, _off(),
 		(_bin.get("_grid") as Node).get_child_count(), _scroll.scroll_vertical,
-		_scroll.get_v_scroll_bar().max_value - _scroll.get_v_scroll_bar().page], absf(_off()) <= 1.5)
+		_scroll.get_v_scroll_bar().max_value - _scroll.get_v_scroll_bar().page], _held())
 
 
 func _finish() -> void:

@@ -743,6 +743,7 @@ func _build_categories() -> void:
 		FocusGuard.by_keyboard(button)
 		button.add_theme_font_size_override("font_size", ceili(_z(12)))
 		button.custom_minimum_size = Vector2(least, least)
+		button.pressed.connect(_end_typing)
 		button.pressed.connect(_on_category.bind(category))
 		_category_row.add_child(button)
 	_count_chips()
@@ -988,13 +989,16 @@ func _place_foot_buttons() -> void:
 	_fit_foot_line()
 
 
-## Short, the status line is said only where no part is listed (what to do
+## Short, the status line is said only where nothing is listed (what to do
 ## for Fits, nothing matches, the catalogue coming), and the foot goes with
-## it: the parts have the room. Else as it always was.
+## it: the rows have the room. Else as it always was. Constructions and
+## palettes are listed as parts are: said over Techniques' rows, "91 worked
+## constructions: choose one to hold it whole" took two lines of an iPhone
+## SE's half sheet and cut its first construction (binphone).
 func _fit_foot_line() -> void:
 	if _foot == null or _status == null or _prints == null:
 		return
-	var says: bool = not short or _display.is_empty()
+	var says: bool = not short or (_display.is_empty() and _first_row() == null)
 	if _status.visible != says:
 		_status.visible = says
 	var any: bool = says or _prints.get_parent() == _foot
@@ -1002,9 +1006,41 @@ func _fit_foot_line() -> void:
 		_foot.visible = any
 
 
-## Where the search starts in a phone's page, where a new list is held.
+## Where a new list is held in a phone's page: at its search, or lower by as
+## little as shows its first row whole, where the search, the shelves and a
+## row are taller than the list (a short sheet at 130% or 150%, a phone on
+## its side). While the search is typed in it stays in sight. Held at the
+## search alone, Techniques pressed there showed the search and the shelves
+## and none of its constructions (binshelf_phone_probe); the shelves are a
+## drag up the same list, as a phone's list keeps what is over it.
 func _search_top() -> float:
-	return _search.position.y
+	var top: float = _search.position.y
+	var row: Control = _first_row()
+	if row == null or _search.has_focus() or _grid.get_parent() == _scroll:
+		return top
+	var at: float = _grid.position.y + row.position.y
+	return clampf(at + row.size.y - _scroll.size.y, top, maxf(top, at))
+
+
+## A chip pressed by a finger ends the typing, as tapping away from a field
+## does on a phone's page: the list it makes is held to show its first row
+## (_search_top), where a list typed for keeps its search in sight. The
+## chips take no focus (FocusGuard.by_keyboard), so the search kept it.
+func _end_typing() -> void:
+	if by_finger and _search.has_focus():
+		_search.release_focus()
+
+
+## The list's first row as it is laid out: a part's tile, a construction, a
+## palette, never a group's title. Null while nothing is listed.
+func _first_row() -> Control:
+	if _grid == null:
+		return null
+	for child: Node in _grid.get_children():
+		var row := child as Control
+		if row != null and row.visible and not row is Label and not row.is_queued_for_deletion():
+			return row
+	return null
 
 
 func _build_swatches() -> void:
