@@ -1186,7 +1186,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`Phone.on`, Main makes it) the root window's `window_input` hears every
   press and lift first, a dialog's (Saved models) and the parts bin's too
   (its cells scroll it themselves and take the lift); while a finger is down
-  every list showing is looked at once a frame, and on a lift moving the
+  every list showing that it came down on is looked at once a frame (a list
+  the app moved while the finger was elsewhere was thrown at the lift: the
+  Parts sheet's handle dragged up laid the bin out whole, the bin put its
+  list at its search, and the lift threw it off, `bin_list_top` 375 x 667
+  6 swipes in 16; `FlingScroll._under`, binsearch152), and on a lift moving the
   list's speed (least squares over its last 100 ms of frames, or three
   frames, from where it set off; not the lift's own look) goes on and slows
   by 0.998 a ms, Godot's own glide cancelled first (setting a scroll cancels
