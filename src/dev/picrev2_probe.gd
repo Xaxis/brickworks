@@ -202,16 +202,20 @@ func _settle_under_steps() -> void:
 	_move_picture(Vector3(40.0, 0.0, 20.0))
 	await _frames(4)
 	var s2: Dictionary = _state()
+	# A part moved as one step of its own (Builder.move_bricks, as a drag's
+	# let-go keeps it).
 	var part: int = _brick_of_colour(1)
 	var part_was: Vector3 = _world.get_brick(part).transform.origin
-	_builder.select_brick(part, false)
-	var moved: int = _builder.move_selection_by(Vector3(0.0, 0.0, 40.0))
-	_builder.clear_selection()
+	var moved: int = _builder.move_bricks({part: _world.get_brick(part).transform.translated(
+		Vector3(0.0, 0.0, 40.0))})
 	await _frames(4)
 	var part_moved: Vector3 = _world.get_brick(part).transform.origin
 	print("    MEASURE SU before the settle: lift %s, history %d; laid at %s (file %s), moved to %s (file %s); part %s -> %s (%d moved)"
 		% [_store.lift(), _builder.history_depth(), s1["centre"], str(s1["at"]), s2["centre"], str(s2["at"]),
 		part_was, part_moved, moved])
+	if not _check("SU three steps before the settle: the lay, the picture's move, the part's move (history %d)"
+			% _builder.history_depth(), moved == 1 and _builder.history_depth() == 3):
+		return
 	_store.call("_settle")
 	await _frames(6)
 	var settled: Dictionary = _state()
