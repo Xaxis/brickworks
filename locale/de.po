@@ -3671,7 +3671,7 @@ msgid "Try one of these"
 msgstr "Probier eines davon"
 
 msgid "%d bricks, %s"
-msgstr "%d Steine, %s"
+msgstr "%d Teile, %s"
 
 msgid "today at %s"
 msgstr "heute um %s"
@@ -4052,7 +4052,7 @@ msgid "kept “%s” — nothing opened"
 msgstr "„%s“ behalten — nichts geöffnet"
 
 msgid "opened %s — %d bricks"
-msgstr "%s geöffnet — %d Steine"
+msgstr "%s geöffnet — %d Teile"
 
 msgid "Opening %s…"
 msgstr "%s wird geöffnet…"
@@ -7114,7 +7114,7 @@ msgid "Step %d of %d"
 msgstr "Schritt %d von %d"
 
 msgid "%d of %d bricks"
-msgstr "%d von %d Steinen"
+msgstr "%d von %d Teilen"
 
 msgid "%s, %d of %d"
 msgstr "%s, %d von %d"
@@ -19900,10 +19900,12 @@ msgid_plural "%s relief plates"
 msgstr[0] "%s Reliefplatte"
 msgstr[1] "%s Reliefplatten"
 
+# A model's or a set's count is in parts, as LEGO's boxes say; Stein is one
+# brick as a kind of part (a 2x4 brick).
 msgid "%d brick"
 msgid_plural "%d bricks"
-msgstr[0] "%d Stein"
-msgstr[1] "%d Steine"
+msgstr[0] "%d Teil"
+msgstr[1] "%d Teile"
 
 msgid "%d other part group touches nothing the app reads as holding it (no gear in it)."
 msgid_plural "%d other part groups touch nothing the app reads as holding them (no gear in them)."
@@ -19942,8 +19944,8 @@ msgstr[1] "%s Teile"
 
 msgid "%s brick"
 msgid_plural "%s bricks"
-msgstr[0] "%s Stein"
-msgstr[1] "%s Steine"
+msgstr[0] "%s Teil"
+msgstr[1] "%s Teile"
 
 msgid "%d set"
 msgid_plural "%d sets"
@@ -20087,8 +20089,8 @@ msgstr[1] "Zu %d ausgewählten Teilen: %s"
 
 msgid "Built %d brick."
 msgid_plural "Built %d bricks."
-msgstr[0] "%d Stein gebaut."
-msgstr[1] "%d Steine gebaut."
+msgstr[0] "%d Teil gebaut."
+msgstr[1] "%d Teile gebaut."
 
 msgid "%s and %s — %s piece in all (the copy on this device)"
 msgid_plural "%s and %s — %s pieces in all (the copy on this device)"
