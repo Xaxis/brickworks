@@ -844,7 +844,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   chip that unfolds every shelf and category (Fewer folds them again; the
   chosen chip always shown), and where no row is left (a phone on its side at
   150%) More stands in the head beside the search (`PartsBin._fold_chips`,
-  `_chip_rows_room`, on the list's and the chips' `resized`). binsearch150
+  `_chip_rows_room`, on the list's and the chips' `resized`). The chips'
+  window is as tall as where its last chip ends, rounded up
+  (`_fit_chip_window`, on the row's `sort_children`): a FlowContainer lays
+  its rows in whole units, and a fingertip's chip, a fraction of a unit
+  taller, ran past a window given the row's height: Techniques, Fits and
+  Like this outside it at
+  430 x 932 (binshelf_phone) and 390 x 844 (binrow_phone; binsearch152).
+  `bin_list_top_probe` taps More first for a shelf folded behind it (on its
+  side Palettes' line takes a row's room). binsearch150
   pinned the chips over the list instead: at 150% their window scrolled its
   own rows beside the list's bar (two scrollers), and binrow_phone counted
   the shelves out of sight above the list (binsearch151).
