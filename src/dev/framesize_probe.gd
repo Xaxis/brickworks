@@ -5,6 +5,8 @@
 ##   godot --path . --resolution 940x940 --script src/dev/framesize_probe.gd -- --pictures=DIR
 ##   godot --path . --resolution 1180x1180 --script src/dev/framesize_probe.gd -- --tablet --pictures=DIR
 ##
+## (the tablets: framesize_tablet_probe, or PROBE_SIZE=1180x1180 and --tablet).
+##
 ## framefit2 framed the model clear of everything Simple floats over it. At
 ## 390 x 844 with text at 130% the hint, Start from a picture and Undo and
 ## Redo stack up the room, and the empty plate was drawn at a third of the
@@ -24,8 +26,9 @@
 ##     window's edge: none of the model may be under it;
 ##   - "float" is what floats over the view (Save, Share, Fit, Undo, Redo,
 ##     Turn, Copy, Delete, the bin, the empty plate's offers, Simple's line of
-##     what a finger does next): said, not judged here; framesize_compare.py
-##     judges the sizes against another tree's run of this probe;
+##     what a finger does next): said, not judged here; the sizes are judged
+##     against another tree's run of this probe (framefit3's compare.py, in
+##     bench/results/framefit3-2026-12-04: never smaller than 41d29a0c2's);
 ##   - at 390 x 844 at 130% (and 820 x 1180 at 130% with --tablet), ten drags
 ##     of a brick from the tray aimed at the empty plate as a person aims, the
 ##     ghost on the plate's picture a little off where they meant (a

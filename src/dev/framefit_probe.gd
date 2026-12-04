@@ -26,7 +26,12 @@
 ##     where shown, the notices or a notice's line, the empty plate's offers,
 ##     Describe it's field, a set's step bar, Simple's line of what a finger
 ##     does next), under the header or the tray, or at the window's edge;
-##     none of it may be;
+##     none of it may be under what spans the view (the header, the tray,
+##     the notices or their line, a step bar, Describe it's field) or at the
+##     edge, and under what floats over it only where the model is larger
+##     than the room they leave: kept at its size, they lie over its edge
+##     (framefit3: shrunk to clear them, the empty plate at 390 x 844 with
+##     text at 130% was a third of the width across);
 ##   - the room left free: the model's room less all of those, Simple's line
 ##     taking its band (from the line to the room's foot, or from the room's
 ##     top to the line where it hangs under the bars); of the clear rects in
@@ -63,6 +68,9 @@ const DIFFERS := 36
 const STEP := 2
 ## The least a clear rect is across and down (a fingertip).
 const LEAST := 44.0
+## What spans the view: nothing of the model may be under it. The rest
+## floats over the view (framesize_probe's split).
+const SPANNING: PackedStringArray = ["header", "tray", "notices", "notice_line", "step bar", "ask"]
 const WATCHDOG := 2400.0
 
 
@@ -468,9 +476,12 @@ func _measure(when: String, label: String) -> Dictionary:
 		return {"under": 1.0, "off": Vector2(INF, INF), "fill": 0.0}
 	var picture: Rect2 = mask["box"]
 	var under_all: int = mask["edge"]
+	var under_span: int = mask["edge"]
 	var said: Array[String] = []
 	for name: String in mask["under"]:
 		under_all += int(mask["under"][name])
+		if SPANNING.has(name):
+			under_span += int(mask["under"][name])
 		said.append("%s %.1f%%" % [name, 100.0 * int(mask["under"][name]) / float(count)])
 	if int(mask["edge"]) > 0:
 		said.append("the window's edge %.1f%%" % (100.0 * int(mask["edge"]) / float(count)))
@@ -505,7 +516,8 @@ func _measure(when: String, label: String) -> Dictionary:
 	var framed: Rect2 = _shape_drawn()
 	if framed.has_area():
 		print("    the points framed by drawn at %s" % _said(framed))
-	return {"under": share, "off": off, "fill": fill}
+	return {"under": share, "off": off, "fill": fill, "span": minf(1.0, float(under_span) / float(count)),
+		"float": minf(1.0, float(under_all - under_span) / float(count))}
 
 
 ## Where the points Simple frames the model by (SimpleLayer._shape) are
@@ -528,9 +540,19 @@ func _shape_drawn() -> Rect2:
 	return Rect2(low, high - low)
 
 
+## None of the model under a bar that spans the view or past the window's
+## edge, ever. Under a floating control (a round button, the line, an
+## offer) only where the model is larger than the room they leave: kept at
+## its size (CadCamera.floats, framefit3), they lie over its edge. Clear of
+## them, in the middle of the free room.
 func _judge(got: Dictionary, what: String) -> void:
-	_ok(float(got["under"]) == 0.0, "%s: none of the model under anything (%.1f%%)" % [what,
-		float(got["under"]) * 100.0])
+	var span: float = float(got.get("span", got["under"]))
+	var floating: float = float(got.get("float", 0.0))
+	_ok(span == 0.0, "%s: none of the model under a bar that spans the view (%.1f%%)" % [what, span * 100.0])
+	if floating > 0.0:
+		_ok(float(got["fill"]) >= 0.98, "%s: under a floating control (%.1f%%) only as it keeps its size, larger"
+			% [what, floating * 100.0] + " than the room they leave (fill %.0f%%)" % (float(got["fill"]) * 100.0))
+		return
 	var off: Vector2 = got["off"]
 	_ok(absf(off.x) <= FEW and absf(off.y) <= FEW, "%s: in the middle of the free room (off %.0f, %.0f)"
 		% [what, off.x, off.y])

@@ -189,8 +189,9 @@ var over: Callable = Callable()
 ## Rect2 (Simple's round buttons, its line of what a finger does next, the
 ## empty plate's offers). Unlike [member over]'s bars, they never take the
 ## model's size: a framing by corners keeps the model clear of them only where
-## that draws it no smaller than its box framed in the room [member over]
-## leaves (as Simple framed it before framefit2). Where the room is too short
+## that draws it no smaller than its box framed in the seen rect (as Simple
+## framed it before framefit2), or as large as it goes in the room [member
+## over] leaves where that is less. Where the room is too short
 ## for that, the model keeps that size, as near the part clear of them as the
 ## room lets it, and they lie over its edge ([method _round_floats]). Kept
 ## clear at any cost, at 390 x 844 with text at 130% the empty plate was
@@ -2101,17 +2102,19 @@ func frame_corners(box: AABB, margin: float = 1.05, shape: PackedVector3Array = 
 ## [param fit] ([method _fit_corners]: [param corners] drawn as large as they
 ## go in [param room], the part of the seen rect the bars leave) kept clear of
 ## what [member floats] over it where that costs no more than the least size:
-## the box's [param eight] corners framed in [param room], the size Simple
-## drew a model at before framefit2. Where the part clear of them is too small
-## for that, at that size, as near that part as [param room] lets it: the
-## floating controls lie over the model's edge, its middle clear of them.
+## the box's [param eight] corners framed in the whole seen rect, the size
+## Simple drew a model at before framefit2, or where the bars leave too little
+## room for that, as large as the model goes in [param room]. Where the part
+## clear of them is too small for that, at that size, as near that part as
+## [param room] lets it: the floating controls lie over the model's edge, its
+## middle clear of them.
 func _round_floats(corners: Array[Vector3], eight: Array[Vector3], room: Rect2, fit: Array,
 		margin: float) -> Array:
 	var clear: Rect2 = clear_in(room, floats.call() as Array, fit[2])
 	if clear == room:
 		return fit
 	var round_fit: Array = _fit_corners(corners, clear, margin)
-	var least: float = maxf(float(_fit_corners(eight, room, margin)[0]), float(fit[0]))
+	var least: float = maxf(float(_fit_corners(eight, seen_rect(), margin)[0]), float(fit[0]))
 	if float(round_fit[0]) <= least:
 		return round_fit
 	# The clear part grown about its middle until the picture in it is of the
