@@ -1065,8 +1065,15 @@ class Model extends RefCounted:
 	## was read and is not in it, and moves or paints only where it differs
 	## from it ([method Assistant._edit_plan]). Worked out against the model as
 	## it is when it lands, it took off a part laid while it was checked and
-	## painted back a part painted meanwhile (tfqrev2 F1). Empty for none read.
+	## painted back a part painted meanwhile (tfqrev2 F1). Empty for none read,
+	## and for a read of a model with no parts of its own: ask [member read_made].
 	var read: Dictionary = {}
+	## Whether [member read] was made, apart from what it holds. A read of an
+	## empty model (or one of only its floor) holds nothing, and taken as "no
+	## read" it doomed every part not in the edit and refused nothing, so a
+	## part the person laid while the edit was checked was taken off (tfqrev3
+	## E1). False for a model with no read (a whole design): everything there is.
+	var read_made: bool = false
 	## Where the world's record of its changes stood as [member read] was
 	## made: [generation, the record (BrickWorld.history), its length, the
 	## changes it holds no event of (BrickWorld.unrecorded)]. What
@@ -4488,6 +4495,7 @@ static func _named_by_edit(args: Dictionary) -> Array:
 func _edit(args: Dictionary) -> Model:
 	var model: Model = _model_from_world()
 	var by_id: Dictionary = {}
+	model.read_made = true
 	for placement: Placement in model.placements:
 		by_id[placement.id] = placement
 		model.read[placement.id] = [placement.part, placement.color, placement.standing_at]
@@ -20068,8 +20076,9 @@ func _apply_edit(model: Model, plan: Array = []) -> void:
 ## world as it is when it lands: only a part it read and left out is taken
 ## off, and a part's swap is a part changed from the one it read. A part laid
 ## since the read (the person's, a partner's, a paste in hand) is in no read
-## and never the edit's to take off (tfqrev2 F1). A model with no read (a
-## whole design) is everything there is, as before.
+## and never the edit's to take off (tfqrev2 F1), a read that held nothing
+## too ([member Model.read_made], tfqrev3 E1). A model with no read (a whole
+## design) is everything there is, as before.
 func _edit_plan(model: Model) -> Array:
 	var wanted: Dictionary = {}
 	var fresh: Array[Placement] = []
@@ -20086,7 +20095,7 @@ func _edit_plan(model: Model) -> Array:
 			continue
 		var placement: Placement = wanted.get(brick.id)
 		if placement == null:
-			if read.is_empty() or read.has(brick.id):
+			if not model.read_made or read.has(brick.id):
 				doomed.append(brick.id)
 		elif placement.part != (str(read[brick.id][0]) if read.has(brick.id) else brick.part_id):
 			doomed.append(brick.id)
@@ -20133,7 +20142,7 @@ func _as_read(read: Dictionary, brick_id: int) -> bool:
 ## ms in one frame on Orthanc (tfq5's time_read), for an edit that adds one.
 func _changed_since_read(model: Model, plan: Array) -> String:
 	var read: Dictionary = model.read
-	if read.is_empty() or world == null or library == null:
+	if not model.read_made or world == null or library == null:
 		return ""
 	var wanted: Dictionary = plan[0]
 	var fresh: Array[Placement] = plan[1]
