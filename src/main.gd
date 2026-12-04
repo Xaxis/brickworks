@@ -218,6 +218,9 @@ var _chips_lines: int = 0
 ## either before the scene enters the tree.
 var _viewing: String = ""
 var _copying: String = ""
+## Whether the account was signed in at its last change: signing out puts
+## what is in hand back (_on_account_changed).
+var _was_signed_in: bool = false
 ## Which version of the link was asked for (/m/<id>/v/<n>: ?v=<n>, as
 ## --v=<n>), 0 for the newest; and, once it is open, which it is, how many
 ## the link has and what each changed (api/share.js), which is what keeps a
@@ -3781,6 +3784,22 @@ func _on_account_changed() -> void:
 	# Signed out, or in as somebody else: the copy made before goes.
 	if _verbs != null:
 		_verbs.account_changed()
+	# Signed out (Account's Sign out, or the session ended): what was in hand
+	# goes back where it stood, as Esc puts it, and a figure in hand is let
+	# go of, as a hold's actions do. Lifted parts are the model's where they
+	# stood (Builder._take_into_hand), so none is lost; but left in hand they
+	# hung over the model under the sign-in screen, and the next to sign in
+	# found someone else's move half made (uprightfit). Only on the way from
+	# signed in to not: a renewal's changes keep the hand, and so does a
+	# deployment with no accounts. Signed out with no accounts server known
+	# the state is UNREACHABLE, not SIGNED_OUT, and a test of SIGNED_OUT
+	# alone left the part in hand there (uprightfit_probe).
+	var signed_in_now: bool = _account.signed_in()
+	if _was_signed_in and not signed_in_now and _verbs != null and _builder != null:
+		if _builder.is_carrying():
+			_verbs.put_away()
+		_builder.drop_figure()
+	_was_signed_in = signed_in_now
 	# A viewer is nobody's session: no connector, ever.
 	if not _viewing.is_empty():
 		return

@@ -3978,7 +3978,7 @@
       "id": "cli:simpleshort probe",
       "kind": "cli",
       "entry": "src/dev/simpleshort_probe.gd",
-      "reach": "tools/probe.sh simpleshort_probe   (windowed, 844 x 390; PROBE_SIZE=667x375, 932x430 or 390x844 too; -- --sizes=100,115,130,150: 346-2 opened in Simple from a stand-in library with its steps up, Simple's line and a notice: the model's share of its view, at least half its height on a short window; Save, Share, Fit, Undo, Redo and the five a fingertip, in the window, over none of the others and none under the tray; the notice a line that opens whole; Parts from More where the line has no room; pictures in --pictures=DIR)",
+      "reach": "tools/probe.sh simpleshort_probe   (windowed, 844 x 390; PROBE_SIZE=667x375, 932x430, or upright 390x844, 430x932, 375x667 too; -- --sizes=100,115,130,150 --langs=en,de,fr,es: 346-2 opened in Simple from a stand-in library with its steps up, Simple's line and a notice: the model's share of its view, at least half its height on every phone window; Save, Share, Fit, Undo, Redo and the five a fingertip, in the window, over none of the others and none under the tray; the notice a line that opens whole; Parts from More where the line has no room; pictures in --pictures=DIR)",
       "area": "building",
       "tests": []
     },
@@ -4755,6 +4755,14 @@
       "tests": [
         "tests/test_storage_stamp.py"
       ]
+    },
+    {
+      "id": "cli:uprightfit probe",
+      "kind": "cli",
+      "entry": "src/dev/uprightfit_probe.gd",
+      "reach": "tools/probe.sh uprightfit_probe -- --pictures=DIR   (windowed, a phone at 390x844; tools/probe.sh uprightfit_tablet_probe for 1024x768: This part's Delete, Paint, Duplicate and Copy in sight without a scroll, Colour's solid colours first; a part in hand in Full and Simple kept through Settings and put back by Sign out, every part where it stood)",
+      "area": "building",
+      "tests": []
     },
     {
       "id": "cli:versions browser flow",

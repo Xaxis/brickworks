@@ -42,6 +42,10 @@
 ##             the row and the notice under the field, the row unmoved; a tap
 ##             on the field where the notice stood a moment before is the
 ##             field's; shut, the notice goes back (sharetap2)
+##   came      a bar comes in where a notice stood and moves it down: a finger
+##             down on the notice's old place before the bar was drawn there
+##             is the notice's; down after, the bar's, which the person saw
+##             (uprightfit2)
 ## One PASS or FAIL line per check; it exits 1 on any FAIL.
 extends SceneTree
 
@@ -232,7 +236,84 @@ func _run() -> void:
 		"a mouse's click on Undo's place a moment before: Undo's (%s, %s)" % [str(clicked), str(_counted())])
 	_counts.clear()
 	await _field_case()
+	await _came_case()
 	_finish()
+
+
+## came: a control come into view where another stood a moment before. A
+## bar put in over a notice moves the notice down under it; a finger down on
+## the notice's old place before the bar's place there was drawn is the
+## notice's (sharetap's rule), one down after it was drawn is the bar's, the
+## control the person saw there (uprightfit2: Got it drawn where Fit had just
+## stood took the tap away to Fit).
+func _came_case() -> void:
+	_main.set("touch_down", Callable())
+	var notice := Button.new()
+	notice.name = "SimpletapCameNotice"
+	notice.text = "a notice"
+	notice.custom_minimum_size = Vector2(0.0, _simple.p(44.0))
+	notice.pressed.connect(_count.bind("notice"))
+	_simple.notices_slot.add_child(notice)
+	await _frames(6)
+	var stood: Rect2 = notice.get_global_rect()
+	var bar := Button.new()
+	bar.name = "SimpletapCameBar"
+	bar.text = "a bar"
+	bar.custom_minimum_size = Vector2(0.0, _simple.p(160.0))
+	bar.pressed.connect(_count.bind("bar"))
+	_simple.steps_slot.add_child(bar)
+	var shown: int = -1
+	for _n: int in 30:
+		await process_frame
+		var moved: Dictionary = _simple.get("_moved")
+		if moved.has(bar.get_instance_id()) and int(moved[bar.get_instance_id()]["shown"]) >= 0:
+			shown = int(moved[bar.get_instance_id()]["shown"])
+			break
+	# A point of the notice's old place, under the bar now, where nothing not
+	# of the layer is drawn over it (a panel there has the press as it lands,
+	# whatever moved: that rule is the "panel" case's). On f0ba02628 the
+	# place's middle gave the press to neither (cause unnamed); the others
+	# over each point tried are printed.
+	var at: Vector2 = stood.get_center()
+	var over: Array[String] = []
+	for share: float in [0.5, 0.3, 0.7, 0.15, 0.85]:
+		var point := Vector2(stood.position.x + stood.size.x * share, stood.get_center().y)
+		if not bar.get_global_rect().has_point(point):
+			continue
+		var others: Array[String] = _over_layer(point)
+		if others.is_empty():
+			at = point
+			break
+		over.append("%d,%d: %s" % [roundi(point.x), roundi(point.y), ", ".join(others)])
+	if not over.is_empty():
+		print("  (came: drawn over the layer at %s)" % "; ".join(over))
+	_check(shown >= 0 and bar.get_global_rect().has_point(at) and not notice.get_global_rect().has_point(at),
+		"came: a bar comes in where a notice stood, the notice under it (the bar %s, the notice %s -> %s)"
+		% [str(bar.get_global_rect()), str(stood), str(notice.get_global_rect())])
+	var noted: Dictionary = _simple.get("_moved")
+	var said: Array[String] = []
+	for control: Control in [notice, bar]:
+		if noted.has(control.get_instance_id()):
+			var move: Dictionary = noted[control.get_instance_id()]
+			said.append("%s from %s, drawn at %d" % [control.name, str(move["from"]), int(move["shown"])])
+	_down_at(shown - 100)
+	var before: Array[bool] = _tap(18, at)
+	_check(before == [true, true, true, true] and _counted() == {"notice": 1},
+		"...a finger down before the bar was drawn there: the notice's (taken %s, pressed %s; noted %s)"
+		% [str(before), str(_counted()), ", ".join(said)])
+	_counts.clear()
+	_down_at(shown + 100)
+	var after: Array[bool] = _tap(19, at)
+	_check(after == [false, false, false, false] and _counted().is_empty(),
+		"...down 100 ms after the bar was drawn there: the bar's, where it lands (taken %s, pressed %s)"
+		% [str(after), str(_counted())])
+	_counts.clear()
+	_main.set("touch_down", Callable())
+	_simple.steps_slot.remove_child(bar)
+	bar.free()
+	_simple.notices_slot.remove_child(notice)
+	notice.free()
+	await _frames(4)
 
 
 ## field: Describe it's field (the Simple start screen) and a notice. The
@@ -282,6 +363,23 @@ func _field_case() -> void:
 	_simple.notices_slot.remove_child(notice)
 	notice.free()
 	await _frames(4)
+
+
+## What not of Simple's layer is drawn over it at [param at] and takes a
+## pointer there (as SimpleLayer._drawn_over reads it), by name.
+func _over_layer(at: Vector2) -> Array[String]:
+	var named: Array[String] = []
+	if not bool(_simple.call("_drawn_over", at)):
+		return named
+	var hud: Node = _simple.get_parent()
+	for index: int in range(_simple.get_index() + 1, hud.get_child_count()):
+		var other := hud.get_child(index) as Control
+		if other != null and other.is_visible_in_tree() and other.mouse_filter != Control.MOUSE_FILTER_IGNORE \
+				and other.get_global_rect().has_point(at):
+			named.append(str(other.name))
+	if named.is_empty():
+		named.append("something on a higher layer")
+	return named
 
 
 func _count(name: String) -> void:

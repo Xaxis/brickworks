@@ -1676,7 +1676,9 @@ func _fill_context(words: String) -> void:
 	var whole: String = _whole_assembly()
 	if not whole.is_empty():
 		_context.add_row("Edit inside %s, a part at a time" % Assemblies.label(whole), "enter_assembly")
-	for item: String in shell._shown(Shell.ON_A_PART):
+	# The most used first, so Delete and Paint are in sight without a scroll
+	# (Shell.ON_A_PART_BY_USE).
+	for item: String in shell._shown(Shell.ON_A_PART_BY_USE):
 		if item == "-":
 			continue
 		var command: Shell.Command = shell.command(item)
