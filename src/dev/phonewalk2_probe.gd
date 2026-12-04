@@ -147,7 +147,22 @@ func _save(label: String, keys_css: float, scale: float) -> void:
 	_ok(wrong.is_empty(), "%s: the field, Save, Cancel and the dialog's top on the screen and above the keyboard (its top %.0f, the keyboard's %.0f%s)"
 		% [label, whole.position.y, top, "; " + ", ".join(wrong) if not wrong.is_empty() else ""])
 	print("MEASURE|%s|save_top|%.1f|bare|%s" % [label, whole.position.y, str(dialog.borderless)])
+	# Its title given up or not, the field keeps the keyboard and takes a
+	# letter: on the web a field that lost focus took the keyboard down with it.
+	var key := InputEventKey.new()
+	key.keycode = KEY_W
+	key.unicode = "W".unicode_at(0)
+	key.pressed = true
+	Input.parse_input_event(key)
+	var up := key.duplicate() as InputEventKey
+	up.pressed = false
+	Input.parse_input_event(up)
+	await _frames(10)
+	_ok(field.has_focus() and _touch.typing() == field and field.text == "W" and _touch.keyboard > 0.0,
+		"%s: the field still typed in with the keyboard up, a letter taken (%s, \"%s\")"
+		% [label, "focused" if field.has_focus() else "not focused", field.text])
 	await _picture("save_keyboard_" + label)
+	field.text = ""
 	# The keyboard gone: its title back, the dialog on the screen's foot.
 	_touch.keyboard_is(0.0)
 	await _frames(20)
