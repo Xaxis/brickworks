@@ -8166,6 +8166,94 @@ diagonally, and no hollow behind it. That is the next round's rule. Its
 probe needs a shape whose corners Shapes leaves to 1 x 1 parts, which the
 drum is not.
 
+### The fifty-second round: wedges laid over a stepped outline find nothing to stand on (2026-12-04, NO-GO)
+
+Unit `snot52`, from pre261 (`677117a6c`). The arm is `6db847687`
+(branch `snot52`, dev snapshot `snot52d1`). Scripts, logs and the
+lays are in `bench/results/snot52-2026-12-04` (`FINDINGS.txt`).
+
+#### What was tried (`Brickify._wedged_over`)
+
+Round 51 ended on a rule: what a builder lays at a stepped outline must
+be held all the way under, with nothing cut and no hollow behind. So
+this round laid wedge plates over the steps, after the lay and before
+the check. The wedges were `Shapes.edge_parts`' plates: wings of each
+size and hand, plates without a corner, and round-cornered plates. A
+wedge went at a plate only where:
+
+- every cell it covers is empty at that plate, so nothing is cut or moved,
+- every stud of it, whole or in part, stands on a stud pointing up from
+  an upright part,
+- its angled side brings that plate's outline nearer the model's wall in
+  plan by a quarter of a stud and more, where the wall is on a slant
+  (the model's 4 x 4 samples a stud at the plate's middle: what the wedge
+  fills, less what it puts outside),
+- no stud's gap lies between it and a part of its plate, no part of that
+  plate meets it only at a corner, and none of them is turned.
+
+Its colour is that of most of the parts it stands on, where the wedge is
+made in it.
+
+#### What it found
+
+It laid nothing. The fourteen at 48 studs from the dev snapshot: 0
+wedges, and each lay is byte for byte pre261's. The bench counts where
+the pass stopped (`wedged_why`). "Positions" are wedge placements that
+stand wholly on free studs.
+
+| | free studs | positions: wall square | positions: slanted, gain under a quarter stud |
+| --- | --- | --- | --- |
+| fox | 83 | 36 | 0 |
+| bunny | 236 | 21 | 22 |
+| teapot | 97 | 180 | 72 |
+| armadillo | 206 | 0 | 5 |
+| Smithsonian 1 | 541 | 1 | 1 |
+| spot | 93 | 0 | 0 |
+| avocado | 38 | 0 | 0 |
+| benchy | 190 | 367 | 46 |
+| character | 590 | 2738 | 438 |
+| objaverse | 2198 | 9620 | 1287 |
+| bob | 109 | 0 | 0 |
+| toy car | 1008 | 11053 | 427 |
+| Smithsonian 2 | 340 | 4633 | 119 |
+| milk truck | 45 | 72 | 0 |
+| all fourteen | 5774 | 28721 | 2417 |
+
+A position is counted once for each wedge shape, so positions outnumber
+free studs. The bytes were set against round 51's lays of pre261
+(`1e7d20e09`).
+
+A wedge over the steps of plate j needs cells that are empty at j and
+have studs under them at j - 1. Below a cell beyond a stepped outline,
+at j - 1, there is one of three things:
+
+- Nothing, where the wall is upright: the outline at j - 1 is the same
+  staircase. The level faces of round 51 are within 30 degrees of
+  upright, so the wall moves less than a quarter of a stud each plate.
+- A part whose top Shapes' smooth top has already covered with a tile or
+  a slope at j. Then the cell at j is not empty.
+- A bare stud. Bare studs are on tops where the model does not go on up.
+  At the plate's middle the model is absent from the cells or its edge
+  is square to the studs (28,721 of 31,138 positions), or it fills too
+  little of a wedge to bring the outline a quarter of a stud nearer
+  (2,417).
+
+The pass costs 42 to 587 ms a lay and changes nothing. Nothing was laid
+otherwise, so there was nothing to pair, render or judge, and the
+proof runs were not made. The probe case (`_wedges_over`: two tiers
+turned 45 degrees in plan) was parse-checked and never run. Its turned
+tiers' ledge is tiled by the smooth top, so by the finding above it
+would fail.
+
+The arm is not merged. Laying over the steps cannot follow a slanted
+wall. Only the outermost parts of the stepped plate can, laid as wedges
+of that same plate, which `Shapes`' `Plan._wedged` already does in
+places. So the next round measures where `_wedged` leaves the
+slanted-in-plan steps (15.7% of what is seen) to square 1 x 1s and
+1 x 2s: its gain against `MIN_GAIN`, the colours the wedges are sold in,
+the stitching and the bond. Then it lifts whichever of these holds back
+the most.
+
 ### Proof
 
 The thirty-seventh round's runs (`snot37`, 2026-12-01), all in
