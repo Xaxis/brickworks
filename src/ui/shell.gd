@@ -448,7 +448,7 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 		bar.menus.add_child(button)
 	_fold_into(bar.more)
 	var app_menu: PopupMenu = bar.mark.get_popup()
-	_fill(app_menu, APP_MENU)
+	_fill(app_menu, app_rows())
 	app_menu.id_pressed.connect(_on_id)
 	app_menu.about_to_popup.connect(func() -> void: _refresh(app_menu))
 	var holds: String = ("About, feedback, finding a command, the website, the docs and your "
@@ -2231,6 +2231,20 @@ func _shown(items: Array) -> Array:
 	return out
 
 
+## The app's menu's rows as this window shows them: with the phone's
+## controls (PhoneShell) Settings… too, after Send feedback…, as a Mac's app
+## menu has it after About. A phone has no menu bar, and in Simple no More,
+## so its Menu is the one way to the rest, and Interface size, Language and
+## the rest were out of reach while building in Simple (phonewalk,
+## 2026-12-04). The desktop's is Tools › Settings…, its one home there.
+func app_rows() -> Array:
+	if app == null or app.get("_phone") == null:
+		return APP_MENU
+	var out: Array = APP_MENU.duplicate()
+	out.insert(out.find("feedback") + 1, "settings")
+	return out
+
+
 ## The menus as a phone's More lists them (PhoneShell). The app's menu's
 ## rows go under Help too, where About and the docs were before the phone's
 ## bar had the mark; finding a command by typing is for a keyboard.
@@ -2298,7 +2312,7 @@ func _fill_again() -> void:
 	# The app's menu too: Beta hub is in it for a tester alone.
 	var app_menu: PopupMenu = bar.mark.get_popup()
 	app_menu.clear(true)
-	_fill(app_menu, APP_MENU)
+	_fill(app_menu, app_rows())
 	if context != null:
 		context.queue_free()
 		context = null

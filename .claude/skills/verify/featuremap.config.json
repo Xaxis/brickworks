@@ -7906,6 +7906,13 @@
       "entry": "src/dev/framefit_tablet_probe.gd",
       "reach": "tools/probe.sh framefit_tablet_probe -- --pictures=DIR   (windowed, 1180 x 1180 by its header: framefit_probe's checks at 820x1180 and 1180x820, the pictures of the house with the month's challenge at 820x1180 and 1180x820)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "phonewalk probe",
+      "entry": "src/dev/phonewalk_probe.gd",
+      "reach": "tools/probe.sh phonewalk_probe -- --pictures=DIR   (windowed, 940x940 by its header; 390x844 at 100 and 130%, 430x932, 844x390 at 100 and 130%: in Simple the header's Menu has Settings…, which opens Settings, and a brick taken from the tray is still in hand after; in Full a new model fitted fills at least 80% of the room the bars leave; Simple's Bricks row shows the 2 x 4 and 2 x 2 whole; MEASURE lines with the fill)",
+      "area": "building"
     }
   ]
 }
