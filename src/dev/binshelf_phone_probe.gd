@@ -173,6 +173,9 @@ func _sheet(size: Vector2i, scale: float) -> void:
 			% [label, WINDOW, _r(first.get_global_rect()) if first != null else "none"])
 		await _picture("techniques_" + tag)
 	# All again, and a search: the first row of parts whole above the foot.
+	# A shelf chosen folds the rest again: where All went with them (no row
+	# of chips over a row of parts, More in the head), More unfolds it.
+	await _unfold(bin)
 	chip = _chip(bin, "All")
 	if chip != null and chip.is_visible_in_tree() and await _bring(bin, chip):
 		await _tap(chip)
