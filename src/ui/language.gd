@@ -17,14 +17,27 @@
 ##
 ## Words made at the moment ("Press Ctrl+S to save “Car”", a tool's tooltip
 ## with its key after it) are matched as patterns: an entry whose English has
-## %s or %d in it takes any words, or a number, in that place, and they go
-## into the translation's own place for them ("%2$s" names which), translated
-## themselves when they are words of the interface. A key after a row's words
-## (three spaces or more, then the key) and a tooltip's lines are found one
-## by one, and so are a line's parts where " · ", " — ", ". " or "; " joins
-## them (the status bar's), or " › " a menu's path (View › Show everything,
-## where the status bar names a command with no key), when the whole is in
-## no entry. A part's and a colour's name are said through a glossary of
+## %s or %d in it takes a number in a %d and words in a %s, and they go into
+## the translation's own place for them ("%2$s" names which), each said
+## where it is words of the interface (an entry, a part's or a colour's
+## name). Where the pattern's own words name its sentence ("opened %s —
+## %d bricks", "Press %s to save “%s”."), the line is that sentence, and its
+## places take what the code put there, a model's title or a part's name,
+## said or as it is. Where they are only connectives (CONNECTIVES: "%s as
+## %s", "%d in %s", "by %s", "%s, %s"), they name none, and would take any
+## sentence with them in it: "%s as %s" took "… so it was kept as it was: …"
+## and drew "… kept als it was …", English with one German word (langpat).
+## So such a place takes only what nobody translates, drawn as it is (_holds:
+## a name, a key, a code, a handle), else the line is drawn whole in English,
+## one language a person can read and a check finds whole. A key after a
+## row's words (three spaces or more, then the key) and a tooltip's lines
+## are found one by one, and so are a line's parts where " · ", " — ", ". "
+## or "; " joins them (the status bar's), or " › " a menu's path (View ›
+## Show everything, where the status bar names a command with no key), when
+## the whole is in no entry: each part said, or kept as it is, a title's
+## ("A small modular corner shop — 797 bricks") where a part said names the
+## line, a name's alone where none does. A part's
+## and a colour's name are said through a glossary of
 ## LDraw's words (PartWords: "Plaque lisse 1×4 avec rainure", "Gris bleuté
 ## clair"), whole or not at all; a model's name is in no file, and is
 ## drawn as it is, as is what an entry's English puts in quotes (“%s”),
@@ -49,6 +62,47 @@ const CAPITALISED: Array[String] = ["de"]
 ## from, draws it half a space wide, 1.4 px in the parts bin's 11 px type,
 ## so "10 850" read "10850" there (languages2, 2026-10-31).
 const THOUSANDS: Dictionary = {"de": ".", "fr": "\u00a0", "es": "."}
+## The small words a name is joined with, which say nothing of whether words
+## are the interface's or a name: LDraw writes only these in lower case in a
+## part's name (of 29,740 names: with, x, and, on, to, without, in, for,
+## over, of, at; "Hat with Hair in Braid", "Brick 1 x 2 without Bottom
+## Tube"), and the units a measure is written in ("12 mm", "3 s").
+const NAME_JOINS: Dictionary = {"with": true, "without": true, "and": true, "or": true, "x": true,
+	"on": true, "to": true, "in": true, "for": true, "over": true, "of": true, "at": true, "by": true,
+	"from": true, "w/": true, "w/o": true, "mm": true, "cm": true, "ms": true, "px": true, "kg": true,
+	"min": true}
+## The words any English sentence is built with and that name nothing: the
+## closed classes (articles and determiners, prepositions, conjunctions,
+## pronouns, auxiliaries), never a noun, a verb, an adjective or an adverb
+## of the interface's own. A pattern whose own words are all of these, or
+## that has none, is a bare connective ("%s as %s", "%d in %s", "by %s", "the
+## %s in %s", "%s, then %s", "%s: %s"). Over the interface's 3,536 sentences
+## with no place, each matched as if it had no entry, the 49 such patterns
+## took one 1,886 times, the 1,340 with a word of their own 244 times, and
+## those mostly their own kind ("refused: …", "Ask Claude …") (langpat2): so
+## only a bare one holds its places to what nobody translates (_names_none).
+const CONNECTIVES: Dictionary = {
+	"a": true, "an": true, "the": true, "this": true, "that": true, "these": true, "those": true,
+	"its": true, "their": true, "his": true, "her": true, "my": true, "your": true, "our": true,
+	"some": true, "any": true, "each": true, "every": true, "no": true, "all": true, "both": true,
+	"either": true, "neither": true, "more": true, "most": true, "other": true, "another": true,
+	"such": true, "about": true, "above": true, "across": true, "after": true, "against": true,
+	"along": true, "among": true, "around": true, "as": true, "at": true, "before": true,
+	"behind": true, "below": true, "beside": true, "besides": true, "between": true, "beyond": true,
+	"by": true, "down": true, "during": true, "except": true, "for": true, "from": true, "in": true,
+	"inside": true, "into": true, "like": true, "near": true, "of": true, "off": true, "on": true,
+	"onto": true, "out": true, "outside": true, "over": true, "past": true, "per": true, "since": true,
+	"than": true, "through": true, "till": true, "to": true, "toward": true, "towards": true,
+	"under": true, "until": true, "up": true, "upon": true, "via": true, "with": true, "within": true,
+	"without": true, "x": true, "and": true, "but": true, "or": true, "nor": true, "so": true,
+	"yet": true, "if": true, "then": true, "because": true, "while": true, "when": true, "where": true,
+	"whether": true, "though": true, "although": true, "unless": true, "once": true, "not": true,
+	"it": true, "they": true, "them": true, "he": true, "she": true, "we": true, "you": true, "i": true,
+	"me": true, "us": true, "him": true, "what": true, "which": true, "who": true, "whom": true,
+	"whose": true, "there": true, "here": true, "is": true, "are": true, "was": true, "were": true,
+	"be": true, "been": true, "being": true, "am": true, "has": true, "have": true, "had": true,
+	"do": true, "does": true, "did": true, "can": true, "could": true, "will": true, "would": true,
+	"shall": true, "should": true, "may": true, "might": true, "must": true}
 
 ## The one in use: "en" until another is applied.
 static var _code: String = "en"
@@ -205,8 +259,9 @@ class Words extends Translation:
 	var thousands: String = ","
 	## A pattern's first word -> its patterns, as [RegEx, translation, how
 	## many of its letters are its own, whether it has words of its own,
-	## which of its places are in quotes]; those that start with what they
-	## take, under "".
+	## which of its places are in quotes, its own words between its places,
+	## which places are counts, whether its own words name no sentence
+	## (_names_none)]; those that start with what they take, under "".
 	var _patterns: Dictionary = {}
 	## What each text was found as, "" for nothing: a part's name is asked
 	## for every time a list row is drawn.
@@ -224,10 +279,21 @@ class Words extends Translation:
 	## solid", "Trans Red (36), transparent".
 	var _finished: RegEx = RegEx.create_from_string("^(.+?)( \\(\\d+\\))?, (%s)$"
 		% "|".join(PartLibrary.FINISH_NAMES + ["transparent"]))
+	## The interface's own English: every word its entries write in lower
+	## case ("kept", "was", "could"), but the small words a name is joined
+	## with. A place's words found nowhere with one of these in them are the
+	## interface's, with no entry, not a name (_holds).
+	var _interface: Dictionary = {}
+	## A word that is a code, not a word: a digit, or ".", "/", "@", "_", "+",
+	## "\\" or "#" inside it ("3023b", "car.ldr", "brickworks.diy/m/x").
+	var _code: RegEx = RegEx.create_from_string(r"\d|\S[./@_+\\#]\S")
+	## A word, for whether a pattern's own are connectives: "Talk's" one.
+	var _word: RegEx = RegEx.create_from_string("\\p{L}[\\p{L}'’]*")
 
 	func _init(source: Translation) -> void:
 		_source = source
 		for english: String in source.get_message_list():
+			_learn_words(english)
 			if _places.search(english) == null:
 				continue
 			var translated: String = String(source.get_message(english))
@@ -255,12 +321,56 @@ class Words extends Translation:
 				_patterns[first] = []
 			var own: String = _places.sub(english, "", true)
 			(_patterns[first] as Array).append([RegEx.create_from_string(expression), translated,
-				own.length(), _letter.search(own) != null, quoted, pieces, counts])
+				own.length(), _letter.search(own) != null, quoted, pieces, counts, _names_none(own)])
 		# The most particular first: "press %s, %s, %s or %s to move it" before
 		# "press %s to move it", which would take the four keys as one.
 		for first: String in _patterns:
 			(_patterns[first] as Array).sort_custom(func(a: Array, b: Array) -> bool:
 				return int(a[2]) > int(b[2]))
+
+	## [param english]'s words in lower case kept as the interface's own
+	## ([member _interface]).
+	func _learn_words(english: String) -> void:
+		for word: String in english.replace("\n", " ").split(" ", false):
+			word = _bare(word)
+			var first: int = word.unicode_at(0) if word.length() > 1 else 0
+			if first >= 97 and first <= 122 and not Language.NAME_JOINS.has(word) \
+					and _code.search(word) == null:
+				_interface[word] = true
+
+	## [param word] without the stops, quotes and brackets around it.
+	static func _bare(word: String) -> String:
+		return word.lstrip("(“\"'‘[«¿¡").rstrip(".,:;!?…)”\"'’]»")
+
+	## Whether [param english], a pattern's own words or a line's parts said,
+	## names no sentence: it has no word, or each is a connective
+	## (Language.CONNECTIVES), "as", "in", "the", "by". One word of its own
+	## ("opened", "bricks", "Press", "Asks") and only the code's sentence fits
+	## around it, so its places hold what the code put there.
+	func _names_none(english: String) -> bool:
+		for word: RegExMatch in _word.search_all(english):
+			if not Language.CONNECTIVES.has(word.get_string().to_lower()):
+				return false
+		return true
+
+	## Whether [param value], words found nowhere in a bare connective's place
+	## or in a line whose parts said name none (_names_none), may stand as it
+	## is in a line said in the language: what nobody translates. A name a
+	## person gave (Language.keep_name), or words that are a name's, a key's,
+	## a count's or a code's: each word capitalised ("Hat with Hair in
+	## Braid", "Ctrl+S", "House"), a code ("3023b", "car.ldr"), with no
+	## letters, a small word a name is joined with (NAME_JOINS), or a word
+	## the interface never writes (a handle, "brickmanbill"). Not when one
+	## word is the interface's own English in lower case: "it was: it is in
+	## Files, Recovered" has no entry, and is no name, so "%s as %s" taking
+	## it would draw the line half in each language.
+	func _holds(value: String) -> bool:
+		if Language._is_kept_name(value):
+			return true
+		for word: String in value.replace("\n", " ").split(" ", false):
+			if _interface.has(_bare(word)):
+				return false
+		return true
 
 	func _get_message(src_message: StringName, context: StringName) -> StringName:
 		# A word with two senses has an entry of its own for the second:
@@ -397,8 +507,11 @@ class Words extends Translation:
 
 	## [param text]'s parts, where " · ", " — ", ". ", "; " or " › " joins
 	## them, each found, or "" when none is. A part found nowhere is kept as
-	## it is, as a name is ("House — 71 bricks", an example's name and its
-	## count), and said in [param kept].
+	## it is, whole, and said in [param kept]: a title beside its count ("A
+	## small modular corner shop — 797 bricks"), as a pattern's place is
+	## beside its own words. Where the parts said name no sentence, only
+	## connectives and counts ("3 of 5 · it was kept as it was"), one found
+	## nowhere stands only as a name does (_holds), else the line is not said.
 	func _joined(text: String, depth: int, kept: Array) -> String:
 		var joins: Array[RegExMatch] = _joins.search_all(text)
 		if joins.is_empty():
@@ -406,13 +519,18 @@ class Words extends Translation:
 		var out: String = ""
 		var at: int = 0
 		var any: bool = false
+		var named: bool = false
 		var left: Array = []
+		var unsaid: Array[String] = []
 		for n: int in joins.size() + 1:
 			var end: int = joins[n].get_start() if n < joins.size() else text.length()
 			var part: String = text.substr(at, end - at)
 			var said: String = _find(part, depth + 1, left)
 			if said.is_empty() and _letter.search(part) != null:
+				unsaid.append(part)
 				left.append(part)
+			elif not said.is_empty() and not _names_none(part):
+				named = true
 			any = any or not said.is_empty()
 			out += said if not said.is_empty() else part
 			if n < joins.size():
@@ -422,6 +540,10 @@ class Words extends Translation:
 				at = joins[n].get_end()
 		if not any:
 			return ""
+		if not named:
+			for part: String in unsaid:
+				if not _holds(part):
+					return ""
 		kept.append_array(left)
 		return out
 
@@ -450,20 +572,28 @@ class Words extends Translation:
 					tried += 1
 					# One with no words of its own only where it has words of the
 					# interface in it: "Brick 1448", but not a part's name,
-					# "Technic Beam 15". A place never takes a line's parts.
+					# "Technic Beam 15". A place never takes a line's parts, nor
+					# in a bare connective the interface's English found
+					# nowhere: "%s as %s" took "kept as it was: it is in
+					# Files", and drew "kept als it was: …" (langpat).
+					var refused: bool = bool(placed[4])
 					if bool(placed[3]) or (not worded and not bool(placed[2])):
 						continue
-					# The first that leaves nothing in English, else the first.
-					if left.is_empty():
-						return _filled(str(pattern[1]), taken)
-					if partial.is_empty():
-						partial = _filled(str(pattern[1]), taken)
-						partial_kept = left
+					if not refused:
+						# The first that leaves nothing in English, else the first.
+						if left.is_empty():
+							return _filled(str(pattern[1]), taken)
+						if partial.is_empty():
+							partial = _filled(str(pattern[1]), taken)
+							partial_kept = left
 					# Its places split where the line allows another way, a
 					# place's words having the pattern's own in them: "with %s
 					# and %s" over a part "with Black Suit and Red Tie", "the %s
 					# in %s" over "Hat with Hair in Braid" (greenreds). Tried
-					# where the first way left English, to a line's own places.
+					# where the first way left English, to a line's own places,
+					# or put the interface's English in a place where only a
+					# name may stand: "the %s in %s" over "the Hat with Hair in
+					# Braid in red" first reads "Braid in red" as the colour.
 					if tried == 1 and worded and depth < 2 and (pattern[5] as PackedStringArray).size() > 2:
 						for way: Array[String] in _splits(text, pattern[5], pattern[6], 12):
 							if way != first_way:
@@ -473,7 +603,9 @@ class Words extends Translation:
 
 	## [param values] in [param pattern]'s places, each found: [taken,
 	## what it left in English, whether any was found, whether one took a
-	## line's parts].
+	## line's parts, whether one is the interface's English found nowhere in
+	## a pattern whose own words name no sentence, which its places hold only
+	## as nobody translates them (_holds)].
 	func _placed(pattern: Array, values: Array[String], depth: int, worded: bool) -> Array:
 		var taken: Array[String] = []
 		var left: Array = []
@@ -497,8 +629,12 @@ class Words extends Translation:
 			any = any or not own.is_empty()
 			if own.is_empty() and _letter.search(said) != null:
 				left.append(said)
+				# A title or a part's name in "opened %s — %d bricks" is what
+				# the code put there; in "%s as %s" it may be any sentence's.
+				if bool(pattern[7]) and not _holds(said):
+					return [taken, left, any, across, true]
 			taken.append(own if not own.is_empty() else said)
-		return [taken, left, any, across]
+		return [taken, left, any, across, false]
 
 	## Every way [param text] splits into the places between [param pieces]
 	## (a pattern's own words, one more than its places; a count's place,
