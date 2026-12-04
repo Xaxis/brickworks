@@ -8079,6 +8079,93 @@ both orders (`quick/a1`, `quick/a1r`):
 - **Probes** (brickify, snot, shapes, bond, brickify_worker, stability,
   stabletruth, balance): no FAIL. The Python suite: 2582 passed, 0 failed.
 
+### The fifty-first round: where the builds look least like a builder's, and round corners (2026-12-04, NO-GO)
+
+Unit `snot51`, from pre261 (`1e7d20e09`). The arm is `dd19f101d`
+(branch `snot51`, snapshot `snot51a1`); the base is pre261
+(`snot51base`). Scripts, logs and pictures are in
+`bench/results/snot51-2026-12-04` (`FINDINGS.txt`). The bench has no
+builders' MOCs of the fourteen, so the builds were set beside the meshes
+only.
+
+#### Where the builds look least like a builder's
+
+`scripts/gaps51.py` takes every point of the model seen in the bench's
+fourteen views. It gives each point the build's nearest triangle and that
+triangle's part. A point "fits" where the build's face is within 20
+degrees of the model's. Otherwise it is sorted by what a builder would see
+there. These are the means over the fourteen at 48 studs, as shares of all
+that is seen (`gaps51_cur.txt`, on round 50's lays):
+
+| | share | what it is |
+| --- | --- | --- |
+| fits | 40.3% | |
+| 1. level faces stepped in plan | 24.5% | a face within 30 degrees of upright, built square to x and z: 15.7% where the wall slants in plan, 8.8% where it only leans; 12.4% on upright parts' sides; 1 x 1 plates, tiles and bricks carry 6.5 points of it |
+| 2. slopes off the model's lean | 15.8% | a slope, curve or wedge whose face is still 20 degrees and more off: 10.5% by 35 degrees and more; 6.9% on the slope's own face |
+| 3. stepped undersides | 11.2% | a face leaning down built by part sides (7.9%) or bottoms (2.9%) |
+| risers | 4.4% | |
+| treads of studs | 1.4% | a face leaning up built by an upright part's studs |
+
+The bunny is 26.2% plan-stepped, the teapot's slopes are 25.7% off, and
+Smithsonian 1 is 16.3% stepped underneath (`task1_gaps.png`). Studs
+showing where the model faces up are 1.8% of what is seen and elsewhere
+3.4%. Exposed studs are not where these builds fall short.
+
+#### What was tried: round 1 x 1 parts at the corners of a stepped outline (`Brickify._rounded`)
+
+The largest gap is a stepped outline. A builder rounds such steps at their
+corners. After the lay, each upright square 1 x 1 at a corner of its layer
+was laid as the round part of the same footprint, stud and hollow: 3024 as
+6141, 3005 as 3062b, and 3070b as 25269 with its square corner turned in.
+This happened only where:
+
+- both sides open at the corner are air,
+- the model's surface cuts the corner off (the stud's middle is in the
+  model and the corner's third is outside),
+- the model goes on two studs and more behind it both ways,
+- and the part is under air or under a corner rounded so.
+
+An earlier form without the last two conditions turned the fox's legs into
+dowels and laid round parts between square ones. Nothing moved and no
+joint changed. Over the fourteen, 823 parts were laid round: 314 plates,
+38 bricks and 471 tiles, from 4 on Smithsonian 2 to 219 on Smithsonian 1.
+
+#### The bars
+
+The fourteen at 48 studs with pre261 laid beside at the same moment, in
+both orders (`quick/a1`, `quick/a1r`):
+
+- **Joints past load:** 0 on all fourteen.
+- **Coverage:** the same as pre261 on all fourteen, and the same part
+  count.
+- **Turned share:** no lower on any model (+0.0000 to +0.0013; mean
+  0.4118 to 0.4121).
+- **Build CPU** over pre261: worst 1.035 (Smithsonian 2), median 1.002.
+- **The picture judge** was run on all fourteen, eight verdicts a model in
+  each order with its A/A. With pre261 as A, pre261 was preferred 0.571
+  (A/A 0.491). With the arm as A, the arm was preferred 0.473 (A/A 0.518).
+  Taking both orders together, the arm was preferred 0.45. Smithsonian 1
+  went 2 of 16 to the arm (7 of 8 to pre261 in each order), spot 5 of 16
+  and the avocado 6 of 16. The judge's reasons name the round parts'
+  corners: "small see-through gaps on the face and chest", "a dark hole on
+  the chest". The cut corner opens a notch onto what is under or behind it.
+  On Smithsonian 1 that is the build's dark inside, with no backdrop
+  showing through (`holes_a1.txt`). On spot and the milk truck it is the
+  backdrop: spot shows 575 pixels of backdrop through 201 gaps against
+  pre261's 233, and the milk truck 660 against 129.
+- **Probes:** brickify_probe failed its new case. The drum it lays rounded
+  no corner, while the box beside it rightly rounded none. The other seven
+  passed: snot, shapes, bond, brickify_worker, stability, stabletruth and
+  balance. The Python suite: 2588 passed, 0 failed. Static checks
+  (check-only, check.sh --lists, featuremap, site_lang): clean.
+
+The arm is not merged. Round parts at a corner read as a builder's only
+where what the cut corner shows is a part: the stud or tile of the part
+under it, held all the way to the corner, with no part touching it
+diagonally, and no hollow behind it. That is the next round's rule. Its
+probe needs a shape whose corners Shapes leaves to 1 x 1 parts, which the
+drum is not.
+
 ### Proof
 
 The thirty-seventh round's runs (`snot37`, 2026-12-01), all in
