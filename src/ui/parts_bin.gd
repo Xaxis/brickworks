@@ -128,12 +128,13 @@ var _swatches: Dictionary = {}         ## int code -> Swatch
 var _category_row: FlowContainer
 var _category_scroll: ScrollContainer
 ## A finger's bin on a screen under SHORT_SCREEN points tall (a phone on its
-## side) or given under SHORT_ROOM (a half sheet). Prints and List stand in
-## the head of the sheet it is in, beside Done (set_head), the status line
-## is said only where no part is listed (_fit_foot_line), and the chips'
-## window is as tall as the shelves' rows, no taller. At 844 x 390 the chips
-## took three rows and the status four lines, and the parts were a sliver
-## under them (phonesizes, the lead's look).
+## side) or given under SHORT_ROOM (a half sheet). Prints and List stand at
+## the top of its list, over the parts, a drag down from where a new list is
+## held (_place_foot_buttons), the status line is said only where no part is
+## listed (_fit_foot_line), and the chips' window is as tall as the
+## shelves' rows, no taller. At 844 x 390 the chips took three rows and the
+## status four lines, and the parts were a sliver under them (phonesizes,
+## the lead's look).
 ##
 ## The shelves stay in sight here as everywhere (_fit_shelves). Short, the
 ## chips once shared the search's row as one line a finger slid sideways:
@@ -145,10 +146,14 @@ var short: bool = false
 var _short_due: bool = false
 ## The status line, then Prints and List, under the parts.
 var _foot: HFlowContainer
-## Where Prints and List stand while short: the head of the sheet the bin
-## is in, before its Done (set_head).
+## The head of the sheet a finger's bin is in, and its Done (set_head): the
+## search stands there, before Done, kept in place as the list scrolls.
 var _head_row: Control
 var _head_done: Control
+## A finger's bin's own head, "Parts" and Make a part, Print and Stickers:
+## the top of its list, a drag down from where a new list is held. Prints
+## and List stand there while short.
+var _bin_head: Control
 ## Points tall under which a finger's bin is short.
 const SHORT_SCREEN := 500.0
 ## Points of its own height under which a finger's bin is short, whatever
@@ -483,8 +488,11 @@ func _build() -> void:
 	# sheet half a phone high or a phone on its side has: the sheet was
 	# laid taller than its room and its foot went past the screen's bottom
 	# (rel-m226: Prints and List at 801 of 844; on its side the whole foot
-	# under the screen).
+	# under the screen). The search is not one of them: it stands in the
+	# sheet's head (set_head), and the chips over the list where they leave
+	# it a whole row (_pin_chips).
 	if by_finger:
+		_bin_head = head
 		var page := VBoxContainer.new()
 		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		page.add_theme_constant_override("separation", int(_z(4)))
@@ -512,6 +520,8 @@ func _build() -> void:
 		# had its 47 units: scrolled 4, the search at 51 (bin_list_top).
 		_scroll.get_v_scroll_bar().changed.connect(_hold_at_search)
 		page.sort_children.connect(_hold_at_search)
+		# The chips over the list or at its top, as its room now allows.
+		_scroll.resized.connect(_pin_chips_soon)
 
 	# The status line, and at its end how the parts are shown, as a file
 	# window keeps its views at its foot: with their prints or without, as
@@ -974,37 +984,65 @@ func _lay_short() -> void:
 	_update_status()
 
 
-## Where Prints and List stand while the bin is short: in [param row], the
-## head of the sheet the bin is in, before [param done]. PhoneShell gives
-## its Parts sheet's, and none (null) before it frees that sheet, which
-## puts them back at the bin's foot.
+## The head of the sheet a finger's bin is in: [param row], with [param
+## done] its Done. The search stands there, before Done, as wide as the
+## head leaves it, kept in place as the list scrolls, as a phone's sheet of
+## things to find keeps its search (Maps, Music's Add to a playlist). In
+## the list it scrolled away with the rows over the parts: a half Parts
+## sheet at 150% showed it cut in half under Done once the list moved, and
+## an SE's held its first row in sight with the search above it, gone
+## (binsearch150). Its row costs a short sheet nothing: on its side at 150%
+## a search of its own over the list left the list less than a row.
+## PhoneShell gives its Parts sheet's, and none (null) before it frees that
+## sheet, which puts the search back over the chips.
 func set_head(row: Control, done: Control) -> void:
 	_head_row = row
 	_head_done = done
+	_place_search()
 	_place_foot_buttons()
 
 
+func _place_search() -> void:
+	if _search == null or _step_line == null:
+		return
+	var into_head: bool = by_finger and is_instance_valid(_head_row) and is_instance_valid(_head_done) \
+		and _head_done.get_parent() == _head_row
+	var parent: Node = _search.get_parent()
+	if into_head:
+		if parent != _head_row:
+			if parent != null:
+				parent.remove_child(_search)
+			_head_row.add_child(_search)
+			_head_row.move_child(_search, _head_done.get_index())
+		_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_search.size_flags_vertical = _head_done.size_flags_vertical
+		return
+	# Back where it stands in the bin: under the step's line, over the chips.
+	var home: Node = _step_line.get_parent()
+	if parent != home:
+		if parent != null:
+			parent.remove_child(_search)
+		home.add_child(_search)
+		home.move_child(_search, _step_line.get_index() + 1)
+	_search.size_flags_horizontal = Control.SIZE_FILL
+	_search.size_flags_vertical = Control.SIZE_FILL
+
+
+## Prints and List at the foot, or while short at the top of the list, over
+## the parts, a drag down from where a new list is held (as a phone's file
+## list keeps its view's buttons). Short they once stood in the sheet's head
+## beside Done (devicewalk2), which the search now has.
 func _place_foot_buttons() -> void:
 	if _prints == null or _list == null or _foot == null:
 		return
-	var into_head: bool = short and is_instance_valid(_head_row) and is_instance_valid(_head_done) \
-		and _head_done.get_parent() == _head_row
+	var home: Control = _bin_head if short and _bin_head != null else _foot
 	for button: Button in [_prints, _list]:
 		var parent: Node = button.get_parent()
-		# In the head, the row's height as Done has it: List stood 5 points
-		# short of Done beside it (devicewalk2). At the foot, at its top.
-		button.size_flags_vertical = _head_done.size_flags_vertical if into_head \
-			else Control.SIZE_SHRINK_BEGIN
-		if into_head:
-			if parent != _head_row:
-				if parent != null:
-					parent.remove_child(button)
-				_head_row.add_child(button)
-				_head_row.move_child(button, _head_done.get_index())
-		elif parent != _foot:
+		button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		if parent != home:
 			if parent != null:
 				parent.remove_child(button)
-			_foot.add_child(button)
+			home.add_child(button)
 	_fit_foot_line()
 
 
@@ -1025,20 +1063,90 @@ func _fit_foot_line() -> void:
 		_foot.visible = any
 
 
-## Where a new list is held in a phone's page: at its search, or lower by as
-## little as shows its first row whole, where the search, the shelves and a
-## row are taller than the list (a short sheet at 130% or 150%, a phone on
-## its side). While the search is typed in it stays in sight. Held at the
-## search alone, Techniques pressed there showed the search and the shelves
-## and none of its constructions (binshelf_phone_probe); the shelves are a
-## drag up the same list, as a phone's list keeps what is over it.
+## Where a new list is held in a phone's page: at its top, under the bin's
+## head and the set's and step's lines (the chips where they are in the
+## list, else the open palette's line or the parts), or lower by as little
+## as shows its first row whole, where the shelves and a row are taller than
+## the list (a short sheet at 130% or 150%, a phone on its side). Held at
+## the shelves alone, Techniques pressed there showed the shelves and none
+## of its constructions (binshelf_phone_probe); the shelves are a drag up
+## the same list, as a phone's list keeps what is over it. The search is in
+## the sheet's head, in sight however the list is held (set_head).
 func _search_top() -> float:
-	var top: float = _search.position.y
+	var top: float = _list_top_row()
 	var row: Control = _first_row()
-	if row == null or _search.has_focus() or _grid.get_parent() == _scroll:
+	if row == null or _grid.get_parent() == _scroll:
 		return top
 	var at: float = _grid.position.y + row.position.y
 	return clampf(at + row.size.y - _scroll.size.y, top, maxf(top, at))
+
+
+## The top of a phone's list under the rows a new list is held past: the
+## first shown after the step's line.
+func _list_top_row() -> float:
+	var page: Node = _grid.get_parent()
+	if page == _scroll or _step_line.get_parent() != page:
+		return 0.0
+	for at: int in range(_step_line.get_index() + 1, page.get_child_count()):
+		var row := page.get_child(at) as Control
+		if row != null and row.visible:
+			return row.position.y
+	return _grid.position.y
+
+
+## Whether the chips' window stands over a finger's list, kept in place as
+## it scrolls, or heads the list and scrolls with it: over it where that
+## leaves the list a whole row of parts (a tile, the tallest a list shows),
+## else in it, a drag down from a list held at its first row. All eight
+## shelves and a row did not fit an SE upright at 150% or any phone on its
+## side; held in place there the shelves left the list a sliver.
+func _pin_chips() -> void:
+	_pin_due = false
+	if not by_finger or _grid == null or _grid.get_parent() == _scroll or _category_scroll == null \
+			or not _scroll.is_visible_in_tree() or _scroll.size.y <= 0.0:
+		return
+	var root: Control = _scroll.get_parent()
+	var page: Control = _grid.get_parent()
+	var over: bool = _category_scroll.get_parent() == root
+	var chips: float = _category_scroll.get_combined_minimum_size().y \
+		+ float(root.get_theme_constant("separation"))
+	# A row of parts, and never under the list's least: while over it, the
+	# list held at its least is a bin made taller than its sheet.
+	var row: float = maxf(_tile_tall(), _scroll.custom_minimum_size.y)
+	var stays: bool = _scroll.size.y >= row and _scroll.size.y > _scroll.custom_minimum_size.y + 0.5 \
+		if over else _scroll.size.y - chips >= row + 1.0
+	if stays == over:
+		return
+	_category_scroll.get_parent().remove_child(_category_scroll)
+	if stays:
+		# Over the model's own sub-assembly's row, which is over the list.
+		root.add_child(_category_scroll)
+		root.move_child(_category_scroll, _own_row.get_index())
+	else:
+		page.add_child(_category_scroll)
+		page.move_child(_category_scroll, _step_line.get_index() + 1)
+	_fit_palette.call_deferred()
+
+
+func _pin_chips_soon() -> void:
+	if not _pin_due:
+		_pin_due = true
+		_pin_chips.call_deferred()
+
+
+var _pin_due: bool = false
+
+
+## A finger's tile's height, as made (_new_tile): one in the list or put by,
+## else as one is made.
+func _tile_tall() -> float:
+	for child: Node in _grid.get_children():
+		if child is Control and child.has_meta("tile"):
+			return (child as Control).get_combined_minimum_size().y
+	for item: Variant in _put_by:
+		if is_instance_valid(item):
+			return (item as Control).get_combined_minimum_size().y
+	return _z(84)
 
 
 ## A chip pressed by a finger ends the typing, as tapping away from a field
@@ -1298,6 +1406,9 @@ func _fit_palette() -> void:
 		var rows: int = maxi(2 if tall_column >= SHORT and not short else 1, _fit_shelves())
 		_category_scroll.custom_minimum_size.y = _chip_tall * rows \
 			+ float(_category_row.get_theme_constant("v_separation")) * (rows - 1)
+		# Over a finger's list or in it, as its new height leaves room.
+		if by_finger:
+			_pin_chips_soon()
 	var wants: float = _palette.get_combined_minimum_size().y
 	# The desktop's column keeps its room for parts: a row and a half of
 	# colours, the rest a scroll or a search away, as a laptop's short column
