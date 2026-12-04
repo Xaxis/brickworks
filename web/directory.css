@@ -303,8 +303,13 @@ dialog.bases-dialog .actions { margin-top: 16px; }
 .action-bar .more-menu { margin-left: auto; }
 /* On a phone, one row across the column, More at its end. */
 @media (width < 600px) { .action-bar { gap: var(--s-1); justify-content: space-between; } .action-bar .more-menu { margin-left: 0; } }
-.action-bar > .keep { border-color: var(--line); background: transparent; box-shadow: none; }
-.action-bar > .keep > button { min-height: calc(var(--control-h) - 2px); }
+/* Its edge drawn on its halves, so each is the bar's whole 44 px as Like's
+   and Share's are: drawn round the pair, each half was 42 (phonewalk2). */
+.action-bar > .keep { border: 0; background: transparent; box-shadow: none; }
+.action-bar > .keep > button { min-height: var(--control-h); border: 1px solid var(--line); }
+.action-bar > .keep > .keep-main { border-right: 0; }
+.action-bar > .keep:has(> [aria-pressed="true"]) > button { border-color: var(--accent-edge); }
+.action-bar > .keep:has(> [aria-pressed="true"]) > .keep-more { border-left-color: var(--line); }
 /* A model's Save is its icon, as Like's and Share's are, its word in its
    tooltip and its name ("Save Riverside Watchtower"): with the word, pre261's
    Save took the row to a second line at 1280 (the lead, 2026-11-23). Its

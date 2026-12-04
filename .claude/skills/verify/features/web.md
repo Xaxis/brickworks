@@ -2029,7 +2029,10 @@ plan with Claude as the client.
   target" (touchfit, 2026-12-04). The sweep measures the whole page,
   each target scrolled to where a finger's reach round it shows, and a
   FAIL names what cut it ("X over it": two rooms meet, grow the gap
-  between them; "its own box ending": no room yet) (touchfit2).
+  between them; "its own box ending": no room yet) (touchfit2). A target
+  cut by a pinned bar (a sticky or fixed header) is scrolled to the middle
+  and measured again, as a finger scrolls it out from under the bar
+  (phonewalk2: the model page's Save under the header read 39 to 41).
 - `ask dialog` (`web/kit.js` `ask` and `tell`, `dialog.ask` in
   `web/site.css`; dialogkit, 2026-11-23): the site's own question before an
   act, where the browser's `confirm()` and `alert()` were (32 of them, on
