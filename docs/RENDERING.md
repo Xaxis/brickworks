@@ -6435,6 +6435,98 @@ photograph's golden yellow, not lemon. Two places go the other way:
 - 6660's trans-yellow lights are amber, where the photograph has them lemon (about 99°). Their colour
   comes from what the glass absorbs, so the next lever is trans yellow's absorption, not the camera.
 
+## 5bp. A colour's own bounce, and clear plastic's depth, as two bands (photoreal67)
+
+Results, scripts, sheets and pools are in `bench/results/photoreal67-2026-12-04/` (`FINDINGS.txt`
+first). Round 66 is the base. Three arms were drawn at the same 8 draws, 41-48, at all five places and
+the bench:
+
+- r67 `8f9e89fbf` (branch `photoreal67`): both rules below. Taken.
+- r67b `6130365c9` (branch `photoreal67b`): the bed rule alone (bounces and the camera; glass as before).
+- r67g `1d798c197` (branch `photoreal67g`): the glass rule alone.
+
+**What was measured first** (`FINDINGS.txt` step 1):
+
+- The tracer multiplies RGB per channel at every bounce. A real yellow's reflectance (upsampled four
+  ways with colour-science: Jakob's sigmoid, Otsu's basis, pigment steps) keeps more of its own light
+  each time it meets it again. LDraw 14 after two bounces: 69.5° in RGB, 74.3-81.4° in the spectra;
+  after three, 53.5° against 63.7-76.3°. Red and blue barely move.
+- The tipper bed's inside is a cavity of its own yellow: 75% of its light comes straight from the
+  tent, 18% off yellow once, 5% twice, 2% more. That light is at 82.7° in RGB.
+- Round 66's linear saturation (1.3) pushes a yellow's blue, already at 0, below 0, and the clip there
+  turns the colour orange. Bed inside: photograph 91.0°, round 66 79.3°, the same saturation kept in
+  the gamut 84.9°.
+- LDraw 46 Trans Yellow, through 16, 24 and 40 LDU: 77.5°, 62.4°, 43.6° in RGB's exp(-a d); the
+  photograph's lights (8-20 LDU of solid plastic) are at 96.2°, near the colour's own 93.5°.
+- One rule fits every colour: a colour as two bands, each channel a share of the way from its dimmest
+  channel to its brightest, light kept k times = p hi^k + (1-p) lo^k. A grey, and every colour's
+  brightest and dimmest channels, are RGB's product exactly. Over 64 cases (25 solid colours at 2 and
+  3 bounces, 7 clear at three depths) against the spectra, RGB's hue error is 6.45° mean, two bands
+  10.03°, half way between them (geometric) 3.52°.
+
+**The rules** (none names a colour, a shot or a set):
+
+- A pigment's own bounce: light that bounced diffusely off a moulded part and next meets the same
+  colour takes it half way to two bands (`PIGMENT_BANDS` 0.5, the spectra's fit): `met_again` scales
+  the albedo by the ratio, which is 1 on a first meeting, on a grey, and on a mirrored bounce.
+- The camera in the gamut: `camera_saturated` cuts a pixel's saturation to what keeps its dimmest
+  channel at 0. A colour inside the gamut is saturated as before, so is every backdrop.
+- Clear plastic's depth: `glass_kept` is two bands all the way (`GLASS_BANDS` 1; the photograph asks
+  for more than the spectra). Through one part, each stretch keeps `kept(gone + t) / kept(gone)`, the
+  path's distance in that part carried along (two bands are no exponential).
+
+**Every copy.** `src/render/path_tracer.glsl` (the main loop's glass and bounces, and the shadow
+rays' glass in `through_masked`); `src/render/path_tracer_resolve.glsl`'s `camera_saturated`, at both
+places the saturation was. `tools/web/tracer_port.py` builds the browser's Best from those two files at
+the export, so the browser has both with no edit of its own (`--glsl` at `8f9e89fbf`: the photo, plain
+and marks tracers carry the rules, the resolve `camera_saturated`). `tools/photoreal/cycles/finish.py`
+takes the same camera. `StudioRender`'s `caught` (the saturation undone to meter the backdrop) needs no
+change: a real colour saturated by 1.3 keeps its dimmest channel at 0 or over, and the cut never acts.
+
+**The judge** (two pools for each arm, against round 66's split A/A in the same pools; mean of
+arm minus r66 over the pools):
+
+| shot | r67 (both) | r67b (bed) | r67g (glass) |
+| --- | --- | --- | --- |
+| leather 6532 | +0.015 held | +0.029 held | +0.009 held |
+| leather 6660 | -0.004 held | +0.011 held | -0.008 held |
+| wood 6660 | -0.006 held | +0.003 held | -0.017 **below** |
+| paper 6532 | +0.001 held | +0.004 held | -0.005 held |
+| terrazzo 6660 | -0.004 held | +0.002 held | -0.008 **below** |
+| bench 6532 | +0.004 held | +0.007 held | +0.005 held |
+| bench 6660 | +0.001 held | -0.001 held | +0.003 held |
+
+No shot of r67 or r67b falls below, and none rises above. The glass rule alone falls below on two of
+6660's shots, where both rules together hold. The judge calls every picture of every arm a photograph
+(0 of 672 answered render).
+
+**The render tells the judge names** (`wordbars67_r67.txt`, 672 verdicts each):
+
+| word | r66 | r66's A/A | r67 |
+| --- | --- | --- | --- |
+| colour off, wrong yellow, orange or amber | 0 | 0 | 0 |
+| CG | 0 | 0 | 0 |
+| flat | 1 | 3 | 0 |
+| washed out | 0 | 0 | 0 |
+| noise | 55 | 70 | 66 |
+
+"Noise" is 11 more than round 66 at the same draws, and 4 fewer than round 66 on its own other draws:
+inside the judge's spread.
+
+**Hue on every colour's lit faces**, against LDraw and the photographs (round 66's bar: the bed's
+inside and trans yellow within 5° of the photograph's, no colour round 66 brought within 3° moving
+out), was still in heavy's queue at the round's bound, behind the release train's solo timing checks.
+It lands in `hue67_r67b_r67g.txt` (r67 is measured first in it). Until then the hue bars are open.
+
+**Black squares**: 0 in r67's 56 pictures (`squares67_r67.txt`).
+
+**Time.** Best on the card: 1.026x round 66 over 8 same-moment pairs (1.012..1.069; A/A 0.972). In the
+browser, 1.004x (A/A 0.994).
+
+**Look** (`sheets/look67_bench_d42.png`, `sheets/look67_leather_d42.png`): the bed's inside loses round
+66's orange and reads the photograph's golden yellow. 6660's trans-yellow lights go from amber to a
+yellow nearer the photograph's lemon.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
