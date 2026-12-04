@@ -2720,18 +2720,26 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	   head's rule moved off the tabs' (appwalk3 F8, 2026-11-30), and a
 	   Talk row's three lines spread ~50 px apart (sitewalk4). The device
 	   walk's site clunks were these, at 28 to 36 points (touchfit,
-	   2026-12-04). Weightless (:where), so a component that places its own
-	   (absolute, a stretched link's z-index) keeps it. */
+	   2026-12-04). So is a link that is a line of its own, a paragraph, a
+	   list's row, a heading or a caption with nothing else to press in it
+	   ("Choose what you hear of", a design's name over its numbers, a
+	   note's one link, a designer's name under a model's title, 20 to 33
+	   points); a stretched link (a card's or a Talk row's title, its
+	   ::after the whole row) keeps its own (touchfit2). Weightless
+	   (:where), so a component that places its own (absolute, a stretched
+	   link's z-index) keeps it. */
 	:where(a.pill, button.pill, summary.pill, a.link, button.link:not(.sort), .model a.who, .crumbs a, .talk-crumbs a,
 		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply,
 		.post-head .face, .post-who a.who, .person-row .face, .person-row .names a, .list-row > .row-face, .row-title a,
-		.shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
+		:is(p, li, h2, h3, h4, figcaption) > a:only-child:not([class], .talk-row-title a), .list-top > a, .card > a.more,
+		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
 		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .badge, .beta-bar .cta.small,
 		.beta-bar .tester) { position: relative; }
 	:where(a.pill, button.pill, summary.pill, a.link, button.link:not(.sort), .model a.who, .crumbs a, .talk-crumbs a,
 		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply,
 		.post-head .face, .post-who a.who, .person-row .face, .person-row .names a, .list-row > .row-face, .row-title a,
-		.shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
+		:is(p, li, h2, h3, h4, figcaption) > a:only-child:not([class], .talk-row-title a), .list-top > a, .card > a.more,
+		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
 		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .badge, .beta-bar .cta.small,
 		.beta-bar .tester)::after, .table th .sort::before {
 		content: ""; position: absolute; top: 50%; left: 50%; width: var(--control-h); min-width: 100%;
@@ -2770,7 +2778,14 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	.segmented button { min-height: var(--control-h); }
 	.notice .lines > li > a { min-height: var(--control-h); }
 	.post-say, .share-to .cta.small { min-width: var(--control-h); justify-content: center; }
-	.table th, .table td { padding-block: 11px; }
+	/* A row a finger tall: the room round a cell's link lay over the next
+	   row's first cell, held over it on a wide table's scroll (40,
+	   touchfit2); a link that wraps in its cell is one box, its room all
+	   of it (43 wide, round the middle of three lines). */
+	.table th, .table td { padding-block: 13px; }
+	:is(td, dd) > a { display: inline-block; }
+	/* A pager's pages: 40 under a mouse. */
+	.pager-pages a { min-width: var(--control-h); height: var(--control-h); }
 	.post-made { height: var(--control-h); padding-block: 6px; margin-block: -6px; pointer-events: none; }
 	.post-made > * { pointer-events: auto; }
 	/* A post's name and title clip their own words (one line, a "…"; two
@@ -2786,4 +2801,20 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	   in the flow, its line with it. A box round each would lie over the
 	   next line's (touchfit2: 21 and 30 points). */
 	.links > li > a, footer > a { display: inline-flex; align-items: center; min-height: var(--control-h); }
+	/* The footer's links, one word some ("FAQ", "Talk", 28 wide): each takes
+	   its column's width, a row a finger presses anywhere on. */
+	.foot-links a { display: flex; }
+	/* A name that clips its own words ("…"), whose clip would cut a box
+	   round it: its room is its own padding (Builders to follow). */
+	.post-people a.who { padding-block: 8px; margin-block: -8px; }
+	/* What lies beside a target never takes its room: a list card's Follow
+	   line passes a touch on its empty edge through (the designer's room
+	   above it, 36 points); a composer's line of guidelines is a finger
+	   tall, so its link's room keeps off the box above and Post under it
+	   (40); a tile's way on reaches down into the tile's foot (37). A
+	   reply under its comment's Report it: web/directory.css. */
+	.collection-card .follow-line { pointer-events: none; }
+	.collection-card .follow-line > * { pointer-events: auto; }
+	.composer-foot { min-height: var(--control-h); }
+	.tile .more { padding-bottom: var(--s-2); margin-bottom: calc(-1 * var(--s-2)); }
 }

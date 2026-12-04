@@ -834,6 +834,12 @@ dialog.bases-dialog .set-chosen[hidden] { display: none; }
 	:is(.model-page, .talk-page) .comment { gap: 10px; padding: 10px 12px; }
 	.model-page .replies { padding-left: 10px; }
 }
+/* Under a finger, a comment's Report it and Reply keep their 44 (site.css
+   room boxes): the first reply's head sat 10 px under them and its name's
+   room lay over their foot (43, touchfit2). */
+@media (pointer: coarse) {
+	.model-page .replies { margin-top: 14px; gap: 14px; }
+}
 
 /* Follow (web/follow.js): on a profile, under its counts, and beside a
    model's designer. */
