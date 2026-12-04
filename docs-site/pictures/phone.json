@@ -1,0 +1,23 @@
+{
+  "shots": [
+    {
+      "id": "phone-parts-sheet",
+      "source": "app",
+      "window": "390x844",
+      "phone": true,
+      "setup": [
+        {"frames": 360},
+        {"key": "Escape", "after": 20},
+        {"call": "_phone._chose", "args": ["parts"]},
+        {"frames": 180}
+      ],
+      "settle": 60,
+      "crop": "window",
+      "alt": "The parts sheet on a phone, 390 pixels across, over the lower half of the screen: the search and Done at its head, the shelves under them, and the parts as pictures, the red car still in sight above it.",
+      "caption": "Parts on a phone: the search and Done head the sheet, the shelves under them.",
+      "features": [
+        "ui:a phone's chrome gives the model the screen"
+      ]
+    }
+  ]
+}
