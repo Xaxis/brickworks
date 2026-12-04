@@ -22,10 +22,11 @@ extends SceneTree
 const LANGUAGES: Array[String] = ["de", "fr", "es"]
 const COUNTS: Array[int] = [0, 1, 2, 5]
 const WATCHDOG := 900.0
-## The lines drawn in the pictures: a part's description (element maker) and
-## the collection's summary, whose counts each take their own form.
+## The lines drawn in the pictures: a part's description (Part tool) and the
+## collection's summary, whose counts each take their own form. Before, the
+## first was English at 1 and 5 and the second English at 1.
 const PICTURED: Array = [
-	["%d stud on top", "%d studs on top"],
+	["%d Technic hole through it", "%d Technic holes through it"],
 	["%s and %s — %s piece in all, kept with your account", "%s and %s — %s pieces in all, kept with your account"],
 ]
 
