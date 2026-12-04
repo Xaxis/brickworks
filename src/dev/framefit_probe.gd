@@ -476,13 +476,19 @@ func _measure(when: String, label: String) -> Dictionary:
 		said.append("the window's edge %.1f%%" % (100.0 * int(mask["edge"]) / float(count)))
 	var share: float = minf(1.0, float(under_all) / float(count))
 	# The room left free: Simple's line takes its band, and each bar or
-	# button the band it takes along the room's edge (bands_of).
+	# button the band it takes along the room's edge (bands_of). Where the
+	# tree keeps the line a place of its own (SimpleLayer._band_now:
+	# framefit2), that place, whatever the words say now: words of one line
+	# leave the rest of the place empty, never room for the model.
 	var covers: Array[Rect2] = []
+	var place: Variant = _simple.get("_band_now")
 	for one: Array in overs:
 		var name: String = one[0]
 		if name == "header" or name == "tray":
 			continue
 		var rect: Rect2 = one[1]
+		if name == "line" and place is Rect2 and (place as Rect2).has_area():
+			rect = Rect2((place as Rect2).position + _simple.get_global_rect().position, (place as Rect2).size)
 		if name == "line":
 			if rect.get_center().y > room.get_center().y:
 				rect = Rect2(room.position.x, rect.position.y, room.size.x, room.end.y - rect.position.y)
