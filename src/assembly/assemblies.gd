@@ -2208,6 +2208,37 @@ func locked_in_copies(ids: Array) -> String:
 	var lifting: Dictionary = {}
 	for brick_id: Variant in ids:
 		lifting[int(brick_id)] = true
+	# A twin that holds the lift is a locked part left where it stands, in a
+	# copy of a sub-model round a lifted part, so it shares that sub-model's
+	# definition with a level of the lifted part's path. The few locked parts
+	# are read first: a lift none of whose levels is one of theirs (the whole
+	# model, every lock in hand; a part far from any lock) reads neither the
+	# index nor the copies. On the Titanic (9,205 parts) that was a pass over
+	# the whole model a lift, 46 ms warm and 100 cold (reds376).
+	var theirs: Dictionary = {}
+	for locked_id: Variant in builder.locked:
+		var held: BrickWorld.Brick = world.get_brick(int(locked_id))
+		if held == null or lifting.has(held.id):
+			continue
+		for segment: String in segments(path_of(held)):
+			theirs[definition(segment)] = true
+	if theirs.is_empty():
+		return ""
+	var near: Dictionary = {}
+	for brick_id: int in lifting:
+		var brick: BrickWorld.Brick = world.get_brick(brick_id)
+		if brick == null or scenery.has(brick_id):
+			continue
+		var own: String = path_of(brick)
+		if near.has(own):
+			continue
+		near[own] = false
+		for segment: String in segments(own):
+			if theirs.has(definition(segment)):
+				near[own] = true
+				break
+	if not near.values().has(true):
+		return ""
 	_index()
 	# Each level asked once, and each level's parts paired in one go, as the
 	# follow pairs them: Orthanc lifted whole asks each sub-model once, where
@@ -2220,6 +2251,10 @@ func locked_in_copies(ids: Array) -> String:
 		if brick == null or scenery.has(brick_id):
 			continue
 		var own: String = path_of(brick)
+		# The level it is asked at is one of its path's, and none of those is
+		# a locked part's sub-model: no copy of that level holds a lock.
+		if not near[own]:
+			continue
 		if not round_it.has(own):
 			var up: String = own
 			while not up.is_empty() and _all_of(up, lifting, whole):
@@ -3259,18 +3294,21 @@ func _laid_on(a: Array, b: Array, fit: Dictionary) -> Dictionary:
 
 ## Whether any of [param asked] (paths) has a copy, as [method copies_of]
 ## inside a pass finds them: every path of a part that is no baseplate, read
-## from each part's own path, not built into the index.
+## from each part's own path, not built into the index; the index's own
+## paths where it is made for the model as it is (they are those), not a
+## second pass over every part (9 ms on the Titanic).
 func _any_copied(asked: Array) -> bool:
-	var own: Dictionary = {}
-	for brick: BrickWorld.Brick in world.bricks():
-		if not scenery.has(brick.id):
-			own[path_of(brick)] = true
-	var every: Dictionary = {}
-	for at: String in own:
-		var path: String = ""
-		for segment: String in segments(at):
-			path = join(path, segment)
-			every[path] = true
+	var every: Dictionary = _under if _current() else {}
+	if not _current():
+		var own: Dictionary = {}
+		for brick: BrickWorld.Brick in world.bricks():
+			if not scenery.has(brick.id):
+				own[path_of(brick)] = true
+		for at: String in own:
+			var path: String = ""
+			for segment: String in segments(at):
+				path = join(path, segment)
+				every[path] = true
 	for path: String in asked:
 		var name: String = definition(leaf(path))
 		for other: String in every:
@@ -3402,17 +3440,29 @@ func _index() -> void:
 	_indexed = true
 	_indexed_as = model
 	_under.clear()
+	# The lists a part goes in (its own path's and each round it) found once
+	# a path, not split and joined again a part: the Titanic's 9,205 parts lie
+	# in a few hundred paths, and the index is made again after every edit.
+	# Each list keeps the model's order, which best_match's ties read.
+	var lists_of: Dictionary = {}
 	for brick: BrickWorld.Brick in world.bricks():
 		if scenery.has(brick.id):
 			continue
-		var path: String = ""
-		for segment: String in segments(path_of(brick)):
-			path = join(path, segment)
-			var listed: Variant = _under.get(path)
-			if listed == null:
-				listed = []
-				_under[path] = listed
-			(listed as Array).append(brick)
+		var own: String = path_of(brick)
+		var lists: Variant = lists_of.get(own)
+		if lists == null:
+			lists = []
+			var path: String = ""
+			for segment: String in segments(own):
+				path = join(path, segment)
+				var listed: Variant = _under.get(path)
+				if listed == null:
+					listed = []
+					_under[path] = listed
+				(lists as Array).append(listed)
+			lists_of[own] = lists
+		for listed: Array in lists:
+			listed.append(brick)
 
 
 ## The model as the index is kept for.
