@@ -60,6 +60,9 @@ const BARED := &"touch_bared"
 ## The words a bare dialog put away as well, still short of room (_bare):
 ## the Labels, shown again once the keyboard goes.
 const HUSHED := &"touch_hushed"
+## The field that took a hushed dialog's one question as its hint, given
+## back its empty hint with the question.
+const HINTED := &"touch_hinted"
 
 ## Every font size a control may have, by its theme's name for it.
 const FONTS: Array[StringName] = [&"font_size", &"normal_font_size", &"bold_font_size",
@@ -990,11 +993,24 @@ func _bare(window: Window, space: Rect2, k: float) -> void:
 				label.visible = false
 				words.append(label)
 		window.set_meta(HUSHED, words)
+		# One question put away, an empty field with no hint of its own says
+		# it as its hint, as an alert's field does: Save's empty field stood
+		# with nothing to say what it was for (phonewalk2's walk, 130% on
+		# its side).
+		var field := typing() as LineEdit
+		if field != null and words.size() == 1 and field.placeholder_text.is_empty():
+			field.placeholder_text = words[0].text
+			window.set_meta(HINTED, field)
 	else:
 		for label: Variant in window.get_meta(HUSHED):
 			if is_instance_valid(label):
 				(label as Label).visible = true
 		window.remove_meta(HUSHED)
+		if window.has_meta(HINTED):
+			var hinted: Variant = window.get_meta(HINTED)
+			if is_instance_valid(hinted):
+				(hinted as LineEdit).placeholder_text = ""
+			window.remove_meta(HINTED)
 
 
 ## The words [param window] says: its own text and every Label in what it

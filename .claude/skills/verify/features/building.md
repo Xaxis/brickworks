@@ -3984,7 +3984,8 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   field no longer takes a letter with the keyboard up; where its title and
   question are not back once the keyboard goes (`TouchSizing._bare`: a
   dialog with a Cancel gives up its title bar only while typed in with no
-  room for it, and its words too if still short, as at 130% on its side);
+  room for it, and its words too if still short, as at 130% on its side,
+  its one question then the empty field's hint until they are back);
   or where, in Simple, a notice's line stays up under More's sheet, or is
   not back once the sheet is shut. `MEASURE|size|save_top|` lines;
   pictures in `--pictures=DIR`. `PROBE_TIMEOUT=1500`.

@@ -150,6 +150,11 @@ func _save(label: String, keys_css: float, scale: float) -> void:
 	var words: Label = bar.get("_ask_name_words") as Label
 	print("MEASURE|%s|save_top|%.1f|bare|%s|words|%s" % [label, whole.position.y, str(dialog.borderless),
 		"shown" if words.visible else "put away"])
+	# The question put away, the empty field says it as its hint.
+	if not words.visible:
+		_ok(field.placeholder_text == words.text,
+			"%s: the question put away, the empty field's hint says it (\"%s\")" % [label, field.placeholder_text])
+		await _picture("save_hint_" + label)
 	# Its title given up or not, the field keeps the keyboard and takes a
 	# letter: on the web a field that lost focus took the keyboard down with it.
 	var key := InputEventKey.new()
@@ -170,9 +175,9 @@ func _save(label: String, keys_css: float, scale: float) -> void:
 	_touch.keyboard_is(0.0)
 	await _frames(20)
 	var back: Rect2 = _whole(dialog)
-	_ok(not dialog.borderless and words.visible and back.position.y >= -0.5 \
-			and absf(back.end.y - titled.end.y) <= 1.0,
-		"%s: the keyboard gone, Save's title and its question back and the dialog where it was (%s, was %s)"
+	_ok(not dialog.borderless and words.visible and field.placeholder_text.is_empty() \
+			and back.position.y >= -0.5 and absf(back.end.y - titled.end.y) <= 1.0,
+		"%s: the keyboard gone, Save's title and its question back, the field's hint empty again, and the dialog where it was (%s, was %s)"
 		% [label, _said(back), _said(titled)])
 	field.release_focus()
 	dialog.hide()
