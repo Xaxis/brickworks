@@ -4023,9 +4023,14 @@ func _process(_delta: float) -> void:
 		_save.disabled = not shell.can("save")
 		_share.disabled = not shell.can("share")
 	var picked: bool = builder != null and not builder.is_carrying() and not acts_on().is_empty()
+	var way: Array[Control] = _giving_way()
 	for button: Button in [_turn, _copy, _delete]:
-		if button.visible != (picked and not _moving):
-			button.visible = picked and not _moving
+		var shown: bool = picked and not _moving and not way.has(button)
+		if button.visible != shown:
+			button.visible = shown
+	for button: Button in [_save, _share, _fit, _undo, _redo]:
+		if button.visible != not way.has(button):
+			button.visible = not way.has(button)
 	if _bin.visible != _moving:
 		_bin.visible = _moving
 	# Nothing is aimed while no finger is: the ghost a stale pointer left goes.
@@ -4626,9 +4631,10 @@ func _show_offers() -> void:
 		return
 	var offered: bool = _up() and not _start.busy() and not _ask_open and _hand_empty() \
 		and _start.plate_empty()
-	var picture: bool = offered
-	var describe: bool = offered and _start.describe_ready()
-	var stop: bool = _up() and _start.state == "designing"
+	var way: Array[Control] = _giving_way()
+	var picture: bool = offered and not way.has(_from_picture)
+	var describe: bool = offered and _start.describe_ready() and not way.has(_describe)
+	var stop: bool = _up() and _start.state == "designing" and not way.has(_stop_run)
 	var changed: bool = false
 	for pair: Array in [[_from_picture, picture], [_describe, describe], [_stop_run, stop]]:
 		var button: Button = pair[0]
@@ -4640,6 +4646,33 @@ func _show_offers() -> void:
 		# An offer come or gone moves the others along: noted now, not at the
 		# next laying out, so a press at one's old place goes to it (_aimed_at).
 		_note_moves()
+
+
+## What of Simple's own over the model gives way to the sheet of more parts
+## while it shows (touchfit, 2026-12-04): on an iPad its search lay under
+## Save and Fit and its tiles under Undo and Redo, a tap there either's. Each
+## group whose room meets the sheet's goes whole (the row, Undo and Redo,
+## Turn, Copy and Delete, the offers), as a sheet covers what is under it;
+## back as it shuts, or as a part dragged out of it rides over the model. The
+## row in a short window's header is clear of it and stays. Where a hidden one
+## stands is where it was laid, so the test holds while it is hidden.
+func _giving_way() -> Array[Control]:
+	var way: Array[Control] = []
+	if _more == null or not _more.is_open() or _more.carrying or _undo == null:
+		return way
+	var sheet: Rect2 = _more.get_rect()
+	for group: Array in [[_save, _share, _fit], [_undo, _redo], [_turn, _copy, _delete],
+			[_from_picture, _describe, _stop_run]]:
+		var meets: bool = false
+		for control: Variant in group:
+			if control != null and (control as Control).get_rect().intersects(sheet):
+				meets = true
+				break
+		if meets:
+			for control: Variant in group:
+				if control != null:
+					way.append(control as Control)
+	return way
 
 
 ## The offers shown laid at the model's foot by the tray, right-aligned
