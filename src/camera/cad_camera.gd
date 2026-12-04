@@ -2031,7 +2031,13 @@ static func free_rects(room: Rect2, covers: Array, least: float = 1.0) -> Array[
 ## ball, and framed by the ball Simple's new 16 x 16 plate took 43% of a
 ## 1280 x 800 window's room. Each corner kept inside the part of the window
 ## the model is seen in, with [param margin] to spare, as [method frame]'s.
-func frame_corners(box: AABB, margin: float = 1.05) -> void:
+##
+## With [param shape], points round what of the box is drawn (the corners of
+## its parts, a few hundred: SimpleLayer's), those instead of the box's
+## eight: the box of a house on its base plate is as tall as its aerial all
+## the way across the plate, and framed by it the house was drawn low and
+## small, a quarter of the room empty over it (framefit2).
+func frame_corners(box: AABB, margin: float = 1.05, shape: PackedVector3Array = PackedVector3Array()) -> void:
 	var line: float = _floor_line()
 	frame(box, margin)
 	if box.size.length_squared() <= 0.0 or projection == Camera3D.PROJECTION_ORTHOGONAL:
@@ -2044,8 +2050,11 @@ func frame_corners(box: AABB, margin: float = 1.05) -> void:
 	var back: Vector3 = axes[2]
 	# Each corner across, up and toward the eye from the focus.
 	var corners: Array[Vector3] = []
-	for n: int in 8:
-		var from_focus: Vector3 = box.get_endpoint(n) - _target_focus
+	if shape.is_empty():
+		for n: int in 8:
+			shape.append(box.get_endpoint(n))
+	for point: Vector3 in shape:
+		var from_focus: Vector3 = point - _target_focus
 		corners.append(Vector3(from_focus.dot(right), from_focus.dot(up), from_focus.dot(back)))
 	# Fitted to the whole seen rect first, for the picture's shape; then, where
 	# something lies over the rect, into the clear part that shape is drawn

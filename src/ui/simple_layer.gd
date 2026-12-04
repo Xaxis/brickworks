@@ -410,6 +410,20 @@ var _framed_room: Array = []
 ## The room as the frame before saw it: a room changed is framed for once it
 ## has held a frame, not while a laying out is half done.
 var _room_was: Array = []
+## The world's drawn shape ([method _shape]) and the world it is of
+## ([method _world_now]); a big world's read a slice a frame meanwhile.
+var _shape_key: Array = []
+var _shape_kept: PackedVector3Array = PackedVector3Array()
+var _shape_reading: bool = false
+## The last framing was by the world's box, its shape still being read: it
+## frames again by the shape once that is in ([method _keep_framed]).
+var _framed_by_box: bool = false
+## Simple's line of what a finger does next takes this band of the model's
+## room, in the layer's units, whatever it says ([method _lay_pill]): as it
+## is laid now, and as the window and the bars lay it (the empty plate's
+## offers, which the person's first part takes away, aside).
+var _band_now: Rect2 = Rect2()
+var _band_rest: Rect2 = Rect2()
 
 ## Full's selection, set aside on the way in, of the world's generation it
 ## was made in; brought back on the way out unless something was chosen in
@@ -2220,13 +2234,20 @@ func _sketch() -> void:
 ## changes while the view is where this put it ([method _keep_framed]). Framed
 ## into the whole room, a house's top bricks lay under the month's challenge
 ## on an iPad (framefit).
+##
+## By what of the world is drawn ([method _shape]), not by its box: framed
+## by the box, a house on its base plate was drawn low and small, a quarter
+## of the room empty over it, where the box's top reached out over the plate
+## as high as the aerial (framefit2).
 func _frame() -> void:
 	var camera: CadCamera = app.get("_camera")
 	camera.max_distance = float(_camera_was.get("far", 40000.0))
 	var box: AABB = world_box()
 	if box.size.length_squared() <= 0.0:
 		return
-	camera.frame_corners(box, 1.08)
+	var shape: PackedVector3Array = _shape()
+	_framed_by_box = shape.is_empty()
+	camera.frame_corners(box, 1.08, shape)
 	_set_far(camera.get("_target_distance"))
 	_framed_pose = _pose(camera)
 	_framed_gen = (app.get("_world") as BrickWorld).generation()
@@ -2241,22 +2262,74 @@ func _frame() -> void:
 ## empty plate's offers and a run's Stop; and where Turn, Copy and Delete and
 ## the bin come (a part chosen, a part on the move), shown or not, so that
 ## choosing a part never frames the view again, and a part carried to a spot
-## of the model is never dropped in the bin over it. Not this layer's line of
-## what a finger does next: a finger goes through it to the model, and its
-## words and place change with every act, so a model framed clear of it would
-## move with each. Not a sheet the person opened over everything (More's, or
-## a phone's notice opened whole, for which the line it folds to is kept).
+## of the model is never dropped in the bin over it. And the band this
+## layer's line of what a finger does next stands in ([member _band_now]):
+## its words change with every act, its place does not, and the model is
+## framed clear of that place (left out, the line lay across a house's base
+## plate on an iPad: framefit2). Not a sheet the person opened over
+## everything (More's, or a phone's notice opened whole, for which the line
+## it folds to is kept).
 func over_view() -> Array[Rect2]:
 	var out: Array[Rect2] = _bars_over()
 	if out.is_empty():
 		return out
+	if _band_now.has_area() and _band_now != _band_rest:
+		out.append(Rect2(_band_now.position + get_global_rect().position, _band_now.size))
 	var pad: float = p(GAP)
 	for control: Control in [_from_picture, _describe, _stop_run]:
 		if control != null and control.is_visible_in_tree():
 			out.append(control.get_global_rect().grow(pad))
 	if _ask_open and _ask != null and _ask.is_visible_in_tree():
 		out.append(_ask.get_global_rect().grow(pad))
+	return _as_bands(out)
+
+
+## Each of [param rects] as the band it takes of the model's room ([method
+## edge_band]); none for what lies outside the room or inside another's band
+## (Turn, Copy and Delete a row up on a small phone stand in the line's).
+func _as_bands(rects: Array[Rect2]) -> Array[Rect2]:
+	var room: Rect2 = model_room(get_viewport().get_visible_rect())
+	var bands: Array[Rect2] = []
+	for rect: Rect2 in rects:
+		bands.append(edge_band(rect, room))
+	var out: Array[Rect2] = []
+	for n: int in rects.size():
+		if not bands[n].has_area():
+			continue
+		var cut: Rect2 = rects[n].intersection(room)
+		var inside: bool = false
+		for m: int in rects.size():
+			if m != n and bands[m] != bands[n] and bands[m].encloses(cut):
+				inside = true
+				break
+		if not inside and not out.has(bands[n]):
+			out.append(bands[n])
 	return out
+
+
+## [param rect], something over the model's [param room], as the band of the
+## room it takes: a bar or a button along the room's top or foot takes the
+## room's whole width down to it or up from it, one at a side halfway down
+## (Undo and Redo up a tablet's left) the room's whole height beside it, one
+## in the middle itself. The room left is one rect between them, the stage
+## the model is framed in: never a slot between two buttons of a row, where
+## framed by what was left a house rose up between Share and Fit
+## (framefit2's measure).
+static func edge_band(rect: Rect2, room: Rect2) -> Rect2:
+	var cut: Rect2 = rect.intersection(room)
+	if not cut.has_area():
+		return Rect2()
+	var middle: Vector2 = cut.get_center()
+	var quarter: Vector2 = room.size * 0.25
+	if middle.y > room.position.y + quarter.y and middle.y < room.end.y - quarter.y:
+		if middle.x < room.position.x + quarter.x:
+			return Rect2(room.position.x, room.position.y, cut.end.x - room.position.x, room.size.y)
+		if middle.x > room.end.x - quarter.x:
+			return Rect2(cut.position.x, room.position.y, room.end.x - cut.position.x, room.size.y)
+		return cut
+	if middle.y < room.get_center().y:
+		return Rect2(room.position.x, room.position.y, room.size.x, cut.end.y - room.position.y)
+	return Rect2(room.position.x, cut.position.y, room.size.x, room.end.y - cut.position.y)
 
 
 ## Of [method over_view], what comes and goes by itself or with the window:
@@ -2282,7 +2355,10 @@ func _bars_over() -> Array[Rect2]:
 		if _notice_open and _phone():
 			rect = Rect2(rect.position, Vector2(_notices_across, p(Phone.TARGET)))
 		out.append(rect.grow(pad))
-	return out
+	# The line's band as the window and the bars lay it.
+	if _band_rest.has_area():
+		out.append(Rect2(_band_rest.position + get_global_rect().position, _band_rest.size))
+	return _as_bands(out)
 
 
 ## The model's room and the bars over it, in whole units: what a framing
@@ -2312,7 +2388,10 @@ func _keep_framed() -> void:
 	var now: Array = _room_now()
 	var held: bool = now != _room_was
 	_room_was = now
-	if held or now == _framed_room or _hands_on(camera):
+	# A big world framed by its box while its shape was read: by the shape
+	# once it is in.
+	var shape_in: bool = _framed_by_box and not _shape_kept.is_empty() and _shape_key == _world_now()
+	if held or (now == _framed_room and not shape_in) or _hands_on(camera):
 		return
 	if (app.get("_world") as BrickWorld).generation() != _framed_gen \
 			or (app.get("_store") as ModelStore).laying:
@@ -2333,6 +2412,150 @@ func _hands_on(camera: CadCamera) -> bool:
 func world_box() -> AABB:
 	_know_world()
 	return _box_kept
+
+
+## Cells each way a world's box is cut into for its drawn shape ([method
+## _shape]).
+const SHAPE_CELLS := 6
+## Worlds of more parts than this have their shape read a slice a frame
+## (FramePace): read at once, Orthanc's 10,101 were ~30 ms of a frame.
+const SHAPE_AT_ONCE := 1500
+
+
+## Points round what of Simple's world is drawn, for a framing by them
+## (CadCamera.frame_corners): the world's box cut into [constant
+## SHAPE_CELLS] cells each way, and in each cell a part of the world reaches
+## into, the box of what of the parts (and the floor's plate) lies in it; the
+## corners of those boxes, but for cells with a part-filled cell on all six
+## sides, which are never the picture's edge. A house on its 32 x 32 base
+## plate is its plate, its walls and roof and its aerial, not a box as high as
+## the aerial across the whole plate. [] while a big world's is still read
+## ([constant SHAPE_AT_ONCE]): it is framed by its box meanwhile.
+func _shape() -> PackedVector3Array:
+	var key: Array = _world_now()
+	if key.is_empty():
+		return PackedVector3Array()
+	if key == _shape_key:
+		return _shape_kept
+	if (app.get("_world") as BrickWorld).brick_count() <= SHAPE_AT_ONCE:
+		var boxes: Array[AABB] = _floor_box(key)
+		for brick: BrickWorld.Brick in (app.get("_world") as BrickWorld).bricks():
+			var box: AABB = _part_box(brick)
+			if box.has_volume():
+				boxes.append(box)
+		var cells: Dictionary = {}
+		var whole: AABB = _whole_of(boxes)
+		for box: AABB in boxes:
+			_cell_in(cells, box, whole)
+		_shape_key = key
+		_shape_kept = _shape_of(cells, whole)
+		return _shape_kept
+	if not _shape_reading:
+		_read_shape.call_deferred()
+	return PackedVector3Array()
+
+
+## [method _shape] for a big world, a slice a frame; dropped when Simple is
+## left or the world changes meanwhile.
+func _read_shape() -> void:
+	var key: Array = _world_now()
+	if key.is_empty() or key == _shape_key or _shape_reading:
+		return
+	_shape_reading = true
+	var pace := FramePace.new(FramePace.LIGHT_US, FramePace.LIGHT_SHARE)
+	var boxes: Array[AABB] = _floor_box(key)
+	for brick: BrickWorld.Brick in (app.get("_world") as BrickWorld).bricks():
+		if pace.due():
+			await pace.next()
+			if not _up() or _world_now() != key:
+				_shape_reading = false
+				return
+		var box: AABB = _part_box(brick)
+		if box.has_volume():
+			boxes.append(box)
+	var whole: AABB = _whole_of(boxes)
+	var cells: Dictionary = {}
+	for box: AABB in boxes:
+		if pace.due():
+			await pace.next()
+			if not _up() or _world_now() != key:
+				_shape_reading = false
+				return
+		_cell_in(cells, box, whole)
+	_shape_key = key
+	_shape_kept = _shape_of(cells, whole)
+	_shape_reading = false
+
+
+## [param brick]'s box in the world, as Main._model_bounds reads it; none
+## for scenery or a part with no mesh.
+func _part_box(brick: BrickWorld.Brick) -> AABB:
+	if (app.get("_store") as ModelStore).scenery.has(brick.id):
+		return AABB()
+	var part: Lbm.PartMesh = (app.get("_library") as PartLibrary).mesh_for(brick.part_id)
+	if part == null:
+		return AABB()
+	return brick.transform * part.bounds
+
+
+## The floor's plate as [method _know_world_from] rounds it, for the world
+## [param key]: [] with no floor.
+static func _floor_box(key: Array) -> Array[AABB]:
+	var out: Array[AABB] = []
+	var area: AABB = key[4]
+	if area.size.x > 0.0 and area.size.z > 0.0:
+		out.append(AABB(area.position - Vector3(0.0, BrickLattice.PLATE, 0.0),
+			area.size + Vector3(0.0, BrickLattice.PLATE + FloorLayer.STUD_HIGH, 0.0)))
+	return out
+
+
+static func _whole_of(boxes: Array[AABB]) -> AABB:
+	var whole := AABB()
+	for n: int in boxes.size():
+		whole = boxes[n] if n == 0 else whole.merge(boxes[n])
+	return whole
+
+
+## [param box] into [param cells] (a cell's index to the box of what lies in
+## it), [param whole] cut into [constant SHAPE_CELLS] each way.
+static func _cell_in(cells: Dictionary, box: AABB, whole: AABB) -> void:
+	var cell: Vector3 = (whole.size / float(SHAPE_CELLS)).max(Vector3.ONE * 0.001)
+	var low: Vector3i = Vector3i(((box.position - whole.position) / cell).floor()).clamp(
+		Vector3i.ZERO, Vector3i.ONE * (SHAPE_CELLS - 1))
+	var high: Vector3i = (Vector3i(((box.end - whole.position) / cell).ceil()) - Vector3i.ONE).clamp(
+		low, Vector3i.ONE * (SHAPE_CELLS - 1))
+	for k: int in range(low.z, high.z + 1):
+		for j: int in range(low.y, high.y + 1):
+			for i: int in range(low.x, high.x + 1):
+				var at := AABB(whole.position + Vector3(i, j, k) * cell, cell)
+				var inside: AABB = box.intersection(at)
+				if not inside.has_volume():
+					continue
+				var n: int = i + SHAPE_CELLS * (j + SHAPE_CELLS * k)
+				cells[n] = (cells[n] as AABB).merge(inside) if cells.has(n) else inside
+
+
+## The corners of [param cells]' boxes ([method _cell_in]), but for a cell
+## with a filled cell on all six sides.
+static func _shape_of(cells: Dictionary, whole: AABB) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var last: int = SHAPE_CELLS - 1
+	for n: int in cells:
+		var i: int = n % SHAPE_CELLS
+		var j: int = (n / SHAPE_CELLS) % SHAPE_CELLS
+		var k: int = n / (SHAPE_CELLS * SHAPE_CELLS)
+		if i > 0 and i < last and j > 0 and j < last and k > 0 and k < last \
+				and cells.has(n - 1) and cells.has(n + 1) \
+				and cells.has(n - SHAPE_CELLS) and cells.has(n + SHAPE_CELLS) \
+				and cells.has(n - SHAPE_CELLS * SHAPE_CELLS) and cells.has(n + SHAPE_CELLS * SHAPE_CELLS):
+			continue
+		var box: AABB = cells[n]
+		for corner: int in 8:
+			out.append(box.get_endpoint(corner))
+	if out.is_empty() and whole.has_volume():
+		for corner: int in 8:
+			out.append(whole.get_endpoint(corner))
+	return out
 
 
 ## Where a part may stand on the ground in Simple's world, seen from above:
@@ -3344,11 +3567,10 @@ func _lay_pill() -> void:
 	# Never over Save, Share and Fit. With Turn, Copy and Delete a row up
 	# (150% on a 390 phone) the line rose over them: German's three lines
 	# hid Speichern and Teilen. Where the room between them and the buttons
-	# under it is short, the line says only its first part (what a finger
-	# does next, not the tip after its dot); where even that is too tall, a
-	# standing line steps aside (the buttons say what they do), and what
-	# was just said (a why, a Copied) lies under Fit for its moment.
+	# under it is short of the line's band, the line steps aside (the
+	# buttons say what they do).
 	# Over the empty plate's offers where they meet the line's width.
+	var foot_rest: float = foot
 	if _offers_top < INF and _offers_left < (model_right + inner) * 0.5 + p(12.0):
 		foot = minf(foot, _offers_top - p(8.0))
 	# Under the row, and under the step bar and the notices, which come under
@@ -3385,46 +3607,73 @@ func _lay_pill() -> void:
 			in_slot = true
 			ceiling = steps_slot.position.y + steps_slot.size.y
 			foot = ceiling + p(Phone.TARGET)
-	# What was just said is cut to the lines that fit on every phone: over the
-	# model's foot, with no room under Save, Share and Fit, it was drawn down
-	# over Undo and Redo (390 x 844 at 115%, simpleshort's pictures).
-	var cut: bool = hang or _phone()
-	var said: bool = Time.get_ticks_msec() < _said_until and words == _said and _hold == 0
-	var made: String = str([words, inner, foot, ceiling, said, left, in_slot])
+	# Its place is a band of its own, as tall as the words it stands with say
+	# (two lines at most), whatever it says: the model is framed clear of the
+	# band (over_view), and words taller than it say their first part, then
+	# the lines that fit, ended with an ellipsis. Its words change with every
+	# act; laid to their height, the line's top rose over the model's foot
+	# with a longer one, and left out of the room taken it lay across a
+	# house's base plate on an iPad (framefit2).
+	var band: float = foot - ceiling if in_slot else _band_tall(inner)
+	_pill_room = (ceiling + band <= foot + 0.5) if hang or in_slot else (foot - band >= ceiling - 0.5)
+	var header: float = _header_foot()
+	var model_foot: float = _model_foot(room)
+	if not _pill_room:
+		_band_now = Rect2()
+		_band_rest = Rect2()
+	elif hang or in_slot:
+		# From the model's room's top down to the band's foot, the stack over it
+		# taken already.
+		var bottom: float = (foot if in_slot else ceiling + band)
+		_band_now = Rect2(0.0, header, model_right, maxf(bottom - header, 0.0))
+		_band_rest = _band_now
+	else:
+		# From the band's top down to the room's foot: the line, and under it
+		# Undo and Redo, or Turn, Copy, Delete and the bin, where they stand.
+		_band_now = Rect2(0.0, foot - band, model_right, maxf(model_foot - foot + band, 0.0))
+		_band_rest = Rect2(0.0, foot_rest - band, model_right, maxf(model_foot - foot_rest + band, 0.0))
+	var made: String = str([words, inner, band])
 	if made != _pill_made:
 		_pill_made = made
 		_pill_words.custom_minimum_size.x = inner
 		_pill_words.max_lines_visible = -1
 		_pill_words.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		var shown_words: String = words
-		_pill_room = foot - _pill_tall(words, inner) >= ceiling
-		if not _pill_room and words.contains(" · "):
+		if _pill_tall(words, inner) > band + 0.5 and words.contains(" · "):
 			shown_words = words.get_slice(" · ", 0)
-			_pill_room = foot - _pill_tall(shown_words, inner) >= ceiling
-		# What was just said, too long for the room a short window leaves:
-		# the lines that fit, ended with an ellipsis, rather than over the
-		# model's middle.
-		if cut and not _pill_room and said:
-			var lines: int = _pill_lines(shown_words, inner, foot - ceiling)
-			if lines > 0:
-				_pill_words.max_lines_visible = lines
-				_pill_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-				_pill_room = true
+		if _pill_tall(shown_words, inner) > band + 0.5:
+			_pill_words.max_lines_visible = maxi(1, _pill_lines(shown_words, inner, band))
+			_pill_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_pill_words.text = shown_words
 	var size_now: Vector2 = _pill.get_combined_minimum_size()
 	if _pill.size != size_now:
 		_pill.size = size_now
-	var y: float = ceiling if hang else maxf(foot - size_now.y, ceiling)
+	# At the band's foot, or hung from its top, or in the middle of its slot.
+	var y: float = ceiling if hang else foot - size_now.y
 	if in_slot:
 		y = ceiling + maxf(0.0, (foot - ceiling - size_now.y) * 0.5)
 	var at := Vector2(left + (model_right - left - size_now.x) * 0.5, y)
 	if _pill.position != at:
 		_pill.position = at
 	# Under a sheet of more, which has its own line, none.
-	var shown: bool = not words.is_empty() and (_pill_room or (said and not cut)) and not (_more != null
+	var shown: bool = not words.is_empty() and _pill_room and not (_more != null
 		and _more.covers(_pill.get_global_rect().get_center()))
 	if _pill.visible != shown:
 		_pill.visible = shown
+
+
+## How tall Simple's line's band is at [param inner] across ([method
+## _lay_pill]): as tall as its words at rest (what a finger does next with
+## nothing in hand) take, two lines at most; the same whatever it says.
+func _band_tall(inner: float) -> float:
+	var resting: String = atr("Drag a brick onto the model · two fingers turn the view") if Phone.on() \
+		else atr("Drag a brick onto the model · drag the view to turn it")
+	var font: Font = _pill_words.get_theme_font("font")
+	var size: int = _pill_words.get_theme_font_size("font_size")
+	var face: StyleBox = _pill.get_theme_stylebox("panel")
+	var two: float = 2.0 * font.get_height(size) + _pill_words.get_theme_constant("line_spacing") \
+		+ (face.get_minimum_size().y if face != null else 0.0)
+	return minf(_pill_tall(resting, inner), two)
 
 
 ## How many lines of [param words] wrapped at [param inner] the line holds in

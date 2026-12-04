@@ -1,5 +1,5 @@
-## In Simple the model is framed in the room the bars leave, never under them
-## (framefit, 2026-12-04).
+## In Simple the model sits in the middle of the room the bars leave, as large
+## as that room takes, and nothing lies across it (framefit, framefit2).
 ##
 ##   godot --path . --resolution 940x940 --script src/dev/framefit_probe.gd -- --pictures=DIR
 ##
@@ -7,29 +7,42 @@
 ##
 ## On an iPad in Simple (1180 x 820) the month's challenge lay across the 3D
 ## view under Save and Share, and a house's top bricks were under it
-## (ipadtap's pictures, pre261 and ipadtap alike): what is under a bar can be
-## neither seen nor tapped. Here, laid out as a browser of each size lays the
-## studio out (railfit's way: the window sized inside Xvfb's larger screen,
-## the browser's scale set), phones at 375 x 667, 390 x 844, 430 x 932 and
-## 844 x 390, or with --tablet 820 x 1180 and 1180 x 820, in Simple, for a
-## small model (one brick on the new sketch's plate), a tall one (a tower of
-## 24 bricks) and the house (346-2, opened as a file):
-##   - after Fit, with the month's challenge shown and not, and a notice shown
-##     and not: how much of the model's box as drawn (the 8 corners of the
-##     world Simple frames, SimpleLayer.world_box) lies under anything over
-##     the view (Save, Share, Fit, Undo, Redo, Turn, Copy, Delete and the bin
+## (ipadtap's pictures). framefit framed the model clear of the bars, but by
+## its box: the house was drawn low and small, a quarter of the room empty
+## over it, and Simple's line of what a finger does next lay across its base
+## plate (the lead's look, framefit2's brief). Here, measured by what is drawn:
+## laid out as a browser of each size lays the studio out (railfit's way: the
+## window sized inside Xvfb's larger screen, the browser's scale set), phones
+## at 375 x 667, 390 x 844, 430 x 932 and 844 x 390, or with --tablet 820 x
+## 1180 and 1180 x 820, in Simple, for a small model (one brick on the new
+## sketch's plate), a tall one (a tower of 24 bricks) and the house (346-2,
+## opened as a file), after Fit with the month's challenge shown and not and a
+## notice shown and not:
+##   - the model's picture is found by pixels: the 3D view drawn without the
+##     2D over it, with the model and its plate and without them; what
+##     differs is the model's mask;
+##   - "measure" lines: the share of the mask under each thing drawn over the
+##     view (Save, Share, Fit, Undo, Redo, Turn, Copy, Delete and the bin
 ##     where shown, the notices or a notice's line, the empty plate's offers,
-##     Describe it's field, a set's step bar, the header, the tray) or off the
-##     window; printed as "measure" lines, and none of it may be (Simple's own
-##     line of what a finger does next is said, not counted: a finger goes
-##     through it);
-##   - the challenge and a notice coming after the fit, the view untouched:
-##     the model framed again clear of them ("came" lines);
+##     Describe it's field, a set's step bar, Simple's line of what a finger
+##     does next), under the header or the tray, or at the window's edge;
+##     none of it may be;
+##   - the room left free: the model's room less all of those, Simple's line
+##     taking its band (from the line to the room's foot, or from the room's
+##     top to the line where it hangs under the bars); of the clear rects in
+##     it, the one the picture is drawn largest in. How far the picture's
+##     middle is from that rect's ("off"), which must be within [constant
+##     FEW] points each way, and how much of it the picture fills ("fill", the
+##     larger of its share across and down);
+##   - "came" lines: the challenge and a notice coming after the fit, the view
+##     untouched, the model framed again clear of them;
 ##   - at the first size, a finger held down as they come: the view stays
 ##     where it is while the finger is down, and once it is lifted the model
 ##     is framed clear of them.
-## Pictures in --pictures=DIR (user://framefit unless named) at 390 x 844 and
-## 1180 x 820, the house with the challenge shown. Exits 1 when a check fails.
+## A "MEASURE|" line per measure for a comparison of trees (the same probe run
+## on another tree). Pictures in --pictures=DIR (user://framefit unless named)
+## at 390 x 844, 820 x 1180 and 1180 x 820, the house with the challenge
+## shown. Exits 1 when a check fails.
 extends SceneTree
 
 const AppHeader := preload("res://src/ui/app_header.gd")
@@ -40,10 +53,17 @@ const NOTICE := "The model you were working on could not be opened, so it was ke
 	+ "it is in Files, Recovered, under its own name."
 const PHONES: Array[Vector2i] = [Vector2i(375, 667), Vector2i(390, 844), Vector2i(430, 932), Vector2i(844, 390)]
 const TABLETS: Array[Vector2i] = [Vector2i(820, 1180), Vector2i(1180, 820)]
-const PICTURED: Array[Vector2i] = [Vector2i(390, 844), Vector2i(1180, 820)]
-## The model's drawn box is sampled on a grid this many points each way.
-const GRID := 48
-const WATCHDOG := 1500.0
+const PICTURED: Array[Vector2i] = [Vector2i(390, 844), Vector2i(820, 1180), Vector2i(1180, 820)]
+## How far, in points, the picture's middle may be from the free room's.
+const FEW := 8.0
+## A pixel is the model's where the view with it and without it differ by
+## more than this (the three channels' differences added, of 765).
+const DIFFERS := 36
+## Every second pixel each way is read.
+const STEP := 2
+## The least a clear rect is across and down (a fingertip).
+const LEAST := 44.0
+const WATCHDOG := 2400.0
 
 
 ## api/people.js as it answers the challenge's line: the month's challenge,
@@ -79,10 +99,9 @@ var _failures: int = 0
 var _checks: int = 0
 var _size: Vector2i = Vector2i.ZERO
 var _fingered: bool = false
-## The worst share of a model under something after a fit, by size: for the
-## summary at the end.
+## By size: the worst share under something after Fit, the worst middle off,
+## the least fill; and after the bars came.
 var _worst: Dictionary = {}
-var _came: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -162,10 +181,13 @@ func _run() -> void:
 	if not _ok(_simple != null and _simple.is_visible_in_tree(), "Simple's layer is up"):
 		_finish()
 		return
+	# On a phone the challenge's line is a chip of the row a touch screen
+	# gathers its notices in, folded in Simple to a notice's line: shown, not
+	# drawn where it was made.
 	for _n: int in 900:
 		await process_frame
 		var made: Variant = _main.get("_challenge_line")
-		if made is Control and (made as Control).is_visible_in_tree():
+		if made is Control and (made as Control).visible and (made as Control).is_inside_tree():
 			_line = made
 			break
 	if not _ok(_line != null, "the month's challenge came up"):
@@ -263,11 +285,9 @@ func _states(model: String) -> void:
 			await _still()
 			var label: String = "%s, challenge %s, notice %s" % [model, "shown" if challenge else "not",
 				"shown" if notice else "not"]
-			var share: float = _measure("after Fit: " + label)
-			_ok(share == 0.0, "%dx%d %s: none of the model under a bar after Fit (%.1f%%)"
-				% [_size.x, _size.y, label, share * 100.0])
-			var key: String = "%dx%d" % [_size.x, _size.y]
-			_worst[key] = maxf(float(_worst.get(key, 0.0)), share)
+			var got: Dictionary = await _measure("after Fit", label)
+			_judge(got, "%dx%d %s after Fit" % [_size.x, _size.y, label])
+			_keep_worst("after", got)
 			if challenge and not notice and model == "house" and PICTURED.has(_size):
 				await _pic("%dx%d_house_challenge" % [_size.x, _size.y])
 
@@ -281,11 +301,9 @@ func _came_after(model: String) -> void:
 	await _bars(true, true)
 	await _frames(20)
 	await _still()
-	var share: float = _measure("came after Fit: %s, the challenge and a notice" % model)
-	_ok(share == 0.0, "%dx%d %s: the challenge and a notice come after Fit, the model framed clear of them (%.1f%%)"
-		% [_size.x, _size.y, model, share * 100.0])
-	var key: String = "%dx%d" % [_size.x, _size.y]
-	_came[key] = maxf(float(_came.get(key, 0.0)), share)
+	var got: Dictionary = await _measure("came after Fit", "%s, the challenge and a notice" % model)
+	_judge(got, "%dx%d %s: the challenge and a notice came after Fit" % [_size.x, _size.y, model])
+	_keep_worst("came", got)
 
 
 ## A finger down on the sky beside the model as the bars come: nothing moves
@@ -307,9 +325,8 @@ func _finger_down(model: String) -> void:
 	_press(at, false)
 	await _frames(20)
 	await _still()
-	var share: float = _measure("finger lifted: %s, the challenge and a notice" % model)
-	_ok(share == 0.0, "%dx%d %s: once the finger is lifted, the model framed clear of them (%.1f%%)"
-		% [_size.x, _size.y, model, share * 100.0])
+	var got: Dictionary = await _measure("finger lifted", "%s, the challenge and a notice" % model)
+	_judge(got, "%dx%d %s: once the finger is lifted" % [_size.x, _size.y, model])
 
 
 func _press(at: Vector2, down: bool) -> void:
@@ -340,14 +357,15 @@ func _still() -> void:
 # -- the measure -----------------------------------------------------------------------
 
 
-## What is drawn over the view, by name: [[name, Rect2]].
+## What is drawn over the view, by name: [[name, Rect2]], in points. Simple's
+## line as it is drawn ("line"); the header and the tray as the room's edges.
 func _overs() -> Array:
 	var out: Array = []
 	for name: String in ["_save", "_share", "_fit", "_undo", "_redo", "_turn", "_copy", "_delete", "_bin",
-			"_from_picture", "_describe", "_stop_run", "_notice_line", "_ask"]:
+			"_from_picture", "_describe", "_stop_run", "_notice_line", "_ask", "_pill"]:
 		var control: Variant = _simple.get(name)
 		if control is Control and (control as Control).is_visible_in_tree():
-			out.append([name.trim_prefix("_"), (control as Control).get_global_rect()])
+			out.append(["line" if name == "_pill" else name.trim_prefix("_"), (control as Control).get_global_rect()])
 	var strip: Variant = _main.get("_notices")
 	if strip is Control and (strip as Control).is_visible_in_tree() and (strip as Control).size.y > 0.0:
 		out.append(["notices", (strip as Control).get_global_rect()])
@@ -365,50 +383,225 @@ func _overs() -> Array:
 	return out
 
 
-## The share of the model's drawn box under something over the view or off
-## the window, sampled on a grid; printed with what it is under.
-func _measure(label: String) -> float:
-	var box: AABB = _simple.call("world_box")
-	var drawn := Rect2()
-	for n: int in 8:
-		var corner: Vector3 = box.get_endpoint(n)
-		if _camera.is_position_behind(corner):
-			print("  measure %dx%d %s: a corner behind the eye" % [_size.x, _size.y, label])
-			return 1.0
-		var at: Vector2 = _camera.unproject_position(corner)
-		drawn = Rect2(at, Vector2.ZERO) if n == 0 else drawn.expand(at)
+## The model's picture by pixels: the 3D view drawn with no 2D over it, with
+## the world and its floor and without; {"points": the mask's samples' count,
+## "box": its bounds in points, "under": {name: samples}, "edge": samples at
+## the window's edge}.
+func _mask(overs: Array) -> Dictionary:
+	var viewport: RID = root.get_viewport_rid()
+	RenderingServer.viewport_set_disable_2d(viewport, true)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var shown: Image = root.get_texture().get_image()
+	var floor: Node3D = _main.get("_floor")
+	var floor_was: bool = floor != null and floor.visible
+	_world.visible = false
+	if floor != null:
+		floor.visible = false
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var bare: Image = root.get_texture().get_image()
+	_world.visible = true
+	if floor != null:
+		floor.visible = floor_was
+	RenderingServer.viewport_set_disable_2d(viewport, false)
+	await RenderingServer.frame_post_draw
+	shown.convert(Image.FORMAT_RGBA8)
+	bare.convert(Image.FORMAT_RGBA8)
+	var a: PackedByteArray = shown.get_data()
+	var b: PackedByteArray = bare.get_data()
+	var wide: int = shown.get_width()
+	var tall: int = shown.get_height()
+	var per: float = float(wide) / root.get_visible_rect().size.x
+	# Each cover in pixels, by name.
+	var rects: Array = []
+	for one: Array in overs:
+		var rect: Rect2 = one[1]
+		rects.append([one[0], Rect2(rect.position * per, rect.size * per)])
+	var count: int = 0
+	var edge: int = 0
+	var low := Vector2(INF, INF)
+	var high := Vector2(-INF, -INF)
+	var under: Dictionary = {}
+	for y: int in range(0, tall, STEP):
+		var row: Array = []
+		for one: Array in rects:
+			var rect: Rect2 = one[1]
+			if y >= rect.position.y and y < rect.end.y:
+				row.append(one)
+		var at: int = y * wide * 4
+		for x: int in range(0, wide, STEP):
+			var i: int = at + x * 4
+			if absi(a[i] - b[i]) + absi(a[i + 1] - b[i + 1]) + absi(a[i + 2] - b[i + 2]) <= DIFFERS:
+				continue
+			count += 1
+			low = low.min(Vector2(x, y))
+			high = high.max(Vector2(x + STEP, y + STEP))
+			if x < STEP or y < STEP or x >= wide - STEP or y >= tall - STEP:
+				edge += 1
+			for one: Array in row:
+				var rect: Rect2 = one[1]
+				if x >= rect.position.x and x < rect.end.x:
+					under[one[0]] = int(under.get(one[0], 0)) + 1
+					break
+	var box := Rect2()
+	if count > 0:
+		box = Rect2(low / per, (high - low) / per)
+	return {"points": count, "box": box, "under": under, "edge": edge}
+
+
+## The share of the model's picture under something over the view or at the
+## window's edge, how far its middle is from the free room's, and how much of
+## that room it fills; printed, with what it is under.
+func _measure(when: String, label: String) -> Dictionary:
 	var overs: Array = _overs()
+	var mask: Dictionary = await _mask(overs)
 	var window: Rect2 = root.get_visible_rect()
-	var under: int = 0
-	var by: Dictionary = {}
-	for i: int in GRID:
-		for j: int in GRID:
-			var point: Vector2 = drawn.position + drawn.size * Vector2((i + 0.5) / GRID, (j + 0.5) / GRID)
-			var hit: String = ""
-			if not window.has_point(point):
-				hit = "off the window"
-			else:
-				for one: Array in overs:
-					if (one[1] as Rect2).has_point(point):
-						hit = one[0]
-						break
-			if not hit.is_empty():
-				under += 1
-				by[hit] = int(by.get(hit, 0)) + 1
-	var share: float = float(under) / float(GRID * GRID)
-	var said: Array[String] = []
-	for name: String in by:
-		said.append("%s %.1f%%" % [name, 100.0 * by[name] / float(GRID * GRID)])
 	var room: Rect2 = _simple.call("model_room", window)
-	var pill: Variant = _simple.get("_pill")
-	var crosses: bool = pill is Control and (pill as Control).is_visible_in_tree() \
-		and (pill as Control).get_global_rect().intersects(drawn)
-	print("  measure %dx%d %s: box %s, %.0f%% of the room's height and %.0f%% of its width; under %.1f%%%s%s"
-		% [_size.x, _size.y, label, _said(drawn), 100.0 * drawn.size.y / room.size.y,
-		100.0 * drawn.size.x / room.size.x, share * 100.0,
-		(" (" + ", ".join(said) + ")") if not said.is_empty() else "",
-		"; Simple's line crosses it (not counted)" if crosses else ""])
-	return share
+	var count: int = mask["points"]
+	if count == 0:
+		print("  measure %dx%d %s: %s: nothing of the model drawn" % [_size.x, _size.y, when, label])
+		return {"under": 1.0, "off": Vector2(INF, INF), "fill": 0.0}
+	var picture: Rect2 = mask["box"]
+	var under_all: int = mask["edge"]
+	var said: Array[String] = []
+	for name: String in mask["under"]:
+		under_all += int(mask["under"][name])
+		said.append("%s %.1f%%" % [name, 100.0 * int(mask["under"][name]) / float(count)])
+	if int(mask["edge"]) > 0:
+		said.append("the window's edge %.1f%%" % (100.0 * int(mask["edge"]) / float(count)))
+	var share: float = minf(1.0, float(under_all) / float(count))
+	# The room left free: Simple's line takes its band, and each bar or
+	# button the band it takes along the room's edge (bands_of).
+	var covers: Array[Rect2] = []
+	for one: Array in overs:
+		var name: String = one[0]
+		if name == "header" or name == "tray":
+			continue
+		var rect: Rect2 = one[1]
+		if name == "line":
+			if rect.get_center().y > room.get_center().y:
+				rect = Rect2(room.position.x, rect.position.y, room.size.x, room.end.y - rect.position.y)
+			else:
+				rect = Rect2(room.position.x, room.position.y, room.size.x, rect.end.y - room.position.y)
+		covers.append(rect)
+	var free: Rect2 = clear_of(room, bands_of(covers, room), picture.size)
+	var off: Vector2 = picture.get_center() - free.get_center()
+	var fill: float = maxf(picture.size.x / free.size.x, picture.size.y / free.size.y)
+	print("  measure %dx%d %s: %s: picture %s; free %s; off (%.0f, %.0f); fill %.0f%%; under %.1f%%%s"
+		% [_size.x, _size.y, when, label, _said(picture), _said(free), off.x, off.y, fill * 100.0,
+		share * 100.0, (" (" + ", ".join(said) + ")") if not said.is_empty() else ""])
+	print("MEASURE|%dx%d|%s|%s|%.4f|%.1f|%.1f|%.4f" % [_size.x, _size.y, when, label, share, off.x, off.y, fill])
+	return {"under": share, "off": off, "fill": fill}
+
+
+func _judge(got: Dictionary, what: String) -> void:
+	_ok(float(got["under"]) == 0.0, "%s: none of the model under anything (%.1f%%)" % [what,
+		float(got["under"]) * 100.0])
+	var off: Vector2 = got["off"]
+	_ok(absf(off.x) <= FEW and absf(off.y) <= FEW, "%s: in the middle of the free room (off %.0f, %.0f)"
+		% [what, off.x, off.y])
+
+
+func _keep_worst(kind: String, got: Dictionary) -> void:
+	var key: String = "%dx%d %s" % [_size.x, _size.y, kind]
+	var was: Dictionary = _worst.get(key, {"under": 0.0, "off": 0.0, "fill": INF})
+	var off: Vector2 = got["off"]
+	_worst[key] = {"under": maxf(float(was["under"]), float(got["under"])),
+		"off": maxf(float(was["off"]), maxf(absf(off.x), absf(off.y))),
+		"fill": minf(float(was["fill"]), float(got["fill"]))}
+
+
+## Each of [param rects] as the band it takes of [param room]: one along the
+## room's top or foot the room's whole width down to it or up from it, one at
+## a side halfway down the whole height beside it, one in the middle itself;
+## none for one inside another's band. The free room is the stage between
+## the bars, never a slot between two buttons of a row (SimpleLayer.edge_band,
+## written out here so the measure is the same on every tree).
+static func bands_of(rects: Array[Rect2], room: Rect2) -> Array:
+	var bands: Array[Rect2] = []
+	for rect: Rect2 in rects:
+		var cut: Rect2 = rect.intersection(room)
+		var band := Rect2()
+		if cut.has_area():
+			var middle: Vector2 = cut.get_center()
+			var quarter: Vector2 = room.size * 0.25
+			if middle.y > room.position.y + quarter.y and middle.y < room.end.y - quarter.y:
+				if middle.x < room.position.x + quarter.x:
+					band = Rect2(room.position.x, room.position.y, cut.end.x - room.position.x, room.size.y)
+				elif middle.x > room.end.x - quarter.x:
+					band = Rect2(cut.position.x, room.position.y, room.end.x - cut.position.x, room.size.y)
+				else:
+					band = cut
+			elif middle.y < room.get_center().y:
+				band = Rect2(room.position.x, room.position.y, room.size.x, cut.end.y - room.position.y)
+			else:
+				band = Rect2(room.position.x, cut.position.y, room.size.x, room.end.y - cut.position.y)
+		bands.append(band)
+	var out: Array = []
+	for n: int in rects.size():
+		if not bands[n].has_area():
+			continue
+		var cut: Rect2 = rects[n].intersection(room)
+		var inside: bool = false
+		for m: int in rects.size():
+			if m != n and bands[m] != bands[n] and bands[m].encloses(cut):
+				inside = true
+				break
+		if not inside and not out.has(bands[n]):
+			out.append(bands[n])
+	return out
+
+
+## Of the rects inside [param room] that none of [param covers] lies over, at
+## least [constant LEAST] each way, the one a picture of [param picture]'s
+## shape is drawn largest in; the nearest the room's middle of those within
+## 2% of that (CadCamera.clear_rect's choice, written out here so the measure
+## is the same on every tree).
+static func clear_of(room: Rect2, covers: Array, picture: Vector2) -> Rect2:
+	var inside: Array[Rect2] = []
+	for found: Variant in covers:
+		var cut: Rect2 = (found as Rect2).intersection(room)
+		if cut.size.x > 0.0 and cut.size.y > 0.0:
+			inside.append(cut)
+	var free: Array[Rect2] = []
+	var tops: Array[float] = [room.position.y]
+	var bottoms: Array[float] = [room.end.y]
+	for cover: Rect2 in inside:
+		tops.append(cover.end.y)
+		bottoms.append(cover.position.y)
+	for top: float in tops:
+		for bottom: float in bottoms:
+			if bottom - top < LEAST:
+				continue
+			var spans: Array[Vector2] = []
+			for cover: Rect2 in inside:
+				if cover.position.y < bottom and cover.end.y > top:
+					spans.append(Vector2(cover.position.x, cover.end.x))
+			spans.sort_custom(func(p: Vector2, q: Vector2) -> bool: return p.x < q.x)
+			var from: float = room.position.x
+			spans.append(Vector2(room.end.x, room.end.x))
+			for span: Vector2 in spans:
+				if span.x - from >= LEAST:
+					free.append(Rect2(from, top, span.x - from, bottom - top))
+				from = maxf(from, span.y)
+	if free.is_empty():
+		return room
+	var wide: float = maxf(picture.x, 0.001)
+	var tall: float = maxf(picture.y, 0.001)
+	var most: float = 0.0
+	for rect: Rect2 in free:
+		most = maxf(most, minf(rect.size.x / wide, rect.size.y / tall))
+	var best: Rect2 = free[0]
+	var nearest: float = INF
+	for rect: Rect2 in free:
+		if minf(rect.size.x / wide, rect.size.y / tall) < most * 0.98:
+			continue
+		var away: float = rect.get_center().distance_to(room.get_center())
+		if away < nearest:
+			nearest = away
+			best = rect
+	return best
 
 
 func _said(rect: Rect2) -> String:
@@ -417,10 +610,12 @@ func _said(rect: Rect2) -> String:
 
 
 func _summary() -> void:
-	print("\nframefit summary (the worst share of a model under a bar after Fit; after the bars came):")
+	print("\nframefit summary (by size, after Fit and after the bars came: the worst share under anything,"
+		+ " the worst middle off in points, the least fill of the free room):")
 	for key: String in _worst:
-		print("  %s  after Fit %.1f%%   came %.1f%%" % [key, float(_worst[key]) * 100.0,
-			float(_came.get(key, 0.0)) * 100.0])
+		var one: Dictionary = _worst[key]
+		print("  %s  under %.1f%%  off %.0f  fill %.0f%%" % [key, float(one["under"]) * 100.0,
+			float(one["off"]), float(one["fill"]) * 100.0])
 
 
 # -- the rest --------------------------------------------------------------------------
