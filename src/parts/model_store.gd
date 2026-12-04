@@ -189,6 +189,7 @@ var world: BrickWorld:
 	set(value):
 		if world != null and world.cleared.is_connected(_model_left):
 			world.cleared.disconnect(_model_left)
+			world.cleared.disconnect(_emptied_in_place)
 		world = value
 		if value != null:
 			value.held = _held_placements
@@ -196,6 +197,7 @@ var world: BrickWorld:
 			# A snapshot store writes no autosave of its own.
 			if not _is_snapshot:
 				value.cleared.connect(_model_left)
+				value.cleared.connect(_emptied_in_place)
 var library: PartLibrary
 ## A copy and a paste bring what a copy holds that is not on the baseplate
 ## ([method _held_carried], [method _held_put]).
@@ -235,6 +237,10 @@ signal kept_save(path: String)
 signal loaded(name: String, bricks: int)
 ## A new model, called this: see [method begin].
 signal begun(name: String)
+## The model came down or up by [param by] to stand by its parts' shapes
+## once they all arrived ([method _settle]): what is kept in the file's
+## coordinates beside it (the picture to build over) stands where it now does.
+signal settled(by: Vector3)
 
 const UNTITLED := "Untitled"
 ## What the model on the baseplate is called: the name it was saved under,
@@ -1799,6 +1805,19 @@ func _reference_lifted(kept: Dictionary, lift_was: Vector3) -> Dictionary:
 	out["at"] = [snappedf(float(at[0]) + by.x, 0.001), snappedf(float(at[1]) + by.y, 0.001),
 		snappedf(float(at[2]) + by.z, 0.001)]
 	return out
+
+
+## The world emptied in place (BrickWorld.clear, which numbers it afresh):
+## the bar's Clear, a mosaic or LEGO Art laid over the model. The lift its
+## file was opened with goes with its parts ([method lift]: none for a world
+## not the one opened), and the picture to build over stays where it lies
+## (main's cleared), so its place in the file's coordinates is said again
+## under none. Left in the opened file's, a lifted model cleared and saved
+## wrote its picture 24 LDU under where it lay, and it opened there.
+## Every other clear begins or opens a model, which sets the picture after.
+func _emptied_in_place() -> void:
+	if world != null and _opened_in >= 0 and _opened_in == world.generation() - 1:
+		reference = _reference_lifted(reference, Vector3(0.0, _lifted_by, 0.0))
 
 
 ## What [method begin] and [method name_for_work] both make of the model:
@@ -5318,6 +5337,7 @@ func _settle() -> void:
 		builder.lattice.release(brick.id)
 		world.move_brick(brick.id, to)
 		builder.register(brick.id, brick.part_id, to)
+	settled.emit(Vector3(0.0, by, 0.0))
 
 
 ## How far [param placements] must come up to stand on the ground: zero
