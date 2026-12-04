@@ -62,6 +62,13 @@ const ATTACKS: Array = ["mirror", "nested", "own_definition", "together", "undo_
 ## plate up by the move handles, as the review's sweep made it. The bush's
 ## first undo leaves it a plate up, on pre261 as here: a fault of its own,
 ## said and not asked here.
+## The big case's set, in vendor/omr/files, and the parts it opens to at
+## least: a set the size of Orthanc whose sub-models are copied ([method
+## _attack_big]).
+const BIG_SET := "10294-1.mpd"
+const BIG_PARTS := 9000
+## With LIFTSAME=1, every lift's ask also asked of pre261's (src/dev/lift_same.gd).
+var _same: RefCounted = null
 const REAL_ALLOWED: Array = [["10179-1.mpd", 1028, "44294", true],
 	["10179-1.mpd", 1030, "32123a", false], ["10179-1.mpd", 1076, "44294", true],
 	["10030-1.mpd", 446, "4599a", true]]
@@ -128,6 +135,7 @@ func _run() -> void:
 		playback.stop()
 	_world = _main.get("_world")
 	_builder = _main.get("_builder")
+	_same = load("res://src/dev/lift_same.gd").from_env(_main, "followfix")
 	_store = _main.get("_store")
 	_store.keeps = false
 	_library = _main.get("_library")
@@ -162,6 +170,8 @@ func _run() -> void:
 	print("\nthe table:")
 	for line: String in _table:
 		print("  " + line)
+	if _same != null:
+		_failures += int(_same.call("report"))
 	print("\nfollowfix probe: %s" % ("all checks passed" if _failures == 0
 		else "%d checks failed" % _failures))
 	_world.clear()
@@ -899,13 +909,26 @@ func _attack_unchanged() -> void:
 	_table.append("%-11s %-6s %s" % ["unchanged", "", "pass" if ok else "FAIL"])
 
 
-## On Orthanc (10,119 parts), one part locked in a copy of its biggest copied
-## sub-model: what a lift asks of the copies first (Assemblies.locked_in_copies,
-## trainreds) in a frame's time, cold (the index and the copies read afresh)
-## and again, for the whole model lifted, a twin copy lifted whole, and that
-## copy but one part, which is refused with the lock's words.
+## On a big real set with copied sub-models, one part locked in a copy of its
+## biggest copied sub-model: what a lift asks of the copies first
+## (Assemblies.locked_in_copies, trainreds), cold (the index and the copies
+## read afresh) and again, for the whole model lifted, a twin copy lifted
+## whole, and that copy but one part, which is refused with the lock's words.
+## Held to the parts it reads (Assemblies.ask_read) against what a lift near
+## a lock must read ([method _must_read]): one pass over the model cold, for
+## the index, none again, and besides it no more than the levels round the
+## lift and the copies of the one asked. A frame's 16 ms held every train on
+## a box at load 30 of 24 cores, which timed the box (23.0 ms, the same ask
+## 12.7 at load 5); the parts read do not move with load. The time is
+## printed beside them, the best of three asks, held only under a loose 100
+## ms, which a return to reading the whole model at every lift (pre261: 46
+## ms warm, 100 cold) crosses at load. The set is BIG_SET, the Titanic: 9,720
+## parts and 91 sub-models placed more than once, nested, up to four times.
+## Orthanc (10,119 parts), which the case opened first, places each of its 18
+## sub-models once, so it had no copy to lock and the case failed on its own
+## setup (reds376).
 func _attack_big() -> void:
-	await _open(FileAccess.get_file_as_string("res://models/orthanc.ldr"))
+	await _open(FileAccess.get_file_as_string("res://vendor/omr/files/" + BIG_SET))
 	var sizes: Dictionary = {}
 	for brick: BrickWorld.Brick in _world.bricks():
 		var path: String = Assemblies.path_of(brick)
@@ -920,8 +943,9 @@ func _attack_big() -> void:
 		if not others.is_empty():
 			level = path
 			copies = others
-	if not _check("big: Orthanc has a copied sub-model (%s, %d parts, %d other copies)"
-			% [level, int(sizes.get(level, 0)), copies.size()], not copies.is_empty()):
+	if not _check("big: %s (%d parts) has a copied sub-model (%s, %d parts, %d other copies)"
+			% [BIG_SET, _world.brick_count(), level, int(sizes.get(level, 0)), copies.size()],
+			not copies.is_empty() and _world.brick_count() >= BIG_PARTS):
 		_table.append("%-11s %-6s %s" % ["big", "", "FAIL"])
 		return
 	var mine: PackedInt64Array = _assemblies.ids_under(level)
@@ -942,25 +966,128 @@ func _attack_big() -> void:
 		everything.append(brick.id)
 	var ok: bool = true
 	# A copy lifted whole is refused only if a copy of the one round it holds
-	# the lock, which Orthanc's tree decides: its words are printed, not asked.
+	# the lock, which the set's tree decides: its words are printed, not asked.
 	for asked: Array in [["the whole model", everything, false],
 			["%s whole" % copies[0], Array(twin_copy), null],
 			["%s but one part" % copies[0], but_one, true]]:
-		var times := PackedInt64Array()
+		var must: Dictionary = _must_read(asked[1])
 		var said: String = ""
+		var each_said: Dictionary = {}
 		for cold: bool in [true, false]:
-			if cold:
-				_assemblies.set("_indexed", false)
-				_assemblies.set("_copies_key", [])
-			var began: int = Time.get_ticks_usec()
-			said = _assemblies.locked_in_copies(asked[1])
-			times.append(Time.get_ticks_usec() - began)
-		var words: bool = true
+			var best: int = 0
+			var within: bool = true
+			var read: Dictionary = {}
+			for n: int in 3:
+				if cold:
+					_assemblies.set("_indexed", false)
+					_assemblies.set("_copies_key", [])
+				var began: int = Time.get_ticks_usec()
+				said = _assemblies.locked_in_copies(asked[1])
+				var took: int = Time.get_ticks_usec() - began
+				best = took if n == 0 else mini(best, took)
+				read = _assemblies.ask_read.duplicate()
+				within = _read_within(read, must, cold) and within
+				each_said[said] = true
+				if _same != null:
+					_same.call("compare", asked[1], said, took,
+						"big: %s, %s" % [asked[0], "cold" if cold else "again"])
+			var parts: int = int(read["lift"]) + int(read["locks"]) + int(read["levels"]) \
+				+ int(read["copy_parts"])
+			var allowed: int = int(must["lift"]) + int(must["locks"]) + int(must["levels"]) \
+				+ int(must["cold_parts"] if cold else must["copy_parts"])
+			ok = _check("big: %s (%d parts) %s read %d parts of the model's %d in passes over it (must: %d), and %d besides (at most %d: the lift %d, locks %d, levels round it %d of %d, %d copies of %s laid of %d, their parts %d of %d); %.1f ms, the best of three, under a loose 100"
+				% [asked[0], (asked[1] as Array).size(), "cold" if cold else "again",
+				int(read["model"]), _world.brick_count(),
+				_world.brick_count() if cold and bool(must["index"]) else 0, parts, allowed,
+				int(read["lift"]), int(read["locks"]), int(read["levels"]), int(must["levels"]),
+				int(read["copies"]), "-" if str(must["level"]).is_empty() else str(must["level"]),
+				int(must["copies"]), int(read["copy_parts"]),
+				int(must["cold_parts"] if cold else must["copy_parts"]), best / 1000.0],
+				within and best < 100000) and ok
+		var words: bool = each_said.size() == 1
 		if asked[2] != null:
-			words = said.begins_with("Locked in one copy of") if bool(asked[2]) else said.is_empty()
-		ok = _check("big: %s (%d parts) asked in %.1f ms cold, %.1f ms again, under a frame's 16; %s (\"%s\")"
-			% [asked[0], (asked[1] as Array).size(), times[0] / 1000.0, times[1] / 1000.0,
-			"words as asked" if asked[2] != null else "words not asked", said],
-			times[0] < 16000 and times[1] < 16000 and words) and ok
+			words = words and (said.begins_with("Locked in one copy of") if bool(asked[2])
+				else said.is_empty())
+		ok = _check("big: %s %s (\"%s\"%s)" % [asked[0],
+			"words as asked" if asked[2] != null else "words not asked", said,
+			"" if each_said.size() == 1 else ", not the same each time: %s" % str(each_said.keys())],
+			words) and ok
 	_builder.unlock_all()
 	_table.append("%-11s %-6s %s" % ["big", "", "pass" if ok else "FAIL"])
+
+
+## What an ask of the copies for [param ids] must read, the levels it settles
+## on worked out from the tree as the ask does (Assemblies._locked_in_copies):
+## nothing past the lift and the locks where every lock is in hand ("index"
+## false); else the index made once, the levels round each lifted part
+## climbed while all of one is lifted ("levels", their parts), and for each
+## level settled on, its copies ("copies") and their parts: "copy_parts"
+## those paired with the lift, "cold_parts" those and what laying them afresh
+## reads (the level's own, each copy's, each copy's own kept), "least" the
+## smallest copy's, which a refusal reads at least once.
+func _must_read(ids: Array) -> Dictionary:
+	var lifting: Dictionary = {}
+	for brick_id: Variant in ids:
+		lifting[int(brick_id)] = true
+	var out: Dictionary = {"lift": ids.size(), "locks": _builder.locked.size(), "index": false,
+		"levels": 0, "copies": 0, "copy_parts": 0, "cold_parts": 0, "least": 0, "level": ""}
+	for locked_id: Variant in _builder.locked:
+		if not lifting.has(int(locked_id)):
+			out["index"] = true
+	if not bool(out["index"]):
+		return out
+	var sizes: Dictionary = {}
+	var whole: Dictionary = {}
+	var settled: Dictionary = {}
+	var climbed: Dictionary = {}
+	for brick_id: int in lifting:
+		var brick: BrickWorld.Brick = _world.get_brick(brick_id)
+		if brick == null or climbed.has(Assemblies.path_of(brick)):
+			continue
+		var up: String = Assemblies.path_of(brick)
+		climbed[up] = true
+		while not up.is_empty():
+			if not whole.has(up):
+				var under: PackedInt64Array = _assemblies.ids_under(up)
+				sizes[up] = under.size()
+				whole[up] = true
+				for one: int in under:
+					if not lifting.has(one):
+						whole[up] = false
+						break
+			if not bool(whole[up]):
+				break
+			up = Assemblies.parent_of(up)
+		if not up.is_empty():
+			settled[up] = true
+	for path: String in sizes:
+		out["levels"] += int(sizes[path])
+	var least: int = -1
+	for level: String in settled:
+		out["level"] = level if str(out["level"]).is_empty() else "%s, %s" % [out["level"], level]
+		var each: int = 0
+		for other: String in _assemblies.copies_of(level):
+			var size: int = _assemblies.ids_under(other).size()
+			out["copies"] += 1
+			each += size
+			least = size if least < 0 else mini(least, size)
+		out["copy_parts"] += each
+		out["cold_parts"] += int(sizes[level]) + 3 * each
+	out["least"] = maxi(least, 0)
+	return out
+
+
+## Whether [param read] (Assemblies.ask_read) is what [param must] ([method
+## _must_read]) allows: the whole model walked once cold where the index is
+## needed and never again, no more levels, copies or copy parts than the lift
+## must read, and, where the lift is refused by a copy, at least one copy
+## laid and read (so a read that counted nothing fails too).
+func _read_within(read: Dictionary, must: Dictionary, cold: bool) -> bool:
+	var model: int = _world.brick_count() if cold and bool(must["index"]) else 0
+	return int(read["model"]) == model \
+		and int(read["lift"]) == int(must["lift"]) \
+		and int(read["locks"]) == int(must["locks"]) \
+		and int(read["levels"]) <= int(must["levels"]) \
+		and int(read["copies"]) <= int(must["copies"]) \
+		and int(read["copy_parts"]) <= int(must["cold_parts"] if cold else must["copy_parts"]) \
+		and (int(must["copies"]) == 0 or int(read["copies"]) >= 1 and int(read["copy_parts"]) >= int(must["least"]))

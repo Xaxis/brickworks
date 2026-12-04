@@ -20,6 +20,8 @@ var _failures: int = 0
 var _main: Node
 var _world: BrickWorld
 var _builder: Builder
+## With LIFTSAME=1, every lift's ask also asked of pre261's (src/dev/lift_same.gd).
+var _same: RefCounted = null
 var _camera: CadCamera
 var _store: ModelStore
 var _shell: Node
@@ -50,6 +52,7 @@ func _run() -> void:
 		playback.stop()
 	_world = _main.get("_world")
 	_builder = _main.get("_builder")
+	_same = load("res://src/dev/lift_same.gd").from_env(_main, "see_inside")
 	_camera = _main.get("_camera")
 	_store = _main.get("_store")
 	_shell = _main.get("_shell")
@@ -71,6 +74,8 @@ func _run() -> void:
 	await _orthanc()
 
 	print("")
+	if _same != null:
+		_failures += int(_same.call("report"))
 	if _failures == 0:
 		print("see inside: the cut and x-ray show the inside of a model, a click "
 			+ "reaches what they show, and the booklet never sees them")

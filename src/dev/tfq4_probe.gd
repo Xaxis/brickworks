@@ -30,6 +30,8 @@ var _checks: int = 0
 var _main: Node
 var _world: BrickWorld
 var _builder: Builder
+## With LIFTSAME=1, every lift's ask also asked of pre261's (src/dev/lift_same.gd).
+var _same: RefCounted = null
 var _store: ModelStore
 var _verbs: EditVerbs
 var _heard: Callable = Callable()
@@ -50,6 +52,7 @@ func _run() -> void:
 		playback.stop()
 	_world = _main.get("_world")
 	_builder = _main.get("_builder")
+	_same = load("res://src/dev/lift_same.gd").from_env(_main, "tfq4")
 	_store = _main.get("_store")
 	_verbs = _main.get("_verbs")
 	print("tfq4 at %s" % ProjectSettings.globalize_path("res://"))
@@ -61,6 +64,8 @@ func _run() -> void:
 	_check("nest.mpd on disk untouched (sha256 %s)" % nest_bytes.substr(0, 12),
 		_hash(nest) == nest_bytes)
 	print("")
+	if _same != null:
+		_failures += int(_same.call("report"))
 	print("tfq4: %d of %d FAILED" % [_failures, _checks] if _failures > 0
 		else "tfq4: all %d held" % _checks)
 	_main.queue_free()
