@@ -2267,7 +2267,28 @@ func _frame() -> void:
 ## the band it takes of the room ([method band_of]). Not a sheet the person
 ## opened over everything (More's, or a phone's notice opened whole, for
 ## which the line it folds to is kept).
+##
+## Of those, only what spans the view (the notices or a notice's line, the
+## month's challenge among them, and Describe it's field across the top: the
+## header and the tray bound the room itself) takes room the model is framed
+## out of (CadCamera.over); what floats over it ([method floats_view]) is kept
+## clear of only as far as the model keeps its size (CadCamera.floats).
+## Counted as room taken, at 390 x 844 with text at 130% the hint, Start from
+## a picture and Undo and Redo stacked up the room left the empty plate a
+## band 50 points tall, a third of the width across (framefit3).
 func over_view() -> Array[Rect2]:
+	return _as_bands(_view_items(), SPANS)
+
+
+## Of what Simple lays over the model's room ([method over_view]), what
+## floats over it, each as the band it takes: Save, Share and Fit, Undo and
+## Redo, the line's band, the empty plate's offers and a run's Stop, and Turn,
+## Copy, Delete and the bin where they show (CadCamera.floats).
+func floats_view() -> Array[Rect2]:
+	return _as_bands(_view_items(), FLOATS)
+
+
+func _view_items() -> Array:
 	var items: Array = _bar_items()
 	if items.is_empty():
 		return []
@@ -2278,7 +2299,7 @@ func over_view() -> Array[Rect2]:
 		if control != null and control.is_visible_in_tree():
 			items.append([control.get_global_rect().grow(pad), ANYWHERE])
 	if _ask_open and _ask != null and _ask.is_visible_in_tree():
-		items.append([_ask.get_global_rect().grow(pad), ALONG_TOP])
+		items.append([_ask.get_global_rect().grow(pad), ALONG_TOP, SPANS])
 	# Turn, Copy, Delete and the bin as one, where they show: a part chosen
 	# when Fit is pressed. Never kept room for while they are away, which
 	# took a phone on its side a fifth of its height (framefit2's measure).
@@ -2288,7 +2309,13 @@ func over_view() -> Array[Rect2]:
 			acts = control.get_global_rect() if not acts.has_area() else acts.merge(control.get_global_rect())
 	if acts.has_area():
 		items.append([acts.grow(pad), IN_CORNER])
-	return _as_bands(items)
+	return items
+
+
+## An item of [method _view_items] that spans the view, or one that floats
+## over it (the third of an item, FLOATS where it has none).
+const SPANS := 1
+const FLOATS := 0
 
 
 ## Where something over the model's room takes its band ([method band_of]).
@@ -2302,7 +2329,7 @@ const ANYWHERE := 4
 ## Each of [param items] ([Rect2, where]) as the band it takes of the model's
 ## room ([method band_of]); none for what lies outside the room or inside
 ## another's band (Turn, Copy and Delete stand in Undo and Redo's row).
-func _as_bands(items: Array) -> Array[Rect2]:
+func _as_bands(items: Array, kind: int = -1) -> Array[Rect2]:
 	var room: Rect2 = model_room(get_viewport().get_visible_rect())
 	var bands: Array[Rect2] = []
 	for item: Array in items:
@@ -2310,6 +2337,9 @@ func _as_bands(items: Array) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for n: int in items.size():
 		if not bands[n].has_area():
+			continue
+		# Only those of [param kind] (SPANS, FLOATS), each kept out by the others.
+		if kind >= 0 and (int(items[n][2]) if (items[n] as Array).size() > 2 else FLOATS) != kind:
 			continue
 		var cut: Rect2 = (items[n][0] as Rect2).intersection(room)
 		var inside: bool = false
@@ -2373,9 +2403,11 @@ func _bar_items() -> Array:
 	if _undo == null or not is_visible_in_tree():
 		return out
 	var pad: float = p(GAP)
-	for control: Control in [_save, _share, _fit, _notice_line]:
+	for control: Control in [_save, _share, _fit]:
 		if control != null and control.is_visible_in_tree():
 			out.append([control.get_global_rect().grow(pad), ALONG_TOP])
+	if _notice_line != null and _notice_line.is_visible_in_tree():
+		out.append([_notice_line.get_global_rect().grow(pad), ALONG_TOP, SPANS])
 	# Undo over Redo up a side (a tablet's), or side by side along the foot.
 	var up_a_side: bool = _redo != null and not is_equal_approx(_undo.position.y, _redo.position.y)
 	for control: Control in [_undo, _redo]:
@@ -2386,7 +2418,7 @@ func _bar_items() -> Array:
 		var rect: Rect2 = strip.get_global_rect()
 		if _notice_open and _phone():
 			rect = Rect2(rect.position, Vector2(_notices_across, p(Phone.TARGET)))
-		out.append([rect.grow(pad), ALONG_TOP])
+		out.append([rect.grow(pad), ALONG_TOP, SPANS])
 	# The line's band as the window and the bars lay it.
 	if _band_rest.has_area():
 		out.append([Rect2(_band_rest.position + get_global_rect().position, _band_rest.size), ANYWHERE])

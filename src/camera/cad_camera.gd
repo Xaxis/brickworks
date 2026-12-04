@@ -185,6 +185,20 @@ var seen: Callable = Callable()
 ## bricks lay under the challenge's line (framefit, 2026-12-04).
 var over: Callable = Callable()
 
+## What floats over [member seen]'s rect, as [member over]'s: an Array of
+## Rect2 (Simple's round buttons, its line of what a finger does next, the
+## empty plate's offers). Unlike [member over]'s bars, they never take the
+## model's size: a framing by corners keeps the model clear of them only where
+## that draws it no smaller than its box framed in the room [member over]
+## leaves (as Simple framed it before framefit2). Where the room is too short
+## for that, the model keeps that size, as near the part clear of them as the
+## room lets it, and they lie over its edge ([method _round_floats]). Kept
+## clear at any cost, at 390 x 844 with text at 130% the empty plate was
+## drawn a third of the width across, under the hint, Start from a picture
+## and Undo and Redo stacked up the room, and a walk's ten drags all missed it
+## (framefit3).
+var floats: Callable = Callable()
+
 ## Where the middle of the lens is on the screen, from the middle of the
 ## window, in the viewport's units. It eases to the middle of
 ## [method seen_rect], and holds still while a button or a finger is down
@@ -1956,7 +1970,15 @@ func clear_rect(picture: Vector2) -> Rect2:
 	var whole: Rect2 = seen_rect()
 	if not over.is_valid():
 		return whole
-	var free: Array[Rect2] = free_rects(whole, over.call() as Array, LEAST_CLEAR)
+	return clear_in(whole, over.call() as Array, picture)
+
+
+## Of the rects inside [param whole] that none of [param covers] lies over
+## ([method free_rects]), the one a picture of [param picture]'s shape is
+## drawn largest in, the one nearest the middle of [param whole] of those it
+## is as large in; [param whole] where nothing a finger could use is clear.
+static func clear_in(whole: Rect2, covers: Array, picture: Vector2) -> Rect2:
+	var free: Array[Rect2] = free_rects(whole, covers, LEAST_CLEAR)
 	if free.is_empty():
 		return whole
 	var wide: float = maxf(picture.x, 0.000001)
@@ -2058,16 +2080,55 @@ func frame_corners(box: AABB, margin: float = 1.05, shape: PackedVector3Array = 
 		corners.append(Vector3(from_focus.dot(right), from_focus.dot(up), from_focus.dot(back)))
 	# Fitted to the whole seen rect first, for the picture's shape; then, where
 	# something lies over the rect, into the clear part that shape is drawn
-	# largest in ([method clear_rect]).
+	# largest in ([method clear_rect]); then round what floats over that.
 	var whole: Rect2 = seen_rect()
 	var fit: Array = _fit_corners(corners, whole, margin)
 	var clear: Rect2 = clear_rect(fit[2])
 	if clear != whole:
 		fit = _fit_corners(corners, clear, margin)
+	if floats.is_valid():
+		var eight: Array[Vector3] = []
+		for n: int in 8:
+			var from_focus: Vector3 = box.get_endpoint(n) - _target_focus
+			eight.append(Vector3(from_focus.dot(right), from_focus.dot(up), from_focus.dot(back)))
+		fit = _round_floats(corners, eight, clear, fit, margin)
 	var shift: Vector2 = fit[1]
 	_target_focus += right * shift.x + up * shift.y
 	_target_distance = clampf(float(fit[0]), min_distance, max_distance)
 	_keep_over_floor(line)
+
+
+## [param fit] ([method _fit_corners]: [param corners] drawn as large as they
+## go in [param room], the part of the seen rect the bars leave) kept clear of
+## what [member floats] over it where that costs no more than the least size:
+## the box's [param eight] corners framed in [param room], the size Simple
+## drew a model at before framefit2. Where the part clear of them is too small
+## for that, at that size, as near that part as [param room] lets it: the
+## floating controls lie over the model's edge, its middle clear of them.
+func _round_floats(corners: Array[Vector3], eight: Array[Vector3], room: Rect2, fit: Array,
+		margin: float) -> Array:
+	var clear: Rect2 = clear_in(room, floats.call() as Array, fit[2])
+	if clear == room:
+		return fit
+	var round_fit: Array = _fit_corners(corners, clear, margin)
+	var least: float = maxf(float(_fit_corners(eight, room, margin)[0]), float(fit[0]))
+	if float(round_fit[0]) <= least:
+		return round_fit
+	# The clear part grown about its middle until the picture in it is of the
+	# least size, slid back inside the room: a picture grows as its distance
+	# falls, the clear part's limiting side with it. Again once, for the
+	# picture's depth.
+	var held: Array = round_fit
+	var part: Rect2 = clear
+	for _again: int in 2:
+		var grow: float = float(held[0]) / least
+		if grow <= 1.001:
+			break
+		var size: Vector2 = (part.size * grow).min(room.size)
+		var at: Vector2 = (part.get_center() - size * 0.5).clamp(room.position, room.end - size)
+		part = Rect2(at, size)
+		held = _fit_corners(corners, part, margin)
+	return held if float(held[0]) <= least * 1.01 else fit
 
 
 ## How far back, and how far across and up the focus moves in the view's

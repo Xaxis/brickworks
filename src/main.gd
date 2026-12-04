@@ -4909,6 +4909,7 @@ func _enter_build(page: int = -1) -> void:
 	move_child(_hover_outline, -1)
 	_camera.seen = _build_mode.free_rect
 	_camera.over = Callable()
+	_camera.floats = Callable()
 	if page < 0:
 		page = int(BuildSteps.recall(_viewing).get("page", 0))
 	# A frame for the bars to be laid out, so the view is framed between them.
@@ -5308,6 +5309,7 @@ func _leave_build() -> void:
 	_hovered = 0
 	_camera.seen = _model_rect
 	_camera.over = _model_over
+	_camera.floats = _model_floats
 	_share_view.show_bar(true)
 	_gizmo.visible = bool(_build_left.get("cube", true))
 	if not _party_pages:
@@ -7916,6 +7918,7 @@ func _build_ui() -> void:
 	# the model sat 168 units to the side of the room it had.
 	_camera.seen = _model_rect
 	_camera.over = _model_over
+	_camera.floats = _model_floats
 	_camera.lens_moved.connect(_hover_again)
 
 	# View, Split: the model straight on beside this column, in the model's
@@ -10820,7 +10823,8 @@ func _model_rect() -> Rect2:
 
 ## What lies over the model's room (CadCamera.over): framed, the model is
 ## kept clear of it, while the view stays centred on the whole room. In
-## Simple, everything its layer lays over the model (SimpleLayer.over_view).
+## Simple, the bars its layer lays across the model (SimpleLayer.over_view);
+## its round buttons and lines float ([method _model_floats]).
 ## In Full, the notices strip over the room's top, and as much again at its
 ## foot: a notice comes and goes by itself there and Full never frames again
 ## for it, so the model is kept in the middle of its column, clear of the
@@ -10836,6 +10840,16 @@ func _model_over() -> Array:
 		return []
 	return [Rect2(room.position, Vector2(room.size.x, strip)),
 		Rect2(room.position.x, room.end.y - strip, room.size.x, strip)]
+
+
+## What floats over the model's room (CadCamera.floats): in Simple, its round
+## buttons, its line of what a finger does next and the empty plate's offers
+## (SimpleLayer.floats_view), kept clear of only while the model keeps its
+## size. None in Full.
+func _model_floats() -> Array:
+	if _layer != &"simple" or _over_model == null or not _over_model.is_inside_tree():
+		return []
+	return _simple.floats_view()
 
 
 ## How wide Simulate's column is: the panel's own width, its words wrapped
