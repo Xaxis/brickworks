@@ -24,8 +24,9 @@ extends SceneTree
 ##   and of parts laid by hand (handed parts whose colours a mirror swaps,
 ##   parts the same either way whose colours trade places, a copy one part
 ##   short, a mirrored copy in its colours and in others): each answer the
-##   same as pre261's to the field, and every mirror image a part needs
-##   still weighed where a mirror can lay the copy.
+##   same as pre261's (src/dev/lift_same_old.gd) to the field (exact_match's
+##   where pre261's is exact; its one caller reads no other), and the copies
+##   only a mirror lays still laid mirrored.
 ## Then each shape of the copy weighed by Mirror for the first time, ms, a
 ## measure: what any mirror's first look at it costs.
 ##
@@ -265,7 +266,9 @@ func _same_fits() -> void:
 			var was: Dictionary = _old.call(kind, pair[0], pair[1])
 			if bool(was.get("mirrored", false)) and bool(was.get("exact", false)):
 				mirrored += 1
-			var why: String = _differs(mine, was)
+			# exact_match's one caller (_copy_fit) reads a fit only when exact.
+			var why: String = _differs(mine, was) if kind == "best_match" or bool(was["exact"]) \
+				else ("exact, pre261 not" if bool(mine["exact"]) else "")
 			if not why.is_empty() and differ.size() < 10:
 				differ.append("%s %s: %s" % [kind, pair[2], why])
 	_check("%d pairs (%d of copies in the model, painted, one short and laid by hand), best_match and exact_match each: %d answers unlike pre261's%s; %d laid exactly only mirrored"
