@@ -24,12 +24,21 @@
 
 export const FINGER = 44;
 
+/// Targets drawn under a finger's size on purpose, each with why (WCAG 2.5.5 lets a target be
+/// smaller when an equivalent is a finger's size or its size is essential): measured, never
+/// judged small, and said as named.
+export const SMALL_ON_PURPOSE = [
+  [".code-boxes .code-box", "the sign-in code's eight boxes are one field: eight in a phone's width cannot each be "
+    + "44 wide, each is 56 tall, and the code is typed or pasted into whichever has the focus"],
+];
+
 /// Every target on [page]'s screen (inside [scope], a selector, when given; the whole page with
-/// [whole]): { name, what, w, h, small, cut }, w and h in CSS pixels up to 81 (40 either side of
-/// its middle and the middle itself), cut what a small one's touch met past its reach (its own
-/// box ending, a neighbour over it, the screen's edge).
+/// [whole]): { name, what, w, h, small, cut, named }, w and h in CSS pixels up to 81 (40 either
+/// side of its middle and the middle itself), cut what a small one's touch met past its reach
+/// (its own box ending, a neighbour over it, the screen's edge), named why one under a finger's
+/// size is so on purpose (SMALL_ON_PURPOSE), and then not small.
 export async function fingerTargets(page, { scope = null, least = FINGER, whole: everywhere = false } = {}) {
-  return page.evaluate(({ scope, least, everywhere }) => {
+  return page.evaluate(({ scope, least, everywhere, purpose }) => {
     const root = scope ? document.querySelector(scope) : document;
     if (!root) return [];
     const takes = "a[href], button, input, select, textarea, [role=button], [role=tab], summary, label[for]";
@@ -117,7 +126,9 @@ export async function fingerTargets(page, { scope = null, least = FINGER, whole:
         ends.clear();
         const h = reach(0, -1) + reach(0, 1) + 1;
         const tall = [...ends];
-        found.push({ name: name(el), what: what(el), w, h, small: Math.min(w, h) < least,
+        const under = Math.min(w, h) < least;
+        const named = under ? (purpose.find(([selector]) => el.matches(selector)) || [])[1] || "" : "";
+        found.push({ name: name(el), what: what(el), w, h, small: under && !named, named,
           cut: [...new Set([...(w < least ? wide : []), ...(h < least ? tall : [])])].join("; ") });
       } finally {
         if (moved) {
@@ -127,5 +138,5 @@ export async function fingerTargets(page, { scope = null, least = FINGER, whole:
       }
     }
     return found;
-  }, { scope, least, everywhere }).catch(() => []);
+  }, { scope, least, everywhere, purpose: SMALL_ON_PURPOSE }).catch(() => []);
 }

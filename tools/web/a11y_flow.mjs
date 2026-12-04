@@ -215,6 +215,10 @@ async function judge(page, label, what, scope, { name, signedIn, touch }) {
       found.push(`a finger's target under ${FINGER} points, ${one.w}x${one.h}: "${one.name}" (${one.what})${
         one.cut ? `, past it ${one.cut}` : ""}`);
     }
+    for (const one of targets.filter((t) => t.named)) {
+      const key = `small on purpose: ${one.what.replace(/#[\w-]+/, "")}, ${one.named}`;
+      if (!lesser.has(key)) lesser.set(key, where);
+    }
   }
   if (targetsOnly) {
     for (const line of found) fail(where, line);
