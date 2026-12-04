@@ -102,6 +102,17 @@ def luma(c):
     return c[..., 0] * 0.2126 + c[..., 1] * 0.7152 + c[..., 2] * 0.0722
 
 
+def camera_saturated(colour: np.ndarray, gain: float) -> np.ndarray:
+    """path_tracer_resolve.glsl's camera_saturated: the linear saturation round the light's
+    luminance, cut where a pixel's dimmest channel would pass 0, so a colour at the gamut's
+    edge keeps its hue (photoreal67)."""
+    level = luma(colour)[..., None]
+    lowest = colour.min(axis=-1, keepdims=True)
+    room = np.where(lowest < level, level / np.maximum(level - lowest, 1e-12), gain)
+    gain = np.minimum(gain, np.maximum(room, 1.0))
+    return np.maximum(level + (colour - level) * gain, 0.0)
+
+
 def caught(scene: dict) -> np.ndarray:
     """The light the tracer's shadow catcher shows the backdrop at (studio_render.gd):
     the colour through the curve, the camera's linear saturation undone round its
@@ -160,8 +171,7 @@ def finish(light: np.ndarray, scene: dict, grain: float, vignette: float, softne
     mx = (xs + 0.5 - w * 0.5) / half
     my = (ys + 0.5 - h * 0.5) / half
     colour = colour * (1.0 - vignette * (mx * mx + my * my))[..., None]
-    level = luma(colour)[..., None]
-    colour = np.maximum(level + (colour - level) * float(scene["linear_saturation"]), 0.0)
+    colour = camera_saturated(colour, float(scene["linear_saturation"]))
     colour = camera_curve(colour)
     colour = linear_to_srgb(np.clip(colour, 0.0, 1.0))
     rng = np.random.default_rng(1000 + draw)
