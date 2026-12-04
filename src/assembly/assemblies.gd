@@ -2209,33 +2209,53 @@ func locked_in_copies(ids: Array) -> String:
 	for brick_id: Variant in ids:
 		lifting[int(brick_id)] = true
 	_index()
+	# Each level asked once, and each level's parts paired in one go, as the
+	# follow pairs them: Orthanc lifted whole asks each sub-model once, where
+	# asking a part at a time read its sub-model once a part.
+	var whole: Dictionary = {}
+	var round_it: Dictionary = {}
+	var by_level: Dictionary = {}
 	for brick_id: int in lifting:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
 		if brick == null or scenery.has(brick_id):
 			continue
-		var level: String = path_of(brick)
-		while not level.is_empty() and _all_of(level, lifting):
-			level = parent_of(level)
+		var own: String = path_of(brick)
+		if not round_it.has(own):
+			var up: String = own
+			while not up.is_empty() and _all_of(up, lifting, whole):
+				up = parent_of(up)
+			round_it[own] = up
+		var level: String = round_it[own]
 		if level.is_empty():
 			continue
-		var mine: Array = [{"part": brick.part_id, "color": brick.color_code,
-			"at": brick.transform, "id": brick_id}]
+		if not by_level.has(level):
+			by_level[level] = []
+		(by_level[level] as Array).append({"part": brick.part_id, "color": brick.color_code,
+			"at": brick.transform, "id": brick_id})
+	for level: String in by_level:
 		for copy: Array in _copies_laid(level):
 			var other: String = copy[0]
-			var twin: int = int(_laid_on(mine, _read_then(other), copy[1]).get(brick_id, 0))
-			if twin != 0 and builder.locked.has(twin) and not lifting.has(twin):
-				var held: BrickWorld.Brick = world.get_brick(twin)
-				return lock_words(other, held.part_id if held != null else brick.part_id)
+			var twins: Dictionary = _laid_on(by_level[level], _read_then(other), copy[1])
+			for twin: int in twins.values():
+				if builder.locked.has(twin) and not lifting.has(twin):
+					var held: BrickWorld.Brick = world.get_brick(twin)
+					return lock_words(other, held.part_id if held != null else "")
 	return ""
 
 
 ## Whether every part of [param level] is among [param ids] (the index's
-## lists, [method _index] read first).
-func _all_of(level: String, ids: Dictionary) -> bool:
+## lists, [method _index] read first), each level read once a call
+## ([param asked], level -> the answer).
+func _all_of(level: String, ids: Dictionary, asked: Dictionary) -> bool:
+	if asked.has(level):
+		return asked[level]
+	var all: bool = true
 	for brick: BrickWorld.Brick in _under.get(level, []):
 		if not ids.has(brick.id):
-			return false
-	return true
+			all = false
+			break
+	asked[level] = all
+	return all
 
 
 ## Why some other copy of the sub-assembly being edited ([member entered])
