@@ -6884,6 +6884,72 @@ the subject's own exposure: a meter that exposes for the subject's lightest grey
 exposes white plastic, so their chroma falls in the shoulder. The other is the room's colour on a white
 card in our scene, measured beside the photographs'. Neither would be a white balance.
 
+## 5bv. Exposing the whites as a product photographer would (photoreal73, NO-GO)
+
+Round 72 left two things to measure: the subject's own exposure, and a white card in our scene beside
+the photographs. Round 73 measured both on round 67's own pictures (draws 41 and 45). Each picture was
+taken back through Best's camera exactly, to the light each pixel had before the curve: the tone S,
+sRGB and the hue-keeping shoulder, with 100% of pixels round-tripping within one level. Then it was
+drawn again through other cameras.
+
+**The whites against the photographs** (Oklab, meas72's flat patches, through JPEG 92):
+
+| Shot | Photograph L / C | Round 67 L / C | Opened until the whites match |
+|---|---|---|---|
+| bench 6532 | 0.870 / 0.026 | 0.750 / 0.039 | +1.04 stops; the bed end passes its photograph |
+| bench 6660 | 0.980 / 0.018 | 0.895 / 0.023 | +1.16; red side, boom and tyres pass (side and boom at +0.45) |
+| paper 6532 | 0.870 / 0.026 | 0.849 / 0.020 | +0.17; at +0.45 the bed end and helmet pass |
+| leather 6532 | 0.870 / 0.026 | 0.617 / 0.059 | +0.93; the helmet passes at +0.45 |
+| leather, wood, terrazzo 6660 | 0.980 / 0.018 | 0.556-0.610 / 0.054-0.079 | never within 3 stops; the red bonnet passes at +0.9 |
+
+The photographs' lightest plastic sits at p95 L 0.993-0.997, with 1-11% at 250 or over. Round 67's sits
+at 0.97 on the bench and 0.61-0.69 on the keyed tables, with none at 250. The photographs' paper is cut
+out to 255, as ours is.
+
+**A white card at the subject.** Two clean 6x6 white tiles stood where the tow truck stands, facing the
+camera (`card73.ldr`). On the bench the card read L 0.938, C 0.001: its light was 0.86 stops under the
+floor card the camera meters. On leather, wood and terrazzo it read L 0.62-0.67, C 0.006-0.007: 2.2 to
+2.4 stops under. The rooms light a white card nearly neutral. To read as the photographs' white (L
+0.98), the card needs +0.66 stops on the bench and +2.46 to +2.73 on the keyed tables. The bench's red
+side and boom pass their photographs at +0.45, and the keyed tables' red bonnet at +0.9.
+
+**The curve.** The search covered 24 shoulders (knee 0.5-0.9, top 1.2-3.5) and the camera's S at 0.5,
+0.75 and 1.0, each with the exposure from -0.6 to +2.4 stops. No camera brings a keyed table's whites
+nearer in L, and no farther in C, without pushing a red past its photograph. Their whites sit under any
+knee, and opening up raises their C before it lowers it. Two cameras did best on the bench:
+
+- **Knee 0.6, top 2.0.** It closes 6% of the bench's gap: whites \|dL\| 0.089 to 0.083 on 6532 and
+  0.102 to 0.097 on 6660. But three faces that already sit past their photographs go farther: the red
+  bonnet, the red front and 6532's helmet, each by 0.007-0.008 L.
+- **A stronger S (0.75, knee 0.5, top 2.0).** It closes a third of 6660's gap. But it raises 6532's
+  whites' C and all four keyed tables' (wood 0.050 to 0.058), and darkens the tyres on five shots (6660
+  bench 0.272 to 0.259, against the photograph's 0.336).
+
+**Where the gap is.** Read face by face, the photograph's light over ours (`ratio73.py`) is not one
+factor, which is what one exposure would need:
+
+- On bench 6660 the white faces want 2.2-2.3x, while the red faces want 0.75-1.14x.
+- Two faces that both face up differ too. The photograph's white tops carry 5.25x the red bonnet's
+  light, ours 1.89x.
+- On the keyed tables the white faces want 5.8-12x, while the red bonnet wants 1.9x and the red faces
+  turned to the camera 3.4-4.9x.
+
+A camera bends light by its level, so it cannot give faces at like levels different factors. The
+whites' light colour is not the cream either. Before the curve, the whites' own chroma is 0.040-0.072
+(wood 0.085), against the photographs' 0.059-0.069 taken back through our camera. The cream is their
+level: they sit under the knee, where the curve passes chroma whole.
+
+**NO-GO; a record only.** Nothing in the renderer changed. Results are in
+`bench/results/photoreal73-2026-12-05/FINDINGS.txt`. No judge was run, as no arm was built.
+
+**Next.** Neither of these is a camera property:
+
+- White against red, on every shot. Each candidate can be measured alone: the white's own lightness after
+  age 1.0 (the clean card reads 0.938 facing the camera, the truck's aged whites 0.89-0.91), the red's
+  albedo (0.60 linear), and the bonnet's own light (its sheen and its slope to the key).
+- On a keyed table, the faces turned to the camera want 2-2.5x the light of the tops: the fill that rounds
+  68 and 70 took up.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
