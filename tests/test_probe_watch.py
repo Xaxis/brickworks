@@ -35,9 +35,13 @@ def _alive(pid: int) -> bool:
         os.kill(pid, 0)
     except ProcessLookupError:
         return False
-    # A zombie is gone but for its parent's wait.
-    stat = Path("/proc/%d/stat" % pid).read_text() if Path("/proc/%d/stat" % pid).exists() else ""
-    return bool(stat) and stat.rsplit(")", 1)[1].split()[0] != "Z"
+    # A zombie is gone but for its parent's wait, and a process reaped between the kill above and this
+    # read has no stat left to read.
+    try:
+        stat = Path("/proc/%d/stat" % pid).read_text()
+    except OSError:
+        return False
+    return stat.rsplit(")", 1)[1].split()[0] != "Z"
 
 
 def test_a_run_that_ends_on_its_own_is_passed_through_byte_for_byte():
