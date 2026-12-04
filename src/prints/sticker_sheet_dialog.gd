@@ -87,7 +87,8 @@ func refresh() -> void:
 	var count: int = 0
 	for id: String in used:
 		count += (used[id] as PackedInt64Array).size()
-	_heading.text = "Sticker sheet: %d sticker%s in this model" % [count, "" if count == 1 else "s"]
+	_heading.text = Language.count(count, "Sticker sheet: %d sticker in this model",
+		"Sticker sheet: %d stickers in this model") % count
 	var ids: Array = used.keys()
 	ids.sort()
 	for id: String in ids:

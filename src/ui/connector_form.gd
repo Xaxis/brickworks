@@ -514,8 +514,8 @@ func _tick() -> void:
 	if _calls == 0 or not connector.is_on():
 		return
 	var seconds: int = (Time.get_ticks_msec() - _since) / 1000
-	_say("%s is building — %d call%s in %d:%02d" % [connector.caller, _calls,
-		"" if _calls == 1 else "s", seconds / 60, seconds % 60], CONNECTED)
+	_say(Language.count(_calls, "%s is building — %d call in %d:%02d", "%s is building — %d calls in %d:%02d")
+		% [connector.caller, _calls, seconds / 60, seconds % 60], CONNECTED)
 
 
 ## Which AI apps are connected, in words: "Claude", "Claude and ChatGPT".

@@ -7881,6 +7881,13 @@
     },
     {
       "kind": "cli",
+      "label": "plurals probe",
+      "entry": "src/dev/plurals_probe.gd",
+      "reach": "tools/probe.sh plurals_probe   (headless; every entry with a form for each count in locale/<code>.po (Language.count, Counted) drawn at 0, 1, 2 and 5 in en, de, fr and es: the English as written, each language the form its own rule gives the count (fr one for 0 and 1, de and es for 1 only), never English, never the other form; -- --expect=DIR judges another tree by DIR's entries)   PROBE_SIZE=390x844 tools/probe.sh plurals_probe --pictures=DIR   (two counted lines at 0, 1, 2, 5 in German, DIR/390x844_de_plurals.png); tools/plural_check.py (in check.sh --lists) refuses a count said with an English \"s\"",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
       "label": "ipadtap probe",
       "entry": "src/dev/ipadtap_probe.gd",
       "reach": "PROBE_SIZE=1180x820 tools/probe.sh ipadtap_probe -- --tablet   (windowed, an iPad on its side; 820x1180 -- --tablet upright and 390x844 a phone by hand: devicewalk's act, the tray's 2 x 4 tapped twice at the model's middle, 80 points right and left, one brick down at each; over the whole model's room a second tap where the first showed the ghost puts it down or says why; a tap on the ghost puts it down where it showed; a tap while a model is still laid in says why)",

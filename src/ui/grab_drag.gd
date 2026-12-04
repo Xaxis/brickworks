@@ -684,9 +684,9 @@ func _own_copies(held: Grab) -> String:
 		if whole and not bent.has(path):
 			continue
 		assemblies.make_unique(path)
-		said.append("this copy of %s is now its own; the other %s stay%s as %s" % [
-			Assemblies.label(path), "one" if others == 1 else str(others),
-			"s" if others == 1 else "", "it was" if others == 1 else "they were"])
+		said.append(Language.count(others, "this copy of %s is now its own; the other one stays as it was",
+			"this copy of %s is now its own; the other %d stay as they were") % ([Assemblies.label(path)]
+			if others == 1 else [Assemblies.label(path), others]))
 	return "; ".join(said)
 
 
@@ -2516,7 +2516,7 @@ static func slid_words(held: Grab) -> String:
 				with += 1
 		out.append("%s slid %s studs %s%s" % [held.bodies._part_named(mesh.rack),
 			Balance.studs(moved.length() / BrickLattice.STUD), toward(moved),
-			(", and %d part%s with it" % [with, "" if with == 1 else "s"]) if with > 0 else ""])
+			(Language.count(with, ", and %d part with it", ", and %d parts with it") % with) if with > 0 else ""])
 	return ", ".join(out)
 
 

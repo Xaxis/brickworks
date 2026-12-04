@@ -809,8 +809,8 @@ func _show_assembly(path: String, count: int) -> void:
 		else "Sub-assembly of %d parts" % all_of) + ("" if all_of <= count
 		else ", %d on at this step" % count) + ("" if inside == 0 else ", %d inside it" % inside)])
 	if copies > 0:
-		lines.append("%d other cop%s of %s follow%s it" % [copies, "y" if copies == 1 else "ies",
-			Assemblies.definition(Assemblies.leaf(path)), "s" if copies == 1 else ""])
+		lines.append(Language.count(copies, "%d other copy of %s follows it",
+			"%d other copies of %s follow it") % [copies, Assemblies.definition(Assemblies.leaf(path))])
 	if not Assemblies.parent_of(path).is_empty():
 		lines.append("In %s" % Assemblies.label(Assemblies.parent_of(path)))
 	_ids.text = "\n".join(lines) + "\n" + _ids.text
@@ -1036,8 +1036,8 @@ static func _plates(plates: float) -> String:
 	if is_equal_approx(fposmod(plates, 3.0), 0.0) and plates >= 3.0:
 		var bricks: int = roundi(plates / 3.0)
 		return "1 brick" if bricks == 1 else "%d bricks" % bricks
-	return "%s plate%s" % [str(roundi(plates)) if is_equal_approx(plates, roundf(plates))
-		else "%.1f" % plates, "" if is_equal_approx(plates, 1.0) else "s"]
+	return Language.count(plates, "%s plate", "%s plates") % (str(roundi(plates))
+		if is_equal_approx(plates, roundf(plates)) else "%.1f" % plates)
 
 
 ## Which step of the instructions puts a brick in, worked out once for the

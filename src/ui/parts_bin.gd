@@ -4002,7 +4002,7 @@ func _say_status() -> void:
 		_status.text = "%s made in %s%s" % [Counted.of(total, "part"),
 			library.color(_selected_color).name, "" if shown >= total else " — scroll for more"]
 	elif shown >= total:
-		_status.text = "%s part%s" % [_comma(total), "" if total == 1 else "s"]
+		_status.text = Counted.grouped(total, "part")
 	else:
 		_status.text = "Showing %s of %s — scroll for more" % [
 			_comma(shown), _comma(total)]
@@ -4672,9 +4672,10 @@ func _bind_fold_badge(badge: Button, info: PartLibrary.PartInfo) -> void:
 	var count: int = (_folds[info.id] as Array).size()
 	var opened: bool = _open.has(info.id)
 	badge.text = "%s%d" % ["−" if opened else "+", count]
-	badge.tooltip_text = "%s %s print%s, sticker%s and assembl%s of %s; typed, \"%s print\" lists them" % [
-		"Fold away" if opened else "Show", _comma(count), "" if count == 1 else "s",
-		"" if count == 1 else "s", "y" if count == 1 else "ies", info.id, info.id]
+	badge.tooltip_text = Language.count(count,
+		"%s %s print, sticker and assembly of %s; typed, \"%s print\" lists them",
+		"%s %s prints, stickers and assemblies of %s; typed, \"%s print\" lists them") % [
+		"Fold away" if opened else "Show", _comma(count), info.id, info.id]
 	badge.set_meta("folds_of", info.id)
 
 
