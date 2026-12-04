@@ -426,8 +426,9 @@ func _build() -> void:
 	_category_row.add_theme_constant_override("h_separation", int(_z(4)))
 	_category_row.add_theme_constant_override("v_separation", int(_z(4)))
 	category_scroll.add_child(_category_row)
-	# The shelves' rows are counted in the row's own width (_fit_shelves).
-	_category_row.resized.connect(_fit_palette)
+	# The shelves' rows are counted as the row lays them out (_fit_shelves):
+	# fitted again each time it has.
+	_category_row.sort_children.connect(_fit_palette)
 	# An open palette's line: its name, Add and the rest (palettes).
 	_build_shelf_line(root)
 
@@ -853,7 +854,8 @@ func _fit_shelves() -> int:
 	# shelves bring, and no wider than the row is laid out: what the row wraps
 	# against, the window's own margins off it. Counted wider, at 375 x 667 and
 	# 130% Like this wrapped to a third row in a window two rows tall
-	# (binshelf_phone_probe). Laid out again it is fitted again (its resized).
+	# (binshelf_phone_probe). Laid out again it is fitted again (its
+	# sort_children).
 	var room: float = _category_scroll.size.x \
 		- _category_scroll.get_v_scroll_bar().get_combined_minimum_size().x
 	if _category_row.size.x > 0.0:
@@ -873,6 +875,15 @@ func _fit_shelves() -> int:
 	for chip: Button in chips:
 		chip.text = _shelf_text(str(chip.get_meta("category")), _shelves_short)
 	_shelf_rows = rows_short if _shelves_short else rows_whole
+	# Or as many as the row has laid them out in, where that is more: the
+	# count above is a forecast from widths, and the row wraps by its own.
+	# Forecast alone, at 375 x 667 and 150% Like this went to a fourth row
+	# in a window three tall (binshelf_phone_probe). A window's height never
+	# moves the row's wrap, so this settles at the next sort.
+	var tops: Dictionary = {}
+	for chip: Button in chips:
+		tops[roundi(chip.position.y)] = true
+	_shelf_rows = maxi(_shelf_rows, tops.size())
 	return _shelf_rows
 
 
