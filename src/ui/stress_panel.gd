@@ -155,8 +155,8 @@ func show_weak(weak: Array) -> void:
 			_tips.visible = true
 	var joints: int = StressView.joints_in(view.report, view.world, view.scenery) if weighed else 0
 	_of.visible = weighed
-	_of.text = "Weakest first, of %d joint%s that each alone hold what is past them." % [joints,
-		"" if joints == 1 else "s"] if joints > 0 \
+	_of.text = Language.count(joints, "Weakest first, of %d joint that alone holds what is past it.",
+		"Weakest first, of %d joints that each alone hold what is past them.") % joints if joints > 0 \
 		else "No joint alone holds what is past it: every part is held more than one way."
 	# The rows kept from one weighing to the next, each said again: made
 	# afresh after every change, they were most of the time it took to show.

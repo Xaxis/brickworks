@@ -90,6 +90,7 @@ func _run() -> void:
 		playback.stop()
 	_world = _main.get("_world")
 	_builder = _main.get("_builder")
+	_same = load("res://src/dev/lift_same.gd").from_env(_main, "swreview")
 	_store = _main.get("_store")
 	_store.keeps = false
 	_library = _main.get("_library")
@@ -120,6 +121,8 @@ func _run() -> void:
 			"resolve": await _r_resolve()
 			"room_copies": await _r_room_copies()
 			_: _check("no such case %s" % name, false)
+	if _same != null:
+		_failures += int(_same.call("report"))
 	print("\nswreview probe: %s" % ("all checks passed" if _failures == 0
 		else "%d checks failed" % _failures))
 	_world.clear()

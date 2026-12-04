@@ -35,7 +35,7 @@ func references_are(count: int) -> void:
 	if _reference == null:
 		return
 	_reference.text = ("Add a picture of it" if count == 0
-		else "%d picture%s of it" % [count, "" if count == 1 else "s"])
+		else Language.count(count, "%d picture of it", "%d pictures of it") % count)
 var _send: Button
 var _status: Label
 var _suggestions: VBoxContainer
@@ -551,9 +551,10 @@ func ask_about(selected: Array, words: String = "") -> void:
 	if OwnKey.has_key() or _local_here():
 		_input.grab_focus()
 	elif _connector_form != null and _connector_form.is_on():
-		note("Ask Claude in your chat about the %d selected part%s. It sees what is "
-			% [assistant.focus.ids.size(), "" if assistant.focus.ids.size() == 1 else "s"]
-			+ "selected here and changes only that.")
+		note(Language.count(assistant.focus.ids.size(),
+			"Ask Claude in your chat about the %d selected part. It sees what is selected here and changes only that.",
+			"Ask Claude in your chat about the %d selected parts. It sees what is selected here and changes only that.")
+			% assistant.focus.ids.size())
 	else:
 		_status.text = ("Paste a key of your own, or connect Claude, to ask about "
 			+ "the selection.")
@@ -578,7 +579,7 @@ func asking_about() -> bool:
 
 func _show_chip() -> void:
 	var count: int = assistant.focus.ids.size() if assistant.focus != null else 0
-	_chip_words.text = "About %d selected part%s" % [count, "" if count == 1 else "s"]
+	_chip_words.text = Language.count(count, "About %d selected part", "About %d selected parts") % count
 	_chip.visible = count > 0
 	if not _working:
 		_send.text = _send_words()
@@ -1030,7 +1031,7 @@ func _on_send() -> void:
 
 	_suggestions.visible = false
 	_input.text = ""
-	_add(("About %d selected part%s: %s" % [count, "" if count == 1 else "s", text])
+	_add((Language.count(count, "About %d selected part: %s", "About %d selected parts: %s") % [count, text])
 		if about else text, _Role.PERSON)
 	_working = true
 	_send.disabled = true
@@ -1575,8 +1576,7 @@ var last_run: Dictionary = {}
 
 
 func _on_built(brick_count: int) -> void:
-	_add("Built %d brick%s." % [
-		brick_count, "" if brick_count == 1 else "s"], _Role.NOTE)
+	_add(Language.count(brick_count, "Built %d brick.", "Built %d bricks.") % brick_count, _Role.NOTE)
 
 
 func _on_finished(ok: bool, summary: String) -> void:

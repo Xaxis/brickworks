@@ -54,6 +54,16 @@ const BESIDE := &"touch_beside"
 ## down (chosen): what the menu's hide_on_item_selection was.
 const HELD := &"touch_held"
 
+## A dialog that gave up its title bar while typed in above the keyboard
+## (_bare), had back once the keyboard goes.
+const BARED := &"touch_bared"
+## The words a bare dialog put away as well, still short of room (_bare):
+## the Labels, shown again once the keyboard goes.
+const HUSHED := &"touch_hushed"
+## The field that took a hushed dialog's one question as its hint, given
+## back its empty hint with the question.
+const HINTED := &"touch_hinted"
+
 ## Every font size a control may have, by its theme's name for it.
 const FONTS: Array[StringName] = [&"font_size", &"normal_font_size", &"bold_font_size",
 	&"italics_font_size", &"bold_italics_font_size", &"mono_font_size",
@@ -66,7 +76,8 @@ var wide: bool = false
 ## keyboard]): what holds the field typed in lays itself out above it again.
 signal keyboard_moved
 
-## The on-screen keyboard's height, in points: 0 while it is down.
+## The on-screen keyboard's height, in points (Phone.per_point: the
+## browser's CSS pixels over Settings, Interface size): 0 while it is down.
 var keyboard: float = 0.0
 
 ## The dialogs open now: Windows and Main's panels.
@@ -432,7 +443,11 @@ func _process(_delta: float) -> void:
 	var now: float = 0.0
 	if typed_field() != null:
 		var told: Variant = JavaScriptBridge.eval("window.brickworksKeyboardNow || 0", true)
-		now = float(told) if told != null else 0.0
+		# Told in CSS pixels and kept in the interface's points, which grow
+		# with Settings, Interface size. Kept as told, a 336 px keyboard at
+		# 130% took 437 px of a 390 x 844 screen, and Save on its side had
+		# 117 px left of the 181 above the keyboard (phonewalk2).
+		now = float(told) / ShellPrefs.interface_size() if told != null else 0.0
 	if absf(now - keyboard) >= 1.0:
 		keyboard_is(now)
 
@@ -937,6 +952,84 @@ static func _let_go(menu: PopupMenu) -> void:
 		menu.remove_meta(HELD)
 
 
+## Typed in above the keyboard on a phone with too little room there for all
+## of it, a dialog with a Cancel of its own gives up its title bar, as a
+## phone's alert over the keyboard keeps to its field and its buttons; it
+## has it back as the keyboard goes. On its side (181 points over a 209
+## point keyboard) Save's title and its close stood above the screen's top
+## (phonewalk2, 2 of 2).
+func _bare(window: Window, space: Rect2, k: float) -> void:
+	var bared: bool = window.has_meta(BARED)
+	if window.borderless and not bared:
+		return
+	var dialog := window as ConfirmationDialog
+	var cancel: Button = dialog.get_cancel_button() if dialog != null else null
+	var wants: bool = not wide and keyboard > 0.0 and cancel != null and cancel.visible \
+		and typing_in(window)
+	# Bare already: kept so while it is typed in, or it is laid out again
+	# with its title, and has no room, and goes bare again, every frame.
+	if wants and not bared:
+		var frame: Array[float] = frame_of(window)
+		wants = window.get_contents_minimum_size().y + frame[1] + frame[3] > space.size.y - k * 8.0
+	if wants != bared:
+		if wants:
+			window.set_meta(BARED, true)
+		else:
+			window.remove_meta(BARED)
+		window.borderless = wants
+	# Bare and still taller than the room, its words go too, as an alert's
+	# message scrolls away above its field: they were read before its field
+	# was tapped. Kept away while it is typed in, as the title is. At 130%
+	# on its side Save's question stood 27 points above the screen's top
+	# with its title gone (phonewalk2_probe).
+	var hushed: bool = window.has_meta(HUSHED)
+	var hush: bool = wants and (hushed or window.get_contents_minimum_size().y > space.size.y - k * 8.0)
+	if hush == hushed:
+		return
+	if hush:
+		var words: Array[Label] = []
+		for label: Label in _words_of(window):
+			if label.visible:
+				label.visible = false
+				words.append(label)
+		window.set_meta(HUSHED, words)
+		# One question put away, an empty field with no hint of its own says
+		# it as its hint, as an alert's field does: Save's empty field stood
+		# with nothing to say what it was for (phonewalk2's walk, 130% on
+		# its side).
+		var field := typing() as LineEdit
+		if field != null and words.size() == 1 and field.placeholder_text.is_empty():
+			field.placeholder_text = words[0].text
+			window.set_meta(HINTED, field)
+	else:
+		for label: Variant in window.get_meta(HUSHED):
+			if is_instance_valid(label):
+				(label as Label).visible = true
+		window.remove_meta(HUSHED)
+		if window.has_meta(HINTED):
+			var hinted: Variant = window.get_meta(HINTED)
+			if is_instance_valid(hinted):
+				(hinted as LineEdit).placeholder_text = ""
+			window.remove_meta(HINTED)
+
+
+## The words [param window] says: its own text and every Label in what it
+## holds, never its buttons' row.
+static func _words_of(window: Window) -> Array[Label]:
+	var found: Array[Label] = []
+	var dialog := window as AcceptDialog
+	if dialog != null and not dialog.dialog_text.is_empty():
+		found.append(dialog.get_label())
+	# Not internal children: the buttons' row is one.
+	var under: Array[Node] = window.get_children()
+	while not under.is_empty():
+		var node: Node = under.pop_back()
+		if node is Label:
+			found.append(node as Label)
+		under.append_array(node.get_children())
+	return found
+
+
 ## A Window placed for a finger: on a phone along the foot, as wide as the
 ## screen; on a tablet in the middle. Above the keyboard either way, and
 ## never taller than the room there.
@@ -945,6 +1038,7 @@ func _lay_window(window: Window) -> void:
 		return
 	var space: Rect2 = room(window)
 	var k: float = Phone.per_point(get_viewport())
+	_bare(window, space, k)
 	var frame: Array[float] = frame_of(window)
 	var menu: bool = window is Popup and not window is AcceptDialog
 	var size: Vector2 = Vector2(window.size)

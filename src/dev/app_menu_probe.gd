@@ -283,7 +283,9 @@ func _ids_kept() -> void:
 	var ids: Array = _shell.get("_ids")
 	var select_by: PopupMenu = (_shell.toolbar.controls_by_name()["tool_select"] as MenuButton).get_popup()
 	var popups: Array[PopupMenu] = [_bar.mark.get_popup(), select_by]
-	var wanted: Array = [Shell.APP_MENU, Shell.SUBMENUS["select_by"] + ["-", "select_all", "select_none"]]
+	# The app's menu's rows as this window shows them (Shell.app_rows: a
+	# phone's has Settings… too).
+	var wanted: Array = [_shell.app_rows(), Shell.SUBMENUS["select_by"] + ["-", "select_all", "select_none"]]
 	for n: int in popups.size():
 		var names: Array = _shell._shown(wanted[n]).filter(func(s: String) -> bool: return s != "-")
 		var at: int = 0

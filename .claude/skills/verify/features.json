@@ -1958,6 +1958,38 @@
       "tests": []
     },
     {
+      "id": "cli:framefit probe",
+      "kind": "cli",
+      "entry": "src/dev/framefit_probe.gd",
+      "reach": "tools/probe.sh framefit_probe   (windowed, 940 x 940 Xvfb: phones at 375x667, 390x844, 430x932, 844x390; tools/probe.sh framefit_tablet_probe for 820x1180 and 1180x820 in 1180 x 1180; -- --models=small,tall,house --pictures=DIR: in Simple, after Fit with the month's challenge and a notice shown or not, by pixels none of the model's picture under the notices or their line, a step bar, Describe it's field, the header or the tray (what spans the view), under Save, Share, Fit, Undo, Redo, the five, the bin, the offers or Simple's line of what a finger does next (what floats) only where the picture is larger than the room they leave (framefit3: kept at its size), and clear of them its middle within 8 points of the free room's (the room less each one's band); the challenge and a notice coming after Fit frame it again clear of them; a finger down as they come holds the view until it is lifted; \"measure\" lines (MEASURE|size|when|state|under|dx|dy|fill) and a summary of the worst per size; pictures of the house with the challenge at 390x844, 820x1180 and 1180x820)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:framefit tablet probe",
+      "kind": "cli",
+      "entry": "src/dev/framefit_tablet_probe.gd",
+      "reach": "tools/probe.sh framefit_tablet_probe -- --pictures=DIR   (windowed, 1180 x 1180 by its header: framefit_probe's checks at 820x1180 and 1180x820, the pictures of the house with the month's challenge at 820x1180 and 1180x820)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:framesize probe",
+      "kind": "cli",
+      "entry": "src/dev/framesize_probe.gd",
+      "reach": "tools/probe.sh framesize_probe   (windowed, 940 x 940 Xvfb: phones at 375x667, 390x844, 430x932, 844x390, each at Interface size 100%, 130% and 150%; -- --models=empty,tall,house --texts=1,1.3,1.5 --pictures=DIR: in Simple after Fit with the month's challenge shown and not, SIZE|WxH|text|model|challenge|across|down|span|float|names lines, the model's picture by pixels as a share of the window and what of it is under what spans the view (none may be) or floats over it; ten drags aimed at the empty plate at 390x844 at 130%, every one put down (DRAG| lines); bench/results/framefit3-2026-12-04/compare.py judges the sizes against 41d29a0c2's run; pictures of the empty plate and the house at 390x844 100% and 130%)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:framesize tablet probe",
+      "kind": "cli",
+      "entry": "src/dev/framesize_tablet_probe.gd",
+      "reach": "tools/probe.sh framesize_tablet_probe -- --pictures=DIR   (windowed, 1180 x 1180 by its header: framesize_probe's measure at 820x1180 and 1180x820 at 100%, 130% and 150%, the drags at 820x1180 at 130%, pictures at 1180x820 100% and 130%)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:freeze check",
       "kind": "cli",
       "entry": "tools/web/freeze_check.mjs",
@@ -3081,6 +3113,22 @@
       "tests": []
     },
     {
+      "id": "cli:phonewalk probe",
+      "kind": "cli",
+      "entry": "src/dev/phonewalk_probe.gd",
+      "reach": "tools/probe.sh phonewalk_probe -- --pictures=DIR   (windowed, 940x940 by its header; 390x844 at 100 and 130%, 430x932, 844x390 at 100 and 130%: in Simple the header's Menu has Settings\u2026, which opens Settings, and a brick taken from the tray is still in hand after; in Full a new model fitted fills at least 80% of the room the bars leave; Simple's Bricks row shows the 2 x 4 and 2 x 2 whole; MEASURE lines with the fill)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:phonewalk2 probe",
+      "kind": "cli",
+      "entry": "src/dev/phonewalk2_probe.gd",
+      "reach": "PROBE_TIMEOUT=1500 tools/probe.sh phonewalk2_probe --pictures=DIR   (windowed, 940x940 by its header; 390x844 at 100 and 130%, 430x932, 844x390 at 100 and 130%: Save's name asked and typed in with a browser's keyboard up (336 or 209 CSS px), its field, Save, Cancel and its top on the screen and above the keyboard, its title (and its question, at 130% on its side) given up only while the keyboard leaves no room and back after, the field still taking letters; in Simple a notice's line put away while More's sheet is up and back once it is shut; MEASURE lines with the dialog's top)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:phonewarn browser flow",
       "kind": "cli",
       "entry": "tools/web/phonewarn_flow.mjs",
@@ -3231,6 +3279,14 @@
       "entry": "src/dev/playlink_probe.gd",
       "reach": "tools/probe.sh playlink_probe   (windowed: godot --path . --resolution 1280x720 --script src/dev/playlink_probe.gd; PROBE_SIZE=1400x900, 390x844, 1024x768)",
       "area": "web",
+      "tests": []
+    },
+    {
+      "id": "cli:plurals probe",
+      "kind": "cli",
+      "entry": "src/dev/plurals_probe.gd",
+      "reach": "tools/probe.sh plurals_probe   (headless; every entry with a form for each count in locale/<code>.po (Language.count, Counted) drawn at 0, 1, 2 and 5 in en, de, fr and es: the English as written, each language the form its own rule gives the count (fr one for 0 and 1, de and es for 1 only), never English, never the other form; -- --expect=DIR judges another tree by DIR's entries)   PROBE_SIZE=390x844 tools/probe.sh plurals_probe --pictures=DIR   (two counted lines at 0, 1, 2, 5 in German, DIR/390x844_de_plurals.png); tools/plural_check.py (in check.sh --lists) refuses a count said with an English \"s\"",
+      "area": "building",
       "tests": []
     },
     {

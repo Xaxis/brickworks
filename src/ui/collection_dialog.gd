@@ -788,21 +788,24 @@ func _fill_own() -> void:
 		_summary.text = ("Nothing here yet. Bring in what you own: your Rebrickable account, "
 			+ "a Rebrickable or BrickLink export, or set numbers typed in.")
 	elif _built_pieces() == 0:
-		_summary.text = "%d set%s and %s loose piece%s — %s pieces in all%s" % [
-			sets, "" if sets == 1 else "s", _comma(mine.loose_pieces()),
-			"" if mine.loose_pieces() == 1 else "s", _comma(store.pieces_on_hand()),
-			" (the copy on this device)" if store.offline else ", kept with your account"]
+		# One sentence for each count of pieces, the sets and the loose pieces
+		# each a count of its own in its place (Counted).
+		var kept_where: String = " (the copy on this device)" if store.offline else ", kept with your account"
+		_summary.text = Language.count(store.pieces_on_hand(), "%s and %s — %s piece in all" + kept_where,
+			"%s and %s — %s pieces in all" + kept_where) % [Counted.of(sets, "set"),
+			Counted.grouped(mine.loose_pieces(), "loose piece", "loose pieces"), _comma(store.pieces_on_hand())]
 	else:
 		# keptbuilt: what stands built is not counted as there to build with.
 		var kept: Dictionary = mine.kept_built(store.records)
 		var copies: int = 0
 		for number: String in kept:
 			copies += int(kept[number]["built"])
-		_summary.text = "%d set%s and %s loose piece%s — %s pieces to build with, %s more in %s kept built%s" % [
-			sets, "" if sets == 1 else "s", _comma(mine.loose_pieces()),
-			"" if mine.loose_pieces() == 1 else "s", _comma(store.pieces_on_hand()),
-			_comma(_built_pieces()), Counted.of(copies, "set"),
-			" (the copy on this device)" if store.offline else ", kept with your account"]
+		var kept_where: String = " (the copy on this device)" if store.offline else ", kept with your account"
+		_summary.text = Language.count(store.pieces_on_hand(),
+			"%s and %s — %s piece to build with, %s more in %s kept built" + kept_where,
+			"%s and %s — %s pieces to build with, %s more in %s kept built" + kept_where) % [
+			Counted.of(sets, "set"), Counted.grouped(mine.loose_pieces(), "loose piece", "loose pieces"),
+			_comma(store.pieces_on_hand()), _comma(_built_pieces()), Counted.of(copies, "set")]
 	_build_mine.visible = store.pieces_on_hand() > 0
 	_places_open.visible = not mine.is_empty()
 	_clear_rows(_own_rows)
@@ -1466,9 +1469,9 @@ func _report(result: Dictionary, source: String) -> void:
 		_say("%s: %s" % [source, str(result["error"])])
 		return
 	var imported: Dictionary = result["imported"]
-	var line: String = "from %s: %d set%s and %d lot%s of parts" % [source,
-		int(imported.get("sets", 0)), "" if int(imported.get("sets", 0)) == 1 else "s",
-		int(imported.get("lots", 0)), "" if int(imported.get("lots", 0)) == 1 else "s"]
+	var lots: int = int(imported.get("lots", 0))
+	var line: String = Language.count(lots, "from %s: %s and %d lot of parts",
+		"from %s: %s and %d lots of parts") % [source, Counted.of(int(imported.get("sets", 0)), "set"), lots]
 	var left := PackedStringArray()
 	for out: Variant in result["left_out"]:
 		left.append("%d %s" % [int((out as Dictionary).get("count", 0)), str((out as Dictionary).get("why", ""))])

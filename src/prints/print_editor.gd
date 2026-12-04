@@ -153,8 +153,9 @@ func open_sticker(face: Stickers.Face, title: String = "") -> void:
 	area.guides = [[Vector2(area.size.x * 0.5, 0), Vector2(area.size.x * 0.5, area.size.y)]]
 	_areas = [area]
 	_papers = {"sticker": PrintPaint.new(area.size.x, area.size.y)}
-	_title.text = "Draw a sticker, %s x %s mm, for %d part%s" % [Stickers._mm(size.x),
-		Stickers._mm(size.y), face.bricks.size(), "" if face.bricks.size() == 1 else "s"]
+	_title.text = Language.count(face.bricks.size(), "Draw a sticker, %s x %s mm, for %d part",
+		"Draw a sticker, %s x %s mm, for %d parts") % [Stickers._mm(size.x), Stickers._mm(size.y),
+		face.bricks.size()]
 	_save.disabled = false
 	_status.text = ""
 	_fill_tabs()

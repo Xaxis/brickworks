@@ -810,7 +810,7 @@ func show_model(shown_name: String, shown_author: String, part_count: int, at: S
 ## The about line: the parts, who made it, how many have built it, and
 ## what it was remixed from.
 func _say_about() -> void:
-	_about.text = "%s part%s%s%s%s" % [_count(parts), "" if parts == 1 else "s",
+	_about.text = "%s%s%s%s" % [Language.count(parts, "%s part", "%s parts") % _count(parts),
 		(" · by " + author) if not author.is_empty() else "",
 		(" · %s built" % _count(builds)) if builds > 0 else "",
 		(" · remixed from " + str(remixed_from.get("name", ""))) if not remixed_from.is_empty() else ""]

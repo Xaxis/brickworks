@@ -2029,7 +2029,10 @@ plan with Claude as the client.
   target" (touchfit, 2026-12-04). The sweep measures the whole page,
   each target scrolled to where a finger's reach round it shows, and a
   FAIL names what cut it ("X over it": two rooms meet, grow the gap
-  between them; "its own box ending": no room yet) (touchfit2).
+  between them; "its own box ending": no room yet) (touchfit2). A target
+  cut by a pinned bar (a sticky or fixed header) is scrolled to the middle
+  and measured again, as a finger scrolls it out from under the bar
+  (phonewalk2: the model page's Save under the header read 39 to 41).
 - `ask dialog` (`web/kit.js` `ask` and `tell`, `dialog.ask` in
   `web/site.css`; dialogkit, 2026-11-23): the site's own question before an
   act, where the browser's `confirm()` and `alert()` were (32 of them, on
@@ -3877,7 +3880,10 @@ plan with Claude as the client.
   four sets took three lines and pushed a phone's action bar off the first
   screen, rel-m325): "An alternate build of 31009 Small
   Cottage: every part from the set", "of 42115 and 42054", "97% from
-  31009", each set a link to `/library/set/N`); its designer's `?op=bases`
+  31009", each set a link to `/library/set/N`; by finger each such link,
+  and each in `ul.based-on`, has a 44-point box in its line's height,
+  phonewalk2: "92% from 5140 Bricks, Red" was 23 points tall, too short a
+  line for the touch audit to read it as words in a sentence); its designer's `?op=bases`
   answer carries `short` for an alternate set, drawn "(uses 6 parts not in
   the set)" (`span.alt-short`) on their page alone. The set's page:
   `section#built-from` "Built from this set" (`web/set-page.js`, before

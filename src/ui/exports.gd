@@ -258,7 +258,7 @@ func all_models(asking: bool = false) -> String:
 		return ""
 	var line: String = _give_bytes(StudioIo.zip(members), to.get_file(), "application/zip",
 		to.get_base_dir())
-	line += " — %d model%s" % [members.size(), "" if members.size() == 1 else "s"]
+	line += " — " + Counted.of(members.size(), "model", "models")
 	say.call(line)
 	return line
 

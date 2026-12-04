@@ -91,8 +91,9 @@ var _sample_untouched: bool = false
 ## design's own title, when it stands, is a better name than its brief.
 var _named_for_work: String = ""
 ## What the model was before the work going down on it named it ([method
-## _make_room], [method _on_titled]), for the step that work keeps to put
-## back ([method named_in]); {} when nothing named it since. Of the model
+## _make_room], [method _on_titled]), in what the naming changed
+## (ModelStore.name_for_work), for the step that work keeps to put back
+## ([method named_in]); {} when nothing named it since. Of the model
 ## [member _named_in_world] numbers, and only that one.
 var _named_room: Dictionary = {}
 var _named_in_world: int = -1
@@ -3449,13 +3450,15 @@ func _on_titled(name: String) -> void:
 ## The model named [param name] for the work going down on it, what it was
 ## kept for that work's step ([method named_in]): undone, the panel's design
 ## left a bare baseplate called "Wall", and a Brickify one called after the
-## mesh (undokeep, undokeep2).
+## mesh (undokeep, undokeep2). Named, not begun: what the person put on it
+## stays (ModelStore.name_for_work), and the step gives back the name alone.
 func _name_for_work(name: String) -> void:
+	var on_disk: String = _bar.on_disk if _bar != null else ""
+	var was: Dictionary = _store.name_for_work(name)
 	if _named_room.is_empty() or _named_in_world != _world.generation():
-		_named_room = _store.identity()
-		_named_room["on_disk"] = _bar.on_disk if _bar != null else ""
+		_named_room = was
+		_named_room["on_disk"] = on_disk
 		_named_in_world = _world.generation()
-	_store.begin(name)
 	_named_for_work = _store.title
 	_named_as = [_store.title, _store.share_id]
 
@@ -4908,7 +4911,8 @@ func _enter_build(page: int = -1) -> void:
 	_hover_outline.paced = false
 	move_child(_hover_outline, -1)
 	_camera.seen = _build_mode.free_rect
-	_camera.covered = Callable()
+	_camera.over = Callable()
+	_camera.floats = Callable()
 	if page < 0:
 		page = int(BuildSteps.recall(_viewing).get("page", 0))
 	# A frame for the bars to be laid out, so the view is framed between them.
@@ -5307,7 +5311,8 @@ func _leave_build() -> void:
 	_hover_outline.paced = true
 	_hovered = 0
 	_camera.seen = _model_rect
-	_camera.covered = _model_covered
+	_camera.over = _model_over
+	_camera.floats = _model_floats
 	_share_view.show_bar(true)
 	_gizmo.visible = bool(_build_left.get("cube", true))
 	if not _party_pages:
@@ -7701,9 +7706,12 @@ func _build_ui() -> void:
 	# of whatever was just opened.
 	_bar.cleared.connect(func() -> void:
 		# Clear keeps a model's name, but an example's is not the person's
-		# to keep: what they build next is not the example.
+		# to keep: what they build next is not the example. A picture they
+		# laid on it to build over is theirs, and stays where it lies, as
+		# Clear leaves it on a model of their own: said where it is now, the
+		# example's file gone and its lift with it (ModelStore.lift).
 		if _store.example:
-			_store.begin(ModelStore.UNTITLED)
+			_store.begin(ModelStore.UNTITLED, _reference.said() if _reference != null else {})
 		_sample_untouched = false
 		if _assistant_made != null:
 			_assistant_made.forget_built()
@@ -7832,6 +7840,9 @@ func _build_ui() -> void:
 		_phone.app = self
 		_phone.bin = _bin
 		$HUD.add_child(_phone)
+		# Fit, an open and New fill the phone's room by the model's corners,
+		# as Simple frames it, in Full too (CadCamera.fits_by_corners).
+		_camera.fits_by_corners = true
 		_touch = TouchSizing.new()
 		add_child(_touch)
 		# A sheet holding the field typed in lays itself out above the
@@ -7915,7 +7926,8 @@ func _build_ui() -> void:
 	# the window behind the columns (CadCamera.seen): with one column open
 	# the model sat 168 units to the side of the room it had.
 	_camera.seen = _model_rect
-	_camera.covered = _model_covered
+	_camera.over = _model_over
+	_camera.floats = _model_floats
 	_camera.lens_moved.connect(_hover_again)
 
 	# View, Split: the model straight on beside this column, in the model's
@@ -10818,16 +10830,35 @@ func _model_rect() -> Rect2:
 	return rect
 
 
-## How much of the top of the model's room the notices strip lies over
-## (CadCamera.covered): framed, the model is kept clear of it, while the
-## view stays centred on the whole room.
-func _model_covered() -> float:
+## What lies over the model's room (CadCamera.over): framed, the model is
+## kept clear of it, while the view stays centred on the whole room. In
+## Simple, the bars its layer lays across the model (SimpleLayer.over_view);
+## its round buttons and lines float ([method _model_floats]).
+## In Full, the notices strip over the room's top, and as much again at its
+## foot: a notice comes and goes by itself there and Full never frames again
+## for it, so the model is kept in the middle of its column, clear of the
+## strip, at most a quarter of the room each end, as it always was.
+func _model_over() -> Array:
 	if _over_model == null or not _over_model.is_inside_tree():
-		return 0.0
-	# In Simple the notices lie over the top of the window (SimpleLayer).
+		return []
 	if _layer == &"simple":
-		return _notices.size.y if _notices.is_visible_in_tree() else 0.0
-	return maxf(0.0, _over_model.get_global_rect().position.y - _model_rect().position.y)
+		return _simple.over_view()
+	var room: Rect2 = _model_rect()
+	var strip: float = minf(_over_model.get_global_rect().position.y - room.position.y, room.size.y * 0.25)
+	if strip <= 0.0:
+		return []
+	return [Rect2(room.position, Vector2(room.size.x, strip)),
+		Rect2(room.position.x, room.end.y - strip, room.size.x, strip)]
+
+
+## What floats over the model's room (CadCamera.floats): in Simple, its round
+## buttons, its line of what a finger does next and the empty plate's offers
+## (SimpleLayer.floats_view), kept clear of only while the model keeps its
+## size. None in Full.
+func _model_floats() -> Array:
+	if _layer != &"simple" or _over_model == null or not _over_model.is_inside_tree():
+		return []
+	return _simple.floats_view()
 
 
 ## How wide Simulate's column is: the panel's own width, its words wrapped
@@ -12224,7 +12255,7 @@ func _on_rebuilt(brick_count: int, batch_count: int, triangle_count: int) -> voi
 		_counts_base = "Nothing built yet: pick a part, then click the %s" % (
 			"baseplate" if _store != null and _store.model_floor.is_plate() else "ground")
 	else:
-		_counts_base = "%s brick%s" % [_comma(own), "" if own == 1 else "s"]
+		_counts_base = Language.count(own, "%s brick", "%s bricks") % _comma(own)
 	_weigh()
 	# Nothing to stand up, whenever the last check was; and the first
 	# brick placed is weighed at once rather than up to a second later.

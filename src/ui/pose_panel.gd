@@ -604,8 +604,8 @@ func _suggestion_words(motion: Motions.Motion) -> String:
 				most = float(key[1]) - track.joint.at
 		parts.append("%s %s" % [player.joint_words(track.joint), _place_words(most, track.joint)])
 	if motion.driver != null:
-		parts.append("%s turned %s time%s" % [player.joint_words(motion.driver),
-			Motions.num(motion.turns, 2), "" if is_equal_approx(motion.turns, 1.0) else "s"])
+		parts.append(Language.count(motion.turns, "%s turned %s time", "%s turned %s times") % [
+			player.joint_words(motion.driver), Motions.num(motion.turns, 2)])
 	if motion.path != null:
 		parts.append("driven %s" % motion.path.said())
 	var out: String = "%s: %s, over %s s" % [motion.name, ", ".join(parts), Motions.num(motion.length(), 1)]
@@ -1014,9 +1014,10 @@ func _fill_editor() -> void:
 		_joint_rows.add_child(none)
 	_driver_words.visible = motion.driver != null
 	if motion.driver != null:
-		_driver_words.text = "It turns %s %s time%s in %s s, from wherever it stands; what it drives follows." % [
-			player.joint_words(motion.driver), Motions.num(motion.turns, 2),
-			"" if is_equal_approx(absf(motion.turns), 1.0) else "s", Motions.num(motion.driver_seconds, 1)]
+		_driver_words.text = Language.count(motion.turns,
+			"It turns %s %s time in %s s, from wherever it stands; what it drives follows.",
+			"It turns %s %s times in %s s, from wherever it stands; what it drives follows.") % [
+			player.joint_words(motion.driver), Motions.num(motion.turns, 2), Motions.num(motion.driver_seconds, 1)]
 	_show_key()
 	_fill_path(motion)
 	_fill_camera(motion)
@@ -2032,9 +2033,12 @@ func stop_recording() -> void:
 	var keys: int = 0
 	for made: Dictionary in tracks:
 		keys += (made["keys"] as Array).size()
-	_say("Kept %s: %d drag%s of %d joint%s, %d keys over %s s. %s Play plays it; undo takes it back.%s" % [
-		Motions.quoted(edited_now.name if edited_now != null else name), drags, "" if drags == 1 else "s",
-		tracks.size(), "" if tracks.size() == 1 else "s", keys,
+	# One sentence for each count of drags; the joints and keys each a count
+	# of its own in its place.
+	_say(Language.count(drags, "Kept %s: %d drag of %s, %s over %s s. %s Play plays it; undo takes it back.%s",
+		"Kept %s: %d drags of %s, %s over %s s. %s Play plays it; undo takes it back.%s") % [
+		Motions.quoted(edited_now.name if edited_now != null else name), drags,
+		Counted.of(tracks.size(), "joint", "joints"), Counted.of(keys, "key", "keys"),
 		Motions.num(edited_now.length() if edited_now != null else 0.0, 1),
 		"The model is back where it was." if put_back else "The model stands where the drags left it.",
 		(" " + "; ".join(_rec_refused) + ".") if not _rec_refused.is_empty() else ""])

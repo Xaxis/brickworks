@@ -679,8 +679,8 @@ func go_back(count: int) -> int:
 	var done: int = builder.undo_steps(count)
 	if done > 0:
 		edited.call()
-		say.call(Keymap.filled("went back %d step%s — {redo|goes forward again}") % [
-			done, "" if done == 1 else "s"])
+		say.call(Keymap.filled(Language.count(done, "went back %d step — {redo|goes forward again}",
+			"went back %d steps — {redo|goes forward again}")) % done)
 	aim_again.call()
 	return done
 

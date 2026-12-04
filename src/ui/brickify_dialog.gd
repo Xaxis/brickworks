@@ -1122,9 +1122,9 @@ func _summary(result: Dictionary, name: String, ms: int,
 		colours[placement.color] = true
 	# Weighed before it says buildable, and saying what holds it, whether it
 	# needed a stand, and what went (Brickify.said).
-	var words: String = "brickified %s: %s parts in %d colour%s, %s" % [name,
-		Working.comma(model.placements.size()), colours.size(),
-		"" if colours.size() == 1 else "s", Later.script(&"Brickify").said(result)]
+	var words: String = Language.count(colours.size(), "brickified %s: %s parts in %d colour, %s",
+		"brickified %s: %s parts in %d colours, %s") % [name, Working.comma(model.placements.size()),
+		colours.size(), Later.script(&"Brickify").said(result)]
 	var stock: Dictionary = result.get("stock", {})
 	if not stock.is_empty():
 		words += "; " + Later.script(&"BrickifyStock").said(stock)
