@@ -3734,17 +3734,24 @@ func _lay_pill() -> void:
 		# Undo and Redo, or Turn, Copy, Delete and the bin, where they stand.
 		_band_now = Rect2(0.0, foot - band, model_right, maxf(model_foot - foot + band, 0.0))
 		_band_rest = Rect2(0.0, foot_rest - band, model_right, maxf(model_foot - foot_rest + band, 0.0))
-	var made: String = str([words, inner, band])
+	# What was just said (a why, the note on parts Simple leaves as they are)
+	# is read whole for its moment: it rises from the band's foot as far as
+	# the bars over it, the band, and so the model's framing, unmoved. Cut to
+	# the band, that note lost "Full changes them" in every language, and a
+	# why its reason (reds377).
+	var said: bool = Time.get_ticks_msec() < _said_until and words == _said and _hold == 0
+	var tall: float = maxf(band, foot - ceiling) if said and not in_slot else band
+	var made: String = str([words, inner, band, tall])
 	if made != _pill_made:
 		_pill_made = made
 		_pill_words.custom_minimum_size.x = inner
 		_pill_words.max_lines_visible = -1
 		_pill_words.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		var shown_words: String = words
-		if _pill_tall(words, inner) > band + 0.5 and words.contains(" · "):
+		if _pill_tall(words, inner) > tall + 0.5 and words.contains(" · "):
 			shown_words = words.get_slice(" · ", 0)
-		if _pill_tall(shown_words, inner) > band + 0.5:
-			_pill_words.max_lines_visible = maxi(1, _pill_lines(shown_words, inner, band))
+		if _pill_tall(shown_words, inner) > tall + 0.5:
+			_pill_words.max_lines_visible = maxi(1, _pill_lines(shown_words, inner, tall))
 			_pill_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_pill_words.text = shown_words
 	var size_now: Vector2 = _pill.get_combined_minimum_size()
