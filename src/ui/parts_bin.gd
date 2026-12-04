@@ -442,6 +442,8 @@ func _build() -> void:
 	# The shelves' rows are counted as the row lays them out (_fit_shelves):
 	# fitted again each time it has.
 	_category_row.sort_children.connect(_fit_palette)
+	if by_finger:
+		_category_row.sort_children.connect(_fit_chip_window)
 	# An open palette's line: its name, Add and the rest (palettes).
 	_build_shelf_line(root)
 
@@ -1183,6 +1185,27 @@ func _fold_chips() -> void:
 	var any: bool = not shown.is_empty() or _more_chip.get_parent() == _category_row
 	if _category_scroll.visible != any:
 		_category_scroll.visible = any
+
+
+## A finger's chips' window as tall as the rows its chips are laid out in,
+## the last row whole. A FlowContainer lays its rows out in whole units and
+## says it is as tall as those, but a chip is a fingertip at the bin's zoom
+## (least), a fraction of a unit over: 73.6 tall chips are laid in rows 73
+## apart and the last row's foot is 0.6 past the row's (flow_test in
+## binsearch152's FINDINGS). The window took its height from the row's and
+## cut the last row by that fraction: at 430 x 932 Techniques, Fits and Like
+## this lay outside it, and at 390 x 844 in binrow_phone the same three.
+## Before binsearch151 the window was given its height from the chips' own
+## (_chip_tall), as the desktop's still is.
+func _fit_chip_window() -> void:
+	var foot: float = 0.0
+	for child: Node in _category_row.get_children():
+		var chip := child as Control
+		if chip != null and chip.visible and not chip.is_queued_for_deletion():
+			foot = maxf(foot, chip.position.y + chip.size.y)
+	var tall: float = ceilf(foot - 0.01)
+	if absf(_category_scroll.custom_minimum_size.y - tall) > 0.01:
+		_category_scroll.custom_minimum_size.y = tall
 
 
 func _fold_soon() -> void:
