@@ -164,6 +164,25 @@ float luma(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
+// A camera's colour, saturated in linear light as its colour matrix does,
+// round the light's own luminance, but never past the gamut's edge
+// (photoreal67): a colour whose dimmest channel would go under 0 is
+// saturated only until that channel reaches 0, so it keeps its own hue, as a
+// raw converter's hue-keeping gamut compression keeps it. Clipping that
+// channel at 0 instead turned a colour already at the edge: a yellow lit by
+// its own bounce, whose blue is 0, lost green against red and went orange
+// (the 6532 tipper bed's inside at Oklab hue 79 where its photograph holds 91,
+// docs/RENDERING.md 5bp). A colour inside the gamut is saturated as before.
+vec3 camera_saturated(vec3 color) {
+	float level = luma(color);
+	float lowest = min(color.r, min(color.g, color.b));
+	float gain = params.linear_saturation;
+	if (lowest < level) {
+		gain = min(gain, max(level / (level - lowest), 1.0));
+	}
+	return max(vec3(level) + (color - vec3(level)) * gain, vec3(0.0));
+}
+
 vec4 mean_at(ivec2 p, ivec2 size) {
 	return imageLoad(accum, clamp(p, ivec2(0), size - ivec2(1))) / max(params.samples, 1.0);
 }
@@ -237,9 +256,7 @@ float gaussian(vec2 p, float salt) {
 // tonemapper 4), with [param fall] its lens's fall-off there: for the
 // sharpening's blur, finished as the pixel is.
 vec3 finished(vec3 light, float fall) {
-	vec3 color = max(light * params.exposure, vec3(0.0)) * fall;
-	float level = luma(color);
-	color = max(vec3(level) + (color - vec3(level)) * params.linear_saturation, vec3(0.0));
+	vec3 color = camera_saturated(max(light * params.exposure, vec3(0.0)) * fall);
 	vec3 encoded = linear_to_srgb(clamp(camera_curve(color / params.white), vec3(0.0), vec3(1.0)));
 	return params.tone > 0.0 ? camera_tone(encoded) : encoded;
 }
@@ -280,11 +297,7 @@ void main() {
 	// A lens's fall-off towards the corners (cos^4, as a share at a corner).
 	color *= 1.0 - params.vignette * dot(from_middle, from_middle);
 	if (params.tonemapper > 3.5) {
-		// A camera's colour, saturated in linear light as its colour matrix
-		// does, round the light's own luminance.
-		float level = luma(color);
-		color = max(vec3(level) + (color - vec3(level)) * params.linear_saturation, vec3(0.0));
-		color = camera_curve(color / params.white);
+		color = camera_curve(camera_saturated(color) / params.white);
 	} else if (params.tonemapper > 2.5) {
 		color = aces_curve(color) / aces_white(params.white);
 	} else {

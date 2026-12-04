@@ -175,12 +175,17 @@ static func _account() -> String:
 
 
 ## The models the account would not take, counted: "2 of your models are",
-## or without [param verb] "2 of your models".
+## or without [param verb] "2 of your models". Each a whole phrase every
+## language says: "%d of your models%s" left " are" English inside the line
+## (langfix).
 static func _left_out(verb: bool = true) -> String:
 	var many: int = int(_pretended.get("left_out", 0)) if not _pretended.is_empty() \
 		else CloudModels.left_out
-	return ("%d of your models%s" % [many, (" is" if many == 1 else " are") if verb else ""]) \
-		if many > 0 else ("some of your models%s" % (" are" if verb else ""))
+	if many <= 0:
+		return "some of your models are" if verb else "some of your models"
+	if not verb:
+		return "%d of your models" % many
+	return "1 of your models is" if many == 1 else "%d of your models are" % many
 
 
 ## Be told what the page would say, for a probe: {asked, answered, kept,

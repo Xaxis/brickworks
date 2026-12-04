@@ -315,6 +315,10 @@ func _built(label: String, text: String) -> void:
 		return
 	if await _paint_in(second):
 		var saved: String = _store.to_text(label, true)
+		# Painted, the second wing is not its first copy part for part: the
+		# save writes it as a definition of its own, "Wing 2", a BUILT section
+		# beside its Wing (splitname3), and the file opens with it so.
+		var own: Dictionary = {second: "Wing 2"}
 		if label == "built_one":
 			# Each wing built in one step, a BUILT section: the painted one, a
 			# definition of its own ("Wing 2"), is still a section beside its
@@ -323,20 +327,29 @@ func _built(label: String, text: String) -> void:
 			_check("%s.wing2_painted: the painted wing still a section, titled \"Wing 2\" (%s)" % [
 				label, _counted(saved)], _section_titles(saved).has("Wing 2")
 				and not saved.contains(LdrModel.IN_META))
-		await _cycle(label + ".wing2_painted", label, saved, _by_kind(_by_path()), _parts_now())
+		await _cycle(label + ".wing2_painted", label, saved, _kinds_as_own(_by_path(), own),
+			_parts_now(), own)
 
 
 ## [param saved] as Save wrote the model whose names were [param kinds] and
 ## parts [param parts]: opened again with the same names, parts and places;
 ## saved again byte for byte; opened a third time with the same names. Its
-## sections, IN and BUILT lines counted.
-func _cycle(label: String, title: String, saved: String, kinds: Dictionary, parts: Array) -> void:
+## sections, IN and BUILT lines counted. [param own]: each copy the save
+## writes as a definition of its own (path -> its name, "Wing#2" -> "Wing 2",
+## splitname3: a copy of a BUILT section not its first copy part for part or
+## step for step), each to be a section of that title placed after a BUILT
+## line; [param kinds] then names it so ([method _kinds_as_own]).
+func _cycle(label: String, title: String, saved: String, kinds: Dictionary, parts: Array,
+		own: Dictionary = {}) -> void:
 	var counts: String = _counted(saved)
 	var titles: Array = _section_titles(saved)
 	var named: Dictionary = {}
 	for kind: String in kinds:
 		for segment: String in kind.split("/", false):
 			named[segment] = true
+	for path: String in own:
+		_check("%s: %s written as a definition of its own, a section titled \"%s\" after a BUILT line (%s)" % [
+			label, path, own[path], counts], _built_section(saved, str(own[path])))
 	var made := RegEx.create_from_string("^(.*) [0-9]+\\+*$")
 	var nobody: Array = titles.filter(func(one: String) -> bool:
 		var found: RegExMatch = made.search(one)
@@ -367,6 +380,45 @@ func _cycle(label: String, title: String, saved: String, kinds: Dictionary, part
 		_keep(_out.path_join(label + ".2.ldr"), twice)
 		_keep(_out.path_join(label + ".kinds"), JSON.stringify(kinds, "", true))
 		_keep(_out.path_join(label + ".back.kinds"), JSON.stringify(now, "", true))
+
+
+## [param tree] ([method _by_path]) by kind ([method _by_kind]) as the file
+## the save writes names it, each copy of [param own] a definition of its own:
+## "Wing#2" -> "Wing 2" makes its parts "Wing 2" and its engine's "Wing 2/Engine".
+static func _kinds_as_own(tree: Dictionary, own: Dictionary) -> Dictionary:
+	var renamed: Dictionary = {}
+	for path: String in tree:
+		var now: String = path
+		for copy: String in own:
+			if path == copy or path.begins_with(copy + "/"):
+				now = str(own[copy]) + "#1" + path.substr(copy.length())
+		renamed[now] = int(renamed.get(now, 0)) + int(tree[path])
+	return _by_kind(renamed)
+
+
+## Whether [param saved] has a section titled [param title] placed after a
+## BUILT line (BUILT_META, a COPY line between allowed): built in its parent's
+## steps as its own section, as LDCad, LDView, LPub and Studio read it.
+static func _built_section(saved: String, title: String) -> bool:
+	var lines: PackedStringArray = saved.split("\n")
+	var file: String = ""
+	for n: int in lines.size() - 1:
+		if lines[n].begins_with("0 FILE ") and lines[n + 1].strip_edges() == "0 " + title:
+			file = lines[n].substr(7).strip_edges().to_lower()
+	if file.is_empty():
+		return false
+	var placed: int = 0
+	for n: int in lines.size():
+		var words: PackedStringArray = lines[n].strip_edges().split(" ", false)
+		if words.size() < 15 or words[0] != "1" or " ".join(words.slice(14)).to_lower() != file:
+			continue
+		var above: int = n - 1
+		while above >= 0 and lines[above].begins_with(LdrModel.COPY_META):
+			above -= 1
+		if above < 0 or not lines[above].begins_with(LdrModel.BUILT_META):
+			return false
+		placed += 1
+	return placed > 0
 
 
 ## "F sections, I IN lines, B BUILT lines, + titles with a +".

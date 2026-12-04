@@ -450,16 +450,19 @@ func _take_key(key: InputEventKey) -> void:
 		return
 	var action: String = _setting["action"]
 	_setting = {}
+	# Lines whose own words stand on both sides of the action's, so no other
+	# line can be taken for one: "%s kept" took any line ending in "kept",
+	# and drew "the style could not be behalten" (langfix).
 	if key.keycode == KEY_ESCAPE:
-		_say("%s kept" % Keymap.words(action))
+		_say("the key for %s stays as it was" % Keymap.words(action))
 		_fill()
 		return
 	var accel: int = 0 if key.keycode == KEY_BACKSPACE else Keymap.accel_of(key)
 	var trouble: String = Keymap.bind(action, accel)
 	if not trouble.is_empty():
 		var kept: String = Keymap.listed(action)
-		_say("%s keeps %s: %s" % [Keymap.words(action),
-			kept if not kept.is_empty() else "no key", trouble])
+		_say(("the key for %s stays %s: %s" % [Keymap.words(action), kept, trouble]) if not kept.is_empty()
+			else ("there is still no key for %s: %s" % [Keymap.words(action), trouble]))
 		_fill()
 		return
 	_say("%s is now %s" % [Keymap.words(action),

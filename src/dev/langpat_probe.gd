@@ -9,7 +9,8 @@
 ##   - sentences of the interface's kind with no entry, each with a bare
 ##     connective's words in it (" as ", " in ", " of ", "by", "on") (UNSAID),
 ##     are drawn as they are written, whole in English: no pattern takes one
-##     and puts its own words in;
+##     and puts its own words in, nor says a bare place through another
+##     pattern whose own place stays English (langfix);
 ##   - the patterns the app uses still take their lines (PATTERNED): a name
 ##     a person gave ("opened Car — 61 bricks"), a key and a quoted name
 ##     ("Press Ctrl+S to save “Car”."), a menu's path, a key after a row's
@@ -53,6 +54,10 @@ const UNSAID: Array[String] = [
 	"on the left it was kept as it was",
 	"the part in this file is kept",
 	"3 of 5 · it was kept as it was",
+	# A bare connective's place said through another pattern, whose own place
+	# stayed English: "the %s in %s" took "wing you made (gone)" through "%s
+	# (gone)" and drew "wing you made (weg) (Tower)" (langfix).
+	"the wing you made (gone) in Tower",
 ]
 ## Lines the app makes that a pattern takes: [English, the names it keeps
 ## in English, German's words where they are known].

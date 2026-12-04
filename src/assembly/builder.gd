@@ -509,10 +509,14 @@ func _grip_at(brick_id: int, from: Vector3, way: Vector3) -> Grip:
 
 
 func lift_hovered() -> bool:
+	refused_lock = ""
 	if _hovered == 0 or locked.has(_hovered):
 		return false
 	var brick: BrickWorld.Brick = world.get_brick(_hovered)
 	if brick == null:
+		return false
+	var figure: PackedInt64Array = figure_of(_hovered)
+	if _twin_locked(Array(figure) if figure.size() >= 2 else [_hovered]):
 		return false
 	if _lift_figure(_hovered):
 		return true
@@ -3239,6 +3243,10 @@ var place_group: String = ""
 ## microseconds: "" when every copy has, null when not done yet
 ## (Assemblies.room_in_copies). Unset, none is asked.
 var copies_room: Callable = Callable()
+## Why lifting these parts (an Array of ids) into hand is refused, a twin of
+## one in another copy of its sub-model locked: "" when none is
+## (Assemblies.locked_in_copies). Unset, none is asked.
+var copies_lock: Callable = Callable()
 ## Why the ghost is red though nothing in the copy being edited is in its
 ## way: another copy of it has no room for the twin a click would lay there,
 ## and the click's part would be taken straight back ([method _ask_copies]).
@@ -4222,6 +4230,8 @@ func lift_selection(grab: Array = []) -> int:
 		if lock != null:
 			refused_lock = Motions.lock_words(lock, world, library, self)
 			return 0
+	if _twin_locked(Array(alive)):
+		return 0
 	# Into hand, each part still the model's where it stood until it is put
 	# down ([method _take_into_hand]); one lifted before goes back first.
 	put_hand_back()
@@ -7523,6 +7533,17 @@ func lift_newest() -> bool:
 ## What the lift is called in the history's words.
 func _hand_words() -> String:
 	return "lifted %s" % _many(_hand.size())
+
+
+## Whether lifting [param ids] is refused for a twin locked in another copy
+## of their sub-model ([member copies_lock]): put down, the move would be
+## taken back for it, so it is not lifted, and [member refused_lock] says
+## why.
+func _twin_locked(ids: Array) -> bool:
+	if locked.is_empty() or not copies_lock.is_valid():
+		return false
+	refused_lock = str(copies_lock.call(ids))
+	return not refused_lock.is_empty()
 
 
 ## Take [param ids] into hand, out of the lattice and the selection.

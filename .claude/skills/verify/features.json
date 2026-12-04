@@ -2126,6 +2126,14 @@
       "tests": []
     },
     {
+      "id": "cli:ipadtap probe",
+      "kind": "cli",
+      "entry": "src/dev/ipadtap_probe.gd",
+      "reach": "PROBE_SIZE=1180x820 tools/probe.sh ipadtap_probe -- --tablet   (windowed, an iPad on its side; 820x1180 -- --tablet upright and 390x844 a phone by hand: devicewalk's act, the tray's 2 x 4 tapped twice at the model's middle, 80 points right and left, one brick down at each; over the whole model's room a second tap where the first showed the ghost puts it down or says why; a tap on the ghost puts it down where it showed; a tap while a model is still laid in says why)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:jointmarks probe",
       "kind": "cli",
       "entry": "src/dev/jointmarks_probe.gd",

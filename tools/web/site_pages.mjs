@@ -466,11 +466,13 @@ export async function onDeployment(PAGES, remote, headers) {
 /// A browser context for visiting [one] as it asks: [width] (a phone's,
 /// with touch, under 600), [theme], signed in or out, the site served by
 /// design_stand_in.mjs (or a deployment's, its API answered there).
-export async function visit(browser, one, { width, theme, signedIn, web, api, remote = "", headers = {}, remoteDb = "" }) {
+export async function visit(browser, one, { width, theme, signedIn, web, api, remote = "", headers = {}, remoteDb = "", touch = false }) {
   const phone = width < 600;
-  const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 },
+  // A phone's width is a touch screen; [touch] makes a wider one a tablet's (an iPad's 820).
+  const finger = phone || touch;
+  const context = await browser.newContext({ viewport: { width, height: phone ? 844 : touch ? 1180 : 900 },
     colorScheme: theme, extraHTTPHeaders: headers,
-    ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
+    ...(finger ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
   await stand.serveSite(context, { web, api, remote, headers, remoteDb,
     state: { askAge: Boolean(one.askAge), admin: Boolean(one.admin), nobody: Boolean(one.nobody),
       ...(one.fresh ? { fresh: { aged: false, profile: null, follows: new Set() } } : {}) } });

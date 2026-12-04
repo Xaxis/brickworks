@@ -41,6 +41,7 @@
 // how often a person meets it. DIR/walk.json holds every step; DIR/clunks.json the table, by
 // device and kind, and each clunk with its picture. --bar exits 1 when an act never came.
 import { askApp, clickStill, framesDrawn, launch } from "./browser.mjs";
+import { fingerTargets } from "./finger_targets.mjs";
 import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -191,46 +192,13 @@ const until = async (page, test, seconds = 20) => {
 const depth = (s) => (s.history || [0])[0] || 0;
 const said = (s) => String(s.said || "").slice(0, 110);
 
-/// On a site page: every link, button and field under 44 points either way, by where a finger
-/// lands (elementFromPoint walked out from its middle). A link in a paragraph's words is left
-/// out (WCAG's inline exception).
+/// On a site page: every link, button and field under 44 points either way where a finger lands
+/// (finger_targets.mjs, the site checks' own measure: one cut by the screen's foot or its strip's
+/// edge is scrolled whole first), and whether the page runs past the screen's sides.
 async function siteTargets(page) {
-  return page.evaluate(() => {
-    const found = [];
-    const takes = "a[href], button, input, select, textarea, [role=button], [role=tab], summary, label[for]";
-    const mine = (el, at) => at && (at === el || el.contains(at));
-    for (const el of document.querySelectorAll(takes)) {
-      const box = el.getBoundingClientRect();
-      if (box.width < 1 || box.height < 1) continue;
-      const style = getComputedStyle(el);
-      if (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) === 0) continue;
-      if (box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth) continue;
-      if (el.tagName === "A" && style.display === "inline" && el.parentElement
-        && /^(P|LI|SPAN|SMALL|EM|STRONG)$/.test(el.parentElement.tagName)
-        && (el.parentElement.textContent || "").trim().length > (el.textContent || "").trim().length + 12) continue;
-      const cx = box.left + box.width / 2;
-      const cy = box.top + box.height / 2;
-      if (!mine(el, document.elementFromPoint(cx, cy))) continue;
-      const reach = (dx, dy) => {
-        let n = 0;
-        for (; n < 40; n++) {
-          const x = cx + dx * (n + 1);
-          const y = cy + dy * (n + 1);
-          if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) break;
-          if (!mine(el, document.elementFromPoint(x, y))) break;
-        }
-        return n;
-      };
-      const w = reach(-1, 0) + reach(1, 0) + 1;
-      const h = reach(0, -1) + reach(0, 1) + 1;
-      if (Math.min(w, h) < 44) {
-        found.push({ name: el.id || el.getAttribute("aria-label") || (el.textContent || "").trim().slice(0, 40) || el.tagName,
-          w, h });
-      }
-    }
-    const wide = document.documentElement.scrollWidth > innerWidth + 1;
-    return { small: found, wide };
-  }).catch(() => ({ small: [], wide: false }));
+  const small = (await fingerTargets(page)).filter((t) => t.small);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1).catch(() => false);
+  return { small, wide };
 }
 
 // -- a step: its picture, and every clunk on the screen ----------------------------------------

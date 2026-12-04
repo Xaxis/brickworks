@@ -55,7 +55,7 @@ func ask() -> void:
 func read(path: String) -> void:
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
 	if bytes.is_empty():
-		failed.emit("could not read %s" % path.get_file())
+		failed.emit("could not read “%s”" % path.get_file())
 		return
 	_take(bytes, path.get_extension().to_lower(), path.get_file())
 
