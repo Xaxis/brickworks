@@ -3857,6 +3857,7 @@ func _on_script_error(said: String, lines: PackedStringArray) -> void:
 	if _error_notice == null:
 		_error_notice = RestoreNotice.new()
 		_error_notice.key = "error_got_it"
+		_error_notice.title = "Error"
 		_error_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_error_notice)
 	_error_notice.offer_report(func() -> void: _shell.report_bug("notice", lines, said))
@@ -5965,6 +5966,7 @@ func _ask_prompt(template: String) -> void:
 	if _prompt_notice == null:
 		_prompt_notice = RestoreNotice.new()
 		_prompt_notice.key = "prompt_got_it"
+		_prompt_notice.title = "Challenge"
 		_prompt_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_prompt_notice)
 		# About the copy, not whatever is opened or begun after it.
@@ -8509,6 +8511,7 @@ func _build_ui() -> void:
 	if not graphics.is_empty():
 		_graphics_notice = RestoreNotice.new()
 		_graphics_notice.key = "graphics_got_it"
+		_graphics_notice.title = "Graphics"
 		_graphics_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_graphics_notice)
 		_graphics_notice.tell(graphics)
@@ -10359,6 +10362,7 @@ func _offer_assistant(notes: Control) -> void:
 			_offer_show.add_theme_stylebox_override(state, face)
 		row.add_theme_constant_override("separation", 8)
 		_offer = row
+		_offer.set_meta(&"notice_title", "Assistant")
 		_offer.visible = false
 		notes.add_child(_offer)
 	else:
@@ -10381,6 +10385,8 @@ func _offer_assistant(notes: Control) -> void:
 		row.add_theme_constant_override("separation", 4)
 		chip.add_child(row)
 		_offer = chip
+		# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
+		_offer.set_meta(&"notice_title", "Assistant")
 		_offer.visible = false
 		_make_chips(notes)
 		_chips_row.add_child(_offer)

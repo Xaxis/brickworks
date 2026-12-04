@@ -259,7 +259,9 @@ func _one(size: float) -> void:
 		"down the side" if bool(_simple.get("_side")) else "along the foot",
 		(", its colours folded" if bool(_simple.get("_colours_folded"))
 			else (", its colours on %d row(s) fewer" % given if given > 0 else "")),
-		"; Undo and Redo a fingertip, a notice's line beside them" if _simple.get("_tight") == true else ""])
+		("; Undo and Redo a fingertip" + (", a notice's line beside them" if _simple.get("_line_beside") == true
+			else ", a notice's line under the bar and the row under it while one shows"))
+			if _simple.get("_tight") == true else ""])
 	if short and not upright:
 		_check("%s%%: Save, Share and Fit in the header's row" % tag, bool(_simple.get("_in_header")))
 		_check("%s%%: the tray down the side" % tag, bool(_simple.get("_side")))
@@ -277,8 +279,35 @@ func _one(size: float) -> void:
 	# fingertip inside the window (no control lost).
 	var line: Button = _simple.get("_notice_line") as Button
 	if phone:
-		_check("%s%%: the notice a line of its words (%s)" % [tag, line.text.left(40) if line != null else "none"],
-			line != null and line.is_visible_in_tree() and line.text.begins_with(NOTICE.left(20)))
+		# Folded, the line says the notice's title, whole: never the first
+		# words of its sentence cut where the room ends ("The m" beside Undo
+		# and Redo at 375 x 667 and 150%: noticeline).
+		var title: String = str(notice.get("title"))
+		var said: String = line.atr(line.text) if line != null else "none"
+		_check("%s%%: the notice a line of its title, whole (%s: %s)" % [tag, said,
+			_room_words(line, line.text) if line != null else "no line"],
+			line != null and line.is_visible_in_tree() and line.text == title and _fits(line, line.text))
+		# Every notice's title, in the language shown, whole on this line as it
+		# is laid at this size; translated where the language is not English.
+		var cut: Array[String] = []
+		var untold: Array[String] = []
+		for one: String in _titles():
+			if line != null and not _fits(line, one):
+				cut.append("%s (%s)" % [line.atr(one), _room_words(line, one)])
+			if _lang != "en" and Language.says(one).is_empty():
+				untold.append(one)
+		_check("%s%%: every notice's title (%d) whole on its line%s" % [tag, _titles().size(),
+			": " + "; ".join(cut) if not cut.is_empty() else ""], not _titles().is_empty() and cut.is_empty())
+		if _lang != "en":
+			_check("%s%%: every notice's title said in %s%s" % [tag, _lang,
+				" (not: " + ", ".join(untold) + ")" if not untold.is_empty() else ""], untold.is_empty())
+		# Each shown note of the strip carries its title (SimpleLayer.NOTICE_TITLE).
+		var bare: Array[String] = []
+		for note: Node in (_main.get("_notices") as Control).get_child(0).get_children():
+			if (note as Control).visible and SimpleLayer.notice_title(note as Control).is_empty():
+				bare.append(str(note.name))
+		_check("%s%%: every notice shown carries a title%s" % [tag,
+			" (not: " + ", ".join(bare) + ")" if not bare.is_empty() else ""], bare.is_empty())
 	if line != null and line.is_visible_in_tree():
 		# Opened, laid once: where its first drawn frame shows it, and what its
 		# opening moved, is where it stays. Laid again lower a frame on, Got it
@@ -629,6 +658,64 @@ static func _moves_said(moves: Array[String]) -> String:
 
 static func _rect_words(rect: Rect2) -> String:
 	return "%d,%d %dx%d" % [roundi(rect.position.x), roundi(rect.position.y), roundi(rect.size.x), roundi(rect.size.y)]
+
+
+## Whether [param words], drawn in the language shown, fit whole in the room
+## [param line] leaves its words (its width less its face's margins, Show's
+## among them).
+func _fits(line: Button, words: String) -> bool:
+	return _drawn_width(line, words) <= _words_room(line) + 0.5
+
+
+func _drawn_width(line: Button, words: String) -> float:
+	var font: Font = line.get_theme_font("font")
+	return font.get_string_size(line.atr(words), HORIZONTAL_ALIGNMENT_LEFT, -1,
+		line.get_theme_font_size("font_size")).x
+
+
+func _words_room(line: Button) -> float:
+	var face: StyleBox = line.get_theme_stylebox("normal")
+	return line.size.x - (face.get_minimum_size().x if face != null else 0.0)
+
+
+func _room_words(line: Button, words: String) -> String:
+	var pt: float = _pt()
+	return "%d of %d pt" % [roundi(_drawn_width(line, words) * pt), roundi(_words_room(line) * pt)]
+
+
+## Every notice's title (SimpleLayer.NOTICE_TITLE), as the app's scripts set
+## it: read from them, so a title added is checked without a list kept here.
+static var _all_titles: Array[String] = []
+
+
+static func _titles() -> Array[String]:
+	if not _all_titles.is_empty():
+		return _all_titles
+	var set_by := RegEx.create_from_string("notice_title\", (.*)\\)\\s*$")
+	# A RestoreNotice's: its own (a setter's colon after it) and its makers'.
+	var titled := RegEx.create_from_string("([Nn]otice\\.title = \"([^\"]+)\"|var title: String = \"([^\"]+)\":\\s*$)")
+	var words := RegEx.create_from_string("\"([^\"]+)\"")
+	var folders: Array[String] = ["res://src"]
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for sub: String in DirAccess.get_directories_at(folder):
+			if sub != "dev":
+				folders.append(folder + "/" + sub)
+		for file: String in DirAccess.get_files_at(folder):
+			if not file.ends_with(".gd"):
+				continue
+			for text: String in FileAccess.get_file_as_string(folder + "/" + file).split("\n"):
+				var found: RegExMatch = set_by.search(text)
+				if found != null:
+					for one: RegExMatch in words.search_all(found.get_string(1)):
+						if not one.get_string(1) in _all_titles:
+							_all_titles.append(one.get_string(1))
+				found = titled.search(text)
+				if found != null:
+					var one: String = found.get_string(2) + found.get_string(3)
+					if not one in _all_titles:
+						_all_titles.append(one)
+	return _all_titles
 
 
 ## Where [param control] is drawn, or an empty Rect2 while it is not shown.

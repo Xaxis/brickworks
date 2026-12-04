@@ -4752,7 +4752,18 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   Got it is Got it's; the moves of the notice's coming, its opening and the
   step's parts shown from More are printed. On uprightfit (8011f44ea) a press
   on Got it went to Report this or Fit at 390 x 844 130% and 150%, 375 x 667
-  115% and 150%.
+  115% and 150%. Since noticeline the folded line says the notice's title
+  (`SimpleLayer.NOTICE_TITLE`, a meta each notice sets: "Model kept",
+  "Loose parts", "Update", ...), never the first words of its sentence: the
+  line is checked to say the restore notice's title whole, every notice's
+  title (read from the scripts that set them) is checked to fit whole in the
+  line's room at each size and language and to have a de/fr/es entry, and
+  every notice shown to carry one. Tight (375 x 667 at 150%) the line takes
+  the row under the bar, Save, Share and Fit a line lower while a notice
+  shows (`_line_first`); beside Undo and Redo only where even that does not
+  fit (`_line_beside`, its words ending at a whole word). On d01ab71be the
+  line said "The m" at 375 x 667 150% and every line began "The model you
+  were working on".
 - `uprightfit probe` (`src/dev/uprightfit_probe.gd`; windowed, `tools/probe.sh
   uprightfit_probe -- --pictures=DIR` for a phone at 390 x 844,
   `PROBE_SIZE=1280x1024 ... -- --tablet` for a tablet at 1024 x 768; railfit
