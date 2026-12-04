@@ -524,7 +524,7 @@ static func part_words(weighed: Stability.Report, world: BrickWorld, library: Pa
 	if one != null:
 		# What nothing holds has no margin (drvrecheck F2).
 		return "%s: carries %s g %s, %s" % [name, Balance.tidy(one.grams),
-			"hanging from" + one.held_on().trim_prefix("on") if one.hangs else one.held_on(),
+			one.hung_from() if one.hangs else one.held_on(),
 			"with nothing holding it" if one.holds_nothing() and one.moment > 0.000001
 			else "margin " + margin_words(1.0 / maxf(one.ratio, 0.000001))]
 	match str(weighed.held.get(id, "")):

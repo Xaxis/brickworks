@@ -1965,8 +1965,16 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   whole beside the parts said ("A small modular corner shop — 797
   Steine"), and holds it like a bare place where those parts are only
   counts or connectives ("3 of 5 · …"); a way a bare place refuses still
-  lets the pattern's other splits be tried (langpat2). `langpat probe`
-  (`tools/probe.sh langpat_probe --words`, headless) draws 19 such
+  lets the pattern's other splits be tried (langpat2). A bare place said
+  through another pattern counts as said only as far as that pattern's own
+  places are said or held ("the %s in %s" took "this file is kept" through
+  "%s kept" and drew "Teil (this file is behalten)"); and a worded pattern
+  with its place at an edge that served one call site with known words
+  gives way to that site's whole lines (the key's line in Settings, Keys;
+  "no room to tip it over there"; "hanging from a friction pin"; "3 of your
+  models are"; the report's thanks; file and host names quoted in "could
+  not read “%s”", "could not reach “%s”") (langfix). `langpat probe`
+  (`tools/probe.sh langpat_probe --words`, headless) draws 20 such
   sentences in de/fr/es and fails on any not drawn as written, then 20
   lines the patterns must keep ("opened Car — 61 bricks", "Press Ctrl+S to
   save “Car”.", "View › Show everything", "Save   Ctrl+S", "copied 1 part

@@ -29,7 +29,10 @@
 ## and drew "… kept als it was …", English with one German word (langpat).
 ## So such a place takes only what nobody translates, drawn as it is (_holds:
 ## a name, a key, a code, a handle), else the line is drawn whole in English,
-## one language a person can read and a check finds whole. A key after a
+## one language a person can read and a check finds whole; and a place it
+## says through another pattern is said only as far as that one's own places
+## are ("the %s in %s" took "this file is kept" through "%s kept" and drew
+## "Teil (this file is behalten)", langfix). A key after a
 ## row's words (three spaces or more, then the key) and a tooltip's lines
 ## are found one by one, and so are a line's parts where " · ", " — ", ". "
 ## or "; " joins them (the status bar's), or " › " a menu's path (View ›
@@ -372,6 +375,14 @@ class Words extends Translation:
 				return false
 		return true
 
+	## Whether each of [param kept], what a find left in English, may stand
+	## as it is (_holds).
+	func _all_hold(kept: Array) -> bool:
+		for words: Variant in kept:
+			if not _holds(str(words)):
+				return false
+		return true
+
 	func _get_message(src_message: StringName, context: StringName) -> StringName:
 		# A word with two senses has an entry of its own for the second:
 		# "White", a render's backdrop, beside LDraw's colour of that name,
@@ -625,7 +636,9 @@ class Words extends Translation:
 			# A place never takes a line's parts: "1 selected — Ctrl-C" is
 			# two of them, each found on its own.
 			across = across or _joins.search(said) != null
-			var own: String = _find(said, depth + 1, left)
+			var inner: Array = []
+			var own: String = _find(said, depth + 1, inner)
+			left.append_array(inner)
 			any = any or not own.is_empty()
 			if own.is_empty() and _letter.search(said) != null:
 				left.append(said)
@@ -633,6 +646,13 @@ class Words extends Translation:
 				# the code put there; in "%s as %s" it may be any sentence's.
 				if bool(pattern[7]) and not _holds(said):
 					return [taken, left, any, across, true]
+			# Said through another pattern, a place of a bare connective is said
+			# only as far as that pattern's own places are: "the %s in %s" took
+			# "this file is kept" through "%s kept", whose "this file is" stayed
+			# English, and drew "Teil (this file is behalten)" (langfix). What
+			# that pattern left must stand as a name does, as a place here must.
+			elif bool(pattern[7]) and not _all_hold(inner):
+				return [taken, left, any, across, true]
 			taken.append(own if not own.is_empty() else said)
 		return [taken, left, any, across, false]
 

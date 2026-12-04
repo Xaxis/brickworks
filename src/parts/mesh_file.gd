@@ -116,7 +116,7 @@ static func read(bytes: PackedByteArray, file_name: String,
 	out.name = file_name.get_file().get_basename()
 	var kind: String = file_name.get_extension().to_lower()
 	if bytes.is_empty():
-		out.error = "could not read %s" % file_name.get_file()
+		out.error = "could not read “%s”" % file_name.get_file()
 		return out
 	if bytes.size() > MAX_BYTES:
 		out.error = "%s is too large to bring in" % file_name.get_file()

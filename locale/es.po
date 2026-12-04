@@ -19403,8 +19403,8 @@ msgstr "otra ventana"
 msgid "a PNG, JPEG, WebP, BMP or SVG"
 msgstr "un PNG, JPEG, WebP, BMP o SVG"
 
-msgid "could not read %s"
-msgstr "no se pudo leer %s"
+msgid "could not read “%s”"
+msgstr "no se pudo leer «%s»"
 
 msgid "%s begins as an %s but could not be read: it is cut short or damaged"
 msgstr "%s empieza como un archivo %s, pero no se pudo leer: está incompleto o dañado"
@@ -19456,12 +19456,6 @@ msgstr "se ilumina aquello con lo que chocaría"
 
 msgid "it would go through the floor"
 msgstr "atravesaría el suelo"
-
-msgid "no room to %s there — %s"
-msgstr "no hay sitio para %s ahí — %s"
-
-msgid "no room to %s there"
-msgstr "no hay sitio para %s ahí"
 
 msgid "no room to %s there (%s): it is in hand turned — click where it goes, Esc puts it back%s"
 msgstr "no hay sitio para %s ahí (%s): está en la mano, girada — haz clic donde va, Esc la devuelve%s"
@@ -19610,8 +19604,8 @@ msgstr "Leída de %s en el entorno desde el que se inició esta aplicación; Bri
 msgid "%s did not call a tool when tested, and a design is nothing but tool calls. Choose another model in Settings, AI."
 msgstr "%s no llamó a ninguna herramienta al probarlo, y un diseño no es más que llamadas a herramientas. Elige otro modelo en Ajustes, IA."
 
-msgid "could not reach %s"
-msgstr "no se pudo llegar a %s"
+msgid "could not reach “%s”"
+msgstr "no se pudo llegar a «%s»"
 
 msgid "timed out connecting to %s"
 msgstr "se agotó el tiempo al conectar con %s"
@@ -19756,12 +19750,6 @@ msgstr "Estás sin conexión, así que un modelo guardado ahora solo se guarda e
 
 msgid "Your account has not been reached yet, so a model it does not have is kept only in this browser until it is, and %s. %s."
 msgstr "Aún no se ha podido acceder a tu cuenta, así que un modelo que no tenga solo se guarda en este navegador hasta que se pueda, y %s. %s."
-
-msgid "%d of your models%s"
-msgstr "%d de tus modelos%s"
-
-msgid "some of your models%s"
-msgstr "algunos de tus modelos%s"
 
 msgid "a file"
 msgstr "un archivo"
@@ -19952,12 +19940,6 @@ msgstr "pulsa la tecla para %s; con Esc se queda %s"
 msgid "it with none"
 msgstr "sin ninguna"
 
-msgid "%s kept"
-msgstr "%s se mantiene"
-
-msgid "%s keeps %s: %s"
-msgstr "%s mantiene su tecla, %s: %s"
-
 msgid "no key"
 msgstr "ninguna"
 
@@ -19966,15 +19948,6 @@ msgstr "\nDesde el próximo arranque."
 
 msgid "It was not made: %s"
 msgstr "No se creó: %s"
-
-msgid "The picture and the model did not go with it."
-msgstr "La imagen y el modelo no se enviaron con él."
-
-msgid "The picture did not go with it."
-msgstr "La imagen no se envió con él."
-
-msgid "The model did not go with it."
-msgstr "El modelo no se envió con él."
 
 msgid "too big to test every frame: checked when you pause"
 msgstr "demasiado grande para comprobarlo en cada fotograma: se comprueba cuando haces una pausa"
@@ -20048,9 +20021,6 @@ msgstr "%d mm en una cámara de fotograma completo: %s, %.0f° de alto."
 msgid "The model keeps no views yet: %s keeps one."
 msgstr "El modelo aún no guarda ninguna vista: %s guarda una."
 
-msgid "Your saved models, %s first. Rename one, or delete those you no longer need."
-msgstr "Tus modelos guardados, %s primero. Cambia el nombre de uno o elimina los que ya no necesites."
-
 msgid "No view called “%s” is saved with the model: it keeps none. %s keeps one."
 msgstr "No hay ninguna vista llamada «%s» guardada con el modelo: no guarda ninguna. %s guarda una."
 
@@ -20074,9 +20044,6 @@ msgstr "se guardan en este dispositivo y en tu cuenta, así que se abren dondequ
 
 msgid "Comments cannot be added here just now."
 msgstr "Ahora no se pueden añadir comentarios aquí."
-
-msgid "hanging from%s"
-msgstr "colgando de%s"
 
 msgid "\n\nThe model on the baseplate has changes that are not saved, and opening a version replaces them. Save it first to keep them as a version."
 msgstr "\n\nEl modelo de la placa base tiene cambios sin guardar, y abrir una versión los sustituye. Guárdalo primero para conservarlos como una versión."
@@ -20117,3 +20084,55 @@ msgstr "«%s» se elimina en este navegador y de tu cuenta, así que de cada nav
 msgid "“%s” is deleted on this computer and from your account, so from every browser and computer you are signed in to. Undo, here, puts it back."
 msgstr "«%s» se elimina en este ordenador y de tu cuenta, así que de cada navegador y ordenador en el que hayas iniciado sesión. Deshacer, aquí, lo recupera."
 
+# langfix: whole lines where a short pattern with its place at an edge took other
+# lines and drew them half in each language ("%s kept" drew "the style could not be
+# behalten"): the key's line in Settings, Keys; no room to tip; what a part hangs
+# from; how many of your models the account would not take.
+
+msgid "the key for %s stays as it was"
+msgstr "la tecla para %s se queda como estaba"
+
+msgid "the key for %s stays %s: %s"
+msgstr "la tecla para %s sigue siendo %s: %s"
+
+msgid "there is still no key for %s: %s"
+msgstr "sigue sin haber tecla para %s: %s"
+
+msgid "no room to tip it over there"
+msgstr "no hay sitio para tumbarla ahí"
+
+msgid "hanging from a Technic ball joint"
+msgstr "colgando de una rótula Technic"
+
+msgid "hanging from an axle keyed in its hole"
+msgstr "colgando de un eje encajado en su agujero"
+
+msgid "hanging from pins or axles on two lines"
+msgstr "colgando de pasadores o ejes en dos líneas"
+
+msgid "hanging from a friction pin"
+msgstr "colgando de un pasador con fricción"
+
+msgid "hanging from %d friction pins in a line"
+msgstr "colgando de %d pasadores con fricción en línea"
+
+msgid "hanging from a frictionless pin or axle"
+msgstr "colgando de un pasador sin fricción o un eje"
+
+msgid "hanging from %d frictionless pins or axles in a line"
+msgstr "colgando de %d pasadores sin fricción o ejes en línea"
+
+msgid "some of your models are"
+msgstr "algunos de tus modelos están"
+
+msgid "some of your models"
+msgstr "algunos de tus modelos"
+
+msgid "%d of your models"
+msgstr "%d de tus modelos"
+
+msgid "1 of your models is"
+msgstr "1 de tus modelos está"
+
+msgid "%d of your models are"
+msgstr "%d de tus modelos están"

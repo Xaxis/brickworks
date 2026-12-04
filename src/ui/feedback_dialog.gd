@@ -640,14 +640,16 @@ func _thank(said: Dictionary) -> void:
 	_box.visible = false
 	_said.text = ("Thank you. Report #%d is in." % id) if id > 0 else "Thank you. Your report is in."
 	var attached: Dictionary = said.get("attached", {}) if said.get("attached") is Dictionary else {}
-	var lost: String = ""
+	# Each a whole line with its own entry, never a tail joined on: its tail's
+	# entry alone said half a line no entry had (langfix).
+	var line: String = "We read every report ourselves. Follow it, and our answer, in Your reports."
 	if attached.get("picture") == false and attached.get("model") == false:
-		lost = " The picture and the model did not go with it."
+		line = "We read every report ourselves. Follow it, and our answer, in Your reports. The picture and the model did not go with it."
 	elif attached.get("picture") == false:
-		lost = " The picture did not go with it."
+		line = "We read every report ourselves. Follow it, and our answer, in Your reports. The picture did not go with it."
 	elif attached.get("model") == false:
-		lost = " The model did not go with it."
-	_status.text = "We read every report ourselves. Follow it, and our answer, in Your reports." + lost
+		line = "We read every report ourselves. Follow it, and our answer, in Your reports. The model did not go with it."
+	_status.text = line
 	_reports.visible = true
 
 
