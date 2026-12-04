@@ -7860,6 +7860,13 @@
     },
     {
       "kind": "cli",
+      "label": "phonewalk probe",
+      "entry": "src/dev/phonewalk_probe.gd",
+      "reach": "tools/probe.sh phonewalk_probe -- --pictures=DIR   (windowed, 940x940 by its header; 390x844 at 100 and 130%, 430x932, 844x390 at 100 and 130%: in Simple the header's Menu has Settings…, which opens Settings, and a brick taken from the tray is still in hand after; in Full a new model fitted fills at least 80% of the room the bars leave; Simple's Bricks row shows the 2 x 4 and 2 x 2 whole; MEASURE lines with the fill)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
       "label": "simpleshort probe",
       "entry": "src/dev/simpleshort_probe.gd",
       "reach": "tools/probe.sh simpleshort_probe   (windowed, 844 x 390; PROBE_SIZE=667x375, 932x430, or upright 390x844, 430x932, 375x667 too; -- --sizes=100,115,130,150 --langs=en,de,fr,es: 346-2 opened in Simple from a stand-in library with its steps up, Simple's line and a notice: the model's share of its view, at least half its height on every phone window; Save, Share, Fit, Undo, Redo and the five a fingertip, in the window, over none of the others and none under the tray; the notice a line that opens whole; Parts from More where the line has no room; pictures in --pictures=DIR)",
