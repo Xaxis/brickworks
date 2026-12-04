@@ -177,7 +177,6 @@ export function open3d(shell, given) {
   // the model in the room they leave (view.js fitting). The hint sits in
   // the row of the way into the app, beside it (web/view3d.css): it is told
   // that row's size here, so it takes no room of the model's own.
-  let hinted = false;
   const over = () => {
     const was = [tools.hidden, inApp.hidden, hint.hidden, hint.textContent];
     tools.hidden = false;
@@ -193,10 +192,11 @@ export function open3d(shell, given) {
       [tools.hidden, inApp.hidden] = was;
       return [];
     }
-    if (!hinted) {
-      hint.textContent = firstHint();
-      hint.hidden = false;
-    }
+    // The first hint's room, shown or gone: the same at every fit, so full
+    // screen and back leave the model where it started (it had kept the
+    // hint's room only before the hint had gone: model_page_flow at 1280).
+    hint.textContent = firstHint();
+    hint.hidden = false;
     const at = stage.getBoundingClientRect();
     const rects = [tools, inApp, hint, legend].filter((one) => !one.hidden).map((one) => {
       const r = one.getBoundingClientRect();
@@ -229,13 +229,17 @@ export function open3d(shell, given) {
   // key's focus on one of them, nor with the part's menu open.
   let restTimer = 0;
   let pressWoke = null;
+  // A mouse's hover only: a phone's browser leaves :hover on what a finger
+  // last tapped, and a tool tapped would have kept them all up for good.
+  let mouse = false;
   const resting = () => shell.hasAttribute("data-rest");
   const rest = () => {
     clearTimeout(restTimer);
     if (!card || full) return;
     const keyed = document.activeElement && (tools.contains(document.activeElement) || inApp === document.activeElement)
       && document.activeElement.matches(":focus-visible");
-    if (keyed || tools.matches(":hover") || inApp.matches(":hover") || !menu.hidden) {
+    const hovered = mouse && (tools.matches(":hover") || inApp.matches(":hover"));
+    if (keyed || hovered || !menu.hidden) {
       restTimer = setTimeout(rest, REST);
       return;
     }
@@ -250,10 +254,14 @@ export function open3d(shell, given) {
   if (card) {
     shell.setAttribute("data-card", "");
     shell.addEventListener("pointerdown", (event) => {
+      mouse = event.pointerType === "mouse";
       pressWoke = resting() ? event.pointerId : null;
       wake();
     }, true);
-    shell.addEventListener("pointermove", (event) => { if (event.pointerType !== "touch") wake(); }, { passive: true });
+    shell.addEventListener("pointermove", (event) => {
+      mouse = event.pointerType === "mouse";
+      if (event.pointerType !== "touch") wake();
+    }, { passive: true });
     shell.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") rest(); });
     shell.addEventListener("focusin", wake);
     shell.addEventListener("keydown", wake, true);
@@ -408,7 +416,6 @@ export function open3d(shell, given) {
     shell.dataset.state = "ready";
     tell("");
     view.render();
-    hinted = true;
     // Only where the model was framed with room for it: in a short frame it
     // would have cost the model its size (its words are in the stage's name).
     if (view.roomFor?.optional !== false) hintFor(firstHint(), 5000);

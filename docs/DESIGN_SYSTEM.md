@@ -755,9 +755,10 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   never hidden, so the keys and a screen reader reach each; a press that
   brings them back presses none of them). At rest the model has the whole
   card, framed in all of it and centred, as large as before any of this;
-  nothing re-fits as they come and go. Each card has its own way into the
-  app under its picture. Full screen is no card: there they stay, and the
-  model is framed clear of them. Turned by a
+  nothing re-fits as they come and go. The feed's post and the gallery's
+  pick name the app beside the picture too (Build it, Open in the studio).
+  Full screen is no card: there they stay, and the model is framed clear
+  of them. Turned by a
   drag, zoomed by the wheel once pressed (before that the wheel scrolls
   the page), the keys with it focused (arrows, + and −, 0, F). On a touch
   screen a finger up or down scrolls the page until the person takes hold
