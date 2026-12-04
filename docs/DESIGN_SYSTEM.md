@@ -741,7 +741,9 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   Reset the view, Full screen as a toggle, Back to the picture) and
   Open in the app a link pill on the left (`.view3d-app`; under 520 px of
   view, at its head). How to turn it (`.view3d-hint`) shows for its first
-  seconds in that pill's row, beside it. The model is framed in the room
+  seconds in that pill's row, beside it, where that row has room the model
+  does not need (within 3% of its size); in a short frame it is not shown,
+  and its words are in the view's own name. The model is framed in the room
   these leave (`inline.js over`, `view.js fitting`, the studio's clear-rect
   rule): its box is under none of them as it opens, at any size, and the
   point it turns about is its own middle, so a finger turning it never

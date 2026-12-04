@@ -3804,6 +3804,7 @@ plan with Claude as the client.
   while the model has asks and lights each new answer's part. Its 3D's
   first view (`start3d margin: 0.08`, `view.js fitting` in the clear part
   of the room `inline.js over` says its tools, Open in the app, its hint
+  (shown only where it costs the model none of its size, `optional`)
   and What changed's line leave, as every page's 3D view is framed,
   pillroom) holds the whole step about 8% clear of each edge and
   clear of all of them: the flow projects all 32 corners (within 0.85 of the
