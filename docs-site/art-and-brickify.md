@@ -82,7 +82,7 @@ lib:words for a failed request
 - **Locked** lets clicks through to the model behind it.
 - **Choose another…** swaps the picture where it lies; **Remove** takes it away.
 
-Each change is a step of **Edit › Undo**. The picture is saved in the model's file, which other LDraw programs read as before, and is never in a render, the instructions, a parts list or a shared link.
+Each change is a step of **Edit › Undo**. Naming an untitled model keeps the picture where it lies, whether Save names it or a design or Brickify does. The picture is saved in the model's file, which other LDraw programs read as before, and is never in a render, the instructions, a parts list or a shared link.
 
 <!-- covers
 ui:reference picture

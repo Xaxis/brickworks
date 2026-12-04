@@ -153,7 +153,7 @@ ui:undo history
 
 Press [[U]] and click two points: the distance in studs, plates and millimetres, over the model and in the status line. A point near a pin, hole, axle, bar or hinge goes on its middle, and near a stud on the middle of its top; with both on one connector it gives the angle between them too, to a tenth of a degree. A stud is 8 mm across, a plate 3.2 mm tall and a brick 9.6 mm.
 
-On a phone or a tablet, Measure is in **More › Tools**: tap two points. Each tap goes on the stud or connector nearest your fingertip, so it reads what a click right on it would. Holding your finger down doesn't pick up a part while the ruler is out.
+On a phone or a tablet, **Measure** is among **More**'s first tiles (and in **More › Tools**): tap two points. Each tap goes on the stud or connector nearest your fingertip, so it reads what a click right on it would. Holding your finger down doesn't pick up a part while the ruler is out.
 
 <!-- covers
 ui:measure

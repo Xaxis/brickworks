@@ -20,5 +20,10 @@
   "ai#key-custody": "connect#key-custody",
   "ai#ask-provider": "claude-code#command-line",
   "connector#chatgpt": "connect-chatgpt",
-  "collections": "lists"
+  "collections": "lists",
+  "simple#edit": "simple-editing#edit",
+  "simple#hold": "simple-editing#hold",
+  "simple#view": "simple-editing#view",
+  "simple#save": "simple-editing#save",
+  "simple#from-full": "simple-editing#from-full"
 }
