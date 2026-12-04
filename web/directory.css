@@ -159,11 +159,13 @@
    Red", "Inspired by “A castle”") has a 44-point box round its words, as a
    fact's does, the line's height kept: it was 23 points tall, in a line
    too short to be read as a link in a sentence (phonewalk2's walk, an
-   iPhone Pro Max). Their lines 22 px apart, so one's box never lies over
-   the next's. */
+   iPhone Pro Max). Their lines 22 px apart, and a line of them 24 under
+   the line before, so one's box never lies over the next's (the 92%
+   line's was cut to 35 by the first based-on line's). */
 @media (pointer: coarse) {
 	.model-page .alt-build a, .model-page ul.based-on a { display: inline-block; padding-block: 11px; margin-block: -11px; }
 	.model-page ul.based-on li + li { margin-top: 22px; }
+	.model-page .lineage > .from + .from { margin-top: 14px; }
 }
 /* Built from a real set, counted (altbuilds): the designer alone hears
    what a set they named does not hold; a set's page's empty row asks for
