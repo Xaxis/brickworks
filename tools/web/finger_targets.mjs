@@ -14,15 +14,22 @@
 // sheet, behind the header). A tick box or a radio inside its label is the label's to judge: a
 // finger takes the whole row. A field's label beside it is left out: the field is the target.
 //
+// With { whole: true } a target anywhere on the page counts, not only on the first screen: each
+// one past the screen is scrolled to and back the same way. The first-screen sweep never met a
+// footer's links, a profile's links under its head, or a card row further down (touchfit2,
+// 2026-12-04).
+//
 //   import { FINGER, fingerTargets } from "./finger_targets.mjs";
 //   const small = (await fingerTargets(page, { scope: "#filters" })).filter((t) => t.small);
 
 export const FINGER = 44;
 
-/// Every target on [page]'s screen (inside [scope], a selector, when given): { name, what, w, h,
-/// small }, w and h in CSS pixels up to 81 (40 either side of its middle and the middle itself).
-export async function fingerTargets(page, { scope = null, least = FINGER } = {}) {
-  return page.evaluate(({ scope, least }) => {
+/// Every target on [page]'s screen (inside [scope], a selector, when given; the whole page with
+/// [whole]): { name, what, w, h, small, cut }, w and h in CSS pixels up to 81 (40 either side of
+/// its middle and the middle itself), cut what a small one's touch met past its reach (its own
+/// box ending, a neighbour over it, the screen's edge).
+export async function fingerTargets(page, { scope = null, least = FINGER, whole: everywhere = false } = {}) {
+  return page.evaluate(({ scope, least, everywhere }) => {
     const root = scope ? document.querySelector(scope) : document;
     if (!root) return [];
     const takes = "a[href], button, input, select, textarea, [role=button], [role=tab], summary, label[for]";
@@ -66,7 +73,7 @@ export async function fingerTargets(page, { scope = null, least = FINGER } = {})
       seen.add(el);
       let box = el.getBoundingClientRect();
       if (box.width < 1 || box.height < 1 || !shown(el)) continue;
-      if (box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth) continue;
+      if (!everywhere && (box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth)) continue;
       const style = getComputedStyle(el);
       if (el.tagName === "A" && style.display === "inline" && el.parentElement
         && /^(P|LI|SPAN|SMALL|EM|STRONG|DD|TD|FIGCAPTION|LABEL)$/.test(el.parentElement.tagName)
@@ -85,19 +92,33 @@ export async function fingerTargets(page, { scope = null, least = FINGER } = {})
         const cx = box.left + box.width / 2;
         const cy = box.top + box.height / 2;
         if (!mine(el, document.elementFromPoint(cx, cy))) continue;
+        // How far a finger's touch still lands on it, and what it lands on past that: what the
+        // target lies in (its own box ends there) or a neighbour over it.
+        const ends = new Set();
         const reach = (dx, dy) => {
           let n = 0;
           for (; n < 40; n++) {
             const x = cx + dx * (n + 1);
             const y = cy + dy * (n + 1);
-            if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) break;
-            if (!mine(el, document.elementFromPoint(x, y))) break;
+            if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) {
+              ends.add("the screen's edge");
+              break;
+            }
+            const at = document.elementFromPoint(x, y);
+            if (!mine(el, at)) {
+              ends.add(!at ? "nothing" : at.contains(el) ? "its own box ending" : `${what(at)} over it`);
+              break;
+            }
           }
           return n;
         };
         const w = reach(-1, 0) + reach(1, 0) + 1;
+        const wide = [...ends];
+        ends.clear();
         const h = reach(0, -1) + reach(0, 1) + 1;
-        found.push({ name: name(el), what: what(el), w, h, small: Math.min(w, h) < least });
+        const tall = [...ends];
+        found.push({ name: name(el), what: what(el), w, h, small: Math.min(w, h) < least,
+          cut: [...new Set([...(w < least ? wide : []), ...(h < least ? tall : [])])].join("; ") });
       } finally {
         if (moved) {
           for (const [at, left, top] of was) at.scrollTo({ left, top, behavior: "instant" });
@@ -106,5 +127,5 @@ export async function fingerTargets(page, { scope = null, least = FINGER } = {})
       }
     }
     return found;
-  }, { scope, least }).catch(() => []);
+  }, { scope, least, everywhere }).catch(() => []);
 }

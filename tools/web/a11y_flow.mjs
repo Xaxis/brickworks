@@ -205,13 +205,15 @@ async function judge(page, label, what, scope, { name, signedIn, touch }) {
     return;
   }
   const found = [];
-  // A finger's targets, on a touch screen: each under 44 points either way.
+  // A finger's targets, on a touch screen: each under 44 points either way, the whole page's, not
+  // only the first screen's (a footer's links and a profile's never were, touchfit2).
   let fingers = 0;
   if (touch) {
-    const targets = await fingerTargets(page, { scope });
+    const targets = await fingerTargets(page, { scope, whole: true });
     fingers = targets.length;
     for (const one of targets.filter((t) => t.small)) {
-      found.push(`a finger's target under ${FINGER} points, ${one.w}x${one.h}: "${one.name}" (${one.what})`);
+      found.push(`a finger's target under ${FINGER} points, ${one.w}x${one.h}: "${one.name}" (${one.what})${
+        one.cut ? `, past it ${one.cut}` : ""}`);
     }
   }
   if (targetsOnly) {
