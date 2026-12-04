@@ -2026,7 +2026,10 @@ plan with Claude as the client.
   every page in minutes: `node tools/web/a11y_flow.mjs --targets
   --widths=375,820t --themes=light`). The room round a pill, a card's
   designer, a word-link and Save's halves is `site.css` "A finger's
-  target" (touchfit, 2026-12-04).
+  target" (touchfit, 2026-12-04). The sweep measures the whole page,
+  each target scrolled to where a finger's reach round it shows, and a
+  FAIL names what cut it ("X over it": two rooms meet, grow the gap
+  between them; "its own box ending": no room yet) (touchfit2).
 - `ask dialog` (`web/kit.js` `ask` and `tell`, `dialog.ask` in
   `web/site.css`; dialogkit, 2026-11-23): the site's own question before an
   act, where the browser's `confirm()` and `alert()` were (32 of them, on

@@ -1365,7 +1365,14 @@ does for every page, so a page need not:
   over and under them there. A row in a list of ticks or choices, a
   console table's row, a segmented choice and a notice's line are drawn a
   finger tall there; an avatar, a name or a title that is a link, Manage
-  your lists and the like get the box round their middle. On an iPad the
+  your lists and the like get the box round their middle. So does a link
+  that is a line of its own (a heading of one link, a console section's
+  way on, a callout's last line, the line under a row of cards), drawn as
+  one box there so a wrapped one keeps it; a link inside a sentence is
+  the sentence's (WCAG's inline exception). One target's box never lies
+  over another's: where two met, the room between them grew (a notice's
+  name and its first line, a card's name and its designer, a model's
+  facts and the line under them). On an iPad the
   beta's strip keeps the phone's 48 px row. The sign-in code's boxes
   stay narrower than a finger on a phone (eight in its width): the code is
   one field, typed or pasted from the box that has the focus.
