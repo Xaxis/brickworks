@@ -825,7 +825,14 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   opens is said, "--"), the head's buttons one height, Techniques tapped
   where a finger sees it lists "window in a wall" with its first
   construction whole, the first row of parts whole above the foot after a
-  search, and with the keyboard up at 375 x 667 and 390 x 844. A sheet from the foot stands on the screen's
+  search, and with the keyboard up at 375 x 667 and 390 x 844. The first
+  Parts a finger opens draws the sheet, its search and chips in one frame
+  and its tiles in the next, their room kept under the chips so nothing
+  shown moves and no second page is made while they wait
+  (`PartsBin._first_shown`); later opens show the tiles already laid out,
+  in one frame (`sheetspeed_probe`: 2 frames the first time and 1 after,
+  none over 33 ms of the main thread's own, the search and chips still;
+  PROBE_SIZE=430x932, 844x390 and 820x1180 by hand). A sheet from the foot stands on the screen's
   foot, taller than asked where what it holds needs more, up to the whole
   screen, and back down when it needs less (`Sheet._place`, on every change
   of its least size): it was placed from a fixed top and grew down past the
