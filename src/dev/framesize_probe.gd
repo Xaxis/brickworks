@@ -412,6 +412,14 @@ func _measure(model: String, challenge: bool) -> Dictionary:
 	print("SIZE|%dx%d|%d|%s|%s|%.4f|%.4f|%.4f|%.4f|%s" % [_size.x, _size.y, roundi(_text * 100.0), model,
 		"shown" if challenge else "not", across, down, span / float(count), float_under / float(count),
 		";".join(said)])
+	# The eye's distance, the size without the window's edge cutting it: the
+	# same window, lens and world on every tree, so the nearer, the larger.
+	# And whether the camera kept the size over what floats (framefit3's
+	# CadCamera.kept_size; none on an older tree).
+	var kept: Variant = _camera.get("kept_size")
+	print("DIST|%dx%d|%d|%s|%s|%.3f|%s" % [_size.x, _size.y, roundi(_text * 100.0), model,
+		"shown" if challenge else "not", float(_camera.get("_target_distance")),
+		"-" if kept == null else ("kept" if kept else "clear")])
 	_ok(span == 0, "%s: none of the model under a bar that spans the view (%.1f%%)" % [label,
 		100.0 * span / float(count)])
 	return mask
