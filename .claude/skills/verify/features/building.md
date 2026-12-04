@@ -4822,29 +4822,43 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   `src/dev/framefit_tablet_probe.gd`; windowed, `tools/probe.sh
   framefit_probe` for the phones in a 940 x 940 Xvfb, `tools/probe.sh
   framefit_tablet_probe` for the tablets in 1180 x 1180, `--
-  --models=small,tall,house --pictures=DIR`; framefit): in Simple the model is
-  framed in the room the bars leave. One list of what Simple lays over the
-  view (`SimpleLayer.over_view`: Save, Share and Fit's row, Undo and Redo, the
+  --models=small,tall,house --pictures=DIR`; framefit, framefit2): in Simple
+  the model is framed in the middle of the room the bars leave, as large as
+  that room lets it be. One list of what Simple lays over the view
+  (`SimpleLayer.over_view`: Save, Share and Fit's row, Undo and Redo, the
   notices or their line with the month's challenge in it, Turn, Copy, Delete
-  and the bin where they come, the empty plate's offers, Describe it's field,
-  Stop), handed to the camera (`Main._model_over`, `CadCamera.over`), which
-  fits into the clear part the picture is largest in (`CadCamera.clear_rect`,
-  `free_rects`) with the lens still centred on the whole room; Simple frames
-  again when a bar comes, goes or moves while the view is where it put it
+  and the bin while they show, the empty plate's offers, Describe it's field,
+  Stop, and the band of Simple's line of what a finger does next), each as the
+  band it takes along the room's edge (`SimpleLayer.band_of`: the top's row
+  the whole width down to it, Undo and Redo the foot or a tablet's left side,
+  Turn, Copy and Delete their corner), handed to the camera
+  (`Main._model_over`, `CadCamera.over`), which fits into the clear part the
+  picture is largest in (`CadCamera.clear_rect`, `free_rects`). The line's
+  band is as tall as its resting words (two lines at most) whatever it says
+  (`_band_tall`): words change, its place does not. The model is framed by
+  what is drawn (`SimpleLayer._shape`: the world's box cut 6 ways each way,
+  the box of what lies in each cell, `CadCamera.frame_corners`' shape), not
+  by its box, which for 346-2 is as tall as the aerial across the whole
+  plate; a world over 1,500 parts has its shape read a slice a frame, framed
+  by its box meanwhile and again once it is read. Simple frames again when a
+  bar comes, goes or moves while the view is where it put it
   (`SimpleLayer._keep_framed`), never under a finger or a held part. Laid out
   as railfit does at 375 x 667, 390 x 844, 430 x 932, 844 x 390, 820 x 1180
   and 1180 x 820, a part on the new sketch's plate, a tower of 24 and 346-2:
-  after Fit with the challenge and a notice shown or not, "measure" lines (the
-  share of the model's drawn box, `SimpleLayer.world_box`'s corners, under
-  each thing over the view, the header, the tray or off the window) and none
-  under any; the challenge and a notice coming after Fit, the model framed
-  again clear of them; a finger down as they come, the view still until it is
-  lifted, then clear. Pictures `WxH_house_challenge.png` at 390 x 844 and
-  1180 x 820. Simple's line of what a finger does next is not counted (a
-  finger goes through it; said when it crosses the model). Full keeps its
-  own framing: the strip over the room's top and as much at its foot, at most
-  a quarter each (centring probe). On pre261 the house's top was under the
-  challenge's line on an iPad (ipadtap's pictures).
+  after Fit with the challenge and a notice shown or not, "measure" lines by
+  pixels (the 3D view drawn with no 2D over it, with the world and floor and
+  without: the share of the model's picture under each thing over the view,
+  the header, the tray or off the window; how far its middle is from the
+  free room's, the room less each thing's band; how much of it the picture
+  fills; and where the points framed by are drawn) and none under any, the
+  middle within 8 points; the challenge and a notice coming after Fit, the
+  model framed again clear of them; a finger down as they come, the view
+  still until it is lifted, then clear. Pictures `WxH_house_challenge.png`
+  at 390 x 844, 820 x 1180 and 1180 x 820. Full keeps its own framing: the
+  strip over the room's top and as much at its foot, at most a quarter each
+  (centring probe). On pre261 the house's top was under the challenge's
+  line on an iPad (ipadtap's pictures); on framefit the house was framed low
+  and small and the line lay across its plate.
 - `uprightfit probe` (`src/dev/uprightfit_probe.gd`; windowed, `tools/probe.sh
   uprightfit_probe -- --pictures=DIR` for a phone at 390 x 844,
   `PROBE_SIZE=1280x1024 ... -- --tablet` for a tablet at 1024 x 768; railfit

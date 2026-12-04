@@ -167,6 +167,11 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
   or moves by itself (a notice, the challenge, a set's step bar, the window turned) frames it again
   while the view is where Simple put it, once no finger or part is held; never for what the
   person's own act brought. Proof: `src/dev/framefit_probe.gd` and its tablet half.
+  framefit2 (12-04: the house framed low and small, the line across its plate): the model is
+  framed by what is drawn, not its box (`SimpleLayer._shape`); the line of what a finger does next
+  has a band of its own, as tall as its resting words, that counts as room taken; each bar takes
+  the band it stands in along the room's edge (`band_of`), so the model sits in the middle of one
+  stage between the bars. The probe measures by pixels.
 - Proof: `src/dev/simplemore2_probe.gd` (its header says how to run it at 390 and 1280, and with
   `--lang=`).
 
