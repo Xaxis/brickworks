@@ -26,8 +26,19 @@
 ## (e) The line about the question names a picked part's colour, and its new
 ##     colour once it is painted, while the panel stays open.
 ##
+## Every control is tapped where a person sees it: one the form has put out
+## of sight is brought into it first as a person brings it, the form dragged
+## by a finger on a phone's layout, turned by the wheel on a desktop's
+## (probe_sight.gd), and a FAIL says where it was if it cannot be. At
+## 375 x 667 More options' form is taller than the screen, and Show who
+## made it and Publish, tapped where they were, under its foot, sent
+## nothing (share375, 2026-12-03). With --pictures, the screen as the tap
+## would have found it and once it is brought, the tap's place marked.
+##
 ## One PASS or FAIL line per check; it exits 1 on any FAIL.
 extends SceneTree
+
+const Sight := preload("res://src/dev/probe_sight.gd")
 
 const LINK := "Pr0beSimpl1"
 const TOKEN := "probe.sharesimple.token"
@@ -125,6 +136,9 @@ func _the_studio() -> void:
 	if mini(window.x, window.y) < int(Phone.NARROW):
 		Phone._on = 1
 		Phone._wide = false
+		# A touch screen's: a list follows a finger only where there is one
+		# (ScrollContainer), as field_drag_probe has it.
+		Input.emulate_touch_from_mouse = true
 	_main = load("res://src/main.tscn").instantiate()
 	_main.set("_shared", fake)
 	root.add_child(_main)
@@ -252,6 +266,9 @@ func _the_studio() -> void:
 		"under More options a tick box as Simple's: Show who made it's %d pt" % [
 			roundi(credit_tick.get_height() / Phone.per_point(root)) if credit_tick != null else 0])
 	await _fill(panel)
+	var author: Control = panel.controls_by_name().get("share_author")
+	_check(credit != null and credit.button_pressed and author != null and author.is_visible_in_tree(),
+		"Show who made it ticked by a %s, the name to credit shown" % ("tap" if _phone else "click"))
 	await _picture("simple_more")
 	await _press(panel.controls_by_name().get("share_publish"))
 	await _published(panel, fake, 2)
@@ -311,7 +328,9 @@ func _the_studio() -> void:
 	var put_away: Dictionary = _sent(fake, 3)
 	var want: Dictionary = from_full.duplicate(true)
 	want.erase("note")
-	_check(JSON.stringify(put_away, "", true) == JSON.stringify(want, "", true),
+	# Not empty: two bodies never sent are the same, and this passed so at
+	# 375 x 667 while Publish was tapped past the screen's foot.
+	_check(not put_away.is_empty() and JSON.stringify(put_away, "", true) == JSON.stringify(want, "", true),
 		"published from Simple's few, the values put away are sent as set: %s" % _said(put_away))
 	if JSON.stringify(put_away, "", true) != JSON.stringify(want, "", true):
 		print("       differs: %s" % _diff(put_away, want))
@@ -351,13 +370,14 @@ func _the_studio() -> void:
 	want_hint = "How should I build step %d?" % step
 	_check(step >= 1 and question.text.is_empty() and question.placeholder_text == want_hint,
 		"on step %d the box is empty (\"%s\"), \"%s\" its hint" % [step, question.text, question.placeholder_text])
-	await _into_view(question)
+	await _reach(question)
 	await _picture("ask_hint")
 	for where: float in [0.08, 0.5, 0.92]:
 		question.clear()
 		question.release_focus()
 		await _settle()
-		await _into_view(question)
+		if not await _reach(question):
+			continue
 		var rect: Rect2 = question.get_global_rect()
 		await _press_at(Vector2(rect.position.x + rect.size.x * where, rect.get_center().y))
 		var focused: bool = question.has_focus()
@@ -560,14 +580,38 @@ func _brick_coloured(world: BrickWorld, colour: int) -> int:
 	return 0
 
 
-func _into_view(control: Control) -> void:
-	var up: Node = control.get_parent()
-	while up != null and not up is ScrollContainer:
-		up = up.get_parent()
-	if up != null:
-		(up as ScrollContainer).ensure_control_visible(control)
-		for _n: int in 3:
-			await process_frame
+## [param control] where a person sees it before it is tapped: brought into
+## sight as they bring it where the form has put it out of sight (a PASS
+## line says from where, and how), a FAIL where it cannot be.
+func _reach(control: Control) -> bool:
+	if Sight.in_sight(control):
+		return true
+	var what: String = _name_of(control)
+	var was: Vector2 = control.get_global_rect().get_center()
+	var landed: String = Sight.landed(control, was)
+	await _picture("tap_%s_was" % what, was)
+	var moves: int = await Sight.bring(control, _phone, _as_event)
+	await _settle()
+	var now: Vector2 = control.get_global_rect().get_center()
+	if moves >= 0:
+		await _picture("tap_%s_brought" % what, now)
+	_check(moves >= 0, "%s out of sight before its %s: at (%d, %d), a tap there landed %s; %s" % [what,
+		"tap" if _phone else "click", roundi(was.x), roundi(was.y), landed,
+		("brought into sight at (%d, %d) by %d %s" % [roundi(now.x), roundi(now.y), moves,
+			("finger drag" if _phone else "turn of the wheel") + ("" if moves == 1 else "s")]) if moves >= 0
+			else "not brought into sight by a %s, so not tapped" % ("finger" if _phone else "wheel")])
+	return moves >= 0
+
+
+## The panel's name for [param control], else its own.
+func _name_of(control: Control) -> String:
+	var panel: SharePanel = _main.get("_share_panel_made") if _main != null else null
+	if panel != null:
+		var named: Dictionary = panel.controls_by_name()
+		for name: String in named:
+			if named[name] == control:
+				return name
+	return str(control.name)
 
 
 func _settle() -> void:
@@ -593,6 +637,8 @@ func _type(words: String) -> void:
 func _press(control: Control) -> void:
 	if control == null:
 		_check(false, "a control to press is there")
+		return
+	if not await _reach(control):
 		return
 	await _press_at(control.get_global_rect().get_center())
 
@@ -636,12 +682,26 @@ func _as_event(at: Vector2) -> Vector2:
 	return at * (Vector2(DisplayServer.window_get_size()) / rect)
 
 
-func _picture(name: String) -> void:
+## The window as it shows (never more than it shows), with [param mark], a
+## place in the viewport, crossed in red; past the window's edge, a red bar
+## on that edge where it lies past it.
+func _picture(name: String, mark := Vector2(-INF, -INF)) -> void:
 	if _pictures.is_empty() or DisplayServer.get_name() == "headless":
 		return
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(_pictures)
 	var image: Image = root.get_texture().get_image()
+	if image != null and not image.is_empty() and mark.is_finite():
+		image.convert(Image.FORMAT_RGBA8)
+		var at: Vector2i = Vector2i(_as_event(mark))
+		var red := Color(1.0, 0.1, 0.1)
+		var inside: Vector2i = at.clamp(Vector2i(4, 4), image.get_size() - Vector2i(5, 5))
+		if inside == at:
+			image.fill_rect(Rect2i(at.x - 16, at.y - 2, 33, 5).intersection(Rect2i(Vector2i.ZERO, image.get_size())), red)
+			image.fill_rect(Rect2i(at.x - 2, at.y - 16, 5, 33).intersection(Rect2i(Vector2i.ZERO, image.get_size())), red)
+		else:
+			image.fill_rect(Rect2i(inside.x - 20, inside.y - 4, 41, 9).intersection(
+				Rect2i(Vector2i.ZERO, image.get_size())), red)
 	if image != null and not image.is_empty():
 		var file: String = _pictures.path_join("%s_%s.png" % [_size, name])
 		image.save_png(file)

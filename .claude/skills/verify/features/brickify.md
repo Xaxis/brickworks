@@ -49,7 +49,15 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   (`_two_plates`: the Bell X-1's wing tip at 48 studs held so). Then join, don't drop (`_join`): each piece
   apart is joined to the rest by the cheapest way (`_reach`: through the
   model free, along its thin surface cheaply, through air a plate up or down
-  2 and a stud across 5), a floating largest piece is stood on the ground by
+  2 and a stud across 5), a way's cells one plate thick made two as a thin
+  part's are (since the forty-ninth: `_two_thick`, or a way across the air
+  is plates side by side that hold nothing; `brickify_probe`'s "a disc
+  floating behind a block"), a piece whose weight, levered from where its
+  way meets the rest, is past what one stud holds (since the fiftieth:
+  `_past_a_stud`) stood on a post two studs square under its centre of mass
+  (`_post`) down to the model (the post is then its join) or the ground (the
+  way stays and ties it; `brickify_probe`'s "a disc beside a block"), a
+  floating largest piece is stood on the ground by
   a pillar, a piece on the ground too far to join is kept for a stand, and
   only dust (a speck reachable only by its own pillar) or a piece too far is
   left out, in `grid.left_out` with where and why. Then whether it stands
@@ -239,8 +247,28 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   part beyond the joint; each round weighed and kept only if better, and a
   second round of pillars alone for what is still past its load (a tie skips
   the rest of its piece's joints until the next weighing); with
-  sides turned, slivers of three parts or fewer at the core's top taken out
-  before the check (`Plan.caps_apart`).
+  sides turned, each piece still apart tied to the rest by rule first
+  (`Plan.tie_reaches`, `Shapes.last["tied_reaches"]`, `"reach_counts"`,
+  `"untied"`): a plate or brick of it and one of the rest side by side laid
+  again with a part across (since the forty-third round), across heights
+  and onto tiles (since the forty-fourth), and once those are spent for
+  every piece, a 2420 corner plate across an L of three studs of a pair of
+  one colour, standing on what held a plate of the rest held only at its
+  far end (since the forty-sixth: `Shapes.CORNER_PLATE`, `Plan._tie_corner`,
+  `_corner_ways`, its studs read off its mesh by `_corner_turns`;
+  `brickify_probe`'s "a stack beside a plate held at its far end", at each
+  quarter turn); each way refused before the whole lay's pieces are counted
+  if its new parts do not touch both sides, or (since the forty-seventh) if
+  the largest piece's own bridges (`Plan._bridges`, walked once a round)
+  say it splits the rest or leaves the part across apart (`Plan._splits`,
+  `"split"` in `"reach_counts"`; `brickify_probe`'s "a way that splits the
+  rest is refused before its count"); the lay's `REACH_TRIES` counts are
+  those that tie nothing (since the forty-eighth: a way kept gives back a
+  count for each piece fewer it leaves, `"given"` in `"reach_counts"`, and
+  `REACH_LAID` bounds the ways laid in all; `brickify_probe`'s "each piece a
+  count ties gives the count back", 110 pieces tied where the forty-seventh
+  stopped at 96); then slivers of three parts or fewer
+  at the core's top taken out before the check (`Plan.caps_apart`).
   The report: `coverage`, `lost` (regions of the model no part fills, a
   hundredth of it or more, each said where it is), `left_out`, `joined`,
   `tied`, `propped`, `stand`, `balance`. `Brickify.said` puts it in words for the panel
@@ -279,7 +307,10 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   one undo holds what it changes beside its parts, done as it lands
   (`BrickifyDialog.landing`, `Main._brickify_lands`): the floor laid again
   round the build (a "floor" entry) and the name a bare baseplate was given
-  for it (a "store" entry, `Main.named_in`). Who laid a model (undokeep3) is
+  for it (a "store" entry, `Main.named_in`; kept only while the model still has
+  the name and share the work gave it, `Main._named_as`: a rename or Publish
+  meanwhile moves neither the generation nor the history, and its Undo then
+  leaves the person's name, tfq4_probe N0/N1). Who laid a model (undokeep3) is
   on each part as it is laid (`BrickWorld.Brick.maker`: `Builder.maker_now`,
   "assistant" in a session's own code; `Builder.laid_as` for Brickify's own
   "brickify" (a chat's Brickify lays "assistant"), Best of two, a minifig and

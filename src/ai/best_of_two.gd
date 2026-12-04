@@ -87,9 +87,21 @@ var _deciding: bool = false
 ## The pick under way ([method _pick]), told to stop as the app closes.
 var _picker: DesignPick = null
 var _shot: ModelShot = null
-## Parts the person put down while the two were designed: theirs, and left
-## standing whichever design is kept.
-var _theirs: Dictionary = {}
+## The model as the two began ([method _ready]): {generation: the world's,
+## depth: the history's, person: the person's changes to it so far
+## (Builder.person_changes), parts: every part on the baseplate but the floor,
+## by number}. The second goes down in place of what the first's own steps
+## since laid, and only while nothing but those steps changed the model
+## ([method _first_only]).
+var _began: Dictionary = {}
+## The model as the first ended ([method _first_ended]): {identity: the
+## store's, which a Save, a rename, a share or a Publish moves and none of
+## which keeps a step; depth: the history's, which an Undo of the first's
+## steps takes below}.
+var _first_on: Dictionary = {}
+## Why the second was made and not put down, in the person's words; "" when it
+## was, or was never to be.
+var held: String = ""
 
 
 ## The second design's folder, when this app is one; "" otherwise.
@@ -143,9 +155,22 @@ func start(text: String, first: ClaudeCode, after_port: int) -> bool:
 	_drawer.library = library
 	_drawer.parent = self
 	first.finished.connect(_first_ended, CONNECT_ONE_SHOT)
-	builder.placed.connect(func(id: int, _part: String) -> void: _theirs[id] = true)
 	print("best of two: a second design started on port %d, in %s" % [_port, _dir])
 	return true
+
+
+## The model as the two begin, before the first's first step: made as the
+## window adds this, the frame the first session is started in (Main
+## ._second_design, then [method start]).
+func _ready() -> void:
+	if world == null or builder == null or store == null:
+		return
+	var parts: Dictionary = {}
+	for brick: BrickWorld.Brick in world.bricks():
+		if not store.scenery.has(brick.id):
+			parts[brick.id] = true
+	_began = {"generation": world.generation(), "depth": builder.history_depth(),
+		"person": builder.person_changes, "parts": parts}
 
 
 ## Whether the second app is still running.
@@ -221,6 +246,8 @@ func _draw(asked: String) -> void:
 func _first_ended(ok: bool, summary: String) -> void:
 	var seconds: float = (Time.get_ticks_msec() - _started_ms) / 1000.0
 	_first = {"ok": ok, "summary": summary, "seconds": seconds, "parts": _parts()}
+	_first_on = {"identity": store.identity(), "depth": builder.history_depth()} \
+		if store != null and builder != null else {}
 	record["first"] = _first
 	_deadline_ms = Time.get_ticks_msec() + int(maxf(LEAST_WAIT_S, seconds * WAIT_SHARE) * 1000.0)
 	_maybe_decide()
@@ -259,6 +286,8 @@ func _decide() -> void:
 	if keep_second and not _put_down(text):
 		keep_second = false
 	record["kept"] = "second" if keep_second else "first"
+	if not held.is_empty():
+		record["held"] = held
 	record["seconds"] = (Time.get_ticks_msec() - _started_ms) / 1000.0
 	_write_record()
 	var pick: Dictionary = record.get("pick", {})
@@ -342,7 +371,8 @@ func _placements(text: String) -> Array:
 		placed.append(placement)
 	if placed.is_empty():
 		return []
-	var up: Vector3 = store.lift_for(placed)
+	# The model's own lift kept: the second is put into the model, not opened.
+	var up: Vector3 = store.lift_of(placed)
 	var items: Array = []
 	for placement: LdrModel.Placement in placed:
 		var at: Transform3D = placement.transform
@@ -353,22 +383,95 @@ func _placements(text: String) -> Array:
 
 
 ## The second in place of the first, as one step of the history: Undo puts
-## the first back, and every step before it stays as it was. What the
-## person put down meanwhile stays where they put it.
+## the first back, and every step before it stays as it was. Only while the
+## model is the first's alone ([method _first_only]); otherwise the first
+## stays as the person left it, and [member held] says why.
 func _put_down(text: String) -> bool:
 	var items: Array = _placements(text)
 	if items.is_empty():
 		return false
-	var first := PackedInt64Array()
-	for brick: BrickWorld.Brick in world.bricks():
-		if not store.scenery.has(brick.id) and not _theirs.has(brick.id):
-			first.append(brick.id)
+	var swapped: Variant = _first_only()
+	if swapped == null:
+		return false
 	builder.clear_selection()
 	# Each part Claude's (BrickWorld.Brick.maker), and the first's put back
 	# by its Undo as whoever laid them.
-	var steps: Array = Builder.laid_as("assistant", builder.swap_bricks.bind(first, items))
+	var steps: Array = Builder.laid_as("assistant", builder.swap_bricks.bind(swapped, items))
 	builder.record(steps, "Claude's design (%s)" % SelectionScope.words_for(steps))
 	return true
+
+
+## What the second goes down in place of, in the model's order: the parts the
+## first's own steps laid since the two began, the floor they took into the
+## model among them (the baseplate made part of the model as the first design
+## ends, Main.floor_part_of_model, as the first's), which the second's file has
+## as its own. Null, with [member held] saying why, unless the model is the
+## first's alone:
+## - the same model (the world's generation: no Open, New or file dropped in);
+## - no step of a person's kept since, by any verb, even one taken back
+##   (Builder.person_changes), nor a Build together partner's change;
+## - every step kept since, one session's ([constant Builder.BY]): the first's;
+## - the store as the first ended (no Save, rename, share or Publish since),
+##   and none of the first's steps taken back since it ended (an Undo and its
+##   Redo give the first back as it was);
+## - nothing in the person's hand and no sub-assembly entered, neither of
+##   which keeps a step;
+## - no part on the baseplate that was neither there as the two began nor laid
+##   by those steps (one put down by no step), and none of the first's locked.
+## Decided by who made each change, never by what the person was heard to do or
+## how the first's parts look: a part heard by [signal Builder.placed] alone
+## missed every verb that says no placed (a mirror, a pattern, the finish bar,
+## a figure, a partner's part: tfqrev2 F3), and the parts' looks let the second
+## go down from under a part the person laid on the first (F2).
+func _first_only() -> Variant:
+	held = ""
+	if _began.is_empty() or world == null or builder == null or store == null:
+		held = "the model it began on is not known"
+		return null
+	if world.generation() != int(_began["generation"]):
+		held = "another model was opened, begun or dropped in meanwhile"
+		return null
+	if builder.person_changes != int(_began["person"]):
+		held = "the model was changed by hand meanwhile"
+		return null
+	var since: Variant = builder.steps_since(int(_began["depth"]))
+	if since == null:
+		held = "the model's history was taken back past where the design began"
+		return null
+	var actor: String = ""
+	for step: Dictionary in since:
+		var who: String = Builder.whose(step)
+		if who.is_empty() or (not actor.is_empty() and who != actor):
+			held = "the model was changed meanwhile by more than the design"
+			return null
+		actor = who
+	if _first_on.is_empty() or store.identity() != _first_on["identity"]:
+		held = "the model was saved, renamed or shared meanwhile"
+		return null
+	if builder.history_depth() < int(_first_on["depth"]):
+		held = "the first design was undone meanwhile"
+		return null
+	if builder.holds_anything():
+		held = "you hold parts in hand"
+		return null
+	if not builder.place_group.is_empty():
+		held = "you are working inside a sub-assembly"
+		return null
+	var laid: Dictionary = {}
+	builder.laid_by(since, laid)
+	var was: Dictionary = _began["parts"]
+	var out := PackedInt64Array()
+	for brick: BrickWorld.Brick in world.bricks():
+		if store.scenery.has(brick.id) or was.has(brick.id):
+			continue
+		if not laid.has(brick.id):
+			held = "parts came into the model meanwhile that the design did not lay"
+			return null
+		if builder.is_locked(brick.id):
+			held = "you locked a part of the first design"
+			return null
+		out.append(brick.id)
+	return out
 
 
 func _parts() -> int:

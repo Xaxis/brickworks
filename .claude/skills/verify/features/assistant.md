@@ -102,8 +102,13 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   the app ends the session named in `DIR/session.pid`, then the second. When both have ended
   DesignPick is asked once (the first as A) on the corner, front and close
   pictures, kept in DIR beside `record.json`, and the second, when kept, is
-  swapped in as one undo step (`Builder.swap_bricks`), the person's own parts
-  put down meanwhile left standing. The second gets 30% of the first's time
+  swapped in as one undo step (`Builder.swap_bricks`) for the first's own
+  parts as it ended and the floor taken into the model since, the person's
+  own parts put down meanwhile left standing (every part of a paste, a carry
+  or a figure). It goes down only while the model is the one the first ended
+  on and each of the first's parts looks as it did then (part, colour,
+  place, step, sub-assembly, lock, floor, not in hand); otherwise the first
+  stays as the person left it (`tfqrev_probe`). The second gets 30% of the first's time
   more, at least 90 s. Either failing, the other is kept with no pick; the
   pick failing, the first. `Assistant.BEST_OF` = 1 turns it off. The panel's
   card ends on the pair's end (`ChatPanel.follow(session, ends)`), with the
@@ -3322,8 +3327,28 @@ passed, 0 failed" (a tile walled in and roofed over is caught, `caught`, and say
 nothing; its toilet roll a stud off the studs beside it, said not held
 with where to seat it, is advice on 3cff0d3c, and its tile set down on a tile is
 advice said in the edit's one line, `resting`; its 54200 on a round plate's rim, said not held and counted
-into a tipped lid read as clear. Proves it when: `exact_probe` ends "41
-passed, 0 failed" (a figure leaning with its beard under its head, clamped
+into a tipped lid read as clear. A shape the library loads gets the holes its
+labels miss (`Exact.own` reads them from `data/holes_put_back.txt` by the shape
+file's size and MD5; never in a PartsOnly run). `tools/holes_put_back.py` judges
+each once, offline, on the part's real LDraw mesh (vendor/ldraw): under a stud on
+its top, at a labelled hole's level a stud's pitch beside one, where nothing of the
+part comes within 5.605 LDU of the stud's line 0.5 to 3.5 above its foot (room) and
+the part begins within 6.34 on two of 32 sectors or more with no gap past half a turn
+(grip: all round, or from opposite sides). The desktop and the browser read the same
+table bytes, so no float decides a hole differently in either. `--labelled` measures
+the labelled holes (the spread the thresholds come from: walls at 6.0 and 6.14),
+`--report` every candidate; `tests/test_holes_put_back.py` fails when the table is
+not what the generator makes, or more than its 26 known candidates sit within 0.1 LDU
+of a threshold (`bench/results/snot45c-2026-12-03`: no gap 0.2 wide exists between
+3936's wing, room 5.657, and 30295's car base, 5.500). 3936 and 3935 each get the
+hole under the stud by the slanted edge; 33215's 13 LDU slot (6.505), 6543's post
+(5.48), 76768's tip (7.0) and 76409's channel open along x (6.05 and 6.38, 12.43
+across: `snot48`, exrev45c F1) get none, and `exrev45b_hang` hangs a plate under each
+of the first three; `exrev45c`'s section T reads 76409's hole as apart.
+Proves it when: `exact_probe` ends "42
+passed, 0 failed" (a 1 x 1 plate under that stud of 3936, the wing on a brick,
+says nothing and is one piece: before snot45 it was said not held, as Brickify's
+mend took Bob's and the bunny's out; a figure leaning with its beard under its head, clamped
 on the neck, says nothing and is one piece: without `ExactCheck.clamped`, 39
 passed and 2 failed; its 54200 on a round plate's rim, said not held and counted
 two pieces, fails both on d05a59be, 33 passed and 2 failed; on the code before

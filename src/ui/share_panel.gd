@@ -365,7 +365,8 @@ func setup() -> void:
 	store.loaded.connect(func(_title: String, _bricks: int) -> void: _follow_model())
 	store.begun.connect(func(_title: String) -> void: _follow_model())
 	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.98)
+	# Opaque, as every sheet's body (devicewalk2).
+	backing.bg_color = Color(0.10, 0.11, 0.13, 1.0)
 	backing.border_color = Color(1, 1, 1, 0.14)
 	backing.set_border_width_all(1)
 	backing.set_corner_radius_all(6)
@@ -757,9 +758,14 @@ func setup() -> void:
 		_licence_says, _note_label, _note, _progress, _enter_row, _enter_said, ask_head, _ask_about, ask_row,
 		_ask_open, _link, _opens_row, _copy_embed, _open_link, _unpublish]
 	# Simple's height follows what it shows (a link come, a status said).
+	# Full's scrolls are decided again as what it holds grows: decided when
+	# it opened, the link's rows that Publish brings made it taller than an
+	# iPhone SE, all of it fixed, its Close under the screen (devicewalk2).
 	column.minimum_size_changed.connect(func() -> void:
 		if _compact and not _more:
-			relaid.emit())
+			relaid.emit()
+		else:
+			_set_scrolls.call_deferred(true))
 	# The line about a question follows the model while the panel is open.
 	visibility_changed.connect(func() -> void: set_process(visible))
 	set_process(false)
@@ -949,7 +955,8 @@ func fit_to(most: float) -> void:
 ## What scrolls: Full's form alone in a room that has it, as on a desktop,
 ## the acts and Close under it where they can be pressed; all of it as one
 ## in a room too short for that; Simple's few fields none.
-func _set_scrolls() -> void:
+func _set_scrolls(grown: bool = false) -> void:
+	var was_whole: bool = _whole.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
 	var all: bool = _all_shown()
 	var k: float = Phone.per_point(get_viewport()) if is_inside_tree() else 1.0
 	var around: float = _column.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y \
@@ -964,6 +971,17 @@ func _set_scrolls() -> void:
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL if all else Control.SIZE_FILL
 	_whole.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if short \
 		else ScrollContainer.SCROLL_MODE_DISABLED
+	# Grown into scrolling as one while open (Publish's link rows on a small
+	# phone): from its top, the form unfolded and pushed the link and the
+	# row just pressed below the screen. What came is kept in view.
+	if grown and short and not was_whole and is_visible_in_tree():
+		_keep_acts_in_view()
+
+
+func _keep_acts_in_view() -> void:
+	await get_tree().process_frame
+	if is_visible_in_tree() and _whole.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+		_whole.ensure_control_visible(_link_box if _link_box.visible else _publish)
 
 
 ## Simple's sheet in points, as Simple's other sheets are (SimpleMore): its

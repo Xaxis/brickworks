@@ -110,6 +110,11 @@ func _run() -> void:
 	_ledge_kept()
 	_hung_tile()
 	_beside_a_brick()
+	_corner_tie()
+	_split_refused()
+	_ties_give_back()
+	await _disc_behind()
+	await _disc_beside()
 
 	print("")
 	print("  reading the files")
@@ -637,6 +642,306 @@ func _beside_a_brick() -> void:
 	_check("pieces %d, then %d; a plate across x 0 and 1 at plate 1 (%s); bricks left %d; %d of 13 plates in parts"
 		% [before, plan.pieces().size(), across, bricks, plates],
 		before == 2 and plan.pieces().size() == 1 and across.size() == 1 and bricks == 0 and plates == 13)
+
+
+## Two plates stacked beside the end of a 1 x 2 plate that only its other
+## end holds, on a plate under it: a straight plate across reaches the free
+## end, which stands on nothing, so the tie lays the three studs of the L as
+## a corner plate (Plan._corner_ways), held where the 1 x 2 was. At each
+## quarter turn, so each of the corner's turns is placed where its studs
+## are read, and the check says so. Round forty-six: 3DBenchy's two stacks
+## of plates inside its cabin wall at 48 studs were taken out for want of it.
+func _corner_tie() -> void:
+	print("")
+	print("  a stack beside a plate held at its far end")
+	var turn := func(cell: Vector2i, quarters: int) -> Vector2i:
+		var out: Vector2i = cell
+		for _q: int in quarters:
+			out = Vector2i(1 - out.y, out.x)
+		return out
+	for quarters: int in 4:
+		var stack: Vector2i = turn.call(Vector2i(0, 0), quarters)
+		var free: Vector2i = turn.call(Vector2i(0, 1), quarters)
+		var held: Vector2i = turn.call(Vector2i(1, 1), quarters)
+		var columns: Dictionary = {
+			stack: PackedInt32Array([-1, 15, 15]),
+			free: PackedInt32Array([-1, 15, -1]),
+			held: PackedInt32Array([15, 15, -1])}
+		var plan := Shapes.Plan.new(columns, 3, false, _library)
+		var plate := func(cell: Vector2i, y: int) -> Dictionary:
+			return plan._annotated({"part": "3024", "color": 15, "x": cell.x, "y": y, "z": cell.y, "rot": 0},
+				Shapes.CORE_PLATES, 1, true)
+		plan.made = [plate.call(held, 0), plate.call(stack, 1), plate.call(stack, 2)]
+		for part: Dictionary in plan._tile({free: true, held: true}, 1, 15, Shapes.CORE_PLATES, {}, -1):
+			plan.made.append(plan._annotated(part, Shapes.CORE_PLATES, 1, true))
+		var before: int = plan.pieces().size()
+		var tied: int = plan.tie_reaches()
+		var corner: Array = []
+		for one: Dictionary in plan.made:
+			if str(one["part"]) == Shapes.CORNER_PLATE:
+				corner.append(str(one["_cells"]))
+		var model: Assistant.Model = Brickify._model_of(plan.made, "corner", _checker)
+		var verdict: Dictionary = _checker._check(model, true)
+		_check("turned %d: pieces %d, tied %d, then %d; the corner over %s; the check: %s, %d pieces"
+			% [quarters, before, tied, plan.pieces().size(), corner, verdict["summary"], int(verdict["pieces"])],
+			before == 2 and tied == 1 and plan.pieces().size() == 1 and corner.size() == 1
+			and bool(verdict["ok"]) and int(verdict["pieces"]) == 1)
+
+
+## A stack beside a 1 x 2 plate of the rest that is its bridge: a plate
+## under one end holds it, a plate over the other end stands on it. The
+## first way lays a 1 x 2 across the stack's foot and the bridge's far end,
+## and the bridge's near end alone: the stack joins the plate over, and the
+## plate under is cut off with the near end, as many pieces as before.
+## Round forty-seven refuses that way where it is, with no count of the
+## whole lay (Plan._splits, "split" in reach_counts). The next way, a 1 x 2
+## across the stack's top and the plate over, stands on the bridge and ties
+## all four with the one count spent; round forty-six counted both. The
+## Objaverse scene at 48 studs spent 32 of its 96 counts on such ways.
+func _split_refused() -> void:
+	print("")
+	print("  a way that splits the rest is refused before its count")
+	var stack := Vector2i(0, 1)
+	var near := Vector2i(1, 0)
+	var far := Vector2i(1, 1)
+	var columns: Dictionary = {
+		stack: PackedInt32Array([-1, 15, 15]),
+		near: PackedInt32Array([15, 15, -1]),
+		far: PackedInt32Array([-1, 15, 15])}
+	var plan := Shapes.Plan.new(columns, 3, false, _library)
+	var plate := func(cell: Vector2i, y: int) -> Dictionary:
+		return plan._annotated({"part": "3024", "color": 15, "x": cell.x, "y": y, "z": cell.y, "rot": 0},
+			Shapes.CORE_PLATES, 1, true)
+	plan.made = [plate.call(near, 0), plate.call(far, 2), plate.call(stack, 1), plate.call(stack, 2)]
+	for part: Dictionary in plan._tile({near: true, far: true}, 1, 15, Shapes.CORE_PLATES, {}, -1):
+		plan.made.append(plan._annotated(part, Shapes.CORE_PLATES, 1, true))
+	var before: int = plan.pieces().size()
+	var tied: int = plan.tie_reaches()
+	var counts: Dictionary = plan.reach_counts
+	var corner: int = 0
+	for one: Dictionary in plan.made:
+		corner += 1 if str(one["part"]) == Shapes.CORNER_PLATE else 0
+	var model: Assistant.Model = Brickify._model_of(plan.made, "split", _checker)
+	var verdict: Dictionary = _checker._check(model, true)
+	_check("pieces %d, tied %d, then %d; ways laid %d, refused as splits %d, counted %d; %d parts, corners %d; the check: %s, %d pieces"
+		% [before, tied, plan.pieces().size(), int(counts.get("laid", 0)), int(counts.get("split", 0)),
+		int(counts.get("counted", 0)), plan.made.size(), corner, verdict["summary"], int(verdict["pieces"])],
+		before == 2 and tied == 1 and plan.pieces().size() == 1 and int(counts.get("laid", 0)) == 2
+		and int(counts.get("split", 0)) == 1 and int(counts.get("counted", 0)) == 1 and plan.made.size() == 4
+		and corner == 0 and bool(verdict["ok"]) and int(verdict["pieces"]) == 1)
+
+
+## A beam of 110 studs, two plates laid 1 x 2 with their joints a stud apart,
+## a 1 x 1 plate on each stud, and beside each of those a 1 x 1 held by
+## nothing: 110 pieces apart, each tied by one count (a 1 x 2 across the
+## pair). Round forty-eight gives a lay's count back for each piece a way
+## ties, so Plan.REACH_TRIES bounds only the counts that tie nothing, and all
+## 110 are tied. Round forty-seven stopped at 96 with 14 apart: the Objaverse
+## scene at 48 studs spent all 96 counts on ties with 77 pieces still apart.
+func _ties_give_back() -> void:
+	print("")
+	print("  each piece a count ties gives the count back")
+	var studs: int = 110
+	var columns: Dictionary = {}
+	for x: int in studs:
+		columns[Vector2i(x, 0)] = PackedInt32Array([15, 15, 15])
+		columns[Vector2i(x, 1)] = PackedInt32Array([-1, -1, 15])
+	var plan := Shapes.Plan.new(columns, 3, false, _library)
+	var plate := func(cell: Vector2i, y: int) -> Dictionary:
+		return plan._annotated({"part": "3024", "color": 15, "x": cell.x, "y": y, "z": cell.y, "rot": 0},
+			Shapes.CORE_PLATES, 1, true)
+	var two := func(x: int, y: int) -> Array:
+		var out: Array = []
+		for part: Dictionary in plan._tile({Vector2i(x, 0): true, Vector2i(x + 1, 0): true}, y, 15,
+				Shapes.CORE_PLATES, {}, -1):
+			out.append(plan._annotated(part, Shapes.CORE_PLATES, 1, true))
+		return out
+	var made: Array = []
+	for x: int in range(0, studs, 2):
+		made.append_array(two.call(x, 0))
+	made.append(plate.call(Vector2i(0, 0), 1))
+	for x: int in range(1, studs - 1, 2):
+		made.append_array(two.call(x, 1))
+	made.append(plate.call(Vector2i(studs - 1, 0), 1))
+	for x: int in studs:
+		made.append(plate.call(Vector2i(x, 0), 2))
+		made.append(plate.call(Vector2i(x, 1), 2))
+	plan.made = made
+	var before: int = plan.pieces().size()
+	var tied: int = plan.tie_reaches()
+	var counts: Dictionary = plan.reach_counts
+	var model: Assistant.Model = Brickify._model_of(plan.made, "given", _checker)
+	var verdict: Dictionary = _checker._check(model, true)
+	_check("pieces %d, tied %d, then %d; counted %d, given back %d, ways laid %d (most %d counts that tie nothing); the check: %s, %d pieces"
+		% [before, tied, plan.pieces().size(), int(counts.get("counted", 0)), int(counts.get("given", 0)),
+		int(counts.get("laid", 0)), Shapes.Plan.REACH_TRIES, verdict["summary"], int(verdict["pieces"])],
+		before == studs + 1 and tied == studs and plan.pieces().size() == 1
+		and int(counts.get("counted", 0)) == studs and int(counts.get("given", 0)) == studs
+		and bool(verdict["ok"]) and int(verdict["pieces"]) == 1)
+
+
+## A flat disc floating free a little behind a block, as Objaverse's moon
+## floats behind its mountains with no stick in the file: the measuring joins
+## it across the air, and that way is two plates thick wherever it runs
+## across, so the disc is laid, tied to the block and kept. One plate thick,
+## the moon's way was laid in plates side by side, each a piece of its own,
+## and the moon, touching only them, was taken out (round forty-nine).
+func _disc_behind() -> void:
+	print("")
+	print("  a disc floating behind a block, joined across the air")
+	var mesh: MeshFile = _slab([Vector2(0, 0), Vector2(10, 0), Vector2(10, 20), Vector2(0, 20)], 2.6, 8.4)
+	mesh.name = "disc behind"
+	var rim: int = 16
+	for n: int in rim:
+		var a: float = TAU * n / rim
+		var b: float = TAU * (n + 1) / rim
+		var corners: Array = [Vector3(5, 13, 0), Vector3(5 + 3.5 * cos(a), 13 + 3.5 * sin(a), 0),
+			Vector3(5 + 3.5 * cos(b), 13 + 3.5 * sin(b), 0)]
+		for corner: Vector3 in corners:
+			mesh.positions.append(corner)
+			mesh.normals.append(Vector3(0, 0, 1))
+			mesh.colours.append(Color.WHITE)
+			mesh.uvs.append(Vector2.ZERO)
+		mesh.texture_of.append(-1)
+	var options := Brickify.Options.new()
+	options.studs = 20
+	var grid: Brickify.Grid = Brickify.voxelise(mesh, options, _library)
+	var thin_way: int = 0
+	var way: int = 0
+	for i: int in grid.state.size():
+		if grid.added[i] != 2 or grid.state[i] != 1:
+			continue
+		way += 1
+		var j: int = i % grid.tall
+		if not (j > 0 and grid.state[i - 1] == 1 or j + 1 < grid.tall and grid.state[i + 1] == 1):
+			thin_way += 1
+	_check("the disc joined across the air: %s; %d of the way's %d cells one plate thick"
+		% [grid.joins, thin_way, way],
+		grid.joins.any(func(one: Dictionary) -> bool: return one["way"] == "bridge") and way > 0
+		and thin_way == 0)
+	var result: Dictionary = await _brickify("disc behind", mesh, options, "")
+	if result.is_empty():
+		return
+	var built: Brickify.Grid = result["grid"]
+	var report: Dictionary = result["report"]
+	var lift: int = int((report.get("stand", {}) as Dictionary).get("lift", 0))
+	var covered: PackedByteArray = Brickify._covered(built, result["model"], _checker, lift)
+	var disc: int = 0
+	var laid: int = 0
+	for x: int in built.across:
+		for j: int in built.tall:
+			var i: int = built.index(x, j, 0)
+			if built.state[i] == 1:
+				disc += 1
+				laid += covered[i]
+	var balance: Balance.Report = report.get("balance")
+	_check("the disc built and tied: %d of its %d studs and plates in a part, lost %s, %d joints past their load"
+		% [laid, disc, (report["lost"] as Dictionary)["regions"], balance.over if balance != null else -1],
+		disc > 0 and laid * 10 >= disc * 9 and ((report["lost"] as Dictionary)["regions"] as Array).is_empty()
+		and balance != null and balance.over == 0)
+
+
+## A heavy disc floating off to one side, high behind a block, as Objaverse's
+## moon floats beside and behind its mountains: the shortest way across the
+## air meets the disc at its edge, so it would hang off the tip of an arm,
+## its weight five studs and more past where the arm meets the block. A
+## builder stands it on a post under its weight: the measuring adds one, two
+## studs square under the disc's centre of mass to the ground, and no joint
+## of the build is past its load. Hung on the arm alone, two of the arm's
+## plates held it on one stud each at 2.3 times their working load (round
+## fifty).
+func _disc_beside() -> void:
+	print("")
+	print("  a heavy disc floating off to one side, held where its weight is")
+	var mesh: MeshFile = _slab([Vector2(0, 0), Vector2(10, 0), Vector2(10, 20), Vector2(0, 20)], 4.0, 9.8)
+	mesh.name = "disc beside"
+	var rim: int = 24
+	for n: int in rim:
+		var a: float = TAU * n / rim
+		var b: float = TAU * (n + 1) / rim
+		for corner: Vector3 in [Vector3(14, 15, 0), Vector3(14 + 4.5 * cos(a), 15 + 4.5 * sin(a), 0),
+				Vector3(14 + 4.5 * cos(b), 15 + 4.5 * sin(b), 0)]:
+			mesh.positions.append(corner)
+			mesh.normals.append(Vector3(0, 0, 1))
+			mesh.colours.append(Color.WHITE)
+			mesh.uvs.append(Vector2.ZERO)
+		mesh.texture_of.append(-1)
+	var options := Brickify.Options.new()
+	options.studs = 20
+	var grid: Brickify.Grid = Brickify.voxelise(mesh, options, _library)
+	# The disc's own cells (z 0, not added), its centre of mass, and the join's
+	# cells straight under it.
+	var cells: int = 0
+	var mass_x: float = 0.0
+	var low: int = grid.tall
+	for x: int in grid.across:
+		for j: int in grid.tall:
+			var i: int = grid.index(x, j, 0)
+			if grid.state[i] == 1 and grid.added[i] != 2:
+				cells += 1
+				mass_x += x + 0.5
+				low = mini(low, j)
+	mass_x /= maxf(cells, 1.0)
+	var under: int = 0
+	var reaches: bool = false
+	for x: int in [floori(mass_x) - 1, floori(mass_x)]:
+		for j: int in low:
+			var i: int = grid.index(x, j, 0)
+			if grid.state[i] == 1 and grid.added[i] == 2:
+				under += 1
+				reaches = reaches or j == 0
+	_check("a post under the disc's weight (its centre of mass %.1f studs across): %s; %d cells of it under the disc, to the ground %s"
+		% [mass_x, grid.joins, under, reaches], cells > 0 and under >= low and reaches
+		and grid.joins.any(func(one: Dictionary) -> bool: return int(one.get("post", 0)) > 0))
+	var result: Dictionary = await _brickify("disc beside", mesh, options, "")
+	if result.is_empty():
+		return
+	var built: Brickify.Grid = result["grid"]
+	var report: Dictionary = result["report"]
+	var lift: int = int((report.get("stand", {}) as Dictionary).get("lift", 0))
+	var covered: PackedByteArray = Brickify._covered(built, result["model"], _checker, lift)
+	var disc: int = 0
+	var laid: int = 0
+	for x: int in built.across:
+		for j: int in built.tall:
+			var i: int = built.index(x, j, 0)
+			if built.state[i] == 1 and built.added[i] != 2:
+				disc += 1
+				laid += covered[i]
+	var balance: Balance.Report = report.get("balance")
+	_check("the disc built, in one piece, nothing past its load: %d of its %d studs and plates in a part, %d pieces, %d joints past their load; %s"
+		% [laid, disc, int(report.get("pieces", 0)), balance.over if balance != null else -1, Brickify.said(result)],
+		disc > 0 and laid * 10 >= disc * 9 and int(report.get("pieces", 0)) == 1 and balance != null
+		and balance.over == 0 and Brickify.said(result).contains("propped by a post"))
+
+
+## An outline anticlockwise in x and y (y up), every corner of it in sight
+## of its first, from [param near] to [param far] in z: [method _prism]'s,
+## anywhere along.
+func _slab(outline: Array[Vector2], near: float, far: float) -> MeshFile:
+	var mesh := MeshFile.new()
+	mesh.name = "slab"
+	mesh.up = "+Y"
+	var triangles: Array = []
+	for n: int in range(1, outline.size() - 1):
+		triangles.append([Vector3(outline[0].x, outline[0].y, far), Vector3(outline[n].x, outline[n].y, far),
+			Vector3(outline[n + 1].x, outline[n + 1].y, far)])
+		triangles.append([Vector3(outline[0].x, outline[0].y, near),
+			Vector3(outline[n + 1].x, outline[n + 1].y, near), Vector3(outline[n].x, outline[n].y, near)])
+	for n: int in outline.size():
+		var a: Vector2 = outline[n]
+		var b: Vector2 = outline[(n + 1) % outline.size()]
+		triangles.append([Vector3(a.x, a.y, near), Vector3(b.x, b.y, near), Vector3(b.x, b.y, far)])
+		triangles.append([Vector3(a.x, a.y, near), Vector3(b.x, b.y, far), Vector3(a.x, a.y, far)])
+	for corners: Array in triangles:
+		var normal: Vector3 = ((corners[1] as Vector3) - corners[0]).cross((corners[2] as Vector3) - corners[0]).normalized()
+		for corner: Vector3 in corners:
+			mesh.positions.append(corner)
+			mesh.normals.append(normal)
+			mesh.colours.append(Color.WHITE)
+			mesh.uvs.append(Vector2.ZERO)
+		mesh.texture_of.append(-1)
+	return mesh
 
 
 func _brickify(name: String, mesh: MeshFile, options: Brickify.Options,

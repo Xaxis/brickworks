@@ -43,6 +43,8 @@ var _start_lang: String = ""
 ## and its long way: the scenes are laid from it, on its studs.
 var _t0 := Transform3D()
 var _long := Vector3.RIGHT
+## The sheet's tiles after its own, shown before every part's order was made.
+var _shown_early: Array = []
 ## Where a part on the plate has its foot (the plate's top, under its studs).
 var _plate_top: float = 0.0
 
@@ -379,6 +381,9 @@ func _like_open(part: String) -> bool:
 		else "shut", sheet.like], open)
 	if not open:
 		return false
+	# The tiles shown while every part's order was still being made: they stay
+	# where they are when it comes (SimpleMore._relist), the family after them.
+	_shown_early = [] if SimpleMore.ordered() else sheet.listed.slice(1, sheet.made)
 	await _await_order()
 	await _frames(4)
 	return true
@@ -428,9 +433,16 @@ func _case_like() -> void:
 		names.append(_name_of(str(part)))
 	_note2("listed first: %s" % ", ".join(names))
 	_check("the 1 x 4 first, lit", not sheet.listed.is_empty() and sheet.listed[0] == "3010")
-	_check("its family next (%d: 1 x 2, 1 x 3, 1 x 6, 1 x 8 among them)" % family.size(),
+	# Next: the tiles shown before the order came (none when it was made
+	# already), where they were, then the rest of the family.
+	var next: Array = _shown_early.duplicate()
+	for part: Variant in family:
+		if not next.has(part):
+			next.append(part)
+	_check("its family next (%d: 1 x 2, 1 x 3, 1 x 6, 1 x 8 among them; %d shown before the order came)" % [
+		family.size(), _shown_early.size()],
 		family.has("3004") and family.has("3622") and family.has("3009") and family.has("3008")
-		and sheet.listed.slice(1, family.size() + 1) == family)
+		and sheet.listed.slice(1, next.size() + 1) == next)
 	var first: Vector3 = SimpleMore._size_of((_library.parts.get(family[0]) as PartLibrary.PartInfo).name) \
 		if not family.is_empty() else Vector3.ZERO
 	_check("...the same width before another (first of the family: %s)" % (_name_of(family[0]) if not family.is_empty()

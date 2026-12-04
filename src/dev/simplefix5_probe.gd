@@ -61,7 +61,8 @@ func _probe_name() -> String:
 
 
 ## The middle of each part's top where the world draws it (drawn apart or
-## not), on the screen and inside the model's room: [id, point] each.
+## not), just under its body's top face ([method _body_box]), on the screen
+## and inside the model's room: [id, point] each.
 func _points_as_drawn() -> Array:
 	var out: Array = []
 	var room: Rect2 = _simple.call("model_room", root.get_visible_rect()) if _simple.visible \
@@ -71,7 +72,7 @@ func _points_as_drawn() -> Array:
 		var part: Lbm.PartMesh = _library.mesh_for(brick.part_id)
 		if part == null:
 			continue
-		var box: AABB = _world.drawn_at(brick) * part.bounds
+		var box: AABB = _body_box(brick, part)
 		var at: Vector2 = _camera.unproject_position(Vector3(box.get_center().x, box.end.y - 2.0,
 			box.get_center().z))
 		if room.has_point(at):
@@ -87,10 +88,10 @@ func _picked_at(points: Array) -> Array:
 	return out
 
 
-## The part drawn nearest the eye under [param at]: the first box, where the
+## The part drawn nearest the eye under [param at]: the first body, where the
 ## world draws it, that the ray meets, hidden parts left out. Read from the
 ## drawing alone, not the lattice, so it says what a person sees there (every
-## part of these models is a box: 3001, 3003). 0 for none.
+## part of these models is a box under its studs: 3001, 3003). 0 for none.
 func _drawn_under(at: Vector2) -> int:
 	var origin: Vector3 = _camera.ray_origin(at)
 	var normal: Vector3 = _camera.ray_normal(at)
@@ -101,11 +102,30 @@ func _drawn_under(at: Vector2) -> int:
 		var part: Lbm.PartMesh = _library.mesh_for(brick.part_id)
 		if part == null or brick.hidden:
 			continue
-		var met: Variant = (_world.drawn_at(brick) * part.bounds).intersects_ray(origin, normal)
+		var met: Variant = _body_box(brick, part).intersects_ray(origin, normal)
 		if met != null and origin.distance_to(met as Vector3) < nearest:
 			nearest = origin.distance_to(met as Vector3)
 			best = int(id)
 	return best
+
+
+## Where the world draws [param brick]'s body ([param part] its mesh): its
+## bounds box less the layer of its studs, which is mostly air. A click
+## picks by bodies: the lattice holds no studs, as the face under them is the
+## one a part goes on (BrickLattice.raycast, SectionsUi.pick_drawn alike).
+## Up to trainreds the whole bounds box was read as drawn, studs' layer
+## solid, and the points aimed into it between the studs: a ray to brick 1
+## touched only brick 3's front stud and passed 0.1 LDU over its body, read
+## as "drawn 3, picked 1" on every train from rel-m371 on, live as well.
+func _body_box(brick: BrickWorld.Brick, part: Lbm.PartMesh) -> AABB:
+	var at: Transform3D = _world.drawn_at(brick)
+	var box: AABB = at * part.bounds
+	for connector: Lbm.Connector in part.connectors:
+		if connector.kind == "stud" and connector.gender == "male" \
+				and (at.basis * connector.axis).normalized().y > 0.9:
+			box.size.y -= 4.0
+			break
+	return box
 
 
 ## How many of [param points] a click picks the part drawn there: [right,

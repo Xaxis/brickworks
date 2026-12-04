@@ -300,7 +300,14 @@ func _menu_keys() -> void:
 		return Assemblies.parent_of(p).is_empty() and p.begins_with("Support Vehicle"))
 	for how: Array in [["the menu key", KEY_MENU, false], ["Shift+F10", KEY_F10, true]]:
 		await _nothing_chosen()
-		var at: Vector2 = _middle_of(vehicle)
+		# Chosen by a click first, as a person does: the row scrolled into
+		# sight by the wheel where it is past the tree's foot. Up to trainreds
+		# the click went to a row out of sight (y 637 under a tree ending at
+		# 633 at 1400 x 900) and fell on nothing, so the key had no row.
+		var at: Vector2 = await _scrolled_to(vehicle)
+		if not _check("%s: %s in sight to choose (%s), the tree %s" % [how[0], vehicle, str(at.round()),
+				str(_tree.get_global_rect())], at != Vector2.INF):
+			continue
 		await _press_at(at)
 		await create_timer(0.6).timeout
 		await _frames(4)
@@ -495,6 +502,31 @@ func _rect_of(path: String) -> Rect2:
 	var rect: Rect2 = _tree.get_item_area_rect(row)
 	rect.position += _tree.get_global_rect().position
 	return rect
+
+
+## [param path]'s row brought into sight by the wheel over the tree, as a
+## person scrolls to a row past its foot or its head: its middle, INF when it
+## never came.
+func _scrolled_to(path: String) -> Vector2:
+	for _n: int in 20:
+		var at: Vector2 = _middle_of(path)
+		if at != Vector2.INF:
+			return at
+		var rect: Rect2 = _rect_of(path)
+		var tree: Rect2 = _tree.get_global_rect()
+		if not rect.has_area():
+			return Vector2.INF
+		for down: bool in [true, false]:
+			var wheel := InputEventMouseButton.new()
+			wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN if rect.get_center().y > tree.get_center().y \
+				else MOUSE_BUTTON_WHEEL_UP
+			wheel.pressed = down
+			wheel.factor = 1.0
+			wheel.position = _as_event(tree.get_center())
+			wheel.global_position = wheel.position
+			Input.parse_input_event(wheel)
+		await _frames(3)
+	return _middle_of(path)
 
 
 ## Where the row's middle is in the window, INF when it is not in sight.

@@ -45,6 +45,7 @@
 import { launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
 import { canSignIn, deleteAccount, mintSession } from "./session.mjs";
+import { compareTimes } from "../../web/time-order.js";
 import { mkdirSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -255,7 +256,7 @@ try {
     if (changed) {
       check(`still one row for Pro, now monthly with the line (${JSON.stringify(changed.map(({ plan, billing, note }) => [plan, billing, note]))})`,
         changed.length === 1 && changed[0].plan === "plus" && changed[0].billing === "monthly"
-        && changed[0].note === "Monthly suits me better" && changed[0].updated_at > changed[0].created_at);
+        && changed[0].note === "Monthly suits me better" && compareTimes(changed[0].updated_at, changed[0].created_at) > 0);
     }
 
     // 5. Take it off.

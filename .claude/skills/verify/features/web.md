@@ -2019,7 +2019,17 @@ plan with Claude as the client.
   `[a11y]`) and `keyboard browser flow` (`tools/web/keyboard_flow.mjs`,
   `[keyboard]`): axe and the accessibility tree's names on every page,
   and the site's journeys by keyboard alone; below, "The site for
-  everyone" (docs/DESIGN_SYSTEM.md "Accessibility").
+  everyone" (docs/DESIGN_SYSTEM.md "Accessibility"). At a touch width
+  (a phone's, or `--widths=820t`, an iPad's) a11y_flow also fails every
+  target under 44 x 44 where a finger lands (`tools/web/finger_targets.mjs`,
+  the device walk's own measure; `--targets` for that alone, a sweep of
+  every page in minutes: `node tools/web/a11y_flow.mjs --targets
+  --widths=375,820t --themes=light`). The room round a pill, a card's
+  designer, a word-link and Save's halves is `site.css` "A finger's
+  target" (touchfit, 2026-12-04). The sweep measures the whole page,
+  each target scrolled to where a finger's reach round it shows, and a
+  FAIL names what cut it ("X over it": two rooms meet, grow the gap
+  between them; "its own box ending": no room yet) (touchfit2).
 - `ask dialog` (`web/kit.js` `ask` and `tell`, `dialog.ask` in
   `web/site.css`; dialogkit, 2026-11-23): the site's own question before an
   act, where the browser's `confirm()` and `alert()` were (32 of them, on
@@ -5175,7 +5185,13 @@ plan with Claude as the client.
   kind from `virtual_keyboard_type`), typing comes back through
   `brickworksKeysHeard("text", value, from, to)` as `_set_text(…, true)`
   (text_changed once, max_length kept), Enter, Escape, Tab, Up and Down and
-  any key with Control or Command go to the canvas as keys, and the keyboard
+  the other keys with Control or Command go to the canvas as keys, while
+  Control or Command with A, C, X, V, Backspace, Delete, Left, Right, Home or
+  End, and a phone's Select All, stay in the element and are told to the
+  field (input, select, keyup; a select all before `show()` selects all of
+  the field's words when it is shown: livereds373, where Ctrl+A handed to
+  the canvas left Save as and Rename "CarTouch…", seen by `dialogs_flow.mjs`
+  `--only=save_as,saved` at 390, 430, 768 and 1024), and the keyboard
   put away ends the field's editing (`unedit()`). Only the field being
   edited has its words in the page: the element is blanked on its blur (the
   keyboard's Done, a tap outside), in `hide()` (the field stops editing in

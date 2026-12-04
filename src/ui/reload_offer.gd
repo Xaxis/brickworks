@@ -22,6 +22,8 @@ var _name: String = ""
 
 
 func _ready() -> void:
+	# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
+	set_meta(&"notice_title", "Newer save")
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var backing := StyleBoxFlat.new()

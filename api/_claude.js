@@ -72,6 +72,7 @@ import { PLANS_TOOLS } from "./_claude_plans.js";
 import { MAIL_TOOLS } from "./_claude_mail.js";
 import { SITE_TOOLS } from "./_claude_site.js";
 import { FEEDBACK_TOOLS } from "./_claude_feedback.js";
+import { byTime } from "./_time_order.js";
 
 export const SECRET_NAME = "CLAUDE_KEY_SECRET";
 // Public on purpose: the checks' pool holds only the stand-in's key (above).
@@ -265,7 +266,7 @@ const refusedAs = (trouble) => (trouble instanceof ClaudeRefusal ? new AuthError
 /// rest, each with why.
 async function listOf(pool, key) {
   const list = (await modelsOf(transportOf(pool), key)).map(choosable).filter(Boolean)
-    .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+    .sort(byTime("created_at", { newest: true }));
   return { models: list.filter((one) => one.price.known),
     unavailable: list.filter((one) => !one.price.known).map(({ id, name }) => ({ id, name, why: UNPRICED })) };
 }

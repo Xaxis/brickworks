@@ -34,6 +34,7 @@ import { scopeOf } from "./_settings.js";
 import { siteSummary } from "./_console_site.js";
 import { mailTrouble } from "./_console_mail.js";
 import { socialNeeds } from "./_social.js";
+import { byTime, compareTimes } from "./_time_order.js";
 
 const DAY = 864e5;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -225,7 +226,7 @@ export async function people(tests = false) {
   for (const tab of tabs || []) {
     const one = tally.get(tab.owner) || { connectors: 0, connector_seen: null, models: 0, listed: 0 };
     one.connectors += 1;
-    if (!one.connector_seen || tab.seen_at > one.connector_seen) one.connector_seen = tab.seen_at;
+    if (!one.connector_seen || compareTimes(tab.seen_at, one.connector_seen) > 0) one.connector_seen = tab.seen_at;
     tally.set(tab.owner, one);
   }
   for (const model of models || []) {
@@ -259,7 +260,7 @@ export async function people(tests = false) {
       beta: m ? { state: m.state, joined_at: m.joined_at ?? null, via: m.via ?? null, application: m.application ?? null } : null,
       plan: planOf(user, m?.application, mode),
     };
-  }).sort((a, b) => String(b.last_sign_in || "").localeCompare(String(a.last_sign_in || "")));
+  }).sort(byTime("last_sign_in", { newest: true }));
   return { tests, billing: mode, beta_known: testers !== null, people: rows };
 }
 

@@ -267,6 +267,8 @@ class Yard:
                      "live_ab.sh", "timing_judge.py", "live_export.sh", "live_db.sh", "live_db_lib.sh", "queue_wrap.sh",
                      "lean.py"):
             self.put("tools/release/" + name, (ROOT / "tools" / "release" / name).read_text())
+        # ship.sh runs its tool-list check inside the watchdog, as every Godot run is.
+        self.put("tools/probe_watch.py", (ROOT / "tools" / "probe_watch.py").read_text())
         for name, text in STUBS.items():
             self.put(name, text)
         # The suite's lists, empty: a train named no probes runs every

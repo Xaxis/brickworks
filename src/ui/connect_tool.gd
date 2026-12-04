@@ -121,6 +121,9 @@ func take(brick_id: int) -> bool:
 	var at: Transform3D = brick.transform
 	var depth: int = builder.history_depth()
 	if not builder.lift_brick(brick_id):
+		# Its twin in another copy is locked (Builder.lift_hovered).
+		if not builder.refused_lock.is_empty():
+			say.call(builder.refused_lock)
 		return false
 	_depth = depth
 	_taken = _named(brick.part_id)

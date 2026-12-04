@@ -149,6 +149,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
+import probe_watch  # noqa: E402
 import steps_score  # noqa: E402
 import style  # noqa: E402
 from bench import calibrate, facing, judge, pairwise, suite  # noqa: E402
@@ -620,12 +621,18 @@ def audit(models: list[Path], out: Path, log: Path) -> dict[str, dict]:
     out.parent.mkdir(parents=True, exist_ok=True)
     rows = _audit_rows(out)
     if not all(m.name in rows for m in models):
-        command = [bench.HEAVY, "timeout", "--kill-after=30", "2400", "godot", "--headless",
+        # A model's line when it is done, the slowest file six minutes (tools/connection_audit.py's
+        # STALL): the watchdog (tools/probe_watch.py) at 15 min after a script error with nothing
+        # since, or half an hour of nothing, inside heavy and the run's own 40 min.
+        command = [bench.HEAVY, "timeout", "--kill-after=30", "2400",
+                   *probe_watch.command("realset.py: connection_audit.gd", 900, 1800), "godot", "--headless",
                    "--path", str(ROOT), "--log-file", str(log),
                    "--script", "src/dev/connection_audit.gd", "--", f"--out={out}",
                    *[str(m) for m in models]]
-        subprocess.run(command, cwd=ROOT, env=bench._billing_free_env(), capture_output=True,
-                       text=True)
+        done = subprocess.run(command, cwd=ROOT, env=bench._billing_free_env(), capture_output=True,
+                              text=True)
+        if watched := probe_watch.verdict(done.stdout):
+            bench.say(watched)
         rows = _audit_rows(out)
     return rows
 

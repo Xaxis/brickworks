@@ -2107,7 +2107,8 @@ picture the assistant is shown.
   (`Main._frame_after_simple`; rough edge 13: 346-2's step 5 one wall at 390).
   A set's version in Simple (someone else's model with its author's steps,
   `Main._follows_steps`) keeps this bar up there: the phone's five or the
-  follower's line, moved into `SimpleLayer.steps_slot` under the header, at
+  follower's line, moved into `SimpleLayer.steps_slot` under Simple's row of
+  Fit, Save and Share (sharetap: its coming moves no control), at
   the whole model, Simple's model room starting under it; a part put down
   goes in the step it shows (`Main._steps_in_simple`, `_place_step`); Full
   takes the bar back up (`_steps_out_of_simple`); another model or a new one
@@ -3289,8 +3290,20 @@ picture the assistant is shown.
   light's turn moves, `TENT_KEY`), the backdrop drawn at its own colour
   with the model's shadow on it (the shadow catcher), a white card where the
   model stands metered `PHOTO_EV` over the paper's own light, and a
-  camera's response: saturation in linear light (`PHOTO_LINEAR_SATURATION`)
-  and `camera_curve`'s wide shoulder. Clear parts absorb by Beer-Lambert.
+  camera's response: saturation in linear light (`PHOTO_LINEAR_SATURATION`,
+  cut per pixel where its dimmest channel would pass 0, `camera_saturated`,
+  so a colour at the gamut's edge keeps its hue: photoreal67, 5bp)
+  and `camera_curve`'s wide shoulder, which bends a colour's level and keeps
+  its hue (photoreal66, docs/RENDERING.md 5bo: a lit yellow stays LDraw's
+  yellow, not lemon; a grey or white is drawn exactly as before; each
+  colour's lit faces against colors.json in
+  `bench/results/photoreal66-2026-12-03/hue66.txt`). Clear parts absorb by
+  depth as two bands (`glass_kept`, photoreal67: trans yellow keeps its hue
+  through a solid plate, not amber), and light that bounces off a colour
+  and meets the same colour again takes it as two bands half way
+  (`met_again`: a yellow bed's inside stays yellow, not orange; a grey, and
+  any colour's brightest and dimmest channels, are drawn as before; faces in
+  `bench/results/photoreal67-2026-12-04/hue67.txt`).
   The plastic is gloss as ABS is (photoreal3, docs/RENDERING.md 5g): one
   sharp coat at index 1.55 (`ABS_F0`) over the colour, stud tops satin, a
   slope's grain small round bumps that glint, each stud a hair off true;
@@ -3506,7 +3519,15 @@ picture the assistant is shown.
   bench/results/photoreal57-2026-12-01/scripts); paper 6532's tyres no more
   pale specks than round 56's (`speck59.py` in
   bench/results/photoreal59-2026-12-03/scripts: about 5 a 10,000 dark
-  pixels over 8 draws, where round 57's fluff drew 8).
+  pixels over 8 draws, where round 57's fluff drew 8). Between the specks
+  lies a fine dust (photoreal62, docs/RENDERING.md 5bk; `fine_dust_at`,
+  `FINE_SHARE`, `FINE_SIDES`, `FINE_COVER`): many dim pale flecks in their
+  own grid, on the sides nearly as on the tops, drawn only where no speck
+  is. Check: the bench's 6660 black tyres at Best over draws 41-48 show
+  about 50-60 flecks a 10,000 tyre pixels at 17-19 levels over the black at
+  the median, round 59's 13-14 (`meas62.py` in
+  bench/results/photoreal62-2026-12-03/scripts); New plastic, the window
+  look and the desk byte for byte as round 59's (`bytes62.sh`).
 - `a large source on a table` (`RenderSettings.source` and `source_*`,
   `StudioRender.SOURCE_LEVEL` 128 and `SOURCE_KEY` 0.05, `_source_rows`;
   photoreal14, on by default from photoreal16 to photoreal44, now only where

@@ -22,6 +22,7 @@
 import { admission, billingMode, ownerReader, PRODUCT } from "./_billing.js";
 import { db } from "./_db.js";
 import { allUsers } from "./_console.js";
+import { compareTimes } from "./_time_order.js";
 
 /// Where each thing is changed: Admission's own admin, signed in as its owner.
 export const AT_ADMISSION = {
@@ -54,7 +55,7 @@ export function byMonth(events) {
     months.set(key, one);
   }
   return [...months.values()].map((one) => ({ ...one, net: one.paid - one.refunded }))
-    .sort((a, b) => b.month.localeCompare(a.month) || a.currency.localeCompare(b.currency));
+    .sort((a, b) => compareTimes(b.month, a.month) || a.currency.localeCompare(b.currency));
 }
 
 /// A customer as Admission last answered for them: their plan, how they

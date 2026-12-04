@@ -1413,9 +1413,22 @@ async function theLibrary() {
   r = await share("Probe Forged Credit", `0 FILE 346-2 - Main.ldr\n${credit}\n${SMALL}`, "cc-by-4.0");
   check(r.status === 201 && r.json?.modelled_by === null && r.json?.licence === "cc-by-4.0",
     `a credit line typed over a model of its own: nobody, and its licence as chosen (${JSON.stringify(r.json?.modelled_by)}, ${r.json?.licence})`);
-  r = await call(`/m/${r.json?.id}`);
-  check(r.status === 200 && !r.text.includes("Modelled by") && !r.text.includes("Marc Giraudet"),
-    `and its page names nobody it did not make (${r.status})`);
+  // Its page, read as a person reads whom it credits: all of it but the
+  // rows of other models' cards it ends with (api/share.js nextRow: More
+  // by, Similar models, More in the gallery). A card there says "Modelled
+  // by" whoever modelled that card's model, which is true of it. From
+  // 2026-11-30, seven models unlisted, the gallery's Top this page ends with
+  // held 928 Galaxy Explorer's card, "Modelled by Willy Tschager", and a
+  // read of the whole page called that this model's credit (sharecredit).
+  const forged = r.json?.id || "";
+  r = await call(`/m/${forged}`);
+  const rows = r.text.match(/<section class="next"[\s\S]*?<\/section>/g) || [];
+  const own = rows.reduce((page, row) => page.replace(row, ""), r.text);
+  const cards = [...rows.join("").matchAll(/<article class="model" data-id="([^"]*)"[\s\S]*?<\/article>/g)]
+    .map(([card, id]) => ({ id, by: /Modelled by ([^"<]+)/.exec(card)?.[1] || "" }));
+  check(r.status === 200 && !/Modelled by|modelled-by|Marc Giraudet/.test(own) && !cards.some((card) => card.id === forged),
+    `and its page names nobody it did not make; the cards of others it ends with each credit their own `
+    + `(${r.status}; ${cards.filter((card) => card.by).map((card) => `${card.id} by ${card.by}`).join(", ") || "none modelled"})`);
 }
 
 /// A card says the count its model's page says (web295): 10243-1, the

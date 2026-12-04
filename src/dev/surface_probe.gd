@@ -45,6 +45,8 @@ class Offline extends Assistant:
 
 
 var _failures: int = 0
+## The name the last fixture went in under ([method _build_with]).
+var _last_named: String = ""
 var _notes: PackedStringArray = PackedStringArray()
 var assistant: Offline
 var world: BrickWorld
@@ -136,6 +138,9 @@ func _run() -> void:
 	plate = _brick_of("3036")
 	await assistant.surface_review()
 	roof = _finding("studs")
+	_ok(roof != null, "a new house's roof is laid again")
+	if roof == null:
+		roof = SurfacePass.Finding.new()
 	var accents_before: int = _count(_laid_by(roof), SurfacePass.ACCENTS)
 	var plain: String = await assistant.use_tool("settle_surface",
 		{"finding": "all", "verdict": "accept", "plain": true})
@@ -779,7 +784,15 @@ func _build_with(name: String, bricks: Array, sections: Array) -> void:
 	builder.lattice.clear()
 	# Not forgotten, as a session submitting one design after another does
 	# not: each fixture is a design of its own subject (second_design_probe).
-	var args: Dictionary = {"name": name, "description": "a fixture", "bricks": bricks,
+	# So none goes in under the name the one before it had: the same name and
+	# features straight after is the same design again, which keeps where the
+	# surface pass was told no (Assistant, fac312b5b), and the roof rejected
+	# under "house" was then never offered to the next "house" at all. The
+	# subject's own word stays last, as the rules read it there ("owl head" is
+	# a part alone, Style.part_alone).
+	var named: String = "another " + name if name == _last_named else name
+	_last_named = named
+	var args: Dictionary = {"name": named, "description": "a fixture", "bricks": bricks,
 		"features": []}
 	if not sections.is_empty():
 		args["sections"] = sections

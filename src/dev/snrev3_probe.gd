@@ -19,9 +19,12 @@
 ## - each saved: its FILE sections and the parts each holds, as a plain
 ##   LDraw reader reads them, and every part that reader composes, counted
 ##   by part, colour and place (a hash to compare with pre261's); no IN line
-##   where the file had none; every section of the file still a section; and
-##   each saved text opened, saved byte for byte, opened again (snrev's
-##   _cycle: names, every part by place and colour, bytes, third open);
+##   where the file had none; every section of the file still a section; a
+##   second wing that differs from a BUILT Wing written as a definition of its
+##   own, a BUILT section titled "Wing 2" ([method _own_after], splitname3);
+##   and each saved text opened, saved byte for byte, opened again (snrev's
+##   _cycle: names, "Wing 2" among them, every part by place and colour,
+##   bytes, third open);
 ## - files older builds saved and plain MPDs (SNREV3_OLD=DIR), opened and
 ##   saved unedited.
 ## SNREV3_OUT=DIR keeps every save. SNREV3_ONLY=a form's name runs those.
@@ -223,7 +226,26 @@ func _attack(form: String, text: String, edit: String) -> void:
 		return
 	var saved: String = _store.to_text(form, true)
 	_plain_read(label, text, saved)
-	await _cycle(label, form, saved, _by_kind(_by_path()), _parts_now())
+	var own: Dictionary = {second: "Wing 2"} if _own_after(form, edit) else {}
+	await _cycle(label, form, saved, _kinds_as_own(_by_path(), own), _parts_now(), own)
+
+
+## Whether the save writes [param form]'s second wing, after [param edit], as
+## a definition of its own, "Wing 2", a BUILT section beside its Wing
+## (splitname3, LdrModel.built_sections): where the file BUILT the wing and the
+## copy is not its first copy part for part (painted, a part moved or added) or
+## step for step (a part of a wing built in one step a step later). The wing
+## built in two steps (built_two) with its plate a step later is still its
+## Wing step for step, its BUILT line its own: one section. held_one's second
+## wing holds its lamp by a name of its own (ModelStore._hold_unit, "Lamp 2"),
+## so it differs even unedited. A wing the file had after IN lines (in_one,
+## in_two, mixed_two) is all or none: after IN lines, its name kept.
+static func _own_after(form: String, edit: String) -> bool:
+	if form == "held_one":
+		return true
+	if not form.begins_with("built_") or edit == "none":
+		return false
+	return not (form == "built_two" and edit == "step")
 
 
 ## The edit [param edit] on the copy at [param path]: what it did.
@@ -234,9 +256,12 @@ func _differ(edit: String, path: String) -> String:
 		return "nothing"
 	if mine.is_empty():
 		return "refused: no part directly in %s" % path
+	# The world names a part by its number alone ("3005"), as the catalogue
+	# does: asked for "3005.dat", the paint and the move took the plate and
+	# the add put nothing on every form (builttwo, 12-04).
 	var first: BrickWorld.Brick = mine[0]
 	for brick: BrickWorld.Brick in mine:
-		if brick.part_id == "3005.dat":
+		if brick.part_id == "3005":
 			first = brick
 	match edit:
 		"paint":
@@ -253,11 +278,11 @@ func _differ(edit: String, path: String) -> String:
 		"add":
 			var plate: BrickWorld.Brick = first
 			for brick: BrickWorld.Brick in mine:
-				if brick.part_id == "3020.dat":
+				if brick.part_id == "3020":
 					plate = brick
 			var at := Transform3D(plate.transform.basis, plate.transform.origin
 				+ Vector3(-20, -8, 0))
-			var added: int = _builder.put_part("3024.dat", 1, at, path)
+			var added: int = _builder.put_part("3024", 1, at, path)
 			await _frames(2)
 			if added == 0:
 				return "refused: 3024 not put"

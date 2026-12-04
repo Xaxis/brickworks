@@ -111,15 +111,34 @@ float aces_white(float white) {
 // light in proportion up to its knee, as a photograph's JPEG has it, then a
 // shoulder that reaches white at CAMERA_TOP times white, so a lit red face
 // keeps its shading rather than clipping flat (as a phone's picture of one
-// does). StudioRender._toned is the same curve; its CAMERA_KNEE and
+// does). StudioRender._camera_level is the same curve of one level, and
+// StudioRender._untoned_colour undoes camera_curve; its CAMERA_KNEE and
 // CAMERA_TOP are these. Filmic drew a 50% grey near white: its shoulder
 // starts in the middle tones.
 const float CAMERA_KNEE = 0.6;
 const float CAMERA_TOP = 2.5;
+float camera_shoulder(float level) {
+	float t = clamp((level - CAMERA_KNEE) / (CAMERA_TOP - CAMERA_KNEE), 0.0, 1.0);
+	return level < CAMERA_KNEE ? level : CAMERA_KNEE + (1.0 - CAMERA_KNEE) * (2.0 * t - t * t);
+}
+
+// The shoulder bends a colour's level, never its hue (photoreal66), as a raw
+// converter applies its tone curve (the DNG SDK's RefBaselineRGBTone, Adobe
+// Camera Raw's): the brightest and the dimmest channel each go through the
+// curve, and the middle one keeps its share of the way between them. A grey
+// is drawn as before. A colour keeps its hue, and fades toward white only as
+// far as its dimmest channel is lifted toward its brightest, so a lit white
+// still reaches white. Each channel through the curve alone, a lit yellow's
+// red passed the knee and was pressed while its green was not, and it turned
+// green as it brightened: round 62 drew the 6532 tipper's yellow at Oklab hue
+// 100-103 where its colour, LDraw's FAC80A, is 90 (docs/RENDERING.md 5bo).
 vec3 camera_curve(vec3 color) {
-	vec3 t = clamp((color - vec3(CAMERA_KNEE)) / (CAMERA_TOP - CAMERA_KNEE), vec3(0.0), vec3(1.0));
-	vec3 rolled = vec3(CAMERA_KNEE) + (1.0 - CAMERA_KNEE) * (2.0 * t - t * t);
-	return mix(color, rolled, step(vec3(CAMERA_KNEE), color));
+	float hi = max(color.r, max(color.g, color.b));
+	float lo = min(color.r, min(color.g, color.b));
+	float hi_drawn = camera_shoulder(hi);
+	float lo_drawn = camera_shoulder(lo);
+	return hi - lo > 1e-6 ? vec3(lo_drawn) + (color - vec3(lo)) * ((hi_drawn - lo_drawn) / (hi - lo))
+		: vec3(hi_drawn);
 }
 
 // A camera's tone curve over its encoded picture (photoreal7): an S through
@@ -143,6 +162,25 @@ float noise(vec2 p) {
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+// A camera's colour, saturated in linear light as its colour matrix does,
+// round the light's own luminance, but never past the gamut's edge
+// (photoreal67): a colour whose dimmest channel would go under 0 is
+// saturated only until that channel reaches 0, so it keeps its own hue, as a
+// raw converter's hue-keeping gamut compression keeps it. Clipping that
+// channel at 0 instead turned a colour already at the edge: a yellow lit by
+// its own bounce, whose blue is 0, lost green against red and went orange
+// (the 6532 tipper bed's inside at Oklab hue 79 where its photograph holds 91,
+// docs/RENDERING.md 5bp). A colour inside the gamut is saturated as before.
+vec3 camera_saturated(vec3 color) {
+	float level = luma(color);
+	float lowest = min(color.r, min(color.g, color.b));
+	float gain = params.linear_saturation;
+	if (lowest < level) {
+		gain = min(gain, max(level / (level - lowest), 1.0));
+	}
+	return max(vec3(level) + (color - vec3(level)) * gain, vec3(0.0));
 }
 
 vec4 mean_at(ivec2 p, ivec2 size) {
@@ -218,9 +256,7 @@ float gaussian(vec2 p, float salt) {
 // tonemapper 4), with [param fall] its lens's fall-off there: for the
 // sharpening's blur, finished as the pixel is.
 vec3 finished(vec3 light, float fall) {
-	vec3 color = max(light * params.exposure, vec3(0.0)) * fall;
-	float level = luma(color);
-	color = max(vec3(level) + (color - vec3(level)) * params.linear_saturation, vec3(0.0));
+	vec3 color = camera_saturated(max(light * params.exposure, vec3(0.0)) * fall);
 	vec3 encoded = linear_to_srgb(clamp(camera_curve(color / params.white), vec3(0.0), vec3(1.0)));
 	return params.tone > 0.0 ? camera_tone(encoded) : encoded;
 }
@@ -261,11 +297,7 @@ void main() {
 	// A lens's fall-off towards the corners (cos^4, as a share at a corner).
 	color *= 1.0 - params.vignette * dot(from_middle, from_middle);
 	if (params.tonemapper > 3.5) {
-		// A camera's colour, saturated in linear light as its colour matrix
-		// does, round the light's own luminance.
-		float level = luma(color);
-		color = max(vec3(level) + (color - vec3(level)) * params.linear_saturation, vec3(0.0));
-		color = camera_curve(color / params.white);
+		color = camera_curve(camera_saturated(color) / params.white);
 	} else if (params.tonemapper > 2.5) {
 		color = aces_curve(color) / aces_white(params.white);
 	} else {

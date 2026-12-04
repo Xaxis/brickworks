@@ -44,6 +44,8 @@ var _of_generation: int = -1
 
 
 func _ready() -> void:
+	# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
+	set_meta(&"notice_title", "Part numbers")
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var backing := StyleBoxFlat.new()

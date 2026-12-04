@@ -297,6 +297,28 @@ class JointLoad extends RefCounted:
 		return "on %s" % ("a frictionless pin or axle" if pins == 1
 			else "%d frictionless pins or axles in a line" % pins)
 
+	## What it hangs from, in words, each a whole line every language says:
+	## "hanging from no stud", "hanging from a friction pin". "hanging from"
+	## put before held_on's words was "hanging from%s" to each language,
+	## which took any line that begins so (langfix).
+	func hung_from() -> String:
+		if hold == PoseHold.TECHNIC_BALL:
+			return "hanging from a Technic ball joint"
+		match kind:
+			"studs":
+				if studs == 0:
+					return "hanging from no stud"
+				return "hanging from 1 stud" if studs == 1 else "hanging from %d studs" % studs
+			"axle":
+				return "hanging from an axle keyed in its hole"
+			"two lines":
+				return "hanging from pins or axles on two lines"
+			"friction pin":
+				return "hanging from a friction pin" if pins == 1 \
+					else "hanging from %d friction pins in a line" % pins
+		return "hanging from a frictionless pin or axle" if pins == 1 \
+			else "hanging from %d frictionless pins or axles in a line" % pins
+
 	## Whether nothing holds it against what it carries, so there is no
 	## working load to divide its load by: a contact of no studs, or pins
 	## with no friction ridges (or an axle in a round hole) on one line,

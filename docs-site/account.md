@@ -68,7 +68,9 @@ api:POST /api/account?op=age
 - with the assistant on (**Tools › Settings…**, *Assistant (AI)*), **Your AI**: the AI apps connected to your account, since when and when last used, with **Connect** (**Open in Claude** once Claude is connected) and **Disconnect**; once connected, this tab's name to say to your AI, its chats, and **New chat for this tab** ([the connector](/docs/connector#tabs)). With the assistant off, nothing here speaks of AI;
 - what is new in your feed, and **Open your feed**;
 - while the [beta](/docs/beta) is open, **Beta**: join or leave in one press;
-- **Sign out**, which signs this device out and keeps your models on it, and **Close**.
+- **Sign out**, which signs this device out and keeps your models on it, and **Close**. A part you
+  were moving goes back where it stood, as **Esc** puts it back, so whoever signs in next does not
+  find a move half made. Opening **Settings** keeps it in your hand.
 
 <!-- covers
 ui:account panel

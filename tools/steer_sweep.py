@@ -42,6 +42,16 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import probe_watch  # noqa: E402
+
+# The watchdog round each job's Godot (tools/probe_watch.py), inside heavy and
+# gpu. The longest set on record took 203 s (a sweep row's ms, grab17); GRACE
+# after a script error is twice that and more. SILENCE is the set's own
+# --timeout and ten minutes, so the timeout, which records the set it stopped,
+# decides a long set; the watchdog ends a job quiet before its first set or
+# after an error between two.
+GRACE = 450
 OMR = ROOT / "vendor" / "omr" / "files"
 PARTS = ROOT / "vendor" / "ldraw" / "parts"
 TABLE = ROOT / "assets" / "ldraw" / "gears.json"
@@ -206,8 +216,10 @@ def _run_job(sets: list[str], label: str, job: int, timeout: float, shots: bool 
         listing.write_text("".join(f"vendor/omr/files/{s}\n" for s in left))
         done_before = len(rows_path.read_text().splitlines()) if rows_path.exists() else 0
         # Windowed on the GPU lease for pictures, under heavy as every run is; else headless under heavy.
-        command = ([str(HEAVY), str(GPU), "env", "MESA_VK_WSI_DEBUG=sw", "xvfb-run", "-a", "godot", "--path", str(ROOT),
-                    "--resolution", "1400x900"] if shots else [str(HEAVY), "godot", "--headless", "--path", str(ROOT)])
+        watch = probe_watch.command(f"steer_sweep.py: job {job}", GRACE, timeout + 600)
+        command = ([str(HEAVY), str(GPU), "env", "MESA_VK_WSI_DEBUG=sw", "xvfb-run", "-a", *watch, "godot", "--path",
+                    str(ROOT), "--resolution", "1400x900"] if shots
+                   else [str(HEAVY), *watch, "godot", "--headless", "--path", str(ROOT)])
         process = subprocess.Popen(
             command + ["--script", "src/dev/grab_probe.gd", "--", f"--only={what}", f"--list={listing}",
                        f"--sweep-out={rows_path}"] + (["--sweep-shots"] if shots else []),
@@ -234,7 +246,13 @@ def _run_job(sets: list[str], label: str, job: int, timeout: float, shots: bool 
                     handle.write(json.dumps({"set": began, "steers": False,
                                              "cause": f"timed out after {int(timeout)} s"}) + "\n")
                 break
-        finished = {json.loads(line)["set"] for line in rows_path.read_text().splitlines()
+        lines = rows_path.read_text().splitlines()[done_before:] if rows_path.exists() else []
+        last = json.loads(lines[-1]) if lines else {}
+        if last.get("begin") and (watched := probe_watch.verdict_in(log.name)):
+            # Ended by the watchdog inside a set: recorded as the timeout records one, and gone past.
+            with rows_path.open("a") as handle:
+                handle.write(json.dumps({"set": last["set"], "steers": False, "cause": watched}) + "\n")
+        finished ={json.loads(line)["set"] for line in rows_path.read_text().splitlines()
                     if line.strip() and not json.loads(line).get("begin")} if rows_path.exists() else set()
         rest = [s for s in left if Path(s).stem not in finished]
         if len(rest) == len(left):

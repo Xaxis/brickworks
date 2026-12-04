@@ -16,6 +16,7 @@
 // written by strangers.
 import { $, TESTS, act, adminJson, ago, ask, cell, count, day, emptyRow, link, make, say, segmented, sift, timeCell, when }
   from "/admin-kit.js";
+import { compareTimes } from "/time-order.js";
 
 let desk = null;
 let onChange = () => {};
@@ -767,7 +768,7 @@ function drawSends() {
   say("n-social-sent-said", sent.length ? `${sent.filter((one) => one.route === "api").length} by the API, `
     + `${sent.filter((one) => one.route === "by_hand").length} by hand` : "");
   $("n-social-waiting").textContent = count(scheduled.length);
-  const next = scheduled.map((one) => one.send_at).sort()[0];
+  const next = scheduled.map((one) => one.send_at).sort(compareTimes)[0];
   say("n-social-waiting-said", next ? `next ${when(next)}` : "");
   const total = shown.reduce((sum, one) => sum + (one.visits?.total || 0), 0);
   $("n-social-visits").textContent = count(total);

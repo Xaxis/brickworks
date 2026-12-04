@@ -155,7 +155,6 @@ func _decided(text: String, first_ok: bool, second_ok: bool, stopped: bool,
 	var world := _world()
 	var builder := _builder(world)
 	var store := _store(world, builder)
-	_first_parts(builder)
 	var pair := Picked.new()
 	pair.world = world
 	pair.builder = builder
@@ -167,7 +166,13 @@ func _decided(text: String, first_ok: bool, second_ok: bool, stopped: bool,
 	var file: FileAccess = FileAccess.open(pair._dir.path_join("second.ldr"), FileAccess.WRITE)
 	file.store_string(text)
 	file.close()
+	# Made as the panel makes it, before the first session's first call
+	# (BestOfTwo._ready), and the first's parts laid as that session's.
 	get_root().add_child(pair)
+	_first_parts(builder)
+	# The first ends as start connects it to: the model it ended on kept, the
+	# only one the second goes down over (BestOfTwo._first_on).
+	pair._first_ended(first_ok, "first's summary")
 	pair._first = {"ok": first_ok, "summary": "first's summary", "seconds": 100.0,
 		"parts": pair._parts() if first_ok else 0}
 	pair._second = {"ok": second_ok and not stopped, "summary": "second's summary",
@@ -187,56 +192,84 @@ func _decided(text: String, first_ok: bool, second_ok: bool, stopped: bool,
 	return made
 
 
-## The first design's parts, each its own step as a session's calls are.
+## The first design's parts, each its own step as a session's calls are, and
+## the session's (Builder.by), as ClaudeStep keeps them.
 func _first_parts(builder: Builder) -> void:
 	for at: Vector3 in [Vector3(0, 24, 0), Vector3(0, 48, 0)]:
-		var steps: Array = builder.swap_bricks(PackedInt64Array(), [{"part": "3001",
-			"color": 1, "at": Transform3D(Basis.IDENTITY, at)}])
-		builder.record(steps, "a call")
+		Builder.by("first", func() -> void:
+			var steps: Array = builder.swap_bricks(PackedInt64Array(), [{"part": "3001",
+				"color": 1, "at": Transform3D(Basis.IDENTITY, at)}])
+			builder.record(steps, "a call"))
 
 
-func _undo_check(text: String) -> void:
+## A pair begun over the person's own part, as the panel begins one.
+func _pair_over_theirs() -> Array:
 	var world := _world()
 	var builder := _builder(world)
 	var store := _store(world, builder)
-	# The person's own part first, then the first design's two calls.
+	# The person's own part first, then the pair begun, then the first design's
+	# two calls.
 	var theirs: Array = builder.swap_bricks(PackedInt64Array(), [{"part": "3005",
 		"color": 15, "at": Transform3D(Basis.IDENTITY, Vector3(200, 24, 200))}])
 	builder.record(theirs, "theirs")
-	_first_parts(builder)
-	var first: Dictionary = _parts_of(world, store)
-	var depth: int = builder.history_depth()
 	var pair := Picked.new()
 	pair.world = world
 	pair.builder = builder
 	pair.library = _library
 	pair.store = store
 	get_root().add_child(pair)
-	# And one more of theirs while the two were designed (Builder.placed).
-	var during: Array = builder.swap_bricks(PackedInt64Array(), [{"part": "3004",
-		"color": 2, "at": Transform3D(Basis.IDENTITY, Vector3(-200, 24, -200))}])
-	builder.record(during, "theirs, meanwhile")
-	pair._theirs[int(during[0]["brick"])] = true
-	first = _parts_of(world, store)
-	depth = builder.history_depth()
-	_check(pair._put_down(text), "the second put down")
+	_first_parts(builder)
+	return [world, builder, store, pair]
+
+
+func _undo_check(text: String) -> void:
+	var made: Array = _pair_over_theirs()
+	var world: BrickWorld = made[0]
+	var builder: Builder = made[1]
+	var store: ModelStore = made[2]
+	var pair: Picked = made[3]
+	pair._first_ended(true, "")
+	var first: Dictionary = _parts_of(world, store)
+	var depth: int = builder.history_depth()
+	_check(pair._put_down(text), "nothing but the first's own steps since: the second put down")
 	var second: Dictionary = _parts_of(world, store)
 	_check(second.size() == 4 and second.has("3001|4|0,24,0") and second.has("3003|14|40,48,0")
 		and second.has("3062b|1|0,72,0"),
 		"...whole and where it stood in its own app: %s" % str(second.keys()))
-	_check(second.has("3004|2|-200,24,-200"), "...and the part the person put down meanwhile stays")
+	_check(second.has("3005|15|200,24,200"), "...and the person's part from before it stays")
 	_check(builder.history_depth() == depth + 1, "...as one step (%d, was %d)"
 		% [builder.history_depth(), depth])
 	builder.undo()
 	_check(_parts_of(world, store) == first, "Undo brings the first back, the person's part with it")
 	builder.redo()
 	_check(_parts_of(world, store) == second, "Redo puts the second down again")
-	for _n: int in 4:
+	for _n: int in 3:
 		builder.undo()
 	var before: Dictionary = _parts_of(world, store)
 	_check(before.size() == 1 and before.has("3005|15|200,24,200"),
 		"and the steps before it undo as they were, to the person's own part: %s"
 		% str(before.keys()))
+	pair.queue_free()
+	world.queue_free()
+	builder.queue_free()
+
+	# A step of the person's while the two were designed: the first stays, and
+	# the pair says why (BestOfTwo.held, the panel's note).
+	made = _pair_over_theirs()
+	world = made[0]
+	builder = made[1]
+	store = made[2]
+	pair = made[3]
+	var during: Array = builder.swap_bricks(PackedInt64Array(), [{"part": "3004",
+		"color": 2, "at": Transform3D(Basis.IDENTITY, Vector3(-200, 24, -200))}])
+	builder.record(during, "theirs, meanwhile")
+	pair._first_ended(true, "")
+	first = _parts_of(world, store)
+	depth = builder.history_depth()
+	_check(not pair._put_down(text) and _parts_of(world, store) == first
+		and builder.history_depth() == depth and not pair.held.is_empty(),
+		"a part of the person's laid meanwhile: the first stays as they left it (\"%s\")"
+		% pair.held)
 	pair.queue_free()
 	world.queue_free()
 	builder.queue_free()

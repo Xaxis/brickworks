@@ -112,7 +112,7 @@ def test_g1_a_green_pytest_run_is_a_run():
 def _probe_yard(tmp: Path, name: str) -> tuple[Path, dict]:
     r = tmp / "repo"
     r.mkdir()
-    _copy(r, "tools/probe.sh", "tools/release/queue_wrap.sh", "tools/suite/out.txt",
+    _copy(r, "tools/probe.sh", "tools/probe_watch.py", "tools/release/queue_wrap.sh", "tools/suite/out.txt",
           f"src/dev/{name}_probe.gd")
     _write(r, "tools/fresh_import.sh", "#!/bin/bash\nexit 0\n", 0o755)
     _write(r, "tools/suite/headless.txt", "")

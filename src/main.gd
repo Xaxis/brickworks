@@ -96,6 +96,9 @@ var _named_for_work: String = ""
 ## [member _named_in_world] numbers, and only that one.
 var _named_room: Dictionary = {}
 var _named_in_world: int = -1
+## The name and share the work gave the model, as it named it: put back by its
+## step only while the model still has them ([method named_in]).
+var _named_as: Array = []
 ## Driven from the command line, off-screen: nobody is watching the window.
 ## Set by [method _unthrottle_if_nobody_is_watching].
 var _driven: bool = false
@@ -215,6 +218,9 @@ var _chips_lines: int = 0
 ## either before the scene enters the tree.
 var _viewing: String = ""
 var _copying: String = ""
+## Whether the account was signed in at its last change: signing out puts
+## what is in hand back (_on_account_changed).
+var _was_signed_in: bool = false
 ## Which version of the link was asked for (/m/<id>/v/<n>: ?v=<n>, as
 ## --v=<n>), 0 for the newest; and, once it is open, which it is, how many
 ## the link has and what each changed (api/share.js), which is what keeps a
@@ -1435,7 +1441,7 @@ func controls_layer() -> StringName:
 ## keys in its hidden search (simplereview F2).
 const SIMPLE_KEEPS: Array[String] = ["new", "open", "save", "save_as", "quit", "undo", "redo",
 	"copy", "paste", "duplicate", "delete", "rotate_held", "fit_model", "fit", "full_screen",
-	"settings", "keys", "search", "find_colour"]
+	"settings", "keys", "search", "find_colour", "brickify", "ask_claude"]
 
 
 ## Whether Simple keeps [param key] ([param command] its command, or none):
@@ -3417,6 +3423,11 @@ func _second_design(brief: String) -> Node:
 	second.finished.connect(func(_ok: bool, _summary: String) -> void:
 		# Its name in no step: kept as it is, never put into the next work's.
 		_named_room = {}
+		# Made, preferred and not put over what changed meanwhile (BestOfTwo
+		# ._first_only): said, so the person knows a second exists.
+		if not str(second.get("held")).is_empty() and _chat_made != null:
+			_chat_made.note("A second design was made as well, and not put over your model: %s."
+				% str(second.get("held")))
 		if second.record.get("kept", "") == "second":
 			# The first's parts are gone, and what the assistant kept of them;
 			# the subject is the same brief.
@@ -3446,16 +3457,20 @@ func _name_for_work(name: String) -> void:
 		_named_in_world = _world.generation()
 	_store.begin(name)
 	_named_for_work = _store.title
+	_named_as = [_store.title, _store.share_id]
 
 
 ## The name the work going down gave the model ([method _name_for_work]) put
 ## into [param step], the step that work kept: its undo gives the model back
-## its name as it was. Once; nothing when nothing named it, or it named
-## another model.
+## its name as it was. Once; nothing when nothing named it, it named another
+## model, or the person renamed or published it since: judged by the world's
+## generation alone, a rename or a Publish while the work went down moved
+## neither, and Undo of the work took the person's name and share back off the
+## model (tfq4, the sibling of tfq3's room).
 func named_in(step: Dictionary) -> void:
 	if _named_room.is_empty():
 		return
-	if _named_in_world == _world.generation():
+	if _named_in_world == _world.generation() and _named_as == [_store.title, _store.share_id]:
 		_builder.add_to(step, [{"undo": "store", "store": _named_room}])
 	_named_room = {}
 
@@ -3653,26 +3668,41 @@ func _room_for(name: String) -> Dictionary:
 ## Which model is on the baseplate and where its history stands: the world's
 ## generation (an Open, New or Clear moves it), and the history's depth, its
 ## newest step by identity and the redo's depth (any step, Undo or Redo
-## moves one of them).
+## moves one of them); what the model is as the store keeps it (its name, the
+## file it is known as and how it was last read or saved, its share, views,
+## lights and floor: a Save, a rename or a Publish moves it, none of which
+## puts a part down or keeps a step); and the Build together session it is
+## shared in. Started over an empty room, a session kept no step and moved no
+## generation, so a refusal gave the example car back under it and the
+## session saw the model replaced and ended (tfq3). And whether the person
+## holds anything (Builder.holds_anything), which keeps no step either: the
+## car reopened under a paste in hand left it holding 1 of its 3 parts
+## (tfqrev2 F4).
 func _room_moment() -> Array:
 	var steps: Array = _builder.steps_now()
 	var done: Array = steps[0]
+	var kept: Dictionary = _store.identity()
+	kept["on_disk"] = _bar.on_disk if _bar != null else ""
+	var shared: String = str(_together_made.get("link")) \
+		if _together_made != null and bool(_together_made.get("live")) else ""
 	return [_world.generation(), done.size(), done.back() if not done.is_empty() else null,
-		(steps[1] as Array).size()]
+		(steps[1] as Array).size(), kept, shared, _builder.holds_anything()]
 
 
 ## A refused design's room ([method _room_for]) given back
 ## (Assistant.room_giver): the example car back untouched, or the bare model
 ## under its name and file before, so the refusal changes nothing. Only on
 ## the model the room was made on, at the moment it was made, and with
-## nothing but the scenery on the baseplate; otherwise the room stays as the
-## person or the session left it. Returns whether it was given back.
+## nothing but the scenery on the baseplate and nothing in the person's hand;
+## otherwise the room stays as the person or the session left it, and what
+## they hold stays whole. Returns whether it was given back.
 func _give_room_back(made: Dictionary) -> bool:
 	var moment: Array = _room_moment()
 	var then: Array = made["moment"]
 	if _store.title != str(made["title"]) or _world.brick_count() > _store.scenery.size() \
 			or moment[0] != then[0] or moment[1] != then[1] or not is_same(moment[2], then[2]) \
-			or moment[3] != then[3]:
+			or moment[3] != then[3] or moment[4] != then[4] or moment[5] != then[5] \
+			or bool(moment[6]) or bool(then[6]):
 		return false
 	if bool(made["car"]):
 		_sample_untouched = _open(SAMPLE_MODEL) > 0
@@ -3764,6 +3794,22 @@ func _on_account_changed() -> void:
 	# Signed out, or in as somebody else: the copy made before goes.
 	if _verbs != null:
 		_verbs.account_changed()
+	# Signed out (Account's Sign out, or the session ended): what was in hand
+	# goes back where it stood, as Esc puts it, and a figure in hand is let
+	# go of, as a hold's actions do. Lifted parts are the model's where they
+	# stood (Builder._take_into_hand), so none is lost; but left in hand they
+	# hung over the model under the sign-in screen, and the next to sign in
+	# found someone else's move half made (uprightfit). Only on the way from
+	# signed in to not: a renewal's changes keep the hand, and so does a
+	# deployment with no accounts. Signed out with no accounts server known
+	# the state is UNREACHABLE, not SIGNED_OUT, and a test of SIGNED_OUT
+	# alone left the part in hand there (uprightfit_probe).
+	var signed_in_now: bool = _account.signed_in()
+	if _was_signed_in and not signed_in_now and _verbs != null and _builder != null:
+		if _builder.is_carrying():
+			_verbs.put_away()
+		_builder.drop_figure()
+	_was_signed_in = signed_in_now
 	# A viewer is nobody's session: no connector, ever.
 	if not _viewing.is_empty():
 		return
@@ -3811,6 +3857,7 @@ func _on_script_error(said: String, lines: PackedStringArray) -> void:
 	if _error_notice == null:
 		_error_notice = RestoreNotice.new()
 		_error_notice.key = "error_got_it"
+		_error_notice.title = "Error"
 		_error_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_error_notice)
 	_error_notice.offer_report(func() -> void: _shell.report_bug("notice", lines, said))
@@ -5919,6 +5966,7 @@ func _ask_prompt(template: String) -> void:
 	if _prompt_notice == null:
 		_prompt_notice = RestoreNotice.new()
 		_prompt_notice.key = "prompt_got_it"
+		_prompt_notice.title = "Challenge"
 		_prompt_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_prompt_notice)
 		# About the copy, not whatever is opened or begun after it.
@@ -7786,6 +7834,9 @@ func _build_ui() -> void:
 		$HUD.add_child(_phone)
 		_touch = TouchSizing.new()
 		add_child(_touch)
+		# A sheet holding the field typed in lays itself out above the
+		# keyboard as it comes and goes (PhoneShell.Sheet._room).
+		_touch.keyboard_moved.connect(Callable(_phone, &"keyboard_moved"))
 	else:
 		_stack.add_section(_bin)
 		# A shared model's viewer on a phone: its dialogs and sheets (the
@@ -8460,6 +8511,7 @@ func _build_ui() -> void:
 	if not graphics.is_empty():
 		_graphics_notice = RestoreNotice.new()
 		_graphics_notice.key = "graphics_got_it"
+		_graphics_notice.title = "Graphics"
 		_graphics_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_graphics_notice)
 		_graphics_notice.tell(graphics)
@@ -8677,6 +8729,7 @@ func _make_assistant() -> void:
 	# did goes back to the call that asked, for it alone to give back.
 	_assistant_made.room_maker = _room_for
 	_assistant_made.room_giver = _give_room_back
+	_assistant_made.model_named = func() -> String: return _store.title
 	# What the design said it stands on, laid when it stands.
 	_assistant_made.floor_chosen.connect(_on_floor_chosen)
 	_assistant_made.finished.connect(func(ok: bool, _summary: String) -> void:
@@ -10309,6 +10362,7 @@ func _offer_assistant(notes: Control) -> void:
 			_offer_show.add_theme_stylebox_override(state, face)
 		row.add_theme_constant_override("separation", 8)
 		_offer = row
+		_offer.set_meta(&"notice_title", "Assistant")
 		_offer.visible = false
 		notes.add_child(_offer)
 	else:
@@ -10331,6 +10385,8 @@ func _offer_assistant(notes: Control) -> void:
 		row.add_theme_constant_override("separation", 4)
 		chip.add_child(row)
 		_offer = chip
+		# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
+		_offer.set_meta(&"notice_title", "Assistant")
 		_offer.visible = false
 		_make_chips(notes)
 		_chips_row.add_child(_offer)
@@ -11699,7 +11755,20 @@ func _on_part_fetched(part_id: String) -> void:
 			_on_landed())
 	if _builder.held_part == part_id:
 		_refresh_preview()
-		_bar.say("%s ready to put down" % _part_said(part_id))
+		if _in_hand(part_id):
+			_bar.say("%s ready to put down" % _part_said(part_id))
+
+
+## Whether [param part_id], the builder's part, is in the person's hand: Full's
+## place mode, or the brick chosen in Simple's tray (SimpleLayer._held reads
+## it the same way). The builder keeps a part with nothing in hand, and its
+## shape arriving then said "Brick 2 × 4 ready to put down" over Simple's
+## empty plate and its offers (simplestart6's picture at 820 x 1180).
+func _in_hand(part_id: String) -> bool:
+	if _verbs != null and _verbs.mode == "place" and not _builder.is_carrying():
+		return true
+	return _layer == &"simple" and _simple != null \
+		and String(_simple.call("chosen_brick")) == part_id
 
 
 ## Parts on their way put down: as each arrives, or once motions kept as one
@@ -13009,12 +13078,16 @@ func hand_and_view() -> Dictionary:
 func after_session_call(before: Dictionary) -> void:
 	if before.is_empty() or _verbs == null:
 		return
+	# Only what a session took up itself (Carry.by): parts the person pasted,
+	# duplicated or picked up while it worked are theirs to put down. Taken
+	# for the call's because they were not in hand as it began, a paste held
+	# while a design was checked went with the call's end (tfqrev2 R4).
+	var sessions: bool = _builder.is_carrying() and not _builder.carrying.by.is_empty()
 	var handed: bool = _builder.held_part != str(before["part"]) \
 		or _builder.held_color != int(before["colour"]) or _verbs.mode != str(before["mode"]) \
-		or (_builder.is_carrying() and not bool(before["carrying"])) \
-		or (not _builder.held_figure.is_empty() and not bool(before["figure"]))
+		or sessions or (not _builder.held_figure.is_empty() and not bool(before["figure"]))
 	if handed:
-		if _builder.is_carrying() and not bool(before["carrying"]):
+		if sessions:
 			_verbs.put_away()
 		if not bool(before["figure"]):
 			_builder.drop_figure()
@@ -14037,6 +14110,26 @@ var touch_times: Callable = Callable()
 var _touch_times_heard: bool = false
 
 
+## How long ago the finger [param index] came down, by the touch's own time,
+## ms; -1 for the latest finger of any; -1 back outside a browser or for a
+## finger not heard (_hear_touch_times). A press can reach the app a long
+## frame after the finger came down, so what was drawn when it came down is
+## what the person aimed at (SimpleLayer.routed_press). [member touch_down],
+## when set, answers in place of the page.
+func touch_down_ago_ms(index: int) -> int:
+	if touch_down.is_valid():
+		return int(touch_down.call(index))
+	if not _touch_times_heard:
+		return -1
+	var ago: Variant = JavaScriptBridge.eval("window.brickworksTouchDownAgoMs(%d)" % index, true)
+	return int(ago) if ago != null else -1
+
+
+## What [method touch_down_ago_ms] answers, in place of the page's times: a
+## probe's stand-in for a finger that came down a long frame ago.
+var touch_down: Callable = Callable()
+
+
 ## The page told to keep each touch's down and up times (touch_held_ms), in
 ## its capture phase, before the canvas's own listeners: once, in a browser.
 func _hear_touch_times() -> void:
@@ -14054,6 +14147,23 @@ func _hear_touch_times() -> void:
 		var one = held[index | 0];
 		return one ? one.ms : -1;
 	};
+	// When each finger came down by its own time (the event's), and the
+	// latest of them as -1: what the person saw as they pressed is what
+	// was drawn by then (touch_down_ago_ms).
+	var came = {};
+	var cameLast = -1;
+	window.brickworksTouchDownAgoMs = function (index) {
+		var at = index < 0 ? cameLast : came[index | 0];
+		return at === undefined || at < 0 ? -1 : Math.max(0, Math.round(performance.now() - at));
+	};
+	window.addEventListener("touchstart", function (e) {
+		var now = performance.now();
+		// A browser whose event time is not the page's clock: when heard.
+		var at = e.timeStamp > 0 && e.timeStamp <= now ? e.timeStamp : now;
+		for (var key in came) if (now - came[key] > 10000) delete came[key];
+		for (var i = 0; i < e.changedTouches.length; i++) came[e.changedTouches[i].identifier | 0] = at;
+		cameLast = at;
+	}, options);
 	// Down from when the page could first hear it, not the finger's own time:
 	// a page busy with a frame hears a quick tap's start late and its end at
 	// once, and a test's tap waits on the page between the two, so timed from
@@ -14342,6 +14452,12 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 				off = seen and not bounds.grow(1.0).encloses(shown)
 			if (seen or off) and TouchSizing.takes(control):
 				var target: Dictionary = {"name": named, "box": box, "off": off, "in": dialog}
+				# What of it its scrolls show, where they cut it: a list's last row
+				# half under its own edge is not under what lies past that edge
+				# (devicewalk2 read More like this's cut row as under Simple's
+				# colours, seven times on an iPhone SE).
+				if seen and not clip.encloses(rect):
+					target["seen"] = box_of.call(shown)
 				if control is BaseButton and (control as BaseButton).toggle_mode:
 					target["on"] = (control as BaseButton).button_pressed
 				if control is Button:
@@ -14366,9 +14482,10 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 			walk.append([child, clip, shift, dialog, holder])
 	# And the model's room between a tablet's panels, where a finger turns it.
 	var room: Rect2 = to_window * _phone.model_room(screen)
-	# And the field being typed in, where it is: above the keyboard.
+	# And the field being typed in, where it is: above the keyboard. A
+	# sheet's or a panel's as well as a dialog's (devicewalk).
 	var typing: Array = []
-	var focus: Control = _touch.typing() if _touch != null else null
+	var focus: Control = _touch.typed_field() if _touch != null else null
 	if focus != null:
 		var field: Rect2 = focus.get_global_rect()
 		if focus.get_viewport() != get_viewport():
@@ -15064,6 +15181,9 @@ func _key_pressed(key: InputEventKey) -> void:
 				_on_model_changed()
 				_bar.say("lifted — click to put it down")
 				_refresh_preview()
+			elif lifting != 0 and not _builder.refused_lock.is_empty():
+				# Its twin in another copy is locked (Builder.lift_hovered).
+				_bar.say(_builder.refused_lock)
 		KEY_LEFT, KEY_RIGHT:
 			# Three claims on these keys, in order. A booklet being read
 			# owns them; then a selection being nudged; then whatever

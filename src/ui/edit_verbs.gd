@@ -1205,9 +1205,10 @@ func lift(grab: Array = []) -> int:
 			say.call(builder.refused_lock)
 		return 0
 	edited.call()
-	# A copy of its sub-model could not take the lift (a twin locked): it was
-	# put back, and nothing is in hand (Assemblies.after_edit). A drag said it
-	# began, with nothing to carry (flreview F3).
+	# Whatever the edit set off put the hand back: nothing to carry, and a
+	# drag must not say it began (flreview F3). A part whose twin in another
+	# copy is locked is not lifted at all (Builder.lift_selection,
+	# Assemblies.locked_in_copies).
 	if not builder.is_carrying():
 		return 0
 	aim_again.call()
@@ -1228,7 +1229,8 @@ func tip_selection(way: int) -> int:
 	var depth: int = builder.history_depth()
 	var count: int = builder.tip_selection(axis, -way)
 	if count == 0:
-		return _turn_in_hand(Basis(axis, -way * PI * 0.5), "tilt", "tip it over")
+		return _turn_in_hand(Basis(axis, -way * PI * 0.5), "tilt", "tip it over",
+			"no room to tip it over there")
 	_armed = {"verb": "tilt", "depth": depth, "way": way}
 	edited.call()
 	aim_again.call()
@@ -1252,7 +1254,8 @@ func turn_by(degrees: float) -> int:
 	var depth: int = builder.history_depth()
 	var count: int = builder.turn_selection_by(degrees)
 	if count == 0:
-		return _turn_in_hand(Basis(Vector3.UP, deg_to_rad(degrees)), "turn", "turn it")
+		return _turn_in_hand(Basis(Vector3.UP, deg_to_rad(degrees)), "turn", "turn it",
+			"no room to turn it there")
 	_armed = {"verb": "turn", "depth": depth, "degrees": degrees}
 	edited.call()
 	aim_again.call()
@@ -1268,7 +1271,10 @@ func turn_by(degrees: float) -> int:
 ## puts it back as it was. It was a dead end, "no room to turn it there"
 ## and nothing else (docs/APP_UX.md, A3). Studio's arrows turn a part
 ## through others; here the collision stays exact and the way on is shown.
-func _turn_in_hand(turn: Basis, verb: String, words: String) -> int:
+## [param refused] is the whole line for no room, as each language says it:
+## "no room to %s there" took any line of those words, "no room to merge
+## them there" with "merge them" left English (langfix).
+func _turn_in_hand(turn: Basis, verb: String, words: String, refused: String) -> int:
 	if not builder.refused_lock.is_empty():
 		# A joint locked holds it (jointlock): said, never taken into hand
 		# off its joint.
@@ -1279,11 +1285,11 @@ func _turn_in_hand(turn: Basis, verb: String, words: String) -> int:
 	var why: String = "what it would hit is lit up" if not blocking.is_empty() \
 		else "it would go through the floor"
 	if builder.selection.size() >= BIG_CHANGE:
-		say.call("no room to %s there — %s" % [words, why])
+		say.call(refused + " — " + why)
 		return 0
 	var count: int = builder.lift_selection()
 	if count == 0:
-		say.call("no room to %s there" % words)
+		say.call(refused)
 		return 0
 	# A number typed straight after takes the place of this turn.
 	_armed = {"verb": verb, "hand": builder.hand_state(), "pointer": _pointer()}

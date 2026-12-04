@@ -642,8 +642,22 @@ static func lay(pattern: Dictionary, trouble: Array, library: PartLibrary) -> Ar
 	# mend would take them out, so the check is asked once. Spot at 48
 	# studs left seven such, and its mend checked it three times over; a milk
 	# truck's strip a stud wide under its flank was 29 parts in three pieces.
-	if not plan.cubes.is_empty() and not shells.is_empty():
-		last["cut_off"] = plan.cut_off() + plan.caps_apart()
+	# What is still apart after the cut is tied in where a part can reach
+	# across into the rest, by rule and not by the lay's draw
+	# (Plan.tie_reaches), for a caller that keeps every piece; then the bits
+	# at the core's top that nothing ties go, as the mend would take them.
+	# The tie comes after the cut beside turned sides: a bit of core kept
+	# there stands nearer the side's steep faces than the side does (the
+	# avocado and the figure at 48 studs, round 43). It comes before the
+	# caps: on another draw, the X-1's right wing tip is one of them.
+	var shelled_core: bool = not plan.cubes.is_empty() and not shells.is_empty()
+	var cut: int = plan.cut_off() if shelled_core else 0
+	if keep_pieces:
+		last["tied_reaches"] = plan.tie_reaches()
+		last["untied"] = plan.untied
+		last["reach_counts"] = plan.reach_counts
+	if shelled_core:
+		last["cut_off"] = cut + plan.caps_apart()
 	# What a sculpt's turned sides took from the core and gave back, and what
 	# was cut off beside them, for src/dev/snot_gaps.gd to say which of the
 	# model no part fills, and why.
@@ -1761,6 +1775,16 @@ const STAND_INS: Dictionary = {"2462": "30505"}
 ## (round thirty).
 const LEDGE_PART := "33909"
 
+## The part a level tie lays across an L of three studs (Plan._corner_ways):
+## a 2 x 2 corner plate. A plate of a piece apart beside one end of a plate
+## of the rest that only its other end holds is not tied by a straight part
+## across, which lands on nothing of the rest, nor by laying that plate again
+## as two, which cuts the rest where it was a bridge. 3DBenchy's two plate
+## stacks inside its cabin wall at 48 studs were taken out at the core's top
+## for want of it: their other neighbour, a turned brick, shows them only its
+## plain back (round forty-six).
+const CORNER_PLATE := "2420"
+
 ## How much of a stud each part and the shape cover, as 16 bits: a 4 x 4
 ## grid in the stud, bit v * 4 + u.
 const FULL := 0xFFFF
@@ -2098,6 +2122,8 @@ class Plan extends RefCounted:
 	## The ledge part's studs at each quarter turn, cells from its corner,
 	## read off its mesh once a plan needs them: [] where it has none.
 	var _ledge_studs: Array = []
+	## [constant Shapes.CORNER_PLATE]'s the same ([method _corner_turns]).
+	var _corner_studs: Array = []
 
 	func _init(given: Dictionary, height: int, tiles: bool, parts: PartLibrary) -> void:
 		columns = given
@@ -3229,6 +3255,38 @@ class Plan extends RefCounted:
 	## The most parts of a piece of the core a shell cuts off that are taken
 	## out before the check (Shapes.lay).
 	const CUT_OFF := 16
+	## The most ways [method tie_reaches] lays a pair again in a lay, each a
+	## count of the pieces, and for one piece: a scene's sheet a stud deep, 127
+	## parts beside its body, has a joint at every stud. And the most ways it
+	## tries of one pair ([method _across_ways]).
+	##
+	## A lay's [constant REACH_TRIES] are the counts that tie nothing: a way
+	## kept gives back a count for each piece fewer it leaves apart (round
+	## forty-eight). So the budget grows with the pieces it ties, and cannot
+	## run away on a large model: it never grows by more than the pieces apart
+	## when the tie begins, and [constant REACH_LAID] bounds the ways laid in
+	## all, counted or not. The Objaverse scene at 48 studs spent all 96 counts
+	## on ties with 77 pieces still apart (round forty-seven).
+	const REACH_TRIES := 96
+	const REACH_PIECE := 24
+	const REACH_WAYS := 4
+	## And the most ways it lays in all, a lay and a piece, counted or not:
+	## a way whose parts cannot reach both the piece and the rest is refused
+	## by a look at the plates round it ([method _reaches_both]), with no
+	## count of the whole lay. Objaverse's sheet spent all 24 of its counts so.
+	const REACH_LAID := 384
+	const REACH_LAID_PIECE := 96
+	## What [method tie_reaches] left apart, a piece each, for the bench to say
+	## why no way joined it ([method _untied_record]).
+	var untied: Array = []
+	## The pieces [method _first_that_joins] counted for the way it last kept
+	## ([method pieces] of [member made] as that way left it).
+	var _kept_pieces: Array = []
+	## [method tie_reaches]' ways: "laid" (each way tried), "counted" (those
+	## the whole lay's pieces were counted for), "local" (those the local
+	## test refused first, no count), and each by kind of way ("laid_level",
+	## "counted_heights", "tied_stacked", ...).
+	var reach_counts: Dictionary = {}
 	## Plates no cube of any cut may take, Vector3i(x, j, z) -> true: beside a
 	## piece of the core a lay before cut off, or about a joint it left past its
 	## load (Shapes.lay's "refused"). A cube with any of them stays studs up, and
@@ -4535,6 +4593,899 @@ class Plan extends RefCounted:
 		for c: Vector3i in kept:
 			_why_here([c.x, c.y * CUBE_PLATES + _phase, c.z, "unanchored"])
 		return {}
+
+	## Each piece still apart from the rest once the lay is done and the bits
+	## beside turned sides are cut ([method cut_off]), tied into it by rule
+	## before [method caps_apart] or the mend's check takes it out:
+	## every plain plate or brick of it that stands beside one of the
+	## rest on the same plate is a joint a part can reach across, and each is
+	## tried, of one colour first and then of two, in the order of where it is
+	## (plate, x, z), the pair laid again with a part across them each way
+	## the stitch's first way has of laying it ([method _across_ways]), kept
+	## only if it leaves fewer pieces. The stitch tries the first such pair it
+	## meets in a piece and the first way of it, which is the lay's draw: the
+	## Bell X-1 at 48 studs held its right wing tip and the pod beside it on
+	## pre261's draw and lost both on two others (rounds forty and forty-two),
+	## the tip taken out before the check and the pod with nothing left beside
+	## it. The smallest pieces first.
+	##
+	## Then, as a builder ties what is beside a piece whatever its height
+	## (round forty-four): a part of it standing on a tile of the rest, or a
+	## tile of it under a part of the rest, has that tile laid as a plate
+	## where the part stands ([method _tie_stacked]); and a brick of either
+	## beside a plate, a tile or a brick a plate or two off is laid as three
+	## plates of its colour, and the plates side by side on the plate the two
+	## share laid again with one across ([method _tie_heights]): the plate
+	## at its foot reaches under the rest of it, the one at its top over. The
+	## fox's ears at 48 studs, a 1 x 1 brick whose only neighbour on the body
+	## was a tile at its foot, were taken out by the mend for want of that.
+	##
+	## Then, with what is left of the counts, each piece still apart tried
+	## again with a corner plate across an L of three studs of a pair ([method
+	## _corner_ways]): where a plate of the rest is held only at its far end, a
+	## straight part across reaches only the end held by nothing, and the
+	## corner stands on what held the far end (round forty-six). 3DBenchy's
+	## two plate stacks inside its cabin wall at 48 studs, whose other
+	## neighbour is a turned brick showing them its plain back, were taken out
+	## at the core's top for want of it. Tried after every other way of every
+	## piece, so a lay whose counts run out first (the Objaverse model's) ties
+	## all it did before.
+	##
+	## Every way is first looked at where it is ([method _reaches_both]), and
+	## the whole lay's pieces counted only for one whose parts reach both the
+	## piece and the rest and that does not split the rest by its own bridges
+	## or leave the part across apart ([method _splits], round forty-seven):
+	## at most [constant REACH_PIECE] counts a piece and
+	## [constant REACH_TRIES] a lay that tie nothing (a way kept gives back a
+	## count for each piece fewer it leaves), of at most [constant
+	## REACH_LAID_PIECE] and [constant REACH_LAID] ways laid. How many pieces
+	## were tied.
+	func tie_reaches() -> int:
+		var tied: int = 0
+		var state: Dictionary = {"laid": 0, "counted": 0, "local": 0, "piece_laid": 0, "piece_counted": 0,
+			"given": 0}
+		var found: Array = []
+		var current: bool = false    ## found is of made as it is
+		var kept: Array = []    ## the pieces the way last kept left, as its count found them
+		for corners: bool in [false, true]:
+			if corners and current and found.size() <= 1:
+				break
+			var spent: Dictionary = {}    ## a piece's key -> true: no way of it joined
+			while not _tie_spent_lay(state):
+				# After a way is kept the pieces are those its count found:
+				# made has not changed since, and counting them again was a
+				# second count of the whole lay for every piece tied.
+				found = kept if not kept.is_empty() else pieces()
+				kept = []
+				current = true
+				if found.size() <= 1:
+					break
+				var main: Dictionary = {}
+				for n: int in found[0]:
+					main[n] = true
+				var label: Dictionary = {}    ## index -> its piece, 0 the largest
+				for k: int in found.size():
+					for n: int in found[k]:
+						label[n] = k
+				var plain: Dictionary = _plain_cells(main)
+				var joints: Dictionary = _joints_map()
+				var before := Vector2i(found.size(), _bulk(found[0]))
+				var walk: Dictionary = {}    ## the largest piece's bridges, walked once a round when asked
+				var joined: bool = false
+				for k: int in range(found.size() - 1, 0, -1):
+					var piece: Array = found[k]
+					var key: String = _piece_key(piece)
+					if spent.has(key):
+						continue
+					state["piece_laid"] = 0
+					state["piece_counted"] = 0
+					var ctx: Dictionary = {"label": label, "k": k, "joints": joints, "before": before,
+						"piece": piece, "found": found, "walk": walk}
+					if corners:
+						joined = _tie_corner(piece, plain, ctx, state)
+					else:
+						joined = _tie_level(piece, plain, ctx, state) or _tie_stacked(piece, ctx, state) \
+							or _tie_heights(piece, ctx, state)
+					if joined:
+						tied += 1
+						current = false
+						kept = _kept_pieces
+						state["given"] = int(state["given"]) + maxi(0, found.size() - kept.size())
+						break
+					spent[key] = true
+				if not joined:
+					break
+		_kept_pieces = []
+		reach_counts = state
+		reach_counts.erase("piece_laid")
+		reach_counts.erase("piece_counted")
+		if not current:
+			found = kept if not kept.is_empty() else pieces()
+		untied = _untied_records(found)
+		return tied
+
+	## Whether [method tie_reaches] has laid or counted all it may, for the
+	## lay or for this piece.
+	func _tie_spent(state: Dictionary) -> bool:
+		return _tie_spent_lay(state) \
+			or int(state["piece_counted"]) >= REACH_PIECE or int(state["piece_laid"]) >= REACH_LAID_PIECE
+
+	## Whether [method tie_reaches] has laid or counted all it may for the lay:
+	## [constant REACH_TRIES] counts beyond those given back, or [constant
+	## REACH_LAID] ways.
+	func _tie_spent_lay(state: Dictionary) -> bool:
+		return int(state["counted"]) - int(state["given"]) >= REACH_TRIES or int(state["laid"]) >= REACH_LAID
+
+	## One way of tying piece ctx["k"], [param added] in place of [param gone]
+	## (indices of [member made]), of kind [param kind]: refused at once where
+	## its parts cannot reach both the piece and the rest, or where what it
+	## takes out of the rest was a bridge it does not lay again ([method
+	## _splits]), else laid by [param lay] and kept if it leaves fewer pieces
+	## ([method _first_that_joins]). Whether it was kept.
+	func _try_tie(kind: String, gone: Dictionary, added: Array, lay: Callable, ctx: Dictionary,
+			state: Dictionary) -> bool:
+		for key: String in ["laid", "piece_laid", "laid_" + kind]:
+			state[key] = int(state.get(key, 0)) + 1
+		var whole: bool = true
+		for n: int in ctx["piece"]:
+			whole = whole and gone.has(n)
+		if not _reaches_both(added, gone, ctx["label"], int(ctx["k"]), ctx["joints"], whole):
+			state["local"] = int(state["local"]) + 1
+			return false
+		if _splits(added, gone, ctx):
+			for key: String in ["split", "split_" + kind]:
+				state[key] = int(state.get(key, 0)) + 1
+			return false
+		for key: String in ["counted", "piece_counted", "counted_" + kind]:
+			state[key] = int(state.get(key, 0)) + 1
+		if not _first_that_joins([lay], ctx["before"]):
+			return false
+		state["tied_" + kind] = int(state.get("tied_" + kind, 0)) + 1
+		return true
+
+	## Round forty-three's ways: a plain part of [param piece] beside a plain
+	## part of the rest of its height on its own plate ([method _pairs]), of
+	## one colour and then of two, laid again with a part across.
+	func _tie_level(piece: Array, plain: Dictionary, ctx: Dictionary, state: Dictionary) -> bool:
+		for colours: bool in [false, true]:
+			for pair: Array in _pairs(piece, plain, colours):
+				for way: Array in _across_ways(made[pair[0]], made[pair[1]], colours, REACH_WAYS):
+					if _tie_spent(state):
+						return false
+					if _try_tie("level", {pair[0]: true, pair[1]: true}, way,
+							func() -> bool: return _lay_pair(pair, colours, way), ctx, state):
+						return true
+		return false
+
+	## Round forty-six's: the pairs of [method _tie_level] of one colour laid
+	## again with a corner plate across an L of their studs ([method
+	## _corner_ways]).
+	func _tie_corner(piece: Array, plain: Dictionary, ctx: Dictionary, state: Dictionary) -> bool:
+		for pair: Array in _pairs(piece, plain, false):
+			for way: Array in _corner_ways(made[pair[0]], made[pair[1]], false):
+				if _tie_spent(state):
+					return false
+				if _try_tie("corner", {pair[0]: true, pair[1]: true}, way,
+						func() -> bool: return _lay_pair(pair, false, way), ctx, state):
+					return true
+		return false
+
+	## A part of [param piece] standing on a tile of the rest, or a tile of it
+	## under a part of the rest: a stud's grip held by nothing, as a builder
+	## never leaves one. The tile is laid as plates where the part stands on
+	## it and as tiles where nothing does, so the top stays smooth, and then,
+	## where that is not enough, as plates all over ([method _tile_as_plates]).
+	## Its colour and its studs' cells are as they were.
+	func _tie_stacked(piece: Array, ctx: Dictionary, state: Dictionary) -> bool:
+		var joints: Dictionary = ctx["joints"]
+		var plates: Dictionary = joints["plates"]
+		var feet: Dictionary = joints["feet"]
+		var label: Dictionary = ctx["label"]
+		var tiles: Dictionary = {}    ## a tile's index -> {cell: true}, the cells something stands on
+		for n: int in piece:
+			var one: Dictionary = made[n]
+			var y: int = roundi(float(one["y"]))
+			for cell: Vector2i in one.get("_base", []):
+				var u: int = int(plates.get(Vector3i(cell.x, y - 1, cell.y), -1))
+				if u >= 0 and int(label.get(u, -1)) == 0 and _kind(made[u]) == "tile":
+					if not tiles.has(u):
+						tiles[u] = {}
+					(tiles[u] as Dictionary)[cell] = true
+			if _kind(one) != "tile":
+				continue
+			for cell: Vector2i in one["_cells"]:
+				var o: int = int(feet.get(Vector3i(cell.x, y + 1, cell.y), -1))
+				if o >= 0 and int(label.get(o, -1)) == 0:
+					if not tiles.has(n):
+						tiles[n] = {}
+					(tiles[n] as Dictionary)[cell] = true
+		for t: int in tiles:
+			for whole: bool in [false, true]:
+				if _tie_spent(state):
+					return false
+				var under: Dictionary = tiles[t]
+				var move: Array = _tile_as_plates(made[t], under, whole)
+				if move.is_empty():
+					continue
+				if _try_tie("stacked", {t: true}, move,
+						func() -> bool: return _lay_stacked(t, under, whole, move), ctx, state):
+					return true
+		return false
+
+	## Tile [param tile] laid again over its own studs in its colour: as
+	## plates under [param under]'s cells and tiles elsewhere, or with
+	## [param whole] as plates all over. [] where that is no different from
+	## the other, or its colour's parts cannot cover it.
+	func _tile_as_plates(tile: Dictionary, under: Dictionary, whole: bool) -> Array:
+		var plated: Dictionary = {}
+		var kept: Dictionary = {}
+		for cell: Vector2i in tile["_cells"]:
+			if whole or under.has(cell):
+				plated[cell] = true
+			else:
+				kept[cell] = true
+		if whole and plated.size() == under.size():
+			return []
+		var y: int = roundi(float(tile["y"]))
+		var colour: int = int(tile["color"])
+		var out: Array = []
+		var laid: int = 0
+		for part: Dictionary in _tile(plated, y, colour, Shapes.CORE_PLATES, {}, -1):
+			out.append(_annotated(part, Shapes.CORE_PLATES, 1, true))
+		for part: Dictionary in _tile(kept, y, colour, Shapes.TOPS, {}, -1):
+			var top: Dictionary = _annotated(part, Shapes.TOPS, 1, false)
+			top["_top"] = true
+			out.append(top)
+		for one: Dictionary in out:
+			laid += (one["_cells"] as Array).size()
+		return out if laid == (tile["_cells"] as Array).size() else []
+
+	## [method _tile_as_plates]' [param move] laid in place of tile [param t],
+	## and the same at its mirror. Whether it was.
+	func _lay_stacked(t: int, under: Dictionary, whole: bool, move: Array) -> bool:
+		var gone: Dictionary = {t: true}
+		var added: Array = move.duplicate()
+		var twin: int = _mirror_part(made[t]) if not axis.is_empty() else -1
+		if twin >= 0 and twin != t:
+			var mirrored: Dictionary = {}
+			for cell: Vector2i in under:
+				mirrored[reflect(cell)] = true
+			var other: Array = _tile_as_plates(made[twin], mirrored, whole)
+			if not other.is_empty():
+				gone[twin] = true
+				added.append_array(other)
+		_lay_move(gone, added)
+		return true
+
+	## A plain part of [param piece] beside a plain part of the rest on a
+	## plate both stand in, of two heights or two feet ([method
+	## _cross_pairs]), of one colour and then of two: each brick of the two
+	## laid as three plates of its colour, and the plates side by side on
+	## that plate laid again with a part across ([method _cross_moves]).
+	func _tie_heights(piece: Array, ctx: Dictionary, state: Dictionary) -> bool:
+		var plates: Dictionary = (ctx["joints"] as Dictionary)["plates"]
+		for colours: bool in [false, true]:
+			for cross: Array in _cross_pairs(piece, plates, ctx["label"], colours):
+				if _tie_spent(state):
+					return false
+				for move: Array in _cross_moves(cross[0], cross[1], cross[2], colours, REACH_WAYS):
+					if _tie_spent(state):
+						return false
+					if _try_tie("heights", {cross[0]: true, cross[1]: true}, move,
+							func() -> bool: return _lay_cross(cross, colours, move), ctx, state):
+						return true
+		return false
+
+	## Every pair of a plain part of [param piece] and a plain part of the
+	## rest (label 0 of [param label]) side by side on a plate both stand
+	## in, but not of one height and foot ([method _pairs]' own): a brick
+	## beside a plate or a tile, or two bricks a plate or two apart. Each
+	## [n, m, the plate], once, ordered by the plate, then x and z and the way
+	## across; of two colours with [param colours], else of one.
+	func _cross_pairs(piece: Array, plates: Dictionary, label: Dictionary, colours: bool) -> Array:
+		var keyed: Array = []    ## [order, [n, m, j]]
+		var seen: Dictionary = {}
+		for n: int in piece:
+			var one: Dictionary = made[n]
+			if not _tieable(one):
+				continue
+			var y: int = roundi(float(one["y"]))
+			var h: int = int(one["_h"])
+			for v: int in h:
+				for cell: Vector2i in one["_cells"]:
+					for k: int in Shapes.OUT.size():
+						var step: Vector2i = Shapes.OUT[k]
+						var m: int = int(plates.get(Vector3i(cell.x + step.x, y + v, cell.y + step.y), -1))
+						if m < 0 or int(label.get(m, -1)) != 0 or seen.has(Vector3i(n, m, y + v)):
+							continue
+						var two: Dictionary = made[m]
+						if not _tieable(two) or int(two["_h"]) == h and roundi(float(two["y"])) == y \
+								or (int(two["color"]) == int(one["color"])) == colours:
+							continue
+						seen[Vector3i(n, m, y + v)] = true
+						keyed.append([(((y + v) * 4096 + cell.x) * 4096 + cell.y) * 4 + k, [n, m, y + v]])
+		keyed.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
+		return keyed.map(func(one: Array) -> Array: return one[1])
+
+	## The ways of laying [param n] and [param m] again with a part across
+	## them on plate [param j]: each brick of the two laid first as plates
+	## ([method _as_plates]), then its plate on [param j] and the other's laid
+	## as [method _across_ways] lays a pair. Each way the parts in place of
+	## both, the part across first; at most [param most]. [] where a brick
+	## cannot be laid as plates.
+	func _cross_moves(n: int, m: int, j: int, colours: bool, most: int) -> Array:
+		var sides: Array = []    ## each side's parts on plate j
+		var rest: Array = []     ## a brick's plates off plate j
+		var held: bool = false   ## a brick's plate stands on plate j's
+		for i: int in [n, m]:
+			var one: Dictionary = made[i]
+			if int(one["_h"]) == 1:
+				sides.append([one])
+				continue
+			var plates: Array = _as_plates(one)
+			if plates.is_empty():
+				return []
+			var on_j: Array = []
+			for plate: Dictionary in plates:
+				if roundi(float(plate["y"])) == j:
+					on_j.append(plate)
+				else:
+					rest.append(plate)
+			held = held or j < roundi(float(one["y"])) + int(one["_h"]) - 1
+			sides.append(on_j)
+		# The two side by side; the rest of a brick's plate on j stays as laid.
+		var pick := Vector2i(-1, -1)
+		for a: int in (sides[0] as Array).size():
+			for b: int in (sides[1] as Array).size():
+				if pick.x < 0 and _side_by_side(sides[0][a], sides[1][b]):
+					pick = Vector2i(a, b)
+		if pick.x < 0:
+			return []
+		for s: int in 2:
+			for i: int in (sides[s] as Array).size():
+				if i != (pick.x if s == 0 else pick.y):
+					rest.append(sides[s][i])
+		var out: Array = []
+		for way: Array in _across_ways(sides[0][pick.x], sides[1][pick.y], colours, most, held):
+			out.append(way + rest)
+		return out
+
+	## Whether parts [param one] and [param two] touch along an edge.
+	func _side_by_side(one: Dictionary, two: Dictionary) -> bool:
+		var mine: Dictionary = {}
+		for cell: Vector2i in one["_cells"]:
+			mine[cell] = true
+		for cell: Vector2i in two["_cells"]:
+			for step: Vector2i in Shapes.OUT:
+				if mine.has(cell + step):
+					return true
+		return false
+
+	## [param move] ([method _cross_moves]') laid in place of the pair
+	## [param cross], and at the mirror the way whose part across is its
+	## mirror. Whether it was.
+	func _lay_cross(cross: Array, colours: bool, move: Array) -> bool:
+		var gone: Dictionary = {cross[0]: true, cross[1]: true}
+		var added: Array = move.duplicate()
+		if not axis.is_empty():
+			var tn: int = _mirror_part(made[cross[0]])
+			var tm: int = _mirror_part(made[cross[1]])
+			if tn >= 0 and tm >= 0 and tn != tm and not gone.has(tn) and not gone.has(tm):
+				var mirrored: Array = _mirror_way(_cross_moves(tn, tm, cross[2], colours, REACH_WAYS), move)
+				if not mirrored.is_empty():
+					gone[tn] = true
+					gone[tm] = true
+					added.append_array(mirrored)
+		_lay_move(gone, added)
+		return true
+
+	## [member made] with [param gone]'s indices taken out and [param added]
+	## put in.
+	func _lay_move(gone: Dictionary, added: Array) -> void:
+		var kept: Array = []
+		for n: int in made.size():
+			if not gone.has(n):
+				kept.append(made[n])
+		kept.append_array(added)
+		made = kept
+
+	## Brick [param one] laid as plates of its colour, plate over plate over
+	## its studs: [] where its colour's plates cannot cover every stud of it
+	## on every plate.
+	func _as_plates(one: Dictionary) -> Array:
+		var cells: Dictionary = {}
+		for cell: Vector2i in one["_cells"]:
+			cells[cell] = true
+		var y: int = roundi(float(one["y"]))
+		var out: Array = []
+		var laid: int = 0
+		for h: int in int(one["_h"]):
+			for part: Dictionary in _tile(cells.duplicate(), y + h, int(one["color"]), Shapes.CORE_PLATES, {}, -1):
+				var plate: Dictionary = _annotated(part, Shapes.CORE_PLATES, 1, true)
+				laid += (plate["_cells"] as Array).size()
+				out.append(plate)
+		return out if laid == int(one["_h"]) * cells.size() else []
+
+	## The lay's joints by plate, for one round of [method tie_reaches]:
+	## "feet" Vector3i(x, plate, z) -> the part whose foot stands there,
+	## "studs" -> the part whose studs stand up into it, "plates" -> the part
+	## in it ([method plates_of]), as [method pieces] reads them.
+	func _joints_map() -> Dictionary:
+		var feet: Dictionary = {}
+		var studs: Dictionary = {}
+		var plates: Dictionary = {}
+		for n: int in made.size():
+			var one: Dictionary = made[n]
+			var y: int = roundi(float(one["y"]))
+			for cell: Vector2i in one.get("_base", []):
+				feet[Vector3i(cell.x, y, cell.y)] = n
+			var top: int = y + int(one.get("_h", 1))
+			for cell: Vector2i in one.get("_studs", []):
+				studs[Vector3i(cell.x, top, cell.y)] = n
+			for p: Vector3i in plates_of(one):
+				plates[p] = n
+		return {"feet": feet, "studs": studs, "plates": plates}
+
+	## Whether [param added], laid in place of [param gone] (indices of
+	## [member made]), can tie piece [param k] of [param label] (index -> its
+	## piece, 0 the largest) to the largest: some of them, held to one
+	## another by studs, stand on or under a part of the largest and a part
+	## of the piece, or of the largest alone where the piece is all in
+	## [param gone] ([param whole]). Read off [param joints] ([method
+	## _joints_map]), where they are: a way that cannot tie the piece is
+	## refused without counting the whole lay's pieces for it.
+	func _reaches_both(added: Array, gone: Dictionary, label: Dictionary, k: int, joints: Dictionary,
+			whole: bool) -> bool:
+		var feet: Dictionary = joints["feet"]
+		var studs: Dictionary = joints["studs"]
+		var own_feet: Dictionary = {}    ## Vector3i -> its index in added
+		for i: int in added.size():
+			var one: Dictionary = added[i]
+			var y: int = roundi(float(one["y"]))
+			for cell: Vector2i in one.get("_base", []):
+				own_feet[Vector3i(cell.x, y, cell.y)] = i
+		var touches := PackedInt32Array()    ## each added part: 1 the largest, 2 the piece
+		touches.resize(added.size())
+		var links: Array = []    ## Vector2i(i, j): added j stands on added i's studs
+		for i: int in added.size():
+			var one: Dictionary = added[i]
+			var y: int = roundi(float(one["y"]))
+			var top: int = y + int(one.get("_h", 1))
+			var t: int = 0
+			for cell: Vector2i in one.get("_base", []):
+				t |= _side_of(int(studs.get(Vector3i(cell.x, y, cell.y), -1)), gone, label, k)
+			for cell: Vector2i in one.get("_studs", []):
+				var over := Vector3i(cell.x, top, cell.y)
+				t |= _side_of(int(feet.get(over, -1)), gone, label, k)
+				var j: int = int(own_feet.get(over, -1))
+				if j >= 0 and j != i:
+					links.append(Vector2i(i, j))
+			touches[i] = t
+		var changed: bool = true
+		while changed:
+			changed = false
+			for link: Vector2i in links:
+				var both: int = touches[link.x] | touches[link.y]
+				if both != touches[link.x] or both != touches[link.y]:
+					touches[link.x] = both
+					touches[link.y] = both
+					changed = true
+		for t: int in touches:
+			if t & 1 and (t & 2 or whole):
+				return true
+		return false
+
+	## 1 where part [param m] is of the largest piece, 2 where of piece
+	## [param k], else 0 (none, or in [param gone]).
+	func _side_of(m: int, gone: Dictionary, label: Dictionary, k: int) -> int:
+		if m < 0 or gone.has(m):
+			return 0
+		var of: int = int(label.get(m, -1))
+		return 1 if of == 0 else (2 if of == k else 0)
+
+	## Whether [param added], laid in place of [param gone], surely leaves no
+	## fewer pieces, as [method _first_that_joins] would count them: read off
+	## where they are and the largest piece's own bridges ([method _bridges]),
+	## not the whole lay. A part of the rest that bridges two of its parts,
+	## laid again with a part across that holds only one side, leaves the
+	## other side apart: the piece is joined and the rest split, as many
+	## pieces as before. And a part across that touches the rest only through
+	## a leftover beside it, not its own studs, stands apart with the piece.
+	## The Objaverse scene at 48 studs counted 32 such ways of its 96 (15 and
+	## 17) and ran out of counts with 108 pieces apart (round forty-seven).
+	##
+	## Exact where it answers: false (count it) for a mirrored plan, whose
+	## mirror is laid too, for a way taking two parts of the rest out, and for
+	## one whose parts touch a third piece.
+	func _splits(added: Array, gone: Dictionary, ctx: Dictionary) -> bool:
+		if not axis.is_empty():
+			return false
+		var label: Dictionary = ctx["label"]
+		var k: int = int(ctx["k"])
+		var joints: Dictionary = ctx["joints"]
+		var feet: Dictionary = joints["feet"]
+		var studs: Dictionary = joints["studs"]
+		var found: Array = ctx["found"]
+		var m: int = -1    ## the part of the rest taken out, if any
+		for key: Variant in gone:
+			var of: int = int(label.get(key, -1))
+			if of == 0:
+				if m >= 0:
+					return false
+				m = int(key)
+			elif of != k:
+				return false
+		# What the rest falls into without m: [head, parts, bulk], head -1 the
+		# part the walk began from is in.
+		var heads: Array = [[-1, (found[0] as Array).size(), int((ctx["before"] as Vector2i).y)]]
+		var walk: Dictionary = ctx["walk"]
+		if m >= 0:
+			if walk.is_empty():
+				walk.merge(_bridges(label, joints))
+			if (walk["disc"] as PackedInt32Array)[m] < 0:
+				return false
+			heads = _without(walk, m)
+		# The piece without what is taken out of it, by its own joints.
+		var piece_of: Dictionary = {}    ## index -> its bit's number
+		var bits: Array[Vector2i] = []    ## each bit's parts and bulk
+		for start: int in ctx["piece"]:
+			if gone.has(start) or piece_of.has(start):
+				continue
+			var bit := Vector2i.ZERO
+			piece_of[start] = bits.size()
+			var todo: Array[int] = [start]
+			while not todo.is_empty():
+				var n: int = todo.pop_back()
+				var one: Dictionary = made[n]
+				bit += Vector2i(1, (one.get("_cells", []) as Array).size() * int(one.get("_h", 1)))
+				for w: int in _touching(one, feet, studs):
+					if not gone.has(w) and not piece_of.has(w) and int(label.get(w, -1)) == k:
+						piece_of[w] = bits.size()
+						todo.append(w)
+			bits.append(bit)
+		# One node each: the rest's parts, the piece's bits, the parts added.
+		var into: Array[int] = []
+		for i: int in heads.size() + bits.size() + added.size():
+			into.append(i)
+		var own_feet: Dictionary = {}
+		for i: int in added.size():
+			var one: Dictionary = added[i]
+			var y: int = roundi(float(one["y"]))
+			for cell: Vector2i in one.get("_base", []):
+				own_feet[Vector3i(cell.x, y, cell.y)] = i
+		var at: int = heads.size() + bits.size()
+		for i: int in added.size():
+			var one: Dictionary = added[i]
+			var y: int = roundi(float(one["y"]))
+			var top: int = y + int(one.get("_h", 1))
+			var met: Array[int] = []
+			for cell: Vector2i in one.get("_base", []):
+				met.append(int(studs.get(Vector3i(cell.x, y, cell.y), -1)))
+			for cell: Vector2i in one.get("_studs", []):
+				var over := Vector3i(cell.x, top, cell.y)
+				var j: int = int(own_feet.get(over, -1))
+				if j >= 0 and j != i:
+					_union(into, at + i, at + j)
+				else:
+					met.append(int(feet.get(over, -1)))
+			for w: int in met:
+				if w < 0 or gone.has(w):
+					continue
+				var of: int = int(label.get(w, -1))
+				if of == k:
+					_union(into, at + i, heads.size() + int(piece_of[w]))
+				elif of != 0:
+					return false
+				elif m < 0:
+					_union(into, at + i, 0)
+				else:
+					var head: int = _head_of(walk, heads, w)
+					if head < 0:
+						return false
+					_union(into, at + i, head)
+		# How many pieces the rest and the piece are now: before, two.
+		var roots: Dictionary = {}    ## root -> Vector2i(parts, bulk)
+		for node: int in into.size():
+			var root: int = _root(into, node)
+			var size := Vector2i.ZERO
+			if node < heads.size():
+				size = Vector2i(int(heads[node][1]), int(heads[node][2]))
+			elif node < at:
+				size = bits[node - heads.size()]
+			else:
+				var one: Dictionary = added[node - at]
+				size = Vector2i(1, (one.get("_cells", []) as Array).size() * int(one.get("_h", 1)))
+			roots[root] = (roots.get(root, Vector2i.ZERO) as Vector2i) + size
+		if roots.size() != 2:
+			return roots.size() > 2
+		# As many pieces as before: kept only if the largest, by parts, holds
+		# more of the shape than the largest did.
+		var sizes: Array = roots.values()
+		for other: int in range(1, found.size()):
+			if other != k:
+				sizes.append(Vector2i((found[other] as Array).size(), _bulk(found[other])))
+		var most := Vector2i(-1, 0)
+		var ties: int = 0
+		for size: Vector2i in sizes:
+			if size.x > most.x:
+				most = size
+				ties = 0
+			elif size.x == most.x:
+				ties += 1
+		return ties == 0 and most.y <= int((ctx["before"] as Vector2i).y)
+
+	## The parts whose studs [param one] stands on and that stand on its
+	## studs, by [method _joints_map]'s [param feet] and [param studs].
+	func _touching(one: Dictionary, feet: Dictionary, studs: Dictionary) -> Array[int]:
+		var out: Array[int] = []
+		var y: int = roundi(float(one["y"]))
+		var top: int = y + int(one.get("_h", 1))
+		for cell: Vector2i in one.get("_base", []):
+			var w: int = int(studs.get(Vector3i(cell.x, y, cell.y), -1))
+			if w >= 0:
+				out.append(w)
+		for cell: Vector2i in one.get("_studs", []):
+			var w: int = int(feet.get(Vector3i(cell.x, top, cell.y), -1))
+			if w >= 0:
+				out.append(w)
+		return out
+
+	## The largest piece of [param label] walked depth first by its stud
+	## joints ([method _joints_map]'s): each part's "disc" (the order it was
+	## met, -1 for none of the piece), "low" (the earliest met that what is
+	## under it reaches back to), "last" (the last met under it), "up" (the
+	## part it was met from) and "parts" and "bulk" (in plates) of it and all
+	## under it. Taken out, a part leaves apart each part met from it whose
+	## "low" is no earlier than it, with all under that ([method _without]).
+	func _bridges(label: Dictionary, joints: Dictionary) -> Dictionary:
+		var count: int = made.size()
+		var feet: Dictionary = joints["feet"]
+		var from := PackedInt32Array()
+		var to := PackedInt32Array()
+		var first := PackedInt32Array()
+		first.resize(count + 1)
+		var start: int = -1
+		for n: int in count:
+			if int(label.get(n, -1)) != 0:
+				continue
+			if start < 0:
+				start = n
+			var one: Dictionary = made[n]
+			var top: int = roundi(float(one["y"])) + int(one.get("_h", 1))
+			for cell: Vector2i in one.get("_studs", []):
+				var m: int = int(feet.get(Vector3i(cell.x, top, cell.y), -1))
+				if m >= 0 and m != n and int(label.get(m, -1)) == 0:
+					from.append(n)
+					to.append(m)
+					first[n + 1] += 1
+					first[m + 1] += 1
+		for n: int in count:
+			first[n + 1] += first[n]
+		var fill: PackedInt32Array = first.duplicate()
+		var joins := PackedInt32Array()
+		joins.resize(first[count])
+		for e: int in from.size():
+			joins[fill[from[e]]] = to[e]
+			fill[from[e]] += 1
+			joins[fill[to[e]]] = from[e]
+			fill[to[e]] += 1
+		var disc := PackedInt32Array()
+		disc.resize(count)
+		disc.fill(-1)
+		var low := PackedInt32Array()
+		low.resize(count)
+		var last := PackedInt32Array()
+		last.resize(count)
+		var up := PackedInt32Array()
+		up.resize(count)
+		up.fill(-1)
+		var parts := PackedInt32Array()
+		parts.resize(count)
+		var bulk := PackedInt32Array()
+		bulk.resize(count)
+		var next: PackedInt32Array = first.duplicate()
+		var stack := PackedInt32Array()
+		var time: int = 0
+		if start >= 0:
+			disc[start] = 0
+			time = 1
+			stack.append(start)
+		while not stack.is_empty():
+			var v: int = stack[stack.size() - 1]
+			if next[v] < first[v + 1]:
+				var w: int = joins[next[v]]
+				next[v] += 1
+				if disc[w] < 0:
+					disc[w] = time
+					low[w] = time
+					time += 1
+					up[w] = v
+					stack.append(w)
+				elif disc[w] < low[v]:
+					low[v] = disc[w]
+				continue
+			stack.resize(stack.size() - 1)
+			last[v] = time - 1
+			var one: Dictionary = made[v]
+			parts[v] += 1
+			bulk[v] += (one.get("_cells", []) as Array).size() * int(one.get("_h", 1))
+			var p: int = up[v]
+			if p >= 0:
+				low[p] = mini(low[p], low[v])
+				parts[p] += parts[v]
+				bulk[p] += bulk[v]
+		return {"first": first, "joins": joins, "disc": disc, "low": low, "last": last, "up": up,
+			"parts": parts, "bulk": bulk, "start": start}
+
+	## What the largest piece falls into with its part [param m] taken out
+	## ([method _bridges]' [param walk]): [head, parts, bulk] for each part
+	## met from [param m] whose walk reaches back no earlier than it, and
+	## [-1, parts, bulk] for the rest, where the walk began (none where it
+	## began at [param m]).
+	func _without(walk: Dictionary, m: int) -> Array:
+		var first: PackedInt32Array = walk["first"]
+		var joins: PackedInt32Array = walk["joins"]
+		var disc: PackedInt32Array = walk["disc"]
+		var low: PackedInt32Array = walk["low"]
+		var up: PackedInt32Array = walk["up"]
+		var parts: PackedInt32Array = walk["parts"]
+		var bulk: PackedInt32Array = walk["bulk"]
+		var start: int = walk["start"]
+		var out: Array = []
+		var taken: Dictionary = made[m]
+		var rest := Vector2i(parts[start] - 1,
+			bulk[start] - (taken.get("_cells", []) as Array).size() * int(taken.get("_h", 1)))
+		var seen: Dictionary = {}
+		for e: int in range(first[m], first[m + 1]):
+			var w: int = joins[e]
+			if up[w] != m or seen.has(w):
+				continue
+			seen[w] = true
+			if m == start or low[w] >= disc[m]:
+				out.append([w, parts[w], bulk[w]])
+				rest -= Vector2i(parts[w], bulk[w])
+		if m != start:
+			out.append([-1, rest.x, rest.y])
+		return out
+
+	## Which of [param heads] ([method _without]'s) part [param w] of the
+	## largest piece is in: the index of the head it is under, else that of
+	## the rest; -1 where it is in none (not met by the walk).
+	func _head_of(walk: Dictionary, heads: Array, w: int) -> int:
+		var disc: PackedInt32Array = walk["disc"]
+		var last: PackedInt32Array = walk["last"]
+		if disc[w] < 0:
+			return -1
+		var rest: int = -1
+		for i: int in heads.size():
+			var head: int = heads[i][0]
+			if head < 0:
+				rest = i
+			elif disc[w] >= disc[head] and disc[w] <= last[head]:
+				return i
+		return rest
+
+	## Union-find over [param into] (each node's parent): the root of
+	## [param node], and the two of [param a] and [param b] made one.
+	static func _root(into: Array[int], node: int) -> int:
+		while into[node] != node:
+			into[node] = into[into[node]]
+			node = into[node]
+		return node
+
+	static func _union(into: Array[int], a: int, b: int) -> void:
+		into[_root(into, a)] = _root(into, b)
+
+	## Each piece of [param found] ([method pieces]'s, the largest first) but
+	## the largest, as [member untied] keeps it: its size, box and colours, its
+	## first parts ([part, colour, foot plate, height, kind, cells]), and what
+	## is round it, plate by plate of its own: "where:kind" -> how many, where
+	## beside, over or under, and kind [method _kind]'s of the part there
+	## ("~apart" where that part is of another piece apart), "shell" for a
+	## turned side's plate, "unlaid" for a plate of the shape no part fills,
+	## "air" outside it; and the parts of the rest it meets, each [where, kind,
+	## part, colour, foot plate, height, the plate met, its cells].
+	func _untied_records(found: Array) -> Array:
+		if found.size() <= 1:
+			return []
+		var label: Dictionary = {}    ## index -> piece number
+		for k: int in found.size():
+			for n: int in found[k]:
+				label[n] = k
+		var by_plate: Dictionary = {}
+		for n: int in made.size():
+			for p: Vector3i in plates_of(made[n]):
+				by_plate[p] = n
+		var out: Array = []
+		for k: int in range(1, mini(found.size(), 25)):
+			var piece: Array = found[k]
+			var low := Vector3i(1 << 20, 1 << 20, 1 << 20)
+			var high := -low
+			var colours: Dictionary = {}
+			var parts: Array = []
+			var round_it: Dictionary = {}
+			var met: Dictionary = {}
+			for n: int in piece:
+				var one: Dictionary = made[n]
+				colours[int(one["color"])] = true
+				if parts.size() < 12:
+					parts.append([str(one["part"]), int(one["color"]), roundi(float(one["y"])),
+						int(one.get("_h", 1)), _kind(one),
+						(one.get("_cells", []) as Array).map(func(c: Vector2i) -> Array: return [c.x, c.y])])
+				for p: Vector3i in plates_of(one):
+					low = low.min(p)
+					high = high.max(p)
+					for step: Vector3i in SIX:
+						var q: Vector3i = p + step
+						var m: int = int(by_plate.get(q, -1))
+						if m >= 0 and int(label.get(m, -1)) == k:
+							continue
+						var where: String = "over" if step.y > 0 else ("under" if step.y < 0 else "beside")
+						var what: String = "air"
+						if m >= 0:
+							what = _kind(made[m]) + ("" if int(label.get(m, -1)) == 0 else "~apart")
+							if int(label.get(m, -1)) == 0 and not met.has(m) and met.size() < 16:
+								var two: Dictionary = made[m]
+								met[m] = [where, _kind(two), str(two["part"]), int(two["color"]),
+									roundi(float(two["y"])), int(two.get("_h", 1)), q.y,
+									(two.get("_cells", []) as Array).map(
+										func(c: Vector2i) -> Array: return [c.x, c.y])]
+						elif shelled.has(q):
+							what = "shell"
+						elif at(Vector2i(q.x, q.z), q.y) >= 0:
+							what = "unlaid"
+						var key: String = where + ":" + what
+						round_it[key] = int(round_it.get(key, 0)) + 1
+			out.append({"parts": piece.size(), "low": [low.x, low.y, low.z], "high": [high.x, high.y, high.z],
+				"colours": colours.keys(), "some": parts, "round": round_it, "met": met.values()})
+		return out
+
+	## What kind of part [param one] is, as [member untied] says it.
+	func _kind(one: Dictionary) -> String:
+		if one.has("panel"):
+			return "turned"
+		if one.has("_holds"):
+			return "side_studs"
+		if bool(one.get("_fixed", false)):
+			return "fixed"
+		if bool(one.get("_slope", false)):
+			return "slope"
+		if bool(one.get("_edge", false)):
+			return "wedge"
+		if bool(one.get("_round", false)):
+			return "round"
+		if not _plain(one):
+			return "other"
+		if (one["_studs"] as Array).is_empty():
+			return "tile"
+		return "plate" if int(one["_h"]) == 1 else ("brick" if int(one["_h"]) == 3 else "part")
+
+	## Every pair [method _pair] could give of [param piece] and the rest
+	## ([param cells] is [method _plain_cells] of it), each once, ordered by
+	## where the two meet: the piece's plate, then its stud's x and z, then
+	## the way to the other.
+	func _pairs(piece: Array, cells: Dictionary, colours: bool) -> Array:
+		var keyed: Array = []    ## [order, [n, m]]
+		var seen: Dictionary = {}
+		for n: int in piece:
+			var one: Dictionary = made[n]
+			if not _tieable(one):
+				continue
+			var y: int = int(round(float(one["y"])))
+			for cell: Vector2i in one["_cells"]:
+				for k: int in Shapes.OUT.size():
+					var step: Vector2i = Shapes.OUT[k]
+					var m: int = int(cells.get(Vector3i(cell.x + step.x, y, cell.y + step.y), -1))
+					if m < 0 or seen.has(Vector2i(n, m)):
+						continue
+					var two: Dictionary = made[m]
+					if not _tieable(two) or int(two["_h"]) != int(one["_h"]) \
+							or (int(two["color"]) == int(one["color"])) == colours:
+						continue
+					seen[Vector2i(n, m)] = true
+					keyed.append([((y * 4096 + cell.x) * 4096 + cell.y) * 4 + k, [n, m]])
+		keyed.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
+		return keyed.map(func(one: Array) -> Array: return one[1])
 
 	## The pieces of the core apart from the rest, of [constant CUT_OFF] parts
 	## or fewer, that touch a shell: taken out of [member made]. How many
@@ -7618,21 +8569,9 @@ class Plan extends RefCounted:
 			unbricked.append(twin)
 		var plated: Dictionary = {}    ## Vector3i plate -> index, the brick's plates only (_plain_cells)
 		for m: int in unbricked:
-			var brick: Dictionary = made[m]
-			var cells: Dictionary = {}
-			for cell: Vector2i in brick["_cells"]:
-				cells[cell] = true
-			var y: int = roundi(float(brick["y"]))
-			var colour: int = int(brick["color"])
-			var plates: Array = []
-			for h: int in 3:
-				for part: Dictionary in _tile(cells.duplicate(), y + h, colour, Shapes.CORE_PLATES, {}, -1):
-					plates.append(_annotated(part, Shapes.CORE_PLATES, 1, true))
-			var laid: int = 0
-			for plate: Dictionary in plates:
-				laid += (plate["_cells"] as Array).size()
 			# Every stud of it, three times over, or it stays the brick.
-			if laid != 3 * cells.size():
+			var plates: Array = _as_plates(made[m])
+			if plates.is_empty():
 				return false
 			for k: int in plates.size():
 				var at_: int = m if k == 0 else made.size()
@@ -7675,6 +8614,7 @@ class Plan extends RefCounted:
 			if bool(way.call()):
 				var after: Array = pieces()
 				if after.size() < before.x or after.size() == before.x and _bulk(after[0]) > before.y:
+					_kept_pieces = after
 					return true
 			made = was.duplicate()
 		return false
@@ -7685,15 +8625,29 @@ class Plan extends RefCounted:
 	func _pair_across(piece: Array, main: Dictionary, cells: Dictionary = {},
 			colours: bool = false) -> bool:
 		var pair: Array = _pair(piece, main, cells, colours)
-		if pair.is_empty():
-			return false
+		return not pair.is_empty() and _lay_pair(pair, colours)
+
+	## [param pair] ([method _pair]'s, of two colours with [param colours])
+	## laid again as parts one of which reaches across, and the same at the
+	## mirror: the first way [method _across] has, or [param way] (one of
+	## [method _across_ways]'s or [method _corner_ways]'s), the mirror then
+	## laid by its own way of the same kind whose part across is that one's
+	## mirror. Whether it was.
+	func _lay_pair(pair: Array, colours: bool, way: Array = []) -> bool:
 		var twin: Array = _mirror_pair(pair)
 		var gone: Dictionary = {pair[0]: true, pair[1]: true}
-		var added: Array = _across(made[pair[0]], made[pair[1]], colours)
+		var added: Array = way.duplicate() if not way.is_empty() \
+			else _across(made[pair[0]], made[pair[1]], colours)
 		if added.is_empty():
 			return false
 		if not twin.is_empty() and not gone.has(twin[0]) and not gone.has(twin[1]):
-			var mirrored: Array = _across(made[twin[0]], made[twin[1]], colours)
+			var mirrored: Array = []
+			if way.is_empty():
+				mirrored = _across(made[twin[0]], made[twin[1]], colours)
+			elif str((way[0] as Dictionary)["part"]) == Shapes.CORNER_PLATE:
+				mirrored = _mirror_way(_corner_ways(made[twin[0]], made[twin[1]], colours), way)
+			else:
+				mirrored = _mirror_way(_across_ways(made[twin[0]], made[twin[1]], colours, REACH_WAYS), way)
 			if not mirrored.is_empty():
 				gone[twin[0]] = true
 				gone[twin[1]] = true
@@ -7705,6 +8659,23 @@ class Plan extends RefCounted:
 		kept.append_array(added)
 		made = kept
 		return true
+
+	## Of [param ways] ([method _across_ways]'s), the one whose part across is
+	## the mirror of [param way]'s; [] where none is.
+	func _mirror_way(ways: Array, way: Array) -> Array:
+		var want: Dictionary = {}
+		for cell: Vector2i in (way[0] as Dictionary)["_cells"]:
+			want[reflect(cell)] = true
+		for other: Array in ways:
+			var cells: Array = (other[0] as Dictionary)["_cells"]
+			if cells.size() != want.size():
+				continue
+			var same: bool = true
+			for cell: Vector2i in cells:
+				same = same and want.has(cell)
+			if same:
+				return other
+		return []
 
 	## The plain plates and bricks of [param piece], and every plain plate and
 	## brick beside them out to [param reach] parts away, laid again as
@@ -8039,6 +9010,14 @@ class Plan extends RefCounted:
 		var studs: int = (one["_studs"] as Array).size()
 		return studs == (one["_cells"] as Array).size() or (studs == 0 and bool(one.get("_top", false)))
 
+	## A plain part [method tie_reaches] may lay again: not a turned side's
+	## brick, whose tile carries the surface. On 3DBenchy's bow a 1 x 1 brick
+	## with a stud on its side was laid again as three plates to tie two
+	## plates beside it, and the bow lost its turned tiles there: 0.27 points
+	## of turned share (round forty-four).
+	func _tieable(one: Dictionary) -> bool:
+		return _plain(one) and not one.has("panel")
+
 	## The parts that are the mirror of a pair, or [].
 	func _mirror_pair(pair: Array) -> Array:
 		if axis.is_empty():
@@ -8075,12 +9054,27 @@ class Plan extends RefCounted:
 	## laid the largest that covers a stud of each; with [param colours], two
 	## of two colours, the one across laying fewest studs in the other's colour.
 	func _across(one: Dictionary, two: Dictionary, colours: bool = false) -> Array:
+		var ways: Array = _across_ways(one, two, colours, 1)
+		return ways[0] if not ways.is_empty() else []
+
+	## The ways [method _across] has of laying the two again, in its order, at
+	## most [param most]: what the part across holds on each side is what the
+	## rest of each is laid as, and the first way may hold none of it. The
+	## Bell X-1's pod at 48 studs, a column of 1 x 1 plates beside its wing's
+	## tip, laid as one 1 x 4 with the tip's own 1 x 4 joined the pod to the
+	## tip and cut the tip from the wing; laid as a 1 x 3 it joins all three.
+	##
+	## [param held]: something not yet in [member made] stands on one of the
+	## two (a brick laid again as plates, [method _cross_moves]), so the part
+	## across has studs.
+	func _across_ways(one: Dictionary, two: Dictionary, colours: bool, most: int,
+			held: bool = false) -> Array:
 		var height: int = int(one["_h"])
 		var tiles: Array = Shapes.CORE_PLATES if height == 1 else Shapes.CORE_BRICKS
 		# A top tile beside a plate nothing stands on: the two laid again as
 		# tiles, one reaching across, so the top stays smooth. A tile holds
 		# what is under both its ends as a plate does.
-		var smooth_top: bool = height == 1 and (bool(one.get("_top", false)) \
+		var smooth_top: bool = height == 1 and not held and (bool(one.get("_top", false)) \
 			or bool(two.get("_top", false)))
 		if smooth_top:
 			var y_over: int = int(round(float(one["y"]))) + 1
@@ -8134,6 +9128,7 @@ class Plan extends RefCounted:
 				if int(a[3]) != int(b[3]):
 					return int(a[3]) < int(b[3])
 				return int(a[4]) < int(b[4]))
+		var ways: Array = []
 		for one_way: Array in reaching:
 			var entry: Array = one_way[0]
 			var corner: Vector2i = one_way[1]
@@ -8196,8 +9191,107 @@ class Plan extends RefCounted:
 				for part: Dictionary in out:
 					part["_top"] = true
 			if rest.is_empty() and rest_two.is_empty():
-				return out
-		return []
+				ways.append(out)
+				if ways.size() >= most:
+					break
+		return ways
+
+	## Plate [param one] (of a piece apart) and plate [param two] (of the
+	## rest) laid again with a [constant Shapes.CORNER_PLATE] across an L of
+	## three of their studs, at least one of each, and the rest of each laid
+	## as [method _across_ways] lays it. A straight part across reaches only
+	## the stud of [param two] beside [param one]; the corner reaches that and
+	## the next, so where [param two] is held only at its far end, or bridges
+	## two parts under it, the corner still stands on what held it. Plates
+	## with studs of one colour only, and only where the corner's studs can be
+	## read off its mesh ([method _corner_turns]): no tile, no glass. Each way
+	## the corner first; at most [constant REACH_WAYS].
+	func _corner_ways(one: Dictionary, two: Dictionary, colours: bool) -> Array:
+		if colours or int(one["_h"]) != 1 or int(two["_h"]) != 1 \
+				or (one["_studs"] as Array).size() != (one["_cells"] as Array).size() \
+				or (two["_studs"] as Array).size() != (two["_cells"] as Array).size() \
+				or int(one["color"]) != int(two["color"]):
+			return []
+		var colour: int = int(one["color"])
+		if Shapes.is_glass(library, colour) or made_only and not _made(Shapes.CORNER_PLATE, colour):
+			return []
+		var turns: Array = _corner_turns()
+		if turns.is_empty():
+			return []
+		var cells: Dictionary = {}
+		var first: Dictionary = {}
+		var low := Vector2i(1 << 30, 1 << 30)
+		var high := -low
+		for cell: Vector2i in one["_cells"]:
+			cells[cell] = true
+			first[cell] = true
+		for cell: Vector2i in two["_cells"]:
+			cells[cell] = true
+		for key: Variant in cells:
+			var cell: Vector2i = key
+			low = low.min(cell)
+			high = high.max(cell)
+		var y: int = roundi(float(one["y"]))
+		var ways: Array = []
+		for cx: int in range(low.x - 1, high.x + 1):
+			for cz: int in range(low.y - 1, high.y + 1):
+				for rot: int in 4:
+					var studs: Array[Vector2i] = []
+					var mine: int = 0
+					for step: Vector2i in turns[rot]:
+						var at_: Vector2i = Vector2i(cx, cz) + step
+						if not cells.has(at_):
+							studs.clear()
+							break
+						studs.append(at_)
+						mine += 1 if first.has(at_) else 0
+					if studs.is_empty() or mine == 0 or mine == studs.size():
+						continue
+					var rest: Dictionary = cells.duplicate()
+					for at_: Vector2i in studs:
+						rest.erase(at_)
+					var out: Array = [{"part": Shapes.CORNER_PLATE, "color": colour, "x": cx, "y": y, "z": cz,
+						"rot": rot, "_cells": studs, "_h": 1, "_studs": studs, "_base": studs}]
+					for part: Dictionary in _tile(rest, y, colour, Shapes.CORE_PLATES, {}, -1):
+						out.append(_annotated(part, Shapes.CORE_PLATES, 1, true))
+					if rest.is_empty():
+						ways.append(out)
+						if ways.size() >= REACH_WAYS:
+							return ways
+		return ways
+
+	## [constant Shapes.CORNER_PLATE]'s studs at each quarter turn, the cells
+	## from its corner they stand on, read off its mesh as [method
+	## _ledge_turns] reads the ledge's; [] where its mesh is not to hand, as
+	## in a browser before it fetches the part.
+	func _corner_turns() -> Array:
+		if not _corner_studs.is_empty() or library == null:
+			return _corner_studs
+		var mesh: Lbm.PartMesh = library.mesh_for(Shapes.CORNER_PLATE)
+		if mesh == null:
+			return []
+		var cover: AABB = Rounds._cover(library, Shapes.CORNER_PLATE)
+		var out: Array = []
+		for rot: int in 4:
+			var basis: Basis = BrickLattice.basis_for("up", rot)
+			var low: Vector3 = Rounds._low(basis, cover)
+			var cells: Array[Vector2i] = []
+			for connector: Lbm.Connector in mesh.connectors:
+				if connector.kind != "stud" or connector.gender != "male" \
+						or (basis * connector.axis).y < 0.9:
+					continue
+				var p: Vector3 = basis * connector.position - low
+				var cell := Vector2i(floori(p.x / 20.0), floori(p.z / 20.0))
+				if cell.x < 0 or cell.y < 0 or cell.x > 1 or cell.y > 1:
+					return []
+				if not cells.has(cell):
+					cells.append(cell)
+			# Three studs of a 2 x 2, or it is not the part this is for.
+			if cells.size() != 3:
+				return []
+			out.append(cells)
+		_corner_studs = out
+		return out
 
 	func _free(covered: Dictionary, cell: Vector2i, j: int) -> bool:
 		var key := Vector3i(cell.x, j, cell.y)

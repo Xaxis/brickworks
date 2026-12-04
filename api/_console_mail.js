@@ -30,6 +30,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "./_db.js";
 import { rawOf } from "./_raw.js";
+import { byTime } from "./_time_order.js";
 
 /// The checks' own signing secret: a test's, nobody's real one.
 export const STAND_IN_MAIL_SECRET = "whsec_YnJpY2t3b3JrcyBjaGVja3MgbWFpbCBzdGFuZC1pbiwgbm9ib2R5IHMgcmVhbCBvbmU=";
@@ -172,7 +173,7 @@ export async function mailRead(request, tests = false) {
     mails.push({ id: one.sent_id || null, kind: one.kind, address: one.address, subject: one.subject, at: one.at,
       last_at: one.at, states: [], detail: null, kept: one.state, what: one.what || null });
   }
-  mails.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  mails.sort(byTime("at", { newest: true }));
   const totals = { sent: 0, delivered: 0, delayed: 0, bounced: 0, complained: 0, failed: 0 };
   for (const day of got.by_day || []) for (const key of Object.keys(totals)) totals[key] += Number(day[key]) || 0;
   totals.kept_dry = (got.kept || []).filter((one) => one.state === "dry").length;

@@ -74,7 +74,7 @@ func run(url: String, headers: PackedStringArray, body: String,
 	var client := HTTPClient.new()
 	var tls: TLSOptions = TLSOptions.client() if where["tls"] else null
 	if client.connect_to_host(where["host"], where["port"], tls) != OK:
-		_fail("could not reach %s" % where["host"])
+		_fail("could not reach “%s”" % where["host"])
 		return
 
 	var deadline: int = _in(quiet_seconds)

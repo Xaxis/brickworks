@@ -267,6 +267,8 @@ func _redraw_line() -> void:
 			else ("Hide its brief" if open_rules else "Show its brief")]
 	_hide.tooltip_text = "Hide this line for %s" % said["title"]
 	_hide.accessibility_name = "Hide the line for %s" % said["title"]
+	# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
+	set_meta(&"notice_title", "Challenge")
 	visible = true
 	_details.visible = open_rules
 	if open_rules:

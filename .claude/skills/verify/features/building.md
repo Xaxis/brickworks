@@ -2,7 +2,7 @@
 
 Pointing at a stud and getting a brick there, selecting several, taking it back.
 
-<!-- covers: scene:main, ui:place and remove, ui:box select, ui:selection outline, cli:selection outline in a browser, ui:the hover drawn at the device's pace, ui:selection edits, ui:undo and redo, ui:copy paste and duplicate, ui:patterns, ui:move and turn a selection, ui:select by colour part or connection, ui:hide and show only, ui:menus and toolbar, ui:the app menu, cli:app menu probe, cli:app menu in a browser, cli:submenus probe, cli:submenus in a browser, ui:one header in every mode, cli:appchrome probe, ui:tooltips let clicks through, ui:tool modes, ui:properties panel, ui:properties under the bin, ui:status bar, ui:model size and weight, ui:accessibility, ui:snap and turn step, ui:lock parts, ui:stud grid, ui:tour, ui:remembered layout, ui:assistant on or off, cli:no AI in a browser, ui:interface languages, cli:languages probe, ui:replace part, ui:undo history, ui:mirror a selection, ui:place under a part and on side studs, ui:snap onto a joint, ui:ball joints by hand, ui:on by the joint it was picked up by, ui:a pose that holds its own weight, ui:swing on a hinge, ui:typed place and hinge, cli:off-grid probe, cli:placing probe, cli:placing in a browser, ui:hoses and chains by hand, cli:hoses and chains by hand in a browser, ui:bands and springs by hand, cli:springs probe, ui:sub-assemblies, ui:model tree, ui:sections, lib:sections suggested, cli:sections in a browser, ui:measure, ui:docked panels, ui:what the app is busy with, ui:floor, cli:floor in a browser, cli:build a real set by hand in a browser, ui:grab and move on a joint, lib:rigid bodies and joints, lib:moving a body on its joint, cli:grab in a browser, lib:moving a chain of joints, lib:closed loops of joints, lib:racks and their pinions, lib:worms hold their gears, lib:linear actuators, lib:a model that tips falls, lib:swinging on a free joint, lib:coasting when flung, lib:hoses follow a grab, cli:the builder's frames after a change, ui:gears put in mesh by hand, ui:train tracks end to end, ui:meet on hinges, ui:type a number while moving, cli:typed moves probe, ui:find a command, cli:palette probe, cli:first build probe, cli:palette in a browser, ui:connect by a point, cli:connect probe, ui:handles on the selection, cli:handles probe, cli:set walk probe, ui:split and merge parts, cli:splitmerge probe, ui:a dragged part carries what rests on it, cli:carryrest probe, ui:measure and handles by finger, cli:fingertools probe, ui:more's first rows and adding to a selection by finger, cli:smalls2 probe, ui:a phone's chrome gives the model the screen, cli:phonechrome probe, cli:challengefit probe, ui:find and replace everywhere, cli:swapfind probe, cli:swapfind phone probe, ui:copies follow only where a person could, cli:followfix probe, cli:wingplace probe, cli:room steady probe, ui:rare lots swapped for common ones, ui:a model rebuilt from what you own, cli:rareswap probe, cli:ownswap probe, cli:rsreview probe, cli:rsreview phone probe, ui:finish the surfaces, cli:finishpass probe, cli:fpfix probe, cli:fpjudge probe, cli:seatswap probe, cli:smalls9 probe, cli:grabselect probe, ui:edit at a step, cli:stepedit probe, cli:stepreview probe, cli:paste from another tab, cli:pastereview probe, cli:pastereview flow, cli:simgrab probe, cli:wide150 probe, cli:studio words probe, ui:simple's controls swapped in live, cli:simple_switch probe, ui:simple mode, cli:simplep1 probe, cli:simple2 probe, cli:simple3 probe, cli:simplereview3 probe, cli:simple4 probe, cli:simplereview4 probe, cli:simplesides probe, cli:simplestart probe, cli:simplesave probe, cli:simplestart2 probe, cli:carreview probe, cli:simplestart3 probe, cli:carrev2 probe, cli:simplestart4 probe, cli:carfix probe, ui:every part and every colour in simple, cli:simplemore probe, ui:more like this and the stack in simple, cli:simplemore2 probe, cli:simplemore3 probe, cli:smrev probe, cli:appwalk3 probe -->
+<!-- covers: scene:main, ui:place and remove, ui:box select, ui:selection outline, cli:selection outline in a browser, ui:the hover drawn at the device's pace, ui:selection edits, ui:undo and redo, ui:copy paste and duplicate, ui:patterns, ui:move and turn a selection, ui:select by colour part or connection, ui:hide and show only, ui:menus and toolbar, ui:the app menu, cli:app menu probe, cli:app menu in a browser, cli:submenus probe, cli:submenus in a browser, ui:one header in every mode, cli:appchrome probe, ui:tooltips let clicks through, ui:tool modes, ui:properties panel, ui:properties under the bin, ui:status bar, ui:model size and weight, ui:accessibility, ui:snap and turn step, ui:lock parts, ui:stud grid, ui:tour, ui:remembered layout, ui:assistant on or off, cli:no AI in a browser, ui:interface languages, cli:languages probe, ui:replace part, ui:undo history, ui:mirror a selection, ui:place under a part and on side studs, ui:snap onto a joint, ui:ball joints by hand, ui:on by the joint it was picked up by, ui:a pose that holds its own weight, ui:swing on a hinge, ui:typed place and hinge, cli:off-grid probe, cli:placing probe, cli:placing in a browser, ui:hoses and chains by hand, cli:hoses and chains by hand in a browser, ui:bands and springs by hand, cli:springs probe, ui:sub-assemblies, ui:model tree, ui:sections, lib:sections suggested, cli:sections in a browser, ui:measure, ui:docked panels, ui:what the app is busy with, ui:floor, cli:floor in a browser, cli:build a real set by hand in a browser, ui:grab and move on a joint, lib:rigid bodies and joints, lib:moving a body on its joint, cli:grab in a browser, lib:moving a chain of joints, lib:closed loops of joints, lib:racks and their pinions, lib:worms hold their gears, lib:linear actuators, lib:a model that tips falls, lib:swinging on a free joint, lib:coasting when flung, lib:hoses follow a grab, cli:the builder's frames after a change, ui:gears put in mesh by hand, ui:train tracks end to end, ui:meet on hinges, ui:type a number while moving, cli:typed moves probe, ui:find a command, cli:palette probe, cli:first build probe, cli:palette in a browser, ui:connect by a point, cli:connect probe, ui:handles on the selection, cli:handles probe, cli:set walk probe, ui:split and merge parts, cli:splitmerge probe, ui:a dragged part carries what rests on it, cli:carryrest probe, ui:measure and handles by finger, cli:fingertools probe, ui:more's first rows and adding to a selection by finger, cli:smalls2 probe, ui:a phone's chrome gives the model the screen, cli:phonechrome probe, cli:challengefit probe, ui:find and replace everywhere, cli:swapfind probe, cli:swapfind phone probe, ui:copies follow only where a person could, cli:followfix probe, cli:wingplace probe, cli:room steady probe, ui:rare lots swapped for common ones, ui:a model rebuilt from what you own, cli:rareswap probe, cli:ownswap probe, cli:rsreview probe, cli:rsreview phone probe, ui:finish the surfaces, cli:finishpass probe, cli:fpfix probe, cli:fpjudge probe, cli:seatswap probe, cli:smalls9 probe, cli:grabselect probe, ui:edit at a step, cli:stepedit probe, cli:stepreview probe, cli:paste from another tab, cli:pastereview probe, cli:pastereview flow, cli:simgrab probe, cli:wide150 probe, cli:studio words probe, ui:simple's controls swapped in live, cli:simple_switch probe, ui:simple mode, cli:simplep1 probe, cli:simple2 probe, cli:simple3 probe, cli:simplereview3 probe, cli:simple4 probe, cli:simpletap probe, cli:steproom probe, cli:simplereview4 probe, cli:simplesides probe, cli:simplestart probe, cli:simplesave probe, cli:simplestart2 probe, cli:carreview probe, cli:simplestart3 probe, cli:carrev2 probe, cli:simplestart4 probe, cli:carfix probe, ui:every part and every colour in simple, cli:simplemore probe, ui:more like this and the stack in simple, cli:simplemore2 probe, cli:simplemore3 probe, cli:smrev probe, ui:start from a picture or a description in simple, cli:simplestart5 probe, cli:simplestart browser flow, cli:appwalk3 probe, cli:railfit probe, cli:simpleshort probe, cli:uprightfit probe, cli:langpat probe, cli:ipadtap probe -->
 
 ## Sub-features
 
@@ -766,7 +766,26 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   screen, its handle swiped to the whole screen or away, gone with a pick.
   On a phone on its side (wider than tall, not a tablet: `PhoneShell.side`,
   decided again as it turns, phonesizes) the row is a rail down the right
-  edge, its seven tools in one column or two (`RAIL_TOOL`, `RAIL_TALL`), and
+  edge, its seven tools laid out by one rule for every short window
+  (`_lay_rail`, railfit): every picture whole at 100%'s 24 points and every
+  word whole, each button laid out the first of `RAIL_MODES` that fits down
+  the window: "over" (picture over word, one or two columns, as at 100%),
+  then "beside" (picture beside word, a fingertip tall, up to `RAIL_MOST`
+  columns); only where neither fits, or the rail would leave the model
+  under `MODEL_LEAST`, "alone" (pictures in fingertip cells, 48 x 44
+  points, up to four columns, each still named for a screen reader and by
+  its tooltip). Each column as wide as the longest word in the language
+  shown plus `RAIL_AIR`; each button's height read from the button with its
+  full picture and word (`_rail_cell_for`: an estimate came out 10 points
+  short, and `_share_row` shrank every picture to 21 points at 100%). Laid
+  out again whenever the window changes with the points to the unit kept,
+  as Settings, Interface size does, and when the language changes. Colour's
+  swatch and More's dots are drawn at the button's picture, as big, over or
+  beside its word (`RowPicture`). livereds373 shrank one column's buttons
+  to fit at 130% and 150%: its pictures were specks and Colour's swatch lay
+  over its word; before it, More lay under the window's foot (app_a11y at
+  844 x 390). `railfit_probe --phone` reads 844 x 390, 667 x 375 and
+  932 x 430 at 100-150% in en/de/fr/es and prints each case's mode. And
   the sheets stand beside the model as a tablet's panels do: Parts on the
   left, Colour, More and the rest against the rail, each as wide as
   `SIDE_PHONE` where the model keeps `MODEL_LEAST` (423 points at
@@ -778,14 +797,35 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   groups and parts bottom-aligned for the thumb) where the column fits the
   height, else along the foot as before; the model 52% in sight at
   844 x 390 where it was 32%. Under `PartsBin.SHORT_SCREEN` (500 points
-  tall) the bin is `short` (`_lay_short`, decided again as it turns): the
-  search and the chips share one row (`bin_search_row`), the chips one line
-  a finger slides with no shelf counts, Prints and List in the sheet's head
-  before Done (`set_head`, given back before `PhoneShell._rebuild` frees
-  the sheet), and the status said only where nothing is listed
-  (`_fit_foot_line`): two whole rows of tiles at 844 x 390 where pre261's
-  chips and four status lines left a sliver (`sizes_probe --only=parts`,
-  `bin_list_top_probe` slides the row to reach a chip). A sheet from the foot stands on the screen's
+  tall), or given under `SHORT_ROOM` (400 points) of its own height (a half
+  sheet on a 667-point iPhone SE gave it 277: no whole row of parts, the part
+  a search found first under the foot and not tapped; devicewalk2,
+  2026-12-03), the bin is `short` (`_lay_short`, decided again as it turns):
+  Prints and List in the sheet's head before Done (`set_head`, given back
+  before `PhoneShell._rebuild` frees the sheet), the status said only where
+  no row is listed, parts, constructions or palettes (`_fit_foot_line`,
+  `_first_row`: Techniques' two-line status cut an SE's first construction),
+  and the chips' window as tall as the shelves' rows and no taller: where
+  pre261's chips and four status lines left a sliver, a whole row of parts
+  under the search and the chips at every phone size (`sizes_probe
+  --only=parts`, `bin_list_top_probe`). The shelves wrap under the search
+  short as everywhere (`_fit_shelves`), each whole in the chips' window and
+  a drag of the sheet's list from sight: the short layout once put the chips
+  in one line beside the search that a finger slid sideways, and at
+  390 x 844 Techniques, Fits and Like this lay past the screen's edge, so
+  bin_flow's tap on Techniques at 557 showed nothing (rel-m374 held;
+  binphone). A new list is held at its search, or lower by as little as
+  shows its first row whole where the search, the shelves and a row are
+  taller than the list (`_search_top`: a short sheet at 130% or 150%, a phone
+  on its side), but at the search while it is typed in; a chip a finger
+  presses ends the typing (`_end_typing`). `binshelf_phone_probe` lays
+  375 x 667, 390 x 844, 430 x 932, 844 x 390 and 667 x 375 at 100, 130 and
+  150%: each shelf whole in the chips' window, unscrolled, and brought whole
+  into sight by a drag of the list (which are out of sight as the sheet
+  opens is said, "--"), the head's buttons one height, Techniques tapped
+  where a finger sees it lists "window in a wall" with its first
+  construction whole, the first row of parts whole above the foot after a
+  search, and with the keyboard up at 375 x 667 and 390 x 844. A sheet from the foot stands on the screen's
   foot, taller than asked where what it holds needs more, up to the whole
   screen, and back down when it needs less (`Sheet._place`, on every change
   of its least size): it was placed from a fixed top and grew down past the
@@ -850,7 +890,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the app's own audit (`window.brickworksAskPhone`, `Main._phone_audit`):
   every target 44 points or more, no text under 12, nothing off the screen
   (a control wholly under the screen counts: the audit passed over those,
-  and so missed the bin's foot on a phone on its side).
+  and so missed the bin's foot on a phone on its side). A target its scrolls
+  cut also carries `seen`, the box of what they show (devicewalk2: a list's
+  last row half under its own edge is not under what lies past it). The
+  device walk (`tools/web/devicewalk_flow.mjs`, five devices, clunks.json
+  with a picture each) reads the same audit: a control of the screen before
+  a sheet (`phone_panel_<t>`) or a panel came over it is not counted under
+  it, two targets overlap by their `seen` boxes and one may sit inside
+  another by a point, and Save is judged by the model's name in the page
+  state (`storage.title`).
   That audit, and every other ask of the app's in tools/web (Phone, Layout,
   Words: `askApp` in `tools/web/browser.mjs`), is waited for by the app's
   tellings, not the clock: it fails once the app has told the page 20 times
@@ -990,7 +1038,21 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   room above the keyboard (`TouchSizing._show_focus`, `LaidOut.into_view`):
   scrolled at once, it was measured against the room before the keyboard,
   and Settings, AI's Model field was left under the keyboard 8 times in 8
-  (`keyboard_field_probe`, 390x844, Model and Max output 24 times). A dialog wider than the screen is
+  (`keyboard_field_probe`, 390x844, Model and Max output 24 times). A field in
+  no dialog is read the same way (`TouchSizing.typed_field`: the Parts sheet's
+  search, the assistant's box): the phone's sheet holding it is laid out in the
+  room above the keyboard, its whole height there (`PhoneShell.Sheet._room`,
+  `TouchSizing.keyboard_over`, told by `keyboard_moved`), and back at its own
+  height as the keyboard goes; before, only a dialog's field was, and on an
+  iPhone SE the parts' search sat under the keyboard (devicewalk, 2026-12-01;
+  `PROBE_SIZE=375x667 tools/probe.sh keyboard_field_probe --phone`, the Parts
+  sheet's search 6 times, then the dialog's 24). Raised over the keyboard on an
+  SE the sheet's head sits over Simple's chips, so every sheet's body is
+  opaque (the phone's `Sheet` face, its bars' and Simple's tray `BACK`, More
+  like this and Share in Simple: at 0.985 "Show the assistant" read through
+  behind Done), and Prints and List in the head take the row's height as Done
+  does (`PartsBin._place_foot_buttons`; List stood 5 points short). The probe
+  checks both with the keyboard up (devicewalk2). A dialog wider than the screen is
   made narrower (`TouchSizing._narrower`): a line too long wraps, and a row of
   buttons too long flows onto a second line inside its own row. And again
   whenever what it holds grows wider than it was laid out while it is open
@@ -1057,7 +1119,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `tools/web/dialogs_flow.mjs` (preview checks `dialogs`, `dialogs_430`,
   `dialogs_768` and `dialogs_1024`, a size each), at 390 x 844,
   430 x 932 (3x), 768 x 1024 and 1024 x 768 (2x) with touch events: from More,
-  scrolled to by a finger, Save as typed into above the keyboard and saved;
+  scrolled to by a finger (each menu's name too, before its tap: at 1024 x 768
+  Make, Tools and Help stand below the list's foot, and taps where they were
+  drawn went to the row of tools, livereds373), Save as typed into above the keyboard and saved;
   Open's menu, Rename or delete saved models, one renamed and deleted and its
   Undo; a version opened from Versions; Share's name typed, published by link
   where signed in; Settings, Reduce motion changed and back; Build together
@@ -1906,6 +1970,42 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   sub-model), keys and brands pass. `--words-to=FILE` writes every line
   read (lang, English, drawn), so the English can be compared byte for
   byte with a run of the commit before.
+  A pattern whose own words name its sentence ("opened %s — %d bricks",
+  "Press %s to save “%s”.") takes whatever its places hold, a title or a
+  part's name said or as it is. A bare connective, whose own words are all
+  Language.CONNECTIVES or none ("%s as %s", "%d in %s", "by %s", "the %s in
+  %s", "%s: %s"), takes words with no entry only when none of them is the
+  interface's own English (a lowercase word of the msgids, NAME_JOINS
+  aside): a kept name, a key, a code or a handle is held; anything else
+  leaves the line whole in English, never mixed ("%s as %s" took "… so it
+  was kept as it was: it is in Files", German "… kept als it was …",
+  langpat). A line joined by " — ", " · ", ". " keeps a part found nowhere
+  whole beside the parts said ("A small modular corner shop — 797
+  Steine"), and holds it like a bare place where those parts are only
+  counts or connectives ("3 of 5 · …"); a way a bare place refuses still
+  lets the pattern's other splits be tried (langpat2). A bare place said
+  through another pattern counts as said only as far as that pattern's own
+  places are said or held ("the %s in %s" took "this file is kept" through
+  "%s kept" and drew "Teil (this file is behalten)"); and a worded pattern
+  with its place at an edge that served one call site with known words
+  gives way to that site's whole lines (the key's line in Settings, Keys;
+  "no room to tip it over there"; "hanging from a friction pin"; "3 of your
+  models are"; the report's thanks; file and host names quoted in "could
+  not read “%s”", "could not reach “%s”") (langfix). `langpat probe`
+  (`tools/probe.sh langpat_probe --words`, headless) draws 20 such
+  sentences in de/fr/es and fails on any not drawn as written, then 20
+  lines the patterns must keep ("opened Car — 61 bricks", "Press Ctrl+S to
+  save “Car”.", "View › Show everything", "Save   Ctrl+S", "copied 1 part
+  — Ctrl-V to paste", "by brickmanbill", the four examples' titles beside
+  their counts, Ask's line, …), each said with only its names in English,
+  and the twelve lines a worded pattern with an open place at its edge
+  tore while they had no entry ("paste again to try again" in "%s again",
+  "Undo takes it out." in "Undo %s", "Not saved: there are no parts …" in
+  "Not saved: %s.", "each side is 1 to 32 studs" in "%s studs", …), each
+  said whole by its own entry (locale390),
+  and model_store's notices of a last model that did not open said whole. With `PROBE_SIZE=390x844 … --pictures=DIR`
+  (a window) start-up keeps a model none of whose parts this build has
+  and the notice is pictured in en/de/fr/es (`DIR/390x844_<code>_notice.png`).
 - `remembered layout` (`src/ui/shell_prefs.gd`): the columns open or folded
   (`parts_open`, and the right column's tab, `assistant_open` or else
   `properties_open`, for a wide window; `narrow_side`, "parts", "properties"
@@ -3816,7 +3916,19 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   smalls2, against docs/app_ux8/phonewalk.md's counts): on a phone or a tablet
   (`Phone.on`) only. More opens on its first rows, two to a line
   (`PhoneShell.QUICK`, `phone_quick_<command>` in `controls_by_name`), each
-  in its menu too: two taps where the walk counted 4 to 11. Select tapped
+  in its menu too: two taps where the walk counted 4 to 11. Settings and
+  Account stand in More's head beside Done (`_head_more`,
+  `Sheet.head_button`, `phone_sheet_more_settings` and
+  `phone_sheet_more_account`, railfit): Settings was the last row of Tools,
+  below a 1024 x 768 tablet's fold behind 13 tiles and five menus. Account
+  (who is signed in, and Sign out) gives way where the head has no room
+  (`Sheet.fit_head`, measured, never shown to try) and stays in Help; a
+  bare Sign out beside Done was not put there, one tap from signing out by
+  mistake. On a phone the head grows by the grip's room, so the grip lies
+  on no button; the title is whole or not drawn, never a cut word ("Meh",
+  "Mor"). `railfit_tablet_probe` (1024 x 768, 768 x 1024, 1280 x 800) and
+  `railfit_probe` (844 x 390, 390 x 844) at 100% and 150% in en and de:
+  Settings on the screen with no scroll, pressed it opens Settings. Select tapped
   while lit with nothing in hand turns `EditVerbs.adding` on (the pointer
   with a plus; the hint says "tap parts to add or take out · Select when
   done"): each tap adds a part or takes it out, a tap on nothing keeps them,
@@ -3845,6 +3957,27 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   them, Select ending it. `line`: "opened Car" not left over Motions.
   `words`: Simulate's and Measure's lines drawn without click, names kept, no
   visible label saying click with Simulate open. `--only=` any of those.
+- `railfit probe` (`src/dev/railfit_probe.gd`, railfit): windowed, laid out
+  as a browser of each size lays the studio out (the window sized inside
+  Xvfb's larger screen, the browser's scale set, Interface size and the
+  language chosen as Settings chooses them); about ten minutes, in the
+  suite. A phone (940 x 940 by its header): 844 x 390, 667 x 375 and
+  932 x 430 at 100, 115, 130 and 150% in en, de, fr and es, FAIL on a rail
+  button off the window or under the header, over another, under 44 points
+  either way, its picture under the app's own 24 points in that window
+  (whole units: 23.3 at 932 x 430) or under 23, its word cut or without
+  its room beside or under the picture, Colour's swatch reaching its word,
+  or some words shown and some not; a line per case with the columns, the
+  mode (over, beside, alone), the pictures' points, the rail's and the
+  model's width. Then More at 844 x 390 and 390 x 844 (100% and 150%, en
+  and de). `railfit_tablet_probe` (1280 x 1024 by its header, the same
+  script with `--tablet`): More at 1024 x 768, 768 x 1024 and 1280 x 800;
+  then Colour, Open recent and a part's sheet at 1024 x 768, each printing
+  which rows stand below its foot. More's checks: wholly on the screen,
+  Settings in its head on the screen with no scroll and a fingertip, its
+  word whole, pressed it opens Settings and More goes; Account beside it
+  where it fits; More's title whole or not drawn. A picture of each in
+  `--pictures=DIR`.
 - `sizes probe` (`src/dev/sizes_probe.gd`, phonesizes): windowed, at
   PROBE_SIZE laid out as a phone's browser lays it out from its first frame
   (Main.scaled_as_web), or a tablet's past 600 points; about eight minutes.
@@ -4454,8 +4587,12 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   go over the tray or a second finger down puts nothing down; a tap on a
   tile then a finger's tap on the model shows its ghost there and waits
   (`SimpleLayer.ghost_waits`): a tap on the ghost puts it down, a tap
-  elsewhere shows it there, a drag from it carries it and lets go as from
-  the tray (a mouse's click puts one down at once). One finger builds and two
+  elsewhere shows it there, and a tap that would show it where it already
+  stands puts it down too (ipadtap: a 2 x 4 aimed beside a brick rises onto
+  it, off the finger's line, and on an iPad two taps there put nothing
+  down); a drag from it carries it and lets go as from the tray (a mouse's
+  click puts one down at once). A tap with a brick in hand while a model is
+  still laid in says so, as a drop does. One finger builds and two
   move the view: a tap on a placed part selects it (Turn, Copy, Delete come
   up on the right), a drag moves it with what rests on it and lets it snap
   again, over the red bin that shows while it moves it is deleted; Turn is a
@@ -4580,6 +4717,138 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   author's steps on step 1, the brick put in Simple in step 1 before the
   file's first STEP, Full back on step 1 showing it; the switch made with
   Full chosen and following the controls.
+- `simpletap probe` (`src/dev/simpletap_probe.gd`; headless, `tools/probe.sh
+  simpletap_probe`, `-- --desktop` for a desktop's layout; sharetap): in
+  Simple nothing moves from under a finger on its way, and a press goes to
+  the control the person saw under it (`SimpleLayer.routed_press`, from
+  `_input`; every button of the layer, its step bar and its notices, noted
+  where it stood when a frame was drawn after a `_lay_out`, never at a pass
+  between two draws: an opened notice is laid twice before it is first
+  drawn, and the first, never seen, once made a tap on Got it Report this's
+  or Fit's, uprightfit2). A control that came into view under the finger
+  before it came down is the press's: that is what the person saw there
+  (Got it over Fit's place a moment after the step's parts moved the row).
+  A set's step bar, worked out seconds after Simple
+  opened on a loaded phone, came in over Save and Share and put them 160
+  points lower, and a tap on Share as it went opened nothing (8 of 20 at
+  390 in WebKit, rel-m372). The row of Fit, Save and Share stands under the
+  header and the bar (`steps_slot`) under the row, the notices under that;
+  where Undo and Redo stand up the left side (600 points across or more,
+  a phone on its side too) the bar leaves their column:
+  a bar of 160 points put in the slot moves none of the nine buttons and
+  stands under the row. The tray 160 points taller (its rows wrapping)
+  moves the round buttons higher: a finger down before the new place was
+  drawn (by the touch's own time, `Main.touch_down_ago_ms`,
+  `window.brickworksTouchDownAgoMs`; the probe's stand-in is
+  `Main.touch_down`) on Undo's old place is one press of Undo for its touch
+  and the click Godot raises from it, and the same on Redo's; down 300 ms
+  after Redo's new place was drawn is Redo's, 800 ms after lands where it
+  does (Turn, Copy, Delete and the bin show only with a part chosen or
+  carried, and a hidden button's move is not noted); a panel drawn over the
+  old place has the press; a second finger on Redo's old place while a brick
+  is carried from the tray puts the brick back and presses Redo; a drag
+  aside, a press on the model and one on Undo where it is now go where they
+  land; a mouse's click on the place Undo left when the tray went back is
+  Undo's. With the Simple start screen (sharetap2): Describe it's field
+  opened goes under the row and a notice under the field, the row unmoved;
+  a tap on the field where the notice stood a moment before is the field's
+  (the layer's own controls are never "drawn over" it); shut, the notice
+  goes back. A bar of 160 points put in over a notice moves the notice under
+  it (came, uprightfit2): a finger down on the notice's old place before the
+  bar's place there was drawn is the notice's, one down after it was drawn
+  goes where it lands (the bar). The notice comes into a slot already as
+  tall as one, so nothing resizes and nothing lays out: either slot sorted
+  again notes its buttons' places (`sort_children`), or the notice was never
+  noted and the press went to neither (ipadtap). Headless the window's input never reaches the layer: each press
+  is given to `routed_press` (or `_input`) as the window gives it.
+- `ipadtap probe` (`src/dev/ipadtap_probe.gd`; windowed,
+  `PROBE_SIZE=1180x820 tools/probe.sh ipadtap_probe -- --tablet`, an iPad on
+  its side as the suite runs it; `820x1180 -- --tablet` upright and `390x844`
+  a phone by hand; `--pictures=DIR`): a tap on the model with a brick in hand
+  does what the line says ("Tap it to put it down") or says why. devicewalk's
+  act (a notice over the model, Fit, the tray's 2 x 4, two taps at the
+  model's middle, 80 points right of it and 80 left; 55 under 600 across):
+  one brick down at each spot. A brick on the plate, then at 63 points over
+  the whole model's room a tap and a second at the same point: down, or why
+  said, never nothing. A tap on the ghost where it stands puts it down
+  there; a tap while the model is still laid in says why.
+- `steproom probe` (`src/dev/steproom_probe.gd`; windowed, `tools/probe.sh
+  steproom_probe` at 390 x 844, `PROBE_SIZE=820x1180` or `1280x800` too,
+  `-- --pictures=DIR`; sharetap): 346-2 opened in Simple from a stand-in
+  library (`tools/web/serve.py` on `--serve-port`, 13944 unless named) as
+  Make your own version opens it. Every frame from the model in to 2 s after
+  its step bar is up, and with the bar three steps on and back (it grows and
+  shrinks with a step's parts), Fit, Save, Share, Undo, Redo, Turn, Copy,
+  Delete and the bin stay where they first stood (each move named, frame and
+  points); the bar under the row of Fit, Save and Share, over none of the
+  layer's buttons (at 844 x 390 it once came down over Undo and Redo up the
+  left), inside the window; the model's room (`SimpleLayer.model_room`)
+  under the bar, its size before and with the bar printed. Pictures of the window and its top as the model is in and with the
+  bar up. On rel-m372 Share moves 160 points down as the bar comes.
+- `simpleshort probe` (`src/dev/simpleshort_probe.gd`; windowed,
+  `PROBE_SIZE=844x390 tools/probe.sh simpleshort_probe`, `667x375` and
+  `932x430` too, `390x844` for a tall window's layout unchanged, `--
+  --pictures=DIR --serve-port=N --sizes=100,115,130,150`; simpleshort): Simple
+  on a short window (under 500 points tall: any phone on its side, at any
+  interface size) keeps the model the biggest thing on the screen. One rule
+  (`SimpleLayer.SHORT_DOWN`, `StepsBar.SHORT_DOWN`): Save, Share and Fit in
+  the header's row after Simple | Full (`PhoneShell.header_room`,
+  `SimpleLayer._lay_in_header`); a set's step bar one line, the row of steps
+  (96 points at the least) beside the five, the step's parts and words folded
+  into Parts (off on a short window, its own switch), the row folded into the
+  step's number (Go to a step) where the line has no room for it; a notice a
+  line of its words (`simple_notice_line`) that opens the whole notice;
+  Simple's line under them, never past the view's middle; the tray down the
+  side at every short window, its colours folded into one swatch of the
+  chosen colour by the tabs (`_colours_folded`, `_paint_well`) where a row of
+  them does not fit. 346-2 opened from a stand-in library (`tools/web/serve.py`)
+  with its steps up, Simple's line saying what it leaves, then a restore
+  notice too, at each size: "share" lines (the model's view uncovered, and the
+  tallest band whose middle half nothing crosses: at least half on a short
+  window), every one of Save, Share, Fit, Undo, Redo and the five shown in the
+  window a fingertip each way over none of the others, the line and notices
+  over none of them and not on the bar; the notice's line opens it and Got it
+  is a fingertip in the window, then takes it away. Pictures
+  `WxH_S_line.png`, `WxH_S_notice.png`, `WxH_S_opened.png`. pre261 fails
+  the half at every short window (18 to 28% at 100 to 130%; 0% at 150%, the
+  tray along the foot). Held upright too since uprightfit (`PROBE_SIZE=390x844`,
+  `430x932`, `375x667`, `-- --langs=en,de,fr,es` lays each size out in each
+  language, pictures `WxH_S_xx_*.png`): the half and the notice's line are
+  checked on every phone window, either way round, and the layout printed
+  (Save, Share and Fit under the header or, `_row_under`, over the model's
+  top under the bar; the tray's colours on fewer rows, `_colours_given`, or
+  folded). At every size (uprightfit2): the opened notice is not laid again
+  after its first drawn frame (each control's place read every frame for 30
+  frames after), its buttons are noted as come into view (from no place, not
+  from where the strip last sorted them for the size before), and a press on
+  Got it is Got it's; the moves of the notice's coming, its opening and the
+  step's parts shown from More are printed. On uprightfit (8011f44ea) a press
+  on Got it went to Report this or Fit at 390 x 844 130% and 150%, 375 x 667
+  115% and 150%. Since noticeline the folded line says the notice's title
+  (`SimpleLayer.NOTICE_TITLE`, a meta each notice sets: "Model kept",
+  "Loose parts", "Update", ...), never the first words of its sentence: the
+  line is checked to say the restore notice's title whole, every notice's
+  title (read from the scripts that set them) is checked to fit whole in the
+  line's room at each size and language and to have a de/fr/es entry, and
+  every notice shown to carry one. Tight (375 x 667 at 150%) the line takes
+  the row under the bar, Save, Share and Fit a line lower while a notice
+  shows (`_line_first`); beside Undo and Redo only where even that does not
+  fit (`_line_beside`, its words ending at a whole word). On d01ab71be the
+  line said "The m" at 375 x 667 150% and every line began "The model you
+  were working on".
+- `uprightfit probe` (`src/dev/uprightfit_probe.gd`; windowed, `tools/probe.sh
+  uprightfit_probe -- --pictures=DIR` for a phone at 390 x 844,
+  `PROBE_SIZE=1280x1024 ... -- --tablet` for a tablet at 1024 x 768; railfit
+  probe's layout): at 100% and 150% a part's sheet (This part, from a finger
+  held on a part) has Delete, Paint, Duplicate and Copy
+  (`Shell.ON_A_PART_BY_USE`, tests/test_part_sheet_order.py) in sight without
+  a scroll, the rows below the foot named; Colour's first swatch, a solid
+  colour, in sight. Then in Full and Simple a part lifted off a three-part
+  model: Settings (More's head in Full, the menu's command in Simple) keeps
+  it in hand, a pointer move and a tap on Settings neither move it nor put it
+  down, closed it is still in hand and Select puts it back where it stood;
+  Account's Sign out puts it back where it stood, nothing in hand. Every part
+  where it stood each time. Pictures `part_*`, `colour_*`, `hand_*`.
 - `simplesides probe` (`src/dev/simplesides_probe.gd`; `PROBE_SIZE=390x844
   tools/probe.sh simplesides_probe`, `PROBE_SIZE=1280x800 ... -- --desktop`,
   headless with `--headless-ok`): a red 2 x 4, a blue 2 x 4 on it, a 1 x 2
@@ -4742,7 +5011,13 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   does not sit on studs: Full places it"), shown at 0.38 alpha, never ridden
   out. Keys: "/" opens the group shown, Shift+C every colour, both with the
   search focused (Main.SIMPLE_KEEPS); Escape shuts only the sheet, and while
-  a part rides Main's Escape lets it go.
+  a part rides Main's Escape lets it go. While the sheet shows, what of
+  Simple's own its room meets gives way, each group whole
+  (`SimpleLayer._giving_way`: the row of Save, Share and Fit, Undo and
+  Redo, Turn, Copy and Delete, the start's offers), back as it shuts or a
+  part rides out of it; on an iPad its search lay under Save and Fit and its
+  tiles under Undo and Redo (devicewalk2 walk6 `off` 4; touchfit,
+  2026-12-04). A short window's row in the header is clear of it and stays.
 - `simplemore probe` (`src/dev/simplemore_probe.gd`, headless:
   `tools/probe.sh simplemore_probe -- --headless-ok [--desktop]`,
   `--case=tray,parts,refuse,colours,keys,save,again`, `--tray=FILE` to keep
@@ -4767,7 +5042,16 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   (`BrickWorld.set_drawn`), the hint "Let go for more like it · drag to lift
   the stack". Let go unmoved opens the sheet in like mode (title "More like
   this", the part first and lit, then its family sorted by sizes differing in
-  one way first, then the rest of its kind). A tap in it calls `more_swap`:
+  one way first, then the rest of its kind). Before every part's order is
+  made (`SimpleMore.ordered()` false, "Finding every part…") it lists the
+  part and the tray row's; when the order comes to a list shown 250 ms
+  (`SEEN_MS`) or more, those tiles stay where they are and the rest comes
+  after them (`_relist(true)`): laid out again, the family moved under a
+  finger on its way and a 1 x 1 tapped swapped in a 2 x 2 (devicewalk2,
+  2026-12-03). Its scroll keeps the bar's room whether the bar shows or not
+  (`SCROLL_MODE_RESERVE`): the tiles stretch to the width, and the list grown
+  past an iPad's sheet brought the bar and moved the top row 5 to 8 points.
+  A tap in it calls `more_swap`:
   `_swap_why` first (no room with the blockers flashed, off the plate, would
   stand on nothing by `BrickLattice.rise_onto`, a part it holds left in the
   air by `Builder.left_in_the_air`, flashed: every part joined to it by
@@ -4830,6 +5114,73 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   family member of a brick, plate and slope; stacks lifted, let go every way,
   copied, saved through someone else's file; the hold's frames on a 40-high
   stack.
+- `start from a picture or a description in simple` (`src/ui/simple_start.gd`
+  SimpleStart `plate_empty`/`describe_ready`/`take_picture`/`plan`/`_lay`/
+  `describe`/`stop`/`_designed`, `src/ui/simple_layer.gd`
+  `_show_offers`/`_lay_offers`/`open_describe`/`send_describe`/`landed`,
+  `src/ui/chat_panel.gd` `ask_design`/`working`/`run_line`/`stop_run`/
+  `last_run`; simplestart5, 2026-12-02; docs-site/simple.md#start,
+  docs/SIMPLE_MORE.md rungs 9 and 10): on an empty plate (no part but the
+  scenery) with the hand empty, the pills `simple_from_picture` and, while
+  the person's own assistant can send (`describe_ready`, cached a second),
+  `simple_describe` show at the model's foot by the tray (a row or a column,
+  over the Undo row where none fits beside it; the line rises over them);
+  gone the moment a part is chosen or put down, back when the plate is empty
+  again. Start from a picture: PickImage (`undecoded`) from the press, the
+  chooser shut says nothing; `plan` off the main thread (32 studs on the long
+  side, short side to the nearest 8, centred cut, `Mosaic.make` mixed, no
+  dither); the plate grown by `FloorLayer.put`, the plates laid a slice a
+  frame (`FramePace` light) as top-level parts, input on the model refused
+  while they go down and an Undo between slices taking back what was laid;
+  one `Builder.record` step of removes plus the floor step, `last_laid`.
+  Describe it: the `simple_describe_panel` across the top under Fit (not
+  `simple_describe`, its button's name: a sibling of the same name came
+  to the page as an @-name), made before the controls so its field
+  joins the window (simplestart6), kept
+  across a resize (made again only for a new size of interface or
+  language), Enter or Build it sending once, `tidy_words`, 500 letters;
+  `ChatPanel.ask_design` with sketches off on a fresh conversation;
+  `SimpleStart.step` puts "Building it · " and the run's line on Simple's
+  line; `simple_stop_run` presses the run's own Stop; at the end every
+  actor's steps since it began folded to one (`Builder.fold_since`) and
+  `last_design` built/stopped/failed/not started. `run_key`: brickify and
+  ask_claude (kept in `SIMPLE_KEEPS`) open the two where shown, else say why.
+- `simplestart5 probe` (`src/dev/simplestart5_probe.gd`; headless
+  `tools/probe.sh simplestart5_probe -- --headless-ok [--desktop]`, a
+  phone's layout by default; windowed with `--pictures=DIR` at
+  `PROBE_SIZE=390x844`, `844x390`, `820x1180 ... --tablet` and
+  `1280x800 ... --desktop`): Simple entered over the untouched car, the
+  plate empty, Start from a picture offered, Describe it only with the
+  assistant shown and something of the person's own to design with: their
+  key (`OwnKey._this_visit`, written nowhere), another AI on its key
+  (`ProviderSettings` who = key, `not_ready` empty), their own Claude Code
+  or Copilot (`ChatPanel.designing_locally`); never with none, the
+  assistant hidden, or another AI chosen with no key; each on
+  the screen, a fingertip tall, clear of Undo, Redo, Save, Share, Fit and the
+  tray; a 3001 chosen hides them, put down they stay gone, Undo brings them
+  back; a 640 x 480 picture through `take_picture`: reading said on the
+  line, laid in more than 50 plates on a 32 x 24 plate as one step, every
+  plate acted on and on the plate's top, painted and built on from the tray,
+  Undo twice back to the picture, once more to an empty 16 x 16 and the
+  offers, Redo the same words; Describe it's field at the top (its foot over
+  45% of the room), a fingertip tall, 501 letters refused with words; a
+  black wall answered by a stand-in Messages API on ports 13810-13819
+  (`submit_design`), designing, field shut, Stop shown, the line building,
+  landed as one step and undone in one; a second run held at its request
+  and stopped, the plate as it was; Ctrl+K opening the field, Ctrl+I over a
+  part saying why. Its header names the windowed command first: probe.sh
+  runs the first, and a picture asked of a headless run fails.
+- `simplestart browser flow` (`tools/web/simplestart_flow.mjs`; against a
+  local export behind `node tools/web/relay_server.mjs PORT
+  --static=build/web` with `.env` loaded, or a preview with BW_BYPASS;
+  `--picture=FILE`, run under `tools/release/live_db.sh`): at 390 by a
+  finger in WebKit as an iPhone and in Chromium, as the checks' test
+  account: Simple on the plate the studio opens with offers Start from a
+  picture and not Describe it; the file chooser answered, the picture laid
+  in plates, Undo back to the empty plate and the offer; a key pasted in
+  Full's assistant (Anthropic answered in the page), Describe it offered
+  in Simple, words typed, Build it held while pictured, the wall landed,
+  Undo. Pictures `<engine>_390_<n>_<moment>.png`.
 - `appwalk3 probe` (`src/dev/appwalk3_probe.gd`, extends smrev's; headless
   `tools/probe.sh appwalk3_probe -- --headless-ok [--case=roof,tabs]`,
   pictures `PROBE_SIZE=390x844 tools/probe.sh appwalk3_probe --

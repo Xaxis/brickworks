@@ -272,6 +272,7 @@ import { withClaudeMarks } from "./_claude_social.js";
 import { notifyAddress, notifyConfirm, notifyFlush, notifyRead, notifySet, notifyTest } from "./_notify.js";
 import { announceDrop, announceEdit, announceKeep, announceLimit, announceMailAddress, announceMailMost, announcePreview,
   announceRead, announceSend, announceUnschedule, announceWithdraw } from "./_announce.js";
+import { byTime, compareTimes } from "./_time_order.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -1008,7 +1009,7 @@ async function commentsShown(reported) {
     ]);
     const all = new Map();
     for (const one of [...(named || []), ...(newest || [])]) all.set(one.id, one);
-    return [...all.values()].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    return [...all.values()].sort(byTime("at", { newest: true }));
   } catch (trouble) {
     if (/: 404$/.test(String(trouble?.message || ""))) return [];
     throw trouble;
@@ -1060,7 +1061,7 @@ async function report(tests = false) {
   for (const tab of tabs) {
     const mine = connectors.get(tab.owner) || { count: 0, seen: null };
     mine.count += 1;
-    if (!mine.seen || tab.seen_at > mine.seen) mine.seen = tab.seen_at;
+    if (!mine.seen || compareTimes(tab.seen_at, mine.seen) > 0) mine.seen = tab.seen_at;
     connectors.set(tab.owner, mine);
   }
 
@@ -1074,7 +1075,7 @@ async function report(tests = false) {
       connectors: connectors.get(user.id)?.count || 0,
       connector_seen: connectors.get(user.id)?.seen || null,
     }))
-    .sort((a, b) => String(b.last_sign_in || "").localeCompare(String(a.last_sign_in || "")));
+    .sort(byTime("last_sign_in", { newest: true }));
 
   return {
     accounts: people.length,

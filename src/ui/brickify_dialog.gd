@@ -162,7 +162,7 @@ func take(bytes: PackedByteArray, file_name: String, extras: Dictionary = {}) ->
 	await _on_picked(bytes, file_name, extras)
 	said.disconnect(heard)
 	if _mesh == null:
-		return str(why[0]) if not str(why[0]).is_empty() else "could not read %s" % file_name
+		return str(why[0]) if not str(why[0]).is_empty() else "could not read “%s”" % file_name
 	return ""
 
 
@@ -246,7 +246,7 @@ func _on_picked(bytes: PackedByteArray, file_name: String, extras: Dictionary) -
 		WorkerTasks.collect(task)
 		mesh = read[0]
 	if mesh == null or not mesh.error.is_empty():
-		said.emit(mesh.error if mesh != null else "could not read %s" % file_name.get_file())
+		said.emit(mesh.error if mesh != null else "could not read “%s”" % file_name.get_file())
 		return
 	said.emit("")
 	show_for(mesh)
