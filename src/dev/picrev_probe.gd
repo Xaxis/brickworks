@@ -156,6 +156,10 @@ func _run() -> void:
 	_world = _main.get("_world")
 	_builder = _main.get("_builder")
 	_store = _main.get("_store")
+	# A probe's store keeps nothing (Main: --script), so every autosave read
+	# here was of no file at all (r1: 0 bytes in every case). The person's
+	# app keeps its working model: so does this run, in its own data dir.
+	_store.keeps = true
 	_bar = _main.get("_bar")
 	_shell = _main.get("_shell")
 	_assistant = _main.get("_assistant")
@@ -616,10 +620,23 @@ func _autosaved(bare: bool) -> void:
 		ReferenceImage.same(ReferenceImage.read(auto), laid) and not _line_of(auto, "HIDDEN_COLOURS").is_empty()
 		and not _line_of(auto, " BIN ").is_empty())
 	await _done_api()
+	# A reload: the model in memory gone, the autosave's bytes as written,
+	# then the start's restore. Nothing written while it is put away.
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(ModelStore.autosave())
+	_store.keeps = false
+	await _say("clear_model", {})
+	await _frames(4)
+	print("    MEASURE %s put away: title %s, %d parts, picture %s, hidden %s, bins %s" % [name, _store.title,
+		_parts(), _reference().has_picture(), str(_store.hidden_scheme).left(20), _store.bin_sets])
+	var back_file: FileAccess = FileAccess.open(ModelStore.autosave(), FileAccess.WRITE)
+	back_file.store_buffer(bytes)
+	back_file.close()
+	_store.keeps = true
 	var back: int = _store.restore()
 	await _until_laid()
-	print("    MEASURE %s restored (%d): title %s, %d parts, picture %s, hidden %s, bins %s" % [name, back,
-		_store.title, _parts(), ReferenceImage.same(_store.reference, laid),
+	await _frames(4)
+	print("    MEASURE %s restored (%d): title %s, %d parts, picture %s (shown %s), hidden %s, bins %s" % [name,
+		back, _store.title, _parts(), ReferenceImage.same(_store.reference, laid), _reference().has_picture(),
 		str(_store.hidden_scheme).left(40), _store.bin_sets])
 	_check("%s restored: named %s, the picture back as laid" % [name, _store.title], _store.title == title
 		and ReferenceImage.same(_store.reference, laid))
