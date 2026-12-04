@@ -448,7 +448,7 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 		bar.menus.add_child(button)
 	_fold_into(bar.more)
 	var app_menu: PopupMenu = bar.mark.get_popup()
-	_fill(app_menu, APP_MENU)
+	_fill(app_menu, app_rows())
 	app_menu.id_pressed.connect(_on_id)
 	app_menu.about_to_popup.connect(func() -> void: _refresh(app_menu))
 	var holds: String = ("About, feedback, finding a command, the website, the docs and your "
@@ -2231,6 +2231,20 @@ func _shown(items: Array) -> Array:
 	return out
 
 
+## The app's menu's rows as this window shows them: with the phone's
+## controls (PhoneShell) Settings… too, after Send feedback…, as a Mac's app
+## menu has it after About. A phone has no menu bar, and in Simple no More,
+## so its Menu is the one way to the rest, and Interface size, Language and
+## the rest were out of reach while building in Simple (phonewalk,
+## 2026-12-04). The desktop's is Tools › Settings…, its one home there.
+func app_rows() -> Array:
+	if app == null or app.get("_phone") == null:
+		return APP_MENU
+	var out: Array = APP_MENU.duplicate()
+	out.insert(out.find("feedback") + 1, "settings")
+	return out
+
+
 ## The menus as a phone's More lists them (PhoneShell). The app's menu's
 ## rows go under Help too, where About and the docs were before the phone's
 ## bar had the mark; finding a command by typing is for a keyboard.
@@ -2298,7 +2312,7 @@ func _fill_again() -> void:
 	# The app's menu too: Beta hub is in it for a tester alone.
 	var app_menu: PopupMenu = bar.mark.get_popup()
 	app_menu.clear(true)
-	_fill(app_menu, APP_MENU)
+	_fill(app_menu, app_rows())
 	if context != null:
 		context.queue_free()
 		context = null
@@ -2539,8 +2553,8 @@ func _check_stability() -> void:
 		if not floating.is_empty():
 			parts.append(Stability.floating_words(floating) + ", selected")
 		if not weak.is_empty():
-			parts.append("%d weak joint%s, selected: %s" % [weak.size(), "" if weak.size() == 1 else "s",
-				(weak[0] as Stability.Risk).message])
+			parts.append(Language.count(weak.size(), "%d weak joint, selected: %s", "%d weak joints, selected: %s")
+				% [weak.size(), (weak[0] as Stability.Risk).message])
 		said = "; ".join(parts)
 	bar.say(said)
 	# With no pose to weigh, the balance as it stands is what the check read
@@ -3795,9 +3809,10 @@ func change_look(op: String, at: Instructions.Step, fields: Dictionary = {}) -> 
 			if not locked and fields.get("placed") is Array:
 				undo.append_array(_placed_undo(fields["placed"]))
 			words = ("the page step %d starts unlocked" % number) if locked \
-				else ("the page step %d starts locked: nothing on it moves, and it holds %d step%s by "
-					+ "count (a step put in or taken out among them changes which)") % [number, holds,
-					"" if holds == 1 else "s"]
+				else Language.count(holds, "the page step %d starts locked: nothing on it moves, and it holds "
+					+ "%d step by count (a step put in or taken out among them changes which)",
+					"the page step %d starts locked: nothing on it moves, and it holds %d steps by "
+					+ "count (a step put in or taken out among them changes which)") % [number, holds]
 		"page_freeze":
 			var frozen: bool = own.get("freeze") is Dictionary
 			change = {"freeze": null if frozen else {"sheet": BookletLooks.frozen_of(BookletSheet.of(world))}}
@@ -4219,8 +4234,8 @@ func page_setup(fields: Dictionary) -> String:
 	var frozen: int = world.step_looks.values().filter(func(look: Variant) -> bool:
 		return look is Dictionary and (look as Dictionary).get("freeze") is Dictionary).size()
 	if frozen > 0:
-		also.append("%d frozen page%s keep%s %s own" % [frozen, "" if frozen == 1 else "s",
-			"s" if frozen == 1 else "", "its" if frozen == 1 else "their"])
+		also.append(Language.count(frozen, "%d frozen page keeps its own", "%d frozen pages keep their own")
+			% frozen)
 	var tail: String = ("; " + "; ".join(also)) if not also.is_empty() else ""
 	if undo.is_empty():
 		return "the page is as it was: %s%s" % [BookletSheet.of(world).words(), tail]
@@ -4259,9 +4274,10 @@ func place_pages(placed: Array, words: String) -> String:
 	var undo: Array = _placed_undo(free)
 	var first: int = (free[0][0] as Instructions.Step).number if not free.is_empty() else -1
 	undo = AuthorSteps.squash(undo)
-	var tail: String = ("; the locked page%s of step%s %s passed by" % ["" if passed.size() == 1
-		else "s", "" if passed.size() == 1 else "s", ", ".join(PackedStringArray(passed.map(
-			func(start: int) -> String: return str(start))))]) if not passed.is_empty() else ""
+	# Steps listed, not counted: each sentence its own entry.
+	var tail: String = (Language.count(passed.size(), "; the locked page of step %s passed by",
+		"; the locked pages of steps %s passed by") % ", ".join(PackedStringArray(passed.map(
+			func(start: int) -> String: return str(start))))) if not passed.is_empty() else ""
 	if undo.is_empty():
 		return "the pages were laid out so already" + tail
 	builder.record(undo, words)

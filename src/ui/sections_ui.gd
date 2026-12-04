@@ -96,8 +96,8 @@ func accept(numbers: Array = []) -> String:
 	if made.is_empty():
 		return "nothing to accept"
 	shell.verbs.edited.call()
-	var said: String = "made %d section%s: %s" % [made.size(), "" if made.size() == 1 else "s",
-		", ".join(Array(made).map(func(path: String) -> String: return Assemblies.label(path)))]
+	var said: String = Language.count(made.size(), "made %d section: %s", "made %d sections: %s") % [
+		made.size(), ", ".join(Array(made).map(func(path: String) -> String: return Assemblies.label(path)))]
 	shell.bar.say(said)
 	return said
 

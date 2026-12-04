@@ -31,7 +31,9 @@ def entries(code: str) -> list[tuple[str, str]]:
 
     An entry with a context (msgctxt, a word's second sense: "White" as a
     render's backdrop) has it before its msgid, as gettext keys it:
-    "backdrop\x04White".
+    "backdrop\x04White". An entry with a form for each count (msgid_plural,
+    msgstr[n]) is two: its English for one with its first form, its English
+    for any other count with its second.
     """
     out: list[tuple[str, str]] = []
     field = ""
@@ -42,7 +44,10 @@ def entries(code: str) -> list[tuple[str, str]]:
                 .replace("\\\\", "\\"))
 
     def done() -> None:
-        if "msgstr" in got and got.get("msgid"):
+        if "msgid_plural" in got and got.get("msgid"):
+            out.append((got["msgid"], got.get("msgstr[0]", "")))
+            out.append((got["msgid_plural"], got.get("msgstr[1]", "")))
+        elif "msgstr" in got and got.get("msgid"):
             context = got.get("msgctxt")
             out.append((f"{context}\x04{got['msgid']}" if context else got["msgid"], got["msgstr"]))
 
@@ -53,11 +58,17 @@ def entries(code: str) -> list[tuple[str, str]]:
             got = {"msgctxt": unquote(line[8:])}
             field = "msgctxt"
         elif line.startswith("msgid "):
-            if "msgstr" in got:
+            if "msgstr" in got or "msgstr[0]" in got:
                 done()
                 got = {}
             got["msgid"] = unquote(line[6:])
             field = "msgid"
+        elif line.startswith("msgid_plural "):
+            got["msgid_plural"] = unquote(line[13:])
+            field = "msgid_plural"
+        elif re.match(r"msgstr\[\d\] ", line):
+            field = line[:line.index(" ")]
+            got[field] = unquote(line[len(field) + 1:])
         elif line.startswith("msgstr "):
             got["msgstr"] = unquote(line[7:])
             field = "msgstr"
@@ -101,6 +112,59 @@ def test_a_pattern_keeps_its_places(code: str) -> None:
             kinds = [m.group().endswith("d") for m in PLACES.finditer(english)]
             took = [m.group().endswith("d") for m in PLACES.finditer(said)]
             assert kinds == took, f"{code}: {english!r} -> {said!r}"
+
+
+RULES = {"de": "nplurals=2; plural=(n != 1);", "fr": "nplurals=2; plural=(n > 1);",
+         "es": "nplurals=2; plural=(n != 1);"}
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_counts_take_the_languages_own_rule(code: str) -> None:
+    """A count's form is chosen by the language's rule, as CLDR has it: French
+    says one for 0 as well as 1 ("0 pièce"); German and Spanish for 1 only.
+    Each counted entry has a form for each, and no entry of its own says a
+    form of it again (it would be found first, for every count)."""
+    text = (ROOT / "locale" / f"{code}.po").read_text(encoding="utf-8")
+    assert f'"Plural-Forms: {RULES[code]}\\n"' in text, f"{code}: no Plural-Forms {RULES[code]}"
+    plural = re.findall(r'^msgid "(.*)"\nmsgid_plural "(.*)"\nmsgstr\[0\] "(.*)"\nmsgstr\[1\] "(.*)"$', text, re.M)
+    assert len(plural) > 100, f"{code}: {len(plural)} counted entries"
+    for one, many, first, second in plural:
+        assert first and second, f"{code}: {one!r} lacks a form"
+        assert one != many, f"{code}: {one!r} says one and many alike"
+    plain = set(re.findall(r'^msgid "(.*)"\nmsgstr ', text, re.M))
+    again = sorted({one for one, *_ in plural} & plain | {many for _, many, *_ in plural} & plain)
+    assert not again, f"{code}: said again outside its counted entry: {again[:5]}"
+
+
+def test_no_line_counts_with_an_english_s() -> None:
+    """tools/plural_check.py refuses "%d set%s"-style counts and passes the
+    tree as it is."""
+    import subprocess
+    import sys
+    done = subprocess.run([sys.executable, str(ROOT / "tools" / "plural_check.py")],
+                          capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stdout[-2000:]
+
+
+def test_the_plural_check_refuses_a_suffix(tmp_path: Path) -> None:
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("plural_check", ROOT / "tools" / "plural_check.py")
+    check = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(check)
+    (tmp_path / "src" / "ui").mkdir(parents=True)
+    (tmp_path / "src" / "ui" / "counted.gd").write_text((ROOT / "src/ui/counted.gd").read_text())
+    (tmp_path / "src" / "ui" / "new_panel.gd").write_text(
+        'func said(n: int) -> String:\n'
+        '\treturn "%d set%s" % [n, "" if n == 1 else "s"]\n'
+        'func also(n: int) -> String:\n'
+        '\treturn Language.count(n, "%d set", "%d sets") % n + Counted.of(n, "widget")\n'
+        'func fine(n: int) -> String:\n'
+        '\treturn Counted.of(n, "set") + Counted.of(n, "widget", "widgets")\n')
+    refused = check.check(tmp_path)
+    assert any("new_panel.gd:2:" in line and 'English "s"' in line for line in refused), refused
+    assert any("new_panel.gd:4:" in line and '"widget"' in line for line in refused), refused
+    assert not any("new_panel.gd:6:" in line for line in refused), refused
+    assert len(refused) == 2, refused
 
 
 @pytest.mark.parametrize("code", LANGUAGES)

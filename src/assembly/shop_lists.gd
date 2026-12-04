@@ -184,8 +184,8 @@ static func why_left_off(made: Dictionary, shop: String) -> String:
 	if not colours.is_empty():
 		why.append("BrickLink has no number for %s" % ", ".join(colours))
 	if int(made.get("made_parts", 0)) > 0:
-		why.append("%d made part%s" % [int(made["made_parts"]),
-			"" if int(made["made_parts"]) == 1 else "s"])
+		why.append(Language.count(int(made["made_parts"]), "%d made part", "%d made parts")
+			% int(made["made_parts"]))
 	return "; ".join(why)
 
 

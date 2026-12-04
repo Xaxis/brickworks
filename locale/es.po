@@ -27,6 +27,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 # The menu bar's menus and their rows
 msgid "File"
@@ -2184,12 +2185,6 @@ msgstr "%s pegatinas y piezas retiradas"
 msgid "%s parts can be placed in this build"
 msgstr "%s piezas se pueden colocar en esta versión"
 
-msgid "%s parts"
-msgstr "%s piezas"
-
-msgid "%d part"
-msgstr "%d pieza"
-
 msgid "%s parts made in %s"
 msgstr "%s piezas en %s"
 
@@ -2387,12 +2382,6 @@ msgstr "Selección: %s en %s. Un clic en un color pinta la pieza"
 msgid "%s in %s, selected: a colour clicked paints them"
 msgstr "Selección: %s en %s. Un clic en un color pinta las piezas"
 
-msgid "%d colours"
-msgstr "%d colores"
-
-msgid "1 colour"
-msgstr "1 color"
-
 msgid "A dot marks the %d colours it comes in"
 msgstr "Un punto marca los %d colores en que existe la pieza"
 
@@ -2409,11 +2398,6 @@ msgid "it was made in no other"
 msgstr "no se fabricó en ningún otro"
 
 # The line along the foot
-msgid "%s bricks"
-msgstr "%s piezas"
-
-msgid "%d brick"
-msgstr "%d pieza"
 
 msgid "stands up"
 msgstr "se sostiene"
@@ -2915,12 +2899,6 @@ msgstr "Más"
 msgid "Add a picture of it"
 msgstr "Añadir una imagen"
 
-msgid "1 picture of it"
-msgstr "1 imagen"
-
-msgid "%d pictures of it"
-msgstr "%d imágenes"
-
 msgid "No key yet? Get one at console.anthropic.com"
 msgstr "¿Aún sin clave? En console.anthropic.com"
 
@@ -3397,12 +3375,6 @@ msgstr "Pesando el modelo…"
 msgid "it stands up — no joint is carrying more than it can hold"
 msgstr "se sostiene — ninguna unión soporta más de lo que puede aguantar"
 
-msgid "1 weak joint, selected: %s"
-msgstr "1 unión débil, seleccionada: %s"
-
-msgid "%d weak joints, selected: %s"
-msgstr "%d uniones débiles, seleccionadas: %s"
-
 msgid "%s hangs from %s on 1 stud with %s g past it, %sx its studs' working load"
 msgstr "%s cuelga de %s sobre 1 espiga, con %s g más allá, %s veces la carga de trabajo de sus espigas"
 
@@ -3484,14 +3456,8 @@ msgstr "Se vuelca, a %s espigas más allá del borde %s tal como está, la peor 
 msgid "Add %d g (%d 2x4 bricks) %s, or widen it 1 stud to the %s"
 msgstr "Añade %d g (%d ladrillos 2x4) %s, o ensánchalo 1 espiga por el lado %s"
 
-msgid "Add %d g (%d 2x4 bricks) %s, or widen it 1 stud to the %s."
-msgstr "Añade %d g (%d ladrillos 2x4) %s, o ensánchalo 1 espiga por el lado %s."
-
 msgid "Add %d g (%d 2x4 bricks) %s, or widen it %d studs to the %s"
 msgstr "Añade %d g (%d ladrillos 2x4) %s, o ensánchalo %d espigas por el lado %s"
-
-msgid "Add %d g (%d 2x4 bricks) %s, or widen it %d studs to the %s."
-msgstr "Añade %d g (%d ladrillos 2x4) %s, o ensánchalo %d espigas por el lado %s."
 
 msgid "in the middle of the base"
 msgstr "en el centro de la base"
@@ -3502,14 +3468,8 @@ msgstr "cerca del borde %s"
 msgid "Widen it 1 stud to the %s"
 msgstr "Ensánchalo 1 espiga por el lado %s"
 
-msgid "Widen it 1 stud to the %s."
-msgstr "Ensánchalo 1 espiga por el lado %s."
-
 msgid "Widen it %d studs to the %s"
 msgstr "Ensánchalo %d espigas por el lado %s"
-
-msgid "Widen it %d studs to the %s."
-msgstr "Ensánchalo %d espigas por el lado %s."
 
 msgid "left"
 msgstr "izquierdo"
@@ -3710,14 +3670,8 @@ msgstr "Ejemplos"
 msgid "Try one of these"
 msgstr "Prueba uno de estos"
 
-msgid "%d bricks"
-msgstr "%d ladrillos"
-
-msgid "1 brick"
-msgstr "1 ladrillo"
-
 msgid "%d bricks, %s"
-msgstr "%d ladrillos, %s"
+msgstr "%d piezas, %s"
 
 msgid "today at %s"
 msgstr "hoy a las %s"
@@ -4098,7 +4052,7 @@ msgid "kept “%s” — nothing opened"
 msgstr "«%s» conservado — no se ha abierto nada"
 
 msgid "opened %s — %d bricks"
-msgstr "%s abierto — %d ladrillos"
+msgstr "%s abierto — %d piezas"
 
 msgid "Opening %s…"
 msgstr "Abriendo %s…"
@@ -4343,12 +4297,6 @@ msgstr "nada que exportar"
 msgid "no saved models to download yet"
 msgstr "aún no hay modelos guardados para descargar"
 
-msgid "1 model"
-msgstr "1 modelo"
-
-msgid "%d models"
-msgstr "%d modelos"
-
 msgid "%d Jan at %s"
 msgstr "%d ene. a las %s"
 
@@ -4461,11 +4409,12 @@ msgstr "%d dic."
 msgid "%d x %d studs, %s"
 msgstr "%d x %d espigas, %s"
 
-msgid "1 plate"
-msgstr "1 placa"
+# A part one brick high: its height, in ladrillo (a count of parts is piezas)
+msgid "%d x %d studs, 1 brick"
+msgstr "%d x %d espigas, 1 ladrillo"
 
-msgid "%d plates"
-msgstr "%d placas"
+msgid "%d x %d, %s, 1 brick"
+msgstr "%d x %d, %s, 1 ladrillo"
 
 msgid "Right-click to keep it in Favourites, or drag it onto the model"
 msgstr "Clic derecho para guardarla en Favoritos, o arrástrala al modelo"
@@ -5406,26 +5355,8 @@ msgstr "Todavía trabajando en la anterior."
 msgid "Select the parts to ask about first."
 msgstr "Selecciona primero las piezas por las que quieres preguntar."
 
-msgid "Ask Claude in your chat about the 1 selected part. It sees what is selected here and changes only that."
-msgstr "Pregunta a Claude en tu chat por la pieza seleccionada. Ve lo que está seleccionado aquí y solo cambia eso."
-
-msgid "Ask Claude in your chat about the %d selected parts. It sees what is selected here and changes only that."
-msgstr "Pregunta a Claude en tu chat por las %d piezas seleccionadas. Ve lo que está seleccionado aquí y solo cambia eso."
-
 msgid "Paste a key of your own, or connect Claude, to ask about the selection."
 msgstr "Pega una clave propia o conecta Claude para preguntar por la selección."
-
-msgid "About 1 selected part"
-msgstr "Sobre 1 pieza seleccionada"
-
-msgid "About %d selected parts"
-msgstr "Sobre %d piezas seleccionadas"
-
-msgid "About 1 selected part: %s"
-msgstr "Sobre 1 pieza seleccionada: %s"
-
-msgid "About %d selected parts: %s"
-msgstr "Sobre %d piezas seleccionadas: %s"
 
 msgid "Ask about the whole model instead"
 msgstr "Preguntar mejor por todo el modelo"
@@ -5609,12 +5540,6 @@ msgstr "rechazado: %s"
 
 msgid "Ask Claude for a change in your chat, or carry on building it by hand."
 msgstr "Pide a Claude un cambio en tu chat o sigue construyéndolo a mano."
-
-msgid "Built 1 brick."
-msgstr "1 ladrillo construido."
-
-msgid "Built %d bricks."
-msgstr "%d ladrillos construidos."
 
 msgid "Stopped"
 msgstr "Detenido"
@@ -6490,18 +6415,6 @@ msgstr "un patrón de %d copias"
 msgid "no room for them all: %s"
 msgstr "no caben todas: %s"
 
-msgid "1 piece"
-msgstr "1 pieza"
-
-msgid "%d pieces"
-msgstr "%d piezas"
-
-msgid "1 lot"
-msgstr "1 lote"
-
-msgid "%d lots"
-msgstr "%d lotes"
-
 msgid "What do I need?"
 msgstr "¿Qué necesito?"
 
@@ -6584,12 +6497,6 @@ msgstr "en la lista de deseos %s"
 msgid "BrickLink emails when one is listed"
 msgstr "BrickLink envía un correo cuando se ponga una a la venta"
 
-msgid "1 element"
-msgstr "1 elemento"
-
-msgid "%d elements"
-msgstr "%d elementos"
-
 msgid "%s, %s, to upload at LEGO® Pick a Brick"
 msgstr "%s, %s, para subir a LEGO® Pick a Brick"
 
@@ -6667,9 +6574,6 @@ msgstr "Bloqueada: los clics la atraviesan hasta el modelo"
 
 msgid "Choose another…"
 msgstr "Elegir otra…"
-
-msgid "%s studs"
-msgstr "%s espigas"
 
 msgid "laid the reference picture %s"
 msgstr "imagen de referencia %s colocada"
@@ -6972,24 +6876,6 @@ msgstr "tienda"
 msgid "This part, in this colour, on BrickLink"
 msgstr "Esta pieza, en este color, en BrickLink"
 
-msgid "1 set"
-msgstr "1 set"
-
-msgid "%d sets"
-msgstr "%d sets"
-
-msgid "1 loose piece"
-msgstr "1 pieza suelta"
-
-msgid "%s loose pieces"
-msgstr "%s piezas sueltas"
-
-msgid "%s and %s — %s pieces in all, kept with your account"
-msgstr "%s y %s — %s piezas en total, guardadas con tu cuenta"
-
-msgid "%s and %s — %s pieces in all (the copy on this device)"
-msgstr "%s y %s — %s piezas en total (la copia de este dispositivo)"
-
 msgid "Sets"
 msgstr "Sets"
 
@@ -7001,9 +6887,6 @@ msgstr "La caja pasa a tener las piezas de todos estos sets, contadas juntas, y 
 
 msgid "no inventory known for this set"
 msgstr "no se conoce el inventario de este set"
-
-msgid "%s pieces"
-msgstr "%s piezas"
 
 msgid "Build from it"
 msgstr "Construir con él"
@@ -7238,7 +7121,7 @@ msgid "Step %d of %d"
 msgstr "Paso %d de %d"
 
 msgid "%d of %d bricks"
-msgstr "%d de %d ladrillos"
+msgstr "%d de %d piezas"
 
 msgid "%s, %d of %d"
 msgstr "%s, %d de %d"
@@ -7407,12 +7290,6 @@ msgstr "las que quepan"
 
 msgid "as the booklet chooses"
 msgstr "como lo elija el folleto"
-
-msgid "1 part"
-msgstr "1 pieza"
-
-msgid "%d parts"
-msgstr "%d piezas"
 
 msgid "Move to step"
 msgstr "Mover al paso"
@@ -7605,12 +7482,6 @@ msgstr "Teñido según la velocidad, azul lento a naranja rápido; el impulsor e
 
 msgid "Turn the driver at the speed chosen (Escape closes)"
 msgstr "Girar el impulsor a la velocidad elegida (Escape cierra)"
-
-msgid "1 turn a second"
-msgstr "1 vuelta por segundo"
-
-msgid "%s turns a second"
-msgstr "%s vueltas por segundo"
 
 msgid "Worst balance"
 msgstr "Peor equilibrio"
@@ -8034,12 +7905,6 @@ msgstr "Dibujar un estampado en %s"
 msgid "Draw a print on the hips and legs"
 msgstr "Dibujar un estampado en las caderas y las piernas"
 
-msgid "Draw a sticker, %s x %s mm, for 1 part"
-msgstr "Dibujar una pegatina de %s x %s mm, para 1 pieza"
-
-msgid "Draw a sticker, %s x %s mm, for %d parts"
-msgstr "Dibujar una pegatina de %s x %s mm, para %d piezas"
-
 msgid "Sticker %s x %s mm"
 msgstr "Pegatina %s x %s mm"
 
@@ -8364,12 +8229,6 @@ msgstr "Sin pegatina"
 msgid "There is no flat face there to put a sticker on"
 msgstr "Ahí no hay ninguna cara plana donde poner una pegatina"
 
-msgid "Stuck %s on 1 part"
-msgstr "%s pegado en 1 pieza"
-
-msgid "Stuck %s on %d parts"
-msgstr "%s pegado en %d piezas"
-
 msgid "Stuck %s on"
 msgstr "%s pegado"
 
@@ -8481,6 +8340,15 @@ msgstr "Hacer la pieza, guardarla y ponérsela a la figura"
 
 msgid "Back to the figure; the mould is kept as it is for next time"
 msgstr "Volver a la figura; el molde se guarda tal cual para la próxima vez"
+
+msgid "Back to the figure; the mould is kept as it is for next time (Escape)"
+msgstr "Volver a la figura; el molde se guarda tal cual para la próxima vez (Escape)"
+
+msgid "Step through the build (B)"
+msgstr "Recorrer la construcción paso a paso (B)"
+
+msgid "Every part, with BrickLink and Rebrickable lists (P)"
+msgstr "Todas las piezas, con listas de BrickLink y Rebrickable (P)"
 
 msgid "How far the brush reaches, in LDU (2.5 to a millimetre)"
 msgstr "Hasta dónde llega el pincel, en LDU (2,5 por milímetro)"
@@ -8792,35 +8660,17 @@ msgstr "%s x %s mm, %s mm de alto sin espigas"
 msgid "%s x %s mm, %s mm tall with its studs"
 msgstr "%s x %s mm, %s mm de alto con sus espigas"
 
-msgid "1 stud on top"
-msgstr "1 espiga arriba"
-
-msgid "%d studs on top"
-msgstr "%d espigas arriba"
-
 msgid "%d on its sides"
 msgstr "%d en los lados"
 
 msgid "%d on the upright"
 msgstr "%d en la parte vertical"
 
-msgid "1 place a stud goes in underneath"
-msgstr "1 lugar debajo donde encaja una espiga"
-
-msgid "%d places a stud goes in underneath"
-msgstr "%d lugares debajo donde encaja una espiga"
-
 msgid "1 place a stud goes in underneath."
 msgstr "1 lugar debajo donde encaja una espiga."
 
 msgid "%d places a stud goes in underneath."
 msgstr "%d lugares debajo donde encaja una espiga."
-
-msgid "1 tube or pin"
-msgstr "1 tubo o vástago"
-
-msgid "%d tubes or pins"
-msgstr "%d tubos o vástagos"
 
 msgid "1 tube or pin."
 msgstr "1 tubo o vástago."
@@ -8833,18 +8683,6 @@ msgstr "1 agujero Technic por el que pasa un pasador."
 
 msgid "%d Technic holes a pin goes through."
 msgstr "%d agujeros Technic por los que pasa un pasador."
-
-msgid "1 Technic hole"
-msgstr "1 agujero Technic"
-
-msgid "%d Technic holes"
-msgstr "%d agujeros Technic"
-
-msgid "1 tube or pin underneath"
-msgstr "1 tubo o vástago debajo"
-
-msgid "%d tubes or pins underneath"
-msgstr "%d tubos o vástagos debajo"
 
 msgid "Everything else about it is %s's own."
 msgstr "Todo lo demás es de %s."
@@ -8893,8 +8731,6 @@ msgid "How a builder would split it, in the order they are built. Accept makes e
 msgstr "Cómo lo dividiría un constructor, en el orden en que se construye. Aceptar convierte cada una en un subconjunto; arrastra una sobre otra para unirlas"
 
 # Simulate's report on the part groups nothing holds
-msgid "%d other part groups touch nothing the app reads as holding them (no gear in them)."
-msgstr "%d grupos de piezas más no tocan nada que la aplicación entienda que los sujeta (sin engranajes)."
 
 msgid "%d other part group touch nothing the app reads as holding them (no gear in them)."
 msgstr "%d grupo de piezas más no toca nada que la aplicación entienda que lo sujeta (sin engranajes)."
@@ -9439,6 +9275,12 @@ msgstr "rechazado: un archivo del manifiesto no es de Brickworks"
 msgid "%s × %s studs, %s tall"
 msgstr "%s × %s espigas, %s de alto"
 
+# A height in bricks, in ladrillo (a count of parts is piezas)
+msgid "%s × %s studs, %d brick tall"
+msgid_plural "%s × %s studs, %d bricks tall"
+msgstr[0] "%s × %s espigas, %d ladrillo de alto"
+msgstr[1] "%s × %s espigas, %d ladrillos de alto"
+
 msgid "Turn: by the turn step, %d° a time"
 msgstr "Giro: por paso de giro, %d° cada vez"
 
@@ -9468,12 +9310,6 @@ msgstr "Subconjunto de 1 pieza, %d dentro"
 
 msgid "Sub-assembly of %d parts, %d inside it"
 msgstr "Subconjunto de %d piezas, %d dentro"
-
-msgid "%d other copy of %s follows it"
-msgstr "%d copia más de %s la sigue"
-
-msgid "%d other copies of %s follow it"
-msgstr "%d copias más de %s la siguen"
 
 msgid "In %s"
 msgstr "En %s"
@@ -11611,12 +11447,6 @@ msgstr "espigas a lo largo de z"
 msgid "plates up"
 msgstr "placas hacia arriba"
 
-msgid "1 copy"
-msgstr "1 copia"
-
-msgid "%d copies"
-msgstr "%d copias"
-
 msgid "1 column"
 msgstr "1 columna"
 
@@ -11635,8 +11465,10 @@ msgstr "1 nivel"
 msgid "%d levels %s apart"
 msgstr "%d niveles a %s de distancia"
 
-msgid "1 stud"
-msgstr "1 espiga"
+msgid "%d levels %d brick apart"
+msgid_plural "%d levels %d bricks apart"
+msgstr[0] "%d niveles a %d ladrillo de distancia"
+msgstr[1] "%d niveles a %d ladrillos de distancia"
 
 msgid "each has room"
 msgstr "todas caben"
@@ -12058,11 +11890,6 @@ msgstr "1 pieza que no está en la biblioteca, sin contar"
 
 msgid "%d parts not in the library, not counted"
 msgstr "%d piezas que no están en la biblioteca, sin contar"
-
-# Properties' selection, a height of half a plate: "4.5 plates" (a tyre on
-# its edge is 4½)
-msgid "%s plates"
-msgstr "%s placas"
 
 msgid "How big the model is, or the parts selected: studs across and deep, plates high without the studs on top, and centimetres each way with them"
 msgstr "El tamaño del modelo, o de las piezas seleccionadas: espigas de ancho y de fondo, placas de alto sin las espigas de arriba, y centímetros en cada sentido con ellas"
@@ -13420,12 +13247,6 @@ msgstr "%d líneas de movimiento sin leer quitadas, porque la próxima apertura 
 
 # drive2 (drvrecheck F4, words): joints by their kind, and the standing line's start and studs
 
-msgid "1 joint overloaded, in red."
-msgstr "1 unión sobrecargada, en rojo."
-
-msgid "%d joints overloaded, in red."
-msgstr "%d uniones sobrecargadas, en rojo."
-
 msgid "stands, %s studs inside the %s edge"
 msgstr "se sostiene, a %s espigas dentro del borde %s"
 
@@ -13473,12 +13294,6 @@ msgstr "hacia atrás a la derecha"
 
 msgid "%s: carries %s g %s, %s"
 msgstr "%s: carga %s g %s, %s"
-
-msgid "on 1 stud"
-msgstr "sobre 1 espiga"
-
-msgid "on %d studs"
-msgstr "sobre %d espigas"
 
 msgid "on an axle keyed in its hole"
 msgstr "en un eje encajado en su agujero"
@@ -13627,18 +13442,6 @@ msgstr "Renombrar el subconjunto elegido…"
 
 msgid "Delete this palette…"
 msgstr "Borrar esta paleta…"
-
-msgid "%d palette"
-msgstr "%d paleta"
-
-msgid "%d palettes"
-msgstr "%d paletas"
-
-msgid "%d sub-assembly"
-msgstr "%d subconjunto"
-
-msgid "%d sub-assemblies"
-msgstr "%d subconjuntos"
 
 msgid "“%s”: %s"
 msgstr "«%s»: %s"
@@ -13870,9 +13673,6 @@ msgstr "Cuántas placas se eleva lo que destaca del fondo. 0 es plano."
 msgid "flat"
 msgstr "plano"
 
-msgid "%d plate"
-msgstr "%d placa"
-
 msgid "Round texture"
 msgstr "Textura redonda"
 
@@ -13911,69 +13711,6 @@ msgstr "%s mira la imagen y la planifica como lo haría un diseñador de sets LE
 
 msgid "%s looks at the picture and plans it as a designer of LEGO® Art sets would — what stands out, the textures, the stars — on your own key, as the assistant designs"
 msgstr "%s mira la imagen y la planifica como lo haría un diseñador de sets LEGO® Art — lo que destaca, las texturas, las estrellas — con tu propia clave, como diseña el asistente"
-
-msgid "%s round tiles"
-msgstr "%s baldosas redondas"
-
-msgid "1 round tile"
-msgstr "1 baldosa redonda"
-
-msgid "%s square tiles"
-msgstr "%s baldosas cuadradas"
-
-msgid "1 square tile"
-msgstr "1 baldosa cuadrada"
-
-msgid "%s larger tiles"
-msgstr "%s baldosas más grandes"
-
-msgid "1 larger tile"
-msgstr "1 baldosa más grande"
-
-msgid "%s relief plates"
-msgstr "%s placas de relieve"
-
-msgid "1 relief plate"
-msgstr "1 placa de relieve"
-
-msgid "%s cheese slopes"
-msgstr "%s tejas queso"
-
-msgid "1 cheese slope"
-msgstr "1 teja queso"
-
-msgid "%s joining plates"
-msgstr "%s placas de unión"
-
-msgid "1 joining plate"
-msgstr "1 placa de unión"
-
-msgid "%s quarter circles"
-msgstr "%s cuartos de círculo"
-
-msgid "1 quarter circle"
-msgstr "1 cuarto de círculo"
-
-msgid "%s round plates"
-msgstr "%s placas redondas"
-
-msgid "1 round plate"
-msgstr "1 placa redonda"
-
-msgid "%s 16 × 16 panels"
-msgstr "%s paneles 16 × 16"
-
-msgid "1 16 × 16 panel"
-msgstr "1 panel 16 × 16"
-
-msgid "%s stars"
-msgstr "%s estrellas"
-
-msgid "1 star"
-msgstr "1 estrella"
-
-msgid "%s large stars"
-msgstr "%s estrellas grandes"
 
 # A wedge plate's far corner cut flat (makepart3, APP_UX7 #16): the maker's checkbox, its
 # tooltip and what the dialog says of the part.
@@ -14038,21 +13775,6 @@ msgstr "%s no es un submodelo de este modelo"
 
 msgid "%s, each with its own sub-models and steps: %s"
 msgstr "%s, cada uno con sus propios submodelos y pasos: %s"
-
-msgid "%d steps"
-msgstr "%d pasos"
-
-msgid "1 step"
-msgstr "1 paso"
-
-msgid "%d sub-models"
-msgstr "%d submodelos"
-
-msgid "1 sub-model"
-msgstr "1 submodelo"
-# Names a screen reader says, with no words on screen of their own: those Access
-# gives Godot's file dialog, the choices named where they are made, and every
-# accessibility_name of the interface (a11ynames, a11y_names_probe).
 
 msgid "Kind of file"
 msgstr "Tipo de archivo"
@@ -15339,12 +15061,6 @@ msgstr "%s queda montado: sus piezas no cuentan entre las que usas para construi
 msgid "%s: %d of %d copies kept built, their parts left out of what you build with"
 msgstr "%s: %d de %d copias quedan montadas, sus piezas no cuentan entre las que usas para construir"
 
-msgid "%s and %s — %s pieces to build with, %s more in %s kept built, kept with your account"
-msgstr "%s y %s — %s piezas para construir, %s más en %s montados, guardadas con tu cuenta"
-
-msgid "%s and %s — %s pieces to build with, %s more in %s kept built (the copy on this device)"
-msgstr "%s y %s — %s piezas para construir, %s más en %s montados (la copia de este dispositivo)"
-
 msgid "Save sets as CSV"
 msgstr "Guardar los sets como CSV"
 
@@ -15637,12 +15353,6 @@ msgstr "%d lotes vienen en %d sets o menos, así que pocos vendedores los tienen
 msgid "Swapped %s for common ones, %s"
 msgstr "Intercambiados %s por otros comunes, %s"
 
-msgid "1 rare lot"
-msgstr "1 lote raro"
-
-msgid "%d rare lots"
-msgstr "%d lotes raros"
-
 msgid "Still rare: %s"
 msgstr "Aún raros: %s"
 
@@ -15839,12 +15549,6 @@ msgstr "guardado en"
 msgid "Where it's kept — %d of %s placed"
 msgstr "Dónde se guarda — %d de %s con sitio"
 
-msgid "%d part and colour"
-msgstr "%d pieza y color"
-
-msgid "%d parts and colours"
-msgstr "%d piezas y colores"
-
 msgid "Where it's kept is not in the copy on this device: a Brickworks from before places wrote it. It comes back from your account once Brickworks can be reached."
 msgstr "Dónde se guarda cada cosa no está en la copia de este dispositivo: la escribió un Brickworks de antes de los sitios. Vuelve desde tu cuenta en cuanto se pueda llegar a Brickworks."
 
@@ -15892,12 +15596,6 @@ msgstr "%s leídos: %s puestos, el resto como estaba"
 
 msgid "%s not in your collection (%s%s)"
 msgstr "%s no están en tu colección (%s%s)"
-
-msgid "%d place"
-msgstr "%d sitio"
-
-msgid "%d places"
-msgstr "%d sitios"
 
 msgid "line %d: no part numbered %s"
 msgstr "línea %d: ninguna pieza con el número %s"
@@ -17983,24 +17681,6 @@ msgstr "%s x %s x %s LDU (%s x %s x %s mm, %s x %s x %s espigas)"
 msgid "no connectors yet"
 msgstr "aún sin conexiones"
 
-msgid "%d triangles"
-msgstr "%d triángulos"
-
-msgid "%d triangle"
-msgstr "%d triángulo"
-
-msgid "%d connectors"
-msgstr "%d conexiones"
-
-msgid "%d connector"
-msgstr "%d conexión"
-
-msgid "%d edges"
-msgstr "%d aristas"
-
-msgid "%d edge"
-msgstr "%d arista"
-
 msgid "LDU"
 msgstr "LDU"
 
@@ -19193,14 +18873,15 @@ msgstr "su centro está a %s LDU del de este a lo largo de su eje"
 msgid "a %s meshes only one square to it, and these are parallel"
 msgstr "un %s solo engrana con otro perpendicular a él, y estos son paralelos"
 
+# As the catalogue names 32072 (PartWords: "Engranaje 4 pomos").
 msgid "knob wheel"
-msgstr "engranaje de tacos"
+msgstr "engranaje de pomos"
 
 msgid "bevel gear"
 msgstr "engranaje cónico"
 
 msgid "its axle is square to this one's, and gears like these mesh only on parallel axles: at right angles it takes two bevels, a crown and a spur, or two knob wheels"
-msgstr "su eje es perpendicular al de este, y engranajes como estos solo engranan en ejes paralelos: en ángulo recto hacen falta dos cónicos, una corona y un engranaje recto, o dos engranajes de tacos"
+msgstr "su eje es perpendicular al de este, y engranajes como estos solo engranan en ejes paralelos: en ángulo recto hacen falta dos cónicos, una corona y un engranaje recto, o dos engranajes de pomos"
 
 msgid "its axle passes %s LDU from this one's, and square gears mesh only where their axles cross"
 msgstr "su eje pasa a %s LDU del de este, y los engranajes en ángulo recto solo engranan donde se cruzan sus ejes"
@@ -19901,9 +19582,6 @@ msgstr "\nLimitado a la selección."
 msgid "Could not reach Brickworks to keep it. Try again."
 msgstr "No se pudo conectar con Brickworks para guardarlo. Vuelve a intentarlo."
 
-msgid "%d set%s and %s loose piece%s — %s pieces to build with, %s more in %s kept built%s"
-msgstr "%d set%s y %s pieza%s aparte — %s piezas para construir, %s más en %s montados%s"
-
 msgid "%s — %s of %s pieces owned, %s missing; %d%% in any colour"
 msgstr "%s — %s de %s piezas disponibles, faltan %s; %d%% en cualquier color"
 
@@ -20011,9 +19689,6 @@ msgstr "%s reproduce %s dentro de sí: no puede reproducirse también dentro de 
 
 msgid "Nothing was dragged, so nothing was kept.%s"
 msgstr "No se arrastró nada, así que no se guardó nada.%s"
-
-msgid "Kept %s: %d drag%s of %d joint%s, %d keys over %s s. %s Play plays it; undo takes it back.%s"
-msgstr "Se guardó %s: %d arrastre%s de %d punto%s de articulación, %d claves en %s s. %s «Reproducir» lo reproduce; deshacer lo retira.%s"
 
 msgid "%d mm on a full-frame camera: %s, %.0f° tall."
 msgstr "%d mm en una cámara de fotograma completo: %s, %.0f° de alto."
@@ -20136,3 +19811,550 @@ msgstr "1 de tus modelos está"
 
 msgid "%d of your models are"
 msgstr "%d de tus modelos están"
+
+# Counts: one entry for each counted line, its English for one as msgid and for
+# any other count as msgid_plural, a form for each in msgstr[n], chosen by
+# this language's rule (Plural-Forms above) from the count the line holds
+# (Language.count, Counted; tools/plural_check.py).
+
+msgid "%d stud"
+msgid_plural "%d studs"
+msgstr[0] "%d espiga"
+msgstr[1] "%d espigas"
+
+msgid "%d plate"
+msgid_plural "%d plates"
+msgstr[0] "%d placa"
+msgstr[1] "%d placas"
+
+msgid "%s part"
+msgid_plural "%s parts"
+msgstr[0] "%s pieza"
+msgstr[1] "%s piezas"
+
+msgid "on %d stud"
+msgid_plural "on %d studs"
+msgstr[0] "sobre %d espiga"
+msgstr[1] "sobre %d espigas"
+
+msgid "Add %d g (%d 2x4 bricks) %s, or widen it %d stud to the %s."
+msgid_plural "Add %d g (%d 2x4 bricks) %s, or widen it %d studs to the %s."
+msgstr[0] "Añade %d g (%d ladrillos 2x4) %s, o ensánchalo %d espiga por el lado %s."
+msgstr[1] "Añade %d g (%d ladrillos 2x4) %s, o ensánchalo %d espigas por el lado %s."
+
+msgid "Widen it %d stud to the %s."
+msgid_plural "Widen it %d studs to the %s."
+msgstr[0] "Ensánchalo %d espiga por el lado %s."
+msgstr[1] "Ensánchalo %d espigas por el lado %s."
+
+msgid "%d joint overloaded, in red."
+msgid_plural "%d joints overloaded, in red."
+msgstr[0] "%d unión sobrecargada, en rojo."
+msgstr[1] "%d uniones sobrecargadas, en rojo."
+
+msgid "%d part"
+msgid_plural "%d parts"
+msgstr[0] "%d pieza"
+msgstr[1] "%d piezas"
+
+msgid "%s plate"
+msgid_plural "%s plates"
+msgstr[0] "%s placa"
+msgstr[1] "%s placas"
+
+msgid "%d piece"
+msgid_plural "%d pieces"
+msgstr[0] "%d pieza"
+msgstr[1] "%d piezas"
+
+msgid "%d lot"
+msgid_plural "%d lots"
+msgstr[0] "%d lote"
+msgstr[1] "%d lotes"
+
+msgid "%s joining plate"
+msgid_plural "%s joining plates"
+msgstr[0] "%s placa de unión"
+msgstr[1] "%s placas de unión"
+
+msgid "%s 16 × 16 panel"
+msgid_plural "%s 16 × 16 panels"
+msgstr[0] "%s panel 16 × 16"
+msgstr[1] "%s paneles 16 × 16"
+
+msgid "%s star"
+msgid_plural "%s stars"
+msgstr[0] "%s estrella"
+msgstr[1] "%s estrellas"
+
+msgid "%s round tile"
+msgid_plural "%s round tiles"
+msgstr[0] "%s baldosa redonda"
+msgstr[1] "%s baldosas redondas"
+
+msgid "%s large star"
+msgid_plural "%s large stars"
+msgstr[0] "%s estrella grande"
+msgstr[1] "%s estrellas grandes"
+
+msgid "%s square tile"
+msgid_plural "%s square tiles"
+msgstr[0] "%s baldosa cuadrada"
+msgstr[1] "%s baldosas cuadradas"
+
+msgid "%s quarter circle"
+msgid_plural "%s quarter circles"
+msgstr[0] "%s cuarto de círculo"
+msgstr[1] "%s cuartos de círculo"
+
+msgid "%s round plate"
+msgid_plural "%s round plates"
+msgstr[0] "%s placa redonda"
+msgstr[1] "%s placas redondas"
+
+msgid "%s cheese slope"
+msgid_plural "%s cheese slopes"
+msgstr[0] "%s teja queso"
+msgstr[1] "%s tejas queso"
+
+msgid "%s larger tile"
+msgid_plural "%s larger tiles"
+msgstr[0] "%s baldosa más grande"
+msgstr[1] "%s baldosas más grandes"
+
+msgid "%s relief plate"
+msgid_plural "%s relief plates"
+msgstr[0] "%s placa de relieve"
+msgstr[1] "%s placas de relieve"
+
+# A model's or a set's count is in piezas, as LEGO's boxes say; ladrillo is
+# one brick as a kind of part (a 2x4 brick).
+msgid "%d brick"
+msgid_plural "%d bricks"
+msgstr[0] "%d pieza"
+msgstr[1] "%d piezas"
+
+msgid "%d other part group touches nothing the app reads as holding it (no gear in it)."
+msgid_plural "%d other part groups touch nothing the app reads as holding them (no gear in them)."
+msgstr[0] "%d grupo de piezas más no toca nada que la aplicación entienda que lo sujeta (sin engranajes)."
+msgstr[1] "%d grupos de piezas más no tocan nada que la aplicación entienda que los sujeta (sin engranajes)."
+
+msgid "%d piece left"
+msgid_plural "%d pieces left"
+msgstr[0] "%d pieza restante"
+msgstr[1] "%d piezas restantes"
+
+msgid "%d rare lot"
+msgid_plural "%d rare lots"
+msgstr[0] "%d lote raro"
+msgstr[1] "%d lotes raros"
+
+msgid "%d colour"
+msgid_plural "%d colours"
+msgstr[0] "%d color"
+msgstr[1] "%d colores"
+
+msgid "%s byte"
+msgid_plural "%s bytes"
+msgstr[0] "%s byte"
+msgstr[1] "%s bytes"
+
+msgid "%s set"
+msgid_plural "%s sets"
+msgstr[0] "%s set"
+msgstr[1] "%s sets"
+
+msgid "%s piece"
+msgid_plural "%s pieces"
+msgstr[0] "%s pieza"
+msgstr[1] "%s piezas"
+
+msgid "%s brick"
+msgid_plural "%s bricks"
+msgstr[0] "%s pieza"
+msgstr[1] "%s piezas"
+
+msgid "%d set"
+msgid_plural "%d sets"
+msgstr[0] "%d set"
+msgstr[1] "%d sets"
+
+msgid "%d loose lot"
+msgid_plural "%d loose lots"
+msgstr[0] "%d lote suelto"
+msgstr[1] "%d lotes sueltos"
+
+msgid "%d part and colour"
+msgid_plural "%d parts and colours"
+msgstr[0] "%d pieza y color"
+msgstr[1] "%d piezas y colores"
+
+msgid "%d place"
+msgid_plural "%d places"
+msgstr[0] "%d sitio"
+msgstr[1] "%d sitios"
+
+msgid "%d copy"
+msgid_plural "%d copies"
+msgstr[0] "%d copia"
+msgstr[1] "%d copias"
+
+msgid "%d loose part"
+msgid_plural "%d loose parts"
+msgstr[0] "%d pieza suelta"
+msgstr[1] "%d piezas sueltas"
+
+msgid "%d palette"
+msgid_plural "%d palettes"
+msgstr[0] "%d paleta"
+msgstr[1] "%d paletas"
+
+msgid "%d entry"
+msgid_plural "%d entries"
+msgstr[0] "%d entrada"
+msgstr[1] "%d entradas"
+
+msgid "%d edge"
+msgid_plural "%d edges"
+msgstr[0] "%d arista"
+msgstr[1] "%d aristas"
+
+msgid "%d stud on top"
+msgid_plural "%d studs on top"
+msgstr[0] "%d espiga arriba"
+msgstr[1] "%d espigas arriba"
+
+msgid "%d Technic hole through it"
+msgid_plural "%d Technic holes through it"
+msgstr[0] "%d agujero Technic que la atraviesa"
+msgstr[1] "%d agujeros Technic que la atraviesan"
+
+msgid "%d tube or pin underneath"
+msgid_plural "%d tubes or pins underneath"
+msgstr[0] "%d tubo o vástago debajo"
+msgstr[1] "%d tubos o vástagos debajo"
+
+msgid "%d clip that grips a bar 3.2 mm across"
+msgid_plural "%d clips that grip a bar 3.2 mm across"
+msgstr[0] "%d clip que sujeta una barra de 3,2 mm"
+msgstr[1] "%d clips que sujetan una barra de 3,2 mm"
+
+msgid "%d spare"
+msgid_plural "%d spares"
+msgstr[0] "%d pieza de repuesto"
+msgstr[1] "%d piezas de repuesto"
+
+msgid "%d sticker or made part"
+msgid_plural "%d stickers and made parts"
+msgstr[0] "%d pegatina o pieza hecha a mano"
+msgstr[1] "%d pegatinas y piezas hechas a mano"
+
+msgid "%d change"
+msgid_plural "%d changes"
+msgstr[0] "%d cambio"
+msgstr[1] "%d cambios"
+
+msgid "Draw a sticker, %s x %s mm, for %d part"
+msgid_plural "Draw a sticker, %s x %s mm, for %d parts"
+msgstr[0] "Dibujar una pegatina de %s x %s mm, para %d pieza"
+msgstr[1] "Dibujar una pegatina de %s x %s mm, para %d piezas"
+
+msgid "Stuck %s on %d part"
+msgid_plural "Stuck %s on %d parts"
+msgstr[0] "%s pegado en %d pieza"
+msgstr[1] "%s pegado en %d piezas"
+
+msgid "Swapped %d part for %s, %s%s."
+msgid_plural "Swapped %d parts for %s, %s%s."
+msgstr[0] "%d pieza cambiada por %s, %s%s."
+msgstr[1] "%d piezas cambiadas por %s, %s%s."
+
+msgid "Printed versions of %s %s: %d print%s"
+msgid_plural "Printed versions of %s %s: %d prints%s"
+msgstr[0] "Versiones impresas de %s %s: %d impresión%s"
+msgstr[1] "Versiones impresas de %s %s: %d impresiones%s"
+
+msgid "Sticker sheet: %d sticker in this model"
+msgid_plural "Sticker sheet: %d stickers in this model"
+msgstr[0] "Hoja de pegatinas: %d pegatina en este modelo"
+msgstr[1] "Hoja de pegatinas: %d pegatinas en este modelo"
+
+msgid "%s part in %s, %d s"
+msgid_plural "%s parts in %s, %d s"
+msgstr[0] "%s pieza en %s, %d s"
+msgstr[1] "%s piezas en %s, %d s"
+
+msgid "%s step"
+msgid_plural "%s steps"
+msgstr[0] "%s paso"
+msgstr[1] "%s pasos"
+
+msgid "brickified %s: %s parts in %d colour, %s"
+msgid_plural "brickified %s: %s parts in %d colours, %s"
+msgstr[0] "%s convertido en ladrillos: %s piezas en %d color, %s"
+msgstr[1] "%s convertido en ladrillos: %s piezas en %d colores, %s"
+
+msgid "%d picture of it"
+msgid_plural "%d pictures of it"
+msgstr[0] "%d imagen"
+msgstr[1] "%d imágenes"
+
+msgid "Ask Claude in your chat about the %d selected part. It sees what is selected here and changes only that."
+msgid_plural "Ask Claude in your chat about the %d selected parts. It sees what is selected here and changes only that."
+msgstr[0] "Pregunta a Claude en tu chat por %d pieza seleccionada. Ve lo que está seleccionado aquí y solo cambia eso."
+msgstr[1] "Pregunta a Claude en tu chat por las %d piezas seleccionadas. Ve lo que está seleccionado aquí y solo cambia eso."
+
+msgid "About %d selected part"
+msgid_plural "About %d selected parts"
+msgstr[0] "Sobre %d pieza seleccionada"
+msgstr[1] "Sobre %d piezas seleccionadas"
+
+msgid "About %d selected part: %s"
+msgid_plural "About %d selected parts: %s"
+msgstr[0] "Sobre %d pieza seleccionada: %s"
+msgstr[1] "Sobre %d piezas seleccionadas: %s"
+
+msgid "Built %d brick."
+msgid_plural "Built %d bricks."
+msgstr[0] "%d pieza construida."
+msgstr[1] "%d piezas construidas."
+
+msgid "%s and %s — %s piece in all (the copy on this device)"
+msgid_plural "%s and %s — %s pieces in all (the copy on this device)"
+msgstr[0] "%s y %s — %s pieza en total (la copia de este dispositivo)"
+msgstr[1] "%s y %s — %s piezas en total (la copia de este dispositivo)"
+
+msgid "%s and %s — %s piece in all, kept with your account"
+msgid_plural "%s and %s — %s pieces in all, kept with your account"
+msgstr[0] "%s y %s — %s pieza en total, guardada con tu cuenta"
+msgstr[1] "%s y %s — %s piezas en total, guardadas con tu cuenta"
+
+msgid "%s loose piece"
+msgid_plural "%s loose pieces"
+msgstr[0] "%s pieza suelta"
+msgstr[1] "%s piezas sueltas"
+
+msgid "%s and %s — %s piece to build with, %s more in %s kept built (the copy on this device)"
+msgid_plural "%s and %s — %s pieces to build with, %s more in %s kept built (the copy on this device)"
+msgstr[0] "%s y %s — %s pieza para construir, %s más en %s montados (la copia de este dispositivo)"
+msgstr[1] "%s y %s — %s piezas para construir, %s más en %s montados (la copia de este dispositivo)"
+
+msgid "%s and %s — %s piece to build with, %s more in %s kept built, kept with your account"
+msgid_plural "%s and %s — %s pieces to build with, %s more in %s kept built, kept with your account"
+msgstr[0] "%s y %s — %s pieza para construir, %s más en %s montados, guardadas con tu cuenta"
+msgstr[1] "%s y %s — %s piezas para construir, %s más en %s montados, guardadas con tu cuenta"
+
+msgid "With the save of %s, %d part; the model now has %d."
+msgid_plural "With the save of %s, %d parts; the model now has %d."
+msgstr[0] "En el guardado de %s, %d pieza; ahora el modelo tiene %d."
+msgstr[1] "En el guardado de %s, %d piezas; ahora el modelo tiene %d."
+
+msgid "%s stud"
+msgid_plural "%s studs"
+msgstr[0] "%s espiga"
+msgstr[1] "%s espigas"
+
+msgid "went back %d step — {redo|goes forward again}"
+msgid_plural "went back %d steps — {redo|goes forward again}"
+msgstr[0] "retrocedido %d paso — {redo|vuelve a avanzar}"
+msgstr[1] "retrocedidos %d pasos — {redo|vuelve a avanzar}"
+
+msgid "%d Technic hole"
+msgid_plural "%d Technic holes"
+msgstr[0] "%d agujero Technic"
+msgstr[1] "%d agujeros Technic"
+
+msgid "%d place a stud goes in underneath"
+msgid_plural "%d places a stud goes in underneath"
+msgstr[0] "%d lugar debajo donde encaja una espiga"
+msgstr[1] "%d lugares debajo donde encaja una espiga"
+
+msgid "%d tube or pin"
+msgid_plural "%d tubes or pins"
+msgstr[0] "%d tubo o vástago"
+msgstr[1] "%d tubos o vástagos"
+
+msgid "%d Technic hole a pin goes through"
+msgid_plural "%d Technic holes a pin goes through"
+msgstr[0] "%d agujero Technic por el que pasa un pasador"
+msgstr[1] "%d agujeros Technic por los que pasa un pasador"
+
+msgid "%d element"
+msgid_plural "%d elements"
+msgstr[0] "%d elemento"
+msgstr[1] "%d elementos"
+
+msgid "%d model"
+msgid_plural "%d models"
+msgstr[0] "%d modelo"
+msgstr[1] "%d modelos"
+
+msgid "%d sub-model"
+msgid_plural "%d sub-models"
+msgstr[0] "%d submodelo"
+msgstr[1] "%d submodelos"
+
+msgid "%d step"
+msgid_plural "%d steps"
+msgstr[0] "%d paso"
+msgstr[1] "%d pasos"
+
+msgid "this copy of %s is now its own; the other one stays as it was"
+msgid_plural "this copy of %s is now its own; the other %d stay as they were"
+msgstr[0] "esta copia de %s es ahora independiente; la otra sigue como estaba"
+msgstr[1] "esta copia de %s es ahora independiente; las otras %d siguen como estaban"
+
+msgid ", and %d part with it"
+msgid_plural ", and %d parts with it"
+msgstr[0] ", y %d pieza con ella"
+msgstr[1] ", y %d piezas con ella"
+
+msgid "%d other copy of %s follows it"
+msgid_plural "%d other copies of %s follow it"
+msgstr[0] "%d copia más de %s la sigue"
+msgstr[1] "%d copias más de %s la siguen"
+
+msgid "%d piece in %s answers “%s”: Enter selects it"
+msgid_plural "%d pieces in %s answer “%s”: Enter selects them"
+msgstr[0] "%d pieza en %s coincide con «%s»: Enter la selecciona"
+msgstr[1] "%d piezas en %s coinciden con «%s»: Enter las selecciona"
+
+msgid "%d triangle"
+msgid_plural "%d triangles"
+msgstr[0] "%d triángulo"
+msgstr[1] "%d triángulos"
+
+msgid "%d connector"
+msgid_plural "%d connectors"
+msgstr[0] "%d conexión"
+msgstr[1] "%d conexiones"
+
+msgid "Page %d (%sstep %s)"
+msgid_plural "Page %d (%ssteps %s)"
+msgstr[0] "Página %d (%spaso %s)"
+msgstr[1] "Página %d (%spasos %s)"
+
+msgid "No later page has %d step."
+msgid_plural "No later page has %d steps."
+msgstr[0] "Ninguna página posterior tiene %d paso."
+msgstr[1] "Ninguna página posterior tiene %d pasos."
+
+msgid "page %d's layout on %d later page"
+msgid_plural "page %d's layout on %d later pages"
+msgstr[0] "la disposición de la página %d en %d página posterior"
+msgstr[1] "la disposición de la página %d en %d páginas posteriores"
+
+msgid "; locked page %s passed by"
+msgid_plural "; locked pages %s passed by"
+msgstr[0] "; se saltó la página bloqueada %s"
+msgstr[1] "; se saltaron las páginas bloqueadas %s"
+
+msgid "; %d with another number of steps left as it was (page %s)"
+msgid_plural "; %d with another number of steps left as they were (pages %s)"
+msgstr[0] "; %d con otro número de pasos se dejó como estaba (página %s)"
+msgstr[1] "; %d con otro número de pasos se dejaron como estaban (páginas %s)"
+
+msgid "; on page %s a thing was moved off another"
+msgid_plural "; on pages %s a thing was moved off another"
+msgstr[0] "; en la página %s se apartó una cosa de otra"
+msgstr[1] "; en las páginas %s se apartó una cosa de otra"
+
+msgid "%d kind"
+msgid_plural "%d kinds"
+msgstr[0] "%d tipo"
+msgstr[1] "%d tipos"
+
+msgid "%d worked construction"
+msgid_plural "%d worked constructions"
+msgstr[0] "%d construcción resuelta"
+msgstr[1] "%d construcciones resueltas"
+
+msgid "%s %s print, sticker and assembly of %s; typed, \"%s print\" lists them"
+msgid_plural "%s %s prints, stickers and assemblies of %s; typed, \"%s print\" lists them"
+msgstr[0] "%s %s estampado, pegatina o conjunto de %s; escrito, «%s print» los lista"
+msgstr[1] "%s %s estampados, pegatinas y conjuntos de %s; escrito, «%s print» los lista"
+
+msgid "%d sub-assembly"
+msgid_plural "%d sub-assemblies"
+msgstr[0] "%d subconjunto"
+msgstr[1] "%d subconjuntos"
+
+msgid "%s turned %s time"
+msgid_plural "%s turned %s times"
+msgstr[0] "%s girado %s vez"
+msgstr[1] "%s girado %s veces"
+
+msgid "It turns %s %s time in %s s, from wherever it stands; what it drives follows."
+msgid_plural "It turns %s %s times in %s s, from wherever it stands; what it drives follows."
+msgstr[0] "Gira %s %s vez en %s s, desde donde esté; lo que mueve lo sigue."
+msgstr[1] "Gira %s %s veces en %s s, desde donde esté; lo que mueve lo sigue."
+
+msgid "Kept %s: %d drag of %s, %s over %s s. %s Play plays it; undo takes it back.%s"
+msgid_plural "Kept %s: %d drags of %s, %s over %s s. %s Play plays it; undo takes it back.%s"
+msgstr[0] "Guardado %s: %d arrastre de %s, %s en %s s. %s Reproducir lo reproduce; deshacer lo quita.%s"
+msgstr[1] "Guardado %s: %d arrastres de %s, %s en %s s. %s Reproducir lo reproduce; deshacer lo quita.%s"
+
+msgid "%d joint"
+msgid_plural "%d joints"
+msgstr[0] "%d articulación"
+msgstr[1] "%d articulaciones"
+
+msgid "%d key"
+msgid_plural "%d keys"
+msgstr[0] "%d clave"
+msgstr[1] "%d claves"
+
+msgid "made %d section: %s"
+msgid_plural "made %d sections: %s"
+msgstr[0] "%d sección creada: %s"
+msgstr[1] "%d secciones creadas: %s"
+
+msgid "%d weak joint, selected: %s"
+msgid_plural "%d weak joints, selected: %s"
+msgstr[0] "%d unión débil, seleccionada: %s"
+msgstr[1] "%d uniones débiles, seleccionadas: %s"
+
+msgid "the page step %d starts locked: nothing on it moves, and it holds %d step by count (a step put in or taken out among them changes which)"
+msgid_plural "the page step %d starts locked: nothing on it moves, and it holds %d steps by count (a step put in or taken out among them changes which)"
+msgstr[0] "la página en que empieza el paso %d queda bloqueada: nada en ella se mueve, y contiene %d paso por número (un paso añadido o quitado entre ellos cambia cuáles)"
+msgstr[1] "la página en que empieza el paso %d queda bloqueada: nada en ella se mueve, y contiene %d pasos por número (un paso añadido o quitado entre ellos cambia cuáles)"
+
+msgid "%d frozen page keeps its own"
+msgid_plural "%d frozen pages keep their own"
+msgstr[0] "%d página congelada conserva su propia configuración"
+msgstr[1] "%d páginas congeladas conservan su propia configuración"
+
+msgid "; the locked page of step %s passed by"
+msgid_plural "; the locked pages of steps %s passed by"
+msgstr[0] "; se saltó la página bloqueada del paso %s"
+msgstr[1] "; se saltaron las páginas bloqueadas de los pasos %s"
+
+msgid "%s turn a second"
+msgid_plural "%s turns a second"
+msgstr[0] "%s vuelta por segundo"
+msgstr[1] "%s vueltas por segundo"
+
+msgid "Weakest first, of %d joint that alone holds what is past it."
+msgid_plural "Weakest first, of %d joints that each alone hold what is past them."
+msgstr[0] "Primero la más débil, de %d unión que por sí sola sostiene lo que hay más allá."
+msgstr[1] "Primero la más débil, de %d uniones que sostienen cada una por sí sola lo que hay más allá."
+
+msgid "%d joint holds alone what is past it: on studs, levered about the edge each would turn on (%s N a stud working; it lets go at about %s N, %s N into a part a stud wide); on pins or axles in a line, turned about it (a friction pin about 0.75 N·cm working, 1 slips; a frictionless one nothing); an axle keyed in its hole or pins on two lines, held square; the weakest:"
+msgid_plural "%d joints each hold alone what is past them: on studs, levered about the edge each would turn on (%s N a stud working; it lets go at about %s N, %s N into a part a stud wide); on pins or axles in a line, turned about it (a friction pin about 0.75 N·cm working, 1 slips; a frictionless one nothing); an axle keyed in its hole or pins on two lines, held square; the weakest:"
+msgstr[0] "%d unión sostiene por sí sola lo que hay más allá: sobre espigas, haciendo palanca sobre el borde en que giraría cada una (%s N por espiga en trabajo; se suelta a unos %s N, %s N en una pieza de una espiga de ancho); sobre pasadores o ejes en línea, girando sobre esa línea (un pasador con fricción, unos 0,75 N·cm en trabajo, a 1 resbala; uno sin fricción, nada); un eje encajado en su agujero o pasadores en dos líneas, sujeta en escuadra; la más débil:"
+msgstr[1] "%d uniones sostienen cada una por sí sola lo que hay más allá: sobre espigas, haciendo palanca sobre el borde en que giraría cada una (%s N por espiga en trabajo; se suelta a unos %s N, %s N en una pieza de una espiga de ancho); sobre pasadores o ejes en línea, girando sobre esa línea (un pasador con fricción, unos 0,75 N·cm en trabajo, a 1 resbala; uno sin fricción, nada); un eje encajado en su agujero o pasadores en dos líneas, sujetas en escuadra; la más débil:"
+
+msgid "%s pair"
+msgid_plural "%s pairs"
+msgstr[0] "%s par"
+msgstr[1] "%s pares"
+
+msgid "from %s: %s and %d lot of parts"
+msgid_plural "from %s: %s and %d lots of parts"
+msgstr[0] "de %s: %s y %d lote de piezas"
+msgstr[1] "de %s: %s y %d lotes de piezas"
+
+msgid "%d made part"
+msgid_plural "%d made parts"
+msgstr[0] "%d pieza hecha a mano"
+msgstr[1] "%d piezas hechas a mano"

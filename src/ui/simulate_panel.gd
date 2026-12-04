@@ -1638,7 +1638,8 @@ func _build() -> void:
 	_speed.add_theme_font_size_override("font_size", 12)
 	_speed.focus_mode = Control.FOCUS_NONE
 	for each: float in SPEEDS:
-		_speed.add_item("%s turn%s a second" % [Simulation.figure(each), "" if each == 1.0 else "s"])
+		_speed.add_item(Language.count(each, "%s turn a second", "%s turns a second")
+			% Simulation.figure(each))
 	_speed.select(SPEEDS.find(speed))
 	_speed.item_selected.connect(func(index: int) -> void: speed = float(SPEEDS[index]))
 	playing.add_child(_speed)

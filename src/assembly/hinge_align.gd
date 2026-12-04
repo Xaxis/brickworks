@@ -842,7 +842,7 @@ static func _plates_words(ldu: float) -> String:
 	var plates: float = ldu / 8.0
 	if plates < 0.95:
 		return "%s LDU" % Balance.tidy(ldu)
-	return "%s plate%s" % [Balance.studs(plates), "" if is_equal_approx(snappedf(plates, 0.1), 1.0) else "s"]
+	return Language.count(snappedf(plates, 0.1), "%s plate", "%s plates") % Balance.studs(plates)
 
 
 ## "7 hinges swung 45° each", "2 joints swung 31° and -12°".

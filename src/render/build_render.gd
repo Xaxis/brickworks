@@ -283,5 +283,6 @@ static func height_of(world: BrickWorld, library: PartLibrary, ids: PackedInt64A
 
 ## What it comes to, in words: "61 parts in 12 steps, 20 s".
 func said(fps: int) -> String:
-	return "%s part%s in %s step%s, %d s" % [Working.comma(order.size()), "" if order.size() == 1 else "s",
-		Working.comma(steps), "" if steps == 1 else "s", roundi(float(frames) / float(maxi(fps, 1)))]
+	return Language.count(order.size(), "%s part in %s, %d s", "%s parts in %s, %d s") % [
+		Working.comma(order.size()), Language.count(steps, "%s step", "%s steps") % Working.comma(steps),
+		roundi(float(frames) / float(maxi(fps, 1)))]

@@ -39,7 +39,13 @@
 ## Show everything, where the status bar names a command with no key), when
 ## the whole is in no entry: each part said, or kept as it is, a title's
 ## ("A small modular corner shop — 797 bricks") where a part said names the
-## line, a name's alone where none does. A part's
+## line, a name's alone where none does. A count is said
+## one way (count): the code writes the whole English sentence for one and
+## for many, never a noun with an "s" put on, and the file has one entry
+## for both, with each form of the language's own (msgid_plural, msgstr[n]),
+## chosen by its Plural-Forms rule for the count the line holds: "0 sets" is
+## "0 Sets" in German and "0 ensemble" in French, which says one below two.
+## A part's
 ## and a colour's name are said through a glossary of
 ## LDraw's words (PartWords: "Plaque lisse 1×4 avec rainure", "Gris bleuté
 ## clair"), whole or not at all; a model's name is in no file, and is
@@ -212,6 +218,18 @@ static func left_in_english(text: String) -> Array:
 	return kept
 
 
+## The English sentence for [param n] of something: [param one] for 1 (and
+## -1), [param many] for every other count, 0 and 1.5 among them. Each is a
+## whole sentence with the count's place in it ("%d part", "%d parts"; "%s
+## step" where the count is written 1,575), filled by the caller; the file
+## has one entry for the two (msgid and msgid_plural), so every language
+## draws its own form for the count. Never a noun with an "s" put on:
+## German, French and Spanish drew the singular for every count, and a
+## static check refuses the suffix (tools/plural_check.py).
+static func count(n: float, one: String, many: String) -> String:
+	return one if is_equal_approx(absf(n), 1.0) else many
+
+
 ## [param name], a model's or a sub-model's, drawn as it is where an
 ## entry with words of its own takes it, in every language: a model named
 ## Car stays Car in "opened %s", though Car is a word of the parts' too.
@@ -264,8 +282,15 @@ class Words extends Translation:
 	## many of its letters are its own, whether it has words of its own,
 	## which of its places are in quotes, its own words between its places,
 	## which places are counts, whether its own words name no sentence
-	## (_names_none)]; those that start with what they take, under "".
+	## (_names_none), the msgid of its entry where it has a form for each
+	## count ("" where not), and which place holds that count]; those that
+	## start with what they take, under "".
 	var _patterns: Dictionary = {}
+	## An entry with a form for each count: its msgid, the English for one,
+	## -> its msgid_plural, the English for every other count ("%d part" ->
+	## "%d parts"). Read from the file: Godot keeps an entry's msgid and its
+	## forms, not its msgid_plural, and both English sentences are drawn.
+	var _plural_of: Dictionary = {}
 	## What each text was found as, "" for nothing: a part's name is asked
 	## for every time a list row is drawn.
 	var _found: Dictionary = {}
@@ -295,41 +320,136 @@ class Words extends Translation:
 
 	func _init(source: Translation) -> void:
 		_source = source
+		_plural_of = _plurals_in(source.resource_path)
 		for english: String in source.get_message_list():
 			_learn_words(english)
+			var plural: String = str(_plural_of.get(english, ""))
+			if not plural.is_empty():
+				_learn_words(plural)
 			if _places.search(english) == null:
 				continue
 			var translated: String = String(source.get_message(english))
 			if translated.is_empty():
 				continue
-			var expression: String = "^"
-			var at: int = 0
-			var quoted: Array[bool] = []
-			var pieces := PackedStringArray()
-			var counts: Array[bool] = []
-			for place: RegExMatch in _places.search_all(english):
-				pieces.append(english.substr(at, place.get_start() - at))
-				expression += _escaped(pieces[-1])
-				counts.append(place.get_string().ends_with("d"))
-				expression += "(-?\\d+)" if counts[-1] else "(.+?)"
-				at = place.get_end()
-				quoted.append(english.substr(place.get_start() - 1, 1) == "“"
-					and english.substr(at, 1) == "”")
-			pieces.append(english.substr(at))
-			expression += _escaped(pieces[-1]) + "$"
-			# Its first word, where the words before its first place have one.
-			var before: String = english.substr(0, _places.search(english).get_start())
-			var first: String = before.get_slice(" ", 0) if " " in before else ""
-			if not _patterns.has(first):
-				_patterns[first] = []
-			var own: String = _places.sub(english, "", true)
-			(_patterns[first] as Array).append([RegEx.create_from_string(expression), translated,
-				own.length(), _letter.search(own) != null, quoted, pieces, counts, _names_none(own)])
+			# An entry with a form for each count is found by either English
+			# sentence. English says its one sentence only of one (Language.count),
+			# so that takes the form for one (-1); its other takes the form for
+			# the count the line holds.
+			_add_pattern(english, translated, english if not plural.is_empty() else "", -1)
+			if not plural.is_empty() and _places.search(plural) != null:
+				_add_pattern(plural, translated, english, _count_place(english, plural))
 		# The most particular first: "press %s, %s, %s or %s to move it" before
 		# "press %s to move it", which would take the four keys as one.
 		for first: String in _patterns:
 			(_patterns[first] as Array).sort_custom(func(a: Array, b: Array) -> bool:
 				return int(a[2]) > int(b[2]))
+
+	## Which place of [param many] holds the count its forms are for: the one
+	## where the English for one and for many first differ, where a number
+	## stands for a word ("the other one stays", "the other %d stay"), else the
+	## last before it ("page %d's layout on %d later page", "… pages": the
+	## second).
+	func _count_place(one: String, many: String) -> int:
+		var differ: int = 0
+		while differ < mini(one.length(), many.length()) and one[differ] == many[differ]:
+			differ += 1
+		var at: int = -1
+		for place: RegExMatch in _places.search_all(many):
+			if place.get_start() > differ:
+				break
+			at += 1
+		return maxi(at, 0)
+
+	## [param english], an entry's English with places in it, as a pattern
+	## drawn as [param translated]; [param plural] is the msgid of an entry
+	## with a form for each count, whose count is in place [param count_at].
+	func _add_pattern(english: String, translated: String, plural: String, count_at: int) -> void:
+		var expression: String = "^"
+		var at: int = 0
+		var quoted: Array[bool] = []
+		var pieces := PackedStringArray()
+		var counts: Array[bool] = []
+		for place: RegExMatch in _places.search_all(english):
+			pieces.append(english.substr(at, place.get_start() - at))
+			expression += _escaped(pieces[-1])
+			counts.append(place.get_string().ends_with("d"))
+			expression += "(-?\\d+)" if counts[-1] else "(.+?)"
+			at = place.get_end()
+			quoted.append(english.substr(place.get_start() - 1, 1) == "“"
+				and english.substr(at, 1) == "”")
+		pieces.append(english.substr(at))
+		expression += _escaped(pieces[-1]) + "$"
+		# Its first word, where the words before its first place have one.
+		var before: String = english.substr(0, _places.search(english).get_start())
+		var first: String = before.get_slice(" ", 0) if " " in before else ""
+		if not _patterns.has(first):
+			_patterns[first] = []
+		var own: String = _places.sub(english, "", true)
+		(_patterns[first] as Array).append([RegEx.create_from_string(expression), translated,
+			own.length(), _letter.search(own) != null, quoted, pieces, counts, _names_none(own),
+			plural, count_at])
+
+	## Each entry of the .po at [param path] with a form for each count: its
+	## msgid -> its msgid_plural.
+	static func _plurals_in(path: String) -> Dictionary:
+		var out: Dictionary = {}
+		var text: String = FileAccess.get_file_as_string(path) if not path.is_empty() else ""
+		if not "\nmsgid_plural " in text:
+			return out
+		var lines: PackedStringArray = text.split("\n")
+		var n: int = 0
+		while n < lines.size():
+			if not lines[n].begins_with("msgid_plural "):
+				n += 1
+				continue
+			# The msgid above it, over as many lines as it takes.
+			var top: int = n - 1
+			while top > 0 and lines[top].begins_with("\""):
+				top -= 1
+			var english: String = ""
+			if lines[top].begins_with("msgid "):
+				english = _unquoted(lines[top].trim_prefix("msgid "))
+				for line: int in range(top + 1, n):
+					english += _unquoted(lines[line])
+			var plural: String = _unquoted(lines[n].trim_prefix("msgid_plural "))
+			n += 1
+			while n < lines.size() and lines[n].begins_with("\""):
+				plural += _unquoted(lines[n])
+				n += 1
+			if not english.is_empty():
+				out[english] = plural
+		return out
+
+	static func _unquoted(quoted: String) -> String:
+		var inner: String = quoted.strip_edges()
+		return inner.substr(1, inner.length() - 2).c_unescape() if inner.length() >= 2 else ""
+
+	## [param pattern]'s translation for the count among [param values], the
+	## English its places took: the form its language's rule (the file's
+	## Plural-Forms) gives that count, where its entry has one for each.
+	func _form(pattern: Array, values: Array[String]) -> String:
+		var plural: String = str(pattern[8])
+		var at: int = int(pattern[9])
+		if plural.is_empty() or at >= values.size():
+			return str(pattern[1])
+		var said: String = String(_source.get_plural_message(plural, "",
+			1 if at < 0 else _how_many(values[at])))
+		return said if not said.is_empty() else str(pattern[1])
+
+	## The count [param value] holds, as a plural rule takes it: "1,575" is
+	## 1575, "-1" is 1. A rule counts whole numbers only, and a part of one
+	## is many in German and Spanish ("0,5 Umdrehungen") and one below one in
+	## French ("0,5 tour"), which a whole 0 gives in each; above one, a whole
+	## 2 gives many, as German and Spanish say 1.5 (French's own rule says one
+	## up to 2, and its usage is split there).
+	static func _how_many(value: String) -> int:
+		var digits: String = value.strip_edges().replace(",", "").trim_prefix("+").trim_prefix("-")
+		if digits.is_valid_int():
+			return digits.to_int()
+		if digits.is_valid_float():
+			var amount: float = digits.to_float()
+			return 0 if amount < 1.0 else ceili(amount)
+		return 2
 
 	## [param english]'s words in lower case kept as the interface's own
 	## ([member _interface]).
@@ -580,6 +700,7 @@ class Words extends Translation:
 					var placed: Array = _placed(pattern, ways[tried], depth, worded)
 					var taken: Array[String] = placed[0]
 					var left: Array = placed[1]
+					var form: String = _form(pattern, ways[tried])
 					tried += 1
 					# One with no words of its own only where it has words of the
 					# interface in it: "Brick 1448", but not a part's name,
@@ -593,9 +714,9 @@ class Words extends Translation:
 					if not refused:
 						# The first that leaves nothing in English, else the first.
 						if left.is_empty():
-							return _filled(str(pattern[1]), taken)
+							return _filled(form, taken)
 						if partial.is_empty():
-							partial = _filled(str(pattern[1]), taken)
+							partial = _filled(form, taken)
 							partial_kept = left
 					# Its places split where the line allows another way, a
 					# place's words having the pattern's own in them: "with %s

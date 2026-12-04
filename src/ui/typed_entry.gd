@@ -444,10 +444,10 @@ static func _length_words(ldu: float, upright: bool) -> String:
 	if is_equal_approx(fposmod(ldu, 20.0), 0.0) or is_equal_approx(fposmod(ldu, 20.0), 20.0):
 		var studs: int = roundi(ldu / 20.0)
 		if not upright or posmod(studs * 20, 8) != 0:
-			return "%+d stud%s" % [studs, "" if absi(studs) == 1 else "s"]
+			return Language.count(studs, "%+d stud", "%+d studs") % studs
 	if upright and (is_equal_approx(fposmod(ldu, 8.0), 0.0) or is_equal_approx(fposmod(ldu, 8.0), 8.0)):
 		var plates: int = roundi(ldu / 8.0)
-		return "%+d plate%s" % [plates, "" if absi(plates) == 1 else "s"]
+		return Language.count(plates, "%+d plate", "%+d plates") % plates
 	return "%s LDU" % _num(ldu, true)
 
 

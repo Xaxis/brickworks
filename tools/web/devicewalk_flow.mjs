@@ -81,13 +81,32 @@ const ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KH
 // side); Gboard on a 412-wide Android 300.
 const DEVICES = {
   se: { name: "iPhone SE", width: 375, height: 667, ratio: 2, agent: IPHONE, keyboard: 260, side: 200 },
+  // An iPhone 14/15/16 (phonewalk): iOS 18's keyboard with its bar of suggestions 336 upright,
+  // 209 on its side; iphoneside is the same phone held on its side from the start.
+  iphone: { name: "iPhone 15", width: 390, height: 844, ratio: 3, agent: IPHONE, keyboard: 336, side: 209 },
+  iphoneside: { name: "iPhone 15 on its side", width: 844, height: 390, ratio: 3, agent: IPHONE, keyboard: 336, side: 209 },
   promax: { name: "iPhone 15 Pro Max", width: 430, height: 932, ratio: 3, agent: IPHONE, keyboard: 336, side: 210 },
   ipad: { name: "iPad portrait", width: 820, height: 1180, ratio: 2, agent: IPAD, keyboard: 320, side: 408 },
   ipadside: { name: "iPad landscape", width: 1180, height: 820, ratio: 2, agent: IPAD, keyboard: 408, side: 320 },
   android: { name: "Android phone", width: 412, height: 915, ratio: 2.625, agent: ANDROID, keyboard: 300, side: 210 },
 };
+// A device may name its text size after an @ (phonewalk): iphone@130 walks the iPhone with
+// Settings › Interface size at 130%, chosen there as a person chooses it.
 const chosen = String(args.devices || Object.keys(DEVICES).join(",")).split(",");
-for (const d of chosen) if (!DEVICES[d]) { console.error(`no device ${d}: ${Object.keys(DEVICES).join(", ")}`); process.exit(2); }
+const deviceOf = (key) => DEVICES[key.split("@")[0]];
+const textOf = (key) => Number(key.split("@")[1] || 100);
+const TEXT_SIZES = [85, 100, 115, 130, 150];
+for (const d of chosen) {
+  if (!deviceOf(d) || !TEXT_SIZES.includes(textOf(d))) {
+    console.error(`no device ${d}: ${Object.keys(DEVICES).join(", ")}, each with an optional @${TEXT_SIZES.join("/@")}`);
+    process.exit(2);
+  }
+}
+// --more (phonewalk): the rest of a person's first session after the device walk's acts:
+// Describe it on the empty plate, ten bricks dragged from the tray, the view turned, Undo and
+// Redo, Settings pressed with a part in hand, every sheet of Full's bar and every menu of More
+// opened once, then the way home to the feed and a comment on the model just shared.
+const MORE = Boolean(args.more);
 
 const t0 = Date.now();
 const log = [];
@@ -335,6 +354,32 @@ async function drag(D, page, a, b, steps = 12) {
   await touchEv(D, page, "touchEnd", []);
   return from;
 }
+/// The open app menu's [row] chosen (rows as brickworksState.app_menu lists them, "-" a
+/// line between): Down to it and Return, as app_menu_flow chooses its rows, since the
+/// page knows no row's place. The page's clock before, for its answer.
+async function pressMenuRow(D, page, rows, row) {
+  const from = await pageNow(page);
+  const steps = rows.slice(0, row + 1).filter((words) => words !== "-").length;
+  for (let n = 0; n < steps; n++) {
+    await page.keyboard.press("ArrowDown");
+    await page.waitForTimeout(200);
+  }
+  await page.keyboard.press("Enter");
+  return from;
+}
+/// Two fingers side by side drawn across together: Simple's way to turn the view.
+async function drag2(D, page, a, b, steps = 12) {
+  const from = await pageNow(page);
+  const pair = (p) => [{ x: p.x - 30, y: p.y }, { x: p.x + 30, y: p.y }];
+  await touchEv(D, page, "touchStart", pair(a));
+  for (let n = 1; n <= steps; n++) {
+    await touchEv(D, page, "touchMove", pair({ x: a.x + (b.x - a.x) * n / steps, y: a.y + (b.y - a.y) * n / steps }));
+    await page.waitForTimeout(40);
+  }
+  await page.waitForTimeout(250);
+  await touchEv(D, page, "touchEnd", []);
+  return from;
+}
 async function holdStill(D, page, at, ms = 1100) {
   await touchEv(D, page, "touchStart", [at]);
   await page.waitForTimeout(ms);
@@ -374,8 +419,8 @@ async function keyboardOver(D, page, field, slug) {
 // -- the walk ----------------------------------------------------------------------------------
 const accounts = [];
 async function person(browser, key) {
-  const dev = DEVICES[key];
-  const email = `delivered+bw-devicewalk-${key}-${randomBytes(4).toString("hex")}@resend.dev`;
+  const dev = deviceOf(key);
+  const email = `delivered+bw-devicewalk-${key.replace("@", "-")}-${randomBytes(4).toString("hex")}@resend.dev`;
   accounts.push(email);
   const session = await mintSession(email, { age: true, welcome: true });
   const context = await browser.newContext({ viewport: { width: dev.width, height: dev.height },
@@ -385,7 +430,7 @@ async function person(browser, key) {
     try { if (!localStorage.getItem(k)) localStorage.setItem(k, kept); } catch (e) { /* none */ }
     try { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); } catch (e) { /* none */ }
   }, [STORAGE_KEY, JSON.stringify(session.kept)]);
-  return { key, dev, context, n: 0, email, errors: [], base: new Set() };
+  return { key, dev, text: textOf(key), context, n: 0, email, errors: [], base: new Set() };
 }
 
 async function appUp(page, seconds = 400) {
@@ -462,6 +507,7 @@ async function walkDevice(browser, key) {
     await settle(page, 2500);
     await shot(D, page, "set_open", { up_ms: up });
     if (((await state(page)).bricks || 0) < 5) await dead(D, page, "set_open", `the set ${SET} did not open`);
+    if (D.text !== 100) await textSize(D, page, D.text);
     // A blank model: More › New, as a person starts one.
     let from = await moreRow(D, page, "new");
     let s = await until(page, (now) => (now.bricks || 0) === 0, 20);
@@ -486,7 +532,9 @@ async function walkDevice(browser, key) {
       await settle(page, 1200);
       await shot(D, page, "simple", { answer: from ? await answerSince(page, from) : null });
     }
+    if (MORE) await describeIt(D, page);
     await simpleWalk(D, page);
+    if (MORE) await simpleMore(D, page);
 
     // Full.
     from = await press(D, page, "controls_full", 10);
@@ -495,6 +543,7 @@ async function walkDevice(browser, key) {
     await shot(D, page, "full", { answer: from ? await answerSince(page, from) : null });
     if (!s.controls || s.controls === "simple") await dead(D, page, "full", "Full never came");
     await fullWalk(D, page);
+    if (MORE) await everySheet(D, page);
 
     // Turned on its side and back.
     const v = page.viewportSize();
@@ -547,8 +596,10 @@ async function walkDevice(browser, key) {
       if (await where(page, "share_done", 3)) await press(D, page, "share_done", 3);
     }
 
+    // The way home: the header's Brickworks to the feed, then the model's page and a comment.
+    if (MORE) await homeAndComment(D, page, link);
     // The model's page, then the gallery.
-    if (link) {
+    if (link && !MORE) {
       const id = (link.match(/\/m\/([A-Za-z0-9]+)/) || [])[1];
       await page.goto(withBypass(`${site}/m/${id}`), { waitUntil: "domcontentloaded", timeout: 120000 });
       await page.waitForTimeout(4000);
@@ -722,6 +773,233 @@ async function fullWalk(D, page) {
   await shot(D, page, "part_put", { answer: await answerSince(page, from) });
   if (!put) await dead(D, page, "part_put", `a tap on the model put the part found down nowhere: "${said(s)}"`);
   if (await where(page, "phone_select", 2)) await press(D, page, "phone_select", 3);
+}
+
+// -- the rest of a first session (--more, phonewalk) ------------------------------------------
+/// More, opened from wherever the mode puts it: the bar's More, else the header's Menu.
+async function openMore(D, page) {
+  if (await where(page, "phone_sheet_more", 1)) return true;
+  let from = await press(D, page, "phone_more", 4);
+  if (from === null) from = await press(D, page, "app_menu", 4);
+  return Boolean(await where(page, "phone_sheet_more", 8));
+}
+/// Settings › Interface size at [pct], from More's head, as a person sets it.
+async function textSize(D, page, pct) {
+  if (!(await openMore(D, page))) { await dead(D, page, "text_size", "More did not open to reach Settings"); return; }
+  const from = await press(D, page, "phone_sheet_more_settings", 6);
+  const choice = await where(page, "interface_size", 15);
+  await settle(page, 800);
+  await shot(D, page, "settings", { answer: from !== null ? await answerSince(page, from) : null });
+  if (from === null || !choice) { await dead(D, page, "settings", "Settings in More's head opened no Interface size"); return; }
+  await tap(D, page, choice);
+  await page.waitForTimeout(800);
+  for (let n = 0; n <= TEXT_SIZES.indexOf(pct); n++) {
+    await page.keyboard.press("ArrowDown");
+    await page.waitForTimeout(150);
+  }
+  await page.keyboard.press("Enter");
+  await settle(page, 3000);
+  await shot(D, page, `text_${pct}`);
+  if (await where(page, "settings_done", 5)) await press(D, page, "settings_done", 5);
+  await settle(page, 2500);
+}
+/// Describe it on the empty plate: the panel, its field under the keyboard or not, shut again.
+async function describeIt(D, page) {
+  const from = await press(D, page, "simple_describe", 6);
+  const words = await where(page, "simple_describe_words", 8);
+  await settle(page, 800);
+  await shot(D, page, "describe", { answer: from !== null ? await answerSince(page, from) : null });
+  if (from === null) { note("no Describe it on the empty plate"); return; }
+  if (!words) { await dead(D, page, "describe", "Describe it showed no field"); return; }
+  await tap(D, page, words);
+  await page.waitForTimeout(600);
+  await keyboardOver(D, page, "simple_describe_words", "describe_words");
+  await page.keyboard.type("a red fire truck", { delay: 30 });
+  await settle(page, 500);
+  await shot(D, page, "described");
+  if (await where(page, "simple_describe_shut", 3)) await press(D, page, "simple_describe_shut", 3);
+  else await press(D, page, "simple_describe", 3);
+  await settle(page, 800);
+  if (await where(page, "simple_describe_words", 1)) await dead(D, page, "describe_shut", "Describe it would not shut");
+}
+/// Simple after the device walk's acts: ten bricks dragged from the tray, the view turned by a
+/// finger on the empty plate, Undo then Redo, and Settings pressed with a part in hand.
+async function simpleMore(D, page) {
+  const close = await where(page, "simple_more_close", 1);
+  if (close) { await tap(D, page, close); await settle(page, 600); }
+  // Ten bricks by drag, from the tray's first tiles in turn, to a spread round the middle.
+  const tiles = Object.entries(await controls(page)).filter(([k]) => k.startsWith("simple_brick_"))
+    .sort((a, b) => a[1].x - b[1].x).map(([k]) => k);
+  if (!tiles.length) { await dead(D, page, "drag", "Simple's tray showed no brick"); return; }
+  const mid = await middle(page);
+  const step = D.dev.width < 600 ? 34 : 48;
+  // Two rows on the plate's near half, where the first walk's drops all landed: its far
+  // half is a thin band at a phone's pitch, and drops past its edge are the walk's misses.
+  const spots = [[-2, 2], [-1, 2], [0, 2], [1, 2], [2, 2], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 1]];
+  let put = 0;
+  let slowest = 0;
+  for (let n = 0; n < spots.length; n++) {
+    const tile = tiles[n % Math.min(tiles.length, 4)];
+    const at = await where(page, tile, 4);
+    if (!at) { note(`tile ${tile} gone`); continue; }
+    const before = (await state(page)).bricks || 0;
+    const to = { x: mid.x + spots[n][0] * step, y: mid.y + spots[n][1] * step * 0.7 };
+    const from = await drag(D, page, { x: at.x, y: at.y }, to, 14);
+    const s = await until(page, (now) => (now.bricks || 0) > before, 6);
+    const answer = await answerSince(page, from);
+    if (answer?.script_ms > slowest) slowest = answer.script_ms;
+    if ((s.bricks || 0) > before) put += 1;
+    if (n === 0 || n === 4 || n === 9 || (s.bricks || 0) <= before) {
+      await settle(page, 400);
+      await shot(D, page, `dragged_${n + 1}`, { answer, tile, to });
+      if ((s.bricks || 0) <= before) {
+        await dead(D, page, `dragged_${n + 1}`, `a ${tile.slice(13)} dragged from the tray to the plate put nothing down: "${said(s)}"`);
+      }
+    }
+    // Whatever stayed in hand after the drop put back, as a second press on its tile does.
+    if (s.carrying || s.held) { await press(D, page, tile, 2); await page.waitForTimeout(300); }
+  }
+  note(`ten drags put ${put} bricks down; the slowest answer ${slowest} ms of script`);
+  // The view turned: two fingers across the plate's empty foot, as Simple's hint says
+  // (one finger on nothing moves nothing in Simple, by design: simple_layer.gd's map B).
+  const view = (st) => JSON.stringify(st.view || {});
+  const was = view(await state(page));
+  const laid = await askApp(page, "Layout", { seconds: 6, tellings: 8 }).catch(() => null);
+  const box = laid?.view || [0, 0, D.dev.width, D.dev.height];
+  const y = box[1] + box[3] * 0.85;
+  const from = await drag2(D, page, { x: box[0] + box[2] * 0.3, y }, { x: box[0] + box[2] * 0.7, y }, 14);
+  await settle(page, 800);
+  const s = await state(page);
+  await shot(D, page, "view_turned", { answer: await answerSince(page, from) });
+  if (view(s) === was) await dead(D, page, "view_turned", "two fingers across the plate's empty foot did not turn the view");
+  // Undo, then Redo.
+  let depthWas = depth(s);
+  let at = await press(D, page, "simple_undo", 6);
+  let after = await until(page, (now) => depth(now) < depthWas, 8);
+  await settle(page, 500);
+  await shot(D, page, "undo", { answer: at !== null ? await answerSince(page, at) : null });
+  if (at === null || depth(after) >= depthWas) await dead(D, page, "undo", "Undo undid nothing");
+  depthWas = depth(after);
+  at = await press(D, page, "simple_redo", 6);
+  after = await until(page, (now) => depth(now) > depthWas, 8);
+  await settle(page, 500);
+  await shot(D, page, "redo", { answer: at !== null ? await answerSince(page, at) : null });
+  if (at === null || depth(after) <= depthWas) await dead(D, page, "redo", "Redo did nothing, or was not on the screen");
+  // Settings pressed with a part in hand (railfit's self-attack): the part is still in hand after,
+  // or the app said where it went.
+  const tile = tiles[0];
+  await press(D, page, tile, 4);
+  const holding = await until(page, (now) => now.carrying || now.held, 6);
+  if (!(holding.carrying || holding.held)) { note("no part in hand to carry into Settings"); return; }
+  // Simple has no More: its one menu is the header's Menu, Settings… a row of it.
+  const menu = await press(D, page, "app_menu", 4);
+  const rows = menu === null ? [] : await until(page, (now) => (now.app_menu || []).length > 0, 6)
+    .then((now) => now.app_menu || []);
+  await settle(page, 600);
+  await shot(D, page, "menu_in_hand", { rows });
+  const row = rows.findIndex((words) => /^Settings/.test(words));
+  if (row < 0) {
+    await dead(D, page, "menu_in_hand", `Simple's Menu has no Settings: ${rows.filter((w) => w !== "-").join(", ") || "it did not open"}`);
+    await page.keyboard.press("Escape").catch(() => {});
+    await settle(page, 400);
+    if ((await state(page)).carrying) await press(D, page, tile, 3);
+    return;
+  }
+  // The row tapped where the menu draws it: its rows are a fingertip tall from the menu's top.
+  const pressed = await pressMenuRow(D, page, rows, row);
+  await settle(page, 1000);
+  const inSettings = await state(page);
+  await shot(D, page, "settings_in_hand", { held: inSettings.carrying || inSettings.held });
+  if (pressed === null || !(await where(page, "settings_done", 8))) {
+    await dead(D, page, "settings_in_hand", "Menu's Settings… opened no Settings"); return;
+  }
+  if (await where(page, "settings_done", 6)) await press(D, page, "settings_done", 4);
+  await settle(page, 1200);
+  const back = await state(page);
+  await shot(D, page, "back_in_hand", { held: back.carrying || back.held });
+  if (!(back.carrying || back.held) && !/put back|back in|tray/i.test(String(back.said || ""))) {
+    await dead(D, page, "back_in_hand", `the part in hand before Settings was gone after it, unsaid: "${said(back)}"`);
+  }
+  if (back.carrying || back.held) await press(D, page, tile, 3);
+  await settle(page, 400);
+}
+/// Every sheet of Full's bar and every menu of More, opened once and put away.
+async function everySheet(D, page) {
+  const named = await controls(page);
+  const bar = Object.keys(named).filter((k) => /^phone_[a-z_]+$/.test(k)
+    && !/^phone_(sheet|panel|row|section|quick|swatch|name|fit|show_all|select|turn|tip|undo|redo|delete|copy)/.test(k)
+    && !/^phone_more$/.test(k));
+  for (const name of bar) {
+    const from = await press(D, page, name, 3);
+    if (from === null) continue;
+    await settle(page, 900);
+    const sheet = Object.keys(await controls(page)).find((k) => /^phone_sheet_[a-z_]+$/.test(k) && !k.endsWith("_done"));
+    await shot(D, page, `bar_${name.slice(6)}`, { answer: await answerSince(page, from), sheet: sheet || "" });
+    const done = sheet && await where(page, `${sheet}_done`, 2);
+    if (done) await tap(D, page, done);
+    else if (sheet) await press(D, page, name, 2);
+    await settle(page, 600);
+  }
+  if (!(await openMore(D, page))) { await dead(D, page, "more", "More did not open"); return; }
+  await settle(page, 600);
+  await shot(D, page, "more");
+  const sections = Object.entries(await controls(page)).filter(([k]) => k.startsWith("phone_section_"))
+    .sort((a, b) => a[1].y - b[1].y).map(([k]) => k);
+  for (const s of sections) {
+    const at = await where(page, s, 3);
+    if (!at) { note(`${s} not on the screen`); continue; }
+    const from = await tap(D, page, at);
+    await settle(page, 700);
+    await shot(D, page, `menu_${s.slice(14)}`, { answer: await answerSince(page, from) });
+    const again = await where(page, s, 2);
+    if (again) { await tap(D, page, again); await settle(page, 500); }
+  }
+  if (await where(page, "phone_sheet_more_done", 2)) await press(D, page, "phone_sheet_more_done", 3);
+  await settle(page, 600);
+}
+/// The way home and a comment: the header's Brickworks (the way to the feed), the feed, then the
+/// model just shared, its Comments tab, a comment typed by finger and sent.
+async function homeAndComment(D, page, link) {
+  const from = await press(D, page, "app_home", 5);
+  if (from === null) {
+    await dead(D, page, "home", "no way home to the feed in the studio's header");
+    await page.goto(withBypass(`${site}/`), { waitUntil: "domcontentloaded", timeout: 120000 });
+  }
+  await page.waitForURL((u) => !String(u).includes("/app"), { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(4000);
+  await shot(D, page, "feed");
+  if (page.url().includes("/app")) await dead(D, page, "feed", "the header's Brickworks left the person in the studio");
+  if (!link) return;
+  const id = (link.match(/\/m\/([A-Za-z0-9]+)/) || [])[1];
+  await page.goto(withBypass(`${site}/m/${id}`), { waitUntil: "domcontentloaded", timeout: 120000 });
+  await page.waitForTimeout(4000);
+  const h1 = await page.locator("h1").first().textContent({ timeout: 10000 }).catch(() => "");
+  await shot(D, page, "model_page", { heading: h1 });
+  if (!h1) { await dead(D, page, "model_page", "the model's page showed no title"); return; }
+  const tab = page.locator('#page-tabs a[data-tab="comments"]').first();
+  await tab.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {});
+  const tabBox = await tab.boundingBox().catch(() => null);
+  if (!tabBox) note("the model's page showed no Comments tab");
+  if (tabBox) await page.touchscreen.tap(tabBox.x + tabBox.width / 2, tabBox.y + tabBox.height / 2);
+  await page.waitForTimeout(1500);
+  const field = page.locator("#comment-body");
+  await field.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {});
+  const box = await field.boundingBox().catch(() => null);
+  if (!box) { await shot(D, page, "comments"); await dead(D, page, "comments", "the model's Comments showed no box to write in"); return; }
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + Math.min(box.height / 2, 20));
+  await page.keyboard.type("Walked on a phone: this went together well.", { delay: 20 });
+  await page.waitForTimeout(500);
+  await shot(D, page, "comment_typed");
+  const send = page.locator("#comments form.comment-new button[type=submit]");
+  await send.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+  const sendBox = await send.boundingBox().catch(() => null);
+  if (!sendBox) { await dead(D, page, "comment_send", "no Send under the comment"); return; }
+  await page.touchscreen.tap(sendBox.x + sendBox.width / 2, sendBox.y + sendBox.height / 2);
+  const posted = await page.waitForFunction(() => [...document.querySelectorAll("#comments .comment")]
+    .some((c) => /Walked on a phone/.test(c.textContent || "")), null, { timeout: 20000 }).then(() => true).catch(() => false);
+  await page.waitForTimeout(800);
+  await shot(D, page, "commented");
+  if (!posted) await dead(D, page, "commented", "the comment sent never showed under the model");
 }
 
 // -- the run -----------------------------------------------------------------------------------

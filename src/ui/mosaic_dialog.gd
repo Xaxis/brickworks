@@ -843,8 +843,7 @@ func _describe() -> void:
 		_down.set_value_no_signal(MosaicArt.size_for(_image, auto).y)
 	_panels_said.text = "%d × %d" % [int(_panels.value), int(_down.value)]
 	_down_said.text = ""
-	_depth_said.text = "flat" if int(_depth.value) == 0 else "%d plate%s" % [
-		int(_depth.value), "" if int(_depth.value) == 1 else "s"]
+	_depth_said.text = "flat" if int(_depth.value) == 0 else Counted.of(int(_depth.value), "plate")
 	var studs := Vector2i(int(_panels.value), int(_down.value)) * MosaicArt.PANEL
 	_detail.text = "%d × %d studs, %.0f × %.0f cm — working it out…" % [
 		studs.x, studs.y, studs.x * STUD_MM / 10.0, studs.y * STUD_MM / 10.0]

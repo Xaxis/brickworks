@@ -174,14 +174,16 @@ var pivot_shown: bool = false
 ## centred on it and framed to fill it. Without it, the whole window.
 var seen: Callable = Callable()
 
-## How much of [member seen]'s top something lies over, in the same units
-## (the notices strip: Main._model_rect takes the room from above it, so a
-## notice coming or going never slides the model). Set by whoever owns the
-## scene; it takes nothing and returns a float. A framing keeps the model
-## clear of it, the lens still centred on the whole rect: framed to the
-## whole, a stack of eleven bricks opened under First steps and the month's
-## challenge had its top under them (drawn, nightreds 2026-11-24).
-var covered: Callable = Callable()
+## What lies over [member seen]'s rect, in the same units: an Array of
+## Rect2 (Simple's bars and round buttons, Full's notices strip). Set by
+## whoever owns the scene; it takes nothing. A framing fits the model into
+## the part of the seen rect none of them lies over ([method clear_rect]),
+## the lens still centred on the whole rect, so a bar coming or going never
+## slides the model by itself. Framed to the whole, a stack of eleven bricks
+## opened under First steps and the month's challenge had its top under them
+## (drawn, nightreds 2026-11-24), and on an iPad in Simple a house's top
+## bricks lay under the challenge's line (framefit, 2026-12-04).
+var over: Callable = Callable()
 
 ## Where the middle of the lens is on the screen, from the middle of the
 ## window, in the viewport's units. It eases to the middle of
@@ -1892,8 +1894,32 @@ func is_square_on() -> bool:
 	return projection == Camera3D.PROJECTION_ORTHOGONAL
 
 
-## Frame a box so it fills the view with a little room around it.
-func frame(box: AABB, margin: float = 1.25) -> void:
+## Whether a framing that asks no margin of its own (Fit, an open, New, the
+## whole model or the selection shown) fits the box by its corners
+## ([method frame_corners]) rather than by the ball round it: the studio's
+## view on a phone (Main, with PhoneShell). Framed by the ball, Full on a
+## 390 x 844 phone drew a new model's plate 37% across its room and smaller
+## than Simple had just drawn it (phonewalk, 2026-12-04). A framing with its
+## own margin (a saved view, a section, a comparison) keeps the ball's.
+var fits_by_corners: bool = false
+
+## The room a fit by the corners leaves round them, as Simple's.
+const CORNER_FIT := 1.08
+
+
+## Frame a box so it fills the view with a little room around it: by the
+## ball round it, with [param margin] to spare, or with none given by
+## [member fits_by_corners]'s way where that is on.
+func frame(box: AABB, margin: float = 0.0) -> void:
+	if margin <= 0.0:
+		if fits_by_corners:
+			frame_corners(box, CORNER_FIT)
+			return
+		margin = 1.25
+	_frame_ball(box, margin)
+
+
+func _frame_ball(box: AABB, margin: float) -> void:
 	if box.size.length_squared() <= 0.0:
 		return
 	var line: float = _floor_line()
@@ -1909,20 +1935,119 @@ func frame(box: AABB, margin: float = 1.25) -> void:
 	# less than that across and down. Framed to the window, the ball round
 	# a model took 92% of the room a 1280 x 720 window gives it, where the
 	# margin means it to take 76% (centring_probe).
-	var seen_size: Vector2 = seen_rect().size
-	# Centred on the whole rect, the model is clear of what lies over its
-	# top only within the room below that and as much again at its foot.
-	if covered.is_valid():
-		var over: float = maxf(0.0, float(covered.call()))
-		seen_size.y = maxf(seen_size.y * 0.5, seen_size.y - 2.0 * over)
-	var share: float = minf(seen_size.x, seen_size.y) / _room().y
+	#
+	# And of the part of that nothing lies over ([member over]): the ball in
+	# the clear part with the most room each way, drawn at its middle.
+	var clear: Rect2 = clear_rect(Vector2.ONE)
+	var share: float = minf(clear.size.x, clear.size.y) / _room().y
 	var half: float = atan(tan(deg_to_rad(fov) * 0.5) * share)
 	_target_distance = clampf(
 		radius / sin(half) * margin, min_distance, max_distance)
 	if projection == Camera3D.PROJECTION_ORTHOGONAL:
 		size = radius * 2.0 * margin / share
+	var off: Vector2 = clear.get_center() - seen_rect().get_center()
+	var axes: Array = _view_axes()
+	if off != Vector2.ZERO and not axes.is_empty():
+		# The focus moved the other way in the view's plane, so the middle
+		# is drawn that far off the lens's: at its distance, a point's
+		# place on the screen moves this many LDU a unit.
+		var across: float = size if projection == Camera3D.PROJECTION_ORTHOGONAL \
+			else 2.0 * tan(deg_to_rad(fov) * 0.5) * _target_distance
+		var per: float = across / _room().y
+		_target_focus += ((axes[0] as Vector3) * -off.x + (axes[1] as Vector3) * off.y) * per
 	_keep_over_floor(line)
 	framed.emit(_target_focus)
+
+
+## The view's own axes where it is going, as look_at makes them: [right, up,
+## back], or [] looking straight along the up it turns about.
+func _view_axes() -> Array:
+	var back: Vector3 = _eye_at(_target_pitch, 1.0, Vector3.ZERO).normalized()
+	var right: Vector3 = (_target_frame * Vector3.UP).cross(back)
+	if right.length_squared() < 0.000001:
+		return []
+	right = right.normalized()
+	return [right, back.cross(right), back]
+
+
+## The part of [method seen_rect] a framing fits the model into, for a
+## picture of the model [param picture] across to down: of the rects that
+## nothing in [member over] lies over, the one that picture is drawn largest
+## in, the one nearest the middle of those it is as large in. The whole seen
+## rect where nothing lies over it, or where nothing a finger could use is
+## left clear.
+func clear_rect(picture: Vector2) -> Rect2:
+	var whole: Rect2 = seen_rect()
+	if not over.is_valid():
+		return whole
+	var free: Array[Rect2] = free_rects(whole, over.call() as Array, LEAST_CLEAR)
+	if free.is_empty():
+		return whole
+	var wide: float = maxf(picture.x, 0.000001)
+	var tall: float = maxf(picture.y, 0.000001)
+	var scales: Array[float] = []
+	var most: float = 0.0
+	for rect: Rect2 in free:
+		scales.append(minf(rect.size.x / wide, rect.size.y / tall))
+		most = maxf(most, scales[-1])
+	var middle: Vector2 = whole.get_center()
+	var best: Rect2 = free[0]
+	var nearest: float = INF
+	for n: int in free.size():
+		if scales[n] < most * 0.98:
+			continue
+		var away: float = free[n].get_center().distance_to(middle)
+		if away < nearest:
+			nearest = away
+			best = free[n]
+	return best
+
+
+## The least a clear part is across and down, in the viewport's units: a
+## fingertip's; under that a model framed into it is too small to build on.
+const LEAST_CLEAR := 44.0
+
+
+## The rects inside [param room] that no rect of [param covers] lies over,
+## at least [param least] each way: for each band between a top (the room's,
+## or the foot of something over it) and a bottom (the room's, or the top of
+## something), the stretches across that nothing in the band lies over. Every
+## rect as large as it can be is among them (its top, bottom and sides each
+## meet a cover or the room's edge), with some smaller ones, which the
+## choice of one passes over (a few hundred for Simple's dozen controls).
+static func free_rects(room: Rect2, covers: Array, least: float = 1.0) -> Array[Rect2]:
+	var inside: Array[Rect2] = []
+	for found: Variant in covers:
+		if not found is Rect2:
+			continue
+		var cut: Rect2 = (found as Rect2).intersection(room)
+		if cut.size.x > 0.0 and cut.size.y > 0.0:
+			inside.append(cut)
+	var out: Array[Rect2] = []
+	if inside.is_empty():
+		out.append(room)
+		return out
+	var tops: Array[float] = [room.position.y]
+	var bottoms: Array[float] = [room.end.y]
+	for cover: Rect2 in inside:
+		tops.append(cover.end.y)
+		bottoms.append(cover.position.y)
+	for top: float in tops:
+		for bottom: float in bottoms:
+			if bottom - top < least:
+				continue
+			var spans: Array[Vector2] = []
+			for cover: Rect2 in inside:
+				if cover.position.y < bottom and cover.end.y > top:
+					spans.append(Vector2(cover.position.x, cover.end.x))
+			spans.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+			var from: float = room.position.x
+			spans.append(Vector2(room.end.x, room.end.x))
+			for span: Vector2 in spans:
+				if span.x - from >= least:
+					out.append(Rect2(from, top, span.x - from, bottom - top))
+				from = maxf(from, span.y)
+	return out
 
 
 ## Frame [param box] by its corners as the view's direction sees them, not by
@@ -1930,57 +2055,91 @@ func frame(box: AABB, margin: float = 1.25) -> void:
 ## ball, and framed by the ball Simple's new 16 x 16 plate took 43% of a
 ## 1280 x 800 window's room. Each corner kept inside the part of the window
 ## the model is seen in, with [param margin] to spare, as [method frame]'s.
-func frame_corners(box: AABB, margin: float = 1.05) -> void:
+##
+## With [param shape], points round what of the box is drawn (the corners of
+## its parts, a few hundred: SimpleLayer's), those instead of the box's
+## eight: the box of a house on its base plate is as tall as its aerial all
+## the way across the plate, and framed by it the house was drawn low and
+## small, a quarter of the room empty over it (framefit2).
+func frame_corners(box: AABB, margin: float = 1.05, shape: PackedVector3Array = PackedVector3Array()) -> void:
 	var line: float = _floor_line()
-	frame(box, margin)
+	_frame_ball(box, margin)
 	if box.size.length_squared() <= 0.0 or projection == Camera3D.PROJECTION_ORTHOGONAL:
 		return
-	var seen_size: Vector2 = seen_rect().size
-	if covered.is_valid():
-		var over: float = maxf(0.0, float(covered.call()))
-		seen_size.y = maxf(seen_size.y * 0.5, seen_size.y - 2.0 * over)
+	var axes: Array = _view_axes()
+	if axes.is_empty():
+		return
+	var right: Vector3 = axes[0]
+	var up: Vector3 = axes[1]
+	var back: Vector3 = axes[2]
+	# Each corner across, up and toward the eye from the focus.
+	var corners: Array[Vector3] = []
+	if shape.is_empty():
+		for n: int in 8:
+			shape.append(box.get_endpoint(n))
+	for point: Vector3 in shape:
+		var from_focus: Vector3 = point - _target_focus
+		corners.append(Vector3(from_focus.dot(right), from_focus.dot(up), from_focus.dot(back)))
+	# Fitted to the whole seen rect first, for the picture's shape; then, where
+	# something lies over the rect, into the clear part that shape is drawn
+	# largest in ([method clear_rect]).
+	var whole: Rect2 = seen_rect()
+	var fit: Array = _fit_corners(corners, whole, margin)
+	var clear: Rect2 = clear_rect(fit[2])
+	if clear != whole:
+		fit = _fit_corners(corners, clear, margin)
+	var shift: Vector2 = fit[1]
+	_target_focus += right * shift.x + up * shift.y
+	_target_distance = clampf(float(fit[0]), min_distance, max_distance)
+	_keep_over_floor(line)
+
+
+## How far back, and how far across and up the focus moves in the view's
+## plane, for [param corners] (each across, up and toward the eye from the
+## focus) to be drawn as large as they go inside [param clear], a part of
+## the seen rect, with [param margin] to spare, their picture's middle at its
+## middle: [distance, Vector2 slide, Vector2 the picture's size in lens units].
+##
+## The box's middle is not its picture's: its near side is drawn larger than
+## its far side, and fitted about the middle a plate seen from above left a
+## third of a 1280 x 800 room empty over it. The focus is moved in the view's
+## plane until the picture is as far from each side of the room as from the
+## other, the distance found again each time.
+func _fit_corners(corners: Array[Vector3], clear: Rect2, margin: float) -> Array:
 	# How far off the middle a point may be, for each unit it is away: the
 	# lens spans the window's height (Camera3D keeps the height), and the
 	# focus is in the middle of the seen part (_put_lens).
 	var per: float = tan(deg_to_rad(fov) * 0.5) / _room().y
-	var wide: float = per * seen_size.x
-	var tall: float = per * seen_size.y
-	# The view's own axes where it is going, as look_at makes them.
-	var back: Vector3 = _eye_at(_target_pitch, 1.0, Vector3.ZERO).normalized()
-	var right: Vector3 = (_target_frame * Vector3.UP).cross(back)
-	if right.length_squared() < 0.000001:
-		return
-	right = right.normalized()
-	var up: Vector3 = back.cross(right)
-	# Each corner across, up and toward the eye from the focus.
-	var corners: Array[Vector3] = []
-	for n: int in 8:
-		var from_focus: Vector3 = box.get_endpoint(n) - _target_focus
-		corners.append(Vector3(from_focus.dot(right), from_focus.dot(up), from_focus.dot(back)))
-	# The box's middle is not its picture's: its near side is drawn larger
-	# than its far side, and fitted about the middle a plate seen from above
-	# left a third of a 1280 x 800 room empty over it. The focus is moved in
-	# the view's plane until the picture is as far from each side of the room
-	# as from the other, the distance found again each time.
+	var wide: float = per * clear.size.x
+	var tall: float = per * clear.size.y
+	# Where the clear part's middle is off the lens's, in the same units (up
+	# is up). A corner drawn there is one leaned by its depth from the focus,
+	# so the fit is the centred one of the corners leaned so: the slide found
+	# for them is the focus's slide and the middle's lean at that distance.
+	var middle: Vector2 = clear.get_center() - seen_rect().get_center()
+	var off := Vector2(middle.x, -middle.y) * 2.0 * per
+	var leaned: Array[Vector3] = []
+	for corner: Vector3 in corners:
+		leaned.append(Vector3(corner.x + off.x * corner.z, corner.y + off.y * corner.z, corner.z))
 	var shift := Vector2.ZERO
 	var far: float = 0.0
+	var low := Vector2.ZERO
+	var high := Vector2.ZERO
 	for _again: int in 4:
 		far = 0.0
-		for corner: Vector3 in corners:
+		for corner: Vector3 in leaned:
 			far = maxf(far, corner.z + absf(corner.x - shift.x) / wide)
 			far = maxf(far, corner.z + absf(corner.y - shift.y) / tall)
 		far *= margin
-		var low := Vector2(INF, INF)
-		var high := Vector2(-INF, -INF)
-		for corner: Vector3 in corners:
+		low = Vector2(INF, INF)
+		high = Vector2(-INF, -INF)
+		for corner: Vector3 in leaned:
 			var depth: float = maxf(far - corner.z, 0.001)
-			var seen := Vector2((corner.x - shift.x) / depth, (corner.y - shift.y) / depth)
-			low = low.min(seen)
-			high = high.max(seen)
+			var drawn := Vector2((corner.x - shift.x) / depth, (corner.y - shift.y) / depth)
+			low = low.min(drawn)
+			high = high.max(drawn)
 		shift += (low + high) * 0.5 * far
-	_target_focus += right * shift.x + up * shift.y
-	_target_distance = clampf(far, min_distance, max_distance)
-	_keep_over_floor(line)
+	return [far, shift - off * far, high - low]
 
 
 ## Point the camera from a named direction, keeping the focus: of the model
