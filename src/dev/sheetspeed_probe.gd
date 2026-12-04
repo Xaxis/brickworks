@@ -20,11 +20,14 @@
 ##   still    from that first frame on, every tile in sight shows the same
 ##            part at the same place: nothing jumps or changes order as the
 ##            rest of the list fills in;
+##   head     from the sheet's first frame at its place on, the search and
+##            the chips stay where they are as the tiles come in under them;
 ##   kept     a later open shows the tiles the first one made, not new ones.
 ## --sections=1 says where each open's main-thread time went, by the timed
 ## sections a tree instrumented for it records (res://src/dev/sheet_trace.gd,
 ## SheetTrace); a tree without them says only the frames.
-## --pictures=DIR keeps the first frame that shows the sheet, each open.
+## --pictures=DIR keeps the first frame that shows the sheet, each open, and
+## the first with its tiles when that is a later one.
 ## Exits non-zero when a check fails.
 extends SceneTree
 
@@ -51,6 +54,8 @@ var _pictures: String = ""
 var _log: Array = []
 var _watching: bool = false
 var _shot_wanted: bool = false
+## Whether this open's first frame with the sheet has been kept as a picture.
+var _sheet_shot: bool = false
 var _trace: Variant = null
 var _open: int = 0
 ## The main thread's time this probe spent keeping pictures: left out of
@@ -168,26 +173,37 @@ func _tap_lift(control: Control) -> int:
 	_log.clear()
 	_watching = true
 	_shot_wanted = not _pictures.is_empty()
+	_sheet_shot = false
 	if _trace != null:
 		_trace.call("start", _sections)
 	var lift: int = Engine.get_process_frames()
 	var now: float = _ran()
 	_log.append([lift, Time.get_ticks_usec(), now, Rect2(), [], now, now, _compiled(),
-		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)])
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED), []])
 	_touch_at(_at, false)
 	return lift
 
 
-## The pipelines the renderer has compiled so far, for 2D and 3D.
-func _compiled() -> int:
-	var count: int = 0
+## The pipelines the renderer has compiled so far: for 2D, meshes, surfaces,
+## at draw time and specialised.
+func _compiled() -> PackedInt32Array:
+	var counts := PackedInt32Array()
 	for info: RenderingServer.RenderingInfo in [RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS,
 			RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH,
 			RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE,
 			RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW,
 			RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION]:
-		count += RenderingServer.get_rendering_info(info)
-	return count
+		counts.append(RenderingServer.get_rendering_info(info))
+	return counts
+
+
+## The pipelines compiled between two counts (_compiled), by kind.
+func _compiled_since(now: PackedInt32Array, was: PackedInt32Array) -> String:
+	var said := PackedStringArray()
+	for i: int in now.size():
+		if now[i] != was[i]:
+			said.append("%d %s" % [now[i] - was[i], ["2D", "mesh", "surface", "at draw", "specialised"][i]])
+	return "no pipelines compiled" if said.is_empty() else "pipelines compiled: " + ", ".join(said)
 
 
 ## The main thread's own time, less what keeping pictures took.
@@ -206,17 +222,24 @@ func _drawn() -> void:
 		var view: Rect2 = _scroll.get_global_rect()
 		for child: Node in _grid.get_children():
 			var tile: Control = child as Control
-			if tile == null or not tile.visible:
+			if tile == null or not tile.is_visible_in_tree():
 				continue
 			var at: Rect2 = tile.get_global_rect()
 			if at.size.x > 1.0 and view.intersects(at):
 				sight.append([str(tile.get_meta("part", "")), at])
 	var sheet: Rect2 = _parts.get_global_rect() if _parts.visible else Rect2()
+	# The head a person reads first: the search and the chips under it.
+	var head: Array = []
+	if _parts.visible:
+		head = [(_bin.get("_search") as Control).get_global_rect(),
+			(_bin.get("_category_row") as Control).get_global_rect()]
 	_log.append([Engine.get_process_frames(), Time.get_ticks_usec(), _ran(), sheet, sight,
 		_ran_process, _ran_pre_draw, _compiled(), RenderingServer.get_rendering_info(
-			RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)])
-	if _shot_wanted and not sight.is_empty():
-		_shot_wanted = false
+			RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED), head])
+	# The sheet's first frame, and the first with its tiles when that is a later one.
+	if _shot_wanted and _parts.visible and (not _sheet_shot or not sight.is_empty()):
+		_shot_wanted = sight.is_empty()
+		_sheet_shot = true
 		var began: float = ProbeTime.ran_ms()
 		var window: Vector2i = DisplayServer.window_get_size()
 		root.get_texture().get_image().save_png("%s/open%d_frame%d_%dx%d.png" % [_pictures, _open,
@@ -258,6 +281,19 @@ func _judge(n: int, lift: int) -> Dictionary:
 		for i: int in range(shown + 1, _log.size()):
 			if not _same(_log[i][4], _log[shown][4]):
 				moved += 1
+	# The search and chips from the sheet's first frame at its place on: the
+	# tiles coming in under them a frame later move neither.
+	var head_moved: int = 0
+	var placed: int = -1
+	for i: int in range(1, _log.size()):
+		if placed < 0 and (_log[i][3] as Rect2).is_equal_approx(final_sheet):
+			placed = i
+		if placed > 0 and i > placed:
+			var was: Array = _log[i - 1][9]
+			var now_head: Array = _log[i][9]
+			if was.size() != now_head.size() or (not was.is_empty() and (not (was[0] as Rect2).is_equal_approx(now_head[0])
+					or not (was[1] as Rect2).is_equal_approx(now_head[1]))):
+				head_moved += 1
 	var most: int = 2 if n == 0 else 1
 	print("  open %d: shown in frame %d (%.1f ms of the main thread's, %.1f ms by the clock), %d tiles in sight; frames from the lift: %s ms; worst %.1f ms in frame %d; load %.0f"
 		% [n + 1, frames, to_shown, wall, (_log[shown][4] as Array).size() if shown > 0 else 0,
@@ -267,9 +303,9 @@ func _judge(n: int, lift: int) -> Dictionary:
 	# drawing.
 	for i: int in range(1, mini(4, _log.size())):
 		var row: Array = _log[i]
-		print("      frame %d: input %.1f, process %.1f, drawing %.1f ms; %d pipelines compiled, textures %+d KB"
+		print("      frame %d: input %.1f, process %.1f, drawing %.1f ms; %s, textures %+d KB"
 			% [int(row[0]) - lift, float(row[5]) - float(_log[i - 1][2]), float(row[6]) - float(row[5]),
-				float(row[2]) - float(row[6]), int(row[7]) - int(_log[i - 1][7]),
+				float(row[2]) - float(row[6]), _compiled_since(row[7], _log[i - 1][7]),
 				(int(row[8]) - int(_log[i - 1][8])) / 1024])
 	_check("open %d: the sheet and what is in its sight drawn within %d frame%s of the lift (%d)"
 		% [n + 1, most, "" if most == 1 else "s", frames], shown > 0 and frames <= most)
@@ -277,6 +313,8 @@ func _judge(n: int, lift: int) -> Dictionary:
 		% [n + 1, WORST_MS, worst, worst_at], worst <= WORST_MS)
 	_check("open %d: nothing in sight moved or changed as the list filled (%d frames of %d after)"
 		% [n + 1, moved, _log.size() - 1 - shown], shown > 0 and moved == 0)
+	_check("open %d: the search and chips held still from the sheet's first frame at its place, frame %d (moved in %d frames)"
+		% [n + 1, int(_log[placed][0]) - lift if placed > 0 else -1, head_moved], placed > 0 and head_moved == 0)
 	return {"frames": frames, "worst": worst}
 
 

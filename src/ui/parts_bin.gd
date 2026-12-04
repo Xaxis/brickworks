@@ -1933,6 +1933,8 @@ func _on_search_typed(text: String) -> void:
 ## Another language chosen: each tile's name said in it and fitted again
 ## (said_name), and what is typed searched in it.
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_first_shown()
 	# The tiles put by, out of the window, go with the bin, and a search on a
 	# worker is waited for: it marks the parts.
 	if what == NOTIFICATION_PREDELETE:
@@ -2009,7 +2011,11 @@ func _process(_delta: float) -> void:
 	# Only while the grid is seen: laid out hidden (a desktop started in
 	# Simple, its column put away) the bar kept saying "near the end", and a
 	# page a frame made a tile for every one of 10,240 parts (simplereview F3).
-	if _shown < _display.size() and _scroll != null and _scroll.is_visible_in_tree():
+	# Nor while the tiles are held for the sheet's first frame (_first_shown):
+	# the search and chips alone were "near the end", and the first open made
+	# a second page, 12 ms then and 64 tiles laid out in the next frame.
+	if _shown < _display.size() and _scroll != null and _scroll.is_visible_in_tree() \
+			and _grid.is_visible_in_tree():
 		var bar: VScrollBar = _scroll.get_v_scroll_bar()
 		if bar.max_value > 0.0 and bar.max_value - bar.value - bar.page < MORE_ROOM:
 			# A page a frame at most, so no one frame makes them all.
@@ -3289,6 +3295,36 @@ func _fill_grid(folded: Array = []) -> void:
 
 ## Whether a waiting tile has been drawn once ahead (_warm_tiles).
 var _warmed: bool = false
+
+
+## Whether a finger's bin has been shown with its tiles (_first_shown).
+var _shown_once: bool = false
+
+
+## A finger's bin shown for the first time, in the sheet a finger opened:
+## its first frame laid out and drew the sheet, its search and chips, and
+## every tile's name and sketch for the first time, 50 to 80 ms at 390 x 844
+## on pre261 (sheetspeed). The sheet comes in its own frame and the tiles in
+## the next, as a phone's list comes in under the sheet it is in: their room
+## is kept for them under the chips, so nothing shown moves and the page
+## scrolls as far. Every later open has them laid out, and shows them in its
+## first frame.
+func _first_shown() -> void:
+	if _shown_once or not by_finger or _grid == null or not _grid.visible \
+			or _grid.get_child_count() == 0 or not is_visible_in_tree():
+		return
+	_shown_once = true
+	# Their room kept, so the page scrolls as far and its bar is the same.
+	var room := Control.new()
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.custom_minimum_size = Vector2(0.0, _grid.get_combined_minimum_size().y)
+	_grid.add_sibling(room)
+	_grid.visible = false
+	RenderingServer.frame_post_draw.connect(func() -> void:
+		if is_instance_valid(room):
+			room.free()
+		if is_instance_valid(_grid):
+			_grid.visible = true, CONNECT_ONE_SHOT)
 
 
 ## A finger's bin, filled in a sheet not yet shown, has a tile of its first
