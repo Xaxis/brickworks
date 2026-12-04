@@ -182,7 +182,9 @@ export function open3d(shell, given) {
     const at = stage.getBoundingClientRect();
     const rects = [tools, inApp, hint, legend].filter((one) => !one.hidden).map((one) => {
       const r = one.getBoundingClientRect();
-      return { x: r.left - at.left, y: r.top - at.top, w: r.width, h: r.height };
+      // The hint needs no room the model needs (view.js fitting): where it
+      // has none, it is not shown.
+      return { x: r.left - at.left, y: r.top - at.top, w: r.width, h: r.height, optional: one === hint };
     }).filter((r) => r.w > 0 && r.h > 0);
     [tools.hidden, inApp.hidden, hint.hidden, hint.textContent] = was;
     return rects;
@@ -340,7 +342,9 @@ export function open3d(shell, given) {
     tell("");
     view.render();
     hinted = true;
-    hintFor(firstHint(), 5000);
+    // Only where the model was framed with room for it: in a short frame it
+    // would have cost the model its size (its words are in the stage's name).
+    if (view.roomFor?.optional !== false) hintFor(firstHint(), 5000);
     // Asked for from the page's line ("See what changed in 3D").
     if (given.changesOn && !changesOn) showChanges(true);
   }

@@ -433,10 +433,24 @@ export class View {
     // read as one, every clip failed at once (8d36466f6 to nightly
     // 2026-11-24's turntable).
     const covers = this.stage && typeof this.o.over === "function" ? this.o.over() : [];
+    this.roomFor = { optional: true };
     if (!covers.length) return fitted;
     const [w, h] = this.frameSize();
-    const clear = clearIn(whole, covers.map((c) => ({ x: (c.x - GAP) / w, y: (c.y - GAP) / h, w: (c.w + 2 * GAP) / w, h: (c.h + 2 * GAP) / h })),
-      fitted.picture, LEAST / w, LEAST / h);
+    const shares = (list) => list.map((c) => ({ x: (c.x - GAP) / w, y: (c.y - GAP) / h, w: (c.w + 2 * GAP) / w, h: (c.h + 2 * GAP) / h }));
+    const scale = (r) => Math.min(r.w / Math.max(fitted.picture.w, 1e-6), r.h / Math.max(fitted.picture.h, 1e-6));
+    let clear = clearIn(whole, shares(covers), fitted.picture, LEAST / w, LEAST / h);
+    // What need not be drawn (c.optional: the first hint) is kept clear of
+    // only where that costs the model none of its size; where it would, the
+    // model is framed without it, and it is not shown (this.roomFor). On a
+    // phone the home's feed card drew its model a third smaller round it.
+    const firm = covers.filter((c) => !c.optional);
+    if (firm.length < covers.length) {
+      const without = clearIn(whole, shares(firm), fitted.picture, LEAST / w, LEAST / h);
+      if (scale(clear) < 0.97 * scale(without)) {
+        clear = without;
+        this.roomFor.optional = false;
+      }
+    }
     return clear === whole ? fitted : this.fitIn(from, clear);
   }
 
