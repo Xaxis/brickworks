@@ -756,6 +756,7 @@ func _build_categories() -> void:
 		var last: Control = _category_row.get_child(_category_row.get_child_count() - 1)
 		_chip_tall = last.get_combined_minimum_size().y
 	_chip_widths.clear()
+	_chip_wholes.clear()
 	_fit_palette()
 
 
@@ -824,6 +825,9 @@ var _shelves_short: bool = false
 ## A chip's least width for its words, by its words: every chip has the same
 ## font, size and box. Cleared with a new language.
 var _chip_widths: Dictionary = {}
+## A chip's words whole, by its words, as _fit_chips measures them: every
+## chip has the same font, size and box. Cleared with them.
+var _chip_wholes: Dictionary = {}
 ## The rows the shelves took when last fitted in sight (_fit_shelves).
 var _shelf_rows: int = 1
 
@@ -906,9 +910,15 @@ func _fit_chips() -> void:
 		var chip := child as Button
 		if chip == null:
 			continue
-		var font: Font = chip.get_theme_font("font")
-		var whole: float = ceilf(font.get_string_size(chip.atr(chip.text), HORIZONTAL_ALIGNMENT_LEFT, -1,
-			chip.get_theme_font_size("font_size")).x + chip.get_theme_stylebox("normal").get_minimum_size().x)
+		# Measured once for its words and kept (_chip_wholes): measured at
+		# every fit, the 102 chips took 1.6 ms a fit, and a phone's sheet
+		# fits them three times an open, nine times the first (sheetspeed).
+		if not _chip_wholes.has(chip.text):
+			var font: Font = chip.get_theme_font("font")
+			_chip_wholes[chip.text] = ceilf(font.get_string_size(chip.atr(chip.text),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, chip.get_theme_font_size("font_size")).x
+				+ chip.get_theme_stylebox("normal").get_minimum_size().x)
+		var whole: float = _chip_wholes[chip.text]
 		var cut: bool = whole > room
 		var overrun: TextServer.OverrunBehavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS if cut \
 			else TextServer.OVERRUN_NO_TRIMMING
@@ -1923,6 +1933,8 @@ func _on_search_typed(text: String) -> void:
 ## Another language chosen: each tile's name said in it and fitted again
 ## (said_name), and what is typed searched in it.
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_first_shown()
 	# The tiles put by, out of the window, go with the bin, and a search on a
 	# worker is waited for: it marks the parts.
 	if what == NOTIFICATION_PREDELETE:
@@ -1941,6 +1953,7 @@ func _notification(what: int) -> void:
 		return
 	# The chips' words are as wide as the language says them (_fit_shelves).
 	_chip_widths.clear()
+	_chip_wholes.clear()
 	_fit_palette.call_deferred()
 	# The search's hint whole in its width in this language too.
 	(func() -> void: _show_search_hint()).call_deferred()
@@ -1998,7 +2011,11 @@ func _process(_delta: float) -> void:
 	# Only while the grid is seen: laid out hidden (a desktop started in
 	# Simple, its column put away) the bar kept saying "near the end", and a
 	# page a frame made a tile for every one of 10,240 parts (simplereview F3).
-	if _shown < _display.size() and _scroll != null and _scroll.is_visible_in_tree():
+	# Nor while the tiles are held for the sheet's first frame (_first_shown):
+	# the search and chips alone were "near the end", and the first open made
+	# a second page, 12 ms then and 64 tiles laid out in the next frame.
+	if _shown < _display.size() and _scroll != null and _scroll.is_visible_in_tree() \
+			and _grid.is_visible_in_tree():
 		var bar: VScrollBar = _scroll.get_v_scroll_bar()
 		if bar.max_value > 0.0 and bar.max_value - bar.value - bar.page < MORE_ROOM:
 			# A page a frame at most, so no one frame makes them all.
@@ -3273,6 +3290,51 @@ func _fill_grid(folded: Array = []) -> void:
 	if now < page:
 		_hold_page(page)
 	_show_more(now)
+	_warm_tiles()
+
+
+## Whether a waiting tile has been drawn once ahead (_warm_tiles).
+var _warmed: bool = false
+
+
+## Whether a finger's bin has been shown with its tiles (_first_shown).
+var _shown_once: bool = false
+
+
+## A finger's bin shown for the first time, in the sheet a finger opened:
+## its first frame laid out and drew the sheet, its search and chips, and
+## every tile's name and sketch for the first time, 50 to 80 ms at 390 x 844
+## on pre261 (sheetspeed). The sheet comes in its own frame and the tiles in
+## the next, as a phone's list comes in under the sheet it is in: their room
+## is kept for them under the chips, so nothing shown moves and the page
+## scrolls as far. Every later open has them laid out, and shows them in its
+## first frame.
+func _first_shown() -> void:
+	if _shown_once or not by_finger or _grid == null or not _grid.visible \
+			or _grid.get_child_count() == 0 or not is_visible_in_tree():
+		return
+	_shown_once = true
+	# Their room kept, so the page scrolls as far and its bar is the same.
+	var room := Control.new()
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.custom_minimum_size = Vector2(0.0, _grid.get_combined_minimum_size().y)
+	_grid.add_sibling(room)
+	_grid.visible = false
+	RenderingServer.frame_post_draw.connect(func() -> void:
+		if is_instance_valid(room):
+			room.free()
+		if is_instance_valid(_grid):
+			_grid.visible = true, CONNECT_ONE_SHOT)
+
+
+## A finger's bin, filled in a sheet not yet shown, has a tile of its first
+## list drawn once where no one sees it (ThumbTile.warm), so the first open
+## of the sheet draws its tiles as every open after it does.
+func _warm_tiles() -> void:
+	if _warmed or not by_finger or is_visible_in_tree() or _display.is_empty() or not is_inside_tree():
+		return
+	_warmed = true
+	ThumbTile.warm(get_viewport(), _display[0], _sketch_colour(_selected_color))
 
 
 ## The tiles of a new list's first page it is shown with in the frame it is
@@ -3534,6 +3596,7 @@ func draw_at(per_point: float) -> void:
 	_rezoom_tree(self, was)
 	_chip_tall *= zoom / was
 	_chip_widths.clear()
+	_chip_wholes.clear()
 	if _as_tiles and is_inside_tree():
 		_grid.columns = _tiles_across()
 	_fit_palette()
