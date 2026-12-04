@@ -113,6 +113,7 @@ func _run() -> void:
 	_corner_tie()
 	_split_refused()
 	_ties_give_back()
+	await _disc_behind()
 
 	print("")
 	print("  reading the files")
@@ -776,6 +777,96 @@ func _ties_give_back() -> void:
 		before == studs + 1 and tied == studs and plan.pieces().size() == 1
 		and int(counts.get("counted", 0)) == studs and int(counts.get("given", 0)) == studs
 		and bool(verdict["ok"]) and int(verdict["pieces"]) == 1)
+
+
+## A flat disc floating free a little behind a block, as Objaverse's moon
+## floats behind its mountains with no stick in the file: the measuring joins
+## it across the air, and that way is two plates thick wherever it runs
+## across, so the disc is laid, tied to the block and kept. One plate thick,
+## the moon's way was laid in plates side by side, each a piece of its own,
+## and the moon, touching only them, was taken out (round forty-nine).
+func _disc_behind() -> void:
+	print("")
+	print("  a disc floating behind a block, joined across the air")
+	var mesh: MeshFile = _slab([Vector2(0, 0), Vector2(10, 0), Vector2(10, 20), Vector2(0, 20)], 2.6, 8.4)
+	mesh.name = "disc behind"
+	var rim: int = 16
+	for n: int in rim:
+		var a: float = TAU * n / rim
+		var b: float = TAU * (n + 1) / rim
+		var corners: Array = [Vector3(5, 13, 0), Vector3(5 + 3.5 * cos(a), 13 + 3.5 * sin(a), 0),
+			Vector3(5 + 3.5 * cos(b), 13 + 3.5 * sin(b), 0)]
+		for corner: Vector3 in corners:
+			mesh.positions.append(corner)
+			mesh.normals.append(Vector3(0, 0, 1))
+			mesh.colours.append(Color.WHITE)
+			mesh.uvs.append(Vector2.ZERO)
+		mesh.texture_of.append(-1)
+	var options := Brickify.Options.new()
+	options.studs = 20
+	var grid: Brickify.Grid = Brickify.voxelise(mesh, options, _library)
+	var thin_way: int = 0
+	var way: int = 0
+	for i: int in grid.state.size():
+		if grid.added[i] != 2 or grid.state[i] != 1:
+			continue
+		way += 1
+		var j: int = i % grid.tall
+		if not (j > 0 and grid.state[i - 1] == 1 or j + 1 < grid.tall and grid.state[i + 1] == 1):
+			thin_way += 1
+	_check("the disc joined across the air: %s; %d of the way's %d cells one plate thick"
+		% [grid.joins, thin_way, way],
+		grid.joins.any(func(one: Dictionary) -> bool: return one["way"] == "bridge") and way > 0
+		and thin_way == 0)
+	var result: Dictionary = await _brickify("disc behind", mesh, options, "")
+	if result.is_empty():
+		return
+	var built: Brickify.Grid = result["grid"]
+	var report: Dictionary = result["report"]
+	var lift: int = int((report.get("stand", {}) as Dictionary).get("lift", 0))
+	var covered: PackedByteArray = Brickify._covered(built, result["model"], _checker, lift)
+	var disc: int = 0
+	var laid: int = 0
+	for x: int in built.across:
+		for j: int in built.tall:
+			var i: int = built.index(x, j, 0)
+			if built.state[i] == 1:
+				disc += 1
+				laid += covered[i]
+	var balance: Balance.Report = report.get("balance")
+	_check("the disc built and tied: %d of its %d studs and plates in a part, lost %s, %d joints past their load"
+		% [laid, disc, (report["lost"] as Dictionary)["regions"], balance.over if balance != null else -1],
+		disc > 0 and laid * 10 >= disc * 9 and ((report["lost"] as Dictionary)["regions"] as Array).is_empty()
+		and balance != null and balance.over == 0)
+
+
+## An outline anticlockwise in x and y (y up), every corner of it in sight
+## of its first, from [param near] to [param far] in z: [method _prism]'s,
+## anywhere along.
+func _slab(outline: Array[Vector2], near: float, far: float) -> MeshFile:
+	var mesh := MeshFile.new()
+	mesh.name = "slab"
+	mesh.up = "+Y"
+	var triangles: Array = []
+	for n: int in range(1, outline.size() - 1):
+		triangles.append([Vector3(outline[0].x, outline[0].y, far), Vector3(outline[n].x, outline[n].y, far),
+			Vector3(outline[n + 1].x, outline[n + 1].y, far)])
+		triangles.append([Vector3(outline[0].x, outline[0].y, near),
+			Vector3(outline[n + 1].x, outline[n + 1].y, near), Vector3(outline[n].x, outline[n].y, near)])
+	for n: int in outline.size():
+		var a: Vector2 = outline[n]
+		var b: Vector2 = outline[(n + 1) % outline.size()]
+		triangles.append([Vector3(a.x, a.y, near), Vector3(b.x, b.y, near), Vector3(b.x, b.y, far)])
+		triangles.append([Vector3(a.x, a.y, near), Vector3(b.x, b.y, far), Vector3(a.x, a.y, far)])
+	for corners: Array in triangles:
+		var normal: Vector3 = ((corners[1] as Vector3) - corners[0]).cross((corners[2] as Vector3) - corners[0]).normalized()
+		for corner: Vector3 in corners:
+			mesh.positions.append(corner)
+			mesh.normals.append(normal)
+			mesh.colours.append(Color.WHITE)
+			mesh.uvs.append(Vector2.ZERO)
+		mesh.texture_of.append(-1)
+	return mesh
 
 
 func _brickify(name: String, mesh: MeshFile, options: Brickify.Options,

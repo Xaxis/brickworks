@@ -1024,6 +1024,7 @@ static func _join(grid: Grid, touched: PackedByteArray, studs: int) -> void:
 		if best >= 0:
 			var path: PackedInt32Array = _trace(grid, reach, best)
 			path.append_array(_widened(grid, path))
+			path.append_array(_two_thick(grid, path))
 			grid.joins.append({"cells": main.size(), "path": path.size(),
 				"to": "the ground", "way": "pillar"})
 			kept.append_array(path)
@@ -1068,6 +1069,7 @@ static func _join(grid: Grid, touched: PackedByteArray, studs: int) -> void:
 			else:
 				if piece.size() >= speck:
 					path.append_array(_widened(grid, path))
+				path.append_array(_two_thick(grid, path))
 				grid.joins.append({"cells": piece.size(), "path": path.size(),
 					"to": "the ground" if to_ground else "the rest", "way": way})
 				continue
@@ -1198,6 +1200,37 @@ static func _widened(grid: Grid, path: PackedInt32Array) -> PackedInt32Array:
 				grid.state[next] = 1
 				grid.added[next] = 2
 				out.append(next)
+	return out
+
+
+## A join's cells one plate thick made two, as [method _two_plates] makes a
+## thin part's, which ran before the join was laid: a way across the air one
+## plate thick is laid in plates side by side in one layer, each a piece of
+## its own, and what it was to join hangs on nothing. Objaverse's moon at 48
+## studs, a flat disc floating free six studs behind its mountains (no stick
+## in the file), was joined by such a bridge, two studs wide and a plate
+## thick; laid, the bridge was six plates apart, the moon (122 parts) a piece
+## that touched only them, which no tie could reach, and the check took it
+## out, turned build or not (round forty-nine). Each such cell is given the
+## one under it, or over it where that is not free: the cells added. A
+## pillar's are each on the one under it already, and stay as they were.
+static func _two_thick(grid: Grid, path: PackedInt32Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var tall: int = grid.tall
+	for i: int in path:
+		var j: int = i % tall
+		if j + 1 < tall and grid.state[i + 1] == 1 or j > 0 and grid.state[i - 1] == 1:
+			continue
+		var next: int = -1
+		if j > 0 and grid.state[i - 1] == 0:
+			next = i - 1
+		elif j + 1 < tall and grid.state[i + 1] == 0:
+			next = i + 1
+		if next < 0:
+			continue
+		grid.state[next] = 1
+		grid.added[next] = 2
+		out.append(next)
 	return out
 
 
