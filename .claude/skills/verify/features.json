@@ -1541,6 +1541,7 @@
       "tests": [
         "tests/test_bench.py",
         "tests/test_ideas.py",
+        "tests/test_pick_pairs.py",
         "tests/test_realset.py"
       ]
     },
@@ -8408,6 +8409,7 @@
         "tests/test_alike.py",
         "tests/test_bench.py",
         "tests/test_csv_kept.py",
+        "tests/test_pick_pairs.py",
         "tests/test_release_train.py"
       ]
     },

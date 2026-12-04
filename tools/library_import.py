@@ -139,17 +139,13 @@ def draw(entries: list[dict], out: Path, sources: dict[str, Path], timeout: int 
     for clear in (False, True):
         folder = out / "library" / ("pages" if clear else "covers")
         folder.mkdir(parents=True, exist_ok=True)
-        command = [str(library_build.CORE / "heavy"), str(library_build.CORE / "gpu"), "env",
-                   f"XDG_DATA_HOME={work / 'xdg'}", "MESA_VK_WSI_DEBUG=sw",
-                   "xvfb-run", "-a", "--server-args=-screen 0 640x480x24",
-                   "godot", "--path", str(ROOT), "--resolution", "640x480",
-                   "--script", "src/dev/library_covers.gd", "--",
-                   f"--list={listing}", f"--out={folder}", f"--most={len(entries)}"]
-        if clear:
-            (out / "library" / "cards").mkdir(parents=True, exist_ok=True)
-            command += ["--clear", f"--cards={out / 'library' / 'cards'}"]
+        cards = out / "library" / "cards" if clear else None
+        if cards:
+            cards.mkdir(parents=True, exist_ok=True)
+        # The timeout inside the lease: a wait for the GPU is not the drawer's time.
+        command = library_build.drawer(listing, folder, len(entries), work / "xdg", timeout, cards)
         with (work / f"draw-{'clear' if clear else 'covers'}.log").open("w") as sink:
-            subprocess.run(command, stdout=sink, stderr=subprocess.STDOUT, timeout=timeout, cwd=ROOT)
+            subprocess.run(command, stdout=sink, stderr=subprocess.STDOUT, cwd=ROOT)
 
 
 def store(out: Path, entry: dict) -> list[str]:

@@ -64,6 +64,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import probe_watch  # noqa: E402
+
 CORE = Path.home() / ".claude" / "claude-core" / "bin"
 GPU, HEAVY = str(CORE / "gpu"), str(CORE / "heavy")
 SCREEN = "-screen 0 1600x900x24"
@@ -636,8 +639,11 @@ def make(model: Path, out: Path, app: Path, only: list[int] | None = None) -> No
     env.update(XDG_DATA_HOME=str(home), MESA_VK_WSI_DEBUG="sw")
     if not (out / "truth.json").exists():
         with (out / "truth.log").open("w") as log:
+            # A booklet's truth on record took 21.4 s whole (partsbox castle): probe.sh's grace, and
+            # ten minutes of nothing (tools/probe_watch.py), inside the lease.
             status = subprocess.run(
-                [GPU, "xvfb-run", "-a", f"--server-args={SCREEN}", "godot", "--path", str(app),
+                [GPU, "xvfb-run", "-a", f"--server-args={SCREEN}",
+                 *probe_watch.command("booklet_follow.py: booklet_truth.gd", 120, 600), "godot", "--path", str(app),
                  "--resolution", "1200x800", "--script", "src/dev/booklet_truth.gd", "--",
                  f"--model={model.resolve()}", f"--html={(out / 'booklet.html').resolve()}",
                  f"--json={(out / 'truth.json').resolve()}"],

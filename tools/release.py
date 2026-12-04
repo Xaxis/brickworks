@@ -70,9 +70,15 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable
 
+import probe_watch
 from trademarks import MARK_FAULTS
 
 ROOT = Path(__file__).resolve().parent.parent
+# The watchdog round the build's Godot runs (tools/probe_watch.py). An import and
+# an export print a progress line a file (build/release/export-linux.log: 32,946
+# lines), so a quarter hour of nothing is a hang; an export that printed a script
+# error fails here anyway, and is ended 10 min after it with nothing since.
+BUILD_GRACE, BUILD_SILENCE = 600, 900
 # Where the packages are published: a public repository of builds only, so
 # the downloads answer whether or not the source repository is public
 # (tools/release/releases_repo.sh made it, 2026-10-27).
@@ -490,7 +496,8 @@ def stage(assets: Path, version: str, date: str) -> dict[str, str]:
 
     log = WORK / "import.log"
     with log.open("w") as out:
-        subprocess.run([godot(), "--headless", "--path", str(STAGE), "--import"],
+        subprocess.run([*probe_watch.command("release.py: import", BUILD_GRACE, BUILD_SILENCE),
+                        godot(), "--headless", "--path", str(STAGE), "--import"],
                        stdout=out, stderr=subprocess.STDOUT)
     return stamp
 
@@ -500,7 +507,8 @@ def export(preset: str, target: Path) -> None:
     log = WORK / ("export-%s.log" % preset.split()[0].lower())
     started = time.time()
     with log.open("w") as out:
-        code = subprocess.run([godot(), "--headless", "--path", str(STAGE), "--export-release",
+        code = subprocess.run([*probe_watch.command("release.py: export %s" % preset, BUILD_GRACE, BUILD_SILENCE),
+                               godot(), "--headless", "--path", str(STAGE), "--export-release",
                                preset, str(target)], stdout=out, stderr=subprocess.STDOUT).returncode
     text = log.read_text(errors="replace")
     if code != 0 or not target.exists() or re.search(r"SCRIPT ERROR|Parse Error|Compile Error", text):
@@ -515,7 +523,8 @@ def notices(target: Path) -> None:
     # as committed; tools/ is never exported.
     (STAGE / "tools").mkdir(exist_ok=True)
     shutil.copy2(ROOT / "tools" / "release_notices.gd", STAGE / "tools" / "release_notices.gd")
-    code = subprocess.run([godot(), "--headless", "--path", str(STAGE), "--script",
+    code = subprocess.run([*probe_watch.command("release.py: release_notices.gd"),
+                           godot(), "--headless", "--path", str(STAGE), "--script",
                            "res://tools/release_notices.gd", "--", str(target)],
                           capture_output=True, text=True).returncode
     if code != 0 or not target.exists():

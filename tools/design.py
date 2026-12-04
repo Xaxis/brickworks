@@ -82,7 +82,13 @@ def main() -> int:
     out = out.resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
 
-    command = [godot, "--path", str(ROOT)]
+    # Nothing else ends a run here. The watchdog round the app (tools/probe_watch.py)
+    # ends one quiet for 45 min, error or not: the bench gives a whole design that
+    # (tools/bench/run.py's --timeout), and 980 bench sessions of 11-23..12-03 went
+    # at most 2,292 s without a picture drawn, script errors in tool calls among them.
+    sys.path.insert(0, str(ROOT / "tools"))
+    import probe_watch  # noqa: PLC0415
+    command = [*probe_watch.command("design.py", 2700, 2700), godot, "--path", str(ROOT)]
     if args.headless:
         command.append("--headless")
     else:
