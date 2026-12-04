@@ -66,19 +66,28 @@ func ask(ids: Array) -> String:
 func app(ids: Array) -> String:
 	var covers: int = _covers()
 	var meshes: int = _meshes()
+	var mirrors: int = Mirror._found.size()
 	var began: int = Time.get_ticks_usec()
 	var said: String = real.locked_in_copies(ids)
 	took = Time.get_ticks_usec() - began
 	read = real.ask_read.duplicate()
 	read["covers made"] = _covers() - covers
 	read["meshes read"] = _meshes() - meshes
+	# Shapes whose mirror image was weighed for the first time (Mirror._found,
+	# static): best_match lays a copy mirrored where it does not lie exactly
+	# as it is, as one a paint left in another colour does not.
+	read["mirrors weighed"] = Mirror._found.size() - mirrors
 	return said
 
 
 var took: int = 0
 var read: Dictionary = {}
-## The app's slowest ask: its words, us and [member read].
-var slowest: Array = ["", 0, {}]
+## The app's slowest ask: its words, us, [member read] and pre261's cold us.
+var slowest: Array = ["", 0, {}, 0]
+## Asks that weighed a mirror image first, and the rest: [asks, app us in all,
+## app most, pre261 cold us in all, pre261 cold most, shapes weighed].
+var first_looks: Array = [0, 0, 0, 0, 0, 0]
+var no_looks: Array = [0, 0, 0, 0, 0, 0]
 
 
 func _covers() -> int:
@@ -134,7 +143,15 @@ func compare(ids: Array, said: String, took: int, what: String) -> bool:
 	if real._passing > 0:
 		in_pass += 1
 	if took > int(slowest[1]):
-		slowest = ["%s (%d parts)" % [what, ids.size()], took, read.duplicate()]
+		slowest = ["%s (%d parts)" % [what, ids.size()], took, read.duplicate(), old_took]
+	if not read.is_empty():
+		var looks: Array = first_looks if int(read["mirrors weighed"]) > 0 else no_looks
+		looks[0] += 1
+		looks[1] += took
+		looks[2] = maxi(looks[2], took)
+		looks[3] += old_took
+		looks[4] = maxi(looks[4], old_took)
+		looks[5] += int(read["mirrors weighed"])
 	read = {}
 	new_us += took
 	new_most = maxi(new_most, took)
@@ -163,8 +180,14 @@ func report() -> int:
 		print("LIFTSAME   %-40s %5d %7d %6d  %8.2f / %-12.2f %8.2f / %-12.2f %8.2f / %-12.2f"
 			% [kind, row[0], row[2], row[1], row[6] / count, row[3] / 1000.0,
 			row[7] / count, row[4] / 1000.0, row[8] / count, row[5] / 1000.0])
-	print("LIFTSAME %s: the app's slowest ask, %.2f ms: %s; read %s"
-		% [label, int(slowest[1]) / 1000.0, slowest[0], slowest[2]])
+	print("LIFTSAME %s: the app's slowest ask, %.2f ms (pre261 cold after it %.2f): %s; read %s"
+		% [label, int(slowest[1]) / 1000.0, int(slowest[3]) / 1000.0, slowest[0], slowest[2]])
+	for row: Array in [["weighed a mirror image first", first_looks], ["weighed none", no_looks]]:
+		var looks: Array = row[1]
+		var count: float = maxf(float(looks[0]), 1.0) * 1000.0
+		print("LIFTSAME %s: %d asks %s (%d shapes): app ms mean %.2f, most %.2f; pre261 cold after each mean %.2f, most %.2f"
+			% [label, looks[0], row[0], looks[5], looks[1] / count, looks[2] / 1000.0,
+			looks[3] / count, looks[4] / 1000.0])
 	for line: String in cases:
 		print("LIFTSAME differs: " + line)
 	return differ
