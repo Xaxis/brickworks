@@ -24,6 +24,7 @@ var _told_near: bool = false
 
 
 func _ready() -> void:
+	set_meta(&"notice_title", "Account full")
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var backing := StyleBoxFlat.new()
@@ -79,6 +80,8 @@ func tell(words: String, pro: String = "") -> void:
 		return
 	_told_near = _told_near or not full
 	_words.text = words
+	# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
+	set_meta(&"notice_title", "Account full" if full else "Almost full")
 	visible = true
 
 

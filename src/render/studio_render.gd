@@ -354,8 +354,9 @@ const PAPER_WHITE := 0.8
 ## paper's own light this many stops over (a product photograph's paper is
 ## exposed a little past white), the camera saturates the light by
 ## PHOTO_LINEAR_SATURATION as its colour matrix does, and its response is
-## path_tracer_resolve.glsl's camera_curve, whose knee and top these are.
-## LDraw's colours, which the plastic keeps exactly as the file says, came
+## path_tracer_resolve.glsl's camera_curve, whose knee and top these are
+## (_camera_level is its curve of one level; since photoreal66 it bends a colour's
+## level and keeps its hue, _untoned_colour). LDraw's colours, which the plastic keeps exactly as the file says, came
 ## out duller than a camera draws the same parts. All four were fitted to
 ## the tent close-ups' photographs from the tracer's raw light
 ## (tools/bench/photoreal.py colour, docs/RENDERING.md 5f).
@@ -3006,12 +3007,10 @@ func _traced(settings: RenderSettings, plan: Plan, from: float, to: float,
 	# exactly its colour.
 	var caught := Color(-1.0, 0.0, 0.0)
 	if catcher:
-		# Each channel's light through the curve, then the camera's linear
+		# The colour's light through the curve, then the camera's linear
 		# saturation undone round its luminance, which it keeps.
 		var at: float = maxf(exposure * scale, 0.0001)
-		var need := Color(_untoned(settings.backdrop.r, tonemapper, white, contrast),
-			_untoned(settings.backdrop.g, tonemapper, white, contrast),
-			_untoned(settings.backdrop.b, tonemapper, white, contrast))
+		var need: Color = _untoned_colour(settings.backdrop, tonemapper, white, contrast)
 		var grey: float = 0.2126 * need.r + 0.7152 * need.g + 0.0722 * need.b
 		caught = Color(maxf(grey + (need.r - grey) / linear_saturation, 0.0) / at / _balance.r,
 			maxf(grey + (need.g - grey) / linear_saturation, 0.0) / at / _balance.g,
@@ -3861,15 +3860,21 @@ static func _model_colour(image: Image) -> Color:
 	return Color(maxf(sum.x / lum, 0.05), maxf(sum.y / lum, 0.05), maxf(sum.z / lum, 0.05))
 
 
+## The camera's curve of one level over white (path_tracer_resolve.glsl's
+## camera_shoulder): in proportion to the knee, then the shoulder to white.
+static func _camera_level(c: float) -> float:
+	if c <= CAMERA_KNEE:
+		return c
+	var t: float = minf((c - CAMERA_KNEE) / (CAMERA_TOP - CAMERA_KNEE), 1.0)
+	return CAMERA_KNEE + (1.0 - CAMERA_KNEE) * (2.0 * t - t * t)
+
+
 ## A grey's light (exposed) as path_tracer_resolve.glsl draws it, 0 to 1:
 ## the tone curve at [param white], to sRGB, the contrast after.
 static func _toned(light: float, tonemapper: int, white: float, contrast: float) -> float:
 	var c: float = 0.0
 	if tonemapper > 3:
-		c = light / white
-		if c > CAMERA_KNEE:
-			var t: float = minf((c - CAMERA_KNEE) / (CAMERA_TOP - CAMERA_KNEE), 1.0)
-			c = CAMERA_KNEE + (1.0 - CAMERA_KNEE) * (2.0 * t - t * t)
+		c = _camera_level(light / white)
 	elif tonemapper > 2:
 		c = _aces(light * 1.8) / _aces(white * 1.8)
 	else:
@@ -3896,6 +3901,30 @@ static func _untoned(shown: float, tonemapper: int, white: float, contrast: floa
 		else:
 			high = middle
 	return (low + high) * 0.5
+
+
+## The light (exposed) path_tracer_resolve.glsl draws as the colour [param
+## shown]. The camera's curve (tonemapper 4) bends a colour's brightest and
+## dimmest channel as it bends a grey and keeps the middle one at its share of
+## the way between them (photoreal66), so those two are undone as a grey is
+## and the middle one put back at its share; the other curves bend each
+## channel alone.
+static func _untoned_colour(shown: Color, tonemapper: int, white: float, contrast: float) -> Color:
+	var light := Color(_untoned(shown.r, tonemapper, white, contrast),
+		_untoned(shown.g, tonemapper, white, contrast), _untoned(shown.b, tonemapper, white, contrast))
+	if tonemapper <= 3:
+		return light
+	var hi: float = maxf(light.r, maxf(light.g, light.b))
+	var lo: float = minf(light.r, minf(light.g, light.b))
+	var hi_drawn: float = _camera_level(hi / white)
+	var lo_drawn: float = _camera_level(lo / white)
+	if hi_drawn - lo_drawn <= 1e-6:
+		return light
+	var back := Color(hi, hi, hi)
+	for channel: int in 3:
+		var drawn: float = _camera_level(light[channel] / white)
+		back[channel] = lo + (hi - lo) * clampf((drawn - lo_drawn) / (hi_drawn - lo_drawn), 0.0, 1.0)
+	return back
 
 
 static func _filmic(x: float) -> float:

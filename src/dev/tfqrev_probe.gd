@@ -322,14 +322,18 @@ func _two_after_first(first_parts: int) -> Node:
 	two.set("store", _store)
 	root.add_child(two)
 	_two_heard = func(id: int, _part: String) -> void:
-		(two.get("_theirs") as Dictionary)[id] = true
+		if two.get("_theirs") is Dictionary:
+			(two.get("_theirs") as Dictionary)[id] = true
 	_builder.placed.connect(_two_heard)
-	var steps: Array = []
-	for n: int in first_parts:
-		var at := Transform3D(Basis.IDENTITY, Vector3(n * 80.0, 0.0, 0.0))
-		var id: int = _world.add_brick("3001", 4, at)
-		steps.append({"undo": "remove", "brick": id})
-	_builder.record(steps, "the first design")
+	# The session's step (Builder.by), as ClaudeStep keeps a call's: tfq5
+	# decides by whose each step is.
+	Builder.by("first", func() -> void:
+		var steps: Array = []
+		for n: int in first_parts:
+			var at := Transform3D(Basis.IDENTITY, Vector3(n * 80.0, 0.0, 0.0))
+			var id: int = _world.add_brick("3001", 4, at)
+			steps.append({"undo": "remove", "brick": id})
+		_builder.record(steps, "the first design"))
 	await _frames(3)
 	two.call("_first_ended", true, "first")
 	return two
@@ -402,7 +406,7 @@ func _two_cases() -> void:
 	var pasted: Array = await _put([Vector3(-1200, 0, 0), Vector3(-1600, 0, 400),
 		Vector3(1600, 0, 800)])
 	await _frames(3)
-	var theirs: Dictionary = two.get("_theirs")
+	var theirs: Dictionary = two.get("_theirs") if two.get("_theirs") is Dictionary else {}
 	put = bool(two.call("_put_down", SECOND))
 	var kept: int = 0
 	for id: Variant in pasted:

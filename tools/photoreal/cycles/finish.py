@@ -63,11 +63,23 @@ def linear_to_srgb(c):
     return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 0.0), 1.0 / 2.4) - 0.055)
 
 
-def camera_curve(c):
-    """path_tracer_resolve.glsl camera_curve, white 1: linear to 0.6, then a shoulder that
+def camera_shoulder(c):
+    """path_tracer_resolve.glsl camera_shoulder, white 1: linear to 0.6, then a shoulder that
     reaches white at 2.5."""
     t = np.minimum((c - 0.6) / 1.9, 1.0)
     return np.where(c <= 0.6, c, 0.6 + 0.4 * (2.0 * t - t * t))
+
+
+def camera_curve(c):
+    """path_tracer_resolve.glsl camera_curve: the brightest and dimmest channel through the
+    shoulder, the middle one kept at its share between them, so a colour keeps its hue."""
+    hi = c.max(axis=-1, keepdims=True)
+    lo = c.min(axis=-1, keepdims=True)
+    hi2 = camera_shoulder(hi)
+    lo2 = camera_shoulder(lo)
+    span = hi - lo
+    share = (c - lo) / np.where(span > 1e-6, span, 1.0)
+    return np.where(span > 1e-6, lo2 + share * (hi2 - lo2), hi2)
 
 
 def uncurve(y: float) -> float:
@@ -76,17 +88,38 @@ def uncurve(y: float) -> float:
     return 0.6 + 1.9 * (1.0 - math.sqrt(max(1.0 - (y - 0.6) / 0.4, 0.0)))
 
 
+def uncurve_colour(shown: np.ndarray) -> np.ndarray:
+    """camera_curve undone (studio_render.gd _untoned_colour): the brightest and dimmest
+    channel as a grey's, the middle one put back at its share between them."""
+    hi, lo = float(shown.max()), float(shown.min())
+    hi_light, lo_light = uncurve(hi), uncurve(lo)
+    if hi - lo <= 1e-6:
+        return np.full(3, hi_light)
+    return lo_light + (shown - lo) / (hi - lo) * (hi_light - lo_light)
+
+
 def luma(c):
     return c[..., 0] * 0.2126 + c[..., 1] * 0.7152 + c[..., 2] * 0.0722
 
 
+def camera_saturated(colour: np.ndarray, gain: float) -> np.ndarray:
+    """path_tracer_resolve.glsl's camera_saturated: the linear saturation round the light's
+    luminance, cut where a pixel's dimmest channel would pass 0, so a colour at the gamut's
+    edge keeps its hue (photoreal67)."""
+    level = luma(colour)[..., None]
+    lowest = colour.min(axis=-1, keepdims=True)
+    room = np.where(lowest < level, level / np.maximum(level - lowest, 1e-12), gain)
+    gain = np.minimum(gain, np.maximum(room, 1.0))
+    return np.maximum(level + (colour - level) * gain, 0.0)
+
+
 def caught(scene: dict) -> np.ndarray:
     """The light the tracer's shadow catcher shows the backdrop at (studio_render.gd):
-    each channel through the curve, the camera's linear saturation undone round its
+    the colour through the curve, the camera's linear saturation undone round its
     luminance, over the exposure."""
     hexed = scene["backdrop"].lstrip("#")
     srgb = [int(hexed[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
-    need = np.array([uncurve(float(srgb_to_linear(c))) for c in srgb])
+    need = uncurve_colour(np.array([float(srgb_to_linear(c)) for c in srgb]))
     grey = 0.2126 * need[0] + 0.7152 * need[1] + 0.0722 * need[2]
     sat = float(scene["linear_saturation"])
     return np.maximum(grey + (need - grey) / sat, 0.0) / max(float(scene["exposure"]), 1e-4)
@@ -138,8 +171,7 @@ def finish(light: np.ndarray, scene: dict, grain: float, vignette: float, softne
     mx = (xs + 0.5 - w * 0.5) / half
     my = (ys + 0.5 - h * 0.5) / half
     colour = colour * (1.0 - vignette * (mx * mx + my * my))[..., None]
-    level = luma(colour)[..., None]
-    colour = np.maximum(level + (colour - level) * float(scene["linear_saturation"]), 0.0)
+    colour = camera_saturated(colour, float(scene["linear_saturation"]))
     colour = camera_curve(colour)
     colour = linear_to_srgb(np.clip(colour, 0.0, 1.0))
     rng = np.random.default_rng(1000 + draw)

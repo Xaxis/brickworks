@@ -101,6 +101,16 @@ var _redo: Array[Dictionary] = []
 ## of the person's panel design laid meanwhile).
 const BY := "by"
 
+## How many times a person has changed the model: each step kept as the
+## person's ([constant BY] ""), and each change a Build together partner's
+## side sent (Together._put, which keeps no step here). Work that lands later
+## than it began reads it as it begins and as it lands (BestOfTwo's second
+## design): unmoved, no person kept a step meanwhile by any verb, even one
+## folded or taken back since. Heard signals named only some verbs' parts (a
+## paste by its first, a mirror by none), so the second design went down over
+## parts the person had made (tfqrev2 F3).
+var person_changes: int = 0
+
 ## The session keeping steps now ([constant BY]), "" for the person: of the
 ## code running now, so one for the whole app, as there is one main thread.
 ## Set only by [method by] and [method by_wait], for code that runs to its
@@ -499,10 +509,14 @@ func _grip_at(brick_id: int, from: Vector3, way: Vector3) -> Grip:
 
 
 func lift_hovered() -> bool:
+	refused_lock = ""
 	if _hovered == 0 or locked.has(_hovered):
 		return false
 	var brick: BrickWorld.Brick = world.get_brick(_hovered)
 	if brick == null:
+		return false
+	var figure: PackedInt64Array = figure_of(_hovered)
+	if _twin_locked(Array(figure) if figure.size() >= 2 else [_hovered]):
 		return false
 	if _lift_figure(_hovered):
 		return true
@@ -3229,6 +3243,10 @@ var place_group: String = ""
 ## microseconds: "" when every copy has, null when not done yet
 ## (Assemblies.room_in_copies). Unset, none is asked.
 var copies_room: Callable = Callable()
+## Why lifting these parts (an Array of ids) into hand is refused, a twin of
+## one in another copy of its sub-model locked: "" when none is
+## (Assemblies.locked_in_copies). Unset, none is asked.
+var copies_lock: Callable = Callable()
 ## Why the ghost is red though nothing in the copy being edited is in its
 ## way: another copy of it has no room for the twin a click would lay there,
 ## and the click's part would be taken straight back ([method _ask_copies]).
@@ -3514,6 +3532,32 @@ func last_step() -> Dictionary:
 	return _history.back() if not _history.is_empty() else {}
 
 
+## The steps kept since the history was [param depth] deep, oldest first: []
+## for none, null when it is no longer that deep (taken back past it, or
+## forgotten). Each says whose it is ([method whose]).
+func steps_since(depth: int) -> Variant:
+	return null if depth < 0 or _history.size() < depth else _history.slice(depth)
+
+
+## Into [param into], each part [param steps] put down or took into the model
+## from the floor, by its number now (id -> true): what each keeps to take one
+## back, a "remove", or a "scenery" that makes it the floor again
+## (FloorLayer.adopt), in groups at any depth.
+func laid_by(steps: Array, into: Dictionary) -> void:
+	for step: Variant in steps:
+		if not (step is Dictionary):
+			continue
+		var kept: Dictionary = step
+		match str(kept.get("undo", "")):
+			"group":
+				laid_by(kept.get("steps", []), into)
+			"remove":
+				into[_live(int(kept["brick"]))] = true
+			"scenery":
+				if bool(kept.get("scenery", false)):
+					into[_live(int(kept["brick"]))] = true
+
+
 ## The newest step taken back as though it had never been made: an edit
 ## that some copy of a sub-model could not take (Assemblies.after_edit). It
 ## leaves nothing to redo; [param redo], the redo the edit cleared, is put
@@ -3692,6 +3736,8 @@ func record(steps: Array, words: String, at: int = -1) -> void:
 func _keep(step: Dictionary, at: int = -1) -> void:
 	if not acting.is_empty() and not step.has(BY):
 		step[BY] = acting
+	if whose(step).is_empty():
+		person_changes += 1
 	if at < 0 or at >= _history.size():
 		_history.append(step)
 	else:
@@ -4184,6 +4230,8 @@ func lift_selection(grab: Array = []) -> int:
 		if lock != null:
 			refused_lock = Motions.lock_words(lock, world, library, self)
 			return 0
+	if _twin_locked(Array(alive)):
+		return 0
 	# Into hand, each part still the model's where it stood until it is put
 	# down ([method _take_into_hand]); one lifted before goes back first.
 	put_hand_back()
@@ -7487,6 +7535,17 @@ func _hand_words() -> String:
 	return "lifted %s" % _many(_hand.size())
 
 
+## Whether lifting [param ids] is refused for a twin locked in another copy
+## of their sub-model ([member copies_lock]): put down, the move would be
+## taken back for it, so it is not lifted, and [member refused_lock] says
+## why.
+func _twin_locked(ids: Array) -> bool:
+	if locked.is_empty() or not copies_lock.is_valid():
+		return false
+	refused_lock = str(copies_lock.call(ids))
+	return not refused_lock.is_empty()
+
+
 ## Take [param ids] into hand, out of the lattice and the selection.
 func _take_into_hand(ids: Array) -> void:
 	_hand = {}
@@ -7664,6 +7723,14 @@ func drop_figure() -> bool:
 
 func is_holding_figure() -> bool:
 	return not held_figure.is_empty()
+
+
+## Whether the person holds anything a model put down under it could lose:
+## parts carried (a paste, a copy, a selection picked up), a figure, or parts
+## lifted off the model. A design given back or swapped over a paste in hand
+## left it holding 1 of its 3 parts (tfqrev2 F4).
+func holds_anything() -> bool:
+	return is_carrying() or is_holding_figure() or holds_lift()
 
 
 ## Whether the figure in hand is one lifted off the model (X over it), whose

@@ -13,6 +13,8 @@ var _done: Button
 
 
 func _ready() -> void:
+	# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
+	set_meta(&"notice_title", "Sub-assembly")
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var backing := StyleBoxFlat.new()
 	backing.bg_color = Color(0.13, 0.2, 0.33, 0.95)

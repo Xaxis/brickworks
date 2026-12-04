@@ -23,7 +23,12 @@ asking for an API key.
   Probe: `session_hand_probe` (edit_model forty studs long framed whole;
   print_part with Select, and with a 1 x 2 in hand, leaves the hand as it
   was; look_at_model leaves the view where the person turned it; red on the
-  base).
+  base). Only what a call took up itself is put away as it ends
+  (`Carry.by`): a paste the person held while a design was checked went
+  with the call's end (tfqrev2 R4). open_model into=true while the person
+  holds a copy is refused and the copy kept. Probe: `hand_kept_probe`
+  (tfq5b; paste kept through the refusal and a call, all 3 put down; into
+  with nothing held puts the model in and leaves nothing in hand).
 - `mcp server`: `tools/brickworks_mcp.py`, which speaks MCP on stdio and relays to
   that port. Stdlib only, no dependencies. It carries no tool definitions of its
   own: it fetches them from the app, so the two cannot drift, and keeps a copy in
@@ -1322,7 +1327,13 @@ All of these are in `tools/check.sh`.
   takes away only the first's own parts as it ended (`BestOfTwo._swapped`:
   all three parts the person pasted meanwhile stay) and goes down only while
   each of them looks as it did (`BestOfTwo._look`: not over a part the
-  person painted). `--case=joint`: a hinge base on a smooth
+  person painted). `read_tie_probe` (tfq5b): edit_model is tied to the
+  model as it read it (`Assistant._changed_since_read`), reading what
+  changed since from the world's record (`Assistant._since_read`:
+  `BrickWorld.history` past `Model.read_mark`, the hand, and a full pass
+  after a whole-model turn, `BrickWorld.unrecorded`); on Orthanc under 5 ms
+  with nothing changed and 16 ms with one part laid, and a part painted or
+  moved meanwhile, or the model turned, still refuses. `--case=joint`: a hinge base on a smooth
   6 x 6 tile is said loose, a banana in its tile's clip is not. `--case=hinge`:
   a nested hinge's studs are said in its section's frame. A joint holds a
   part only through what grips (`Assistant._joint_holds` over clutch and

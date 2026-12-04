@@ -4,7 +4,14 @@
 ##   godot --path . --resolution 844x390 --script src/dev/simpleshort_probe.gd
 ##   tools/probe.sh simpleshort_probe                          a phone on its side, as above
 ##   PROBE_SIZE=667x375 tools/probe.sh simpleshort_probe       a small phone on its side
-##   PROBE_SIZE=390x844 tools/probe.sh simpleshort_probe       held upright: nothing changes
+##   PROBE_SIZE=390x844 tools/probe.sh simpleshort_probe       held upright (uprightfit)
+##   PROBE_SIZE=375x667 tools/probe.sh simpleshort_probe -- --langs=en,de,fr,es
+##
+## Held upright (uprightfit, 2026-12-03) the same bar holds: the model keeps
+## half the height between the header and the tray, the step bar is one line,
+## a notice is a line of its words, Simple's line lies over nothing, and Save,
+## Share and Fit stand under the header, or over the model's top under the
+## bar where their row would leave the model under half.
 ##
 ## On a phone on its side Simple's row of Save, Share and Fit, a set's step
 ## bar of strip, parts, words and five buttons, and the line of what Simple
@@ -46,6 +53,10 @@ var _pictures: String = "res://shots/simpleshort/"
 var _port: int = 13990
 var _server: int = 0
 var _sizes: Array[float] = [1.0, 1.15, 1.3, 1.5]
+## The languages each size is laid out in (--langs=en,de,fr,es), English alone
+## unless named; pictures of another language end _xx.
+var _langs: Array[String] = ["en"]
+var _lang: String = "en"
 var _main: Node
 var _simple: Control
 var _steps: StepsBar
@@ -129,6 +140,10 @@ func _run() -> void:
 			_sizes.clear()
 			for one: String in argument.trim_prefix("--sizes=").split(",", false):
 				_sizes.append(float(one) / 100.0)
+		elif argument.begins_with("--langs="):
+			_langs.clear()
+			for one: String in argument.trim_prefix("--langs=").split(",", false):
+				_langs.append(one)
 	create_timer(WATCHDOG).timeout.connect(func() -> void:
 		print("simpleshort_probe: FAILED, not finished in %d s" % int(WATCHDOG))
 		_stop_server()
@@ -168,8 +183,13 @@ func _run() -> void:
 	_world = _main.get("_world")
 	print("simpleshort_probe: a %s window, laid out for a %s" % [_size, _layout])
 	if await _opened():
-		for size: float in _sizes:
-			await _one(size)
+		for lang: String in _langs:
+			_lang = lang
+			Language.apply(lang)
+			await _frames(30)
+			for size: float in _sizes:
+				await _one(size)
+		Language.apply("en")
 	_stop_server()
 	print("\nsimpleshort_probe: %s" % ("all passed" if _failures == 0 else "%d failed" % _failures))
 	quit(1 if _failures else 0)
@@ -214,44 +234,111 @@ func _opened() -> bool:
 ## One interface size: the line, then the line and a notice.
 func _one(size: float) -> void:
 	await _scaled(size)
-	var tag: String = "%d" % roundi(size * 100.0)
+	var tag: String = "%d" % roundi(size * 100.0) + ("" if _lang == "en" else "_" + _lang)
 	var window: Rect2 = root.get_visible_rect()
 	var pt: float = _pt()
 	var short: bool = window.size.y * pt < SHORT_DOWN
-	print("\n  -- %s at %s%%: %dx%d points, %s" % [_size, tag, roundi(window.size.x * pt),
-		roundi(window.size.y * pt), "short" if short else "not short"])
+	# A phone's either way round: held upright the bar holds too (uprightfit).
+	var phone: bool = _layout == "phone"
+	var upright: bool = phone and window.size.y > window.size.x
+	print("\n  -- %s at %s%%: %dx%d points, %s%s" % [_size, tag, roundi(window.size.x * pt),
+		roundi(window.size.y * pt), "short" if short else "not short", ", upright" if upright else ""])
 	_check("%s%%: the step bar still up" % tag, _steps.is_playing_back() and _steps.is_visible_in_tree())
 	# Simple's line saying what it leaves alone, as it says it on opening a set.
 	_simple.call("_say", _simple.atr("Simple leaves %d parts as they are (in sub-assemblies, locked, tilted or bendy): "
 		+ "Full changes them") % 165, 600000)
 	await _frames(30)
-	_measure("%s%% line" % tag, short)
+	_measure("%s%% line" % tag, phone)
 	await _pic("%s_line" % tag)
-	print("  layout: Save, Share and Fit %s; the step bar %s; the tray %s" % [
-		"in the header" if bool(_simple.get("_in_header")) else "under the header",
+	# Read so that a build from before uprightfit lays out and is measured too.
+	var given: int = int(_simple.get("_colours_given")) if _simple.get("_colours_given") != null else 0
+	print("  layout: Save, Share and Fit %s; the step bar %s; the tray %s%s%s" % [
+		"in the header" if bool(_simple.get("_in_header")) else ("over the model's top, under the bar"
+			if bool(_simple.get("_row_under")) else "under the header"),
 		"one line" if bool(_steps.bar_state().get("one_line", false)) else "of rows",
-		("down the side" + (", its colours folded" if bool(_simple.get("_colours_folded")) else ""))
-			if bool(_simple.get("_side")) else "along the foot"])
-	if short:
+		"down the side" if bool(_simple.get("_side")) else "along the foot",
+		(", its colours folded" if bool(_simple.get("_colours_folded"))
+			else (", its colours on %d row(s) fewer" % given if given > 0 else "")),
+		("; Undo and Redo a fingertip" + (", a notice's line beside them" if _simple.get("_line_beside") == true
+			else ", a notice's line under the bar and the row under it while one shows"))
+			if _simple.get("_tight") == true else ""])
+	if short and not upright:
 		_check("%s%%: Save, Share and Fit in the header's row" % tag, bool(_simple.get("_in_header")))
-		_check("%s%%: the step bar one line" % tag, bool(_steps.bar_state().get("one_line", false)))
 		_check("%s%%: the tray down the side" % tag, bool(_simple.get("_side")))
+	if phone:
+		_check("%s%%: the step bar one line" % tag, bool(_steps.bar_state().get("one_line", false)))
 	if bool(_steps.bar_state().get("parts_in_more", false)):
 		await _parts_from_more(tag)
 	var notice: Control = _main.get("_restore_notice")
+	var told: Dictionary = _laid()
 	notice.call("tell", NOTICE)
-	await _frames(30)
-	_measure("%s%% notice" % tag, short)
+	print("  (%s%%: the notice's coming, frame by frame: %s)" % [tag, _moves_said(await _watch(30, told))])
+	_measure("%s%% notice" % tag, phone)
 	await _pic("%s_notice" % tag)
 	# Folded to its line, a tap opens the whole notice, its Got it a
 	# fingertip inside the window (no control lost).
 	var line: Button = _simple.get("_notice_line") as Button
-	if short:
-		_check("%s%%: the notice a line of its words (%s)" % [tag, line.text.left(40) if line != null else "none"],
-			line != null and line.is_visible_in_tree() and line.text.begins_with(NOTICE.left(20)))
+	if phone:
+		# Folded, the line says the notice's title, whole: never the first
+		# words of its sentence cut where the room ends ("The m" beside Undo
+		# and Redo at 375 x 667 and 150%: noticeline).
+		var title: String = str(notice.get("title"))
+		var said: String = line.atr(line.text) if line != null else "none"
+		_check("%s%%: the notice a line of its title, whole (%s: %s)" % [tag, said,
+			_room_words(line, line.text) if line != null else "no line"],
+			line != null and line.is_visible_in_tree() and line.text == title and _fits(line, line.text))
+		# Every notice's title, in the language shown, whole on this line as it
+		# is laid at this size; translated where the language is not English.
+		var cut: Array[String] = []
+		var untold: Array[String] = []
+		for one: String in _titles():
+			if line != null and not _fits(line, one):
+				cut.append("%s (%s)" % [line.atr(one), _room_words(line, one)])
+			if _lang != "en" and Language.says(one).is_empty():
+				untold.append(one)
+		_check("%s%%: every notice's title (%d) whole on its line%s" % [tag, _titles().size(),
+			": " + "; ".join(cut) if not cut.is_empty() else ""], not _titles().is_empty() and cut.is_empty())
+		if _lang != "en":
+			_check("%s%%: every notice's title said in %s%s" % [tag, _lang,
+				" (not: " + ", ".join(untold) + ")" if not untold.is_empty() else ""], untold.is_empty())
+		# Each shown note of the strip carries its title (SimpleLayer.NOTICE_TITLE).
+		var bare: Array[String] = []
+		for note: Node in (_main.get("_notices") as Control).get_child(0).get_children():
+			if (note as Control).visible and SimpleLayer.notice_title(note as Control).is_empty():
+				bare.append(str(note.name))
+		_check("%s%%: every notice shown carries a title%s" % [tag,
+			" (not: " + ", ".join(bare) + ")" if not bare.is_empty() else ""], bare.is_empty())
 	if line != null and line.is_visible_in_tree():
+		# Opened, laid once: where its first drawn frame shows it, and what its
+		# opening moved, is where it stays. Laid again lower a frame on, Got it
+		# came where Report this (130%) and Fit (150%) had just been drawn, and
+		# a tap on it went to them (uprightfit, 390 x 844).
+		var closed: Dictionary = _laid()
 		line.pressed.emit()
-		await _frames(20)
+		await RenderingServer.frame_post_draw
+		var first: Dictionary = _laid()
+		print("  (%s%%: the notice's opening, as first drawn: %s)" % [tag, _moves_said(_moves(closed, first, true))])
+		var again: Array[String] = await _watch(30, first)
+		_check("%s%%: the opened notice is not laid again after its first frame (%s)" % [tag,
+			_moves_said(again)], again.is_empty())
+		# What the layer holds as moved a moment ago, for the press's rule: the
+		# notice's buttons came into view, from no place (before uprightfit2,
+		# Report this from where the strip last sorted it, never drawn).
+		var moved_now: Dictionary = _simple.get("_moved")
+		var from_unseen: Array[String] = []
+		for id: int in moved_now:
+			var was: Object = instance_from_id(id)
+			if not was is Control or not ((was as Control).name == &"simple_fit"
+					or (_main.get("_notices") as Node).is_ancestor_of(was)):
+				continue
+			var from: Rect2 = (moved_now[id] as Dictionary)["from"]
+			print("  (%s%%: noted as moved: %s from %s, its new place drawn at %s, now %d)" % [tag,
+				str((was as Node).name), _rect_words(from), str((moved_now[id] as Dictionary)["shown"]),
+				Time.get_ticks_msec()])
+			if (_main.get("_notices") as Node).is_ancestor_of(was) and from.has_area():
+				from_unseen.append("%s from %s" % [str((was as Node).name), _rect_words(from)])
+		_check("%s%%: the opened notice's buttons came into view, noted from no place never drawn (%s)" % [tag,
+			_moves_said(from_unseen)], from_unseen.is_empty())
 		var got: Control = notice.get("_close") as Control
 		var rect: Rect2 = _shown_rect(got)
 		var pt_now: float = _pt()
@@ -263,12 +350,32 @@ func _one(size: float) -> void:
 			rect.has_area() and root.get_visible_rect().grow(0.5).encloses(rect)
 			and rect.size.y * pt_now >= Phone.TARGET - 0.5 and strip.has_area()
 			and root.get_visible_rect().grow(0.5).encloses(strip))
+		# Opened, still under the header: what stands in it stays a finger's.
+		var heads: Array[String] = _over_header({})
+		_check("%s%%: opened, the notice and Simple's own clear of the header (%s)" % [tag,
+			"; ".join(heads) if not heads.is_empty() else "all"], heads.is_empty())
 		await _pic("%s_opened" % tag)
 		# A finger on Got it, through the window: what is drawn over it (the
 		# tray) would take the tap.
 		if rect.has_area():
+			# What a press there would be taken for: a control laid there a
+			# moment ago and moved (SimpleLayer.routed_press) takes it.
+			var moved: Dictionary = _simple.get("_moved")
+			for id: int in moved:
+				var from: Rect2 = (moved[id] as Dictionary)["from"]
+				if from.has_point(rect.get_center()):
+					var was: Object = instance_from_id(id)
+					print("  (%s%%: moved from under Got it's middle: %s from %s, shown %s, now %d)" % [tag,
+						str((was as Node).name) if was is Node else "?", str(from),
+						str((moved[id] as Dictionary)["shown"]), Time.get_ticks_msec()])
+			var aimed: Object = _simple.call("_aimed_at", rect.get_center(), Time.get_ticks_msec())
+			_check("%s%%: a press on Got it is Got it's (not given to a control laid there a moment before: %s)"
+				% [tag, str((aimed as Node).name) if aimed is Node else "none"], aimed == null)
 			await _tap_at(rect.get_center())
 			await _frames(10)
+			if line.is_visible_in_tree() or _shown_rect(_main.get("_notices")).has_area():
+				print("  (%s%%: after the tap: the line %s, the notices %s, Got it %s)" % [tag,
+					str(line.is_visible_in_tree()), str(_shown_rect(_main.get("_notices"))), str(_shown_rect(got))])
 		_check("%s%%: a tap on Got it takes the notice and its line away" % tag, not line.is_visible_in_tree()
 			and not _shown_rect(_main.get("_notices")).has_area())
 	notice.call("dismiss")
@@ -291,8 +398,10 @@ func _parts_from_more(tag: String) -> void:
 		and rect.size.y * pt >= Phone.TARGET - 0.5 and root.get_visible_rect().grow(0.5).encloses(rect))
 	if not rect.has_area():
 		return
+	var closed: Dictionary = _laid()
 	in_more.button_pressed = true
 	await _frames(10)
+	print("  (%s%%: the step's parts shown moved: %s)" % [tag, _moves_said(_moves(closed, _laid(), false))])
 	var strip: Control = named.get("steps_strip") as Control
 	_check("%s%%: Parts from More shows the step's parts, the sheet put away" % tag,
 		bool(_steps.get("_parts_on_short")) and strip != null and strip.is_visible_in_tree()
@@ -457,8 +566,156 @@ func _reach(tag: String, panels: Array[Rect2]) -> void:
 				problems.append("%s over %s" % [over[0], name])
 		if bar_rect.has_area() and rect.grow(-0.5).intersects(bar_rect.grow(-0.5)):
 			problems.append("%s on the step bar" % over[0])
+	problems.append_array(_over_header(rects))
 	_check("%s: every control shown, in the window, a fingertip each way, none over another (%s)"
 		% [tag, "; ".join(problems) if not problems.is_empty() else "all"], problems.is_empty())
+
+
+## What stands over the header's own (its logo, Simple | Full, Menu): at
+## 375 x 667 and 150% a layout that ran away put Save over the logo and Share
+## over Simple | Full (uprightfit, v2). Save, Share and Fit may stand in the
+## header's row only inside the room it leaves them
+## (PhoneShell.header_room); nothing else of Simple's is over the header.
+func _over_header(rects: Dictionary) -> Array[String]:
+	var found: Array[String] = []
+	var shell: Node = _main.get("_phone") as Node
+	if shell == null:
+		return found
+	var head: Rect2 = _shown_rect(shell.get("_top"))
+	if not head.has_area():
+		return found
+	var room: Rect2 = shell.call("header_room")
+	var in_header: bool = bool(_simple.get("_in_header"))
+	for name: String in rects:
+		var rect: Rect2 = rects[name]
+		if in_header and name in ["save", "share", "fit"]:
+			if not room.grow(0.5).encloses(rect):
+				found.append("%s in the header outside its room (%s; the room %s)" % [name, str(rect), str(room)])
+		elif rect.grow(-0.5).intersects(head):
+			found.append("%s over the header (%s; the header %s)" % [name, str(rect), str(head)])
+	for over: Array in [["the step bar", _shown_rect(_steps)], ["the line", _shown_rect(_simple.get("_pill"))],
+			["the notices", _shown_rect(_main.get("_notices"))],
+			["the notice line", _shown_rect(_simple.get("_notice_line"))]]:
+		if (over[1] as Rect2).has_area() and (over[1] as Rect2).grow(-0.5).intersects(head):
+			found.append("%s over the header" % over[0])
+	return found
+
+
+## Where each button of Simple's layer, its step bar and its notices is, and
+## the notices themselves, while shown: {instance id: [its words, its rect]}.
+func _laid() -> Dictionary:
+	var laid: Dictionary = {}
+	var shown: Array = []
+	shown.append_array(_simple.call("_placed_buttons") as Array)
+	shown.append_array([_main.get("_notices"), _simple.get("notices_slot"), _simple.get("steps_slot"),
+		_simple.get("_notice_line")])
+	for item: Variant in shown:
+		var control: Control = item as Control
+		if control == null or not is_instance_valid(control) or not control.is_visible_in_tree():
+			continue
+		var words: String = str(control.name)
+		if control is Button and not (control as Button).text.is_empty():
+			words = "%s (%s)" % [words, (control as Button).text.left(16)]
+		laid[control.get_instance_id()] = [words, control.get_global_rect()]
+	return laid
+
+
+## Each frame for [param count] frames, what of Simple's moved, came or went
+## since the frame before ([param was] before the first), with the frame's
+## number and the frames drawn by then.
+func _watch(count: int, was: Dictionary) -> Array[String]:
+	var said: Array[String] = []
+	for n: int in count:
+		await process_frame
+		var now: Dictionary = _laid()
+		for moved: String in _moves(was, now, true):
+			said.append("%s (frame %d, %d drawn)" % [moved, n + 1, Engine.get_frames_drawn()])
+		was = now
+	return said
+
+
+## What changed from [param was] to [param now] (_laid): each one moved, and
+## with [param comings], each come or gone.
+static func _moves(was: Dictionary, now: Dictionary, comings: bool) -> Array[String]:
+	var said: Array[String] = []
+	for id: int in now:
+		var place: Rect2 = now[id][1]
+		if not was.has(id):
+			if comings:
+				said.append("%s came at %s" % [now[id][0], _rect_words(place)])
+		elif not (was[id][1] as Rect2).is_equal_approx(place):
+			said.append("%s from %s to %s" % [now[id][0], _rect_words(was[id][1]), _rect_words(place)])
+	if comings:
+		for id: int in was:
+			if not now.has(id):
+				said.append("%s went" % was[id][0])
+	return said
+
+
+static func _moves_said(moves: Array[String]) -> String:
+	return "none" if moves.is_empty() else "; ".join(moves)
+
+
+static func _rect_words(rect: Rect2) -> String:
+	return "%d,%d %dx%d" % [roundi(rect.position.x), roundi(rect.position.y), roundi(rect.size.x), roundi(rect.size.y)]
+
+
+## Whether [param words], drawn in the language shown, fit whole in the room
+## [param line] leaves its words (its width less its face's margins, Show's
+## among them).
+func _fits(line: Button, words: String) -> bool:
+	return _drawn_width(line, words) <= _words_room(line) + 0.5
+
+
+func _drawn_width(line: Button, words: String) -> float:
+	var font: Font = line.get_theme_font("font")
+	return font.get_string_size(line.atr(words), HORIZONTAL_ALIGNMENT_LEFT, -1,
+		line.get_theme_font_size("font_size")).x
+
+
+func _words_room(line: Button) -> float:
+	var face: StyleBox = line.get_theme_stylebox("normal")
+	return line.size.x - (face.get_minimum_size().x if face != null else 0.0)
+
+
+func _room_words(line: Button, words: String) -> String:
+	var pt: float = _pt()
+	return "%d of %d pt" % [roundi(_drawn_width(line, words) * pt), roundi(_words_room(line) * pt)]
+
+
+## Every notice's title (SimpleLayer.NOTICE_TITLE), as the app's scripts set
+## it: read from them, so a title added is checked without a list kept here.
+static var _all_titles: Array[String] = []
+
+
+static func _titles() -> Array[String]:
+	if not _all_titles.is_empty():
+		return _all_titles
+	var set_by := RegEx.create_from_string("notice_title\", (.*)\\)\\s*$")
+	# A RestoreNotice's: its own (a setter's colon after it) and its makers'.
+	var titled := RegEx.create_from_string("([Nn]otice\\.title = \"([^\"]+)\"|var title: String = \"([^\"]+)\":\\s*$)")
+	var words := RegEx.create_from_string("\"([^\"]+)\"")
+	var folders: Array[String] = ["res://src"]
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for sub: String in DirAccess.get_directories_at(folder):
+			if sub != "dev":
+				folders.append(folder + "/" + sub)
+		for file: String in DirAccess.get_files_at(folder):
+			if not file.ends_with(".gd"):
+				continue
+			for text: String in FileAccess.get_file_as_string(folder + "/" + file).split("\n"):
+				var found: RegExMatch = set_by.search(text)
+				if found != null:
+					for one: RegExMatch in words.search_all(found.get_string(1)):
+						if not one.get_string(1) in _all_titles:
+							_all_titles.append(one.get_string(1))
+				found = titled.search(text)
+				if found != null:
+					var one: String = found.get_string(2) + found.get_string(3)
+					if not one in _all_titles:
+						_all_titles.append(one)
+	return _all_titles
 
 
 ## Where [param control] is drawn, or an empty Rect2 while it is not shown.

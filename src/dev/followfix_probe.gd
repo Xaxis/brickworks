@@ -55,7 +55,7 @@ const FOLLOW_EDITS: Dictionary = {
 	"mcp_move": ["free", "locked", "room"], "mcp_turn": ["free", "locked", "room"],
 	"mcp_delete": ["free", "locked"]}
 const ATTACKS: Array = ["mirror", "nested", "own_definition", "together", "undo_redo", "reopen",
-	"live", "met", "real", "unchanged"]
+	"live", "met", "real", "unchanged", "big"]
 
 ## Real sets' edits no copy may refuse (flfix): [the file in vendor/omr/files,
 ## the part nudged, its part, whether one undo gives the file back]. Each a
@@ -158,6 +158,7 @@ func _run() -> void:
 			"met": await _attack_met()
 			"real": await _attack_real()
 			"unchanged": await _attack_unchanged()
+			"big": await _attack_big()
 	print("\nthe table:")
 	for line: String in _table:
 		print("  " + line)
@@ -896,3 +897,70 @@ func _attack_unchanged() -> void:
 		_assemblies.leave_to("")
 		_builder.unlock_all()
 	_table.append("%-11s %-6s %s" % ["unchanged", "", "pass" if ok else "FAIL"])
+
+
+## On Orthanc (10,119 parts), one part locked in a copy of its biggest copied
+## sub-model: what a lift asks of the copies first (Assemblies.locked_in_copies,
+## trainreds) in a frame's time, cold (the index and the copies read afresh)
+## and again, for the whole model lifted, a twin copy lifted whole, and that
+## copy but one part, which is refused with the lock's words.
+func _attack_big() -> void:
+	await _open(FileAccess.get_file_as_string("res://models/orthanc.ldr"))
+	var sizes: Dictionary = {}
+	for brick: BrickWorld.Brick in _world.bricks():
+		var path: String = Assemblies.path_of(brick)
+		if not path.is_empty():
+			sizes[path] = int(sizes.get(path, 0)) + 1
+	var level: String = ""
+	var copies := PackedStringArray()
+	for path: String in sizes:
+		if int(sizes[path]) < 2 or (not level.is_empty() and int(sizes[path]) <= int(sizes[level])):
+			continue
+		var others: PackedStringArray = _assemblies.copies_of(path)
+		if not others.is_empty():
+			level = path
+			copies = others
+	if not _check("big: Orthanc has a copied sub-model (%s, %d parts, %d other copies)"
+			% [level, int(sizes.get(level, 0)), copies.size()], not copies.is_empty()):
+		_table.append("%-11s %-6s %s" % ["big", "", "FAIL"])
+		return
+	var mine: PackedInt64Array = _assemblies.ids_under(level)
+	var locked: BrickWorld.Brick = _world.get_brick(mine[0])
+	_pick([locked.id])
+	_builder.lock_selection(true)
+	var twin_copy: PackedInt64Array = _assemblies.ids_under(copies[0])
+	var but_one: Array = []
+	var left_out: bool = false
+	for brick_id: int in twin_copy:
+		var brick: BrickWorld.Brick = _world.get_brick(brick_id)
+		if not left_out and brick.part_id != locked.part_id:
+			left_out = true
+			continue
+		but_one.append(brick_id)
+	var everything: Array = []
+	for brick: BrickWorld.Brick in _world.bricks():
+		everything.append(brick.id)
+	var ok: bool = true
+	# A copy lifted whole is refused only if a copy of the one round it holds
+	# the lock, which Orthanc's tree decides: its words are printed, not asked.
+	for asked: Array in [["the whole model", everything, false],
+			["%s whole" % copies[0], Array(twin_copy), null],
+			["%s but one part" % copies[0], but_one, true]]:
+		var times := PackedInt64Array()
+		var said: String = ""
+		for cold: bool in [true, false]:
+			if cold:
+				_assemblies.set("_indexed", false)
+				_assemblies.set("_copies_key", [])
+			var began: int = Time.get_ticks_usec()
+			said = _assemblies.locked_in_copies(asked[1])
+			times.append(Time.get_ticks_usec() - began)
+		var words: bool = true
+		if asked[2] != null:
+			words = said.begins_with("Locked in one copy of") if bool(asked[2]) else said.is_empty()
+		ok = _check("big: %s (%d parts) asked in %.1f ms cold, %.1f ms again, under a frame's 16; %s (\"%s\")"
+			% [asked[0], (asked[1] as Array).size(), times[0] / 1000.0, times[1] / 1000.0,
+			"words as asked" if asked[2] != null else "words not asked", said],
+			times[0] < 16000 and times[1] < 16000 and words) and ok
+	_builder.unlock_all()
+	_table.append("%-11s %-6s %s" % ["big", "", "pass" if ok else "FAIL"])

@@ -218,6 +218,9 @@ var _chips_lines: int = 0
 ## either before the scene enters the tree.
 var _viewing: String = ""
 var _copying: String = ""
+## Whether the account was signed in at its last change: signing out puts
+## what is in hand back (_on_account_changed).
+var _was_signed_in: bool = false
 ## Which version of the link was asked for (/m/<id>/v/<n>: ?v=<n>, as
 ## --v=<n>), 0 for the newest; and, once it is open, which it is, how many
 ## the link has and what each changed (api/share.js), which is what keeps a
@@ -3420,6 +3423,11 @@ func _second_design(brief: String) -> Node:
 	second.finished.connect(func(_ok: bool, _summary: String) -> void:
 		# Its name in no step: kept as it is, never put into the next work's.
 		_named_room = {}
+		# Made, preferred and not put over what changed meanwhile (BestOfTwo
+		# ._first_only): said, so the person knows a second exists.
+		if not str(second.get("held")).is_empty() and _chat_made != null:
+			_chat_made.note("A second design was made as well, and not put over your model: %s."
+				% str(second.get("held")))
 		if second.record.get("kept", "") == "second":
 			# The first's parts are gone, and what the assistant kept of them;
 			# the subject is the same brief.
@@ -3666,7 +3674,10 @@ func _room_for(name: String) -> Dictionary:
 ## puts a part down or keeps a step); and the Build together session it is
 ## shared in. Started over an empty room, a session kept no step and moved no
 ## generation, so a refusal gave the example car back under it and the
-## session saw the model replaced and ended (tfq3).
+## session saw the model replaced and ended (tfq3). And whether the person
+## holds anything (Builder.holds_anything), which keeps no step either: the
+## car reopened under a paste in hand left it holding 1 of its 3 parts
+## (tfqrev2 F4).
 func _room_moment() -> Array:
 	var steps: Array = _builder.steps_now()
 	var done: Array = steps[0]
@@ -3675,21 +3686,23 @@ func _room_moment() -> Array:
 	var shared: String = str(_together_made.get("link")) \
 		if _together_made != null and bool(_together_made.get("live")) else ""
 	return [_world.generation(), done.size(), done.back() if not done.is_empty() else null,
-		(steps[1] as Array).size(), kept, shared]
+		(steps[1] as Array).size(), kept, shared, _builder.holds_anything()]
 
 
 ## A refused design's room ([method _room_for]) given back
 ## (Assistant.room_giver): the example car back untouched, or the bare model
 ## under its name and file before, so the refusal changes nothing. Only on
 ## the model the room was made on, at the moment it was made, and with
-## nothing but the scenery on the baseplate; otherwise the room stays as the
-## person or the session left it. Returns whether it was given back.
+## nothing but the scenery on the baseplate and nothing in the person's hand;
+## otherwise the room stays as the person or the session left it, and what
+## they hold stays whole. Returns whether it was given back.
 func _give_room_back(made: Dictionary) -> bool:
 	var moment: Array = _room_moment()
 	var then: Array = made["moment"]
 	if _store.title != str(made["title"]) or _world.brick_count() > _store.scenery.size() \
 			or moment[0] != then[0] or moment[1] != then[1] or not is_same(moment[2], then[2]) \
-			or moment[3] != then[3] or moment[4] != then[4] or moment[5] != then[5]:
+			or moment[3] != then[3] or moment[4] != then[4] or moment[5] != then[5] \
+			or bool(moment[6]) or bool(then[6]):
 		return false
 	if bool(made["car"]):
 		_sample_untouched = _open(SAMPLE_MODEL) > 0
@@ -3781,6 +3794,22 @@ func _on_account_changed() -> void:
 	# Signed out, or in as somebody else: the copy made before goes.
 	if _verbs != null:
 		_verbs.account_changed()
+	# Signed out (Account's Sign out, or the session ended): what was in hand
+	# goes back where it stood, as Esc puts it, and a figure in hand is let
+	# go of, as a hold's actions do. Lifted parts are the model's where they
+	# stood (Builder._take_into_hand), so none is lost; but left in hand they
+	# hung over the model under the sign-in screen, and the next to sign in
+	# found someone else's move half made (uprightfit). Only on the way from
+	# signed in to not: a renewal's changes keep the hand, and so does a
+	# deployment with no accounts. Signed out with no accounts server known
+	# the state is UNREACHABLE, not SIGNED_OUT, and a test of SIGNED_OUT
+	# alone left the part in hand there (uprightfit_probe).
+	var signed_in_now: bool = _account.signed_in()
+	if _was_signed_in and not signed_in_now and _verbs != null and _builder != null:
+		if _builder.is_carrying():
+			_verbs.put_away()
+		_builder.drop_figure()
+	_was_signed_in = signed_in_now
 	# A viewer is nobody's session: no connector, ever.
 	if not _viewing.is_empty():
 		return
@@ -3828,6 +3857,7 @@ func _on_script_error(said: String, lines: PackedStringArray) -> void:
 	if _error_notice == null:
 		_error_notice = RestoreNotice.new()
 		_error_notice.key = "error_got_it"
+		_error_notice.title = "Error"
 		_error_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_error_notice)
 	_error_notice.offer_report(func() -> void: _shell.report_bug("notice", lines, said))
@@ -5936,6 +5966,7 @@ func _ask_prompt(template: String) -> void:
 	if _prompt_notice == null:
 		_prompt_notice = RestoreNotice.new()
 		_prompt_notice.key = "prompt_got_it"
+		_prompt_notice.title = "Challenge"
 		_prompt_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_prompt_notice)
 		# About the copy, not whatever is opened or begun after it.
@@ -8480,6 +8511,7 @@ func _build_ui() -> void:
 	if not graphics.is_empty():
 		_graphics_notice = RestoreNotice.new()
 		_graphics_notice.key = "graphics_got_it"
+		_graphics_notice.title = "Graphics"
 		_graphics_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_graphics_notice)
 		_graphics_notice.tell(graphics)
@@ -10330,6 +10362,7 @@ func _offer_assistant(notes: Control) -> void:
 			_offer_show.add_theme_stylebox_override(state, face)
 		row.add_theme_constant_override("separation", 8)
 		_offer = row
+		_offer.set_meta(&"notice_title", "Assistant")
 		_offer.visible = false
 		notes.add_child(_offer)
 	else:
@@ -10352,6 +10385,8 @@ func _offer_assistant(notes: Control) -> void:
 		row.add_theme_constant_override("separation", 4)
 		chip.add_child(row)
 		_offer = chip
+		# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
+		_offer.set_meta(&"notice_title", "Assistant")
 		_offer.visible = false
 		_make_chips(notes)
 		_chips_row.add_child(_offer)
@@ -13043,12 +13078,16 @@ func hand_and_view() -> Dictionary:
 func after_session_call(before: Dictionary) -> void:
 	if before.is_empty() or _verbs == null:
 		return
+	# Only what a session took up itself (Carry.by): parts the person pasted,
+	# duplicated or picked up while it worked are theirs to put down. Taken
+	# for the call's because they were not in hand as it began, a paste held
+	# while a design was checked went with the call's end (tfqrev2 R4).
+	var sessions: bool = _builder.is_carrying() and not _builder.carrying.by.is_empty()
 	var handed: bool = _builder.held_part != str(before["part"]) \
 		or _builder.held_color != int(before["colour"]) or _verbs.mode != str(before["mode"]) \
-		or (_builder.is_carrying() and not bool(before["carrying"])) \
-		or (not _builder.held_figure.is_empty() and not bool(before["figure"]))
+		or sessions or (not _builder.held_figure.is_empty() and not bool(before["figure"]))
 	if handed:
-		if _builder.is_carrying() and not bool(before["carrying"]):
+		if sessions:
 			_verbs.put_away()
 		if not bool(before["figure"]):
 			_builder.drop_figure()
@@ -15142,6 +15181,9 @@ func _key_pressed(key: InputEventKey) -> void:
 				_on_model_changed()
 				_bar.say("lifted — click to put it down")
 				_refresh_preview()
+			elif lifting != 0 and not _builder.refused_lock.is_empty():
+				# Its twin in another copy is locked (Builder.lift_hovered).
+				_bar.say(_builder.refused_lock)
 		KEY_LEFT, KEY_RIGHT:
 			# Three claims on these keys, in order. A booklet being read
 			# owns them; then a selection being nudged; then whatever

@@ -57,6 +57,17 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import probe_watch  # noqa: E402
+
+# The watchdog round each job's Godot (tools/probe_watch.py), inside heavy. A set
+# prints its line when it opens and nothing while its functions are checked: the
+# longest such quiet on record is 250.7 s (42082-1 Rough Terrain Crane, the rows
+# of bench/results/kinefuncs-2026-11-09). GRACE after a script error is twice and
+# a half that. SILENCE is the set's own --timeout and ten minutes: the timeout,
+# which records the set it stopped, decides a long set; the watchdog ends what it
+# cannot see, a job quiet before its first set or after an error between two.
+GRACE = 600
 MAIN = Path("/mnt/Projects/brickworks")
 DATA = Path(os.environ.get("KINEFUNCS_DATA", str((MAIN if MAIN.exists() else ROOT) / "bench" / "data" / "kinebrick")))
 OUT = Path(os.environ.get("KINEFUNCS_OUT", str((MAIN if MAIN.exists() else ROOT) / "bench" / "results"
@@ -290,7 +301,8 @@ def _run_shard(models: list[dict], label: str, job: int, timeout: float, app: Pa
         listing.write_text(json.dumps({"sets": left}))
         done_before = len(rows_path.read_text().splitlines()) if rows_path.exists() else 0
         process = subprocess.Popen(
-            [str(HEAVY), "godot", "--headless", "--path", str(app), "--script", "src/dev/kinefuncs_probe.gd", "--",
+            [str(HEAVY), *probe_watch.command(f"kinefuncs.py: job {job}", GRACE, timeout + 600),
+             "godot", "--headless", "--path", str(app), "--script", "src/dev/kinefuncs_probe.gd", "--",
              f"--functions={listing}", f"--rows={rows_path}"]
             + ([f"--dump={OUT / f'kinefuncs_{label}_dump'}"] if dump else []) + (["--drag"] if drag else []),
             cwd=app, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
@@ -316,6 +328,12 @@ def _run_shard(models: list[dict], label: str, job: int, timeout: float, app: Pa
                 with rows_path.open("a") as handle:
                     handle.write(json.dumps({"file": began, "end": True, "timed_out": int(timeout)}) + "\n")
                 break
+        lines = rows_path.read_text().splitlines()[done_before:] if rows_path.exists() else []
+        last = json.loads(lines[-1]) if lines else {}
+        if last.get("begin") and (watched := probe_watch.verdict_in(log.name)):
+            # Ended by the watchdog inside a set: recorded as the timeout records one, and gone past.
+            with rows_path.open("a") as handle:
+                handle.write(json.dumps({"file": last["file"], "end": True, "failed": watched}) + "\n")
         ended = {json.loads(l)["file"] for l in rows_path.read_text().splitlines()
                  if l.strip() and json.loads(l).get("end")} if rows_path.exists() else set()
         rest = [m for m in left if m["file"] not in ended]

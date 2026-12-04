@@ -201,11 +201,55 @@ var _in_header: bool = false
 ## The colours folded into one swatch of the chosen one beside the tabs,
 ## which opens them all: a column too short for a row of them ([method _build]).
 var _colours_folded: bool = false
-## A notice on a short window: its words on a line, a fingertip tall, that
+## A notice on a short window: its title on a line, a fingertip tall, that
 ## opens to the whole notice with its buttons ([method _lay_notices]).
 var _notice_line: Button
+## The meta each notice of Main's strip carries its title in: the few words
+## its folded line says of what it is about ("Model kept"), set where the
+## notice is made or as what it says changes (RestoreNotice, SeatOffer, ...).
+## The first words of its sentence said nothing ("The model you were
+## working…", "The m" beside Undo and Redo at 375 x 667 and 150%); its
+## title is the same on every phone, either way round, in every language,
+## and fits every line the layer lays (noticeline).
+const NOTICE_TITLE := &"notice_title"
 ## The notice opened from its line, until no notice shows.
 var _notice_open: bool = false
+
+# -- a phone held upright (uprightfit) ------------------------------------------------
+# At 390 x 844 a set's steps up in Simple left the model 22-31% of the height
+# between the header and the tray (simpleshort's measure): Save, Share and
+# Fit's row (68 points), the bar of strip, parts, words and five (161), a
+# notice of words over buttons (120-140) and Simple's line of three lines
+# over Undo and Redo; at 130% and 150% the notice ran under the tray and
+# Undo lay over Back and Next. One rule on every phone held upright: the
+# model keeps at least half of what lies between the header and the tray.
+# Over it, from the header down, one stack: the step bar as a line, a
+# notice's line, Simple's line in what the model's half leaves; Undo and
+# Redo alone at its foot. Where Save, Share and Fit's row on top of that
+# would leave the model under half, the row stands over the model's top
+# under the stack, as Undo and Redo stand over its foot; where even that
+# leaves it under half, the tray's colours give way, two rows to one, then
+# to one swatch by the tabs.
+
+## Save, Share and Fit over the model's top, under the step bar and the
+## words' line, not a row of their own under the header ([method _lay_out]).
+var _row_under: bool = false
+## The tray's colours on fewer rows than the width gives them, for the
+## model's room on a phone held upright ([method _build]).
+var _colours_given: int = 0
+## Upright with the colours folded and still too short for the left edge's
+## stack ([method _build]): Simple's own line gives way and Undo and Redo
+## are a fingertip.
+var _tight: bool = false
+## Tight, with a notice shown ([method _lay_out]): its line takes the row
+## under the step bar (or the header) that Save, Share and Fit stood in, and
+## they stand a line lower until it goes. Beside Undo and Redo the line had
+## 47 points for its words: "The m" (noticeline).
+var _line_first: bool = false
+## Tight and shorter still than the bar's line, a notice's line, the row and
+## Undo and Redo ([method _build]): the notice's line beside Undo and Redo,
+## its title to its last whole word that fits.
+var _line_beside: bool = false
 ## The note the line says, and the label its words are read from.
 var _notice_note: Control = null
 var _notice_label: Label = null
@@ -223,7 +267,8 @@ const MOVED_SEEN_MS := 500
 ## How long a control's last place is kept after its move was drawn.
 const MOVED_KEPT_MS := 10000
 ## The buttons of this layer, its step bar and its notices, by instance id:
-## where each was at the last laying out ([method _lay_out]).
+## where each was when a frame was last drawn after a laying out
+## ([method _note_moves]).
 var _placed: Dictionary = {}
 ## Those that moved or came since, by instance id: {"from": its place
 ## before (an empty Rect2 for one that came), "shown": ticks of the first
@@ -421,6 +466,13 @@ func _ready() -> void:
 	# notices kept under it each time.
 	steps_slot.resized.connect(_lay_out)
 	steps_slot.minimum_size_changed.connect(_lay_out, CONNECT_DEFERRED)
+	# What either holds sorted again (a notice or a bar come, gone or grown):
+	# its buttons' places noted, as a laying out notes them. A slot already as
+	# tall as what came into it does not resize, so nothing laid out, and a
+	# notice that came so was never noted where it stood: a bar come over it
+	# then gave a press there to neither (uprightfit2's came case, ipadtap).
+	notices_slot.sort_children.connect(_note_moves)
+	steps_slot.sort_children.connect(_note_moves)
 	var builder: Builder = app.get("_builder")
 	if builder != null:
 		_colour = builder.held_color if colour_row().has(builder.held_color) else COLOURS[0]
@@ -591,6 +643,42 @@ func _build() -> void:
 	# 260 points across, and the six parts with their More (352), the seven
 	# colours of a row (308) and the five tabs were wider than the screen.
 	var inner: float = across - 2.0 * MARGIN
+	# A phone held upright (uprightfit): the colours on as many rows as leave
+	# the model half the height between the header and the tray with a set's
+	# step bar's line and a notice's line over it (Save, Share and Fit then
+	# stand over its top, _lay_out): two rows, then one, then one swatch of
+	# the chosen colour by the tabs, which opens them all. 375 x 667 at 130%
+	# and 150% left the model 168 and 100 points under two rows. Decided by
+	# the window alone, so a set's bar coming or going never changes the tray.
+	# And as many as leave the left edge room for its whole stack: the bar's
+	# line, a notice's or Simple's line, Save, Share and Fit's row, and Undo
+	# and Redo over the tray. Counted by the half alone, 390 x 844 at 150%
+	# kept two rows and its 218 points put Save over Undo (the stack is 230).
+	_colours_given = 0
+	_tight = false
+	_line_beside = false
+	if not _side and _upright():
+		var down: float = (room.y - _header_foot()) / maxf(_k, 0.001)
+		var stack: float = Phone.TARGET + 6.0 / maxf(_k, 0.001) + Phone.TARGET
+		var column: float = stack + MARGIN + 48.0 + MARGIN + BIG + MARGIN + 4.0
+		var tab_rows_now: int = ceili(GROUPS.size() / _tab_fit(inner).y)
+		var view: Callable = func(rows: int) -> float:
+			return down - rows * SWATCH_ROW - _tray_rest(tab_rows_now)
+		while colour_rows > 0 and (view.call(colour_rows) * 0.5 < stack or view.call(colour_rows) < column):
+			colour_rows -= 1
+			_colours_given += 1
+		if colour_rows == 0:
+			_colours_folded = true
+			# Folded and still short of the stack (375 x 667 at 150%: 196 of
+			# 230): Save, Share and Fit right under the bar, Undo and Redo a
+			# fingertip at the foot, and Simple's own line gives way
+			# (_lay_out, _lay_pill). The bar and the row are then 104 points
+			# of the 196, the model the rest. A notice's line takes the row's
+			# place and the row stands under it while it shows (_line_first):
+			# the bar and the line are 92 points then, the model's half kept.
+			_tight = view.call(0) < column
+			# Where even that meets Undo and Redo, the line beside them.
+			_line_beside = _tight and view.call(0) < stack + GAP + 48.0 + GAP + Phone.TARGET + GAP
 	_row_colours = [] if _colours_folded else colour_row()
 	var per_row: int = 1
 	if _colours_folded:
@@ -604,7 +692,8 @@ func _build() -> void:
 	_tile_count = clampi(floori((inner - 48.0) / (Phone.TARGET + GAP)), LEAST_TILES, 6)
 	_row = row_parts(_group).slice(0, _tile_count)
 	if not _side:
-		tab_lay = _tab_fit(inner)
+		# Folded, the colours' swatch stands at the tabs' last row's end.
+		tab_lay = _tab_fit(inner - (SWATCH + GAP if _colours_folded else 0.0))
 	var tab_rows: int = ceili(GROUPS.size() / tab_lay.y)
 
 	_foot = PanelContainer.new()
@@ -779,8 +868,8 @@ func _build() -> void:
 	# Over the model's foot: Undo and Redo by the thumb at the left, and a
 	# selected brick's Turn, Copy and Delete at the right; while one is
 	# carried, the bin in their place.
-	_undo = _round("undo", "Undo", "undo", BIG)
-	_redo = _round("redo", "Redo", "redo", BIG)
+	_undo = _round("undo", "Undo", "undo", _big())
+	_redo = _round("redo", "Redo", "redo", _big())
 	_turn = _round("turn", "Turn", "rotate", ACT)
 	_copy = _round("copy", "Copy", "duplicate", ACT)
 	_delete = _round("delete", "Delete", "delete", ACT)
@@ -848,8 +937,10 @@ func _build() -> void:
 
 
 ## A notice's line on a short window ([member _notice_line]): the notices'
-## own strip, a fingertip tall, its words on one line cut where they meet
-## Show, the whole of it a button that opens the notice.
+## own strip, a fingertip tall, the notice's title on one line before Show,
+## the whole of it a button that opens the notice. Never a word cut: a title
+## too long for the room (only beside Undo and Redo) ends at its last whole
+## word that fits, with an ellipsis.
 func _build_notice_line() -> void:
 	_notice_note = null
 	_notice_label = null
@@ -859,7 +950,7 @@ func _build_notice_line() -> void:
 	_notice_line.visible = false
 	_notice_line.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_notice_line.clip_text = true
-	_notice_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_notice_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 	_notice_line.add_theme_font_size_override("font_size", ceili(p(14)))
 	_notice_line.add_theme_color_override("font_color", Color(0.96, 0.93, 0.88))
 	_notice_line.add_theme_color_override("font_hover_color", Color.WHITE)
@@ -984,8 +1075,32 @@ func _lay_out() -> void:
 	# nothing of the header's own stands in Simple (_lay_in_header).
 	var short: bool = _short()
 	_in_header = short and _lay_in_header()
+	# Upright with a set's steps up, where the row first would leave the model
+	# under half (uprightfit): the bar under the header, the words' line under
+	# it, and the row over the model's top under both.
+	var upright: bool = _upright()
+	_row_under = not _in_header and upright and _bar_shown() and _row_crowds(room)
+	# The bar a line on a phone held upright (StepsBar reads its holder's meta).
+	if bool(steps_slot.get_meta(&"one_line", false)) != upright:
+		steps_slot.set_meta(&"one_line", upright)
+		steps_slot.set_meta(&"across", -1.0)
+	# Tight with a notice shown, folded or opened (noticeline): its line in
+	# the row under the bar, or under the header, and the row a line lower,
+	# Undo and Redo where they were. Opening it moves nothing more.
+	_line_first = _tight and not _line_beside and not _in_header and _notice_shown()
 	if not _in_header:
-		_fit.position = Vector2(model_right - p(12.0) - p(48.0), top + p(12.0))
+		var row_top: float = top + p(12.0)
+		if _row_under:
+			# Under the bar, a line's room left between them for a notice's line
+			# or Simple's. Tight, none (Simple's gives way) but while a notice's
+			# line stands there, the row a gap under it.
+			var under: float = p(Phone.TARGET) + p(MARGIN)
+			if _tight:
+				under = p(Phone.TARGET) + p(GAP) if _line_first else p(MARGIN)
+			row_top = top + steps_slot.get_combined_minimum_size().y + under
+		elif _line_first:
+			row_top = top + p(Phone.TARGET) + p(GAP)
+		_fit.position = Vector2(model_right - p(12.0) - p(48.0), row_top)
 		# Save and Share with their words where both fit before Fit, in the
 		# language shown; Share's picture alone where they do not, then Save's too.
 		_lay_words(_fit.position.x - p(12.0) - p(MARGIN))
@@ -999,7 +1114,7 @@ func _lay_out() -> void:
 	# the bar of five with its parts came down past the middle, over both.
 	var side_column: bool = room.x / maxf(_k, 0.001) >= ONE_ROW
 	var bar_left: float = p(MARGIN + 4.0) + p(BIG) + p(MARGIN) if side_column else 0.0
-	steps_slot.position = Vector2(bar_left, _row_foot())
+	steps_slot.position = Vector2(bar_left, top if _row_under else _row_foot())
 	steps_slot.size = Vector2(model_right - bar_left, 0.0)
 	# The bar told its room: the slot grows to the bar's least width, and at
 	# 667 x 375 and 150% a bar fitted wider kept it so, More under the tray.
@@ -1015,11 +1130,25 @@ func _lay_out() -> void:
 	# A short window's notice the person opened from its line is the window's
 	# width, over the tray a moment: beside it, 213 points across at 667 x 375
 	# and 150%, its words ran so many lines that Got it fell off the screen.
-	var notices_right: float = room.x - p(MARGIN) if short and _notice_open else model_right
+	var phone: bool = _phone()
+	var notices_right: float = room.x - p(MARGIN) if phone and _notice_open else model_right
 	_notices_across = notices_right - notices_left
-	_fit_notices()
 	var notices_top: float = steps_slot.position.y + steps_slot.size.y
-	if short and _notice_open:
+	if _line_first and not _row_under:
+		# Tight with no bar: under the header, where the row stood.
+		notices_top = top
+	if _line_beside and not _notice_open:
+		# Shorter than tight takes: a notice's line at the model's foot right
+		# of Undo and Redo, level with them. Under the bar it pushed Save,
+		# Share and Fit down over them. Its width set before the words are
+		# fitted to it: fitted to the wider one, the slot grew past the width
+		# given, its resize laid out again and that narrowed it, over and
+		# over until the stack ran out (simpleshort_probe, 375 x 667).
+		notices_left = p(MARGIN + 4.0) + 2.0 * p(_big()) + 2.0 * p(MARGIN)
+		_notices_across = model_right - p(MARGIN + 4.0) - notices_left
+		notices_top = _model_foot(room) - p(GAP) - p(Phone.TARGET)
+	_fit_notices()
+	if phone and _notice_open:
 		# And all of it in the window: lifted over the bar where it is taller
 		# than the room under it (it lays again as it grows: resized).
 		notices_top = maxf(0.0, minf(notices_top,
@@ -1028,7 +1157,8 @@ func _lay_out() -> void:
 	notices_slot.size = Vector2(_notices_across, 0.0)
 	_lay_notices()
 	var foot: float = _model_foot(room)
-	var y: float = foot - p(MARGIN + 4.0) - p(BIG)
+	# Tight, a fingertip at the foot, the model's half over them (_tight).
+	var y: float = foot - (p(GAP) if _tight else p(MARGIN + 4.0)) - p(_big())
 	if side_column:
 		# Wide, a tablet's: Undo over Redo up the left side, at the middle of
 		# the model's height where a thumb holding it rests (Procreate's side
@@ -1040,12 +1170,12 @@ func _lay_out() -> void:
 		_redo.position = Vector2(p(MARGIN + 4.0), middle + p(MARGIN) * 0.5)
 	else:
 		_undo.position = Vector2(p(MARGIN + 4.0), y)
-		_redo.position = Vector2(p(MARGIN + 4.0) + p(BIG) + p(MARGIN), y)
+		_redo.position = Vector2(p(MARGIN + 4.0) + p(_big()) + p(MARGIN), y)
 	var act_y: float = foot - p(MARGIN + 4.0) - p(ACT) - (p(BIG) - p(ACT)) * 0.5
 	# Turn, Copy and Delete a row up where they would meet Redo: at 150% a
 	# 390 phone is 260 points across, and the two rows were 336.
 	var acts_from: float = model_right - p(MARGIN + 4.0) - 3.0 * p(ACT) - 2.0 * p(MARGIN)
-	_acts_raised = room.x / maxf(_k, 0.001) < ONE_ROW and _redo.position.x + p(BIG) + p(MARGIN) > acts_from
+	_acts_raised = room.x / maxf(_k, 0.001) < ONE_ROW and _redo.position.x + p(_big()) + p(MARGIN) > acts_from
 	if _acts_raised:
 		act_y = y - p(MARGIN) - p(ACT)
 	var right: float = model_right - p(MARGIN + 4.0)
@@ -1107,28 +1237,44 @@ func _notices_given_back(strip: Node) -> void:
 			label.remove_meta(OWN_LEAST)
 
 
+## Whether Main's strip of notices is lent to this layer and shows.
+func _notice_shown() -> bool:
+	var strip: Control = app.get("_notices") as Control if app != null else null
+	return strip != null and strip.get_parent() == notices_slot and strip.visible
+
+
 ## The notices Main lends this layer on a short window: folded to a line
-## of the first shown note's words ([member _notice_line]) where the
-## notices' slot is, the slot itself put away, until the line is pressed;
-## then the notices whole, words over buttons, until none shows. As words
-## over buttons a notice took 87 to 120 points of the model's 189 to 369
-## under the header (simpleshort's pictures). Elsewhere the slot as it was.
+## of the first shown note's title ([member _notice_line], [constant
+## NOTICE_TITLE]) where the notices' slot is, the slot itself put away,
+## until the line is pressed; then the notices whole, words over buttons,
+## until none shows. As words over buttons a notice took 87 to 120 points
+## of the model's 189 to 369 under the header (simpleshort's pictures).
+## Elsewhere the slot as it was.
 func _lay_notices() -> void:
 	if _notice_line == null or notices_slot == null:
 		return
 	_fit_notices()
 	var strip: Control = app.get("_notices") as Control if app != null else null
-	var shown: bool = strip != null and strip.get_parent() == notices_slot and strip.visible
+	var shown: bool = _notice_shown()
 	if not shown and _notice_open:
 		# Gone: the slot back to the model's width.
 		_notice_open = false
 		_lay_out.call_deferred()
-	var fold: bool = shown and _short() and not _notice_open
+	# Tight, a notice come or gone takes the row under the bar or gives it back
+	# (_line_first): laid out again at once, before a frame shows the line on
+	# the row. _lay_out lays the notices with it, its _line_first this one.
+	if _tight and not _line_beside and not _in_header and shown != _line_first:
+		_lay_out()
+		return
+	# On every phone, upright too (uprightfit): words over buttons took 120 to
+	# 140 points of the 218 to 547 a set's steps left the model at 390 x 844,
+	# and at 130% and 150% ran under the tray.
+	var fold: bool = shown and _phone() and not _notice_open
 	if notices_slot.visible == fold:
 		notices_slot.visible = not fold
 	# Opened over the tray, drawn over it and first to a finger; else under
 	# everything, as it was.
-	var over: int = get_child_count() - 1 if _notice_open and _short() else 0
+	var over: int = get_child_count() - 1 if _notice_open and _phone() else 0
 	if notices_slot.get_index() != over:
 		move_child(notices_slot, over)
 	var note: Control = null
@@ -1151,10 +1297,14 @@ func _lay_notices() -> void:
 			if label.visible and not label.text.strip_edges().is_empty():
 				_notice_label = label
 				break
-	var words: String = _notice_label.text.replace("\n", " ") if _notice_label != null else ""
-	if _notice_line.text != words:
-		_notice_line.text = words
-		_notice_line.accessibility_name = words
+	# Its title; a notice made without one says its words, to the last whole
+	# word that fits (the line's overrun), and simpleshort_probe fails on it.
+	var said: String = notice_title(note)
+	if said.is_empty():
+		said = _notice_label.text.replace("\n", " ") if _notice_label != null else ""
+	if _notice_line.text != said:
+		_notice_line.text = said
+		_notice_line.accessibility_name = said
 		_notice_line.accessibility_description = atr("Show the whole notice")
 	var rect := Rect2(notices_slot.position, Vector2(_notices_across, p(Phone.TARGET)))
 	if _notice_line.position != rect.position or _notice_line.size != rect.size:
@@ -1164,22 +1314,105 @@ func _lay_notices() -> void:
 		_notice_line.visible = true
 
 
-## What this laying out moved or brought, against the one before: each
-## button of the layer, its step bar and its notices, whose place changed or
-## that came ([member _moved]), for a press that lands where it was.
+## The title [param note] carries for its folded line ([constant
+## NOTICE_TITLE]): its own, or for a holder of several (the row of chips a
+## touch screen gathers the challenge's line and the assistant's offer in),
+## that of the first of them shown in it. "" for none.
+static func notice_title(note: Control) -> String:
+	if note == null:
+		return ""
+	if note.has_meta(NOTICE_TITLE):
+		return str(note.get_meta(NOTICE_TITLE))
+	for found: Node in note.find_children("*", "Control", true, false):
+		if not found.has_meta(NOTICE_TITLE):
+			continue
+		# Shown inside the note: the strip itself is put away while folded.
+		var at: Node = found
+		while at != note and at is CanvasItem and (at as CanvasItem).visible:
+			at = at.get_parent()
+		if at == note:
+			return str(found.get_meta(NOTICE_TITLE))
+	return ""
+
+
+## What this laying out moved or brought, against the places last drawn
+## ([member _placed]): each button of the layer, its step bar and its
+## notices, whose place changed or that came ([member _moved]), for a press
+## that lands where it was. Then the places are taken again as the next frame
+## is drawn ([method _take_drawn]).
+##
+## Only a drawn place is one a control stood at. Opening a notice lays the
+## layer out twice before a frame is drawn: first with the notice's buttons
+## where its strip last sorted them (for the size before, its slot already
+## moved), then, its containers sorted at the new width, where they are
+## drawn. The first, never seen, was kept as where Report this stood, under
+## where Got it is drawn, and a tap on Got it within half a second went to
+## Report this (uprightfit2, simpleshort_probe at 390 x 844, 130% and 150%).
 func _note_moves() -> void:
+	_note_against(_places())
+	_take_at_draw()
+
+
+## Where each shown button of the layer is now: {instance id: its rect}.
+func _places() -> Dictionary:
 	var now: Dictionary = {}
 	for button: BaseButton in _placed_buttons():
-		if not button.is_visible_in_tree():
-			continue
-		var id: int = button.get_instance_id()
-		var rect: Rect2 = button.get_global_rect()
-		now[id] = rect
+		if button.is_visible_in_tree():
+			now[button.get_instance_id()] = button.get_global_rect()
+	return now
+
+
+## [param now]'s places against those last drawn: a move noted from the
+## drawn place, once until it is drawn; one laid back where it was drawn
+## before any frame showed it elsewhere is no move.
+func _note_against(now: Dictionary) -> void:
+	for id: int in now:
+		var rect: Rect2 = now[id]
 		var was: Variant = _placed.get(id)
-		if was == null or not (was as Rect2).is_equal_approx(rect):
-			_moved[id] = {"from": was if was != null else Rect2(), "shown": -1,
-				"drawn": _frames_drawn(), "at": Time.get_ticks_msec()}
+		var pending: Variant = _moved.get(id)
+		var unseen: bool = pending != null and int((pending as Dictionary)["shown"]) < 0
+		if was != null and (was as Rect2).is_equal_approx(rect):
+			if unseen:
+				_moved.erase(id)
+			continue
+		var from: Rect2 = was if was != null else Rect2()
+		if unseen and ((pending as Dictionary)["from"] as Rect2).is_equal_approx(from):
+			continue
+		_moved[id] = {"from": from, "shown": -1, "drawn": _frames_drawn(), "at": Time.get_ticks_msec()}
+
+
+## Whether the places are to be taken as the next frame is drawn.
+var _taking: bool = false
+
+
+func _take_at_draw() -> void:
+	if _taking or not is_inside_tree():
+		return
+	_taking = true
+	_drawing().connect(_take_drawn, CONNECT_ONE_SHOT)
+
+
+## The places as this frame is drawn, every container sorted: noted against
+## the last drawn, then kept as the drawn ones. Taken again at the next frame
+## while they still change (a sort that wants another).
+func _take_drawn() -> void:
+	_taking = false
+	if not is_inside_tree():
+		return
+	var now: Dictionary = _places() if is_visible_in_tree() else {}
+	_note_against(now)
+	var changed: bool = now != _placed
 	_placed = now
+	if changed:
+		_take_at_draw()
+
+
+## Emitted as a frame is about to be drawn; headless, where none is, as a
+## frame begins (_frames_drawn counts frames gone by there).
+static func _drawing() -> Signal:
+	if DisplayServer.get_name() == "headless":
+		return (Engine.get_main_loop() as SceneTree).process_frame
+	return RenderingServer.frame_pre_draw
 
 
 ## Each move's new place first drawn: stamped in the first frame after a
@@ -1247,9 +1480,20 @@ func _aimed_at(at: Vector2, down_ms: int) -> BaseButton:
 	# press on it, open, is the field's (opened, the notices under it moved).
 	if _ask != null and _ask.is_visible_in_tree() and _ask.get_global_rect().has_point(at):
 		return null
+	# A control under the finger that stood still, or that came into view
+	# there before the finger came down, is what the person saw: the press is
+	# its own. A notice opened over where Fit stood a moment before (its row
+	# had moved with the step's parts, shown and put away) has Got it drawn
+	# there; a tap on Got it went to Fit (uprightfit2, 390 x 844 at 150%).
+	# One there whose place was not yet drawn when the finger came down was
+	# never seen: the press goes to what stood there (sharetap: a step bar
+	# came in over Share in a frame not drawn until after the tap).
 	for button: BaseButton in _placed_buttons():
-		if button.is_visible_in_tree() and not unseen.has(button.get_instance_id()) \
-				and button.get_global_rect().has_point(at):
+		if not button.is_visible_in_tree() or not button.get_global_rect().has_point(at):
+			continue
+		var id: int = button.get_instance_id()
+		var shown: int = int((_moved[id] as Dictionary)["shown"]) if _moved.has(id) else -1
+		if not unseen.has(id) or (shown >= 0 and down_ms >= shown):
 			return null
 	if _drawn_over(at):
 		return null
@@ -1401,6 +1645,49 @@ func _short() -> bool:
 	return Phone.on() and get_viewport().get_visible_rect().size.y / maxf(_k, 0.001) < SHORT_DOWN
 
 
+## Whether the window is a phone's (not a tablet's), either way round: a
+## notice is a line there, and Simple's line never lies over Undo and Redo.
+func _phone() -> bool:
+	return Phone.on() and not Phone.wide()
+
+
+## Whether the window is a phone's held upright (uprightfit).
+func _upright() -> bool:
+	var room: Vector2 = get_viewport().get_visible_rect().size
+	return _phone() and room.y > room.x
+
+
+## Whether a set's step bar stands in its slot.
+func _bar_shown() -> bool:
+	return steps_slot != null and steps_slot.get_child_count() > 0 \
+		and steps_slot.get_combined_minimum_size().y > 0.0
+
+
+## The step bar as one line on a phone (StepsBar._lay_one_line): its five a
+## fingertip tall in the panel's slim margins, in the window's units.
+func _bar_line() -> float:
+	return p(Phone.TARGET) + 6.0
+
+
+## Whether Save, Share and Fit's own row under the header, the step bar's
+## line and a notice's line over the model would leave it under half the
+## height between the header and the tray: then the row stands over the
+## model's top, under the two ([member _row_under]). The bar's line, not its
+## height with the step's parts, and a notice's line whether one shows or
+## not: so neither the person's Parts nor a notice come and gone moves it.
+func _row_crowds(room: Vector2) -> bool:
+	var top: float = _header_foot()
+	var row: float = p(12.0) + p(48.0) + p(MARGIN)
+	return row + _bar_line() + p(Phone.TARGET) > (_model_foot(room) - top) * 0.5
+
+
+## Whether a stack stands over the model's top on a phone (a step bar or a
+## notice's line, or a short window): Simple's line hangs under it, in what
+## the model's half leaves, never over the model's foot.
+func _stacked() -> bool:
+	return _phone() and (_short() or _bar_shown() or (_notice_line != null and _notice_line.visible))
+
+
 ## Save, Share and Fit in the header's row on a short window, centred in its
 ## height: Fit at the end of the room the header leaves in Simple
 ## (PhoneShell.header_room), before Menu, where it was at the model's top
@@ -1470,6 +1757,12 @@ func _header_foot() -> float:
 ## [param tab_rows] rows, the parts, and the gaps and margins round them.
 static func _tray_rest(tab_rows: int) -> float:
 	return GAP + GAP + tab_rows * TAB + (tab_rows - 1) * GAP + GAP + TILE + MARGIN + 3.0 * GAP
+
+
+## Undo and Redo's size in points: a thumb's, or a fingertip's where the
+## window is too short for the thumb's ([member _tight]).
+func _big() -> float:
+	return Phone.TARGET if _tight else BIG
 
 
 ## Where the model's room ends below, in the window's units: over the tray
@@ -1840,6 +2133,7 @@ func reset(frame_too: bool = false) -> void:
 	_moving_brick = 0
 	_turning_view = false
 	_finger = -1
+	_laying_press = -1
 	_mouse = false
 	_brick = 0
 	_left_one = 0
@@ -2937,7 +3231,7 @@ func _lay_pill() -> void:
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var model_right: float = _model_right(room)
 	var inner: float = minf(model_right - p(MARGIN * 2.0 + 24.0), p(420.0))
-	var foot: float = _model_foot(room) - p(MARGIN + 4.0) - p(BIG) - p(8.0) \
+	var foot: float = _model_foot(room) - p(MARGIN + 4.0) - p(_big()) - p(8.0) \
 		- (p(ACT + MARGIN) if _acts_raised else 0.0)
 	# Never over Save, Share and Fit. With Turn, Copy and Delete a row up
 	# (150% on a 390 phone) the line rose over them: German's three lines
@@ -2961,8 +3255,14 @@ func _lay_pill() -> void:
 	# the model's (the note at SHORT_DOWN). Over the model's foot it parted
 	# the model's room where it was tallest.
 	var left: float = 0.0
-	var short: bool = _short()
-	if short:
+	# A phone with a stack over the model's top (a short window, a set's steps
+	# or a notice's line held upright too: uprightfit): at 390 x 844 its three
+	# lines over the model's foot lay over Undo and Redo from 100% to 150%.
+	var hang: bool = _stacked()
+	# Upright with Save, Share and Fit under the bar, and no notice: the line
+	# in the words' line between them, one line of it (_lay_out).
+	var in_slot: bool = false
+	if hang:
 		left = notices_slot.position.x
 		var stack: float = maxf(steps_slot.position.y + steps_slot.size.y,
 			notices_slot.position.y + (notices_slot.size.y if notices_slot.visible else 0.0))
@@ -2972,8 +3272,17 @@ func _lay_pill() -> void:
 		var top: float = _header_foot()
 		foot = top + (_model_foot(room) - top) * 0.5
 		inner = minf(model_right - left - p(MARGIN * 2.0 + 24.0), p(420.0))
+		if _row_under and not _tight and not (_notice_line != null and _notice_line.visible) \
+				and not notices_slot.visible:
+			in_slot = true
+			ceiling = steps_slot.position.y + steps_slot.size.y
+			foot = ceiling + p(Phone.TARGET)
+	# What was just said is cut to the lines that fit on every phone: over the
+	# model's foot, with no room under Save, Share and Fit, it was drawn down
+	# over Undo and Redo (390 x 844 at 115%, simpleshort's pictures).
+	var cut: bool = hang or _phone()
 	var said: bool = Time.get_ticks_msec() < _said_until and words == _said and _hold == 0
-	var made: String = str([words, inner, foot, ceiling, said, left])
+	var made: String = str([words, inner, foot, ceiling, said, left, in_slot])
 	if made != _pill_made:
 		_pill_made = made
 		_pill_words.custom_minimum_size.x = inner
@@ -2987,7 +3296,7 @@ func _lay_pill() -> void:
 		# What was just said, too long for the room a short window leaves:
 		# the lines that fit, ended with an ellipsis, rather than over the
 		# model's middle.
-		if short and not _pill_room and said:
+		if cut and not _pill_room and said:
 			var lines: int = _pill_lines(shown_words, inner, foot - ceiling)
 			if lines > 0:
 				_pill_words.max_lines_visible = lines
@@ -2997,12 +3306,14 @@ func _lay_pill() -> void:
 	var size_now: Vector2 = _pill.get_combined_minimum_size()
 	if _pill.size != size_now:
 		_pill.size = size_now
-	var at := Vector2(left + (model_right - left - size_now.x) * 0.5,
-		ceiling if short else maxf(foot - size_now.y, ceiling))
+	var y: float = ceiling if hang else maxf(foot - size_now.y, ceiling)
+	if in_slot:
+		y = ceiling + maxf(0.0, (foot - ceiling - size_now.y) * 0.5)
+	var at := Vector2(left + (model_right - left - size_now.x) * 0.5, y)
 	if _pill.position != at:
 		_pill.position = at
 	# Under a sheet of more, which has its own line, none.
-	var shown: bool = not words.is_empty() and (_pill_room or (said and not short)) and not (_more != null
+	var shown: bool = not words.is_empty() and (_pill_room or (said and not cut)) and not (_more != null
 		and _more.covers(_pill.get_global_rect().get_center()))
 	if _pill.visible != shown:
 		_pill.visible = shown
@@ -3086,8 +3397,10 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# Nor while a picture's plates go down, a slice a frame: a part put among
 	# them would fall between its one step's halves.
-	if not is_visible_in_tree() or (app.get("_store") as ModelStore).laying \
-			or (_start != null and _start.state == "laying"):
+	if not is_visible_in_tree():
+		return
+	if (app.get("_store") as ModelStore).laying or (_start != null and _start.state == "laying"):
+		_tapped_while_laying(event)
 		return
 	var touch := event as InputEventScreenTouch
 	var drag := event as InputEventScreenDrag
@@ -3127,6 +3440,47 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif (app.get("_builder") as Builder).is_carrying() or not _held().is_empty():
 			# A copy in hand, or a brick chosen: its ghost where the mouse is.
 			_aim(motion.position)
+
+
+## The finger (or -2, the mouse) down on the model while it was being laid
+## in; -1 when none.
+var _laying_press: int = -1
+
+
+## A tap or a click on the model while it is still being laid in, a part to
+## put down in hand: nothing goes down (a part put among its slices would
+## fall between its one step's halves), and that is said, as a drop from the
+## tray says it. Unsaid, a tap then was the one way a brick in hand did
+## nothing at all (ipadtap). A picture's plates going down say so on the
+## start's own line.
+func _tapped_while_laying(event: InputEvent) -> void:
+	var touch := event as InputEventScreenTouch
+	var button := event as InputEventMouseButton
+	var index: int = -1
+	var at := Vector2.ZERO
+	var pressed: bool = false
+	if touch != null:
+		index = touch.index
+		at = touch.position
+		pressed = touch.pressed
+	elif button != null and button.button_index == MOUSE_BUTTON_LEFT \
+			and button.device != InputEvent.DEVICE_ID_EMULATION:
+		index = -2
+		at = button.position
+		pressed = button.pressed
+	else:
+		return
+	if pressed:
+		_laying_press = index if _laying_press == -1 and not _over_ui(at) else _laying_press
+		return
+	if index != _laying_press:
+		return
+	_laying_press = -1
+	if _held().is_empty() or not (app.get("_store") as ModelStore).laying or _over_ui(at):
+		return
+	counts["cancelled"] += 1
+	last_drop = {"aimed": at, "put": [], "from": "tap", "why": "still opening"}
+	_say_why(atr("The model is still opening: put it down in a moment"))
 
 
 func _press(at: Vector2, index: int) -> void:
@@ -3377,10 +3731,25 @@ func _release(at: Vector2) -> void:
 				_ghost_shown = false
 				builder.hide_preview()
 		else:
+			var waited: bool = ghost_waits()
+			var stood: Transform3D = builder.ghost_transform()
 			_aim(at)
 			_ghost_shown = builder.has_preview()
 			last_drop["shown"] = _ghost_shown
-			if not _ghost_shown and not _over_ui(at):
+			if waited and ghost_waits() and builder.ghost_transform().is_equal_approx(stood):
+				# Aimed where its ghost already stands: the tap is on it, wherever
+				# the finger is. A ghost that stands off the finger (risen onto a
+				# brick beside the point, a stud out from a face) was never under
+				# a second tap there; that tap only showed it where it stood, and
+				# no tap at that point ever put it down (ipadtap: an iPad's 2 x 4
+				# beside the first brick rose onto it, its box over the finger's
+				# line of sight, two taps and nothing).
+				last_drop["again"] = true
+				_put_down()
+				if not (last_drop["put"] as Array).is_empty():
+					_ghost_shown = false
+					builder.hide_preview()
+			elif not _ghost_shown and not _over_ui(at):
 				_off_world()
 		return
 	var under: int = verbs.brick_at(at) if mouse else brick

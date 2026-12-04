@@ -1037,6 +1037,16 @@ func _short(pt: float) -> bool:
 	return get_viewport().get_visible_rect().size.y / maxf(pt, 0.001) < SHORT_DOWN
 
 
+## Whether the bar's holder wants it a line whatever the window's height:
+## Simple's slot on a phone held upright (uprightfit). Its rows of strip,
+## parts, words and five were 161 of the 218 to 547 points a set's steps
+## left the model at 390 x 844; as a line, the step's parts and words under
+## Parts, it is 50.
+func _held_as_line() -> bool:
+	var holder: Node = get_parent()
+	return holder != null and bool(holder.get_meta(&"one_line", false))
+
+
 ## The row of steps on the five's line, first on it ([param with_row]; else
 ## folded into the step's number), and that line over the step's parts and
 ## words; or, [param on] false, the row over them all as a phone held
@@ -1115,7 +1125,7 @@ func _fit_thumbs(pt: float) -> void:
 	var font_size: int = _at_button.get_theme_font_size("font_size")
 	# Back's margins: the step's number's own are taken in on a tight line.
 	var margins: float = (_named["steps_back"] as Button).get_theme_stylebox("normal").get_minimum_size().x
-	var one_line: bool = _short(pt)
+	var one_line: bool = _short(pt) or _held_as_line()
 	# On a short window's line the step's number is a fingertip at the least
 	# too: beside the row it took no width and read nothing (20 points).
 	var number: float = ceilf(margins + font.get_string_size(_at_button.atr(_at_words[-1]),

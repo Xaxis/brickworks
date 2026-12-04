@@ -10,6 +10,9 @@
 # a line's parts joined by " · ", " — ", ". " or "; ", and "…" at a row's end
 # are matched without entries of their own; so is a row's words with its first
 # letter lowered, as the keys sheet writes them.
+# A pattern's %s takes words with no entry only when none is the interface's
+# own English (a name, a key, a code is not): a line no entry says is drawn
+# whole in English, never in two languages (langpat, src/ui/language.gd).
 #
 # The LEGO® names for parts, as the LEGO Group's own Spanish pages write them:
 # ladrillo, placa, baldosa, teja, espiga, placa base, minifigura, instrucciones de montaje, paso, subconjunto. LEGO® stays an adjective. Colours keep LDraw's and
@@ -18882,3 +18885,1254 @@ msgstr "te quedas con el tuyo: Guardar sustituye «%s» tal como está guardado"
 
 msgid "Show the whole notice"
 msgstr "Mostrar todo el aviso"
+
+# noticeline: each notice's title, its folded line in Simple on a phone (SimpleLayer.NOTICE_TITLE)
+msgid "Model kept"
+msgstr "Modelo a salvo"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Challenge"
+msgstr "Reto"
+
+msgid "Answer"
+msgstr "Respuesta"
+
+msgid "Your copy"
+msgstr "Tu copia"
+
+msgid "Newer save"
+msgstr "Más reciente"
+
+msgid "Update"
+msgstr "Actualización"
+
+msgid "Keep a copy"
+msgstr "Guardar copia"
+
+msgid "Account full"
+msgstr "Cuenta llena"
+
+msgid "Almost full"
+msgstr "Casi llena"
+
+msgid "Part numbers"
+msgstr "Referencias"
+
+msgid "First model"
+msgstr "Primer modelo"
+# A model that could not be opened, and why (langpat): the notice over the
+# model when the last one did not come back, and the reasons an open gives.
+msgid "Your last model, “%s”, could not be opened: %s. It is kept as it was, as “%s” in File › Open."
+msgstr "No se ha podido abrir tu último modelo, «%1$s»: %2$s. Se guarda tal como estaba, como «%3$s» en Archivo › Abrir."
+
+msgid "Your last model, “%s”, could not be opened: %s. It could not be copied anywhere, so it is left as it was and this tab keeps nothing until it is reloaded."
+msgstr "No se ha podido abrir tu último modelo, «%1$s»: %2$s. No se ha podido copiar en ningún sitio, así que se deja tal como estaba y esta pestaña no guarda nada hasta que se recargue."
+
+msgid "Your last model, “%s”, could not be opened: %s. It could not be copied anywhere, so it is left as it was and this window keeps nothing until it is reloaded."
+msgstr "No se ha podido abrir tu último modelo, «%1$s»: %2$s. No se ha podido copiar en ningún sitio, así que se deja tal como estaba y esta ventana no guarda nada hasta que se recargue."
+
+msgid "none of its %d parts came back"
+msgstr "no ha vuelto ninguna de sus %d piezas"
+
+msgid "none of the %d parts in that file are in the library (%s)"
+msgstr "ninguna de las %d piezas de ese archivo está en la biblioteca (%s)"
+
+msgid "none of the %d parts in that file are in the library (%s): %s"
+msgstr "ninguna de las %d piezas de ese archivo está en la biblioteca (%s): %s"
+
+msgid "%s could not be drawn: %s"
+msgstr "no se ha podido dibujar %s: %s"
+
+msgid "there are no parts in that file"
+msgstr "ese archivo no tiene piezas"
+
+msgid "it is empty"
+msgstr "está vacío"
+
+msgid "it was put away before all of it was down"
+msgstr "se guardó antes de que todas sus piezas estuvieran colocadas"
+
+msgid "there is no such file"
+msgstr "ese archivo no existe"
+
+msgid "it could not be read"
+msgstr "no se ha podido leer"
+
+msgid "its copy could not be read"
+msgstr "no se ha podido leer su copia"
+
+msgid "It could not be opened here: %s."
+msgstr "No se ha podido abrir aquí: %s."
+
+msgid "This model did not open"
+msgstr "Este modelo no se ha abierto"
+
+msgid "could not open it: %s"
+msgstr "no se ha podido abrir: %s"
+
+msgid "that file is too large"
+msgstr "ese archivo es demasiado grande"
+
+msgid "could not read that file"
+msgstr "no se ha podido leer ese archivo"
+
+msgid "that is not a Studio .io file"
+msgstr "no es un archivo .io de Studio"
+
+msgid "that .io file is damaged"
+msgstr "ese archivo .io está dañado"
+
+msgid "there is no model.ldr inside that .io file"
+msgstr "ese archivo .io no contiene ningún model.ldr"
+
+msgid "that .io file is locked with AES-192, which Brickworks cannot open: saving it again in a current Studio writes one it can"
+msgstr "ese archivo .io está cifrado con AES-192, que Brickworks no puede abrir: al guardarlo de nuevo en un Studio actual se escribe uno que sí puede"
+
+msgid "could not unpack the model from that .io file: it is damaged, or locked with a password that is not Studio's"
+msgstr "no se ha podido extraer el modelo de ese archivo .io: está dañado o cifrado con una contraseña que no es la de Studio"
+
+msgid "that is not an LDD .lxf file"
+msgstr "no es un archivo .lxf de LDD"
+
+msgid "there is no model inside that .lxf file"
+msgstr "ese archivo .lxf no contiene ningún modelo"
+
+msgid "could not unpack the model from that .lxf file"
+msgstr "no se ha podido extraer el modelo de ese archivo .lxf"
+
+msgid "this build has no table of LDD's part numbers"
+msgstr "esta versión no tiene la tabla de números de pieza de LDD"
+
+msgid "that LDD file could not be read"
+msgstr "no se ha podido leer ese archivo LDD"
+
+msgid "that is not an LDD model"
+msgstr "no es un modelo de LDD"
+
+msgid "that LDD file is from before LDD 4 and has no placements this reads — open it in LDD 4 and save it again"
+msgstr "ese archivo LDD es anterior a LDD 4 y no tiene colocaciones que esta versión sepa leer — ábrelo en LDD 4 y vuelve a guardarlo"
+
+msgid "there are no parts in that LDD file"
+msgstr "ese archivo LDD no tiene piezas"
+
+msgid "this build cannot open files"
+msgstr "esta versión no puede abrir archivos"
+
+msgid "The library has no model %s."
+msgstr "La biblioteca no tiene ningún modelo %s."
+
+msgid "Could not reach the library. Check the connection and try again."
+msgstr "No se ha podido conectar con la biblioteca. Comprueba la conexión y vuelve a intentarlo."
+
+msgid "The library did not send %s (it answered %d). Try again later."
+msgstr "La biblioteca no ha enviado %s (respondió %d). Vuelve a intentarlo más tarde."
+
+msgid "A library id is a kind and a name, like omr-10179-1."
+msgstr "Un identificador de la biblioteca es un tipo y un nombre, como omr-10179-1."
+
+msgid "Could not open the session's model: %s"
+msgstr "No se ha podido abrir el modelo de la sesión: %s"
+
+msgid "“%s” is open, but %d parts did not arrive: save it once they have"
+msgstr "«%1$s» está abierto, pero no han llegado %2$d piezas: guárdalo cuando lleguen"
+
+msgid "opened “%s” in place of “%s”"
+msgstr "se abrió «%1$s» en lugar de «%2$s»"
+
+msgid "opened “%s” again"
+msgstr "se volvió a abrir «%s»"
+
+# locale390: the lines the studio drew with no entry (bench/results/locale390-2026-12-04),
+# the twelve a worded pattern tore first; then whole lines a fragment joins into.
+msgid "the picture behind its pages is missing from the model's file: Page setup… chooses it again"
+msgstr "la imagen de detrás de sus páginas falta en el archivo del modelo: Configurar página… la vuelve a elegir"
+
+msgid "Kept %s: every motion, in order. Name it; Up and Down change the order. Undo takes it out."
+msgstr "Se guardó %s: todos los movimientos, en orden. Ponle nombre; «Subir» y «Bajar» cambian el orden. Deshacer lo quita."
+
+msgid "Not asked: it could not be published just now."
+msgstr "No se preguntó: no se ha podido publicar ahora."
+
+msgid "Not saved: there are no parts on the baseplate, and “%s” has %d. Clear the baseplate first if it is meant to be empty."
+msgstr "No se guardó: no hay piezas en la placa base y «%s» tiene %d. Vacía primero la placa base si el modelo debe quedar vacío."
+
+msgid "The photo you choose is sent to Brickognize (brickognize.com), a third party that identifies LEGO® parts. Under its terms it may keep the photo and use it to train its recognition, and it is for personal, non-commercial use: Pro’s licence for commercial use does not cover it.\n\nNothing is sent until you choose a photo."
+msgstr "La foto que elijas se envía a Brickognize (brickognize.com), un tercero que identifica piezas LEGO®. Según sus condiciones puede guardar la foto y usarla para entrenar su reconocimiento, y es para uso personal y no comercial: la licencia de uso comercial de Pro no lo cubre.\n\nNo se envía nada hasta que eliges una foto."
+
+msgid "This week's quick build: %s. Publish it by %s to enter."
+msgstr "Construcción rápida de la semana: %s. Publícalo hasta el %s para participar."
+
+msgid "Took %s out of it; the motion stays in the model. Undo puts it back."
+msgstr "Se quitó %s de la secuencia; el movimiento se queda en el modelo. Deshacer lo devuelve."
+
+msgid "a round part is 1 to 16 studs across"
+msgstr "una pieza redonda mide de 1 a 16 espigas de diámetro"
+
+msgid "could not paste: %s did not load — paste again to try again"
+msgstr "no se pudo pegar: %s sin cargar — vuelve a pegar para intentarlo de nuevo"
+
+msgid "each side is 1 to %d studs"
+msgstr "cada lado mide de 1 a %d espigas"
+
+msgid "orangecheck did not answer in time. Sign in with orangecheck again."
+msgstr "orangecheck no respondió a tiempo. Vuelve a iniciar sesión con orangecheck."
+
+msgid "wrote %s, %d steps"
+msgstr "%s escrito, %d pasos"
+
+msgid "its index"
+msgstr "su índice"
+
+msgid "there is no open to %s"
+msgstr "no hay ninguna apertura que %s"
+
+msgid "none of the %d parts in that file are in the library (%s)%s"
+msgstr "ninguna de las %d piezas de ese archivo está en la biblioteca (%s)%s"
+
+msgid "%.1f MB of the %d MB of models it keeps"
+msgstr "%.1f MB de los %d MB de modelos que guarda"
+
+msgid "the %d MB of models it keeps"
+msgstr "los %d MB de modelos que guarda"
+
+msgid "%d of the %d models it keeps"
+msgstr "%d de los %d modelos que guarda"
+
+msgid "Your account is full: it has %s, so new saves are kept only %s. Delete models you no longer need to make room."
+msgstr "Tu cuenta está llena: tiene %s, así que lo nuevo que guardes solo se conserva %s. Elimina los modelos que ya no necesites para hacer sitio."
+
+msgid "Your account is nearly full: it has %s. Delete models you no longer need, or new saves will be kept only %s."
+msgstr "Tu cuenta está casi llena: tiene %s. Elimina los modelos que ya no necesites, o lo nuevo que guardes solo se conservará %s."
+
+msgid "nothing to write instructions for"
+msgstr "no hay nada de lo que escribir instrucciones"
+
+msgid "%s %.1f s"
+msgstr "%s %.1f s"
+
+msgid "stopped drawing the booklet"
+msgstr "se dejó de dibujar el folleto"
+
+msgid "the booklet is open in a new tab, %d steps"
+msgstr "el folleto está abierto en una pestaña nueva, %d pasos"
+
+msgid "the instructions are saved as a PDF and open in your PDF reader, %d steps: %s%s"
+msgstr "las instrucciones se guardan como PDF y se abren en tu lector de PDF, %d pasos: %s%s"
+
+msgid "the instructions are saved as a PDF, %d steps: %s%s"
+msgstr "las instrucciones se guardan como PDF, %d pasos: %s%s"
+
+msgid "the booklet is open in your browser, %d steps, and saved beside it as a PDF: %s"
+msgstr "el folleto está abierto en tu navegador, %d pasos, y guardado al lado como PDF: %s"
+
+msgid "the booklet is open in your browser, %d steps: %s"
+msgstr "el folleto está abierto en tu navegador, %d pasos: %s"
+
+msgid "no browser could open the booklet: it is saved in %s, %d steps%s"
+msgstr "ningún navegador pudo abrir el folleto: está guardado en %s, %d pasos%s"
+
+msgid "already drawing the booklet…"
+msgstr "ya se está dibujando el folleto…"
+
+msgid "wrote %s%s"
+msgstr "escrito %s%s"
+
+msgid "“%s” to build together"
+msgstr "«%s» para construir juntos"
+
+msgid "“%s” is deleted %s%s. Undo, here, puts it back."
+msgstr "«%s» se elimina %s%s. Deshacer, aquí, lo recupera."
+
+msgid "“%s” was saved in another browser or on another device after it was deleted here, so that save is kept: it is in File › Open."
+msgstr "«%s» se guardó en otro navegador o en otro dispositivo después de eliminarse aquí, así que se conserva ese guardado: está en Archivo › Abrir."
+
+msgid "“%s” was deleted in another browser or on another device after it was changed here, so this one is kept, with your account too."
+msgstr "«%s» se eliminó en otro navegador o en otro dispositivo después de cambiarse aquí, así que se conserva este, también con tu cuenta."
+
+msgid "“%s” is not kept with your account: %s"
+msgstr "«%s» no se guarda con tu cuenta: %s"
+
+msgid "“%s” was saved in another browser or on another device too, so this one is kept as “%s”: both are in File › Open."
+msgstr "«%s» también se guardó en otro navegador o en otro dispositivo, así que este se conserva como «%s»: los dos están en Archivo › Abrir."
+
+msgid "%s uses part %s, which this library does not have."
+msgstr "%s usa la pieza %s, que esta biblioteca no tiene."
+
+msgid "Part %s of %s could not be loaded to place."
+msgstr "La pieza %s de %s no se pudo cargar para colocarla."
+
+msgid "that step cannot go %s: parts of the later step stand on the earlier one's, and would be put down in the air"
+msgstr "ese paso no puede ir %s: piezas del paso posterior se apoyan en las del anterior, y se colocarían en el aire"
+
+msgid "the page style \"%s\" could not be removed"
+msgstr "no se pudo eliminar el estilo de página «%s»"
+
+msgid "the style's picture could not be kept"
+msgstr "no se pudo guardar la imagen del estilo"
+
+msgid "the style could not be kept"
+msgstr "no se pudo guardar el estilo"
+
+msgid "it does not slide along its own axle"
+msgstr "no se desliza a lo largo de su propio eje"
+
+msgid "two worms do not mesh"
+msgstr "dos tornillos sin fin no engranan entre sí"
+
+msgid "a worm turns only a gear whose axle is square to its own"
+msgstr "un tornillo sin fin solo hace girar un engranaje cuyo eje es perpendicular al suyo"
+
+msgid "its teeth stand %s LDU along its axle from this one's"
+msgstr "sus dientes están a %s LDU de los de este a lo largo de su eje"
+
+msgid "its middle stands %s LDU along its axle from this one's"
+msgstr "su centro está a %s LDU del de este a lo largo de su eje"
+
+msgid "a %s meshes only one square to it, and these are parallel"
+msgstr "un %s solo engrana con otro perpendicular a él, y estos son paralelos"
+
+msgid "knob wheel"
+msgstr "engranaje de tacos"
+
+msgid "bevel gear"
+msgstr "engranaje cónico"
+
+msgid "its axle is square to this one's, and gears like these mesh only on parallel axles: at right angles it takes two bevels, a crown and a spur, or two knob wheels"
+msgstr "su eje es perpendicular al de este, y engranajes como estos solo engranan en ejes paralelos: en ángulo recto hacen falta dos cónicos, una corona y un engranaje recto, o dos engranajes de tacos"
+
+msgid "its axle passes %s LDU from this one's, and square gears mesh only where their axles cross"
+msgstr "su eje pasa a %s LDU del de este, y los engranajes en ángulo recto solo engranan donde se cruzan sus ejes"
+
+msgid "it stands %s LDU from where the axles cross, and meshes this one at %s"
+msgstr "está a %s LDU de donde se cruzan los ejes, y engrana con este a %s"
+
+msgid "its axle is neither parallel to this one's nor square to it"
+msgstr "su eje no es ni paralelo ni perpendicular al de este"
+
+msgid "no place along this one's axle meshes them"
+msgstr "ningún punto a lo largo del eje de este los hace engranar"
+
+msgid "their axles are %s LDU apart where %s and %s mesh at %s, %s LDU too %s"
+msgstr "sus ejes están a %s LDU uno del otro donde %s y %s engranan a %s, %s LDU demasiado %s"
+
+msgid "%s beside it does not turn: %s"
+msgstr "%s, a su lado, no gira: %s"
+
+msgid "the %s of %s"
+msgstr "%s de %s"
+
+msgid "unlock it with the lock on its row in Build › Motions… (New motion lists every joint), or pose_model {\"joint\": …, \"lock\": false}"
+msgstr "desbloquéala con el candado de su fila en Construir › Movimientos… (Nuevo movimiento lista todas las articulaciones), o pose_model {\"joint\": …, \"lock\": false}"
+
+msgid "%s is locked, so it keeps its angle and its slide: %s"
+msgstr "%s está bloqueada, así que mantiene su ángulo y su deslizamiento: %s"
+
+msgid "%d parts is built in one go: nothing to split"
+msgstr "%d piezas se construyen de una vez: nada que dividir"
+
+msgid "%s is broken out already"
+msgstr "%s ya está separada"
+
+msgid "%s is not broken out"
+msgstr "%s no está separada"
+
+msgid "another section"
+msgstr "otra sección"
+
+msgid "no shop sells a direct colour, so %s in the nearest colour still made: %s"
+msgstr "ninguna tienda vende un color directo, así que %s en el color más cercano que aún se fabrica: %s"
+
+msgid "it is"
+msgstr "va"
+
+msgid "they are"
+msgstr "van"
+
+msgid "a colour Rebrickable has no number for, or a made part"
+msgstr "un color sin número en Rebrickable, o una pieza creada"
+
+msgid "it does not come to rest within %d falls"
+msgstr "no queda en reposo en %d caídas"
+
+msgid "every set's parts are not in this build (tools/collection_data.py --index)"
+msgstr "las piezas de cada set no están en esta versión (tools/collection_data.py --index)"
+
+msgid "every set's parts did not arrive (%d)"
+msgstr "las piezas de cada set no llegaron (%d)"
+
+msgid "the set inventories are not in this build (tools/collection_data.py)"
+msgstr "los inventarios de sets no están en esta versión (tools/collection_data.py)"
+
+msgid "the set inventories did not arrive (%d)"
+msgstr "los inventarios de sets no llegaron (%d)"
+
+msgid "the set inventories did not read"
+msgstr "no se pudieron leer los inventarios de sets"
+
+msgid "could not copy it: %s"
+msgstr "no se pudo copiar: %s"
+
+msgid "Brickworks did not answer"
+msgstr "Brickworks no respondió"
+
+msgid "Shared model"
+msgstr "Modelo compartido"
+
+msgid "could not find set %s's parts: %s"
+msgstr "no se encontraron las piezas del set %s: %s"
+
+msgid "kept — the proportions will be measured off it"
+msgstr "guardada — las proporciones se medirán a partir de ella"
+
+msgid "could not read that picture"
+msgstr "no se pudo leer esa imagen"
+
+msgid "“%s” was deleted in another browser or on another device. The one on the baseplate is kept: Save keeps it again."
+msgstr "«%s» se eliminó en otro navegador o en otro dispositivo. Se conserva el de la placa base: Guardar lo vuelve a guardar."
+
+msgid "could not save the booklet"
+msgstr "no se pudo guardar el folleto"
+
+msgid "could not save the booklet as a web page"
+msgstr "no se pudo guardar el folleto como página web"
+
+msgid "nothing to lay out"
+msgstr "no hay nada que maquetar"
+
+msgid "could not load %s — %s"
+msgstr "no se pudo cargar %s — %s"
+
+msgid "%d %s — %d %s could not be loaded, and %s kept in the file"
+msgstr "%d %s — %d %s sin cargar, y %s en el archivo"
+
+msgid "The baseplate is the floor again: not counted, not saved."
+msgstr "La placa base vuelve a ser el suelo: no se cuenta ni se guarda."
+
+msgid "Could not reach Brickognize: is this device online?"
+msgstr "No se pudo conectar con Brickognize: ¿tiene conexión este dispositivo?"
+
+msgid "Brickognize answered with something that is not an answer: try again later"
+msgstr "Brickognize respondió con algo que no es una respuesta: vuelve a intentarlo más tarde"
+
+msgid "Brickognize did not answer in %d seconds: try again later"
+msgstr "Brickognize no respondió en %d segundos: vuelve a intentarlo más tarde"
+
+msgid "Brickognize has had too many photos from here: try again in a minute"
+msgstr "Brickognize ha recibido demasiadas fotos desde aquí: vuelve a intentarlo en un minuto"
+
+msgid "Brickognize is not answering just now (HTTP %d): try again later"
+msgstr "Brickognize no responde ahora mismo (HTTP %d): vuelve a intentarlo más tarde"
+
+msgid "Brickognize could not take that photo (HTTP %d)"
+msgstr "Brickognize no pudo aceptar esa foto (HTTP %d)"
+
+msgid "that picture is too large"
+msgstr "esa imagen es demasiado grande"
+
+msgid "that file is not a picture this can read"
+msgstr "ese archivo no es una imagen que se pueda leer aquí"
+
+msgid "Could not start the session"
+msgstr "No se pudo iniciar la sesión"
+
+msgid "%s kept in your model and out of the session: %s"
+msgstr "%s en tu modelo y fuera de la sesión: %s"
+
+msgid "A comment is"
+msgstr "Un comentario se queda"
+
+msgid "%d comments are"
+msgstr "%d comentarios se quedan"
+
+msgid "they say something others may not be shown."
+msgstr "dicen algo que puede que no se muestre a los demás."
+
+msgid "That is not a Build together link."
+msgstr "Ese no es un enlace de «Construir juntos»."
+
+msgid "Could not join"
+msgstr "No se pudo unir"
+
+msgid "Not joined: the model here is kept."
+msgstr "No te uniste: se conserva el modelo de aquí."
+
+msgid "Could not reach the session; trying again."
+msgstr "No se pudo conectar con la sesión; volviendo a intentarlo."
+
+msgid "Not in a session."
+msgstr "No estás en una sesión."
+
+msgid "%s: Brickworks could not be reached."
+msgstr "%s: no se pudo conectar con Brickworks."
+
+msgid "the server said %d"
+msgstr "el servidor respondió %d"
+
+msgid "The session refused this copy."
+msgstr "La sesión rechazó esta copia."
+
+msgid "OBJ, STL, glTF, GLB, PLY, 3MF, VOX or FBX"
+msgstr "OBJ, STL, glTF, GLB, PLY, 3MF, VOX o FBX"
+
+msgid "%s is not a 3D model this can bring in — %s"
+msgstr "%s no es un modelo 3D que se pueda importar aquí — %s"
+
+msgid "After this change, saving “%s” writes it afresh: %d of its file's lines won't be kept (%s)"
+msgstr "Tras este cambio, guardar «%s» lo escribe de nuevo: %d líneas de su archivo no se conservarán (%s)"
+
+msgid "%s is not here yet"
+msgstr "%s aún no está aquí"
+
+msgid "no room for %s on what is selected: every place it goes on is taken"
+msgstr "no hay sitio para %s en lo seleccionado: todos los sitios donde va están ocupados"
+
+msgid "could not start the request"
+msgstr "no se pudo iniciar la petición"
+
+msgid "the geometry did not parse"
+msgstr "no se pudo leer la geometría"
+
+msgid "another tab"
+msgstr "otra pestaña"
+
+msgid "another window"
+msgstr "otra ventana"
+
+msgid "a PNG, JPEG, WebP, BMP or SVG"
+msgstr "un PNG, JPEG, WebP, BMP o SVG"
+
+msgid "could not read “%s”"
+msgstr "no se pudo leer «%s»"
+
+msgid "%s begins as an %s but could not be read: it is cut short or damaged"
+msgstr "%s empieza como un archivo %s, pero no se pudo leer: está incompleto o dañado"
+
+msgid "%s begins as a %s but could not be read: it is cut short or damaged"
+msgstr "%s empieza como un archivo %s, pero no se pudo leer: está incompleto o dañado"
+
+msgid "%s is %s, not a picture this can read: give %s"
+msgstr "%s es %s, no una imagen que se pueda leer aquí: usa %s"
+
+msgid "not a picture"
+msgstr "algo que no es una imagen"
+
+msgid "a zip"
+msgstr "un zip"
+
+msgid "a HEIC photograph (a phone's), which this cannot read"
+msgstr "una foto HEIC (de un móvil), que no se puede leer aquí"
+
+msgid "an AVIF, which this cannot read"
+msgstr "un AVIF, que no se puede leer aquí"
+
+msgid "a video"
+msgstr "un vídeo"
+
+msgid "an icon (.ico)"
+msgstr "un icono (.ico)"
+
+msgid "a web page"
+msgstr "una página web"
+
+msgid "colour %d is not in this parts library"
+msgstr "el color %d no está en esta biblioteca de piezas"
+
+msgid "could not read that save of %s"
+msgstr "no se pudo leer ese guardado de %s"
+
+msgid "took %s out of its sub-assembly — %s"
+msgstr "%s sacadas de su subconjunto — %s"
+
+msgid "that is not in a sub-model — {make_submodel|makes one}"
+msgstr "eso no está en ningún submodelo — {make_submodel|crea uno}"
+
+msgid "no room beside it for a copy: holding one — click to put it down, {rotate_held|turns}, Esc puts away"
+msgstr "no hay sitio al lado para una copia: tienes una en la mano — haz clic para colocarla, {rotate_held|la gira}, Esc la suelta"
+
+msgid "what it would hit is lit up"
+msgstr "se ilumina aquello con lo que chocaría"
+
+msgid "it would go through the floor"
+msgstr "atravesaría el suelo"
+
+msgid "no room to %s there (%s): it is in hand turned — click where it goes, Esc puts it back%s"
+msgstr "no hay sitio para %s ahí (%s): está en la mano, girada — haz clic donde va, Esc la devuelve%s"
+
+msgid "nothing to take a picture of"
+msgstr "no hay nada de lo que hacer una imagen"
+
+msgid "%d of %s left off: %s"
+msgstr "%d de %s omitidos: %s"
+
+msgid "the part's shape could not be had"
+msgstr "no se pudo obtener la forma de la pieza"
+
+msgid "that is not a %s"
+msgstr "eso no es un %s"
+
+msgid "that is not a sprocket or a gear a chain goes on"
+msgstr "eso no es un piñón ni un engranaje por el que pase una cadena"
+
+msgid "that is not round: a band goes round a pulley, a wheel, a bush or an axle"
+msgstr "eso no es redondo: una goma rodea una polea, una rueda, un casquillo o un eje"
+
+msgid "It does not fall: it stands on the baseplate's studs, which hold it (on a baseplate the plate is the floor)."
+msgstr "No cae: está sobre las espigas de la placa base, que lo sujetan (en una placa base, la placa es el suelo)."
+
+msgid "no room there — what it would hit is lit up"
+msgstr "no hay sitio ahí — se ilumina aquello con lo que chocaría"
+
+msgid "no room to %s it that way — what is in the way is lit up"
+msgstr "no hay sitio para %s así — se ilumina lo que estorba"
+
+msgid "no room to swing it there, or it hangs from no joint"
+msgstr "no hay sitio para girarla ahí, o no cuelga de ninguna articulación"
+
+msgid "no room to turn it there"
+msgstr "no hay sitio para girarla ahí"
+
+msgid "no room to tip it there"
+msgstr "no hay sitio para tumbarla ahí"
+
+msgid "the gallery did not answer"
+msgstr "la galería no respondió"
+
+msgid "none of those is a 3D model — choose an %s"
+msgstr "ninguno de esos es un modelo 3D — elige un %s"
+
+msgid "did not write"
+msgstr "no se escribió"
+
+msgid "could not write"
+msgstr "no se pudo escribir"
+
+msgid "not kept: %s"
+msgstr "sin conservar: %s"
+
+msgid "could not %s %s: %s"
+msgstr "no se pudo %s %s: %s"
+
+msgid "take back"
+msgstr "deshacer"
+
+msgid "%s could not be fetched: try again in a moment"
+msgstr "no se pudo descargar %s: vuelve a intentarlo en un momento"
+
+msgid "could not keep %s as a reference picture"
+msgstr "no se pudo guardar %s como imagen de referencia"
+
+msgid "kept yours — Save replaces “%s” as saved in %s"
+msgstr "te quedas con el tuyo — Guardar sustituye «%s» tal como está guardado en %s"
+
+msgid "took the view “%s” out of the model%s"
+msgstr "vista «%s» quitada del modelo%s"
+
+msgid "nothing to list"
+msgstr "no hay nada que listar"
+
+msgid "there is nothing to cut through yet"
+msgstr "aún no hay nada que cortar"
+
+msgid "no longer frozen: it takes the booklet's page setup"
+msgstr "ya no está congelada: toma la configuración de página del folleto"
+
+msgid "frozen: it keeps its margins, colours, header, footer and step numbers as they are now"
+msgstr "congelada: conserva sus márgenes, colores, encabezado, pie de página y números de paso tal como están ahora"
+
+msgid "no page style is called \"%s\"; kept: %s"
+msgstr "ningún estilo de página se llama «%s»; guardados: %s"
+
+msgid "the booklet's own page"
+msgstr "la página propia del folleto"
+
+msgid "no page style is kept yet: save_as= keeps this page as one"
+msgstr "aún no hay ningún estilo de página guardado: save_as= guarda esta página como uno"
+
+msgid "the page style \"%s\""
+msgstr "el estilo de página «%s»"
+
+msgid "page set up%s: %s"
+msgstr "página configurada%s: %s"
+
+msgid "swing: the part it was swung by is gone — click another"
+msgstr "balancear: la pieza por la que se balanceaba ya no está — haz clic en otra"
+
+msgid "lift: the part it was lifted by is gone — click another"
+msgstr "levantar: la pieza por la que se levantaba ya no está — haz clic en otra"
+
+msgid "nothing yet"
+msgstr "nada todavía"
+
+msgid "under a cent"
+msgstr "menos de un céntimo"
+
+msgid "Kept in this computer's keyring (the Secret Service, as GNOME Keyring or KWallet keeps it), locked with your login."
+msgstr "Guardada en el llavero de este ordenador (el Secret Service, como lo lleva GNOME Keyring o KWallet), protegida con tu inicio de sesión."
+
+msgid "Kept in your login Keychain on this Mac, locked with your login."
+msgstr "Guardada en tu llavero «Inicio de sesión» de este Mac, protegida con tu inicio de sesión."
+
+msgid "Kept in Windows Credential Manager on this computer, locked with your Windows sign-in."
+msgstr "Guardada en el Administrador de credenciales de Windows de este ordenador, protegida con tu inicio de sesión de Windows."
+
+msgid "Kept in this browser's storage for this site, scrambled but not secret: anyone using this browser could recover it, so untick Remember on a shared computer. No script but Brickworks' own may run on this site."
+msgstr "Guardada en el almacenamiento de este navegador para este sitio, ofuscada pero no secreta: cualquiera que use este navegador podría recuperarla, así que desmarca «Recordar en este dispositivo» en un ordenador compartido. En este sitio no puede ejecutarse ningún script salvo los de Brickworks."
+
+msgid "Kept on this computer only, in a file of the app's own data encrypted to this computer, because no keyring answered here."
+msgstr "Guardada solo en este ordenador, en un archivo de los datos de la aplicación cifrado para este ordenador, porque aquí no respondió ningún llavero."
+
+msgid "This provider cannot list its models."
+msgstr "Este proveedor no puede listar sus modelos."
+
+msgid "That is a Claude subscription's sign-in token, not an API key, and Anthropic does not allow apps to use one. To design on your plan, connect Claude to Brickworks instead."
+msgstr "Eso es un token de inicio de sesión de una suscripción a Claude, no una clave de API, y Anthropic no permite que las aplicaciones lo usen. Para diseñar con tu plan, conecta Claude a Brickworks en su lugar."
+
+msgid "Another OpenAI-compatible server"
+msgstr "Otro servidor compatible con OpenAI"
+
+msgid "Could not save the key on this device."
+msgstr "No se pudo guardar la clave en este dispositivo."
+
+msgid "Kept for this visit only, nowhere on this device. %s"
+msgstr "Guardada solo para esta visita, en ningún sitio de este dispositivo. %s"
+
+msgid "Read from %s in the environment this app was started from; not kept by Brickworks. Paste a key to keep one here instead. %s"
+msgstr "Leída de %s en el entorno desde el que se inició esta aplicación; Brickworks no la guarda. Pega una clave para guardar una aquí en su lugar. %s"
+
+msgid "%s did not call a tool when tested, and a design is nothing but tool calls. Choose another model in Settings, AI."
+msgstr "%s no llamó a ninguna herramienta al probarlo, y un diseño no es más que llamadas a herramientas. Elige otro modelo en Ajustes, IA."
+
+msgid "could not reach “%s”"
+msgstr "no se pudo llegar a «%s»"
+
+msgid "timed out connecting to %s"
+msgstr "se agotó el tiempo al conectar con %s"
+
+msgid "could not connect to %s"
+msgstr "no se pudo conectar con %s"
+
+msgid "could not send the request"
+msgstr "no se pudo enviar la petición"
+
+msgid "timed out waiting for an answer"
+msgstr "se agotó el tiempo esperando una respuesta"
+
+msgid "%s would turn %s in %s, but %s"
+msgstr "%s giraría %s en %s, pero %s"
+
+msgid "that part is not part of the model"
+msgstr "esa pieza no forma parte del modelo"
+
+msgid "%s will not turn: its gears lock (%s).%s"
+msgstr "%s no gira: sus engranajes se bloquean (%s).%s"
+
+msgid "It is held between what stays: %s."
+msgstr "Está sujeto entre lo que queda fijo: %s."
+
+msgid "Held by a worm: %s turns the %d tooth gear that turns %s, and a gear cannot turn its worm back (a worm is self-locking: its thread climbs at %.0f°, too shallow for the gear's teeth to push it round). Turn the worm's axle instead."
+msgstr "Sujeto por un tornillo sin fin: %s hace girar el engranaje de %d dientes que hace girar %s, y un engranaje no puede hacer girar a su tornillo sin fin (un tornillo sin fin es autoblocante: su rosca sube a %.0f°, demasiado poco inclinada para que los dientes del engranaje lo empujen). Gira el eje del tornillo sin fin en su lugar."
+
+msgid "the worm"
+msgstr "el tornillo sin fin"
+
+msgid "its joint is gone: the model has no sub-assembly %s"
+msgstr "su articulación ya no está: el modelo no tiene ningún subconjunto %s"
+
+msgid "its joint is gone: no %s (%s, colour %d) where it was"
+msgstr "su articulación ya no está: no hay %s (%s, color %d) donde estaba"
+
+msgid "a key goes eased, linear or held, not %s"
+msgstr "una clave es suave, lineal o mantenida, no %s"
+
+msgid "a camera key's numbers are numbers, not %s"
+msgstr "los números de una clave de cámara son números, no %s"
+
+msgid "a key is at 0 to %d seconds, not %s"
+msgstr "una clave está entre 0 y %d segundos, no en %s"
+
+msgid "the camera looks at a point within %d LDU of the file's origin, not %s"
+msgstr "la cámara mira a un punto a menos de %d LDU del origen del archivo, no a %s"
+
+msgid "a camera turns at most %d degrees round, not %s"
+msgstr "una cámara gira como mucho %d grados, no %s"
+
+msgid "a camera tilts -%d to %d degrees, not %s"
+msgstr "una cámara se inclina de -%d a %d grados, no %s"
+
+msgid "a camera stands %d to %d LDU away, not %s"
+msgstr "una cámara está a entre %d y %d LDU, no a %s"
+
+msgid "a camera's lens is %d to %d degrees, not %s"
+msgstr "el objetivo de una cámara abarca de %d a %d grados, no %s"
+
+msgid "%s's joint"
+msgstr "la articulación de %s"
+
+msgid "the joint of %s on %s"
+msgstr "la articulación de %s sobre %s"
+
+msgid "could not reach Brickworks, so nothing was changed: what is shown is the copy on this device"
+msgstr "no se pudo conectar con Brickworks, así que no se cambió nada: lo que se muestra es la copia de este dispositivo"
+
+msgid "%s. It changed since it was shown, so nothing was changed: it is shown as it is now"
+msgstr "%s. Ha cambiado desde que se mostró, así que no se cambió nada: se muestra tal como está ahora"
+
+msgid "%s stopped at 100,000, the most one lot holds, and the rest was not kept: %s%s"
+msgstr "en %s la cantidad se quedó en 100.000, lo máximo que admite un lote, y el resto no se guardó: %s%s"
+
+msgid "sign in to keep a collection with your account"
+msgstr "inicia sesión para guardar una colección con tu cuenta"
+
+msgid "could not reach Brickworks"
+msgstr "no se pudo conectar con Brickworks"
+
+msgid "the account changed while it was being asked"
+msgstr "la cuenta cambió mientras se le preguntaba"
+
+msgid "Brickworks said %d"
+msgstr "Brickworks respondió %d"
+
+msgid "%d%% of its %s are yours (%s)"
+msgstr "%d%% de sus %s son tuyas (%s)"
+
+msgid "The design did not stand: the example car is back."
+msgstr "El diseño no se tenía en pie: ha vuelto el coche de ejemplo."
+
+msgid "This model is no longer shared"
+msgstr "Este modelo ya no está compartido"
+
+msgid "Brickworks did not answer as it should. Try again in a minute."
+msgstr "Brickworks no respondió como debía. Vuelve a intentarlo en un minuto."
+
+msgid "Could not start %s."
+msgstr "No se pudo iniciar %s."
+
+msgid "Could not start: %s"
+msgstr "No se pudo iniciar: %s"
+
+msgid "another design is running"
+msgstr "hay otro diseño en marcha"
+
+msgid "this provider has no adapter"
+msgstr "este proveedor no tiene adaptador"
+
+msgid "Your models are kept on this computer."
+msgstr "Tus modelos se guardan en este ordenador."
+
+msgid "Your models are kept on this device, in this browser, and may be cleared by the browser: Safari deletes a site's data after seven days without a visit."
+msgstr "Tus modelos se guardan en este dispositivo, en este navegador, y el navegador puede borrarlos: Safari elimina los datos de un sitio tras siete días sin visitarlo."
+
+msgid "Your models are kept on this device: this browser has agreed not to clear them."
+msgstr "Tus modelos se guardan en este dispositivo: este navegador ha aceptado no borrarlos."
+
+msgid "Your models are kept on this device, and may be cleared by the browser when it runs short of space: it would not agree to keep them."
+msgstr "Tus modelos se guardan en este dispositivo y el navegador puede borrarlos si se queda sin espacio: no aceptó conservarlos."
+
+msgid "Your models are kept on this device, in this browser."
+msgstr "Tus modelos se guardan en este dispositivo, en este navegador."
+
+msgid "Your account is full: %s kept only here, the rest with your account too. Delete models you no longer need to make room, or %s."
+msgstr "Tu cuenta está llena: %s guardados solo aquí, el resto también con tu cuenta. Elimina los modelos que ya no necesites para hacer sitio, o %s."
+
+msgid "Your account would not take %s: those are kept only here, the rest with your account too."
+msgstr "Tu cuenta no aceptó %s: esos solo se guardan aquí, el resto también con tu cuenta."
+
+msgid "Your account is full, so %s kept only in this browser, and %s. %s, or delete those you no longer need to make room."
+msgstr "Tu cuenta está llena, así que %s guardados solo en este navegador, y %s. %s, o elimina los que ya no necesites para hacer sitio."
+
+msgid "Your account would not take %s, so those are kept only in this browser, and %s. %s."
+msgstr "Tu cuenta no aceptó %s, así que esos solo se guardan en este navegador, y %s. %s."
+
+msgid "You are offline, so a model saved now is kept only in this browser until you are back online, and %s. %s."
+msgstr "Estás sin conexión, así que un modelo guardado ahora solo se guarda en este navegador hasta que vuelvas a estar en línea, y %s. %s."
+
+msgid "Your account has not been reached yet, so a model it does not have is kept only in this browser until it is, and %s. %s."
+msgstr "Aún no se ha podido acceder a tu cuenta, así que un modelo que no tenga solo se guarda en este navegador hasta que se pueda, y %s. %s."
+
+msgid "a file"
+msgstr "un archivo"
+
+msgid "there is no part %s"
+msgstr "no hay ninguna pieza %s"
+
+msgid "it was made but could not be kept (%d)"
+msgstr "se creó pero no se pudo guardar (%d)"
+
+msgid "there is no family called %s"
+msgstr "no hay ninguna familia llamada %s"
+
+msgid "only a wedge plate has a far corner to cut flat"
+msgstr "solo una placa en cuña tiene una esquina trasera que cortar en recto"
+
+msgid "a bar is 1 to %d studs long"
+msgstr "una barra mide de 1 a %d espigas de largo"
+
+msgid "a part is 1 to %d plates tall"
+msgstr "una pieza mide de 1 a %d placas de alto"
+
+msgid "only a brick carries studs on its sides"
+msgstr "solo un ladrillo lleva espigas en los lados"
+
+msgid "the sides are f, b, l and r (front, back, left, right), each once"
+msgstr "los lados son f, b, l y r (delante, detrás, izquierda y derecha, por sus nombres en inglés), cada uno una vez"
+
+msgid "studs on a side need a part at least a brick (3 plates) tall"
+msgstr "las espigas en un lado necesitan una pieza de al menos un ladrillo (3 placas) de alto"
+
+msgid "a slope needs at least 2 rows: one flat, one falling"
+msgstr "una teja necesita al menos 2 filas: una plana y una que baja"
+
+msgid "the slope falls over 1 to %d rows, leaving one flat"
+msgstr "la pendiente baja a lo largo de 1 a %d filas, dejando una plana"
+
+msgid "a slope is at least 2 plates tall"
+msgstr "una teja mide al menos 2 placas de alto"
+
+msgid "the curve falls over 1 to %d rows"
+msgstr "la curva baja a lo largo de 1 a %d filas"
+
+msgid "a curved slope is at least 2 plates tall"
+msgstr "una teja curva mide al menos 2 placas de alto"
+
+msgid "a bracket's flat part is a plate: 1 plate tall"
+msgstr "la parte plana de una escuadra es una placa: 1 placa de alto"
+
+msgid "a bracket's upright is 1 to %d studs tall"
+msgstr "la parte vertical de una escuadra mide de 1 a %d espigas de alto"
+
+msgid "a bracket's upright goes down or up"
+msgstr "la parte vertical de una escuadra va hacia abajo o hacia arriba"
+
+msgid "a Technic brick is one stud wide; its holes run through that way"
+msgstr "un ladrillo Technic mide una espiga de ancho; sus agujeros lo atraviesan en ese sentido"
+
+msgid "a Technic brick is one brick (3 plates) tall"
+msgstr "un ladrillo Technic mide un ladrillo (3 placas) de alto"
+
+msgid "a clip plate is a plate: 1 plate tall"
+msgstr "una placa con clip es una placa: 1 placa de alto"
+
+msgid "a clip is vertical (it holds a bar standing up) or horizontal (a bar along the plate's edge)"
+msgstr "un clip es vertical (sujeta una barra de pie) u horizontal (una barra a lo largo del borde de la placa)"
+
+msgid "a wedge plate is a plate: 1 plate tall"
+msgstr "una placa en cuña es una placa: 1 placa de alto"
+
+msgid "a wedge plate is at least 2 studs wide: its tip is one"
+msgstr "una placa en cuña mide al menos 2 espigas de ancho: su punta mide una"
+
+msgid "a wedge plate is at least 2 studs long"
+msgstr "una placa en cuña mide al menos 2 espigas de largo"
+
+msgid "a wedge plate is left or right: the side that is straight"
+msgstr "una placa en cuña es izquierda o derecha: el lado que es recto"
+
+msgid "“%s” is not saved here any more."
+msgstr "«%s» ya no está guardado aquí."
+
+msgid "“%s” could not be written."
+msgstr "«%s» no se pudo escribir."
+
+msgid "That is not a set's number: it is written as on the box, 7140 or 7140-1."
+msgstr "Eso no es el número de un set: se escribe como en la caja, 7140 o 7140-1."
+
+msgid "The library of sets cannot be reached from here."
+msgstr "No se puede acceder a la biblioteca de sets desde aquí."
+
+msgid "it has the sets LDraw's model repository has (File, Open, From the library… lists them)."
+msgstr "tiene los sets que tiene el repositorio de modelos de LDraw (Archivo, Abrir, De la biblioteca… los lista)."
+
+msgid "Could not read %s: %s."
+msgstr "No se pudo leer %s: %s."
+
+msgid "nothing is drawn on it yet"
+msgstr "aún no hay nada dibujado en ella"
+
+msgid "there is no geometry for %s to print on"
+msgstr "no hay geometría de %s sobre la que imprimir"
+
+msgid "They are"
+msgstr "Todas son"
+
+msgid "%s is not a version of %s: its versions are what print_part lists for it."
+msgstr "%s no es una versión de %s: sus versiones son las que print_part lista para ella."
+
+msgid "%s's shape could not be had."
+msgstr "No se pudo obtener la forma de %s."
+
+msgid "Nothing swapped: %s has no room where %s stands."
+msgstr "No se cambió nada: %s no cabe donde %s."
+
+msgid "they stand"
+msgstr "están"
+
+msgid "it stands"
+msgstr "está"
+
+msgid "My stickers, not in this model"
+msgstr "Mis pegatinas, que no están en este modelo"
+
+msgid "Could not write %s."
+msgstr "No se pudo escribir %s."
+
+msgid "%s With nothing behind the model it is not path traced."
+msgstr "%s Sin nada detrás del modelo, no se renderiza con trazado de rutas."
+
+msgid "Could not list the models: %s"
+msgstr "No se pudieron listar los modelos: %s"
+
+msgid "Lay it from my collection (none kept yet: My collection)"
+msgstr "Hacerlo con mi colección (aún no hay piezas guardadas: Mi colección)"
+
+msgid "it could not be laid"
+msgstr "no se pudo hacer con ladrillos"
+
+msgid "Three quick massing sketches on %s%s, to choose from before the full design. Nothing is built until you choose one."
+msgstr "Tres bocetos rápidos de volúmenes con %s%s, para elegir antes del diseño completo. No se construye nada hasta que elijas uno."
+
+msgid "Choose one below to design in full.%s"
+msgstr "Elige uno abajo para diseñarlo por completo.%s"
+
+msgid "\nKept to the selection."
+msgstr "\nLimitado a la selección."
+
+msgid "Could not reach Brickworks to keep it. Try again."
+msgstr "No se pudo conectar con Brickworks para guardarlo. Vuelve a intentarlo."
+
+msgid "%d set%s and %s loose piece%s — %s pieces to build with, %s more in %s kept built%s"
+msgstr "%d set%s y %s pieza%s aparte — %s piezas para construir, %s más en %s montados%s"
+
+msgid "%s — %s of %s pieces owned, %s missing; %d%% in any colour"
+msgstr "%s — %s de %s piezas disponibles, faltan %s; %d%% en cualquier color"
+
+msgid "kept the %s as your own — %s"
+msgstr "conservados los %s como tuyos — %s"
+
+msgid "%s — %d of %d pieces missing; your loose parts make up %d of the %d marked"
+msgstr "%s — faltan %d de %d piezas; tus piezas sueltas cubren %d de las %d marcadas"
+
+msgid "%s — %d of %d pieces missing"
+msgstr "%s — faltan %d de %d piezas"
+
+msgid "Minifigures — their parts are not counted: no list of what is in each is here"
+msgstr "Minifiguras — sus piezas no se cuentan: aquí no está la lista de lo que lleva cada una"
+
+msgid "%s %s: %s of %s pieces missing"
+msgstr "%s %s: faltan %s de %s piezas"
+
+msgid "%s: %s pieces, %s there. Missing: %s pieces in %d lots%s."
+msgstr "%s: %s piezas, %s presentes. Faltan: %s piezas en %d lotes%s."
+
+msgid "part and colour"
+msgstr "pieza y color"
+
+msgid "parts and colours"
+msgstr "piezas y colores"
+
+msgid "too long"
+msgstr "demasiado largo"
+
+msgid "press the key for %s; Esc keeps %s"
+msgstr "pulsa la tecla para %s; con Esc se queda %s"
+
+msgid "it with none"
+msgstr "sin ninguna"
+
+msgid "no key"
+msgstr "ninguna"
+
+msgid "\nFrom the next start."
+msgstr "\nDesde el próximo arranque."
+
+msgid "It was not made: %s"
+msgstr "No se creó: %s"
+
+msgid "too big to test every frame: checked when you pause"
+msgstr "demasiado grande para comprobarlo en cada fotograma: se comprueba cuando haces una pausa"
+
+msgid "A swap is a part or a colour in %d sets or more: the same shape in the lot's colour where there is one, else the nearest colour of its finish. Only a swap that keeps the look starts picked: the same shape, or a close colour of the same finish. Pick any other yourself"
+msgstr "Un intercambio es una pieza o un color en %d sets o más: la misma forma en el color del lote donde la haya, si no el color más cercano de su acabado. Solo un intercambio que mantiene el aspecto empieza elegido: la misma forma, o un color cercano del mismo acabado. Elige tú los demás"
+
+msgid "%s. Still missing: %s, which What do I need? lists"
+msgstr "%s. Aún faltan: %s, que «¿Qué necesito?» enumera"
+
+msgid "Only the pieces you are short change, each to one you have free that the rest do not use: the same shape in its colour, or the same part in a colour within ΔE 10 of its finish. A print's plain part waits for you to tick it"
+msgstr "Solo cambian las piezas que te faltan, cada una por otra que tienes libre y que el resto no usa: la misma forma en su color, o la misma pieza en un color del mismo acabado a menos de ΔE 10. La pieza lisa de una impresa espera a que la marques"
+
+msgid "Anthropic refused that key. Check it at console.anthropic.com and paste it again."
+msgstr "Anthropic rechazó esa clave. Compruébala en console.anthropic.com y pégala de nuevo."
+
+msgid "Could not reach Anthropic to check it; it will be tried when you design."
+msgstr "No se pudo conectar con Anthropic para comprobarla; se probará cuando diseñes."
+
+msgid "No such command"
+msgstr "No existe ese comando"
+
+msgid "%s is kept for itself"
+msgstr "%s está reservada"
+
+msgid "the browser keeps %s for itself"
+msgstr "el navegador se reserva %s"
+
+msgid "%s is already the key for %s"
+msgstr "%s ya es la tecla de %s"
+
+msgid "none of the set's parts match"
+msgstr "ninguna de las piezas del set coincide"
+
+msgid "%s is not in this build of the app\n%s"
+msgstr "%s no está en esta versión de la aplicación\n%s"
+
+msgid "%s could not be had: its parts did not load"
+msgstr "%s no se pudo obtener: sus piezas no se cargaron"
+
+msgid "That is on no joint a drag turns or slides: nothing to lock."
+msgstr "Eso no está en ninguna articulación que un arrastre gire o deslice: nada que bloquear."
+
+msgid "not locked"
+msgstr "no bloqueada"
+
+msgid "Locked %s: it keeps its angle and its slide. A drag of either part, R, a handle, Simulate's driver and Claude's moves are refused until it is unlocked; undo takes the lock off.%s"
+msgstr "Se bloqueó %s: mantiene su ángulo y su deslizamiento. Arrastrar cualquiera de sus dos piezas, R, un tirador, el impulsor de Simular y los movimientos de Claude se rechazan hasta que se desbloquee; deshacer quita el bloqueo.%s"
+
+msgid "Only in this copy, %s (copy %d of %d): the same joint in the other %s (%s%s) still moves; lock each on its own row."
+msgstr "Solo en esta copia, %s (copia %d de %d): la misma articulación en el resto, %s (%s%s), se sigue moviendo; bloquea cada una en su propia fila."
+
+msgid "Kept %s. Play plays it; undo takes it out."
+msgstr "Se guardó %s. «Reproducir» lo reproduce; deshacer lo quita."
+
+msgid "%s (gone)"
+msgstr "%s (ya no está)"
+
+msgid "%s plays %s inside it: it cannot play in it too."
+msgstr "%s reproduce %s dentro de sí: no puede reproducirse también dentro de él."
+
+msgid "Nothing was dragged, so nothing was kept.%s"
+msgstr "No se arrastró nada, así que no se guardó nada.%s"
+
+msgid "Kept %s: %d drag%s of %d joint%s, %d keys over %s s. %s Play plays it; undo takes it back.%s"
+msgstr "Se guardó %s: %d arrastre%s de %d punto%s de articulación, %d claves en %s s. %s «Reproducir» lo reproduce; deshacer lo retira.%s"
+
+msgid "%d mm on a full-frame camera: %s, %.0f° tall."
+msgstr "%d mm en una cámara de fotograma completo: %s, %.0f° de alto."
+
+msgid "The model keeps no views yet: %s keeps one."
+msgstr "El modelo aún no guarda ninguna vista: %s guarda una."
+
+msgid "No view called “%s” is saved with the model: it keeps none. %s keeps one."
+msgstr "No hay ninguna vista llamada «%s» guardada con el modelo: no guarda ninguna. %s guarda una."
+
+msgid "No view called “%s” is saved with the model. It keeps %s."
+msgstr "No hay ninguna vista llamada «%s» guardada con el modelo. Guarda %s."
+
+msgid "Version %d is up at this link%s, and version %d is kept at its own. %s"
+msgstr "La versión %d está en este enlace%s, y la versión %d se conserva en el suyo. %s"
+
+msgid "Version %d is shared as work in progress: in the gallery's Newest and your followers' feeds, kept out of Top and the challenges until you publish it as finished."
+msgstr "La versión %d se comparte como trabajo en curso: en Más nuevos de la galería y en el feed de tus seguidores, fuera de Mejores y de los desafíos hasta que la publiques como terminada."
+
+msgid "Talk could not take it just now."
+msgstr "Talk no pudo recibirlo ahora."
+
+msgid "Talk could not take the question just now. Try again in a minute."
+msgstr "Talk no pudo recibir la pregunta ahora. Vuelve a intentarlo en un minuto."
+
+msgid "saved on this device and kept with your account, so they open wherever you sign in"
+msgstr "se guardan en este dispositivo y en tu cuenta, así que se abren dondequiera que inicies sesión"
+
+msgid "Comments cannot be added here just now."
+msgstr "Ahora no se pueden añadir comentarios aquí."
+
+msgid "\n\nThe model on the baseplate has changes that are not saved, and opening a version replaces them. Save it first to keep them as a version."
+msgstr "\n\nEl modelo de la placa base tiene cambios sin guardar, y abrir una versión los sustituye. Guárdalo primero para conservarlos como una versión."
+
+msgid "wrote %s, %d steps, and as a PDF in %s"
+msgstr "%s escrito, %d pasos, y en PDF en %s"
+
+msgid "no browser could open the booklet: it is saved in %s, %d steps, and as a PDF in %s"
+msgstr "ningún navegador pudo abrir el folleto: está guardado en %s, %d pasos, y en PDF en %s"
+
+msgid "no browser could open the booklet: it is saved in %s, %d steps"
+msgstr "ningún navegador pudo abrir el folleto: está guardado en %s, %d pasos"
+
+msgid "building from the parts of %s, less the %s marked missing"
+msgstr "construyendo con las piezas de %s, menos las %s marcadas como faltantes"
+
+msgid "Version %d is up at this link and listed in the gallery, and version %d is kept at its own. %s"
+msgstr "La versión %d está en este enlace y en la galería, y la versión %d se conserva en el suyo. %s"
+
+msgid "Version %d is up at this link, and version %d is kept at its own. %s"
+msgstr "La versión %d está en este enlace, y la versión %d se conserva en el suyo. %s"
+
+msgid "Version %d is up at this link and listed in the gallery, and version %d is kept at its own."
+msgstr "La versión %d está en este enlace y en la galería, y la versión %d se conserva en el suyo."
+
+msgid "Version %d is up at this link, and version %d is kept at its own."
+msgstr "La versión %d está en este enlace, y la versión %d se conserva en el suyo."
+
+msgid "“%s” is deleted in this browser. Undo, here, puts it back."
+msgstr "«%s» se elimina en este navegador. Deshacer, aquí, lo recupera."
+
+msgid "“%s” is deleted on this computer. Undo, here, puts it back."
+msgstr "«%s» se elimina en este ordenador. Deshacer, aquí, lo recupera."
+
+msgid "“%s” is deleted in this browser and from your account, so from every browser and computer you are signed in to. Undo, here, puts it back."
+msgstr "«%s» se elimina en este navegador y de tu cuenta, así que de cada navegador y ordenador en el que hayas iniciado sesión. Deshacer, aquí, lo recupera."
+
+msgid "“%s” is deleted on this computer and from your account, so from every browser and computer you are signed in to. Undo, here, puts it back."
+msgstr "«%s» se elimina en este ordenador y de tu cuenta, así que de cada navegador y ordenador en el que hayas iniciado sesión. Deshacer, aquí, lo recupera."
+
+# langfix: whole lines where a short pattern with its place at an edge took other
+# lines and drew them half in each language ("%s kept" drew "the style could not be
+# behalten"): the key's line in Settings, Keys; no room to tip; what a part hangs
+# from; how many of your models the account would not take.
+
+msgid "the key for %s stays as it was"
+msgstr "la tecla para %s se queda como estaba"
+
+msgid "the key for %s stays %s: %s"
+msgstr "la tecla para %s sigue siendo %s: %s"
+
+msgid "there is still no key for %s: %s"
+msgstr "sigue sin haber tecla para %s: %s"
+
+msgid "no room to tip it over there"
+msgstr "no hay sitio para tumbarla ahí"
+
+msgid "hanging from a Technic ball joint"
+msgstr "colgando de una rótula Technic"
+
+msgid "hanging from an axle keyed in its hole"
+msgstr "colgando de un eje encajado en su agujero"
+
+msgid "hanging from pins or axles on two lines"
+msgstr "colgando de pasadores o ejes en dos líneas"
+
+msgid "hanging from a friction pin"
+msgstr "colgando de un pasador con fricción"
+
+msgid "hanging from %d friction pins in a line"
+msgstr "colgando de %d pasadores con fricción en línea"
+
+msgid "hanging from a frictionless pin or axle"
+msgstr "colgando de un pasador sin fricción o un eje"
+
+msgid "hanging from %d frictionless pins or axles in a line"
+msgstr "colgando de %d pasadores sin fricción o ejes en línea"
+
+msgid "some of your models are"
+msgstr "algunos de tus modelos están"
+
+msgid "some of your models"
+msgstr "algunos de tus modelos"
+
+msgid "%d of your models"
+msgstr "%d de tus modelos"
+
+msgid "1 of your models is"
+msgstr "1 de tus modelos está"
+
+msgid "%d of your models are"
+msgstr "%d de tus modelos están"

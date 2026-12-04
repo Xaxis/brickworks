@@ -1526,10 +1526,15 @@ vec3 reflect_light(Surface s, vec3 n, vec3 v, vec3 l, out float pdf) {
 	return result * n_l;
 }
 
+// Whether pick_bounce's last way was the diffuse lobe's: light leaving so has
+// taken the surface's colour (photoreal67, met_again()).
+bool picked_diffuse = false;
+
 vec3 pick_bounce(Surface s, vec3 n, vec3 v) {
 	vec3 shares = lobe_shares(s);
 	float u = rand();
-	if (u < shares.x) {
+	picked_diffuse = u < shares.x;
+	if (picked_diffuse) {
 		return cosine_around(n, rand2());
 	}
 	float a = u < shares.x + shares.y ? max(s.roughness * s.roughness, 0.002)
@@ -1554,13 +1559,70 @@ bool trace(vec3 from, vec3 way, float far, uint mask, uint flags) {
 // faces, and 6660's windscreen came out deep blue where it is pale.
 const float GLASS_DEPTH = 8.0;
 
-vec3 absorbed(vec3 colour) {
+// A colour as two bands (photoreal67): what it keeps of light at its
+// brightest channel's level and what it keeps at its dimmest's, each channel a
+// share of the first. Light kept [param k] times over (k bounces off it, or
+// k GLASS_DEPTHs through it) is share * hi^k + (1 - share) * lo^k: a real
+// pigment's or dye's spectrum is near a step, a band it keeps and one it
+// stops, so light it has kept once is mostly in the band it keeps again.
+// RGB's product (colour^k) instead takes the middle channel's share off
+// again each time, and a yellow went orange with every bounce or depth: a
+// second bounce off LDraw's yellow at Oklab hue 69.5 where its spectrum,
+// measured or as a pigment's step, gives 75-81, trans yellow through three
+// depths at 62 where a dye gives 76-82 (docs/RENDERING.md 5bp). [param bands]
+// is how far from RGB's product toward the two bands (0 none, 1 all): a grey,
+// and the brightest and dimmest channels of any colour, come out as before.
+vec3 two_bands(vec3 colour, float k, float bands) {
+	vec3 c = clamp(colour, vec3(1e-3), vec3(1.0));
+	vec3 plain = pow(c, vec3(k));
+	float hi = max(c.r, max(c.g, c.b));
+	float lo = min(c.r, min(c.g, c.b));
+	if (bands <= 0.0 || hi - lo < 1e-4) {
+		return plain;
+	}
+	vec3 share = (c - vec3(lo)) / (hi - lo);
+	vec3 banded = share * pow(hi, k) + (vec3(1.0) - share) * pow(lo, k);
+	return pow(plain, vec3(1.0 - bands)) * pow(max(banded, vec3(1e-30)), vec3(bands));
+}
+
+// How far clear plastic's dye is a sharp step (two_bands): all the way. The
+// photograph of 6660 holds its solid trans-yellow plates, 20 LDU deep, at
+// Oklab hue 96 against the colour's own 93.5, as a dye that stops a band and
+// passes the rest does; RGB's colour^depth drew them amber (hue 73).
+const float GLASS_BANDS = 1.0;
+// How far moulded ABS's pigments are (two_bands) for light bounced off a
+// part and met again by the same colour: the share that fits 25 of the
+// colour table's solid colours' spectra best (Otsu's measured basis and
+// pigment steps 8-24 nm wide: hue error 3.5 degrees against RGB's 6.5).
+const float PIGMENT_BANDS = 0.5;
+
+// What clear plastic of [param colour] keeps of light going [param d] LDU
+// through it: the part's colour is what it keeps after GLASS_DEPTH (two walls
+// of a brick, about 3 mm), as two bands (two_bands), so a thin pane is pale
+// and a solid plate's light keeps its hue as it deepens.
+vec3 glass_kept(vec3 colour, float d) {
 	// Clear plastic as grey as it is dark on the grey card the white balance
 	// is read from (photoreal45): the light on the model, not the glass's tint.
 	if (scene.look.w < -1.5) {
 		colour = vec3(dot(colour, vec3(0.2126, 0.7152, 0.0722)));
 	}
-	return -log(clamp(colour, vec3(0.02), vec3(1.0))) / GLASS_DEPTH;
+	return two_bands(clamp(colour, vec3(0.02), vec3(1.0)), d / GLASS_DEPTH, GLASS_BANDS);
+}
+
+// What a further [param t] LDU keeps of light already [param gone] LDU into
+// clear plastic of [param colour]: two bands are no exponential, so each
+// stretch of a path through one part is what the whole way keeps over what
+// the way so far kept.
+vec3 glass_through(vec3 colour, float gone, float t) {
+	return glass_kept(colour, gone + t) / max(glass_kept(colour, gone), vec3(1e-6));
+}
+
+// What a pigment's light gains on its (n + 1)th bounce off the same colour,
+// over the colour itself (two_bands, PIGMENT_BANDS): 1 on the first bounce, and
+// on a grey and on any colour's brightest and dimmest channels.
+vec3 met_again(vec3 colour, float n) {
+	vec3 c = clamp(colour, vec3(1e-3), vec3(1.0));
+	return two_bands(c, n + 1.0, PIGMENT_BANDS) / max(two_bands(c, n, PIGMENT_BANDS) * c, vec3(1e-9));
 }
 
 // How much light gets through from a point towards a light [far] away:
@@ -1577,8 +1639,9 @@ vec3 through_masked(vec3 from, vec3 way, float far, uint solid) {
 	vec3 at = from;
 	float left = far;
 	// The product look's clear plastic darkens light by how far it goes
-	// through it (absorbed()): the faces met go in, out, in, out.
+	// through it (glass_kept()): the faces met go in, out, in, out.
 	bool within = false;
+	float gone = 0.0;
 	for (int n = 0; n < 8; n++) {
 		if (!trace(at, way, left, MASK_GLASS, gl_RayFlagsOpaqueEXT)) {
 			return let;
@@ -1586,7 +1649,10 @@ vec3 through_masked(vec3 from, vec3 way, float far, uint solid) {
 		Instance glass = instances[hit.instance];
 		if (scene.look.x > 0.5) {
 			if (within) {
-				let *= exp(-absorbed(glass.colour.rgb) * hit.t);
+				let *= glass_through(glass.colour.rgb, gone, hit.t);
+				gone += hit.t;
+			} else {
+				gone = 0.0;
 			}
 			within = !within;
 		} else {
@@ -2328,10 +2394,15 @@ void main() {
 		// Inside clear plastic (the product look bends the path at each of
 		// its surfaces): which way the next surface bends it, and the part
 		// it went in at, whose colour says how much the plastic absorbs
-		// (absorbed(), worked out where it is used: one number round the
-		// loop, not three).
+		// (glass_through()), and how far the path has gone in it.
 		bool inside = false;
 		uint absorb_of = 0u;
+		float glass_gone = 0.0;
+		// The colour the path's light last bounced off as a pigment (the
+		// part's own, before its handling), and how many times running
+		// (met_again(); 0 for none, or after the sweep or another colour).
+		vec3 tint_colour = vec3(-1.0);
+		float tint_n = 0.0;
 		int bounces = 0;
 		vec4 first = vec4(0.0, 0.0, 0.0, 4.0);
 		bool met = false;
@@ -2384,7 +2455,8 @@ void main() {
 #endif
 			if (inside) {
 				// Through the clear plastic it went in at.
-				carried *= exp(-absorbed(instances[absorb_of].colour.rgb) * hit.t);
+				carried *= glass_through(instances[absorb_of].colour.rgb, glass_gone, hit.t);
+				glass_gone += hit.t;
 			}
 			vec3 at = from + way * hit.t;
 			vec3 v = -way;
@@ -2456,6 +2528,7 @@ void main() {
 				vec3 glass_local = hit.local;
 				if (!inside) {
 					absorb_of = hit.instance;
+					glass_gone = 0.0;
 				}
 				// How much more the path going on through carries, for the
 				// samples that took the paper it mirrors instead (below).
@@ -2552,7 +2625,7 @@ void main() {
 					radiance += carried * thing.colour.rgb * scene.lamp_info.y;
 				}
 				// The product look's clear plastic absorbs as the path goes
-				// through it (absorbed()), not at its faces.
+				// through it (glass_through()), not at its faces.
 				carried *= (scene.look.x > 0.5 ? vec3(1.0) : tint) * (1.0 - f);
 				from = at - ng * 0.02;
 				if (scene.look.x > 0.5) {
@@ -2673,6 +2746,17 @@ void main() {
 			if (straight && thing.info.y == KIND_SWEEP) {
 				carried *= scene.sweep.x;
 			}
+			// Light that has bounced off this very colour and meets it again
+			// (photoreal67): the inside of a box, a bed or a cab, lit by its own
+			// walls. Its light is mostly in the band the pigment keeps, so the
+			// colour takes less of it again than RGB's product would
+			// (met_again(), PIGMENT_BANDS). In the product look, on moulded
+			// plastic, not on metal finishes or the grey card.
+			bool pigment = scene.look.x > 0.5 && scene.look.w > -1.5 && thing.info.y == KIND_PLASTIC
+				&& s.metallic < 0.5;
+			if (pigment && tint_n > 0.5 && all(equal(thing.colour.rgb, tint_colour))) {
+				s.albedo *= met_again(thing.colour.rgb, tint_n);
+			}
 			straight = false;
 			radiance += carried * s.emission;
 			from = at + ng * 0.02;
@@ -2694,6 +2778,13 @@ void main() {
 				break;
 			}
 			carried *= f / pdf;
+			if (picked_diffuse) {
+				// What the light now carries: this colour once more, or a fresh
+				// one (a mirrored way takes no colour, and changes nothing).
+				bool again = pigment && all(equal(thing.colour.rgb, tint_colour));
+				tint_n = again ? tint_n + 1.0 : (pigment ? 1.0 : 0.0);
+				tint_colour = pigment ? thing.colour.rgb : vec3(-1.0);
+			}
 			last_weight = balance(pdf, lit_pdf(l, n));
 #ifdef MARKS
 			left_table = on_table;
