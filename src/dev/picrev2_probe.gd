@@ -12,6 +12,7 @@
 ##
 ##   su   the web's settle (ModelStore._settle) with the picture's steps, and a
 ##        part's, made before it: Ctrl+Z x3, Ctrl+Y x3, Save, reopened
+##   sn   the settle after a naming: the picture goes with the model
 ##   lv   a lifted Untitled file emptied by hand; a picture laid; a design names
 ##        it (lift 24 to none); moved, sized and faded while the run works;
 ##        moved and taken away after it: Ctrl+Z all the way, Ctrl+Y all the way
@@ -111,7 +112,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var cases := PackedStringArray(["su", "lv", "lp", "cu", "ae", "ae1"])
+	var cases := PackedStringArray(["su", "sn", "lv", "lp", "cu", "ae", "ae1"])
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--prv2="):
 			cases = arg.trim_prefix("--prv2=").split(",")
@@ -159,6 +160,7 @@ func _run() -> void:
 	for one: String in cases:
 		match one:
 			"su": await _settle_under_steps()
+			"sn": await _settle_after_naming()
 			"lv": await _lifted_many()
 			"lp": await _lower_and_lowest()
 			"cu": await _cleared_undone()
@@ -253,6 +255,44 @@ func _settle_under_steps() -> void:
 	var kept: Dictionary = await _save_reopen("SU", path, 1)
 	_check("SU Save wrote the picture where it was moved (%s, moved %s)" % [str(kept.get("at", "none")),
 		str(s2["at"])], _same_at(kept.get("at"), s2["at"]))
+
+
+## The settle after a naming: a lifted Untitled file opened on the box as SU
+## stands it, a picture laid, the model named for work (Main._name_for_work,
+## as a design's first reply names it) while its last part is on its way,
+## then the settle. The picture goes with the model it was laid over.
+func _settle_after_naming() -> void:
+	print("\nSN a lifted Untitled file stood on the box, a picture laid, named for work, then the web's settle")
+	await _open_lifted("sn", "Untitled", "Someone Else", ["1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat"])
+	var lift_open: Vector3 = _store.lift()
+	if not _check("SN an Untitled file, one part, lifted (lift %s)" % lift_open, _parts() == 1
+			and lift_open != Vector3.ZERO and _store.title == ModelStore.UNTITLED):
+		return
+	var down := Vector3(0.0, -8.0, 0.0)
+	_store.set("_lifted_by", lift_open.y + down.y)
+	_store.set("_lift_unsure", true)
+	var part: int = _brick_of_colour(4)
+	var to: Transform3D = _world.get_brick(part).transform.translated(down)
+	_builder.lattice.release(part)
+	_world.move_brick(part, to)
+	_builder.register(part, _world.get_brick(part).part_id, to)
+	_builder.forget_history()
+	_lay_picture("picrev2 sn.png")
+	await _frames(6)
+	var rel: Vector3 = _reference().centre - _world.get_brick(part).transform.origin
+	_main.call("_name_for_work", "Wall SN")
+	await _frames(4)
+	print("    MEASURE SN named %s: lift %s, picture at %s, part at %s" % [_store.title, _store.lift(),
+		_reference().centre, _world.get_brick(part).transform.origin])
+	_store.call("_settle")
+	await _frames(6)
+	var rel2: Vector3 = _reference().centre - _world.get_brick(part).transform.origin
+	var kept: Dictionary = ReferenceImage.read(_store.saved_text())
+	print("    MEASURE SN settled: lift %s, picture at %s, part at %s; from the part %s (was %s); the file says %s" % [
+		_store.lift(), _reference().centre, _world.get_brick(part).transform.origin, rel2, rel,
+		str(kept.get("at", "none"))])
+	_check("SN settled after the naming: the picture went with the model (off by %.3f)" % rel2.distance_to(rel),
+		rel2.distance_to(rel) < 0.01)
 
 
 ## The bar's Save, then the model reopened from what it wrote: the picture
