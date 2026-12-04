@@ -7760,6 +7760,175 @@ it passes. The code under test is the same.
 - **A tie through a side-stud brick's studs:** one of the armadillo's.
 - **Slopes whose foot misses a stud:** six pieces on five models.
 
+### The forty-eighth round: a count that ties is not spent (2026-12-03)
+
+Round 47 left Objaverse spending all 96 counts, every one on a tie, with
+77 pieces still apart. Round 48 traced where the counts go and built a
+budget that grows with what the tie achieves. It also takes exrev45c's
+F1 first, as its own commit: 76409's channel was said to hold a plate
+that a real one drops through. Unit `snot48`, from `snot47`
+(`a4a4dd80`) with `exrev45c` (`b9b23f52`) merged (`279f23fb`), as the
+base it is measured against: what wave 28 put in pre261. Step 0
+`27e064bb` (branch `snot48f1`), code `21f35f64`. Scripts and logs are
+in `bench/results/snot48-2026-12-03` (`FINDINGS.txt`).
+
+**In short: a lay's 96 counts are now the counts that tie nothing.
+Objaverse ties on past 96 and keeps its turned build, which it used to
+throw away for the build laid again without turned sides. The picture
+judge prefers it 16 of 16 (two runs of 8), against an A/A of 0.625. It
+costs 0.41 points of Objaverse's coverage, within the half point the
+relay has always given for turned sides. The other thirteen lay byte
+for byte as before.**
+
+#### Step 0: 76409's channel (`tools/holes_put_back.py`)
+
+A hole is put back where a stud fits it with grip up to `REACH`. That
+was 6.4 LDU. 76409's hole is a channel open along x, its faces at 6.05
+and 6.38 LDU, 12.43 across: a stud has play and no clutch there, and a
+real 1 x 1 plate falls. The highest grip the table keeps that real
+LEGO holds is 53452's, 6.30 (a tube and three walls). `REACH` is now
+6.34, the middle of that gap. 33215's slot (6.505) stays apart, as
+before.
+
+- `data/holes_put_back.txt`, regenerated: 139 rows to 137. Only
+  76409 "14:9" and 76409c01 "12:7" go. Nothing else in the table
+  moves.
+- The knife edges (grips within 0.1 LDU of `REACH`) go from 12 to 26.
+  The new ones are 64645, 30644, 47406, 56074 and 56074p01, grips 6.25
+  to 6.295. All are held, each touching three or four sides.
+- `exrev45c_probe` (its 76409 cases now hang the plate at the channel
+  itself): 3,675 passed, 0 failed. Both shapes say "plate apart
+  (unheld); real LEGO apart".
+- The fourteen laid from step 0 beside the base at the same moment are
+  the same bytes, 14 of 14.
+
+#### The trace (`scripts/diag48.gd`)
+
+Objaverse at 48 studs has 167 pieces apart when the tie begins.
+
+- **As it is:** 96 rounds, 96 counts, 96 ties. Every count ties; the
+  budget runs out with 77 apart, and 193 parts are taken out at the
+  core's top.
+- **With no lay budget** (the per-piece budgets as they are): 151
+  rounds, 149 counts, 149 ties. Still every count ties. 29 pieces stay
+  apart, each with every way of its own spent, and 58 parts are taken
+  out. It lays 224 ways, under `REACH_LAID` (384). 11 ties grow the
+  largest piece without one piece fewer.
+- **So the 77 stay apart for the budget alone.** No count is wasted.
+- **Time:** a round's setup is 194 ms (the pieces, labels, plain cells
+  and joints map), a count 59 ms, a split test 45 ms. A tie counted the
+  whole lay twice: once in the count that kept it, and again at the next
+  round's setup.
+- **Across the fourteen,** only Objaverse reaches the budget. The others
+  spend 0 to 4 counts (Smithsonian-2 4, the armadillo 3, 3DBenchy and
+  the fox 2, nine models none).
+
+#### The rule (`Plan.tie_reaches`, `Plan._tie_spent_lay`)
+
+A way kept gives back one count for each piece fewer it leaves
+(`reach_counts` `"given"`). The lay stops when its counts less those
+given reach `REACH_TRIES` (96), or when it has laid `REACH_LAID` (384)
+ways.
+
+- **Why:** a count that ties is the tie working. The budget is there to
+  stop a lay that keeps counting ways that do not join.
+- **Why it cannot run away:** each piece fewer is given once, so
+  "given" never passes the pieces apart when the tie begins. The counts
+  are at most 96 plus that. `REACH_LAID` still bounds every way laid,
+  counted or not, and the per-piece budgets are as they were. A tie
+  that only grows the largest piece gives nothing back.
+- **Cheaper rounds:** the next round takes the pieces the kept way's
+  count found, since nothing has changed since. A tie now counts the
+  lay once, not twice. The end of the tie reads its untied records the
+  same way.
+
+Objaverse's turned build at 48 studs (`diag/a1`, the arm's own tree, two
+runs alike, against `diag/d1`'s base):
+
+| | Base | Round 48 |
+| --- | --- | --- |
+| Ways laid | 145 | 224 |
+| Counted | 96 | 149 |
+| Given back | | 138 |
+| Tied | 96 | 149 |
+| Apart after the tie (of 167) | 77 | 29 |
+| Cut at the core's top | 193 parts | 58 parts |
+| Parts in the lay | 9,840 | 9,992 |
+
+It ties exactly what the lay with no budget tied, through the same 224
+ways.
+
+`brickify_probe` gains "each piece a count ties gives the count back".
+A beam of 110 studs has a 1 x 1 beside each of its top plates, 110
+pieces, each tied by one count. Round 48 ties all 110 (110 counted, 110
+given, 151 ways laid) and the check finds 1 piece. Run alone on the
+base (`scripts/given48.gd`, `given/`), the tie stops at 96 and the check
+finds 15 pieces, 14 floating.
+
+#### Objaverse keeps its turned build
+
+Objaverse loses one region either way: the moon on its stick. So
+Brickify lays it again without turned sides, and keeps the turned build
+unless the other fills half a point more or wins a region back
+(`Brickify.build`, the temple's rule). On the base, the turned build's
+tie stopped with 77 apart, and the build without turned sides was kept.
+On round 48 the turned build is kept:
+
+| Objaverse at 48 studs | Base | Round 48 |
+| --- | --- | --- |
+| Build kept | laid again without turned sides | turned |
+| Turned share | 3.86% | 12.68% |
+| Parts on their sides | 230 | 636 |
+| Coverage | 0.9848 | 0.9807 |
+| Parts | 10,760 | 10,042 |
+| Parts across joints, at the check | 87 | 1 |
+| Build CPU | | 1.111 and 1.089 of the base's |
+
+In the base's pictures a grey arm with a black tip sticks out of the
+rock at the top right, where the model has nothing, and stray tan and
+coral bricks sit round the gazebo. Round 48's have neither
+(`views/base_a1`, `views/a1`).
+
+#### The bars, `57e8dab4`
+
+The set ended 12-03 23:51Z, with the base beside, both orders. Only
+Objaverse lays otherwise.
+
+| Bar | `57e8dab4` |
+| --- | --- |
+| Step 0 drops exactly two holes | passes: 76409 and 76409c01, nothing else |
+| `exrev45c_probe` | passes: 3,675 passed, 0 failed |
+| Step 0's lays the same bytes | passes: 14 of 14 |
+| No joint past its load | passes: 0 on all fourteen, both orders |
+| Coverage no lower than the base's | **does not pass on Objaverse**: 0.9807 against 0.9848, because its turned build is kept (above). The rest are the same bytes |
+| Fewer pieces apart on Objaverse | passes: 29 against 77 after the tie, and 58 parts cut at the core's top against 193 (`diag/a1` against `diag/d1`) |
+| Turned share no lower, beyond noise | passes: Objaverse +8.82 points, the rest the same (mean 0.4119 against 0.4056) |
+| Build CPU under 1.15 times the base's | passes: worst Objaverse 1.111 (1.089 the other order), median 1.000 of 28 |
+| The picture judge (round 21's, 8 draws, renders diffed first) | passes: only Objaverse's renders differ (31,555 and 283,081 pixels). Round 48 first: prefers it 1.000 of 8, A/A 0.625 (0.250 to 0.875). Base first: 8 of 8 for round 48 again, 4 and 4 in each order, confidence 60 to 70 |
+| The seven Brickify probes | 0 FAIL (brickify 100 ok); `cutshapes_probe` fails one check, as on the base |
+| The studio's stability probes | no new FAIL: stability, stabletruth, balance, clutch, joints, exact (48 passed), pieces and tested 0 FAIL on both |
+| A stud taken out (round 42's count) | 469 parts differ against 469, model for model alike |
+| Round 39's set-back count | the same on thirteen. Objaverse has 636 places on their side against 230 (its turned build); the ends are the same 14,279 |
+| The Python suite | run on the commit that adds this record (`final.log`; its count is in FINDINGS.txt). On `21f35f64` alone it failed the three tests the base fails, fixed by the merge below |
+| `check.sh --lists`, featuremap, `site_lang --check` | pass on `57e8dab4` |
+
+The merge of pre261 (`9e017bc9`) adds exrev45c's probe `.uid`, the
+insights names that probe adds, a RENDERING.md record and a savereview3
+probe fix. Without the first two the Python suite fails three tests on
+the base and the arm alike. No file the lay reads changes. `57e8dab4`
+puts exrev45c's probe in a suite list, which `check.sh --lists` asks.
+
+#### What is left
+
+- **Objaverse's coverage:** 0.41 points under the build without turned
+  sides. The turned build still loses the moon on its stick, and what
+  its shells cut at the core's top is taken out.
+- **The 11 ties that only grow the largest piece** are charged as
+  before. On a model with many of them the budget still runs out.
+- **A corner across two heights, a tie through a side-stud brick's
+  studs, and slopes whose foot misses a stud** (round 47's) are as they
+  were.
+
 ### Proof
 
 The thirty-seventh round's runs (`snot37`, 2026-12-01), all in

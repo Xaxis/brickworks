@@ -76,6 +76,14 @@ def test_a_slot_13_across_lets_a_stud_fall():
     assert not hp.verdict(room, grip)
 
 
+def test_a_channel_12_43_across_lets_a_stud_fall():
+    # 76409's put-back hole (exrev45c F1): faces only at 6.05 and 6.38, open along x. 0.43 LDU of play, no clutch.
+    room, grip = _judged(_wall_x(-6.05, -10, 10) + _wall_x(6.38, -10, 10))
+    assert room == pytest.approx(6.05)
+    assert grip == pytest.approx(6.38)
+    assert not hp.verdict(room, grip)
+
+
 def test_a_slot_14_across_lets_a_stud_fall():
     # 76768's tip (exrev45 F1): walls 7 out.
     room, grip = _judged(_wall_x(-7.0, -10, 10) + _wall_x(7.0, -10, 10))
@@ -135,10 +143,14 @@ def test_the_table_is_what_the_generator_makes_now_with_no_new_knife_edge():
 
 @needs_data
 def test_the_reviews_places_read_as_real_lego():
-    rows, table, _ = hp.judge({"3936", "3935", "33215", "76768", "6543", "6543d01"}, log=lambda *_: None)
+    rows, table, _ = hp.judge({"3936", "3935", "33215", "76768", "6543", "6543d01", "76409", "76409c01"},
+                              log=lambda *_: None)
     put = {(r[1], tuple(round(c) for c in r[4])) for r in rows if r[7]}
     # The wing snot45 is for: the stud by the slanted edge, three tubes round its room.
     assert ("3936", (-10, 8, -10)) in put
     assert ("3935", (10, 8, -10)) in put
-    # 33215's 13 LDU slot, 76768's tip and 6543's posts: nothing put back.
-    assert not any(part in ("33215", "76768", "6543", "6543d01") for part, _ in put)
+    # 33215's 13 LDU slot, 76768's tip, 6543's posts and 76409's channel (open along x, 12.43 across): nothing
+    # put back.
+    assert not any(part in ("33215", "76768", "6543", "6543d01", "76409", "76409c01") for part, _ in put)
+    # The channel was a candidate, judged and refused for its grip, not missed.
+    assert any(r[1] in ("76409", "76409c01") and not r[7] and r[6] > hp.REACH for r in rows)
