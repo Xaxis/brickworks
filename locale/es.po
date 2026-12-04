@@ -227,8 +227,14 @@ msgstr "Desbloquear todo"
 msgid "Paint the selection"
 msgstr "Pintar la selección"
 
-msgid "Replace with the part in hand"
-msgstr "Sustituir por la pieza en la mano"
+msgid "Replace…"
+msgstr "Reemplazar…"
+
+msgid "Choose the part to put in its place: a click on one in Like this swaps it"
+msgstr "Elige la pieza que irá en su lugar: un clic en una de Similares la cambia"
+
+msgid "Choose the part to put in its place: a tap on one in Like this swaps it"
+msgstr "Elige la pieza que irá en su lugar: un toque en una de Similares la cambia"
 
 msgid "Mirror"
 msgstr "Reflejar"
@@ -835,8 +841,8 @@ msgstr "Evitar que la selección se elija, se mueva, se pinte o se quite"
 msgid "Paint the selection the colour in hand"
 msgstr "Pintar la selección del color en la mano"
 
-msgid "Swap the selection for the part you hold, each in its own colour"
-msgstr "Cambiar la selección por la pieza que sostienes, cada una en su color"
+msgid "Swap the selection for another part: the parts like it are listed, and a click on one puts it in its place, each in its own colour. With a part in hand, that part"
+msgstr "Cambiar la selección por otra pieza: se listan las piezas similares, y un clic en una la pone en su lugar, cada una en su color. Con una pieza en la mano, esa pieza"
 
 msgid "Make the selection its mirror image, left to right as you see it"
 msgstr "Convertir la selección en su imagen reflejada, de izquierda a derecha tal como la ves"
@@ -2212,8 +2218,8 @@ msgstr "Lo que encaja con %s, lo mejor primero"
 msgid "Like this"
 msgstr "Similares"
 
-msgid "Parts like the selected part, or the one in hand: its size and kind first, its prints among them; a double-click swaps the selection for one"
-msgstr "Piezas como la seleccionada, o la que tienes en la mano: primero su tamaño y tipo, sus impresiones entre ellas; un doble clic cambia la selección por una"
+msgid "Parts like the selected part, or the one in hand: its size and kind first, its prints among them; a click swaps the selection for one"
+msgstr "Piezas como la seleccionada, o la que tienes en la mano: primero su tamaño y tipo, sus impresiones entre ellas; un clic cambia la selección por una"
 
 msgid "Select a part, or take one in hand, then choose Like this to see parts like it."
 msgstr "Selecciona una pieza, o toma una en la mano, y elige Similares para ver piezas como ella."
@@ -2224,8 +2230,8 @@ msgstr "Leyendo los tamaños y tipos de las piezas…"
 msgid "Parts like %s: its size and kind first; a tap swaps the selection"
 msgstr "Piezas como %s: primero su tamaño y tipo; un toque cambia la selección"
 
-msgid "Parts like %s: its size and kind first; a double-click swaps the selection"
-msgstr "Piezas como %s: primero su tamaño y tipo; un doble clic cambia la selección"
+msgid "Parts like %s: its size and kind first; a click swaps the selection"
+msgstr "Piezas como %s: primero su tamaño y tipo; un clic cambia la selección"
 
 msgid "Five of its size and kind, then the rest of its size by use, nearby kinds among them, then its kind in other sizes; its prints folded under it"
 msgstr "Cinco de su tamaño y tipo, luego el resto de su tamaño por uso, tipos cercanos incluidos, luego su tipo en otros tamaños; sus impresiones plegadas debajo"
@@ -11753,8 +11759,8 @@ msgstr "Acotar estas piezas…"
 msgid "Parts like %s, with “%s”: its size and kind first; a tap swaps the selection"
 msgstr "Piezas como %s, con «%s»: primero su tamaño y tipo; un toque cambia la selección"
 
-msgid "Parts like %s, with “%s”: its size and kind first; a double-click swaps the selection"
-msgstr "Piezas como %s, con «%s»: primero su tamaño y tipo; un doble clic cambia la selección"
+msgid "Parts like %s, with “%s”: its size and kind first; a click swaps the selection"
+msgstr "Piezas como %s, con «%s»: primero su tamaño y tipo; un clic cambia la selección"
 
 msgid "No part like %s has “%s”"
 msgstr "Ninguna pieza como %s tiene «%s»"

@@ -8780,7 +8780,7 @@
       "id": "ui:replace part",
       "kind": "ui",
       "entry": "src/assembly/builder.gd",
-      "reach": "godot --path .  (select, hold another part, Edit, Replace with the part in hand)",
+      "reach": "godot --path .  (select, Edit, Replace\u2026, a click in Like this; or hold another part first and Replace\u2026 swaps for it)",
       "area": "building",
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
