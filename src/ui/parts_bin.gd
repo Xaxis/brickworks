@@ -426,6 +426,8 @@ func _build() -> void:
 	_category_row.add_theme_constant_override("h_separation", int(_z(4)))
 	_category_row.add_theme_constant_override("v_separation", int(_z(4)))
 	category_scroll.add_child(_category_row)
+	# The shelves' rows are counted in the row's own width (_fit_shelves).
+	_category_row.resized.connect(_fit_palette)
 	# An open palette's line: its name, Add and the rest (palettes).
 	_build_shelf_line(root)
 
@@ -848,9 +850,14 @@ func _fit_shelves() -> int:
 				and str(chip.get_meta("category", "")) in SHELVES:
 			chips.append(chip)
 	# The window's width less its scroll bar, which the categories after the
-	# shelves bring.
+	# shelves bring, and no wider than the row is laid out: what the row wraps
+	# against, the window's own margins off it. Counted wider, at 375 x 667 and
+	# 130% Like this wrapped to a third row in a window two rows tall
+	# (binshelf_phone_probe). Laid out again it is fitted again (its resized).
 	var room: float = _category_scroll.size.x \
 		- _category_scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	if _category_row.size.x > 0.0:
+		room = minf(room, _category_row.size.x)
 	if chips.is_empty() or room <= 0.0:
 		return _shelf_rows
 	var gap: float = float(_category_row.get_theme_constant("h_separation"))
@@ -902,12 +909,13 @@ func _fit_chips() -> void:
 
 
 ## The least width of [param chip] saying [param words], as its row lays it
-## out: said, read and put back.
+## out: said, read and put back. Rounded up: a row counted one too many shows
+## the top of the categories under the shelves, one too few cuts a shelf.
 func _chip_width(chip: Button, words: String) -> float:
 	if not _chip_widths.has(words):
 		var was: String = chip.text
 		chip.text = words
-		_chip_widths[words] = floorf(chip.get_combined_minimum_size().x)
+		_chip_widths[words] = ceilf(chip.get_combined_minimum_size().x)
 		chip.text = was
 	return float(_chip_widths[words])
 
