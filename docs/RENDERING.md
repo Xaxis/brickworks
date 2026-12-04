@@ -6527,6 +6527,49 @@ browser, 1.004x (A/A 0.994).
 66's orange and reads the photograph's golden yellow. 6660's trans-yellow lights go from amber to a
 yellow nearer the photograph's lemon.
 
+## 5bq. A fill card painted into a keyed table's room (photoreal68, NO-GO)
+
+**Not merged (NO-GO: the judge fell on every table).** The build is on branch `photoreal68` only
+(`b7a11b288` fill 0.3, `0a315c58d` fill 0.12, on round 67's `cbeb6391a`). Results and scripts are in
+`bench/results/photoreal68-2026-12-04/` (`FINDINGS.txt` first).
+
+**Where the faces turned away are dark** (`face68.py`, `face68_before_r67.txt`: each lit face's Oklab L
+against the photograph's, 8 draws). Mean L minus the photograph's on faces turned away from the light:
+bench (the white tent, like the photographs) -0.006 and -0.028, paper -0.019, leather -0.116 and -0.074,
+wood -0.132, terrazzo -0.120. Tops are within 0.04 everywhere. So the deficit lives on the tables keyed
+from behind (5at, 5bh): the room on the camera's side is dark, so a face turned to the camera gets a
+quarter of a top's light or less. The exposure (tops right) and the camera (the bench's own) are not it.
+On the bench what is left is by colour: white and yellow 0.03-0.07 under on every face, red and blue over.
+
+**The build.** `StudioRender._filled_room`: a band of the table's room picture, 110 degrees round the
+camera's way and 1-20 degrees over the table (below the lens), painted so a face turned to it gets
+`TABLE_FILL` of the key's light. No rays added; the browser builds its room from the same picture. Bench
+and paper drew byte for byte round 67's.
+
+**Faces** (draws 41 and 45, `face68_fill_d41d45.txt`): faces turned away, mean L minus the photograph's,
+leather 6532 -0.241 at round 67, -0.104 at 0.3, -0.064 at 0.5; leather 6660 -0.236, -0.098, -0.064; wood
+-0.225, -0.092, -0.061. The red helmet passed its photograph at 0.3 (0.561 against 0.541).
+
+**The judge** (two pools, mean minus round 67, round 67's split A/A at most 0.032 wide):
+
+| shot | fill 0.3 | fill 0.12 |
+| --- | --- | --- |
+| leather 6532 | -0.645 below | -0.111 below |
+| leather 6660 | -0.551 below | -0.016 held |
+| wood 6660 | -0.554 below | -0.344 below |
+| terrazzo 6660 | -0.671 below | -0.313 below |
+| paper, bench | same bytes, held | same bytes |
+
+The judge named sampling grain 366 times at 0.3 (36 at round 67), sparkle on the black tyres in 27% of
+its render tells (none at round 67), and grain on the yellow faces. Close crops show both. The room is
+picked in proportion to its light (`PathTracer.light_with`'s table); the key is a lamp the tracer aims at.
+Light that comes mostly from the room is much noisier per sample, and the clean keeps the grain as
+texture. At 0.12 the grain fell, but blotches and "even, soft light" took its place.
+
+**Next.** A fill the tracer samples as it samples the key (a second near lamp, or the tent's front box
+as `tent_box` gives the bench), timed against the 1.10x bar; never a brighter room. On the bench, a
+colour round for the light colours.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
