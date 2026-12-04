@@ -91,8 +91,9 @@ var _sample_untouched: bool = false
 ## design's own title, when it stands, is a better name than its brief.
 var _named_for_work: String = ""
 ## What the model was before the work going down on it named it ([method
-## _make_room], [method _on_titled]), for the step that work keeps to put
-## back ([method named_in]); {} when nothing named it since. Of the model
+## _make_room], [method _on_titled]), in what the naming changed
+## (ModelStore.name_for_work), for the step that work keeps to put back
+## ([method named_in]); {} when nothing named it since. Of the model
 ## [member _named_in_world] numbers, and only that one.
 var _named_room: Dictionary = {}
 var _named_in_world: int = -1
@@ -3449,13 +3450,15 @@ func _on_titled(name: String) -> void:
 ## The model named [param name] for the work going down on it, what it was
 ## kept for that work's step ([method named_in]): undone, the panel's design
 ## left a bare baseplate called "Wall", and a Brickify one called after the
-## mesh (undokeep, undokeep2).
+## mesh (undokeep, undokeep2). Named, not begun: what the person put on it
+## stays (ModelStore.name_for_work), and the step gives back the name alone.
 func _name_for_work(name: String) -> void:
+	var on_disk: String = _bar.on_disk if _bar != null else ""
+	var was: Dictionary = _store.name_for_work(name)
 	if _named_room.is_empty() or _named_in_world != _world.generation():
-		_named_room = _store.identity()
-		_named_room["on_disk"] = _bar.on_disk if _bar != null else ""
+		_named_room = was
+		_named_room["on_disk"] = on_disk
 		_named_in_world = _world.generation()
-	_store.begin(name)
 	_named_for_work = _store.title
 	_named_as = [_store.title, _store.share_id]
 
@@ -7703,9 +7706,12 @@ func _build_ui() -> void:
 	# of whatever was just opened.
 	_bar.cleared.connect(func() -> void:
 		# Clear keeps a model's name, but an example's is not the person's
-		# to keep: what they build next is not the example.
+		# to keep: what they build next is not the example. A picture they
+		# laid on it to build over is theirs, and stays where it lies, as
+		# Clear leaves it on a model of their own: said where it is now, the
+		# example's file gone and its lift with it (ModelStore.lift).
 		if _store.example:
-			_store.begin(ModelStore.UNTITLED)
+			_store.begin(ModelStore.UNTITLED, _reference.said() if _reference != null else {})
 		_sample_untouched = false
 		if _assistant_made != null:
 			_assistant_made.forget_built()
