@@ -520,6 +520,14 @@ func _build() -> void:
 		# had its 47 units: scrolled 4, the search at 51 (bin_list_top).
 		_scroll.get_v_scroll_bar().changed.connect(_hold_at_search)
 		page.sort_children.connect(_hold_at_search)
+		# And once the list's view is laid out at a new height, or the grid
+		# its rows: where the hold shows the first row whole under the
+		# chips (_search_top), it reads the view's height and the row's
+		# place. Heard on the page and the bar alone, a phone on its side at
+		# 130% was held at its chips as the sheet came down to its height,
+		# its first row under the list's foot (binsearch150).
+		_scroll.resized.connect(_hold_soon)
+		_grid.sort_children.connect(_hold_soon)
 		# The chips over the list or at its top, as its room now allows.
 		_scroll.resized.connect(_pin_chips_soon)
 
@@ -3346,6 +3354,13 @@ var _page_foot: Control
 func _hold_at_search() -> void:
 	if _at_search:
 		_scroll.scroll_vertical = roundi(_search_top())
+
+
+## Held again after the layout this frame queued, the list's own sort with
+## it (a call deferred runs after the sorts queued before it).
+func _hold_soon() -> void:
+	if _at_search:
+		_hold_at_search.call_deferred()
 
 
 ## The room under the parts, made as they are laid out or the list's view

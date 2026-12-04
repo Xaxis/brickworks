@@ -130,13 +130,30 @@ func _sheet(size: Vector2i, scale: float) -> void:
 	print("\n%s: the bin %d points tall, %s; the list %s" % [label, roundi(bin.size.y / k),
 		"short" if bool(bin.get("short")) else "whole", _r(list.get_global_rect())])
 	await _picture("open_" + tag)
-	await _search_ok(bin, "%s, the sheet opened" % label)
 	var row: Control = _first_row(bin)
+	var grid: Control = bin.get("_grid")
+	var chips: Control = bin.get("_category_scroll")
+	# Where a new list is held, as this bin works it out (pre261's has no
+	# _list_top_row: -1).
+	print("  --    %s: the list at %d of %d, held %s at %d (its top row %d), the first row %s in the page, the chips %s %s" % [
+		label, list.scroll_vertical, roundi(list.get_v_scroll_bar().max_value - list.size.y),
+		bool(bin.get("_at_search")), roundi(float(bin.call("_search_top"))),
+		roundi(float(bin.call("_list_top_row"))) if bin.has_method("_list_top_row") else -1,
+		"%d+%d" % [roundi(grid.position.y + row.position.y), roundi(row.size.y)] if row != null and grid.get_parent() != list else "none",
+		"over the list" if chips.get_parent() == list.get_parent() else "in it", _r(Rect2(chips.position, chips.size))])
+	await _search_ok(bin, "%s, the sheet opened" % label)
 	var whole: bool = row != null and _whole_in(list, row)
 	if not whole:
 		_counts["no row"] += 1
 	_ok(whole, "%s, the sheet opened: the first row of parts whole in the list (%s in %s)" % [label,
 		_r(row.get_global_rect()) if row != null else "none", _r(list.get_global_rect())])
+	if not whole:
+		var focus: Control = root.gui_get_focus_owner()
+		var was_at: int = list.scroll_vertical
+		bin.call("_hold_at_search")
+		await _frames(2)
+		print("  --    %s: focus on %s; held again by hand, %d to %d" % [label,
+			str(focus.get_path()).get_slice("/", -1) if focus != null else "none", was_at, list.scroll_vertical])
 	# The list scrolled as a wheel or a finger scrolls it, a view's height
 	# or as far as it goes.
 	var from: int = list.scroll_vertical

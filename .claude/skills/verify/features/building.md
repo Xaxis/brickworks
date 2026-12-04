@@ -801,8 +801,7 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   sheet on a 667-point iPhone SE gave it 277: no whole row of parts, the part
   a search found first under the foot and not tapped; devicewalk2,
   2026-12-03), the bin is `short` (`_lay_short`, decided again as it turns):
-  Prints and List in the sheet's head before Done (`set_head`, given back
-  before `PhoneShell._rebuild` frees the sheet), the status said only where
+  Prints and List at the top of its list (`_place_foot_buttons`), the status said only where
   no row is listed, parts, constructions or palettes (`_fit_foot_line`,
   `_first_row`: Techniques' two-line status cut an SE's first construction),
   and the chips' window as tall as the shelves' rows and no taller: where
@@ -831,8 +830,22 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   of its least size): it was placed from a fixed top and grew down past the
   screen, keeping the 1,800 points its wrapped status asked on its first
   frame, so the bin's Prints and List sat at 801 on an 844-tall phone and
-  its whole foot under a phone on its side (rel-m226). In the bin the rows
-  above the parts (the set's lines, the search, the chips)
+  its whole foot under a phone on its side (rel-m226). On a phone the
+  search stands in the Parts sheet's head before Done (`PartsBin.set_head`,
+  `Sheet.head_for_field`: the title hidden, the sheet dragged by its grip
+  over the row; put back in the bin before `PhoneShell._rebuild` frees the
+  sheet), kept in place as the list scrolls: in the list it scrolled away,
+  cut in half under Done at 390 x 844 150% and gone above the chips at
+  375 x 667 150% (binsearch150). The chips stand over the list, kept in
+  place too, where the list keeps a whole row of parts under them, else at
+  its top (`PartsBin._pin_chips`, on the list's `resized`; over it they take
+  their height from the list's least, so the sheet grows no taller: a phone
+  on its side had its list pushed under the screen). `binsearch_phone_probe`
+  lays the five phone sizes at 100, 130 and 150%, opens a new list and
+  scrolls it a view's height by the wheel: the search whole on screen,
+  44 points, nothing drawn over it, a tap at its middle types in it, and the
+  first row whole as it opens. In the bin the rows
+  above the parts (the set's lines, the chips where not kept over the list)
   scroll with the parts and its foot (the status, Prints, List) stays; a
   new list is put at its search (`PartsBin._to_list_top`), so a search
   with few parts still shows them whole, and held there until a finger or
