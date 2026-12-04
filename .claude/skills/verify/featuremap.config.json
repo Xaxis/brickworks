@@ -7927,6 +7927,13 @@
       "entry": "src/dev/framesize_tablet_probe.gd",
       "reach": "tools/probe.sh framesize_tablet_probe -- --pictures=DIR   (windowed, 1180 x 1180 by its header: framesize_probe's measure at 820x1180 and 1180x820 at 100%, 130% and 150%, the drags at 820x1180 at 130%, pictures at 1180x820 100% and 130%)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "phonewalk2 probe",
+      "entry": "src/dev/phonewalk2_probe.gd",
+      "reach": "PROBE_TIMEOUT=1500 tools/probe.sh phonewalk2_probe --pictures=DIR   (windowed, 940x940 by its header; 390x844 at 100 and 130%, 430x932, 844x390 at 100 and 130%: Save's name asked and typed in with a browser's keyboard up (336 or 209 CSS px), its field, Save, Cancel and its top on the screen and above the keyboard, its title (and its question, at 130% on its side) given up only while the keyboard leaves no room and back after, the field still taking letters; in Simple a notice's line put away while More's sheet is up and back once it is shut; MEASURE lines with the dialog's top)",
+      "area": "building"
     }
   ]
 }

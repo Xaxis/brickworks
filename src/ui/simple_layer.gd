@@ -525,6 +525,8 @@ func _ready() -> void:
 	_more.build(_k)
 	_more.visibility_changed.connect(func() -> void:
 		_dress_more()
+		# The notice's line goes while the sheet is up, and comes back.
+		_lay_notices()
 		# Shut, the sheet of more like a part swaps nothing more.
 		if not _more.is_open():
 			_like = 0
@@ -1308,7 +1310,10 @@ func _lay_notices() -> void:
 	if notices_slot.get_index() != over:
 		move_child(notices_slot, over)
 	var note: Control = null
-	if fold:
+	# Not while More's sheet is up over it: the sheet hid all of it but its
+	# ends, which stood out past the sheet's sides beside its search
+	# (phonewalk2: "simple_more_search under simple_notice_line", 2 of 6).
+	if fold and not (_more != null and _more.is_open()):
 		for child: Node in strip.get_child(0).get_children():
 			if (child as Control).visible:
 				note = child as Control
