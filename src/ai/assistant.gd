@@ -1630,6 +1630,14 @@ func _record_run() -> void:
 ## a new one begun or the baseplate cleared while a turn is in the air, and
 ## the run ends without putting anything on the one there now.
 var _run_generation: int = -1
+## Runs begun ([method _start]): a wait of a run that is over hears the next
+## run's reply, so what it heard is its own only while this is unchanged.
+## cancel() stops _http without its request_completed, and the Stopped run's
+## _send was still waiting on it: the next run's reply woke both, and one
+## reply was acted on twice, the second on a design the first had taken
+## (picdrop's six script errors; the kept run ended "could not reach the
+## assistant", reds377).
+var _runs_begun: int = 0
 
 
 ## Whether the model this run was designing for is gone (_run_generation).
@@ -1691,6 +1699,7 @@ func _start(text: String, by: String, mark: Dictionary = {}) -> void:
 		_run_ledger.by = by
 	# At work as its ledger's maker from here (BrickWorld.at_work).
 	_busy = true
+	_runs_begun += 1
 	_run_generation = world.generation() if world != null else -1
 	_repairs = 0
 	_turns = 0
@@ -1885,6 +1894,8 @@ func _send() -> void:
 	# other end of the same guard.
 	if not _busy:
 		return
+	# Every wait below is this run's only while no other has begun (_runs_begun).
+	var run: int = _runs_begun
 	_turns += 1
 	if _turns > _turn_cap:
 		_stop(false, "gave up after %d turns" % _turn_cap)
@@ -1896,7 +1907,7 @@ func _send() -> void:
 		# finished emitted before design() returns reaches nobody who
 		# awaits it: --ask with no key sat waiting for ever.
 		await get_tree().process_frame
-		if _busy:
+		if _busy and run == _runs_begun:
 			_stop(false, NO_KEY)
 		return
 	var body: Dictionary = request_body()
@@ -1953,12 +1964,15 @@ func _send() -> void:
 		_streaming = reader
 		reader.run(url, headers, JSON.stringify(body))
 		var streamed: Array = await reader.done
-		_streaming = null
+		# A stopped reader says it is done a poll later: by then the next
+		# run's may be the one reading.
+		if _streaming == reader:
+			_streaming = null
 		reader.queue_free()
 
 		# Cancelled while it was reading. Everything below would undo
 		# what cancel() has already put back.
-		if not _busy:
+		if not _busy or run != _runs_begun:
 			return
 		if _model_gone():
 			return
@@ -1973,6 +1987,8 @@ func _send() -> void:
 			body.erase("stream")
 			_take_sketch_off()
 			var again: Array = await _ask_again(url, headers, body)
+			if run != _runs_begun:
+				return
 			if again.is_empty():
 				_stop(false, "could not reach the assistant after "
 					+ "several tries — the last version that held "
@@ -1990,6 +2006,10 @@ func _send() -> void:
 		return
 
 	var result: Array = await _http.request_completed
+	# Stopped while this was in the air: cancel_request() emits nothing, so
+	# what woke this wait is the reply to a later run's request, its own.
+	if run != _runs_begun:
+		return
 	_on_response(result)
 
 
@@ -18051,19 +18071,24 @@ static func _tidy(value: float) -> String:
 ## failed is not ready again a millisecond later.
 func _ask_again(url: String, headers: PackedStringArray,
 		body: Dictionary) -> Array:
+	# Its run's only while no other has begun (_runs_begun): a Stop during the
+	# pause, then another request, and this went on asking for the new run.
+	var run: int = _runs_begun
 	for attempt: int in TRIES_WHEN_DROPPED:
-		if not _busy:
+		if not _busy or run != _runs_begun:
 			return []
 		if attempt > 0:
 			progress.emit("still trying — attempt %d of %d"
 				% [attempt + 1, TRIES_WHEN_DROPPED])
 			await get_tree().create_timer(2.0 * float(attempt)).timeout
-			if not _busy:
+			if not _busy or run != _runs_begun:
 				return []
 		if _http.request(url, headers, HTTPClient.METHOD_POST,
 				JSON.stringify(body)) != OK:
 			continue
 		var result: Array = await _http.request_completed
+		if run != _runs_begun:
+			return []
 		if int(result[0]) == HTTPRequest.RESULT_SUCCESS:
 			return result
 	return []
