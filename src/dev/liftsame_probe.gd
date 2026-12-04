@@ -129,10 +129,14 @@ func _model(name: String, path: String, text: String, rounds: int, copied: bool)
 		placed = int(_main.call("_open", path))
 	else:
 		placed = await _open_text(text)
-	# Right after the open, no frame between.
+	# Right after the open, no frame between, a lock in a copy's twin among
+	# the round's, and lifts round that copy first.
 	_read_paths()
 	_lock_round()
-	_lifts("after an open", LIFTS_A_ROUND)
+	var first: String = _copied()
+	if not first.is_empty():
+		_lock_near(first)
+	_lifts("after an open", LIFTS_A_ROUND, first)
 	await _frames(10)
 	_read_paths()
 	_check("%s opened (%d parts): %d copied paths at the top, %d nested, %d placed once, %d loose"

@@ -912,7 +912,8 @@ func _attack_unchanged() -> void:
 ## On a big real set with copied sub-models, one part locked in a copy of its
 ## biggest copied sub-model: what a lift asks of the copies first
 ## (Assemblies.locked_in_copies, trainreds) in a frame's time, cold (the index
-## and the copies read afresh) and again, for the whole model lifted, a twin
+## and the copies read afresh) and again, the best of three asks each, for the
+## whole model lifted, a twin
 ## copy lifted whole, and that copy but one part, which is refused with the
 ## lock's words. The set is BIG_SET, the Titanic: 9,720 parts and 91 sub-models
 ## placed more than once, nested, up to four times. Orthanc (10,119 parts),
@@ -963,22 +964,33 @@ func _attack_big() -> void:
 			["%s but one part" % copies[0], but_one, true]]:
 		var times := PackedInt64Array()
 		var said: String = ""
+		var each_said: Dictionary = {}
 		for cold: bool in [true, false]:
-			if cold:
-				_assemblies.set("_indexed", false)
-				_assemblies.set("_copies_key", [])
-			var began: int = Time.get_ticks_usec()
-			said = _assemblies.locked_in_copies(asked[1])
-			times.append(Time.get_ticks_usec() - began)
-			if _same != null:
-				_same.call("compare", asked[1], said, times[times.size() - 1],
-					"big: %s, %s" % [asked[0], "cold" if cold else "again"])
-		var words: bool = true
+			# The best of three asks: one ask timed on a box at load 30 of
+			# 24 cores timed the box, 23.0 ms where the case before it took
+			# 11.6 and the same ask 12.7 at load 5 (reds376).
+			var best: int = 0
+			for n: int in 3:
+				if cold:
+					_assemblies.set("_indexed", false)
+					_assemblies.set("_copies_key", [])
+				var began: int = Time.get_ticks_usec()
+				said = _assemblies.locked_in_copies(asked[1])
+				var took: int = Time.get_ticks_usec() - began
+				best = took if n == 0 else mini(best, took)
+				each_said[said] = true
+				if _same != null:
+					_same.call("compare", asked[1], said, took,
+						"big: %s, %s" % [asked[0], "cold" if cold else "again"])
+			times.append(best)
+		var words: bool = each_said.size() == 1
 		if asked[2] != null:
-			words = said.begins_with("Locked in one copy of") if bool(asked[2]) else said.is_empty()
-		ok = _check("big: %s (%d parts) asked in %.1f ms cold, %.1f ms again, under a frame's 16; %s (\"%s\")"
+			words = words and (said.begins_with("Locked in one copy of") if bool(asked[2])
+				else said.is_empty())
+		ok = _check("big: %s (%d parts) asked in %.1f ms cold, %.1f ms again (the best of three each), under a frame's 16; %s (\"%s\"%s)"
 			% [asked[0], (asked[1] as Array).size(), times[0] / 1000.0, times[1] / 1000.0,
-			"words as asked" if asked[2] != null else "words not asked", said],
+			"words as asked" if asked[2] != null else "words not asked", said,
+			"" if each_said.size() == 1 else ", not the same each time: %s" % str(each_said.keys())],
 			times[0] < 16000 and times[1] < 16000 and words) and ok
 	_builder.unlock_all()
 	_table.append("%-11s %-6s %s" % ["big", "", "pass" if ok else "FAIL"])
