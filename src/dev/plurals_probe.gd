@@ -84,7 +84,8 @@ func _run() -> void:
 			var english: String = _english(line, n)
 			if _check("en, %d: \"%s\" drawn as \"%s\"" % [n, english, _drawn(english)], _drawn(english) == english):
 				english_ok += 1
-	print("en: %d of %d drawn as written" % [english_ok, lines.size() * COUNTS.size()])
+	print("  %s  en: %d of %d drawn as written" % ["ok" if english_ok == lines.size() * COUNTS.size() else "--",
+		english_ok, lines.size() * COUNTS.size()])
 	for code: String in LANGUAGES:
 		Language.apply(code)
 		await _frames(2)
@@ -109,10 +110,11 @@ func _run() -> void:
 				if _check("%s, %d: \"%s\" drawn as \"%s\", not its form %d \"%s\"" % [code, n, english,
 						drawn, form, said[form]], whole):
 					right += 1
-		print("%s: %d of %d lines in their count's form; %d drawn in English" % [code, right,
+		print("  %s  %s: %d of %d lines in their count's form; %d drawn as their English" % [
+			"ok" if right == lines.size() * COUNTS.size() else "--", code, right,
 			lines.size() * COUNTS.size(), english_left])
 	Language.apply("en")
-	print("\nplurals_probe: %d checks, %s" % [_checked, "all passed" if _failures == 0 else "%d failed" % _failures])
+	print("\nplurals_probe: %d of %d checks pass" % [_checked - _failures, _checked])
 	quit(1 if _failures else 0)
 
 
