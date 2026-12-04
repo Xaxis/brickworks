@@ -8482,6 +8482,15 @@ msgstr "Hacer la pieza, guardarla y ponérsela a la figura"
 msgid "Back to the figure; the mould is kept as it is for next time"
 msgstr "Volver a la figura; el molde se guarda tal cual para la próxima vez"
 
+msgid "Back to the figure; the mould is kept as it is for next time (Escape)"
+msgstr "Volver a la figura; el molde se guarda tal cual para la próxima vez (Escape)"
+
+msgid "Step through the build (B)"
+msgstr "Recorrer la construcción paso a paso (B)"
+
+msgid "Every part, with BrickLink and Rebrickable lists (P)"
+msgstr "Todas las piezas, con listas de BrickLink y Rebrickable (P)"
+
 msgid "How far the brush reaches, in LDU (2.5 to a millimetre)"
 msgstr "Hasta dónde llega el pincel, en LDU (2,5 por milímetro)"
 
