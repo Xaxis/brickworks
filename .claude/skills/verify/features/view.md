@@ -3334,7 +3334,8 @@ picture the assistant is shown.
   camera, behind the model on its left, and 10 degrees across
   (`STAGE_KEY_SIZE`), so the one shadow falls into the picture sharp at
   the model, a quarter as bright as elsewhere (`KEYED_TABLE_KEY_SHARE`
-  0.5 against `STAGE_KEY_SHARE` 2; photoreal58, docs/RENDERING.md 5bh) so
+  0.5 against `STAGE_KEY_SHARE` 2; photoreal58, docs/RENDERING.md 5bh;
+  a sixth was judged no better, photoreal71, 5bt) so
   the room fills the white faces the camera sees, as a photographer's
   reflector does (photoreal58's `white58_w1.txt`: white's middle band
   Oklab L against the photograph's); elsewhere the rig's turn and
@@ -3353,7 +3354,9 @@ picture the assistant is shown.
   (photoreal45, docs/RENDERING.md 5au) the balance is instead the colour of
   the model drawn as a grey card in the second metering round
   (path_tracer.glsl `look.w` -2, every part grey at its own lightness;
-  `_model_colour`, each pixel's colour over its luminance averaged). Check:
+  `_model_colour`, each pixel's colour over its luminance averaged; a
+  camera's auto exposure and white balance over the whole first look was
+  judged worse and moved reds past their photographs, photoreal72, 5bu). Check:
   photoreal45's `measure45.py` (white's lit faces Oklab C on the studio's
   tables 0.038-0.047, round 44's 0.051-0.061) and `bytes_g3.txt` (paper,
   daylight and the bench byte for byte round 44's); `tone` (`PRODUCT_TONE` 0.5) bends the

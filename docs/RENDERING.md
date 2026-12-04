@@ -6722,6 +6722,168 @@ pick. Or the lift could come from the room and the table's own bounce, which is 
 **Round 67's draws redrawn.** Round 67's scratch was swept mid-round. Its draws were redrawn at
 `fd8356864`. Paper came out cmp-equal to its own pictures at draws 41 and 45.
 
+## 5bt. What "clean plastic" names, and a keyed table's key at a sixth (photoreal71, NO-GO)
+
+**What the words name.** Of round 67's 4,320 verdicts, 2,070 name "clean plastic". Sorted by the thing
+each phrase is about, most of it is not plastic:
+
+| What the phrase is about | Verdicts | Where |
+|---|---|---|
+| The backdrop ("very clean white background", "smooth background blur") | 926 | every place; 159 of the photographs' 160 are this |
+| The light ("very clean, even studio lighting") | 550 | leather 6532 286, leather 6660 164, wood 83, paper 12, bench 5, terrazzo 0 |
+| The plastic: even 205, saturated 166, smooth 78 | 449 | mostly leather 6532's yellow |
+| The image (processing, denoised) | 53 | |
+| Edges | 46 | |
+| Dust or wear | about 10 | |
+
+The photographs are named "clean" in 54% of their render tells, round 67 in 37%. In the pools below
+the judge called every keyed shot a photograph, round 67's and the arm's alike (0 of 768 answered
+render), so "clean plastic" decides no answer. It lowers the judge's confidence, not its call.
+
+**What the light measures.** On each named face (`meas71.py`: a plane fitted to Oklab L, then what is
+left at 2 to 32 px), round 67 is not more even than the photographs. Its light's fall across a face is
+the photographs' or more: the median ratio is 1.86, and it is smaller on 12 of 35 faces. What is left
+after the plane is the same (median ratio 1.00). The gaps are elsewhere:
+
+- On the keyed tables the faces turned from the key are darker: L 0.14 to 0.29 under the photographs'
+  (leather 6532's bed inside 0.728 against 0.867, its front 0.583 against 0.869; the tow truck's red
+  side 0.38 on wood and 0.36 on terrazzo against 0.58). On the bench the same faces are 0.03 under.
+- The photographs' side faces get lighter lower down (the bed's inside +0.036 L per 100 px, its end
+  +0.022). Round 67's do so less on the bench (+0.004, +0.008), and on the keyed tables they get darker
+  lower down (leather's bed inside -0.015, the red side -0.058 on wood). On a dark table that is the
+  table's colour: it bounces less than the photographs' white floor. It is not missing light, so it was
+  not built.
+
+**The build.** `KEYED_TABLE_KEY_SHARE` 0.33 in place of 0.5 (`769324f92`). This is round 58's lever
+(5bh) taken further: a smaller key against the room raises the exposure the key-lit card asks for, so
+the faces the room lights come up by the room's own light, uneven as it is. Round 70's card had lit
+them evenly instead. Paper and the bench are not keyed tables and drew round 67's bytes (draws 41 and
+45, cmp-equal). On the keyed tables the faces came up a little: their mean |L - photo| over 25 faces
+went from 0.079 to 0.069 (leather 6532's front 0.583 to 0.621 against 0.869; the red bonnet 0.57 to
+0.61 against 0.64), and their fall across a face stayed as it was (median ratio to the photographs'
+2.14, then 2.08). Black squares: 0 in 34 pictures.
+
+**NO-GO; a record only.** Branch `photoreal71` puts 0.5 back (`460f90cdc`); nothing of the arm is merged.
+Results are in `bench/results/photoreal71-2026-12-04/FINDINGS.txt`.
+
+| Keyed shot | k33 minus round 67 (pools) | Round 67 against itself |
+|---|---|---|
+| leather 6532 | +0.015 (+0.024, +0.006) held | -0.033..+0.033 |
+| leather 6660 | +0.008 (+0.009, +0.007) held | -0.022..+0.022 |
+| wood 6660 | +0.012 (+0.011, +0.014) held | -0.025..+0.025 |
+| terrazzo 6660 | -0.008 (-0.009, -0.006) below in pool 1 | -0.008..+0.008 |
+
+"Clean plastic" was named in 140 of 384 verdicts, against round 67's 142 in the same pools and 161 on
+round 67's other half. That is no change. By shot it fell on leather 6532 (65 against 72) and wood
+(25 against 30), and rose on leather 6660 (33 against 28) and terrazzo (17 against 12). No other tell
+rose past round 67's own two halves. The card cost 1.00x over 8 same-moment pairs and the browser
+0.99x.
+
+**Next.** Lightness is not what the judge reads, here as in round 70. Terrazzo, the lightest table,
+already scores as its photograph does (0.93 against 0.94) and has the least room to gain. The darker
+tables gained a little. Two things the words point at were not tried: a meter that reads the whole
+scene, table and all, as a camera's does, so a dark table is exposed for longer than a light one, not
+one share for every table; and a room less like a photo studio than the loft hall the keyed tables
+stand in.
+## 5bu. The camera meters the scene: exposure and white balance as a camera's auto modes (photoreal72, NO-GO)
+
+**What a camera would read.** Round 67's first looks were dumped at the card's exposure and balance (120
+px) and read as a camera's meters (`meter72.py`). Two kinds of meter were read:
+
+- A centre-weighted average meter (a bell a third of the frame wide). On the keyed tables it would
+  move exposure by little: terrazzo -0.27 stops, wood -0.19, leather +0.32 (6660) and +0.39 (6532).
+- A log-mean meter, which is matrix-like. It would open every keyed table, by +0.44 to +1.05 stops.
+- The bench and paper read -1.6 to -2.3 stops, darker on both meters.
+
+The centre-weighted average was built. It is the meter a camera's auto mode trusts with a subject in the
+middle. The log-mean would have opened the white truck past the curve's top on the dark tables: the
+frame's 99th percentile is already at 0.84 to 1.10 against the top's 2.5 of the card's white.
+
+The whites were read from neutral too. The table below gives each table's mean Oklab distance from
+neutral over the tow truck's 6 white faces, or the dumper's torso and grey plate (8 draws):
+
+| Table | Photograph | Round 67 | A | B |
+|---|---|---|---|---|
+| terrazzo 6660 | 0.018 | 0.062 | 0.039 | 0.048 |
+| wood 6660 | 0.018 | 0.079 | 0.045 | 0.044 |
+| leather 6660 | 0.018 | 0.054 | 0.034 | 0.044 |
+| leather 6532 | 0.026 | 0.059 | 0.065 | 0.063 |
+
+The cast over the whole frame (Oklab b of its near-neutral pixels) told a different story. Only wood's
+frame is warm: +0.040, against the photographs' +0.007. The other frames are near their photographs':
+terrazzo -0.002, leather 6660 +0.003, leather 6532 +0.019 against +0.021. So on three of the four
+tables, the whites' cream is not a cast the frame shows.
+
+**The build.** `StudioRender._meter_scene` is a first look of its own: 120 px, 2 rounds, drawn after the
+card's balance and read at `SCENE_DIM` 0.2 with no tone. `_camera_auto` then reads it:
+
+- Exposure: the bell-weighted average against mid grey (`CAMERA_MID` 0.18 of the card's white). It only
+  opens up, by at most `CAMERA_LIFT_MOST` 1 stop. It stops short of the curve's top at the 99th
+  percentile.
+- White balance: the near-neutral pixels (Oklab chroma under `CAMERA_GREY` 0.06, above 5% of the mean,
+  under the card's white) are weighted by the bell. Their mean colour is the cast, at most
+  `CAMERA_CAST_MOST` 0.04 chroma. There is no cast with greys under 1/50 of the samples.
+
+It ran only on a table keyed from behind (`_card_off_subject`). There the bench's and paper's meters
+read under 0 anyway, and their bytes had to stay. A person's own `high_key` and `balance` won. Desktop
+and browser were alike: the page's tracer draws the same first look through the same StudioRender.
+
+Two arms were tried:
+
+- **A** (`5cdcd738f`) balanced on the subject's greys alone.
+- **B** (`e1e17122b`) also counted the table round the subject, a grey pixel there a quarter of one on
+  it (`CAMERA_AROUND` 0.25).
+
+**NO-GO; a record only.** Branch `photoreal72` puts round 67's renderer back (`18f7909d4`); nothing of
+it is merged. Results are in `bench/results/photoreal72-2026-12-04/FINDINGS.txt`.
+
+| Keyed shot | A minus round 67 (pools) | B minus round 67 (pools) | Round 67 against itself |
+|---|---|---|---|
+| leather 6532 | -0.041 (-0.037, -0.045) below | -0.007 (+0.000, -0.015) held | -0.038..+0.038 / -0.028..+0.028 |
+| leather 6660 | -0.036 (-0.048, -0.024) below | +0.006 (+0.004, +0.009) held | -0.030..+0.030 / -0.026..+0.026 |
+| wood 6660 | -0.016 (-0.001, -0.031) below | -0.074 (-0.010, -0.139) below | -0.027..+0.027 / -0.024..+0.024 |
+| terrazzo 6660 | +0.001 (+0.000, +0.002) held | -0.009 (-0.004, -0.013) below | -0.011..+0.011 / -0.007..+0.007 |
+
+B's wood fell on one draw: draw 47 was judged at 0.37 against round 67's 0.90. Those verdicts called the
+whites "pristine, no yellowing on a vintage set" and the blur's grain path-tracing noise.
+
+Each arm pushed three reds' b past their photographs (`col72.py`):
+
+- wood's red side: +0.069 went to +0.042 (A) and +0.041 (B), against the photograph's +0.055;
+- wood's red front: +0.069 went to +0.039 and +0.038, against +0.048;
+- terrazzo's red side: +0.060 went to +0.041 and +0.048, against +0.055.
+
+The other measures:
+
+- **Exposure.** It opened leather by about 0.3 stops: the tow truck's whites went from L 0.58 to 0.63.
+  Wood and terrazzo kept theirs.
+- **Tells.** "Clean plastic" was named 211 times for A against round 67's 137, and 171 for B against
+  159. "Even light" was named 197 against 116, and 141 against 134.
+- **Time.** B took 1.027x on the card (1.000..1.052) and 1.044x of its own time, over 8 same-moment pairs
+  (A/A 0.995).
+- **Bytes and black squares.** The bench and paper were cmp-equal to round 67 at draws 41 and 45. There
+  were no black squares in 76 pictures.
+- **The look.** The whites read whiter, most of all on wood. But the tables and the backdrop went
+  lavender (A more), and the wood went grey.
+
+**Why a camera cannot do it.** A white balance moves a red's b nearly as far as a white's. Where round
+67's reds sit over their photographs' b, it is by 0.005 to 0.021. The tow truck's whites sit 0.036 to
+0.061 farther from neutral than the photograph's. So any balance that takes the whites halfway pushes
+those reds past.
+
+Leather 6532's torso is warm (+0.085) while its grey plate is bluer than the photograph's (-0.026
+against +0.031). That is light from round it, with opposite signs: no one balance helps both.
+
+The photographs' whites sit at L 0.97 to 0.99, where sRGB holds little chroma. Ours sit at 0.52 to
+0.64, where it holds more. And the judge reads cream as a photograph's tell: every verdict on round
+67's tow truck (288 of 288) and on its photograph (48 of 48) named yellowed or aged whites as one.
+
+**Next.** The whites' cream is light from where they stand, not the frame's cast: the yellow and red
+round them, and the table, at a lightness the photographs' never reach. Two things could follow. One is
+the subject's own exposure: a meter that exposes for the subject's lightest greys, as a photographer
+exposes white plastic, so their chroma falls in the shoulder. The other is the room's colour on a white
+card in our scene, measured beside the photographs'. Neither would be a white balance.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
