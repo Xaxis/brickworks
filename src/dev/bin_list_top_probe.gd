@@ -186,18 +186,13 @@ func _finish() -> void:
 
 
 ## [param chip] where a finger sees it, as a finger's drags bring it: the
-## list scrolled to the chips' row, and the row's own scroll to the chip.
-## Whether its middle is then in sight in both.
+## list scrolled to the chips' window, and the window's own scroll to the
+## chip. Whether its middle is then in sight in both.
 func _reach(chip: Button) -> bool:
 	var row: ScrollContainer = _bin.get("_category_scroll")
 	var on_row: float = chip.get_global_rect().get_center().y - row.get_global_rect().position.y \
 		+ row.scroll_vertical
 	row.scroll_vertical = roundi(on_row - row.size.y * 0.5)
-	# On a phone on its side the chips are one line a finger slides
-	# sideways (PartsBin.short), beside the search.
-	var along: float = chip.get_global_rect().get_center().x - row.get_global_rect().position.x \
-		+ row.scroll_horizontal
-	row.scroll_horizontal = roundi(along - row.size.x * 0.5)
 	var down: float = row.get_global_rect().get_center().y - _scroll.get_global_rect().position.y \
 		+ _scroll.scroll_vertical
 	_scroll.scroll_vertical = roundi(down - _scroll.size.y * 0.5)

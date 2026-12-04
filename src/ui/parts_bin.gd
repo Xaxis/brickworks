@@ -127,17 +127,22 @@ var verbs: EditVerbs
 var _swatches: Dictionary = {}         ## int code -> Swatch
 var _category_row: FlowContainer
 var _category_scroll: ScrollContainer
-## A finger's bin on a screen under SHORT_SCREEN points tall: a phone on its
-## side. The search and the chips share one row, the chips in one line a
-## finger slides sideways with no counts. Prints and List stand in the head
-## of the sheet it is in, beside Done (set_head). The status line is said
-## only where no part is listed (_fit_foot_line). At 844 x 390 the chips
+## A finger's bin on a screen under SHORT_SCREEN points tall (a phone on its
+## side) or given under SHORT_ROOM (a half sheet). Prints and List stand in
+## the head of the sheet it is in, beside Done (set_head), the status line
+## is said only where no part is listed (_fit_foot_line), and the chips'
+## window is as tall as the shelves' rows, no taller. At 844 x 390 the chips
 ## took three rows and the status four lines, and the parts were a sliver
 ## under them (phonesizes, the lead's look).
+##
+## The shelves stay in sight here as everywhere (_fit_shelves). Short, the
+## chips once shared the search's row as one line a finger slid sideways:
+## beside the search a 390 phone had room for All, Recent and half of
+## Favourites, and Techniques, Fits and Like this lay past the screen's
+## edge, with nothing to say they were there and no wheel that turned them
+## into sight (bin_flow, rel-m374).
 var short: bool = false
 var _short_due: bool = false
-## The search and the chips side by side while short (_lay_short).
-var _search_row: HBoxContainer
 ## The status line, then Prints and List, under the parts.
 var _foot: HFlowContainer
 ## Where Prints and List stand while short: the head of the sheet the bin
@@ -841,13 +846,6 @@ func _fit_shelves() -> int:
 		if chip != null and chip.visible and not chip.is_queued_for_deletion() \
 				and str(chip.get_meta("category", "")) in SHELVES:
 			chips.append(chip)
-	# Short, one line that slides: the shelves' names without their counts.
-	if short:
-		_shelves_short = true
-		for chip: Button in chips:
-			chip.text = _shelf_text(str(chip.get_meta("category")), true)
-		_shelf_rows = 1
-		return _shelf_rows
 	# The window's width less its scroll bar, which the categories after the
 	# shelves bring.
 	var room: float = _category_scroll.size.x \
@@ -883,9 +881,6 @@ func _fit_chips() -> void:
 	if _category_scroll.size.x > 0.0:
 		room = minf(room, _category_scroll.size.x
 			- _category_scroll.get_v_scroll_bar().get_combined_minimum_size().x)
-	# Short, the chips are one line that slides, and none is cut.
-	if short:
-		room = INF
 	if room <= 0.0:
 		return
 	for child: Node in _category_row.get_children():
@@ -945,49 +940,16 @@ func _is_short() -> bool:
 	return is_visible_in_tree() and size.y > 0.0 and size.y < Phone.px(viewport, SHORT_ROOM)
 
 
-## The bin laid out short or back (short), as the screen now is: the search
-## and the chips in one row or one under the other, Prints and List in the
-## sheet's head or at the foot.
+## The bin laid out short or back (short), as the screen now is: Prints and
+## List in the sheet's head or at the foot, the chips' window the shelves'
+## rows or two.
 func _lay_short() -> void:
 	_short_due = false
 	var now: bool = _is_short()
 	if now == short or _search == null or _category_scroll == null:
 		return
 	short = now
-	var page: Node = _grid.get_parent()
-	if short:
-		if _search_row == null:
-			_search_row = HBoxContainer.new()
-			_search_row.name = "bin_search_row"
-			_search_row.add_theme_constant_override("separation", int(_z(4)))
-		var at: int = _search.get_index()
-		page.add_child(_search_row)
-		page.move_child(_search_row, at)
-		page.remove_child(_search)
-		_search_row.add_child(_search)
-		page.remove_child(_category_scroll)
-		_search_row.add_child(_category_scroll)
-		_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# The search the wider: half the row cut its words at "Search 28,548
-		# p" (sizes_probe, 844 x 390), and the chips slide.
-		_search.size_flags_stretch_ratio = 1.5
-		_category_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_category_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-		_category_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	else:
-		var at: int = _search_row.get_index()
-		_search_row.remove_child(_search)
-		_search_row.remove_child(_category_scroll)
-		page.add_child(_search)
-		page.move_child(_search, at)
-		page.add_child(_category_scroll)
-		page.move_child(_category_scroll, at + 1)
-		page.remove_child(_search_row)
-		_category_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		_category_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-		_category_row.custom_minimum_size.x = 0.0
 	_place_foot_buttons()
-	_chip_widths.clear()
 	_fit_palette()
 	_update_status()
 
@@ -1040,11 +1002,8 @@ func _fit_foot_line() -> void:
 		_foot.visible = any
 
 
-## Where the search's row starts in a phone's page: the search's own place,
-## or its row's while it shares one with the chips (_lay_short).
+## Where the search starts in a phone's page, where a new list is held.
 func _search_top() -> float:
-	if _search_row != null and _search.get_parent() == _search_row:
-		return _search_row.position.y
 	return _search.position.y
 
 
@@ -1278,22 +1237,10 @@ func _fit_palette() -> void:
 		_short_due = true
 		_lay_short.call_deferred()
 	_fit_chips()
-	# Two rows of chips, or one in a column too short to spare them, and
-	# always as many as every shelf takes (_fit_shelves). Short, one line as
-	# wide as its chips, which its row slides along.
-	if _chip_tall > 0.0 and short:
-		_fit_shelves()
-		_category_scroll.custom_minimum_size.y = _chip_tall
-		var gap: float = float(_category_row.get_theme_constant("h_separation"))
-		var line: float = 0.0
-		for child: Node in _category_row.get_children():
-			var chip := child as Control
-			if chip != null and chip.visible and not chip.is_queued_for_deletion():
-				line += chip.get_combined_minimum_size().x + gap
-		if absf(_category_row.custom_minimum_size.x - ceilf(line)) > 0.5:
-			_category_row.custom_minimum_size.x = ceilf(line)
-	elif _chip_tall > 0.0:
-		var rows: int = maxi(2 if tall_column >= SHORT else 1, _fit_shelves())
+	# Two rows of chips, or one in a column too short to spare them or a
+	# short bin, and always as many as every shelf takes (_fit_shelves).
+	if _chip_tall > 0.0:
+		var rows: int = maxi(2 if tall_column >= SHORT and not short else 1, _fit_shelves())
 		_category_scroll.custom_minimum_size.y = _chip_tall * rows \
 			+ float(_category_row.get_theme_constant("v_separation")) * (rows - 1)
 	var wants: float = _palette.get_combined_minimum_size().y
