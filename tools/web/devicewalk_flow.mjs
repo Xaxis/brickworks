@@ -380,6 +380,24 @@ async function drag2(D, page, a, b, steps = 12) {
   await touchEv(D, page, "touchEnd", []);
   return from;
 }
+/// The height in the model's room [box] (Layout's view) where two fingers drawn across it, from
+/// 0.3 to 0.7 of its width and 30 px either side, touch no control and nothing over the model
+/// (Layout's covered points): low first, where the plate's empty foot is. At 0.85 alone the left
+/// finger came down on Simple's Redo at 390 x 844 and 430 x 932, so the camera never had it
+/// (CadCamera: a gesture whose first finger is on a control is not the view's), 4 of 6 dead
+/// (phonewalk2, by CDP touches with two points).
+async function freeRow(page, laid, box) {
+  const named = Object.values(await controls(page)).filter((at) => at && at.w > 0 && at.h > 0);
+  const covered = laid?.covered || [];
+  const clear = (x, y) => !named.some((at) => Math.abs(at.x - x) <= at.w / 2 + 8 && Math.abs(at.y - y) <= at.h / 2 + 8)
+    && !covered.some((c) => Math.hypot(c.x - x, c.y - y) < 24);
+  for (const f of [0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5]) {
+    const y = box[1] + box[3] * f;
+    const xs = [0.3, 0.7].flatMap((g) => [box[0] + box[2] * g - 30, box[0] + box[2] * g + 30]);
+    if (xs.every((x) => clear(x, y))) return y;
+  }
+  return box[1] + box[3] * 0.5;
+}
 async function holdStill(D, page, at, ms = 1100) {
   await touchEv(D, page, "touchStart", [at]);
   await page.waitForTimeout(ms);
@@ -461,23 +479,57 @@ async function moreRow(D, page, row) {
   }
   if (!(await where(page, "phone_sheet_more", 1))) await press(D, page, "phone_more", 8);
   if (!(await where(page, "phone_sheet_more", 8))) return null;
-  const quick = await where(page, `phone_quick_${row}`, 3);
+  // A tile past the sheet's foot scrolled up to first: at 844 x 390 and 130% the tiles stand one
+  // to a line and Share is the thirteenth, under the screen, where its tap met nothing and Share
+  // "showed no Publish" (phonewalk2).
+  const quick = (await where(page, `phone_quick_${row}`, 3)) ? await reachIn(D, page, `phone_quick_${row}`) : null;
   if (quick) return tap(D, page, quick);
   const sections = Object.entries(await controls(page)).filter(([k]) => k.startsWith("phone_section_"))
     .sort((a, b) => a[1].y - b[1].y).map(([k]) => k);
   for (const s of sections) {
     if ((await controls(page))[`phone_row_${row}`]) break;
-    const at = await where(page, s, 4);
+    const at = await reachIn(D, page, s);
     if (!at) continue;
     await tap(D, page, at);
     await page.waitForTimeout(800);
     if (await where(page, `phone_row_${row}`, 2)) break;
-    const again = await where(page, s, 2);
+    const again = await reachIn(D, page, s);
     if (again) { await tap(D, page, again); await page.waitForTimeout(500); }
   }
-  const at = await where(page, `phone_row_${row}`, 4);
+  const at = await reachIn(D, page, `phone_row_${row}`);
   if (!at) return null;
   return tap(D, page, at);
+}
+/// More's [name] scrolled up into its sheet as a finger scrolls it, when it lies past the sheet's
+/// foot or the screen's: on a phone on its side More's thirteen tiles fill the sheet and its
+/// menus' names lie under them, File's below the screen, where a tap met nothing and New never
+/// started a blank (phonewalk2; phone_flow's reach does the same).
+async function reachIn(D, page, name) {
+  let at = await where(page, name, 4);
+  for (let n = 0; n < 6 && at; n++) {
+    // The list it is cut by (the app says, Main._page_places), else More's sheet.
+    const sheet = at.list || (await controls(page)).phone_panel_more;
+    const top = Math.max(0, sheet ? sheet.y - sheet.h / 2 : 0) + 2;
+    const foot = Math.min(D.dev.height, sheet ? sheet.y + sheet.h / 2 : D.dev.height) - 2;
+    const below = at.y + at.h / 2 - foot;
+    const above = top - (at.y - at.h / 2);
+    if (below <= 0 && above <= 0 && !at.clipped) break;
+    const x = sheet ? sheet.x : D.dev.width / 2;
+    const most = (sheet ? sheet.h : D.dev.height) * 0.5;
+    // Drawn up for one below, down for one above.
+    const y = below > 0 ? foot - 24 : top + 24;
+    const by = below > 0 ? -Math.min(below + 24, most) : Math.min(Math.max(above, 0) + 24, most);
+    await touchEv(D, page, "touchStart", [{ x, y }]);
+    for (let k = 1; k <= 8; k++) {
+      await touchEv(D, page, "touchMove", [{ x, y: y + by * k / 8 }]);
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(150);
+    await touchEv(D, page, "touchEnd", []);
+    await page.waitForTimeout(700);
+    at = await where(page, name, 4);
+  }
+  return at;
 }
 const middle = async (page) => {
   const laid = await askApp(page, "Layout", { seconds: 6, tellings: 8 }).catch(() => null);
@@ -866,7 +918,7 @@ async function simpleMore(D, page) {
   const was = view(await state(page));
   const laid = await askApp(page, "Layout", { seconds: 6, tellings: 8 }).catch(() => null);
   const box = laid?.view || [0, 0, D.dev.width, D.dev.height];
-  const y = box[1] + box[3] * 0.85;
+  const y = await freeRow(page, laid, box);
   const from = await drag2(D, page, { x: box[0] + box[2] * 0.3, y }, { x: box[0] + box[2] * 0.7, y }, 14);
   await settle(page, 800);
   const s = await state(page);
