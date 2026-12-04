@@ -133,11 +133,11 @@ func _model(name: String, path: String, text: String, rounds: int, copied: bool)
 	_read_paths()
 	_lock_round()
 	_lifts("after an open", LIFTS_A_ROUND)
+	await _frames(10)
+	_read_paths()
 	_check("%s opened (%d parts): %d copied paths at the top, %d nested, %d placed once, %d loose"
 		% [name, placed, _top.size(), _nested.size(), _once.size(), _loose.size()],
 		placed > 8000 and (not copied or (not _top.is_empty() and not _nested.is_empty())))
-	await _frames(10)
-	_read_paths()
 	for _round: int in rounds:
 		_lock_round()
 		_lifts("random", LIFTS_A_ROUND)
