@@ -7832,6 +7832,9 @@ func _build_ui() -> void:
 		_phone.app = self
 		_phone.bin = _bin
 		$HUD.add_child(_phone)
+		# Fit, an open and New fill the phone's room by the model's corners,
+		# as Simple frames it, in Full too (CadCamera.fits_by_corners).
+		_camera.fits_by_corners = true
 		_touch = TouchSizing.new()
 		add_child(_touch)
 		# A sheet holding the field typed in lays itself out above the
