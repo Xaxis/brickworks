@@ -148,6 +148,11 @@ func _ready() -> void:
 	if store != null:
 		store.loaded.connect(func(_name: String, _bricks: int) -> void: from_store())
 		store.begun.connect(func(_name: String) -> void: from_store())
+		# The model's frame moved (ModelStore._frame_moved: the web's settle,
+		# a naming): the store's picture is said again where it now lies, and
+		# shown from it goes with the model. Left where it lay, a fade or a
+		# lock wrote it as far off as the model came down.
+		store.framed.connect(func(_by: Vector3) -> void: _set_to(store.reference))
 		from_store()
 
 
@@ -257,17 +262,46 @@ func from_store() -> void:
 		store.reference = {}
 
 
-## Put as [param kept] says ([method said], {} for none), and kept so: Undo
-## and Redo (Builder.reference_hook). How it was is returned, the step that
-## puts it back.
+## Put as [param kept] says ([method said], {} for none, its place in the
+## world: [method _in_world]), and kept so: Undo and Redo
+## (Builder.reference_hook). How it was is returned, the step that puts it
+## back, said the same way.
 func put(kept: Dictionary) -> Dictionary:
-	var was: Dictionary = store.reference if store != null else said()
+	var was: Dictionary = _in_world(store.reference if store != null else said())
 	_press = {}
-	_set_to(kept)
+	_set_to(moved(kept, -_lift()))
 	if store != null:
 		store.reference = said()
 		store.touch()
 	return was
+
+
+## [param kept] ([method said], in the file's coordinates under the lift now)
+## with its place in the world's, as a step of the history keeps it. The
+## parts' steps keep theirs so, and a step means the same place whatever the
+## lift does after it: kept in the file's, a picture moved after a design
+## named a lifted Untitled file (lift 24 to none) came back 24 LDU above
+## where it was laid when its move was undone under the lift the run's undo
+## gave back (picrev F1).
+func _in_world(kept: Dictionary) -> Dictionary:
+	return moved(kept, _lift())
+
+
+func _lift() -> Vector3:
+	return store.lift() if store != null else Vector3.ZERO
+
+
+## [param kept] with its place moved by [param by]: a step's, as the lift
+## turns it to the world's and back, and as the model's frame moves under it
+## (ModelStore._frame_moved, Builder.move_history). Not rounded: a place in
+## the world is never written, and [method said] rounds what is.
+static func moved(kept: Dictionary, by: Vector3) -> Dictionary:
+	if kept.is_empty() or by == Vector3.ZERO:
+		return kept
+	var out: Dictionary = kept.duplicate()
+	var at: Array = kept["at"]
+	out["at"] = [float(at[0]) + by.x, float(at[1]) + by.y, float(at[2]) + by.z]
+	return out
 
 
 func _set_to(kept: Dictionary) -> void:
@@ -557,7 +591,7 @@ func _kept(words: String, field: String = "") -> void:
 	var going_on: bool = not field.is_empty() and field == _step_field and builder != null \
 		and is_same(builder.last_step(), _step) and (_sliding or at - _step_at < ONE_STEP_MS)
 	if builder != null and not going_on:
-		builder.record([{"undo": "reference", "reference": was}], words)
+		builder.record([{"undo": "reference", "reference": _in_world(was)}], words)
 		_step = builder.last_step()
 		_step_field = field
 	_step_at = at

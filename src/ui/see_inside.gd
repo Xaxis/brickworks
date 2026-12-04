@@ -160,6 +160,18 @@ func _ready() -> void:
 	world.rebuilt.connect(func(_b: int, _n: int, _t: int) -> void: _check_model())
 	if store != null:
 		store.loaded.connect(func(_name: String, _bricks: int) -> void: _opened())
+		store.framed.connect(_framed)
+
+
+## The model moved [param by] in the world (ModelStore._frame_moved: the web's
+## settle): the cut on goes with it, put again from what the model keeps of
+## it (BrickWorld.cut_kept, its file's coordinates, said again by the move).
+## Left where it was, it cut the model a settle's distance off, and the next
+## change to it wrote it there.
+func _framed(by: Vector3) -> void:
+	if not cutting or aside or world.cut_kept.is_empty():
+		return
+	_cut_as_kept(world.cut_kept.duplicate(true))
 
 
 # -- the cut ------------------------------------------------------------------

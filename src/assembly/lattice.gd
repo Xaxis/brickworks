@@ -1475,6 +1475,19 @@ func cover_of(brick_id: int) -> Array:
 		_rows.get(brick_id, [])]
 
 
+## [param cover] ([method cover_of]) moved [param by] whole cells, as
+## [method occupy_moved] would put it in: a step's, whose part the model
+## carried that far (Builder.move_history).
+static func cover_moved(cover: Array, by: Vector3i) -> Array:
+	if by == Vector3i.ZERO or cover.size() < 3:
+		return cover
+	var bound: PackedInt32Array = cover[1]
+	var rows: Array = cover[2]
+	return [moved_by(cover[0], by), moved_by(bound, by) if bound.size() >= 6 else bound,
+		rows if rows.is_empty() else [int(rows[0]) + by.y, int(rows[1]) + by.z, rows[2], rows[3],
+			rows[4], rows[5], rows[6]]]
+
+
 ## Put a brick in by a cover it had ([method cover_of]), moved [param by]
 ## whole cells: a part moved without turning covers the same cells, moved.
 ## Its boxes are moved, and its bound and rows (laid out relative to their
