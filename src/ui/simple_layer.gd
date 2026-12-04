@@ -2426,7 +2426,7 @@ func _keep_framed() -> void:
 	_room_was = now
 	# A big world framed by its box while its shape was read: by the shape
 	# once it is in.
-	var shape_in: bool = _framed_by_box and not _shape_kept.is_empty() and _shape_key == _world_now()
+	var shape_in: bool = _framed_by_box and not _shape_kept.is_empty() and _shape_key == _shape_now()
 	if held or (now == _framed_room and not shape_in) or _hands_on(camera):
 		return
 	if (app.get("_world") as BrickWorld).generation() != _framed_gen \
@@ -2465,10 +2465,13 @@ const SHAPE_AT_ONCE := 1500
 ## corners of those boxes, but for cells with a part-filled cell on all six
 ## sides, which are never the picture's edge. A house on its 32 x 32 base
 ## plate is its plate, its walls and roof and its aerial, not a box as high as
-## the aerial across the whole plate. [] while a big world's is still read
+## the aerial across the whole plate. The floor counts where it is plates
+## drawn under the model, not the grid's ground round it, which is drawn as
+## the backdrop is (346-2 opened on the grid was framed 3 studs wide of its
+## plate each way, low in the room). [] while a big world's is still read
 ## ([constant SHAPE_AT_ONCE]): it is framed by its box meanwhile.
 func _shape() -> PackedVector3Array:
-	var key: Array = _world_now()
+	var key: Array = _shape_now()
 	if key.is_empty():
 		return PackedVector3Array()
 	if key == _shape_key:
@@ -2494,7 +2497,7 @@ func _shape() -> PackedVector3Array:
 ## [method _shape] for a big world, a slice a frame; dropped when Simple is
 ## left or the world changes meanwhile.
 func _read_shape() -> void:
-	var key: Array = _world_now()
+	var key: Array = _shape_now()
 	if key.is_empty() or key == _shape_key or _shape_reading:
 		return
 	_shape_reading = true
@@ -2503,7 +2506,7 @@ func _read_shape() -> void:
 	for brick: BrickWorld.Brick in (app.get("_world") as BrickWorld).bricks():
 		if pace.due():
 			await pace.next()
-			if not _up() or _world_now() != key:
+			if not _up() or _shape_now() != key:
 				_shape_reading = false
 				return
 		var box: AABB = _part_box(brick)
@@ -2514,7 +2517,7 @@ func _read_shape() -> void:
 	for box: AABB in boxes:
 		if pace.due():
 			await pace.next()
-			if not _up() or _world_now() != key:
+			if not _up() or _shape_now() != key:
 				_shape_reading = false
 				return
 		_cell_in(cells, box, whole)
@@ -2534,12 +2537,21 @@ func _part_box(brick: BrickWorld.Brick) -> AABB:
 	return brick.transform * part.bounds
 
 
-## The floor's plate as [method _know_world_from] rounds it, for the world
-## [param key]: [] with no floor.
+## What [method _shape] is read for: the world as [method _world_now] knows
+## it and whether its floor is plates laid under it; [] with no model.
+func _shape_now() -> Array:
+	var key: Array = _world_now()
+	if not key.is_empty():
+		key.append((app.get("_store") as ModelStore).model_floor.is_plate())
+	return key
+
+
+## The floor's plates as [method _know_world_from] rounds them, for the
+## shape [param key] ([method _shape_now]): [] with no floor, or the grid.
 static func _floor_box(key: Array) -> Array[AABB]:
 	var out: Array[AABB] = []
 	var area: AABB = key[4]
-	if area.size.x > 0.0 and area.size.z > 0.0:
+	if bool(key[5]) and area.size.x > 0.0 and area.size.z > 0.0:
 		out.append(AABB(area.position - Vector3(0.0, BrickLattice.PLATE, 0.0),
 			area.size + Vector3(0.0, BrickLattice.PLATE + FloorLayer.STUD_HIGH, 0.0)))
 	return out

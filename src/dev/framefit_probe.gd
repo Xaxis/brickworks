@@ -241,6 +241,10 @@ func _build(model: String) -> bool:
 				break
 			await process_frame
 		await _frames(120)
+		var floor: FloorLayer = _main.get("_floor")
+		print("framefit: 346-2's floor %s, area %s, own plates %d; Simple's world box %s, built %s" % [
+			_store.model_floor.kind, floor.area, floor.own_plates().size(), _simple.call("world_box"),
+			_main.call("_model_bounds")])
 		return _ok(_world.brick_count() > 100, "346-2 opened in Simple (%d parts)" % _world.brick_count())
 	_main.call("clear_model")
 	await _frames(10)
