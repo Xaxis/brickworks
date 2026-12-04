@@ -15142,6 +15142,9 @@ func _key_pressed(key: InputEventKey) -> void:
 				_on_model_changed()
 				_bar.say("lifted — click to put it down")
 				_refresh_preview()
+			elif lifting != 0 and not _builder.refused_lock.is_empty():
+				# Its twin in another copy is locked (Builder.lift_hovered).
+				_bar.say(_builder.refused_lock)
 		KEY_LEFT, KEY_RIGHT:
 			# Three claims on these keys, in order. A booklet being read
 			# owns them; then a selection being nudged; then whatever

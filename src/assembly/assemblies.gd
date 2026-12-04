@@ -2190,6 +2190,54 @@ func locked_twins(ids: Array, locked: Dictionary = {}) -> Array:
 	return ids.filter(func(brick_id: int) -> bool: return held.has(brick_id))
 
 
+## Why lifting [param ids] into hand is refused: a part's twin in another
+## copy of its sub-model is locked, which the move it ends in would change
+## there ([method copies_follow], [method locked_twins]); the words of
+## [method lock_words], "" where no twin is. A lift makes no step
+## (Builder._take_into_hand), so [method after_edit] asks nothing of it until
+## the put-down: since 2026-11-25 a part whose twin was locked was lifted,
+## the model marked changed, and refused only when let go, where up to then
+## the lift's own step was refused at once (trainreds). Each part is paired
+## with its twin as the follow pairs them ([method _laid_on]), in the copies
+## of the innermost sub-model round it not lifted whole: one lifted whole is
+## moved whole, and the follow changes the copies of the one round it
+## ([method _changed_level]).
+func locked_in_copies(ids: Array) -> String:
+	if builder.locked.is_empty() or ids.is_empty():
+		return ""
+	var lifting: Dictionary = {}
+	for brick_id: Variant in ids:
+		lifting[int(brick_id)] = true
+	_index()
+	for brick_id: int in lifting:
+		var brick: BrickWorld.Brick = world.get_brick(brick_id)
+		if brick == null or scenery.has(brick_id):
+			continue
+		var level: String = path_of(brick)
+		while not level.is_empty() and _all_of(level, lifting):
+			level = parent_of(level)
+		if level.is_empty():
+			continue
+		var mine: Array = [{"part": brick.part_id, "color": brick.color_code,
+			"at": brick.transform, "id": brick_id}]
+		for copy: Array in _copies_laid(level):
+			var other: String = copy[0]
+			var twin: int = int(_laid_on(mine, _read_then(other), copy[1]).get(brick_id, 0))
+			if twin != 0 and builder.locked.has(twin) and not lifting.has(twin):
+				var held: BrickWorld.Brick = world.get_brick(twin)
+				return lock_words(other, held.part_id if held != null else brick.part_id)
+	return ""
+
+
+## Whether every part of [param level] is among [param ids] (the index's
+## lists, [method _index] read first).
+func _all_of(level: String, ids: Dictionary) -> bool:
+	for brick: BrickWorld.Brick in _under.get(level, []):
+		if not ids.has(brick.id):
+			return false
+	return true
+
+
 ## Why some other copy of the sub-assembly being edited ([member entered])
 ## has no room for what [method copies_follow] would lay in it for
 ## [param items] ([part id, where in the world] each: what a click puts down

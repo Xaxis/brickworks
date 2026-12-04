@@ -1205,9 +1205,10 @@ func lift(grab: Array = []) -> int:
 			say.call(builder.refused_lock)
 		return 0
 	edited.call()
-	# A copy of its sub-model could not take the lift (a twin locked): it was
-	# put back, and nothing is in hand (Assemblies.after_edit). A drag said it
-	# began, with nothing to carry (flreview F3).
+	# Whatever the edit set off put the hand back: nothing to carry, and a
+	# drag must not say it began (flreview F3). A part whose twin in another
+	# copy is locked is not lifted at all (Builder.lift_selection,
+	# Assemblies.locked_in_copies).
 	if not builder.is_carrying():
 		return 0
 	aim_again.call()
