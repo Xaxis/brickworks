@@ -587,8 +587,11 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   `.theme-choice`; any `[data-theme-choice]` button works with no script of
   the page's own.
 - **Pill**: `.pill`, a fact, a tag or a mark, small and round. A link or a
-  button pill (`a.pill`, `button.pill`, `summary.pill`) is a finger's
-  height, 32 px, and takes the pointer's edge. `.good` green (Tested),
+  button pill (`a.pill`, `button.pill`, `summary.pill`) is 32 px tall,
+  as chips are on the phone apps people know, and takes the pointer's
+  edge; on a touch screen a finger's 44 x 44 is drawn round its middle
+  (Targets). A row that wraps leaves 12 px between its lines there, so
+  each line's room meets the next's. `.good` green (Tested),
   `.new` edged in `--accent-edge`, `.tag` says "#" first, `small` inside
   for a quieter part (a handle). A row of them is `ul.pills` or
   `div.pills`; `.pills.scroller` keeps them on one line, a Scroller (the
@@ -947,8 +950,11 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   with a dot when the thing is in one. In a compact grid, and in a phone's
   two to a row, only the icons. With a mouse it comes over the picture as
   the pointer or the keyboard reaches the card, and stays while the thing
-  is kept or in a list (sitepolish); on a touch screen it is always there.
-  Every keep is in a toast with Undo. A set's page has the same as `.keep-bar`, three ghost `.cta`s: Own,
+  is kept or in a list (sitepolish); on a touch screen it is always there,
+  and each half's room is a finger's 44 x 44 from the pill's middle out
+  (over the picture on a card; on the model page's row, whose neighbours
+  are 4 px off, each half is drawn 44 wide). Its halves carry its corners,
+  so their room can reach past it. Every keep is in a toast with Undo. A set's page has the same as `.keep-bar`, three ghost `.cta`s: Own,
   Want, Add to a list.
 - **A thing's lists**: `dialog.keep-panel`, a popover by the button that
   opened it (a sheet at the foot under 600 px): its name, a `label.choice`
@@ -1347,7 +1353,15 @@ does for every page, so a page need not:
   pad out to it); a link on a line of its own (a crumb, Older versions,
   a designer's name on a card or in a list, Version 1) 30-32 px, by
   padding that does not move the words (`site.css` "Targets"). A
-  checkbox's target is its `label.choice`, which ticks it.
+  checkbox's target is its `label.choice`, which ticks it. On a touch
+  screen (`pointer: coarse`) every target is 44 x 44 where a finger
+  lands: a button is drawn that tall, and what keeps a smaller size (a
+  pill, a designer's name on a card, a word that is a link or a button,
+  a crumb, a link beside a head, a Talk row's board and Reply) gets a
+  44-point box round its middle, an `::after` out of the flow
+  (`site.css` "A finger's target"), so its row keeps its spacing. A row
+  that scrolls clips what reaches past it: a scroller of pills has 6 px
+  over and under them there.
 - **Reduced motion**: nothing moves. Every transition and animation is
   0 s (a skeleton does not breathe, a dialog does not fade, a card does not
   lift, a press does not sink), the toast does not slide, and the page
@@ -1359,7 +1373,11 @@ visits (`tools/web/site_pages.mjs`, one list for both) and fails on a
 serious or critical finding; and it reads every control's name from the
 browser's accessibility tree, failing on one that says nothing (none, a
 bare number, a picture's file) and on a key page whose controls are not
-there by name. `tools/web/keyboard_flow.mjs` (`[keyboard]`) does what
+there by name. At a touch width (a phone's, or one written `820t`, an
+iPad's) it measures every target where a finger lands
+(`tools/web/finger_targets.mjs`, the device walk's own measure) and fails
+on one under 44 x 44; `--targets` judges only that.
+`tools/web/keyboard_flow.mjs` (`[keyboard]`) does what
 people come for with Tab, Enter and Escape alone, judging every stop's
 focus ring.
 

@@ -1,0 +1,107 @@
+// What a finger can hit on a page of the site, and how big (touchfit, 2026-12-04): every link,
+// button, field, tab and summary on the screen, measured where a finger lands, by
+// elementFromPoint walked out from its middle, so a hit box drawn round a word (a ::before or
+// ::after) counts and a neighbour lying over it does not. Under FINGER points either way is
+// too small for a finger (Apple's 44 points, WCAG 2.5.5).
+//
+// One measure for the device walk's site pages (devicewalk_flow.mjs) and every page and state
+// the site checks visit at a touch width (a11y_flow.mjs), so the two never disagree.
+//
+// A target its scrolls or the screen cut (a tab half past its strip's edge, a card's row under
+// the screen's foot) is scrolled to the middle of its scrolls, measured whole and the scrolls put
+// back: a finger meets it at its whole size once it is scrolled to. A link in a line of words is
+// left out (WCAG's inline exception), and so is what nothing can reach at its middle (under a
+// sheet, behind the header). A tick box or a radio inside its label is the label's to judge: a
+// finger takes the whole row.
+//
+//   import { FINGER, fingerTargets } from "./finger_targets.mjs";
+//   const small = (await fingerTargets(page, { scope: "#filters" })).filter((t) => t.small);
+
+export const FINGER = 44;
+
+/// Every target on [page]'s screen (inside [scope], a selector, when given): { name, what, w, h,
+/// small }, w and h in CSS pixels up to 81 (40 either side of its middle and the middle itself).
+export async function fingerTargets(page, { scope = null, least = FINGER } = {}) {
+  return page.evaluate(({ scope, least }) => {
+    const root = scope ? document.querySelector(scope) : document;
+    if (!root) return [];
+    const takes = "a[href], button, input, select, textarea, [role=button], [role=tab], summary, label[for]";
+    const mine = (el, at) => Boolean(at) && (at === el || el.contains(at));
+    const shown = (el) => {
+      const style = getComputedStyle(el);
+      return style.visibility !== "hidden" && style.display !== "none" && Number(style.opacity) !== 0;
+    };
+    // Everything that scrolls round [el], the window last.
+    const scrolls = (el) => {
+      const found = [];
+      for (let at = el.parentElement; at; at = at.parentElement) {
+        const style = getComputedStyle(at);
+        if (/(auto|scroll|hidden)/.test(style.overflowX + style.overflowY)
+          && (at.scrollWidth > at.clientWidth + 1 || at.scrollHeight > at.clientHeight + 1)) found.push(at);
+      }
+      return found;
+    };
+    // Whether all of [box] shows: inside the screen and inside each of [around]'s boxes.
+    const whole = (box, around) => {
+      const inside = (outer) => box.left >= outer.left - 0.5 && box.top >= outer.top - 0.5
+        && box.right <= outer.right + 0.5 && box.bottom <= outer.bottom + 0.5;
+      return inside({ left: 0, top: 0, right: innerWidth, bottom: innerHeight })
+        && around.every((at) => inside(at.getBoundingClientRect()));
+    };
+    const name = (el) => el.id || el.getAttribute("aria-label") || (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40)
+      || el.getAttribute("title") || el.tagName.toLowerCase();
+    const what = (el) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${typeof el.className === "string" && el.className.trim()
+      ? `.${el.className.trim().split(/\s+/).join(".")}` : ""}${el.parentElement ? ` in ${el.parentElement.tagName.toLowerCase()}${
+        typeof el.parentElement.className === "string" && el.parentElement.className.trim()
+          ? `.${el.parentElement.className.trim().split(/\s+/).join(".")}` : ""}` : ""}`;
+    const found = [];
+    const seen = new Set();
+    for (const one of root.querySelectorAll(takes)) {
+      // A tick box or radio in its label: the label is what a finger takes.
+      const el = one.matches("input[type=checkbox], input[type=radio]") && one.closest("label") || one;
+      if (seen.has(el)) continue;
+      seen.add(el);
+      let box = el.getBoundingClientRect();
+      if (box.width < 1 || box.height < 1 || !shown(el)) continue;
+      if (box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth) continue;
+      const style = getComputedStyle(el);
+      if (el.tagName === "A" && style.display === "inline" && el.parentElement
+        && /^(P|LI|SPAN|SMALL|EM|STRONG|DD|TD|FIGCAPTION|LABEL)$/.test(el.parentElement.tagName)
+        && (el.parentElement.textContent || "").trim().length > (el.textContent || "").trim().length + 12) continue;
+      // Cut by its scrolls or the screen: scrolled whole into view to be measured, then put back.
+      const around = scrolls(el);
+      const was = around.map((at) => [at, at.scrollLeft, at.scrollTop]);
+      const page = [scrollX, scrollY];
+      let moved = false;
+      if (!whole(box, around)) {
+        el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+        box = el.getBoundingClientRect();
+        moved = true;
+      }
+      try {
+        const cx = box.left + box.width / 2;
+        const cy = box.top + box.height / 2;
+        if (!mine(el, document.elementFromPoint(cx, cy))) continue;
+        const reach = (dx, dy) => {
+          let n = 0;
+          for (; n < 40; n++) {
+            const x = cx + dx * (n + 1);
+            const y = cy + dy * (n + 1);
+            if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) break;
+            if (!mine(el, document.elementFromPoint(x, y))) break;
+          }
+          return n;
+        };
+        const w = reach(-1, 0) + reach(1, 0) + 1;
+        const h = reach(0, -1) + reach(0, 1) + 1;
+        found.push({ name: name(el), what: what(el), w, h, small: Math.min(w, h) < least });
+      } finally {
+        if (moved) {
+          for (const [at, left, top] of was) at.scrollTo({ left, top, behavior: "instant" });
+          scrollTo({ left: page[0], top: page[1], behavior: "instant" });
+        }
+      }
+    }
+    return found;
+  }, { scope, least }).catch(() => []);
+}

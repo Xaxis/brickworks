@@ -5,12 +5,12 @@
 //
 //   node tools/web/a11y_flow.mjs [--out=DIR]               this checkout's web/ and api/, served here
 //   node tools/web/a11y_flow.mjs --url=<deployment>        a deployment's pages, the API answered here
-//   [--only=gallery,model] [--widths=390,1280] [--themes=light,dark]
+//   [--only=gallery,model] [--widths=390,1280] [--themes=light,dark] [--targets]
 //
 // Every page and every state design_flow.mjs visits (tools/web/site_pages.mjs:
 // each dialog and menu opened; on an object's page each of its other tabs
 // chosen, its panel judged), at 390 and 1280 px, light and dark, signed
-// out and signed in, judged two ways:
+// out and signed in, judged three ways:
 //
 //   axe-core (tools/web/axe-core, vendored): the WCAG 2.2 A and AA rules
 //     and its best practices. A serious or critical finding fails; the
@@ -24,12 +24,20 @@
 //     On the pages people use most, the controls they use are there by
 //     the names they are listed under below (NAMES), so a name that turns
 //     back into "Like" on twenty cards at once, or an icon button that
-//     loses its label, fails by name.
+//     loses its label, fails by name;
+//   a finger's targets, on a touch screen (a phone's width, or a width
+//     written with a t, 820t, a tablet's): every link, button, field, tab
+//     and summary a finger can hit is 44 points or more either way where a
+//     finger lands (tools/web/finger_targets.mjs, the device walk's own
+//     measure), a hit box drawn round a 32-point chip as good as a bigger
+//     chip (touchfit, 2026-12-04: 61 of the device walk's 73 clunks were
+//     the site's targets under 44). --targets judges only these.
 //
 // With no --url nothing leaves this machine, as in design_flow.mjs.
 // --out keeps each state's findings, page_width_theme_who.json.
 import { launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
+import { FINGER, fingerTargets } from "./finger_targets.mjs";
 import { onDeployment, sitePages, visit } from "./site_pages.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -47,7 +55,11 @@ const remote = args.url ? String(args.url).replace(/\/+$/, "").replace(/\/app$/,
 const base = remote || stand.ORIGIN;
 const out = args.out ? path.resolve(String(args.out)) : "";
 if (out) mkdirSync(out, { recursive: true });
-const widths = String(args.widths || "390,1280").split(",").map(Number);
+// A width, and whether it is a touch screen: a phone's (under 600) always, a wider one written
+// with a t (820t, an iPad's).
+const widths = String(args.widths || "390,1280").split(",")
+  .map((one) => ({ width: Number(one.replace(/t$/, "")), touch: /t$/.test(one) || Number(one.replace(/t$/, "")) < 600 }));
+const targetsOnly = Boolean(args.targets);
 const themes = String(args.themes || "light,dark").split(",");
 const only = args.only ? String(args.only).split(",") : null;
 const bypass = process.env.BW_BYPASS || process.env.VERCEL_BYPASS || "";
@@ -185,17 +197,34 @@ const lesser = new Map();
 let states = 0;
 let named = 0;
 
-async function judge(page, label, what, scope, { name, signedIn }) {
+async function judge(page, label, what, scope, { name, signedIn, touch }) {
   states += 1;
   const where = `${label} ${what}`;
   if (/\(missing\)$/.test(what)) {
     fail(where, "was not there to open");
     return;
   }
+  const found = [];
+  // A finger's targets, on a touch screen: each under 44 points either way.
+  let fingers = 0;
+  if (touch) {
+    const targets = await fingerTargets(page, { scope });
+    fingers = targets.length;
+    for (const one of targets.filter((t) => t.small)) {
+      found.push(`a finger's target under ${FINGER} points, ${one.w}x${one.h}: "${one.name}" (${one.what})`);
+    }
+  }
+  if (targetsOnly) {
+    for (const line of found) fail(where, line);
+    if (!found.length) {
+      passed += 1;
+      console.log(`  ok    ${where}: ${fingers} targets a finger's size`);
+    }
+    return;
+  }
   // The pointer off the page: a control under it is drawn hovered (a
   // brighter button, by a filter axe cannot read).
   await page.mouse.move(0, 0);
-  const found = [];
   for (const one of await axe(page, scope)) {
     if (one.impact === "serious" || one.impact === "critical") {
       for (const target of one.targets) found.push(`axe ${one.impact} ${one.rule} (${one.help}): ${target}`);
@@ -257,12 +286,12 @@ try {
   for (const one of PAGES) {
     if ((only && !only.includes(one.name)) || one.skip || (remote && one.local)) continue;
     for (const signedIn of one.signedInOnly ? [true] : [false, true]) {
-      for (const width of widths) {
+      for (const { width, touch } of widths) {
         for (const theme of themes) {
-          const label = `${one.name} ${width} ${theme} ${signedIn ? "in" : "out"}`;
-          const context = await visit(browser, one, { width, theme, signedIn, web, api, remote, headers, remoteDb });
+          const label = `${one.name} ${width}${touch && width >= 600 ? "t" : ""} ${theme} ${signedIn ? "in" : "out"}`;
+          const context = await visit(browser, one, { width, theme, signedIn, web, api, remote, headers, remoteDb, touch });
           const page = await context.newPage();
-          const how = { name: one.name, signedIn };
+          const how = { name: one.name, signedIn, touch };
           try {
             await page.goto(base + one.path, { waitUntil: "load", timeout: 60000 });
             if (one.ready && !(await one.ready(page, { width, signedIn }))) fail(label, "did not finish drawing");

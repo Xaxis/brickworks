@@ -1127,7 +1127,7 @@ main > section + section { border-top: 1px solid var(--line); }
    (a model's bookmark filled); how many once more than one. Its second
    half opens the lists, a dot on it while the item is in one. */
 .keep {
-	display: inline-flex; align-items: stretch; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+	display: inline-flex; align-items: stretch; border: 1px solid var(--line-strong); border-radius: var(--r-pill);
 	background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px var(--shade);
 }
 .model .frame > .keep { position: absolute; right: var(--s-2); bottom: var(--s-2); z-index: 1; }
@@ -1147,9 +1147,12 @@ main > section + section { border-top: 1px solid var(--line); }
 	font: inherit; font-size: var(--t-small); font-weight: 640; line-height: 1; cursor: pointer;
 }
 .keep > .keep-more { padding: 0 9px 0 7px; border-left: 1px solid var(--line); }
-.keep > button:hover { background: var(--panel-hi); }
-/* The pill clips its halves (one shape, its corners its own), so their
+/* One shape, its corners the halves' own, so a finger's room can reach
+   past them (a touch screen's, below the sheet's coarse rules); their
    focus ring is drawn inside them. */
+.keep > .keep-main { border-radius: var(--r-pill) 0 0 var(--r-pill); }
+.keep > .keep-more { border-radius: 0 var(--r-pill) var(--r-pill) 0; }
+.keep > button:hover { background: var(--panel-hi); }
 .keep > button:focus-visible { outline-offset: -3px; }
 .keep .icon { width: 18px; height: 18px; }
 .keep:has(> [aria-pressed="true"]) { border-color: var(--accent-edge); }
@@ -2685,10 +2688,9 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
    comment's Reply, Hide it and Report it (24 px links before), a
    snackbar's act, a page's contents, the theme's three. Last in the
    sheet, so each component's own 36 gives way to it; the beta's strip
-   keeps its own (44 on a phone, sitewalk4). Pills stay a finger's 32, as
-   chips are on the phone apps people know, but for Talk's sorts, the way
-   through its list (web/talk.css), and a link inside a sentence keeps
-   its line. */
+   keeps its own (44 on a phone, sitewalk4). A pill, a name and a word
+   that is a link keep the size they are drawn at, with a finger's room
+   round them (below). */
 @media (pointer: coarse) {
 	.cta.small, .icon-btn.small, .model .social .icon-btn, .keep > button, .keep-panel .keep-new-open, .post-say,
 	.said-more, .post-acts, .toast-act, .page-toc a, .theme-choice .segmented > button { min-height: var(--control-h); }
@@ -2698,15 +2700,42 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	   it), and a strip that scrolls clips that px: Talk's boards took a
 	   touch on 43 of their 44 (sitewalk4, elementFromPoint). One px more. */
 	.tabs a, .tabs button { min-height: calc(var(--control-h) + 1px); }
-	/* A link on a line of its own beside a head, and a page's crumbs: the
-	   home feed's See the gallery and a set page's Gallery › Sets › theme
-	   took a touch on 32 px (appwalk3 F8, 2026-11-30). Each gets a 44-point
-	   square of room drawn round the word (::before), out of the flow, as
-	   Talk's links have (sitewalk4): grown in the flow, the crumbs' line and
-	   the feed's head grew 12 px and the head's rule moved off the tabs'. */
-	.crumbs a, .talk-crumbs a, .feed-head > a, .section-head > a, .scroller-head > a { position: relative; }
-	.crumbs a::before, .talk-crumbs a::before, .feed-head > a::before, .section-head > a::before, .scroller-head > a::before {
+	/* A finger's room round a target drawn smaller than one: a pill (the
+	   gallery's kinds and Filters, a tag, ✓ Tested), a designer's name on a
+	   card, a word that is a link or a button ("Say what it is based on"),
+	   a page's crumbs, a link beside a head, a Talk row's board, starter
+	   and Reply. Each keeps the size it is drawn at, as chips are on the
+	   phone apps people know, and gets a 44-point box round its middle
+	   (::after), out of the flow, so its row keeps its spacing: grown in
+	   the flow, the crumbs' line and the feed's head grew 12 px and the
+	   head's rule moved off the tabs' (appwalk3 F8, 2026-11-30), and a
+	   Talk row's three lines spread ~50 px apart (sitewalk4). The device
+	   walk's site clunks were these, at 28 to 36 points (touchfit,
+	   2026-12-04). Weightless (:where), so a component that places its own
+	   (absolute, a stretched link's z-index) keeps it. */
+	:where(a.pill, button.pill, summary.pill, a.link, button.link, .model a.who, .crumbs a, .talk-crumbs a,
+		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply) { position: relative; }
+	:where(a.pill, button.pill, summary.pill, a.link, button.link, .model a.who, .crumbs a, .talk-crumbs a,
+		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply)::after {
 		content: ""; position: absolute; top: 50%; left: 50%; width: var(--control-h); min-width: 100%;
-		height: var(--control-h); transform: translate(-50%, -50%);
+		height: var(--control-h); min-height: 100%; transform: translate(-50%, -50%);
 	}
+	/* A row of pills that scrolls clips what reaches past it: 6 px over and
+	   under a pill is the room its box needs. One that wraps leaves 12 px
+	   between its lines, so each line's boxes meet and none lies over
+	   another's pill. */
+	.pills.scroller { padding-block: 6px; }
+	.pills:not(.scroller) { row-gap: var(--s-3); }
+	/* Save and its lists (a card's, the model page's): each half's room is
+	   a finger's square from the pill's middle out, over the picture's foot
+	   on a card (the halves are 34 and 36 wide there, the picture behind
+	   them). The model page's row has its neighbours 4 px off, so there each
+	   half is drawn a finger wide. */
+	.keep > button::before {
+		content: ""; position: absolute; top: 50%; width: var(--control-h); min-width: 100%;
+		height: var(--control-h); min-height: 100%; transform: translateY(-50%);
+	}
+	.keep > .keep-main::before { right: 0; }
+	.keep > .keep-more::before { left: 0; }
+	.action-bar > .keep > button { min-width: var(--control-h); justify-content: center; }
 }
