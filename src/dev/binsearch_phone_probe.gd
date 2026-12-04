@@ -97,7 +97,41 @@ func _run() -> void:
 		for scale: float in SCALES:
 			await _lay(size, scale)
 			await _sheet(size, scale)
+	await _turn_keeps_words()
 	_finish()
+
+
+## Words typed in the search kept as the phone turns and back: the turn lays
+## the studio out again and frees the sheet the search stands in, which puts
+## it back in the bin first (PhoneShell._rebuild); it then stands in the new
+## sheet's head, whole, with the words in it and the parts they found.
+func _turn_keeps_words() -> void:
+	var bin: PartsBin = _phone.bin
+	for size: Vector2i in [Vector2i(390, 844), Vector2i(844, 390), Vector2i(390, 844)]:
+		await _lay(size, 1.5)
+		await _open_parts()
+		var search: LineEdit = bin.get("_search")
+		var label: String = "turned to %dx%d at 150%%" % [size.x, size.y]
+		if size == Vector2i(390, 844) and search.text.is_empty():
+			search.grab_focus()
+			search.text = "2x4"
+			search.text_changed.emit("2x4")
+			await _frames(90)
+			search.release_focus()
+			await _frames(20)
+			continue
+		var head: Control = _phone.get("_parts").get("handle")
+		var row: Control = _first_row(bin)
+		var list: ScrollContainer = bin.get("_scroll")
+		var shown: Rect2 = _shown(search)
+		var whole: bool = search.is_visible_in_tree() and shown.size.x >= search.size.x - 1.0 \
+			and shown.size.y >= search.size.y - 1.0
+		_ok(search.text == "2x4" and head != null and head.is_ancestor_of(search) and whole,
+			"%s: the search keeps \"2x4\" (\"%s\"), whole in the sheet's head" % [label, search.text])
+		_ok(row != null and _whole_in(list, row), "%s: the first part it found whole in the list (%s)" % [
+			label, _r(row.get_global_rect()) if row != null else "none"])
+		await _picture("turned_%dx%d" % [size.x, size.y])
+		await _close_parts()
 
 
 ## The window at [param size], at Interface size [param scale], laid out as
@@ -304,10 +338,13 @@ func _close_parts() -> void:
 	await _frames(20)
 
 
-## One turn of a wheel down over the middle of [param list], in the
-## window's input.
+## One turn of a wheel down near the foot of [param list], over its parts,
+## in the window's input. Over its middle, a list with the chips' window in
+## it turned the chips' own rows and not the list (pre261 at 150%: "the list
+## scrolled 0").
 func _wheel(list: Control) -> void:
-	var at: Vector2 = root.get_final_transform() * (list.get_screen_transform() * (list.size * 0.5))
+	var at: Vector2 = root.get_final_transform() * (list.get_screen_transform() \
+		* Vector2(list.size.x * 0.5, list.size.y - 12.0))
 	for pressed: bool in [true, false]:
 		var turn := InputEventMouseButton.new()
 		turn.button_index = MOUSE_BUTTON_WHEEL_DOWN
