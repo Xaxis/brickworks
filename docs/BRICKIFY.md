@@ -7929,6 +7929,68 @@ puts exrev45c's probe in a suite list, which `check.sh --lists` asks.
   studs, and slopes whose foot misses a stud** (round 47's) are as they
   were.
 
+### The forty-ninth round: a join two plates thick (2026-12-04)
+
+Round 48 kept Objaverse's turned build but left it 0.41 points under
+the build without turned sides, because the turned build loses the moon.
+Round 49 measured what is lost on the fourteen and why. Unit `snot49`,
+from `152f41b12` (round 48's record; not yet in pre261, whose tip was
+`9893f1bb9`). The bench change is `43b653b04` (the base, `snot49base`),
+the fix `980507682` (the arm, `snot49a1`). Scripts, logs and pictures are
+in `bench/results/snot49-2026-12-04` (`FINDINGS.txt`).
+
+#### What is lost, and why
+
+`brickify_bench` now says, for each region no part fills down to six
+cells, where it is, how many of its cells the measuring added (thin:
+thinner than a stud; join: a way to a piece apart), how many lie inside,
+and which line of the build's `left_out` took its parts out, if any
+(`"lost_detail"`; `scripts/lost49.py` reads it across the fourteen).
+
+- **Objaverse:** the one region of a hundredth or more is the moon
+  (`pictures/objaverse_front_mesh_base.png`: the mesh, left, beside the
+  base's build). Round 48 called it "the moon on its stick", but the
+  file has no stick. The moon is a disc of no thickness standing free,
+  about six studs behind the mountains, at the back of the grid (z = 0).
+  The measuring makes it a wall one stud thick of thin cells. `_join`
+  joins it to the mountain by a way through the air at plate 62, z 1
+  to 6, x 24 to 27. `_widened` makes that way two studs wide, but it
+  stays one plate thick, because `_two_plates` runs before the join.
+- **Laid,** that way is six plates side by side in one layer. Plates
+  side by side hold nothing, so each is a piece apart (round 48's diag:
+  one-part pieces at plate 62, z 1 to 6). The moon (122 to 127 parts)
+  touches only them, no tie reaches it, and the check takes it out, in
+  the turned build and in the build without turned sides alike. The
+  "grey arm with a black tip" in the base's pictures is that way.
+- **The other thirteen** lose between 0.2 and 1.2 per cent, in no region
+  of a hundredth, scattered over their surfaces. None of them has a
+  way across the air.
+
+#### The rule (`Brickify._two_thick`)
+
+Each cell of a join's way that is one plate thick is given the cell under
+it, or the cell over it where that one is not free, as `_two_plates`
+does for a thin part. A builder joins a part that hangs in the air with
+bricks or plates that overlap. A way two plates thick laid by the
+pattern has its seams crossed, so it holds what it carries, and the
+balance check weighs it as any other joint. A pillar's cells already
+stand one on another and are left as they were.
+
+`brickify_probe` gains "a disc floating behind a block": a slab 20
+studs tall and, about two and a half studs behind it, a flat disc of
+seven studs. The join must be a way across the air with no cell one
+plate thick. The build must cover nine tenths of the disc, lose no
+region, and leave no joint past its load. The same case runs alone on
+the base and the arm (`scripts/disc49.gd`, into `disc/`).
+
+#### The bars
+
+The set (the fourteen with the base beside at the same moment, both
+orders, the Brickify and stability probes, renders, the picture judge
+with its A/A, the Python suite and the static checks) was queued behind
+rel-m374's release job. Its numbers go in `FINDINGS.txt` as each run
+ends.
+
 ### Proof
 
 The thirty-seventh round's runs (`snot37`, 2026-12-01), all in
