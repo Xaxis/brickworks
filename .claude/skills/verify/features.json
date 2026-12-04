@@ -2575,6 +2575,14 @@
       "tests": []
     },
     {
+      "id": "cli:mirrorwarm probe",
+      "kind": "cli",
+      "entry": "src/dev/mirrorwarm_probe.gd",
+      "reach": "tools/probe.sh mirrorwarm_probe   (headless, Orthanc with copies: the lift's ask after a paint in a copy under 50 ms cold and weighing no shape, the words and every best_match/exact_match as pre261's, no frame of the paint-then-lift walk over 33 ms)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:model library",
       "kind": "cli",
       "entry": "tools/library_build.py",

@@ -5794,6 +5794,13 @@
       "area": "building"
     },
     {
+      "kind": "cli",
+      "label": "mirrorwarm probe",
+      "entry": "src/dev/mirrorwarm_probe.gd",
+      "reach": "tools/probe.sh mirrorwarm_probe   (headless, Orthanc with copies: the lift's ask after a paint in a copy under 50 ms cold and weighing no shape, the words and every best_match/exact_match as pre261's, no frame of the paint-then-lift walk over 33 ms)",
+      "area": "building"
+    },
+    {
       "kind": "ui",
       "label": "ball joints by hand",
       "entry": "src/assembly/joint_snap.gd",
