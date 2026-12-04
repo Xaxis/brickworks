@@ -1972,6 +1972,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   save “Car”.", "View › Show everything", "Save   Ctrl+S", "copied 1 part
   — Ctrl-V to paste", "by brickmanbill", the four examples' titles beside
   their counts, Ask's line, …), each said with only its names in English,
+  and the twelve lines a worded pattern with an open place at its edge
+  tore while they had no entry ("paste again to try again" in "%s again",
+  "Undo takes it out." in "Undo %s", "Not saved: there are no parts …" in
+  "Not saved: %s.", "each side is 1 to 32 studs" in "%s studs", …), each
+  said whole by its own entry (locale390),
   and model_store's notices of a last model that did not open said whole. With `PROBE_SIZE=390x844 … --pictures=DIR`
   (a window) start-up keeps a model none of whose parts this build has
   and the notice is pictured in en/de/fr/es (`DIR/390x844_<code>_notice.png`).

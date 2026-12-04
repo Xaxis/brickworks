@@ -89,6 +89,29 @@ const PATTERNED: Array = [
 	# named with " in " and " and " are studio_words_probe's).
 	["Asks in Talk's Help about step 3, with the 2 × 4 brick in red and the 1 × 2 plate in blue lit in 3D.",
 		[], ""],
+	# The twelve lines a worded pattern with an open place at its edge took
+	# while they had no entry ("%s again", "Undo %s", "Not saved: %s.",
+	# "%s studs", "%s parts", "wrote %s", "Sign in with %s", "Not asked: %s",
+	# "This week's quick build: %s"), drawn half in each language (langpat2's
+	# known edge): each is said whole by its own entry now (locale390).
+	["the booklet is open in a new tab, 12 steps; the picture behind its pages is missing from the "
+		+ "model's file: Page setup… chooses it again", [], ""],
+	["Kept \"Wave\": every motion, in order. Name it; Up and Down change the order. Undo takes it out.",
+		["\"Wave\""], ""],
+	["Not asked: it could not be published just now.", [], ""],
+	["Not saved: there are no parts on the baseplate, and “Tower” has 3. Clear the baseplate first if "
+		+ "it is meant to be empty.", ["Tower"], ""],
+	["The photo you choose is sent to Brickognize (brickognize.com), a third party that identifies "
+		+ "LEGO® parts. Under its terms it may keep the photo and use it to train its recognition, and "
+		+ "it is for personal, non-commercial use: Pro’s licence for commercial use does not cover "
+		+ "it.\n\nNothing is sent until you choose a photo.", [], ""],
+	["This week's quick build: Lighthouse. Publish it by 7 December to enter.", ["Lighthouse"], ""],
+	["Took \"Hinge 2\" out of it; the motion stays in the model. Undo puts it back.", ["\"Hinge 2\""], ""],
+	["a round part is 1 to 16 studs across", [], ""],
+	["could not paste: 3 parts did not load — paste again to try again", [], ""],
+	["each side is 1 to 32 studs", [], ""],
+	["orangecheck did not answer in time. Sign in with orangecheck again.", [], ""],
+	["wrote car.html, 12 steps", ["car.html"], ""],
 ]
 ## The notices of a last model that did not open, as ModelStore words them.
 const NOTICES: Array = [
