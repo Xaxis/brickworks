@@ -35,8 +35,13 @@ def _alive(pid: int) -> bool:
         os.kill(pid, 0)
     except ProcessLookupError:
         return False
-    # A zombie is gone but for its parent's wait.
-    stat = Path("/proc/%d/stat" % pid).read_text() if Path("/proc/%d/stat" % pid).exists() else ""
+    # A zombie is gone but for its parent's wait. Read, not looked for first:
+    # reaped between the look and the read, the read raised (framefit2's
+    # suite, 2 runs in 4 under load).
+    try:
+        stat = Path("/proc/%d/stat" % pid).read_text()
+    except OSError:
+        return False
     return bool(stat) and stat.rsplit(")", 1)[1].split()[0] != "Z"
 
 
@@ -195,7 +200,14 @@ def test_a_term_sent_to_the_watchdog_reaches_the_probe_and_ends_both(tmp_path):
         time.sleep(0.05)
     proc.send_signal(signal.SIGTERM)
     assert proc.wait(15) == -signal.SIGTERM
-    assert not _alive(int(pids.read_text()))
+    # The group's TERM lands as the watchdog ends; under load the sleep can
+    # still be dying a moment after (failed once in 9 runs at load 20).
+    child = int(pids.read_text())
+    for _ in range(50):
+        if not _alive(child):
+            break
+        time.sleep(0.1)
+    assert not _alive(child)
 
 
 def test_a_watchdog_killed_outright_takes_godot_with_it(tmp_path):
