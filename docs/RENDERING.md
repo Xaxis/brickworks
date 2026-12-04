@@ -6570,6 +6570,103 @@ texture. At 0.12 the grain fell, but blotches and "even, soft light" took its pl
 as `tent_box` gives the bench), timed against the 1.10x bar; never a brighter room. On the bench, a
 colour round for the light colours.
 
+## 5br. Light colours as light as the photographs', red and blue no lighter (photoreal69, NO-GO)
+
+**NO-GO: nothing lands but this record.** Branch `photoreal69`: `c4a00fc5e` (the camera's shoulder)
+and `db37aeca3` (red's and blue's fitted albedo dropped), on round 68's record `fd8356864` (round 67's
+code; neither pre261 nor origin/pre261 held it or round 67's `cbeb6391a` when this round began). The
+gentler shoulder brings the light colours to their photographs, but deepens every shadow on a keyed
+backdrop by as much, and dropping red's fit puts red further under at every place. Results and scripts
+are in `bench/results/photoreal69-2026-12-04/` (`FINDINGS.txt` first).
+
+**What was wrong, by cause.** Each named face on the bench's two sets (the white tent, as the
+photographs were taken), Oklab L of the mean linear colour over draws 41-48 against the photograph's
+same face (`face69.py`; the light behind each pixel taken back through the camera exactly, `sim69.py`).
+Three causes, told apart by their numbers (`fit69.txt`, `knee69.txt`):
+
+- **The camera's shoulder (white, yellow, trans yellow).** At round 67 6660's white sides drew L 0.905
+  against 0.979, its yellows 0.81 against 0.88, 6532's yellows 0.83-0.85 against 0.87-0.88, while grey
+  and black sat within 0.03 of theirs. The light the photographs imply through our camera, over the
+  light we drew, rose with a colour's lightness whatever its hue (white 2.0, yellow 1.76, red 1.45,
+  black 0.75 on 6660): the signature of a curve, not of a colour. The shoulder started at 0.6 and reached
+  white only at 2.5, so every face whose brightest channel sits up there was pressed. Exposure alone
+  (one gain a set) left white and yellow 0.03 under and pushed blue to +0.10; the curve fits them both.
+- **Red's and blue's reflectance (the colour table's fits).** Blue drew +0.094 on 6532's overalls, +0.068
+  on paper, +0.049 on the studio 2x2's top, and more chromatic than its photographs (C +0.03), so its
+  light, not a veil. `PRODUCT_ALBEDO` gave blue 1.44 times the table's and red 1.32 times (photoreal3,
+  fitted under a camera that pressed a saturated face's brightest channel hard). With the gentler
+  shoulder the fit for blue wants 0.63-0.69 of itself: the table's own.
+- **Exposure, per photograph.** 6660's photograph is exposed about 20% brighter than 6532's (one gain a
+  set fits 1.07 and 1.26). One rule cannot follow both; nothing here tries.
+
+What none of this explains: red's top against its sides. 6660's red bonnet is +0.052 at round 67 while
+its sides are -0.008; it is lighter and greyer than the photograph's (C 0.162 against 0.200), as a veil
+on a top would be (the played plastic's dust film and the coat's mirror of the tent's top). Every rule
+above moves a red top and a red side together.
+
+**The build.** `camera_curve`'s knee at 0.8 and white at 1.6 (`path_tracer_resolve.glsl`,
+`StudioRender.CAMERA_KNEE`/`CAMERA_TOP`, Cycles' `finish.py`): one rule for every colour, the browser's
+resolve built from the same file (`tracer_port.py`). Red and blue take the colour table's own colour
+(`PathTracer.PRODUCT_ALBEDO` keeps green, which is the table's, and black, measured darker). Nothing
+is added to a picture's cost. Two arms, each drawn at draws 41-48 from a locked snapshot: a (the shoulder
+alone, `c4a00fc5e`) at the bench, and c (the shoulder with the fits dropped, `db37aeca3`) at every place.
+Round 67 was redrawn from `fd8356864` at the same draws, as its own draws had gone with its scratch.
+
+**Results.** Per colour, every place with photographs (bench, leather and paper for 6532; bench,
+leather, wood and terrazzo for 6660), mean dL against the photograph's same face, measured on round
+67's own pixels (`face69_r67_c.txt`, faces n):
+
+| colour | round 67 | c | |
+|---|---|---|---|
+| white (15) | -0.030 | -0.013 | nearer |
+| yellow (17) | -0.062 | -0.037 | nearer |
+| trans yellow (4) | -0.170 | -0.161 | nearer |
+| blue (3) | +0.049 | +0.018 (mean abs 0.059 against 0.058) | over on bench and paper, under on leather |
+| red (18) | -0.077 | -0.106 | further under |
+| black (14) | -0.009 | -0.010 | the same |
+| the bench's shadow under 6532's bed (1) | -0.028 | -0.150 | much darker |
+
+On the bench alone (the bar's place), 6660's white sides went -0.074 to -0.041, its yellows -0.070 and
+-0.075 to -0.044 and -0.048, 6532's yellows -0.026..-0.048 to -0.018..+0.006; blue's overalls +0.094 to
++0.065. Red: 6532's helmet +0.043 to +0.027, but 6660's bonnet +0.052 to +0.066 and its boom, side and
+tyres' reds -0.008, -0.008, -0.024 to -0.038, -0.040, -0.056: five times further under, the tyres' twice. Arm a (the shoulder with the fits kept) drew red's faces lighter still (bonnet +0.068, helmet
++0.061) and blue +0.108. The studio close-ups (`close69_r67_c.txt`): red's 2x2 top +0.018 to -0.004,
+blue's +0.049 to +0.025, green +0.086 unchanged.
+
+Where c draws darker than round 67 by 12 levels or more (`darker69.py`, `look/darker_*`) is almost all
+the backdrop's shadow under and beside the model, and the glass seen into it. The reason is the
+backdrop's key (`StudioRender`'s caught light, `_untoned_colour`): the backdrop's light is chosen so its
+lit part draws exactly its colour through the curve. A gentler shoulder needs less light for the same
+white, so the same shadow, a share of that light, falls lower: with the backdrop drawn at 0.96, a shadow
+with half its light drew 0.73 under the old shoulder and 0.62 under the new. The photographs' bench
+shadow (L 0.803) sits on the old shoulder's (0.775), not the new one's (0.653).
+
+The judge (photoreal16's solo judge from `judgetree-9330067aa`, two pools of 3 trials by 4 rounds, c
+against round 67 at the same draws beside round 67's A/A, `judge69_c.txt`) put c below round 67's A/A on
+six of seven shots: terrazzo 6660 -0.071 (8 of 8 draws under), leather 6660 -0.040, wood 6660 -0.031,
+leather 6532 -0.023, paper 6532 -0.022, the bench's 6660 -0.011; only the bench's 6532 held (+0.011).
+Two of c's 672 verdicts answered render (round 67's none). Its tells (`tells69_c_u.txt` against
+`_b`): clean plastic named 494 times against 372 (0.73 of render tells against 0.55), denoiser blotch
+165 against 71, even light and soft shadows 293 against 225: the lighter faces read as cleaner, flatter
+plastic, and the deeper backdrop shadows' edges as blotches.
+
+Card time 0.997x (same-moment pairs, median of 8; A/A 1.014), browser pass 0.994x (3 pairs; A/A 1.000).
+Black squares 0 in 96 pictures. The Python suite on `db37aeca3`: 2559 passed, 0 failed (78 skipped);
+check.sh --lists, featuremap check and site_lang --check clean. The probes were stopped on the verdict.
+
+**What it means.** The light colours' shortfall is not the camera's curve: the curve that fits the
+photographs' white and yellow faces gives their paper's shadow a fall it does not have. One curve
+draws both from one camera, so the light colours are short of light, not of curve. Across every place
+the model's faces draw under their photographs nearly everywhere (white, yellow, trans yellow, and red
+at leather, wood, terrazzo and paper by 0.01-0.23) while the keyed backdrop draws its own colour, which
+points at the light the model gets against the light its backdrop is keyed to. The exceptions are blue
+(the 1.44 fit: over at bench and paper) and red's tops at the bench (a veil, as above).
+
+**Next.** Keep the old shoulder. Measure the model's light against the backdrop's at each place (a
+white face's L against its backdrop's lit L, photograph and render), and if the model is short by one
+share at every place, give the model that light as a property of the studio's lamps against the
+backdrop's key, not of any colour. Then drop blue's fit alone and judge red's top as a veil of its own.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
