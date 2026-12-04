@@ -110,6 +110,8 @@ func _run() -> void:
 	_ledge_kept()
 	_hung_tile()
 	_beside_a_brick()
+	_corner_tie()
+	_split_refused()
 
 	print("")
 	print("  reading the files")
@@ -637,6 +639,93 @@ func _beside_a_brick() -> void:
 	_check("pieces %d, then %d; a plate across x 0 and 1 at plate 1 (%s); bricks left %d; %d of 13 plates in parts"
 		% [before, plan.pieces().size(), across, bricks, plates],
 		before == 2 and plan.pieces().size() == 1 and across.size() == 1 and bricks == 0 and plates == 13)
+
+
+## Two plates stacked beside the end of a 1 x 2 plate that only its other
+## end holds, on a plate under it: a straight plate across reaches the free
+## end, which stands on nothing, so the tie lays the three studs of the L as
+## a corner plate (Plan._corner_ways), held where the 1 x 2 was. At each
+## quarter turn, so each of the corner's turns is placed where its studs
+## are read, and the check says so. Round forty-six: 3DBenchy's two stacks
+## of plates inside its cabin wall at 48 studs were taken out for want of it.
+func _corner_tie() -> void:
+	print("")
+	print("  a stack beside a plate held at its far end")
+	var turn := func(cell: Vector2i, quarters: int) -> Vector2i:
+		var out: Vector2i = cell
+		for _q: int in quarters:
+			out = Vector2i(1 - out.y, out.x)
+		return out
+	for quarters: int in 4:
+		var stack: Vector2i = turn.call(Vector2i(0, 0), quarters)
+		var free: Vector2i = turn.call(Vector2i(0, 1), quarters)
+		var held: Vector2i = turn.call(Vector2i(1, 1), quarters)
+		var columns: Dictionary = {
+			stack: PackedInt32Array([-1, 15, 15]),
+			free: PackedInt32Array([-1, 15, -1]),
+			held: PackedInt32Array([15, 15, -1])}
+		var plan := Shapes.Plan.new(columns, 3, false, _library)
+		var plate := func(cell: Vector2i, y: int) -> Dictionary:
+			return plan._annotated({"part": "3024", "color": 15, "x": cell.x, "y": y, "z": cell.y, "rot": 0},
+				Shapes.CORE_PLATES, 1, true)
+		plan.made = [plate.call(held, 0), plate.call(stack, 1), plate.call(stack, 2)]
+		for part: Dictionary in plan._tile({free: true, held: true}, 1, 15, Shapes.CORE_PLATES, {}, -1):
+			plan.made.append(plan._annotated(part, Shapes.CORE_PLATES, 1, true))
+		var before: int = plan.pieces().size()
+		var tied: int = plan.tie_reaches()
+		var corner: Array = []
+		for one: Dictionary in plan.made:
+			if str(one["part"]) == Shapes.CORNER_PLATE:
+				corner.append(str(one["_cells"]))
+		var model: Assistant.Model = Brickify._model_of(plan.made, "corner", _checker)
+		var verdict: Dictionary = _checker._check(model, true)
+		_check("turned %d: pieces %d, tied %d, then %d; the corner over %s; the check: %s, %d pieces"
+			% [quarters, before, tied, plan.pieces().size(), corner, verdict["summary"], int(verdict["pieces"])],
+			before == 2 and tied == 1 and plan.pieces().size() == 1 and corner.size() == 1
+			and bool(verdict["ok"]) and int(verdict["pieces"]) == 1)
+
+
+## A stack beside a 1 x 2 plate of the rest that is its bridge: a plate
+## under one end holds it, a plate over the other end stands on it. The
+## first way lays a 1 x 2 across the stack's foot and the bridge's far end,
+## and the bridge's near end alone: the stack joins the plate over, and the
+## plate under is cut off with the near end, as many pieces as before.
+## Round forty-seven refuses that way where it is, with no count of the
+## whole lay (Plan._splits, "split" in reach_counts). The next way, a 1 x 2
+## across the stack's top and the plate over, stands on the bridge and ties
+## all four with the one count spent; round forty-six counted both. The
+## Objaverse scene at 48 studs spent 32 of its 96 counts on such ways.
+func _split_refused() -> void:
+	print("")
+	print("  a way that splits the rest is refused before its count")
+	var stack := Vector2i(0, 1)
+	var near := Vector2i(1, 0)
+	var far := Vector2i(1, 1)
+	var columns: Dictionary = {
+		stack: PackedInt32Array([-1, 15, 15]),
+		near: PackedInt32Array([15, 15, -1]),
+		far: PackedInt32Array([-1, 15, 15])}
+	var plan := Shapes.Plan.new(columns, 3, false, _library)
+	var plate := func(cell: Vector2i, y: int) -> Dictionary:
+		return plan._annotated({"part": "3024", "color": 15, "x": cell.x, "y": y, "z": cell.y, "rot": 0},
+			Shapes.CORE_PLATES, 1, true)
+	plan.made = [plate.call(near, 0), plate.call(far, 2), plate.call(stack, 1), plate.call(stack, 2)]
+	for part: Dictionary in plan._tile({near: true, far: true}, 1, 15, Shapes.CORE_PLATES, {}, -1):
+		plan.made.append(plan._annotated(part, Shapes.CORE_PLATES, 1, true))
+	var before: int = plan.pieces().size()
+	var tied: int = plan.tie_reaches()
+	var counts: Dictionary = plan.reach_counts
+	var corner: int = 0
+	for one: Dictionary in plan.made:
+		corner += 1 if str(one["part"]) == Shapes.CORNER_PLATE else 0
+	var model: Assistant.Model = Brickify._model_of(plan.made, "split", _checker)
+	var verdict: Dictionary = _checker._check(model, true)
+	_check("pieces %d, tied %d, then %d; ways laid %d, refused as splits %d, counted %d; %d parts, corners %d; the check: %s, %d pieces"
+		% [before, tied, plan.pieces().size(), int(counts.get("laid", 0)), int(counts.get("split", 0)),
+		int(counts.get("counted", 0)), plan.made.size(), corner, verdict["summary"], int(verdict["pieces"])],
+		before == 2 and tied == 1 and plan.pieces().size() == 1 and int(counts.get("laid", 0)) == 2
+		and int(counts.get("split", 0)) == 1 and int(counts.get("counted", 0)) == 1 and plan.made.size() == 4
+		and corner == 0 and bool(verdict["ok"]) and int(verdict["pieces"]) == 1)
 
 
 func _brickify(name: String, mesh: MeshFile, options: Brickify.Options,

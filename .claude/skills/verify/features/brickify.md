@@ -239,8 +239,23 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   part beyond the joint; each round weighed and kept only if better, and a
   second round of pillars alone for what is still past its load (a tie skips
   the rest of its piece's joints until the next weighing); with
-  sides turned, slivers of three parts or fewer at the core's top taken out
-  before the check (`Plan.caps_apart`).
+  sides turned, each piece still apart tied to the rest by rule first
+  (`Plan.tie_reaches`, `Shapes.last["tied_reaches"]`, `"reach_counts"`,
+  `"untied"`): a plate or brick of it and one of the rest side by side laid
+  again with a part across (since the forty-third round), across heights
+  and onto tiles (since the forty-fourth), and once those are spent for
+  every piece, a 2420 corner plate across an L of three studs of a pair of
+  one colour, standing on what held a plate of the rest held only at its
+  far end (since the forty-sixth: `Shapes.CORNER_PLATE`, `Plan._tie_corner`,
+  `_corner_ways`, its studs read off its mesh by `_corner_turns`;
+  `brickify_probe`'s "a stack beside a plate held at its far end", at each
+  quarter turn); each way refused before the whole lay's pieces are counted
+  if its new parts do not touch both sides, or (since the forty-seventh) if
+  the largest piece's own bridges (`Plan._bridges`, walked once a round)
+  say it splits the rest or leaves the part across apart (`Plan._splits`,
+  `"split"` in `"reach_counts"`; `brickify_probe`'s "a way that splits the
+  rest is refused before its count"); then slivers of three parts or fewer
+  at the core's top taken out before the check (`Plan.caps_apart`).
   The report: `coverage`, `lost` (regions of the model no part fills, a
   hundredth of it or more, each said where it is), `left_out`, `joined`,
   `tied`, `propped`, `stand`, `balance`. `Brickify.said` puts it in words for the panel
