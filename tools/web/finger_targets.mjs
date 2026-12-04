@@ -88,11 +88,15 @@ export async function fingerTargets(page, { scope = null, least = FINGER, whole:
         && /^(P|LI|SPAN|SMALL|EM|STRONG|DD|TD|FIGCAPTION|LABEL)$/.test(el.parentElement.tagName)
         && (el.parentElement.textContent || "").trim().length > (el.textContent || "").trim().length + 12) continue;
       // Cut by its scrolls or the screen: scrolled whole into view to be measured, then put back.
+      // Whole with a finger's reach round it: a name at the screen's foot met the screen's edge
+      // (or nothing) 4 points under it, where a finger scrolls it up first (touchfit2).
       const around = scrolls(el);
       const was = around.map((at) => [at, at.scrollLeft, at.scrollTop]);
       const page = [scrollX, scrollY];
+      const half = least / 2;
+      const reached = { left: box.left - half, top: box.top - half, right: box.right + half, bottom: box.bottom + half };
       let moved = false;
-      if (!whole(box, around)) {
+      if (!whole(box, around) || !whole(reached, [])) {
         el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
         box = el.getBoundingClientRect();
         moved = true;

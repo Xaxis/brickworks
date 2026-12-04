@@ -201,9 +201,10 @@ dialog.bases-dialog .actions { margin-top: 16px; }
 /* By finger, a fact that is a link has a 44-point box round its 24 (the
    site's coarse rule): the cut reaches past it above and below, and its
    lines are 20 px apart so one line's boxes never lie over the next's
-   (touchfit2: 40 and 42 points on an iPad, the clip's 8 px). */
+   (touchfit2: 40 and 42 points on an iPad, the clip's 8 px), nor over
+   the line under the list (your "Say what it is based on", 41). */
 @media (pointer: coarse) {
-	.model-page .facts { row-gap: 20px; clip-path: inset(-12px -12px -12px 13px); }
+	.model-page .facts { row-gap: 20px; margin-bottom: 18px; clip-path: inset(-12px -12px -12px 13px); }
 }
 .model-page .facts .pill { white-space: normal; max-width: 100%; }
 /* A fact is a block of words, its spaces kept (as a flex box a fact's
@@ -729,6 +730,12 @@ dialog.report legend { font-size: var(--t-small); color: var(--ink-soft); margin
 .build-strip figcaption { padding: 8px 10px 10px; font-size: var(--t-small); color: var(--ink-soft); overflow-wrap: anywhere; }
 .build-strip figcaption q { display: block; color: var(--ink); margin-bottom: 4px; }
 .build-strip figcaption a { color: var(--ink); }
+/* Under a finger, Report it and Hide under a build's photo are a finger
+   tall in the flow: a box round them lay under the builder's name above
+   and past the photo's clipped foot (36, touchfit2). */
+@media (pointer: coarse) {
+	.build-strip figcaption > .link { display: inline-flex; align-items: center; min-height: var(--control-h); }
+}
 .add-build { margin-top: 10px; }
 .add-build .build-form { display: grid; gap: 10px; max-width: 520px; margin-top: 4px; }
 .add-build .said { margin: 6px 0 0; color: var(--ink-soft); }
@@ -897,6 +904,16 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 	.notice > .row-body { display: contents; }
 	.notice > .row-body > .row-title { grid-column: 2; grid-row: 1; align-self: center; }
 	.notice > .row-body > :not(.row-title) { grid-column: 2 / -1; min-width: 0; }
+}
+/* Under a finger, a group's name keeps its room (site.css) clear of its
+   first line's 44: they met 12 px under the name's middle on a tablet and
+   20 on a phone, where the name sits beside Done and More (34 and 42,
+   touchfit2). */
+@media (pointer: coarse) {
+	.notice .lines { margin-top: 10px; }
+}
+@media (pointer: coarse) and (width < 600px) {
+	.notice .lines { margin-top: 2px; }
 }
 .notice .lines .avatar.small, .notice .lines .icon { margin-top: 1px; }
 .notice .lines .icon { width: 24px; color: var(--ink-soft); }
