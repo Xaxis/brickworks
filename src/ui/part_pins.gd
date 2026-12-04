@@ -273,6 +273,7 @@ func _tell_answers(fresh: Array) -> void:
 		_answer_notice = RestoreNotice.new()
 		_answer_notice.name = "AnswersNotice"
 		_answer_notice.key = "answers_notice_close"
+		_answer_notice.title = "Answer"
 		notices.add_child(_answer_notice)
 		_answer_show = ReloadOffer.button("Show", true)
 		_answer_show.tooltip_text = "Select its part and turn the view to it"
@@ -694,6 +695,7 @@ func _notice_now() -> void:
 		_notice = RestoreNotice.new()
 		_notice.name = "PinsNotice"
 		_notice.key = "pins_notice_close"
+		_notice.title = "Comments"
 		notices.add_child(_notice)
 		_notice_show = ReloadOffer.button("Show", true)
 		_notice_show.tooltip_text = "List them, and see each one's part"

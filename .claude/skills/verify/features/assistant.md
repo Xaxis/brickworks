@@ -3333,16 +3333,18 @@ file's size and MD5; never in a PartsOnly run). `tools/holes_put_back.py` judges
 each once, offline, on the part's real LDraw mesh (vendor/ldraw): under a stud on
 its top, at a labelled hole's level a stud's pitch beside one, where nothing of the
 part comes within 5.605 LDU of the stud's line 0.5 to 3.5 above its foot (room) and
-the part begins within 6.4 on two of 32 sectors or more with no gap past half a turn
+the part begins within 6.34 on two of 32 sectors or more with no gap past half a turn
 (grip: all round, or from opposite sides). The desktop and the browser read the same
 table bytes, so no float decides a hole differently in either. `--labelled` measures
 the labelled holes (the spread the thresholds come from: walls at 6.0 and 6.14),
 `--report` every candidate; `tests/test_holes_put_back.py` fails when the table is
-not what the generator makes, or more than its 12 known candidates sit within 0.1 LDU
+not what the generator makes, or more than its 26 known candidates sit within 0.1 LDU
 of a threshold (`bench/results/snot45c-2026-12-03`: no gap 0.2 wide exists between
 3936's wing, room 5.657, and 30295's car base, 5.500). 3936 and 3935 each get the
 hole under the stud by the slanted edge; 33215's 13 LDU slot (6.505), 6543's post
-(5.48) and 76768's tip (7.0) get none, and `exrev45b_hang` hangs a plate under each.
+(5.48), 76768's tip (7.0) and 76409's channel open along x (6.05 and 6.38, 12.43
+across: `snot48`, exrev45c F1) get none, and `exrev45b_hang` hangs a plate under each
+of the first three; `exrev45c`'s section T reads 76409's hole as apart.
 Proves it when: `exact_probe` ends "42
 passed, 0 failed" (a 1 x 1 plate under that stud of 3936, the wing on a brick,
 says nothing and is one piece: before snot45 it was said not held, as Brickify's

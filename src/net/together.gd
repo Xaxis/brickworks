@@ -1802,6 +1802,10 @@ func _put(uid: String, state: Variant) -> void:
 	# Another's change, past this side's history: a save works the model
 	# out, never writes the file as it was opened (ModelStore._moment).
 	world.outside += 1
+	# And a person's, as one at this side's hand is (Builder.person_changes):
+	# with no step here, BestOfTwo's second took a partner's part laid on the
+	# first for the first's and swapped it away (tfqrev2 F3).
+	builder.person_changes += 1
 	if uid.begins_with("~"):
 		_put_meta(uid, str(state) if state != null else "")
 		return

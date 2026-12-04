@@ -49,6 +49,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
+import probe_watch  # noqa: E402
 from steps_score import set_of, survey  # noqa: E402
 
 SETS = ROOT / "vendor" / "omr" / "files"
@@ -542,7 +543,13 @@ def run_roundtrip(out: Path, per_size: int = PER_SIZE, shards: int = 2,
         listing = out / f"roundtrip-list-{k}.txt"
         listing.write_text("\n".join(str(p) for p in mine) + "\n")
         log = open(out / f"roundtrip-{k}.log", "a")
-        command = ["timeout", str(timeout), str(HEAVY), "godot", "--headless", "--path", str(ROOT),
+        # The timeout inside heavy, round Godot alone: outside it counted the wait for a slot.
+        # A file's line comes as it begins, and one file is quiet up to steps_score's
+        # slowest on record (391.7 s): the watchdog (tools/probe_watch.py) at 900 s
+        # after a script error and half an hour of nothing.
+        command = [str(HEAVY), "timeout", str(timeout),
+                   *probe_watch.command(f"cadtask.py: roundtrip shard {k}", 900, 1800),
+                   "godot", "--headless", "--path", str(ROOT),
                    "--script", "src/dev/roundtrip_probe.gd", "--",
                    f"--out={out / f'roundtrip-{k}.jsonl'}", f"--list={listing}"]
         live.append(subprocess.Popen(command, cwd=ROOT, env=_godot_env(ROOT), stdout=log,
@@ -631,8 +638,10 @@ def run_frames(out: Path, which: str = "both", timeout: int = 3600, only: str = 
         {f.name: info[f.name][0] for f in models}, indent=1))
     if which in ("both", "desktop"):
         log = open(out / "frames-desktop.log", "a")
-        command = ["timeout", str(timeout), str(HEAVY), "xvfb-run", "-a",
-                   "--server-args=-screen 0 1600x1000x24", "godot", "--path", str(ROOT),
+        # As the roundtrip's: the timeout inside heavy, and a model's line as it begins.
+        command = [str(HEAVY), "timeout", str(timeout), "xvfb-run", "-a",
+                   "--server-args=-screen 0 1600x1000x24",
+                   *probe_watch.command("cadtask.py: cadtask_frames.gd", 900, 1800), "godot", "--path", str(ROOT),
                    "--resolution", "1400x900", "--script", "src/dev/cadtask_frames.gd", "--",
                    f"--frames-out={out / 'desktop_frames.json'}"] + [str(m) for m in models]
         subprocess.run(command, cwd=ROOT, env=_godot_env(ROOT), stdout=log,
@@ -659,7 +668,8 @@ def _serve_and_run(out: Path, script: list[str], log_name: str, timeout: int) ->
         env.update(_dotenv(MAIN / ".env" if (MAIN / ".env").exists() else ROOT / ".env"))
         env.pop("ANTHROPIC_API_KEY", None)
         with open(out / log_name, "a") as log:
-            subprocess.run(["timeout", str(timeout), str(HEAVY), "node"] + script
+            # The timeout inside heavy: outside it counted the wait for a slot.
+            subprocess.run([str(HEAVY), "timeout", str(timeout), "node"] + script
                            + [f"--url=http://127.0.0.1:{port}/"],
                            cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
     finally:

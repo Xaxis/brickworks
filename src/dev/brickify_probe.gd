@@ -112,6 +112,7 @@ func _run() -> void:
 	_beside_a_brick()
 	_corner_tie()
 	_split_refused()
+	_ties_give_back()
 
 	print("")
 	print("  reading the files")
@@ -726,6 +727,55 @@ func _split_refused() -> void:
 		before == 2 and tied == 1 and plan.pieces().size() == 1 and int(counts.get("laid", 0)) == 2
 		and int(counts.get("split", 0)) == 1 and int(counts.get("counted", 0)) == 1 and plan.made.size() == 4
 		and corner == 0 and bool(verdict["ok"]) and int(verdict["pieces"]) == 1)
+
+
+## A beam of 110 studs, two plates laid 1 x 2 with their joints a stud apart,
+## a 1 x 1 plate on each stud, and beside each of those a 1 x 1 held by
+## nothing: 110 pieces apart, each tied by one count (a 1 x 2 across the
+## pair). Round forty-eight gives a lay's count back for each piece a way
+## ties, so Plan.REACH_TRIES bounds only the counts that tie nothing, and all
+## 110 are tied. Round forty-seven stopped at 96 with 14 apart: the Objaverse
+## scene at 48 studs spent all 96 counts on ties with 77 pieces still apart.
+func _ties_give_back() -> void:
+	print("")
+	print("  each piece a count ties gives the count back")
+	var studs: int = 110
+	var columns: Dictionary = {}
+	for x: int in studs:
+		columns[Vector2i(x, 0)] = PackedInt32Array([15, 15, 15])
+		columns[Vector2i(x, 1)] = PackedInt32Array([-1, -1, 15])
+	var plan := Shapes.Plan.new(columns, 3, false, _library)
+	var plate := func(cell: Vector2i, y: int) -> Dictionary:
+		return plan._annotated({"part": "3024", "color": 15, "x": cell.x, "y": y, "z": cell.y, "rot": 0},
+			Shapes.CORE_PLATES, 1, true)
+	var two := func(x: int, y: int) -> Array:
+		var out: Array = []
+		for part: Dictionary in plan._tile({Vector2i(x, 0): true, Vector2i(x + 1, 0): true}, y, 15,
+				Shapes.CORE_PLATES, {}, -1):
+			out.append(plan._annotated(part, Shapes.CORE_PLATES, 1, true))
+		return out
+	var made: Array = []
+	for x: int in range(0, studs, 2):
+		made.append_array(two.call(x, 0))
+	made.append(plate.call(Vector2i(0, 0), 1))
+	for x: int in range(1, studs - 1, 2):
+		made.append_array(two.call(x, 1))
+	made.append(plate.call(Vector2i(studs - 1, 0), 1))
+	for x: int in studs:
+		made.append(plate.call(Vector2i(x, 0), 2))
+		made.append(plate.call(Vector2i(x, 1), 2))
+	plan.made = made
+	var before: int = plan.pieces().size()
+	var tied: int = plan.tie_reaches()
+	var counts: Dictionary = plan.reach_counts
+	var model: Assistant.Model = Brickify._model_of(plan.made, "given", _checker)
+	var verdict: Dictionary = _checker._check(model, true)
+	_check("pieces %d, tied %d, then %d; counted %d, given back %d, ways laid %d (most %d counts that tie nothing); the check: %s, %d pieces"
+		% [before, tied, plan.pieces().size(), int(counts.get("counted", 0)), int(counts.get("given", 0)),
+		int(counts.get("laid", 0)), Shapes.Plan.REACH_TRIES, verdict["summary"], int(verdict["pieces"])],
+		before == studs + 1 and tied == studs and plan.pieces().size() == 1
+		and int(counts.get("counted", 0)) == studs and int(counts.get("given", 0)) == studs
+		and bool(verdict["ok"]) and int(verdict["pieces"]) == 1)
 
 
 func _brickify(name: String, mesh: MeshFile, options: Brickify.Options,

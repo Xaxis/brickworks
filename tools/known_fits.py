@@ -43,6 +43,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import connection_audit  # noqa: E402
+import probe_watch  # noqa: E402
 
 OUT = ROOT / "build" / "known_fits"
 TABLE = ROOT / "assets" / "ldraw" / "known_fits.json"
@@ -214,8 +215,10 @@ def kinds_of_catalogue(out: Path) -> dict[str, str]:
     KnownFits keys a part by, as `met` does here from the scan's kinds."""
     path = out / "kinds.json"
     env = dict(os.environ, XDG_DATA_HOME=str(out / "data"))
-    subprocess.run([str(HEAVY), "godot", "--headless", "--path", str(ROOT), "--script", PROBE,
-                    "--", f"--kinds={path}"], cwd=ROOT, env=env, check=True)
+    # One walk of the catalogue, its line at the end: probe.sh's bounds (tools/probe_watch.py).
+    subprocess.run([str(HEAVY), *probe_watch.command("known_fits.py: kinds"), "godot", "--headless",
+                    "--path", str(ROOT), "--script", PROBE, "--", f"--kinds={path}"], cwd=ROOT, env=env,
+                   check=True)
     by_kind = json.loads(path.read_text())
     of: dict[str, str] = {}
     for kind, ids in by_kind.items():

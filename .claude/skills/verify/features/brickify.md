@@ -254,7 +254,12 @@ A 3D model — a sculpt, a scan, anything in OBJ, STL, glTF, PLY, 3MF, VOX or FB
   the largest piece's own bridges (`Plan._bridges`, walked once a round)
   say it splits the rest or leaves the part across apart (`Plan._splits`,
   `"split"` in `"reach_counts"`; `brickify_probe`'s "a way that splits the
-  rest is refused before its count"); then slivers of three parts or fewer
+  rest is refused before its count"); the lay's `REACH_TRIES` counts are
+  those that tie nothing (since the forty-eighth: a way kept gives back a
+  count for each piece fewer it leaves, `"given"` in `"reach_counts"`, and
+  `REACH_LAID` bounds the ways laid in all; `brickify_probe`'s "each piece a
+  count ties gives the count back", 110 pieces tied where the forty-seventh
+  stopped at 96); then slivers of three parts or fewer
   at the core's top taken out before the check (`Plan.caps_apart`).
   The report: `coverage`, `lost` (regions of the model no part fills, a
   hundredth of it or more, each said where it is), `left_out`, `joined`,

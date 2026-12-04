@@ -70,6 +70,30 @@ LICENCES = ("CCAL 2.0", "CC BY 4.0")
 FIELDS = ("id", "kind", "set", "name", "theme", "year", "parts", "box", "file", "cover",
           "author", "licence", "page", "alternate_of")
 CORE = Path.home() / ".claude" / "claude-core" / "bin"
+sys.path.insert(0, str(ROOT / "tools"))
+import probe_watch  # noqa: E402
+
+# A drawer says each model as it opens it and again once opened, then draws it:
+# the slowest open on record took 22.9 s (bench/results/library-2026-10-22), its
+# pictures seconds more on the GPU. So the watchdog round its Godot
+# (tools/probe_watch.py) ends it 5 min after a script error with nothing since,
+# or after a quarter hour of nothing at all: inside the lease, as its whole
+# run's timeout is, so a wait for the GPU never counts.
+DRAW_GRACE, DRAW_SILENCE = 300, 900
+
+
+def drawer(listing: Path, folder: Path, most: int, xdg: Path, run_timeout: int,
+           cards: Path | None = None) -> list[str]:
+    """One drawer of src/dev/library_covers.gd on the GPU's lease: covers, or with CARDS the
+    site's clear pictures and cards."""
+    return ([str(CORE / "heavy"), str(CORE / "gpu"), "env", f"XDG_DATA_HOME={xdg}", "MESA_VK_WSI_DEBUG=sw",
+             "xvfb-run", "-a", "--server-args=-screen 0 640x480x24",
+             "timeout", "--kill-after=30", str(run_timeout),
+             *probe_watch.command("library_covers.gd", DRAW_GRACE, DRAW_SILENCE),
+             "godot", "--path", str(ROOT), "--resolution", "640x480",
+             "--script", "src/dev/library_covers.gd", "--",
+             f"--list={listing}", f"--out={folder}", f"--most={most}"]
+            + (["--clear", f"--cards={cards}"] if cards else []))
 
 
 SETS = ROOT / "assets" / "generated" / "sets"
@@ -322,20 +346,9 @@ def covers(out: Path, most: int, run_timeout: int, clear: bool = False) -> int:
     while (todo := left()) and idle < 3:
         runs += 1
         log = work / "logs" / f"run-{runs:03d}.log"
-        command = [str(CORE / "heavy"), str(CORE / "gpu"), "env",
-                   f"XDG_DATA_HOME={work / 'xdg'}", "MESA_VK_WSI_DEBUG=sw",
-                   "xvfb-run", "-a", "--server-args=-screen 0 640x480x24",
-                   "godot", "--path", str(ROOT), "--resolution", "640x480",
-                   "--script", "src/dev/library_covers.gd", "--",
-                   f"--list={listing}", f"--out={folder}", f"--most={most}"]
-        if clear:
-            command += ["--clear", f"--cards={cards}"]
+        command = drawer(listing, folder, most, work / "xdg", run_timeout, cards if clear else None)
         with log.open("w") as sink:
-            try:
-                code = subprocess.run(command, stdout=sink, stderr=subprocess.STDOUT,
-                                      timeout=run_timeout, cwd=ROOT).returncode
-            except subprocess.TimeoutExpired:
-                code = -1
+            code = subprocess.run(command, stdout=sink, stderr=subprocess.STDOUT, cwd=ROOT).returncode
         after = left()
         done = len(todo) - len(after)
         said = log.read_text(errors="replace")
@@ -445,7 +458,7 @@ def main() -> int:
     parser.add_argument("--most", type=int, default=100,
                         help="covers: the most models one drawer takes on its lease")
     parser.add_argument("--run-timeout", type=int, default=3600,
-                        help="covers: seconds one drawer may take, its wait for the GPU too")
+                        help="covers: seconds one drawer may take once it holds the GPU")
     args = parser.parse_args()
     out = args.out.resolve()
     if args.what == "stage":

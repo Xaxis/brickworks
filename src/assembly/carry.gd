@@ -52,6 +52,13 @@ var turns: int = 0
 ## Whether the parts came off the model (a move, which Escape undoes) or
 ## are a copy (which Escape simply puts away).
 var lifted: bool = false
+## Whose hand they are in: "" the person's, or the session whose call took
+## them up (Builder.acting as they were held, AppTools._open_into). A call
+## puts away only what it took up itself as it ends (Main.after_session_call).
+## Taken from the hand by whatever was new in it since the call began, a paste
+## the person held while a design was checked went with the call's end
+## (tfqrev2 R4): the hand is the person's.
+var by: String = ""
 ## Called when parts that came off the model are let go of without being put
 ## down ([method drop], or a copy taken up over them): Builder puts them back
 ## where they stood, still the model's (Builder._take_into_hand).
@@ -219,6 +226,7 @@ func hold(parts: Array, came_off_the_model: bool) -> void:
 	items = parts.duplicate(true)
 	turns = 0
 	lifted = came_off_the_model
+	by = Builder.acting
 	lines = {}
 	frames = {}
 	held = []
@@ -244,6 +252,7 @@ func drop() -> void:
 		let_go.call()
 	items = []
 	lifted = false
+	by = ""
 	repeats = false
 	lines = {}
 	frames = {}

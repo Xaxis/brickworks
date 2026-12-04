@@ -5,11 +5,13 @@
 ## rest of what the person can do to the first meanwhile, and the sibling.
 ##
 ##   B4 a paste of three parts while the first is still designed: all three
-##      stay, heard whole from the step the paste kept.
+##      stay, and the first with them (tfq5: any step of the person's keeps
+##      the first).
 ##   B5 a part of the first moved, B6 given another build step, B7 locked:
 ##      the second is not put down over it, and the edit stays.
-##   B8 the floor taken into the model after the first ended: the second
-##      still goes down, in place of the first and of that floor.
+##   B8 the floor taken into the model after the first ended, as the design's
+##      end takes it (the session's step): the second still goes down, in
+##      place of the first and of that floor.
 ##   N0 a work names the bare model and keeps its step: Undo gives the model
 ##      its name back (undokeep's rule, kept).
 ##   N1 the person renames the model while the work goes down: Undo of the
@@ -131,8 +133,9 @@ func _select(ids: Array) -> void:
 
 
 ## A BestOfTwo as the panel makes one, hearing the person's puts as start
-## does (its _heard where it has one, else the release's lambda), with the
-## first design [param first_parts] laid as one step: not yet ended.
+## does where it listens (the release's lambda into _theirs; tfq5 hears
+## nothing), with the first design [param first_parts] laid as one step of
+## the first session's: not yet ended.
 func _two_with_first(first_parts: int) -> Node:
 	await _bare()
 	var two: Node = Later.make(&"BestOfTwo")
@@ -141,17 +144,21 @@ func _two_with_first(first_parts: int) -> Node:
 	two.set("library", _main.get("_library"))
 	two.set("store", _store)
 	root.add_child(two)
-	_heard = Callable(two, "_heard") if two.has_method("_heard") \
-		else func(id: int, _part: String) -> void: (two.get("_theirs") as Dictionary)[id] = true
-	_builder.placed.connect(_heard)
-	var steps: Array = []
-	for n: int in first_parts:
-		# Standing on the ground (a box below it is through the floor, and a
-		# move of it is refused).
-		var at := Transform3D(Basis.IDENTITY, Vector3(n * 80.0, 24.0, 0.0))
-		var id: int = _world.add_brick("3001", 4, at)
-		steps.append({"undo": "remove", "brick": id})
-	_builder.record(steps, "the first design")
+	_heard = (func(id: int, _part: String) -> void: (two.get("_theirs") as Dictionary)[id] = true) \
+		if two.get("_theirs") is Dictionary else Callable()
+	if _heard.is_valid():
+		_builder.placed.connect(_heard)
+	# The session's step (Builder.by), as ClaudeStep keeps a call's: tfq5
+	# decides by whose each step is.
+	Builder.by("first", func() -> void:
+		var steps: Array = []
+		for n: int in first_parts:
+			# Standing on the ground (a box below it is through the floor, and a
+			# move of it is refused).
+			var at := Transform3D(Basis.IDENTITY, Vector3(n * 80.0, 24.0, 0.0))
+			var id: int = _world.add_brick("3001", 4, at)
+			steps.append({"undo": "remove", "brick": id})
+		_builder.record(steps, "the first design"))
 	await _frames(3)
 	return two
 
@@ -206,8 +213,11 @@ func _two_cases() -> void:
 	var kept: int = pasted.filter(func(id: Variant) -> bool: return _world.get_brick(int(id)) != null).size()
 	_seen("B4: held %d, pasted %d before the first ended, put %s, kept %d, %s" % [held,
 		pasted.size(), put, kept, _said()])
-	_check("B4: all %d parts pasted while the first was designed stay, and the second goes down"
-		% pasted.size(), pasted.size() == 3 and kept == 3 and put and _parts() == 5)
+	# Any step of the person's keeps the first (tfq5, BestOfTwo._first_only):
+	# tfq4 had the second go down beside the paste.
+	_check("B4: all %d parts pasted while the first was designed stay, and the first with them"
+		% pasted.size() + " (the second not put over their work)",
+		pasted.size() == 3 and kept == 3 and not put and _parts() == 6)
 	await _done_with(two)
 
 	# B5: a part of the first moved.
@@ -264,7 +274,9 @@ func _two_cases() -> void:
 	await _frames(3)
 	var floor: int = _store.scenery.size()
 	_end_first(two)
-	_main.call("floor_part_of_model", true)
+	# As the design's end does it (Main, _plate_after_design): as the session
+	# that chose the floor.
+	Builder.by("first", func() -> void: _main.call("floor_part_of_model", true))
 	await _frames(3)
 	var adopted: int = _parts() - 3
 	put = bool(two.call("_put_down", SECOND))

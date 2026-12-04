@@ -1541,6 +1541,7 @@
       "tests": [
         "tests/test_bench.py",
         "tests/test_ideas.py",
+        "tests/test_pick_pairs.py",
         "tests/test_realset.py"
       ]
     },
@@ -2204,6 +2205,14 @@
       "entry": "src/dev/keychain_probe.gd",
       "reach": "tools/keyring_session.sh tools/probe.sh keychain_probe   (headless, in a D-Bus session and GNOME Keyring of its own; skips itself outside one)",
       "area": "assistant",
+      "tests": []
+    },
+    {
+      "id": "cli:langpat probe",
+      "kind": "cli",
+      "entry": "src/dev/langpat_probe.gd",
+      "reach": "tools/probe.sh langpat_probe --words   (headless; in de, fr and es: sentences with no entry and a bare connective's words (\" as \", \" in \", \" of \", \"by\", \"on\", \"the %s in %s\") in them drawn whole in English, never mixed; the patterns the app uses (a kept name, a key and a quoted name, a menu's path, a row's key, the status bar's joined parts, a count, a handle, a file, an example's title beside its count, Ask's line) still said, keeping only their names in English; the notices of a last model that did not open said whole)   PROBE_SIZE=390x844 tools/probe.sh langpat_probe --pictures=DIR   (the same, then start-up kept a model none of whose parts this build has: its notice pictured in en/de/fr/es, DIR/390x844_<code>_notice.png, drawn whole in each)",
+      "area": "building",
       "tests": []
     },
     {
@@ -8408,6 +8417,7 @@
         "tests/test_alike.py",
         "tests/test_bench.py",
         "tests/test_csv_kept.py",
+        "tests/test_pick_pairs.py",
         "tests/test_release_train.py"
       ]
     },

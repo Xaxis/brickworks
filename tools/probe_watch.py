@@ -25,7 +25,16 @@ timeout does), and a TERM, INT or HUP sent to it passed to the command's group
 killed outright leaves no Godot running outside any slot.
 
 The caller runs it inside heavy and gpu, round Godot alone (inside xvfb-run),
-so the time a run waits for a slot never counts.
+so the time a run waits for a slot never counts. Its output and its errors
+reach where the command's would: one place in their order when the caller
+joined them (2>&1), each its own when not.
+
+The Python tools that start Godot themselves put it in their command the same
+way, command(LABEL, GRACE, SILENCE) just before `godot`, with bounds fitted to
+their runs: tools/bench and tools/*.py named in tests/test_probe_watch.py,
+each with its numbers and why (bench/results/probewatch2-2026-12-03). A
+design session, a long bench run or a sweep of sets is quiet for longer than
+a probe is, and their bounds say so.
 
 The numbers, from the runs on record (bench/results, 12-03):
 - GRACE 120 s of quiet after a script error. 328 of the 329 probe runs on
@@ -88,16 +97,52 @@ def _asked(signum, _frame):
 GONE = [False]
 
 
-def _write(data: bytes) -> None:
+def _write(data: bytes, sink: int = 1) -> None:
     if GONE[0]:
         return
     view = memoryview(data)
     try:
         while view:
-            view = view[os.write(1, view):]
+            view = view[os.write(sink, view):]
     except BrokenPipeError:
         GONE[0] = True
         raise SinkGone() from None
+
+
+def _one_sink() -> bool:
+    """Its output and its errors go to one place (2>&1, stderr=STDOUT): read through one pipe,
+    so they keep the order they were written in. Apart (a Python tool's capture_output, or
+    errors left on the terminal), each keeps its own, as the command's would: a tool reading
+    Godot's output for its answer reads no error line in it."""
+    try:
+        out, err = os.fstat(1), os.fstat(2)
+    except OSError:
+        return True
+    return (out.st_dev, out.st_ino) == (err.st_dev, err.st_ino)
+
+
+def command(label: str, grace: float = GRACE, silence: float = SILENCE) -> list[str]:
+    """This watchdog as a Python tool puts it in its command: just before `godot`, inside heavy,
+    gpu, xvfb-run and any timeout, so a wait for a slot never counts. LABEL begins its line."""
+    return [sys.executable, "-I", os.path.abspath(__file__), "--label", label,
+            "--grace", "%g" % grace, "--silence", "%g" % silence, "--"]
+
+
+def verdict(text: str) -> str:
+    """The watchdog's line in a run's output, when it ended the run, else ''."""
+    return next((line for line in text.splitlines() if ENDED in line), "")
+
+
+def verdict_in(log: str | os.PathLike) -> str:
+    """The watchdog's line when it is a log's last, as it is of a run it ended: a log that runs
+    are appended to holds an earlier run's too."""
+    try:
+        with open(log, "rb") as f:
+            f.seek(max(0, os.fstat(f.fileno()).st_size - 4096))
+            lines = f.read().decode(errors="replace").rstrip("\n").splitlines()
+    except OSError:
+        return ""
+    return verdict(lines[-1]) if lines else ""
 
 
 def _span(seconds: float) -> str:
@@ -112,7 +157,8 @@ def _usage(why: str) -> int:
 
 class Run:
     def __init__(self, cmd: list[str]):
-        self.read, write = os.pipe()
+        out_read, out_write = os.pipe()
+        err_read, err_write = (out_read, out_write) if _one_sink() else os.pipe()
         parent = os.getpid()
 
         def setup():
@@ -121,29 +167,44 @@ class Run:
                 os._exit(137)
 
         try:
-            self.proc = subprocess.Popen(cmd, stdout=write, stderr=write, close_fds=False,
+            self.proc = subprocess.Popen(cmd, stdout=out_write, stderr=err_write, close_fds=False,
                                          process_group=0, preexec_fn=setup)
         finally:
-            os.close(write)
-        self.tail = b""
+            os.close(out_write)
+            if err_write != out_write:
+                os.close(err_write)
+        # Each pipe still open, to where its bytes go.
+        self.sinks = {out_read: 1} if err_read == out_read else {out_read: 1, err_read: 2}
+        self.tails = dict.fromkeys(self.sinks, b"")
+        self.tail = b""  # what went last to the output, where this watchdog's line goes
         self.erred: float | None = None
         self.last = time.monotonic()
 
     def read_some(self, wait: float) -> bool | None:
         """Pass on what the command printed within WAIT seconds: True, False when it printed
-        nothing, None when its output closed."""
-        ready, _, _ = select.select([self.read], [], [], max(0.0, wait))
-        if not ready:
-            return False
-        data = os.read(self.read, 65536)
-        if not data:
-            return None
-        _write(data)
-        self.last = time.monotonic()
-        if self.erred is None and ERROR.search(self.tail + data):
-            self.erred = self.last
-        self.tail = data[-32:]
-        return True
+        nothing, None when its output and its errors closed."""
+        until = time.monotonic() + max(0.0, wait)
+        while self.sinks:
+            ready, _, _ = select.select(list(self.sinks), [], [], max(0.0, until - time.monotonic()))
+            if not ready:
+                return False
+            printed = False
+            for read in ready:
+                data = os.read(read, 65536)
+                if not data:
+                    del self.sinks[read]
+                    continue
+                _write(data, self.sinks[read])
+                printed = True
+                self.last = time.monotonic()
+                if self.erred is None and ERROR.search(self.tails[read] + data):
+                    self.erred = self.last
+                self.tails[read] = data[-32:]
+                if self.sinks[read] == 1:
+                    self.tail = data[-32:]
+            if printed:
+                return True
+        return None
 
     def signal_group(self, signum: int) -> None:
         try:

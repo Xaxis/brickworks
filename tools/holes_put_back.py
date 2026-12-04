@@ -34,7 +34,7 @@ ROOM and REACH are read off the measured spread (--labelled, bench/results/snot4
 holes' walls stand at 6.0 (flat) and 6.14 (three or four tubes, LDraw's 16-gon), their rooms at 5.84 to 6.0;
 the candidates' do too, then thin out with no gap 2 * KNIFE wide anywhere between the wing 3936 is (room 5.657,
 grip 6.142: real LEGO holds it) and the cells the mesh crowds (6543's post at 5.48, 30295's car base at
-5.500) or leaves loose (33215's 13 LDU slot, 6.505; real LEGO lets that plate fall). A candidate whose verdict changes with a threshold moved by KNIFE is a knife edge: the
+5.500) or leaves loose (33215's 13 LDU slot, 6.505, and 76409's channel, 6.375: real LEGO lets those plates fall). A candidate whose verdict changes with a threshold moved by KNIFE is a knife edge: the
 thresholds are the pair that leaves the fewest while the review's places read as real LEGO, and the generator
 refuses a table with more than KNIVES of them (the count and every one printed). The table, not a rule run at
 each read, is what makes the desktop and the web agree: they read the same bytes.
@@ -72,12 +72,17 @@ PITCH = 20.5         # a stud's pitch and half an LDU: how far across a labelled
 
 # The verdict on the real mesh (see the docstring). Set from the measured spread (holes_put_back --labelled,
 # bench/results/snot45c-2026-12-03/grid.txt): of every pair keeping 3936 and 3935 held and 33215, 6543 and 76768
-# apart, the one with the fewest knife edges (12: the wing's 5.657 under ROOM, 53452's 5.700 over it, 76409's
-# grip 6.375 under REACH).
+# apart, the one with the fewest knife edges, ROOM 5.605 and REACH 6.4. Then REACH 6.34 (exrev45c F1, snot48):
+# 76409's put-back hole is a channel open along x with faces only at 6.05 and 6.38, 12.43 across for a 12 LDU
+# stud, so it has play and no clutch and a real plate falls there; 6.4 held it. 6.34 is the middle of the gap
+# between the grip the table keeps highest (53452's 6.30, a tube and walls on three sides) and 76409's 6.375,
+# and still leaves 33215's 13 LDU slot (6.505) apart. The knife edges are 26: the 12 at 6.4 and, within 0.1
+# under the new reach, 64645 (6), 30644 (4), 47406 (2) and 56074/56074p01 at 6.25 to 6.295, all held, each
+# touching three or four sides.
 ROOM = 5.605
-REACH = 6.4
+REACH = 6.34
 KNIFE = 0.1
-KNIVES = 12
+KNIVES = 26
 WAYS = 32
 BAND = (0.5, 3.5)
 CAP = 9.0            # how far out the rays and the room look, LDU: past every threshold

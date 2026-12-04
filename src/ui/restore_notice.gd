@@ -19,10 +19,21 @@ extends PanelContainer
 ## Its button's name for a probe (controls_by_name); Report this's is this
 ## with "_report" after it.
 var key: String = "restore_got_it"
+## What it is about, in a few words: all its folded line says in Simple on a
+## phone (SimpleLayer.NOTICE_TITLE). The model kept, unless its maker says
+## what else it tells.
+var title: String = "Model kept":
+	set(words):
+		title = words
+		set_meta(&"notice_title", words)
 var _words: Label
 var _close: Button
 var _report_button: Button
 var _report: Callable = Callable()
+
+
+func _init() -> void:
+	set_meta(&"notice_title", title)
 
 
 func _ready() -> void:

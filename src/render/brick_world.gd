@@ -300,6 +300,11 @@ static func _paths_moved() -> void:
 ## and filled again for every picture, 4,000 events a time on a set-sized
 ## model, kept to the cap.
 var keeps_history: bool = true
+## Goes up with every change to parts that [member history] holds no event
+## of: the whole model turned ([method rotate_model]) moves every part with
+## no event a part. What reads the history for the parts changed since a
+## moment (Assistant._since_read) reads every part again when this moved.
+var unrecorded: int = 0
 
 
 ## Whether the shader should linearise the instance colour itself.
@@ -2522,6 +2527,7 @@ func rotate_model(quarter_turns: int, keep: Dictionary = {}) -> Array:
 		_hand_change(held, "move")
 	_stop_reveal()
 	revision += 1
+	unrecorded += 1
 	if is_inside_tree():
 		Wake.all("world")
 	_spans.clear()

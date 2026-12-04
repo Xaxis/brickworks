@@ -115,9 +115,11 @@ func _take(bytes: PackedByteArray, hint: String, called: String) -> void:
 ## they are instead, when that can be told, and what would do.
 static func not_read(bytes: PackedByteArray, called: String) -> String:
 	var kind: String = kind_of(bytes)
+	# Whole sentences, a and an, so no language is handed an English "n" to place.
 	if not kind.is_empty():
-		return "%s begins as a%s %s but could not be read: it is cut short or damaged" % [
-			called, "n" if kind == "svg" else "", kind.to_upper()]
+		return ("%s begins as an %s but could not be read: it is cut short or damaged" if kind == "svg"
+			else "%s begins as a %s but could not be read: it is cut short or damaged") % [
+			called, kind.to_upper()]
 	var found: String = what_it_is(bytes)
 	return "%s is %s, not a picture this can read: give %s" % [called,
 		found if not found.is_empty() else "not a picture", KINDS_WORDS]
