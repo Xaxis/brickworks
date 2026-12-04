@@ -23,7 +23,7 @@ Sharing gives a model a link anyone can open with no account: the model in 3D, i
 7. Choose a **Licence**: **CC BY 4.0** (anyone may share and change it, crediting you), **CC BY-SA 4.0** (and what they make is shared the same way) or **All rights reserved** (people may build it for themselves and ask you before sharing it).
 8. Press **Publish**. Publishing means you agree to the [guidelines](/guidelines). Still building it? Press **Share progress** beside it instead: see [Share progress](#progress).
 
-In [Simple](/docs/simple#save), Share shows just the **Name**, **List it in the gallery** and **Publish**, and once there is a link, **Copy link**. **More options** opens the rest of this form, and what you set there is sent just as it is from here.
+In Simple, Share opens on its first few controls, and **More options** opens the rest of this form: see [Save and share in Simple](/docs/simple-editing#save).
 
 ![The Share this model panel: Name, Show who made it with the name to credit, List it in the gallery, About it, Tags and Kind side by side, Licence with what it lets others do, then Publish and Share progress side by side, and the guidelines.](/docs/img/sharing-panel.webp "File › Share…, before it is published.")
 

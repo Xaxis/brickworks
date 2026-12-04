@@ -142,9 +142,16 @@ func _sheet(size: Vector2i, scale: float) -> void:
 		"on its side" if _phone.side else "upright", "short" if bin.short else "whole"])
 	await _picture("parts_" + tag)
 	var out: Array[String] = _shelves_out(bin)
-	print("  --    %s: shelves out of sight as the sheet opens: %s" % [label,
-		", ".join(out) if not out.is_empty() else "none, all eight in sight"])
+	# Each in sight, or folded behind a More chip that is (binsearch151).
+	var unseen: Array[String] = []
+	for line: String in out:
+		if not line.ends_with(" folded behind More"):
+			unseen.append(line)
+	_ok(unseen.is_empty(), "%s: as the sheet opens every shelf in sight or folded behind More in sight (%s)"
+		% [label, ", ".join(out) if not out.is_empty() else "all eight in sight"])
 	_head(label)
+	# Those folded unfolded by More, as a finger taps it, for the rest.
+	await _unfold(bin)
 	var cut: Array[String] = await _shelves_cut(bin)
 	_ok(cut.is_empty(), "%s: every shelf whole in the chips' window, unscrolled, and brought whole into sight by a drag of the sheet's list (%s)"
 		% [label, ", ".join(cut) if not cut.is_empty() else "all eight"])
@@ -166,6 +173,9 @@ func _sheet(size: Vector2i, scale: float) -> void:
 			% [label, WINDOW, _r(first.get_global_rect()) if first != null else "none"])
 		await _picture("techniques_" + tag)
 	# All again, and a search: the first row of parts whole above the foot.
+	# A shelf chosen folds the rest again: where All went with them (no row
+	# of chips over a row of parts, More in the head), More unfolds it.
+	await _unfold(bin)
 	chip = _chip(bin, "All")
 	if chip != null and chip.is_visible_in_tree() and await _bring(bin, chip):
 		await _tap(chip)
@@ -222,10 +232,18 @@ func _shelves_out(bin: PartsBin) -> Array[String]:
 	var list: Control = bin.get("_scroll")
 	var rows: Rect2 = window.get_global_rect().grow(0.5)
 	var page: Rect2 = list.get_global_rect().grow(0.5)
+	var more := bin.get("_more_chip") as Control
 	for shelf: String in SHELVES:
 		var chip: Button = _chip(bin, shelf)
 		if chip == null:
 			out.append("%s none" % shelf)
+			continue
+		# Folded behind More (binsearch151): said so where More is in sight.
+		if not chip.visible and bool(chip.get_meta("folded", false)):
+			var more_at: Rect2 = more.get_global_rect() if more != null else Rect2()
+			out.append("%s folded behind More" % shelf if more != null and more.is_visible_in_tree()
+				and screen.encloses(more_at) and (not list.is_ancestor_of(more) or page.encloses(more_at))
+				else "%s folded, More out of sight" % shelf)
 			continue
 		# A catalogue that says no part's year has no New.
 		if not chip.visible:
@@ -240,8 +258,11 @@ func _shelves_out(bin: PartsBin) -> Array[String]:
 			why.append("outside the chips' window")
 		if window.scroll_horizontal != 0 or window.scroll_vertical != 0:
 			why.append("the chips scrolled")
-		if not page.encloses(at):
+		# The chips over the list, kept in place, are in sight in the bin.
+		if list.is_ancestor_of(chip) and not page.encloses(at):
 			why.append("outside the list")
+		elif not list.is_ancestor_of(chip) and not bin.get_global_rect().grow(0.5).encloses(at):
+			why.append("outside the bin")
 		if not why.is_empty():
 			out.append("%s at %s %s" % [shelf, _r(at), " and ".join(why)])
 	return out
@@ -273,6 +294,30 @@ func _shelves_cut(bin: PartsBin) -> Array[String]:
 		if not why.is_empty():
 			out.append("%s %s" % [shelf, " and ".join(why)])
 	return out
+
+
+## Where shelves are folded behind More (binsearch151), More brought into
+## sight and tapped as a finger taps it: every shelf and category unfolded
+## in the list.
+func _unfold(bin: PartsBin) -> void:
+	var more := bin.get("_more_chip") as Button
+	var folded: bool = false
+	for shelf: String in SHELVES:
+		var chip: Button = _chip(bin, shelf)
+		folded = folded or (chip != null and bool(chip.get_meta("folded", false)))
+	if not folded or more == null or not more.is_visible_in_tree() or bool(bin.get("_more_open")):
+		return
+	if (bin.get("_scroll") as Control).is_ancestor_of(more) and not await _bring(bin, more):
+		return
+	await _tap(more)
+	await _frames(10)
+	var still: Array[String] = []
+	for shelf: String in SHELVES:
+		var chip: Button = _chip(bin, shelf)
+		if chip != null and bool(chip.get_meta("folded", false)):
+			still.append(shelf)
+	_ok(still.is_empty(), "More tapped: every shelf unfolded in the list (%s)" % (", ".join(still)
+		if not still.is_empty() else "all eight"))
 
 
 ## [param chip] brought into sight as a finger's drag of the sheet's list
@@ -326,10 +371,13 @@ func _first_row(bin: PartsBin) -> Control:
 	return null
 
 
-## Whether [param control] is whole inside the sheet's list as it shows.
+## Whether [param control] is whole inside the sheet's list as it shows, or
+## where it stands over the list (the chips, kept in place where they leave
+## the list a whole row, binsearch150), whole in the bin.
 func _whole_in_list(bin: PartsBin, control: Control) -> bool:
 	var list: Control = bin.get("_scroll")
-	return control.is_visible_in_tree() and list.get_global_rect().grow(0.5).encloses(control.get_global_rect()) \
+	var holder: Control = list if list.is_ancestor_of(control) else bin
+	return control.is_visible_in_tree() and holder.get_global_rect().grow(0.5).encloses(control.get_global_rect()) \
 		and root.get_visible_rect().grow(0.5).encloses(control.get_global_rect())
 
 

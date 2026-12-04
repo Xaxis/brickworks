@@ -23,7 +23,7 @@ The view is how you look at the model: from any side, close up, two ways at once
 | Slide | [[Shift]]-drag, or [[Space]] and drag | [[Shift]] and two fingers |
 | Zoom to the pointer | The wheel | Pinch |
 
-A drag that starts on a part moves the part. With nothing selected, the arrows turn the view, [[W]] [[A]] [[S]] [[D]] slide it and [[=]] [[-]] zoom. The **Orbit**, **Pan** and **Zoom** tools ([[O]], [[H]], [[Z]]) make every left drag move the view. The pointer shows what a drag will do. For touch screens, see [On a tablet or a phone](/docs/web-and-desktop#phone).
+A drag that starts on a part moves the part. With nothing selected, the arrows turn the view, [[W]] [[A]] [[S]] [[D]] slide it and [[=]] [[-]] zoom. The **Orbit**, **Pan** and **Zoom** tools ([[O]], [[H]], [[Z]]) make every left drag move the view. The pointer shows what a drag will do. For touch screens, see [On a phone or a tablet](/docs/phone#gestures).
 
 The view stays over the floor while the model stands upright: no turn, slide, pinch or wheel takes it underneath, and some of the model is always on the screen. To look from below, press [[6]] or click the view cube's bottom.
 
