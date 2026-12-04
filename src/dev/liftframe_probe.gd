@@ -127,10 +127,13 @@ func _walk(edit: String, nested: String, twin: String, steps: bool) -> void:
 	var held: int = _a_part_not_in(twin, nested)
 	var acts: Dictionary = {2: edit, 8: "lock", 12: "pick", 14: "lift", 18: "put back"}
 	var frames: Array = []
+	var ran: Array = []
+	var queued: Array = []
 	var lifted: int = 0
 	var ask: Dictionary = {}
 	var weighed: int = 0
 	var last: int = Time.get_ticks_usec()
+	var sched: PackedInt64Array = _sched()
 	for step: int in 24:
 		_handlers = {}
 		_steps = []
@@ -167,12 +170,21 @@ func _walk(edit: String, nested: String, twin: String, steps: bool) -> void:
 		await process_frame
 		var now: int = Time.get_ticks_usec()
 		var took: int = now - last
+		var sched_now: PackedInt64Array = _sched()
+		var cpu_us: int = (sched_now[0] - sched[0]) / 1000
+		var queue_us: int = (sched_now[1] - sched[1]) / 1000
 		frames.append(took)
+		ran.append(cpu_us)
+		queued.append(queue_us)
 		if acts.has(step) and (took > SPLIT_US or steps):
+			print("  CPU frame %d (%s): %.1f ms, the main thread on a CPU %.1f, waiting for one %.1f, neither %.1f"
+				% [step, acts[step], took / 1000.0, cpu_us / 1000.0, queue_us / 1000.0,
+				(took - cpu_us - queue_us) / 1000.0])
 			_say_frame(step, str(acts[step]), took, act_ended - act_began, act_inside,
 				act_ended, now, _world.rebuilt_ms - rebuilt_was,
 				ask if str(acts[step]) == "lift" else {}, weighed)
 		last = Time.get_ticks_usec()
+		sched = _sched()
 	var most: int = 0
 	var at: int = 0
 	for n: int in range(2, frames.size()):
@@ -180,10 +192,16 @@ func _walk(edit: String, nested: String, twin: String, steps: bool) -> void:
 			most = int(frames[n])
 			at = n
 	var said := PackedStringArray()
-	for us: int in frames:
-		said.append("%.1f" % (us / 1000.0))
+	var said_cpu := PackedStringArray()
+	var said_queue := PackedStringArray()
+	for n: int in frames.size():
+		said.append("%.1f" % (int(frames[n]) / 1000.0))
+		said_cpu.append("%.1f" % (int(ran[n]) / 1000.0))
+		said_queue.append("%.1f" % (int(queued[n]) / 1000.0))
 	print("  frames ms (%s at 2, lock at 8, pick at 12, lift at 14, put back at 18): %s"
 		% [edit, " ".join(said)])
+	print("  of them on a CPU: %s" % " ".join(said_cpu))
+	print("  of them waiting for a CPU: %s" % " ".join(said_queue))
 	var words: String = "%s then lift of %s (%d parts, %d lifted, a lock in %s): longest frame %.1f ms (frame %d, %s), bar %d; the lift's ask %.1f ms, %d shapes weighed" \
 		% [edit, nested, ids.size(), lifted, twin, most / 1000.0, at, acts.get(at, "between"),
 		FRAME_BAR_US / 1000, int(ask.get("us", 0)) / 1000.0, weighed]
@@ -450,8 +468,22 @@ static func _node_label(node: Node) -> String:
 
 
 static func _load_words() -> String:
-	var line: String = FileAccess.get_file_as_string("/proc/loadavg")
+	var file: FileAccess = FileAccess.open("/proc/loadavg", FileAccess.READ)
+	var line: String = file.get_line() if file != null else "?"
 	return "load %s of %d cores" % [line.get_slice(" ", 0), OS.get_processor_count()]
+
+
+## The main thread's time on a CPU and waiting in the run queue for one, ns,
+## so far (Linux's schedstat): a frame's time on a CPU is the app's work,
+## its wait for one the box's load.
+static func _sched() -> PackedInt64Array:
+	var file: FileAccess = FileAccess.open("/proc/thread-self/schedstat", FileAccess.READ)
+	if file == null:
+		return PackedInt64Array([0, 0])
+	var words: PackedStringArray = file.get_line().split(" ", false)
+	if words.size() < 2:
+		return PackedInt64Array([0, 0])
+	return PackedInt64Array([int(words[0]), int(words[1])])
 
 
 # -- the model --------------------------------------------------------------------
