@@ -582,7 +582,8 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   listkit): its lede and Sign in, on a panel where the page's own would be.
 - **Segmented**: `.segmented`, a few buttons in a row, the chosen one
   `aria-pressed="true"` and edged in `--accent-edge`, as tall as a field
-  (its buttons 36 px); under 600 px its buttons are a finger's 44.
+  (its buttons 36 px); under 600 px and on a touch screen its buttons are
+  a finger's 44.
   The theme (`[data-theme-choice]`: System, Light, Dark), with its word in
   `.theme-choice`; any `[data-theme-choice]` button works with no script of
   the page's own.
@@ -1361,7 +1362,13 @@ does for every page, so a page need not:
   44-point box round its middle, an `::after` out of the flow
   (`site.css` "A finger's target"), so its row keeps its spacing. A row
   that scrolls clips what reaches past it: a scroller of pills has 6 px
-  over and under them there.
+  over and under them there. A row in a list of ticks or choices, a
+  console table's row, a segmented choice and a notice's line are drawn a
+  finger tall there; an avatar, a name or a title that is a link, Manage
+  your lists and the like get the box round their middle. On an iPad the
+  beta's strip keeps the phone's 48 px row. The sign-in code's boxes
+  stay narrower than a finger on a phone (eight in its width): the code is
+  one field, typed or pasted from the box that has the focus.
 - **Reduced motion**: nothing moves. Every transition and animation is
   0 s (a skeleton does not breathe, a dialog does not fade, a card does not
   lift, a press does not sink), the toast does not slide, and the page

@@ -1809,6 +1809,13 @@ button.pill[aria-pressed="true"], a.pill[aria-current="true"] { border-color: va
 	.beta-bar .tester .icon { width: 14px; height: 14px; }
 	.beta-bar .icon-btn.small { min-width: 24px; min-height: 24px; }
 }
+/* An iPad keeps the phone's 48 px row, its parts drawn as at 32 with a
+   finger's room round each (the coarse block's last rule), its × a
+   finger's square: at 32 they were 22 to 24 points (touchfit). */
+@media (width >= 600px) and (pointer: coarse) {
+	:root { --betabar-row: 48px; }
+	.beta-bar .icon-btn.small { min-width: var(--control-h); min-height: var(--control-h); }
+}
 .beta-bar.tight > .badge { display: none; }
 
 /* The site's notice (web/notice.js, console3): what the owner set in the
@@ -2713,13 +2720,24 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	   walk's site clunks were these, at 28 to 36 points (touchfit,
 	   2026-12-04). Weightless (:where), so a component that places its own
 	   (absolute, a stretched link's z-index) keeps it. */
-	:where(a.pill, button.pill, summary.pill, a.link, button.link, .model a.who, .crumbs a, .talk-crumbs a,
-		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply) { position: relative; }
-	:where(a.pill, button.pill, summary.pill, a.link, button.link, .model a.who, .crumbs a, .talk-crumbs a,
-		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply)::after {
+	:where(a.pill, button.pill, summary.pill, a.link, button.link:not(.sort), .model a.who, .crumbs a, .talk-crumbs a,
+		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply,
+		.post-head .face, .post-who a.who, .person-row .face, .person-row .names a, .list-row > .row-face, .row-title a,
+		.shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
+		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .badge, .beta-bar .cta.small,
+		.beta-bar .tester) { position: relative; }
+	:where(a.pill, button.pill, summary.pill, a.link, button.link:not(.sort), .model a.who, .crumbs a, .talk-crumbs a,
+		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply,
+		.post-head .face, .post-who a.who, .person-row .face, .person-row .names a, .list-row > .row-face, .row-title a,
+		.shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
+		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .badge, .beta-bar .cta.small,
+		.beta-bar .tester)::after, .table th .sort::before {
 		content: ""; position: absolute; top: 50%; left: 50%; width: var(--control-h); min-width: 100%;
 		height: var(--control-h); min-height: 100%; transform: translate(-50%, -50%);
 	}
+	/* A column's sort keeps its ::after for its arrow; its room is its
+	   ::before. */
+	.table th .sort { position: relative; }
 	/* A row of pills that scrolls clips what reaches past it: 6 px over and
 	   under a pill is the room its box needs. One that wraps leaves 12 px
 	   between its lines, so each line's boxes meet and none lies over
@@ -2738,4 +2756,19 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	.keep > .keep-main::before { right: 0; }
 	.keep > .keep-more::before { left: 0; }
 	.action-bar > .keep > button { min-width: var(--control-h); justify-content: center; }
+	/* What the site checks' sweep found besides, every page at 375 and on an
+	   iPad (820t): a row in a list of ticks or choices (a report's reasons,
+	   the gallery's filters, Save's lists) is a finger tall; so is a
+	   console table's row, its words where they were; a segmented choice;
+	   a notice's line; Reply and a share's X a finger wide. A post's
+	   pills sit in a row held to one line by its clip: the clip reaches 6 px
+	   over and under, and lets a touch through to what is under it there. */
+	.choice, .tick { padding-block: 10px; }
+	.keep-panel .keep-row { min-height: var(--control-h); }
+	.segmented button { min-height: var(--control-h); }
+	.notice .lines > li > a { min-height: var(--control-h); }
+	.post-say, .share-to .cta.small { min-width: var(--control-h); justify-content: center; }
+	.table th, .table td { padding-block: 11px; }
+	.post-made { height: var(--control-h); padding-block: 6px; margin-block: -6px; pointer-events: none; }
+	.post-made > * { pointer-events: auto; }
 }

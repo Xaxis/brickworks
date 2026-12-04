@@ -12,7 +12,7 @@
 // back: a finger meets it at its whole size once it is scrolled to. A link in a line of words is
 // left out (WCAG's inline exception), and so is what nothing can reach at its middle (under a
 // sheet, behind the header). A tick box or a radio inside its label is the label's to judge: a
-// finger takes the whole row.
+// finger takes the whole row. A field's label beside it is left out: the field is the target.
 //
 //   import { FINGER, fingerTargets } from "./finger_targets.mjs";
 //   const small = (await fingerTargets(page, { scope: "#filters" })).filter((t) => t.small);
@@ -59,6 +59,9 @@ export async function fingerTargets(page, { scope = null, least = FINGER } = {})
     for (const one of root.querySelectorAll(takes)) {
       // A tick box or radio in its label: the label is what a finger takes.
       const el = one.matches("input[type=checkbox], input[type=radio]") && one.closest("label") || one;
+      // A field's words (label for=) beside it: the field is what a finger aims at (WCAG's
+      // equivalent), so only a tick box's or a radio's label is judged.
+      if (el.tagName === "LABEL" && !(el.control && el.control.matches("input[type=checkbox], input[type=radio]"))) continue;
       if (seen.has(el)) continue;
       seen.add(el);
       let box = el.getBoundingClientRect();
