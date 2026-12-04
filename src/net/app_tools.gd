@@ -5648,8 +5648,14 @@ func _open_into(input: Dictionary) -> String:
 	var held: Dictionary = await store.held_from(text, file, null, called, credited)
 	if not str(held["error"]).is_empty():
 		return "Could not put %s in this model: %s. The model is as it was." % [called, held["error"]]
+	# What the person holds is theirs: never let go of to take this up. A copy
+	# in their hand (a paste, a duplicate) went, gone with nothing to undo.
+	if builder.is_carrying() and builder.carrying.by.is_empty() and not builder.carrying.lifted:
+		return ("Could not put %s in this model: the person is holding %s to put down. Ask them "
+			+ "to put it down or away (Esc) first; the model is as it was.") % [called,
+				Builder._many(builder.carrying.items.size())]
 	builder.cancel_carry()
-	builder.hold_copy(held["items"])
+	Builder.by(by, builder.hold_copy.bind(held["items"]))
 	builder.carrying.bring(held)
 	builder.carrying.turn(clampi(int(input.get("turn", 0)), 0, 3))
 	var spot: Variant = _into_spot(builder, input)

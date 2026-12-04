@@ -101,6 +101,16 @@ var _redo: Array[Dictionary] = []
 ## of the person's panel design laid meanwhile).
 const BY := "by"
 
+## How many times a person has changed the model: each step kept as the
+## person's ([constant BY] ""), and each change a Build together partner's
+## side sent (Together._put, which keeps no step here). Work that lands later
+## than it began reads it as it begins and as it lands (BestOfTwo's second
+## design): unmoved, no person kept a step meanwhile by any verb, even one
+## folded or taken back since. Heard signals named only some verbs' parts (a
+## paste by its first, a mirror by none), so the second design went down over
+## parts the person had made (tfqrev2 F3).
+var person_changes: int = 0
+
 ## The session keeping steps now ([constant BY]), "" for the person: of the
 ## code running now, so one for the whole app, as there is one main thread.
 ## Set only by [method by] and [method by_wait], for code that runs to its
@@ -3514,6 +3524,32 @@ func last_step() -> Dictionary:
 	return _history.back() if not _history.is_empty() else {}
 
 
+## The steps kept since the history was [param depth] deep, oldest first: []
+## for none, null when it is no longer that deep (taken back past it, or
+## forgotten). Each says whose it is ([method whose]).
+func steps_since(depth: int) -> Variant:
+	return null if depth < 0 or _history.size() < depth else _history.slice(depth)
+
+
+## Into [param into], each part [param steps] put down or took into the model
+## from the floor, by its number now (id -> true): what each keeps to take one
+## back, a "remove", or a "scenery" that makes it the floor again
+## (FloorLayer.adopt), in groups at any depth.
+func laid_by(steps: Array, into: Dictionary) -> void:
+	for step: Variant in steps:
+		if not (step is Dictionary):
+			continue
+		var kept: Dictionary = step
+		match str(kept.get("undo", "")):
+			"group":
+				laid_by(kept.get("steps", []), into)
+			"remove":
+				into[_live(int(kept["brick"]))] = true
+			"scenery":
+				if bool(kept.get("scenery", false)):
+					into[_live(int(kept["brick"]))] = true
+
+
 ## The newest step taken back as though it had never been made: an edit
 ## that some copy of a sub-model could not take (Assemblies.after_edit). It
 ## leaves nothing to redo; [param redo], the redo the edit cleared, is put
@@ -3692,6 +3728,8 @@ func record(steps: Array, words: String, at: int = -1) -> void:
 func _keep(step: Dictionary, at: int = -1) -> void:
 	if not acting.is_empty() and not step.has(BY):
 		step[BY] = acting
+	if whose(step).is_empty():
+		person_changes += 1
 	if at < 0 or at >= _history.size():
 		_history.append(step)
 	else:
@@ -7664,6 +7702,14 @@ func drop_figure() -> bool:
 
 func is_holding_figure() -> bool:
 	return not held_figure.is_empty()
+
+
+## Whether the person holds anything a model put down under it could lose:
+## parts carried (a paste, a copy, a selection picked up), a figure, or parts
+## lifted off the model. A design given back or swapped over a paste in hand
+## left it holding 1 of its 3 parts (tfqrev2 F4).
+func holds_anything() -> bool:
+	return is_carrying() or is_holding_figure() or holds_lift()
 
 
 ## Whether the figure in hand is one lifted off the model (X over it), whose
