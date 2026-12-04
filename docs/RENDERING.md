@@ -6666,6 +6666,61 @@ points at the light the model gets against the light its backdrop is keyed to. T
 white face's L against its backdrop's lit L, photograph and render), and if the model is short by one
 share at every place, give the model that light as a property of the studio's lamps against the
 backdrop's key, not of any colour. Then drop blue's fit alone and judge red's top as a veil of its own.
+## 5bs. A fill card the tracer aims at on a keyed table (photoreal70)
+
+**The build.** `StudioRender._stage_fill`: on a table keyed from behind, a white card on the camera's
+side, `STAGE_FILL_TURN` 150 degrees round from the key, `STAGE_FILL_RISE` 15 up, `STAGE_FILL_FAR` 3
+model radii out, a radius round, `STAGE_FILL_STOPS` 2.5 under the key, facing the model's middle. It
+is a lamp like the key (Scene `fill`, `fill_colour`, `fill_aim`; 12 zeros everywhere else), and
+`path_tracer.glsl`'s `from_near` aims a way at it on the first surface the eye reaches (`fill_here`).
+The browser's port reads the same scene row and the same shader.
+
+**NO-GO; a record only.** Branch `photoreal70` stays at `dcc52b015`; nothing of it is merged. Results
+are in `bench/results/photoreal70-2026-12-04/FINDINGS.txt`.
+
+The arms, all at 2.5 stops, each judged on 8 draws in two pools against round 67:
+
+- **f25** (`15c478ac7`) gave the card a shadow walk of its own. Its light came off the face's own lobe.
+  The card ran 1.18x. A way aimed anywhere on a card some 20 degrees across seldom meets a glossy face's
+  narrow lobe, and when it does it brings a spike: white specks on the black tyres, grain on the yellow.
+- **p25** (`4a29ffed9`) shared one walk between the key and the card, the lamp walked picked at random by
+  its share of the two's unshadowed light. The card's light came off a lobe as wide as the card
+  (`FILL_WIDE` 0.5 times the sine of its half angle, as GGX alpha). The random pick was grain: where a face
+  is lit by both, the card's light came to a few samples, divided by its small chance.
+- **q25** (`04f2f4aca`) is p25 with the key's term written as round 67 wrote it when the card is off. p25
+  had put it through a merged value, and paper moved by one level at 4 to 8 pixels.
+- **g25** (`dcc52b015`) picks the walked lamp by the face: the one bringing more light unshadowed. Both
+  lamps' light goes through that one walk, and nothing is random. It is biased: where the card is
+  picked, a part shading the key from a face turned to the camera no longer darkens it.
+
+| Keyed shot | f25 | p25 | g25 | Round 67's A/A (g25's pools) |
+|---|---|---|---|---|
+| leather 6532 | -0.124 below | -0.349 below | -0.131 below | -0.021..+0.014 |
+| leather 6660 | -0.018 held | -0.019 below | -0.030 below | -0.022..+0.017 |
+| wood 6660 | -0.089 below | -0.090 below | -0.210 below | +0.001..+0.002 |
+| terrazzo 6660 | -0.143 below | -0.196 below | -0.280 below | -0.004..+0.001 |
+
+Each cell is the arm minus round 67, the mean of the two pools.
+
+**What the judge reads.** g25 took the grain away: "grain/speckle" was named 22 times against p25's 69,
+and "tyre sparkle" 18 against 70. It still fell further. "Clean plastic" is named in 258 to 294 of 384
+verdicts with the card (f25, p25 and g25) and 156 to 166 without it. It is the reason 69 of g25's 70
+render answers give. The card did bring faces turned away from the key toward the photographs'
+lightness: mean |L - photo| went from 0.097 to 0.079 (p25) and 0.082 (g25). But a camera-side card 2.5
+stops under the key lights those faces evenly, the way a product shot does, and the judge reads that
+evenness as a render. On the sheets the tow truck reads front-lit, its white sides one flat value and
+the shadow under it lighter than round 67's.
+
+**What held.** Bench and paper drew round 67's bytes at draws 41 and 45 (q25 and g25). Black squares: 0.
+The card cost 1.08x (q25) and 1.05x (g25) in same-moment pairs, and 1.00x in the browser. The browser's
+port draws the card as the desktop does.
+
+**Next, if a fill is tried again.** Not a card that lights the camera's faces evenly. A light 4 or more
+stops under the key was not judged: p35 at 3.5 stops was drawn at two draws only, with p25's random
+pick. Or the lift could come from the room and the table's own bounce, which is uneven by nature.
+
+**Round 67's draws redrawn.** Round 67's scratch was swept mid-round. Its draws were redrawn at
+`fd8356864`. Paper came out cmp-equal to its own pictures at draws 41 and 45.
 
 ## 6. Web and desktop
 
