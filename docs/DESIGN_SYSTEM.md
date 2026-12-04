@@ -739,7 +739,13 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   the picture. Its tools are `.icon-btn.small`s on `--panel` at its foot
   on the right (`.view3d-tools`, a `role="toolbar"`: Zoom out, Zoom in,
   Reset the view, Full screen as a toggle, Back to the picture) and
-  Open in the app a link pill on the left (`.view3d-app`). Turned by a
+  Open in the app a link pill on the left (`.view3d-app`; under 520 px of
+  view, at its head). How to turn it (`.view3d-hint`) shows for its first
+  seconds in that pill's row, beside it. The model is framed in the room
+  these leave (`inline.js over`, `view.js fitting`, the studio's clear-rect
+  rule): its box is under none of them as it opens, at any size, and the
+  point it turns about is its own middle, so a finger turning it never
+  moves it about the frame. Turned by a
   drag, zoomed by the wheel once pressed (before that the wheel scrolls
   the page), the keys with it focused (arrows, + and −, 0, F). On a touch
   screen a finger up or down scrolls the page until the person takes hold

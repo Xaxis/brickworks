@@ -3802,9 +3802,11 @@ plan with Claude as the client.
   (`[data-on-part]` over the reply box, `op=talk_reply {part}`), each answer's
   `.talk-on-part` line; the studio asks `op=talk_asks&model=X` every 20 s
   while the model has asks and lights each new answer's part. Its 3D's
-  first view (`start3d margin: 0.08`, `view.js fitting` with the tools'
-  band as `foot`) holds the whole step about 8% clear of each edge and
-  above the tools: the flow projects all 32 corners (within 0.85 of the
+  first view (`start3d margin: 0.08`, `view.js fitting` in the clear part
+  of the room `inline.js over` says its tools, Open in the app, its hint
+  and What changed's line leave, as every page's 3D view is framed,
+  pillroom) holds the whole step about 8% clear of each edge and
+  clear of all of them: the flow projects all 32 corners (within 0.85 of the
   frame's half, at the stage's own aspect) and hits each with
   `elementFromPoint` (the 3D itself, no button or hint over it); the frame
   is square under 600 px and 16:10 from 900, as a model's page; the ask

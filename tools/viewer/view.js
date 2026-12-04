@@ -96,6 +96,70 @@ export function geometryOf(surface) {
   return g;
 }
 
+// What is drawn over the view is kept this far clear of the model (CSS px),
+// and a clear part of the room narrower or shorter than a fingertip is
+// never framed into (CadCamera.LEAST_CLEAR's): a model drawn smaller is too
+// small to see.
+const GAP = 4;
+const LEAST = 44;
+
+/// Of [room] ({x, y, w, h}), the part [covers] (each a rect, same units)
+/// leave clear that a picture of [picture]'s shape ({w, h}) is drawn
+/// largest in, the nearest the middle of those within 2% of it: [room]
+/// itself where nothing lies over it or nothing clear is [leastW] across and
+/// [leastH] down. CadCamera.clear_in's, the studio's (framefit2).
+export function clearIn(room, covers, picture, leastW = 0, leastH = 0) {
+  const free = freeRects(room, covers, leastW, leastH);
+  if (!free.length) return room;
+  const wide = Math.max(picture.w, 1e-6);
+  const tall = Math.max(picture.h, 1e-6);
+  const scales = free.map((r) => Math.min(r.w / wide, r.h / tall));
+  const most = Math.max(...scales);
+  const mx = room.x + room.w / 2;
+  const my = room.y + room.h / 2;
+  let best = free[0];
+  let nearest = Infinity;
+  free.forEach((r, n) => {
+    if (scales[n] < most * 0.98) return;
+    const away = Math.hypot(r.x + r.w / 2 - mx, r.y + r.h / 2 - my);
+    if (away < nearest) { nearest = away; best = r; }
+  });
+  return best;
+}
+
+/// The rects inside [room] that no rect of [covers] lies over, at least
+/// [leastW] across and [leastH] down: for each band between a top (the
+/// room's, or the foot of something over it) and a bottom (the room's, or
+/// the top of something), the stretches across that nothing in the band lies
+/// over. Every rect as large as it can be is among them. CadCamera.free_rects.
+export function freeRects(room, covers, leastW = 0, leastH = 0) {
+  const inside = [];
+  for (const c of covers) {
+    const x = Math.max(c.x, room.x);
+    const y = Math.max(c.y, room.y);
+    const x1 = Math.min(c.x + c.w, room.x + room.w);
+    const y1 = Math.min(c.y + c.h, room.y + room.h);
+    if (x1 > x && y1 > y) inside.push({ x, y, w: x1 - x, h: y1 - y });
+  }
+  if (!inside.length) return [room];
+  const out = [];
+  const tops = [room.y, ...inside.map((c) => c.y + c.h)];
+  const bottoms = [room.y + room.h, ...inside.map((c) => c.y)];
+  for (const top of tops) {
+    for (const bottom of bottoms) {
+      if (bottom <= top || bottom - top < leastH) continue;
+      const spans = inside.filter((c) => c.y < bottom && c.y + c.h > top).map((c) => [c.x, c.x + c.w]).sort((a, b) => a[0] - b[0]);
+      spans.push([room.x + room.w, room.x + room.w]);
+      let from = room.x;
+      for (const [x0, x1] of spans) {
+        if (x0 - from >= leastW && x0 > from) out.push({ x: from, y: top, w: x0 - from, h: bottom - top });
+        from = Math.max(from, x1);
+      }
+    }
+  }
+  return out;
+}
+
 // A part made in the person's tab has no file to fetch: its box stands in.
 export function boxOf(bounds) {
   const [x0, y0, z0, x1, y1, z1] = bounds.length === 6 && bounds.every(Number.isFinite) ? bounds : [-10, -24, -10, 10, 0, 10];
@@ -203,7 +267,11 @@ export class View {
     this.controls.rotateSpeed = 0.85;
     this.controls.addEventListener("change", () => this.render());
     this.controls.addEventListener("start", () => { this.interacted = true; this.controls.autoRotate = false; this.moving += 1; });
-    this.controls.addEventListener("end", () => { this.moving = Math.max(0, this.moving - 1); this.idleSince = performance.now(); });
+    this.controls.addEventListener("end", () => {
+      this.moving = Math.max(0, this.moving - 1);
+      this.idleSince = performance.now();
+      if (this.moving === 0 && this.refitHeld) this.refit();
+    });
     this.touch();
     this.size();
     if (!this.framed) this.frame();
@@ -314,19 +382,21 @@ export class View {
     // as it does in the app's own pictures.
     const sphere = this.modelBounds.getBoundingSphere(new Sphere());
     const r = Math.max(sphere.radius, 20);
-    const { centre, distance, lift } = this.fitting(sphere.center);
+    const { centre, distance, shift } = this.fitting(sphere.center);
     const fit = Math.max(distance, 20) * 1.05;
     this.camera.position.copy(centre).addScaledVector(this.from, fit);
     this.camera.near = Math.max(0.5, fit / 400);
     this.camera.far = fit * 30;
-    // The picture moved up over the tools' band, in shares of the frame, so
-    // it holds at any size. (setViewOffset sets the camera's aspect to the
-    // whole's: given 1000 by 1000, a 16:10 frame was drawn square and wide.)
+    // The picture moved to the middle of the room it is framed in, in
+    // shares of the frame, so it holds at any size; the point it turns about
+    // stays the model's middle. (setViewOffset sets the camera's aspect to
+    // the whole's: given 1000 by 1000, a 16:10 frame was drawn square and wide.)
     const wide = this.camera.aspect * 1000;
-    if (lift > 0) this.camera.setViewOffset(wide, 1000, 0, lift * 500, wide, 1000);
+    if (shift.x || shift.y) this.camera.setViewOffset(wide, 1000, (-shift.x * wide) / 2, shift.y * 500, wide, 1000);
     else if (this.camera.view) this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.home = { eye: this.camera.position.clone(), target: centre.clone() };
+    this.framedIn = this.frameSize();
     // A view nobody turns (its clip's) has no controls.
     if (!this.controls) return;
     this.controls.target.copy(centre);
@@ -335,32 +405,54 @@ export class View {
     this.controls.update();
   }
 
-  // Where the camera looks and how far from it it stands, from the height
-  // it starts at (this.from), for every corner of every part to be in the frame across and
-  // up, with the model in the middle of the frame: at the corner itself, or
-  // at each of 16 turns about it where it turns on arrival, so it stays
-  // whole as it turns. {centre, distance}. (The bounding sphere, used
-  // before, left a model half the frame; the corners of the box round it,
-  // next, left a round one, the Falcon, two thirds.)
+  // The frame's size in CSS px, [1, 1] where there is no stage (a view in
+  // a worker, clip_worker.js, which has nothing drawn over it).
+  frameSize() {
+    return this.stage ? [Math.max(1, this.stage.clientWidth), Math.max(1, this.stage.clientHeight)] : [1, 1];
+  }
+
+  // Where the camera looks and how far from it it stands, and where in the
+  // frame the picture is drawn ({centre, distance, shift}), for the model
+  // to be framed in the room the view leaves it: the frame less a margin
+  // (this.o.margin, a share of it on each side: a question's step in Talk is
+  // seen whole, askhelp), and less what is drawn over it (this.o.over: the
+  // view's tools, the way into the app, its hint, inline.js's overlays).
+  // Fitted to the whole first, for the picture's shape; then into the
+  // clear part of the room that shape is drawn largest in, as the studio
+  // frames a model clear of its bars (CadCamera.clear_in, framefit2). The
+  // buttons over a phone's 3D had covered a step's bottom (askhelp), then,
+  // drawn above them, its top went under the way into the app at the head
+  // (rel-m375: 1 of 32 corners; a model's page lay under its tools too).
+  // The point it turns about is the model's middle wherever that is drawn,
+  // so a finger turning it never moves it about the frame.
   fitting(from) {
-    const points = this.corners;
-    // A margin (this.o.margin, a share of the frame on each side) kept clear
-    // round the model: a question's step in Talk is seen whole, never
-    // touching the edges where the view's buttons are (askhelp).
     const margin = Math.min(0.3, Math.max(0, Number(this.o.margin) || 0));
-    const room = 1 - 2 * margin;
-    // And the band of the view's tools at its foot (this.o.foot, CSS px)
-    // clear too, the model drawn above it: the buttons over a phone's 3D had
-    // covered the step's bottom part. Shares of the frame's height.
-    // A view in a worker (clip_worker.js) has no stage and no tools at its
-    // foot: read as one, every clip failed at once (8d36466f6 to nightly
+    const whole = { x: margin, y: margin, w: 1 - 2 * margin, h: 1 - 2 * margin };
+    const fitted = this.fitIn(from, whole);
+    // A view in a worker (clip_worker.js) has no stage and nothing over it:
+    // read as one, every clip failed at once (8d36466f6 to nightly
     // 2026-11-24's turntable).
-    const footPx = Number(typeof this.o.foot === "function" ? this.o.foot() : this.o.foot) || 0;
-    const foot = footPx > 0 && this.stage ? Math.min(0.4, footPx / Math.max(1, this.stage.clientHeight)) : 0;
-    const below = foot > 0 ? Math.max(margin, foot + margin / 2) : margin;
+    const covers = this.stage && typeof this.o.over === "function" ? this.o.over() : [];
+    if (!covers.length) return fitted;
+    const [w, h] = this.frameSize();
+    const clear = clearIn(whole, covers.map((c) => ({ x: (c.x - GAP) / w, y: (c.y - GAP) / h, w: (c.w + 2 * GAP) / w, h: (c.h + 2 * GAP) / h })),
+      fitted.picture, LEAST / w, LEAST / h);
+    return clear === whole ? fitted : this.fitIn(from, clear);
+  }
+
+  // [fitting] in [room] ({x, y, w, h}, shares of the frame from its top
+  // left): every corner of every part in it across and up, the model in its
+  // middle, from the height it starts at (this.from): at the corner itself,
+  // or at each of 16 turns about it where it turns on arrival, so it stays
+  // whole as it turns. With the shape the picture takes of the frame
+  // (picture, shares). (The bounding sphere, used before, left a model half
+  // the frame; the corners of the box round it, next, left a round one, the
+  // Falcon, two thirds.)
+  fitIn(from, room) {
+    const points = this.corners;
     const tan = Math.tan((this.camera.fov * Math.PI) / 360);
-    const tanUp = tan * (1 - margin - below);
-    const tanAcross = tan * this.camera.aspect * room;
+    const tanUp = tan * room.h;
+    const tanAcross = tan * this.camera.aspect * room.w;
     const level = Math.hypot(this.from.x, this.from.z);
     const round = Math.atan2(this.from.x, this.from.z);
     const turns = this.o.spin && !this.o.still ? 16 : 1;
@@ -402,9 +494,23 @@ export class View {
       centre.addScaledVector(right, ((across[0] + across[1]) / 2) * distance)
         .addScaledVector(up, ((high[0] + high[1]) / 2) * distance);
     }
-    // How far up the frame the model's middle is drawn, as a share of half
-    // its height (frame() shifts the picture, not the point it turns about).
-    return { centre, distance, lift: below - margin };
+    // The share of the frame the picture takes across and up as frame()
+    // draws it, at every turn it is fitted for.
+    const drawn = Math.max(distance, 20) * 1.05;
+    let wide = 0;
+    let tall = 0;
+    for (let k = 0; k < turns; k++) {
+      const { back, right, up } = axes(k);
+      corners(centre, (v) => {
+        const d = Math.max(1e-6, drawn - v.dot(back));
+        wide = Math.max(wide, Math.abs(v.dot(right)) / d / (tan * this.camera.aspect));
+        tall = Math.max(tall, Math.abs(v.dot(up)) / d / tan);
+      });
+    }
+    // Where the room's middle is, from the frame's, in the camera's units
+    // (frame() shifts the picture there, not the point it turns about).
+    const shift = { x: (room.x + room.w / 2) * 2 - 1, y: 1 - (room.y + room.h / 2) * 2 };
+    return { centre, distance, shift, picture: { w: wide, h: tall } };
   }
 
   // The glide a flick left dropped, before the camera is put somewhere: it
@@ -455,24 +561,36 @@ export class View {
     const w = Math.max(1, this.stage.clientWidth);
     const h = Math.max(1, this.stage.clientHeight);
     this.renderer.setSize(w, h, false);
-    const was = this.camera.aspect;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    // A new shape (full screen, a phone turned): where it starts is fitted
-    // to it again, and the model taken there if it was there; full screen
-    // on a phone had cut the model off at both sides.
-    if (this.framed && this.controls && Math.abs(this.camera.aspect / was - 1) > 0.01) {
-      const home = this.home;
-      const there = home && this.camera.position.distanceTo(home.eye) < 1e-3 * home.eye.distanceTo(home.target)
-        && this.controls.target.distanceTo(home.target) < 1e-3 * home.eye.distanceTo(home.target);
-      const eye = this.camera.position.clone();
-      const target = this.controls.target.clone();
-      this.frame();
-      if (!there) {
-        this.controls.target.copy(target);
-        this.camera.position.copy(eye);
-        this.controls.update();
-      }
+    // A new size (full screen, a phone turned, a window narrowed): where it
+    // starts is fitted to it again, and to what is drawn over it there, which
+    // keeps its size as the frame changes its; full screen on a phone had cut
+    // the model off at both sides.
+    const [was, wasTall] = this.framedIn || [0, 0];
+    if (Math.abs(w - was) > 1 || Math.abs(h - wasTall) > 1) this.refit();
+    this.render();
+  }
+
+  // Framed again where it starts (frame()), as what is drawn over it has
+  // changed (inline.js's overlays) or the frame's size: the model taken
+  // there only if it was there, so a model the person has turned stays
+  // where they have it. Never while a finger or the mouse is turning it:
+  // then once they let go, so nothing moves under them.
+  refit() {
+    if (!this.framed || !this.controls) return;
+    if (this.moving > 0) { this.refitHeld = true; return; }
+    this.refitHeld = false;
+    const home = this.home;
+    const there = home && this.camera.position.distanceTo(home.eye) < 1e-3 * home.eye.distanceTo(home.target)
+      && this.controls.target.distanceTo(home.target) < 1e-3 * home.eye.distanceTo(home.target);
+    const eye = this.camera.position.clone();
+    const target = this.controls.target.clone();
+    this.frame();
+    if (!there) {
+      this.controls.target.copy(target);
+      this.camera.position.copy(eye);
+      this.controls.update();
     }
     this.render();
   }

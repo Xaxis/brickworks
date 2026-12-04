@@ -155,6 +155,38 @@ export function open3d(shell, given) {
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => { hint.hidden = true; }, ms);
   };
+  // The first hint, how to turn it: shown as it is ready, and measured
+  // before, so the model is framed clear of it too.
+  const firstHint = () => (coarse() ? say("Drag across to turn it · pinch to zoom") : say("Drag to turn it · scroll to zoom · right-drag to move"));
+
+  // What is drawn over the view, the one place that knows: its tools, the
+  // way into the app, the hint and What changed's line, each as drawn
+  // ({x, y, w, h}, CSS px from the stage's top left; one not shown yet
+  // shown for the measure, the hint with its first words). The view frames
+  // the model in the room they leave (view.js fitting). The hint sits in
+  // the row of the way into the app, beside it (web/view3d.css): it is told
+  // that row's size here, so it takes no room of the model's own.
+  let hinted = false;
+  const over = () => {
+    const was = [tools.hidden, inApp.hidden, hint.hidden, hint.textContent];
+    tools.hidden = false;
+    inApp.hidden = false;
+    const app = inApp.getBoundingClientRect();
+    shell.style.setProperty("--app-w", `${Math.round(app.width)}px`);
+    shell.style.setProperty("--app-h", `${Math.round(app.height)}px`);
+    shell.style.setProperty("--tools-w", `${Math.round(tools.getBoundingClientRect().width)}px`);
+    if (!hinted) {
+      hint.textContent = firstHint();
+      hint.hidden = false;
+    }
+    const at = stage.getBoundingClientRect();
+    const rects = [tools, inApp, hint, legend].filter((one) => !one.hidden).map((one) => {
+      const r = one.getBoundingClientRect();
+      return { x: r.left - at.left, y: r.top - at.top, w: r.width, h: r.height };
+    }).filter((r) => r.w > 0 && r.h > 0);
+    [tools.hidden, inApp.hidden, hint.hidden, hint.textContent] = was;
+    return rects;
+  };
 
   // Comments on a part: what a check reads (tools/web/partpins_flow.mjs),
   // the dots' layer under the tools, and the menu over everything.
@@ -272,16 +304,7 @@ export function open3d(shell, given) {
     view = new View(stage, data, {
       still, spin: given.spin === true, ...(LOOKS[given.look] || LOOKS.corner), errors, touchAction, shapeOf: counted,
       margin: Number(given.margin) || 0,
-      // Where a margin is asked (a question's step in Talk), the band of the
-      // tools at its foot is kept clear of the model too: measured as drawn,
-      // shown for the measure while they are still hidden.
-      foot: given.margin ? () => {
-        const was = tools.hidden;
-        tools.hidden = false;
-        const band = stage.getBoundingClientRect().bottom - tools.getBoundingClientRect().top;
-        tools.hidden = was;
-        return band > 0 ? band : 0;
-      } : 0,
+      over,
       mark: (what) => {
         // Timed to the frame drawn, not to when it was asked for: a pixel
         // read back waits for the graphics (SwiftShader draws in seconds
@@ -316,7 +339,8 @@ export function open3d(shell, given) {
     shell.dataset.state = "ready";
     tell("");
     view.render();
-    hintFor(coarse() ? say("Drag across to turn it · pinch to zoom") : say("Drag to turn it · scroll to zoom · right-drag to move"), 5000);
+    hinted = true;
+    hintFor(firstHint(), 5000);
     // Asked for from the page's line ("See what changed in 3D").
     if (given.changesOn && !changesOn) showChanges(true);
   }
@@ -677,6 +701,7 @@ export function open3d(shell, given) {
       view.paint();
       view.hideGhosts();
       legend.hidden = true;
+      view.refit();
       return;
     }
     legend.hidden = false;
@@ -689,6 +714,7 @@ export function open3d(shell, given) {
       changesOn = false;
       b.setAttribute("aria-pressed", "false");
       state.changesOn = false;
+      view.refit();
       return;
     }
     if (!changesOn) return;
@@ -703,6 +729,9 @@ export function open3d(shell, given) {
     counts.removed ? (got.ghost ? say("faint red: {n} taken away", { n: number(counts.removed) })
       : say("{n} taken away, too many to draw", { n: number(counts.removed) })) : "",
     !lit && !counts.removed ? say("No parts changed") : ""].filter(Boolean).join(" · ");
+    // Its line is over the view now: the model, where it starts, framed
+    // clear of it (only there: one the person has turned stays theirs).
+    view.refit();
     if (got.ghost) await view.addGhosts(got.ghost);
   }
 
