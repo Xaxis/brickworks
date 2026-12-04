@@ -1762,7 +1762,9 @@ func _fresh() -> void:
 func _put(part: String, colour: int, at: Vector2) -> int:
 	if int(_simple.call("chosen_colour")) != colour:
 		await _press_swatch(colour)
-	var tile: Control = _simple.call("tile_of", part)
+	var tile: Control = await _reach_tile(part)
+	if tile == null:
+		return 0
 	var from: Vector2 = tile.get_global_rect().get_center()
 	var finger: Vector2 = at + Vector2(0, Phone.px(root, float(_simple.get("lift_points"))))
 	_touch(0, from, true)
@@ -1772,6 +1774,94 @@ func _put(part: String, colour: int, at: Vector2) -> int:
 	await _frames(3)
 	var put: Array = (_simple.get("last_drop") as Dictionary).get("put", [])
 	return int(put[0]) if not put.is_empty() else 0
+
+
+## The tray's tile of [param part], reached as a person reaches it: its row's
+## tile where the row shows it; else its kind's sheet ([method
+## _take_from_sheet]), which puts it first in its row and chosen, then a tap
+## on that tile to let go of it again, so the hand is as a tile's drag finds
+## it. A row with room for fewer than six drops its last (LEAST_TILES): the
+## 1 x 1 is the Bricks' fifth since phonewalk, and a phone on its side shows
+## three, so simplereview3 called on the null tile_of gave (rel-m376). null,
+## said why, when neither reaches it.
+func _reach_tile(part: String) -> Control:
+	var tile: Control = _simple.call("tile_of", part)
+	if tile != null:
+		return tile
+	if not await _take_from_sheet(part):
+		return null
+	tile = _simple.call("tile_of", part)
+	if tile == null:
+		print("  ..   %s: taken from its sheet, and still no tile on the tray" % part)
+		return null
+	if str(_simple.call("chosen_brick")) == part:
+		if DisplayServer.get_name() == "headless":
+			_simple.call("_tap_tile", part)
+		else:
+			await _tap_at(tile.get_global_rect().get_center())
+		await _frames(2)
+	return tile
+
+
+## [param part] taken from its kind's sheet as a person takes it: its kind's
+## tab, its row's More, and a tap on it in the sheet, its number typed into
+## the sheet's search first where the sheet does not show it whole. The tap
+## makes it the tray's choice and first in its row (SimpleLayer.more_take).
+## Headless, where no touch reaches a control, the same by their own calls.
+## Whether it was taken.
+func _take_from_sheet(part: String) -> bool:
+	var group: int = int(_simple.call("_group_of", part))
+	var kind: String = str(SimpleLayer.GROUPS[group][0]).to_lower()
+	var headless: bool = DisplayServer.get_name() == "headless"
+	if int(_simple.call("shown_group")) != group:
+		var tab: Control = (_simple.call("controls_by_name") as Dictionary).get("simple_group_" + kind)
+		if headless or tab == null:
+			_simple.call("_on_group", group)
+		else:
+			await _tap_at(tab.get_global_rect().get_center())
+		await _frames(3)
+	var more: Control = (_simple.call("controls_by_name") as Dictionary).get("simple_more_" + kind)
+	if headless or more == null:
+		_simple.call("open_more", group)
+	else:
+		await _tap_at(more.get_global_rect().get_center())
+	await _frames(3)
+	var sheet: SimpleMore = _simple.get("_more")
+	if sheet == null or not sheet.is_open():
+		print("  ..   %s: its sheet (%s) did not open" % [part, kind])
+		return false
+	var cell: Control = await _sheet_cell(sheet, part)
+	if cell == null:
+		sheet.find(part)
+		cell = await _sheet_cell(sheet, part)
+	if cell == null:
+		print("  ..   %s: not in its sheet (%s), its number typed too" % [part, kind])
+		sheet.close()
+		await _frames(2)
+		return false
+	if headless:
+		sheet.take(part)
+	else:
+		await _tap_at(cell.get_global_rect().get_center())
+	await _frames(3)
+	var chosen: bool = str(_simple.call("chosen_brick")) == part
+	print("  ..   %s: no tile on the tray, taken from the sheet of every %s: chosen %s" % [part,
+		kind.trim_suffix("s"), chosen])
+	return chosen
+
+
+## The sheet's cell of [param part] once the sheet shows it whole (it fills
+## in a slice a frame), or null after two seconds.
+func _sheet_cell(sheet: SimpleMore, part: String) -> Control:
+	var from: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - from < 2000:
+		var cell: Control = sheet.controls_by_name().get("simple_more_part_" + part)
+		var scroll: Control = sheet.get("_scroll")
+		if cell != null and cell.is_visible_in_tree() and (scroll == null
+				or scroll.get_global_rect().encloses(cell.get_global_rect())):
+			return cell
+		await process_frame
+	return null
 
 
 func _press_swatch(colour: int) -> void:
