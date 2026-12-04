@@ -77,6 +77,13 @@ var _indexed: bool = false
 ## group or unit, the baseplates.
 var _indexed_as: Array = []
 var _walked_as: Array = []
+## Parts walked by passes over the whole model (the index made, the paths
+## read, a walk in place of the index), counted so a check can tell a lift
+## that read the whole model from one that read what is near it
+## ([member ask_read]).
+var _model_walked: int = 0
+## Parts the copies laid side by side have read ([method _copies_laid]).
+var _copies_read: int = 0
 
 
 # -- paths --------------------------------------------------------------------
@@ -257,6 +264,7 @@ func paths() -> PackedStringArray:
 		for segment: String in segments(path_of(brick)):
 			path = join(path, segment)
 			found[path] = true
+	_model_walked += world.brick_count()
 	var out := PackedStringArray(found.keys())
 	out.sort()
 	_paths = out
@@ -314,6 +322,7 @@ func bricks_under(path: String) -> Array:
 			for brick: BrickWorld.Brick in world.bricks():
 				if not scenery.has(brick.id) and within(path_of(brick), path):
 					out.append(brick)
+			_model_walked += world.brick_count()
 			return out
 	_index()
 	return (_under.get(path, []) as Array).duplicate()
@@ -2201,13 +2210,41 @@ func locked_twins(ids: Array, locked: Dictionary = {}) -> Array:
 ## with its twin as the follow pairs them ([method _laid_on]), in the copies
 ## of the innermost sub-model round it not lifted whole: one lifted whole is
 ## moved whole, and the follow changes the copies of the one round it
-## ([method _changed_level]).
+## ([method _changed_level]). What it read is left in [member ask_read].
 func locked_in_copies(ids: Array) -> String:
+	ask_read = ASK_READ.duplicate()
+	var began: int = Time.get_ticks_usec()
+	var walked: int = _model_walked
+	var read: int = _copies_read
+	var said: String = _locked_in_copies(ids)
+	ask_read["us"] = Time.get_ticks_usec() - began
+	ask_read["model"] = _model_walked - walked
+	ask_read["copy_parts"] += _copies_read - read
+	return said
+
+
+## What the last [method locked_in_copies] read, so a check can hold it to
+## what a lift near a lock has to read, which no load on the machine moves
+## (reds376): "lift", the lifted parts; "locks", the locked parts;
+## "levels", parts of the levels round the lift read to learn whether all
+## of one is lifted; "copies", the copies of the level asked laid side by
+## side, and "copy_parts", the parts of theirs read (the level's own among
+## them, where they are laid afresh); "model", parts walked by passes over
+## the whole model (the index made, the paths read), which only the first
+## ask after a change makes; and the microseconds of the index, of laying
+## the copies, of pairing the lift with each, and of the whole ask.
+var ask_read: Dictionary = ASK_READ.duplicate()
+const ASK_READ := {"lift": 0, "locks": 0, "levels": 0, "copies": 0, "copy_parts": 0,
+	"model": 0, "index_us": 0, "copies_us": 0, "pair_us": 0, "us": 0}
+
+
+func _locked_in_copies(ids: Array) -> String:
 	if builder.locked.is_empty() or ids.is_empty():
 		return ""
 	var lifting: Dictionary = {}
 	for brick_id: Variant in ids:
 		lifting[int(brick_id)] = true
+	ask_read["lift"] += ids.size()
 	# A twin that holds the lift is a locked part left where it stands, in a
 	# copy of a sub-model round a lifted part, so it shares that sub-model's
 	# definition with a level of the lifted part's path. The few locked parts
@@ -2222,6 +2259,7 @@ func locked_in_copies(ids: Array) -> String:
 			continue
 		for segment: String in segments(path_of(held)):
 			theirs[definition(segment)] = true
+	ask_read["locks"] += builder.locked.size()
 	if theirs.is_empty():
 		return ""
 	var near: Dictionary = {}
@@ -2239,7 +2277,9 @@ func locked_in_copies(ids: Array) -> String:
 				break
 	if not near.values().has(true):
 		return ""
+	var at: int = Time.get_ticks_usec()
 	_index()
+	ask_read["index_us"] = Time.get_ticks_usec() - at
 	# Each level asked once, and each level's parts paired in one go, as the
 	# follow pairs them: Orthanc lifted whole asks each sub-model once, where
 	# asking a part at a time read its sub-model once a part.
@@ -2268,13 +2308,22 @@ func locked_in_copies(ids: Array) -> String:
 		(by_level[level] as Array).append({"part": brick.part_id, "color": brick.color_code,
 			"at": brick.transform, "id": brick_id})
 	for level: String in by_level:
-		for copy: Array in _copies_laid(level):
+		at = Time.get_ticks_usec()
+		var copies: Array = _copies_laid(level)
+		ask_read["copies_us"] += Time.get_ticks_usec() - at
+		ask_read["copies"] += copies.size()
+		at = Time.get_ticks_usec()
+		for copy: Array in copies:
 			var other: String = copy[0]
-			var twins: Dictionary = _laid_on(by_level[level], _read_then(other), copy[1])
+			var then: Array = _read_then(other)
+			ask_read["copy_parts"] += then.size()
+			var twins: Dictionary = _laid_on(by_level[level], then, copy[1])
 			for twin: int in twins.values():
 				if builder.locked.has(twin) and not lifting.has(twin):
+					ask_read["pair_us"] += Time.get_ticks_usec() - at
 					var held: BrickWorld.Brick = world.get_brick(twin)
 					return lock_words(other, held.part_id if held != null else "")
+		ask_read["pair_us"] += Time.get_ticks_usec() - at
 	return ""
 
 
@@ -2286,6 +2335,7 @@ func _all_of(level: String, ids: Dictionary, asked: Dictionary) -> bool:
 		return asked[level]
 	var all: bool = true
 	for brick: BrickWorld.Brick in _under.get(level, []):
+		ask_read["levels"] += 1
 		if not ids.has(brick.id):
 			all = false
 			break
@@ -2585,11 +2635,13 @@ func _copies_laid(level: String) -> Array:
 	if not _any_copied([level]):
 		return kept
 	var source: Array = _read_then(level)
+	_copies_read += source.size()
 	if source.is_empty():
 		return kept
 	_begin_pass()
 	for other: String in copies_of(level):
 		var twin: Array = _read_then(other)
+		_copies_read += twin.size()
 		if twin.size() != source.size():
 			continue
 		var fit: Dictionary = best_match(source, twin)
@@ -2598,6 +2650,7 @@ func _copies_laid(level: String) -> Array:
 		var own: Dictionary = {}
 		for brick_id: int in ids_under(other):
 			own[brick_id] = true
+		_copies_read += own.size()
 		kept.append([other, fit, own, other, false, level])
 	_end_pass()
 	return kept
@@ -3304,6 +3357,7 @@ func _any_copied(asked: Array) -> bool:
 		for brick: BrickWorld.Brick in world.bricks():
 			if not scenery.has(brick.id):
 				own[path_of(brick)] = true
+		_model_walked += world.brick_count()
 		for at: String in own:
 			var path: String = ""
 			for segment: String in segments(at):
@@ -3463,6 +3517,7 @@ func _index() -> void:
 			lists_of[own] = lists
 		for listed: Array in lists:
 			listed.append(brick)
+	_model_walked += world.brick_count()
 
 
 ## The model as the index is kept for.

@@ -283,9 +283,8 @@ func _lifts(when: String, count: int, near: String = "") -> void:
 			kind += " (none; one part)"
 		if ids.is_empty():
 			continue
-		var began: int = Time.get_ticks_usec()
-		var said: String = _assemblies.locked_in_copies(ids)
-		_same.call("compare", ids, said, Time.get_ticks_usec() - began,
+		var said: String = _same.call("app", ids)
+		_same.call("compare", ids, said, _same.get("took"),
 			"%s %s: %s%s; locks %s" % [_set, when, kind,
 			"" if near.is_empty() else " (%s)" % near, _locks_said])
 

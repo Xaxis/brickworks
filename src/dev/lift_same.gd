@@ -53,10 +53,45 @@ static func over(main: Node, name: String = "") -> RefCounted:
 
 ## The app's answer, as the builder asks it at a lift, compared with the old.
 func ask(ids: Array) -> String:
+	var said: String = app(ids)
+	compare(ids, said, took, at + "a lift")
+	return said
+
+
+## The app's ask of [param ids], its time left in [member took] and what it
+## read in [member read] (Assemblies.ask_read), with the part covers and
+## meshes it was the first to need: the builder's and the library's caches
+## are shared with the old one asked after it, so a first look the app pays
+## for the old one finds kept.
+func app(ids: Array) -> String:
+	var covers: int = _covers()
+	var meshes: int = _meshes()
 	var began: int = Time.get_ticks_usec()
 	var said: String = real.locked_in_copies(ids)
-	compare(ids, said, Time.get_ticks_usec() - began, at + "a lift")
+	took = Time.get_ticks_usec() - began
+	read = real.ask_read.duplicate()
+	read["covers made"] = _covers() - covers
+	read["meshes read"] = _meshes() - meshes
 	return said
+
+
+var took: int = 0
+var read: Dictionary = {}
+## The app's slowest ask: its words, us and [member read].
+var slowest: Array = ["", 0, {}]
+
+
+func _covers() -> int:
+	return (real.builder.get("_turned_cache") as Dictionary).size() \
+		+ (real.builder.get("_stretched_cache") as Dictionary).size()
+
+
+func _meshes() -> int:
+	var library: PartLibrary = real.library
+	var live: Variant = library.get("_live")
+	if live != null:
+		library = live
+	return (library.get("_mesh_cache") as Dictionary).size()
 
 
 ## The old answer to [param ids], asked cold, beside [param said] (the
@@ -98,6 +133,9 @@ func compare(ids: Array, said: String, took: int, what: String) -> bool:
 		refused += 1
 	if real._passing > 0:
 		in_pass += 1
+	if took > int(slowest[1]):
+		slowest = ["%s (%d parts)" % [what, ids.size()], took, read.duplicate()]
+	read = {}
 	new_us += took
 	new_most = maxi(new_most, took)
 	old_us += old_took
@@ -125,6 +163,8 @@ func report() -> int:
 		print("LIFTSAME   %-40s %5d %7d %6d  %8.2f / %-12.2f %8.2f / %-12.2f %8.2f / %-12.2f"
 			% [kind, row[0], row[2], row[1], row[6] / count, row[3] / 1000.0,
 			row[7] / count, row[4] / 1000.0, row[8] / count, row[5] / 1000.0])
+	print("LIFTSAME %s: the app's slowest ask, %.2f ms: %s; read %s"
+		% [label, int(slowest[1]) / 1000.0, slowest[0], slowest[2]])
 	for line: String in cases:
 		print("LIFTSAME differs: " + line)
 	return differ
