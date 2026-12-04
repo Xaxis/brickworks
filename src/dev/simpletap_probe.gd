@@ -45,7 +45,9 @@
 ##   came      a bar comes in where a notice stood and moves it down: a finger
 ##             down on the notice's old place before the bar was drawn there
 ##             is the notice's; down after, the bar's, which the person saw
-##             (uprightfit2)
+##             (uprightfit2). The notice comes into a slot the field case left
+##             as tall as one, so nothing resizes: its place is noted all the
+##             same (ipadtap)
 ## One PASS or FAIL line per check; it exits 1 on any FAIL.
 extends SceneTree
 
@@ -256,6 +258,15 @@ func _came_case() -> void:
 	_simple.notices_slot.add_child(notice)
 	await _frames(6)
 	var stood: Rect2 = notice.get_global_rect()
+	# Its place noted as drawn before the bar comes, whatever the slot's size
+	# was: the field case left the slot as tall as one notice, so this one
+	# coming into it resized nothing and was never laid out (ipadtap).
+	var placed: Dictionary = _simple.get("_placed")
+	_check(placed.has(notice.get_instance_id())
+		and (placed[notice.get_instance_id()] as Rect2).is_equal_approx(stood),
+		"came: a notice come into the slot is noted where it is drawn (%s; the slot %s tall, %s least)"
+		% [str(placed.get(notice.get_instance_id(), "not noted")), _simple.notices_slot.size.y,
+			_simple.notices_slot.get_combined_minimum_size().y])
 	var bar := Button.new()
 	bar.name = "SimpletapCameBar"
 	bar.text = "a bar"
