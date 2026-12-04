@@ -198,6 +198,13 @@ dialog.bases-dialog .actions { margin-top: 16px; }
    strip cut off, so the dot that starts a line is never seen: a dot only
    ever between two facts on one line (the ring of a focused link keeps 3 px). */
 .model-page .facts { margin: 18px 0 12px -16px; align-items: center; gap: 2px 0; clip-path: inset(-8px -8px -8px 13px); }
+/* By finger, a fact that is a link has a 44-point box round its 24 (the
+   site's coarse rule): the cut reaches past it above and below, and its
+   lines are 20 px apart so one line's boxes never lie over the next's
+   (touchfit2: 40 and 42 points on an iPad, the clip's 8 px). */
+@media (pointer: coarse) {
+	.model-page .facts { row-gap: 20px; clip-path: inset(-12px -12px -12px 13px); }
+}
 .model-page .facts .pill { white-space: normal; max-width: 100%; }
 /* A fact is a block of words, its spaces kept (as a flex box a fact's
    words and its date were two items, and "since" lost its space); its dot

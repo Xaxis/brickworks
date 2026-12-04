@@ -1963,7 +1963,9 @@ details.qa > div p { margin: 0 0 10px; }
 	   the page 9 px wider than a 900 or 600 px window (landing, 2026-11-22). */
 	overflow-wrap: anywhere; hyphens: auto;
 }
-@media (width >= 600px) { .foot-links a { min-height: 32px; } }
+/* 32 under a mouse only: an iPad's window is as wide as a laptop's, and
+   its links took a finger on 32 (touchfit2). */
+@media (width >= 600px) and (pointer: fine) { .foot-links a { min-height: 32px; } }
 .foot-links a:hover { color: var(--ink); text-decoration: underline; }
 .legal { padding-top: var(--s-4); border-top: 1px solid var(--line); }
 .legal p { margin: 0 0 6px; max-width: 150ch; font-size: var(--t-micro); line-height: 1.55; }
@@ -2778,4 +2780,10 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	.post-who a.who { padding-block: 10px; margin-block: -10px; }
 	.post-title { padding-top: 20px; margin-top: -20px; }
 	.post-title a::after { top: auto; bottom: 0; transform: translateX(-50%); }
+	/* A list of links one under another that wraps (a profile's links
+	   elsewhere), and a page's own line of links at its foot (the
+	   connector's consent page, the review page): each link a finger tall
+	   in the flow, its line with it. A box round each would lie over the
+	   next line's (touchfit2: 21 and 30 points). */
+	.links > li > a, footer > a { display: inline-flex; align-items: center; min-height: var(--control-h); }
 }
