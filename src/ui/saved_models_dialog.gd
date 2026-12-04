@@ -99,8 +99,9 @@ func fill() -> void:
 	if _oldest_first:
 		_shown.reverse()
 	var words: String = ("No models are saved %s." % CloudModels.here()) if _shown.is_empty() \
-		else ("Your saved models, %s first. Rename one, or delete those you no longer need."
-			% ("oldest" if _oldest_first else "newest"))
+		else ("Your saved models, oldest first. Rename one, or delete those you no longer need."
+			if _oldest_first
+			else "Your saved models, newest first. Rename one, or delete those you no longer need.")
 	if _with_account():
 		words += " A delete or a rename is made with your account too, in every browser and on every computer you are signed in to."
 		var short: String = cloud.short_words()
