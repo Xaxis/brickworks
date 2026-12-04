@@ -277,6 +277,7 @@ func record() -> String:
 	var skinned: int = 0
 	var of_plates: int = 0
 	var on_sides: int = 0
+	var textured: int = 0    ## plain bricks laid again in texture (FacesFinish)
 	for one: Finding in findings:
 		var verdict: String = one.verdict if one.settled() else (
 			"offered" if one.offered else "not settled")
@@ -300,6 +301,8 @@ func record() -> String:
 				"flank":
 					skinned += 1
 					of_plates += 1 if one.of == "plates" else 0
+				"texture":
+					textured += 1
 	var said := PackedStringArray()
 	for verdict: String in ["accepted", "adjusted", "left", "rejected", "kept", "offered",
 			"not settled"]:
@@ -319,6 +322,8 @@ func record() -> String:
 	if skinned > 0:
 		kept.append("%d flank%s skinned%s" % [skinned, "" if skinned == 1 else "s",
 			" (%d of plates)" % of_plates if of_plates > 0 else ""])
+	if textured > 0:
+		kept.append("%d plain brick%s textured" % [textured, "" if textured == 1 else "s"])
 	return "%d finding%s: %s%s" % [findings.size(), "" if findings.size() == 1 else "s",
 		", ".join(said), "" if kept.is_empty() else "; " + ", ".join(kept)]
 

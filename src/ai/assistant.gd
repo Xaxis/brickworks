@@ -12795,6 +12795,57 @@ func surface_pass() -> SurfacePass:
 	return _surface
 
 
+# -- the app's own finish of the faces ---------------------------------------------
+
+
+## The finish the app lays on a design's plain faces after its last save
+## (FacesFinish): the surface pass's findings, laid and kept by the app.
+var _faces_finish: FacesFinish = null
+
+
+func faces_finish() -> FacesFinish:
+	if _faces_finish == null:
+		_faces_finish = FacesFinish.new(self)
+	return _faces_finish
+
+
+## The parts of [param model] as Style.faces takes them, the floor left out,
+## each with its placement's id last.
+func _faces_parts(model: Model) -> Array:
+	var parts: Array = []
+	for placement: Placement in model.placements:
+		var info: PartLibrary.PartInfo = library.parts.get(placement.part)
+		if info != null and info.category == "Baseplate":
+			continue
+		var mesh: Lbm.PartMesh = library.mesh_for(placement.part)
+		if mesh == null:
+			continue
+		parts.append([placement.part, placement.color,
+			_transform(placement, mesh, model.section_for(placement)), mesh.bounds, placement.id])
+	return parts
+
+
+## Whether the design from outside has had every step saving hands it, so
+## the save now is its last as the chain counts: its features settled, its
+## assemblies looked at, the creative pass handed and what it added said, and
+## the final look asked and answered (or never due: the first look was not
+## answered). The surface pass's reminder is not a step of its own here: the
+## app finishes the faces itself then (FacesFinish).
+func design_done() -> bool:
+	if not _outside_designed or not _outside_standing or _busy:
+		return false
+	if not _features_left().is_empty() or not _not_yet_reviewed().is_empty():
+		return false
+	if not _outside_creative_handed or not _outside_creative.is_empty():
+		return false
+	var eyes: FreshEyes = fresh_eyes()
+	if eyes.final_due(false):
+		return false
+	var final: Dictionary = eyes.final
+	return final.is_empty() or final.has("landed") or final.has("unanswered") \
+		or final.has("error")
+
+
 ## The loop's turn for the surface pass, with [param also] first: false when
 ## it found nothing, so the creative pass comes straight after.
 func _surface_turn(also: Array) -> bool:
@@ -23381,6 +23432,7 @@ func use_tool(name: String, input: Dictionary) -> Variant:
 		_outside_creative_handed = false
 		_outside_creative = {}
 		surface_pass().reset(again)
+		faces_finish().reset()
 		fresh_eyes().said(input.get("subject"))
 		fresh_eyes().designed(bare)
 	return _built_from_outside(design, report) if designing else _placed_said(design, report)
