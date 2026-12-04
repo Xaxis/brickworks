@@ -801,8 +801,7 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   sheet on a 667-point iPhone SE gave it 277: no whole row of parts, the part
   a search found first under the foot and not tapped; devicewalk2,
   2026-12-03), the bin is `short` (`_lay_short`, decided again as it turns):
-  Prints and List in the sheet's head before Done (`set_head`, given back
-  before `PhoneShell._rebuild` frees the sheet), the status said only where
+  Prints and List at the top of its list (`_place_foot_buttons`), the status said only where
   no row is listed, parts, constructions or palettes (`_fit_foot_line`,
   `_first_row`: Techniques' two-line status cut an SE's first construction),
   and the chips' window as tall as the shelves' rows and no taller: where
@@ -821,8 +820,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   presses ends the typing (`_end_typing`). `binshelf_phone_probe` lays
   375 x 667, 390 x 844, 430 x 932, 844 x 390 and 667 x 375 at 100, 130 and
   150%: each shelf whole in the chips' window, unscrolled, and brought whole
-  into sight by a drag of the list (which are out of sight as the sheet
-  opens is said, "--"), the head's buttons one height, Techniques tapped
+  into sight by a drag of the list after a tap on More where folded (each in
+  sight or folded behind a More in sight as the sheet opens), the head's
+  buttons one height, Techniques tapped
   where a finger sees it lists "window in a wall" with its first
   construction whole, the first row of parts whole above the foot after a
   search, and with the keyboard up at 375 x 667 and 390 x 844. The first
@@ -838,8 +838,38 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   of its least size): it was placed from a fixed top and grew down past the
   screen, keeping the 1,800 points its wrapped status asked on its first
   frame, so the bin's Prints and List sat at 801 on an 844-tall phone and
-  its whole foot under a phone on its side (rel-m226). In the bin the rows
-  above the parts (the set's lines, the search, the chips)
+  its whole foot under a phone on its side (rel-m226). On a phone the
+  search stands in the Parts sheet's head before Done (`PartsBin.set_head`,
+  `Sheet.head_for_field`: the title hidden, the sheet dragged by its grip
+  over the row; put back in the bin before `PhoneShell._rebuild` frees the
+  sheet), kept in place as the list scrolls: in the list it scrolled away,
+  cut in half under Done at 390 x 844 150% and gone above the chips at
+  375 x 667 150% (binsearch150). The sheet has one scroller, the list: the
+  chips sit at its top and scroll with the parts, their window never
+  scrolling rows of its own. The shelves fold to as many rows as leave a
+  whole row of parts under them as the sheet opens, the rest behind a More
+  chip that unfolds every shelf and category (Fewer folds them again; the
+  chosen chip always shown), and where no row is left (a phone on its side at
+  150%) More stands in the head beside the search (`PartsBin._fold_chips`,
+  `_chip_rows_room`, on the list's and the chips' `resized`). The chips'
+  window is as tall as where its last chip ends, rounded up
+  (`_fit_chip_window`, on the row's `sort_children`): a FlowContainer lays
+  its rows in whole units, and a fingertip's chip, a fraction of a unit
+  taller, ran past a window given the row's height: Techniques, Fits and
+  Like this outside it at
+  430 x 932 (binshelf_phone) and 390 x 844 (binrow_phone; binsearch152).
+  `bin_list_top_probe` taps More first for a shelf folded behind it (on its
+  side Palettes' line takes a row's room). binsearch150
+  pinned the chips over the list instead: at 150% their window scrolled its
+  own rows beside the list's bar (two scrollers), and binrow_phone counted
+  the shelves out of sight above the list (binsearch151).
+  `binsearch_phone_probe` lays the five phone sizes at 100, 130 and 150%,
+  opens a new list and scrolls it a view's height by the wheel: the search
+  whole on screen, 44 points, nothing drawn over it, a tap at its middle
+  types in it, the first row whole as it opens, each shelf whole in sight or
+  folded behind a More in sight, and no window in the sheet with a scroll
+  bar but the list's. In the bin the rows
+  above the parts (the set's lines, the chips where not kept over the list)
   scroll with the parts and its foot (the status, Prints, List) stays; a
   new list is put at its search (`PartsBin._to_list_top`), so a search
   with few parts still shows them whole, and held there until a finger or
@@ -1168,7 +1198,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`Phone.on`, Main makes it) the root window's `window_input` hears every
   press and lift first, a dialog's (Saved models) and the parts bin's too
   (its cells scroll it themselves and take the lift); while a finger is down
-  every list showing is looked at once a frame, and on a lift moving the
+  every list showing that it came down on is looked at once a frame (a list
+  the app moved while the finger was elsewhere was thrown at the lift: the
+  Parts sheet's handle dragged up laid the bin out whole, the bin put its
+  list at its search, and the lift threw it off, `bin_list_top` 375 x 667
+  6 swipes in 16; `FlingScroll._under`, binsearch152), and on a lift moving the
   list's speed (least squares over its last 100 ms of frames, or three
   frames, from where it set off; not the lift's own look) goes on and slows
   by 0.998 a ms, Godot's own glide cancelled first (setting a scroll cancels

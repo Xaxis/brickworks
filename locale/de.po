@@ -2896,6 +2896,13 @@ msgstr "KI: %s…"
 msgid "More"
 msgstr "Mehr"
 
+# The phone's parts sheet: the chip that folds the shelves again
+msgid "Fewer"
+msgstr "Weniger"
+
+msgid "Every shelf and category"
+msgstr "Alle Fächer und Kategorien"
+
 msgid "Add a picture of it"
 msgstr "Ein Bild davon hinzufügen"
 

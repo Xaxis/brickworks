@@ -8,12 +8,14 @@
 ## wide (its short side 600 points or more): PROBE_SIZE=390x844, 430x932,
 ## 768x1024 and 1024x768 tools/probe.sh bin_list_top_probe --phone.
 ##
-## For a finger the rows over the parts (the head, the search, the chips)
-## scroll away with them, and a new list is put at its search, so that a
-## phone on its side shows parts and not only the rows over them
-## (PartsBin._to_list_top). Where the search, the shelves and a row are
-## taller than the list, it is held lower by as little as shows its first
-## row whole, and that counts as at its search here (_held, binphone).
+## For a finger the rows over the parts (the bin's head, the chips where they
+## do not stand over the list) scroll away with them, and a new list is put
+## at its top, so that a phone on its side shows parts and not only the rows
+## over them (PartsBin._to_list_top). Where the shelves and a row are taller
+## than the list, it is held lower by as little as shows its first row
+## whole, and that counts as at its top here (_held, binphone). The search
+## stands in the sheet's head, kept in place (binsearch150); "at its search"
+## below is at the list's top under it.
 ##
 ## laidout2's version of this probe tapped each chip where it was laid out:
 ## the chips' own row scrolls, and from Tile on they are on its second line,
@@ -21,7 +23,10 @@
 ## that part in hand, and the sheet went with it; every list after that was
 ## measured in a sheet put away, whose layout no longer runs, 7 units off,
 ## 13 checks in 37 (listtop). Here a chip is tapped only where a finger can
-## see it, and the sheet must still be open each time.
+## see it, and the sheet must still be open each time. A shelf the row has
+## folded behind More (binsearch151: on its side, Palettes' line takes the
+## room of a row of chips) is reached as a person reaches it, More tapped
+## first, and must then be shown (binsearch152).
 ##
 ## Here, at a browser's scale, the Parts sheet opened as a finger opens it:
 ## its first list, made while it was closed, at its search. 36 new lists
@@ -92,8 +97,8 @@ func _run() -> void:
 	print("  the window %s, %s units, laid out for a %s; the Parts sheet %s, %s" % [window,
 		root.get_visible_rect().size, "tablet" if wide else "phone", _parts.get("state"),
 		_parts.get_global_rect()])
-	if not _check("the Parts sheet open, laid out for a finger, its search in the list",
-			_bin.by_finger and _parts.visible and _scroll.is_ancestor_of(_search)):
+	if not _check("the Parts sheet open, laid out for a finger, its search in the sheet's head (binsearch150)",
+			_bin.by_finger and _parts.visible and (_parts.get("handle") as Control).is_ancestor_of(_search)):
 		_finish()
 		return
 	_at_search("the sheet opened: its first list, made while it was closed, at its search")
@@ -169,9 +174,22 @@ func _run() -> void:
 	_finish()
 
 
-## The search's top against the list's: 0 when the list is at its search.
+## The top of the list's rows a new list is held at, against the list's: 0
+## when the list is at its top. Its top is the first row shown under the
+## bin's head and the set's and step's lines: the chips where they head the
+## list, else the open palette's line or the parts. The search stands in the
+## sheet's head since binsearch150, and the chips over the list where they
+## leave it a whole row.
 func _off() -> float:
-	return _search.get_global_rect().position.y - _scroll.get_global_rect().position.y
+	var step: Control = _bin.get("_step_line")
+	var page: Node = step.get_parent()
+	var top: Control = _bin.get("_grid")
+	for at: int in range(step.get_index() + 1, page.get_child_count()):
+		var row := page.get_child(at) as Control
+		if row != null and row.visible:
+			top = row
+			break
+	return top.get_global_rect().position.y - _scroll.get_global_rect().position.y
 
 
 ## Whether the list is held where a new list belongs: at its search, or,
@@ -209,25 +227,52 @@ func _finish() -> void:
 
 
 ## [param chip] where a finger sees it, as a finger's drags bring it: the
-## list scrolled to the chips' window, and the window's own scroll to the
-## chip. Whether its middle is then in sight in both.
-func _reach(chip: Button) -> bool:
+## chips' window's own scroll to the chip, and the list scrolled to it.
+## Whether its middle is then in sight in both and on the screen. Where the
+## row folds the chip behind More (binsearch151), More is reached and
+## tapped first, as a person reaches a shelf the row has folded away, and
+## the chip must then be shown.
+##
+## The list was scrolled to the middle of the chips' window, not to the
+## chip: with More open the window holds every shelf and category, taller
+## than the list, and its middle put All, at its top, out of the list's
+## sight (bin_list_top on binsearch151: 30, 33, 36).
+func _reach(chip: Control) -> bool:
+	var more := _bin.get("_more_chip") as Button
+	if chip != more and not chip.visible and bool(chip.get_meta("folded", false)):
+		if more == null or not more.is_visible_in_tree() or not await _reach(more):
+			return false
+		print("  --    %s folded behind More: More tapped" % str(chip.get("text")))
+		await _tap(more)
+		await _wait(300)
+		if not chip.is_visible_in_tree():
+			return false
 	var row: ScrollContainer = _bin.get("_category_scroll")
-	var on_row: float = chip.get_global_rect().get_center().y - row.get_global_rect().position.y \
-		+ row.scroll_vertical
-	row.scroll_vertical = roundi(on_row - row.size.y * 0.5)
-	var down: float = row.get_global_rect().get_center().y - _scroll.get_global_rect().position.y \
-		+ _scroll.scroll_vertical
-	_scroll.scroll_vertical = roundi(down - _scroll.size.y * 0.5)
+	var on_row: bool = row.is_ancestor_of(chip)
+	var moved: float = 0.0
+	if on_row:
+		var was: int = row.scroll_vertical
+		row.scroll_vertical = roundi(chip.get_global_rect().get_center().y - row.get_global_rect().position.y
+			+ was - row.size.y * 0.5)
+		moved = row.scroll_vertical - was
+	# The chips over the list stay where they are as it scrolls.
+	var in_list: bool = _scroll.is_ancestor_of(chip)
+	if in_list:
+		_scroll.scroll_vertical = roundi(chip.get_global_rect().get_center().y - moved
+			- _scroll.get_global_rect().position.y + _scroll.scroll_vertical - _scroll.size.y * 0.5)
 	await _wait(100)
 	var middle: Vector2 = chip.get_global_rect().get_center()
-	return row.get_global_rect().has_point(middle) and _scroll.get_global_rect().has_point(middle)
+	return (not on_row or row.get_global_rect().has_point(middle)) \
+		and (not in_list or _scroll.get_global_rect().has_point(middle)) \
+		and root.get_visible_rect().has_point(middle)
 
 
-## The sheet's handle dragged up to the top of the screen, as a finger does.
+## The sheet's handle dragged up to the top of the screen by its grip, as a
+## finger does: the search and Done fill the row under the grip.
 func _swipe_up() -> void:
 	var handle: Control = _parts.get("handle")
-	var from: Vector2 = root.get_final_transform() * (handle.get_screen_transform() * (handle.size * 0.5))
+	var grip := Vector2(handle.size.x * 0.5, Phone.per_point(root) * 4.0)
+	var from: Vector2 = root.get_final_transform() * (handle.get_screen_transform() * grip)
 	_touch_at(from, true)
 	await _frames(3)
 	for step: int in 12:
