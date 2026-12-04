@@ -150,7 +150,11 @@ function audit(scope) {
     const tag = el.tagName.toLowerCase();
     const type = tag === "input" ? el.type : "";
     const height = px(el.getBoundingClientRect().height);
-    const corners = px(style.borderTopLeftRadius);
+    // Its roundest corner: a split button's halves round their outer sides
+    // only, Save its left and its lists' arrow its right (touchfit2: read at
+    // the top left, the arrow's 0 was "unlike Save's 999" on every card).
+    const corners = Math.max(...["TopLeft", "TopRight", "BottomRight", "BottomLeft"]
+      .map((at) => px(style[`border${at}Radius`])));
     if (type === "checkbox" || type === "radio") {
       if (style.accentColor === "auto") findings.push([name(el), `the browser's own ${type}`]);
       join("the other checkboxes", el, { size: `${px(el.getBoundingClientRect().width)} x ${height}`, colour: style.accentColor });
