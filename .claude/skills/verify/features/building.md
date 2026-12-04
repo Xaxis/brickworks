@@ -4928,7 +4928,13 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   does not sit on studs: Full places it"), shown at 0.38 alpha, never ridden
   out. Keys: "/" opens the group shown, Shift+C every colour, both with the
   search focused (Main.SIMPLE_KEEPS); Escape shuts only the sheet, and while
-  a part rides Main's Escape lets it go.
+  a part rides Main's Escape lets it go. While the sheet shows, what of
+  Simple's own its room meets gives way, each group whole
+  (`SimpleLayer._giving_way`: the row of Save, Share and Fit, Undo and
+  Redo, Turn, Copy and Delete, the start's offers), back as it shuts or a
+  part rides out of it; on an iPad its search lay under Save and Fit and its
+  tiles under Undo and Redo (devicewalk2 walk6 `off` 4; touchfit,
+  2026-12-04). A short window's row in the header is clear of it and stays.
 - `simplemore probe` (`src/dev/simplemore_probe.gd`, headless:
   `tools/probe.sh simplemore_probe -- --headless-ok [--desktop]`,
   `--case=tray,parts,refuse,colours,keys,save,again`, `--tray=FILE` to keep

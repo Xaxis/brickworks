@@ -62,7 +62,7 @@ You can also tap a part in the tray, then tap the model where one should go. Its
 
 ## Every part and every colour {#more}
 
-Each row of the tray ends in **More**. It opens every part of that kind in the library over the model, with big pictures and the most used first, and the tray stays underneath: tap another group to see all of its parts instead.
+Each row of the tray ends in **More**. It opens every part of that kind in the library over the model, with big pictures and the most used first, and the tray stays underneath: tap another group to see all of its parts instead. While it is open, the buttons it would cover (Save, Share and Fit, Undo and Redo on a tablet's side) step aside, and come back as it closes.
 
 - **Find** one by typing a size (**2x4** or **2 x 4**), a name (**round**, **arch**, **roof** for the slopes a house is roofed with) or a part's number. A size lists only parts of that size, either way round (**4x2** finds the 2x4s), the plain one first. Words find parts of every kind, this kind's first.
 - **Tap** a part to choose it, as a tap in the tray does, then tap the model where it goes. Or **drag** it straight out onto the model: with a finger, hold it still for a moment first, since a finger's drag scrolls the list.
