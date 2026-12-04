@@ -35,6 +35,13 @@
 ##   as   picture, hidden colours and bin sets; the design kept; the autosave
 ##        (sha256) restored as a reload restores it: all three back
 ##   as0  the same on a plate the design named and laid nothing on (Stop)
+##   cl   (picdrop2) a lifted file of someone's, a picture laid on it, the bar's
+##        Clear: the file it would save, and a Save reopened, put the picture
+##        where it lay (the lift went with the parts)
+##   st   (picdrop2) the web's settle (ModelStore._settle: the model comes up to
+##        stand by its parts' shapes once they arrive) on a lifted model with a
+##        picture: the picture goes with it, the file's place unmoved, and a
+##        fade after it moves nothing in the file
 ##
 ## The person's acts are the app's own calls (ReferenceImage.take, the bar's
 ## Clear, New and Save, the name field's text_changed, a real Ctrl+Z through
@@ -124,7 +131,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var cases := PackedStringArray(["nw", "op", "sc", "ce", "rn", "ub", "mv", "lf", "lf0", "as", "as0"])
+	var cases := PackedStringArray(["nw", "op", "sc", "ce", "rn", "ub", "mv", "lf", "lf0", "as", "as0",
+		"cl", "st"])
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--pr="):
 			cases = arg.trim_prefix("--pr=").split(",")
@@ -182,7 +190,122 @@ func _run() -> void:
 			"lf0": await _laid_midrun_lifted()
 			"as": await _autosaved(false)
 			"as0": await _autosaved(true)
+			"cl": await _lifted_cleared()
+			"st": await _lifted_settled()
 	_quit()
+
+
+# ---- a lift that changes under the picture (picdrop2) ------------------------------------------
+
+
+## A file of someone's whose part its file has lifted (lift 24), opened, with
+## a picture laid on it: {centre, file "at"}, or {} when it did not open so.
+func _lifted_with_picture(name: String) -> Dictionary:
+	await _say("clear_model", {})
+	await _frames(4)
+	var path: String = "user://picdrop2_lifted_%s.ldr" % name.to_lower()
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("0 Lifted Wall %s\r\n0 Name: picdrop2_lifted_%s.ldr\r\n0 Author: Someone Else\r\n"
+		% [name, name.to_lower()] + "1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\r\n")
+	file.close()
+	_main.call("_open", ProjectSettings.globalize_path(path))
+	await _until_laid()
+	_main.set("_sample_untouched", false)
+	_builder.forget_history()
+	_lay_picture("picdrop2 %s.png" % name.to_lower())
+	await _frames(6)
+	var centre: Vector3 = _reference().centre
+	print("    MEASURE %s opened: title %s, %d parts, lift %s, example %s; picture at %s, the file says %s"
+		% [name, _store.title, _parts(), _store.lift(), _store.example, centre,
+		str(_store.reference.get("at", "none"))])
+	if not _check("%s a file of someone's, lifted, a picture on it (lift %s)" % [name, _store.lift()],
+			_parts() == 1 and not _store.example and _store.lift() != Vector3.ZERO
+			and _reference().has_picture()):
+		return {}
+	return {"centre": centre, "at": _store.reference["at"]}
+
+
+## The bar's Clear on a lifted model of someone's with a picture: the lift
+## goes with the parts, and the picture stays where it lies, in the file too.
+func _lifted_cleared() -> void:
+	print("\nCL a lifted file of someone's, a picture laid on it, the bar's Clear; Save; reopened")
+	var laid: Dictionary = await _lifted_with_picture("CL")
+	if laid.is_empty():
+		return
+	var centre: Vector3 = laid["centre"]
+	var data: String = str(_store.reference.get("picture", ""))
+	await _bar._on_clear()
+	await _frames(10)
+	var kept: Dictionary = ReferenceImage.read(_store.saved_text())
+	var at: Array = kept.get("at", [0, 0, 0])
+	print("    MEASURE CL cleared: title %s, %d parts, lift %s, picture at %s; the file says %s" % [_store.title,
+		_parts(), _store.lift(), _reference().centre, str(at)])
+	_check("CL cleared: the picture stays where it lay (moved %.3f)" % _reference().centre.distance_to(centre),
+		_reference().has_picture() and _reference().centre.distance_to(centre) < 0.01)
+	_check("CL cleared: the file it would save puts it where it lies (%s, lies at %s less lift %s)" % [str(at),
+		centre, _store.lift()], str(kept.get("picture", "")) == data
+		and Vector3(at[0], at[1], at[2]).distance_to(centre - _store.lift()) < 0.01)
+	_rename("picdrop2 CL")
+	await _frames(4)
+	var path: String = ModelStore.saved_path(_store.title)
+	var text: String = await _saved(path)
+	var sum: String = FileAccess.get_sha256(path)
+	print("    MEASURE CL saved %s: %d bytes, sha256 %s, %s" % [path.get_file(), text.length(), sum,
+		_line_of(text, "REFERENCE {").left(120)])
+	_check("CL Save writes the picture", _holds(text, data))
+	await _say("clear_model", {})
+	await _frames(6)
+	_main.call("_open", path)
+	await _until_laid()
+	print("    MEASURE CL reopened: title %s, lift %s, picture at %s (lay at %s)" % [_store.title, _store.lift(),
+		_reference().centre, centre])
+	_check("CL reopened: the picture where it lay (off by %.3f)" % _reference().centre.distance_to(centre),
+		_reference().has_picture() and _reference().centre.distance_to(centre) < 0.01)
+	_check("CL reopened: its file unwritten by the open (sha256)", FileAccess.get_sha256(path) == sum)
+
+
+## The web's settle on a lifted model with a picture, as a turned part
+## outside the pack leaves it (ModelStore._settle): opened standing on a
+## box 8 LDU too low, it comes up by 8 once the part's shape arrives. Put
+## here as the open would have left it (lift 16, every part and the picture
+## 8 under), then settled.
+func _lifted_settled() -> void:
+	print("\nST the web's settle on a lifted model with a picture; then a fade")
+	var laid: Dictionary = await _lifted_with_picture("ST")
+	if laid.is_empty():
+		return
+	var centre: Vector3 = laid["centre"]
+	var file_at: Array = laid["at"]
+	var down := Vector3(0.0, -8.0, 0.0)
+	_store.set("_lifted_by", _store.lift().y + down.y)
+	_store.set("_lift_unsure", true)
+	for brick: BrickWorld.Brick in _world.bricks():
+		if _store.scenery.has(brick.id):
+			continue
+		var to: Transform3D = brick.transform.translated(down)
+		_builder.lattice.release(brick.id)
+		_world.move_brick(brick.id, to)
+		_builder.register(brick.id, brick.part_id, to)
+	_reference().call("_set_to", _store.reference)
+	print("    MEASURE ST as opened on the box: lift %s, picture at %s, the file says %s" % [_store.lift(),
+		_reference().centre, str(_store.reference.get("at"))])
+	_store.call("_settle")
+	await _frames(6)
+	print("    MEASURE ST settled: lift %s, picture at %s (laid at %s), the file says %s" % [_store.lift(),
+		_reference().centre, centre, str(_store.reference.get("at"))])
+	_check("ST settled: the model is back up (lift %s)" % _store.lift(), absf(_store.lift().y - (centre.y
+		- float(file_at[1]))) < 0.01)
+	_check("ST settled: the picture went with the model (off by %.3f from where it lay over it)"
+		% _reference().centre.distance_to(centre), _reference().centre.distance_to(centre) < 0.01)
+	_reference().opacity = 0.3
+	_reference().call("_changed", "faded the reference picture", "opacity")
+	await _frames(4)
+	var kept: Dictionary = ReferenceImage.read(_store.saved_text())
+	var at: Array = kept.get("at", [0, 0, 0])
+	print("    MEASURE ST faded: opacity %s, the file says %s (was %s)" % [str(kept.get("opacity")), str(at),
+		str(file_at)])
+	_check("ST a fade after it moves nothing in the file (%s, was %s)" % [str(at), str(file_at)],
+		Vector3(at[0], at[1], at[2]).distance_to(Vector3(file_at[0], file_at[1], file_at[2])) < 0.01)
 
 
 # ---- carried onto another model ----------------------------------------------------------------
