@@ -1952,18 +1952,27 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   sub-model), keys and brands pass. `--words-to=FILE` writes every line
   read (lang, English, drawn), so the English can be compared byte for
   byte with a run of the commit before.
-  A pattern's `%s` takes words with no entry only when none of them is the
+  A pattern whose own words name its sentence ("opened %s — %d bricks",
+  "Press %s to save “%s”.") takes whatever its places hold, a title or a
+  part's name said or as it is. A bare connective, whose own words are all
+  Language.CONNECTIVES or none ("%s as %s", "%d in %s", "by %s", "the %s in
+  %s", "%s: %s"), takes words with no entry only when none of them is the
   interface's own English (a lowercase word of the msgids, NAME_JOINS
   aside): a kept name, a key, a code or a handle is held; anything else
   leaves the line whole in English, never mixed ("%s as %s" took "… so it
   was kept as it was: it is in Files", German "… kept als it was …",
-  langpat). `langpat probe` (`tools/probe.sh langpat_probe --words`,
-  headless) draws 15 such sentences in de/fr/es and fails on any not drawn
-  as written, then 14 lines the patterns must keep ("opened Car — 61
-  bricks", "Press Ctrl+S to save “Car”.", "View › Show everything", "Save
-  Ctrl+S", "copied 1 part — Ctrl-V to paste", "by brickmanbill", …), each
-  said with only its names in English, and model_store's notices of a last
-  model that did not open said whole. With `PROBE_SIZE=390x844 … --pictures=DIR`
+  langpat). A line joined by " — ", " · ", ". " keeps a part found nowhere
+  whole beside the parts said ("A small modular corner shop — 797
+  Steine"), and holds it like a bare place where those parts are only
+  counts or connectives ("3 of 5 · …"); a way a bare place refuses still
+  lets the pattern's other splits be tried (langpat2). `langpat probe`
+  (`tools/probe.sh langpat_probe --words`, headless) draws 19 such
+  sentences in de/fr/es and fails on any not drawn as written, then 20
+  lines the patterns must keep ("opened Car — 61 bricks", "Press Ctrl+S to
+  save “Car”.", "View › Show everything", "Save   Ctrl+S", "copied 1 part
+  — Ctrl-V to paste", "by brickmanbill", the four examples' titles beside
+  their counts, Ask's line, …), each said with only its names in English,
+  and model_store's notices of a last model that did not open said whole. With `PROBE_SIZE=390x844 … --pictures=DIR`
   (a window) start-up keeps a model none of whose parts this build has
   and the notice is pictured in en/de/fr/es (`DIR/390x844_<code>_notice.png`).
 - `remembered layout` (`src/ui/shell_prefs.gd`): the columns open or folded

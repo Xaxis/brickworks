@@ -6,14 +6,16 @@
 ##   godot --headless --path . --script src/dev/langpat_probe.gd -- --words
 ##
 ## In German, French and Spanish (Language):
-##   - sentences of the interface's kind with no entry, each with " as ",
-##     " in " or " of " in it (UNSAID), are drawn as they are written, whole
-##     in English: no pattern takes one and puts its own words in;
+##   - sentences of the interface's kind with no entry, each with a bare
+##     connective's words in it (" as ", " in ", " of ", "by", "on") (UNSAID),
+##     are drawn as they are written, whole in English: no pattern takes one
+##     and puts its own words in;
 ##   - the patterns the app uses still take their lines (PATTERNED): a name
 ##     a person gave ("opened Car — 61 bricks"), a key and a quoted name
 ##     ("Press Ctrl+S to save “Car”."), a menu's path, a key after a row's
 ##     words, the status bar's joined parts, a count, a person's handle, a
-##     part's name the glossary cannot say; each translated, nothing kept in
+##     part's name the glossary cannot say, an example's title beside its
+##     count (langpat2), Ask's line; each translated, nothing kept in
 ##     English but its names;
 ##   - the notice of a last model that could not be opened, as the store
 ##     words it, is said whole in each.
@@ -44,6 +46,13 @@ const UNSAID: Array[String] = [
 	"saved as a draft in your models",
 	"3 in the box, as you left them",
 	"none of the bricks of this kind are kept as they were",
+	# Other bare connectives ("by %s", "on %s", "the %s in %s"), and a line
+	# whose only part said is a count ("%d of %d") beside one with no entry
+	# (langpat2).
+	"by the time it was saved, the copy was gone",
+	"on the left it was kept as it was",
+	"the part in this file is kept",
+	"3 of 5 · it was kept as it was",
 ]
 ## Lines the app makes that a pattern takes: [English, the names it keeps
 ## in English, German's words where they are known].
@@ -62,6 +71,24 @@ const PATTERNED: Array = [
 	["1,575 parts", [], "1.575 Teile"],
 	["placed Plate 1 x 2", [], ""],
 	["wrote car.png", ["car.png"], "car.png geschrieben"],
+	# A title is what a pattern with words of its own holds, and what a part
+	# said beside it names ("%s — %d bricks", the examples' list), though its
+	# words are the interface's: langpat left these whole in English
+	# (langpat2).
+	["A small modular corner shop — 797 bricks", ["A small modular corner shop"],
+		"A small modular corner shop — 797 Steine"],
+	["A sports car, and its driver — 187 bricks", ["A sports car, and its driver"],
+		"A sports car, and its driver — 187 Steine"],
+	["Orrery of the Sun and eight planets — 502 bricks", ["Orrery of the Sun and eight planets"],
+		"Orrery of the Sun and eight planets — 502 Steine"],
+	["The Brickworks mark — 189 bricks", ["The Brickworks mark"], "The Brickworks mark — 189 Steine"],
+	["opened A small modular corner shop — 797 bricks", ["A small modular corner shop"],
+		"A small modular corner shop geöffnet — 797 Steine"],
+	# Ask's line: its own words name it, each part in "the %s in %s", a bare
+	# one whose places a part's and a colour's names fill (langpat2; parts
+	# named with " in " and " and " are studio_words_probe's).
+	["Asks in Talk's Help about step 3, with the 2 × 4 brick in red and the 1 × 2 plate in blue lit in 3D.",
+		[], ""],
 ]
 ## The notices of a last model that did not open, as ModelStore words them.
 const NOTICES: Array = [
