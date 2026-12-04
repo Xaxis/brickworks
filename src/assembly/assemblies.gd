@@ -3573,6 +3573,12 @@ func exact_match(a: Array, b: Array) -> Dictionary:
 		"exact": false, "bases": false}
 	if a.is_empty() or a.size() != b.size():
 		return none
+	# Other colours: neither as it is nor mirrored (a mirror never recolours a
+	# part) is each part on one in its colour, and it was mirrored to find so,
+	# each of its shapes weighed by Mirror the first time ([method
+	# best_match]). The one caller reads a fit only when it is exact.
+	if not _same_colours(a, b):
+		return none
 	var tally: Dictionary = {}
 	for item: Dictionary in a:
 		var key: String = "%s|%d" % [item["part"], int(item["color"])]
@@ -3662,6 +3668,17 @@ func best_match(a: Array, b: Array) -> Dictionary:
 		# could only tie, and a tie does not replace it.
 		if mirrored and bool(best["exact"]) and bool(best["bases"]):
 			break
+		# Every part laid as it is, each turned as it is, but not exactly: a
+		# mirrored fit lays no more and none turned more as it is, so it
+		# replaces this one only laid exactly, every part in its colour on
+		# one of b's, one for one. A mirror moves and turns parts and never
+		# recolours one, so where a and b hold other colours it cannot. A
+		# paint in one copy so tried the copy mirrored, and Mirror weighed
+		# each of its shapes for the first time: on Orthanc, 209 ms of the
+		# lift after it, 19 shapes (reds376, mirrorwarm).
+		if mirrored and int(best["score"]) == a.size() and bool(best["bases"]) \
+				and not _same_colours(a, b):
+			break
 		var from: Array = a.map(func(item: Dictionary) -> Dictionary:
 			return _mirrored(item)) if mirrored else a
 		var found: Dictionary = _rigid_match(from, b)
@@ -3677,6 +3694,25 @@ func best_match(a: Array, b: Array) -> Dictionary:
 			best = found
 			best["mirrored"] = mirrored
 	return best
+
+
+## Whether [param a] and [param b] hold as many parts of each colour: what
+## any fit laying each part of one exactly on a part of the other needs,
+## mirrored or not.
+static func _same_colours(a: Array, b: Array) -> bool:
+	if a.size() != b.size():
+		return false
+	var tally: Dictionary = {}
+	for item: Dictionary in a:
+		var colour: int = int(item["color"])
+		tally[colour] = int(tally.get(colour, 0)) + 1
+	for item: Dictionary in b:
+		var colour: int = int(item["color"])
+		var left: int = int(tally.get(colour, 0))
+		if left <= 0:
+			return false
+		tally[colour] = left - 1
+	return true
 
 
 func _rigid_match(a: Array, b: Array, exact_only: bool = false) -> Dictionary:
