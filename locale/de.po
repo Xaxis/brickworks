@@ -19110,7 +19110,7 @@ msgid "“%s” is deleted %s%s. Undo, here, puts it back."
 msgstr "„%s“ wird gelöscht, %s%s. Rückgängig, hier, holt es zurück."
 
 msgid "“%s” was saved in another browser or on another device after it was deleted here, so that save is kept: it is in File › Open."
-msgstr "„%s“ wurde in einem anderen Browser oder auf einem anderen Gerät gespeichert, nachdem es hier gelöscht wurde, daher bleibt diese Fassung erhalten: Sie ist unter Datei › Öffnen."
+msgstr "„%s“ wurde in einem anderen Browser oder auf einem anderen Gerät gespeichert, nachdem es hier gelöscht wurde, daher bleibt diese Fassung erhalten: sie ist unter Datei › Öffnen."
 
 msgid "“%s” was deleted in another browser or on another device after it was changed here, so this one is kept, with your account too."
 msgstr "„%s“ wurde in einem anderen Browser oder auf einem anderen Gerät gelöscht, nachdem es hier geändert wurde, daher bleibt dieses hier erhalten, auch in deinem Konto."
@@ -19506,10 +19506,10 @@ msgid "there is nothing to cut through yet"
 msgstr "es gibt noch nichts zum Durchschneiden"
 
 msgid "no longer frozen: it takes the booklet's page setup"
-msgstr "nicht mehr eingefroren: Sie übernimmt die Seiteneinrichtung der Anleitung"
+msgstr "nicht mehr eingefroren: sie übernimmt die Seiteneinrichtung der Anleitung"
 
 msgid "frozen: it keeps its margins, colours, header, footer and step numbers as they are now"
-msgstr "eingefroren: Sie behält ihre Ränder, Farben, Kopf- und Fußzeile und Schrittnummern, wie sie jetzt sind"
+msgstr "eingefroren: sie behält ihre Ränder, Farben, Kopf- und Fußzeile und Schrittnummern, wie sie jetzt sind"
 
 msgid "no page style is called \"%s\"; kept: %s"
 msgstr "kein Seitenstil heißt „%s“; gespeichert: %s"
