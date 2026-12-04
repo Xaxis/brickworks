@@ -16,7 +16,7 @@ description: Build with big bricks and your fingers: a tray of common parts and 
 
 Simple is Brickworks with fewer, bigger controls: a tray of common parts along the foot, one finger to build and two to look round. It is the same studio and the same model, so you can start in Simple and finish in Full, or the other way round. Moving, holding, saving and sharing are on [Change and share in Simple](/docs/simple-editing).
 
-![Brickworks on a phone in Simple: Simple pressed beside Full in the header, Save and Share dimmed at the top left over an empty 16 by 16 green plate, and the tray along the foot: twelve colours and More in two rows, the tabs Bricks, Plates, Slopes, Tiles and Specials, six bricks and More, and Undo and Redo above it.](/docs/img/simple-phone.webp "Simple on a phone: a new model starts on a plate that fills the view.")
+![Brickworks on a phone in Simple: Simple pressed beside Full, Save and Share dimmed over an empty 16 by 16 green plate, Undo, Redo and Start from a picture above the tray, and the tray: twelve colours and More in two rows, the tabs Bricks, Plates, Slopes, Tiles and Specials, and six bricks and More.](/docs/img/simple-phone.webp "Simple on a phone: a new model starts on a plate that fills the view.")
 
 ## Switch between Simple and Full {#switch}
 
@@ -26,7 +26,7 @@ On a phone or a tablet, the studio's welcome on your first visit offers **Start 
 
 Switching changes only the controls: every part, your undo steps and your saved file stay as they are. On a phone, the header's **Menu** is Simple's one menu, with **Settings…** in it, so Interface size and Language change without leaving Simple.
 
-![Brickworks on a computer in Simple: the header with the Brickworks mark and Simple pressed beside Full, Save and Share dimmed at the top left, the empty plate in the middle of the view, and the tray along the foot with its twelve colours and More in one row, the five group tabs, and six bricks and More.](/docs/img/simple-desktop.webp "The same Simple on a computer: the mouse is a finger, and Full is one click away.")
+![Brickworks on a computer in Simple: Simple pressed beside Full in the header, Save and Share dimmed at the top left, Undo and Redo up the left, the empty plate with Start from a picture at its foot, and the tray: twelve colours and More in one row, the five group tabs, and six bricks and More.](/docs/img/simple-desktop.webp "The same Simple on a computer: the mouse is a finger, and Full is one click away.")
 
 <!-- covers
 ui:simple's controls swapped in live
@@ -65,13 +65,13 @@ Each row of the tray ends in **More**. It opens every part of that kind over the
 - A part or colour you take from More comes first in its row from then on, on that device.
 - A part nothing can hold on studs, such as a minifigure's torso or a Technic pin, is dimmed; tapping it says why. Full places it.
 
-The colours end in **More** too: every colour by its name, solid colours first.
+The colours end in **More** too: every colour with its name, solid colours first and alike colours together, and a box to find one by name.
 
 ![Brickworks on a phone in Simple with Every brick open over the model: a search field, how many bricks there are with the most used first, and a grid of big brick pictures, each named by its size (the title already says brick), the tray still along the foot with Bricks chosen and More at the end of its row.](/docs/img/simple-more-phone.webp "More at the end of a row opens every part of its kind.")
 
 With a keyboard, [[/]] opens every part of the group shown and [[Shift+C]] every colour. The arrows move through the pictures, [[Enter]] takes one, and [[Esc]] closes the list.
 
-![Every colour open over the model on a computer: round swatches with their names, Red, Orange, Yellow and the rest of the solid colours first, over the tray whose colours end in More.](/docs/img/simple-colours-desktop.webp "Every colour, by its name.")
+![Every colour open over the model on a computer: a box to find a colour by name, how many colours there are, and round swatches with their names, alike colours together, White, Light Aqua and the greys first, then the pinks, reds and oranges, over the tray whose colours end in More.](/docs/img/simple-colours-desktop.webp "Every colour, by its name.")
 
 <!-- covers
 ui:every part and every colour in simple

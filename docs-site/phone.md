@@ -1,7 +1,7 @@
 ---
 ai: On a touch screen, or in a browser window as small as a phone, the studio is laid out for a finger: a header with Menu, a row of tools along the foot (a column down the right edge on a phone held on its side), and the parts, the colours and the rest in sheets over the model, or in panels beside it on its side. The model, its undo and its file are the same as on a computer; an assistant edits it the same way.
 rules:
-  - The phone's header holds the mark, the model's name, the assistant (when on), Undo, Redo, Simple | Full and, in a browser, Menu; Account is in Menu and beside More's Done, not a button of its own.
+  - The phone's header holds the mark, the model's name, the assistant (when on), Undo, Redo and, in a browser, Menu; Simple | Full only where the name keeps its room, else Simple mode is More's last tile. Account is in Menu and beside More's Done, not a button of its own.
   - A finger held still on a part opens its actions; nothing is taken off.
   - Two fingers tapped undo and three redo, on a phone or a tablet.
 title: On a phone or a tablet
@@ -11,11 +11,11 @@ description: Build on a phone or a tablet in Full: the header and the row of too
 
 On a touch screen, and in a browser window as small as a phone, the studio is laid out for a finger: one row of tools along the foot, and the parts, the colours and the rest in sheets over the model. This page is about Full; [Simple](/docs/simple) has bigger controls still.
 
-![Brickworks on a phone, 390 pixels across: the mark, the model's name, undo and redo along the top, the red car on its baseplate with a note that it opened, and one row of tools along the foot, each with its word under its picture.](/docs/img/web-and-desktop-phone.webp "On a phone: one row of tools, and the rest in sheets over the model.")
+![Brickworks on a phone, 390 pixels across: the mark, the model's name, undo and redo along the top, the red car on its baseplate, and one row of tools along the foot, each with its word under its picture.](/docs/img/web-and-desktop-phone.webp "On a phone: one row of tools, and the rest in sheets over the model.")
 
 ## The header and the tools {#tools}
 
-- **Along the top:** the Brickworks mark, which takes you to the home page; the model's name; the assistant's button while it is on; **Undo**, **Redo**, **Simple | Full** and **Menu**. Menu is the app's menu, as on a computer, with **Settings…** after **Send feedback…**, and **Account…**.
+- **Along the top:** the Brickworks mark, which takes you to the home page; the model's name; the assistant's button while it is on; **Undo**, **Redo** and **Menu**, the app's menu, with **Settings…** after **Send feedback…**, and **Account…**. On a wider phone or a tablet **Simple | Full** is there too; where it would squeeze the name, **Simple mode** is in **More**.
 - **Along the foot:** **Parts**, **Colour**, **Turn**, **Tip**, **Select**, **Delete** and **More**. With nothing selected, **Delete** becomes a way to take parts off: tap each one, then **Select** when you are done. **Colour** shows the colours made today, for the selection or the next part you put down; **Every colour** adds the rest.
 - **Held on its side,** the tools are a column down the right edge, two columns at a bigger **Interface size**. The parts open in a panel on the left, three across, and the rest beside the tools. Turn the phone upright and an open panel comes back as a sheet, with the parts you were looking at and what you typed; Share, Comments and the minifigure maker stay open too.
 
@@ -43,13 +43,13 @@ ui:finger taps to undo and redo and turn
 **Parts** opens the [parts bin](/docs/parts-bin) as a sheet over the lower half of the screen.
 
 - The search and **Done** stand at its head and stay there while the parts scroll, at every text size.
-- The shelves (**All**, **Recent**, **Favourites**, **Palettes**, **New**, **Techniques**, **Fits** and **Like this**) are at the top of the list and scroll with the parts. As many as leave a whole row of parts in sight are shown; **More** shows the rest and the catalogue's kinds, such as Brick and Plate, and **Fewer** folds them again.
+- The shelves (**All**, **Recent**, **Favourites**, **Palettes**, **New**, **Techniques**, **Fits** and **Like this**) are at the top of the list and scroll with the parts. As many as leave a whole row of parts in sight are shown; **More** shows the rest and the catalogue's kinds, and **Fewer** folds them again.
 - In a short sheet, **Prints** and **List** sit at the top of the list rather than its foot.
-- While you type, the sheet fills the room above the keyboard. Any sheet or panel you type in does the same, and a dialog short of room, such as Save's name on a phone held on its side, puts its title away until the keyboard goes, keeping its field and buttons in sight.
+- While you type, any sheet or panel fills the room above the keyboard, and a dialog short of room, such as Save's name with the phone on its side, puts its title away until the keyboard goes.
 
 ## More {#more}
 
-**More** opens on the commands used most, two to a line upright and up to four on its side: **Save**, **Find a command**, **Open recent**, **Instructions**, **Timeline**, **Render**, **Measure**, **Cut away**, **Check stability**, **Simulate mechanism**, **Motions**, **Select all** and **Share**. Where the header has no room for Simple | Full, **Simple mode** comes last. **Settings** and **Account** sit beside **Done** at the top. Under the tiles is every menu, **File** to **Help**, each folded under its name: tap one to open it.
+**More** opens on the commands used most, two to a line upright and up to four on its side: **Save**, **Find a command**, **Open recent**, **Instructions**, **Timeline**, **Render**, **Measure**, **Cut away**, **Check stability**, **Simulate mechanism**, **Motions**, **Select all** and **Share**, then **Simple mode** where the header has no room for it. **Settings** and **Account** sit beside **Done** at the top. Under the tiles is every menu, **File** to **Help**, each folded under its name: tap one to open it.
 
 **Find a command** is the box [[Ctrl+/]] opens on a computer; **Open recent** lists your saved models, newest first.
 
