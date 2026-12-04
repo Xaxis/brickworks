@@ -240,8 +240,11 @@ func _shelves_out(bin: PartsBin) -> Array[String]:
 			why.append("outside the chips' window")
 		if window.scroll_horizontal != 0 or window.scroll_vertical != 0:
 			why.append("the chips scrolled")
-		if not page.encloses(at):
+		# The chips over the list, kept in place, are in sight in the bin.
+		if list.is_ancestor_of(chip) and not page.encloses(at):
 			why.append("outside the list")
+		elif not list.is_ancestor_of(chip) and not bin.get_global_rect().grow(0.5).encloses(at):
+			why.append("outside the bin")
 		if not why.is_empty():
 			out.append("%s at %s %s" % [shelf, _r(at), " and ".join(why)])
 	return out
@@ -326,10 +329,13 @@ func _first_row(bin: PartsBin) -> Control:
 	return null
 
 
-## Whether [param control] is whole inside the sheet's list as it shows.
+## Whether [param control] is whole inside the sheet's list as it shows, or
+## where it stands over the list (the chips, kept in place where they leave
+## the list a whole row, binsearch150), whole in the bin.
 func _whole_in_list(bin: PartsBin, control: Control) -> bool:
 	var list: Control = bin.get("_scroll")
-	return control.is_visible_in_tree() and list.get_global_rect().grow(0.5).encloses(control.get_global_rect()) \
+	var holder: Control = list if list.is_ancestor_of(control) else bin
+	return control.is_visible_in_tree() and holder.get_global_rect().grow(0.5).encloses(control.get_global_rect()) \
 		and root.get_visible_rect().grow(0.5).encloses(control.get_global_rect())
 
 
