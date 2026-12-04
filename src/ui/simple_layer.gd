@@ -2334,17 +2334,25 @@ func _as_bands(items: Array, kind: int = -1) -> Array[Rect2]:
 	var bands: Array[Rect2] = []
 	for item: Array in items:
 		bands.append(band_of(item[0], int(item[1]), room))
+	var kinds: Array[int] = []
+	for item: Array in items:
+		kinds.append(int(item[2]) if item.size() > 2 else FLOATS)
 	var out: Array[Rect2] = []
 	for n: int in items.size():
 		if not bands[n].has_area():
 			continue
 		# Only those of [param kind] (SPANS, FLOATS), each kept out by the others.
-		if kind >= 0 and (int(items[n][2]) if (items[n] as Array).size() > 2 else FLOATS) != kind:
+		if kind >= 0 and kinds[n] != kind:
 			continue
+		# What spans the view only by another that does: inside the band of
+		# Save, Share and Fit's row, which floats, the challenge's line was left
+		# out of what the model is kept from, and a tower stood under it
+		# (framefit3's measure).
 		var cut: Rect2 = (items[n][0] as Rect2).intersection(room)
 		var inside: bool = false
 		for m: int in items.size():
-			if m != n and bands[m] != bands[n] and bands[m].encloses(cut):
+			if m != n and bands[m] != bands[n] and bands[m].encloses(cut) \
+					and (kinds[m] == SPANS or kinds[n] == FLOATS):
 				inside = true
 				break
 		if not inside and not out.has(bands[n]):

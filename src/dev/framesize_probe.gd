@@ -435,10 +435,17 @@ func _drags(challenge: bool) -> void:
 	# A fingertip's slip each way, in points.
 	var slip: float = 0.35 * Phone.TARGET
 	var landed: int = 0
+	# Five along each of two rows across the plate as it is drawn (a plate seen
+	# from a corner is a diamond: the corners of its box are off it), a fifth
+	# to four fifths of the way across.
 	var aims: Array[Vector2] = []
 	for n: int in 10:
-		var meant := Vector2(box.position.x + box.size.x * (0.2 + 0.15 * (n % 5)),
-			box.position.y + box.size.y * (0.35 if n < 5 else 0.65))
+		var row: float = box.position.y + box.size.y * (0.35 if n < 5 else 0.65)
+		var across := Vector2(INF, -INF)
+		for place: Vector2 in places:
+			if absf(place.y - row) <= STEP:
+				across = Vector2(minf(across.x, place.x), maxf(across.y, place.x))
+		var meant := Vector2(lerpf(across.x, across.y, 0.2 + 0.15 * (n % 5)), row)
 		var off := Vector2(slip if n % 2 == 0 else -slip, slip if (n / 2) % 2 == 0 else -slip)
 		aims.append(meant + off)
 	var lift: float = float(_simple.call("p", float(_simple.get("lift_points"))))
@@ -461,9 +468,22 @@ func _drags(challenge: bool) -> void:
 			if undo is BaseButton:
 				(undo as BaseButton).pressed.emit()
 			await _frames(6)
-		print("  drag: ghost aimed at %s (on the plate's picture: %s), finger at %s: %s" % [_at(aim),
+		# What the aim was over, where it missed: Simple's controls and its
+		# notices' slot (SimpleLayer.covers), as the window has them.
+		var whose: PackedStringArray = []
+		if not put:
+			for over: Array in _overs():
+				if (over[1] as Rect2).has_point(aim):
+					whose.append(str(over[0]))
+			for name: String in ["notices_slot", "steps_slot", "_foot"]:
+				var control: Variant = _simple.get(name)
+				if control is Control and (control as Control).is_visible_in_tree() \
+						and (control as Control).get_global_rect().has_point(aim):
+					whose.append("%s %s" % [name, _said((control as Control).get_global_rect())])
+		print("  drag: ghost aimed at %s (on the plate's picture: %s), finger at %s: %s%s" % [_at(aim),
 			"yes" if on else "no", _at(finger), "put down" if put else "missed (%s)"
-			% str((_simple.get("last_drop") as Dictionary).get("why", "?"))])
+			% str((_simple.get("last_drop") as Dictionary).get("why", "?")),
+			"" if whose.is_empty() else ", over " + ", ".join(whose)])
 	print("DRAG|%dx%d|%d|%s|%d|10|plate %s" % [_size.x, _size.y, roundi(_text * 100.0),
 		"shown" if challenge else "not", landed, _said(box)])
 	_ok(landed == 10, "%s: ten drags aimed at the plate a fingertip's slip off, %d put down" % [label, landed])

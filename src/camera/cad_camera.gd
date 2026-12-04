@@ -200,6 +200,12 @@ var over: Callable = Callable()
 ## (framefit3).
 var floats: Callable = Callable()
 
+## Whether the last framing by corners kept the model at its least size with
+## what [member floats] lying over its edge, the part clear of them too small
+## ([method _round_floats]); false where it is clear of them. framefit's
+## probe judges the middle only where it is clear.
+var kept_size: bool = false
+
 ## Where the middle of the lens is on the screen, from the middle of the
 ## window, in the viewport's units. It eases to the middle of
 ## [method seen_rect], and holds still while a button or a finger is down
@@ -2087,6 +2093,7 @@ func frame_corners(box: AABB, margin: float = 1.05, shape: PackedVector3Array = 
 	var clear: Rect2 = clear_rect(fit[2])
 	if clear != whole:
 		fit = _fit_corners(corners, clear, margin)
+	kept_size = false
 	if floats.is_valid():
 		var eight: Array[Vector3] = []
 		for n: int in 8:
@@ -2131,6 +2138,7 @@ func _round_floats(corners: Array[Vector3], eight: Array[Vector3], room: Rect2, 
 		var at: Vector2 = (part.get_center() - size * 0.5).clamp(room.position, room.end - size)
 		part = Rect2(at, size)
 		held = _fit_corners(corners, part, margin)
+	kept_size = true
 	return held if float(held[0]) <= least * 1.01 else fit
 
 

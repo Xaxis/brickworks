@@ -31,7 +31,9 @@
 ##     edge, and under what floats over it only where the model is larger
 ##     than the room they leave: kept at its size, they lie over its edge
 ##     (framefit3: shrunk to clear them, the empty plate at 390 x 844 with
-##     text at 130% was a third of the width across);
+##     text at 130% was a third of the width across). Which it is, the
+##     camera says (CadCamera.kept_size); that the kept size is no smaller
+##     than before framefit2, framesize_probe measures;
 ##   - the room left free: the model's room less all of those, Simple's line
 ##     taking its band (from the line to the room's foot, or from the room's
 ##     top to the line where it hangs under the bars); of the clear rects in
@@ -516,8 +518,13 @@ func _measure(when: String, label: String) -> Dictionary:
 	var framed: Rect2 = _shape_drawn()
 	if framed.has_area():
 		print("    the points framed by drawn at %s" % _said(framed))
+	# Where the camera kept the model's size over what floats (CadCamera.kept_size,
+	# framefit3); none on a tree without it.
+	var kept: Variant = _camera.get("kept_size")
+	if kept == true:
+		print("    kept at its size: the part clear of what floats is too small for it")
 	return {"under": share, "off": off, "fill": fill, "span": minf(1.0, float(under_span) / float(count)),
-		"float": minf(1.0, float(under_all - under_span) / float(count))}
+		"float": minf(1.0, float(under_all - under_span) / float(count)), "kept": kept == true}
 
 
 ## Where the points Simple frames the model by (SimpleLayer._shape) are
@@ -549,10 +556,12 @@ func _judge(got: Dictionary, what: String) -> void:
 	var span: float = float(got.get("span", got["under"]))
 	var floating: float = float(got.get("float", 0.0))
 	_ok(span == 0.0, "%s: none of the model under a bar that spans the view (%.1f%%)" % [what, span * 100.0])
-	if floating > 0.0:
-		_ok(float(got["fill"]) >= 0.98, "%s: under a floating control (%.1f%%) only as it keeps its size, larger"
-			% [what, floating * 100.0] + " than the room they leave (fill %.0f%%)" % (float(got["fill"]) * 100.0))
+	if bool(got.get("kept", false)):
+		# Kept at its size: what floats may lie over its edge, and it stands as
+		# near the part clear of them as the room lets it.
 		return
+	_ok(floating == 0.0, "%s: none of the model under a floating control while the room they leave holds it"
+		% what + " (%.1f%%)" % (floating * 100.0))
 	var off: Vector2 = got["off"]
 	_ok(absf(off.x) <= FEW and absf(off.y) <= FEW, "%s: in the middle of the free room (off %.0f, %.0f)"
 		% [what, off.x, off.y])
