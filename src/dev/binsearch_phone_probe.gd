@@ -121,6 +121,10 @@ func _sheet(size: Vector2i, scale: float) -> void:
 	var tag: String = "%dx%d_%d" % [size.x, size.y, roundi(scale * 100.0)]
 	var bin: PartsBin = _phone.bin
 	await _open_parts()
+	# A new list, as the shelf All pressed makes one: held where a new list
+	# is, not where the last size's scroll left the last.
+	bin.show_category("All")
+	await _frames(120)
 	var list: ScrollContainer = bin.get("_scroll")
 	var k: float = Phone.per_point(root)
 	print("\n%s: the bin %d points tall, %s; the list %s" % [label, roundi(bin.size.y / k),

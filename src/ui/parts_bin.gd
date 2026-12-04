@@ -1110,22 +1110,28 @@ func _pin_chips() -> void:
 	var over: bool = _category_scroll.get_parent() == root
 	var chips: float = _category_scroll.get_combined_minimum_size().y \
 		+ float(root.get_theme_constant("separation"))
-	# A row of parts, and never under the list's least: while over it, the
-	# list held at its least is a bin made taller than its sheet.
-	var row: float = maxf(_tile_tall(), _scroll.custom_minimum_size.y)
-	var stays: bool = _scroll.size.y >= row and _scroll.size.y > _scroll.custom_minimum_size.y + 0.5 \
-		if over else _scroll.size.y - chips >= row + 1.0
-	if stays == over:
-		return
-	_category_scroll.get_parent().remove_child(_category_scroll)
-	if stays:
-		# Over the model's own sub-assembly's row, which is over the list.
-		root.add_child(_category_scroll)
-		root.move_child(_category_scroll, _own_row.get_index())
-	else:
-		page.add_child(_category_scroll)
-		page.move_child(_category_scroll, _step_line.get_index() + 1)
-	_fit_palette.call_deferred()
+	# Over the list, the chips take their height from the list's least, so
+	# the bin asks its sheet for no more than it did with them in the list: a
+	# sheet grows to what it holds (PhoneShell.Sheet._place), and the chips'
+	# rows over a list held at its least made the sheet of a phone on its side
+	# taller than the screen, the list under its foot. So the list's height
+	# is the room's less the chips', whichever way it is laid out.
+	var least: float = _z(PARTS_LEAST)
+	var row: float = _tile_tall()
+	var stays: bool = _scroll.size.y >= row if over else _scroll.size.y - chips >= row + 1.0
+	if stays != over:
+		_category_scroll.get_parent().remove_child(_category_scroll)
+		if stays:
+			# Over the model's own sub-assembly's row, which is over the list.
+			root.add_child(_category_scroll)
+			root.move_child(_category_scroll, _own_row.get_index())
+		else:
+			page.add_child(_category_scroll)
+			page.move_child(_category_scroll, _step_line.get_index() + 1)
+		_fit_palette.call_deferred()
+	var wanted: float = maxf(0.0, least - chips) if stays else least
+	if absf(_scroll.custom_minimum_size.y - wanted) > 0.5:
+		_scroll.custom_minimum_size.y = wanted
 
 
 func _pin_chips_soon() -> void:
