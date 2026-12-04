@@ -7878,6 +7878,20 @@
       "entry": "src/dev/langpat_probe.gd",
       "reach": "tools/probe.sh langpat_probe --words   (headless; in de, fr and es: sentences with no entry and a bare connective's words (\" as \", \" in \", \" of \", \"by\", \"on\", \"the %s in %s\") in them drawn whole in English, never mixed; the patterns the app uses (a kept name, a key and a quoted name, a menu's path, a row's key, the status bar's joined parts, a count, a handle, a file, an example's title beside its count, Ask's line) still said, keeping only their names in English; the notices of a last model that did not open said whole)   PROBE_SIZE=390x844 tools/probe.sh langpat_probe --pictures=DIR   (the same, then start-up kept a model none of whose parts this build has: its notice pictured in en/de/fr/es, DIR/390x844_<code>_notice.png, drawn whole in each)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "framefit probe",
+      "entry": "src/dev/framefit_probe.gd",
+      "reach": "tools/probe.sh framefit_probe   (windowed, 940 x 940 Xvfb: phones at 375x667, 390x844, 430x932, 844x390; tools/probe.sh framefit_tablet_probe for 820x1180 and 1180x820 in 1180 x 1180; -- --models=small,tall,house --pictures=DIR: in Simple, after Fit with the month's challenge and a notice shown or not, none of the model's drawn box under Save, Share, Fit, Undo, Redo, the five, the bin, the notices or their line, the header or the tray; the challenge and a notice coming after Fit frame it again clear of them; a finger down as they come holds the view until it is lifted; \"measure\" lines and a summary of the worst share per size; pictures of the house with the challenge at 390x844 and 1180x820)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "framefit tablet probe",
+      "entry": "src/dev/framefit_tablet_probe.gd",
+      "reach": "tools/probe.sh framefit_tablet_probe -- --pictures=DIR   (windowed, 1180 x 1180 by its header: framefit_probe's checks at 820x1180 and 1180x820, the picture of the house with the month's challenge at 1180x820)",
+      "area": "building"
     }
   ]
 }
