@@ -84,9 +84,13 @@ export async function fingerTargets(page, { scope = null, least = FINGER, whole:
       if (box.width < 1 || box.height < 1 || !shown(el)) continue;
       if (!everywhere && (box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth)) continue;
       const style = getComputedStyle(el);
+      // In a sentence: twelve characters more than its own words, or a word before it and a
+      // full stop at the end ("Open <a>GitHub › … › New OAuth App</a>.", a console step).
+      const line = (el.parentElement?.textContent || "").replace(/\s+/g, " ").trim();
+      const own = (el.textContent || "").replace(/\s+/g, " ").trim();
       if (el.tagName === "A" && style.display === "inline" && el.parentElement
         && /^(P|LI|SPAN|SMALL|EM|STRONG|DD|TD|FIGCAPTION|LABEL)$/.test(el.parentElement.tagName)
-        && (el.parentElement.textContent || "").trim().length > (el.textContent || "").trim().length + 12) continue;
+        && (line.length > own.length + 12 || (/\p{L}{2}/u.test(line.split(own)[0] || "") && /[.!?]$/.test(line)))) continue;
       // Cut by its scrolls or the screen: scrolled whole into view to be measured, then put back.
       // Whole with a finger's reach round it: a name at the screen's foot met the screen's edge
       // (or nothing) 4 points under it, where a finger scrolls it up first (touchfit2).

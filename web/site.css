@@ -2735,7 +2735,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply,
 		.post-head .face, .post-who a.who, .person-row .face, .person-row .names a, .list-row > .row-face, .row-title a,
 		:is(h2, h3, h4, figcaption) > a:only-child:not([class], .talk-row-title a), .lead > .note > a, .hear p > a, .how > a,
-		.callout > p:last-child > a:only-child, .models + .note > a:only-child, .list-top > a, .card > a.more,
+		.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child, .list-top > a, .card > a.more,
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
 		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .badge, .beta-bar .cta.small,
 		.beta-bar .tester) { position: relative; }
@@ -2743,7 +2743,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply,
 		.post-head .face, .post-who a.who, .person-row .face, .person-row .names a, .list-row > .row-face, .row-title a,
 		:is(h2, h3, h4, figcaption) > a:only-child:not([class], .talk-row-title a), .lead > .note > a, .hear p > a, .how > a,
-		.callout > p:last-child > a:only-child, .models + .note > a:only-child, .list-top > a, .card > a.more,
+		.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child, .list-top > a, .card > a.more,
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
 		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .badge, .beta-bar .cta.small,
 		.beta-bar .tester)::after, .table th .sort::before {
@@ -2794,7 +2794,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	   (a console plan's way to Admission, "Everything in the gallery, by
 	   how much of it you own"). */
 	:is(h2, h3, h4) > a:only-child:not([class], .talk-row-title a), .lead > .note > a, .hear p > a, .how > a,
-	.callout > p:last-child > a:only-child, .models + .note > a:only-child { display: inline-block; }
+	.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child { display: inline-block; }
 	/* A pager's pages: 40 under a mouse. */
 	.pager-pages a { min-width: var(--control-h); height: var(--control-h); }
 	.post-made { height: var(--control-h); padding-block: 6px; margin-block: -6px; pointer-events: none; }
