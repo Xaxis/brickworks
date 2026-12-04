@@ -800,14 +800,32 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   tall), or given under `SHORT_ROOM` (400 points) of its own height (a half
   sheet on a 667-point iPhone SE gave it 277: no whole row of parts, the part
   a search found first under the foot and not tapped; devicewalk2,
-  2026-12-03), the bin is `short` (`_lay_short`, decided again as it turns): the
-  search and the chips share one row (`bin_search_row`), the chips one line
-  a finger slides with no shelf counts, Prints and List in the sheet's head
-  before Done (`set_head`, given back before `PhoneShell._rebuild` frees
-  the sheet), and the status said only where nothing is listed
-  (`_fit_foot_line`): two whole rows of tiles at 844 x 390 where pre261's
-  chips and four status lines left a sliver (`sizes_probe --only=parts`,
-  `bin_list_top_probe` slides the row to reach a chip). A sheet from the foot stands on the screen's
+  2026-12-03), the bin is `short` (`_lay_short`, decided again as it turns):
+  Prints and List in the sheet's head before Done (`set_head`, given back
+  before `PhoneShell._rebuild` frees the sheet), the status said only where
+  no row is listed, parts, constructions or palettes (`_fit_foot_line`,
+  `_first_row`: Techniques' two-line status cut an SE's first construction),
+  and the chips' window as tall as the shelves' rows and no taller: where
+  pre261's chips and four status lines left a sliver, a whole row of parts
+  under the search and the chips at every phone size (`sizes_probe
+  --only=parts`, `bin_list_top_probe`). The shelves wrap under the search
+  short as everywhere (`_fit_shelves`), each whole in the chips' window and
+  a drag of the sheet's list from sight: the short layout once put the chips
+  in one line beside the search that a finger slid sideways, and at
+  390 x 844 Techniques, Fits and Like this lay past the screen's edge, so
+  bin_flow's tap on Techniques at 557 showed nothing (rel-m374 held;
+  binphone). A new list is held at its search, or lower by as little as
+  shows its first row whole where the search, the shelves and a row are
+  taller than the list (`_search_top`: a short sheet at 130% or 150%, a phone
+  on its side), but at the search while it is typed in; a chip a finger
+  presses ends the typing (`_end_typing`). `binshelf_phone_probe` lays
+  375 x 667, 390 x 844, 430 x 932, 844 x 390 and 667 x 375 at 100, 130 and
+  150%: each shelf whole in the chips' window, unscrolled, and brought whole
+  into sight by a drag of the list (which are out of sight as the sheet
+  opens is said, "--"), the head's buttons one height, Techniques tapped
+  where a finger sees it lists "window in a wall" with its first
+  construction whole, the first row of parts whole above the foot after a
+  search, and with the keyboard up at 375 x 667 and 390 x 844. A sheet from the foot stands on the screen's
   foot, taller than asked where what it holds needs more, up to the whole
   screen, and back down when it needs less (`Sheet._place`, on every change
   of its least size): it was placed from a fixed top and grew down past the
