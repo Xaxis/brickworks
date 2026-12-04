@@ -403,6 +403,13 @@ var _framed_pose: Array = []
 ## The world's generation Simple last framed (a big model's [signal
 ## ModelStore.shown] frames it before its open is over, as Full does).
 var _framed_gen: int = -1
+## The room the last framing fitted the model into ([method _room_now]),
+## while the view is still where it put it; [] once the person moved it
+## ([method _keep_framed]).
+var _framed_room: Array = []
+## The room as the frame before saw it: a room changed is framed for once it
+## has held a frame, not while a laying out is half done.
+var _room_was: Array = []
 
 ## Full's selection, set aside on the way in, of the world's generation it
 ## was made in; brought back on the way out unless something was chosen in
@@ -2199,6 +2206,12 @@ func _sketch() -> void:
 ## back so far a stud is under [constant LEAST_STUD] points, unless the world
 ## itself needs that much room to be seen whole (S4: 10030-1 opened in
 ## Simple was seen from inside).
+##
+## Into the part of that room nothing of the layer lies over ([method
+## over_view], CadCamera.over), and again into the room left whenever that
+## changes while the view is where this put it ([method _keep_framed]). Framed
+## into the whole room, a house's top bricks lay under the month's challenge
+## on an iPad (framefit).
 func _frame() -> void:
 	var camera: CadCamera = app.get("_camera")
 	camera.max_distance = float(_camera_was.get("far", 40000.0))
@@ -2209,6 +2222,101 @@ func _frame() -> void:
 	_set_far(camera.get("_target_distance"))
 	_framed_pose = _pose(camera)
 	_framed_gen = (app.get("_world") as BrickWorld).generation()
+	_framed_room = _room_now()
+	_room_was = _framed_room
+
+
+## What Simple lays over the model's room ([method model_room]), each in the
+## window's units, for the view to frame the model clear of (Main._model_over,
+## CadCamera.over): Save, Share and Fit's row, the notices or a notice's line
+## (the month's challenge among them), Describe it's field, Undo and Redo, the
+## empty plate's offers and a run's Stop; and where Turn, Copy and Delete and
+## the bin come (a part chosen, a part on the move), shown or not, so that
+## choosing a part never frames the view again, and a part carried to a spot
+## of the model is never dropped in the bin over it. Not this layer's line of
+## what a finger does next: a finger goes through it to the model, and its
+## words and place change with every act, so a model framed clear of it would
+## move with each. Not a sheet the person opened over everything (More's, or
+## a phone's notice opened whole, for which the line it folds to is kept).
+func over_view() -> Array[Rect2]:
+	var out: Array[Rect2] = _bars_over()
+	if out.is_empty():
+		return out
+	var pad: float = p(GAP)
+	for control: Control in [_from_picture, _describe, _stop_run]:
+		if control != null and control.is_visible_in_tree():
+			out.append(control.get_global_rect().grow(pad))
+	if _ask_open and _ask != null and _ask.is_visible_in_tree():
+		out.append(_ask.get_global_rect().grow(pad))
+	return out
+
+
+## Of [method over_view], what comes and goes by itself or with the window:
+## the bars and buttons a framing is kept clear of again when they change
+## ([method _keep_framed]). Not what the person's own act brings or takes
+## away (the empty plate's offers go with the first part put down, Describe
+## it's field opens to their tap, Stop comes with the run they began): the
+## view kept still under that, Fit frames clear of it.
+func _bars_over() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _undo == null or not is_visible_in_tree():
+		return out
+	var pad: float = p(GAP)
+	for control: Control in [_save, _share, _fit, _undo, _redo, _notice_line]:
+		if control != null and control.is_visible_in_tree():
+			out.append(control.get_global_rect().grow(pad))
+	for waiting: Control in [_turn, _copy, _delete, _bin]:
+		if waiting != null:
+			out.append(waiting.get_global_rect().grow(pad))
+	var strip: Control = app.get("_notices") as Control if app != null else null
+	if _notice_shown() and notices_slot.visible and strip.is_visible_in_tree():
+		var rect: Rect2 = strip.get_global_rect()
+		if _notice_open and _phone():
+			rect = Rect2(rect.position, Vector2(_notices_across, p(Phone.TARGET)))
+		out.append(rect.grow(pad))
+	return out
+
+
+## The model's room and the bars over it, in whole units: what a framing
+## fitted the model into, as far as it changes by itself.
+func _room_now() -> Array:
+	var room: Rect2 = model_room(get_viewport().get_visible_rect())
+	var now: Array = [Rect2i(room)]
+	for rect: Rect2 in _bars_over():
+		now.append(Rect2i(rect))
+	return now
+
+
+## The model framed again into the room left when a bar or a button over it
+## came, went or moved (a notice, the month's challenge, a set's step bar,
+## the window turned), while the view is still where Simple's last framing
+## put it: never once the person has turned, slid or zoomed it, which is
+## theirs. Not while a finger, a button or a part is held, a ghost waits for
+## its tap or a part is lifted: then once they are let go, so nothing moves
+## under a gesture. The view glides there as Fit's does.
+func _keep_framed() -> void:
+	if _framed_room.is_empty() or not _up():
+		return
+	var camera: CadCamera = app.get("_camera")
+	if camera == null or _pose(camera) != _framed_pose:
+		_framed_room = []
+		return
+	var now: Array = _room_now()
+	var held: bool = now != _room_was
+	_room_was = now
+	if held or now == _framed_room or _hands_on(camera):
+		return
+	if (app.get("_world") as BrickWorld).generation() != _framed_gen \
+			or (app.get("_store") as ModelStore).laying:
+		return
+	_frame()
+
+
+## Whether a finger, a button or a part is held, or a ghost waits for its
+## tap: no framing moves the view under them.
+func _hands_on(camera: CadCamera) -> bool:
+	return _finger != -1 or _mouse or not _touches.is_empty() or _moving or _tray_dragging \
+		or _ghost_drag or _ghost_shown or _turning_view or _hold != 0 or camera._lens_held()
 
 
 ## Simple's world: what the model stands on (the plate, or an opened model's
@@ -3949,6 +4057,7 @@ func _process(_delta: float) -> void:
 	if notices_slot.get_child_count() > 0 or _notice_line.visible:
 		_lay_notices()
 	_lay_pill()
+	_keep_framed()
 	var shell: Shell = app.get("_shell")
 	var builder: Builder = app.get("_builder")
 	if shell != null and _undo != null:
