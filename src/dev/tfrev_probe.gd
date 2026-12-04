@@ -966,8 +966,10 @@ func _case_colour() -> void:
 	said = await _call_as("c", "check_design", {"edit": {"add": [{"part": picked[0][0],
 		"color": 4 if int(picked[0][1]) != 4 else 1, "x": 0, "y": 0, "z": 0}]}})
 	_seen("colour what-if: %s" % said.right(300).replace("\n", " | "))
-	_check("colour: a what-if says the colour it was placed in",
-		said.contains("the one colour it is drawn in"))
+	# Once: the check's words carry it, and said again after them a renamed
+	# part's colour was told twice in two wordings (reds376).
+	_check("colour: a what-if says the colour it was placed in, once (%d)"
+		% said.count("the one colour it is drawn in"), said.count("the one colour it is drawn in") == 1)
 
 
 # -- #4: a jointed part resting on a smooth face ------------------------------
