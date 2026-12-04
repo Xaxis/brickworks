@@ -478,6 +478,12 @@ func _ready() -> void:
 	# The notices under the step bar as they come and go; the row of Fit,
 	# Save and Share over both, never moved by them (_lay_out).
 	notices_slot.resized.connect(_lay_out)
+	# And as they go: a slot keeps the size it was given until it is laid
+	# again, and the month's challenge put away left it 88 points tall and
+	# empty over the plate at 390 x 844 and 130%, where covers() refused every
+	# brick let go on the plate's top row, "over a button" (framefit3's drags,
+	# pre261 too). The model is framed by what shows, so it lay there.
+	notices_slot.minimum_size_changed.connect(_lay_out, CONNECT_DEFERRED)
 	notices_slot.child_exiting_tree.connect(_notices_given_back)
 	steps_slot = VBoxContainer.new()
 	steps_slot.name = "simple_steps"
