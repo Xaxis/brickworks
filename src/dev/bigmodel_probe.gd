@@ -268,13 +268,20 @@ func _open_mid_weigh() -> void:
 		% [weighed, reading, took] + "waiting, against %d ms with nothing weighed or read "
 		% quiet + "(load %s), %d ms the whole weighing" % [load, whole],
 		took < 2 * quiet and took < whole)
-	for _n: int in 300:
+	# Weighed after, within the two minutes _unread gives any weighing. Up to
+	# trainreds this waited 300 frames, a second or two headless: 8202-1's own
+	# weighing waits out 42082-1's, then its 900 ms turn (Main._weigh), then
+	# copies the model a slice a frame, and the check read "" on every train
+	# from 11-30 on, while the next open found 8202-1 weighed each time.
+	var waited: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - waited < 120000:
 		if not bool(_main.get("_weighing")) and int(_main.get("_stability_revision")) \
 				== _world.revision:
 			break
 		await process_frame
+	waited = Time.get_ticks_msec() - waited
 	var said: String = str(_main.get("_stability_text"))
-	_check("and 8202-1 was weighed after: \"%s\"" % said, not said.is_empty())
+	_check("and 8202-1 was weighed after, in %d ms: \"%s\"" % [waited, said], not said.is_empty())
 	await _open_over_a_weighing(weighed_path)
 
 
