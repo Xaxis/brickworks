@@ -158,6 +158,15 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
 - **A mouse drag on a part** waits for the slop that lifts the part and never turns the view; only a
   drag on nothing turns it. Its first 4 to 10 points had begun a turn, which went on under the part
   carried.
+- **The model in the room the bars leave** (framefit, 12-04: on an iPad a house's top bricks lay
+  under the month's challenge). One list says what Simple lays over the view
+  (`SimpleLayer.over_view`: Save, Share and Fit's row, Undo and Redo, the notices or their line,
+  Turn, Copy, Delete and the bin where they come, the offers, Describe it's field, Stop). Fit, an
+  open and a new sketch frame the model into the clear part its picture is largest in
+  (`CadCamera.over`, `clear_rect`), the lens still centred on the whole room. A bar that comes, goes
+  or moves by itself (a notice, the challenge, a set's step bar, the window turned) frames it again
+  while the view is where Simple put it, once no finger or part is held; never for what the
+  person's own act brought. Proof: `src/dev/framefit_probe.gd` and its tablet half.
 - Proof: `src/dev/simplemore2_probe.gd` (its header says how to run it at 390 and 1280, and with
   `--lang=`).
 
