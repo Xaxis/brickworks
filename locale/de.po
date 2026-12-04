@@ -4409,6 +4409,13 @@ msgstr "%d. Dez."
 msgid "%d x %d studs, %s"
 msgstr "%d x %d Noppen, %s"
 
+# A part one brick high: its height, in Stein (a count of parts is Teile)
+msgid "%d x %d studs, 1 brick"
+msgstr "%d x %d Noppen, 1 Stein"
+
+msgid "%d x %d, %s, 1 brick"
+msgstr "%d x %d, %s, 1 Stein"
+
 msgid "Right-click to keep it in Favourites, or drag it onto the model"
 msgstr "Rechtsklick legt es in die Favoriten, oder zieh es aufs Modell"
 
@@ -9259,6 +9266,12 @@ msgstr "abgelehnt: Eine Datei im Manifest ist nicht von Brickworks"
 msgid "%s × %s studs, %s tall"
 msgstr "%s × %s Noppen, %s hoch"
 
+# A height in bricks, in Stein (a count of parts is Teile)
+msgid "%s × %s studs, %d brick tall"
+msgid_plural "%s × %s studs, %d bricks tall"
+msgstr[0] "%s × %s Noppen, %d Stein hoch"
+msgstr[1] "%s × %s Noppen, %d Steine hoch"
+
 msgid "Turn: by the turn step, %d° a time"
 msgstr "Drehung: im Drehschritt, je %d°"
 
@@ -11442,6 +11455,11 @@ msgstr "1 Ebene"
 
 msgid "%d levels %s apart"
 msgstr "%d Ebenen, %s auseinander"
+
+msgid "%d levels %d brick apart"
+msgid_plural "%d levels %d bricks apart"
+msgstr[0] "%d Ebenen, %d Stein auseinander"
+msgstr[1] "%d Ebenen, %d Steine auseinander"
 
 msgid "each has room"
 msgstr "jede hat Platz"

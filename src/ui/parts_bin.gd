@@ -4898,6 +4898,11 @@ static func side_words(info: PartLibrary.PartInfo) -> String:
 static func size_words(info: PartLibrary.PartInfo) -> String:
 	var studs: Vector2i = top_studs(info)
 	var sides: String = side_words(info)
+	# A brick's height is a sentence of its own, so a language says it in
+	# bricks (Stein), where "1 brick" alone is a count of parts (Teil).
+	if _height_text(info) == "1 brick":
+		return "%d x %d studs, 1 brick" % [studs.x, studs.y] if sides.is_empty() \
+			else "%d x %d, %s, 1 brick" % [studs.x, studs.y, sides]
 	if sides.is_empty():
 		return "%d x %d studs, %s" % [studs.x, studs.y, _height_text(info)]
 	return "%d x %d, %s, %s" % [studs.x, studs.y, sides, _height_text(info)]

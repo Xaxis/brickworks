@@ -63,6 +63,11 @@ const UNSAID: Array[String] = [
 ## in English, German's words where they are known].
 const PATTERNED: Array = [
 	["opened Car — 61 bricks", ["Car"], "Car geöffnet — 61 Teile"],
+	# A height in bricks is Stein, beside a count of parts in Teile (plurals).
+	["4 x 2 studs, 1 brick", [], "4 x 2 Noppen, 1 Stein"],
+	["8 × 4 studs, 2 bricks tall", [], "8 × 4 Noppen, 2 Steine hoch"],
+	["8 × 4 studs, 1 brick tall", [], "8 × 4 Noppen, 1 Stein hoch"],
+	["3 levels 2 bricks apart", [], "3 Ebenen, 2 Steine auseinander"],
 	["Press Ctrl+S to save “Car”.", ["Ctrl+S", "Car"], ""],
 	["View › Show everything", [], "Ansicht › Alles zeigen"],
 	["Save   Ctrl+S", [], "Speichern   Ctrl+S"],

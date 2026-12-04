@@ -752,8 +752,8 @@ func _show_many(bricks: Array[BrickWorld.Brick]) -> void:
 	# Measured as the status bar measures them (ModelSize), so the two say
 	# one height: a wheel on its side is its whole height, not studs.
 	var measured: ModelSize = ModelSize.of_bricks(bricks, library)
-	facts.append("%s × %s studs, %s tall" % [_studs(measured.box.size.x),
-		_studs(measured.box.size.z), _plates(measured.plates_high())])
+	facts.append(_size_line(_studs(measured.box.size.x), _studs(measured.box.size.z),
+		measured.plates_high()))
 	# The sub-assembly they are all in, when they are; a sub-assembly
 	# selected whole says so itself (_show_assembly).
 	var shared: String = _shared_path(bricks)
@@ -1030,14 +1030,18 @@ static func _studs(ldu: float) -> String:
 	return str(roundi(studs)) if is_equal_approx(studs, roundf(studs)) else "%.1f" % studs
 
 
-## [param plates] high, without the studs on the top (ModelSize.plates_high):
-## "1 brick", "2 plates", "4.5 plates".
-static func _plates(plates: float) -> String:
+## The selection's size, [param plates] high without the studs on the top
+## (ModelSize.plates_high): "2 × 4 studs, 1 brick tall", "… 4.5 plates tall".
+## A height in bricks is a sentence of its own: a language says it in bricks
+## (Stein), where "2 bricks" alone is a model's count of parts (Teile).
+static func _size_line(across: String, deep: String, plates: float) -> String:
 	if is_equal_approx(fposmod(plates, 3.0), 0.0) and plates >= 3.0:
 		var bricks: int = roundi(plates / 3.0)
-		return "1 brick" if bricks == 1 else "%d bricks" % bricks
-	return Language.count(plates, "%s plate", "%s plates") % (str(roundi(plates))
-		if is_equal_approx(plates, roundf(plates)) else "%.1f" % plates)
+		return Language.count(bricks, "%s × %s studs, %d brick tall",
+			"%s × %s studs, %d bricks tall") % [across, deep, bricks]
+	return "%s × %s studs, %s tall" % [across, deep, Language.count(plates, "%s plate",
+		"%s plates") % (str(roundi(plates)) if is_equal_approx(plates, roundf(plates))
+		else "%.1f" % plates)]
 
 
 ## Which step of the instructions puts a brick in, worked out once for the
