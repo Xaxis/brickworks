@@ -1718,23 +1718,17 @@ func prompt_now() -> Dictionary:
 ## and its name stayed: the tower built in its place was "Example Car for
 ## Demonstration of LDRAW Library" in the bar, and Save saved it as that.
 ## A name a saved model has already gets a number after it, so Save never
-## writes over somebody's model with new work.
-func begin(name: String) -> void:
+## writes over somebody's model with new work. With [param picture], the
+## picture to build over the person laid ([member reference]) stays on it.
+func begin(name: String, picture: Dictionary = {}) -> void:
 	var wanted: String = name.strip_edges()
-	_begin_as(UNTITLED if wanted.is_empty() or wanted == UNTITLED else _free_name(wanted))
+	_begin_as(UNTITLED if wanted.is_empty() or wanted == UNTITLED else _free_name(wanted), picture)
 
 
 ## [method begin] under [param named] as it is, with the picture to build
 ## over [param picture] keeps (ReferenceImage.read), or none.
 func _begin_as(named: String, picture: Dictionary = {}) -> void:
-	# No autosave of the model before lands under this one.
-	_model_left()
-	title = named
-	# Begun empty by the person: the autosave may keep it so.
-	emptied = true
-	example = false
-	# A new model is no saved model, whatever it comes to be called.
-	_forget_known()
+	_unsaved_as(named)
 	# New work is not the model that was shared: publishing it must not
 	# replace that one at its link, nor say it was copied from one.
 	share_id = ""
@@ -1745,10 +1739,79 @@ func _begin_as(named: String, picture: Dictionary = {}) -> void:
 	hidden_scheme = {}
 	pins = PinnedComments.new()
 	bin_sets = PackedStringArray()
+	reference = picture
+	begun.emit(title)
+
+
+## What naming a model for the work going down on it changes of it
+## ([method name_for_work], [method _unsaved_as]), as [method identity] keys
+## it.
+const NAMING: Array[String] = ["title", "emptied", "example", "views_kept", "lights_kept",
+	"program_kept", "known", "source", "opened"]
+
+
+## The model on the baseplate named [param name] for the work going down on
+## it (Main._name_for_work): no saved model, as [method begin] makes it, a
+## name a saved model has with a number after it. But the same model still,
+## and what it holds beside its parts is still on it: the picture to build
+## over, the colours hidden inside it, the sets its bin was built from, the
+## link it is shared at, the credit it carries and the comments pinned to
+## it, each the person's and each in what Save writes. Begun afresh, as it
+## was, a picture laid on a bare Untitled baseplate went the moment the
+## design asked for over it named the model, with no step to bring it back
+## (ukrev5's RP0, picdrop); and one laid while the run worked went at the
+## run's next design's name.
+##
+## Returns what it was in what this changes, and only that ([method
+## _naming]), for the step that gives the name back ([method put_identity]):
+## its undo leaves the rest as it is then, so a picture laid while the run
+## worked, with an undo step of its own beneath the run's, outlives the
+## run's undo.
+func name_for_work(name: String) -> Dictionary:
+	var was: Dictionary = _naming()
+	var wanted: String = name.strip_edges()
+	var bins: PackedStringArray = bin_sets
+	var lift_was: Vector3 = _lift_now()
+	_unsaved_as(UNTITLED if wanted.is_empty() or wanted == UNTITLED else _free_name(wanted))
+	reference = _reference_lifted(reference, lift_was)
+	begun.emit(title)
+	# The bin's listener sets a model begun to the bin's sets (PartsBin): this
+	# one keeps its own.
+	bin_sets = bins
+	return was
+
+
+## [param kept] (ReferenceImage.said) where it lay under the lift
+## [param lift_was], under the lift now: it is kept in the file's
+## coordinates, the parts' less the lift ([method lift]), and a model no
+## longer its file's is written where it stands, so the picture stays where
+## it lies under them.
+func _reference_lifted(kept: Dictionary, lift_was: Vector3) -> Dictionary:
+	var by: Vector3 = lift_was - _lift_now()
+	if kept.is_empty() or by == Vector3.ZERO:
+		return kept
+	var out: Dictionary = kept.duplicate(true)
+	var at: Array = kept["at"]
+	out["at"] = [snappedf(float(at[0]) + by.x, 0.001), snappedf(float(at[1]) + by.y, 0.001),
+		snappedf(float(at[2]) + by.z, 0.001)]
+	return out
+
+
+## What [method begin] and [method name_for_work] both make of the model:
+## called [param named], begun as the person's, no saved model nor anybody's
+## file.
+func _unsaved_as(named: String) -> void:
+	# No autosave of the model before lands under this one.
+	_model_left()
+	title = named
+	# Begun empty by the person: the autosave may keep it so.
+	emptied = true
+	example = false
+	# A new model is no saved model, whatever it comes to be called.
+	_forget_known()
 	_views_kept = []
 	_lights_kept = []
 	_program_kept = ""
-	reference = picture
 	# Begun empty here, who lays each part from now on is known. Named as a
 	# design stands, its parts are still whoever laid them.
 	if world == null or _is_empty():
@@ -1756,7 +1819,16 @@ func _begin_as(named: String, picture: Dictionary = {}) -> void:
 	# Nobody's file: written whole, where it stands.
 	_source = null
 	_opened_in = -1
-	begun.emit(title)
+
+
+## What [method _unsaved_as] changes, as [method identity] says it: what a
+## name's step puts back ([method put_identity] knows it by "naming").
+func _naming() -> Dictionary:
+	var all: Dictionary = identity()
+	var out: Dictionary = {"naming": true}
+	for key: String in NAMING:
+		out[key] = all[key]
+	return out
 
 
 ## What the model on the baseplate is, beside its parts and the tables the
@@ -1795,7 +1867,14 @@ func identity() -> Dictionary:
 
 ## The model made what [param kept] ([method identity]) says, in the world
 ## as it now is; returns what it was, for the step that puts that back.
+##
+## A name's step ([method name_for_work]) holds only what the name changed,
+## and only that is put back: the rest stays as it is now. Put back whole,
+## the undo of a run that named a bare model took off a picture to build
+## over laid while it worked, whose own step was still beneath (picdrop).
 func put_identity(kept: Dictionary) -> Dictionary:
+	if bool(kept.get("naming", false)):
+		return _put_naming(kept)
 	# The parts the step this reverses put down as they landed ("landed",
 	# below): taken off again and on their way once more, in what it was. A
 	# redo of a clear left the part that had landed at its undo on the bare
@@ -1867,6 +1946,30 @@ func put_identity(kept: Dictionary) -> Dictionary:
 	bin_sets = (kept["bin_sets"] as PackedStringArray).duplicate()
 	# Put down in this step, not after it, so its reverse takes them off.
 	was["landed"] = _land_arrived()
+	return was
+
+
+## A name's step ([method _naming]) put back: the name and what naming made
+## of the model ([method _unsaved_as]), and nothing more. Returns what it was
+## in the same, for the step that puts that back.
+func _put_naming(kept: Dictionary) -> Dictionary:
+	var was: Dictionary = _naming()
+	var bins: PackedStringArray = bin_sets
+	var lift_was: Vector3 = _lift_now()
+	title = str(kept["title"])
+	example = bool(kept["example"])
+	_views_kept = kept["views_kept"]
+	_lights_kept = kept["lights_kept"]
+	_program_kept = str(kept["program_kept"])
+	_know_again(kept["known"])
+	_source = kept["source"]
+	_opened_in = world.generation() if bool(kept["opened"]) else -1
+	reference = _reference_lifted(reference, lift_was)
+	# Said as put_identity says it, its name on the bar; the bin's listener
+	# leaves this model its own sets.
+	begun.emit(title)
+	emptied = bool(kept["emptied"])
+	bin_sets = bins
 	return was
 
 

@@ -148,7 +148,22 @@ picture the assistant is shown.
   undo and unsaved checks fail with `builder.record` out of `_kept`, or the
   picture out of `has_unsaved_work` and `_autosaved`. Browser:
   `window.brickworksState.reference` (`page_state`: the said() settings, the
-  picture's length, shown, settings open).
+  picture's length, shown, settings open). Naming a model for work (the
+  panel's or Simple's design on a bare Untitled plate, a run's next design,
+  Brickify) is `ModelStore.name_for_work`, not `begin`: the picture, hidden
+  colours, the bin's sets, share, credit and pins stay, the picture where it
+  lies (`_reference_lifted`); the work's step gives back only what the name
+  changed (`{"naming": true}` in `put_identity`). The example car's Clear
+  keeps a picture laid on it (`begin(UNTITLED, said())`). `picdrop_probe`
+  (`src/dev/picdrop_probe.gd`, headless `tools/probe.sh picdrop_probe --
+  --headless-ok`; `--pd=` picks cases; windowed `PROBE_SIZE=1280x800
+  tools/probe.sh picdrop_probe -- --pd=sp,sd --pictures=DIR` draws Simple's
+  plate before and after naming): rp0/rp (ukrev5's), rk (Save's sha256,
+  reopened), rr (renamed mid-run), ru (Ctrl+Z of the run leaves the
+  picture; bytes back after Ctrl+Y), hb (hidden colours and bin lines kept),
+  ce (example Clear), sp (Start from a picture's plates, then a design,
+  saved, reopened), sd (Describe it over a picture). On pre261 rp0, rk, rr,
+  ru, hb, ce and sd fail: `begin` emptied the picture and the rest.
 - `camera controls`: orbit, pan, zoom, and framing what is built. `_built_bounds()`
   is what everything frames against, baseplate excluded. View > Viewpoint > Default view
   (0, `Main.default_view`) turns to the usual angle and frames what is built,
