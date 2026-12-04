@@ -172,6 +172,14 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
   has a band of its own, as tall as its resting words, that counts as room taken; each bar takes
   the band it stands in along the room's edge (`band_of`), so the model sits in the middle of one
   stage between the bars. The probe measures by pixels.
+  framefit3 (12-04: at 390 x 844 with text at 130% the empty plate was a third of the width across,
+  and a walk's ten drags all missed it): only the bars that span the view (the notices or the
+  challenge's line, Describe it's field; the header and the tray bound the room) take the model's
+  room. The round buttons, the line and the offers float (`SimpleLayer.floats_view`,
+  `CadCamera.floats`): the model is kept clear of them only where that draws it no smaller than
+  its box framed in the room the bars leave, the size before framefit2; where the clear part is too
+  small, the model keeps that size near the clear part and they lie over its edge. Proof:
+  `src/dev/framesize_probe.gd` (six sizes, text at 100, 130 and 150%, the drags at 130%).
 - Proof: `src/dev/simplemore2_probe.gd` (its header says how to run it at 390 and 1280, and with
   `--lang=`).
 
