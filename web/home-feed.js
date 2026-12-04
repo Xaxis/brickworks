@@ -396,8 +396,13 @@ const FOR_YOU = ["build", "build", "challenge", "build", "talk", "try", "build",
 /// [tab] "foryou" (signed out it is the one stream) or "new": everything
 /// newest first, the challenge third. [skip] the keys already shown.
 export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
+  // The week's pick only if it may lead (leads), as the server's shelves
+  // hold it: a deploy bakes these posts from the deployment before it, whose
+  // shelves may still name one of the house's LISTED builds as the pick.
+  // rel-m373's preview baked live's (j4cZU8nYT4) marked Week's pick while
+  // its own gallery had none (m373held).
   const pickModel = given.shelves?.pick?.model;
-  const pick = pickModel && MODEL.test(String(pickModel.id)) && pictureOf(pickModel) ? pickModel : null;
+  const pick = pickModel && MODEL.test(String(pickModel.id)) && pictureOf(pickModel) && leads(pickModel) ? pickModel : null;
   // What was said under each model, newest first: its newest two comments.
   const said = new Map();
   for (const one of Array.isArray(given.talk?.talking) ? given.talk.talking : []) {

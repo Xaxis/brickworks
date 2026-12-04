@@ -541,15 +541,19 @@ try {
       // hears the switch as it is now (op=beta), and a stale "off" read
       // minutes after console's flow flipped the switch failed the row
       // betahome did (rel-m299). Blocked people is always there
-      // (blockauthor, rel-m316), empty until someone is blocked.
+      // (blockauthor, rel-m316), empty until someone is blocked. How you
+      // sign in is always there too (signin3, rel-m339): a code to the
+      // address is always one way in (api/otp.js ?op=ways), so the row
+      // shows wherever the account is read; the check that left it out
+      // failed every Settings row on every deployment since (m373held).
       const betaOpen = await page.evaluate(async () => {
         const heard = await fetch(`/api/plans?op=beta_spots&fresh=${Date.now()}`, { cache: "no-store" })
           .then((r) => r.json()).catch(() => ({}));
         return heard.beta === "open";
       });
       check(`${label}: ${rows.join(" · ")}${betaOpen ? " (the beta open)" : ""}`,
-        rows.join(",").replace("Notifications,orangecheck,", "Notifications,")
-        === `Profile,${betaOpen ? "Beta," : ""}Appearance,Notifications,Privacy,Blocked people,Assistants,Your reports,Sign out,Delete this account…`);
+        rows.join(",").replace("How you sign in,orangecheck,", "How you sign in,")
+        === `Profile,${betaOpen ? "Beta," : ""}Appearance,Notifications,How you sign in,Privacy,Blocked people,Assistants,Your reports,Sign out,Delete this account…`);
       check(`${label}: her choices as she made them (comments ${choices.comments}, ${choices.kinds}, follows shown ${choices.follows})`,
         (!mailReady || (choices.comments && /models:true/.test(choices.kinds) && /remixes:false/.test(choices.kinds)))
         && (!followsReady || choices.follows) && choices.who.includes(adaEmail) && choices.edit === "/profile?edit=1");
