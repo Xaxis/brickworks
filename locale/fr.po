@@ -2896,6 +2896,13 @@ msgstr "IA : %s…"
 msgid "More"
 msgstr "Plus"
 
+# The phone's parts sheet: the chip that folds the shelves again
+msgid "Fewer"
+msgstr "Moins"
+
+msgid "Every shelf and category"
+msgstr "Tous les rayons et catégories"
+
 msgid "Add a picture of it"
 msgstr "Ajouter une image"
 
