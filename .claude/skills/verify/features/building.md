@@ -3980,11 +3980,13 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   five sizes. FAIL where Save's name, asked on an unnamed model and typed in
   with the keyboard up as a browser tells it (336 CSS px upright, 209 on its
   side, kept in points: CSS px over Settings, Interface size), has its field,
-  Save, Cancel or its top off the screen or under the keyboard; where its
-  title is not back once the keyboard goes (`TouchSizing._bare`: a dialog
-  with a Cancel gives up its title bar only while typed in with no room for
-  it); or where, in Simple, a notice's line stays up under More's sheet, or
-  is not back once the sheet is shut. `MEASURE|size|save_top|` lines;
+  Save, Cancel or its top off the screen or under the keyboard; where the
+  field no longer takes a letter with the keyboard up; where its title and
+  question are not back once the keyboard goes (`TouchSizing._bare`: a
+  dialog with a Cancel gives up its title bar only while typed in with no
+  room for it, and its words too if still short, as at 130% on its side);
+  or where, in Simple, a notice's line stays up under More's sheet, or is
+  not back once the sheet is shut. `MEASURE|size|save_top|` lines;
   pictures in `--pictures=DIR`. `PROBE_TIMEOUT=1500`.
 - `railfit probe` (`src/dev/railfit_probe.gd`, railfit): windowed, laid out
   as a browser of each size lays the studio out (the window sized inside

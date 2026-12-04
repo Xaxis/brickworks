@@ -57,6 +57,9 @@ const HELD := &"touch_held"
 ## A dialog that gave up its title bar while typed in above the keyboard
 ## (_bare), had back once the keyboard goes.
 const BARED := &"touch_bared"
+## The words a bare dialog put away as well, still short of room (_bare):
+## the Labels, shown again once the keyboard goes.
+const HUSHED := &"touch_hushed"
 
 ## Every font size a control may have, by its theme's name for it.
 const FONTS: Array[StringName] = [&"font_size", &"normal_font_size", &"bold_font_size",
@@ -965,13 +968,50 @@ func _bare(window: Window, space: Rect2, k: float) -> void:
 	if wants and not bared:
 		var frame: Array[float] = frame_of(window)
 		wants = window.get_contents_minimum_size().y + frame[1] + frame[3] > space.size.y - k * 8.0
-	if wants == bared:
+	if wants != bared:
+		if wants:
+			window.set_meta(BARED, true)
+		else:
+			window.remove_meta(BARED)
+		window.borderless = wants
+	# Bare and still taller than the room, its words go too, as an alert's
+	# message scrolls away above its field: they were read before its field
+	# was tapped. Kept away while it is typed in, as the title is. At 130%
+	# on its side Save's question stood 27 points above the screen's top
+	# with its title gone (phonewalk2_probe).
+	var hushed: bool = window.has_meta(HUSHED)
+	var hush: bool = wants and (hushed or window.get_contents_minimum_size().y > space.size.y - k * 8.0)
+	if hush == hushed:
 		return
-	if wants:
-		window.set_meta(BARED, true)
+	if hush:
+		var words: Array[Label] = []
+		for label: Label in _words_of(window):
+			if label.visible:
+				label.visible = false
+				words.append(label)
+		window.set_meta(HUSHED, words)
 	else:
-		window.remove_meta(BARED)
-	window.borderless = wants
+		for label: Variant in window.get_meta(HUSHED):
+			if is_instance_valid(label):
+				(label as Label).visible = true
+		window.remove_meta(HUSHED)
+
+
+## The words [param window] says: its own text and every Label in what it
+## holds, never its buttons' row.
+static func _words_of(window: Window) -> Array[Label]:
+	var found: Array[Label] = []
+	var dialog := window as AcceptDialog
+	if dialog != null and not dialog.dialog_text.is_empty():
+		found.append(dialog.get_label())
+	# Not internal children: the buttons' row is one.
+	var under: Array[Node] = window.get_children()
+	while not under.is_empty():
+		var node: Node = under.pop_back()
+		if node is Label:
+			found.append(node as Label)
+		under.append_array(node.get_children())
+	return found
 
 
 ## A Window placed for a finger: on a phone along the foot, as wide as the

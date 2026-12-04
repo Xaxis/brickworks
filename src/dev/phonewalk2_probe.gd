@@ -12,10 +12,11 @@
 ##            on its side, in the browser's CSS pixels: the interface's points
 ##            are those over Settings, Interface size). The field, Save and
 ##            Cancel all on the screen and above the keyboard, and the dialog's
-##            title on the screen or given up while the keyboard is up; back
-##            once it goes. On its side Save's title and its close stood above
-##            the screen's top, and at 130% the field too: the keyboard was
-##            counted 1.3 times its height.
+##            title on the screen or given up while the keyboard is up (its
+##            question too where even that leaves no room: 130% on its side);
+##            the field still typed in; all back once it goes. On its side
+##            Save's title and its close stood above the screen's top, and at
+##            130% the field too: the keyboard was counted 1.3 times its height.
 ##   notice   In Simple, a notice folded to its line under the bar; More's
 ##            sheet opened over it: the line put away while the sheet is up
 ##            (its ends stood out past the sheet's sides, beside its search),
@@ -146,7 +147,9 @@ func _save(label: String, keys_css: float, scale: float) -> void:
 			wrong.append("%s %s" % [part[0], _said(rect)])
 	_ok(wrong.is_empty(), "%s: the field, Save, Cancel and the dialog's top on the screen and above the keyboard (its top %.0f, the keyboard's %.0f%s)"
 		% [label, whole.position.y, top, "; " + ", ".join(wrong) if not wrong.is_empty() else ""])
-	print("MEASURE|%s|save_top|%.1f|bare|%s" % [label, whole.position.y, str(dialog.borderless)])
+	var words: Label = bar.get("_ask_name_words") as Label
+	print("MEASURE|%s|save_top|%.1f|bare|%s|words|%s" % [label, whole.position.y, str(dialog.borderless),
+		"shown" if words.visible else "put away"])
 	# Its title given up or not, the field keeps the keyboard and takes a
 	# letter: on the web a field that lost focus took the keyboard down with it.
 	var key := InputEventKey.new()
@@ -167,8 +170,9 @@ func _save(label: String, keys_css: float, scale: float) -> void:
 	_touch.keyboard_is(0.0)
 	await _frames(20)
 	var back: Rect2 = _whole(dialog)
-	_ok(not dialog.borderless and back.position.y >= -0.5 and absf(back.end.y - titled.end.y) <= 1.0,
-		"%s: the keyboard gone, Save's title back and the dialog where it was (%s, was %s)"
+	_ok(not dialog.borderless and words.visible and back.position.y >= -0.5 \
+			and absf(back.end.y - titled.end.y) <= 1.0,
+		"%s: the keyboard gone, Save's title and its question back and the dialog where it was (%s, was %s)"
 		% [label, _said(back), _said(titled)])
 	field.release_focus()
 	dialog.hide()
