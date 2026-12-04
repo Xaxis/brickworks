@@ -1894,8 +1894,32 @@ func is_square_on() -> bool:
 	return projection == Camera3D.PROJECTION_ORTHOGONAL
 
 
-## Frame a box so it fills the view with a little room around it.
-func frame(box: AABB, margin: float = 1.25) -> void:
+## Whether a framing that asks no margin of its own (Fit, an open, New, the
+## whole model or the selection shown) fits the box by its corners
+## ([method frame_corners]) rather than by the ball round it: the studio's
+## view on a phone (Main, with PhoneShell). Framed by the ball, Full on a
+## 390 x 844 phone drew a new model's plate 37% across its room and smaller
+## than Simple had just drawn it (phonewalk, 2026-12-04). A framing with its
+## own margin (a saved view, a section, a comparison) keeps the ball's.
+var fits_by_corners: bool = false
+
+## The room a fit by the corners leaves round them, as Simple's.
+const CORNER_FIT := 1.08
+
+
+## Frame a box so it fills the view with a little room around it: by the
+## ball round it, with [param margin] to spare, or with none given by
+## [member fits_by_corners]'s way where that is on.
+func frame(box: AABB, margin: float = 0.0) -> void:
+	if margin <= 0.0:
+		if fits_by_corners:
+			frame_corners(box, CORNER_FIT)
+			return
+		margin = 1.25
+	_frame_ball(box, margin)
+
+
+func _frame_ball(box: AABB, margin: float) -> void:
 	if box.size.length_squared() <= 0.0:
 		return
 	var line: float = _floor_line()
@@ -2039,7 +2063,7 @@ static func free_rects(room: Rect2, covers: Array, least: float = 1.0) -> Array[
 ## small, a quarter of the room empty over it (framefit2).
 func frame_corners(box: AABB, margin: float = 1.05, shape: PackedVector3Array = PackedVector3Array()) -> void:
 	var line: float = _floor_line()
-	frame(box, margin)
+	_frame_ball(box, margin)
 	if box.size.length_squared() <= 0.0 or projection == Camera3D.PROJECTION_ORTHOGONAL:
 		return
 	var axes: Array = _view_axes()

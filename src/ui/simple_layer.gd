@@ -67,14 +67,17 @@ class_name SimpleLayer
 extends Control
 
 ## The tray's groups, in order, and the six parts of each a newcomer starts
-## with. Each row ends in a quiet More that opens every part of its kind
-## (SimpleMore); what is taken from it comes first in its row after
-## (SimpleTray), and these fill the rest.
+## with, the most built with first: a row with room for fewer than six
+## (LEAST_TILES) drops the last, and in order of size those were the 2 x 4
+## and the 2 x 2, gone from the tray at 130% and on a phone on its side
+## (phonewalk, 2026-12-04). Each row ends in a quiet More that opens every
+## part of its kind (SimpleMore); what is taken from it comes first in its
+## row after (SimpleTray), and these fill the rest.
 const GROUPS: Array = [
-	["Bricks", ["3005", "3004", "3622", "3010", "3003", "3001"]],
-	["Plates", ["3024", "3023b", "3710", "3022", "3020", "3034"]],
-	["Slopes", ["54200", "3040b", "3039", "3298", "3043", "3665a"]],
-	["Tiles", ["3070b", "3069b", "3068b", "6141", "3062b", "3941"]],
+	["Bricks", ["3001", "3003", "3004", "3010", "3005", "3622"]],
+	["Plates", ["3020", "3022", "3023b", "3710", "3024", "3034"]],
+	["Slopes", ["3039", "3040b", "54200", "3298", "3043", "3665a"]],
+	["Tiles", ["3069b", "3068b", "3070b", "6141", "3062b", "3941"]],
 	["Specials", ["60592c01", "33cc01", "4728", "4600", "4624c01", "3659"]],
 ]
 ## Red, orange, yellow, bright green, green, blue, white, tan, reddish
