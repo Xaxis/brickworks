@@ -8924,6 +8924,198 @@ again.
 Results: `bench/results/design50-2026-11-28/` (FINDINGS.txt, interim/, pair50_score.txt,
 pictures/, audit50.txt, leak.txt, limits.txt).
 
+### Round fifty-one: the defining part said, checked and fixed first (2026-11-29, design51, `cd409e41a`, NO-GO)
+
+**The base.** `realset kept --since fa7385554` listed commits to the designer's paths
+after round fifty's lever: shapes.gd's turned sides, Brickify, sections out, the builder's
+rest and the relay. So the base was designed again at k=4: pre261's designer at f3ecc7c4f,
+96 sessions (d51b1-4).
+
+**Why this lever.** Round fifty's check won on the silhouette and lost on the defining
+part. Each of its 1,149 labelled verdicts was put to Claude with a fixed list of what a
+designer knows (`classify51.py`). The silhouette was the first reason in 40% of the
+verdicts it won and 31% of those it lost. The defining part was first in 37% of those it
+lost and 30% of those it won, and leaned that way by 15 points or more in 8 subjects. The
+winners had "a hinged boom over tracks", "a lifted bucket", "a fork carriage": the one
+part the subject is named for, at its size, in its form and posed as it works.
+
+**The lever** (517a0d065, cd409e41a). `submit_design`'s subject says that part on its own,
+`defining`, required and ahead of `known_by`. Its examples name no subject of the bench.
+The check lists it first and reads it strictly: someone told nothing must name the
+subject from it, at its size against the whole, in its form, posed as it works and joined
+where the real one turns. `check_reads` answers it on its own, and its fix is asked for
+first. The first save's fresh look asks of it again, first.
+
+**The bench.** Round fifty's: the lever at k=3 (d51l1-3) against the base at k=4, every
+pair in both orders, two fresh verdicts each way, faced: 1,152 verdicts. At 23:58Z the
+bench's heavy job passed heavy's 16G memory cap with five sessions running and was
+killed; it ran again under `BOX_HEAVY_MEM_MAX=40G`, and `redo51.py` ran the five cut
+sessions once more.
+
+**Result** (`pair51_score.txt`):
+
+| lever (k=3) minus base (k=4), 24 subjects | ELO | judge's 95% | with-runs 95% | beyond |
+|---|---|---|---|---|
+| overall | -64 | (-84, -29) | (-143, +24) | no |
+| technique | -91 | (-110, -59) | (-160, -13) | worse |
+| surface | -70 | (-93, -33) | (-145, +14) | no |
+| buildability | -64 | (-88, -34) | (-133, +12) | no |
+| likeness | -52 | (-70, -26) | (-122, +28) | no |
+| colour | -31 | (-43, -7) | (-107, +48) | no |
+| creativity | +4 | (-16, +19) | (-72, +74) | no |
+
+The floor on 24 is 83 ELO. One subject's own interval is below 0: the fire chief's car
+(42075-1, -420). The service station (40195-1) was -379. Best: the Mustang (42073-1, +299)
+and the excavator (42006-1, +190). Sessions were not short of time: median 12.4 minutes.
+
+**Why it lost.** Technique is the one dimension worse beyond the run spread. When the lever
+lost on technique, the judge called its design "mostly stacked bricks" in 66% of verdicts,
+and the base's Technic subjects used more Technic parts (21% of their parts against the
+lever's 17%; 42107-1 66% against 17%). A session's attention went to one part, its fix and
+its pose, and the rest of the model stayed plain System stacking (42075-1 spent its fix on
+the roof's light bar). The fresh look named the stacked build in 64 of 71 answers and asked
+only for changes that make it read as its subject.
+
+**Leaks and limits.** audit51 counted 11 tool answers in 7 sessions naming a held-out set's
+number, on the base too. Each of the 11 repeated the session's own words: a sticker's text
+the session wrote ("FR 42075"), its own description quoted by the check, a search's own
+query. But every session was also told its set's number by a path the audit left out:
+round fifty-two found it (below). 0 limits.
+
+**Verdict.** NO-GO: overall -64, technique worse beyond the run spread. Nothing of it merges.
+
+Results: `bench/results/design51-2026-11-29/` (FINDINGS.txt, pair51_score.txt, pictures/,
+audit51.txt, leak.txt, limits.txt, classify/ and classify_won/ labels).
+
+### Round fifty-two: the leak closed, then the fresh look asks how it is built (2026-11-29, design52)
+
+**The leak.** realset gave each session's app its own data folder named
+`relay-<set>-<port>`, and `save_model` and `job` answer with the saved file's path. So
+every one of round fifty-one's 168 sessions was told its held-out set's number by the
+tool that saves its model: 153 before they had said it themselves. audit51 took paths
+out of the answers it read, and so never saw it. At least one session used it: d51l2's
+41587-1 ("Robin") said "A file path in the app named BrickHeadz set 41587 (Robin), so I
+built the character", not the bird. Fixed at its source (`f73f4c33c`):
+the folder is now `relay-<port>-<random>` (`realset._tab_home`), and
+`tests/test_bench.py` fails without it (the folder named `relay-41587-1-13211`).
+
+The same hunt found the paths beside it. search_parts, find_parts_like and the figure
+maker offered a held set's own printed pieces (67144, 42107-1's windscreen; 15068p01, the
+wolf armour printed for 70127-1, built into one design), because LDraw's keywords tie a
+print to its set ("Set 42107"). `DesignMemory.holds_part` leaves them out in a bench's
+run; a person's app holds nothing out. Every tool that fetches a link refuses it while a
+design is scored. Then round fifty-one's 1,883 distinct tool calls were replayed on the
+fixed code, no designs (`replay52.gd`): 0 held numbers, but 23 answers still offered a
+piece of another set of the held name (the 1971 Shell torso, Set 1470, a Shell Station,
+to 40195-1; a Tractor's tyre to 7634-1 and 9393-1; an Excavator's tread to 42006-1).
+`holds()` already counts those sets as the same answer, and `2ab7b6568` holds their pieces
+too, read from every set's catalogue once. `holdout_probe` checks each path, and fails on
+the code before each fix.
+
+**Which rounds could hear it.** `save_model` has answered with the saved file's full path
+since `f7d19649d` (2026-10-10). The folder first named the set in `939fdc065` (2026-10-26),
+when realset's relay tab was made, so from that commit to `f73f4c33c` every session that
+saved a model could read its held-out set's number in the answer. The benches' own streams
+say it happened (`exposed52.py`, `exposed52.txt` in the results): of 2,662 sessions in 237
+arms from 2026-10-26 to round fifty-one, 2,550 were told, nearly all first by `save_model`
+(a few by `job`); the rest never saved. None was told before 2026-10-26 (no relay tab yet)
+and none in round fifty-two. So every round this record dates 2026-10-27 or later ran on
+sessions that could know their set: the owner's two arms head to head (2026-10-27), and
+every round from the fresh look of 2026-10-30 (`25bba4a9`) through round fifty-one,
+design50 (LIVE, +121) and the ladder's past designs among them. Within each of those rounds
+every arm ran through the same tab and was told alike, so their verdicts stand as relative
+results, one arm against another on equal terms; none of them is a held-out result, and
+none says how a design does on a set it has not been told. Round fifty-two is the first
+whose sessions are not.
+
+**The base.** The fix changes an answer every base session got (the save path), so the
+base was designed again at k=4 on `f73f4c33c` (d52b1-4, 96 sessions). The lever's arm runs
+from branch `design52-lev` (`7a383941a`): `24005920a` and the lever's rewording alone, the
+base's own holdout code. Neither has `2ab7b6568`, which changes answers for four subjects'
+searches only. Both arms hear the same holdout, and the round runs as it is: `2ab7b6568`
+came after the base had begun (18:11Z), and restarting both arms would cost the round. Its
+known exposure is those same-name pieces, never a number: replaying round fifty-one's
+calls on `f73f4c33c` gives 0 held numbers and 23 same-name pieces, on `2ab7b6568` 0 and 0
+(replay/ and replay2/ `audit_split.txt`); round fifty-two's own first 33 sessions heard 7
+such pieces and 0 numbers, and `exposure52.sh` counts the whole round by arm once it is
+scored. Both arms read the same parts: LDraw's October and November parts were in place
+at 18:10Z (`ldrawnew_installed` 18:11:00.668Z), and the first session was claimed at
+18:11:00.963Z. The set catalogue was written again at 18:21Z; neither arm's code reads it.
+
+**Why this lever.** Round fifty-one lost on technique beyond the run spread: the judge
+called the losing design "mostly stacked bricks" in 66% of those verdicts, and the fresh
+look had named the stacked build in 64 of 71 answers but asked only for changes that make
+it read as its subject.
+
+**The lever** (`78556b4ed`, reworded in `4526a48ec` and `6ad8ecc11`, benched as
+`7a383941a`). The first save's fresh look (`fresh_eyes`) asks how the model is built, as a
+set designer reads one: `built` (required) names its biggest mass of plain bricks and
+plates stacked in layers and what a set designer would build that mass with: on a Technic
+model beams, liftarms, pins, axles and panels, with a working function where the subject
+has one; on any other studs turned sideways, slopes and curves, round parts, bars and
+clips, hinged or angled sections. One of its changes rebuilds that mass, its shape and size
+kept. Nothing in it names a subject of the bench, and it asks after no real set: its first
+wording ("what a real set of this kind would build") sent a session to recall the very set
+it is judged against, and "sub-assemblies" spoke the session's own word; fresh_eyes_probe
+keeps both out of the look and failed on each. It was reworded before any lever session
+ran: the lever's 72 bench lines were held back in the pipe until its snapshot was right.
+
+**The bench.** Round fifty-one's: the lever at k=3 (d52l1-3) against the base at k=4, every
+pair in both orders, two fresh verdicts each way, faced, with the A/A floor from each arm's
+own runs. audit52 counts a held number in any answer, paths included, that the session had
+not said itself (on round fifty-one it finds the folder in 153 sessions).
+
+Results: `bench/results/design52-2026-11-29/` (FINDINGS.txt, replay/ and replay2/ audits,
+pair52_score.txt and audit52.txt once the bench is scored).
+
+### Round fifty-three: what shows, measured and handed once at the save (2026-12-03, design53, NO-GO)
+
+**Why.** The showcase gate's own reasons for 40 of our builds (176 verdicts) put "boxy, a slab-sided
+mass with no shaping" on 34 of them, far ahead of stepped curves (17), a bare base (14) and confetti
+(14). In 5 of 5 sessions with a transcript the designer never ran the surface pass; what a design knew
+of its own outside was a parts share, never what shows.
+
+**The measure.** Seen plain: the share of what shows from front, back, sides and above (10 x 4 x 10 LDU
+cells, nearest part wins, baseplates out) that is a plain brick or plate studs up. Round 52's 167
+designs: median 0.266 against their own sets' 0.034, 158 of 167 plainer than their set. Real sets by
+kind, 1,000 models (calib53): all 0.139 (p75 0.252), buildings 0.259, vehicles 0.146, space 0.092,
+technic 0.0. Against the gate's scores on 24 audited builds, Spearman -0.279.
+
+**The lever** (`e5aa42755`, probe fix `3988e49a2`). `Style.faces` measures it and the three biggest
+plain patches (side, studs across, plates up, part and colour). A design over its kind's p75 is handed
+"Before it is finished: what shows." once in the save chain, with how a set finishes a face with the
+shape kept and the tools for it. It never refuses a save and never speaks on a person's own model. It
+would have been handed on 91 of round 52's 167 designs.
+
+**Result: NO-GO.** 24 subjects, the lever's designs against a kept base, both orders, the A/A from
+each label's own spread (`pair53_score.txt`):
+
+| | mean | 95% | A/A band |
+|---|---|---|---|
+| likeness | -58 | -80, -25 | -136, +32 |
+| surface | -3 | -26, +24 | -88, +83 |
+| colour | -37 | -69, +2 | -123, +53 |
+| technique | -5 | -24, +17 | -80, +75 |
+| creativity | +48 | +14, +72 | -39, +129 |
+| buildability | -70 | -89, -44 | -134, +4 |
+| overall | -41 | -67, -7 | -125, +51 |
+
+What shows got plainer, not less plain: median seen plain 0.268 on the base's 96 designs and 0.297 on
+the lever's 72. The showcase gate on 6 designs (the tractor 7634-1, the animal 70127-1, the car
+42093-1, lever and base) placed every one last of 6 in all 6 trials, scores 2.2 to 3.5 against the
+official sets' 6.5 to 7.8, on both sides. 0 leaks, 0 limits, 0 given up.
+
+**What it says.** Rounds 52 (rebuild the stacked mass: likeness -25) and 53 (finish what shows:
+likeness -58, buildability -70) both handed the designer words about its outside at the save, and both
+cost likeness while the outside did not get better. A measured face put in words is not acted on as a
+set designer would act on it. Next, if this is tried again: the app finishes the plain patches itself,
+as Brickify's surface pass dresses a mesh's faces, with the shape and the joints kept and checked, and
+is measured against the same kept base. Nothing of round 53 is merged; branch `design53` stays at
+`3988e49a2`.
+
+Results: `bench/results/design53-2026-12-03/` (FINDINGS.txt, clusters.txt, measure53_r52.txt,
+calib53.log, pair53_score.txt, gate53_summary.txt, audit53.txt, leak.txt, limits.txt).
+
 ## Against an outside ruler: BrickBench (2026-10-14)
 
 Everything below is our own judge. [BRICKBENCH.md](BRICKBENCH.md) puts the

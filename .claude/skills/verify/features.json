@@ -1958,6 +1958,22 @@
       "tests": []
     },
     {
+      "id": "cli:framefit probe",
+      "kind": "cli",
+      "entry": "src/dev/framefit_probe.gd",
+      "reach": "tools/probe.sh framefit_probe   (windowed, 940 x 940 Xvfb: phones at 375x667, 390x844, 430x932, 844x390; tools/probe.sh framefit_tablet_probe for 820x1180 and 1180x820 in 1180 x 1180; -- --models=small,tall,house --pictures=DIR: in Simple, after Fit with the month's challenge and a notice shown or not, by pixels none of the model's picture under Save, Share, Fit, Undo, Redo, the five, the bin, the notices or their line, Simple's line of what a finger does next, the header or the tray, and its middle within 8 points of the free room's (the room less each one's band); the challenge and a notice coming after Fit frame it again clear of them; a finger down as they come holds the view until it is lifted; \"measure\" lines (MEASURE|size|when|state|under|dx|dy|fill) and a summary of the worst per size; pictures of the house with the challenge at 390x844, 820x1180 and 1180x820)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:framefit tablet probe",
+      "kind": "cli",
+      "entry": "src/dev/framefit_tablet_probe.gd",
+      "reach": "tools/probe.sh framefit_tablet_probe -- --pictures=DIR   (windowed, 1180 x 1180 by its header: framefit_probe's checks at 820x1180 and 1180x820, the pictures of the house with the month's challenge at 820x1180 and 1180x820)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:freeze check",
       "kind": "cli",
       "entry": "tools/web/freeze_check.mjs",
