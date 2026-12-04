@@ -8482,6 +8482,15 @@ msgstr "Das Teil herstellen, behalten und der Figur anziehen"
 msgid "Back to the figure; the mould is kept as it is for next time"
 msgstr "Zurück zur Figur; die Form bleibt für das nächste Mal, wie sie ist"
 
+msgid "Back to the figure; the mould is kept as it is for next time (Escape)"
+msgstr "Zurück zur Figur; die Form bleibt für das nächste Mal, wie sie ist (Escape)"
+
+msgid "Step through the build (B)"
+msgstr "Den Bau Schritt für Schritt durchgehen (B)"
+
+msgid "Every part, with BrickLink and Rebrickable lists (P)"
+msgstr "Alle Teile, mit Listen für BrickLink und Rebrickable (P)"
+
 msgid "How far the brush reaches, in LDU (2.5 to a millimetre)"
 msgstr "Wie weit der Pinsel reicht, in LDU (2,5 auf einen Millimeter)"
 
