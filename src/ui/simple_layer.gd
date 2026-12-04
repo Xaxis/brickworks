@@ -2259,46 +2259,61 @@ func _frame() -> void:
 ## window's units, for the view to frame the model clear of (Main._model_over,
 ## CadCamera.over): Save, Share and Fit's row, the notices or a notice's line
 ## (the month's challenge among them), Describe it's field, Undo and Redo, the
-## empty plate's offers and a run's Stop; and where Turn, Copy and Delete and
-## the bin come (a part chosen, a part on the move), shown or not, so that
-## choosing a part never frames the view again, and a part carried to a spot
-## of the model is never dropped in the bin over it. And the band this
-## layer's line of what a finger does next stands in ([member _band_now]):
-## its words change with every act, its place does not, and the model is
-## framed clear of that place (left out, the line lay across a house's base
-## plate on an iPad: framefit2). Not a sheet the person opened over
-## everything (More's, or a phone's notice opened whole, for which the line
-## it folds to is kept).
+## empty plate's offers and a run's Stop, and Turn, Copy and Delete and the
+## bin where they show. And the band this layer's line of what a finger does
+## next stands in ([member _band_now]): its words change with every act, its
+## place does not, and the model is framed clear of that place (left out,
+## the line lay across a house's base plate on an iPad: framefit2). Each as
+## the band it takes of the room ([method band_of]). Not a sheet the person
+## opened over everything (More's, or a phone's notice opened whole, for
+## which the line it folds to is kept).
 func over_view() -> Array[Rect2]:
-	var out: Array[Rect2] = _bars_over()
-	if out.is_empty():
-		return out
+	var items: Array = _bar_items()
+	if items.is_empty():
+		return []
 	if _band_now.has_area() and _band_now != _band_rest:
-		out.append(Rect2(_band_now.position + get_global_rect().position, _band_now.size))
+		items.append([Rect2(_band_now.position + get_global_rect().position, _band_now.size), ANYWHERE])
 	var pad: float = p(GAP)
 	for control: Control in [_from_picture, _describe, _stop_run]:
 		if control != null and control.is_visible_in_tree():
-			out.append(control.get_global_rect().grow(pad))
+			items.append([control.get_global_rect().grow(pad), ANYWHERE])
 	if _ask_open and _ask != null and _ask.is_visible_in_tree():
-		out.append(_ask.get_global_rect().grow(pad))
-	return _as_bands(out)
+		items.append([_ask.get_global_rect().grow(pad), ALONG_TOP])
+	# Turn, Copy, Delete and the bin as one, where they show: a part chosen
+	# when Fit is pressed. Never kept room for while they are away, which
+	# took a phone on its side a fifth of its height (framefit2's measure).
+	var acts := Rect2()
+	for control: Control in [_turn, _copy, _delete, _bin]:
+		if control != null and control.is_visible_in_tree():
+			acts = control.get_global_rect() if not acts.has_area() else acts.merge(control.get_global_rect())
+	if acts.has_area():
+		items.append([acts.grow(pad), IN_CORNER])
+	return _as_bands(items)
 
 
-## Each of [param rects] as the band it takes of the model's room ([method
-## edge_band]); none for what lies outside the room or inside another's band
-## (Turn, Copy and Delete a row up on a small phone stand in the line's).
-func _as_bands(rects: Array[Rect2]) -> Array[Rect2]:
+## Where something over the model's room takes its band ([method band_of]).
+const ALONG_TOP := 0
+const ALONG_FOOT := 1
+const AT_SIDE := 2
+const IN_CORNER := 3
+const ANYWHERE := 4
+
+
+## Each of [param items] ([Rect2, where]) as the band it takes of the model's
+## room ([method band_of]); none for what lies outside the room or inside
+## another's band (Turn, Copy and Delete stand in Undo and Redo's row).
+func _as_bands(items: Array) -> Array[Rect2]:
 	var room: Rect2 = model_room(get_viewport().get_visible_rect())
 	var bands: Array[Rect2] = []
-	for rect: Rect2 in rects:
-		bands.append(edge_band(rect, room))
+	for item: Array in items:
+		bands.append(band_of(item[0], int(item[1]), room))
 	var out: Array[Rect2] = []
-	for n: int in rects.size():
+	for n: int in items.size():
 		if not bands[n].has_area():
 			continue
-		var cut: Rect2 = rects[n].intersection(room)
+		var cut: Rect2 = (items[n][0] as Rect2).intersection(room)
 		var inside: bool = false
-		for m: int in rects.size():
+		for m: int in items.size():
 			if m != n and bands[m] != bands[n] and bands[m].encloses(cut):
 				inside = true
 				break
@@ -2308,57 +2323,78 @@ func _as_bands(rects: Array[Rect2]) -> Array[Rect2]:
 
 
 ## [param rect], something over the model's [param room], as the band of the
-## room it takes: a bar or a button along the room's top or foot takes the
-## room's whole width down to it or up from it, one at a side halfway down
-## (Undo and Redo up a tablet's left) the room's whole height beside it, one
-## in the middle itself. The room left is one rect between them, the stage
-## the model is framed in: never a slot between two buttons of a row, where
-## framed by what was left a house rose up between Share and Fit
-## (framefit2's measure).
-static func edge_band(rect: Rect2, room: Rect2) -> Rect2:
+## room it takes ([param where]): a row along the top (Save, Share and Fit,
+## the notices) the room's whole width down to its foot; one along the foot
+## (Undo and Redo on a phone, the line) its whole width up from its top; a
+## column at a side (Undo and Redo up a tablet's left) the room's whole
+## height beside it; in a corner (Turn, Copy, Delete and the bin) whichever
+## of the two leaves more room; anywhere else by where it stands: along the
+## top or foot quarter, at a side halfway down, or itself in the middle. The
+## room left is one rect between them, the stage the model is framed in:
+## never a slot between two buttons of a row, where a house was framed up
+## between Share and Fit (framefit2's measure).
+static func band_of(rect: Rect2, where: int, room: Rect2) -> Rect2:
 	var cut: Rect2 = rect.intersection(room)
 	if not cut.has_area():
 		return Rect2()
 	var middle: Vector2 = cut.get_center()
+	var top := Rect2(room.position.x, room.position.y, room.size.x, cut.end.y - room.position.y)
+	var foot := Rect2(room.position.x, cut.position.y, room.size.x, room.end.y - cut.position.y)
+	var side := Rect2(room.position.x, room.position.y, cut.end.x - room.position.x, room.size.y)
+	if middle.x > room.get_center().x:
+		side = Rect2(cut.position.x, room.position.y, room.end.x - cut.position.x, room.size.y)
+	var along: Rect2 = top if middle.y < room.get_center().y else foot
+	match where:
+		ALONG_TOP:
+			return top
+		ALONG_FOOT:
+			return foot
+		AT_SIDE:
+			return side
+		IN_CORNER:
+			return along if along.get_area() <= side.get_area() else side
 	var quarter: Vector2 = room.size * 0.25
 	if middle.y > room.position.y + quarter.y and middle.y < room.end.y - quarter.y:
-		if middle.x < room.position.x + quarter.x:
-			return Rect2(room.position.x, room.position.y, cut.end.x - room.position.x, room.size.y)
-		if middle.x > room.end.x - quarter.x:
-			return Rect2(cut.position.x, room.position.y, room.end.x - cut.position.x, room.size.y)
+		if middle.x < room.position.x + quarter.x or middle.x > room.end.x - quarter.x:
+			return side
 		return cut
-	if middle.y < room.get_center().y:
-		return Rect2(room.position.x, room.position.y, room.size.x, cut.end.y - room.position.y)
-	return Rect2(room.position.x, cut.position.y, room.size.x, room.end.y - cut.position.y)
+	return along
 
 
 ## Of [method over_view], what comes and goes by itself or with the window:
 ## the bars and buttons a framing is kept clear of again when they change
-## ([method _keep_framed]). Not what the person's own act brings or takes
-## away (the empty plate's offers go with the first part put down, Describe
-## it's field opens to their tap, Stop comes with the run they began): the
-## view kept still under that, Fit frames clear of it.
-func _bars_over() -> Array[Rect2]:
-	var out: Array[Rect2] = []
+## ([method _keep_framed]), each [Rect2, where it takes its band]. Not what
+## the person's own act brings or takes away (the empty plate's offers go
+## with the first part put down, Describe it's field opens to their tap,
+## Stop comes with the run they began, Turn, Copy and Delete with a part
+## chosen): the view kept still under that, Fit frames clear of it.
+func _bar_items() -> Array:
+	var out: Array = []
 	if _undo == null or not is_visible_in_tree():
 		return out
 	var pad: float = p(GAP)
-	for control: Control in [_save, _share, _fit, _undo, _redo, _notice_line]:
+	for control: Control in [_save, _share, _fit, _notice_line]:
 		if control != null and control.is_visible_in_tree():
-			out.append(control.get_global_rect().grow(pad))
-	for waiting: Control in [_turn, _copy, _delete, _bin]:
-		if waiting != null:
-			out.append(waiting.get_global_rect().grow(pad))
+			out.append([control.get_global_rect().grow(pad), ALONG_TOP])
+	# Undo over Redo up a side (a tablet's), or side by side along the foot.
+	var up_a_side: bool = _redo != null and not is_equal_approx(_undo.position.y, _redo.position.y)
+	for control: Control in [_undo, _redo]:
+		if control != null and control.is_visible_in_tree():
+			out.append([control.get_global_rect().grow(pad), AT_SIDE if up_a_side else ALONG_FOOT])
 	var strip: Control = app.get("_notices") as Control if app != null else null
 	if _notice_shown() and notices_slot.visible and strip.is_visible_in_tree():
 		var rect: Rect2 = strip.get_global_rect()
 		if _notice_open and _phone():
 			rect = Rect2(rect.position, Vector2(_notices_across, p(Phone.TARGET)))
-		out.append(rect.grow(pad))
+		out.append([rect.grow(pad), ALONG_TOP])
 	# The line's band as the window and the bars lay it.
 	if _band_rest.has_area():
-		out.append(Rect2(_band_rest.position + get_global_rect().position, _band_rest.size))
-	return _as_bands(out)
+		out.append([Rect2(_band_rest.position + get_global_rect().position, _band_rest.size), ANYWHERE])
+	return out
+
+
+func _bars_over() -> Array[Rect2]:
+	return _as_bands(_bar_items())
 
 
 ## The model's room and the bars over it, in whole units: what a framing

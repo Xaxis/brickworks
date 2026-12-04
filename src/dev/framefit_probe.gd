@@ -492,7 +492,30 @@ func _measure(when: String, label: String) -> Dictionary:
 		% [_size.x, _size.y, when, label, _said(picture), _said(free), off.x, off.y, fill * 100.0,
 		share * 100.0, (" (" + ", ".join(said) + ")") if not said.is_empty() else ""])
 	print("MEASURE|%dx%d|%s|%s|%.4f|%.1f|%.1f|%.4f" % [_size.x, _size.y, when, label, share, off.x, off.y, fill])
+	var framed: Rect2 = _shape_drawn()
+	if framed.has_area():
+		print("    the points framed by drawn at %s" % _said(framed))
 	return {"under": share, "off": off, "fill": fill}
+
+
+## Where the points Simple frames the model by (SimpleLayer._shape) are
+## drawn, in points: beside the picture, how much of a gap between the
+## picture's middle and the free room's is the points' own. None on a tree
+## that frames by the box.
+func _shape_drawn() -> Rect2:
+	if not _simple.has_method("_shape"):
+		return Rect2()
+	var shape: PackedVector3Array = _simple.call("_shape")
+	var camera: Camera3D = root.get_camera_3d()
+	if shape.is_empty() or camera == null:
+		return Rect2()
+	var low := Vector2(INF, INF)
+	var high := Vector2(-INF, -INF)
+	for point: Vector3 in shape:
+		var at: Vector2 = camera.unproject_position(point)
+		low = low.min(at)
+		high = high.max(at)
+	return Rect2(low, high - low)
 
 
 func _judge(got: Dictionary, what: String) -> void:
@@ -516,8 +539,9 @@ func _keep_worst(kind: String, got: Dictionary) -> void:
 ## room's top or foot the room's whole width down to it or up from it, one at
 ## a side halfway down the whole height beside it, one in the middle itself;
 ## none for one inside another's band. The free room is the stage between
-## the bars, never a slot between two buttons of a row (SimpleLayer.edge_band,
-## written out here so the measure is the same on every tree).
+## the bars, never a slot between two buttons of a row (SimpleLayer.band_of
+## for what may stand anywhere, written out here so the measure is the same
+## on every tree).
 static func bands_of(rects: Array[Rect2], room: Rect2) -> Array:
 	var bands: Array[Rect2] = []
 	for rect: Rect2 in rects:
