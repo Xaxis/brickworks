@@ -167,9 +167,21 @@ picture the assistant is shown.
   The picture's undo steps keep its place in the world (`_in_world`, as the
   parts' steps do), so a step means the same place whatever the lift does
   after it; `ModelStore.reference` stays in the file's coordinates under the
-  lift of the moment. A world emptied in place (the bar's Clear, a mosaic or
-  LEGO Art) says it again under no lift (`_emptied_in_place`), and the web's
-  settle moves the picture with the model (`settled`). `picrev_probe`
+  lift of the moment. Every move of the model's frame goes through
+  `ModelStore._frame_moved(world_by, lift_was)`: the web's settle (`_settle`),
+  a naming (`name_for_work`), its undo (`_put_naming`) and a world emptied in
+  place (the bar's Clear, a mosaic or LEGO Art: `_emptied_in_place`). A move
+  in the world takes the parts, views, lights, sub-model frames and every
+  place the history keeps, undo and redo alike (`Builder.move_history`: move
+  and add transforms, add covers by whole cells, scene lights, sub-model
+  frames, the picture's steps, store steps' identities with their lift); what
+  is kept in the file's coordinates (`ModelStore.reference`, `cut_kept`) is
+  said again by `world_by` less how far the lift followed; `framed(by)` puts
+  the picture and the cut shown (SeeInside) from the store. A lift change
+  alone never touches the history. `picrev2_probe` (`--prv2=` picks cases):
+  su (picture and part steps across the settle, picrev2 F1/P1), sn (a settle
+  after a naming, P5), fc (a cut and a delete across the settle, the file by
+  sha256), cn (a cut across a naming and a settle), lv, lp, cu, ae/ae1. `picrev_probe`
   (`src/dev/picrev_probe.gd`, headless `tools/probe.sh picrev_probe --
   --headless-ok`, `--pr=` picks cases): nw/op/sc (nothing carried onto another
   model), ce, rn, ub, mv, lf (a lifted Untitled file named: the picture's undo
