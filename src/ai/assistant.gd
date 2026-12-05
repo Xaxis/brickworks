@@ -9352,8 +9352,15 @@ const ONE_WIDE_OF: Dictionary = {1: "3005", 2: "3004", 3: "3622", 4: "3010"}
 ## side in the section's own coordinates. There only a side looking away
 ## from the section's origin counts: a prism face's inner row is open onto
 ## the hollow inside its shaft, and dressing laid there is never seen.
+##
+## [param laying] is what the same edit will lay beside it, as the lattice
+## packs boxes (SurfacePass.laying_of): read as standing, so a face a slope
+## of that edit stands against is not open. Read without it, the faces
+## finish laid masonry facing into the slope it laid in a step's corner in
+## the same edit (design56, 2026-12-05).
 func _open_side(placement: Placement, long: int, along_x: bool,
-		middle: Vector3, frame: Transform3D = Transform3D.IDENTITY) -> String:
+		middle: Vector3, frame: Transform3D = Transform3D.IDENTITY,
+		laying: PackedInt32Array = PackedInt32Array()) -> String:
 	var sides: Array = ["+z", "-z"] if along_x else ["+x", "-x"]
 	var in_section: bool = frame != Transform3D.IDENTITY
 	# A section found for a model opened from a file has its origin at the
@@ -9388,7 +9395,7 @@ func _open_side(placement: Placement, long: int, along_x: bool,
 				at += out * (STUD * 0.5)
 				for reach: float in ([2.0, 7.0, 24.0] if adopted else [2.0, 7.0]):
 					var cell: Vector3i = BrickLattice.to_cell(frame * (at + out * reach))
-					if builder.lattice.brick_at(cell) != 0:
+					if builder.lattice.brick_at(cell) != 0 or _in_boxes(laying, cell):
 						clear = false
 		if clear:
 			open.append(side)
@@ -9402,6 +9409,16 @@ func _open_side(placement: Placement, long: int, along_x: bool,
 			return "+z" if away.z >= 0.0 else "-z"
 		return "+x" if away.x >= 0.0 else "-x"
 	return ""
+
+
+## Whether [param cell] is in one of [param packed]'s boxes (six ints each,
+## the far corner left out, as BrickLattice packs them).
+static func _in_boxes(packed: PackedInt32Array, cell: Vector3i) -> bool:
+	for n: int in range(0, packed.size(), 6):
+		if cell.x >= packed[n] and cell.x < packed[n + 3] and cell.y >= packed[n + 1] \
+				and cell.y < packed[n + 4] and cell.z >= packed[n + 2] and cell.z < packed[n + 5]:
+			return true
+	return false
 
 
 ## A many-sided shaft in one object: each face a bonded wall in a section

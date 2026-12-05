@@ -133,13 +133,16 @@ func run(by: String) -> Dictionary:
 		"band": float(band[0]) if not band.is_empty() else -1.0, "left": left,
 		"back": PackedStringArray(), "family": family, "ms": ms}
 	# And the plain faces the pass's findings do not reach: the design's own
-	# texture laid on them, never on a brick a finding lays again.
+	# texture laid on them, never on a brick a finding lays again, and each
+	# face read with what those findings lay standing (SurfacePass.laying_of):
+	# read before, a face behind the slope or raised tread of a step's edge
+	# read open and its masonry looked into them.
 	var taken: Dictionary = {}
 	for one: SurfacePass.Finding in ready:
 		for id: int in one.remove:
 			taken[id] = true
 	ready.append_array(_textured(model, own, reading, outline, parts, shows, before,
-		float(last["band"]), taken))
+		float(last["band"]), taken, reading.laying_of(ready, model)))
 	ms["texture"] = Time.get_ticks_msec() - clock
 	if ready.is_empty():
 		return last
@@ -253,7 +256,7 @@ const TEXTURE_WORDS: Dictionary = {
 ## than PLAIN_LEAST plain cells is a detail, left.
 func _textured(model: Assistant.Model, own: Dictionary, reading: SurfacePass,
 		outline: Outline, parts: Array, shows: Dictionary, before: Dictionary,
-		target: float, taken: Dictionary) -> Array[SurfacePass.Finding]:
+		target: float, taken: Dictionary, laying: PackedInt32Array) -> Array[SurfacePass.Finding]:
 	var out: Array[SurfacePass.Finding] = []
 	var family: String = str(last.get("family", ""))
 	if family.is_empty() or before.is_empty():
@@ -273,7 +276,7 @@ func _textured(model: Assistant.Model, own: Dictionary, reading: SurfacePass,
 		var placement: Assistant.Placement = by_id.get(int(entry[4]) if entry.size() > 4 else 0)
 		if placement == null or not own.has(placement.id) or taken.has(placement.id):
 			continue
-		var made: Array = _texture_one(placement, family, middle, reading)
+		var made: Array = _texture_one(placement, family, middle, reading, laying)
 		if made.is_empty() or not _why_not(made[0], own, reading, outline).is_empty():
 			continue
 		var key: String = made[1]
@@ -302,7 +305,7 @@ func _textured(model: Assistant.Model, own: Dictionary, reading: SurfacePass,
 ## not a plain brick with one long face open, no length of the family makes
 ## it up, or a part of it was never made in its colour.
 func _texture_one(placement: Assistant.Placement, family: String, middle: Vector3,
-		reading: SurfacePass) -> Array:
+		reading: SurfacePass, laying: PackedInt32Array) -> Array:
 	if placement.face != "up" or not placement.section.is_empty():
 		return []
 	var two: bool = TWO_WIDE.has(placement.part)
@@ -325,7 +328,7 @@ func _texture_one(placement: Assistant.Placement, family: String, middle: Vector
 				"x": placement.x + (half if two and not along_x else 0), "y": placement.y,
 				"z": placement.z + (half if two and along_x else 0), "rot": placement.rot}
 			var facing: String = assistant._open_side(Assistant.Placement.from_dict(row), long,
-				along_x, middle)
+				along_x, middle, Transform3D.IDENTITY, laying)
 			if not facing.is_empty():
 				open.append([row, facing, half])
 		# A two-wide wall standing alone, open both sides, is a wall of its own.

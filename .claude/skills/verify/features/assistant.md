@@ -2568,6 +2568,10 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   plain one-wide (or two-wide's outer row) wall open to the air, six studs by
   three courses or more, nine tenths one colour, laid again by `_restyle`
   in its box with masonry only (`"turned_out": false`: no stud turned out).
+  Walls and flanks read their open side with what the pass's stairs, edges
+  and fields lay standing (`SurfacePass.laying_of`, `_open_side`'s
+  `laying`, design56 2026-12-05): a face behind a step's slope or a raised
+  tread is not open, so nothing is laid facing into them.
   No part may be taken off by two findings (`_taken_off`): the edges
   round's starfighter cut one plate from both sides and the edit of all was
   refused. Every finding is laid at once up to `MOST_FINDINGS` (40); any
@@ -2613,7 +2617,10 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   already has most of (masonry 98283/15533, Technic bricks with holes, logs),
   or masonry for a building by its brief, none for anything else; each plain
   one- or two-wide brick on show (`Style.faces`'s plain cells from a side, a
-  face open per `Assistant._open_side`) laid again where it stands in the
+  face open per `Assistant._open_side`, read with what the finish's other
+  findings lay standing: read before them, design55's finish laid masonry
+  facing into the raised tread of a step's edge it laid in the same edit,
+  4 faces on the probe's crate) laid again where it stands in the
   family's brick of its length, its colour, the face out, a two-wide's other
   row a plain brick — whole faces, most plain first, until what shows plain
   would reach the median of real sets of its kind. All in one edit_model

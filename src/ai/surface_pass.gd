@@ -752,8 +752,17 @@ func find() -> Array[Finding]:
 	if Fiber.pause(&"find: side_fields"):
 		return _given_up([points], [by_section, tops, levels])
 	# A building's long plain walls are textured; a body's flanks skinned,
-	# of brick courses and of plates.
-	var walls: Array[Finding] = _walls(gone) if _straight_first() else _flanks(gone)
+	# of brick courses and of plates. Read with what the stairs, edges and
+	# fields lay standing: a face behind a step's slope or a raised tread is
+	# not open, and a wall laid there would face into them.
+	var laying_now: Array = []
+	for group: Array in [stairs, edges, fields]:
+		laying_now.append_array(group)
+	var laying: PackedInt32Array = laying_of(laying_now, _read.model)
+	if Fiber.pause(&"find: laying"):
+		return _given_up([points], [by_section, tops, levels])
+	var walls: Array[Finding] = _walls(gone, laying) if _straight_first() \
+		else _flanks(gone, laying)
 	if Fiber.pause(&"find: walls or flanks"):
 		return _given_up([points], [by_section, tops, levels])
 	if not _straight_first():
@@ -2344,7 +2353,7 @@ static func _before(a: Variant, b: Variant) -> bool:
 ## two-wide ones, with a face open to the air, joined course to course in
 ## one plane, at least six studs long and three courses tall and nine tenths
 ## one colour. Each is laid again by restyle_model's own pass, in its box.
-func _walls(gone: Dictionary) -> Array[Finding]:
+func _walls(gone: Dictionary, laying: PackedInt32Array) -> Array[Finding]:
 	var out: Array[Finding] = []
 	var model: Assistant.Model = assistant._model_from_world()
 	var middle := Vector3.ZERO
@@ -2377,7 +2386,8 @@ func _walls(gone: Dictionary) -> Array[Finding]:
 					"rot": placement.rot}))
 		for raw: Variant in rows:
 			var row: Assistant.Placement = raw
-			var facing: String = assistant._open_side(row, long, along_x, middle)
+			var facing: String = assistant._open_side(row, long, along_x, middle,
+				Transform3D.IDENTITY, laying)
 			if facing.is_empty():
 				continue
 			var depth: float = row.z if along_x else row.x
@@ -2519,7 +2529,7 @@ const SHORTEST_SKIN := 4
 ## above its course is flush with it, so the skin lies on the body, and
 ## nothing stands within a plate and tile of it; courses are tried from the
 ## top down, the next skin two courses under the last.
-func _flanks(gone: Dictionary) -> Array[Finding]:
+func _flanks(gone: Dictionary, laying: PackedInt32Array) -> Array[Finding]:
 	var out: Array[Finding] = []
 	var model: Assistant.Model = assistant._model_from_world()
 	var middle := Vector3.ZERO
@@ -2551,7 +2561,8 @@ func _flanks(gone: Dictionary) -> Array[Finding]:
 				"color": placement.color, "x": placement.x + (half if two and not along_x else 0),
 				"y": placement.y, "z": placement.z + (half if two and along_x else 0),
 				"rot": placement.rot})
-			var facing: String = assistant._open_side(row, long, along_x, middle)
+			var facing: String = assistant._open_side(row, long, along_x, middle,
+				Transform3D.IDENTITY, laying)
 			if facing.is_empty():
 				continue
 			var depth: float = row.z if along_x else row.x
@@ -3892,6 +3903,25 @@ func _bricks(ids: Array[int]) -> Array[BrickWorld.Brick]:
 
 ## Whether a placement would fit and be held where the model stands now,
 ## the bricks in [param skip] taken off.
+## The lattice boxes the parts [param these] findings lay will fill, as
+## Builder.boxes_for packs them, for Assistant._open_side to read as standing:
+## a face is read open or not with what the same edit lays in front of it.
+## [param model] gives a finding's section its frame.
+func laying_of(these: Array, model: Assistant.Model) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for raw: Variant in these:
+		var one: Finding = raw
+		for placed: Variant in one.add:
+			Fiber.pause(&"laying_of")
+			var placement := Assistant.Placement.from_dict(placed)
+			var mesh: Lbm.PartMesh = assistant.library.mesh_for(placement.part)
+			if mesh == null:
+				continue
+			out.append_array(assistant.builder.boxes_for(mesh,
+				assistant._transform(placement, mesh, model.section_for(placement))))
+	return out
+
+
 func _fits(placed: Dictionary, skip: Dictionary, with_these: Array = []) -> bool:
 	# The pass read on a fiber (FinishBar), a turn given back: every stage
 	# tries its pieces here.
