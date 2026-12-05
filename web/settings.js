@@ -378,6 +378,13 @@ let ocWants = "link";
 // Claimed already, or gone at orangecheck, as Claim was answered on this
 // page: not offered again.
 let claimShut = false;
+// What the made account is: nobody's until it is claimed; once Claim was
+// answered claimed or gone, only where it came from (the status line says
+// the rest).
+const madeSaid = (did) => claimShut
+  ? say("Brickworks made it for you ({did}) when you signed in.", { did })
+  : say("Brickworks made it for you ({did}) when you signed in. Until you claim it, nobody can sign in to it or pay "
+    + "anything into it.", { did });
 async function orangecheck() {
   const answer = await call("/api/orangecheck?op=status").catch(() => null);
   ocState = answer && answer.status === 200 ? answer.body : null;
@@ -387,10 +394,9 @@ async function orangecheck() {
   if (!ocState) return;
   const did = ocState.did || "";
   $("oc-made").hidden = !made;
-  $("oc-made-said").textContent = made
-    ? say("Brickworks made it for you ({did}) when you signed in. Until you claim it, nobody can sign in to it or pay "
-      + "anything into it.", { did: made }) : "";
+  $("oc-made-said").textContent = made ? madeSaid(made) : "";
   $("oc-claim").hidden = claimShut;
+  $("oc-claim-means").hidden = claimShut;
   $("oc-said").textContent = ocState.only
     ? say("You sign in with orangecheck ({did}). Brickworks has this id for you, not an email address.", { did })
     : did ? say("orangecheck ({did}) is linked: it signs you in here as well as your email.", { did })
@@ -515,6 +521,8 @@ $("oc-claim").addEventListener("click", async () => {
   if (answer && (answer.body?.claimed || answer.body?.gone)) {
     claimShut = true;
     button.hidden = true;
+    $("oc-claim-means").hidden = true;
+    if (ocState?.made?.did) $("oc-made-said").textContent = madeSaid(String(ocState.made.did));
   }
   $("oc-status").textContent = answer ? told(answer.body?.error, say("That did not work just now."))
     : say("That did not work just now.");

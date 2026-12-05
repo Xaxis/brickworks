@@ -727,7 +727,9 @@ dialog .waiting .note { margin: 0 0 var(--s-5); }
    wide as the dialog, each box a thumb's 56 px tall, an eight-digit code
    in two fours. Read-only while it is checked; a refused code shakes the
    row once (not under reduced motion). */
-.code-boxes { display: flex; justify-content: center; gap: var(--s-2); margin: 0 0 var(--s-3); }
+/* min-width 0: a form's label is a grid, whose column would otherwise
+   hold the row at six boxes' widest past a phone's panel. */
+.code-boxes { display: flex; justify-content: center; gap: var(--s-2); margin: 0 0 var(--s-3); min-width: 0; }
 .code-boxes .code-box {
 	flex: 1 1 0; min-width: 0; max-width: 48px; height: 56px; padding: 0; text-align: center;
 	font-size: var(--t-h2); font-weight: 640; font-variant-numeric: tabular-nums; caret-color: var(--accent-edge);

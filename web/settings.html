@@ -74,7 +74,10 @@
 	text-decoration: none; overflow-wrap: anywhere; }
 .blocked .who small { color: var(--ink-soft); }
 .blocked button { min-height: 44px; }
-.delete-form, .code-form { display: grid; gap: 10px; margin-top: 12px; max-width: 460px; }
+/* One column that may be narrower than what is in it: the code's boxes
+   shrink to a phone's width instead of holding the column at six boxes'
+   widest (a grid column's least is otherwise its content's). */
+.delete-form, .code-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 12px; max-width: 460px; }
 #beta-bar-out { margin-top: var(--s-6); }
 /* Notifications' parts, this device, what you hear of where, your feed by
    email and the muted models, each under its own heading. */

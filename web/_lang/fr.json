@@ -4542,6 +4542,7 @@
   "Unlinked": "Délié",
   "Not used yet: with this address, it signs you in here": "Pas encore utilisé : avec cette adresse, il vous connecte ici",
   "Brickworks made it for you ({did}) when you signed in. Until you claim it, nobody can sign in to it or pay anything into it.": "Brickworks l’a créé pour vous ({did}) quand vous vous êtes connecté. Tant que vous ne l’avez pas récupéré, personne ne peut s’y connecter ni y verser quoi que ce soit.",
+  "Brickworks made it for you ({did}) when you signed in.": "Brickworks l’a créé pour vous ({did}) quand vous vous êtes connecté.",
   "Confirm it is you, then press Claim your orangecheck account.": "Confirmez qu’il s’agit bien de vous, puis appuyez sur Récupérer votre compte orangecheck.",
   "Thank you. Now press Claim your orangecheck account.": "Merci. Appuyez maintenant sur Récupérer votre compte orangecheck.",
   "Asking orangecheck for your link…": "Demande de votre lien à orangecheck…",
