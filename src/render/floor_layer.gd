@@ -129,13 +129,16 @@ static func is_upright(at: Transform3D) -> bool:
 
 
 ## Whether this brick is a baseplate lying flat with its top on the ground:
-## what a model that carries its own baseplate has at its bottom.
+## what a model that carries its own baseplate has at its bottom. Its height
+## asked first, the cheapest look and one nearly every part fails, before
+## its entry in the catalogue: [method own_plates] asks it of every part, and
+## after a move on Orthanc (10,320 parts) that pass was 26 ms of the next
+## frame with nothing picked (liftframe3).
 func is_ground_plate(brick: BrickWorld.Brick) -> bool:
-	if brick == null:
+	if brick == null or absf(brick.transform.origin.y) >= 0.5:
 		return false
 	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
-	return info != null and info.category == "Baseplate" \
-		and is_upright(brick.transform) and absf(brick.transform.origin.y) < 0.5
+	return info != null and info.category == "Baseplate" and is_upright(brick.transform)
 
 
 ## The baseplates the model carries itself, at its bottom: a set's own
@@ -155,7 +158,7 @@ func own_plates() -> Array[int]:
 	_own_at = at
 	_own = []
 	for brick: BrickWorld.Brick in world.bricks():
-		if not store.scenery.has(brick.id) and is_ground_plate(brick):
+		if is_ground_plate(brick) and not store.scenery.has(brick.id):
 			_own.append(brick.id)
 	return _own
 
