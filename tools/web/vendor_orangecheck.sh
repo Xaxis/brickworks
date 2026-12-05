@@ -22,22 +22,27 @@
 #                         one file with jose, which they use.
 #                         api/ has no node_modules: tools/deploy.sh copies
 #                         every api/_*.js beside each route, and this is one.
-#   assets/ui/orangecheck-mark-mono-white.svg
-#                         @orangecheck/mark's mono mark in white, the icon on
-#                         the app's Sign in with orangecheck (src/ui/
-#                         sign_in_form.gd), whose words are light on dark.
+#   assets/ui/orangecheck-mark-tile.svg
+#                         @orangecheck/mark's tile (its orange check on its
+#                         own ink tile, the variant for any ground), the icon
+#                         on the app's Sign in with orangecheck (src/ui/
+#                         sign_in_form.gd), as the site's buttons draw it.
 #
 # The versions are pinned here and written into each file's first line, so
 # a change of version is a diff someone reads. Run it again to upgrade.
 # The pages' files and the server bundle each name their own me-client:
 # from 0.59.0 the button answers orangecheck's window when it asks which
-# page opened it (2026-11-11), while the server bundle moves only with
-# tools/web/orangecheck_check.mjs run against it.
+# page opened it (2026-11-11); from 0.63.0 its mark is mark 0.4.0's, the
+# sides twice as deep, so at a button's size it reads as a check and not a
+# dash (ocbutton, 2026-12-05). The server bundle moves only with
+# tools/web/orangecheck_check.mjs run against it: its jose is not pinned, so
+# a run made for the pages' files alone writes a newer jose into
+# api/_orangecheck.js (ocbutton's run did), to be put back with git checkout.
 set -euo pipefail
 ME=0.50.0
-ME_PAGES=0.59.0
+ME_PAGES=0.68.0
 CORE=2.18.0
-MARK=0.3.0
+MARK=0.4.0
 ESBUILD=0.24.2
 R=$(cd "$(dirname "$0")/../.." && pwd)
 W=$(mktemp -d "${TMPDIR:-/tmp}/vendor_orangecheck.XXXXXX")
@@ -67,7 +72,7 @@ for pair in button.mjs:oc-button.mjs button.css:oc-button.css; do
   esac
   { echo "$note"; grep -v 'sourceMappingURL=' "$D/$from"; } > "$R/web/$to"
 done
-cp node_modules/@orangecheck/mark/assets/svg/orangecheck-mark-mono-white.svg "$R/assets/ui/orangecheck-mark-mono-white.svg"
+cp node_modules/@orangecheck/mark/assets/svg/orangecheck-mark-tile.svg "$R/assets/ui/orangecheck-mark-tile.svg"
 echo "vendor_orangecheck: me-client $ME (server) and $ME_PAGES (pages), auth-core $CORE, mark $MARK:"
 wc -c "$R/api/_orangecheck.js" "$R/web/oc-button.mjs" "$R/web/oc-button.css" \
-  "$R/assets/ui/orangecheck-mark-mono-white.svg"
+  "$R/assets/ui/orangecheck-mark-tile.svg"

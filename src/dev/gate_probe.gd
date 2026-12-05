@@ -143,13 +143,22 @@ func _run() -> void:
 		# Its pixels: it is shown MARK_TALL units tall (Icons.icon_for).
 		var tall: int = icon.get_image().get_height() if icon != null else 0
 		var wide: int = icon.get_image().get_width() if icon != null else 0
-		_ok(icon != null and wide == 2 * tall and absi(tall - roundi(14.0 * density)) <= 1,
-			"orangecheck's mark is on it, 2:1, drawn %dx%d for a density of %.2f" % [wide, tall, density])
-		_ok(oc.get_theme_constant("icon_max_width") == 28 and oc.get_theme_constant("h_separation") >= 7,
-			"...shown 28 units wide, a quarter of that clear of the words")
+		# orangecheck's tile (ocbutton, 2026-12-05): square, 20 units, as
+		# the site's button draws it and as Google's and GitHub's marks are.
+		_ok(icon != null and wide == tall and absi(tall - roundi(20.0 * density)) <= 1,
+			"orangecheck's tile is on it, square, drawn %dx%d for a density of %.2f" % [wide, tall, density])
+		_ok(oc.get_theme_constant("icon_max_width") == 20 and oc.get_theme_constant("h_separation") == 10,
+			"...shown 20 units wide, 10 clear of the words, as Google's and GitHub's marks")
 		_ok(oc.size.y >= 44.0, "its target is at least 44 px tall: %d" % roundi(oc.size.y))
 		_ok(oc.global_position.y > send.global_position.y and absf(oc.size.x - send.size.x) < 1.0,
 			"...under Email me a code, as wide")
+		_ok(oc.focus_mode == Control.FOCUS_ALL and oc.get_theme_stylebox("focus") is StyleBoxFlat,
+			"...reached with Tab, its ring drawn")
+		var why: Label = gate.get("_form").get("_orangecheck_why")
+		var made: Control = named["signin_made"]
+		_ok(why != null and (why.is_visible_in_tree() != made.is_visible_in_tree()),
+			"one quiet line under the ways in, never two (what orangecheck is %s, the made line %s)"
+				% [why != null and why.is_visible_in_tree(), made.is_visible_in_tree()])
 	_save("orangecheck.png")
 	await _under_13(account, gate)
 	_finish()

@@ -621,10 +621,23 @@ they have. A Claude connector belongs to the account that switched it on.
   `tools/web/signin_flow.mjs --only=orangecheck` (its window stood in). Since step 4 (2026-10-24, oc225) every such button (the
   dialog's, /settings' Link orangecheck, an orangecheck account's delete) is
   our own `.cta.ghost` with `data-oc-sign-in`, made orangecheck's by its own
-  code: its mono mark, its busy state, its window opened from the click, and
+  code: its mark, its busy state, its window opened from the click, and
   how the window ended said in its words (`OUTCOME_COPY`), and the nonce
-  orangecheck's window asks for said back to that window alone. That code is
-  me-client 0.59.0's (the server's checks 0.50.0's), served from here (`web/oc-button.mjs`,
+  orangecheck's window asks for said back to that window alone. Since
+  ocbutton (2026-12-05) the mark is orangecheck's tile (`mark: "tile"`, the
+  orange check on its own ink square, the variant for any ground; mark
+  0.4.0) at 20 px, as large as Google's and GitHub's marks, 10 px from the
+  words, which wrap balanced and centred; in the dialog every way's mark
+  stands 12 px in from its button's start, one column down the stack, the
+  words centred (`dialog .cta.wide.way-in`, `[data-oc-sign-in]`); Google's
+  and GitHub's links are `.way-in`, not `.way`, which the FAQ's own cards
+  use (it laid them out in a column, the mark over the words, 74 px tall
+  there); a ring turns beside the words while
+  the window is open (`[data-oc-sign-in][aria-busy="true"]::after`); and the
+  dialog says one quiet line under its ways in, never two: the made line
+  (`#oc-made-line`) where Connect is set up, else what orangecheck is
+  (`#oc-why`), neither while waiting (`notes()` in `askToSignIn`). That code is
+  me-client 0.68.0's (the server's checks 0.50.0's), served from here (`web/oc-button.mjs`,
   `web/oc-button.css`, made by
   `tools/web/vendor_orangecheck.sh` with the server's checks in
   `api/_orangecheck.js`); the token it hands back is checked (`checkOcToken`;
@@ -701,8 +714,18 @@ they have. A Claude connector belongs to the account that switched it on.
   (`oauth_grants.oc_*`), and its code is refused once the did is unlinked. Site pages send
   `Cross-Origin-Opener-Policy: same-origin-allow-popups` so the window can
   answer; `/app` and `/b/` keep `same-origin`. In the app the button carries
-  orangecheck's mark (`assets/ui/orangecheck-mark-mono-white.svg`, mark
-  0.3.0) and a 44 px target.
+  orangecheck's tile (`assets/ui/orangecheck-mark-tile.svg`, mark 0.4.0,
+  since ocbutton 2026-12-05) at 20 units square, 10 from its words, as
+  Google's and GitHub's marks, each mark 12 units in from its button's start
+  (`SignInForm.MARK_INSET`, `_inset_marks` on every theme change) with the
+  words centred, and a 44 px target; Tab reaches every way in
+  (Email me a code, Google, GitHub, orangecheck) with the app's focus ring
+  (`FocusGuard.ring`), and the form says one quiet line under them: the made
+  line where Connect is set up, else what orangecheck is. The page the
+  browser shows when a desktop sign-in comes back to the app
+  (`OrangecheckSignIn._reply`) is a card in the site's colours, light or dark
+  as the browser is, with orangecheck's tile over its words for orangecheck's
+  own sign-in (`oc_listener_probe` reads its words).
 - `orangecheck account merge` (2026-10-24, oc225; `api/_oc.js` `merged`,
   `keepHandle`, `supabase/orangecheck_merge_connect.sql`): every token's
   `rh` is kept with its did (`oc_handles`, gone with the did, moved with
@@ -939,8 +962,9 @@ Proves it when: the screen is up saying it cannot reach Brickworks, with Try
 again; a click on the model places nothing and `]` changes no colour; let in,
 the same click places a brick and the same key picks the next colour; signed
 out, the form is back, and drawn as a browser draws it, Sign in with
-orangecheck under the email with orangecheck's mark, 2:1 at the screen's
-pixels, and a 44 px target (`orangecheck.png`). Pictures in `shots/signin/`.
+orangecheck under the email with orangecheck's tile, square and 20 units at
+the screen's pixels, 10 from its words, Tab reaching it with its ring drawn,
+one quiet line under the ways in, and a 44 px target (`orangecheck.png`). Pictures in `shots/signin/`.
 
 A returning visitor, headless, against a host the probe runs that stands in
 for the deployment and Supabase (`/api/account` held unanswered as a slow
