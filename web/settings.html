@@ -94,6 +94,11 @@
 	.kinds td, .kinds thead th:not(:first-child) { width: 48px; }
 }
 .muted-pic { flex: none; width: 48px; aspect-ratio: 4 / 3; border-radius: var(--r-1); object-fit: cover; background: var(--picture-ground); }
+/* The orangecheck account signing in made: its long id wraps at a phone's
+   width; Claim under its words, as wide as its words on a phone. */
+#oc-made-said, #oc-status { overflow-wrap: anywhere; }
+.oc-made .actions { margin-top: var(--s-2); }
+@media (width < 600px) { .oc-made .cta { white-space: normal; text-align: center; } }
 </style>
 <script src="/follow.js" type="module"></script>
 </head>
@@ -375,6 +380,13 @@
 						<div class="actions">
 							<button class="cta ghost" type="button" id="oc-go" data-oc-sign-in hidden><span data-oc-mark></span>Link orangecheck</button>
 							<button class="cta ghost danger" type="button" id="oc-unlink" hidden>Unlink</button>
+						</div>
+						<!-- The orangecheck account signing in made, and its claim link (claimlink). -->
+						<div class="wide oc-made" id="oc-made" hidden>
+							<h3>Your orangecheck account</h3>
+							<p id="oc-made-said"></p>
+							<p id="oc-claim-means">Claiming it makes it yours: you can sign in to it at ochk.app, and keep it or delete it there.</p>
+							<div class="actions"><button class="cta ghost" type="button" id="oc-claim">Claim your orangecheck account</button></div>
 						</div>
 						<form class="wide code-form" id="oc-code" hidden>
 							<label><span id="oc-code-said">The code we emailed you</span>

@@ -238,6 +238,14 @@
       ]
     },
     {
+      "id": "api:POST /api/account?op=claim",
+      "kind": "api",
+      "entry": "api/_oc.js",
+      "reach": "set -a; . ./.env; set +a; tools/release/live_db.sh claimlink node tools/web/orangecheck_check.mjs   (Connect stood in: the claim link only after a code emailed in the last five minutes, for the caller's own Connect account, never a test account's without OC_CONNECT_TEST_ACCOUNTS=1 or on a deployment, never in a log line; each Connect answer in its words)",
+      "area": "account",
+      "tests": []
+    },
+    {
       "id": "api:POST /api/account?op=fetch",
       "kind": "api",
       "entry": "api/_link.js",
@@ -7517,6 +7525,20 @@
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_packaged_facts.py",
         "tests/test_social.py"
+      ]
+    },
+    {
+      "id": "ui:claim your orangecheck account",
+      "kind": "ui",
+      "entry": "web/settings.js",
+      "reach": "<deployment>/settings#oc-part signed in to an account Connect made one for (never a test account's on a deployment): Your orangecheck account, Claim your orangecheck account; tools/web/docs_shots_flow.mjs --manifest=bench/results/claimlink-2026-12-05/claim_shots.json stands in every state",
+      "area": "account",
+      "tests": [
+        "tests/test_adminclaude.py",
+        "tests/test_announce.py",
+        "tests/test_billing_pay.py",
+        "tests/test_console.py",
+        "tests/test_owner_notify.py"
       ]
     },
     {

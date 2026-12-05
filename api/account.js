@@ -62,6 +62,13 @@
 //   link, fetched for the app in a browser, which cannot fetch from most
 //   sites itself (api/_link.js says what it will fetch, and from where).
 //
+//   POST ?op=claim, with a token: the link to claim the orangecheck account
+//   Connect made for this one at ochk.app ({url, expires_at}: it works once,
+//   for fifteen minutes), minted at each press of Claim in Settings, after a
+//   code emailed in the last five minutes (403 {fresh: false} otherwise, and
+//   the page asks for one), never kept or logged (claimlink, 2026-12-05,
+//   api/_oc.js claimLink, which says each refusal in words).
+//
 //   POST ?op=delete, with a token and {confirm: <the account's address>}:
 //   the account deleted, and everything of it (2026-10-20). The address
 //   typed again is the confirmation, so a stray click or a stolen page
@@ -138,6 +145,9 @@ async function handler(request, response) {
   if (request.method === "POST" && String(request.query?.op || "") === "delete") {
     return deleteAccount(request, response);
   }
+  if (request.method === "POST" && String(request.query?.op || "") === "claim") {
+    return claim(request, response);
+  }
   if (String(request.query?.op || "") === "theme" && ["GET", "POST"].includes(request.method)) {
     return theme(request, response);
   }
@@ -145,7 +155,7 @@ async function handler(request, response) {
     return keys(request, response);
   }
   if (request.method !== "GET") {
-    return response.status(405).json({ error: "GET, or POST ?op=age, ?op=theme, ?op=keys, ?op=fetch or ?op=delete" });
+    return response.status(405).json({ error: "GET, or POST ?op=age, ?op=theme, ?op=keys, ?op=fetch, ?op=claim or ?op=delete" });
   }
 
   const enabled = authConfigured();
@@ -520,6 +530,26 @@ async function keys(request, response) {
     if (NO_COLUMN.test(String(trouble?.message || ""))) return response.status(200).json({ keys: sent.keys, kept: false });
     return response.status(502).json({ error: "Brickworks could not keep that just now. The keys are kept on this device." });
   }
+}
+
+/// The link to claim the orangecheck account Connect made for this one,
+/// minted at the press of Claim in Settings (api/_oc.js claimLink): only
+/// after a fresh proof, for the session's own account, and never kept.
+async function claim(request, response) {
+  response.setHeader("Cache-Control", "no-store");
+  if (!authConfigured() || !dbConfigured()) {
+    return response.status(503).json({ error: "Accounts are not configured here." });
+  }
+  let claims;
+  try {
+    claims = await verify(bearer(request), request);
+  } catch (error) {
+    const status = error instanceof AuthError ? error.status : 401;
+    return response.status(status).json({ error: error.message });
+  }
+  const { claimLink } = await import("./_oc.js");
+  const out = await claimLink(claims);
+  return response.status(out.status).json(out.body);
 }
 
 /// The account deleted, at its own asking, with its address typed again.

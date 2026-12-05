@@ -16,7 +16,8 @@
 #                         cannot be read, bondMeets, and mergedHandles and
 #                         matchMergedUser, which follow an orangecheck
 #                         account merge), its Connect calls (connectProvision,
-#                         connectDelete), and auth-core's
+#                         connectDelete, and connectClaimLink, the link a
+#                         person claims their account from), and auth-core's
 #                         integratorRevocationCheck (and its cache's reset,
 #                         for tools/web/orangecheck_check.mjs), bundled into
 #                         one file with jose, which they use.
@@ -32,11 +33,14 @@
 # The pages' files and the server bundle each name their own me-client:
 # from 0.59.0 the button answers orangecheck's window when it asks which
 # page opened it (2026-11-11), while the server bundle moves only with
-# tools/web/orangecheck_check.mjs run against it.
+# tools/web/orangecheck_check.mjs run against it. The server's 0.68.0
+# (claimlink, 2026-12-05) has connectClaimLink; it needs auth-core
+# ^2.34.0, so CORE moves with it and the bundle holds one auth-core, whose
+# key cache the check's reset is the one checkOcToken reads.
 set -euo pipefail
-ME=0.50.0
+ME=0.68.0
 ME_PAGES=0.59.0
-CORE=2.18.0
+CORE=2.37.0
 MARK=0.3.0
 ESBUILD=0.24.2
 R=$(cd "$(dirname "$0")/../.." && pwd)
@@ -48,7 +52,7 @@ npm install --ignore-scripts --no-audit --no-fund --silent \
   "@orangecheck/me-client@$ME" "me-pages@npm:@orangecheck/me-client@$ME_PAGES" \
   "@orangecheck/auth-core@$CORE" "@orangecheck/mark@$MARK" "esbuild@$ESBUILD"
 cat > entry.mjs <<'EOF'
-export { bondMeets, checkOcToken, connectDelete, connectProvision, exchangeNativeCode, matchMergedUser, mergedHandles } from "@orangecheck/me-client/server";
+export { bondMeets, checkOcToken, connectClaimLink, connectDelete, connectProvision, exchangeNativeCode, matchMergedUser, mergedHandles } from "@orangecheck/me-client/server";
 export { _resetJwksCachesForTests, integratorRevocationCheck } from "@orangecheck/auth-core";
 EOF
 ./node_modules/.bin/esbuild entry.mjs --bundle --format=esm --platform=node --target=node22 \

@@ -4,7 +4,7 @@ Everyone who uses Brickworks signs in, on the web and the desktop, with an
 email address and a code sent to it. Nothing in the builder can be used until
 they have. A Claude connector belongs to the account that switched it on.
 
-<!-- covers: ui:sign-in screen, cli:made with probe, lib:account session, ui:account panel, api:POST /api/otp, api:GET /api/admin, ui:admin page, lib:the console's reads and audit, lib:the console's switches, lib:the console's part B reads, api:Resend's word on each mail, ui:the console's plans and revenue, ui:the console's mail, ui:the console's connector, ui:the console's site, cli:sign a machine in, cli:account browser flow, api:Claude's OAuth sign-in, ui:connect Claude sign-in page, cli:oauth probe, cli:connect Claude browser flow, ui:review sign-in page, cli:review sign-in flow, cli:ChatGPT connector flow, cli:every assistant's sign-in, ui:share panel, api:POST /api/account?op=age, api:POST /api/orangecheck, ui:sign in with orangecheck, ui:sign in with google, ui:sign in with github, ui:how you sign in, ui:the console's sign-in switches, api:GET /auth/google, api:GET /auth/github, api:POST /api/otp?op=way_take, api:POST /api/otp?op=way_bind, api:GET /api/otp?op=ways, cli:ways check, cli:ways browser flow, cli:ways app probe, cli:orangecheck check, cli:orangecheck counts check, cli:orangecheck browser flow, ui:sign in with orangecheck on the desktop, cli:orangecheck desktop flow, cli:orangecheck desktop probe, cli:orangecheck listener probe, cli:orangecheck window answered, cli:signup check, api:GET /api/otp/canary, cli:canary check, ui:the console's moderation, ui:the console's challenges, ui:the console's data, ui:the console's switches section, lib:the console's part C, lib:an account's deletion, cli:deployment variables written down, ui:setting the weekly quick build, ui:the quick build in the studio, cli:prompt probe, ui:the month's challenge in the studio, ui:Enter from Share, cli:challenge line probe, cli:challenge rules probe, cli:sharesimple probe, cli:sharesimple browser flow -->
+<!-- covers: ui:sign-in screen, cli:made with probe, lib:account session, ui:account panel, api:POST /api/otp, api:GET /api/admin, ui:admin page, lib:the console's reads and audit, lib:the console's switches, lib:the console's part B reads, api:Resend's word on each mail, ui:the console's plans and revenue, ui:the console's mail, ui:the console's connector, ui:the console's site, cli:sign a machine in, cli:account browser flow, api:Claude's OAuth sign-in, ui:connect Claude sign-in page, cli:oauth probe, cli:connect Claude browser flow, ui:review sign-in page, cli:review sign-in flow, cli:ChatGPT connector flow, cli:every assistant's sign-in, ui:share panel, api:POST /api/account?op=age, api:POST /api/orangecheck, api:POST /api/account?op=claim, ui:claim your orangecheck account, ui:sign in with orangecheck, ui:sign in with google, ui:sign in with github, ui:how you sign in, ui:the console's sign-in switches, api:GET /auth/google, api:GET /auth/github, api:POST /api/otp?op=way_take, api:POST /api/otp?op=way_bind, api:GET /api/otp?op=ways, cli:ways check, cli:ways browser flow, cli:ways app probe, cli:orangecheck check, cli:orangecheck counts check, cli:orangecheck browser flow, ui:sign in with orangecheck on the desktop, cli:orangecheck desktop flow, cli:orangecheck desktop probe, cli:orangecheck listener probe, cli:orangecheck window answered, cli:signup check, api:GET /api/otp/canary, cli:canary check, ui:the console's moderation, ui:the console's challenges, ui:the console's data, ui:the console's switches section, lib:the console's part C, lib:an account's deletion, cli:deployment variables written down, ui:setting the weekly quick build, ui:the quick build in the studio, cli:prompt probe, ui:the month's challenge in the studio, ui:Enter from Share, cli:challenge line probe, cli:challenge rules probe, cli:sharesimple probe, cli:sharesimple browser flow -->
 
 ## Sub-features
 
@@ -763,6 +763,30 @@ they have. A Claude connector belongs to the account that switched it on.
   `{made: false, reason: "account_leaving"}`. A mark is never lifted, only
   lapses, so a failed deletion cannot unmark another of the same account
   going on (site-attest's R1) (`supabase/orangecheck_connect_leaving.sql`).
+- `claim your orangecheck account`, `POST /api/account?op=claim`
+  (claimlink, 2026-12-05; `api/_oc.js` `claimLink`, me-client 0.68
+  `connectClaimLink`; `web/settings.js` `#oc-made`, `#oc-claim`): where
+  `GET /api/orangecheck?op=status` says `connect: true` and `made: {did}`,
+  Settings › orangecheck shows "Your orangecheck account", whose `did`,
+  one line on what claiming means and **Claim your orangecheck account**
+  (44 px). Nothing at all without a Connect key, or for an account Connect
+  made none for. A press with no code of the last five minutes asks for one
+  (the same `#oc-code` form as Link and Unlink: the server's `stepUp`, 403
+  `fresh: false`), then "Now press Claim your orangecheck account". A fresh
+  press opens an empty tab at once (so no popup blocker stops it), asks
+  `POST /api/account?op=claim` (no-store) for one link, and sends that tab
+  to it (`https://ochk.app/connect/claim#t=…`, works once, 15 minutes; a
+  second press closes the first); a blocked tab gets the link as "Open
+  ochk.app to claim it". Refused in words, each tried by
+  `orangecheck check` against a stand-in Connect: no key 404, a test
+  account (without `OC_CONNECT_TEST_ACCOUNTS=1`, or on any deployment) 403,
+  an orangecheck-only account 409, none made 404, `already_claimed` 409
+  `claimed` and `unknown_user` 410 `gone` (the button goes), `rate_limited`,
+  `unavailable` or a throw 503 "Try again in a minute", anything else 500,
+  said as Brickworks' fault. The link is never logged, kept or put in an
+  error; only the caller's own `user_id` is ever sent. Pictures of every
+  state: `node tools/web/docs_shots_flow.mjs --root=<site>
+  --manifest=bench/results/claimlink-2026-12-05/claim_shots.json`.
 - `sign in with google`, `sign in with github` (signin3, 2026-11-24, and
   signinreview's fixes; `api/_ways.js`, through `api/otp.js`
   `?op=way_start|way_back|way_take|way_app|way_bind`
