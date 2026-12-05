@@ -964,7 +964,10 @@ func _replace_and_history() -> void:
 	await _frames(2)
 	_builder.held_color = 1
 	await _key(KEY_C)
-	_builder.held_part = "3002"
+	# The 2 x 3 taken in hand from the bin, as a person takes it: Replace…
+	# with nothing in hand lists the parts like the selection instead
+	# (fullwalk).
+	(_main.get("_bin") as PartsBin).part_chosen.emit("3002")
 	var shell: Shell = _main.get("_shell")
 	await _from_menu("Edit", "replace")
 	var parts: Array = _model().map(func(b: BrickWorld.Brick) -> String: return b.part_id)

@@ -117,7 +117,6 @@ func _run() -> void:
 	_bar.opened.emit(placed)
 	await _quiet(120.0)
 	print("tower: %d parts open" % _world.brick_count())
-	_builder.held_part = "3001"
 	var first: PackedByteArray = PackedByteArray()
 	var first_said: String = ""
 	var same: bool = true
@@ -126,6 +125,9 @@ func _run() -> void:
 	var tries := PackedStringArray()
 	var busy: float = 0.0
 	for attempt: int in _tries:
+		# A 2 x 4 in hand, as the bin's click takes it: Replace… with nothing
+		# in hand lists the parts like the selection instead (fullwalk).
+		(_main.get("_bin") as PartsBin).part_chosen.emit("3001")
 		_verbs.select_by("all")
 		await _quiet(60.0)
 		var before: PackedByteArray = _saved()

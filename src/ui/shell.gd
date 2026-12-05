@@ -1366,8 +1366,8 @@ func _define() -> void:
 		"Type a colour's name or number; Enter takes the first")
 	_add("paint", "Paint the selection", KEY_C, func() -> void: await verbs.press("paint"),
 		selected, "Paint the selection the colour in hand")
-	_add("replace", "Replace with the part in hand", 0, func() -> void: await verbs.replace(),
-		selected, "Swap the selection for the part you hold, each in its own colour")
+	_add("replace", "Replace…", 0, func() -> void: await _replace(), selected,
+		"Swap the selection for another part: the parts like it are listed, and a click on one puts it in its place, each in its own colour. With a part in hand, that part")
 	# swapfind (APP_UX8 #9): a part, a colour or both found anywhere, inside
 	# every sub-model, and replaced in one undo (FindReplaceBar). Ctrl-Shift-H,
 	# beside Hide's Ctrl-H: editors' Replace in files, the whole of a project.
@@ -1898,6 +1898,32 @@ const ON_A_PART_WORDS: Dictionary = {"comments": "Comment on it…",
 	"select_part": "Select the same part", "select_colour": "Select the same colour"}
 var context: PopupMenu
 var _brace_id: int = -1
+
+
+## Replace…: with a part in hand (the Place tool's), the selection swapped
+## for it at once, as Alt+R always has; with none, the parts like the
+## selection listed in the bin's Like this, out where it is folded, where a
+## click on one swaps it: Studio's Replace offers the parts of a similar size
+## the same way, and LDCad's bin swaps the selection for the part chosen.
+## It swapped for the last part held instead, a 2 x 4 in a session that had
+## held none, under words that said "the part in hand" while the hand was
+## empty: a right click, the only way to the part's menu, lets go of what
+## is held (fullwalk).
+func _replace() -> void:
+	if verbs.mode == "place":
+		await verbs.replace()
+		return
+	var bin: PartsBin = app.get("_bin")
+	if bin == null or builder.selection.is_empty():
+		return
+	bin.show_category(PartsBin.LIKE)
+	var phone: Node = app.get("_phone")
+	if phone != null:
+		phone.call("open_parts")
+	else:
+		app.call("_bring_out_bin")
+	bar.say("Choose the part to put in its place: a click on one in Like this swaps it"
+		if phone == null else "Choose the part to put in its place: a tap on one in Like this swaps it")
 
 
 ## The menu for a part, at a point on the screen, for the selection the

@@ -864,7 +864,7 @@ func _shelf_tip(shelf: String) -> String:
 				+ "a pin in its hole, a bar in its clip, a part on its studs")
 		LIKE:
 			return ("Parts like the selected part, or the one in hand: its size "
-				+ "and kind first, its prints among them; a double-click swaps the selection for one")
+				+ "and kind first, its prints among them; a click swaps the selection for one")
 	return shelf
 
 
@@ -4325,12 +4325,12 @@ func _say_status() -> void:
 			_status.text = "No part like %s has “%s”" % [named, words]
 		elif words.is_empty():
 			_status.text = ("Parts like %s: its size and kind first; a tap swaps the selection"
-				if by_finger else "Parts like %s: its size and kind first; a double-click swaps the selection") \
+				if by_finger else "Parts like %s: its size and kind first; a click swaps the selection") \
 				% named
 		else:
 			_status.text = ("Parts like %s, with “%s”: its size and kind first; a tap swaps the selection"
 				if by_finger
-				else "Parts like %s, with “%s”: its size and kind first; a double-click swaps the selection") \
+				else "Parts like %s, with “%s”: its size and kind first; a click swaps the selection") \
 				% [named, words]
 		_status.tooltip_text = ("Five of its size and kind, then the rest of its size by use, nearby kinds "
 			+ "among them, then its kind in other sizes; its prints folded under it")
@@ -5269,9 +5269,13 @@ static func size_words(info: PartLibrary.PartInfo) -> String:
 
 ## [param colour], a set's tile's own, is taken in hand with the part.
 func _on_part(part_id: String, colour: int = -1) -> void:
-	# By a finger, a tap in Like this swaps the selection for the part: a
-	# phone has no double-click, and taking the part would close its sheet.
-	if by_finger and _category == LIKE and not _chosen_parts.is_empty() and builder != null \
+	# A click in Like this swaps the selection for the part, as a finger's tap
+	# does (a phone has no double-click, and taking the part would close its
+	# sheet): the list is what could stand in its place, and Replace… opens
+	# it (Shell._replace). A mouse needed a double-click, which nothing on the
+	# screen said but the shelf's own line (fullwalk); a double-click still
+	# swaps once, its second press finding the swap made (_double_clicked).
+	if _category == LIKE and not _chosen_parts.is_empty() and builder != null \
 			and not builder.selection.is_empty():
 		_pressed_on = PackedInt64Array(builder.selection.keys())
 		_pressed_mode = verbs.mode if verbs != null else ""

@@ -2068,7 +2068,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   every copy, and the line says "— 3 parts more in its other copies", as a
   paint's does: `EditVerbs.replace`, `_laid_in`; ux16's walk 2, a knight's
   helmet in King's Castle, `ux16_desktop_probe --only=p20`.)
-  Edit, Replace with the part in hand swaps every selected part for the part in hand, each
+  Edit, Replace… with a part in hand (the Place tool) swaps every selected
+  part for it at once; with none it opens the bin's Like this for the
+  selection and a click there swaps (`Shell._replace`; see `like this` in
+  parts.md). The swap puts the new part in place of each, each
   in its own colour, centred on the stud grid for its own footprint and standing
   where the old one stood. One step; a part with no room is left. Room is asked
   with the old part standing and left out of the question
