@@ -622,7 +622,7 @@ class _GatedTab:
     def __init__(self, features: bool, pieces: int):
         self.features, self.pieces, self.calls = features, pieces, []
 
-    def __call__(self, port: int, tool: str, arguments: dict) -> dict:
+    def __call__(self, port: int, tool: str, arguments: dict, wait: float = 180) -> dict:
         self.calls.append((tool, dict(arguments)))
         if tool == "settle_feature":
             self.features = False

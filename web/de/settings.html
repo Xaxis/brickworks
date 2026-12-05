@@ -64,6 +64,12 @@
    shrink to a phone's width instead of holding the column at six boxes'
    widest (a grid column's least is otherwise its content's). */
 .delete-form, .code-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 12px; max-width: 460px; }
+/* Claim carries orangecheck's tile as Link orangecheck does (ocbutton):
+   the same picture (tools/web/vendor_orangecheck.sh), 20 px, 10 px from
+   its words. It is no sign-in button, so it is drawn here, not by
+   orangecheck's code. */
+#oc-claim { gap: 10px; }
+#oc-claim > .oc-tile { flex: none; width: 20px; height: 20px; }
 #beta-bar-out { margin-top: var(--s-6); }
 /* Notifications' parts, this device, what you hear of where, your feed by
    email and the muted models, each under its own heading. */
@@ -356,7 +362,7 @@
 							<p id="oc-said"></p>
 						</div>
 						<div class="actions">
-							<button class="cta ghost" type="button" id="oc-go" data-oc-sign-in hidden><span data-oc-mark></span>orangecheck verknüpfen</button>
+							<button class="cta ghost" type="button" id="oc-go" data-oc-sign-in hidden><span data-oc-mark="tile"></span>orangecheck verknüpfen</button>
 							<button class="cta ghost danger" type="button" id="oc-unlink" hidden>Verknüpfung lösen</button>
 						</div>
 						<!-- The orangecheck account signing in made, and its claim link (claimlink). -->
@@ -364,7 +370,7 @@
 							<h3>Dein orangecheck-Konto</h3>
 							<p id="oc-made-said"></p>
 							<p id="oc-claim-means">Wenn du es übernimmst, gehört es dir: Du kannst dich auf ochk.app damit anmelden und es dort behalten oder löschen.</p>
-							<div class="actions"><button class="cta ghost" type="button" id="oc-claim">Dein orangecheck-Konto übernehmen</button></div>
+							<div class="actions"><button class="cta ghost" type="button" id="oc-claim"><img class="oc-tile" src="/oc-mark-tile.svg" alt="" width="20" height="20">Dein orangecheck-Konto übernehmen</button></div>
 						</div>
 						<form class="wide code-form" id="oc-code" hidden>
 							<label><span id="oc-code-said">Der Code, den wir dir per E-Mail geschickt haben</span>
@@ -440,7 +446,7 @@
 								<label id="delete-code-part" hidden><span id="delete-code-said">Der Code, den wir dir per E-Mail geschickt haben</span>
 									<input id="delete-code" type="text" inputmode="numeric" autocomplete="one-time-code"></label>
 								<div class="actions"><button class="cta ghost danger" type="submit" id="delete-go">Mein Konto löschen</button>
-									<button class="cta ghost danger" type="button" id="delete-oc" data-oc-sign-in hidden><span data-oc-mark></span>Zum Löschen mit orangecheck anmelden</button></div>
+									<button class="cta ghost danger" type="button" id="delete-oc" data-oc-sign-in hidden><span data-oc-mark="tile"></span>Zum Löschen mit orangecheck anmelden</button></div>
 								<p class="said" id="delete-said" role="status"></p>
 							</form>
 						</details>

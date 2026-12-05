@@ -7260,8 +7260,15 @@ func _count_asked(count: int, over: float) -> void:
 
 ## The count a brief names and how far past it a design may go: [count,
 ## PARTS_ABOUT or PARTS_AT_MOST], or [0, PARTS_ABOUT] for none. "about 250
-## parts", "a 300-piece set", "Use at most 400 pieces."
+## parts", "a 300-piece set", "Use at most 400 pieces." A range ("120 to 200
+## pieces", "120-200 pieces", "between 120 and 200 pieces") is its top at
+## most: read as "about 200", round 54's finish took 5 of 96 bench designs
+## past the top they were asked for, and the judge held it against them.
 static func count_in_brief(brief: String) -> Array:
+	var span: RegExMatch = RegEx.create_from_string("(?i)\\b\\d{2,5}\\s*(?:to|-|–|and)\\s*"
+		+ "(\\d{2,5})[ -]?(?:parts|pieces|bricks|piece|part|brick)\\b").search(brief)
+	if span != null:
+		return [int(span.get_string(1)), PARTS_AT_MOST]
 	var found: RegExMatch = RegEx.create_from_string("(?i)\\b(at most|no more than|up to|"
 		+ "under|fewer than|less than)?\\s*(\\d{2,5})[ -]?(?:parts|pieces|bricks|"
 		+ "piece|part|brick)\\b").search(brief)
@@ -9345,8 +9352,15 @@ const ONE_WIDE_OF: Dictionary = {1: "3005", 2: "3004", 3: "3622", 4: "3010"}
 ## side in the section's own coordinates. There only a side looking away
 ## from the section's origin counts: a prism face's inner row is open onto
 ## the hollow inside its shaft, and dressing laid there is never seen.
+##
+## [param laying] is what the same edit will lay beside it, a lattice of its
+## own (SurfacePass.laying_of): read as standing, so a face a slope of that
+## edit stands against is not open. Read without it, the faces finish laid
+## masonry facing into the slope it laid in a step's corner in the same edit
+## (design56, 2026-12-05).
 func _open_side(placement: Placement, long: int, along_x: bool,
-		middle: Vector3, frame: Transform3D = Transform3D.IDENTITY) -> String:
+		middle: Vector3, frame: Transform3D = Transform3D.IDENTITY,
+		laying: BrickLattice = null) -> String:
 	var sides: Array = ["+z", "-z"] if along_x else ["+x", "-x"]
 	var in_section: bool = frame != Transform3D.IDENTITY
 	# A section found for a model opened from a file has its origin at the
@@ -9381,7 +9395,8 @@ func _open_side(placement: Placement, long: int, along_x: bool,
 				at += out * (STUD * 0.5)
 				for reach: float in ([2.0, 7.0, 24.0] if adopted else [2.0, 7.0]):
 					var cell: Vector3i = BrickLattice.to_cell(frame * (at + out * reach))
-					if builder.lattice.brick_at(cell) != 0:
+					if builder.lattice.brick_at(cell) != 0 \
+							or (laying != null and laying.brick_at(cell) != 0):
 						clear = false
 		if clear:
 			open.append(side)
@@ -12862,6 +12877,57 @@ func surface_pass() -> SurfacePass:
 	if _surface == null:
 		_surface = SurfacePass.new(self)
 	return _surface
+
+
+# -- the app's own finish of the faces ---------------------------------------------
+
+
+## The finish the app lays on a design's plain faces after its last save
+## (FacesFinish): the surface pass's findings, laid and kept by the app.
+var _faces_finish: FacesFinish = null
+
+
+func faces_finish() -> FacesFinish:
+	if _faces_finish == null:
+		_faces_finish = FacesFinish.new(self)
+	return _faces_finish
+
+
+## The parts of [param model] as Style.faces takes them, the floor left out,
+## each with its placement's id last.
+func _faces_parts(model: Model) -> Array:
+	var parts: Array = []
+	for placement: Placement in model.placements:
+		var info: PartLibrary.PartInfo = library.parts.get(placement.part)
+		if info != null and info.category == "Baseplate":
+			continue
+		var mesh: Lbm.PartMesh = library.mesh_for(placement.part)
+		if mesh == null:
+			continue
+		parts.append([placement.part, placement.color,
+			_transform(placement, mesh, model.section_for(placement)), mesh.bounds, placement.id])
+	return parts
+
+
+## Whether the design from outside has had every step saving hands it, so
+## the save now is its last as the chain counts: its features settled, its
+## assemblies looked at, the creative pass handed and what it added said, and
+## the final look asked and answered (or never due: the first look was not
+## answered). The surface pass's reminder is not a step of its own here: the
+## app finishes the faces itself then (FacesFinish).
+func design_done() -> bool:
+	if not _outside_designed or not _outside_standing or _busy:
+		return false
+	if not _features_left().is_empty() or not _not_yet_reviewed().is_empty():
+		return false
+	if not _outside_creative_handed or not _outside_creative.is_empty():
+		return false
+	var eyes: FreshEyes = fresh_eyes()
+	if eyes.final_due(false):
+		return false
+	var final: Dictionary = eyes.final
+	return final.is_empty() or final.has("landed") or final.has("unanswered") \
+		or final.has("error")
 
 
 ## The loop's turn for the surface pass, with [param also] first: false when
@@ -23455,6 +23521,7 @@ func use_tool(name: String, input: Dictionary) -> Variant:
 		_outside_creative_handed = false
 		_outside_creative = {}
 		surface_pass().reset(again)
+		faces_finish().reset()
 		fresh_eyes().said(input.get("subject"))
 		fresh_eyes().designed(bare)
 	return _built_from_outside(design, report) if designing else _placed_said(design, report)

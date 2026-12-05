@@ -234,16 +234,19 @@ static func pieces_in(world: BrickWorld, library: PartLibrary,
 	return pieces_among(world.bricks(), library, skip)
 
 
-## [method pieces_in] of the model being edited, counted again only when it
-## has changed: the world's model_revision (not a part lifted or put back
-## where it stood, which counts the same), the scenery, or the undo history (a
-## part moved out of a hose's sub-model changes neither of the others). The
-## counts line asks at every redraw and the model tree's header at every
-## redraw and twice a second; on Orthanc's 10,101 parts a count is 15 ms,
-## and counted afresh each time it made every move of the cut 30 to 60 ms.
-static func pieces_of_model(world: BrickWorld, library: PartLibrary, scenery: Dictionary,
-		history_depth: int) -> int:
-	var at: Array = [world.get_instance_id(), world.model_revision, scenery.size(), history_depth]
+## [method pieces_in] of the model being edited, counted again only when what
+## it reads has changed: the parts, their shapes and places (the world's
+## shape_revision: not a part lifted or put back where it stood, nor one
+## painted, which count the same), the scenery, or a part's sub-model (a part
+## moved out of a hose's, BrickWorld.paths_written). Keyed on the undo
+## history's depth in place of the paths, every paint counted again, 15 ms of
+## the paint's frame on Orthanc (liftframe2). The counts line asks at every
+## redraw and the model tree's header at every redraw and twice a second; on
+## Orthanc's 10,101 parts a count is 15 ms, and counted afresh each time it
+## made every move of the cut 30 to 60 ms.
+static func pieces_of_model(world: BrickWorld, library: PartLibrary, scenery: Dictionary) -> int:
+	var at: Array = [world.get_instance_id(), world.shape_revision, scenery.size(),
+		BrickWorld.paths_written]
 	if at != _model_counted_at:
 		_model_counted_at = at
 		_model_count = pieces_in(world, library, scenery)

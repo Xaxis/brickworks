@@ -129,27 +129,36 @@ static func is_upright(at: Transform3D) -> bool:
 
 
 ## Whether this brick is a baseplate lying flat with its top on the ground:
-## what a model that carries its own baseplate has at its bottom.
+## what a model that carries its own baseplate has at its bottom. Its height
+## asked first, the cheapest look and one nearly every part fails, before
+## its entry in the catalogue: [method own_plates] asks it of every part, and
+## after a move on Orthanc (10,320 parts) that pass was 26 ms of the next
+## frame with nothing picked (liftframe3).
 func is_ground_plate(brick: BrickWorld.Brick) -> bool:
-	if brick == null:
+	if brick == null or absf(brick.transform.origin.y) >= 0.5:
 		return false
 	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
-	return info != null and info.category == "Baseplate" \
-		and is_upright(brick.transform) and absf(brick.transform.origin.y) < 0.5
+	return info != null and info.category == "Baseplate" and is_upright(brick.transform)
 
 
 ## The baseplates the model carries itself, at its bottom: a set's own
 ## plate, or the scenery plate made part of the model. While there is one
 ## no scenery plate is laid under it, so a model that came with its plate
-## never stands on two.
+## never stands on two. Read again when a part's shape or place changes
+## (BrickWorld.shape_revision), which is all a ground plate is read by: not
+## when a part is lifted into hand or put back where it stood, nor painted.
+## Keyed on world.revision, which each of those moves, Properties asked it
+## again at every pick that left nothing selected, a pass over every part:
+## 36 to 40 ms of the lift's frame and the put back's on Orthanc
+## (liftframe3).
 func own_plates() -> Array[int]:
-	var at: Array = [world.generation(), world.revision, store.scenery.size()]
+	var at: Array = [world.generation(), world.shape_revision, store.scenery.size()]
 	if at == _own_at:
 		return _own
 	_own_at = at
 	_own = []
 	for brick: BrickWorld.Brick in world.bricks():
-		if not store.scenery.has(brick.id) and is_ground_plate(brick):
+		if is_ground_plate(brick) and not store.scenery.has(brick.id):
 			_own.append(brick.id)
 	return _own
 

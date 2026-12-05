@@ -347,7 +347,7 @@ func _refresh(now: bool) -> void:
 	var builder: Builder = shell.builder
 	if not _open or not is_visible_in_tree():
 		var total: int = Inventory.pieces_of_model(shell.world, shell.library,
-			assemblies.scenery, builder.history_depth())
+			assemblies.scenery)
 		_count.text = Counted.of(total, "part")
 		_shown = ""
 		_shown_base = ""

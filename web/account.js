@@ -543,12 +543,13 @@ const MARKS = {
   github: [["currentColor", "M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8.1 3.2.8.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1.1.9 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"]],
 };
 
-/// [name]'s mark, 18 px, beside its button's words.
+/// [name]'s mark, 20 px, beside its button's words: as large as
+/// orangecheck's tile beside its own, so the ways in read as one family.
 export function wayMark(name) {
   const mark = document.createElementNS(SVG, "svg");
   mark.setAttribute("viewBox", "0 0 24 24");
-  mark.setAttribute("width", "18");
-  mark.setAttribute("height", "18");
+  mark.setAttribute("width", "20");
+  mark.setAttribute("height", "20");
   mark.setAttribute("aria-hidden", "true");
   mark.setAttribute("class", "way-mark");
   for (const [fill, d] of MARKS[name] || []) {
@@ -588,7 +589,8 @@ export function madeUp(address) {
 }
 
 /// [button], one of the site's own (it keeps its classes), made
-/// orangecheck's: its mark in the button's ink, [label], which says
+/// orangecheck's: its tile (the orange check on its own ink square, the
+/// variant orangecheck draws for any ground: ocbutton), [label], which says
 /// orangecheck, its busy state while the window is open, and the window
 /// opened from the click (orangecheck's enhanceSignInButton). [before], on
 /// each click before anything opens: false and nothing opens (somewhere it
@@ -644,7 +646,7 @@ export async function orangecheckButton(button, { label, before = () => true, on
     }, 0);
   }, { capture: true });
   code.enhanceSignInButton(button, {
-    mark: "mono",
+    mark: "tile",
     label,
     busyLabel: say(code.SIGN_IN_BUSY_LABEL),
     popup,
@@ -878,7 +880,9 @@ export async function askToSignIn(why, { prefer = "", back = null, later = false
     const wayWords = { google: say("Sign in with Google"), github: say("Sign in with GitHub") };
     for (const name of ["google", "github"]) {
       const via = document.createElement("a");
-      via.className = "cta ghost wide way";
+      // way-in, not way: the FAQ's own .way (a card of steps) laid
+      // these out in a column there, the mark over the words.
+      via.className = "cta ghost wide way-in";
       via.id = `way-${name}`;
       wayLinkTo(via, wayLink(name, then || hereThen()));
       via.hidden = true;
@@ -887,7 +891,7 @@ export async function askToSignIn(why, { prefer = "", back = null, later = false
       other.append(via);
     }
     // Or orangecheck: its own window, so its own button, ours made
-    // orangecheck's (orangecheckButton), its mark's place held; as tall
+    // orangecheck's (orangecheckButton), its tile's place held; as tall
     // and as wide as Email me a code.
     const oc = document.createElement("button");
     oc.className = "cta ghost wide";
@@ -895,16 +899,20 @@ export async function askToSignIn(why, { prefer = "", back = null, later = false
     oc.id = "oc-sign-in";
     oc.setAttribute("data-oc-sign-in", "");
     const mark = document.createElement("span");
-    mark.setAttribute("data-oc-mark", "");
+    mark.setAttribute("data-oc-mark", "tile");
     oc.append(mark, say("Sign in with orangecheck"));
     // How its window ended, when not signed in: under the button.
     const ocTold = document.createElement("p");
     ocTold.className = "said oc-said";
     ocTold.setAttribute("role", "status");
+    // What orangecheck is, in one quiet line at the foot (ocbutton): where
+    // Connect is set up the line that signing in makes the orangecheck
+    // account says it instead (madeLine), never both.
     const ocSaid = document.createElement("p");
-    ocSaid.className = "note";
+    ocSaid.className = "note made-line";
+    ocSaid.id = "oc-why";
     ocSaid.textContent = say("A Bitcoin wallet, email, Google or GitHub. Brickworks gets an id for you, not your address.");
-    other.append(oc, ocTold, ocSaid);
+    other.append(oc, ocTold);
 
     // While orangecheck's window is open: what to do there, the window
     // brought back, or the whole of it cancelled.
@@ -979,6 +987,15 @@ export async function askToSignIn(why, { prefer = "", back = null, later = false
       ocTold.dataset.tone = words ? tone : "";
       ocTold.setAttribute("role", tone === "bad" || tone === "blocked" ? "alert" : "status");
     };
+    // One quiet line at the foot, never two: where Connect is set up, that
+    // signing in makes the orangecheck account (true of every way in);
+    // elsewhere what orangecheck is, while its button is there to press.
+    // Neither while orangecheck's window is open.
+    const notes = () => {
+      const waited = !waiting.hidden;
+      madeLine.hidden = waited || !offer.connect;
+      ocSaid.hidden = waited || offer.connect || oc.hidden || other.hidden;
+    };
     // The ways in again, as they were before the window opened.
     const ways = (focus = true) => {
       waiting.hidden = true;
@@ -986,7 +1003,7 @@ export async function askToSignIn(why, { prefer = "", back = null, later = false
       or.hidden = !anyWay() || Boolean(address);
       other.hidden = !anyWay() || Boolean(address);
       foot.hidden = false;
-      madeLine.hidden = !offer.connect;
+      notes();
       if (focus && !other.hidden && !oc.hidden) oc.focus();
     };
     const wait = (words, more, choices = true) => {
@@ -998,8 +1015,8 @@ export async function askToSignIn(why, { prefer = "", back = null, later = false
       or.hidden = true;
       other.hidden = true;
       foot.hidden = true;
-      madeLine.hidden = true;
       waiting.hidden = false;
+      notes();
       ocTell("");
       tell("");
     };
@@ -1008,12 +1025,12 @@ export async function askToSignIn(why, { prefer = "", back = null, later = false
       offer = known;
       offered = viaOffered;
       for (const name of ["google", "github"]) viaWays[name].hidden = !offered[name];
-      madeLine.hidden = !known.connect || !waiting.hidden;
       // Google and GitHub at once; orangecheck's once its code is in.
       if (offered.google || offered.github) {
         or.hidden = Boolean(address);
         other.hidden = Boolean(address);
       }
+      notes();
       const drawn = [];
       if (known.offered) {
         drawn.push(orangecheckButton(oc, {
@@ -1060,15 +1077,15 @@ export async function askToSignIn(why, { prefer = "", back = null, later = false
           ocTell(trouble.message);
         }).then(() => {
           oc.hidden = false;
-          ocSaid.hidden = false;
           or.hidden = Boolean(address);
           other.hidden = Boolean(address);
+          notes();
           if (prefer === "orangecheck" && !address && document.activeElement === field && !other.hidden) oc.focus();
         }));
       }
       await Promise.all(drawn);
     }).catch(() => null);
-    dialog.append(title, ...refused, said, form, or, other, waiting, madeLine, foot);
+    dialog.append(title, ...refused, said, form, or, other, waiting, madeLine, ocSaid, foot);
     document.body.append(dialog);
 
     // Signed in, the page told to draw what somebody signed in sees, once
@@ -1125,6 +1142,7 @@ export async function askToSignIn(why, { prefer = "", back = null, later = false
       links.hidden = false;
       or.hidden = true;
       other.hidden = true;
+      notes();
       boxes.clear();
     };
     const toAddress = () => {

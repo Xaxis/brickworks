@@ -546,9 +546,23 @@ a:focus-visible { border-radius: var(--r-1); }
 .cta.ghost[aria-pressed="true"] { border-color: var(--accent-edge); }
 .cta.small { min-height: 36px; padding: 5px 12px; font-size: var(--t-small); }
 .cta.big { min-height: 52px; padding: 13px 26px; font-size: var(--t-h3); border-radius: var(--control-radius); }
-/* orangecheck's button says its name in the visitor's language, and the
-   French one ran out of the sign-in dialog on a phone: it wraps instead. */
-[data-oc-sign-in] { white-space: normal; max-inline-size: 100%; }
+/* orangecheck's button (ocbutton, 2026-12-05) is one of the site's own
+   buttons with orangecheck's tile before its words: the orange check on
+   its own ink square, the variant orangecheck draws for any ground, light
+   or dark. It and Google's and GitHub's marks are each 20 px, 10 px from
+   their words (Google's own spacing), so the ways in read as one family.
+   Its name in the visitor's language wraps, balanced and centred, rather
+   than run out of a phone's dialog in French; and while its window is
+   open it says "Signing in…" with a ring turning after the words. */
+[data-oc-sign-in] {
+	--oc-mark-size: 20px; --oc-mark-gap: 10px;
+	white-space: normal; max-inline-size: 100%; text-wrap: balance; text-align: center;
+}
+.cta[data-oc-sign-in], .cta.way-in { gap: 10px; }
+[data-oc-sign-in][aria-busy="true"]::after {
+	content: ""; flex: none; width: 1em; height: 1em; border-radius: 50%;
+	border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.8s linear infinite;
+}
 /* A button the width of what holds it: each way into the sign-in dialog,
    one under the other at one size. */
 .cta.wide { display: flex; width: 100%; }
@@ -690,6 +704,20 @@ dialog .said.too-young { margin: 0 0 14px; font-size: inherit; }
 dialog.sign-in .lead { margin-bottom: var(--s-5); }
 dialog .elsewhere { display: grid; gap: var(--s-2); }
 dialog .way-mark { flex: none; }
+/* In the stack of ways in, each mark stands 12 px in from its button's
+   start, in one column down the stack, and the words are centred as Email
+   me a code's are, with room for the mark on both sides: the app's form
+   draws them so (ocbutton, 2026-12-05). */
+dialog .cta.wide.way-in, dialog .cta.wide[data-oc-sign-in] { position: relative; padding-inline: 42px; }
+/* On a phone the words centre in the room right of the mark: "Se
+   connecter avec orangecheck" and "Iniciar sesión con orangecheck" broke
+   onto two lines, 68 px tall, with room kept for a mark on both sides. */
+@media (width < 480px) {
+	dialog .cta.wide.way-in, dialog .cta.wide[data-oc-sign-in] { padding-inline: 42px 12px; }
+}
+dialog .cta.wide.way-in > .way-mark, dialog .cta.wide[data-oc-sign-in] > [data-oc-mark] {
+	position: absolute; inset-inline-start: 12px; top: 50%; translate: 0 -50%;
+}
 dialog .made-line { margin: var(--s-4) 0 0; text-align: center; font-size: var(--t-small); }
 dialog .or {
 	display: flex; align-items: center; gap: var(--s-3); margin: var(--s-4) 0;

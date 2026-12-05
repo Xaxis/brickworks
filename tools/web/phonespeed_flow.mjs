@@ -6,8 +6,8 @@
 //   node tools/web/relay_server.mjs 13211 --static=A_EXPORT &
 //   node tools/web/relay_server.mjs 13212 --static=B_EXPORT &
 //   node tools/web/phonespeed_flow.mjs --a=http://127.0.0.1:13211/app --b=http://127.0.0.1:13212/app \
-//     --device=iphone|iphone430|ipad|android [--model=car|orthanc] [--pairs=3] [--cuts=dense,msaa|none]
-//     [--acts=first,tap,orbit,turn2,drag] --out=DIR
+//     --device=iphone|iphone430|ipad|android [--model=car|owl|orthanc] [--pairs=3] [--cuts=dense,msaa|none]
+//     [--acts=first,tap,orbit,turn2,drag,putback,paint] --out=DIR
 //
 // Each build in its own browser, both opened together and held to each other
 // at every act (two same-moment pages), each signed in to a throwaway account
@@ -33,7 +33,8 @@
 // "frames" is how many engine frames ran before it (1: the next). While a
 // finger moves, the frame time is the gap between fences of frames that drew.
 //
-// The acts, in order, on the model (the car of 61 parts, or Orthanc):
+// The acts, in order, on the model (the car of 61 parts, the barn owl of
+// 1,032, or Orthanc):
 //   first   the first tap on a part as soon as the studio is up, from the
 //           page's start: open to working, and that tap to its answer
 //   tap     six taps, a part then the ground, in turn
@@ -41,6 +42,13 @@
 //   turn2   two fingers, turned there and back twice (phonetruth's turn)
 //   drag    one finger on a part, carried 60 points down and let go, then
 //           Undo (the toolbar's), three times
+//   putback (asked for only) a part tapped, then a finger on it carried 40
+//           points down and back up to where it stood and let go, three
+//           times: the pick, the lift, the put back, each answer's frame and
+//           every frame of it (liftframe2)
+//   paint   (asked for only) a part tapped, Colour, a swatch: the swatch's
+//           answer and every frame for a second after, then Undo, three
+//           times (liftframe2)
 //   look    (asked for only) pictures of each side at rest, with two
 //           fingers held part-way through a turn, and at rest after it
 //           (DIR/<tag>-pair<n>-<side>-rest|held|after.png)
@@ -73,8 +81,8 @@ const cuts = args.cuts === undefined || args.cuts === true ? null
 // (FrameBudget.lightens off), to time one build both ways at once.
 const whole = new Set(args.whole && args.whole !== true ? String(args.whole).split(",") : []);
 const tag = `${device}-${model}${cuts ? `-cuts_${cuts.join("+") || "none"}` : ""}${whole.size ? `-whole_${[...whole].join("+")}` : ""}`;
-const PARTS = { car: 61, orthanc: 10101 };
-const MODELS = { car: "res://models/car.ldr", orthanc: "models/orthanc.ldr" };
+const PARTS = { car: 61, owl: 1032, orthanc: 10101 };
+const MODELS = { car: "res://models/car.ldr", owl: "res://models/barn_owl.ldr", orthanc: "models/orthanc.ldr" };
 const strip = ({ defaultBrowserType, viewport, screen, ...rest }) => rest;
 const DEVICES = {
   iphone: { engine: "webkit", context: { ...strip(devices["iPhone 13"]), viewport: { width: 390, height: 844 } } },
@@ -424,6 +432,91 @@ async function actDrag(side, p) {
   return rows;
 }
 
+/// A part picked, lifted and put back where it stood, three times: tapped,
+/// then a finger on it carried 40 points down and back and let go. The
+/// pick's answer, the lift's (the first move), every frame of the carry, the
+/// put back's answer and the second after it; nothing made a step.
+async function actPutBack(side) {
+  const rows = [];
+  for (let n = 0; n < 3; n++) {
+    await quiet(side);
+    const part = places(side, await layout(side)).part;
+    if (!part) { rows.push({ why: "no part on the screen" }); continue; }
+    const before = await stateOf(side);
+    const depth = (before.history || [0])[0];
+    const from = await nowIn(side);
+    await tapAt(side, part);
+    const picked = await until(side, (st) => st.selected >= 1, 30);
+    await fenced(side.page, 600).catch(() => {});
+    const lifted = await nowIn(side);
+    await side.touch("touchStart", [part]);
+    for (let i = 1; i <= 40; i++) {
+      const y = part.y + 40 * (i <= 20 ? i / 20 : (40 - i) / 20);
+      await side.touch("touchMove", [{ x: part.x, y }]);
+      await side.page.waitForTimeout(16);
+    }
+    await side.touch("touchEnd", []);
+    const let_go = await nowIn(side);
+    const t = await until(side, (st) => !st.carrying, 30);
+    await side.page.waitForTimeout(1000);
+    await fenced(side.page, 600).catch(() => {});
+    const to = await nowIn(side);
+    const data = await since(side, from);
+    const after = { frames: data.frames, touches: data.touches.filter((x) => x[1] >= lifted) };
+    rows.push({ selected: picked.selected, kept: (t.history || [0])[0] === depth,
+      pick: answer(data, "touchend"), start: answer(after, "touchmove"), pace: pace(data, lifted, let_go),
+      back: answer(after, "touchend"), after: pace(data, let_go, to), whole: pace(data, from, to) });
+    if ((t.history || [0])[0] > depth) {
+      const c = await controlsOf(side);
+      if (c.phone_undo) { await tapAt(side, c.phone_undo); await until(side, (st) => (st.history || [0])[0] === depth, 20); }
+    }
+  }
+  return rows;
+}
+
+/// A part painted, three times: tapped, Colour, a swatch (blue, or red on a
+/// blue part). The swatch's answer and every frame for a second after, then
+/// Undo.
+async function actPaint(side) {
+  const rows = [];
+  for (let n = 0; n < 3; n++) {
+    await quiet(side);
+    const part = places(side, await layout(side)).part;
+    if (!part) { rows.push({ why: "no part on the screen" }); continue; }
+    await tapAt(side, part);
+    const picked = await until(side, (st) => st.selected >= 1, 30);
+    if (!(picked.selected >= 1)) { rows.push({ why: "the tap picked nothing" }); continue; }
+    const depth = (picked.history || [0])[0];
+    let c = await controlsOf(side);
+    if (!c.phone_colour) { rows.push({ why: "no Colour on the screen" }); continue; }
+    await tapAt(side, c.phone_colour);
+    const name = (picked.selected_colours || []).includes(1) ? "phone_swatch_4" : "phone_swatch_1";
+    let swatch = null;
+    for (let k = 0; k < 40 && !swatch; k++) {
+      c = await controlsOf(side);
+      swatch = c[name] || null;
+      if (!swatch) await side.page.waitForTimeout(250);
+    }
+    if (!swatch) { rows.push({ why: `no ${name} on the screen` }); continue; }
+    await quiet(side);
+    const from = await nowIn(side);
+    await tapAt(side, swatch);
+    const t = await until(side, (st) => (st.history || [0])[0] > depth, 30);
+    await side.page.waitForTimeout(1000);
+    await fenced(side.page, 600).catch(() => {});
+    const to = await nowIn(side);
+    const data = await since(side, from);
+    rows.push({ painted: (t.history || [0])[0] === depth + 1, start: answer(data, "touchend"), pace: pace(data, from, to) });
+    c = await controlsOf(side);
+    if (c.phone_undo && (t.history || [0])[0] > depth) {
+      await tapAt(side, c.phone_undo);
+      await until(side, (st) => (st.history || [0])[0] === depth, 20);
+    }
+    if (c.phone_select) await tapAt(side, c.phone_select);
+  }
+  return rows;
+}
+
 /// Pictures: the view at rest, and with two fingers held part-way through a
 /// turn (the 3D as it is drawn while a finger moves), then let go and at
 /// rest again. DIR/<tag>-pair<n>-<side>-{rest,held,after}.png.
@@ -511,6 +604,8 @@ for (let n = 1; n <= pairs; n++) {
     await run("orbit", (s, p) => actSweep(s, p, false));
     await run("turn2", (s, p) => actSweep(s, p, true));
     await run("drag", actDrag);
+    await run("putback", actPutBack);
+    await run("paint", actPaint);
     const looks = await Promise.all(sides.map((s) => stateOf(s)));
     sides.forEach((s, i) => { row.sides[s.name].look = looks[i].look; row.sides[s.name].errors = s.errors; });
   } catch (trouble) {
@@ -550,6 +645,13 @@ const pick = {
   drag_gap_p50: (s) => med((s.drag || []).map((r) => r.pace?.gap_p50)),
   drag_gap_p95: (s) => med((s.drag || []).map((r) => r.pace?.gap_p95)),
   drag_own_p95: (s) => med((s.drag || []).map((r) => r.pace?.own_p95)),
+  putback_pick_ms: (s) => med((s.putback || []).map((r) => r.pick?.drawn_ms)),
+  putback_lift_ms: (s) => med((s.putback || []).map((r) => r.start?.drawn_ms)),
+  putback_back_ms: (s) => med((s.putback || []).map((r) => r.back?.drawn_ms)),
+  putback_gap_p95: (s) => med((s.putback || []).map((r) => r.pace?.gap_p95)),
+  putback_own_max: (s) => q((s.putback || []).map((r) => r.whole?.own_max), 1),
+  paint_ms: (s) => med((s.paint || []).map((r) => r.start?.drawn_ms)),
+  paint_own_max: (s) => q((s.paint || []).map((r) => r.pace?.own_max), 1),
 };
 const summary = {};
 for (const [key, f] of Object.entries(pick)) {

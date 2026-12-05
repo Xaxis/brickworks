@@ -1,0 +1,123 @@
+fullwalk, 2026-12-05 (UTC 12-04 21:50 to 00:50): a newcomer walks Full mode at 1280x800 (mouse)
+and 1180x820 (a tablet, by finger), through four tasks: a small house; a library set, one colour
+changed and one brick swapped; its instructions made and exported; it shared.
+
+Code: branch fullwalk, af9583dfe on pre261 1a8e5b7a5.
+Does it change a model's parts or how a save is written? Parts change only by a swap the person
+chooses; it goes through the same EditVerbs.replace path as before, so a swap writes what it
+always did. Saving is not touched. Before the fix, Replace changed parts the person never chose.
+
+
+RANKED FRICTIONS (how many people meet it x what it costs)
+
+1. FIXED. Replace swapped the selection at once for a part nobody chose.
+   Edit, the part's right-click menu and the tablet's This part sheet all said "Replace with the
+   part in hand". But the right-click menu opens only at rest, with nothing carried, so the hand
+   is always empty when the menu is up. The swap went to Builder.held_part instead: "3001" (a
+   2 x 4 brick) in a session that had held nothing, or whatever the last Like this swap left.
+   Who meets it: everyone who swaps a part from the menu, which is task 2 of every walk.
+   Cost: a wrong part in the model, and an Undo to learn what happened.
+   The walk counts it as a "surprise" misstep (walk_full.mjs, the swap act).
+   Fix: src/ui/shell.gd Shell._replace.
+     - "Replace…" with nothing in hand opens the bin on Like this for the selection, brought out
+       of its fold (PhoneShell.open_parts on the tablet, Main._bring_out_bin on the desktop).
+     - The status line says a click (or a tap) on a part swaps it.
+     - Nothing changes until a part is chosen.
+     - With a part really in hand (the Place tool) it still swaps for that part at once, so Alt+R
+       after picking a part keeps its meaning.
+   Siblings found by grep:
+     - Every route runs Shell.run("replace"): Alt+R, Edit, the right-click menu, the tablet's
+       sheet and Find a command.
+     - MCP replace_parts names its part explicitly and is unchanged.
+     - Three probes relied on the hidden held part (palette, replace_cost, handbuild). They now
+       pick the part from the bin, as a person does.
+
+2. FIXED. In Like this, a mouse needed a double-click to swap; a finger's tap already swapped.
+   Only the shelf's own line said so, and a single click did nothing anyone could see.
+   Who meets it: everyone using a mouse who reaches Like this, now including everyone who takes
+   Replace… (fix 1 sends them there).
+   Fix: src/ui/parts_bin.gd _on_part. One click swaps with either device. A double-click still
+   makes exactly one swap: the first release swaps and clears _pressed_on, so the second press
+   finds nothing to do.
+
+The rest of the list is waiting on the walk pair. The four-task walk on both builds at the same
+moment (proofs/ after1_tip vs after1_base) was queued under heavy behind a saturated box (the
+owner's priority job, haruspex, and brickworks' release ran first). Per-task seconds, presses and
+missteps, with a picture for each misstep, land in after1_tip/tasks.json and after1_base/tasks.json
+when it runs.
+Earlier walks (appwalk3-2026-11-30 WALK.md, R1-R7) already rank Simple's and the phone's open
+frictions. Their Full-mode one, R2, is holds under load (frames drawn late), which this unit does
+not fix.
+
+
+HOW THE OTHERS DO EACH STEP (their own docs; nothing of their look taken)
+
+- Replace:
+  - BrickLink Studio: select the part in the model, then choose the new part from Replace's
+    list of similar parts, or from all parts. It is also on the right-click menu. About 3 clicks,
+    nothing in hand.
+  - LDCad: select the part, then double-click another part in the part bin
+    (melkert.net/LDCad/docs/basicEdit).
+  - Mecabricks: not in its docs (/en/guide and /en/faq return 404).
+  - Both documented tools pick the new part after selecting, with nothing in hand. That is the
+    model for fix 1.
+- Colour:
+  - LDCad: select, then Ctrl+click or double-click the colour wheel.
+  - Mecabricks (forum primer, topic/65): a colour chosen while a part is selected paints it.
+  - Studio: select, then the colour palette.
+  - Ours already paints the selection.
+- Instructions:
+  - Only Studio makes instruction PDFs, in its own Instruction Maker.
+  - LDCad and Mecabricks document none.
+  - Ours: File › Export › Instructions, then Save as PDF.
+- Share:
+  - Studio uploads to My Studio, and publishing finishes on the BrickLink website (Edit, Select
+    sharing option, Enter design details, Publish).
+  - Neither of the others documents publishing.
+  - Ours publishes from the share panel in the app and gives a link.
+
+
+PROOF (runs in proofs/, detached under systemd unit fullwalk-proofs)
+
+Done on af9583dfe in my worktree:
+  - godot --check-only on every changed script: clean.
+  - minitest test_docs_site + test_locale: 24/24.
+  - check.sh --lists: rc 0.
+  - site_lang --check: 84 pages.
+  - featuremap check: current.
+  - Both snapshots imported (fresh_import rc 0).
+Queued at 23:09Z under heavy, logs in proofs/:
+  - On the tip: likethis, likethis_tablet, likethis_phone, palette, keys4, replace_cost and
+    handbuild probes.
+  - On pre261 (the new likethis_probe only): likethis and likethis_tablet. The Replace checks
+    should FAIL there; that is the friction present before.
+  - The Python suite on the tip, full log: suite_tip.log.
+  - A web export of each, then the walk on both at the same moment (after1_tip, after1_base).
+    The pictures at 1280 and 1180, mine beside pre261's, come from it.
+after_proofs.sh (systemd unit fullwalk-after) waits for proofs.done, copies the snapshots'
+shots/ into proofs/, then retires both snapshots and their branches.
+
+Docs:
+  - docs-site/changing-parts.md (Replace…)
+  - docs-site/selecting.md
+  - docs-site/parts-bin.md (Like this)
+  - docs-site/generated/menus.json
+  - .claude/skills/verify/features/parts.md and building.md, plus featuremap.config.json and
+    features.json
+Locale: de/fr/es for "Replace…", its tip, the two "Choose the part…" lines and the three Like
+this "click" lines.
+
+Self-attack (briefs/self_attack.md), the checks run:
+  - Shared verb: every route runs Shell.run("replace"). The tablet's sheet, Alt+R and Find a
+    command were all read; MCP is unchanged.
+  - Undo: a swap is still one step, by the same path (likethis_probe checks one step and that
+    Ctrl+Z restores the part).
+  - Defaults: the change takes away a default that changed the model without being chosen. It
+    adds none.
+  - What's held: a part in hand is kept and still swaps at once.
+  - Simple: untouched. Simple keeps no "replace" key (Main.SIMPLE_KEEPS), SimpleLayer.takes takes
+    the mouse before Full's right-click menu can open, and Simple does not use the bin's Like
+    this.
+  - Time: no work added per frame. Replace… does one show_category and brings out one panel.
+  - Save path and MCP: not touched.
+Not run: walk numbers and probe results. Both are queued.

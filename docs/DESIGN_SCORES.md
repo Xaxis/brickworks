@@ -9116,6 +9116,63 @@ is measured against the same kept base. Nothing of round 53 is merged; branch `d
 Results: `bench/results/design53-2026-12-03/` (FINDINGS.txt, clusters.txt, measure53_r52.txt,
 calib53.log, pair53_score.txt, gate53_summary.txt, audit53.txt, leak.txt, limits.txt).
 
+### Round fifty-four: the app finishes the plain faces itself (2026-12-04, design54, NO-GO)
+
+**Why.** Rounds 52 and 53 told the designer in words what of its outside showed plain, and the outside
+got plainer. So the app does it: `FacesFinish` (`src/ai/faces_finish.gd`), after the designer's last
+save, lays the surface pass's findings the design left (tiles on open studs, stepped edges sloped, hard
+top edges rounded, plain one-wide flanks skinned) and lays the plain bricks on show again in the
+texture the design already speaks (masonry, Technic bricks with holes, logs), only the design's own
+parts, the outline within a plate, any finding that puts a joint past its load, tips the model or
+leaves a part loose taken back. One Undo.
+
+**The bench.** No design made again: round 53's 96 base designs (d53b1-4) finished offline by the app
+at `dfec3a546` (d54f1-4), judged head to head against the same designs as designed, both orders, the
+A/A from each label's own spread (`pair54_score.txt`):
+
+| | mean | 95% | A/A band |
+|---|---|---|---|
+| likeness | -8 | -37, +27 | -83, +74 |
+| surface | -18 | -49, +16 | -91, +60 |
+| colour | +25 | -11, +56 | -53, +101 |
+| technique | +42 | +12, +66 | -37, +113 |
+| creativity | +8 | -20, +35 | -74, +89 |
+| buildability | -42 | -68, -13 | -107, +25 |
+| overall | -9 | -40, +25 | -92, +75 |
+
+Seen plain on the 96: median 0.268 to 0.211 (78 finished, median 12 parts laid); 0 joints over load,
+loose, colliding or in more pieces after, 1 outline past a plate. The showcase gate placed all 6
+(tractor, animal, car; base and finished) last of 6 in all 6 trials. faces_finish_probe (11 FAILED),
+fresh_eyes_probe (1) and ci_gate (5 Python tests) failed on its tip.
+
+**Result: NO-GO.** Technique's +42 is the first significant gain in rounds; buildability fell as much.
+
+**Why buildability fell** (design55's reading of the 384 verdicts of each finished design against its
+own base, the one pair that differs by the finish alone; the finished design lost buildability in 233):
+- *The part count the judge was told was wrong.* The judge reads "MODEL A, N parts". `arm54.py` gave a
+  finished design the count of its file's type-1 lines, sub-model references among them; the base kept
+  realset's own count (`style.measure`, building parts only). 88 of 96 finished designs were told more
+  parts than they had: median +15 told against +6 laid; 42079-1 d54f3 +84 told for +2 laid. The 18
+  designs the finish left untouched, judged on the base's own pictures, lost 78% of their verdicts on
+  every dimension ("the same digger, 153 parts instead of 168"). 109 of the 233 give only fewer parts
+  or the brief's piece range as the reason.
+- *Skins read as panels hung on the wall.* On the 21 designs with a skin and no rounded edge the
+  finished design won buildability in 13% of its verdicts, overall 26% and technique 37%; with rounded
+  edges and no skin 55%, 69% and 83%; with only tiles, slopes and texture 60%, 62% and 70%. 83 of the
+  233 name a part sticking out or loosely attached: "side panels look poorly attached or floating",
+  "the red oval sticks out past the base", "front breast panel and side plates stick out on what look
+  like thinner connections". A skin is tiles on side studs a plate proud of a flank, with a rounded end
+  tile at each end; on a small wall the judge sees a slab added on.
+- *Real parts added*: a textured two-wide brick is laid again as two, tiles add one a stud; median net
+  +6 parts, which the judge counts against a design that otherwise looks the same.
+
+Nothing of round 54 is merged; branch `design54` stays at `dfec3a546`. Next: design55 lays no skin,
+counts parts as the base was counted, and is judged again against the same base and against round 54.
+
+Results: `bench/results/design54-2026-12-04/` (FINDINGS.txt, pair54_score.txt, gate54_summary.txt,
+measure54.txt, checks54.txt, sheets/); design55's reading in `bench/results/design55-2026-12-05/`
+(why_build.py, by_kind.py, count_gap.py).
+
 ## Against an outside ruler: BrickBench (2026-10-14)
 
 Everything below is our own judge. [BRICKBENCH.md](BRICKBENCH.md) puts the

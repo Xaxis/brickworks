@@ -173,10 +173,13 @@ try {
       const button = page.locator("dialog.sign-in #oc-sign-in");
       // Drawn once the page has heard whether it is offered (/api/account).
       await button.waitFor({ state: "visible", timeout: 15000 }).catch(() => null);
-      const said = await page.locator("dialog.sign-in .elsewhere .note").textContent().catch(() => "");
-      check(`${width} ${theme}: Sign in with orangecheck under the email`, await button.isVisible()
+      // One quiet line under the ways in, never two (ocbutton, 2026-12-05):
+      // with Connect set up here, the made line, and not what orangecheck is.
+      const notes = await page.evaluate(() => [...document.querySelectorAll("dialog.sign-in .made-line")]
+        .filter((one) => one.checkVisibility()).map((one) => one.id || one.textContent.trim()));
+      check(`${width} ${theme}: Sign in with orangecheck under the email, one quiet line under the ways in`, await button.isVisible()
         && (await button.textContent()) === "Sign in with orangecheck"
-        && said === "A Bitcoin wallet, email, Google or GitHub. Brickworks gets an id for you, not your address.", said);
+        && notes.length === 1 && notes[0] === "oc-made-line", JSON.stringify(notes));
       const looks = await page.evaluate(() => {
         const b = document.querySelector("#oc-sign-in");
         const e = document.querySelector("dialog.sign-in .elsewhere");
@@ -203,14 +206,14 @@ try {
         } catch { /* another origin's */ }
         const m = mark ? mark.getBoundingClientRect() : null;
         return { attr: b.hasAttribute("data-oc-sign-in"), variant: mark?.getAttribute("data-oc-mark"),
-          first: b.firstElementChild === mark, ink: [...(mark?.querySelectorAll("polygon") || [])].every((one) => one.getAttribute("fill") === "currentColor"),
+          first: b.firstElementChild === mark, ink: Boolean(mark?.querySelector("rect")),
           markWide: m ? Math.round(m.width) : 0, words: words?.textContent, sheet: sheet ? new URL(sheet.href).origin === location.origin : false, rules,
           height: Math.round(b.getBoundingClientRect().height), goHeight: Math.round(go.getBoundingClientRect().height),
           radius: getComputedStyle(b).borderRadius === getComputedStyle(go).borderRadius,
           font: getComputedStyle(b).fontSize === getComputedStyle(go).fontSize && getComputedStyle(b).fontWeight === getComputedStyle(go).fontWeight };
       });
-      check(`${width} ${theme}: it is orangecheck's button (data-oc-sign-in), its mono mark in the button's ink before its words`,
-        theirs.attr && theirs.variant === "mono" && theirs.first && theirs.ink && theirs.markWide >= 16 && theirs.words === "Sign in with orangecheck",
+      check(`${width} ${theme}: it is orangecheck's button (data-oc-sign-in), its tile (the check on its own ink square) before its words`,
+        theirs.attr && theirs.variant === "tile" && theirs.first && theirs.ink && theirs.markWide >= 20 && theirs.words === "Sign in with orangecheck",
         JSON.stringify(theirs));
       check(`${width} ${theme}: its stylesheet is orangecheck's, from this site, read under the page's policy`, theirs.sheet && theirs.rules > 0,
         JSON.stringify(theirs));
