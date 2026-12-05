@@ -28,6 +28,9 @@ process.env.OC_PROJECT_KEY ||= "pk_test_orangecheck_check";
 process.env.OC_SIGNING_SECRET ||= "orangecheck-check-secret";
 // Never the real Connect key: every call to Connect is answered here.
 process.env.OC_CONNECT_KEY = "ock_test_orangecheck_check";
+// Its accounts are test accounts, which Brickworks never makes orangecheck
+// accounts for unless a run on this machine asks (api/_oc.js).
+process.env.OC_CONNECT_TEST_ACCOUNTS = "1";
 delete process.env.VERCEL_ENV;
 // orangecheck's own hosts, stood in for below, never a test stack's.
 delete process.env.OC_ISSUER;
@@ -1005,6 +1008,15 @@ try {
     delete process.env.OC_CONNECT_KEY;
     const noKey = await asked(carol.access_token);
     process.env.OC_CONNECT_KEY = key;
+    delete process.env.OC_CONNECT_TEST_ACCOUNTS;
+    const unasked = await asked(carol.access_token);
+    process.env.OC_CONNECT_TEST_ACCOUNTS = "1";
+    process.env.VERCEL_ENV = "production";
+    const deployed = await asked(carol.access_token);
+    delete process.env.VERCEL_ENV;
+    check("Connect: a test account (the checks' own) is never made one unless a run here asks, never on a deployment, and nothing is asked",
+      [unasked, deployed].every((one) => one.body.made === false && one.body.reason === "test_account") && carols().length === 0,
+      `${unasked.status} ${JSON.stringify(unasked.body)} / ${deployed.status} ${JSON.stringify(deployed.body)}`);
     check("Connect: without the Connect key, nothing is asked of orangecheck, and it says so", noKey.body.made === false
       && noKey.body.reason === "not_here" && carols().length === 0, `${noKey.status} ${JSON.stringify(noKey.body)}`);
     const calls = ochk.connect.length;
@@ -1012,10 +1024,10 @@ try {
     check("Connect: without a sign-in, refused, and no call", nobody.status === 401 && ochk.connect.length === calls, `${nobody.status}`);
     const ticked = await asked(carol.access_token);
     const call1 = carols();
-    check("Connect: a sign-in asks orangecheck once, with consent, the account's id and address, the Connect key, and nowhere else",
-      ticked.status === 200 && ticked.body.made === true && call1.length === 1 && call1[0].body.consent === true
+    check("Connect: a sign-in asks orangecheck once, without consent (no box was ticked), with the account's id and address, the Connect key, and nowhere else",
+      ticked.status === 200 && ticked.body.made === true && call1.length === 1 && !("consent" in call1[0].body)
       && call1[0].body.user_id === carol.kept.user_id && call1[0].body.email === carolEmail && call1[0].key && call1[0].redirect === "error"
-      && Object.keys(call1[0].body).sort().join(",") === "consent,email,email_verified,user_id", `${ticked.status} ${JSON.stringify(ticked.body)} ${call1.length}`);
+      && Object.keys(call1[0].body).sort().join(",") === "email,email_verified,user_id", `${ticked.status} ${JSON.stringify(ticked.body)} ${call1.length}`);
     const row = await connected(carol.kept.user_id);
     check("Connect: the id orangecheck made is kept with the account", row?.did === ticked.body.did && Boolean(row?.made_at), JSON.stringify(row));
     const twice = await asked(carol.access_token);
