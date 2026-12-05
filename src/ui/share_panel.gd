@@ -2131,9 +2131,13 @@ func _ask_on(press: int) -> void:
 		if _ask_moved(press, name):
 			return
 	var revision: int = store.world.revision
+	# Whether the ask published a version of its own, untested: said with the
+	# question asked, so a Tested mark the link's page loses is not lost unsaid.
+	var untested: bool = false
 	if store.share_id.is_empty() or state != "published" or _published_for != store.share_id \
 			or _published_revision != revision:
 		# Without its steps worked out and tested: never held by them (quick).
+		untested = true
 		var up: String = await publish(wip and not store.share_id.is_empty(), true)
 		if _ask_moved(press, name, up):
 			return
@@ -2173,6 +2177,8 @@ func _ask_on(press: int) -> void:
 	if here:
 		_show(_ask_open, true)
 		ask_said = asked_words(step, parts.size())
+		if untested:
+			ask_said = "%s %s" % [ask_said, "Not tested yet: Publish tests it."]
 		# The question asked: the box starts again for the next one.
 		_question.text = ""
 		_fresh_ask()
