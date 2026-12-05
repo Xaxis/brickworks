@@ -1630,6 +1630,14 @@ func _record_run() -> void:
 ## a new one begun or the baseplate cleared while a turn is in the air, and
 ## the run ends without putting anything on the one there now.
 var _run_generation: int = -1
+## Runs begun ([method _start]): a wait of a run that is over hears the next
+## run's reply, so what it heard is its own only while this is unchanged.
+## cancel() stops _http without its request_completed, and the Stopped run's
+## _send was still waiting on it: the next run's reply woke both, and one
+## reply was acted on twice, the second on a design the first had taken
+## (picdrop's six script errors; the kept run ended "could not reach the
+## assistant", reds377).
+var _runs_begun: int = 0
 
 
 ## Whether the model this run was designing for is gone (_run_generation).
@@ -1691,6 +1699,7 @@ func _start(text: String, by: String, mark: Dictionary = {}) -> void:
 		_run_ledger.by = by
 	# At work as its ledger's maker from here (BrickWorld.at_work).
 	_busy = true
+	_runs_begun += 1
 	_run_generation = world.generation() if world != null else -1
 	_repairs = 0
 	_turns = 0
@@ -1885,6 +1894,8 @@ func _send() -> void:
 	# other end of the same guard.
 	if not _busy:
 		return
+	# Every wait below is this run's only while no other has begun (_runs_begun).
+	var run: int = _runs_begun
 	_turns += 1
 	if _turns > _turn_cap:
 		_stop(false, "gave up after %d turns" % _turn_cap)
@@ -1896,7 +1907,7 @@ func _send() -> void:
 		# finished emitted before design() returns reaches nobody who
 		# awaits it: --ask with no key sat waiting for ever.
 		await get_tree().process_frame
-		if _busy:
+		if _busy and run == _runs_begun:
 			_stop(false, NO_KEY)
 		return
 	var body: Dictionary = request_body()
@@ -1953,12 +1964,15 @@ func _send() -> void:
 		_streaming = reader
 		reader.run(url, headers, JSON.stringify(body))
 		var streamed: Array = await reader.done
-		_streaming = null
+		# A stopped reader says it is done a poll later: by then the next
+		# run's may be the one reading.
+		if _streaming == reader:
+			_streaming = null
 		reader.queue_free()
 
 		# Cancelled while it was reading. Everything below would undo
 		# what cancel() has already put back.
-		if not _busy:
+		if not _busy or run != _runs_begun:
 			return
 		if _model_gone():
 			return
@@ -1973,6 +1987,8 @@ func _send() -> void:
 			body.erase("stream")
 			_take_sketch_off()
 			var again: Array = await _ask_again(url, headers, body)
+			if run != _runs_begun:
+				return
 			if again.is_empty():
 				_stop(false, "could not reach the assistant after "
 					+ "several tries — the last version that held "
@@ -1990,6 +2006,10 @@ func _send() -> void:
 		return
 
 	var result: Array = await _http.request_completed
+	# Stopped while this was in the air: cancel_request() emits nothing, so
+	# what woke this wait is the reply to a later run's request, its own.
+	if run != _runs_begun:
+		return
 	_on_response(result)
 
 
@@ -3730,13 +3750,13 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 				# down, so no part numbers: the last edit's were named here as
 				# if this one had laid them (y6, call 11).
 				var asked: String = _what_changed(args["edit"], false)
+				# A colour or a number the change asked that its part was given
+				# otherwise is said in the check's own words, which carry what the
+				# edit was given (_given_said's advice): said again from
+				# _made_said, a renamed part's colour was told twice (tfrev).
 				checked = ("What if, on a copy of the model as it stands%s: the copy showed this.\n"
 					% ("" if asked.is_empty() else " (" + asked.trim_suffix(".").to_lower() + ")")
 					+ checked
-					# A colour the change asked that its part was never made in
-					# is checked as the nearest it was, and said so: a what-if
-					# gives no design advice, and it was checked in silence.
-					+ ("" if _made_said.is_empty() else "\n\n" + _made_said)
 					+ "\n\nThat was the copy. The model itself is as it was: nothing on "
 					+ "the baseplate changed, and #N is a part standing. edit_model makes the change.")
 			# From outside nothing a check is given goes on the baseplate,
@@ -4634,9 +4654,10 @@ func _edit(args: Dictionary) -> Model:
 	_onto_lines(model)
 	_touched += model.placements.size() - before
 	_touched += gone.size()
-	_current_parts(model)
+	var given: Array = _current_parts(model)
 	_nest_inserts(model)
-	_made_colours(model, recoloured)
+	given.append_array(_made_colours(model, recoloured))
+	_given_said(given)
 	# Painted a colour its part was never made in, and put back in the
 	# nearest it was, which is the colour it was: no change (suite236's tyre,
 	# "Changed: ." with nothing in the list).
@@ -8419,9 +8440,10 @@ func _read_model(args: Dictionary) -> Model:
 	model.assemblies = _read_assemblies(args)
 	model.features = _read_features(args)
 	model.feature_spots = FeaturePass.read_spots(args)
-	_current_parts(model)
+	var given: Array = _current_parts(model)
 	_nest_inserts(model)
-	_made_colours(model)
+	given.append_array(_made_colours(model))
+	_given_said(given)
 	return model
 
 
@@ -8431,73 +8453,123 @@ func _read_model(args: Dictionary) -> Model:
 ## memory, is LDraw's 3660a, obsolete, and was nineteen of a tug's hull, on
 ## its parts list and its BrickLink order (walk180, 2026-10-23). One LDraw
 ## draws in one colour only is placed in that colour (303923 is 3039 in blue,
-## whatever colour the design gave it), as it was drawn.
-func _current_parts(model: Model) -> void:
-	# What colours this read or edit changes are said from here on, this
-	# first and then _made_colours's (both said by _made_said).
-	_made_said = ""
+## whatever colour the design gave it), as it was drawn. Returns what is to be
+## said of it, a note a part as the design numbered it ([method _given_said]).
+func _current_parts(model: Model) -> Array:
 	if library == null:
-		return
-	var told: Dictionary = {}
-	var recoloured: Dictionary = {}  ## "part|asked" -> [part, asked, given, how many]
+		return []
+	## The part as the design numbered it -> [the part now, the part it names,
+	## the one colour it is drawn in (-1 for any), {colour asked: how many}].
+	var given: Dictionary = {}
 	for placement: Placement in model.placements:
 		if placement.id != 0:
 			continue
 		var now: String = library.current(placement.part)
 		if now == placement.part:
 			continue
-		var was: String = library.resolve(placement.part)
 		var colour: int = library.current_colour(placement.part)
+		if not given.has(placement.part):
+			given[placement.part] = [now, library.resolve(placement.part), colour, {}]
 		# A part drawn in one colour only is placed in it, and that is said
 		# whatever the part is called now: an alias of the same part changed
 		# a design's colour with no word (toolfric).
 		if colour >= 0 and colour != placement.color:
-			var key: String = "%s|%d" % [placement.part, placement.color]
-			if not recoloured.has(key):
-				recoloured[key] = [placement.part, placement.color, colour, 0]
-			recoloured[key][3] = int(recoloured[key][3]) + 1
-		if now != was and not told.has(placement.part):
-			told[placement.part] = true
-			var info: PartLibrary.PartInfo = library.parts.get(now)
-			_pattern_advice.append("%s is placed as %s%s%s: LDraw keeps %s only for old files, "
-				% [placement.part, now, " (%s)" % _part_called(now) if info != null else "",
-					" in %s (%d), the one colour it is drawn in" % [_colour_name(colour), colour]
-					if colour >= 0 else "", was]
-				+ "and %s is the part made now in its shape and size." % now)
+			var asked: Dictionary = given[placement.part][3]
+			asked[placement.color] = int(asked.get(placement.color, 0)) + 1
 		placement.part = now
 		if colour >= 0:
 			placement.color = colour
+	var notes: Array = []
+	for part: String in given:
+		var now: String = given[part][0]
+		var was: String = given[part][1]
+		var colour: int = given[part][2]
+		var asked: Dictionary = given[part][3]
+		if now != was:
+			# One note a part: renamed, and the colour it is drawn in with the
+			# colour it was asked in, said here once (tfrev: twelve renamed
+			# one-colour bricks were twelve notes, and their recolouring a
+			# second twelve, capped, that never reached the design).
+			var info: PartLibrary.PartInfo = library.parts.get(now)
+			notes.append([GIVEN_DRAWN if not asked.is_empty() else GIVEN_RENAMED,
+				"%s is placed as %s%s%s: LDraw keeps %s only for old files, " % [part, now,
+					" (%s)" % _part_called(now) if info != null else "",
+					" in %s (%d), the one colour it is drawn in%s" % [_colour_name(colour), colour,
+						"" if asked.is_empty() else " (asked in %s)" % _asked_in(asked)]
+					if colour >= 0 else "", was]
+				+ "and %s is the part made now in its shape and size." % now])
+		elif not asked.is_empty():
+			var count: int = 0
+			for code: int in asked:
+				count += int(asked[code])
+			notes.append([GIVEN_DRAWN, "%s %s asked in %s and placed in %d %s, the one colour it is drawn in."
+				% [part, "was" if count == 1 else "x%d were" % count, _asked_in(asked), colour,
+					_colour_name(colour)]])
+	return notes
+
+
+## [param asked], colour -> how many, in words: "4 Red", or "4 Red (x3) and 1 Blue".
+func _asked_in(asked: Dictionary) -> String:
+	var said := PackedStringArray()
+	for code: int in asked:
+		said.append("%d %s%s" % [code, _colour_name(code),
+			"" if int(asked[code]) == 1 or asked.size() == 1 else " (x%d)" % int(asked[code])])
+	return " and ".join(said)
+
+
+## What [method _current_parts] and [method _made_colours] say a part was
+## given that it was not asked as: its colour drawn in one, made in another,
+## or renamed alone. Said in that order, the colours first.
+const GIVEN_DRAWN := "drawn"
+const GIVEN_MADE := "made"
+const GIVEN_RENAMED := "renamed"
+## Each kind's count of the parts past the ten named.
+const GIVEN_REST: Dictionary = {
+	GIVEN_DRAWN: "And %d more parts placed in the one colour each is drawn in.",
+	GIVEN_MADE: "And %d more parts placed in the nearest colour each was made in.",
+	GIVEN_RENAMED: "And %d more parts placed as the part made now in their shape and size, "
+		+ "for numbers LDraw keeps only for old files."}
+## A refusal or a note names at most ten and counts the rest.
+const GIVEN_NAMED := 10
+
+
+## What a read or an edit gave its parts that they were not asked as, [kind,
+## words] a note ([method _current_parts], [method _made_colours]), said once
+## a note under one cap: at most ten named, colours first, and the rest counted
+## by kind. As advice, which a design's answer and every check carry (a
+## what-if's too), and as [member _made_said], which the answers that carry no
+## advice say: a placing's and an edit's.
+func _given_said(notes: Array) -> void:
 	var lines := PackedStringArray()
-	for one: Array in recoloured.values():
-		# A refusal or a note names at most ten and counts the rest.
-		if lines.size() == 10:
-			lines.append("And %d more parts placed in the one colour each is drawn in."
-				% (recoloured.size() - 10))
-			break
-		var line: String = ("%s %s asked in %d %s and placed in %d %s, the one colour it is "
-			+ "drawn in.") % [one[0], "was" if int(one[3]) == 1 else "x%d were" % int(one[3]),
-				int(one[1]), _colour_name(int(one[1])), int(one[2]), _colour_name(int(one[2]))]
-		lines.append(line)
-		# Its note above says the colour when it was renamed; else said here.
-		if not told.has(str(one[0])):
-			_pattern_advice.append(line)
+	var past: Dictionary = {}   ## kind -> how many not named
+	for kind: String in [GIVEN_DRAWN, GIVEN_MADE, GIVEN_RENAMED]:
+		for note: Array in notes:
+			if str(note[0]) != kind:
+				continue
+			if lines.size() < GIVEN_NAMED:
+				lines.append(str(note[1]))
+			else:
+				past[kind] = int(past.get(kind, 0)) + 1
+	for kind: String in [GIVEN_DRAWN, GIVEN_MADE, GIVEN_RENAMED]:
+		if past.has(kind):
+			lines.append(str(GIVEN_REST[kind]) % int(past[kind]))
+	_pattern_advice.append_array(lines)
 	_made_said = " ".join(lines)
 
 
 ## Each part a design puts in a colour the catalogue knows it was never made
 ## in, put in the nearest colour it was made in (PartLibrary.made_nearest),
-## and the design told once a part and colour what it was given, as advice
-## and in [member _made_said]. The Tested mark refuses a model with a part in
+## and what is to be said of it returned, a note a part and colour ([method
+## _given_said]). The Tested mark refuses a model with a part in
 ## a colour it was never made in, and advice alone left them there: of
 ## seed211's twelve house models (2026-10-24) the fox had six inverted
 ## slopes in orange, the rover a bracket in dark bluish grey, the bakery a
 ## ponytail in reddish brown and the treehouse its leaves in bright green,
 ## each recoloured by hand before it could be marked. A part already standing
 ## keeps its colour unless this change recolours it ([param also], by id).
-## Said after what _current_parts said of the same read, which begins it.
-func _made_colours(model: Model, also: Dictionary = {}) -> void:
+func _made_colours(model: Model, also: Dictionary = {}) -> Array:
 	if library == null:
-		return
+		return []
 	var told: Dictionary = {}         ## "part|colour" -> [part, was, now, how many]
 	for placement: Placement in model.placements:
 		if placement.id != 0 and not also.has(placement.id):
@@ -8510,17 +8582,14 @@ func _made_colours(model: Model, also: Dictionary = {}) -> void:
 			told[key] = [placement.part, placement.color, made, 0]
 		told[key][3] = int(told[key][3]) + 1
 		placement.color = made
-	var lines := PackedStringArray()
+	var notes: Array = []
 	for one: Array in told.values():
 		var count: int = int(one[3])
-		lines.append("%s (%s) %s never made in %d %s, so %s placed in %d %s, the nearest colour it was made in.%s" % [
+		notes.append([GIVEN_MADE, "%s (%s) %s never made in %d %s, so %s placed in %d %s, the nearest colour it was made in.%s" % [
 			one[0], _part_called(str(one[0])), "was" if count == 1 else "x%d were" % count, int(one[1]),
 			_colour_name(int(one[1])), "it is" if count == 1 else "they are", int(one[2]),
-			_colour_name(int(one[2])), _clear_lost(str(one[0]), int(one[1]), int(one[2]))])
-	if lines.is_empty():
-		return
-	_pattern_advice.append(" ".join(lines))
-	_made_said = (_made_said + " " + " ".join(lines)).strip_edges()
+			_colour_name(int(one[2])), _clear_lost(str(one[0]), int(one[1]), int(one[2]))]])
+	return notes
 
 
 ## Where a clear colour was asked of a part made in no clear colour and it was
@@ -12903,8 +12972,8 @@ static func _queue_assemblies(named: Array[Dictionary]) -> Array[Dictionary]:
 	return named.slice(0, MOST_ASSEMBLIES)
 
 
-## What the last design or edit read was given in place of a colour its part
-## was never made in ([method _made_colours]), or "".
+## What the last design or edit read gave its parts that they were not asked
+## as, a colour or a number ([method _given_said]), or "".
 var _made_said: String = ""
 ## What the last design read said of the parts its mirror patterns made with
 ## no mirror image, or could not make ([method _mirror_images]), or "": in
@@ -18053,19 +18122,24 @@ static func _tidy(value: float) -> String:
 ## failed is not ready again a millisecond later.
 func _ask_again(url: String, headers: PackedStringArray,
 		body: Dictionary) -> Array:
+	# Its run's only while no other has begun (_runs_begun): a Stop during the
+	# pause, then another request, and this went on asking for the new run.
+	var run: int = _runs_begun
 	for attempt: int in TRIES_WHEN_DROPPED:
-		if not _busy:
+		if not _busy or run != _runs_begun:
 			return []
 		if attempt > 0:
 			progress.emit("still trying — attempt %d of %d"
 				% [attempt + 1, TRIES_WHEN_DROPPED])
 			await get_tree().create_timer(2.0 * float(attempt)).timeout
-			if not _busy:
+			if not _busy or run != _runs_begun:
 				return []
 		if _http.request(url, headers, HTTPClient.METHOD_POST,
 				JSON.stringify(body)) != OK:
 			continue
 		var result: Array = await _http.request_completed
+		if run != _runs_begun:
+			return []
 		if int(result[0]) == HTTPRequest.RESULT_SUCCESS:
 			return result
 	return []

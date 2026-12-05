@@ -125,6 +125,19 @@ func _id_where(test: Callable) -> int:
 	return 0
 
 
+## [method _base_point] drawn in toward the floor's middle until a finger
+## reaches it. Simple frames the model, not the floor (framefit2), so beside a
+## model opened from Full the floor's own points can lie off the window, where
+## only a headless drop or tap lands (reds377).
+func _reach_base_point(x: float, z: float) -> Vector2:
+	var room: Rect2 = (_simple.call("model_room", root.get_visible_rect()) as Rect2).grow(-Phone.px(root, 30.0))
+	for step: int in 10:
+		var at: Vector2 = _base_point(x * (1.0 - step / 10.0), z * (1.0 - step / 10.0))
+		if room.has_point(at):
+			return at
+	return _base_point(x, z)
+
+
 func _to_simple() -> void:
 	_main.call("use_controls", &"simple")
 	await _frames(6)
@@ -226,7 +239,7 @@ func _case_ctx() -> void:
 					float(inside["turn_step"]), 90.0) and (inside["mode"] == "select" or inside["mode"] == "place"))
 			var put: int = 0
 			if variant == "put" or variant == "chose":
-				put = await _put("3003", 14, _base_point(0.35, 0.35))
+				put = await _put("3003", 14, _reach_base_point(0.35, 0.35))
 				await _seat_done()
 				var brick: BrickWorld.Brick = _world.get_brick(put)
 				_check("[%s] a 2 x 2 from the tray down at the model's top (%d, group \"%s\")" % [label, put,
@@ -280,7 +293,7 @@ func _case_undo() -> void:
 	var where: Array[String] = ["opened"]
 	# S1: a brick from Simple's tray.
 	await _to_simple()
-	var a: int = await _put("3003", 4, _base_point(0.3, 0.3))
+	var a: int = await _put("3003", 4, _reach_base_point(0.3, 0.3))
 	await _seat_done()
 	texts.append(_text())
 	where.append("Simple: a red 2 x 2 put")
@@ -541,7 +554,7 @@ func _case_carry() -> void:
 		await _to_simple()
 		_note2("[%s] in Simple: carrying %s, tool %s, the line \"%s\"" % [what, str(_builder.is_carrying()),
 			_verbs.mode, str(_simple.call("hint"))])
-		var spot: Vector2 = _base_point(0.4, -0.4)
+		var spot: Vector2 = _reach_base_point(0.4, -0.4)
 		var before: Dictionary = _records()
 		await _layer_tap(spot)
 		await _seat_done()

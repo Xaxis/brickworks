@@ -10,7 +10,7 @@ nav: The parts bin
 description: Find any part by name, number, shape or a photo, keep the ones you use, and choose its colour.
 ---
 
-The parts bin is where every part comes from. It is the top of the left-hand column; [[/]] goes straight to its search, opening the bin if it was put away (**View › Panels › Parts bin** shows or hides it).
+The parts bin is where every part comes from. It is the top of the left-hand column; [[/]] goes straight to its search, opening the bin if it was put away (**View › Panels › Parts bin** shows or hides it). On a phone it is the **Parts** sheet: see [the parts sheet](/docs/phone#parts).
 
 <!-- covers
 ui:parts bin

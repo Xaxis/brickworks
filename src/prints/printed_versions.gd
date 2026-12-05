@@ -97,8 +97,9 @@ func open(plain: String, ids: PackedInt64Array, colour: int) -> void:
 	var all: Array[PartLibrary.PartInfo] = studio.versions_of(plain)
 	var printed: int = all.filter(func(one: PartLibrary.PartInfo) -> bool:
 		return one.decor() & PartLibrary.PartInfo.PRINTED != 0).size()
-	_heading.text = "Printed versions of %s %s: %d print%s%s" % [plain,
-		Inventory._tidy(info.name) if info != null else "", printed, "" if printed == 1 else "s",
+	_heading.text = Language.count(printed, "Printed versions of %s %s: %d print%s",
+		"Printed versions of %s %s: %d prints%s") % [plain,
+		Inventory._tidy(info.name) if info != null else "", printed,
 		", %d stickered" % (all.size() - printed) if all.size() > printed else ""]
 	_search.text = ""
 	_status.text = ("Click one to swap %s for it, in %s colour, where it stands. Edit, Undo "

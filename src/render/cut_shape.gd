@@ -109,6 +109,27 @@ static func written_into(text: String, scheme: Dictionary) -> String:
 		else PackedStringArray())])
 
 
+## [param scheme] ([method written_into]'s) moved [param by], in the file's
+## coordinates (LDraw's): the model it cuts now lies that far from where it
+## did in its file (ModelStore._frame_moved: a design named a lifted file,
+## which is then written where it stands). Empty stays empty.
+static func moved(scheme: Dictionary, by: Vector3) -> Dictionary:
+	if scheme.is_empty() or by == Vector3.ZERO:
+		return scheme
+	var out: Dictionary = scheme.duplicate(true)
+	if str(scheme.get("shape")) == "plane":
+		var n: int = AXES.find(str(scheme.get("axis")))
+		if n >= 0:
+			out["at"] = snappedf(float(scheme.get("at", 0.0)) + by[n], 0.001)
+		return out
+	for key: String in ["from", "to"]:
+		var at: Variant = scheme.get(key)
+		if at is Array and (at as Array).size() == 3:
+			out[key] = [snappedf(float(at[0]) + by.x, 0.001), snappedf(float(at[1]) + by.y, 0.001),
+				snappedf(float(at[2]) + by.z, 0.001)]
+	return out
+
+
 ## The cut [param text] keeps, as [method written_into] was given it; empty
 ## when it keeps none, or one this cannot read.
 static func read(text: String) -> Dictionary:

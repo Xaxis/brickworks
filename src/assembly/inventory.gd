@@ -235,14 +235,15 @@ static func pieces_in(world: BrickWorld, library: PartLibrary,
 
 
 ## [method pieces_in] of the model being edited, counted again only when it
-## has changed: the world's revision, the scenery, or the undo history (a
+## has changed: the world's model_revision (not a part lifted or put back
+## where it stood, which counts the same), the scenery, or the undo history (a
 ## part moved out of a hose's sub-model changes neither of the others). The
 ## counts line asks at every redraw and the model tree's header at every
 ## redraw and twice a second; on Orthanc's 10,101 parts a count is 15 ms,
 ## and counted afresh each time it made every move of the cut 30 to 60 ms.
 static func pieces_of_model(world: BrickWorld, library: PartLibrary, scenery: Dictionary,
 		history_depth: int) -> int:
-	var at: Array = [world.get_instance_id(), world.revision, scenery.size(), history_depth]
+	var at: Array = [world.get_instance_id(), world.model_revision, scenery.size(), history_depth]
 	if at != _model_counted_at:
 		_model_counted_at = at
 		_model_count = pieces_in(world, library, scenery)

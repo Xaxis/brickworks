@@ -527,7 +527,7 @@ function turn(post, how) {
   const id = post.dataset.id;
   const view = import("/viewer3d.js")
     .then((made) => made.open3d(shell, { scene: link.dataset.scene, name, app: appAt(`view=${id}`), how: how === "hover" ? "mouse" : how,
-      look: "app", spin: true, timings: { asked }, closed: () => { if (turning?.shell === shell) closeTurn(); } }))
+      look: "app", spin: true, card: true, timings: { asked }, closed: () => { if (turning?.shell === shell) closeTurn(); } }))
     .catch(() => {
       shell.dataset.state = "failed";
       shell.querySelector(".view3d-said").textContent = say("The 3D view could not load. The picture is still here; try again in a moment.");

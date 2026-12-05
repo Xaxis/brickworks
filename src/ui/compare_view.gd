@@ -327,8 +327,8 @@ func bounds_of(change: ModelDiff.Change) -> AABB:
 
 func _fill() -> void:
 	var counted: Dictionary = diff.counts()
-	_with.text = "With the save of %s, %d part%s; the model now has %d." % [version.when(),
-		version.parts, "" if version.parts == 1 else "s", diff.parts_now]
+	_with.text = Language.count(version.parts, "With the save of %s, %d part; the model now has %d.",
+		"With the save of %s, %d parts; the model now has %d.") % [version.when(), version.parts, diff.parts_now]
 	_inside.visible = not inside.is_empty()
 	_inside.text = ("Inside %s only, the sub-assembly being edited: leave it to compare the "
 		+ "whole model.") % Assemblies.label(inside) if not inside.is_empty() else ""
@@ -358,7 +358,7 @@ func _say_chosen() -> void:
 	_next.disabled = count == 0
 	var change: ModelDiff.Change = _chosen_change()
 	_at.text = "%d of %d" % [chosen + 1, count] if change != null \
-		else ("%d change%s" % [count, "" if count == 1 else "s"] if count > 0 else "")
+		else (Counted.of(count, "change") if count > 0 else "")
 	_what.visible = change != null
 	_what.text = words(change) if change != null else ""
 
@@ -402,13 +402,13 @@ static func _distance(step: Vector3) -> String:
 	var across: float = Vector2(step.x, step.z).length() / 20.0
 	var up: float = absf(step.y) / 8.0
 	var said_now := PackedStringArray()
-	for pair: Array in [[across, "stud"], [up, "plate"]]:
+	for pair: Array in [[across, "%s stud", "%s studs"], [up, "%s plate", "%s plates"]]:
 		var n: float = pair[0]
 		if n < 0.05:
 			continue
 		var whole: bool = is_equal_approx(n, roundf(n))
-		said_now.append("%s %s%s" % [str(roundi(n)) if whole else "%.1f" % n, pair[1],
-			"" if whole and roundi(n) == 1 else "s"])
+		said_now.append(Language.count(roundi(n) if whole else n, pair[1], pair[2])
+			% (str(roundi(n)) if whole else "%.1f" % n))
 	return " and ".join(said_now) if not said_now.is_empty() else "%.1f LDU" % step.length()
 
 

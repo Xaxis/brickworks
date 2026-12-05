@@ -85,10 +85,19 @@ def test_todays_answers_lead_with_the_newest_real_build_and_the_challenge_third(
     real = [one for one in given["newest"]["models"] if one["by"]["handle"] != "brickworks"]
     assert real, "web/_home.json keeps a builder's own build"
     assert items[0] == {"kind": "build", "id": real[0]["id"], "pick": False}
+    # The snapshot's pick is the house's cactus of 10-24, which the showcase
+    # gate FAILs (docs/showcase/GATE.txt): never called the week's pick, as
+    # the server's shelves hold it (gatefix). rel-m373's preview baked live's
+    # held pick as Week's pick while its own gallery had none (m373held).
     pick = given["shelves"]["pick"]["model"]["id"]
-    seeds = [one["id"] for one in items if one["kind"] == "build" and one["id"] not in {m["id"] for m in real}]
+    assert not any(one["pick"] for one in items), "a pick the gate holds is never the week's pick"
+    # A pick that may lead (a builder's own) heads the house's own.
+    mine = {**given, "shelves": {**given["shelves"], "pick": {**given["shelves"]["pick"],
+            "model": {**given["shelves"]["pick"]["model"], "by": {"handle": "ann-builds", "name": "Ann"}}}}}
+    led, _ = written(mine)
+    seeds = [one["id"] for one in led if one["kind"] == "build" and one["id"] not in {m["id"] for m in real}]
     assert seeds and seeds[0] == pick, "the week's pick heads the house's own"
-    assert {"kind": "build", "id": pick, "pick": True} in items
+    assert {"kind": "build", "id": pick, "pick": True} in led
     assert items[2]["kind"] == "challenge"
     assert [one["kind"] for one in items].count("try") == 1
     posts = feed(page)

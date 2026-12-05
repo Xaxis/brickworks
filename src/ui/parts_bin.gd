@@ -128,12 +128,13 @@ var _swatches: Dictionary = {}         ## int code -> Swatch
 var _category_row: FlowContainer
 var _category_scroll: ScrollContainer
 ## A finger's bin on a screen under SHORT_SCREEN points tall (a phone on its
-## side) or given under SHORT_ROOM (a half sheet). Prints and List stand in
-## the head of the sheet it is in, beside Done (set_head), the status line
-## is said only where no part is listed (_fit_foot_line), and the chips'
-## window is as tall as the shelves' rows, no taller. At 844 x 390 the chips
-## took three rows and the status four lines, and the parts were a sliver
-## under them (phonesizes, the lead's look).
+## side) or given under SHORT_ROOM (a half sheet). Prints and List stand at
+## the top of its list, over the parts, a drag down from where a new list is
+## held (_place_foot_buttons), the status line is said only where no part is
+## listed (_fit_foot_line), and the chips' window is as tall as the
+## shelves' rows, no taller. At 844 x 390 the chips took three rows and the
+## status four lines, and the parts were a sliver under them (phonesizes,
+## the lead's look).
 ##
 ## The shelves stay in sight here as everywhere (_fit_shelves). Short, the
 ## chips once shared the search's row as one line a finger slid sideways:
@@ -145,10 +146,14 @@ var short: bool = false
 var _short_due: bool = false
 ## The status line, then Prints and List, under the parts.
 var _foot: HFlowContainer
-## Where Prints and List stand while short: the head of the sheet the bin
-## is in, before its Done (set_head).
+## The head of the sheet a finger's bin is in, and its Done (set_head): the
+## search stands there, before Done, kept in place as the list scrolls.
 var _head_row: Control
 var _head_done: Control
+## A finger's bin's own head, "Parts" and Make a part, Print and Stickers:
+## the top of its list, a drag down from where a new list is held. Prints
+## and List stand there while short.
+var _bin_head: Control
 ## Points tall under which a finger's bin is short.
 const SHORT_SCREEN := 500.0
 ## Points of its own height under which a finger's bin is short, whatever
@@ -415,6 +420,14 @@ func _build() -> void:
 	var category_scroll := ScrollContainer.new()
 	category_scroll.custom_minimum_size = Vector2(0, _z(58))
 	category_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# A finger's chips scroll with its list, never in a window of their own:
+	# as tall as the chips it shows (_fold_chips). A window of its own in the
+	# list was a second scroller under the finger, which took the list's
+	# drags and wheel for its own rows, and its bar beside the list's
+	# (binsearch151, the lead's look at 150%).
+	if by_finger:
+		category_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		category_scroll.custom_minimum_size.y = 0.0
 	root.add_child(category_scroll)
 	_category_scroll = category_scroll
 	category_scroll.resized.connect(_fit_palette)
@@ -429,6 +442,8 @@ func _build() -> void:
 	# The shelves' rows are counted as the row lays them out (_fit_shelves):
 	# fitted again each time it has.
 	_category_row.sort_children.connect(_fit_palette)
+	if by_finger:
+		_category_row.sort_children.connect(_fit_chip_window)
 	# An open palette's line: its name, Add and the rest (palettes).
 	_build_shelf_line(root)
 
@@ -483,8 +498,11 @@ func _build() -> void:
 	# sheet half a phone high or a phone on its side has: the sheet was
 	# laid taller than its room and its foot went past the screen's bottom
 	# (rel-m226: Prints and List at 801 of 844; on its side the whole foot
-	# under the screen).
+	# under the screen). The search is not one of them: it stands in the
+	# sheet's head (set_head). The chips scroll with the parts too, folded to
+	# what leaves a whole row of parts in sight (_fold_chips).
 	if by_finger:
+		_bin_head = head
 		var page := VBoxContainer.new()
 		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		page.add_theme_constant_override("separation", int(_z(4)))
@@ -512,6 +530,32 @@ func _build() -> void:
 		# had its 47 units: scrolled 4, the search at 51 (bin_list_top).
 		_scroll.get_v_scroll_bar().changed.connect(_hold_at_search)
 		page.sort_children.connect(_hold_at_search)
+		# And once the list's view is laid out at a new height, or the grid
+		# its rows: where the hold shows the first row whole under the
+		# chips (_search_top), it reads the view's height and the row's
+		# place. Heard on the page and the bar alone, a phone on its side at
+		# 130% was held at its chips as the sheet came down to its height,
+		# its first row under the list's foot (binsearch150).
+		_scroll.resized.connect(_hold_soon)
+		_grid.sort_children.connect(_hold_soon)
+		# The chips folded to what the list's new height leaves room for.
+		_scroll.resized.connect(_fold_soon)
+		category_scroll.resized.connect(_fold_soon)
+		# Every shelf and category a tap away where they are folded: the
+		# last chip, or in the sheet's head where no row of chips fits
+		# over a row of parts (_fold_chips).
+		_more_chip = Button.new()
+		_more_chip.name = "bin_more_shelves"
+		_more_chip.set_meta("more", true)
+		_more_chip.text = "More"
+		_more_chip.tooltip_text = "Every shelf and category"
+		_more_chip.accessibility_name = "Every shelf and category"
+		FocusGuard.by_keyboard(_more_chip)
+		_more_chip.add_theme_font_size_override("font_size", ceili(_z(12)))
+		_more_chip.custom_minimum_size = Vector2(least, least)
+		_more_chip.pressed.connect(_end_typing)
+		_more_chip.pressed.connect(_toggle_more)
+		_category_row.add_child(_more_chip)
 
 	# The status line, and at its end how the parts are shown, as a file
 	# window keeps its views at its foot: with their prints or without, as
@@ -723,7 +767,8 @@ func _build_categories() -> void:
 		_categories.append(category)
 
 	for child: Node in _category_row.get_children():
-		child.queue_free()
+		if child != _more_chip:
+			child.queue_free()
 	for category: String in _categories:
 		var button := Button.new()
 		var total: int = int(counts.get(category, 0))
@@ -741,6 +786,7 @@ func _build_categories() -> void:
 		# A catalogue that says no part's year has no New to offer.
 		if category == NEW:
 			button.visible = _new_latest > 0
+			button.set_meta("offered", button.visible)
 		button.toggle_mode = true
 		button.button_pressed = category == _category
 		FocusGuard.by_keyboard(button)
@@ -749,6 +795,9 @@ func _build_categories() -> void:
 		button.pressed.connect(_end_typing)
 		button.pressed.connect(_on_category.bind(category))
 		_category_row.add_child(button)
+	# More after them all.
+	if _more_chip != null and _more_chip.get_parent() == _category_row:
+		_category_row.move_child(_more_chip, -1)
 	_count_chips()
 	# Whole rows and the scroll bar to say there are more (_fit_palette).
 	# A fixed 58 showed the top few units of a third row's buttons.
@@ -756,6 +805,7 @@ func _build_categories() -> void:
 		var last: Control = _category_row.get_child(_category_row.get_child_count() - 1)
 		_chip_tall = last.get_combined_minimum_size().y
 	_chip_widths.clear()
+	_chip_wholes.clear()
 	_fit_palette()
 
 
@@ -824,6 +874,9 @@ var _shelves_short: bool = false
 ## A chip's least width for its words, by its words: every chip has the same
 ## font, size and box. Cleared with a new language.
 var _chip_widths: Dictionary = {}
+## A chip's words whole, by its words, as _fit_chips measures them: every
+## chip has the same font, size and box. Cleared with them.
+var _chip_wholes: Dictionary = {}
 ## The rows the shelves took when last fitted in sight (_fit_shelves).
 var _shelf_rows: int = 1
 
@@ -844,11 +897,13 @@ func _fit_shelves() -> int:
 	# visibility_changed and resized fit it then).
 	if _category_row == null or _category_scroll == null or not _category_scroll.is_visible_in_tree():
 		return _shelf_rows
+	# Those folded behind More too (_fold_chips): their words are worked out
+	# whatever the fold, so that folding never changes them.
 	var chips: Array[Button] = []
 	for child: Node in _category_row.get_children():
 		var chip := child as Button
-		if chip != null and chip.visible and not chip.is_queued_for_deletion() \
-				and str(chip.get_meta("category", "")) in SHELVES:
+		if chip != null and (chip.visible or bool(chip.get_meta("folded", false))) \
+				and not chip.is_queued_for_deletion() and str(chip.get_meta("category", "")) in SHELVES:
 			chips.append(chip)
 	# The window's width less its scroll bar, which the categories after the
 	# shelves bring, and no wider than the row is laid out: what the row wraps
@@ -882,7 +937,8 @@ func _fit_shelves() -> int:
 	# moves the row's wrap, so this settles at the next sort.
 	var tops: Dictionary = {}
 	for chip: Button in chips:
-		tops[roundi(chip.position.y)] = true
+		if chip.visible:
+			tops[roundi(chip.position.y)] = true
 	_shelf_rows = maxi(_shelf_rows, tops.size())
 	return _shelf_rows
 
@@ -906,9 +962,15 @@ func _fit_chips() -> void:
 		var chip := child as Button
 		if chip == null:
 			continue
-		var font: Font = chip.get_theme_font("font")
-		var whole: float = ceilf(font.get_string_size(chip.atr(chip.text), HORIZONTAL_ALIGNMENT_LEFT, -1,
-			chip.get_theme_font_size("font_size")).x + chip.get_theme_stylebox("normal").get_minimum_size().x)
+		# Measured once for its words and kept (_chip_wholes): measured at
+		# every fit, the 102 chips took 1.6 ms a fit, and a phone's sheet
+		# fits them three times an open, nine times the first (sheetspeed).
+		if not _chip_wholes.has(chip.text):
+			var font: Font = chip.get_theme_font("font")
+			_chip_wholes[chip.text] = ceilf(font.get_string_size(chip.atr(chip.text),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, chip.get_theme_font_size("font_size")).x
+				+ chip.get_theme_stylebox("normal").get_minimum_size().x)
+		var whole: float = _chip_wholes[chip.text]
 		var cut: bool = whole > room
 		var overrun: TextServer.OverrunBehavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS if cut \
 			else TextServer.OVERRUN_NO_TRIMMING
@@ -974,37 +1036,67 @@ func _lay_short() -> void:
 	_update_status()
 
 
-## Where Prints and List stand while the bin is short: in [param row], the
-## head of the sheet the bin is in, before [param done]. PhoneShell gives
-## its Parts sheet's, and none (null) before it frees that sheet, which
-## puts them back at the bin's foot.
+## The head of the sheet a finger's bin is in: [param row], with [param
+## done] its Done. The search stands there, before Done, as wide as the
+## head leaves it, kept in place as the list scrolls, as a phone's sheet of
+## things to find keeps its search (Maps, Music's Add to a playlist). In
+## the list it scrolled away with the rows over the parts: a half Parts
+## sheet at 150% showed it cut in half under Done once the list moved, and
+## an SE's held its first row in sight with the search above it, gone
+## (binsearch150). Its row costs a short sheet nothing: on its side at 150%
+## a search of its own over the list left the list less than a row.
+## PhoneShell gives its Parts sheet's, and none (null) before it frees that
+## sheet, which puts the search back over the chips.
 func set_head(row: Control, done: Control) -> void:
 	_head_row = row
 	_head_done = done
+	_place_search()
 	_place_foot_buttons()
+	# More out of a head about to be freed, or into the new one (_fold_chips).
+	_fold_chips()
 
 
+func _place_search() -> void:
+	if _search == null or _step_line == null:
+		return
+	var into_head: bool = by_finger and is_instance_valid(_head_row) and is_instance_valid(_head_done) \
+		and _head_done.get_parent() == _head_row
+	var parent: Node = _search.get_parent()
+	if into_head:
+		if parent != _head_row:
+			if parent != null:
+				parent.remove_child(_search)
+			_head_row.add_child(_search)
+			_head_row.move_child(_search, _head_done.get_index())
+		_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_search.size_flags_vertical = _head_done.size_flags_vertical
+		return
+	# Back where it stands in the bin: under the step's line, over the chips.
+	var home: Node = _step_line.get_parent()
+	if parent != home:
+		if parent != null:
+			parent.remove_child(_search)
+		home.add_child(_search)
+		home.move_child(_search, _step_line.get_index() + 1)
+	_search.size_flags_horizontal = Control.SIZE_FILL
+	_search.size_flags_vertical = Control.SIZE_FILL
+
+
+## Prints and List at the foot, or while short at the top of the list, over
+## the parts, a drag down from where a new list is held (as a phone's file
+## list keeps its view's buttons). Short they once stood in the sheet's head
+## beside Done (devicewalk2), which the search now has.
 func _place_foot_buttons() -> void:
 	if _prints == null or _list == null or _foot == null:
 		return
-	var into_head: bool = short and is_instance_valid(_head_row) and is_instance_valid(_head_done) \
-		and _head_done.get_parent() == _head_row
+	var home: Control = _bin_head if short and _bin_head != null else _foot
 	for button: Button in [_prints, _list]:
 		var parent: Node = button.get_parent()
-		# In the head, the row's height as Done has it: List stood 5 points
-		# short of Done beside it (devicewalk2). At the foot, at its top.
-		button.size_flags_vertical = _head_done.size_flags_vertical if into_head \
-			else Control.SIZE_SHRINK_BEGIN
-		if into_head:
-			if parent != _head_row:
-				if parent != null:
-					parent.remove_child(button)
-				_head_row.add_child(button)
-				_head_row.move_child(button, _head_done.get_index())
-		elif parent != _foot:
+		button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		if parent != home:
 			if parent != null:
 				parent.remove_child(button)
-			_foot.add_child(button)
+			home.add_child(button)
 	_fit_foot_line()
 
 
@@ -1025,20 +1117,219 @@ func _fit_foot_line() -> void:
 		_foot.visible = any
 
 
-## Where a new list is held in a phone's page: at its search, or lower by as
-## little as shows its first row whole, where the search, the shelves and a
-## row are taller than the list (a short sheet at 130% or 150%, a phone on
-## its side). While the search is typed in it stays in sight. Held at the
-## search alone, Techniques pressed there showed the search and the shelves
-## and none of its constructions (binshelf_phone_probe); the shelves are a
-## drag up the same list, as a phone's list keeps what is over it.
+## Where a new list is held in a phone's page: at its top, under the bin's
+## head and the set's and step's lines (the chips where they are in the
+## list, else the open palette's line or the parts), or lower by as little
+## as shows its first row whole, where the shelves and a row are taller than
+## the list (a short sheet at 130% or 150%, a phone on its side). Held at
+## the shelves alone, Techniques pressed there showed the shelves and none
+## of its constructions (binshelf_phone_probe); the shelves are a drag up
+## the same list, as a phone's list keeps what is over it. The search is in
+## the sheet's head, in sight however the list is held (set_head).
 func _search_top() -> float:
-	var top: float = _search.position.y
+	var top: float = _list_top_row()
 	var row: Control = _first_row()
-	if row == null or _search.has_focus() or _grid.get_parent() == _scroll:
+	# Every shelf and category unfolded (More): at their top, as asked.
+	if row == null or _grid.get_parent() == _scroll or _more_open:
 		return top
 	var at: float = _grid.position.y + row.position.y
 	return clampf(at + row.size.y - _scroll.size.y, top, maxf(top, at))
+
+
+## The top of a phone's list under the rows a new list is held past: the
+## first shown after the step's line.
+func _list_top_row() -> float:
+	var page: Node = _grid.get_parent()
+	if page == _scroll or _step_line.get_parent() != page:
+		return 0.0
+	for at: int in range(_step_line.get_index() + 1, page.get_child_count()):
+		var row := page.get_child(at) as Control
+		if row != null and row.visible:
+			return row.position.y
+	return _grid.position.y
+
+
+## A finger's chips at the top of its list, the one scroller in the sheet,
+## folded to as many rows as leave the list's view a whole row of parts
+## under them as it opens: the shelves first, as many as those rows hold
+## with More after them, which unfolds every shelf and category there, as
+## a phone's row of filters keeps a "More" (Fewer folds them again). The
+## shelf shown is never folded away. Where not one row of chips fits over a
+## row of parts (a phone on its side at 150%: a 129-point list, a tile 95
+## and a chip 44), More stands in the sheet's head beside the search, and
+## the list opens on its parts. binsearch150 kept the chips over the list in
+## a window of their own: at 150% upright it scrolled its own rows beside the
+## list's (two bars), and the list under it had about a row.
+func _fold_chips() -> void:
+	_fold_due = false
+	if not by_finger or _more_chip == null or _category_row == null or _category_scroll == null:
+		return
+	var chips: Array[Button] = []
+	for child: Node in _category_row.get_children():
+		var chip := child as Button
+		if chip == null or chip == _more_chip or chip.is_queued_for_deletion():
+			continue
+		if bool(chip.get_meta("offered", true)):
+			chips.append(chip)
+		else:
+			_show_chip(chip, false)
+	var rows: int = _chip_rows_room()
+	# In the head it stays while the chips are unfolded in the list (Fewer).
+	var heading: bool = rows == 0 and is_instance_valid(_head_row) \
+		and is_instance_valid(_head_done) and _head_done.get_parent() == _head_row
+	var shown: Dictionary = {}
+	if _more_open:
+		for chip: Button in chips:
+			shown[chip] = true
+	elif not heading:
+		shown = _chips_in(chips, rows)
+	for chip: Button in chips:
+		_show_chip(chip, shown.has(chip))
+	var folded: bool = shown.size() < chips.size()
+	_place_more(heading)
+	_more_chip.visible = folded or _more_open
+	var words: String = "Fewer" if _more_open else "More"
+	if _more_chip.text != words:
+		_more_chip.text = words
+	# Folded into the head, the chips have nothing to show in the list.
+	var any: bool = not shown.is_empty() or _more_chip.get_parent() == _category_row
+	if _category_scroll.visible != any:
+		_category_scroll.visible = any
+
+
+## A finger's chips' window as tall as the rows its chips are laid out in,
+## the last row whole. A FlowContainer lays its rows out in whole units and
+## says it is as tall as those, but a chip is a fingertip at the bin's zoom
+## (least), a fraction of a unit over: 73.6 tall chips are laid in rows 73
+## apart and the last row's foot is 0.6 past the row's (flow_test in
+## binsearch152's FINDINGS). The window took its height from the row's and
+## cut the last row by that fraction: at 430 x 932 Techniques, Fits and Like
+## this lay outside it, and at 390 x 844 in binrow_phone the same three.
+## Before binsearch151 the window was given its height from the chips' own
+## (_chip_tall), as the desktop's still is.
+func _fit_chip_window() -> void:
+	var foot: float = 0.0
+	for child: Node in _category_row.get_children():
+		var chip := child as Control
+		if chip != null and chip.visible and not chip.is_queued_for_deletion():
+			foot = maxf(foot, chip.position.y + chip.size.y)
+	var tall: float = ceilf(foot - 0.01)
+	if absf(_category_scroll.custom_minimum_size.y - tall) > 0.01:
+		_category_scroll.custom_minimum_size.y = tall
+
+
+func _fold_soon() -> void:
+	if by_finger and not _fold_due:
+		_fold_due = true
+		_fold_chips.call_deferred()
+
+
+## A chip shown or folded away, said on it ("folded") for what reads it.
+func _show_chip(chip: Button, shown: bool) -> void:
+	var offered: bool = bool(chip.get_meta("offered", true))
+	if chip.visible != (shown and offered):
+		chip.visible = shown and offered
+	chip.set_meta("folded", offered and not shown)
+
+
+## The shelves of [param chips] shown in [param rows] rows with More after
+## them, the shelf shown among them whatever its place; all shelves where
+## the list is not laid out yet (rows under 0).
+func _chips_in(chips: Array[Button], rows: int) -> Dictionary:
+	var shelves: Array[Button] = []
+	var chosen: Button = null
+	for chip: Button in chips:
+		var category: String = str(chip.get_meta("category", ""))
+		if category in SHELVES:
+			shelves.append(chip)
+		if category == _category:
+			chosen = chip
+	var everything: bool = shelves.size() == chips.size()
+	var room: float = _category_scroll.size.x
+	if _category_row.size.x > 0.0:
+		room = minf(room, _category_row.size.x)
+	var gap: float = float(_category_row.get_theme_constant("h_separation"))
+	var take: int = shelves.size()
+	while rows > 0 and room > 0.0 and take > 0:
+		var widths := PackedFloat32Array()
+		var chosen_in: bool = false
+		for n: int in take:
+			widths.append(shelves[n].get_combined_minimum_size().x)
+			chosen_in = chosen_in or shelves[n] == chosen
+		if chosen != null and not chosen_in:
+			widths.append(chosen.get_combined_minimum_size().x)
+		if not (everything and take == shelves.size()):
+			widths.append(_more_chip.get_combined_minimum_size().x)
+		if rows_of(widths, room, gap) <= rows:
+			break
+		take -= 1
+	var shown: Dictionary = {}
+	for n: int in take:
+		shown[shelves[n]] = true
+	if chosen != null:
+		shown[chosen] = true
+	return shown
+
+
+## How many rows of chips the list's view has room for over a whole row of
+## parts (a tile, the tallest a list shows) and the open palette's line;
+## -1 while the list is not laid out.
+func _chip_rows_room() -> int:
+	if _scroll == null or _grid == null or _grid.get_parent() == _scroll or not _scroll.is_visible_in_tree() \
+			or _scroll.size.y <= 0.0 or _chip_tall <= 0.0 or _category_scroll.size.x <= 0.0 \
+			and _category_scroll.visible:
+		return -1
+	var page := _grid.get_parent() as Control
+	var sep: float = float(page.get_theme_constant("separation"))
+	var gap: float = float(_category_row.get_theme_constant("v_separation"))
+	var room: float = _scroll.size.y - _tile_tall() - sep
+	if _shelf_line != null and _shelf_line.visible:
+		room -= _shelf_line.get_combined_minimum_size().y + sep
+	return maxi(0, floori((room + gap + 0.5) / (_chip_tall + gap)))
+
+
+## More at the end of the chips, or in the sheet's head before Done (the
+## search's row), one height with Done there.
+func _place_more(heading: bool) -> void:
+	var home: Control = _head_row if heading else _category_row
+	if _more_chip.get_parent() != home:
+		if _more_chip.get_parent() != null:
+			_more_chip.get_parent().remove_child(_more_chip)
+		home.add_child(_more_chip)
+		if heading:
+			home.move_child(_more_chip, _head_done.get_index())
+	if heading:
+		_more_chip.custom_minimum_size.y = _head_done.get_combined_minimum_size().y
+		_more_chip.size_flags_vertical = _head_done.size_flags_vertical
+	else:
+		_more_chip.custom_minimum_size.y = least
+		_more_chip.size_flags_vertical = Control.SIZE_FILL
+
+
+## More pressed: every shelf and category in the list, at its top, or
+## folded again.
+func _toggle_more() -> void:
+	_more_open = not _more_open
+	_fold_chips()
+	_at_search = true
+	_hold_at_search.call_deferred()
+
+
+var _more_chip: Button
+var _more_open: bool = false
+var _fold_due: bool = false
+
+
+## A finger's tile's height, as made (_new_tile): one in the list or put by,
+## else as one is made.
+func _tile_tall() -> float:
+	for child: Node in _grid.get_children():
+		if child is Control and child.has_meta("tile"):
+			return (child as Control).get_combined_minimum_size().y
+	for item: Variant in _put_by:
+		if is_instance_valid(item):
+			return (item as Control).get_combined_minimum_size().y
+	return _z(84)
 
 
 ## A chip pressed by a finger ends the typing, as tapping away from a field
@@ -1294,7 +1585,12 @@ func _fit_palette() -> void:
 	_fit_chips()
 	# Two rows of chips, or one in a column too short to spare them or a
 	# short bin, and always as many as every shelf takes (_fit_shelves).
-	if _chip_tall > 0.0:
+	# A finger's chips' window is as tall as the chips it shows, folded to
+	# what its list has room for (_fold_chips).
+	if by_finger:
+		_fit_shelves()
+		_fold_soon()
+	elif _chip_tall > 0.0:
 		var rows: int = maxi(2 if tall_column >= SHORT and not short else 1, _fit_shelves())
 		_category_scroll.custom_minimum_size.y = _chip_tall * rows \
 			+ float(_category_row.get_theme_constant("v_separation")) * (rows - 1)
@@ -1838,6 +2134,9 @@ func _on_category(name: String) -> void:
 	for child: Node in _category_row.get_children():
 		var button: Button = child
 		button.button_pressed = str(button.get_meta("category", "")) == name
+	# A shelf or category chosen folds the rest again, the one chosen shown.
+	_more_open = false
+	_fold_chips()
 	_search_soon(_search.text)
 
 
@@ -1923,6 +2222,8 @@ func _on_search_typed(text: String) -> void:
 ## Another language chosen: each tile's name said in it and fitted again
 ## (said_name), and what is typed searched in it.
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_first_shown()
 	# The tiles put by, out of the window, go with the bin, and a search on a
 	# worker is waited for: it marks the parts.
 	if what == NOTIFICATION_PREDELETE:
@@ -1941,6 +2242,7 @@ func _notification(what: int) -> void:
 		return
 	# The chips' words are as wide as the language says them (_fit_shelves).
 	_chip_widths.clear()
+	_chip_wholes.clear()
 	_fit_palette.call_deferred()
 	# The search's hint whole in its width in this language too.
 	(func() -> void: _show_search_hint()).call_deferred()
@@ -1998,7 +2300,11 @@ func _process(_delta: float) -> void:
 	# Only while the grid is seen: laid out hidden (a desktop started in
 	# Simple, its column put away) the bar kept saying "near the end", and a
 	# page a frame made a tile for every one of 10,240 parts (simplereview F3).
-	if _shown < _display.size() and _scroll != null and _scroll.is_visible_in_tree():
+	# Nor while the tiles are held for the sheet's first frame (_first_shown):
+	# the search and chips alone were "near the end", and the first open made
+	# a second page, 12 ms then and 64 tiles laid out in the next frame.
+	if _shown < _display.size() and _scroll != null and _scroll.is_visible_in_tree() \
+			and _grid.is_visible_in_tree():
 		var bar: VScrollBar = _scroll.get_v_scroll_bar()
 		if bar.max_value > 0.0 and bar.max_value - bar.value - bar.page < MORE_ROOM:
 			# A page a frame at most, so no one frame makes them all.
@@ -3231,6 +3537,13 @@ func _hold_at_search() -> void:
 		_scroll.scroll_vertical = roundi(_search_top())
 
 
+## Held again after the layout this frame queued, the list's own sort with
+## it (a call deferred runs after the sorts queued before it).
+func _hold_soon() -> void:
+	if _at_search:
+		_hold_at_search.call_deferred()
+
+
 ## The room under the parts, made as they are laid out or the list's view
 ## changes size: one view's height under the search, whatever is listed.
 ## Worked out a frame later, from the last frame's places, the list was
@@ -3273,6 +3586,51 @@ func _fill_grid(folded: Array = []) -> void:
 	if now < page:
 		_hold_page(page)
 	_show_more(now)
+	_warm_tiles()
+
+
+## Whether a waiting tile has been drawn once ahead (_warm_tiles).
+var _warmed: bool = false
+
+
+## Whether a finger's bin has been shown with its tiles (_first_shown).
+var _shown_once: bool = false
+
+
+## A finger's bin shown for the first time, in the sheet a finger opened:
+## its first frame laid out and drew the sheet, its search and chips, and
+## every tile's name and sketch for the first time, 50 to 80 ms at 390 x 844
+## on pre261 (sheetspeed). The sheet comes in its own frame and the tiles in
+## the next, as a phone's list comes in under the sheet it is in: their room
+## is kept for them under the chips, so nothing shown moves and the page
+## scrolls as far. Every later open has them laid out, and shows them in its
+## first frame.
+func _first_shown() -> void:
+	if _shown_once or not by_finger or _grid == null or not _grid.visible \
+			or _grid.get_child_count() == 0 or not is_visible_in_tree():
+		return
+	_shown_once = true
+	# Their room kept, so the page scrolls as far and its bar is the same.
+	var room := Control.new()
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.custom_minimum_size = Vector2(0.0, _grid.get_combined_minimum_size().y)
+	_grid.add_sibling(room)
+	_grid.visible = false
+	RenderingServer.frame_post_draw.connect(func() -> void:
+		if is_instance_valid(room):
+			room.free()
+		if is_instance_valid(_grid):
+			_grid.visible = true, CONNECT_ONE_SHOT)
+
+
+## A finger's bin, filled in a sheet not yet shown, has a tile of its first
+## list drawn once where no one sees it (ThumbTile.warm), so the first open
+## of the sheet draws its tiles as every open after it does.
+func _warm_tiles() -> void:
+	if _warmed or not by_finger or is_visible_in_tree() or _display.is_empty() or not is_inside_tree():
+		return
+	_warmed = true
+	ThumbTile.warm(get_viewport(), _display[0], _sketch_colour(_selected_color))
 
 
 ## The tiles of a new list's first page it is shown with in the frame it is
@@ -3534,6 +3892,7 @@ func draw_at(per_point: float) -> void:
 	_rezoom_tree(self, was)
 	_chip_tall *= zoom / was
 	_chip_widths.clear()
+	_chip_wholes.clear()
 	if _as_tiles and is_inside_tree():
 		_grid.columns = _tiles_across()
 	_fit_palette()
@@ -4004,7 +4363,7 @@ func _say_status() -> void:
 		_status.text = "%s made in %s%s" % [Counted.of(total, "part"),
 			library.color(_selected_color).name, "" if shown >= total else " — scroll for more"]
 	elif shown >= total:
-		_status.text = "%s part%s" % [_comma(total), "" if total == 1 else "s"]
+		_status.text = Counted.grouped(total, "part")
 	else:
 		_status.text = "Showing %s of %s — scroll for more" % [
 			_comma(shown), _comma(total)]
@@ -4674,9 +5033,10 @@ func _bind_fold_badge(badge: Button, info: PartLibrary.PartInfo) -> void:
 	var count: int = (_folds[info.id] as Array).size()
 	var opened: bool = _open.has(info.id)
 	badge.text = "%s%d" % ["−" if opened else "+", count]
-	badge.tooltip_text = "%s %s print%s, sticker%s and assembl%s of %s; typed, \"%s print\" lists them" % [
-		"Fold away" if opened else "Show", _comma(count), "" if count == 1 else "s",
-		"" if count == 1 else "s", "y" if count == 1 else "ies", info.id, info.id]
+	badge.tooltip_text = Language.count(count,
+		"%s %s print, sticker and assembly of %s; typed, \"%s print\" lists them",
+		"%s %s prints, stickers and assemblies of %s; typed, \"%s print\" lists them") % [
+		"Fold away" if opened else "Show", _comma(count), info.id, info.id]
 	badge.set_meta("folds_of", info.id)
 
 
@@ -4897,6 +5257,11 @@ static func side_words(info: PartLibrary.PartInfo) -> String:
 static func size_words(info: PartLibrary.PartInfo) -> String:
 	var studs: Vector2i = top_studs(info)
 	var sides: String = side_words(info)
+	# A brick's height is a sentence of its own, so a language says it in
+	# bricks (Stein), where "1 brick" alone is a count of parts (Teil).
+	if _height_text(info) == "1 brick":
+		return "%d x %d studs, 1 brick" % [studs.x, studs.y] if sides.is_empty() \
+			else "%d x %d, %s, 1 brick" % [studs.x, studs.y, sides]
 	if sides.is_empty():
 		return "%d x %d studs, %s" % [studs.x, studs.y, _height_text(info)]
 	return "%d x %d, %s, %s" % [studs.x, studs.y, sides, _height_text(info)]
@@ -5588,6 +5953,9 @@ func _count_chips() -> void:
 		var count: int = int(kinds.get(category, 0)) if _set_bin != null else int(button.get_meta("count"))
 		button.text = "%s %d" % [category, count]
 		button.visible = _set_bin == null or count > 0
+		button.set_meta("offered", button.visible)
+	# A finger's chips folded again over what is offered now.
+	_fold_chips()
 
 
 ## Which sets the bin is built from, in words, or "" for the whole library.
@@ -6122,6 +6490,8 @@ func _show_shelf_line() -> void:
 	if _shelf_line == null:
 		return
 	_shelf_line.visible = _category == PALETTES
+	# The line takes room the chips' rows were counted in (_chip_rows_room).
+	_fold_soon()
 	var open: bool = not _shelf_open.is_empty()
 	for control: Control in [_shelf_back, _shelf_name, _shelf_add, _shelf_more]:
 		control.visible = open

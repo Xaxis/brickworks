@@ -157,7 +157,7 @@ func _heard(event: InputEvent) -> void:
 			var list := (_lists[id] as WeakRef).get_ref() as ScrollContainer
 			if list == null:
 				_lists.erase(id)
-			elif list.is_visible_in_tree():
+			elif list.is_visible_in_tree() and _under(list, press.position):
 				_seen[id] = []
 		_look()
 		set_process(true)
@@ -174,6 +174,22 @@ func _process(delta: float) -> void:
 	_glide(delta * 1000.0)
 	if not _down and _gliding.is_empty():
 		set_process(false)
+
+
+## Whether the window's point [param at], where a press came down as the
+## window heard it, is on [param list]: a finger moves, and throws, only the
+## lists it came down on. Every list showing was looked at, so a list the app
+## put somewhere else while a finger was down elsewhere was thrown at the
+## lift as if the finger had moved it: a finger dragging the Parts sheet's
+## handle up made the sheet tall enough to lay its bin out whole, the bin put
+## its list at its search again, 92 units up, and the lift threw the list off
+## its search to its top (bin_list_top at 375 x 667, 6 swipes in 16,
+## binsearch152). The window's point is the one a probe's touch is made at
+## from a control (root's final transform after the control's screen
+## transform).
+func _under(list: ScrollContainer, at: Vector2) -> bool:
+	var to_window: Transform2D = get_tree().root.get_final_transform() * list.get_screen_transform()
+	return Rect2(Vector2.ZERO, list.size).has_point(to_window.affine_inverse() * at)
 
 
 ## Where each list looked at stands now.

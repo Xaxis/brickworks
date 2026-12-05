@@ -424,6 +424,32 @@ def test_the_deploy_bakes_no_listed_only_house_build_first(gate: Path) -> None:
     assert out["withOwn"] == "OwnBill001", out
 
 
+def test_the_deploy_bakes_no_listed_only_house_build_as_the_pick(gate: Path) -> None:
+    """The deployment before a gated one still names one of the house's LISTED
+    builds as the week's pick in its shelves; the bake marks it and does not
+    call it the pick (rel-m373's preview: Week's pick on the home, none in its
+    gallery). It is still in the feed, as any listed build is."""
+    out = node("""
+      const { decide } = await import("./tools/web/home_shelf.mjs");
+      const m = (id, handle, at) => ({ id, name: id, by: { handle, name: handle }, thumb: `https://x/m/${id}.webp`,
+        image: `https://x/m/${id}.png`, listed_at: at });
+      const listed = m("ListBill01", "brickmanbill", "2026-11-30T12:00:00Z");
+      const anns = m("Annsbuild1", "ann", "2026-11-29T12:00:00Z");
+      const own = m("OwnBill001", "brickmanbill", "2026-11-30T11:00:00Z");
+      const picks = (pick) => decide({ newest: { models: [anns, listed] }, top: { models: [anns, listed] },
+        shelves: { pick: { model: pick, week: { builds: 0, remixes: 0, tested: true, score: 5 } } } })
+        .filter((item) => item.kind === "build" && item.pick).map((item) => item.model.id);
+      const builds = decide({ newest: { models: [anns, listed] }, top: { models: [anns, listed] },
+        shelves: { pick: { model: listed } } }).filter((item) => item.kind === "build").map((item) => item.model.id);
+      console.log(JSON.stringify({ listed: picks(listed), anns: picks(anns), own: picks(own), builds }));
+    """, env_for(gate))
+    assert out["listed"] == [], out
+    assert out["anns"] == ["Annsbuild1"], out
+    # The owner's own build (an OWN line) may be the pick.
+    assert out["own"] == ["OwnBill001"], out
+    assert "ListBill01" in out["builds"], out
+
+
 # --- the tool writes the tier it earned --------------------------------------
 
 def trial(order: list[str], yes: bool) -> dict:

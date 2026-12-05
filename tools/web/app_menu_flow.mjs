@@ -37,8 +37,12 @@ const first = args.bypass
   : url;
 mkdirSync(out, { recursive: true });
 
-const ROWS = ["About Brickworks", "Send feedback…", "-", "Find a command…", "-", "Brickworks website",
+const DESKTOP_ROWS = ["About Brickworks", "Send feedback…", "-", "Find a command…", "-", "Brickworks website",
   "Documentation", "-", "Account…", "-", "Back to brickworks.diy"];
+// A phone's Menu (PhoneShell) has Settings… after Send feedback…: it has no menu bar, and in
+// Simple no More, so Settings was out of reach there (Shell.app_rows, phonewalk 2026-12-04).
+const PHONE_ROWS = [...DESKTOP_ROWS.slice(0, 2), "Settings…", ...DESKTOP_ROWS.slice(2)];
+let ROWS = DESKTOP_ROWS;
 
 let failed = 0;
 function check(what, ok) {
@@ -58,6 +62,7 @@ async function until(page, test, seconds) {
 const browser = await launch();
 for (const [width, height] of [[1280, 800], [390, 844]]) {
   const size = `${width}x${height}`;
+  ROWS = width < 600 ? PHONE_ROWS : DESKTOP_ROWS;
   console.log(`\nat ${size}`);
   const page = await browser.newPage({ viewport: { width, height } });
   const thrown = [];

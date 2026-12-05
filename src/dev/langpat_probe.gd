@@ -62,7 +62,12 @@ const UNSAID: Array[String] = [
 ## Lines the app makes that a pattern takes: [English, the names it keeps
 ## in English, German's words where they are known].
 const PATTERNED: Array = [
-	["opened Car — 61 bricks", ["Car"], "Car geöffnet — 61 Steine"],
+	["opened Car — 61 bricks", ["Car"], "Car geöffnet — 61 Teile"],
+	# A height in bricks is Stein, beside a count of parts in Teile (plurals).
+	["4 x 2 studs, 1 brick", [], "4 x 2 Noppen, 1 Stein"],
+	["8 × 4 studs, 2 bricks tall", [], "8 × 4 Noppen, 2 Steine hoch"],
+	["8 × 4 studs, 1 brick tall", [], "8 × 4 Noppen, 1 Stein hoch"],
+	["3 levels 2 bricks apart", [], "3 Ebenen, 2 Steine auseinander"],
 	["Press Ctrl+S to save “Car”.", ["Ctrl+S", "Car"], ""],
 	["View › Show everything", [], "Ansicht › Alles zeigen"],
 	["Save   Ctrl+S", [], "Speichern   Ctrl+S"],
@@ -79,7 +84,9 @@ const PATTERNED: Array = [
 	# A title is what a pattern with words of its own holds, and what a part
 	# said beside it names ("%s — %d bricks", the examples' list), though its
 	# words are the interface's: langpat left these whole in English
-	# (langpat2).
+	# (langpat2). A model's count is in parts, as LEGO's boxes say: "797
+	# Teile" beside its title and after "opened" alike (plurals; it was
+	# "Steine" after "opened").
 	["A small modular corner shop — 797 bricks", ["A small modular corner shop"],
 		"A small modular corner shop — 797 Teile"],
 	["A sports car, and its driver — 187 bricks", ["A sports car, and its driver"],
@@ -88,7 +95,7 @@ const PATTERNED: Array = [
 		"Orrery of the Sun and eight planets — 502 Teile"],
 	["The Brickworks mark — 189 bricks", ["The Brickworks mark"], "The Brickworks mark — 189 Teile"],
 	["opened A small modular corner shop — 797 bricks", ["A small modular corner shop"],
-		"A small modular corner shop geöffnet — 797 Steine"],
+		"A small modular corner shop geöffnet — 797 Teile"],
 	# Ask's line: its own words name it, each part in "the %s in %s", a bare
 	# one whose places a part's and a colour's names fill (langpat2; parts
 	# named with " in " and " and " are studio_words_probe's).

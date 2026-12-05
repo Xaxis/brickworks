@@ -2285,6 +2285,11 @@ const SWITCHES_C = {
     { name: "beta", scope: "brickworks-k2j4h6g8f-xaxis-projects.vercel.app", value: "off", set_at: "2026-10-12T15:00:00Z",
       set_by: "owner@example.com", here: false, switch: "beta_switch" },
   ],
+  // Sign in with Google and GitHub (waysRead): both without keys, as
+  // brickworks.diy has them. Without these the console drew each switch's
+  // button with no words, and a11y failed it on every theme (m373held).
+  ways: ["google", "github"].map((name) => ({ name, said: name === "google" ? "Google" : "GitHub", keys: false,
+    set: null, on: false, callback: `https://brickworks.diy/auth/callback/${name}` })),
   notice: { id: 4, words: { en: "Down for upkeep on Sunday at 02:00 UTC: back within ten minutes." }, tone: "warn",
     set_at: "2026-10-19T08:00:00Z", set_by: "owner@example.com" },
   notice_ready: true,

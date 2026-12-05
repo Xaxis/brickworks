@@ -148,7 +148,46 @@ picture the assistant is shown.
   undo and unsaved checks fail with `builder.record` out of `_kept`, or the
   picture out of `has_unsaved_work` and `_autosaved`. Browser:
   `window.brickworksState.reference` (`page_state`: the said() settings, the
-  picture's length, shown, settings open).
+  picture's length, shown, settings open). Naming a model for work (the
+  panel's or Simple's design on a bare Untitled plate, a run's next design,
+  Brickify) is `ModelStore.name_for_work`, not `begin`: the picture, hidden
+  colours, the bin's sets, share, credit and pins stay, the picture where it
+  lies (`_reference_lifted`); the work's step gives back only what the name
+  changed (`{"naming": true}` in `put_identity`). The example car's Clear
+  keeps a picture laid on it (`begin(UNTITLED, said())`). `picdrop_probe`
+  (`src/dev/picdrop_probe.gd`, headless `tools/probe.sh picdrop_probe --
+  --headless-ok`; `--pd=` picks cases; windowed `PROBE_SIZE=1280x800
+  tools/probe.sh picdrop_probe -- --pd=sp,sd --pictures=DIR` draws Simple's
+  plate before and after naming): rp0/rp (ukrev5's), rk (Save's sha256,
+  reopened), rr (renamed mid-run), ru (Ctrl+Z of the run leaves the
+  picture; bytes back after Ctrl+Y), hb (hidden colours and bin lines kept),
+  ce (example Clear), sp (Start from a picture's plates, then a design,
+  saved, reopened), sd (Describe it over a picture). On pre261 rp0, rk, rr,
+  ru, hb, ce and sd fail: `begin` emptied the picture and the rest.
+  The picture's undo steps keep its place in the world (`_in_world`, as the
+  parts' steps do), so a step means the same place whatever the lift does
+  after it; `ModelStore.reference` stays in the file's coordinates under the
+  lift of the moment. Every move of the model's frame goes through
+  `ModelStore._frame_moved(world_by, lift_was)`: the web's settle (`_settle`),
+  a naming (`name_for_work`), its undo (`_put_naming`) and a world emptied in
+  place (the bar's Clear, a mosaic or LEGO Art: `_emptied_in_place`). A move
+  in the world takes the parts, views, lights, sub-model frames and every
+  place the history keeps, undo and redo alike (`Builder.move_history`: move
+  and add transforms, add covers by whole cells, scene lights, sub-model
+  frames, the picture's steps, store steps' identities with their lift); what
+  is kept in the file's coordinates (`ModelStore.reference`, `cut_kept`) is
+  said again by `world_by` less how far the lift followed; `framed(by)` puts
+  the picture and the cut shown (SeeInside) from the store. A lift change
+  alone never touches the history. `picrev2_probe` (`--prv2=` picks cases):
+  su (picture and part steps across the settle, picrev2 F1/P1), sn (a settle
+  after a naming, P5), fc (a cut and a delete across the settle, the file by
+  sha256), cn (a cut across a naming and a settle), lv, lp, cu, ae/ae1. `picrev_probe`
+  (`src/dev/picrev_probe.gd`, headless `tools/probe.sh picrev_probe --
+  --headless-ok`, `--pr=` picks cases): nw/op/sc (nothing carried onto another
+  model), ce, rn, ub, mv, lf (a lifted Untitled file named: the picture's undo
+  where it was laid, picrev F1), lf0, as/as0 (the autosave restored), cl (a
+  lifted file cleared, saved and reopened by sha256), st (settle, then a
+  fade). picdrop's tip failed lf 3 times (picrev r2_tip.log).
 - `camera controls`: orbit, pan, zoom, and framing what is built. `_built_bounds()`
   is what everything frames against, baseplate excluded. View > Viewpoint > Default view
   (0, `Main.default_view`) turns to the usual angle and frames what is built,
@@ -3334,7 +3373,8 @@ picture the assistant is shown.
   camera, behind the model on its left, and 10 degrees across
   (`STAGE_KEY_SIZE`), so the one shadow falls into the picture sharp at
   the model, a quarter as bright as elsewhere (`KEYED_TABLE_KEY_SHARE`
-  0.5 against `STAGE_KEY_SHARE` 2; photoreal58, docs/RENDERING.md 5bh) so
+  0.5 against `STAGE_KEY_SHARE` 2; photoreal58, docs/RENDERING.md 5bh;
+  a sixth was judged no better, photoreal71, 5bt) so
   the room fills the white faces the camera sees, as a photographer's
   reflector does (photoreal58's `white58_w1.txt`: white's middle band
   Oklab L against the photograph's); elsewhere the rig's turn and
@@ -3353,7 +3393,9 @@ picture the assistant is shown.
   (photoreal45, docs/RENDERING.md 5au) the balance is instead the colour of
   the model drawn as a grey card in the second metering round
   (path_tracer.glsl `look.w` -2, every part grey at its own lightness;
-  `_model_colour`, each pixel's colour over its luminance averaged). Check:
+  `_model_colour`, each pixel's colour over its luminance averaged; a
+  camera's auto exposure and white balance over the whole first look was
+  judged worse and moved reds past their photographs, photoreal72, 5bu). Check:
   photoreal45's `measure45.py` (white's lit faces Oklab C on the studio's
   tables 0.038-0.047, round 44's 0.051-0.061) and `bytes_g3.txt` (paper,
   daylight and the bench byte for byte round 44's); `tone` (`PRODUCT_TONE` 0.5) bends the

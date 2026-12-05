@@ -189,6 +189,7 @@ var world: BrickWorld:
 	set(value):
 		if world != null and world.cleared.is_connected(_model_left):
 			world.cleared.disconnect(_model_left)
+			world.cleared.disconnect(_emptied_in_place)
 		world = value
 		if value != null:
 			value.held = _held_placements
@@ -196,6 +197,7 @@ var world: BrickWorld:
 			# A snapshot store writes no autosave of its own.
 			if not _is_snapshot:
 				value.cleared.connect(_model_left)
+				value.cleared.connect(_emptied_in_place)
 var library: PartLibrary
 ## A copy and a paste bring what a copy holds that is not on the baseplate
 ## ([method _held_carried], [method _held_put]).
@@ -235,6 +237,12 @@ signal kept_save(path: String)
 signal loaded(name: String, bricks: int)
 ## A new model, called this: see [method begin].
 signal begun(name: String)
+## The model moved [param by] in the world with its frame ([method
+## _frame_moved]: the web's settle), and what is kept in the file's
+## coordinates beside it (the picture to build over, the cut) is said again
+## where it now lies: what shows those puts them from the store again. A
+## change of the lift alone moves nothing shown, and says nothing here.
+signal framed(by: Vector3)
 
 const UNTITLED := "Untitled"
 ## What the model on the baseplate is called: the name it was saved under,
@@ -1722,23 +1730,17 @@ func prompt_now() -> Dictionary:
 ## and its name stayed: the tower built in its place was "Example Car for
 ## Demonstration of LDRAW Library" in the bar, and Save saved it as that.
 ## A name a saved model has already gets a number after it, so Save never
-## writes over somebody's model with new work.
-func begin(name: String) -> void:
+## writes over somebody's model with new work. With [param picture], the
+## picture to build over the person laid ([member reference]) stays on it.
+func begin(name: String, picture: Dictionary = {}) -> void:
 	var wanted: String = name.strip_edges()
-	_begin_as(UNTITLED if wanted.is_empty() or wanted == UNTITLED else _free_name(wanted))
+	_begin_as(UNTITLED if wanted.is_empty() or wanted == UNTITLED else _free_name(wanted), picture)
 
 
 ## [method begin] under [param named] as it is, with the picture to build
 ## over [param picture] keeps (ReferenceImage.read), or none.
 func _begin_as(named: String, picture: Dictionary = {}) -> void:
-	# No autosave of the model before lands under this one.
-	_model_left()
-	title = named
-	# Begun empty by the person: the autosave may keep it so.
-	emptied = true
-	example = false
-	# A new model is no saved model, whatever it comes to be called.
-	_forget_known()
+	_unsaved_as(named)
 	# New work is not the model that was shared: publishing it must not
 	# replace that one at its link, nor say it was copied from one.
 	share_id = ""
@@ -1749,10 +1751,164 @@ func _begin_as(named: String, picture: Dictionary = {}) -> void:
 	hidden_scheme = {}
 	pins = PinnedComments.new()
 	bin_sets = PackedStringArray()
+	reference = picture
+	begun.emit(title)
+
+
+## What naming a model for the work going down on it changes of it
+## ([method name_for_work], [method _unsaved_as]), as [method identity] keys
+## it.
+const NAMING: Array[String] = ["title", "emptied", "example", "views_kept", "lights_kept",
+	"program_kept", "known", "source", "opened"]
+
+
+## The model on the baseplate named [param name] for the work going down on
+## it (Main._name_for_work): no saved model, as [method begin] makes it, a
+## name a saved model has with a number after it. But the same model still,
+## and what it holds beside its parts is still on it: the picture to build
+## over, the colours hidden inside it, the sets its bin was built from, the
+## link it is shared at, the credit it carries and the comments pinned to
+## it, each the person's and each in what Save writes. Begun afresh, as it
+## was, a picture laid on a bare Untitled baseplate went the moment the
+## design asked for over it named the model, with no step to bring it back
+## (ukrev5's RP0, picdrop); and one laid while the run worked went at the
+## run's next design's name.
+##
+## Returns what it was in what this changes, and only that ([method
+## _naming]), for the step that gives the name back ([method put_identity]):
+## its undo leaves the rest as it is then, so a picture laid while the run
+## worked, with an undo step of its own beneath the run's, outlives the
+## run's undo.
+func name_for_work(name: String) -> Dictionary:
+	var was: Dictionary = _naming()
+	var wanted: String = name.strip_edges()
+	var bins: PackedStringArray = bin_sets
+	var lift_was: Vector3 = _lift_now()
+	_unsaved_as(UNTITLED if wanted.is_empty() or wanted == UNTITLED else _free_name(wanted))
+	_frame_moved(Vector3.ZERO, lift_was)
+	begun.emit(title)
+	# The bin's listener sets a model begun to the bin's sets (PartsBin): this
+	# one keeps its own.
+	bin_sets = bins
+	return was
+
+
+## The one way the model's frame moves: where it stands in the world, and the
+## lift ([method lift]) that takes it to its file's coordinates. Every move of
+## it comes here once it is made, so all that is kept with the model moves
+## together, and a step made before it gives back after it exactly what it
+## took (picrev2 F1, P1, P5):
+## - [param world_by], how far the model moved in the world (the web's
+##   settle, [method _settle]; zero for a naming, a Clear, a naming's undo,
+##   which change only the lift). Its parts, its views and lights, its
+##   sub-models' frames and every place the history keeps in the world, undo
+##   and redo alike (Builder.move_history), move by as much: none of those is
+##   a step, so nothing else would carry them.
+## - [param lift_was], the lift before. What is kept in the file's
+##   coordinates (the picture to build over, the cut) is said again by as
+##   far as the model now lies from where it did in its file: [param
+##   world_by] less how far the lift followed it. A settle of the model its
+##   file is lifts with it and moves no such place; a naming of a lifted file
+##   moves them all by the lift it drops.
+## The history is never changed by a lift alone: a naming and a Clear are
+## steps, whose undo gives the lift back, and a place kept in the world is
+## the same under any lift.
+func _frame_moved(world_by: Vector3, lift_was: Vector3) -> void:
+	if world_by != Vector3.ZERO and world != null:
+		# The views it keeps look at it where it now stands (SavedViews), the
+		# lights placed in it light it there (SceneLights), and the frames its
+		# sub-models' lines are in go with it, their copies too.
+		world.saved_views = SavedViews.moved(world.saved_views, world_by)
+		_views_kept = SavedViews.moved(_views_kept, world_by)
+		world.scene_lights = SceneLights.moved(world.scene_lights, world_by)
+		_lights_kept = SceneLights.moved(_lights_kept, world_by)
+		var framed_at: Dictionary = {}
+		for path: String in world.section_frames:
+			framed_at[path] = (world.section_frames[path] as Transform3D).translated(world_by)
+		world.section_frames = framed_at
+		# The model's, not the baseplate laid under it.
+		for brick: BrickWorld.Brick in world.bricks():
+			if scenery.has(brick.id):
+				continue
+			var to: Transform3D = brick.transform.translated(world_by)
+			builder.lattice.release(brick.id)
+			world.move_brick(brick.id, to)
+			builder.register(brick.id, brick.part_id, to)
+		builder.move_history(world_by, {"store": _identity_moved, "reference": ReferenceImage.moved})
+	var file_by: Vector3 = world_by - (_lift_now() - lift_was)
+	if file_by != Vector3.ZERO:
+		reference = _reference_moved(reference, file_by)
+		if world != null:
+			world.cut_kept = CutShape.moved(world.cut_kept, file_by * LdrModel.FLIP)
+	if world_by != Vector3.ZERO:
+		framed.emit(world_by)
+
+
+## [param kept] (ReferenceImage.said, the file's coordinates) moved [param by],
+## rounded as a file writes it.
+static func _reference_moved(kept: Dictionary, by: Vector3) -> Dictionary:
+	if kept.is_empty() or by == Vector3.ZERO:
+		return kept
+	var out: Dictionary = kept.duplicate(true)
+	var at: Array = kept["at"]
+	out["at"] = [snappedf(float(at[0]) + by.x, 0.001), snappedf(float(at[1]) + by.y, 0.001),
+		snappedf(float(at[2]) + by.z, 0.001)]
+	return out
+
+
+## A step's [param kept] ([method identity], or a name's: [method _naming])
+## after the model moved [param by] in the world ([method _frame_moved]):
+## what it keeps in the world moved with the model (views, lights), and its
+## lift with them, so put back ([method put_identity]) it stands the model
+## where it now is and writes it where its file has it. One that was no
+## file's (lift none) is written where it stands, so what it keeps in the
+## file's coordinates moves with the model as well.
+func _identity_moved(kept: Dictionary, by: Vector3) -> Dictionary:
+	var out: Dictionary = kept.duplicate()
+	for key: String in ["views", "views_kept"]:
+		if out.get(key) is Array:
+			out[key] = SavedViews.moved(out[key], by)
+	for key: String in ["lights", "lights_kept"]:
+		if out.get(key) is Array:
+			out[key] = SceneLights.moved(out[key], by)
+	if out.has("lifted_by"):
+		out["lifted_by"] = float(out["lifted_by"]) + by.y
+	if out.has("opened") and not bool(out["opened"]):
+		if out.get("reference") is Dictionary:
+			out["reference"] = _reference_moved(out["reference"], by)
+		if out.get("cut") is Dictionary:
+			out["cut"] = CutShape.moved(out["cut"], by * LdrModel.FLIP)
+	return out
+
+
+## The world emptied in place (BrickWorld.clear, which numbers it afresh):
+## the bar's Clear, a mosaic or LEGO Art laid over the model. The lift its
+## file was opened with goes with its parts ([method lift]: none for a world
+## not the one opened), and the picture to build over stays where it lies
+## (main's cleared), so its place in the file's coordinates is said again
+## under none. Left in the opened file's, a lifted model cleared and saved
+## wrote its picture 24 LDU under where it lay, and it opened there.
+## Every other clear begins or opens a model, which sets the picture after.
+func _emptied_in_place() -> void:
+	if world != null and _opened_in >= 0 and _opened_in == world.generation() - 1:
+		_frame_moved(Vector3.ZERO, Vector3(0.0, _lifted_by, 0.0))
+
+
+## What [method begin] and [method name_for_work] both make of the model:
+## called [param named], begun as the person's, no saved model nor anybody's
+## file.
+func _unsaved_as(named: String) -> void:
+	# No autosave of the model before lands under this one.
+	_model_left()
+	title = named
+	# Begun empty by the person: the autosave may keep it so.
+	emptied = true
+	example = false
+	# A new model is no saved model, whatever it comes to be called.
+	_forget_known()
 	_views_kept = []
 	_lights_kept = []
 	_program_kept = ""
-	reference = picture
 	# Begun empty here, who lays each part from now on is known. Named as a
 	# design stands, its parts are still whoever laid them.
 	if world == null or _is_empty():
@@ -1760,7 +1916,16 @@ func _begin_as(named: String, picture: Dictionary = {}) -> void:
 	# Nobody's file: written whole, where it stands.
 	_source = null
 	_opened_in = -1
-	begun.emit(title)
+
+
+## What [method _unsaved_as] changes, as [method identity] says it: what a
+## name's step puts back ([method put_identity] knows it by "naming").
+func _naming() -> Dictionary:
+	var all: Dictionary = identity()
+	var out: Dictionary = {"naming": true}
+	for key: String in NAMING:
+		out[key] = all[key]
+	return out
 
 
 ## What the model on the baseplate is, beside its parts and the tables the
@@ -1799,7 +1964,14 @@ func identity() -> Dictionary:
 
 ## The model made what [param kept] ([method identity]) says, in the world
 ## as it now is; returns what it was, for the step that puts that back.
+##
+## A name's step ([method name_for_work]) holds only what the name changed,
+## and only that is put back: the rest stays as it is now. Put back whole,
+## the undo of a run that named a bare model took off a picture to build
+## over laid while it worked, whose own step was still beneath (picdrop).
 func put_identity(kept: Dictionary) -> Dictionary:
+	if bool(kept.get("naming", false)):
+		return _put_naming(kept)
 	# The parts the step this reverses put down as they landed ("landed",
 	# below): taken off again and on their way once more, in what it was. A
 	# redo of a clear left the part that had landed at its undo on the bare
@@ -1871,6 +2043,30 @@ func put_identity(kept: Dictionary) -> Dictionary:
 	bin_sets = (kept["bin_sets"] as PackedStringArray).duplicate()
 	# Put down in this step, not after it, so its reverse takes them off.
 	was["landed"] = _land_arrived()
+	return was
+
+
+## A name's step ([method _naming]) put back: the name and what naming made
+## of the model ([method _unsaved_as]), and nothing more. Returns what it was
+## in the same, for the step that puts that back.
+func _put_naming(kept: Dictionary) -> Dictionary:
+	var was: Dictionary = _naming()
+	var bins: PackedStringArray = bin_sets
+	var lift_was: Vector3 = _lift_now()
+	title = str(kept["title"])
+	example = bool(kept["example"])
+	_views_kept = kept["views_kept"]
+	_lights_kept = kept["lights_kept"]
+	_program_kept = str(kept["program_kept"])
+	_know_again(kept["known"])
+	_source = kept["source"]
+	_opened_in = world.generation() if bool(kept["opened"]) else -1
+	_frame_moved(Vector3.ZERO, lift_was)
+	# Said as put_identity says it, its name on the bar; the bin's listener
+	# leaves this model its own sets.
+	begun.emit(title)
+	emptied = bool(kept["emptied"])
+	bin_sets = bins
 	return was
 
 
@@ -5186,11 +5382,9 @@ func _settle() -> void:
 	_lift_unsure = false
 	# The model's, not the baseplate laid under it.
 	var standing: Array = []
-	var model: Array[BrickWorld.Brick] = []
 	for brick: BrickWorld.Brick in world.bricks():
 		if not scenery.has(brick.id):
 			standing.append([brick.part_id, brick.transform])
-			model.append(brick)
 	var now: float = lowest_of(standing)
 	if now == INF or _lift_unsure:
 		_lift_unsure = false
@@ -5198,23 +5392,11 @@ func _settle() -> void:
 	var by: float = _lift_from(now - _lifted_by, _lowers) - _lifted_by
 	if absf(by) < 0.001:
 		return
+	# The lift follows the model while it is its file's ([method lift]), so
+	# it is written where it was; after a naming it is written where it stands.
+	var lift_was: Vector3 = _lift_now()
 	_lifted_by += by
-	# The views it keeps look at it where it now stands (SavedViews).
-	world.saved_views = SavedViews.moved(world.saved_views, Vector3(0.0, by, 0.0))
-	_views_kept = SavedViews.moved(_views_kept, Vector3(0.0, by, 0.0))
-	# And the lights placed in it light it where it now stands (SceneLights).
-	world.scene_lights = SceneLights.moved(world.scene_lights, Vector3(0.0, by, 0.0))
-	_lights_kept = SceneLights.moved(_lights_kept, Vector3(0.0, by, 0.0))
-	# And the frames its sub-models' lines are in, with their copies.
-	var framed: Dictionary = {}
-	for path: String in world.section_frames:
-		framed[path] = (world.section_frames[path] as Transform3D).translated(Vector3(0.0, by, 0.0))
-	world.section_frames = framed
-	for brick: BrickWorld.Brick in model:
-		var to: Transform3D = brick.transform.translated(Vector3(0.0, by, 0.0))
-		builder.lattice.release(brick.id)
-		world.move_brick(brick.id, to)
-		builder.register(brick.id, brick.part_id, to)
+	_frame_moved(Vector3(0.0, by, 0.0), lift_was)
 
 
 ## How far [param placements] must come up to stand on the ground: zero

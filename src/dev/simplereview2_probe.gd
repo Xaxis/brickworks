@@ -25,10 +25,16 @@
 ##             mid move, with two fingers down, mid hold: nothing put down or
 ##             moved unasked, and one finger still builds after.
 ##   framing   a new sketch's plate in the room left it: margins each side.
-##   save      6054-1 (bracket metas) and 5972-1 (LSynth hoses) opened in Full;
-##             in Simple a part painted and turned, one moved by a finger, one
-##             put down from the tray; saved: every line but the changed parts'
-##             kept byte for byte and in order; reopened whole.
+##   save      358-1, 5540-1 (LDCad groups), 6054-1 (bracket metas) and 5972-1
+##             (LSynth hoses) opened in Full; in Simple a plain part painted
+##             and turned, one moved by a finger, one put down from the tray
+##             on a third (every plain part there is, up to three: every part
+##             of 6054-1 and 5972-1 is in a sub-assembly, which Simple leaves
+##             as it is, so there the tray's part is the one edit); saved:
+##             every line but the changed parts' kept byte for byte and in
+##             order, the one "0 STEP" the part put down starts aside, and that
+##             part in a step of its own after the model's last, as Full puts
+##             one down with no step showing; reopened whole.
 ## Exits non-zero when a check fails.
 extends "res://src/dev/simplep1_probe.gd"
 
@@ -193,7 +199,17 @@ func _point_on(id: int) -> Vector2:
 		var at: Vector2 = _camera.unproject_position(spot)
 		if room.has_point(at) and _verbs.brick_at(at) == id:
 			return at
-	return Vector2.INF
+	# Simple frames the model close (framefit2), so a part in front can hide
+	# those spots while the rest of it shows: the point of its picture nearest
+	# its middle, as a finger finds it (reds377).
+	var rect: Rect2 = _screen_box(box)
+	var best := Vector2.INF
+	for step: int in 81:
+		var at: Vector2 = rect.position + rect.size * Vector2((step % 9 + 0.5) / 9.0, (step / 9 + 0.5) / 9.0)
+		if room.has_point(at) and _verbs.brick_at(at) == id and (not (best.x < INF)
+				or at.distance_to(rect.get_center()) < best.distance_to(rect.get_center())):
+			best = at
+	return best
 
 
 # -- framing ---------------------------------------------------------------------------
@@ -485,7 +501,9 @@ func _case_escape() -> void:
 	var a: int = await _put("3001", 4, _base_point(0.0, 0.0))
 	await _seat_done()
 	_builder.clear_selection()
-	var tile: Control = _simple.call("tile_of", "3003")
+	var tile: Control = await _reach_tile("3003")
+	if not _check("the 2 x 2 reached on the tray", tile != null):
+		return
 	await _click(tile.get_global_rect().get_center())
 	_note2("a click on the 2 x 2's tile: chosen \"%s\"" % str(_simple.call("chosen_brick")))
 	_mouse_move(_base_point(0.5, 0.5))
@@ -560,7 +578,9 @@ func _case_switchmid() -> void:
 	# 1. Mid tray drag.
 	await _fresh()
 	var t0: String = _text()
-	var tile: Control = _simple.call("tile_of", "3001")
+	var tile: Control = await _reach_tile("3001")
+	if not _check("the 2 x 4 reached on the tray", tile != null):
+		return
 	var from: Vector2 = tile.get_global_rect().get_center()
 	var to: Vector2 = _base_point(0.0, 0.0) + Vector2(0, lift)
 	_touch(0, from, true)
@@ -582,7 +602,9 @@ func _case_switchmid() -> void:
 	# 2. A ghost shown.
 	await _fresh()
 	t0 = _text()
-	tile = _simple.call("tile_of", "3003")
+	tile = await _reach_tile("3003")
+	if not _check("the 2 x 2 reached on the tray", tile != null):
+		return
 	await _tap_at(tile.get_global_rect().get_center())
 	await _frames(2)
 	await _tap_at(_base_point(0.1, 0.1))
@@ -874,37 +896,53 @@ func _save_one(path: String) -> void:
 	for id: Variant in alone:
 		var reason: String = str(_simple.call("left_alone", int(id)))
 		why[reason] = int(why.get(reason, 0)) + 1
+	var said: String = _said()
 	_note2("%s: %d parts, %d left alone %s, %d plain parts a finger can land on; said \"%s\"" % [tag, was.size(),
-		alone.size(), str(why), plain.size(), _said()])
+		alone.size(), str(why), plain.size(), said])
 	await _shot("sr2_save_%s_in_simple" % tag)
-	if plain.size() < 3:
-		_check("%s: three plain parts to edit" % tag, false)
-		return
-	# One painted and turned.
-	var p1: int = int(plain[0])
-	await _tap_at(_point_on(p1))
-	await _frames(3)
-	var colour: int = 1 if _world.get_brick(p1).color_code != 1 else 4
-	await _press_swatch(colour)
-	await _press_button("turn")
-	# One moved by a finger.
-	var p2: int = int(plain[plain.size() / 2])
-	var at: Vector2 = _point_on(p2)
-	if at.x < INF:
-		await _one_finger(at, at + Vector2(Phone.px(root, 30.0), Phone.px(root, -10.0)))
-		await _seat_done()
-	# One from the tray on a third.
-	var p3: int = int(plain[plain.size() - 1])
+	if plain.is_empty():
+		# Every part in a sub-assembly (6054-1 and 5972-1 since simplesib),
+		# which Simple leaves as it is: a person is told so, and a part from
+		# the tray is the one edit Simple makes there. Up to sr2fix this asked
+		# for three plain parts, and failed on the sets' make, not the app.
+		_check("%s: no plain part, all %d left as they are, and Simple says so" % [tag, alone.size()],
+			said.contains(str(alone.size())))
+	# One painted and turned, one moved by a finger, one from the tray on a
+	# third: each edit on a plain part of its own, as far as the model has
+	# them (every plain part, up to three).
+	if plain.size() >= 1:
+		var p1: int = int(plain[0])
+		await _tap_at(_point_on(p1))
+		await _frames(3)
+		var colour: int = 1 if _world.get_brick(p1).color_code != 1 else 4
+		await _press_swatch(colour)
+		await _press_button("turn")
+	if plain.size() >= 2:
+		var p2: int = int(plain[plain.size() / 2])
+		var at: Vector2 = _point_on(p2)
+		if at.x < INF:
+			await _one_finger(at, at + Vector2(Phone.px(root, 30.0), Phone.px(root, -10.0)))
+			await _seat_done()
 	# Let go of the part moved first: a colour tapped with it selected paints
 	# it (riders).
 	await _tap_at(_empty_point())
 	await _frames(3)
 	_builder.clear_selection()
-	var top: Vector2 = _point_on(p3)
+	# The tray's 1 x 1 on the third plain part; with fewer, on a part a
+	# finger lands on, the highest first, as a person builds on top.
+	var targets: Array = [int(plain[plain.size() - 1])] if plain.size() >= 3 else _tops(alone + plain, 4)
 	var put: int = 0
-	if top.x < INF:
+	var on: int = 0
+	for target: int in targets:
+		var top: Vector2 = _point_on(target)
+		if top.x == INF:
+			continue
 		put = await _put("3005", 14, top)
 		await _seat_done()
+		if put != 0:
+			on = target
+			break
+	_check("%s: a 1 x 1 from the tray put down (on %d, %d tried)" % [tag, on, targets.size()], put != 0)
 	_builder.clear_selection()
 	var now: Dictionary = _records()
 	var diff: Dictionary = _changed(was, now)
@@ -918,16 +956,21 @@ func _save_one(path: String) -> void:
 	var saved: String = FileAccess.get_file_as_string(out)
 	var lines_a: PackedStringArray = original.split("\n")
 	var lines_b: PackedStringArray = saved.split("\n")
-	var others_a := PackedStringArray()
-	var others_b := PackedStringArray()
-	for line: String in lines_a:
-		if not line.strip_edges().begins_with("1 "):
-			others_a.append(line)
-	for line: String in lines_b:
-		if not line.strip_edges().begins_with("1 "):
-			others_b.append(line)
-	_check("%s: every line not a part's kept byte for byte and in order (%d of %d)" % [tag,
-		others_b.size(), others_a.size()], others_a == others_b)
+	var made_parts: Array = (diff["made"] as Array).map(func(id: Variant) -> Array: return now[id])
+	var kept: Dictionary = _kept_lines(lines_a, lines_b, made_parts)
+	_check("%s: every line not a part's kept byte for byte and in order (%d of %d), but %d \"0 STEP\" the part put down starts%s"
+		% [tag, int(kept["kept"]), int(kept["of"]), int(kept["lay_steps"]), str(kept["off"])],
+		bool(kept["whole"]) and int(kept["lay_steps"]) <= made_parts.size())
+	# The step a part put down outside the author's steps goes in, in Simple
+	# as in Full (Builder.place_step is -1 with no step showing, and the
+	# write numbers it after its model's last: AuthorSteps.numbers_for_file,
+	# ModelStore._source_asked), as the booklet shows it. Its "0 STEP" was
+	# counted above as a line lost (rel-m376: 140 of 139) once the tray put
+	# reached these sets.
+	for record: Array in made_parts:
+		var own: String = _own_step(lines_b, record)
+		_check("%s: the %s put down is in a step of its own after its model's last%s" % [tag, str(record[0]),
+			"" if own.is_empty() else ": " + own], own.is_empty())
 	var count_a: Dictionary = {}
 	for line: String in lines_a:
 		if line.strip_edges().begins_with("1 "):
@@ -955,3 +998,86 @@ func _save_one(path: String) -> void:
 		_plain_ids().size() == now.size())
 	_main.call("use_controls", &"simple")
 	await _frames(6)
+
+
+## Whether [param line] is a part line written for one of [param made]
+## (records: [part, colour, place]), its part and colour.
+static func _is_made_line(line: String, made: Array) -> bool:
+	var words: PackedStringArray = line.strip_edges().split(" ", false)
+	if words.size() < 15 or words[0] != "1":
+		return false
+	for record: Array in made:
+		if words[1] == str(record[1]) and words[words.size() - 1].to_lower() == str(record[0]).to_lower() + ".dat":
+			return true
+	return false
+
+
+## The lines of [param a] not a part's, read along [param b]'s in order:
+## each must come again byte for byte, and the only other line [param b] may
+## have is a "0 STEP" just before the line of a part put down ([param made]),
+## the step that part starts. {"whole": all kept and nothing else, "kept",
+## "of", "lay_steps", "off": where they first part, or ""}.
+static func _kept_lines(a: PackedStringArray, b: PackedStringArray, made: Array) -> Dictionary:
+	var others: PackedStringArray = PackedStringArray()
+	for line: String in a:
+		if not line.strip_edges().begins_with("1 "):
+			others.append(line)
+	var at: int = 0
+	var lay_steps: int = 0
+	var off: String = ""
+	for n: int in b.size():
+		var line: String = b[n]
+		if line.strip_edges().begins_with("1 "):
+			continue
+		if at < others.size() and line == others[at]:
+			at += 1
+			continue
+		if line.strip_edges() == "0 STEP" and n + 1 < b.size() and _is_made_line(b[n + 1], made):
+			lay_steps += 1
+			continue
+		off = "; line %d is \"%s\" where \"%s\" was" % [n + 1, line.strip_edges().left(60),
+			others[at].strip_edges().left(60) if at < others.size() else "(the end)"]
+		break
+	if off.is_empty() and at < others.size():
+		off = "; \"%s\" and %d more not written" % [others[at].strip_edges().left(60), others.size() - at - 1]
+	return {"whole": off.is_empty(), "kept": at, "of": others.size(), "lay_steps": lay_steps, "off": off}
+
+
+## Why the part of [param record] put down is not in a step of its own
+## after the last of its model in the file [param lines], or "": its line
+## comes after a line ending a step (STEP, or the author's ROTSTEP), and no
+## part line of its model follows it.
+static func _own_step(lines: PackedStringArray, record: Array) -> String:
+	var at: int = -1
+	for n: int in lines.size():
+		if _is_made_line(lines[n], [record]):
+			at = n
+	if at < 0:
+		return "its line is not in the file"
+	var before: int = at - 1
+	while before >= 0 and lines[before].strip_edges().is_empty():
+		before -= 1
+	var words: PackedStringArray = lines[before].strip_edges().split(" ", false) if before >= 0 else PackedStringArray()
+	if words.size() < 2 or words[0] != "0" or not (words[1].to_upper() in ["STEP", "ROTSTEP"]):
+		return "line %d before it is \"%s\", in the step before" % [before + 1,
+			lines[before].strip_edges().left(60) if before >= 0 else ""]
+	for n: int in range(at + 1, lines.size()):
+		var line: String = lines[n].strip_edges()
+		if line.begins_with("0 FILE ") or line.begins_with("0 NOFILE"):
+			break
+		if line.begins_with("1 "):
+			return "line %d of its model is built after it" % (n + 1)
+	return ""
+
+
+## Up to [param most] of [param ids] a finger lands on, the highest first.
+func _tops(ids: Array, most: int) -> Array:
+	var order: Array = ids.duplicate()
+	order.sort_custom(func(a: Variant, b: Variant) -> bool: return _box_of(int(a)).end.y > _box_of(int(b)).end.y)
+	var out: Array = []
+	for id: Variant in order:
+		if out.size() >= most:
+			break
+		if _point_on(int(id)).x < INF:
+			out.append(int(id))
+	return out

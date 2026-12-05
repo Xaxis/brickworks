@@ -158,6 +158,28 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
 - **A mouse drag on a part** waits for the slop that lifts the part and never turns the view; only a
   drag on nothing turns it. Its first 4 to 10 points had begun a turn, which went on under the part
   carried.
+- **The model in the room the bars leave** (framefit, 12-04: on an iPad a house's top bricks lay
+  under the month's challenge). One list says what Simple lays over the view
+  (`SimpleLayer.over_view`: Save, Share and Fit's row, Undo and Redo, the notices or their line,
+  Turn, Copy, Delete and the bin where they come, the offers, Describe it's field, Stop). Fit, an
+  open and a new sketch frame the model into the clear part its picture is largest in
+  (`CadCamera.over`, `clear_rect`), the lens still centred on the whole room. A bar that comes, goes
+  or moves by itself (a notice, the challenge, a set's step bar, the window turned) frames it again
+  while the view is where Simple put it, once no finger or part is held; never for what the
+  person's own act brought. Proof: `src/dev/framefit_probe.gd` and its tablet half.
+  framefit2 (12-04: the house framed low and small, the line across its plate): the model is
+  framed by what is drawn, not its box (`SimpleLayer._shape`); the line of what a finger does next
+  has a band of its own, as tall as its resting words, that counts as room taken; each bar takes
+  the band it stands in along the room's edge (`band_of`), so the model sits in the middle of one
+  stage between the bars. The probe measures by pixels.
+  framefit3 (12-04: at 390 x 844 with text at 130% the empty plate was a third of the width across,
+  and a walk's ten drags all missed it): only the bars that span the view (the notices or the
+  challenge's line, Describe it's field; the header and the tray bound the room) take the model's
+  room. The round buttons, the line and the offers float (`SimpleLayer.floats_view`,
+  `CadCamera.floats`): the model is kept clear of them only where that draws it no smaller than
+  its box framed in the room the bars leave, the size before framefit2; where the clear part is too
+  small, the model keeps that size near the clear part and they lie over its edge. Proof:
+  `src/dev/framesize_probe.gd` (six sizes, text at 100, 130 and 150%, the drags at 130%).
 - Proof: `src/dev/simplemore2_probe.gd` (its header says how to run it at 390 and 1280, and with
   `--lang=`).
 

@@ -574,9 +574,10 @@ func _show_page() -> void:
 	var numbers := PackedStringArray()
 	for number: int in _page_steps():
 		numbers.append(str(number))
-	_title.text = "Page %d (%sstep%s %s)" % [page.number,
-		("the %s, built on its own: " % page.name) if page.kind == "callout" else "",
-		"" if numbers.size() == 1 else "s", ", ".join(numbers)]
+	# Steps listed, not counted: each sentence its own entry.
+	_title.text = Language.count(numbers.size(), "Page %d (%sstep %s)", "Page %d (%ssteps %s)") % [
+		page.number, ("the %s, built on its own: " % page.name) if page.kind == "callout" else "",
+		", ".join(numbers)]
 	# Locked or frozen, said where the page is named (pagetools).
 	var held := PackedStringArray()
 	if not page.entries.is_empty() and page.entries[0].lock > 0:
@@ -1973,21 +1974,22 @@ func apply_to_later() -> String:
 	if not bool(later["placed_any"]):
 		said = "Nothing on this page is placed by hand yet: drag its things where they go first."
 	elif laid.is_empty():
-		said = "No later page has %d step%s." % [_pages[_at].entries.size(),
-			"" if _pages[_at].entries.size() == 1 else "s"]
+		said = Language.count(_pages[_at].entries.size(), "No later page has %d step.",
+			"No later page has %d steps.") % _pages[_at].entries.size()
 	else:
-		said = _shell.place_pages(later["placed"], "page %d's layout on %d later page%s" % [
-			_pages[_at].number, laid.size(), "" if laid.size() == 1 else "s"])
+		said = _shell.place_pages(later["placed"], Language.count(laid.size(),
+			"page %d's layout on %d later page", "page %d's layout on %d later pages")
+			% [_pages[_at].number, laid.size()])
 		# Their pictures drawn for their old boxes are drawn again when shown.
 		_shots.clear()
 		var passed: Array = later["locked"]
 		if not passed.is_empty():
-			said += "; locked page%s %s passed by" % ["" if passed.size() == 1 else "s",
-				", ".join(PackedStringArray(passed.map(func(page: int) -> String: return str(page))))]
+			said += Language.count(passed.size(), "; locked page %s passed by", "; locked pages %s passed by") % (
+				", ".join(PackedStringArray(passed.map(func(page: int) -> String: return str(page)))))
 		var left: Array = later["left"]
 		if not left.is_empty():
-			said += "; %d with another number of steps left as %s (page%s %s)" % [left.size(),
-				"it was" if left.size() == 1 else "they were", "" if left.size() == 1 else "s",
+			said += Language.count(left.size(), "; %d with another number of steps left as it was (page %s)",
+				"; %d with another number of steps left as they were (pages %s)") % [left.size(),
 				", ".join(PackedStringArray(left.map(func(page: int) -> String: return str(page))))]
 		var number: int = _page_steps()[0] if not _page_steps().is_empty() else -1
 		await _lay_out(number)
@@ -1996,9 +1998,9 @@ func apply_to_later() -> String:
 			if page.number in laid and not page.overlaps.is_empty():
 				moved.append(page.number)
 		if not moved.is_empty():
-			said += "; on page%s %s a thing was moved off another" % [
-				"" if moved.size() == 1 else "s",
-				", ".join(PackedStringArray(moved.map(func(page: int) -> String: return str(page))))]
+			said += Language.count(moved.size(), "; on page %s a thing was moved off another",
+				"; on pages %s a thing was moved off another") % ", ".join(
+				PackedStringArray(moved.map(func(page: int) -> String: return str(page))))
 	_say(said)
 	return said
 

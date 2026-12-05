@@ -872,16 +872,15 @@ static func describe_modified(edit: RefCounted, built: RefCounted) -> String:
 	var aside: int = int(counts.get("stud", 0)) - on_top
 	var words: String = "%s — %.1f x %.1f mm, %.1f mm tall with its studs. " % [
 		Inventory._tidy(built.name), size.x * MM, size.z * MM, size.y * MM]
-	words += "%d stud%s on top" % [on_top, "" if on_top == 1 else "s"]
+	words += Language.count(on_top, "%d stud on top", "%d studs on top") % on_top
 	if aside > 0:
 		words += ", %d on its sides" % aside
 	var holes: int = int(counts.get("pin_hole", 0)) + int(counts.get("axle_hole", 0))
 	if holes > 0:
-		words += ", %d Technic hole%s" % [holes, "" if holes == 1 else "s"]
+		words += ", " + Language.count(holes, "%d Technic hole", "%d Technic holes") % holes
 	var under: int = int(counts.get("tube", 0))
 	if under > 0:
-		words += ", %d tube%s or pin%s underneath" % [under, "" if under == 1 else "s",
-			"" if under == 1 else "s"]
+		words += ", " + Language.count(under, "%d tube or pin underneath", "%d tubes or pins underneath") % under
 	# Said plainly: a count of connectors "where they were" counted new holes
 	# that landed where old ones had been once the part was put back on its
 	# middle, and meant nothing.
@@ -921,17 +920,17 @@ static func describe(spec: ElementMaker.Spec, built: RefCounted) -> String:
 	var words: String = "%s — %.1f x %.1f mm, %.1f mm tall without studs. " % [
 		Inventory._tidy(ElementMaker.title_for(spec)), size.x * MM, size.z * MM,
 		body * MM]
-	words += "%d stud%s on top" % [on_top, "" if on_top == 1 else "s"]
+	words += Language.count(on_top, "%d stud on top", "%d studs on top") % on_top
 	if aside > 0:
 		words += ", %d on %s" % [aside, "the upright" if spec.family == "bracket"
 			else "its sides"]
-	words += ", %d place%s a stud goes in underneath" % [built.sockets.size(),
-		"" if built.sockets.size() == 1 else "s"]
+	words += ", " + Language.count(built.sockets.size(), "%d place a stud goes in underneath",
+		"%d places a stud goes in underneath") % built.sockets.size()
 	if under > 0:
-		words += ", %d tube%s or pin%s" % [under, "" if under == 1 else "s",
-			"" if under == 1 else "s"]
+		words += ", " + Language.count(under, "%d tube or pin", "%d tubes or pins") % under
 	if holes > 0:
-		words += ", %d Technic hole%s a pin goes through" % [holes, "" if holes == 1 else "s"]
+		words += ", " + Language.count(holes, "%d Technic hole a pin goes through",
+			"%d Technic holes a pin goes through") % holes
 	words += "."
 	if spec.family == "slope" or spec.family == "inverted":
 		var named: int = ElementMaker.named_angle(spec)

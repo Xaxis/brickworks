@@ -308,8 +308,8 @@ func _rebuild() -> void:
 	var in_sight: int = bin.first_in_sight()
 	if bin.get_parent() != null:
 		bin.get_parent().remove_child(bin)
-	# Prints and List back at the bin's foot before the head they stand in
-	# is freed with its sheet.
+	# The search back in the bin before the head it stands in is freed with
+	# its sheet.
 	bin.set_head(null, null)
 	if _name.get_parent() != null:
 		_name.get_parent().remove_child(_name)
@@ -565,8 +565,9 @@ func _build() -> void:
 	# Drawn for this layout's points to the unit: a phone turned has others.
 	bin.draw_at(_k)
 	bin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# On a screen too short for the bin's rows (a phone on its side) its
-	# Prints and List stand here beside Done (PartsBin.short).
+	# Its search stands in the head beside Done, kept in place as the list
+	# scrolls (PartsBin.set_head).
+	_parts.head_for_field()
 	bin.set_head(_parts.handle, _parts.done)
 	# A part picked is in hand: the sheet goes, and the model is all there.
 	# So does a construction or a sub-assembly, held whole (Techniques,
@@ -2117,16 +2118,29 @@ class Sheet extends PanelContainer:
 		button.pressed.connect(action)
 		handle.add_child(button)
 		handle.move_child(button, done.get_index())
-		# A sheet from the foot has its grip at the head's top middle, where
-		# only the title stood: with buttons across the middle (German's
-		# "Einstellungen" at 390), the grip lay on a button's edge. The
-		# head grows by the grip's room and its row sits under it.
-		if edge == "foot":
-			handle.custom_minimum_size.y = phone.p(Phone.TARGET + 4.0 + 6.0)
-			for child: Node in handle.get_children():
-				(child as Control).size_flags_vertical = Control.SIZE_SHRINK_END
-			_title.custom_minimum_size.y = phone.p(Phone.TARGET)
+		_grip_over_row()
 		return button
+
+	## The head given to a field in the title's place, as wide as the head
+	## leaves it: the Parts sheet's search (PartsBin.set_head), its words
+	## the sheet's name. Called before the field is put in the head, which
+	## stands as Done stands.
+	func head_for_field() -> void:
+		_title.visible = false
+		_grip_over_row()
+
+	## A sheet from the foot has its grip at the head's top middle, where
+	## only the title stood: with buttons across the middle (German's
+	## "Einstellungen" at 390), the grip lay on a button's edge, and with the
+	## Parts sheet's search across its head nothing was left to drag. The
+	## head grows by the grip's room and its row sits under it.
+	func _grip_over_row() -> void:
+		if edge != "foot":
+			return
+		handle.custom_minimum_size.y = phone.p(Phone.TARGET + 4.0 + 6.0)
+		for child: Node in handle.get_children():
+			(child as Control).size_flags_vertical = Control.SIZE_SHRINK_END
+		_title.custom_minimum_size.y = phone.p(Phone.TARGET)
 
 	## The head inside the sheet's width: a button that gives way
 	## ("gives_way") is put away while the head with it is wider than the
@@ -2246,7 +2260,12 @@ class Sheet extends PanelContainer:
 		return room.y * 0.5
 
 	func _place() -> void:
-		if state == "closed":
+		# A sheet taken off the screen has no room to be placed in: turned,
+		# PhoneShell._rebuild takes the old sheets out and frees them, and the
+		# place their least size asked as the bin left them came after, a
+		# script error on every turn with a sheet open (binsearch150's measure,
+		# pre261's too).
+		if state == "closed" or not is_inside_tree():
 			return
 		var room: Vector2 = _room()
 		# Typed in with the keyboard up: the whole room above the keyboard,

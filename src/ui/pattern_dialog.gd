@@ -361,8 +361,18 @@ func words() -> String:
 				["1 level", "%d levels %s apart"]]
 			for way: int in GRID_WAYS.size():
 				var count: int = int(_grid_counts[way].value)
-				said.append(str(named[way][0]) if count == 1 else str(named[way][1]) % [count,
-					_apart(_grid_every[way].value, bool(GRID_WAYS[way][3]))])
+				var plates: int = roundi(_grid_every[way].value)
+				if count == 1:
+					said.append(str(named[way][0]))
+				elif bool(GRID_WAYS[way][3]) and plates != 0 and plates % 3 == 0:
+					# Levels whole bricks apart: a sentence of its own, so a
+					# language says the height in bricks (Stein), where "3
+					# bricks" alone is a model's count of parts (Teile).
+					said.append(Language.count(plates / 3, "%d levels %d brick apart",
+						"%d levels %d bricks apart") % [count, plates / 3])
+				else:
+					said.append(str(named[way][1]) % [count,
+						_apart(_grid_every[way].value, bool(GRID_WAYS[way][3]))])
 			return " · ".join(said)
 		"round":
 			return "%d copies, each %s° further round %s" % [copies, _num(_degrees.value),
@@ -374,13 +384,11 @@ func words() -> String:
 		_unit.text, AXES[_axis.selected][0] + (" back" if _every.value < 0 else "")]
 
 
-## A grid's spacing in a builder's words: "3 studs", "1 stud"; up, "3
-## bricks" for 9 plates, "1 plate", "4 plates".
+## A grid's spacing in a builder's words: "3 studs", "1 stud"; up, "1
+## plate", "4 plates" (whole bricks up are said with their levels, above).
 static func _apart(value: float, up: bool) -> String:
 	if up:
 		var plates: int = roundi(value)
-		if plates != 0 and plates % 3 == 0:
-			return "1 brick" if plates == 3 else "%d bricks" % (plates / 3)
 		return "1 plate" if plates == 1 else "%d plates" % plates
 	return "1 stud" if is_equal_approx(value, 1.0) else "%s studs" % _num(value)
 

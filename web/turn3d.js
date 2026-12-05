@@ -53,7 +53,7 @@ export function turnOnHover(card, frame, { id, name }) {
     const asked = Math.round(performance.now());
     const view = import("/viewer3d.js")
       .then((made) => made.open3d(shell, { scene: `/m/${id}/scene.json`, name, app: appAt(`view=${id}`), how: "mouse", look: "app",
-        spin: true, timings: { asked }, closed: () => { if (turning?.shell === shell) close(); } }))
+        spin: true, card: true, timings: { asked }, closed: () => { if (turning?.shell === shell) close(); } }))
       .catch(() => {
         shell.dataset.state = "failed";
         shell.querySelector(".view3d-said").textContent = say("The 3D view could not load. The picture is still here; try again in a moment.");

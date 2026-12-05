@@ -106,34 +106,57 @@ export async function fingerTargets(page, { scope = null, least = FINGER, whole:
         moved = true;
       }
       try {
-        const cx = box.left + box.width / 2;
-        const cy = box.top + box.height / 2;
-        if (!mine(el, document.elementFromPoint(cx, cy))) continue;
+        // What stays put over the page as it scrolls (the site's sticky header, a fixed bar).
+        const pinned = (at) => {
+          for (let up = at; up && up !== document.body; up = up.parentElement) {
+            if (/^(fixed|sticky)$/.test(getComputedStyle(up).position)) return true;
+          }
+          return false;
+        };
         // How far a finger's touch still lands on it, and what it lands on past that: what the
         // target lies in (its own box ends there) or a neighbour over it.
-        const ends = new Set();
-        const reach = (dx, dy) => {
-          let n = 0;
-          for (; n < 40; n++) {
-            const x = cx + dx * (n + 1);
-            const y = cy + dy * (n + 1);
-            if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) {
-              ends.add("the screen's edge");
-              break;
+        const measure = () => {
+          const cx = box.left + box.width / 2;
+          const cy = box.top + box.height / 2;
+          if (!mine(el, document.elementFromPoint(cx, cy))) return null;
+          const ends = new Set();
+          let held = false;
+          const reach = (dx, dy) => {
+            let n = 0;
+            for (; n < 40; n++) {
+              const x = cx + dx * (n + 1);
+              const y = cy + dy * (n + 1);
+              if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) {
+                ends.add("the screen's edge");
+                break;
+              }
+              const at = document.elementFromPoint(x, y);
+              if (!mine(el, at)) {
+                ends.add(!at ? "nothing" : at.contains(el) ? "its own box ending" : `${what(at)} over it`);
+                if (at && !at.contains(el) && pinned(at)) held = true;
+                break;
+              }
             }
-            const at = document.elementFromPoint(x, y);
-            if (!mine(el, at)) {
-              ends.add(!at ? "nothing" : at.contains(el) ? "its own box ending" : `${what(at)} over it`);
-              break;
-            }
-          }
-          return n;
+            return n;
+          };
+          const w = reach(-1, 0) + reach(1, 0) + 1;
+          const wide = [...ends];
+          ends.clear();
+          const h = reach(0, -1) + reach(0, 1) + 1;
+          return { w, h, wide, tall: [...ends], held };
         };
-        const w = reach(-1, 0) + reach(1, 0) + 1;
-        const wide = [...ends];
-        ends.clear();
-        const h = reach(0, -1) + reach(0, 1) + 1;
-        const tall = [...ends];
+        let got = measure();
+        // Part under the header, which stays put as the page scrolls under it: scrolled to the
+        // middle and measured again, as one the screen cut is. A model's Save, Add to a list and
+        // Share read 39 to 41 tall under it after a comment was typed (phonewalk2).
+        if (got && got.held && Math.min(got.w, got.h) < least && !moved) {
+          el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+          box = el.getBoundingClientRect();
+          moved = true;
+          got = measure();
+        }
+        if (!got) continue;
+        const { w, h, wide, tall } = got;
         const under = Math.min(w, h) < least;
         const named = under ? (purpose.find(([selector]) => el.matches(selector)) || [])[1] || "" : "";
         found.push({ name: name(el), what: what(el), w, h, small: under && !named, named,

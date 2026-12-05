@@ -739,7 +739,26 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   the picture. Its tools are `.icon-btn.small`s on `--panel` at its foot
   on the right (`.view3d-tools`, a `role="toolbar"`: Zoom out, Zoom in,
   Reset the view, Full screen as a toggle, Back to the picture) and
-  Open in the app a link pill on the left (`.view3d-app`). Turned by a
+  Open in the app a link pill on the left (`.view3d-app`; under 520 px of
+  view, at its head). How to turn it (`.view3d-hint`) shows for its first
+  seconds in that pill's row, beside it, where that row has room the model
+  does not need (within 3% of its size); in a short frame it is not shown,
+  and its words are in the view's own name. The model is framed in the room
+  these leave (`inline.js over`, `view.js fitting`, the studio's clear-rect
+  rule): its box is under none of them as it opens, at any size, and the
+  point it turns about is its own middle, so a finger turning it never
+  moves it about the frame. **A card's view** (one of many on its page: a
+  post in the home's feed, the gallery's pick, a quick build's entries;
+  `open3d` `card: true`) is a video in a list: its tools, Open in the app
+  and the hint come while it is touched, hovered or focused and fade 3 s
+  after the last (`data-rest`, see-through and let through to the model,
+  never hidden, so the keys and a screen reader reach each; a press that
+  brings them back presses none of them). At rest the model has the whole
+  card, framed in all of it and centred, as large as before any of this;
+  nothing re-fits as they come and go. The feed's post and the gallery's
+  pick name the app beside the picture too (Build it, Open in the studio).
+  Full screen is no card: there they stay, and the model is framed clear
+  of them. Turned by a
   drag, zoomed by the wheel once pressed (before that the wheel scrolls
   the page), the keys with it focused (arrows, + and −, 0, F). On a touch
   screen a finger up or down scrolls the page until the person takes hold

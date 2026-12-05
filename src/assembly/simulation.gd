@@ -2222,8 +2222,9 @@ func trouble_lines() -> PackedStringArray:
 			% "; ".join(said))
 	var others: int = model.floating.size() - lost.size()
 	if others > 0:
-		lines.append("%d other part group%s touch nothing the app reads as holding them (no gear in them)."
-			% [others, "" if others == 1 else "s"])
+		lines.append(Language.count(others,
+			"%d other part group touches nothing the app reads as holding it (no gear in it).",
+			"%d other part groups touch nothing the app reads as holding them (no gear in them).") % others)
 	for one: Array in model.unseated.slice(0, 3):
 		lines.append("#%d %s" % [int(one[0]), str(one[1])])
 	var off: Array[Mechanism.Coupling] = model.off_spacing()

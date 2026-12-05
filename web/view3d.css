@@ -73,12 +73,28 @@
 :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-tools .icon-btn:hover { background: var(--panel-hi); }
 :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-app { position: absolute; left: var(--s-3); bottom: var(--s-3); box-shadow: 0 1px 3px var(--shade); pointer-events: auto; }
 :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-app[hidden] { display: none; }
+/* How to turn it, for its first seconds: in the row of the way into the
+   app, beside it and short of the tools, its middle on the row's, so it
+   takes none of the room the model is framed in (inline.js over, which
+   tells it the row's size: --app-w, --app-h, --tools-w). It had sat over
+   the model's top, or above a phone's tools. */
 :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-hint {
-	position: absolute; top: var(--s-3); left: 50%; transform: translateX(-50%); margin: 0; max-width: calc(100% - 2 * var(--s-3));
-	padding: 6px 12px; border-radius: var(--r-pill); background: var(--panel); color: var(--ink-soft);
-	font-size: var(--t-tiny); box-shadow: 0 1px 3px var(--shade); pointer-events: none; text-align: center;
+	position: absolute; bottom: calc(var(--s-3) + var(--app-h, 32px) / 2); transform: translateY(50%);
+	left: calc(var(--s-3) + var(--app-w, 0px) + var(--s-2)); right: calc(var(--s-3) + var(--tools-w, 0px) + var(--s-2));
+	width: fit-content; margin: 0 auto;
+	padding: 6px 12px; border-radius: var(--r-3); background: var(--panel); color: var(--ink-soft);
+	font-size: var(--t-tiny); line-height: 1.35; box-shadow: 0 1px 3px var(--shade); pointer-events: none; text-align: center;
 }
 :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-hint[hidden] { display: none; }
+/* A card's view (inline.js given.card: a post in the home's feed, the
+   gallery's pick, a quick build's entries), as a video in a list: its
+   tools, the way into the app and the hint come while it is touched,
+   hovered or focused and fade a few seconds after (data-rest), so at rest
+   the model has the whole card and is framed in all of it. See-through,
+   never hidden: the keys and a screen reader reach each, and a press goes
+   through to the model. */
+:is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d[data-card] :is(.view3d-tools, .view3d-app, .view3d-hint) { transition: opacity 200ms var(--ease); }
+:is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d[data-rest] :is(.view3d-tools, .view3d-app, .view3d-hint) { opacity: 0; pointer-events: none; }
 /* What changed's counts, while it is on (a remix's page, tools/viewer/inline.js). */
 :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-legend {
 	position: absolute; top: var(--s-3); left: var(--s-3); margin: 0; max-width: calc(100% - 2 * var(--s-3));
@@ -87,10 +103,12 @@
 }
 :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-legend[hidden] { display: none; }
 /* A phone's frame has room at its foot for the tools alone: the way into
-   the app goes to its head, and the hint above the tools. */
+   the app goes to its head, and the hint with it, beside it. */
 @container (width < 520px) {
 	:is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-app { top: var(--s-3); bottom: auto; }
-	:is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-hint { top: auto; bottom: calc(var(--s-3) + 46px); }
+	:is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-hint {
+		top: calc(var(--s-3) + var(--app-h, 32px) / 2); bottom: auto; transform: translateY(-50%); right: var(--s-3);
+	}
 	:is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-legend { top: calc(var(--s-3) + 46px); }
 }
 :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d.full, :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d:fullscreen {
@@ -99,7 +117,8 @@
 }
 html.view3d-full { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
-	:is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d.shown, :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-bar > span { transition: none; }
+	:is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d.shown, :is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d-bar > span,
+	:is(.model-page, .embed, .showcase, .turns, .talk-ask) .view3d[data-card] :is(.view3d-tools, .view3d-app, .view3d-hint) { transition: none; }
 }
 
 /* In your room (APP_UX5 #13, arview; web/model-page.js offerRoom,

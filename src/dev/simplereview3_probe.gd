@@ -229,7 +229,15 @@ func _case_subedit() -> void:
 		_builder.place_group, str(_simple.call("hint"))])
 	await _shot("sr3_subedit_in_simple")
 	var at: Vector2 = _point_on(plain)
-	if not _check("the plain 2 x 4 is on the screen", at.x < INF):
+	if not (at.x < INF):
+		# Framed close (framefit2), the two-high sub-assembly in front can hide
+		# the red one: a person puts it on the plain 2 x 4 they see (reds377).
+		for brick: BrickWorld.Brick in _world.bricks():
+			if Assemblies.path_of(brick).is_empty() and brick.part_id.begins_with("3001") \
+					and brick.color_code == 1:
+				plain = brick.id
+				at = _point_on(plain)
+	if not _check("a plain 2 x 4 is on the screen (%d)" % plain, at.x < INF):
 		return
 	var put: int = await _put("3003", 14, at)
 	await _seat_done()
@@ -474,7 +482,11 @@ func _case_undomid() -> void:
 	b = await _put("3003", 1, _base_point(0.4, 0.3))
 	await _seat_done()
 	_builder.clear_selection()
-	var tile: Control = _simple.call("tile_of", "3005")
+	# The 1 x 1 as a person reaches it: its tile, or the sheet of every brick
+	# where its row has no room for it (_reach_tile).
+	var tile: Control = await _reach_tile("3005")
+	if not _check("...the 1 x 1 reached on the tray (its tile, or the sheet of every brick)", tile != null):
+		return
 	if _desktop:
 		await _click(tile.get_global_rect().get_center())
 	else:

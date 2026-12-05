@@ -1774,12 +1774,14 @@ static func _whole_said(whole: Dictionary, bricks: Array, library: PartLibrary) 
 	said_all["whole"] = pairs + pieces
 	var heads := PackedStringArray()
 	if not into.is_empty():
-		heads.append("%s %s into each other: " % [_counted(into.size(), "pair"),
-			"of parts passes" if into.size() == 1 else "of parts pass"])
+		heads.append(Language.count(into.size(), "%s pair of parts passes into each other: ",
+			"%s pairs of parts pass into each other: ") % Working.comma(into.size()))
 	if not apart.is_empty():
-		heads.append("%s%s %s held by nothing, and come%s away when the model is lifted: " % [
-			"and " if not into.is_empty() else "", _counted(apart.size(), "piece"),
-			"is" if apart.size() == 1 else "are", "s" if apart.size() == 1 else ""])
+		var also: String = "and " if not into.is_empty() else ""
+		heads.append(Language.count(apart.size(),
+			also + "%s piece is held by nothing, and comes away when the model is lifted: ",
+			also + "%s pieces are held by nothing, and come away when the model is lifted: ")
+			% Working.comma(apart.size()))
 	# The site keeps MOST_WHY characters of it (api/_tested.js): each list
 	# names what fits in its share, after the heads and its "and N more".
 	var room: int = maxi(40, (MOST_WHY - "".join(heads).length() - 2) / heads.size() - 24)
@@ -1900,17 +1902,18 @@ static func _named(part: String, library: PartLibrary) -> String:
 
 
 static func _counted(n: int, one: String) -> String:
-	return "%s %s%s" % [Working.comma(n), one, "" if n == 1 else "s"]
+	return Counted.grouped(n, one)
 
 
 ## How the parked pieces ([method _exact_whole]'s "parked") are said, before
 ## the list of them: "2 pieces rest unjoined on it, held by nothing: ", on
 ## the [param builds] standing by themselves, and [param lifted] that they
-## come away when it is lifted.
+## come away when it is lifted. Each a whole sentence for one and for many
+## (Language.count): four of each, as a language words each its own way.
 static func _parked_head(n: int, builds: int, lifted: bool = false) -> String:
-	return "%s rest%s unjoined on %s, held by nothing%s: " % [_counted(n, "piece"),
-		"s" if n == 1 else "", "it" if builds <= 1 else "them",
-		(", and come%s away when it is lifted" % ("s" if n == 1 else "")) if lifted else ""]
+	var on: String = " unjoined on it, held by nothing" if builds <= 1 else " unjoined on them, held by nothing"
+	return Language.count(n, "%s piece rests" + on + (", and comes away when it is lifted: " if lifted else ": "),
+		"%s pieces rest" + on + (", and come away when it is lifted: " if lifted else ": ")) % Working.comma(n)
 
 
 ## The first few of [param said] that fit in [param room] characters (the

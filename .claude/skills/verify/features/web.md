@@ -1512,6 +1512,22 @@ plan with Claude as the client.
   scene and 603 KB of geometry, first frame 1.2-2.3 s after the click; the
   Millennium Falcon (5,246 parts, 5.1 M triangles) 61 KB and 5.3 MB, first
   frame 1.5-2.6 s at 1280, asking first at 390.
+  **A card's 3D** (pillroom2, 2026-12-04): where the view is one card of
+  many (the home feed's post, `web/landing.js` `turn`; the gallery's pick,
+  `web/turn3d.js`; a quick build's entries, `web/challenge.js` `turning`,
+  `start3d(picture, {card: true})`), `open3d` `card: true` draws its tools,
+  Open in the app and the hint only while it is touched, hovered or focused
+  and puts them to rest 3 s after (`.view3d[data-rest]`: opacity 0 and no
+  pointer events, never hidden, so Tab and a screen reader reach each; a
+  press that wakes them presses none of them, `pressWoke`); at rest the
+  model is framed in the whole card (`over` returns none while not full
+  screen), so nothing re-fits as they come and go; full screen keeps them
+  and frames clear of them. `window.brickworks3d.card` and `.tools()`
+  ("rest" or "shown") say which. Prove it with
+  `bench/results/pillroom2-2026-12-04/measure_cards.mjs --url=<preview>`
+  (pre261, pillroom and this tree routed in at the same moment: the share
+  of the model's box under a drawn control at rest and touched, its fill at
+  the home camera, and `refit` false).
 - `the embed in 3D` (docs/SOCIAL.md section 7, item 4, 2026-10-30;
   `web/embed.js`, `api/share.js` `embedCard`, `embedCsp`): `/m/<id>/embed`'s
   picture says View in 3D and turns the model in 3D in the frame, with the
@@ -2029,7 +2045,10 @@ plan with Claude as the client.
   target" (touchfit, 2026-12-04). The sweep measures the whole page,
   each target scrolled to where a finger's reach round it shows, and a
   FAIL names what cut it ("X over it": two rooms meet, grow the gap
-  between them; "its own box ending": no room yet) (touchfit2).
+  between them; "its own box ending": no room yet) (touchfit2). A target
+  cut by a pinned bar (a sticky or fixed header) is scrolled to the middle
+  and measured again, as a finger scrolls it out from under the bar
+  (phonewalk2: the model page's Save under the header read 39 to 41).
 - `ask dialog` (`web/kit.js` `ask` and `tell`, `dialog.ask` in
   `web/site.css`; dialogkit, 2026-11-23): the site's own question before an
   act, where the browser's `confirm()` and `alert()` were (32 of them, on
@@ -3799,9 +3818,12 @@ plan with Claude as the client.
   (`[data-on-part]` over the reply box, `op=talk_reply {part}`), each answer's
   `.talk-on-part` line; the studio asks `op=talk_asks&model=X` every 20 s
   while the model has asks and lights each new answer's part. Its 3D's
-  first view (`start3d margin: 0.08`, `view.js fitting` with the tools'
-  band as `foot`) holds the whole step about 8% clear of each edge and
-  above the tools: the flow projects all 32 corners (within 0.85 of the
+  first view (`start3d margin: 0.08`, `view.js fitting` in the clear part
+  of the room `inline.js over` says its tools, Open in the app, its hint
+  (shown only where it costs the model none of its size, `optional`)
+  and What changed's line leave, as every page's 3D view is framed,
+  pillroom) holds the whole step about 8% clear of each edge and
+  clear of all of them: the flow projects all 32 corners (within 0.85 of the
   frame's half, at the stage's own aspect) and hits each with
   `elementFromPoint` (the 3D itself, no button or hint over it); the frame
   is square under 600 px and 16:10 from 900, as a model's page; the ask
@@ -3877,7 +3899,10 @@ plan with Claude as the client.
   four sets took three lines and pushed a phone's action bar off the first
   screen, rel-m325): "An alternate build of 31009 Small
   Cottage: every part from the set", "of 42115 and 42054", "97% from
-  31009", each set a link to `/library/set/N`); its designer's `?op=bases`
+  31009", each set a link to `/library/set/N`; by finger each such link,
+  and each in `ul.based-on`, has a 44-point box in its line's height,
+  phonewalk2: "92% from 5140 Bricks, Red" was 23 points tall, too short a
+  line for the touch audit to read it as words in a sentence); its designer's `?op=bases`
   answer carries `short` for an alternate set, drawn "(uses 6 parts not in
   the set)" (`span.alt-short`) on their page alone. The set's page:
   `section#built-from` "Built from this set" (`web/set-page.js`, before

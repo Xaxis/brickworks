@@ -2972,7 +2972,7 @@ static func said(result: Dictionary) -> String:
 		out.append("its parts thinner than a stud kept a stud thick")
 	var gone := PackedStringArray()
 	for one: Dictionary in report.get("left_out", []):
-		var what: String = ("%d part%s" % [one["parts"], "" if int(one["parts"]) == 1 else "s"]) \
+		var what: String = Counted.of(int(one["parts"]), "part") \
 			if one.has("parts") else ("%d studs and plates" % int(one["cells"]))
 		gone.append("%s %s (%s)" % [what, where_on(grid, one["low"], one["high"]), one["why"]])
 	var lost: Dictionary = report.get("lost", {})

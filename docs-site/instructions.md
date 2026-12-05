@@ -91,15 +91,15 @@ ui:edit at a step
 
 ![The timeline on a phone, 390 pixels across: the car built to its first step, and along the foot the row of steps, the step's parts as pictures with how many of each, and one row of Back, the step's number, Next (the one blue button), Parts and More.](/docs/img/instructions-timeline-phone.webp "On a phone: one row a thumb works, the rest in More.")
 
-On a phone held upright the timeline is one row a thumb can work: **Back**, the step's number, **Next**, **Parts** and **More**, each a fingertip.
+On a phone, held either way, the timeline is one row a thumb can work: **Back**, the step's number, **Next**, **Parts** and **More**, each a fingertip. A tablet keeps the computer's bar.
 
 - **Swipe** along the bar to turn the page: to the left for the next step, to the right for the one before.
 - Tap the step's number, **Step 12 of 35**, for every step at once, and tap the one to go to.
 - **Parts** shows the parts the step adds as pictures, with how many of each beside them. Tap it again to give the model the room.
-- **More** has the rest: **Play**, **Start** and **End**, the order, **Find…**, **Instructions**, **Done**, and the **Booklet** row.
+- **More** has the rest: the slider, **Play**, **Start** and **End**, the order, **Find…**, **Instructions**, **Done**, the step edits and the **Booklet** row.
 - Put the steps away to build and open them again, and they come back to the step you left.
 
-A tablet, and a phone held sideways, keep the computer's bar.
+On a phone held on its side the five share their line with the row of steps where there is room, and the step's parts show only once you tap **Parts**; where the line is too short, **Parts** is in **More**.
 
 <!-- covers
 ui:the steps bar on a phone
@@ -118,7 +118,7 @@ Building someone else's model, a set's **Build it**, a set or a gallery model op
 
 **Edit steps** (**More** in the viewer) shows the whole bar: the slider, Start, Play and End, the order, **Find a step**, the step edits and the **Booklet** row. Press it again to put them away. Brickworks keeps your choice for the next model you follow, and apart from it for your own: a model of your own opens on the whole bar. Every key works either way, and an edit made under Edit steps is undone with [[Ctrl+Z]] as any other.
 
-On a phone held upright the bar stays the one row of five, the rest in **More**.
+On a phone the bar stays the [row of five](#timeline-phone), the rest in **More**.
 
 <!-- covers
 ui:a follower's bar
