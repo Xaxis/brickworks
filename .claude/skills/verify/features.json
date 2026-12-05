@@ -6442,6 +6442,14 @@
       ]
     },
     {
+      "id": "lib:the app's finish of a design's plain faces",
+      "kind": "lib",
+      "entry": "src/ai/faces_finish.gd",
+      "reach": "tools/probe.sh faces_finish_probe   (FacesFinish: after a design from outside's last save, or a bench's end save with \"finish\": true, the surface pass's findings and the design's own texture on its plain faces laid as one undo step, shape within a plate, no joint over its load, the save saying so in one line; src/dev/faces_finish_run.gd runs it on model files and measures)",
+      "area": "assistant",
+      "tests": []
+    },
+    {
       "id": "lib:the assistant makes a part",
       "kind": "lib",
       "entry": "src/parts/part_tool.gd",

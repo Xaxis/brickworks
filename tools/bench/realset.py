@@ -1067,8 +1067,12 @@ def _save_end(port: int, name: str) -> dict:
     all: 8 sessions of design32-35 over features not settled, design42's 42061-1 over one gear
     (the app now saves without what the exact check finds at fault, design43). So: the features
     are skipped, which lays nothing and takes off any piece the gate laid, and the save asked
-    again; the pieces gate saves at its third asking."""
-    saved = _ask_app(port, "save_model", {"name": name})
+    again; the pieces gate saves at its third asking.
+
+    It asks the app to finish the design's plain faces as it saves ("finish", FacesFinish), as
+    the app does itself at the save that ends the design chain: a session that stopped before
+    the chain's end is finished as one that saw it through."""
+    saved = _ask_app(port, "save_model", {"name": name, "finish": True}, FINISH_WAIT)
     for _ in range(3):
         said = json.dumps(saved.get("content") or saved.get("error") or "")
         if "Not saved yet" not in said:
@@ -1076,13 +1080,17 @@ def _save_end(port: int, name: str) -> dict:
         if "not settled" in said:
             _ask_app(port, "settle_feature", {"feature": "all", "verdict": "skip",
                                                "reason": "the bench saves the model the session left"})
-        saved = _ask_app(port, "save_model", {"name": name})
+        saved = _ask_app(port, "save_model", {"name": name, "finish": True}, FINISH_WAIT)
     return saved
 
 
-def _ask_app(port: int, tool: str, arguments: dict) -> dict:
+# A save that finishes the faces checks the model by its parts' real shapes three to five times.
+FINISH_WAIT = 600
+
+
+def _ask_app(port: int, tool: str, arguments: dict, wait: float = 180) -> dict:
     """One call on the app's own port (src/net/command_socket.gd), as tools/brick.py makes one."""
-    with socket.create_connection(("127.0.0.1", port), timeout=180) as sock:
+    with socket.create_connection(("127.0.0.1", port), timeout=wait) as sock:
         sock.sendall(json.dumps({"id": 1, "tool": tool, "input": arguments}).encode() + b"\n")
         got = b""
         while b"\n" not in got:

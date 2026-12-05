@@ -36,8 +36,10 @@ Brickworks hands the AI what a set designer knows:
 - **Figures on joints**: people, animals and heads laid on joints that turn and hold.
 - **Its own best work**: the earlier design of the nearest subject that judges liked best, and what they faulted in it.
 - **A surface pass** once the shape stands: open studs tiled, slopes stepped, hard edges rounded, and small detail added where a real set has it.
+- **The app's own finish** once the AI has saved: where plain stacked brick still shows from the sides, the app lays it again in the texture the model already speaks (masonry, Technic bricks with holes, logs) and tiles what the AI left open, the shape kept to a plate and every joint within its load. It is one step of Undo, and the save says what it did in one line. It never touches parts you laid.
 
 <!-- covers
+lib:the app's finish of a design's plain faces
 lib:shapes said as patterns
 lib:real sets' pieces by what they are
 lib:shells of hinged panels

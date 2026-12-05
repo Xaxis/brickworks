@@ -682,3 +682,131 @@ const TOWER_WORDS: Array = ["tower", "orthanc", "keep", "spire", "turret", "mina
 
 static func _share(value: Variant) -> String:
 	return "%d%%" % int(round(float(value) * 100.0))
+
+
+# -- what shows: the plain faces ----------------------------------------------
+
+
+## Every measure above is of the parts. The showcase gate's judge looks at a
+## picture beside real top builds, and of the 40 builds it placed 34 were
+## called boxy: slab sides stacked from plain bricks (design53's clusters.txt).
+## A plain brick inside a wall shows nothing; one on a face is the face. So
+## faces() draws the model from its four sides and from above, half a stud
+## across and half a plate up a cell, the nearest box in each cell winning,
+## and counts what shows that is a plain rectangular brick or plate with its
+## studs up (kind "p") against everything else: slopes, curves, tiles,
+## texture, sideways studs, windows, figures. Round 52's 167 designs show a
+## median 27% plain, and 158 of them more than the real set they were of
+## (bench/results/design53-2026-12-03/measure53.py; real sets' bands by
+## calib53.py, FACES_PLAIN).
+const FACES_STEP := Vector3(10.0, 4.0, 10.0)
+## Each view: the axis across, the axis up, the depth axis, and whether the
+## nearest is the high end of it. Front is +z, as ModelShot has it.
+const FACES_VIEWS: Dictionary = {
+	"front": [0, 1, 2, true], "back": [0, 1, 2, false],
+	"right side": [2, 1, 0, true], "left side": [2, 1, 0, false],
+	"top": [0, 2, 1, true],
+}
+
+
+## The share of what shows of [param parts] (each [part id, colour,
+## Transform3D of the part, its box in its own LDU], as measure() takes them,
+## the floor left out) that is plain stacked brick: {} under LEAST building
+## parts; else "all" (over the five views), "views" (each view's share), and
+## "shown" and "plain", the cells counted. [param by_part] is given, for each
+## entry of [param parts] that shows from a side, its cells there (index ->
+## cells): what a finish can reach, and what a model's outside is made of
+## (FacesFinish).
+static func faces(parts: Array, by_part: Dictionary = {}) -> Dictionary:
+	var lows: Array = []
+	var highs: Array = []
+	var plains: Array = []
+	var index_of: Array[int] = []
+	var base := Vector3(INF, INF, INF)
+	for i: int in parts.size():
+		var entry: Array = parts[i]
+		var kinds: String = kinds_of(str(entry[0]))
+		if kinds.is_empty():
+			continue
+		index_of.append(i)
+		var at: Transform3D = entry[2]
+		var box: AABB = at * (entry[3] as AABB)
+		lows.append(box.position)
+		highs.append(box.end)
+		plains.append(kinds.contains("p") and at.basis.orthonormalized().y.y >= UP_COS)
+		base = Vector3(minf(base.x, box.position.x), minf(base.y, box.position.y),
+			minf(base.z, box.position.z))
+	if lows.size() < LEAST:
+		return {}
+	var from: Array = []
+	var to: Array = []
+	for n: int in lows.size():
+		var lo: Vector3 = ((lows[n] as Vector3) - base) / FACES_STEP
+		var hi: Vector3 = ((highs[n] as Vector3) - base) / FACES_STEP
+		var a := Vector3i(floori(lo.x + 0.25), floori(lo.y + 0.25), floori(lo.z + 0.25))
+		from.append(a)
+		to.append(Vector3i(maxi(ceili(hi.x - 0.25), a.x + 1), maxi(ceili(hi.y - 0.25), a.y + 1),
+			maxi(ceili(hi.z - 0.25), a.z + 1)))
+	var views: Dictionary = {}
+	var shown: int = 0
+	var plain: int = 0
+	for view: String in FACES_VIEWS:
+		var how: Array = FACES_VIEWS[view]
+		var u: int = how[0]
+		var v: int = how[1]
+		var d: int = how[2]
+		var high: bool = how[3]
+		var nearest: Dictionary = {}    # Vector2i cell -> [depth, index]
+		for n: int in lows.size():
+			var depth: float = -(highs[n] as Vector3)[d] if high else (lows[n] as Vector3)[d]
+			var a: Vector3i = from[n]
+			var b: Vector3i = to[n]
+			for pu: int in range(a[u], b[u]):
+				for pv: int in range(a[v], b[v]):
+					var cell := Vector2i(pu, pv)
+					var was: Variant = nearest.get(cell)
+					if was != null and float((was as Array)[0]) <= depth:
+						continue
+					nearest[cell] = [depth, n]
+		var of_plain: Dictionary = {}
+		for cell: Vector2i in nearest:
+			var n: int = (nearest[cell] as Array)[1]
+			if view != "top":
+				by_part[index_of[n]] = int(by_part.get(index_of[n], 0)) + 1
+			if plains[n]:
+				of_plain[cell] = n
+		shown += nearest.size()
+		plain += of_plain.size()
+		views[view] = float(of_plain.size()) / float(maxi(nearest.size(), 1))
+	return {"all": float(plain) / float(maxi(shown, 1)), "views": views, "shown": shown,
+		"plain": plain}
+
+
+## The share of what shows plain in real sets of each group (calib53.py, over
+## vendor/omr's official models of LEAST parts and more, grouped as
+## tools/style.py groups them): [median, three in four under, nine in ten under].
+## Measured 2026-12-03 over 1,000 models; a group of fewer than 10 is left to
+## "all". Technic sets show next to none (median 0%), and group_for puts a
+## Technic brief with vehicles or the sets since 2010.
+const FACES_PLAIN: Dictionary = {
+	"all": [0.139, 0.252, 0.361],
+	"since_2010": [0.111, 0.229, 0.351],
+	"architecture": [0.256, 0.386, 0.519],
+	"architecture_since_2010": [0.255, 0.361, 0.431],
+	"buildings": [0.259, 0.361, 0.446],
+	"buildings_since_2010": [0.255, 0.347, 0.41],
+	"castle": [0.287, 0.307, 0.359],
+	"fantasy": [0.172, 0.248, 0.344],
+	"fantasy_since_2010": [0.173, 0.255, 0.368],
+	"other": [0.193, 0.269, 0.389],
+	"other_since_2010": [0.182, 0.248, 0.354],
+	"space": [0.092, 0.136, 0.204],
+	"space_since_2010": [0.032, 0.103, 0.131],
+	"vehicles": [0.146, 0.206, 0.296],
+	"vehicles_since_2010": [0.1, 0.165, 0.231],
+}
+
+
+## [param group]'s band of FACES_PLAIN, or all real sets' when it has none.
+static func faces_band(group: String) -> Array:
+	return FACES_PLAIN.get(group, FACES_PLAIN.get("all", [])) as Array

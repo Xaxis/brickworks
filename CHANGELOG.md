@@ -15,6 +15,16 @@ whole cycle.
 
 ### Added
 
+- **The app finishes an AI design's plain faces.** Once the AI designer has
+  saved, the app reads what shows of the model from its sides, and where
+  plain stacked brick still shows it lays it again in the texture the model
+  already speaks: masonry, Technic bricks with holes, or logs, each in its
+  own colour, the face out. It also tiles open studs, rounds hard edges and
+  fills a step's corner with a slope as the surface pass does, but it never
+  lays a skin, a slab stood proud of a flush face: judged beside the design
+  without it, a skin read as bolted on. The shape moves by no more than a plate, every joint
+  stays within its load, parts you laid are never touched, and it is one
+  step of Undo; the save says what it did in one line.
 - **Start from a picture, or describe it, in Simple.** While the plate is
   empty, Simple offers Start from a picture at the model's foot: your
   device's own picture chooser, and the picture laid in plates on a plate
