@@ -176,8 +176,10 @@ func _run() -> void:
 
 func _end() -> void:
 	_builder.unlock_all()
-	print("\nkeptsame probe: %d checks, %s" % [_checks, "all passed" if _failures == 0
-		else "%d failed" % _failures])
+	# Said as tools/probe.sh reads a probe's result: with only "424 checks,
+	# all passed" it took the run for one that proved nothing (liftframe3).
+	print("\nkeptsame probe: %d of %d checks pass%s" % [_checks - _failures, _checks,
+		"" if _failures == 0 else ", %d failed" % _failures])
 	_world.clear()
 	await _frames(4)
 	quit(1 if _failures > 0 else 0)
