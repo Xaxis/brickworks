@@ -238,10 +238,11 @@ func _sets_at_step_one() -> void:
 		await _frames(6)
 		_check("...and pressed, it stays at the last step (%d)" % _at(), _at() == _last())
 		if _layout == "phone":
-			_check("...a phone's Next is not the blue one there (%s), and the step says Done (\"%s\")"
-				% [", ".join(_blue_of_five()), _at_words()],
+			# Done where its words fit; at 390 the number alone has room.
+			_check("...a phone's Next is not the blue one there (%s), and the step says Done or %d/%d (\"%s\")"
+				% [", ".join(_blue_of_five()), _last(), _last(), _at_words()],
 				not _blue_of_five().has("steps_next")
-				and _at_words().begins_with(tr("Done · %d of %d").get_slice(" ", 0)))
+				and (_at_words().begins_with(tr("Done")) or _at_words() == "%d/%d" % [_last(), _last()]))
 		else:
 			var done: Button = _steps.controls_by_name().get("steps_done")
 			var face := done.get_theme_stylebox("normal") as StyleBoxFlat if done != null else null
@@ -411,6 +412,10 @@ func _press_new() -> void:
 		await _frames(10)
 	await _click_named("steps_new")
 	await _frames(6)
+	# Closed again, as a person closes it to build on.
+	if _layout == "phone":
+		_steps.call("_close_more")
+		await _frames(6)
 
 
 ## The timeline's step number that holds [param brick_id], 0 for none.
@@ -450,8 +455,10 @@ func _paste_one(brick_id: int) -> int:
 
 func _at_words() -> String:
 	var at: Button = _steps.controls_by_name().get("steps_at")
+	# As drawn: the button holds the English words, and draws them in the
+	# app's language.
 	if at != null and at.is_visible_in_tree():
-		return at.text
+		return at.tr(at.text)
 	return str(_steps.page_state().get("caption", ""))
 
 
@@ -475,7 +482,9 @@ func _click_named(name: String) -> void:
 	if control == null or not control.is_visible_in_tree():
 		_check("%s is on the screen to press" % name, false)
 		return
-	await _click(control.get_global_rect().get_center())
+	# Through the window it is in: a phone's More is a sheet of its own, and
+	# its rect alone pressed the model under it.
+	await _click(control.get_screen_transform() * (control.size * 0.5))
 
 
 func _as_event(at: Vector2) -> Vector2:
