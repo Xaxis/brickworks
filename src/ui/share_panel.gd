@@ -748,6 +748,10 @@ func setup() -> void:
 	_link_box.add_child(row)
 	_copy_row = row
 	_copy_link = _small(row, "Copy link", "Put the link on the clipboard")
+	# The act once there is a link (_dress): as wide and as large as Publish's
+	# words, the embed and Open small beside it under More options.
+	_copy_link.remove_theme_font_size_override("font_size")
+	_copy_link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_copy_link.pressed.connect(_copy_the_link)
 	_copy_embed = _small(row, "Copy embed code",
 		"An iframe of the model's card, for a blog or a forum")
@@ -786,6 +790,11 @@ func setup() -> void:
 	_done.focus_mode = Control.FOCUS_NONE
 	_done.pressed.connect(func() -> void: visible = false)
 	column.add_child(_done)
+	# What Publish said and the link it made, under Publish, Enter and what
+	# publishing agrees to (sharefull): below Ask the builders, a phone's link
+	# and its Copy link sat under the question's box, read as the question's.
+	column.move_child(_status, agree.get_index() + 1)
+	column.move_child(_link_box, _status.get_index() + 1)
 
 	# Full's alone, behind Simple's More options.
 	_full_only = [_credit, _author, _prompt_box, _say_made, about_said, _about, pair, licence_said, _licence,
