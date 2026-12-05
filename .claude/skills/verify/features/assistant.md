@@ -2622,10 +2622,21 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   (`_held_up`). The save says it in one line ("The app finished its faces as
   a set designer would ... N plain bricks on show laid again as masonry ...
   plain stacked brick seen from outside X, was Y") and writes the file again.
-  `faces_finish_probe` (headless, over `CommandSocket.answer_rpc`): the
+  Each count in that line is a whole sentence for one and for many
+  (`Language.count`: `KIND_WORDS`, `TEXTURE_WORDS`, "%d part(s) put down and
+  %d taken off"), each with its counted entry in de/fr/es (design56
+  2026-12-05; `tools/plural_check.py` refused the English "s").
+  `faces_finish_probe` (headless, over `CommandSocket.answer_rpc`, each call
+  followed to its job's end, and its one way out waits on any job still
+  going: a save that became a job on a loaded box was read as its answer
+  and the probe quit with it laying, "corrupted size vs. prev_size in
+  fastbins" at exit; `--jobs-after=1` makes every save a job): the
   outline rule on a tile, a brick, a slope in a step; a save mid-chain lays
   nothing; the crate one piece before (running bond, no seam through two
-  courses); the end save lays, no skin, plain down, 0 joints over load, one piece,
+  courses), its front tread `TREAD` 3 studs deep so its hard edge is in the
+  step's corner (4 deep, the finish rightly left both edges for the outline
+  and every skin, and laid nothing); the end save lays, no skin, plain down,
+  0 joints over load, one piece,
   file = model, one step undone whole; the person's opened model and the
   person's brick on a design untouched; a crate with two embossed bricks has
   its plain bricks laid again as masonry, every face out, outline unmoved,

@@ -20371,3 +20371,55 @@ msgid "%d made part"
 msgid_plural "%d made parts"
 msgstr[0] "%d pièce faite maison"
 msgstr[1] "%d pièces faites maison"
+
+# The app's finish of a design's faces, said once it is laid (FacesFinish.said)
+msgid "%d plain brick on show laid again as masonry"
+msgid_plural "%d plain bricks on show laid again as masonry"
+msgstr[0] "%d brique unie visible reposée en maçonnerie"
+msgstr[1] "%d briques unies visibles reposées en maçonnerie"
+
+msgid "%d plain brick on show laid again as Technic bricks"
+msgid_plural "%d plain bricks on show laid again as Technic bricks"
+msgstr[0] "%d brique unie visible reposée en brique Technic"
+msgstr[1] "%d briques unies visibles reposées en briques Technic"
+
+msgid "%d plain brick on show laid again as logs"
+msgid_plural "%d plain bricks on show laid again as logs"
+msgstr[0] "%d brique unie visible reposée en rondin"
+msgstr[1] "%d briques unies visibles reposées en rondins"
+
+msgid "%d stud tiled"
+msgid_plural "%d studs tiled"
+msgstr[0] "%d tenon couvert d'une plaque lisse"
+msgstr[1] "%d tenons couverts de plaques lisses"
+
+msgid "%d side stud tiled"
+msgid_plural "%d side studs tiled"
+msgstr[0] "%d tenon latéral couvert d'une plaque lisse"
+msgstr[1] "%d tenons latéraux couverts de plaques lisses"
+
+msgid "%d stepped edge sloped"
+msgid_plural "%d stepped edges sloped"
+msgstr[0] "%d arête en escalier couverte de briques inclinées"
+msgstr[1] "%d arêtes en escalier couvertes de briques inclinées"
+
+msgid "%d hard top edge rounded"
+msgid_plural "%d hard top edges rounded"
+msgstr[0] "%d arête supérieure dure arrondie"
+msgstr[1] "%d arêtes supérieures dures arrondies"
+
+msgid "%d plain wall textured"
+msgid_plural "%d plain walls textured"
+msgstr[0] "%d mur uni texturé"
+msgstr[1] "%d murs unis texturés"
+
+msgid "%d part put down and %d taken off"
+msgid_plural "%d parts put down and %d taken off"
+msgstr[0] "%d pièce posée et %d en moins"
+msgstr[1] "%d pièces posées et %d en moins"
+
+# The surface pass's record (SurfacePass.record)
+msgid "%d plain brick textured"
+msgid_plural "%d plain bricks textured"
+msgstr[0] "%d brique unie texturée"
+msgstr[1] "%d briques unies texturées"

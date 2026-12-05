@@ -193,12 +193,12 @@ func said() -> String:
 	for kind: String in KIND_ORDER:
 		if kinds.has(kind):
 			var n: int = int(kinds[kind])
-			if kind == "texture":
-				what.append("%d plain brick%s on show laid again as %s" % [n,
-					"" if n == 1 else "s", FAMILY_WORDS.get(last.get("family", ""), "texture")])
-				continue
-			what.append(("%d %s" % [n, kind]) if kind.ends_with("tiled")
-				else "%d %s" % [n, KIND_WORDS[kind][0 if n == 1 else 1]])
+			var words: Array = TEXTURE_WORDS[str(last.get("family", ""))] if kind == "texture" \
+				else KIND_WORDS[kind]
+			what.append(Language.count(n, words[0], words[1]) % n)
+	var put: int = int(last["parts"])
+	what.append(Language.count(put, "%d part put down and %d taken off",
+		"%d parts put down and %d taken off") % [put, int(last["taken"])])
 	var band: float = float(last.get("band", -1.0))
 	var shows: String = ""
 	if float(last.get("before", -1.0)) >= 0.0:
@@ -206,17 +206,32 @@ func said() -> String:
 			Style._share(last["after"]), Style._share(last["before"]),
 			"; real sets of its kind show about %s" % Style._share(band) if band >= 0.0 else ""]
 	return ("The app finished its faces as a set designer would, the shape kept, as one step "
-		+ "(undo takes it back): %s, %d parts put down and %d taken off%s." % [", ".join(what),
-			int(last["parts"]), int(last["taken"]), shows])
+		+ "(undo takes it back): %s%s." % [", ".join(what), shows])
 
 
-## The kinds the line names, in its order, and their words (one, more).
+## The kinds the line names, in its order, and what it says of each: a whole
+## sentence for one and for many (Language.count), each an entry with a form
+## for each count in every language (locale/<code>.po). Not a noun with an "s"
+## put on: German, French and Spanish would draw one form for every count, and
+## the line said "1 studs tiled" in English (tools/plural_check.py).
 const KIND_ORDER: Array[String] = ["texture", "studs tiled", "side studs tiled", "staircase",
 	"edge", "wall"]
 const KIND_WORDS: Dictionary = {
-	"staircase": ["stepped edge sloped", "stepped edges sloped"],
-	"edge": ["hard top edge rounded", "hard top edges rounded"],
-	"wall": ["plain wall textured", "plain walls textured"],
+	"studs tiled": ["%d stud tiled", "%d studs tiled"],
+	"side studs tiled": ["%d side stud tiled", "%d side studs tiled"],
+	"staircase": ["%d stepped edge sloped", "%d stepped edges sloped"],
+	"edge": ["%d hard top edge rounded", "%d hard top edges rounded"],
+	"wall": ["%d plain wall textured", "%d plain walls textured"],
+}
+## A plain brick on show laid again in the design's own texture, by its
+## family (_family), each whole.
+const TEXTURE_WORDS: Dictionary = {
+	"masonry": ["%d plain brick on show laid again as masonry",
+		"%d plain bricks on show laid again as masonry"],
+	"technic": ["%d plain brick on show laid again as Technic bricks",
+		"%d plain bricks on show laid again as Technic bricks"],
+	"log": ["%d plain brick on show laid again as logs",
+		"%d plain bricks on show laid again as logs"],
 }
 
 

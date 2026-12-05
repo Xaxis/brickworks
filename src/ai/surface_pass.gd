@@ -323,7 +323,8 @@ func record() -> String:
 		kept.append("%d flank%s skinned%s" % [skinned, "" if skinned == 1 else "s",
 			" (%d of plates)" % of_plates if of_plates > 0 else ""])
 	if textured > 0:
-		kept.append("%d plain brick%s textured" % [textured, "" if textured == 1 else "s"])
+		kept.append(Language.count(textured, "%d plain brick textured", "%d plain bricks textured")
+			% textured)
 	return "%d finding%s: %s%s" % [findings.size(), "" if findings.size() == 1 else "s",
 		", ".join(said), "" if kept.is_empty() else "; " + ", ".join(kept)]
 

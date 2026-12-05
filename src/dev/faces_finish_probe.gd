@@ -58,9 +58,20 @@ func _run() -> void:
 	await _own_texture()
 
 	print("\n%s" % ("ALL PASSED" if _failures == 0 else "%d FAILED" % _failures))
+	await _quit(1 if _failures > 0 else 0)
+
+
+## The one way out: no job of a call still going, then the app freed. A save
+## that became a job (ToolJobs.after_s: 20 s, passed on a loaded box) went on
+## laying while the probe freed the app and quit, and the engine's exit read
+## what the job's coroutine still held: "corrupted size vs. prev_size in
+## fastbins", signal 6 (design55's run; --jobs-after=1 gives it every time).
+func _quit(code: int) -> void:
+	while _socket != null and _socket.jobs.running() != null:
+		await process_frame
 	_main.queue_free()
 	await process_frame
-	quit(1 if _failures > 0 else 0)
+	quit(code)
 
 
 ## The outline's rule, on a box: a tile on its top moves it a plate, a brick
@@ -79,9 +90,9 @@ func _outline_rule() -> void:
 	_check(outline.moved(brick, model).begins_with("it moves the outline out"),
 		"a brick on the top moves it three: %s" % outline.moved(brick, model))
 	# The step: the lower block's top at the front, the upper block's face
-	# rising behind it at z 4.
+	# rising behind it at z TREAD.
 	var slope := SurfacePass.Finding.new()
-	slope.add = [_at("3039", 2, 2, LOWER)]
+	slope.add = [_at("3039", 2, TREAD - 2, LOWER)]
 	_check(outline.moved(slope, model).is_empty(),
 		"a slope in the step's corner fills the step: kept (%s)" % outline.moved(slope, model))
 	var out_front := SurfacePass.Finding.new()
@@ -286,39 +297,50 @@ func _own_texture() -> void:
 # -- fixtures ----------------------------------------------------------------
 
 
-## The crate's two tops, in plates up: the lower block's (its front half)
-## and the upper block's (its back half).
+## The crate's two tops, in plates up: the lower block's (its front tread)
+## and the upper block's (behind it).
 const LOWER := 21
 const UPPER := 33
+## How deep the lower block's tread is, in studs, before the upper block's
+## face rises: within a step's corner (FacesFinish.STEP_ACROSS, three studs),
+## so its hard front edge may be rounded and the tread raised flush in the
+## step. Four deep, the front stud of that edge stood two plates over an
+## outline with nothing beside it, and the finish rightly left the edge ("it
+## moves the outline out by more than a plate"): with every skin left too
+## (FacesFinish.SKIN_WHY), the crate had nothing the finish may lay, and the
+## save's one line, its step and its Undo were never seen (design55: 8 found
+## and left, "it laid 0 findings, 0 parts").
+const TREAD := 3
 
 
-## A plain grey crate of 144 bricks in running bond, one piece: 12 x 8 studs
-## and seven bricks high, with a block 12 x 4 four bricks higher on its back
-## half. A step, open studs on both tops and plain sides: what Style.faces
-## measures (100 parts or more) and the surface pass finds. Every other
-## course is set a stud along and a stud in, so no seam runs through two
-## courses: laid all on one grid (2 x 4s every course, turned or not, their
-## seams on x 4 and 8 and z 4 each time) it stood as six stacks, and "one
-## piece" failed before anything was laid.
+## A plain grey crate of 150 bricks in running bond, one piece: 12 x 8 studs
+## and seven bricks high, with a block 12 x 5 four bricks higher behind a
+## tread TREAD studs deep. A step, open studs on both tops and plain sides:
+## what Style.faces measures (100 parts or more) and the surface pass finds.
+## Every other course is set a stud along and a stud in, so no seam runs
+## through two courses: laid all on one grid (2 x 4s every course, turned or
+## not, their seams on x 4 and 8 and z 4 each time) it stood as six stacks,
+## and "one piece" failed before anything was laid.
 func _stepped() -> Array:
 	var bricks: Array = []
 	for y: int in 11:
-		var back_only: bool = y >= LOWER / 3
-		var front: int = 4 if back_only else 0
-		if y % 2 == 0:
-			for x: int in [0, 4, 8]:
-				for z: int in range(front, 8, 2):
-					bricks.append({"part": "3001", "color": 71, "x": x, "y": y * 3, "z": z, "rot": 0})
-			continue
-		# A stud along: 2, 4, 4, 2 studs long; a stud in: rows 1, 2.., 2, 1 deep.
-		var rows: Array = [[front, 1]]
-		var z: int = front + 1
-		while z + 2 <= 7:
+		var front: int = TREAD if y >= LOWER / 3 else 0
+		# Rows across its depth: two studs deep, one where a row is left over;
+		# every other course starts a stud in, and is a stud along.
+		var rows: Array = []
+		var z: int = front
+		if y % 2 == 1:
+			rows.append([z, 1])
+			z += 1
+		while z + 2 <= 8:
 			rows.append([z, 2])
 			z += 2
-		rows.append([7, 1])
+		if z < 8:
+			rows.append([z, 1])
+		var runs: Array = [[0, 4], [4, 4], [8, 4]] if y % 2 == 0 \
+			else [[0, 2], [2, 4], [6, 4], [10, 2]]
 		for row: Array in rows:
-			for run: Array in [[0, 2], [2, 4], [6, 4], [10, 2]]:
+			for run: Array in runs:
 				var part: String = {"1|2": "3004", "1|4": "3010", "2|2": "3003",
 					"2|4": "3001"}["%d|%d" % [int(row[1]), int(run[1])]]
 				bricks.append({"part": part, "color": 71, "x": run[0], "y": y * 3, "z": row[0],
@@ -342,7 +364,23 @@ func _fresh() -> void:
 	_assistant.forget_built()
 
 
+## [param tool]'s answer, followed to its end where the call became a job: a
+## save whose finish lays a whole design's faces took past ToolJobs.after_s on
+## a loaded box, and read as the answer, "Started job 1 …" said nothing of the
+## finish while it was still laying (design55: "its plain bricks on show laid
+## again as masonry: {}", "one step: 1 to 1", 69 embossed bricks counted part
+## way through).
 func _call(tool: String, input: Dictionary) -> String:
+	var said: String = await _rpc(tool, input)
+	var job: RegExMatch = RegEx.create_from_string("^(Tab [^.]*\\. )?Started job (\\d+)").search(said)
+	while job != null:
+		said = await _rpc("job", {"id": int(job.get_string(2))})
+		if not said.contains("is still going"):
+			break
+	return said
+
+
+func _rpc(tool: String, input: Dictionary) -> String:
 	_sent += 1
 	var answer: Variant = await _socket.answer_rpc({"jsonrpc": "2.0", "id": _sent,
 		"method": "tools/call", "params": {"name": tool, "arguments": input}})

@@ -20371,3 +20371,55 @@ msgid "%d made part"
 msgid_plural "%d made parts"
 msgstr[0] "%d selbst gemachtes Teil"
 msgstr[1] "%d selbst gemachte Teile"
+
+# The app's finish of a design's faces, said once it is laid (FacesFinish.said)
+msgid "%d plain brick on show laid again as masonry"
+msgid_plural "%d plain bricks on show laid again as masonry"
+msgstr[0] "%d sichtbarer schlichter Stein als Mauerwerk neu gesetzt"
+msgstr[1] "%d sichtbare schlichte Steine als Mauerwerk neu gesetzt"
+
+msgid "%d plain brick on show laid again as Technic bricks"
+msgid_plural "%d plain bricks on show laid again as Technic bricks"
+msgstr[0] "%d sichtbarer schlichter Stein als Technic-Stein neu gesetzt"
+msgstr[1] "%d sichtbare schlichte Steine als Technic-Steine neu gesetzt"
+
+msgid "%d plain brick on show laid again as logs"
+msgid_plural "%d plain bricks on show laid again as logs"
+msgstr[0] "%d sichtbarer schlichter Stein als Baumstamm-Stein neu gesetzt"
+msgstr[1] "%d sichtbare schlichte Steine als Baumstamm-Steine neu gesetzt"
+
+msgid "%d stud tiled"
+msgid_plural "%d studs tiled"
+msgstr[0] "%d Noppe mit einer Fliese bedeckt"
+msgstr[1] "%d Noppen mit Fliesen bedeckt"
+
+msgid "%d side stud tiled"
+msgid_plural "%d side studs tiled"
+msgstr[0] "%d seitliche Noppe mit einer Fliese bedeckt"
+msgstr[1] "%d seitliche Noppen mit Fliesen bedeckt"
+
+msgid "%d stepped edge sloped"
+msgid_plural "%d stepped edges sloped"
+msgstr[0] "%d gestufte Kante mit Dachsteinen abgeschrägt"
+msgstr[1] "%d gestufte Kanten mit Dachsteinen abgeschrägt"
+
+msgid "%d hard top edge rounded"
+msgid_plural "%d hard top edges rounded"
+msgstr[0] "%d harte Oberkante abgerundet"
+msgstr[1] "%d harte Oberkanten abgerundet"
+
+msgid "%d plain wall textured"
+msgid_plural "%d plain walls textured"
+msgstr[0] "%d schlichte Wand strukturiert"
+msgstr[1] "%d schlichte Wände strukturiert"
+
+msgid "%d part put down and %d taken off"
+msgid_plural "%d parts put down and %d taken off"
+msgstr[0] "%d Teil gesetzt und %d abgenommen"
+msgstr[1] "%d Teile gesetzt und %d abgenommen"
+
+# The surface pass's record (SurfacePass.record)
+msgid "%d plain brick textured"
+msgid_plural "%d plain bricks textured"
+msgstr[0] "%d schlichter Stein strukturiert"
+msgstr[1] "%d schlichte Steine strukturiert"
