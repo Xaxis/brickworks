@@ -398,12 +398,17 @@ func _new_step() -> void:
 			% [way, _step_of(made), _last(), count], made > 0 and _last() == count + 1 and _step_of(made) == _last())
 		if way != "E":
 			await _pic("D3_part_in_new_step")
-		while _builder.history_depth() > depth:
-			_builder.undo()
-			await _frames(4)
+		# Undone as a person undoes, Ctrl+Z, which tells the timeline: the
+		# builder's own undo left it on the steps of before, a step too many.
+		for _n: int in 6:
+			if _builder.history_depth() <= depth:
+				break
+			await _key(KEY_Z, true)
+			await _frames(10)
 		await _frames(20)
-		_check("undone: %d steps, Save's bytes as before (%s)" % [_last(),
-			"same" if _store.saved_text() == saved else "DIFFER"], _store.saved_text() == saved)
+		_check("undone: %d steps (were %d), Save's bytes as before (%s)" % [_last(), count,
+			"same" if _store.saved_text() == saved else "DIFFER"],
+			_last() == count and _store.saved_text() == saved)
 
 
 func _press_new() -> void:
