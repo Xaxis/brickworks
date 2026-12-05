@@ -683,8 +683,10 @@ func _rot_facing(part: String, out: Vector3) -> int:
 func _edits(world: BrickWorld) -> void:
 	print("")
 	print("  turned again by an edit, saying only what changes")
+	# On clicks, 22.5 then 67.5: a click hinge stands only on its clicks
+	# (Hinges.TRAVEL, roofpitch).
 	var model: Assistant.Model = _assistant._read_model({
-		"sections": [{"name": "flap", "x": 6, "y": 4, "z": 6, "yaw": 30, "pitch": 30,
+		"sections": [{"name": "flap", "x": 6, "y": 4, "z": 6, "yaw": 30, "pitch": 22.5,
 			"hinge": _dome_kind()}],
 		"bricks": [
 			{"part": "3958", "color": 72, "x": 4, "y": 0, "z": 4, "rot": 0},
@@ -693,10 +695,10 @@ func _edits(world: BrickWorld) -> void:
 				"section": "flap"}]})
 	_assistant._apply(model, false)
 	await process_frame
-	var edited: Assistant.Model = _assistant._edit({"sections": [{"name": "flap", "pitch": 60}]})
+	var edited: Assistant.Model = _assistant._edit({"sections": [{"name": "flap", "pitch": 67.5}]})
 	var flap: Assistant.Section = edited.sections["flap"]
 	_check("a new pitch keeps its yaw, its place and its hinge: %s" % flap.said(),
-		is_equal_approx(flap.yaw, 30.0) and is_equal_approx(flap.pitch, 60.0) and flap.hinge
+		is_equal_approx(flap.yaw, 30.0) and is_equal_approx(flap.pitch, 67.5) and flap.hinge
 			and is_equal_approx(flap.x, 6.0) and is_equal_approx(flap.y, 4.0))
 	var halves: int = edited.placements.filter(func(p: Assistant.Placement) -> bool:
 		return p.part == Hinges.KINDS[_dome_kind()][0]).size()
