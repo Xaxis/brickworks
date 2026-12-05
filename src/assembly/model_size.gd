@@ -28,10 +28,11 @@
 ## came (docs/APP_UX6.md, weighsure).
 ##
 ## The baseplate under the model is the floor, not the model, as the counts
-## leave it out. Worked out once a change of the model
-## (BrickWorld.model_revision: a part lifted or put back where it stood is none),
-## and shared by the status bar (its size and its weight), Properties and
-## in_view: one weight for one model.
+## leave it out. Worked out once a change of the parts' shapes and places
+## (BrickWorld.shape_revision: a part lifted or put back where it stood is
+## none, nor a part painted, which weighs and measures the same), and shared by
+## the status bar (its size and its weight), Properties and in_view: one weight
+## for one model.
 class_name ModelSize
 extends RefCounted
 
@@ -50,7 +51,7 @@ var grams: float = 0.0
 ## off, LDU.
 var body_top: float = 0.0
 
-## The model's, kept for its revision: [world's id, model_revision, generation,
+## The model's, kept for its revision: [world's id, shape_revision, generation,
 ## the floor's parts, the parts on their way] and what they gave. On the
 ## window's own thread only.
 static var _key: Array = []
@@ -63,7 +64,7 @@ static var _kept: ModelSize = null
 ## is measured where it goes, so the model is not said to grow by it.
 static func of_model(world: BrickWorld, library: PartLibrary, scenery: Dictionary,
 		coming: Array = []) -> ModelSize:
-	var key: Array = [world.get_instance_id(), world.model_revision, world.generation(),
+	var key: Array = [world.get_instance_id(), world.shape_revision, world.generation(),
 		scenery.size(), coming.size()]
 	if _kept != null and key == _key:
 		return _kept

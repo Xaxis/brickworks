@@ -3520,12 +3520,15 @@ func _index() -> void:
 	_model_walked += world.brick_count()
 
 
-## The model as the index is kept for: its parts and their paths, which a
-## part lifted or put back where it stood changes neither of (model_revision).
-## Made again after each, the walk and the index of Orthanc's 10,101 parts
-## were most of the frame that picks a lifted copy again (liftframe).
+## The model as the index is kept for: which parts it holds, in their order,
+## and their paths (BrickWorld.parts_revision and paths_written), which a part
+## lifted, put back, moved or painted changes none of. Each list holds the
+## parts themselves, so a part moved or painted is read where it is and as it
+## is now. Made again after a lift, the walk and the index of Orthanc's 10,101
+## parts were most of the frame that picks a lifted copy again (liftframe), and
+## after a paint or a move most of the frame of the next pick (liftframe2).
 func _model() -> Array:
-	return [world.generation(), world.model_revision, BrickWorld.paths_written, scenery.size()]
+	return [world.generation(), world.parts_revision, BrickWorld.paths_written, scenery.size()]
 
 
 ## [method content] of every assembly at once, path -> its content: one
@@ -4141,8 +4144,11 @@ static func _trial(ctx: Dictionary) -> Dictionary:
 var _frames_kept: Array = []
 
 
+## The frames read where each part stands and what colour it is (best_match),
+## so they look again at every change of the model (model_revision), not only
+## at one of the tree's parts ([method _model]).
 func _frames_key() -> Array:
-	return _model() + [world.unit_steps.hash(), lift.call()]
+	return _model() + [world.model_revision, world.unit_steps.hash(), lift.call()]
 
 
 ## One pass of [method file_frames] over [param ctx]'s copies, each but

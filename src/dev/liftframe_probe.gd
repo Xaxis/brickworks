@@ -485,8 +485,7 @@ func _timed(target: Callable, label: String, args: Array) -> void:
 	elif _split and label.ends_with("main._on_rebuilt"):
 		# The piece count it asks for, timed apart, then the rest of it.
 		var t: int = Time.get_ticks_usec()
-		var store: ModelStore = _main.get("_store")
-		Inventory.pieces_of_model(_world, _builder.library, store.scenery, _builder.history_depth())
+		_piece_count()
 		_part("main: piece count", t)
 		if target.is_valid():
 			target.callv(args)
@@ -497,6 +496,18 @@ func _timed(target: Callable, label: String, args: Array) -> void:
 	_handlers[label] = int(_handlers.get(label, 0)) + took - inner
 	if not _inside.is_empty():
 		_inside[_inside.size() - 1] = int(_inside[_inside.size() - 1]) + took
+
+
+## Inventory.pieces_of_model as main asks it, its key read from what the build
+## has: the undo history's depth before liftframe2, so the probe runs on
+## either side of it.
+func _piece_count() -> int:
+	var store: ModelStore = _main.get("_store")
+	var args: Array = [_world, _builder.library, store.scenery]
+	for method: Dictionary in (Inventory as Script).get_script_method_list():
+		if str(method["name"]) == "pieces_of_model" and (method["args"] as Array).size() == 4:
+			args.append(_builder.history_depth())
+	return int((Inventory as Script).callv("pieces_of_model", args))
 
 
 ## [param label]'s us since [param since] added to the frame's split parts;

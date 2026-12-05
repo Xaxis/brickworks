@@ -12245,8 +12245,7 @@ func _on_rebuilt(brick_count: int, batch_count: int, triangle_count: int) -> voi
 	# header: it is 15 ms over the 9,429 parts of Orthanc, and the build
 	# animation redraws every frame.
 	if own > 0 and _library != null:
-		own = Inventory.pieces_of_model(_world, _library, scenery,
-			_builder.history_depth() if _builder != null else 0)
+		own = Inventory.pieces_of_model(_world, _library, scenery)
 	if _stats_shown:
 		_counts_base = "%s bricks · %d batches · %s triangles · %s parts" % [
 			_comma(brick_count), batch_count, _comma(triangle_count),
