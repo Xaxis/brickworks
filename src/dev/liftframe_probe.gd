@@ -47,6 +47,12 @@ var _marks: Array = []
 var _timed_nodes: Dictionary = {}
 ## A step's us: label -> us, for the walk made a step at a time.
 var _steps: Array = []
+## In the walks made a step at a time: Properties' refresh made by
+## [method _refresh_split], each of its parts timed into [member _inside_parts],
+## and the piece count main's rebuilt handler asks for timed apart.
+var _split: bool = false
+var _inside_parts: Dictionary = {}
+var _inspector: Node = null
 
 
 func _initialize() -> void:
@@ -88,17 +94,35 @@ func _run() -> void:
 			placed > 8000 and not copies.is_empty() and not nested.is_empty()):
 		await _end()
 		return
+	_inspector = _find_inspector(root)
 	var wrapped: int = _time_handlers()
 	var marked: int = _mark_nodes()
 	print("  timing %d handlers of the scripts' signals and %d nodes' _process" % [wrapped, marked])
 	print("  the box: %s" % _load_words())
 	for edit: String in ["paint", "move"]:
-		print("\n== %s then lift, as a person makes them, a frame at a time" % edit)
+		print("\n== %s then lift, as a person makes them, a frame at a time (cold: Mirror's weighings let go)" % edit)
 		await _walk(edit, nested, copies[0], false)
-		print("\n== %s then lift, the lift and the putting back a step at a time" % edit)
+		print("\n== %s then lift, the lift and the putting back a step at a time (cold)" % edit)
 		await _walk(edit, nested, copies[0], true)
+		print("\n== %s then lift, as a person makes them, a frame at a time (warm: the shapes weighed before)" % edit)
+		await _walk(edit, nested, copies[0], false, false)
+	print("\n== pick then paint then pick, as a person makes them, a frame at a time")
+	await _walk("pick paint pick", nested, copies[0], false, false)
+	print("\n== pick then paint then pick, a step at a time")
+	await _walk("pick paint pick", nested, copies[0], true, false)
 	print("  the box: %s" % _load_words())
 	await _end()
+
+
+func _find_inspector(node: Node) -> Node:
+	var script: Script = node.get_script()
+	if script != null and script.resource_path.ends_with("/inspector.gd") and node.get("compact") == false:
+		return node
+	for child: Node in node.get_children():
+		var found: Node = _find_inspector(child)
+		if found != null:
+			return found
+	return null
 
 
 func _end() -> void:
@@ -119,13 +143,22 @@ func _end() -> void:
 ## the lift and the putting back made a step at a time ([method _lift_steps],
 ## [method _back_steps]); else by the builder's own calls, every frame from
 ## the edit on held under FRAME_BAR_US.
-func _walk(edit: String, nested: String, twin: String, steps: bool) -> void:
+func _walk(edit: String, nested: String, twin: String, steps: bool, cold: bool = true) -> void:
 	_builder.unlock_all()
-	Mirror.forget()
+	_builder.clear_selection()
+	await _frames(2)
+	if cold:
+		Mirror.forget()
+	_split = steps
 	var ids: Array = Array(_assemblies.ids_under(nested))
 	var brick: BrickWorld.Brick = _world.get_brick(int(ids[ids.size() / 2]))
 	var held: int = _a_part_not_in(twin, nested)
 	var acts: Dictionary = {2: edit, 8: "lock", 12: "pick", 14: "lift", 18: "put back"}
+	if edit == "pick paint pick":
+		# A part picked and painted, then another part picked, then the
+		# sub-assembly: the pick after a paint finds the model changed.
+		acts = {2: "pick one", 6: "paint", 10: "pick other", 14: "pick", 18: "pick none"}
+	var other: BrickWorld.Brick = _world.get_brick(held)
 	var frames: Array = []
 	var ran: Array = []
 	var queued: Array = []
@@ -137,10 +170,22 @@ func _walk(edit: String, nested: String, twin: String, steps: bool) -> void:
 	for step: int in 24:
 		_handlers = {}
 		_steps = []
+		_inside_parts = {}
+		var work_was: Dictionary = _work_marks()
 		var rebuilt_was: float = _world.rebuilt_ms
 		var act_began: int = Time.get_ticks_usec()
 		_inside.append(0)
 		match str(acts.get(step, "")):
+			"pick one":
+				_builder.clear_selection()
+				_builder.selection[brick.id] = true
+				_builder.selection_changed.emit(_builder.selection.size())
+			"pick other":
+				_builder.clear_selection()
+				_builder.selection[other.id] = true
+				_builder.selection_changed.emit(_builder.selection.size())
+			"pick none":
+				_builder.clear_selection()
 			"paint":
 				_builder.paint_brick(brick.id, 4 if brick.color_code != 4 else 1)
 			"move":
@@ -183,6 +228,7 @@ func _walk(edit: String, nested: String, twin: String, steps: bool) -> void:
 			_say_frame(step, str(acts[step]), took, act_ended - act_began, act_inside,
 				act_ended, now, _world.rebuilt_ms - rebuilt_was,
 				ask if str(acts[step]) == "lift" else {}, weighed)
+			print("    redone: %s" % _work_words(work_was, _work_marks()))
 		last = Time.get_ticks_usec()
 		sched = _sched()
 	var most: int = 0
@@ -202,16 +248,45 @@ func _walk(edit: String, nested: String, twin: String, steps: bool) -> void:
 		% [edit, " ".join(said)])
 	print("  of them on a CPU: %s" % " ".join(said_cpu))
 	print("  of them waiting for a CPU: %s" % " ".join(said_queue))
-	var words: String = "%s then lift of %s (%d parts, %d lifted, a lock in %s): longest frame %.1f ms (frame %d, %s), bar %d; the lift's ask %.1f ms, %d shapes weighed" \
-		% [edit, nested, ids.size(), lifted, twin, most / 1000.0, at, acts.get(at, "between"),
+	var words: String = "%s%s of %s (%d parts, %d lifted, a lock in %s)%s: longest frame %.1f ms (frame %d, %s), bar %d; the lift's ask %.1f ms, %d shapes weighed" \
+		% [edit, "" if edit.begins_with("pick") else " then lift", nested, ids.size(), lifted,
+		twin, "" if cold else ", warm", most / 1000.0, at, acts.get(at, "between"),
 		FRAME_BAR_US / 1000, int(ask.get("us", 0)) / 1000.0, weighed]
 	if steps:
 		print("  LIFTFRAME measure: " + words)
 	else:
-		_check(words, most < FRAME_BAR_US and lifted > 0)
+		_check(words, most < FRAME_BAR_US and (lifted > 0 or edit.begins_with("pick")))
+	_split = false
 	_builder.unlock_all()
+	_builder.clear_selection()
 	_builder.undo()
 	await _frames(6)
+
+
+## What the frame's work redid, read before and after it: parts walked by
+## Assemblies' passes over the whole model, its index and paths made again,
+## the size, the piece count and the outliner's tree counted again, the
+## tree's paths written, and the world's revisions.
+func _work_marks() -> Dictionary:
+	return {"walked": _assemblies._model_walked, "index": _assemblies._indexed_as.duplicate(),
+		"paths": _assemblies._paths_as.duplicate(), "size": ModelSize._key.duplicate(),
+		"count": Inventory._model_counted_at.duplicate(), "written": BrickWorld.paths_written,
+		"revision": _world.revision, "model_revision": _world.model_revision,
+		"shapes": Mirror._found.size()}
+
+
+static func _work_words(was: Dictionary, now: Dictionary) -> String:
+	var said := PackedStringArray()
+	said.append("walked %d parts" % (int(now["walked"]) - int(was["walked"])))
+	for key: String in ["index", "paths", "size", "count"]:
+		if now[key] != was[key]:
+			said.append("%s made again" % key)
+	said.append("paths written +%d" % (int(now["written"]) - int(was["written"])))
+	said.append("revision +%d" % (int(now["revision"]) - int(was["revision"])))
+	said.append("model_revision +%d" % (int(now["model_revision"]) - int(was["model_revision"])))
+	if int(now["shapes"]) != int(was["shapes"]):
+		said.append("%d shapes weighed" % (int(now["shapes"]) - int(was["shapes"])))
+	return ", ".join(said)
 
 
 ## The frame of [param act] at [param step], [param took] us in all, split:
@@ -253,6 +328,12 @@ func _say_frame(step: int, act: String, took: int, call_us: int, inside_us: int,
 		print("    nodes: %s" % ", ".join(top))
 	if not named.is_empty():
 		print("    handlers: %s" % ", ".join(named))
+	if not _inside_parts.is_empty():
+		var parts := PackedStringArray()
+		for label: String in _inside_parts:
+			if int(_inside_parts[label]) >= 100:
+				parts.append("%s %.1f" % [label, int(_inside_parts[label]) / 1000.0])
+		print("    inside: %s" % ", ".join(parts))
 	if not ask.is_empty():
 		print("    the ask: %.1f ms, %d shapes weighed first; %s" % [int(ask.get("us", 0)) / 1000.0,
 			weighed, _ask_words(ask)])
@@ -398,13 +479,96 @@ func _timer(target: Callable, label: String, arity: int) -> Callable:
 func _timed(target: Callable, label: String, args: Array) -> void:
 	_inside.append(0)
 	var began: int = Time.get_ticks_usec()
-	if target.is_valid():
+	if _split and _inspector != null and target.get_object() == _inspector \
+			and (label.contains(".selection_changed>") or label.contains(".rebuilt>")):
+		_refresh_split(_inspector)
+	elif _split and label.ends_with("main._on_rebuilt"):
+		# The piece count it asks for, timed apart, then the rest of it.
+		var t: int = Time.get_ticks_usec()
+		var store: ModelStore = _main.get("_store")
+		Inventory.pieces_of_model(_world, _builder.library, store.scenery, _builder.history_depth())
+		_part("main: piece count", t)
+		if target.is_valid():
+			target.callv(args)
+	elif target.is_valid():
 		target.callv(args)
 	var took: int = Time.get_ticks_usec() - began
 	var inner: int = int(_inside.pop_back())
 	_handlers[label] = int(_handlers.get(label, 0)) + took - inner
 	if not _inside.is_empty():
 		_inside[_inside.size() - 1] = int(_inside[_inside.size() - 1]) + took
+
+
+## [param label]'s us since [param since] added to the frame's split parts;
+## the time now.
+func _part(label: String, since: int) -> int:
+	var now: int = Time.get_ticks_usec()
+	_inside_parts[label] = int(_inside_parts.get(label, 0)) + now - since
+	return now
+
+
+## Inspector._refresh as it is made, each part of it timed into
+## [member _inside_parts] (the walks made a step at a time).
+func _refresh_split(inspector: Node) -> void:
+	var t: int = Time.get_ticks_usec()
+	var shell: Shell = inspector.get("shell")
+	if shell == null or inspector.get("_body") == null or inspector.get("put_away"):
+		return
+	var ids: Array = shell.builder.selection.keys()
+	var bricks: Array[BrickWorld.Brick] = []
+	for brick_id: int in ids:
+		var brick: BrickWorld.Brick = shell.world.get_brick(brick_id)
+		if brick != null:
+			bricks.append(brick)
+	(inspector.get("_count") as Label).text = "nothing selected" if bricks.is_empty() else (
+		"1 part" if bricks.size() == 1 else "%d parts" % bricks.size())
+	t = _part("inspector: count", t)
+	if bricks.is_empty() != bool(inspector.get("_idle")):
+		var idle: bool = bricks.is_empty()
+		inspector.set("_idle", idle)
+		var open: bool = inspector.get("_open")
+		(inspector.get("_scroll") as Control).visible = open and not idle
+		(inspector.get("floor_picker") as Control).visible = open and idle
+		t = _part("inspector: idle shown", t)
+		if idle:
+			inspector.call("_show_floor")
+			t = _part("inspector: floor", t)
+		inspector.emit_signal("idled", idle)
+		t = _part("inspector: idled", t)
+	inspector.call("_show_credit")
+	t = _part("inspector: credit", t)
+	inspector.call("_show_size")
+	t = _part("inspector: size", t)
+	if not inspector.get("_open"):
+		return
+	var assembly: String = ""
+	if shell.assemblies != null and not bricks.is_empty():
+		assembly = shell.assemblies.selected_assembly()
+		t = _part("inspector: selected_assembly", t)
+	var state: String = inspector.call("_state_of", bricks)
+	t = _part("inspector: state", t)
+	if state == str(inspector.get("_shown")):
+		return
+	inspector.set("_shown", state)
+	inspector.call("_stop_joining")
+	assembly = shell.assemblies.selected_assembly() \
+		if shell.assemblies != null and not bricks.is_empty() else ""
+	inspector.call("_buttons_for", not assembly.is_empty())
+	t = _part("inspector: buttons", t)
+	if bricks.is_empty():
+		inspector.call("_show_nothing")
+		t = _part("inspector: show nothing", t)
+	elif not assembly.is_empty():
+		inspector.call("_show_many", bricks)
+		t = _part("inspector: show many", t)
+		inspector.call("_show_assembly", assembly, bricks.size())
+		t = _part("inspector: show assembly", t)
+	elif bricks.size() == 1:
+		inspector.call("_show_one", bricks[0])
+		t = _part("inspector: show one", t)
+	else:
+		inspector.call("_show_many", bricks)
+		t = _part("inspector: show many", t)
 
 
 static func _callable_label(target: Callable, n: int) -> String:
