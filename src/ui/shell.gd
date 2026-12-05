@@ -1424,8 +1424,11 @@ func _define() -> void:
 		func() -> void: edit_steps("new"), selected,
 		"The selected parts in a step of their own, after the step the timeline is on")
 	# Studio's step button: the parts put down since the last step are a
-	# step, and the next part starts another. Nothing to select first.
-	_add("step_close", "Next step", KEY_E, func() -> void: edit_steps("close"), something,
+	# step, and the next part starts another. Nothing to select first. With
+	# the timeline up, as its New step with nothing selected (end_step).
+	_add("step_close", "Next step", KEY_E, func() -> void:
+		if not (app.get("_steps") as StepsBar).end_step():
+			edit_steps("close"), something,
 		"The parts put down since the last step make a step, and the next part starts another")
 	var on_a_step: Callable = func() -> bool:
 		return (app.get("_steps") as StepsBar).current_step() != null
@@ -3318,14 +3321,14 @@ func change_steps(op: String, ids: Array, at: Instructions.Step, ask: bool = fal
 		return waits
 	if op in ["prev", "next", "new", "to"] and ids.is_empty():
 		return "select the parts first"
-	if not op in ["prev", "next", "new", "close", "plan"] and at == null:
+	if not op in ["prev", "next", "new", "close", "end", "plan"] and at == null:
 		return "go to a step on the timeline first"
 	var steps: StepsBar = app.get("_steps")
 	var number: int = at.number if at != null else -1
 	var skip: Dictionary = store.scenery
 	var level: String = assemblies.entered if assemblies != null else ""
-	if op == "close":
-		return _close_step(level, skip)
+	if op == "close" or op == "end":
+		return _close_step(level, skip, op == "end")
 	if op == "plan":
 		return _plan_again(skip, ask)
 	# Parts of the sub-model whose step the timeline shows are its parts to
@@ -4406,8 +4409,15 @@ static func _parts(count: int) -> String:
 
 ## Edit, Next step: what was put down in [param level] since its last step
 ## made a step, one undo, said with its number as the timeline counts it.
-func _close_step(level: String, skip: Dictionary) -> String:
-	var undo: Array = AuthorSteps.close_step(world, level, skip)
+## [param as_shown], the timeline's New step with nothing selected ("end"):
+## a model with no steps of its own keeps the worked-out ones the timeline
+## shows, made its own first in the same undo as any step edit does
+## (AuthorSteps.ensure); Next step's E made every part of it one step.
+func _close_step(level: String, skip: Dictionary, as_shown: bool = false) -> String:
+	var undo: Array = AuthorSteps.ensure(world, library, skip) \
+		if as_shown and not AuthorSteps.any(world, skip) else []
+	var ensured: Dictionary = Assemblies.ensured(world, undo)
+	undo.append_array(AuthorSteps.close_step(world, level, skip))
 	# Numbered as the timeline numbers it, read off the plan: the count of
 	# the level's own steps is another list's number once a sub-model is
 	# built in steps of its own among them (stepsto).
@@ -4416,15 +4426,25 @@ func _close_step(level: String, skip: Dictionary) -> String:
 	for entry: Dictionary in undo:
 		if entry.has("brick"):
 			closed.append(int(entry["brick"]))
-	var now: Array = numbers_of(planned, closed) if not closed.is_empty() \
+	var now: Array = numbers_of(planned, closed) if not closed.is_empty() and ensured.is_empty() \
 		else _section_numbers(planned, level)
 	var made: int = int(now[1]) if not now.is_empty() else 0
 	if undo.is_empty():
 		return ("step %d is done: the next part starts step %d" % [made, made + 1]) \
 			if made > 0 else "put a part down first: a step is the parts put down since the last"
 	var words: String = "step %d: %s; the next part starts step %d" % [made,
-		_parts(closed.size()), made + 1]
+		_parts(closed.size()), made + 1] if ensured.is_empty() \
+		else "step %d is done: the next part starts step %d" % [made, made + 1]
 	builder.record(undo, words)
+	# The worked-out steps made the model's own, its copies' with them, as
+	# change_steps keeps them.
+	if not ensured.is_empty():
+		builder.last_step()["ensured"] = ensured
+		if assemblies != null:
+			var count: int = (builder.last_step().get("steps", []) as Array).size()
+			assemblies.after_edit()
+			if (builder.last_step().get("steps", []) as Array).size() != count:
+				planned = Instructions.plan(world, library, skip, {}, true)
 	store.adopt()
 	store.touch()
 	(app.get("_steps") as StepsBar).refresh(-1, 0, planned)
