@@ -48,9 +48,11 @@ func _run() -> void:
 
 
 ## Whether [param library]'s index is made or being made, asked without
-## waiting for it.
+## waiting for it: on a worker, from when it is asked for, as it begins once
+## the spare parts table is made (PartLibrary._index_ahead).
 static func _begun(library: PartLibrary) -> bool:
-	return library._preparing >= 0 or library._index_making != null or library.search_ready()
+	return library._index_stop != null or library._preparing >= 0 \
+		or library._index_making != null or library.search_ready()
 
 
 func _held() -> void:

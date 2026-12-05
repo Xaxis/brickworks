@@ -1,0 +1,94 @@
+asframe, 2026-12-05: savereview9's "a made part added while the autosave is
+made holds its frame no longer than 100 ms" (grid45, made mode), which held
+rel-m377 at 173.6 ms.
+
+THE FIX: 53e036aae on branch asframe (based on pre261 92ccf9ffa).
+
+NO GUILTY COMMIT
+
+The race is older than waves 41-47. rel-m376 (2811485eb) fails the check run
+at the same moment as the tip it was compared with:
+
+  pair   rel-m376 (2811485eb)    tip 0fd4d0b8b
+  1      146.5 FAIL               102.5 FAIL
+  2      103.5 FAIL (traced)      15.0
+  rel-m376 alone, three runs: 7.0, 10.2, 186.9 FAIL
+
+The 7-9 ms in the m374-m376 release logs are most likely runs where the
+part was not added during an index build. That was not traced. There is
+nothing to bisect.
+
+WHERE THE TIME WENT (trace patches, runs p1/p2)
+
+A part made is added on the main thread by add_custom. add_custom calls
+forget_search, which took the library's _search_lock. The worker making the
+search's index (prepare_search, about 1.4-2.5 s over 29,740 parts) held that
+lock for the whole build. It checked its stop only between made_for chunks.
+At load the stop was seen 15.8-88.9 ms after it was asked; the longest chunk
+was 33.8 ms, with the worker off the CPU. So the main thread's frame waited
+on the worker for 100-190 ms.
+
+WHAT CHANGED (src/parts/part_library.gd)
+
+- The index is made on a version (begin_reading), on a worker
+  (_index_ahead, _made_unless). It holds no lock the main thread waits on
+  while it builds. _search_lock is held only for a moment, to read or set
+  _search_index. forget_search asks the build to stop and returns at once;
+  the stopped build's work is not kept.
+- It begins once the spare parts table is made, so a part added while it
+  builds swaps the spare in rather than copying the table (54-110 ms).
+- A new _making_lock keeps index builds one at a time (the worker's, a
+  version's own, _finder and _index_frame), as before. The engine crashes
+  when two threads first run one GDScript operator at once (WorkerTasks.first_here).
+- The task is collected on the main thread (_index_done, _collect_preparing).
+  Its reading ends there too.
+- Siblings: _index_frame (the web's frame-by-frame build) and the version
+  finder take the same two locks in the same order. Neither holds them
+  across a frame.
+- searchahead_probe's _begun counts a build asked for and waiting on the
+  spare (_index_stop), because the index now begins a few frames later.
+
+AFTER (savereview9 --sr9-sets=grid45 --sr9-mode=made, the fix beside rel-m376
+at the same moment, one heavy slot, load 28-33)
+
+  pair   the fix 53e036aae        rel-m376 (2811485eb)
+  h1     16.7 ms, 0 FAIL          1343.4 FAIL
+  h2     80.5 ms, 0 FAIL          692.8 FAIL
+
+The fix passes twice, far under rel-m376 at the same moment. h2's 80.5 ms
+was the first add (k=1) of its run. The other adds in both runs were 4-62 ms.
+It was not traced. It could be the parts table copied when the spare is not
+yet made again, or load.
+
+PROOFS (snapshot asf-fix2 = 53e036aae, imported by copy, run under heavy)
+
+  savereview9 (as the suite lists it)   0 FAIL
+  sheetspeed                            0 FAIL
+  picrev2                               PASS
+  picrev                                1 FAIL, three runs: "AS0 restored:
+                                        hidden colours and bins back". The
+                                        same line fails in release-out's
+                                        rel-m377, rel-m377 .beside (live)
+                                        and rel-m379, none of which has
+                                        this fix. It is an older red: a
+                                        0-part autosave restored, with no
+                                        library search involved.
+  searchahead                           all passed
+  index_letgo                           1 FAIL alone at load 38, then every
+                                        check passed in a pair with rel-m376
+                                        (both sides). The red check times
+                                        PartSearch.let_go_for, which this
+                                        change does not touch.
+  libread                               0 FAIL
+  stepsearch                            all passed
+  flex_skin                             PASS
+  bin_first                             every check passed
+  Python suite                          2590 passed, 78 skipped, 0 failed (416.8 s)
+  godot --check-only on part_library.gd and searchahead_probe.gd: clean
+  check.sh --lists, featuremap check, site_lang --check: exit 0
+
+OTHER
+
+- tools/probe.sh used to run a listed probe with only the first argument
+  of its suite line. The lead fixed that in pre261 cb8b99f46. This branch,
+  and every run here, has that fix.

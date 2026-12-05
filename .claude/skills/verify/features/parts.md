@@ -29,9 +29,18 @@ geometry in front of them.
   The indexes let go of (`_let_go_some`) go in any order, each once nothing
   else holds it; a version that began before the index was made searches
   with the live library's while nothing has been made (`_index_of`).
+  The search's index is made on a worker from a version too
+  (`_index_ahead`, asframe 2026-12-05), begun once the spare is made again,
+  and kept only if no part was made meanwhile; one index is made at a time
+  (`_making_lock`, which a search waits on), and the frame takes the
+  search's lock only for a moment. Before, the worker held that lock for the
+  whole build, and a part made then waited on its frame for it to see the
+  stop: 103 to 1,343 ms at load (savereview9's grid45 on rel-m376; the fix
+  16.7 and 80.5 ms beside it).
 
   ```sh
   tools/probe.sh libread_probe -- --lr-set=orthanc   # libread probe: 0 FAIL
+  tools/probe.sh savereview9 --sr9-sets=grid45 --sr9-mode=made   # 0 FAIL: each made part's frame under 100 ms
   ```
   For the weigh, the exact shapes, Suggest sections, Simulate, Tested and
   the autosave: the reader still out as a part is made, the add under

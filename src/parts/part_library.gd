@@ -1786,8 +1786,12 @@ func _version() -> PartLibrary:
 	own._current_task = -1
 	own._preparing = -1
 	own._index_stop = null
-	own._stopped = []
+	own._index_tasks = {}
 	own._letting_go = []
+	# An index of its own is made under a lock of its own (_version_finder),
+	# and one the live library makes in frames is the live library's to make.
+	own._search_lock = Mutex.new()
+	own._index_making = null
 	# The spare is the live library's alone: no version ever holds it.
 	own._spare = {}
 	own._spare_ready = false
@@ -3183,7 +3187,6 @@ func search(query: String, limit: int = 100, every_word: bool = false,
 		loose: bool = true, spoken: Dictionary = {}) -> Array[PartInfo]:
 	var found: Array[PartInfo] = _finder().find(in_ldraw_words(query), limit, every_word, loose,
 		spoken)
-	_collect_preparing()
 	# A number LDraw keeps only for old files, typed: the part made now in its
 	# shape, first (current), as the index leaves the old one out.
 	var typed: String = query.strip_edges().to_lower()
@@ -3288,8 +3291,8 @@ func let_search_ahead() -> void:
 
 ## Whether the search's index is made, and where there are threads the
 ## element numbers read with it: a search asked now does not wait. Never
-## waits itself: the index being made on a worker holds its lock, and the
-## bin asks every frame while a search waits for it (PartsBin._search_soon).
+## waits itself: the bin asks every frame while a search waits for it
+## (PartsBin._search_soon), and a worker may hold the lock a moment.
 func search_ready() -> bool:
 	if not _search_lock.try_lock():
 		return false
@@ -3315,15 +3318,13 @@ func prepare_search(wanted: bool = false) -> void:
 		_ahead_asked = true
 		_current_ahead()
 		return
-	if _preparing >= 0 or _index_making != null or search_ready():
+	if _index_stop != null or _index_making != null:
 		return
-	_collect_preparing()
+	if search_ready():
+		_index_wanted = false
+		return
 	if index_on_a_worker:
-		var stop := WorkerTasks.Stop.new()
-		_index_stop = stop
-		_preparing = WorkerTasks.add(func() -> void:
-			if _made_unless(stop):
-				_read_elements(), false, "index the parts for search")
+		_index_ahead()
 		return
 	var tree: SceneTree = _read_tree()
 	if tree == null:
@@ -3339,10 +3340,14 @@ func prepare_search(wanted: bool = false) -> void:
 ## Each frame while the index is made in frames: a frame's share of it, kept
 ## once it is all made; and then, while one let go of is still held, a
 ## frame's share of letting go of it ([constant INDEX_BUDGET_MS]). Never
-## waits for the lock: a worker making the index holds it all the while
-## (_made_unless), and waited for, a first key's frame held 1.3 s.
+## waits for the lock: a worker making the index held it all the while until
+## 2026-12-05 (asframe), and waited for, a first key's frame held 1.3 s.
 func _index_frame() -> void:
+	if not _making_lock.try_lock():
+		_let_go_some()
+		return
 	if not _search_lock.try_lock():
+		_making_lock.unlock()
 		_let_go_some()
 		return
 	var making: PartSearch = _index_making
@@ -3353,9 +3358,13 @@ func _index_frame() -> void:
 		_index_making = null
 		making = null
 	_search_lock.unlock()
+	_making_lock.unlock()
 	if making != null:
 		return
-	_index_wanted = false
+	# Made in frames, a search waits no more. On a worker, whether one waits
+	# is the worker's to read as it starts (_index_ahead).
+	if not index_on_a_worker:
+		_index_wanted = false
 	if _let_go_some():
 		return
 	var tree: SceneTree = _read_tree()
@@ -3381,44 +3390,119 @@ func _let_go_some() -> bool:
 	return true
 
 
-## The index made on a worker, a few ms of it at a time under its lock,
-## unless [param stop] is asked first or between them: whether it is made.
+## The index made on a worker (prepare_search) from a version of the library
+## (begin_reading), and that version ended once it is done. A part made
+## meanwhile (add_custom) asks it to stop and writes copies of what it reads,
+## waiting for nothing. The worker held the search's lock all the while it
+## made the index from the library's own parts, so the part made next waited
+## on the frame for it to see the stop and let go: 16 to 128 ms a part, as
+## long as the worker was off its core at a load past the box's (savereview9's
+## grid45, 146.5 ms on rel-m376's code and on pre261's, asframe 2026-12-05).
+## Started only once the spare parts table is made again (_make_spare), so a
+## part made while it reads takes the spare: a part made a frame after the
+## last one did not wait for it, and would copy the whole table on its frame.
+## A search that wants the index now does not wait for that.
+func _index_ahead() -> void:
+	var stop := WorkerTasks.Stop.new()
+	_index_stop = stop
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	while tree != null and _spare_at >= 0 and not _index_wanted and not stop.asked():
+		await tree.process_frame
+	if stop.asked():
+		return
+	_index_wanted = false
+	var reading: PartLibrary = begin_reading()
+	var task: int = WorkerTasks.add(func() -> void:
+		if reading._made_unless(stop):
+			_read_elements(), false, "index the parts for search")
+	_preparing = task
+	_index_tasks[task] = true
+	reading_in(task)
+	while tree != null and _index_tasks.has(task) and not WorkerThreadPool.is_task_completed(task):
+		await tree.process_frame
+	_index_done(task)
+
+
+## The tasks [method _index_ahead] set going and nothing has collected yet:
+## task -> true. Main thread only.
+var _index_tasks: Dictionary = {}
+
+
+## [param task] of [method _index_ahead] collected, done, and its version
+## ended; nothing if it has been already.
+func _index_done(task: int) -> void:
+	if not _index_tasks.erase(task):
+		return
+	WorkerTasks.collect(task)
+	end_reading(task)
+	if _preparing == task:
+		_preparing = -1
+		_index_stop = null
+
+
+## The tasks [method _index_ahead] set going that are done, collected now
+## rather than at their next frame.
+func _collect_preparing() -> void:
+	if not _on_main_thread():
+		return
+	for task: int in _index_tasks.keys():
+		if WorkerThreadPool.is_task_completed(task):
+			_index_done(task)
+
+
+## On a worker, of a version ([method _index_ahead]): the index made from its
+## parts unless [param stop] is asked first or as it is made, and kept as the
+## live library's if nothing was made meanwhile; whether the live library has
+## one. Under the live library's [member _making_lock] all the while, which a
+## search asked meanwhile waits on (_finder), and its [member _search_lock]
+## only to look and to keep, which the frame takes as a part is made.
 func _made_unless(stop: WorkerTasks.Stop) -> bool:
-	_search_lock.lock()
-	var made: bool = _search_index != null
+	var live: PartLibrary = _live
+	live._making_lock.lock()
+	live._search_lock.lock()
+	var made: bool = live._search_index != null
+	live._search_lock.unlock()
 	if not made and not stop.asked():
 		var making := PartSearch.new(parts, _offered_ids(), false)
-		while not made and not stop.asked():
-			made = making.made_for(roundi(INDEX_BUDGET_MS * 1000.0))
-		if made:
-			_search_index = making
-	_search_lock.unlock()
+		var done: bool = false
+		while not done and not stop.asked():
+			done = making.made_for(roundi(INDEX_BUDGET_MS * 1000.0))
+		if done:
+			live._search_lock.lock()
+			# A part made since this version was taken put another parts table
+			# in the live library's place (_own), and asked the stop.
+			made = live._search_index != null
+			if not made and not stop.asked() and is_same(parts, live.parts):
+				live._search_index = making
+				made = true
+			live._search_lock.unlock()
+	live._making_lock.unlock()
 	return made
 
 
 ## The index let go of, to be made again from the parts as they are now:
-## whether there was one, made or being made. One being made on a worker
-## from them is told to stop, and has let go of its lock and of the parts
-## when this has the lock; one not started yet stops as it starts. Its task
-## is not waited for, as it may be queued behind a file's geometry. What it
-## held is let go of in frames (_index_frame), where all at once held the
-## frame for 60 to 80 ms: the first search of bin_first_probe's browser
-## without threads, and a part made in the app (bintiles, 2026-11-05).
+## whether there was one, made, being made or asked for. One being made on a
+## worker is told to stop, and waited for by nothing: it reads a version of
+## the library, and holds the search's lock only to look and to keep
+## (_made_unless), never as this would wait. Its task is collected and its
+## version ended as it ends (_index_ahead). What it held is let go of in
+## frames (_index_frame), where all at once held the frame for 60 to 80 ms:
+## the first search of bin_first_probe's browser without threads, and a part
+## made in the app (bintiles, 2026-11-05).
 func forget_search() -> bool:
+	var had: bool = _index_stop != null
 	if _index_stop != null:
 		_index_stop.ask()
 		_index_stop = null
+	_preparing = -1
 	_search_lock.lock()
-	var had: bool = _preparing >= 0 or _search_index != null or _index_making != null
+	had = had or _search_index != null or _index_making != null
 	for gone: PartSearch in [_search_index, _index_making]:
 		if gone != null:
 			_letting_go.append(gone)
 	_search_index = null
 	_index_making = null
 	_search_lock.unlock()
-	if _preparing >= 0:
-		_stopped.append(_preparing)
-		_preparing = -1
 	var tree: SceneTree = _read_tree()
 	if tree == null:
 		_letting_go.clear()
@@ -3431,23 +3515,14 @@ func forget_search() -> bool:
 var _letting_go: Array[PartSearch] = []
 
 
-## The task making the index (prepare_search), until it is let go of; what
-## stops it; and tasks stopped, until they are let go of. Main thread only.
+## The task making the index on a worker (_index_ahead), until it is done or
+## stopped; and what stops it, from when it is asked for. Main thread only.
 var _preparing: int = -1
 var _index_stop: WorkerTasks.Stop = null
-var _stopped: Array[int] = []
-
-
-func _collect_preparing() -> void:
-	if not _on_main_thread():
-		return
-	if _preparing >= 0 and WorkerThreadPool.is_task_completed(_preparing):
-		WorkerTasks.collect(_preparing)
-		_preparing = -1
-	for task: int in _stopped.duplicate():
-		if WorkerThreadPool.is_task_completed(task):
-			WorkerTasks.collect(task)
-			_stopped.erase(task)
+## Held by the worker making the index all the while it does (_made_unless):
+## a search asked meanwhile waits on it for that index rather than make a
+## second (_finder). Nothing on a frame waits on it but a search.
+var _making_lock := Mutex.new()
 
 
 ## The word index: under a second over the whole catalogue, once, where every
@@ -3456,24 +3531,52 @@ func _collect_preparing() -> void:
 ## it when it is being made in frames. A part made in the app lets it go
 ## (add_custom).
 func _finder() -> PartSearch:
+	if _live != null:
+		return _version_finder()
+	# One index made at a time (_making_lock): being made on a worker, that
+	# one, once it is.
+	_making_lock.lock()
 	_search_lock.lock()
 	if _search_index == null and _index_making != null:
 		_index_making.made_for(-1)
 		_search_index = _index_making
 		_index_making = null
-	if _search_index == null and _live != null:
-		# A version taken before the index was made: the live library's, made
-		# since from the same parts, while nothing has been made (_index_of),
-		# not a second one made here and kept by this version. The lock is
-		# the live library's too.
-		var shared: PartSearch = _live._index_of(parts)
-		if shared != null:
-			_search_lock.unlock()
-			return shared
 	if _search_index == null:
 		_search_index = PartSearch.new(parts, _offered_ids())
 	var index: PartSearch = _search_index
 	_search_lock.unlock()
+	_making_lock.unlock()
+	return index
+
+
+## A version's index ([method _finder]): the one it was taken with; else the
+## live library's, made since from the same parts (_index_of), waited for if
+## a worker is making it; else one of its own, made here and kept by it.
+## Made under the live library's [member _making_lock], one at a time as
+## before, and never under its [member _search_lock], which the frame takes
+## as a part is made (forget_search, _own): a reader on a worker made a whole
+## index under it, 1.4 s and more, and a part made then waited on its frame
+## for all of it. Read on the main thread (a reader's answer made there after
+## all, as without threads), the live library's own.
+func _version_finder() -> PartSearch:
+	if _on_main_thread() and is_same(parts, _live.parts):
+		return _live._finder()
+	_search_lock.lock()
+	var index: PartSearch = _search_index
+	_search_lock.unlock()
+	if index != null:
+		return index
+	_live._making_lock.lock()
+	_live._search_lock.lock()
+	index = _live._index_of(parts)
+	_live._search_lock.unlock()
+	if index == null:
+		_search_lock.lock()
+		if _search_index == null:
+			_search_index = PartSearch.new(parts, _offered_ids())
+		index = _search_index
+		_search_lock.unlock()
+	_live._making_lock.unlock()
 	return index
 
 
