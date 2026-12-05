@@ -3395,7 +3395,10 @@ picture the assistant is shown.
   (path_tracer.glsl `look.w` -2, every part grey at its own lightness;
   `_model_colour`, each pixel's colour over its luminance averaged; a
   camera's auto exposure and white balance over the whole first look was
-  judged worse and moved reds past their photographs, photoreal72, 5bu). Check:
+  judged worse and moved reds past their photographs, photoreal72, 5bu; no
+  meter, shoulder or S brings the whites to their photographs without pushing
+  reds and darks past theirs, the gap being where the light falls,
+  photoreal73, 5bv). Check:
   photoreal45's `measure45.py` (white's lit faces Oklab C on the studio's
   tables 0.038-0.047, round 44's 0.051-0.061) and `bytes_g3.txt` (paper,
   daylight and the bench byte for byte round 44's); `tone` (`PRODUCT_TONE` 0.5) bends the
