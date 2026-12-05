@@ -141,9 +141,15 @@ func is_ground_plate(brick: BrickWorld.Brick) -> bool:
 ## The baseplates the model carries itself, at its bottom: a set's own
 ## plate, or the scenery plate made part of the model. While there is one
 ## no scenery plate is laid under it, so a model that came with its plate
-## never stands on two.
+## never stands on two. Read again when a part's shape or place changes
+## (BrickWorld.shape_revision), which is all a ground plate is read by: not
+## when a part is lifted into hand or put back where it stood, nor painted.
+## Keyed on world.revision, which each of those moves, Properties asked it
+## again at every pick that left nothing selected, a pass over every part:
+## 36 to 40 ms of the lift's frame and the put back's on Orthanc
+## (liftframe3).
 func own_plates() -> Array[int]:
-	var at: Array = [world.generation(), world.revision, store.scenery.size()]
+	var at: Array = [world.generation(), world.shape_revision, store.scenery.size()]
 	if at == _own_at:
 		return _own
 	_own_at = at

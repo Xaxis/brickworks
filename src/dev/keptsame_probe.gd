@@ -12,13 +12,18 @@ extends SceneTree
 ## twin follows), the copy picked and lifted, put back, a part added, Replace
 ## of that part, its removal, Undo, Redo, a minifigure stood up by a design's
 ## tool (add_minifig, a step of a sub-assembly's parts) and that design's
-## step undone. The answers:
+## step undone; then a baseplate laid on the ground beside the model,
+## painted, lifted and put back, moved a plate up off the ground, and that
+## move undone (liftframe3). The answers:
 ## - the piece count (Inventory.pieces_of_model) and the outliner's header;
 ## - the size and weight (ModelSize.of_model), the status bar's size and the
 ##   model's size in Properties;
 ## - the sub-assembly index: every path, and the parts under each in order;
 ## - the copies' frames (frames_now), which read colours and places;
-## - the colours Properties says of a part picked alone;
+## - the model's own baseplates (FloorLayer.own_plates), which Properties'
+##   floor reads whenever nothing is picked;
+## - the colours Properties says of a part picked alone (not while that part
+##   is in hand: picked again, a part in hand lets the hand go);
 ## - the hand's plans: how each copy of the nested sub-assembly lies on it
 ##   (_copies_laid) and the lift's ask of the copies (locked_in_copies).
 ##
@@ -139,6 +144,33 @@ func _run() -> void:
 		return false)
 	await _edit("Undo of the design's step", func() -> bool:
 		return _builder.undo())
+	# The model's own baseplate (FloorLayer.own_plates), kept across a paint,
+	# a lift and a put back, read again when one comes, goes off the ground
+	# or comes back to it.
+	var plate: Array = [0]
+	await _edit("a baseplate laid on the ground beside it (3867)", func() -> bool:
+		var box: AABB = _world.model_bounds()
+		var at := Transform3D(Basis.IDENTITY, Vector3(box.end.x + 40.0 * BrickLattice.STUD, 0.0,
+			box.get_center().z).snapped(Vector3.ONE * BrickLattice.STUD))
+		plate[0] = _builder.put_part("3867", 2, at)
+		return int(plate[0]) != 0)
+	await _edit("a paint of the baseplate", func() -> bool:
+		return _builder.paint_brick(int(plate[0]), 1))
+	await _edit("the baseplate lifted and put back", func() -> bool:
+		_builder.clear_selection()
+		_builder.selection[int(plate[0])] = true
+		_builder.selection_changed.emit(1)
+		var lifted: bool = _builder.lift_selection() > 0
+		await _frames(2)
+		var back: bool = _builder.cancel_carry()
+		_builder.clear_selection()
+		return lifted and back)
+	await _edit("the baseplate moved a plate up, off the ground", func() -> bool:
+		var to: Transform3D = _world.get_brick(int(plate[0])).transform
+		to.origin += Vector3(0.0, 8.0, 0.0)
+		return _builder.move_bricks({int(plate[0]): to}) > 0)
+	await _edit("Undo (the baseplate on the ground again)", func() -> bool:
+		return _builder.undo())
 	await _end()
 
 
@@ -202,11 +234,22 @@ func _answers(warm: bool, when: String = "") -> void:
 	var laid: String = _laid_words(_assemblies.call("_copies_laid", _nested))
 	var nested_ids: Array = Array(_assemblies.ids_under(_nested))
 	var ask: String = _assemblies.locked_in_copies(nested_ids)
-	# Properties' colours of the part picked alone.
-	_pick({_part: true})
-	inspector.call("_refresh", false)
-	var colours: String = _inspector_words(inspector)
-	_pick(picked)
+	# The model's own baseplates, which Properties' floor reads whenever
+	# nothing is picked.
+	var floor_layer: FloorLayer = _main.get("_floor")
+	var plates: Array = Array(floor_layer.own_plates())
+	plates.sort()
+	# Properties' colours of the part picked alone. Not while it is in hand:
+	# a part in hand picked again lets the hand go (Builder._living_selection,
+	# as a session's pick by number does), and the put back after it found
+	# nothing to put back (liftframe2's run, on pre261 and on its own).
+	var in_hand: bool = _world.in_hand(_part)
+	var colours: String = ""
+	if not in_hand:
+		_pick({_part: true})
+		inspector.call("_refresh", false)
+		colours = _inspector_words(inspector)
+		_pick(picked)
 	if warm:
 		return
 	var tag: String = " (%s)" % when
@@ -257,6 +300,15 @@ func _answers(warm: bool, when: String = "") -> void:
 	_assemblies.set("_plan", {})
 	var fresh_ask: String = _assemblies.locked_in_copies(nested_ids)
 	_check("the lift's ask of the copies \"%s\" = afresh%s" % [ask, tag], ask == fresh_ask)
+	var fresh_plates: Array = []
+	for brick: BrickWorld.Brick in _world.bricks():
+		if not _store.scenery.has(brick.id) and floor_layer.is_ground_plate(brick):
+			fresh_plates.append(brick.id)
+	fresh_plates.sort()
+	_check("the model's own baseplates %s = %s afresh%s" % [plates, fresh_plates, tag],
+		plates == fresh_plates)
+	if in_hand:
+		return
 	_pick({_part: true})
 	inspector.set("_shown", "")
 	inspector.call("_refresh", false)
