@@ -1012,10 +1012,10 @@ try {
     check("Connect: without a sign-in, refused, and no call", nobody.status === 401 && ochk.connect.length === calls, `${nobody.status}`);
     const ticked = await asked(carol.access_token);
     const call1 = carols();
-    check("Connect: a sign-in asks orangecheck once, with consent, the account's id and address, the Connect key, and nowhere else",
-      ticked.status === 200 && ticked.body.made === true && call1.length === 1 && call1[0].body.consent === true
+    check("Connect: a sign-in asks orangecheck once, without consent (no box was ticked), with the account's id and address, the Connect key, and nowhere else",
+      ticked.status === 200 && ticked.body.made === true && call1.length === 1 && !("consent" in call1[0].body)
       && call1[0].body.user_id === carol.kept.user_id && call1[0].body.email === carolEmail && call1[0].key && call1[0].redirect === "error"
-      && Object.keys(call1[0].body).sort().join(",") === "consent,email,email_verified,user_id", `${ticked.status} ${JSON.stringify(ticked.body)} ${call1.length}`);
+      && Object.keys(call1[0].body).sort().join(",") === "email,email_verified,user_id", `${ticked.status} ${JSON.stringify(ticked.body)} ${call1.length}`);
     const row = await connected(carol.kept.user_id);
     check("Connect: the id orangecheck made is kept with the account", row?.did === ticked.body.did && Boolean(row?.made_at), JSON.stringify(row));
     const twice = await asked(carol.access_token);
