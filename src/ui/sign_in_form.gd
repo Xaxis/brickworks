@@ -28,16 +28,22 @@ extends VBoxContainer
 
 enum Step { ADDRESS, CODE }
 
-## orangecheck's mark, mono in white as the button's words are
-## (@orangecheck/mark 0.3.0, tools/web/vendor_orangecheck.sh), drawn 14
-## units tall and 28 wide, as orangecheck's own button draws it beside 16 px
-## words, with its clear space (a quarter of its width) to them.
-const ORANGECHECK_MARK := "res://assets/ui/orangecheck-mark-mono-white.svg"
-const MARK_TALL := 14.0
+## orangecheck's tile, its orange check on its own ink square, the variant
+## orangecheck draws for any ground (@orangecheck/mark 0.4.0, tools/web/
+## vendor_orangecheck.sh), as the site's button has it (ocbutton,
+## 2026-12-05): 20 units square, as Google's and GitHub's marks are.
+const ORANGECHECK_MARK := "res://assets/ui/orangecheck-mark-tile.svg"
+const MARK_TALL := 20.0
 ## Google's G in its colours, GitHub's mark in the button's white: each
-## 18 units tall, as the site's buttons draw them.
+## 20 units tall, as the site's buttons draw them, and each mark 10 units
+## from its words (Google's own spacing), so the ways in read as one family.
 const WAY_MARKS := {"google": "res://assets/ui/google-mark.svg", "github": "res://assets/ui/github-mark-white.svg"}
-const WAY_MARK_TALL := 18.0
+const WAY_MARK_TALL := 20.0
+const MARK_GAP := 10
+## Each mark stands 12 units in from its button's start, in one column down
+## the ways in, and the words are centred as Email me a code's are: the
+## site's stack draws them so too (ocbutton, 2026-12-05).
+const MARK_INSET := 12.0
 
 var account: Account
 
@@ -93,7 +99,7 @@ func setup(with_account: Account) -> void:
 	_send = Button.new()
 	_send.text = "Email me a code"
 	_send.custom_minimum_size = Vector2(0, 44)
-	_send.focus_mode = Control.FOCUS_NONE
+	_reachable(_send)
 	_send.pressed.connect(_ask)
 	add_child(_send)
 
@@ -153,9 +159,9 @@ func setup(with_account: Account) -> void:
 		var way := Button.new()
 		way.text = "Sign in with %s" % Account.WAY_NAMES[name]
 		way.add_theme_constant_override("icon_max_width", roundi(WAY_MARK_TALL))
-		way.add_theme_constant_override("h_separation", 8)
+		way.add_theme_constant_override("h_separation", MARK_GAP)
 		way.custom_minimum_size = Vector2(0, 44)
-		way.focus_mode = Control.FOCUS_NONE
+		_reachable(way)
 		way.visible = false
 		way.pressed.connect(_to_way.bind(name))
 		add_child(way)
@@ -170,12 +176,12 @@ func setup(with_account: Account) -> void:
 	# (Account.sign_in_with_orangecheck).
 	_orangecheck = Button.new()
 	_orangecheck.text = "Sign in with orangecheck"
-	# orangecheck's mark before the words, and its 44 px target
-	# (2026-10-24, the owner's step 4).
-	_orangecheck.add_theme_constant_override("icon_max_width", roundi(MARK_TALL * 2.0))
-	_orangecheck.add_theme_constant_override("h_separation", roundi(MARK_TALL / 2.0))
+	# orangecheck's tile before the words, and its 44 px target
+	# (2026-10-24, the owner's step 4; the tile, ocbutton 2026-12-05).
+	_orangecheck.add_theme_constant_override("icon_max_width", roundi(MARK_TALL))
+	_orangecheck.add_theme_constant_override("h_separation", MARK_GAP)
 	_orangecheck.custom_minimum_size = Vector2(0, 44)
-	_orangecheck.focus_mode = Control.FOCUS_NONE
+	_reachable(_orangecheck)
 	_orangecheck.pressed.connect(_to_orangecheck)
 	add_child(_orangecheck)
 	_oc_said = Label.new()
@@ -326,7 +332,6 @@ func _show_ways() -> void:
 	var asking: bool = _step == Step.ADDRESS
 	var offered: bool = asking and _orangecheck_offered()
 	_orangecheck.visible = offered
-	_orangecheck_why.visible = offered
 	var any: bool = offered
 	for name: String in _ways:
 		var shown: bool = asking and _way_offered(name)
@@ -334,6 +339,40 @@ func _show_ways() -> void:
 		any = any or shown
 	_or.visible = any
 	_made.visible = asking and account != null and account.deployment != null and account.deployment.orangecheck_made
+	# One quiet line under the ways in, never two (ocbutton): that signing
+	# in makes the orangecheck account where it does, else what orangecheck is.
+	_orangecheck_why.visible = offered and not _made.visible
+
+
+## A way in Tab reaches and a click does not keep (FocusGuard.by_keyboard,
+## as Access makes of every button), with the ring the app's own controls
+## draw where the keys are (FocusGuard.ring), so each way in shows it alike.
+func _reachable(button: Button) -> void:
+	FocusGuard.by_keyboard(button)
+	button.add_theme_stylebox_override("focus", FocusGuard.ring())
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED:
+		_inset_marks()
+
+
+## Each way in with a mark, its mark [constant MARK_INSET] in from its start:
+## the button's own faces, as the theme draws them here, with that much room
+## before the mark (the engine's is 4 units, which left the mark against the
+## edge). Again whenever the theme changes, from the faces then drawn.
+func _inset_marks() -> void:
+	var marked: Array = _ways.values()
+	if _orangecheck != null:
+		marked.append(_orangecheck)
+	for button: Button in marked:
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var face: StyleBox = button.get_theme_stylebox(state)
+			if face == null or is_equal_approx(face.content_margin_left, MARK_INSET):
+				continue
+			var inset := face.duplicate() as StyleBox
+			inset.content_margin_left = MARK_INSET
+			button.add_theme_stylebox_override(state, inset)
 
 
 ## Whether this deployment signs people in with [param name].

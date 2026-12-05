@@ -171,9 +171,29 @@ func _stop() -> void:
 		_server = null
 
 
+## The page the browser shows once it has come back here (ocbutton,
+## 2026-12-05): one card in the site's colours, light or dark as the
+## browser is, its words, and for orangecheck's sign-in orangecheck's tile
+## over them (assets/ui/orangecheck-mark-tile.svg, @orangecheck/mark 0.4.0,
+## as the sign-in's button draws it): it was a bare line of system type.
+const PAGE_STYLE := ("<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;"
+	+ "place-items:center;font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;background:#f4f4f2;color:#111317}"
+	+ "main{box-sizing:border-box;width:min(24rem,calc(100vw - 2rem));padding:2rem 1.5rem;text-align:center;"
+	+ "background:#fff;border:1px solid rgba(17,19,23,.2);border-radius:14px}"
+	+ "b{display:block;font-size:1.25rem;margin:0 0 .5rem}p{margin:0;color:#454a54}svg{display:block;margin:0 auto 1rem}"
+	+ "@media (prefers-color-scheme:dark){body{background:#0e1013;color:#f3f4f6}"
+	+ "main{background:#15171b;border-color:rgba(255,255,255,.16)}p{color:#b4b9c2}}</style>")
+const TILE_SVG := ("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"40\" height=\"40\" "
+	+ "aria-hidden=\"true\"><rect width=\"24\" height=\"24\" rx=\"6.25\" fill=\"#0A0A0A\"/>"
+	+ "<g transform=\"translate(4.25 7.15) scale(0.97)\"><polygon points=\"0,3 6,6 6,10 0,7\" fill=\"#FB933C\"/>"
+	+ "<polygon points=\"6,6 16,1 16,5 6,10\" fill=\"#EA580B\"/>"
+	+ "<polygon points=\"0,3 2,2 6,4 14,0 16,1 6,6\" fill=\"#F5F2EF\"/></g></svg>")
+
+
 func _reply(peer: StreamPeerTCP, status: int, text: String) -> void:
-	var body: String = ("<!doctype html><meta charset=utf-8><title>Brickworks</title>"
-		+ "<p style=\"font:16px system-ui;margin:2em\">%s</p>" % text.xml_escape())
+	var body: String = ("<!doctype html><html lang=en><meta charset=utf-8>"
+		+ "<meta name=viewport content=\"width=device-width,initial-scale=1\"><title>Brickworks</title>" + PAGE_STYLE
+		+ "<main>%s<b>Brickworks</b><p>%s</p></main>" % [TILE_SVG if way.is_empty() else "", text.xml_escape()])
 	var bytes: PackedByteArray = body.to_utf8_buffer()
 	var head: String = ("HTTP/1.1 %d %s\r\nContent-Type: text/html; charset=utf-8\r\n"
 		+ "Content-Length: %d\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n") % [
