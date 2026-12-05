@@ -46,6 +46,19 @@ def test_a_probe_named_bare_runs_with_the_arguments_its_suite_line_gives(tmp_pat
     assert _dry(r, "motions_render") == "-- /motions_render_probe"
 
 
+def test_a_suite_line_with_several_arguments_gives_the_probe_all_of_them(tmp_path):
+    """rel-m377 (2026-12-05): releases ran savereview9 as `--sr9-sets=grid45` alone, without the
+    `--sr9-mode=kill,switch` its line lists, because the line's first word was all that was kept;
+    picrev2, savereview7, m3review, simplereview5 and carfix lost theirs the same way."""
+    r = _yard(tmp_path)
+    (r / "tools/suite/headless.txt").write_text(
+        "command:--judge\nseveral:--sets=grid45 --mode=kill,switch --every=3   # three of them\n")
+    (r / "src/dev/several_probe.gd").write_text(
+        "## godot --path . --headless --script src/dev/several_probe.gd\nextends SceneTree\n")
+    assert _dry(r, "several") == "-- --sets=grid45 --mode=kill,switch --every=3"
+    assert _dry(r, "command") == "-- --judge"
+
+
 def test_a_double_dash_before_the_arguments_is_probe_sh_s_own(tmp_path):
     """2026-11-03: `probe.sh connector_probe -- 8797` handed the probe "--" as its first argument,
     which it read as its relay's port, and every check failed for the setup."""

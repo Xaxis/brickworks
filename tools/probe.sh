@@ -71,7 +71,7 @@ file="src/dev/$name.gd"
 [ "${1:-}" != -- ] || shift
 if [ -n "${PROBE_LISTED:-}" ] && [ $# -eq 0 ]; then
   listed=$(sed 's/#.*//' tools/suite/windowed.txt tools/suite/headless.txt 2>/dev/null \
-    | awk -v n="${name%_probe}" '{ split($1, p, ":"); s = p[1]; sub(/_probe$/, "", s) } s == n && $1 ~ /:/ { print $1; exit }')
+    | awk -v n="${name%_probe}" '{ split($1, p, ":"); s = p[1]; sub(/_probe$/, "", s) } s == n && $1 ~ /:/ { print; exit }')
   if [ -n "$listed" ]; then
     read -r -a listed <<< "${listed#*:}"; set -- "${listed[@]}"
     echo "probe.sh: given $* as tools/suite lists it"
