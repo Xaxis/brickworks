@@ -12,8 +12,8 @@
 ## app lays it: the surface pass's own findings (SurfacePass.find, the same
 ## reading the designer and Edit › Finish the surfaces… are handed: tiles over
 ## open studs on tops, slopes and curves where a top steps or a body's edge is
-## hard, a skin of tiles on studs turned out of a plain flank, studs on a side
-## tiled, a building's long plain wall laid again with masonry), and on the
+## hard, studs on a side tiled, a building's long plain wall laid again with
+## masonry; never a skin, SKIN_WHY), and on the
 ## plain faces they do not reach, the design's own texture (_textured: its
 ## plain bricks on show laid again where they stand as masonry, Technic bricks
 ## or logs, whichever it already uses), each laid only where it keeps what a
@@ -57,6 +57,17 @@ const STEP_DOWN := 9
 const VIEWS: Array = [[0, 1, true], [2, 1, true], [0, 2, false]]
 ## Why a finding was taken back, said in the pass's record.
 const BY_THE_APP := "laid by the app's finish after the last save"
+## Why the finish lays no skin. A skin is tiles on studs turned out of a plain
+## flank, a plate proud of it, a rounded tile at each end: held, and within a
+## plate of the outline, but stood on a face whose bricks around it are flush
+## it is a slab added on, not a face finished. Round 54's judge, on the 21
+## designs given a skin and nothing rounded: buildability won 13% of the
+## verdicts against the same design unskinned, overall 26%, technique 37%
+## ("side panels look poorly attached or floating", "the red oval sticks out
+## past the base"); a set designer sets a skin into the face, which a course
+## of side studs a plate back from the stud grid cannot be. The designer's
+## own surface pass still offers skins, where a person settles each.
+const SKIN_WHY := "a skin stands a plate proud of a flush face, a slab added on: the finish lays none"
 
 var assistant: Assistant
 ## What the last finish did: {} until one ran or when it found nothing to do;
@@ -201,11 +212,10 @@ func said() -> String:
 
 ## The kinds the line names, in its order, and their words (one, more).
 const KIND_ORDER: Array[String] = ["texture", "studs tiled", "side studs tiled", "staircase",
-	"edge", "flank", "wall"]
+	"edge", "wall"]
 const KIND_WORDS: Dictionary = {
 	"staircase": ["stepped edge sloped", "stepped edges sloped"],
 	"edge": ["hard top edge rounded", "hard top edges rounded"],
-	"flank": ["plain flank skinned", "plain flanks skinned"],
 	"wall": ["plain wall textured", "plain walls textured"],
 }
 
@@ -426,11 +436,13 @@ static func _kind_of(one: SurfacePass.Finding) -> String:
 	return one.kind
 
 
-## Why [param one] is not laid by the finish, or "": it takes off a part not
-## the design's own, lays a part held by one not the design's own, or moves
-## the outline by more than a plate.
+## Why [param one] is not laid by the finish, or "": it is a skin (SKIN_WHY),
+## takes off a part not the design's own, lays a part held by one not the
+## design's own, or moves the outline by more than a plate.
 func _why_not(one: SurfacePass.Finding, own: Dictionary, reading: SurfacePass,
 		outline: Outline) -> String:
+	if one.kind == "flank":
+		return SKIN_WHY
 	var skip: Dictionary = {}
 	for id: int in one.remove:
 		if not own.has(id):
@@ -509,8 +521,11 @@ func _held_up(laid: Array[SurfacePass.Finding], over_before: Dictionary,
 				one.verdict = "rejected"
 				one.reason = why
 				kept.erase(one)
-				(last["back"] as PackedStringArray).append("%s %s: %s" % [one.kind,
-					SurfacePass._where_said(one.box), why])
+				# Not through a cast: a packed array's append through one writes
+				# to a copy, and "back" stayed empty.
+				var back_said: PackedStringArray = last["back"]
+				back_said.append("%s %s: %s" % [one.kind, SurfacePass._where_said(one.box), why])
+				last["back"] = back_said
 	return kept
 
 
@@ -632,10 +647,13 @@ class Outline extends RefCounted:
 					return true
 		if not side:
 			return false
-		# Under is down the model: LDraw's y grows downward.
+		# Under is down the model, and the world's y grows up (a placement's
+		# y is plates up, Assistant._square_transform): looked for up the
+		# model, the tread was never under a slope laid in a step's corner,
+		# and every such slope was refused as moving the outline out.
 		var under: bool = false
 		for dw: int in range(1, STEP_DOWN + 1):
-			if other.call(cell + Vector2i(0, dw)):
+			if other.call(cell - Vector2i(0, dw)):
 				under = true
 				break
 		if not under:

@@ -7260,8 +7260,15 @@ func _count_asked(count: int, over: float) -> void:
 
 ## The count a brief names and how far past it a design may go: [count,
 ## PARTS_ABOUT or PARTS_AT_MOST], or [0, PARTS_ABOUT] for none. "about 250
-## parts", "a 300-piece set", "Use at most 400 pieces."
+## parts", "a 300-piece set", "Use at most 400 pieces." A range ("120 to 200
+## pieces", "120-200 pieces", "between 120 and 200 pieces") is its top at
+## most: read as "about 200", round 54's finish took 5 of 96 bench designs
+## past the top they were asked for, and the judge held it against them.
 static func count_in_brief(brief: String) -> Array:
+	var span: RegExMatch = RegEx.create_from_string("(?i)\\b\\d{2,5}\\s*(?:to|-|–|and)\\s*"
+		+ "(\\d{2,5})[ -]?(?:parts|pieces|bricks|piece|part|brick)\\b").search(brief)
+	if span != null:
+		return [int(span.get_string(1)), PARTS_AT_MOST]
 	var found: RegExMatch = RegEx.create_from_string("(?i)\\b(at most|no more than|up to|"
 		+ "under|fewer than|less than)?\\s*(\\d{2,5})[ -]?(?:parts|pieces|bricks|"
 		+ "piece|part|brick)\\b").search(brief)

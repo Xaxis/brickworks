@@ -111,12 +111,23 @@ func _finished_at_the_end() -> void:
 	var model: Assistant.Model = _assistant._model_from_world()
 	var plain_was: float = float(Style.faces(_assistant._faces_parts(model)).get("all", -1.0))
 	var outline_was := FacesFinish.Outline.new(_assistant, model)
+	var first: Dictionary = await _assistant._checked(model, true, true)
+	_check(int(first.get("pieces", 0)) == 1, "the crate stands as one piece before it is finished (%d)"
+		% int(first.get("pieces", 0)))
 	var depth: int = _builder.history_depth()
 	var said: String = await _call("save_model", {"name": "faces-finish-probe", "finish": true})
 	var line: String = _line_with(said, "finished its faces")
 	print("    " + line)
 	_check(not line.is_empty(), "the save says it finished the faces, in one line")
 	var last: Dictionary = _assistant.faces_finish().last
+	var left: PackedStringArray = last.get("left", PackedStringArray())
+	print("    %d found and left, e.g. %s" % [left.size(), "; ".join(left.slice(0, 4))])
+	var skins: int = 0
+	for why: String in left:
+		if why.ends_with(FacesFinish.SKIN_WHY):
+			skins += 1
+	_check(not (last.get("kinds", {}) as Dictionary).has("flank"),
+		"no skin is laid, a slab on a flush face (%d found and left)" % skins)
 	_check(int(last.get("laid", 0)) > 0 and _standing().size() > was.size(),
 		"it laid %d findings, %d parts: %s" % [int(last.get("laid", 0)), int(last.get("parts", 0)),
 			str(last.get("kinds", {}))])
@@ -179,15 +190,18 @@ func _beside_the_persons() -> void:
 	_builder.update_preview(Vector3(70.0, 400.0, 30.0), Vector3.DOWN)
 	var theirs: int = _builder.place()
 	var at: Transform3D = _world.get_brick(theirs).transform if theirs != 0 else Transform3D()
-	_check(theirs != 0 and _box(theirs).end.y <= -float(LOWER) * 8.0 + 1.0,
-		"the person's brick stands on the front top (%d)" % theirs)
+	# The world's y grows up: its foot on the lower block's top.
+	_check(theirs != 0 and absf(_box(theirs).position.y - float(LOWER) * 8.0) <= 1.0,
+		"the person's brick stands on the front top (%d, foot at %.0f)" % [theirs,
+			_box(theirs).position.y if theirs != 0 else 0.0])
 	var said: String = await _call("save_model", {"name": "faces-finish-probe-beside", "finish": true})
 	print("    " + _line_with(said, "finished its faces"))
 	var still: BrickWorld.Brick = _world.get_brick(theirs)
 	_check(still != null and still.transform.is_equal_approx(at), "the person's brick stands as it was")
+	# Its top and a plate over it (y grows up), inside its footprint.
 	var box: AABB = _box(theirs).grow(-1.0)
-	box.position.y -= 9.0
-	box.size.y += 9.0
+	box.position.y = box.end.y
+	box.size.y = 9.0
 	var on: int = 0
 	for brick: BrickWorld.Brick in _world.bricks():
 		if brick.id != theirs and _box(brick.id).intersects(box):
@@ -278,23 +292,37 @@ const LOWER := 21
 const UPPER := 33
 
 
-## A plain grey crate of 108 bricks in running bond: 12 x 8 studs and seven
-## bricks high, with a block 12 x 4 four bricks higher on its back half. A
-## step, open studs on both tops and plain sides: what Style.faces measures
-## (100 parts or more) and the surface pass finds.
+## A plain grey crate of 144 bricks in running bond, one piece: 12 x 8 studs
+## and seven bricks high, with a block 12 x 4 four bricks higher on its back
+## half. A step, open studs on both tops and plain sides: what Style.faces
+## measures (100 parts or more) and the surface pass finds. Every other
+## course is set a stud along and a stud in, so no seam runs through two
+## courses: laid all on one grid (2 x 4s every course, turned or not, their
+## seams on x 4 and 8 and z 4 each time) it stood as six stacks, and "one
+## piece" failed before anything was laid.
 func _stepped() -> Array:
 	var bricks: Array = []
 	for y: int in 11:
 		var back_only: bool = y >= LOWER / 3
+		var front: int = 4 if back_only else 0
 		if y % 2 == 0:
-			# Turned: 2 across, 4 deep.
-			for x: int in range(0, 12, 2):
-				for z: int in ([4] if back_only else [0, 4]):
-					bricks.append({"part": "3001", "color": 71, "x": x, "y": y * 3, "z": z, "rot": 1})
-		else:
 			for x: int in [0, 4, 8]:
-				for z: int in ([4, 6] if back_only else [0, 2, 4, 6]):
+				for z: int in range(front, 8, 2):
 					bricks.append({"part": "3001", "color": 71, "x": x, "y": y * 3, "z": z, "rot": 0})
+			continue
+		# A stud along: 2, 4, 4, 2 studs long; a stud in: rows 1, 2.., 2, 1 deep.
+		var rows: Array = [[front, 1]]
+		var z: int = front + 1
+		while z + 2 <= 7:
+			rows.append([z, 2])
+			z += 2
+		rows.append([7, 1])
+		for row: Array in rows:
+			for run: Array in [[0, 2], [2, 4], [6, 4], [10, 2]]:
+				var part: String = {"1|2": "3004", "1|4": "3010", "2|2": "3003",
+					"2|4": "3001"}["%d|%d" % [int(row[1]), int(run[1])]]
+				bricks.append({"part": part, "color": 71, "x": run[0], "y": y * 3, "z": row[0],
+					"rot": 0})
 	return bricks
 
 
@@ -394,9 +422,10 @@ func _near(cell: Vector2i, cells: Dictionary, side: bool) -> bool:
 				return true
 	if not side:
 		return false
+	# Under is down: the world's y grows up.
 	var under: bool = false
 	for dw: int in range(1, FacesFinish.STEP_DOWN + 1):
-		if cells.has(cell + Vector2i(0, dw)):
+		if cells.has(cell - Vector2i(0, dw)):
 			under = true
 	if not under:
 		return false

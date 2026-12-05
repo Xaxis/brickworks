@@ -2605,7 +2605,10 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   `Placement.mine`; nothing taken off or laid on the person's). It lays the
   surface pass's findings (`SurfacePass.find`) that keep the outline within
   a plate from the front, the side and above (`FacesFinish.Outline`, but a
-  slope filling a step's corner), and on the plain faces they do not reach
+  slope filling a step's corner: the tread looked for down the model, the
+  world's y up), never a flank skin (`SKIN_WHY`, design55 2026-12-05: on
+  round 54's bench the 21 designs given skins won buildability 13% of
+  their own-base verdicts, edges alone 55%), and on the plain faces they do not reach
   the design's own texture (`_textured`): the family of textured bricks it
   already has most of (masonry 98283/15533, Technic bricks with holes, logs),
   or masonry for a building by its brief, none for anything else; each plain
@@ -2621,7 +2624,8 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   plain stacked brick seen from outside X, was Y") and writes the file again.
   `faces_finish_probe` (headless, over `CommandSocket.answer_rpc`): the
   outline rule on a tile, a brick, a slope in a step; a save mid-chain lays
-  nothing; the end save lays, plain down, 0 joints over load, one piece,
+  nothing; the crate one piece before (running bond, no seam through two
+  courses); the end save lays, no skin, plain down, 0 joints over load, one piece,
   file = model, one step undone whole; the person's opened model and the
   person's brick on a design untouched; a crate with two embossed bricks has
   its plain bricks laid again as masonry, every face out, outline unmoved,
