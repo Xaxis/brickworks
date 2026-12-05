@@ -176,7 +176,11 @@ func _hinges() -> void:
 		if not Hinges.available(kind, _library):
 			print("     (%s: this build's parts do not say where its joint is)" % kind)
 			continue
-		for angles: Vector2 in [Vector2(33, 40), Vector2(-120, 65), Vector2(200, 15)]:
+		# A click hinge stands only on its clicks, every 22.5 degrees
+		# (Hinges.TRAVEL): off one it is refused (roofpitch).
+		var pitches: Array = [45.0, 67.5, 22.5] if kind == Hinges.CLICK else [40.0, 65.0, 15.0]
+		for n: int in 3:
+			var angles := Vector2([33.0, -120.0, 200.0][n], pitches[n])
 			var model: Assistant.Model = _assistant._read_model({
 				"sections": [{"name": "flap", "x": 6, "y": 4, "z": 6, "yaw": angles.x,
 					"pitch": angles.y, "hinge": kind}],

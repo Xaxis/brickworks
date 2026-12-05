@@ -33,6 +33,7 @@ Brickworks hands the AI what a set designer knows:
 - **Patterns** for shapes: a curve, a taper, a dome, a wall with windows, said as a pattern and laid in real parts.
 - **How real sets build it**: pieces of real sets found by what they are (a wheel arch, a roof ridge, a minifigure's chair) with pictures of real sets of the kind.
 - **Worked constructions**: hinged panels, walls built sideways with their studs facing out, shells of hinged plates turned any way.
+- **Roofs on hinges**: a pitched roof is two flat panels of plates and tiles, each hung on a row of hinges along the wall's top and set to the roof's angle, as real sets build a smooth roof, not slopes stepped in course by course. A hinge is only ever set to an angle the real part reaches, and a click hinge only on its clicks.
 - **Figures on joints**: people, animals and heads laid on joints that turn and hold.
 - **Its own best work**: the earlier design of the nearest subject that judges liked best, and what they faulted in it.
 - **A surface pass** once the shape stands: open studs tiled, slopes stepped, hard edges rounded, and small detail added where a real set has it.

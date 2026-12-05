@@ -13783,8 +13783,9 @@ func _lay_more_hinges(model: Model, section: Section) -> void:
 			way = -1.0
 	if last < width * (section.hinges - 1):
 		var room: int = maxi(1, int(floorf(maxf(last, 0.0) / width)) + 1)
-		section.odd = ("it hangs on %d %s hinges along its line, %d stud%s each, which do not "
-			% [section.hinges, section.hinge_kind, int(width), "" if width == 1.0 else "s"]
+		section.odd = ("it hangs on %d %s hinges along its line, %s, which do not "
+			% [section.hinges, section.hinge_kind,
+				Language.count(width, "%d stud each", "%d studs each") % int(width)]
 			+ "fit between the first (where x, y and z put its base) and the end of its own "
 			+ "parts along %s: only %d %s. Give it hinges %d, or build its parts further along"
 			% [section.axis, room, "fits" if room == 1 else "fit", room])
