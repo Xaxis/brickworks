@@ -270,8 +270,11 @@ export function connectConfigured() {
 
 /// An orangecheck account made for [account], which signed in, told that
 /// signing in makes one (ensureOrangecheck; until signin3 it ticked a box):
-/// {made, did} or {made: false, reason}. Asked of orangecheck with consent
-/// and the account's id, and with [address] ({email, verified}), so that
+/// {made, did} or {made: false, reason}. Asked of orangecheck without
+/// consent (Connect's "without asking": a line under the buttons is notice,
+/// not consent, so the account is identity only and can never be paid;
+/// orangecheck's lead, 2026-12-05: consent: true only at the tick of a box
+/// with its own words, which Brickworks does not show) and with the account's id, and with [address] ({email, verified}), so that
 /// signing in to ochk.app with it offers the account to claim: verified
 /// only when the request is a fresh emailed code's for that very address
 /// (codeOf), as orangecheck asked (2026-10-24), never on Google's or
@@ -289,7 +292,7 @@ export function connectConfigured() {
 export async function provision(account, address = null) {
   let made;
   try {
-    made = await connectProvision({ apiKey: process.env.OC_CONNECT_KEY, userId: account, consent: true,
+    made = await connectProvision({ apiKey: process.env.OC_CONNECT_KEY, userId: account,
       ...(address ? { email: address.email, emailVerified: address.verified === true } : {}) });
   } catch (trouble) {
     console.error(`orangecheck: Connect: ${String(trouble?.message || trouble).slice(0, 120)}`);
@@ -341,6 +344,18 @@ export function signedInJustNow(claims, now = Date.now()) {
 /// cannot be read.
 export async function ensureOrangecheck(claims, emailed = null) {
   if (!connectConfigured()) return { made: false, reason: "not_here" };
+  // The checks' own accounts (isTestAccount) never reach a live Connect:
+  // every preview is a production deployment with the live key, and the
+  // checks sign in hundreds of accounts a day and delete them through
+  // Supabase's admin API, which never calls Connect's delete. By 12-05
+  // that had left 1,803 accounts at orangecheck for 29 that exist here,
+  // and spent 38% of the app's 1,000 a day (orangecheck's lead). A key
+  // does not say which stack it is for (every one is occ_sk_), so only a
+  // run on this machine that asks for it (OC_CONNECT_TEST_ACCOUNTS=1,
+  // orangecheck_check against its stand-in) still makes one for them.
+  if (isTestAccount(claims) && !(process.env.OC_CONNECT_TEST_ACCOUNTS === "1" && !process.env.VERCEL_ENV)) {
+    return { made: false, reason: "test_account" };
+  }
   if (madeUp(claims.email)) return { made: false, reason: "has_orangecheck" };
   const [did, connected] = await Promise.all([
     db("rpc/oc_did_of", { method: "POST", body: { account: claims.sub } }),
