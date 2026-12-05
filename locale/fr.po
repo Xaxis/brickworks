@@ -20423,3 +20423,17 @@ msgid "%d plain brick textured"
 msgid_plural "%d plain bricks textured"
 msgstr[0] "%d brique unie texturée"
 msgstr[1] "%d briques unies texturées"
+
+# The timeline's New step beside the steps, and a phone's step number at
+# the last step (StepsBar, stepstart)
+msgid "New step"
+msgstr "Nouvelle étape"
+
+msgid "The selected parts in a step of their own, after this one (%s); with nothing selected, the next part you put down starts a new step (%s)"
+msgstr "Les pièces sélectionnées dans une étape à part, après celle-ci (%s) ; sans sélection, la prochaine pièce posée commence une nouvelle étape (%s)"
+
+msgid "Done · step %d of %d"
+msgstr "Terminé · étape %d sur %d"
+
+msgid "Done · %d of %d"
+msgstr "Terminé · %d sur %d"
