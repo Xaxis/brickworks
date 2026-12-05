@@ -256,7 +256,7 @@ const TEXTURE_WORDS: Dictionary = {
 ## than PLAIN_LEAST plain cells is a detail, left.
 func _textured(model: Assistant.Model, own: Dictionary, reading: SurfacePass,
 		outline: Outline, parts: Array, shows: Dictionary, before: Dictionary,
-		target: float, taken: Dictionary, laying: PackedInt32Array) -> Array[SurfacePass.Finding]:
+		target: float, taken: Dictionary, laying: BrickLattice) -> Array[SurfacePass.Finding]:
 	var out: Array[SurfacePass.Finding] = []
 	var family: String = str(last.get("family", ""))
 	if family.is_empty() or before.is_empty():
@@ -305,7 +305,7 @@ func _textured(model: Assistant.Model, own: Dictionary, reading: SurfacePass,
 ## not a plain brick with one long face open, no length of the family makes
 ## it up, or a part of it was never made in its colour.
 func _texture_one(placement: Assistant.Placement, family: String, middle: Vector3,
-		reading: SurfacePass, laying: PackedInt32Array) -> Array:
+		reading: SurfacePass, laying: BrickLattice) -> Array:
 	if placement.face != "up" or not placement.section.is_empty():
 		return []
 	var two: bool = TWO_WIDE.has(placement.part)

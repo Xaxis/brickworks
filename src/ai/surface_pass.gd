@@ -758,7 +758,7 @@ func find() -> Array[Finding]:
 	var laying_now: Array = []
 	for group: Array in [stairs, edges, fields]:
 		laying_now.append_array(group)
-	var laying: PackedInt32Array = laying_of(laying_now, _read.model)
+	var laying: BrickLattice = laying_of(laying_now, _read.model)
 	if Fiber.pause(&"find: laying"):
 		return _given_up([points], [by_section, tops, levels])
 	var walls: Array[Finding] = _walls(gone, laying) if _straight_first() \
@@ -2353,7 +2353,7 @@ static func _before(a: Variant, b: Variant) -> bool:
 ## two-wide ones, with a face open to the air, joined course to course in
 ## one plane, at least six studs long and three courses tall and nine tenths
 ## one colour. Each is laid again by restyle_model's own pass, in its box.
-func _walls(gone: Dictionary, laying: PackedInt32Array) -> Array[Finding]:
+func _walls(gone: Dictionary, laying: BrickLattice) -> Array[Finding]:
 	var out: Array[Finding] = []
 	var model: Assistant.Model = assistant._model_from_world()
 	var middle := Vector3.ZERO
@@ -2529,7 +2529,7 @@ const SHORTEST_SKIN := 4
 ## above its course is flush with it, so the skin lies on the body, and
 ## nothing stands within a plate and tile of it; courses are tried from the
 ## top down, the next skin two courses under the last.
-func _flanks(gone: Dictionary, laying: PackedInt32Array) -> Array[Finding]:
+func _flanks(gone: Dictionary, laying: BrickLattice) -> Array[Finding]:
 	var out: Array[Finding] = []
 	var model: Assistant.Model = assistant._model_from_world()
 	var middle := Vector3.ZERO
@@ -3901,14 +3901,17 @@ func _bricks(ids: Array[int]) -> Array[BrickWorld.Brick]:
 	return out
 
 
-## Whether a placement would fit and be held where the model stands now,
-## the bricks in [param skip] taken off.
-## The lattice boxes the parts [param these] findings lay will fill, as
-## Builder.boxes_for packs them, for Assistant._open_side to read as standing:
-## a face is read open or not with what the same edit lays in front of it.
-## [param model] gives a finding's section its frame.
-func laying_of(these: Array, model: Assistant.Model) -> PackedInt32Array:
-	var out := PackedInt32Array()
+## What the parts [param these] findings lay will fill, a lattice of its own
+## (each part's boxes as Builder.boxes_for packs them), for
+## Assistant._open_side to read as standing: a face is read open or not with
+## what the same edit lays in front of it. A lattice, not a list of boxes:
+## read a cell at a time, a list cost a scan of every box, 170 ms more of a
+## finish's read on a design laying 76 parts (design56). [param model]
+## gives a finding's section its frame.
+func laying_of(these: Array, model: Assistant.Model) -> BrickLattice:
+	var out := BrickLattice.new()
+	out.keeps_columns = false
+	var n: int = 0
 	for raw: Variant in these:
 		var one: Finding = raw
 		for placed: Variant in one.add:
@@ -3917,11 +3920,14 @@ func laying_of(these: Array, model: Assistant.Model) -> PackedInt32Array:
 			var mesh: Lbm.PartMesh = assistant.library.mesh_for(placement.part)
 			if mesh == null:
 				continue
-			out.append_array(assistant.builder.boxes_for(mesh,
+			n += 1
+			out.occupy_boxes(n, assistant.builder.boxes_for(mesh,
 				assistant._transform(placement, mesh, model.section_for(placement))))
 	return out
 
 
+## Whether a placement would fit and be held where the model stands now,
+## the bricks in [param skip] taken off.
 func _fits(placed: Dictionary, skip: Dictionary, with_these: Array = []) -> bool:
 	# The pass read on a fiber (FinishBar), a turn given back: every stage
 	# tries its pieces here.
