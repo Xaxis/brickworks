@@ -79,7 +79,7 @@ Select a part, or take one in hand, and choose **Fits**: the bin lists what fits
 
 ## Like this {#like-this}
 
-**Like this** lists parts of its size and kind first, those real sets use most, then the rest of its size (a 2 × 4 brick's Plate 2 × 4 and Tile 2 × 4), then its kind in other sizes. Double-click one, or tap it on a phone, and every selected part is swapped for it, keeping its place, turn, colour and step.
+**Like this** lists parts of its size and kind first, those real sets use most, then the rest of its size (a 2 × 4 brick's Plate 2 × 4 and Tile 2 × 4), then its kind in other sizes. Click one, or tap it, and every selected part is swapped for it, keeping its place, turn, colour and step. **Edit › Replace…**, or Replace… on a part's right-click menu, opens it for the selection.
 
 ## Choose a colour {#colours}
 

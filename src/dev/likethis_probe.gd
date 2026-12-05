@@ -25,9 +25,15 @@
 ##   to undo, and the list still the brick's for the next try;
 ## * three selected, a double-click on the 2 x 4 tile's tile swaps all three,
 ##   one step to undo.
+## * Replace… on a 2 x 2 brick's menu, nothing in hand and the bin put away:
+##   the bin out on Like this for it and nothing swapped by the menu, then a
+##   single click on the 2 x 2 plate's tile swaps it, three actions, one step
+##   to undo. It swapped at once for the last part held (fullwalk).
 ## Laid out for a finger (the phone and tablet scripts, or --phone): the chip
 ## is a fingertip (Phone.TARGET points) in the parts sheet, and a tap on a tile
-## swaps the selection. Pictures go to shots/likethis/.
+## swaps the selection; Replace… on the part's sheet brings the parts sheet out
+## on Like this, nothing swapped, and a tap swaps. Pictures go to
+## shots/likethis/.
 extends SceneTree
 
 ## [the part, what it is, what the first five tiles' names say: its
@@ -45,6 +51,9 @@ const TEN: Array = [
 	["60592", "a 1 x 2 x 2 window", "^window 1 x 2\\b"],
 ]
 const BRICK := "3001"
+## Brick 2 x 2 and Plate 2 x 2: what Replace… swaps.
+const BRICK2 := "3003"
+const PLATE2 := "3022"
 ## Plate 2 x 4 and Tile 2 x 4: what a 2 x 4 brick is swapped for.
 const PLATE := "3020"
 const TILE := "87079"
@@ -127,6 +136,7 @@ func _run() -> void:
 	elif await _the_chip() != null:
 		await _ten()
 		await _swap()
+		await _replace_menu()
 	_put_back_autosave()
 	print("")
 	print("likethis probe: Like this lists a part's footprint and kind, and swaps from it"
@@ -314,6 +324,74 @@ func _swap() -> void:
 	_check("Ctrl+Z puts the three bricks back (%d)" % _count(BRICK), _count(BRICK) == 3)
 
 
+## Replace… on a part's menu, with nothing in hand (the menu is there only at
+## rest: a right click lets go of what is held): the bin brought out on Like
+## this for the part, nothing swapped by the menu, and a single click on a
+## tile swaps it, three actions in all. It swapped at once for the last part
+## held, here the 2 x 4 tile the swap before took, under the words "Replace
+## with the part in hand" (fullwalk).
+func _replace_menu() -> void:
+	print("")
+	print("  Replace… on a 2 x 2 brick's menu, nothing in hand, the bin put away; a click on the 2 x 2 plate")
+	await _fresh()
+	_bin.show_category("All")
+	var dock: SideDock = _main.get("_bin_dock")
+	dock.set_open(false)
+	await create_timer(SideDock.SLIDE_SECONDS * 2.0).timeout
+	var brick: int = _put(BRICK2, RED, Transform3D(Basis.IDENTITY, Vector3(0.0, 24.0, 0.0)))
+	await _look_at(AABB(Vector3(-40, 0, -40), Vector3(80, 30, 80)))
+	var was: Transform3D = _world.get_brick(brick).transform
+	var held: String = _builder.held_part
+	var depth: int = _builder.history_depth()
+	_acts = 0
+	var menu: PopupMenu = await _right_click(_camera.unproject_position(was.origin + Vector3(0.0, -2.0, 0.0)))
+	var shell: Shell = _main.get("_shell")
+	var at: int = shell.item_index(menu, "replace") if menu != null else -1
+	_check("a right click on it: its menu, with Replace… (\"%s\")" % (menu.get_item_text(at) if at != -1
+		else "none"), at != -1 and menu.get_item_text(at) == "Replace…")
+	if at == -1:
+		return
+	menu.id_pressed.emit(menu.get_item_id(at))
+	menu.hide()
+	_acts += 1
+	await create_timer(SideDock.SLIDE_SECONDS * 2.0).timeout
+	await _until(func() -> bool:
+		return not bool(_bin.get("_like_waiting")) and not _bin.first_found(1).is_empty(), 600)
+	await _frames(6)
+	await _shot("replace_menu")
+	var now: BrickWorld.Brick = _world.get_brick(brick)
+	_check("...nothing swapped by the menu (%s, %d steps; the last part held %s)" % [
+		now.part_id if now != null else "gone", _builder.history_depth() - depth, held],
+		now != null and now.part_id == BRICK2 and _builder.history_depth() == depth)
+	_check("...the bin out on Like this for it (%s, %s of %s)" % [
+		"out" if dock.is_open() and _bin.is_visible_in_tree() else "put away", _bin.get("_category"),
+		_bin.get("_like_of")], dock.is_open() and _bin.is_visible_in_tree()
+		and str(_bin.get("_category")) == PartsBin.LIKE and str(_bin.get("_like_of")) == BRICK2)
+	var status: Label = _bin.get("_status")
+	_check("...its foot says a click swaps: \"%s\"" % status.text, status.text.contains("a click swaps the selection"))
+	var tile: Button = await _tile_of(PLATE2)
+	_check("Like this lists the 2 x 2 plate (%s)" % ", ".join(_bin.first_found(12)), tile != null)
+	if tile == null:
+		return
+	await _click(tile.get_global_rect().get_center())
+	await _frames(10)
+	var made: BrickWorld.Brick = null
+	for each: BrickWorld.Brick in _world.bricks():
+		if each.part_id == PLATE2:
+			made = each
+	var where: bool = made != null and Vector2(made.transform.origin.x, made.transform.origin.z) \
+		.distance_to(Vector2(was.origin.x, was.origin.z)) < 0.5 and made.color_code == RED
+	_check("three actions (%d): a click on its tile makes it a red 2 x 2 plate where it stood (%d plates, %d bricks)"
+		% [_acts, _count(PLATE2), _count(BRICK2)], _acts == 3 and where and _count(PLATE2) == 1
+		and _count(BRICK2) == 0)
+	_check("one step to undo (%d)" % (_builder.history_depth() - depth), _builder.history_depth() == depth + 1)
+	await _shot("replace_swapped")
+	await _key(KEY_Z, true)
+	await _frames(6)
+	_check("Ctrl+Z puts the 2 x 2 brick back (%d bricks, %d plates)" % [_count(BRICK2), _count(PLATE2)],
+		_count(BRICK2) == 1 and _count(PLATE2) == 0)
+
+
 ## Laid out for a finger: the chip in the parts sheet, a fingertip, and a tap
 ## on a tile swaps the selection.
 func _by_finger() -> void:
@@ -356,6 +434,52 @@ func _by_finger() -> void:
 	_check("...the sheet still open for the next (%s)" % sheet.state, sheet.is_open())
 	await _shot("phone_swapped")
 
+	# Replace… on the part's sheet (a hold opens it), the parts sheet put
+	# away: the parts sheet out on Like this for it, nothing swapped by the
+	# row, and a tap on a tile swaps it (fullwalk).
+	print("")
+	print("  Replace… on a 2 x 2 brick's sheet, the parts sheet put away; a tap on the 2 x 2 plate")
+	sheet.close()
+	await create_timer(1.0).timeout
+	await _fresh()
+	_bin.show_category("All")
+	var two: int = _put(BRICK2, RED, Transform3D(Basis.IDENTITY, Vector3(0.0, 24.0, 0.0)))
+	_builder.select_brick(two, false)
+	await _frames(4)
+	depth = _builder.history_depth()
+	phone.open_context("Brick 2 x 2")
+	await create_timer(1.0).timeout
+	await _frames(10)
+	var row: Button = (phone.get("_context") as Node).find_child("row_replace", true, false)
+	_check("its sheet has Replace… (\"%s\")" % (row.text if row != null else "none"),
+		row != null and row.text == "Replace…")
+	if row == null:
+		return
+	_acts = 0
+	await _tap(row.get_global_rect().get_center())
+	await create_timer(1.0).timeout
+	await _until(func() -> bool:
+		return not bool(_bin.get("_like_waiting")) and not _bin.first_found(1).is_empty(), 600)
+	await _frames(10)
+	await _shot("phone_replace")
+	var now: BrickWorld.Brick = _world.get_brick(two)
+	_check("...nothing swapped by the row (%s, %d steps)" % [now.part_id if now != null else "gone",
+		_builder.history_depth() - depth], now != null and now.part_id == BRICK2
+		and _builder.history_depth() == depth)
+	_check("...the parts sheet out on Like this for it (%s, %s of %s)" % [sheet.state,
+		_bin.get("_category"), _bin.get("_like_of")], sheet.is_open()
+		and str(_bin.get("_category")) == PartsBin.LIKE and str(_bin.get("_like_of")) == BRICK2)
+	tile = await _tile_of(PLATE2)
+	_check("Like this lists the 2 x 2 plate (%s)" % ", ".join(_bin.first_found(12)), tile != null)
+	if tile == null:
+		return
+	await _tap(tile.get_global_rect().get_center())
+	await _frames(10)
+	_check("two taps (%d): a tap on its tile makes it a 2 x 2 plate (%d plates, %d bricks), one step to undo"
+		% [_acts, _count(PLATE2), _count(BRICK2)], _acts == 2 and _count(PLATE2) == 1
+		and _count(BRICK2) == 0 and _builder.history_depth() == depth + 1)
+	await _shot("phone_replace_swapped")
+
 
 # -- the window, as a person uses it --------------------------------------------
 
@@ -394,6 +518,28 @@ func _press(at: Vector2, double: bool) -> void:
 		event.global_position = whole
 		Input.parse_input_event(event)
 		await _frames(2)
+
+
+## A right click where it is, and the part's menu it opened (null: none).
+func _right_click(at: Vector2) -> PopupMenu:
+	var motion := InputEventMouseMotion.new()
+	motion.position = _as_event(at)
+	motion.global_position = motion.position
+	Input.parse_input_event(motion)
+	await _frames(3)
+	var whole: Vector2 = _as_event(at).floor()
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_RIGHT
+		event.pressed = down
+		event.position = whole
+		event.global_position = whole
+		Input.parse_input_event(event)
+		await _frames(3)
+	_acts += 1
+	await _frames(10)
+	var menu: PopupMenu = (_main.get("_shell") as Shell).context
+	return menu if menu != null and menu.visible else null
 
 
 ## A finger down and up where it is.
