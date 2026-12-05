@@ -58,18 +58,19 @@ ui:any step in one go
 
 ![The timeline under the model: the car built to its first step, a slider and a row of numbered steps, the parts the step adds, and Start, Back, Reverse, Play, Next, End, the speed, Build order, the find (Find a step), Edit steps lit, Instructions and Done, and under them the Booklet row.](/docs/img/instructions-timeline.webp "Build › Timeline (B): the steps a booklet is made of.")
 
-[[B]] (**Build › Timeline**) opens the timeline under the model: the build from an empty baseplate to the finished model.
+[[B]] (**Build › Timeline**) opens the timeline under the model: the build from an empty baseplate to the finished model. It opens at step 1. A model you have built from before opens at the step you left it at, remembered by the app on this device, never written into the model's file.
 
 This is the whole bar, for a model of your own. Following someone else's steps, a set's or a shared model's, you get a shorter one: see [Following the steps](#following).
 
 - **Start** and **End** ([[Home]], [[End]]) go to the empty baseplate and the finished model.
-- **Back** and **Next** ([[Left]], [[Right]]) go a step at a time; click a box in the row of steps to go to that step.
+- **Back** and **Next** ([[Left]], [[Right]]) go a step at a time; click a box in the row of steps to go to that step. At the last step **Next** is greyed out and **Done** is lit.
+- **New step**, beside them, puts the selected parts in a step of their own after the one showing. With nothing selected, the next part you put down starts a new step after the last. Either is one Undo.
 - **Play** ([[Space]]) builds it, and **Reverse** takes it apart; **1x** sets the speed.
 - The order button chooses what it plays: **Build order**, the way you would put it together; **As made**, the order the parts were placed in; **History**, every change; or **Author's steps**.
 - **Instructions** opens the booklet, and **Done** puts the timeline away.
 - **Edit steps**, lit, is the whole bar. Press it to keep only Back, Next, the step's parts and Done while you build.
 
-In **Author's steps**, a row of buttons under it changes the step showing: **Earlier**, **Later**, **Merge with next**, **Delete step**, **New step from selection** and **Move to step…**; **Plan steps** works the steps out again from the model as it is. The **Booklet** row changes how the step is printed: see [Booklet layout](/docs/booklet-layout#booklet-by-hand).
+In **Author's steps**, a row of buttons under it changes the step showing: **Earlier**, **Later**, **Merge with next**, **Delete step** and **Move to step…**; **Plan steps** works the steps out again from the model as it is. The **Booklet** row changes how the step is printed: see [Booklet layout](/docs/booklet-layout#booklet-by-hand).
 
 <!-- covers
 ui:build animation

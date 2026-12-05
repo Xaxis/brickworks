@@ -105,6 +105,11 @@ const DEFAULTS: Dictionary = {
 	# The files whose renumbered parts the strip over the model has offered
 	# (MovedOffer.said_key -> when), each said once.
 	"moved_said": {},
+	# The step each model's timeline was left at (StepsBar._kept_key -> how
+	# far along it was), the latest few dozen: a model built from before
+	# opens its steps where the person left them, kept here and never in the
+	# model's file, whose bytes opening and closing them leave as they were.
+	"steps_at": {},
 	# Settings, Interface size: how much bigger or smaller than the window
 	# would draw it the interface is, 0.85 to 1.5 (Main._match_screen_density).
 	"interface_size": 1.0,

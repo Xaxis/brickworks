@@ -1689,8 +1689,10 @@ var _steps_home_at: int = -1
 
 
 ## A set's version in Simple: the step bar Full shows, its five on a phone
-## and its line on a tablet or a desktop, under Simple's header, at the
-## whole model as Simple shows it, with nothing asked and no menu to find.
+## and its line on a tablet or a desktop, under Simple's header, at step 1
+## or at the step it was left at, with nothing asked and no menu to find.
+## At the whole model, it opened at "Step 11 of 11", Next doing nothing
+## (APP_UX13 #1).
 ## A set fan opened one in Simple and saw no steps: following them took
 ## Full, then More, then the timeline (appwalk3 F7). Any other model, or none,
 ## its bar put away and back where Full has it.
@@ -1711,12 +1713,10 @@ func _steps_in_simple() -> void:
 		return
 	var model: int = _world.generation()
 	_steps_put_off = false
-	var began: bool = await _steps.start(_world, _library, _store.scenery)
+	var began: bool = await _steps.start(_world, _library, _store.scenery, true)
 	if _world.generation() != model:
 		return
-	if began:
-		_steps.to_end()
-	elif _steps_put_off:
+	if not began and _steps_put_off:
 		# A part put down or taken off while they were worked out cancelled
 		# them (_on_model_changed): worked out again for the model as it is
 		# now. The bar was gone for that model until it was opened again

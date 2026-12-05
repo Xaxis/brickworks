@@ -304,8 +304,21 @@ const SWIPE := 56.0
 const PICTURE := 40.0
 ## The step each model was left at, by what its steps are (_kept_key), for
 ## the timeline opened again on it to come back there, as a booklet stays
-## open at its page.
-static var _kept_at: Dictionary = {}
+## open at its page: kept in the app's settings (ShellPrefs "steps_at"), so a
+## set a person built half of opens again at their step after a restart or
+## another visit, and never in the model's file, whose bytes an open and a
+## close leave as they were (stepstart). The latest KEPT_MODELS models.
+const KEPT_MODELS := 60
+## The key of the steps showing ([method _kept_key]), worked out once a
+## laying out: on Orthanc it reads every step's parts.
+var _key_now: String = ""
+## Whether the place showing is to be written to the settings: written once
+## a second at most, as a slider drag or a playback moves it every frame.
+var _keep_due: bool = false
+## New step pressed with nothing selected, at the end: the next part put down
+## starts a step after the last (place_where), as Studio's step button has
+## it, until the timeline is moved off the end.
+var _open_end: bool = false
 
 # -- a follower's bar (follower) ----------------------------------------------------
 
@@ -330,6 +343,8 @@ var _ends: Container
 var _back: Button
 var _forward: Button
 var _close: Button
+## New step, on the author's row beside the steps (_new_step).
+var _new_button: Button
 ## Which of the two the four are laid in now: "" before either.
 var _laid_as: String = ""
 ## Each step's cell on the row: the first of [member _steps] of each step
@@ -502,6 +517,18 @@ func _build() -> void:
 	end.pressed.connect(to_end)
 	row.add_child(end)
 	_named["steps_end"] = end
+	# New step beside the steps (fullwalk: a newcomer building a house in
+	# Full looked among the step controls for it and found none, as it was
+	# in the row of the author's steps only, and as "from selection"): the
+	# selection in a step of its own after this one; nothing selected, the
+	# next part put down starts a step after the last, as Studio's step
+	# button and Next step (E) do. One undo either way (_new_step).
+	_new_button = _button("New step", "")
+	Keymap.tell(_new_button, "The selected parts in a step of their own, after this one ({step_new}); "
+		+ "with nothing selected, the next part you put down starts a new step ({step_close})")
+	_new_button.pressed.connect(_new_step)
+	row.add_child(_new_button)
+	_named["steps_new"] = _new_button
 	_speed = _button("1x", "How fast it plays")
 	_speed.pressed.connect(func() -> void:
 		_speed_at = (_speed_at + 1) % SPEEDS.size()
@@ -554,8 +581,6 @@ func _build() -> void:
 			["merge", "Merge with next", "This step and the next made one ({step_merge})"],
 			["delete", "Delete step", "Take this step out; its parts join the step before. "
 				+ "No part is taken off ({step_delete})"],
-			["new", "New step from selection", "The selected parts in a step of their own, "
-				+ "after this one ({step_new})"],
 			["to", "Move to step…", "The selected parts into any step, its number typed "
 				+ "({step_to}), or dragged from their yellow mark above onto the step"],
 			# stepkeep2: a model opens in the steps it was saved in, and they
@@ -888,6 +913,9 @@ func _lay_rows() -> void:
 		_row.custom_minimum_size.y = (Phone.TARGET * Phone.per_point(get_viewport())
 			if Phone.on() and is_inside_tree() else 22.0) if follower else StepRow.TALL
 	_edits.visible = not follower and _mode == AUTHORS and editable
+	# New step in either order with steps: in the worked-out ones, the first
+	# press gives the model them as its own (Shell.change_steps, ensure).
+	_new_button.visible = not follower and stepped and editable
 	# The row of steps for the steps a drop changes: the author's, or the
 	# worked-out ones of a model that has none of its own yet; a follower's
 	# to jump along.
@@ -986,7 +1014,9 @@ func _fit_compact() -> void:
 			var face := StyleBoxFlat.new()
 			# Next the one blue: what a follower presses most. Parts on is the
 			# grey of a button held in, its pictures showing say the rest.
-			var lit: bool = button == _named["steps_next"]
+			# Off at the last step, Next is as faint as any off: it stayed
+			# lit blue at "11/11" and did nothing (APP_UX13 #1).
+			var lit: bool = button == _named["steps_next"] and state != "disabled"
 			face.bg_color = Look.STRONG if lit else Color(1, 1, 1, {"normal": 0.08, "hover": 0.16,
 				"pressed": 0.24, "hover_pressed": 0.24, "disabled": 0.03}[state])
 			if lit and state in ["hover", "hover_pressed"]:
@@ -1250,6 +1280,10 @@ func _show_compact() -> void:
 		var last: int = _steps[-1].number
 		_at_words = ["Step %d of %d" % [at.number, last], "%d of %d" % [at.number, last],
 			"%d/%d" % [at.number, last]]
+		# The build done, said where Next goes off: Done itself is in More.
+		if _shown >= _length():
+			_at_words = ["Done · step %d of %d" % [at.number, last], "Done · %d of %d" % [at.number, last],
+				"%d/%d" % [at.number, last]]
 		_name_pieces(at)
 	elif (_mode == 0 or _mode == AUTHORS) and not _steps.is_empty():
 		var steps: int = _steps[-1].number
@@ -1588,12 +1622,61 @@ func _let_go_of_presses() -> void:
 
 
 ## What a model's steps are, as a key to keep the step it was left at by:
-## the same model opened again lays out the same steps (Instructions.plan).
+## the same model opened again lays out the same steps (Instructions.plan),
+## in this run or the next (hash of strings and numbers, the same each run).
 func _kept_key() -> String:
-	var parts: Array = []
-	for step: Instructions.Step in _steps:
-		parts.append(step.parts)
-	return "%d|%d|%d|%d" % [_mode, _steps.size(), _order.size(), hash(parts)]
+	if _key_now.is_empty():
+		var parts: Array = []
+		for step: Instructions.Step in _steps:
+			parts.append(step.parts)
+		_key_now = "%d|%d|%d|%d" % [_mode, _steps.size(), _order.size(), hash(parts)]
+	return _key_now
+
+
+## The place the steps of the model showing were left at, 0 for none kept.
+func _kept_place() -> int:
+	return int((ShellPrefs.value("steps_at") as Dictionary).get(_kept_key(), 0))
+
+
+## The place showing written to the settings, for the same model's steps
+## opened again to come back there ([method start]); the oldest let go past
+## [constant KEPT_MODELS]. Only in the orders that have steps, as before.
+## A step between the first and the last: at the first the steps open there
+## anyway, and a build left at its end is done, opened again at step 1 as a
+## booklet is. Nor is the end a place the person chose as often as not: a
+## shared model to look at, and back from Build, the bar is put there
+## (Main._view_shared, _build_left), and a set looked at and then made one's
+## own opened at "Step 11 of 11" (APP_UX13 #1). Nothing for a model opened
+## to look at, whose visitor's settings are neither read nor written.
+func _keep_place() -> void:
+	_keep_due = false
+	if ShellPrefs.frozen or _steps.is_empty() or _order.is_empty() \
+			or _step_ends.is_empty() or not (_mode == 0 or _mode == AUTHORS):
+		return
+	var key: String = _kept_key()
+	var kept: Dictionary = (ShellPrefs.value("steps_at") as Dictionary).duplicate()
+	var middle: bool = _shown > _step_ends[0] and _shown < _length()
+	if int(kept.get(key, -1)) == _shown or (not middle and not kept.has(key)):
+		return
+	# Moved to the end, as the latest: the oldest are the first let go.
+	kept.erase(key)
+	if middle:
+		kept[key] = _shown
+	while kept.size() > KEPT_MODELS:
+		kept.erase(kept.keys()[0])
+	ShellPrefs.put("steps_at", kept)
+
+
+## [method _keep_place] once a second at most while the timeline moves.
+func _keep_soon() -> void:
+	if _keep_due or not is_inside_tree():
+		return
+	_keep_due = true
+	get_tree().create_timer(1.0).timeout.connect(func() -> void:
+		var due: bool = _keep_due
+		_keep_due = false
+		if due and visible:
+			_keep_place())
 
 
 ## Words, not symbols.
@@ -1612,10 +1695,12 @@ func _button(label: String, tip: String) -> Button:
 	button.custom_minimum_size = Vector2(52, 0)
 	# A face of their own: drawn flat, the row read as a line of words,
 	# and nothing said which of them could be pressed.
-	for state: String in ["normal", "hover", "pressed"]:
+	# Off (Next at the last step, Back at the start) a face fainter than the
+	# rest: it was the engine's, as bright as one that can be pressed.
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		var face := StyleBoxFlat.new()
-		face.bg_color = Color(1, 1, 1, {"normal": 0.08, "hover": 0.16, "pressed": 0.24}[state])
-		face.border_color = Color(1, 1, 1, 0.14)
+		face.bg_color = Color(1, 1, 1, {"normal": 0.08, "hover": 0.16, "pressed": 0.24, "disabled": 0.03}[state])
+		face.border_color = Color(1, 1, 1, 0.06 if state == "disabled" else 0.14)
 		face.set_border_width_all(1)
 		face.set_corner_radius_all(4)
 		face.content_margin_left = 9
@@ -1676,12 +1761,13 @@ func start(world: BrickWorld, library: PartLibrary,
 		return false
 	_steps = steps
 	visible = true
+	_open_end = false
 	_reorder()
 	# The first step, as the booklet opens: an empty baseplate is a page
 	# with nothing on it. Opened again by the person on the same model, the
 	# step they left it at (ux15: a phone's thumb put the steps away to
-	# build, and came back to step 1 of 35).
-	var kept: int = int(_kept_at.get(_kept_key(), -1)) if resume else -1
+	# build, and came back to step 1 of 35), this visit or an earlier one.
+	var kept: int = _kept_place() if resume else -1
 	if kept > 0 and kept <= _length():
 		_show(kept)
 	else:
@@ -1732,6 +1818,23 @@ func start_from(steps: Array[Instructions.Step], mode: int, world: BrickWorld,
 	return true
 
 
+## New step, beside the steps: the selected parts in a step of their own
+## after the one showing (Shell's step_new, "new"); nothing selected, the
+## parts put down since the last step made one, and the next part put down
+## starting another after it, as Next step's E (step_close) does, the steps
+## the timeline worked out kept as they show ("end"), and the timeline at its
+## end to show it come (place_where, refresh). One undo either way, and none
+## where nothing changed.
+func _new_step() -> void:
+	if shell != null and shell.builder != null and not shell.builder.selection.is_empty():
+		edit_wanted.emit("new")
+		return
+	edit_wanted.emit("end")
+	if visible and not _order.is_empty():
+		_show(_length())
+		_open_end = true
+
+
 ## Whether the steps are being worked out: pressing Timeline again then
 ## cancels it.
 func is_starting() -> bool:
@@ -1746,9 +1849,10 @@ func cancel_start() -> void:
 func stop() -> void:
 	cancel_start()
 	_stop_play()
+	_open_end = false
 	# Where it was left, for the same model's steps opened again.
-	if visible and (_mode == 0 or _mode == AUTHORS) and _shown > 0 and not _steps.is_empty():
-		_kept_at[_kept_key()] = _shown
+	if visible and _shown > 0:
+		_keep_place()
 	_close_more()
 	if _go_sheet != null:
 		_go_sheet.hide()
@@ -1914,6 +2018,10 @@ func place_step(path: String) -> int:
 func place_where() -> Array:
 	if _mode != AUTHORS:
 		return []
+	# New step pressed with nothing selected: after the last step, in a step
+	# of its own (_new_step).
+	if _open_end and _shown >= _length():
+		return []
 	var at: Instructions.Step = current_step()
 	if at == null or at.authored_step < 0:
 		return []
@@ -1941,6 +2049,9 @@ func refresh(number: int = -1, inside: int = 0,
 	var at: Instructions.Step = current_step()
 	if number < 0:
 		number = at.number if at != null else -1
+	# After New step with nothing selected, at the end: the part just put
+	# down is in a step of its own after the last, shown (_new_step).
+	var to_end: bool = _open_end and _shown >= _length()
 	_authored = AuthorSteps.any(_world, _scenery)
 	if _authored and _mode == 0:
 		_set_mode_quietly(AUTHORS)
@@ -1951,6 +2062,9 @@ func refresh(number: int = -1, inside: int = 0,
 	_reorder()
 	if _mode != 0 and _mode != AUTHORS:
 		_show(_shown)
+		return
+	if to_end:
+		_show(_length())
 		return
 	_show_step(number, inside)
 
@@ -1994,6 +2108,8 @@ func _length() -> int:
 
 
 func _reorder() -> void:
+	# The steps' key goes with what they are now (_kept_key).
+	_key_now = ""
 	_order.clear()
 	_step_ends.clear()
 	_step_of.clear()
@@ -2249,6 +2365,10 @@ func _show(count: int) -> void:
 				_pieces_said += "  (hold this one in place)"
 				aside.append("(hold this one in place)")
 			_pieces_aside = " · ".join(aside)
+	# Moved off the end, the next part put down goes in the step showing.
+	if _shown < _order.size():
+		_open_end = false
+	_show_ends()
 	if _compact:
 		_show_compact()
 	elif _follow_shown():
@@ -2257,10 +2377,48 @@ func _show(count: int) -> void:
 	_row.queue_redraw()
 	_light_found()
 	_show_look()
+	_keep_soon()
 	# Everything up to here, as a count of the order: going backwards is the
 	# same path as forwards. It was every brick up to here gathered again,
 	# and every brick in the model asked whether it was among them.
 	reveal_upto.emit(_order_packed, _shown, _order_key)
+
+
+## Next and End off at the last step, Back and Start at the empty baseplate:
+## pressed there they did nothing, and on a phone Next stayed lit blue at
+## "11/11" (APP_UX13 #1, 346-2's own version opened at its last step). At
+## the last step Done is the one lit at a desk or a tablet, the build done
+## and Done the whole model; a phone's five say it beside the step's number
+## (_show_compact), Done being in More there.
+func _show_ends() -> void:
+	var at_end: bool = _shown >= _length()
+	var at_start: bool = _shown <= 0
+	for name: String in ["steps_next", "steps_end"]:
+		(_named[name] as BaseButton).disabled = at_end
+	for name: String in ["steps_back", "steps_start"]:
+		(_named[name] as BaseButton).disabled = at_start
+	_light(_close, at_end and not _compact and not _steps.is_empty())
+
+
+## [param button]'s face the one lit blue, as a dialog's default button is
+## (Look.STRONG), or its own again.
+func _light(button: Button, on: bool) -> void:
+	if button == null or bool(button.get_meta(&"lit", false)) == on:
+		return
+	button.set_meta(&"lit", on)
+	for state: String in ["normal", "hover", "pressed"]:
+		var face := button.get_theme_stylebox(state) as StyleBoxFlat
+		if face == null:
+			continue
+		face = face.duplicate() as StyleBoxFlat
+		face.bg_color = {"normal": Look.STRONG, "hover": Look.STRONG_HOVER, "pressed": Look.STRONG_DOWN}[state] \
+			if on else Color(1, 1, 1, {"normal": 0.08, "hover": 0.16, "pressed": 0.24}[state])
+		button.add_theme_stylebox_override(state, face)
+	for item: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		if on:
+			button.add_theme_color_override(item, Color(1, 1, 1))
+		else:
+			button.remove_theme_color_override(item)
 
 
 ## How the booklet prints the step showing: the toggles as it is set, and
@@ -2334,6 +2492,7 @@ func _show_history(count: int) -> void:
 	_pieces_said = ("History: every change, removals included" + (
 		" — %d of these were taken out later" % gone if gone > 0 else ""))
 	_pieces_aside = _pieces_said
+	_show_ends()
 	if _compact:
 		_show_compact()
 	_say_pieces()

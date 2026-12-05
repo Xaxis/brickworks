@@ -2148,7 +2148,8 @@ picture the assistant is shown.
   `Main._follows_steps`) keeps this bar up there: the phone's five or the
   follower's line, moved into `SimpleLayer.steps_slot` under Simple's row of
   Fit, Save and Share (sharetap: its coming moves no control), at
-  the whole model, Simple's model room starting under it; a part put down
+  step 1 or the step it was left at (stepstart; at the whole model it said
+  "Step 11 of 11" and Next did nothing), Simple's model room starting under it; a part put down
   goes in the step it shows (`Main._steps_in_simple`, `_place_step`); Full
   takes the bar back up (`_steps_out_of_simple`); another model or a new one
   puts it away (walk4, appwalk3 F7: a set fan saw no steps in Simple). Any
@@ -2162,6 +2163,27 @@ picture the assistant is shown.
   --case=over,early,startcopy`).
   Probe: `PROBE_SIZE=1280x800 tools/probe.sh follower_probe`, and 820x1180,
   390x844 (a stand-in library on --serve-port, 13321 unless named).
+- `steps open at step 1, and where they were left` (stepstart, APP_UX13 #1):
+  a model's steps open at step 1 (`StepsBar.start`), a set's own version in
+  Simple too (`Main._steps_in_simple`, no `to_end`); opened again by the
+  person, at the step it was left at, kept in the app's settings
+  (`ShellPrefs` "steps_at", `StepsBar._kept_key` -> place, the latest 60;
+  a middle step only: the first is where it opens anyway, a build left at
+  its end is done, and a shared model to look at keeps nothing), never in
+  the model's file: opening, stepping and closing change no byte of it nor
+  of Save's and make no undo. At the last step Next and End are off
+  (`_show_ends`), Back and Start at the empty plate; Done is the one lit blue
+  at a desk or a tablet, and a phone's Next is grey there, its step's number
+  saying "Done · step 11 of 11". New step (`steps_new`) stands on the
+  author's row beside Back and Next (a phone's More): the selection in a step
+  of its own after the one showing ("new"), one undo; nothing selected, the
+  steps as the timeline shows them made the model's own and the next part put
+  down starts a step after the last ("end": `Shell._close_step` with
+  `as_shown`, `StepsBar._open_end`, `place_where`). There are no sub-model
+  ends to offer: the timeline runs the whole model, callouts included.
+  Probe: `PROBE_SIZE=1280x800 tools/probe.sh stepstart_probe`, and
+  `stepstart_phone_probe` at 390x844 (six sets on a stand-in library,
+  --serve-port 14191 unless named).
 - `find a step by what it places` (stepsearch, APP_UX9 #13): the timeline's
   find (`StepsBar._find`, beside its buttons, as wide as the row leaves it
   between 120 and 240 units, `FindSlot`; on a phone or a tablet Find…
