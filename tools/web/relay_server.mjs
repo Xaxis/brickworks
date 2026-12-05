@@ -199,6 +199,8 @@ const MAPPED = [
   [/^\/m\/([A-Za-z0-9]{10})\/?$/, "share", "page"],
   [/^\/m\/([A-Za-z0-9]{10})[.]png$/, "share", "image"],
   [/^\/m\/([A-Za-z0-9]{10})[.]cutout[.]png$/, "share", "cutout"],
+  // The page's picture at the screen's size (api/_cutout.js), ?w= and ?at= its own.
+  [/^\/m\/([A-Za-z0-9]{10})()[.]cutout[.](webp)$/, "share", "cutout"],
   [/^\/m\/([A-Za-z0-9]{10})[.]webp$/, "share", "thumb"],
   // Its clip, the model turning (supabase/model_clips.sql): its ?v= kept.
   [/^\/m\/([A-Za-z0-9]{10})()[.](mp4|webm)$/, "share", "clip"],
@@ -209,6 +211,7 @@ const MAPPED = [
   [/^\/m\/([A-Za-z0-9]{10})\/v\/([1-9][0-9]{0,5})\/?$/, "share", "page"],
   [/^\/m\/([A-Za-z0-9]{10})\/v\/([1-9][0-9]{0,5})[.]png$/, "share", "image"],
   [/^\/m\/([A-Za-z0-9]{10})\/v\/([1-9][0-9]{0,5})[.]cutout[.]png$/, "share", "cutout"],
+  [/^\/m\/([A-Za-z0-9]{10})\/v\/([1-9][0-9]{0,5})[.]cutout[.](webp)$/, "share", "cutout"],
   // A version's small picture (the page's Log, Talk's cards): ?n=, not ?v=.
   [/^\/m\/([A-Za-z0-9]{10})\/v\/([1-9][0-9]{0,5})[.]webp$/, "share", "thumb_version"],
   // Its file to download, and its parts list as JSON, a BrickLink wanted

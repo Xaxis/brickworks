@@ -21,11 +21,13 @@ And the documentation at /docs is made from docs-site/ (tools/docs_site.py).
 
     tools/site.py --changelog=CODE   the changelog page in CODE's language
     tools/site.py --whats-new        changelog.json
+    tools/site.py --style-names      the stylesheets' names as served, by their bytes
 """
 
 from __future__ import annotations
 
 import datetime
+import hashlib
 import html
 import json
 import re
@@ -208,6 +210,49 @@ def whats_new() -> str:
     return json.dumps({"releases": newest}, ensure_ascii=False, indent=1) + "\n"
 
 
+# The stylesheets every page waits on before it paints (pagecache,
+# 2026-12-05): served under names that say their bytes, so a browser keeps
+# them a year (tools/deploy.sh) and asks again only when they change. As
+# /site.css and /directory.css they were asked again on every visit
+# (max-age=0), each a round trip before the first paint.
+STYLESHEETS = ("site", "directory")
+
+
+def style_names() -> dict[str, str]:
+    """{"site": "/site.<10 hex>.css", ...}: each stylesheet's name as a
+    deployment serves it, from its bytes. api/_directory.js STYLES reads
+    the same, written beside each function (tools/package_api.sh)."""
+    names = {}
+    for stem in STYLESHEETS:
+        digest = hashlib.sha256((WEB / f"{stem}.css").read_bytes()).hexdigest()[:10]
+        names[stem] = f"/{stem}.{digest}.css"
+    return names
+
+
+def hashed_names(out: Path) -> int:
+    """Each stylesheet copied under its hashed name in [out], and every page
+    there (and the service worker, which keeps what the offline page is
+    drawn with) naming it so: how many files were changed. The plain names
+    stay, for a page kept from before."""
+    names = style_names()
+    for stem, served in names.items():
+        shutil.copyfile(out / f"{stem}.css", out / served.lstrip("/"))
+    changed = 0
+    for page in sorted([*out.rglob("*.html"), out / "sw.js"]):
+        if not page.is_file():
+            continue
+        text = page.read_text(encoding="utf-8")
+        made = text
+        for stem, served in names.items():
+            made = made.replace(f'href="/{stem}.css"', f'href="{served}"')
+            if page.name == "sw.js":
+                made = made.replace(f'"/{stem}.css"', f'"{served}"')
+        if made != text:
+            page.write_text(made, encoding="utf-8")
+            changed += 1
+    return changed
+
+
 def build(out: Path) -> int:
     out.mkdir(parents=True, exist_ok=True)
     (out / "changelog.json").write_text(whats_new(), encoding="utf-8")
@@ -225,12 +270,17 @@ def build(out: Path) -> int:
         else:
             shutil.copyfile(item, target)
         count += 1
-    return count + docs_site.build(out)
+    count += docs_site.build(out)
+    hashed_names(out)
+    return count + len(STYLESHEETS)
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--whats-new"]:
         sys.stdout.write(whats_new())
+        sys.exit(0)
+    if sys.argv[1:] == ["--style-names"]:
+        sys.stdout.write(json.dumps(style_names()) + "\n")
         sys.exit(0)
     if len(sys.argv) == 2 and sys.argv[1].startswith("--changelog="):
         sys.stdout.write(changelog_page(sys.argv[1].split("=", 1)[1]))

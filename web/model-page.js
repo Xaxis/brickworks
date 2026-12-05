@@ -44,6 +44,7 @@ import "/keep.js";
 import { start3d } from "/start3d.js";
 import { guardPhoneOpens } from "/phone-warn.js";
 import { startTabs } from "/tabs.js";
+import { freshForOwner, keptPage } from "/fresh.js";
 
 // A date as the page's language writes one: "30 October 2026".
 const LOCALE = /^(?:de|fr|es)$/.test(globalThis.brickworksLang?.code || "") ? globalThis.brickworksLang.code : "en-GB";
@@ -521,7 +522,12 @@ function startPicture(big) {
     }
     tries += 1;
     const src = img.getAttribute("src").replace(/[?&]again=\d+$/, "");
-    setTimeout(() => { img.src = `${src}${src.includes("?") ? "&" : "?"}again=${tries}`; }, 1500 * tries);
+    // Its srcset would choose over src (api/share.js mainPicture): asked
+    // again as the one src names.
+    setTimeout(() => {
+      img.removeAttribute("srcset");
+      img.src = `${src}${src.includes("?") ? "&" : "?"}again=${tries}`;
+    }, 1500 * tries);
   };
   img.addEventListener("load", drawn);
   img.addEventListener("error", failed);
@@ -612,12 +618,22 @@ function startPictures(row) {
   const big = document.querySelector(".model-page .picture");
   const img = big && big.querySelector("img");
   if (!img) return;
+  // The published picture as the page drew it: at the screen's size, from
+  // its srcset (api/share.js mainPicture). A photo is its own one file.
+  const published = { src: img.getAttribute("src"), srcset: img.getAttribute("srcset") || "" };
   row.addEventListener("click", (event) => {
     const thumb = event.target.closest("a.thumb[data-picture]");
     if (!thumb) return;
     event.preventDefault();
     if (close3d) close3d();
-    img.src = thumb.dataset.picture;
+    const photo = thumb.getAttribute("href").startsWith("#");
+    if (!photo && published.srcset) {
+      img.srcset = published.srcset;
+      img.src = published.src;
+    } else {
+      img.removeAttribute("srcset");
+      img.src = thumb.dataset.picture;
+    }
     img.alt = thumb.querySelector("img")?.alt || img.alt;
     // The published picture fills its frame; a photo is shown whole.
     big.classList.toggle("photo", thumb.getAttribute("href").startsWith("#"));
@@ -1108,12 +1124,28 @@ function startComments(section) {
     // the frame it is drawn in.
     const hold = document.getElementById("comments-hold");
     const body = section.querySelector(".comments-body");
+    // A page the CDN kept (api/_directory.js PAGE_KEPT) of a model taken
+    // down since: its notice, asked under an address the CDN has not kept.
+    if (answer.status === 404 && keptPage() && !new URL(location.href).searchParams.has("gone")) {
+      const gone = new URL(location.href);
+      gone.searchParams.set("gone", "1");
+      location.replace(gone);
+      return;
+    }
     if (answer.status !== 200) {
       // Its tab says why, where the comments would be.
       hold?.remove();
       return tell(told(answer.body.error, say("The comments did not load just now.")));
     }
     state = answer.body;
+    // Its likes and builds as they are now, over what the kept page said.
+    if (state.counts) {
+      setCount(marks?.querySelector('[data-mark="like"]'), state.counts.likes, say("Like"), "like");
+      const builds = document.querySelector('#page-tabs a[data-tab="builds"]');
+      if (builds) tabCount(builds, state.counts.builds);
+    }
+    // Its owner, on a copy kept from before what they changed: asked anew.
+    if (state.you?.owner && freshForOwner()) return;
     // A page the CDN kept from before a newer version was published (a
     // model's page is kept 30 s, and 30 more while it is asked again): its
     // picture, 3D and pins are the version before's. The comments are never

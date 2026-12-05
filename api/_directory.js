@@ -332,6 +332,46 @@ export function testsAsked(query) {
 /// models in it is not kept at all.
 export const TESTS_CACHE = "private, no-store";
 
+/// What the CDN may keep of a page every visitor is shown alike (a model's,
+/// a person's, Talk's), when it is there (200): five minutes, and after
+/// that it is given at once while it is asked again, for a day (pagecache,
+/// 2026-12-05). With half a minute and half a minute more, a profile's
+/// first byte after a quiet minute was 1.94 s and a model's 0.93 s: every
+/// page a function call. What changes on it is the page's to ask for
+/// itself: a model's page reads its counts and its newest version with
+/// its comments, which are never kept (web/model-page.js), and goes to
+/// the newest or to its notice when it is taken down; a Follow button its
+/// followers; Talk its threads (web/talk.js). A page that is not there
+/// (404, 410) keeps the half minute: a link opened before its model was
+/// published is not missing for minutes after.
+export const PAGE_KEPT = "public, max-age=0, s-maxage=300, stale-while-revalidate=86400";
+
+/// [body], a page kept as PAGE_KEPT says, marked with when it was made
+/// (<meta name="made">, ms): the person whose page it is asks it anew when
+/// the copy they were given is older than a minute (web/fresh.js), so
+/// what they changed shows to them at once.
+export function madeMarked(body) {
+  return String(body).replace("</head>", `<meta name="made" content="${Date.now()}">\n</head>`);
+}
+
+/// The site's two stylesheets as a deployment serves them: under names that
+/// say their bytes (tools/site.py hashed_names, which writes
+/// _styles.json beside each function, tools/package_api.sh), kept by
+/// browsers for a year, as the pages tools/site.py writes name them; here,
+/// where no deployment named them (a checkout's server), their plain names.
+export const STYLES = (() => {
+  const named = { site: "/site.css", directory: "/directory.css" };
+  try {
+    const url = new URL("./_styles.json", import.meta.url);
+    if (!existsSync(url)) return named;
+    const said = JSON.parse(readFileSync(url, "utf8"));
+    for (const key of Object.keys(named)) {
+      if (typeof said[key] === "string" && /^\/[a-z]+[.][0-9a-f]{10}[.]css$/.test(said[key])) named[key] = said[key];
+    }
+  } catch { /* the plain names */ }
+  return named;
+})();
+
 /// The list's query string, checked: {asked, said}. asked is what
 /// gallery_models (or directory_models) takes; said is the query as
 /// understood, for the answer. [signedIn]: asked with a sign-in, which

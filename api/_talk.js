@@ -69,8 +69,8 @@ import { bearer, isTestAccount, verify } from "./_auth.js";
 import { db } from "./_db.js";
 import { sayBeta } from "./_settings.js";
 import {
-  SITE_LANGS, TESTS_CACHE, Unacceptable, asText, escapeHtml, inLanguage, sayHtml, siteChrome, siteWords, summary,
-  testsAsked, visitorKey,
+  PAGE_KEPT, SITE_LANGS, STYLES, TESTS_CACHE, madeMarked, Unacceptable, asText, escapeHtml, inLanguage, sayHtml, siteChrome, siteWords,
+  summary, testsAsked, visitorKey,
 } from "./_directory.js";
 import { namesTrouble } from "./_names.js";
 import { storeRoot } from "./_omr_credit.js";
@@ -1216,8 +1216,11 @@ function sendPage(response, status, body, tests) {
   response.setHeader("Content-Security-Policy", talkCsp());
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.setHeader("Cache-Control", tests ? TESTS_CACHE : SHARED_CACHE);
-  return response.status(status).end(body);
+  // Kept minutes when it is there (PAGE_KEPT): a signed-in reader's pages
+  // are drawn again as they see them, fresh (web/talk.js load).
+  const long = !tests && status === 200;
+  response.setHeader("Cache-Control", tests ? TESTS_CACHE : long ? PAGE_KEPT : SHARED_CACHE);
+  return response.status(status).end(long ? madeMarked(body) : body);
 }
 
 /// A page of Talk in [lang]: the site's header and footer, its head, [main].
@@ -1255,8 +1258,8 @@ ${rss ? `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(rs
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 ${schema ? `<script type="application/ld+json">${schema}</script>\n` : ""}${scriptWords}${head}
-<link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/directory.css">
+<link rel="stylesheet" href="${STYLES.site}">
+<link rel="stylesheet" href="${STYLES.directory}">
 <link rel="stylesheet" href="/talk.css">
 ${main.includes("data-ask") ? '<link rel="stylesheet" href="/view3d.css">\n' : ""}<script src="/talk.js" type="module"></script>
 <script src="/follow.js" type="module"></script>

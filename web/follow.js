@@ -48,6 +48,7 @@ import { earlyOn } from "/early.js";
 import { alikeHtml, langAt } from "/card.js";
 import { avatarHtml, iconHtml, number } from "/kit.js";
 import { blockPerson, drawBlockItem } from "/block.js";
+import { freshForOwner } from "/fresh.js";
 
 // The account menu's newest five, asked once a page (latestAsk below).
 let latestAsked = null;
@@ -178,6 +179,9 @@ export async function followButton(button, known = null) {
     button.setAttribute("aria-pressed", state.you_follow ? "true" : "false");
     button.title = kind.title(state.you_follow);
     button.hidden = state.mine;
+    // Your own page, from a copy the CDN kept from before what you changed
+    // (api/_directory.js PAGE_KEPT): asked anew.
+    if (state.mine && named === "person" && button.closest(".profile-head") && freshForOwner()) return;
     // On your own page, Edit profile where Follow would be (docs/SOCIAL.md U6).
     const own = button.closest(".profile-head")?.querySelector("[data-edit-own]");
     if (own) own.hidden = !state.mine;

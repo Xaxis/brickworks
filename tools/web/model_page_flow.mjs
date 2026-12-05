@@ -1386,7 +1386,9 @@ try {
       const held = new Promise((done) => { release = done; });
       let asked = 0;
       const failOnce = width === widths[0] && theme === themes[0];
-      await context.route((url) => url.pathname === `/m/${id}.cutout.png`, async (route) => {
+      // The picture as the page asks it: a WebP at the screen's size
+      // (pagecache, api/_cutout.js), or the PNG where a deployment has none.
+      await context.route((url) => url.pathname === `/m/${id}.cutout.webp` || url.pathname === `/m/${id}.cutout.png`, async (route) => {
         asked += 1;
         // The first view's, failed once where this checks the asking again,
         // and held until this lets it go.
