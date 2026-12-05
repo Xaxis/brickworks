@@ -56,6 +56,9 @@ fi
 # (tools/site.py style_names, which writes the pages naming them): the
 # pages a function makes name them so too (api/_directory.js STYLES).
 styles=$(python3 tools/site.py --style-names) || { echo "deploy FAILED: no stylesheet names (tools/site.py --style-names)"; exit 1; }
+# And each script's module chain, which those pages name as modulepreload
+# (tools/site.py module_graph, api/_directory.js withPreloads).
+modules=$(python3 tools/site.py --module-graph) || { echo "deploy FAILED: no module graph (tools/site.py --module-graph)"; exit 1; }
 
 packed=()
 for handler in api/*.js; do
@@ -72,6 +75,7 @@ for handler in api/*.js; do
   done
   cp "$facts/_part_facts.json" "$fn/_part_facts.json"
   printf '%s\n' "$styles" > "$fn/_styles.json"
+  printf '%s\n' "$modules" > "$fn/_modules.json"
   # The one model card (web/card.js), which api/_card.js passes through in
   # a checkout: here the file itself, so a function needs no web/.
   cp web/card.js "$fn/_card.js"

@@ -191,7 +191,9 @@ def test_the_sign_in_says_its_words_and_the_server_s() -> None:
 
 
 def test_an_english_word_back_in_the_dialog_is_caught() -> None:
-    text = (ROOT / "web/account.js").read_text(encoding="utf-8")
+    # The dialogs live in web/sign-in.js, loaded on a sign-in (pagecache).
+    assert site_lang.unsaid((ROOT / "web/account.js").read_text(encoding="utf-8")) == []
+    text = (ROOT / "web/sign-in.js").read_text(encoding="utf-8")
     assert site_lang.unsaid(text) == []
     planted = text.replace('say("Not now")', '"Not now"', 1)
     assert planted != text and site_lang.unsaid(planted) == ['"Not now"']

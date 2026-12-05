@@ -15,10 +15,8 @@
 // Signed in with the app's own sign-in in this browser (account.js). Every
 // word goes on the page as text, never as markup. Each part asks for its
 // own and draws what came, so one that cannot be read leaves the others.
-import {
-  age, askAgeIfAsked, askToSignIn, betaOpen, call, codeLength, email, madeUp, orangecheckButton, redeem, sendCode, signOut,
-  signedIn, WAY_NAMES, wayLink, wayLinkTo, wayMark,
-} from "/account.js";
+import { age, askAgeIfAsked, askToSignIn, betaOpen, call, email, madeUp, signOut, signedIn } from "/account.js";
+import { codeLength, orangecheckButton, redeem, sendCode, WAY_NAMES, wayLink, wayLinkTo, wayMark } from "/sign-in.js";
 import { langAt, say, told } from "/card.js";
 import { codeBoxes } from "/code-boxes.js";
 import { showFeedCount } from "/follow.js";

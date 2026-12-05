@@ -282,7 +282,7 @@ import { db, dbConfigured, dbCount, orUnknown } from "./_db.js";
 import { betaSaid, sayBeta } from "./_settings.js";
 import { originOf } from "./_oauth.js";
 import {
-  PAGE_KEPT, SITE_LANGS, STYLES, TESTS_CACHE, madeMarked, Unacceptable, asText, cardOf, escapeHtml, inLanguage, sayHtml, siteChrome,
+  PAGE_KEPT, SITE_LANGS, STYLES, TESTS_CACHE, madeMarked, withPreloads, Unacceptable, asText, cardOf, escapeHtml, inLanguage, sayHtml, siteChrome,
   siteWords, summary, testsAsked, visitorKey,
 } from "./_directory.js";
 import { handleTrouble, namesTrouble } from "./_names.js";
@@ -1377,6 +1377,7 @@ function html(response, status, body, { tests = false, unlisted = false, kept = 
   // button's answer the followers and whether it is the visitor's own.
   const long = kept && status === 200 && !tests && !unlisted;
   if (long) body = madeMarked(body);
+  body = withPreloads(body);
   response.setHeader("Content-Type", "text/html; charset=utf-8");
   response.setHeader("Content-Security-Policy", pageCsp());
   response.setHeader("X-Content-Type-Options", "nosniff");

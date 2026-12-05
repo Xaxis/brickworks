@@ -22,6 +22,7 @@ And the documentation at /docs is made from docs-site/ (tools/docs_site.py).
     tools/site.py --changelog=CODE   the changelog page in CODE's language
     tools/site.py --whats-new        changelog.json
     tools/site.py --style-names      the stylesheets' names as served, by their bytes
+    tools/site.py --module-graph     each script and the modules it imports, all the way down
 """
 
 from __future__ import annotations
@@ -253,6 +254,76 @@ def hashed_names(out: Path) -> int:
     return changed
 
 
+# A module's static imports (import ... from "/x.js", export ... from
+# "./x.js"); import() is left out: it loads on use.
+IMPORTS = re.compile(r"""(?:^|[;\n}])\s*(?:import|export)\s+(?:[^'"()]*?\s+from\s+)?["'](\.?/[\w./-]+\.js)["']""")
+MODULE_SCRIPT = re.compile(r'<script src="(/[\w./-]+\.js)"[^>]*type="module"|<script type="module"[^>]*src="(/[\w./-]+\.js)"')
+
+
+def module_graph() -> dict[str, list[str]]:
+    """{"/model-page.js": ["/account.js", "/card.js", ...], ...}: each
+    script of web/ by its address, and every module it imports statically,
+    all the way down (pagecache, 2026-12-05). A page names these as
+    modulepreload, so its browser asks for the whole chain at once rather
+    than one import's round trip after another: on a phone's slow 4G,
+    follow.js -> account.js -> code-boxes.js was three in a row."""
+    direct: dict[str, list[str]] = {}
+    for script in sorted(WEB.rglob("*.js")):
+        rel = script.relative_to(WEB)
+        if any(part.startswith(("_", ".")) for part in rel.parts):
+            continue
+        at = "/" + rel.as_posix()
+        base = at.rsplit("/", 1)[0]
+        found = []
+        for name in IMPORTS.findall(script.read_text(encoding="utf-8", errors="ignore")):
+            target = f"{base}/{name[2:]}" if name.startswith("./") else name
+            if (WEB / target.lstrip("/")).is_file() and target not in found:
+                found.append(target)
+        direct[at] = found
+    graph = {}
+    for at in direct:
+        seen: list[str] = []
+        todo = list(direct[at])
+        while todo:
+            one = todo.pop(0)
+            if one in seen or one == at:
+                continue
+            seen.append(one)
+            todo.extend(direct.get(one, []))
+        graph[at] = seen
+    return graph
+
+
+def preload_links(text: str, graph: dict[str, list[str]]) -> str:
+    """[text], a page, with a modulepreload for every module its module
+    scripts import, all the way down, that it does not name itself: put
+    before its </head>, so they are asked with the page's first requests."""
+    entries = [a or b for a, b in MODULE_SCRIPT.findall(text)]
+    wanted: list[str] = []
+    for entry in entries:
+        for one in graph.get(entry, []):
+            if one not in entries and one not in wanted and f'href="{one}"' not in text:
+                wanted.append(one)
+    if not wanted or "</head>" not in text:
+        return text
+    links = "".join(f'<link rel="modulepreload" href="{one}">\n' for one in wanted)
+    return text.replace("</head>", links + "</head>", 1)
+
+
+def preloaded(out: Path) -> int:
+    """Every page in [out] given its module chain's modulepreloads: how many
+    were changed."""
+    graph = module_graph()
+    changed = 0
+    for page in sorted(out.rglob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        made = preload_links(text, graph)
+        if made != text:
+            page.write_text(made, encoding="utf-8")
+            changed += 1
+    return changed
+
+
 def build(out: Path) -> int:
     out.mkdir(parents=True, exist_ok=True)
     (out / "changelog.json").write_text(whats_new(), encoding="utf-8")
@@ -272,6 +343,7 @@ def build(out: Path) -> int:
         count += 1
     count += docs_site.build(out)
     hashed_names(out)
+    preloaded(out)
     return count + len(STYLESHEETS)
 
 
@@ -281,6 +353,9 @@ if __name__ == "__main__":
         sys.exit(0)
     if sys.argv[1:] == ["--style-names"]:
         sys.stdout.write(json.dumps(style_names()) + "\n")
+        sys.exit(0)
+    if sys.argv[1:] == ["--module-graph"]:
+        sys.stdout.write(json.dumps(module_graph()) + "\n")
         sys.exit(0)
     if len(sys.argv) == 2 and sys.argv[1].startswith("--changelog="):
         sys.stdout.write(changelog_page(sys.argv[1].split("=", 1)[1]))

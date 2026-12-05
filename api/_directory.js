@@ -346,6 +346,38 @@ export const TESTS_CACHE = "private, no-store";
 /// published is not missing for minutes after.
 export const PAGE_KEPT = "public, max-age=0, s-maxage=300, stale-while-revalidate=86400";
 
+/// Each script of the site and the modules it imports, all the way down,
+/// as the deployment's web/ has them (tools/site.py module_graph, written
+/// beside each function as _modules.json); none in a checkout.
+const MODULES = (() => {
+  try {
+    const url = new URL("./_modules.json", import.meta.url);
+    if (!existsSync(url)) return {};
+    const said = JSON.parse(readFileSync(url, "utf8"));
+    return said && typeof said === "object" ? said : {};
+  } catch {
+    return {};
+  }
+})();
+
+/// [body], a page this API made, with a modulepreload for every module its
+/// module scripts import that it does not name itself, before its </head>
+/// (tools/site.py preload_links, which does the same to the site's own
+/// pages): a phone asks for the whole chain at once, not one import's
+/// round trip after another.
+export function withPreloads(body) {
+  const text = String(body);
+  const entries = [...text.matchAll(/<script src="(\/[\w./-]+\.js)"[^>]*type="module"/g)].map((found) => found[1]);
+  const wanted = [];
+  for (const entry of entries) {
+    for (const one of Array.isArray(MODULES[entry]) ? MODULES[entry] : []) {
+      if (typeof one === "string" && /^\/[\w./-]+\.js$/.test(one) && !entries.includes(one) && !wanted.includes(one)) wanted.push(one);
+    }
+  }
+  if (!wanted.length || !text.includes("</head>")) return text;
+  return text.replace("</head>", `${wanted.map((one) => `<link rel="modulepreload" href="${one}">`).join("\n")}\n</head>`);
+}
+
 /// [body], a page kept as PAGE_KEPT says, marked with when it was made
 /// (<meta name="made">, ms): the person whose page it is asks it anew when
 /// the copy they were given is older than a minute (web/fresh.js), so
