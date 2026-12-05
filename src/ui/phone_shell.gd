@@ -1129,6 +1129,13 @@ func _chose(what: String) -> void:
 				shell.run("mode_delete" if verbs.mode != "delete" else "mode_select")
 
 
+## The parts sheet out, if it is not: Replace… lists there the parts like
+## the selection, a tap on one swapping it (Shell._replace).
+func open_parts() -> void:
+	if not _parts.is_open():
+		_toggle(_parts, "half")
+
+
 func _toggle(sheet: Sheet, how: String) -> void:
 	if sheet.is_open():
 		sheet.close()

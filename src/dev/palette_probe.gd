@@ -515,12 +515,21 @@ func _part_menu() -> void:
 	_builder.undo()
 	await _frames(4)
 	# The blue brick, with nothing on it, for what changes the part clicked.
+	# The menu is there only with nothing in hand, so Replace… from it lists
+	# the parts like the one clicked in the bin, where a click swaps it
+	# (likethis_probe swaps from there): the last part held, a 3003 here,
+	# is never put in its place unchosen, as it was (fullwalk).
 	var blue: int = _brick_of("3001", 1)
 	_builder.held_part = "3003"
 	var depth: int = _builder.history_depth()
 	await _from_menu(blue, "replace")
-	_check("Replace with the part in hand makes it a 3003 (%s)" % _part_of(_brick_of("3003", 1)),
-		_brick_of("3003", 1) != 0 and _brick_of("3001", 1) == 0)
+	await create_timer(SideDock.SLIDE_SECONDS * 2.0).timeout
+	var bin: PartsBin = _main.get("_bin")
+	_check("Replace… lists the parts like it in the bin, out (%s of %s, %s), and swaps nothing (%s, %d steps)"
+		% [bin.get("_category"), bin.get("_like_of"), "out" if bin.is_visible_in_tree() else "out of sight",
+		_part_of(blue), _builder.history_depth() - depth], str(bin.get("_category")) == PartsBin.LIKE
+		and str(bin.get("_like_of")) == "3001" and bin.is_visible_in_tree()
+		and _brick_of("3001", 1) == blue and _brick_of("3003", 1) == 0 and _builder.history_depth() == depth)
 	while _builder.history_depth() > depth:
 		_builder.undo()
 	await _frames(4)

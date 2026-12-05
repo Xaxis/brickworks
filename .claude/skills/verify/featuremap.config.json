@@ -708,7 +708,7 @@
       "kind": "ui",
       "label": "replace part",
       "entry": "src/assembly/builder.gd",
-      "reach": "godot --path .  (select, hold another part, Edit, Replace with the part in hand)",
+      "reach": "godot --path .  (select, Edit, Replace…, a click in Like this; or hold another part first and Replace… swaps for it)",
       "area": "building"
     },
     {
