@@ -349,9 +349,11 @@ export async function ensureOrangecheck(claims, emailed = null) {
   // checks sign in hundreds of accounts a day and delete them through
   // Supabase's admin API, which never calls Connect's delete. By 12-05
   // that had left 1,803 accounts at orangecheck for 29 that exist here,
-  // and spent 38% of the app's 1,000 a day (orangecheck's lead). Only a
-  // test stack's key (ock_test_) still makes one for them.
-  if (isTestAccount(claims) && !/^ock_test_/.test(process.env.OC_CONNECT_KEY || "")) {
+  // and spent 38% of the app's 1,000 a day (orangecheck's lead). A key
+  // does not say which stack it is for (every one is occ_sk_), so only a
+  // run on this machine that asks for it (OC_CONNECT_TEST_ACCOUNTS=1,
+  // orangecheck_check against its stand-in) still makes one for them.
+  if (isTestAccount(claims) && !(process.env.OC_CONNECT_TEST_ACCOUNTS === "1" && !process.env.VERCEL_ENV)) {
     return { made: false, reason: "test_account" };
   }
   if (madeUp(claims.email)) return { made: false, reason: "has_orangecheck" };
