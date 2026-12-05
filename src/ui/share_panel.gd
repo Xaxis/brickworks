@@ -335,7 +335,8 @@ var _scroll: ScrollContainer
 ## Close last. On a phone on its side Full's form, its acts and Ask the
 ## builders were 433 units of a screen 390 tall, and Close under it.
 var _whole: ScrollContainer
-## The height a finger's screen leaves the panel (TouchSizing); 0 on a desktop.
+## The height the screen leaves the panel: a finger's screen's (TouchSizing),
+## or on a desktop the room under the toolbar (keep_under); 0 before either.
 var _most: float = 0.0
 ## The link in words, in Simple's place of the field Full shows it in.
 var _link_said: Label
@@ -1032,7 +1033,11 @@ func _set_scrolls(grown: bool = false) -> void:
 	var k: float = Phone.per_point(get_viewport()) if is_inside_tree() else 1.0
 	var around: float = _column.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y \
 		+ _backing.get_minimum_size().y
-	var needs: float = around + 3.0 * k * Phone.TARGET if all \
+	# The form's own scroll wants room for a few rows: under a desktop's
+	# toolbar More options' form was left five rows' scroll, its fields
+	# hidden in a slot (sharefull), so there it scrolls as one under six.
+	var rows: float = 3.0 if _for_a_finger() else 6.0
+	var needs: float = around + rows * k * Phone.TARGET if all \
 		else _column.get_combined_minimum_size().y + _backing.get_minimum_size().y
 	var short: bool = _most > 0.0 and needs > _most
 	# The few fields need no scroll of their own: they are as tall as they
@@ -1194,7 +1199,12 @@ func keep_under(bars: Array) -> void:
 			foot = maxf(foot, (bar as Control).get_global_rect().end.y)
 	var room: Rect2 = get_viewport().get_visible_rect()
 	var top: float = maxf(room.position.y, foot) + GAP
-	var tall: float = maxf(0.0, minf(wanted_tall(), room.end.y - GAP - top))
+	var left: float = maxf(0.0, room.end.y - GAP - top)
+	# What scrolls follows the room it is given (_set_scrolls).
+	if not is_equal_approx(left, _most):
+		_most = left
+		_set_scrolls()
+	var tall: float = minf(wanted_tall(), left)
 	# Main._inset's anchors are the window's middle (the HUD is a layer of
 	# the whole window): offsets from there.
 	offset_top = top - (room.position.y + room.size.y * anchor_top)
