@@ -1424,8 +1424,11 @@ func _define() -> void:
 		func() -> void: edit_steps("new"), selected,
 		"The selected parts in a step of their own, after the step the timeline is on")
 	# Studio's step button: the parts put down since the last step are a
-	# step, and the next part starts another. Nothing to select first.
-	_add("step_close", "Next step", KEY_E, func() -> void: edit_steps("close"), something,
+	# step, and the next part starts another. Nothing to select first. With
+	# the timeline up, as its New step with nothing selected (end_step).
+	_add("step_close", "Next step", KEY_E, func() -> void:
+		if not (app.get("_steps") as StepsBar).end_step():
+			edit_steps("close"), something,
 		"The parts put down since the last step make a step, and the next part starts another")
 	var on_a_step: Callable = func() -> bool:
 		return (app.get("_steps") as StepsBar).current_step() != null

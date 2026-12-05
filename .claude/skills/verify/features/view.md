@@ -2179,7 +2179,9 @@ picture the assistant is shown.
   of its own after the one showing ("new"), one undo; nothing selected, the
   steps as the timeline shows them made the model's own and the next part put
   down starts a step after the last ("end": `Shell._close_step` with
-  `as_shown`, `StepsBar._open_end`, `place_where`). There are no sub-model
+  `as_shown`, `StepsBar._open_end`, `place_where`), and Next step's E does
+  the same while the timeline is up (`StepsBar.end_step`; before, on a
+  model with no steps of its own E made every worked-out step one). There are no sub-model
   ends to offer: the timeline runs the whole model, callouts included.
   Probe: `PROBE_SIZE=1280x800 tools/probe.sh stepstart_probe`, and
   `stepstart_phone_probe` at 390x844 (six sets on a stand-in library,

@@ -1819,20 +1819,30 @@ func start_from(steps: Array[Instructions.Step], mode: int, world: BrickWorld,
 
 
 ## New step, beside the steps: the selected parts in a step of their own
-## after the one showing (Shell's step_new, "new"); nothing selected, the
-## parts put down since the last step made one, and the next part put down
-## starting another after it, as Next step's E (step_close) does, the steps
-## the timeline worked out kept as they show ("end"), and the timeline at its
-## end to show it come (place_where, refresh). One undo either way, and none
-## where nothing changed.
+## after the one showing (Shell's step_new, "new"); nothing selected, as
+## [method end_step]. One undo either way, and none where nothing changed.
 func _new_step() -> void:
 	if shell != null and shell.builder != null and not shell.builder.selection.is_empty():
 		edit_wanted.emit("new")
 		return
+	end_step()
+
+
+## New step with nothing selected, and Next step's E while the timeline is
+## up (Shell's step_close): the parts put down since the last step made one,
+## the steps the timeline worked out kept as they show ("end"), and the
+## timeline at its end with the next part put down starting a step after it
+## (place_where, refresh). E closed the step alone before: on a model with
+## no steps of its own every worked-out step became one. False where the bar
+## shows no steps to keep (put away, or As made or History), for E to close
+## the step itself.
+func end_step() -> bool:
+	if not visible or _order.is_empty() or not (_mode == 0 or _mode == AUTHORS):
+		return false
 	edit_wanted.emit("end")
-	if visible and not _order.is_empty():
-		_show(_length())
-		_open_end = true
+	_show(_length())
+	_open_end = true
+	return true
 
 
 ## Whether the steps are being worked out: pressing Timeline again then

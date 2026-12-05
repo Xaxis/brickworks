@@ -22,7 +22,8 @@
 ##      what Save writes and no undo; opened again, at the step it was left;
 ##   D. New step beside the steps: with a part selected, a step of its own,
 ##      one undo, Ctrl+Z takes it back to Save's bytes before; with nothing
-##      selected, the next part put down is in a new step after the last.
+##      selected, the next part put down is in a new step after the last, and
+##      the same for Next step's E with the timeline up.
 ## pre261 runs it too: what it lacks is said, and its numbers are the
 ## before. Pictures in --pictures=DIR (shots/stepstart/ unless named).
 ## Exits non-zero when a check fails.
@@ -377,23 +378,29 @@ func _new_step() -> void:
 	_check("Ctrl+Z: %d steps again, Save's bytes as before (%s), undo %d"
 		% [_last(), "same" if _store.saved_text() == saved else "DIFFER", _builder.history_depth()],
 		_last() == count and _store.saved_text() == saved and _builder.history_depth() == depth)
-	# With nothing selected: the next part put down starts a step after the last.
-	_steps.to_end()
-	await _frames(6)
-	count = _last()
-	await _press_new()
-	await _frames(20)
-	var made: int = await _paste_one(one)
-	await _frames(30)
-	_check("nothing selected, New step, a part put down: it is in step %d, a new last step (%d steps, were %d)"
-		% [_step_of(made), _last(), count], made > 0 and _last() == count + 1 and _step_of(made) == _last())
-	await _pic("D3_part_in_new_step")
-	while _builder.history_depth() > depth:
-		_builder.undo()
-		await _frames(4)
-	await _frames(20)
-	_check("undone: %d steps, Save's bytes as before (%s)" % [_last(),
-		"same" if _store.saved_text() == saved else "DIFFER"], _store.saved_text() == saved)
+	# With nothing selected: the next part put down starts a step after the
+	# last, by New step and by Next step's E alike (Shell's step_close).
+	for way: String in ["New step", "E"]:
+		_steps.to_end()
+		await _frames(6)
+		count = _last()
+		if way == "E":
+			await _key(KEY_E)
+		else:
+			await _press_new()
+		await _frames(20)
+		var made: int = await _paste_one(one)
+		await _frames(30)
+		_check("nothing selected, %s, a part put down: it is in step %d, a new last step (%d steps, were %d)"
+			% [way, _step_of(made), _last(), count], made > 0 and _last() == count + 1 and _step_of(made) == _last())
+		if way != "E":
+			await _pic("D3_part_in_new_step")
+		while _builder.history_depth() > depth:
+			_builder.undo()
+			await _frames(4)
+		await _frames(20)
+		_check("undone: %d steps, Save's bytes as before (%s)" % [_last(),
+			"same" if _store.saved_text() == saved else "DIFFER"], _store.saved_text() == saved)
 
 
 func _press_new() -> void:
