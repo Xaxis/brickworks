@@ -4,6 +4,7 @@
 ##   godot --path . --resolution 1280x800 --script src/dev/stepstart_probe.gd
 ##   PROBE_SIZE=1280x800 tools/probe.sh stepstart_probe     a desk's
 ##   PROBE_SIZE=390x844 tools/probe.sh stepstart_probe      a phone's
+##   ... -- --lang=de                                       in German (the app's own --lang)
 ##
 ## uxplan13 opened 346-2's own version at 1280 and at 390: "Step 11 of 11",
 ## Next did nothing, and on a phone Next stayed lit blue at 11/11; and
@@ -239,7 +240,8 @@ func _sets_at_step_one() -> void:
 		if _layout == "phone":
 			_check("...a phone's Next is not the blue one there (%s), and the step says Done (\"%s\")"
 				% [", ".join(_blue_of_five()), _at_words()],
-				not _blue_of_five().has("steps_next") and _at_words().begins_with("Done"))
+				not _blue_of_five().has("steps_next")
+				and _at_words().begins_with(tr("Done · %d of %d").get_slice(" ", 0)))
 		else:
 			var done: Button = _steps.controls_by_name().get("steps_done")
 			var face := done.get_theme_stylebox("normal") as StyleBoxFlat if done != null else null
