@@ -90,6 +90,25 @@
 ## kept whole; and the line above it follows the model as it is edited, a part
 ## painted named in its new colour.
 ##
+## And Full's the same way (2026-12-05, sharefull, docs/APP_UX13.md unit 3):
+## Full's form was about 18 controls, drawn over the menu bar and the toolbar.
+## Now it shows the name, List it in the gallery, Publish, the link with Copy
+## link, Enter for the month's challenge, Ask the builders and Close, eight at
+## most; the rest of the form (who made it, about, tags, kind, licence, what
+## changed, Share progress, how it was built for the challenge, the link's
+## motion, the embed, Open and Unpublish) is behind More options, the same
+## controls holding the same values. It stands under the toolbar
+## (keep_under), and in the layout for a finger every row is a fingertip
+## tall and every tick box one a finger can see, in Full as in Simple.
+##
+## Asked from here, a model that must be published first goes up without
+## its steps worked out and tested (2026-12-05, sharefull): that work held
+## the question "Asking…" for over a minute on a phone, under "Working out
+## its steps for the link, and testing it". The link's viewer works its steps
+## out as it opens, as it does for any link that carries none, and the next
+## Publish carries them and tests it. The status line says "Asking in Talk…"
+## from the press, and a question not asked says why in words.
+##
 ## Beside Publish, the community guidelines (2026-10-18, web/guidelines.html):
 ## publishing means agreeing to them. And for an account that said it is
 ## under 13 (Account.over_13, supabase/trust.sql), List it in the gallery and
@@ -259,7 +278,9 @@ var _asking: Dictionary = {}
 var _ask_about: Label
 var _question: LineEdit
 var _ask: Button
-var _ask_open: Button
+## Open the thread, once asked: a link under the question's row, as the
+## guidelines are a link (sharefull: a button there made Full's ninth).
+var _ask_open: LinkButton
 ## The model as this panel last published it: its link and the world's
 ## revision then. A question about it as it still is needs no new version.
 var _published_for: String = ""
@@ -320,6 +341,16 @@ var _most: float = 0.0
 var _link_said: Label
 ## Full's controls alone: in Simple shown only once More options is open.
 var _full_only: Array[Control] = []
+## The rest of Full's form, behind Full's own More options (sharefull): who
+## made it, what it is, the licence, what changed, Share progress, how it was
+## built for the challenge, and the link's motion, embed, Open and Unpublish.
+## Every one is in _full_only too: Simple shows fewer still.
+var _more_only: Array[Control] = []
+## How far it stands from the toolbar's foot and from the window's (keep_under).
+const GAP := 12.0
+## The publish of an ask, under way: it goes without its steps worked out
+## and tested, which held a question for over a minute on a phone.
+var _quick: bool = false
 ## What the panel's own logic wants of a control it shows and hides (a credit
 ## ticked, a challenge open, a link up), whether or not Simple hides it now:
 ## what is sent and what is said follow this, never what Simple shows.
@@ -645,6 +676,10 @@ func setup() -> void:
 	_question.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_question.custom_minimum_size = Vector2(0, 34)
 	_question.text_submitted.connect(func(_text: String) -> void: ask_builders())
+	# Read from its start once let go: a box shows the end of what was typed,
+	# and on a phone the question read "es the white 1 x 2 go at this step?"
+	# all the while it was asked (APP_UX13).
+	_question.focus_exited.connect(func() -> void: _question.caret_column = 0)
 	ask_row.add_child(_question)
 	_ask = Button.new()
 	_ask.text = "Ask in Talk"
@@ -654,8 +689,9 @@ func setup() -> void:
 		+ "parts you picked lit. Builders answer on the parts, and the answers light them here."
 	_ask.pressed.connect(ask_builders)
 	ask_row.add_child(_ask)
-	_ask_open = _small(column, "Open the thread", "Open the question's thread in Talk")
-	_ask_open.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_ask_open = Look.link("Open the thread", 12)
+	_ask_open.tooltip_text = "Open the question's thread in Talk"
+	column.add_child(_ask_open)
 	_show(_ask_open, false)
 	_ask_open.pressed.connect(func() -> void:
 		if asked_thread.has("url"):
@@ -740,9 +776,7 @@ func setup() -> void:
 	_more_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_more_button.add_theme_font_size_override("font_size", 14)
 	_more_button.visible = false
-	_more_button.pressed.connect(func() -> void:
-		_more = not _more
-		_lay_out())
+	_more_button.pressed.connect(func() -> void: show_more(not _more))
 	column.add_child(_more_button)
 
 	_done = Button.new()
@@ -757,12 +791,18 @@ func setup() -> void:
 	_full_only = [_credit, _author, _prompt_box, _say_made, about_said, _about, pair, licence_said, _licence,
 		_licence_says, _note_label, _note, _progress, _enter_row, _enter_said, ask_head, _ask_about, ask_row,
 		_ask_open, _link, _opens_row, _copy_embed, _open_link, _unpublish]
-	# Simple's height follows what it shows (a link come, a status said).
-	# Full's scrolls are decided again as what it holds grows: decided when
-	# it opened, the link's rows that Publish brings made it taller than an
-	# iPhone SE, all of it fixed, its Close under the screen (devicewalk2).
+	# Full's few (sharefull): the name, List it in the gallery (and this week's
+	# quick build under it, which never shows with Enter), Publish, the link
+	# and Copy link, Enter, Ask the builders and Close. The rest is here.
+	_more_only = [_credit, _author, _say_made, about_said, _about, pair, licence_said, _licence, _licence_says,
+		_note_label, _note, _progress, _way, _opens_row, _copy_embed, _open_link, _unpublish]
+	# The few controls' height follows what they show (a link come, a status
+	# said). The whole form's scrolls are decided again as what it holds
+	# grows: decided when it opened, the link's rows that Publish brings made
+	# it taller than an iPhone SE, all of it fixed, its Close under the
+	# screen (devicewalk2).
 	column.minimum_size_changed.connect(func() -> void:
-		if _compact and not _more:
+		if not _more:
 			relaid.emit()
 		else:
 			_set_scrolls.call_deferred(true))
@@ -889,10 +929,18 @@ func _small(row: Container, words: String, tip: String) -> Button:
 
 
 ## [param control] shown when [param yes], as the panel's own logic wants it;
-## one of Full's alone is shown in Simple only once More options is open.
+## one put away behind More options is shown only once it is open.
 func _show(control: Control, yes: bool) -> void:
 	_wanted[control] = yes
-	control.visible = yes and (_all_shown() or not _full_only.has(control))
+	control.visible = yes and not _put_away(control)
+
+
+## Whether [param control] is behind More options as the panel is laid out
+## now: in Simple the whole of Full's form, in Full the rest of it.
+func _put_away(control: Control) -> bool:
+	if _more:
+		return false
+	return _full_only.has(control) if _compact else _more_only.has(control)
 
 
 ## Whether the panel's own logic shows [param control]: what is sent and said
@@ -901,10 +949,20 @@ func _wants(control: Control) -> bool:
 	return bool(_wanted.get(control, true))
 
 
-## Whether every control of Full's form is shown: in Full, and in Simple once
-## More options is open.
+## More options opened ([param yes]) or shut, as its button does: pressed,
+## or by an act that wants a field behind it (Enter, Share progress: the name
+## to credit), the field then where it can be typed into.
+func show_more(yes: bool = true) -> void:
+	if _more == yes:
+		return
+	_more = yes
+	_lay_out()
+
+
+## Whether every control of Full's form is shown: once More options is open,
+## in Full as in Simple.
 func _all_shown() -> bool:
-	return not _compact or _more
+	return _more
 
 
 ## Simple's controls or Full's as the layer in use is, asked as the panel
@@ -914,29 +972,32 @@ func follow_layer() -> void:
 	if now == _compact:
 		return
 	_compact = now
-	# Into Simple: its few controls again, whatever was open in Full.
+	# Into the other's few controls, whatever was open in the one before.
 	_more = false
 	_lay_out()
 
 
-## Laid out as Simple's few controls or Full's whole form: the same controls,
-## each shown as its logic wants it, Full's alone hidden in Simple until More
-## options. Full's form is as it always was.
+## Laid out as Simple's few controls, Full's few, or the whole form behind
+## either's More options: the same controls, each shown as its logic wants
+## it, those put away hidden until More options is open (_put_away).
 func _lay_out() -> void:
 	if _done == null:
 		return
-	var all: bool = _all_shown()
-	for control: Control in _full_only:
-		control.visible = _wants(control) and all
-	_intro.text = INTRO if all else INTRO_SIMPLE
-	_link_said.visible = not all
+	for control: Control in _full_only + _more_only:
+		control.visible = _wants(control) and not _put_away(control)
+	var simple_few: bool = _compact and not _more
+	_intro.text = INTRO_SIMPLE if simple_few else INTRO
+	_link_said.visible = simple_few
 	_say_link()
-	_more_button.visible = _compact
+	_more_button.visible = true
 	_more_button.text = "Fewer options" if _more else "More options"
+	_more_button.tooltip_text = ("Who made it, what it is, tags, licence, work in progress, "
+		+ "the challenge and Ask the builders") if _compact else ("Who made it, what it is, tags, licence, "
+		+ "what changed, work in progress, how it was built, and the link's embed, Open and Unpublish")
 	# Simple's own Copy link, Full's in its row with the rest of the link's.
 	_copy_simple.visible = _compact
 	_copy_link.visible = not _compact
-	_copy_row.visible = all
+	_copy_row.visible = not simple_few
 	_said_or_not()
 	_dress()
 	_set_scrolls()
@@ -952,18 +1013,21 @@ func fit_to(most: float) -> void:
 		_set_scrolls()
 
 
-## What scrolls: Full's form alone in a room that has it, as on a desktop,
+## What scrolls: the whole form alone in a room that has it, as on a desktop,
 ## the acts and Close under it where they can be pressed; all of it as one
-## in a room too short for that; Simple's few fields none.
+## in a room too short for that; the few fields none, unless a finger's room
+## is shorter than they are (a phone on its side), when they scroll as one.
 func _set_scrolls(grown: bool = false) -> void:
 	var was_whole: bool = _whole.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
 	var all: bool = _all_shown()
 	var k: float = Phone.per_point(get_viewport()) if is_inside_tree() else 1.0
 	var around: float = _column.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y \
 		+ _backing.get_minimum_size().y
-	var short: bool = all and _most > 0.0 and around + 3.0 * k * Phone.TARGET > _most
-	# Simple's few fields need no scroll: they are as tall as they are, and
-	# the panel is no taller than them (wanted_tall).
+	var needs: float = around + 3.0 * k * Phone.TARGET if all \
+		else _column.get_combined_minimum_size().y + _backing.get_minimum_size().y
+	var short: bool = _most > 0.0 and needs > _most
+	# The few fields need no scroll of their own: they are as tall as they
+	# are, and the panel is no taller than them (wanted_tall).
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if all and not short \
 		else ScrollContainer.SCROLL_MODE_DISABLED
 	# Packed from the top, Close under the rest: on a phone's whole screen
@@ -984,38 +1048,44 @@ func _keep_acts_in_view() -> void:
 		_whole.ensure_control_visible(_link_box if _link_box.visible else _publish)
 
 
-## Simple's sheet in points, as Simple's other sheets are (SimpleMore): its
-## margins, every row a fingertip tall, a tick box a finger can see, More
-## options a quiet row across it, and one act in the strong colour: Publish
-## until there is a link, Copy link once there is. Full's as it always was.
-## Its fonts are left to TouchSizing, which sizes them as the panel shows.
+## Simple's sheet in points, as Simple's other sheets are (SimpleMore), and
+## Full's too in the layout for a finger (sharefull: its tick boxes were a few
+## points wide on a phone): its margins, every row a fingertip tall, a tick
+## box a finger can see. In either, More options a quiet row across it, and
+## one act in the strong colour: Publish until there is a link, Copy link
+## once there is. Full's on a desktop keeps a desktop's rows. Its fonts are
+## left to TouchSizing, which sizes them as the panel shows.
 func _dress() -> void:
 	var k: float = Phone.per_point(get_viewport()) if is_inside_tree() else 1.0
-	_backing.content_margin_left = k * 18.0 if _compact else 18.0
-	_backing.content_margin_right = k * 18.0 if _compact else 18.0
-	_backing.content_margin_top = k * 16.0 if _compact else 15.0
-	_backing.content_margin_bottom = k * 16.0 if _compact else 15.0
-	_column.add_theme_constant_override("separation", ceili(k * 8.0) if _compact else 9)
-	_form.add_theme_constant_override("separation", ceili(k * 8.0) if _compact else 7)
-	for row: Control in [_name, _publish, _done]:
+	var sized: bool = _sized()
+	_backing.content_margin_left = k * 18.0 if sized else 18.0
+	_backing.content_margin_right = k * 18.0 if sized else 18.0
+	_backing.content_margin_top = k * 16.0 if sized else 15.0
+	_backing.content_margin_bottom = k * 16.0 if sized else 15.0
+	_column.add_theme_constant_override("separation", ceili(k * 8.0) if sized else 9)
+	_form.add_theme_constant_override("separation", ceili(k * 8.0) if sized else 7)
+	for row: Control in [_name, _publish, _done, _question, _ask, _enter, _link, _copy_link]:
 		_tall_in_simple(row, k * Phone.TARGET)
 	var linked: bool = _link_box.visible and not _copy_link.disabled
-	_publish.theme_type_variation = &"DefaultButton" if _compact and not linked else &""
+	_publish.theme_type_variation = &"DefaultButton" if not linked else &""
+	_copy_link.theme_type_variation = &"DefaultButton" if linked else &""
 	_copy_simple.custom_minimum_size.y = k * Phone.TARGET
-	_more_button.custom_minimum_size.y = k * Phone.TARGET
-	_more_button.icon = _drawn(CHEVRON_UP if _more else CHEVRON_DOWN, k * 16.0)
+	var row_tall: float = k * Phone.TARGET if sized else 32.0
+	_more_button.custom_minimum_size.y = row_tall
+	_more_button.icon = _drawn(CHEVRON_UP if _more else CHEVRON_DOWN, k * 16.0 if sized else 14.0)
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var face := StyleBoxFlat.new()
 		face.bg_color = Color(1, 1, 1, 0.09 if state.begins_with("hover") else 0.13 if state == "pressed" else 0.05)
-		face.set_corner_radius_all(ceili(k * 12.0))
-		face.content_margin_left = k * 14.0
-		face.content_margin_right = k * 12.0
+		var r: float = k if sized else 0.75
+		face.set_corner_radius_all(ceili(r * 12.0))
+		face.content_margin_left = r * 14.0
+		face.content_margin_right = r * 12.0
 		_more_button.add_theme_stylebox_override(state, face)
 	# Its tick boxes, More options' too: 22 points, in a row 44 tall, words
 	# 10 points from them.
 	var ticks: Array[StringName] = [&"checked", &"unchecked", &"checked_disabled", &"unchecked_disabled"]
 	var boxes: Array[CheckBox] = [_list, _credit, _prompt_box, _say_made]
-	if not _compact:
+	if not sized:
 		for box: CheckBox in boxes:
 			for item: StringName in ticks:
 				box.remove_theme_icon_override(item)
@@ -1036,9 +1106,22 @@ func _dress() -> void:
 	update_minimum_size()
 
 
-## [param control] at least [param tall] high in Simple, as it was in Full.
+## Whether it is laid out in points, a row a fingertip tall: Simple's always,
+## Full's in the layout for a finger.
+func _sized() -> bool:
+	return _compact or _for_a_finger()
+
+
+## Whether TouchSizing places it: the layout for a finger, a phone's or a
+## tablet's (Main._inset hands it there).
+func _for_a_finger() -> bool:
+	return is_in_group(TouchSizing.GROUP)
+
+
+## [param control] at least [param tall] high where it is laid out in points
+## (_sized), as it was on a desktop's Full.
 func _tall_in_simple(control: Control, tall: float) -> void:
-	if _compact:
+	if _sized():
 		if not control.has_meta(&"share_was_tall"):
 			control.set_meta(&"share_was_tall", control.custom_minimum_size.y)
 		control.custom_minimum_size.y = maxf(float(control.get_meta(&"share_was_tall")), tall)
@@ -1065,10 +1148,10 @@ func _drawn(svg: String, tall: float, faded: bool = false) -> ImageTexture:
 	return texture
 
 
-## In Simple the status line only while it says something: empty, it stood
-## as a blank line between the guidelines and More options.
+## The status line only while it says something: empty, it stood as a blank
+## line between the guidelines and More options.
 func _said_or_not() -> void:
-	var says: bool = not _compact or not _status.text.is_empty()
+	var says: bool = not _status.text.is_empty()
 	if _status.visible != says:
 		_status.visible = says
 
@@ -1079,11 +1162,34 @@ func _copy_the_link() -> void:
 	_said_or_not()
 
 
-## The height the panel asks for: Full's, or Simple's as tall as what it shows.
+## The height the panel asks for: the whole form's, or the few controls' as
+## tall as what they show.
 func wanted_tall() -> float:
 	if _all_shown() or _done == null:
 		return TALL
 	return minf(TALL, get_combined_minimum_size().y)
+
+
+## Under the menu bar and the toolbar, never over them (sharefull): Main's
+## _inset stands a panel in the middle of the window, and Full's form, as
+## tall as the window less its margins, was drawn over both at 1280 x 800.
+## From GAP under the foot of the lowest of [param bars] shown, as tall as it
+## asks or as the room under them leaves, in the middle across. The layout
+## for a finger is TouchSizing's, which keeps the screen's own bars clear.
+func keep_under(bars: Array) -> void:
+	if _for_a_finger() or not is_inside_tree():
+		return
+	var foot: float = 0.0
+	for bar: Variant in bars:
+		if bar is Control and is_instance_valid(bar) and (bar as Control).is_visible_in_tree():
+			foot = maxf(foot, (bar as Control).get_global_rect().end.y)
+	var room: Rect2 = get_viewport().get_visible_rect()
+	var top: float = maxf(room.position.y, foot) + GAP
+	var tall: float = maxf(0.0, minf(wanted_tall(), room.end.y - GAP - top))
+	# Main._inset's anchors are the window's middle (the HUD is a layer of
+	# the whole window): offsets from there.
+	offset_top = top - (room.position.y + room.size.y * anchor_top)
+	offset_bottom = offset_top + tall
 
 
 ## While it is open, the line about a question says the model as it is now:
@@ -1376,6 +1482,9 @@ func _enter_on(press: int) -> void:
 			_fail(NOT_ENTERED % name)
 			return
 	if _author.text.strip_edges().is_empty():
+		# Behind More options in Full's few and Simple's: opened, so the field
+		# the words name is there to type into.
+		show_more()
 		_author.grab_focus()
 		_fail("Say the name to credit under Show who made it: an entry has its designer's name on it.")
 		return
@@ -1495,7 +1604,7 @@ func _show_link(id: String) -> void:
 	_publish.text = "Publish" if id.is_empty() else (
 		"Publish as finished" if up and wip else "Update the link" if up else "Publish again")
 	# The strong colour moves to Copy link once there is a link (_dress).
-	if _compact and _done != null:
+	if _done != null:
 		_dress()
 
 
@@ -1617,14 +1726,16 @@ func _not_on(press: int, name: String) -> bool:
 ## marks it work in progress (Share progress), listed and credited. Gives
 ## the link it went up at, as it reads ("brickworks.diy/m/…"), or "" when
 ## nothing went up.
-func publish(as_wip: bool = false) -> String:
+func publish(as_wip: bool = false, quick: bool = false) -> String:
 	if state in ["publishing", "unpublishing"]:
 		return ""
 	# The model the press was made on: one opened while it signs in, takes
 	# its picture or is written is not published under this one's name
 	# (ModelStore.model_now).
 	var press: int = _begin_act()
+	_quick = quick
 	var up: String = await _publish_on(as_wip, press)
+	_quick = false
 	_publish.disabled = false
 	_follow_age()
 	_end_act(press)
@@ -1661,6 +1772,7 @@ func _publish_on(as_wip: bool, press: int) -> String:
 			return ""
 	# It is shown by its designer's name (api/share.js refuses it without).
 	if as_wip and _author.text.strip_edges().is_empty():
+		show_more()
 		_fail("Work in progress is shown by your name: give the name to credit, or make a profile at brickworks.diy/profile.")
 		return ""
 	state = "publishing"
@@ -1668,12 +1780,16 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	var revision: int = store.world.revision
 	_follow_enter()
 	_progress.disabled = true
-	_status.text = "Taking its picture…"
+	# An ask's publish says the ask, as it was said at the press.
+	var quick: bool = _quick
+	if not quick:
+		_status.text = "Taking its picture…"
 	var pictures: Dictionary = await _pictures()
 	if _not_on(press, name):
 		return ""
 	var png: PackedByteArray = pictures["png"]
-	_status.text = "Publishing…"
+	if not quick:
+		_status.text = "Publishing…"
 	# A big model's build order a slice at a time, said and counted.
 	var model: String = await store.text_for_file(name, "Writing “%s” for its link…" % name, press)
 	if _not_on(press, name):
@@ -1699,21 +1815,28 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	# Its build steps, worked out here once and carried with it, so a phone
 	# opening the link to build from does not work them out (SharedPages).
 	# And tested by them as it goes (Tested): the four tests the "Tested"
-	# mark is, sent with it as this app's finding.
-	_status.text = "Working out its steps for the link, and testing it…"
-	var steps_job: Working.Job = Working.begin("Working out the steps of “%s” for its link…" % name)
-	await steps_job.shown()
-	var made: Dictionary = await SharedPages.attach_tested(model, store.library, store, steps_job)
-	steps_job.end()
-	if _not_on(press, name):
-		return ""
-	model = str(made["text"])
-	tested = made["tested"]
-	# The four tests' finding, for the challenge's Tested rule on the model
-	# as it was when this publish began.
-	if challenge_line != null and tested.has("tests"):
-		challenge_line.call("found_tested", tested["tests"], revision)
-	_status.text = "Publishing…"
+	# mark is, sent with it as this app's finding. Not for an ask: on a phone
+	# that work held the question over a minute (APP_UX13), and a link that
+	# carries none is worked out by its viewer as it opens, as an old link
+	# is; the next Publish carries them and tests it.
+	if quick:
+		model = SharedPages.strip(model)
+		tested = {}
+	else:
+		_status.text = "Working out its steps for the link, and testing it…"
+		var steps_job: Working.Job = Working.begin("Working out the steps of “%s” for its link…" % name)
+		await steps_job.shown()
+		var made: Dictionary = await SharedPages.attach_tested(model, store.library, store, steps_job)
+		steps_job.end()
+		if _not_on(press, name):
+			return ""
+		model = str(made["text"])
+		tested = made["tested"]
+		# The four tests' finding, for the challenge's Tested rule on the
+		# model as it was when this publish began.
+		if challenge_line != null and tested.has("tests"):
+			challenge_line.call("found_tested", tested["tests"], revision)
+		_status.text = "Publishing…"
 	var body: Dictionary = {"name": name, "model": model}
 	if tested.has("tests"):
 		body["tested"] = tested
@@ -1841,7 +1964,7 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	# Whether it is marked Tested, or which test it failed and why: a note
 	# to its designer, which nobody else is shown.
 	var kept: Variant = said.get("tested")
-	tested_said = Tested.words(tested)
+	tested_said = "Not tested yet: Publish tests it." if quick else Tested.words(tested)
 	if kept is Dictionary and not bool((kept as Dictionary).get("kept", false)) and tested.has("tests"):
 		tested_said = "Not tested: %s." % str((kept as Dictionary).get("why", "it could not be kept"))
 	_status.text = "%s %s" % [_status.text, tested_said]
@@ -1980,6 +2103,10 @@ func _ask_on(press: int) -> void:
 	_ask.disabled = true
 	_ask.text = "Asking…"
 	_show(_ask_open, false)
+	# Said at the press, and the question read from its start while it goes.
+	_status.text = "Asking in Talk…"
+	_said_or_not()
+	_question.caret_column = 0
 	var name: String = _called()
 	if account.renewing:
 		_status.text = Account.waiting_words("It is asked")
@@ -1997,7 +2124,8 @@ func _ask_on(press: int) -> void:
 	var revision: int = store.world.revision
 	if store.share_id.is_empty() or state != "published" or _published_for != store.share_id \
 			or _published_revision != revision:
-		var up: String = await publish(wip and not store.share_id.is_empty())
+		# Without its steps worked out and tested: never held by them (quick).
+		var up: String = await publish(wip and not store.share_id.is_empty(), true)
 		if _ask_moved(press, name, up):
 			return
 		if state != "published" or store.share_id.is_empty():
@@ -2248,24 +2376,24 @@ func controls_by_name() -> Dictionary:
 			named_controls["share_unpublish"] = _unpublish
 	if _more_button.is_visible_in_tree():
 		named_controls["share_more"] = _more_button
-	# Simple's: only what it shows, so nothing pressed by name presses a
-	# control put away behind More options.
-	if _compact:
-		for name: String in named_controls.keys():
-			if not (named_controls[name] as Control).is_visible_in_tree():
-				named_controls.erase(name)
+	# Only what it shows, Simple's or Full's few, so nothing pressed by name
+	# presses a control put away behind More options.
+	for name: String in named_controls.keys():
+		if not (named_controls[name] as Control).is_visible_in_tree():
+			named_controls.erase(name)
 	return named_controls
 
 
 ## The controls a person sees in the panel now, by name: every button, box
-## and choice shown, More options apart, and the guidelines' link apart, which
-## is a word in a sentence (Simple's bar is five or fewer, APP_UX12 unit 5).
+## and choice shown, More options apart, and the links apart, the guidelines
+## and Open the thread, which are words in the panel's lines (Simple's bar is
+## five or fewer, APP_UX12 unit 5; Full's eight, APP_UX13 unit 3).
 func controls_shown() -> PackedStringArray:
 	var shown := PackedStringArray()
 	var named_controls: Dictionary = controls_by_name()
 	for name: String in named_controls:
 		if (named_controls[name] as Control).is_visible_in_tree() and name != "share_more" \
-				and name != "share_guidelines":
+				and not named_controls[name] is LinkButton:
 			shown.append(name)
 	if _sign_in.is_visible_in_tree():
 		shown.append("share_sign_in")
