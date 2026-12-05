@@ -1179,7 +1179,9 @@ func _copy_the_link() -> void:
 ## The height the panel asks for: the whole form's, or the few controls' as
 ## tall as what they show.
 func wanted_tall() -> float:
-	if _all_shown() or _done == null:
+	# Scrolling as one, it is as tall as its room: its least height is then
+	# the scroll's, and asked for that it shrank to a sliver (sharefull).
+	if _all_shown() or _done == null or _whole.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
 		return TALL
 	return minf(TALL, get_combined_minimum_size().y)
 
