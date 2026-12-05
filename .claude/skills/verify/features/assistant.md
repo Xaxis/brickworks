@@ -423,6 +423,25 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   limb stands stiff and stacked (`_stiff_limbs_said`); the living things' advice no
   longer tells a creature to lay its body as a shape. Recipe under How to check
   it, "Figures on joints".
+- `hinged sections: travel, clicks and several along a line`: a section with
+  `hinge` ("tilting", "click", "clip") turns only as far as the real hinge does
+  (`Hinges.TRAVEL`, `Hinges.off_travel`, read in `Section.from_dict`): a tilting
+  hinge to 95 degrees, a click hinge to 90 either way and only on its 22.5 degree
+  clicks; a clip is left to the exact shapes (a ball's lower panels hang at 101).
+  Past that, or between clicks, the design is refused with the angle it can have.
+  `hinges: N` hangs it on N of its joint along the joint's line
+  (`Assistant._lay_more_hinges`, laid once the bricks and patterns are read and
+  before repeats; `_rehinge` takes them all off for an edit; a repeated section
+  lays each copy's bases): the first where x, y and z say, the rest spread to
+  the far end of the section's own parts along the line, refused with how many
+  fit; false is as if not said. The way a pitched roof is said (AT AN ANGLE, the
+  tool's `hinge` words): each half plates and tiles, roll 45 and -45, hinges 3.
+  Check: `bench/results/roofpitch-2026-12-05/` (`win.sh`, `mkcalls.py`,
+  `gen_roof.py` in the unit's scratch): the shop with a hinged roof is Built,
+  one piece, one Undo takes it back, open and save again is byte for byte;
+  `{"roll": 120, "hinge": "tilting"}` and `{"roll": 30, "hinge": "click"}` and
+  `hinges: 9` on a 1-stud lid are refused with their reasons; `hinges: false`
+  builds.
 - `characters laid on joints`: `src/ai/figure_pattern.gd` (`FigurePattern`), read
   by `Assistant._with_figures` ahead of a design's own bricks. One entry of
   submit_design's or check_design's patterns, `{"pattern": "figure", "kind":
