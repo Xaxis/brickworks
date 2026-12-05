@@ -6949,6 +6949,43 @@ level: they sit under the knee, where the curve passes chroma whole.
   albedo (0.60 linear), and the bonnet's own light (its sheen and its slope to the key).
 - On a keyed table, the faces turned to the camera want 2-2.5x the light of the tops: the fill that rounds
   68 and 70 took up.
+## 5bw. White beside red: the place, not the plastic (photoreal74, NO-GO)
+
+Round 73 found that 6660's white faces need 2-4x the light of the red faces beside them. Round 74 measured each
+material candidate alone, from round 67's renderer. All draws are Best at 256, draw 41, on the bench and the keyed
+tables. Faces were read before the camera's curve, as round 73 read them; the tracer's raw EXR confirms one
+exposure per picture (pre/raw 0.59-0.67 on every face). Record: `bench/results/photoreal74-2026-12-05/`.
+
+The red "bonnet" is a flat tile on top, as horizontal as the white tops beside it. White tops over red tile: the
+photograph 5.24, round 67 1.89. The photograph's whites clip (74-79% of their pixels have a channel at 248 or
+more), so 5.24 is a floor.
+
+| alone (bench 6660, tops / tile) | ratio | |
+| --- | --- | --- |
+| round 67 | 1.89 | |
+| white ageing off | 2.13 | whites +7%, but the ageing's hue is the photograph's (G/R 0.93, B/R 0.72 against its 0.92, 0.71) |
+| dust off | 1.90 | |
+| red at LEGO's own 180,0,0 (0.456 for the fitted 0.60) | 2.10 | whites unmoved; red side 1.12x to 1.29x from its photograph |
+| tent key at half | 1.98 | |
+| red skin at the photograph's (from channels) | ~2.57 | 44% of the tile's light is grey skin, the photograph's 21% |
+
+**The place.** We drew 6660 with every red part white, then with every white part red. A white part where the
+tile is takes 1.80x the light of a white part on the tops (raw 2.003 against 1.115), and draws 245, 243, 235. A red
+part on the tops takes 0.51 of the tile's place. Both faces are horizontal: the tops sit in the model's own shade
+under the boom. At equal light ours is white/red 3.38. Place x1.79 (were the photograph's tops lit as its tile),
+red at LEGO's value x1.11, and the photograph's red skin x1.36 give 2.70 of the 2.77 needed.
+
+**Against LEGO's and published values.** White is LEGO's #F4F4F4, linear 0.905. Glossy white ABS with TiO2
+reflects 92-96% in total (US6607794), a body of 0.88-0.92: no more than x1.05 is left. Yellowed ABS keeps L* about 95 (blue
+absorbed). Our ageing costs about 1 L* more than that, and its hue matches the photograph's. Red is LEGO's #B40000
+(0.456); a colorimeter (Bartneck: L*41 a*65 b*56) gives linear 0.55, so the fitted 0.60 sits above both.
+
+**NO-GO.** The only material that moves the whites is ageing (x1.07), and it is right. Red's albedo and skin leave
+the whites where they are (the card meters white) and take the red sides farther from their photograph. A white
+past 0.905 would be fitted. **Next:** the light that reaches a shaded place in the tent (a top panel of 30 degrees
+over walls at 0.4). The photograph's red side gets 0.73 of its tile's body light; ours gets 0.47, and 0.51 with the
+key at half. Measure it as here, by trading colours, and only then bring red to LEGO's value with the photograph's
+skin.
 
 ## 6. Web and desktop
 
