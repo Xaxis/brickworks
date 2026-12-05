@@ -513,6 +513,29 @@ they have. A Claude connector belongs to the account that switched it on.
   dragged, share375) and `sharesimple browser flow`, the preview check
   `sharesimple` (`tools/web/sharesimple_flow.mjs`: 1280 Chromium, 390 WebKit,
   820 by a finger; nothing published or asked).
+  **Full's few, under the toolbar** (sharefull, 2026-12-05, docs/APP_UX13.md
+  unit 3; Full's form was about 18 controls drawn over the menu bar, its tick
+  boxes a few points wide on a phone): Full shows the name, List it in the
+  gallery (this week's quick build under it), Publish, the link and Copy link
+  (the strong colour once there is a link, Publish's before), Enter, Ask the
+  builders and Close, 8 at most (`controls_shown()`; Open the thread is a
+  link, as the guidelines are); the rest (`_more_only`: who made it, about,
+  tags, kind, licence, what changed, Share progress, the challenge's way,
+  Opens, Copy embed code, Open, Unpublish) behind its own More options
+  (`show_more`, which Enter and Share progress also call when the name to
+  credit is wanted). `controls_by_name` names only what is shown, in Full as
+  in Simple. On a desktop `keep_under` stands it GAP under the foot of the
+  menu bar and toolbar (Main's fit after `_inset`); in the layout for a
+  finger (`_for_a_finger`, TouchSizing's group) Full's rows are 44 pt and its
+  tick boxes 22 pt, as Simple's. The question box shows its start once let go
+  or asked. **Ask without the step work**: a model Ask must publish first is
+  published with `quick` (no `SharedPages.attach_tested`: no carried steps,
+  no Tested finding, `tested_said` "Not tested yet: Publish tests it."),
+  "Asking in Talk…" said at the press; on a phone the step work held a
+  question over a minute. Proved by `sharesimple probe` (c) at 1280 x 800 and
+  390 x 844 (8 or fewer, 0 px over the bars, no control under 44 pt, Full's
+  More options = Simple's) and `askhelp probe` (a) (the ask's publish carries
+  no steps and no tested, "Asking in Talk…" within 2 frames of the press).
   **Pictures for both themes** (2026-10-24, docs/SOCIAL.md U15): beside that
   PNG, which link previews on other sites keep, the same render with nothing
   behind the model (`cutout`, a PNG under the same limit) for the model's
