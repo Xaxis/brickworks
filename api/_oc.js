@@ -440,8 +440,10 @@ export async function unprovision(account, ask = connectDelete) {
 /// (410: orangecheck has none for this account), an outage or its rate
 /// limit (503, try again in a minute), and anything else (a key it does
 /// not know, a suspended app, a request it calls bad, an answer not named
-/// here) as Brickworks' own fault (500, said so). [ask] is
-/// connectClaimLink, or a stand-in for tools/web/orangecheck_check.mjs.
+/// here, and a throw: me-client answers a network failure or a timeout as
+/// unavailable, and throws only at a caller's mistake) as Brickworks' own
+/// fault (500, said so). [ask] is connectClaimLink, or a stand-in for
+/// tools/web/orangecheck_check.mjs.
 export async function claimLink(claims, ask = connectClaimLink) {
   if (!connectConfigured()) {
     return { status: 404, body: { error: "Brickworks makes no orangecheck accounts here, so there is none to claim." } };
@@ -464,13 +466,14 @@ export async function claimLink(claims, ask = connectClaimLink) {
   if (!connected?.did) {
     return { status: 404, body: { error: "Brickworks made no orangecheck account for you, so there is none to claim." } };
   }
-  const later = { status: 503, body: { error: "orangecheck could not give you the link just now. Try again in a minute." } };
+  const ours = { status: 500, body: { error: "Brickworks could not get your link from orangecheck because of a setup problem on our side. "
+    + "Nothing has changed. Try again later." } };
   let answer;
   try {
     answer = await ask({ apiKey: process.env.OC_CONNECT_KEY, userId: claims.sub });
   } catch (trouble) {
     console.error(`orangecheck: no claim link: Connect threw: ${String(trouble?.message || trouble).slice(0, 120)}`);
-    return later;
+    return ours;
   }
   if (answer?.ok === true && typeof answer.url === "string") {
     return { status: 200, body: { url: answer.url, expires_at: answer.expires_at } };
@@ -485,9 +488,10 @@ export async function claimLink(claims, ask = connectClaimLink) {
     return { status: 410, body: { gone: true,
       error: "orangecheck no longer has the account made for you, so there is nothing to claim." } };
   }
-  if (OUTAGE_REASONS.has(reason)) return later;
-  return { status: 500, body: { error: "Brickworks could not get your link from orangecheck because of a setup problem on our side. "
-    + "Nothing has changed. Try again later." } };
+  if (answer?.ok === false && OUTAGE_REASONS.has(reason)) {
+    return { status: 503, body: { error: "orangecheck could not give you the link just now. Try again in a minute." } };
+  }
+  return ours;
 }
 
 /// The token ended at orangecheck once it has been taken, so it is good for

@@ -50,6 +50,11 @@ export const KEYS = {
   GITHUB_CLIENT_ID: "Iv1.standin0000000000",
   GITHUB_CLIENT_SECRET: "stand-in-github-secret",
   OC_CONNECT_KEY: "oc_connect_stand_in",
+  // The checks sign in as test accounts, which api/_oc.js makes orangecheck
+  // accounts for only on a run of this machine's that asks (never with
+  // VERCEL_ENV). Connect is answered here, with the key above, so none
+  // reaches orangecheck: this relay asks, as orangecheck_check.mjs does.
+  OC_CONNECT_TEST_ACCOUNTS: "1",
 };
 
 const state = { provisions: [], deletes: [], revoked: [], tokens: 0, pages: 0, mode: "up" };

@@ -781,9 +781,11 @@ they have. A Claude connector belongs to the account that switched it on.
   `orangecheck check` against a stand-in Connect: no key 404, a test
   account (without `OC_CONNECT_TEST_ACCOUNTS=1`, or on any deployment) 403,
   an orangecheck-only account 409, none made 404, `already_claimed` 409
-  `claimed` and `unknown_user` 410 `gone` (the button goes), `rate_limited`,
-  `unavailable` or a throw 503 "Try again in a minute", anything else 500,
-  said as Brickworks' fault. The link is never logged, kept or put in an
+  `claimed` and `unknown_user` 410 `gone` (the button, the line on claiming
+  and "Until you claim it…" go; the status line says which), `rate_limited`
+  or `unavailable` (a network failure or a timeout too) 503 "Try again in a
+  minute", anything else (me-client throwing at a caller's mistake
+  included) 500, said as Brickworks' fault. The link is never logged, kept or put in an
   error; only the caller's own `user_id` is ever sent. Pictures of every
   state: `node tools/web/docs_shots_flow.mjs --root=<site>
   --manifest=bench/results/claimlink-2026-12-05/claim_shots.json`.
@@ -851,7 +853,9 @@ they have. A Claude connector belongs to the account that switched it on.
   `/api/account` `ways` says so: keys in Vercel and the console's switch not
   off. `ways check` (`tools/web/ways_check.mjs` against
   `relay_server.mjs --ways-stand-in`, which stands in for both providers'
-  token and address calls and for Connect) and `ways browser flow`
+  token and address calls and for Connect, with its own key and
+  `OC_CONNECT_TEST_ACCOUNTS=1`, since its accounts are test accounts and
+  none reaches orangecheck) and `ways browser flow`
   (`tools/web/ways_flow.mjs`, the same relay: its contexts send
   `x-ways-who`, so the relay sends their sign-ins to the stand-in's own
   provider page, `/__ways/authorize/<way>`, never Google's or GitHub's, and

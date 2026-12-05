@@ -220,8 +220,10 @@ try {
   const said = await call("/api/account", { token: first.token });
   let asked = await provisionsOf(first.account);
   const row = await connectedOf(first.account);
-  check("2. signed in by a code: one ask of Connect, with the Brickworks id, consent and the address as verified, its id kept",
-    said.status === 200 && asked.length === 1 && asked[0].consent === true && asked[0].email === a && asked[0].email_verified === true
+  // Asked without consent (api/_oc.js provision, occonsent): a line under
+  // the buttons is notice, so the account is identity only.
+  check("2. signed in by a code: one ask of Connect, with the Brickworks id, no consent and the address as verified, its id kept",
+    said.status === 200 && asked.length === 1 && asked[0].consent !== true && asked[0].email === a && asked[0].email_verified === true
     && /^did:oc:[0-9a-f]{32}$/.test(row?.did || ""), `${said.status} ${JSON.stringify(asked)} ${JSON.stringify(row)}`);
   const codeStatus = await call("/api/orangecheck?op=status", { token: first.token });
   check("2. a code's session is fresh, as linking orangecheck asks", codeStatus.json?.fresh === true, JSON.stringify(codeStatus.json));
