@@ -28,6 +28,9 @@ process.env.OC_PROJECT_KEY ||= "pk_test_orangecheck_check";
 process.env.OC_SIGNING_SECRET ||= "orangecheck-check-secret";
 // Never the real Connect key: every call to Connect is answered here.
 process.env.OC_CONNECT_KEY = "ock_test_orangecheck_check";
+// Its accounts are test accounts, which Brickworks never makes orangecheck
+// accounts for unless a run on this machine asks (api/_oc.js).
+process.env.OC_CONNECT_TEST_ACCOUNTS = "1";
 delete process.env.VERCEL_ENV;
 // orangecheck's own hosts, stood in for below, never a test stack's.
 delete process.env.OC_ISSUER;
@@ -1004,12 +1007,16 @@ try {
     const key = process.env.OC_CONNECT_KEY;
     delete process.env.OC_CONNECT_KEY;
     const noKey = await asked(carol.access_token);
-    process.env.OC_CONNECT_KEY = "ock_live_orangecheck_check";
-    const liveKey = await asked(carol.access_token);
     process.env.OC_CONNECT_KEY = key;
-    check("Connect: with a live key, a test account (the checks' own) is never made one, and nothing is asked",
-      liveKey.body.made === false && liveKey.body.reason === "test_account" && carols().length === 0,
-      `${liveKey.status} ${JSON.stringify(liveKey.body)}`);
+    delete process.env.OC_CONNECT_TEST_ACCOUNTS;
+    const unasked = await asked(carol.access_token);
+    process.env.OC_CONNECT_TEST_ACCOUNTS = "1";
+    process.env.VERCEL_ENV = "production";
+    const deployed = await asked(carol.access_token);
+    delete process.env.VERCEL_ENV;
+    check("Connect: a test account (the checks' own) is never made one unless a run here asks, never on a deployment, and nothing is asked",
+      [unasked, deployed].every((one) => one.body.made === false && one.body.reason === "test_account") && carols().length === 0,
+      `${unasked.status} ${JSON.stringify(unasked.body)} / ${deployed.status} ${JSON.stringify(deployed.body)}`);
     check("Connect: without the Connect key, nothing is asked of orangecheck, and it says so", noKey.body.made === false
       && noKey.body.reason === "not_here" && carols().length === 0, `${noKey.status} ${JSON.stringify(noKey.body)}`);
     const calls = ochk.connect.length;
