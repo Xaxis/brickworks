@@ -780,6 +780,15 @@ class Section extends RefCounted:
 	var hinge: bool = false
 	var hinge_kind: String = Hinges.TILTING
 	var hinge_color: int = 72
+	## How many of its joint the section hangs on along the joint's line, as
+	## the design said it (0 for one, said or not): a real set hangs a roof's
+	## half, a ramp or a hatch on two or three hinges along its edge, not one.
+	## The rest are spread to the far end of the section's own parts along
+	## the line ([method Assistant._lay_more_hinges]), and [member
+	## hinge_offsets] says where they went: studs along the line from the
+	## first, which stands where x, y and z say.
+	var hinges: int = 0
+	var hinge_offsets: PackedFloat64Array = PackedFloat64Array()
 	## For a hinged section, in LDU: the line from the base's corner, and
 	## the section's own origin from it.
 	var pin_from_corner := Vector3.ZERO
@@ -875,6 +884,25 @@ class Section extends RefCounted:
 					s.odd = ("its hinge's line runs along %s, so it turns by %s; "
 						% [s.axis, "pitch" if s.axis == "x" else "roll"]
 						+ "leave the axis out to have it follow the angle given")
+				else:
+					# Only as far as the real hinge turns, and on a click where
+					# it clicks: set past its travel its top is in its base.
+					if s.odd.is_empty():
+						s.odd = Hinges.off_travel(s.hinge_kind,
+							s.degrees + (-s.pitch if s.axis == "x" else s.roll))
+		var count: Variant = raw.get("hinges")
+		# Sent as false or null it is as if not said (self_attack, MCP).
+		if count != null and not (count is bool and not count):
+			s.hinge_offsets = PackedFloat64Array()
+			if (count is int or count is float) and is_equal_approx(float(count), roundf(float(count))) \
+					and int(count) >= 1 and int(count) <= MOST_HINGES:
+				s.hinges = int(count) if int(count) > 1 else 0
+			else:
+				s.odd = ("its hinges is %s; it is how many of its joint hang it along the "
+					% JSON.stringify(count) + "joint's line, a whole number from 1 to %d" % MOST_HINGES)
+			if s.hinges > 1 and not s.hinge and s.odd.is_empty():
+				s.odd = ("it has hinges %d but no hinge to have them of: give it hinge "
+					% s.hinges + "\"tilting\", \"click\" or \"clip\" as well")
 		s.hinge_color = int(raw.get("hinge_color", s.hinge_color))
 		return s
 
@@ -896,6 +924,8 @@ class Section extends RefCounted:
 		s.hinge = hinge
 		s.hinge_kind = hinge_kind
 		s.hinge_color = hinge_color
+		s.hinges = hinges
+		s.hinge_offsets = hinge_offsets.duplicate()
 		s.pin_from_corner = pin_from_corner
 		s.origin_from_pin = origin_from_pin
 		s.base_rot = base_rot
@@ -8440,6 +8470,9 @@ func _read_model(args: Dictionary) -> Model:
 		_pattern_trouble = []
 	_pattern_trouble.append_array(shell_trouble)
 	_pattern_advice.append_array(shell_said)
+	# A section hung on several of its joint has them spread over its parts,
+	# so they are laid once its parts are read, and before it is repeated.
+	_lay_all_more_hinges(model)
 
 	_repeat_trouble = []
 	_expand_repeats(model, args, _repeat_trouble)
@@ -13168,6 +13201,9 @@ static func _expand_repeats(model: Model, args: Dictionary,
 					frame.base_for = copy.name
 					model.sections[frame.name] = frame
 				model.placements.append(_hinge_base(copy))
+				# And the rest along its line: their tops came with the section.
+				for along: float in copy.hinge_offsets:
+					model.placements.append(_hinge_base(copy, along))
 		model.link_sections()
 
 
@@ -13200,6 +13236,9 @@ static func _read_sections(model: Model, args: Dictionary) -> void:
 
 
 const HINGE_BASE := "3937"
+## The most of one joint a section hangs on along its line ([member
+## Section.hinges]): a roof's half 32 studs long on 1 x 2 hinges a stud apart.
+const MOST_HINGES := 16
 const HINGE_TOP := "3938"
 
 
@@ -13672,25 +13711,98 @@ static func _needs_frame(section: Section) -> bool:
 	return not is_zero_approx(fposmod(section.yaw, 360.0))
 
 
-static func _hinge_base(section: Section) -> Placement:
+## A hinged section's base, the first or one [param along] studs further on
+## the joint's line ([member Section.hinge_offsets]).
+static func _hinge_base(section: Section, along: float = 0.0) -> Placement:
 	var part: String = str(Hinges.KINDS.get(section.hinge_kind,
 		Hinges.KINDS[Hinges.TILTING])[0])
+	var on: Vector3 = Section.pin_of(section.axis) * along
 	if _needs_frame(section):
 		return Placement.from_dict({"part": part, "color": section.hinge_color,
-			"x": 0, "y": 0, "z": 0, "rot": section.base_rot,
+			"x": on.x, "y": 0, "z": on.z, "rot": section.base_rot,
 			"section": _base_name(section)})
 	return Placement.from_dict({"part": part, "color": section.hinge_color,
-		"x": section.x, "y": section.y, "z": section.z,
+		"x": section.x + on.x, "y": section.y, "z": section.z + on.z,
 		"rot": section.base_rot, "section": section.within})
 
 
-static func _hinge_top(section: Section) -> Placement:
+## Its top half, the first or one [param along] studs further on the line.
+static func _hinge_top(section: Section, along: float = 0.0) -> Placement:
 	var part: String = str(Hinges.KINDS.get(section.hinge_kind,
 		Hinges.KINDS[Hinges.TILTING])[1])
+	var at: Vector3 = section.top_at + Section.pin_of(section.axis) * along
 	return Placement.from_dict({"part": part, "color": section.hinge_color,
-		"x": section.top_at.x, "y": section.top_at.y, "z": section.top_at.z,
+		"x": at.x, "y": at.y, "z": at.z,
 		"rot": section.top_rot,
 		"section": section.name})
+
+
+## The rest of a hinged section's joints along its line, when it said
+## hinges: N. Each pair is the first again a whole number of studs further
+## along the line, base outside the section and top in it, spread from the
+## first to the far end of the section's own parts along the line, so a
+## roof's half hangs on its eave from end to end as a real set's does: one
+## 1 x 2 hinge at a corner of a 12-stud panel holds it by one stud's width.
+## The stall's builder laid its second and third bases by hand and was
+## refused over three runs before they met their tops (toolfric,
+## showcase3). Why they could not be laid goes in the section's odd.
+func _lay_more_hinges(model: Model, section: Section) -> void:
+	section.hinge_offsets = PackedFloat64Array()
+	if not section.hinge or section.hinges < 2 or library == null:
+		return
+	var axis: int = Vector3.AXIS_X if section.axis == "x" else Vector3.AXIS_Z
+	# How far one pair reaches along the line, whole studs: the wider half.
+	var width: float = 1.0
+	for half: Placement in [_hinge_base(section), _hinge_top(section)]:
+		var mesh: Lbm.PartMesh = library.mesh_for(half.part)
+		if mesh != null:
+			width = maxf(width, ceilf((_square_transform(half, mesh) * mesh.bounds).size[axis]
+				/ STUD - 0.05))
+	# The section's own parts along the line, studs from its origin: the
+	# others go the way they reach further from the first, which the design
+	# put where x, y and z say (a mirrored half has its first at the far end).
+	var near: float = INF
+	var far: float = -INF
+	for placement: Placement in model.placements:
+		if placement.section != section.name or not placement.attach.is_empty() \
+				or not placement.axis.is_empty():
+			continue
+		var mesh: Lbm.PartMesh = library.mesh_for(placement.part)
+		if mesh == null:
+			continue
+		var box: AABB = _square_transform(placement, mesh) * mesh.bounds
+		near = minf(near, box.position[axis] / STUD)
+		far = maxf(far, box.end[axis] / STUD)
+	var first: float = section.top_at[axis]
+	var last: float = 0.0
+	var way: float = 1.0
+	if far != -INF:
+		last = floorf(far - width - first + 0.05)
+		if floorf(first - near + 0.05) > last:
+			last = floorf(first - near + 0.05)
+			way = -1.0
+	if last < width * (section.hinges - 1):
+		var room: int = maxi(1, int(floorf(maxf(last, 0.0) / width)) + 1)
+		section.odd = ("it hangs on %d %s hinges along its line, %s, which do not "
+			% [section.hinges, section.hinge_kind,
+				Language.count(width, "%d stud each", "%d studs each") % int(width)]
+			+ "fit between the first (where x, y and z put its base) and the end of its own "
+			+ "parts along %s: only %d %s. Give it hinges %d, or build its parts further along"
+			% [section.axis, room, "fits" if room == 1 else "fit", room])
+		return
+	for n: int in range(1, section.hinges):
+		section.hinge_offsets.append(way * roundf(last * n / float(section.hinges - 1)))
+	for along: float in section.hinge_offsets:
+		model.placements.append(_hinge_base(section, along))
+		model.placements.append(_hinge_top(section, along))
+
+
+## Every hinged section's other joints along its line, once its parts are
+## read (a section hangs on as many as it said, [method _lay_more_hinges]).
+func _lay_all_more_hinges(model: Model) -> void:
+	for section: Section in model.sections.values().duplicate():
+		if section.hinge and section.hinges > 1:
+			_lay_more_hinges(model, section)
 
 
 ## Both halves of a hinged section's joint, and the frame its base stands
@@ -13717,21 +13829,28 @@ func _rehinge(model: Model, section: Section, was: Section) -> void:
 	if was != null and was.hinge:
 		var kind: Array = Hinges.KINDS.get(was.hinge_kind, Hinges.KINDS[Hinges.TILTING])
 		var frame: String = _base_name(was)
+		# Each pair along its line, the first where x, y and z said.
+		var bases: Array[Vector3] = []
+		var tops: Array[Vector3] = []
+		for along: float in [0.0] + Array(was.hinge_offsets):
+			var on: Vector3 = Section.pin_of(was.axis) * along
+			bases.append(Vector3(was.x, was.y, was.z) + on)
+			tops.append(was.top_at + on)
 		var kept: Array[Placement] = []
 		for placement: Placement in model.placements:
+			var at := Vector3(placement.x, placement.y, placement.z)
 			var base: bool = placement.part == kind[0] and (placement.section == frame
 				or (placement.section == was.within and not _needs_frame(was)
-					and is_equal_approx(placement.x, was.x)
-					and is_equal_approx(placement.y, was.y)
-					and is_equal_approx(placement.z, was.z)))
+					and bases.any(func(one: Vector3) -> bool: return at.is_equal_approx(one))))
 			var top: bool = placement.part == kind[1] and placement.section == was.name \
-				and Vector3(placement.x, placement.y, placement.z).is_equal_approx(was.top_at)
+				and tops.any(func(one: Vector3) -> bool: return at.is_equal_approx(one))
 			if not base and not top:
 				kept.append(placement)
 		model.placements = kept
 		model.sections.erase(frame)
 	if section.hinge:
 		_lay_hinge(model, section)
+		_lay_more_hinges(model, section)
 	model.link_sections()
 
 
@@ -21189,9 +21308,25 @@ all on it about the base's first stud, as a part on one stud swivels; \
 pitch (or roll, with axis "z") turns the section about the joint's line. \
 {HINGE LINES} A hinge turns about one line, so it takes a pitch or a \
 roll and not both: to tip two ways, hinge a section within a hinged one. \
-A section that only rests against the model at a slant grips none of the \
-studs it sits on and is refused. Turned only about the upright, or by \
-quarter turns, it stands on studs as anything else does.
+It turns only as far as the real one does — tilting to 95 degrees, click \
+to 90 either way and only on its clicks, every 22.5 — and a section set \
+past that is refused with the angle it can have. A long \
+panel hangs on several along its line, hinges: 3, the rest laid for you \
+to the far end of its parts. A section that only rests against the model \
+at a slant grips none of the studs it sits on and is refused. Turned only \
+about the upright, or by quarter turns, it stands on studs as anything \
+else does.
+
+A pitched roof is the commonest of these, and slopes stepped one stud in \
+and one brick up for every course read as a staircase beside a real \
+set's. Build each half flat instead, plates across with tiles on them, \
+and hang it on hinges along the wall's top at the eave: the left half \
+{name: "roof left", x: 5, y: 35, z: 2, roll: 45, hinge: "tilting", \
+hinges: 3}, its bricks from x 0 (x -1 for the overhang) up to the ridge, \
+and the right half the same at the right wall with roll -45, its bricks \
+from x 1 down to the ridge. Under it the gables step in a stud a course, \
+which a 45 degree roof clears; a slit where the halves meet at the ridge \
+is a real roof's, and a ridge of double slopes or tiles can cap it.
 
 Something rigid and turned meets a flat face along a line, so the \
 height at which a section touches the hull without digging into it is \
@@ -26480,8 +26615,20 @@ func _tools() -> Array:
 				+ "studs, its nose (+z) running away from the joint's line, and "
 				+ "pitch lifts it about that line (or roll, with the line along "
 				+ "z). A section that leans must turn on a joint; this is the "
-				+ "one-line way.",
+				+ "one-line way. Only as far as the real hinge goes: tilting to 95 "
+				+ "degrees, click to 90 either way and only on its clicks, every "
+				+ "22.5; past that it is refused. A pitched roof is two of "
+				+ "these, each half plates with tiles on them, its base row on the "
+				+ "wall's top along the eave: {name: \"roof left\", x: 5, y: 35, "
+				+ "z: 2, roll: 45, hinge: \"tilting\", hinges: 3} and the other half "
+				+ "roll -45, its bricks built from 0 towards -x.",
 				"type": "string", "enum": ["tilting", "clip", "click"]},
+			"hinges": {"type": "integer", "description":
+				"how many of that joint it hangs on along the joint's line, for a "
+				+ "long panel (a roof's half, a ramp, a hatch): the first where x, "
+				+ "y and z say, the rest laid for you to the far end of the "
+				+ "section's own parts along the line, base and top alike. 1 when "
+				+ "left out."},
 			"hinge_color": {"type": "integer", "description":
 				"the hinge's colour, if not 72"},
 		},

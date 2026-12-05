@@ -737,7 +737,7 @@
                 "type": "number"
               },
               "hinge": {
-                "description": "turn it on a real joint, both halves laid for you: \"tilting\" (or true; 3937 under 3938, rests closed), \"clip\" (60478's bar in 63868's clip, rests in line), \"click\" (44302/44301, in line, where this build's parts have it). x, y, z are then where the base stands, like any brick, turned by yaw about its first stud: at yaw 180 a two-stud base reaches back over the stud before x (z, with the line along z), so give x one more to stand it where the unturned one would, mirrored; another base on that line laid as a brick takes rot 2 (rot + yaw / 90) or the two halves pass through each other. The section's bricks start at 0,0,0 on the top half's studs, its nose (+z) running away from the joint's line, and pitch lifts it about that line (or roll, with the line along z). A section that leans must turn on a joint; this is the one-line way.",
+                "description": "turn it on a real joint, both halves laid for you: \"tilting\" (or true; 3937 under 3938, rests closed), \"clip\" (60478's bar in 63868's clip, rests in line), \"click\" (44302/44301, in line, where this build's parts have it). x, y, z are then where the base stands, like any brick, turned by yaw about its first stud: at yaw 180 a two-stud base reaches back over the stud before x (z, with the line along z), so give x one more to stand it where the unturned one would, mirrored; another base on that line laid as a brick takes rot 2 (rot + yaw / 90) or the two halves pass through each other. The section's bricks start at 0,0,0 on the top half's studs, its nose (+z) running away from the joint's line, and pitch lifts it about that line (or roll, with the line along z). A section that leans must turn on a joint; this is the one-line way. Only as far as the real hinge goes: tilting to 95 degrees, click to 90 either way and only on its clicks, every 22.5; past that it is refused. A pitched roof is two of these, each half plates with tiles on them, its base row on the wall's top along the eave: {name: \"roof left\", x: 5, y: 35, z: 2, roll: 45, hinge: \"tilting\", hinges: 3} and the other half roll -45, its bricks built from 0 towards -x.",
                 "enum": [
                   "tilting",
                   "clip",
@@ -747,6 +747,10 @@
               },
               "hinge_color": {
                 "description": "the hinge's colour, if not 72",
+                "type": "integer"
+              },
+              "hinges": {
+                "description": "how many of that joint it hangs on along the joint's line, for a long panel (a roof's half, a ramp, a hatch): the first where x, y and z say, the rest laid for you to the far end of the section's own parts along the line, base and top alike. 1 when left out.",
                 "type": "integer"
               },
               "line": {
@@ -1756,7 +1760,7 @@
                 "type": "number"
               },
               "hinge": {
-                "description": "turn it on a real joint, both halves laid for you: \"tilting\" (or true; 3937 under 3938, rests closed), \"clip\" (60478's bar in 63868's clip, rests in line), \"click\" (44302/44301, in line, where this build's parts have it). x, y, z are then where the base stands, like any brick, turned by yaw about its first stud: at yaw 180 a two-stud base reaches back over the stud before x (z, with the line along z), so give x one more to stand it where the unturned one would, mirrored; another base on that line laid as a brick takes rot 2 (rot + yaw / 90) or the two halves pass through each other. The section's bricks start at 0,0,0 on the top half's studs, its nose (+z) running away from the joint's line, and pitch lifts it about that line (or roll, with the line along z). A section that leans must turn on a joint; this is the one-line way.",
+                "description": "turn it on a real joint, both halves laid for you: \"tilting\" (or true; 3937 under 3938, rests closed), \"clip\" (60478's bar in 63868's clip, rests in line), \"click\" (44302/44301, in line, where this build's parts have it). x, y, z are then where the base stands, like any brick, turned by yaw about its first stud: at yaw 180 a two-stud base reaches back over the stud before x (z, with the line along z), so give x one more to stand it where the unturned one would, mirrored; another base on that line laid as a brick takes rot 2 (rot + yaw / 90) or the two halves pass through each other. The section's bricks start at 0,0,0 on the top half's studs, its nose (+z) running away from the joint's line, and pitch lifts it about that line (or roll, with the line along z). A section that leans must turn on a joint; this is the one-line way. Only as far as the real hinge goes: tilting to 95 degrees, click to 90 either way and only on its clicks, every 22.5; past that it is refused. A pitched roof is two of these, each half plates with tiles on them, its base row on the wall's top along the eave: {name: \"roof left\", x: 5, y: 35, z: 2, roll: 45, hinge: \"tilting\", hinges: 3} and the other half roll -45, its bricks built from 0 towards -x.",
                 "enum": [
                   "tilting",
                   "clip",
@@ -1766,6 +1770,10 @@
               },
               "hinge_color": {
                 "description": "the hinge's colour, if not 72",
+                "type": "integer"
+              },
+              "hinges": {
+                "description": "how many of that joint it hangs on along the joint's line, for a long panel (a roof's half, a ramp, a hatch): the first where x, y and z say, the rest laid for you to the far end of the section's own parts along the line, base and top alike. 1 when left out.",
                 "type": "integer"
               },
               "line": {
@@ -2916,7 +2924,7 @@
                 "type": "number"
               },
               "hinge": {
-                "description": "turn it on a real joint, both halves laid for you: \"tilting\" (or true; 3937 under 3938, rests closed), \"clip\" (60478's bar in 63868's clip, rests in line), \"click\" (44302/44301, in line, where this build's parts have it). x, y, z are then where the base stands, like any brick, turned by yaw about its first stud: at yaw 180 a two-stud base reaches back over the stud before x (z, with the line along z), so give x one more to stand it where the unturned one would, mirrored; another base on that line laid as a brick takes rot 2 (rot + yaw / 90) or the two halves pass through each other. The section's bricks start at 0,0,0 on the top half's studs, its nose (+z) running away from the joint's line, and pitch lifts it about that line (or roll, with the line along z). A section that leans must turn on a joint; this is the one-line way.",
+                "description": "turn it on a real joint, both halves laid for you: \"tilting\" (or true; 3937 under 3938, rests closed), \"clip\" (60478's bar in 63868's clip, rests in line), \"click\" (44302/44301, in line, where this build's parts have it). x, y, z are then where the base stands, like any brick, turned by yaw about its first stud: at yaw 180 a two-stud base reaches back over the stud before x (z, with the line along z), so give x one more to stand it where the unturned one would, mirrored; another base on that line laid as a brick takes rot 2 (rot + yaw / 90) or the two halves pass through each other. The section's bricks start at 0,0,0 on the top half's studs, its nose (+z) running away from the joint's line, and pitch lifts it about that line (or roll, with the line along z). A section that leans must turn on a joint; this is the one-line way. Only as far as the real hinge goes: tilting to 95 degrees, click to 90 either way and only on its clicks, every 22.5; past that it is refused. A pitched roof is two of these, each half plates with tiles on them, its base row on the wall's top along the eave: {name: \"roof left\", x: 5, y: 35, z: 2, roll: 45, hinge: \"tilting\", hinges: 3} and the other half roll -45, its bricks built from 0 towards -x.",
                 "enum": [
                   "tilting",
                   "clip",
@@ -2926,6 +2934,10 @@
               },
               "hinge_color": {
                 "description": "the hinge's colour, if not 72",
+                "type": "integer"
+              },
+              "hinges": {
+                "description": "how many of that joint it hangs on along the joint's line, for a long panel (a roof's half, a ramp, a hatch): the first where x, y and z say, the rest laid for you to the far end of the section's own parts along the line, base and top alike. 1 when left out.",
                 "type": "integer"
               },
               "line": {
@@ -3916,7 +3928,7 @@
                 "type": "number"
               },
               "hinge": {
-                "description": "turn it on a real joint, both halves laid for you: \"tilting\" (or true; 3937 under 3938, rests closed), \"clip\" (60478's bar in 63868's clip, rests in line), \"click\" (44302/44301, in line, where this build's parts have it). x, y, z are then where the base stands, like any brick, turned by yaw about its first stud: at yaw 180 a two-stud base reaches back over the stud before x (z, with the line along z), so give x one more to stand it where the unturned one would, mirrored; another base on that line laid as a brick takes rot 2 (rot + yaw / 90) or the two halves pass through each other. The section's bricks start at 0,0,0 on the top half's studs, its nose (+z) running away from the joint's line, and pitch lifts it about that line (or roll, with the line along z). A section that leans must turn on a joint; this is the one-line way.",
+                "description": "turn it on a real joint, both halves laid for you: \"tilting\" (or true; 3937 under 3938, rests closed), \"clip\" (60478's bar in 63868's clip, rests in line), \"click\" (44302/44301, in line, where this build's parts have it). x, y, z are then where the base stands, like any brick, turned by yaw about its first stud: at yaw 180 a two-stud base reaches back over the stud before x (z, with the line along z), so give x one more to stand it where the unturned one would, mirrored; another base on that line laid as a brick takes rot 2 (rot + yaw / 90) or the two halves pass through each other. The section's bricks start at 0,0,0 on the top half's studs, its nose (+z) running away from the joint's line, and pitch lifts it about that line (or roll, with the line along z). A section that leans must turn on a joint; this is the one-line way. Only as far as the real hinge goes: tilting to 95 degrees, click to 90 either way and only on its clicks, every 22.5; past that it is refused. A pitched roof is two of these, each half plates with tiles on them, its base row on the wall's top along the eave: {name: \"roof left\", x: 5, y: 35, z: 2, roll: 45, hinge: \"tilting\", hinges: 3} and the other half roll -45, its bricks built from 0 towards -x.",
                 "enum": [
                   "tilting",
                   "clip",
@@ -3926,6 +3938,10 @@
               },
               "hinge_color": {
                 "description": "the hinge's colour, if not 72",
+                "type": "integer"
+              },
+              "hinges": {
+                "description": "how many of that joint it hangs on along the joint's line, for a long panel (a roof's half, a ramp, a hatch): the first where x, y and z say, the rest laid for you to the far end of the section's own parts along the line, base and top alike. 1 when left out.",
                 "type": "integer"
               },
               "line": {
