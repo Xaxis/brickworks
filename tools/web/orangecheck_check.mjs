@@ -1004,7 +1004,12 @@ try {
     const key = process.env.OC_CONNECT_KEY;
     delete process.env.OC_CONNECT_KEY;
     const noKey = await asked(carol.access_token);
+    process.env.OC_CONNECT_KEY = "ock_live_orangecheck_check";
+    const liveKey = await asked(carol.access_token);
     process.env.OC_CONNECT_KEY = key;
+    check("Connect: with a live key, a test account (the checks' own) is never made one, and nothing is asked",
+      liveKey.body.made === false && liveKey.body.reason === "test_account" && carols().length === 0,
+      `${liveKey.status} ${JSON.stringify(liveKey.body)}`);
     check("Connect: without the Connect key, nothing is asked of orangecheck, and it says so", noKey.body.made === false
       && noKey.body.reason === "not_here" && carols().length === 0, `${noKey.status} ${JSON.stringify(noKey.body)}`);
     const calls = ochk.connect.length;

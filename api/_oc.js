@@ -344,6 +344,16 @@ export function signedInJustNow(claims, now = Date.now()) {
 /// cannot be read.
 export async function ensureOrangecheck(claims, emailed = null) {
   if (!connectConfigured()) return { made: false, reason: "not_here" };
+  // The checks' own accounts (isTestAccount) never reach a live Connect:
+  // every preview is a production deployment with the live key, and the
+  // checks sign in hundreds of accounts a day and delete them through
+  // Supabase's admin API, which never calls Connect's delete. By 12-05
+  // that had left 1,803 accounts at orangecheck for 29 that exist here,
+  // and spent 38% of the app's 1,000 a day (orangecheck's lead). Only a
+  // test stack's key (ock_test_) still makes one for them.
+  if (isTestAccount(claims) && !/^ock_test_/.test(process.env.OC_CONNECT_KEY || "")) {
+    return { made: false, reason: "test_account" };
+  }
   if (madeUp(claims.email)) return { made: false, reason: "has_orangecheck" };
   const [did, connected] = await Promise.all([
     db("rpc/oc_did_of", { method: "POST", body: { account: claims.sub } }),
