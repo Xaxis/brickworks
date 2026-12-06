@@ -40,9 +40,20 @@ geometry in front of them.
   too: "techniques", "technique <name>", "photo search", "photo choose",
   "parts list", "tile picture N", "new parts". `dockfill probe`
   (`src/dev/dockfill_probe.gd`) drives each at 1280 x 860, and at 390 x 844
-  with `--phone` mounted as the Parts sheet would be. Still the bin's alone
-  under the studio's frame: Build from a set (its counts, booklets, steps),
-  own palettes, Prints hidden, double-click to swap, the sticker sheet.
+  with `--phone` mounted as the Parts sheet would be. Building from a set
+  shows in the browser too (`set_source`, Main's `_bin`, keeps the set's
+  model: `build_from`, its counts, its booklet): a set's number typed is
+  offered on the set's line (role DockBanner: "set words", "set count",
+  "set build", "all parts back", "booklet <file>", "step back/on/words/
+  stop"), the list is the set's parts each in its colour (`_show_set`), a
+  tile counting what is left (`set_left`, `PartsBin.count_words`) and taken
+  in its colour. A double-click on a tile with parts selected swaps them for
+  it (`_double_clicked`: `Verbs.replace`, under Fits `PartFits.put_on`), and
+  "Only parts made in it" in the colour popover keeps the list to the colour
+  (`_only_made`, `PartsBin._kept_of`). Still the bin's alone under the
+  studio's frame: own palettes (Claude's palette tool has them), the Prints
+  toggle (the browser folds prints under their part instead), the sticker
+  sheet's button, and a model's own sub-assembly named in the search.
 - `a part made while the library is read` (`src/parts/part_library.gd`,
   `PartLibrary.begin_reading`, `bind`, `here`; libread 2026-11-28): every
   worker that reads the library reads a version of it, its own object

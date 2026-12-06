@@ -20942,3 +20942,21 @@ msgstr "Piezas nuevas"
 
 msgid "Click to hold it whole"
 msgstr "Haz clic para tomarla entera"
+
+msgid "All parts"
+msgstr "Todas las piezas"
+
+msgid "Every part again, the set let go"
+msgstr "Todas las piezas otra vez, el set dejado"
+
+msgid "The step before"
+msgstr "El paso anterior"
+
+msgid "The next step"
+msgstr "El paso siguiente"
+
+msgid "Stop following the booklet"
+msgstr "Dejar de seguir el folleto"
+
+msgid "%s of the set's parts, each in its colour"
+msgstr "%s piezas del set, cada una en su color"

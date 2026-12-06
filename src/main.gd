@@ -12299,6 +12299,12 @@ func parts_dock() -> Control:
 	# A construction from Techniques held whole, as the bin's is.
 	_parts_dock.construction_chosen.connect(func(parts: Array, what: String) -> void:
 		_verbs.hold(parts, what))
+	# A set built from (My collection's Build from, ?parts=, a set's number
+	# typed): the bin keeps the set, its counts and its booklet; the browser
+	# shows them.
+	_parts_dock.set_source = _bin
+	# A double-click on a tile swaps the selection for it (Verbs.replace).
+	_parts_dock.verbs = _verbs
 	# Replace…'s Like this, listed and swapped by the bin's own (Shell._replace).
 	_parts_dock.like_parts = func(needles: PackedStringArray) -> Array:
 		return _bin.call("_liked", needles) if _bin != null else []

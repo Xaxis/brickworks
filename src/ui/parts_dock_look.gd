@@ -230,6 +230,11 @@ static func _standin(dark: bool) -> Theme:
 	var foot := _box(_c(dark, "panel_hi"), 0, 10, 8, line, 0)
 	foot.border_width_top = 1
 	theme.set_stylebox("panel", "DockFoot", foot)
+	# Building from a set: its line, a mode the dock is in, on the accent's
+	# soft ground.
+	theme.add_type("DockBanner")
+	theme.set_type_variation("DockBanner", "PanelContainer")
+	theme.set_stylebox("panel", "DockBanner", _box(_c(dark, "accent_soft"), R2, 10, 8, _c(dark, "accent_edge"), 1))
 	# How many printed and stickered versions a tile holds, at its corner.
 	var badge := _box(_c(dark, "raised"), 999, 6, 1, strong, 1)
 	var badge_hover := _box(_c(dark, "panel_hi"), 999, 6, 1, _c(dark, "ink_faint"), 1)

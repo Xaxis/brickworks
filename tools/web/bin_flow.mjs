@@ -126,8 +126,18 @@ for (const phone of [false, true]) {
   // on a phone the Parts sheet's own chip.
   if (!phone) await press("parts_more_kinds", 60);
   await press("techniques", 60);
-  const row = await where("technique window in a wall", 60);
-  check("Techniques lists its constructions, \"window in a wall\" among them", Boolean(row));
+  // The bin made a row for each of the ninety, "window in a wall" among them
+  // wherever it was; the browser's grid makes tiles only for those in sight
+  // (virtualised), so on a desk its first screenful of constructions is what
+  // is read here, and the window is found by typing (2), as a person finds it.
+  const tiles = async () => Object.keys(await controls()).filter((k) => k.startsWith("technique "));
+  let row = await where("technique window in a wall", phone ? 60 : 2);
+  if (!phone && !row) {
+    for (let n = 0; n < 240 && (await tiles()).length === 0; n++) await page.waitForTimeout(250);
+    row = (await tiles()).length > 0 ? (await controls())[(await tiles())[0]] : null;
+  }
+  check(phone ? "Techniques lists its constructions, \"window in a wall\" among them"
+    : `Techniques lists its constructions as tiles (${(await tiles()).slice(0, 3).join(", ")})`, Boolean(row));
   // Their pictures are drawn in a frame or two each; a software renderer
   // takes a while over the first screenful.
   await page.waitForTimeout(phone ? 15000 : 10000);

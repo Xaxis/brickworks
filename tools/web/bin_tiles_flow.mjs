@@ -50,6 +50,10 @@ mkdirSync(out, { recursive: true });
 // A tile is drawn when this share of its square is in the colour in hand. A
 // blank one has none; a 1 x 1 brick's picture covered a tenth of it.
 const DRAWN = 0.05;
+// The fewest tiles wholly in sight that make the reading mean something: the
+// parts browser's tiles are bigger than the old bin's, two across its column at
+// 1400 x 900 and three rows in sight, so six (dockfill; the bin's was eight).
+const LEAST_TILES = 6;
 // When each photograph is asked for: early enough that it is taken inside
 // --within ms of the bin showing on a machine drawing in software.
 const SHOOT_AT = Number(args.at || 300);
@@ -154,7 +158,7 @@ check(`the new tiles' first frame, ${first >= 0 ? read[first].took : "?"} ms aft
   + `drew all ${tiles2.length}: ${first >= 0 ? read[first].drawn : 0} (`
   + `${first >= 0 ? read[first].shares.map((x) => Math.round(x * 100)).join("%, ") : ""}%), `
   + `and no later photograph had a blank tile (${blank})`,
-  first >= 0 && tiles2.length >= 8 && read[first].drawn === tiles2.length && blank === 0);
+  first >= 0 && tiles2.length >= LEAST_TILES && read[first].drawn === tiles2.length && blank === 0);
 const names2 = (await page.evaluate(() => window.brickworksState || {})).tile_names || [];
 console.log(`    the tiles read: ${names2.join(" | ")}`);
 check(`each tile in sight is named in words, not a number, no two alike (${names2.length} tiles, `
@@ -200,7 +204,7 @@ async function shootAt(since, name, what, list0, timed = true) {
   console.log(`    ${name}: photographed ${asked - since} to ${took - since} ms after ${what}; `
     + `each tile's square in the colour in hand: ${shares.map((x) => Math.round(x * 100)).join("%, ")}%`);
   check(`every tile in sight drawn, a picture or its part drawn, none blank: ${drawn} of ${tiles.length}`,
-    tiles.length >= 8 && drawn === tiles.length);
+    tiles.length >= LEAST_TILES && drawn === tiles.length);
   if (timed) {
     check(`the photograph showing them was taken by ${took - since} ms after ${what} (${within} meant)`,
       took - since <= within);

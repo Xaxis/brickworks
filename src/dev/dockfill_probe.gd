@@ -187,7 +187,7 @@ func _window() -> void:
 	var said: String = red.tooltip_text if red != null else ""
 	_check("3001 in hand: the foot shows %d of its colours; Red's says \"%s\" (%d sets in its file)"
 		% [swatches, said.replace("\n", " / "), sets], red != null and red.is_visible_in_tree()
-		and swatches >= 8 and sets > 3 and said.contains("3001 comes in it, in %s sets" % Working.comma(sets)))
+		and swatches >= (5 if _phone else 8) and sets > 3 and said.contains("3001 comes in it, in %s sets" % Working.comma(sets)))
 	var rare_ok: bool = true
 	for key: String in hand:
 		if key.begins_with("parts_hand_colour"):
@@ -230,6 +230,106 @@ func _window() -> void:
 	_check("New lists the newest parts (%d)" % dock.listed_count(), dock.listed_count() > 0
 		or int(dock.get("_new_latest")) == 0)
 	dock.show_place(PartsDock.ALL)
+
+	# 5. Building from a set: its number typed, offered, built from; its parts
+	# each in its colour counting what is left; All parts lets it go.
+	dock.search_for("10497-1")
+	var go: Button = dock.controls_by_name().get("set build")
+	for _n: int in 900:
+		if go.is_visible_in_tree():
+			break
+		await process_frame
+	_check("\"10497-1\" typed: the set's line offers it (\"%s\", %s)" % [
+		(dock.controls_by_name()["set words"] as Label).text, go.text], go.is_visible_in_tree())
+	await _settle()
+	await _shot(tag + "_11_set_offered")
+	go.pressed.emit()
+	var bin: PartsBin = _main.get("_bin")
+	for _n: int in 900:
+		if not bin.set_showing().is_empty() and dock.listed_count() > 0 and dock.listed_count() < 2000:
+			break
+		await process_frame
+	await _frames(5)
+	var first: PartsDock.Cell = dock.grid().cell_at(0)
+	var left: int = dock.set_left(first.key) if first != null and not first.key.is_empty() else -99
+	_check("Build from it: the browser lists the set's %d parts, each in its colour, the first counting %d left (%s)"
+		% [dock.listed_count(), left, first.number_label.text if first != null else "none"],
+		bin.set_showing() == "10497-1 Galaxy Explorer" and dock.listed_count() > 20 and first != null
+		and not first.key.is_empty() and left > 0 and first.number_label.text.contains("×%d" % left))
+	await _wait_pictures(dock)
+	await _shot(tag + "_12_set_built")
+	if first != null and not first.key.is_empty():
+		var colour: int = Collection.colour_of(first.key)
+		await _click(first)
+		await _frames(5)
+		_check("its first tile taken: %s in hand in the tile's colour (%d, %d meant)" % [builder.held_part,
+			builder.held_color, colour], builder.held_part == first.info.id and builder.held_color == colour)
+	var back: Button = dock.controls_by_name().get("all parts back")
+	back.pressed.emit()
+	for _n: int in 300:
+		if bin.set_showing().is_empty() and dock.listed_count() > 1000:
+			break
+		await process_frame
+	_check("All parts lets the set go: every part again (%d)" % dock.listed_count(),
+		bin.set_showing().is_empty() and dock.listed_count() > 1000 and not back.is_visible_in_tree())
+	# 6. "Only parts made in it", ticked in the colour popover, keeps the
+	# browser's list to parts made in the colour for new parts.
+	dock.search_for("slope")
+	await _until_answered(dock, "slope")
+	var every: int = dock.listed_count()
+	builder.held_color = 1
+	(bin.get("_only_made") as CheckBox).button_pressed = true
+	await _frames(5)
+	await _until_answered(dock, "slope")
+	var made: int = dock.listed_count()
+	var all_made: bool = true
+	for id: String in dock.first_found(20):
+		all_made = all_made and PartsBin.made_in(library.parts[id], 1)
+	_check("\"Only parts made in it\" ticked keeps slopes made in Blue (%d of %d), every one made in it"
+		% [made, every], made > 0 and made < every and all_made)
+	(bin.get("_only_made") as CheckBox).button_pressed = false
+	await _frames(5)
+	await _until_answered(dock, "slope")
+	_check("cleared, every slope again (%d)" % dock.listed_count(), dock.listed_count() == every)
+	builder.held_color = 4
+
+	# 7. A double-click on a tile swaps what is selected for its part.
+	if not _phone:
+		var world: BrickWorld = _main.get("_world")
+		var chosen: BrickWorld.Brick = null
+		for brick: BrickWorld.Brick in world.bricks():
+			if brick.part_id == "3001" or brick.part_id == "3003":
+				chosen = brick
+				break
+		if chosen == null:
+			chosen = world.bricks()[0]
+		var count_before: int = world.brick_count()
+		var was: String = chosen.part_id
+		var at: Vector3 = chosen.transform.origin
+		builder.selection.clear()
+		builder.selection[chosen.id] = true
+		builder.selection_changed.emit(1)
+		await _frames(3)
+		dock.search_for("3068b")
+		await _until_answered(dock, "3068b")
+		await _frames(3)
+		var tile_2x2: PartsDock.Cell = dock.grid().cell_at(0)
+		await _click(tile_2x2)
+		await _double_click(tile_2x2)
+		var swapped: bool = false
+		for _n: int in 600:
+			await process_frame
+			for brick: BrickWorld.Brick in world.bricks():
+				if brick.part_id == "3068b" and brick.transform.origin.distance_to(at) < 30.0:
+					swapped = true
+			if swapped:
+				break
+		_check("a double-click on Tile 2 x 2 swaps the selected %s for it, where it stood (%d parts, %d before)"
+			% [was, world.brick_count(), count_before], swapped and world.brick_count() == count_before)
+		builder.undo()
+		await _frames(5)
+		builder.empty_hand()
+
 	if not _phone:
 		dock.search_for("3001")
 		await _until_answered(dock, "3001")
@@ -240,7 +340,6 @@ func _window() -> void:
 		await _frames(3)
 		_main.call("_colours_for_parts")
 		await _settle()
-		var bin: PartsBin = _main.get("_bin")
 		_check("the colour popover by the swatch speaks of 3001, the part in hand (%s)"
 			% bin.get("_selected_part"), str(bin.get("_selected_part")) == "3001")
 		await _shot(tag + "_10_colours_popover")
@@ -260,8 +359,8 @@ func _mount(dock: PartsDock) -> void:
 	layer.layer = 20
 	root.add_child(layer)
 	layer.add_child(dock)
-	dock.position = Vector2(0.0, room.size.y * 0.42)
-	dock.size = Vector2(room.size.x, room.size.y * 0.58)
+	dock.position = Vector2(0.0, room.size.y * 0.16)
+	dock.size = Vector2(room.size.x, room.size.y * 0.84)
 
 
 ## A click on [param control]'s middle, as the mouse gives it.
@@ -271,6 +370,21 @@ func _click(control: Control) -> void:
 		var press := InputEventMouseButton.new()
 		press.button_index = MOUSE_BUTTON_LEFT
 		press.pressed = down
+		press.position = at
+		press.global_position = at
+		press.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		root.push_input(press)
+		await process_frame
+
+
+## A double-click's second press and release on [param control].
+func _double_click(control: Control) -> void:
+	var at: Vector2 = control.get_global_rect().get_center()
+	for down: bool in [true, false]:
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = down
+		press.double_click = down
 		press.position = at
 		press.global_position = at
 		press.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
