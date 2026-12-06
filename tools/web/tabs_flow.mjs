@@ -41,7 +41,7 @@
 //
 // Signs in as a throwaway account of its own, deleted at the end, so the
 // tabs other flows have open on the shared test account are not among its.
-import { askApp, launch, saveByKeys, withAssistant } from "./browser.mjs";
+import { askApp, launch, withAssistant } from "./browser.mjs";
 import { mintSession, STORAGE_KEY } from "./session.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -291,7 +291,7 @@ for (const tab of TABS) {
 console.log("\na save in one tab, kept while the others write");
 const [house, kart, tree] = TABS;
 const savedKey = `${USER}/models/${house.name}.ldr`;
-await saveByKeys(house.page);
+await house.page.mouse.click((await controlAt(house.page, "save")).x, (await controlAt(house.page, "save")).y);
 check(`"${house.name}" saved in its tab reaches the browser's storage`,
   await until(async () => Boolean((await stored(house.page, savedKey))[savedKey]), 120));
 for (const tab of [kart, tree]) {
@@ -310,7 +310,7 @@ check(`the tree's tab opens "${house.name}" from the saved models`,
   await titleBecomes(tree.page, `${house.name} — Brickworks`, 60));
 check(`the house's tab deletes another part`, await deleteAPart(house.page));
 const after = (await state(house.page)).bricks;
-await saveByKeys(house.page);
+await house.page.mouse.click((await controlAt(house.page, "save")).x, (await controlAt(house.page, "save")).y);
 // The page says when its writes are in the browser's storage.
 await wait(2000);
 await until(async () => (await house.page.evaluate(() => window.brickworksUnstored ? window.brickworksUnstored() : 0)) === 0, 180);

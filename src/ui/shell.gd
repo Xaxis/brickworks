@@ -2152,6 +2152,10 @@ func app_rows() -> Array:
 		return APP_MENU
 	var out: Array = APP_MENU.duplicate()
 	out.insert(out.find("feedback") + 1, "settings")
+	# Save first (the lead, 12-06): a phone's bar has no tab with the unsaved
+	# dot that is the desk's Save, and More's Save was two taps down.
+	out.insert(0, "-")
+	out.insert(0, "save")
 	return out
 
 

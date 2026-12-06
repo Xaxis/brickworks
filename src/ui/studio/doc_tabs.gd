@@ -12,10 +12,15 @@ const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 
 signal new_wanted
 signal close_wanted
+## The dot pressed: the model saved, as File › Save and Ctrl+S save it.
+signal save_wanted
 
 var _tab: PanelContainer
 var _row: HBoxContainer
-var _dot: Label
+## The unsaved dot, which is the bar's Save (the lead, 12-06): no Save button
+## on the top bar; while the model has changes not saved the dot is there, a
+## button that says "Save (Ctrl+S)" under the pointer and saves when pressed.
+var _dot: Button
 var _close: Button
 var _new: Button
 var _name: LineEdit
@@ -36,15 +41,20 @@ func _init() -> void:
 	_row = HBoxContainer.new()
 	_row.theme_type_variation = &"ToolRow"
 	_tab.add_child(_row)
-	_dot = Label.new()
+	_dot = Button.new()
 	_dot.name = "unsaved"
-	_dot.theme_type_variation = &"StatusText"
-	# The accent over the status words' grey: the site's yellow for a mark.
-	_dot.self_modulate = Color(1.0, 0.95, 0.35)
+	_dot.theme_type_variation = &"IconButton"
+	# The site's yellow for a mark, over the button's own words colour.
+	for colour: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		_dot.add_theme_color_override(colour, Color(1.0, 0.95, 0.35))
 	_dot.text = "●"
-	_dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_dot.tooltip_text = "Changed since it was saved"
-	_dot.mouse_filter = Control.MOUSE_FILTER_PASS
+	_dot.tooltip_text = "Save (Ctrl+S)"
+	_dot.accessibility_name = "Save"
+	_dot.accessibility_description = "Changed since it was saved"
+	FocusGuard.by_keyboard(_dot)
+	_dot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_dot.pressed.connect(func() -> void: save_wanted.emit())
 	_dot.visible = false
 	_close = Button.new()
 	_close.name = "doc_close"
@@ -83,17 +93,25 @@ func hold_name(field: LineEdit) -> void:
 	_row.add_child(_close)
 
 
-## The dot, while the model has changes not saved.
+## The dot, the bar's Save, while the model has changes not saved.
 func show_unsaved(unsaved: bool) -> void:
 	if _dot.visible != unsaved:
 		_dot.visible = unsaved
-		_dot.accessibility_name = "Not saved" if unsaved else ""
 
 
 func is_unsaved_shown() -> bool:
 	return _dot.visible
 
 
-## The tab's controls by the names a browser check presses them by.
+## Its tooltip with the key as this keyboard writes it: "Save (Ctrl+S)".
+func tell_save_tip(words: String) -> void:
+	_dot.tooltip_text = words
+
+
+## The tab's controls by the names a browser check presses them by; the dot
+## as the save control while it shows (tabs and firstminute press it).
 func controls_by_name() -> Dictionary:
-	return {"doc_tab": _tab, "doc_close": _close, "doc_new": _new}
+	var out: Dictionary = {"doc_tab": _tab, "doc_close": _close, "doc_new": _new}
+	if _dot.visible:
+		out["save"] = _dot
+	return out
