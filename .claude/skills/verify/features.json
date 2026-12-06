@@ -3025,6 +3025,14 @@
       "tests": []
     },
     {
+      "id": "cli:partsdock probe",
+      "kind": "cli",
+      "entry": "src/dev/partsdock_probe.gd",
+      "reach": "tools/probe.sh partsdock_probe --search (headless: 30 queries' first results p95 under 50 ms, 20 builder queries' part in the first row, a colour named, prints folded, Favourites, a kind, a pool of tiles); PROBE_SIZE=1280x720 tools/probe.sh partsdock_probe --pictures=DIR --place (mounted where the parts column is: pictures dark and light, scrolling with pictures, 3001 dragged and clicked from the dock and the bin, Save's bytes the same); 1920x1080, and 390x844 with --phone",
+      "area": "parts",
+      "tests": []
+    },
+    {
       "id": "cli:partstep bench",
       "kind": "cli",
       "entry": "src/dev/partstep_bench.gd",
@@ -8683,6 +8691,14 @@
       "kind": "ui",
       "entry": "src/ui/parts_bin.gd",
       "reach": "godot --path .  (P, or the Parts list button)",
+      "area": "parts",
+      "tests": []
+    },
+    {
+      "id": "ui:parts browser",
+      "kind": "ui",
+      "entry": "src/ui/parts_dock.gd",
+      "reach": "Main.parts_dock(), mounted by the studio's left dock (studioshell) or the phone's Parts sheet; tools/probe.sh partsdock_probe mounts it where the parts column is",
       "area": "parts",
       "tests": []
     },

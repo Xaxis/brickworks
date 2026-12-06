@@ -75,6 +75,8 @@ var _store: ModelStore
 var _floor: FloorLayer
 var _bar: ModelBar
 var _bin: PartsBin
+## The parts browser, once asked for (parts_dock).
+var _parts_dock: Control
 ## The assistant's panel (a Later class), made with the connector the first
 ## time either is asked for (_make_chat): at the start only when the
 ## assistant is shown. Its dock is always there, holding [member _chat_seat].
@@ -7782,35 +7784,21 @@ func _build_ui() -> void:
 	# The eyedropper changes what is held, so the bin and the palette have
 	# to follow — a swatch that still shows red after picking up a blue
 	# brick is a swatch that is lying.
+	# The parts dock follows the builder's part and colour itself.
 	_builder.picked.connect(func(part_id: String, color_code: int) -> void:
 		_bin.show_held(part_id, color_code)
 		_refresh_preview()
 		_bar.say("picked %s" % _part_said(part_id)))
 
 	_bin.part_chosen.connect(_on_part_chosen)
-	_bin.chose_by_keyboard.connect(func() -> void:
-		_aim_by_keys = true
-		_refresh_preview())
+	_bin.chose_by_keyboard.connect(_on_part_chosen_by_keys)
 	_bin.construction_chosen.connect(func(parts: Array, what: String) -> void:
 		_verbs.hold(parts, what))
 	_bin.own_assembly_chosen.connect(_hold_own_assembly)
 	_bin.color_chosen.connect(_on_color_chosen)
 	_bin.swatch_pressed.connect(_on_swatch_pressed)
-	# A part dragged out of the bin: in hand from the start of the drag
-	# (part_chosen), its ghost after the pointer over the model, and put
-	# down where it is let go. Let go over a panel, it stays in hand.
-	_bin.part_drag_moved.connect(func(at: Vector2) -> void:
-		if _over_panel_at(at):
-			_builder.hide_preview()
-		else:
-			_refresh_preview(at))
-	_bin.part_dropped.connect(func(let_go: Vector2) -> void:
-		var at: Vector2 = _true_point(let_go)
-		if _over_panel_at(at) or _store.laying:
-			return
-		_aim_at(at)
-		_builder.place()
-		_refresh_preview(at))
+	_bin.part_drag_moved.connect(_on_part_drag_moved)
+	_bin.part_dropped.connect(_on_part_dropped)
 
 	# The parts bin at the top of the left-hand column, its colours under it.
 	# The model tree and the properties are down the right (_side), so the
@@ -11868,6 +11856,52 @@ func _on_part_chosen(part_id: String) -> void:
 	_refresh_preview()
 
 
+## A part taken from the keyboard (the bin's or the parts dock's Enter): the
+## keys aim what is in hand.
+func _on_part_chosen_by_keys() -> void:
+	_aim_by_keys = true
+	_refresh_preview()
+
+
+## A part dragged out of the bin or the parts dock: in hand from the start of
+## the drag (part_chosen), its ghost after the pointer over the model, and put
+## down where it is let go. Let go over a panel, it stays in hand.
+func _on_part_drag_moved(at: Vector2) -> void:
+	if _over_panel_at(at):
+		_builder.hide_preview()
+	else:
+		_refresh_preview(at)
+
+
+func _on_part_dropped(let_go: Vector2) -> void:
+	var at: Vector2 = _true_point(let_go)
+	if _over_panel_at(at) or _store.laying:
+		return
+	_aim_at(at)
+	_builder.place()
+	_refresh_preview(at)
+
+
+## The parts browser (PartsDock), made the first time it is asked for and
+## wired to the very handlers the bin's tiles are: a click or a drag from it
+## puts down what the bin's would. The studio mounts it in its left dock
+## (studioshell) and the phone as its Parts sheet; nothing is mounted here.
+func parts_dock() -> Control:
+	if _parts_dock != null:
+		return _parts_dock
+	_parts_dock = Later.make(&"PartsDock")
+	_parts_dock.library = _library
+	_parts_dock.thumbnails = _thumbnails
+	_parts_dock.builder = _builder
+	_parts_dock.by_finger = _phone_wanted()
+	_parts_dock.part_chosen.connect(_on_part_chosen)
+	_parts_dock.chose_by_keyboard.connect(_on_part_chosen_by_keys)
+	_parts_dock.color_chosen.connect(_on_color_chosen)
+	_parts_dock.part_drag_moved.connect(_on_part_drag_moved)
+	_parts_dock.part_dropped.connect(_on_part_dropped)
+	return _parts_dock
+
+
 ## A part by the name its tile shows ("Brick 2 × 4"), its number where the
 ## catalogue has none: the status bar said "3001 ready" when a part came,
 ## a number a first visitor never typed and does not know (ux12).
@@ -14808,7 +14842,7 @@ func _over_panel_at(point: Vector2) -> bool:
 			return true
 	else:
 		for panel: Control in [_bin_dock, _props_dock, _chat_dock, _bar, _gizmo, _notices,
-				_tool_column]:
+				_tool_column, _parts_dock if _parts_dock != null and _parts_dock.is_inside_tree() else null]:
 			if panel != null and panel.visible \
 					and panel.get_global_rect().has_point(point):
 				return true
