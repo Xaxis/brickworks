@@ -520,6 +520,89 @@ a:focus-visible { border-radius: var(--r-1); }
 	.site-head .nav .cta { flex: 0 1 auto; white-space: normal; text-wrap: balance; text-align: center; line-height: 1.1; }
 }
 
+/* The site's one search (headsearch, 2026-12-06; web/site-search.js): the
+   site's .search box after the mark, where sites put theirs, from 1100 px;
+   under that a magnifier, a finger's 44 px, which opens the box across the
+   whole bar with Cancel at its end. On a phone the magnifier stands beside
+   Open the studio, the mark giving it room as it gives the button room
+   (its word wraps out of sight first). What it finds drops under it: rows
+   of a picture and two lines, each a finger's 44 px, in groups. */
+.site-head .bar { position: relative; }
+.site-search { position: relative; flex: 0 1 300px; min-width: 180px; margin: 0; }
+.site-search .search input { height: var(--control-h); border-radius: var(--r-pill); }
+.site-search-open, .site-search-close { display: none; }
+.site-search-open {
+	flex: none; place-items: center; width: var(--control-h); height: var(--control-h); border-radius: var(--r-pill);
+	color: var(--ink-soft);
+}
+.site-search-open:hover { color: var(--ink); background: var(--panel); }
+.site-search-open .icon { width: 20px; height: 20px; }
+.site-search-close { flex: none; min-height: var(--control-h); padding-inline: 8px; white-space: nowrap; }
+.site-search-list {
+	position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; width: max(100%, 400px);
+	max-height: min(70dvh, 600px); overflow-y: auto; overscroll-behavior: contain; padding: 6px;
+	background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-2);
+}
+.site-search-list[hidden] { display: none; }
+.site-search-list [role="group"] + [role="group"] { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+.site-search-list .kind {
+	display: flex; align-items: center; justify-content: space-between; margin: 6px 8px 2px; min-height: 24px;
+	color: var(--ink-faint); font-size: var(--t-tiny); font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em;
+}
+.site-search-list .kind .link { min-height: 32px; padding: 0 4px; text-transform: none; letter-spacing: 0; }
+/* A row, in the box and on the results page: its picture (a model's or a
+   set's, a builder's face, or the group's icon on a tile), then its name
+   and one quiet line. */
+:is(.site-search-list [role="option"], .search-results a) {
+	display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 2px 12px; min-height: 48px;
+	padding: 4px 8px; border-radius: var(--r-1); color: var(--ink); text-decoration: none;
+}
+:is(.site-search-list [role="option"], .search-results a) > :is(img, .pic, .avatar) {
+	width: 48px; height: 36px; object-fit: contain; border-radius: var(--r-1); background: var(--panel-hi);
+}
+:is(.site-search-list [role="option"], .search-results a) > .avatar { width: 36px; height: 36px; margin-inline: 6px; border-radius: 50%; }
+:is(.site-search-list [role="option"], .search-results a) > .pic { display: grid; place-items: center; color: var(--ink-soft); }
+:is(.site-search-list [role="option"], .search-results a) .words { display: grid; min-width: 0; }
+:is(.site-search-list [role="option"], .search-results a) .words b {
+	font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+:is(.site-search-list [role="option"], .search-results a) .words small {
+	color: var(--ink-soft); font-size: var(--t-tiny); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.site-search-list [role="option"]:hover, .site-search-list [role="option"][aria-selected="true"], .search-results a:hover {
+	background: var(--panel-hi);
+}
+.site-search-list [role="option"].all .words b { color: var(--accent-ink, var(--ink)); font-weight: 600; }
+/* The results page (/search): the rows a little bigger, in two columns
+   where there is room. */
+.search-results { display: grid; gap: 4px var(--s-4); margin: 0; padding: 0; list-style: none; }
+.search-results a { grid-template-columns: 64px minmax(0, 1fr); min-height: 60px; }
+.search-results a > :is(img, .pic) { width: 64px; height: 48px; }
+.search-results a > .avatar { width: 44px; height: 44px; margin-inline: 10px; }
+@media (width >= 900px) { .search-results { grid-template-columns: 1fr 1fr; } }
+[data-search-panels] .more { margin: var(--s-5) 0 0; }
+.search-again { width: 100%; }
+@media (width < 1100px) {
+	.site-search { flex: none; min-width: 0; }
+	.site-search > .search { display: none; }
+	.site-search-open { display: inline-grid; }
+	/* Opened: across the whole bar, over the mark and the buttons. */
+	.site-search.open {
+		position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; gap: var(--s-2);
+		background: var(--bg);
+	}
+	.site-search.open > .search { display: block; flex: 1; min-width: 0; }
+	.site-search.open > .site-search-open { display: none; }
+	.site-search.open > .site-search-close { display: inline-flex; }
+	.site-search.open .site-search-list { left: 0; right: 0; width: auto; max-height: calc(100dvh - var(--head-h) - var(--s-4)); }
+}
+@media (width < 900px) {
+	/* Beside Open the studio: the nav no longer fills the bar. */
+	.site-head .site-search { margin-left: auto; }
+	.site-head .nav { flex: none; }
+	.site-head .nav .cta { margin-left: 0; }
+}
+
 /* -- buttons ------------------------------------------------------- */
 
 /* Primary (.cta, yellow: the way in), secondary (.cta.ghost, and any

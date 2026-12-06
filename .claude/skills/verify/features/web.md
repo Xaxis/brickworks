@@ -3541,6 +3541,29 @@ plan with Claude as the client.
   arrows move, Enter opens the row moved to or sends the search to
   `/gallery?q=` in the page's language, Escape closes. landing_check's
   `search`.
+- `the site's search in every header` (headsearch, 2026-12-06; docs/APP_UX14.md
+  block 3): `web/_shell.html`'s `form.site-search[data-site-search]` after the
+  mark on every page (`tools/site_shell.py`, the server's pages through
+  `siteChrome`), the box from 1100 px, a 44 px magnifier under it that opens
+  it across the bar (Cancel, Escape), beside Open the studio on a phone.
+  `web/site-search.js` (imported by `web/follow.js`): "/" anywhere unless the
+  page has its own `[aria-keyshortcuts="/"]` search in view (gallery, home,
+  docs); as it is typed `GET /api/share?op=suggest&q=` (`api/share.js`
+  `suggest`, `api/_suggest.js` `suggestGroups`): models, builders (makers of a
+  listed model whose name holds a typed word), sets, Talk's threads and the
+  docs (`/docs/search.json`, read from the deployment past its protection),
+  each group ranked by `api/_search.js`, the best group first (tier, quality,
+  every word as typed; a handle typed is that builder), `PAGE_KEPT` at the CDN
+  under the gallery and talk tags. Answers kept per page; the list's
+  `data-for` names whose answer it shows. Enter opens `/search?q=`
+  (`web/search.html`, noindex, copies in de/fr/es): the groups as tabs
+  (`web/tabs.js`), 24 a group (`&n=all`), each with its place's own search.
+  The last six searches on the device (`brickworks.search.recent`), offered on
+  an empty box, Clear all. `tools/web/headsearch_flow.mjs` (every page of
+  site_check's list at 1280/390/360, "/", the phone's open, 20 builders'
+  queries of `tests/headsearch_queries.tsv` right in the first group on 18,
+  rows within 150 ms of a key at p95 from the CDN, the results' tabs, recent,
+  axe); `tests/test_suggest.py`.
 - `home hero` (herostudio, 2026-11-26; docs/HOME.md "The hero", docs/HERO.md
   the competitors): signed out, `#home` is the h1 "Design LEGO® models in
   your browser", one `.lede`, `.home-acts` with `a.start` (Start building,

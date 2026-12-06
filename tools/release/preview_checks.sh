@@ -160,6 +160,13 @@ declare -A CMD=(
   # deleted after with their model. Before talk.sql is applied, only its
   # waiting page: /talk says it is not open, the homepage leaves it out.
   [talk]="tools/web/talk_flow.mjs --url=$P --out=$S/${TAG}_talk"
+  # The site's one search in every header (headsearch, docs/APP_UX14.md
+  # block 3): the box on every page of site_check's list at 1280, 390 and 360
+  # with the header on one line, "/", the phone's magnifier, twenty builders'
+  # searches right in the first group on 18 and their rows within 150 ms of a
+  # key from the CDN, /search's tabs, recent searches, axe. Signed out: it
+  # writes nothing.
+  [headsearch]="tools/web/headsearch_flow.mjs --url=$P --out=$S/${TAG}_headsearch"
   # Ask the builders (askhelp, supabase/talk_asks.sql, docs/SOCIAL.md section
   # 12): a model shared with its steps, an ask about step 2 with two parts
   # (and a part not in it, another's model, under 13 refused), the thread

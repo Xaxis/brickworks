@@ -1,0 +1,354 @@
+// The site's one search, in every page's header (headsearch, 2026-12-06;
+// docs/APP_UX14.md block 3), driven as a person uses it.
+//
+//   node tools/web/headsearch_flow.mjs --url=https://<deployment> [--out=DIR] [--signed-in]
+//     [--only=pages,keys,phone,groups,timing,results,recent,a11y,shots] [--lang-pages]
+//   (VERCEL_BYPASS / BW_BYPASS in the environment for a protected preview)
+//
+// What it asks, each read off the page:
+//   pages    every page in site_check's list (and Talk, a model's page, its
+//            maker's profile, the results page) has the box in its header:
+//            at 1280 the field shown, the header one line; at 390 and 360 the
+//            magnifier shown, 44 px, and Open the studio and the header still
+//            one line, nothing sideways; in each language at 390 and 360
+//   keys     "/" puts the cursor in the header's box on a page with no
+//            search of its own (/faq), and in the page's own on the gallery
+//   phone    at 390 the magnifier opens the box across the bar, typing
+//            offers rows (each 44 px or more), Cancel shuts it
+//   groups   tests/headsearch_queries.tsv: twenty builders' searches, the
+//            first group the one meant and its first row right on 18
+//   timing   each of those typed again, its answer kept by the CDN: the time
+//            from its last key to its rows, p95 under 150 ms
+//   results  Enter opens /search?q= with the groups as tabs, the first the
+//            box's first group, and another tab shows its own rows
+//   recent   a search made is offered on the next page's empty box, and
+//            Clear forgets it
+//   a11y     axe on the header with its rows open, and on the results page:
+//            nothing serious or critical
+//   shots    pictures at 1280 and 390, light and dark, and German once
+import { launch } from "./browser.mjs";
+import { mkdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(here, "../..");
+const args = Object.fromEntries(process.argv.slice(2).map((a) => {
+  const [k, ...rest] = a.replace(/^--/, "").split("=");
+  return [k, rest.join("=") || true];
+}));
+if (!args.url) {
+  console.error("headsearch_flow: --url is required");
+  process.exit(2);
+}
+const base = String(args.url).replace(/\/+$/, "");
+const out = String(args.out || "shots/headsearch");
+mkdirSync(out, { recursive: true });
+const only = args.only ? new Set(String(args.only).split(",")) : null;
+const doing = (part) => !only || only.has(part);
+const bypass = process.env.BW_BYPASS || process.env.VERCEL_BYPASS || "";
+const headers = bypass && /^https:/.test(base) ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" } : {};
+const AXE = readFileSync(path.join(here, "axe-core", "axe.min.js"), "utf8");
+
+let passed = 0;
+const failures = [];
+const check = (ok, what) => {
+  if (ok) {
+    passed += 1;
+    console.log(`  ok    ${what}`);
+  } else {
+    failures.push(what);
+    console.log(`  FAIL  ${what}`);
+  }
+  return ok;
+};
+
+const browser = await launch(args["signed-in"] ? {} : { signedOut: true });
+const contextOf = (width, { dark = false, touch = width < 600 } = {}) => browser.newContext({
+  viewport: { width, height: width < 600 ? 844 : 900 }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch,
+  colorScheme: dark ? "dark" : "light", extraHTTPHeaders: headers,
+});
+
+async function open(context, where) {
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e.message || e)));
+  await page.goto(`${base}${where}`, { waitUntil: "load", timeout: 120000 });
+  await page.waitForFunction(() => document.querySelector("form[data-site-search]")?.dataset.started === "yes"
+    || !document.querySelector("form[data-site-search]") || !document.querySelector('script[src="/follow.js"]'),
+  null, { timeout: 30000 }).catch(() => null);
+  page.errors = errors;
+  return page;
+}
+
+/// The header as drawn: whether it has the box, what shows, and its sizes.
+const headerOf = (page) => page.evaluate(() => {
+  const form = document.querySelector(".site-head form[data-site-search]");
+  const bar = document.querySelector(".site-head .bar");
+  const field = form?.querySelector('input[name="q"]');
+  const opener = form?.querySelector(".site-search-open");
+  const cta = document.querySelector(".site-head .nav .cta:not(.ghost)");
+  const box = (el) => (el && el.getClientRects().length ? el.getBoundingClientRect() : null);
+  const lines = (el) => {
+    const r = box(el);
+    if (!r) return 0;
+    const style = getComputedStyle(el);
+    return Math.round(r.height / (parseFloat(style.lineHeight) || r.height));
+  };
+  return {
+    form: Boolean(form), action: form?.getAttribute("action") || "",
+    field: box(field) ? { w: Math.round(box(field).width), h: Math.round(box(field).height) } : null,
+    opener: box(opener) ? { w: Math.round(box(opener).width), h: Math.round(box(opener).height) } : null,
+    bar: Math.round(box(bar)?.height || 0), ctaH: Math.round(box(cta)?.height || 0), ctaLines: lines(cta),
+    ctaText: cta?.textContent.trim() || "", sideways: document.documentElement.scrollWidth > innerWidth + 1,
+  };
+});
+
+// -- the pages -----------------------------------------------------------------
+
+const PAGES = ["/", "/download", "/gallery", "/changelog", "/compare", "/plans", "/library", "/faq", "/privacy", "/takedown",
+  ...["de", "fr", "es"].flatMap((code) => [`/${code}`, ...["download", "plans", "faq", "compare", "gallery", "library"]
+    .map((where) => `/${code}/${where}`)]),
+  "/profile", "/settings", "/talk", "/search", "/search?q=castle"];
+// The gallery's newest model's page and its maker's profile, the server's.
+try {
+  const reply = await fetch(`${base}/api/share?op=list&page=1&fresh=${Date.now()}`, { headers });
+  const first = (await reply.json()).models?.[0];
+  if (/^[A-Za-z0-9]{10}$/.test(first?.id || "")) PAGES.push(`/m/${first.id}`);
+  if (/^[a-z0-9-]{3,24}$/.test(first?.by?.handle || "")) PAGES.push(`/u/${first.by.handle}`);
+} catch {
+  console.log("  note  the gallery did not answer: no model's page nor profile checked");
+}
+
+if (doing("pages")) {
+  console.log("pages: the box in every header");
+  for (const width of [1280, 390, 360]) {
+    const context = await contextOf(width);
+    const list = width === 1280 ? PAGES : PAGES.filter((where) => width === 390 || /^\/(?:(?:de|fr|es)(?:\/|$)|$|faq|talk|m\/)/.test(where));
+    const bad = [];
+    for (const where of list) {
+      const page = await open(context, where);
+      const head = await headerOf(page);
+      const fine = head.form && head.action === "/search" && head.bar <= 61 && !head.sideways
+        && (width >= 1100 ? head.field && head.field.h >= 44 && head.field.w >= 160
+          : head.opener && head.opener.w >= 44 && head.opener.h >= 44 && head.ctaLines <= 1);
+      if (!fine) bad.push(`${where} ${JSON.stringify(head)}`);
+      if (page.errors.length) bad.push(`${where} logged ${page.errors[0]}`);
+      await page.close();
+    }
+    check(!bad.length, `${width} px: ${list.length - bad.length}/${list.length} pages show the search, the header on one line${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
+    await context.close();
+  }
+}
+
+// -- "/" -------------------------------------------------------------------------
+
+if (doing("keys")) {
+  console.log("keys");
+  const context = await contextOf(1280);
+  const page = await open(context, "/faq");
+  await page.keyboard.press("/");
+  const inHeader = await page.evaluate(() => Boolean(document.activeElement?.closest(".site-head form[data-site-search]")));
+  check(inHeader, `"/" on /faq puts the cursor in the header's box (${inHeader})`);
+  await page.goto(`${base}/gallery`, { waitUntil: "load" });
+  await page.waitForTimeout(800);
+  await page.keyboard.press("/");
+  const own = await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
+  check(own === "q", `"/" on /gallery is still the gallery's own search (${own})`);
+  await context.close();
+}
+
+// -- the twenty -------------------------------------------------------------------
+
+const QUERIES = readFileSync(path.join(ROOT, "tests/headsearch_queries.tsv"), "utf8").split("\n")
+  .filter((line) => line.trim() && !line.startsWith("#")).map((line) => {
+    const [q, kind, want] = line.split("\t");
+    return { q, kind, want: new RegExp(want, "i") };
+  });
+
+/// [q] typed into [page]'s box, its last key timed to its own rows.
+async function typed(page, q) {
+  const field = page.locator('.site-head input[name="q"]');
+  if (!(await field.isVisible())) await page.locator(".site-head .site-search-open").click();
+  await field.fill(q.slice(0, -1));
+  await page.waitForTimeout(250);
+  await page.evaluate((want) => {
+    window.__asked = { want, at: 0, shown: 0 };
+    const list = document.getElementById("site-search-list");
+    const seen = () => {
+      if (list.dataset.for === want && !window.__asked.shown) window.__asked.shown = performance.now();
+    };
+    new MutationObserver(seen).observe(list, { attributes: true, childList: true });
+    document.querySelector('.site-head input[name="q"]').addEventListener("keydown", () => { window.__asked.at = performance.now(); }, { once: true });
+  }, q);
+  await page.keyboard.press(q.slice(-1) === " " ? "Space" : q.slice(-1));
+  await page.waitForFunction(() => window.__asked.shown > 0, null, { timeout: 15000 }).catch(() => null);
+  const said = await page.evaluate(() => ({ ms: window.__asked.shown ? window.__asked.shown - window.__asked.at : null,
+    groups: [...document.querySelectorAll('#site-search-list [role="group"]')].map((group) => ({
+      kind: group.getAttribute("aria-label"), first: group.querySelector('[role="option"] b')?.textContent || "",
+      href: group.querySelector('[role="option"]')?.getAttribute("href") || "" })) }));
+  return said;
+}
+
+const KIND_WORDS = { builds: "Models", builders: "Builders", sets: "Sets", talk: "Talk", docs: "Docs" };
+
+if (doing("groups") || doing("timing")) {
+  console.log("groups and timing: twenty builders' searches");
+  const context = await contextOf(1280);
+  const page = await open(context, "/faq");
+  // Each asked once first, as somebody did before: the CDN keeps it.
+  await page.evaluate(async (all) => {
+    for (const q of all) {
+      for (let i = 0; i < 2; i += 1) await fetch(`/api/share?op=suggest&q=${encodeURIComponent(q)}`).then((r) => r.text()).catch(() => "");
+    }
+  }, QUERIES.map((one) => one.q));
+  const times = [];
+  let right = 0;
+  const wrong = [];
+  for (const one of QUERIES) {
+    // A fresh page each: nothing of the last kept in it.
+    await page.goto(`${base}/faq`, { waitUntil: "load" });
+    await page.waitForFunction(() => document.querySelector("form[data-site-search]")?.dataset.started === "yes", null, { timeout: 30000 });
+    const said = await typed(page, one.q);
+    if (said.ms !== null) times.push(said.ms);
+    const first = said.groups[0];
+    const ok = first && first.kind === KIND_WORDS[one.kind] && one.want.test(first.first);
+    if (ok) right += 1;
+    else wrong.push(`${one.q} → ${first ? `${first.kind}: ${first.first}` : "nothing"}`);
+    console.log(`        ${one.q.padEnd(22)} ${said.ms === null ? "  -  " : `${Math.round(said.ms)} ms`.padStart(7)}  ${said.groups.map((g) => `${g.kind}: ${g.first.slice(0, 26)}`).join(" / ")}`);
+  }
+  if (doing("groups")) check(right >= 18, `${right} of ${QUERIES.length} searches right in the first group (bar 18)${wrong.length ? `: ${wrong.join("; ")}` : ""}`);
+  if (doing("timing")) {
+    const sorted = [...times].sort((a, b) => a - b);
+    const p95 = sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)];
+    const p50 = sorted[Math.floor(sorted.length / 2)];
+    check(times.length === QUERIES.length && p95 < 150, `rows within ${Math.round(p95)} ms of the last key at p95 (p50 ${Math.round(p50)} ms, ${times.length} timed; bar 150)`);
+  }
+  await context.close();
+}
+
+// -- the phone -------------------------------------------------------------------
+
+if (doing("phone")) {
+  console.log("phone");
+  const context = await contextOf(390);
+  const page = await open(context, "/faq");
+  await page.locator(".site-head .site-search-open").tap();
+  const opened = await page.evaluate(() => {
+    const form = document.querySelector(".site-head form[data-site-search]");
+    const field = form.querySelector('input[name="q"]');
+    return { open: form.classList.contains("open"), focused: document.activeElement === field,
+      width: Math.round(field.getBoundingClientRect().width) };
+  });
+  check(opened.open && opened.focused && opened.width >= 250, `the magnifier opens the box across the bar, the cursor in it (${JSON.stringify(opened)})`);
+  await page.keyboard.type("castle", { delay: 60 });
+  await page.waitForFunction(() => document.getElementById("site-search-list").dataset.for === "castle", null, { timeout: 20000 }).catch(() => null);
+  const rows = await page.evaluate(() => [...document.querySelectorAll('#site-search-list [role="option"]')]
+    .map((one) => Math.round(one.getBoundingClientRect().height)));
+  check(rows.length >= 3 && rows.every((h) => h >= 44), `typing offers ${rows.length} rows, each 44 px or more (${Math.min(...rows)} px the least)`);
+  await page.screenshot({ path: path.join(out, "phone_390_open_light.png") });
+  const cancel = page.locator(".site-head .site-search-close");
+  const cancelH = Math.round((await cancel.boundingBox())?.height || 0);
+  await cancel.tap();
+  const shut = await page.evaluate(() => !document.querySelector(".site-head form[data-site-search]").classList.contains("open"));
+  check(shut && cancelH >= 44, `Cancel (${cancelH} px) shuts it`);
+  await context.close();
+}
+
+// -- the results page -----------------------------------------------------------
+
+if (doing("results")) {
+  console.log("results");
+  const context = await contextOf(1280);
+  const page = await open(context, "/faq");
+  const said = await typed(page, "castle");
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/\/search\?q=castle$/, { timeout: 30000 }).catch(() => null);
+  await page.waitForSelector('[data-search-tabs] [role="tab"]', { timeout: 30000 }).catch(() => null);
+  const tabs = await page.evaluate(() => [...document.querySelectorAll('[data-search-tabs] [role="tab"]')]
+    .map((tab) => ({ name: tab.firstChild.textContent.trim(), selected: tab.getAttribute("aria-selected") === "true" })));
+  check(new URL(page.url()).pathname === "/search" && tabs.length >= 2 && tabs[0].selected && tabs[0].name === said.groups[0]?.kind,
+    `Enter opens /search with ${tabs.length} tabs, the first the box's first group (${tabs.map((t) => t.name).join(", ")})`);
+  if (tabs.length >= 2) {
+    await page.locator('[data-search-tabs] [role="tab"]').nth(1).click();
+    const shown = await page.evaluate(() => {
+      const panel = [...document.querySelectorAll('[data-search-panels] [role="tabpanel"]')].find((one) => !one.hidden);
+      return { id: panel?.id, rows: panel?.querySelectorAll(".search-results li").length || 0 };
+    });
+    check(shown.rows > 0, `another tab shows its own rows (${shown.id}: ${shown.rows})`);
+  }
+  await context.close();
+}
+
+// -- recent searches ------------------------------------------------------------
+
+if (doing("recent")) {
+  console.log("recent");
+  const context = await contextOf(1280);
+  const page = await open(context, "/search?q=lighthouse");
+  await page.waitForSelector('[data-search-tabs] [role="tab"]', { timeout: 30000 }).catch(() => null);
+  await page.goto(`${base}/faq`, { waitUntil: "load" });
+  await page.waitForFunction(() => document.querySelector("form[data-site-search]")?.dataset.started === "yes");
+  await page.locator('.site-head input[name="q"]').focus();
+  const kept = await page.evaluate(() => [...document.querySelectorAll("#site-search-list [data-recent] b")].map((b) => b.textContent));
+  check(kept[0] === "lighthouse", `the empty box offers the last search first (${kept.join(", ")})`);
+  await page.locator("#site-search-list [data-forget]").click();
+  const after = await page.evaluate(() => ({ rows: document.querySelectorAll("#site-search-list [data-recent]").length,
+    kept: localStorage.getItem("brickworks.search.recent") }));
+  check(after.rows === 0 && !after.kept, `Clear forgets them (${JSON.stringify(after)})`);
+  await context.close();
+}
+
+// -- axe -------------------------------------------------------------------------
+
+async function axe(page, scope) {
+  if (!(await page.evaluate(() => Boolean(window.axe)))) await page.evaluate(AXE);
+  return page.evaluate(async (scope) => {
+    const said = await window.axe.run(scope ? { include: [scope] } : document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] });
+    return said.violations.filter((one) => one.impact === "serious" || one.impact === "critical")
+      .map((one) => `${one.id}: ${one.nodes.map((node) => node.target.join(" ")).slice(0, 3).join(", ")}`);
+  }, scope);
+}
+
+if (doing("a11y")) {
+  console.log("a11y");
+  for (const [width, dark] of [[1280, false], [1280, true], [390, false]]) {
+    const context = await contextOf(width, { dark });
+    const page = await open(context, "/faq");
+    await typed(page, "castle");
+    const header = await axe(page, ".site-head");
+    await page.goto(`${base}/search?q=castle`, { waitUntil: "load" });
+    await page.waitForSelector('[data-search-tabs] [role="tab"]', { timeout: 30000 }).catch(() => null);
+    const results = await axe(page, "main");
+    check(!header.length && !results.length, `${width}${dark ? " dark" : ""}: axe serious 0 on the header with its rows and the results (${[...header, ...results].join(" | ") || "none"})`);
+    await context.close();
+  }
+}
+
+// -- pictures --------------------------------------------------------------------
+
+if (doing("shots")) {
+  console.log("pictures");
+  for (const [width, dark, where, lang] of [[1280, false, "/faq", ""], [1280, true, "/faq", ""], [390, false, "/faq", ""],
+    [390, true, "/faq", ""], [1280, false, "/de/faq", "de"], [390, false, "/de", "de"]]) {
+    const context = await contextOf(width, { dark });
+    const page = await open(context, where);
+    const name = `${width}_${dark ? "dark" : "light"}${lang ? `_${lang}` : ""}`;
+    await page.screenshot({ path: path.join(out, `header_${name}.png`), clip: { x: 0, y: 0, width, height: 120 } });
+    await typed(page, lang ? "burg" : "castle");
+    await page.screenshot({ path: path.join(out, `typed_${name}.png`) });
+    if (!lang) {
+      await page.goto(`${base}/search?q=castle`, { waitUntil: "load" });
+      await page.waitForSelector('[data-search-tabs] [role="tab"]', { timeout: 30000 }).catch(() => null);
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: path.join(out, `results_${name}.png`) });
+    }
+    await context.close();
+  }
+  check(true, `pictures in ${out}`);
+}
+
+await browser.close();
+console.log(`headsearch_flow: ${passed} passed, ${failures.length} failed`);
+process.exit(failures.length ? 1 : 0);

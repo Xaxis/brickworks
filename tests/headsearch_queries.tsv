@@ -1,0 +1,31 @@
+# The header's search (headsearch, docs/APP_UX14.md block 3): twenty searches
+# a builder makes, each with the group a builder means and what that group's
+# first row must be. Taken from Talk (its threads' and challenges' titles,
+# what its first posts ask for) and from the gallery's own words (its
+# models' names and tags, the gallery's search box), misspelt as builders
+# type them. tools/web/headsearch_flow.mjs asks each of a deployment
+# (op=suggest) and passes when the first group is KIND and its first row's
+# name or address matches WANT (a regular expression, case not minded) on
+# at least 18 of the 20.
+#
+# q	kind	want
+brickmanbill	builders	^BrickManBill$
+ski chalet	builds	Ski Chalet
+treehouse	builds	Treehouse
+watermill	builds	Mill
+diner	builds	Diner
+lighthouse	builds	Lighthouse
+castle	builds	Castle|Gatehouse
+tractor	builds	tractor
+galaxy explorer	builds	Galaxy Explorer
+fire station	builds	Engine House|Fire Station
+deathstar	sets	^Death Star
+milenium falcon	sets	Millennium Falcon
+10188	sets	^Death Star$
+hogwarts	sets	Hogwarts
+microscale	talk	^Microscale$
+how to ask for help	talk	How to ask for help
+what are you building	talk	What are you building
+connect claude	docs	^Connect Claude$
+keyboard shortcuts	docs	Keyboard shortcuts
+brickify	docs	Brickify

@@ -133,6 +133,10 @@
 //                            model, figs) and sorted (sort); the LDraw
 //                            shelf alone (api/_library.js) where this
 //                            deployment has no catalogue
+//   GET  ?op=suggest&q=Q     the header's search (headsearch): builds,
+//                            builders, sets, Talk's threads and the docs that
+//                            Q finds, best group first (api/_suggest.js);
+//                            &n=all the results page's (/search), more each
 //   GET  ?op=catalog_set&set=N  /library/set/N: the set's page (&lang=de,
 //                            /de/library/set/N, in German, fr and es too); with
 //                            op=catalog_parts (/library/set/N/parts.json,
@@ -321,6 +325,8 @@ import { changedOf, changesBetween, lotSaid, readChanges, saidOf } from "./_vers
 import { changedLineHtml, changesAnswer, countAfter, ownChanges, treeHtml, treeOf, treeWithout } from "./_remix.js";
 import { NOT_YET as WIP_NOT_YET, SHOWN as WIP_SHOWN, finish as finishWip, isWip, postVersion, wipReady } from "./_wip.js";
 import { countSaid, sideSaid, stepCount, stepsSaid } from "./_steps.js";
+// The header's search as it is typed (headsearch).
+import { EACH, EACH_ALL, askedOf, suggestGroups } from "./_suggest.js";
 import { publicTrouble, shownPublicly } from "./_trust.js";
 import { freshPool, heldOf, keyed, missingOf, ownedKey, poolOf, readShard, shardOf } from "./_owned.js";
 // Every set in the catalogue, a page each (sets364), and the picture drawn
@@ -2657,6 +2663,7 @@ async function read(request, response) {
   // With tests=1, the OMR's arrivals staged for the lead to let out too
   // (tools/library_import.py), which nobody else is shown.
   if (op === "library") return library(request, response);
+  if (op === "suggest") return suggest(request, response, origin);
   if (op === "catalog_set") {
     return catalogSetPage(response, origin, String(request.query?.set || ""), String(request.query?.lang || "en"));
   }
@@ -3460,6 +3467,87 @@ async function gallery(request, response, origin) {
     score: SCORE,
     ...(mine ? { mine: mine.pool } : {}),
   });
+}
+
+/// GET ?op=suggest&q=Q: the header's search as it is typed (headsearch,
+/// api/_suggest.js), builds, builders, sets, Talk's threads and the docs,
+/// the group that matches best first, a few rows each; &n=all the results
+/// page's (web/search.html), more each. Each place is asked what it shows
+/// anybody signed out (the gallery's list and the Sets tab's as this file
+/// answers them, Talk's threads as a visitor reads them), so the CDN keeps
+/// one answer for everybody (PAGE_KEPT: a key pressed again within five
+/// minutes never waits on a function, nor for a day after while it is
+/// asked again), filed under the gallery's and Talk's tags, so what takes
+/// a model or a post down takes it from here at once. A place that did not
+/// answer is left out, and that answer is kept only seconds.
+async function suggest(request, response, origin) {
+  const tests = testsAsked(request.query || {});
+  const q = askedOf(request.query?.q);
+  const each = String(request.query?.n || "") === "all" ? EACH_ALL : EACH;
+  const query = { page: "1", sort: "top", q, ...(tests ? { tests: "1" } : {}) };
+  const [listed, catalogue, threads, docs] = q.length < 2 ? [{}, {}, [], []] : await Promise.all([
+    answerOf(gallery, query, origin), answerOf(library, { page: "1", q, ...(tests ? { tests: "1" } : {}) }, origin),
+    talkFound(q, tests, Math.max(each, EACH * 2)), docsIndex(origin),
+  ]);
+  const groups = suggestGroups(q, { models: listed?.models, sets: catalogue?.models, threads, docs }, each);
+  const short = [listed, catalogue, threads, docs].some((one) => one === null);
+  response.setHeader("Cache-Control", tests ? TESTS_CACHE : short ? "public, max-age=0, s-maxage=10" : keptFor(request, PAGE_KEPT));
+  tagged(response, [PAGE_TAGS.gallery, PAGE_TAGS.talk]);
+  return response.status(200).json({ q, groups });
+}
+
+/// What [handler] of this file answers a GET with [query] by anybody signed
+/// out: its JSON, or null when it refused or failed.
+async function answerOf(handler, query, origin) {
+  let said = null;
+  let status = 200;
+  const response = {
+    setHeader: () => response, status: (code) => ((status = code), response),
+    json: (body) => ((said = body), response), end: () => response,
+  };
+  try {
+    await handler({ method: "GET", query, headers: {} }, response, origin);
+  } catch {
+    return null;
+  }
+  return status === 200 ? said : null;
+}
+
+/// Talk's threads whose title or shown posts say [q], as a visitor reads
+/// them (supabase/talk2.sql talk2_list: those with it in their title
+/// first), at most [n]; [] before talk2.sql, null when Talk did not answer.
+async function talkFound(q, tests, n) {
+  try {
+    const listed = await db("rpc/talk2_list", { method: "POST", body: { p_board: null, p_tests: tests, viewer: null,
+      p_sort: "latest", p_page: 1, p_per: n, p_q: q, p_in: null } });
+    return Array.isArray(listed?.threads) ? listed.threads : [];
+  } catch (trouble) {
+    return /: 404$/.test(String(trouble?.message || "")) ? [] : null;
+  }
+}
+
+/// The docs' index as the docs' own search reads it (tools/docs_site.py
+/// writes /docs/search.json at every deploy), each row's page, section,
+/// heading and address: read from this deployment (a preview's past its
+/// protection), else the site's, once in ten minutes; [] when neither
+/// answers, kept a minute.
+let docsKept = { at: 0, rows: [] };
+const DOCS_KEEP_MS = 10 * 60 * 1000;
+async function docsIndex(origin) {
+  if (Date.now() - docsKept.at < (docsKept.rows.length ? DOCS_KEEP_MS : 60 * 1000)) return docsKept.rows;
+  const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+  let rows = [];
+  for (const from of [...new Set([origin, "https://brickworks.diy"].filter(Boolean))]) {
+    const reply = await fetch(`${from}/docs/search.json`, { signal: AbortSignal.timeout(4000),
+      headers: bypass && from === origin ? { "x-vercel-protection-bypass": bypass } : {} }).catch(() => null);
+    const read = reply && reply.ok ? await reply.json().catch(() => null) : null;
+    if (Array.isArray(read)) {
+      rows = read.map((row) => ({ p: String(row?.p || ""), s: String(row?.s || ""), h: String(row?.h || ""), u: String(row?.u || "") }));
+      break;
+    }
+  }
+  docsKept = { at: Date.now(), rows };
+  return rows;
 }
 
 /// The Made filter's ways a visitor may pick: With the assistant only while
