@@ -31,6 +31,9 @@ const PRESS_LEAST := 0.3
 const PRESS_MOST := 4.0
 ## The share of the settle spent going down; the rest comes back up.
 const DOWN_SHARE := 0.35
+## The furthest the drawn ghost trails where it goes, in pixels on the
+## screen: the magnet pulls it in over the last of a jump.
+const LAG_PX := 24.0
 ## How wide the line round what is in the way is, in pixels.
 const OUTLINE_PX := 3.0
 ## A lit stud's ring, LDU: round a stud's foot (a stud is 6 across its
@@ -194,6 +197,15 @@ func ease_ghost(to: Transform3D, fresh: bool) -> void:
 	if not _easing and ghost.transform.is_equal_approx(to):
 		return
 	_from = ghost.transform
+	# Never more than LAG_PX behind on the screen: a long jump goes most of
+	# the way at once and eases in over the last of it, so a hand moving
+	# fast keeps its ghost with it, and a finger's stays over the finger
+	# (a 1,500-point-a-second sweep drew it 29 points under the finger with
+	# the whole jump eased).
+	var behind: Vector3 = _from.origin - to.origin
+	var most: float = LAG_PX * _per_pixel(to.origin)
+	if behind.length() > most:
+		_from.origin = to.origin + behind.normalized() * most
 	_to = to
 	_ease_from_us = Time.get_ticks_usec()
 	_ease_us = int(seconds * 1000000.0)
@@ -341,6 +353,12 @@ func settling() -> int:
 
 ## [constant PRESS_PX] in LDU where [param at] is seen: the view's own lens.
 func _press_ldu(at: Vector3) -> float:
+	return clampf(PRESS_PX * _per_pixel(at), PRESS_LEAST, PRESS_MOST)
+
+
+## How many LDU a pixel of the window is where [param at] is seen, through
+## the view's own lens; 1 with no view (a check's).
+func _per_pixel(at: Vector3) -> float:
 	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
 	var tall: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 0.0
 	if camera == null or tall <= 0.0:
@@ -351,7 +369,7 @@ func _press_ldu(at: Vector3) -> float:
 	else:
 		var far: float = maxf(camera.global_position.distance_to(at), 1.0)
 		across = 2.0 * far * tan(deg_to_rad(camera.fov) * 0.5)
-	return clampf(PRESS_PX * across / tall, PRESS_LEAST, PRESS_MOST)
+	return across / tall
 
 
 func _settle_frame() -> void:

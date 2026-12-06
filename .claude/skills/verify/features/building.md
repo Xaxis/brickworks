@@ -34,7 +34,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   windowed on the GPU).
 - `build feel` (`src/render/build_feel.gd`, buildfeel 12-06, NEXTGEN 3 and 7):
   placing feels physical, the picture only. The ghost eases onto the place it
-  snaps to in `BwTokens.MOTION["snap"]` (75 ms) while `Builder.ghost_transform`,
+  snaps to in `BwTokens.MOTION["snap"]` (75 ms), never more than 24 px behind
+  it (so a finger's ghost stays over the finger), while `Builder.ghost_transform`,
   where a click puts it, is that place at once; the studs it goes on are lit
   (`Builder._seats_lit`: each seat with a stud of a part down in it, or the
   joint's mouth); refused, the part in its way is outlined red
