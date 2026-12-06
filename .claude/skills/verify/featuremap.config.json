@@ -727,6 +727,13 @@
     },
     {
       "kind": "ui",
+      "label": "the selection card",
+      "entry": "src/ui/studio/selection_card.gd",
+      "reach": "godot --path .  (click a part in Full: down the right its picture, name and number, colour swatches of the colours it was made in, X Y Z Turn Tilt Roll to type, its step with − and +, a note; on a phone Properties on the bar beside it opens the same in a sheet)",
+      "area": "building"
+    },
+    {
+      "kind": "ui",
       "label": "columns sized by a drag",
       "entry": "src/ui/side_dock.gd",
       "reach": "godot --path .  (drag the parts' or the properties' column by the grip at its inner edge; the width is kept over a restart)",
