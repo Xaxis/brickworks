@@ -2529,9 +2529,14 @@ func has_unsaved_work() -> bool:
 	var written: String = ""
 	var now := PackedStringArray()
 	var own_now := PackedStringArray()
-	for kept: String in [saved_path(title) if title != UNTITLED else "", _saved_as]:
-		if kept.is_empty() or not FileAccess.file_exists(kept):
+	# The model's own file first, whatever its name (Save writes it,
+	# save_target): saved into stall.ldr, "Market Stall" was compared with
+	# another model's Market Stall.ldr and New asked after every Save.
+	var looked: Dictionary = {}
+	for kept: String in [_known_path, saved_path(title) if title != UNTITLED else "", _saved_as]:
+		if kept.is_empty() or looked.has(kept) or not FileAccess.file_exists(kept):
 			continue
+		looked[kept] = true
 		if written.is_empty():
 			# As a save writes it, its lines beyond the parts with it
 			# (_with_identity), its build order not worked out again.
@@ -2840,7 +2845,8 @@ func rename_saved(from: String, to: String) -> String:
 	_renamed = {}
 	if ours:
 		_renamed = {"to": target, "binding": FileBinding.read(target) if held
-			else FileBinding.of_sha(target, was)}
+			else (FileBinding.unread_at(target) if binding.unread or was.is_empty()
+				else FileBinding.of_sha(target, was))}
 	var listed: PackedStringArray = DirAccess.get_files_at(SAVE_DIR)
 	if listed.has(from + ".ldr") and listed.has(wanted + ".ldr"):
 		DirAccess.remove_absolute(path)
