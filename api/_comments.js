@@ -370,7 +370,10 @@ export async function listComments(request, response) {
     return response.status(200).json({ model: id, ready: false, open: false, pins: false, comments: [], version: 1, newest: 1,
       you: { signed_in: Boolean(who), may_write: false, why_not: NOT_YET, owner: false } });
   }
-  if (!on) throw refused("no_model");
+  // Said so in so many words (gone): a page the CDN kept of a model taken
+  // down since goes to its notice on this alone (web/model-page.js), never
+  // on any 404 on the way.
+  if (!on) return response.status(404).json({ error: WORDS.no_model[1], gone: true });
   const versions = await versionsOf(id);
   const newest = versions[0].n;
   const asked = given ? Number(given) : newest;

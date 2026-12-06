@@ -1126,7 +1126,7 @@ function startComments(section) {
     const body = section.querySelector(".comments-body");
     // A page the CDN kept (api/_directory.js PAGE_KEPT) of a model taken
     // down since: its notice, asked under an address the CDN has not kept.
-    if (answer.status === 404 && keptPage() && !new URL(location.href).searchParams.has("gone")) {
+    if (answer.status === 404 && answer.body?.gone === true && keptPage() && !new URL(location.href).searchParams.has("gone")) {
       const gone = new URL(location.href);
       gone.searchParams.set("gone", "1");
       location.replace(gone);
