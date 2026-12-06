@@ -298,23 +298,35 @@ func _draw_icons() -> void:
 		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
-## Fold the captions away, all of them (a lone caption over one group read as
-## a stray word), then groups least needed first, until the row fits the
-## window.
+## The fewest captions the row shows: under this many, a caption or two over
+## a few groups read as stray words (a lone "Colour" at 1280), so none.
+const CAPTIONS_LEAST := 4
+
+
+## Fold the captions of the groups least needed first, all of them once
+## fewer than [constant CAPTIONS_LEAST] would stay, then the groups least
+## needed first, until the row fits the window.
 func _fit() -> void:
 	var room: float = get_viewport().get_visible_rect().size.x - 16.0
-	var order: Array = _groups.duplicate()
-	order.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
+	# Least needed first; of two alike, the later in the row.
+	var order: Array = range(_groups.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var by: int = int(_groups[a][0]) - int(_groups[b][0])
+		return by < 0 if by != 0 else a > b)
 	for group: Array in _groups:
 		for control: Control in group[1]:
 			control.visible = true
 	var wide: float = _row.get_combined_minimum_size().x
-	if wide > room:
-		for group: Array in _groups:
-			var caption: Control = group[2]
-			wide -= caption.get_combined_minimum_size().x + 2.0
-			caption.visible = false
-	for group: Array in order:
+	var captions: int = _groups.size()
+	for at: int in order:
+		if wide <= room and captions >= CAPTIONS_LEAST:
+			break
+		var caption: Control = _groups[at][2]
+		wide -= caption.get_combined_minimum_size().x + 2.0
+		caption.visible = false
+		captions -= 1
+	for at: int in order:
+		var group: Array = _groups[at]
 		if wide <= room:
 			break
 		for control: Control in group[1]:

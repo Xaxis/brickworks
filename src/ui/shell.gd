@@ -2075,6 +2075,9 @@ static func submenu_timer(popup: PopupMenu) -> Timer:
 
 
 func _fill(popup: PopupMenu, items: Array) -> void:
+	# The theme's Menu (themecore's type variation), where the project's
+	# theme has one; PopupMenu's own until it does.
+	popup.theme_type_variation = &"Menu"
 	popup.add_theme_font_size_override("font_size", 13)
 	popup.submenu_popup_delay = SUBMENU_DELAY
 	for item: String in _shown(items):

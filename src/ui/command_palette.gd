@@ -435,14 +435,52 @@ func _score_in(typed: PackedStringArray, words: String, where_words: String,
 	return total
 
 
+## The rows made as the box opens or the words change: the ten it shows and
+## more than a page past them; the rest a frame later ([method _fill_rest]).
+## Every command's three words made and shaped at once, 235 rows with
+## nothing typed, took 34 to 94 ms of an open on a loaded box (cmdregistry,
+## command_parity_probe); a person sees the first ten.
+const ROWS_AT_ONCE := 24
+
+## How many of [member _names]' rows the list holds yet, and which fill they
+## are of: a later one's rows are never added to an earlier one's list.
+var _filled_to: int = 0
+var _fill_round: int = 0
+
+
 func _fill() -> void:
 	_names = matches(_field.text) + parts_for(_field.text)
 	_list.clear()
-	var top: TreeItem = _list.create_item()
-	for named: String in _names:
+	_list.create_item()
+	_filled_to = 0
+	_fill_round += 1
+	_add_rows(mini(_names.size(), ROWS_AT_ONCE))
+	_lay_out()
+	_lit = -1
+	_light(0)
+	if _names.is_empty():
+		_foot.text = "No command or part has the words “%s”." % _field.text.strip_edges()
+	if _filled_to < _names.size():
+		_fill_rest.call_deferred(_fill_round)
+
+
+## The rows past the first ones, the frame after: none if the words changed.
+func _fill_rest(round: int) -> void:
+	if round == _fill_round and _filled_to < _names.size():
+		_add_rows(_names.size())
+
+
+## [member _names]' rows from the last made up to [param upto].
+func _add_rows(upto: int) -> void:
+	var top: TreeItem = _list.get_root()
+	var beside: int = _beside_size()
+	for at: int in range(_filled_to, upto):
+		var named: String = _names[at]
 		var item: TreeItem = _list.create_item(top)
 		for column: int in 3:
 			item.set_text_overrun_behavior(column, TextServer.OVERRUN_TRIM_ELLIPSIS)
+		item.set_custom_font_size(1, beside)
+		item.set_custom_font_size(2, beside)
 		if named.begins_with(PART):
 			_part_row(item, named.trim_prefix(PART))
 			continue
@@ -461,11 +499,7 @@ func _fill() -> void:
 			item.set_custom_color(0, Color(1, 1, 1, 0.48))
 			item.set_custom_color(1, Color(1.0, 0.84, 0.55, 0.9))
 			item.set_custom_color(2, Color(1, 1, 1, 0.42))
-	_lay_out()
-	_lit = -1
-	_light(0)
-	if _names.is_empty():
-		_foot.text = "No command or part has the words “%s”." % _field.text.strip_edges()
+	_filled_to = maxi(_filled_to, upto)
 
 
 func _part_row(item: TreeItem, part_id: String) -> void:
@@ -589,6 +623,9 @@ func _light(row: int, scroll: bool = true) -> void:
 		_lit = -1
 		return
 	_lit = clampi(row, 0, _names.size() - 1)
+	# End or a page down before the frame that makes the rest: made now.
+	if _lit >= _filled_to:
+		_add_rows(_names.size())
 	var item: TreeItem = _list.get_root().get_child(_lit)
 	item.select(0)
 	if scroll:
