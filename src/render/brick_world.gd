@@ -1769,14 +1769,23 @@ func model_bounds() -> AABB:
 ## anyway, was 38 ms of Ctrl-A's frame on Orthanc (bigframes).
 func drawn_as(bricks: Dictionary) -> Array:
 	var counted: Dictionary = {}  ## batch key -> how many of its bricks are among them
-	var shown: Array[Brick] = []
-	for brick_id: int in bricks:
-		var brick: Brick = _bricks.get(brick_id)
-		if brick == null or brick.hidden or _ghosts.has(brick_id) or _in_hand.has(brick_id):
-			continue
-		shown.append(brick)
-		for key: String in _brick_batches.get(brick_id, PackedStringArray()):
-			counted[key] = int(counted.get(key, 0)) + 1
+	if bricks.size() * 4 > _bricks.size():
+		# Most of the model (Select all): each batch asked how many of its
+		# parts are among them, by number, rather than each part's batches
+		# looked up and counted by name.
+		for key: String in _batches:
+			var count: int = 0
+			for brick_id: int in (_batches[key] as Batch).brick_ids:
+				if bricks.has(brick_id) and _outlined(brick_id):
+					count += 1
+			if count > 0:
+				counted[key] = count
+	else:
+		for brick_id: int in bricks:
+			if not _outlined(brick_id):
+				continue
+			for key: String in _brick_batches.get(brick_id, PackedStringArray()):
+				counted[key] = int(counted.get(key, 0)) + 1
 	var whole: Array[MultiMesh] = []
 	var loose: Dictionary = {}
 	var partly: Dictionary = {}  ## batch key -> its mesh, of the batches only partly among them
@@ -1811,8 +1820,11 @@ func drawn_as(bricks: Dictionary) -> Array:
 	if partly.is_empty():
 		return [whole, loose, bounds, triangles]
 	# The parts of batches drawn in part: each one's place, and its box.
-	for brick: Brick in shown:
-		var keys: PackedStringArray = _brick_batches.get(brick.id, PackedStringArray())
+	for brick_id: int in bricks:
+		if not _outlined(brick_id):
+			continue
+		var brick: Brick = _bricks[brick_id]
+		var keys: PackedStringArray = _brick_batches.get(brick_id, PackedStringArray())
 		var at: Variant = null
 		for key: String in keys:
 			if not partly.has(key):
@@ -1832,6 +1844,14 @@ func drawn_as(bricks: Dictionary) -> Array:
 				loose[mesh] = places
 			places.append(at)
 	return [whole, loose, bounds, triangles]
+
+
+## Whether a selected brick is drawn where an outline goes round it: on the
+## model, shown, not a ghost and not in the hand.
+func _outlined(brick_id: int) -> bool:
+	var brick: Brick = _bricks.get(brick_id)
+	return brick != null and not brick.hidden and not _ghosts.has(brick_id) \
+		and not _in_hand.has(brick_id)
 
 
 # -- batching ------------------------------------------------------------

@@ -151,6 +151,29 @@ func _one(path: String) -> void:
 			times.append((Time.get_ticks_usec() - t0) / 1000.0)
 			await process_frame
 		print("    %-42s %s" % [piece[0], _said(times)])
+	# The facts every panel reads (SelectionFacts), each part of them from
+	# fresh: the walk, then the corner, the measure and the shared path.
+	var split: Dictionary = {"walk": [], "corner": [], "size": [], "shared": []}
+	var facts: SelectionFacts = null
+	for _round: int in ROUNDS:
+		_builder.selection_revision += 1
+		var t0: int = Time.get_ticks_usec()
+		facts = SelectionFacts.of(_builder, _world, _store.library)
+		var t1: int = Time.get_ticks_usec()
+		facts.corner_box()
+		var t2: int = Time.get_ticks_usec()
+		facts.size()
+		var t3: int = Time.get_ticks_usec()
+		facts.shared_path()
+		var t4: int = Time.get_ticks_usec()
+		(split["walk"] as Array).append((t1 - t0) / 1000.0)
+		(split["corner"] as Array).append((t2 - t1) / 1000.0)
+		(split["size"] as Array).append((t3 - t2) / 1000.0)
+		(split["shared"] as Array).append((t4 - t3) / 1000.0)
+		await process_frame
+	for key: String in split:
+		print("    %-42s %s" % ["SelectionFacts: " + key, _said(split[key])])
+	print("    the corner's box %s, the measure's %s" % [facts.corner_box(), facts.size().box])
 	_check(outline.visible, "%s: the outline goes round the selection" % name)
 	_builder.clear_selection()
 	await _quiet()
