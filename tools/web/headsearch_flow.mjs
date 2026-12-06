@@ -14,7 +14,8 @@
 //            at every width no Cancel, every item on the bar's one row and
 //            the last 16 px from the edge; light, and dark on a few
 //   keys     "/" puts the cursor in the header's box on a page with no
-//            search of its own (/faq), and in the page's own on the gallery
+//            search of its own (/faq), and in the page's own on the gallery;
+//            typing in the box on a page scrolled down leaves it where it is
 //   phone    at 390 and 360 (and German at 360) the magnifier opens the box
 //            across the bar with Cancel (44 px) at its end and the rest
 //            hidden, typing offers rows (each 44 px or more), Cancel shuts
@@ -215,6 +216,23 @@ if (doing("keys")) {
   await page.keyboard.press("/");
   const own = await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
   check(own === "q", `"/" on /gallery is still the gallery's own search (${own})`);
+  // Typed into on a page scrolled down, the box keeps the page where it is:
+  // the room html holds for the header (scroll-padding-top) once made the
+  // browser scroll up 57 px a key to show the caret (sitelane).
+  await page.goto(`${base}/faq`, { waitUntil: "load" });
+  await page.waitForTimeout(800);
+  const from = await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = "auto";
+    scrollTo(0, Math.min(400, document.documentElement.scrollHeight - innerHeight));
+    return Math.round(scrollY);
+  });
+  await page.waitForTimeout(500);
+  const at = await page.locator('.site-head input[name="q"]').boundingBox();
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  await page.keyboard.type("cas", { delay: 120 });
+  await page.waitForTimeout(600);
+  const still = await page.evaluate(() => Math.round(scrollY));
+  check(from > 0 && still === from, `typing in the header's box on /faq scrolled to ${from} px leaves it at ${still}`);
   await context.close();
 }
 

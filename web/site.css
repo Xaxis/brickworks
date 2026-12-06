@@ -553,6 +553,13 @@ a:focus-visible { border-radius: var(--r-1); }
 	visibility: hidden; opacity: 0;
 }
 .site-search { transition: opacity var(--motion-open) var(--ease), visibility var(--motion-open); }
+/* Typing in the header's box never moves the page. The page's room for the
+   header (html's scroll-padding-top, so a jump to an anchor lands under it)
+   is a room the sticky header itself is always in, so the browser, keeping
+   the caret in view, scrolled the page up 57 px a key on any page scrolled
+   down (sitelane: /faq at 400 px, three keys, 229). While the focus is in
+   the header there is no such room; an anchor still lands under it. */
+html:has(.site-head :focus) { scroll-padding-top: 0; }
 @media (prefers-reduced-motion: reduce) { .site-search { transition: none; } }
 .site-search > .site-search-open, .site-search > .site-search-close { display: none; }
 .site-search-open {
