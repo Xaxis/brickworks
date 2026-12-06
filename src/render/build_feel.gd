@@ -262,6 +262,29 @@ func outline(brick: int, mesh: Mesh = null, at: Transform3D = Transform3D.IDENTI
 	set_process(true)
 
 
+## The lit studs and the line drawn once, a thousandth of their size at
+## [param at], too small to cover a pixel, so their shaders' programs are
+## made before the first part is in hand (Builder.warm_ghost): a browser
+## makes a program as it first draws it, a stall in the frame. Put away again
+## at the next aim's, or by the ghost hidden with them.
+func warm(mesh: Mesh, at: Vector3) -> void:
+	if _rings.visible or _outline.visible or mesh == null:
+		return
+	var tiny := Transform3D(Basis().scaled(Vector3.ONE * 0.001), at)
+	_rings.multimesh.instance_count = 1
+	_rings.multimesh.set_instance_transform(0, tiny)
+	_rings.visible = true
+	_outline.mesh = mesh
+	_outline.transform = tiny
+	_outline.visible = true
+	_lit_key = []
+	_outlined = 0
+	await RenderingServer.frame_post_draw
+	if _outlined == 0 and _lit_key.is_empty():
+		_rings.visible = false
+		_outline.visible = false
+
+
 ## The lights and the line put away, the ghost gone: whatever hid it (an
 ## aim at nothing, a carry, Escape) hides them with it.
 func put_away() -> void:

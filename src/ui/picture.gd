@@ -94,7 +94,8 @@ func take(size: Vector2i = SIZE) -> Image:
 
 	for n: int in aside.size():
 		aside[n].visible = was_visible[n]
-	if not weak.is_empty():
+	# Back as they were, unless a weighing meanwhile set its own.
+	if not weak.is_empty() and world.weak_ids().is_empty():
 		world.set_weak(weak)
 	world.show_only({})
 	shown_again.call()

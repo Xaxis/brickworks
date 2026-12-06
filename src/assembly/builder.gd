@@ -7443,6 +7443,9 @@ func warm_ghost(mesh: Mesh, at: Vector3) -> void:
 	_ghost.mesh = mesh
 	_ghost.transform = Transform3D(Basis().scaled(Vector3.ONE * 0.001), at)
 	_ghost.visible = true
+	# And the lit studs' and the line's, which a browser would otherwise make
+	# as the first part in hand first meets a stud.
+	feel.warm(mesh, at)
 	await RenderingServer.frame_post_draw
 	if _ghost_warming:
 		_ghost_warming = false
