@@ -17,6 +17,7 @@ var _main: Node
 var _out: String = "user://studioshell"
 var _phone: bool = false
 var _tag: String = ""
+var _big: String = ""
 
 
 func _initialize() -> void:
@@ -35,6 +36,8 @@ func _run() -> void:
 			_out = arg.trim_prefix("--pictures=")
 		elif arg.begins_with("--tag="):
 			_tag = arg.trim_prefix("--tag=")
+		elif arg.begins_with("--big="):
+			_big = arg.trim_prefix("--big=")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out))
 	ShellPrefs.kept_by_a_check = _own_data_folder()
 	_phone = OS.get_cmdline_user_args().has("--phone")
@@ -115,7 +118,83 @@ func _run() -> void:
 			var props: SideDock = _main.get("_props_dock")
 			_check("what is selected is in sight down the right", props != null and props.is_open())
 		await _shot(tag + "_2_part_selected")
+	if not _big.is_empty() and frame != null:
+		await _timing(frame)
 	await _finish()
+
+
+## The frame's cost on a big set (--big=PATH, the 2,000-part Pet Shop
+## 10218-1): opened as File, Open opens it, a part selected, then an orbit
+## of 120 frames with the frame's controls in sight and again with them put
+## away, the main thread's own time of each frame (Performance's process
+## time) compared at the same moment in the same window; the properties'
+## column opened and the selection changed, the frame each takes.
+func _timing(frame: Node) -> void:
+	var bar: ModelBar = _main.get("_bar")
+	var builder: Builder = _main.get("_builder")
+	var world: BrickWorld = _main.get("_world")
+	var camera: CadCamera = _main.get("_camera")
+	var placed: int = await bar.open_with_progress(_big)
+	if placed >= 0:
+		bar.opened.emit(placed)
+	for _n: int in 3000:
+		if not Working.is_busy():
+			break
+		await process_frame
+	await _settle()
+	await _frames(60)
+	print("  the big set: %d parts" % world.brick_count())
+	_check("the big set is open (%d parts)" % world.brick_count(), world.brick_count() > 1000)
+	var bricks: Array = world.bricks()
+	builder.select_brick(bricks[bricks.size() / 2].id, false)
+	await _settle()
+	var shown: Array = await _orbit(camera, 120)
+	var controls: Array[Control] = [frame.get("rail"), frame.get("selection_bar"), frame.get("view_tools"),
+		frame.get("make_tools")]
+	for control: Control in controls:
+		control.visible = false
+	var hidden: Array = await _orbit(camera, 120)
+	for control: Control in controls:
+		control.visible = true
+	await _frames(10)
+	print("  measure orbit_ui_max_ms %.2f  (frame's controls in sight: max %.2f, p95 %.2f; put away: max %.2f, p95 %.2f)"
+		% [maxf(0.0, shown[0] - hidden[0]), shown[0], shown[1], hidden[0], hidden[1]])
+	_check("an orbit's frames cost the frame's controls under 16 ms more (p95 %.2f with, %.2f without)"
+		% [shown[1], hidden[1]], shown[1] - hidden[1] < 16.0)
+	# The properties' column opened: from the press to its first frame, and
+	# the dearest frame of its slide.
+	var props: SideDock = _main.get("_props_dock")
+	props.set_open(false, false)
+	await _frames(20)
+	var began: int = Time.get_ticks_usec()
+	props.set_open(true)
+	await process_frame
+	var first: float = (Time.get_ticks_usec() - began) / 1000.0
+	var slide: float = 0.0
+	for _n: int in 20:
+		await process_frame
+		slide = maxf(slide, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+	print("  measure dock_open_first_frame_ms %.2f  dock_slide_max_ms %.2f" % [first, slide])
+	_check("the properties' column opens within 50 ms (%.2f ms to its first frame)" % first, first < 50.0)
+	# Another part selected: the inspector and the bar follow.
+	began = Time.get_ticks_usec()
+	builder.select_brick(bricks[bricks.size() / 3].id, false)
+	await process_frame
+	var reselect: float = (Time.get_ticks_usec() - began) / 1000.0
+	print("  measure reselect_first_frame_ms %.2f" % reselect)
+	_check("another part selected, its inspector within 50 ms (%.2f ms)" % reselect, reselect < 50.0)
+
+
+## [max, p95] of the main thread's own time per frame, ms, over [param frames]
+## frames of an orbit a few degrees a frame.
+func _orbit(camera: CadCamera, frames: int) -> Array:
+	var times: Array[float] = []
+	for n: int in frames:
+		camera.turn_by_drag(Vector2(6.0, 0.0))
+		await process_frame
+		times.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+	times.sort()
+	return [times[-1], times[int(times.size() * 0.95)]]
 
 
 func _settle() -> void:
