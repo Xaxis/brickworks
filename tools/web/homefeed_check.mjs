@@ -103,6 +103,24 @@ async function centre(page, selector) {
   }, selector);
 }
 
+/// [selector] pressed where it is drawn, by a finger on a phone and the
+/// pointer on a computer, never scrolled to first: what was under the
+/// press, "" for nothing drawn there. Playwright's click scrolls a target
+/// it finds moving, and that read as the page jumping (rel-m380).
+async function pressAt(page, selector, touch) {
+  const box = await page.locator(selector).first().boundingBox().catch(() => null);
+  if (!box || !box.width || !box.height) return "";
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const hit = await page.evaluate(([px, py]) => {
+    const at = document.elementFromPoint(px, py);
+    return at ? `${at.localName}${at.dataset.follow ? "[data-follow]" : ""}${at.className && typeof at.className === "string" ? `.${at.className.trim().split(/\s+/)[0]}` : ""}` : "";
+  }, [x, y]);
+  if (touch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  return hit;
+}
+
 async function open(where, { width = 1280, height = 800, session = null, theme = "light" } = {}) {
   const phone = width < 600;
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, extraHTTPHeaders: headers,
@@ -303,17 +321,27 @@ try {
     check(`   Escape closes it, the focus back on the comment button (${Boolean(closed)})`, Boolean(closed));
     // Follow is in the post's More (feedcards), with Remix, Build it, Parts
     // and Share: More brought to the middle first, as a person scrolls to
-    // it, and the page's place read there. The mark read before Like was
-    // 300 px off by then on a phone, and the click's own scrolling to reach
-    // it read as the page jumping (rel-m320: 485 then 191).
-    const followAt = await centre(page, `#stream > .post.build[data-id="${id}"] .post-more > summary`);
-    await page.click(`#stream > .post.build[data-id="${id}"] .post-more > summary`);
-    await page.click(`#stream > .post.build[data-id="${id}"] .post-more button[data-follow]`);
+    // it, and the page's place read there; then More pressed and, once its
+    // menu has risen in (site.css drop), Follow, each where it is drawn as
+    // a finger or a pointer presses it. Playwright's click found Follow
+    // still rising, retried, and on its third try scrolled it to the
+    // window's top or middle itself: rel-m380's "708 then 1013" was that,
+    // not the page (feedfix's hand walk: 746 then 746 at 390, 794 then 794
+    // at 1280). Read again after the ask closes, by Escape here.
+    const more = `#stream > .post.build[data-id="${id}"] .post-more`;
+    const followAt = await centre(page, `${more} > summary`);
+    const moreHit = await pressAt(page, `${more} > summary`, width < 600);
+    const risen = await until(page, (s) => {
+      const list = document.querySelector(`${s}[open] > .menu-list`);
+      return list && list.getAnimations().every((one) => one.playState !== "running") ? true : null;
+    }, null, 5, more);
+    const followHit = risen ? await pressAt(page, `${more} button[data-follow]`, width < 600) : "";
     const followAsks = await dialogOpen(page);
     await closeDialog(page);
     const still = await page.evaluate(() => Math.round(scrollY));
-    check(`   Follow asks to sign in (${Boolean(followAsks)}); the page stayed where it was (${followAt} then ${still})`,
-      Boolean(followAsks) && Math.abs(still - followAt) <= 2);
+    check(`   More opens its menu (${Boolean(risen)}, pressed ${moreHit}), Follow in it asks to sign in (${Boolean(followAsks)}, `
+      + `pressed ${followHit}); the page stayed where it was (${followAt} before More, ${still} after the ask closed)`,
+      Boolean(risen) && Boolean(followAsks) && Math.abs(still - followAt) <= 2);
 
     // --- 5. 3D ----------------------------------------------------------------
     // Nothing of a post's 3D before its tap: no model's scene, not the 3D
