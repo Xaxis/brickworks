@@ -19,9 +19,10 @@
 //     quotes in it, a designer's earned card), drawn by the module the
 //     server imports and by the browser's /card.js, none saying how it was
 //     made, which its own page says;
-//   and a card's shape (site273): a like that is a button is over its
-//     picture, its numbers are on its designer's line, and no card ends in
-//     a row holding only a button; the marks nearly every card of a page
+//   and a card's shape (site273, sitebold): a like that is a button is in
+//     the row at its foot with its comments, Remix and builds, a like that
+//     is a count is on its designer's line, no count says 0, and no card
+//     ends in a row holding only a button; the marks nearly every card of a page
 //     carries are named on <body data-quiet>, by the server's page as the
 //     browser names them for the same cards.
 //
@@ -189,11 +190,17 @@ try {
   check(/class="avatar small c\d pictured"[^>]*><img src="\/api\/people\?op=avatar&amp;id=FaceRobin1"/.test(face)
     && !/<img[^>]*tracker\.example/.test(elsewhere) && /class="avatar small c\d minifig"[^>]*style="background-image:url\(\/minifig\/128\//.test(elsewhere),
   "a designer's own picture drawn, and one from anywhere else never: the minifig made from their handle");
-  // The like over the picture, the numbers on the designer's line.
+  // Where the like is a button (the gallery's): the row at the card's foot
+  // (sitebold, 2026-11-23), Like with its count, its comments and Remix,
+  // then its builds; nothing over the picture, no numbers on the designer's
+  // line, and no count of none said (feedcards: no remixes yet, no 0).
   const [liked] = await drawn([SAMPLES[4][0]], { like: true });
-  check(/<div class="frame">[^]*<button type="button" class="icon-btn small"[^>]*data-like="CardAbcde5"[^]*<\/button><\/div><div class="words">/.test(liked)
-    && /<span class="by">[^]*<small class="acts"><span class="tally" title="37 built">[^]*title="3 comments"[^]*<\/small><\/span>/.test(liked)
-    && !/title="97 likes"/.test(liked), "a like that is a button: over the picture's corner; builds and comments on the designer's line");
+  const social = /<div class="social">[^]*<\/div><\/div><\/article>$/.exec(liked)?.[0] || "";
+  check(/<button type="button" class="icon-btn small"[^>]*data-like="CardAbcde5"[^>]*>[^]*<span class="n" aria-hidden="true">97<\/span><\/button>/.test(social)
+    && /href="\/m\/CardAbcde5#comments"[^>]*>[^]*<span class="n" aria-hidden="true">3<\/span><\/a>/.test(social)
+    && /href="\/app\?copy=CardAbcde5"[^>]*>(?:(?!<\/a>)[^])*<\/svg><\/a>/.test(social) && /<span class="tally" title="37 built">/.test(social)
+    && !/<div class="frame">[^]*<button[^]*<\/div><div class="words">/.test(liked) && !/<small class="acts">/.test(liked) && !/>0</.test(liked),
+  "a like that is a button: in the row at the card's foot with its comments, Remix and builds; nothing over the picture, no 0");
   const [counted] = await drawn([SAMPLES[0][0]], {});
   check(/<span class="by">[^]*<small class="acts"><span class="tally" title="12 likes">/.test(counted)
     && !/<div class="frame">[^]*<button/.test(counted), "a like that is a count: on the designer's line, nothing over the picture");
