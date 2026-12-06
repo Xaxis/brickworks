@@ -13,7 +13,9 @@
 //      before); no tabs.
 //   3. Each build's post: its picture, who made it with Follow, how it was
 //      made as pills to the docs, like, comments and share, and Open in the
-//      studio, Remix, Build it and Parts to the studio's own addresses.
+//      studio, Remix, Build it and Parts to the studio's own addresses. The
+//      stream an equal grid (foryougrid): the builds of each row the same
+//      height, their controls level and on one line.
 //   4. Like, Add a comment and Follow, signed out: each asks to sign in on
 //      the spot, over the page, which stays where it was. Add a comment
 //      opens the composer in the post (web/composer.js), its foot the
@@ -278,13 +280,39 @@ try {
       const empty = words ? Math.round(challenge.getBoundingClientRect().bottom - Math.max(...[...words.children].filter(shown)
         .map((kid) => kid.getBoundingClientRect().bottom)) - parseFloat(getComputedStyle(words).paddingBottom) - 1) : null;
       const inTwo = builds.filter((post) => post.querySelector(".post-pic").getBoundingClientRect().bottom + scrollY <= 2 * innerHeight).length;
-      return { controls, zeros, prompts, empty, inTwo };
+      // An equal grid (foryougrid): the builds of a row the same height,
+      // their controls level, and on one line; every build card, in
+      // whatever row, the same height (a row taller only by what else
+      // sits in it). Rows by their top.
+      const rows = new Map();
+      for (const post of posts) {
+        const top = Math.round(post.getBoundingClientRect().top + scrollY);
+        rows.set(top, [...(rows.get(top) || []), post]);
+      }
+      const spread = (list) => (list.length ? Math.max(...list) - Math.min(...list) : 0);
+      let uneven = 0;
+      let wide = 0;
+      for (const row of rows.values()) {
+        const inRow = row.filter((post) => post.dataset.kind === "build");
+        if (inRow.length > 1) wide += 1;
+        const heights = inRow.map((post) => Math.round(post.getBoundingClientRect().height));
+        const acts = inRow.map((post) => Math.round(post.querySelector(".post-acts").getBoundingClientRect().top));
+        uneven = Math.max(uneven, spread(heights), spread(acts));
+      }
+      const lines = builds.map((post) => {
+        const acts = post.querySelector(".post-acts");
+        return Math.round(acts.getBoundingClientRect().height / Math.max(1, acts.querySelector("[data-like]").getBoundingClientRect().height));
+      });
+      return { controls, zeros, prompts, empty, inTwo, rows: rows.size, wide, uneven, lines: Math.max(0, ...lines) };
     });
     check(`   at rest: controls in each build's words ${rest.controls.join(" ")}, 4 at most; posts showing a 0: ${rest.zeros.join(" ") || "none"}; `
       + `an empty comment box on ${rest.prompts}; the challenge ${rest.empty ?? "-"} px emptier than its words`
       + `${width < 600 ? `; ${rest.inTwo} builds' pictures in the first two screens` : ""}`,
       rest.controls.length >= 2 && rest.controls.every((n) => n <= 4) && !rest.zeros.length && rest.prompts === 0
       && (rest.empty === null || rest.empty < 40) && (width >= 600 || rest.inTwo >= 2));
+    check(`   an equal grid: ${rest.rows} rows (${rest.wide} with two builds or more), the builds of a row ${rest.uneven} px apart `
+      + `in height or controls; their controls on ${rest.lines} line`,
+      rest.uneven === 0 && rest.lines === 1 && (width < 700 || rest.wide >= 1));
 
     // --- 4. Signed out, each asks to sign in on the spot ------------------
     const id = one?.id || "";

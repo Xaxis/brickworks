@@ -3517,10 +3517,19 @@ plan with Claude as the client.
   Remix, Build it, Parts, Share, Follow its builder); 3D over the picture
   shows under a mouse only with the pointer or the keyboard in the post;
   no count says 0 (a Talk post's 0 replies neither); what was said shows
-  only once something has been (`.post-talk` hidden with no `.said-line`
-  until opened); the challenge's post is as tall as its words
-  (`align-self: start`). homefeed_check step 3 measures these at 390 and
-  1280 (and two builds' pictures in a phone's first two screens).
+  only once its comments are opened (`.post.build .post-talk` hidden until
+  `.open`, and kept once its composer is made). **An equal grid**
+  (foryougrid, 2026-12-06, bench/results/foryougrid-2026-12-06/FINDINGS.txt):
+  1 column under 700 px, 2, 3 from 1100, 4 from 1560, every post one cell,
+  each row its tallest's height; a build's (and a photo's) card one shape:
+  the head's two lines one line each, the 4:3 picture, two lines' room for
+  its name, its controls one line at its foot (Open in the studio's words
+  `.go-long` clipped and "Studio" `.go-short` shown in a card under 420 px);
+  the challenge, a thread and Builders to follow fill their cell, their way
+  on at its foot; the studio to try one cell (4:3, a phone's 4:5).
+  homefeed_check step 3 measures these at 390 and 1280 (and two builds'
+  pictures in a phone's first two screens), and every row's build cards
+  the same height with their controls level.
   On a build: Like (`POST /api/people?op=like`), the comment button (its box in
   place, `GET op=comments` for the version, `POST op=comment`) and Follow
   in More (`web/follow.js` `followButton`, a visitor's drawn without asking)
