@@ -81,6 +81,8 @@ func _run() -> void:
 	if frame != null:
 		var rail: Control = frame.get("rail")
 		_check("the tool rail is in sight", rail != null and rail.is_visible_in_tree())
+		if size.y >= 1000:
+			_check("...its tools named under their pictures at %d tall" % size.y, not bool(rail.get("_compact")))
 		var making: Control = frame.get("make_tools")
 		var viewing: Control = frame.get("view_tools")
 		_check("...clear of the making tools at the model's foot (%s, %s)" % [rail.get_global_rect(),

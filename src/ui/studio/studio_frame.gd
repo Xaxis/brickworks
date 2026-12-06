@@ -212,8 +212,7 @@ func _fit_foot(over_model: Control) -> void:
 	# The rail's words under its pictures where it stands clear of the making
 	# tools with them; its pictures alone where it would not.
 	if rail != null:
-		rail.call("set_compact", false)
-		var tall: float = rail.get_combined_minimum_size().y
+		var tall: float = float(rail.get("labelled_tall"))
 		var foot: float = make_tools.get_combined_minimum_size().y
 		rail.call("set_compact", over_model.size.y > 0.0 and tall + foot + 12.0 * 3.0 > over_model.size.y)
 		rail.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 12)

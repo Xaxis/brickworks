@@ -60,6 +60,12 @@ func _ready() -> void:
 		for item: Array in group:
 			column.add_child(_tool(str(item[0]), str(item[1])))
 	show_state()
+	labelled_tall = get_combined_minimum_size().y
+
+
+## How tall the rail is with its words, measured as it is made: a container's
+## least size read again in the frame its buttons changed is the old one.
+var labelled_tall: float = 0.0
 
 
 func _tool(command: String, picture: String) -> Button:
