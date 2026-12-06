@@ -20698,6 +20698,10 @@ func _swaps_found(model: Model, fresh: Array[Placement], doomed: PackedInt64Arra
 func _apply(model: Model, finished: bool = true, gradually: bool = false,
 		by: Variant = null) -> void:
 	var actor: String = Builder.acting if by == null else str(by)
+	# The model it is planned in, landed over frames when gradually: each part
+	# taken off or put down in an edit of it (ModelDocument.edit), and landed
+	# in another after a wait, the wire trips.
+	var planned: ModelDocument.Ticket = builder.ticket()
 	if gradually:
 		world.hold_drawing()
 	var running: bool = _busy
@@ -20771,7 +20775,7 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 				gone.append([library.resolve(leaving.part_id), leaving.color_code,
 					BrickLattice._bound_of(builder.lattice.boxes_of(brick_id)), leaving.step])
 			builder.lattice.release(brick_id)
-			Builder.by(actor, world.remove_brick.bind(brick_id))
+			Builder.by(actor, builder.edit.bind("design", world.remove_brick.bind(brick_id), planned))
 	_sketched_ids = PackedInt64Array()
 	_placed_ids = PackedInt64Array()
 	_placed_of = {}
@@ -20783,8 +20787,8 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 		var placement: Placement = model.placements[index]
 		var brick_id: int = kept.get(index, 0)
 		if brick_id == 0:
-			brick_id = int(Builder.by(actor, world.add_brick.bind(placement.part, placement.color,
-				at_of[index], 0, MAKER)))
+			brick_id = int(Builder.by(actor, builder.edit.bind("design", world.add_brick.bind(placement.part,
+				placement.color, at_of[index], 0, MAKER), planned)))
 			if brick_id == 0:
 				continue
 			builder.register(brick_id, placement.part, at_of[index])
@@ -20802,7 +20806,8 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 					var standing_id: int = kept.get(later, 0)
 					if standing_id != 0:
 						builder.lattice.release(standing_id)
-						Builder.by(actor, world.remove_brick.bind(standing_id))
+						Builder.by(actor, builder.edit.bind("design", world.remove_brick.bind(standing_id),
+							planned))
 				world.release_drawing()
 				return
 	if stepped:
