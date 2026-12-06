@@ -273,7 +273,16 @@ func refresh() -> void:
 	_brick_id = first.id if one else 0
 	_picture.visible = one and thumbnails != null
 	if _picture.visible:
-		_picture.show_part(first.part_id, first.color_code)
+		# The parts browser's own tile picture (PartsDock.Cell.bind): drawn
+		# with its print, shown at once where it is drawn already, asked for
+		# where not; the header showed none (the lead's walk, 12-06).
+		var printed: bool = info != null and info.decor() != 0
+		_picture.show_part(first.part_id, first.color_code, printed, true)
+		var ready: ImageTexture = thumbnails.peek(first.part_id, first.color_code, printed)
+		if ready == null:
+			ready = thumbnails.request(first.part_id, first.color_code, printed)
+		if ready != null:
+			_picture.show_picture(ready, false)
 		thumbnails.watch(self, [_picture] as Array[ThumbTile])
 	_title.text = (Inventory._tidy(info.name) if info != null else first.part_id) if one \
 		else Counted.of(ids.size(), "part")
