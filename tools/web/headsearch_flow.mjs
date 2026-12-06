@@ -64,10 +64,29 @@ const check = (ok, what) => {
 };
 
 const browser = await launch(args["signed-in"] ? {} : { signedOut: true });
-const contextOf = (width, { dark = false, touch = width < 600 } = {}) => browser.newContext({
-  viewport: { width, height: width < 600 ? 844 : 900 }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch,
-  colorScheme: dark ? "dark" : "light", extraHTTPHeaders: headers,
-});
+const contextOf = async (width, { dark = false, touch = width < 600 } = {}) => {
+  const context = await browser.newContext({
+    viewport: { width, height: width < 600 ? 844 : 900 }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch,
+    colorScheme: dark ? "dark" : "light", extraHTTPHeaders: headers,
+  });
+  // Every layout shift as the page loads, and how much of it the header
+  // moved (CLS +0: the box is in the page's own HTML, never added after).
+  await context.addInitScript(() => {
+    window.__shifts = { all: 0, head: 0 };
+    try {
+      new PerformanceObserver((list) => {
+        for (const one of list.getEntries()) {
+          if (one.hadRecentInput) continue;
+          window.__shifts.all += one.value;
+          if ((one.sources || []).some((s) => s.node?.closest?.(".site-head"))) window.__shifts.head += one.value;
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    } catch {
+      // No layout-shift entries in this browser.
+    }
+  });
+  return context;
+};
 
 async function open(context, where) {
   const page = await context.newPage();
@@ -126,8 +145,11 @@ if (doing("pages")) {
     const context = await contextOf(width);
     const list = width === 1280 ? PAGES : PAGES.filter((where) => width === 390 || /^\/(?:(?:de|fr|es)(?:\/|$)|$|faq|talk|m\/)/.test(where));
     const bad = [];
+    let headShift = 0;
     for (const where of list) {
       const page = await open(context, where);
+      await page.waitForTimeout(300);
+      headShift = Math.max(headShift, await page.evaluate(() => window.__shifts?.head || 0));
       const head = await headerOf(page);
       const fine = head.form && head.action === "/search" && head.bar <= 61 && !head.sideways
         && (width >= 1100 ? head.field && head.field.h >= 44 && head.field.w >= 160
@@ -137,6 +159,7 @@ if (doing("pages")) {
       await page.close();
     }
     check(!bad.length, `${width} px: ${list.length - bad.length}/${list.length} pages show the search, the header on one line${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
+    check(headShift === 0, `${width} px: the header moved nothing as the pages loaded (its layout shift ${headShift.toFixed(4)} at most)`);
     await context.close();
   }
 }

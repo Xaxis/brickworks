@@ -18,6 +18,12 @@ lib:directory
 
 ![The gallery's front on a computer: the heading, search and tabs, then the Week's pick across the page, its picture large beside its name, why it is picked, Build it and Open in Brickworks, and under it the cards three to a row, each with its picture, name, designer, part count, Like, comments and Remix.](/docs/img/gallery-top.webp "The gallery's front: Top, all time.")
 
+## Search the whole site {#site-search}
+
+Every page of the site has one search at its top, after the Brickworks mark: on a computer a box, on a phone a magnifier beside **Open the studio**, which opens the box across the top. [[/]] puts the cursor in it from anywhere, except on a page with its own search, such as the gallery, where [[/]] goes to that one.
+
+As you type, it shows what it finds in five groups, the one that matches best first: **Models** people shared, **Builders** whose names say what you typed, real **Sets**, threads in **Talk**, and pages of these **Docs**. It reads what you mean: `deathstar` and `milenium falcon` find the Death Star and the Millennium Falcon, a set's number finds that set, and a builder's name finds that builder first. The arrow keys move along the rows and [[Enter]] opens one; [[Enter]] with no row chosen opens every result at [/search](/search), with the groups as tabs and a way to the gallery's, the sets' or Talk's own search for more. With the box empty, it offers your last searches on this device, and **Clear all** forgets them.
+
 ## On the home page {#home}
 
 The [home page](/) is a feed of what builders make and say. Signed out, a headline and a line over it say what Brickworks is, beside a short loop of the studio at work; **Start building, free** opens the app, and **See what people build** opens the gallery.
