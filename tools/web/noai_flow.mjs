@@ -206,7 +206,7 @@ async function rightClick() {
 }
 
 await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
-ok(Boolean(await where("save", 400)), "the app came up, signed in");
+ok(Boolean(await where("app_home", 400)), "the app came up, signed in");
 await wait(Number(args.load || 15000));
 
 console.log("\nthe first visit");
@@ -334,7 +334,7 @@ await noAi("after the build");
 
 console.log("\nthe next visit");
 await page.reload({ waitUntil: "domcontentloaded" });
-await where("save", 400);
+await where("app_home", 400);
 await wait(Number(args.load || 15000));
 s = await state();
 ok(s.assistant === false && s.offer === false, `still off, kept on this device, and not offered again (offer ${s.offer})`);
