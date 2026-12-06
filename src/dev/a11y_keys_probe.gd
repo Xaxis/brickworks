@@ -107,9 +107,11 @@ func _run() -> void:
 	_check("...and the view stays still while it does",
 		_camera.global_transform.is_equal_approx(facing))
 	# A tool chosen from the keyboard: Select, by Return on it.
+	# Said by its command's own words, as its menu row says them (Commands):
+	# the toolbar's "Select" was the Tools menu's "Select tool" (cmdregistry).
 	var select: Control = await _tab_until(func(c: Control) -> bool:
-		return c.accessibility_name == "Select, V", 40)
-	_check("Tab reaches Select, V", select != null)
+		return c.accessibility_name == "Select tool, V", 40)
+	_check("Tab reaches Select tool, V", select != null)
 
 	# On to the parts: past the bin's buttons, its search and its tabs.
 	var tile: Button = await _tab_until(func(c: Control) -> bool:

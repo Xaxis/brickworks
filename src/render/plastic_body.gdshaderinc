@@ -113,6 +113,15 @@ uniform sampler2D print_texture : filter_linear_mipmap, repeat_disable;
 // shaders read it, so a model with no cut draws with no discard and keeps
 // its early depth test.
 #include "res://src/render/cut_shape.gdshaderinc"
+#ifndef PLASTIC_TRANSPARENT
+// Whether a back face is the cut's face (the part has a dependable outside,
+// so a back face seen past the cut is where the cut is inside plastic) or a
+// surface of the part like any other (no dependable outside). Set per batch
+// by BrickWorld, from the batch's sidedness: a uniform, not a variant of its
+// own, so a cut through one-sided and two-sided parts links one program,
+// not two (perfshader: each program a browser links is a frame waited on).
+uniform bool cut_cap = true;
+#endif
 #endif
 
 #ifdef PLASTIC_PRODUCT
@@ -558,7 +567,7 @@ void fragment() {
 #ifdef PLASTIC_PRINT
 	vec4 ink = texture(print_texture, UV);
 #endif
-#ifdef PLASTIC_CAP
+#if defined(PLASTIC_CUT) && !defined(PLASTIC_TRANSPARENT)
 	// Where the cut goes through plastic. A part's surfaces are closed, so
 	// an eye looking past the plane, or through the box, sphere or
 	// cylinder, meets a back face exactly where the cut's surface is inside
@@ -569,7 +578,9 @@ void fragment() {
 	// into the back of the brick. And drawn first and alone: with a discard
 	// in the shader nothing is rejected before it runs, and about half of
 	// what a cut part draws is back faces hidden behind its front ones.
-	if (!FRONT_FACING) {
+	// A part with no dependable outside (cut_cap off) has no cut face: its
+	// back faces are drawn as the surfaces they are.
+	if (cut_cap && !FRONT_FACING) {
 		vec3 cap_linear = linearise ? instance_color : srgb_to_linear(instance_color);
 		float cap_dark = dot(cap_linear, vec3(0.2126, 0.7152, 0.0722));
 		float band = step(0.55, fract((FRAGCOORD.x + FRAGCOORD.y) / 9.0));
@@ -982,17 +993,15 @@ void fragment() {
 	}
 #endif
 
-#if defined(PLASTIC_CUT) && !defined(PLASTIC_CAP) && !defined(PLASTIC_TRANSPARENT)
+#if defined(PLASTIC_CUT) && !defined(PLASTIC_TRANSPARENT)
 	// For a probe: the inside of a part drawn as a surface where the cut
 	// goes through it. A surface with no dependable outside draws its back
 	// faces as surfaces, so a cut through one shows them (cutshapes_probe
-	// counts them).
+	// counts them). A part with a cut face never reaches here back facing.
 	if (cut_marks == 1 && !FRONT_FACING) {
 		ALBEDO = vec3(0.0);
 		EMISSION = vec3(0.0, 4.0, 0.0);
 	}
-#endif
-#ifdef PLASTIC_CAP
 	}
 #endif
 }

@@ -144,9 +144,13 @@ func _persons_own() -> void:
 		% Shell.SUBMENU_WORDS.get("import", "-"), described.contains("Import (File › Import)")
 		and head.contains("Import (File › Import)") and file_menu.has(">import")
 		and Shell.SUBMENU_WORDS.get("import", "") == "Import")
-	_check("comments: both name a part's right-click row \"%s\"" % Shell.ON_A_PART_WORDS.get("comments", "-"),
-		described.contains("Comment on it…") and head.contains("Comment on it…")
-		and Shell.ON_A_PART_WORDS.get("comments", "") == "Comment on it…")
+	# One name for a command wherever it shows (Commands, cmdregistry): the
+	# part's right-click row is the File menu's own Comments….
+	var comments: String = shell.command("comments").words if shell.command("comments") != null else "-"
+	_check("comments: both name a part's right-click row \"%s\"" % comments,
+		described.contains("%s on a part's right-click menu" % comments)
+		and head.contains("%s on a part's right-click menu" % comments)
+		and "comments" in Commands.CONTEXT["part"])
 	_check("...and say never to call them impossible: \"%s\"" % "never says they cannot be done",
 		described.contains("never says they cannot be done") and head.contains("never says they cannot be done"))
 	var done_by: PackedStringArray = []

@@ -20455,3 +20455,41 @@ msgstr "%s wurde auf diesem Computer geändert, seit dieses Fenster es zuletzt g
 
 msgid "saved “%s” here, but %s"
 msgstr "„%s“ hier gespeichert, aber %s"
+
+msgid "Place"
+msgstr "Platzieren"
+
+msgid "Transform"
+msgstr "Bewegen und drehen"
+
+msgid "Toolbar"
+msgstr "Werkzeugleiste"
+
+msgid "Menu on a part"
+msgstr "Menü an einem Teil"
+
+msgid "Menu on a sub-assembly"
+msgstr "Menü an einer Baugruppe"
+
+msgid "Menu on a step"
+msgstr "Menü an einem Schritt"
+
+msgid "Menu on empty space"
+msgstr "Menü auf freier Fläche"
+
+msgid "With %s"
+msgstr "Mit %s"
+msgid "Collapse"
+msgstr "Einklappen"
+
+msgid "Expand"
+msgstr "Ausklappen"
+
+msgid "Collapse %s"
+msgstr "%s einklappen"
+
+msgid "Expand %s"
+msgstr "%s ausklappen"
+
+msgid "More tools"
+msgstr "Weitere Werkzeuge"

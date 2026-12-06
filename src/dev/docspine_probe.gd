@@ -3,7 +3,7 @@
 ## change in what the app does.
 ##
 ##   godot --headless --path . --script src/dev/docspine_probe.gd -- \
-##     [--ds-cases=spine,ids,record,restore,camera,tools]
+##     [--ds-cases=spine,ids,record,restore,savenote,camera,tools]
 ##
 ##   spine    Main's "Documents" holds one document and one tab of the whole
 ##            model; the document's world, builder and store are Main's own
@@ -17,6 +17,13 @@
 ##            says, the world cleared for it all the same: from the autosave,
 ##            and from a Save made after it; not from a record of another
 ##            autosave, nor one whose "doc" is no document's id.
+##   savenote a Save's note says the document it saved, apart from the record's
+##            "doc", which is its autosave's (spinerev F1): A autosaved, B opened
+##            and saved before its own autosave, then killed, comes back from
+##            the Save as B; that Save refused, A's work comes back as A. And
+##            the last Save's note as later records carry it ("last_doc"): a
+##            record stored without its autosave brings the Save back as the
+##            document the Save was of, not the record's autosave's.
 ##   camera   CadCamera.state() put back by put_state(), eased there, upright
 ##            and turned, in perspective and straight on.
 ##   tools    a session's tool (AppTools parts_list) reads the model through the
@@ -32,7 +39,8 @@ var _world: BrickWorld
 var _builder: Builder
 var _store: ModelStore
 var _camera: CadCamera
-var _cases: PackedStringArray = PackedStringArray(["spine", "ids", "record", "restore", "camera", "tools"])
+var _cases: PackedStringArray = PackedStringArray(["spine", "ids", "record", "restore", "savenote", "camera",
+	"tools"])
 ## Every document id seen, to say none comes again.
 var _seen: Dictionary = {}
 
@@ -80,6 +88,8 @@ func _run() -> void:
 				await _record()
 			"restore":
 				await _restore()
+			"savenote":
+				await _savenote()
 			"camera":
 				await _camera_case()
 			"tools":
@@ -266,7 +276,8 @@ func _restore() -> void:
 	await _frames(5)
 	record = _record_now()
 	_check("the record notes the Save (%s) and says the document" % str(record.get("saved_file", "")),
-		str(record.get("saved_file", "")) == "ds saved.ldr" and str(record.get("doc", "")) == saved_doc)
+		str(record.get("saved_file", "")) == "ds saved.ldr" and str(record.get("doc", "")) == saved_doc
+		and str(record.get("saved_doc", "")) == saved_doc)
 	gen = _world.generation()
 	var newer: Dictionary = _store.call("_saved_since")
 	back = _store.restore()
@@ -275,6 +286,82 @@ func _restore() -> void:
 		not newer.is_empty() and back > 0 and _world.generation() > gen)
 	_check("as the document it was (%s)" % _id(), _id() == saved_doc)
 	_store.keeps = false
+
+
+## spinerev F1 and its sibling: what a Save's note brings back is the document
+## that Save was of, never the record's "doc" (its autosave's).
+func _savenote() -> void:
+	_check("A (the car) autosaved", await _autosaved_car())
+	var a: String = _id()
+	var a_sum: String = ModelStore.md5_of(FileAccess.get_file_as_bytes(ModelStore.autosave()))
+	var b: String = await _another("open")
+	_check("B opened as another document (%s, A %s)" % [b, a], b != a and ModelDocument.is_id(b))
+	_check("B saved as “ds b” before its own autosave", _store.save_as("ds b", true))
+	# Killed now: nothing lands after.
+	_store.keeps = false
+	var record: Dictionary = _record_now()
+	_check("the record is A's autosave's (doc %s) with B's Save's note (saved_doc %s)"
+		% [str(record.get("doc", "")), str(record.get("saved_doc", ""))],
+		str(record.get("doc", "")) == a and str(record.get("saved_doc", "")) == b
+		and str(record.get("autosave", "")) == a_sum and str(record.get("saved_file", "")) == "ds b.ldr")
+	var newer: Dictionary = _store.call("_saved_since")
+	var back: int = _store.restore()
+	await _frames(5)
+	_check("the start brings B back from its Save (%s): %d parts"
+		% [str(newer.get("path", "(none)")).get_file(), back],
+		str(newer.get("path", "")).get_file() == "ds b.ldr" and back > 0)
+	_check("as B (%s), not A" % _id(), _id() == b)
+	# That Save's file changed elsewhere since: refused, A's work comes back
+	# from its autosave, as A (the record's "doc" is not B's).
+	var file := FileAccess.open(ModelStore.SAVE_DIR + "ds b.ldr", FileAccess.READ_WRITE)
+	file.seek_end()
+	file.store_string("0 changed elsewhere\r\n")
+	file.close()
+	_check("the record and A's autosave as the kill left them",
+		_record_now() == record
+		and ModelStore.md5_of(FileAccess.get_file_as_bytes(ModelStore.autosave())) == a_sum)
+	newer = _store.call("_saved_since")
+	back = _store.restore()
+	await _frames(5)
+	_check("B's Save changed elsewhere: A's autosave back instead (%d parts)" % back,
+		newer.is_empty() and back > 0)
+	_check("as A (%s), not B" % _id(), _id() == a)
+	# The last Save's note as the records after it carry it. Saved as X, its
+	# file opened again (Y), Y's autosave and record landed; the record stored
+	# without that autosave (the web's copy), so the one before X's Save is on
+	# disk: the start brings the Save back, as X.
+	_check("the car autosaved again", await _autosaved_car())
+	var x: String = _id()
+	_check("saved as “ds last”", _store.save_as("ds last", true))
+	# The autosave before the Save, moved aside (its time kept) as the web's
+	# storage keeps it while what follows is not stored.
+	var aside: String = ModelStore.autosave() + ".ds_aside"
+	_check("the autosave before the Save kept aside",
+		DirAccess.rename_absolute(ModelStore.autosave(), aside) == OK)
+	var before: String = ModelStore.md5_of(FileAccess.get_file_as_bytes(aside))
+	_check("its autosave followed", await _settled())
+	_main.call("_open", ModelStore.SAVE_DIR + "ds last.ldr")
+	await _frames(5)
+	var y: String = _id()
+	_check("“ds last” opened again from its file: another document (%s, X %s)" % [y, x],
+		y != x and ModelDocument.is_id(y))
+	_check("its autosave landed", await _settled())
+	_store.keeps = false
+	record = _record_now()
+	_check("its record is its autosave's (doc %s) and carries X's Save (last_doc %s)"
+		% [str(record.get("doc", "")), str(record.get("last_doc", ""))],
+		str(record.get("doc", "")) == y and str(record.get("last_doc", "")) == x
+		and str(record.get("last_after", "")) == before)
+	DirAccess.remove_absolute(ModelStore.autosave())
+	_check("the autosave before the Save on disk again",
+		DirAccess.rename_absolute(aside, ModelStore.autosave()) == OK)
+	newer = _store.call("_saved_since")
+	back = _store.restore()
+	await _frames(5)
+	_check("the start brings X's Save back (%s): %d parts" % [str(newer.get("path", "(none)")).get_file(), back],
+		str(newer.get("path", "")).get_file() == "ds last.ldr" and back > 0)
+	_check("as X, the document that Save was of (%s), not the record's autosave's (Y %s)" % [_id(), y],
+		_id() == x)
 
 
 func _close(a: Dictionary, b: Dictionary) -> bool:

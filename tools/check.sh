@@ -109,8 +109,37 @@ if ! plurals=$(python3 tools/plural_check.py 2>&1); then
   echo "$plurals" | tail -40
   exit 1
 fi
+# The app's look comes from its theme and nowhere else (docs/APP_DESIGN_SYSTEM.md):
+# a control takes a role (theme_type_variation) from ui/theme, a dialog is a
+# BwDialog. On 12-06 every unit had styled its own controls (the owner:
+# panels and modals "inconsistent and ugly"): 1,736 colours, sizes and boxes
+# set on one control at a time, 179 boxes drawn by hand and 97 places using
+# the engine's own grey dialogs, in the app's code (src/ but its probes).
+# So none of the three may grow; a unit that moves a screen onto the theme
+# lowers the ceiling here in the same commit.
+ratchet() {  # NAME CEILING PATTERN [GLOBS...]: one count of the app's code against its ceiling
+  local name=$1 most=$2 pattern=$3; shift 3
+  local now
+  now=$(grep -rhoE "$pattern" src "$@" --exclude-dir=dev | wc -l)
+  if [ "$now" -gt "$most" ]; then
+    echo "check: $now $name in src/ (its probes aside), more than the $most there were: use the theme's roles and components instead (docs/APP_DESIGN_SYSTEM.md). In the files this branch changed:"
+    # Those changed since pre261 and those not yet committed, with their counts.
+    local base changed
+    base=$(git merge-base HEAD origin/pre261 2>/dev/null || git rev-parse HEAD)
+    changed=$( { git diff --name-only "$base" -- src; git ls-files -o --exclude-standard -- src; } | grep -v '^src/dev/' | sort -u)
+    [ -z "$changed" ] || echo "$changed" | xargs -r grep -cHE "$pattern" 2>/dev/null | grep -v ':0$' | sed 's/^/  /'
+    return 1
+  fi
+}
+ratchet "colours, sizes and boxes set on one control (add_theme_*_override, theme_override_)" 1736 \
+  'add_theme_[a-z_]+_override\(|theme_override_(colors|constants|fonts|font_sizes|icons|styles)/' \
+  --include='*.gd' --include='*.tscn' || exit 1
+ratchet "boxes drawn by hand (StyleBoxFlat.new, a StyleBoxFlat in a scene)" 179 \
+  'StyleBoxFlat\.new\(|type="StyleBoxFlat"' --include='*.gd' --include='*.tscn' || exit 1
+ratchet "uses of the engine's own dialogs (AcceptDialog, ConfirmationDialog)" 97 \
+  '\b(AcceptDialog|ConfirmationDialog)\b' --include='*.gd' --include='*.tscn' || exit 1
 # --lists: only these, which a merge can ask in seconds.
-case " $* " in *" --lists "*) echo "check: every probe in src/dev is in a list, the site asks in its own dialog, and every call names a method that is there"; exit 0 ;; esac
+case " $* " in *" --lists "*) echo "check: every probe in src/dev is in a list, the site asks in its own dialog, every call names a method that is there, and the app's hand-set looks did not grow"; exit 0 ;; esac
 network=0 dry=0
 for argument in "$@"; do
   case "$argument" in

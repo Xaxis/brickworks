@@ -56,6 +56,16 @@ FILES = {
     "assets/ldraw/p/48/1-4cyli.dat": b"0 Cylinder 0.25\n" * 9,
     "assets/hdri/studio_small_09.hdr.import": b"[remap]\npath=\"res://.godot/imported/studio_small_09.hdr-a7a3.ctex\"\n",
     ".godot/imported/studio_small_09.hdr-a7a3.ctex": b"GST2 texture bytes" * 20,
+    # The design system (ui/), which nothing of the first screen uses yet: a
+    # component's script, a theme the export wrote as binary, and its type.
+    "ui/components/bw_dialog.gdc": b"GDSC dialog",
+    "ui/components/bw_dialog.gd.remap": b'[remap]\npath="res://ui/components/bw_dialog.gdc"\n',
+    "ui/theme/brickworks_dark.tres.remap":
+        b'[remap]\n\npath="res://.godot/exported/133200997/export-5f1c-brickworks_dark.res"\n',
+    ".godot/exported/133200997/export-5f1c-brickworks_dark.res": b"RSRC theme" * 30,
+    "ui/theme/fonts/InterText-400.ttf.import":
+        b"[remap]\npath=\"res://.godot/imported/InterText-400.ttf-806a.fontdata\"\n",
+    ".godot/imported/InterText-400.ttf-806a.fontdata": b"inter" * 100,
 }
 
 
@@ -127,6 +137,13 @@ def test_the_engine_waits_for_the_code_alone(split: Path) -> None:
                                    "assets/ui/tools/accept.svg.import", ".godot/imported/accept.svg-d7c.ctex",
                                    "assets/ldraw/gears.json", "assets/ldraw/known_fits.json",
                                    "assets/ldraw/track_ends.json",
+                                   # The design system's theme and type, which
+                                   # the studio's frame draws the first screen
+                                   # with, and what points res:// at them.
+                                   "ui/theme/brickworks_dark.tres.remap",
+                                   ".godot/exported/133200997/export-5f1c-brickworks_dark.res",
+                                   "ui/theme/fonts/InterText-400.ttf.import",
+                                   ".godot/imported/InterText-400.ttf-806a.fontdata",
                                    # And the order an iPhone compiles them in, read
                                    # before any of them (BrickworksLoop.FIRST_ORDER).
                                    "assets/web/first_order.txt"])
@@ -140,7 +157,29 @@ def test_what_the_start_reads_is_a_pack_beside_it(split: Path) -> None:
     assert sorted(data) == sorted(["assets/web/catalogue.json", "assets/web/parts/eab5.lbm",
                                    "assets/web/all_order.txt", "models/car.ldr",
                                    "assets/ldraw/part_names.json", "assets/ldraw/stud.dat",
-                                   "src/ai/assistant.gdc", "src/ai/assistant.gd.remap"])
+                                   "src/ai/assistant.gdc", "src/ai/assistant.gd.remap",
+                                   # The design system's components, which
+                                   # nothing of the first screen makes yet.
+                                   "ui/components/bw_dialog.gdc", "ui/components/bw_dialog.gd.remap"])
+
+
+def test_every_preload_of_the_first_screen_goes_with_the_engine() -> None:
+    """What the first screen's scripts preload (a shader, a theme and the type
+    it names, a component's scene), read from the sources, is in the pack the
+    engine waits for: a preload in the data pack is no file when the script
+    compiles, and the start fails (simpleshell, 12-06: StudioLook's theme).
+    The design system's themes go there; a component scene nothing preloads
+    waits, and one the first screen preloads does not."""
+    later = pck_split.later_scripts()
+    first = pck_split.first_reads()
+    assert first, "the first screen preloads nothing: start_closure.first_reads read nothing"
+    wrong = sorted(p for p in first if pck_split.where(p.removeprefix("res://"), later, first) != "index.pck")
+    assert not wrong, wrong
+    assert pck_split.where("ui/theme/brickworks_dark.tres", later, first) == "index.pck"
+    assert pck_split.where("ui/theme/fonts/InterText-400.ttf", later, first) == "index.pck"
+    assert pck_split.where("ui/components/bw_dialog.tscn", later, frozenset()) == "index.data.pck"
+    assert pck_split.where("ui/components/bw_dialog.tscn", later,
+                           frozenset({"res://ui/components/bw_dialog.tscn"})) == "index.pck"
 
 
 def test_only_the_scripts_the_first_screen_compiles_stay_with_the_engine() -> None:
@@ -210,9 +249,11 @@ def test_every_file_is_in_one_place_byte_for_byte(split: Path) -> None:
     fonts = read_bundle(split / "index.fonts.bin")
     found[".godot/imported/LiberationSans-Regular.ttf-abc.fontdata"] = fonts["LiberationSans-Regular.ttf.fontdata"]
     found[".godot/imported/NotoEmoji-Regular.ttf-e4e3.fontdata"] = fonts["NotoEmoji-Regular.ttf.fontdata"]
-    # The .import that pointed res:// at a texture or a face is not needed by
-    # one read from its own path, and is the only file not carried.
-    assert {k: v for k, v in FILES.items() if not k.endswith((".hdr.import", ".ttf.import"))} == found
+    # The .import that pointed res:// at a texture or a booklet's face is not
+    # needed by one read from its own path, and is the only file not carried;
+    # the design system's type is read through its .import, which stays.
+    assert {k: v for k, v in FILES.items()
+            if not k.endswith(".hdr.import") and not (k.startswith("assets/fonts/") and k.endswith(".ttf.import"))} == found
 
 
 def test_the_page_counts_progress_against_the_code_pack(split: Path) -> None:
