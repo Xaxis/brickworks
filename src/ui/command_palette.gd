@@ -235,10 +235,17 @@ func choose(row: int) -> void:
 ## ones, then the menus' order.
 func matches(asked: String) -> Array[String]:
 	var typed: PackedStringArray = words_of(asked)
+	# What this window offers, once (Shell._shown): asked a command at a
+	# time it made 235 arrays an open.
+	var shown: Dictionary = {}
+	for named: String in shell._shown(_order):
+		shown[named] = true
+	if typed.is_empty():
+		return _unasked(shown)
 	var scored: Array = []
 	for at: int in _order.size():
 		var named: String = _order[at]
-		if shell._shown([named]).is_empty():
+		if not shown.has(named):
 			continue
 		var was: int = recent.find(named)
 		var lately: int = RECENT_KEPT - was if was >= 0 else 0
@@ -255,6 +262,28 @@ func matches(asked: String) -> Array[String]:
 	var out: Array[String] = []
 	for row: Array in scored:
 		out.append(str(row[4]))
+	return out
+
+
+## Every command with nothing typed, in the order the scores above give it,
+## without scoring and sorting 235: the recent ones first, the latest first,
+## greyed or not; then the menus' order, the ones that can be used now
+## before the rest. Sorted by a comparison a pair at a time, it was a fifth
+## of an open (cmdregistry, command_parity_probe).
+func _unasked(shown: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for named: String in recent:
+		if shown.has(named) and not out.has(named):
+			out.append(named)
+	var greyed: Array[String] = []
+	for named: String in _order:
+		if not shown.has(named) or recent.has(named):
+			continue
+		if shell.can(named):
+			out.append(named)
+		else:
+			greyed.append(named)
+	out.append_array(greyed)
 	return out
 
 
@@ -375,24 +404,36 @@ static func words_of(text: String) -> PackedStringArray:
 	return _apart.sub(text.to_lower(), " ", true).split(" ", false)
 
 
+## A key typed as its keys ("ctrl s", "ctrl+shift+z", "f9") lists its
+## command over anything its words would: Find a command is where a person
+## asks what a key does.
+const BY_KEY := 40
+
+
 func _score(typed: PackedStringArray, named: String) -> int:
-	var command: Shell.Command = shell.command(named)
-	var score: int = _score_in(typed, command.words, where(named), command.tip)
+	var command: Commands.Command = shell.command(named)
+	var others: String = " ".join(command.synonyms)
+	var score: int = _score_in(typed, command.words, where(named), command.tip, others)
 	# And by the words the interface draws them with, in its language.
 	if Language.current() != "en":
 		var path := PackedStringArray()
 		for menu: String in where(named).split(INTO):
 			path.append(atr(menu))
 		score = maxi(score, _score_in(typed, atr(command.words), INTO.join(path),
-			atr(command.tip)))
+			atr(command.tip), others))
+	var key: PackedStringArray = words_of(Keymap.listed(named))
+	if not key.is_empty() and key == typed:
+		score = maxi(score, BY_KEY)
 	return score
 
 
 func _score_in(typed: PackedStringArray, words: String, where_words: String,
-		tip_words: String) -> int:
+		tip_words: String, other_words: String = "") -> int:
 	var own: PackedStringArray = words_of(words)
 	var menu: PackedStringArray = words_of(where_words)
 	var tip: PackedStringArray = words_of(tip_words)
+	# Another program's word for it (Commands.SYNONYMS): "remove" finds Delete.
+	var others: PackedStringArray = words_of(other_words)
 	var squeezed: String = "".join(own)
 	var total: int = 0
 	for word: String in typed:
@@ -400,6 +441,10 @@ func _score_in(typed: PackedStringArray, words: String, where_words: String,
 		for n: int in own.size():
 			if own[n].begins_with(word):
 				best = maxi(best, (4 if n == 0 else 3) + (1 if own[n] == word else 0))
+		if best == 0:
+			for other: String in others:
+				if other.begins_with(word):
+					best = 3 if other == word else 2
 		if best == 0:
 			for of_menu: String in menu:
 				if of_menu.begins_with(word):
@@ -419,14 +464,62 @@ func _score_in(typed: PackedStringArray, words: String, where_words: String,
 	return total
 
 
+## The rows made as the box opens or the words change: the ten it shows and
+## two more; the rest a frame later ([method _fill_rest]). Every command's
+## three words made and shaped at once, 235 rows with nothing typed, took 34
+## to 94 ms of an open on a loaded box, and 24 of them still 12 ms of its
+## fill (cmdregistry, command_parity_probe); a person sees the first ten.
+const ROWS_AT_ONCE := ROWS_SHOWN + 2
+
+## How many of [member _names]' rows the list holds yet, and which fill they
+## are of: a later one's rows are never added to an earlier one's list.
+var _filled_to: int = 0
+var _fill_round: int = 0
+
+
 func _fill() -> void:
 	_names = matches(_field.text) + parts_for(_field.text)
 	_list.clear()
-	var top: TreeItem = _list.create_item()
-	for named: String in _names:
+	_list.create_item()
+	_filled_to = 0
+	_fill_round += 1
+	_add_rows(mini(_names.size(), ROWS_AT_ONCE))
+	_lay_out()
+	_lit = -1
+	_light(0)
+	if _names.is_empty():
+		_foot.text = "No command or part has the words “%s”." % _field.text.strip_edges()
+	if _filled_to < _names.size():
+		_fill_rest.call_deferred(_fill_round)
+
+
+## How many more rows a frame makes after the first: 223 in one frame held
+## it past its 16 ms.
+const ROWS_A_FRAME := 40
+
+
+## The rows past the first ones, [constant ROWS_A_FRAME] a frame after:
+## none if the words changed.
+func _fill_rest(round: int) -> void:
+	if round != _fill_round or _filled_to >= _names.size():
+		return
+	_add_rows(mini(_names.size(), _filled_to + ROWS_A_FRAME))
+	if _filled_to < _names.size():
+		await get_tree().process_frame
+		_fill_rest(round)
+
+
+## [member _names]' rows from the last made up to [param upto].
+func _add_rows(upto: int) -> void:
+	var top: TreeItem = _list.get_root()
+	var beside: int = _beside_size()
+	for at: int in range(_filled_to, upto):
+		var named: String = _names[at]
 		var item: TreeItem = _list.create_item(top)
 		for column: int in 3:
 			item.set_text_overrun_behavior(column, TextServer.OVERRUN_TRIM_ELLIPSIS)
+		item.set_custom_font_size(1, beside)
+		item.set_custom_font_size(2, beside)
 		if named.begins_with(PART):
 			_part_row(item, named.trim_prefix(PART))
 			continue
@@ -445,11 +538,7 @@ func _fill() -> void:
 			item.set_custom_color(0, Color(1, 1, 1, 0.48))
 			item.set_custom_color(1, Color(1.0, 0.84, 0.55, 0.9))
 			item.set_custom_color(2, Color(1, 1, 1, 0.42))
-	_lay_out()
-	_lit = -1
-	_light(0)
-	if _names.is_empty():
-		_foot.text = "No command or part has the words “%s”." % _field.text.strip_edges()
+	_filled_to = maxi(_filled_to, upto)
 
 
 func _part_row(item: TreeItem, part_id: String) -> void:
@@ -573,6 +662,9 @@ func _light(row: int, scroll: bool = true) -> void:
 		_lit = -1
 		return
 	_lit = clampi(row, 0, _names.size() - 1)
+	# End or a page down before the frame that makes the rest: made now.
+	if _lit >= _filled_to:
+		_add_rows(_names.size())
 	var item: TreeItem = _list.get_root().get_child(_lit)
 	item.select(0)
 	if scroll:
@@ -624,7 +716,7 @@ func _on_key(event: InputEvent) -> void:
 
 
 func _words(named: String) -> String:
-	var command: Shell.Command = shell.command(named)
+	var command: Commands.Command = shell.command(named)
 	return command.words if command != null else named
 
 
@@ -637,29 +729,25 @@ func _row_height(top: TreeItem) -> float:
 		+ 2.0 * _list.get_theme_constant("v_separation")
 
 
-## Every command's home in the menus, the first that lists it: the menu
-## bar's, then the app's menu, then the menu on a part.
+## Every command of the registry, in the menus' order, each with its home
+## (Commands.home): its menu row, the app's menu, a right-click menu's, or
+## none for one only a key or the toolbar reaches. Every command is listed,
+## not only those of a menu.
 func _index() -> void:
-	for menu: Array in Shell.MENUS:
-		_walk(menu[1], str(menu[0]))
-	_walk(Shell.APP_MENU, ModelBar.NAME)
-	_walk(Shell.ON_A_PART, "Menu on a part")
-	var rest: Array = shell.get("_commands").keys()
-	for named: String in rest:
+	for menu: Array in Commands.MENUS:
+		_walk(menu[1])
+	_walk(Commands.APP_MENU)
+	for kind: String in Commands.CONTEXT:
+		_walk(Commands.CONTEXT[kind])
+	for named: String in shell.commands.names():
 		if not _order.has(named):
 			_order.append(named)
+	for named: String in _order:
+		_where[named] = Commands.home(named)
 	_order.erase("palette")
 
 
-func _walk(items: Array, path: String) -> void:
-	for item: String in items:
-		if item == "-":
-			continue
-		if item.begins_with(">"):
-			var kind: String = item.substr(1)
-			if Shell.SUBMENUS.has(kind):
-				_walk(Shell.SUBMENUS[kind], path + INTO + str(Shell.SUBMENU_WORDS[kind]))
-			continue
-		if not _where.has(item):
-			_where[item] = path
-			_order.append(item)
+func _walk(items: Array) -> void:
+	for named: String in Commands.named_in(items):
+		if not _order.has(named):
+			_order.append(named)

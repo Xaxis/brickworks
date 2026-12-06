@@ -225,8 +225,8 @@ const PERSONS_OWN := ("Only the person does these, from the window's menus, each
 	+ "chat, with an undo of their own. Share (File › Share…): a link anyone can open to see the "
 	+ "model, its steps and its parts list, and in the public gallery if the person ticks it. "
 	+ "Import (File › Import): a model file from their computer, LDraw, a Studio .io or an LDD "
-	+ ".lxf, or a 3D model to brickify. Comments (File › Comments…, or a part's right-click menu, "
-	+ "Comment on it…): a note pinned to a part for the people who build the model with them.")
+	+ ".lxf, or a 3D model to brickify. Comments (File › Comments…, or Comments… on a part's "
+	+ "right-click menu): a note pinned to a part for the people who build the model with them.")
 
 
 ## What a session reads about these, served by read_guide("app") — every

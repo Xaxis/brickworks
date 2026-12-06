@@ -13072,7 +13072,10 @@ func _right_click(at: Vector2 = Vector2(-1, -1)) -> void:
 		return
 	# At rest, on a part: its menu, as Studio and Mecabricks have one. The
 	# part is selected first unless it is already in the selection, which
-	# the menu then acts on whole.
+	# the menu then acts on whole: a sub-assembly taken whole has the menu
+	# for one (Commands.CONTEXT's "group"). On empty space round the model,
+	# the menu for that: paste, select, show, the view. Each made from the
+	# command registry, every row its command's.
 	if _verbs != null and _shell != null and at.x >= 0.0 and _verbs.mode == "select" \
 			and not _builder.is_carrying() and not _builder.is_holding_figure():
 		var brick_id: int = _verbs.brick_at(at)
@@ -13083,7 +13086,13 @@ func _right_click(at: Vector2 = Vector2(-1, -1)) -> void:
 			if _phone != null:
 				_phone.open_context(_context_title(brick_id))
 			else:
-				_shell.open_context(at)
+				var whole: bool = _shell.assemblies != null \
+					and not _shell.assemblies.selected_assembly().is_empty()
+				_shell.open_context(at, "group" if whole else "part")
+			return
+		if brick_id == 0 and _phone == null:
+			_builder.hide_preview()
+			_shell.open_context(at, "empty")
 			return
 	if _verbs != null:
 		if _builder.is_carrying():

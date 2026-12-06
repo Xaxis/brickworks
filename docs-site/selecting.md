@@ -70,18 +70,28 @@ Each is explained on [Moving and changing parts](/docs/changing-parts).
 
 ![The menu that opens on a right-click on a part, with ways to select what is like it or connected to it, hide it, paint it, copy it and more.](/docs/img/selecting-menu.webp "A right-click on a part opens its menu.")
 
-Right-click a part and its menu has, from the top:
+Right-click a part and its menu has, from the top. Every row says what its menu row says, with its key, so a command is called one thing wherever you meet it:
 
-- **Ask Claude about this…**, with the assistant on ([Designing with AI](/docs/ai)), and **Ask Claude to brace this…** while **View › Stress** shows the part weak; **Comment on it…**, pinned to the part.
-- **Select everything joined to it**, **Select the same part**, **Select the same colour**.
+- **Ask Claude about this…**, with the assistant on ([Designing with AI](/docs/ai)), and **Ask Claude to brace this…** while **View › Stress** shows the part weak; **Comments…**, a comment pinned to the part.
+- Under **Select**: **Everything connected**, **Same part**, **Same colour**.
 - **Hide** and **Show only the selection**.
 - **Copy**, **Duplicate**, **Delete**.
-- **Paint with** the colour in hand, **Split into smaller parts**, **Merge into bigger parts**, **Replace…** (the parts like it, a click on one swaps it) and **Printed versions…**.
+- **Paint the selection**, its swatch the colour in hand, **Split into smaller parts**, **Merge into bigger parts**, **Replace…** (the parts like it, a click on one swaps it) and **Printed versions…**.
 - **Swing on its hinge**, for a part that hangs from one.
 - **Move to previous step**, **Move to next step** and **Move to step…**, for the [build steps](/docs/instructions).
 - **Make a sub-assembly…** and **Properties**.
 
+Other right-clicks have their own menus:
+
+- **On a sub-assembly** (one click takes all of it): **Edit inside the sub-assembly**, **Rename the sub-assembly…**, **Make this copy unique**, **Ungroup**, then selecting, hiding, copying, painting and moving it between steps as one.
+- **On the timeline**: the step showing named (**Name the step…**), ended (**Next step**), split off (**New step from selection**), moved earlier or later, merged or deleted, and its **Instructions…** and **Parts list**.
+- **On empty space** round the model: **Paste**, **Select all**, **Select nothing**, **Show everything**, **Unlock everything**, **Fit the model**, the usual view, the **Stud grid** and **Find a command…**.
+
 Every row and its key: [On a part](/docs/menus#on-a-part).
+
+<!-- covers
+ui:right-click menus
+-->
 
 ## The radial menu {#radial-menu}
 <!-- covers

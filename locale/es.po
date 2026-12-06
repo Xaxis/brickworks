@@ -20444,6 +20444,30 @@ msgstr "Quién lo hizo, qué es, etiquetas, licencia, qué cambió, avance, cóm
 msgid "Not tested yet: Publish tests it."
 msgstr "Aún sin probar: Publicar lo prueba."
 
+msgid "Place"
+msgstr "Colocar"
+
+msgid "Transform"
+msgstr "Transformar"
+
+msgid "Toolbar"
+msgstr "Barra de herramientas"
+
+msgid "Menu on a part"
+msgstr "Menú en una pieza"
+
+msgid "Menu on a sub-assembly"
+msgstr "Menú en un subconjunto"
+
+msgid "Menu on a step"
+msgstr "Menú en un paso"
+
+msgid "Menu on empty space"
+msgstr "Menú en un espacio vacío"
+
+msgid "With %s"
+msgstr "Con %s"
+
 # The radial menu (ui/components/bw_radial_menu.gd, src/ui/radial_rings.gd).
 msgid "Connected"
 msgstr "Conectadas"

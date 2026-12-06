@@ -2584,10 +2584,12 @@ func _right_click_a_part() -> void:
 	_check("a right click on a part opens its menu (%s)" % ", ".join(words),
 		menu != null and menu.visible)
 	_check("...on that part, selected", _builder.selection.keys() == [blue])
+	# Each row its command's own words, as its menu says them (Commands,
+	# cmdregistry); the Select rows under a line that says Select.
 	_check("...with the verbs a person reaches for", ", ".join(words).begins_with(
-		"Ask Claude about this…, Comment on it…, Select everything joined to it, "
-		+ "Select the same part, Select the same colour, Hide, Show only the selection, Copy, "
-		+ "Duplicate, Delete, Paint with")
+		"Ask Claude about this…, Comments…, Everything connected, "
+		+ "Same part, Same colour, Hide, Show only the selection, Copy, "
+		+ "Duplicate, Delete, Paint the selection")
 		and words.has("Copy") and words.has("Delete") and words.has("Make a sub-assembly…")
 		and words.has("Properties"))
 	await _shot("first_timer_part_menu")
