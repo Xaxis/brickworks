@@ -450,10 +450,11 @@ const PAGE_PLAYER := """
   };
   feel.make = function (name) {
     const kept = feel.wanted[name];
-    const bytes = Uint8Array.from(atob(kept[0]), (c) => c.charCodeAt(0));
+    const bytes = Uint8Array.from(atob(kept[0]), (c) => c.charCodeAt());
     const samples = new Int16Array(bytes.buffer);
     const buffer = feel.ctx.createBuffer(1, samples.length, kept[1]);
-    const out = buffer.getChannelData(0);
+    const mono = 0;
+    const out = buffer.getChannelData(mono);
     for (let n = 0; n < samples.length; n++) out[n] = samples[n] / 32768;
     feel.made[name] = buffer;
     delete feel.wanted[name];

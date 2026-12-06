@@ -1566,6 +1566,12 @@
 					"words": "Settings…",
 					"key": ",",
 					"tip": "Which way the wheel zooms, and what the middle button does"
+				},
+				{
+					"name": "sound",
+					"words": "Sound",
+					"key": "",
+					"tip": "Hear parts snap on, lift and turn, undo and save: all of it on or off at once"
 				}
 			]
 		},
@@ -2052,6 +2058,8 @@
 		"reseat": "",
 		"connector": "",
 		"settings": ",",
+		"sound": "",
+		"sound_settings": "",
 		"keys": "F1",
 		"tour": "",
 		"whats_this": "shift-F1",
