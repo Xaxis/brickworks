@@ -147,6 +147,12 @@ try {
               await page.evaluate(() => scrollTo(0, 0));
               await page.waitForTimeout(150);
               await page.screenshot({ path: path.join(out, `${one.name}_${width}_${theme}_${who}.png`), timeout: 60000 });
+              // On a phone the beta's bar is the page's last line: its foot too.
+              if (said.bar && width < 600) {
+                await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+                await page.waitForTimeout(150);
+                await page.screenshot({ path: path.join(out, `${one.name}_${width}_${theme}_${who}_foot.png`), timeout: 60000 });
+              }
             }
           } catch (trouble) {
             check(`${label}: visited (${String(trouble).split("\n")[0]})`, false);

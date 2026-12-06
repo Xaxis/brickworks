@@ -487,9 +487,13 @@ async function judge(page, label, what, scope, file, more = []) {
   }
   if (!scope) {
     // One yellow button a screen (onecta, tools/web/yellows.mjs): the page
-    // scrolled a screen at a time, each read as drawn.
-    const { worst } = await yellowScreens(page);
-    if (worst.names.length > 1) said.findings.push(["the page", `shows ${worst.names.length} yellow buttons on one screen (at ${worst.at} px): ${worst.names.join(", ")}`]);
+    // scrolled a screen at a time, each read as drawn. The owner's console
+    // (/admin) is a desk of tools, each card its own act (its switches' Turn
+    // it on side by side), not a page a visitor is shown the way in on.
+    if (!new URL(page.url()).pathname.startsWith("/admin")) {
+      const { worst } = await yellowScreens(page);
+      if (worst.names.length > 1) said.findings.push(["the page", `shows ${worst.names.length} yellow buttons on one screen (at ${worst.at} px): ${worst.names.join(", ")}`]);
+    }
     said.findings.push(...await page.evaluate(scrollers));
     for (const words of await page.evaluate(zeroCounts)) said.findings.push(["the page", `shows a count of none: "${words}"`]);
     for (const [sheet, selector, declaration] of await page.evaluate(offScale)) {
