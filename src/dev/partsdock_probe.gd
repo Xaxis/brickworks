@@ -317,8 +317,9 @@ func _mount(dock: PartsDock, bin_dock: Control) -> void:
 		return
 	var holder: Node = bin_dock.get_parent() if bin_dock != null else _main
 	var at: Rect2 = bin_dock.get_global_rect() if bin_dock != null else Rect2(0, 60, 320, room.size.y - 90)
-	if bin_dock != null:
-		bin_dock.visible = false
+	# Over today's column, which stays where it is under it: hidden, the column
+	# folds and the model's view widens, and one point of the window is
+	# another point of the model (a drop from each landed 240 units apart).
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	root.add_child(layer)
@@ -408,11 +409,10 @@ func _place(dock: PartsDock, bin_dock: Control, world: BrickWorld) -> void:
 	var point := Vector2(room.size.x * 0.62, room.size.y * 0.55)
 	var before: String = store.saved_text()
 	var count: int = world.brick_count()
-	# Today's bin, its tile for 3001.
+	# Today's bin, its tile for 3001: the dock over it put away, the column
+	# under it where it was all along, so the model's view is the same.
 	dock.get_parent().visible = false
 	dock.visible = false
-	if bin_dock != null:
-		bin_dock.visible = true
 	bin.search_for("3001")
 	await _settle()
 	var bin_tile: Control = _bin_tile(bin, "3001")
@@ -422,9 +422,7 @@ func _place(dock: PartsDock, bin_dock: Control, world: BrickWorld) -> void:
 	var by_bin: String = await _drag(bin_tile, point, store, world, count)
 	var bin_click: String = await _click_then(bin_tile, point, store, world, count)
 	_check("back as it was after each (%d parts)" % world.brick_count(), store.saved_text() == before)
-	# The dock, its tile for 3001.
-	if bin_dock != null:
-		bin_dock.visible = false
+	# The dock, its tile for 3001, over the column again.
 	dock.get_parent().visible = true
 	dock.visible = true
 	dock.search_for("3001")
