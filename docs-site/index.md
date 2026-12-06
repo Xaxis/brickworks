@@ -14,7 +14,7 @@ scene:main
 ui:documentation
 -->
 
-Brickworks is a CAD app for LEGO® bricks. It runs at [brickworks.diy/app](/app) in any recent browser, on a computer, a tablet or a phone; a desktop app is coming soon. You place real parts from the LDraw library, check that the model stands and holds, step through how it is built, print a booklet, and share it to the [gallery](/gallery). The AI app you already use, Claude, ChatGPT or another, can design with you.
+Brickworks is a CAD app for LEGO® bricks. It runs at [brickworks.diy/app](/app) in any recent browser, on a computer, a tablet or a phone; a desktop app is coming soon. You place real parts from the LDraw library, check that the model stands and holds, step through how it is built, print a booklet, and share it to the [gallery](/gallery). Friends can build one model with you live, each in their own browser, from a link ([Build together](/docs/build-together)). The AI app you already use, Claude, ChatGPT or another, can design with you.
 
 ![The Brickworks window with a corner shop model open on its baseplate: the menus and the toolbar along the top, the parts bin down the left, and the view cube at the top right of the model.](/docs/img/index-window.webp "Brickworks in a browser, with a model open.")
 

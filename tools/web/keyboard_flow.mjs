@@ -435,8 +435,8 @@ const JOURNEYS = {
     if (way) {
       const button = await page.evaluate(focusNow);
       check(/account/i.test(button.name), `${label}: the header's avatar is named (${button.said})`);
-      // The header's last stop, after Open the app (the owner, 2026-10-23).
-      check(/"Open the app"$/.test(way.at(-2) || ""), `${label}: the avatar is reached after Open the app (${way.slice(-2).join(" → ")})`);
+      // The header's last stop, after Open the studio (the owner, 2026-10-23).
+      check(/"Open the studio"$/.test(way.at(-2) || ""), `${label}: the avatar is reached after Open the studio (${way.slice(-2).join(" → ")})`);
       await page.keyboard.press("Enter");
       await until(page, () => document.querySelector(".site-head .account-menu[open]"));
       await page.keyboard.press("Escape");

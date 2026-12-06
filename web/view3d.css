@@ -6,18 +6,21 @@
    studio in Talk (.talk-ask, web/talk.js). Each place
    sets where the view sits over its picture; the rest is here. */
 
-/* View in 3D on the picture: the way in. */
+/* View in 3D on the picture: the way in. On the panel's ground, not the
+   yellow (onecta, 2026-12-06): the page's one yellow is its own primary
+   action beside the picture (a model's Build it), and two yellows a
+   screen apart read as two first things to press. */
 :is(.model-page, .embed, .showcase, .turns, .talk-ask, .steps-page) .picture .go {
 	position: absolute; right: var(--s-4); bottom: var(--s-4); display: inline-flex; align-items: center; gap: var(--s-2);
 	min-height: 40px; padding: 0 var(--s-4); border-radius: var(--r-pill);
-	background: var(--accent); color: var(--on-accent); font-weight: 650; font-size: var(--t-small);
-	box-shadow: 0 6px 18px -6px var(--shade);
+	background: var(--panel); color: var(--ink); border: 1px solid var(--line-strong); font-weight: 650; font-size: var(--t-small);
+	box-shadow: var(--highlight), 0 6px 18px -6px var(--shade);
 }
 /* A turning cube before its words: the picture is a way into the model in 3D. */
 :is(.model-page, .embed, .showcase, .turns, .talk-ask, .steps-page) .picture .go::before {
 	content: ""; width: 9px; height: 9px; border: 2px solid currentColor; border-radius: 0; transform: rotate(45deg);
 }
-:is(.model-page, .embed, .showcase, .turns, .talk-ask, .steps-page) .picture:hover .go { filter: brightness(1.07); }
+:is(.model-page, .embed, .showcase, .turns, .talk-ask, .steps-page) .picture:hover .go { background: var(--panel-hi); }
 
 /* The model in 3D in its picture's place (viewer369; web/start3d.js
    and tools/viewer/inline.js): the picture's own shape over it, so

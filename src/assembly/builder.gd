@@ -74,6 +74,10 @@ var _hovered: int = 0
 ## painting forty bricks one click at a time, and moving a wall two
 ## studs left meant taking it apart and rebuilding it.
 var selection: Dictionary = {}
+## Up by one each time [signal selection_changed] is emitted, before any
+## other handler hears it: the panels' facts of the selection are worked
+## out once a change (SelectionFacts).
+var selection_revision: int = 0
 
 signal selection_changed(count: int)
 
@@ -1339,6 +1343,9 @@ func _tell_kept() -> void:
 ## Any other change to the selection is the person's or a tool's: what a
 ## step back let go of stays let go, and the panels have heard of it.
 func _selection_changed_elsewhere(_count: int) -> void:
+	# The first to hear (connected in _init), so every panel after reads the
+	# new count: what SelectionFacts keeps its answer by.
+	selection_revision += 1
 	if not _keeping:
 		_let_go.clear()
 		if _kept_timer != null:

@@ -1,9 +1,12 @@
 // The beta's bar (betahome, 2026-11-09), on every page while the beta is
-// open: Open beta (/beta, the hub), Report a bug, and Join (to the hub's
-// way in, where what joining agrees to is said) or "You’re a tester". It
-// is a strip at the page's top, in a room the page holds for it from its
-// first frame (web/theme.js), so it covers nothing and moves nothing
-// (docs/DESIGN_SYSTEM.md, Beta bar). Its × hides it in this browser until the person shows it
+// open: Open beta (/beta, the hub), Report a bug, and Join the beta (to the
+// hub's way in, where what joining agrees to is said) or "You’re a tester",
+// one quiet line of words with nothing yellow in it (onecta, 2026-12-06).
+// For a mouse it is 32 px at the page's top, in a room the page holds for
+// it from its first frame (web/theme.js), so it covers nothing and moves
+// nothing; on a phone, or wherever a finger works, the page's last line,
+// under the footer, holding none of the top (site.css, docs/DESIGN_SYSTEM.md
+// Beta bar). Its × hides it in this browser until the person shows it
 // again (bugbar, 2026-11-13: before, a day went by with nothing to say
 // where it went): a toast says so, with Undo and the way to Settings,
 // whose Beta row has "Show the beta bar on every page"; Report a bug stays
@@ -259,9 +262,9 @@ function third(heard) {
     return link;
   }
   // To the hub's way in, where what joining agrees to is said beside it
-  // (the beta's terms and its emails): too much for the bar.
-  const join = made("a", { className: "cta small", href: `${langAt()}/beta#beta-acts`, textContent: say("Join") });
-  join.setAttribute("aria-label", say("Join the beta"));
+  // (the beta's terms and its emails): too much for the bar. Words, not a
+  // yellow button: the screen's one yellow is the page's (onecta).
+  const join = made("a", { className: "link join", href: `${langAt()}/beta#beta-acts`, textContent: say("Join the beta") });
   join.dataset.betaJoin = "";
   return join;
 }
@@ -285,10 +288,11 @@ function drawBar(heard, { act = false } = {}) {
     bar.setAttribute("aria-label", say("The Brickworks beta"));
     // Not in the picture a report takes of the page (web/bugreport.js).
     bar.dataset.picture = "leave";
-    // "Open beta", and on a phone "Beta" (site.css).
-    const badge = made("a", { className: "badge accent", href: `${langAt()}/beta` });
-    badge.append(made("span", { className: "long", textContent: say("Open beta") }), made("span", { className: "short", textContent: say("Beta") }));
-    const report = made("button", { type: "button", className: "cta ghost small", textContent: say("Report a bug") });
+    // One quiet line of words (onecta, site.css): a dot and "Open beta",
+    // Report a bug and Join the beta underlined, and its ×. On a phone the
+    // page's last line, under the footer.
+    const badge = made("a", { className: "beta-name", href: `${langAt()}/beta`, textContent: say("Open beta") });
+    const report = made("button", { type: "button", className: "link", textContent: say("Report a bug") });
     report.dataset.betaReport = "";
     report.addEventListener("click", () => reportBug("bar"));
     const hide = made("button", { type: "button", className: "icon-btn small" });

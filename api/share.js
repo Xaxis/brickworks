@@ -1326,6 +1326,16 @@ function claudeButton() {
     + `<span class="word narrow" aria-hidden="true">Claude</span>${iconHtml("down")}</button>`;
 }
 
+/// What With your Claude does, in one line under the buttons (onecta,
+/// 2026-12-06): uxplan13 found "With your Claude ▾" beside the studio's
+/// button with no word of what it does, what it costs or what it needs.
+/// Drawn hidden, and shown by web/model-page.js with the button.
+function claudeLine() {
+  // One line on a phone too: two pushed the Like row past a 390 x 844
+  // phone's first screen (model_page_flow).
+  return `<p class="note claude-line" data-claude-line hidden>${asText(say("Your own Claude changes a copy, free."))}</p>`;
+}
+
 /// Change it with your Claude: what should it change (optional), and Copy
 /// for Claude, a message naming the model's link and the one call that opens
 /// a copy of it (open_model link=), to paste into the person's own Claude
@@ -1636,7 +1646,7 @@ ${header}
     : `<a class="cta" href="${escapeHtml(`${viewer}&build`)}" title="${asText(say("Build it with real bricks, one step at a time from step 1: no account needed"))}">${asText(say("Build it"))}</a>
         <span class="open-split"><a class="cta ghost" href="${escapeHtml(copyLink)}" title="${asText(say("Copy it into your own models, to change and make yours"))}">${asText(say("Open in the studio"))}</a>${claudeButton()}</span>`}
       </div>
-      ${set ? "" : claudePanel(origin, id, model)}
+      ${set ? "" : `${claudeLine()}${claudePanel(origin, id, model)}`}
       ${actionBar(origin, id, model, old ? `${origin}${at}/m/${id}/v/${version.n}` : at ? own : links(origin, id).url, `${fileAt}.mpd`)}
       ${set || old ? "" : postFacts(origin, id, shownModel, about)}
       <ul class="facts pills">${mark ? `<li class="tested">${testedMark(mark, stepsCounted)}</li>` : ""}${facts}</ul>

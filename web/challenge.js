@@ -384,7 +384,7 @@ function enterDialog(c, models) {
     dialog.append(title, lede, row);
   } else if (!models.length) {
     lede.textContent = say("You have no model in the gallery with your name on it yet. Build one in the app, share it with Show it in the gallery ticked, then enter it here.");
-    const app = el("a", "cta", say("Open the app"));
+    const app = el("a", "cta", say("Open the studio"));
     app.href = appAt();
     row.append(app, close);
     dialog.append(title, lede, row);

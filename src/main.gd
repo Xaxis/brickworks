@@ -11898,15 +11898,13 @@ func _swatch_paints() -> bool:
 func _tell_bin_selection() -> void:
 	if _bin == null or _verbs == null:
 		return
-	var parts := PackedStringArray()
-	var colours := PackedInt32Array()
+	# Counted once a change for every panel (SelectionFacts): this walked all
+	# of Orthanc's parts on Ctrl-A, and the bin counted them again.
 	if _swatch_paints():
-		for brick_id: int in _builder.selection:
-			var brick: BrickWorld.Brick = _world.get_brick(brick_id)
-			if brick != null:
-				parts.append(brick.part_id)
-				colours.append(brick.color_code)
-	_bin.show_selection(parts, colours)
+		var facts: SelectionFacts = SelectionFacts.of(_builder, _world, _library)
+		_bin.show_counts(facts.kinds, facts.colours)
+	else:
+		_bin.show_counts({}, {})
 
 
 ## Open an LDraw model and place every part of it. Returns how many landed.

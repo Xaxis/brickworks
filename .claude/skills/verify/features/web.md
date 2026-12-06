@@ -2029,6 +2029,33 @@ plan with Claude as the client.
   `main .wrap` at the header's left and right edges within a pixel (one
   page width, site.css `.wrap`), named page by page; Talk's server-made
   pages, which it does not visit, held by tests/test_page_width.py.
+- `one name and one yellow button` (onecta, 2026-12-06; `tools/web/primary_flow.mjs`,
+  preview check `[primary]`; the count is `tools/web/yellows.mjs`, which
+  `design_flow` runs on every page too): the studio's way in is "Open the
+  studio" everywhere ("Open in the studio" for a model; de/fr/es from
+  web/_lang), and a screen shows at most one yellow button: the header's
+  Open the studio steps back to a secondary button by site.css "One yellow
+  a screen" (`body:has(main .cta:not(.ghost …))`) on a page whose content
+  has its own primary (a model's Build it, the home's Open the studio,
+  signed in Share a build); feed posts' verbs, the gallery's Share yours,
+  a picture's View in 3D and the beta bar are never yellow. The flow
+  visits the home, the gallery, a model's page, a profile, Talk, the docs
+  and /de at 390 and 1280, light and dark, signed out and in, scrolls each
+  a screen at a time, and fails a screen with two yellows, a header door
+  not named in the page's language or on two lines from 320 px (where the
+  bar is short the Brickworks word gives way to the cube first; under
+  320 the words may wrap; site_lang_flow holds the same on every page it
+  opens in four languages), any link or button saying "Open the
+  app", "Start building", "Open in Brickworks" or "Open Brickworks", and a
+  beta bar over 32 px at the top (at 390: not after the footer, or any of
+  the top held). `node tools/web/primary_flow.mjs [--root=DIR]
+  [--only=home,model] [--out=DIR]` ("primary flow: N passed, 0 failed");
+  with `--root=<pre261's tree>` it shows the before (the gallery's phone
+  screen: Join, Open the app, Share yours). `tests/test_one_door.py` holds
+  the words in web/, api/ and the three tables. The model page's "With
+  your Claude" has its one line under the buttons (`.claude-line`, shown
+  with the button by web/model-page.js), and the home's studio tiles name
+  Build together (`#together`).
 - `one page layout` (listkit, 2026-11-23; `tools/web/layout_audit.mjs`,
   run at the end of `design_flow`, so by `[design]`; `--no-layout` leaves
   it out): every list, signed-in and words page on the one head
@@ -6968,7 +6995,12 @@ plan with Claude as the client.
   2026-11-09, the owner's "elegantly update the homepage to advertise the
   beta testing period". While BRICKWORKS_BETA is open, every page (the
   server's /m/, /u/, /c/ too, by theme.js; never an embed or the consent
-  page) has a bar as a strip at the page's top, over the header, the whole
+  page) has a bar, one quiet line of words since onecta (2026-12-06; a
+  dot and Open beta, Report a bug and Join the beta as underlined words, its
+  ×, nothing yellow): for a mouse a 32 px strip at the page's top; on a
+  phone or wherever a finger works (`pointer: coarse`) the page's last line,
+  after the footer, `--betabar-row` 0 so none of the top is held. At the
+  top it is over the header, the whole
   width, in a room the page holds from its first frame (`:root[data-betabar]`
   set by theme.js, body padding-top `--betabar-row`), so it covers nothing,
   moves nothing as it comes and scrolls away with the page (pagebar,

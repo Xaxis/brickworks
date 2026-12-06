@@ -566,6 +566,14 @@ declare -A CMD=(
   # the terms, Report a bug its dialog, the homepage's Sign up and join and
   # /beta's hub. Reads only.
   [betahome]="tools/web/betahome_flow.mjs --url=$P --out=$S/${TAG}_betahome"
+  # One name and one yellow button for the studio (onecta, 2026-12-06): on
+  # the home, the gallery, Talk, the docs and the German home, at 390 and
+  # 1280 in both themes, signed out, no screen shows two yellow buttons,
+  # the header's way in says Open the studio in the page's language and no
+  # link names the studio another way. A model's page and a profile are the
+  # stand-in's alone (local), as is the beta bar's place (previews have
+  # the beta off). Reads only.
+  [primary]="tools/web/primary_flow.mjs --url=$P --out=$S/${TAG}_primary"
   # local only: betajoin_flow.mjs. Joining the beta as a step of signing
   # up (the welcome, Settings' Beta row, the owner's list) needs
   # supabase/beta_join.sql, which no preview has until the lead applies it,
