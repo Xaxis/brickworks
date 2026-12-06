@@ -298,8 +298,9 @@ func _draw_icons() -> void:
 		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
-## Fold the captions away, then groups least needed first, until the row
-## fits the window.
+## Fold the captions away, all of them (a lone caption over one group read as
+## a stray word), then groups least needed first, until the row fits the
+## window.
 func _fit() -> void:
 	var room: float = get_viewport().get_visible_rect().size.x - 16.0
 	var order: Array = _groups.duplicate()
@@ -308,12 +309,11 @@ func _fit() -> void:
 		for control: Control in group[1]:
 			control.visible = true
 	var wide: float = _row.get_combined_minimum_size().x
-	for group: Array in order:
-		if wide <= room:
-			break
-		var caption: Control = group[2]
-		wide -= caption.get_combined_minimum_size().x + 2.0
-		caption.visible = false
+	if wide > room:
+		for group: Array in _groups:
+			var caption: Control = group[2]
+			wide -= caption.get_combined_minimum_size().x + 2.0
+			caption.visible = false
 	for group: Array in order:
 		if wide <= room:
 			break

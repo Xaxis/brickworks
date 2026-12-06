@@ -28,6 +28,7 @@ Rest on a control for its tooltip; it never blocks a click. A long job shows a b
 
 <!-- covers
 ui:status bar
+ui:one command registry
 ui:controls panel and hint
 ui:tooltips let clicks through
 ui:what the app is busy with

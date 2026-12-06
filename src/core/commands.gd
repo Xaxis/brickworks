@@ -72,6 +72,8 @@ class Command extends RefCounted:
 	var synonyms: PackedStringArray = PackedStringArray()
 	## Its words where a bar has a fingertip's room ([constant Commands.SHORT]).
 	var short: String = ""
+	## The registry's answer to whether it may run now ([method enabled]).
+	var allowed: Callable = Callable()
 
 	## Its words as a button or a bar says them: without the "…" a menu row
 	## has for one that asks something first.
@@ -81,6 +83,18 @@ class Command extends RefCounted:
 	## Its words on a bar with little room: its short word, or its label.
 	func bar_label() -> String:
 		return short if not short.is_empty() else label()
+
+	## Whether it can be used now, all told: the window's rules over its own
+	## test ([method Commands.enabled]), or its own test alone.
+	func enabled() -> bool:
+		if allowed.is_valid():
+			return bool(allowed.call())
+		return not can.is_valid() or bool(can.call())
+
+	## Its key now, as the person's keymap has it (Keymap.key_of): a preset's
+	## or one set in the keys sheet; [member accel] is its own out of the box.
+	func key() -> int:
+		return Keymap.key_of(name)
 
 	## -1 for a command that is not a setting; 0 off, 1 on.
 	func checked() -> int:
@@ -129,6 +143,7 @@ func add(name: String, words: String, accel: int, run: Callable,
 	command.run = run
 	command.can = can
 	command.tip = tip
+	command.allowed = enabled.bind(name)
 	_place(command)
 	by_name[name] = command
 	Keymap.learn(name, words, accel)

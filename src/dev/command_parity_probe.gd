@@ -69,6 +69,8 @@ func _run() -> void:
 		var took: float = await _open_time(popup, button)
 		timing["menu " + str(menu[0])] = took
 		_rows(popup, str(menu[0]), menus)
+		if str(menu[0]) in ["Edit", "Tools"]:
+			await _picture("menu_" + str(menu[0]).to_lower())
 		popup.hide()
 		await _frames(2)
 	var bar: ModelBar = _main.get("_bar")
@@ -85,6 +87,7 @@ func _run() -> void:
 		buttons.append({"id": name, "name": _first_words(control.tooltip_text),
 			"group": str(control.get_meta("group", ""))})
 	_out["toolbar"] = buttons
+	await _picture("window")
 	# Made again from nothing, as the window first makes it.
 	var started: int = Time.get_ticks_usec()
 	var fresh := Toolbar.new()
@@ -131,6 +134,7 @@ func _run() -> void:
 		var rows: Array = []
 		_rows(popup, kind, rows)
 		contexts[kind] = rows
+		await _picture("menu_on_a_" + kind)
 		popup.hide()
 		await _frames(2)
 	_out["context"] = contexts
@@ -154,6 +158,17 @@ func _run() -> void:
 		entries.append({"id": named, "name": palette.call("_words", named),
 			"where": palette.call("where", named)})
 	_out["palette"] = entries
+	await _picture("find_a_command")
+	# A synonym and a key, typed: "remove" finds Delete, "ctrl z" Undo.
+	var field: LineEdit = palette.get("_field")
+	for asked: Array in [["remove", "delete"], ["ctrl z", "undo"], ["bom", "parts_list"]]:
+		field.text = str(asked[0])
+		field.text_changed.emit(field.text)
+		await _frames(2)
+		var found: Array = palette.call("matches", str(asked[0]))
+		_check("Find a command, \"%s\": %s first (%s)" % [asked[0], asked[1], ", ".join(found.slice(0, 3))],
+			not found.is_empty() and found[0] == asked[1] or registry == null)
+	await _picture("find_a_command_typed")
 	palette.hide()
 	await _frames(2)
 
@@ -180,9 +195,9 @@ func _run() -> void:
 	for named: String in by_name:
 		var command: Object = by_name[named]
 		var record: Dictionary = {"id": named, "words": command.get("words")}
-		for field: String in ["short", "icon", "menu", "bar", "on", "phone", "modes", "group"]:
-			if field in command:
-				record[field] = command.get(field)
+		for kept: String in ["short", "icon", "menu", "bar", "on", "phone", "modes", "group"]:
+			if kept in command:
+				record[kept] = command.get(kept)
 		commands.append(record)
 	_out["commands"] = commands
 	if registry != null:
@@ -234,6 +249,16 @@ func _rows(popup: PopupMenu, path: String, out: Array) -> void:
 		if id < 0 or id >= ids.size():
 			continue
 		out.append({"id": ids[id], "name": text, "path": path})
+
+
+## The window as drawn, popups and all, into --pictures=DIR as NAME.png.
+func _picture(name: String) -> void:
+	var folder: String = _argument("--pictures")
+	if folder.is_empty():
+		return
+	DirAccess.make_dir_recursive_absolute(folder)
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(folder.path_join(name + ".png"))
 
 
 ## A tooltip's first words: the name before its key and its help.

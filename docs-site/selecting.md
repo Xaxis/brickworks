@@ -89,6 +89,10 @@ Other right-clicks have their own menus:
 
 Every row and its key: [On a part](/docs/menus#on-a-part).
 
+<!-- covers
+ui:right-click menus
+-->
+
 ## Swing on a hinge {#swing}
 
 Select what hangs from a hinge, a clip or a turntable and press [[J]] to swing it one way, [[Shift+J]] the other, as far as it has room. Its exact angle is typed in [Properties](/docs/panels-and-settings#properties); to swing a chain of hinges until two parts meet, see [Meet on hinges](/docs/joints-and-mechanisms#meet).

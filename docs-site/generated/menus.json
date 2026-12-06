@@ -659,19 +659,19 @@
 					"name": "mode_orbit",
 					"words": "Orbit tool",
 					"key": "O",
-					"tip": ""
+					"tip": "A left drag turns the view, wherever it starts. Esc or V is back to Select"
 				},
 				{
 					"name": "mode_pan",
 					"words": "Pan tool",
 					"key": "H",
-					"tip": ""
+					"tip": "A left drag slides the view, wherever it starts. Esc or V is back to Select"
 				},
 				{
 					"name": "mode_zoom",
 					"words": "Zoom tool",
 					"key": "Z",
-					"tip": ""
+					"tip": "A left drag up or down zooms; a click zooms in, Shift-click out. Esc or V is back to Select"
 				},
 				{
 					"name": "fit",
@@ -1442,61 +1442,61 @@
 					"name": "mode_select",
 					"words": "Select tool",
 					"key": "V",
-					"tip": ""
+					"tip": "Where the app rests. Click a part to select it, drag it to move it (Ctrl-drag copies it), drag anywhere else to turn the view, Ctrl-drag a box round several, Alt-click takes a part into hand"
 				},
 				{
 					"name": "mode_place",
 					"words": "Place the part in hand",
 					"key": "Q",
-					"tip": ""
+					"tip": "The last part back in hand: a click puts one down, and the next; a drag turns the view and puts nothing down. Esc or a right click lets go"
 				},
 				{
 					"name": "mode_move",
 					"words": "Move tool",
 					"key": "Shift+X",
-					"tip": ""
+					"tip": "Click a part for its arrows and drag one to slide it along that axis; click it again to pick it up — the whole selection, if it is in it — and put it down elsewhere"
 				},
 				{
 					"name": "mode_rotate",
 					"words": "Rotate tool",
 					"key": "Shift+O",
-					"tip": ""
+					"tip": "Click a part for its rings and drag one to turn it about that axis, finer further out; click it again to turn it by the turn step, Shift-click back"
 				},
 				{
 					"name": "mode_hinge",
 					"words": "Hinge tool",
 					"key": "Shift+I",
-					"tip": ""
+					"tip": "Click a part on a hinge, clip or turntable to swing it about the joint"
 				},
 				{
 					"name": "mode_connect",
 					"words": "Connect tool",
 					"key": "N",
-					"tip": ""
+					"tip": "A point on the part, then the point it goes on: with a part in hand, click the pin, hole or bar it goes on by, then the one it goes on. With nothing in hand, click a part of the model first"
 				},
 				{
 					"name": "mode_clone",
 					"words": "Clone tool",
 					"key": "Shift+V",
-					"tip": ""
+					"tip": "Click a part to hold a copy of it, then click where the copy goes"
 				},
 				{
 					"name": "mode_paint",
 					"words": "Paint tool",
 					"key": "Shift+P",
-					"tip": ""
+					"tip": "Click a part to paint it the colour in hand"
 				},
 				{
 					"name": "mode_hide",
 					"words": "Hide tool",
 					"key": "Shift+G",
-					"tip": ""
+					"tip": "Click a part to hide it, to reach what is behind it"
 				},
 				{
 					"name": "mode_delete",
 					"words": "Delete tool",
 					"key": "Shift+Delete",
-					"tip": ""
+					"tip": "Click a part to take it off"
 				},
 				{
 					"line": true
@@ -1649,7 +1649,8 @@
 			"tip": "Everyone in your Build together session sees the part under the pointer, or the parts selected, outlined in your colour with your name for 5 seconds; Esc takes it back"
 		},
 		{
-			"line": true
+			"line": true,
+			"words": "Select"
 		},
 		{
 			"name": "select_connected",
