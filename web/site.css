@@ -2925,3 +2925,12 @@ body:has(main .cta:not(.ghost, .link, dialog *, [hidden], [hidden] *, details:no
 	.site-head .nav > a.cta:not(.ghost):hover {
 	background: var(--panel-hi); filter: none;
 }
+/* A comment box's Post is the yellow only once it holds words
+   (web/composer.js marks it [data-words]), as a post button lights when
+   there is something to post: empty, it would be a second yellow beside a
+   model's Build it, which stays on screen beside the comments from 900 px. */
+.composer:not([data-words]) button[type="submit"].cta:not(.ghost) {
+	background: var(--panel); color: var(--ink); border-color: var(--line-strong);
+	box-shadow: var(--highlight), var(--shadow-1);
+}
+.composer:not([data-words]) button[type="submit"].cta:not(.ghost):hover { background: var(--panel-hi); filter: none; }
