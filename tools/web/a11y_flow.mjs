@@ -145,7 +145,7 @@ async function controls(page, scope) {
 /// control there must match. A part of a page is named by its page's name
 /// and the part's selector: "model#comments", the Comments tab's panel.
 const NAMES = {
-  home: { any: [["link", /^Skip to content$/], ["link", /^Open the app$/]] },
+  home: { any: [["link", /^Skip to content$/], ["link", /^Open the studio$/]] },
   gallery: {
     any: [["searchbox", /search/i], ["link", /^Top$/], ["link", /^New$/], ["button", /^Filters/]],
     // Each card's like says which model it likes: twenty "Like" buttons
@@ -166,7 +166,7 @@ const NAMES = {
   account: { in: [["button", /^Edit profile$/], ["link", /^Settings$/]], out: [["button", /^Sign in/]] },
   settings: { in: [["button", /^Sign out$/], ["button", /^System$/], ["button", /^Light$/], ["button", /^Dark$/]] },
   // The desktop app is coming soon (2026-11-07): its page's one button is the app.
-  download: { any: [["link", /^Open Brickworks/]] },
+  download: { any: [["link", /^Open the studio/]] },
 };
 
 // --- axe ----------------------------------------------------------------------

@@ -32,7 +32,7 @@ sized its own titles, from 26 to 74 px. Now:
   (2026-10-29) until then, is in the footer, Menu and the account's menu
   (the Library left the bar when it became the gallery's Sets tab,
   browse, 2026-11-02), then
-  **Open the app** · Account (Sign in, a `.cta.ghost`, until you are,
+  **Open the studio** · Account (Sign in, a `.cta.ghost`, until you are,
   then your avatar: the account menu, below), the account last at the
   far right (the owner, 2026-10-23: "an obvious pattern"; design_flow.mjs
   fails a header in another order), from 900 px. Four links at most, as
@@ -42,14 +42,14 @@ sized its own titles, from 26 to 74 px. Now:
   page's words are, down to 320 px: where the bar has no room for the
   word, the mark is the cube alone, the word wrapped out of sight with
   no breakpoint of its own (design_flow.mjs fails a header that runs
-  into the gutter at 320, 360 or 390 px). On a phone Open the app is laid
-  out for the longest of the four languages ("Ouvrir l'application",
-  "Abrir la aplicación"): past about 8.5 em it takes two balanced lines in
-  the same 44 px rather than push the word out, so the word stays at 390
-  in all four and at 375 too (site_lang_flow.mjs checks it on every page
-  it opens); French gives it up at 360. Never a shorter word for a
-  language than its own. Everything in it is 44 px
-  tall, a finger's: the mark, its links, Open the app and Sign in (the
+  into the gutter at 320, 360 or 390 px). Open the studio is one line in
+  every language and never shrinks (the lead, 2026-12-06: two lines
+  beside Menu read as a cramped bar): where the bar is short of room the
+  word Brickworks gives way first and the cube stays, its name still
+  Brickworks to a screen reader (site_lang_flow.mjs checks the word is
+  whole or wholly out of sight on every page it opens, never cut). Never
+  a shorter word for a language than its own. Everything in it is 44 px
+  tall, a finger's: the mark, its links, Open the studio and Sign in (the
   regular `.cta`, 44 px at 16, not a size of their own), Menu and your
   avatar's button (2026-10-26; they were 36-42). The footer: the mark,
   a line of what Brickworks is and the theme, beside four columns of
@@ -242,6 +242,19 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   (/admin's challenge days).
 - **Checkbox and radio**: the browser's own, 18 px, in `--accent`. With its
   words: `label.choice` (or `.tick`).
+- **One name, one yellow a screen** (onecta, 2026-12-06): the way into the
+  studio is called **Open the studio** everywhere ("Open in the studio" for
+  a model; "Studio öffnen", "Ouvrir le studio", "Abrir el estudio"),
+  never "Open the app", "Start building" or "Open Brickworks"
+  (`tests/test_one_door.py`). A screen shows at most one yellow button:
+  the header's Open the studio is it on a page with no primary of its
+  own, and steps back to a secondary button on a page whose content has
+  one (a model's Build it, the home's Open the studio or, signed in,
+  Share a build; site.css "One yellow a screen", by `:has()`). A card's or
+  a post's verbs are never yellow, nor a picture's View in 3D, nor the
+  beta bar. `design_flow.mjs` counts the yellows on each screen of every
+  page and `primary_flow.mjs` on the six most visited
+  (`tools/web/yellows.mjs`).
 - **Buttons**: primary `.cta` (yellow, the way in, lit from above with
   `--shine-btn`), secondary `.cta.ghost` (on the panel's ground with an
   edge of light; any `button` with no class is the same without the
@@ -992,15 +1005,20 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   with `.moves` arrows in your order, and `dialog.lists-dialog` for New
   list, Edit and Add sets.
 - **Beta bar**: `aside.beta-bar` (`web/betabar.js`, asked for by
-  `web/theme.js` on every page while the beta is open): a strip of its own
-  at the page's top, over the header, the whole width, its buttons centred,
-  `--betabar-row` tall, in a room the page holds from its first frame
+  `web/theme.js` on every page while the beta is open): one quiet line of
+  words on the page's own ground (onecta, 2026-12-06: its three pills in
+  three styles read as a debug strip). For a mouse it is at the page's
+  top, over the header, the whole width, centred, 32 px
+  (`--betabar-row`), in a room the page holds from its first frame
   (`:root[data-betabar]`, set by `web/theme.js`), so it covers nothing and
   moves nothing as it comes, and scrolls away with the page (floating, it
   covered the home's first post; docked at the foot, whatever reached the
-  fold; pagebar, 2026-11-23): an accent `.badge` to /beta, a
-  ghost small `.cta` Report a bug, a small `.cta` Join (or a link that
-  says you're a tester, its check in `--green`) and an `.icon-btn` × that
+  fold; pagebar, 2026-11-23). On a phone, and wherever a finger works
+  (`pointer: coarse`), it holds none of the top: it is the page's last
+  line, under the footer, each part a finger's 44 px. Its parts: a dot and
+  "Open beta" (`a.beta-name`, to /beta), Report a bug (`button.link`),
+  Join the beta (`a.link.join`, in `--accent-ink`) or a link that says
+  you're a tester, its check in `--green`, and an `.icon-btn` × that
   hides it in this browser until it is shown again (bugbar, 2026-11-13;
   before, for a day with nothing said). The × says so in a snackbar (the
   Toast, with an action): "Beta bar hidden. Show it again in Settings."

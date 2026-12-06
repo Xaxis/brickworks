@@ -90,6 +90,13 @@
 @media (width < 900px) {
 	.docs-search-open.wide { display: none; }
 }
+/* One search on a phone's screen (onecta, 2026-12-06): the start page has
+   its own big one under its title, so the bar's goes there; and no Ctrl K
+   where there is no keyboard to press it on. */
+.docs-page:has(.docs-head.start) .docs-bar .docs-search-open { display: none; }
+@media (hover: none) and (pointer: coarse) {
+	.docs-search-open > kbd.keys { display: none; }
+}
 
 /* -- the page ---------------------------------------------------------- */
 
@@ -101,7 +108,6 @@
 .docs-main .crumbs a { color: var(--ink-soft); }
 .docs-article { max-width: 760px; }
 .docs-head { margin-bottom: var(--s-6); padding-bottom: var(--s-5); border-bottom: 1px solid var(--line); }
-.docs-head .eyebrow { margin-bottom: var(--s-2); }
 .docs-head h1 { margin-bottom: var(--s-3); }
 .docs-head .lede { margin-bottom: 0; }
 /* The start page's head is lit as a landing page's opening is. */

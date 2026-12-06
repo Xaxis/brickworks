@@ -195,7 +195,9 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     + `<a href="${page}#parts" data-verb="parts" title="${escapeHtml(say("Its parts, to list and to buy"))}">${escapeHtml(say("Parts"))}</a>`
     + `<button type="button" data-share="${id}" data-name="${escapeHtml(name)}" aria-label="${escapeHtml(say("Share {name}", { name }))}">`
     + `${escapeHtml(say("Share"))}</button>${follow}</div></details>`;
-  const open = `<a class="cta small" href="${escapeHtml(appAt(`view=${id}`))}" data-verb="open">${escapeHtml(say("Open in the studio"))}</a>`;
+  // A secondary button: a post's verbs are never the yellow, so the screen's
+  // one yellow stays the page's own (site.css "One yellow a screen", onecta).
+  const open = `<a class="cta ghost small" href="${escapeHtml(appAt(`view=${id}`))}" data-verb="open">${escapeHtml(say("Open in the studio"))}</a>`;
   return `<article class="post build" data-kind="build" data-id="${id}"${pick ? ' data-pick="yes"' : ""}${mine ? ' data-mine="yes"' : ""} aria-labelledby="post-${id}">`
     + headHtml(model.by, `${escapeHtml(what)}${when ? ` · ${when}` : ""}`, { author: String(model.author || "") })
     + `<div class="post-pic"><a class="pic" href="${page}" tabindex="-1" aria-hidden="true" data-scene="/m/${id}/scene.json">${image}</a>`
@@ -270,7 +272,7 @@ export function challengePostHtml(c, entries = [], week = null) {
     + `<h3 class="post-title" id="challenge-h" lang="en">${escapeHtml(String(c.title))}</h3>`
     + `${c.brief ? `<p id="challenge-brief" lang="en">${escapeHtml(String(c.brief))}</p>` : `<p id="challenge-brief"></p>`}`
     + `<p class="note" id="challenge-days">${escapeHtml(span)}</p>${weekLineHtml(week)}${strip}`
-    + `<p class="go-on"><a class="cta small" href="${at}/challenge" id="challenge-go">${escapeHtml(say("Enter the challenge"))}</a>`
+    + `<p class="go-on"><a class="cta ghost small" href="${at}/challenge" id="challenge-go">${escapeHtml(say("Enter the challenge"))}</a>`
     + `<a class="cta ghost small" href="${at}/challenge#entries">${escapeHtml(say("See the entries"))}</a></p></div></article>`;
 }
 
@@ -293,10 +295,10 @@ export function tryPostHtml(model) {
     + `<header class="post-head"><span class="face glyph" aria-hidden="true">${iconHtml("spark")}</span>`
     + `<p class="post-who"><span class="who">${escapeHtml(say("The studio"))}</span><span class="post-line">${escapeHtml(say("in your browser, nothing to install"))}</span></p></header>`
     + `<div class="post-pic try-stage" data-try-stage>${picture ? `<img src="${escapeHtml(picture)}" alt="${escapeHtml(name)}" width="480" height="360" loading="lazy" decoding="async">` : ""}`
-    + `<button type="button" class="cta try-go" data-try="${id}">${iconHtml("play")}<span>${escapeHtml(say("Try it here"))}</span></button></div>`
+    + `<button type="button" class="cta ghost try-go" data-try="${id}">${iconHtml("play")}<span>${escapeHtml(say("Try it here"))}</span></button></div>`
     + `<div class="post-words"><h3 class="post-title" id="try-h">${escapeHtml(say("Try the studio, right here"))}</h3>`
     + `<p class="post-text">${escapeHtml(say("{name}, in the real studio: turn it, play what moves and build it step by step. Then make it yours in the whole studio.", { name }))}</p>`
-    + `<p class="post-verbs"><a class="cta small" href="${escapeHtml(appAt(`copy=${id}`))}" data-try-open="${id}">${escapeHtml(say("Open the whole studio"))}</a>`
+    + `<p class="post-verbs"><a class="cta ghost small" href="${escapeHtml(appAt(`copy=${id}`))}" data-try-open="${id}">${escapeHtml(say("Open the whole studio"))}</a>`
     + `<a class="cta ghost small" href="/docs/first-model">${escapeHtml(say("How to start"))}</a></p></div></article>`;
 }
 
@@ -330,7 +332,7 @@ export function photoPostHtml(photo) {
     + `<div class="post-words"><h3 class="post-title" id="photo-${id}"><a href="${at}/m/${escapeHtml(String(photo.model))}#photo-${id}">`
     + `${escapeHtml(say("A build of {name}", { name: model }))}</a></h3>`
     + `${photo.words ? `<p class="post-text">${escapeHtml(String(photo.words))}</p>` : ""}`
-    + `<p class="post-verbs"><a class="cta small" href="${escapeHtml(appAt(`view=${photo.model}&build`))}">${escapeHtml(say("Build it too"))}</a></p></div></article>`;
+    + `<p class="post-verbs"><a class="cta ghost small" href="${escapeHtml(appAt(`view=${photo.model}&build`))}">${escapeHtml(say("Build it too"))}</a></p></div></article>`;
 }
 
 /// A post's skeleton: the home holds three in its page (web/index.html)

@@ -493,27 +493,31 @@ a:focus-visible { border-radius: var(--r-1); }
    430 x 844 and 375 x 667 (the lead, 2026-11-23). */
 :root[data-betabar] .site-head .menu-list { max-height: calc(100dvh - var(--betabar-row) - var(--head-h) - var(--s-4)); }
 .site-head:has(details[open]) { z-index: 55; }
-/* Under 900 px the mark, Open the app and Menu fill the bar (the four
+/* Under 900 px the mark, Open the studio and Menu fill the bar (the four
    links and Sign in are on Menu), and the last keeps the page's 16 px
    gutter (design_flow.mjs fails it closer). On a phone the bar's gaps
-   close to 8 px, and Open the app and Menu give a little a side, so the
-   word still fits at 390. Open the app is laid out for the longest of the
-   site's four languages: a label longer than "Open the app" with room to
-   spare ("Ouvrir l'application", "Abrir la aplicación") takes two
-   balanced lines in the same 44 px, never a shorter word, so the word
-   fits at 390 in each. The whole bar fits from 900 px (site356: four
-   links and two buttons, where it was two and two from 600). */
+   close to 8 px, and Open the studio and Menu give a little a side.
+   Open the studio stays on one line in every language (the lead,
+   2026-12-06: two lines beside Menu at 390 read as a cramped bar): it
+   never shrinks, so where the bar is short of room the mark gives it up,
+   its word wrapping out of sight to leave the cube (the mark's rule
+   above), never the button's words. Under 320 px (a folded phone), where
+   the cube alone still leaves no room for one line beside Menu, the words
+   take two balanced lines rather than push the page sideways. The whole
+   bar fits from 900 px (site356: four links and two buttons, where it was
+   two and two from 600). */
 @media (width < 900px) {
 	.nav > a:not(.cta), .nav > a[data-account], .nav .account-menu { display: none; }
 	.menu { display: block; }
 }
 @media (width < 600px) {
 	.site-head .bar { gap: var(--s-2); }
-	.site-head .nav .cta {
-		margin-left: auto; padding: 3px 10px; max-width: calc(8.5em + 20px);
-		white-space: normal; text-wrap: balance; text-align: center; line-height: 1.1;
-	}
+	.site-head .nav .cta { flex: none; margin-left: auto; padding: 3px 10px; white-space: nowrap; }
 	.site-head .menu summary:not(.account-btn) { padding-inline: 10px; }
+}
+@media (width < 320px) {
+	.site-head .mark { flex: none; width: 44px; }
+	.site-head .nav .cta { flex: 0 1 auto; white-space: normal; text-wrap: balance; text-align: center; line-height: 1.1; }
 }
 
 /* -- buttons ------------------------------------------------------- */
@@ -1790,63 +1794,62 @@ button.pill[aria-pressed="true"], a.pill[aria-current="true"] { border-color: va
    post (hero3d); docked at the window's foot it covered whatever reached
    the fold, an object page's tabs at 1280x800 and its Like and Save on a
    phone (pagebar, 2026-11-23); coming over the header with the server's
-   answer it pushed every page down (Steady loads). It fades in. */
-:root { --betabar-row: 48px; }
+   answer it pushed every page down (Steady loads). It fades in.
+   One quiet line (onecta, 2026-12-06): uxplan13 read its three pills in
+   three styles, a yellow Join among them, as a debug strip, and on a
+   phone it took the first 48 px of every page. Now it is words on the
+   page's own ground, 32 px high for a mouse: a dot and "Open beta", then
+   Report a bug and Join the beta as underlined words, the second in the
+   accent's ink, and its ×. Nothing in it is yellow, so a screen's one
+   yellow button is the page's (site.css "One yellow a screen"). */
+:root { --betabar-row: 32px; }
 .beta-bar {
 	position: absolute; z-index: 30; top: 0; left: 0; right: 0; height: var(--betabar-row); box-sizing: border-box;
-	display: flex; align-items: center; justify-content: center; gap: var(--s-1);
+	display: flex; align-items: center; justify-content: center; gap: var(--s-4);
 	padding: 0 max(var(--s-3), env(safe-area-inset-right, 0px)) 0 max(var(--s-3), env(safe-area-inset-left, 0px));
 	border-bottom: 1px solid var(--line);
-	background: var(--panel);
+	background: var(--bg); color: var(--ink-soft); font-size: var(--t-tiny); line-height: 20px;
 	opacity: 0; transition: opacity var(--motion-open) var(--ease);
 }
 .beta-bar.shown { opacity: 1; }
 :root[data-betabar] body { padding-top: var(--betabar-row); }
 .beta-bar > * { flex: none; }
-.beta-bar > .badge { margin: 0 var(--s-1) 0 var(--s-1); }
-.beta-bar .short { display: none; }
-.beta-bar .icon-btn.small { padding: 0; border-color: transparent; border-radius: var(--control-radius); background: transparent; color: var(--ink-soft); }
-.beta-bar .icon-btn.small:hover { background: var(--panel-hi); color: var(--ink); }
+.beta-bar .beta-name { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--ink); font-weight: 650; text-decoration: none; white-space: nowrap; }
+.beta-bar .beta-name::before {
+	content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%;
+	background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.beta-bar .beta-name:hover { text-decoration: underline; text-underline-offset: 0.18em; }
+.beta-bar .link { white-space: nowrap; }
+.beta-bar .join { color: var(--accent-ink); font-weight: 650; }
+.beta-bar .join:hover { color: var(--accent-ink); }
 .beta-bar .third { display: contents; }
-.beta-bar .tester {
-	display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: var(--control-radius);
-	color: var(--ink); font-size: var(--t-small); font-weight: 600; text-decoration: none; white-space: nowrap;
+.beta-bar .tester { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.beta-bar .tester:hover { color: var(--ink); }
+.beta-bar .tester .icon { width: 14px; height: 14px; color: var(--green); }
+.beta-bar .icon-btn.small {
+	min-width: 24px; min-height: 24px; padding: 0; border-color: transparent; border-radius: var(--control-radius);
+	background: transparent; color: var(--ink-soft);
 }
-.beta-bar .tester:hover { background: var(--panel-hi); }
-.beta-bar .tester .icon { width: 16px; height: 16px; color: var(--green); }
+.beta-bar .icon-btn.small:hover { background: var(--panel-hi); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .beta-bar { transition: none; } }
-/* On a phone it is "Beta", Report a bug, Join and its ×, closer set; a
-   tester's has no third part (the hub says so). Still too wide for the
-   window, its label goes (.tight, web/betabar.js). */
-@media (width < 600px) {
-	.beta-bar { gap: 2px; }
-	.beta-bar .long, .beta-bar .third > a.tester { display: none; }
-	.beta-bar .short { display: inline; }
-	/* A finger's 44 points each, Beta and its × too (sitewalk4: 30 and 40). */
-	.beta-bar > .badge { min-height: var(--control-h); padding: 0 10px; margin: 0 2px; }
-	.beta-bar .cta.small { padding-inline: 10px; }
-	.beta-bar .icon-btn.small { min-width: var(--control-h); }
-}
-/* From 600 px it is one line of 32 px, the same parts made smaller, so a
-   visitor who never presses its × still has the gallery's first row of
-   models on a 1280 x 900 first screen (the lead, 2026-11-23). A phone
-   keeps 48 px and its finger-sized controls. */
-@media (width >= 600px) {
-	:root { --betabar-row: 32px; }
-	.beta-bar > .badge { min-height: 22px; padding: 0 10px; line-height: 20px; }
-	.beta-bar .cta.small { min-height: 24px; padding: 0 10px; font-size: var(--t-tiny); line-height: 22px; }
-	.beta-bar .tester { min-height: 24px; padding: 0 8px; font-size: var(--t-tiny); }
-	.beta-bar .tester .icon { width: 14px; height: 14px; }
-	.beta-bar .icon-btn.small { min-width: 24px; min-height: 24px; }
-}
-/* An iPad keeps the phone's 48 px row, its parts drawn as at 32 with a
-   finger's room round each (the coarse block's last rule), its × a
-   finger's square: at 32 they were 22 to 24 points (touchfit). */
-@media (width >= 600px) and (pointer: coarse) {
-	:root { --betabar-row: 48px; }
+/* On a phone, and on a tablet a finger works, it holds none of the top:
+   it is the page's last line, under the footer, its words and its × each
+   a finger's 44 points (sitewalk4, touchfit). At the top it took the
+   first 48 px of every page; a line of 32 has no room for a finger. */
+@media (width < 600px), (pointer: coarse) {
+	:root { --betabar-row: 0px; }
+	.beta-bar {
+		position: static; height: auto; flex-wrap: wrap; gap: 0 var(--s-2);
+		padding-block: var(--s-2) max(var(--s-2), env(safe-area-inset-bottom, 0px));
+		border-bottom: 0; border-top: 1px solid var(--line);
+	}
+	.beta-bar .beta-name, .beta-bar .link, .beta-bar .tester { min-height: var(--control-h); padding-inline: var(--s-2); }
+	.beta-bar .link { display: inline-flex; align-items: center; }
 	.beta-bar .icon-btn.small { min-width: var(--control-h); min-height: var(--control-h); }
 }
-.beta-bar.tight > .badge { display: none; }
+/* Too narrow for all of it (a long language at 320), its name goes. */
+.beta-bar.tight > .beta-name { display: none; }
 
 /* The site's notice (web/notice.js, console3): what the owner set in the
    console, on every page until its × hides it. A card floating at the
@@ -2803,7 +2806,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 		:is(h2, h3, h4, figcaption) > a:only-child:not([class], .talk-row-title a), .lead > .note > a, .hear p > a, .how > a,
 		.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child, .list-top > a, .card > a.more,
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
-		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .badge, .beta-bar .cta.small,
+		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .beta-name,
 		.beta-bar .tester) { position: relative; }
 	:where(a.pill, button.pill, summary.pill, a.link, button.link:not(.sort), .model a.who, .crumbs a, .talk-crumbs a,
 		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply,
@@ -2811,7 +2814,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 		:is(h2, h3, h4, figcaption) > a:only-child:not([class], .talk-row-title a), .lead > .note > a, .hear p > a, .how > a,
 		.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child, .list-top > a, .card > a.more,
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
-		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .badge, .beta-bar .cta.small,
+		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .beta-name,
 		.beta-bar .tester)::after, .table th .sort::before {
 		content: ""; position: absolute; top: 50%; left: 50%; width: var(--control-h); min-width: 100%;
 		height: var(--control-h); min-height: 100%; transform: translate(-50%, -50%);
@@ -2903,3 +2906,35 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	.composer-foot { min-height: var(--control-h); }
 	.tile .more { padding-bottom: var(--s-2); margin-bottom: calc(-1 * var(--s-2)); }
 }
+
+/* -- One yellow a screen (onecta, 2026-12-06) ------------------------
+   The yellow is a screen's one primary action, and the way into the
+   studio has one name, Open the studio (web/_shell.html). uxplan13 found
+   four yellows on one phone screen of the gallery and three on a model's
+   page, so none of them read as the one to press.
+   The header's Open the studio is the yellow on a page with no primary of
+   its own. A page whose content holds one (a model's Build it, the home's
+   Open the studio or, signed in, Share a build) has the header's step back
+   to a secondary button, so the screen's one yellow is the page's: the
+   header is sticky, and both would be on every screen. A yellow inside a
+   dialog, a closed menu or a hidden part is not shown, and leaves the
+   header as it is. tools/web/primary_flow.mjs counts the yellows on each
+   screen of the six most visited pages, design_flow.mjs on every page. */
+body:has(main .cta:not(.ghost, .link, dialog *, [hidden], [hidden] *, details:not([open]) > :not(summary) *))
+	.site-head .nav > a.cta:not(.ghost) {
+	background: var(--panel); color: var(--ink); border-color: var(--line-strong);
+	box-shadow: var(--highlight), var(--shadow-1);
+}
+body:has(main .cta:not(.ghost, .link, dialog *, [hidden], [hidden] *, details:not([open]) > :not(summary) *))
+	.site-head .nav > a.cta:not(.ghost):hover {
+	background: var(--panel-hi); filter: none;
+}
+/* A comment box's Post is the yellow only once it holds words
+   (web/composer.js marks it [data-words]), as a post button lights when
+   there is something to post: empty, it would be a second yellow beside a
+   model's Build it, which stays on screen beside the comments from 900 px. */
+.composer:not([data-words]) button[type="submit"].cta:not(.ghost) {
+	background: var(--panel); color: var(--ink); border-color: var(--line-strong);
+	box-shadow: var(--highlight), var(--shadow-1);
+}
+.composer:not([data-words]) button[type="submit"].cta:not(.ghost):hover { background: var(--panel-hi); filter: none; }

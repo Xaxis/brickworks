@@ -1884,7 +1884,7 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
     panel = cards.length ? `${start ? `<p class="start-with">${sayHtml(start.tested
       ? "Start with their most built: {model}, {builds} finished, Tested." : "Start with their most built: {model}, {builds} finished.",
     { model: `<a href="${at}/m/${escapeHtml(start.id)}">${escapeHtml(start.name)}</a>`, builds: escapeHtml(countedSaid(start.builds, "build")) })}
-      <a class="cta small" href="/app?view=${escapeHtml(start.id)}&amp;build">${asText(say("Build it"))}</a></p>` : ""}
+      <a class="cta ghost small" href="/app?view=${escapeHtml(start.id)}&amp;build">${asText(say("Build it"))}</a></p>` : ""}
     ${earned && counts.models > 1 && earned.builds + earned.remixes > 0 ? `<p class="note">${asText(say("Most built first: a build finished counts most, then a remix and the Tested mark."))}</p>` : ""}
     ${pager.earlier}
     <div class="models" id="models" data-models data-page="${shown.page}">${cards.map((card, i) => cardHtml(card, { earned: Boolean(earned),

@@ -1117,10 +1117,11 @@ def document(nav: list[dict], pages: dict[str, Page], order: list[Page], page: P
               + ("" if page.name == "index" else f' <span aria-hidden="true">›</span> {html.escape(page.section)}')
               + "</nav>")
     lede = f'<p class="lede">{inline(page.description)}</p>' if page.description else ""
-    # The start page opens on its search, as a docs site's front door does;
-    # every other page says which part of the docs it is in, over its title.
-    eyebrow = html.escape("Documentation" if page.name == "index" else page.section)
-    start = (f'<button type="button" class="docs-search-open big" data-docs-search aria-label="Search the docs">{ICON_SEARCH}'
+    # The start page opens on its search, as a docs site's front door does.
+    # The part of the docs a page is in is its breadcrumb's, not an eyebrow
+    # over its title: the site's page head is a title and one line (onecta,
+    # 2026-12-06; listkit's one page head, docs/DESIGN_SYSTEM.md).
+    start =(f'<button type="button" class="docs-search-open big" data-docs-search aria-label="Search the docs">{ICON_SEARCH}'
              '<span>Search the docs</span><kbd class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></kbd></button>'
              if page.name == "index" else "")
     return f"""<!DOCTYPE html>
@@ -1168,7 +1169,6 @@ def document(nav: list[dict], pages: dict[str, Page], order: list[Page], page: P
 {crumbs}
 <article class="docs-article">
 <header class="docs-head{' start' if page.name == 'index' else ''}">
-<p class="eyebrow">{eyebrow}</p>
 <h1>{html.escape(page.title)}</h1>
 {lede}
 {start}
