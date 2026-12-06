@@ -71,16 +71,28 @@ case "${1:-}" in
     at=${2:-16:30}
     case "$at" in [0-2][0-9]:[0-5][0-9]) ;; *) die "install-timer HH:MM" ;; esac
     u=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
-    mkdir -p "$u"
-    # The script is the one at the commit it builds, read from git, so the
-    # night runs what pre261 holds and nothing of this checkout's working
-    # tree. BW_DESK_FROM and BW_DESK_ARGS (--plan) can be set in
-    # ~/.config/brickworks/desktop-nightly.env. $$ is systemd's literal $.
+    launcher=${XDG_DATA_HOME:-$HOME/.local/share}/brickworks/desktop-nightly.sh
+    mkdir -p "$u" "$(dirname "$launcher")"
+    # The night runs the desktop.sh of the commit it builds, read from git,
+    # and nothing of this checkout's working tree. BW_DESK_FROM (a ref) and
+    # BW_DESK_ARGS (--plan) can be set in ~/.config/brickworks/desktop-nightly.env.
+    printf '%s\n' '#!/bin/bash' \
+      "# Written by tools/release/desktop.sh install-timer; run by brickworks-desktop-nightly.service." \
+      "cd '$REPO' || exit 1" \
+      'from=${BW_DESK_FROM:-origin/pre261}' \
+      'git fetch -q origin' \
+      'script=$(mktemp --suffix=-desktop.sh)' \
+      'trap '"'"'rm -f "$script"'"'"' EXIT' \
+      'if ! git show "$from:tools/release/desktop.sh" > "$script" 2>/dev/null; then' \
+      "  mkdir -p '$NIGHTLY'" \
+      "  echo \"\$(date -u +%FT%TZ) desktop nightly: \$from has no tools/release/desktop.sh yet\" > '$NIGHTLY/status'" \
+      '  exit 0' \
+      'fi' \
+      "BW_REPO='$REPO' bash \"\$script\" nightly --ref=\"\$from\" \${BW_DESK_ARGS:-}" > "$launcher"
     printf '%s\n' "[Unit]" "Description=Brickworks: the desktop app for Linux, macOS and Windows from pre261 (tools/release/desktop.sh nightly)" "" \
-      "[Service]" "Type=oneshot" "WorkingDirectory=$REPO" "Environment=BW_DESK_FROM=origin/pre261" "Environment=BW_DESK_ARGS=" \
+      "[Service]" "Type=oneshot" "WorkingDirectory=$REPO" \
       "EnvironmentFile=-%h/.config/brickworks/desktop-nightly.env" \
-      "ExecStart=/bin/bash -c 'git fetch -q origin && exec bash <(git show \"\$\$BW_DESK_FROM:tools/release/desktop.sh\") nightly --ref=\"\$\$BW_DESK_FROM\" \$\$BW_DESK_ARGS'" \
-      "TimeoutStartSec=8h" > "$u/brickworks-desktop-nightly.service"
+      "ExecStart=/bin/bash $launcher" "TimeoutStartSec=8h" > "$u/brickworks-desktop-nightly.service"
     printf '%s\n' "[Unit]" "Description=Brickworks desktop build each night" "" "[Timer]" "OnCalendar=*-*-* $at:00" "Persistent=false" "" \
       "[Install]" "WantedBy=timers.target" > "$u/brickworks-desktop-nightly.timer"
     systemctl --user daemon-reload && systemctl --user enable --now brickworks-desktop-nightly.timer \
