@@ -42,6 +42,8 @@ var _yaw: SpinBox
 var _tilt: SpinBox
 var _roll: SpinBox
 var _step_row: HBoxContainer
+var _step_header: Label
+var _step_tries: int = 0
 var _step: Label
 var _note: Button
 var _swatch_group := ButtonGroup.new()
@@ -124,7 +126,8 @@ func _ready() -> void:
 	for spin: SpinBox in [_tilt, _roll]:
 		spin.value_changed.connect(func(_value: float) -> void: _tipped())
 
-	_column.add_child(_header("Step"))
+	_step_header = _header("Step")
+	_column.add_child(_step_header)
 	_step_row = HBoxContainer.new()
 	_step_row.theme_type_variation = &"ToolRow"
 	_column.add_child(_step_row)
@@ -224,6 +227,16 @@ func refresh() -> void:
 	var step: String = str(shell.inspector.call("_step_words", first.id)) if one and shell.inspector != null else ""
 	_step.text = step.trim_suffix(" in the instructions")
 	_step_row.visible = not step.is_empty()
+	_step_header.visible = _step_row.visible
+	# The steps are planned the first time they are asked for, and said the
+	# time after: asked again shortly, a few times at most.
+	if one and step.is_empty() and _step_tries < 3:
+		_step_tries += 1
+		get_tree().create_timer(0.5).timeout.connect(func() -> void:
+			_shown_for = ""
+			refresh())
+	elif not step.is_empty():
+		_step_tries = 0
 
 
 ## The colour by name, and swatches of the colours the part was made in,
@@ -249,16 +262,21 @@ func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo) -> void:
 	_made_in.visible = not _made_in.text.is_empty()
 
 
-func _swatch(code: int, chosen: bool) -> Button:
+## A swatch: a square of the colour, the chosen one ringed in the accent. A
+## picture button, so no box of its own is drawn round it.
+func _swatch(code: int, chosen: bool) -> TextureButton:
 	var colour: PartLibrary.BrickColor = shell.library.color(code)
-	var button := Button.new()
-	button.theme_type_variation = &"IconButton"
+	var button := TextureButton.new()
 	button.toggle_mode = true
 	button.button_group = _swatch_group
 	button.set_pressed_no_signal(chosen)
 	button.custom_minimum_size = Vector2(SWATCH, SWATCH)
-	button.icon = _swatch_picture(colour.rgb)
-	button.expand_icon = true
+	button.ignore_texture_size = true
+	button.stretch_mode = TextureButton.STRETCH_SCALE
+	button.texture_normal = _swatch_picture(colour.rgb, false)
+	button.texture_hover = _swatch_picture(colour.rgb, true)
+	button.texture_pressed = _swatch_picture(colour.rgb, true)
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.tooltip_text = "%s (%d)" % [colour.name.replace("_", " "), code]
 	button.accessibility_name = button.tooltip_text
 	button.focus_mode = Control.FOCUS_NONE
@@ -274,15 +292,26 @@ static var _pictures: Dictionary = {}
 
 
 ## A swatch's square of colour, made once for each colour.
-static func _swatch_picture(colour: Color) -> Texture2D:
-	var key: String = colour.to_html()
+static func _swatch_picture(colour: Color, ringed: bool) -> Texture2D:
+	var key: String = colour.to_html() + ("r" if ringed else "")
 	if _pictures.has(key):
 		return _pictures[key]
-	var image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
-	image.fill(colour)
-	for n: int in 16:
-		for edge: Vector2i in [Vector2i(n, 0), Vector2i(n, 15), Vector2i(0, n), Vector2i(15, n)]:
+	# A square of the colour with a light edge, so black reads on the dark
+	# column; ringed, the accent round it and a gap, as the target's chosen one.
+	const SIDE := 24
+	var image := Image.create(SIDE, SIDE, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0, 0, 0, 0))
+	var inset: int = 3
+	image.fill_rect(Rect2i(inset, inset, SIDE - inset * 2, SIDE - inset * 2), colour)
+	for n: int in range(inset, SIDE - inset):
+		for edge: Vector2i in [Vector2i(n, inset), Vector2i(n, SIDE - inset - 1), Vector2i(inset, n),
+				Vector2i(SIDE - inset - 1, n)]:
 			image.set_pixelv(edge, colour.lerp(Color.WHITE, 0.3))
+	if ringed:
+		var accent := Color(0.949, 0.804, 0.216)
+		for n: int in SIDE:
+			for edge: Vector2i in [Vector2i(n, 0), Vector2i(n, SIDE - 1), Vector2i(0, n), Vector2i(SIDE - 1, n)]:
+				image.set_pixelv(edge, accent)
 	var picture := ImageTexture.create_from_image(image)
 	_pictures[key] = picture
 	return picture

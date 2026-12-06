@@ -11196,6 +11196,8 @@ func _mount_selection_card() -> void:
 	holder.add_child(column)
 	column.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_props_dock.content = column
+	# The column was the dock's content and was hidden with it while folded.
+	_side.visible = true
 	_shell.inspector.put_away = true
 	_shell.inspector.visible = false
 	_shell.outliner.set_open(false)
