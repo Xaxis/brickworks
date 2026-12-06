@@ -70,6 +70,7 @@ var _at := Vector3.ZERO
 var _facing: float = 0.0
 var _tilted := Vector2.ZERO
 var _shown_for: String = ""
+var _swatches_for: String = ""
 var _brick_id: int = 0
 
 
@@ -305,11 +306,13 @@ func _show_step(brick_id: int) -> void:
 	_step_head.visible = known
 	# The steps are planned the first time they are asked for, and said the
 	# time after: asked again shortly, a few times at most.
+	# Only the step asked again: the whole card made again under a press took
+	# its swatch away before the release, and the click painted nothing.
 	if brick_id != 0 and not known and _step_tries < 3:
 		_step_tries += 1
 		get_tree().create_timer(0.5).timeout.connect(func() -> void:
-			_shown_for = ""
-			refresh())
+			if brick_id == _brick_id and is_visible_in_tree():
+				_show_step(brick_id))
 	elif known:
 		_step_tries = 0
 
@@ -328,6 +331,12 @@ func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo) -> void:
 		total = library.colors.size()
 	_all.text = tr("All %d") % total
 	_all.visible = all_colours.is_valid()
+	# Made again only for another part or colour: a move or a turn keeps the
+	# swatch a press may be on.
+	var swatches_for: String = "%s|%d" % [first.part_id, first.color_code]
+	if swatches_for == _swatches_for:
+		return
+	_swatches_for = swatches_for
 	for child: Node in _swatches.get_children():
 		_swatches.remove_child(child)
 		child.queue_free()
@@ -378,7 +387,8 @@ func _swatch(code: int, chosen: bool) -> TextureButton:
 		if paint.is_valid():
 			paint.call(code)
 		_shown_for = ""
-		refresh())
+		# After the press is done with the button: made again, it goes.
+		refresh.call_deferred())
 	return button
 
 
