@@ -426,6 +426,13 @@
     },
     {
       "kind": "cli",
+      "label": "the desktop in one command",
+      "entry": "tools/release/desktop.sh",
+      "reach": "tools/release/desktop.sh VERSION [--ref=REF] [--sign] [--plan] | nightly [--ref=REF] [--plan] | status | install-timer [HH:MM]   (one commit in .claude/worktrees/desk-VERSION: release.py build --parallel, SHA256SUMS, latest.json signed locally, releases.json, smokes at once (tar.xz --window with Best, AppImage, .deb, setup.exe under Wine, release.py readback for macOS), dist/VERSION/summary.txt READY or NOT READY; uploads nothing; nightly: a systemd user timer at 16:30 local from origin/pre261 as 0.0.MDD, the last 3 kept in build/desktop-nightly/, its status line in build/desktop-nightly/status)",
+      "area": "release"
+    },
+    {
+      "kind": "cli",
       "label": "smoke a package",
       "entry": "tools/release.py",
       "reach": "tools/release.py smoke dist/0.1.0/Brickworks-0.1.0-linux-x86_64.tar.xz --window",
