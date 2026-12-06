@@ -11208,6 +11208,13 @@ func _inspector_follows(count: int) -> void:
 	if _frame == null or _props_dock == null or _layer != &"full" or _columns != "wide" \
 			or _chat_dock.is_open():
 		return
+	# The ring selects what it opens on, in the frame it is drawn: the column
+	# sliding in and its card made in that frame too made the ring 64 ms late
+	# on radial_menu's own check, and moved the model's room under the ring.
+	# The column follows once the ring is done (_bars_after_ring).
+	if radial_up() or _ring_selecting:
+		_inspector_after_ring = true
+		return
 	_props_for_selection = count > 0
 	if _props_dock.is_open() != _props_for_selection:
 		_props_dock.set_open(_props_for_selection)
@@ -13130,7 +13137,7 @@ func _process(_delta: float) -> void:
 	_process_main(_delta)
 	# The ring put away by any way at all (a plain right click let go before
 	# it showed closes it with no word): the bars back beside the selection.
-	if _bars_aside and not radial_up():
+	if (_bars_aside or _inspector_after_ring) and not radial_up():
 		_bars_aside = false
 		_bars_after_ring()
 	_main_process_us = Time.get_ticks_usec() - began
@@ -13562,10 +13569,18 @@ func _selection_bars() -> Array[Control]:
 
 ## Whether the bars were put aside for the ring and not yet brought back.
 var _bars_aside: bool = false
+## Whether the right-hand column waits for the ring to follow the selection.
+var _inspector_after_ring: bool = false
+## The ring selecting what it opens on (_radial_ring).
+var _ring_selecting: bool = false
 
 
-## The ring done with: each bar where the selection now is, as it was.
+## The ring done with: each bar where the selection now is, as it was, and
+## the right-hand column with what is selected.
 func _bars_after_ring() -> void:
+	if _inspector_after_ring and not radial_up():
+		_inspector_after_ring = false
+		_inspector_follows.call_deferred(_builder.selection.size())
 	for bar: Control in _selection_bars():
 		bar.call_deferred("follow", true)
 
@@ -13631,7 +13646,10 @@ func _radial_ring() -> Array:
 		if brick_id != 0 and _builder.is_locked(brick_id):
 			brick_id = 0
 		if brick_id != 0 and not _builder.selection.has(brick_id):
+			# Selected as the ring arms, before it counts as up.
+			_ring_selecting = true
 			_builder.select_brick(brick_id, false)
+			_ring_selecting = false
 	if brick_id != 0:
 		_radial_on = "parts" if _builder.selection.size() > 1 else "part"
 		_radial.set("title", _context_title(brick_id))
