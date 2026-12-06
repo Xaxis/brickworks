@@ -99,6 +99,9 @@ var _typed_in: bool = false
 var _tween: Tween
 ## Put in the window by [method ask], not by [method panel].
 var _asking: bool = false
+## A panel's content scrolls in this ([method panel]), its title row and its
+## answers never: so it fits the window at any interface size.
+var _scroll: ScrollContainer = null
 
 @onready var _root: Control = %Root
 @onready var _scrim: Control = %Scrim
@@ -145,7 +148,19 @@ static func panel(host: Node, title_words: String, content: Control, wide: float
 	made.close_on_outside = false
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	made.body().add_child(content)
+	# In a scroll of its own, the title row and the answers outside it: a
+	# panel taller than the window scrolls its body. Settings at 130% and 150%
+	# grew past the window and stood centred with its × above the top
+	# (app_a11y, launchfix).
+	var scroll := ScrollContainer.new()
+	scroll.name = "BodyScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
+	scroll.add_child(content)
+	made.body().add_child(scroll)
+	made._scroll = scroll
 	host.get_viewport().add_child(made)
 	return made
 
@@ -205,6 +220,7 @@ func ask(host: Node = null) -> Result:
 		_up_frame = Engine.get_process_frames()
 		result = Result.DISMISSED
 		visible = true
+		_root.visible = true
 		_root.mouse_filter = Control.MOUSE_FILTER_STOP
 		_root.theme = _theme()
 		# Kept hidden since the window was last resized or rescaled, its
@@ -359,8 +375,7 @@ func _ready() -> void:
 		# Made by [method panel]: in the window, hidden, until asked; never
 		# in the list of those up, or no other dialog's Escape would work.
 		_closing = true
-		visible = false
-		_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hide_kept()
 		return
 	_open.append(self)
 	_trap_focus.call_deferred()
@@ -477,6 +492,16 @@ func _refit_soon() -> void:
 func _fit_height(room: Vector2) -> void:
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL if height > 0.0 else Control.SIZE_FILL
 	_panel.custom_minimum_size.y = minf(height, room.y - 32.0) if height > 0.0 else 0.0
+	# A panel's scrolled body as tall as its content wants, up to what the
+	# window leaves beside the title row and the answers: never taller.
+	if _scroll != null and _scroll.get_child_count() > 0:
+		var inner: Control = _scroll.get_child(0) as Control
+		var chrome: float = _panel.get_combined_minimum_size().y - _scroll.custom_minimum_size.y
+		var most: float = maxf(room.y - 32.0 - chrome, 0.0)
+		var natural: float = inner.get_combined_minimum_size().y if inner != null else 0.0
+		_scroll.custom_minimum_size.y = minf(natural, most) if height <= 0.0 else 0.0
+		if height > 0.0:
+			_panel.custom_minimum_size.y = minf(height, room.y - 32.0)
 
 
 ## The first field, else the primary button, takes the keys; Tab and
@@ -599,8 +624,20 @@ func _put_away() -> void:
 	if not kept:
 		queue_free()
 		return
-	visible = false
+	_hide_kept()
 	_frame.position.y = 0.0
+
+
+## A kept panel out of sight, its controls with it: the layer hidden, and its
+## root too, so every control in it says it is not shown, whoever asks (the
+## page's map, Main._tell_page; the touch audit; a check walking the tree). A
+## hidden layer alone left its controls "shown": Account's and Settings' ×
+## were counted on a phone as 16 units square and off the screen while
+## nothing was open (phone, tablet, devicewalk; launchfix).
+func _hide_kept() -> void:
+	visible = false
+	_root.visible = false
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 ## How far it rises as it opens: a sheet overrides this.

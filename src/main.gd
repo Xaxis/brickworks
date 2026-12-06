@@ -2226,7 +2226,7 @@ func _layout_for_page(to_window: Transform2D, per_css: float) -> Dictionary:
 	for name: String in named:
 		var panel: Control = named[name]
 		if panel != null and panel.is_visible_in_tree():
-			panels[name] = css.call(panel.get_global_rect())
+			panels[name] = css.call(floating_transform(panel) * panel.get_global_rect())
 	# Where the middle of the model is drawn, and parts a click should
 	# find: tools/web/centre_check.mjs checks the first is the middle of
 	# the view and clicks the others.
@@ -2340,6 +2340,11 @@ func _panels_by_name() -> Dictionary:
 	if _shell != null:
 		out.merge({"toolbar": _shell.toolbar, "status": _shell.status,
 			"model_tree": _shell.outliner, "properties": _shell.inspector})
+	# What was just said, now a toast that fades (questions) where the
+	# notices strip stood: the newest up, by its face.
+	var toasts: Array[BwToast] = BwToast.shown()
+	if not toasts.is_empty():
+		out["toast"] = toasts.back().get_node_or_null(^"%Panel") as Control
 	return out
 
 
