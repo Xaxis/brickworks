@@ -39,6 +39,8 @@ var _builder: Builder
 var _store: ModelStore
 var _bar: ModelBar
 var _branch: bool = false
+## FileBinding where the tree has it, looked up by its path: the base has none.
+var _fb: Variant = null
 
 
 func _initialize() -> void:
@@ -83,6 +85,8 @@ func _run() -> void:
 	_store.keeps = false
 	_bar = _main.get("_bar")
 	_branch = "binding" in _store
+	if _branch:
+		_fb = load("res://src/parts/file_binding.gd")
 	print("TREE %s" % ["docbind" if _branch else "base"])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MODELS))
 	for name: String in _cases():
@@ -226,15 +230,15 @@ func _case_fold() -> void:
 		return
 	# As macOS or Windows answer: both names found, the folder listing one.
 	_check("one file where both names are found and the folder lists one (a disk that folds case)",
-		FileBinding.folds(true, true, PackedStringArray(["Castle.ldr", "Other.ldr"]), "Castle.ldr",
+		_fb.folds(true, true, PackedStringArray(["Castle.ldr", "Other.ldr"]), "Castle.ldr",
 			"castle.ldr"))
-	_check("two files where the folder lists both", not FileBinding.folds(true, true,
+	_check("two files where the folder lists both", not _fb.folds(true, true,
 		PackedStringArray(["Castle.ldr", "castle.ldr"]), "Castle.ldr", "castle.ldr"))
-	_check("two files where one is not found (a disk that keeps case apart)", not FileBinding.folds(true,
+	_check("two files where one is not found (a disk that keeps case apart)", not _fb.folds(true,
 		false, PackedStringArray(["Castle.ldr"]), "Castle.ldr", "castle.ldr"))
 	# This disk keeps case apart: Save as "castle" makes castle.ldr beside it.
 	var path: String = await _fresh(_small("Castle"), "Castle.ldr")
-	_check("on this disk the two names are two files", not FileBinding.same_path(path, MODELS + "castle.ldr"))
+	_check("on this disk the two names are two files", not _fb.same_path(path, MODELS + "castle.ldr"))
 	_check("the model's own file is its own, by the same name", _store.is_own_file(path))
 	_paint(0)
 	var saved: bool = _store.save_as("castle")
@@ -294,10 +298,10 @@ func _case_journal() -> void:
 	var first: String = auto.get_slice("\n", 0)
 	print("  the autosave's first line: %s" % first.left(200))
 	if _branch:
-		var said: Dictionary = ModelStore.journal_of(auto)
+		var said: Dictionary = _store.call("journal_of", auto)
 		_check("the autosave's first line holds the binding: its file and the SHA-256 it was made against",
 			str(said.get("file", "")) == "Journal.ldr"
-			and str(said.get("known_sha", "")) == FileBinding.sha_of(_bytes(path))
+			and str(said.get("known_sha", "")) == _fb.sha_of(_bytes(path))
 			and str(said.get("doc", "")) == _store.doc_id)
 	var work: PackedByteArray = _bytes(ModelStore.autosave())
 	for variant: String in ["apart_same", "apart_changed"]:
@@ -352,12 +356,12 @@ func _case_offer() -> void:
 	var offer: ReloadOffer = _main.get("_reload_offer")
 	_check("the poll offers the reload", offer != null and offer.showing())
 	_check("the offer carries the document and its file", str(offer.get("_doc")) == _store.doc_id
-		and str(offer.get("_path")) == path and str(offer.get("_seen")) == FileBinding.sha_of(theirs))
+		and str(offer.get("_path")) == path and str(offer.get("_seen")) == _fb.sha_of(theirs))
 	# Another document now, the same file (as a second document of it will be):
 	# Keep mine is not this document's choice, and takes nothing in.
-	var known: String = _store.binding.known_sha
+	var known: String = str((_store.get("binding") as Object).get("known_sha"))
 	_store.call("_another_document")
 	offer.keep()
 	_check("Keep mine on an offer raised for another document keeps nothing over the file",
-		_store.binding.known_sha == known and known != FileBinding.sha_of(theirs))
+		str((_store.get("binding") as Object).get("known_sha")) == known and known != _fb.sha_of(theirs))
 	offer.dismiss()
