@@ -5074,6 +5074,13 @@
     },
     {
       "kind": "cli",
+      "label": "partsdock probe",
+      "entry": "src/dev/partsdock_probe.gd",
+      "reach": "tools/probe.sh partsdock_probe --search (headless: 30 queries' first results p95 under 50 ms, 20 builder queries' part in the first row, a colour named, prints folded, Favourites, a kind, a pool of tiles); PROBE_SIZE=1280x720 tools/probe.sh partsdock_probe --pictures=DIR --place (mounted where the parts column is: pictures dark and light, scrolling with pictures, 3001 dragged and clicked from the dock and the bin, Save's bytes the same); 1920x1080, and 390x844 with --phone",
+      "area": "parts"
+    },
+    {
+      "kind": "cli",
       "label": "binrow probe",
       "entry": "src/dev/binrow_probe.gd",
       "reach": "tools/probe.sh binrow_probe -- --shots=DIR   (windowed, 1400x900, signed in through the gate with a throwaway account from .env: at 1400x900, 1280x720 and 1024x768, as first opened and with Stress, the assistant, a part's properties and the bin open, the eight shelves inside the chips' window unscrolled; 42 parts at 1400x900; the walk's Like this Plate 2 x 4 seventh at 1400x900 and 1280x720; New's list against the catalogue's years); tools/probe.sh binrow_phone_probe (390x844) and binrow_tablet_probe (1024x768)",

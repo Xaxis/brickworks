@@ -78,6 +78,12 @@ const ROW_FINGER := 60.0
 const GAP := 4.0
 ## How far the pointer goes with the button down before it is a drag.
 const DRAG_START := 8.0
+## The parts in the small index searched on the frame as a key is typed (All's
+## order, the most used first), and how many of them it lists: a first letter
+## ranked over the whole catalogue is 100 to 150 ms on a loaded box, over
+## these a few ms.
+const QUICK_PARTS := 2500
+const QUICK_FIRST := 60
 ## The colours offered in the header, LEGO's most used today (LDraw codes):
 ## the whole grid is the inspector's.
 const COMMON_COLOURS: Array[int] = [15, 0, 4, 1, 14, 2, 71, 72, 19, 70, 25, 28, 320, 272, 288, 27,
@@ -109,6 +115,9 @@ var as_list: bool = false
 ## bound in the grid, ms; and what was asked. A check reads them.
 var answered_ms: float = -1.0
 var answered_for: String = ""
+## How long the first results for what was asked took (the small index's,
+## or the whole list's where it had none), ms.
+var first_ms: float = -1.0
 ## Each answer's time, in order, for a check: [query, ms].
 var answers: Array = []
 
@@ -151,6 +160,10 @@ var _waiting_index: bool = false
 var _task: int = -1
 var _task_out: Array = []
 var _task_next: Variant = null
+var _quick: PartSearch = null
+var _quick_task: int = -1
+var _quick_out: Array = []
+var _first_due: bool = false
 var _listing: int = 1 << 24
 var _drag_from: Vector2 = Vector2.INF
 var _drag_part: String = ""
@@ -547,6 +560,12 @@ func _process(_delta: float) -> void:
 		_relist()
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		_settle_task()
+	if _quick == null and library != null:
+		if _quick_task >= 0:
+			if WorkerThreadPool.is_task_completed(_quick_task):
+				_settle_quick()
+		elif not OS.has_feature("nothreads") and not library.parts.is_empty() and library.search_ready():
+			_make_quick()
 
 
 ## The part that would be drawn and taken in the colour named in the search,
@@ -571,6 +590,7 @@ func focus_search() -> void:
 func _on_typed(text: String) -> void:
 	_query = text
 	_asked_at = Time.get_ticks_usec()
+	_first_due = true
 	_relist()
 
 
@@ -651,13 +671,67 @@ func _relist() -> void:
 				library.prepare_search(true)
 				_say(tr("Getting the search ready…"))
 				return
-			elif not OS.has_feature("nothreads"):
-				_seek(asked, needles)
-				return
 			else:
+				# The first results at once from the parts builders use most,
+				# on the frame; the whole catalogue's ranking a moment after.
+				var first: Array[PartLibrary.PartInfo] = _quick_found(asked, needles)
+				if not first.is_empty():
+					_show(first)
+				if not OS.has_feature("nothreads"):
+					_seek(asked, needles)
+					return
 				_listing += 1
 				found = PartsDock.searched(library, asked, needles, _kind, _listing)
 	_show(found)
+
+
+## The parts builders use most that answer [param asked], best first, from
+## the small index (QUICK_PARTS): the first results, while the whole
+## catalogue is searched on a worker. Empty until that index is made, and
+## where none of them answers (a rare part's number): the list stays as it
+## was until the whole search lands, never "no part answers" for a moment.
+func _quick_found(asked: String, needles: PackedStringArray) -> Array[PartLibrary.PartInfo]:
+	var out: Array[PartLibrary.PartInfo] = []
+	if _quick == null:
+		return out
+	var spoken: Dictionary = PartWords.spoken(Language.current())
+	for info: PartLibrary.PartInfo in _quick.find(PartLibrary.in_ldraw_words(asked), QUICK_FIRST, true,
+			true, spoken):
+		if not info.reachable or (not _kind.is_empty() and info.category != _kind):
+			continue
+		if DesignMemory.holding() and DesignMemory.holds_part(info):
+			continue
+		out.append(info)
+	return PartsBin._named_first(out, needles)
+
+
+## The small index of the parts builders use most, made on a worker once the
+## catalogue's own index is made (never beside it: the engine wants a
+## GDScript function run once on one thread before two run it at once,
+## WorkerTasks.first_here, and the catalogue's index runs PartSearch first).
+func _make_quick() -> void:
+	if _quick != null or _quick_task >= 0 or library == null:
+		return
+	var ids := PackedStringArray()
+	for info: PartLibrary.PartInfo in _all_order():
+		ids.append(info.id)
+		if ids.size() >= QUICK_PARTS:
+			break
+	var from: PartLibrary = library.begin_reading()
+	var out: Array = []
+	_quick_out = out
+	_quick_task = WorkerTasks.add(func() -> void:
+		out.append(PartSearch.new(from.parts, ids)), false, "index the parts dock's quick search")
+	library.reading_in(_quick_task)
+
+
+func _settle_quick() -> void:
+	WorkerTasks.collect(_quick_task)
+	library.end_reading(_quick_task)
+	_quick_task = -1
+	if not _quick_out.is_empty():
+		_quick = _quick_out[0]
+	_quick_out = []
 
 
 ## The parts [param ids] (Recent, Favourites) in their own order, those that
@@ -716,6 +790,11 @@ func _unasked() -> Array[PartLibrary.PartInfo]:
 	if not _kind.is_empty():
 		var made: Array = PartsBin._category_unasked(library, _kind.to_lower())
 		return made[0]
+	return _all_order()
+
+
+## Every part with nothing typed, in All's order, staples first.
+func _all_order() -> Array[PartLibrary.PartInfo]:
 	var size: int = library.ids().size()
 	if _all_cache.is_empty() or int(_all_cache[0]) != size:
 		var made: Array = []
@@ -793,6 +872,9 @@ func _show(found: Array[PartLibrary.PartInfo]) -> void:
 	_lay_items()
 	_grid.show_items(_items, true)
 	answered_ms = float(Time.get_ticks_usec() - _asked_at) / 1000.0
+	if _first_due:
+		_first_due = false
+		first_ms = answered_ms
 	answered_for = _query
 	answers.append([_query, answered_ms])
 	if answers.size() > 200:

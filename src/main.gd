@@ -67,7 +67,7 @@ var _floor: FloorLayer
 var _bar: ModelBar
 var _bin: PartsBin
 ## The parts browser, once asked for (parts_dock).
-var _parts_dock: PartsDock
+var _parts_dock: Control
 ## The assistant's panel (a Later class), made with the connector the first
 ## time either is asked for (_make_chat): at the start only when the
 ## assistant is shown. Its dock is always there, holding [member _chat_seat].
@@ -11790,10 +11790,10 @@ func _on_part_dropped(let_go: Vector2) -> void:
 ## wired to the very handlers the bin's tiles are: a click or a drag from it
 ## puts down what the bin's would. The studio mounts it in its left dock
 ## (studioshell) and the phone as its Parts sheet; nothing is mounted here.
-func parts_dock() -> PartsDock:
+func parts_dock() -> Control:
 	if _parts_dock != null:
 		return _parts_dock
-	_parts_dock = PartsDock.new()
+	_parts_dock = Later.make(&"PartsDock")
 	_parts_dock.library = _library
 	_parts_dock.thumbnails = _thumbnails
 	_parts_dock.builder = _builder
