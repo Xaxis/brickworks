@@ -152,6 +152,9 @@ var _eat_release: int = -1
 ## ring's until the click it raises is let go.
 var _eat_emulated: bool = false
 var _ring: Ring11y
+## Over the ring at rest, the item lit (_draw_lit): a move of the pointer
+## draws this alone again, one item and a line, not all eight.
+var _lit_layer: Control
 ## Each item's words shaped (TextLine), and the line under the ring for the
 ## item lit ([member _hint_for]): its name, and its key.
 var _lines: Array[TextLine] = []
@@ -185,6 +188,12 @@ func _ready() -> void:
 	_ring.visible = false
 	_ring.draw.connect(_draw_ring)
 	add_child(_ring)
+	_lit_layer = Control.new()
+	_lit_layer.name = "Lit"
+	_lit_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_lit_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lit_layer.draw.connect(_draw_lit)
+	_ring.add_child(_lit_layer)
 	set_process(false)
 
 
@@ -196,7 +205,13 @@ func retheme() -> void:
 ## The theme of the moment again (BwTheme.dark changed): light or dark.
 func restyle() -> void:
 	_ring.theme = BwTheme.theme()
+	_redraw()
+
+
+## The ring at rest and the item lit, both drawn again: a new ring, a theme.
+func _redraw() -> void:
 	_ring.queue_redraw()
+	_lit_layer.queue_redraw()
 
 
 ## Armed or drawn: the pointer and the keys are the ring's.
@@ -329,7 +344,7 @@ func _process(delta: float) -> void:
 			var dur: float = BwTheme.duration("quick")
 			if _open_t < 1.0:
 				_open_t = 1.0 if dur <= 0.0 else minf(1.0, _open_t + delta / dur)
-				_ring.queue_redraw()
+				_apply_open()
 			if _active >= 0 and not sticky and now - _lit_ms >= SUB_DWELL_MS:
 				var item: Item = _items[_active]
 				if item.opens() and item.enabled:
@@ -337,7 +352,7 @@ func _process(delta: float) -> void:
 		Phase.CLOSING:
 			var dur: float = BwTheme.duration("quick")
 			_open_t = 0.0 if dur <= 0.0 else maxf(0.0, _open_t - delta / dur)
-			_ring.queue_redraw()
+			_apply_open()
 			if _open_t <= 0.0:
 				_ring.visible = false
 				phase = Phase.IDLE
@@ -365,8 +380,9 @@ func _show() -> void:
 	cost_usec = 0
 	_open_t = 0.0 if BwTheme.duration("quick") > 0.0 else 1.0
 	_lay_out(_press_at)
+	_apply_open()
 	_ring.visible = true
-	_ring.queue_redraw()
+	_redraw()
 	_haptic()
 	_light(_hit(_pointer))
 
@@ -524,7 +540,6 @@ func _let_go() -> void:
 	# tapped; a hand that went out and came back means no.
 	if by == By.TOUCH and not _left_hole:
 		sticky = true
-		_ring.queue_redraw()
 		return
 	cancel()
 
@@ -696,7 +711,7 @@ func _light(n: int) -> void:
 		return
 	_active = n
 	_lit_ms = Time.get_ticks_msec()
-	_ring.queue_redraw()
+	_lit_layer.queue_redraw()
 	if n >= 0:
 		_haptic()
 		if n < _nodes.size() and (by == By.KEY or sticky):
@@ -740,7 +755,8 @@ func _open_sub(n: int) -> void:
 	_open_t = 0.0 if BwTheme.duration("quick") > 0.0 else 1.0
 	_lay_out(_centre)
 	_haptic()
-	_ring.queue_redraw()
+	_apply_open()
+	_redraw()
 	hovered.emit("")
 	if by == By.KEY:
 		_light(_by_way()[0])
@@ -756,6 +772,7 @@ func _back() -> bool:
 	_items = was[0]
 	_hole = float(was[2])
 	_lay_out(was[1], true)
+	_redraw()
 	_active = -1
 	_light(int(was[3]))
 	return true
@@ -908,115 +925,135 @@ func _place_items(reach: float) -> Rect2:
 	return bounds
 
 
+## The ring at rest: the hole and every item unlit, drawn once a ring (as it
+## opens, a second ring, the theme changed). Its opening and closing move
+## the ring's scale and fade, never draw it again.
 func _draw_ring() -> void:
 	if _items.is_empty() or not _shown:
 		return
 	var began: int = Time.get_ticks_usec()
-	_draw_items()
+	_ring.draw_set_transform(_centre)
+	# The hole: a soft edge round what is under the pointer.
+	_ring.draw_arc(Vector2.ZERO, _hole, 0.0, TAU, 48, Color(_colour(&"slice"), 0.55), 5.0, true)
+	_ring.draw_arc(Vector2.ZERO, _hole, 0.0, TAU, 48, _colour(&"hole_edge"), 1.0, true)
+	for n: int in _items.size():
+		_draw_item(_ring, n, false)
+	_ring.draw_set_transform(Vector2.ZERO)
 	cost_usec = maxi(cost_usec, Time.get_ticks_usec() - began)
 
 
-func _draw_items() -> void:
-	var t: float = BwTheme.site_ease(_open_t)
-	var scale: float = lerpf(0.9, 1.0, t)
-	var alpha: float = lerpf(0.5, 1.0, t)
-	_ring.draw_set_transform(_centre, 0.0, Vector2(scale, scale))
+## The item lit, over the ring at rest: its way on the hole, the item in the
+## accent, and under the ring its whole name and key. All a move of the
+## pointer draws again.
+func _draw_lit() -> void:
+	if _active < 0 or _active >= _items.size() or not _shown:
+		return
+	var began: int = Time.get_ticks_usec()
+	_lit_layer.draw_set_transform(_centre)
+	var item: Item = _items[_active]
+	var mid: float = item.dir * PI / 4.0 - PI / 2.0
+	_lit_layer.draw_arc(Vector2.ZERO, _hole, mid - PI / 8.0, mid + PI / 8.0, 12,
+		_colour(&"slice_hover"), 5.0, true)
+	_draw_item(_lit_layer, _active, true)
+	if not item.name.is_empty():
+		_draw_hint(item)
+	_lit_layer.draw_set_transform(Vector2.ZERO)
+	cost_usec = maxi(cost_usec, Time.get_ticks_usec() - began)
+
+
+## Item [param n] on [param on_to], lit or at rest, round the ring's middle.
+func _draw_item(on_to: Control, n: int, on: bool) -> void:
+	var item: Item = _items[n]
+	var rect: Rect2 = _rects[n]
+	var anchor: Vector2 = _anchors[n] - _centre
 	var tall: float = _tall()
 	var icon_size: float = _icon_size()
-	var font: Font = _font()
-	var size: int = _font_size()
-	var slice: Color = _colour(&"slice")
-	var lit: Color = _colour(&"slice_hover")
 	var ink: Color = _colour(&"ink")
-	var ink_lit: Color = _colour(&"ink_hover")
-	var faint: Color = _colour(&"ink_faint")
-	var edge: Color = _colour(&"edge")
-	var shadow: Color = _colour(&"shadow")
-	# The hole: a soft edge round what is under the pointer, its way lit.
-	_ring.draw_arc(Vector2.ZERO, _hole, 0.0, TAU, 72, Color(slice, 0.55 * alpha), 5.0, true)
-	var hole_edge: Color = _colour(&"hole_edge")
-	_ring.draw_arc(Vector2.ZERO, _hole, 0.0, TAU, 72, Color(hole_edge, hole_edge.a * alpha), 1.0, true)
-	if _active >= 0:
-		var mid: float = (_items[_active] as Item).dir * PI / 4.0 - PI / 2.0
-		_ring.draw_arc(Vector2.ZERO, _hole, mid - PI / 8.0, mid + PI / 8.0, 16,
-			Color(lit, alpha), 5.0, true)
-	var canvas: RID = _ring.get_canvas_item()
+	# A colour lit keeps its own ground, ringed in the words' ink, and grows:
+	# lit in the accent, yellow would be lost on yellow.
+	var swatched: bool = item.swatch.a > 0.0
 	var face: StyleBoxFlat = _face
 	face.set_corner_radius_all(int(tall * 0.5))
 	face.anti_aliasing = true
 	face.shadow_size = 8
 	face.shadow_offset = Vector2(0, 3)
-	for n: int in _items.size():
-		var item: Item = _items[n]
-		var rect: Rect2 = _rects[n]
-		var on: bool = n == _active
-		var anchor: Vector2 = _anchors[n] - _centre
-		# A colour lit keeps its own ground, ringed in the words' ink, and
-		# grows: lit in the accent, yellow would be lost on yellow.
-		var swatched: bool = item.swatch.a > 0.0
-		face.bg_color = Color(lit if on and not swatched else slice, alpha)
-		face.border_color = Color(ink if on and swatched else edge, (1.0 if on else edge.a) * alpha)
-		face.set_border_width_all((2 if swatched else 0) if on else 1)
-		face.shadow_color = Color(shadow, shadow.a * 0.6 * alpha)
-		_ring.draw_style_box(face, rect.grow(2.0 if on and swatched else 0.0))
-		var words_ink: Color = ink_lit if on and not swatched else (ink if item.enabled else faint)
-		words_ink.a *= alpha * (1.0 if item.enabled or on else 0.75)
-		if swatched:
-			var disc: float = tall * (0.4 if on else 0.36)
-			_ring.draw_circle(anchor, disc, Color(item.swatch, alpha), true, -1.0, true)
-			_ring.draw_arc(anchor, disc, 0.0, TAU, 32, Color(words_ink, 0.45 * alpha), 1.0, true)
-		elif item.icon != null:
-			var box := Rect2(anchor - Vector2(icon_size, icon_size) * 0.5, Vector2(icon_size, icon_size))
-			_ring.draw_texture_rect(item.icon, box, false, words_ink)
-		else:
-			# Three dots: the rest, in the full menu.
-			for d: int in 3:
-				_ring.draw_circle(anchor + Vector2((d - 1) * icon_size * 0.3, 0.0), icon_size * 0.1,
-					words_ink, true, -1.0, true)
-		var side: int = _sides[n]
-		if item.swatch.a <= 0.0 and not item.words.is_empty():
-			var text_x: float = anchor.x + tall * 0.5 if side > 0 \
-				else rect.position.x + tall * 0.2 + (tall * 0.32 if item.opens() else 0.0)
-			var line: TextLine = _lines[n]
-			line.draw(canvas, Vector2(text_x, rect.position.y + (tall - line.get_size().y) * 0.5), words_ink)
-		if item.opens():
-			# A chevron at the outer end: a second ring.
-			var y: float = rect.get_center().y
-			var tip := Vector2(rect.end.x - tall * 0.3, y) if side > 0 \
-				else Vector2(rect.position.x + tall * 0.3, y)
-			var arm: float = tall * 0.12
-			_ring.draw_polyline(PackedVector2Array([tip + Vector2(-arm * side, -arm), tip,
-				tip + Vector2(-arm * side, arm)]), words_ink, 1.6, true)
-		if item.ticked == 1:
-			_ring.draw_circle(Vector2(rect.end.x - tall * 0.22, rect.position.y + tall * 0.22), 2.5,
+	var edge: Color = _colour(&"edge")
+	var shadow: Color = _colour(&"shadow")
+	face.bg_color = _colour(&"slice_hover") if on and not swatched else _colour(&"slice")
+	face.border_color = ink if on and swatched else edge
+	face.set_border_width_all((2 if swatched else 0) if on else 1)
+	face.shadow_color = Color(shadow, shadow.a * 0.6)
+	on_to.draw_style_box(face, rect.grow(2.0 if on and swatched else 0.0))
+	var words_ink: Color = _colour(&"ink_hover") if on and not swatched \
+		else (ink if item.enabled else _colour(&"ink_faint"))
+	words_ink.a *= 1.0 if item.enabled or on else 0.75
+	if swatched:
+		var disc: float = tall * (0.4 if on else 0.36)
+		on_to.draw_circle(anchor, disc, item.swatch, true, -1.0, true)
+		on_to.draw_arc(anchor, disc, 0.0, TAU, 24, Color(words_ink, 0.45), 1.0, true)
+	elif item.icon != null:
+		var box := Rect2(anchor - Vector2(icon_size, icon_size) * 0.5, Vector2(icon_size, icon_size))
+		on_to.draw_texture_rect(item.icon, box, false, words_ink)
+	else:
+		# Three dots: the rest, in the full menu.
+		for d: int in 3:
+			on_to.draw_circle(anchor + Vector2((d - 1) * icon_size * 0.3, 0.0), icon_size * 0.1,
 				words_ink, true, -1.0, true)
-	# Under the ring, the lit item's whole name and its key.
-	if _active >= 0 and not (_items[_active] as Item).name.is_empty():
-		var item: Item = _items[_active]
-		var small: int = maxi(size - 1, 10)
-		if _hint_for != _active:
-			_hint_for = _active
-			_hint_name.clear()
-			_hint_name.add_string(item.name, font, small)
-			_hint_key.clear()
-			if not item.key.is_empty():
-				_hint_key.add_string(item.key, font, small)
-		var gap: float = 10.0 if not item.key.is_empty() else 0.0
-		var wide: float = _hint_name.get_size().x + gap + _hint_key.get_size().x
-		var bottom: float = 0.0
-		for rect: Rect2 in _rects:
-			bottom = maxf(bottom, rect.end.y)
-		var tag := Rect2(Vector2(-wide * 0.5 - 10.0, bottom + 8.0), Vector2(wide + 20.0, tall * 0.8))
-		_tag.set_corner_radius_all(int(tag.size.y * 0.5))
-		_tag.bg_color = Color(slice, 0.94 * alpha)
-		_tag.anti_aliasing = true
-		_ring.draw_style_box(_tag, tag)
-		var top: float = tag.position.y + (tag.size.y - _hint_name.get_size().y) * 0.5
-		_hint_name.draw(canvas, Vector2(tag.position.x + 10.0, top), Color(ink, alpha))
-		# The key fainter, after the name: "Delete  Del".
-		_hint_key.draw(canvas, Vector2(tag.position.x + 10.0 + _hint_name.get_size().x + gap, top),
-			Color(faint, alpha))
-	_ring.draw_set_transform(Vector2.ZERO)
+	var side: int = _sides[n]
+	if not swatched and not item.words.is_empty():
+		var text_x: float = anchor.x + tall * 0.5 if side > 0 \
+			else rect.position.x + tall * 0.2 + (tall * 0.32 if item.opens() else 0.0)
+		var line: TextLine = _lines[n]
+		line.draw(on_to.get_canvas_item(), Vector2(text_x, rect.position.y + (tall - line.get_size().y) * 0.5),
+			words_ink)
+	if item.opens():
+		# A chevron at the outer end: a second ring.
+		var y: float = rect.get_center().y
+		var tip := Vector2(rect.end.x - tall * 0.3, y) if side > 0 else Vector2(rect.position.x + tall * 0.3, y)
+		var arm: float = tall * 0.12
+		on_to.draw_polyline(PackedVector2Array([tip + Vector2(-arm * side, -arm), tip,
+			tip + Vector2(-arm * side, arm)]), words_ink, 1.6, true)
+	if item.ticked == 1:
+		on_to.draw_circle(Vector2(rect.end.x - tall * 0.22, rect.position.y + tall * 0.22), 2.5,
+			words_ink, true, -1.0, true)
+
+
+## Under the ring, the lit item's whole name and, fainter, its key.
+func _draw_hint(item: Item) -> void:
+	var font: Font = _font()
+	var small: int = maxi(_font_size() - 1, 10)
+	if _hint_for != _active:
+		_hint_for = _active
+		_hint_name.clear()
+		_hint_name.add_string(item.name, font, small)
+		_hint_key.clear()
+		if not item.key.is_empty():
+			_hint_key.add_string(item.key, font, small)
+	var gap: float = 10.0 if not item.key.is_empty() else 0.0
+	var wide: float = _hint_name.get_size().x + gap + _hint_key.get_size().x
+	var bottom: float = 0.0
+	for rect: Rect2 in _rects:
+		bottom = maxf(bottom, rect.end.y)
+	var tag := Rect2(Vector2(-wide * 0.5 - 10.0, bottom + 8.0), Vector2(wide + 20.0, _tall() * 0.8))
+	_tag.set_corner_radius_all(int(tag.size.y * 0.5))
+	_tag.bg_color = Color(_colour(&"slice"), 0.94)
+	_tag.anti_aliasing = true
+	_lit_layer.draw_style_box(_tag, tag)
+	var canvas: RID = _lit_layer.get_canvas_item()
+	var top: float = tag.position.y + (tag.size.y - _hint_name.get_size().y) * 0.5
+	_hint_name.draw(canvas, Vector2(tag.position.x + 10.0, top), _colour(&"ink"))
+	_hint_key.draw(canvas, Vector2(tag.position.x + 10.0 + _hint_name.get_size().x + gap, top),
+		_colour(&"ink_faint"))
+
+
+## Opening and closing: the ring's scale about its middle and its fade, from
+## [member _open_t]: nothing drawn again.
+func _apply_open() -> void:
+	var t: float = BwTheme.site_ease(_open_t)
+	_ring.pivot_offset = _centre
+	var grown: float = lerpf(0.9, 1.0, t)
+	_ring.scale = Vector2(grown, grown)
+	_ring.modulate.a = lerpf(0.5, 1.0, t) if phase != Phase.CLOSING else t
 
 
 # -- a screen reader's menu --------------------------------------------------
