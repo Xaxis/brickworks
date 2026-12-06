@@ -10555,10 +10555,12 @@ func _offer_assistant(notes: Control) -> void:
 	var first_visit: bool = str(ShellPrefs.value("assistant")).is_empty() \
 		and not ShellPrefs.assistant_shown() \
 		and not bool(ShellPrefs.value("assistant_offered"))
-	# Not over a copy on its way from Open in Brickworks, which offers its
-	# own first acts (FirstActs): this waits for the person's next visit.
-	if first_visit and _viewing.is_empty() and _copying.is_empty() \
-			and (offer_for_probe or _gate_wanted()):
+	# Never put up for a person (docs/NEXTGEN.md 6: AI is opt-in and quiet,
+	# no AI button in the person's face; the lead, 12-06): the assistant is
+	# turned on in Settings or Tools, and once on it has its column. The line
+	# stays made for the notice strip's chip layout checks (phonechrome),
+	# which put it up for themselves, until the notices move to toasts.
+	if first_visit and _viewing.is_empty() and _copying.is_empty() and offer_for_probe:
 		_offer.visible = true
 		ShellPrefs.put("assistant_offered", true)
 

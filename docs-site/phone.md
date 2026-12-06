@@ -62,7 +62,7 @@ ui:more's first rows and adding to a selection by finger
 
 - **Fit**, opening a model and **New** frame the model in the room the bars leave, so a plate seen from above fills the phone's width.
 - While parts are hidden, **Show everything · 1 hidden** (or however many) sits at the model's top left.
-- Notices, such as **Show the assistant** and the month's challenge, share one row of chips, each with its **×**. Where they do not fit, one chip, **2 notices**, opens them.
+- Notices, such as the month's challenge, share one row of chips, each with its **×**. Where they do not fit, one chip, **2 notices**, opens them.
 - The timeline is one row of **Back**, the step, **Next**, **Parts** and **More**: see [the timeline on a phone](/docs/instructions#timeline-phone).
 - **Motions**, **Simulate** and the booklet's **Lay out the page…** give each of their buttons and handles a fingertip, **New motion** and **Play** always in sight.
 - A shared model's page puts **Steps**, **Booklet**, **Parts list** and **Edit a copy** on a line under its name, and two fingers turn and pinch the model.

@@ -2090,9 +2090,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   are off while the assistant is off". On again, all of it is back and the
   connector as it was; its column opens, since it was asked for. A first visit
   builds by hand (a builder on Reddit, 2026-10-13: "a LOT of us… building
-  freely and building things that are not AI designed"), with one button along
-  the top of the model, "Show the assistant", shown once: one press does what
-  Settings does. Anyone who comes for the assistant or the connector reaches
+  freely and building things that are not AI designed"), and nothing over the
+  model offers the assistant (docs/NEXTGEN.md 6, 12-06): Settings or Tools turn
+  it on (`Main._offer_assistant` puts its line up only for a probe that asks,
+  `offer_for_probe`). Anyone who comes for the assistant or the connector reaches
   it in one step: `/app?assistant=on` (`--assistant=on` on the desktop,
   `Main._assistant_from_address`) turns it on and remembers it before
   anything is built, opens its column, and takes the parameter off the
