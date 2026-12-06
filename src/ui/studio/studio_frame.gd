@@ -81,18 +81,16 @@ func mount(over_model: Control) -> void:
 	selection_bar.open_more = shell.open_context
 	over_model.add_child(selection_bar)
 
-	view_tools = _cluster("ViewTools", [
-		["mode_orbit", "orbit", "Orbit"], ["mode_pan", "pan", "Pan"], ["mode_zoom", "zoom", "Zoom"],
-		["fit", "fit", "Fit"], ["cut", "cut", "Cut away"], ["xray", "xray", "X-ray"],
-		["panel_keys", "", "Controls and keys"]], _view_buttons, true)
+	# The registry's View group at the model's foot, and the key strip's ?.
+	view_tools = _cluster("ViewTools", _toolbar_group("View") + [["panel_keys", ""]], _view_buttons, true)
 	over_model.add_child(view_tools)
 	view_tools.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	view_tools.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	view_tools.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 
-	make_tools = _cluster("MakeTools", [
-		["timeline", "timeline", "Steps"], ["instructions", "booklet", "Instructions"],
-		["render", "render", "Render"], ["parts_list", "parts_list", "Parts list"]], _make_buttons, false)
+	# The registry's Steps group (the timeline, instructions, the parts list,
+	# a render): what is made from the model, at its foot on the left.
+	make_tools = _cluster("MakeTools", _toolbar_group("Steps"), _make_buttons, false)
 	over_model.add_child(make_tools)
 	make_tools.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	make_tools.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
@@ -141,16 +139,27 @@ func mount(over_model: Control) -> void:
 	shell.verbs.mode_changed.connect(func(_mode: String) -> void: _show_view_state())
 
 
-## A row of labelled buttons floating over the model: [command, picture,
-## words] each. [param icons_only] draws the picture alone, its words in the
-## tooltip; "" for a picture draws "?".
+## A group of the registry's toolbar (Commands.TOOLBAR) as [command, picture]
+## pairs, its menus and choosers left out.
+static func _toolbar_group(called: String) -> Array:
+	for group: Array in Commands.TOOLBAR:
+		if str(group[0]) == called:
+			return (group[2] as Array).filter(func(item: Array) -> bool:
+				return not str(item[0]).begins_with(">") and not str(item[0]).begins_with("@"))
+	return []
+
+
+## A row of buttons floating over the model, each [command, picture] from the
+## registry. [param icons_only] draws the picture alone, its words in the
+## tooltip; "" for a picture draws "?". A command that is on or off (Cut
+## away, the timeline) is lit while it is on.
 func _cluster(called: String, items: Array, into: Dictionary, icons_only: bool) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.name = called
-	StudioLook.dress(panel, &"FloatingBar")
+	StudioLook.dress(panel, &"Popover")
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var row := HBoxContainer.new()
-	row.theme_type_variation = &"BarRow"
+	row.theme_type_variation = &"ToolRow"
 	panel.add_child(row)
 	for item: Array in items:
 		var command: String = str(item[0])
@@ -160,17 +169,16 @@ func _cluster(called: String, items: Array, into: Dictionary, icons_only: bool) 
 		FocusGuard.by_keyboard(button)
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.custom_minimum_size = Vector2(34, 34)
-		var words: String = tr(str(item[2]))
+		var words: String = commands.label(command)
 		if str(item[1]).is_empty():
 			button.text = "?"
 		else:
 			button.icon = StudioLook.icon(str(item[1]), 18.0, panel)
 		if not icons_only:
 			button.text = words
-			button.set_meta("words", str(item[2]))
-		if command.begins_with("mode_"):
-			button.toggle_mode = true
-		button.tooltip_text = commands.tip(command, words)
+			button.set_meta("words", words)
+		button.toggle_mode = commands.ticked(command) >= 0
+		button.tooltip_text = commands.tip(command)
 		button.accessibility_name = button.tooltip_text
 		button.pressed.connect(func() -> void:
 			commands.run(command)
@@ -211,18 +219,14 @@ func _fit_foot(over_model: Control) -> void:
 		rail.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 12)
 
 
-## The view's mode buttons lit as the mode is, the ? as the key strip is.
+## The view's tools and the making tools lit as their commands are on (a
+## view tool in use, the cut-away, the timeline, the key strip's ?).
 func _show_view_state() -> void:
-	for command: String in _view_buttons:
-		var button: Button = _view_buttons[command]
-		var on: bool = commands.ticked(command) == 1
-		if button.toggle_mode:
-			button.set_pressed_no_signal(on)
-		else:
-			button.theme_type_variation = &"IconButtonOn" if on else &"IconButton"
-	for command: String in _make_buttons:
-		var button: Button = _make_buttons[command]
-		button.theme_type_variation = &"IconButtonOn" if commands.ticked(command) == 1 else &"IconButton"
+	for buttons: Dictionary in [_view_buttons, _make_buttons]:
+		for command: String in buttons:
+			var button: Button = buttons[command]
+			if button.toggle_mode:
+				button.set_pressed_no_signal(commands.ticked(command) == 1)
 
 
 ## What a part snaps to and how far a turn goes, chosen above their fact in

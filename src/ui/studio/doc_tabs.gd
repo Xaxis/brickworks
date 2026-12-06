@@ -24,20 +24,23 @@ var _name: LineEdit
 func _init() -> void:
 	name = "DocTabs"
 	theme = StudioLook.theme()
-	theme_type_variation = &"BarRow"
+	theme_type_variation = &"ToolRow"
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	# The tab: the design system's panel (PanelContainer's own face) round
+	# the name, its dot and ×.
 	_tab = PanelContainer.new()
 	_tab.name = "doc_tab"
-	_tab.theme_type_variation = &"DocTab"
 	_tab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	add_child(_tab)
 	_row = HBoxContainer.new()
-	_row.theme_type_variation = &"BarRow"
+	_row.theme_type_variation = &"ToolRow"
 	_tab.add_child(_row)
 	_dot = Label.new()
 	_dot.name = "unsaved"
-	_dot.theme_type_variation = &"DirtyDot"
+	_dot.theme_type_variation = &"StatusText"
+	# The accent over the status words' grey: the site's yellow for a mark.
+	_dot.self_modulate = Color(1.0, 0.95, 0.35)
 	_dot.text = "●"
 	_dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_dot.tooltip_text = "Changed since it was saved"
@@ -71,7 +74,8 @@ func hold_name(field: LineEdit) -> void:
 	if field.get_parent() != null:
 		field.get_parent().remove_child(field)
 	field.theme = StudioLook.theme()
-	field.theme_type_variation = &"DocTabName"
+	# Words on the tab until it is clicked to rename, then a field.
+	field.flat = true
 	field.expand_to_text_length = true
 	field.custom_minimum_size = Vector2(48, 0)
 	_row.add_child(field)

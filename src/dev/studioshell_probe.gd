@@ -94,6 +94,14 @@ func _run() -> void:
 		_check("the colours are down the right, not under the parts",
 			colours != null and side != null and side.is_ancestor_of(colours))
 		_check("no compact properties under the parts", _main.get("_bin_props") == null)
+		var browser: Control = _main.call("parts_dock")
+		var slot: Control = _main.get("_parts_slot")
+		_check("the parts browser (partsdock) fills the left column, the old bin out of sight",
+			browser != null and browser.is_visible_in_tree() and slot != null and slot.is_ancestor_of(browser)
+			and not (bin as Control).is_visible_in_tree())
+		var props_dock: SideDock = _main.get("_props_dock")
+		_check("with nothing selected, the properties' column is folded and the model has the room",
+			props_dock != null and not props_dock.is_open())
 		var bar: ModelBar = _main.get("_bar")
 		_check("the model is a tab in the top bar", bar.tabs != null and bar.tabs.is_visible_in_tree())
 		_check("the top bar is slim: %d units tall" % roundi(bar.size.y), bar.size.y <= 64.0)

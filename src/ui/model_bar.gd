@@ -277,7 +277,7 @@ func _build() -> void:
 	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(push)
-	finder = _studio_button(push, "finder", "Find a command", "search", &"FinderButton", "palette")
+	finder = _studio_button(push, "finder", "Find a command", "search", &"SecondaryButton", "palette")
 	finder.custom_minimum_size.x = 220.0
 	finder.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	undo_button = _studio_button(row, "undo", "", "undo", &"IconButton", "undo")
@@ -595,6 +595,11 @@ func _fit_header() -> void:
 		if switch_folded:
 			shown = without
 			fits = fits_without
+		# Below about 900 points across the menus fold into one Menu button
+		# whole (docs/NEXTGEN.md 3b), not one at a time.
+		if Room.across() < FOLD_ALL_BELOW:
+			shown = 0
+			fits = _fitting_pt(gutter, 0, not switch_folded)
 		_show_switch()
 		_fold_menus(shown)
 		pt = minf(pt, maxf(fits, 0.5))
@@ -729,11 +734,17 @@ func _menu_width(button: Button) -> float:
 	return ceilf(words + button.get_theme_stylebox("normal").get_minimum_size().x)
 
 
+## Points across below which every menu is in the one Menu button.
+const FOLD_ALL_BELOW := 900.0
+
+
 ## The first [param shown] menus on the row and the rest in "…", which
-## shows only while it holds one.
+## shows only while it holds one; with none on the row it is Menu.
 func _fold_menus(shown: int) -> void:
 	var buttons: Array[MenuButton] = _menu_buttons()
 	shown = clampi(shown, 0, buttons.size())
+	more.text = "Menu" if shown == 0 else "…"
+	more.tooltip_text = "The menus" if shown == 0 else more.tooltip_text
 	for n: int in buttons.size():
 		buttons[n].visible = n < shown
 	more.visible = (shown < buttons.size() or switch_folded) and not plain

@@ -20584,3 +20584,6 @@ msgstr "Favorita"
 
 msgid "Show variants"
 msgstr "Mostrar variantes"
+
+msgid "Made in %s"
+msgstr "Fabricada en %s"

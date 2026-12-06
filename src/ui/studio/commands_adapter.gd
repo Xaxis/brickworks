@@ -17,6 +17,15 @@ func words(name: String) -> String:
 	return TranslationServer.translate(str(command.words)).trim_suffix("…")
 
 
+## Its words on a button with a fingertip's room: the registry's short words
+## where it has them (Commands.SHORT), else its words without " tool".
+func label(name: String) -> String:
+	var command: Variant = shell.command(name) if shell != null else null
+	if command == null:
+		return name
+	return TranslationServer.translate(str(command.bar_label())).trim_suffix(" tool")
+
+
 ## Its key in words ("Ctrl+S"), or "".
 func key(name: String) -> String:
 	return shell.key_words(name) if shell != null else ""
