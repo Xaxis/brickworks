@@ -349,6 +349,12 @@ static func _cover_moves(part: Lbm.PartMesh, at: Transform3D) -> bool:
 ## ([member below]). Where nothing can go down it is refused, the one way
 ## whoever asked ([method refuse]): 0, and [member refusal] says why.
 func place() -> int:
+	if _in_edit():
+		return _place_now()
+	return edit("place", _place_now)
+
+
+func _place_now() -> int:
 	below = 0.0
 	pasted_said = ""
 	refusal = {}
@@ -403,6 +409,12 @@ func place() -> int:
 ## Sleepers put down under a train track's joint ([member tracks]), as
 ## [method place] puts a part: [part, colour, where] each. Their undo steps.
 func _put_sleepers(list: Array) -> Array:
+	if _in_edit():
+		return _put_sleepers_now(list)
+	return edit("place", _put_sleepers_now.bind(list))
+
+
+func _put_sleepers_now(list: Array) -> Array:
 	var steps: Array = []
 	for one: Array in list:
 		var where: Transform3D = one[2]
@@ -431,6 +443,12 @@ var below: float = 0.0
 
 ## Remove whatever is under the cursor.
 func remove_hovered() -> bool:
+	if _in_edit():
+		return _remove_hovered_now()
+	return edit("remove", _remove_hovered_now)
+
+
+func _remove_hovered_now() -> bool:
 	if _hovered == 0 or locked.has(_hovered):
 		return false
 	var brick: BrickWorld.Brick = world.get_brick(_hovered)
@@ -462,6 +480,12 @@ func remove_hovered() -> bool:
 ## dismantling what is on top of it. BrickWorld could already do it;
 ## nothing had ever asked.
 func paint_hovered(color_code: int) -> bool:
+	if _in_edit():
+		return _paint_hovered_now(color_code)
+	return edit("paint", _paint_hovered_now.bind(color_code))
+
+
+func _paint_hovered_now(color_code: int) -> bool:
 	if _hovered == 0 or locked.has(_hovered):
 		return false
 	var brick: BrickWorld.Brick = world.get_brick(_hovered)
@@ -677,6 +701,12 @@ func _step_moved(step: Dictionary, by: Vector3, cells: Variant, movers: Dictiona
 ## paint left on the model (figreview3 F5). A step that names a part in hand
 ## lets go of it first (_apply), whoever undoes it.
 func undo(person: bool = true) -> bool:
+	if _in_edit():
+		return _undo_now(person)
+	return edit("undo", _undo_now.bind(person))
+
+
+func _undo_now(person: bool) -> bool:
 	# A part still settling is taken off as it stands, unmoved (BuildFeel).
 	# A Builder that never joined a tree (a check's, a cover's) has none.
 	if feel != null:
@@ -709,6 +739,12 @@ func undo(person: bool = true) -> bool:
 
 
 func redo() -> bool:
+	if _in_edit():
+		return _redo_now()
+	return edit("redo", _redo_now)
+
+
+func _redo_now() -> bool:
 	if _redo.is_empty():
 		return false
 	if feel != null:
@@ -765,6 +801,13 @@ func _moved_by(step: Dictionary, into: Dictionary) -> void:
 ## Move [param brick_id] to [param to] with no step of its own: one an undo
 ## or a redo carries along with what it moves ([member motions_hook]).
 func put_at(brick_id: int, to: Transform3D) -> void:
+	if _in_edit():
+		_put_at_now(brick_id, to)
+	else:
+		edit("move", _put_at_now.bind(brick_id, to))
+
+
+func _put_at_now(brick_id: int, to: Transform3D) -> void:
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	if brick == null:
 		return
@@ -797,6 +840,12 @@ func redo_words() -> String:
 
 ## Carry out a history step and return the step that would reverse it.
 func _apply(step: Dictionary) -> Dictionary:
+	if _in_edit():
+		return _apply_now(step)
+	return edit(str(step.get("undo", "")), _apply_now.bind(step))
+
+
+func _apply_now(step: Dictionary) -> Dictionary:
 	# A group is one step as far as undo is concerned. Recolouring
 	# forty bricks that needed forty undos to take back would not be an
 	# improvement on recolouring them one at a time.
@@ -1179,6 +1228,12 @@ func _run_of_parts(steps: Array, at: int) -> int:
 ## Each part's own changes read only that part, so doing every part's
 ## before the next part's leaves what one at a time leaves.
 func _apply_run(steps: Array, at: int, count: int) -> Array:
+	if _in_edit():
+		return _apply_run_now(steps, at, count)
+	return edit("parts", _apply_run_now.bind(steps, at, count))
+
+
+func _apply_run_now(steps: Array, at: int, count: int) -> Array:
 	var out: Array = []
 	if str((steps[at] as Dictionary).get("undo", "")) == "remove":
 		var going := PackedInt64Array()
@@ -1756,6 +1811,12 @@ func _living_selection() -> PackedInt64Array:
 
 
 func paint_selection(color_code: int) -> int:
+	if _in_edit():
+		return _paint_selection_now(color_code)
+	return edit("paint", _paint_selection_now.bind(color_code))
+
+
+func _paint_selection_now(color_code: int) -> int:
 	var alive: PackedInt64Array = _living_selection()
 	var steps: Array = []
 	for brick_id: int in alive:
@@ -1773,6 +1834,12 @@ func paint_selection(color_code: int) -> int:
 
 
 func remove_selection() -> int:
+	if _in_edit():
+		return _remove_selection_now()
+	return edit("remove", _remove_selection_now)
+
+
+func _remove_selection_now() -> int:
 	var alive: PackedInt64Array = _living_selection()
 	var steps: Array = []
 	# Taken off together: the lattice and the world each changed in one pass
@@ -1843,6 +1910,12 @@ func move_selection_by(by: Vector3) -> int:
 ## which reads a pin in its bore as two parts in one place. Refused,
 ## changing nothing, where any would run into something.
 func _moved_joined(by: Vector3) -> int:
+	if _in_edit():
+		return _moved_joined_now(by)
+	return edit("move", _moved_joined_now.bind(by))
+
+
+func _moved_joined_now(by: Vector3) -> int:
 	var alive: PackedInt64Array = _moving_selection()
 	if alive.is_empty():
 		return 0
@@ -2231,6 +2304,12 @@ func _clear_round(part_id: String, at: Transform3D, brick_id: int) -> bool:
 ## move, or no room there any longer (another hand built in the way
 ## meanwhile), puts every cover back as it was. How many moved.
 func drag_end(by: Transform3D, words: String = "") -> int:
+	if _in_edit():
+		return _drag_end_now(by, words)
+	return edit("drag", _drag_end_now.bind(by, words))
+
+
+func _drag_end_now(by: Transform3D, words: String) -> int:
 	if _dragged.is_empty():
 		return 0
 	var was: Dictionary = _dragged["was"]
@@ -2396,6 +2475,12 @@ func _named(brick_id: int) -> String:
 ## Put every selected brick where ``to`` says, as one step, or none of
 ## them if any would go through another brick or the floor.
 func _reposition(to: Callable, words: String = "", by_cells: Variant = null) -> int:
+	if _in_edit():
+		return _reposition_now(to, words, by_cells)
+	return edit("move", _reposition_now.bind(to, words, by_cells))
+
+
+func _reposition_now(to: Callable, words: String, by_cells: Variant) -> int:
 	_refused_kept = []
 	var alive: PackedInt64Array = _moving_selection()
 	if alive.is_empty():
@@ -2500,6 +2585,12 @@ func _only_bands(ids: PackedInt64Array) -> bool:
 ## -> Transform3D. Each that has room goes; one that would run into
 ## something stays where it was. Returns how many moved.
 func move_bricks(moves: Dictionary) -> int:
+	if _in_edit():
+		return _move_bricks_now(moves)
+	return edit("move", _move_bricks_now.bind(moves))
+
+
+func _move_bricks_now(moves: Dictionary) -> int:
 	var was: Dictionary = {}
 	for brick_id: int in moves:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
@@ -2538,6 +2629,12 @@ func move_bricks(moves: Dictionary) -> int:
 ## the same mould (PrintStudio.swap_to), whose print can reach a hair past
 ## the plain part's box, is the same part and must not move.
 func replace_selection(part_id: String, in_place: bool = false) -> Vector2i:
+	if _in_edit():
+		return _replace_selection_now(part_id, in_place)
+	return edit("replace", _replace_selection_now.bind(part_id, in_place))
+
+
+func _replace_selection_now(part_id: String, in_place: bool) -> Vector2i:
 	air_left = PackedInt64Array()
 	var alive: PackedInt64Array = _living_selection()
 	var into: Lbm.PartMesh = library.mesh_for(part_id)
@@ -2578,6 +2675,8 @@ func replace_selection_paced(part_id: String, in_place: bool = false) -> Vector2
 		places.append(brick.transform)
 	var asked: BrickLattice = lattice.copy_for_reading()
 	var model_at: Array = [world.generation(), world.revision, lattice.revision]
+	# The model it is planned in: landed in another, the wire trips.
+	var planned_in: ModelDocument.Ticket = ticket()
 	var planned: Array = [null]
 	var sharing := Mutex.new()
 	# A version of the library, never the library: a part made meanwhile
@@ -2597,7 +2696,8 @@ func replace_selection_paced(part_id: String, in_place: bool = false) -> Vector2
 	sharing.lock()
 	var plan: Variant = planned[0]
 	sharing.unlock()
-	return by(maker, _land_replace.bind(alive, part_id, in_place, into, plan, model_at))
+	return by(maker, edit.bind("replace", _land_replace.bind(alive, part_id, in_place, into, plan, model_at),
+		planned_in))
 
 
 ## The swaps [method replace_selection_paced] planned on a worker, made: or
@@ -3058,6 +3158,13 @@ static func same_box(was: Lbm.PartMesh, into: Lbm.PartMesh) -> bool:
 ## brick as it was, when the new part could not be put down.
 func _swap(brick: BrickWorld.Brick, part_id: String, at: Transform3D, packed: PackedInt32Array,
 		steps: Array, swapped: PackedInt64Array, colour: int = -1) -> bool:
+	if _in_edit():
+		return _swap_now(brick, part_id, at, packed, steps, swapped, colour)
+	return edit("replace", _swap_now.bind(brick, part_id, at, packed, steps, swapped, colour))
+
+
+func _swap_now(brick: BrickWorld.Brick, part_id: String, at: Transform3D, packed: PackedInt32Array,
+		steps: Array, swapped: PackedInt64Array, colour: int) -> bool:
 	var brick_id: int = brick.id
 	lattice.release(brick_id)
 	var made: int = world.add_brick(part_id, brick.color_code if colour < 0 else colour, at)
@@ -3112,6 +3219,12 @@ func _carry_locks(was: BrickWorld.Brick, made: int, steps: Array) -> void:
 ## with no room for its new part stays as it was. Returns [how many changed,
 ## how many had no room], those changed selected ([method _select_swapped]).
 func replace_bricks(changes: Array, words: String) -> Vector2i:
+	if _in_edit():
+		return _replace_bricks_now(changes, words)
+	return edit("replace", _replace_bricks_now.bind(changes, words))
+
+
+func _replace_bricks_now(changes: Array, words: String) -> Vector2i:
 	var steps: Array = []
 	var changed := PackedInt64Array()
 	var refused: int = 0
@@ -3265,6 +3378,13 @@ var no_image := PackedInt64Array()
 ## mirror_parts (HandTools). The new bricks, or none.
 func mirror_bricks(alive: PackedInt64Array, axis: int, across: float = NAN,
 		copy: bool = false) -> PackedInt64Array:
+	if _in_edit():
+		return _mirror_bricks_now(alive, axis, across, copy)
+	return edit("mirror", _mirror_bricks_now.bind(alive, axis, across, copy))
+
+
+func _mirror_bricks_now(alive: PackedInt64Array, axis: int, across: float,
+		copy: bool) -> PackedInt64Array:
 	no_image = PackedInt64Array()
 	if alive.is_empty():
 		return PackedInt64Array()
@@ -3490,6 +3610,12 @@ static func set_path(brick: BrickWorld.Brick, path: String) -> void:
 ## look with its parts (BookletLooks.follow).
 func regroup(changes: Dictionary, words: String, carry: Callable = Callable(),
 		numbers: Dictionary = {}) -> int:
+	if _in_edit():
+		return _regroup_now(changes, words, carry, numbers)
+	return edit("regroup", _regroup_now.bind(changes, words, carry, numbers))
+
+
+func _regroup_now(changes: Dictionary, words: String, carry: Callable, numbers: Dictionary) -> int:
 	regroup_refused = ""
 	# How far each part stands from where it goes in the model, before: a
 	# part the change puts in a section out, or takes out of one, keeps its
@@ -3587,6 +3713,12 @@ var regroup_refused: String = ""
 ## Tower, lifted 96 LDU out, was saved 96 LDU below the ground, and Put back
 ## was refused (sgrev2 F3).
 func _homes_kept(changes: Dictionary, before: Dictionary) -> Variant:
+	if _in_edit():
+		return _homes_kept_now(changes, before)
+	return edit("regroup", _homes_kept_now.bind(changes, before))
+
+
+func _homes_kept_now(changes: Dictionary, before: Dictionary) -> Variant:
 	var after: Dictionary = world.out_offsets()
 	if before.is_empty() and after.is_empty():
 		return []
@@ -3933,6 +4065,30 @@ func _keep(step: Dictionary, at: int = -1) -> void:
 		_history.insert(at, step)
 
 
+## [param work] run as one edit of the model this builder changes
+## (ModelDocument.edit: the one door its parts change through), as [member
+## acting]'s and called [param label]; just run where the world is no
+## document's (a builder of covers alone). Every verb here that changes a
+## part changes it in one. [param planned]: the ModelDocument.Ticket a change
+## planned before a wait was planned under. What [param work] returns.
+func edit(label: String, work: Callable, planned: ModelDocument.Ticket = null) -> Variant:
+	return ModelDocument.edit_world(world, label, work, planned)
+
+
+## Whether a verb called now is inside an edit already (or changes no
+## document's world): it then runs as it is, with no edit of its own, and a
+## verb called a part at a time (an undo's steps, a replace's swaps) costs
+## nothing more than it did.
+func _in_edit() -> bool:
+	return world == null or world.editing > 0 or world.document == null
+
+
+## A ModelDocument.Ticket of the model this builder changes now, to hand to
+## [method edit] after a wait; null where its world is no document's.
+func ticket() -> ModelDocument.Ticket:
+	return ModelDocument.ticket_of(world)
+
+
 ## [param act] run, the steps it keeps kept as the session [param actor]'s
 ## ([constant BY]), "" the person's, and what it changes with no step noted
 ## as theirs ([method naming]); what it returns. [param act] runs to its end
@@ -4043,6 +4199,12 @@ static func carry_whose(from: Dictionary, to: Dictionary) -> void:
 ## fit: a copy of an assembly built again from another. ``adds`` are
 ## {part, color, at, path}. Returns the history steps, for extend_last.
 func swap_bricks(remove_ids: PackedInt64Array, adds: Array) -> Array:
+	if _in_edit():
+		return _swap_bricks_now(remove_ids, adds)
+	return edit("copies", _swap_bricks_now.bind(remove_ids, adds))
+
+
+func _swap_bricks_now(remove_ids: PackedInt64Array, adds: Array) -> Array:
 	var taken: Array = []
 	for brick_id: int in remove_ids:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
@@ -4104,6 +4266,12 @@ func is_locked(brick_id: int) -> bool:
 
 ## Paint one brick, as one step: what Paint mode does to a brick clicked.
 func paint_brick(brick_id: int, color_code: int) -> bool:
+	if _in_edit():
+		return _paint_brick_now(brick_id, color_code)
+	return edit("paint", _paint_brick_now.bind(brick_id, color_code))
+
+
+func _paint_brick_now(brick_id: int, color_code: int) -> bool:
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	if brick == null or brick.color_code == color_code or locked.has(brick_id):
 		return false
@@ -4114,6 +4282,12 @@ func paint_brick(brick_id: int, color_code: int) -> bool:
 
 ## Take one brick off, as one step: what Delete mode does to a brick clicked.
 func remove_brick_id(brick_id: int) -> bool:
+	if _in_edit():
+		return _remove_brick_id_now(brick_id)
+	return edit("remove", _remove_brick_id_now.bind(brick_id))
+
+
+func _remove_brick_id_now(brick_id: int) -> bool:
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	if brick == null or locked.has(brick_id):
 		return false
@@ -4162,6 +4336,12 @@ func name_group(name: String) -> int:
 ## Studio's hinge tool does this; here a hinged wing could only stand at
 ## the angle it was put down at.
 func swing_selection(degrees: float) -> int:
+	if _in_edit():
+		return _swing_selection_now(degrees)
+	return edit("swing", _swing_selection_now.bind(degrees))
+
+
+func _swing_selection_now(degrees: float) -> int:
 	var alive: PackedInt64Array = _moving_selection()
 	if alive.is_empty() or is_zero_approx(degrees):
 		return 0
@@ -4490,6 +4670,12 @@ func _put_lifted() -> int:
 ## Put what is held down where its ghost is, as one step, and select it so
 ## it can be nudged or turned straight away.
 func _put_carried() -> int:
+	if _in_edit():
+		return _put_carried_now()
+	return edit("paste", _put_carried_now)
+
+
+func _put_carried_now() -> int:
 	if not carrying.can_place():
 		return 0
 	if carrying.lifted:
@@ -8128,6 +8314,12 @@ func _feel(event: StringName, detail: Dictionary = {}) -> void:
 ## whoever moves or takes it off next looks after (BrickWorld.hand_touched).
 ## The parts put back.
 func _put_hand_back(leave: int = 0) -> Array:
+	if _in_edit():
+		return _put_hand_back_now(leave)
+	return edit("hand", _put_hand_back_now.bind(leave))
+
+
+func _put_hand_back_now(leave: int) -> Array:
 	var held: Dictionary = _hand
 	_hand = {}
 	_figure_parts = {}
@@ -8156,6 +8348,12 @@ func _put_hand_back(leave: int = 0) -> Array:
 ## "boxes"}), as one move: the steps that undo it, each part back where it
 ## stood.
 func _put_hand_down(moves: Dictionary) -> Array:
+	if _in_edit():
+		return _put_hand_down_now(moves)
+	return edit("hand", _put_hand_down_now.bind(moves))
+
+
+func _put_hand_down_now(moves: Dictionary) -> Array:
 	var held: Dictionary = _hand
 	_hand = {}
 	_figure_parts = {}
@@ -8188,6 +8386,12 @@ func holds_lifted_part() -> bool:
 ## takes. One step to undo. Its kind stays in hand after, as a part from the
 ## bin does, to put down more of.
 func _put_lifted_part() -> int:
+	if _in_edit():
+		return _put_lifted_part_now()
+	return edit("hand", _put_lifted_part_now)
+
+
+func _put_lifted_part_now() -> int:
 	var brick_id: int = int(_hand.keys()[0])
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	var part: Lbm.PartMesh = library.mesh_for(brick.part_id) if brick != null else null
@@ -8369,6 +8573,12 @@ func _figure_whole() -> Array:
 ## return their numbers. No history: whoever calls it decides what an
 ## undo takes back.
 func put_figure(parts: Array, called: String, at: Transform3D) -> PackedInt64Array:
+	if _in_edit():
+		return _put_figure_now(parts, called, at)
+	return edit("figure", _put_figure_now.bind(parts, called, at))
+
+
+func _put_figure_now(parts: Array, called: String, at: Transform3D) -> PackedInt64Array:
 	var group: String = unused_group(called)
 	var ids := PackedInt64Array()
 	for item: Dictionary in parts:
@@ -8407,6 +8617,12 @@ func _in_a_home(part: Lbm.PartMesh, at: Transform3D, hand: bool = false,
 ## sub-assembly it goes into, the one of the part it is Fit on (PartFits):
 ## in a section out, it goes back with it, and is asked where to.
 func put_part(part_id: String, color_code: int, at: Transform3D, path: String = "") -> int:
+	if _in_edit():
+		return _put_part_now(part_id, color_code, at, path)
+	return edit("place", _put_part_now.bind(part_id, color_code, at, path))
+
+
+func _put_part_now(part_id: String, color_code: int, at: Transform3D, path: String) -> int:
 	if _in_a_home(library.mesh_for(part_id), at, false, path):
 		return 0
 	var brick_id: int = world.add_brick(part_id, color_code, at)
