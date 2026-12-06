@@ -59,18 +59,25 @@ static func set_dark(tree: SceneTree, is_dark: bool) -> void:
 		tree.call_group(FOLLOWS, &"retheme")
 
 
-## Every control under [param from] dressed in either theme, in the theme of
-## the moment again; nothing else is touched.
+## Every control under [param from] dressed in one of the themes (light or
+## dark, either form), in the same form of the theme of the moment again;
+## nothing else is touched.
 static func redress(from: Node) -> void:
-	_redress(from, theme(), theme(not dark))
+	var to: Dictionary = {}  ## a theme -> the same form in light or dark now
+	for is_dark: bool in [true, false]:
+		for is_touch: bool in [false, true]:
+			if ResourceLoader.exists(path(is_dark, is_touch)):
+				to[theme(is_dark, is_touch)] = theme(dark, is_touch)
+	_redress(from, to)
 
 
-static func _redress(node: Node, now: Theme, other: Theme) -> void:
+static func _redress(node: Node, to: Dictionary) -> void:
 	var control := node as Control
-	if control != null and control.theme == other:
-		control.theme = now
+	if control != null and control.theme != null and to.has(control.theme) \
+			and control.theme != to[control.theme]:
+		control.theme = to[control.theme]
 	for child: Node in node.get_children():
-		_redress(child, now, other)
+		_redress(child, to)
 
 
 ## [param name] of BwTokens.MOTION in seconds, or none at all when the
