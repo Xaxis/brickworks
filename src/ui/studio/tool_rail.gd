@@ -53,6 +53,7 @@ func _tool(command: String, picture: String, caption: String) -> Button:
 	button.name = "tool_" + command
 	button.theme_type_variation = &"RailButton"
 	button.text = tr(caption)
+	button.set_meta("caption", tr(caption))
 	button.icon = StudioLook.icon(picture, ICON, self)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
@@ -92,6 +93,23 @@ func show_state() -> void:
 			else:
 				button.remove_meta("lit")
 			button.theme_type_variation = &"RailButtonOn" if on else &"RailButton"
+
+
+## Its pictures alone, a smaller button each, where the model's room is too
+## short for the words under them (a laptop's 720 with the making tools at
+## the foot): the words stay in each tooltip and what a screen reader says.
+func set_compact(compact: bool) -> void:
+	if compact == _compact:
+		return
+	_compact = compact
+	for command: String in _buttons:
+		var button: Button = _buttons[command]
+		button.text = "" if compact else str(button.get_meta("caption", ""))
+		button.custom_minimum_size.y = 36.0 if compact else 44.0
+	reset_size()
+
+
+var _compact: bool = false
 
 
 ## Each button by the name a browser check presses it by: "tool_" and its

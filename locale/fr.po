@@ -20445,7 +20445,7 @@ msgid "Not tested yet: Publish tests it."
 msgstr "Pas encore testé : Publier le teste."
 
 msgid "Place"
-msgstr "Placer"
+msgstr "Poser"
 
 msgid "Controls and keys"
 msgstr "Commandes et touches"
@@ -20467,6 +20467,21 @@ msgstr "Non enregistré"
 
 msgid "What a part snaps to, and how far a turn goes: click to choose"
 msgstr "Sur quoi une pièce s'aimante et de combien elle tourne : cliquer pour choisir"
+msgid "Collapse"
+msgstr "Replier"
+
+msgid "Expand"
+msgstr "Déplier"
+
+msgid "Collapse %s"
+msgstr "Replier %s"
+
+msgid "Expand %s"
+msgstr "Déplier %s"
+
+msgid "More tools"
+msgstr "Autres outils"
+msgstr "Placer"
 
 msgid "Transform"
 msgstr "Transformer"
@@ -20488,3 +20503,86 @@ msgstr "Menu sur un espace vide"
 
 msgid "With %s"
 msgstr "Avec %s"
+msgid "Show the parts as tiles"
+msgstr "Afficher les pièces en vignettes"
+
+msgid "All colours…"
+msgstr "Toutes les couleurs…"
+
+msgid "Search parts: 2x4, slope 45, 3001, red"
+msgstr "Rechercher des pièces : 2x4, tuile 45, 3001, rouge"
+
+msgid "Search parts"
+msgstr "Rechercher des pièces"
+
+msgid "Search %s parts: 2x4, slope 45, 3001, red"
+msgstr "Rechercher parmi %s pièces : 2x4, tuile 45, 3001, rouge"
+
+msgid "Every kind of part, %d of them"
+msgstr "Tous les types de pièces, %d en tout"
+
+msgid "More…"
+msgstr "Plus…"
+
+msgid "%s: %s parts"
+msgstr "%s : %s pièces"
+
+msgid "Colour for new parts: %s"
+msgstr "Couleur des nouvelles pièces : %s"
+
+msgid "The parts are on their way…"
+msgstr "Les pièces arrivent…"
+
+msgid "Getting the search ready…"
+msgstr "Préparation de la recherche…"
+
+msgid "Recent: %s parts"
+msgstr "Récentes : %s pièces"
+
+msgid "The parts you take are kept here, newest first"
+msgstr "Les pièces que vous prenez sont gardées ici, les plus récentes d'abord"
+
+msgid "Favourites: %s parts"
+msgstr "Favorites : %s pièces"
+
+msgid "Right-click a part to keep it here"
+msgstr "Faites un clic droit sur une pièce pour la garder ici"
+
+msgid "%s parts fit"
+msgstr "%s pièces compatibles"
+
+msgid "Select a part to see what fits it"
+msgstr "Sélectionnez une pièce pour voir ce qui s'y adapte"
+
+msgid "No part answers \"%s\": try fewer words"
+msgstr "Aucune pièce ne correspond à « %s » : essayez moins de mots"
+
+msgid "%s variants folded"
+msgstr "%s variantes repliées"
+
+msgid "in %s"
+msgstr "en %s"
+
+msgid "The parts you took last, newest first"
+msgstr "Les dernières pièces prises, les plus récentes d'abord"
+
+msgid "The parts you keep: right-click a part to add it"
+msgstr "Les pièces que vous gardez : un clic droit sur une pièce l'ajoute"
+
+msgid "What fits the selected part, or the part in hand"
+msgstr "Ce qui s'adapte à la pièce sélectionnée, ou à la pièce en main"
+
+msgid "Every part"
+msgstr "Toutes les pièces"
+
+msgid "%d printed and stickered variants: press to show them"
+msgstr "%d variantes imprimées et autocollantes : appuyez pour les afficher"
+
+msgid "Drag it into the model, or click to take it"
+msgstr "Faites-la glisser dans le modèle, ou cliquez pour la prendre"
+
+msgid "Favourite"
+msgstr "Favorite"
+
+msgid "Show variants"
+msgstr "Afficher les variantes"

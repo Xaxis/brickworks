@@ -51,6 +51,8 @@ const PATHS: Dictionary[StringName, String] = {
 	&"PageEditor": "res://src/ui/page_editor.gd",
 	&"PageSetupDialog": "res://src/ui/page_setup_dialog.gd",
 	&"PhoneShell": "res://src/ui/phone_shell.gd",
+	# The parts browser, made when the studio mounts it (Main.parts_dock).
+	&"PartsDock": "res://src/ui/parts_dock.gd",
 	# Simple's controls over the model, made the first time the studio
 	# goes into Simple (Main.use_controls).
 	&"SimpleLayer": "res://src/ui/simple_layer.gd",

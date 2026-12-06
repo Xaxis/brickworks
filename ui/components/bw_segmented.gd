@@ -130,8 +130,7 @@ func _draw() -> void:
 
 ## A segment: a radio button to a screen reader, as the engine's toggle in
 ## a group is only a checked button.
-class Segment:
-	extends Button
+class Segment extends Button:
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_ACCESSIBILITY_UPDATE:

@@ -701,7 +701,7 @@
       "kind": "ui",
       "label": "menus and toolbar",
       "entry": "src/ui/shell.gd",
-      "reach": "godot --path .  (the menus along the top and the toolbar under them, its labelled groups File, Edit, Select, Place, Transform, Colour, View, Model, Steps, each button's tooltip its command's words, key and help)",
+      "reach": "godot --path .  (the menus along the top and the toolbar under them, its labelled groups File, Edit, Select, Place, Transform, Snap, Colour, View, Model, Steps, each button's tooltip its command's words, key and help)",
       "area": "building"
     },
     {
@@ -8039,6 +8039,27 @@
       "entry": "src/ui/shell.gd",
       "reach": "godot --path .  (in Select with nothing in hand: right-click a part for its menu, a sub-assembly taken whole for the sub-assembly's, empty space round the model for Paste, Select all, Show everything, Fit; right-click the timeline for the step's: Name, Next step, earlier, later, merge, delete, Instructions; Commands.CONTEXT, Shell.open_context)",
       "area": "building"
+    },
+    {
+      "kind": "lib",
+      "label": "the app's themes and tokens",
+      "entry": "ui/theme/bw_theme_builder.gd",
+      "reach": "godot --headless --path . --script res://ui/theme/make_themes.gd -- --check; tools/probe.sh app_theme_probe",
+      "area": "design-system"
+    },
+    {
+      "kind": "ui",
+      "label": "parts browser",
+      "entry": "src/ui/parts_dock.gd",
+      "reach": "Main.parts_dock(), mounted by the studio's left dock (studioshell) or the phone's Parts sheet; tools/probe.sh partsdock_probe mounts it where the parts column is",
+      "area": "parts"
+    },
+    {
+      "kind": "cli",
+      "label": "partsdock probe",
+      "entry": "src/dev/partsdock_probe.gd",
+      "reach": "tools/probe.sh partsdock_probe --search (headless: 30 queries' first results p95 under 50 ms, 20 builder queries' part in the first row, a colour named, prints folded, Favourites, a kind, a pool of tiles); PROBE_SIZE=1280x720 tools/probe.sh partsdock_probe --pictures=DIR --place (mounted where the parts column is: pictures dark and light, scrolling with pictures, 3001 dragged and clicked from the dock and the bin, Save's bytes the same); 1920x1080, and 390x844 with --phone",
+      "area": "parts"
     }
   ]
 }

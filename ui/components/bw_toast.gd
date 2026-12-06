@@ -159,4 +159,10 @@ func _place() -> void:
 	var want: Vector2 = _panel.get_combined_minimum_size()
 	want.x = minf(want.x, window.x - 32.0)
 	_panel.size = want
-	_panel.position = Vector2(roundf((window.x - want.x) * 0.5), roundf(window.y - _stack - want.y + _lift))
+	# Over a sheet, above it: never on its buttons.
+	var foot: float = window.y
+	for dialog: BwDialog in BwDialog.open_now():
+		if dialog is BwSheet and dialog.get_viewport() == get_viewport():
+			foot = minf(foot, (dialog.get_node(^"%Panel") as Control).get_global_rect().position.y)
+	var raised: float = (window.y - foot) if foot < window.y else 0.0
+	_panel.position = Vector2(roundf((window.x - want.x) * 0.5), roundf(window.y - _stack - want.y + _lift - raised))

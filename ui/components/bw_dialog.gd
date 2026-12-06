@@ -112,14 +112,14 @@ func ask(host: Node = null) -> Result:
 
 
 ## The column under the words, for fields and anything else the dialog
-## asks for.
+## asks for: before [method ask] as well as after.
 func body() -> VBoxContainer:
-	return _body
+	return _body if _body != null else get_node(^"%Body") as VBoxContainer
 
 
 ## The primary button, to disable while a field is not filled in, say.
 func primary_button() -> Button:
-	return _primary
+	return _primary if _primary != null else get_node(^"%Primary") as Button
 
 
 ## Close it with [param answer], as a press of that button would.
@@ -178,9 +178,12 @@ func _trap_focus() -> void:
 	first.focus_previous = first.get_path_to(last)
 	var field: Control = null
 	for stop: Control in stops:
-		if stop is LineEdit or stop is TextEdit:
+		if (stop is LineEdit or stop is TextEdit) and field == null:
 			field = stop
-			break
+		# Return in a one-line field answers as the primary button would,
+		# once: the dialog is closing after the first.
+		if stop is LineEdit and not (stop as LineEdit).text_submitted.is_connected(_submitted):
+			(stop as LineEdit).text_submitted.connect(_submitted)
 	if field != null:
 		field.grab_focus()
 	elif danger and _secondary.visible:
@@ -188,6 +191,11 @@ func _trap_focus() -> void:
 		_secondary.grab_focus(true)
 	elif _primary.visible:
 		_primary.grab_focus(true)
+
+
+func _submitted(_text: String) -> void:
+	if _primary.visible and not _primary.disabled:
+		close(Result.PRIMARY)
 
 
 static func _focusable(node: Node, into: Array[Control]) -> void:

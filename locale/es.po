@@ -20467,7 +20467,20 @@ msgstr "Sin guardar"
 
 msgid "What a part snaps to, and how far a turn goes: click to choose"
 msgstr "A qué se ajusta una pieza y cuánto gira: haz clic para elegir"
+msgid "Collapse"
+msgstr "Contraer"
 
+msgid "Expand"
+msgstr "Expandir"
+
+msgid "Collapse %s"
+msgstr "Contraer %s"
+
+msgid "Expand %s"
+msgstr "Expandir %s"
+
+msgid "More tools"
+msgstr "Más herramientas"
 msgid "Transform"
 msgstr "Transformar"
 
@@ -20488,3 +20501,86 @@ msgstr "Menú en un espacio vacío"
 
 msgid "With %s"
 msgstr "Con %s"
+msgid "Show the parts as tiles"
+msgstr "Mostrar las piezas en mosaico"
+
+msgid "All colours…"
+msgstr "Todos los colores…"
+
+msgid "Search parts: 2x4, slope 45, 3001, red"
+msgstr "Buscar piezas: 2x4, teja 45, 3001, rojo"
+
+msgid "Search parts"
+msgstr "Buscar piezas"
+
+msgid "Search %s parts: 2x4, slope 45, 3001, red"
+msgstr "Buscar entre %s piezas: 2x4, teja 45, 3001, rojo"
+
+msgid "Every kind of part, %d of them"
+msgstr "Todos los tipos de pieza, %d en total"
+
+msgid "More…"
+msgstr "Más…"
+
+msgid "%s: %s parts"
+msgstr "%s: %s piezas"
+
+msgid "Colour for new parts: %s"
+msgstr "Color de las piezas nuevas: %s"
+
+msgid "The parts are on their way…"
+msgstr "Las piezas están llegando…"
+
+msgid "Getting the search ready…"
+msgstr "Preparando la búsqueda…"
+
+msgid "Recent: %s parts"
+msgstr "Recientes: %s piezas"
+
+msgid "The parts you take are kept here, newest first"
+msgstr "Las piezas que tomas se guardan aquí, las más recientes primero"
+
+msgid "Favourites: %s parts"
+msgstr "Favoritas: %s piezas"
+
+msgid "Right-click a part to keep it here"
+msgstr "Haz clic derecho en una pieza para guardarla aquí"
+
+msgid "%s parts fit"
+msgstr "Encajan %s piezas"
+
+msgid "Select a part to see what fits it"
+msgstr "Selecciona una pieza para ver qué encaja con ella"
+
+msgid "No part answers \"%s\": try fewer words"
+msgstr "Ninguna pieza coincide con «%s»: prueba con menos palabras"
+
+msgid "%s variants folded"
+msgstr "%s variantes plegadas"
+
+msgid "in %s"
+msgstr "en %s"
+
+msgid "The parts you took last, newest first"
+msgstr "Las últimas piezas que tomaste, las más recientes primero"
+
+msgid "The parts you keep: right-click a part to add it"
+msgstr "Las piezas que guardas: haz clic derecho en una pieza para añadirla"
+
+msgid "What fits the selected part, or the part in hand"
+msgstr "Lo que encaja con la pieza seleccionada, o con la pieza en la mano"
+
+msgid "Every part"
+msgstr "Todas las piezas"
+
+msgid "%d printed and stickered variants: press to show them"
+msgstr "%d variantes impresas y con pegatinas: pulsa para mostrarlas"
+
+msgid "Drag it into the model, or click to take it"
+msgstr "Arrástrala al modelo, o haz clic para tomarla"
+
+msgid "Favourite"
+msgstr "Favorita"
+
+msgid "Show variants"
+msgstr "Mostrar variantes"

@@ -81,6 +81,12 @@ func _run() -> void:
 	if frame != null:
 		var rail: Control = frame.get("rail")
 		_check("the tool rail is in sight", rail != null and rail.is_visible_in_tree())
+		var making: Control = frame.get("make_tools")
+		var viewing: Control = frame.get("view_tools")
+		_check("...clear of the making tools at the model's foot (%s, %s)" % [rail.get_global_rect(),
+			making.get_global_rect()], not rail.get_global_rect().intersects(making.get_global_rect()))
+		_check("the making tools clear of the view's (%s, %s)" % [making.get_global_rect(),
+			viewing.get_global_rect()], not making.get_global_rect().intersects(viewing.get_global_rect()))
 		_check("the old bar of pictures is not", shell.toolbar == null or not shell.toolbar.is_visible_in_tree())
 		var bin: Node = _main.get("_bin")
 		var side: Node = _main.get("_side")
@@ -124,16 +130,18 @@ func _run() -> void:
 
 
 ## The frame's cost on a big set (--big=PATH, the 2,000-part Pet Shop
-## 10218-1): opened as File, Open opens it, a part selected, then an orbit
-## of 120 frames with the frame's controls in sight and again with them put
-## away, the main thread's own time of each frame (Performance's process
-## time) compared at the same moment in the same window; the properties'
-## column opened and the selection changed, the frame each takes.
+## 10218-1), opened as File, Open opens it, a part selected. A frame of the
+## big set is the app's drawing and work, tens of ms on a shared GPU, the
+## same with or without the frame, so the frame's own share is timed
+## directly: its work in each frame of an orbit (the selection's bar placed
+## again), on a selection (the bar measured and placed, the rail lit), and on
+## each edit (the tab's dot, Undo and Redo); then the properties' column
+## opened, the call and its first frame beside an idle frame's, and another
+## part selected, the whole of the app's answer as it is.
 func _timing(frame: Node) -> void:
 	var bar: ModelBar = _main.get("_bar")
 	var builder: Builder = _main.get("_builder")
 	var world: BrickWorld = _main.get("_world")
-	var camera: CadCamera = _main.get("_camera")
 	var placed: int = await bar.open_with_progress(_big)
 	if placed >= 0:
 		bar.opened.emit(placed)
@@ -143,58 +151,66 @@ func _timing(frame: Node) -> void:
 		await process_frame
 	await _settle()
 	await _frames(60)
-	print("  the big set: %d parts" % world.brick_count())
 	_check("the big set is open (%d parts)" % world.brick_count(), world.brick_count() > 1000)
 	var bricks: Array = world.bricks()
 	builder.select_brick(bricks[bricks.size() / 2].id, false)
 	await _settle()
-	var shown: Array = await _orbit(camera, 120)
-	var controls: Array[Control] = [frame.get("rail"), frame.get("selection_bar"), frame.get("view_tools"),
-		frame.get("make_tools")]
-	for control: Control in controls:
-		control.visible = false
-	var hidden: Array = await _orbit(camera, 120)
-	for control: Control in controls:
-		control.visible = true
-	await _frames(10)
-	print("  measure orbit_ui_max_ms %.2f  (frame's controls in sight: max %.2f, p95 %.2f; put away: max %.2f, p95 %.2f)"
-		% [maxf(0.0, shown[0] - hidden[0]), shown[0], shown[1], hidden[0], hidden[1]])
-	_check("an orbit's frames cost the frame's controls under 16 ms more (p95 %.2f with, %.2f without)"
-		% [shown[1], hidden[1]], shown[1] - hidden[1] < 16.0)
-	# The properties' column opened: from the press to its first frame, and
-	# the dearest frame of its slide.
+	var selection_bar: Node = frame.get("selection_bar")
+	var rail: Node = frame.get("rail")
+	var orbit_us: float = _each_us(func() -> void: selection_bar.call("follow", false), 200)
+	var select_us: float = _each_us(func() -> void:
+		selection_bar.call("follow", true)
+		rail.call("show_state"), 50)
+	var edit_us: float = _each_us(func() -> void: bar.show_unsaved(), 50)
+	print("  measure frame_orbit_us %.0f  frame_select_us %.0f  frame_edit_us %.0f" % [orbit_us, select_us,
+		edit_us])
+	_check("the frame's own work in an orbit's frame under 1 ms (%.0f µs)" % orbit_us, orbit_us < 1000.0)
+	# A selection asks whether each of the bar's and the rail's commands can
+	# be used now, some of which read the model (2.4 ms on the Pet Shop,
+	# 12-06): held to half a frame.
+	_check("...on a selection under half a frame (%.0f µs)" % select_us, select_us < 8000.0)
+	_check("...on an edit under 2 ms (%.0f µs)" % edit_us, edit_us < 2000.0)
+	var idle: float = await _idle_frame_ms(30)
 	var props: SideDock = _main.get("_props_dock")
 	props.set_open(false, false)
 	await _frames(20)
 	var began: int = Time.get_ticks_usec()
 	props.set_open(true)
+	var call_ms: float = (Time.get_ticks_usec() - began) / 1000.0
 	await process_frame
 	var first: float = (Time.get_ticks_usec() - began) / 1000.0
-	var slide: float = 0.0
-	for _n: int in 20:
-		await process_frame
-		slide = maxf(slide, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
-	print("  measure dock_open_first_frame_ms %.2f  dock_slide_max_ms %.2f" % [first, slide])
-	_check("the properties' column opens within 50 ms (%.2f ms to its first frame)" % first, first < 50.0)
-	# Another part selected: the inspector and the bar follow.
+	await _frames(20)
+	print("  measure dock_open_call_ms %.2f  dock_open_first_frame_ms %.2f  idle_frame_ms %.2f" % [call_ms,
+		first, idle])
+	_check("the properties' column opens within 50 ms: the call %.2f ms, its first frame %.2f ms over an idle frame"
+		% [call_ms, first - idle], call_ms < 50.0 and first - idle < 50.0)
 	began = Time.get_ticks_usec()
 	builder.select_brick(bricks[bricks.size() / 3].id, false)
+	var answer_ms: float = (Time.get_ticks_usec() - began) / 1000.0
 	await process_frame
-	var reselect: float = (Time.get_ticks_usec() - began) / 1000.0
-	print("  measure reselect_first_frame_ms %.2f" % reselect)
-	_check("another part selected, its inspector within 50 ms (%.2f ms)" % reselect, reselect < 50.0)
+	print("  measure reselect_call_ms %.2f  (the app's answer to a selection: the properties, the outline, the bar)"
+		% answer_ms)
+	_check("another part selected: the properties and the bar answer within 50 ms (%.2f ms)" % answer_ms,
+		answer_ms < 50.0)
 
 
-## [max, p95] of the main thread's own time per frame, ms, over [param frames]
-## frames of an orbit a few degrees a frame.
-func _orbit(camera: CadCamera, frames: int) -> Array:
+## Microseconds [param work] takes, the mean of [param times] calls.
+func _each_us(work: Callable, times: int) -> float:
+	var began: int = Time.get_ticks_usec()
+	for _n: int in times:
+		work.call()
+	return float(Time.get_ticks_usec() - began) / times
+
+
+## The median wall time of [param frames] frames with nothing done.
+func _idle_frame_ms(frames: int) -> float:
 	var times: Array[float] = []
-	for n: int in frames:
-		camera.turn_by_drag(Vector2(6.0, 0.0))
+	for _n: int in frames:
+		var began: int = Time.get_ticks_usec()
 		await process_frame
-		times.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		times.append((Time.get_ticks_usec() - began) / 1000.0)
 	times.sort()
-	return [times[-1], times[int(times.size() * 0.95)]]
+	return times[times.size() / 2]
 
 
 func _settle() -> void:

@@ -44,17 +44,23 @@ func add_tool(words: String, picture: Texture2D = null, key: String = "", toggle
 	tool.toggle_mode = toggle
 	tool.focus_mode = Control.FOCUS_ALL
 	tool.set_meta(&"words", words)
-	_tools.add_child(tool)
+	_row().add_child(tool)
 	return tool
 
 
 ## Its tools, in order.
 func tools() -> Array[Button]:
 	var out: Array[Button] = []
-	for child: Node in _tools.get_children():
+	for child: Node in _row().get_children():
 		if child is Button:
 			out.append(child)
 	return out
+
+
+## The row of tools, before the group is in the tree too: a toolbar is
+## filled as it is made.
+func _row() -> HBoxContainer:
+	return _tools if _tools != null else get_node(^"%Tools") as HBoxContainer
 
 
 func _name_it() -> void:

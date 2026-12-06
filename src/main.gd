@@ -75,6 +75,8 @@ var _store: ModelStore
 var _floor: FloorLayer
 var _bar: ModelBar
 var _bin: PartsBin
+## The parts browser, once asked for (parts_dock).
+var _parts_dock: Control
 ## The assistant's panel (a Later class), made with the connector the first
 ## time either is asked for (_make_chat): at the start only when the
 ## assistant is shown. Its dock is always there, holding [member _chat_seat].
@@ -7788,35 +7790,21 @@ func _build_ui() -> void:
 	# The eyedropper changes what is held, so the bin and the palette have
 	# to follow — a swatch that still shows red after picking up a blue
 	# brick is a swatch that is lying.
+	# The parts dock follows the builder's part and colour itself.
 	_builder.picked.connect(func(part_id: String, color_code: int) -> void:
 		_bin.show_held(part_id, color_code)
 		_refresh_preview()
 		_bar.say("picked %s" % _part_said(part_id)))
 
 	_bin.part_chosen.connect(_on_part_chosen)
-	_bin.chose_by_keyboard.connect(func() -> void:
-		_aim_by_keys = true
-		_refresh_preview())
+	_bin.chose_by_keyboard.connect(_on_part_chosen_by_keys)
 	_bin.construction_chosen.connect(func(parts: Array, what: String) -> void:
 		_verbs.hold(parts, what))
 	_bin.own_assembly_chosen.connect(_hold_own_assembly)
 	_bin.color_chosen.connect(_on_color_chosen)
 	_bin.swatch_pressed.connect(_on_swatch_pressed)
-	# A part dragged out of the bin: in hand from the start of the drag
-	# (part_chosen), its ghost after the pointer over the model, and put
-	# down where it is let go. Let go over a panel, it stays in hand.
-	_bin.part_drag_moved.connect(func(at: Vector2) -> void:
-		if _over_panel_at(at):
-			_builder.hide_preview()
-		else:
-			_refresh_preview(at))
-	_bin.part_dropped.connect(func(let_go: Vector2) -> void:
-		var at: Vector2 = _true_point(let_go)
-		if _over_panel_at(at) or _store.laying:
-			return
-		_aim_at(at)
-		_builder.place()
-		_refresh_preview(at))
+	_bin.part_drag_moved.connect(_on_part_drag_moved)
+	_bin.part_dropped.connect(_on_part_dropped)
 
 	# The parts bin at the top of the left-hand column, its colours under it.
 	# The model tree and the properties are down the right (_side), so the
@@ -10752,7 +10740,7 @@ func _fit_panels() -> void:
 	# keeping its 60%, and the bin as many tiles across as the room allows:
 	# six in a laptop's 1280 x 720, five at 1100 x 700. The rails show
 	# whether their columns are open or not.
-	var both: bool = right and units * (1.0 - _both_share()) - SideDock.RAIL_WIDTH * rails \
+	var both: bool = right and units * (1.0 - BOTH_SHARE) - SideDock.RAIL_WIDTH * rails \
 		>= _parts_wide(_least_across()) + _right_wide()
 	# A drawer is as wide as it was before the bin had a column to itself.
 	if phone:
@@ -10799,12 +10787,13 @@ func _fit_bin(opening: SideDock = null) -> void:
 	var rails: float = 2.0 if _props_dock != null or _chat_dock.visible else 1.0
 	var share: float = MODEL_SHARE
 	if _columns == "wide":
-		share = _both_share() if right_open else WIDE_SHARE
+		share = BOTH_SHARE if right_open else WIDE_SHARE
 	# And the tools' column's room out of the bin's, not the model's: beside
 	# Stress's panel the bin kept six across at 1280 x 720, and the row was
 	# wider than the window (APP_UX6 timelinefit).
 	var room: float = units * (1.0 - share) - SideDock.RAIL_WIDTH * rails \
-		- (_right_wide() if _columns == "wide" and right_open else 0.0) - _tool_room()
+		- (_right_wide() if _columns == "wide" and right_open else 0.0) - _tool_room() \
+		- (SideDock.DockGrip.WIDE * 2.0 if _frame != null else 0.0)
 	var across: int = maxi(_least_across(), floori((room - BIN_EDGES) / TILE_PITCH))
 	# Under the studio's frame the parts column is a column, not half the
 	# window: the model keeps what more tiles would take (studioshell).
@@ -10821,11 +10810,10 @@ func _fit_bin(opening: SideDock = null) -> void:
 
 
 
-## Under the studio's frame (studioshell): the model keeps 52% beside both
-## columns, not half; the parts column is three tiles across at the least
-## and five at the most, so a laptop's 1280 shows the parts, the model and
+## Under the studio's frame (studioshell): the parts column is three tiles
+## across at the least and five at the most, and the properties' 300 wide,
+## so a laptop's 1280 shows the parts, the model (its half, BOTH_SHARE) and
 ## what is selected together, as Figma and Blender show theirs.
-const FRAME_BOTH_SHARE := 0.48
 const FRAME_LEAST_ACROSS := 3
 const FRAME_MOST_ACROSS := 5
 ## The properties' column under the frame: 300, as the compact properties
@@ -10846,11 +10834,6 @@ func _side_wide(dock: SideDock) -> float:
 ## properties' (_side_wide), or SIDE_WIDE on a phone's layout.
 func _right_wide() -> float:
 	return _side_wide(_props_dock) if _props_dock != null else SIDE_WIDE
-
-
-## The model's share of the window where both columns show.
-func _both_share() -> float:
-	return FRAME_BOTH_SHARE if _frame != null else BOTH_SHARE
 
 
 ## The fewest tiles across the parts column is made.
@@ -11883,6 +11866,52 @@ func _on_part_chosen(part_id: String) -> void:
 		# seconds of it.
 		_bar.say("fetching %s…" % _part_said(part_id))
 	_refresh_preview()
+
+
+## A part taken from the keyboard (the bin's or the parts dock's Enter): the
+## keys aim what is in hand.
+func _on_part_chosen_by_keys() -> void:
+	_aim_by_keys = true
+	_refresh_preview()
+
+
+## A part dragged out of the bin or the parts dock: in hand from the start of
+## the drag (part_chosen), its ghost after the pointer over the model, and put
+## down where it is let go. Let go over a panel, it stays in hand.
+func _on_part_drag_moved(at: Vector2) -> void:
+	if _over_panel_at(at):
+		_builder.hide_preview()
+	else:
+		_refresh_preview(at)
+
+
+func _on_part_dropped(let_go: Vector2) -> void:
+	var at: Vector2 = _true_point(let_go)
+	if _over_panel_at(at) or _store.laying:
+		return
+	_aim_at(at)
+	_builder.place()
+	_refresh_preview(at)
+
+
+## The parts browser (PartsDock), made the first time it is asked for and
+## wired to the very handlers the bin's tiles are: a click or a drag from it
+## puts down what the bin's would. The studio mounts it in its left dock
+## (studioshell) and the phone as its Parts sheet; nothing is mounted here.
+func parts_dock() -> Control:
+	if _parts_dock != null:
+		return _parts_dock
+	_parts_dock = Later.make(&"PartsDock")
+	_parts_dock.library = _library
+	_parts_dock.thumbnails = _thumbnails
+	_parts_dock.builder = _builder
+	_parts_dock.by_finger = _phone_wanted()
+	_parts_dock.part_chosen.connect(_on_part_chosen)
+	_parts_dock.chose_by_keyboard.connect(_on_part_chosen_by_keys)
+	_parts_dock.color_chosen.connect(_on_color_chosen)
+	_parts_dock.part_drag_moved.connect(_on_part_drag_moved)
+	_parts_dock.part_dropped.connect(_on_part_dropped)
+	return _parts_dock
 
 
 ## A part by the name its tile shows ("Brick 2 × 4"), its number where the
@@ -14825,7 +14854,7 @@ func _over_panel_at(point: Vector2) -> bool:
 			return true
 	else:
 		for panel: Control in [_bin_dock, _props_dock, _chat_dock, _bar, _gizmo, _notices,
-				_tool_column]:
+				_tool_column, _parts_dock if _parts_dock != null and _parts_dock.is_inside_tree() else null]:
 			if panel != null and panel.visible \
 					and panel.get_global_rect().has_point(point):
 				return true

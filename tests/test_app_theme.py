@@ -122,14 +122,20 @@ def test_a_dialogs_words_and_a_fields_edge_read() -> None:
         assert ratio(colour(field["border_color"]), panel) >= 3.0, name
 
 
-def test_the_type_is_one_variable_font_drawn_as_a_distance_field() -> None:
-    imported = (ROOT / "ui/theme/fonts/InterVariable-text.ttf.import").read_text()
-    assert "multichannel_signed_distance_field=true" in imported
+def test_the_type_is_three_faces_of_inter_drawn_as_a_distance_field() -> None:
+    """One face per weight, each imported as MSDF (its .import committed: a
+    fresh checkout would import a plain font), and no face with overlapping
+    contours, which MSDF draws with notches (make_themes.gd)."""
     assert (ROOT / "ui/theme/fonts/OFL.txt").read_text().startswith("Copyright 2020 The Inter Project Authors")
-    for path in THEMES.values():
-        text = path.read_text()
-        assert 'path="res://ui/theme/fonts/InterVariable-text.ttf"' in text
-        assert re.findall(r"2003265652: (\d+)", text) and set(re.findall(r"2003265652: (\d+)", text)) == {"400", "500", "620"}
+    for weight in (400, 500, 620):
+        face = ROOT / f"ui/theme/fonts/InterText-{weight}.ttf"
+        assert face.read_bytes()[:4] == b"\x00\x01\x00\x00"
+        # A static face: no variation table, whose overlaps could not be merged.
+        assert b"fvar" not in face.read_bytes()[:400]
+        imported = Path(str(face) + ".import").read_text()
+        assert "multichannel_signed_distance_field=true" in imported
+        for path in THEMES.values():
+            assert f'path="res://ui/theme/fonts/InterText-{weight}.ttf"' in path.read_text()
 
 
 def test_the_app_does_not_use_the_themes_yet() -> None:

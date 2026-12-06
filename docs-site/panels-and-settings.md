@@ -13,7 +13,7 @@ This page is a map of the window, what Properties holds, and every setting. Sett
 
 ## The window {#window}
 
-![The Brickworks window with the red car's roof selected, eight parts outlined and numbered: the top bar, the tool rail, the parts, the selection's bar, the view cube, the tools at the model's foot, Properties and the colours down the right, and the status bar.](/docs/img/panels-window.webp "The window: 1 top bar, 2 tools, 3 parts, 4 the selection's bar, 5 view cube, 6 view tools and ?, 7 Properties and colours, 8 status bar.")
+![The Brickworks window with a part of the red car selected, eight parts outlined and numbered: the top bar, the tool rail, the parts, the selection's bar, the view cube, the tools at the model's foot, Properties and the colours down the right, and the status bar.](/docs/img/panels-window.webp "The window: 1 top bar, 2 tools, 3 parts, 4 the selection's bar, 5 view cube, 6 view tools and ?, 7 Properties and colours, 8 status bar.")
 
 1. **Top bar**: the Brickworks menu at the far left (Find a command, the docs, About), the menus, your model as a tab (a dot while it has changes not saved; × closes it and + starts another, each asking first as **File › New** does), **Find a command**, Undo and Redo, **Simple | Full**, **Share** and **Account** at the far right. In a narrow window the menus fold into **…**, the last first.
 2. **Tools**, down the model's left, each named under its picture: Select, Place, Move, Turn, Hinge, Connect, Paint, Clone, Hide, Delete and Measure. Rest on one for its key. Every button is the same command as its menu row and its key, under the same name.
@@ -27,11 +27,11 @@ This page is a map of the window, what Properties holds, and every setting. Sett
 Drag the inner edge of the parts or of Properties to make it wider or narrower; the width is kept for next time. Rest on a control for its tooltip; it never blocks a click. A long job shows a bar at the foot with **Cancel**. To ask what any control does, use [What's This?](/docs/accessibility#whats-this).
 
 <!-- covers
-ui:status bar
 ui:the studio frame
 ui:the model as a tab
 ui:the selection's floating bar
 ui:columns sized by a drag
+ui:status bar
 ui:one command registry
 ui:controls panel and hint
 ui:tooltips let clicks through

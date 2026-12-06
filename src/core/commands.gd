@@ -356,7 +356,10 @@ const TOOLBAR: Array = [
 	["Place", 10, [["mode_place", "build"], ["mode_clone", "clone"], ["mode_connect", "connect"],
 		["mode_delete", "delete"]]],
 	["Transform", 10, [["mode_move", "move"], ["mode_rotate", "rotate"], ["mode_hinge", "swing"],
-		["mirror", "mirror"], ["@snap", "snap"], ["@turn", "angle"]]],
+		["mirror", "mirror"]]],
+	# What a part snaps to and how far a turn goes: wide choosers, folded
+	# before the tools and the file on a phone's 720 units (handbuild).
+	["Snap", 6, [["@snap", "snap"], ["@turn", "angle"]]],
 	["Colour", 10, [["mode_paint", "paint"]]],
 	# The view's own tools: a left drag with one of these on only moves the
 	# view. Asked for by the owner, for a mouse or a trackpad with no middle
