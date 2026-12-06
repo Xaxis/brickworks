@@ -34,6 +34,7 @@ const PHOTOS: Array[String] = ["3001", "3039", "3062b", "3069b", "3700"]
 var _failures: int = 0
 var _main: Node
 var _pictures: String = ""
+var _errors := _Errors.new()
 
 
 class FakeShared extends SharedModels:
@@ -81,6 +82,7 @@ class FakePictures extends ModelLibrary:
 
 
 func _initialize() -> void:
+	OS.add_logger(_errors)
 	_run()
 
 
@@ -140,6 +142,7 @@ func _run() -> void:
 	await _the_pin(start, fake)
 	await _a_new_pin(fake)
 	await _a_copy(start, fake)
+	await _parts_coming(start)
 	_finish()
 
 
@@ -432,6 +435,139 @@ func _as_event(at: Vector2) -> Vector2:
 	if rect.x <= 0.0 or rect.y <= 0.0:
 		return at
 	return at * (Vector2(DisplayServer.window_get_size()) / rect)
+
+
+## (f) A model whose parts are still coming over the wire (the web build
+## fetches what it does not carry, APP_UX13 returnvisit): its Continue tile
+## shows nothing until they have come, never the model with holes in it, and
+## then the whole model; Continue rebuilt meanwhile (the account's models
+## arriving) leaves no lambda holding a freed tile ("Lambda capture at index 0
+## was freed"), past the 6 s the drawing was once redrawn after.
+func _parts_coming(start: Control) -> void:
+	var store: ModelStore = _main.get("_store")
+	var real: PartLibrary = _main.get("_library")
+	var text: String = FileAccess.get_file_as_string("res://models/house.ldr")
+	var name: String = "Coming House"
+	text = text.replace("\r\n", "\n").strip_edges() + "\n0 // studio_start_probe %d\n" % Time.get_ticks_usec()
+	var path: String = ModelStore.SAVE_DIR + name + ".ldr"
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	var slow := SlowLibrary.new()
+	slow.real = real
+	slow.parts = real.parts
+	slow.colors = real.colors
+	# Two of its parts on their way: every placement of them, the house's
+	# walls and its roof, is missing until they come.
+	var ids: Dictionary = {}
+	for placement: LdrModel.Placement in LdrModel.parse(text, path.get_file()).flatten():
+		ids[placement.part_id] = int(ids.get(placement.part_id, 0)) + 1
+	var most: Array = ids.keys()
+	most.sort_custom(func(a: String, b: String) -> bool: return int(ids[a]) > int(ids[b]))
+	for id: String in most.slice(0, 2):
+		slow.held[id] = true
+	start.set("library", slow)
+	var errors_before: int = _errors.count()
+	start.call("open", store.list_saved())
+	for _n: int in 60:
+		await process_frame
+	var state: Dictionary = start.call("page_state")
+	var names: Array = state["names"]
+	_check(not names.is_empty() and str(names[0]) == name,
+		"(f) the new model is Continue's first (%s)" % ", ".join(PackedStringArray(names)))
+	var shown_early: bool = _tile_texture(start) != null
+	# Continue rebuilt while its parts are on their way, as the account's
+	# list arriving does, then past the 6 s of the old redraw.
+	start.call("set_models", store.list_saved())
+	var waited: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - waited < 7500:
+		await process_frame
+		shown_early = shown_early or _tile_texture(start) != null
+	var held: int = int((start.call("page_state") as Dictionary).get("held", -1))
+	_check(not shown_early and held >= 1,
+		"(f) with %s still coming its tile shows nothing yet, never the house with holes in it (shown: %s, held: %d)"
+		% [", ".join(PackedStringArray(slow.held.keys())), shown_early, held])
+	var came: int = Time.get_ticks_msec()
+	slow.arrive()
+	var whole_ms: int = -1
+	while Time.get_ticks_msec() - came < 10000:
+		await process_frame
+		if int((start.call("page_state") as Dictionary).get("whole", -1)) >= 1 and _tile_texture(start) != null:
+			whole_ms = Time.get_ticks_msec() - came
+			break
+	await _a_while(30)
+	await _picture("studio_start_coming_%d.png" % int(root.get_visible_rect().size.x))
+	_check(whole_ms >= 0, "(f) once they have come the tile shows the whole house, in %d ms" % whole_ms)
+	var freed: PackedStringArray = []
+	for line: String in _errors.since(errors_before):
+		if line.contains("Lambda capture"):
+			freed.append(line)
+	_check(freed.is_empty(), "(f) no lambda held a freed tile (%d: %s)" % [freed.size(), " | ".join(freed)])
+	start.set("library", real)
+	DirAccess.remove_absolute(path)
+
+
+## The picture Continue's first tile shows, or null.
+func _tile_texture(start: Control) -> Texture2D:
+	var tile: Control = (start.call("controls_by_name") as Dictionary).get("start_continue_0")
+	if tile == null:
+		return null
+	var shown: TextureRect = tile.find_child("Shown", true, false) as TextureRect
+	return shown.texture if shown != null else null
+
+
+## The app's library with some parts not here yet, as the web build is before
+## it has fetched them: not on disk, not in memory, until [method arrive].
+class SlowLibrary extends PartLibrary:
+	var real: PartLibrary
+	var held: Dictionary = {}
+
+	func _on_disk(hash_name: String) -> String:
+		for id: String in held:
+			var info: PartLibrary.PartInfo = real.parts.get(id)
+			if info != null and info.mesh_hash == hash_name:
+				return ""
+		return real._on_disk(hash_name)
+
+	func is_resident(part_id: String) -> bool:
+		return not held.has(part_id) and real.is_resident(part_id)
+
+	func want(_part_ids: Array, _first: bool = false) -> int:
+		return 0
+
+	func mesh_for(part_id: String) -> Lbm.PartMesh:
+		return real.mesh_for(part_id)
+
+	func arrive() -> void:
+		var ids: Array = held.keys()
+		held.clear()
+		for id: String in ids:
+			fetched.emit(id)
+
+
+## What the engine says as an error, kept to be read.
+class _Errors extends Logger:
+	var lines: PackedStringArray = []
+	var _lock := Mutex.new()
+
+	func _log_error(function: String, file: String, line: int, code: String,
+			rationale: String, _editor_notify: bool, _error_type: int,
+			_script_backtraces: Array[ScriptBacktrace]) -> void:
+		_lock.lock()
+		lines.append("%s %s (%s:%d, %s)" % [code, rationale, file, line, function])
+		_lock.unlock()
+
+	func since(from: int) -> PackedStringArray:
+		_lock.lock()
+		var said: PackedStringArray = lines.slice(from)
+		_lock.unlock()
+		return said
+
+	func count() -> int:
+		_lock.lock()
+		var n: int = lines.size()
+		_lock.unlock()
+		return n
 
 
 func _a_while(frames: int) -> void:

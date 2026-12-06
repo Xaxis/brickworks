@@ -3612,6 +3612,14 @@
       "tests": []
     },
     {
+      "id": "cli:returnvisit browser flow",
+      "kind": "cli",
+      "entry": "tools/web/returnvisit_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; node tools/web/relay_server.mjs 14261 --static=build/web & node tools/web/returnvisit_flow.mjs --url=http://127.0.0.1:14261 --out=DIR [--visits=5]   (or BW_BYPASS=$VERCEL_BYPASS ... --url=<preview>: one throwaway account; a house of parts the build does not carry kept before each visit; at 1280 and 390 the newest Continue tile's first picture is its whole model (the settled one, studio_start.whole) and no \"Lambda capture ... was freed\"; crops and summary.json)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:review sign-in flow",
       "kind": "cli",
       "entry": "tools/web/review_flow.mjs",
@@ -4343,7 +4351,7 @@
       "id": "cli:studio start probe",
       "kind": "cli",
       "entry": "src/dev/studio_start_probe.gd",
-      "reach": "tools/probe.sh studio_start_probe -- --pictures=DIR   (windowed, PROBE_SIZE=390x844 too: the first screen opened once signed in, its lists from a stand-in server, the pin pressed lit within 1 s, a pin written meanwhile shown within a minute unasked, Escape, a gallery model as a copy)",
+      "reach": "tools/probe.sh studio_start_probe -- --pictures=DIR   (windowed, PROBE_SIZE=390x844 too: the first screen opened once signed in, its lists from a stand-in server, the pin pressed lit within 1 s, a pin written meanwhile shown within a minute unasked, Escape, a gallery model as a copy; a model whose parts are still coming shows nothing until they come, then whole, and no lambda holds a freed tile)",
       "area": "web",
       "tests": []
     },

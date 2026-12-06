@@ -115,6 +115,10 @@ declare -A CMD=(
   [firstminute]="tools/web/firstminute_flow.mjs --url=$P --out=$S/${TAG}_firstminute"
   [sethub]="tools/web/sethub_flow.mjs --url=$P --out=$S/${TAG}_sethub"
   [studiostart]="tools/web/studiostart_flow.mjs --url=$P --out=$S/${TAG}_studiostart"
+  # A return visit (startcut, APP_UX13 returnvisit): Continue's newest tile, a model of parts the build does
+  # not carry kept from another device, shows the whole model the first time it shows anything, five
+  # visits at 1280 and at 390, and no "Lambda capture ... was freed"; a throwaway account, deleted after.
+  [returnvisit]="tools/web/returnvisit_flow.mjs --url=$P --out=$S/${TAG}_returnvisit"
   # Work in progress (buildlog, supabase/wip.sql): Share progress in the app
   # puts the model in a follower's feed and its Talk thread within 60 s, and
   # publishing it as finished ends it. Two throwaway accounts, deleted after.
