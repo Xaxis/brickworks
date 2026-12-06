@@ -7,7 +7,7 @@ repository of builds only (Xaxis/brickworks-releases), and the download page
 that offers each system its own build. The cycle and its cadence are
 `docs/RELEASING.md`.
 
-<!-- covers: cli:a release written down live, cli:the live smoke and its rollback, cli:lean release lists, cli:nightly checks, cli:say which build this is, cli:build the desktop packages, cli:smoke a package, ui:the boot splash, cli:publish a release, cli:check a release on three systems, ui:download page, cli:download page check, cli:coming soon check, cli:move the downloads to the releases repository, cli:check every release link, cli:a model file's picture, cli:check the .deb's thumbnails, cli:release train, ui:about and the licences, cli:about credits probe, cli:outside probe, lib:the desktop app updates itself, lib:the signed update manifest, ui:update notice, ui:check for updates reinstall and restart, cli:update helper, cli:updater probe, cli:update check -->
+<!-- covers: cli:a release written down live, cli:the live smoke and its rollback, cli:lean release lists, cli:nightly checks, cli:say which build this is, cli:build the desktop packages, cli:the desktop in one command, cli:smoke a package, ui:the boot splash, cli:publish a release, cli:check a release on three systems, ui:download page, cli:download page check, cli:coming soon check, cli:move the downloads to the releases repository, cli:check every release link, cli:a model file's picture, cli:check the .deb's thumbnails, cli:release train, ui:about and the licences, cli:about credits probe, cli:outside probe, lib:the desktop app updates itself, lib:the signed update manifest, ui:update notice, ui:check for updates reinstall and restart, cli:update helper, cli:updater probe, cli:update check -->
 
 ## Sub-features
 
@@ -102,7 +102,39 @@ that offers each system its own build. The cycle and its cadence are
   refused every shape the editor traced (0.12.0). The sign-in screen is up
   in the clean home; the socket answers behind it, no account needed.
   `tools/release.py best-reference` makes `best_car.png` again from this
-  checkout's editor (an imported checkout, under `gpu`).
+  checkout's editor (an imported checkout, under `gpu`); last made 12-06 at
+  pre261 3f1ac8af5, after Best's look changed on purpose (desklane).
+  A setup.exe on Linux goes to `smoke_under_wine`: Wine pinned in TOOLS
+  (`wine()`, Kron4ek's 11.23 wow64), a prefix of its own, `/S`, the Apps
+  entry's DisplayVersion and the four `Brickworks.<ext>` open commands by
+  `reg query`, the Start menu .lnk, `Brickworks.exe --headless` (the console
+  wrapper hangs under Wine) for `--about` and the car written back to
+  `Z:`, `takes_bricks` with WINEPREFIX passed on (mcp_check's `local_path`
+  maps `C:/` to the prefix's drive_c), then `Uninstall Brickworks.exe /S`
+  leaving no file, Apps entry or file type.
+- `the desktop in one command`: `tools/release/desktop.sh VERSION [--ref=REF]
+  [--sign] [--plan]` builds one commit (default origin/main) in
+  `.claude/worktrees/desk-VERSION` with that commit's own tools: the version
+  commit on the local branch `desk-VERSION` when needed (never pushed);
+  `release.py build --parallel` (`build_parallel`: `build-part stage`, then
+  `build-part linux|mac|windows` each under `heavy` at once, each exporting
+  from its own `platform_stage` copy with `assets/generated` and
+  `assets/ldraw` hard-linked, then `build-part finish`); `sha256sum -c`;
+  `release.py latest --write` and `--check`; `manifest --local`;
+  `release.py readback` (`mac_readback`); the tar.xz, AppImage and setup.exe
+  smokes at once, then the .deb's alone (its thumbnails are timed); then
+  `dist/VERSION/summary.txt` ending `READY desk-VERSION` (exit 0) or `NOT
+  READY` with the failed steps. No `gh`, push, publish or deploy in it
+  (tests/test_release.py). `--sign` needs APPLE_SIGN_P12 and
+  WINDOWS_SIGN_COMMAND by name; without it `BRICKWORKS_RELEASE_SIGN=0` keeps
+  every code-signing identity out of `load_signing_env`. `nightly` builds
+  origin/pre261 as `0.0.MDD`, moves the build to `build/desktop-nightly/`
+  (the last 3), removes its worktree and writes `build/desktop-nightly/status`;
+  `install-timer` writes `~/.local/share/brickworks/desktop-nightly.sh` (reads
+  desktop.sh from the commit it builds; says so in the status when it has
+  none) and the `brickworks-desktop-nightly` user service and timer (16:30
+  local); `~/.config/brickworks/desktop-nightly.env` may set `BW_DESK_FROM`
+  and `BW_DESK_ARGS=--plan`.
 - `the boot splash` (project.godot `application/boot_splash/*.pc`,
   `assets/splash.png`): the desktop app boots on the mark on the app's dark
   face (`Look.FACE`), not the engine's logo (walk256 DS1, 2026-10-25). The
@@ -533,6 +565,11 @@ that offers each system its own build. The cycle and its cadence are
 godot --headless --path . -- --about        # from source
 python3 tools/release.py version            # do VERSION, project.godot and CHANGELOG agree?
 python3 tools/release.py build linux        # or mac, windows; all three by default
+tools/release/desktop.sh 0.2.0 --plan        # all three from one commit, built, checked and smoked
+tools/release/desktop.sh nightly --ref=REF   # the night's run by hand; status: tools/release/desktop.sh status
+systemctl --user start brickworks-desktop-nightly.service   # the timer's own run (env file for --plan)
+python3 tools/release.py smoke dist/<version>/Brickworks-<version>-windows-x86_64-setup.exe   # under Wine
+python3 tools/release.py readback dist/<version>   # the macOS packages judged from their read-back
 python3 tools/release.py inspect            # read dist/<version>/ back
 tools/probe.sh about_credits_probe -- --shots=DIR   # Help, About, and the licences in full
 godot --headless --path . --script res://tools/release_notices.gd -- OUT   # the packages' THIRD-PARTY-NOTICES.txt
@@ -589,6 +626,23 @@ credit` (its notices were Godot's alone; BrickNet's permission was nowhere
 in it, 2026-10-29). Without a build,
 `tests/test_release.py` makes small packages with `extras()` and reads
 them back the same way.
+
+```sh
+tools/release/desktop.sh 0.2.0 --plan && tools/release/desktop.sh nightly --ref=origin/pre261
+```
+
+Proves it when: the plan lists its five steps and ends `nothing is
+uploaded, published, tagged or linked`, exit 0; the run prints each step's
+`exit 0` and its summary ends `READY desk-0.0.MDD in N min`: steps version,
+build, sums, latest, releases, readback-macos, smoke-tar.xz, smoke-AppImage,
+smoke-deb and smoke-setup.exe all `ok`, seven packages with their sizes,
+exit 0; `build/desktop-nightly/status` is one line naming the build and
+READY. First run (desklane, 12-06 from origin/pre261 3f1ac8af5 plus the
+tools): see bench/results/desklane-2026-12-06/. A planted fault stops it at
+its step: `tests/test_release.py` (a platform that fails stops the build
+before the read-back; an invalid slice, a missing arch, a missing model type
+or Applications link fails the macOS read-back; `--sign` without identities
+and a signed nightly are refused; the script holds no gh, push or publish).
 
 ```sh
 tools/probe.sh about_credits_probe -- --shots=DIR
@@ -657,7 +711,9 @@ python3 tools/release/thumbnail_check.py dist/<version>/Brickworks-<version>-lin
 Proves it when: it ends `thumbnails: PASS`. dpkg installs it into a root of
 its own, and GNOME's own factory draws car.ldr, gatehouse.mpd,
 gatehouse_2025.io and the car with unknown parts at 256 px in 3 s or less
-each; a .lxf is not offered; a file of only unknown parts gets no picture;
+each (a model over 3 s is asked up to twice more and judged by its fastest
+ask, the times listed: `fastest`, AGAIN; at load 40-58 on 12-06 even the
+fastest was 3.3-4.5 s, the box's, not the package's); a .lxf is not offered; a file of only unknown parts gets no picture;
 nothing lands in the home; and, past the sandbox's view, only what the C
 library and the engine look up past the view (input devices under /sys), which
 refused too gives the same picture. On 2026-11-06 a .deb of 0435ace (0.18.0

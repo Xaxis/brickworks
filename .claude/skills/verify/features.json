@@ -1079,6 +1079,7 @@
         "tests/test_insights.py",
         "tests/test_loop.py",
         "tests/test_oauth_clients.py",
+        "tests/test_release.py",
         "tests/test_update_parts.py"
       ]
     },
@@ -2760,7 +2761,9 @@
       "entry": "tools/release/nightly.sh",
       "reach": "tools/release/nightly.sh run [REF] | plan [REF] | install [HH:MM] | status   (a systemd user timer at 18:00 local: every check and every headless probe on origin/pre261, their passes written as proof for lean.py; $RELEASE_OUT/nightly-YYYYMMDD.summary)",
       "area": "release",
-      "tests": []
+      "tests": [
+        "tests/test_release.py"
+      ]
     },
     {
       "id": "cli:no AI in a browser",
@@ -4557,6 +4560,27 @@
       "tests": []
     },
     {
+      "id": "cli:the desktop in one command",
+      "kind": "cli",
+      "entry": "tools/release/desktop.sh",
+      "reach": "tools/release/desktop.sh VERSION [--ref=REF] [--sign] [--plan] | nightly [--ref=REF] [--plan] | status | install-timer [HH:MM]   (one commit in .claude/worktrees/desk-VERSION: release.py build --parallel, SHA256SUMS, latest.json signed locally, releases.json, smokes at once (tar.xz --window with Best, AppImage, .deb, setup.exe under Wine, release.py readback for macOS), dist/VERSION/summary.txt READY or NOT READY; uploads nothing; nightly: a systemd user timer at 16:30 local from origin/pre261 as 0.0.MDD, the last 3 kept in build/desktop-nightly/, its status line in build/desktop-nightly/status)",
+      "area": "release",
+      "tests": [
+        "tests/fixtures/feedback/api_check.mjs",
+        "tests/fixtures/insights/api_check.mjs",
+        "tests/fixtures/insights/attacks_check.mjs",
+        "tests/fixtures/insights/db_check.mjs",
+        "tests/fixtures/insights/loop_check.mjs",
+        "tests/test_beta.py",
+        "tests/test_billing.py",
+        "tests/test_cadtask.py",
+        "tests/test_hero_capture.py",
+        "tests/test_insights.py",
+        "tests/test_plans.py",
+        "tests/test_start_abba.py"
+      ]
+    },
+    {
       "id": "cli:the docs' pictures",
       "kind": "cli",
       "entry": "tools/docs_shots.py",
@@ -4961,7 +4985,9 @@
       "entry": "tools/deploy.sh",
       "reach": "tools/deploy.sh --prod   (says the deployment's file count, refused past 15,000; with build/web-nothreads beside the build (tools/export.sh web makes both, its packs held to the threaded export's byte for byte), that engine alone at /e/<hash>/ beside the threaded one, the packs never twice: tools/web/place_build.py STATIC SHA NOTHREADS refuses one whose packs or page differ; python3 tools/minitest.py tests/test_place_build.py tests/test_deploy_checks.py tests/test_storage_stamp.py tests/test_brotli_cache.py; --no-fit skips the fit check alone, DEPLOY_TIMES=1 says each step's seconds)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_release.py"
+      ]
     },
     {
       "id": "cli:week's pick check",

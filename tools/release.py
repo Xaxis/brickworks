@@ -6,10 +6,15 @@
     tools/release.py notes [0.1.0]           that version's changelog section
     tools/release.py build [linux mac windows]   export and package into dist/<version>/
           --assets=DIR                       the mesh cache to ship (default assets/generated)
+          --parallel                         stage once, then each platform at once, each its
+                                             own heavy job (tools/release/desktop.sh does)
     tools/release.py inspect [DIR]           what is in each package: versions, architectures,
                                              signatures, contents. Reads the packages, not notes
+    tools/release.py readback [DIR] [--developer-id]   the macOS packages judged from that
+                                             read-back: slices, signature form, bundle, image
     tools/release.py smoke FILE [--window]   unpack it as a person would and run it in a clean home;
-                                             --window draws the car and traces it at Best
+                                             --window draws the car and traces it at Best; a
+                                             setup.exe on Linux installs and runs under Wine
     tools/release.py best-reference          the editor's Best of the car, which smoke holds a
                                              package's to (tools/release/best_car.png)
     tools/release.py publish --draft         upload the packages to a draft release on
@@ -20,6 +25,7 @@
           [--tag=TAG] [--target=REF] [--no-manifest]
     tools/release.py manifest --local [--out=FILE]   the page's manifest from dist/, to preview it
     tools/release.py latest --check FILE      is FILE a latest.json the app would believe?
+    tools/release.py latest --write [--out=FILE]   sign dist/<version>/latest.json; uploads nothing
 
 docs/RELEASING.md is the cycle this is part of, and says when to run each.
 
@@ -48,6 +54,7 @@ from .env, and refuses a key whose public half src/net/updates.gd lacks:
 from __future__ import annotations
 
 import base64
+import concurrent.futures
 import datetime as dt
 import hashlib
 import json
@@ -159,12 +166,24 @@ TOOLS = {
         "url": "http://archive.ubuntu.com/ubuntu/pool/universe/n/nsis/nsis-common_3.09-4ubuntu1_all.deb",
         "sha256": "49471b9debdee4751ebb4caf6b705cc4c678eebfaecefbe56362258893f85859",
     },
+    # The Windows installer run on Linux (smoke_under_wine): a portable Wine,
+    # wow64, so the host needs no 32-bit libraries. Kron4ek's build, which
+    # desktopship installed, ran and uninstalled 0.19.0 and 0.19.99 under
+    # (2026-12-06). Unpacked once (wine()).
+    "wine": {
+        "url": "https://github.com/Kron4ek/Wine-Builds/releases/download/11.23/wine-11.23-amd64-wow64.tar.xz",
+        "sha256": "9f5cda8a0f5f8ca0e08337fd133952ae49f0eddf9f63a6879ccec47cdfcc294d",
+    },
 }
 
 SIGNING_NAMES = ("APPLE_SIGN_P12", "APPLE_SIGN_P12_PASSWORD", "APPLE_NOTARY_KEY",
                  "APPLE_NOTARY_KEY_ID", "APPLE_NOTARY_ISSUER", "WINDOWS_SIGN_COMMAND",
                  "UPDATE_SIGN_KEY", "UPDATE_SIGN_KEY_BACKUP")
 UPDATE_KEYS = ("UPDATE_SIGN_KEY", "UPDATE_SIGN_KEY_BACKUP")
+# The code-signing identities, which BRICKWORKS_RELEASE_SIGN=0 keeps out of a
+# build whatever .env holds (tools/release/desktop.sh without --sign). The
+# update keys stay: they sign the feed, not the programs.
+CODE_SIGNING = tuple(name for name in SIGNING_NAMES if name not in UPDATE_KEYS)
 # What the app's manifest says it is for, and where it reads the keys it
 # believes (Updates.PRODUCT, Updates.KEYS).
 UPDATE_PRODUCT = "brickworks-desktop"
@@ -268,15 +287,22 @@ def load_signing_env() -> None:
     """The signing names from .env, when the shell has not set them.
 
     Only those names: the rest of .env is keys for other things, and a
-    release has no business reading them.
+    release has no business reading them. BRICKWORKS_RELEASE_SIGN=0 leaves
+    the code-signing ones out, from the shell too: the build is then ad-hoc
+    on macOS and unsigned on Windows whatever identities this machine has.
     """
+    unsigned = os.environ.get("BRICKWORKS_RELEASE_SIGN") == "0"
+    if unsigned:
+        for name in CODE_SIGNING:
+            os.environ.pop(name, None)
     path = ROOT / ".env"
     if not path.exists():
         return
     for line in path.read_text().splitlines():
         name, _, value = line.partition("=")
         name = name.strip().removeprefix("export ").strip()
-        if name in SIGNING_NAMES and name not in os.environ:
+        if name in SIGNING_NAMES and name not in os.environ \
+                and not (unsigned and name in CODE_SIGNING):
             os.environ[name] = value.strip().strip('"').strip("'")
 
 
@@ -286,6 +312,16 @@ def under_heavy(argv: list[str]) -> None:
     if os.environ.get("BOX_HEAVY_HELD") or not os.access(heavy, os.X_OK):
         return
     os.execv(str(heavy), [str(heavy), sys.executable, str(Path(__file__).resolve()), *argv])
+
+
+def heavy_prefix() -> list[str]:
+    """heavy before one step of a parallel build, so the step queues for a
+    slot of its own and the machine's queue says how many run at once.
+    Nothing when this already runs in a slot: the step takes that one."""
+    heavy = Path.home() / ".claude" / "claude-core" / "bin" / "heavy"
+    if os.environ.get("BOX_HEAVY_HELD") or not os.access(heavy, os.X_OK):
+        return []
+    return [str(heavy)]
 
 
 # -- the version ------------------------------------------------------------
@@ -785,6 +821,22 @@ def zig() -> Path:
         shutil.rmtree(work, ignore_errors=True)
         work.mkdir(parents=True)
         with tarfile.open(fetch("zig")) as archive:
+            archive.extractall(work, filter="data")
+        shutil.rmtree(home, ignore_errors=True)
+        next(work.iterdir()).rename(home)
+        shutil.rmtree(work)
+    return program
+
+
+def wine() -> Path:
+    """wine, unpacked once; wineserver beside it."""
+    home = tool_home(("wine",))
+    program = home / "bin" / "wine"
+    if not program.exists():
+        work = home.with_name(home.name + ".partial")
+        shutil.rmtree(work, ignore_errors=True)
+        work.mkdir(parents=True)
+        with tarfile.open(fetch("wine")) as archive:
             archive.extractall(work, filter="data")
         shutil.rmtree(home, ignore_errors=True)
         next(work.iterdir()).rename(home)
@@ -1479,7 +1531,25 @@ def write_sums(out: Path) -> None:
                                             for name in names))
 
 
-def build(platforms: list[str], assets: Path) -> int:
+def build_platform(platform: str, version: str, stamp: dict[str, str], out: Path) -> None:
+    epoch = int(git("show", "-s", "--format=%ct", "HEAD"))
+    if platform == "linux":
+        build_linux(version, stamp, out, epoch)
+    elif platform == "mac":
+        build_mac(version, stamp, out, epoch)
+    else:
+        build_windows(version, stamp, out, epoch)
+
+
+def finish_build(out: Path, version: str, date: str, commit: str) -> None:
+    write_sums(out)
+    say("── what was built, read back from the packages ──")
+    facts = inspect(out)
+    (out / "build.json").write_text(json.dumps({
+        "version": version, "date": date, "commit": commit, "files": facts}, indent=1) + "\n")
+
+
+def build(platforms: list[str], assets: Path, parallel: bool = False) -> int:
     problems = check_version()
     if problems:
         raise Failed("the version does not agree with itself:\n  " + "\n  ".join(problems))
@@ -1497,29 +1567,116 @@ def build(platforms: list[str], assets: Path) -> int:
         raise Failed("another release build is running in this copy (%s)" % lock)
     try:
         started = time.time()
-        say("── staging %s ──" % version)
-        stamp = stage(assets, version, date)
-        notices(WORK / "THIRD-PARTY-NOTICES.txt")
-        epoch = int(git("show", "-s", "--format=%ct", "HEAD"))
-        for platform in platforms:
-            say("── %s ──" % platform)
-            if platform == "linux":
-                build_linux(version, stamp, out, epoch)
-            elif platform == "mac":
-                build_mac(version, stamp, out, epoch)
-            else:
-                build_windows(version, stamp, out, epoch)
-        write_sums(out)
-        say("── what was built, read back from the packages ──")
-        facts = inspect(out)
-        (out / "build.json").write_text(json.dumps({
-            "version": version, "date": date, "commit": stamp["commit"], "files": facts},
-            indent=1) + "\n")
+        if parallel:
+            build_parallel(platforms, assets)
+        else:
+            say("── staging %s ──" % version)
+            stamp = stage(assets, version, date)
+            notices(WORK / "THIRD-PARTY-NOTICES.txt")
+            for platform in platforms:
+                say("── %s ──" % platform)
+                build_platform(platform, version, stamp, out)
+            finish_build(out, version, date, stamp["commit"])
         say("built %s in %.0f s: %s" % (version, time.time() - started, out))
         return 0
     finally:
         lock.rmdir()
         shutil.rmtree(STAGE, ignore_errors=True)
+        for platform in PLATFORMS:
+            shutil.rmtree(WORK / ("stage-%s" % platform), ignore_errors=True)
+
+
+# What no export writes, linked into each platform's copy of the stage
+# rather than copied: the part library and LDraw's primitives, 1.4 GB.
+LINKED_IN_STAGE = ("assets/generated", "assets/ldraw")
+
+
+def platform_stage(platform: str) -> Path:
+    """A copy of the stage for one platform's export, so three exports at
+    once never write the same file: Godot keeps what it converts for an
+    export in .godot/exported/, named by the resource's path and the same
+    for every platform. The rest is the commit (165 MB) and its import."""
+    copy = WORK / ("stage-%s" % platform)
+    shutil.rmtree(copy, ignore_errors=True)
+    linked = {STAGE / name for name in LINKED_IN_STAGE}
+    shutil.copytree(STAGE, copy, symlinks=True, ignore=lambda folder, names: [
+        name for name in names if Path(folder) / name in linked])
+    for name in LINKED_IN_STAGE:
+        if (STAGE / name).exists():
+            shutil.copytree(STAGE / name, copy / name, symlinks=True, copy_function=os.link)
+    return copy
+
+
+def build_parallel(platforms: list[str], assets: Path) -> None:
+    """Staged once, then each platform's export and packages at once, each a
+    heavy job of its own, so the machine's queue says how many run together.
+    One after another took 48.7 minutes (desktopship, 2026-12-06): each export
+    is one core for seven to ten minutes, and the installer's LZMA eleven
+    after its export, the long pole."""
+    me = heavy_prefix() + [sys.executable, str(Path(__file__).resolve()), "build-part"]
+
+    def run(part: str, log: Path | None) -> int:
+        command = me + [part, "--assets=%s" % assets]
+        if log is None:
+            return subprocess.run(command, cwd=ROOT).returncode
+        with log.open("w") as handle:
+            return subprocess.run(command, cwd=ROOT, stdout=handle,
+                                  stderr=subprocess.STDOUT).returncode
+
+    if run("stage", None) != 0:
+        raise Failed("staging failed")
+    logs = {platform: WORK / ("part-%s.log" % platform) for platform in platforms}
+    started = time.time()
+    failed = []
+    with concurrent.futures.ThreadPoolExecutor(len(platforms)) as pool:
+        running = {pool.submit(run, platform, logs[platform]): platform for platform in platforms}
+        for done in concurrent.futures.as_completed(running):
+            platform = running[done]
+            code = done.result()
+            say("── %s: %s %.0f s after the stage ──" % (
+                platform, "done" if code == 0 else "FAILED (exit %d)" % code,
+                time.time() - started))
+            for line in logs[platform].read_text(errors="replace").splitlines():
+                say("  " + line if line.startswith("heavy:") else line)
+            if code != 0:
+                failed.append(platform)
+    if failed:
+        raise Failed("%s did not build (%s)" % (", ".join(failed), ", ".join(
+            str(logs[platform].relative_to(ROOT)) for platform in failed)))
+    if run("finish", None) != 0:
+        raise Failed("reading the packages back failed")
+
+
+def build_part(part: str, assets: Path) -> int:
+    """One step of build_parallel, in its own process and heavy slot: the
+    stage, one platform, or the read-back of them all."""
+    global STAGE
+    version = version_file()
+    date, _ = section(version)
+    out = DIST / version
+    stamp_file = WORK / "stamp.json"
+    if part == "stage":
+        say("── staging %s ──" % version)
+        stamp = stage(assets, version, date)
+        notices(WORK / "THIRD-PARTY-NOTICES.txt")
+        stamp_file.write_text(json.dumps(stamp) + "\n")
+        return 0
+    stamp = json.loads(stamp_file.read_text())
+    if part == "finish":
+        finish_build(out, version, date, stamp["commit"])
+        return 0
+    if part not in PLATFORMS:
+        raise Failed("build-part takes stage, finish, or one of %s" % ", ".join(PLATFORMS))
+    load_signing_env()
+    copy = platform_stage(part)
+    STAGE = copy
+    try:
+        started = time.time()
+        build_platform(part, version, stamp, out)
+        say("  %s's packages in %.0f s" % (part, time.time() - started))
+    finally:
+        shutil.rmtree(copy, ignore_errors=True)
+    return 0
 
 
 # -- reading packages back --------------------------------------------------
@@ -2250,10 +2407,13 @@ def takes_bricks(base: list[str], env: dict[str, str], root: Path) -> list[tuple
             # The relay keeps the list it hears in tools/mcp_tools.json, and
             # a package from another commit serves another: kept here
             # instead, as smoking 0.13.0 rewrote the checkout's (2026-11-01).
+            # Under Wine the app names its files by drive letter, which
+            # mcp_check finds through the prefix.
+            wine_prefix = {"WINEPREFIX": env["WINEPREFIX"]} if "WINEPREFIX" in env else {}
             drive = subprocess.run([sys.executable, str(ROOT / "tools" / "mcp_check.py"),
                                     "--port=%d" % port], capture_output=True, text=True,
                                    timeout=600, env=dict(os.environ, BRICKWORKS_MCP_CACHE=str(
-                                       root / "mcp_tools.json")))
+                                       root / "mcp_tools.json"), **wine_prefix))
             built = next((line.strip() for line in drive.stdout.splitlines()
                           if "a design lands" in line), "")
             said.append(("a session places bricks in it over MCP: %s" % built,
@@ -2853,8 +3013,118 @@ def judge_best(picture: bytes | None, said: str, took: str) -> list[tuple[str, b
     ]
 
 
+def wine_reg(program: Path, env: dict[str, str], key: str, value: str = "") -> str:
+    """What reg query says of a key in the prefix, '' when there is no such key."""
+    done = subprocess.run([str(program), "reg", "query", key] + (["/v", value] if value else []),
+                          env=env, capture_output=True, timeout=120)
+    return done.stdout.decode("utf-8", errors="replace").replace("\r", "") \
+        if done.returncode == 0 else ""
+
+
+WINE_APPS_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Brickworks"
+
+
+def smoke_under_wine(package: Path, expect: str) -> int:
+    """The Windows installer on Linux, under Wine, headless, in a prefix of
+    its own: installed silently for this person as the updater runs it, what
+    Windows would list for it, the app run (--about, the car written back, a
+    session over MCP), and uninstalled leaving nothing. A drawn window,
+    SmartScreen and the PowerShell update helper are a real Windows's, the
+    release workflow's. Brickworks.exe, not the console wrapper: under Wine
+    the wrapper prints its about line and never exits (desktopship, 12-06)."""
+    failures = 0
+
+    def check(what: str, ok: bool, detail: str = "") -> None:
+        nonlocal failures
+        say("  %s  %s" % ("ok  " if ok else "FAIL", what))
+        if not ok:
+            failures += 1
+            for line in detail.strip().splitlines()[-12:]:
+                say("        " + line)
+
+    program = wine()
+    server = program.with_name("wineserver")
+    exts = [kind["ext"] for kind in MODEL_TYPES]
+    with tempfile.TemporaryDirectory(prefix="brickworks-wine-",
+                                     ignore_cleanup_errors=True) as scratch:
+        root = Path(scratch)
+        env = clean_env(root / "home")
+        # No Mono and no Gecko: nothing here is .NET or a web page, and a
+        # headless prefix would stop to ask for them.
+        env.update({"WINEPREFIX": str(root / "prefix"), "WINEDEBUG": "-all",
+                    "WINEDLLOVERRIDES": "mscoree,mshtml="})
+        say("── %s, installed under Wine in a prefix of its own ──" % package.name)
+        try:
+            started = time.time()
+            code, output = run_app([str(program), str(package.resolve()), "/S"], env, 1200)
+            subprocess.run([str(server), "-w"], env=env, timeout=300)
+            check("setup.exe /S exits 0 in %.0f s" % (time.time() - started), code == 0, output)
+            installed = next(iter(sorted((root / "prefix" / "drive_c" / "users").glob(
+                "*/AppData/Local/Programs/Brickworks/Brickworks.exe"))), None)
+            check("installed for this person, no administrator: %s" % (
+                installed.relative_to(root / "prefix") if installed else "nothing"),
+                installed is not None)
+            if installed is None:
+                return 1
+            user = installed.parents[4]
+            listed = re.search(r"REG_SZ\s+(\S+)", wine_reg(program, env, WINE_APPS_KEY,
+                                                            "DisplayVersion"))
+            check("Settings > Apps lists Brickworks %s" % (listed.group(1) if listed else "nothing"),
+                  bool(listed) and listed.group(1) == expect)
+            opens = [ext for ext in exts if 'Brickworks.exe" "%1"' in wine_reg(
+                program, env, "HKCU\\Software\\Classes\\Brickworks.%s\\shell\\open\\command" % ext)]
+            check("opens %s with Brickworks.exe" % (", ".join("." + e for e in opens) or "nothing"),
+                  opens == exts)
+            check("a Start menu entry", (user / "AppData" / "Roaming" / "Microsoft" / "Windows"
+                                         / "Start Menu" / "Programs" / "Brickworks.lnk").exists())
+
+            base = [str(program), str(installed)]
+            code, output = run_app(base + ["--headless", "--", "--about"], env, 180)
+            about = next((line for line in output.splitlines() if line.startswith("Brickworks ")), "")
+            check("--about: %s" % (about or "nothing"),
+                  code == 0 and about.startswith("Brickworks %s, released " % expect), output)
+            written = root / "car.ldr"
+            started = time.time()
+            code, output = run_app(base + ["--headless", "--", "--model=res://models/car.ldr",
+                                           "--out=Z:%s" % written], env)
+            said = re.search(r"wrote .* \((\d+) parts\)", output)
+            bricks = [line for line in written.read_text().splitlines() if line.startswith("1 ")] \
+                if written.exists() else []
+            check("opens the example car from its own library and writes it back: %d parts, "
+                  "%.0f s" % (len(bricks), time.time() - started),
+                  said is not None and int(said.group(1)) == len(bricks) > 50, output)
+            for what, ok, detail in takes_bricks(base, env, root):
+                check(what, ok, detail)
+            subprocess.run([str(server), "-k"], env=env, capture_output=True, timeout=60)
+
+            # The uninstaller copies itself to TEMP and returns: wineserver -w
+            # waits for the copy too.
+            run_app([str(program), str(installed.with_name("Uninstall Brickworks.exe")), "/S"],
+                    env, 600)
+            subprocess.run([str(server), "-w"], env=env, timeout=300)
+            left = sorted(p.name for p in installed.parent.iterdir()) \
+                if installed.parent.exists() else []
+            entry = "DisplayVersion" in wine_reg(program, env, WINE_APPS_KEY)
+            types = [ext for ext in exts if "REG_SZ" in wine_reg(
+                program, env, "HKCU\\Software\\Classes\\Brickworks.%s" % ext)]
+            check("uninstall /S leaves %d files, %s Apps entry, %d file types"
+                  % (len(left), "an" if entry else "no", len(types)),
+                  not left and not entry and not types, ", ".join(left))
+        finally:
+            subprocess.run([str(server), "-k"], env=env, capture_output=True, timeout=60)
+    say("")
+    if failures:
+        say("%d check(s) failed: %s is not fit to ship" % (failures, package.name))
+        return 1
+    say("%s installs, starts, loads the part library, opens a model, takes bricks and "
+        "uninstalls under Wine" % package.name)
+    return 0
+
+
 def smoke(package: Path, window: bool, expect: str) -> int:
     """Unpack a package and run it in a clean home. Exit 0 only if every check held."""
+    if package.name.endswith("-setup.exe") and os.name != "nt":
+        return smoke_under_wine(package, expect)
     failures = 0
 
     # ok is None for a check this machine cannot make: said, and why, and
@@ -3299,6 +3569,91 @@ def check_update_manifest(envelope: dict[str, Any],
     return problems
 
 
+def signed_latest(version: str, tag: str, files: list[dict[str, Any]],
+                  date: str) -> dict[str, Any]:
+    """The updater's manifest, signed: each package at the address it has
+    once the release is published, which is the only time any copy of the
+    app reads it (releases/latest/download/ names no draft)."""
+    pinned = {f["name"]: "https://github.com/%s/releases/download/%s/%s" % (REPO, tag, f["name"])
+              for f in files}
+    latest = sign_update_manifest(update_manifest(version, tag, files, date, pinned))
+    problems = check_update_manifest(latest)
+    missing = missing_update_kinds(json.loads(latest["signed"]))
+    if missing:
+        problems.append("it has no %s, so copies installed from one could not update"
+                        % ", ".join(missing))
+    if problems:
+        raise Failed("latest.json would be refused by the app: " + "; ".join(problems))
+    return latest
+
+
+def write_latest(path: Path | None) -> int:
+    """latest.json for what is built, written beside it and uploaded nowhere:
+    the feed publish --draft would upload, to read before anything goes out."""
+    version = version_file()
+    out, facts = built(version)
+    latest = signed_latest(version, "v" + version, facts["files"], str(facts["date"]))
+    path = path or out / "latest.json"
+    path.write_text(json.dumps(latest, indent=1) + "\n")
+    say("  wrote %s: signed by %d keys the app carries, uploaded nowhere"
+        % (path, len(latest["signatures"])))
+    return 0
+
+
+def mac_readback(files: list[dict[str, Any]], version: str,
+                 developer_id: bool = False) -> list[tuple[str, bool]]:
+    """The macOS packages judged from what was read out of them (build.json):
+    this machine cannot start a Mac app, so the bundle, both slices, the
+    signature's form on each and the disk image's layout are what it
+    proves. A real Mac's launch is the release workflow's."""
+    said: list[tuple[str, bool]] = []
+    macs = [f for f in files if f.get("os") == "macos"]
+    kinds = sorted(str(f.get("kind")) for f in macs)
+    said.append(("the disk image and the zip: %s" % (", ".join(kinds) or "neither"),
+                 kinds == ["dmg", "zip"]))
+    wanted = "developer-id" if developer_id else "ad-hoc"
+    types = sorted(kind["ext"] for kind in MODEL_TYPES)
+    for f in macs:
+        facts = f.get("facts", {})
+        name = f["name"]
+        launcher = facts.get("launcher") or {}
+        signatures = list(facts.get("signature", {}).values()) \
+            + list(launcher.get("signature", {}).values())
+        said += [
+            ("%s: Brickworks.app %s (build %s)" % (name, facts.get("version"), facts.get("build")),
+             facts.get("version") == version and facts.get("build") == version),
+            ("%s: Apple silicon and Intel, the app (%s) and its launcher (%s)" % (
+                name, " + ".join(facts.get("architectures", [])),
+                " + ".join(launcher.get("architectures", []))),
+             sorted(facts.get("architectures", [])) == ["arm64", "x86_64"]
+             and sorted(launcher.get("architectures", [])) == ["arm64", "x86_64"]),
+            ("%s: every slice signed %s and sealed: %s" % (
+                name, wanted, "; ".join(sorted(set(signatures))) or "no signature"),
+             bool(signatures) and all(s.startswith(wanted) for s in signatures)
+             and facts.get("sealed") is True),
+            ("%s: the app's data inside it" % name, facts.get("pck") is True),
+        ]
+        if f.get("kind") == "dmg":
+            said += [
+                ("%s: drag onto Applications (%s), with its icon and window laid out" % (
+                    name, facts.get("applications") or "no link"),
+                 facts.get("applications") == "/Applications" and facts.get("volume_icon") is True
+                 and facts.get("layout") is True),
+                ("%s: opens %s" % (name, ", ".join(sorted(facts.get("opens", []))) or "nothing"),
+                 sorted(facts.get("opens", [])) == types),
+            ]
+    return said
+
+
+def readback(out: Path, developer_id: bool) -> int:
+    facts = json.loads((out / "build.json").read_text())
+    failures = 0
+    for what, ok in mac_readback(facts["files"], str(facts["version"]), developer_id):
+        say("  %s  %s" % ("ok  " if ok else "FAIL", what))
+        failures += 0 if ok else 1
+    return 1 if failures else 0
+
+
 def write_manifest(entry: dict[str, Any], path: Path) -> None:
     current: dict[str, Any] = {"releases": []}
     if path.exists():
@@ -3369,19 +3724,7 @@ def publish(draft: bool, tag: str, target: str, manifest: bool) -> int:
                      "on all three systems (gh workflow run release.yml -R %s -f tag=%s), "
                      "then publish it" % (tag, REPO, tag))
     if existing is None:
-        # The updater's manifest, signed here: each package at the address it
-        # has once the release is published, which is the only time any copy
-        # of the app reads it (releases/latest/download/ names no draft).
-        pinned = {f["name"]: "https://github.com/%s/releases/download/%s/%s" % (REPO, tag, f["name"])
-                  for f in facts["files"]}
-        latest = sign_update_manifest(update_manifest(version, tag, facts["files"], date, pinned))
-        problems = check_update_manifest(latest)
-        missing = missing_update_kinds(json.loads(latest["signed"]))
-        if missing:
-            problems.append("it has no %s, so copies installed from one could not update"
-                            % ", ".join(missing))
-        if problems:
-            raise Failed("latest.json would be refused by the app: " + "; ".join(problems))
+        latest = signed_latest(version, tag, facts["files"], date)
         latest_json.write_text(json.dumps(latest, indent=1) + "\n")
         say("  latest.json signed by %d keys the app carries" % len(latest["signatures"]))
     elif existing["isDraft"] and not draft \
@@ -3500,13 +3843,15 @@ def option(args: list[str], name: str, default: str = "") -> str:
 TAKES: dict[str, tuple[str, ...]] = {
     "version": ("--set",),
     "notes": (),
-    "build": ("--assets=",),
+    "build": ("--assets=", "--parallel"),
+    "build-part": ("--assets=",),
     "inspect": (),
+    "readback": ("--developer-id",),
     "smoke": ("--window", "--expect="),
     "best-reference": (),
     "publish": ("--draft", "--no-manifest", "--tag=", "--target="),
     "manifest": ("--local", "--out="),
-    "latest": ("--check",),
+    "latest": ("--check", "--write", "--out="),
 }
 
 
@@ -3537,18 +3882,30 @@ def main(argv: list[str]) -> int:
         print(section(version)[1])
         return 0
     if command == "build":
-        under_heavy(argv)
+        # In parallel each step queues on heavy by itself (build_parallel).
+        if "--parallel" not in args:
+            under_heavy(argv)
         wanted = [arg for arg in args if not arg.startswith("--")] or list(PLATFORMS)
         wanted = ["mac" if w == "macos" else w for w in wanted]
         unknown = [w for w in wanted if w not in PLATFORMS]
         if unknown:
             raise Failed("unknown platform %s: linux, mac or windows" % unknown)
         assets = Path(option(args, "assets", str(ROOT / "assets" / "generated"))).resolve()
-        return build(wanted, assets)
+        return build(wanted, assets, "--parallel" in args)
+    if command == "build-part":
+        parts = [arg for arg in args if not arg.startswith("--")]
+        if len(parts) != 1:
+            raise Failed("build-part PART: stage, linux, mac, windows or finish")
+        return build_part(parts[0], Path(option(args, "assets", str(
+            ROOT / "assets" / "generated"))).resolve())
     if command == "inspect":
         out = Path(args[0]) if args else DIST / version_file()
         inspect(out.resolve())
         return 0
+    if command == "readback":
+        folders = [arg for arg in args if not arg.startswith("--")]
+        out = Path(folders[0]) if folders else DIST / version_file()
+        return readback(out.resolve(), "--developer-id" in args)
     if command == "smoke":
         if not args or args[0].startswith("--"):
             raise Failed("smoke needs a package: tools/release.py smoke dist/<version>/<file>")
@@ -3560,8 +3917,11 @@ def main(argv: list[str]) -> int:
         return publish("--draft" in args, option(args, "tag"), option(args, "target"),
                        "--no-manifest" not in args)
     if command == "latest":
+        if "--write" in args:
+            out_path = option(args, "out")
+            return write_latest(Path(out_path).resolve() if out_path else None)
         if "--check" not in args or len([a for a in args if not a.startswith("--")]) != 1:
-            raise Failed("latest --check FILE")
+            raise Failed("latest --check FILE, or latest --write [--out=FILE]")
         path = Path(next(a for a in args if not a.startswith("--")))
         problems = check_update_manifest(json.loads(path.read_text()))
         for problem in problems:

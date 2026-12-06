@@ -182,6 +182,19 @@ def pictured_model() -> dict | None:
     return None
 
 
+def local_path(named: str) -> Path:
+    """A file the app named, as this machine finds it. A Windows build run
+    under Wine (tools/release.py smoke on a setup.exe) names its files by
+    drive letter: C: is the prefix's drive_c, Z: this machine's root."""
+    drive = re.match(r"^([A-Za-z]):[\\/](.*)$", named)
+    prefix = os.environ.get("WINEPREFIX", "")
+    if drive is None or not prefix or os.name == "nt":
+        return Path(named)
+    rest = drive.group(2).replace("\\", "/")
+    letter = drive.group(1).lower()
+    return Path("/" + rest) if letter == "z" else Path(prefix) / ("drive_" + letter) / rest
+
+
 def text_of(result: dict) -> str:
     return "".join(block.get("text", "") for block in result.get("content", [])
                    if block.get("type") == "text")
@@ -328,7 +341,7 @@ def drive(relay: Relay, window: bool = False) -> None:
     said = text_of(saved.get("result", {}))
     check("...and the model can be saved from outside", "Written to" in said)
     where = re.search(r"\(([^()]*\.ldr)\)", said)
-    kept = Path(where.group(1)) if where else ROOT / "nowhere.ldr"
+    kept = local_path(where.group(1)) if where else ROOT / "nowhere.ldr"
     # Read back, because "Written to" is the app's word for it and the
     # file is the thing that matters.
     lines = kept.read_text().splitlines() if kept.exists() else []
@@ -465,7 +478,7 @@ def drive_jobs(relay: Relay) -> None:
     check("...and the job ends done: %s" % final.splitlines()[0] if final else "never",
           " is done, after " in final)
     wrote = re.search(r"wrote (\S+\.webp)", final)
-    webp = Path(wrote.group(1)) if wrote else ROOT / "nowhere.webp"
+    webp = local_path(wrote.group(1)) if wrote else ROOT / "nowhere.webp"
     data = webp.read_bytes() if webp.exists() else b""
     check("the WebP arrives: %s, %d bytes, %d frames"
           % (webp.name, len(data), data.count(b"ANMF")),
@@ -570,12 +583,13 @@ def simulate(relay: Relay, say: Callable[[str, dict], str], models: Path) -> Non
             written = re.findall(r"wrote (\S+\.(?:webp|mp4))", said)
             check("record=true keeps it: %s" % (", ".join(written) or said[-120:]),
                   "Recorded 8 frames" in said and bool(written)
-                  and all(Path(path).exists() for path in written))
+                  and all(local_path(path).exists() for path in written))
             # Written where Render saves, the person's Downloads: taken away.
             for path in written:
-                Path(path).unlink(missing_ok=True)
-            for folder in re.findall(r"frames in (\S+?)[;.]?(?:\s|$)", said):
-                if Path(folder).is_dir() and Path(folder).name.endswith("_mechanism"):
+                local_path(path).unlink(missing_ok=True)
+            for named in re.findall(r"frames in (\S+?)[;.]?(?:\s|$)", said):
+                folder = local_path(named)
+                if folder.is_dir() and folder.name.endswith("_mechanism"):
                     shutil.rmtree(folder)
         said = say("open_model", {"name": opened[1].stem, "discard_changes": True})
         said = say("simulate_mechanism", {})
