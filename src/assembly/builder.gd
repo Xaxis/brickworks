@@ -4969,9 +4969,9 @@ const HELD_TILE := BrickLattice.BUCKET * BrickLattice.CELL
 func held_lift(hand: Dictionary, trial: Transform3D, items: Array) -> float:
 	if world == null or lattice == null:
 		return 0.0
-	if _studs_up_revision != lattice.revision:
-		_studs_up = {}
-		_studs_up_revision = lattice.revision
+	if _stud_lines_revision != lattice.revision:
+		_stud_lines = {}
+		_stud_lines_revision = lattice.revision
 	var slots: PackedInt32Array = hand["slots"]
 	var shapes: Array = hand["shapes"]
 	var reach: PackedFloat64Array = hand["reach"]
@@ -5061,9 +5061,11 @@ func _sunk_held(shape: Exact.Shape, at: Transform3D, near: Dictionary) -> float:
 
 ## A part on the model's studs that point up, by the line each is on: id ->
 ## {Vector2i(the line's z, x to the LDU): the heights of their feet}. Kept
-## while the lattice stands as it was ([member _studs_up_revision]).
-var _studs_up: Dictionary = {}
-var _studs_up_revision: int = -1
+## while the lattice stands as it was ([member _stud_lines_revision]).
+## (Not [method _studs_up], buildfeel's: each part's studs by where they stand
+## across the ground, for the aim's pull onto them.)
+var _stud_lines: Dictionary = {}
+var _stud_lines_revision: int = -1
 
 
 ## Whether a stud of [param other] (its Item [param item]) points up on the
@@ -5072,7 +5074,7 @@ var _studs_up_revision: int = -1
 ## only studs Exact.sunk_under can find a hole past the foot of. Where none
 ## is, it finds none, and is not asked.
 func _may_sink(other: int, item: Exact.Item, holes: Array) -> bool:
-	var lines: Variant = _studs_up.get(other)
+	var lines: Variant = _stud_lines.get(other)
 	if lines == null:
 		var made: Dictionary = {}
 		for k: int in item.shape.kind.size():
@@ -5086,7 +5088,7 @@ func _may_sink(other: int, item: Exact.Item, holes: Array) -> bool:
 			if not made.has(line):
 				made[line] = []
 			(made[line] as Array).append((stud[1] as Vector3).y)
-		_studs_up[other] = made
+		_stud_lines[other] = made
 		lines = made
 	if (lines as Dictionary).is_empty():
 		return false
