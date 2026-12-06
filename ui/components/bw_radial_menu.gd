@@ -1018,18 +1018,26 @@ func _draw_item(on_to: Control, n: int, on: bool) -> void:
 			words_ink, true, -1.0, true)
 
 
+## The key said beside [param name]: none where it is the same word. Delete's
+## key is Delete, and the hint under the lit slice read "Delete Delete"
+## (ngint, 12-06).
+static func key_beside(name: String, key: String) -> String:
+	return "" if key.strip_edges().to_lower() == name.strip_edges().to_lower() else key
+
+
 ## Under the ring, the lit item's whole name and, fainter, its key.
 func _draw_hint(item: Item) -> void:
 	var font: Font = _font()
 	var small: int = maxi(_font_size() - 1, 10)
+	var key: String = key_beside(item.name, item.key)
 	if _hint_for != _active:
 		_hint_for = _active
 		_hint_name.clear()
 		_hint_name.add_string(item.name, font, small)
 		_hint_key.clear()
-		if not item.key.is_empty():
-			_hint_key.add_string(item.key, font, small)
-	var gap: float = 10.0 if not item.key.is_empty() else 0.0
+		if not key.is_empty():
+			_hint_key.add_string(key, font, small)
+	var gap: float = 10.0 if not key.is_empty() else 0.0
 	var wide: float = _hint_name.get_size().x + gap + _hint_key.get_size().x
 	var bottom: float = 0.0
 	for rect: Rect2 in _rects:

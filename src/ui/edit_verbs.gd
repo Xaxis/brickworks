@@ -257,6 +257,7 @@ func press(name: String, person: bool = true) -> void:
 	# let go, as Esc does, a figure, a selection or a part. A step recorded
 	# since (the person's Claude) is undone as ever, the parts still in hand.
 	if person and name == "undo" and builder.lift_newest():
+		FeelEvents.fire(FeelEvents.UNDO)
 		if builder.is_carrying():
 			put_away()
 		elif builder.drop_figure() or builder.put_hand_back() > 0:
@@ -280,6 +281,8 @@ func press(name: String, person: bool = true) -> void:
 			# nothing a person can see, and the line said nothing either.
 			var opened: String = reopen_words.call(false) if builder.history_depth() == 0 else ""
 			if builder.undo(person):
+				if person:
+					FeelEvents.fire(FeelEvents.UNDO)
 				edited.call()
 				say.call("undid: %s" % builder.redo_words())
 			elif opened.is_empty() or not await reopen.call(false):
@@ -292,6 +295,8 @@ func press(name: String, person: bool = true) -> void:
 				"Redoing a change to %s parts…")
 			var opened: String = reopen_words.call(true) if builder._redo.is_empty() else ""
 			if builder.redo():
+				if person:
+					FeelEvents.fire(FeelEvents.REDO)
 				edited.call()
 				var done: PackedStringArray = builder.history_words(1)
 				say.call("redid: %s" % (done[0] if not done.is_empty() else "the change"))
@@ -498,6 +503,8 @@ func swing(degrees: float) -> int:
 		say.call(builder.refused_lock if not builder.refused_lock.is_empty()
 			else "that is not on a hinge, clip or turntable, or it would hit something")
 		return 0
+	# A hinge's notch, felt (FeelEvents).
+	FeelEvents.fire(FeelEvents.STEP, {"swing": degrees})
 	edited.call()
 	aim_again.call()
 	say.call(Keymap.filled("swung %s %+d° — {swing|again}, {swing_back|back}") % [_parts(count), int(degrees)])
@@ -1282,6 +1289,7 @@ func turn_by(degrees: float) -> int:
 		return _turn_in_hand(Basis(Vector3.UP, deg_to_rad(degrees)), "turn", "turn it",
 			"no room to turn it there")
 	_armed = {"verb": "turn", "depth": depth, "degrees": degrees}
+	FeelEvents.fire(FeelEvents.STEP, {"turn": degrees})
 	edited.call()
 	aim_again.call()
 	say.call("turned %s %+d° — or type its angle" % [_parts(count), roundi(degrees)]

@@ -721,7 +721,16 @@ func _big_set() -> void:
 	await _button(MOUSE_BUTTON_RIGHT, true, at)
 	await _until(func() -> bool: return _ring.is_shown(), 120)
 	var opened: bool = _ring.is_shown()
-	var up: Array = await _frame_times(at, true, 120)
+	# Round over its items, wherever the ring has laid them: under the studio's
+	# frame the window's middle falls on a bigger part of the set, whose hole
+	# held the ring's items past the 90 the pointer went round (ngint).
+	var state: Dictionary = _ring.state()
+	# Between the hole's edge and the items' reach, where a move lights one
+	# and none opens its second ring.
+	var round_at: float = maxf(90.0, (float(state.get("hole", 0.0)) + float(state.get("reach", 90.0))) * 0.5)
+	print("    the ring's hole %.0f, its items %.0f out: round at %.0f" % [float(state.get("hole", 0.0)),
+		float(state.get("reach", 0.0)), round_at])
+	var up: Array = await _frame_times(at, true, 120, round_at)
 	await _key(KEY_ESCAPE)
 	await _button(MOUSE_BUTTON_RIGHT, false, at)
 	# The ring's own share: its drawing under 1 ms in 95 frames of 100 (a
@@ -741,14 +750,14 @@ func _big_set() -> void:
 ## drawn: [0, 0]). The most of either on a box at load 50 is the box's: one
 ## draw of 0.35 ms took 16.5 once headless at load 60 (12-06), so the 95th is
 ## what the ring costs.
-func _frame_times(at: Vector2, held: bool, count: int) -> Array:
+func _frame_times(at: Vector2, held: bool, count: int, round_at: float = 90.0) -> Array:
 	var times: Array[float] = []
 	var draws: Array[float] = []
 	var last: int = Time.get_ticks_usec()
 	for n: int in count:
 		var angle: float = TAU * float(n) / 40.0
 		_ring.cost_usec = 0
-		await _move(at + Vector2(cos(angle), sin(angle)) * 90.0, MOUSE_BUTTON_MASK_RIGHT if held else 0, 1)
+		await _move(at + Vector2(cos(angle), sin(angle)) * round_at, MOUSE_BUTTON_MASK_RIGHT if held else 0, 1)
 		var now: int = Time.get_ticks_usec()
 		times.append((now - last) / 1000.0)
 		if _ring.cost_usec > 0:

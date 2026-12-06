@@ -104,4 +104,4 @@ The library is LDraw's release of November 2026, 29,740 parts, with each monthly
 
 ## Credits {#credits}
 
-**About Brickworks** in the app's menu (**Menu** at the right of the header in a browser, the mark at the left in the desktop app) names every piece of other people's work Brickworks is built with, the LDraw library among them, with its terms. LDraw™ is a trademark owned and licensed by the Estate of James Jessiman; Brickworks is not affiliated with or endorsed by LDraw.org. Catalogue data is from [Rebrickable](https://rebrickable.com/downloads/).
+**About Brickworks** in the app's menu (**Help** in the studio in a browser, **Menu** at the right of the header in the viewer, the mark at the left in the desktop app) names every piece of other people's work Brickworks is built with, the LDraw library among them, with its terms. LDraw™ is a trademark owned and licensed by the Estate of James Jessiman; Brickworks is not affiliated with or endorsed by LDraw.org. Catalogue data is from [Rebrickable](https://rebrickable.com/downloads/).

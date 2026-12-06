@@ -552,6 +552,13 @@ func _fit_header() -> void:
 			fits = _fitting_pt(gutter, 0, not switch_folded)
 		_show_switch()
 		_fold_menus(shown)
+		# In a browser under the studio's frame the app's own menu's rows are
+		# Help's (Shell.menu_rows): a separate Menu beside Account stood on a
+		# wide window whose menus were on the bar (the lead, 12-06). The one
+		# Menu is the menus folded on a narrow window; the plain header (the
+		# viewer, Build it) keeps it, having no menus.
+		if home != null and framed:
+			mark.visible = plain
 		pt = minf(pt, maxf(fits, 0.5))
 	points = pt
 	var density: float = Icons.density(brand)
@@ -1024,6 +1031,14 @@ func say_fact(text: String) -> void:
 	_say(text, false)
 
 
+## What is selected and the keys for it, said in the status line only: never
+## a note over the model ([signal said]), where the studio's ? overlay holds
+## the keys and a toast on every click was noise (ngint's name for
+## [method say_fact], which its callers use).
+func say_hint(text: String) -> void:
+	say_fact(text)
+
+
 func _say(text: String, news: bool = true) -> void:
 	_status.text = text
 	if news:
@@ -1150,6 +1165,10 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 		else:
 			_say("saved “%s” here, but could not write %s" % [name, disk])
 			return false
+	# Kept: a quiet chime (FeelEvents), the person's own Save, never the
+	# autosave.
+	if saved:
+		FeelEvents.fire(FeelEvents.SAVE, {"name": name})
 	return saved
 
 

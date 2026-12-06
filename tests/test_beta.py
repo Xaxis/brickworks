@@ -445,7 +445,12 @@ def test_the_page_says_what_the_brief_asks() -> None:
     for part in ('id="get"', 'id="report"', 'id="new"', 'id="testers"', 'id="known"', 'id="questions"',
                  'href="/settings#feedback"', 'href="/plans#had"', 'href="/changelog"'):
         assert part in PAGE, part
-    assert PAGE.count("<form") == 1 and 'id="about" aria-labelledby="about-h" hidden' in PAGE
+    # One form of the page's own; the header's search (headsearch) is every
+    # page's, not the hub's, so it is counted apart.
+    main = PAGE[PAGE.index("<main"):PAGE.index("</main>")]
+    head = PAGE[PAGE.index('<header class="site-head">'):PAGE.index("</header>")]
+    assert main.count("<form") == 1 and 'id="about" aria-labelledby="about-h" hidden' in main
+    assert head.count("<form") == 1 and 'role="search" action="/search"' in head
     about = PAGE[PAGE.index('id="about"'):PAGE.index('id="questions"')]
     for part in ('id="apply-form"', 'id="f-build"', 'id="f-ai"', 'id="f-background"', 'id="f-line"', 'id="f-link"',
                  'id="apply-send"', 'id="apply-status"'):

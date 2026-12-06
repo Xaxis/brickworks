@@ -41,9 +41,6 @@ const DEFAULTS: Dictionary = {
 	# to their header (PanelStack).
 	"colour_height": 0.0,
 	"colour_open": true,
-	# Under the studio's frame the grid is folded under the selection's card,
-	# whose swatches paint the part, until the person opens it (ngint).
-	"frame_colour_open": false,
 	"bin_open": true,
 	# In a window with room for one column beside the model, the one
 	# showing: "parts" (the bin), "properties" (the model tree and the
@@ -105,9 +102,9 @@ const DEFAULTS: Dictionary = {
 	# box, off in Simple, each kept on its own.
 	"weak_joints": true,
 	"weak_joints_simple": false,
-	# Settings, Sound when a part goes on (BuildFeel): a quiet click as a part
-	# settles onto its studs. Off out of the box.
-	"place_sound": false,
+	# How many times a phone has told how a finger moves what is selected
+	# (PhoneShell._tell_selected): twice, then never again.
+	"phone_selected_told": 0,
 	"snap": "stud",
 	"turn_step": 90.0,
 	# What a new model stands on (ModelFloor, Settings): the words after
@@ -138,6 +135,15 @@ const DEFAULTS: Dictionary = {
 	# Settings, Reduce motion: no model going up brick by brick, no light
 	# crossing a waiting picture, and the view goes where it is sent at once.
 	"reduce_motion": false,
+	# Settings, Sound and touch (FeelAudio): sound as a part snaps on, is
+	# lifted or refused, a turn's steps, undo and redo, a save; on out of the
+	# box, quiet. Its volume, 0 to 1; the kinds turned off ("snap", "lift",
+	# "refuse", "steps", "undo", "save"); and a phone's buzz, "on", "off" or ""
+	# until somebody chooses (on, unless motion is to be kept down).
+	"sound": true,
+	"sound_volume": 0.3,
+	"sounds_off": [],
+	"haptics": "",
 	# Settings, Say when a long job is done (DoneNote): a design, a Best
 	# render, the render queue or a build video ending while the window is
 	# not looked at asks for attention, or on the web notifies.

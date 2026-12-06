@@ -61,6 +61,7 @@ declare -A CMD=(
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
   # local only: simplestart_flow.mjs. Its design is answered in the page by a stand-in for api.anthropic.com with a key typed into the shared test account's browser, and it pictures each step on a local export (simplestart6); simplestart5_probe holds Simple's empty plate at four sizes.
+  # local only: buildsound_flow.mjs. Run on a local web export's relay with the run's own account (buildsound): no AudioContext before the first press, the bank played on the page after it, a phone's buzz stood in for; feel_audio_probe holds every sound and setting. It takes --url=<preview>/app and BW_BYPASS, for the lead to make it a check after a first preview run.
   # local only: restorefix_flow.mjs. It crashes the tab's renderer (CDP Page.crash) just after a Save, on a local web export beside pre261's (restorefix).
   # local only: rfrev_flow.mjs. It slows the engine's IndexedDB copy by a hook it puts in the page and crashes the tab's renderer, on a local web export (rfrev).
   # local only: postkit_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (postkit).
@@ -164,6 +165,13 @@ declare -A CMD=(
   # deleted after with their model. Before talk.sql is applied, only its
   # waiting page: /talk says it is not open, the homepage leaves it out.
   [talk]="tools/web/talk_flow.mjs --url=$P --out=$S/${TAG}_talk"
+  # The site's one search in every header (headsearch, docs/APP_UX14.md
+  # block 3): the box on every page of site_check's list at 1280, 390 and 360
+  # with the header on one line, "/", the phone's magnifier, twenty builders'
+  # searches right in the first group on 18 and their rows within 150 ms of a
+  # key from the CDN, /search's tabs, recent searches, axe. Signed out: it
+  # writes nothing.
+  [headsearch]="tools/web/headsearch_flow.mjs --url=$P --out=$S/${TAG}_headsearch"
   # Ask the builders (askhelp, supabase/talk_asks.sql, docs/SOCIAL.md section
   # 12): a model shared with its steps, an ask about step 2 with two parts
   # (and a part not in it, another's model, under 13 refused), the thread

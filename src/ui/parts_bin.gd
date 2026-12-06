@@ -109,6 +109,15 @@ var _colour_find: LineEdit
 ## The colour Enter would take there, or -1 (brickworksState.colour_first).
 var _found_first: int = -1
 var _colour_note: Label
+## No note under the palette (the studio's frame, 12-06: no prose in the
+## column; its tooltip still says it).
+var wordless: bool = false:
+	set(value):
+		wordless = value
+		if _colour_note != null:
+			_colour_note.visible = not value
+## How many colours the palette has in all ("All 320"), once it is drawn.
+var colour_total: int = 0
 ## Only the parts made in the colour in hand, on the colour panel.
 var _only_made: CheckBox
 ## Printed and stickered parts shown (on), or plain parts only.
@@ -1405,6 +1414,7 @@ func _build_swatches() -> void:
 				_palette.add_child(line)
 			_palette.add_child(_flow_of(rest))
 
+	colour_total = total
 	_all_colours.text = "Current only" if everything else "All %d" % total
 	if library.recent_since > 0:
 		_all_colours.tooltip_text = (
