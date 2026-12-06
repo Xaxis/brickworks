@@ -48,8 +48,12 @@ export BOX_HEAVY_WAIT=${BOX_HEAVY_WAIT:-21600}
 say() { printf '%s\n' "$*"; }
 die() {
   say "desktop: $*" >&2
-  [ "${KIND:-}" = nightly ] && [ -z "${PLAN:-}" ] && mkdir -p "$NIGHTLY" \
-    && say "$(date -u +%FT%TZ) desktop nightly ${VERSION:-} of ${REF:-}: NOT READY: $*" > "$NIGHTLY/status"
+  if [ "${KIND:-}" = nightly ] && [ -z "${PLAN:-}" ]; then
+    mkdir -p "$NIGHTLY"
+    say "$(date -u +%FT%TZ) desktop nightly ${VERSION:-} of ${REF:-}: NOT READY: $*" > "$NIGHTLY/status"
+    # A night's worktree goes with it: the next night's has another name.
+    [ -n "${CREATED:-}" ] && git -C "$REPO" worktree remove --force "$WT" && git -C "$REPO" branch -D -q "$NAME"
+  fi
   exit 2
 }
 
@@ -158,12 +162,22 @@ STARTED=$(date +%s)
   && say "$(date -u +%FT%TZ) desktop nightly $VERSION of $REF $SHORT: running since $(date -u +%H:%MZ)" > "$NIGHTLY/status"
 
 # -- the worktree, at the commit --------------------------------------------
-if [ -e "$WT" ]; then
-  [ "$KIND" = nightly ] || die "$WT is there already: publish that build or retire it (tools/release/retire_wt.sh $NAME), or build another version"
-  git -C "$REPO" worktree remove --force "$WT" || die "could not remove the last nightly's $WT"
+if [ "$KIND" = nightly ]; then
+  # A night that was killed part way leaves its worktree; this one holds the
+  # lock, so no other desktop build is using any.
+  for old in "$REPO"/.claude/worktrees/desk-0.0.*; do
+    [ -d "$old" ] || continue
+    git -C "$REPO" worktree remove --force "$old" && git -C "$REPO" branch -D -q "$(basename "$old")"
+  done
 fi
-git -C "$REPO" branch -D "$NAME" >/dev/null 2>&1
+[ -e "$WT" ] && die "$WT is there already: publish that build or retire it (tools/release/retire_wt.sh $NAME), or build another version"
+if git -C "$REPO" rev-parse -q --verify "refs/heads/$NAME" >/dev/null; then
+  # A release's branch may hold a version commit that main has not taken yet.
+  [ "$KIND" = nightly ] || die "the branch $NAME is there already: merge its version commit or delete it, then build again"
+  git -C "$REPO" branch -D -q "$NAME"
+fi
 git -C "$REPO" worktree add -q -b "$NAME" "$WT" "$SHA" || die "git worktree add $WT failed"
+CREATED=1
 # The untracked library and keys a build reads, from the main checkout, as release_wt.sh links them.
 for d in assets/generated vendor node_modules; do ln -sfnT "$REPO/$d" "$WT/$d"; done
 ln -sfn "$REPO/.env" "$WT/.env"
