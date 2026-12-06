@@ -3,7 +3,7 @@
 ## wire trips when one does not: a change made with no edit open, or made by an
 ## edit planned in another model before a wait.
 ##
-##   godot --headless --path . --script src/dev/docedit_probe.gd -- [--dc-cases=door,outside,stale,await]
+##   godot --headless --path . --script src/dev/docedit_probe.gd -- [--dc-cases=door,outside,stale,await,passing,steps]
 ##
 ##   door     the builder's verbs, a session's tool and the edits the window's
 ##            writers open trip nothing; each that changes a part moves the
@@ -13,13 +13,18 @@
 ##   outside  planted: an add, a move, a paint, a removal, a turn and a clear
 ##            made with no edit open, the probe's excuse taken away: each trips
 ##            the wire once, as an outside change, and names this file's line.
-##   stale    planted: a ticket taken, the model cleared for a new one, then an
-##            edit handed the ticket: it trips once, as a stale plan, naming
-##            where the ticket was taken and where the edit landed; the change
-##            is made all the same (a release build lands it as it always did).
-##   await    planted: the same across real waits, through the builder's own
-##            edit (Builder.edit), another model opened between: it trips; a
-##            ticket of the model still open does not.
+##   stale    a ticket taken on "Castle", the model cleared for a new one, then
+##            an edit handed the ticket: refused, its work never runs, nothing
+##            lands, no revision moves, counted as refused (never a trip), and
+##            the person told once in plain words naming Castle; the counts
+##            said for the counts line and for a session over MCP.
+##   await    the same across real waits, through the builder's own edit
+##            (Builder.edit), another model opened between: refused, the part
+##            keeps its colour; a ticket of the model still open lands.
+##   passing  a probe's adds handed through Builder.by, by_wait and laid_as are
+##            the probe's (excused), never a trip named on builder.gd.
+##   steps    a step edit through Shell.change_steps moves the revision and
+##            trips nothing; AuthorSteps.move outside any edit trips once.
 ## The wire is kept quiet for the planted ones (say_trips), so probe.sh's
 ## EDIT TRIPWIRE check stays for real ones, and counted instead.
 extends SceneTree
@@ -32,7 +37,7 @@ var _world: BrickWorld
 var _builder: Builder
 var _store: ModelStore
 var _doc: ModelDocument
-var _cases: PackedStringArray = PackedStringArray(["door", "outside", "stale", "await"])
+var _cases: PackedStringArray = PackedStringArray(["door", "outside", "stale", "await", "passing", "steps"])
 
 
 func _initialize() -> void:
@@ -80,11 +85,15 @@ func _run() -> void:
 				await _stale()
 			"await":
 				await _await()
+			"passing":
+				await _passing()
+			"steps":
+				await _steps()
 			_:
 				_check("a case called %s" % case, false)
 	print("")
-	print("tripped %d (outside %d, stale %d), probe's own changes excused %d"
-		% [ModelDocument.tripped, ModelDocument.tripped_outside, ModelDocument.tripped_stale,
+	print("tripped %d (outside %d), refused %d, probe's own changes excused %d"
+		% [ModelDocument.tripped, ModelDocument.tripped_outside, ModelDocument.refused_stale,
 			ModelDocument.probe_writes])
 	print("docedit: %d of the checks failed" % _failures if _failures > 0 else "docedit: all checks pass")
 	quit(1 if _failures > 0 else 0)
@@ -191,28 +200,47 @@ func _outside() -> void:
 
 func _stale() -> void:
 	await _fresh()
+	_store.title = "Castle"
 	var planned: ModelDocument.Ticket = _doc.ticket()
-	_check("a ticket names the model now: its id and generation",
-		planned.id == _doc.id and planned.generation == _world.generation() and planned.holds(_doc))
+	_check("a ticket names the model now: its id, generation and name",
+		planned.id == _doc.id and planned.generation == _world.generation() and planned.holds(_doc)
+		and planned.title == "Castle")
 	_main.call("clear_model")
 	await _frames(3)
 	_check("cleared for a new model, it no longer holds (%s -> %s)" % [planned.id.left(8), _doc.id.left(8)],
 		not planned.holds(_doc))
-	var stale: int = ModelDocument.tripped_stale
-	ModelDocument.say_trips = false
-	var landed: int = _doc.edit("", "planted", func() -> int:
+	var tripped: int = ModelDocument.tripped
+	var refused: int = ModelDocument.refused_stale
+	var parts: int = _world.brick_count()
+	var revision: int = _doc.revision
+	var bar: ModelBar = _main.get("_bar")
+	var ran: Array = [false]
+	var landed: Variant = _doc.edit("", "design", func() -> int:
+		ran[0] = true
 		return _world.add_brick("3001", 4, Transform3D.IDENTITY), planned)
-	ModelDocument.say_trips = true
-	var said: String = ModelDocument.last_trip
-	_check("an edit planned in the model before trips once as a stale plan: %s" % _quoted(said).left(220),
-		ModelDocument.tripped_stale == stale + 1 and said.contains("edit \"planted\"")
-		and said.count("res://src/dev/docedit_probe.gd:") == 2)
-	_check("and the change is made all the same, as it always was (%d)" % landed,
-		landed != 0 and _world.get_brick(landed) != null)
+	_check("an edit planned in the model before is refused: its work never runs (%s), nothing lands (%d -> %d)"
+		% [ran[0], parts, _world.brick_count()], not ran[0] and landed == null and _world.brick_count() == parts)
+	_check("and moves no revision (%d -> %d)" % [revision, _doc.revision], _doc.revision == revision)
+	_check("counted as refused (%d), never a trip (%d)" % [ModelDocument.refused_stale - refused,
+		ModelDocument.tripped - tripped], ModelDocument.refused_stale == refused + 1 and ModelDocument.tripped == tripped)
+	var told: String = bar.status_text()
+	_check("the person is told, in plain words naming the model: \"%s\"" % told,
+		told == "The design was for “Castle”, which is no longer open; nothing was changed.")
+	_doc.edit("", "design", func() -> int: return _world.add_brick("3001", 4, Transform3D.IDENTITY), planned)
+	bar.say("something else")
+	_check("told once a plan, however many of its pieces are refused (%d refusals)"
+		% (ModelDocument.refused_stale - refused), planned.told and ModelDocument.refused_stale == refused + 2)
+	_check("lands() says no for it, yes for none",
+		not ModelDocument.lands(planned, "design") and ModelDocument.lands(null, "design"))
 	var fresh: ModelDocument.Ticket = _doc.ticket()
-	_doc.edit("", "fresh", func() -> int:
+	var made: Variant = _doc.edit("", "fresh", func() -> int:
 		return _world.add_brick("3003", 1, Transform3D(Basis.IDENTITY, Vector3(80, 0, 0))), fresh)
-	_check("an edit with a ticket of the model open trips nothing", ModelDocument.tripped_stale == stale + 1)
+	_check("an edit with a ticket of the model open lands (%s)" % str(made), made is int and int(made) != 0)
+	_check("the counts are said for the counts line: \"%s\"" % ModelDocument.counts_said(),
+		ModelDocument.counts_said().contains("refused"))
+	var before: Array = [ModelDocument.tripped, ModelDocument.refused_stale - 1]
+	_check("and for a session over MCP: \"%s\"" % ModelDocument.said_since(before).left(120),
+		ModelDocument.said_since(before).begins_with("Refused: The design was for “Castle”"))
 	_builder.forget_history()
 
 
@@ -221,10 +249,10 @@ func _await() -> void:
 	var put: int = _builder.put_part("3001", 4, _on_floor(0, 0))
 	var planned: ModelDocument.Ticket = _builder.ticket()
 	await _frames(5)
-	var stale: int = ModelDocument.tripped_stale
+	var refused: int = ModelDocument.refused_stale
 	var moved: int = _builder.edit("move", _builder.move_bricks.bind({put: _on_floor(0, 80)}), planned)
-	_check("planned before a wait in the model still open: lands, trips nothing (%d)" % moved,
-		moved == 1 and ModelDocument.tripped_stale == stale)
+	_check("planned before a wait in the model still open: lands, refuses nothing (%d)" % moved,
+		moved == 1 and ModelDocument.refused_stale == refused)
 	planned = _builder.ticket()
 	_main.call("_open", CAR)
 	for _n: int in 600:
@@ -233,12 +261,68 @@ func _await() -> void:
 			break
 	await _frames(10)
 	_check("another model opened between (%d parts)" % _world.brick_count(), not planned.holds(_doc))
-	ModelDocument.say_trips = false
 	var one: int = _world.bricks()[0].id if _world.brick_count() > 0 else 0
-	_builder.edit("paint", _builder.paint_brick.bind(one, 4 if _world.get_brick(one).color_code != 4 else 1),
+	var colour: int = _world.get_brick(one).color_code
+	var painted: Variant = _builder.edit("paint", _builder.paint_brick.bind(one, 4 if colour != 4 else 1),
 		planned)
+	_check("a paint planned in the model before the wait is refused (%s): the part keeps its colour (%d)"
+		% [str(painted), _world.get_brick(one).color_code],
+		painted == null and _world.get_brick(one).color_code == colour
+		and ModelDocument.refused_stale == refused + 1)
+	_builder.forget_history()
+
+
+## The builder's frames that only pass a change on (Builder.by, by_wait):
+## a probe's add handed through them is the probe's, excused, never a trip
+## named on Builder.by (editrev F3: designfric2, savereview6_attack).
+func _passing() -> void:
+	await _fresh()
+	var tripped: int = ModelDocument.tripped
+	var excused: int = ModelDocument.probe_writes
+	var by: int = int(Builder.by("docedit-chat", _world.add_brick.bind("3001", 2,
+		Transform3D(Basis.IDENTITY, Vector3(400, 0, 0)))))
+	var waited: Variant = await Builder.by_wait("docedit-chat", _world.add_brick.bind("3001", 3,
+		Transform3D(Basis.IDENTITY, Vector3(480, 0, 0))))
+	var laid: Variant = Builder.laid_as("assistant", _world.add_brick.bind("3001", 5,
+		Transform3D(Basis.IDENTITY, Vector3(560, 0, 0))))
+	_check("adds through Builder.by, by_wait and laid_as land (%d, %s, %s)" % [by, str(waited), str(laid)],
+		by != 0 and int(waited) != 0 and int(laid) != 0)
+	_check("each named on the probe and excused (%d), none a trip (%d)" % [ModelDocument.probe_writes - excused,
+		ModelDocument.tripped - tripped], ModelDocument.probe_writes == excused + 3
+		and ModelDocument.tripped == tripped)
+	ModelDocument.say_trips = false
+	ModelDocument.excuse_probes = false
+	Builder.by("docedit-chat", _world.add_brick.bind("3001", 2, Transform3D(Basis.IDENTITY, Vector3(640, 0, 0))))
+	ModelDocument.excuse_probes = true
 	ModelDocument.say_trips = true
-	_check("a paint planned in the model before the wait trips once: %s"
-		% _quoted(ModelDocument.last_trip).left(200),
-		ModelDocument.tripped_stale == stale + 1)
+	_check("with the excuse off, the trip names this file, not builder.gd: %s" % _quoted(ModelDocument.last_trip).left(160),
+		ModelDocument.last_trip.contains("res://src/dev/docedit_probe.gd:")
+		and not ModelDocument.last_trip.contains("builder.gd"))
+	_builder.forget_history()
+
+
+## A step edit is an edit of the model: through the steps' door
+## (Shell.change_steps) it moves the revision and trips nothing; a step
+## changed outside any edit trips the wire (AuthorSteps' _put).
+func _steps() -> void:
+	await _fresh()
+	var ids: Array = []
+	for n: int in 3:
+		ids.append(_builder.put_part("3001", 4, _on_floor(n * 120.0, 400)))
+	var shell: Shell = _main.get("_shell")
+	var tripped: int = ModelDocument.tripped
+	var revision: int = _doc.revision
+	var said: String = shell.change_steps("new", [ids[2]], null)
+	_check("a new step from a part through the steps' door: %s" % said.left(80), not said.is_empty())
+	_check("moves the document's revision (%d -> %d)" % [revision, _doc.revision], _doc.revision > revision)
+	_check("and trips nothing (%d)" % (ModelDocument.tripped - tripped), ModelDocument.tripped == tripped)
+	ModelDocument.say_trips = false
+	ModelDocument.excuse_probes = false
+	var before: int = ModelDocument.tripped_outside
+	AuthorSteps.move(_world, [ids[0]], 1, "", _store.scenery)
+	ModelDocument.excuse_probes = true
+	ModelDocument.say_trips = true
+	_check("a step moved outside any edit trips the wire once: %s" % _quoted(ModelDocument.last_trip).left(160),
+		ModelDocument.tripped_outside >= before + 1 and ModelDocument.last_trip.contains("a step change")
+		and ModelDocument.last_trip.contains("res://src/dev/docedit_probe.gd:"))
 	_builder.forget_history()
