@@ -392,15 +392,22 @@ func _show_size() -> void:
 		ModelSize.coming(shell.store).size()]
 	if key == _size_key:
 		return
-	_size_key = key
 	var measured: ModelSize
 	if picked:
 		# Measured once a change for every panel (SelectionFacts): Properties
 		# measured the same parts in the frame before, all of Orthanc's on
-		# Ctrl-A.
-		measured = SelectionFacts.of(builder, world, shell.library).size()
+		# Ctrl-A. A big selection's measure once it is worked out, over the
+		# frames after it is made (perfbulk): asked again then.
+		var facts: SelectionFacts = SelectionFacts.of(builder, world, shell.library)
+		if not facts.is_whole():
+			if not facts.whole.is_connected(_show_size):
+				facts.whole.connect(_show_size, CONNECT_ONE_SHOT)
+			_size.text = ""
+			return
+		measured = facts.size()
 	else:
 		measured = ModelSize.of_model(world, shell.library, scenery, ModelSize.coming(shell.store))
+	_size_key = key
 	_size.text = measured.words()
 	# Beside what it measures: the model's after its counts and weight.
 	var after: Label = _selected if picked else _weight

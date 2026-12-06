@@ -461,16 +461,22 @@ func _refresh(_now: bool) -> void:
 	# Properties each walked all of Orthanc's 10,101 parts on Ctrl-A.
 	var facts: SelectionFacts = SelectionFacts.of(shell.builder, shell.world, shell.library)
 	var bricks: Array[BrickWorld.Brick] = facts.bricks
+	# A big selection's facts are worked out over the frames after it is made
+	# (SelectionFacts.is_whole, perfbulk): its count now, the rest once whole.
+	var whole: bool = facts.is_whole()
+	var counted: int = bricks.size() if whole else facts.count
+	if not whole and not facts.whole.is_connected(_facts_whole):
+		facts.whole.connect(_facts_whole, CONNECT_ONE_SHOT)
 	if compact:
-		var shown: bool = wanted and not bricks.is_empty()
+		var shown: bool = wanted and counted > 0
 		if visible != shown:
 			visible = shown
 		if not shown:
 			return
-	_count.text = "nothing selected" if bricks.is_empty() else (
-		"1 part" if bricks.size() == 1 else "%d parts" % bricks.size())
-	if bricks.is_empty() != _idle:
-		_idle = bricks.is_empty()
+	_count.text = "nothing selected" if counted == 0 else (
+		"1 part" if counted == 1 else "%d parts" % counted)
+	if (counted == 0) != _idle:
+		_idle = counted == 0
 		_scroll.visible = _open and not _idle
 		floor_picker.visible = _open and _idle
 		if _idle:
@@ -479,6 +485,13 @@ func _refresh(_now: bool) -> void:
 	_show_credit()
 	_show_size()
 	if not _open:
+		return
+	if not whole:
+		_shown = ""
+		_stop_joining()
+		_show_counting(counted)
+		if compact:
+			_trim()
 		return
 	var state: String = _state_of(bricks)
 	if state == _shown:
@@ -499,6 +512,25 @@ func _refresh(_now: bool) -> void:
 		_show_many(facts)
 	if compact:
 		_trim()
+
+
+## The selection's facts all worked out (SelectionFacts.whole): shown whole.
+func _facts_whole() -> void:
+	_refresh(true)
+
+
+## Many selected, their facts still being worked out: how many, and nothing
+## that is not known yet, the place's fields put away so nothing is typed
+## from the selection before (Inspector._show_many follows once whole).
+func _show_counting(count: int) -> void:
+	_title.visible = true
+	_title.text = "%d parts selected" % count
+	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+	_ids.visible = true
+	_ids.text = ""
+	for control: Control in [_colour_row, _place, _facts, _actions, _versions_button]:
+		control.visible = false
+	_show_meet(false)
 
 
 ## A compact one keeps the name, the colour by its name, the place and the
