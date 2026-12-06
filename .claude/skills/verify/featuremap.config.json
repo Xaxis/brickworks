@@ -8006,6 +8006,20 @@
       "area": "design-system"
     },
     {
+      "kind": "lib",
+      "label": "the one name question",
+      "entry": "src/ui/name_question.gd",
+      "reach": "NameQuestion: Save's name, Save as, Rename a saved model, a step's, a sub-assembly's, a palette's, a render preset's and a saved view's name, each a BwDialog (a BwSheet on a phone) whose field says a taken name (NameKey: one Unicode form, one letter case) as it is typed, offers the next free one, and Replace it in red where the holder may be replaced; tools/probe.sh questions_probe",
+      "area": "design-system"
+    },
+    {
+      "kind": "lib",
+      "label": "a panel asked in a dialog",
+      "entry": "src/ui/dialog_content.gd",
+      "reach": "DialogContent: Versions, Comments, Build together, Pattern and Send feedback, each asked in a BwDialog each time it opens and kept between openings (File › Versions…, File › Comments…, File › Build together…, Edit › Pattern…, Help › Send feedback…)",
+      "area": "design-system"
+    },
+    {
       "kind": "ui",
       "label": "the studio frame",
       "entry": "src/ui/studio/studio_frame.gd",

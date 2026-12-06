@@ -841,7 +841,14 @@ Whether what you built is still there tomorrow, and still means the same thing.
   name's file, as before). Over any other saved model, Save asks ("“X” is a
   saved model already, and this is not it…", `ModelBar.ask_name_taken`, the
   field offering a free name, control `save_name_replace` for **Replace
-  it**); Cancel saves nothing and says so. Before, the working model was its
+  it**, the red third answer, one press away whatever the field holds); Cancel
+  saves nothing and says so. Since unit questions (12-06) every name asked
+  here is the one NameQuestion (src/ui/name_question.gd; recipe in
+  design-system.md): a taken name, by NameKey (one Unicode form, one letter
+  case), said under the field as it is typed and Save off until the name is
+  free, never after the press; `tools/probe.sh questions_probe` drives Save,
+  Save as and Rename through it and writes the same bytes as ngint's for 20
+  saves. Before, the working model was its
   name's file: a link's copy saved as "Train (copy)" behind the sign-in
   screen came back from a reload as "Train" and Ctrl+S wrote its 30 parts
   over the person's own 12. Every path that names a working model takes
