@@ -10740,7 +10740,7 @@ func _fit_panels() -> void:
 	# keeping its 60%, and the bin as many tiles across as the room allows:
 	# six in a laptop's 1280 x 720, five at 1100 x 700. The rails show
 	# whether their columns are open or not.
-	var both: bool = right and units * (1.0 - _both_share()) - SideDock.RAIL_WIDTH * rails \
+	var both: bool = right and units * (1.0 - BOTH_SHARE) - SideDock.RAIL_WIDTH * rails \
 		>= _parts_wide(_least_across()) + _right_wide()
 	# A drawer is as wide as it was before the bin had a column to itself.
 	if phone:
@@ -10787,7 +10787,7 @@ func _fit_bin(opening: SideDock = null) -> void:
 	var rails: float = 2.0 if _props_dock != null or _chat_dock.visible else 1.0
 	var share: float = MODEL_SHARE
 	if _columns == "wide":
-		share = _both_share() if right_open else WIDE_SHARE
+		share = BOTH_SHARE if right_open else WIDE_SHARE
 	# And the tools' column's room out of the bin's, not the model's: beside
 	# Stress's panel the bin kept six across at 1280 x 720, and the row was
 	# wider than the window (APP_UX6 timelinefit).
@@ -10809,11 +10809,10 @@ func _fit_bin(opening: SideDock = null) -> void:
 
 
 
-## Under the studio's frame (studioshell): the model keeps 52% beside both
-## columns, not half; the parts column is three tiles across at the least
-## and five at the most, so a laptop's 1280 shows the parts, the model and
+## Under the studio's frame (studioshell): the parts column is three tiles
+## across at the least and five at the most, and the properties' 300 wide,
+## so a laptop's 1280 shows the parts, the model (its half, BOTH_SHARE) and
 ## what is selected together, as Figma and Blender show theirs.
-const FRAME_BOTH_SHARE := 0.48
 const FRAME_LEAST_ACROSS := 3
 const FRAME_MOST_ACROSS := 5
 ## The properties' column under the frame: 300, as the compact properties
@@ -10834,11 +10833,6 @@ func _side_wide(dock: SideDock) -> float:
 ## properties' (_side_wide), or SIDE_WIDE on a phone's layout.
 func _right_wide() -> float:
 	return _side_wide(_props_dock) if _props_dock != null else SIDE_WIDE
-
-
-## The model's share of the window where both columns show.
-func _both_share() -> float:
-	return FRAME_BOTH_SHARE if _frame != null else BOTH_SHARE
 
 
 ## The fewest tiles across the parts column is made.

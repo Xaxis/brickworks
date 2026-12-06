@@ -93,9 +93,14 @@ func _run() -> void:
 	_main.call("clear_model")
 	_camera.frame(AABB(Vector3(-260, 0, -160), Vector3(520, 60, 320)))
 	await _frames(40)
-	_check("a laptop's columns take turns (\"%s\") and the bin is open, %d parts in sight"
-		% [_main.get("_columns"), _tiles_in_sight()],
-		_main.get("_columns") == "turns" and bin_dock.is_open() and _tiles_in_sight() >= 24)
+	# Under the studio's frame (studioshell) a laptop shows both columns
+	# ("wide"), the bin narrower beside the properties; before, they took
+	# turns and the bin was wider.
+	var framed: bool = _main.get("_frame") != null
+	_check("a laptop's columns are %s (\"%s\") and the bin is open, %d parts in sight"
+		% ["both shown" if framed else "taking turns", _main.get("_columns"), _tiles_in_sight()],
+		_main.get("_columns") == ("wide" if framed else "turns") and bin_dock.is_open()
+		and _tiles_in_sight() >= (LEAST_TILES if framed else 24))
 	_keeps_share()
 
 	var laid: int = 0

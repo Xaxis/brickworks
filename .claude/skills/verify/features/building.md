@@ -360,8 +360,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   a one-line note over the model's foot for 4.5 s; the foot line is facts only
   (`StatusBar.facts_only`: no hint, no stud size). The parts column is the parts
   alone; the colours are under the properties down the right, which is open
-  where both columns fit (`FRAME_BOTH_SHARE` 0.48, three to five tiles across,
-  so both show at 1280) and opens with a selection where it was folded
+  where both columns fit (the model's half, the parts three to five tiles
+  across, the properties 300: both show at 1280) and opens with a selection where it was folded
   (`Main._inspector_follows`). `columns sized by a drag` (`SideDock.make_resizable`):
   a grip at each column's inner edge, the width in `ShellPrefs` parts_width /
   properties_width. Every control of the frame takes its look from one Theme by
