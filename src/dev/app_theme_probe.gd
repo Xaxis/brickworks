@@ -370,6 +370,35 @@ func _dialog(host: Control) -> void:
 		if how == "outside_kept":
 			asked.close(BwDialog.Result.DISMISSED)
 		await _wait_ms(250)
+	# A field in it: it has the keys, and Return answers as the primary, once.
+	var naming: BwDialog = BwDialog.create(host, "Name the model", "", "Save", "Cancel")
+	var name_field: BwField = BwField.text("Name")
+	naming.body().add_child(name_field)
+	var answers: Array = [0, null, ""]
+	naming.answered.connect(func(result: BwDialog.Result) -> void:
+		answers[0] += 1
+		answers[1] = result
+		answers[2] = (name_field.control as LineEdit).text)
+	naming.ask()
+	await _frames(3)
+	var box: LineEdit = name_field.control as LineEdit
+	_check("a dialog with a field gives the field the keys", box.has_focus())
+	for letter: Key in [KEY_C, KEY_A, KEY_S, KEY_T, KEY_L, KEY_E]:
+		var typed := InputEventKey.new()
+		typed.keycode = letter
+		typed.physical_keycode = letter
+		typed.unicode = OS.get_keycode_string(letter).to_lower().unicode_at(0)
+		typed.pressed = true
+		Input.parse_input_event(typed)
+	Input.flush_buffered_events()
+	await _frames(1)
+	_key(KEY_ENTER)
+	await _frames(2)
+	_key(KEY_ENTER)
+	await _frames(2)
+	_check("Return in it answers PRIMARY once, with the words typed (%d answers, %s, \"%s\")" % [answers[0],
+		str(answers[1]), answers[2]], answers[0] == 1 and answers[1] == BwDialog.Result.PRIMARY and answers[2] == "castle")
+	await _wait_ms(250)
 	# A danger question: Return does not take it.
 	var danger: BwDialog = BwDialog.create(host, "Forget it all?", "", "Forget", "Keep")
 	danger.danger = true
