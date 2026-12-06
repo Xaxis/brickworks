@@ -130,9 +130,10 @@ probe reships alone.
   of the same code and checked current by `fresh_import.sh --check`), one
   app at a time through `tools/probe.sh`: Simple at 390 by finger and at
   1280 by mouse (`simplemore_probe`, both ran), and frames while building on
-  75969-1 and Orthanc (`cadtask_frames`, queued behind the same train's
-  GPU-held checks and stopped at the bound). Full was judged in the
-  browser, the same studio built for the web, as in round thirteen.
+  75969-1 and Orthanc (`cadtask_frames`, ran at 08:35Z after 90 minutes in
+  the queue; `probe.sh` calls it failed only because a measure prints no
+  "ok" line). Full was judged in the browser, the same studio built for the
+  web, as in round thirteen.
 - **The box** ran at loads of 33 to 93 throughout. Seconds are this box's
   at that load, not a phone's; counts and bytes are not stretched.
 
@@ -449,6 +450,22 @@ since:
 
 ### Frames while building
 
+**The desktop, this round,** from the `pre261` snapshot through `gpu` at
+1400 x 900 (`cadtask_frames`, `studio/desktop_frames.json`; median / worst
+whole frame; load 16 to 17, a quiet box):
+
+| | orbit | place | Select all | delete | undo | a step | idle | open | timeline open |
+|---|---|---|---|---|---|---|---|---|---|
+| 75969-1 (925 parts) | 13.4 / 19.0 ms | 14.4 / **130.8** ms | 15.2 / 62.2 ms | 14.7 / 42.4 ms | 19.7 / 40.0 ms | 14.8 / 22.0 ms | 12.4 / 15.1 ms | 1.06 s | 0.78 s |
+| Orthanc (9,429 parts) | 19.1 / 70.8 ms | 18.1 / 25.2 ms | 27.7 / **440.4** ms | 19.6 / 80.4 ms | 20.2 / **122.9** ms | 17.9 / 24.9 ms | 19.2 / 24.0 ms | 1.51 s | **2.22 s** |
+
+- Round thirteen read Orthanc's Select all at 542 ms and 75969-1's sweep
+  at 296 ms worst, at loads of 37 to 64; today's quiet box reads 440 and
+  131 ms. A different load, so not a measure of change, but **Select all
+  on Orthanc is still the longest frame in the studio, near half a
+  second**, and Orthanc's timeline takes 2.2 s to open.
+- Every median is under 28 ms, inside two frames at 60 Hz.
+
 Round thirteen's frames on the same build, the app's own work per frame
 (p50 / p95 / worst), at 1280 by mouse on the car (61 parts), loads 65 to 93:
 
@@ -475,7 +492,9 @@ Round thirteen's frames on the same build, the app's own work per frame
    browser**: each re-reads what a placed part touches on the main thread
    (liftframe3 cut the lift's floor walk; the put is next) (**bigframes**).
 3. **Big models' long frames:** Select all outlines every part in one
-   frame; an orbit of a set redraws every part's outline mask (**bigframes**).
+   frame (440 ms on Orthanc on the desktop today, 195 ms on 75969-1 in the
+   browser); an undo on Orthanc 123 ms; an orbit of a set in the browser
+   redraws every part's outline mask (**bigframes**).
 
 ## Beauty
 
