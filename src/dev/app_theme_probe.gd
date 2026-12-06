@@ -415,7 +415,22 @@ func _dialog(host: Control) -> void:
 	var forget: Button = danger.get_node("%Primary")
 	_check("a danger question draws its answer as DangerButton and gives the keys to the other",
 		forget.theme_type_variation == &"DangerButton" and (danger.get_node("%Secondary") as Button).has_focus())
+	_click(Vector2(4, 4))
+	await _frames(2)
+	_check("a click beside a danger question does not close it", is_instance_valid(danger) and not danger._closing)
 	danger.close(BwDialog.Result.DISMISSED)
+	await _wait_ms(250)
+	# Words typed are never thrown away by a stray click.
+	var typing: BwDialog = BwDialog.create(host, "Name the step", "", "Name it", "Cancel")
+	typing.body().add_child(BwField.text("Name"))
+	typing.ask()
+	await _frames(3)
+	_click(Vector2(4, 4))
+	await _frames(2)
+	_check("a click beside a dialog with a field does not close it", is_instance_valid(typing) and not typing._closing)
+	_key(KEY_ESCAPE)
+	await _frames(2)
+	_check("Escape still does", not is_instance_valid(typing) or typing._closing)
 	await _wait_ms(250)
 	before.queue_free()
 

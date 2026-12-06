@@ -18,8 +18,9 @@
 ##   wheel, and the keyboard's Tab goes round inside it.
 ## - Escape and the close button answer DISMISSED, which is never the
 ##   primary act. A click on the dim beside it does too, unless
-##   [member close_on_outside] is off: a dialog with fields typed into, or
-##   one whose primary act cannot be taken back, keeps it off.
+##   [member close_on_outside] is off, or the dialog has a field to type in
+##   or a danger answer: those keep it, whatever close_on_outside says, so
+##   a stray click never throws away words or the way back.
 ## - The primary button has the focus as it opens (the first field, if it
 ##   has fields), and the focus goes back where it was when it closes.
 ## - It rises and fades in over BwTokens.MOTION.open and out over close;
@@ -56,6 +57,8 @@ var result: Result = Result.DISMISSED
 var _host: Node
 var _focus_before: Control
 var _closing: bool = false
+## It has a field to type in: a click beside it never closes it.
+var _typed_in: bool = false
 var _tween: Tween
 
 @onready var _root: Control = %Root
@@ -184,6 +187,7 @@ func _trap_focus() -> void:
 		# once: the dialog is closing after the first.
 		if stop is LineEdit and not (stop as LineEdit).text_submitted.is_connected(_submitted):
 			(stop as LineEdit).text_submitted.connect(_submitted)
+	_typed_in = field != null
 	if field != null:
 		field.grab_focus()
 	elif danger and _secondary.visible:
@@ -219,7 +223,8 @@ func _on_outside(event: InputEvent) -> void:
 	var press := event as InputEventMouseButton
 	if press == null or not press.pressed or press.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if close_on_outside and not _panel.get_global_rect().has_point(press.global_position):
+	if close_on_outside and not danger and not _typed_in \
+			and not _panel.get_global_rect().has_point(press.global_position):
 		close(Result.DISMISSED)
 
 

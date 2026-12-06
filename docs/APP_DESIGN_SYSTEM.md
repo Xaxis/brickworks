@@ -44,6 +44,38 @@ unset, and the screens move onto it one by one ("Migration", below).
 - **Every control has a name** a screen reader says (its words, or
   `accessibility_name` for a picture alone), and the keyboard reaches it.
 
+### Closing: one law for every surface
+
+The UI inventory (bench/results/rethink-2026-12-06/uiinventory.md, its
+contact sheet uiinventory/contact_sheet_desktop_full.png) opened the 39
+surfaces of the desktop studio: 17 variants in 8 families, 14 corner radii,
+8 title sizes, 5 ways to close, and Escape doing nothing on Library, My
+collection and Settings (whose own file closes Keys on Escape), Cable/hose,
+the tour, the split view, the side panels and the phone's sheets. Every
+surface moved onto the system closes BwDialog's way, and nothing else does:
+
+- **Escape always closes** the newest surface (a popover before the dialog
+  under it), answering DISMISSED. No panel keeps a list of its own, and none
+  lets Escape through to the app.
+- **One close control**, the × at the right of the title row (IconButton,
+  named "Close"): never a second Close or OK at the foot beside it.
+- **The answers at the foot**: the secondary left, the primary right, in that
+  order on every platform (the engine swaps them on Windows; ours do not).
+  On a phone they stack, the primary first. An answer is a verb ("Delete",
+  "Publish"), never OK; a surface that only shows something has no answers,
+  only its ×. A mode left for the whole model (the timeline, Build it, a
+  sub-assembly) keeps Look.DONE ("Done") in its bar, which is not a surface.
+- **A click beside it** closes a dialog that asks nothing typed and nothing
+  that cannot be taken back, and every popover; a dialog with fields, or
+  with a danger answer, keeps it off (`close_on_outside`).
+- **The primary** is PrimaryButton, one per surface; what cannot be taken
+  back is DangerButton (Delete and Remove were blue, Clear it red), and the
+  keys start on its secondary.
+- **The keys** go to the first field, else the primary, and come back where
+  they were; Tab stays inside; Return in a field answers as the primary.
+- **One title**: DialogTitle (17, strong, left) in the title row. **One
+  corner**: Dialog's r3, a sheet's r4 top.
+
 `tools/check.sh --lists` (run by every merge) counts the three hand-styled
 kinds in the app's code (src/, its probes aside) and fails when any is above
 its ceiling: 1,736 overrides, 179 hand-drawn boxes, 97 uses of the stock
@@ -281,39 +313,58 @@ Python suite's.
 ## Migration
 
 Every step is one unit with a walk of the screens it moved in both themes at
-1280 and 390, its probes, and the ratchet's ceilings lowered.
+1280 and 390, its probes, and the ratchet's ceilings lowered. The families
+(A-H) are the UI inventory's (uiinventory.md section 3); each step ends one
+or more of them, so the 17 variants it measured fall to the components'
+few. Each surface it moves closes by the law above.
 
 1. **Make the theme the app's.** Set `gui/theme/custom` to the dark theme (and
    light by the person's choice, as the site's), call `BwTheme.warm` at the
-   first idle frame, move ui/ back into the web's first pack
-   (tools/web/pck_split.py), and retire look.gd's changes to the engine's
-   default theme. Every engine control then takes the system's look at
-   once; walk every screen for what an override was holding up.
-2. **Questions** (BwDialog): the 29 stock dialogs made with `.new()` (Clear the
-   baseplate, Start new, Save changes, Save and Save as, About, Delete and
-   Rename a saved model, Plan steps, Move to and Name a step, the photo
-   questions, the sub-assembly and palette names), then the 10 classes that
-   extend AcceptDialog or ConfirmationDialog. The biggest gain for the least
+   first idle frame, and retire look.gd's changes to the engine's default
+   theme (its tick boxes, menus and dialog faces are the theme's now). The
+   themes already ship with the engine on the web (tools/web/pck_split.py).
+   Every engine control then takes the system's look at once; walk every
+   screen for what an override was holding up. Ends family A's grey title
+   bar and the 6 alphas of the panel's dark typed by hand.
+2. **Questions** (BwDialog; family A): the 29 stock dialogs made with
+   `.new()` (Clear the baseplate, Start new, Save changes, Save and Save as,
+   About, Delete and Rename a saved model, Plan steps, Move to and Name a
+   step, the photo questions, the sub-assembly and palette names), then the
+   10 classes that extend AcceptDialog or ConfirmationDialog. Ends the two
+   close controls (× and a Close or OK), About's OK, update_dialog's Cancel
+   called OK, and Delete and Remove in blue. The biggest gain for the least
    risk: every question in the app the same.
-3. **The panels over the model** (BwDialog with content): Library, My
-   collection, Render, Share, Account, Make a minifigure, Mosaic, Brickify,
-   Make a part, Keys and Settings. Each the same frame, title and close.
-4. **Docks** (BwDock): the parts bin, the model tree, Properties, the
-   assistant, and the tool column's panels (Motions, Simulate, Stress, ...),
-   with the studio's new layout (task 241).
-5. **Toolbars** (BwToolbar): the toolbar, the timeline, the find and finish
-   bars, Build it's bars, the print and mould tools, fed by the command
-   registry (task 243).
-6. **Notices** (BwToast): what just happened (the status bar's words, the
-   phone's and Simple's pill). Offers that wait for an answer (Reload, an
-   update, seat old parts) are not toasts: they become a line in the panel
-   they belong to, or a BwDialog.
+3. **The panels over the model** (BwDialog with content; family C):
+   Library, My collection, Render, Share, Account, Make a minifigure,
+   Mosaic, Brickify, Make a part, Print on a part, Printed versions, Keys
+   and Settings. Ends Escape doing nothing on Library, My collection and
+   Settings, Close at the top in some and at the foot in others, and
+   Render's own button; main.gd's own list of what Escape closes
+   (`main.gd:15312`) goes with it. Share's 5.2 s first open is its own
+   unit's to cut (it builds its whole form at once).
+4. **Docks** (BwDock; family D): the parts bin, the model tree, Properties,
+   the assistant (radius 0 today), and the tool column's panels (Motions,
+   Simulate, Stress, Colour the hidden parts, Comments on parts, Compare,
+   Cable/hose with its Done and no Escape), with the studio's new layout
+   (task 241).
+5. **Toolbars** (BwToolbar; Toolbar, TopBar, ToolRail, FloatingBar): the
+   toolbar, the timeline, the find and finish bars, Build it's bars, the
+   split view's bar (no Escape), the print and mould tools, fed by the
+   command registry (task 243).
+6. **Notices** (BwToast; family E): what just happened (the status bar's
+   words, the phone's and Simple's pill). Offers that wait for an answer
+   (Reload, an update, seat old parts) are not toasts: they become a line in
+   the panel they belong to, or a BwDialog; their own blue and their own
+   button helper go.
 7. **Forms and choices** (BwField, BwSegmented): sign in, the AI forms,
    Settings, Share's form; the 20 rows of toggle buttons and tab bars.
-8. **Popovers** (BwPopover): the command finder, a comment's card, What's
-   This?, the typed number, the colour picker.
-9. **The phone** (BwSheet): phone_shell's Sheet and the steps bar's sheets,
-   with touch_sizing.gd's moving of panels retired.
+8. **Popovers** (BwPopover; family H): the command finder (radius 8 today,
+   and the engine's face on the web), a comment's card, What's This?, the
+   typed number, the colour picker.
+9. **The phone and the cards** (BwSheet; families F and G): phone_shell's
+   Sheet (Done, no Escape) and Simple's More sheet, the steps bar's sheets,
+   the sign-in gate's and the studio start's cards (radius 8 and 14), with
+   touch_sizing.gd's moving of panels retired.
 
 ## Inventory: every dialog and panel today, by the component that replaces it
 
