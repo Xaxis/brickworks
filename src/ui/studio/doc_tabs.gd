@@ -48,7 +48,9 @@ func _init() -> void:
 	# its own set on it: the theme's ratchet, tools/check.sh --lists).
 	_dot.self_modulate = Color(1.0, 0.95, 0.35)
 	_dot.text = "●"
-	_dot.tooltip_text = "Save (Ctrl+S)"
+	# "Save (Ctrl+S)", the key as the person's keymap has it.
+	_dot.tooltip_text = tr("Save (%s)") % Keymap.said("save") if not Keymap.said("save").is_empty() \
+		else tr("Save")
 	_dot.accessibility_name = "Save"
 	_dot.accessibility_description = "Changed since it was saved"
 	FocusGuard.by_keyboard(_dot)

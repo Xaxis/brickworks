@@ -13881,6 +13881,12 @@ func _radial_hole(at: Vector2) -> float:
 ## The press is the ring's: no part follows the finger, nothing is put down
 ## where it lifts, and the view does not turn with it.
 func _radial_armed() -> void:
+	# A part taken up since the press: a finger that carried it, on a box too
+	# loaded for the ring's own watch to see it move (devicewalk ipadside at
+	# load 86, the ring over the part in hand and the walk's taps on it).
+	if _builder.is_carrying() or _dragging_part or _grabbing:
+		_radial.call("cancel")
+		return
 	for bar: Control in _selection_bars():
 		bar.visible = false
 	_bars_aside = true

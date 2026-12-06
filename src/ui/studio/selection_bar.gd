@@ -84,6 +84,10 @@ func _ready() -> void:
 			button.icon = StudioLook.icon(str(item[1]), 20.0, self)
 		elif command == "more":
 			button.text = "•••"
+			# Under a finger at the finger's scale: drawn in the desk's type it
+			# was 7 points on a phone (phone_flow, under the 12 every word keeps).
+			if Phone.on():
+				button.add_theme_font_size_override("font_size", roundi(finger * 0.4))
 		var words: String = tr(str(item[2]))
 		button.tooltip_text = commands.tip(command, words) if command != "more" and command != "inspect" else words
 		button.accessibility_name = button.tooltip_text
