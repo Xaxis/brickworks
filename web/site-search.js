@@ -30,7 +30,6 @@ import { avatarHtml, escapeHtml, langAt, say } from "/card.js";
 
 const KEY = "brickworks.search.recent";
 const RECENT_MOST = 6;
-const WAIT_MS = 40;
 const LEAST = 2;
 const KINDS = ["builds", "builders", "sets", "talk", "docs"];
 /// A group's name, in the page's language.
@@ -165,7 +164,6 @@ export function startBox(form) {
   const opener = form.querySelector(".site-search-open");
   const cancel = form.querySelector(".site-search-close");
   let question = 0;
-  let timer = 0;
   let pending = null;
   let shown = null;
   const options = () => [...list.querySelectorAll('[role="option"]')];
@@ -208,7 +206,6 @@ export function startBox(form) {
     list.dataset.for = q;
   };
   field.addEventListener("input", () => {
-    clearTimeout(timer);
     // An answer on its way is for what was typed before: never shown.
     question += 1;
     const q = asked(field.value);
@@ -220,7 +217,10 @@ export function startBox(form) {
     }
     // Until it comes, the rows found say what is typed now.
     if (shown && !list.hidden && q.length >= LEAST) fill(rowsHtml(q, shown));
-    timer = setTimeout(show, q.length >= LEAST ? WAIT_MS : 0);
+    // Asked at once: the one before is aborted, so a wait coalesced
+    // nothing a person types (a key every 150 ms or more) and only added
+    // its 40 ms to every answer (p95 158 ms on a preview, bar 150; sitelane).
+    show();
   });
   field.addEventListener("keydown", (event) => {
     const all = options();
