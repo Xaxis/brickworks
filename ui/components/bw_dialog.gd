@@ -66,6 +66,8 @@ var result: Result = Result.DISMISSED
 var _host: Node
 var _focus_before: Control
 var _closing: bool = false
+## What was put away to fit over the keyboard (_above_keyboard).
+var _squeezed: Array[Control] = []
 ## The frame it came up in, and how many after it Escape closes it.
 var _up_frame: int = 0
 const ESCAPE_AFTER_FRAMES := 2
@@ -232,6 +234,14 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_lay_out)
 	_trap_focus.call_deferred()
 	_animate(true)
+	# Above the on-screen keyboard while a field in it is typed in: the
+	# app's TouchSizing (found by its group, so the component needs none of
+	# the app) says how much of the window the keyboard covers. Under it, a
+	# name typed into Save on a phone went on out of sight (phonewalk2).
+	var sizing: Node = get_tree().get_first_node_in_group(&"touch_sizing")
+	if sizing != null and sizing.has_signal(&"keyboard_moved"):
+		sizing.connect(&"keyboard_moved", _above_keyboard.bind(sizing))
+		_above_keyboard.call_deferred(sizing)
 
 
 ## The row with a third answer: it at the far left, then the room, then
@@ -240,6 +250,46 @@ func _place_extra() -> void:
 	_buttons.move_child(_extra, 0)
 	_buttons.move_child(_secondary, -1)
 	_buttons.move_child(_primary, -1)
+
+
+## Laid out in the room above the keyboard ([param sizing]'s keyboard_over:
+## 0 while it is down or typed in elsewhere): a dialog centred there, a
+## sheet standing on it. Where that room is shorter than the dialog (a
+## phone on its side, its keyboard half the screen), the words over the
+## fields go, then the fields' labels, so the title, the field typed in and
+## the answers stay in sight; all back once the keyboard goes.
+func _above_keyboard(sizing: Node) -> void:
+	if not is_instance_valid(sizing) or _closing:
+		return
+	var under: float = float(sizing.call(&"keyboard_over", self))
+	_frame.offset_bottom = _frame.offset_top - under
+	if under <= 0.0:
+		for put_away: Control in _squeezed:
+			if is_instance_valid(put_away):
+				put_away.visible = true
+		_squeezed.clear()
+		return
+	# Measured once as the keyboard comes; kept so while it stays up.
+	if not _squeezed.is_empty():
+		return
+	var room: float = get_viewport().get_visible_rect().size.y - under - 16.0
+	var tall: float = _panel.get_combined_minimum_size().y
+	if tall <= room:
+		return
+	if _message.visible:
+		_message.visible = false
+		_squeezed.append(_message)
+		tall -= _message.size.y + float(_body.get_theme_constant(&"separation"))
+	if tall <= room:
+		return
+	var walk: Array[Node] = [_body]
+	while not walk.is_empty():
+		var node: Node = walk.pop_back()
+		walk.append_array(node.get_children())
+		var label := node as Label
+		if label != null and label.visible and label.theme_type_variation == &"FieldLabel":
+			label.visible = false
+			_squeezed.append(label)
 
 
 ## Its width for the window it is in.

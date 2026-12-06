@@ -24,21 +24,6 @@ func _ready() -> void:
 	_grip.gui_input.connect(_on_grip)
 	for button: Button in [_primary, _secondary, _extra]:
 		button.custom_minimum_size.y = BwTokens.CONTROL_TOUCH
-	# Above the on-screen keyboard while a field in it is typed in: the
-	# app's TouchSizing (found by its group, so the component needs none of
-	# the app) says how much of the window the keyboard covers. Under it, a
-	# name typed into Save on a phone went on out of sight (phonewalk2).
-	var sizing: Node = get_tree().get_first_node_in_group(&"touch_sizing")
-	if sizing != null and sizing.has_signal(&"keyboard_moved"):
-		sizing.connect(&"keyboard_moved", _above_keyboard.bind(sizing))
-		_above_keyboard.call_deferred(sizing)
-
-
-func _above_keyboard(sizing: Node) -> void:
-	if not is_instance_valid(sizing) or _closing:
-		return
-	var under: float = float(sizing.call(&"keyboard_over", self))
-	_frame.offset_bottom = _frame.offset_top - under
 
 
 ## Stacked under the thumb: the primary, the third answer, Cancel last.
