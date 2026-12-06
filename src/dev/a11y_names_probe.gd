@@ -420,17 +420,25 @@ func _by_hand() -> void:
 	files.queue_free()
 	await _frames(4)
 	# Saved models, and its questions.
-	var saved: AcceptDialog = _main.get("_saved_models")
+	# BwDialogs, drawn in the app's own window: walked with it.
+	var saved: Node = _main.get("_saved_models")
 	saved.call("open")
 	await _frames(10)
-	if saved.visible:
+	if bool(saved.call("is_open")):
 		_walk_all("saved models")
 		await _shot("saved_models")
-		for question_name: String in ["_confirm_delete", "_rename"]:
-			var question: Window = saved.get(question_name)
+		for asking: String in ["_ask_delete", "_ask_rename"]:
+			saved.call(asking, "Probe")
+			await _frames(10)
+			_walk_all("saved models' " + asking.trim_prefix("_ask_"))
+			await _shot("saved models' " + asking.trim_prefix("_ask_"))
+			var question: BwDialog = BwDialog.newest()
 			if question != null:
-				await _walk_window(question, "saved models' " + question_name.trim_prefix("_"))
-		saved.hide()
+				question.close(BwDialog.Result.DISMISSED)
+			await _frames(10)
+		if BwDialog.newest() != null:
+			BwDialog.newest().close(BwDialog.Result.DISMISSED)
+		await _frames(10)
 	# The other choosers: Open a model from a file, Brickify's, the
 	# collection's list.
 	var bar: Node = _main.get("_bar")

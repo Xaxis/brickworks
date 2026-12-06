@@ -685,12 +685,13 @@ func _unsaved(file: String) -> void:
 		_reference.opacity * 100.0, _store.has_unsaved_work()], _store.has_unsaved_work()
 		and is_equal_approx(_reference.opacity, 0.7))
 	var bar: ModelBar = _main.get("_bar")
-	var confirm: ConfirmationDialog = bar.get("_confirm_new")
 	await bar.ask_for_new()
 	await _frames(3)
-	_check("...so File › New asks first (%s)" % confirm.visible, confirm.visible)
+	var confirm: BwDialog = bar.get("_confirm_new")
+	_check("...so File › New asks first (%s)" % (confirm != null), confirm != null)
 	await _shot("new_asks")
-	confirm.hide()
+	if confirm != null:
+		confirm.close(BwDialog.Result.DISMISSED)
 	await _frames(2)
 	_check("...and nothing was begun (%d part, the picture there)" % _model_bricks().size(),
 		_model_bricks().size() == 1 and _reference.has_picture())

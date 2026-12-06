@@ -164,9 +164,14 @@ func _checks() -> void:
 	var flex: Shell.Command = _shell.command("flex")
 	_check("the flex tool is named for a cable (%s)" % flex.words, flex.words.begins_with("Cable"))
 	_check("Instructions under File, Export", (Shell.SUBMENUS["export"] as Array).has("instructions"))
-	var clear: ConfirmationDialog = _bar.get("_confirm")
-	_check("Clear it is red (%s)" % clear.get_ok_button().theme_type_variation,
-		clear.get_ok_button().theme_type_variation == &"DangerButton")
+	_bar.call("_ask_to_clear")
+	await _frames(2)
+	var clear: BwDialog = _bar.get("_confirm")
+	var role: StringName = clear.primary_button().theme_type_variation if clear != null else &""
+	_check("Clear it is red (%s)" % role, role == &"DangerButton")
+	if clear != null:
+		clear.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
 	var dialog: Node = _shell.get("library_dialog")
 	dialog.call("open", "sets")
 	await _frames(20)
@@ -351,11 +356,10 @@ func _fan() -> void:
 	_main.call("_maybe_open_library")
 	for _n: int in 120:
 		await process_frame
-		var asking: Variant = _bar.get("_confirm_open")
-		if asking is Window and (asking as Window).visible:
+		var asking: BwDialog = _bar.get("_confirm_open")
+		if asking != null:
 			print("UX12 p2: asked to save what was there first; answered Don't save")
-			(asking as Window).hide()
-			_bar.emit_signal("_replace_answered", "discard")
+			asking.extra_button().pressed.emit()
 			break
 	await _until_still(240)
 	await _step("p2_03_set_open", "the set opened, as Library's Open opens it")
@@ -1047,11 +1051,10 @@ func _open_menu(shot: String, what: String) -> void:
 func _answer_dont_save() -> void:
 	for _n: int in 60:
 		await process_frame
-		var asking: Variant = _bar.get("_confirm_open")
-		if asking is Window and (asking as Window).visible:
+		var asking: BwDialog = _bar.get("_confirm_open")
+		if asking != null:
 			print("UX12: asked to save what was there first; answered Don't save")
-			(asking as Window).hide()
-			_bar.emit_signal("_replace_answered", "discard")
+			asking.extra_button().pressed.emit()
 			return
 
 

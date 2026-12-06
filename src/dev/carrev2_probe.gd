@@ -93,12 +93,15 @@ func _probe_name() -> String:
 ## New pressed now: whether it asked (and the question put away unanswered).
 func _new_asks() -> bool:
 	var bar: ModelBar = _bar()
-	var ask: ConfirmationDialog = bar.get("_confirm_new")
-	ask.hide()
+	var ask: BwDialog = bar.get("_confirm_new")
+	if ask != null:
+		ask.close(BwDialog.Result.DISMISSED)
 	await bar.ask_for_new()
 	await _frames(4)
-	var asked: bool = ask.visible
-	ask.hide()
+	ask = bar.get("_confirm_new")
+	var asked: bool = ask != null
+	if ask != null:
+		ask.close(BwDialog.Result.DISMISSED)
 	await _frames(2)
 	return asked
 

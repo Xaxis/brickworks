@@ -213,37 +213,43 @@ func _versions() -> void:
 ## File, Open, Rename or delete saved models…, and Delete's question.
 func _saved_models() -> void:
 	print("\n  File, Open, Rename or delete saved models…")
-	var dialog: AcceptDialog = _main.get("_saved_models")
-	dialog.call("open")
+	# BwDialogs: their look is the theme's, which app_theme_probe checks.
+	var saved: Node = _main.get("_saved_models")
+	saved.call("open")
 	await _frames(10)
-	if not _check("it opens", dialog.visible):
+	if not _check("it opens", bool(saved.call("is_open"))):
 		return
-	await _in_the_look(dialog, "Saved models")
 	await _shot("08_saved_models")
-	var question: ConfirmationDialog = dialog.get("_confirm_delete")
-	question.dialog_text = "Delete “Probe”? It goes from this computer."
-	question.popup_centered()
-	await _in_the_look(question, "Saved models' Delete question")
-	await _shot("09_saved_models_delete")
-	question.hide()
-	var rename: ConfirmationDialog = dialog.get("_rename")
-	rename.popup_centered()
-	await _in_the_look(rename, "Saved models' Rename")
-	rename.hide()
-	dialog.hide()
-	await _frames(5)
+	saved.call("_ask_delete", "Probe")
+	await _frames(10)
+	var question: BwDialog = saved.get("_confirm_delete")
+	if _check("its Delete question, Delete in the danger role", question != null
+			and question.primary_button().theme_type_variation == &"DangerButton"):
+		await _shot("09_saved_models_delete")
+		question.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
+	saved.call("_ask_rename", "Probe")
+	await _frames(10)
+	var rename: NameQuestion = saved.get("_rename")
+	if _check("its Rename asks the one name question", rename != null and rename.dialog != null):
+		rename.dialog.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
+	var list: BwDialog = BwDialog.newest()
+	if list != null:
+		list.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
 
 
 func _about() -> void:
 	print("\n  Help, About Brickworks")
 	_check("About can be pressed", _shell.run("about"))
 	await _frames(10)
-	var dialog: Window = _shell.get("_about")
-	if _check("it opens", dialog != null and dialog.visible):
-		await _in_the_look(dialog, "About")
+	var dialog: BwDialog = _shell.get("_about")
+	if _check("it opens", dialog != null and dialog.is_inside_tree()):
+		await _frames(10)
 		await _shot("10_about")
-		dialog.hide()
-	await _frames(5)
+		dialog.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
 
 
 ## File, Clear the baseplate…: its question, answered No.
@@ -251,13 +257,13 @@ func _clear() -> void:
 	print("\n  File, Clear the baseplate…")
 	_check("Clear can be pressed", _shell.run("clear"))
 	await _frames(10)
-	var dialog: Window = _shown_dialog()
-	if _check("it asks first (%s)" % (dialog.title if dialog != null else "nothing"),
-			dialog != null):
-		await _in_the_look(dialog, "Clear's question")
+	# A BwDialog: Clear it in the danger role, never blue.
+	var dialog: BwDialog = BwDialog.newest()
+	if _check("it asks first (%s), Clear it in the danger role" % (dialog.title if dialog != null else "nothing"),
+			dialog != null and dialog.primary_button().theme_type_variation == &"DangerButton"):
 		await _shot("11_clear")
-		dialog.hide()
-	await _frames(5)
+		dialog.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
 
 
 ## The other choosers: Open a model from a file, Brickify's, the

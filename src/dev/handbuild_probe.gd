@@ -2862,8 +2862,9 @@ func _an_untouched_example() -> void:
 	shell.run("new")
 	await _frames(3)
 	_check("New on the example car, untouched, asks nothing (%d parts were there)" % placed,
-		placed > 0 and not bar._confirm_new.visible and _count() == 0)
-	bar._confirm_new.hide()
+		placed > 0 and bar._confirm_new == null and _count() == 0)
+	if bar._confirm_new != null:
+		bar._confirm_new.close(BwDialog.Result.DISMISSED)
 	placed = _main.call("_open", "res://models/car.ldr")
 	bar.opened.emit(placed)
 	await _frames(5)
@@ -2875,8 +2876,9 @@ func _an_untouched_example() -> void:
 	await _frames(3)
 	shell.run("new")
 	await _frames(3)
-	_check("...and once painted, New asks first", bar._confirm_new.visible and _count() > 0)
-	bar._confirm_new.hide()
+	_check("...and once painted, New asks first", bar._confirm_new != null and _count() > 0)
+	if bar._confirm_new != null:
+		bar._confirm_new.close(BwDialog.Result.DISMISSED)
 	_main.call("clear_model")
 	await _frames(3)
 

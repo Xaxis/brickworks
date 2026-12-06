@@ -354,10 +354,11 @@ func _house() -> void:
 	await _chord(KEY_S, true)
 	await _frames(30)
 	await _step("p19_20_save", "Ctrl+S")
-	var asking: Variant = _bar.get("_ask_name")
-	if asking is Window and (asking as Window).visible:
-		var field: LineEdit = _bar.get("_ask_name_field")
+	var asking: NameQuestion = _bar.get("_ask_name")
+	if asking != null and asking.dialog != null:
+		var field: LineEdit = asking.field.text_box()
 		field.text = "My house"
+		field.text_changed.emit("My house")
 		field.text_submitted.emit("My house")
 		await _frames(30)
 	await _until_still(20)

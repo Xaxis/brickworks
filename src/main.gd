@@ -660,13 +660,14 @@ var _update_dialog: Node
 var _storage_offer: StorageOffer
 ## The person's models kept with their account too, signed in on the web.
 var _cloud: CloudModels
-var _saved_models: AcceptDialog:
+var _saved_models: Node:
 	get:
 		if _saved_models_made == null and _built:
 			_make_saved_models()
 		return _saved_models_made
 ## The SavedModelsDialog if it has been made, else null (_make_saved_models).
-var _saved_models_made: AcceptDialog = null
+## A Node here: its script is loaded only when first asked for (Later).
+var _saved_models_made: Node = null
 var _full_offer: AccountFullOffer
 ## The working model could not be opened at start-up: where it is kept.
 var _restore_notice: RestoreNotice
@@ -9385,7 +9386,7 @@ func _make_studio() -> void:
 
 ## File, Open, Rename or delete saved models… (src/ui/saved_models_dialog.gd).
 func _make_saved_models() -> void:
-	var saved: AcceptDialog = Later.make(&"SavedModelsDialog")
+	var saved: Node = Later.make(&"SavedModelsDialog")
 	_saved_models_made = saved
 	saved.store = _store
 	saved.cloud = _cloud

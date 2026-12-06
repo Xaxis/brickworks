@@ -207,13 +207,15 @@ func _app() -> void:
 		"a link's copy is on the baseplate, called %s, no saved model" % OWN)
 	bar._name.text = OWN
 	_press_save(bar)
-	var asked: bool = await _until(func() -> bool: return bar._ask_name.visible)
-	_ok(asked and bar._replace_button.visible and bar.controls_by_name().has("save_name_replace")
-		and bar._ask_name_words.text.contains("is a saved model already"),
-		"Save asks: %s" % bar._ask_name_words.text)
-	var offered: String = bar._ask_name_field.text
+	var asked: bool = await _until(func() -> bool: return bar._ask_name != null and bar._ask_name.dialog != null)
+	var question: NameQuestion = bar._ask_name
+	_ok(asked and not question.replace_words.is_empty()
+		and question.dialog.message.contains("is a saved model already"),
+		"Save asks: %s" % (question.dialog.message if asked else "nothing"))
+	var offered: String = question.field.text_box().text if asked else ""
 	_ok(offered == store.unused_name(OWN), "...offering %s" % offered)
-	bar._take_name()
+	if asked:
+		question.dialog.primary_button().pressed.emit()
 	await _until(func() -> bool: return _save_result != null)
 	_ok(_save_result == true and store.title == offered and store.is_own_file(ModelStore.saved_path(offered))
 		and ModelStore._count_bricks(own) == 2,
@@ -223,18 +225,26 @@ func _app() -> void:
 	bar._name.text = OWN
 	bar._name.text_changed.emit(OWN)
 	_press_save(bar)
-	asked = await _until(func() -> bool: return bar._ask_name.visible)
+	asked = await _until(func() -> bool: return bar._ask_name != null and bar._ask_name.dialog != null)
 	_ok(asked, "Save asks again")
-	bar._ask_name.custom_action.emit(&"replace")
+	question = bar._ask_name
+	if question != null and question.dialog != null:
+		# Its name typed back: said taken under the field, Replace it offered.
+		question.field.text_box().text = OWN
+		question.field.text_box().text_changed.emit(OWN)
+		_ok(question.dialog.extra_button().visible and bar.controls_by_name().has("save_name_replace")
+			and question.field.error.contains("is a saved model already"),
+			"...%s typed back: \"%s\", Replace it offered" % [OWN, question.field.error])
+		question.dialog.extra_button().pressed.emit()
 	await _until(func() -> bool: return _save_result != null)
 	_ok(_save_result == true and store.is_own_file(own) and ModelStore._count_bricks(own) == 3
-		and not bar._ask_name.visible, "Replace it writes over %s, which it is now" % OWN)
+		and bar._ask_name == null, "Replace it writes over %s, which it is now" % OWN)
 	var kept_saves: Array = _version_parts(OWN)
 	_ok(kept_saves.size() >= 2 and kept_saves[0] == 3 and kept_saves.has(2),
 		"...the person's own 2-part save still among its versions, newest first: %s" % str(kept_saves))
 	_press_save(bar)
-	await _until(func() -> bool: return _save_result != null or bar._ask_name.visible)
-	_ok(_save_result == true and not bar._ask_name.visible, "...and the next Save asks nothing")
+	await _until(func() -> bool: return _save_result != null or bar._ask_name != null)
+	_ok(_save_result == true and bar._ask_name == null, "...and the next Save asks nothing")
 
 	print("\na rename elsewhere of a model it only shares a name with")
 	await store.open_text_fetched(_text(OWN, 1), "link.ldr")
@@ -268,9 +278,9 @@ func _app() -> void:
 		and FileAccess.file_exists(kept), "the baseplate left bare and Untitled, the link kept")
 	# Save on a bare baseplate asks what to call it, as after New; put away.
 	_press_save(bar)
-	await _until(func() -> bool: return _save_result != null or bar._ask_name.visible)
-	if bar._ask_name.visible:
-		bar._ask_name.get_cancel_button().pressed.emit()
+	await _until(func() -> bool: return _save_result != null or bar._ask_name != null)
+	if bar._ask_name != null and bar._ask_name.dialog != null:
+		bar._ask_name.dialog.secondary_button().pressed.emit()
 		await _until(func() -> bool: return _save_result != null)
 	_ok(_save_result == false and not FileAccess.file_exists(ModelStore.saved_path(car)),
 		"...and Save saves nothing as %s: %s" % [car, bar.status_text()])

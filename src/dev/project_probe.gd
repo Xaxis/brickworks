@@ -90,9 +90,10 @@ func _run() -> void:
 	await process_frame
 	_check("...so New asks first, and the model is still there, %d bricks"
 		% world.brick_count(),
-		bar._confirm_new.visible and world.brick_count() == standing)
-	bar._confirm_new.hide()
-	bar._confirm_new.confirmed.emit()
+		bar._confirm_new != null and world.brick_count() == standing)
+	# Start new without saving: the question's danger answer.
+	if bar._confirm_new != null:
+		bar._confirm_new.extra_button().pressed.emit()
 	for _n: int in 5:
 		await process_frame
 	var scenery: Dictionary = store.scenery
@@ -106,7 +107,7 @@ func _run() -> void:
 	bar.ask_for_new()
 	await process_frame
 	_check("with nothing on the baseplate, New does not ask",
-		not bar._confirm_new.visible)
+		bar._confirm_new == null)
 
 	# An autosave from before, titled "Working model", opens as Untitled
 	# rather than under that placeholder.

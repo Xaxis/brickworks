@@ -162,10 +162,11 @@ func _case(name: String, what: String, edit: Callable) -> void:
 	if unsaved:
 		_bar.ask_for_new()
 		await _frames(3)
-		var asked: ConfirmationDialog = _bar.get("_confirm_new")
-		_check("%s: New asks first (\"%s\")" % [what, asked.dialog_text.left(70) if asked.visible else "nothing asked"],
-			asked.visible)
-		asked.hide()
+		var asked: BwDialog = _bar.get("_confirm_new")
+		_check("%s: New asks first (\"%s\")" % [what, asked.message.left(70) if asked != null else "nothing asked"],
+			asked != null)
+		if asked != null:
+			asked.close(BwDialog.Result.DISMISSED)
 		await _frames(2)
 		var refused: String = str(await _tools.run("open_model", {"name": OTHER}))
 		_check("%s: a session's open_model refused (%s)" % [what, refused.left(80)],
