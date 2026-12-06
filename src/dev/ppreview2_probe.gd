@@ -154,8 +154,8 @@ func _steps() -> void:
 	var rev: int = int((await _account_now())["rev"])
 	go.pressed.emit()
 	await _frames(5)
-	var asking: ConfirmationDialog = _dialog.get("_confirm_move")
-	var only: Button = _dialog.get("_move_only_unplaced")
+	var asking: BwDialog = _dialog.get("_confirm_move")
+	var only: Button = asking.extra_button() if asking != null else null
 	var asked_first: bool = asking != null and asking.visible
 	var after: Dictionary = (await _account_now())["places"]
 	var moved: int = 0
@@ -163,10 +163,10 @@ func _steps() -> void:
 		if str(after.get(key, "")) != str(before[key]):
 			moved += 1
 	_check("R10 \"%s\" with the find empty: asked first %s (\"%s\"; %s, %s); %d of the %d parts kept elsewhere moved meanwhile" % [
-		button_words, str(asked_first), asking.dialog_text if asking != null else "", asking.ok_button_text
+		button_words, str(asked_first), asking.message if asking != null else "", asking.primary_text
 		if asking != null else "", only.text if only != null else "", moved, before.size()],
 		asked_first and moved == 0 and int((await _account_now())["rev"]) == rev
-		and asking.dialog_text.begins_with("6 of the 20 parts and colours shown") and asking.ok_button_text == "Move all 20"
+		and asking.message.begins_with("6 of the 20 parts and colours shown") and asking.primary_text == "Move all 20"
 		and only.visible and only.text == "Only the 14 kept nowhere")
 	if asked_first:
 		# Only those kept nowhere: the 14, in one change; the 6 stay put.
