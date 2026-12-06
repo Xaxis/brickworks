@@ -146,14 +146,18 @@ func _size_later(held: Variant) -> void:
 			_place_later(holder)
 
 
-## The dialog [param control] is in: the Window it is drawn in, or the panel
-## of Main's it is under; null for anything else.
+## The dialog [param control] is in: the Window it is drawn in, the panel
+## of Main's it is under, or the BwDialog it is asked in; null for anything
+## else.
 func _dialog_of(control: Node) -> Node:
 	var up: Node = control
 	while up != null:
 		if up is Window:
 			return up if up != get_window() else null
 		if up.is_in_group(GROUP) or up.is_in_group(SIZED):
+			return up
+		# The app's own question, a layer over the window (room, typing_in).
+		if up is BwDialog:
 			return up
 		up = up.get_parent()
 	return null
@@ -502,6 +506,14 @@ func typing() -> Control:
 			continue
 		if dialog is Window or (dialog as Control).is_ancestor_of(focus):
 			return focus
+	# The app's own questions (BwDialog, a BwSheet on a phone) are a layer
+	# over the window, never one of _open's: Save's name typed into one is
+	# typed in a dialog all the same (phonewalk2).
+	var typed: Control = get_viewport().gui_get_focus_owner()
+	if typed != null and (typed is LineEdit or typed is TextEdit):
+		for asked: BwDialog in BwDialog.open_now():
+			if asked.is_ancestor_of(typed):
+				return typed
 	return null
 
 
