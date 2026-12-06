@@ -1,0 +1,42 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/components/bw_toast.gd" id="1_toast"]
+[ext_resource type="Script" path="res://ui/components/bw_surface.gd" id="2_surface"]
+
+[node name="BwToast" type="CanvasLayer"]
+layer = 72
+script = ExtResource("1_toast")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+theme_type_variation = &"Toast"
+script = ExtResource("2_surface")
+
+[node name="Row" type="HBoxContainer" parent="Root/Panel"]
+layout_mode = 2
+theme_type_variation = &"ToastRow"
+
+[node name="Text" type="Label" parent="Root/Panel/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+accessibility_live = 1
+theme_type_variation = &"ToastText"
+
+[node name="Action" type="Button" parent="Root/Panel/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ToastAction"

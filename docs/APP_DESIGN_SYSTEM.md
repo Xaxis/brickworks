@@ -1,0 +1,604 @@
+# The app's design system
+
+The studio draws every panel, dialog, button and field one way, from one Godot
+Theme and one set of component scenes. It did not (measured 2026-12-06, owner:
+the panels and modals are "inconsistent and ugly"): there was no Theme resource
+at all, 1,736 colours, sizes and boxes were set on one control at a time
+(`add_theme_*_override`), 179 boxes were drawn by hand (`StyleBoxFlat.new`), 97
+places used the engine's own grey AcceptDialog and ConfirmationDialog, and the
+whole interface was built in GDScript with one scene. Each unit styled its own
+controls. The UI inventory (bench/results/rethink-2026-12-06/uiinventory/) shows
+what that made: of 74 dialogs and panels opened, titles from 14 to 20 units,
+Escape closing some and not others, a primary button that is sometimes the
+first, sometimes the last and sometimes a tab, and Share taking 5 s to draw.
+
+This is the foundation (unit themecore): the tokens, the two themes, the
+components and their gallery, and a check that stops the hand-styling growing.
+**It changes nothing the app shows yet**: the project's `gui/theme/custom` is
+unset, and the screens move onto it one by one ("Migration", below).
+
+    ui/theme/bw_tokens.gd          BwTokens: every colour, size, corner, shadow and motion
+    ui/theme/bw_theme_builder.gd   BwThemeBuilder: the roles, made from the tokens
+    ui/theme/make_themes.gd        writes the two themes (and --check: are they the tokens'?)
+    ui/theme/brickworks_light.tres, brickworks_dark.tres   generated; never edit by hand
+    ui/theme/bw_theme.gd           BwTheme: which theme, the motion, warm()
+    ui/theme/fonts/                Inter, three faces (SIL OFL 1.1)
+    ui/components/                 BwDialog, BwSheet, BwPopover, BwToast, BwDock,
+                                   BwToolbar, BwToolGroup, BwField, BwSegmented, BwSurface
+    src/dev/ui_gallery.tscn        every role and component in every state
+
+## The rules
+
+- **A control takes a role, never a look of its own.** Set its
+  `theme_type_variation` to a role below. No `add_theme_*_override`, no
+  `StyleBoxFlat.new()`, no `theme_override_*` in a scene. A look the system
+  lacks is a token in `bw_tokens.gd` and a role in `bw_theme_builder.gd`, then
+  `make_themes.gd`, in the same commit.
+- **A question is a BwDialog** (a BwSheet on a phone, which `BwDialog.create`
+  chooses). Never `AcceptDialog` or `ConfirmationDialog`.
+- **One surface at a time.** A dialog opening puts any popover away; a popover
+  opening puts another away. Never a dialog on a dialog: a second question is
+  the first one's next step, in its body.
+- **Motion from the tokens only** (`BwTheme.tween`, `BwTheme.eased`,
+  `BwTheme.duration`): nothing moves under the system's reduced motion.
+- **Every control has a name** a screen reader says (its words, or
+  `accessibility_name` for a picture alone), and the keyboard reaches it.
+
+### Closing: one law for every surface
+
+The UI inventory (bench/results/rethink-2026-12-06/uiinventory.md, its
+contact sheet uiinventory/contact_sheet_desktop_full.png) opened the 39
+surfaces of the desktop studio: 17 variants in 8 families, 14 corner radii,
+8 title sizes, 5 ways to close, and Escape doing nothing on Library, My
+collection and Settings (whose own file closes Keys on Escape), Cable/hose,
+the tour, the split view, the side panels and the phone's sheets. Every
+surface moved onto the system closes BwDialog's way, and nothing else does:
+
+- **Escape always closes** the newest surface (a popover before the dialog
+  under it), answering DISMISSED. No panel keeps a list of its own, and none
+  lets Escape through to the app.
+- **One close control**, the × at the right of the title row (IconButton,
+  named "Close"): never a second Close or OK at the foot beside it.
+- **The answers at the foot**: the secondary left, the primary right, in that
+  order on every platform (the engine swaps them on Windows; ours do not).
+  On a phone they stack, the primary first. An answer is a verb ("Delete",
+  "Publish"), never OK; a surface that only shows something has no answers,
+  only its ×. A mode left for the whole model (the timeline, Build it, a
+  sub-assembly) keeps Look.DONE ("Done") in its bar, which is not a surface.
+- **A click beside it** closes a dialog that asks nothing typed and nothing
+  that cannot be taken back, and every popover; a dialog with fields, or
+  with a danger answer, keeps it off (`close_on_outside`).
+- **The primary** is PrimaryButton, one per surface; what cannot be taken
+  back is DangerButton (Delete and Remove were blue, Clear it red), and the
+  keys start on its secondary.
+- **The keys** go to the first field, else the primary, and come back where
+  they were; Tab stays inside; Return in a field answers as the primary.
+- **One title**: DialogTitle (17, strong, left) in the title row. **One
+  corner**: Dialog's r3, a sheet's r4 top.
+
+`tools/check.sh --lists` (run by every merge) counts the three hand-styled
+kinds in the app's code (src/, its probes aside) and fails when any is above
+its ceiling: 1,736 overrides, 179 hand-drawn boxes, 97 uses of the stock
+dialogs. A unit that moves a screen onto the system lowers the ceilings in the
+same commit; the numbers only fall.
+
+## Tokens
+
+`BwTokens` holds the site's tokens (`web/site.css :root`) under the site's
+names, so the app and brickworks.diy are one family: the same near-black and
+warm white, the same yellow for the way in, the same blue focus, the same red.
+
+| Token | Dark | Light | For |
+|---|---|---|---|
+| `bg`, `bg_soft` | `#0b0c0e`, `#101215` | `#fbfbfa`, `#f3f3f1` | the window's ground; a status line, a track |
+| `panel`, `panel_hi` | `#15171b`, `#1c1f24` | `#ffffff`, `#f7f7f5` | a dock, a dialog; a card, a hover |
+| `raised` | `#22262c` | `#ffffff` | a menu, a popover, a tooltip (app only: above a panel) |
+| `line`, `line_strong` | white 8%, 16% | ink 10%, 20% | a hairline; a separator, a menu's edge |
+| `ink`, `ink_soft`, `ink_faint` | `#f3f4f6`, `#b4b9c2`, `#8b929d` | `#111317`, `#454a54`, `#5b616b` | words, secondary words, quiet words |
+| `accent`, `accent_hi`, `accent_down` | `#f2cd37`, `#ffdc55`, `#d9b52a` | same, `#e0bb26` pressed | the primary button |
+| `on_accent` | `#17130a` | same | words on the accent |
+| `accent_edge`, `accent_ink`, `accent_soft` | the yellow; yellow 12% | `#a67c00`, `#7a5b00`; yellow 22% | a chosen edge; the accent as words; a chosen ground |
+| `focus` | `#7cb8ff` | `#1f5fbf` | the focus ring, a link |
+| `bad`, `bad_soft` | `#ef7a72`; 12% | `#b42318`; 6% | danger and errors |
+| `field`, `field_edge` | `bg_soft`, `#6b717b` | `bg_soft`, `#80868f` | every field's fill and edge (3:1) |
+| `scrim` | black 60% | ink 45% | the dim behind a dialog |
+| `toast`, `on_toast` | the ink, the ground | the ink, the ground | a toast, inverted as the site's |
+
+The rest:
+
+- **Type** (`TYPE`, in units the window's content scale makes points):
+  micro 11, tiny 12 (a label, a section's header), small 13 (every control,
+  the default), body 14 (a dialog's words), h3 15, title 17 (a dialog's
+  title), h2 20, display 28. The site's scale is for pages read at arm's
+  length; the app is a tool used for hours at a desk, so its steps are smaller.
+  **Weights** (`WEIGHT`): text 400, medium 500 (buttons, labels), strong 620
+  (titles; the site's are 640-700).
+- **Space** (`SPACE`): a 4-unit grid, s1 4 to s8 64, the site's steps. The
+  room between things is a container's role (DialogColumn s4, ButtonRow s2,
+  FieldColumn s1, ...), never a separation set on one.
+- **Corners** (`RADIUS`): the site's r1 6, r2 10, r3 14, r4 20 and a pill. A
+  control (32 tall) takes r1, a card, a popover and a menu r2, a dock and a
+  dialog r3, a sheet's top r4.
+- **Controls** (`CONTROL`): 32 at a desk, 28 compact, 44 for a finger (the
+  site's `--control-h`; a sheet's buttons).
+- **Elevation** (`ELEVATION`): e1 resting (a button, a card), e2 raised (a
+  menu, a popover, a tooltip), e3 floating (a dialog, a sheet, a toast).
+- **Focus**: a 2-unit ring in `focus`, 2 units outside the control, its corners
+  following the control's; inside a list's rows. Shown when the keyboard moved
+  it there, not on a click (`gui/common/show_focus_state_on_pointer_event`).
+- **Motion** (`MOTION`, `EASE`): quick 100 ms, a control 150 ms, opening
+  180 ms, closing 120 ms (out of the way sooner), a toast 4 s; one easing,
+  the site's `cubic-bezier(0.2, 0.7, 0.2, 1)`, solved exactly
+  (`BwTheme.site_ease`, a tween's custom interpolator). Opening rises 8 units
+  and fades in, as the site's dialogs do.
+- **Phone width** (`PHONE_WIDTH`): under 600 units a dialog is a sheet and a
+  row of buttons stacks, the site's 600 px.
+
+### Contrast, measured
+
+`app_theme_probe` reads every role's words in rest, hover, pressed and focus
+over its own box on every surface it stands on, and fails under 4.5:1 (WCAG
+AA for 13-unit words); and every control's edge and the focus ring under 3:1
+(1.4.11). The least on 2026-12-06: words 5.39:1 in light (DangerButton
+hovered on `bg_soft`) and 4.63:1 in dark (DangerButton hovered on `raised`),
+once a menu row's key took `ink_soft` (it was `ink_faint`, 3.64:1 on the lit
+row); edges 3.30 in light, 3.36 in dark. tests/test_app_theme.py checks the buttons and the dialog's words
+from the files alone in the Python suite. A disabled control is exempt
+(WCAG 1.4.3) and drawn in `ink_faint`.
+
+## Type
+
+**Inter** (rsms/inter, SIL Open Font License 1.1, ui/theme/fonts/OFL.txt),
+not the site's system stack: a program cannot ship San Francisco or Segoe UI,
+and the engine's own Open Sans is one weight. Inter is made for interfaces at
+small sizes (tall x-height, open shapes, tabular figures), covers Latin,
+Greek and Cyrillic for every language the app speaks, and is the type of the
+tools the app is judged beside (Figma, Linear, GitHub).
+
+It is drawn as a **multichannel signed distance field** (MSDF): one set of
+glyphs, drawn sharp at every size and every scale the window shows (the
+app's content scale runs from 0.8 on a laptop to 3 on a phone), rather than a
+set rasterised per size; and a dialog's text scaling as it opens costs
+nothing. Three faces, one per weight, each made from Inter's variable font at
+its text optical size with its **overlapping contours merged** (fontTools'
+instancer and removeOverlaps): MSDF drawn from a variable font's overlapping
+contours shows notches where strokes cross (R, M, k, y), which the gallery's
+first pictures did. Subset to Latin, Latin Extended, Greek, Cyrillic,
+Vietnamese and the symbols (2,470 glyphs, 0.27 MB a face; 0.32 MB in all
+compressed). Each face's `.import` is committed (it says MSDF; `*.import` is
+ignored otherwise, and a fresh checkout would import a plain font). On the web
+the themes and faces go in the pack the engine waits for, as the studio's
+frame draws the first screen with them; a component's scene waits in the data
+pack unless the first screen preloads it, and its script goes as every script
+does, by whether the first screen compiles it (tools/web/pck_split.py,
+start_closure.py `first_reads`; tests/test_pck_split.py holds every preload
+of the first screen to the engine's pack).
+
+A glyph of a distance-field font is made the first time it is drawn. The
+first dialog ever opened made a dozen in the frame it opened in (70 ms; a
+later one 2 ms), so `BwTheme.warm(node)` draws the everyday glyphs of each
+weight off the screen and loads the floating surfaces' scenes, one step a
+frame, once the app is up. The migration wires it in at the first idle frame.
+
+## Roles
+
+A role is a type variation of an engine control: a PrimaryButton is a
+Button with `theme_type_variation = &"PrimaryButton"`. Every pressable role
+has rest, hover, pressed (and on, for a toggle), disabled and focus.
+
+| Role | Control | When |
+|---|---|---|
+| PrimaryButton | Button | the one way on in a screen or dialog: Save, Publish. One per screen |
+| SecondaryButton | Button | every other act beside it: Cancel, Not now; the engine's plain Button |
+| QuietButton | Button | an act that should not draw the eye: Skip, a row's Edit |
+| DangerButton | Button | what cannot be taken back: Delete, Forget it all (the bad colour as words and edge, the site's `.cta.danger`) |
+| IconButton | Button | a picture alone: close, more, a dock's chevron. Its `accessibility_name` and tooltip say what it does |
+| ToolButton | Button | a tool in a toolbar; a toggle that is on is tinted in the accent with its edge |
+| Chip | Button | a filter or tag, a pill; on when chosen |
+| Segmented | Button | one of a few side by side (inside BwSegmented its thumb draws the chosen one) |
+| ListRow | Button | a row of a list, the whole row pressable; chosen in the accent's tint; ring inside |
+| CardButton | Button | a card pressed as a whole (a model, a set); lifts under the pointer |
+| Field | LineEdit | a text box (FieldHover under the pointer, FieldInvalid with an error: BwField sets them) |
+| FieldOption | OptionButton | a choice from a list, drawn as a field with its chevron |
+| FieldSpin | SpinBox | a number (its text box FieldSpinText) |
+| Dock | PanelContainer | a side panel's face (BwDock) |
+| DockHeader | PanelContainer | a dock's title row, a hairline under it |
+| Card | PanelContainer | a group of things on a panel |
+| Dialog | PanelContainer | a dialog's face (BwDialog); Sheet for BwSheet |
+| DialogTitle, DialogBody | Label | a dialog's title (17, strong) and words (14) |
+| SectionHeader | Label | a section's name in a panel or a list |
+| Popover | PanelContainer | a popover's face (BwPopover) |
+| Menu | PopupMenu | a menu: rows lit in the accent's tint, keys readable on the lit row |
+| Toast | PanelContainer | a toast's face (BwToast); ToastText, ToastAction |
+| Tooltip | PanelContainer | a tooltip made by hand (TooltipText); the engine's tooltip has the same look |
+| StatusBar | PanelContainer | the line along the window's foot (StatusText) |
+| TopBar | PanelContainer | the studio's slim bar along its top, 44 units with a 32-unit control in it (also a separation for the row in it) |
+| DocTab | Button | a document's tab: words at rest, the panel's ground and the accent's line at its foot when shown (pressed); its `dirty` dot (in `dirty_color`) and `close` pictures; ring inside |
+| Toolbar | PanelContainer | the command registry's toolbar (also a separation for its row) |
+| ToolRail | PanelContainer | the floating rail of tools on the view, raised (e2) |
+| RailButton | Button | a rail's tool: a picture over its word (the rail sets the alignment, and drops the word under 1280 units), chosen as a tool is |
+| FloatingBar | PanelContainer | the compact bar beside the selection, raised (e2) |
+| RadialMenu | Control | the radial menu, drawn by its own code from the role's colours (slice, slice_hover, ink, ink_hover, ink_faint, edge, hole_edge, shadow, focus), sizes (ring 88, ring_touch 120, hole_least 36, icon 20) and type |
+
+Helpers, the parts of components, are roles too: Scrim, SheetHandle,
+SegmentedTrack, SegmentedThumb, SegmentedInTrack, FieldLabel, FieldHelp,
+FieldError, DockTitle, ToolGroupLabel, and the containers' room (DialogColumn,
+TitleRow, ButtonRow, ButtonStack, FieldColumn, ToolRow, ToolGroupColumn,
+DockColumn, DockContent, ToastRow, PopoverColumn, SegmentRow). The pictures
+(close, more, the chevrons, a number box's arrows) are the type `BwIcons`,
+DPITextures drawn again at whatever scale they are shown; the marks of a
+tick box, a radio and a switch are in each theme's own colours.
+
+The engine's own controls (Button, LineEdit, OptionButton, PopupMenu,
+PopupPanel, the tooltip, scroll bars, separators, ProgressBar, CheckBox,
+CheckButton, and the frame of a stock Window) are styled too, so a control
+not yet moved onto a role looks of a piece once the theme is the app's. Not
+yet: Tree, ItemList, TabBar and TabContainer, RichTextLabel, the sliders,
+FileDialog's own parts (the next migration step names each).
+
+## Components
+
+Each is a scene under ui/components/ with a small script. Their looks are
+roles only; their motion is the tokens'; each says its role and name to a
+screen reader (BwSurface sets the role the engine would not: dialog, region).
+
+**BwDialog**: a question or a short task. Title row with close, words or
+fields, then the secondary answer left and the primary right.
+
+    var dialog: BwDialog = BwDialog.create(self, "Delete this model?", "It goes for good.", "Delete", "Cancel")
+    dialog.danger = true                 # the primary as DangerButton, the keys on Cancel
+    dialog.body().add_child(BwField.text("Name"))   # fields, if it asks for any
+    match await dialog.ask():
+        BwDialog.Result.PRIMARY: ...
+        BwDialog.Result.SECONDARY, BwDialog.Result.DISMISSED: ...
+
+It holds the window (nothing behind takes a click, a key or the wheel; Tab
+goes round inside it). Escape and close answer DISMISSED; a click on the dim
+beside it does too unless `close_on_outside` is off (a dialog with fields
+typed in, or a danger question). The first field, else the primary (the
+secondary for danger), has the keys; they go back where they were after. It
+is in the next frame drawn after `ask()` and settled in 180 ms, gone in 120.
+
+**BwSheet**: the same dialog on a phone, from the window's foot, its buttons
+stacked a finger tall, the primary first (as the site's ask on a phone). A
+drag down its handle past a third puts it away. Never made by name:
+`BwDialog.create` chooses it under 600 units.
+
+**BwPopover**: a small panel by the control that opened it (a picker, a few
+options, a detail). `BwPopover.open_at(control, content, "Colour")`, then
+`await popover.closed`. Under its control, above where there is no room,
+inside the window; a click beside it, Escape or the control again put it away
+and the keys go back to the control. One at a time.
+
+**BwToast**: what just happened, at the foot, read out as it comes:
+`BwToast.say(self, "3 parts removed", "Undo", _undo)`. Three at most, the
+newest at the foot; 4 s each, longer while the pointer or the keys are on it;
+above an open sheet. Never a question (that is a BwDialog), never something
+that must stay (that is a line in the panel it belongs to).
+
+**BwDock**: a side panel: title row with a chevron that folds it to its
+title, content, and a grip on its inner edge that makes it wider or narrower
+by the pointer or the arrow keys. It remembers its width and fold under its
+`dock_id` (user://bw_docks.cfg). `content()` for what it holds, `actions()`
+for buttons on the whole dock.
+
+**BwToolbar + BwToolGroup**: tools in named groups with a line between; what
+has no room goes into a More menu at the end, a group at a time from the last,
+under its name, and comes back as the window widens. A tool in More is the
+tool: choosing it presses the button. `group.add_tool("Paint", icon, "B",
+toggle)`. The command registry (task 243) feeds these.
+
+**BwField**: a form's question: label, control, help, error.
+`BwField.text("Model name", "My castle", "Shown on its page")`,
+`BwField.number("How many", 1, 99)`, `BwField.choice("Colour", [...])`;
+`field.error = "A name is needed"` shows the error in the help's place, turns
+the edge the bad colour and tells a screen reader.
+
+**BwSegmented**: one of a few: `BwSegmented.make(["Build", "Paint"], 0,
+"Mode")`, `changed(index)`. The chosen look slides to the new one. A radio
+group to a screen reader; Tab stops on the chosen one, the arrows choose.
+
+## The gallery and the checks
+
+`src/dev/ui_gallery.tscn` (run it: `godot --path . src/dev/ui_gallery.tscn`)
+shows every role in every state, the live components and a studio's frame
+with a dialog, a popover and a toast over it, Light | Dark at its top.
+`ui_gallery_probe` (windowed) takes its pictures at 1280 x 800, 1920 x 1080
+and 390 x 844 in both themes, makes sheet.png and index.html, and times a
+dialog opening. `app_theme_probe` (headless) checks the themes are the
+tokens', every role and state, the contrast, the type, and drives each
+component. tests/test_app_theme.py and tests/test_pck_split.py are the
+Python suite's.
+
+## Migration
+
+Every step is one unit with a walk of the screens it moved in both themes at
+1280 and 390, its probes, and the ratchet's ceilings lowered. The families
+(A-H) are the UI inventory's (uiinventory.md section 3); each step ends one
+or more of them, so the 17 variants it measured fall to the components'
+few. Each surface it moves closes by the law above.
+
+1. **Make the theme the app's.** Set `gui/theme/custom` to the dark theme (and
+   light by the person's choice, as the site's), call `BwTheme.warm` at the
+   first idle frame, and retire look.gd's changes to the engine's default
+   theme (its tick boxes, menus and dialog faces are the theme's now). The
+   themes already ship with the engine on the web (tools/web/pck_split.py).
+   Every engine control then takes the system's look at once; walk every
+   screen for what an override was holding up. Ends family A's grey title
+   bar and the 6 alphas of the panel's dark typed by hand.
+2. **Questions** (BwDialog; family A): the 29 stock dialogs made with
+   `.new()` (Clear the baseplate, Start new, Save changes, Save and Save as,
+   About, Delete and Rename a saved model, Plan steps, Move to and Name a
+   step, the photo questions, the sub-assembly and palette names), then the
+   10 classes that extend AcceptDialog or ConfirmationDialog. Ends the two
+   close controls (× and a Close or OK), About's OK, update_dialog's Cancel
+   called OK, and Delete and Remove in blue. The biggest gain for the least
+   risk: every question in the app the same.
+3. **The panels over the model** (BwDialog with content; family C):
+   Library, My collection, Render, Share, Account, Make a minifigure,
+   Mosaic, Brickify, Make a part, Print on a part, Printed versions, Keys
+   and Settings. Ends Escape doing nothing on Library, My collection and
+   Settings, Close at the top in some and at the foot in others, and
+   Render's own button; main.gd's own list of what Escape closes
+   (`main.gd:15312`) goes with it. Share's 5.2 s first open is its own
+   unit's to cut (it builds its whole form at once).
+4. **Docks** (BwDock; family D): the parts bin, the model tree, Properties,
+   the assistant (radius 0 today), and the tool column's panels (Motions,
+   Simulate, Stress, Colour the hidden parts, Comments on parts, Compare,
+   Cable/hose with its Done and no Escape), with the studio's new layout
+   (task 241).
+5. **Toolbars** (BwToolbar; Toolbar, TopBar, ToolRail, FloatingBar): the
+   toolbar, the timeline, the find and finish bars, Build it's bars, the
+   split view's bar (no Escape), the print and mould tools, fed by the
+   command registry (task 243).
+6. **Notices** (BwToast; family E): what just happened (the status bar's
+   words, the phone's and Simple's pill). Offers that wait for an answer
+   (Reload, an update, seat old parts) are not toasts: they become a line in
+   the panel they belong to, or a BwDialog; their own blue and their own
+   button helper go.
+7. **Forms and choices** (BwField, BwSegmented): sign in, the AI forms,
+   Settings, Share's form; the 20 rows of toggle buttons and tab bars.
+8. **Popovers** (BwPopover; family H): the command finder (radius 8 today,
+   and the engine's face on the web), a comment's card, What's This?, the
+   typed number, the colour picker.
+9. **The phone and the cards** (BwSheet; families F and G): phone_shell's
+   Sheet (Done, no Escape) and Simple's More sheet, the steps bar's sheets,
+   the sign-in gate's and the studio start's cards (radius 8 and 14), with
+   touch_sizing.gd's moving of panels retired.
+
+## Inventory: every dialog and panel today, by the component that replaces it
+
+Read from the code on 2026-12-06 (src/, its probes aside). "HUD" is Main's
+`$HUD` layer (`main.gd _add_to_hud`); "the strip" is the notices line above
+the model (`main.gd _build_ui`); "the tool column" is the column beside the
+model (`main.gd _seat_tool_panel`).
+
+### BwDialog
+
+| File | What it is (a few words, as the person meets it) | Today built as |
+|---|---|---|
+| src/ui/feedback_dialog.gd | Send feedback… / Report a bug… | `extends AcceptDialog` (shell.gd:124) |
+| src/ui/moved_parts_dialog.gd | Missing and moved parts, as a model opens | `extends ConfirmationDialog` (shell.gd:4716) |
+| src/ui/page_setup_dialog.gd | Booklet Page setup…: paper, margins, page style | `extends AcceptDialog`, tabs in a TabContainer (shell.gd:4114) |
+| src/ui/page_setup_dialog.gd:256 | "Remove a page style?" | `ConfirmationDialog.new()` |
+| src/ui/pattern_dialog.gd | Edit, Pattern…: copies in a row, grid or ring | `extends AcceptDialog` (shell.gd:4787) |
+| src/ui/pins_dialog.gd | File, Comments…: comments pinned to parts | `extends AcceptDialog` (main.gd:11561 `open_pins`) |
+| src/ui/saved_models_dialog.gd | Rename or delete saved models… | `extends AcceptDialog` (main.gd:9255 `_make_saved_models`) |
+| src/ui/saved_models_dialog.gd:60 | "Delete “name”?" | `ConfirmationDialog.new()` |
+| src/ui/saved_models_dialog.gd:67 | Rename a saved model | `ConfirmationDialog.new()` with a field |
+| src/ui/saved_views.gd | Saved views kept with the model | `extends ConfirmationDialog` (shell.gd:2395) |
+| src/ui/together_dialog.gd | File, Build together…: start or join | `extends AcceptDialog` (main.gd:11551 `open_together`) |
+| src/ui/update_dialog.gd | Check for updates… / Reinstall Brickworks… | `extends ConfirmationDialog` (main.gd:8549) |
+| src/ui/versions_dialog.gd | File, Versions…: last saves to open | `extends AcceptDialog` (shell.gd:4742) |
+| src/ui/model_bar.gd:301 | "Clear the baseplate?" | `ConfirmationDialog.new()` |
+| src/ui/model_bar.gd:311 | "Start a new model?" (Start new without saving) | `ConfirmationDialog.new()` |
+| src/ui/model_bar.gd:324 | "Save changes to “name”?" Save / Don't save / Cancel | `ConfirmationDialog.new()` + custom button |
+| src/ui/model_bar.gd:338 | Save: name the model | `ConfirmationDialog.new()` with a field |
+| src/ui/shell.gd:540 | Save as: name the copy | `ConfirmationDialog.new()` with a field |
+| src/ui/shell.gd:591 | Help, About Brickworks | `AcceptDialog.new()` |
+| src/ui/shell.gd:3009 | A licence's text, from About | `AcceptDialog.new()` with a TextEdit |
+| src/ui/shell.gd:3120 | View, Floor, Baseplate size | `ConfirmationDialog.new()` with two SpinBoxes |
+| src/ui/shell.gd:4546 | "Plan steps" before steps are replanned | `ConfirmationDialog.new()` |
+| src/ui/steps_bar.gd:2829 | "Move to step" | `ConfirmationDialog.new()` |
+| src/ui/steps_bar.gd:2897 | "Name the step" | `ConfirmationDialog.new()` with a field |
+| src/ui/edit_verbs.gd:543 | Make / Rename a sub-assembly: its name | `ConfirmationDialog.new()` with a field |
+| src/ui/parts_bin.gd:6324 | "Find a part from a photo": what is sent | `ConfirmationDialog.new()` |
+| src/ui/parts_bin.gd:7033 | Keep as a sub-assembly / Rename it in the palette | `ConfirmationDialog.new()` with a field |
+| src/ui/parts_bin.gd:7061 | "Take the sub-assembly out?" / "Delete this palette?" | `ConfirmationDialog.new()` |
+| src/ui/collection_dialog.gd:351 | My collection, "Start over" (forget it all) | `ConfirmationDialog.new()` |
+| src/ui/collection_dialog.gd:1620 | "Find a part from a photo": what is sent | `ConfirmationDialog.new()` |
+| src/ui/collection_dialog.gd:2131 | "Find a set from a photo": what is sent | `ConfirmationDialog.new()` |
+| src/ui/collection_dialog.gd:2971 | "Take them off their places" | `ConfirmationDialog.new()` |
+| src/ui/collection_dialog.gd:2979 | "Move parts kept elsewhere" (two ways to go on) | `ConfirmationDialog.new()` + custom button |
+| src/ui/build_mode.gd:1135 | "Where does this go?": what the photo sends | `ConfirmationDialog.new()` |
+| src/ui/inventory_panel.gd:830 | BrickLink wanted list: its options | `ConfirmationDialog.new()` |
+| src/ui/exports.gd:379 | "Export a 3D model": its options | `ConfirmationDialog.new()` |
+| src/ui/render_dialog.gd:1237 | "Save the preset": its name | `ConfirmationDialog.new()` with a field |
+| src/ui/reference_image.gd:630 | Make, Reference picture…: its settings | `AcceptDialog.new()`, shown with `popup()` |
+| src/ui/sections_ui.gd:478 | "Section: name": a section's report | `AcceptDialog.new()` |
+| src/ui/inventory_panel.gd | The parts list, over the model | PanelContainer in the HUD (main.gd:9045 `_make_inventory`) |
+| src/ui/collection_dialog.gd | My collection: three pages | PanelContainer over the model (shell.gd:54, placed by `place_dialogs`) |
+| src/ui/library_dialog.gd | File, Open, From the library…: two shelves | PanelContainer over the model (shell.gd:73) |
+| src/ui/controls_dialog.gd | Keys and controls (F1): the keys sheet | PanelContainer in the HUD (main.gd:9081 `_make_controls`) |
+| src/ui/controls_dialog.gd | Settings ("," / Tools, Settings…) | The same PanelContainer, its other face |
+| src/ui/render_dialog.gd | File, Render…: picture, turntable, animation | PanelContainer in the HUD on its own ColorRect scrim (render_dialog.gd:215) (main.gd:9266 `_make_render`) |
+| src/ui/share_panel.gd | Share this model (File › Share…, toolbar Share) | PanelContainer in the HUD, under the toolbar (main.gd:9508 `_make_share_panel`) |
+| src/ui/account_panel.gd | Account: who is signed in, Claude, the beta | PanelContainer in the HUD, centred (main.gd:8652) |
+| src/ui/minifig_dialog.gd | Make a minifigure, slot by slot | PanelContainer in the HUD (main.gd:9067 `_make_figures`) |
+| src/ui/mosaic_dialog.gd | How a picture is to be built (mosaic) | PanelContainer in the HUD (main.gd:9124 `_make_mosaic`) |
+| src/ui/brickify_dialog.gd | Bring in a 3D model and lay it in LEGO | PanelContainer in the HUD (main.gd:9161 `_make_brickify`) |
+| src/ui/element_dialog.gd | Make a part: family, size, name | PanelContainer in the HUD (main.gd:9199 `_make_elements`) |
+| src/ui/mesh_part_dialog.gd | A part from a 3D file | PanelContainer laid over the dialog that opened it, inset 24 (`HudFront.add_beside`) |
+| src/minifig/mould_editor.gd | Make a mould (hair, helmet) | PanelContainer over the minifigure dialog, inset 24 |
+| src/prints/print_editor.gd | Draw a print or a sticker | PanelContainer covering the view, inset 24 (print_studio.gd `_cover`; main.gd:9232 `_make_studio`) |
+| src/prints/sticker_sheet_dialog.gd | The model's sticker sheet | PanelContainer covering the view, inset 120 |
+| src/prints/printed_versions.gd | Make, Printed versions… | PanelContainer covering the view, inset 80 |
+| src/ui/page_editor.gd | Booklet page laid out by hand | Control in the HUD (main.gd:9547 `_make_page_editor`) |
+| src/ui/studio_start.gd | The studio's first screen: where you left off | Card on its own scrim over the model (main.gd:13298 `_studio_start_now`) |
+| src/ui/sign_in_gate.gd | The way in: sign in before anything | Control over the whole window with a centred card, no close (main.gd:8675) |
+| src/main.gd:5503 | `_ask_make_sign_in`: sign in to post your build, over the step player or viewer | A second SignInGate |
+| src/ui/share_view.gd:1166 | Build together (party) card in the viewer | PanelContainer in the viewer |
+
+### BwSheet
+
+| File | What it is (a few words, as the person meets it) | Today built as |
+|---|---|---|
+| src/ui/phone_shell.gd:2014 | The phone's sheet from the foot (half, full, fit; a side panel on a tablet) | `class Sheet extends PanelContainer`, dragged by its handle |
+| src/ui/phone_shell.gd:561 | Parts sheet | `Sheet` |
+| src/ui/phone_shell.gd:580 | Colour sheet | `Sheet` |
+| src/ui/phone_shell.gd:581 | More sheet (the app's menus) | `Sheet` |
+| src/ui/phone_shell.gd:583 | "This part" sheet (what a long press offers) | `Sheet` |
+| src/ui/phone_shell.gd:584 | Open recent sheet | `Sheet` |
+| src/ui/simple_more.gd | Simple's "more": every part of a row's kind, or every colour | PanelContainer over the model, from a tray tile (simple_layer.gd:520) |
+| src/ui/steps_bar.gd:1431 | Steps, More: the rest of the timeline bar | `AcceptDialog.new()` shown as a sheet |
+| src/ui/steps_bar.gd:1466 | "Go to a step" | `AcceptDialog.new()` shown as a sheet |
+| src/ui/steps_bar.gd:3112 | "Find a step" on a phone or tablet | `AcceptDialog.new()` above the keyboard |
+| src/main.gd:14322 | `_size_tool_sheet`: the tools' sheet under the model on a phone (Motions, Simulate…) | The tool column re-laid under the model |
+| src/ui/touch_sizing.gd | Every Godot dialog and HUD panel along the foot on a phone | `place_panel` / `_window_shown` resize and move each one |
+
+### BwPopover
+
+| File | What it is (a few words, as the person meets it) | Today built as |
+|---|---|---|
+| src/ui/command_palette.gd | Find a command by typing (Ctrl+/) | `extends PopupPanel`, over the model (shell.gd:135) |
+| src/ui/controls_dialog.gd:732 | Settings: choose a favourite colour | `PopupPanel.new()` under the swatch |
+| src/ui/pins_view.gd:49 | A pinned comment's card: who, what, Resolve | `PopupPanel.new()` beside the mark |
+| src/ui/part_pins.gd:628 | "Comment on this part" beside a finger or pointer | PanelContainer on a full-window click-catching scrim (main.gd:4685 `_pin_offer`) |
+| src/ui/step_comments.gd:131 | A step's comments, opened from its count | PanelContainer |
+| src/ui/whats_this.gd:81 | What's This? bubble beside a control | PanelContainer bubble on a CanvasLayer |
+| src/ui/typed_entry.gd | A number typed while moving or turning | PanelContainer placed near the pointer (`_place_near`) |
+| src/ui/render_queue.gd | File, Render queue…: pictures waiting | PanelContainer hand-placed at the model's lower right |
+| src/ui/stud_map.gd:68 | View, Stud directions: its legend | PanelContainer over the model's top left (shell.gd:4614) |
+| src/ui/build_mode.gd:1043 | "Where does this go?" answer card (part_step.gd) | PanelContainer under Build it's top bar |
+| src/ui/make_card.gd | Show your build: count, photo, Post | PanelContainer placed under the top bar (build_mode.gd:1082, share_view.gd:221) |
+| src/ui/share_view.gd:514 | The viewer's play pill: what moves, Reset | PanelContainer under the bar at the left |
+
+### BwToast
+
+| File | What it is (a few words, as the person meets it) | Today built as |
+|---|---|---|
+| src/main.gd:7901 | `_build_ui`: the notices strip above the model | PanelContainer, shown while a notice in it is |
+| src/main.gd:10429 | `_make_chips`: notices as chips; one chip "N notices" opens them | VBoxContainer of chips in the strip |
+| src/main.gd:10343 | `_offer_assistant`: "Show the assistant", once | HBoxContainer in the strip |
+| src/main.gd:3853 | `_on_script_error`: an app error, with Report this | RestoreNotice in the strip |
+| src/main.gd:5966 | `_ask_prompt`: a challenge's brief, "Got it" | RestoreNotice in the strip |
+| src/main.gd:8524 | `_build_ui`: graphics started in the simpler mode | RestoreNotice in the strip |
+| src/ui/restore_notice.gd | The working model could not be opened | PanelContainer in the strip (main.gd:8506) |
+| src/ui/seat_offer.gd | Seat an old model's parts on their studs | PanelContainer in the strip (main.gd:8463) |
+| src/ui/reload_offer.gd | Another tab saved this model: Reload | PanelContainer in the strip (main.gd:8488) |
+| src/ui/moved_offer.gd | Update parts LDraw has renumbered | PanelContainer in the strip (shell.gd:577) |
+| src/ui/update_offer.gd | "Brickworks has been updated": Reload (web) | PanelContainer in the strip (main.gd:8533) |
+| src/ui/update_notice.gd | "Brickworks 0.17.0 is ready" (desktop) | PanelContainer in the strip (main.gd:8545) |
+| src/ui/storage_offer.gd | This browser may clear your models | PanelContainer in the strip (main.gd:8571) |
+| src/ui/account_full_offer.gd | The account is full, after a save | PanelContainer in the strip (main.gd:8599) |
+| src/ui/first_acts.gd | Three first things to do with a copy, once | PanelContainer in the strip (main.gd:8476) |
+| src/ui/part_pins.gd:695 | "Comments" on this model's parts | RestoreNotice in the strip |
+| src/ui/part_pins.gd:273 | "Answer" to a comment | RestoreNotice in the strip |
+| src/ui/share_view.gd:432 | "This model changed from step 3" with that step offered | PanelContainer under the viewer's bar |
+| src/ui/simple_layer.gd:976 | Simple: a notice as one line, "Show" opens it | Button over the model |
+| src/ui/simple_layer.gd:5096 | Simple's empty-plate offers: Start from a picture, Describe it | Buttons, gone once a part goes down |
+| src/ui/simple_layer.gd:3627 | Simple: what was just said, for a few seconds | Label in the pill (simple_layer.gd:943) |
+| src/ui/phone_shell.gd:1307 | Phone: what was just said, 4 seconds over the model's foot | Label in the pill (phone_shell.gd:495) |
+| src/ui/status_bar.gd | What just happened, on the left of the foot line | Label written by `ModelBar.say` |
+| src/ui/working.gd | What the app is busy with: words, a bar, Cancel | HBoxContainer in the status bar |
+| src/ui/done_note.gd | A long job is done while you looked away | Taskbar flash or browser notification and a "Done · " title; no panel |
+
+### BwDock
+
+| File | What it is (a few words, as the person meets it) | Today built as |
+|---|---|---|
+| src/ui/side_dock.gd | A side panel that folds to its edge; a drawer on a phone | HBoxContainer (main.gd:7859, 8080, 8090) |
+| src/ui/panel_stack.gd | A column of panels, one under another | Container (main.gd:7808, 8079) |
+| src/ui/parts_bin.gd | The parts bin and its colours, down the left | PanelContainer in the left SideDock (main.gd:7758) |
+| src/ui/outliner.gd | The model tree | PanelContainer in the right column |
+| src/ui/inspector.gd | Properties of the selection; a compact one under the bin | PanelContainer in the right column (main.gd:8397 for the compact one) |
+| src/ui/chat_panel.gd | The assistant's conversation | PanelContainer in the assistant SideDock (main.gd:8853 `_make_chat`) |
+| src/main.gd:7872 | `_build_ui`: the tool column beside the model | ScrollContainer, shown while a panel in it is open |
+| src/ui/pose_panel.gd | Build, Motions… | PanelContainer in the tool column (main.gd:9394 `_make_pose`) |
+| src/ui/simulate_panel.gd | Tools, Simulate mechanism… | PanelContainer in the tool column (main.gd:9484 `_make_simulate`) |
+| src/ui/hidden_colours_panel.gd | Tools, Colour the hidden parts… | PanelContainer in the tool column (main.gd:9467 `_make_hidden_colours`) |
+| src/ui/stress_panel.gd | View, Stress: legend and weakest joints | PanelContainer in the tool column (main.gd:8629) |
+| src/ui/flex_tool.gd:1453 | Make, Cable, hose or chain… | PanelContainer in the tool column (main.gd:8456) |
+| src/ui/part_pins_panel.gd | Comments on parts, for the builder | PanelContainer in the tool column's look |
+| src/ui/compare_view.gd | Compare with a save / two sets / the set | PanelContainer at the model's right edge (shell.gd:4781); centred for a set compare |
+
+### BwToolbar + BwToolGroup
+
+| File | What it is (a few words, as the person meets it) | Today built as |
+|---|---|---|
+| src/ui/model_bar.gd | The header: menus, the model's name, Account | PanelContainer (main.gd:7692) |
+| src/ui/app_header.gd | The header every mode shares | RefCounted builder of the header's pieces |
+| src/ui/toolbar.gd | The row of tools under the menus | PanelContainer; tools in a ButtonGroup (line 93), MenuButtons |
+| src/ui/touch_tools.gd | The verbs a finger cannot reach otherwise | VBoxContainer (main.gd:8032) |
+| src/ui/status_bar.gd | The line along the foot: counts, size, snap | PanelContainer (from shell.gd) |
+| src/ui/steps_bar.gd | The timeline: steps to scrub or play | PanelContainer (main.gd:7975) |
+| src/ui/find_replace_bar.gd | Edit › Find and replace… bar | PanelContainer in the HUD (main.gd:11236 `_find_replace`) |
+| src/ui/finish_bar.gd | Edit › Finish the surfaces… bar | PanelContainer in the tool column or the HUD (main.gd:11287 `_finish_surfaces`) |
+| src/ui/see_inside.gd:1047 | The cut-away strip over the model | PanelContainer |
+| src/ui/phone_shell.gd:352 | Phone top bar: mark, name, Undo, Redo, Menu | PanelContainer |
+| src/ui/phone_shell.gd:615 | Phone tool rail down the side | GridContainer of buttons (`_lay_rail`) |
+| src/ui/phone_shell.gd:781 | Phone bars (`_bar_panel`) and the share row (line 1003) | PanelContainer |
+| src/ui/simple_layer.gd:731 | Simple's tray: parts, colours, Undo, Redo | PanelContainer along the foot |
+| src/ui/build_mode.gd:236 | Build it top bar: step number, progress | PanelContainer |
+| src/ui/build_mode.gd:336 | Build it bottom bar: parts to pick up, Back, Next | PanelContainer with a callout card (line 348) |
+| src/ui/share_view.gd:229 | The viewer's bar: name, version, Build it | PanelContainer |
+| src/prints/print_editor.gd:345 | Print tools: Brush, Eraser, Line, Box, Oval, Fill | ButtonGroup row |
+| src/minifig/mould_editor.gd:529 | Mould sculpting tools | ButtonGroup row |
+| src/ui/mesh_part_dialog.gd:355 | Mesh part tools (Put on it, Name…) | ButtonGroup row |
+
+### BwField / BwSegmented
+
+| File | What it is (a few words, as the person meets it) | Today built as |
+|---|---|---|
+| src/ui/sign_in_form.gd | Sign in: email, then the code | VBoxContainer (sign_in_gate.gd:219) |
+| src/ui/code_boxes.gd | The emailed code, a digit a box | Container of LineEdits |
+| src/ui/key_form.gd | Your own Anthropic key | VBoxContainer in the assistant (chat_panel.gd:281) |
+| src/ui/connector_form.gd | Connect your AI | VBoxContainer in the assistant (chat_panel.gd:1413) |
+| src/ui/ai_settings.gd | Settings, AI: provider, model, key | VBoxContainer in Settings (controls_dialog.gd:228) |
+| src/ui/controls_dialog.gd:867 | Settings form: interface, graphics, floor, updates, done note | Toggles, OptionButtons and SpinBoxes built in place |
+| src/ui/floor_picker.gd | What the model stands on: baseplate, grid, nothing | VBoxContainer in Properties |
+| src/ui/share_panel.gd:965 | Share's form: name, gallery, licence, tags, behind More options | Fields built in place |
+| src/ui/simple_layer.gd:4976 | Simple's Describe it field, Build it, close | PanelContainer across the top |
+| src/ui/app_header.gd:158 | Simple \| Full switch (header and phone) | ButtonGroup in a PanelContainer |
+| src/ui/simple_layer.gd:819 | Simple tray's tabs (part groups) | ButtonGroup of buttons |
+| src/ui/collection_dialog.gd:310 | My collection's three page buttons | Toggle buttons kept in `_tabs` |
+| src/ui/library_dialog.gd:260 | The library's two shelf buttons | Toggle buttons kept in `_tabs` |
+| src/ui/page_setup_dialog.gd:96 | Page setup's tabs | TabContainer |
+| src/ui/compare_view.gd:827 | In both / Only in A / Only in B | TabBar |
+| src/prints/print_editor.gd:290 | The part's areas to draw on | TabBar |
+| src/ui/render_dialog.gd:840 | Render's Quick/Good/Best, look, plastic, size, background, frames | `_segments`: ButtonGroup rows |
+| src/ui/build_mode.gd:382 | One part / Whole step | ButtonGroup |
+| src/ui/split_view.gd:170 | View › Split: which side it looks from | ButtonGroup in its header |
+| src/ui/see_inside.gd:1093 | Cut-away axis: X, Y, Z | ButtonGroup |
+| src/ui/element_dialog.gd:268 | Make a part: family | ButtonGroup |
+| src/ui/element_dialog.gd:347 | Make a part: studs on its top | ButtonGroup |
+| src/ui/mosaic_dialog.gd:240 | Brick Art / Classic | ButtonGroup |
+| src/ui/pattern_dialog.gd:77 | Pattern kind: row, grid, ring, along a hose | ButtonGroup |
+| src/ui/feedback_dialog.gd:165 | Feedback kind: bug, idea, question | ButtonGroup of CheckBoxes |
+| src/ui/ai_settings.gd:105 | Who designs | ButtonGroup |
+| src/ui/controls_dialog.gd:1024 | Assistant: on, or build by hand only | ButtonGroup |
+| src/ui/flex_tool.gd:1480 | Hose tool: what to lay | ButtonGroup |
+| src/ui/sign_in_gate.gd:277 | "When were you born?" | ButtonGroup |
+
+### Counts
+
+- BwDialog: 61 (10 stock dialog subclasses, 29 stock dialogs made with `.new()`, 22 hand-built panels)
+- BwSheet: 12
+- BwPopover: 12
+- BwToast: 25
+- BwDock: 14
+- BwToolbar + BwToolGroup: 19
+- BwField / BwSegmented: 29 (9 forms, 20 tab or segmented choices)
+- Total rows: 172
+- Stock `AcceptDialog.new()` / `ConfirmationDialog.new()` outside src/dev: **32** (7 AcceptDialog, 25 ConfirmationDialog), in 14 files. Of them 29 are BwDialog rows and 3 (steps_bar.gd:1431, 1466, 3112) BwSheet rows.
+- Classes that extend a stock dialog: 10 (`extends AcceptDialog` 6, `extends ConfirmationDialog` 4), plus `extends PopupPanel` 1 (command_palette.gd) and `extends Window` 1 (placed_window.gd, screen-reader plumbing).
+
+### Not classified
+
+- Menus: shell.gd menus and right-click menu (1936), model_bar.gd `_saves` (369) and Into this model (1462), outliner.gd row menu (854), MenuButtons in toolbar.gd, parts_bin.gd (6470, 6481), page_setup_dialog.gd (228): 14 `PopupMenu.new()` / `MenuButton.new()`. No menu component in the set.
+- File choosers: 6 `FileDialog.new()` (net/pick_image.gd, prints/picture_file.gd, ui/mesh_file_picker.gd, ui/model_file_picker.gd, ui/text_file_picker.gd, ui/save_to.gd), native where the platform has one.
+- Lines that stay while a state lasts, not transient: assembly_banner.gd (editing a sub-assembly), first_build.gd (the seven-step tour), challenge_line.gd, net/together.gd:3103 (following someone in Build together).
+- Whole screens or modes: build_mode.gd, share_view.gd, phone_shell.gd, simple_layer.gd (their pieces are listed above).
+- controls_hint.gd: the faint key strip along the bottom.
+- Content cards inside panels: chat_panel.gd room, run and sketch cards; library_dialog.gd model cards.
+- Plumbing the components would absorb: hud_front.gd, modal_dialogs.gd, look.gd (styles engine dialogs), touch_sizing.gd, focus_guard.gd, placed_window.gd, main.gd:8978 `_add_to_hud`, main.gd:13968 `_inset`.

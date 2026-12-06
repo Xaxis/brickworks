@@ -20467,3 +20467,17 @@ msgstr "Menü auf freier Fläche"
 
 msgid "With %s"
 msgstr "Mit %s"
+msgid "Collapse"
+msgstr "Einklappen"
+
+msgid "Expand"
+msgstr "Ausklappen"
+
+msgid "Collapse %s"
+msgstr "%s einklappen"
+
+msgid "Expand %s"
+msgstr "%s ausklappen"
+
+msgid "More tools"
+msgstr "Weitere Werkzeuge"

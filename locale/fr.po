@@ -20467,3 +20467,17 @@ msgstr "Menu sur un espace vide"
 
 msgid "With %s"
 msgstr "Avec %s"
+msgid "Collapse"
+msgstr "Replier"
+
+msgid "Expand"
+msgstr "Déplier"
+
+msgid "Collapse %s"
+msgstr "Replier %s"
+
+msgid "Expand %s"
+msgstr "Déplier %s"
+
+msgid "More tools"
+msgstr "Autres outils"
