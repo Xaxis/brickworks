@@ -4084,10 +4084,16 @@ plan with Claude as the client.
   `talkPostHtml`, `api/_talk.js` `talkLatest` with `&reply=1`,
   `lastReply`): since homefeed (2026-11-23) Talk's newest threads are
   posts of the home's feed, each its board, title, first words and latest
-  reply (or "No replies yet"), Reply to `#reply`; `&talking=N` gives the
+  reply once it has one (feedcards: a thread with no reply yet says nothing
+  of it, its room hidden), Reply to `#reply`; `&talking=N` gives the
   newest comment under each model for the build posts. None where talk.sql
   is not applied (`ready: false`), never an empty post
-  (`tools/web/landing_check.mjs` talk, `tools/web/talk_flow.mjs` step 1).
+  (`tools/web/landing_check.mjs` talk: a reply line where the tally's
+  `data-replies` is over 0, no room shown where it is 0, title, link and
+  Reply always; `tools/web/talk_flow.mjs` step 1). Its attack:
+  bench/results/sheetswipe-2026-12-06/talk_attack_proxy.mjs rewrites Talk's
+  threads through a proxy (3 replies, none said; empty rooms shown) and the
+  check names both.
   The header (Gallery, Talk, Challenges, Docs), Menu and the footer's
   Community link `/talk` (`web/_shell.html`).
 - `talk in the owner's console` (`web/admin-talk.js`, `api/_console_talk.js`):

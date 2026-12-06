@@ -764,6 +764,14 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   finger does now; one line on a phone held sideways); Fit in the corner. Sheets from the foot: the parts bin
   (Main's own, `PartsBin.zoom`, a finger's drag scrolling it), half the
   screen, its handle swiped to the whole screen or away, gone with a pick.
+  A swipe begun anywhere on a sheet's head moves it: on the Parts sheet's
+  search, which fills the head's middle, a finger's press is held until it is
+  a tap (`FlingScroll.DRAGS`, as a field in a list is held), and on Done or
+  More's Settings and Account the press is let go past a tap's wobble
+  (`Sheet._button_input`, `NOTIFICATION_SCROLL_BEGIN`), so the lift closes
+  nothing. In rel-m379 a swipe on the search focused it and left the sheet
+  half (phone_flow "its handle swiped up", sheetswipe; the probes swipe by
+  the grip strip above it, which still worked).
   On a phone on its side (wider than tall, not a tablet: `PhoneShell.side`,
   decided again as it turns, phonesizes) the row is a rail down the right
   edge, its seven tools laid out by one rule for every short window

@@ -366,17 +366,31 @@ async function challengePost(label, width, height) {
 
 /// Talk's threads in the stream (/api/people?op=talk_latest&reply=1): with
 /// Talk applied and threads in it, one in the first page at least, each its
-/// title linked to its thread and its latest reply or the ask for one;
-/// without, none, and never an empty post.
+/// title linked to its thread and its Reply; its latest reply said once it
+/// has one (its tally's data-replies over 0), and while it has none no room
+/// for one shown, not an empty box (feedcards: a thread with no reply yet
+/// says nothing of it, web/home-feed.js talkPostHtml, site.css hides the
+/// room). Without threads, none, and never an empty post. The rule wanted a
+/// reply line on every post, so the feed's "nothing yet" failed the deploy's
+/// landing check (sheetswipe's unit preview, 2026-12-05).
 async function talk(label, width, height) {
   const { page } = await open(width, height);
   const settled = await page.waitForFunction(() => document.documentElement.dataset.feedLive, null, { timeout: 30000 })
     .then(() => true, () => false);
-  const seen = await page.evaluate(() => [...document.querySelectorAll("#stream > .post.talk")].map((post) => ({
-    href: post.querySelector(".post-title a")?.getAttribute("href") || "",
-    title: post.querySelector(".post-title")?.textContent.trim() || "",
-    reply: post.querySelector(".said-room")?.textContent.trim() || "",
-  })));
+  const seen = await page.evaluate(() => [...document.querySelectorAll("#stream > .post.talk")].map((post) => {
+    const room = post.querySelector(".said-room");
+    const box = room?.getBoundingClientRect();
+    const reply = post.querySelector("[data-reply-thread]");
+    const tally = post.querySelector(".tally")?.dataset.replies;
+    return {
+      href: post.querySelector(".post-title a")?.getAttribute("href") || "",
+      title: post.querySelector(".post-title")?.textContent.trim() || "",
+      replies: tally === undefined ? NaN : Number(tally),
+      said: room?.textContent.trim() || "",
+      shown: Boolean(room && getComputedStyle(room).display !== "none" && box.width > 0 && box.height > 0),
+      reply: reply && reply.getBoundingClientRect().height > 0 ? reply.textContent.trim() : "",
+    };
+  }));
   const answer = await asked(page, "/api/people?op=talk_latest&n=6&reply=1");
   const has = Array.isArray(answer?.threads) ? answer.threads.length : 0;
   const where = `${label} talk`;
@@ -384,9 +398,14 @@ async function talk(label, width, height) {
   else if (has && !seen.length) problems.push(`${where}: Talk answers ${has} threads and the stream shows none`);
   else if (!has && seen.length) problems.push(`${where}: ${seen.length} Talk posts with Talk answering none`);
   for (const one of seen) {
-    if (!/\/talk\/t\/[1-9]/.test(one.href) || !one.title || !one.reply) problems.push(`${where}: a Talk post "${one.title}" to "${one.href}" with "${one.reply}"`);
+    const post = `${where}: a Talk post "${one.title}" to "${one.href}"`;
+    if (!/\/talk\/t\/[1-9]/.test(one.href) || !one.title || !one.reply) problems.push(`${post} with its Reply "${one.reply}"`);
+    else if (!(one.replies >= 0)) problems.push(`${post} without its count of replies (data-replies)`);
+    else if (one.replies > 0 && (!one.said || !one.shown)) problems.push(`${post} with ${one.replies} replies and none said ("${one.said}", ${one.shown ? "shown" : "hidden"})`);
+    else if (one.replies === 0 && one.shown) problems.push(`${post} with no reply yet and a room for one shown ("${one.said}")`);
   }
-  console.log(`  ${where.padEnd(13)} ${seen.length} Talk posts (Talk answers ${answer ? `${has} threads` : "nothing"})`);
+  const quiet = seen.filter((one) => one.replies === 0).length;
+  console.log(`  ${where.padEnd(13)} ${seen.length} Talk posts, ${quiet} with no reply yet (Talk answers ${answer ? `${has} threads` : "nothing"})`);
   await page.close();
 }
 
