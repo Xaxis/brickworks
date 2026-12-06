@@ -840,20 +840,34 @@ Whether what you built is still there tomorrow, and still means the same thing.
   Save, Save as and the paced Save, `save_model` (`ModelStore.save_file`), the
   unedited fast path (`_kept_now`), `rename_saved`, `put_back`,
   `keep_unopened_copy`, the account's fetched models (`CloudModels._write`) and
-  the model's file on the computer (`ModelBar.on_disk`, `_export_text`). The
-  person's Save writes the binding's file (`ModelStore.save_target`), so a model
-  opened from stall.ldr and called "Market Stall" saves into stall.ldr;
-  `save_as(name)` names a file by its name. A file this document wrote apart
-  from its own (a session's `save_model` to a name of its own, the file on the
-  computer) is kept by the document's id (`ModelStore._wrote`), as is the
-  socket's `_saved_here`: another model opened finds none of them (gaterev
-  G1). The reload offer carries the document's id, its file and the bytes it
-  was raised over (`ReloadOffer._doc`, `_path`, `_seen`; `keep_mine(path,
-  seen)`). The autosave's first line `0 !BRICKWORKS JOURNAL {title, file,
-  known_sha}` holds the binding in the work's own write
-  (`ModelStore.journal_line`, `_bind_journal`), never opened into a model
-  (`without_journal`). `src/dev/docbind_probe.gd`; the reviews' gaterev,
-  saverev, twinrev and reoprev probes.
+  the model's file on the computer (`ModelBar.disk`, `_export_text`). Every
+  file a model writes is known by its own `FileBinding` (`expect()`,
+  `write()`), never by a table keyed by the document's id, and a file it knows
+  nothing of is written only where none is (`WriteGate.NONE`), never as
+  `ANY` (docbind2, bindrev F1): the model's own (`binding`), the files a
+  session wrote apart from it (`ModelStore._apart`, `knows_file`; the socket
+  asks the store, no table of its own), and the file on the computer
+  (`ModelBar.disk`, read when the person chose it in the save dialog, then as
+  last written). All three are kept in the model's identity by value
+  (`FileBinding.said`/`of_said`) and put back with it by an undo of a Clear,
+  a refused design's room or an undone open; another model opened finds none
+  of them (gaterev G1). The person's Save writes the binding's file
+  (`ModelStore.save_target`, the one function by which a name becomes a file:
+  Save, Versions, `open_version`, "saved" on the web, the reload look and the
+  socket's model file all ask it), so a model opened from stall.ldr and called
+  "Market Stall" saves into stall.ldr; a name typed in the field since is a
+  Save as. The bound name (`FileBinding.name`) is said only by an open, a Save,
+  a Save as or a rename (`know_renamed(path, name)`): Keep mine, a restore
+  (the journal line's and record's `bound_as`) and a session's save of the own
+  file carry it (bindrev F2). The reload offer carries the document's id, its
+  file and the bytes it was raised over (`ReloadOffer._doc`, `_path`, `_seen`;
+  `keep_mine(path, seen)`), names the file's model (`own_name`), and is not
+  raised while the name typed addresses another file. The autosave's first
+  line `0 !BRICKWORKS JOURNAL {title, file, bound_as, known_sha}` holds the
+  binding in the work's own write (`ModelStore.journal_line`, `_bind_journal`),
+  never opened into a model (`without_journal`). `src/dev/docbind_probe.gd`
+  (docbind2's cases: apartundo, moment, rename, versions, replace); the
+  reviews' gaterev, saverev, twinrev, reoprev and bindrev probes.
 - `Save writes only into its own file` (viewfix, 2026-11-24, viewreview F1):
   Save writes unasked only into the saved model the working model is: the one
   it was opened from or last saved to (`ModelStore._known_path`,

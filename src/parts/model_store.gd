@@ -217,6 +217,9 @@ var doc_id: String = ""
 
 func _another_document() -> void:
 	doc_id = ModelDocument.new_id()
+	# The files the last model wrote apart from its own are not this one's
+	# (gaterev G1); an undo that gives that model back gives them back too.
+	_apart = {}
 
 
 ## The work a start brought back is the document [param said] names, as a
@@ -1397,8 +1400,8 @@ func _autosave_follows(was: Array) -> void:
 ## document wrote before only while it holds that, any other only when it is
 ## not there. The model's own file ([member binding]), or its title's while it
 ## has none, is the model once written; another is written apart from it and
-## known only as this document's ([member _wrote]), the model's own file still
-## watched for saves from elsewhere.
+## known by this model ([member _apart]), the model's own file still watched
+## for saves from elsewhere.
 func save_file(path: String, file_title: String = "Model") -> bool:
 	var moment: Array = _moment()
 	var as_kept: bool = _kept_now(path, file_title)
@@ -1554,13 +1557,12 @@ var views_unread_words: String:
 ## its bytes as this window last read or wrote them. Save writes its path, and
 ## every write of a person's file goes through [WriteGate], which compares the
 ## file with those bytes in the frame it writes. Null for no saved model.
-## Bound under the model's name as it is then ([member FileBinding.name]) when
-## the binding does not say one.
-var binding: FileBinding = null:
-	set(value):
-		binding = value
-		if binding != null and binding.name.is_empty():
-			binding.name = title
+## The name it is bound under ([member FileBinding.name]) is said by whoever
+## binds it, and only an open, a Save, a Save as or a rename says a new one:
+## filled from the title, a name typed in the field became the bound name at
+## Keep mine or a restart, and Save wrote over another window's save of the
+## file (bindrev F2).
+var binding: FileBinding = null
 ## The binding's file, "" for none: what Main and the probes read.
 var _known_path: String:
 	get:
@@ -1577,13 +1579,18 @@ var _known_time: int:
 var _known_sum: String:
 	get:
 		return "" if binding == null or binding.unread else binding.known_md5
-## The files this document wrote that are not its own ([member binding]), by
-## the document they were written for ([member doc_id]), each with the SHA-256
-## of what was written: a session's save_model to a name of its own. Written
-## again only while they hold that. Kept by path whatever the model, a session
-## that saved the person's First wrote Second into First.ldr once Second was
-## open (gaterev G1); keyed by the document, another model finds none.
-var _wrote: Dictionary = {}
+## The files this model wrote that are not its own ([member binding]), each
+## as its [FileBinding]: a session's save_model to a name of its own. Written
+## again only while they hold what was written there. They are the model's, as
+## its own file is: let go with it when another model is put on the baseplate
+## ([method _another_document]), put back with it by an undo
+## ([method identity]). Kept by path whatever the model, a session that saved
+## the person's First wrote Second into First.ldr once Second was open (gaterev
+## G1). Keyed by the document's id instead, a Clear and its undo left the
+## model with none, and a write that found none was written whatever the file
+## held (bindrev F1): a file this model knows nothing of is written only where
+## none is.
+var _apart: Dictionary = {}
 ## Why the last save was not made, in words, or "".
 var refused: String = ""
 ## The name the last save was refused because a saved model that is not
@@ -1612,11 +1619,12 @@ static func saved_path(name: String) -> String:
 	return SAVE_DIR + clean + ".ldr"
 
 
-## This tab now takes [param path] to hold what is on disk: after it opened
-## or wrote it, or when the person chose to keep their own over a save made
-## elsewhere.
-func know(path: String) -> void:
+## This tab now takes [param path] to hold what is on disk, the model called
+## [param name] there ([member FileBinding.name]; "" for none said: only the
+## name whose file it is addresses it).
+func know(path: String, name: String = "") -> void:
 	binding = FileBinding.read(path)
+	binding.name = name
 
 
 ## The person chose to go on with the work on the baseplate over the file at
@@ -1633,9 +1641,14 @@ func know(path: String) -> void:
 ## offer's, ReloadOffer). Saved over again before the press, the file is known
 ## as those bytes, not as it is now: the next Save finds the third save there
 ## and asks again, never writing over what nobody was asked about.
+##
+## The model's name as that file goes on being what it was bound under: a
+## name typed since stays a Save as (bindrev F2).
 func keep_mine(path: String, seen: String = "") -> void:
+	var name: String = binding.name if is_own_file(path) else ""
 	var now: FileBinding = FileBinding.read(path)
 	binding = now if seen.is_empty() or now.known_sha == seen else FileBinding.of_sha(path, seen)
+	binding.name = name
 	if not keeps or read_only:
 		return
 	_hear()
@@ -1653,9 +1666,12 @@ func keep_mine(path: String, seen: String = "") -> void:
 ## as found after that was taken for the model's, a save of it made by another
 ## tab meanwhile with it, and Save wrote over that save unasked (rfrev R4). The
 ## time before the read: a write after it moves the file's time on, and is
-## looked at ([method _changed_since_known]).
-func _know_read(path: String, bytes: PackedByteArray, time: int) -> void:
+## looked at ([method _changed_since_known]). [param name]: the model's name as
+## that file ([member FileBinding.name]): the title an open gave it, the name a
+## restore's journal line says.
+func _know_read(path: String, bytes: PackedByteArray, time: int, name: String) -> void:
 	binding = FileBinding.of_bytes(path, bytes, time)
+	binding.name = name
 
 
 ## When the file at [param path] was last written (s), 0 for no file.
@@ -1675,9 +1691,11 @@ func known_unread() -> bool:
 ## [param sha] and MD5 [param md5], not read back. A save of Orthanc read
 ## 660 KB and sorted its 10,000 lines on the main thread here, 20 ms of the
 ## frame the save ended in (savecopy3); the worker that made the text hashes it.
-func _know_written(path: String, size: int, sha: String, md5: String) -> void:
+## [param name]: the model's name as that file.
+func _know_written(path: String, size: int, sha: String, md5: String, name: String) -> void:
 	binding = FileBinding.new()
 	binding.path = path
+	binding.name = name
 	binding.wrote(size, sha, md5)
 
 
@@ -1697,8 +1715,12 @@ static func md5_of(bytes: PackedByteArray) -> String:
 ## true until the person has chosen. The model's own file, whatever its name
 ## names: the title's file was looked at, so a model opened from stall.ldr
 ## but called "Market Stall" was never offered a save made over stall.ldr.
+## Not while the name in the field is another ([method save_target]): Save
+## makes that name's file and leaves this one as it was saved, so nothing is
+## to be chosen; named so again, Save's gate finds the change and asks.
 func saved_elsewhere() -> bool:
-	if binding == null or title == UNTITLED or example or read_only:
+	if binding == null or title == UNTITLED or example or read_only \
+			or save_target(title) != binding.path:
 		return false
 	return binding.changed_cheap()
 
@@ -1714,16 +1736,25 @@ func own_file() -> String:
 	return _known_path
 
 
-## Where the person's Save of the model called [param name] writes: its own
-## file while the name is the one it was bound under (docmodel.md: the save
-## target is the binding's path), else the file that name names: a name typed
-## in the field since is a Save as, as it always was. A title becomes a file's
-## name only for a new model or another name.
+## The one way a model's name becomes a file in the person's models: the file
+## the model called [param name] is. Save writes it, Versions lists its saves,
+## a version opened is bound to it, "saved" waits on it, and the look for saves
+## made elsewhere asks only of it. Its own file while the name is the one it
+## was bound under ([member FileBinding.name]; docmodel.md: the save target is
+## the binding's path), else the file that name names: a name typed in the
+## field since is a Save as, as it always was. A title becomes a file's name
+## only for a new model or another name.
 func save_target(name: String) -> String:
 	if binding != null and binding.path.begins_with(SAVE_DIR) \
 			and (name == binding.name or saved_path(name) == binding.path):
 		return binding.path
 	return saved_path(name)
+
+
+## What the model is called as its own file ([member FileBinding.name]): what an
+## offer about that file names; the title where nothing said one.
+func own_name() -> String:
+	return binding.name if binding != null and not binding.name.is_empty() else title
 
 
 ## The model on the baseplate is no saved model (yet): opened from text,
@@ -1732,14 +1763,33 @@ func _forget_known() -> void:
 	binding = null
 
 
-## The file the model is, as [member binding] holds it, for an undo to put
-## back ([method identity], [member opened_over]): a copy, or null.
+## The file the model is, as [member binding] holds it: a copy, or null.
 func _known_now() -> Variant:
 	return binding.copy() if binding != null else null
 
 
+## [member binding] put back as [method identity] kept it ("known": what
+## [method FileBinding.said] said), or as a copy.
 func _know_again(known: Variant) -> void:
-	binding = (known as FileBinding).copy() if known is FileBinding else null
+	binding = (known as FileBinding).copy() if known is FileBinding else FileBinding.of_said(known)
+
+
+## The files the model wrote apart from its own ([member _apart]) as plain
+## values, for [method identity].
+func _apart_said() -> Dictionary:
+	var said: Dictionary = {}
+	for path: String in _apart:
+		said[path] = (_apart[path] as FileBinding).said()
+	return said
+
+
+func _apart_again(said: Variant) -> void:
+	_apart = {}
+	if said is Dictionary:
+		for path: Variant in said:
+			var known: FileBinding = FileBinding.of_said((said as Dictionary)[path])
+			if known != null:
+				_apart[known.path] = known
 
 
 ## Whether the model's own file at [param path] changed since this window
@@ -1751,38 +1801,41 @@ func _changed_since_known(path: String) -> bool:
 	return is_own_file(path) and binding.changed_cheap()
 
 
-## The bytes the file at [param path] must hold for this document to write
-## it: its own file's as known ([member binding]); a file it wrote apart from
-## that ([member _wrote]); none for a file that is not there; whatever is
-## there for one the person chose to replace ([param over]).
+## The bytes the file at [param path] must hold for this model to write it, by
+## the binding it knows the file by: its own file's ([member binding]), a file
+## it wrote apart from that ([member _apart]); one it knows nothing of only
+## where no file is ([constant WriteGate.NONE]); whatever is there only for a
+## file the person chose to replace ([param over]), never because nothing is
+## known (bindrev F1, N3).
 func _expect_at(path: String, over: bool) -> String:
 	if is_own_file(path):
 		# Bound unread: no bytes are the ones it knew, so a file there is
 		# asked about; one gone is made again.
-		return UNREAD_SUM if binding.unread else (binding.known_sha if not binding.known_sha.is_empty()
-			else WriteGate.NONE)
-	var mine: String = _wrote_sha(path)
-	if not mine.is_empty():
-		return mine
-	return WriteGate.ANY if over else WriteGate.NONE
+		return binding.expect()
+	if over:
+		return WriteGate.ANY
+	var apart: FileBinding = _apart.get(path)
+	return apart.expect() if apart != null else WriteGate.NONE
 
 
 ## What no file's SHA-256 is: the bytes a file bound unread is expected to hold.
-const UNREAD_SUM := "unread"
+const UNREAD_SUM := FileBinding.UNREAD
 
 
-## The SHA-256 of what this document last wrote to [param path] apart from its
-## own file ([member _wrote]), "" for none.
-func _wrote_sha(path: String) -> String:
-	return str((_wrote.get(doc_id, {}) as Dictionary).get(path, ""))
+## Whether this model wrote [param path] apart from its own file
+## ([member _apart]) or it is its own: a session may save over it again, its
+## bytes compared by the gate as it writes.
+func knows_file(path: String) -> bool:
+	return is_own_file(path) or _apart.has(path)
 
 
-## [param path] written by this document apart from its own file, as
-## [param sha]: the tables of other documents let go.
-func _wrote_apart(path: String, sha: String) -> void:
-	var mine: Dictionary = _wrote.get(doc_id, {})
-	mine[path] = sha
-	_wrote = {doc_id: mine}
+## [param path] written by this model apart from its own file: [param size]
+## bytes hashed [param sha].
+func _wrote_apart(path: String, size: int, sha: String) -> void:
+	var known := FileBinding.new()
+	known.path = path
+	known.wrote(size, sha, "")
+	_apart[path] = known
 
 
 ## [param bytes] written to [param path] through the gate ([WriteGate]), in
@@ -1797,7 +1850,7 @@ func _gate_write(path: String, bytes: PackedByteArray, over: bool) -> bool:
 	var result: int = WriteGate.write(path, bytes, _expect_at(path, over))
 	if result == WriteGate.WRITTEN:
 		return true
-	var name: String = title if own else path.get_file().get_basename()
+	var name: String = own_name() if own else path.get_file().get_basename()
 	match result:
 		WriteGate.NEWER_BUILD:
 			refused = NewerBuild.REFUSAL
@@ -1838,11 +1891,11 @@ func _saved_over_another(path: String, name: String, over: bool) -> bool:
 ## since this one read it. The person is asked which to keep instead.
 ## Asked before the text is made, so nothing is made for a save that cannot
 ## be; the write asks again in its own frame ([method _gate_write]).
-func _saved_over_elsewhere(path: String, name: String) -> bool:
+func _saved_over_elsewhere(path: String, _name: String) -> bool:
 	refused = ""
 	if not _changed_since_known(path):
 		return false
-	_say_saved_over(name)
+	_say_saved_over(own_name())
 	return true
 
 
@@ -2096,7 +2149,10 @@ func identity() -> Dictionary:
 		"bin_sets": bin_sets.duplicate(), "views_kept": _views_kept,
 		"lights_kept": _lights_kept, "program_kept": _program_kept,
 		"reference": reference.duplicate(true),
-		"source": _live_source(), "known": _known_now(),
+		# The files it is and wrote, by the bytes known there, as values: a
+		# moment that holds them is compared by them (Main._room_moment).
+		"source": _live_source(), "known": binding.said() if binding != null else null,
+		"apart": _apart_said(),
 		"opened": world != null and world.generation() == _opened_in, "lifted_by": _lifted_by,
 		"awaited": awaited.duplicate() if world != null and world.generation() == _awaited_in
 			else null,
@@ -2147,6 +2203,11 @@ func put_identity(kept: Dictionary) -> Dictionary:
 	# before, not asked as a model that only has its name.
 	if kept.has("known"):
 		_know_again(kept["known"])
+	# And the files it wrote apart from it, known by what it wrote there: a
+	# session's file of its own name is its again, written only while it
+	# holds that.
+	if kept.has("apart"):
+		_apart_again(kept["apart"])
 	reference = (kept["reference"] as Dictionary).duplicate(true)
 	# Who made the model before its parts: only a clear's step says it
 	# (Main._clear_undone), as it begins another model. A name's step
@@ -2880,15 +2941,18 @@ static func _write_saved(path: String, text: String, expect: String = WriteGate.
 var _renamed: Dictionary = {}
 
 
-## The model on the baseplate is the saved model renamed to [param path]: known
-## as [method rename_saved] knew it there, else as found (a rename made in
-## another tab, or by the account's copy).
-func know_renamed(path: String) -> void:
+## The model on the baseplate is the saved model renamed to [param path], its
+## name as that file [param name] now (a rename is one of the three things
+## that say the bound name): known as [method rename_saved] knew it there; a
+## rename it did not make, bound unread, so Save asks before it goes over a
+## file nobody here has read. Known as found, a save made there before the
+## rename was written over.
+func know_renamed(path: String, name: String) -> void:
 	if str(_renamed.get("to", "")) == path:
 		binding = (_renamed["binding"] as FileBinding).copy()
 	else:
-		know(path)
-	binding.name = title
+		binding = FileBinding.unread_at(path)
+	binding.name = name
 	_renamed = {}
 
 
@@ -2979,8 +3043,10 @@ func _opened_from(path: String, result: Dictionary, bytes: PackedByteArray, text
 	if str(result["error"]).is_empty():
 		example = path.begins_with(EXAMPLE_DIR)
 		_example_file = path if example else ""
+		# An open says the name the model has as its file: the one it opened
+		# under.
 		if path.begins_with(SAVE_DIR):
-			_know_read(path, bytes, time)
+			_know_read(path, bytes, time, title)
 		# The moment the open kept is this file's, its bytes as read, in its
 		# folder, under the name the model now has.
 		_kept_bytes = bytes
@@ -3049,7 +3115,7 @@ func _set_aside(paced: bool) -> void:
 	# (as_shipped reads what it is).
 	# And the saved model it was, if any: put back, it Saves into that file.
 	into.append({"path": path, "name": title, "example": example, "file": _example_file,
-		"known": _known_now()})
+		"known": _known_now(), "apart": _apart_said()})
 	_drop(into, OPENS_KEPT)
 
 
@@ -3187,6 +3253,7 @@ func reopen(again: bool = false, job: Working.Job = null) -> int:
 	example = bool(entry["example"])
 	_example_file = str(entry.get("file", ""))
 	_know_again(entry.get("known"))
+	_apart_again(entry.get("apart", {}))
 	_opened_whole = -1
 	if title != str(entry["name"]):
 		title = str(entry["name"])
@@ -3195,11 +3262,13 @@ func reopen(again: bool = false, job: Working.Job = null) -> int:
 
 
 ## The saves of the model on the baseplate kept as versions, newest first:
-## none for a model never saved (ModelVersions).
+## none for a model never saved (ModelVersions). Those of the file its name
+## is ([method save_target]): by the name's file, "Market Stall" saved in
+## stall.ldr listed Market Stall.ldr's (bindrev N1).
 func versions() -> Array[ModelVersions.Version]:
 	if title == UNTITLED or example:
 		return [] as Array[ModelVersions.Version]
-	return ModelVersions.of(saved_path(title).get_file().get_basename())
+	return ModelVersions.of(save_target(title).get_file().get_basename())
 
 
 ## Open the version at [param path] on the baseplate, as the model it is a
@@ -3217,7 +3286,10 @@ func open_version(path: String, called: String = "", job: Working.Job = null) ->
 	var was_path: String = (was as FileBinding).path if was is FileBinding else ""
 	# Its name's file as it is now, before the open's waits: what Save then
 	# writes over, read after them, took another tab's save meanwhile with it.
-	var own: String = saved_path(name)
+	# The file that name is ([method save_target]): by the name's file, a
+	# version of stall.ldr's "Market Stall" was bound to Market Stall.ldr, and
+	# Save wrote that model (bindrev N1).
+	var own: String = save_target(name)
 	var own_at: int = _time_of(own) if was_path != own else 0
 	var own_bytes: PackedByteArray = FileAccess.get_file_as_bytes(own) if own_at > 0 \
 		else PackedByteArray()
@@ -3238,7 +3310,7 @@ func open_version(path: String, called: String = "", job: Working.Job = null) ->
 	if was_path == own:
 		_know_again(was)
 	else:
-		_know_read(own, own_bytes, own_at)
+		_know_read(own, own_bytes, own_at, name)
 	return int(result["placed"])
 
 
@@ -7271,40 +7343,39 @@ func export_to(path: String, title: String = "Model") -> bool:
 ## False when it was cancelled or not written, and when another model than
 ## [param model] (the press's, [method model_now]) is on the baseplate by then
 ## ([method text_for_file]): the file the person chose is left as it was.
-## [param kept]: the file is the model's on the person's computer, which each
-## Save writes again ([member ModelBar.on_disk]): what is written is kept as
-## this document's ([member _wrote]), and [param chosen] false writes it only
-## while it still holds that ([method _export_text]).
-func export_paced(path: String, title: String = "Model", model: int = -1, kept: bool = false,
-		chosen: bool = true) -> bool:
+## [param known]: the file is the model's on the person's computer, which each
+## Save writes again ([member ModelBar.disk]), written only while it holds
+## what that binding knew ([method _export_text]).
+func export_paced(path: String, title: String = "Model", model: int = -1,
+		known: FileBinding = null) -> bool:
 	var mine: int = model_now() if model < 0 else model
 	var text: String = await text_for_file(title, "Exporting %s…" % path.get_file(), mine)
-	return not text.is_empty() and not _another_opened(mine) and _export_text(path, text, kept, chosen)
+	return not text.is_empty() and not _another_opened(mine) and _export_text(path, text, known)
 
 
-## Through the gate too ([WriteGate]): a file the person chose in a save
-## dialog (which asked about one there) is written whatever it holds; the file
-## on their computer the model is saved to ([member ModelBar.on_disk]), which
-## every Save writes again, only while it holds what this document last wrote
-## there ([member _wrote]), unless the person chose it again ([param chosen]).
-## Written with no check, a change another program (LDCad, an editor, a sync
-## tool) made to it between two Saves was written over in silence (gaterev G3).
-func _export_text(path: String, text: String, kept: bool = false, chosen: bool = true) -> bool:
+## Through the gate too ([WriteGate]). The file on the person's computer the
+## model is saved to ([member ModelBar.disk], [param known]), which every Save
+## writes again, only while it holds what that binding knew: the bytes there
+## when the person chose it in the save dialog, then what this model last
+## wrote there. Written with no check, a change another program (LDCad, an
+## editor, a sync tool) made to it between two Saves was written over in
+## silence (gaterev G3); checked against a table the model lost at a Clear and
+## its undo, the same (bindrev F1). Any other: a file the person chose in a
+## dialog that asked about one there, or a name nothing has: whatever it holds.
+func _export_text(path: String, text: String, known: FileBinding = null) -> bool:
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(
 			text.to_utf8_buffer(), path.get_file(), "text/plain")
 		return true
 	var bytes: PackedByteArray = text.to_utf8_buffer()
-	var mine: String = _wrote_sha(path)
-	var result: int = WriteGate.write(path, bytes, WriteGate.ANY if chosen or mine.is_empty() else mine)
+	var result: int = WriteGate.write(path, bytes, WriteGate.ANY) if known == null \
+		else (known.write(bytes) if known.path == path else WriteGate.write(path, bytes, WriteGate.NONE))
 	if result != WriteGate.WRITTEN:
 		refused = ("%s changed on this computer since this window last wrote it: not written over. "
-			% path.get_file() + "Save as to write it again.") if result == WriteGate.CHANGED_ELSEWHERE \
-			else "could not write %s" % path
+			% path.get_file() + "Save as to write it again.") if result in [WriteGate.CHANGED_ELSEWHERE,
+			WriteGate.TAKEN] else "could not write %s" % path
 		push_error(refused)
 		return false
-	if kept:
-		_wrote_apart(path, FileBinding.sha_of(bytes))
 	return true
 
 
@@ -7419,6 +7490,9 @@ func journal_line(title_now: String) -> String:
 	var said: Dictionary = {"title": title_now}
 	if binding != null and binding.path.begins_with(SAVE_DIR):
 		said["file"] = binding.path.trim_prefix(SAVE_DIR)
+		# And the name the model has as that file, which a restore gives back:
+		# not the title, which may be a name typed since (bindrev F2).
+		said["bound_as"] = binding.name
 		if binding.unread:
 			said["unread"] = true
 		else:
@@ -7476,6 +7550,9 @@ func _keep_own_file(written_title: String, known_sum: String, autosave_sum: Stri
 		record["doc"] = written_doc
 	if not str(record["file"]).is_empty():
 		record["known"] = known_sum
+		# The name the model has as that file (FileBinding.name), as the journal
+		# line says it.
+		record["bound_as"] = binding.name if binding != null else ""
 		if str(_saves_said.get("file", "")) == str(record["file"]):
 			record["wrote"] = _saves_said["wrote"]
 			record["last_saved"] = _saves_said["last_saved"]
@@ -7771,6 +7848,8 @@ func _bind_restored(text: String) -> void:
 			or (path != saved_path(title) and _safe_name(file.get_basename()) != file.get_basename()):
 		_forget_known()
 		return
+	# The name the model has as that file, as the record says it.
+	var bound_as: String = _bound_as(kept)
 	if not kept.has("autosave"):
 		_know_by_time(path, text, int(left.get("time", 0)), str(kept.get("known", "")))
 	elif str(kept["autosave"]) == str(left.get("sum", "")):
@@ -7779,6 +7858,18 @@ func _bind_restored(text: String) -> void:
 			int(_saves_said.get("last_at", 0)))
 	else:
 		_know_if_same(path, [])
+	if binding != null:
+		binding.name = bound_as
+
+
+## The name a restore gives back as the model's name as its file
+## ([member FileBinding.name]): what the journal line or the record [param said]
+## says ("bound_as"), never the title the work came back with, which may be a
+## name typed after the file was bound (bindrev F2). "" when it says none (a
+## record from before it did): only the name whose file it is addresses it.
+static func _bound_as(said: Dictionary) -> String:
+	var bound_as: Variant = said.get("bound_as", "")
+	return bound_as if bound_as is String else ""
 
 
 ## The work brought back bound by its own journal line [param journal]
@@ -7795,13 +7886,13 @@ func _bind_journal(journal: Dictionary) -> void:
 	var path: String = SAVE_DIR + file
 	var at: int = _time_of(path)
 	if at == 0:
-		know(path)
+		know(path, _bound_as(journal))
 		return
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
 	if not bool(journal.get("unread", false)) and FileBinding.sha_of(bytes) == str(journal.get("known_sha", "")):
-		_know_read(path, bytes, at)
+		_know_read(path, bytes, at, _bound_as(journal))
 	else:
-		_know_unread(path)
+		_know_unread(path, _bound_as(journal))
 
 
 ## What the last session left beside its autosave, read with the autosave at a
@@ -7843,7 +7934,7 @@ func _know_if_same(path: String, sums: Array, ours: Array = [], ours_by: int = 0
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
 	var sum: String = md5_of(bytes)
 	if sums.has(sum) or (ours.has(sum) and at <= ours_by):
-		_know_read(path, bytes, at)
+		_know_read(path, bytes, at, "")
 	else:
 		_know_unread(path)
 
@@ -7872,7 +7963,7 @@ func _know_by_time(path: String, text: String, autosave_time: int, known: String
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
 	if (not known.is_empty() and md5_of(bytes) == known) or (autosave_time > 0 and at < autosave_time) \
 			or _brick_lines(bytes.get_string_from_utf8()) == _brick_lines(text):
-		_know_read(path, bytes, at)
+		_know_read(path, bytes, at, "")
 	else:
 		_know_unread(path)
 
@@ -7881,9 +7972,10 @@ func _know_by_time(path: String, text: String, autosave_time: int, known: String
 ## another tab, window or program saved it after the work on the baseplate
 ## was made against it. Save writes over it only once the person has chosen
 ## (ReloadOffer, which [method saved_elsewhere] raises; Keep mine reads it as
-## it is).
-func _know_unread(path: String) -> void:
+## it is). [param name]: the model's name as that file, as the restore said it.
+func _know_unread(path: String, name: String = "") -> void:
 	binding = FileBinding.unread_at(path)
+	binding.name = name
 
 
 ## [member _known_time] of a file known unread ([method _know_unread]): no
@@ -7946,7 +8038,7 @@ func _store(path: String, text: String, keep: bool = false) -> bool:
 ## written only while it holds what this window expects, in this frame. With
 ## [param binds] the model is that file once it is written ([member binding]:
 ## a Save, a session's save of the model's own file); without, it was written
-## apart from it, a session's file of its own name ([member _wrote]).
+## apart from it, a session's file of its own name ([member _apart]).
 ## [param over]: the person chose to replace the model of that name.
 func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text: String = "",
 		binds: bool = true, over: bool = false) -> bool:
@@ -7957,6 +8049,10 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 	var made: bool = own and text.length() == str(_save_counted[0]).length() \
 		and text == str(_save_counted[0])
 	var person: bool = path.begins_with(SAVE_DIR)
+	# The name the model has as its own file goes on being that name when its
+	# own file is written again, whatever the title is now (a session's save of
+	# it after a name was typed); a new file's is said by the Save that binds it.
+	var bound_as: String = binding.name if is_own_file(path) else title
 	if person:
 		if not _gate_write(path, bytes, over):
 			return false
@@ -7980,9 +8076,9 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 	if person:
 		var md5: String = str(_save_counted[5]) if made else md5_of(bytes)
 		if binds:
-			_know_written(path, bytes.size(), sha, md5)
+			_know_written(path, bytes.size(), sha, md5, bound_as)
 		else:
-			_wrote_apart(path, sha)
+			_wrote_apart(path, bytes.size(), sha)
 		# Each save kept as a version too, the last 20 (File, Versions…).
 		var count: int = int(_save_counted[1]) if made else -1
 		var packed: PackedByteArray = _save_counted[3] if made else PackedByteArray()

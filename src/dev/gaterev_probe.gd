@@ -72,7 +72,7 @@ func _run() -> void:
 	_bar = _main.get("_bar")
 	_socket = (_main.get("_connector") as ClaudeConnector).rpc
 	_out = OS.get_environment("GATEREV_OUT")
-	_branch = "_wrote" in _store
+	_branch = "_wrote" in _store or "binding" in _store
 	print("TREE %s" % ["savegate" if _branch else "pre261"])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MODELS))
 	var cases: Array = Array(OS.get_environment("GATEREV_CASES").split(",", false))

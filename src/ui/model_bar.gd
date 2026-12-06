@@ -429,7 +429,11 @@ func bind(to: ModelStore) -> void:
 	store.saved.connect(func(name: String) -> void:
 		_name.text = name
 		model_named.emit(name)
-		_say_when_stored(name))
+		# The file the Save wrote, the model's own now: stall.ldr for "Market
+		# Stall". Waited on by the name's file, "saved" was said while
+		# stall.ldr was still on its way into the browser's storage (bindrev F3).
+		_say_when_stored(name, store.own_file() if not store.own_file().is_empty()
+			else store.save_target(name)))
 	store.loaded.connect(func(name: String, bricks: int) -> void:
 		on_disk = ""
 		_name.text = name
@@ -991,22 +995,20 @@ func _on_save(press: int = -1) -> bool:
 	if not saved:
 		_say(store.refused if not store.refused.is_empty() else "could not save that name")
 	elif not on_disk.is_empty() and on_disk.get_file().get_basename().strip_edges() == name:
-		var disk: String = on_disk
-		# Chosen in the save dialog just now, it is written whatever it holds;
-		# at a later Save, only while it holds what this window wrote there
-		# (ModelStore._export_text, gaterev G3).
-		var chosen: bool = _disk_chosen
-		_disk_chosen = false
+		# Written only while it holds what the person chose in the save dialog,
+		# or what this model wrote there since (ModelStore._export_text,
+		# gaterev G3, bindrev F1).
+		var known: FileBinding = disk
 		store.refused = ""
-		if await store.export_paced(disk, name, model, true, chosen):
-			SaveTo.wrote(disk)
-			_say("saved “%s” — wrote %s" % [name, disk])
+		if await store.export_paced(known.path, name, model, known):
+			SaveTo.wrote(known.path)
+			_say("saved “%s” — wrote %s" % [name, known.path])
 		elif store.model_now() != model:
-			_say("saved “%s” here, but did not write %s: another model was opened" % [name, disk])
+			_say("saved “%s” here, but did not write %s: another model was opened" % [name, known.path])
 			return false
 		else:
 			_say("saved “%s” here, but %s" % [name, store.refused if not store.refused.is_empty()
-				else "could not write %s" % disk])
+				else "could not write %s" % known.path])
 			return false
 	return saved
 
@@ -1082,12 +1084,25 @@ func _answer_name(called: String) -> void:
 ## The save going, while it works out the build order.
 var _saving: Working.Job = null
 ## The file on the computer that Save as wrote on the desktop, which each
-## Save writes again while the model keeps the file's name: "" for none.
-## Opening or beginning another model lets it go.
-var on_disk: String = ""
-## Whether the person chose [member on_disk] in the save dialog for the Save
-## going now (save_to_file): written then whatever it holds.
-var _disk_chosen: bool = false
+## Save writes again while the model keeps the file's name: null for none.
+## Known by its bytes ([FileBinding]): as they were when the person chose it in
+## the save dialog, which asked about them, then as this model last wrote
+## them. Each Save writes it only while it holds those. Opening or beginning
+## another model lets it go; an undo of that puts it back as it was known
+## (Main._put_identity).
+var disk: FileBinding = null
+## [member disk]'s path, "" for none. Given a path alone, nothing is known of
+## what the file holds: Save writes it only where no file is.
+var on_disk: String:
+	get:
+		return disk.path if disk != null else ""
+	set(value):
+		disk = FileBinding.unread_at(value) if not value.is_empty() else null
+
+
+## [member disk] as plain values, for an undo step (FileBinding.said); null for none.
+func disk_said() -> Variant:
+	return disk.said() if disk != null else null
 
 
 ## File › Save as on the desktop: the model named after the file the person
@@ -1102,8 +1117,9 @@ func save_to_file(path: String, model: int = -1) -> bool:
 		return false
 	var mine: int = store.model_now() if store != null else -1
 	var called: String = path.get_file().get_basename()
-	on_disk = path
-	_disk_chosen = true
+	# Known as it is now: the dialog asked the person about what is there, and
+	# that is what they chose to replace.
+	disk = FileBinding.read(path)
 	_name.text = called
 	_name.text_changed.emit(called)
 	if not await _on_save(mine):
@@ -1115,7 +1131,7 @@ func save_to_file(path: String, model: int = -1) -> bool:
 	# all the same, as it is named; Save writes it again only while the model
 	# keeps the file's name.
 	var name: String = model_name()
-	if await store.export_paced(path, name, mine):
+	if await store.export_paced(path, name, mine, disk if disk != null and disk.path == path else null):
 		SaveTo.wrote(path)
 		_say("saved “%s” — wrote %s" % [name, path])
 		return true
@@ -1133,8 +1149,7 @@ func _save_then_new() -> void:
 ## "Saved" once it is: on the web a save is in the browser's storage only
 ## some seconds after it is written (ModelStore.stored), and saying so
 ## sooner told a person their work was safe while closing the tab lost it.
-func _say_when_stored(name: String) -> void:
-	var path: String = ModelStore.saved_path(name)
+func _say_when_stored(name: String, path: String) -> void:
 	# A joint of a motion whose part is gone, written as it was.
 	var gone: String = " — " + store.motions_gone_words if not store.motions_gone_words.is_empty() else ""
 	if ModelStore.stored(path):

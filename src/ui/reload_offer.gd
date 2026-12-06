@@ -96,7 +96,7 @@ func offer(name: String) -> void:
 	_name = name
 	_doc = store.doc_id if store != null else ""
 	_path = store.own_file() if store != null and not store.own_file().is_empty() \
-		else ModelStore.saved_path(name)
+		else (store.save_target(name) if store != null else ModelStore.saved_path(name))
 	_seen = FileBinding.sha_now(_path)
 	_unread = store != null and store.known_unread()
 	if _unread:

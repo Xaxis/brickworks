@@ -13,10 +13,15 @@ extends RefCounted
 
 ## Where it is: user://models/<name>.ldr for a saved model.
 var path: String = ""
-## What the model was called when it was bound here (an open, a restore, a
-## save): Save under that name writes this file, whatever the file's own name
-## (stall.ldr of "Market Stall"); a name typed since is a Save as
-## (ModelStore.save_target).
+## The name the model has as this file: set by an open, a Save, a Save as or a
+## rename of the file, and nothing else. Save under that name writes this
+## file, whatever the file's own name (stall.ldr of "Market Stall"); a name
+## typed in the field since is a Save as (ModelStore.save_target). Carried,
+## never taken from the title, by Keep mine, a restore (the autosave's journal
+## line says it, "bound_as") and a session's save of the file: taken so, a
+## typed "Barn" became the bound name at Keep mine or a restart, and Save wrote
+## the Castle another window had saved (bindrev F2). "" when nothing said it:
+## only the name whose file this is addresses it then (ModelStore.saved_path).
 var name: String = ""
 ## The SHA-256 (hex) of the bytes last read or written here; "" for no file
 ## there then.
@@ -40,6 +45,9 @@ var unread: bool = false
 ## Files this size or smaller are read and hashed by every look: a copy that
 ## kept its time and size is still told apart (gaterev race, the poll).
 const ALWAYS_READ := 131072
+## What no file's SHA-256 is: what a file bound unread is expected to hold
+## ([method expect]), so a write over one there is refused.
+const UNREAD := "unread"
 
 
 static func sha_of(bytes: PackedByteArray) -> String:
@@ -86,6 +94,50 @@ static func unread_at(at: String) -> FileBinding:
 	var made := FileBinding.new()
 	made.path = at
 	made.unread = true
+	return made
+
+
+## What the file must hold for a write over it ([WriteGate]): the bytes last
+## read or written here, by their SHA-256; none there ([constant WriteGate.NONE],
+## "") when there was no file then; bound unread, no bytes at all
+## ([constant UNREAD]). Never [constant WriteGate.ANY]: a binding that knows
+## nothing of the file refuses a file it finds there.
+func expect() -> String:
+	return UNREAD if unread else known_sha
+
+
+## [param bytes] written to the file through the gate ([WriteGate]), only while
+## it holds what this binding knew ([method expect]); known as written then. One
+## of WriteGate's results.
+func write(bytes: PackedByteArray) -> int:
+	var result: int = WriteGate.write(path, bytes, expect())
+	if result == WriteGate.WRITTEN:
+		wrote(bytes.size(), sha_of(bytes), md5_of(bytes))
+	return result
+
+
+## What it is as plain values, for an undo step or a moment to keep and compare
+## by value ([method of_said]): the file, its name and the bytes known there.
+## Not when it was last seen so ([member known_at]): the first look after reads
+## the bytes.
+func said() -> Dictionary:
+	return {"path": path, "name": name, "sha": known_sha, "md5": known_md5, "size": known_size,
+		"mtime": known_mtime, "unread": unread}
+
+
+## A binding of what [method said] said, null for none.
+static func of_said(said_was: Variant) -> FileBinding:
+	if not said_was is Dictionary or str((said_was as Dictionary).get("path", "")).is_empty():
+		return null
+	var was: Dictionary = said_was
+	var made := FileBinding.new()
+	made.path = str(was["path"])
+	made.name = str(was.get("name", ""))
+	made.known_sha = str(was.get("sha", ""))
+	made.known_md5 = str(was.get("md5", ""))
+	made.known_size = int(was.get("size", -1))
+	made.known_mtime = int(was.get("mtime", 0))
+	made.unread = bool(was.get("unread", false))
 	return made
 
 

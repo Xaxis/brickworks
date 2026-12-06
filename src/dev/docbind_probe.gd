@@ -26,11 +26,27 @@
 ##            when not; the line is never written into a person's file.
 ##   offer    the reload offer carries the document: Keep mine on an offer
 ##            raised for another document binds nothing.
+##
+## docbind2 (bindrev's FIX FIRST fixed at the root):
+##   apartundo  a file a session wrote apart from the model's own, after a
+##              Clear that one undo put back: written again only while it
+##              holds what was written (bindrev F1's sibling: that table was
+##              keyed by the document's id, which the Clear changed).
+##   moment     what a refused design's room is compared by (Main._room_moment)
+##              is the same twice for a bound model: its file is said by value.
+##   rename     the model's own file renamed in Open's list: the file goes on
+##              being its own under the new name; a name typed in the field
+##              stays a Save as; untyped, the title follows.
+##   versions   "Market Stall" of stall.ldr: Versions lists stall.ldr's saves,
+##              and a version opened Saves into stall.ldr (bindrev N1).
+##   replace    Save as with Replace over a file a session wrote apart, saved
+##              elsewhere since: the person's Replace writes it (bindrev N3).
 extends SceneTree
 
 const MODELS := "user://models/"
 const WATCHDOG := 1800.0
-const CASES := ["disk", "fold", "doc", "journal", "offer"]
+const CASES := ["disk", "fold", "doc", "journal", "offer", "apartundo", "moment", "rename", "versions",
+	"replace"]
 
 var _failures: int = 0
 var _checks: int = 0
@@ -365,3 +381,130 @@ func _case_offer() -> void:
 	_check("Keep mine on an offer raised for another document keeps nothing over the file",
 		str((_store.get("binding") as Object).get("known_sha")) == known and known != _fb.sha_of(theirs))
 	offer.dismiss()
+
+
+# -- docbind2 ------------------------------------------------------------------
+
+
+func _name_as(name: String) -> void:
+	(_bar.get("_name") as LineEdit).text = name
+	(_bar.get("_name") as LineEdit).text_changed.emit(name)
+
+
+## A file a session wrote apart from the model's own, then a Clear that one
+## undo puts back: what the model knows of that file comes back with it.
+func _case_apartundo() -> void:
+	await _fresh(_small("First"), "First.ldr")
+	var apart: String = MODELS + "First copy.ldr"
+	_paint(0)
+	_check("a file apart from the model's own, new: written", _store.save_file(apart, _store.title))
+	var mine: PackedByteArray = _bytes(apart)
+	_main.call("clear_model", true, "docbind2 clear")
+	await _frames(4)
+	var undone: bool = _builder.undo()
+	await _settled()
+	print("  cleared and undone (%s): “%s”, own %s" % [undone, _store.title, _store.own_file().get_file()])
+	_check("the Clear undone: the model is First.ldr's again", undone and _store.is_own_file(MODELS + "First.ldr"))
+	var theirs: PackedByteArray = _mutate(mine)
+	_put(apart, theirs)
+	_paint(1)
+	var over: bool = _store.save_file(apart, _store.title)
+	print("  saved elsewhere since, save_file: %s \"%s\"" % [over, _store.refused.left(120)])
+	_check("after a Clear and its undo, another window's save of a file written apart is not written over",
+		not over and _bytes(apart) == theirs)
+	_put(apart, mine)
+	_paint(2)
+	var again: bool = _store.save_file(apart, _store.title)
+	print("  holding what was written, save_file: %s \"%s\"" % [again, _store.refused.left(120)])
+	_check("…and holding what was written there, written again", again and _bytes(apart) != mine)
+
+
+## What a refused design's room is compared by: the same twice for a bound
+## model, a look for saves made elsewhere between.
+func _case_moment() -> void:
+	await _fresh(_small("Castle"), "Castle.ldr")
+	var before: Array = _main.call("_room_moment")
+	_main.set("_tabs_looked", 0)
+	_main.call("_watch_other_tabs")
+	await _frames(2)
+	var after: Array = _main.call("_room_moment")
+	_check("a bound model's moment is the same twice (the file said by value)", before[4] == after[4])
+
+
+## The model's own file renamed in Open's list, with and without a name typed.
+func _case_rename() -> void:
+	var castle: PackedByteArray = _small("Castle")
+	await _fresh(castle, "Castle.ldr")
+	_paint(0)
+	_name_as("Barn")
+	await _frames(2)
+	var said: String = _store.rename_saved("Castle", "Fort")
+	await _frames(2)
+	var fort: PackedByteArray = _bytes(MODELS + "Fort.ldr")
+	print("  typed “Barn”, Castle renamed Fort in Open (%s): title “%s”, own %s" % [said, _store.title,
+		_store.own_file().get_file()])
+	_check("renamed with a name typed: the model's own file is Fort.ldr", said.is_empty()
+		and _store.is_own_file(MODELS + "Fort.ldr"))
+	_check("…the name typed stays", _store.title == "Barn")
+	var saved: bool = await _save()
+	print("  Save named “Barn”: %s; files %s" % [saved, DirAccess.get_files_at(MODELS)])
+	_check("…Save is a Save as: Barn.ldr made, Fort.ldr as renamed", saved
+		and FileAccess.file_exists(MODELS + "Barn.ldr") and _bytes(MODELS + "Fort.ldr") == fort)
+	await _fresh(castle, "Castle.ldr")
+	_paint(0)
+	said = _store.rename_saved("Castle", "Fort")
+	await _frames(2)
+	fort = _bytes(MODELS + "Fort.ldr")
+	_check("renamed untyped: the model is “Fort”, its own file Fort.ldr (%s)" % said, said.is_empty()
+		and _store.title == "Fort" and _store.is_own_file(MODELS + "Fort.ldr"))
+	_paint(1)
+	saved = await _save()
+	print("  Save: %s; files %s" % [saved, DirAccess.get_files_at(MODELS)])
+	_check("…Save writes Fort.ldr, and no Castle.ldr comes back", saved and _bytes(MODELS + "Fort.ldr") != fort
+		and not FileAccess.file_exists(MODELS + "Castle.ldr"))
+
+
+## "Market Stall" of stall.ldr: its versions, and a version opened.
+func _case_versions() -> void:
+	var stall: String = MODELS + "stall.ldr"
+	var other: String = MODELS + "Market Stall.ldr"
+	await _fresh(_small("Market Stall"), "stall.ldr")
+	_check("opened stall.ldr as “Market Stall”", _store.title == "Market Stall" and _store.is_own_file(stall))
+	_paint(0)
+	var saved: bool = await _save()
+	_paint(1)
+	saved = saved and await _save()
+	_check("Save writes stall.ldr, twice, and no Market Stall.ldr", saved and FileAccess.file_exists(stall)
+		and not FileAccess.file_exists(other))
+	var versions: Array[ModelVersions.Version] = _store.versions()
+	var newest: String = ModelVersions.read(versions[0].path) if not versions.is_empty() else ""
+	print("  versions: %d, the newest %d bytes; stall.ldr %d bytes" % [versions.size(), newest.length(),
+		_bytes(stall).size()])
+	_check("Versions lists stall.ldr's saves, the newest its last Save", versions.size() >= 2
+		and newest == FileAccess.get_file_as_string(stall))
+	if versions.size() < 2:
+		return
+	var placed: int = await _store.open_version(versions[1].path)
+	await _settled()
+	print("  the older version opened: %d parts, “%s”, own %s" % [placed, _store.title,
+		_store.own_file().get_file()])
+	_check("a version opened is stall.ldr's model still", placed > 0 and _store.is_own_file(stall))
+	_paint(2)
+	saved = await _save()
+	_check("…and its Save writes stall.ldr, no Market Stall.ldr", saved and not FileAccess.file_exists(other)
+		and _store.is_own_file(stall))
+
+
+## Replace chosen over a file a session wrote apart, saved elsewhere since.
+func _case_replace() -> void:
+	await _fresh(_small("Castle"), "Castle.ldr")
+	_paint(0)
+	var keep: String = MODELS + "Keep.ldr"
+	_check("a session's file of its own name written", _store.save_file(keep, _store.title))
+	var theirs: PackedByteArray = _small("Keep")
+	_put(keep, theirs)
+	_paint(1)
+	var kept: bool = _store.save_as("Keep", true)
+	print("  Save as “Keep”, Replace chosen: %s \"%s\"" % [kept, _store.refused.left(120)])
+	_check("the person's Replace writes it, and the model is Keep.ldr's", kept and _bytes(keep) != theirs
+		and _store.is_own_file(keep))
