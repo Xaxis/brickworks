@@ -30,7 +30,9 @@
 ## 6. in_view says the size in centimetres, within 0.1 mm, and the weight,
 ##    the status bar's grams, and the selection's size with parts selected;
 ## and the new words read in German, French and Spanish; and Orthanc's 9,429
-## parts measured in less than a frame's 16 ms of the app's own time.
+## parts measured in less than a frame's 16 ms of the app's own time, and
+## all of them selected: the bar never blank while their measure is worked
+## out over frames, and theirs the frame after it is whole.
 ## Weight: each part's grams from its shape (Stability.grams), as the status
 ## bar's; the catalogue lists no part's weight. Parts lacking an entry are
 ## counted and said.
@@ -573,17 +575,28 @@ func _orthanc() -> void:
 	print("  %d parts: %s" % [placed, measured.call("words")])
 	_check("Orthanc's %d parts measured whole in %s, under %.0f ms" % [bricks.size(), best.said(),
 		FRAME_MS * best.slack()], best.own <= FRAME_MS * best.slack())
-	# Select all, as Ctrl+A does: the bar the selection's, in the frame after.
+	# Select all, as Ctrl+A does. A big selection's measure is worked out
+	# over the frames after it (SelectionFacts, perfbulk): meanwhile the bar
+	# keeps the words it had, never blank, and says the selection's the
+	# frame after its facts are whole (bulkrev F1: blank, and for good).
+	var before: String = _bar()
 	_verbs.select_by("all")
 	var right: int = -1
-	for frame: int in 10:
+	var whole: int = -1
+	var blank: int = 0
+	for frame: int in 300:
 		await process_frame
+		if whole < 0 and SelectionFacts.of(_builder, _world, _library).is_whole():
+			whole = frame
+		if _bar().is_empty():
+			blank += 1
 		if str(_shell.status.fields().get("size_after", "")) == "selected" \
 				and not _bar().is_empty():
 			right = frame
 			break
-	_check("...and all %d selected: the bar says their size in frame %d (\"%s\")" % [
-		_builder.selection.size(), right, _bar()], right >= 0 and right <= 1)
+	_check("...and all %d selected: the bar blank in %d frames (\"%s\" before), their facts whole in frame %d, the bar their size in frame %d (\"%s\")" % [
+		_builder.selection.size(), blank, before, whole, right, _bar()],
+		blank == 0 and right >= 0 and whole >= 0 and right <= whole + 1)
 	_builder.clear_selection()
 	await _frames(3)
 
