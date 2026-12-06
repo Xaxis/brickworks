@@ -375,24 +375,36 @@ static func words_of(text: String) -> PackedStringArray:
 	return _apart.sub(text.to_lower(), " ", true).split(" ", false)
 
 
+## A key typed as its keys ("ctrl s", "ctrl+shift+z", "f9") lists its
+## command over anything its words would: Find a command is where a person
+## asks what a key does.
+const BY_KEY := 40
+
+
 func _score(typed: PackedStringArray, named: String) -> int:
-	var command: Shell.Command = shell.command(named)
-	var score: int = _score_in(typed, command.words, where(named), command.tip)
+	var command: Commands.Command = shell.command(named)
+	var others: String = " ".join(command.synonyms)
+	var score: int = _score_in(typed, command.words, where(named), command.tip, others)
 	# And by the words the interface draws them with, in its language.
 	if Language.current() != "en":
 		var path := PackedStringArray()
 		for menu: String in where(named).split(INTO):
 			path.append(atr(menu))
 		score = maxi(score, _score_in(typed, atr(command.words), INTO.join(path),
-			atr(command.tip)))
+			atr(command.tip), others))
+	var key: PackedStringArray = words_of(Keymap.listed(named))
+	if not key.is_empty() and key == typed:
+		score = maxi(score, BY_KEY)
 	return score
 
 
 func _score_in(typed: PackedStringArray, words: String, where_words: String,
-		tip_words: String) -> int:
+		tip_words: String, other_words: String = "") -> int:
 	var own: PackedStringArray = words_of(words)
 	var menu: PackedStringArray = words_of(where_words)
 	var tip: PackedStringArray = words_of(tip_words)
+	# Another program's word for it (Commands.SYNONYMS): "remove" finds Delete.
+	var others: PackedStringArray = words_of(other_words)
 	var squeezed: String = "".join(own)
 	var total: int = 0
 	for word: String in typed:
@@ -400,6 +412,10 @@ func _score_in(typed: PackedStringArray, words: String, where_words: String,
 		for n: int in own.size():
 			if own[n].begins_with(word):
 				best = maxi(best, (4 if n == 0 else 3) + (1 if own[n] == word else 0))
+		if best == 0:
+			for other: String in others:
+				if other.begins_with(word):
+					best = 3 if other == word else 2
 		if best == 0:
 			for of_menu: String in menu:
 				if of_menu.begins_with(word):
@@ -624,7 +640,7 @@ func _on_key(event: InputEvent) -> void:
 
 
 func _words(named: String) -> String:
-	var command: Shell.Command = shell.command(named)
+	var command: Commands.Command = shell.command(named)
 	return command.words if command != null else named
 
 
@@ -637,29 +653,25 @@ func _row_height(top: TreeItem) -> float:
 		+ 2.0 * _list.get_theme_constant("v_separation")
 
 
-## Every command's home in the menus, the first that lists it: the menu
-## bar's, then the app's menu, then the menu on a part.
+## Every command of the registry, in the menus' order, each with its home
+## (Commands.home): its menu row, the app's menu, a right-click menu's, or
+## none for one only a key or the toolbar reaches. Every command is listed,
+## not only those of a menu.
 func _index() -> void:
-	for menu: Array in Shell.MENUS:
-		_walk(menu[1], str(menu[0]))
-	_walk(Shell.APP_MENU, ModelBar.NAME)
-	_walk(Shell.ON_A_PART, "Menu on a part")
-	var rest: Array = shell.get("_commands").keys()
-	for named: String in rest:
+	for menu: Array in Commands.MENUS:
+		_walk(menu[1])
+	_walk(Commands.APP_MENU)
+	for kind: String in Commands.CONTEXT:
+		_walk(Commands.CONTEXT[kind])
+	for named: String in shell.commands.names():
 		if not _order.has(named):
 			_order.append(named)
+	for named: String in _order:
+		_where[named] = Commands.home(named)
 	_order.erase("palette")
 
 
-func _walk(items: Array, path: String) -> void:
-	for item: String in items:
-		if item == "-":
-			continue
-		if item.begins_with(">"):
-			var kind: String = item.substr(1)
-			if Shell.SUBMENUS.has(kind):
-				_walk(Shell.SUBMENUS[kind], path + INTO + str(Shell.SUBMENU_WORDS[kind]))
-			continue
-		if not _where.has(item):
-			_where[item] = path
-			_order.append(item)
+func _walk(items: Array) -> void:
+	for named: String in Commands.named_in(items):
+		if not _order.has(named):
+			_order.append(named)

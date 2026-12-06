@@ -1,14 +1,19 @@
-## The row of tools under the menus.
+## The row of tools under the menus, made from the command registry.
 ##
-## The file, the history, the tools a click acts through, the clipboard,
-## what a part snaps to and how far a turn goes, and the view — each a
-## button whose tooltip says what it does and what its key is, each
-## running the same command its menu item and its key run (Shell). The
-## tool in use is the one that stays lit.
+## Labelled groups, as Commands.TOOLBAR lists them: the file, the history,
+## then the tools by what a click does with them (Select, Place, Transform,
+## Colour), the model, the view and the steps. Each button is a command's
+## (Commands): its picture, a tooltip of its words, its key and its help,
+## and it runs the same command its menu row and its key run (Shell.run).
+## The tool in use is the one that stays lit.
 ##
-## On a screen too narrow for all of it, the groups that are also in the
-## menus fold away first, least used first, so the row never runs off the
-## side: the tools and the file stay.
+## On a screen too narrow for all of it, the groups' captions go first, then
+## the groups that are also in the menus, least used first, so the row never
+## runs off the side: the tools and the file stay.
+##
+## Its look is the theme's: the buttons are ToolButton, the captions
+## SectionHeader and the choosers Field (themecore's type variations). Until
+## the project's theme has those, each is dressed as it was ([method _face]).
 class_name Toolbar
 extends PanelContainer
 
@@ -16,8 +21,8 @@ const TOOLS := "res://assets/ui/tools/"
 const BUTTON := 30.0
 const ICON := 20.0
 
-## A button's face in each state: nothing until pointed at, and the tool
-## in use lit.
+## A button's face in each state, where no theme gives one: nothing until
+## pointed at, and the tool in use lit.
 const FACES := {
 	"normal": Color(1, 1, 1, 0.0),
 	"hover": Color(1, 1, 1, 0.12),
@@ -26,58 +31,10 @@ const FACES := {
 	"focus": Color(1, 1, 1, 0.0),
 }
 
-## Each group: how long it stays when room runs short (higher stays), and
-## its items as [command, icon]. "snap" and "turn" are the two choosers;
-## "history" and "select" open menus.
-const GROUPS: Array = [
-	[9, [["new", "new"], ["open", "open"], ["save", "save"], ["share", "share"]]],
-	[7, [["undo", "undo"], ["redo", "redo"], ["history", "history"]]],
-	[10, [["mode_select", "pointer"], ["mode_place", "build"], ["mode_move", "move"],
-		["mode_rotate", "rotate"], ["mode_hinge", "swing"], ["mode_connect", "connect"],
-		["mode_clone", "clone"],
-		["mode_paint", "paint"], ["mode_hide", "hide"], ["mode_delete", "delete"]]],
-	# Copy and paste are Ctrl-C and Ctrl-V and in Edit; showing everything is
-	# H and in Edit. Off the bar so it stays whole at 1280 wide once the cut,
-	# x-ray and render came.
-	[3, [["mirror", "mirror"], ["select", "select"], ["make_submodel", "submodel"]]],
-	[5, [["snap", "snap"], ["turn", "angle"]]],
-	# The view's own tools, labelled as such: a left drag with one of these
-	# on only moves the view. Asked for by the owner, for a mouse or a
-	# trackpad with no middle button.
-	# The straight-on views and square-on are the view cube's and the View
-	# menu's now (and the number keys and `), which is what keeps the
-	# toolbar whole on a 1280-wide screen.
-	# The stud grid and the properties panel are the View menu's; the panel
-	# folds by its own header.
-	[8, [["mode_orbit", "orbit"], ["mode_pan", "pan"], ["mode_zoom", "zoom"], ["fit", "fit"],
-		["cut", "cut"], ["xray", "xray"]], "View"],
-	[6, [["measure", "measure"]]],
-	[4, [["timeline", "timeline"], ["instructions", "booklet"], ["render", "render"],
-		["parts_list", "parts_list"]]],
-]
-
-## What a tool button's tooltip says beyond its name, where the command's
-## own words are not enough.
-const SAYS: Dictionary = {
-	"mode_place": "The last part back in hand: a click puts one down, and the next; a drag turns the view and puts nothing down. Esc or a right click lets go",
-	"mode_select": "Where the app rests. Click a part to select it, drag it to move it (Ctrl-drag copies it), drag anywhere else to turn the view, Ctrl-drag a box round several, Alt-click takes a part into hand",
-	"mode_move": "Click a part for its arrows and drag one to slide it along that axis; click it again to pick it up — the whole selection, if it is in it — and put it down elsewhere",
-	"mode_rotate": "Click a part for its rings and drag one to turn it about that axis, finer further out; click it again to turn it by the turn step, Shift-click back",
-	"mode_hinge": "Click a part on a hinge, clip or turntable to swing it about the joint",
-	"mode_connect": "A point on the part, then the point it goes on: with a part in hand, click the pin, hole or bar it goes on by, then the one it goes on. With nothing in hand, click a part of the model first",
-	"mode_clone": "Click a part to hold a copy of it, then click where the copy goes",
-	"mode_paint": "Click a part to paint it the colour in hand",
-	"mode_hide": "Click a part to hide it, to reach what is behind it",
-	"mode_delete": "Click a part to take it off",
-	"mode_orbit": "A left drag turns the view, wherever it starts. Esc or {mode_select} is back to Select",
-	"mode_pan": "A left drag slides the view, wherever it starts. Esc or {mode_select} is back to Select",
-	"mode_zoom": "A left drag up or down zooms; a click zooms in, Shift-click out. Esc or {mode_select} is back to Select",
-	"fit": "Zoom to show the selection, or the whole model",
-	"history": "Every change so far, newest first: choose one to go back to before it",
-	"select": "Select by colour, by part, everything connected, or the opposite",
-	"snap": "What a part snaps to as it is put down, and how far the arrow keys move a selection",
-	"turn": "How far {rotate_held} and the Rotate tool turn a selection",
-}
+## The toolbar's items that are no command, by the name a browser test
+## presses them by ("tool_history"): Commands.TOOLBAR's ">" and "@" items.
+const KEYS: Dictionary = {">history": "history", ">select_by": "select", "@snap": "snap",
+	"@turn": "turn"}
 
 const SNAP_CHOICES: Array = [["stud", "Stud"], ["half", "½ stud"],
 	["half_plate", "½ plate"], ["free", "Free"]]
@@ -87,7 +44,8 @@ var shell: Shell
 
 var _row: HBoxContainer
 var _buttons: Dictionary = {}   ## command or chooser -> Control
-var _groups: Array = []         ## [priority, Array[Control] including its line]
+## [priority, Array[Control] including its line and caption, its caption]
+var _groups: Array = []
 var _snap: OptionButton
 var _turn: OptionButton
 var _tools := ButtonGroup.new()
@@ -95,22 +53,32 @@ var _drawn_at: float = 0.0
 var _looked_at: int = 0
 
 
+## Whether the project's theme dresses [param variation] of [param base]:
+## [param control] given the variation either way, so a theme that comes
+## later applies to it unchanged.
+static func themed(control: Control, variation: StringName, base: StringName) -> bool:
+	control.theme_type_variation = variation
+	var theme: Theme = ThemeDB.get_project_theme()
+	return theme != null and theme.is_type_variation(variation, base)
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.135, 0.145, 0.17, 0.97)
-	backing.border_color = Color(1, 1, 1, 0.08)
-	backing.border_width_bottom = 1
-	backing.border_width_top = 1
-	backing.content_margin_left = 8
-	backing.content_margin_right = 8
-	backing.content_margin_top = 3
-	backing.content_margin_bottom = 3
-	add_theme_stylebox_override("panel", backing)
+	if not themed(self, &"Toolbar", &"PanelContainer"):
+		var backing := StyleBoxFlat.new()
+		backing.bg_color = Color(0.135, 0.145, 0.17, 0.97)
+		backing.border_color = Color(1, 1, 1, 0.08)
+		backing.border_width_bottom = 1
+		backing.border_width_top = 1
+		backing.content_margin_left = 8
+		backing.content_margin_right = 8
+		backing.content_margin_top = 3
+		backing.content_margin_bottom = 3
+		add_theme_stylebox_override("panel", backing)
 	_row = HBoxContainer.new()
 	_row.add_theme_constant_override("separation", 2)
 	add_child(_row)
-	for group: Array in GROUPS:
+	for group: Array in Commands.TOOLBAR:
 		var members: Array[Control] = []
 		if _row.get_child_count() > 0:
 			var line := VSeparator.new()
@@ -118,20 +86,22 @@ func _ready() -> void:
 			line.modulate = Color(1, 1, 1, 0.45)
 			_row.add_child(line)
 			members.append(line)
-		if group.size() > 2:
-			var caption := Label.new()
-			caption.text = str(group[2])
+		var caption := Label.new()
+		caption.text = str(group[0])
+		caption.name = "group_" + str(group[0]).to_lower()
+		if not themed(caption, &"SectionHeader", &"Label"):
 			caption.add_theme_font_size_override("font_size", 11)
 			caption.modulate = Color(1, 1, 1, 0.55)
-			caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_row.add_child(caption)
-			members.append(caption)
-		for item: Array in group[1]:
+		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_row.add_child(caption)
+		members.append(caption)
+		for item: Array in group[2]:
 			var made: Control = _item(str(item[0]), str(item[1]))
+			made.set_meta("group", str(group[0]))
 			_row.add_child(made)
 			members.append(made)
-		_groups.append([int(group[0]), members])
+		_groups.append([int(group[1]), members, caption])
 	shell.verbs.mode_changed.connect(func(_mode: String) -> void: _show_state())
 	get_viewport().size_changed.connect(_draw_icons)
 	get_viewport().size_changed.connect(_fit, CONNECT_DEFERRED)
@@ -141,17 +111,19 @@ func _ready() -> void:
 	_show_state.call_deferred()
 
 
-func _item(name: String, icon: String) -> Control:
+func _item(item: String, icon: String) -> Control:
+	var name: String = str(KEYS.get(item, item))
 	if name == "snap":
 		_snap = _chooser(icon)
 		for choice: Array in SNAP_CHOICES:
 			_snap.add_item(str(choice[1]))
 		_snap.item_selected.connect(func(index: int) -> void:
 			shell.set_snap(str(SNAP_CHOICES[index][0])))
-		_snap.tooltip_text = "Snap\n" + SAYS["snap"]
+		var says: String = str(Commands.BAR_ITEMS[item][1])
+		_snap.tooltip_text = "Snap\n" + says
 		# Said as "Snap: Stud", the choice after its name.
 		_snap.accessibility_name = "Snap"
-		_snap.accessibility_description = SAYS["snap"]
+		_snap.accessibility_description = says
 		_buttons["snap"] = _snap
 		return _snap
 	if name == "turn":
@@ -160,7 +132,7 @@ func _item(name: String, icon: String) -> Control:
 			_turn.add_item("%d°" % roundi(degrees))
 		_turn.item_selected.connect(func(index: int) -> void:
 			shell.set_turn_step(TURN_CHOICES[index]))
-		_turn.accessibility_description = SAYS["turn"]
+		_turn.accessibility_description = Keymap.filled(str(Commands.BAR_ITEMS[item][1]), true)
 		_buttons["turn"] = _turn
 		_tell("turn")
 		return _turn
@@ -181,7 +153,7 @@ func _item(name: String, icon: String) -> Control:
 		# from this menu, greyed and silent, and never reached the keys.
 		menu.set_disable_shortcuts(true)
 		var choices: PopupMenu = menu.get_popup()
-		shell._fill(choices, Shell.SUBMENUS["select_by"] + ["-", "select_all", "select_none"])
+		shell._fill(choices, Commands.SUBMENUS["select_by"] + ["-", "select_all", "select_none"])
 		choices.id_pressed.connect(shell._on_id)
 		choices.about_to_popup.connect(func() -> void:
 			shell._refresh(choices)
@@ -193,32 +165,41 @@ func _item(name: String, icon: String) -> Control:
 	if name.begins_with("mode_"):
 		button.toggle_mode = true
 		button.button_group = _tools
-	_face(button)
+	# A setting that is on is drawn pressed: by the theme's ToolButton as a
+	# toggle, else by the face swapped in [method _show_state].
+	var command: Commands.Command = shell.command(name)
+	if _face(button) and command != null and command.ticked.is_valid():
+		button.toggle_mode = true
 	button.set_meta("icon", icon)
 	_buttons[name] = button
 	_tell(name)
 	return button
 
 
-## A button's tooltip and what a screen reader says on it: its words and
-## its key ("Select, V"), then what it does. Told again when the keys
+## A button's tooltip and what a screen reader says on it: its command's
+## words and key ("Select tool, V"), then its help. Told again when the keys
 ## change (Keymap): a key set in the keys sheet is the one shown.
 func _tell(name: String) -> void:
 	var button: Control = _buttons[name]
 	if name == "turn":
 		var turn: String = shell.key_words("rotate_held")
 		button.tooltip_text = "Turn step%s\n%s" % [("   " + turn) if not turn.is_empty() else "",
-			Keymap.filled(SAYS["turn"], true)]
+			Keymap.filled(str(Commands.BAR_ITEMS["@turn"][1]), true)]
 		button.accessibility_name = "Turn step" + ((", " + turn) if not turn.is_empty() else "")
 		return
 	if name == "snap":
 		return
-	var command: Shell.Command = shell.command(name)
-	var words: String = command.words if command != null else {
-		"history": "History", "select": "Select by"}.get(name, name)
-	words = words.trim_suffix("…").trim_suffix(" tool")
+	var command: Commands.Command = shell.command(name)
+	var words: String
+	var says: String
+	if command != null:
+		words = command.label()
+		says = command.tip
+	else:
+		var item: Array = Commands.BAR_ITEMS[KEYS.find_key(name)]
+		words = str(item[0])
+		says = Keymap.filled(str(item[1]), true)
 	var key: String = shell.key_words(name)
-	var says: String = Keymap.filled(SAYS.get(name, command.tip if command != null else ""), true)
 	button.tooltip_text = "%s%s%s" % [words, ("   " + key) if not key.is_empty() else "",
 		("\n" + says) if not says.is_empty() else ""]
 	button.accessibility_name = words + ((", " + key) if not key.is_empty() else "")
@@ -231,7 +212,9 @@ func tell_keys() -> void:
 		_buttons[name].remove_meta("for_part")
 
 
-func _face(button: Button) -> void:
+## A tool button's size and ways; its face the theme's ToolButton (true) or,
+## with no such theme yet, its own (false).
+func _face(button: Button) -> bool:
 	# Tab and the arrows reach it; a click leaves the keys with the model,
 	# or the next press of the space bar would run whatever was clicked.
 	FocusGuard.by_keyboard(button)
@@ -239,6 +222,8 @@ func _face(button: Button) -> void:
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.expand_icon = false
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	if themed(button, &"ToolButton", &"Button"):
+		return true
 	for state: String in FACES:
 		var face := StyleBoxFlat.new()
 		face.bg_color = FACES[state]
@@ -251,6 +236,7 @@ func _face(button: Button) -> void:
 	button.add_theme_stylebox_override("focus", FocusGuard.ring())
 	# A lit tool stays lit under the pointer.
 	button.add_theme_stylebox_override("hover_pressed", button.get_theme_stylebox("pressed"))
+	return false
 
 
 func _chooser(icon: String) -> OptionButton:
@@ -258,8 +244,11 @@ func _chooser(icon: String) -> OptionButton:
 	FocusGuard.by_keyboard(chooser)
 	chooser.fit_to_longest_item = true
 	chooser.custom_minimum_size = Vector2(0, BUTTON)
-	chooser.add_theme_font_size_override("font_size", 13)
 	chooser.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	chooser.set_meta("icon", icon)
+	if themed(chooser, &"Field", &"OptionButton"):
+		return chooser
+	chooser.add_theme_font_size_override("font_size", 13)
 	chooser.add_theme_stylebox_override("focus", FocusGuard.ring())
 	for state: String in ["normal", "hover", "pressed"]:
 		var face := StyleBoxFlat.new()
@@ -273,7 +262,6 @@ func _chooser(icon: String) -> OptionButton:
 		face.content_margin_top = 2
 		face.content_margin_bottom = 2
 		chooser.add_theme_stylebox_override(state, face)
-	chooser.set_meta("icon", icon)
 	chooser.get_popup().add_theme_font_size_override("font_size", 13)
 	return chooser
 
@@ -310,7 +298,8 @@ func _draw_icons() -> void:
 		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
-## Fold groups away, least needed first, until the row fits the window.
+## Fold the captions away, then groups least needed first, until the row
+## fits the window.
 func _fit() -> void:
 	var room: float = get_viewport().get_visible_rect().size.x - 16.0
 	var order: Array = _groups.duplicate()
@@ -319,6 +308,12 @@ func _fit() -> void:
 		for control: Control in group[1]:
 			control.visible = true
 	var wide: float = _row.get_combined_minimum_size().x
+	for group: Array in order:
+		if wide <= room:
+			break
+		var caption: Control = group[2]
+		wide -= caption.get_combined_minimum_size().x + 2.0
+		caption.visible = false
 	for group: Array in order:
 		if wide <= room:
 			break
@@ -369,17 +364,17 @@ func _show_state() -> void:
 				button.set_meta("lit", lit)
 				button.add_theme_stylebox_override("normal",
 					button.get_theme_stylebox("pressed") if lit else _plain())
-	# The Place button names the part it puts back in hand.
+	# The Place button names the part it puts back in hand, under its words.
 	var place: Button = _buttons.get("mode_place")
 	var held: String = shell.builder.held_part
 	if place != null and str(place.get_meta("for_part", "")) != held:
 		place.set_meta("for_part", held)
 		var info: PartLibrary.PartInfo = shell.library.parts.get(held)
+		var command: Commands.Command = shell.command("mode_place")
 		var key: String = shell.key_words("mode_place")
-		place.tooltip_text = "Place %s%s\n%s" % [Inventory._tidy(info.name) if info != null else held,
-			("   " + key) if not key.is_empty() else "", SAYS["mode_place"]]
-		place.accessibility_name = "Place %s%s" % [Inventory._tidy(info.name) if info != null else held,
-			(", " + key) if not key.is_empty() else ""]
+		place.tooltip_text = "%s%s\n%s: %s" % [command.label(), ("   " + key) if not key.is_empty() else "",
+			Inventory._tidy(info.name) if info != null else held, command.tip]
+		place.accessibility_name = command.label() + ((", " + key) if not key.is_empty() else "")
 	var snap_at: int = SNAP_CHOICES.map(func(c: Array) -> String: return str(c[0])).find(
 		shell.verbs.snap)
 	if _snap != null and snap_at >= 0 and _snap.selected != snap_at:
@@ -407,4 +402,18 @@ func controls_by_name() -> Dictionary:
 	# The booklet's own flow presses "instructions" (tools/web).
 	if _buttons.has("instructions"):
 		out["instructions"] = _buttons["instructions"]
+	return out
+
+
+## Each group by its caption and the commands in it, as shown now: what a
+## check or the docs read the toolbar by.
+func groups_shown() -> Array:
+	var out: Array = []
+	for group: Array in _groups:
+		var caption: Label = group[2]
+		var items: Array = []
+		for control: Control in group[1]:
+			if control != caption and not control is VSeparator:
+				items.append([_buttons.find_key(control), control.visible])
+		out.append([caption.text, caption.visible, items])
 	return out
