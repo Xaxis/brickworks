@@ -878,11 +878,12 @@ Whether what you built is still there tomorrow, and still means the same thing.
   restore whose record names another autosave binds by it
   (`_bind_restored`, `_bind_journal`). Every read of the autosave or of a copy
   set aside for Undo of an open is `ModelStore.read_kept` (`_autosaved`,
-  `_autosave_sum_now`, `_set_aside`'s `_copy_kept`, `reopen`), which takes off
+  `_autosave_sum_now`, `_set_aside`'s `_copy_kept`, `reopen`), and every file
+  opened is read through the same `kept_of` (`_file_text`), which takes off
   the line an older build wrote first (`LEGACY_JOURNAL`) and reads it as that
   autosave's journal. `tests/test_journal_out_of_models.py` fails the build if
   any app script holds the line's text but that constant, uses the constant
-  outside `read_kept`, or reads the autosave raw. `src/dev/docbind_probe.gd`
+  outside `kept_of`, or reads the autosave raw. `src/dev/docbind_probe.gd`
   journal (sidecar, apart, foreign, legacy with an undone open);
   `src/dev/bindrev2_probe.gd` journalopen (both rounds), typedmcp, unopened.
   docbind_probe's other cases (docbind2: apartundo, moment, rename, versions,

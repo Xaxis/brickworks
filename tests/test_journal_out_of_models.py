@@ -9,9 +9,10 @@ of the person's file, one more line each round (bindrev2 F1).
 
 So no app script may hold that line's text but the one constant the read
 boundary strips older autosaves by (ModelStore.LEGACY_JOURNAL), that constant
-is used nowhere but in that boundary (ModelStore.read_kept), and nothing reads
-the autosave raw. A write path that could emit the line into a model's bytes
-fails the build here. The probes (src/dev) write such autosaves as fixtures.
+is used nowhere but in that boundary (ModelStore.kept_of, which read_kept and
+every open read through), and nothing reads the autosave raw. A write path
+that could emit the line into a model's bytes fails the build here. The probes
+(src/dev) write such autosaves as fixtures.
 """
 from __future__ import annotations
 
@@ -65,14 +66,19 @@ def test_no_app_script_holds_the_journal_line_but_the_legacy_constant() -> None:
 
 def test_the_legacy_line_is_used_only_where_it_is_taken_off() -> None:
     text = STORE.read_text(encoding="utf-8")
-    start, end = _body(text, "static func read_kept(")
+    start, end = _body(text, "static func kept_of(")
     outside = [f"model_store.gd:{n + 1}: {line.strip()}" for n, line in enumerate(text.splitlines())
                if "LEGACY_JOURNAL" in _code(line) and not start <= n < end
                and not _code(line).startswith("const LEGACY_JOURNAL :=")]
-    assert not outside, ("LEGACY_JOURNAL is for read_kept to take the line off older autosaves; "
+    assert not outside, ("LEGACY_JOURNAL is for kept_of to take the line off older autosaves; "
                          "used anywhere else it could be written:\n" + "\n".join(outside))
     inside = "\n".join(_code(line) for line in text.splitlines()[start:end])
-    assert "LEGACY_JOURNAL" in inside, "read_kept no longer takes the journal line off older autosaves"
+    assert "LEGACY_JOURNAL" in inside, "kept_of no longer takes the journal line off older autosaves"
+    # And the autosave's read, and every open, go through it.
+    for header in ("static func read_kept(", "func _file_text("):
+        first, last = _body(text, header)
+        assert "kept_of(" in "\n".join(_code(line) for line in text.splitlines()[first:last]), (
+            f"{header.strip('(')} no longer reads through kept_of")
 
 
 def test_nothing_reads_the_autosave_raw() -> None:

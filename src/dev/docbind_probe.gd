@@ -421,6 +421,18 @@ func _case_journal() -> void:
 		var offer: ReloadOffer = _main.get("_reload_offer")
 		if offer != null:
 			offer.dismiss()
+	# A person's file as docbind2's bug left it, the line first: opened, the
+	# line is no part of the model, and an edit's Save drops it.
+	var damaged: PackedByteArray = legacy_line.to_utf8_buffer()
+	damaged.append_array(_small("Journal"))
+	path = await _fresh(damaged, "Journal.ldr")
+	print("  a file with the line first opened: “%s”, %d parts" % [_store.title, _world.brick_count()])
+	_paint(0)
+	var resaved: bool = await _save()
+	var now: String = _bytes(path).get_string_from_utf8()
+	_check("a file with the line first: opened as its model, and the edit's Save writes no journal line",
+		_store.title == "Journal" and resaved and now.begins_with("0 Journal") and not now.contains("JOURNAL")
+		and now.count("3001.dat") == 3)
 	for file: String in [own_file, journal_file]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)

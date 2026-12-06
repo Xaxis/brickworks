@@ -3035,7 +3035,8 @@ var not_opened: String = ""
 ## here when not given); "" with [member not_opened] saying why when there
 ## is none to open.
 func _file_text(path: String, bytes: PackedByteArray = PackedByteArray()) -> String:
-	var text: String = LdrModel.text_of(bytes if not bytes.is_empty() else FileAccess.get_file_as_bytes(path))
+	var text: String = LdrModel.text_of(kept_of(bytes if not bytes.is_empty()
+		else FileAccess.get_file_as_bytes(path)).model)
 	if not text.is_empty():
 		return text
 	not_opened = ("there is no such file" if not FileAccess.file_exists(path)
@@ -7503,10 +7504,10 @@ const JOURNAL_FILE := "autosave_journal.json"
 ## a move over it failed.
 const JOURNALS_KEPT := 4
 ## The line docbind and docbind2 (never released) wrote first in the autosave
-## for the journal. Never written: taken off at the one read of an autosave or a
-## copy of one ([method read_kept]), and what it said read as that autosave's
-## journal. tests/test_journal_out_of_models.py fails the build if anything
-## else names it.
+## for the journal. Never written: taken off at the one place a model's bytes
+## are read so ([method kept_of]: every autosave and copy of one, every file
+## opened), and what it said read as that autosave's journal.
+## tests/test_journal_out_of_models.py fails the build if anything else names it.
 const LEGACY_JOURNAL := "0 !BRICKWORKS JOURNAL "
 
 
@@ -7610,11 +7611,21 @@ class Kept extends RefCounted:
 ## through here, and only the model's bytes ([member Kept.model]) are opened,
 ## copied or compared as a model.
 static func read_kept(path: String) -> Kept:
+	if not FileAccess.file_exists(path):
+		return Kept.new()
+	return kept_of(FileAccess.get_file_as_bytes(path))
+
+
+## [param stored], a file's bytes as read, as a model's: the one place a
+## journal line an older build wrote first ([constant LEGACY_JOURNAL]) is taken
+## off. Every autosave and copy of one is read so ([method read_kept]), and every
+## file opened ([method _file_text]): docbind2's own bug left the line as line 1
+## of the person's file, and opened so it stays out of the model, and out of
+## the next Save.
+static func kept_of(stored: PackedByteArray) -> Kept:
 	var kept := Kept.new()
-	kept.found = FileAccess.file_exists(path)
-	if not kept.found:
-		return kept
-	kept.stored = FileAccess.get_file_as_bytes(path)
+	kept.found = true
+	kept.stored = stored
 	kept.model = kept.stored
 	var head: PackedByteArray = LEGACY_JOURNAL.to_utf8_buffer()
 	if kept.stored.size() < head.size() or kept.stored.slice(0, head.size()) != head:
