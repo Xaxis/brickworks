@@ -2702,7 +2702,9 @@ func rotate_model(quarter_turns: int, keep: Dictionary = {}) -> Array:
 
 const SEE_THROUGH := preload("res://src/render/see_through.gdshader")
 
-## The cut variant of each plastic shader, by the one it replaces.
+## The cut variant of each plastic shader, by the one it replaces. Opaque
+## one-sided and two-sided plastic share one, told apart by its cut_cap
+## (_cut_into): one program less for a browser to link at the first cut.
 static var _to_cut: Dictionary = {}
 
 var _cut_on: bool = false
@@ -2728,13 +2730,12 @@ static func _cut_variants() -> void:
 		return
 	_to_cut = {
 		SHADERS["opaque"]: preload("res://src/render/plastic_cut.gdshader"),
-		SHADERS["opaque_two_sided"]: preload("res://src/render/plastic_two_sided_cut.gdshader"),
+		SHADERS["opaque_two_sided"]: preload("res://src/render/plastic_cut.gdshader"),
 		SHADERS["trans"]: preload("res://src/render/plastic_trans_cut.gdshader"),
 		SHADERS["trans_two_sided"]:
 			preload("res://src/render/plastic_trans_two_sided_cut.gdshader"),
 		PartPrints.PRINT_SHADERS[false]: preload("res://src/render/plastic_print_cut.gdshader"),
-		PartPrints.PRINT_SHADERS[true]:
-			preload("res://src/render/plastic_print_two_sided_cut.gdshader"),
+		PartPrints.PRINT_SHADERS[true]: preload("res://src/render/plastic_print_cut.gdshader"),
 	}
 
 
@@ -2993,6 +2994,8 @@ func _write_through(batch: Batch, bricks: Array, surface_color: int) -> void:
 		var cutting: Shader = _to_cut.get(material.shader)
 		if cutting != null:
 			material.shader = cutting
+		# A back face is the cut's face only where the part has an outside.
+		material.set_shader_parameter("cut_cap", not batch.two_sided)
 		_cut_into(material)
 		batch.through.material_override = material
 		batch.instance.add_child(batch.through)
