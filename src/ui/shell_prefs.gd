@@ -41,9 +41,6 @@ const DEFAULTS: Dictionary = {
 	# to their header (PanelStack).
 	"colour_height": 0.0,
 	"colour_open": true,
-	# Under the studio's frame the grid is folded under the selection's card,
-	# whose swatches paint the part, until the person opens it (ngint).
-	"frame_colour_open": false,
 	"bin_open": true,
 	# In a window with room for one column beside the model, the one
 	# showing: "parts" (the bin), "properties" (the model tree and the

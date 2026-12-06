@@ -348,9 +348,11 @@ func _select_and_move() -> void:
 		# The card's swatches alone: the colour grid folded under it until
 		# asked (the first walk; the bar's Colour opens it, and it stays so).
 		_fold_checked = true
+		# Every colour is in a popover by All (studioshell aaabdda62), the column none.
 		var grid: Control = (_main.get("_bin") as Node).get("colours")
-		var folded: bool = grid == null or not bool(grid.call("is_open"))
-		_check("one set of colours beside the selection: the grid folded under the card's swatches", folded)
+		var folded: bool = grid == null or not grid.is_visible_in_tree()
+		_check("one set of colours beside the selection: the grid not in the column under the card's swatches",
+			folded)
 	await _shot("selected")
 	var was: Vector3 = _origin(_part)
 	var to: Vector2 = at + Vector2(90, 0)
