@@ -381,7 +381,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`ModelBar._fit_mark`, a phone's `PhoneShell._share_top`), cut with "…"
   past that and whole in its tooltip and the field once tapped,
   `DocTabs.show_name`, phonebar 12-06: a long name put a phone's Menu past
-  the edge at 390), Find a command, Undo, Redo, Simple | Full, Share, Account.
+  the edge at 390; `topbar_probe`, windowed, at PROBE_SIZE 320x568 to
+  768x1024 with `--pictures=DIR`), Find a command, Undo, Redo, Simple | Full,
+  Share, Account.
   Below 900 points across the menus fold whole into one Menu button
   (`ModelBar.FOLD_ALL_BELOW`). The old toolbar is made but hidden; its buttons
   are made from the registry's toolbar groups (`Commands.TOOLBAR`): the
