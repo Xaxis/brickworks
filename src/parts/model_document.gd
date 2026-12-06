@@ -15,14 +15,22 @@
 ## whom: what means "the model" asks the window's DocumentManager for the
 ## active one, so that once a window holds several, each finds its own.
 ##
-## Its parts change through one door, [method edit] (step 3): the builder's
-## verbs and every other writer of the model change it inside one, and a
-## change made outside one, or by one planned in another model before a wait
-## ([class Ticket]), trips a wire that names its call site ([method
-## trip_outside]). Its world holds it while it stands (BrickWorld.document),
-## which is how a change finds the edit it must be made in.
+## Its parts and their steps change through one door, [method edit] (step 3):
+## the builder's verbs and every other writer of the model change it inside
+## one. A change made outside one trips a wire that names its call site
+## ([method trip_outside]). A change planned in this model before a wait
+## carries a [class Ticket] taken where it was asked for, and once the model
+## it was planned in is gone (another opened, New, Clear) it is refused:
+## nothing of it lands, and the person is told ([signal refused]). Its world
+## holds it while it stands (BrickWorld.document), which is how a change finds
+## the edit it must be made in.
 class_name ModelDocument
 extends RefCounted
+
+## A change planned in a model no longer open was refused ([method admits]),
+## said once for its plan in [param words]: the window says it over the model
+## (Main, ModelBar.say_over).
+signal refused(words: String)
 
 var world: BrickWorld
 var builder: Builder
@@ -35,23 +43,29 @@ var store: ModelStore
 var id: String:
 	get:
 		return store.doc_id if store != null else ""
-## Up by one with each edit ([method edit]) that changed a part of it: what a
-## plan made from the model can be told apart by, once one is refused for it.
+## Up by one with each edit ([method edit]) that changed a part of it or a
+## step: what a plan made from the model can be told apart by.
 var revision: int = 0
 
-## Each change to a document's parts made outside its edit ([method edit]),
-## or by an edit whose plan was made in another document ([class Ticket]),
-## since the process began: the tripwire's count. Each is said as an error
-## naming its call site in a debug build and a probe run (probe.sh fails a
-## run that says one), and counted and warned of in a release build, where
-## the change is made all the same: it lands as it always did.
+## Each change to a document's parts or steps made outside its edit ([method
+## edit]) since the process began: the tripwire's count, a fault of the app's
+## own code. Each is said as an error naming its call site in a debug build
+## and a probe run (probe.sh fails a run that says one), and counted and
+## warned of in a release build, where the change is made all the same: it
+## lands as it always did. Read by the counts line (--stats) and said to a
+## session over MCP on the call that tripped it ([method said_since]).
 static var tripped: int = 0
-## ...of which made outside any edit, and with a plan from another document.
+## The same count: every trip is a change made outside an edit.
 static var tripped_outside: int = 0
-static var tripped_stale: int = 0
-## What the last one said, with its call site: read by the probe that plants
+## Changes refused because the model they were planned in was no longer open
+## ([method admits]): the app doing as it must, never a fault; counted beside
+## the trips.
+static var refused_stale: int = 0
+## What the last trip said, with its call site: read by the probe that plants
 ## one ([member say_trips] off) to see it named the right line.
 static var last_trip: String = ""
+## What the last refusal said to the person.
+static var last_refusal: String = ""
 ## Said out loud (push_error, in a debug build): off only for the probe that
 ## plants one on purpose to see it counted.
 static var say_trips: bool = true
@@ -69,6 +83,21 @@ const RELEASE_WARNINGS := 5
 const _OWN := "res://src/parts/model_document.gd"
 const _WORLD := "res://src/render/brick_world.gd"
 const _BUILDER := "res://src/assembly/builder.gd"
+const _STEPS := "res://src/assembly/author_steps.gd"
+## The builder's frames that only pass a change on: its door and ticket, and
+## the wrappers that say whose a change is (Builder.by, by_wait and the
+## coroutine by_wait runs, laid_as). Named past, the change's caller is the
+## code that handed them its work (a probe's Builder.by with a world's own
+## add bound in it is the probe's), never Builder.by.
+const _PASSING := ["edit", "ticket", "_in_edit", "by", "by_wait", "go", "laid_as"]
+
+## What a refused change is called, by the label its edit was given: "The
+## design was for “Castle”, ...". A label not here is "The change".
+const _CALLED := {
+	"design": "design", "sketch": "design", "art": "design",
+	"replace": "replacement", "rare swap": "swap", "own swap": "swap",
+	"grab": "move", "fall": "move",
+}
 
 
 func _init(world_now: BrickWorld, builder_now: Builder, store_now: ModelStore = null) -> void:
@@ -81,20 +110,32 @@ func _init(world_now: BrickWorld, builder_now: Builder, store_now: ModelStore = 
 
 
 ## What a plan is made in: the document, which model it holds (its id and its
-## world's generation, each moved by an open, New and Clear) and where the
-## code that took it stands. Taken before a wait, by code that changes the
-## model after it from a plan made before it, and handed to [method edit]:
-## when the document holds another model by then, the edit trips the wire.
+## world's generation, each moved by an open, New and Clear), the model's name
+## then, and where the code that took it stands. Taken where a change is
+## asked for, before its first wait (a tool's call, a press, a choice), by
+## code that changes the model after a wait from a plan made before it, and
+## handed to [method edit]: once the document holds another model, the edit
+## is refused and runs nothing ([method admits]).
 class Ticket extends RefCounted:
 	var doc: ModelDocument
 	var id: String
 	var generation: int
 	var revision: int
+	## The model's name as the plan was made: what the person is told the
+	## change was for, once it is refused.
+	var title: String
 	var site: String
+	## Whether the person has been told this plan was refused: once, however
+	## many of its parts are refused after.
+	var told: bool = false
 
 	## Whether [param now] is still the model this was taken in.
 	func holds(now: ModelDocument) -> bool:
 		return now == doc and now.id == id and now.world.generation() == generation
+
+	## Whether the model this was taken in is still its document's.
+	func current() -> bool:
+		return holds(doc)
 
 
 ## A [class Ticket] of the model this document holds now.
@@ -104,6 +145,7 @@ func ticket() -> Ticket:
 	taken.id = id
 	taken.generation = world.generation()
 	taken.revision = revision
+	taken.title = store.title if store != null else ""
 	taken.site = _site()
 	return taken
 
@@ -112,28 +154,73 @@ func ticket() -> Ticket:
 ## .BY's: "" the person) and called [param label]: the one door its parts are
 ## changed through. What [param work] returns. Its world's parts may change
 ## only while one is open ([member BrickWorld.editing]); edits nest, and the
-## outermost that changed a part moves [member revision]. [param work] runs to
-## its end without waiting: a wait would leave the edit open to whatever runs
-## meanwhile. [param planned] is the [class Ticket] the change was planned
-## under, before a wait: one of another model trips the wire. It changes
-## nothing of how the change is made: who it is kept as is [method Builder.by]'s
-## to say, as before.
+## outermost that changed a part or a step moves [member revision]. [param
+## work] runs to its end without waiting: a wait would leave the edit open to
+## whatever runs meanwhile. [param planned] is the [class Ticket] the change
+## was planned under, before a wait: one of a model no longer open refuses
+## it ([method admits]), [param work] is not run, and null is returned, so a
+## writer that lands a plan over frames asks [method lands] before each piece
+## and stops at the first refused. It changes nothing else of how the change
+## is made: who it is kept as is [method Builder.by]'s to say, as before.
 func edit(actor: String, label: String, work: Callable, planned: Ticket = null) -> Variant:
-	if planned != null and not planned.holds(self):
-		_trip_stale(planned, actor, label)
-	var was: int = world.model_revision
+	if planned != null and not admits(planned, label):
+		return null
+	var was: int = world.model_revision + world.steps_revision
 	world.editing += 1
 	var out: Variant = work.call()
 	world.editing -= 1
-	if world.editing == 0 and world.model_revision != was:
+	if world.editing == 0 and world.model_revision + world.steps_revision != was:
 		revision += 1
 	return out
+
+
+## Whether a change planned under [param planned] may land here now: the
+## model it was planned in is the one this document holds. If not it is
+## refused: counted, and the person told once for the plan, in words naming
+## the model it was for ([signal refused]). [param label] is the edit's.
+func admits(planned: Ticket, label: String) -> bool:
+	if planned.holds(self):
+		return true
+	refused_stale += 1
+	var words: String = refusal_words(planned, label)
+	last_refusal = words
+	if not planned.told:
+		planned.told = true
+		if OS.is_debug_build():
+			print("EDIT REFUSED: \"%s\" planned at %s, landing at %s: %s" % [label, planned.site, _site(), words])
+		refused.emit(words)
+	return false
+
+
+## Whether a change planned under [param planned] may land now (null: planned
+## in no document, so yes): what a writer landing a plan over frames asks
+## before each piece, stopping at the first no ([method admits]).
+static func lands(planned: Ticket, label: String) -> bool:
+	return planned == null or planned.doc.admits(planned, label)
+
+
+## What the person is told of a change planned under [param planned] and
+## refused: what it was, and for which model.
+static func refusal_words(planned: Ticket, label: String) -> String:
+	var named: String = planned.title.strip_edges()
+	if named.is_empty() or named == ModelStore.UNTITLED:
+		return {"design": "The design was for the model open before this one; nothing was changed.",
+			"replacement": "The replacement was for the model open before this one; nothing was changed.",
+			"swap": "The swap was for the model open before this one; nothing was changed.",
+			"move": "The move was for the model open before this one; nothing was changed.",
+		}.get(str(_CALLED.get(label, "")), "The change was for the model open before this one; nothing was changed.")
+	return {"design": "The design was for “%s”, which is no longer open; nothing was changed.",
+		"replacement": "The replacement was for “%s”, which is no longer open; nothing was changed.",
+		"swap": "The swap was for “%s”, which is no longer open; nothing was changed.",
+		"move": "The move was for “%s”, which is no longer open; nothing was changed.",
+	}.get(str(_CALLED.get(label, "")), "The change was for “%s”, which is no longer open; nothing was changed.") \
+		% named
 
 
 ## [param work] run as an edit of the document [param world] is the parts of
 ## ([method edit], by whoever the code running now names, [member Builder
 ## .acting]), or just run where it is no document's (a copy, a stage, a
-## scratch world). What [param work] returns.
+## scratch world). What [param work] returns, null when refused.
 static func edit_world(world: BrickWorld, label: String, work: Callable, planned: Ticket = null) -> Variant:
 	if world == null or world.document == null:
 		return work.call()
@@ -147,7 +234,8 @@ static func ticket_of(world: BrickWorld) -> Ticket:
 
 
 ## [param world]'s part [param brick_id] changed by [param op] with no edit of
-## its document open (BrickWorld's mutators): the tripwire.
+## its document open (BrickWorld's mutators, AuthorSteps' step changes): the
+## tripwire. Nothing where the world is no document's or an edit is open.
 static func trip_outside(world: BrickWorld, op: String, brick_id: int) -> void:
 	var site: String = _site()
 	if excuse_probes and site.begins_with("res://src/dev/"):
@@ -157,14 +245,6 @@ static func trip_outside(world: BrickWorld, op: String, brick_id: int) -> void:
 	var doc_id: String = world.document.id if world.document != null else ""
 	_trip("%s of part %d in document %s outside its edit (ModelDocument.edit), at %s"
 		% [op, brick_id, doc_id.left(8), site if not site.is_empty() else "a call site a debug build names"])
-
-
-func _trip_stale(planned: Ticket, actor: String, label: String) -> void:
-	tripped_stale += 1
-	_trip(("edit \"%s\" (%s) planned in document %s at generation %d, at %s, lands in document %s at "
-		+ "generation %d, at %s") % [label, "the person" if actor.is_empty() else actor,
-			planned.id.left(8), planned.generation, planned.site, id.left(8), world.generation(),
-			_site()])
 
 
 static func _trip(what: String) -> void:
@@ -178,15 +258,48 @@ static func _trip(what: String) -> void:
 		push_warning(last_trip)
 
 
+## The counts so far: [tripped, refused_stale], what [method said_since] is
+## handed back to say what moved.
+static func counts() -> Array:
+	return [tripped, refused_stale]
+
+
+## The counts in words, for the counts line (--stats) and a bug report; ""
+## while both are 0.
+static func counts_said() -> String:
+	if tripped == 0 and refused_stale == 0:
+		return ""
+	return "edits: %d outside the model's edit, %d refused for a model no longer open" % [tripped,
+		refused_stale]
+
+
+## What changed of the counts since [param before] ([method counts]), in words
+## for a session over MCP, added to the answer of the call it happened in: ""
+## when nothing did.
+static func said_since(before: Array) -> String:
+	var outside: int = tripped - int(before[0])
+	var stale: int = refused_stale - int(before[1])
+	var lines := PackedStringArray()
+	if stale > 0:
+		lines.append(("Refused: %s. Another model was opened while this call worked, so nothing more of it "
+			+ "was made in either model.") % last_refusal.trim_suffix("."))
+	if outside > 0:
+		lines.append(("Brickworks' own check: %s to the model went outside its edit (a fault in "
+			+ "Brickworks, not in this call): %s") % [Counted.of(outside, "change"), last_trip])
+	return "\n".join(lines)
+
+
 ## Where the code that called into the edit's plumbing stands: "file:line
 ## (function)" of the first frame of the call stack outside this file, the
-## world's mutators and the builder's [method Builder.edit] and [method
-## Builder.ticket]; "" where the stack is not had (a release build).
+## world's mutators, AuthorSteps' step changes and the builder's frames that
+## only pass a change on ([constant _PASSING]); "" where the stack is not had
+## (a release build).
 static func _site() -> String:
 	for frame: Dictionary in get_stack():
 		var source: String = str(frame.get("source", ""))
 		var function: String = str(frame.get("function", ""))
-		if source == _OWN or source == _WORLD or source == _BUILDER and (function == "edit" or function == "ticket"):
+		if source == _OWN or source == _WORLD or source == _STEPS \
+				or source == _BUILDER and _PASSING.has(function):
 			continue
 		return "%s:%d (%s)" % [source, int(frame.get("line", 0)), function]
 	return ""

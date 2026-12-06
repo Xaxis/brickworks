@@ -191,18 +191,23 @@ var _framing: bool = false
 ## The replace, as the Replace button does it: {"changed", "room", "words"},
 ## {} when there was nothing to do.
 func replace_now() -> Dictionary:
+	# The model Replace was pressed in, before the waits for frames and a
+	# shape: another opened meanwhile, nothing is replaced in either
+	# (ModelDocument.edit refuses it, and the person is told).
+	var planned: ModelDocument.Ticket = _finder.builder.ticket()
 	if not _finder.frames_ready(where()):
 		await _finder.frames_paced_for(_finder.looked_in(where()))
+	if not ModelDocument.lands(planned, "replace"):
+		return {}
 	refresh()
-	# The model refresh found them in: replaced after the wait for a shape in
-	# another, the wire trips (ModelDocument.edit).
-	var planned: ModelDocument.Ticket = _finder.builder.ticket()
 	var putting: Dictionary = into()
 	if found.is_empty() or (found["ids"] as Array).is_empty() or not _changes(putting) \
 			or _unknown() or _replace.disabled:
 		return {}
 	if not str(putting["part"]).is_empty() and await _finder.shape(str(putting["part"])) == null:
 		say.call("the part's shape could not be had")
+		return {}
+	if not ModelDocument.lands(planned, "replace"):
 		return {}
 	# The plan refresh made a moment ago, as the bar shows it.
 	var done: Dictionary = _finder.builder.edit("replace", _finder.replace.bind(found, putting, made), planned)

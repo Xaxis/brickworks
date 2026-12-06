@@ -663,13 +663,18 @@ const CHANGED_WORDS := "the model changed while the swaps were worked out: nothi
 ## model (FindReplace.replace_all), no more of a lot's than its swap was
 ## given. A model changed in between is left as it is and said ([constant
 ## CHANGED_WORDS]).
-func swap(lots: Array, finder: FindReplace) -> Dictionary:
+func swap(lots: Array, finder: FindReplace, planned: ModelDocument.Ticket = null) -> Dictionary:
 	# Whose its step is, carried past the paced work (Builder.acting).
 	var by: String = Builder.acting
 	var builder: Builder = finder.builder
-	# And the model it is planned in: landed in another, the wire trips
-	# (ModelDocument.edit).
-	var planned: ModelDocument.Ticket = builder.ticket()
+	# And the model it is planned in ([param planned], taken where the swap
+	# was asked for, before its waits; else now): another opened meanwhile,
+	# nothing is swapped in either (ModelDocument.edit refuses it, and the
+	# person is told).
+	if planned == null:
+		planned = builder.ticket()
+	if not ModelDocument.lands(planned, "own swap"):
+		return RareSwap.refused_out()
 	var put_back: int = finder.put_back_held()
 	var swapped: int = 0
 	var changed: int = 0
@@ -713,6 +718,9 @@ func swap(lots: Array, finder: FindReplace) -> Dictionary:
 	if _job == null:
 		_job = Working.begin(_doing)
 	await pace.next()
+	if not ModelDocument.lands(planned, "own swap"):
+		_end()
+		return RareSwap.refused_out()
 	if _changed(finder):
 		_end()
 		stayed.append(CHANGED_WORDS)

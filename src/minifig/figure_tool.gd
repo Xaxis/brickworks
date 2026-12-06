@@ -420,6 +420,9 @@ const CLEAR_REACH := 6
 static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 		builder: Builder, maker: Variant = null) -> Dictionary:
 	var by: String = Builder.acting if maker == null else str(maker)
+	# The model it is asked for, before the waits for what it is made of:
+	# another opened meanwhile, it stands in neither (ModelDocument.edit).
+	var planned: ModelDocument.Ticket = builder.ticket()
 	# Whose parts are whose, and the arms each torso is worn with: fetched on
 	# the web the first time a figure is asked for.
 	await SetKnowledge.ensure(builder)
@@ -440,6 +443,9 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 		if library.mesh_for(part_id) == null:
 			return {"ok": false, "ids": PackedInt64Array(), "box": AABB(),
 				"text": "Not placed: %s could not be loaded." % part_id}
+	if not ModelDocument.lands(planned, "place"):
+		return {"ok": false, "ids": PackedInt64Array(), "box": AABB(),
+			"text": "Not placed: %s" % ModelDocument.last_refusal}
 
 	var facing: String = str(args.get("facing", "+z"))
 	var rotation: int = _turns_for(facing)

@@ -5581,6 +5581,8 @@ func _open_into(input: Dictionary) -> String:
 	var by: String = Builder.acting
 	var store: ModelStore = DocumentManager.active_doc(app).store
 	var builder: Builder = DocumentManager.active_doc(app).builder
+	# The model the call is for, before its waits for the file and its parts.
+	var planned: ModelDocument.Ticket = DocumentManager.active_doc(app).ticket()
 	var name: String = str(input.get("name", "")).strip_edges().trim_suffix(".ldr")
 	var text: String = ""
 	var called: String = ""
@@ -5654,6 +5656,10 @@ func _open_into(input: Dictionary) -> String:
 	var held: Dictionary = await store.held_from(text, file, null, called, credited)
 	if not str(held["error"]).is_empty():
 		return "Could not put %s in this model: %s. The model is as it was." % [called, held["error"]]
+	# Into the model the call began in: another opened while the file was
+	# read or fetched, it goes into neither.
+	if not ModelDocument.lands(planned, "into"):
+		return "Not put in: %s" % ModelDocument.last_refusal
 	# What the person holds is theirs: never let go of to take this up. A copy
 	# in their hand (a paste, a duplicate) went, gone with nothing to undo.
 	if builder.is_carrying() and builder.carrying.by.is_empty() and not builder.carrying.lifted:
@@ -8670,7 +8676,8 @@ func _point_at(input: Dictionary) -> String:
 ## swap, swapped as one undo step as the parts list's rare row swaps them,
 ## or only the lots= named, or listed with preview=true. Said as the rare
 ## count before and after.
-func _rare_swap(input: Dictionary, finder: RefCounted, by: String, put_back_first: int = 0) -> String:
+func _rare_swap(input: Dictionary, finder: RefCounted, by: String, put_back_first: int = 0,
+		planned: ModelDocument.Ticket = null) -> String:
 	var library: PartLibrary = app.get("_library")
 	var named: Dictionary = {}
 	if input.has("lots"):
@@ -8724,7 +8731,7 @@ func _rare_swap(input: Dictionary, finder: RefCounted, by: String, put_back_firs
 		said.append("Nothing changed (preview): replace_parts rare=true swaps those that keep "
 			+ "the look, lots= [...] only those named.")
 		return "\n".join(said)
-	var done: Dictionary = await Builder.by_wait(by, swapper.call.bind("swap", lots, finder))
+	var done: Dictionary = await Builder.by_wait(by, swapper.call.bind("swap", lots, finder, planned))
 	var put_back: bool = int(done.get("put_back", 0)) + put_back_first > 0
 	if put_back:
 		said.append(HAND_WORDS)
@@ -8799,7 +8806,8 @@ const HAND_WORDS := "The part in the person's hand went back where it was first,
 ## preview=true. Said as the owned share before and after, and what is still
 ## missing. Every argument is checked before anything is put back or changed
 ## ([method _replace_refused]); a part put back first is said in every answer.
-func _own_swap(input: Dictionary, finder: RefCounted, by: String, put_back_first: int = 0) -> String:
+func _own_swap(input: Dictionary, finder: RefCounted, by: String, put_back_first: int = 0,
+		planned: ModelDocument.Ticket = null) -> String:
 	var library: PartLibrary = app.get("_library")
 	var named: Dictionary = {}
 	if input.has("lots"):
@@ -8883,7 +8891,7 @@ func _own_swap(input: Dictionary, finder: RefCounted, by: String, put_back_first
 		said.append("Nothing changed (preview): replace_parts mine=true swaps those that keep "
 			+ "the look, lots= [...] only those named.")
 		return "\n".join(said)
-	var done: Dictionary = await Builder.by_wait(by, swapper.call.bind("swap", lots, finder))
+	var done: Dictionary = await Builder.by_wait(by, swapper.call.bind("swap", lots, finder, planned))
 	var put_back: bool = int(done.get("put_back", 0)) + put_back_first > 0
 	if put_back:
 		said.append(HAND_WORDS)
@@ -9089,6 +9097,10 @@ func _replace_refused(input: Dictionary) -> String:
 ## guess, and named in the answer (F4).
 func _replace_parts(input: Dictionary) -> String:
 	var by: String = Builder.acting
+	# The model the call is for, before its waits for shapes and counts:
+	# another opened meanwhile, nothing is replaced in either
+	# (ModelDocument.edit refuses it).
+	var planned: ModelDocument.Ticket = DocumentManager.active_doc(app).ticket()
 	var finder: RefCounted = Later.script(&"FindReplace").new(app)
 	var first: int = _put_back_first
 	_put_back_first = 0
@@ -9098,10 +9110,10 @@ func _replace_parts(input: Dictionary) -> String:
 	# Only rare=true is the rare swap: a client that sends every boolean
 	# sends rare=false with a plain find= and replace= (rsreview F4).
 	if input.get("rare") == true:
-		return await _rare_swap(input, finder, by, first)
+		return await _rare_swap(input, finder, by, first, planned)
 	# ownswap: the same, only mine=true (a false one is as if not sent).
 	if input.get("mine") == true:
-		return await _own_swap(input, finder, by, first)
+		return await _own_swap(input, finder, by, first, planned)
 	var asked: Dictionary = input.get("find", {}) if input.get("find") is Dictionary else {}
 	var into: Dictionary = input.get("replace", {}) if input.get("replace") is Dictionary else {}
 	var where: String = str(input.get("where", "all"))
@@ -9143,8 +9155,13 @@ func _replace_parts(input: Dictionary) -> String:
 		return listed + puts + ("\n" + ahead if not ahead.is_empty() else "") \
 			+ ("\nNothing changed (preview)." if changes else "\nGive replace= to change them.")
 	var ahead: String = await finder.call("ahead", found, put)
+	# The parts found are the model's the call began in: another opened while
+	# the shape came, none of them is replaced.
+	if not ModelDocument.lands(planned, "replace"):
+		return "Nothing changed: %s" % ModelDocument.last_refusal
 	# Replaced once the new part's shape is here: the session's still.
-	var done: Dictionary = Builder.by(by, finder.call.bind("replace", found, put))
+	var done: Dictionary = Builder.by(by, builder.edit.bind("replace", finder.call.bind("replace", found, put),
+		planned))
 	var said: String = listed + puts + ("\n" + ahead if not ahead.is_empty() else "") \
 		+ ("\nThe part in the person's hand went back where it was first, as Escape puts it."
 			if put_back > 0 else "")

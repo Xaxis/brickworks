@@ -140,6 +140,9 @@ func take_picture(bytes: PackedByteArray, hint: String = "") -> void:
 	_run += 1
 	var mine: int = _run
 	var generation: int = world.generation()
+	# The model the picture is asked for, before its first wait: each plate
+	# laid in an edit of it (ModelDocument.edit), which refuses it in another.
+	var planned: ModelDocument.Ticket = ModelDocument.ticket_of(world)
 	state = "reading"
 	said = atr("Reading the picture…")
 	counts["pictures"] = int(counts["pictures"]) + 1
@@ -156,7 +159,7 @@ func take_picture(bytes: PackedByteArray, hint: String = "") -> void:
 		_ended("")
 		_refused(atr(str(plan["error"])))
 		return
-	await _lay(plan["laid"], mine, generation)
+	await _lay(plan["laid"], mine, generation, planned)
 
 
 ## [param bytes] read as a picture and laid out in plates as Simple lays one:
@@ -222,14 +225,12 @@ static func crop_for(size: Vector2i, studs: Vector2i) -> Rect2:
 ## The plates of [param laid] put down: the plate grown to the picture's
 ## size, then the plates on it a slice a frame, kept as one step with the
 ## plate's change.
-func _lay(laid: Mosaic.Laid, mine: int, generation: int) -> void:
+func _lay(laid: Mosaic.Laid, mine: int, generation: int, planned: ModelDocument.Ticket) -> void:
 	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var builder: Builder = DocumentManager.active_doc(app).builder
 	var store: ModelStore = DocumentManager.active_doc(app).store
 	var library: PartLibrary = app.get("_library")
 	var floor: FloorLayer = app.get("_floor")
-	# The model it is laid in: laid after a wait in another, the wire trips.
-	var planned: ModelDocument.Ticket = ModelDocument.ticket_of(world)
 	state = "laying"
 	said = atr("Laying it in plates…")
 	changed.emit()

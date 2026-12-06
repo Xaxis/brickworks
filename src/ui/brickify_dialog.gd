@@ -777,6 +777,9 @@ func _place_model(turn: Basis, box: AABB) -> void:
 ## Whose the brickify under way is (Builder.acting as it began): its step
 ## is kept as theirs when it lands, frames later ([method _put_down]).
 var _by: String = ""
+## The model the brickify under way is laid in (ModelDocument.Ticket, as it
+## began): each slice put down asks it first, and stops in another.
+var _planned: ModelDocument.Ticket = null
 
 
 func brickify(job: Working.Job = null) -> void:
@@ -791,6 +794,9 @@ func brickify(job: Working.Job = null) -> void:
 	# Whose the step it puts down is, carried to the frame it lands in: the
 	# session's that asked, or the person's Brickify (Builder.acting).
 	_by = Builder.acting
+	# And the model it is laid in, before its waits: another opened while it
+	# is worked out or put down, nothing more lands (ModelDocument.edit).
+	_planned = builder.ticket() if builder != null else null
 	_stopped = false
 	last_summary = ""
 	_set_enabled(false)
@@ -879,6 +885,13 @@ func brickify(job: Working.Job = null) -> void:
 	job.say("Putting %s parts down…" % Working.comma(result["model"].placements.size()))
 	_put_job = job
 	var ids: PackedInt64Array = await _put_down(result, mesh.name)
+	if _planned != null and not _planned.current():
+		_put_job = null
+		job.end()
+		_busy = false
+		_set_enabled(true)
+		_status.text = ModelDocument.last_refusal
+		return
 	# What follows it down (the camera, the model told it changed) in a frame
 	# of its own, as the selection it ends with is.
 	await job.next()
@@ -1031,6 +1044,11 @@ func _put_down(result: Dictionary, name: String) -> PackedInt64Array:
 	# the slices go down a frame apart.
 	var maker: String = "brickify" if _by.is_empty() else "assistant"
 	while from < adds.size():
+		# Another model opened since it began: what went down went with the
+		# model it was for, and nothing more lands (brickify says so).
+		if not ModelDocument.lands(_planned, "brickify"):
+			world.release_drawing()
+			return PackedInt64Array()
 		var upto: int = mini(from + PUT_AT_ONCE, adds.size())
 		steps.append_array(Builder.laid_as(maker,
 			builder.swap_bricks.bind(PackedInt64Array(), adds.slice(from, upto))))
@@ -1042,6 +1060,9 @@ func _put_down(result: Dictionary, name: String) -> PackedInt64Array:
 	# Drawn, undone as one and selected in a frame after the last of them.
 	await pace.next()
 	world.release_drawing()
+	# Its step is kept on the model it was laid in, never one opened since.
+	if not ModelDocument.lands(_planned, "brickify"):
+		return PackedInt64Array()
 	var ids := PackedInt64Array()
 	for step: Dictionary in steps:
 		ids.append(int(step["brick"]))

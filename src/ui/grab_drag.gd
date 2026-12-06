@@ -760,6 +760,10 @@ func _fall_frame() -> void:
 	_falling = {}
 	fall_clock_s = seconds
 	world.set_drawn({})
+	# Another model opened while it fell: its parts' numbers are another's, so
+	# nothing of the fall is laid (ModelDocument.edit refuses it, and says so).
+	if not ModelDocument.lands(fell.get("planned"), "fall"):
+		return
 	_lay_fallen(fell["from"], fell["turn"], int(fell["depth"]), str(fell["step"]), fell.get("planned"))
 	var words: String = _capital(str(fell["words"]))
 	if _land(timing, int(fell["depth"]), words):
@@ -1207,6 +1211,10 @@ func _move_for_session(ids: Array, input: Dictionary, by: String) -> String:
 	var own: String = _own_copies(held)
 	var step_words: String = held.step_words()
 	var cells: Dictionary = await _cells_for(held)
+	# Another model opened while the move was worked out: nothing moves in
+	# either (ModelDocument.edit refuses it), and the session is told.
+	if not ModelDocument.lands(planned, "grab"):
+		return ModelDocument.last_refusal
 	var moved: int = Builder.by(by, func() -> int:
 		var kept: int = builder.edit("grab", held.commit.bind(step_words, cells), planned)
 		builder.fold_since(depth)

@@ -2661,6 +2661,9 @@ const REPLACE_ON_A_WORKER_FROM := 600
 func replace_selection_paced(part_id: String, in_place: bool = false) -> Vector2i:
 	air_left = PackedInt64Array()
 	var maker: String = acting
+	# The model it is asked in: another opened while it is planned, nothing
+	# lands (ModelDocument.edit refuses it, and the person is told).
+	var planned_in: ModelDocument.Ticket = ticket()
 	var alive: PackedInt64Array = _living_selection()
 	var into: Lbm.PartMesh = library.mesh_for(part_id)
 	if alive.is_empty() or into == null:
@@ -2675,8 +2678,6 @@ func replace_selection_paced(part_id: String, in_place: bool = false) -> Vector2
 		places.append(brick.transform)
 	var asked: BrickLattice = lattice.copy_for_reading()
 	var model_at: Array = [world.generation(), world.revision, lattice.revision]
-	# The model it is planned in: landed in another, the wire trips.
-	var planned_in: ModelDocument.Ticket = ticket()
 	var planned: Array = [null]
 	var sharing := Mutex.new()
 	# A version of the library, never the library: a part made meanwhile
@@ -2696,6 +2697,8 @@ func replace_selection_paced(part_id: String, in_place: bool = false) -> Vector2
 	sharing.lock()
 	var plan: Variant = planned[0]
 	sharing.unlock()
+	if not ModelDocument.lands(planned_in, "replace"):
+		return Vector2i.ZERO
 	return by(maker, edit.bind("replace", _land_replace.bind(alive, part_id, in_place, into, plan, model_at),
 		planned_in))
 

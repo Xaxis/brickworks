@@ -20800,3 +20800,33 @@ msgstr "Le son est activé : cliquez pour le couper. Clic droit pour Son et vibr
 
 msgid "Sound is off: click to hear parts snap on again. Right-click for Sound and touch."
 msgstr "Le son est coupé : cliquez pour réentendre les pièces s'emboîter. Clic droit pour Son et vibrations."
+
+msgid "The design was for “%s”, which is no longer open; nothing was changed."
+msgstr "La conception était pour « %s », qui n'est plus ouvert ; rien n'a été changé."
+
+msgid "The replacement was for “%s”, which is no longer open; nothing was changed."
+msgstr "Le remplacement était pour « %s », qui n'est plus ouvert ; rien n'a été changé."
+
+msgid "The swap was for “%s”, which is no longer open; nothing was changed."
+msgstr "L'échange était pour « %s », qui n'est plus ouvert ; rien n'a été changé."
+
+msgid "The move was for “%s”, which is no longer open; nothing was changed."
+msgstr "Le déplacement était pour « %s », qui n'est plus ouvert ; rien n'a été changé."
+
+msgid "The change was for “%s”, which is no longer open; nothing was changed."
+msgstr "La modification était pour « %s », qui n'est plus ouvert ; rien n'a été changé."
+
+msgid "The design was for the model open before this one; nothing was changed."
+msgstr "La conception était pour le modèle ouvert avant celui-ci ; rien n'a été changé."
+
+msgid "The replacement was for the model open before this one; nothing was changed."
+msgstr "Le remplacement était pour le modèle ouvert avant celui-ci ; rien n'a été changé."
+
+msgid "The swap was for the model open before this one; nothing was changed."
+msgstr "L'échange était pour le modèle ouvert avant celui-ci ; rien n'a été changé."
+
+msgid "The move was for the model open before this one; nothing was changed."
+msgstr "Le déplacement était pour le modèle ouvert avant celui-ci ; rien n'a été changé."
+
+msgid "The change was for the model open before this one; nothing was changed."
+msgstr "La modification était pour le modèle ouvert avant celui-ci ; rien n'a été changé."

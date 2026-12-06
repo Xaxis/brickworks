@@ -7776,6 +7776,9 @@ func _build_ui() -> void:
 	_bar.builder = _builder
 	column.add_child(_bar)
 	_bar.bind(_store)
+	# A change planned in a model no longer open, refused (ModelDocument
+	# .admits): said over the model, over whatever else is said this frame.
+	_docs.active().doc.refused.connect(_bar.say_over)
 	# The header's Simple | Full (AppHeader.controls_switch).
 	_bar.controls_picked.connect(func(layer: StringName) -> void: use_controls(layer))
 	# The assistant remembers which bricks were its own by id, and
@@ -10309,6 +10312,9 @@ func default_view() -> void:
 func _build_mosaic(options: Mosaic.Options) -> void:
 	if _mosaic_source == null:
 		return
+	# The model it is laid in place of, before its waits: another opened
+	# meanwhile is left as it is (ModelDocument.edit refuses it).
+	var planned: ModelDocument.Ticket = ModelDocument.ticket_of(_world)
 	_bar.say("laying it out…")
 	await get_tree().process_frame
 
@@ -10322,6 +10328,8 @@ func _build_mosaic(options: Mosaic.Options) -> void:
 		return
 	# On the web the larger plates may be fetched rather than shipped.
 	await Mosaic.fetch(laid, _library)
+	if not ModelDocument.lands(planned, "art"):
+		return
 
 	_edit("clear", _world.clear)
 	_builder.lattice.clear()
@@ -10364,6 +10372,7 @@ const MOSAIC_TALL := 720.0
 func _build_art(options: RefCounted) -> void:
 	if _mosaic_source == null:
 		return
+	var planned: ModelDocument.Ticket = ModelDocument.ticket_of(_world)
 	var job: Working.Job = Working.begin("Laying the picture out as Brick Art…")
 	await job.shown()
 	var art: RefCounted = _mosaic_made.current_art() if _mosaic_made != null else null
@@ -10387,6 +10396,11 @@ func _build_art(options: RefCounted) -> void:
 		_library.mesh_for(part_id)
 	await _assistant._ensure_parts(art.model())
 	await job.next()
+	# Laid in place of the model it was asked over: another opened while it
+	# was worked out is left as it is (ModelDocument.edit refuses it).
+	if not ModelDocument.lands(planned, "art"):
+		job.end()
+		return
 
 	_edit("clear", _world.clear)
 	_builder.lattice.clear()
@@ -13386,6 +13400,11 @@ func _process_main(_delta: float) -> void:
 	var line: String = _counts_base
 	if _stats_shown:
 		line += " · fps %.0f" % Engine.get_frames_per_second()
+		# The edit door's counts (ModelDocument): changes made outside the
+		# model's edit, and changes refused for a model no longer open.
+		var edits: String = ModelDocument.counts_said()
+		if not edits.is_empty():
+			line += " · " + edits
 	if not _stability_text.is_empty():
 		line += " · " + _stability_text
 	_counts.text = line

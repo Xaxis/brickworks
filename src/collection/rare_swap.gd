@@ -588,13 +588,18 @@ func _none_why(lot: Lot) -> String:
 ## step's, "put_back": how many parts in hand went back first}. Each lot's
 ## parts are the parts list's own, taken again before each swap: a swap
 ## inside a sub-model lays its copies again.
-func swap(rare: Array, finder: FindReplace) -> Dictionary:
+func swap(rare: Array, finder: FindReplace, planned: ModelDocument.Ticket = null) -> Dictionary:
 	# Whose its step is, carried past the waits for shapes (Builder.acting).
 	var by: String = Builder.acting
 	var builder: Builder = finder.builder
-	# And the model its lots were found in: each swapped after a wait in it,
-	# or the wire trips (ModelDocument.edit).
-	var planned: ModelDocument.Ticket = builder.ticket()
+	# And the model its lots were found in ([param planned], taken where the
+	# swap was asked for, before its waits; else now): another opened while a
+	# shape is fetched, nothing more is swapped in either (ModelDocument.edit
+	# refuses it, and the person is told).
+	if planned == null:
+		planned = builder.ticket()
+	if not ModelDocument.lands(planned, "rare swap"):
+		return refused_out()
 	# A part in hand, back where it was first: it is then found and swapped
 	# with the rest of its lot, where a step laid over its lift lost it.
 	var put_back: int = finder.put_back_held()
@@ -621,6 +626,10 @@ func swap(rare: Array, finder: FindReplace) -> Dictionary:
 			var other: String = Mirror.counterpart(library, lot.into_part)
 			if not other.is_empty():
 				await finder.shape(other)
+		# What it swapped so far went with the model it was asked in; the
+		# history is the other's now, so none of it is folded.
+		if not ModelDocument.lands(planned, "rare swap"):
+			return refused_out()
 		var done: Dictionary = Builder.by(by, builder.edit.bind("rare swap", finder.replace.bind(found, into),
 			planned))
 		changed += int(done["changed"])
@@ -634,6 +643,14 @@ func swap(rare: Array, finder: FindReplace) -> Dictionary:
 		builder.name_newest(words)
 	return {"lots": lots, "changed": changed, "stayed": stayed, "words": words,
 		"put_back": maxi(put_back, 0)}
+
+
+## What [method swap] gives back when the model its lots were asked in was
+## no longer open (ModelDocument.lands): nothing changed, "refused" true, and
+## the refusal's words, which the person was told over the model already.
+static func refused_out() -> Dictionary:
+	return {"lots": 0, "changed": 0, "stayed": PackedStringArray([ModelDocument.last_refusal]),
+		"words": "", "put_back": 0, "refused": true}
 
 
 ## "swapped 3 rare lots for common ones, 9 parts": the undo step's words.

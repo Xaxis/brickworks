@@ -336,6 +336,9 @@ func _selected_alike() -> PackedInt64Array:
 func swap_to(ids: PackedInt64Array, version: String) -> String:
 	# Whose its step is, carried past the wait for the shape (Builder.acting).
 	var by: String = Builder.acting
+	# And the model [param ids] number parts of: another opened while the
+	# shape came, none is swapped (ModelDocument.edit refuses it).
+	var planned: ModelDocument.Ticket = builder.ticket()
 	var info: PartLibrary.PartInfo = library.parts.get(version)
 	if info == null or info.is_redirect():
 		return "There is no part %s in the library." % version
@@ -360,6 +363,8 @@ func swap_to(ids: PackedInt64Array, version: String) -> String:
 			await get_tree().process_frame
 	if library.mesh_for(version) == null:
 		return "%s's shape could not be had." % version
+	if not ModelDocument.lands(planned, "replace"):
+		return "Nothing changed: %s" % ModelDocument.last_refusal
 	var kept: Dictionary = builder.selection.duplicate()
 	builder.selection.clear()
 	for brick_id: int in ids:
@@ -397,6 +402,9 @@ static func _same_ids(a: Array, b: Array) -> bool:
 ## down on that face is. What came of it.
 func stick_part_on(brick_id: int, side: String, sticker_id: String, colour: int) -> String:
 	var by: String = Builder.acting
+	# The model [param brick_id] is a part of: another opened while the
+	# sticker's shape came, nothing is stuck on (ModelDocument.edit refuses it).
+	var planned: ModelDocument.Ticket = builder.ticket()
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	if brick == null:
 		return "There is no part numbered %d." % brick_id
@@ -408,6 +416,8 @@ func stick_part_on(brick_id: int, side: String, sticker_id: String, colour: int)
 			await get_tree().process_frame
 	if library.mesh_for(sticker_id) == null:
 		return "%s's shape could not be had." % sticker_id
+	if not ModelDocument.lands(planned, "place"):
+		return "Nothing changed: %s" % ModelDocument.last_refusal
 	var face: Stickers.Face = _face_on(brick, side, false)
 	if face == null or not face.bricks.has(brick.id):
 		return "The %s side of #%d has no flat face open for a sticker%s." % [side, brick_id,

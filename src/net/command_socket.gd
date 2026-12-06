@@ -405,12 +405,23 @@ func answer_rpc(request: Dictionary, connection: String = "", caller: String = "
 				jobs.running() != null or _in_hand > 0))
 		asked.emit(name)
 		var call := ToolJobs.Entry.new()
+		# The edit door's counts before (ModelDocument): what moved while the
+		# call worked is said after it.
+		var edits_before: Array = ModelDocument.counts()
 		var called: Array = await _call(name, input, call, chat_of(params), who_of(params), connection,
 			caller)
 		if not bool(called[1]):
 			return _result(sent_id, {"isError": true, "content": [
 				{"type": "text", "text": QUEUED_OUT}]})
 		var content: Array = _as_content(called[0])
+		# A change of the call's refused because another model was opened while
+		# it worked, or one made outside the model's edit (a fault of the app's,
+		# ModelDocument.trip_outside): said to the session, unless its answer
+		# said the refusal already.
+		var edits: String = ModelDocument.said_since(edits_before)
+		if not edits.is_empty() and not (str(called[0]).contains(ModelDocument.last_refusal)
+				and ModelDocument.tripped == int(edits_before[0])):
+			content.append({"type": "text", "text": edits})
 		# A run kept to a list of parts (PartsOnly): whatever laid a part off
 		# it, the session hears of it after the call that left it there.
 		var barred: String = PartsOnly.on_model(assistant.world, assistant.scenery,

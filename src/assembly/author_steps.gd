@@ -233,6 +233,11 @@ static func _put(world: BrickWorld, item: Dictionary, to: int, undo: Array) -> v
 	if int(item["step"]) == to and (item.has("brick") or item.has("held")
 			or world.unit_steps.has(item["unit"])):
 		return
+	# The window's model's steps change inside its edit (ModelDocument.edit),
+	# as its parts do: a step edit outside one trips the wire.
+	if world.document != null and world.editing == 0:
+		ModelDocument.trip_outside(world, "a step change", int(item.get("brick", 0)))
+	world.steps_revision += 1
 	if item.has("brick"):
 		var brick: BrickWorld.Brick = world.get_brick(int(item["brick"]))
 		undo.append({"undo": "restep", "brick": brick.id, "step": brick.step})

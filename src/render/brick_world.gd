@@ -327,6 +327,10 @@ static func _paths_moved() -> void:
 var document: ModelDocument = null
 ## How deep the edits of [member document] open now are (ModelDocument.edit).
 var editing: int = 0
+## Up with every step a part, a copy or a part not shown is put in by a step
+## edit (AuthorSteps' one door, _put): with [member model_revision], what tells
+## ModelDocument.edit that an edit changed the model.
+var steps_revision: int = 0
 
 ## Whether to keep [member history]. A world that is a copy made to be
 ## photographed (ModelShot's) has no history worth keeping: it was cleared

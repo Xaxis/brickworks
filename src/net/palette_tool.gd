@@ -445,6 +445,9 @@ func _deleted(input: Dictionary, name: String) -> String:
 func _placed(input: Dictionary, name: String) -> String:
 	# Whose its step is, carried past the wait for shapes (Builder.acting).
 	var by: String = Builder.acting
+	# And the model it is put in, before that wait: another opened meanwhile,
+	# it goes into neither (ModelDocument.edit refuses it).
+	var planned: ModelDocument.Ticket = DocumentManager.active_doc(app).ticket()
 	var one: Dictionary = _palette_named(name)
 	if one.is_empty():
 		return _none_called(name)
@@ -472,6 +475,8 @@ func _placed(input: Dictionary, name: String) -> String:
 				ids.append(part)
 	if not await _shapes_here(ids):
 		return "The sub-assembly's parts did not load, so it was not put down. Nothing changed."
+	if not ModelDocument.lands(planned, "place"):
+		return "Not put down: %s" % ModelDocument.last_refusal
 	# Read as the bin reads it once its shapes are here: framed about the
 	# point it turns round (Carry.from_ldraw).
 	var parts: Array = Carry.from_ldraw(lines, library)

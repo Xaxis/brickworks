@@ -832,6 +832,9 @@ func _put() -> void:
 	# Whose its step is, carried past the fetch (Builder.acting): a
 	# session's lay_flex, or the person's click.
 	var by: String = Builder.acting
+	# And the model it is laid in, before the fetch: another opened
+	# meanwhile, it is laid in neither (ModelDocument.edit refuses it).
+	var planned: ModelDocument.Ticket = builder.ticket()
 	var laid: Flex.Laid = _lay_now()
 	if laid == null:
 		_draw()
@@ -854,6 +857,14 @@ func _put() -> void:
 	if not await _fetch(wanted.keys()):
 		_laying = false
 		_status.text = "could not fetch the parts for it; try again"
+		return
+	if not ModelDocument.lands(planned, "place"):
+		_laying = false
+		_status.text = ModelDocument.last_refusal
+		# Said to a session's lay_flex as why nothing was laid.
+		_laid = Flex.Laid.new()
+		_laid.warnings.append(_status.text)
+		_draw()
 		return
 	var first: bool = _item.is_empty()
 	if first:

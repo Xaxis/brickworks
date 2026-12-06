@@ -330,6 +330,10 @@ func lay_now() -> Dictionary:
 	busy = true
 	_laying = true
 	_show()
+	# The model Lay was pressed in, before its first wait: another opened
+	# while it lays, nothing more lands and no step of it is kept there
+	# (ModelDocument.edit refuses it, and the person is told).
+	var planned: ModelDocument.Ticket = _builder.ticket()
 	var job: Working.Job = Working.begin(tr("Laying the finish…"), total)
 	await job.shown()
 	var depth: int = _builder.history_depth()
@@ -342,7 +346,7 @@ func lay_now() -> Dictionary:
 	# of the person's made while this goes on is a step of its own, never
 	# folded into the finish.
 	var places: Array = []
-	var going: Dictionary = {"seen": _world.revision, "done": 0, "changed": false}
+	var going: Dictionary = {"seen": _world.revision, "done": 0, "changed": false, "planned": planned}
 	# Drawn whole once it is all down, as a design put down a slice at a
 	# time is (Assistant._apply), the ghosts showing it meanwhile: drawn as
 	# it went, each slice's frame was also the model's every reader after a
@@ -383,6 +387,13 @@ func lay_now() -> Dictionary:
 	_groups = {}
 	_world.release_drawing()
 	job.end()
+	# What it laid went with the model it was laid in: no step of it on another.
+	if not ModelDocument.lands(planned, "finish"):
+		places = []
+		laid = 0
+		parts = 0
+		taken = 0
+		left = PackedStringArray([ModelDocument.last_refusal])
 	# What the app works out after an edit, in a frame of its own.
 	if not places.is_empty():
 		await pace.next()
@@ -619,6 +630,10 @@ func _swap_paced(one: SurfacePass.Finding, pace: FramePace, going: Dictionary) -
 			phase = "lay: the world"
 			await get_tree().process_frame
 			await pace.next()
+			# Another model open in its place: none of the rest lands there.
+			if not ModelDocument.lands(going.get("planned"), "finish"):
+				going["changed"] = true
+				return []
 			if _world.revision != int(going["seen"]):
 				going["changed"] = true
 		phase = "lay: put down"
