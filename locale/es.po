@@ -20704,3 +20704,87 @@ msgstr "Girada de lado, en grados"
 
 msgid "This part"
 msgstr "Esta pieza"
+# Settings, Sound and touch (buildsound): src/core/feel_audio.gd, src/ui/sound_settings.gd.
+msgid "Sound"
+msgstr "Sonido"
+
+msgid "Sound and touch…"
+msgstr "Sonido y vibración…"
+
+msgid "Sound and touch: on…"
+msgstr "Sonido y vibración: activados…"
+
+msgid "Sound and touch: off…"
+msgstr "Sonido y vibración: desactivados…"
+
+msgid "Sound and touch"
+msgstr "Sonido y vibración"
+
+msgid "Settings: Sound and touch"
+msgstr "Ajustes: sonido y vibración"
+
+msgid "Hear parts snap on, lift and turn, undo and save: all of it on or off at once"
+msgstr "Oír cómo las piezas encajan, se levantan y giran, deshacer y guardar: todo activado o desactivado a la vez"
+
+msgid "Each sound of building on or off, how loud, and a phone's buzz as parts go on"
+msgstr "Cada sonido al construir activado o no, su volumen, y la vibración del móvil al encajar las piezas"
+
+msgid "Each sound of building on or off, how loud, and a phone's buzz"
+msgstr "Cada sonido al construir activado o no, su volumen, y la vibración del móvil"
+
+msgid "Every sound of building, on or off at once"
+msgstr "Todos los sonidos al construir, activados o desactivados a la vez"
+
+msgid "Volume"
+msgstr "Volumen"
+
+msgid "Quiet out of the box. The computer's own volume, and a phone's silent switch, still have their say."
+msgstr "Bajo de entrada. El volumen del ordenador y el modo silencio del móvil siguen mandando."
+
+msgid "What you hear"
+msgstr "Lo que oyes"
+
+msgid "Parts snapping on"
+msgstr "Piezas que encajan"
+
+msgid "By what each is: a plate, a brick, a Technic pin, a tyre"
+msgstr "Según la pieza: una placa, un ladrillo, un pasador Technic, un neumático"
+
+msgid "Lifting a part"
+msgstr "Levantar una pieza"
+
+msgid "A spot that is taken"
+msgstr "Un sitio ocupado"
+
+msgid "Two dull knocks where a part cannot go"
+msgstr "Dos golpes sordos donde una pieza no cabe"
+
+msgid "Steps of a turn or a hinge"
+msgstr "Pasos de un giro o de una bisagra"
+
+msgid "Undo and redo"
+msgstr "Deshacer y rehacer"
+
+msgid "Saving, and a step done"
+msgstr "Guardar, y un paso terminado"
+
+msgid "Nothing on menus, on hovering or as you type."
+msgstr "Nada en los menús, al pasar por encima ni al escribir."
+
+msgid "What you feel"
+msgstr "Lo que sientes"
+
+msgid "Buzz as you build"
+msgstr "Vibrar al construir"
+
+msgid "A light tap as a part seats, two as a spot is taken, a tick for each step of a turn"
+msgstr "Un toque suave al encajar una pieza, dos si el sitio está ocupado, un tic por cada paso de un giro"
+
+msgid "Off when Reduce motion is on, unless you turn it on here."
+msgstr "Desactivado con «Reducir el movimiento», salvo que lo actives aquí."
+
+msgid "Sound is on: click to mute it. Right-click for Sound and touch."
+msgstr "El sonido está activado: haz clic para silenciarlo. Clic derecho para Sonido y vibración."
+
+msgid "Sound is off: click to hear parts snap on again. Right-click for Sound and touch."
+msgstr "El sonido está desactivado: haz clic para volver a oír las piezas encajar. Clic derecho para Sonido y vibración."

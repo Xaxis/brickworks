@@ -613,6 +613,8 @@ var _hint: ControlsHint
 var _picker: PickImage
 var _mosaic_source: Image
 var _playback: BuildPlayback
+## Building heard and felt (FeelAudio): Settings, Sound and touch.
+var _feel_audio: FeelAudio
 var _outline: SelectionOutline
 var _gizmo: ViewCube
 var _turning: PivotMark
@@ -8221,13 +8223,14 @@ func _build_ui() -> void:
 	pins_clock.timeout.connect(_pins_again)
 	add_child(pins_clock)
 	pins_clock.start()
-	_builder.placed.connect(func(id: int, _part: String) -> void:
+	_builder.placed.connect(func(id: int, part: String) -> void:
 		_last_put = id
 		_sample_untouched = false
-		# Settled onto its studs with a click (BuildFeel); Simple seats what
-		# it puts down its own way (SimpleLayer._seat).
-		if _layer != &"simple":
-			_builder.settle(id)
+		# Seated, for the hand to hear and feel (FeelEvents, FeelAudio), and
+		# its picture settling onto its studs in the same frame (_settle_on_seat).
+		var seated: BrickWorld.Brick = _builder.world.get_brick(id)
+		FeelEvents.fire(FeelEvents.SEAT, {"brick": id, "part": part,
+			"colour": seated.color_code if seated != null else -1})
 		# A part the model holds below the ground goes through the floor,
 		# and the model stays where it stands: said, as the reason it looks
 		# sunk into the baseplate. In plates and bricks, never LDU: "110 LDU
@@ -8348,6 +8351,15 @@ func _build_ui() -> void:
 			for piece: String in Builder.refusal_pieces(str(outcome["why"]), str(outcome["held"])):
 				said.append(tr(piece))
 			_bar.say(" — ".join(said)))
+	# Building heard and felt (Settings, Sound and touch): a snap as a part
+	# seats, a lift, a refusal, a turn's notches, undo, a save; on a phone a
+	# buzz. It answers FeelEvents, said where each happens.
+	_feel_audio = FeelAudio.new()
+	_feel_audio.name = "FeelAudio"
+	_feel_audio.library = _library
+	add_child(_feel_audio)
+	# The settle (BuildFeel) hears the same seat the snap does.
+	FeelEvents.hub().fired.connect(_settle_on_seat)
 	# Watch it go up, in the order it would be built, rather than find
 	# it already there.
 	_playback = BuildPlayback.new()
@@ -13618,6 +13630,16 @@ func _make_radial() -> void:
 ## The ring for the probes and the checks (src/dev/radial_menu_probe.gd).
 func radial_menu() -> CanvasLayer:
 	return _radial
+
+
+## A part seated by the person's own hand (FeelEvents.SEAT): its picture
+## pressed onto its studs and back (BuildFeel), as its snap plays
+## (FeelAudio) on the same event. Simple seats what it puts down its own way
+## (SimpleLayer._seat).
+func _settle_on_seat(event: StringName, detail: Dictionary) -> void:
+	if event != FeelEvents.SEAT or _layer == &"simple" or not detail.has("brick"):
+		return
+	_builder.settle(int(detail["brick"]))
 
 
 ## Whether the ring has the press or is up: the bar at the selection stands

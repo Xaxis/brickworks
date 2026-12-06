@@ -8088,6 +8088,34 @@
       "entry": "tools/release/desktop.sh",
       "reach": "tools/release/desktop.sh VERSION [--ref=REF] [--sign] [--plan] | nightly [--ref=REF] [--plan] | status | install-timer [HH:MM]   (one commit in .claude/worktrees/desk-VERSION: release.py build --parallel, SHA256SUMS, latest.json signed locally, releases.json, smokes at once (tar.xz --window with Best, AppImage, .deb, setup.exe under Wine, release.py readback for macOS), dist/VERSION/summary.txt READY or NOT READY; uploads nothing; nightly: a systemd user timer at 16:30 local from origin/pre261 as 0.0.MDD, the last 3 kept in build/desktop-nightly/, its status line in build/desktop-nightly/status)",
       "area": "release"
+    },
+    {
+      "kind": "ui",
+      "label": "sound and touch",
+      "entry": "src/core/feel_audio.gd",
+      "reach": "Settings, Sound and touch (the link on Reduce motion's line; Tools, Sound and touch… in Find a command; a right click on the status line's speaker): Sound on or off and its volume, six kinds (snap, lift, refusal, steps of a turn, undo and redo, save and a step done) each on or off, Buzz as you build on a phone; Tools, Sound (ticked) and the status line's speaker mute it all. Events said by FeelEvents where each act happens, played by FeelAudio from a bank FeelSynth makes in idle frames; a browser plays them on the page (window.bwFeel) from the first press  (tools/probe.sh feel_audio_probe --sounds=DIR; tools/probe.sh sound_settings_probe)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "feel_audio probe",
+      "entry": "src/dev/feel_audio_probe.gd",
+      "reach": "tools/probe.sh feel_audio_probe --sounds=DIR   (headless; the bank, each event's sound in its frame and heard by the mixer, the settings and the mute, 100 snaps within 4 voices, a phone's buzz, the bytes; DIR/sounds.wav)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "sound and touch in a browser",
+      "entry": "tools/web/buildsound_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; tools/export.sh web; node tools/web/relay_server.mjs 14341 --static=build/web & node tools/web/buildsound_flow.mjs --url=http://127.0.0.1:14341/index.html --out=DIR   (no AudioContext before the first press, one running after it, the bank made into buffers, Settings' kinds and a part clicked down play on the page and reach the speakers; a phone's tap buzzes; or --url=<preview>/app with BW_BYPASS)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "sound_settings probe",
+      "entry": "src/dev/sound_settings_probe.gd",
+      "reach": "tools/probe.sh sound_settings_probe --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh sound_settings_probe --pictures=DIR --phone   (windowed, 1280x800 by its header; Settings' link, the page, its switches pressed, the status line's speaker)",
+      "area": "building"
     }
   ]
 }

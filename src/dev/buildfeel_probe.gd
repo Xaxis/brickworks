@@ -203,8 +203,15 @@ func _feels() -> void:
 	var count: int = _world.brick_count()
 	var at_click: Transform3D = _builder.ghost_transform()
 	var settles: int = int(_feel.get("settles"))
-	var clicks: int = int(_feel.get("clicks"))
+	# The seat (FeelEvents) is heard by both: the settle here and the snap
+	# (FeelAudio), in the frame the part goes on (buildsound, ngint).
+	var heard: Array = []
+	var hear := func(event: StringName, _detail: Dictionary) -> void:
+		if event == FeelEvents.SEAT:
+			heard.append([Engine.get_process_frames(), int(_feel.get("settles"))])
+	FeelEvents.hub().fired.connect(hear)
 	await _click_whole(_screen(Vector3(20, 24, 10)), -1)
+	FeelEvents.hub().fired.disconnect(hear)
 	var put: int = int(_main.get("_last_put"))
 	var moved: bool = false
 	began = Time.get_ticks_msec()
@@ -220,8 +227,8 @@ func _feels() -> void:
 		% seen_down + "its ghost was throughout", _world.brick_count() == count + 1 and not moved
 		and seen_down >= 0.3 and seen_down <= 4.0 and _world.drawn_ids().is_empty()
 		and int(_feel.get("settles")) == settles + 1)
-	_check("no click out of the box (%d played)" % (int(_feel.get("clicks")) - clicks),
-		int(_feel.get("clicks")) == clicks)
+	_check("one seat said as it went on, and the settle began on it (%s)" % str(heard),
+		heard.size() == 1 and int(heard[0][1]) == settles + 1)
 	# Undo while it settles: off at once, nothing drawn moved.
 	await _move(_screen(Vector3(-20, 48, 10)))
 	await _frames(6)
@@ -233,15 +240,6 @@ func _feels() -> void:
 	_check("Undo while it settles: the part off at once, nothing left drawn moved (settling %s)"
 		% settling, settling and _world.get_brick(put) == null and _world.drawn_ids().is_empty()
 		and int(_feel.call("settling")) == 0)
-	# The click when Settings asks for it.
-	ShellPrefs.put("place_sound", true)
-	clicks = int(_feel.get("clicks"))
-	await _move(_screen(Vector3(-20, 48, 10)))
-	await _frames(6)
-	await _click_whole(_screen(Vector3(-20, 48, 10)), -1)
-	_check("Settings, Click as parts go on: a click as it goes on (%d)"
-		% (int(_feel.get("clicks")) - clicks), int(_feel.get("clicks")) == clicks + 1)
-	ShellPrefs.put("place_sound", false)
 	await _frames(20)
 	_check("the base brick is where it was put (%d)" % base, _world.get_brick(base) != null)
 	await _finger()

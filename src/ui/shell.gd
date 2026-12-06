@@ -653,6 +653,7 @@ const FIRST_USE: Dictionary = {
 	"sticker": [&"PrintStudio", "_studio"], "part_maker": [&"ElementDialog", "_elements"],
 	"parts_list": [&"InventoryPanel", "_inventory"], "minifig": [&"MinifigDialog", "_figures"],
 	"settings": [&"ControlsDialog", "_controls"], "keys": [&"ControlsDialog", "_controls"],
+	"sound_settings": [&"ControlsDialog", "_controls"],
 	"ask_claude": [&"Assistant", "_assistant"], "brace": [&"Assistant", "_assistant"],
 	"panel_assistant": [&"ChatPanel", "_chat"], "connector": [&"ChatPanel", "_chat"],
 	"instructions": [&"BookletMaker", ""], "together": [&"TogetherDialog", ""],
@@ -1663,6 +1664,14 @@ func _define() -> void:
 		"Let your AI app (Claude, ChatGPT, Gemini and others) build here, from your own account with it")
 	_add("settings", "Settings…", KEY_COMMA, func() -> void: bar.controls_wanted.emit(),
 		Callable(), "Which way the wheel zooms, and what the middle button does")
+	# Settings, Sound and touch (FeelAudio): every sound of building on or off
+	# at once, as the status line's speaker does, and the page of them.
+	_add("sound", "Sound", 0, func() -> void: FeelAudio.set_on(not FeelAudio.on()), Callable(),
+		"Hear parts snap on, lift and turn, undo and save: all of it on or off at once")
+	_ticked("sound", func() -> bool: return FeelAudio.on())
+	_add("sound_settings", "Sound and touch…", 0, func() -> void:
+		(app.get("_controls") as Control).call("open_sound"), Callable(),
+		"Each sound of building on or off, how loud, and a phone's buzz as parts go on")
 	# Help
 	_add("keys", "Keys and controls", KEY_F1, func() -> void: (app.get("_controls") as Control).open_keys(),
 		Callable(),
@@ -4355,6 +4364,8 @@ func _close_step(level: String, skip: Dictionary, as_shown: bool = false) -> Str
 		_parts(closed.size()), made + 1] if ensured.is_empty() \
 		else "step %d is done: the next part starts step %d" % [made, made + 1]
 	builder.record(undo, words)
+	# A step done: a quiet chime (FeelEvents).
+	FeelEvents.fire(FeelEvents.DONE, {"step": made})
 	# The worked-out steps made the model's own, its copies' with them, as
 	# change_steps keeps them.
 	if not ensured.is_empty():

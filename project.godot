@@ -97,12 +97,14 @@ textures/default_filters/anisotropic_filtering_level=3
 
 [audio]
 
-; Brickworks makes no sound. Shipping the audio driver anyway means the
-; web build tries to start an AudioContext before anyone has clicked,
-; which the browser refuses under its autoplay policy — so every visitor
-; got two AbortErrors in the console about worklets that were never
-; going to be used. A dummy driver removes the attempt and the files.
-driver/driver="Dummy"
+; Building is heard (FeelAudio, Settings, Sound and touch): the desktop
+; plays through the system's own driver. In a browser the engine keeps a
+; dummy one: its driver starts an AudioContext before anyone has clicked,
+; which the browser refuses under its autoplay policy (two AbortErrors in
+; every visitor's console about worklets), and mixes on a phone's battery
+; for as long as the tab is open. There the page plays the sounds itself,
+; its AudioContext made at the person's first press (FeelAudio.PAGE_PLAYER).
+driver/driver.web="Dummy"
 ; The dummy driver still runs a thread that mixes 4,096 frames of silence
 ; and sleeps for as long as they would play: 4096 / mix rate seconds. The
 ; web's mix rate is 0 by default (the browser's own, which a dummy has

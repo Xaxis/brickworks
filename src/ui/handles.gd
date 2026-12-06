@@ -1296,6 +1296,10 @@ func _sweep(whole: bool = false) -> void:
 	if moved:
 		drag["value"] = at
 		_show(at)
+		# A ring's stop passed: a notch of the turn, felt (FeelEvents), at
+		# most one a frame and as often as the ear can tell them apart.
+		if drag["kind"] == "ring":
+			FeelEvents.fire(FeelEvents.STEP, {"ring": at})
 
 
 var _swept_in: int = -1
