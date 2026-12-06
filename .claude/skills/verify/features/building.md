@@ -429,13 +429,24 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   either theme, the parts browser, Simple's layer, the ring); the top bar is dark in both
   (`StudioLook.header_theme`). The app has no light setting a person can choose yet: the
   old columns' contents, the docks' rails and the status line do not follow it. With the
-  ring up the bars at the selection stand aside (`Main.radial_up`). The bar's Colour and
-  Shift+C open the column the colours are in (`Main._find_colour`). The integrated studio
+  ring up the bars at the selection stand aside (`Main.radial_up`), and the right column
+  follows a selection the ring made once the ring is done. The bar's Colour and Shift+C
+  open every colour in its popover (`Main._find_colour`, `_colours_for_parts`). The rail's
+  order is the registry's toolbar groups read by section (`ToolRail.RAIL_SECTIONS`):
+  Select, Place, Move, Turn, Hinge, Connect, Paint, Clone, then Hide and Delete, then More.
+  The ring's hint says a key only where it is another word than the item's
+  (`BwRadialMenu.key_beside`). The card's picture is the parts browser's tile picture
+  (`PartThumbnails.peek`/`request`). On a phone the bar at the selection keeps Copy, Hinge,
+  Properties and More (the foot's row has Turn, Colour, Delete); how a finger moves what
+  is selected is a BwToast the first two times (`PhoneShell._tell_selected`,
+  `phone_selected_told`), and the key strip's room stays as the foot row's room whatever
+  the strip's setting (`Shell.set_key_strip`). The integrated studio
   is walked as a person builds by `ngint_walk probe` (`--walk=full|simple|phone`,
-  `--only=dark|light`, `--pictures=DIR`): a new model, 20 parts from the browser, select and
-  drag, turn and colour by the bar, the ring and the keys, a hinge, the steps, save and open
-  again, Share, a picture after each, and checks that nothing of the old frame or twice is
-  on the screen.
+  `--only=dark|light`, `--pictures=DIR`): a new model, 20 parts from the browser (the first
+  seat both settling and snapping in its frame), select and drag, turn and colour by the
+  bar, the ring and the keys, Replace, a hinge, the steps, save and open again, Share, a
+  picture after each, and checks that nothing of the old frame or twice is on the screen,
+  the rail's order and the ring's Delete hint.
 - `menus and toolbar` (`src/ui/shell.gd`, `src/ui/toolbar.gd`): the bar across
   the top holds File, Edit, View, Build, Tools and Help, the model's name and
   Account; every command is defined once in `Shell._define` with its words, its
