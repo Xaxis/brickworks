@@ -109,6 +109,8 @@ func _stores() -> void:
 
 	print("\nan autosave from before the file was kept beside it")
 	DirAccess.remove_absolute(TabSession.path(ModelStore.OWN_FILE))
+	# Nor its journal (docbind3): a build of then wrote neither.
+	DirAccess.remove_absolute(TabSession.path("autosave_journal.json"))
 	var f: ModelStore = _side()
 	_ok(f.restore() == 3 and f.is_own_file(own), "it is the saved model of its name, as before")
 	print("...and one beside it written under another name")

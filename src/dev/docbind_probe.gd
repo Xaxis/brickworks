@@ -41,12 +41,24 @@
 ##              and a version opened Saves into stall.ldr (bindrev N1).
 ##   replace    Save as with Replace over a file a session wrote apart, saved
 ##              elsewhere since: the person's Replace writes it (bindrev N3).
+##
+## docbind3 (the journal beside the autosave, never in it):
+##   cross      by hand: an autosave one build wrote, restored by another.
+##              DB_CROSS=write: open Cross.ldr, paint, Save, paint, the
+##              autosave written; the autosave, its record, its journal (where
+##              the build writes one) and the file kept in user://db_cross/.
+##              DB_CROSS=check (the other build, the same PROBE_DATA): those put
+##              back, a restore, then Save: the work back whole, bound to
+##              Cross.ldr as the file it knew, the first Save writes unasked,
+##              no journal line in it.
 extends SceneTree
 
 const MODELS := "user://models/"
 const WATCHDOG := 1800.0
 const CASES := ["disk", "fold", "doc", "journal", "offer", "apartundo", "moment", "rename", "versions",
 	"replace"]
+## Run by hand only, two processes of two builds on one data folder (PROBE_DATA).
+const BY_HAND := ["cross"]
 
 var _failures: int = 0
 var _checks: int = 0
@@ -109,7 +121,7 @@ func _run() -> void:
 	for name: String in _cases():
 		print("\n== %s" % name)
 		var before: int = _failures
-		if name in CASES:
+		if name in CASES or name in BY_HAND:
 			await call("_case_" + name)
 		else:
 			_check("no such case %s" % name, false)
@@ -412,6 +424,76 @@ func _case_journal() -> void:
 	for file: String in [own_file, journal_file]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)
+
+
+## By hand (BY_HAND): an autosave one build wrote, restored by another
+## (DB_CROSS=write in one, DB_CROSS=check in the other, one PROBE_DATA).
+func _case_cross() -> void:
+	const STASH := "user://db_cross/"
+	var session: Array = [ModelStore.autosave(), TabSession.path(ModelStore.OWN_FILE),
+		TabSession.path("autosave_journal.json")]
+	var step: String = OS.get_environment("DB_CROSS")
+	print("  DB_CROSS=%s, tree %s" % [step, "with the journal beside the autosave" if
+		(_store.get_script() as Script).get_script_constant_map().has("JOURNAL_FILE") else "without it"])
+	if step == "write":
+		DirAccess.make_dir_recursive_absolute(STASH)
+		for file: String in DirAccess.get_files_at(STASH):
+			DirAccess.remove_absolute(STASH + file)
+		for file: String in session:
+			if FileAccess.file_exists(file):
+				DirAccess.remove_absolute(file)
+		var path: String = await _fresh(_small("Cross"), "Cross.ldr")
+		_paint(0)
+		var saved: bool = await _save()
+		_paint(1)
+		_store.keeps = true
+		_store.write_now()
+		await _frames(10)
+		_store.keeps = false
+		var auto: String = _bytes(ModelStore.autosave()).get_string_from_utf8()
+		_check("write: Save made Cross.ldr, then the autosave of the edit after it landed",
+			saved and auto.contains("0 Cross") and auto.count(" 2 ") + auto.count(" 25 ") >= 2)
+		for file: String in session + [path]:
+			if FileAccess.file_exists(file):
+				_put(STASH + file.get_file(), _bytes(file))
+		print("  kept: %s" % ", ".join(DirAccess.get_files_at(STASH)))
+		return
+	if step != "check":
+		_check("DB_CROSS is write or check", false)
+		return
+	if not _check("check: the other build's files are there", FileAccess.file_exists(STASH + "autosave.ldr")
+			and FileAccess.file_exists(STASH + "Cross.ldr")):
+		return
+	_main.call("clear_model")
+	await _frames(4)
+	_clear_models()
+	for file: String in session:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(file)
+		if FileAccess.file_exists(STASH + file.get_file()):
+			_put(file, _bytes(STASH + file.get_file()))
+	var path: String = MODELS + "Cross.ldr"
+	_put(path, _bytes(STASH + "Cross.ldr"))
+	var held: PackedByteArray = _bytes(path)
+	var back: int = _store.restore()
+	await _settled()
+	_bar._name.text = _store.title
+	var colours: int = 0
+	for brick: BrickWorld.Brick in _world.bricks():
+		if brick.color_code in [2, 25]:
+			colours += 1
+	print("  restored %d as “%s”, %d parts, %d painted, file %s, unread %s" % [back, _store.title,
+		_world.brick_count(), colours, str(_store.get("_known_path")).get_file(), _store.known_unread()])
+	_check("check: the work comes back whole, both paints in it", _store.title == "Cross"
+		and _world.brick_count() == 3 and colours == 2)
+	_check("check: bound to Cross.ldr as the file it knew", str(_store.get("_known_path")) == path
+		and not _store.known_unread())
+	_paint(2)
+	var saved: bool = await _save()
+	var after: String = _bytes(path).get_string_from_utf8()
+	print("  Save %s; refused \"%s\"" % [saved, _store.refused.left(140)])
+	_check("check: the first Save writes it unasked, every part, no journal line", saved
+		and _bytes(path) != held and after.count("3001.dat") == 3 and not after.contains("JOURNAL"))
 
 
 ## The offer carries the document it was raised for.
