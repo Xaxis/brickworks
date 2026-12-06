@@ -1411,4 +1411,5 @@ func _derive_boxes(brick: BrickWorld.Brick) -> PackedInt32Array:
 		if BrickLattice.is_off_lattice(brick.transform.origin):
 			return BrickLattice.within(square, part.bounds, brick.transform)
 		return square
-	return BrickLattice.boxes_for_turned(boxes, at, brick.transform.basis)
+	return BrickLattice.moved_by(BrickLattice.turned_boxes(part.get_instance_id(), boxes,
+		brick.transform.basis), at)

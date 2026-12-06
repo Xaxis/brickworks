@@ -49,6 +49,12 @@ var _boxes: Dictionary = {}
 var _bucket: Dictionary = {}
 ## The same, flattened to x and z, for "what is the top of this column".
 var _column_bucket: Dictionary = {}
+## Column bucket -> the highest top of the bounds of the bricks in it
+## ([method _column_top_at]): what a group in hand can rest on or meet there
+## at most, so a column it cannot reach is passed over whole (Carry). Raised
+## as a brick comes in, and dropped as one goes or moves, to be worked out
+## again from the column's bricks when next asked.
+var _column_top: Dictionary = {}
 ## brick id -> one box around all of its boxes, tested first so two
 ## bricks that are merely in the same bucket cost six comparisons.
 var _bounds: Dictionary = {}
@@ -351,6 +357,32 @@ static func boxes_for_turned(
 		_note_run(merged, from + origin_cell.x, last + 1 + origin_cell.x, z + origin_cell.z,
 			y + origin_cell.y)
 	return _boxes_of_runs(merged)
+
+
+## [method boxes_for_turned] of a part's [param boxes] at the origin's cell,
+## kept by the part ([param part], its mesh's instance id) and the turn
+## exactly, for any thread: a turned cover depends on where the part stands
+## only by whole cells, so it is worked out once and moved ([method
+## moved_by], the same boxes in the same order). The weighing after every
+## change worked each turned part's out again, 22 of them 36 ms on 10218-1
+## (perfmap); Builder keeps its own (Builder.boxes_for).
+static func turned_boxes(part: int, boxes: Array[AABB], basis: Basis) -> PackedInt32Array:
+	var key: Array = [part, basis]
+	_turned_lock.lock()
+	var known: Variant = _turned.get(key)
+	_turned_lock.unlock()
+	if known != null:
+		return known
+	# Worked out outside the lock, so threads asking for others go on.
+	var made: PackedInt32Array = boxes_for_turned(boxes, Vector3i.ZERO, basis)
+	_turned_lock.lock()
+	_turned[key] = made
+	_turned_lock.unlock()
+	return made
+
+
+static var _turned: Dictionary = {}
+static var _turned_lock := Mutex.new()
 
 
 ## Within this many of touching, a cell is asked by [method _touches_with]
@@ -1536,6 +1568,8 @@ func shift(brick_id: int, by: Vector3i) -> void:
 	revision += 1
 	var moved: PackedInt32Array = moved_by(bound, by)
 	_rebucket(brick_id, bound, moved)
+	# Its top moves with it in the columns it stays in too.
+	_drop_tops(moved)
 	_boxes[brick_id] = moved_by(packed, by)
 	_bounds[brick_id] = moved
 	_reach_round(moved)
@@ -1572,6 +1606,7 @@ func _rebucket(brick_id: int, was: PackedInt32Array, now: PackedInt32Array) -> v
 				if z_in:
 					continue
 				var flat := Vector2i(bx, bz)
+				_column_top.erase(flat)
 				if side == 0:
 					_take_out(_column_bucket, flat, brick_id)
 				else:
@@ -1613,6 +1648,9 @@ func _into_buckets(brick_id: int, bound: PackedInt32Array) -> void:
 			_column_bucket.erase(flat)
 			column.append(brick_id)
 			_column_bucket[flat] = column
+			var top: Variant = _column_top.get(flat)
+			if top != null and bound[4] > int(top):
+				_column_top[flat] = bound[4]
 
 
 ## [param brick_id] out of every bucket and column its bound reaches.
@@ -1624,6 +1662,42 @@ func _out_of_buckets(brick_id: int, bound: PackedInt32Array) -> void:
 			for by: int in range(_floor_div(bound[1], BUCKET), _floor_div(bound[4] - 1, BUCKET) + 1):
 				_take_out(_bucket, Vector3i(bx, by, bz), brick_id)
 			_take_out(_column_bucket, Vector2i(bx, bz), brick_id)
+			_column_top.erase(Vector2i(bx, bz))
+
+
+## The columns [param bound] reaches, their tops to be worked out again.
+func _drop_tops(bound: PackedInt32Array) -> void:
+	for bx: int in range(_floor_div(bound[0], BUCKET), _floor_div(bound[3] - 1, BUCKET) + 1):
+		for bz: int in range(_floor_div(bound[2], BUCKET), _floor_div(bound[5] - 1, BUCKET) + 1):
+			_column_top.erase(Vector2i(bx, bz))
+
+
+## The highest top of the bounds of the bricks in column bucket [param
+## column] ([member _column_top]), or a long way down for none: nothing
+## there reaches higher, so nothing over it is near anything there.
+func _column_top_at(column: Vector2i) -> int:
+	var known: Variant = _column_top.get(column)
+	if known != null:
+		return known
+	var top: int = -(1 << 29)
+	var here: Variant = _column_bucket.get(column)
+	if here != null:
+		for brick_id: int in here:
+			var bound: PackedInt32Array = _bounds.get(brick_id, PackedInt32Array())
+			top = maxi(top, bound[4] if bound.size() == 6 else 1 << 29)
+	_column_top[column] = top
+	return top
+
+
+## Whether anything's bound reaches up into [param box] from the columns
+## under it: false where every column bucket its x and z reach tops out at
+## or under its bottom, so that [method near_bounds] would find nothing.
+func reaches_into(box: PackedInt32Array) -> bool:
+	for bx: int in range(_floor_div(box[0], BUCKET), _floor_div(box[3] - 1, BUCKET) + 1):
+		for bz: int in range(_floor_div(box[2], BUCKET), _floor_div(box[5] - 1, BUCKET) + 1):
+			if _column_top_at(Vector2i(bx, bz)) > box[1]:
+				return true
+	return false
 
 
 ## Which bricks these boxes would run into.
@@ -2029,13 +2103,15 @@ func collides_boxes(packed: PackedInt32Array, ignore: int = 0, joins: String = "
 ## moved about, as several parts in hand are (Carry), where every move asked
 ## them of all of Orthanc's 150,000 boxes again. Nothing is moved unless
 ## something is near where they would be. [param joins]: the section out they
-## go back with, or "" ([method kept_met]).
+## go back with, or "" ([method kept_met]). [param world]: whether the bricks
+## standing here are asked, or only the hand's and the sections' homes (a
+## group dropped onto the highest of them under it meets none: Carry._aim).
 func collides_moved(packed: PackedInt32Array, bound: PackedInt32Array, plain: bool,
-		by: Vector3i, joins: String = "") -> bool:
+		by: Vector3i, joins: String = "", world: bool = true) -> bool:
 	if packed.is_empty():
 		return false
 	var mine: PackedInt32Array = moved_by(bound, by)
-	var near: PackedInt64Array = _near(mine)
+	var near: PackedInt64Array = _near(mine) if world else PackedInt64Array()
 	if near.is_empty() and (hand_free or _hand_cells.is_empty()) and not _kept_any():
 		return false
 	var moved: PackedInt32Array = moved_by(packed, by)
@@ -2582,6 +2658,7 @@ func clear() -> void:
 	_boxes.clear()
 	_bucket.clear()
 	_column_bucket.clear()
+	_column_top.clear()
 	_bounds.clear()
 	_rows.clear()
 	_extent = PackedInt32Array()
@@ -2776,6 +2853,239 @@ func rise_onto(packed: PackedInt32Array, floor_cell: int, by_x: int = 0,
 							and key.y < theirs[m + 5]:
 						rise = top - int(lowest[key])
 			m += 6
+	return rise
+
+
+## A group's footing in hand ([method rise_onto]'s boxes: the lowest box over
+## each run of columns, Carry's), laid out once in the group's own frame so
+## that where it rests can be asked at every move without going over all of
+## it (perfdrag). Asked box by box against every key, a sub-assembly of 963
+## parts dragged over 10297-1 took 0.3 to 3.2 s a move (perfmap).
+##
+## Only for boxes none of which is empty along an axis ([method _plain]):
+## those meet exactly where they share a cell, which is what lets a column
+## bucket stand for what may meet in it.
+class Footing extends RefCounted:
+	## Each key: its columns, low corner and high (exclusive), and its bottom,
+	## five ints. None lies inside another's columns with a bottom no lower,
+	## which could never be what lifts the group.
+	var keys := PackedInt32Array()
+	## The lowest bottom of all, and the columns they reach, low and high.
+	var low: int = 0
+	var lo_x: int = 0
+	var lo_z: int = 0
+	var hi_x: int = 0
+	var hi_z: int = 0
+	## The keys over each tile of TILE x TILE columns from (tile_x, tile_z),
+	## [member deep] tiles to a row: each tile's keys (their offsets in
+	## [member keys]), lowest bottom first.
+	var tiles: Array = []
+	var tile_x: int = 0
+	var tile_z: int = 0
+	var across: int = 0
+	var deep: int = 0
+	## The column buckets the keys reach for each way a move by whole cells
+	## falls across the buckets (the move modulo BUCKET on x and z):
+	## [bucket x, bucket z, the lowest bottom of the keys reaching it] each,
+	## for a move of that remainder alone. Worked out the first time asked:
+	## a drag snapped to the studs asks one to four of them.
+	var _reached: Dictionary = {}
+
+	const TILE := 20
+
+	## The footing [param packed] (boxes, six ints each; their bottoms are what
+	## is read of their heights) laid out.
+	func _init(packed: PackedInt32Array) -> void:
+		var count: int = packed.size() / 6
+		if count == 0:
+			return
+		var all := PackedInt32Array()
+		all.resize(count * 5)
+		low = 1 << 30
+		lo_x = 1 << 30
+		lo_z = 1 << 30
+		hi_x = -(1 << 30)
+		hi_z = -(1 << 30)
+		for k: int in count:
+			var n: int = k * 6
+			all[k * 5] = packed[n]
+			all[k * 5 + 1] = packed[n + 2]
+			all[k * 5 + 2] = packed[n + 3]
+			all[k * 5 + 3] = packed[n + 5]
+			all[k * 5 + 4] = packed[n + 1]
+			low = mini(low, packed[n + 1])
+			lo_x = mini(lo_x, packed[n])
+			lo_z = mini(lo_z, packed[n + 2])
+			hi_x = maxi(hi_x, packed[n + 3])
+			hi_z = maxi(hi_z, packed[n + 5])
+		tile_x = BrickLattice._floor_div(lo_x, TILE)
+		tile_z = BrickLattice._floor_div(lo_z, TILE)
+		across = BrickLattice._floor_div(hi_x - 1, TILE) - tile_x + 1
+		deep = BrickLattice._floor_div(hi_z - 1, TILE) - tile_z + 1
+		var everyone: Array = _laid_out(all)
+		# A key inside another's columns with a bottom no lower is passed by:
+		# the other answers for it everywhere. Every key that holds one is
+		# over the tile of its low corner.
+		var kept := PackedInt32Array()
+		for k: int in count:
+			var at: int = k * 5
+			var tile: PackedInt32Array = everyone[(BrickLattice._floor_div(all[at], TILE) - tile_x) \
+				* deep + BrickLattice._floor_div(all[at + 1], TILE) - tile_z]
+			var inside: bool = false
+			for other: int in tile:
+				if all[other + 4] > all[at + 4]:
+					break
+				if other != at and all[other] <= all[at] and all[other + 1] <= all[at + 1] \
+						and all[other + 2] >= all[at + 2] and all[other + 3] >= all[at + 3]:
+					inside = true
+					break
+			if not inside:
+				kept.append_array(all.slice(at, at + 5))
+		keys = kept
+		tiles = _laid_out(keys)
+
+	## [param from]'s keys by the tiles they are over, each tile's lowest
+	## bottom first.
+	func _laid_out(from: PackedInt32Array) -> Array:
+		# Arrays while they fill: a packed array in an Array is a copy once
+		# appended to.
+		var lists: Array = []
+		lists.resize(across * deep)
+		for t: int in lists.size():
+			lists[t] = []
+		var at: int = 0
+		while at < from.size():
+			for tx: int in range(BrickLattice._floor_div(from[at], TILE),
+					BrickLattice._floor_div(from[at + 2] - 1, TILE) + 1):
+				for tz: int in range(BrickLattice._floor_div(from[at + 1], TILE),
+						BrickLattice._floor_div(from[at + 3] - 1, TILE) + 1):
+					(lists[(tx - tile_x) * deep + tz - tile_z] as Array).append(
+						((from[at + 4] + (1 << 30)) << 24) | at)
+			at += 5
+		var out: Array = []
+		out.resize(lists.size())
+		for t: int in lists.size():
+			var list := PackedInt64Array(lists[t])
+			list.sort()
+			var offsets := PackedInt32Array()
+			offsets.resize(list.size())
+			for n: int in list.size():
+				offsets[n] = list[n] & ((1 << 24) - 1)
+			out[t] = offsets
+		return out
+
+	func is_empty() -> bool:
+		return keys.is_empty()
+
+	## The lowest bottom of a key over any of the columns [param x0] to
+	## [param x1], [param z0] to [param z1] (high exclusive, in the group's
+	## frame), if it is under [param under]; else [param under].
+	func lowest_under(x0: int, z0: int, x1: int, z1: int, under: int) -> int:
+		var best: int = under
+		# A box no wider than a line meets the keys either side of it: the
+		# tile of the column it is on.
+		var from_x: int = maxi(BrickLattice._floor_div(x0, TILE), tile_x)
+		var to_x: int = mini(BrickLattice._floor_div(maxi(x1 - 1, x0), TILE), tile_x + across - 1)
+		var from_z: int = maxi(BrickLattice._floor_div(z0, TILE), tile_z)
+		var to_z: int = mini(BrickLattice._floor_div(maxi(z1 - 1, z0), TILE), tile_z + deep - 1)
+		for tx: int in range(from_x, to_x + 1):
+			var row: int = (tx - tile_x) * deep - tile_z
+			for tz: int in range(from_z, to_z + 1):
+				for at: int in (tiles[row + tz] as PackedInt32Array):
+					if keys[at + 4] >= best:
+						break
+					if keys[at] < x1 and x0 < keys[at + 2] and keys[at + 1] < z1 \
+							and z0 < keys[at + 3]:
+						best = keys[at + 4]
+						break
+		return best
+
+	## [member _reached] for a move whose remainders are [param px], [param pz].
+	func reached(px: int, pz: int) -> PackedInt32Array:
+		var key := Vector2i(px, pz)
+		var known: Variant = _reached.get(key)
+		if known != null:
+			return known
+		var lowest: Dictionary = {}
+		var at: int = 0
+		while at < keys.size():
+			var bottom: int = keys[at + 4]
+			for bx: int in range(BrickLattice._floor_div(keys[at] + px, BUCKET),
+					BrickLattice._floor_div(keys[at + 2] - 1 + px, BUCKET) + 1):
+				for bz: int in range(BrickLattice._floor_div(keys[at + 1] + pz, BUCKET),
+						BrickLattice._floor_div(keys[at + 3] - 1 + pz, BUCKET) + 1):
+					var column := Vector2i(bx, bz)
+					if bottom < int(lowest.get(column, 1 << 30)):
+						lowest[column] = bottom
+			at += 5
+		var out := PackedInt32Array()
+		out.resize(lowest.size() * 3)
+		var n: int = 0
+		for column: Vector2i in lowest:
+			out[n] = column.x
+			out[n + 1] = column.y
+			out[n + 2] = lowest[column]
+			n += 3
+		_reached[key] = out
+		return out
+
+
+## [method rise_onto] for a footing laid out in hand ([class Footing]) and
+## moved [param by_x], [param by_z]: the same answer, asked of the column
+## buckets its keys reach, those whose bricks could lift it most first, and
+## no further once none left could lift it more; each box asked of only the
+## keys over its own columns.
+func rise_footing(footing: Footing, floor_cell: int, by_x: int, by_z: int) -> int:
+	if footing.is_empty():
+		return 0
+	var rise: int = floor_cell - footing.low
+	var px: int = posmod(by_x, BUCKET)
+	var pz: int = posmod(by_z, BUCKET)
+	var qx: int = (by_x - px) / BUCKET
+	var qz: int = (by_z - pz) / BUCKET
+	var reached: PackedInt32Array = footing.reached(px, pz)
+	# Each column bucket by the most anything in it could lift a key over it.
+	var order := PackedInt64Array()
+	var n: int = 0
+	while n < reached.size():
+		var most: int = _column_top_at(Vector2i(reached[n] + qx, reached[n + 1] + qz)) \
+			- reached[n + 2]
+		if most > rise:
+			order.append(((most + (1 << 30)) << 24) | (n / 3))
+		n += 3
+	order.sort()
+	var lo_x: int = footing.lo_x + by_x
+	var lo_z: int = footing.lo_z + by_z
+	var hi_x: int = footing.hi_x + by_x
+	var hi_z: int = footing.hi_z + by_z
+	var low: int = footing.low
+	var seen: Dictionary = {}
+	for k: int in range(order.size() - 1, -1, -1):
+		if (order[k] >> 24) - (1 << 30) <= rise:
+			break
+		var i: int = (order[k] & ((1 << 24) - 1)) * 3
+		var here: Variant = _column_bucket.get(Vector2i(reached[i] + qx, reached[i + 1] + qz))
+		if here == null:
+			continue
+		for brick_id: int in here:
+			if seen.has(brick_id):
+				continue
+			seen[brick_id] = true
+			var bound: PackedInt32Array = _bounds.get(brick_id, PackedInt32Array())
+			if bound.size() == 6 and (bound[4] - low <= rise or bound[0] >= hi_x
+					or lo_x >= bound[3] or bound[2] >= hi_z or lo_z >= bound[5]):
+				continue
+			var theirs: PackedInt32Array = _boxes.get(brick_id, PackedInt32Array())
+			var m: int = 0
+			while m < theirs.size():
+				var top: int = theirs[m + 4]
+				if top - low > rise and theirs[m] < hi_x and lo_x < theirs[m + 3] \
+						and theirs[m + 2] < hi_z and lo_z < theirs[m + 5]:
+					var bottom: int = footing.lowest_under(theirs[m] - by_x, theirs[m + 2] - by_z,
+						theirs[m + 3] - by_x, theirs[m + 5] - by_z, top - rise)
+					if top - bottom > rise:
+						rise = top - bottom
+				m += 6
 	return rise
 
 
