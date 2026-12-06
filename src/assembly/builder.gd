@@ -4917,6 +4917,7 @@ func held_holes(items: Array, resting: PackedInt32Array, turn: Transform3D) -> D
 	var frame := Transform3D(turn.basis, Vector3.ZERO)
 	var slots := PackedInt32Array()
 	var shapes: Array = []
+	var connectors: Array = []
 	var reach := PackedFloat64Array()
 	var waiting := PackedInt32Array()
 	var tiles: Dictionary = {}
@@ -4930,12 +4931,15 @@ func held_holes(items: Array, resting: PackedInt32Array, turn: Transform3D) -> D
 			continue
 		var lo := Vector3(INF, INF, INF)
 		var hi := Vector3(-INF, -INF, -INF)
+		var which := PackedInt32Array()
 		for hole: Array in holes:
 			lo = lo.min(hole[1])
 			hi = hi.max(hole[1])
+			which.append(int(hole[0]))
 		var slot: int = slots.size()
 		slots.append(k)
 		shapes.append(shape)
+		connectors.append(which)
 		for value: float in [lo.x, lo.z, hi.x, hi.z, lo.y]:
 			reach.append(value)
 		var tile := Vector2i(floori(lo.x / HELD_TILE), floori(lo.z / HELD_TILE))
@@ -4950,8 +4954,8 @@ func held_holes(items: Array, resting: PackedInt32Array, turn: Transform3D) -> D
 		(one[5] as Array).append(slot)
 	for one: Array in tiles.values():
 		one[5] = PackedInt32Array(one[5])
-	return {"slots": slots, "shapes": shapes, "reach": reach, "waiting": waiting,
-		"tiles": tiles.values()}
+	return {"slots": slots, "shapes": shapes, "connectors": connectors, "reach": reach,
+		"waiting": waiting, "tiles": tiles.values()}
 
 
 ## LDU across a tile of [method held_holes]: a column bucket's.
@@ -4969,11 +4973,9 @@ const HELD_TILE := BrickLattice.BUCKET * BrickLattice.CELL
 func held_lift(hand: Dictionary, trial: Transform3D, items: Array) -> float:
 	if world == null or lattice == null:
 		return 0.0
-	if _stud_lines_revision != lattice.revision:
-		_stud_lines = {}
-		_stud_lines_revision = lattice.revision
 	var slots: PackedInt32Array = hand["slots"]
 	var shapes: Array = hand["shapes"]
+	var connectors: Array = hand["connectors"]
 	var reach: PackedFloat64Array = hand["reach"]
 	var near: Dictionary = {}  ## brick id -> its Item, null without a shape
 	# Each round's lift, as stud_feet_lift moves its parts up by each in turn.
@@ -4993,7 +4995,13 @@ func held_lift(hand: Dictionary, trial: Transform3D, items: Array) -> float:
 				var at: Transform3D = trial * (items[slots[slot]]["at"] as Transform3D)
 				for up: float in rounds:
 					at = at.translated(Vector3(0.0, up, 0.0))
-				most = maxf(most, _sunk_held(shapes[slot], at, near))
+				var item := Exact.Item.new(shapes[slot], at)
+				# Its holes that point up (Exact.up_holes), which they are kept
+				# by the turn.
+				var holes: Array = []
+				for k: int in (connectors[slot] as PackedInt32Array):
+					holes.append(item.connector(k))
+				most = maxf(most, _sunk_held(item, holes, near))
 		# A part whose shape was on its way when the hand was laid out.
 		for k: int in (hand["waiting"] as PackedInt32Array):
 			var shape: Exact.Shape = Exact.shape_for(library, str(items[k]["part"]))
@@ -5001,7 +5009,8 @@ func held_lift(hand: Dictionary, trial: Transform3D, items: Array) -> float:
 				var at: Transform3D = trial * (items[k]["at"] as Transform3D)
 				for up: float in rounds:
 					at = at.translated(Vector3(0.0, up, 0.0))
-				most = maxf(most, _sunk_held(shape, at, near))
+				var item := Exact.Item.new(shape, at)
+				most = maxf(most, _sunk_held(item, Exact.up_holes(item), near))
 		if most <= 0.0:
 			break
 		lift += most
@@ -5026,14 +5035,14 @@ func _held_reached(origin: Vector3, lift: float, lo_x: float, lo_z: float, hi_x:
 		ceili((origin.z + hi_z + across) / BrickLattice.CELL) + 1]))
 
 
-## How far a part of [param shape] at [param at] is down studs past their feet,
-## as stud_feet_lift's loop asks it of one part held ([param near] its parts
-## on the model, kept across the parts asked).
-func _sunk_held(shape: Exact.Shape, at: Transform3D, near: Dictionary) -> float:
+## How far [param item], a part held, is down studs past their feet by its
+## [param holes] (Exact.up_holes), as stud_feet_lift's loop asks it of one
+## part ([param near] its parts on the model, kept across the parts asked).
+## What is near each hole is gathered for all of them at once
+## (BrickLattice.near_bounds_of), the same parts near_bounds finds hole by hole.
+func _sunk_held(item: Exact.Item, holes: Array, near: Dictionary) -> float:
 	var across: float = Exact.SUNK_ACROSS + 1.0
-	var item := Exact.Item.new(shape, at)
-	var holes: Array = Exact.up_holes(item)
-	var others: Dictionary = {}
+	var boxes := PackedInt32Array()
 	for hole: Array in holes:
 		var p: Vector3 = hole[1]
 		var box := PackedInt32Array([
@@ -5043,10 +5052,9 @@ func _sunk_held(shape: Exact.Shape, at: Transform3D, near: Dictionary) -> float:
 			ceili((p.x + across) / BrickLattice.CELL),
 			ceili((p.y + Exact.SUNK_REACH + 1.0) / BrickLattice.CELL),
 			ceili((p.z + across) / BrickLattice.CELL)])
-		if not lattice.reaches_into(box):
-			continue
-		for other: int in lattice.near_bounds(box):
-			others[other] = true
+		if lattice.reaches_into(box):
+			boxes.append_array(box)
+	var others: Dictionary = lattice.near_bounds_of(boxes)
 	var most: float = 0.0
 	for other: int in others:
 		if not near.has(other):
@@ -5060,12 +5068,14 @@ func _sunk_held(shape: Exact.Shape, at: Transform3D, near: Dictionary) -> float:
 
 
 ## A part on the model's studs that point up, by the line each is on: id ->
-## {Vector2i(the line's z, x to the LDU): the heights of their feet}. Kept
-## while the lattice stands as it was ([member _stud_lines_revision]).
-## (Not [method _studs_up], buildfeel's: each part's studs by where they stand
-## across the ground, for the aim's pull onto them.)
+## [its shape, where it stands, {Vector2i(the line's z, x to the LDU): the
+## heights of their feet}], kept for as long as it stands there with that
+## shape, from one drag to the next. (Not [method _studs_up], buildfeel's:
+## each part's studs by where they stand across the ground, for the aim's
+## pull onto them.)
 var _stud_lines: Dictionary = {}
-var _stud_lines_revision: int = -1
+## Parts kept in [member _stud_lines] past which it starts again.
+const STUD_LINES_MOST := 20000
 
 
 ## Whether a stud of [param other] (its Item [param item]) points up on the
@@ -5074,8 +5084,13 @@ var _stud_lines_revision: int = -1
 ## only studs Exact.sunk_under can find a hole past the foot of. Where none
 ## is, it finds none, and is not asked.
 func _may_sink(other: int, item: Exact.Item, holes: Array) -> bool:
-	var lines: Variant = _stud_lines.get(other)
+	var kept: Variant = _stud_lines.get(other)
+	var lines: Variant = null
+	if kept != null and is_same((kept as Array)[0], item.shape) and (kept as Array)[1] == item.at:
+		lines = (kept as Array)[2]
 	if lines == null:
+		if _stud_lines.size() >= STUD_LINES_MOST:
+			_stud_lines.clear()
 		var made: Dictionary = {}
 		for k: int in item.shape.kind.size():
 			if item.shape.kind[k] != Exact.STUD:
@@ -5088,7 +5103,7 @@ func _may_sink(other: int, item: Exact.Item, holes: Array) -> bool:
 			if not made.has(line):
 				made[line] = []
 			(made[line] as Array).append((stud[1] as Vector3).y)
-		_stud_lines[other] = made
+		_stud_lines[other] = [item.shape, item.at, made]
 		lines = made
 	if (lines as Dictionary).is_empty():
 		return false
