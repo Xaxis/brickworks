@@ -137,7 +137,8 @@ export function open3d(shell, given) {
     given.changes ? iconButtonHtml({ icon: "eye", name: say("What changed"), small: true, pressed: false, labelled: true,
       attrs: 'data-act="changes"' }) : "",
     iconButtonHtml({ icon: "expand", name: say("Full screen"), small: true, pressed: false, attrs: 'data-act="full"' }),
-    iconButtonHtml({ icon: "close", name: say("Back to the picture"), small: true, attrs: 'data-act="close"' }),
+    // A steps page's view has no picture under it to go back to.
+    given.steps ? "" : iconButtonHtml({ icon: "close", name: say("Back to the picture"), small: true, attrs: 'data-act="close"' }),
   ].join("");
   shell.append(tools);
   const button = (act) => tools.querySelector(`[data-act="${act}"]`);
@@ -148,7 +149,8 @@ export function open3d(shell, given) {
   inApp.href = given.app;
   inApp.textContent = say("Open in the app");
   inApp.hidden = true;
-  shell.append(inApp);
+  // A steps page says Build it in the studio under the view itself.
+  if (!given.steps) shell.append(inApp);
   const hint = document.createElement("p");
   hint.className = "view3d-hint";
   hint.hidden = true;
@@ -307,6 +309,23 @@ export function open3d(shell, given) {
     tell(say("Getting the model in 3D…"), true);
     progress(0.04);
     if (!webglWorks()) return failed(say("this browser cannot draw in 3D"));
+    // The scene in the page already (a steps page: api/_steps_page.js),
+    // so it waits on no fetch of its own.
+    if (!data && given.sceneData) {
+      scene = sceneShape(given.sceneData);
+      mark("scene");
+      if (!scene || scene.count < 1) return failed(say("there is nothing in it to draw"));
+      try {
+        data = await unpack(scene);
+      } catch (trouble) {
+        return failed(say("its parts could not be read ({why})", { why: trouble.message }));
+      }
+      mark("unpacked");
+      state.parts = data.n;
+      state.shapes = data.meshes.length;
+      state.triangles = scene.triangles || 0;
+      state.sceneBytes = 0;
+    }
     if (!data) {
       let answer;
       try {
@@ -382,6 +401,9 @@ export function open3d(shell, given) {
       still, spin: given.spin === true, ...(LOOKS[given.look] || LOOKS.corner), errors, touchAction, shapeOf: counted,
       margin: Number(given.margin) || 0,
       over,
+      // A steps page's parts in the order they are put down: the step it
+      // opens at first, then the rest, so Next finds its parts here.
+      rank: stepsAt ? (bricks) => stepRank(bricks) : undefined,
       mark: (what) => {
         // Timed to the frame drawn, not to when it was asked for: a pixel
         // read back waits for the graphics (SwiftShader draws in seconds
@@ -404,8 +426,27 @@ export function open3d(shell, given) {
     }
     stage.setAttribute("aria-label", say("{name} in 3D. Drag to turn it. With it focused, the arrow keys turn it, "
       + "plus and minus zoom, 0 goes back to the start and F is full screen.", { name: given.name }));
+    if (stepsAt) paintStep();
     await view.load((share) => {
       progress(0.1 + share * 0.9);
+      // A step's view is shown as soon as that step's parts are all in.
+      if (stepsAt) {
+        if (stepReady()) {
+          shown();
+          tell("");
+          // Timed to the step's frame drawn, as first3d is (a pixel read
+          // back waits for the graphics).
+          if (!timings.step3d && view.renderer) {
+            view.draw();
+            const gl = view.renderer.getContext();
+            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+            mark("step3d");
+          }
+        } else {
+          tell(say("Loading its parts: {share}%", { share: Math.round(share * 100) }), true);
+        }
+        return;
+      }
       tell(say("Loading its parts: {share}%", { share: Math.round(share * 100) }), true);
       if (share >= SHOWN_AT) shown();
     });
@@ -421,6 +462,49 @@ export function open3d(shell, given) {
     if (view.roomFor?.optional !== false) hintFor(firstHint(), 5000);
     // Asked for from the page's line ("See what changed in 3D").
     if (given.changesOn && !changesOn) showChanges(true);
+  }
+
+  // ---------------------------------------------------------------------
+  // A steps page (web/steps.js, given.steps): {at, step}, [at] the step each
+  // brick of the scene is put down in (0 for one there from the start),
+  // [step] the one shown. The model as it stands at that step, its new
+  // parts outlined; toStep shows another, in one paint.
+  const stepsAt = given.steps && given.steps.at ? Int32Array.from(given.steps.at) : null;
+  let stepNow = stepsAt ? Math.max(1, Number(given.steps.step) || 1) : 0;
+  const stepRank = (bricks) => {
+    let first = Infinity;
+    for (const i of bricks) {
+      const s = stepsAt[i] || 0;
+      // The steps up to the one shown come first, in turn; then the rest.
+      const r = s <= stepNow ? s : s + 1e6;
+      if (r < first) first = r;
+    }
+    return first;
+  };
+  // Whether every part drawn at the step shown has its geometry here.
+  function stepReady() {
+    if (!view || !data) return false;
+    for (let i = 0; i < data.n; i++) {
+      if ((stepsAt[i] || 0) <= stepNow && !view.byMesh.has(data.mesh[i])) return false;
+    }
+    return true;
+  }
+  // The parts after the step hidden, the step's own outlined (up to a few
+  // dozen: past that the outline costs more than it says).
+  function paintStep() {
+    if (!view || !stepsAt) return;
+    view.look = (i) => ((stepsAt[i] || 0) > stepNow ? { hidden: true } : null);
+    view.paint();
+    const fresh = [];
+    for (let i = 0; i < data.n && fresh.length <= 60; i++) if (stepsAt[i] === stepNow) fresh.push(i);
+    view.outline(fresh.length <= 60 ? fresh : [], LIT);
+    state.step = stepNow;
+  }
+  function toStep(n) {
+    if (!stepsAt) return;
+    stepNow = Math.max(1, Number(n) || 1);
+    paintStep();
+    if (state.state !== "ready" && stepReady()) shown();
   }
 
   // The model in the picture's place.
@@ -952,6 +1036,15 @@ export function open3d(shell, given) {
     pinsChanged: () => { if (placedYet) place(); },
     showPin,
     light: (i) => light(Number.isInteger(i) ? i : -1),
+    toStep,
+    ready: () => stepReady(),
+    // The view as it is now, drawn at once, as a JPEG's data address (a
+    // steps page's print, a page a step); "" where nothing is drawn.
+    snapshot: () => {
+      if (!view || !view.renderer) return "";
+      view.draw();
+      return view.renderer.domElement.toDataURL("image/jpeg", 0.85);
+    },
   };
 }
 

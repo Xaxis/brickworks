@@ -2903,3 +2903,56 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	.composer-foot { min-height: var(--control-h); }
 	.tile .more { padding-bottom: var(--s-2); margin-bottom: calc(-1 * var(--s-2)); }
 }
+
+/* ---------------------------------------------------------------------------
+   A model's or a set's steps on a page of their own (pagesteps,
+   api/_steps_page.js, web/steps.js): the model at the step in 3D beside the
+   parts it adds, then Back, the step bar and Next under them. On a phone the
+   3D is square on top, the parts under it, and the bar stays at the foot of
+   the screen, every control a finger tall. Printed, a page a step. */
+.steps-page { padding-block: var(--s-4) var(--s-7); }
+.steps-top h1 { margin: var(--s-1) 0 var(--s-1); font-size: var(--t-h2); line-height: 1.15; }
+.steps-said { margin: 0 0 var(--s-4); color: var(--ink-soft); font-size: var(--t-small); }
+.steps-back { display: inline-flex; align-items: center; min-height: var(--control-h); color: var(--ink-soft); font-size: var(--t-small); }
+.steps-back::before { content: "‹"; margin-right: var(--s-2); font-size: 1.3em; line-height: 1; }
+.steps-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: var(--s-5); align-items: start; }
+.steps-stage { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius); background: var(--picture-ground); }
+.steps-page .view3d, .steps-page .view3d.shown { aspect-ratio: auto; height: 100%; border-color: var(--line); background: var(--picture-ground); }
+.steps-side { position: sticky; top: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.steps-side h2 { margin: 0; font-size: var(--t-h2); font-variant-numeric: tabular-nums; }
+.steps-new { margin: 0; color: var(--ink-soft); font-size: var(--t-small); }
+.steps-parts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); max-height: min(52vh, 460px); overflow: auto; }
+.steps-part { display: grid; grid-template-columns: 48px auto minmax(0, 1fr); align-items: center; gap: var(--s-3); padding: var(--s-1); border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.steps-part .pic { width: 48px; height: 48px; border-radius: calc(var(--radius) - 2px); background: var(--swatch, #999); display: grid; place-items: center; overflow: hidden; }
+.steps-part .pic[data-picture="drawn"] { background: transparent; }
+.steps-part .pic canvas { width: 48px; height: 48px; }
+.steps-count { font-size: 1.15em; font-variant-numeric: tabular-nums; }
+.steps-name { display: grid; min-width: 0; line-height: 1.25; }
+.steps-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steps-name small { color: var(--ink-soft); }
+.steps-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.steps-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); margin-top: var(--s-4); }
+.steps-bar .cta { min-width: 96px; min-height: var(--control-h); }
+.steps-bar .cta:disabled { opacity: 0.45; cursor: default; }
+.steps-range { display: block; }
+.steps-range input { width: 100%; min-height: var(--control-h); accent-color: var(--accent); }
+.steps-keys { margin: var(--s-2) 0 0; color: var(--ink-faint); font-size: var(--t-small); text-align: center; }
+.steps-print { display: none; }
+@media (width < 820px) {
+	.steps-layout { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+	.steps-stage { aspect-ratio: 1 / 1; }
+	.steps-side { position: static; }
+	.steps-parts { max-height: none; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+	/* The bar at the foot of the screen, over the page, where a thumb is. */
+	.steps-bar { position: sticky; bottom: 0; z-index: 5; margin-inline: calc(-1 * var(--gutter)); padding: var(--s-2) var(--gutter) calc(var(--s-2) + env(safe-area-inset-bottom));
+		background: var(--panel); border-top: 1px solid var(--line); box-shadow: var(--shadow-2); }
+	.steps-keys { display: none; }
+}
+@media print {
+	.steps-body > :not(main), .steps-page > :not(.steps-print), .skip { display: none !important; }
+	.steps-print { display: block; }
+	.steps-page-print { break-after: page; page-break-after: always; }
+	.steps-page-print img { display: block; width: 100%; max-height: 70vh; object-fit: contain; }
+	.steps-page-print h2 { margin: 0 0 8px; font-size: 20pt; }
+	.steps-page-print .steps-parts { max-height: none; overflow: visible; display: block; columns: 2; }
+}

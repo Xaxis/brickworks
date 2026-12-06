@@ -208,6 +208,8 @@ SAID_ALL = {"web/account.js": (), "web/sign-in.js": (), "web/first-steps.js": ()
             "web/start3d.js": (), "web/phone-warn.js": (), "web/share-page.js": (), "web/share-sheet.js": (), "web/scroller.js": (),
             "web/report.js": (), "web/follow.js": (), "web/person.js": (), "web/designs.js": (), "web/pager.js": (),
             "web/embed.js": (), "tools/viewer/inline.js": (),
+            # A model's or a set's steps on a page of their own (pagesteps).
+            "api/_steps_page.js": ("stepsPage",), "web/steps.js": (),
             # Building now: a build's watch page, and its listing (buildlive).
             "web/live.js": (), "web/live-now.js": (),
             # What a remix changed, under its credit and in its Remixes tab (remixdiff).

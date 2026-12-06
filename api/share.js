@@ -328,8 +328,10 @@ import { freshPool, heldOf, keyed, missingOf, ownedKey, poolOf, readShard, shard
 import {
   CREDIT as SETS_CREDIT, PER_PAGE as CATALOG_PER_PAGE, SETS_SORTS, askSets, catalogCard, catalogSet, modelsBySet, ownedOf,
   searchCatalog, setCatalog, setPage as catalogPage, setsBeside as catalogBeside, sitemapSets, themeTree, titleOf,
-  yearsOf,
+  yearsOf, libraryLink,
 } from "./_sets.js";
+// A model's or a set's steps on a page of their own (pagesteps).
+import { askedStep, stepsOf, stepsPage } from "./_steps_page.js";
 import { drawModel, flatLayJpeg, pngOf } from "./_flatlay.js";
 import { DRAWN as LOTS_DRAWN, indexOf as lotIndexOf, lotSheet, withGeometry } from "./_lot_pictures.js";
 import { parseLbm } from "./_lbm.js";
@@ -2667,6 +2669,10 @@ async function read(request, response) {
   if (op === "set_parts") {
     return setParts(response, id, String(request.query?.as || "json"), testsAsked(request.query || {}), String(request.query?.lang || "en"));
   }
+  // A model's or a set's steps on a page of their own (api/_steps_page.js).
+  if (op === "steps" || op === "set_steps") {
+    return stepsAnswer(request, response, origin, op === "set_steps" ? "set" : "model", id);
+  }
   if (op === "set_scene" || op === "set_room") {
     const step = op === "set_scene" && /^[1-9][0-9]{0,5}$/.test(String(request.query?.step || "")) ? Number(request.query.step) : null;
     return setScene(response, id, testsAsked(request.query || {}), op === "set_room" ? "room" : "scene", step);
@@ -3073,6 +3079,52 @@ async function setScene(response, id, tests = false, kind = "scene", step = null
   response.setHeader("Cache-Control", SET_PAGE_CACHE);
   response.setHeader("X-Content-Type-Options", "nosniff");
   return sceneAnswer(response, entry.file, Buffer.from(text), `library:${entry.id}`, kind, kind === "scene" ? step : null);
+}
+
+/// /m/X/steps and /library/X/steps (and /<code>/...): the model's or the
+/// set's steps on a page of their own, in 3D, with no studio
+/// (api/_steps_page.js). A model's newest version; kept as its scene is.
+async function stepsAnswer(request, response, origin, kind, id) {
+  const lang = String(request.query?.lang || "en");
+  const words = lang === "en" ? null : siteWords(lang);
+  if (lang !== "en" && !words) return html(response, 404, gonePage(origin, id, false));
+  const speak = (draw) => inLanguage(lang, words, draw);
+  const tests = testsAsked(request.query || {});
+  let text = null;
+  let name = "";
+  let by = "";
+  let of = "";
+  let app = "";
+  if (kind === "set") {
+    const entry = await librarySet(id, libraryOf(tests));
+    if (!entry) return html(response, 404, speak(() => gonePage(origin, id, false, lang)));
+    text = await storeFile(entry).catch(() => null);
+    name = entry.name ? `${entry.set ? `${entry.set} ` : ""}${entry.name}` : id;
+    of = `library:${entry.id}`;
+    app = `${libraryLink(entry, true)}${lang === "en" ? "" : `&lang=${lang}`}`;
+  } else {
+    const row = await publishedRow(id);
+    if (!row) {
+      const gone = await missing(id);
+      return html(response, gone.status, speak(() => gonePage(origin, id, gone.unpublished, lang)));
+    }
+    const versions = await versionsOf(id, row);
+    const newest = versions[0].n;
+    text = await getFile(versionFile(id, newest, newest, "mpd"));
+    name = row.name || id;
+    by = row.author ? String(row.author) : "";
+    of = `m:${id}:${newest}`;
+    app = `/app?view=${id}${lang === "en" ? "" : `&lang=${lang}`}`;
+  }
+  const made = text ? stepsOf(Buffer.isBuffer(text) ? text : Buffer.from(text), storeRoot(), of) : null;
+  if (!made) {
+    response.setHeader("Retry-After", "30");
+    return html(response, 503, speak(() => gonePage(origin, id, false, lang)), { cache: "no-store" });
+  }
+  const step = askedStep(request.query?.step, made.steps);
+  const back = kind === "set" ? `/library/${id}` : `/m/${id}`;
+  return html(response, 200, speak(() => stepsPage({ origin, lang, words, chrome: siteChrome(lang), kind, id, name, by, back, app,
+    made, step, styles: STYLES })), { cache: kind === "set" ? (tests ? TESTS_CACHE : SET_PAGE_CACHE) : SHARED_CACHE });
 }
 
 // ---------------------------------------------------------------------------
