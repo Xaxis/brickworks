@@ -149,16 +149,17 @@ func _photo() -> void:
 		return
 	button.pressed.emit()
 	await _frames(10)
-	var told: Window = bin.get("_telling")
+	# The app's own question now (BwDialog): drawn by the theme, not the
+	# engine's window look this probe checks.
+	var told: BwDialog = bin.get("_telling")
 	if not _check("pressing it asks first", told != null and told.visible):
 		return
-	await _in_the_look(told, "the photo search's question")
 	await _shot("03_photo_question")
 	# The chosen picture goes nowhere: Brickognize is a third party.
 	var picker: Node = bin.get("_picker")
 	for link: Dictionary in picker.get_signal_connection_list("picked"):
 		picker.disconnect("picked", link["callable"])
-	(told as AcceptDialog).get_ok_button().pressed.emit()
+	told.primary_button().pressed.emit()
 	await _frames(10)
 	var chooser: FileDialog = picker.get("_dialog")
 	if not _check("Choose a photo opens the chooser", chooser != null and chooser.visible):
@@ -340,18 +341,20 @@ func _asked() -> void:
 		await _frames(5)
 	_check("Baseplate, other size can be pressed", _shell.run("floor_custom"))
 	await _frames(10)
-	var floor_size: Window = _shell.get("_floor_size")
-	if _check("it asks how big", floor_size != null and floor_size.visible):
-		await _in_the_look(floor_size, "the baseplate's size")
-		floor_size.hide()
+	var floor_size: BwDialog = _shell.get("_floor_size")
+	if _check("it asks how big", floor_size != null and floor_size.is_inside_tree()):
+		await _frames(10)
+		floor_size.close(BwDialog.Result.DISMISSED)
+		await _frames(5)
 	var verbs: Node = _main.get("_verbs")
 	verbs.call("_ask_name", "rename", "Rename the sub-assembly", "Rename",
 		"What is it called? Every copy of it is renamed.", "Probe")
 	await _frames(10)
-	var naming: Window = verbs.get("_naming")
+	var naming: BwDialog = verbs.get("_naming")
 	if _check("a sub-assembly's name is asked", naming != null and naming.visible):
-		await _in_the_look(naming, "a sub-assembly's name")
-		naming.hide()
+		await _frames(10)
+		naming.close(BwDialog.Result.DISMISSED)
+		await _frames(5)
 	_shell.sections.call("_open_dialog", {"name": "Probe section", "parts": 0})
 	await _frames(10)
 	var report: BwDialog = _shell.sections.get("_dialog")

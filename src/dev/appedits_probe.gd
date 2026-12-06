@@ -270,11 +270,13 @@ func _name_by_hand(number: int, name: String) -> String:
 	var at: Instructions.Step = _steps.booklet_step()
 	if at == null or at.number != number:
 		return "no step %d on the timeline" % number
-	if _steps.get("_naming") == null:
-		_steps.call("_make_naming")
-	_steps.set("_naming_step", at)
+	# Not awaited: it waits for the answer, the question up meanwhile.
+	_steps.ask_step_name(at)
 	var field: LineEdit = _steps.get("_naming_field")
+	if field == null:
+		return "Name the step… asked nothing"
 	field.text = name
+	field.text_changed.emit(name)
 	field.text_submitted.emit(name)
 	await _settle()
 	return "named step %d \"%s\"" % [number, name]

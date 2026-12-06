@@ -500,10 +500,9 @@ func _sub_assembly() -> void:
 	await _run_command("make_submodel", "p7_02_name_it", "Build, Make a sub-assembly", 20)
 	var verbs: Variant = _shell.get("verbs")
 	var naming: Variant = verbs.get("_naming") if verbs is Node else null
-	if naming is ConfirmationDialog and (naming as ConfirmationDialog).visible:
+	if naming is BwDialog and (naming as BwDialog).visible:
 		(verbs.get("_name_field") as LineEdit).text = "Bumper"
-		(naming as ConfirmationDialog).hide()
-		verbs.call("_named", "Bumper")
+		(naming as BwDialog).primary_button().pressed.emit()
 	await _frames(30)
 	await _step("p7_03_made", "the sub-assembly made")
 	await _run_command("panel_outliner", "p7_04_model_tree", "the model tree", 30)

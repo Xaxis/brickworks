@@ -276,7 +276,7 @@ func _timeline() -> void:
 	if more != null and more.is_visible_in_tree():
 		await _tap(_middle(more))
 		await _frames(20)
-		var sheet: Window = steps.get("_more_sheet")
+		var sheet: BwDialog = steps.get("_more_sheet")
 		_check("the bar's More shows the rest of it in a sheet", sheet != null and sheet.visible)
 	var lay: Control = named.get("booklet_lay_out") as Control
 	var looks: bool = lay != null and lay.is_visible_in_tree()
