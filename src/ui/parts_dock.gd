@@ -55,6 +55,16 @@ const ALL := "All"
 const RECENT := "Recent"
 const FAVOURITES := "Favourites"
 const FITS := "Fits"
+## What could stand in the selection's place (Replace…): listed and swapped
+## by the bin's own Like this ([member like_parts], [member like_swap]), as it
+## has no chip of its own. Under the studio's frame Replace… set the bin,
+## folded out of sight, to Like this, and the browser in its place listed
+## nothing like it: a click took a part in hand and swapped nothing (ngint).
+const LIKE := "Like this"
+## Like this's parts for the words asked, best first (PartsBin's).
+var like_parts: Callable
+## A part clicked in Like this: the selection swapped for it (PartsBin's).
+var like_swap: Callable
 ## The places, in this order always.
 const PLACES: Array[String] = [ALL, RECENT, FAVOURITES, FITS]
 ## How each place is said on its chip.
@@ -594,6 +604,9 @@ func _process(_delta: float) -> void:
 	if _waiting_index and library != null and library.search_ready():
 		_waiting_index = false
 		_relist()
+	# Like this is read a few frames at a time by the bin: listed once it is.
+	if _place == LIKE and _items.is_empty() and Engine.get_process_frames() % 10 == 0:
+		_relist()
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		_settle_task()
 	if _quick == null and library != null:
@@ -697,6 +710,9 @@ func _relist() -> void:
 			found = _shelf(PartShelf.favourites(), needles)
 		FITS:
 			found = _fitting(needles)
+		LIKE:
+			if like_parts.is_valid():
+				found = _shelf_of(like_parts.call(needles), needles)
 		_:
 			if needles.is_empty():
 				found = _unasked()
@@ -1007,6 +1023,9 @@ func take_first() -> void:
 ## its colour first where the search named one, kept as recent, lit, and
 ## part_chosen, which Main's _on_part_chosen takes.
 func _take(info: PartLibrary.PartInfo, by_keyboard: bool = false) -> void:
+	if _place == LIKE and like_swap.is_valid():
+		like_swap.call(info.id)
+		return
 	if _named_colour >= 0 and _named_colour != held_colour():
 		choose_colour(_named_colour)
 	PartShelf.used(info.id)

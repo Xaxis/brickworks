@@ -111,6 +111,7 @@ func _one_walk() -> void:
 	await _by_the_bar()
 	await _by_the_ring()
 	await _by_the_keys()
+	await _replace()
 	await _hinge()
 	await _steps()
 	await _save_and_open()
@@ -377,6 +378,14 @@ func _by_the_bar() -> void:
 	var bar: Control = _the_bar()
 	var buttons: Dictionary = bar.call("controls_by_name") if bar != null else {}
 	_check("the bar at the selection is beside it (%s)" % str(buttons.keys()), bar != null and not buttons.is_empty())
+	if _walk == "phone":
+		var twice: Array = []
+		for item: Array in Commands.PHONE_BAR:
+			if buttons.has("selection_" + str(item[1])) or (str(item[0]) == "colour"
+					and buttons.has("selection_find_colour")):
+				twice.append(str(item[0]))
+		_check("nothing on the phone's bar at the selection that the row along the foot has (%s)" % str(twice),
+			twice.is_empty())
 	var turn: Control = buttons.get("selection_rotate_held")
 	if turn != null:
 		var basis: Basis = _basis(_part)
@@ -403,6 +412,9 @@ func _by_the_bar() -> void:
 
 func _by_the_ring() -> void:
 	if _part == 0:
+		return
+	if _walk == "phone":
+		print("  (the phone's ring is a finger's long press: radial_menu_phone's)")
 		return
 	_main.call("_make_radial")
 	await _frames(4)
@@ -467,7 +479,7 @@ func _by_the_ring() -> void:
 
 
 func _by_the_keys() -> void:
-	if _part == 0:
+	if _part == 0 or _walk == "phone":
 		return
 	if not _chosen().has(_part):
 		await _click(_point_of(_part))
@@ -484,6 +496,52 @@ func _by_the_keys() -> void:
 	if _walk != "simple":
 		_check("Shift+5 paints it (%d to %d)" % [was, _colour(_part)], _colour(_part) != was or was == 4)
 	await _shot("after_the_keys")
+
+
+# -- replace ------------------------------------------------------------------------
+
+
+## Replace… on the selection: what could stand in its place listed in the parts
+## browser, a click on one swapping it (Full's frame).
+func _replace() -> void:
+	if _walk != "full" or _part == 0:
+		return
+	if not _chosen().has(_part):
+		await _click(_point_of(_part))
+		await _settle()
+	var was: String = _world.get_brick(_part).part_id if _world.get_brick(_part) != null else ""
+	var count: int = _model_parts()
+	_shell.run("replace")
+	await _settle()
+	var dock: Control = _main.call("parts_dock")
+	var first: Variant = null
+	for _i: int in 300:
+		for cell: Variant in dock.call("grid").call("visible_cells"):
+			if cell.info != null and str(cell.info.id) != was:
+				first = cell
+				break
+		if first != null:
+			break
+		await process_frame
+	await _shot("replace_lists")
+	_check("Replace… lists what could stand in its place in the parts browser (%s)" % str(dock.get("_place")),
+		first != null and str(dock.get("_place")) == "Like this")
+	if first == null:
+		return
+	var chosen: String = str(first.info.id)
+	await _click((first as Control).get_global_rect().get_center())
+	await _settle()
+	var now: Array = []
+	for brick: BrickWorld.Brick in _world.bricks():
+		if brick.part_id == chosen:
+			now.append(brick.id)
+	_check("a click on one swaps the part for it (%s for %s, %d parts as before)" % [chosen, was, _model_parts()],
+		not now.is_empty() and _model_parts() == count)
+	if not now.is_empty():
+		_part = int(now[0])
+	await _shot("replaced")
+	dock.call("show_place", "All")
+	await _settle()
 
 
 # -- a hinge ----------------------------------------------------------------------

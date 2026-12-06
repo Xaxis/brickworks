@@ -8491,6 +8491,10 @@ func _build_ui() -> void:
 		var adapter: RefCounted = CommandsAdapterScript.new()
 		adapter.shell = _shell
 		_phone_selection_bar.commands = adapter
+		# What the row along the foot has not: Turn, Colour and Delete are
+		# there already (Commands.PHONE_BAR), and stood twice on the screen
+		# with a part selected, the foot's and the bar's (ngint, 12-06).
+		_phone_selection_bar.only = ["duplicate", "swing", "inspect", "more"]
 		_phone_selection_bar.builder = _builder
 		_phone_selection_bar.camera = _camera
 		_phone_selection_bar.world = _world
@@ -12089,6 +12093,12 @@ func parts_dock() -> Control:
 	_parts_dock.color_chosen.connect(_on_color_chosen)
 	_parts_dock.part_drag_moved.connect(_on_part_drag_moved)
 	_parts_dock.part_dropped.connect(_on_part_dropped)
+	# Replace…'s Like this, listed and swapped by the bin's own (Shell._replace).
+	_parts_dock.like_parts = func(needles: PackedStringArray) -> Array:
+		return _bin.call("_liked", needles) if _bin != null else []
+	_parts_dock.like_swap = func(part_id: String) -> void:
+		if _bin != null:
+			_bin.call("_on_part", part_id)
 	return _parts_dock
 
 
