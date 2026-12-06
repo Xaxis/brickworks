@@ -66,6 +66,9 @@ var result: Result = Result.DISMISSED
 var _host: Node
 var _focus_before: Control
 var _closing: bool = false
+## The frame it came up in, and how many after it Escape closes it.
+var _up_frame: int = 0
+const ESCAPE_AFTER_FRAMES := 2
 ## It has a field to type in: a click beside it never closes it.
 var _typed_in: bool = false
 var _tween: Tween
@@ -199,6 +202,7 @@ func close(answer: Result) -> void:
 
 func _ready() -> void:
 	_open.append(self)
+	_up_frame = Engine.get_process_frames()
 	_root.theme = BwTheme.theme()
 	_title.text = title
 	_panel.accessibility_name = title
@@ -305,12 +309,16 @@ func _on_outside(event: InputEvent) -> void:
 
 
 ## Escape answers DISMISSED. Only the newest dialog hears it.
+## Not in its first frames: the Escape that put a menu away, read again
+## the frame the question that menu opened came up, closed the question
+## before it was seen (the stock dialogs waited two frames, m164).
 func _input(event: InputEvent) -> void:
 	if _closing or _open.is_empty() or _open.back() != self:
 		return
 	if event.is_action_pressed(&"ui_cancel", false, true):
 		get_viewport().set_input_as_handled()
-		close(Result.DISMISSED)
+		if Engine.get_process_frames() - _up_frame >= ESCAPE_AFTER_FRAMES:
+			close(Result.DISMISSED)
 
 
 ## Nothing behind it takes a key the dialog's controls did not.

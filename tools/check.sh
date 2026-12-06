@@ -131,12 +131,12 @@ ratchet() {  # NAME CEILING PATTERN [GLOBS...]: one count of the app's code agai
     return 1
   fi
 }
-ratchet "colours, sizes and boxes set on one control (add_theme_*_override, theme_override_)" 1684 \
+ratchet "colours, sizes and boxes set on one control (add_theme_*_override, theme_override_)" 1614 \
   'add_theme_[a-z_]+_override\(|theme_override_(colors|constants|fonts|font_sizes|icons|styles)/' \
   --include='*.gd' --include='*.tscn' || exit 1
-ratchet "boxes drawn by hand (StyleBoxFlat.new, a StyleBoxFlat in a scene)" 169 \
+ratchet "boxes drawn by hand (StyleBoxFlat.new, a StyleBoxFlat in a scene)" 164 \
   'StyleBoxFlat\.new\(|type="StyleBoxFlat"' --include='*.gd' --include='*.tscn' || exit 1
-ratchet "uses of the engine's own dialogs (AcceptDialog, ConfirmationDialog)" 97 \
+ratchet "uses of the engine's own dialogs (AcceptDialog, ConfirmationDialog)" 16 \
   '\b(AcceptDialog|ConfirmationDialog)\b' --include='*.gd' --include='*.tscn' || exit 1
 # --lists: only these, which a merge can ask in seconds.
 case " $* " in *" --lists "*) echo "check: every probe in src/dev is in a list, the site asks in its own dialog, every call names a method that is there, and the app's hand-set looks did not grow"; exit 0 ;; esac

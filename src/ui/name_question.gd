@@ -40,6 +40,10 @@ var taken_words: String = "“%s” is taken."
 ## The holder of a taken name may be replaced by this one: the third answer,
 ## in the danger role, says this ("Replace it"). Empty: never.
 var replace_words: String = ""
+## The one name the question is about (Save refused over that saved model):
+## Replace it is up whatever is typed, answering this name and
+## [member replaced]. Empty: Replace it follows the name typed.
+var replacing: String = ""
 ## Whether the holder can be replaced by what is typed: Callable(holder:
 ## String, typed: String) -> bool; always when not given.
 var can_replace: Callable = Callable()
@@ -106,6 +110,9 @@ func ask(host: Node, title: String, words: String, initial: String, primary: Str
 	field = null
 	offer = null
 	dialog = null
+	if said == BwDialog.Result.EXTRA and not replacing.is_empty():
+		replaced = true
+		return replacing
 	if said == BwDialog.Result.EXTRA and not _holder.is_empty():
 		replaced = true
 		return answer
@@ -197,8 +204,12 @@ func _check(text: String) -> void:
 		offer.text = offer.tr("Use “%s”") % _free
 	if not replace_words.is_empty():
 		var extra: Button = dialog.extra_button()
-		extra.visible = not _holder.is_empty() and (not can_replace.is_valid() or bool(can_replace.call(_holder, called)))
-		extra.tooltip_text = (extra.tr("Write this model over “%s”: it cannot be undone") % _holder) if extra.visible else ""
+		# Asked about one name (Save refused over it): Replace it stays up,
+		# whatever is typed, and replaces that one.
+		var over: String = replacing if not replacing.is_empty() else _holder
+		extra.visible = not replacing.is_empty() or (not _holder.is_empty()
+			and (not can_replace.is_valid() or bool(can_replace.call(_holder, called))))
+		extra.tooltip_text = (extra.tr("Write this model over “%s”: it cannot be undone") % over) if extra.visible else ""
 
 
 func _take_offer() -> void:

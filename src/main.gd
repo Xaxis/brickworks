@@ -15120,6 +15120,17 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 			clip = clip.intersection(Rect2(shift, Vector2(window.size)))
 			_audit_window(window, box_of, points_of, dialog,
 				above if typed_in == null or typed_in == window else screen, targets, texts)
+		elif node is BwDialog and dialog.is_empty():
+			# The app's own questions (a BwSheet on a phone) are a layer
+			# over the window, not a Window: named by their titles here.
+			var asked := node as BwDialog
+			if not asked.visible:
+				continue
+			dialog = asked.title
+			dialogs.append(dialog)
+			holder = node
+			var face := asked.get_node(^"%Panel") as Control
+			frames.append({"name": dialog, "box": box_of.call(face.get_global_rect())})
 		elif node is CanvasItem and not (node as CanvasItem).visible:
 			continue
 		elif (node.is_in_group(TouchSizing.GROUP) or node.is_in_group(TouchSizing.SIZED)) \

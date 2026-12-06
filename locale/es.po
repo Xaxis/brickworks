@@ -20701,3 +20701,79 @@ msgstr "Girada de lado, en grados"
 
 msgid "This part"
 msgstr "Esta pieza"
+
+# questions (2026-12-06): one name question, the app's own dialogs and toasts
+msgid "Set size"
+msgstr "Fijar el tamaño"
+
+msgid "Use “%s”"
+msgstr "Usar «%s»"
+
+msgid "Give it a name."
+msgstr "Ponle un nombre."
+
+msgid "“%s” is taken."
+msgstr "«%s» ya está en uso."
+
+msgid "“%s” is a saved model already."
+msgstr "«%s» ya es un modelo guardado."
+
+msgid "Write this model over “%s”: it cannot be undone"
+msgstr "Escribir este modelo sobre «%s»: no se puede deshacer"
+
+msgid "A name is %d letters at most."
+msgstr "Un nombre tiene como máximo %d caracteres."
+
+msgid "A sub-assembly in this palette is called “%s” already."
+msgstr "Un subconjunto de esta paleta ya se llama «%s»."
+
+msgid "A preset is called “%s” already."
+msgstr "Un ajuste ya se llama «%s»."
+
+msgid "This model has a sub-assembly called “%s” already."
+msgstr "Este modelo ya tiene un subconjunto llamado «%s»."
+
+msgid "Leave it empty to take the name off."
+msgstr "Déjalo vacío para quitar el nombre."
+
+msgid "A view is called “%s” already."
+msgstr "Una vista ya se llama «%s»."
+
+msgid "Kept with the model: the first nine each have a key, and Render's Camera lists them all."
+msgstr "Guardadas con el modelo: las nueve primeras tienen cada una una tecla, y la Cámara de Renderizar las enumera todas."
+
+msgid "Kept with the model"
+msgstr "Guardadas con el modelo"
+
+msgid "Selected"
+msgstr "Seleccionada"
+
+msgid "Tap parts to select them"
+msgstr "Toca piezas para seleccionarlas"
+
+msgid "Tap to put %s down"
+msgstr "Toca para colocar %s"
+
+msgid "Tap a part to take it off"
+msgstr "Toca una pieza para quitarla"
+
+msgid "Reload it"
+msgstr "Recargar"
+
+msgid "Keep mine"
+msgstr "Conservar la mía"
+
+msgid "Seat them on their studs"
+msgstr "Asentarlas en sus espigas"
+
+msgid "Leave them"
+msgstr "Dejarlas"
+
+msgid "Open the model as it was just saved, in place of this tab's"
+msgstr "Abrir el modelo tal como se acaba de guardar, en lugar del de esta pestaña"
+
+msgid "Go on with this tab's model; saving it replaces the one saved elsewhere"
+msgstr "Seguir con el modelo de esta pestaña; guardarlo sustituye al guardado en otro sitio"
+
+msgid "Keep the model exactly as it was saved"
+msgstr "Dejar el modelo exactamente como se guardó"

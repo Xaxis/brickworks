@@ -1186,11 +1186,9 @@ func ask_name_taken(name: String) -> Array:
 		return ["", false]
 	_asking_name = true
 	_ask_name = NameQuestion.for_saved_models(store.known_path() if store != null else "", tr(REPLACE_WORDS))
-	# Only the model the save was refused over, as before: never another
-	# saved model typed into the field.
-	_ask_name.can_replace = func(_holder: String, typed: String) -> bool:
-		return ModelStore.saved_path(typed) == ModelStore.saved_path(name) \
-			and FileAccess.file_exists(ModelStore.saved_path(name))
+	# Only the model the save was refused over, as before, one press away
+	# whatever the field holds: never another saved model typed into it.
+	_ask_name.replacing = name
 	Working.asking += 1
 	Working.asked += 1
 	var called: String = await _ask_name.ask(self, tr("Save"), tr(TAKEN_ASK) % name,

@@ -20701,3 +20701,79 @@ msgstr "Zur Seite gerollt, in Grad"
 
 msgid "This part"
 msgstr "Dieses Teil"
+
+# questions (2026-12-06): one name question, the app's own dialogs and toasts
+msgid "Set size"
+msgstr "Größe festlegen"
+
+msgid "Use “%s”"
+msgstr "„%s“ verwenden"
+
+msgid "Give it a name."
+msgstr "Gib ihm einen Namen."
+
+msgid "“%s” is taken."
+msgstr "„%s“ ist schon vergeben."
+
+msgid "“%s” is a saved model already."
+msgstr "„%s“ ist schon ein gespeichertes Modell."
+
+msgid "Write this model over “%s”: it cannot be undone"
+msgstr "Dieses Modell über „%s“ schreiben: Das lässt sich nicht rückgängig machen"
+
+msgid "A name is %d letters at most."
+msgstr "Ein Name hat höchstens %d Zeichen."
+
+msgid "A sub-assembly in this palette is called “%s” already."
+msgstr "Eine Baugruppe in dieser Palette heißt schon „%s“."
+
+msgid "A preset is called “%s” already."
+msgstr "Eine Vorgabe heißt schon „%s“."
+
+msgid "This model has a sub-assembly called “%s” already."
+msgstr "Dieses Modell hat schon eine Baugruppe namens „%s“."
+
+msgid "Leave it empty to take the name off."
+msgstr "Leer lassen, um den Namen zu entfernen."
+
+msgid "A view is called “%s” already."
+msgstr "Eine Ansicht heißt schon „%s“."
+
+msgid "Kept with the model: the first nine each have a key, and Render's Camera lists them all."
+msgstr "Mit dem Modell gespeichert: Die ersten neun haben je eine Taste, und die Kamera unter „Rendern“ listet alle auf."
+
+msgid "Kept with the model"
+msgstr "Mit dem Modell gespeichert"
+
+msgid "Selected"
+msgstr "Ausgewählt"
+
+msgid "Tap parts to select them"
+msgstr "Teile antippen, um sie auszuwählen"
+
+msgid "Tap to put %s down"
+msgstr "Antippen, um %s abzusetzen"
+
+msgid "Tap a part to take it off"
+msgstr "Ein Teil antippen, um es abzunehmen"
+
+msgid "Reload it"
+msgstr "Neu laden"
+
+msgid "Keep mine"
+msgstr "Meine behalten"
+
+msgid "Seat them on their studs"
+msgstr "Auf ihre Noppen setzen"
+
+msgid "Leave them"
+msgstr "So lassen"
+
+msgid "Open the model as it was just saved, in place of this tab's"
+msgstr "Das Modell so öffnen, wie es gerade gespeichert wurde, statt dem dieses Tabs"
+
+msgid "Go on with this tab's model; saving it replaces the one saved elsewhere"
+msgstr "Mit dem Modell dieses Tabs weitermachen; Speichern ersetzt das anderswo gespeicherte"
+
+msgid "Keep the model exactly as it was saved"
+msgstr "Das Modell genau so lassen, wie es gespeichert wurde"
