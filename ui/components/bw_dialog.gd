@@ -152,6 +152,13 @@ static func panel(host: Node, title_words: String, content: Control, wide: float
 	# panel taller than the window scrolls its body. Settings at 130% and 150%
 	# grew past the window and stood centred with its × above the top
 	# (app_a11y, launchfix).
+	# Under a finger (a sheet, or the touch layout) as before: there a panel's
+	# own lists scroll by a drag (TouchSizing), and a scroll of the body's own
+	# took the drag nowhere, Settings' rows out of reach at 390 and 844 x 390.
+	if made is BwSheet or BwTheme.touch or BwTheme.surface_touch:
+		made.body().add_child(content)
+		host.get_viewport().add_child(made)
+		return made
 	var scroll := ScrollContainer.new()
 	scroll.name = "BodyScroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
