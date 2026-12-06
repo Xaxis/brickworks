@@ -291,8 +291,26 @@ func _wipe() -> void:
 	DirAccess.remove_absolute("user://rf_a.json")
 
 
+## Where the autosave's own first line says the file the work was made against
+## and its bytes (docbind's journal line), a record left behind the newest
+## autosave no longer leaves the start blind: the file still holds those bytes,
+## the work is newer than all of it, and its first Save writes unasked. Asked
+## before only because nothing beside the work could say so.
+const JOURNAL_KNOWS := {
+	"record_older_note": ["small", 3, false, 3],
+	"record_behind": ["small", 3, false, 3],
+}
+
+
+static func _journal_tree() -> bool:
+	for method: Dictionary in (load("res://src/parts/model_store.gd") as Script).get_script_method_list():
+		if str(method.get("name", "")) == "journal_line":
+			return true
+	return false
+
+
 func _judge(name: String, noted: Dictionary, got: Dictionary) -> void:
-	var want: Array = CASES[name]
+	var want: Array = JOURNAL_KNOWS[name] if JOURNAL_KNOWS.has(name) and _journal_tree() else CASES[name]
 	if got.is_empty():
 		_check("%s: B reported" % name, false)
 		return
