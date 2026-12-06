@@ -2653,8 +2653,11 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 /* A build's card in the grid says nothing of what was said until its
    comments are opened (foryougrid): no grid card of the build sites shows
    comments, and the two lines made one card of a row 40 to 60 px taller
-   than the rest. Its comments' count is on the button that opens them. */
-.post.build .post-talk:not(.open) { display: none; }
+   than the rest. Its comments' count is on the button that opens them.
+   Opened once (its composer made, web/composer.js commentsInCard), they
+   stay, so a comment just posted, and "Posted.", are still there when the
+   composer closes. */
+.post.build .post-talk:not(.open):not(:has(> form.composer)) { display: none; }
 .post.talk .said-room:not(:has(.said-line)) { display: none; }
 .said-room { display: flex; flex-direction: column; justify-content: center; gap: var(--s-1); min-height: calc(48px + var(--s-1)); }
 .talk-row .said-room { min-height: 0; margin-top: var(--s-2); }
