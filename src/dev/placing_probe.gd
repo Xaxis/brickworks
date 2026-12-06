@@ -99,17 +99,32 @@ func _from_its_tile() -> void:
 	_camera.frame(AABB(Vector3(-100, 0, -100), Vector3(200, 40, 200)))
 	await _frames(30)
 	var bin: PartsBin = _main.get("_bin")
+	# Under the studio's frame the parts are the parts browser's (partsdock):
+	# its search and its first tile, as a person finds them.
+	var dock: Control = _main.call("parts_dock") if _main.get("_frame") != null else null
 	for steps: int in [1, 2]:
 		for number: String in ["3022", "3023"]:
-			await _click(bin._search.get_global_rect().get_center())
+			var field: Control = dock.call("controls_by_name")["parts_search"] if dock != null else bin._search
+			await _click(field.get_global_rect().get_center())
 			await _key(KEY_A, true)
 			await _type(number)
 			await create_timer(0.4).timeout
 			await _frames(4)
-			if bin._grid.get_child_count() == 0:
+			var first: Control = null
+			if dock != null:
+				for _n: int in 120:
+					for cell: Variant in dock.call("grid").call("visible_cells"):
+						if cell.info != null and cell.info.id == number:
+							first = cell
+					if first != null:
+						break
+					await process_frame
+			elif bin._grid.get_child_count() > 0:
+				first = bin._grid.get_child(0) as Control
+			if first == null:
 				_check("the search lists %s" % number, false)
 				continue
-			var tile: Vector2 = (bin._grid.get_child(0) as Control).get_global_rect().get_center()
+			var tile: Vector2 = first.get_global_rect().get_center()
 			await _click(tile)
 			for _n: int in 600:
 				if _library.mesh_for(number) != null:

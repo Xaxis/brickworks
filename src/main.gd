@@ -10941,6 +10941,17 @@ func _model_rect() -> Rect2:
 		if _tool_column != null and _tool_column.visible:
 			rect.position.x = maxf(rect.position.x, _tool_column.get_global_rect().end.x)
 		rect.size.x = across - SideDock.RAIL_WIDTH - rect.position.x
+	# Under the studio's frame the properties come and go with the selection
+	# (_inspector_follows): the view is centred on the room they leave even
+	# while they are folded, so a click that selects does not slide the model
+	# from under the pointer as they come, nor back as they go (studioshell).
+	# Its right edge held where the properties' column begins, open, folded
+	# or sliding.
+	if _frame != null and _columns == "wide" and _props_dock != null and not _chat_dock.is_open():
+		var edge: float = get_viewport().get_visible_rect().size.x - SideDock.RAIL_WIDTH \
+			- _right_wide() - SideDock.DockGrip.WIDE
+		if rect.end.x > edge and edge - rect.position.x > rect.size.x * 0.5:
+			rect.size.x = edge - rect.position.x
 	# A tablet's panels stand beside the model, as the desktop's columns do.
 	if _phone != null:
 		rect = _phone.model_room(rect)
