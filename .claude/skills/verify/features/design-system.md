@@ -21,6 +21,10 @@ them, and the components every panel and dialog is to be built from
   `dialog.ask()`; a sheet below 600 units), `bw_popover`, `bw_toast`, `bw_dock`,
   `bw_toolbar` with `bw_tool_group` (overflow into More), `bw_field`,
   `bw_segmented`.
+- `bw_panel` (ui/components/bw_panel.gd, panels 12-06): a panel over the model
+  held by a kept BwDialog (`BwDialog.panel`, a sheet on a phone): showing the
+  panel opens it, its × and Escape hide the panel: Share, Settings and the
+  keys, Account, the Library and My collection.
 
 ## Recipes
 
@@ -30,6 +34,7 @@ them, and the components every panel and dialog is to be built from
 | roles, contrast, components | `tools/probe.sh app_theme_probe` | every role in both themes with every state and a focus ring; every words colour 4.5:1 and every edge 3:1 measured off the themes; the type MSDF in three weights; each component driven (answers, Escape, a click beside, focus in and back, a sheet on a phone, a toast's act, a dock's fold and width kept, a toolbar's More, a field's error, a segmented choice by the arrows) |
 | pictures and timing | `tools/probe.sh ui_gallery_probe -- --pictures=DIR` | DIR/sheet.png and index.html: every picture at 1280 x 800, 1920 x 1080 and 390 x 844 in light and dark; a dialog shows in the next frame drawn after `ask()`, settles in its 180 ms and closes in 120 with no frame over 33 ms (after `BwTheme.warm`; `--cold` without) |
 | the Python side | `python3 tools/minitest.py tests/test_app_theme.py tests/test_pck_split.py` | the roles, states and contrast read from the .tres files; ui/ sent with the web's data pack |
+| the panels on BwPanel | `PROBE_SIZE=1280x800 tools/probe.sh panels_probe --pictures=DIR` (and `--light`; `PROBE_SIZE=390x844 ... --phone`) | each panel opened by its command 6 s after the model is up, drawn within 300 ms (Share, Settings), one close control, at most one primary, Escape closes it; DIR has a picture of each (Share's More options too) |
 | no hand-set looks added | `tools/check.sh --lists` | the app's code has no more `add_theme_*_override`, `StyleBoxFlat.new` or stock dialogs than its ceilings |
 | by eye | `godot --path . src/dev/ui_gallery.tscn` | the page at the window's size; Light | Dark at its top |
 

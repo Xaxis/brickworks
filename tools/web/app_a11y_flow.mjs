@@ -143,7 +143,11 @@ for (const [width, height, phone] of [[1280, 800, false], [390, 844, true], [844
         const view = (await controls()).view;
         if (view) await hit(view);
       }
-      if (tries % 8 === 0) await page.keyboard.press("Comma");
+      // Settings open on a section of its own (panels, 12-06): Look's row
+      // in its list, as a person picks it.
+      const look = (await controls()).settings_section_look;
+      if (look) await hit(look);
+      else if (tries % 8 === 0) await page.keyboard.press("Comma");
       await page.waitForTimeout(500);
       choice = (await controls()).interface_size;
     }

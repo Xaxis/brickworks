@@ -105,15 +105,14 @@ ui:colour keys
 
 ![Settings: Invert zoom direction, Navigate like Studio, Keys like Brickworks and Graphics, Interface size 100% and Language, Reduce motion, Say when a long job is done and Sound and touch: on…, New models start on, Assistant (AI) with AI: Claude…, and the version and Updates at the foot.](/docs/img/panels-settings.webp "Tools › Settings… (,) in the desktop app; a browser has no Graphics or Updates.")
 
-- **Invert zoom direction**, and **Navigate like** Studio, Blender or Mecabricks ([The view](/docs/the-view#presets)).
-- **Keys like** (above).
-- **Interface size**, 85 to 150%, and **Reduce motion** ([Accessibility](/docs/accessibility)).
-- **Language**: English, Deutsch, Français or Español. Parts and colours keep their names. A link can choose one: brickworks.diy/app?lang=de.
-- **Say when a long job is done**: a design, a Best render, the render queue or a build video that finishes while you are elsewhere says so (a browser asks first whether it may notify you).
-- **Sound and touch: on…**: what building sounds and feels like ([below](#sound)).
-- **New models start on**: the floor a new model gets.
-- **Assistant (AI)**: *Build by hand only*, or *Show the assistant* ([Connect your AI](/docs/connect#assistant-on)). **AI: Claude…** chooses who designs ([Another AI on your own key](/docs/ai#other-ais)).
-- The app's version, at the foot. The desktop app adds **Graphics** and **Updates** ([The desktop app](/docs/web-and-desktop#desktop)).
+Settings lists its sections down the left and shows one section's settings beside them; on a phone the list comes first and a section opens over it, with **Settings** at its top to go back. Rest the pointer on a setting to read what it does. **Escape** or the **×** closes it, as every panel over the model closes.
+
+- **General**: **Language** (English, Deutsch, Français or Español; parts and colours keep their names, and a link can choose one: brickworks.diy/app?lang=de), **New models start on** (the floor a new model gets), and **Say when a long job is done** (a design, a Best render, the render queue or a build video that finishes while you are elsewhere says so; a browser asks first whether it may notify you).
+- **Navigation**: **Navigate like** Studio, Blender or Mecabricks ([The view](/docs/the-view#presets)), **Keys like** (above), **Invert zoom direction**, and **Keys and controls…**, the keys sheet.
+- **Look**: **Interface size**, 85 to 150%, and **Reduce motion** ([Accessibility](/docs/accessibility)). The desktop app adds **Graphics**.
+- **Sound and touch**: what building sounds and feels like ([below](#sound)).
+- **Assistant**: *Build by hand only*, or *Show the assistant* ([Connect your AI](/docs/connect#assistant-on)). **AI: Claude…** chooses who designs ([Another AI on your own key](/docs/ai#other-ais)).
+- **Updates**: the app's version. The desktop app adds **Updates** ([The desktop app](/docs/web-and-desktop#desktop)).
 
 <!-- covers
 ui:interface languages

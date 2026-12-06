@@ -260,6 +260,8 @@ await key("Escape", 1500);
 
 console.log("\nSettings, Assistant (AI): off again");
 await key("Comma", 2000);
+// Settings' Assistant section, by its row (panels, 12-06).
+await click("settings_section_assistant");
 ok(await click("assistant_off"), "Build by hand only, clicked");
 await wait(1500);
 all = await words() || [];

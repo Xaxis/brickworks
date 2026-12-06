@@ -7,7 +7,9 @@
 ##
 ## It slides up from below its own height, and a drag down on its handle
 ## puts it away (DISMISSED) once past a third of it, as a flick does; short
-## of that it settles back.
+## of that it settles back. Everything in it is a finger's size: it takes
+## the touch form of the theme, as a panel held in it (Share, Settings) is
+## worked with a finger too.
 class_name BwSheet
 extends BwDialog
 
@@ -26,9 +28,17 @@ func _ready() -> void:
 		button.custom_minimum_size.y = BwTokens.CONTROL_TOUCH
 
 
-## The width of the window, always.
+## The width of the window, always; a panel's height as a dialog's.
 func _lay_out() -> void:
-	pass
+	_fit_height(get_viewport().get_visible_rect().size)
+
+
+func _theme() -> Theme:
+	return BwTheme.theme(BwTheme.dark, true)
+
+
+func _grip_height() -> float:
+	return _grip.get_combined_minimum_size().y if _grip != null else 12.0
 
 
 func _rise() -> float:

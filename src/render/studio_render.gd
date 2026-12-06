@@ -1510,6 +1510,11 @@ func _prepare(world: BrickWorld, settings: RenderSettings, turning: bool) -> boo
 	progress.emit(0.0, "setting up the model")
 	_wear = _raster_wear(settings)
 	_logos = _raster_logos(settings)
+	# The model may be gone by now, Cleared or another begun while the set
+	# was made ready (Share's card photographed after a publish, the model
+	# cleared under it): there is nothing to draw.
+	if not is_instance_valid(world):
+		return false
 	if not await _stage_model(world, _wear[3], _wear[4]):
 		return false
 	if _line_asked != null and not await _line_staged():

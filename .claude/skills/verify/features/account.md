@@ -453,7 +453,11 @@ they have. A Claude connector belongs to the account that switched it on.
   dark, no word of Claude, Allow landing at chatgpt.com (stood in). Passed
   locally against `relay_server.mjs` 2026-10-29.
 - `share panel` (`src/ui/share_panel.gd`, File › Share… and Share on the
-  toolbar, `tool_share`; since 2026-10-12): publishes the open model as the
+  toolbar, `tool_share`; since 2026-10-12; a BwDialog since 12-06, a sheet on
+  a phone, through BwPanel: the model's picture at its top, its form on
+  BwField, one primary (Publish; Sign in while nobody is), closed by its ×
+  (`share_done`) and Escape, its first open drawn within 300 ms by
+  `panels_probe`): publishes the open model as the
   signed-in account (`POST /api/share`, [web](web.md)) — its LDraw
   (`ModelStore.to_text`, made parts and prints inside), the name, the name to
   credit only when Show who made it is ticked (offered from the address before

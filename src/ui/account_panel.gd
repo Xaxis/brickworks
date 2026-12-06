@@ -41,7 +41,6 @@ var _state: Label
 var _kept: Label
 var _admin: LinkButton
 var _sign_out: Button
-var _done: Button
 var _claude_box: VBoxContainer
 var _claude_state: Label
 var _claude_connect: LinkButton
@@ -80,28 +79,14 @@ var _feed_asked_at := -INF
 func setup(with_account: Account) -> void:
 	account = with_account
 	visible = false
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.98)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 18
-	backing.content_margin_right = 18
-	backing.content_margin_top = 15
-	backing.content_margin_bottom = 15
-	add_theme_stylebox_override("panel", backing)
-
+	# A dialog's body (BwPanel): its title, "Your account", and its × are
+	# the dialog's; every look a role of the theme (panels, 12-06).
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	column.theme_type_variation = &"DialogColumn"
 	add_child(column)
 
-	var title := Label.new()
-	title.text = "Your account"
-	title.add_theme_font_size_override("font_size", 15)
-	column.add_child(title)
-
 	_who = Label.new()
-	_who.add_theme_font_size_override("font_size", 14)
+	_who.theme_type_variation = &"DialogBody"
 	_who.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	column.add_child(_who)
 
@@ -117,17 +102,18 @@ func setup(with_account: Account) -> void:
 	# Your AI (Claude, ChatGPT, ...), connected to this account: shown once a
 	# connector is given.
 	_claude_box = VBoxContainer.new()
-	_claude_box.add_theme_constant_override("separation", 6)
+	_claude_box.theme_type_variation = &"FieldColumn"
 	_claude_box.visible = false
 	column.add_child(_claude_box)
-	_claude_box.add_child(HSeparator.new())
 	var claude_title := Label.new()
 	claude_title.text = "Your AI"
-	claude_title.add_theme_font_size_override("font_size", 14)
+	claude_title.theme_type_variation = &"SectionHeader"
+	claude_title.uppercase = true
 	_claude_box.add_child(claude_title)
 	_claude_state = _line("", 12, 0.8)
 	_claude_box.add_child(_claude_state)
-	_claude_connect = Look.link("Connect Claude", 12)
+	_claude_connect = LinkButton.new()
+	_claude_connect.text = "Connect Claude"
 	_claude_connect.tooltip_text = "Opens claude.ai with Brickworks filled in"
 	_claude_connect.pressed.connect(func() -> void:
 		if connector.connected() and connector.assistant == Assistants.CLAUDE:
@@ -138,12 +124,13 @@ func setup(with_account: Account) -> void:
 	# One row, side by side: stacked, the link's tooltip opened over
 	# Disconnect Claude below it and took the click meant for it.
 	var claude_row := HBoxContainer.new()
-	claude_row.add_theme_constant_override("separation", 14)
+	claude_row.theme_type_variation = &"ButtonRow"
 	_claude_box.add_child(claude_row)
 	_claude_connect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	claude_row.add_child(_claude_connect)
 	_claude_disconnect = Button.new()
 	_claude_disconnect.text = "Disconnect Claude"
+	_claude_disconnect.theme_type_variation = &"QuietButton"
 	_claude_disconnect.focus_mode = Control.FOCUS_NONE
 	_claude_disconnect.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_claude_disconnect.tooltip_text = ("Every AI app connected to your Brickworks "
@@ -158,7 +145,8 @@ func setup(with_account: Account) -> void:
 	_feed_line = _line("", 12, 0.85)
 	_feed_line.visible = false
 	column.add_child(_feed_line)
-	_feed_link = Look.link("Open your feed", 12)
+	_feed_link = LinkButton.new()
+	_feed_link.text = "Open your feed"
 	_feed_link.tooltip_text = ("New models from people you follow, and photos, comments "
 		+ "and remixes of yours, on brickworks.diy")
 	_feed_link.visible = false
@@ -171,37 +159,36 @@ func setup(with_account: Account) -> void:
 
 	# The beta's testers: shown while the beta is open (_follow).
 	_beta_box = VBoxContainer.new()
-	_beta_box.add_theme_constant_override("separation", 6)
+	_beta_box.theme_type_variation = &"FieldColumn"
 	_beta_box.visible = false
 	column.add_child(_beta_box)
-	_beta_box.add_child(HSeparator.new())
 	var beta_title := Label.new()
 	beta_title.text = "Beta"
-	beta_title.add_theme_font_size_override("font_size", 14)
+	beta_title.theme_type_variation = &"SectionHeader"
+	beta_title.uppercase = true
 	_beta_box.add_child(beta_title)
 	_beta_said = _line("", 12, 0.8)
 	_beta_box.add_child(_beta_said)
 	_beta_press = Button.new()
+	_beta_press.theme_type_variation = &"SecondaryButton"
 	_beta_press.focus_mode = Control.FOCUS_NONE
 	_beta_press.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_beta_press.pressed.connect(_beta_pressed)
 	_beta_box.add_child(_beta_press)
 
-	_admin = Look.link("Accounts and connectors (admin)", 12)
+	_admin = LinkButton.new()
+	_admin.text = "Accounts and connectors (admin)"
 	_admin.uri = "/admin"
 	column.add_child(_admin)
 
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(spacer)
-
+	# Its one act at its foot, on the left as a secondary is: it only shows
+	# who is signed in, so it has no primary, and its × closes it.
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.theme_type_variation = &"ButtonRow"
 	column.add_child(row)
 	_sign_out = Button.new()
 	_sign_out.text = "Sign out"
-	_sign_out.custom_minimum_size = Vector2(0, 34)
-	_sign_out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sign_out.theme_type_variation = &"SecondaryButton"
 	_sign_out.focus_mode = Control.FOCUS_NONE
 	_sign_out.tooltip_text = ("Sign out of Brickworks on this device. Your "
 		+ "models stay here. Claude stops building in this tab, and stays "
@@ -210,31 +197,9 @@ func setup(with_account: Account) -> void:
 		visible = false
 		sign_out_wanted.emit())
 	row.add_child(_sign_out)
-	_done = Button.new()
-	# Close, as every window and panel of the app closes (Look.CLOSE).
-	_done.text = "Close"
-	_done.custom_minimum_size = Vector2(0, 34)
-	_done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_done.focus_mode = Control.FOCUS_NONE
-	_done.pressed.connect(func() -> void: visible = false)
-	row.add_child(_done)
 
 	account.changed.connect(_follow)
 	_follow()
-	minimum_size_changed.connect(_keep_centred)
-
-
-## Taller than it was placed for (this tab's Claude chats, ClaudeTabView,
-## with two chats listed), it grew downwards from where it was put, and its
-## foot, Sign out and Done, ran off an 800-pixel window: centred on what it
-## holds now, and no shorter than it was placed (main's _inset).
-func _keep_centred() -> void:
-	if not is_inside_tree():
-		return
-	var room: float = get_viewport().get_visible_rect().size.y - 48.0
-	var tall: float = maxf(minf(TALL, room), get_combined_minimum_size().y)
-	offset_top = -tall * 0.5
-	offset_bottom = tall * 0.5
 
 
 func open() -> void:
@@ -317,7 +282,11 @@ func _process(_delta: float) -> void:
 func controls_by_name() -> Dictionary:
 	if not visible:
 		return {}
-	var named: Dictionary = {"sign_out": _sign_out, "account_done": _done}
+	# Its close is its dialog's × (BwPanel), by the name a check pressed it by.
+	var held: BwPanel = BwPanel.of(self)
+	var named: Dictionary = {"sign_out": _sign_out}
+	if held != null:
+		named["account_done"] = held.dialog.close_button()
 	if _feed_link.is_visible_in_tree():
 		named["account_feed"] = _feed_link
 	if _claude_disconnect.is_visible_in_tree():
@@ -430,12 +399,13 @@ static func when(iso: String) -> String:
 	return "%d %s" % [then.day, months[int(then.month) - 1]]
 
 
-func _line(text: String, size: int, alpha: float) -> Label:
+## A line of words in the role its size was: the dialog's words, or a quiet
+## line of help.
+func _line(text: String, size: int, _alpha: float) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", size)
-	label.modulate = Color(1, 1, 1, alpha)
+	label.theme_type_variation = &"DialogBody" if size >= 13 else &"FieldHelp"
 	return label
 
 
@@ -493,11 +463,3 @@ func _beta_pressed() -> void:
 		else "You left the beta. Join again any time." if leaving
 		else "Joined. You are a beta tester.")
 	_follow()
-
-
-## Escape closes it, like the other panels.
-func _unhandled_key_input(event: InputEvent) -> void:
-	if visible and event is InputEventKey and (event as InputEventKey).pressed \
-			and (event as InputEventKey).keycode == KEY_ESCAPE:
-		visible = false
-		get_viewport().set_input_as_handled()

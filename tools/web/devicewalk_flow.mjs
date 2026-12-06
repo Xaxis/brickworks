@@ -839,6 +839,8 @@ async function openMore(D, page) {
 async function textSize(D, page, pct) {
   if (!(await openMore(D, page))) { await dead(D, page, "text_size", "More did not open to reach Settings"); return; }
   const from = await press(D, page, "phone_sheet_more_settings", 6);
+  // Settings on a phone lists its sections first (panels, 12-06): Look's.
+  if (await where(page, "settings_section_look", 8)) await press(D, page, "settings_section_look", 4);
   const choice = await where(page, "interface_size", 15);
   await settle(page, 800);
   await shot(D, page, "settings", { answer: from !== null ? await answerSince(page, from) : null });

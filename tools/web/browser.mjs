@@ -758,7 +758,11 @@ export async function chooseAssistant(page, on) {
       const view = (await named()).view;
       if (view) await page.mouse.click(view.x, view.y);
     }
-    if (tries % 8 === 0) await page.keyboard.press("Comma");
+    // Settings open on another of its sections (panels, 12-06): its
+    // Assistant row in the list, as a person picks it.
+    const row = (await named()).settings_section_assistant;
+    if (row) await page.mouse.click(row.x, row.y);
+    else if (tries % 8 === 0) await page.keyboard.press("Comma");
     await page.waitForTimeout(500);
   }
   let where = (await named())[choice];

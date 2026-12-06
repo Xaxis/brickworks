@@ -118,14 +118,14 @@ static func _subject_kind(said: String, vocabulary: Array) -> String:
 	return ""
 
 
-## The assistant's words for kinds of model (Style), read through Later: the
-## Library's list of kinds, which is in the first screen's code, has no
-## need of them.
+## The assistant's words for kinds of model (StyleWords: Style's, apart from
+## it). Read through Later.script(&"Style") they compiled the assistant, 5.0 s
+## in the frame Share first opened in (panels, 12-06). The Library's list of
+## kinds, which is in the first screen's code, has no need of them.
 static func _vocabulary() -> Array:
-	var style: GDScript = Later.script(&"Style")
-	var traits: Dictionary = style.TRAITS
+	var traits: Dictionary = StyleWords.TRAITS
 	var groups: Dictionary = {}
-	for pair: Array in style.GROUP_WORDS:
+	for pair: Array in StyleWords.GROUP_WORDS:
 		groups[str(pair[1])] = pair[0]
 	# A bust is a figure's, which Style reads as a living thing's shape.
 	var living: Array = (traits["living"] as Array).filter(func(word: Variant) -> bool:
