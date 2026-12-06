@@ -4,8 +4,9 @@
 ## (theme_type_variation), never from an override of their own: Dock,
 ## DockHeader, DockTitle, Field, Chip, SectionHeader, StatusText, CardButton,
 ## ListRow, IconButton, Popover, the roles themecore's builder makes
-## (ui/theme/bw_theme_builder.gd), and three a part's tile needs that it has
-## not yet: TileName, TileNumber and CountBadge.
+## (ui/theme/bw_theme_builder.gd), and those the browser needs that it has
+## not yet: TileName, TileNumber, CountBadge, VariantCard, SwatchButton and
+## DockBody.
 ##
 ## themecore's res://ui/theme/brickworks_dark.tres and _light.tres are that
 ## Theme once they land. Until then the stand-in here draws every role, from
@@ -179,12 +180,29 @@ static func _standin(dark: bool) -> Theme:
 	var row_on := _box(_c(dark, "accent_soft"), R1, 8, 4, _c(dark, "accent_edge"), 1)
 	_button(theme, dark, "ListRow", {"normal": row, "hover": row_hover, "pressed": row_on,
 		"hover_pressed": row_on}, "ink", "ink", "small", R1)
-	# A small square button with a picture: the swatch, grid and list.
+	# A version opened under its part: a tile on a ground of its own.
+	var nested := _box(_c(dark, "highlight"), R2, 6, 6, Color.TRANSPARENT, 1)
+	_button(theme, dark, "VariantCard", {"normal": nested, "hover": card_hover, "pressed": card_on,
+		"hover_pressed": card_on}, "ink", "ink", "tiny", R2)
+	# A small square button with a picture: grid and list.
 	var icon := _box(Color.TRANSPARENT, R1, 6, 6)
 	var icon_hover := _box(_c(dark, "highlight"), R1, 6, 6)
 	var icon_on := _box(_c(dark, "accent_soft"), R1, 6, 6)
 	_button(theme, dark, "IconButton", {"normal": icon, "hover": icon_hover, "pressed": icon_on,
 		"hover_pressed": icon_on}, "ink_soft", "ink", "small", R1)
+	# A colour's swatch: its picture is the colour itself, never tinted.
+	_button(theme, dark, "SwatchButton", {"normal": icon, "hover": icon_hover, "pressed": icon_on,
+		"hover_pressed": icon_on}, "ink_soft", "ink", "small", R1)
+	for state: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color",
+			"icon_hover_pressed_color", "icon_focus_color"]:
+		theme.set_color(state, "SwatchButton", Color.WHITE)
+	# The dock's body: room either side of the search, the chips and the tiles.
+	theme.add_type("DockBody")
+	theme.set_type_variation("DockBody", "MarginContainer")
+	theme.set_constant("margin_left", "DockBody", 10)
+	theme.set_constant("margin_right", "DockBody", 6)
+	theme.set_constant("margin_top", "DockBody", 2)
+	theme.set_constant("margin_bottom", "DockBody", 0)
 	# How many printed and stickered versions a tile holds, at its corner.
 	var badge := _box(_c(dark, "raised"), 999, 6, 1, strong, 1)
 	var badge_hover := _box(_c(dark, "panel_hi"), 999, 6, 1, _c(dark, "ink_faint"), 1)

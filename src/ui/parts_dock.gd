@@ -70,7 +70,7 @@ const KINDS_SHOWN := 12
 const TILE_LEAST := 92.0
 const TILE_FINGER := 108.0
 ## Room under a tile's picture for its name (two lines) and number.
-const TILE_WORDS := 46.0
+const TILE_WORDS := 56.0
 ## A row of the list, at a desk and under a finger.
 const ROW_TALL := 48.0
 const ROW_FINGER := 60.0
@@ -202,6 +202,7 @@ func _build() -> void:
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head_row.add_child(title)
 	_swatch = _icon_button("Swatch", "")
+	_swatch.theme_type_variation = &"SwatchButton"
 	_swatch.pressed.connect(_on_swatch)
 	head_row.add_child(_swatch)
 	_grid_button = _icon_button("AsTiles", "tiles")
@@ -217,6 +218,7 @@ func _build() -> void:
 
 	var body := MarginContainer.new()
 	body.name = "Body"
+	body.theme_type_variation = &"DockBody"
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
 	var inner := VBoxContainer.new()
@@ -269,14 +271,28 @@ func _build() -> void:
 		chip.pressed.connect(show_place.bind(place))
 		places.add_child(chip)
 		_place_chips[place] = chip
+	# The kinds in a strip that moves across, More at its end where it is
+	# always seen.
+	var kinds_line := HBoxContainer.new()
+	kinds_line.name = "KindsLine"
+	inner.add_child(kinds_line)
 	_kinds_scroll = ScrollContainer.new()
 	_kinds_scroll.name = "Kinds"
+	_kinds_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_kinds_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_kinds_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_kinds_scroll.gui_input.connect(_kinds_wheel)
-	inner.add_child(_kinds_scroll)
+	kinds_line.add_child(_kinds_scroll)
 	_kinds_row = HBoxContainer.new()
 	_kinds_scroll.add_child(_kinds_row)
+	_more_kinds = Button.new()
+	_more_kinds.name = "MoreKinds"
+	_more_kinds.theme_type_variation = &"Chip"
+	_more_kinds.toggle_mode = true
+	_more_kinds.focus_mode = Control.FOCUS_ACCESSIBILITY
+	_more_kinds.text = tr("More…")
+	_more_kinds.toggled.connect(func(open: bool) -> void: _kinds_panel.visible = open)
+	kinds_line.add_child(_more_kinds)
 	_kinds_panel = PanelContainer.new()
 	_kinds_panel.name = "AllKinds"
 	_kinds_panel.theme_type_variation = &"Popover"
@@ -396,16 +412,28 @@ func _fill_kinds() -> void:
 		var chip: Button = _kind_chip(_kinds[n], false)
 		_kinds_row.add_child(chip)
 		_kind_chips[_kinds[n]] = chip
-	_more_kinds = Button.new()
-	_more_kinds.name = "MoreKinds"
-	_more_kinds.theme_type_variation = &"Chip"
-	_more_kinds.toggle_mode = true
-	_more_kinds.text = tr("More…")
 	_more_kinds.tooltip_text = tr("Every kind of part, %d of them") % _kinds.size()
-	_more_kinds.toggled.connect(func(open: bool) -> void: _kinds_panel.visible = open)
-	_kinds_row.add_child(_more_kinds)
 	for kind: String in _kinds:
 		_kinds_flow.add_child(_kind_chip(kind, true))
+	_fit_touch()
+
+
+## Under a finger every control is a finger's height (BwTokens.CONTROL_TOUCH):
+## the chips, the search, the header's buttons.
+func _fit_touch() -> void:
+	if not by_finger:
+		return
+	var touch: float = 44.0
+	_search.custom_minimum_size.y = touch
+	for button: Button in [_swatch, _grid_button, _list_button]:
+		button.custom_minimum_size = Vector2(touch, touch)
+	var chips: Array[Node] = []
+	chips.append_array(_place_chips.values())
+	chips.append_array(_kinds_row.get_children())
+	chips.append_array(_kinds_flow.get_children())
+	chips.append(_more_kinds)
+	for chip: Node in chips:
+		(chip as Control).custom_minimum_size.y = touch
 
 
 func _kind_chip(kind: String, counted: bool) -> Button:
@@ -484,6 +512,7 @@ func _fill_colours() -> void:
 		if colour == null:
 			continue
 		var button := _icon_button("Colour%d" % code, "")
+		button.theme_type_variation = &"SwatchButton"
 		button.custom_minimum_size = Vector2(26, 26)
 		button.icon = _colour_icon(colour.shown, 16)
 		button.tooltip_text = PartsDock.colour_said(colour)
@@ -1219,7 +1248,7 @@ class Cell extends Button:
 	## Its children laid in [param cell] at its size, a tile or a row.
 	func lay(cell: Vector2, as_row: bool) -> void:
 		listed = as_row
-		theme_type_variation = &"ListRow" if as_row else &"CardButton"
+		theme_type_variation = &"ListRow" if as_row else (&"VariantCard" if depth > 0 else &"CardButton")
 		size = cell
 		var badge_size: Vector2 = badge.get_combined_minimum_size()
 		if not as_row:
@@ -1227,12 +1256,15 @@ class Cell extends Button:
 			var square: float = maxf(cell.x - pad * 2.0, 8.0)
 			tile.position = Vector2(pad, pad)
 			tile.size = Vector2(square, square)
+			# Two lines of the name, then the number under them, each its
+			# font's own height: a name that wrapped ran over the number.
+			var line: float = _line_tall(name_label)
 			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			name_label.position = Vector2(pad, pad + square + 1.0)
-			name_label.size = Vector2(square, 30.0)
+			name_label.size = Vector2(square, line * 2.0)
 			number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			number_label.position = Vector2(pad, cell.y - 16.0)
-			number_label.size = Vector2(square, 14.0)
+			number_label.position = Vector2(pad, pad + square + 1.0 + line * 2.0)
+			number_label.size = Vector2(square, _line_tall(number_label))
 			star.position = Vector2(5.0, 5.0)
 			star.size = Vector2(14.0, 14.0)
 		else:
@@ -1255,6 +1287,12 @@ class Cell extends Button:
 		if not as_row:
 			name_label.max_lines_visible = 2
 		_place_badge()
+
+	## A line of [param label]'s words, tall, in its theme's font and size.
+	static func _line_tall(label: Label) -> float:
+		var font: Font = label.get_theme_font("font")
+		var size_now: int = label.get_theme_font_size("font_size")
+		return font.get_height(size_now) + label.get_theme_constant("line_spacing") if font != null else 16.0
 
 	## The count at the tile's top right corner, or at a row's end.
 	func _place_badge() -> void:
@@ -1281,9 +1319,12 @@ class Cell extends Button:
 		_place_badge()
 		badge.tooltip_text = tr("%d printed and stickered variants: press to show them") % versions
 		var fixed: int = info.fixed_colour if info.fixed_colour >= 0 else colour
-		tile.show_part(info.id, fixed, false, true)
+		# A printed or stickered part is drawn with its print: without it every
+		# variant of 3001 is the same brick (PartThumbnails.request).
+		var printed: bool = info.decor() != 0
+		tile.show_part(info.id, fixed, printed, true)
 		if thumbs != null:
-			var ready: ImageTexture = thumbs.peek(info.id, fixed)
+			var ready: ImageTexture = thumbs.peek(info.id, fixed, printed)
 			if ready != null:
 				tile.show_picture(ready, false)
 		star.texture = star_icon if PartShelf.is_favourite(info.id) else null
@@ -1429,7 +1470,7 @@ class Grid extends Control:
 		for one: Cell in _pool:
 			if one.visible and one.info != null:
 				var fixed: int = one.info.fixed_colour if one.info.fixed_colour >= 0 else colour
-				one.tile.show_part(one.info.id, fixed, false, true)
+				one.tile.show_part(one.info.id, fixed, one.info.decor() != 0, true)
 		_watched = []
 		_place_cells()
 

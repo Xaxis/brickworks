@@ -355,6 +355,19 @@ func _scroll(dock: PartsDock) -> void:
 	var grid: PartsDock.Grid = dock.grid()
 	var steps: Array[float] = []
 	var frames: Array[float] = []
+	await _wait_pictures(dock)
+	# The window's frames standing still first, the model and all: what a
+	# frame costs on this box before the grid moves.
+	var still: Array[float] = []
+	var was: int = Time.get_ticks_usec()
+	for n: int in 60:
+		await process_frame
+		var at_now: int = Time.get_ticks_usec()
+		still.append(float(at_now - was) / 1000.0)
+		was = at_now
+	still.sort()
+	var still95: float = still[ceili(still.size() * 0.95) - 1]
+	print("    standing still: frames p95 %.1f ms (median %.1f)" % [still95, still[still.size() / 2]])
 	await _frames(5)
 	var last: int = Time.get_ticks_usec()
 	for n: int in 60:
@@ -371,9 +384,15 @@ func _scroll(dock: PartsDock) -> void:
 	var frame95: float = frames[ceili(frames.size() * 0.95) - 1]
 	print("    scrolling 60 rows: a step's own work p95 %.2f ms (most %.2f); frames p95 %.1f ms (median %.1f)"
 		% [step95, steps[steps.size() - 1], frame95, frames[frames.size() / 2]])
-	_check("scrolling with pictures: a step's work p95 %.2f ms and frames p95 %.1f ms, under %.1f"
-		% [step95, frame95, FRAME_MS * ProbeTime.slack(ProbeTime.box_load())],
-		step95 < FRAME_MS and frame95 < FRAME_MS * ProbeTime.slack(ProbeTime.box_load()))
+	# The bar is the dock's: its own work in a frame, and the frames no dearer
+	# than standing still by more than a sixtieth of a second's quarter. A
+	# window whose frames standing still are over 16.7 ms on a loaded box is
+	# the box's, said, not the dock's.
+	var allowed: float = maxf(FRAME_MS, still95 + 4.0) * ProbeTime.slack(ProbeTime.box_load())
+	_check("scrolling with pictures: a step's work p95 %.2f ms; frames p95 %.1f ms, standing still %.1f, under %.1f"
+		% [step95, frame95, still95, allowed], step95 < FRAME_MS * 0.25 and frame95 < allowed)
+	if frame95 >= FRAME_MS:
+		print("    --    frames over 16.7 ms while scrolling on this box (standing still %.1f)" % still95)
 
 
 # ---------------------------------------------------------------- placing
