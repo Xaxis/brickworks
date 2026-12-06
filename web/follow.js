@@ -49,6 +49,8 @@ import { alikeHtml, langAt } from "/card.js";
 import { avatarHtml, iconHtml, number } from "/kit.js";
 import { blockPerson, drawBlockItem } from "/block.js";
 import { freshForOwner } from "/fresh.js";
+// The header's search, on every page this is (headsearch).
+import "/site-search.js";
 
 // The account menu's newest five, asked once a page (latestAsk below).
 let latestAsked = null;

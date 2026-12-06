@@ -142,7 +142,9 @@ try {
             check(`${label}: at most one yellow button a screen (${worst.names.length}${worst.names.length ? ` at ${worst.at} px: ${worst.names.join(", ")}` : ""})`,
               worst.names.length <= 1);
             check(`${label}: the header's way in says "${said.door}"`, said.door === DOOR[lang]);
-            check(`${label}: on one line (${said.lines})`, said.lines === 1 || width < 320);
+            // Under 360 px the cube, the search's magnifier and Menu leave its
+            // words no room for one line (site.css, headsearch2).
+            check(`${label}: on one line (${said.lines})`, said.lines === 1 || width < 360);
             const other = [...new Set(said.named.filter((words) => RETIRED.some((name) => name.test(words))))];
             check(`${label}: nothing names the studio another way${other.length ? `: ${other.slice(0, 4).join(" | ")}` : ""}`, !other.length);
             if (said.bar) {

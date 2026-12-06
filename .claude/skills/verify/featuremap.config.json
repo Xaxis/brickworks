@@ -8081,6 +8081,13 @@
       "entry": "src/ui/studio/selection_card.gd",
       "reach": "godot --path .  (click a part in Full: down the right its picture, name and number, colour swatches of the colours it was made in, X Y Z Turn Tilt Roll to type, its step with − and +, a note; on a phone Properties on the bar beside it opens the same in a sheet)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "the desktop in one command",
+      "entry": "tools/release/desktop.sh",
+      "reach": "tools/release/desktop.sh VERSION [--ref=REF] [--sign] [--plan] | nightly [--ref=REF] [--plan] | status | install-timer [HH:MM]   (one commit in .claude/worktrees/desk-VERSION: release.py build --parallel, SHA256SUMS, latest.json signed locally, releases.json, smokes at once (tar.xz --window with Best, AppImage, .deb, setup.exe under Wine, release.py readback for macOS), dist/VERSION/summary.txt READY or NOT READY; uploads nothing; nightly: a systemd user timer at 16:30 local from origin/pre261 as 0.0.MDD, the last 3 kept in build/desktop-nightly/, its status line in build/desktop-nightly/status)",
+      "area": "release"
     }
   ]
 }

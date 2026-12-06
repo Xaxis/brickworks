@@ -346,8 +346,9 @@ function headerWrong() {
   const gone = shown.top >= box.bottom - 1;
   if (!whole && !(gone && innerWidth < 600)) return gone ? "the wordmark is out of sight" : "the wordmark is cut short";
   const door = document.querySelector(".site-head .nav > a.cta");
-  // Under 320 px (a folded phone) its words may take two lines (site.css).
-  if (door?.getClientRects().length && innerWidth >= 320) {
+  // Under 360 px, beside the cube, the search's magnifier and Menu, its
+  // words may take two lines (site.css, headsearch2).
+  if (door?.getClientRects().length && innerWidth >= 360) {
     const words = document.createRange();
     words.selectNodeContents(door);
     const lines = new Set([...words.getClientRects()].filter((r) => r.width).map((r) => Math.round(r.top))).size;

@@ -1,0 +1,302 @@
+#!/bin/bash
+# desktop.sh: the desktop app for Linux, macOS and Windows from one commit, in one command.
+#
+#   tools/release/desktop.sh VERSION [--ref=REF] [--sign] [--plan]
+#       Builds REF (default origin/main) as VERSION in a worktree of its own,
+#       .claude/worktrees/desk-VERSION, with that commit's own tools:
+#       - the version commit, when REF is not already VERSION (local, never pushed);
+#       - the three exports at once, each platform a heavy job of its own
+#         (release.py build --parallel): AppImage, .deb and tar.xz; a universal
+#         disk image to drag to Applications, ad-hoc signed; the NSIS per-user
+#         installer; and the two zips kept for one release;
+#       - SHA256SUMS checked, latest.json signed and checked, releases.json, all
+#         written beside the packages and uploaded nowhere;
+#       - the smokes at once: the tar.xz in a window, path-traced Best held to
+#         tools/release/best_car.png; the AppImage; the .deb with GNOME's
+#         thumbnailer; the installer under Wine (install, open, MCP, uninstall);
+#         the macOS packages read back;
+#       - dist/VERSION/summary.txt, ending READY desk-VERSION or NOT READY.
+#       Exit 0 only when every step held. It uploads, publishes, tags and links
+#       nothing: publishing is docs/RELEASING.md's steps 4 to 7, by hand, once
+#       the owner turns desktop on (the download page says coming soon, 11-07).
+#   tools/release/desktop.sh nightly [--ref=REF] [--plan]
+#       The same from origin/pre261 as 0.0.MDD (0.0.1206 on 6 December), a
+#       throwaway that never ships. The build moves to build/desktop-nightly/
+#       (the last 3 kept), the worktree goes, and build/desktop-nightly/status
+#       holds one line: what was built and whether it is fit to ship.
+#   tools/release/desktop.sh status          that line, and the builds kept
+#   tools/release/desktop.sh install-timer [HH:MM]
+#       the systemd user timer that runs nightly each day (default 03:30, this
+#       machine's time: before brickworks-nightly's 18:00 battery takes the queue)
+#
+#   --sign   sign with the owner's identities, by name from .env: APPLE_SIGN_P12
+#            (and APPLE_NOTARY_* to notarise) through rcodesign, and
+#            WINDOWS_SIGN_COMMAND (osslsigncode or jsign, docs/RELEASING.md).
+#            Refused without them. Off by default: nothing is signed today, and
+#            a build without --sign is ad-hoc and unsigned whatever .env holds.
+#   --plan   say what it would do, and do nothing.
+#
+# The run's own heavy jobs queue like any others (BOX_HEAVY_WAIT 6 h); desktop.sh
+# itself takes no slot. Measured: docs/RELEASING.md, "Cutting one".
+set -u
+REPO=${BW_REPO:-$(dirname "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)")}
+[ -d "$REPO/.git" ] || { echo "desktop: run it in the Brickworks checkout, or set BW_REPO" >&2; exit 2; }
+NIGHTLY=${BW_DESK_NIGHTLY:-$REPO/build/desktop-nightly}
+KEEP=${BW_DESK_KEEP:-3}
+export BOX_HEAVY_WAIT=${BOX_HEAVY_WAIT:-21600}
+
+say() { printf '%s\n' "$*"; }
+die() {
+  say "desktop: $*" >&2
+  if [ "${KIND:-}" = nightly ] && [ -z "${PLAN:-}" ]; then
+    mkdir -p "$NIGHTLY"
+    say "$(date -u +%FT%TZ) desktop nightly ${VERSION:-} of ${REF:-}: NOT READY: $*" > "$NIGHTLY/status"
+    # A night's worktree goes with it: the next night's has another name.
+    [ -n "${CREATED:-}" ] && git -C "$REPO" worktree remove --force "$WT" && git -C "$REPO" branch -D -q "$NAME"
+  fi
+  exit 2
+}
+
+# An identity by name, in the shell or in .env; its value is never read here.
+have() { [ -n "${!1:-}" ] || grep -Eq "^(export )?$1=." "$REPO/.env" 2>/dev/null; }
+
+usage() { sed -n '2,/^set -u/p' "${BASH_SOURCE[0]}" 2>/dev/null | sed '$d' | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+
+KIND= VERSION= REF= SIGN= PLAN=
+case "${1:-}" in
+  ""|-h|--help|help) usage 0 ;;
+  status)
+    [ -r "$NIGHTLY/status" ] && cat "$NIGHTLY/status" || say "no desktop nightly has run (tools/release/desktop.sh install-timer)"
+    for kept in "$NIGHTLY"/2*/; do
+      [ -d "$kept" ] && say "  ${kept%/}: $(tail -n 1 "$kept/summary.txt" 2>/dev/null)"
+    done
+    exit 0 ;;
+  install-timer)
+    at=${2:-03:30}
+    case "$at" in [0-2][0-9]:[0-5][0-9]) ;; *) die "install-timer HH:MM" ;; esac
+    u=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+    launcher=${XDG_DATA_HOME:-$HOME/.local/share}/brickworks/desktop-nightly.sh
+    mkdir -p "$u" "$(dirname "$launcher")"
+    # The night runs the desktop.sh of the commit it builds, read from git,
+    # and nothing of this checkout's working tree. BW_DESK_FROM (a ref) and
+    # BW_DESK_ARGS (--plan) can be set in ~/.config/brickworks/desktop-nightly.env.
+    printf '%s\n' '#!/bin/bash' \
+      "# Written by tools/release/desktop.sh install-timer; run by brickworks-desktop-nightly.service." \
+      "cd '$REPO' || exit 1" \
+      'from=${BW_DESK_FROM:-origin/pre261}' \
+      'git fetch -q origin' \
+      'script=$(mktemp --suffix=-desktop.sh)' \
+      'trap '"'"'rm -f "$script"'"'"' EXIT' \
+      'if ! git show "$from:tools/release/desktop.sh" > "$script" 2>/dev/null; then' \
+      "  mkdir -p '$NIGHTLY'" \
+      "  echo \"\$(date -u +%FT%TZ) desktop nightly: \$from has no tools/release/desktop.sh yet\" > '$NIGHTLY/status'" \
+      '  exit 0' \
+      'fi' \
+      "BW_REPO='$REPO' bash \"\$script\" nightly --ref=\"\$from\" \${BW_DESK_ARGS:-}" > "$launcher"
+    printf '%s\n' "[Unit]" "Description=Brickworks: the desktop app for Linux, macOS and Windows from pre261 (tools/release/desktop.sh nightly)" "" \
+      "[Service]" "Type=oneshot" "WorkingDirectory=$REPO" \
+      "EnvironmentFile=-%h/.config/brickworks/desktop-nightly.env" \
+      "ExecStart=/bin/bash $launcher" "TimeoutStartSec=8h" > "$u/brickworks-desktop-nightly.service"
+    printf '%s\n' "[Unit]" "Description=Brickworks desktop build each night" "" "[Timer]" "OnCalendar=*-*-* $at:00" "Persistent=false" "" \
+      "[Install]" "WantedBy=timers.target" > "$u/brickworks-desktop-nightly.timer"
+    systemctl --user daemon-reload && systemctl --user enable --now brickworks-desktop-nightly.timer \
+      && systemctl --user list-timers brickworks-desktop-nightly.timer --no-pager | head -2
+    exit $? ;;
+  # The machine's own date, as release.py version --set dates the changelog.
+  nightly) KIND=nightly; VERSION=0.0.$(date +%-m%d); REF=origin/pre261 ;;
+  [0-9]*.[0-9]*.[0-9]*) KIND=release; VERSION=$1; REF=origin/main ;;
+  *) usage 2 ;;
+esac
+shift
+for arg in "$@"; do
+  case "$arg" in
+    --ref=*) REF=${arg#--ref=} ;;
+    --sign) SIGN=1 ;;
+    --plan) PLAN=1 ;;
+    *) die "unknown argument $arg (tools/release/desktop.sh --help)" ;;
+  esac
+done
+[ "$KIND" = nightly ] && [ -n "$SIGN" ] && die "a nightly is never signed: it never ships"
+[[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "$VERSION is not X.Y.Z (numbers only: a Mac bundle's version and Windows' four parts take nothing else)"
+
+if [ -n "$SIGN" ]; then
+  have APPLE_SIGN_P12 || die "--sign: no APPLE_SIGN_P12 in the shell or .env (docs/RELEASING.md, Signing)"
+  have WINDOWS_SIGN_COMMAND || die "--sign: no WINDOWS_SIGN_COMMAND in the shell or .env (docs/RELEASING.md, Signing)"
+  grep -Eq '^(export )?WINDOWS_SIGN_COMMAND=.*osslsigncode' "$REPO/.env" 2>/dev/null \
+    && ! command -v osslsigncode >/dev/null && die "--sign: WINDOWS_SIGN_COMMAND runs osslsigncode, which is not installed"
+  export BRICKWORKS_RELEASE_SIGN=1
+  signing="Developer ID through rcodesign on macOS$(have APPLE_NOTARY_KEY && echo ', notarised'); WINDOWS_SIGN_COMMAND on Windows"
+else
+  export BRICKWORKS_RELEASE_SIGN=0
+  signing="off: macOS ad-hoc (Open Anyway at first launch), Windows unsigned (SmartScreen asks once)"
+fi
+
+case "$REF" in origin/*) git -C "$REPO" fetch -q origin "${REF#origin/}" || die "could not fetch $REF" ;; esac
+SHA=$(git -C "$REPO" rev-parse --verify -q "$REF^{commit}") || die "no commit $REF"
+SHORT=${SHA:0:9}
+NAME=desk-$VERSION
+WT=$REPO/.claude/worktrees/$NAME
+on_main=no; git -C "$REPO" merge-base --is-ancestor "$SHA" origin/main 2>/dev/null && on_main=yes
+case "$KIND" in
+  nightly) publishable="no: a nightly never ships" ;;
+  *) [ $on_main = yes ] && publishable="once the owner turns desktop on (docs/RELEASING.md, steps 4-7, by hand)" \
+       || publishable="no: $SHORT is not on origin/main, and a release ships only what the site has run" ;;
+esac
+
+say "desktop: Brickworks $VERSION ($KIND) from $REF = $SHORT, on origin/main: $on_main"
+say "  1. the worktree .claude/worktrees/$NAME at $SHORT, and the version commit there if $SHORT is not $VERSION already"
+say "  2. release.py build --parallel: staged once, then linux, mac and windows each a heavy job of its own"
+say "  3. SHA256SUMS checked; latest.json signed and checked; releases.json; all beside the packages, uploaded nowhere"
+say "  4. at once: smoke tar.xz --window (Best against tools/release/best_car.png), AppImage, .deb, setup.exe under Wine; the macOS read-back"
+say "  5. dist/$VERSION/summary.txt$([ "$KIND" = nightly ] && echo ", kept in ${NIGHTLY#$REPO/}/ (the last $KEEP) with a status line; the worktree removed")"
+say "  signing: $signing"
+say "  publishable: $publishable"
+say "  nothing is uploaded, published, tagged or linked"
+[ -n "$PLAN" ] && exit 0
+
+mkdir -p "$REPO/build"
+exec 9> "$REPO/build/desktop.lock"
+flock -n 9 || die "another desktop build is running on this machine ($REPO/build/desktop.lock)"
+STARTED=$(date +%s)
+[ "$KIND" = nightly ] && mkdir -p "$NIGHTLY" \
+  && say "$(date -u +%FT%TZ) desktop nightly $VERSION of $REF $SHORT: running since $(date -u +%H:%MZ)" > "$NIGHTLY/status"
+
+# -- the worktree, at the commit --------------------------------------------
+if [ "$KIND" = nightly ]; then
+  # A night that was killed part way leaves its worktree; this one holds the
+  # lock, so no other desktop build is using any.
+  for old in "$REPO"/.claude/worktrees/desk-0.0.*; do
+    [ -d "$old" ] || continue
+    git -C "$REPO" worktree remove --force "$old" && git -C "$REPO" branch -D -q "$(basename "$old")"
+  done
+fi
+[ -e "$WT" ] && die "$WT is there already: publish that build or retire it (tools/release/retire_wt.sh $NAME), or build another version"
+if git -C "$REPO" rev-parse -q --verify "refs/heads/$NAME" >/dev/null; then
+  # A release's branch may hold a version commit that main has not taken yet.
+  [ "$KIND" = nightly ] || die "the branch $NAME is there already: merge its version commit or delete it, then build again"
+  git -C "$REPO" branch -D -q "$NAME"
+fi
+git -C "$REPO" worktree add -q -b "$NAME" "$WT" "$SHA" || die "git worktree add $WT failed"
+CREATED=1
+# The untracked library and keys a build reads, from the main checkout, as release_wt.sh links them.
+for d in assets/generated vendor node_modules; do ln -sfnT "$REPO/$d" "$WT/$d"; done
+ln -sfn "$REPO/.env" "$WT/.env"
+ln -sfnT "$REPO/tools/web/node_modules" "$WT/tools/web/node_modules"
+cd "$WT" || die "no $WT"
+LOGS=$WT/build/desk
+mkdir -p "$LOGS"
+STEPS=$LOGS/steps
+: > "$STEPS"
+OUT=$WT/dist/$VERSION
+
+# step NAME CMD...: run it, its output in $LOGS/NAME.log, "NAME EXIT SECONDS" in $STEPS.
+step() {
+  local name=$1 t0
+  shift
+  t0=$(date +%s)
+  say "── $name, $(date -u +%H:%M:%SZ) ──"
+  "$@" > "$LOGS/$name.log" 2>&1 < /dev/null
+  local code=$?
+  printf '%s %s %s\n' "$name" "$code" "$(( $(date +%s) - t0 ))" >> "$STEPS"
+  say "   $name: exit $code in $(( $(date +%s) - t0 )) s: $(grep -v '^ *$' "$LOGS/$name.log" | tail -n 1)"
+  return $code
+}
+
+VERSION_COMMIT=
+if [ "$(cat VERSION)" != "$VERSION" ]; then
+  step version-set python3 tools/release.py version --set "$VERSION" || die "release.py version --set $VERSION failed ($LOGS/version-set.log)"
+  author=$(bash tools/release/author.sh) || die "no commit author (tools/release/author.sh)"
+  git -c user.name=Xaxis -c "user.email=$author" commit -q -m "Desktop $VERSION of $SHORT: the version a build needs, on a local branch that is never pushed" \
+    -- VERSION project.godot CHANGELOG.md || die "the version commit failed"
+  VERSION_COMMIT=$(git rev-parse --short=9 HEAD)
+fi
+
+# -- build -------------------------------------------------------------------
+ok=1
+if step version python3 tools/release.py version; then
+  # Godot's own data for this build, with the machine's export templates in it.
+  templates=${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates
+  mkdir -p "$LOGS/xdg/godot"
+  ln -sfnT "$templates" "$LOGS/xdg/godot/export_templates"
+  XDG_DATA_HOME=$LOGS/xdg step build python3 tools/release.py build --parallel || ok=
+else
+  ok=
+fi
+
+# -- what it made, checked ----------------------------------------------------
+P=Brickworks-$VERSION
+if [ -n "$ok" ]; then
+  step sums bash -c "cd '$OUT' && sha256sum -c SHA256SUMS"
+  step latest bash -c "python3 tools/release.py latest --write && python3 tools/release.py latest --check '$OUT/latest.json'"
+  step releases python3 tools/release.py manifest --local --out="$OUT/releases.json"
+  step readback-macos python3 tools/release.py readback "$OUT" $([ -n "$SIGN" ] && echo --developer-id)
+  # The smokes at once: each queues on heavy by itself, the window on the GPU too.
+  step smoke-tar.xz python3 tools/release.py smoke "$OUT/$P-linux-x86_64.tar.xz" --window &
+  a=$!
+  step smoke-AppImage python3 tools/release.py smoke "$OUT/$P-linux-x86_64.AppImage" &
+  b=$!
+  step smoke-setup.exe python3 tools/release.py smoke "$OUT/$P-windows-x86_64-setup.exe" &
+  c=$!
+  wait $a $b $c
+  # The .deb's after them: GNOME's thumbnailer must draw each model in 3 s, and
+  # beside the other three (a path-traced window, Wine installing) it took
+  # 3.3 to 3.7 s where alone it takes 2 (the first nightly, 12-06).
+  step smoke-deb python3 tools/release.py smoke "$OUT/$P-linux-amd64.deb"
+  for shot in shots/release-linux.png shots/release-linux-best.png; do
+    [ -f "$shot" ] && cp "$shot" "$OUT/"
+  done
+fi
+
+# -- the summary ---------------------------------------------------------------
+missing=()
+for f in "$P-linux-x86_64.AppImage" "$P-linux-amd64.deb" "$P-linux-x86_64.tar.xz" "$P-macos-universal.dmg" \
+         "$P-macos-universal.zip" "$P-windows-x86_64-setup.exe" "$P-windows-x86_64.zip" \
+         SHA256SUMS build.json latest.json releases.json; do
+  [ -s "$OUT/$f" ] || missing+=("$f")
+done
+failed=$(awk '$2 != 0 { printf "%s%s", sep, $1; sep = ", " }' "$STEPS")
+[ -n "$ok" ] || failed=${failed:-build}
+minutes=$(( ($(date +%s) - STARTED + 30) / 60 ))
+mkdir -p "$OUT"
+# Where the logs will be: a night's go with its build, as its worktree goes.
+logs_at=${LOGS#$REPO/}
+if [ "$KIND" = nightly ]; then
+  kept=$NIGHTLY/$(date -u +%Y%m%d-%H%M)-$SHORT-$VERSION
+  logs_at=${kept#$REPO/}/logs
+fi
+{
+  say "Brickworks $VERSION, a $KIND build of $REF = $SHORT${VERSION_COMMIT:+ (version commit $VERSION_COMMIT, local)}, $(date -u +%FT%TZ)"
+  say "signing: $signing"
+  say "publishable: $publishable"
+  say "steps:"
+  awk '{ printf "  %s  %-16s %5d s\n", ($2 == 0 ? "ok  " : "FAIL"), $1, $3 }' "$STEPS"
+  say "packages:"
+  python3 -c 'import json, sys
+for f in json.load(open(sys.argv[1]))["files"]:
+    print("  %-48s %8.1f MB" % (f["name"], f["size"] / 1e6))' "$OUT/build.json" 2>/dev/null || say "  none read back"
+  [ ${#missing[@]} -gt 0 ] && say "missing: ${missing[*]}"
+  if [ -z "$failed" ] && [ ${#missing[@]} -eq 0 ]; then
+    say "READY $NAME in $minutes min: every package built, checked and smoked; nothing uploaded"
+  else
+    say "NOT READY $NAME after $minutes min: ${failed:-}${failed:+ failed}${missing:+; ${#missing[@]} files missing} (logs in $logs_at)"
+  fi
+} > "$OUT/summary.txt"
+cat "$OUT/summary.txt"
+verdict=$(tail -n 1 "$OUT/summary.txt")
+
+if [ "$KIND" = nightly ]; then
+  mkdir -p "$kept"
+  mv "$OUT"/* "$kept/"
+  mkdir -p "$kept/logs"
+  find "$LOGS" -maxdepth 1 -type f -exec cp {} "$kept/logs/" \;
+  cp build/release/*.log "$kept/logs/" 2>/dev/null
+  cd "$REPO" || exit 2
+  git worktree remove --force "$WT" && git branch -D -q "$NAME"
+  # The last KEEP builds, oldest first out.
+  ls -1d "$NIGHTLY"/2*/ 2>/dev/null | head -n -"$KEEP" | while read -r old; do rm -rf "$old"; done
+  say "$(date -u +%FT%TZ) desktop nightly $VERSION of $REF $SHORT: $verdict; ${kept#$REPO/}" > "$NIGHTLY/status"
+  cat "$NIGHTLY/status"
+else
+  say "the build stays in ${WT#$REPO/}/dist/$VERSION. To publish, once the owner turns desktop on: docs/RELEASING.md, steps 4-7, from that worktree."
+fi
+case "$verdict" in READY*) exit 0 ;; *) exit 1 ;; esac
