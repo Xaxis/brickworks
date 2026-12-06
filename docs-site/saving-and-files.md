@@ -26,6 +26,7 @@ Save writes without asking only into the saved model you opened or last saved th
 
 <!-- covers
 ui:name asked at the first save
+lib:the one name question
 lib:save and reopen
 lib:browser keeps the models
 lib:models kept with the account
