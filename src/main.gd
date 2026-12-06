@@ -11390,7 +11390,15 @@ func _inspect_on_phone() -> void:
 func _find_colour() -> void:
 	if _bin == null:
 		return
-	if _bin.colours != null and _props_dock != null and _props_dock.is_ancestor_of(_bin.colours):
+	# Under the frame, every colour in its popover by the bar at the selection
+	# where it shows, the hand's place: from the bar's Colour it opened by the
+	# parts' swatch, across the window, over the rail.
+	var bar: Control = _frame.get("selection_bar") as Control if _frame != null else null
+	var at_bar: Control = (bar.call("controls_by_name") as Dictionary).get("selection_find_colour") \
+		if bar != null and bar.is_visible_in_tree() else null
+	if _selection_card != null and at_bar != null:
+		_open_colours(at_bar)
+	elif _bin.colours != null and _props_dock != null and _props_dock.is_ancestor_of(_bin.colours):
 		_colours_for_parts()
 	elif _bin_dock != null:
 		_bin_dock.set_open(true)
@@ -14815,6 +14823,9 @@ func _dress_for_phone() -> void:
 	_shell.toolbar.visible = false
 	_shell.status.only_the_work()
 	_hint.visible = false
+	# Its room kept whatever the key strip's setting: it is the room of the
+	# row along the foot here (_phone_bars_room).
+	_hint_area.visible = true
 	# The busy line over the room the foot's row of tools keeps, not under
 	# the row: there its Cancel was where the row took the finger
 	# (dialogs_1024, uifix).
@@ -15460,11 +15471,17 @@ func _over_panel_at(point: Vector2) -> bool:
 		if _simple.covers(point):
 			return true
 	else:
-		for panel: Control in [_bin_dock, _props_dock, _chat_dock, _bar, _gizmo, _notices,
-				_tool_column, _parts_dock if _parts_dock != null and _parts_dock.is_inside_tree() else null]:
+		for panel: Control in [_bin_dock, _props_dock, _chat_dock, _bar, _gizmo, _notices, _tool_column]:
 			if panel != null and panel.visible \
 					and panel.get_global_rect().has_point(point):
 				return true
+		# The parts browser by whether it is drawn: in its column's slot it
+		# keeps its own visible as the column folds (the columns taking turns
+		# at 1100 x 700 with the assistant out), and a click on the model's
+		# left edge, where it had stood, reached nothing (fit_check, ngint).
+		if _parts_dock != null and _parts_dock.is_visible_in_tree() \
+				and _parts_dock.get_global_rect().has_point(point):
+			return true
 		if _shell != null and _shell.covers(point):
 			return true
 		if _phone != null and _phone.covers(point):
