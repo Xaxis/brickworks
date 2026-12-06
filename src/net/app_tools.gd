@@ -90,6 +90,8 @@ const COMMANDS: Dictionary = {
 	"minifig": "add_minifig", "mosaic": "make_art", "part_maker": "make_part",
 	"stability": "review_model", "ask_claude": "selection", "brace": "selection",
 	"stress": "weakest_joints",
+	# buildfeel: View, Weak joints tints what weakest_joints lists.
+	"weak_joints": "weakest_joints",
 	"brickify": "brickify", "import_mesh": "brickify", "print_part": "print_part",
 	"sticker": "print_part", "printed_versions": "print_part",
 	"make_unique": "make_unique",

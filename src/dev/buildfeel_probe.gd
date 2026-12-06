@@ -127,21 +127,25 @@ func _ten() -> void:
 		if _world.brick_count() > before:
 			placed += 1
 	_check("ten parts put down by the pointer (%d)" % placed, placed == 10)
-	# Something in the way: a plate held in the air over the baseplate, and a
-	# brick aimed at the baseplate beside it, from above and in front, so its
-	# ghost reaches under the plate.
-	var over := _put("3020", Vector3(200, 16, 0), 1)
+	# Something in the way: a brick in hand beside one on the baseplate, and a
+	# number typed that moves it two studs into it (TypedEntry's way: the
+	# pointer's aim rises over what is in its way instead).
+	var over := _put("3001", Vector3(200, 0, 0), 1)
 	await _hold("3001")
-	_frame_on(Vector3(200, 10, 20), 200.0)
+	_frame_on(Vector3(170, 10, 0), 220.0)
 	await _frames(40)
-	var down: Vector3 = (Vector3(200, 0, 30) - Vector3(200, 300, 60)).normalized()
-	_builder.update_preview(Vector3(200, 300, 60), down)
-	var in_the_way: bool = _builder.ghost_place() != null and not _builder.can_place()
+	await _move(_screen(Vector3(120, 0, 10)))
+	await _frames(4)
+	var beside: bool = _builder.can_place()
+	_builder.pin_hand()
+	_builder.typed_hand(Vector3(40, 0, 0), 0.0, 0.0, Vector3.UP)
+	var in_the_way: bool = beside and _builder.ghost_place() != null and not _builder.can_place()
 	await _frames(3)
-	await _shoot("11_in_the_way", Vector3(200, 0, 20))
+	await _shoot("11_in_the_way", Vector3(180, 0, 0))
+	_builder.unpin_hand()
 	if _feel != null:
-		_check("a brick aimed under a plate held over the baseplate: refused, the plate outlined "
-			+ "(outlined %d, the plate %d)" % [int(_feel.call("outlined")), over],
+		_check("a brick in hand typed two studs into another: refused, that one outlined "
+			+ "(outlined %d, it %d)" % [int(_feel.call("outlined")), over],
 			in_the_way and int(_feel.call("outlined")) == over)
 	_strip()
 
