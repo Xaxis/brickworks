@@ -2606,7 +2606,6 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 /* More (home-feed.js buildPostHtml): the header Menu's panel, opened up
    from the button, back from its end, so it stays inside the card. */
 .post-more .menu-list { top: auto; bottom: calc(100% + 6px); min-width: 200px; }
-.post-more .menu-list > button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
 .post-more > summary { list-style: none; }
 .post-more > summary::-webkit-details-marker { display: none; }
 .post-more[open] > summary { background: var(--panel-hi); color: var(--ink); }
@@ -2677,12 +2676,14 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 :is(.post, .talk-row) .composer { margin-top: var(--s-2); }
 .post-talk .composer { margin-top: var(--s-1); }
 .post.talk .post-acts, .post.challenge .go-on { margin-top: auto; }
-/* The month's challenge: lit from above in the accent, as its tile is, and
-   as tall as what it says, never stretched to its row's builds (feedcards:
-   300 px of empty yellow edge at 1280). */
-.post.challenge {
-	align-self: start; border-color: var(--accent-edge); background-image: var(--glow), var(--studs); background-size: auto, 24px 24px;
-}
+/* A post with no picture (the month's challenge, a thread of Talk, builders
+   to follow) is as tall as what it says, never stretched to its row's
+   builds (feedcards: 300 px of empty yellow edge round the challenge at
+   1280, and a thread with no reply yet a tall white card with Reply at its
+   foot). */
+.post:is(.challenge, .talk, .people) { align-self: start; }
+/* The month's challenge: lit from above in the accent, as its tile is. */
+.post.challenge { border-color: var(--accent-edge); background-image: var(--glow), var(--studs); background-size: auto, 24px 24px; }
 .post.challenge .post-words { padding: var(--s-5) var(--s-4); }
 .post.challenge .badges { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; }
 .post.challenge #challenge-left[hidden] { display: inline-flex !important; visibility: hidden; }
@@ -2863,9 +2864,10 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	/* A pager's pages: 40 under a mouse. */
 	.pager-pages a { min-width: var(--control-h); height: var(--control-h); }
 	/* A post's line of how it was made: each link a finger tall in a line
-	   drawn 20 high, its room reaching over and under it inside the
-	   line's clip, the line's own edge letting a touch through. */
-	.post-made { height: calc(1.45em + 24px); padding-block: 12px; margin-block: -14px -12px; pointer-events: none; }
+	   drawn 20 high, its room over and under it inside the line's clip and
+	   clear of the title and the controls round it (reaching into them, the
+	   title's link and the like button lay over it: 34 points). */
+	.post-made { height: calc(1.45em + 24px); padding-block: 12px; margin-block: -8px -4px; pointer-events: none; }
 	.post-made > .made { padding-block: 12px; margin-block: -12px; pointer-events: auto; }
 	/* A post's name and title clip their own words (one line, a "…"; two
 	   lines), and a clip cuts the box round them: the name's own room is

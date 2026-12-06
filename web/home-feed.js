@@ -230,8 +230,8 @@ export function talkPostHtml(thread) {
     + headHtml(thread.by, line)
     + `<div class="post-words"><h3 class="post-title" id="thread-${n}"><a href="${link}">${escapeHtml(String(thread.title || ""))}</a></h3>`
     + `${thread.said ? `<p class="post-text">${escapeHtml(String(thread.said))}</p>` : ""}<div class="said-room">${latest}</div>`
-    + `<div class="post-acts"><a class="tally" href="${link}" data-replies="${replies}">${iconHtml("comment")}<span>${escapeHtml(replies === 1 ? say("1 reply")
-      : say("{n} replies", { n: number(replies) }))}</span></a>`
+    + `<div class="post-acts"><a class="tally" href="${link}" data-replies="${replies}">${iconHtml("comment")}<span>${!replies ? ""
+      : escapeHtml(replies === 1 ? say("1 reply") : say("{n} replies", { n: number(replies) }))}</span></a>`
     + `<a class="cta ghost small" href="${link}#reply" data-reply-thread="${n}" aria-expanded="false">${escapeHtml(say("Reply"))}</a></div></div></article>`;
 }
 
