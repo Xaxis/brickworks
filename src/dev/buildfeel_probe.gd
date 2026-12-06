@@ -261,27 +261,32 @@ func _finger() -> void:
 	var ghost: MeshInstance3D = _builder.get("_ghost")
 	var part: Lbm.PartMesh = _library.mesh_for("3001")
 	var lead: float = 56.0
-	var middle: Vector2 = root.get_visible_rect().size * Vector2(0.62, 0.55)
+	var size: Vector2 = root.get_visible_rect().size
+	var finger: Vector2 = size * Vector2(0.62, 0.6)
+	# Up, down, across and back, one stroke after another as a finger goes,
+	# each a fifth of a second: on the baseplate in either window.
+	var reach: float = minf(size.x * 0.25, 220.0)
 	var least: float = INF
+	var least_aimed: float = INF
 	var frames: int = 0
-	for leg: Array in [[Vector2(0, -1), 0.5], [Vector2(0, 1), 0.5], [Vector2(1, 0), 0.4],
-			[Vector2(-1, 0), 0.4]]:
-		var way: Vector2 = leg[0]
+	for way: Vector2 in [Vector2(0, -1), Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0)]:
 		var began: int = Time.get_ticks_msec()
-		var from: Vector2 = middle - way * 150.0
-		while Time.get_ticks_msec() - began < int(float(leg[1]) * 1000.0):
-			var finger: Vector2 = from + way * 1500.0 * float(Time.get_ticks_msec() - began) / 1000.0
+		var from: Vector2 = finger
+		var speed: float = 1500.0
+		while Time.get_ticks_msec() - began < int(reach / speed * 1000.0):
+			finger = from + way * speed * float(Time.get_ticks_msec() - began) / 1000.0
 			var aim: Vector2 = finger + Vector2(0, -lead)
 			_builder.update_preview(_camera.ray_origin(aim), _camera.ray_normal(aim))
 			await process_frame
 			if not ghost.visible:
 				continue
-			var drawn: Vector2 = _screen(ghost.transform * part.bounds.get_center())
-			least = minf(least, finger.y - drawn.y)
+			var middle: Vector3 = part.bounds.get_center()
+			least = minf(least, finger.y - _screen(ghost.transform * middle).y)
+			least_aimed = minf(least_aimed, finger.y - _screen(_builder.ghost_transform() * middle).y)
 			frames += 1
 	_check("a finger swept at 1,500 points a second: its ghost, eased, drawn over it in every one "
-		+ "of %d frames (at least %.0f points over it; aimed %d over)" % [frames, least, int(lead)],
-		frames > 10 and least > 12.0)
+		+ "of %d frames (at least %.0f points over it; where it snaps, %.0f; aimed %d over)"
+		% [frames, least, least_aimed, int(lead)], frames > 10 and least > 12.0)
 
 
 # -- weak joints as it is built -------------------------------------------------------
