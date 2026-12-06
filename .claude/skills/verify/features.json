@@ -4308,6 +4308,14 @@
       "tests": []
     },
     {
+      "id": "cli:steps page browser flow",
+      "kind": "cli",
+      "entry": "tools/web/pagesteps_flow.mjs",
+      "reach": "node tools/web/pagesteps_flow.mjs --out=DIR [--model=FILE] [--widths=390,1280] [--themes=light,dark]   (the stand-in's watchtower with the studio's steps carried in tests/fixtures/flow_models/versions_v1.ldr; with --url=<preview> and BW_BYPASS, preview_checks.sh pagesteps: the deployment's first model)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:steps3 probe",
       "kind": "cli",
       "entry": "src/dev/steps3_probe.gd",
@@ -6888,6 +6896,14 @@
       "kind": "lib",
       "entry": "api/_mylists.js",
       "reach": "curl -s -H \"authorization: Bearer $TOKEN\" 'https://brickworks.diy/api/people?op=keeps&sets=6080-1&models='   (and ?op=lists, ?op=list_items&id=owned|want|saved|<id>, ?op=list_csv&id=; POST ?op=keep {key, list, on}, ?op=list_order {id, keys, sort}, ?op=owned_choice {shows}; POST /api/collection {op:'own', set, was, qty}; supabase/lists.sql, applied 2026-11-13; docs/LISTS.md)",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "route:a model's or a set's steps on their own page",
+      "kind": "route",
+      "entry": "api/_steps_page.js",
+      "reach": "https://brickworks.diy/m/<id>/steps and /library/<id>/steps (and /<de|fr|es>/...; ?step=N): the model at a step in the model page's 3D view (web/viewer3d.js, given steps), the step's new parts with pictures and counts, Back/Next, the step bar, arrows/space/Home/End, a swipe across the parts, the step kept on the device, Build it in the studio at that step, Print a page a step (web/steps.js; api/share.js ?op=steps|set_steps; api/_parts.js carriedSteps/authoredSteps)",
       "area": "web",
       "tests": []
     },

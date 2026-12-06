@@ -26,6 +26,23 @@ A model from Studio, LDCad or LeoCAD already has its author's steps, so you can 
 ui:the booklet
 -->
 
+## Follow the steps on the web {#web}
+
+Every shared model and every set in the LDraw library has its steps on a page of its own, in 3D, with nothing to install and no studio to wait for: add `/steps` to its address (`brickworks.diy/m/<id>/steps`, `brickworks.diy/library/<id>/steps`). Each step shows the model as it stands then, the new parts outlined, and beside it the parts the step adds with their pictures and counts.
+
+- **Back** and **Next**, the step bar, the arrow keys, space, Home and End go from step to step; on a phone, swipe across the parts.
+- The step is in the address (`?step=12`), so a link opens at it, and the page remembers where you were on this device.
+- **Build it in the studio** opens the studio at the step you are on. A shared model's steps are the studio's own, so step 12 there is step 12 here.
+- **Print** gives one page a step: the model at that step and the parts it adds.
+
+A set's steps are its author's own, as every LDraw viewer reads them, each sub-assembly built in its own steps before the step that puts it on.
+
+![A set's steps on their own page: the Boutique Hotel at step 12 in 3D, the parts the step adds beside it with their pictures and counts, Build it in the studio and Print under them, and Back, the step bar and Next at the foot.](/docs/img/instructions-steps-page.webp "A model's steps on the web: each step in 3D with the parts it adds.")
+
+<!-- covers
+route:a model's or a set's steps on their own page
+-->
+
 ## Change the steps {#steps}
 
 **Build › Build steps** has every change, and each is one Undo:
