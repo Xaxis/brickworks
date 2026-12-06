@@ -322,7 +322,13 @@ last (as the site's ask on a phone). A drag down its handle past a third
 puts it away. While a field in it is typed in it stands above the on-screen
 keyboard (the app's TouchSizing, found by its group, says how much the
 keyboard covers). Never made by name: `BwDialog.create` chooses it under 600
-units.
+points.
+
+Where the window has more units than points (a phone's browser: 735 units
+across 390 points), the app's TouchSizing sets `BwTheme.surface_scale` to its
+units to the point, and every dialog, sheet and toast is drawn that much
+larger and laid out in points, so a sheet's buttons are a finger tall there
+too; 1 at a desk.
 
 **BwPopover**: a small panel by the control that opened it (a picker, a few
 options, a detail). `BwPopover.open_at(control, content, "Colour")`, then
