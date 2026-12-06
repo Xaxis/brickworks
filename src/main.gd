@@ -14459,6 +14459,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			# against the desktop's 4).
 			if (_grabbing or _dragging_part) and _phone_hold != null:
 				_phone_hold.stop()
+			# Nor is it the ring's, armed on the same press: on a loaded tablet
+			# its own watch of the finger missed the moves, and the empty view's
+			# ring came up over a part being carried (devicewalk ipadside,
+			# rel-m385), the next tap landing on it.
+			if (_grabbing or _dragging_part) and radial_up():
+				_radial.call("cancel")
 			_press_brick = 0
 		if _grabbing:
 			_grab_drag.motion(moved.position)

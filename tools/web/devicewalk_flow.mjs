@@ -759,7 +759,12 @@ async function simpleWalk(D, page) {
 /// Full: a part tapped, carried 50 points and let go, Turn, the parts list searched and its
 /// first part put down.
 async function fullWalk(D, page) {
-  if (await where(page, "phone_select", 2)) { await press(D, page, "phone_select", 3); await settle(page, 400); }
+  // Into Select only from another tool: pressed in Select it is "Select adds
+  // more" now (12-06), and the tap after it made two parts selected (rel-m385).
+  if ((await state(page)).mode !== "select" && await where(page, "phone_select", 2)) {
+    await press(D, page, "phone_select", 3);
+    await settle(page, 400);
+  }
   const part = await partOnScreen(page);
   if (!part) { await dead(D, page, "full_select", "no part on the screen in Full"); return; }
   let from = await tap(D, page, part);
