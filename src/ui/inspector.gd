@@ -456,12 +456,11 @@ func _process(_delta: float) -> void:
 func _refresh(_now: bool) -> void:
 	if shell == null or _body == null or put_away:
 		return
-	var ids: Array = shell.builder.selection.keys()
-	var bricks: Array[BrickWorld.Brick] = []
-	for brick_id: int in ids:
-		var brick: BrickWorld.Brick = shell.world.get_brick(brick_id)
-		if brick != null:
-			bricks.append(brick)
+	# The selection's parts, kinds, colours and measure, worked out once a
+	# change for every panel (SelectionFacts): this and the bin's own
+	# Properties each walked all of Orthanc's 10,101 parts on Ctrl-A.
+	var facts: SelectionFacts = SelectionFacts.of(shell.builder, shell.world, shell.library)
+	var bricks: Array[BrickWorld.Brick] = facts.bricks
 	if compact:
 		var shown: bool = wanted and not bricks.is_empty()
 		if visible != shown:
@@ -492,12 +491,12 @@ func _refresh(_now: bool) -> void:
 	if bricks.is_empty():
 		_show_nothing()
 	elif not assembly.is_empty():
-		_show_many(bricks)
+		_show_many(facts)
 		_show_assembly(assembly, bricks.size())
 	elif bricks.size() == 1:
 		_show_one(bricks[0])
 	else:
-		_show_many(bricks)
+		_show_many(facts)
 	if compact:
 		_trim()
 
@@ -708,26 +707,21 @@ func _stop_joining() -> void:
 		_joining = null
 
 
-func _show_many(bricks: Array[BrickWorld.Brick]) -> void:
+## Many selected: what they are, their colours, where the group's corner is
+## and how big it is, each read from [param selected], worked out once for
+## every panel (SelectionFacts).
+func _show_many(selected: SelectionFacts) -> void:
 	var library: PartLibrary = shell.library
+	var bricks: Array[BrickWorld.Brick] = selected.bricks
 	_title.visible = true
 	_ids.visible = true
 	_title.text = "%d parts selected" % bricks.size()
 	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 	_versions_button.visible = false
-	var kinds: Dictionary = {}
+	var kinds: Dictionary = selected.kinds
 	var colours: Array[int] = []
-	var box := AABB()
-	var first: bool = true
-	for brick: BrickWorld.Brick in bricks:
-		kinds[brick.part_id] = int(kinds.get(brick.part_id, 0)) + 1
-		if not colours.has(brick.color_code):
-			colours.append(brick.color_code)
-		var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id)
-		if mesh != null:
-			var here: AABB = (brick.transform * mesh.bounds).abs()
-			box = here if first else box.merge(here)
-			first = false
+	colours.assign(selected.colours.keys())
+	var box: AABB = selected.corner_box()
 	var most: Array = kinds.keys()
 	most.sort_custom(func(a: String, b: String) -> bool: return int(kinds[a]) > int(kinds[b]))
 	var lines := PackedStringArray()
@@ -751,12 +745,12 @@ func _show_many(bricks: Array[BrickWorld.Brick]) -> void:
 	var facts := PackedStringArray()
 	# Measured as the status bar measures them (ModelSize), so the two say
 	# one height: a wheel on its side is its whole height, not studs.
-	var measured: ModelSize = ModelSize.of_bricks(bricks, library)
+	var measured: ModelSize = selected.size()
 	facts.append(_size_line(_studs(measured.box.size.x), _studs(measured.box.size.z),
 		measured.plates_high()))
 	# The sub-assembly they are all in, when they are; a sub-assembly
 	# selected whole says so itself (_show_assembly).
-	var shared: String = _shared_path(bricks)
+	var shared: String = selected.shared_path()
 	if not shared.is_empty() and (shell.assemblies == null
 			or shell.assemblies.selected_assembly() != shared):
 		facts.append("In %s" % _chain(shared))
@@ -774,20 +768,6 @@ static func _chain(path: String) -> String:
 		words.append(Assemblies.label(at))
 		at = Assemblies.parent_of(at)
 	return ", in ".join(words)
-
-
-## The innermost sub-assembly every one of the bricks is in: "" if none.
-static func _shared_path(bricks: Array) -> String:
-	if bricks.is_empty():
-		return ""
-	var shared: PackedStringArray = Assemblies.segments(Assemblies.path_of(bricks[0]))
-	for brick: BrickWorld.Brick in bricks:
-		var own: PackedStringArray = Assemblies.segments(Assemblies.path_of(brick))
-		var same: int = 0
-		while same < mini(shared.size(), own.size()) and shared[same] == own[same]:
-			same += 1
-		shared = shared.slice(0, same)
-	return "/".join(shared)
 
 
 ## A sub-assembly selected whole: its name, its copies, what is in it.

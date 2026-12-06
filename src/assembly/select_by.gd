@@ -141,6 +141,14 @@ static func submodel(world: BrickWorld, seeds: Array, scenery: Dictionary) -> Ar
 ## Everything not in this selection.
 static func inverse(world: BrickWorld, selection: Dictionary,
 		scenery: Dictionary) -> Array:
+	# Nothing selected (Select all): every part on show, without a call a
+	# part to ask whether it is selected, 10,101 of them on Orthanc.
+	if selection.is_empty():
+		var out: Array = []
+		for brick: BrickWorld.Brick in world.bricks():
+			if not scenery.has(brick.id) and not brick.hidden:
+				out.append(brick.id)
+		return out
 	return _where(world, scenery, func(brick: BrickWorld.Brick) -> bool:
 		return not selection.has(brick.id))
 
