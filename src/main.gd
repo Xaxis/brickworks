@@ -10859,14 +10859,15 @@ func _fit_bin(opening: SideDock = null) -> void:
 
 
 ## Under the studio's frame (studioshell): the parts column is three tiles
-## across at the least and five at the most, and the properties' 300 wide,
+## across at the least and five at the most, and the properties' 312 wide,
 ## so a laptop's 1280 shows the parts, the model (its half, BOTH_SHARE) and
 ## what is selected together, as Figma and Blender show theirs.
 const FRAME_LEAST_ACROSS := 3
 const FRAME_MOST_ACROSS := 5
-## The properties' column under the frame: 300, as the compact properties
-## under the bin fitted in less, so at 1280 the model keeps over half.
-const FRAME_SIDE_WIDE := 300.0
+## The properties' column under the frame: 312, so at 1280 the model keeps
+## over half (at 300 the card's rows of three fields ran a few units past
+## its edge and cut "of 16" and "LDraw 0").
+const FRAME_SIDE_WIDE := 312.0
 
 
 ## A right-hand column's width on a desktop: the properties' as the person
@@ -11219,15 +11220,38 @@ func _mount_selection_card() -> void:
 			_bin.colours.visible = false
 
 
-## All in the selection card's colour: the full colour grid in sight under
-## it, open; pressed again, out of sight.
+## All in the selection card's colour: every colour in a popover by it.
 func _all_colours_shown() -> void:
-	if _bin == null or _bin.colours == null:
+	if _selection_card != null:
+		_open_colours(_selection_card.controls_by_name().get("inspect_all_colours"))
+
+
+## Every colour, the colour grid with its search, in a popover by
+## [param anchor] (the card's All, the parts' swatch): under the frame the
+## right column has no colour section of its own (the lead, 12-06). The
+## grid is the bin's, lent to the popover and given back as it closes.
+func _open_colours(anchor: Control) -> void:
+	if _bin == null or _bin.colours == null or anchor == null or not anchor.is_visible_in_tree():
 		return
-	if _bin.colours.visible and bool(_bin.colours.call("is_open")):
-		_bin.colours.visible = false
+	# The grid's box: the section's header row's own box.
+	var box: Control = _bin.colours.section_head.get_parent().get_parent() as Control
+	if box == null or box.get_parent() != _bin.colours:
+		BwPopover.close_any()
 		return
-	_colours_for_parts()
+	if not _bin.colours.is_open():
+		_bin.colours.set_open(true)
+	_bin.colours.remove_child(box)
+	box.custom_minimum_size.x = COLOURS_WIDE
+	var popover: BwPopover = BwPopover.open_at(anchor, box, tr("Colour"))
+	popover.closed.connect(func() -> void:
+		if box.get_parent() != null:
+			box.get_parent().remove_child(box)
+		box.custom_minimum_size.x = 0.0
+		_bin.colours.add_child(box))
+
+
+## The colour popover's width: ten swatches and the search beside All.
+const COLOURS_WIDE := 340.0
 
 
 ## A note typed in the selection card, pinned to its part as File,
@@ -11262,10 +11286,12 @@ func _inspect_on_phone() -> void:
 func _colours_for_parts() -> void:
 	if _props_dock == null or _bin == null or _bin.colours == null:
 		return
+	# Under the frame, in a popover by the parts' swatch.
+	if _selection_card != null and parts_dock() != null:
+		_open_colours(parts_dock().find_child("Swatch", true, false) as Control)
+		return
 	if not _props_dock.is_open():
 		_props_dock.set_open(true)
-	# Under the frame, out of sight until asked for (_mount_selection_card).
-	_bin.colours.visible = true
 	if _bin.colours.has_method("set_open") and not bool(_bin.colours.call("is_open")):
 		_bin.colours.call("set_open", true)
 

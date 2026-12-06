@@ -180,12 +180,21 @@ func _run() -> void:
 				% (_main.get("_bar") as ModelBar).status_text(),
 				toast == null or not toast.visible or not toast_words.text.contains("selected"))
 			if named.has("inspect_all_colours"):
+				var palette: Control = _main.get("_bin").get("_palette_scroll")
+				var search: Control = _main.get("_bin").get("_colour_find")
 				(named["inspect_all_colours"] as Button).pressed.emit()
 				await _settle()
-				_check("All in the card's colour brings the full grid into sight", grid.is_visible_in_tree())
+				var popover: Node = palette.get_parent()
+				while popover != null and not popover is BwPopover:
+					popover = popover.get_parent()
+				_check("All in the card's colour opens every colour and its search in a popover (%.0f tall)"
+					% palette.size.y, popover != null and palette.is_visible_in_tree() and palette.size.y > 100.0
+					and search.is_visible_in_tree() and not grid.is_visible_in_tree())
+				await _shot(tag + "_3_all_colours")
 				(named["inspect_all_colours"] as Button).pressed.emit()
 				await _settle()
-				_check("...and pressed again puts it away", not grid.is_visible_in_tree())
+				_check("...and pressed again puts it away, the grid back in the bin's section",
+					not palette.is_visible_in_tree() and grid.is_ancestor_of(palette))
 		await _shot(tag + "_2_part_selected")
 		# A phone: what is selected in a sheet from its bar beside the part.
 		if _phone:

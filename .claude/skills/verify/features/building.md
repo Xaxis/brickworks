@@ -371,12 +371,13 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   properties down the right, which come into sight with a selection and fold
   with none (`Main._inspector_follows`), where both columns fit (the model's
   half, the parts three to five tiles across and one width either way, the
-  properties 300: both show at 1280). What is selected is the selection card
+  properties 312: both show at 1280). What is selected is the selection card
   (`src/ui/studio/selection_card.gd`, `Main._mount_selection_card`) at the
   column's top, no prose: picture (ThumbTile), name, number and size
   (`ModelSize.studs_words`), colour with one row of swatches of the colours it
-  was made in (a click paints) and `inspect_all_colours` (the full grid, out
-  of sight till then, `Main._all_colours_shown`), BwField X/Y/Z on one row and
+  was made in (a click paints) and `inspect_all_colours` (the bin's colour
+  grid and its search lent to a BwPopover, `Main._open_colours`, as the parts'
+  swatch opens it too; the bin's Colour section itself never in sight), BwField X/Y/Z on one row and
   turn on one row (`prop_x` … `prop_roll` for the page), − Step N + of M with
   step_earlier/step_later, a note field (`inspect_note`, Enter pins it,
   `Together.pin_comment`); the old Inspector stays made, `put_away` and
