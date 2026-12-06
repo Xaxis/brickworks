@@ -102,6 +102,14 @@ func _run() -> void:
 	if _ring == null:
 		_finish()
 		return
+	# The rings are the command registry's: no fault in its layout, and each
+	# command knows its ways (Command.radial), Delete at a part's foot.
+	var registry: Commands = _shell.get("commands")
+	var faults: PackedStringArray = registry.faults()
+	_check("the registry's rings have no fault (%s), and Delete knows its ways: %s" % [
+		"; ".join(faults) if not faults.is_empty() else "none", _shell.command("delete").radial],
+		faults.is_empty() and _shell.command("delete").radial.has("part S")
+		and _shell.command("delete").radial.has("simple part S"))
 	if _phone:
 		await _by_finger()
 	else:
@@ -215,7 +223,12 @@ func _result() -> Dictionary:
 		hidden.append(str(by_id.get(int(brick_id), "?")))
 	hidden.sort()
 	var focus: Control = root.gui_get_focus_owner()
-	var context: PopupMenu = _shell.context
+	# Which right-click menu is up, by its kind (Shell._contexts): "" for none.
+	var menu: String = ""
+	var contexts: Dictionary = _shell.get("_contexts")
+	for kind: String in contexts:
+		if contexts[kind] != null and (contexts[kind] as PopupMenu).visible:
+			menu = kind
 	return {"bytes": "\n".join(lines).md5_text(), "parts": lines.size(),
 		"selected": "|".join(picked).md5_text(), "selected_count": picked.size(),
 		"hidden": hidden.size(), "mode": _verbs.mode, "carrying": _builder.is_carrying(),
@@ -223,7 +236,7 @@ func _result() -> Dictionary:
 		"copied": Carry.clipboard.size(),
 		"view": "%.2f %.2f" % [_camera.get("_target_yaw"), _camera.get("_target_pitch")],
 		"focus": focus.get_class() if focus != null and focus.is_visible_in_tree() else "",
-		"menu": context != null and context.visible,
+		"menu": menu,
 		"palette": _shell.palette != null and _shell.palette.visible,
 		"playing": _shell.ticked("timeline") == 1}
 
@@ -239,9 +252,10 @@ func _settle_after() -> void:
 
 
 func _close_extras() -> void:
-	var context: PopupMenu = _shell.context
-	if context != null and context.visible:
-		context.hide()
+	var contexts: Dictionary = _shell.get("_contexts")
+	for kind: String in contexts:
+		if contexts[kind] != null and (contexts[kind] as PopupMenu).visible:
+			(contexts[kind] as PopupMenu).hide()
 	if _shell.palette != null and _shell.palette.visible:
 		_shell.palette.hide()
 	var steps: StepsBar = _main.get("_steps")
@@ -406,10 +420,11 @@ func _by_menu(command: String, ring: String) -> void:
 	if command.begins_with("colour:"):
 		(_main.get("_bin") as PartsBin).choose_colour(int(command.substr(7)))
 	elif command == "more":
+		# As a right click there opens it: the menu on empty space, or a part's.
 		if ring == "empty":
-			await _shell.run("palette")
+			_shell.open_context(_empty_point(), "empty")
 		else:
-			_shell.open_context(_point_of(_part))
+			_shell.open_context(_point_of(_part), "part")
 	else:
 		await _shell.run(command)
 
@@ -444,7 +459,7 @@ func _choose_on_ring(ring: String, ids: Array) -> Dictionary:
 	_ring.chosen.disconnect(heard)
 	var want: String = str(ids[-1])
 	if want.begins_with(">"):
-		want = str(RadialRings.THEN.get(want.substr(1), ""))
+		want = str(Commands.RADIAL_THEN.get(want.substr(1), ""))
 	return {"chose": chosen[0] == want}
 
 

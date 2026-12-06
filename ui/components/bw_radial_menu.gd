@@ -789,48 +789,86 @@ func _haptic() -> void:
 
 # -- layout and drawing ------------------------------------------------------
 
-## A size of the theme's RadialMenu, a finger's (name_touch) for a finger's
-## ring; the components' own until the theme has one.
-func _metric(name: String, mouse: float, finger: float) -> float:
-	var key := StringName(name + ("_touch" if by == By.TOUCH else ""))
-	if _ring.has_theme_constant(key, THEME_TYPE):
-		return float(_ring.get_theme_constant(key, THEME_TYPE))
-	return finger if by == By.TOUCH else mouse
+## A size of the theme's RadialMenu (ring, hole_least, icon), a finger's
+## ([param name]_touch) where it has one for a finger's ring.
+func _metric(name: String) -> float:
+	var touch := StringName(name + "_touch")
+	if by == By.TOUCH and _ring.has_theme_constant(touch, THEME_TYPE):
+		return float(_ring.get_theme_constant(touch, THEME_TYPE))
+	return float(_ring.get_theme_constant(StringName(name), THEME_TYPE))
 
 
-func _colour(name: StringName, token: String) -> Color:
-	if _ring.has_theme_color(name, THEME_TYPE):
-		return _ring.get_theme_color(name, THEME_TYPE)
-	return BwTokens.colour(token, BwTheme.dark)
+## An item's height: a control's at a desk, a fingertip for a finger (BwTokens).
+func _tall() -> float:
+	return float(BwTokens.CONTROL_TOUCH if by == By.TOUCH else BwTokens.CONTROL)
+
+
+## Its icon: the theme's, a fingertip's room's for a finger.
+func _icon_size() -> float:
+	return _metric("icon") * (1.2 if by == By.TOUCH else 1.0)
+
+
+func _colour(name: StringName) -> Color:
+	return _ring.get_theme_color(name, THEME_TYPE)
 
 
 func _font() -> Font:
-	if _ring.has_theme_font(&"font", THEME_TYPE):
-		return _ring.get_theme_font(&"font", THEME_TYPE)
-	return _ring.get_theme_default_font()
+	return _ring.get_theme_font(&"font", THEME_TYPE)
 
 
+## The theme's size for the words, a step up for a finger (BwTokens' body).
 func _font_size() -> int:
-	var key := StringName("font_size" + ("_touch" if by == By.TOUCH else ""))
-	if _ring.has_theme_font_size(key, THEME_TYPE):
-		return _ring.get_theme_font_size(key, THEME_TYPE)
-	return BwTokens.size("body" if by == By.TOUCH else "small")
+	return BwTokens.size("body") if by == By.TOUCH else _ring.get_theme_font_size(&"font_size", THEME_TYPE)
+
+
+## The most a hole is round what it is for: past this the ring would be
+## too far for the hand, and the part's ends may run under it.
+const HOLE_MOST := 150.0
 
 
 ## Where each item goes round [param at], the whole ring kept inside the
-## window (unless [param keep_centre]).
+## room (unless [param keep_centre]); drawn in nearer where the room is
+## narrower than the theme's ring (a phone's 390 points).
 func _lay_out(at: Vector2, keep_centre: bool = false) -> void:
-	var tall: float = _metric("item", 32.0, 44.0)
-	var gap: float = _metric("gap", 12.0, 14.0)
-	_hole = clampf(_hole, _metric("hole_least", 26.0, 36.0), _metric("hole_most", 150.0, 150.0))
+	var tall: float = _tall()
+	var gap: float = float(BwTokens.space("s3"))
+	_hole = clampf(_hole, _metric("hole_least"), HOLE_MOST)
+	var inside: Rect2 = (room if room.has_area() else get_viewport().get_visible_rect()).grow(-8.0)
+	var least: float = _hole + gap + tall * 0.5
+	var reach: float = maxf(_metric("ring"), least)
+	var bounds: Rect2 = _place_items(reach)
+	if bounds.size.x > inside.size.x and reach > least:
+		bounds = _place_items(maxf(least, reach - (bounds.size.x - inside.size.x) * 0.5))
+	_reach = 0.0
+	for rect: Rect2 in _rects:
+		for corner: Vector2 in [rect.position, rect.end, Vector2(rect.position.x, rect.end.y),
+				Vector2(rect.end.x, rect.position.y)]:
+			_reach = maxf(_reach, corner.length())
+	# The lit item's name takes a line under the ring.
+	bounds = bounds.merge(Rect2(Vector2(bounds.position.x, bounds.end.y), Vector2(1.0, tall + 8.0)))
+	var centre: Vector2 = at
+	if not keep_centre:
+		centre.x = clampf(centre.x, inside.position.x - bounds.position.x,
+			maxf(inside.position.x - bounds.position.x, inside.end.x - bounds.end.x))
+		centre.y = clampf(centre.y, inside.position.y - bounds.position.y,
+			maxf(inside.position.y - bounds.position.y, inside.end.y - bounds.end.y))
+	_centre = centre
+	for n: int in _anchors.size():
+		_anchors[n] += _centre
+	_make_nodes()
+
+
+## Each item's place [param reach] out from the middle: its rect, its icon's
+## middle and the side its words run, round the middle; their bounds.
+func _place_items(reach: float) -> Rect2:
+	var tall: float = _tall()
 	var font: Font = _font()
 	var size: int = _font_size()
-	var reach: float = maxf(_metric("reach", 84.0, 108.0), _hole + gap + tall * 0.5)
 	_rects = []
 	_sides = []
 	_lines = []
+	_anchors = []
 	_hint_for = -1
-	var anchors: Array[Vector2] = []
 	var bounds := Rect2()
 	for n: int in _items.size():
 		var item: Item = _items[n]
@@ -859,27 +897,9 @@ func _lay_out(at: Vector2, keep_centre: bool = false) -> void:
 			anchor.x = rect.position.x + tall * 0.5
 		_rects.append(rect)
 		_sides.append(side)
-		anchors.append(anchor)
+		_anchors.append(anchor)
 		bounds = rect if n == 0 else bounds.merge(rect)
-	_reach = 0.0
-	for rect: Rect2 in _rects:
-		for corner: Vector2 in [rect.position, rect.end, Vector2(rect.position.x, rect.end.y),
-				Vector2(rect.end.x, rect.position.y)]:
-			_reach = maxf(_reach, corner.length())
-	# The lit item's name takes a line under the ring.
-	bounds = bounds.merge(Rect2(Vector2(bounds.position.x, bounds.end.y), Vector2(1.0, tall + 8.0)))
-	var inside: Rect2 = (room if room.has_area() else get_viewport().get_visible_rect()).grow(-8.0)
-	var centre: Vector2 = at
-	if not keep_centre:
-		centre.x = clampf(centre.x, inside.position.x - bounds.position.x,
-			maxf(inside.position.x - bounds.position.x, inside.end.x - bounds.end.x))
-		centre.y = clampf(centre.y, inside.position.y - bounds.position.y,
-			maxf(inside.position.y - bounds.position.y, inside.end.y - bounds.end.y))
-	_centre = centre
-	_anchors = []
-	for anchor: Vector2 in anchors:
-		_anchors.append(anchor + _centre)
-	_make_nodes()
+	return bounds
 
 
 func _draw_ring() -> void:
@@ -895,20 +915,21 @@ func _draw_items() -> void:
 	var scale: float = lerpf(0.9, 1.0, t)
 	var alpha: float = lerpf(0.5, 1.0, t)
 	_ring.draw_set_transform(_centre, 0.0, Vector2(scale, scale))
-	var tall: float = _metric("item", 32.0, 44.0)
-	var icon_size: float = _metric("icon", 18.0, 24.0)
+	var tall: float = _tall()
+	var icon_size: float = _icon_size()
 	var font: Font = _font()
 	var size: int = _font_size()
-	var slice: Color = _colour(&"slice", "raised")
-	var lit: Color = _colour(&"slice_hover", "accent")
-	var ink: Color = _colour(&"ink", "ink")
-	var ink_lit: Color = _colour(&"ink_hover", "on_accent")
-	var faint: Color = _colour(&"ink_faint", "ink_faint")
-	var edge: Color = _colour(&"edge", "line_strong")
-	var shadow: Color = _colour(&"shadow", "shadow")
+	var slice: Color = _colour(&"slice")
+	var lit: Color = _colour(&"slice_hover")
+	var ink: Color = _colour(&"ink")
+	var ink_lit: Color = _colour(&"ink_hover")
+	var faint: Color = _colour(&"ink_faint")
+	var edge: Color = _colour(&"edge")
+	var shadow: Color = _colour(&"shadow")
 	# The hole: a soft edge round what is under the pointer, its way lit.
 	_ring.draw_arc(Vector2.ZERO, _hole, 0.0, TAU, 72, Color(slice, 0.55 * alpha), 5.0, true)
-	_ring.draw_arc(Vector2.ZERO, _hole, 0.0, TAU, 72, Color(edge, edge.a * alpha), 1.0, true)
+	var hole_edge: Color = _colour(&"hole_edge")
+	_ring.draw_arc(Vector2.ZERO, _hole, 0.0, TAU, 72, Color(hole_edge, hole_edge.a * alpha), 1.0, true)
 	if _active >= 0:
 		var mid: float = (_items[_active] as Item).dir * PI / 4.0 - PI / 2.0
 		_ring.draw_arc(Vector2.ZERO, _hole, mid - PI / 8.0, mid + PI / 8.0, 16,
@@ -1057,7 +1078,7 @@ class Item11y extends Control:
 			ring.draw_center = false
 			ring.set_border_width_all(BwTokens.FOCUS_WIDTH)
 			ring.set_corner_radius_all(int(size.y * 0.5) + BwTokens.FOCUS_OFFSET)
-			ring.border_color = menu._colour(&"focus", "focus")
+			ring.border_color = menu._colour(&"focus")
 			ring.anti_aliasing = true
 			draw_style_box(ring, Rect2(Vector2.ZERO, size).grow(BwTokens.FOCUS_OFFSET))
 

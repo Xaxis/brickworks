@@ -13254,15 +13254,22 @@ func _radial_armed() -> void:
 			_phone_hold.stop()
 
 
-## More: the whole menu for what the ring was on, where it opened: a part's
-## menu (a sheet on a phone), or for the view every command (Find a command).
+## More: the whole menu for what the ring was on, where it opened, as a right
+## click there opens it (_right_click): a part's, a sub-assembly's taken whole,
+## or empty space's (Commands.CONTEXT); a part's sheet on a phone, which has
+## no menu on empty space, so every command there (Find a command).
 func _radial_more(at: Vector2) -> void:
-	if _radial_on == "empty":
-		_shell.run("palette")
-	elif _phone != null:
-		_phone.open_context(str(_radial.get("title")))
+	if _phone != null:
+		if _radial_on == "empty":
+			_shell.run("palette")
+		else:
+			_phone.open_context(str(_radial.get("title")))
+	elif _radial_on == "empty":
+		_shell.open_context(at, "empty")
 	else:
-		_shell.open_context(at)
+		var whole: bool = _shell.assemblies != null \
+			and not _shell.assemblies.selected_assembly().is_empty()
+		_shell.open_context(at, "group" if whole else "part")
 
 
 ## The parts' search with the keys in it: "/", and the radial menu's Search

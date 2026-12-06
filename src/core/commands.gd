@@ -72,6 +72,9 @@ class Command extends RefCounted:
 	var synonyms: PackedStringArray = PackedStringArray()
 	## Its words where a bar has a fingertip's room ([constant Commands.SHORT]).
 	var short: String = ""
+	## Its ways on the radial menu's rings, "part N", "empty SW" ([constant
+	## Commands.RADIAL]; Simple's "simple part S").
+	var radial: PackedStringArray = PackedStringArray()
 	## The registry's answer to whether it may run now ([method enabled]).
 	var allowed: Callable = Callable()
 
@@ -488,6 +491,60 @@ const SHORT: Dictionary = {"panel_parts": "Parts", "panel_colour": "Colour", "ro
 ## The phone's row's last button, every menu's commands: no command.
 const MORE := "More"
 
+## The radial menu's rings (radialmenu; ui/components/bw_radial_menu.gd, rung by
+## src/ui/radial_rings.gd): by ring, each of its ways (N, NE, E, SE, S, SW, W,
+## NW) a command. Fixed: a command keeps its way, and a way with nothing is
+## left empty, so the hand learns where each is (docs/NEXTGEN.md 3b and 3c).
+## ">ring" opens a second ring of that name; "a|b" is b where it can run and a
+## elsewhere (Swap, or Hinge on a part that hangs from one, in one place);
+## "more" is the whole menu for what the ring is on. No AI on any ring.
+const RADIAL: Dictionary = {
+	"part": {"N": "rotate_held", "NE": ">colour", "E": "copy", "SE": "select_connected",
+		"S": "delete", "SW": ">hide", "W": "replace|swing", "NW": "more"},
+	"parts": {"N": "rotate_held", "NE": ">colour", "E": "copy", "SE": "select_connected",
+		"S": "delete", "SW": ">hide", "W": "make_submodel", "NW": "more"},
+	"empty": {"N": "mode_place", "NE": ">view", "E": "paste", "SE": "redo", "S": "search_parts",
+		"SW": "undo", "W": "timeline", "NW": "more"},
+	"hide": {"SW": "hide", "W": "isolate", "S": "show_all"},
+	"view": {"NE": "fit", "N": "view_top", "E": "view_right", "S": "view_front", "W": "view_left"},
+}
+
+## Simple's rings: its own few verbs, each in the way Full has it, run as
+## Simple runs them (SimpleLayer.run_key); its Copy is a copy beside the part.
+const SIMPLE_RADIAL: Dictionary = {
+	"part": {"N": "rotate_held", "NE": ">colour", "E": "duplicate", "S": "delete"},
+	"parts": {"N": "rotate_held", "NE": ">colour", "E": "duplicate", "S": "delete"},
+	"empty": {"NE": "fit", "SE": "redo", "S": "search_parts", "SW": "undo"},
+}
+
+## What a second ring's item chooses when let go on before its ring opens:
+## Colour paints with the colour in hand, Hide hides, View fits.
+const RADIAL_THEN: Dictionary = {"colour": "paint", "hide": "hide", "view": "fit"}
+
+## A command's word on the ring, where its short word ([constant SHORT]) or its
+## label is longer than a fingertip's room; a second ring's word and name.
+const RADIAL_WORDS: Dictionary = {"select_connected": "Connected", "replace": "Swap",
+	"swing": "Hinge", "make_submodel": "Group", "mode_place": "Last part", "search_parts": "Search",
+	"timeline": "Steps", "show_all": "Show all", "isolate": "Only this", "view_top": "Top",
+	"view_right": "Side", "view_front": "Front", "view_left": "Left", "find_colour": "All colours",
+	">colour": "Colour", ">hide": "Hide", ">view": "View"}
+const RADIAL_RING_NAMES: Dictionary = {"colour": "Colour", "hide": "Hide or show", "view": "View from"}
+
+## The ring's pictures for the commands with none of their own ([member
+## Command.icon]), and for its second rings.
+const RADIAL_ICONS: Dictionary = {"rotate_held": "rotate", "make_submodel": "submodel",
+	"mode_place": "build", "redo": "redo", "undo": "undo", "search_parts": "search",
+	"timeline": "timeline", "fit": "fit", "view_top": "orbit", "view_right": "orbit",
+	"view_front": "orbit", "view_left": "orbit", "find_colour": "paint", ">colour": "paint",
+	">hide": "hide", ">view": "orbit"}
+
+## The command names [param spec], a way of a ring: "a|b" both; none for a
+## second ring or "more".
+static func radial_names(spec: String) -> PackedStringArray:
+	if spec.begins_with(">") or spec == "more":
+		return PackedStringArray()
+	return PackedStringArray(spec.split("|"))
+
 
 ## The phone's row as [what, word, icon]: PhoneShell's buttons.
 static func phone_bar() -> Array:
@@ -581,6 +638,14 @@ static func _index() -> void:
 	for item: String in MORE_TILES:
 		if not _spot(item).has("phone"):
 			_spot(item)["phone"] = "tile"
+	for rings: Array in [[RADIAL, ""], [SIMPLE_RADIAL, "simple "]]:
+		for ring: String in rings[0]:
+			var ways: Dictionary = rings[0][ring]
+			for way: String in ways:
+				for name: String in radial_names(str(ways[way])):
+					var radial: PackedStringArray = _spot(name).get("radial", PackedStringArray())
+					radial.append("%s%s %s" % [rings[1], ring, way])
+					_spot(name)["radial"] = radial
 
 
 static func _spot(name: String) -> Dictionary:
@@ -617,6 +682,7 @@ func _place(command: Command) -> void:
 	command.phone = str(spot.get("phone", ""))
 	command.modes = "both" if command.name in SIMPLE else "full"
 	command.short = str(SHORT.get(command.name, ""))
+	command.radial = spot.get("radial", PackedStringArray())
 	command.synonyms = PackedStringArray(SYNONYMS.get(command.name, []))
 
 
@@ -725,4 +791,24 @@ func faults() -> PackedStringArray:
 	for name: String in ICONS:
 		if not ResourceLoader.exists("res://assets/ui/tools/%s.svg" % ICONS[name]):
 			out.append("%s has no icon %s" % [name, ICONS[name]])
+	# The radial menu's rings: each way a command, a second ring that is one, a
+	# way named once; their words and pictures for commands there are.
+	const WAYS: Array[String] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+	for rings: Dictionary in [RADIAL, SIMPLE_RADIAL]:
+		for ring: String in rings:
+			for way: String in rings[ring]:
+				var spec: String = str(rings[ring][way])
+				if not way in WAYS:
+					out.append("the radial menu's %s ring has a way %s" % [ring, way])
+				if spec.begins_with(">") and not RADIAL.has(spec.substr(1)) and spec != ">colour":
+					out.append("the radial menu's %s ring opens %s, which no ring is" % [ring, spec])
+				for name: String in radial_names(spec):
+					if not by_name.has(name):
+						out.append("the radial menu's %s ring lists %s, which no command is" % [ring, name])
+	for name: String in RADIAL_WORDS.keys() + RADIAL_ICONS.keys():
+		if not name.begins_with(">") and not by_name.has(name):
+			out.append("%s has the radial menu's words or picture, and no command is" % name)
+	for name: String in RADIAL_ICONS:
+		if not ResourceLoader.exists("res://assets/ui/tools/%s.svg" % RADIAL_ICONS[name]):
+			out.append("%s has no icon %s" % [name, RADIAL_ICONS[name]])
 	return out

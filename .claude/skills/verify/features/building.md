@@ -493,8 +493,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   for `BwRadialMenu.ARM_MS` (110 ms; the view stops turning with it) shows
   the ring at `SHOW_MS` (230 ms) in that frame, round the press, the hole
   sized round the part's or the selection's box on the screen. Items are
-  Shell commands by name (`RadialRings.RADIAL`, the registry's shape: part,
-  parts, empty; second rings colour, hide, view; `SIMPLE_RADIAL` in Simple,
+  the command registry's (`Commands.RADIAL`: part, parts, empty, each way a
+  command, `Command.radial` its ways; second rings colour, hide, view; `Commands.SIMPLE_RADIAL` in Simple,
   run by `SimpleLayer.run_key`), chosen through `Shell.run` (a colour as
   `PartsBin.choose_colour`, a swatch's press); a lit colour is shown on the
   selection by `BrickWorld.set_painted` and put back. A right button let go

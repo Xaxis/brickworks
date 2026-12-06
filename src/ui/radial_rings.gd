@@ -1,65 +1,16 @@
 ## The radial menu's rings (BwRadialMenu), made from the commands: what is
 ## under the hand, its most used commands, each where it always is.
 ##
-## A ring is eight ways, each a command's name ([constant RADIAL]). The
-## command's words, key, whether it can run and whether it is on come from
-## Shell, and choosing an item runs it as its menu row does (Shell.run), so
-## a command does the same thing, and is called the same, from the ring, the
-## menus, the keys and Find a command. Until the command registry
-## (src/core/commands.gd) holds each command's place on the rings, this
-## table is it, in the registry's own shape.
+## A ring is eight ways, each a command, as the command registry places them
+## (Commands.RADIAL; Simple's Commands.SIMPLE_RADIAL), every command knowing
+## its own ways (Command.radial). The command's words, key, picture, whether
+## it can run and whether it is on are its own, and choosing an item runs it
+## as its menu row does (Shell.run), so a command does the same thing, and is
+## called the same, from the ring, the menus, the keys and Find a command.
 ##
 ## No AI on any ring (docs/NEXTGEN.md 6): a builder's own tools only.
 class_name RadialRings
 extends RefCounted
-
-## The rings by name, way by way (BwRadialMenu.DIRS): a command, ">ring" for
-## a second ring, "a|b" for b where it can run and a elsewhere (Swap, or
-## Hinge on a hinged part, in one place), and "more" for the whole menu.
-const RADIAL: Dictionary = {
-	"part": {"N": "rotate_held", "NE": ">colour", "E": "copy", "SE": "select_connected",
-		"S": "delete", "SW": ">hide", "W": "replace|swing", "NW": "more"},
-	"parts": {"N": "rotate_held", "NE": ">colour", "E": "copy", "SE": "select_connected",
-		"S": "delete", "SW": ">hide", "W": "make_submodel", "NW": "more"},
-	"empty": {"N": "mode_place", "NE": ">view", "E": "paste", "SE": "redo", "S": "search_parts",
-		"SW": "undo", "W": "timeline", "NW": "more"},
-	"hide": {"SW": "hide", "W": "isolate", "S": "show_all"},
-	"view": {"NE": "fit", "N": "view_top", "E": "view_right", "S": "view_front", "W": "view_left"},
-}
-
-## Simple's rings: its own few verbs, each in the way Full has it (Copy is
-## Simple's Copy, a copy beside it, as its button), run as Simple runs them
-## (SimpleLayer.run_key). Simple has no hiding, sub-models or whole menu.
-const SIMPLE_RADIAL: Dictionary = {
-	"part": {"N": "rotate_held", "NE": ">colour", "E": "duplicate", "S": "delete"},
-	"parts": {"N": "rotate_held", "NE": ">colour", "E": "duplicate", "S": "delete"},
-	"empty": {"NE": "fit", "SE": "redo", "S": "search_parts", "SW": "undo"},
-}
-
-## What a second ring's item chooses when let go on before its ring opens:
-## Colour paints with the colour in hand, Hide hides, View fits.
-const THEN: Dictionary = {"colour": "paint", "hide": "hide", "view": "fit"}
-
-## The words on the ring where the menu's are longer than a fingertip's
-## room; the menu's whole words are its name, said under the ring and to a
-## screen reader.
-const WORDS: Dictionary = {"rotate_held": "Turn", "select_connected": "Connected",
-	"replace": "Swap", "swing": "Hinge", "make_submodel": "Group", "mode_place": "Last part",
-	"search_parts": "Search", "timeline": "Steps", "show_all": "Show all", "isolate": "Only this",
-	"view_top": "Top", "view_right": "Side", "view_front": "Front", "view_left": "Left",
-	"find_colour": "All colours", "more": "More", "colour": "Colour", "hide": "Hide",
-	"view": "View"}
-
-## A second ring's whole name.
-const RING_NAMES: Dictionary = {"colour": "Colour", "hide": "Hide or show", "view": "View from"}
-
-## Each item's picture, res://assets/ui/tools/<name>.svg.
-const ICONS: Dictionary = {"rotate_held": "rotate", "colour": "paint", "copy": "copy",
-	"select_connected": "select_more", "delete": "delete", "hide": "hide", "isolate": "isolate",
-	"show_all": "show_all", "replace": "replace", "swing": "swing", "make_submodel": "submodel",
-	"mode_place": "build", "view": "orbit", "fit": "fit", "view_top": "orbit", "view_right": "orbit",
-	"view_front": "orbit", "view_left": "orbit", "paste": "paste", "redo": "redo",
-	"search_parts": "search", "undo": "undo", "timeline": "timeline", "find_colour": "paint"}
 
 ## Colours on the Colour ring, at most: the eighth way is every colour.
 const COLOURS := 7
@@ -84,7 +35,8 @@ func ring(name: String) -> Array:
 	if name == "colour":
 		return _colour_ring()
 	var items: Array = []
-	var ways: Dictionary = (SIMPLE_RADIAL if simple != null else RADIAL).get(name, RADIAL.get(name, {}))
+	var ways: Dictionary = (Commands.SIMPLE_RADIAL if simple != null else Commands.RADIAL).get(name,
+		Commands.RADIAL.get(name, {}))
 	for way: String in ways:
 		var item: BwRadialMenu.Item = _item(str(ways[way]))
 		if item == null:
@@ -108,11 +60,11 @@ func _item(spec: String) -> BwRadialMenu.Item:
 	if id.begins_with(">"):
 		var sub: String = id.substr(1)
 		item.id = id
-		item.words = _tr(WORDS.get(sub, sub.capitalize()))
-		item.name = _tr(RING_NAMES.get(sub, item.words))
-		item.icon = _icon(sub)
+		item.words = _tr(Commands.RADIAL_WORDS.get(id, sub.capitalize()))
+		item.name = _tr(Commands.RADIAL_RING_NAMES.get(sub, item.words))
+		item.icon = _icon(str(Commands.RADIAL_ICONS.get(id, "")))
 		item.sub = ring.bind(sub)
-		item.then = str(THEN.get(sub, ""))
+		item.then = str(Commands.RADIAL_THEN.get(sub, ""))
 		# The views are open with nothing to fit; Colour and Hide want a part.
 		item.enabled = sub == "view" or shell.can(item.then)
 		if not item.then.is_empty():
@@ -123,14 +75,19 @@ func _item(spec: String) -> BwRadialMenu.Item:
 		item.words = _tr("More")
 		item.name = _tr("Every command for it")
 		return item
-	var command: Shell.Command = shell.command(id)
+	var command: Commands.Command = shell.command(id)
 	if command == null:
 		return null
 	item.id = id
-	item.name = _tr(command.words.trim_suffix("…"))
-	item.words = _tr("Copy" if id == "duplicate" and simple != null else WORDS.get(id, item.name))
+	item.name = _tr(command.label())
+	# The ring's word, else the command's word for a fingertip's room, else
+	# its label; Simple's Copy is its Duplicate, as its own button says.
+	var words: String = str(Commands.RADIAL_WORDS.get(id, command.short if not command.short.is_empty()
+		else command.label()))
+	item.words = _tr("Copy" if id == "duplicate" and simple != null else words)
 	item.key = shell.key_words(id)
-	item.icon = _icon(id)
+	item.icon = _icon(command.icon if not command.icon.is_empty()
+		else str(Commands.RADIAL_ICONS.get(id, "")))
 	item.enabled = shell.can(id)
 	item.ticked = shell.ticked(id)
 	return item
@@ -268,7 +225,9 @@ func end_preview() -> void:
 ## largest the ring shows it, a finger's 24 units, so it is sharp on a dense
 ## screen too.
 static func _icon(name: String) -> Texture2D:
-	var path: String = "res://assets/ui/tools/%s.svg" % str(ICONS.get(name, name))
+	if name.is_empty():
+		return null
+	var path: String = "res://assets/ui/tools/%s.svg" % name
 	return Icons.texture_for(path, 24.0, 2.0) if FileAccess.file_exists(path) else null
 
 
