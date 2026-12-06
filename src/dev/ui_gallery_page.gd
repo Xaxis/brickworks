@@ -693,7 +693,9 @@ class RadialSample extends Control:
 		var hole: float = float(get_theme_constant(&"hole_least", &"RadialMenu"))
 		var font: Font = get_theme_font(&"font", &"RadialMenu")
 		var px: int = get_theme_font_size(&"font_size", &"RadialMenu")
-		draw_circle(centre + Vector2(0, 6), ring + 4.0, Color(get_theme_color(&"shadow", &"RadialMenu"), 0.35))
+		# Its shadow under the ring alone: the hole shows what is under it.
+		draw_arc(centre + Vector2(0, 6), (ring + hole) * 0.5 + 2.0, 0.0, TAU, 64,
+			Color(get_theme_color(&"shadow", &"RadialMenu"), 0.3), ring - hole + 8.0, true)
 		var words: Array[String] = ["Copy", "Paint", "Turn", "Hide", "Delete", "Select"]
 		for index: int in words.size():
 			var from: float = TAU * index / words.size() - PI * 0.5 - PI / words.size()
