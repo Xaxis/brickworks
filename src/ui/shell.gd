@@ -285,8 +285,8 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 		store.renamed_save.connect(func(_from: String, _to: String) -> void: _warm_recent(0.5))
 		_warm_recent(3.0)
 
-	for menu: Array in MENUS:
-		_menus.append(_menu(str(menu[0]), menu[1]))
+	for n: int in MENUS.size():
+		_menus.append(_menu(str(MENUS[n][0]), menu_rows(n)))
 	for button: MenuButton in _menus:
 		bar.menus.add_child(button)
 	_fold_into(bar.more)
@@ -1909,10 +1909,11 @@ func _fold_into(more: MenuButton) -> void:
 	popup.add_theme_font_size_override("font_size", 13)
 	popup.submenu_popup_delay = SUBMENU_DELAY
 	_with_submenus.append(popup)
-	for menu: Array in MENUS:
+	for n: int in MENUS.size():
+		var menu: Array = MENUS[n]
 		var sub := PopupMenu.new()
 		sub.name = "folded_" + str(menu[0]).to_lower()
-		_fill(sub, menu[1])
+		_fill(sub, menu_rows(n))
 		sub.id_pressed.connect(_on_id)
 		sub.about_to_popup.connect(func() -> void: _refresh(sub))
 		sub.visibility_changed.connect(_show_row_point.bind(popup, sub))
@@ -2209,6 +2210,38 @@ func app_rows() -> Array:
 	return out
 
 
+## Whether the app's own menu's rows are Help's: in a browser under the
+## studio's frame (no phone), where a separate Menu beside Account stood on a
+## wide window whose menus were already on the bar (the lead, 12-06). The
+## bar's Find a command and Account are their own controls there.
+func app_rows_in_help() -> bool:
+	return bool(ModelBar.AppHeader.web_layout) and app != null and app.get("_phone") == null
+
+
+## The menu bar's menu called [param title] ("Help"), or null before it is made.
+func menu_popup(title: String) -> PopupMenu:
+	for n: int in mini(_menus.size(), MENUS.size()):
+		if str(MENUS[n][0]) == title:
+			return _menus[n].get_popup()
+	return null
+
+
+## Menu [param n]'s rows: Commands.MENUS', and Help with the app's own menu's
+## rows after its own where [method app_rows_in_help].
+func menu_rows(n: int) -> Array:
+	var rows: Array = MENUS[n][1]
+	if str(MENUS[n][0]) != "Help" or not app_rows_in_help():
+		return rows
+	var out: Array = rows.duplicate()
+	out.append("-")
+	for row: String in app_rows():
+		if row != "palette" and row != "account" and not (row == "-" and str(out.back()) == "-"):
+			out.append(row)
+	while str(out.back()) == "-":
+		out.pop_back()
+	return out
+
+
 ## The menus as a phone's More lists them: Commands.touch_menus.
 static func touch_menus() -> Array:
 	return Commands.touch_menus()
@@ -2259,11 +2292,11 @@ func _fill_again() -> void:
 	for n: int in _menus.size():
 		var popup: PopupMenu = _menus[n].get_popup()
 		popup.clear(true)
-		_fill(popup, MENUS[n][1])
+		_fill(popup, menu_rows(n))
 	# And each menu's rows in "…", folded where the menu bar is narrow.
 	for n: int in _folded.size():
 		_folded[n].clear(true)
-		_fill(_folded[n], MENUS[n][1])
+		_fill(_folded[n], menu_rows(n))
 	# The app's menu too: Beta hub is in it for a tester alone.
 	var app_menu: PopupMenu = bar.mark.get_popup()
 	app_menu.clear(true)
@@ -2815,7 +2848,9 @@ func set_beta_open(on: bool) -> void:
 ## In the top bar while the beta is open; a phone's bar has no room for it,
 ## and More holds Help's Report a bug… there.
 func _report_shown() -> bool:
-	return beta_open and not Phone.on()
+	# Not under the studio's frame (no phone): its right side is Simple | Full,
+	# Share and Account, and Report a bug… is Help's (the lead, 12-06).
+	return beta_open and not Phone.on() and app != null and app.get("_phone") != null
 
 
 func _report_from_now() -> String:

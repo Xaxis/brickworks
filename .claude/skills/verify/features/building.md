@@ -518,7 +518,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `app menu in a browser` (preview check `app_menu`) does it in a browser at
   1280 and 390 wide, reads the mark's colours off the canvas, opens the
   rows from Menu at the right, and follows the mark to the site's header
-  (before appchrome, Back to brickworks.diy).
+  (before appchrome, Back to brickworks.diy). Under the studio's frame in a
+  browser (12-06) a wide window has no Menu beside Account and no Report a
+  bug button: the app's own rows are at the end of Help (`Shell.menu_rows`,
+  page state `help_menu`), Find a command and Account being the bar's own,
+  and the flow opens Help there; the viewer, Build it and a narrow window keep Menu.
 - `one header in every mode` (`src/ui/app_header.gd`, appchrome 2026-11-23):
   the menu bar is the site's header (web/site.css `.site-head`, 60 points and
   a line, `--bg`, the 26-point mark and 18-point name, 44-point controls,
@@ -2090,9 +2094,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   are off while the assistant is off". On again, all of it is back and the
   connector as it was; its column opens, since it was asked for. A first visit
   builds by hand (a builder on Reddit, 2026-10-13: "a LOT of us… building
-  freely and building things that are not AI designed"), with one button along
-  the top of the model, "Show the assistant", shown once: one press does what
-  Settings does. Anyone who comes for the assistant or the connector reaches
+  freely and building things that are not AI designed"), and nothing over the
+  model offers the assistant (docs/NEXTGEN.md 6, 12-06): Settings or Tools turn
+  it on (`Main._offer_assistant` puts its line up only for a probe that asks,
+  `offer_for_probe`). Anyone who comes for the assistant or the connector reaches
   it in one step: `/app?assistant=on` (`--assistant=on` on the desktop,
   `Main._assistant_from_address`) turns it on and remembers it before
   anything is built, opens its column, and takes the parameter off the

@@ -617,6 +617,13 @@ func _fit_header() -> void:
 			fits = _fitting_pt(gutter, 0, not switch_folded)
 		_show_switch()
 		_fold_menus(shown)
+		# In a browser under the studio's frame the app's own menu's rows are
+		# Help's (Shell.menu_rows): a separate Menu beside Account stood on a
+		# wide window whose menus were on the bar (the lead, 12-06). The one
+		# Menu is the menus folded on a narrow window; the plain header (the
+		# viewer, Build it) keeps it, having no menus.
+		if home != null and framed:
+			mark.visible = plain
 		pt = minf(pt, maxf(fits, 0.5))
 	points = pt
 	var density: float = Icons.density(brand)

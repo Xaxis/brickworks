@@ -1158,6 +1158,9 @@ func _tell_page_now() -> void:
 		# The rows of the app's menu while it is open (ModelBar.mark), for
 		# tools/web/app_menu_flow.mjs: [] while it is shut.
 		"app_menu": _open_rows(_bar.mark.get_popup()) if _bar != null and _bar.mark != null else [],
+		# Help's rows while it is open: in a browser under the studio's frame
+		# the app's own menu's rows are its (Shell.menu_rows, app_menu_flow).
+		"help_menu": _open_rows(_shell.menu_popup("Help")) if _shell != null and _shell.menu_popup("Help") != null else [],
 		# Find a command, open or not, what is typed and its rows
 		# (tools/web/palette_flow.mjs).
 		"palette": _shell._palette.page_state() if _shell != null and _shell._palette != null else {},
@@ -10555,10 +10558,12 @@ func _offer_assistant(notes: Control) -> void:
 	var first_visit: bool = str(ShellPrefs.value("assistant")).is_empty() \
 		and not ShellPrefs.assistant_shown() \
 		and not bool(ShellPrefs.value("assistant_offered"))
-	# Not over a copy on its way from Open in Brickworks, which offers its
-	# own first acts (FirstActs): this waits for the person's next visit.
-	if first_visit and _viewing.is_empty() and _copying.is_empty() \
-			and (offer_for_probe or _gate_wanted()):
+	# Never put up for a person (docs/NEXTGEN.md 6: AI is opt-in and quiet,
+	# no AI button in the person's face; the lead, 12-06): the assistant is
+	# turned on in Settings or Tools, and once on it has its column. The line
+	# stays made for the notice strip's chip layout checks (phonechrome),
+	# which put it up for themselves, until the notices move to toasts.
+	if first_visit and _viewing.is_empty() and _copying.is_empty() and offer_for_probe:
 		_offer.visible = true
 		ShellPrefs.put("assistant_offered", true)
 
