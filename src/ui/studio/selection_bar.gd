@@ -38,6 +38,9 @@ var room_of: Callable
 var allowed: Callable = func() -> bool: return true
 ## The menu on a part, at a point (Shell.open_context).
 var open_more: Callable
+## The commands it offers, when not every one of [constant ITEMS]: Simple's
+## (Commands.SIMPLE), whose bar has no More, as Simple has no menu on a part.
+var only: Array = []
 
 var _buttons: Dictionary = {}
 var _box: AABB = AABB()
@@ -56,6 +59,8 @@ func _ready() -> void:
 	add_child(row)
 	var finger: float = Phone.px(get_viewport(), Phone.TARGET) if Phone.on() else 38.0
 	for item: Array in ITEMS:
+		if not only.is_empty() and not only.has(str(item[0])):
+			continue
 		if str(item[0]) == "more":
 			var line := VSeparator.new()
 			line.theme_type_variation = &"BarLine"

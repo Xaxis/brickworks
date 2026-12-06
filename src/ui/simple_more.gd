@@ -154,27 +154,20 @@ func build(per_point: float) -> void:
 		if child != _debounce:
 			remove_child(child)
 			child.queue_free()
-	var face := StyleBoxFlat.new()
-	# Opaque, as every sheet's body (devicewalk2): Simple's chips read through.
-	face.bg_color = Color(0.11, 0.12, 0.14, 1.0)
-	face.set_corner_radius_all(ceili(p(16)))
-	face.border_color = Color(1, 1, 1, 0.1)
-	face.set_border_width_all(1)
-	face.set_content_margin_all(p(10))
-	face.shadow_color = Color(0, 0, 0, 0.35)
-	face.shadow_size = ceili(p(10))
-	add_theme_stylebox_override("panel", SimpleLayer.smooth(face, Icons.density(self), p(1.0)))
+	# Simple's theme at Simple's scale (SimpleLook): opaque, as every sheet's
+	# body (devicewalk2), so Simple's chips never read through.
+	theme = layer.get("_look") if layer != null else null
+	theme_type_variation = &"SimpleSheet"
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", ceili(p(8)))
+	column.theme_type_variation = &"SimpleSheetColumn"
 	add_child(column)
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", ceili(p(8)))
+	head.theme_type_variation = &"SimpleSheetRow"
 	column.add_child(head)
 	_title = Label.new()
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", ceili(p(17)))
-	_title.add_theme_color_override("font_color", Color(1, 1, 1, 0.94))
+	_title.theme_type_variation = &"SimpleSheetTitle"
 	_title.clip_text = true
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(_title)
@@ -185,35 +178,25 @@ func build(per_point: float) -> void:
 	_close.custom_minimum_size = Vector2(p(44), p(44))
 	_close.icon = Icons.icon_for(Toolbar.TOOLS + "close.svg", p(20), Icons.density(self))
 	_close.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# Rounded a point short of half its width: at exactly half, the box's
-	# two halves overlap down the middle and its see-through ground showed
-	# there as a line through the circle.
-	_dress(_close, p(21), Color(1, 1, 1, 0.06))
+	# Rounded a point short of half its width (SimpleClose): at exactly half,
+	# the box's two halves overlap down the middle and its see-through ground
+	# showed there as a line through the circle.
+	_close.theme_type_variation = &"SimpleClose"
 	_close.pressed.connect(close)
 	head.add_child(_close)
 	_search = LineEdit.new()
 	_search.name = "simple_more_search"
 	_search.custom_minimum_size = Vector2(0, p(46))
-	_search.add_theme_font_size_override("font_size", ceili(p(16)))
+	_search.theme_type_variation = &"SimpleSearch"
 	_search.clear_button_enabled = true
 	_search.right_icon = Icons.icon_for(Toolbar.TOOLS + "search.svg", p(18), Icons.density(self))
-	for state: String in ["normal", "focus", "read_only"]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = Color(1, 1, 1, 0.07)
-		box.set_corner_radius_all(ceili(p(12)))
-		box.border_color = Color(0.36, 0.6, 1.0, 0.9) if state == "focus" else Color(1, 1, 1, 0.12)
-		box.set_border_width_all(ceili(p(2)) if state == "focus" else 1)
-		box.content_margin_left = p(14)
-		box.content_margin_right = p(10)
-		_search.add_theme_stylebox_override(state, SimpleLayer.smooth(box, Icons.density(self), p(1.0)))
 	_search.text_changed.connect(func(_text: String) -> void: _debounce.start())
 	_search.text_submitted.connect(_take_first)
 	_search.gui_input.connect(_search_input)
 	column.add_child(_search)
 	_line = Label.new()
 	_line.name = "simple_more_line"
-	_line.add_theme_font_size_override("font_size", ceili(p(13)))
-	_line.add_theme_color_override("font_color", Color(0.75, 0.77, 0.81))
+	_line.theme_type_variation = &"SimpleSheetLine"
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_line.max_lines_visible = 2
 	column.add_child(_line)
@@ -229,8 +212,7 @@ func build(per_point: float) -> void:
 	_grid = GridContainer.new()
 	_grid.name = "simple_more_grid"
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_grid.add_theme_constant_override("h_separation", ceili(p(6)))
-	_grid.add_theme_constant_override("v_separation", ceili(p(6)))
+	_grid.theme_type_variation = &"SimpleSheetGrid"
 	_scroll.add_child(_grid)
 	_sight = ThumbTile.Sight.new(_scroll, _grid)
 	if kind >= 0:
@@ -770,7 +752,7 @@ func _part_cell(part: String) -> Button:
 		cell.set_meta("refused", why)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override("separation", 0)
+	column.theme_type_variation = &"SimpleCellColumn"
 	cell.add_child(column)
 	# The cell's width for the name, not the picture's.
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, ceili(p(4)))
@@ -791,7 +773,7 @@ func _part_cell(part: String) -> Button:
 	cell.gui_input.connect(_cell_input.bind(cell))
 	cell.pressed.connect(_cell_pressed.bind(cell))
 	if part == (like if not like.is_empty() else str(layer.call("chosen_brick"))):
-		_dress(cell, p(12), Color(0.2, 0.3, 0.46, 1.0), SimpleLayer.LIT)
+		cell.theme_type_variation = &"SimpleCellOn"
 	return cell
 
 
@@ -804,7 +786,7 @@ func _colour_cell(code: int) -> Button:
 	cell.set_meta("colour", code)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override("separation", ceili(p(4)))
+	column.theme_type_variation = &"SimpleSwatchColumn"
 	cell.add_child(column)
 	# The cell's width, not the dot's: a column as wide as its 40-point dot
 	# broke Orange into Orang and e (a Button lays out no children).
@@ -829,7 +811,7 @@ func _new_cell(called: String) -> Button:
 	cell.custom_minimum_size = Vector2(p(_cell.x), p(_cell.y))
 	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cell.clip_contents = true
-	_dress(cell, p(12), Color(0.2, 0.22, 0.26, 1.0))
+	cell.theme_type_variation = &"SimpleCell"
 	return cell
 
 
@@ -843,27 +825,8 @@ func _name_label(said: String, dim: bool) -> Label:
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", ceili(p(12)))
-	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.45 if dim else 0.82))
+	label.theme_type_variation = &"SimpleCellNameDim" if dim else &"SimpleCellName"
 	return label
-
-
-## A button's faces: [param ground], rounded [param radius], lit by
-## [param edge] when given, a keyboard's focus ringed.
-func _dress(button: Button, radius: float, ground: Color, edge: Color = Color(1, 1, 1, 0.1)) -> void:
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
-		var face := StyleBoxFlat.new()
-		face.bg_color = ground.lightened(0.08) if state.begins_with("hover") else ground
-		if state == "pressed":
-			face.bg_color = Color(0.2, 0.3, 0.46, 1.0)
-		face.set_corner_radius_all(ceili(radius))
-		var lit: bool = edge != Color(1, 1, 1, 0.1)
-		face.border_color = Color(0.36, 0.6, 1.0, 1.0) if state == "focus" else edge
-		face.set_border_width_all(ceili(p(2)) if lit or state == "focus" else 1)
-		face.set_content_margin_all(p(4))
-		if state == "focus":
-			face.draw_center = true
-		button.add_theme_stylebox_override(state, SimpleLayer.smooth(face, Icons.density(self), p(1.0)))
 
 
 # -- taps, drags and keys -------------------------------------------------------------

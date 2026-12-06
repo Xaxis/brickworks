@@ -28,6 +28,12 @@ var finder: Button
 var undo_button: Button
 var redo_button: Button
 var share_button: Button
+## Save, before Share, in Simple alone (simpleshell): Full saves from its
+## File menu and its key, and Simple has no menus.
+var save_button: Button
+## Whether the studio's frame lays this bar out (Main, a desktop's width):
+## then Simple keeps its tab, Undo, Redo and Share ([method set_simple]).
+var framed: bool = false
 signal command_wanted(name: String)
 
 var store: ModelStore
@@ -305,6 +311,8 @@ func _build() -> void:
 		controls_picked.emit(layer), &"simple" if simple else &"full")
 	row.add_child(controls)
 	# Share, the one strong button, before your account (studioshell).
+	save_button = _studio_button(row, "save", "Save", "save", &"SecondaryButton", "save")
+	save_button.visible = false
 	share_button = _studio_button(row, "share", "Share", "share", &"PrimaryButton", "share")
 	# In a browser the app's menu, Menu, before Account: the site's phone
 	# header has its Menu there, and your account last at the far right.
@@ -427,7 +435,7 @@ func _studio_button(row: Container, called: String, words: String, picture: Stri
 ## (Shell): [param tip] gives "Undo   Ctrl+Z" for "undo".
 func tell_tips(tip: Callable) -> void:
 	for pair: Array in [[finder, "palette"], [undo_button, "undo"], [redo_button, "redo"],
-			[share_button, "share"]]:
+			[share_button, "share"], [save_button, "save"]]:
 		var button: Button = pair[0]
 		if button != null:
 			button.tooltip_text = str(tip.call(str(pair[1])))
@@ -447,7 +455,7 @@ func show_unsaved() -> void:
 	if tabs != null and store != null:
 		tabs.show_unsaved(store.has_unsaved_work())
 	if can_command.is_valid():
-		for pair: Array in [[undo_button, "undo"], [redo_button, "redo"]]:
+		for pair: Array in [[undo_button, "undo"], [redo_button, "redo"], [save_button, "save"]]:
 			var button: Button = pair[0]
 			if button != null:
 				button.disabled = not bool(can_command.call(str(pair[1])))
@@ -759,9 +767,18 @@ func set_plain(yes: bool) -> void:
 
 ## Simple's header (Main.use_controls): plain, as Build it's is, the switch
 ## kept and Simple chosen on it; back in Full, the studio's whole.
+## Under the studio's frame ([member framed], simpleshell) Simple's bar is
+## the studio's: the model's tab, Undo, Redo, Save and Share stay, and only
+## the menus and Find a command, Full's index of its every command, go.
 func set_simple(yes: bool) -> void:
 	simple = yes
 	set_plain(yes)
+	if framed:
+		for part: Control in [tabs, undo_button, redo_button, share_button]:
+			if part != null:
+				part.visible = true
+	if save_button != null:
+		save_button.visible = yes and framed
 	show_controls(&"simple" if yes else &"full")
 
 
