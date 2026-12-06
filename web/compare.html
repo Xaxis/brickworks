@@ -16,7 +16,20 @@
   rechecked 2026-10-24; a claim that could not be sourced was cut, and "—"
   means none was found, which is weaker than "it has none". Every claim
   about Brickworks is a feature in .claude/skills/verify/ (web.md, "compare
-  page", maps each row). Products are named only as facts about them
+  page", maps each row).
+
+  Rechecked whole on 2026-12-06 (comparefix) against studiogap's matrix
+  (bench/results/rethink-2026-12-06/studiogap.md, from Studio's 126 help
+  articles read that day), which found the page wrong both ways: it called
+  Best's renders real-time frames (path traced since rel-m349), listed
+  Studio's Build Together as live (removed 2026-12-01), and said we save
+  back to .io (never opened in Studio). The owner's rule: claim nothing we
+  cannot show. So each row and point carries its evidence in a comment
+  beside it; where we lead, the cell links to a page a visitor can check;
+  where we are behind (no desktop app offered, no prices, an .io not tried
+  in Studio, the booklet's page tools) the page says so. No row counts
+  as ours merely because another tool lacks it: "—" says only that none
+  was found. Products are named only as facts about them
   (docs/TRADEMARKS.md). The table is the site's .table (site.css): a named
   region that scrolls inside itself on a phone, each row's name held in
   view.
@@ -134,6 +147,7 @@
 	</div>
 	<div class="wrap page-body">
 		<ol class="points">
+			<!-- Browser: docs-site/web-and-desktop.md; desktop coming soon: web/download.html (owner, 2026-11-07); models on every device: features/web.md "models kept with the account". Studio: [st-intro] 5404381697559. -->
 			<li class="point">
 				<figure class="shot">
 					<video data-play muted loop playsinline preload="none" controls
@@ -149,6 +163,7 @@
 					<p class="them">Studio is a desktop app for Windows and Mac.</p>
 				</div>
 			</li>
+			<!-- Stability and Stress: docs-site/joints-and-mechanisms.md#stability, docs-site/the-view.md#stress; features lib:stability, lib:balance, ui:stress view. Studio's "very conservative": [st-stab] 6501498505111. -->
 			<li class="point">
 				<figure class="shot">
 					<video data-play muted loop playsinline preload="none" controls
@@ -164,6 +179,7 @@
 					<p class="them">Studio’s check flags weak parts and groups that can’t stand, and calls itself “very conservative”. LDD had none.</p>
 				</div>
 			</li>
+			<!-- Gears and Simulate: docs-site/joints-and-mechanisms.md#simulate; features ui:gears put in mesh by hand, ui:simulate mechanism; the orrery's years are in the clip. Studio's animation: [st-anim] 6507015818263; LDCad's scripts: melkert.net/LDCad/docs/scriptAPI. -->
 			<li class="point">
 				<figure class="shot">
 					<video data-play muted loop playsinline preload="none" controls
@@ -179,6 +195,7 @@
 					<p class="them">Studio’s animations build the model or circle the camera. LDCad turns a mechanism by a script you write.</p>
 				</div>
 			</li>
+			<!-- .io read, locked too, Studio's own parts: docs-site/saving-and-files.md (Open a model table), src/parts/studio_io.gd; .lxf: features ui:open an ldd model. The .io we write (src/ui/exports.gd:190, StudioIo.pack) has never been opened in Studio: studiogap row 28, the siofix line parked; web/faq.html says the same. Studio imports LDraw: [st-imp] 6502277722647. -->
 			<li class="point">
 				<figure class="shot">
 					<img src="/img/compare-io-640.webp"
@@ -188,11 +205,12 @@
 						alt="The File menu over a tree of LEGO® bricks, with Export open and BrickLink Studio model (.io) lit, among LDraw, 3D model, a picture, a BrickLink wanted list and a Rebrickable parts list.">
 				</figure>
 				<div>
-					<h2>Your Studio files, in and out</h2>
-					<p>Open a Studio <code>.io</code>, locked ones too, with the parts only Studio has, and save back to <code>.io</code>. LDD’s <code>.lxf</code> opens as well.</p>
-					<p class="them">An <code>.io</code> saved here has not yet been tried in Studio itself.</p>
+					<h2>Your Studio files open here</h2>
+					<p>Open a Studio <code>.io</code>, locked ones too, with the parts only Studio has. LDD’s <code>.lxf</code> opens as well.</p>
+					<p class="them">Brickworks writes <code>.io</code> too, but nobody has opened one in Studio yet to check, so LDraw is the surer way back into Studio.</p>
 				</div>
 			</li>
+			<!-- 3D export at true size: docs-site/exports.md (the table), features ui:3d model export. Studio's 3D out is COLLADA and POV-Ray: [st-exp] 6502197862679. -->
 			<li class="point">
 				<figure class="shot">
 					<img src="/img/compare-export3d-640.webp"
@@ -207,6 +225,7 @@
 					<p class="them">Studio’s 3D exports are COLLADA and POV-Ray.</p>
 				</div>
 			</li>
+			<!-- The booklet: docs-site/instructions.md, docs-site/booklet-layout.md (callouts, guides, a page by hand); features ui:the booklet, ui:the booklet by hand. Studio's Page Design does more on the page (flip marks, buffer exchange): [st-page] 5628150379927, [st-flip] 5680966099607; ours has no flip mark and its page tools are parked (studiogap row 14, APP_UX14 B3). -->
 			<li class="point">
 				<figure class="shot">
 					<img src="/img/compare-booklet-640.webp"
@@ -218,46 +237,70 @@
 				<div>
 					<h2>Instructions in one press</h2>
 					<p>A booklet with the parts for every step, laid out for you, then by hand if you like: each step’s view, the page breaks, callouts, new parts outlined. Print it, or save it as a PDF or as PNG pages.</p>
-					<p class="them">Studio’s Instruction Maker lays out pages and saves them as PDF and PNG too.</p>
+					<p class="them">Studio’s Instruction Maker does this too, with more tools for the page: <a href="#lead-h">where the others still lead</a>.</p>
 				</div>
 			</li>
 		</ol>
 
 		<section class="part" aria-labelledby="field-h">
-			<div class="section-head"><div><h2 class="title" id="field-h">Beside the field</h2><p>Brickworks, Studio, Mecabricks, LeoCAD and LDCad, row by row.</p></div></div>
+			<div class="section-head"><div><h2 class="title" id="field-h">Beside the field</h2><p>Brickworks, Studio, Mecabricks, LeoCAD and LDCad, row by row, as of 6 December 2026.</p></div></div>
 			<div class="table wide" role="region" aria-label="Brickworks, Studio, Mecabricks, LeoCAD and LDCad, row by row" tabindex="0">
 				<table>
 					<thead><tr><th scope="col"><span class="visually-hidden">What</span></th><th scope="col">Brickworks</th><th scope="col">BrickLink Studio</th><th scope="col">Mecabricks</th><th scope="col">LeoCAD</th><th scope="col">LDCad</th></tr></thead>
 					<tbody>
-						<tr><th scope="row">Runs on</th><td>Any browser, tablets and phones too; a desktop app is coming soon</td><td>Windows, macOS</td><td>A browser; touch screens work</td><td>Windows, macOS, Linux</td><td>Windows, Linux</td></tr>
-						<tr><th scope="row">Price</th><td>Free</td><td>Free</td><td>Free; render credits</td><td>Free, open source</td><td>Free for personal use</td></tr>
-						<tr><th scope="row">Connections</th><td>Studs, pins, axles and clips join where the real ones do; exact collision</td><td>Connectors snap; hinges; collision optional</td><td>Snapped by hand, point to point</td><td>A grid; no connectivity</td><td>Connection snapping</td></tr>
-						<tr><th scope="row">Finding a part</th><td>By LDraw’s, BrickLink’s or Rebrickable’s name, an element number or a photo; worked constructions</td><td>BrickLink numbers, words, size; a palette of sub-assemblies</td><td>Its own library</td><td>LDraw’s library; search, palettes</td><td>LDraw’s library; bins, set inventories</td></tr>
-						<tr><th scope="row">Will it stand?</th><td>Joints weighed against what their studs hold; the weakest listed, with what would fix it</td><td>Weak parts tinted; “very conservative”</td><td>—</td><td>—</td><td>—</td></tr>
-						<tr><th scope="row">Gears</th><td>Seat in mesh by hand; trains turn at their ratios</td><td>Posed by hand</td><td>Posed by hand</td><td>Posed by hand</td><td>Turned by a script</td></tr>
+						<!-- Runs on. Ours: docs-site/web-and-desktop.md; no installer offered, web/download.html (paused 2026-11-07). Studio: [st-intro]. Others: docs/COMPETITIVE.md Sources [sc-mb] [sc-lc] [sc-ld]. -->
+						<tr><th scope="row">Runs on</th><td>Any browser, tablets and phones too; no desktop app offered yet</td><td>Windows, macOS</td><td>A browser; touch screens work</td><td>Windows, macOS, Linux</td><td>Windows, Linux</td></tr>
+						<!-- Price. Ours: web/plans.html ("free for personal and educational use"; Pro coming soon). Studio free: [st-intro]. -->
+						<tr><th scope="row">Price</th><td>Free for personal and educational use</td><td>Free</td><td>Free; render credits</td><td>Free, open source</td><td>Free for personal use</td></tr>
+						<!-- Connections. Ours: docs-site/placing-parts.md; features lib:occupancy lattice, ui:snap onto a joint; studiogap rows 7-8. Studio: [st-snap] 5412087360919, [st-coll2] 5412820155927. -->
+						<tr><th scope="row">Connections</th><td><a href="/docs/placing-parts">Studs, pins, axles and clips join where the real ones do</a>; exact collision</td><td>Connectors snap; hinges; collision optional</td><td>Snapped by hand, point to point</td><td>A grid; no connectivity</td><td>Connection snapping</td></tr>
+						<!-- Finding a part. Ours: docs-site/parts-bin.md#search and #photo; features lib:part search; studiogap row 5. Studio: [st-find] 6502499385111. -->
+						<tr><th scope="row">Finding a part</th><td><a href="/docs/parts-bin#search">By LDraw’s, BrickLink’s or Rebrickable’s name</a>, an element number or a photo; worked constructions</td><td>BrickLink numbers, words, size; a palette of sub-assemblies</td><td>Its own library</td><td>LDraw’s library; search, palettes</td><td>LDraw’s library; bins, set inventories</td></tr>
+						<!-- Will it stand. Ours: docs-site/joints-and-mechanisms.md#stability; studiogap row 18. Studio: [st-stab]. -->
+						<tr><th scope="row">Will it stand?</th><td><a href="/docs/joints-and-mechanisms#stability">Joints weighed against what their studs hold</a>; the weakest listed, with what would fix it</td><td>Weak parts tinted; “very conservative”</td><td>—</td><td>—</td><td>—</td></tr>
+						<!-- Gears. Ours: docs-site/joints-and-mechanisms.md#simulate; studiogap row 19. Studio: [st-anim], [st-pose] 6502749986967; LDCad: its script API. -->
+						<tr><th scope="row">Gears</th><td><a href="/docs/joints-and-mechanisms#simulate">Seat in mesh by hand; trains turn at their ratios</a></td><td>Posed by hand</td><td>Posed by hand</td><td>Posed by hand</td><td>Turned by a script</td></tr>
+						<!-- Instructions. Ours: docs-site/instructions.md, docs-site/booklet-layout.md; page tools parked (studiogap row 14). Studio: [st-page], [st-expinst] 5628123432215. -->
 						<tr><th scope="row">Instructions</th><td>Worked out, then laid out by hand; print, PDF and PNG</td><td>Instruction Maker; PDF and PNG</td><td>—</td><td>Steps; print, HTML</td><td>Steps</td></tr>
-						<tr><th scope="row">Rendering</th><td>Real time; Render to 4K, turntables</td><td>Path traced (Eyesight); POV-Ray</td><td>A render farm; a Blender add-on</td><td>POV-Ray; Blender</td><td>POV-Ray</td></tr>
-						<tr><th scope="row">Flexible parts</th><td>Hoses, chains and tread by their ends; no bands or springs</td><td>The Flex tool</td><td>Paths and springs</td><td>Hoses, flex axles, strings, shock absorbers</td><td>Paths, rubber bands, springs</td></tr>
-						<tr><th scope="row">Making parts</th><td>Any size or any change, in the app; prints and stickers; your own minifig hair, sculpted or from a 3D file</td><td>PartDesigner, a separate app</td><td>Prints; no new shapes</td><td>Textures; a minifig wizard</td><td>Textures; flexible parts by template</td></tr>
-						<tr><th scope="row">Files</th><td>In: LDraw, <code>.io</code>, <code>.lxf</code>, and 3D models to brickify. Out: LDraw, <code>.io</code>, glTF, OBJ, STL</td><td>In: <code>.io</code>, LDraw, <code>.lxf</code>. Out: LDraw, LXFML, COLLADA, POV-Ray</td><td>In: LDD, Studio. Out: OBJ, DAE, STL</td><td>In: LDraw, LDD. Out: OBJ, 3DS, COLLADA</td><td>LDraw; glTF out</td></tr>
-						<tr><th scope="row">Shops and collections</th><td>BrickLink and Rebrickable lists; your collection; no prices</td><td>BrickLink prices; a wanted list in one click; your collection</td><td>CSV, BrickLink XML</td><td>BrickLink XML</td><td>Rebrickable inventories as bins</td></tr>
-						<tr><th scope="row">Building together</th><td>Live, by a link: pointers, chat, your own Undo; the desktop app from 0.8.0</td><td>Build Together, live</td><td>—</td><td>—</td><td>—</td></tr>
-						<tr><th scope="row">Sharing</th><td>A gallery with remixes that show what they changed, comments, embeds and the Tested mark</td><td>A gallery</td><td>A public library, embeds</td><td>—</td><td>—</td></tr>
-						<tr><th scope="row">Accessibility</th><td>A screen reader and the keys alone, in desktop 0.8.0</td><td>Remappable keys</td><td>—</td><td>High-contrast studs and edges</td><td>—</td></tr>
-						<tr><th scope="row">AI design</th><td>Optional: your own AI designs and edits; off until you turn it on</td><td>— (Sculpture is rule-based)</td><td>—</td><td>—</td><td>—</td></tr>
+						<!-- Rendering. Ours: docs-site/render.md#path-traced (Best path traced in a browser on WebGL2 and on the desktop, since rel-m349); studiogap row 16. Studio: [st-render] 6505772624023 (GPU on NVIDIA CUDA only). -->
+						<tr><th scope="row">Rendering</th><td><a href="/docs/render#path-traced">Path traced</a> on any graphics card, in a browser too; 4K, turntables</td><td>Path traced (Eyesight), on the CPU or an NVIDIA card; POV-Ray</td><td>A render farm; a Blender add-on</td><td>POV-Ray; Blender</td><td>POV-Ray</td></tr>
+						<!-- Flexible parts. Ours: docs-site/joints-and-mechanisms.md#flex and #bands; features ui:hoses and chains by hand, ui:bands and springs by hand; studiogap row 11. Studio: [st-flex] 6481921905303. -->
+						<tr><th scope="row">Flexible parts</th><td><a href="/docs/joints-and-mechanisms#flex">Hoses, chains, tread, rubber bands and springs</a>, by their ends</td><td>The Flex tool</td><td>Paths and springs</td><td>Hoses, flex axles, strings, shock absorbers</td><td>Paths, rubber bands, springs</td></tr>
+						<!-- Making parts. Ours: docs-site/figures-and-prints.md#make-a-part and #prints; studiogap rows 20-21. Studio: [st-pd] 5878231614999, decals on 28 parts [st-decor] 5877861085079. -->
+						<tr><th scope="row">Making parts</th><td><a href="/docs/figures-and-prints#make-a-part">Any size or any change, in the app</a>; prints and stickers; your own minifig hair, sculpted or from a 3D file</td><td>PartDesigner, a separate app; decals on 28 parts</td><td>Prints; no new shapes</td><td>Textures; a minifig wizard</td><td>Textures; flexible parts by template</td></tr>
+						<!-- Files. Ours: docs-site/saving-and-files.md, docs-site/exports.md; our .io never opened in Studio (studiogap row 28). Studio: [st-imp], [st-exp]. -->
+						<tr><th scope="row">Files</th><td>In: LDraw, <code>.io</code>, <code>.lxf</code>, and 3D models to brickify. Out: LDraw, glTF, OBJ, STL, 3MF, and an <code>.io</code> not yet opened in Studio</td><td>In: <code>.io</code>, LDraw, <code>.lxf</code>. Out: LDraw, LXFML, COLLADA, POV-Ray</td><td>In: LDD, Studio. Out: OBJ, DAE, STL</td><td>In: LDraw, LDD. Out: OBJ, 3DS, COLLADA</td><td>LDraw; glTF out</td></tr>
+						<!-- Shops. Ours: docs-site/exports.md#shop-lists (files the person uploads), docs-site/collection.md; no prices (studiogap row 23). Studio: [st-price] 5705572363159, [st-wl] 5705925898135, [st-coll] 20062101879447. -->
+						<tr><th scope="row">Shops and collections</th><td>BrickLink, Rebrickable and LEGO® Pick a Brick lists to upload yourself; your collection; no prices</td><td>BrickLink prices; a wanted list in one click; your collection</td><td>CSV, BrickLink XML</td><td>BrickLink XML</td><td>Rebrickable inventories as bins</td></tr>
+						<!-- Building together. Ours: docs-site/build-together.md (pointers, chat, own undo). Studio: Build Together "is no longer available", 2.26.11 (1 Dec 2026): [st-req] 45414176709783; docs/COMPETITIVE.md Working together. -->
+						<tr><th scope="row">Building together</th><td><a href="/docs/build-together">Live, by a link</a>: pointers, chat, your own Undo</td><td>Build Together, removed on 1 December 2026</td><td>—</td><td>—</td><td>—</td></tr>
+						<!-- Sharing. Ours: /gallery, docs-site/model-pages.md, docs-site/gallery.md. Studio: [st-gal] 5705436653847 (like, comment, download, buy the parts). -->
+						<tr><th scope="row">Sharing</th><td><a href="/gallery">A gallery</a> with remixes that show what they changed, comments, embeds and the Tested mark</td><td>A gallery: likes, comments, downloads, and the parts to buy</td><td>A public library, embeds</td><td>—</td><td>—</td></tr>
+						<!-- Accessibility. Ours: docs-site/accessibility.md#keyboard and #screen-reader (in a browser a screen reader cannot reach the studio; the desktop app, not offered, names every control); studiogap row 34. Studio: [st-shortcuts] 5706320095255. -->
+						<tr><th scope="row">Accessibility</th><td><a href="/docs/accessibility">The keys alone</a>; a screen reader only in the desktop app, coming soon</td><td>Remappable keys</td><td>—</td><td>High-contrast studs and edges</td><td>—</td></tr>
+						<!-- AI design. Ours: docs-site/ai.md, web/faq.html#claude; studiogap row 35. Studio: [st-sculpt] 6508264220183 (rule-based). -->
+						<tr><th scope="row">AI design</th><td>Optional: <a href="/docs/ai">your own AI designs and edits</a>; off until you turn it on</td><td>— (Sculpture is rule-based)</td><td>—</td><td>—</td><td>—</td></tr>
 					</tbody>
 				</table>
 			</div>
-			<p class="note">— where none was found. Studio 2.26.9, LeoCAD 26.09 and LDCad 1.7 beta; the sources are at the foot of the page. LDD, retired in 2022, and Bricksmith, last released in 2022, are left out.</p>
+			<p class="note">— where none was found, which is not counted as a lead. Studio 2.26.11, LeoCAD 26.09 and LDCad 1.7 beta, as of 6 December 2026; the sources are at the foot of the page. LDD, retired in 2022, and Bricksmith, last released in 2022, are left out.</p>
 		</section>
 
 		<section class="part" aria-labelledby="lead-h">
-			<div class="section-head"><div><h2 class="title" id="lead-h">Where the others still lead</h2></div></div>
+			<div class="section-head"><div><h2 class="title" id="lead-h">Where the others still lead</h2><p>As of 6 December 2026.</p></div></div>
 			<div class="prose">
-				<p><b>Renders.</b> Studio’s Eyesight is a path tracer, and Mecabricks has a render farm and a Blender add-on. Render here builds a picture from frames drawn in real time; for a path-traced one, export a GLB to Blender.</p>
+				<!-- Desktop: web/download.html says coming soon and links no installer (owner paused downloads 2026-11-07); studiogap row 1. Studio: [st-intro]. -->
+				<p><b>A desktop app.</b> Studio installs on Windows and Mac. Brickworks offers only the studio in your browser today: <a href="/download">its desktop app</a> is coming soon.</p>
+				<!-- Prices: no prices, lists are files the person uploads (docs-site/exports.md#shop-lists; studiogap row 23). Studio: [st-price], [st-wl]. -->
 				<p><b>Prices.</b> Studio is BrickLink’s own app: it shows BrickLink’s prices and puts a model on a wanted list in one click. Brickworks writes the wanted list and the Rebrickable list, with no prices.</p>
-				<p><b>Rubber bands and springs.</b> LDCad shapes a rubber band round the circles it passes, and builds springs and shock absorbers. Brickworks lays hoses, chains and tread, not bands or springs.</p>
-				<p><b>Years.</b> Studio has years of users, a tutorial at first launch and official videos. Brickworks has an eight-card tour.</p>
+				<!-- .io back to Studio: the writer (src/ui/exports.gd:190) is untried in Studio and its fix line parked (studiogap rows 28 and 4a.3). -->
+				<p><b>Back to Studio.</b> Studio’s own <code>.io</code> files are its home ground. Brickworks opens them, but nobody has yet opened an <code>.io</code> it wrote in Studio to check.</p>
+				<!-- Booklet pages: Studio [st-page], [st-flip], [st-callout] 5679958311191; MOC designers' standard (Eurobricks thread 167643, LDraw forum post 29415). Ours: docs-site/booklet-layout.md; no flip mark, page tools parked (studiogap row 14, APP_UX14 B3). -->
+				<p><b>Instruction pages.</b> Studio’s Page Design is the more finished page tool: it adds flip marks by itself, draws buffer exchanges, and is what MOC designers sell instructions from. Brickworks lays the pages out for you and by hand, with callouts and guides, but has no flip marks, and its finer page tools are not finished.</p>
+				<!-- Renders: both path trace (docs-site/render.md#path-traced; [st-render], five light setups, GPU on NVIDIA CUDA only); ours lights with three fixed HDRIs (assets/hdri/); never judged side by side (studiogap row 16, 4a.11). -->
+				<p><b>Renders.</b> Best here is path traced, as Studio’s Eyesight is, on any graphics card; Eyesight traces on the CPU or an NVIDIA card. Eyesight has five light setups to our three skies, and POV-Ray as a second engine; Mecabricks has a Blender add-on. Nobody has yet judged Best beside Eyesight.</p>
+				<!-- Years: Studio's tutorial [st-tut] 6476848743447 and gallery [st-gal]; ours: the seven-step first build, docs-site/first-model.md#tour; the gallery is young (studiogap row 25). -->
+				<p><b>Years.</b> Studio has years of users, BrickLink’s audience in its gallery, a tutorial at first launch and official videos. Brickworks has a seven-step first build and a young gallery.</p>
 			</div>
 		</section>
 
@@ -272,7 +315,11 @@
 		</section>
 		<section class="part sources-part" aria-label="Sources">
 			<p class="sources">
-				Sources, read 12 and 13 October 2026, the versions rechecked 24 October.
+				Sources, read 12 and 13 October 2026, and again on 6 December 2026, when Studio’s whole help centre was read and the versions rechecked; that day’s new Studio sources:
+				<a href="https://studiohelp.bricklink.com/hc/en-us/articles/45414176709783">the update that removed Build Together</a>,
+				<a href="https://studiohelp.bricklink.com/hc/en-us/articles/5628150379927">Page Design</a>,
+				<a href="https://studiohelp.bricklink.com/hc/en-us/articles/5680966099607">flip marks</a>,
+				<a href="https://studiohelp.bricklink.com/hc/en-us/articles/5877861085079">decals</a>.
 				Studio:
 				<a href="https://studiohelp.bricklink.com/hc/en-us/articles/5404381697559">what it is</a>,
 				<a href="https://studiohelp.bricklink.com/hc/en-us/articles/5412087360919">snapping</a>,
@@ -291,7 +338,6 @@
 				<a href="https://studiohelp.bricklink.com/hc/en-us/articles/5705572363159">prices</a>,
 				<a href="https://studiohelp.bricklink.com/hc/en-us/articles/5705925898135-Upload-as-a-Wanted-List">wanted list</a>,
 				<a href="https://studiohelp.bricklink.com/hc/en-us/articles/20062101879447">My Collection</a>,
-				<a href="https://studiohelp.bricklink.com/hc/en-us/articles/6477757327767">Build Together</a>,
 				<a href="https://studiohelp.bricklink.com/hc/en-us/articles/5705436653847">Gallery</a>,
 				<a href="https://studiohelp.bricklink.com/hc/en-us/articles/5706320095255">shortcuts</a>,
 				<a href="https://studiohelp.bricklink.com/hc/en-us/articles/6476848743447">tutorial</a>,
