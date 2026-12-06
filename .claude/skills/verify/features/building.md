@@ -350,8 +350,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`ModelBar.FOLD_ALL_BELOW`). The old toolbar is made but hidden; its buttons
   are made from the registry's toolbar groups (`Commands.TOOLBAR`): the
   labelled tool rail at the model's top left (`tool_rail.gd`: Select, Place,
-  Transform, Colour and Model, each `tool_<command>` for the page, pictures
-  alone where the room is short), the View group and ? for the key strip (off
+  Transform, Colour and Model, each `tool_<command>` for the page; the least
+  used, `ToolRail.FOLDED` Mirror, Make submodel and Measure, under `tool_more`,
+  a BwPopover flyout naming each with its key; pictures alone only in a window
+  under 720 tall, `StudioFrame.COMPACT_BELOW`), the View group and ? for the key strip (off
   by default) at the model's foot on the right, the Steps group (timeline,
   instructions, parts list, render) at its foot on the left (also
   `tool_<command>` and `instructions`), and snap and turn chosen from their
@@ -363,18 +365,23 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   colour, copy, hinge, delete, more, placed over the selection's box on the
   screen, below it, beside it, never on it (`SelectionBar.place`), again only
   on a selection change, a lens move or a rebuild. What `ModelBar.say` says is
-  a one-line note over the model's foot for 4.5 s; the foot line is facts only
+  a one-line note over the model's foot for 4.5 s (what is selected and its
+  keys, `ModelBar.say_hint`, only in the status text, no note); the foot line is facts only
   (`StatusBar.facts_only`: no hint, no stud size). The colours are under the
   properties down the right, which come into sight with a selection and fold
   with none (`Main._inspector_follows`), where both columns fit (the model's
   half, the parts three to five tiles across and one width either way, the
   properties 300: both show at 1280). What is selected is the selection card
   (`src/ui/studio/selection_card.gd`, `Main._mount_selection_card`) at the
-  column's top: picture (ThumbTile), name and number, colour with swatches of
-  the colours it was made in (a click paints), BwField place and turn
-  (`prop_x` … `prop_roll` for the page), step with step_earlier/step_later,
-  a note (comments); the old Inspector stays made, `put_away` and hidden, the
-  model tree folded under the card. A phone's bar beside the selection has
+  column's top, no prose: picture (ThumbTile), name, number and size
+  (`ModelSize.studs_words`), colour with one row of swatches of the colours it
+  was made in (a click paints) and `inspect_all_colours` (the full grid, out
+  of sight till then, `Main._all_colours_shown`), BwField X/Y/Z on one row and
+  turn on one row (`prop_x` … `prop_roll` for the page), − Step N + of M with
+  step_earlier/step_later, a note field (`inspect_note`, Enter pins it,
+  `Together.pin_comment`); the old Inspector stays made, `put_away` and
+  hidden, the model tree folded under the card without its hint
+  (`Outliner.wordless`), the colour grid without its note (`PartsBin.wordless`). A phone's bar beside the selection has
   Properties, the same card in a BwSheet (`Main._inspect_on_phone`). `columns sized by a drag` (`SideDock.make_resizable`):
   a grip at each column's inner edge, the width in `ShellPrefs` parts_width /
   properties_width. Every control of the frame takes its look from the design
