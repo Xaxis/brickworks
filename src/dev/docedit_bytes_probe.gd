@@ -67,8 +67,10 @@ func _run() -> void:
 	# place
 	var colours: Array[int] = [4, 1, 14, 2, 15, 0]
 	var laid: Array[int] = []
+	# Two studs clear of each other every way: room for a move, a turn and
+	# a copy beside.
 	for n: int in 30:
-		var at := Transform3D(Basis.IDENTITY, Vector3((n % 6) * 80.0, 0.0, (n / 6) * 40.0))
+		var at := Transform3D(Basis.IDENTITY, Vector3((n % 6) * 160.0, 0.0, (n / 6) * 120.0))
 		var brick_id: int = _builder.put_part("3001", colours[n % colours.size()], at)
 		if brick_id != 0:
 			laid.append(brick_id)
@@ -77,8 +79,8 @@ func _run() -> void:
 
 	# move
 	_builder.select_bricks([laid[0], laid[1], laid[2]])
-	var moved: int = _builder.move_selection(Vector3i(0, 1, 0))
-	_check("a selection of 3 moved up a cell (%d)" % moved, moved == 3)
+	var moved: int = _builder.move_selection(Vector3i(1, 0, 0))
+	_check("a selection of 3 moved a cell along x (%d)" % moved, moved == 3)
 	_builder.select_bricks([laid[6]])
 	moved = _builder.move_selection_by(Vector3(0.0, 0.0, -20.0))
 	_check("one part moved 20 LDU (%d)" % moved, moved == 1)
@@ -117,28 +119,28 @@ func _run() -> void:
 	_check("31 parts stand (%d)" % _model_parts(), _model_parts() == 31)
 	await _save("paste")
 
-	# mcp
-	var tools := AppTools.new()
-	tools.app = _main
-	var said: String = str(await tools.run("edit_model", {"recolor": [{"bricks": [laid[8], laid[9]],
-		"color": 1}], "remove": [laid[10]]}))
+	# mcp: edit_model is no AppTools tool; the connector hands it to the
+	# window's assistant (CommandSocket: assistant.use_tool), as a session's.
+	var assistant: Assistant = _main.get("_assistant")
+	var said: String = str(await Builder.by_wait("docedit-chat", func() -> Variant:
+		return await assistant.use_tool("edit_model", {"recolor": [{"bricks": [laid[8], laid[9]],
+			"color": 1}], "remove": [laid[10]]})))
 	print("  edit_model said: %s" % said.get_slice("\n", 0).left(160))
 	var eight: BrickWorld.Brick = _world.get_brick(laid[8])
 	_check("edit_model painted part 8 blue and took part 10 off",
 		eight != null and eight.color_code == 1 and _world.get_brick(laid[10]) == null)
 	await _save("mcp")
 
-	# design
-	var assistant: Assistant = _main.get("_assistant")
+	# design: a design's edit of the model, as a run lands it.
 	var edited: Assistant.Model = assistant._edit({"recolor": [{"bricks": [laid[11]], "color": 14}],
-		"add": [{"part": "3003", "color": 4, "x": 0, "y": 3, "z": 0}]})
+		"remove": [laid[13]]})
 	var verdict: Dictionary = assistant._check(edited, true) if edited != null else {"ok": false}
 	print("  design edit: %s" % str(verdict.get("summary", "no edit")).left(160))
 	if bool(verdict["ok"]):
 		assistant._apply_edit(edited)
 	var eleven: BrickWorld.Brick = _world.get_brick(laid[11])
-	_check("the design's edit painted part 11 yellow and added one",
-		bool(verdict["ok"]) and eleven != null and eleven.color_code == 14 and _model_parts() == 31)
+	_check("the design's edit painted part 11 yellow and took part 13 off (%d stand)" % _model_parts(),
+		bool(verdict["ok"]) and eleven != null and eleven.color_code == 14 and _world.get_brick(laid[13]) == null)
 	await _save("design")
 
 	print("")
