@@ -10,7 +10,10 @@ which models they could build from what they have. Added 2026-10-12.
 
 - `my collection` (`src/ui/collection_dialog.gd`, built by `Shell`): Build, My
   collection… / What do I need?… / What can I build?…, and the parts list's
-  **What do I need?** button. One panel over the model, three pages:
+  **What do I need?** button. One panel over the model, three pages (a
+  BwDialog through BwPanel since 12-06, a sheet on a phone: its pages chips,
+  closed by its × `collection_done` and Escape, which did nothing before;
+  the Library, `src/ui/library_dialog.gd`, likewise with `library_done`):
   - **What I own**: sets typed by number ("10237", which is 10237-1), a
     Rebrickable CSV export (a sets list or a parts list), a BrickLink XML (a
     wanted list or an inventory), or the person's Rebrickable account (their

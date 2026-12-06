@@ -92,19 +92,30 @@ func _answered(_said: BwDialog.Result) -> void:
 	content.visible = false
 
 
-## The panel shown or hidden by anything: the dialog follows.
+## The panel shown or hidden by anything: the dialog follows. Not while it
+## is being moved into another (taken out of the tree, a shown panel says
+## it was hidden).
 func _follow() -> void:
+	if _moving:
+		return
 	if content.visible and not is_open():
 		_open()
 	elif not content.visible and is_open():
 		dialog.close(BwDialog.Result.DISMISSED)
 
 
+## Moving the panel into a dialog of the other kind.
+var _moving: bool = false
+
+
 func _open() -> void:
 	var narrow: bool = BwTheme.narrow(_host.get_viewport().get_visible_rect().size.x)
 	if narrow != (dialog is BwSheet):
+		_moving = true
 		var old: BwDialog = dialog
 		content.get_parent().remove_child(content)
 		_make()
 		old.queue_free()
+		content.visible = true
+		_moving = false
 	dialog.ask()

@@ -8794,10 +8794,9 @@ func _build_ui() -> void:
 	_account_panel.show_claude(ShellPrefs.assistant_shown())
 	if _connector_made != null:
 		_account_panel.use_connector(_connector_made)
-	_add_to_hud(_account_panel)
-	_inset(_account_panel, AccountPanel.WIDE, AccountPanel.TALL)
-	get_viewport().size_changed.connect(func() -> void:
-		_inset(_account_panel, AccountPanel.WIDE, AccountPanel.TALL))
+	# A dialog over the model (a sheet on a phone), closed by its × and
+	# Escape (BwPanel), as tall as what it says.
+	BwPanel.hold(self, "Your account", _account_panel, AccountPanel.WIDE)
 	_bar.account_wanted.connect(_account_panel.open)
 	_account_panel.feed_counted.connect(_bar.show_feed_count)
 	_account_panel.sign_out_wanted.connect(func() -> void:

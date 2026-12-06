@@ -4733,12 +4733,7 @@ func place_dialogs() -> void:
 	var touch: Object = app.get("_touch") if app != null else null
 	if touch == null:
 		return
-	if _library_dialog != null:
-		var library: GDScript = Later.script(&"LibraryDialog")
-		touch.place_panel(_library_dialog, Vector2(library.WIDE, library.TALL))
-	if _collection != null:
-		var mine: GDScript = Later.script(&"CollectionDialog")
-		touch.place_panel(_collection, Vector2(mine.WIDE, mine.TALL))
+	# The Library and My collection are dialogs, sheets on a phone (BwPanel).
 	if _compare != null and _compare.get_parent() != model_area:
 		var view: GDScript = Later.script(&"CompareView")
 		touch.place_panel(_compare, view.PARTS_SIZE)

@@ -61,6 +61,8 @@ func _run() -> void:
 		Phone._wide = false
 	Account.where = "user://probe_session.json"
 	Account._clear()
+	# Nothing reaches a server: every request fails at once.
+	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
 	await process_frame
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	_main = load("res://src/main.tscn").instantiate()
@@ -137,6 +139,11 @@ func _one(name: String, tag: String) -> void:
 	if name in ["share", "settings"]:
 		_check("%s's first open is drawn within %.0f ms" % [name, FIRST_OPEN_MS], drawn <= FIRST_OPEN_MS)
 	if not shown:
+		var held: BwPanel = BwPanel.of(panel)
+		print("    not shown: panel %s, visible %s, in the tree %s; its dialog %s, open %s, layer shown %s" % [
+			panel != null, panel.visible if panel != null else false,
+			panel.is_inside_tree() if panel != null else false, held != null,
+			held.is_open() if held != null else false, held.dialog.visible if held != null else false])
 		return
 	await _settle()
 	await _shot("%s_%s" % [tag, name])
@@ -172,6 +179,11 @@ func _sign_in() -> void:
 	account.state = Account.State.SIGNED_IN
 	account.email = "builder@example.com"
 	account.over_13 = true
+	# A session that needs no renewal: asked for its token (Account's own
+	# feed count, Share's list), it has one, and nothing it sends reaches
+	# a server (BRICKWORKS_API is a closed port).
+	account.set("_access", "probe")
+	account.set("_expires_at", Time.get_unix_time_from_system() + 3600.0)
 	account.changed.emit()
 
 

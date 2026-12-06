@@ -23,8 +23,8 @@ them, and the components every panel and dialog is to be built from
   `bw_segmented`.
 - `bw_panel` (ui/components/bw_panel.gd, panels 12-06): a panel over the model
   held by a kept BwDialog (`BwDialog.panel`, a sheet on a phone): showing the
-  panel opens it, its × and Escape hide the panel. Share is one (Settings,
-  the keys, Account, the Library and My collection follow).
+  panel opens it, its × and Escape hide the panel: Share, Settings and the
+  keys, Account, the Library and My collection.
 
 ## Recipes
 
