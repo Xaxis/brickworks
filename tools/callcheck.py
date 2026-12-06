@@ -11,7 +11,7 @@ train went red on six probes, every one a runtime "Nonexistent function"
 error that dropped the mirrored-copy warning for a person holding a part, and
 a day of release was lost.
 
-This reads every script under src/ and tools/ (no engine run) and names:
+This reads every script under src/, tools/ and ui/ (no engine run) and names:
   - `X.NAME(...)` where X's class is known (a typed variable, member or
     parameter, `self`, `super`, a class name, an engine singleton, an
     expression whose type follows from those, or a field name such as
@@ -65,7 +65,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-# ui/: the design system's theme and components (docs/NEXTGEN.md 4).
+# ui/: the design system's themes and components (themecore, 12-06).
 SCAN = ("src", "tools", "ui")
 API_FORMAT = 2      # bumped whenever reduce_api's output changes, so an old cache is not read
 

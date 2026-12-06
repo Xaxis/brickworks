@@ -186,6 +186,13 @@ def where(path: str, later: frozenset[str] = frozenset()) -> str:
         return FONTS
     if path.startswith(("assets/web/", "assets/ldraw/", "models/")):
         return DATA
+    # The design system (ui/: its themes, its type, its components): nothing
+    # the first screen draws uses it yet (themecore, 12-06: the project's
+    # gui/theme/custom is unset), so its 0.25 MB (brotli), the type most of
+    # it, waits for no one. The unit that makes it the app's theme moves it
+    # back, as the engine then reads it before main.tscn.
+    if path.startswith("ui/"):
+        return DATA
     return "index.pck"
 
 
@@ -221,6 +228,13 @@ def imported_from(data: bytes, base: int, entries: list[Entry]) -> dict[str, str
             text = body(data, base, e).decode("utf-8", "replace")
             for found in re.finditer(r'^path(?:\.[a-z0-9_]+)?="res://(\.godot/imported/[^"]+)"', text, re.M):
                 sources[found.group(1)] = e.path.removesuffix(".import")
+        # A text resource of the design system's, which the export writes as
+        # a binary one under .godot/exported/ with a .remap at its own path:
+        # it goes where its source does. Only ui/'s, so nothing else moves.
+        elif e.path.startswith("ui/") and e.path.endswith(".remap"):
+            text = body(data, base, e).decode("utf-8", "replace")
+            for found in re.finditer(r'^path="res://(\.godot/exported/[^"]+)"', text, re.M):
+                sources[found.group(1)] = e.path.removesuffix(".remap")
     return sources
 
 
