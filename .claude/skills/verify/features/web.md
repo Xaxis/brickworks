@@ -1972,7 +1972,10 @@ plan with Claude as the client.
   head (`#initial`); `.icon` and `.icon-btn` (`iconButtonHtml`: label
   "Like, 12 likes", the count shown only when not zero, `aria-pressed` for
   a toggle); `toast()`; `details.more-menu` with the header's
-  `.menu-list`, closed by a click elsewhere or Escape. `web/_kit.html` at
+  `.menu-list`, closed by a click elsewhere or Escape, and closed with the
+  focus in it the focus goes to its summary, never the page's body (a feed
+  card's More > Follow, its sign-in ask closed by Not now: feedfix,
+  bench/results/feedfix-2026-12-06/followwalk.mjs --close=notnowkey). `web/_kit.html` at
   `/_kit` (served by the stand-in, never deployed: tools/site.py skips
   "_" names) shows each.
 - `scroller` (`web/scroller.js`, site.css "the scroller",
