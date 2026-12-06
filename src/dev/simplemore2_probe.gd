@@ -182,11 +182,14 @@ func _words_fit(tag: String, lang: String, roomy: bool = true) -> void:
 		str(line.get_global_rect())] if line != null and line.visible else "stepped aside",
 		"" if under.is_empty() else " — over " + ", ".join(under)], under.is_empty())
 	# With room (100%) the line is there and says all it says: made again in
-	# a new language, it measured a word to a row and stepped aside.
+	# a new language, it measured a word to a row and stepped aside. What it
+	# says is its line(): a gesture's hint only its first two times on a
+	# device (ShellPrefs.first_use), then nothing, the line put away.
 	if roomy:
-		var said: String = str(_simple.call("hint"))
+		var said: String = str(_simple.call("line"))
 		_check("%s: ...shown whole with room (\"%s\" of \"%s\")" % [tag, line_words.text if line != null else "",
-			said], line != null and line.visible and line_words.text == said)
+			said], said.is_empty() and line != null and not line.visible
+			or line != null and line.visible and line_words.text == said)
 	var save: Button = _simple.call("button", "save")
 	var share: Button = _simple.call("button", "share")
 	_note2("%s: Save shows \"%s\", Share \"%s\" (a word left off is its pointer's: \"%s\", \"%s\"); tabs %s" % [

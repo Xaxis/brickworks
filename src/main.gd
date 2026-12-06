@@ -4333,7 +4333,7 @@ func _say_selected(count: int, whole: String) -> void:
 		if not whole.is_empty() and _builder.at_a_step() and _verbs != null \
 			and _verbs.assemblies != null else 0
 	if count == 0:
-		_bar.say("")
+		_bar.say_fact("")
 	elif of_all > count:
 		_bar.say("%s selected, %d of its %d parts on at this step — double-click edits inside a sub-assembly"
 			% [Assemblies.label(whole), count, of_all])
@@ -4348,8 +4348,12 @@ func _say_selected(count: int, whole: String) -> void:
 		_bar.say("%s selected, %d parts — double-click edits inside a sub-assembly"
 			% [Assemblies.label(whole), count])
 	else:
-		_bar.say(Keymap.filled("%d selected — {copy|copies}, {lift|moves}, {rotate_held|turns}, {paint|paints}, {delete|removes}")
-			% count)
+		# A fact, no news: the line along the foot shows the count, and the
+		# keys are the ? sheet's and the tooltips'. A toast at every click
+		# said "1 selected — Ctrl-C copies, X moves, R turns, C paints,
+		# Delete removes" over the model (owner 12-06: panels and notices
+		# "inconsistent and ugly"; step 6 of docs/APP_DESIGN_SYSTEM.md).
+		_bar.say_fact("%d selected" % count)
 
 
 ## The longest a frame took, ms (Performance.TIME_PROCESS, the most of the

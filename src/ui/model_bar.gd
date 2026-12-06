@@ -1028,9 +1028,82 @@ func say_over(text: String) -> void:
 var _over_frame: int = -1
 
 
-func _say(text: String) -> void:
+## Whether the words [signal said] last carried named the Undo key in what
+## [method without_keys] took off them: a toast of them offers Undo.
+var said_undo: bool = false
+static var _keys: RegEx
+static var _letter_key: RegEx
+
+
+## [param text] as a toast or a line over the model says it: the keys it
+## teaches taken off. The app's lines ended in the keys to press next
+## ("copied 3 parts — Ctrl-V to paste", "tipped 2 parts over — T again,
+## shift-T back"), each act a sentence of the manual over the model; the
+## keys are the ? sheet's and the tooltips' (owner 12-06, step 6 of
+## docs/APP_DESIGN_SYSTEM.md). What the line said in full stays the
+## record ([method status_text]), for a check and a session to read.
+## The tail after " — " goes where it names a key; and a later clause
+## ("; Ctrl-D puts another", ", then C paints it") or a bracket of keys
+## ("x-ray (Ctrl-shift-X)").
+static func without_keys(text: String) -> String:
+	if _keys == null:
+		# The modifiers in any case ("Ctrl-Z", "alt-H"); the keys that are
+		# words too only as the keys are written ("Space", not "no space").
+		_keys = RegEx.create_from_string(
+			"\\b([Cc]trl|CTRL|[Cc]md|[Aa]lt|ALT|[Ss]hift|SHIFT|Esc|Escape|Enter|Return|Space|Tab|Backspace|Option)\\b|\\bF\\d{1,2}\\b|⌘|⌥|⇧")
+		# A letter alone as a key: "R turns", "then C paints it", "(X)";
+		# never a clause's first word ("A copy of…") nor a number.
+		_letter_key = RegEx.create_from_string(
+			"[\\s(]([A-Z]([-+][A-Za-z0-9]+)?|[\\[\\]\\\\/=`])(\\s+[a-z]|\\)|$)")
+	var out: String = text
+	var bracket := RegEx.create_from_string("\\s*\\(([^()]*)\\)")
+	for found: RegExMatch in bracket.search_all(out):
+		if _keyed(" " + found.get_string(1)):
+			out = out.replace(found.get_string(), "")
+	var dash: int = out.find(" — ")
+	if dash > 0:
+		var tail: String = out.substr(dash + 3)
+		if _keyed(" " + tail):
+			out = out.substr(0, dash)
+	for joiner: String in ["; ", ", "]:
+		var parts: PackedStringArray = out.split(joiner)
+		if parts.size() < 2:
+			continue
+		var kept := PackedStringArray([parts[0]])
+		for n: int in range(1, parts.size()):
+			if not _keyed(parts[n]):
+				kept.append(parts[n])
+		out = joiner.join(kept)
+	return out.strip_edges()
+
+
+static func _keyed(words: String) -> bool:
+	return _keys.search(words) != null or _letter_key.search(words) != null
+
+
+## The Undo key as the lines name it (Keymap.said), "" with none.
+static func _undo_key() -> String:
+	return Keymap.said("undo")
+
+
+## A fact that is no news ("3 selected"): kept as what was said last
+## ([method status_text]), and no toast. The line along the foot already
+## shows how many are selected; a toast at every click said it again, its
+## keys after it ("1 selected — Ctrl-C copies, X moves…").
+func say_fact(text: String) -> void:
+	if Engine.get_process_frames() == _over_frame:
+		return
+	_say(text, false)
+
+
+func _say(text: String, news: bool = true) -> void:
 	_status.text = text
-	said.emit(text)
+	if news:
+		var shown: String = without_keys(text)
+		# The keys taught for Undo ("— Ctrl-Z takes it back") are the
+		# toast's own Undo instead (StudioFrame.note).
+		said_undo = shown != text and not _undo_key().is_empty() and text.substr(shown.length()).contains(_undo_key())
+		said.emit(shown)
 	_said += 1
 	var said: int = _said
 	# Clear it after a moment; a status line that never resets stops
@@ -1680,8 +1753,9 @@ func hold_text(text: String, file_name: String, called: String = "",
 		return 0
 	store.builder.carrying.bring(held)
 	var by: String = str(credited.get("by", "")).strip_edges()
-	_say(Keymap.filled("holding %s, %s — click where it goes, {rotate_held|turns}, Esc puts away")
-		% [held["name"], Builder._many(count)] + held_words(held)
+	# What is in hand, said once; its keys are the ? sheet's and the
+	# tooltips', never a line's.
+	_say("holding %s, %s" % [held["name"], Builder._many(count)] + held_words(held)
 		+ (" — by " + by if not by.is_empty() else ""))
 	return count
 

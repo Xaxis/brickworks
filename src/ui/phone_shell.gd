@@ -184,6 +184,9 @@ func _ready() -> void:
 	_build()
 	get_viewport().size_changed.connect(_rebuild, CONNECT_DEFERRED)
 	set_process(true)
+	# What was just said is a toast (BwToast) over the model's foot, clear
+	# of the bars and the tray along the screen's foot.
+	BwToast.keep_clear = _toast_foot
 	var camera: CadCamera = app.get("_camera") as CadCamera if app != null else null
 	if camera != null:
 		camera.tapped_with.connect(_fingers_tapped)
@@ -1285,28 +1288,74 @@ func _lit(what: String, on: bool) -> void:
 		button.set_pressed_no_signal(on)
 
 
-## The line over the model: what was just said, for a few seconds, else
-## what a finger does now.
+## What was just said (ModelBar.said): a toast over the model's foot
+## (BwToast), in a finger's words, gone in a few seconds. The line over the
+## model ([method hint]) says only what is so now. [member _said] keeps the
+## words for as long as they show, for a check to read.
 func say(words: String) -> void:
 	if words.strip_edges().is_empty():
 		return
 	var said: String = Phone.touch_words(words)
-	# How many are selected and nothing more: the hint says it, and what a
-	# finger does with them.
-	# And what was said before them is over, so it says it now: a set's
-	# "opened" line stood four seconds over a tower's Edit inside (ux15).
+	# How many are selected and nothing more: the line says it.
 	if said.ends_with(" selected") and said.trim_suffix(" selected").is_valid_int():
 		_said_until = 0
-		set_process(true)
 		return
 	_said = said
 	_said_until = Time.get_ticks_msec() + 4000
-	set_process(true)
+	if not is_inside_tree():
+		return
+	var bar: ModelBar = app.get("_bar") if app != null else null
+	var undoes: bool = bar != null and bar.said_undo and shell != null
+	var act: String = tr("Undo") if undoes else ""
+	var undo: Callable = (func() -> void: shell.run("undo")) if undoes else Callable()
+	# Said again within a second (a drag's line as it goes): the same toast
+	# says it, never one a frame.
+	var now: int = Time.get_ticks_msec()
+	if _last_toast != null and is_instance_valid(_last_toast) and _last_toast.staying() \
+			and now - _last_note_ms < 1000:
+		_last_toast.reword(said, act, undo)
+	else:
+		_last_toast = BwToast.say(self, said, act, undo)
+	_last_note_ms = now
 
 
+var _last_toast: BwToast
+var _last_note_ms: int = 0
+
+
+## The toasts' foot on a phone: the model's room's, over the bars and, in
+## Simple, its tray.
+func _toast_foot() -> float:
+	var room: Vector2 = get_viewport().get_visible_rect().size
+	var foot: float = model_room(Rect2(Vector2.ZERO, room)).end.y
+	var layer: Node = app.get("_simple") if app != null else null
+	if simple and layer is CanvasItem and (layer as CanvasItem).is_visible_in_tree() and layer.has_method("toast_foot"):
+		foot = minf(foot, float(layer.call("toast_foot")))
+	return foot
+
+
+## The first-use hint the line last showed, and whether it may show now
+## ([method _line]).
+var _tip_key: String = ""
+var _tip_on: bool = false
+
+
+## The line: [param fact], what is so ("3 selected"), and after it
+## [param tip], what a finger does with it, while the tip is new: shown the
+## first two times it comes on this device (ShellPrefs.first_use), then
+## the fact alone. The line taught every gesture at every selection for
+## good ("Selected · drag to move · Select adds more · hold for actions").
+func _line(fact: String, tip: String = "") -> String:
+	if tip != _tip_key:
+		_tip_key = tip
+		_tip_on = not tip.is_empty() and ShellPrefs.first_use("phone: " + tip)
+	if tip.is_empty() or not _tip_on:
+		return fact
+	return tip if fact.is_empty() else fact + " · " + tip
+
+
+## What is so now, and while they are new, what a finger does with it.
 func hint() -> String:
-	if Time.get_ticks_msec() < _said_until:
-		return _said
 	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if builder == null or verbs == null:
@@ -1316,33 +1365,31 @@ func hint() -> String:
 	# the part in hand, which is only the last one taken: holding "window in
 	# a wall", the line said "Tap to put Brick 2 x 4 down" (bintech).
 	if builder.is_carrying():
-		return "Tap where it goes · Select puts it back"
+		return _line("Tap where it goes", "Select puts it back")
 	if verbs.shows_ghost():
 		var info: PartLibrary.PartInfo = library.parts.get(builder.held_part)
 		var name: String = Inventory._tidy(info.name) if info != null else builder.held_part
-		return "Tap to put %s down · drag turns the view · two fingers turn and zoom" % name
+		return _line("Tap to put %s down" % name, "drag turns the view · two fingers turn and zoom")
 	match verbs.mode:
 		"delete":
-			return "Tap a part to take it off · Select when done"
+			return _line("Tap a part to take it off", "Select when done")
 		"paint":
-			return "Tap a part to paint it"
+			return _line("Tap a part to paint it")
 	if verbs.adding and verbs.mode == "select":
 		var many: int = builder.selection.size()
-		return ("%d selected · tap parts to add or take out · Select when done" % many) if many > 0 \
-			else "Tap parts to select them · Select when done"
+		return _line("%d selected" % many, "tap parts to add or take out · Select when done") if many > 0 \
+			else _line("Tap parts to select them", "Select when done")
 	if not builder.selection.is_empty():
 		var count: int = builder.selection.size()
 		var whole: String = _whole_assembly()
 		var of_all: int = _whole_of
 		if not whole.is_empty() and of_all > count:
-			return "%s selected, %d of its %d parts on at this step · hold, then Edit inside, to change one" \
-				% [Assemblies.label(whole), count, of_all]
+			return _line("%s selected, %d of its %d parts on at this step" % [Assemblies.label(whole), count, of_all],
+				"hold, then Edit inside, to change one")
 		if not whole.is_empty():
-			return "%s selected, %d parts · hold, then Edit inside, to change one" \
-				% [Assemblies.label(whole), count]
-		return "%d selected · drag to move · Select adds more · hold for actions" % count \
-			if count > 1 else "Selected · drag to move · Select adds more · hold for actions"
-	return "Parts to pick one · tap a part to select · drag turns the view · pinch zooms"
+			return _line("%s selected, %d parts" % [Assemblies.label(whole), count], "hold, then Edit inside, to change one")
+		return _line("%d selected" % count if count > 1 else "Selected", "drag to move · Select adds more · hold for actions")
+	return _line("", "Parts to pick one · tap a part to select · drag turns the view · pinch zooms")
 
 
 ## [method _whole_assembly]'s: how many parts the sub-assembly has in all

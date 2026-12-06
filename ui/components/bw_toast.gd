@@ -26,6 +26,12 @@ const BETWEEN := 8.0
 const RISE := 12.0
 
 static var _shown: Array[BwToast] = []
+## Where the toasts' foot stands, in the window's units: the top of what
+## the layout keeps at the window's foot (the status line, Simple's tray,
+## the phone's bars), so a toast never lies over a control a finger or the
+## pointer is about to press. Set by the layout that has such a foot;
+## Callable() -> float, the window's height when not set.
+static var keep_clear: Callable = Callable()
 
 var words: String = ""
 var act_words: String = ""
@@ -49,6 +55,14 @@ var _stack_to: float = -1.0
 ## [param said] at the foot of [param host]'s window; [param act] is
 ## called if [param act_name] is pressed.
 static func say(host: Node, said: String, act_name: String = "", act: Callable = Callable()) -> BwToast:
+	# The same words again while they show (Save pressed twice, a refusal
+	# repeated): that toast stays its full time, no second one under it.
+	if not _shown.is_empty():
+		var newest: BwToast = _shown.back()
+		if newest.words == said and newest.act_words == act_name and not newest._going:
+			newest._left = float(BwTokens.MOTION["toast"])
+			newest._act = act
+			return newest
 	var made: BwToast = BwDialog.scene(SCENE_PATH).instantiate() as BwToast
 	made.words = said
 	made.act_words = act_name
@@ -61,6 +75,30 @@ static func say(host: Node, said: String, act_name: String = "", act: Callable =
 ## The toasts up now, the newest last.
 static func shown() -> Array[BwToast]:
 	return _shown.duplicate()
+
+
+## Its words changed in place, its time begun again: what a drag says as it
+## goes ("turned 30° · stands") is one toast whose words follow the drag,
+## not a toast a frame.
+func reword(said: String, act_name: String = "", act: Callable = Callable()) -> void:
+	if _going:
+		return
+	words = said
+	act_words = act_name
+	_act = act
+	_left = float(BwTokens.MOTION["toast"])
+	if not is_node_ready():
+		return
+	if _text.text != said:
+		_text.text = said
+		_panel.accessibility_name = said
+	_action.text = act_name
+	_action.visible = not act_name.is_empty()
+
+
+## Whether it is up and staying (not on its way out).
+func staying() -> bool:
+	return not _going and is_inside_tree()
 
 
 func _ready() -> void:
@@ -161,6 +199,8 @@ func _place() -> void:
 	_panel.size = want
 	# Over a sheet, above it: never on its buttons.
 	var foot: float = window.y
+	if keep_clear.is_valid():
+		foot = clampf(float(keep_clear.call()), window.y * 0.4, window.y)
 	for dialog: BwDialog in BwDialog.open_now():
 		if dialog is BwSheet and dialog.get_viewport() == get_viewport():
 			foot = minf(foot, (dialog.get_node(^"%Panel") as Control).get_global_rect().position.y)
