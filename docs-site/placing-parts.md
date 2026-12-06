@@ -23,6 +23,8 @@ Every part goes in the same way: you take it *in hand*, it follows the pointer a
 
 [[Q]] takes the last part back into hand, and [[Alt]]-click or [[G]] on a part in the model takes one like it. A drag never puts a part down: on a part it carries it, anywhere else it turns the view. A part goes down only where nothing else is, as a real brick does.
 
+As you move it, the part in hand glides onto each place it snaps to, and the studs it will sit on light up before you click, or the hole or pin it goes onto. Where it cannot go it turns red and the part in its way is outlined. Put down, it presses onto its studs and settles. **Tools › Settings… › Click as parts go on** adds a quiet click; **Reduce motion** keeps everything still.
+
 <!-- covers
 ui:place and remove
 lib:occupancy lattice

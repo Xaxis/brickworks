@@ -20663,3 +20663,15 @@ msgstr "Das Kreismenü; mit einem Teil in der Hand entfernen"
 
 msgid "hold"
 msgstr "halten"
+# buildfeel: View › Weak joints, and Settings › Click as parts go on.
+msgid "Weak joints"
+msgstr "Schwache Verbindungen"
+
+msgid "Tint the parts on a joint that is weak right now, warm, as you build: amber within twice the studs' working load, red past it"
+msgstr "Tönt die Teile an einer Verbindung, die gerade schwach ist, warm, während du baust: bernsteinfarben innerhalb der doppelten Arbeitslast der Noppen, rot darüber"
+
+msgid "Click as parts go on"
+msgstr "Klicken beim Aufsetzen"
+
+msgid "A quiet click as a part you put down settles onto its studs."
+msgstr "Ein leises Klicken, wenn ein abgesetztes Teil auf seinen Noppen einrastet."

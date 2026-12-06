@@ -927,6 +927,10 @@ func _done_note_choice(column: VBoxContainer) -> void:
 	column.move_child(line, reduce_motion.get_index())
 	column.remove_child(reduce_motion)
 	line.add_child(reduce_motion)
+	# The line's words at the settings' size, once for the line rather than
+	# set on each box in it.
+	line.theme = Theme.new()
+	line.theme.default_font_size = 12
 	done_note = CheckBox.new()
 	done_note.text = "Say when a long job is done"
 	done_note.tooltip_text = ("A design, a Best render, the render queue or a build video "
@@ -934,11 +938,24 @@ func _done_note_choice(column: VBoxContainer) -> void:
 		+ "attention, or in a browser, a notification says so.")
 	done_note.button_pressed = DoneNote.wanted()
 	done_note.focus_mode = Control.FOCUS_NONE
-	done_note.add_theme_font_size_override("font_size", 12)
 	done_note.toggled.connect(func(on: bool) -> void:
 		DoneNote.want(on)
 		changed.emit())
 	line.add_child(done_note)
+	# Settings, Click as parts go on (BuildFeel): off out of the box.
+	place_sound = CheckBox.new()
+	place_sound.text = "Click as parts go on"
+	place_sound.tooltip_text = "A quiet click as a part you put down settles onto its studs."
+	place_sound.button_pressed = bool(ShellPrefs.value("place_sound"))
+	place_sound.focus_mode = Control.FOCUS_NONE
+	place_sound.toggled.connect(func(on: bool) -> void:
+		ShellPrefs.put("place_sound", on)
+		changed.emit())
+	line.add_child(place_sound)
+
+
+## Settings, Click as parts go on, on the same line.
+var place_sound: CheckBox
 
 
 ## Settings, Updates: Automatic, Ask first or Off (Updater.MODES).
@@ -1299,6 +1316,7 @@ func controls_by_name() -> Dictionary:
 		return named
 	var named: Dictionary = {"assistant_on": assistant_on, "assistant_off": assistant_off,
 		"interface_size": interface_choice, "reduce_motion": reduce_motion,
+		"place_sound": place_sound,
 		"language": language_choice, "settings_done": _done, "ai_settings": ai_open}
 	if updates_choice != null:
 		named["updates"] = updates_choice

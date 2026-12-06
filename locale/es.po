@@ -20663,3 +20663,15 @@ msgstr "El menú circular; con una pieza en la mano, quitar"
 
 msgid "hold"
 msgstr "mantener"
+# buildfeel: View › Weak joints, and Settings › Click as parts go on.
+msgid "Weak joints"
+msgstr "Uniones débiles"
+
+msgid "Tint the parts on a joint that is weak right now, warm, as you build: amber within twice the studs' working load, red past it"
+msgstr "Tiñe de un color cálido las piezas de una unión que ahora es débil, mientras construyes: ámbar dentro del doble de la carga de trabajo de las espigas, rojo por encima"
+
+msgid "Click as parts go on"
+msgstr "Clic al encajar piezas"
+
+msgid "A quiet click as a part you put down settles onto its studs."
+msgstr "Un clic suave cuando una pieza que colocas encaja en sus espigas."

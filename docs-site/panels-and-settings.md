@@ -109,6 +109,7 @@ ui:colour keys
 - **Interface size**, 85 to 150%, and **Reduce motion** ([Accessibility](/docs/accessibility)).
 - **Language**: English, Deutsch, Français or Español. Parts and colours keep their names. A link can choose one: brickworks.diy/app?lang=de.
 - **Say when a long job is done**: a design, a Best render, the render queue or a build video that finishes while you are elsewhere says so (a browser asks first whether it may notify you).
+- **Click as parts go on**: a quiet click as a part you put down settles onto its studs. Off at first ([Placing parts](/docs/placing-parts#in-hand)).
 - **New models start on**: the floor a new model gets.
 - **Assistant (AI)**: *Build by hand only*, or *Show the assistant* ([Connect your AI](/docs/connect#assistant-on)). **AI: Claude…** chooses who designs ([Another AI on your own key](/docs/ai#other-ais)).
 - The app's version, at the foot. The desktop app adds **Graphics** and **Updates** ([The desktop app](/docs/web-and-desktop#desktop)).

@@ -61,6 +61,9 @@ func _run() -> void:
 	_library = _main.get("_library")
 	_shell = _main.get("_shell")
 	_store = _main.get("_store")
+	# Stress alone: View, Weak joints (on in Full out of the box) tints the
+	# same weak parts a little as they are built, and is buildfeel_probe's.
+	_main.call("set_weak_joints", false)
 	_main.call("clear_model")
 	await _frames(10)
 	await _cantilevers()

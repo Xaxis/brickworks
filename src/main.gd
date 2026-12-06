@@ -1574,6 +1574,8 @@ func use_controls(layer: StringName) -> bool:
 			_timeline_back(steps)
 	_show_notices()
 	_hover_again()
+	# View, Weak joints as the layer has it: off in Simple out of the box.
+	_tint_weak(weighed_if_current())
 	# Share open across the change: its controls are the new layer's.
 	if _share_panel_made != null:
 		_share_panel_made.call("follow_layer")
@@ -8193,6 +8195,10 @@ func _build_ui() -> void:
 	_builder.placed.connect(func(id: int, _part: String) -> void:
 		_last_put = id
 		_sample_untouched = false
+		# Settled onto its studs with a click (BuildFeel); Simple seats what
+		# it puts down its own way (SimpleLayer._seat).
+		if _layer != &"simple":
+			_builder.settle(id)
 		# A part the model holds below the ground goes through the floor,
 		# and the model stays where it stands: said, as the reason it looks
 		# sunk into the baseplate. In plates and bricks, never LDU: "110 LDU
@@ -12523,6 +12529,7 @@ func _weigh() -> void:
 		# Nothing left to list: what was weak went with the parts.
 		if stress != null and stress.on:
 			stress.show_report(Stability.Report.new())
+		_tint_weak(Stability.Report.new())
 		return
 	var margins: bool = stress != null and stress.on
 	_weighing = true
@@ -12548,6 +12555,50 @@ func _weigh() -> void:
 	_stability_text = report.summary()
 	if margins:
 		stress.show_report(report)
+	_tint_weak(report)
+
+
+## The weighing of the model as it stands now, or null when the model has
+## changed since the last one.
+func weighed_if_current() -> Stability.Report:
+	return _weighed if _weighed != null and _world != null and _weighed_revision == _world.revision \
+		else null
+
+
+## View, Weak joints: whether it is on in the layer showing. On in Full out
+## of the box, off in Simple, each kept on its own (ShellPrefs).
+func weak_joints_on() -> bool:
+	return bool(ShellPrefs.value("weak_joints_simple" if _layer == &"simple" else "weak_joints"))
+
+
+## Turn View, Weak joints on or off in the layer showing.
+func set_weak_joints(on: bool) -> void:
+	ShellPrefs.put("weak_joints_simple" if _layer == &"simple" else "weak_joints", on)
+	var weighed: Stability.Report = weighed_if_current()
+	_tint_weak(weighed)
+	# Turned on with no weighing of the model as it is: one now, on a worker.
+	if on and weighed == null:
+		_stability_at = 0
+		_weigh()
+
+
+## The parts on a joint that is weak right now, tinted a little in the model
+## (BrickWorld.set_weak), from the status bar's own weighing after each change
+## (_weigh), on a worker: never worked out on a frame of its own. Its margins
+## come with every weighing where there are threads; without threads they
+## are weighed only for View, Stress, so the tint waits for it there. Nothing
+## while View, Stress shows, which draws over it, or with the view off.
+func _tint_weak(report: Stability.Report) -> void:
+	if _world == null:
+		return
+	if not weak_joints_on():
+		if not _world.weak_ids().is_empty():
+			_world.set_weak({})
+		return
+	var stress: StressView = _shell.stress if _shell != null else null
+	if report == null or OS.has_feature("nothreads") and not (stress != null and stress.on):
+		return
+	_world.set_weak(StressView.tints_of(report, _store.scenery if _store != null else {}))
 
 
 ## The status bar's weighing of the model as it stands now, every margin
