@@ -8575,6 +8575,14 @@
       "tests": []
     },
     {
+      "id": "ui:parts browser",
+      "kind": "ui",
+      "entry": "src/ui/parts_dock.gd",
+      "reach": "Main.parts_dock(), mounted by the studio's left dock (studioshell) or the phone's Parts sheet; tools/probe.sh partsdock_probe mounts it where the parts column is",
+      "area": "parts",
+      "tests": []
+    },
+    {
       "id": "ui:parts lists for shops",
       "kind": "ui",
       "entry": "src/assembly/shop_lists.gd",

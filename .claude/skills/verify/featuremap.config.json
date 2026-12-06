@@ -104,6 +104,13 @@
     },
     {
       "kind": "ui",
+      "label": "parts browser",
+      "entry": "src/ui/parts_dock.gd",
+      "reach": "Main.parts_dock(), mounted by the studio's left dock (studioshell) or the phone's Parts sheet; tools/probe.sh partsdock_probe mounts it where the parts column is",
+      "area": "parts"
+    },
+    {
+      "kind": "ui",
       "label": "palette",
       "entry": "src/ui/parts_bin.gd",
       "reach": "godot --path . --resolution 1400x900 --script src/dev/colour_probe.gd",
