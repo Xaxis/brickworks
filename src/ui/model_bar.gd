@@ -949,14 +949,17 @@ func _on_save(press: int = -1) -> bool:
 		if store.model_now() != model:
 			_say(ModelStore.ANOTHER_OPENED)
 			return false
+		# The model's own file while the name is its own (ModelStore.save_target):
+		# opened from stall.ldr and called "Market Stall", Save writes stall.ldr.
+		var to: String = store.save_target(name)
 		if not store.says_writing():
-			saved = store.save_as(name, over)
+			saved = store.save_as(name, over, to)
 		elif _saving != null:
 			return false
 		else:
 			_saving = Working.begin("Saving “%s”…" % name, 0, true)
 			await _saving.shown()
-			saved = await store.save_as_paced(name, _saving, over, model)
+			saved = await store.save_as_paced(name, _saving, over, model, to)
 			var stopped: bool = _saving.cancelled
 			_saving.end()
 			_saving = null
@@ -989,14 +992,21 @@ func _on_save(press: int = -1) -> bool:
 		_say(store.refused if not store.refused.is_empty() else "could not save that name")
 	elif not on_disk.is_empty() and on_disk.get_file().get_basename().strip_edges() == name:
 		var disk: String = on_disk
-		if await store.export_paced(disk, name, model):
+		# Chosen in the save dialog just now, it is written whatever it holds;
+		# at a later Save, only while it holds what this window wrote there
+		# (ModelStore._export_text, gaterev G3).
+		var chosen: bool = _disk_chosen
+		_disk_chosen = false
+		store.refused = ""
+		if await store.export_paced(disk, name, model, true, chosen):
 			SaveTo.wrote(disk)
 			_say("saved “%s” — wrote %s" % [name, disk])
 		elif store.model_now() != model:
 			_say("saved “%s” here, but did not write %s: another model was opened" % [name, disk])
 			return false
 		else:
-			_say("saved “%s” here, but could not write %s" % [name, disk])
+			_say("saved “%s” here, but %s" % [name, store.refused if not store.refused.is_empty()
+				else "could not write %s" % disk])
 			return false
 	return saved
 
@@ -1075,6 +1085,9 @@ var _saving: Working.Job = null
 ## Save writes again while the model keeps the file's name: "" for none.
 ## Opening or beginning another model lets it go.
 var on_disk: String = ""
+## Whether the person chose [member on_disk] in the save dialog for the Save
+## going now (save_to_file): written then whatever it holds.
+var _disk_chosen: bool = false
 
 
 ## File › Save as on the desktop: the model named after the file the person
@@ -1090,6 +1103,7 @@ func save_to_file(path: String, model: int = -1) -> bool:
 	var mine: int = store.model_now() if store != null else -1
 	var called: String = path.get_file().get_basename()
 	on_disk = path
+	_disk_chosen = true
 	_name.text = called
 	_name.text_changed.emit(called)
 	if not await _on_save(mine):

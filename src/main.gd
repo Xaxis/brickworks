@@ -7539,7 +7539,7 @@ func _called_now(from: String, to: String) -> void:
 			or not _store.is_own_file(ModelStore.SAVE_DIR + from + ".ldr"):
 		return
 	_store.title = to
-	_store.know(ModelStore.SAVE_DIR + to + ".ldr")
+	_store.know_renamed(ModelStore.SAVE_DIR + to + ".ldr")
 	_store.touch()
 	_bar._name.text = to
 	_bar.model_named.emit(to)

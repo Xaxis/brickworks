@@ -233,6 +233,10 @@ func _quit(name: String, prefix: String) -> void:
 ## steps, as the autosave writes it.
 func _one_go() -> PackedByteArray:
 	var text: String = _store.call("_with_bom", _store.call("_saving", _store.title, false, ""))
+	# Its journal line first, where the build writes one (docbind: the file the
+	# work is, in the work's own write).
+	if _store.has_method("journal_line"):
+		text = str(_store.call("journal_line", _store.title)) + text
 	return text.to_utf8_buffer()
 
 

@@ -1450,7 +1450,10 @@ func tool_names() -> PackedStringArray:
 
 
 ## What this session saved, so it may save again over its own and never
-## over the person's.
+## over the person's: by the document it saved (ModelDocument.id), each its
+## files. Kept by path whatever the model, a session that had saved the
+## person's First wrote Second into First.ldr once the person opened Second
+## (gaterev G1); another document finds none of these.
 var _saved_here: Dictionary = {}
 
 
@@ -1543,13 +1546,23 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 			# "tower d.ldr" (tfrev R3). A file of the person's is never this,
 			# nor is a model not yet named ("untitled.ldr" names no model).
 			var own_store: ModelStore = DocumentManager.active_doc(app).store
-			var own: String = ModelStore.saved_path(own_store.title) \
-				if own_store != null and own_store.title != ModelStore.UNTITLED else ""
+			var doc: String = own_store.doc_id if own_store != null else ""
+			var mine: Dictionary = _saved_here.get(doc, {})
+			# The model's own file (ModelStore.binding), whatever its name: the
+			# one file a save of the model writes over (docmodel.md, step 2), and
+			# only while it holds what this window knew (WriteGate). Else the
+			# title's file while the model has none.
+			var own: String = own_store.own_file() if own_store != null else ""
+			if own.is_empty():
+				own = ModelStore.saved_path(own_store.title) \
+					if own_store != null and own_store.title != ModelStore.UNTITLED else ""
+			var bound: bool = own_store != null and own_store.is_own_file(own)
 			if not own.is_empty() and own != path and _loose(own.get_file()) == _loose(file) \
-					and (not FileAccess.file_exists(own) or _saved_here.has(own)):
+					and (not FileAccess.file_exists(own) or mine.has(own) or bound):
 				path = own
 				file = own.get_file()
-			if FileAccess.file_exists(path) and not _saved_here.has(path):
+			if FileAccess.file_exists(path) and not mine.has(path) \
+					and not (own_store != null and own_store.is_own_file(path)):
 				return ("There is already a model called %s, which this "
 					+ "session did not write. Choose another name.") % file
 			# Its named assemblies go into the file as sub-models, as this
@@ -1558,8 +1571,10 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 			# takes it as one.
 			var left: String = assistant._tag_assemblies() if assistant != null else ""
 			if not app.save_model(path):
-				return "Could not write %s." % file
-			_saved_here[path] = true
+				var why: String = own_store.refused if own_store != null else ""
+				return "Could not write %s.%s" % [file, (" " + why) if not why.is_empty() else ""]
+			mine[path] = true
+			_saved_here = {doc: mine}
 			var written: String = "Written to %s, with the app's models (%s)." % [file,
 				ProjectSettings.globalize_path(path)]
 			if not left.is_empty():

@@ -824,14 +824,36 @@ Whether what you built is still there tomorrow, and still means the same thing.
   this one has open, this one is told and asked (`ReloadOffer`, a strip over the
   model like the seat offer: **Reload it** or **Keep mine**), never saved over
   in silence. `ModelStore.saved_elsewhere` compares the saved model this one is
-  (`_known_path`: the file it was opened from or saved to, never one it only
-  shares a name with) with what this tab last read or wrote of it (`know`: on
-  open, on every save), by time and then by its brick lines, so a save of
-  the same bricks asks nothing; Main asks once a second
+  (`binding`, a `FileBinding`: the file it was opened from or saved to, never
+  one it only shares a name with) with what this tab last read or wrote of it,
+  by its bytes (`known_sha`, SHA-256; `FileBinding.changed_cheap` skips the
+  read only for a file over 128 KB whose size and time are as known and were
+  last seen a second after its write); Main asks once a second
   (`_watch_other_tabs`). Saving over a file changed elsewhere since is refused
   with the reason in the bar (`refused`, `saved_by_another`), and the offer
   comes up; Keep mine takes the other's save as seen, and saving then replaces
   it, as the person chose.
+- `one gate where a model file is written` (docbind, 2026-12-06, docmodel.md
+  step 2): every write of a person's model file goes through `WriteGate.write`
+  (`src/parts/write_gate.gd`), which hashes the file and compares it with what
+  the writer expects in the frame its bytes are stored, then writes in place:
+  Save, Save as and the paced Save, `save_model` (`ModelStore.save_file`), the
+  unedited fast path (`_kept_now`), `rename_saved`, `put_back`,
+  `keep_unopened_copy`, the account's fetched models (`CloudModels._write`) and
+  the model's file on the computer (`ModelBar.on_disk`, `_export_text`). The
+  person's Save writes the binding's file (`ModelStore.save_target`), so a model
+  opened from stall.ldr and called "Market Stall" saves into stall.ldr;
+  `save_as(name)` names a file by its name. A file this document wrote apart
+  from its own (a session's `save_model` to a name of its own, the file on the
+  computer) is kept by the document's id (`ModelStore._wrote`), as is the
+  socket's `_saved_here`: another model opened finds none of them (gaterev
+  G1). The reload offer carries the document's id, its file and the bytes it
+  was raised over (`ReloadOffer._doc`, `_path`, `_seen`; `keep_mine(path,
+  seen)`). The autosave's first line `0 !BRICKWORKS JOURNAL {title, doc, file,
+  known_sha}` holds the binding in the work's own write
+  (`ModelStore.journal_line`, `_bind_journal`), never opened into a model
+  (`without_journal`). `src/dev/docbind_probe.gd`; the reviews' gaterev,
+  saverev, twinrev and reoprev probes.
 - `Save writes only into its own file` (viewfix, 2026-11-24, viewreview F1):
   Save writes unasked only into the saved model the working model is: the one
   it was opened from or last saved to (`ModelStore._known_path`,

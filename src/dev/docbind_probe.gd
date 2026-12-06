@@ -1,0 +1,363 @@
+## docbind: documents, step 2 (docmodel.md, section 4): each document's file
+## binding known by its bytes, and one gate where a person's file is written.
+## The cases the reviews' probes (gaterev, saverev, twinrev, reoprev) have
+## none for. Runs on the branch and on its base alike where it names nothing
+## only the branch has (asked with `in` first), so each FAIL says whether the
+## base does the same.
+##
+##   godot --headless --path . --script src/dev/docbind_probe.gd -- \
+##     [--db-cases=disk,fold,doc,journal,offer]
+##
+##   disk     gaterev G3: the file on the computer Save writes again
+##            (ModelBar.on_disk), changed by another program between two
+##            Saves, is not written over; unchanged, it is.
+##   fold     gaterev G5: two names that differ only in case are one file
+##            where the folder lists one of them (a disk that folds case, as
+##            macOS and Windows answer), and two files where it lists both;
+##            on this disk, Save as "castle" of the model of Castle.ldr is not
+##            refused as another model's file, and writes castle.ldr.
+##   doc      gaterev G1 at the store: a file the document wrote apart from
+##            its own is written again only while it holds that, and never by
+##            the next document.
+##   journal  the autosave's first line holds the binding; a restore whose
+##            record is beside another autosave binds by it, known when the
+##            file holds those bytes (its first Save writes unasked) and asked
+##            when not; the line is never written into a person's file.
+##   offer    the reload offer carries the document: Keep mine on an offer
+##            raised for another document binds nothing.
+extends SceneTree
+
+const MODELS := "user://models/"
+const WATCHDOG := 1800.0
+const CASES := ["disk", "fold", "doc", "journal", "offer"]
+
+var _failures: int = 0
+var _checks: int = 0
+var _main: Node
+var _world: BrickWorld
+var _builder: Builder
+var _store: ModelStore
+var _bar: ModelBar
+var _branch: bool = false
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(what: String, ok: bool) -> bool:
+	_checks += 1
+	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
+	if not ok:
+		_failures += 1
+	return ok
+
+
+func _frames(count: int) -> void:
+	for _n: int in count:
+		await process_frame
+
+
+func _cases() -> Array:
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--db-cases="):
+			return Array(argument.trim_prefix("--db-cases=").split(",", false))
+	return CASES.duplicate()
+
+
+func _run() -> void:
+	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
+	create_timer(WATCHDOG).timeout.connect(func() -> void:
+		print("docbind probe: FAILED, not finished in %d s" % int(WATCHDOG))
+		quit(1))
+	await process_frame
+	_main = load("res://src/main.tscn").instantiate()
+	root.add_child(_main)
+	await _frames(120)
+	var playback: Variant = _main.get("_playback")
+	if playback is BuildPlayback:
+		(playback as BuildPlayback).stop()
+	_world = _main.get("_world")
+	_builder = _main.get("_builder")
+	_store = _main.get("_store")
+	_store.keeps = false
+	_bar = _main.get("_bar")
+	_branch = "binding" in _store
+	print("TREE %s" % ["docbind" if _branch else "base"])
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MODELS))
+	for name: String in _cases():
+		print("\n== %s" % name)
+		var before: int = _failures
+		if name in CASES:
+			await call("_case_" + name)
+		else:
+			_check("no such case %s" % name, false)
+		print("CASE %s: %s" % [name, "green" if _failures == before
+			else "red, %d failed" % (_failures - before)])
+	print("\ndocbind probe: %d checks, %s" % [_checks, "all passed" if _failures == 0
+		else "%d FAILED" % _failures])
+	_world.clear()
+	await _frames(4)
+	quit(1 if _failures > 0 else 0)
+
+
+static func _bytes(path: String) -> PackedByteArray:
+	return FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
+
+
+static func _put(path: String, bytes: PackedByteArray) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+
+
+## A small model of [param title]: three 2x4 bricks in two steps.
+static func _small(title: String) -> PackedByteArray:
+	return "\n".join(PackedStringArray(["0 " + title, "0 Name: " + title + ".ldr", "0 Author: docbind",
+		"1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat", "1 1 80 0 0 1 0 0 0 1 0 0 0 1 3001.dat", "0 STEP",
+		"1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat", "0 STEP", ""])).to_utf8_buffer()
+
+
+## [param bytes] with the colour of the first part line changed by one digit:
+## the same size, another file (another program's save of one colour).
+static func _mutate(bytes: PackedByteArray) -> PackedByteArray:
+	var text: String = bytes.get_string_from_utf8()
+	var at: int = text.find("\n1 4 ")
+	if at < 0:
+		at = text.find("\n1 ")
+	var out: PackedByteArray = bytes.duplicate()
+	var digit: int = text.substr(0, at + 3).to_utf8_buffer().size()
+	out[digit] = 49 if out[digit] != 49 else 52
+	return out
+
+
+func _clear_models() -> void:
+	for file: String in DirAccess.get_files_at(MODELS):
+		DirAccess.remove_absolute(MODELS + file)
+
+
+func _settled() -> void:
+	for _n: int in 1800:
+		if not _store.laying and _store.awaited.is_empty():
+			break
+		await process_frame
+	await _frames(8)
+
+
+func _fresh(bytes: PackedByteArray, file: String) -> String:
+	_main.call("clear_model")
+	await _frames(4)
+	var offer: ReloadOffer = _main.get("_reload_offer")
+	if offer != null:
+		offer.dismiss()
+	_clear_models()
+	var path: String = MODELS + file
+	_put(path, bytes)
+	var placed: int = await _bar.open_with_progress(path)
+	if placed >= 0:
+		_bar.opened.emit(placed)
+	await _settled()
+	return path
+
+
+func _paint(which: int = 0) -> void:
+	var bricks: Array = _world.bricks()
+	var brick: BrickWorld.Brick = bricks[which % bricks.size()]
+	_builder.paint_brick(brick.id, 2 if brick.color_code != 2 else 25)
+	_store.touch()
+
+
+func _save() -> bool:
+	var answer: Array = []
+	(func() -> void: answer.append(await _bar._on_save())).call()
+	for _n: int in 3000:
+		if not answer.is_empty():
+			break
+		await process_frame
+	await _frames(4)
+	return not answer.is_empty() and bool(answer[0])
+
+
+# -- cases ---------------------------------------------------------------------------
+
+
+## gaterev G3: the file on the computer each Save writes again.
+func _case_disk() -> void:
+	var path: String = await _fresh(_small("Disk"), "Disk.ldr")
+	var folder: String = OS.get_user_data_dir().path_join("docbind_disk")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var disk: String = folder.path_join("Disk.ldr")
+	if FileAccess.file_exists(disk):
+		DirAccess.remove_absolute(disk)
+	# As File > Save as on the desktop leaves it (ModelBar.save_to_file): the
+	# file chosen in the dialog, which asked about one there.
+	_bar.on_disk = disk
+	if "_disk_chosen" in _bar:
+		_bar.set("_disk_chosen", true)
+	_paint(0)
+	var first: bool = await _save()
+	var wrote: PackedByteArray = _bytes(disk)
+	_check("the first Save writes the file chosen (%s, %d bytes)" % [first, wrote.size()],
+		first and not wrote.is_empty())
+	# Saved again, nothing else touched it: written.
+	_paint(1)
+	await _save()
+	var again: PackedByteArray = _bytes(disk)
+	_check("a Save with the file as this window wrote it: written again", again != wrote and not again.is_empty())
+	# Another program (LDCad, an editor, a sync tool) changes it.
+	var theirs: PackedByteArray = _mutate(again)
+	_put(disk, theirs)
+	_paint(2)
+	var third: bool = await _save()
+	var status: String = (_bar.get("_status") as Label).text
+	print("  after another program's change, Save: %s; bar \"%s\"" % [third, status.left(160)])
+	_check("G3: another program's change to the file on the computer is not written over in silence",
+		_bytes(disk) == theirs)
+	_check("the model is still saved in the person's models (%s)" % path.get_file(),
+		FileAccess.file_exists(path))
+	_bar.on_disk = ""
+
+
+## gaterev G5: names that differ only in case.
+func _case_fold() -> void:
+	if not _branch:
+		print("  the base has no FileBinding: the rule is the branch's only (G5 is no FAIL on this disk)")
+		return
+	# As macOS or Windows answer: both names found, the folder listing one.
+	_check("one file where both names are found and the folder lists one (a disk that folds case)",
+		FileBinding.folds(true, true, PackedStringArray(["Castle.ldr", "Other.ldr"]), "Castle.ldr",
+			"castle.ldr"))
+	_check("two files where the folder lists both", not FileBinding.folds(true, true,
+		PackedStringArray(["Castle.ldr", "castle.ldr"]), "Castle.ldr", "castle.ldr"))
+	_check("two files where one is not found (a disk that keeps case apart)", not FileBinding.folds(true,
+		false, PackedStringArray(["Castle.ldr"]), "Castle.ldr", "castle.ldr"))
+	# This disk keeps case apart: Save as "castle" makes castle.ldr beside it.
+	var path: String = await _fresh(_small("Castle"), "Castle.ldr")
+	_check("on this disk the two names are two files", not FileBinding.same_path(path, MODELS + "castle.ldr"))
+	_check("the model's own file is its own, by the same name", _store.is_own_file(path))
+	_paint(0)
+	var saved: bool = _store.save_as("castle")
+	print("  Save as “castle”: %s; refused \"%s\"" % [saved, _store.refused])
+	_check("Save as “castle” is not refused as another model's file; castle.ldr written",
+		saved and FileAccess.file_exists(MODELS + "castle.ldr") and _bytes(path) == _small("Castle"))
+
+
+## gaterev G1, at the store: a file written apart from the model's own.
+func _case_doc() -> void:
+	if not _branch:
+		print("  the base keeps no file by its document: gaterev's mcp case shows G1 there")
+		return
+	await _fresh(_small("First"), "First.ldr")
+	var apart: String = MODELS + "First copy.ldr"
+	_paint(0)
+	_check("a file apart from the model's own, new: written", _store.save_file(apart, _store.title))
+	var mine: PackedByteArray = _bytes(apart)
+	_paint(1)
+	_check("written again while it holds what this document wrote", _store.save_file(apart, _store.title)
+		and _bytes(apart) != mine)
+	var theirs: PackedByteArray = _mutate(_bytes(apart))
+	_put(apart, theirs)
+	_paint(2)
+	var over: bool = _store.save_file(apart, _store.title)
+	print("  after another window's save of it: %s; refused \"%s\"" % [over, _store.refused])
+	_check("saved elsewhere since: not written over", not over and _bytes(apart) == theirs)
+	_check("the model's own file is still First.ldr", _store.is_own_file(MODELS + "First.ldr"))
+	# Another model opened: another document, which wrote nothing.
+	_put(MODELS + "Second.ldr", _small("Second"))
+	var placed: int = await _bar.open_with_progress(MODELS + "Second.ldr")
+	_bar.opened.emit(placed)
+	await _settled()
+	_put(apart, mine)
+	_paint(0)
+	var second: bool = _store.save_file(apart, _store.title)
+	print("  Second open, save_file First copy.ldr: %s; refused \"%s\"" % [second, _store.refused])
+	_check("the next document writes none of the last one's files", not second and _bytes(apart) == mine)
+
+
+func _autosave_text() -> String:
+	return FileAccess.get_file_as_string(ModelStore.autosave()) \
+		if FileAccess.file_exists(ModelStore.autosave()) else ""
+
+
+## The autosave's journal line, and a restore whose record is beside another
+## autosave.
+func _case_journal() -> void:
+	var own_file: String = TabSession.path(ModelStore.OWN_FILE)
+	var path: String = await _fresh(_small("Journal"), "Journal.ldr")
+	_store.keeps = true
+	_paint(0)
+	_store.write_now()
+	await _frames(10)
+	_store.keeps = false
+	var auto: String = _autosave_text()
+	var first: String = auto.get_slice("\n", 0)
+	print("  the autosave's first line: %s" % first.left(200))
+	if _branch:
+		var said: Dictionary = ModelStore.journal_of(auto)
+		_check("the autosave's first line holds the binding: its file and the SHA-256 it was made against",
+			str(said.get("file", "")) == "Journal.ldr"
+			and str(said.get("known_sha", "")) == FileBinding.sha_of(_bytes(path))
+			and str(said.get("doc", "")) == _store.doc_id)
+	var work: PackedByteArray = _bytes(ModelStore.autosave())
+	for variant: String in ["apart_same", "apart_changed"]:
+		_main.call("clear_model")
+		await _frames(4)
+		_put(MODELS + "Journal.ldr", _small("Journal"))
+		_put(ModelStore.autosave(), work)
+		# The record stored beside another autosave than this one (the web's
+		# copy stored one without the other; a kill between their writes).
+		_put(own_file, JSON.stringify({"title": "Journal", "file": "Journal.ldr",
+			"known": ModelStore.md5_of(_small("Journal")), "autosave": "0".repeat(32)}).to_utf8_buffer())
+		var theirs: PackedByteArray = _mutate(_small("Journal"))
+		if variant == "apart_changed":
+			_put(path, theirs)
+		var held: PackedByteArray = _bytes(path)
+		var back: int = _store.restore()
+		await _settled()
+		_bar._name.text = _store.title
+		print("  %s: restored %d as “%s”, file %s, unread %s" % [variant, back, _store.title,
+			str(_store.get("_known_path")).get_file(), _store.known_unread()])
+		_paint(1)
+		var saved: bool = await _save()
+		var after: PackedByteArray = _bytes(path)
+		print("  %s: first Save %s; refused \"%s\"" % [variant, saved, _store.refused.left(140)])
+		if variant == "apart_same":
+			_check("record beside another autosave, the file as the work knew it: the first Save writes, unasked",
+				saved and after != held)
+			_check("the journal line is not in the person's file",
+				not after.get_string_from_utf8().contains("JOURNAL"))
+		else:
+			_check("record beside another autosave, the file changed since: the first Save asks, theirs kept",
+				not saved and after == held)
+		var offer: ReloadOffer = _main.get("_reload_offer")
+		if offer != null:
+			offer.dismiss()
+	if FileAccess.file_exists(own_file):
+		DirAccess.remove_absolute(own_file)
+
+
+## The offer carries the document it was raised for.
+func _case_offer() -> void:
+	if not _branch:
+		print("  the base's offer carries a file, not a document")
+		return
+	var path: String = await _fresh(_small("Carry"), "Carry.ldr")
+	await _frames(30)
+	var theirs: PackedByteArray = _mutate(_small("Carry"))
+	_put(path, theirs)
+	_main.set("_tabs_looked", 0)
+	_main.call("_watch_other_tabs")
+	await _frames(2)
+	var offer: ReloadOffer = _main.get("_reload_offer")
+	_check("the poll offers the reload", offer != null and offer.showing())
+	_check("the offer carries the document and its file", str(offer.get("_doc")) == _store.doc_id
+		and str(offer.get("_path")) == path and str(offer.get("_seen")) == FileBinding.sha_of(theirs))
+	# Another document now, the same file (as a second document of it will be):
+	# Keep mine is not this document's choice, and takes nothing in.
+	var known: String = _store.binding.known_sha
+	_store.call("_another_document")
+	offer.keep()
+	_check("Keep mine on an offer raised for another document keeps nothing over the file",
+		_store.binding.known_sha == known and known != FileBinding.sha_of(theirs))
+	offer.dismiss()
