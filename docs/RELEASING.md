@@ -151,7 +151,7 @@ one line to `build/desktop-nightly/status`; `desktop.sh status` prints it
 and the builds kept. So a packaging break, or a stale Best picture like the
 one desktopship found, is seen the next morning and not on release day.
 `tools/release/desktop.sh install-timer [HH:MM]` installs the systemd user
-timer (16:30 local, before brickworks-nightly's 18:00 battery takes the
+timer (03:30 local, the quietest hour, well clear of brickworks-nightly's 18:00 battery; it takes the
 queue). It runs the `desktop.sh` of the commit it builds, read from git;
 `~/.config/brickworks/desktop-nightly.env` can point it elsewhere for a
 night (`BW_DESK_FROM=REF`, `BW_DESK_ARGS=--plan`). Not GitHub Actions.

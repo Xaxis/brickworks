@@ -26,7 +26,7 @@
 #       holds one line: what was built and whether it is fit to ship.
 #   tools/release/desktop.sh status          that line, and the builds kept
 #   tools/release/desktop.sh install-timer [HH:MM]
-#       the systemd user timer that runs nightly each day (default 16:30, this
+#       the systemd user timer that runs nightly each day (default 03:30, this
 #       machine's time: before brickworks-nightly's 18:00 battery takes the queue)
 #
 #   --sign   sign with the owner's identities, by name from .env: APPLE_SIGN_P12
@@ -72,7 +72,7 @@ case "${1:-}" in
     done
     exit 0 ;;
   install-timer)
-    at=${2:-16:30}
+    at=${2:-03:30}
     case "$at" in [0-2][0-9]:[0-5][0-9]) ;; *) die "install-timer HH:MM" ;; esac
     u=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
     launcher=${XDG_DATA_HOME:-$HOME/.local/share}/brickworks/desktop-nightly.sh
