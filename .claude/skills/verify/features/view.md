@@ -712,8 +712,13 @@ picture the assistant is shown.
   then each look in `LookWarm.LOOKS` (outline, pivot, a grab's ghost, every
   plastic a batch can have, the cut and see-through ones) at no size where
   the camera looks, one a frame, only after 600 ms untouched and once the
-  card has done the last (`GpuFence.finished`). The page reads
-  `brickworksState.looks_warm` (`warmed`, `of`, `took_ms`).
+  card has done the last (`GpuFence.finished`), and all again whenever
+  FrameBudget's cuts change (a cut shadow or glow is a new program for every
+  look). The page reads `brickworksState.looks_warm` (`warmed`, `of`,
+  `took_ms`, `again`). Where the browser offers KHR_parallel_shader_compile
+  the shell turns it on for the engine's context and answers Godot's
+  compile-status question at once, so both shaders and the link go to the
+  browser's compile threads together (`window.brickworksParallelCompile`).
   `tests/test_look_warm.py` holds `LOOKS` and `NOT_WARMED` to every shader
   and every script under src/ that makes a material: a new one in neither
   fails the suite. Checked in a browser by

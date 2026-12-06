@@ -127,9 +127,14 @@ var marks_shown: Callable = func() -> bool: return false
 ## JointMarks' own warm, (builder, at) -> void, made on first use (Later).
 var marks_warm: Callable = Callable()
 
-## Looks drawn, by name, and how long the whole warm-up took, in ms.
+## The frame's cuts now (FrameBudget.cuts), () -> Array.
+var cuts_now: Callable = func() -> Array: return []
+
+## Looks drawn, by name, how long the last warm-up took, in ms, and how many
+## times it has run again for new cuts.
 var warmed: Array[StringName] = []
 var took_ms: int = 0
+var rounds: int = 0
 var _touched_ms: int = 0
 
 
@@ -139,22 +144,32 @@ func _ready() -> void:
 
 
 ## Every look in [constant LOOKS], each item a frame of its own, in idle frames.
+## Then again whenever the frame's cuts change (FrameBudget, [member cuts_now]):
+## a cut of the sun's shadow or the glow is a new set of programs for every
+## look, which a look drawn before it does not have.
 func run() -> void:
 	var began: int = Time.get_ticks_msec()
+	var cuts: Array = cuts_now.call()
 	for look: StringName in LOOKS:
 		for item: String in LOOKS[look]:
-			if not AT_ONCE.has(look):
+			if rounds > 0 or not AT_ONCE.has(look):
 				await _idle()
 			if not is_inside_tree():
 				return
 			await _warm(look, item)
-		warmed.append(look)
+		if not warmed.has(look):
+			warmed.append(look)
 	took_ms = Time.get_ticks_msec() - began
+	while is_inside_tree() and cuts_now.call() == cuts:
+		await get_tree().create_timer(1.0).timeout
+	if is_inside_tree():
+		rounds += 1
+		run()
 
 
 ## What the page is told (Main._tell_page).
 func page_state() -> Dictionary:
-	return {"warmed": warmed, "of": LOOKS.size(), "took_ms": took_ms}
+	return {"warmed": warmed, "of": LOOKS.size(), "took_ms": took_ms, "again": rounds}
 
 
 ## Until nobody has touched anything for IDLE_MS and the card has done what

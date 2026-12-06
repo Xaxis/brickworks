@@ -9384,6 +9384,7 @@ func _warm_first_pick() -> void:
 	_looks_warm.camera = _camera
 	_looks_warm.library = _library
 	_looks_warm.marks_shown = func() -> bool: return bool(ShellPrefs.value("joint_marks"))
+	_looks_warm.cuts_now = func() -> Array: return _budget.cuts.duplicate() if _budget != null else []
 	_looks_warm.marks_warm = func(builder: Builder, at: Vector3) -> void:
 		Later.script(&"JointMarks").warm(builder, at)
 	add_child(_looks_warm)
