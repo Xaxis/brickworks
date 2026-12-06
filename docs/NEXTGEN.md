@@ -1,0 +1,50 @@
+# Brickworks, next generation: what building should feel like
+
+The owner, 12-06: "Really really build what futuristic next generation software would be and feel like, we literally
+will build the best." This page is the bar every rebuild unit works to. It is not a checklist of Studio's features.
+Studio parity is the floor, never the goal.
+
+## The feeling
+1. **Instant.** Every press answers inside 100 ms and every frame is under 16 ms, on a 5,000-part set too. No
+   spinners in the build loop. Opening the studio feels like opening a document, not loading a game.
+2. **The model is the interface.** The 3D view fills the screen. Tools appear where the hand is: a compact bar
+   beside the selection (turn, colour, copy, hinge, delete, more) and a radial menu at the pointer. Panels show only
+   when they help, and get out of the way.
+3. **Direct, physical, forgiving.**
+   - Grab a part and it moves with the hand.
+   - It snaps magnetically to the stud or pin you mean, previewed before you let go.
+   - Undo is a timeline you can scrub, not only a key.
+   - Nothing you do is ever lost.
+4. **One system.**
+   - One theme, one set of panels, sheets, popovers and fields.
+   - One command list behind every menu, toolbar, context menu, phone bar and the command search.
+   - The same name for the same thing everywhere.
+   - The phone is the same system, scaled, not a second app.
+5. **Documents like a pro tool.** Several models in tabs, submodels opening in their own tab with a breadcrumb, undo,
+   selection and camera per document, and everything restored when you return.
+6. **AI as a co-builder, in the canvas.** Type or say "add a red tiled roof" or "make this symmetrical" in the
+   command bar and watch it build in place. Every brick it lays is checked, can be undone, and is credited. It
+   suggests the next part that fits, explains why a joint is weak, and turns a photo or a sketch into a starting build.
+   It uses the person's own AI, so it is never a paywall.
+7. **Alive.** Models stand, fall and move: physics, motors and mechanisms, played in the studio. A stability view
+   shows weak joints as you build, not after.
+8. **Together.** Build live with friends: presence, cursors and a shared undo that never steps on anyone. Ask the
+   builders in the community about a step and get the answer on the part.
+9. **Beautiful output, free.** Path-traced pictures at photograph quality, steps worked out for any model,
+   instructions that print as a real booklet, and a share page that loads in a blink.
+10. **Everywhere.** The same studio in the browser, on a phone and on Mac, Windows and Linux desktops, built from one
+    release.
+
+## How we build it
+- Foundations first, in this order:
+  1. the design system (themecore);
+  2. the command registry (cmdregistry);
+  3. the studio layout (studioshell);
+  4. documents and tabs (doctabs);
+  5. the performance budget (perfmap's causes).
+  Features return only on top of them.
+- Every unit is judged by a walk of whole tasks in every mode, by eye, beside today's studio and Studio. Passing checks
+  is the floor.
+- A flaw the owner names is a class: find every instance, and fix the system that makes them.
+- Integration happens on branch nextgen, which merges to pre261 and ships when it is coherent and better in every
+  mode.
