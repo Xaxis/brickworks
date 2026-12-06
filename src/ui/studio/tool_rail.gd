@@ -24,7 +24,10 @@ const FOLDED: Array[String] = ["mirror", "make_submodel", "measure"]
 ## A word under a picture where the toolbar's is a phrase ("Place the part
 ## in hand" made the rail 135 wide); the phrase stays its tooltip.
 const RAIL_WORDS: Dictionary = {"mode_place": "Place"}
-const ICON := 20.0
+## The pictures' size: at 20 the labelled rail was 736 tall and lost its
+## words in an 800-tall browser (734 for the model); at 16, as the target's,
+## eleven labelled fit there.
+const ICON := 16.0
 const WIDE := 58.0
 
 ## The commands (commands_adapter.gd).
@@ -85,10 +88,16 @@ func _ready() -> void:
 		column.add_child(_more)
 	show_state()
 	labelled_tall = get_combined_minimum_size().y
+	# Measured again whenever its words are on and its size changes (another
+	# language's words).
+	minimum_size_changed.connect(func() -> void:
+		if not _compact:
+			labelled_tall = get_combined_minimum_size().y)
 
 
-## How tall the rail is with its words, measured as it is made: a container's
-## least size read again in the frame its buttons changed is the old one.
+## How tall the rail is with its words: a container's least size read again
+## in the frame its buttons changed is the old one, so it is kept from when
+## they were last on.
 var labelled_tall: float = 0.0
 
 
