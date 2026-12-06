@@ -20960,3 +20960,6 @@ msgstr "Der Anleitung nicht mehr folgen"
 
 msgid "%s of the set's parts, each in its colour"
 msgstr "%s Teile des Sets, jedes in seiner Farbe"
+
+msgid "A set's number: build from its parts above"
+msgstr "Eine Setnummer: oben aus seinen Teilen bauen"

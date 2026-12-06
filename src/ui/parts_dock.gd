@@ -1381,6 +1381,8 @@ func _follow_set() -> void:
 	if line != _set_said:
 		_set_said = line
 		_show_set_line()
+		if library != null and not library.parts.is_empty():
+			_say_status()
 	var title: String = set_source.call("set_showing")
 	var order: String = "%s|%d|%s" % [title, int(set_source.get("_step")), str(set_source.get("_booklet") != null)]
 	if order != _set_order:
@@ -1731,6 +1733,10 @@ func _say_status() -> void:
 		_:
 			if not _set_title.is_empty() and set_source != null:
 				line = tr("%s of the set's parts, each in its colour") % PartsBin._comma(count)
+			elif count == 0 and set_source != null and (set_source.get("_set_go") as Button).visible \
+					and PartsBin.SET_TYPED.search(_query.strip_edges().to_lower()) != null:
+				# A set's number: its line above offers to build from it.
+				line = tr("A set's number: build from its parts above")
 			elif count == 0 and not _query.strip_edges().is_empty():
 				line = tr("No part answers \"%s\": try fewer words") % _query.strip_edges()
 			else:

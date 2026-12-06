@@ -208,6 +208,7 @@ func _window() -> void:
 	dock.dark = false
 	await _settle()
 	await _shot(tag + "_8_in_hand_light")
+	dock.search_for("")
 	dock.show_place(PartsDock.TECHNIQUES)
 	await _until_answered(dock, "")
 	await _wait_pictures(dock)

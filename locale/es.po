@@ -20960,3 +20960,6 @@ msgstr "Dejar de seguir el folleto"
 
 msgid "%s of the set's parts, each in its colour"
 msgstr "%s piezas del set, cada una en su color"
+
+msgid "A set's number: build from its parts above"
+msgstr "Un número de set: construye con sus piezas arriba"

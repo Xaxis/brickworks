@@ -20960,3 +20960,6 @@ msgstr "Ne plus suivre la notice"
 
 msgid "%s of the set's parts, each in its colour"
 msgstr "%s pièces du set, chacune dans sa couleur"
+
+msgid "A set's number: build from its parts above"
+msgstr "Un numéro de set : construisez avec ses pièces ci-dessus"
