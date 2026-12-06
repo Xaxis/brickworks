@@ -459,7 +459,7 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   every command once, as a `Commands.Command` record (words, help, icon, key,
   group, run, can, ticked) bound in `Shell._define`, and every place it shows
   listed once in `Commands`: `MENUS`/`SUBMENUS`/`APP_MENU`, the toolbar's
-  labelled groups `TOOLBAR` (File, Edit, Select, Place, Transform, Colour,
+  labelled groups `TOOLBAR` (File, Edit, Select, Place, Transform, Snap, Colour,
   View, Model, Steps), the right-click menus `CONTEXT` (part, group, step,
   empty) and `PART_BY_USE`, the phone's `PHONE_BAR` with `SHORT` words,
   `MORE_TILES`, `SIMPLE`, `SYNONYMS`, `ICONS`. Shell makes the menus and the

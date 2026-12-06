@@ -701,7 +701,7 @@
       "kind": "ui",
       "label": "menus and toolbar",
       "entry": "src/ui/shell.gd",
-      "reach": "godot --path .  (the menus along the top and the toolbar under them, its labelled groups File, Edit, Select, Place, Transform, Colour, View, Model, Steps, each button's tooltip its command's words, key and help)",
+      "reach": "godot --path .  (the menus along the top and the toolbar under them, its labelled groups File, Edit, Select, Place, Transform, Snap, Colour, View, Model, Steps, each button's tooltip its command's words, key and help)",
       "area": "building"
     },
     {

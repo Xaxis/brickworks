@@ -16,7 +16,7 @@ This page is a map of the window, what Properties holds, and every setting. Sett
 ![The Brickworks window with a part of the red car selected, eight parts outlined and numbered: the menus, the toolbar, the parts bin, the colours, the view cube, the key strip, Properties down the right, and the status bar.](/docs/img/panels-window.webp "The window: 1 menus, 2 toolbar, 3 parts bin, 4 colours, 5 view cube, 6 key strip, 7 Properties, 8 status bar.")
 
 1. **Menus**, with the Brickworks menu at the far left (Find a command, the docs, About) and **Account** at the far right.
-2. **Toolbar**: labelled groups, each button's tooltip naming its key: **File**, **Edit** (undo and History), the tools by what a click does with them (**Select**, **Place**, **Transform** with Snap and Turn, **Colour**), **View**, **Model** and **Steps**. On a narrow window the labels go first, then the groups least used. Every button is the same command as its menu row and its key, under the same name.
+2. **Toolbar**: labelled groups, each button's tooltip naming its key: **File**, **Edit** (undo and History), the tools by what a click does with them (**Select**, **Place**, **Transform**), **Snap** (what a part snaps to and how far a turn goes), **Colour**, **View**, **Model** and **Steps**. On a narrow window the labels go first, then the groups least used. Every button is the same command as its menu row and its key, under the same name.
 3. **Parts bin**, with **Make a part…**, **Print…** and **Stickers…** at its top.
 4. **Colours**, under the bin.
 5. **View cube** ([The view](/docs/the-view#view-cube)).
