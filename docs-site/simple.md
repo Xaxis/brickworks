@@ -26,7 +26,7 @@ On a phone or a tablet, the studio's welcome on your first visit offers **Start 
 
 Switching changes only the controls: every part, your undo steps and your saved file stay as they are. On a phone, the header's **Menu** is Simple's one menu, with **Settings…** in it, so Interface size and Language change without leaving Simple.
 
-![Brickworks on a computer in Simple: Simple pressed beside Full in the header, Save and Share dimmed at the top left, Undo and Redo up the left, the empty plate with Start from a picture at its foot, and the tray: twelve colours and More in one row, the five group tabs, and six bricks and More.](/docs/img/simple-desktop.webp "The same Simple on a computer: the mouse is a finger, and Full is one click away.")
+![Brickworks on a computer in Simple: the studio's top bar with the model's tab, Undo and Redo, Simple pressed beside Full, Save and Share; the empty plate with Start from a picture at its foot, Fit at the top right, and the tray: twelve colours and More in one row, the five group tabs, and six bricks and More.](/docs/img/simple-desktop.webp "The same Simple on a computer, in the studio's own frame: Full is one click away, with the same top bar.")
 
 <!-- covers
 ui:simple's controls swapped in live
