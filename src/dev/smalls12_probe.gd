@@ -222,7 +222,10 @@ func _open_path(path: String) -> bool:
 
 ## [the bytes saved, whether the fast path was taken]
 func _bar_save() -> Array:
-	var path: String = ModelStore.saved_path(_bar.model_name())
+	# Where the bar's Save writes: the model's own file where the tree says
+	# (docbind's save_target: the file it was opened from), else its name's.
+	var path: String = str(_store.call("save_target", _bar.model_name())) \
+		if _store.has_method("save_target") else ModelStore.saved_path(_bar.model_name())
 	var fast: bool = bool(_store.call("_kept_now", path, _bar.model_name()))
 	var ok: bool = await _bar._on_save()
 	for _n: int in 4:

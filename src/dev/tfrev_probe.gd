@@ -502,7 +502,10 @@ func _person_save() -> PackedByteArray:
 	if _save_result != true:
 		_seen("the person's Save saved nothing (%s): %s" % [str(_save_result), bar.status_text()])
 		return PackedByteArray()
-	return FileAccess.get_file_as_bytes(ModelStore.saved_path(_store.title))
+	# The file it wrote: the model's own (docbind: the one it was opened from,
+	# whatever its title names), on a tree before it the title's.
+	var own: String = str(_store.get("_known_path"))
+	return FileAccess.get_file_as_bytes(own if not own.is_empty() else ModelStore.saved_path(_store.title))
 
 
 func _press_save(bar: ModelBar) -> void:
