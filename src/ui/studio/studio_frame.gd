@@ -96,6 +96,10 @@ func mount(over_model: Control) -> void:
 	over_model.add_child(make_tools)
 	make_tools.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	make_tools.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+	# Their words where the model's room has them beside the view's tools;
+	# their pictures alone, the words in their tooltips, where it has not.
+	over_model.resized.connect(_fit_foot.bind(over_model))
+	_fit_foot.call_deferred(over_model)
 
 	toast = PanelContainer.new()
 	toast.name = "StudioNote"
@@ -163,6 +167,7 @@ func _cluster(called: String, items: Array, into: Dictionary, icons_only: bool) 
 			button.icon = StudioLook.icon(str(item[1]), 18.0, panel)
 		if not icons_only:
 			button.text = words
+			button.set_meta("words", str(item[2]))
 		if command.begins_with("mode_"):
 			button.toggle_mode = true
 		button.tooltip_text = commands.tip(command, words)
@@ -173,6 +178,29 @@ func _cluster(called: String, items: Array, into: Dictionary, icons_only: bool) 
 		row.add_child(button)
 		into[command] = button
 	return panel
+
+
+## The making tools' words shown while both rows fit across the model's foot
+## with room between them, their pictures alone otherwise.
+func _fit_foot(over_model: Control) -> void:
+	if make_tools == null or view_tools == null:
+		return
+	var worded: bool = true
+	var wide: float = make_tools.get_combined_minimum_size().x
+	for command: String in _make_buttons:
+		var button: Button = _make_buttons[command]
+		if button.text.is_empty():
+			worded = false
+			button.text = tr(str(button.get_meta("words", "")))
+	if not worded:
+		wide = make_tools.get_combined_minimum_size().x
+	var room: float = over_model.size.x - view_tools.get_combined_minimum_size().x - 12.0 * 2.0 - 24.0
+	var keep: bool = wide <= room
+	for command: String in _make_buttons:
+		var button: Button = _make_buttons[command]
+		button.text = tr(str(button.get_meta("words", ""))) if keep else ""
+	make_tools.reset_size()
+	make_tools.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
 
 
 ## The view's mode buttons lit as the mode is, the ? as the key strip is.
