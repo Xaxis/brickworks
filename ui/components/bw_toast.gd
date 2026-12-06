@@ -122,7 +122,8 @@ func _ready() -> void:
 	_action.focus_exited.connect(_hold.bind(false))
 	# Wider than the window (a phone's, a long line in German): the words
 	# wrap inside it rather than run past its edges.
-	var room: float = get_viewport().get_visible_rect().size.x - 32.0
+	scale = Vector2.ONE * maxf(BwTheme.surface_scale, 0.01)
+	var room: float = _window().x - 32.0
 	var natural: float = _panel.get_combined_minimum_size().x
 	if natural > room:
 		_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -191,7 +192,7 @@ func _hold(on: bool) -> void:
 func _input(event: InputEvent) -> void:
 	var moved := event as InputEventMouseMotion
 	if moved != null and moved.device != InputEvent.DEVICE_ID_EMULATION:
-		_pointer_over = _panel.get_global_rect().has_point(moved.position)
+		_pointer_over = _panel.get_global_rect().has_point(moved.position / maxf(BwTheme.surface_scale, 0.01))
 	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
 		_pointer_over = false
 
@@ -210,17 +211,25 @@ static func _restack() -> void:
 		up += toast._panel.get_combined_minimum_size().y + BETWEEN if toast._panel != null else 0.0
 
 
+## The window in the toast's own units: its points where the app draws the
+## floating surfaces larger (BwTheme.surface_scale), as a dialog does.
+func _window() -> Vector2:
+	return get_viewport().get_visible_rect().size / maxf(BwTheme.surface_scale, 0.01)
+
+
 ## Centred at the foot of the window, as wide as its words up to the
 ## window less 16 units each side.
 func _place() -> void:
-	var window: Vector2 = get_viewport().get_visible_rect().size
+	scale = Vector2.ONE * maxf(BwTheme.surface_scale, 0.01)
+	var window: Vector2 = _window()
 	var want: Vector2 = _panel.get_combined_minimum_size()
 	want.x = minf(want.x, window.x - 32.0)
 	_panel.size = want
 	# Over a sheet, above it: never on its buttons.
 	var foot: float = window.y
 	if keep_clear.is_valid():
-		foot = clampf(float(keep_clear.call()), window.y * 0.4, window.y)
+		# Told in the window's units, as the app lays itself out.
+		foot = clampf(float(keep_clear.call()) / maxf(BwTheme.surface_scale, 0.01), window.y * 0.4, window.y)
 	for dialog: BwDialog in BwDialog.open_now():
 		if dialog is BwSheet and dialog.get_viewport() == get_viewport():
 			foot = minf(foot, (dialog.get_node(^"%Panel") as Control).get_global_rect().position.y)

@@ -23,6 +23,14 @@ const OVERLAY_LAYER: int = 64
 static var dark: bool = true
 ## Whether a finger is what the app is used with now (the phone's layouts).
 static var touch: bool = false
+## The window's units to a point for the surfaces that float over the app
+## (BwDialog, BwSheet, BwToast): 1 at a desk. A phone's browser lays the
+## app out in more units than it has points (735 across 390), so a dialog
+## drawn in units there had 17-point buttons and 7-point words (questions,
+## dialogs_flow at 390, 12-06); the app's TouchSizing sets this where it
+## sizes its own panels by the point, and each surface is drawn that much
+## larger, laid out in points.
+static var surface_scale: float = 1.0
 ## Reduced motion as the system asks (-1), or held off (0) or on (1): a
 ## check timing the animations holds it off, as a headless run asks for it.
 static var reduce_override: int = -1

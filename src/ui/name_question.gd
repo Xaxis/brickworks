@@ -148,7 +148,9 @@ func holder_of(name: String) -> String:
 	var as_typed: String = str(_keys.get(NameKey.of(called), ""))
 	if not as_typed.is_empty() or not compared_as.is_valid():
 		return as_typed
-	return str(_keys.get(NameKey.of(str(compared_as.call(called))), ""))
+	# Trimmed as the keys are: a file the old rule cut at 60 letters can end
+	# in a space (ModelStore._safe_name_was).
+	return str(_keys.get(NameKey.of(str(compared_as.call(called)).strip_edges()), ""))
 
 
 ## The question for a model's name (Save, Save as, Rename a saved model):

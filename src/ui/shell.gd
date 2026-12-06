@@ -2377,6 +2377,10 @@ func _ask_save_as() -> void:
 func _ask_save_as_named() -> void:
 	if _save_as != null:
 		return
+	# The model the press was made on: one opened while the question is up
+	# (a session's open, a dropped file, Build together) is never renamed,
+	# nor written over the model Replace it named (saverev, P5 F1).
+	var model: int = store.model_now() if store != null else -1
 	_save_as = NameQuestion.for_saved_models(store.known_path() if store != null else "", tr("Replace it"))
 	_save_as.label = "Name of the copy"
 	var called: String = await _save_as.ask(self, tr("Save as"),
@@ -2384,18 +2388,22 @@ func _ask_save_as_named() -> void:
 	var replace: bool = _save_as.replaced
 	_save_as = null
 	if not called.is_empty():
-		attend("save", _save_named.bind(called, replace))
+		attend("save", _save_named.bind(called, replace, model))
 
 
 ## Save under [param name]; [param replace]: over the saved model of that
-## name, as the person chose in Save as's question.
-func _save_named(name: String, replace: bool = false) -> void:
+## name, as the person chose in Save as's question; [param model]: the
+## model it was asked for (ModelStore.model_now), -1 for the one up now.
+func _save_named(name: String, replace: bool = false, model: int = -1) -> void:
 	var called: String = name.strip_edges()
 	if called.is_empty():
 		return
+	if model >= 0 and store != null and store.model_now() != model:
+		bar.say(ModelStore.ANOTHER_OPENED)
+		return
 	bar._name.text = called
 	bar._name.text_changed.emit(called)
-	await bar._on_save(-1, replace)
+	await bar._on_save(model, replace)
 
 
 ## The booklet, where the app has one of its own to open; the timeline,

@@ -93,7 +93,8 @@ var _tween: Tween
 ## phone's. Not yet shown: set it up, then [method ask].
 static func create(host: Node, title_words: String, message_words: String = "",
 		primary_words: String = "OK", secondary_words: String = "") -> BwDialog:
-	var narrow: bool = BwTheme.narrow(host.get_viewport().get_visible_rect().size.x)
+	var narrow: bool = BwTheme.narrow(host.get_viewport().get_visible_rect().size.x
+		/ maxf(BwTheme.surface_scale, 0.01))
 	var made: BwDialog = scene(SHEET_PATH if narrow else SCENE_PATH).instantiate() as BwDialog
 	made._host = host
 	made.title = title_words
@@ -230,8 +231,8 @@ func _ready() -> void:
 	_extra.pressed.connect(close.bind(Result.EXTRA))
 	_close.pressed.connect(close.bind(Result.DISMISSED))
 	_root.gui_input.connect(_on_outside)
-	_lay_out()
-	get_viewport().size_changed.connect(_lay_out)
+	refit()
+	get_viewport().size_changed.connect(refit)
 	_trap_focus.call_deferred()
 	_animate(true)
 	# Above the on-screen keyboard while a field in it is typed in: the
@@ -261,7 +262,7 @@ func _place_extra() -> void:
 func _above_keyboard(sizing: Node) -> void:
 	if not is_instance_valid(sizing) or _closing:
 		return
-	var under: float = float(sizing.call(&"keyboard_over", self))
+	var under: float = float(sizing.call(&"keyboard_over", self)) / maxf(BwTheme.surface_scale, 0.01)
 	_frame.offset_bottom = _frame.offset_top - under
 	if under <= 0.0:
 		for put_away: Control in _squeezed:
@@ -272,7 +273,7 @@ func _above_keyboard(sizing: Node) -> void:
 	# Measured once as the keyboard comes; kept so while it stays up.
 	if not _squeezed.is_empty():
 		return
-	var room: float = get_viewport().get_visible_rect().size.y - under - 16.0
+	var room: float = room_size().y - under - 16.0
 	var tall: float = _panel.get_combined_minimum_size().y
 	if tall <= room:
 		return
@@ -292,9 +293,28 @@ func _above_keyboard(sizing: Node) -> void:
 			_squeezed.append(label)
 
 
+## The window's room in the surface's own units: its points where the app
+## draws the floating surfaces larger (BwTheme.surface_scale).
+func room_size() -> Vector2:
+	return get_viewport().get_visible_rect().size / maxf(BwTheme.surface_scale, 0.01)
+
+
+## The window came or changed: the layer drawn at the surfaces' scale, its
+## root the window's room in those units (a layer's scale does not reach a
+## control's anchors, so the root is sized here, not anchored), then laid
+## out. Public for the app, which calls it when BwTheme.surface_scale moves.
+func refit() -> void:
+	var k: float = maxf(BwTheme.surface_scale, 0.01)
+	scale = Vector2(k, k)
+	_root.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_root.position = Vector2.ZERO
+	_root.size = room_size()
+	_lay_out()
+
+
 ## Its width for the window it is in.
 func _lay_out() -> void:
-	var across: float = get_viewport().get_visible_rect().size.x
+	var across: float = room_size().x
 	_panel.custom_minimum_size.x = minf(width, across - 32.0)
 
 
@@ -353,8 +373,12 @@ func _on_outside(event: InputEvent) -> void:
 	var press := event as InputEventMouseButton
 	if press == null or not press.pressed or press.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if close_on_outside and not danger and not _typed_in \
-			and not _panel.get_global_rect().has_point(press.global_position):
+	# A danger answer of either kind keeps it: "Don't save" beside Save is
+	# as final as a red primary (the stock dialogs ignored a click beside).
+	# The press where the root (at the layer's origin) has it: the panel's
+	# rect is in the layer's units, which a phone draws larger.
+	if close_on_outside and not danger and not extra_danger and not _typed_in \
+			and not _panel.get_global_rect().has_point(press.position):
 		close(Result.DISMISSED)
 
 

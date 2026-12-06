@@ -28,8 +28,9 @@ var _name: String = ""
 var _words: String = ""
 ## Raised and not yet answered nor let go of.
 var _pending: bool = false
-## The question while it is up.
+## The question while it is up, and whether one waits for another to go.
 var _dialog: BwDialog
+var _waiting: bool = false
 
 
 ## Say that [param name] was saved elsewhere, and ask. Or, bound to its file
@@ -48,7 +49,11 @@ func offer(name: String) -> void:
 		_words = ("“%s” was saved in %s. Reload it to work on that one, or keep "
 			+ "yours — saving then replaces it.") % [name, TabSession.elsewhere()]
 	_pending = true
-	if _dialog == null:
+	# Asked once: a second offer while the first waits for another question
+	# to go, or while it is up, only brings its words up to date (saverev P5).
+	if _dialog != null:
+		_dialog.reword(tr("Newer save"), _words)
+	elif not _waiting:
 		_ask()
 
 
@@ -65,8 +70,10 @@ var _path: String = ""
 ## The question, once no other is up (one surface at a time); its answer
 ## acted on unless the offer was let go of meanwhile.
 func _ask() -> void:
+	_waiting = true
 	while is_inside_tree() and _pending and BwDialog.newest() != null:
 		await get_tree().process_frame
+	_waiting = false
 	if not is_inside_tree() or not _pending:
 		return
 	_dialog = BwDialog.create(self, tr("Newer save"), _words, tr("Reload it"), tr("Keep mine"))

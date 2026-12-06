@@ -95,6 +95,8 @@ func _ready() -> void:
 	get_tree().node_added.connect(_on_added)
 	get_viewport().size_changed.connect(_place_all, CONNECT_DEFERRED)
 	get_viewport().size_changed.connect(_sized_again, CONNECT_DEFERRED)
+	get_viewport().size_changed.connect(_scale_surfaces, CONNECT_DEFERRED)
+	_scale_surfaces()
 	_watch_all.call_deferred(get_tree().root)
 	if OS.has_feature("web"):
 		# The keyboard is told as the part of the window it covers: what the
@@ -106,6 +108,24 @@ func _ready() -> void:
 			vv.addEventListener('resize', tell); vv.addEventListener('scroll', tell); tell();
 		})()""", true)
 	set_process(true)
+
+
+## The app's questions, sheets and toasts (BwDialog, BwToast) drawn by the
+## point, as this sizes the app's own panels: a phone's browser has more
+## units than points (735 across 390), and a dialog drawn in units there
+## had 17-point buttons and 7-point words (questions, dialogs_flow at 390).
+## Those up now are laid out again at the new scale.
+func _scale_surfaces() -> void:
+	var k: float = Phone.per_point(get_viewport())
+	if absf(k - BwTheme.surface_scale) < 0.001:
+		return
+	BwTheme.surface_scale = k
+	for dialog: BwDialog in BwDialog.open_now():
+		dialog.refit()
+
+
+func _exit_tree() -> void:
+	BwTheme.surface_scale = 1.0
 
 
 func _watch_all(node: Node) -> void:
