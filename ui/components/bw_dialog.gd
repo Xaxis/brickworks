@@ -169,6 +169,20 @@ func extra_button() -> Button:
 	return _extra if _extra != null else get_node(^"%Extra") as Button
 
 
+## Its title and words changed while it is up: a question whose state moves
+## on as it waits (an update's "Keeping this tab's model first…").
+func reword(title_words: String, message_words: String) -> void:
+	title = title_words
+	message = message_words
+	if not is_node_ready():
+		return
+	_title.text = title
+	_panel.accessibility_name = title
+	_panel.accessibility_description = message
+	_message.text = message
+	_message.visible = not message.is_empty()
+
+
 ## Close it with [param answer], as a press of that button would.
 func close(answer: Result) -> void:
 	if _closing:

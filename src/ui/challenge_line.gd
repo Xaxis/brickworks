@@ -359,19 +359,19 @@ func _fill(said: Dictionary) -> void:
 	_details.add_child(buttons)
 	if str(said["kind"]) == "month" and bool(challenge.get("rules", {}).get("tested", false)) \
 			and not tested_now() is Dictionary:
-		_test = ReloadOffer.button("Testing…" if _testing else "Test it", false)
+		_test = Look.strip_button("Testing…" if _testing else "Test it", false)
 		_test.tooltip_text = "Run the four tests a publish runs: it stands at every step, every step " \
 			+ "reachable, every part made in its colour, nothing loose"
 		_test.disabled = _testing
 		_test.pressed.connect(run_tested)
 		buttons.add_child(_test)
 	if str(said["kind"]) == "month" and open_share.is_valid():
-		_go = ReloadOffer.button("Publish to enter", passes())
+		_go = Look.strip_button("Publish to enter", passes())
 		_go.tooltip_text = "Open Share: Enter there publishes and enters it in one press"
 		_go.pressed.connect(func() -> void: open_share.call())
 		buttons.add_child(_go)
 	if not str(said["page"]).is_empty():
-		_page = ReloadOffer.button("See the challenge", false)
+		_page = Look.strip_button("See the challenge", false)
 		_page.tooltip_text = str(said["page"]).trim_prefix("https://")
 		_page.pressed.connect(func() -> void: Outside.open_link(str(said["page"])))
 		buttons.add_child(_page)

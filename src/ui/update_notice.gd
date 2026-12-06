@@ -62,10 +62,10 @@ func _ready() -> void:
 	_new.tooltip_text = "What this version changes, from its release notes"
 	_new.pressed.connect(func() -> void: _notes_row.visible = not _notes_row.visible)
 	row.add_child(_new)
-	_go = ReloadOffer.button("Update and restart", true)
+	_go = Look.strip_button("Update and restart", true)
 	_go.pressed.connect(_pressed)
 	row.add_child(_go)
-	_later = ReloadOffer.button("Later", false)
+	_later = Look.strip_button("Later", false)
 	_later.tooltip_text = "Not now. In Automatic, it goes in as Brickworks quits."
 	_later.pressed.connect(later)
 	row.add_child(_later)

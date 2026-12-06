@@ -4047,8 +4047,12 @@ func _enter_view() -> void:
 	_bar.visiting = true
 	# The status bar too: what it holds is the builder's (the tool's hint,
 	# the snap, the selection), and the viewer says its own things.
+	# The viewer never asks to seat parts: it changes nothing of the model.
+	if _seat_offer != null:
+		_seat_offer.asks = false
+		_seat_offer.dismiss()
 	for hidden: Control in [_shell.toolbar, _shell.inspector, _shell.outliner,
-			_shell.banner, _bin_dock, _props_dock, _chat_dock, _tools, _seat_offer]:
+			_shell.banner, _bin_dock, _props_dock, _chat_dock, _tools]:
 		if hidden != null:
 			hidden.visible = false
 	# ...but not what the app is busy with (Working): the timeline of a big
@@ -8589,15 +8593,14 @@ func _build_ui() -> void:
 	_flex.changed.connect(_on_model_edited)
 	_make_grab_drag()
 
-	# Along the top of the model, when a model opened with parts a fraction
-	# of a stud off their studs: src/ui/seat_offer.gd.
+	# Asked (a BwDialog) when a model opened with parts a fraction of a stud
+	# off their studs: src/ui/seat_offer.gd.
 	_seat_offer = SeatOffer.new()
 	_seat_offer.builder = _builder
 	_seat_offer.world = _world
 	_seat_offer.scenery = _store.scenery
 	_seat_offer.say = _bar.say
 	_seat_offer.edited = _on_model_edited
-	_seat_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_seat_offer)
 	_bar.opened.connect(func(_bricks: int) -> void: _seat_offer.check())
 	_offer_assistant(_notices.get_child(0))
@@ -8623,7 +8626,6 @@ func _build_ui() -> void:
 		var placed: int = await _bar.open_with_progress(path)
 		if placed >= 0:
 			_bar.opened.emit(placed)
-	_reload_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_reload_offer)
 	_bar.opened.connect(func(_bricks: int) -> void: _reload_offer.dismiss())
 	_bar.started_new.connect(_reload_offer.dismiss)
@@ -8659,11 +8661,10 @@ func _build_ui() -> void:
 		_notices.get_child(0).add_child(_graphics_notice)
 		_graphics_notice.tell(graphics)
 		print(graphics)
-	# A newer build is live: said above the model, with Reload, which keeps
-	# the model on the baseplate first (_watch_other_tabs asks).
+	# A newer build is live: asked (a BwDialog), with Reload, which keeps the
+	# model on the baseplate first (_watch_other_tabs asks).
 	_update_offer = UpdateOffer.new()
 	_update_offer.store = _store
-	_update_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_update_offer)
 	# The desktop app's own: a newer version out, said the same way, with
 	# Update and restart (src/net/updater.gd).

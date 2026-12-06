@@ -929,16 +929,20 @@ func _seat_an_old_model() -> void:
 	var bar: ModelBar = _main.get("_bar")
 	bar.opened.emit(int(result["placed"]))
 	await _frames(10)
-	_check("opening it offers to seat them", offer.visible)
-	_check("...saying how many (%s)" % offer._words.text,
-		offer._words.text.begins_with("%d parts" % off))
+	# Asked as every question is (a BwDialog), its buttons by name.
+	var seat_button: Button = offer.controls_by_name().get("seat_parts")
+	_check("opening it offers to seat them", offer.showing() and seat_button != null)
+	_check("...saying how many (%s)" % offer._words,
+		offer._words.begins_with("%d parts" % off))
 	_camera.frame(_main.call("_built_bounds"))
 	await _frames(30)
 	await _shot("seat_offer")
 	var before: Array = _snapshot()
-	await _click(offer._seat.get_global_rect().get_center())
-	_check("one click seats them and the offer goes", not offer.visible
-		and _snapshot() != before)
+	if seat_button != null:
+		await _click(seat_button.get_global_rect().get_center())
+	await _frames(15)
+	_check("one click seats them and the offer goes", not offer.showing()
+		and offer.controls_by_name().is_empty() and _snapshot() != before)
 	var seated: bool = true
 	for brick: BrickWorld.Brick in _model():
 		var mesh: Lbm.PartMesh = _library.mesh_for(brick.part_id)
@@ -950,7 +954,7 @@ func _seat_an_old_model() -> void:
 	_main.call("clear_model")
 	_put("3001", 4, Vector3(-60, 24, 20))
 	_check("a model on its studs is offered nothing", offer.check() == 0
-		and not offer.visible)
+		and not offer.showing())
 
 
 func _replace_and_history() -> void:

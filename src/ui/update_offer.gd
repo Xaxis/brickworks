@@ -1,5 +1,5 @@
-## "Brickworks has been updated", with Reload: shown above the model once
-## a newer build is live than the one this tab runs (NewerBuild).
+## "Brickworks has been updated", with Reload: asked once a newer build is
+## live than the one this tab runs (NewerBuild).
 ##
 ## People keep a tab open for hours, and after a deploy it went on running
 ## the old build until they happened to reload it. Nothing else is in the
@@ -7,8 +7,14 @@
 ## until it reloads (src/boot/shell.html). Reload writes the model on the
 ## baseplate first and waits until the browser has stored it, so the page
 ## that comes back opens it as it was left, under its name.
+##
+## Asked as the design system asks (BwDialog; a BwSheet on a phone), once no
+## other question is up: Reload, or Not now, which leaves this tab on the
+## build it has for this visit. The question follows the wait as it goes
+## ("Keeping this tab's model first…", "Not in this browser's storage yet"
+## with Reload anyway). It was a strip over the model in a blue of its own.
 class_name UpdateOffer
-extends PanelContainer
+extends Node
 
 var store: ModelStore
 ## Takes the page away and brings the newer build: a probe replaces it.
@@ -31,76 +37,92 @@ var wait_s: float = 120.0
 ## in for it.
 var stored_now: Callable = func(path: String) -> bool: return ModelStore.stored(path)
 
-var _words: Label
-var _reload: Button
+## What the question says now (its title), in English: the words a check reads.
+var _words: String = "Brickworks has been updated"
+## Its primary's words, and whether it can be pressed.
+var _reload_words: String = "Reload"
+var _reload_off: bool = false
 var _reloading: bool = false
 ## Past the wait with the model not stored: the next press reloads.
 var _anyway: bool = false
 ## Past the wait, the model's file it waited on, watched from then on: the
 ## words and the button say whether it is stored now, both ways. Set once,
-## they said "Not in this browser's storage yet" for good after the write
-## landed, and a press long after reloaded at once, losing the edits of
-## its last moments (pfrev2 L1).
+## a store landing later still said "Not in this browser's storage yet"
+## with Reload anyway (pfrev2 L1).
 var _watched: String = ""
 var _since_look: float = 0.0
+## Offered this visit; and Not now chosen, which asks no more this visit.
+var _offered: bool = false
+var _put_off: bool = false
+var _dialog: BwDialog
 
 
-func _ready() -> void:
-	# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
-	set_meta(&"notice_title", "Update")
-	visible = false
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.12, 0.14, 0.18, 0.96)
-	backing.border_color = Color(0.56, 0.74, 1.0, 0.55)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(8)
-	backing.content_margin_left = 14
-	backing.content_margin_right = 10
-	backing.content_margin_top = 6
-	backing.content_margin_bottom = 6
-	add_theme_stylebox_override("panel", backing)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	add_child(row)
-	_words = Label.new()
-	_words.text = "Brickworks has been updated"
-	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_words.add_theme_font_size_override("font_size", 13)
-	_words.add_theme_color_override("font_color", Color(0.9, 0.92, 0.96))
-	row.add_child(_words)
-	_reload = ReloadOffer.button("Reload", true)
-	_reload.tooltip_text = "Load the new version. The model in this tab comes back as it is."
-	_reload.pressed.connect(reload)
-	row.add_child(_reload)
-
-
-## Say that [param commit] is live.
 func offer(commit: String) -> void:
-	if visible or commit.is_empty():
+	if _offered or _put_off or commit.is_empty():
 		return
-	tooltip_text = "Version %s is live; this tab runs the one before it" % commit
-	visible = true
+	_offered = true
+	_raise()
 
 
+## Asked, or put off for this visit: either way not asked again.
 func showing() -> bool:
-	return visible
+	return _offered or _put_off
 
 
-## Store the model on the baseplate, then reload: what is on screen, changed
-## or not. One a link opened (?model=) and not touched since had never been
-## written, so the reloaded tab opened its session's model before it.
+## What the question says now.
+func words() -> String:
+	return _words
+
+
+## The question up, following the state; raised once no other is up.
+func _raise() -> void:
+	if _dialog != null:
+		_show()
+		return
+	while is_inside_tree() and BwDialog.newest() != null and _dialog == null:
+		await get_tree().process_frame
+	if not is_inside_tree() or _dialog != null or not (_offered or _reloading or not _watched.is_empty()):
+		return
+	_dialog = BwDialog.create(self, tr(_words), _detail(), tr(_reload_words), tr("Not now"))
+	_show()
+	var answer: BwDialog.Result = await _dialog.ask()
+	_dialog = null
+	if answer == BwDialog.Result.PRIMARY:
+		reload()
+	elif not _reloading:
+		# Not now: this tab keeps its build for this visit.
+		_put_off = true
+
+
+## The question's words under its title, as the state says.
+func _detail() -> String:
+	if _anyway:
+		return tr("This tab's latest changes are not in this browser's storage yet (it may be full): reloading now would lose them.")
+	return tr("Load the new version. The model in this tab comes back as it is.")
+
+
+func _show() -> void:
+	if _dialog == null:
+		return
+	_dialog.reword(tr(_words), _detail())
+	var button: Button = _dialog.primary_button()
+	button.text = tr(_reload_words)
+	button.disabled = _reload_off
+	# What cannot be taken back: reloading over changes not stored.
+	button.theme_type_variation = &"DangerButton" if _anyway else &"PrimaryButton"
+
+
 func reload() -> void:
 	if _reloading:
 		return
 	_reloading = true
-	_reload.disabled = true
+	_reload_off = true
 	if store != null and not _anyway:
 		store.touch()
 	var path: String = store.write_now() if store != null else ""
 	if not _anyway and not path.is_empty() and not stored_now.call(path):
-		_words.text = "Keeping this tab's model first…"
+		_words = "Keeping this tab's model first…"
+		_raise()
 		var waited: float = 0.0
 		while not stored_now.call(path) and waited < wait_s:
 			await get_tree().create_timer(0.25).timeout
@@ -108,12 +130,17 @@ func reload() -> void:
 		if not stored_now.call(path):
 			_watched = path
 			_say_stored(false)
-			_reload.disabled = false
+			_reload_off = false
 			_reloading = false
+			# Asked again even if put away meanwhile: the reload did not happen.
+			_raise()
 			return
-	_words.text = "Reloading…"
+	_words = "Reloading…"
+	_show()
 	await get_tree().process_frame
 	reload_page.call()
+	# The page is going: nothing more to ask here.
+	_close()
 
 
 func _process(delta: float) -> void:
@@ -126,20 +153,27 @@ func _process(delta: float) -> void:
 	_say_stored(bool(stored_now.call(_watched)))
 
 
-## The strip as the model's file is now: the offer and Reload once stored,
-## which waits for the store again; else what is true, and Reload anyway.
 func _say_stored(stored: bool) -> void:
 	_anyway = not stored
 	if stored:
-		_words.text = "Brickworks has been updated"
-		_words.tooltip_text = ""
-		_reload.text = "Reload"
+		_words = "Brickworks has been updated"
+		_reload_words = "Reload"
 	else:
-		_words.text = "Not in this browser's storage yet"
-		_words.tooltip_text = ("This tab's latest changes are not in this browser's storage yet"
-			+ " (it may be full): reloading now would lose them.")
-		_reload.text = "Reload anyway"
+		_words = "Not in this browser's storage yet"
+		_reload_words = "Reload anyway"
+	_show()
+
+
+func _close() -> void:
+	if _dialog != null:
+		var up: BwDialog = _dialog
+		_dialog = null
+		up.close(BwDialog.Result.DISMISSED)
+
+
+func _exit_tree() -> void:
+	_close()
 
 
 func controls_by_name() -> Dictionary:
-	return {"update_reload": _reload} if visible else {}
+	return {"update_reload": _dialog.primary_button()} if _dialog != null else {}
