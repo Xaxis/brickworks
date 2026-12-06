@@ -108,9 +108,9 @@ The rest:
 over its own box on every surface it stands on, and fails under 4.5:1 (WCAG
 AA for 13-unit words); and every control's edge and the focus ring under 3:1
 (1.4.11). The least on 2026-12-06: words 5.39:1 in light (DangerButton
-hovered on `bg_soft`), and over 5 in dark once a menu row's key took
-`ink_soft` (it was `ink_faint`, 3.64:1 on the lit row); edges 3.30 in light,
-3.36 in dark. tests/test_app_theme.py checks the buttons and the dialog's words
+hovered on `bg_soft`) and 4.63:1 in dark (DangerButton hovered on `raised`),
+once a menu row's key took `ink_soft` (it was `ink_faint`, 3.64:1 on the lit
+row); edges 3.30 in light, 3.36 in dark. tests/test_app_theme.py checks the buttons and the dialog's words
 from the files alone in the Python suite. A disabled control is exempt
 (WCAG 1.4.3) and drawn in `ink_faint`.
 

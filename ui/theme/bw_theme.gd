@@ -114,9 +114,10 @@ class Warmer extends Control:
 	const SCENES: Array[String] = ["res://ui/components/bw_dialog.tscn", "res://ui/components/bw_sheet.tscn",
 		"res://ui/components/bw_popover.tscn", "res://ui/components/bw_toast.tscn"]
 
-	## Glyphs made a frame: each costs some 3 ms (a distance field at 48
-	## units), and all of one weight in one frame took 324 ms.
-	const PER_FRAME := 4
+	## Glyphs made a frame: each costs some 3 to 4.5 ms (a distance field at
+	## 48 units; four took 17.6 ms), and all of one weight in one frame took
+	## 324 ms. Three keep a step inside a 16 ms frame.
+	const PER_FRAME := 3
 
 	## Its slowest step, what it was and how long it took: what a check
 	## reads to say where a long frame came from.
