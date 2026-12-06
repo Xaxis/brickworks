@@ -21,7 +21,7 @@ const DocTabsScript := preload("res://src/ui/studio/doc_tabs.gd")
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 
 ## The open models as tabs, the name field in the first (DocTabs).
-var tabs: HBoxContainer
+var tabs: DocTabsScript
 ## Finding a command, undo, redo and Share on the studio's bar (studioshell):
 ## each asks for its command by name ([signal command_wanted]).
 var finder: Button
@@ -267,6 +267,12 @@ func _build() -> void:
 	tabs.new_wanted.connect(ask_for_new)
 	tabs.close_wanted.connect(ask_for_new)
 	row.add_child(tabs)
+	# A new name wants another width (_fit_mark), and its words drawn again,
+	# cut where they must be (DocTabs.show_name): a name set in code tells
+	# the field nothing.
+	model_named.connect(func(_named: String) -> void:
+		tabs.show_name()
+		_fit_mark.call_deferred())
 
 	# Finding a command by typing, in the middle of the room the bar leaves,
 	# where a modern editor has its search (Figma, Linear, VS Code). The one
@@ -621,7 +627,7 @@ func _fitting_pt(gutter: float, shown: int, with_switch: bool = true) -> float:
 		var control: Control = child as Control
 		if control == null or control == brand or control == more:
 			continue
-		var studio: bool = control == menus or control == _name
+		var studio: bool = control == menus or control == tabs
 		# The switch counted by [param with_switch], shown or not: the row
 		# with it and without it, whichever shows now.
 		if control == controls:
@@ -636,8 +642,11 @@ func _fitting_pt(gutter: float, shown: int, with_switch: bool = true) -> float:
 				15 if Phone.on() else 13).x
 		elif control == controls:
 			per_pt += AppHeader.switch_points(controls, false)
-		elif control == _name:
-			units += NAME_NARROW
+		elif control == tabs:
+			# The tab with its name at its narrowest, whatever the name: counted
+			# at its words, a long name took the header's points below a
+			# finger's (phonebar).
+			units += _tab_without_name() + NAME_NARROW
 		elif control == menus:
 			var buttons: Array[MenuButton] = _menu_buttons()
 			for n: int in mini(shown, buttons.size()):
@@ -785,11 +794,13 @@ func _fit_mark() -> void:
 	var row: HFlowContainer = brand.get_parent()
 	var gap: int = row.get_theme_constant("h_separation")
 	var wide: float = 0.0
-	var mine: bool = _name.get_parent() == row and _name.visible
+	# The name in its tab on this row (a phone's top bar takes it away).
+	var mine: bool = tabs.visible and _name.visible and tabs.is_ancestor_of(_name)
 	for child: Node in row.get_children():
 		var control: Control = child as Control
-		if control != null and control != brand and control.visible and not (mine and control == _name):
-			wide += control.get_combined_minimum_size().x + gap
+		if control == null or control == brand or not control.visible:
+			continue
+		wide += gap + (_tab_without_name() if mine and control == tabs else control.get_combined_minimum_size().x)
 	# Account's count comes seconds in, signed in, over its corner
 	# (_count), so Account is as wide with it as without: nothing in the row
 	# moves when it comes (rel-m223's app_menu_flow found the mark gone when
@@ -798,10 +809,13 @@ func _fit_mark() -> void:
 		-1, brand.get_theme_font_size("font_size")).x + brand.get_theme_constant("h_separation")
 	var bare: float = brand.get_combined_minimum_size().x - (0.0 if brand.text.is_empty() else word)
 	if mine:
-		wide += gap
+		# The room the row leaves, down to NAME_NARROW (the header's points
+		# were fitted to that, _fitting_pt), up to NAME_WIDE, and no wider than
+		# the name: past it the tab cuts the name with "…" (DocTabs.show_name).
 		var box: float = clampf(floorf(row.size.x - wide - bare), NAME_NARROW, NAME_WIDE)
 		if row.size.x <= 0.0:
 			box = NAME_WIDE
+		box = maxf(DocTabsScript.NAME_LEAST, minf(box, tabs.name_wants()))
 		if not is_equal_approx(_name.custom_minimum_size.x, box):
 			_name.custom_minimum_size.x = box
 		wide += box
@@ -810,6 +824,12 @@ func _fit_mark() -> void:
 	# tooltip and what a screen reader says.
 	if not brand.text.is_empty():
 		brand.text = ""
+
+
+## The model's tab across without its name: its frame, the dot, × and +.
+func _tab_without_name() -> float:
+	var held: bool = tabs.is_ancestor_of(_name) and _name.visible
+	return tabs.get_combined_minimum_size().x - (_name.get_combined_minimum_size().x if held else 0.0)
 
 
 func controls_by_name() -> Dictionary:

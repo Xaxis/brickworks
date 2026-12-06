@@ -377,7 +377,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   bar (44 points, `AppHeader.SLIM`): the bare mark, the menus (folding into "…"
   as room runs short), `the model as a tab` (`src/ui/studio/doc_tabs.gd`: the
   name field in a tab, a dot while `ModelStore.has_unsaved_work`, × and + both
-  ask as New does), Find a command, Undo, Redo, Simple | Full, Share, Account.
+  ask as New does; the name as wide as the bar gives it, never its words'
+  (`ModelBar._fit_mark`, a phone's `PhoneShell._share_top`), cut with "…"
+  past that and whole in its tooltip and the field once tapped,
+  `DocTabs.show_name`, phonebar 12-06: a long name put a phone's Menu past
+  the edge at 390), Find a command, Undo, Redo, Simple | Full, Share, Account.
   Below 900 points across the menus fold whole into one Menu button
   (`ModelBar.FOLD_ALL_BELOW`). The old toolbar is made but hidden; its buttons
   are made from the registry's toolbar groups (`Commands.TOOLBAR`): the
