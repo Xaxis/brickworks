@@ -20443,3 +20443,49 @@ msgstr "Quién lo hizo, qué es, etiquetas, licencia, qué cambió, avance, cóm
 
 msgid "Not tested yet: Publish tests it."
 msgstr "Aún sin probar: Publicar lo prueba."
+
+# The radial menu (ui/components/bw_radial_menu.gd, src/ui/radial_rings.gd).
+msgid "Connected"
+msgstr "Conectadas"
+
+msgid "Group"
+msgstr "Agrupar"
+
+msgid "Last part"
+msgstr "Última pieza"
+
+msgid "Show all"
+msgstr "Mostrar todas"
+
+msgid "Only this"
+msgstr "Solo esto"
+
+msgid "Hide or show"
+msgstr "Ocultar o mostrar"
+
+msgid "View from"
+msgstr "Ver desde"
+
+msgid "Every command for it"
+msgstr "Todos sus comandos"
+
+msgid "Quick menu"
+msgstr "Menú rápido"
+
+msgid "Search the parts"
+msgstr "Buscar en las piezas"
+
+msgid "Type a part's name or number to find it in the parts"
+msgstr "Escribe el nombre o el número de una pieza para encontrarla entre las piezas"
+
+msgid "the radial menu: the most used commands round the pointer, move to one and let go"
+msgstr "El menú circular: los comandos más usados alrededor del puntero, ve hacia uno y suelta"
+
+msgid "the radial menu for the selection, from the keys"
+msgstr "El menú circular de la selección, con el teclado"
+
+msgid "the radial menu; with a part in hand, remove"
+msgstr "El menú circular; con una pieza en la mano, quitar"
+
+msgid "hold"
+msgstr "mantener"

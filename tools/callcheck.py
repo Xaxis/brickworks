@@ -65,7 +65,8 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-SCAN = ("src", "tools")
+# ui/: the design system's theme and components (docs/NEXTGEN.md 4).
+SCAN = ("src", "tools", "ui")
 API_FORMAT = 2      # bumped whenever reduce_api's output changes, so an old cache is not read
 
 # --------------------------------------------------------------------------

@@ -4184,6 +4184,20 @@
       "area": "building"
     },
     {
+      "kind": "ui",
+      "label": "radial menu",
+      "entry": "ui/components/bw_radial_menu.gd",
+      "reach": "godot --path .  (hold the right button still on a part, on several selected or on empty space: the ring of its most used commands (src/ui/radial_rings.gd, from Shell's commands) round the pointer, the part in its hole; move toward one and let go, back to the hole or Esc for none; a flick after the arm chooses unseen; Colour, Hide and View open a second ring, Colour previewed on the part; a plain right click is still the part's menu; a finger's long press on a phone, slide and lift; the menu key or Shift+F10 for the keys: arrows, Return, 1-8; Simple's own ring by the right button)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "radial menu probe",
+      "entry": "src/dev/radial_menu_probe.gd",
+      "reach": "tools/probe.sh radial_menu_probe --pictures=DIR   (1280x800: opens in the first frame after its threshold, every item of every ring the same as its menu row by the model's bytes, a flick, Esc and the hole cancel, the menu key, frames on 10218); tools/probe.sh radial_menu_phone_probe --pictures=DIR (390x844 by finger)",
+      "area": "building"
+    },
+    {
       "kind": "cli",
       "label": "palette in a browser",
       "entry": "tools/web/palette_flow.mjs",

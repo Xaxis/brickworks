@@ -1358,6 +1358,10 @@ func _define() -> void:
 		"Keep the selection from being picked out, moved, painted or taken off")
 	_add("unlock", "Unlock everything", SHIFT | KEY_L, func() -> void: verbs.unlock_all(),
 		func() -> bool: return not builder.locked.is_empty())
+	# "/" as a command (Main.search_parts), for the radial menu's Search: a key
+	# of the keymap alone had no command to be run by.
+	_add("search_parts", "Search the parts", 0, func() -> void: app.call("search_parts"),
+		Callable(), "Type a part's name or number to find it in the parts")
 	# The column opened first, as / opens it for the search: typed into a
 	# folded one, the name would go to the model as its keys.
 	_add("find_colour", "A colour by name or number", SHIFT | KEY_C, func() -> void:
@@ -1755,8 +1759,12 @@ func _define() -> void:
 		var studio: Node = await app.call("_studio_ready")
 		studio.sticker(), Callable(),
 		"Click a face of the model, then draw the sticker that goes on it")
+	# What R does (EditVerbs' key, the phone's Turn): the part in hand, or the
+	# selection where it stands by the turn step. Its menu row turned only the
+	# hand, which with a part selected and none held turned nothing seen, so
+	# the radial menu's Turn did nothing.
 	_add("rotate_held", "Turn the part in hand", KEY_R, func() -> void:
-		builder.rotate_held(1)
+		await verbs.press("rotate")
 		app.call("_refresh_preview"))
 	_add("tip_held", "Tip the part in hand on its side", KEY_T, func() -> void:
 		builder.tip_held(1)

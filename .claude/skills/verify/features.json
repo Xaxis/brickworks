@@ -3505,6 +3505,14 @@
       "tests": []
     },
     {
+      "id": "cli:radial menu probe",
+      "kind": "cli",
+      "entry": "src/dev/radial_menu_probe.gd",
+      "reach": "tools/probe.sh radial_menu_probe --pictures=DIR   (1280x800: opens in the first frame after its threshold, every item of every ring the same as its menu row by the model's bytes, a flick, Esc and the hole cancel, the menu key, frames on 10218); tools/probe.sh radial_menu_phone_probe --pictures=DIR (390x844 by finger)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:railfit probe",
       "kind": "cli",
       "entry": "src/dev/railfit_probe.gd",
@@ -6918,6 +6926,14 @@
       ]
     },
     {
+      "id": "scene:ui/components/bw_radial_menu",
+      "kind": "scene",
+      "entry": "ui/components/bw_radial_menu.tscn",
+      "reach": "godot --path . res://ui/components/bw_radial_menu.tscn",
+      "area": "scenes",
+      "tests": []
+    },
+    {
       "id": "ui:3d model export",
       "kind": "ui",
       "entry": "src/parts/mesh_export.gd",
@@ -8767,6 +8783,14 @@
       "entry": "src/parts/into_model.gd",
       "reach": "godot --path .  (File, Import, Into this model\u2026: a saved model, an example, a file from this computer or the library; the library's Put in this model on a card; a click puts it down as one sub-assembly with its steps, its names made its own, its maker credited, one Undo takes it out)",
       "area": "model-io",
+      "tests": []
+    },
+    {
+      "id": "ui:radial menu",
+      "kind": "ui",
+      "entry": "ui/components/bw_radial_menu.gd",
+      "reach": "godot --path .  (hold the right button still on a part, on several selected or on empty space: the ring of its most used commands (src/ui/radial_rings.gd, from Shell's commands) round the pointer, the part in its hole; move toward one and let go, back to the hole or Esc for none; a flick after the arm chooses unseen; Colour, Hide and View open a second ring, Colour previewed on the part; a plain right click is still the part's menu; a finger's long press on a phone, slide and lift; the menu key or Shift+F10 for the keys: arrows, Return, 1-8; Simple's own ring by the right button)",
+      "area": "building",
       "tests": []
     },
     {
