@@ -20437,3 +20437,9 @@ msgstr "Fertig · Schritt %d von %d"
 
 msgid "Done · %d of %d"
 msgstr "Fertig · %d von %d"
+
+msgid "Who made it, what it is, tags, licence, what changed, work in progress, how it was built, and the link's embed, Open and Unpublish"
+msgstr "Wer es gebaut hat, was es ist, Tags, Lizenz, was sich geändert hat, Fortschritt teilen, wie es gebaut wurde, und für den Link Einbetten, Öffnen und Zurückziehen"
+
+msgid "Not tested yet: Publish tests it."
+msgstr "Noch nicht getestet: Veröffentlichen testet es."

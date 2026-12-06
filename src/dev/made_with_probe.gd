@@ -258,6 +258,8 @@ saying how it was made, in Share")
 	panel.visible = false
 	_lay_as("assistant", 0.0)
 	panel.open()
+	# Under More options in Full's Share too (sharefull, APP_UX13 unit 3).
+	panel.show_more()
 	await process_frame
 	var box: CheckBox = panel.controls_by_name().get("share_say_made") as CheckBox
 	var fields: Dictionary = panel.made_fields()
@@ -271,6 +273,7 @@ saying how it was made, in Share")
 	_main.call("clear_model")
 	_lay_as("brickify", 0.0)
 	panel.open()
+	panel.show_more()
 	await process_frame
 	box = panel.controls_by_name().get("share_say_made") as CheckBox
 	_ok(box != null and box.text == "Say it was made with Brickify" and not box.button_pressed,
