@@ -209,7 +209,9 @@ var world: BrickWorld:
 ## with it. Said in each autosave record ([constant OWN_FILE], "doc"), and
 ## taken back from a record that speaks for the work a start restores
 ## ([method _bind_restored], [method _restored_from_save]): the work brought
-## back is the document it was. "" for a store with no world, and a snapshot's.
+## back is the document it was. A Save's note says its own ("saved_doc",
+## "last_doc"): the record's "doc" is its autosave's, which may be another
+## model's (spinerev F1). "" for a store with no world, and a snapshot's.
 var doc_id: String = ""
 
 
@@ -7203,7 +7205,8 @@ func _write_made(path: String, title: String, text: String, keep: bool = false) 
 ## And what this window's own Saves wrote to that file ([member _saves_said]),
 ## carried in each record until the next Save: "wrote", the bytes each Save
 ## wrote over and wrote, every one older than the work; "last_saved", the
-## bytes the last Save wrote, and "last_after", the autosave it came after.
+## bytes the last Save wrote, "last_after", the autosave it came after, and
+## "last_doc", the document it was of ([member doc_id]).
 ## One sum of the file could not tell the file older than the work (this
 ## window's Save never stored) from the work older than the file (its
 ## autosave never stored) from a change made elsewhere: each start asked,
@@ -7214,9 +7217,9 @@ var _own_file_said: String = ""
 ## What this window's Saves of the model's file said, as [constant OWN_FILE]
 ## carries it: {"file" (in SAVE_DIR), "wrote" (the MD5s each Save wrote over
 ## and wrote there, the newest last, [constant SAVES_KEPT] at most),
-## "last_saved", "last_after"}, or {}. Set by each Save ([method _saved_beside])
-## and by a restore that trusts the record it read; said in each record of
-## that file until the next Save.
+## "last_saved", "last_after", "last_at", "last_doc"}, or {}. Set by each Save
+## ([method _saved_beside]) and by a restore that trusts the record it read;
+## said in each record of that file until the next Save.
 var _saves_said: Dictionary = {}
 const SAVES_KEPT := 8
 
@@ -7245,12 +7248,14 @@ func _keep_own_file(written_title: String, known_sum: String, autosave_sum: Stri
 			record["last_saved"] = _saves_said["last_saved"]
 			record["last_after"] = _saves_said["last_after"]
 			record["last_at"] = _saves_said.get("last_at", 0)
+			record["last_doc"] = str(_saves_said.get("last_doc", ""))
 	_write_own_file(JSON.stringify(record))
 
 
 ## [member _saves_said] after a Save of [param file] wrote the bytes [param saved]
 ## over [param replaced] ("" for none known), the autosave on disk then
-## [param after], the file's last write then [param at] (s):
+## [param after], the file's last write then [param at] (s), and the
+## document whose model it wrote [param doc] ([member doc_id]):
 ## [param prior]'s sums kept when they are of the same file.
 ##
 ## The time is what lets the sums speak (rfrev3 F1, F2). A sum says which bytes
@@ -7267,7 +7272,7 @@ func _keep_own_file(written_title: String, known_sum: String, autosave_sum: Stri
 ## keeps a file's mtime with its bytes and sets it again at the load), on the
 ## same clock as this window's own writes; the desktop's is the file system's.
 static func _saves_after(prior: Dictionary, file: String, replaced: String, saved: String,
-		after: String, at: int) -> Dictionary:
+		after: String, at: int, doc: String) -> Dictionary:
 	var wrote: Array = (prior.get("wrote", []) as Array).duplicate() \
 		if str(prior.get("file", "")) == file else []
 	for sum: String in [replaced, saved]:
@@ -7276,7 +7281,8 @@ static func _saves_after(prior: Dictionary, file: String, replaced: String, save
 			wrote.append(sum)
 	while wrote.size() > SAVES_KEPT:
 		wrote.pop_front()
-	return {"file": file, "wrote": wrote, "last_saved": saved, "last_after": after, "last_at": at}
+	return {"file": file, "wrote": wrote, "last_saved": saved, "last_after": after, "last_at": at,
+		"last_doc": doc}
 
 
 ## [member _saves_said] as the record [param record] carries it, {} for none.
@@ -7290,7 +7296,8 @@ static func _saves_of(record: Dictionary) -> Dictionary:
 		if sum is String and not (sum as String).is_empty():
 			sums.append(sum)
 	return {"file": file, "wrote": sums, "last_saved": str(record["last_saved"]),
-		"last_after": str(record.get("last_after", "")), "last_at": int(record.get("last_at", 0))}
+		"last_after": str(record.get("last_after", "")), "last_at": int(record.get("last_at", 0)),
+		"last_doc": str(record.get("last_doc", ""))}
 
 
 ## The MD5 of the autosave as it is on disk now, "" for none: what a record
@@ -7352,13 +7359,19 @@ func _saved_beside(replaced: String) -> void:
 	record["saved_over"] = replaced
 	# When the Save left the file ([method _saves_after]).
 	record["saved_at"] = _known_time
+	# And the document it saved. The record's "doc" stays its autosave's: a
+	# model opened and saved before its own autosave landed is another than
+	# that autosave's, and came back from this Save with its id (spinerev F1).
+	# Nor is "doc" set to this one: a restore that refuses this Save brings
+	# that autosave's work back by it ([method _bind_restored]).
+	record["saved_doc"] = doc_id
 	# The note is of the autosave the record is beside: one from before this
 	# build named none, and is named here as it is on disk.
 	if not record.has("autosave"):
 		record["autosave"] = _autosave_sum_now()
 	_write_own_file(JSON.stringify(record))
 	_saves_said = _saves_after(_saves_said, file, replaced, _known_sum, str(record["autosave"]),
-		_known_time)
+		_known_time, doc_id)
 
 
 ## What a Save of [param path] writes over, as this window knows that file: the
@@ -7386,7 +7399,10 @@ func _replacing(path: String) -> String:
 ## that Save may be newer than it (a kill between an autosave's move and its
 ## record's write): that one is asked about ([method _bind_restored]).
 ##
-## {"path" of the save, "saves": [member _saves_said] once it is back}.
+## {"path" of the save, "saves": [member _saves_said] once it is back, "doc":
+## the document that Save was of, as its note says it ("saved_doc",
+## "last_doc"), never the record's "doc": that is its autosave's, and the work
+## brought back is not that autosave (spinerev F1)}.
 func _saved_since() -> Dictionary:
 	var record: Dictionary = _own_record()
 	var on_disk: String = _autosave_sum_now()
@@ -7396,16 +7412,20 @@ func _saved_since() -> Dictionary:
 	var saves: Dictionary = {}
 	# When that Save left the file (s), 0 when the record does not say.
 	var at: int = 0
+	var doc: String = ""
 	if record.has("saved_file") and beside == on_disk:
 		file = str(record.get("saved_file", ""))
 		sum = str(record.get("saved", ""))
 		at = int(record.get("saved_at", 0))
-		saves = _saves_after(_saves_of(record), file, str(record.get("saved_over", "")), sum, beside, at)
+		doc = str(record.get("saved_doc", ""))
+		saves = _saves_after(_saves_of(record), file, str(record.get("saved_over", "")), sum, beside, at,
+			doc)
 	elif beside != on_disk and record.has("last_after") and str(record["last_after"]) == on_disk:
 		file = str(record.get("file", ""))
 		sum = str(record.get("last_saved", ""))
 		saves = _saves_of(record)
 		at = int(saves.get("last_at", 0))
+		doc = str(saves.get("last_doc", ""))
 	# The autosave on disk named by its bytes is the one the Save came after
 	# only if it was written no later than that Save: an undo back to the model
 	# before the Save writes those bytes again, and the Save brought back over
@@ -7425,7 +7445,7 @@ func _saved_since() -> Dictionary:
 	if _safe_name(file.get_basename()) != file.get_basename() \
 			and saved_path(title_in(text, file)) != path:
 		return {}
-	return {"path": path, "saves": saves, "doc": str(record.get("doc", ""))}
+	return {"path": path, "saves": saves, "doc": doc}
 
 
 ## [method restore] from the save [param newer] ([method _saved_since]): opened
