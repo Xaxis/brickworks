@@ -108,7 +108,7 @@ try {
   await page.goto(bypass
     ? `${url}${url.includes("?") ? "&" : "?"}x-vercel-protection-bypass=${bypass}&x-vercel-set-bypass-cookie=true`
     : url, { waitUntil: "domcontentloaded", timeout: 180000 });
-  ok(Boolean(await where("open", 400)), "the app came up, signed in");
+  ok(Boolean(await where("app_home", 400)), "the app came up, signed in");
   await where("view", 120);
   await page.waitForTimeout(Number(args.load || 8000));
 

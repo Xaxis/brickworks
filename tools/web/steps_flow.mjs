@@ -91,7 +91,9 @@ function press(name) {
 const caption = async () => ((await state()).timeline || {}).caption || "";
 
 await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
-ok(Boolean(await where("open", 400)), "the app came up, signed in");
+// The mark at the bar's left: the studio's frame has no Open on a toolbar; Open is File's
+// and Ctrl+O's, which openFromFile takes (rel-m385).
+ok(Boolean(await where("app_home", 400)), "the app came up, signed in");
 await page.waitForTimeout(Number(args.load || 15000));
 
 // The model in, every part of it: a part still arriving is fetched and the

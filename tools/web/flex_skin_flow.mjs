@@ -97,7 +97,7 @@ async function shot(name) {
   }
 }
 
-await where("open");
+await where("app_home");
 await page.waitForTimeout(Number(args.load || 15000));
 const rows = [];
 for (const model of models) {

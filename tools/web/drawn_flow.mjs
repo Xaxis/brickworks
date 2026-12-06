@@ -317,7 +317,7 @@ async function build(run, again, made = DESIGN) {
   const { context, page } = await app(name);
   try {
     const asked = recordedBrain(page, again, made);
-    await where(page, "open", 400);
+    await where(page, "app_home", 400);
     await page.waitForTimeout(Number(args.load || 8000));
     await press(page, "key_field");
     await page.keyboard.type(`sk-ant-api03-drawnflow${"0".repeat(80)}`, { delay: 5 });
@@ -384,7 +384,7 @@ async function build(run, again, made = DESIGN) {
 async function cutAndBooklet() {
   const { context, page } = await app("cut");
   try {
-    await where(page, "open", 400);
+    await where(page, "app_home", 400);
     await where(page, "view", 120);
     await page.waitForTimeout(Number(args.load || 8000));
     await openFromFile(page, nine, { shots: out });

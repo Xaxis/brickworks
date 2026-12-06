@@ -508,7 +508,7 @@ try {
   // -- a first visit: the example car ----------------------------------------
   const { context, page } = await openPage(url);
   const h = helpers(page);
-  await h.where("open", 400);
+  await h.where("app_home", 400);
   console.log(`car page up; settling…`);
   await h.quiet(4000, 180000);
 
