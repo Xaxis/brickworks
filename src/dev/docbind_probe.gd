@@ -390,14 +390,27 @@ func _case_journal() -> void:
 			# The copy is the autosave's (copied, not made again) while it holds the model.
 			print("  %s: the autosave holds the model %s, an autosave pending %s" % [variant,
 				_store.get("_autosave_is_model"), _store.get("_pending")])
+			if _branch and (_store.get_script() as Script).get_script_constant_map().has("JOURNAL_FILE"):
+				var kept: Variant = _store.call("read_kept", ModelStore.autosave())
+				_check("%s: the autosave read as one: the model's bytes without the line, the line read as its journal"
+					% variant, (kept.get("model") as PackedByteArray).get_string_from_utf8().begins_with("0 Journal")
+					and str((kept.get("legacy") as Dictionary).get("file", "")) == "Journal.ldr")
+			# As a start with nothing changed since leaves it (here something
+			# marked the model changed after the restore): the autosave on disk,
+			# the older build's with its line first, is the model, so the open
+			# copies it ([method ModelStore._copy_kept]) rather than make it.
+			_store.set("_autosave_is_model", true)
+			_store.set("_pending", false)
 			var placed: int = await _bar.open_with_progress(MODELS + "Other.ldr")
 			if placed >= 0:
 				_bar.opened.emit(placed)
 			await _settled()
 			var copies: Array = _store.opened_over
 			var copy: String = _bytes(str(copies.back()["path"])).get_string_from_utf8() if not copies.is_empty() else ""
-			_check("%s: the copy an open sets aside is the model, no journal line (%d bytes)" % [variant, copy.length()],
-				not copy.is_empty() and not copy.contains("!BRICKWORKS JOURNAL") and copy.begins_with("0 Journal"))
+			_check("%s: the copy an open sets aside is the model, no journal line (%d bytes), the autosave it was copied from still the older build's"
+				% [variant, copy.length()], not copy.is_empty() and not copy.contains("!BRICKWORKS JOURNAL")
+				and copy.begins_with("0 Journal")
+				and _bytes(ModelStore.autosave()).get_string_from_utf8().begins_with("0 !BRICKWORKS JOURNAL "))
 			var undone: bool = await _bar.reopen()
 			await _settled()
 			_store.keeps = false
