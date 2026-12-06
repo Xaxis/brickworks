@@ -225,9 +225,10 @@ func _timing() -> void:
 			await RenderingServer.frame_post_draw
 			warm_deltas.append((Time.get_ticks_usec() - warm_last) / 1000.0)
 			warm_last = Time.get_ticks_usec()
-		_check("warming the type and the scenes: %d frames over %.1f s, none over 33 ms: the longest %.1f ms" % [
-			warm_deltas.size(), (Time.get_ticks_usec() - warm_began) / 1_000_000.0, warm_deltas.max()],
-			root.get_child_count() == before and warm_deltas.max() <= 33.0)
+		var slowest: Dictionary = BwTheme.Warmer.slowest
+		_check("warming the type and the scenes: %d frames over %.1f s, none over 33 ms: the longest %.1f ms (its own slowest step %.1f ms, %s)" % [
+			warm_deltas.size(), (Time.get_ticks_usec() - warm_began) / 1_000_000.0, warm_deltas.max(),
+			float(slowest["ms"]), slowest["what"]], root.get_child_count() == before and warm_deltas.max() <= 33.0)
 	for which: String in ["first", "later"]:
 		await RenderingServer.frame_post_draw
 		var frame_began: int = Time.get_ticks_usec()

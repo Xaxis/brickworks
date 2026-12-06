@@ -118,6 +118,10 @@ class Warmer extends Control:
 	## units), and all of one weight in one frame took 324 ms.
 	const PER_FRAME := 4
 
+	## Its slowest step, what it was and how long it took: what a check
+	## reads to say where a long frame came from.
+	static var slowest: Dictionary = {"ms": 0.0, "what": ""}
+
 	var _step: int = 0
 	var _font: Font
 	var _chunk: String = ""
@@ -131,10 +135,13 @@ class Warmer extends Control:
 	func _process(_delta: float) -> void:
 		var weights: Array = BwTokens.WEIGHT.keys()
 		var chunks: int = ceili(GLYPHS.length() / float(PER_FRAME))
+		var began: int = Time.get_ticks_usec()
 		if _step == 0:
 			theme = BwTheme.theme()
+			_timed(began, "the theme")
 		elif _step <= SCENES.size():
 			BwDialog.scene(SCENES[_step - 1])
+			_timed(began, SCENES[_step - 1].get_file())
 		elif _step <= SCENES.size() + weights.size() * chunks:
 			var at: int = _step - SCENES.size() - 1
 			_font = theme.get_font(&"font", {"text": &"Label", "medium": &"PrimaryButton",
@@ -147,4 +154,11 @@ class Warmer extends Control:
 
 	func _draw() -> void:
 		if _font != null and not _chunk.is_empty():
+			var began: int = Time.get_ticks_usec()
 			draw_string(_font, Vector2(0.0, 32.0), _chunk, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+			_timed(began, "glyphs \"%s\"" % _chunk)
+
+	static func _timed(began: int, what: String) -> void:
+		var ms: float = (Time.get_ticks_usec() - began) / 1000.0
+		if ms > float(slowest["ms"]):
+			slowest = {"ms": ms, "what": what}
