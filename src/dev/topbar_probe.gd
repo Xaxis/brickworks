@@ -107,7 +107,7 @@ func _run() -> void:
 	var store: ModelStore = _main.get("_store")
 	store.keeps = false
 	print("topbar_probe: %d x %d as a %s, %.3f units to the point, %d letters in the long name" % [_size.x,
-		_size.y, "phone" if _is_phone else "browser with a mouse", _points(1.0), LONG.length()])
+		_size.y, "phone" if _is_phone else "browser with a mouse", 1.0 / _points(1.0), LONG.length()])
 	if _is_phone and _phone == null:
 		_check("the phone's layout is made", false)
 		quit(1)
