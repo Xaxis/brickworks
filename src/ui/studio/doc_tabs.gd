@@ -44,9 +44,9 @@ func _init() -> void:
 	_dot = Button.new()
 	_dot.name = "unsaved"
 	_dot.theme_type_variation = &"IconButton"
-	# The site's yellow for a mark, over the button's own words colour.
-	for colour: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		_dot.add_theme_color_override(colour, Color(1.0, 0.95, 0.35))
+	# The site's yellow for a mark, over the button's own look (no colour of
+	# its own set on it: the theme's ratchet, tools/check.sh --lists).
+	_dot.self_modulate = Color(1.0, 0.95, 0.35)
 	_dot.text = "●"
 	_dot.tooltip_text = "Save (Ctrl+S)"
 	_dot.accessibility_name = "Save"
