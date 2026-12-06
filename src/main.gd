@@ -11241,17 +11241,19 @@ func _open_colours(anchor: Control) -> void:
 	if not _bin.colours.is_open():
 		_bin.colours.set_open(true)
 	_bin.colours.remove_child(box)
-	box.custom_minimum_size.x = COLOURS_WIDE
+	# Its own size: the grid's height was the hidden section's, two rows.
+	box.custom_minimum_size = COLOURS_SIZE
 	var popover: BwPopover = BwPopover.open_at(anchor, box, tr("Colour"))
 	popover.closed.connect(func() -> void:
 		if box.get_parent() != null:
 			box.get_parent().remove_child(box)
-		box.custom_minimum_size.x = 0.0
+		box.custom_minimum_size = Vector2.ZERO
 		_bin.colours.add_child(box))
 
 
-## The colour popover's width: ten swatches and the search beside All.
-const COLOURS_WIDE := 340.0
+## The colour popover's size: the search beside All, and the grid's groups
+## (Solid, Transparent, …) to scroll through.
+const COLOURS_SIZE := Vector2(340.0, 380.0)
 
 
 ## A note typed in the selection card, pinned to its part as File,
