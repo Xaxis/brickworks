@@ -5,6 +5,10 @@
 ##
 ##   godot --headless --path . --script src/dev/docedit_probe.gd -- [--dc-cases=door,outside,stale,await,passing,steps]
 ##
+## In a window (by hand, under xvfb-run as tools/probe.sh runs one), with
+## --pictures=DIR: the stale case's note over the model saved as
+## DIR/refused_WxH.png.
+##
 ##   door     the builder's verbs, a session's tool and the edits the window's
 ##            writers open trip nothing; each that changes a part moves the
 ##            document's revision, one that changes none does not; a world
@@ -38,6 +42,8 @@ var _builder: Builder
 var _store: ModelStore
 var _doc: ModelDocument
 var _cases: PackedStringArray = PackedStringArray(["door", "outside", "stale", "await", "passing", "steps"])
+## --pictures=DIR: in a window, the refusal's note over the model saved there.
+var _pictures: String = ""
 
 
 func _initialize() -> void:
@@ -60,6 +66,8 @@ func _run() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--dc-cases="):
 			_cases = arg.trim_prefix("--dc-cases=").split(",", false)
+		elif arg.begins_with("--pictures="):
+			_pictures = arg.trim_prefix("--pictures=")
 	_main = load("res://src/main.tscn").instantiate()
 	root.add_child(_main)
 	await _frames(90)
@@ -226,6 +234,14 @@ func _stale() -> void:
 	var told: String = bar.status_text()
 	_check("the person is told, in plain words naming the model: \"%s\"" % told,
 		told == "The design was for “Castle”, which is no longer open; nothing was changed.")
+	# In a window, with --pictures=DIR: the note over the model, as it is seen.
+	if not _pictures.is_empty() and DisplayServer.get_name() != "headless":
+		await _frames(20)
+		var size: Vector2i = root.size
+		var shot: String = _pictures.path_join("refused_%dx%d.png" % [size.x, size.y])
+		DirAccess.make_dir_recursive_absolute(_pictures)
+		root.get_texture().get_image().save_png(shot)
+		print("  picture: %s" % shot)
 	_doc.edit("", "design", func() -> int: return _world.add_brick("3001", 4, Transform3D.IDENTITY), planned)
 	bar.say("something else")
 	_check("told once a plan, however many of its pieces are refused (%d refusals)"
