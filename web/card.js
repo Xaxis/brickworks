@@ -286,6 +286,29 @@ export function avatarHtml({ handle = "", name = "", picture = "" } = {}, { size
     ? `<img src="${escapeHtml(picture)}" alt="" width="112" height="112" loading="lazy" decoding="async">` : ""}</span>`;
 }
 
+/// A person as a card or a line names them: {handle, name, picture} when
+/// [by]'s handle is one, else null.
+export const personOf = (by) => (by && typeof by === "object" && HANDLE.test(String(by.handle || ""))
+  ? { handle: String(by.handle), name: String(by.name || by.handle), picture: String(by.picture || "") } : null);
+
+/// One thing somebody said, as a card or a row shows it (web/composer.js
+/// puts in what is posted there the same way): their face and name, a
+/// link to them, and their words, one line in the card's room. [one]
+/// {by, name, said, id}: [by] {handle, name, picture} when they have a
+/// page, else [name]. [pending] posted here, not yet answered; [reply] a
+/// reply under a comment. Here, not in web/home-feed.js, so the composer
+/// on a model's page does not bring the feed with it (pagecache).
+export function saidLineHtml(one, { pending = false, reply = false } = {}) {
+  const words = typeof one?.said === "string" ? one.said.trim() : "";
+  if (!words) return "";
+  const who = personOf(one.by);
+  const name = who ? `<a class="who" href="${langAt()}/u/${escapeHtml(who.handle)}">${escapeHtml(who.name)}</a>`
+    : `<b class="who">${escapeHtml(String(one.name || say("A builder")))}</b>`;
+  const id = Number.isSafeInteger(Number(one.id)) && Number(one.id) > 0 ? ` data-line="${Number(one.id)}"` : "";
+  return `<li class="said-line${pending ? " pending" : ""}${reply ? " reply" : ""}"${id}>${avatarHtml(who || { name: String(one.name || "?") }, { size: "small" })}`
+    + `<p>${name} <span lang="">${escapeHtml(words)}</span>${pending ? ` <small class="said-wait">${escapeHtml(say("Posting…"))}</small>` : ""}</p></li>`;
+}
+
 /// A page's head (site.css .page-hero, listkit 2026-11-23), for a page the
 /// server or a script makes, as the site's own pages write it: [title] and
 /// its one line [lede] at the left, [acts] (markup: a button, a search) at
@@ -805,19 +828,21 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
   // Where the page makes the like a button (the gallery's), the card ends in
   // a row of what people do with a model, as a social site's post does
   // (sitebold, 2026-11-23): Like, its comments and Remix into the studio,
-  // each with its count, a quiet 0 at none (a row of bare icons read as
-  // counts missing), then its builds; the picture carries only its marks.
+  // each with its count once there is one, then its builds; the picture
+  // carries only its marks. No count says 0: sixteen cards of "♡0 💬0 ⑂0"
+  // read as a dead site (feedcards, APP_UX13). The row sits at the card's
+  // foot (site.css .model .social), level with its neighbours' in a row.
   const social = like && !earned && !set && MODEL_ID.test(id);
   const tallies = earned || social ? "" : (like ? "" : tallyHtml("like", model.likes, "like"))
     + tallyHtml("build", model.builds, "built", "built") + tallyHtml("comment", model.comments, "comment");
   // The like, named with the model: twenty cards' "Like" in a row say which
   // they like.
   const liked = social ? iconButtonHtml({ icon: "like", name: likeName(model.name), count: model.likes, one: "like",
-    pressed: model.liked === true, small: true, zero: true, attrs: `data-like="${escapeHtml(id)}"` }) : "";
+    pressed: model.liked === true, small: true, attrs: `data-like="${escapeHtml(id)}"` }) : "";
   const doing = social ? `<div class="social">${liked}${iconLinkHtml({ icon: "comment", href: `${langAt()}/m/${id}#comments`,
-    name: say("Comments on {name}", { name: model.name }), count: model.comments, one: "comment", zero: true })}`
+    name: say("Comments on {name}", { name: model.name }), count: model.comments, one: "comment" })}`
     + `${iconLinkHtml({ icon: "remix", href: appAt(`copy=${id}`), name: say("Remix {name} in the studio", { name: model.name }),
-      count: model.remixes, one: "remix", many: "remixes", zero: true, attrs: `title="${escapeHtml(say("Remix it: a copy of your own to change, in the studio"))}"` })}`
+      count: model.remixes, one: "remix", many: "remixes", attrs: `title="${escapeHtml(say("Remix it: a copy of your own to change, in the studio"))}"` })}`
     + `${tallyHtml("build", model.builds, "built", "built")}</div>` : "";
   // Own (a set) or Save (a model) and your lists, over the picture's foot.
   const owned = catalogueSet(model);
@@ -829,7 +854,7 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
         ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
       : escapeHtml(say("No picture"))}${marks.length ? `<div class="marks">${marks.join("")}</div>` : ""}${kept}</div>`
     + `<div class="words"><a class="open" href="${escapeHtml(set ? setPageOf(model, id) : `${langAt()}/m/${id}`)}"><b title="${name}">${name}</b></a>`
-    + `<span class="by">${who}<span class="parts">${escapeHtml(counted(model.parts, "part"))}</span>`
+    + `<span class="by">${who}${Number(model.parts) > 0 ? `<span class="parts">${escapeHtml(counted(model.parts, "part"))}</span>` : ""}`
     + `${tallies ? `<small class="acts">${tallies}</small>` : ""}</span>`
     + `${lines.join("")}${doing}</div></article>`;
 }
@@ -854,10 +879,10 @@ export const changedFromOf = (model) => {
 
 /// An icon link, an icon button's look (iconButtonHtml): its icon, then its
 /// count once there is one; its name and count its label.
-function iconLinkHtml({ icon, href, name, count = 0, one = "", many = "", attrs = "", zero = false }) {
+function iconLinkHtml({ icon, href, name, count = 0, one = "", many = "", attrs = "" }) {
   const n = Number(count) || 0;
   return `<a class="icon-btn small" href="${escapeHtml(href)}" aria-label="${escapeHtml(n ? `${name}, ${counted(n, one, many)}` : name)}"`
-    + `${attrs ? ` ${attrs}` : ""}>${iconHtml(icon)}${countHtml(n, zero)}</a>`;
+    + `${attrs ? ` ${attrs}` : ""}>${iconHtml(icon)}${countHtml(n, false)}</a>`;
 }
 
 // When a build was posted, as a card says it: "30 Oct 2026", as the page's

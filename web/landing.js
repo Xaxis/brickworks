@@ -616,7 +616,12 @@ if (stream) {
     event.preventDefault();
     if (pressed.matches("[data-like]")) like(pressed);
     else if (pressed.matches("[data-say], [data-more], [data-reply-thread]")) talkIn(pressed);
-    else if (pressed.matches("[data-share]")) share(pressed);
+    else if (pressed.matches("[data-share]")) {
+      // Chosen from a post's More (home-feed.js): the menu folds as it goes.
+      const menu = pressed.closest("details.more-menu");
+      if (menu) menu.open = false;
+      share(pressed);
+    }
     else if (pressed.matches("[data-turn]")) {
       const post = pressed.closest(".post");
       if (turning?.post === post) closeTurn();

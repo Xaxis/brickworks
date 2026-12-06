@@ -179,7 +179,7 @@ const buildPost = (page, id = "") => page.evaluate((wanted) => {
     picture: Boolean(post.querySelector(".post-pic img[width][height]")),
     who: post.querySelector(".post-who .who")?.textContent.trim() || "",
     follow: Boolean(post.querySelector("button[data-follow]")),
-    made: [...post.querySelectorAll(".post-made a.pill")].map((one) => one.getAttribute("href")),
+    made: [...post.querySelectorAll(".post-made a[data-made]")].map((one) => one.getAttribute("href")),
     like: post.querySelector("[data-like]")?.getAttribute("aria-pressed") || "",
     likes: post.querySelector("[data-like] .n")?.textContent.trim() || "0",
     say: Boolean(post.querySelector(".post-acts [data-say]")),
@@ -235,6 +235,38 @@ try {
     check(`3. ${label}: "${one?.who}"'s post: picture ${one?.picture}, Follow ${one?.follow}, made ${one?.made.join(" ")}, `
       + `like/comments/share, verbs ${one?.verbs.join(" ")}`, Boolean(one) && one.picture && one.follow && one.made.length >= 1
       && one.made.every((href) => /^\/docs\/[a-z-]+$/.test(href)) && one.say && one.share && verbsRight(one));
+    // A card at rest (feedcards, APP_UX13): four controls in its words
+    // (like, comments, Open in the studio, More), Remix, Build it, Parts,
+    // Share and Follow in More; no count says 0; nothing said yet, no
+    // comment box; the month's challenge as tall as what it says; and on a
+    // phone two builds' pictures in the first two screens.
+    const rest = await page.evaluate(() => {
+      const shown = (el) => {
+        for (let at = el; at; at = at.parentElement) {
+          const s = getComputedStyle(at);
+          if (s.display === "none" || s.visibility === "hidden" || Number(s.opacity) === 0) return false;
+          if (at.parentElement?.tagName === "DETAILS" && !at.parentElement.open && at.tagName !== "SUMMARY") return false;
+        }
+        return el.getBoundingClientRect().width > 0;
+      };
+      const posts = [...document.querySelectorAll("#stream > .post:not(.skeleton)")];
+      const builds = posts.filter((post) => post.dataset.kind === "build");
+      const controls = builds.map((post) => [...post.querySelectorAll(".post-words button, .post-words summary, .post-words a.cta, "
+        + ".post-words a.icon-btn, .post-words a.pill")].filter((el) => shown(el) && !el.closest(".post-talk")).length);
+      const zeros = posts.filter((post) => /(^|[^\d.,:])0(?![\d.,:])/.test(post.innerText)).map((post) => post.dataset.kind);
+      const prompts = builds.filter((post) => !post.querySelector(".said-line") && [...post.querySelectorAll(".said-none, .post-say")].some(shown)).length;
+      const challenge = posts.find((post) => post.dataset.kind === "challenge");
+      const words = challenge?.querySelector(".post-words");
+      const empty = words ? Math.round(challenge.getBoundingClientRect().bottom - Math.max(...[...words.children].filter(shown)
+        .map((kid) => kid.getBoundingClientRect().bottom)) - parseFloat(getComputedStyle(words).paddingBottom) - 1) : null;
+      const inTwo = builds.filter((post) => post.querySelector(".post-pic").getBoundingClientRect().bottom + scrollY <= 2 * innerHeight).length;
+      return { controls, zeros, prompts, empty, inTwo };
+    });
+    check(`   at rest: controls in each build's words ${rest.controls.join(" ")}, 4 at most; posts showing a 0: ${rest.zeros.join(" ") || "none"}; `
+      + `an empty comment box on ${rest.prompts}; the challenge ${rest.empty ?? "-"} px emptier than its words`
+      + `${width < 600 ? `; ${rest.inTwo} builds' pictures in the first two screens` : ""}`,
+      rest.controls.length >= 2 && rest.controls.every((n) => n <= 4) && !rest.zeros.length && rest.prompts === 0
+      && (rest.empty === null || rest.empty < 40) && (width >= 600 || rest.inTwo >= 2));
 
     // --- 4. Signed out, each asks to sign in on the spot ------------------
     const id = one?.id || "";
@@ -249,7 +281,7 @@ try {
     check(`4. ${label}: Like asks to sign in (${Boolean(likeAsks)}), and closed changes nothing (${after?.like}, ${after?.likes} likes)`,
       Boolean(likeAsks) && after?.like === one.like && after?.likes === one.likes);
     const said = `#stream > .post.build[data-id="${id}"] .post-talk`;
-    await page.click(`#stream > .post.build[data-id="${id}"] .post-say`);
+    await page.click(`#stream > .post.build[data-id="${id}"] .post-acts [data-say]`);
     const box = await until(page, (wanted) => document.activeElement?.id === `say-${wanted}` || null, null, 10, id);
     await page.keyboard.type(`What a build`);
     // Enter is a new line, never a post: no dialog, the words still there.
@@ -261,21 +293,22 @@ try {
     const sayAsks = await dialogOpen(page);
     await closeDialog(page);
     const kept = await page.inputValue(`#say-${id}`).catch(() => "");
-    check(`   Add a comment opens the composer in the post (${Boolean(box)}), its foot "${foot}"; Enter is a new line (no sign-in: ${!enterAsked}); `
+    check(`   the comment button opens the composer in the post (${Boolean(box)}), its foot "${foot}"; Enter is a new line (no sign-in: ${!enterAsked}); `
       + `Ctrl+Enter asks to sign in (${Boolean(sayAsks)}), the words kept: "${kept.replace(/\n/g, "⏎")}"`,
       Boolean(box) && /guidelines/i.test(foot) && !enterAsked && Boolean(sayAsks) && kept === `What a build\n${rand}`);
     await page.focus(`#say-${id}`);
     await page.keyboard.press("Escape");
     const closed = await until(page, (s) => (document.querySelector(`${s} form.composer`)?.hidden
-      && document.activeElement?.matches(".post-say") ? true : null), null, 5, said);
-    check(`   Escape closes it, the focus back on Add a comment (${Boolean(closed)})`, Boolean(closed));
-    // Follow is in the post's head, above its picture: brought to the middle
-    // first, as a person scrolls to it, and the page's place read there. The
-    // mark read before Like was 300 px off by then on a phone, with Follow
-    // under the sticky header, and the click's own scrolling to reach it
-    // read as the page jumping (rel-m320: 485 then 191).
-    const followAt = await centre(page, `#stream > .post.build[data-id="${id}"] button[data-follow]`);
-    await page.click(`#stream > .post.build[data-id="${id}"] button[data-follow]`);
+      && document.activeElement?.matches("[data-say]") ? true : null), null, 5, said);
+    check(`   Escape closes it, the focus back on the comment button (${Boolean(closed)})`, Boolean(closed));
+    // Follow is in the post's More (feedcards), with Remix, Build it, Parts
+    // and Share: More brought to the middle first, as a person scrolls to
+    // it, and the page's place read there. The mark read before Like was
+    // 300 px off by then on a phone, and the click's own scrolling to reach
+    // it read as the page jumping (rel-m320: 485 then 191).
+    const followAt = await centre(page, `#stream > .post.build[data-id="${id}"] .post-more > summary`);
+    await page.click(`#stream > .post.build[data-id="${id}"] .post-more > summary`);
+    await page.click(`#stream > .post.build[data-id="${id}"] .post-more button[data-follow]`);
     const followAsks = await dialogOpen(page);
     await closeDialog(page);
     const still = await page.evaluate(() => Math.round(scrollY));
@@ -440,7 +473,7 @@ try {
     const unliked = await until(page, (s) => (document.querySelector(`${s} [data-like]`)?.getAttribute("aria-pressed") === "false"
       && !document.querySelector(`${s} [data-like]`).disabled ? true : null), null, 20, sel);
     check(`   pressed again, taken back (${Boolean(unliked)})`, Boolean(unliked));
-    await page.click(`${sel} .post-say`);
+    await page.click(`${sel} .post-acts [data-say]`);
     await page.fill(`#say-${modelId}`, `Lovely tower ${rand}`);
     await page.keyboard.press("Control+Enter");
     // At once, before the server has answered: the line, marked as going.
@@ -474,7 +507,9 @@ try {
         && (thread.body.posts || []).some((one) => one.body === `Try a 1 x 2 plate under it ${rand}`));
       await shot(page, "replied.png");
     }
-    await page.click(`${sel} button[data-follow]`);
+    // Follow, from the post's More.
+    await page.click(`${sel} .post-more > summary`);
+    await page.click(`${sel} .post-more button[data-follow]`);
     const followed = await until(page, (s) => (document.querySelector(`${s} button[data-follow]`)?.getAttribute("aria-pressed") === "true" ? true : null),
       null, 20, sel);
     await page.click("#tab-following");
@@ -494,7 +529,7 @@ try {
       await vp.locator(sel).scrollIntoViewIfNeeded();
       // A comment typed signed out: Post asks to sign in, and once in, it
       // goes from the same post, nothing typed lost, no page left.
-      await vp.click(`${sel} .post-say`);
+      await vp.click(`${sel} .post-acts [data-say]`);
       await vp.fill(`#say-${modelId}`, `Signed in from here ${rand}`);
       // Where the post is on the screen as Post is pressed, which a person
       // sees, not scrollY: the visitor's band giving way to the search row

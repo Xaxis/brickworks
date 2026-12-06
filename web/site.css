@@ -1296,8 +1296,10 @@ dialog.keep-panel.at-foot::backdrop { background: var(--scrim); }
 /* The gallery's card ends in what people do with a model (web/card.js,
    sitebold, 2026-11-23): Like, its comments and Remix into the studio,
    quiet icon buttons with their counts once there are some, then its
-   builds; each over the name's stretched link, as the designer's is. */
-.model .social { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: var(--s-2) 0 0 -10px; }
+   builds; each over the name's stretched link, as the designer's is. At
+   the card's foot, so a row of cards has one line of them whatever each
+   says above it (feedcards: two lines of "Moves:" pushed one card's down). */
+.model .social { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: auto 0 0 -10px; padding-top: var(--s-2); }
 .model .social > * { position: relative; z-index: 1; }
 .model .social .icon-btn { min-height: 36px; padding: 0 10px; gap: 6px; border-color: transparent; background: none; color: var(--ink-soft); }
 .model .social .icon-btn:hover { background: var(--panel-hi); color: var(--ink); }
@@ -1305,8 +1307,6 @@ dialog.keep-panel.at-foot::backdrop { background: var(--scrim); }
 .model .social .icon-btn[aria-pressed="true"] { border-color: transparent; color: var(--ink); }
 .model .social .icon-btn[aria-pressed="true"] .icon { color: var(--red); }
 .model .social .n { font-size: var(--t-small); font-weight: 600; font-variant-numeric: tabular-nums; }
-/* None yet: a quiet 0, so a row of counts never reads as counts missing. */
-.model .social .n.zero { color: var(--ink-faint); font-weight: 400; }
 .model .social .tally { margin-left: var(--s-2); }
 /* Who shares a model somebody else modelled, under that person's name. */
 .model small.via { color: var(--ink-faint); }
@@ -2554,6 +2554,14 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 .post-pic .marks .pill { background: var(--panel); }
 .post-pic .turn { position: absolute; right: var(--s-2); bottom: var(--s-2); z-index: 2; background: var(--panel); font-weight: 700; }
 .post-pic .turn[aria-pressed="true"] { border-color: var(--accent-edge); }
+/* Under a mouse the picture turns when the pointer rests on it, so 3D is
+   shown only then, or with the keyboard in the post: a card at rest is its
+   picture, not a button over it (feedcards). A finger has no rest, and
+   keeps it. */
+@media (hover: hover) and (pointer: fine) {
+	.post-pic .turn { opacity: 0; transition: opacity var(--motion) var(--ease); }
+	.post:is(:hover, :focus-within) .post-pic .turn, .post-pic .turn[aria-pressed="true"] { opacity: 1; }
+}
 /* The model in 3D in the picture's place (web/landing.js, web/view3d.css's
    .view3d): the frame's own size, so nothing moves. */
 .post-pic > .view3d { position: absolute; inset: 0; z-index: 1; }
@@ -2569,33 +2577,56 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 .post-title a { color: inherit; text-decoration: none; }
 .post-title a:hover { text-decoration: underline; }
 .post-text { display: -webkit-box; margin: 0; overflow: hidden; color: var(--ink-soft); font-size: var(--t-small); -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
-/* How it was made and what it does, one row of pills held at one pill's
-   height: one that does not fit is left off, never a second row. */
-.post-made { display: flex; flex-wrap: wrap; gap: 6px; height: 32px; margin: 0; overflow: hidden; }
-.post-made .pill { min-height: 32px; max-width: 100%; font-size: var(--t-tiny); }
-/* A builder's name for a motion too long for a phone's row ends in "…"
-   inside its pill, never past it (sitelang11). */
-.post-made .pill [lang] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.post-acts { display: flex; align-items: center; gap: var(--s-2); min-height: 36px; }
+/* How it was made and what it does, then its size: one quiet line of
+   words under the name, as a Printables card's, each a link to its docs
+   that underlines under the pointer, held to one line: what does not fit
+   is left off, never a second line (feedcards: as pills they read as three
+   more buttons on every card). */
+.post-made {
+	display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0; height: 1.45em; margin: -2px 0 0; overflow: hidden;
+	color: var(--ink-faint); font-size: var(--t-small); line-height: 1.45;
+}
+.post-made > * + *::before { content: "·"; padding: 0 0.45em; color: var(--ink-faint); }
+.post-made .made { display: inline-flex; gap: 0.3em; min-width: 0; max-width: 100%; color: var(--ink-soft); font-weight: 500; text-decoration: none; }
+.post-made .made:hover { color: var(--ink); text-decoration: underline; }
+/* A builder's name for a motion too long for a phone's line ends in "…",
+   never past it (sitelang11). */
+.post-made .made [lang] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-size { white-space: nowrap; }
+/* Its controls, one row: like and comments at the start, the studio's
+   door and More at the end. A narrow card in a long language wraps the
+   two ends apart, never the door from More. */
+.post-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-height: 36px; }
 .post-acts .tally { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--ink-soft); font-size: var(--t-small); }
 .post-acts .tally + .cta { margin-left: auto; }
-.post-size { margin-left: auto; color: var(--ink-faint); font-size: var(--t-tiny); white-space: nowrap; }
-/* The studio's verbs: Open in the studio, then Remix, Build it and Parts;
-   in a narrow card the first takes a row of its own. */
-.post-verbs { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: var(--s-2); margin: 0; }
+.post-acts a.tally[data-replies="0"] { display: none; }
+.post.build .post-acts { margin-top: auto; }
+.post-go { display: inline-flex; align-items: center; gap: var(--s-2); margin-left: auto; }
+.post-go > .cta { white-space: nowrap; }
+/* More (home-feed.js buildPostHtml): the header Menu's panel, opened up
+   from the button, back from its end, so it stays inside the card. */
+.post-more .menu-list { top: auto; bottom: calc(100% + 6px); min-width: 200px; }
+.post-more .menu-list > button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.post-more > summary { list-style: none; }
+.post-more > summary::-webkit-details-marker { display: none; }
+.post-more[open] > summary { background: var(--panel-hi); color: var(--ink); }
+/* A try's and a photo's own ways on. */
+.post-verbs { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; }
 .post-verbs .cta { justify-content: center; min-width: 0; white-space: nowrap; }
-.post.try .post-verbs, .post.photo .post-verbs { display: flex; flex-wrap: wrap; }
-@container (width < 440px) {
-	.post-verbs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-	.post-verbs > :first-child { grid-column: 1 / -1; }
-}
 /* What was said, in a post of the feed and a row of Talk (web/home-feed.js
    saidLineHtml; web/composer.js puts in what is posted there the same way):
    each a small face, a name and the words on one line, the room held for
    two whatever comes, so a line that comes later moves nothing. Opened (the
    composer there), each says up to three lines; all of them ("n more"),
    whole, scrolled within the post past a few. */
-.post-talk { display: flex; flex-direction: column; gap: var(--s-1); margin-top: auto; padding-top: var(--s-2); border-top: 1px solid var(--line); }
+.post-talk { display: flex; flex-direction: column; gap: var(--s-1); padding-top: var(--s-2); border-top: 1px solid var(--line); }
+/* Nothing said yet and nobody saying it: no room at all, the comment
+   button is the way in (feedcards: "Nothing said yet" and "Add a comment"
+   on every card were most of a phone's screen of feed). Opened, the
+   composer and what it says show there. A thread with no reply yet the
+   same. */
+.post-talk:not(.open):not(:has(.said-line)) { display: none; }
+.post.talk .said-room:not(:has(.said-line)) { display: none; }
 .said-room { display: flex; flex-direction: column; justify-content: center; gap: var(--s-1); min-height: calc(48px + var(--s-1)); }
 .talk-row .said-room { min-height: 0; margin-top: var(--s-2); }
 .talk-row .said-room:not(:has(.said-line)) { display: none; }
@@ -2646,8 +2677,12 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 :is(.post, .talk-row) .composer { margin-top: var(--s-2); }
 .post-talk .composer { margin-top: var(--s-1); }
 .post.talk .post-acts, .post.challenge .go-on { margin-top: auto; }
-/* The month's challenge: lit from above in the accent, as its tile is. */
-.post.challenge { border-color: var(--accent-edge); background-image: var(--glow), var(--studs); background-size: auto, 24px 24px; }
+/* The month's challenge: lit from above in the accent, as its tile is, and
+   as tall as what it says, never stretched to its row's builds (feedcards:
+   300 px of empty yellow edge at 1280). */
+.post.challenge {
+	align-self: start; border-color: var(--accent-edge); background-image: var(--glow), var(--studs); background-size: auto, 24px 24px;
+}
 .post.challenge .post-words { padding: var(--s-5) var(--s-4); }
 .post.challenge .badges { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; }
 .post.challenge #challenge-left[hidden] { display: inline-flex !important; visibility: hidden; }
@@ -2662,7 +2697,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 .post-entries { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); margin: var(--s-2) 0 0; padding: 0; list-style: none; }
 .post-entries a { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-1); background: var(--picture-ground); }
 .post-entries img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.post-entries.none { display: block; aspect-ratio: auto; min-height: 60px; color: var(--ink-faint); font-size: var(--t-small); }
+.post-entries.none { display: block; aspect-ratio: auto; color: var(--ink-faint); font-size: var(--t-small); }
 .post.challenge .go-on { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-3) 0 0; }
 /* The studio to try: its picture until it is asked for, then the studio
    itself in the picture's place, the frame's own size. */
@@ -2827,8 +2862,11 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child { display: inline-block; }
 	/* A pager's pages: 40 under a mouse. */
 	.pager-pages a { min-width: var(--control-h); height: var(--control-h); }
-	.post-made { height: var(--control-h); padding-block: 6px; margin-block: -6px; pointer-events: none; }
-	.post-made > * { pointer-events: auto; }
+	/* A post's line of how it was made: each link a finger tall in a line
+	   drawn 20 high, its room reaching over and under it inside the
+	   line's clip, the line's own edge letting a touch through. */
+	.post-made { height: calc(1.45em + 24px); padding-block: 12px; margin-block: -14px -12px; pointer-events: none; }
+	.post-made > .made { padding-block: 12px; margin-block: -12px; pointer-events: auto; }
 	/* A post's name and title clip their own words (one line, a "…"; two
 	   lines), and a clip cuts the box round them: the name's own room is
 	   its padding, the title's reaches up from its foot over the picture's

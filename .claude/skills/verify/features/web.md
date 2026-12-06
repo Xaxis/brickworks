@@ -3459,9 +3459,19 @@ plan with Claude as the client.
   asked once the page is idle and put in under them, Show more for the
   next page. A served post is told its counts in place (`freshen`), never
   moved; `<html data-feed-live>` same / changed / none, `data-feed-tab`.
-  On a build: Like (`POST /api/people?op=like`), Add a comment (its box in
+  A build's card at rest (feedcards, APP_UX13) is its head, picture, name,
+  one quiet line of how it was made and its size, and four controls: like,
+  comments, Open in the studio and More (`details.more-menu.post-more`:
+  Remix, Build it, Parts, Share, Follow its builder); 3D over the picture
+  shows under a mouse only with the pointer or the keyboard in the post;
+  no count says 0 (a Talk post's 0 replies neither); what was said shows
+  only once something has been (`.post-talk` hidden with no `.said-line`
+  until opened); the challenge's post is as tall as its words
+  (`align-self: start`). homefeed_check step 3 measures these at 390 and
+  1280 (and two builds' pictures in a phone's first two screens).
+  On a build: Like (`POST /api/people?op=like`), the comment button (its box in
   place, `GET op=comments` for the version, `POST op=comment`) and Follow
-  (`web/follow.js` `followButton`, a visitor's drawn without asking)
+  in More (`web/follow.js` `followButton`, a visitor's drawn without asking)
   each ask a visitor to sign in on the spot (`account.js` `askToSignIn`)
   and go on after, a new person's First steps offered only once it is
   done (a snackbar), the like put on the stream as drawn again for them
@@ -3474,8 +3484,8 @@ plan with Claude as the client.
   (`data-feed-turn`, `web/viewer3d.js` `open3d({spin: true})` in the
   picture's place on a 0.7 s hover with a fine pointer or a tap); Open in
   the studio `/app?view=<id>`, Remix `/app?copy=<id>`, Build it
-  `/app?view=<id>&build`, Parts `/m/<id>#parts`; a pill per how it was
-  made to its docs page (`MADE_DOCS`). Try it here (`data-feed-try`) puts
+  `/app?view=<id>&build`, Parts `/m/<id>#parts`; a link per how it was
+  made to its docs page (`MADE_DOCS`, `a.made`). Try it here (`data-feed-try`) puts
   `/app?view=<id>` in an iframe on the tap only; the app there starts the
   engine without threads (`src/boot/shell.html`: `crossOriginIsolated`
   false), and deploy.sh's `app_closed` lets the site's own pages frame it;
