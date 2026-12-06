@@ -67,10 +67,12 @@ func _run() -> void:
 	# place
 	var colours: Array[int] = [4, 1, 14, 2, 15, 0]
 	var laid: Array[int] = []
-	# Two studs clear of each other every way: room for a move, a turn and
-	# a copy beside.
+	# Standing on the floor's plate (a brick's origin is its top), and two
+	# studs clear of each other every way: room for a move, a turn and a
+	# copy beside.
+	var top: float = _top_of_floor() + 24.0
 	for n: int in 30:
-		var at := Transform3D(Basis.IDENTITY, Vector3((n % 6) * 160.0, 0.0, (n / 6) * 120.0))
+		var at := Transform3D(Basis.IDENTITY, Vector3((n % 6) * 160.0, top, (n / 6) * 120.0))
 		var brick_id: int = _builder.put_part("3001", colours[n % colours.size()], at)
 		if brick_id != 0:
 			laid.append(brick_id)
@@ -79,8 +81,8 @@ func _run() -> void:
 
 	# move
 	_builder.select_bricks([laid[0], laid[1], laid[2]])
-	var moved: int = _builder.move_selection(Vector3i(1, 0, 0))
-	_check("a selection of 3 moved a cell along x (%d)" % moved, moved == 3)
+	var moved: int = _builder.move_selection(Vector3i(10, 0, 0))
+	_check("a selection of 3 moved a stud (10 cells) along x (%d)" % moved, moved == 3)
 	_builder.select_bricks([laid[6]])
 	moved = _builder.move_selection_by(Vector3(0.0, 0.0, -20.0))
 	_check("one part moved 20 LDU (%d)" % moved, moved == 1)
@@ -147,6 +149,20 @@ func _run() -> void:
 	print("docedit_bytes: %d of the checks failed" % _failures if _failures > 0
 		else "docedit_bytes: all checks pass")
 	quit(1 if _failures > 0 else 0)
+
+
+## The top of the floor's plate, its studs left out (simulate_probe's).
+func _top_of_floor() -> float:
+	var library: PartLibrary = _main.get("_library")
+	var top: float = -INF
+	for id: Variant in _store.scenery:
+		var brick: BrickWorld.Brick = _world.get_brick(int(id))
+		if brick == null:
+			continue
+		var box: AABB = (brick.transform * library.mesh_for(brick.part_id).bounds).abs()
+		var studs: float = 4.0 if library.parts[brick.part_id].stud_count > 0 else 0.0
+		top = maxf(top, box.end.y - studs)
+	return top if top > -INF else 0.0
 
 
 ## The model's own parts: none of the floor's.

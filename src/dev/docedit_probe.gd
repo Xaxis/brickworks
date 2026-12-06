@@ -95,16 +95,31 @@ func _fresh() -> void:
 	await _frames(5)
 
 
+## Where a brick stands on the floor's plate at [param x], [param z]: its
+## origin is its top, the plate's top its studs left out (simulate_probe's).
+func _on_floor(x: float, z: float) -> Transform3D:
+	var library: PartLibrary = _main.get("_library")
+	var top: float = -INF
+	for id: Variant in _store.scenery:
+		var brick: BrickWorld.Brick = _world.get_brick(int(id))
+		if brick == null:
+			continue
+		var box: AABB = (brick.transform * library.mesh_for(brick.part_id).bounds).abs()
+		var studs: float = 4.0 if library.parts[brick.part_id].stud_count > 0 else 0.0
+		top = maxf(top, box.end.y - studs)
+	return Transform3D(Basis.IDENTITY, Vector3(x, (top if top > -INF else 0.0) + 24.0, z))
+
+
 func _door() -> void:
 	await _fresh()
 	var tripped: int = ModelDocument.tripped
 	var revision: int = _doc.revision
-	var put: int = _builder.put_part("3001", 4, Transform3D(Basis.IDENTITY, Vector3(0, 0, 0)))
+	var put: int = _builder.put_part("3001", 4, _on_floor(0, 0))
 	_check("a part put down by the builder (%d)" % put, put != 0)
 	_check("the document's revision moved by one (%d -> %d)" % [revision, _doc.revision],
 		_doc.revision == revision + 1)
 	_builder.select_bricks([put])
-	_check("moved by a cell", _builder.move_selection(Vector3i(1, 0, 0)) == 1)
+	_check("moved by a stud (10 cells)", _builder.move_selection(Vector3i(10, 0, 0)) == 1)
 	_check("painted", _builder.paint_selection(1) == 1)
 	_check("undone", _builder.undo())
 	_check("redone", _builder.redo())
@@ -112,13 +127,15 @@ func _door() -> void:
 	_builder.select_bricks([put])
 	_check("a paint to its own colour changes nothing", _builder.paint_selection(1) == 0)
 	_check("and moves no revision (%d)" % _doc.revision, _doc.revision == revision)
-	var tools := AppTools.new()
-	tools.app = _main
-	var said: String = str(await tools.run("edit_model", {"recolor": [{"bricks": [put], "color": 14}]}))
+	# edit_model as the connector hands it to the window (CommandSocket:
+	# assistant.use_tool), as a session's.
+	var assistant: Assistant = _main.get("_assistant")
+	var said: String = str(await Builder.by_wait("docedit-chat", func() -> Variant:
+		return await assistant.use_tool("edit_model", {"recolor": [{"bricks": [put], "color": 14}]})))
 	_check("a session's edit_model painted it: %s" % said.get_slice("\n", 0).left(80),
 		_world.get_brick(put) != null and _world.get_brick(put).color_code == 14)
 	var nested: int = ModelDocument.edit_world(_world, "outer", func() -> int:
-		return _builder.put_part("3003", 2, Transform3D(Basis.IDENTITY, Vector3(160, 0, 0))))
+		return _builder.put_part("3003", 2, _on_floor(160, 0)))
 	_check("an edit around a verb's own edit (%d)" % nested, nested != 0 and _world.editing == 0)
 	_check("the wire tripped by none of it (%d)" % (ModelDocument.tripped - tripped),
 		ModelDocument.tripped == tripped)
@@ -195,12 +212,11 @@ func _stale() -> void:
 
 func _await() -> void:
 	await _fresh()
-	var put: int = _builder.put_part("3001", 4, Transform3D.IDENTITY)
+	var put: int = _builder.put_part("3001", 4, _on_floor(0, 0))
 	var planned: ModelDocument.Ticket = _builder.ticket()
 	await _frames(5)
 	var stale: int = ModelDocument.tripped_stale
-	var moved: int = _builder.edit("move", _builder.move_bricks.bind(
-		{put: Transform3D(Basis.IDENTITY, Vector3(0, 0, 40))}), planned)
+	var moved: int = _builder.edit("move", _builder.move_bricks.bind({put: _on_floor(0, 80)}), planned)
 	_check("planned before a wait in the model still open: lands, trips nothing (%d)" % moved,
 		moved == 1 and ModelDocument.tripped_stale == stale)
 	planned = _builder.ticket()
