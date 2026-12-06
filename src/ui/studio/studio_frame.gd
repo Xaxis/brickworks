@@ -107,7 +107,7 @@ func mount(over_model: Control) -> void:
 	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast.visible = false
 	_toast_words = Label.new()
-	_toast_words.theme_type_variation = &"ToastWords"
+	_toast_words.theme_type_variation = &"ToastText"
 	_toast_words.clip_text = true
 	_toast_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 	_toast_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

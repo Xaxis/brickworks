@@ -51,7 +51,7 @@ func _ready() -> void:
 func _tool(command: String, picture: String, caption: String) -> Button:
 	var button := Button.new()
 	button.name = "tool_" + command
-	button.theme_type_variation = &"ToolButton"
+	button.theme_type_variation = &"RailButton"
 	button.text = tr(caption)
 	button.icon = StudioLook.icon(picture, ICON, self)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -91,7 +91,7 @@ func show_state() -> void:
 				button.set_meta("lit", true)
 			else:
 				button.remove_meta("lit")
-			button.theme_type_variation = &"ToolButtonOn" if on else &"ToolButton"
+			button.theme_type_variation = &"RailButtonOn" if on else &"RailButton"
 
 
 ## Each button by the name a browser check presses it by: "tool_" and its
