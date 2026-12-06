@@ -1,0 +1,110 @@
+## Writes the app's two themes from its tokens, or says how they differ.
+##
+##   godot --headless --path . --script res://ui/theme/make_themes.gd            write both
+##   godot --headless --path . --script res://ui/theme/make_themes.gd -- --check say what differs, exit 1 if any
+##
+## brickworks_light.tres and brickworks_dark.tres are this script's output
+## and nothing else's (BwThemeBuilder, BwTokens): change a token, run it,
+## commit the three together. app_theme_probe runs --check, so a theme
+## edited by hand or a token changed without a run fails the suite.
+##
+## The type is Inter (ui/theme/fonts/, SIL Open Font License 1.1), its
+## variable font cut to text size and the weights the app uses (400-700),
+## imported as a multichannel signed distance field: one set of glyphs
+## drawn sharp at every size and scale the window shows, rather than a set
+## per size. Three weights of it, FontVariation each, kept in each theme.
+extends SceneTree
+
+const FONT := "res://ui/theme/fonts/InterVariable-text.ttf"
+
+
+func _initialize() -> void:
+	var check: bool = OS.get_cmdline_user_args().has("--check")
+	var failed: int = 0
+	for is_dark: bool in [false, true]:
+		var path: String = BwTheme.DARK_PATH if is_dark else BwTheme.LIGHT_PATH
+		var built: Theme = BwThemeBuilder.build(is_dark, fonts())
+		if check:
+			var saved: Theme = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as Theme \
+				if ResourceLoader.exists(path) else null
+			var differ: PackedStringArray = differences(built, saved)
+			for line: String in differ.slice(0, 20):
+				print("  %s: %s" % [path.get_file(), line])
+			if not differ.is_empty():
+				print("make_themes: %s is not the tokens' (%d differences): run make_themes.gd" % [path, differ.size()])
+				failed += 1
+			else:
+				print("make_themes: %s is the tokens'" % path)
+		else:
+			var error: int = ResourceSaver.save(built, path)
+			print("make_themes: wrote %s (%s)" % [path, error_string(error)])
+			failed += int(error != OK)
+	quit(1 if failed > 0 else 0)
+
+
+## The three weights of the type (BwTokens.WEIGHT), each a FontVariation
+## of the one variable font.
+static func fonts() -> Dictionary:
+	var base: FontFile = load(FONT) as FontFile
+	var made: Dictionary = {}
+	var weight_axis: int = TextServerManager.get_primary_interface().name_to_tag("wght")
+	for name: String in BwTokens.WEIGHT:
+		var font := FontVariation.new()
+		font.base_font = base
+		font.variation_opentype = {weight_axis: int(BwTokens.WEIGHT[name])}
+		font.resource_scene_unique_id = "font_" + name
+		made[name] = font
+	return made
+
+
+## How [param saved] differs from [param built]: every theme item, each box
+## and picture by its properties, each font by its file and weight.
+static func differences(built: Theme, saved: Theme) -> PackedStringArray:
+	var out := PackedStringArray()
+	if saved == null:
+		out.append("no theme there")
+		return out
+	if _value(built.default_font) != _value(saved.default_font):
+		out.append("default font")
+	if built.default_font_size != saved.default_font_size:
+		out.append("default font size")
+	var types: Dictionary = {}
+	for type: String in built.get_type_list():
+		types[type] = true
+	for type: String in saved.get_type_list():
+		types[type] = true
+	for type: String in types:
+		if built.get_type_variation_base(type) != saved.get_type_variation_base(type):
+			out.append("%s: base type" % type)
+		for kind: int in Theme.DATA_TYPE_MAX:
+			var names: Dictionary = {}
+			for name: String in built.get_theme_item_list(kind, type):
+				names[name] = true
+			for name: String in saved.get_theme_item_list(kind, type):
+				names[name] = true
+			for name: String in names:
+				var a: Variant = _value(built.get_theme_item(kind, name, type)) \
+					if built.has_theme_item(kind, name, type) else null
+				var b: Variant = _value(saved.get_theme_item(kind, name, type)) \
+					if saved.has_theme_item(kind, name, type) else null
+				if str(a) != str(b):
+					out.append("%s/%s" % [type, name])
+	return out
+
+
+## A theme item as something to compare: a resource by its stored
+## properties, anything else as it is.
+static func _value(item: Variant) -> Variant:
+	if item is FontVariation:
+		var font: FontVariation = item
+		return ["FontVariation", font.base_font.resource_path if font.base_font != null else "",
+			font.variation_opentype]
+	if item is Resource:
+		var resource: Resource = item
+		var fields: Array = [resource.get_class()]
+		for property: Dictionary in resource.get_property_list():
+			if int(property["usage"]) & PROPERTY_USAGE_STORAGE and not str(property["name"]).begins_with("resource_") \
+					and str(property["name"]) != "script":
+				fields.append([property["name"], resource.get(property["name"])])
+		return fields
+	return item
