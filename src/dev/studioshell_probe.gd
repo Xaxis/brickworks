@@ -81,6 +81,12 @@ func _run() -> void:
 	if frame != null:
 		var rail: Control = frame.get("rail")
 		_check("the tool rail is in sight", rail != null and rail.is_visible_in_tree())
+		var making: Control = frame.get("make_tools")
+		var viewing: Control = frame.get("view_tools")
+		_check("...clear of the making tools at the model's foot (%s, %s)" % [rail.get_global_rect(),
+			making.get_global_rect()], not rail.get_global_rect().intersects(making.get_global_rect()))
+		_check("the making tools clear of the view's (%s, %s)" % [making.get_global_rect(),
+			viewing.get_global_rect()], not making.get_global_rect().intersects(viewing.get_global_rect()))
 		_check("the old bar of pictures is not", shell.toolbar == null or not shell.toolbar.is_visible_in_tree())
 		var bin: Node = _main.get("_bin")
 		var side: Node = _main.get("_side")
