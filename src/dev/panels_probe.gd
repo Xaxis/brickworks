@@ -10,7 +10,10 @@
 ## --pictures=DIR (not --out, the app's own export) keeps a picture of each,
 ## <tag>_<dark|light>_<panel>.png; --light shows them in the light theme;
 ## --phone lays the app out for a finger; --only=share,settings opens those
-## alone; --tag=NAME names the pictures (the window's size else).
+## alone; --tag=NAME names the pictures (the window's size else);
+## --api=http://127.0.0.1:PORT a local relay with the project's .env, where
+## the Library finds its store and shows its sets (a closed port else, and
+## the Library says it could not reach them).
 ##
 ## The law each holds (docs/APP_DESIGN_SYSTEM.md, Closing): Escape closes
 ## it, one close control (its ×), at most one primary button. And Share's
@@ -32,6 +35,10 @@ var _phone: bool = false
 var _light: bool = false
 var _tag: String = ""
 var _only: PackedStringArray = PackedStringArray()
+## Where the app's API is: a closed port unless --api=URL names a local relay
+## (tools/web/relay_server.mjs with the project's .env), which gives the
+## Library its store and so its sets' cards.
+var _api: String = "http://127.0.0.1:9"
 
 
 func _initialize() -> void:
@@ -52,6 +59,8 @@ func _run() -> void:
 			_tag = arg.trim_prefix("--tag=")
 		elif arg.begins_with("--only="):
 			_only = arg.trim_prefix("--only=").split(",", false)
+		elif arg.begins_with("--api="):
+			_api = arg.trim_prefix("--api=")
 	_phone = OS.get_cmdline_user_args().has("--phone")
 	_light = OS.get_cmdline_user_args().has("--light")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out))
@@ -62,7 +71,7 @@ func _run() -> void:
 	Account.where = "user://probe_session.json"
 	Account._clear()
 	# Nothing reaches a server: every request fails at once.
-	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
+	OS.set_environment("BRICKWORKS_API", _api)
 	await process_frame
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	_main = load("res://src/main.tscn").instantiate()
@@ -139,13 +148,17 @@ func _one(name: String, tag: String) -> void:
 	if name in ["share", "settings"]:
 		_check("%s's first open is drawn within %.0f ms" % [name, FIRST_OPEN_MS], drawn <= FIRST_OPEN_MS)
 	if not shown:
-		var held: BwPanel = BwPanel.of(panel)
+		var held: Object = _held(panel)
 		print("    not shown: panel %s, visible %s, in the tree %s; its dialog %s, open %s, layer shown %s" % [
 			panel != null, panel.visible if panel != null else false,
 			panel.is_inside_tree() if panel != null else false, held != null,
-			held.is_open() if held != null else false, held.dialog.visible if held != null else false])
+			held.call(&"is_open") if held != null else false,
+			(held.get("dialog") as CanvasLayer).visible if held != null else false])
 		return
 	await _settle()
+	# The Library's sets come over the network, and their covers after them.
+	if name == "library":
+		await create_timer(8.0).timeout
 	await _shot("%s_%s" % [tag, name])
 	# Share's whole form, behind More options, pictured too.
 	if name == "share" and panel.has_method(&"show_more"):
@@ -163,8 +176,8 @@ func _one(name: String, tag: String) -> void:
 	_check("%s's face is in the window and drawn (%s, alpha %.2f)" % [name, face, alpha],
 		surface != panel and room.encloses(face) and alpha > 0.99)
 	if not (room.encloses(face) and alpha > 0.99):
-		var held: BwPanel = BwPanel.of(panel)
-		var dialog: BwDialog = held.dialog if held != null else null
+		var held: Object = _held(panel)
+		var dialog: BwDialog = held.get("dialog") if held != null else null
 		if dialog != null:
 			var frame: Control = dialog.get_node("%Frame")
 			var ground: Control = dialog.get_node("%Root")
@@ -201,6 +214,12 @@ func _sign_in() -> void:
 	account.set("_access", "probe")
 	account.set("_expires_at", Time.get_unix_time_from_system() + 3600.0)
 	account.changed.emit()
+
+
+## The BwPanel holding [param panel], or null: read by its meta, so this
+## probe runs on a build from before BwPanel too (the pictures before).
+func _held(panel: Control) -> Object:
+	return panel.get_meta(&"bw_panel") if panel != null and panel.has_meta(&"bw_panel") else null
 
 
 ## The panel [param name] opens, or null while it is not made.
