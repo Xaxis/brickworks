@@ -5,10 +5,9 @@
 ## (73 of them in simple_layer.gd and simple_more.gd).
 ##
 ## The roles are themecore's (res://ui/theme/brickworks_dark.tres and
-## _light.tres: Chip, IconButton, Toast, Field...) and the studio frame's
-## stand-in's (FloatingBar, BarRow: src/ui/studio/standin_theme.tres), and
-## the few Simple needs that neither has yet, drawn here from the same tokens
-## (BwTokens) until the design system draws them:
+## _light.tres: Chip, IconButton, Toast, Field, PrimaryButton...), the
+## studio frame's own, and the few Simple needs that it has not yet, drawn
+## here from the same tokens (BwTokens) until the design system draws them:
 ##
 ##   SimpleTray, SimpleTraySide   the tray along the foot, or down a phone's
 ##                                side on its side: the sheet's ground
@@ -30,8 +29,6 @@
 ## was imported with stays its own (as StudioLook, PartsDockLook).
 extends RefCounted
 
-const StudioLook := preload("res://src/ui/studio/studio_look.gd")
-
 static var _made: Dictionary = {}
 
 
@@ -42,7 +39,6 @@ static func theme(dark: bool, k: float, dense: float) -> Theme:
 	if _made.has(key):
 		return _made[key]
 	var out := Theme.new()
-	out.merge_with(StudioLook.STANDIN)
 	out.merge_with(BwTheme.theme(dark))
 	_own_roles(out, dark)
 	var scaled: Theme = _scaled(out, k, dense)
