@@ -477,7 +477,10 @@ func bind(to: ModelStore) -> void:
 		# do: the Cat D11 said 6,793 here, its motors' cable segments each one.
 		var parts: int = bricks if store.world == null else Inventory.pieces_in(
 			store.world, store.library, store.scenery)
-		_say("opened %s — %d bricks" % [name, parts]))
+		# A toast's words, whole and short, the count as the interface
+		# writes one (the lead, 12-06: "opened Castle — 2497 ..." was cut).
+		_say(("Opened %s · 1 brick" % name) if parts == 1
+			else ("Opened %s · %s bricks" % [name, Working.comma(parts)])))
 	store.begun.connect(func(name: String) -> void:
 		on_disk = ""
 		_name.text = name

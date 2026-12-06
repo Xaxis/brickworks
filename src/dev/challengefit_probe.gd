@@ -96,6 +96,9 @@ func _run_fit() -> void:
 	for _n: int in 900:
 		await process_frame
 		var made: Variant = _main.get("_challenge_line")
+		# The line itself is what this fits: standing, as before its note.
+		if made is Control and not bool((made as Control).get("stands")):
+			(made as Control).set("stands", true)
 		if made is Control and (made as Control).visible:
 			_line_made = made
 			break

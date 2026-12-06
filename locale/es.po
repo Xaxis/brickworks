@@ -20864,3 +20864,16 @@ msgstr "El sonido está activado: haz clic para silenciarlo. Clic derecho para S
 
 msgid "Sound is off: click to hear parts snap on again. Right-click for Sound and touch."
 msgstr "El sonido está desactivado: haz clic para volver a oír las piezas encajar. Clic derecho para Sonido y vibración."
+
+# questions (2026-12-06): one name question, the app's own dialogs and toasts
+msgid "Opened %s · %s bricks"
+msgstr "%s abierto · %s piezas"
+
+msgid "Opened %s · 1 brick"
+msgstr "%s abierto · 1 pieza"
+
+msgid "Rules"
+msgstr "Reglas"
+
+msgid "Brief"
+msgstr "Consigna"

@@ -20864,3 +20864,16 @@ msgstr "Ton ist an: klicken zum Stummschalten. Rechtsklick für Ton und Vibratio
 
 msgid "Sound is off: click to hear parts snap on again. Right-click for Sound and touch."
 msgstr "Ton ist aus: klicken, um Teile wieder einrasten zu hören. Rechtsklick für Ton und Vibration."
+
+# questions (2026-12-06): one name question, the app's own dialogs and toasts
+msgid "Opened %s · %s bricks"
+msgstr "%s geöffnet · %s Teile"
+
+msgid "Opened %s · 1 brick"
+msgstr "%s geöffnet · 1 Teil"
+
+msgid "Rules"
+msgstr "Regeln"
+
+msgid "Brief"
+msgstr "Aufgabe"

@@ -75,6 +75,17 @@ var most: float = 0.0
 ## chips is laid out again for it (Main._lay_chips).
 signal words_changed
 var _said_whole: String = ""
+## Whether the line stands over the model. Off in the app: each challenge is
+## said once, as a note that fades (BwToast), its Rules a press away there
+## (the lead, 12-06: "Winter village · 26 days left" sat over the model at
+## every start), and the challenge's page is on the site's Challenges. A
+## probe that checks the line itself turns it on.
+var stands: bool = false:
+	set(value):
+		stands = value
+		_redraw_line()
+## The note's Rules was pressed: the line, its rules open, for this run.
+var _revealed: bool = false
 
 var _toggle: Button
 var _hide: Button
@@ -240,6 +251,12 @@ func _redraw_line() -> void:
 		if not bit.is_empty():
 			bits.append(bit)
 	var whole: String = " · ".join(bits)
+	if not stands and not _revealed:
+		if is_inside_tree() and not was_told(said):
+			told(said)
+			BwToast.say(self, whole, tr("Rules") if str(said["kind"]) == "month" else tr("Brief"), reveal)
+		visible = false
+		return
 	if lines <= 1:
 		_toggle.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 		_toggle.text = whole
@@ -495,6 +512,31 @@ func hide_for_now() -> void:
 	kept.save(where)
 	open_rules = false
 	_redraw_line()
+
+
+## The note's Rules (Brief for a quick build): the line over the model, its
+## rules open, ticked on the model as it is built; its × puts it away.
+func reveal() -> void:
+	_revealed = true
+	show_rules(true)
+
+
+## Whether [param said] was told as a note already, on this machine.
+func was_told(said: Dictionary) -> bool:
+	var kept := ConfigFile.new()
+	if kept.load(where) != OK:
+		return false
+	return int(said["id"]) in (kept.get_value("told", str(said["kind"]), []) as Array)
+
+
+func told(said: Dictionary) -> void:
+	var kept := ConfigFile.new()
+	kept.load(where)
+	var ids: Array = kept.get_value("told", str(said["kind"]), [])
+	if not int(said["id"]) in ids:
+		ids.append(int(said["id"]))
+	kept.set_value("told", str(said["kind"]), ids.slice(-20))
+	kept.save(where)
 
 
 func is_hidden(said: Dictionary) -> bool:

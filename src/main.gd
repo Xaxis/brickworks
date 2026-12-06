@@ -685,6 +685,9 @@ var _prompt_notice: RestoreNotice
 var _challenge_line: Control
 ## A probe's own day for the line ("2026-11-23"), else today in UTC.
 var challenge_today_for_probe: String = ""
+## The challenge's line standing over the model (ChallengeLine.stands): off
+## in the app, said once as a note; a probe of the line itself turns it on.
+var challenge_line_stands: bool = false
 ## Something went wrong in the app's own scripts, said above the model with
 ## Report this while the beta is open (bugreport, _on_script_error); made
 ## the first time.
@@ -3993,6 +3996,7 @@ func _make_challenge_line() -> void:
 	_challenge_line.set("open_share", _share_wanted)
 	_challenge_line.set("prompt_notice", _prompt_notice)
 	_challenge_line.set("today_for_probe", challenge_today_for_probe)
+	_challenge_line.set("stands", challenge_line_stands)
 	if _phone != null:
 		_challenge_line.set("for_a_finger", _for_a_finger)
 	_challenge_line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

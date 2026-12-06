@@ -129,6 +129,8 @@ func _up_chrome() -> bool:
 	_main = load("res://src/main.tscn").instantiate()
 	_main.set("_shared", fake)
 	_main.set("challenge_today_for_probe", TODAY)
+	# The line itself is what this checks: standing, as before its note.
+	_main.set("challenge_line_stands", true)
 	_main.set("offer_for_probe", true)
 	root.add_child(_main)
 	for _n: int in 2400:

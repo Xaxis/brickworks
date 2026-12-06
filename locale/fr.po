@@ -20864,3 +20864,16 @@ msgstr "Le son est activé : cliquez pour le couper. Clic droit pour Son et vibr
 
 msgid "Sound is off: click to hear parts snap on again. Right-click for Sound and touch."
 msgstr "Le son est coupé : cliquez pour réentendre les pièces s'emboîter. Clic droit pour Son et vibrations."
+
+# questions (2026-12-06): one name question, the app's own dialogs and toasts
+msgid "Opened %s · %s bricks"
+msgstr "%s ouvert · %s pièces"
+
+msgid "Opened %s · 1 brick"
+msgstr "%s ouvert · 1 pièce"
+
+msgid "Rules"
+msgstr "Règles"
+
+msgid "Brief"
+msgstr "Consigne"
