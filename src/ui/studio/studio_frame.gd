@@ -156,7 +156,7 @@ static func _toolbar_group(called: String) -> Array:
 func _cluster(called: String, items: Array, into: Dictionary, icons_only: bool) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.name = called
-	StudioLook.dress(panel, &"Popover")
+	StudioLook.dress(panel, &"FloatingBar")
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"ToolRow"

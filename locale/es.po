@@ -20587,3 +20587,30 @@ msgstr "Mostrar variantes"
 
 msgid "Made in %s"
 msgstr "Fabricada en %s"
+
+msgid "Every colour, to paint the selection or for the next part"
+msgstr "Todos los colores, para pintar la selección o para la próxima pieza"
+
+msgid "Position"
+msgstr "Posición"
+
+msgid "Notes"
+msgstr "Notas"
+
+msgid "Add a note on it"
+msgstr "Añadir una nota"
+
+msgid "A comment pinned to this part, for you and anyone building it with you"
+msgstr "Un comentario fijado a esta pieza, para ti y quienes construyen contigo"
+
+msgid "%d parts"
+msgstr "%d piezas"
+
+msgid "Which way it faces, in degrees about the up axis"
+msgstr "Hacia dónde mira, en grados alrededor del eje vertical"
+
+msgid "Tipped forward, in degrees"
+msgstr "Inclinada hacia delante, en grados"
+
+msgid "Rolled sideways, in degrees"
+msgstr "Girada de lado, en grados"

@@ -136,6 +136,11 @@ func _run() -> void:
 					seen != null and not covers)
 			var props: SideDock = _main.get("_props_dock")
 			_check("what is selected is in sight down the right", props != null and props.is_open())
+			var card: Control = _main.get("_selection_card")
+			var named: Dictionary = card.call("controls_by_name") if card != null else {}
+			_check("...as the selection card: its name, colour swatches and place fields, the old panel out of sight",
+				card != null and card.is_visible_in_tree() and named.has("prop_x")
+				and not shell.inspector.is_visible_in_tree())
 		await _shot(tag + "_2_part_selected")
 	if not _big.is_empty() and frame != null:
 		await _timing(frame)

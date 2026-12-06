@@ -47,7 +47,7 @@ var _colour_shown: int = -2
 
 func _ready() -> void:
 	name = "SelectionBar"
-	StudioLook.dress(self, &"Popover")
+	StudioLook.dress(self, &"FloatingBar")
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	accessibility_name = tr("The selection")
 	visible = false
