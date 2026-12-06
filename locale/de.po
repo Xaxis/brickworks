@@ -20605,9 +20605,6 @@ msgstr "Eine Notiz dazu"
 msgid "A comment pinned to this part, for you and anyone building it with you"
 msgstr "Ein Kommentar an diesem Teil, für dich und alle, die mit dir bauen"
 
-msgid "%d parts"
-msgstr "%d Teile"
-
 msgid "Which way it faces, in degrees about the up axis"
 msgstr "Wohin es zeigt, in Grad um die senkrechte Achse"
 

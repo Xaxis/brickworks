@@ -215,7 +215,7 @@ func refresh() -> void:
 		_picture.show_part(first.part_id, first.color_code)
 		thumbnails.watch(self, [_picture] as Array[ThumbTile])
 	_title.text = (Inventory._tidy(info.name) if info != null else first.part_id) if one \
-		else tr("%d parts") % ids.size()
+		else Counted.of(ids.size(), "part")
 	_number.text = ("%s · BrickLink %s" % [first.part_id.trim_suffix(".dat"),
 		first.part_id.trim_suffix(".dat")]) if one else ""
 	_show_colour(first, info)
@@ -245,7 +245,7 @@ func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo) -> void:
 	var library: PartLibrary = shell.library
 	var colour: PartLibrary.BrickColor = library.color(first.color_code)
 	_colour_name.text = "%s (%d)%s" % [colour.name.replace("_", " "), colour.code,
-		(" · LEGO %s" % colour.lego_name.replace("_", " ")) if not colour.lego_name.is_empty() else ""]
+		(" · LEGO® %s" % colour.lego_name.replace("_", " ")) if not colour.lego_name.is_empty() else ""]
 	for child: Node in _swatches.get_children():
 		child.queue_free()
 	var codes: Array[int] = []
