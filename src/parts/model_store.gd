@@ -3668,34 +3668,21 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	elif not lattice_later:
 		builder.prepare_covers(known)
 	_phase("covers")
-	var placed: int = 0
 	var down: Array[int] = []
-	for item: Variant in known:
-		var placement: LdrModel.Placement = item
-		placement.transform.origin += up
-		# Asked for first: on the desktop the geometry is read from disk
-		# when it is asked for, and only a part that still has none is
-		# waited for.
-		# A file's part, nobody's here: the file's MADE line says who made
-		# it (made_with), whoever opens it, a session's call too. Each in
-		# an edit of its own, as a slice may end after any of them.
-		var brick_id: int = ModelDocument.edit_world(world, "open", world.add_brick.bind(
-			placement.part_id, placement.color_code, placement.transform, 0, ""))
-		down.append(brick_id)
-		if brick_id == 0:
-			awaited.append(placement)
-		else:
-			world.get_brick(brick_id).group = placement.group
-			world.get_brick(brick_id).unit = placement.unit
-			world.get_brick(brick_id).step = placement.step
-			world.get_brick(brick_id).origin = placement.origin
-			placed += 1
-		if paced and job.due():
+	# A slice of parts at a time, each slice one edit of the model
+	# (ModelDocument.edit), never one a part: the edit closes before the
+	# slice gives the frame back (_lay_some).
+	var laid_to: int = 0
+	while laid_to < known.size():
+		laid_to = int(ModelDocument.edit_world(world, "open", _lay_some.bind(known, laid_to, up, down,
+			job if paced else null)))
+		if laid_to < known.size():
 			job.count(down.size())
 			await job.next()
 			if world.generation() != laying_in:
 				_put_away(out, job)
 				return
+	var placed: int = down.size() - down.count(0)
 	_phase("draw")
 	if paced:
 		# Drawn now, every part down whose geometry is here, and the rest
@@ -4046,6 +4033,36 @@ static func _off_frame(work: Callable, meanwhile: Callable = Callable()) -> Vari
 		await tree.process_frame
 	WorkerTasks.collect(task)
 	return done[0]
+
+
+## The open's parts [param known] put down from [param from], each lifted by
+## [param up], until [param job] says the slice is spent (none: to the end);
+## each part's brick id into [param down], 0 for one whose geometry is not
+## here yet, which waits in [member awaited]. Where the next slice starts.
+## Run inside one edit of the model a slice (_open_into). A file's part is
+## nobody's here: the file's MADE line says who made it (made_with), whoever
+## opens it, a session's call too. Its geometry is asked for first: on the
+## desktop it is read from disk when it is asked for, and only a part that
+## still has none is waited for.
+func _lay_some(known: Array, from: int, up: Vector3, down: Array[int], job: Working.Job) -> int:
+	var at: int = from
+	while at < known.size():
+		var placement: LdrModel.Placement = known[at]
+		at += 1
+		placement.transform.origin += up
+		var brick_id: int = world.add_brick(placement.part_id, placement.color_code, placement.transform, 0, "")
+		down.append(brick_id)
+		if brick_id == 0:
+			awaited.append(placement)
+		else:
+			var brick: BrickWorld.Brick = world.get_brick(brick_id)
+			brick.group = placement.group
+			brick.unit = placement.unit
+			brick.step = placement.step
+			brick.origin = placement.origin
+		if job != null and job.due():
+			break
+	return at
 
 
 ## A model being laid a slice at a time put away before it was whole: the
