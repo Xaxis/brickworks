@@ -499,11 +499,14 @@ try {
     // One search box a screen (sitelane): the header's hidden while the
     // home's is in view, back once that has gone under the header, and the
     // bar's items where they were.
+    // The nav's place in the bar (the bar itself is lower at the page's top
+    // on a deployment with the beta's strip over it, which scrolls away).
     const headBox = () => page.evaluate(() => {
       const form = document.querySelector(".site-head form[data-site-search]");
+      const bar = document.querySelector(".site-head .bar")?.getBoundingClientRect();
       const nav = document.querySelector(".site-head .nav")?.getBoundingClientRect();
       return { ceded: form?.dataset.ceded || "", seen: Boolean(form && getComputedStyle(form).visibility !== "hidden"),
-        nav: nav ? `${Math.round(nav.left)},${Math.round(nav.top)}` : "" };
+        nav: nav && bar ? `${Math.round(nav.left - bar.left)},${Math.round(nav.top - bar.top)}` : "" };
     });
     await until(page, () => document.querySelector(".site-head form[data-site-search]")?.dataset.ceded || null, null, 10);
     const atTop = await headBox();
