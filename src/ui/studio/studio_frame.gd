@@ -50,6 +50,7 @@ var _settings_menu: PopupMenu = null
 ## model's room.
 func mount(over_model: Control) -> void:
 	name = "StudioFrame"
+	add_to_group(BwTheme.FOLLOWS)
 	commands = CommandsAdapter.new()
 	commands.shell = shell
 	# The old bar of pictures stays made, for what still reads it (its snap
@@ -137,6 +138,14 @@ func mount(over_model: Control) -> void:
 				open_settings(settings.get_global_rect()))
 	_show_view_state()
 	shell.verbs.mode_changed.connect(func(_mode: String) -> void: _show_view_state())
+
+
+## Light or dark changed (BwTheme.set_dark): the frame's every control, the
+## top bar's, the rail's, the bars' and the line along the foot, dressed in
+## the theme of the moment.
+func retheme() -> void:
+	if app != null:
+		BwTheme.redress(app)
 
 
 ## A group of the registry's toolbar (Commands.TOOLBAR) as [command, picture]

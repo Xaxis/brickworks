@@ -510,8 +510,18 @@ var counts: Dictionary = {"put": 0, "moved": 0, "refused": 0, "cancelled": 0, "t
 	"swap_refused": 0, "stack_lifted": 0, "lift_refused": 0}
 
 
+## Light or dark changed for everything at once (BwTheme.set_dark): Simple's
+## controls made again in the theme of the moment, as a change of language
+## makes them.
+func retheme() -> void:
+	if _foot != null and not _rebuild_queued:
+		_rebuild_queued = true
+		_rebuild.call_deferred()
+
+
 func _ready() -> void:
 	name = "SimpleLayer"
+	add_to_group(BwTheme.FOLLOWS)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notices_slot = VBoxContainer.new()

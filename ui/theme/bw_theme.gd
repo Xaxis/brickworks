@@ -31,6 +31,38 @@ static func theme(is_dark: bool = dark) -> Theme:
 	return load(DARK_PATH if is_dark else LIGHT_PATH) as Theme
 
 
+## What follows light and dark: each node in it has a method retheme(),
+## called as [method set_dark] changes them (the studio's frame, the parts
+## browser, Simple, the radial menu).
+const FOLLOWS := &"bw_theme_follows"
+
+
+## Light or dark for every surface at once (ngint, 12-06): before it, the
+## studio's frame was dark whatever [member dark] said while Simple, the
+## parts browser and the ring each followed it in their own way, so a light
+## Simple sat in a dark frame.
+static func set_dark(tree: SceneTree, is_dark: bool) -> void:
+	if dark == is_dark:
+		return
+	dark = is_dark
+	if tree != null:
+		tree.call_group(FOLLOWS, &"retheme")
+
+
+## Every control under [param from] dressed in either theme, in the theme of
+## the moment again; nothing else is touched.
+static func redress(from: Node) -> void:
+	_redress(from, theme(), theme(not dark))
+
+
+static func _redress(node: Node, now: Theme, other: Theme) -> void:
+	var control := node as Control
+	if control != null and control.theme == other:
+		control.theme = now
+	for child: Node in node.get_children():
+		_redress(child, now, other)
+
+
 ## [param name] of BwTokens.MOTION in seconds, or none at all when the
 ## system asks for reduced motion: nothing then moves, it is just there.
 static func duration(name: String) -> float:

@@ -173,6 +173,7 @@ static func make(viewport: Viewport) -> BwRadialMenu:
 
 
 func _ready() -> void:
+	add_to_group(BwTheme.FOLLOWS)
 	layer = BwTheme.OVERLAY_LAYER + 2
 	_ring = Ring11y.new()
 	_ring.name = "Ring"
@@ -185,6 +186,11 @@ func _ready() -> void:
 	_ring.draw.connect(_draw_ring)
 	add_child(_ring)
 	set_process(false)
+
+
+## Light or dark changed for everything at once (BwTheme.set_dark).
+func retheme() -> void:
+	restyle()
 
 
 ## The theme of the moment again (BwTheme.dark changed): light or dark.

@@ -173,8 +173,15 @@ var _drag_cell: Cell = null
 func _ready() -> void:
 	name = "PartsDock"
 	theme_type_variation = &"Dock"
+	add_to_group(BwTheme.FOLLOWS)
 	_build()
-	_dress()
+	# Dressed by setting it: the theme of the moment, light or dark.
+	dark = BwTheme.dark
+
+
+## Light or dark changed for everything at once (BwTheme.set_dark).
+func retheme() -> void:
+	dark = BwTheme.dark
 	set_process(true)
 	if library != null:
 		if library.has_signal("loaded") and not library.loaded.is_connected(_on_catalogue):

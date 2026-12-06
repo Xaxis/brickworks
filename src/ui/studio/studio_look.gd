@@ -18,9 +18,10 @@ const THEME := preload("res://ui/theme/brickworks_dark.tres")
 const TOOLS := "res://assets/ui/tools/"
 
 
-## The frame's Theme: the design system's.
+## The frame's Theme: the design system's, light or dark as it is now
+## (BwTheme.dark); dark, preloaded, until someone chooses light.
 static func theme() -> Theme:
-	return THEME
+	return THEME if BwTheme.dark else BwTheme.theme(false)
 
 
 ## [param control] drawn by the frame's theme as [param role].
