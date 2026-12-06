@@ -22,10 +22,11 @@ Studio parity is the floor, never the goal.
    - The phone is the same system, scaled, not a second app.
 5. **Documents like a pro tool.** Several models in tabs, submodels opening in their own tab with a breadcrumb, undo,
    selection and camera per document, and everything restored when you return.
-6. **AI as a co-builder, in the canvas.** Type or say "add a red tiled roof" or "make this symmetrical" in the
-   command bar and watch it build in place. Every brick it lays is checked, can be undone, and is credited. It
-   suggests the next part that fits, explains why a joint is weak, and turns a photo or a sketch into a starting build.
-   It uses the person's own AI, so it is never a paywall.
+6. **The builder's hands come first; AI is optional and quiet.** Much of the LEGO community pushes back against AI.
+   Every core task is excellent with no AI at all. The person's own AI is an opt-in helper, off until they turn it on:
+   no AI button in their face, no AI in the headline, no prompt boxes on first run, nothing that needs it. When they
+   do turn it on, it stays subtle (a command they can call, suggestions they can ignore), and every brick it lays is
+   checked, undoable and credited. Lead every page and every plan with the building, never with the AI.
 7. **Alive.** Models stand, fall and move: physics, motors and mechanisms, played in the studio. A stability view
    shows weak joints as you build, not after.
 8. **Together.** Build live with friends: presence, cursors and a shared undo that never steps on anyone. Ask the
