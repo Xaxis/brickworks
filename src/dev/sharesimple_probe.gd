@@ -525,23 +525,22 @@ func _on_screen(panel: SharePanel, when: String) -> void:
 		"" if out.is_empty() else ": " + ", ".join(out)])
 
 
-## On a desktop, the panel wholly under the menu bar and the toolbar: Full's
-## form was drawn over both at 1280 x 800 (APP_UX13). The pixels of it over
-## them are said; 0 is the bar. A finger's layout is TouchSizing's.
+## On a desktop, the panel a dialog wholly inside the window, over a dim that
+## holds the app (BwPanel, panels 12-06): Full's form was once a panel drawn
+## over the menu bar and the toolbar at 1280 x 800 (APP_UX13), cut off at the
+## window's foot. Its dialog's face and its own box are said.
 func _clear_of_bars(panel: SharePanel, when: String) -> void:
 	if _phone:
 		return
-	var bar: Control = _main.get("_bar")
-	var shell: Shell = _main.get("_shell")
-	var foot: float = 0.0
-	for one: Control in [bar, shell.toolbar if shell != null else null]:
-		if one != null and one.is_visible_in_tree():
-			foot = maxf(foot, one.get_global_rect().end.y)
-	var box: Rect2 = panel.get_global_rect()
-	var over: float = maxf(0.0, foot - box.position.y)
-	_check(foot > 0.0 and over <= 0.0 and box.end.y <= root.get_visible_rect().end.y + 0.5,
-		"%s: %d px over the menu bar and toolbar (their foot %d, the panel %d to %d)" % [when, roundi(over),
-			roundi(foot), roundi(box.position.y), roundi(box.end.y)])
+	var held: BwPanel = BwPanel.of(panel)
+	var face: Control = panel.get_parent()
+	while face != null and not (face is PanelContainer and (face as Control).theme_type_variation == &"Dialog"):
+		face = face.get_parent() as Control
+	var room: Rect2 = root.get_visible_rect()
+	var box: Rect2 = face.get_global_rect() if face != null else panel.get_global_rect()
+	_check(held != null and held.is_open() and face != null and room.encloses(box.grow(-0.5)),
+		"%s: a dialog wholly in the window (its face %d to %d of %d)" % [when, roundi(box.position.y),
+			roundi(box.end.y), roundi(room.size.y)])
 
 
 ## On a phone, every control it shows a fingertip each way, 44 points, and
@@ -571,14 +570,15 @@ func _finger_sized(panel: SharePanel, when: String) -> void:
 		"" if short.is_empty() else " (" + ", ".join(short) + ")"])
 
 
-## Simple's sheet as it looks finished (the lead's look at 390, 11-30): its
-## words in from the edge as Simple's sheets are, every row a fingertip
-## tall, More options a quiet row as wide as Publish, a tick box a finger
-## can see, no blank line before More options, and one act in the strong
-## colour: Publish before a link, Copy link once there is one.
+## Simple's sheet as it looks finished, by the design system's law (BwPanel,
+## panels 12-06; the lead's look at 390, 11-30): its words in from the
+## dialog's edge, every row a fingertip tall on a phone's sheet, More options
+## a quiet row with its chevron, a tick box a finger can see there, the
+## status line shown only while it says something, and one primary: Publish,
+## before a link and after (Copy link beside the link, secondary).
 func _looks_finished(panel: SharePanel, when: String) -> void:
 	var k: float = Phone.per_point(root)
-	var finger: float = k * Phone.TARGET - 1.0
+	var finger: float = k * Phone.TARGET - 1.0 if _phone else 0.0
 	var named: Dictionary = panel.controls_by_name()
 	var publish: Button = named.get("share_publish")
 	var more: Button = named.get("share_more")
@@ -586,28 +586,27 @@ func _looks_finished(panel: SharePanel, when: String) -> void:
 	var name_box: LineEdit = named.get("share_name")
 	var copy: Button = named.get("share_copy_link")
 	var linked: bool = copy != null and copy.is_visible_in_tree()
-	var inset: float = name_box.get_global_rect().position.x - panel.get_global_rect().position.x
+	var face: Control = panel.get_parent()
+	while face != null and not (face is PanelContainer and (face as Control).theme_type_variation in [&"Dialog", &"Sheet"]):
+		face = face.get_parent() as Control
+	var inset: float = name_box.get_global_rect().position.x - face.get_global_rect().position.x \
+		if face != null else 0.0
 	var tick: Texture2D = list.get_theme_icon("checked" if list.button_pressed else "unchecked")
-	var agree: Control = (panel.get("_guidelines") as Control).get_parent()
-	var below: Control = copy.get_parent() if linked else more
-	var gap: float = below.get_global_rect().position.y - agree.get_global_rect().end.y \
-		if not linked else 0.0
-	var sep: float = float((panel.get("_column") as VBoxContainer).get_theme_constant("separation"))
-	var rows: Array = [publish, more, list, panel.get("_done")] + ([copy] if linked else [])
+	var rows: Array = [publish, more, list] + ([copy] if linked else [])
 	var short: Array = rows.filter(func(row: Control) -> bool: return row.size.y < finger)
-	_check(inset >= k * 16.0 - 1.0 and short.is_empty() and more.size.x >= publish.size.x - 1.0
+	var primaries: int = panel.find_children("*", "Button", true, false).filter(func(b: Node) -> bool:
+		return (b as Button).is_visible_in_tree() and (b as Button).theme_type_variation == &"PrimaryButton").size()
+	_check(inset >= 12.0 and short.is_empty()
 		and more.alignment == HORIZONTAL_ALIGNMENT_LEFT and more.icon != null
-		and tick != null and tick.get_height() >= k * 20.0 - 1.0 and gap <= sep + 1.0
+		and more.theme_type_variation == &"QuietButton"
+		and tick != null and (not _phone or tick.get_height() >= k * 16.0 - 1.0)
 		and (panel.get("_status") as Label).visible != (panel.get("_status") as Label).text.is_empty()
-		and publish.theme_type_variation == (&"" if linked else &"DefaultButton")
-		and (not linked or copy.theme_type_variation == &"DefaultButton" and copy.size.x >= publish.size.x - 1.0),
-		("%s, it looks finished: words %d pt in, rows %d pt and up (short: %s), More options %d of " +
-		"Publish's %d across, the tick %d pt, %d pt before More options, %s in the strong colour") % [when,
-			roundi(inset / k), roundi(finger / k + 1.0), ", ".join(short.map(func(row: Control) -> String:
-				return "%s %d" % [row.name, roundi(row.size.y / k)])), roundi(more.size.x / k),
-			roundi(publish.size.x / k), roundi(tick.get_height() / k) if tick != null else 0, roundi(gap / k),
-			"Copy link" if copy != null and copy.theme_type_variation == &"DefaultButton"
-				else "Publish" if publish.theme_type_variation == &"DefaultButton" else "nothing"])
+		and publish.theme_type_variation == &"PrimaryButton" and primaries == 1
+		and (not linked or copy.theme_type_variation == &"SecondaryButton"),
+		("%s, it looks finished: words %d in from the dialog's edge, rows %d and up (short: %s), " +
+		"the tick %d, %d primary (%s)") % [when, roundi(inset), roundi(finger), ", ".join(short.map(
+			func(row: Control) -> String: return "%s %d" % [row.name, roundi(row.size.y)])),
+			roundi(tick.get_height()) if tick != null else 0, primaries, publish.theme_type_variation])
 
 
 func _published(panel: SharePanel, fake: FakeShared, n: int) -> void:

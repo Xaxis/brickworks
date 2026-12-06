@@ -93,13 +93,22 @@
 ## And Full's the same way (2026-12-05, sharefull, docs/APP_UX13.md unit 3):
 ## Full's form was about 18 controls, drawn over the menu bar and the toolbar.
 ## Now it shows the name, List it in the gallery, Publish, the link with Copy
-## link, Enter for the month's challenge, Ask the builders and Close, eight at
+## link, Enter for the month's challenge and Ask the builders, eight at
 ## most; the rest of the form (who made it, about, tags, kind, licence, what
 ## changed, Share progress, how it was built for the challenge, the link's
 ## motion, the embed, Open and Unpublish) is behind More options, the same
-## controls holding the same values. It stands under the toolbar
-## (keep_under), and in the layout for a finger every row is a fingertip
-## tall and every tick box one a finger can see, in Full as in Simple.
+## controls holding the same values.
+##
+## And on the design system (2026-12-06, panels; docs/APP_DESIGN_SYSTEM.md):
+## a BwDialog over the model, a sheet on a phone (BwPanel), its title row and
+## its × the dialog's, Escape closing it as every panel. The model's picture
+## at the top, then what Publish said and the link, the form on BwField, and
+## at the foot the one primary, Publish (Sign in while nobody is), Share
+## progress beside it; on a phone stacked a finger tall. Every look is a role
+## of the theme. Its first open drew in 5.0 s at a desk, the assistant's Style
+## compiled for the kind's guess (ModelKinds now reads StyleWords) and its own
+## script in the press (Main._warm_panels compiles it while the app idles):
+## now under 300 ms.
 ##
 ## Asked from here, a model that must be published first goes up without
 ## its steps worked out and tested (2026-12-05, sharefull): that work held
@@ -124,7 +133,9 @@ signal asked(said: Dictionary)
 ## them): Main lays it out again at [method wanted_tall].
 signal relaid
 
-const WIDE := 490.0
+## Its width at most at a desk (BwPanel): the picture, and the form's fields
+## a line each.
+const WIDE := 540.0
 ## A question's first line is its thread's title: 3 to 120 characters.
 const MOST_TITLE := 120
 ## The longest question Talk takes (a post's 4,000 characters): a longer one
@@ -207,7 +218,6 @@ var _credit_chosen: bool = false
 ## Which model the words are about: its link and its name.
 var _words_for: String = "-"
 var _licence: OptionButton
-var _licence_says: Label
 var _list: CheckBox
 ## Whether its page says how it was made (supabase/made_with_shown.sql):
 ## off unless ticked, and only for a model made with the assistant or
@@ -242,7 +252,7 @@ var enter_said: String = ""
 var entry: Dictionary = {}
 var _entry_for: String = ""
 ## What changed, said by its owner: for a model that has a link already.
-var _note_label: Label
+var _note_label: Control
 var _note: LineEdit
 ## The version the link is at after the last publish, and what the server
 ## said changed in it.
@@ -311,13 +321,12 @@ const ANOTHER_MEANWHILE := "Another model was opened meanwhile."
 var _checked_for: String = ""
 var _link_box: VBoxContainer
 var _link: LineEdit
-var _opens_row: HBoxContainer
+var _opens_row: Control
 var _opens: OptionButton
 var _copy_link: Button
 var _copy_embed: Button
 var _open_link: Button
 var _unpublish: Button
-var _done: Button
 
 ## Whether Simple's controls are in use (Main: its layer), asked as the panel
 ## opens and when the layer changes under it (follow_layer).
@@ -330,14 +339,10 @@ var _more: bool = false
 var _more_button: Button
 var _intro: Label
 var _scroll: ScrollContainer
-## Round the whole column: still, as a plain box is, but where all of it is
-## taller than a finger's screen leaves it (fit_to), when it scrolls as one,
-## Close last. On a phone on its side Full's form, its acts and Ask the
-## builders were 433 units of a screen 390 tall, and Close under it.
+## The form, scrolling inside the dialog over its foot, which stays: on a
+## phone on its side Full's form, its acts and Ask the builders were 433
+## units of a screen 390 tall.
 var _whole: ScrollContainer
-## The height the screen leaves the panel: a finger's screen's (TouchSizing),
-## or on a desktop the room under the toolbar (keep_under); 0 before either.
-var _most: float = 0.0
 ## The link in words, in Simple's place of the field Full shows it in.
 var _link_said: Label
 ## Full's controls alone: in Simple shown only once More options is open.
@@ -347,8 +352,6 @@ var _full_only: Array[Control] = []
 ## built for the challenge, and the link's motion, embed, Open and Unpublish.
 ## Every one is in _full_only too: Simple shows fewer still.
 var _more_only: Array[Control] = []
-## How far it stands from the toolbar's foot and from the window's (keep_under).
-const GAP := 12.0
 ## The publish of an ask, under way: it goes without its steps worked out
 ## and tested, which held a question for over a minute on a phone.
 var _quick: bool = false
@@ -363,24 +366,30 @@ var _asked_revision: int = -1
 var _asked_at: int = -100000
 ## The line about a question follows the model no more often than this.
 const FRESH_MS := 250
-## The panel's face, its column and the form in it: in points in Simple, as
-## Simple's other sheets are (_dress).
-var _backing: StyleBoxFlat
+## The scroll's column and the form in it.
 var _column: VBoxContainer
 var _form: VBoxContainer
-## Full's row of Copy link, Copy embed code and Open.
+## Full's row of the link and Copy link.
 var _copy_row: HBoxContainer
-## Simple's Copy link: the link's one act, in the strong colour.
+## Simple's Copy link, across the sheet under the link's words.
 var _copy_simple: Button
-## The points to the unit Simple's tick box was last drawn at.
-var _ticks_at: float = 0.0
-## Simple's More options' chevron, which way it opens.
-const CHEVRON_DOWN := """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
-<path d="M4 6 L8 10 L12 6" fill="none" stroke="#d4d9e2" stroke-width="1.8" stroke-linecap="round"
- stroke-linejoin="round"/></svg>"""
-const CHEVRON_UP := """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
-<path d="M4 10 L8 6 L12 10" fill="none" stroke="#d4d9e2" stroke-width="1.8" stroke-linecap="round"
- stroke-linejoin="round"/></svg>"""
+## The fields round the name, the credit, the licence (its words as its help).
+var _name_field: BwField
+var _author_field: BwField
+var _licence_field: BwField
+## The model at the top, as it will be seen, and its card.
+var _shot_card: PanelContainer
+var _shot: TextureRect
+## The model's revision the picture is of: drawn again when it changed.
+var _shot_for: int = -1
+## The foot under the scroll, its row of acts and the room in that row.
+var _foot: VBoxContainer
+var _answers: BoxContainer
+var _answers_gap: Control
+## The picture's height, and About's box's.
+const SHOT_TALL := 168.0
+const SHOT_TALL_PHONE := 132.0
+const ABOUT_TALL := 66.0
 const INTRO := "A link anyone can open, with no account: the model in 3D, its building steps, the booklet " \
 	+ "and the parts list. It is a copy as it is now; publish again to update it."
 const INTRO_SIMPLE := "A link anyone can open, with no account."
@@ -396,66 +405,62 @@ func setup() -> void:
 	# open: a Publish pressed next publishes that one as it is.
 	store.loaded.connect(func(_title: String, _bricks: int) -> void: _follow_model())
 	store.begun.connect(func(_title: String) -> void: _follow_model())
-	var backing := StyleBoxFlat.new()
-	# Opaque, as every sheet's body (devicewalk2).
-	backing.bg_color = Color(0.10, 0.11, 0.13, 1.0)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 18
-	backing.content_margin_right = 18
-	backing.content_margin_top = 15
-	backing.content_margin_bottom = 15
-	add_theme_stylebox_override("panel", backing)
-	_backing = backing
 
+	# A dialog's body (BwPanel): the form scrolls, its foot (what publishing
+	# agrees to, Share progress and Publish) stays under it, where it can be
+	# pressed in any window. Every look is a role of the app's theme.
+	var outer := VBoxContainer.new()
+	outer.theme_type_variation = &"DialogColumn"
+	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(outer)
 	_whole = ScrollContainer.new()
 	_whole.name = "share_whole"
 	_whole.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_whole.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(_whole)
+	_whole.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(_whole)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 9)
-	# The whole room, as it had as the panel's own child.
+	column.theme_type_variation = &"DialogColumn"
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_whole.add_child(column)
 	_column = column
 
-	var title := Label.new()
-	title.text = "Share this model"
-	title.add_theme_font_size_override("font_size", 15)
-	column.add_child(title)
-	_intro = _line(INTRO, 12, 0.7)
+	# The model at the top, as it will be seen: drawn by Picture from where
+	# the view looks, a few frames after the panel opens (_show_picture).
+	_shot_card = PanelContainer.new()
+	_shot_card.theme_type_variation = &"Card"
+	_shot_card.custom_minimum_size.y = SHOT_TALL
+	column.add_child(_shot_card)
+	_shot = TextureRect.new()
+	_shot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_shot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_shot.accessibility_name = "The model as the link shows it"
+	_shot_card.add_child(_shot)
+	_intro = _line(INTRO_SIMPLE, 13, 1.0)
+	_intro.tooltip_text = INTRO
+	_intro.mouse_filter = Control.MOUSE_FILTER_PASS
 	column.add_child(_intro)
 
-	# What is said about it, in a scroll of its own: on a short window the
-	# buttons below stay where they can be pressed.
-	var scroll := ScrollContainer.new()
-	_scroll = scroll
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(scroll)
 	var form := VBoxContainer.new()
-	form.add_theme_constant_override("separation", 7)
+	form.theme_type_variation = &"DialogColumn"
 	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(form)
+	column.add_child(form)
 	_form = form
+	_scroll = _whole
 
-	form.add_child(_line("Name", 12, 0.85))
 	_name = LineEdit.new()
 	_name.placeholder_text = "What is it called?"
 	_name.max_length = 80
 	_name.text_submitted.connect(func(_text: String) -> void: publish())
 	_name.text_changed.connect(func(_text: String) -> void: _guess_kind())
-	form.add_child(_name)
+	_name_field = BwField.of("Name", _name)
+	form.add_child(_name_field)
 
 	_credit = CheckBox.new()
 	_credit.text = "Show who made it"
 	_credit.focus_mode = Control.FOCUS_NONE
-	_credit.add_theme_font_size_override("font_size", 12)
 	_credit.toggled.connect(func(on: bool) -> void:
-		_show(_author, on)
+		_show(_author_field, on)
 		if on and _author.text.is_empty():
 			_suggest_author()
 		_follow_unnamed())
@@ -464,8 +469,9 @@ func setup() -> void:
 	_author = LineEdit.new()
 	_author.placeholder_text = "The name to credit"
 	_author.max_length = 60
-	form.add_child(_author)
-	_show(_author, false)
+	_author_field = BwField.of("Credit to", _author)
+	form.add_child(_author_field)
+	_show(_author_field, false)
 
 	# Off unless ticked: a link is for whoever it is sent to, and the
 	# gallery is for everybody. Under Show who made it, at the form's top:
@@ -477,7 +483,6 @@ func setup() -> void:
 	_list.tooltip_text = "Anyone can find it at brickworks.diy/gallery, not only people sent the link. " \
 		+ "Untick it and publish again to take it out and keep the link."
 	_list.focus_mode = Control.FOCUS_NONE
-	_list.add_theme_font_size_override("font_size", 12)
 	_list.toggled.connect(func(_on: bool) -> void:
 		_follow_prompt()
 		_follow_unnamed())
@@ -504,7 +509,6 @@ func setup() -> void:
 	_prompt_box = CheckBox.new()
 	_prompt_box.tooltip_text = "Shown in the gallery, it enters this week's quick build"
 	_prompt_box.focus_mode = Control.FOCUS_NONE
-	_prompt_box.add_theme_font_size_override("font_size", 12)
 	_prompt_box.toggled.connect(func(on: bool) -> void: _prompt_in = on)
 	form.add_child(_prompt_box)
 	_show(_prompt_box, false)
@@ -513,7 +517,6 @@ func setup() -> void:
 	_say_made = CheckBox.new()
 	_say_made.tooltip_text = "Its page and the gallery say so. Unticked, nothing on the site says how it was made."
 	_say_made.focus_mode = Control.FOCUS_NONE
-	_say_made.add_theme_font_size_override("font_size", 12)
 	form.add_child(_say_made)
 	_show(_say_made, false)
 	_young = _line("The gallery and a name shown on a link are for people 13 and over. "
@@ -521,13 +524,10 @@ func setup() -> void:
 	_young.visible = false
 	form.add_child(_young)
 
-	var about_said: Label = _line("About it (shown on its page)", 12, 0.85)
-	form.add_child(about_said)
 	_about = TextEdit.new()
 	_about.placeholder_text = "What it is, how it goes together, what you would change."
 	_about.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	_about.custom_minimum_size = Vector2(0, 66)
-	_about.add_theme_font_size_override("font_size", 13)
+	_about.custom_minimum_size = Vector2(0, ABOUT_TALL)
 	_about.text_changed.connect(func() -> void:
 		# Kept to what the server keeps, as it is typed.
 		if _about.text.length() > MOST_ABOUT:
@@ -535,89 +535,128 @@ func setup() -> void:
 			_about.set_caret_column(_about.get_line(_about.get_line_count() - 1).length())
 			_about.set_caret_line(_about.get_line_count() - 1)
 		_guess_kind())
-	form.add_child(_about)
+	var about_said: BwField = BwField.of("About it", _about, "Shown on its page")
+	form.add_child(about_said)
 
 	var pair := HBoxContainer.new()
-	pair.add_theme_constant_override("separation", 10)
+	pair.theme_type_variation = &"ButtonRow"
 	form.add_child(pair)
-	var tag_side := VBoxContainer.new()
-	tag_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tag_side.size_flags_stretch_ratio = 1.4
-	pair.add_child(tag_side)
-	tag_side.add_child(_line("Tags", 12, 0.85))
 	_tags = LineEdit.new()
 	_tags.placeholder_text = "castle, tower, wizard"
 	_tags.max_length = 200
 	_tags.tooltip_text = "Up to eight, between commas. Anyone can find it by them in the gallery."
 	_tags.text_changed.connect(func(_text: String) -> void: _guess_kind())
-	tag_side.add_child(_tags)
-	var kind_side := VBoxContainer.new()
-	kind_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pair.add_child(kind_side)
-	kind_side.add_child(_line("Kind", 12, 0.85))
+	var tag_side: BwField = BwField.of("Tags", _tags)
+	tag_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tag_side.size_flags_stretch_ratio = 1.4
+	pair.add_child(tag_side)
 	_kind = OptionButton.new()
 	_kind.focus_mode = Control.FOCUS_NONE
-	_kind.add_theme_font_size_override("font_size", 12)
 	_kind.add_item("Not said")
 	for kind: Array in ModelKinds.KINDS:
 		_kind.add_item(str(kind[1]))
 	_kind.tooltip_text = "What the gallery files it under. A guess from its name and tags: change it if it is wrong."
 	_kind.item_selected.connect(func(_at: int) -> void: _kind_chosen = true)
-	kind_side.add_child(_kind)
+	var kind_side: BwField = BwField.of("Kind", _kind)
+	kind_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pair.add_child(kind_side)
 
-	var licence_said: Label = _line("Licence", 12, 0.85)
-	form.add_child(licence_said)
 	_licence = OptionButton.new()
 	_licence.focus_mode = Control.FOCUS_NONE
-	_licence.add_theme_font_size_override("font_size", 12)
 	for licence: Array in LICENCES:
 		_licence.add_item(str(licence[1]))
 	_licence.item_selected.connect(func(_at: int) -> void: _say_licence())
-	form.add_child(_licence)
-	_licence_says = _line("", 11, 0.65)
-	form.add_child(_licence_says)
+	_licence_field = BwField.of("Licence", _licence)
+	form.add_child(_licence_field)
 	_say_licence()
 
-	_note_label = _line("What changed? (shown with the new version)", 12, 0.85)
-	form.add_child(_note_label)
 	_note = LineEdit.new()
 	_note.placeholder_text = "Fixed the roof; the door opens now"
 	_note.max_length = MOST_NOTE
 	_note.tooltip_text = "Publishing again keeps the version before. Anyone can see what you say here " \
 		+ "beside what changed, part by part and step by step."
 	_note.text_submitted.connect(func(_text: String) -> void: publish())
-	form.add_child(_note)
+	_note_label = BwField.of("What changed?", _note, "Shown with the new version")
+	form.add_child(_note_label)
 	_show_note(false)
 
-	# Publish, and beside it the same marked work in progress.
-	var acts := HBoxContainer.new()
-	acts.add_theme_constant_override("separation", 8)
-	column.add_child(acts)
+	# The foot, under the scroll: what publishing agrees to, then Share
+	# progress (secondary, left) and Publish (the one primary, right); on a
+	# phone stacked, Publish first (_lay_out).
+	_foot = VBoxContainer.new()
+	_foot.theme_type_variation = &"FieldColumn"
+	outer.add_child(_foot)
+	var acts := BoxContainer.new()
+	acts.theme_type_variation = &"ButtonRow"
+	_answers = acts
 	_publish = Button.new()
 	_publish.text = "Publish"
-	_publish.custom_minimum_size = Vector2(0, 34)
-	_publish.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_publish.focus_mode = Control.FOCUS_NONE
+	_publish.theme_type_variation = &"PrimaryButton"
 	_publish.pressed.connect(func() -> void: publish(false))
-	acts.add_child(_publish)
 	_progress = Button.new()
 	_progress.text = "Share progress"
-	_progress.custom_minimum_size = Vector2(0, 34)
-	_progress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_progress.focus_mode = Control.FOCUS_NONE
+	_progress.theme_type_variation = &"SecondaryButton"
 	_progress.tooltip_text = "Publish this version as work in progress: listed with your name, in your " \
 		+ "followers' feeds and in its own Talk thread, kept out of Top and the challenges until you " \
 		+ "publish it as finished."
 	_progress.pressed.connect(func() -> void: publish(true))
-	acts.add_child(_progress)
+	_sign_in = Button.new()
+	_sign_in.text = "Sign in"
+	_sign_in.name = "share_sign_in"
+	_sign_in.theme_type_variation = &"PrimaryButton"
+	_sign_in.tooltip_text = "Sign in or make an account with your email: a link needs one, a look at it does not"
+	_sign_in.visible = false
+	# The sign-in screen is the app's, under this dialog: the panel goes
+	# first, one surface at a time.
+	_sign_in.pressed.connect(func() -> void:
+		visible = false
+		if sign_in.is_valid():
+			sign_in.call())
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_answers_gap = gap
+	for act: Control in [_progress, gap, _sign_in, _publish]:
+		acts.add_child(act)
+	# What publishing agrees to, where it is agreed to: just over Publish.
+	# One line, never wrapped: a wrapping label in a row is given no width
+	# and stands one letter to a line down the panel.
+	var agree := HBoxContainer.new()
+	agree.theme_type_variation = &"TitleRow"
+	_foot.add_child(agree)
+	var agree_words: Label = _line("Publishing means you agree to the", 11, 0.7)
+	agree_words.autowrap_mode = TextServer.AUTOWRAP_OFF
+	agree.add_child(agree_words)
+	_guidelines = LinkButton.new()
+	_guidelines.text = "guidelines"
+	_guidelines.theme_type_variation = &"FieldHelp"
+	_guidelines.underline = LinkButton.UNDERLINE_MODE_ALWAYS
+	_guidelines.tooltip_text = "What may be shared here, credit and licences, and what gets a model taken out"
+	_guidelines.pressed.connect(func() -> void: Outside.open_link(guidelines_url()))
+	agree.add_child(_guidelines)
+	_foot.add_child(acts)
+
+	# Simple's: the rest of Full's form, the same controls, one tap away; a
+	# quiet row across the sheet, its chevron saying which way it opens.
+	_more_button = Button.new()
+	_more_button.name = "share_more"
+	_more_button.text = "More options"
+	_more_button.theme_type_variation = &"QuietButton"
+	_more_button.focus_mode = Control.FOCUS_NONE
+	_more_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_more_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_more_button.visible = false
+	_more_button.pressed.connect(func() -> void: show_more(not _more))
+	column.add_child(_more_button)
+
 	# Enter the month's challenge: one press more than Publish, and only
 	# while its rules pass on the model (_follow_enter).
 	_enter_row = HBoxContainer.new()
-	_enter_row.add_theme_constant_override("separation", 6)
+	_enter_row.theme_type_variation = &"ButtonRow"
 	column.add_child(_enter_row)
 	_show(_enter_row, false)
 	_enter = Button.new()
-	_enter.custom_minimum_size = Vector2(0, 34)
+	_enter.theme_type_variation = &"SecondaryButton"
 	_enter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_enter.focus_mode = Control.FOCUS_NONE
 	_enter.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -626,8 +665,8 @@ func setup() -> void:
 	_enter.pressed.connect(publish_and_enter)
 	_enter_row.add_child(_enter)
 	_way = OptionButton.new()
+	_way.theme_type_variation = &"FieldOption"
 	_way.focus_mode = Control.FOCUS_NONE
-	_way.add_theme_font_size_override("font_size", 12)
 	_way.add_item("Built by hand")
 	_way.set_item_metadata(0, "hand")
 	_way.add_item("Built with the assistant")
@@ -637,45 +676,20 @@ func setup() -> void:
 	_enter_said = _line("", 11, 0.75)
 	column.add_child(_enter_said)
 	_show(_enter_said, false)
-	_sign_in = Button.new()
-	_sign_in.text = "Sign in"
-	_sign_in.name = "share_sign_in"
-	_sign_in.custom_minimum_size = Vector2(0, 34)
-	_sign_in.focus_mode = Control.FOCUS_NONE
-	_sign_in.tooltip_text = "Sign in or make an account with your email: a link needs one, a look at it does not"
-	_sign_in.visible = false
-	_sign_in.pressed.connect(func() -> void:
-		if sign_in.is_valid():
-			sign_in.call())
-	column.add_child(_sign_in)
-	# What publishing agrees to, where it is agreed to: just under Publish,
-	# never under the questions' row (Ask the builders came between them,
-	# 28a1fe332, and the line read as asking's: age, nightly 2026-11-24).
-	# One line, never wrapped: a wrapping label in a row is given no width
-	# and stands one letter to a line down the panel.
-	var agree := HBoxContainer.new()
-	agree.add_theme_constant_override("separation", 4)
-	column.add_child(agree)
-	var agree_words: Label = _line("Publishing means you agree to the", 11, 0.7)
-	agree_words.autowrap_mode = TextServer.AUTOWRAP_OFF
-	agree.add_child(agree_words)
-	_guidelines = Look.link("guidelines", 11)
-	_guidelines.tooltip_text = "What may be shared here, credit and licences, and what gets a model taken out"
-	_guidelines.pressed.connect(func() -> void: Outside.open_link(guidelines_url()))
-	agree.add_child(_guidelines)
 	# Ask the builders: the open step, its question in Talk.
-	var ask_head: Label = _line("Ask the builders", 13, 0.9)
-	ask_head.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var ask_head: Label = Label.new()
+	ask_head.text = "Ask the builders"
+	ask_head.theme_type_variation = &"SectionHeader"
+	ask_head.uppercase = true
 	column.add_child(ask_head)
 	_ask_about = _line("", 11, 0.7)
 	column.add_child(_ask_about)
 	var ask_row := HBoxContainer.new()
-	ask_row.add_theme_constant_override("separation", 6)
+	ask_row.theme_type_variation = &"ButtonRow"
 	column.add_child(ask_row)
 	_question = LineEdit.new()
 	_question.placeholder_text = "What are you stuck on?"
 	_question.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_question.custom_minimum_size = Vector2(0, 34)
 	_question.text_submitted.connect(func(_text: String) -> void: ask_builders())
 	# Read from its start once let go: a box shows the end of what was typed,
 	# and on a phone the question read "es the white 1 x 2 go at this step?"
@@ -684,13 +698,14 @@ func setup() -> void:
 	ask_row.add_child(_question)
 	_ask = Button.new()
 	_ask.text = "Ask in Talk"
-	_ask.custom_minimum_size = Vector2(0, 34)
+	_ask.theme_type_variation = &"SecondaryButton"
 	_ask.focus_mode = Control.FOCUS_NONE
 	_ask.tooltip_text = "Post the question in Talk's Help, with the model in 3D at this step and the " \
 		+ "parts you picked lit. Builders answer on the parts, and the answers light them here."
 	_ask.pressed.connect(ask_builders)
 	ask_row.add_child(_ask)
-	_ask_open = Look.link("Open the thread", 12)
+	_ask_open = LinkButton.new()
+	_ask_open.text = "Open the thread"
 	_ask_open.tooltip_text = "Open the question's thread in Talk"
 	column.add_child(_ask_open)
 	_show(_ask_open, false)
@@ -698,124 +713,82 @@ func setup() -> void:
 		if asked_thread.has("url"):
 			Outside.open_link(str(asked_thread["url"])))
 
-	_status = _line("", 12, 0.85)
+	# What Publish said and the link it made, under the model's picture:
+	# what the one primary act gives, the first thing read once it is done.
+	_status = _line("", 13, 0.85)
 	column.add_child(_status)
+	column.move_child(_status, _intro.get_index() + 1)
 
 	_link_box = VBoxContainer.new()
-	_link_box.add_theme_constant_override("separation", 6)
+	_link_box.theme_type_variation = &"FieldColumn"
 	_link_box.visible = false
 	column.add_child(_link_box)
+	column.move_child(_link_box, _status.get_index() + 1)
+	var row := HBoxContainer.new()
+	row.theme_type_variation = &"ButtonRow"
+	_link_box.add_child(row)
+	_copy_row = row
 	_link = LineEdit.new()
 	_link.editable = false
 	_link.selecting_enabled = true
-	_link_box.add_child(_link)
-	# Simple's: the link in words, Copy link under it.
+	_link.accessibility_name = "The link"
+	_link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_link)
+	_copy_link = _small(row, "Copy link", "Put the link on the clipboard")
+	_copy_link.theme_type_variation = &"SecondaryButton"
+	_copy_link.pressed.connect(_copy_the_link)
+	# Simple's: the link in words, Copy link under it across the sheet.
 	_link_said = _line("", 13, 0.9)
 	_link_said.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_link_said.visible = false
 	_link_box.add_child(_link_said)
-	# Simple's Copy link, under the link's words: a row across the sheet in
-	# the strong colour, Full's own staying as it is in its row.
 	_copy_simple = Button.new()
 	_copy_simple.text = "Copy link"
 	_copy_simple.tooltip_text = "Put the link on the clipboard"
+	_copy_simple.theme_type_variation = &"SecondaryButton"
 	_copy_simple.focus_mode = Control.FOCUS_NONE
-	_copy_simple.theme_type_variation = &"DefaultButton"
 	_copy_simple.visible = false
 	_copy_simple.pressed.connect(_copy_the_link)
 	_link_box.add_child(_copy_simple)
 	# Still, or playing one of the model's motions: a model with none has
 	# no choice to make.
-	_opens_row = HBoxContainer.new()
-	_opens_row.add_theme_constant_override("separation", 6)
-	_link_box.add_child(_opens_row)
-	_show(_opens_row, false)
-	# On one line: a wrapping label beside a filling choice is squeezed to a
-	# letter a line, and the row grows five lines tall.
-	var opens_said: Label = _line("Opens", 12, 0.85)
-	opens_said.autowrap_mode = TextServer.AUTOWRAP_OFF
-	opens_said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_opens_row.add_child(opens_said)
 	_opens = OptionButton.new()
 	_opens.focus_mode = Control.FOCUS_NONE
-	_opens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_opens.tooltip_text = "Open the link with one of the model's motions playing"
 	_opens.item_selected.connect(func(index: int) -> void:
 		playing = str(_opens.get_item_metadata(index))
 		_say_link())
-	_opens_row.add_child(_opens)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	_link_box.add_child(row)
-	_copy_row = row
-	_copy_link = _small(row, "Copy link", "Put the link on the clipboard")
-	# The act once there is a link (_dress): as wide and as large as Publish's
-	# words, the embed and Open small beside it under More options.
-	_copy_link.remove_theme_font_size_override("font_size")
-	_copy_link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_copy_link.pressed.connect(_copy_the_link)
-	_copy_embed = _small(row, "Copy embed code",
-		"An iframe of the model's card, for a blog or a forum")
+	_opens_row = BwField.of("Opens", _opens)
+	_link_box.add_child(_opens_row)
+	_show(_opens_row, false)
+	var quiet := HBoxContainer.new()
+	quiet.theme_type_variation = &"ButtonRow"
+	_link_box.add_child(quiet)
+	_copy_embed = _small(quiet, "Copy embed code", "An iframe of the model's card, for a blog or a forum")
 	_copy_embed.pressed.connect(func() -> void:
 		DisplayServer.clipboard_set(embed)
 		_status.text = "The embed code is on the clipboard: paste it into the page's HTML.")
-	_open_link = _small(row, "Open", "Open the link in the browser")
+	_open_link = _small(quiet, "Open", "Open the link in the browser")
 	_open_link.pressed.connect(func() -> void: Outside.open_link(link()))
-	_unpublish = Button.new()
-	_unpublish.text = "Unpublish"
-	_unpublish.focus_mode = Control.FOCUS_NONE
-	_unpublish.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_unpublish.tooltip_text = "Take the model down. The link then says it is no longer shared."
+	var quiet_gap := Control.new()
+	quiet_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quiet_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quiet.add_child(quiet_gap)
+	_unpublish = _small(quiet, "Unpublish", "Take the model down. The link then says it is no longer shared.")
 	_unpublish.pressed.connect(unpublish)
-	_link_box.add_child(_unpublish)
-
-	# Simple's: the rest of Full's form, the same controls, one tap away; a
-	# quiet row across the sheet, its chevron saying which way it opens.
-	_more_button = Button.new()
-	_more_button.name = "share_more"
-	_more_button.text = "More options"
-	_more_button.tooltip_text = "Who made it, what it is, tags, licence, work in progress, " \
-		+ "the challenge and Ask the builders"
-	_more_button.focus_mode = Control.FOCUS_NONE
-	_more_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_more_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_more_button.add_theme_font_size_override("font_size", 14)
-	_more_button.visible = false
-	_more_button.pressed.connect(func() -> void: show_more(not _more))
-	column.add_child(_more_button)
-
-	_done = Button.new()
-	# Close, as every window and panel of the app closes (Look.CLOSE).
-	_done.text = "Close"
-	_done.custom_minimum_size = Vector2(0, 32)
-	_done.focus_mode = Control.FOCUS_NONE
-	_done.pressed.connect(func() -> void: visible = false)
-	column.add_child(_done)
-	# What Publish said and the link it made, under Publish, Enter and what
-	# publishing agrees to (sharefull): below Ask the builders, a phone's link
-	# and its Copy link sat under the question's box, read as the question's.
-	column.move_child(_status, agree.get_index() + 1)
-	column.move_child(_link_box, _status.get_index() + 1)
 
 	# Full's alone, behind Simple's More options.
-	_full_only = [_credit, _author, _prompt_box, _say_made, about_said, _about, pair, licence_said, _licence,
-		_licence_says, _note_label, _note, _progress, _enter_row, _enter_said, ask_head, _ask_about, ask_row,
+	_full_only = [_credit, _author_field, _prompt_box, _say_made, about_said, pair, _licence_field,
+		_note_label, _progress, _enter_row, _enter_said, ask_head, _ask_about, ask_row,
 		_ask_open, _link, _opens_row, _copy_embed, _open_link, _unpublish]
 	# Full's few (sharefull): the name, List it in the gallery (and this week's
 	# quick build under it, which never shows with Enter), Publish, the link
-	# and Copy link, Enter, Ask the builders and Close. The rest is here.
-	_more_only = [_credit, _author, _say_made, about_said, _about, pair, licence_said, _licence, _licence_says,
-		_note_label, _note, _progress, _way, _opens_row, _copy_embed, _open_link, _unpublish]
-	# The few controls' height follows what they show (a link come, a status
-	# said). The whole form's scrolls are decided again as what it holds
-	# grows: decided when it opened, the link's rows that Publish brings made
-	# it taller than an iPhone SE, all of it fixed, its Close under the
-	# screen (devicewalk2).
-	column.minimum_size_changed.connect(func() -> void:
-		if not _more:
-			relaid.emit()
-		else:
-			_set_scrolls.call_deferred(true))
+	# and Copy link, Enter and Ask the builders. The rest is here.
+	_more_only = [_credit, _author_field, _say_made, about_said, pair, _licence_field,
+		_note_label, _progress, _way, _opens_row, _copy_embed, _open_link, _unpublish]
+	# The dialog's height follows what it shows (a link come, More options
+	# opened): Main asks for wanted_tall again.
+	column.minimum_size_changed.connect(func() -> void: relaid.emit())
 	# The line about a question follows the model while the panel is open.
 	visibility_changed.connect(func() -> void: set_process(visible))
 	set_process(false)
@@ -919,21 +892,23 @@ static func entry_words(said: Variant) -> String:
 	return ""
 
 
-func _line(text: String, size: int, alpha: float) -> Label:
+## A line of words in the role its size was: a dialog's words (13 and up),
+## or a field's quiet help under it.
+func _line(text: String, size: int, _alpha: float) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", size)
-	label.modulate = Color(1, 1, 1, alpha)
+	label.theme_type_variation = &"DialogBody" if size >= 13 else &"FieldHelp"
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return label
 
 
+## A quiet act in [param row]: the link's embed, Open, Unpublish.
 func _small(row: Container, words: String, tip: String) -> Button:
 	var button := Button.new()
 	button.text = words
 	button.tooltip_text = tip
+	button.theme_type_variation = &"QuietButton"
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 12)
 	row.add_child(button)
 	return button
 
@@ -991,12 +966,11 @@ func follow_layer() -> void:
 ## either's More options: the same controls, each shown as its logic wants
 ## it, those put away hidden until More options is open (_put_away).
 func _lay_out() -> void:
-	if _done == null:
+	if _column == null:
 		return
 	for control: Control in _full_only + _more_only:
 		control.visible = _wants(control) and not _put_away(control)
 	var simple_few: bool = _compact and not _more
-	_intro.text = INTRO_SIMPLE if simple_few else INTRO
 	_link_said.visible = simple_few
 	_say_link()
 	_more_button.visible = true
@@ -1004,162 +978,62 @@ func _lay_out() -> void:
 	_more_button.tooltip_text = ("Who made it, what it is, tags, licence, work in progress, "
 		+ "the challenge and Ask the builders") if _compact else ("Who made it, what it is, tags, licence, "
 		+ "what changed, work in progress, how it was built, and the link's embed, Open and Unpublish")
-	# Simple's own Copy link, Full's in its row with the rest of the link's.
+	_more_button.icon = _more_button.get_theme_icon(&"chevron_up" if _more else &"chevron_down", &"BwIcons")
+	# Simple's own Copy link, Full's in its row with the link.
 	_copy_simple.visible = _compact
 	_copy_link.visible = not _compact
 	_copy_row.visible = not simple_few
 	_said_or_not()
 	_dress()
-	_set_scrolls()
 	relaid.emit()
 
 
-## The room a finger's screen leaves it (TouchSizing._lay_panel), in the
-## window's units: where Full's form, with what is round it and the room of
-## three rows for the form, is taller, all of it scrolls as one.
-func fit_to(most: float) -> void:
-	_most = most
-	if _done != null:
-		_set_scrolls()
-
-
-## What scrolls: the whole form alone in a room that has it, as on a desktop,
-## the acts and Close under it where they can be pressed; all of it as one
-## in a room too short for that; the few fields none, unless a finger's room
-## is shorter than they are (a phone on its side), when they scroll as one.
-func _set_scrolls(grown: bool = false) -> void:
-	var was_whole: bool = _whole.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
-	var all: bool = _all_shown()
-	var k: float = Phone.per_point(get_viewport()) if is_inside_tree() else 1.0
-	var around: float = _column.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y \
-		+ _backing.get_minimum_size().y
-	# The form's own scroll wants room for a few rows: under a desktop's
-	# toolbar More options' form was left five rows' scroll, its fields
-	# hidden in a slot (sharefull), so there it scrolls as one under six.
-	var rows: float = 3.0 if _for_a_finger() else 6.0
-	var needs: float = around + rows * k * Phone.TARGET if all \
-		else _column.get_combined_minimum_size().y + _backing.get_minimum_size().y
-	var short: bool = _most > 0.0 and needs > _most
-	# The few fields need no scroll of their own: they are as tall as they
-	# are, and the panel is no taller than them (wanted_tall).
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if all and not short \
-		else ScrollContainer.SCROLL_MODE_DISABLED
-	# Packed from the top, Close under the rest: on a phone's whole screen
-	# the few fields are not pushed apart.
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL if all else Control.SIZE_FILL
-	_whole.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if short \
-		else ScrollContainer.SCROLL_MODE_DISABLED
-	# Grown into scrolling as one while open (Publish's link rows on a small
-	# phone): from its top, the form unfolded and pushed the link and the
-	# row just pressed below the screen. What came is kept in view.
-	if grown and short and not was_whole and is_visible_in_tree():
-		_keep_acts_in_view()
-
-
-func _keep_acts_in_view() -> void:
-	await get_tree().process_frame
-	if is_visible_in_tree() and _whole.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
-		_whole.ensure_control_visible(_link_box if _link_box.visible else _publish)
-
-
-## Simple's sheet in points, as Simple's other sheets are (SimpleMore), and
-## Full's too in the layout for a finger (sharefull: its tick boxes were a few
-## points wide on a phone): its margins, every row a fingertip tall, a tick
-## box a finger can see. In either, More options a quiet row across it, and
-## one act in the strong colour: Publish until there is a link, Copy link
-## once there is. Full's on a desktop keeps a desktop's rows. Its fonts are
-## left to TouchSizing, which sizes them as the panel shows.
+## Laid out for the dialog it is in: on a phone's sheet the acts stacked a
+## finger tall, Publish first; at a desk in a row, Share progress left and
+## Publish right. One primary always: Sign in while nobody is, else Publish.
 func _dress() -> void:
-	var k: float = Phone.per_point(get_viewport()) if is_inside_tree() else 1.0
-	var sized: bool = _sized()
-	_backing.content_margin_left = k * 18.0 if sized else 18.0
-	_backing.content_margin_right = k * 18.0 if sized else 18.0
-	_backing.content_margin_top = k * 16.0 if sized else 15.0
-	_backing.content_margin_bottom = k * 16.0 if sized else 15.0
-	_column.add_theme_constant_override("separation", ceili(k * 8.0) if sized else 9)
-	_form.add_theme_constant_override("separation", ceili(k * 8.0) if sized else 7)
-	for row: Control in [_name, _publish, _done, _question, _ask, _enter, _link, _copy_link]:
-		_tall_in_simple(row, k * Phone.TARGET)
-	var linked: bool = _link_box.visible and not _copy_link.disabled
-	_publish.theme_type_variation = &"DefaultButton" if not linked else &""
-	_copy_link.theme_type_variation = &"DefaultButton" if linked else &""
-	_copy_simple.custom_minimum_size.y = k * Phone.TARGET
-	var row_tall: float = k * Phone.TARGET if sized else 32.0
-	_more_button.custom_minimum_size.y = row_tall
-	_more_button.icon = _drawn(CHEVRON_UP if _more else CHEVRON_DOWN, k * 16.0 if sized else 14.0)
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var face := StyleBoxFlat.new()
-		face.bg_color = Color(1, 1, 1, 0.09 if state.begins_with("hover") else 0.13 if state == "pressed" else 0.05)
-		var r: float = k if sized else 0.75
-		face.set_corner_radius_all(ceili(r * 12.0))
-		face.content_margin_left = r * 14.0
-		face.content_margin_right = r * 12.0
-		_more_button.add_theme_stylebox_override(state, face)
-	# Its tick boxes, More options' too: 22 points, in a row 44 tall, words
-	# 10 points from them.
-	var ticks: Array[StringName] = [&"checked", &"unchecked", &"checked_disabled", &"unchecked_disabled"]
-	var boxes: Array[CheckBox] = [_list, _credit, _prompt_box, _say_made]
-	if not sized:
-		for box: CheckBox in boxes:
-			for item: StringName in ticks:
-				box.remove_theme_icon_override(item)
-			box.remove_theme_constant_override("h_separation")
-			_tall_in_simple(box, 0.0)
-		_ticks_at = 0.0
-	elif not is_equal_approx(_ticks_at, k):
-		_ticks_at = k
-		var drawn: Dictionary = {}
-		for item: StringName in ticks:
-			drawn[item] = _drawn(Look.CHECKED if item.begins_with("checked") else Look.UNCHECKED, k * 22.0,
-				item.ends_with("disabled"))
-		for box: CheckBox in boxes:
-			for item: StringName in ticks:
-				box.add_theme_icon_override(item, drawn[item])
-			box.add_theme_constant_override("h_separation", ceili(k * 10.0))
-			_tall_in_simple(box, k * Phone.TARGET)
-	update_minimum_size()
+	var phone: bool = _on_phone()
+	_answers.vertical = phone
+	_answers.theme_type_variation = &"ButtonStack" if phone else &"ButtonRow"
+	_answers_gap.visible = not phone
+	if phone:
+		_answers.move_child(_publish, 0)
+		_answers.move_child(_sign_in, 1)
+	else:
+		_answers.move_child(_publish, _answers.get_child_count() - 1)
+		_answers.move_child(_sign_in, _answers.get_child_count() - 2)
+	_shot_card.custom_minimum_size.y = SHOT_TALL_PHONE if phone else SHOT_TALL
+	_publish.theme_type_variation = &"SecondaryButton" if _sign_in.visible else &"PrimaryButton"
 
 
-## Whether it is laid out in points, a row a fingertip tall: Simple's always,
-## Full's in the layout for a finger.
-func _sized() -> bool:
-	return _compact or _for_a_finger()
+## Whether it is in a phone's sheet (BwPanel), laid out for a finger.
+func _on_phone() -> bool:
+	var held: BwPanel = BwPanel.of(self)
+	return held != null and held.on_phone()
 
 
-## Whether TouchSizing places it: the layout for a finger, a phone's or a
-## tablet's (Main._inset hands it there).
-func _for_a_finger() -> bool:
-	return is_in_group(TouchSizing.GROUP)
-
-
-## [param control] at least [param tall] high where it is laid out in points
-## (_sized), as it was on a desktop's Full.
-func _tall_in_simple(control: Control, tall: float) -> void:
-	if _sized():
-		if not control.has_meta(&"share_was_tall"):
-			control.set_meta(&"share_was_tall", control.custom_minimum_size.y)
-		control.custom_minimum_size.y = maxf(float(control.get_meta(&"share_was_tall")), tall)
-	elif control.has_meta(&"share_was_tall"):
-		control.custom_minimum_size.y = float(control.get_meta(&"share_was_tall"))
-		control.remove_meta(&"share_was_tall")
-
-
-## [param svg], drawn 16 units square, as a picture [param tall] units high
-## for this screen's pixels; faded for a choice that cannot be made.
-func _drawn(svg: String, tall: float, faded: bool = false) -> ImageTexture:
-	var image := Image.new()
-	if image.load_svg_from_string(svg, maxf(tall, 1.0) * Icons.density(self) / 16.0) != OK:
-		return null
-	if faded:
-		image.convert(Image.FORMAT_RGBA8)
-		for y: int in image.get_height():
-			for x: int in image.get_width():
-				var c: Color = image.get_pixel(x, y)
-				c.a *= 0.4
-				image.set_pixel(x, y, c)
-	var texture := ImageTexture.create_from_image(image)
-	texture.set_size_override(Vector2i(roundi(tall), roundi(tall)))
-	return texture
+## The model as the link will show it, at the top: drawn once the panel is
+## up (a frame or two after, so it opens at once), and again when the model
+## changed since. None where nothing can be drawn (a headless run).
+func _show_picture() -> void:
+	if picture == null or store == null or store.world == null or not Picture.possible():
+		_shot_card.visible = false
+		return
+	_shot_card.visible = true
+	var revision: int = store.world.revision
+	if revision == _shot_for and _shot.texture != null:
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_visible_in_tree() or store.world.revision != revision:
+		return
+	_shot_for = revision
+	var room: Vector2 = _shot_card.size
+	var scale: float = Icons.density(self)
+	var size := Vector2i(maxi(roundi(room.x * scale), 64), maxi(roundi(room.y * scale), 48))
+	var shot: Image = await picture.take(size)
+	if shot != null and not shot.is_empty() and is_instance_valid(_shot):
+		_shot.texture = ImageTexture.create_from_image(shot)
 
 
 ## The status line only while it says something: empty, it stood as a blank
@@ -1179,38 +1053,10 @@ func _copy_the_link() -> void:
 ## The height the panel asks for: the whole form's, or the few controls' as
 ## tall as what they show.
 func wanted_tall() -> float:
-	# Scrolling as one, it is as tall as its room: its least height is then
-	# the scroll's, and asked for that it shrank to a sliver (sharefull).
-	if _all_shown() or _done == null or _whole.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+	if _column == null:
 		return TALL
-	return minf(TALL, get_combined_minimum_size().y)
-
-
-## Under the menu bar and the toolbar, never over them (sharefull): Main's
-## _inset stands a panel in the middle of the window, and Full's form, as
-## tall as the window less its margins, was drawn over both at 1280 x 800.
-## From GAP under the foot of the lowest of [param bars] shown, as tall as it
-## asks or as the room under them leaves, in the middle across. The layout
-## for a finger is TouchSizing's, which keeps the screen's own bars clear.
-func keep_under(bars: Array) -> void:
-	if _for_a_finger() or not is_inside_tree():
-		return
-	var foot: float = 0.0
-	for bar: Variant in bars:
-		if bar is Control and is_instance_valid(bar) and (bar as Control).is_visible_in_tree():
-			foot = maxf(foot, (bar as Control).get_global_rect().end.y)
-	var room: Rect2 = get_viewport().get_visible_rect()
-	var top: float = maxf(room.position.y, foot) + GAP
-	var left: float = maxf(0.0, room.end.y - GAP - top)
-	# What scrolls follows the room it is given (_set_scrolls).
-	if not is_equal_approx(left, _most):
-		_most = left
-		_set_scrolls()
-	var tall: float = minf(wanted_tall(), left)
-	# Main._inset's anchors are the window's middle (the HUD is a layer of
-	# the whole window): offsets from there.
-	offset_top = top - (room.position.y + room.size.y * anchor_top)
-	offset_bottom = offset_top + tall
+	var gap: float = float((_foot.get_parent() as Control).get_theme_constant(&"separation"))
+	return minf(TALL, _column.get_combined_minimum_size().y + gap + _foot.get_combined_minimum_size().y)
 
 
 ## While it is open, the line about a question says the model as it is now:
@@ -1257,8 +1103,8 @@ func _set_licence(id: String) -> void:
 
 
 func _say_licence() -> void:
-	if _licence_says != null:
-		_licence_says.text = str(LICENCES[clampi(_licence.selected, 0, LICENCES.size() - 1)][2])
+	if _licence_field != null:
+		_licence_field.help = str(LICENCES[clampi(_licence.selected, 0, LICENCES.size() - 1)][2])
 
 
 ## What is said about a model with no link yet: nothing, the kind its name
@@ -1340,6 +1186,7 @@ func open() -> void:
 	# Simple's few controls, or Full's form, as the layer in use is.
 	_compact = simple.is_valid() and bool(simple.call())
 	_show_model()
+	_show_picture()
 
 
 ## The panel for the model on the baseplate: its name, its link and what
@@ -1624,9 +1471,9 @@ func _show_link(id: String) -> void:
 	_show(_unpublish, up)
 	_publish.text = "Publish" if id.is_empty() else (
 		"Publish as finished" if up and wip else "Update the link" if up else "Publish again")
-	# The strong colour moves to Copy link once there is a link (_dress).
-	if _done != null:
-		_dress()
+	# Brought into sight as it comes: under the picture, it may be scrolled by.
+	if not id.is_empty() and is_visible_in_tree():
+		_whole.ensure_control_visible.call_deferred(_link_box)
 
 
 ## The link in its field (Full's) and in words (Simple's).
@@ -2379,7 +2226,11 @@ func controls_by_name() -> Dictionary:
 	var named_controls: Dictionary = {"share_name": _name, "share_credit": _credit,
 		"share_about": _about, "share_tags": _tags, "share_kind": _kind,
 		"share_licence": _licence, "share_list": _list, "share_publish": _publish, "share_progress": _progress,
-		"share_guidelines": _guidelines, "share_done": _done, "share_question": _question, "share_ask": _ask}
+		"share_guidelines": _guidelines, "share_question": _question, "share_ask": _ask}
+	# Its close is its dialog's ×, by the name a check pressed its Close by.
+	var close: Control = _close_control()
+	if close != null:
+		named_controls["share_done"] = close
 	if _ask_open.is_visible_in_tree():
 		named_controls["share_ask_open"] = _ask_open
 	if _prompt_box.is_visible_in_tree():
@@ -2434,7 +2285,7 @@ func page_state() -> Dictionary:
 		"link": link(), "playing": playing,
 		"opens": _wants(_opens_row) if _opens_row != null else false,
 		"simple": _compact, "more": _more, "shown": Array(controls_shown()) if visible else [],
-		"tall": wanted_tall() if _done != null else 0.0,
+		"tall": wanted_tall() if _column != null else 0.0,
 		"moves": Array(moves),
 		"listed": _list.button_pressed if _list != null else false,
 		"remixed_from": store.remixed_from if store != null else "",
@@ -2477,9 +2328,7 @@ func page_state() -> Dictionary:
 		"progress_disabled": _progress.disabled if _progress != null else true}
 
 
-## Escape closes it, like the other panels.
-func _unhandled_key_input(event: InputEvent) -> void:
-	if visible and event is InputEventKey and (event as InputEventKey).pressed \
-			and (event as InputEventKey).keycode == KEY_ESCAPE:
-		visible = false
-		get_viewport().set_input_as_handled()
+## Its dialog's ×, the one way it closes besides Escape (BwPanel).
+func _close_control() -> Control:
+	var held: BwPanel = BwPanel.of(self)
+	return held.dialog.close_button() if held != null else null

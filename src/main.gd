@@ -2813,6 +2813,7 @@ func _ready() -> void:
 	# The first part picked finds its ghost's and its marks' shaders made.
 	if OS.has_feature("web") and _renders_when_idle:
 		_warm_first_pick()
+	_warm_panels()
 	# The window is up and the model back: a copy just updated says so to the
 	# helper waiting on it, and the day's check is made (Updater).
 	if _updater != null:
@@ -9520,6 +9521,28 @@ func _warm_first_pick() -> void:
 var _looks_warm: LookWarm = null
 
 
+## The panels a person opens first, compiled on a worker a few seconds after
+## the model is back, so the first open only shows them (panels, 12-06):
+## Share's first open held one frame 5.0 s at a desk (the assistant's Style,
+## which ModelKinds no longer compiles, and its own 0.9 s), Settings' 250 ms.
+func _warm_panels() -> void:
+	await get_tree().create_timer(PANELS_WARM_AFTER).timeout
+	for name: StringName in PANELS_FIRST:
+		await Later.script_in_background(name, null)
+	# Their look: the theme, the dialog's and the sheet's scenes and the
+	# type's everyday glyphs, a step a frame (BwTheme.warm); and on a phone
+	# the sheet's finger-sized theme, read on a worker.
+	BwTheme.warm(self)
+	if BwTheme.narrow(get_viewport().get_visible_rect().size.x):
+		ResourceLoader.load_threaded_request(BwTheme.path(BwTheme.dark, true))
+
+
+## What [method _warm_panels] compiles, in order, and how long after the
+## model is back it begins.
+const PANELS_FIRST: Array[StringName] = [&"SharePanel", &"ControlsDialog"]
+const PANELS_WARM_AFTER := 3.0
+
+
 ## Build, Motions…: the model's own motions, played, recorded by a drag, set
 ## joint by joint and rendered (src/ui/pose_panel.gd), in the column beside
 ## the model, so what moves is seen as it moves and no part to be dragged is
@@ -9664,16 +9687,15 @@ func _make_share_panel() -> void:
 	# (APP_UX12 unit 5).
 	share.simple = func() -> bool: return _layer == &"simple"
 	share.setup()
-	_add_to_hud(share)
+	# A dialog over the model (a sheet on a phone), closed by its × and
+	# Escape (BwPanel): as tall as what it shows, Simple's few controls or
+	# Full's form, the form scrolling where the window is shorter.
 	var kind: GDScript = Later.script(&"SharePanel")
-	# As tall as it asks: Full's form, or Simple's few controls.
-	# Under the menu bar and the toolbar, never over them (sharefull).
+	var held: BwPanel = BwPanel.hold(self, "Share this model", share, float(kind.WIDE))
 	var fit: Callable = func() -> void:
-		_inset(share, float(kind.WIDE), float(share.call("wanted_tall")))
-		share.call("keep_under", [_bar, _shell.toolbar if _shell != null else null])
-	fit.call()
-	get_viewport().size_changed.connect(fit)
+		held.set_size(float(kind.WIDE), float(share.call("wanted_tall")) + held.dialog.chrome_height())
 	share.relaid.connect(fit)
+	fit.call()
 
 
 ## The booklet's page laid out by hand, over the whole window.

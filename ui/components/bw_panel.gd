@@ -1,0 +1,110 @@
+## A panel over the model, held by a kept BwDialog (a BwSheet on a phone):
+## Share, Settings and the keys, Account, the Library, My collection.
+##
+## The panel (a Control the app keeps, with what was typed and chosen in
+## it) is the dialog's body. Showing it opens the dialog and hiding it
+## closes it, so whatever showed or hid it before (a menu, a key, a press
+## over MCP, a check, HudFront.show_panel) opens and closes it now; and the
+## dialog's own close, its × and Escape, hides it. Each of these panels had
+## a Close of its own, at its foot in some and at its top in others, and
+## Escape closed some and not others: there is one law now
+## (docs/APP_DESIGN_SYSTEM.md, Closing).
+##
+##   _share = BwPanel.hold(self, "Share this model", share_panel, 560.0, 720.0)
+##   share_panel.visible = true      # opens it, as its × closes it
+##
+## Opened, it is a dialog or a sheet as the window is then: a window turned
+## or narrowed since it was last open gets the other, the panel moved into
+## it with everything it holds.
+class_name BwPanel
+extends RefCounted
+
+## Meta on the panel naming its BwPanel ([method of]).
+const META := &"bw_panel"
+
+## The panel held.
+var content: Control
+## The kept dialog (or sheet) that holds it now.
+var dialog: BwDialog
+var title: String
+var wide: float
+var tall: float
+var _host: Node
+
+
+## [param panel] held over [param host]'s window, titled [param words],
+## [param wide_units] wide and [param tall_units] tall at most (0: as tall
+## as it is). Hidden until it is shown.
+static func hold(host: Node, words: String, panel: Control, wide_units: float = 520.0,
+		tall_units: float = 0.0) -> BwPanel:
+	var made := BwPanel.new()
+	made._host = host
+	made.content = panel
+	made.title = words
+	made.wide = wide_units
+	made.tall = tall_units
+	panel.visible = false
+	if panel.get_parent() != null:
+		panel.get_parent().remove_child(panel)
+	made._make()
+	panel.set_meta(META, made)
+	panel.visibility_changed.connect(made._follow)
+	return made
+
+
+## The BwPanel holding [param panel], or null.
+static func of(panel: Control) -> BwPanel:
+	return panel.get_meta(META) as BwPanel if panel != null and panel.has_meta(META) else null
+
+
+## Whether it is up.
+func is_open() -> bool:
+	return dialog != null and dialog.is_shown()
+
+
+## Whether it is a phone's sheet now: a panel lays itself out for a finger.
+func on_phone() -> bool:
+	return dialog is BwSheet
+
+
+## Its title, as what it shows changes (Settings: AI).
+func set_title(words: String) -> void:
+	title = words
+	dialog.set_title(words)
+
+
+## Its size, as what it shows changes (the keys sheet is wider than
+## Settings).
+func set_size(wide_units: float, tall_units: float) -> void:
+	wide = wide_units
+	tall = tall_units
+	dialog.width = wide_units
+	dialog.height = tall_units
+
+
+func _make() -> void:
+	dialog = BwDialog.panel(_host, title, content, wide, tall)
+	dialog.answered.connect(_answered)
+
+
+## Closed by its × or Escape: the panel hidden, as its own Close did.
+func _answered(_said: BwDialog.Result) -> void:
+	content.visible = false
+
+
+## The panel shown or hidden by anything: the dialog follows.
+func _follow() -> void:
+	if content.visible and not is_open():
+		_open()
+	elif not content.visible and is_open():
+		dialog.close(BwDialog.Result.DISMISSED)
+
+
+func _open() -> void:
+	var narrow: bool = BwTheme.narrow(_host.get_viewport().get_visible_rect().size.x)
+	if narrow != (dialog is BwSheet):
+		var old: BwDialog = dialog
+		content.get_parent().remove_child(content)
+		_make()
+		old.queue_free()
+	dialog.ask()
