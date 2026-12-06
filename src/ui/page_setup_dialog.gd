@@ -134,8 +134,11 @@ func _build() -> VBoxContainer:
 	# As wide as the dialog lets it (BwDialog.width, or a phone's sheet).
 	column.theme_type_variation = &"DialogColumn"
 	_tabs = TabContainer.new()
-	# As wide and tall on every tab, so the dialog keeps its size as they turn.
-	_tabs.use_hidden_tabs_for_min_size = true
+	# As wide and tall on every tab, so the dialog keeps its size as they turn;
+	# on a phone, where the sheet is the window's width whatever the tab, each
+	# tab its own: the widest tab's 446 stood the sheet past both sides of a
+	# 390 window, its title and × cut (questions_look_probe, 12-06).
+	_tabs.use_hidden_tabs_for_min_size = not BwTheme.narrow(get_viewport().get_visible_rect().size.x)
 	column.add_child(_tabs)
 	var grid: GridContainer = _tab("Page")
 	var cover: GridContainer = _tab("Cover")

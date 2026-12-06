@@ -145,9 +145,11 @@ func _sites() -> void:
 	if steps != null and steps.is_visible_in_tree():
 		_shell.call("run", "timeline")
 		await _frames(10)
+	# Chosen a frame before it is asked: the command is one only for a
+	# selection the shell already knows (the tree before the move said only
+	# "62 selected" when both went in one frame).
 	await _site("submodel", "Make a sub-assembly: its name", func() -> void:
-		_shell.call("run", "select_all")
-		_shell.call("run", "make_submodel"))
+		_shell.call("run", "select_all"), func() -> void: _shell.call("run", "make_submodel"))
 	await _site("pattern", "Edit, Pattern", func() -> void:
 		_shell.call("run", "select_all")
 		_shell.call("run", "pattern"))

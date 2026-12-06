@@ -24,6 +24,7 @@ func _ready() -> void:
 	_grip.gui_input.connect(_on_grip)
 	for button: Button in [_primary, _secondary, _extra]:
 		button.custom_minimum_size.y = BwTokens.CONTROL_TOUCH
+	_frame.minimum_size_changed.connect(_lay_out)
 
 
 ## Stacked under the thumb: the primary, the third answer, Cancel last.
@@ -33,9 +34,17 @@ func _place_extra() -> void:
 	_buttons.move_child(_secondary, -1)
 
 
-## The width of the window, always.
+## The width of the window, always: its frame back at the window's edges
+## whenever what it holds asks for less. It entered the tree holding a
+## desk's content (Send feedback 492 units, Page setup 478) and grew past
+## both edges to fit it; narrowed for the phone a moment later, the frame
+## kept the width it had grown to (a Control never shrinks back to its
+## anchors), and the title, the × and the answers stood 34 units off each
+## side of a 390 window (questions_look_probe, 12-06).
 func _lay_out() -> void:
-	pass
+	if _frame != null:
+		_frame.offset_left = 0.0
+		_frame.offset_right = 0.0
 
 
 func _rise() -> float:

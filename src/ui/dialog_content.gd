@@ -137,8 +137,12 @@ func _dialog_ready(asked: BwDialog) -> void:
 	var primary: Button = asked.primary_button()
 	primary.disabled = primary_disabled
 	# A width it was given for a desktop is never wider than the window it
-	# is in: a phone's sheet is the window's width.
-	_narrow(self, asked.get_viewport().get_visible_rect().size.x - 64.0)
+	# is in: a phone's sheet is the window's width. Its own too: Comments'
+	# 460 stood its sheet 34 units past each side of a 390 window.
+	var most: float = asked.get_viewport().get_visible_rect().size.x - 64.0
+	if custom_minimum_size.x > most:
+		custom_minimum_size.x = maxf(most, 120.0)
+	_narrow(self, most)
 	if holds_primary:
 		for connection: Dictionary in primary.pressed.get_connections():
 			var call: Callable = connection["callable"]
