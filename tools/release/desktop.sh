@@ -62,7 +62,7 @@ have() { [ -n "${!1:-}" ] || grep -Eq "^(export )?$1=." "$REPO/.env" 2>/dev/null
 
 usage() { sed -n '2,/^set -u/p' "${BASH_SOURCE[0]}" 2>/dev/null | sed '$d' | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
-KIND= VERSION= REF= SIGN= PLAN=
+KIND='' VERSION='' REF='' SIGN='' PLAN=''
 case "${1:-}" in
   ""|-h|--help|help) usage 0 ;;
   status)
@@ -229,7 +229,8 @@ if [ -n "$ok" ]; then
   step sums bash -c "cd '$OUT' && sha256sum -c SHA256SUMS"
   step latest bash -c "python3 tools/release.py latest --write && python3 tools/release.py latest --check '$OUT/latest.json'"
   step releases python3 tools/release.py manifest --local --out="$OUT/releases.json"
-  step readback-macos python3 tools/release.py readback "$OUT" $([ -n "$SIGN" ] && echo --developer-id)
+  rb_args=(); [ -n "$SIGN" ] && rb_args=(--developer-id)
+  step readback-macos python3 tools/release.py readback "$OUT" "${rb_args[@]}"
   # The smokes at once: each queues on heavy by itself, the window on the GPU too.
   step smoke-tar.xz python3 tools/release.py smoke "$OUT/$P-linux-x86_64.tar.xz" --window &
   a=$!
