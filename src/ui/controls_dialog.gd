@@ -716,8 +716,9 @@ static func _commands_in(items: Array) -> Array[String]:
 func _heading(text: String, after_something: bool) -> Control:
 	var heading := Label.new()
 	heading.text = text
-	heading.add_theme_font_size_override("font_size", 12)
-	heading.add_theme_color_override("font_color", Color(0.56, 0.6, 0.68))
+	# The theme's, light or dark: drawn in the dark panel's grey, a light
+	# Settings showed its words faint on white (panels, 12-06).
+	heading.theme_type_variation = &"SectionHeader"
 	# Room above every heading but the first, so a section reads as a
 	# group rather than as one more row.
 	if after_something:
@@ -769,8 +770,6 @@ func _row(binding: ControlsHint.Binding, density: float) -> Control:
 
 	var verb := Label.new()
 	verb.text = binding.verb
-	verb.add_theme_font_size_override("font_size", 12)
-	verb.add_theme_color_override("font_color", Color(0.72, 0.75, 0.82))
 	verb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	verb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	verb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
