@@ -3105,7 +3105,11 @@ func set_key_strip(on: bool, asked: bool = false) -> void:
 	if on and asked:
 		ShellPrefs.put("hints_used", {})
 		hint.rebuild()
-	(hint.get_parent() as Control).visible = on
+	# On a phone its room is the room the row of tools along the foot keeps
+	# (Main._phone_bars_room), the strip itself never shown there: put away
+	# with the strip, now off at first (studioshell), the model ran under the
+	# row and its buttons over the model (fit_check at 390 x 844, ngint).
+	(hint.get_parent() as Control).visible = on or app.get("_phone") != null
 	ShellPrefs.put("key_strip", on)
 
 
