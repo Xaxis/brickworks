@@ -3519,10 +3519,20 @@ func delete_selected() -> int:
 ## A key Simple keeps (Main.SIMPLE_KEEPS) that acts on parts or frames the
 ## view, run as Simple's own verb: Delete and Duplicate on what it acts on,
 ## Fit on its world, as its buttons do. True when it was one of those.
+## The radial menu's items run here too (RadialRings): Turn as the Turn
+## button turns, and a colour ("colour:4") as its swatch paints.
 func run_key(command: String) -> bool:
+	if command.begins_with("colour:"):
+		_on_swatch(int(command.substr(7)))
+		return true
 	match command:
 		"fit", "fit_model":
 			fit()
+		"rotate_held":
+			# A brick in hand (the tray's, a copy) turns as ever, in hand.
+			if acts_on().is_empty() or (app.get("_builder") as Builder).is_carrying():
+				return false
+			turn_selected()
 		"delete":
 			delete_selected()
 		"duplicate":

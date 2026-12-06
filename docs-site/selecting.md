@@ -93,6 +93,26 @@ Every row and its key: [On a part](/docs/menus#on-a-part).
 ui:right-click menus
 -->
 
+## The radial menu {#radial-menu}
+<!-- covers
+ui:radial menu
+scene:ui/components/bw_radial_menu
+-->
+
+![The radial menu round a part of the red car: Turn at the top, Colour, Copy, Connected, Delete lit at the foot with its key under the ring, Hide, Swap and More, and a hole in the middle that keeps the part in sight.](/docs/img/selecting-radial.webp "Hold the right button on a part: its radial menu.")
+
+Hold the right button down on a part, without moving, and its most used commands come up in a ring round the pointer. Move toward one and let go to do it; let go back in the middle, or press [[Esc]], and nothing is done. A plain right-click still opens the whole menu on the part.
+
+Each command always has the same place, so your hand learns it:
+
+- **On a part:** Turn at the top, then round to the right Colour, Copy, Connected (everything joined to it), Delete at the foot, Hide, Swap (or Hinge on a part that hangs from one) and More, the whole menu on the part.
+- **On several selected parts:** the same, with Group (make them a sub-assembly) in Swap's place.
+- **On empty space:** Last part (the part you placed last, in your hand), View, Paste, Redo, Search the parts, Undo, Steps and More (every command).
+
+An item with an arrow opens a second ring in the same place: rest on it or carry on past it. **Colour** lists the colours the part is made in, the ones you chose here last first, and shows each on the part as you pass it, changing nothing until you let go; **Hide** has Hide, Only this and Show all; **View** has Top, Side, Front, Left and Fit. Let go on Colour, Hide or View at once and it paints with the colour in hand, hides, or fits.
+
+Once you know where a command is, a quick flick toward it chooses it without waiting for the ring. On a phone or a tablet, hold a finger on the part, slide to a command and lift; lift without sliding and the ring stays up to be tapped. From the keyboard, the menu key or [[Shift+F10]] opens it for the selection: the arrows move round it, [[Enter]] chooses, 1 to 8 choose clockwise from the top, and the menu key again opens the whole menu. In [Simple](/docs/simple) the right button opens Simple's own ring: Turn, Colour, Copy and Delete on a part, Undo, Redo, Fit and Search on empty space.
+
 ## Swing on a hinge {#swing}
 
 Select what hangs from a hinge, a clip or a turntable and press [[J]] to swing it one way, [[Shift+J]] the other, as far as it has room. Its exact angle is typed in [Properties](/docs/panels-and-settings#properties); to swing a chain of hinges until two parts meet, see [Meet on hinges](/docs/joints-and-mechanisms#meet).

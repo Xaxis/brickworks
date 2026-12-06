@@ -8389,6 +8389,9 @@ func _build_ui() -> void:
 	add_child(_shell)
 	_shell.build(column, _side if _side != null else _stack, _notices.get_child(0) as Control,
 		_over_model)
+	# The radial menu made once the start has settled, not in its frames: its
+	# first right button then finds it ready (_radial_press makes it if not).
+	get_tree().create_timer(2.0).timeout.connect(_make_radial)
 	# A bin built from a set follows the person's marks as they change
 	# (lbfix): what is marked missing is out of it at once.
 	if _shell.collection_store != null:
@@ -13303,6 +13306,189 @@ func _right_click(at: Vector2 = Vector2(-1, -1)) -> void:
 	_refresh_preview()
 
 
+# -- the radial menu: the most used commands at the hand (docs/NEXTGEN.md 3b) --
+
+## The ring (ui/components/bw_radial_menu.tscn) and its rings from the
+## commands (src/ui/radial_rings.gd). Held right button over the view, a
+## finger's long press, or the menu key (Shift+F10) open it; a plain right
+## click is still the menu on a part.
+##
+## Neither is named here: the design system (ui/) comes in the web's data
+## pack, after the first screen's scripts are made (tools/web/pck_split.py),
+## and so do the rings (Later). They are made a moment after the studio,
+## once the frames have settled, or at the first press that wants them, and
+## spoken to by name.
+var _radial: CanvasLayer
+var _rings: RefCounted
+const RADIAL_SCENE := "res://ui/components/bw_radial_menu.tscn"
+## How a ring is opened (BwRadialMenu.By).
+const RADIAL_MOUSE := 0
+const RADIAL_TOUCH := 1
+const RADIAL_KEY := 2
+## What the ring up is for: "part", "parts" or "empty"; where it opened, and
+## whether by the keys (which act on the selection, not on what is under
+## the pointer).
+var _radial_on: String = ""
+var _radial_at := Vector2.ZERO
+var _radial_keys: bool = false
+
+
+func _make_radial() -> void:
+	if _radial != null or _shell == null or not is_inside_tree():
+		return
+	var scene: PackedScene = load(RADIAL_SCENE) as PackedScene
+	if scene == null:
+		return
+	_rings = Later.make(&"RadialRings") as RefCounted
+	_rings.set("shell", _shell)
+	_rings.set("more", _radial_more)
+	_radial = scene.instantiate() as CanvasLayer
+	get_tree().root.add_child(_radial)
+	_radial.connect(&"armed", _radial_armed)
+	_radial.connect(&"chosen", func(id: String) -> void: _rings.call("run", id, _radial_at))
+	_radial.connect(&"refused", func(id: String) -> void:
+		_rings.call("end_preview")
+		_rings.call("refuse", id))
+	_radial.connect(&"hovered", func(id: String) -> void: _rings.call("preview", id))
+	_radial.connect(&"cancelled", func() -> void: _rings.call("end_preview"))
+
+
+## The ring for the probes and the checks (src/dev/radial_menu_probe.gd).
+func radial_menu() -> CanvasLayer:
+	return _radial
+
+
+## Whether a ring may open here: on the model, with the Select tool and
+## nothing in hand, while nothing is laid. In Simple by the right button and
+## the keys only: a finger held on a brick there lifts it to move
+## (SimpleLayer), and the brick's own buttons are beside it.
+func _radial_may(at: Vector2, by: int) -> bool:
+	return _shell != null and _viewing.is_empty() and not _store.laying \
+		and (_layer != &"simple" or by != RADIAL_TOUCH) \
+		and _verbs != null and _verbs.mode == "select" and not _builder.is_carrying() \
+		and not _builder.is_holding_figure() and not _shell.read_only \
+		and (by == RADIAL_KEY or not _over_panel_at(at))
+
+
+## A right button or a finger down on the model: the ring's if held still.
+## False when it is not the ring's to watch.
+func _radial_press(at: Vector2, by: int, held: int) -> bool:
+	if not _radial_may(at, by):
+		return false
+	_make_radial()
+	if _radial == null:
+		return false
+	_radial_at = at
+	_radial_keys = false
+	_radial.call("press", at, by, _radial_ring, _radial_hole, held)
+	return true
+
+
+## The menu key or Shift+F10: the ring at the pointer over the model, else at
+## the selection's middle, else the view's, up for the keys.
+func _radial_by_key(key: int) -> bool:
+	if not _radial_may(Vector2.ZERO, RADIAL_KEY):
+		return false
+	_make_radial()
+	if _radial == null or bool(_radial.call("is_open")):
+		return false
+	var room: Rect2 = get_viewport().get_visible_rect()
+	var at: Vector2 = _pointer_at if room.has_point(_pointer_at) and not _over_panel_at(_pointer_at) \
+		else Vector2(-1, -1)
+	if at.x < 0.0 and not _builder.selection.is_empty():
+		var box: AABB = _selection_bounds()
+		if not _camera.is_position_behind(box.get_center()):
+			at = _camera.unproject_position(box.get_center())
+	if at.x < 0.0 or not room.has_point(at):
+		at = room.get_center()
+	_radial_at = at
+	_radial_keys = true
+	_radial.call("open_by_key", at, _radial_ring, _radial_hole, key)
+	return true
+
+
+## As the press becomes the ring's: what it is on, selected as a right click
+## selects it, and that thing's ring.
+func _radial_ring() -> Array:
+	_rings.set("simple", _simple if _layer == &"simple" else null)
+	var brick_id: int = 0
+	if _radial_keys and not _builder.selection.is_empty():
+		brick_id = int(_builder.selection.keys()[0])
+	else:
+		brick_id = _verbs.brick_at(_radial_at)
+		if brick_id != 0 and _builder.is_locked(brick_id):
+			brick_id = 0
+		if brick_id != 0 and not _builder.selection.has(brick_id):
+			_builder.select_brick(brick_id, false)
+	if brick_id != 0:
+		_radial_on = "parts" if _builder.selection.size() > 1 else "part"
+		_radial.set("title", _context_title(brick_id))
+	else:
+		_radial_on = "empty"
+		_radial.set("title", tr("The view"))
+	_builder.hide_preview()
+	# Kept over the model, clear of the toolbar and the panels round it.
+	_radial.set("room", _over_model.get_global_rect() if _over_model != null else Rect2())
+	return _rings.call("ring", _radial_on)
+
+
+## The hole: round what the ring is for as it stands on the screen, so the
+## ring never covers it (the ring keeps it within its own bounds).
+func _radial_hole(at: Vector2) -> float:
+	if _radial_on == "empty" or _builder.selection.is_empty():
+		return 0.0
+	var box: AABB = _selection_bounds()
+	var far: float = 0.0
+	for corner: int in 8:
+		var point: Vector3 = box.get_endpoint(corner)
+		if not _camera.is_position_behind(point):
+			far = maxf(far, _camera.unproject_position(point).distance_to(at))
+	return far
+
+
+## The press is the ring's: no part follows the finger, nothing is put down
+## where it lifts, and the view does not turn with it.
+func _radial_armed() -> void:
+	_press_brick = 0
+	_builder.hide_preview()
+	if int(_radial.get("by")) == RADIAL_TOUCH:
+		_camera.let_go_of_fingers()
+		_camera.swallow_next_click()
+		if _phone_hold != null:
+			_phone_hold.stop()
+
+
+## More: the whole menu for what the ring was on, where it opened, as a right
+## click there opens it (_right_click): a part's, a sub-assembly's taken whole,
+## or empty space's (Commands.CONTEXT); a part's sheet on a phone, which has
+## no menu on empty space, so every command there (Find a command).
+func _radial_more(at: Vector2) -> void:
+	if _phone != null:
+		if _radial_on == "empty":
+			_shell.run("palette")
+		else:
+			_phone.open_context(str(_radial.get("title")))
+	elif _radial_on == "empty":
+		_shell.open_context(at, "empty")
+	else:
+		var whole: bool = _shell.assemblies != null \
+			and not _shell.assemblies.selected_assembly().is_empty()
+		_shell.open_context(at, "group" if whole else "part")
+
+
+## The parts' search with the keys in it: "/", and the radial menu's Search
+## (Shell's search_parts). Simple's own sheet of every part in Simple.
+func search_parts() -> void:
+	if _layer == &"simple" and _simple != null and bool(_simple.call("run_key", "search")):
+		return
+	if _phone != null and _phone.has_method("open_parts"):
+		_phone.call("open_parts")
+	if _bin:
+		# The bin opened first, if it was folded away: the search box is in it.
+		_bin_dock.set_open(true)
+		_bin.focus_search()
+
+
 ## What the person holds and where their view is going, as a session's
 ## call begins (CommandSocket._run): for [method after_session_call].
 func hand_and_view() -> Dictionary:
@@ -13766,6 +13952,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Simple's fingers and pointer are its layer's and the camera's
 	# (SimpleLayer): nothing here places, picks or holds by them.
 	if _layer == &"simple" and bool(_simple.call("takes", event)):
+		# Simple leaves the right button be: held still, the radial menu.
+		var right := event as InputEventMouseButton
+		if right != null and right.pressed and right.button_index == MOUSE_BUTTON_RIGHT \
+				and right.device != InputEvent.DEVICE_ID_EMULATION:
+			_radial_press(right.position, RADIAL_MOUSE, MOUSE_BUTTON_RIGHT)
 		return
 	# A model being laid is not edited until it is all down: the camera
 	# turns it meanwhile, by its own input (CadCamera).
@@ -13793,7 +13984,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _touch_index == -1:
 				_touch_index = touch.index
 				_touch_hold.start()
-				if _phone_hold != null:
+				# Held still, the radial menu's, before a phone's hold opens
+				# the part's sheet (More on the ring opens it).
+				var ringed: bool = _radial_press(touch.position, RADIAL_TOUCH, touch.index)
+				if _phone_hold != null and not ringed:
 					_phone_hold_at = touch.position
 					_phone_hold.start()
 			else:
@@ -13946,6 +14140,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	# says so through swallowing_click.
 	if button.button_index == MOUSE_BUTTON_RIGHT:
 		if button.pressed:
+			# Held still, the radial menu's (_radial_press); its release is
+			# then the ring's and never reaches here.
+			_radial_press(button.position, RADIAL_MOUSE, MOUSE_BUTTON_RIGHT)
 			return
 		if _camera.turned_rather_than_clicked():
 			return
@@ -15196,6 +15393,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			and (key.keycode == KEY_MENU or (key.keycode == KEY_F10 and key.shift_pressed)) \
 			and _pin_offer_by_keys():
 		return
+	# In the studio: the radial menu, for the selection, up for the keys; the
+	# menu key again in it is the whole menu (More).
+	if _viewing.is_empty() and not key.echo and key.pressed \
+			and (key.keycode == KEY_MENU or (key.keycode == KEY_F10 and key.shift_pressed)) \
+			and _radial_by_key(key.keycode):
+		return
 	# The key as the person's keymap has it (Keymap): the key that does
 	# what it is bound to, a command no key does out of the box, or nothing,
 	# for a key a preset took off what it did. A shared model's viewer has
@@ -15477,11 +15680,7 @@ func _key_pressed(key: InputEventKey) -> void:
 			# machine.
 			_controls.open()
 		KEY_SLASH:
-			if _bin:
-				# The bin opened first, if it was folded away: the search
-				# box is in it.
-				_bin_dock.set_open(true)
-				_bin.focus_search()
+			search_parts()
 		KEY_N:
 			# Not on the web, where Ctrl+N is the browser's new window and
 			# never reaches the page.

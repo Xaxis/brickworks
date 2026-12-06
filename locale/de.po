@@ -20509,7 +20509,6 @@ msgstr "%s ausklappen"
 
 msgid "More tools"
 msgstr "Weitere Werkzeuge"
-msgstr "Platzieren"
 
 msgid "Controls and keys"
 msgstr "Steuerung und Tasten"
@@ -20618,3 +20617,49 @@ msgstr "Varianten zeigen"
 
 msgid "Made in %s"
 msgstr "Hergestellt in %s"
+
+# The radial menu (ui/components/bw_radial_menu.gd, src/ui/radial_rings.gd).
+msgid "Connected"
+msgstr "Verbundene"
+
+msgid "Group"
+msgstr "Gruppieren"
+
+msgid "Last part"
+msgstr "Letztes Teil"
+
+msgid "Show all"
+msgstr "Alle zeigen"
+
+msgid "Only this"
+msgstr "Nur dies"
+
+msgid "Hide or show"
+msgstr "Aus- oder einblenden"
+
+msgid "View from"
+msgstr "Ansicht von"
+
+msgid "Every command for it"
+msgstr "Alle Befehle dafür"
+
+msgid "Quick menu"
+msgstr "Schnellmenü"
+
+msgid "Search the parts"
+msgstr "Teile suchen"
+
+msgid "Type a part's name or number to find it in the parts"
+msgstr "Name oder Nummer eines Teils eingeben, um es in den Teilen zu finden"
+
+msgid "the radial menu: the most used commands round the pointer, move to one and let go"
+msgstr "Das Kreismenü: die meistgenutzten Befehle um den Zeiger, zu einem hinbewegen und loslassen"
+
+msgid "the radial menu for the selection, from the keys"
+msgstr "Das Kreismenü für die Auswahl, mit der Tastatur"
+
+msgid "the radial menu; with a part in hand, remove"
+msgstr "Das Kreismenü; mit einem Teil in der Hand entfernen"
+
+msgid "hold"
+msgstr "halten"

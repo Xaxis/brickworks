@@ -135,7 +135,7 @@ static func bindings() -> Array[Binding]:
 static func for_touch() -> Array[Binding]:
 	return [
 			Binding.new(["tap"], "select, or put down the part in hand"),
-			Binding.new(["hold"], "remove"),
+			Binding.new(["hold"], "the radial menu; with a part in hand, remove"),
 			Binding.new(["drag"], "turn"),
 			Binding.new(["2 fingers"], "slide and zoom"),
 			# The buttons down the left are the rest of it. Saying so
@@ -248,6 +248,9 @@ static func for_keyboard() -> Array[Binding]:
 		keyed(["alt-click", "pick"], "take that part into hand"),
 		keyed(["mode_place"], "the last part back in hand"),
 		Binding.new(["right-click"], "let go of the part in hand"),
+		# The radial menu (BwRadialMenu, Main._radial_press, _radial_by_key).
+		Binding.new(["right-hold"], "the radial menu: the most used commands round the pointer, move to one and let go"),
+		Binding.new(["menu", "shift-F10"], "the radial menu for the selection, from the keys"),
 		keyed(["rotate_held", "turn_back"], "turn the part in hand, or the selection"),
 		keyed(["tip_held", "tip_back"], "tip it over"),
 		# With a part or a selection in hand, or just after R or T, a number
@@ -412,6 +415,7 @@ const PICTURED := {
 	"click": ["mouse_left", ""],
 	"double-click": ["mouse_left", "×2"],
 	"right-click": ["mouse_right", ""],
+	"right-hold": ["mouse_right", "hold"],
 	"drag": ["mouse_left_drag", ""],
 	"right-drag": ["mouse_right_drag", ""],
 	"middle-drag": ["mouse_middle_drag", ""],
@@ -431,7 +435,7 @@ const PICTURED_BY_TOUCH := {
 }
 
 ## What a key is called on its cap, where the list's own word is not it.
-const CAPS := {"space": "Space", "shift": "Shift", "alt": "Alt"}
+const CAPS := {"space": "Space", "shift": "Shift", "alt": "Alt", "menu": "Menu"}
 
 
 ## The pieces one key of a binding is drawn with, in order: a cap for

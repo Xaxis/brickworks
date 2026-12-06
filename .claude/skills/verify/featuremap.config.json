@@ -8053,6 +8053,20 @@
       "entry": "src/dev/partsdock_probe.gd",
       "reach": "tools/probe.sh partsdock_probe --search (headless: 30 queries' first results p95 under 50 ms, 20 builder queries' part in the first row, a colour named, prints folded, Favourites, a kind, a pool of tiles); PROBE_SIZE=1280x720 tools/probe.sh partsdock_probe --pictures=DIR --place (mounted where the parts column is: pictures dark and light, scrolling with pictures, 3001 dragged and clicked from the dock and the bin, Save's bytes the same); 1920x1080, and 390x844 with --phone",
       "area": "parts"
+    },
+    {
+      "kind": "ui",
+      "label": "radial menu",
+      "entry": "ui/components/bw_radial_menu.gd",
+      "reach": "godot --path .  (hold the right button still on a part, on several selected or on empty space: the ring of its most used commands (src/ui/radial_rings.gd, from Shell's commands) round the pointer, the part in its hole; move toward one and let go, back to the hole or Esc for none; a flick after the arm chooses unseen; Colour, Hide and View open a second ring, Colour previewed on the part; a plain right click is still the part's menu; a finger's long press on a phone, slide and lift; the menu key or Shift+F10 for the keys: arrows, Return, 1-8; Simple's own ring by the right button)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "radial menu probe",
+      "entry": "src/dev/radial_menu_probe.gd",
+      "reach": "tools/probe.sh radial_menu_probe --pictures=DIR   (1280x800: opens in the first frame after its threshold, every item of every ring the same as its menu row by the model's bytes, a flick, Esc and the hole cancel, the menu key, frames on 10218); tools/probe.sh radial_menu_phone_probe --pictures=DIR (390x844 by finger)",
+      "area": "building"
     }
   ]
 }

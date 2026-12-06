@@ -204,6 +204,10 @@ const PATHS: Dictionary[StringName, String] = {
 	# webstart12: the figure rules' tables, 25k tokens of literals compiled
 	# at every start for a figure nobody had made (Minifig.table).
 	&"MinifigData": "res://src/minifig/minifig_data.gd",
+	# radialmenu: the radial menu's rings, which name its ring (ui/, in the
+	# web's data pack with the rest of the design system): made after the
+	# start (Main._make_radial).
+	&"RadialRings": "res://src/ui/radial_rings.gd",
 }
 
 ## How long each one took to load, in ms, by name, from the first ask:
