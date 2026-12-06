@@ -9398,6 +9398,9 @@ func _warm_first_pick() -> void:
 		Later.script(&"JointMarks").warm(builder, at)
 	add_child(_looks_warm)
 	_looks_warm.run()
+	# And what Select all and Select by run, compiled on a worker: compiled by
+	# the first Ctrl-A, it was 27 ms of that frame on 10218-1 (perfbulk).
+	Later.script_in_background(&"SelectBy", null)
 
 
 ## Every look drawn once before it is needed ([method _warm_first_pick]).
@@ -11432,6 +11435,10 @@ func _on_model_changed() -> void:
 ## a deliberate change taking the last part off lets an empty model be
 ## written over a file with parts in it (ModelStore.emptied).
 func _on_model_edited() -> void:
+	# What the model's change asked for at the frame's end (_edited_soon) is
+	# done now, after it: a Delete went through all of this twice, its parts'
+	# removed signals asking again for what it then did itself (perfbulk).
+	_edit_coming = false
 	# The model changed, by anyone: the first screen has done its work.
 	if _studio_start != null:
 		_studio_start.call("close", "edited")
@@ -11919,6 +11926,11 @@ func _tell_bin_selection() -> void:
 	# of Orthanc's parts on Ctrl-A, and the bin counted them again.
 	if _swatch_paints():
 		var facts: SelectionFacts = SelectionFacts.of(_builder, _world, _library)
+		# A big selection's, once the latest facts are all counted (perfbulk,
+		# SelectionFacts.when_whole): the note as it was until then.
+		if not facts.is_whole():
+			SelectionFacts.when_whole(_tell_bin_selection)
+			return
 		_bin.show_counts(facts.kinds, facts.colours)
 	else:
 		_bin.show_counts({}, {})

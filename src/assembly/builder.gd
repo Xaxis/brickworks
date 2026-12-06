@@ -788,8 +788,19 @@ func _apply(step: Dictionary) -> Dictionary:
 	# improvement on recolouring them one at a time.
 	if step.get("undo", "") == "group":
 		var back: Array = []
-		for inner: Variant in step.get("steps", []):
-			back.append(_apply(inner))
+		var inner: Array = step.get("steps", [])
+		var at: int = 0
+		while at < inner.size():
+			# A run of parts put back or taken off, as a Delete, a paste and
+			# their undos keep them: the world and the lattice changed for the
+			# run in one pass each (perfbulk), each reverse as one step's.
+			var run: int = _run_of_parts(inner, at)
+			if run >= RUN_FROM:
+				back.append_array(_apply_run(inner, at, run))
+				at += run
+				continue
+			back.append(_apply(inner[at]))
+			at += 1
 		back.reverse()
 		var reverse: Dictionary = {"undo": "group", "steps": back}
 		# What it is called comes back with it, so a step redone reads
@@ -1075,14 +1086,7 @@ func _apply(step: Dictionary) -> Dictionary:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
 		if brick == null:
 			return step
-		var reverse: Dictionary = {
-			"undo": "add",
-			"part": brick.part_id,
-			"color": brick.color_code,
-			"transform": brick.transform,
-			"group": brick.group, "unit": brick.unit, "step": brick.step, "was": brick.id,
-			"cover": lattice.cover_of(brick_id), "maker": brick.maker,
-		}
+		var reverse: Dictionary = _taken_off(brick)
 		lattice.release(brick_id)
 		world.remove_brick(brick_id)
 		return reverse
@@ -1116,6 +1120,97 @@ func _apply(step: Dictionary) -> Dictionary:
 		if step.has("was"):
 			renumber(int(step["was"]), new_id)
 	return {"undo": "remove", "brick": new_id}
+
+
+## [param brick] as a step that puts it back where it stands now: what a
+## Delete keeps of each part, and the undo of putting one down.
+func _taken_off(brick: BrickWorld.Brick) -> Dictionary:
+	return {"undo": "add", "part": brick.part_id, "color": brick.color_code,
+		"transform": brick.transform, "group": brick.group, "unit": brick.unit, "step": brick.step,
+		"was": brick.id, "cover": lattice.cover_of(brick.id), "maker": brick.maker}
+
+
+## How many steps a group's run of plain part steps must have to be applied
+## as one ([method _apply_run]); fewer go one at a time.
+const RUN_FROM := 8
+
+
+## How many steps of [param steps] from [param at] on are one kind of plain
+## part step, each put back ("add") or each taken off ("remove"), that
+## [method _apply_run] applies as [method _apply] would one by one: a part
+## taken off with nothing in hand (a step that names a part in hand lets go
+## of the hand first, which moves the rest of it).
+func _run_of_parts(steps: Array, at: int) -> int:
+	var first: Variant = steps[at]
+	if not first is Dictionary:
+		return 0
+	var kind: String = str((first as Dictionary).get("undo", ""))
+	if kind == "remove":
+		if not (_hand.is_empty() and world.hand().is_empty()):
+			return 0
+	elif kind != "add":
+		return 0
+	var end: int = at
+	while end < steps.size() and steps[end] is Dictionary \
+			and str((steps[end] as Dictionary).get("undo", "")) == kind:
+		end += 1
+	return end - at
+
+
+## [param count] steps of [param steps] from [param at] on, a run
+## [method _run_of_parts] found, applied as [method _apply] applies each in
+## turn and their reverses, in the same order: the world's bricks put down or
+## taken off in one pass (BrickWorld.add_bricks, remove_bricks) and the
+## lattice's covers in another (BrickLattice.occupy_many, release_many).
+## Each part's own changes read only that part, so doing every part's
+## before the next part's leaves what one at a time leaves.
+func _apply_run(steps: Array, at: int, count: int) -> Array:
+	var out: Array = []
+	if str((steps[at] as Dictionary).get("undo", "")) == "remove":
+		var going := PackedInt64Array()
+		var taken: Dictionary = {}
+		for n: int in range(at, at + count):
+			var step: Dictionary = steps[n]
+			var brick: BrickWorld.Brick = world.get_brick(_live(int(step["brick"])))
+			# Gone already (or named twice in the run, gone by its first):
+			# its own reverse, as _apply has it.
+			if brick == null or taken.has(brick.id):
+				out.append(step)
+				continue
+			out.append(_taken_off(brick))
+			going.append(brick.id)
+			taken[brick.id] = true
+		lattice.release_many(going)
+		world.remove_bricks(going)
+		return out
+	var specs: Array = []
+	for n: int in range(at, at + count):
+		var step: Dictionary = steps[n]
+		specs.append([str(step.get("part", "")), int(step.get("color", 0)),
+			step.get("transform", Transform3D.IDENTITY), int(step.get("was", 0)),
+			str(step.get("maker", ""))])
+	var made: PackedInt64Array = world.add_bricks(specs)
+	var covers: Array = []
+	for n: int in count:
+		var step: Dictionary = steps[at + n]
+		var new_id: int = made[n]
+		if new_id != 0:
+			var brick: BrickWorld.Brick = world.get_brick(new_id)
+			brick.group = str(step.get("group", ""))
+			brick.unit = str(step.get("unit", ""))
+			brick.step = int(step.get("step", -1))
+			if new_id != int(step.get("was", new_id)):
+				brick.origin = world.gone_origin(int(step["was"]))
+			var cover: Variant = step.get("cover")
+			if cover is Array and not ((cover as Array)[0] as PackedInt32Array).is_empty():
+				covers.append([new_id, cover])
+			else:
+				covers.append([new_id, boxes_for(library.mesh_for(str(specs[n][0])), specs[n][2])])
+			if step.has("was"):
+				renumber(int(step["was"]), new_id)
+		out.append({"undo": "remove", "brick": new_id})
+	lattice.occupy_many(covers)
+	return out
 
 
 ## Brick ids that went and came back as another: old id -> new id. Ids
@@ -1619,13 +1714,20 @@ func _living_selection() -> PackedInt64Array:
 	var alive := PackedInt64Array()
 	var gone: Array = []
 	var unseen: Array = []
-	for brick_id: int in selection:
-		if world.get_brick(brick_id) == null:
-			gone.append(brick_id)
-		elif is_ahead(brick_id):
-			unseen.append(brick_id)
-		else:
-			alive.append(brick_id)
+	# Asked of the world in one call, and of the step showing only when it
+	# has parts still to come: a call or two a part was 6 ms of a Delete of
+	# a 1,056-part sub-assembly, profiled (perfbulk).
+	var standing: Array = world.standing(selection)
+	var ahead: Dictionary = lattice.ahead if _every_step == 0 and lattice != null else {}
+	if ahead.is_empty():
+		alive = standing[0]
+	else:
+		for brick_id: int in standing[0]:
+			if ahead.has(brick_id):
+				unseen.append(brick_id)
+			else:
+				alive.append(brick_id)
+	gone = standing[1]
 	for brick_id: int in gone + unseen:
 		selection.erase(brick_id)
 	# Not on show, it is still the selection's, as a step back's are
@@ -1659,14 +1761,22 @@ func paint_selection(color_code: int) -> int:
 func remove_selection() -> int:
 	var alive: PackedInt64Array = _living_selection()
 	var steps: Array = []
+	# Taken off together: the lattice and the world each changed in one pass
+	# (perfbulk), every part's step written first, as each reads only its own
+	# part. A part in hand is let go of by the world as it goes
+	# (BrickWorld._hand_change), which puts the rest of the hand back where
+	# it stood: one at a time then, each step read as the one before left it.
+	var together: bool = world.hand().is_empty()
 	for brick_id: int in alive:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
-		steps.append({"undo": "add", "part": brick.part_id,
-			"color": brick.color_code, "transform": brick.transform,
-			"group": brick.group, "unit": brick.unit, "step": brick.step, "was": brick.id,
-			"cover": lattice.cover_of(brick_id), "maker": brick.maker})
-		lattice.release(brick_id)
-		world.remove_brick(brick_id)
+		steps.append(_taken_off(brick))
+		if not together:
+			lattice.release(brick_id)
+			world.remove_brick(brick_id)
+	if together:
+		lattice.release_many(alive)
+		world.remove_bricks(alive)
+	for brick_id: int in alive:
 		removed.emit(brick_id)
 	if steps.is_empty():
 		return 0
@@ -4388,6 +4498,9 @@ func _put_carried() -> int:
 	# one its author gave none to in its sub-model's first, as a file read
 	# again has it.
 	var stepped_in: bool = bringing and _brought_stepped()
+	# Each part's cover put in once all are down, in one pass (perfbulk):
+	# nothing the parts are named or stepped by reads the lattice.
+	var covers: Array = []
 	for item: Dictionary in carrying.placements(self):
 		var group: String = str(item["group"])
 		var unit: String = str(item.get("unit", ""))
@@ -4416,9 +4529,12 @@ func _put_carried() -> int:
 		# line; a model put in whole, in the step its author gave it.
 		world.get_brick(brick_id).step = maxi(int(item.get("step", -1)), 0 if stepped_in else -1) \
 			if bringing else _new_step(world.get_brick(brick_id))
-		lattice.occupy_boxes(brick_id, item["boxes"])
+		covers.append([brick_id, item["boxes"]])
 		steps.append({"undo": "remove", "brick": brick_id})
 		ids.append(brick_id)
+	lattice.occupy_many(covers)
+	if ids.size() >= BrickWorld.MANY:
+		world.written_next_frame()
 	if ids.is_empty():
 		return 0
 	var words: String = "pasted %s" % _many(ids.size())

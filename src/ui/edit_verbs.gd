@@ -728,6 +728,9 @@ func select_by(kind: String) -> int:
 					and int(_all_at_step["selected"]) == builder.selection.size():
 				_all_at_step = {}
 				every_step.call()
+			if not builder.at_a_step() and builder.lattice.ahead.is_empty() \
+					and (assemblies == null or assemblies.entered.is_empty()):
+				return _select_all_shown()
 			found = Later.script(&"SelectBy").inverse(world, {}, scenery)
 			if builder.at_a_step():
 				var took: int = select_found(_in_reach(found))
@@ -749,16 +752,50 @@ func select_by(kind: String) -> int:
 	return select_found(_in_reach(found))
 
 
+## Select all, nothing entered and the timeline at no step: every part on
+## show, as SelectBy.inverse finds them and select_found takes them, in one
+## walk of the model and with one signal (perfbulk). The two walks and a
+## copy between were 17 ms of Orthanc's Ctrl-A, profiled.
+func _select_all_shown() -> int:
+	_all_at_step = {}
+	var selection: Dictionary = builder.selection
+	selection.clear()
+	var unseen: Dictionary = builder.lattice.unseen
+	var locked: Dictionary = builder.locked
+	if unseen.is_empty() and locked.is_empty():
+		for brick: BrickWorld.Brick in world.bricks():
+			if not brick.hidden and not scenery.has(brick.id):
+				selection[brick.id] = true
+	else:
+		for brick: BrickWorld.Brick in world.bricks():
+			var brick_id: int = brick.id
+			if brick.hidden or scenery.has(brick_id) or unseen.has(brick_id) or locked.has(brick_id):
+				continue
+			selection[brick_id] = true
+	builder.selection_changed.emit(selection.size())
+	return selection.size()
+
+
 ## Select these bricks, leaving out the hidden and the locked, and at a step
 ## of the timeline what it has not put on yet: how many that was.
 func select_found(found: Array) -> int:
 	_all_at_step = {}
 	builder.selection.clear()
-	for brick_id: int in builder.shown_only(PackedInt64Array(found)):
-		if not builder.lattice.unseen.has(brick_id) and not builder.is_locked(brick_id):
-			builder.selection[brick_id] = true
-	builder.selection_changed.emit(builder.selection.size())
-	return builder.selection.size()
+	# Set in one step, with one signal: the parts not shown and the locked
+	# asked of only where there are any (perfbulk).
+	var unseen: Dictionary = builder.lattice.unseen
+	var locked: Dictionary = builder.locked
+	var selection: Dictionary = builder.selection
+	var ids: PackedInt64Array = builder.shown_only(PackedInt64Array(found))
+	if unseen.is_empty() and locked.is_empty():
+		for brick_id: int in ids:
+			selection[brick_id] = true
+	else:
+		for brick_id: int in ids:
+			if not unseen.has(brick_id) and not locked.has(brick_id):
+				selection[brick_id] = true
+	builder.selection_changed.emit(selection.size())
+	return selection.size()
 
 
 ## Of [param found], what is inside the sub-assembly entered (all of it with
