@@ -98,6 +98,9 @@ const DEFAULTS: Dictionary = {
 	# box, off in Simple, each kept on its own.
 	"weak_joints": true,
 	"weak_joints_simple": false,
+	# How many times a phone has told how a finger moves what is selected
+	# (PhoneShell._tell_selected): twice, then never again.
+	"phone_selected_told": 0,
 	"snap": "stud",
 	"turn_step": 90.0,
 	# What a new model stands on (ModelFloor, Settings): the words after
