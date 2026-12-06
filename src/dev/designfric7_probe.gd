@@ -58,6 +58,9 @@ func _run() -> void:
 	await _slits()
 	await _figure_on_tiles()
 	await _doors()
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--resave="):
+			await _resave(arg.trim_prefix("--resave="))
 
 	print("\ndesignfric7_probe: %d passed, %d FAIL" % [_passes, _fails])
 	_socket.stop()
@@ -183,6 +186,47 @@ func _doors() -> void:
 			_ok(parts >= 3 and not said.to_lower().contains("overlap"),
 				"door %s at its frame %s's x, y, z, rot %d is built, no overlap" % [pair[0],
 					pair[1], rot], said)
+
+
+## 6. Saved designs opened and saved again, unedited, byte for byte: each a
+## copy of a file in [param listed] (one path a line), opened as a person
+## opens a file and saved over itself (--resave=FILE, run by hand).
+func _resave(listed: String) -> void:
+	print("\n6. saved designs opened and saved again")
+	var same: int = 0
+	var tried: int = 0
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://df7_resave"))
+	for line: String in FileAccess.get_file_as_string(listed).split("\n", false):
+		var source: String = line.strip_edges()
+		if not FileAccess.file_exists(source):
+			continue
+		tried += 1
+		var copy: String = ProjectSettings.globalize_path("user://df7_resave/%02d_%s.ldr"
+			% [tried, source.get_base_dir().get_file()])
+		var before: PackedByteArray = FileAccess.get_file_as_bytes(source)
+		var out := FileAccess.open(copy, FileAccess.WRITE)
+		out.store_buffer(before)
+		out.close()
+		_main.call("clear_model")
+		await _frames(3)
+		_main.call("_open", copy)
+		for _n: int in 600:
+			await process_frame
+			if _store.awaited.is_empty() and _world.brick_count() > 0:
+				break
+		await _frames(10)
+		var playback: Variant = _main.get("_playback")
+		if playback is BuildPlayback and (playback as BuildPlayback).is_playing():
+			(playback as BuildPlayback).stop()
+		_main.call("save_model", copy)
+		await _frames(5)
+		var after: PackedByteArray = FileAccess.get_file_as_bytes(copy)
+		if after == before:
+			same += 1
+		else:
+			print("  differs: %s (%d bytes, was %d)" % [source, after.size(), before.size()])
+	_ok(tried > 0 and same == tried, "%d of %d saved designs opened and saved byte for byte"
+		% [same, tried], "")
 
 
 func _ok(cond: bool, what: String, said: String) -> void:
