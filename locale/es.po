@@ -20481,3 +20481,23 @@ msgstr "Expandir %s"
 
 msgid "More tools"
 msgstr "Más herramientas"
+msgid "Transform"
+msgstr "Transformar"
+
+msgid "Toolbar"
+msgstr "Barra de herramientas"
+
+msgid "Menu on a part"
+msgstr "Menú en una pieza"
+
+msgid "Menu on a sub-assembly"
+msgstr "Menú en un subconjunto"
+
+msgid "Menu on a step"
+msgstr "Menú en un paso"
+
+msgid "Menu on empty space"
+msgstr "Menú en un espacio vacío"
+
+msgid "With %s"
+msgstr "Con %s"

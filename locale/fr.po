@@ -20481,3 +20481,25 @@ msgstr "Déplier %s"
 
 msgid "More tools"
 msgstr "Autres outils"
+msgstr "Placer"
+
+msgid "Transform"
+msgstr "Transformer"
+
+msgid "Toolbar"
+msgstr "Barre d’outils"
+
+msgid "Menu on a part"
+msgstr "Menu sur une pièce"
+
+msgid "Menu on a sub-assembly"
+msgstr "Menu sur un sous-ensemble"
+
+msgid "Menu on a step"
+msgstr "Menu sur une étape"
+
+msgid "Menu on empty space"
+msgstr "Menu sur un espace vide"
+
+msgid "With %s"
+msgstr "Avec %s"

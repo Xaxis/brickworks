@@ -1577,9 +1577,18 @@ func go_to_step_control(number: int) -> Control:
 ## parts' pictures, which slide. Read before the buttons have it: a swipe
 ## that ends on the button it began on is no press of it.
 func _input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	# A right click anywhere on the bar: the menu on a step, for the step
+	# showing (Commands.CONTEXT's "step"), as the timeline of every video
+	# and animation program has one. Not in Simple, whose bar is its own.
+	if button != null and button.button_index == MOUSE_BUTTON_RIGHT and not button.pressed \
+			and shell != null and is_visible_in_tree() and not Phone.on() \
+			and get_global_rect().has_point(button.position):
+		get_viewport().set_input_as_handled()
+		shell.open_context(button.position, "step")
+		return
 	if not _compact or not visible:
 		return
-	var button := event as InputEventMouseButton
 	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
 		if button.pressed:
 			_swipe_from = button.position if _swipes_at(button.position) else Vector2(-1, -1)

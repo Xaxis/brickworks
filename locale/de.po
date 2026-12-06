@@ -20481,3 +20481,25 @@ msgstr "%s ausklappen"
 
 msgid "More tools"
 msgstr "Weitere Werkzeuge"
+msgstr "Platzieren"
+
+msgid "Transform"
+msgstr "Bewegen und drehen"
+
+msgid "Toolbar"
+msgstr "Werkzeugleiste"
+
+msgid "Menu on a part"
+msgstr "Menü an einem Teil"
+
+msgid "Menu on a sub-assembly"
+msgstr "Menü an einer Baugruppe"
+
+msgid "Menu on a step"
+msgstr "Menü an einem Schritt"
+
+msgid "Menu on empty space"
+msgstr "Menü auf freier Fläche"
+
+msgid "With %s"
+msgstr "Mit %s"

@@ -32,6 +32,7 @@ ui:the model as a tab
 ui:the selection's floating bar
 ui:columns sized by a drag
 ui:status bar
+ui:one command registry
 ui:controls panel and hint
 ui:tooltips let clicks through
 ui:what the app is busy with
