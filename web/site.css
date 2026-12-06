@@ -2942,7 +2942,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	.steps-layout { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
 	.steps-stage { aspect-ratio: 1 / 1; }
 	.steps-side { position: static; }
-	.steps-parts { max-height: none; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+	.steps-parts { max-height: none; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 	/* The bar at the foot of the screen, over the page, where a thumb is. */
 	.steps-bar { position: sticky; bottom: 0; z-index: 5; margin-inline: calc(-1 * var(--gutter)); padding: var(--s-2) var(--gutter) calc(var(--s-2) + env(safe-area-inset-bottom));
 		background: var(--panel); border-top: 1px solid var(--line); box-shadow: var(--shadow-2); }

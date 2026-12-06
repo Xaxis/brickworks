@@ -234,6 +234,9 @@ async function preparePrint(only = 0) {
     const picture = document.createElement("img");
     picture.alt = say("The model at step {n}", { n: number(s) });
     picture.src = view.snapshot();
+    // Decoded before the page is printed: a data address decodes late, and
+    // the print preview drew the pictures' words in their place.
+    await picture.decode().catch(() => check.errors.push(`print picture ${s}`));
     const list = document.createElement("ul");
     list.className = "steps-parts";
     for (const lot of newParts(s)) {
