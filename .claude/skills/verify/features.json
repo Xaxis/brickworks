@@ -4244,6 +4244,14 @@
       "tests": []
     },
     {
+      "id": "cli:sound and touch in a browser",
+      "kind": "cli",
+      "entry": "tools/web/buildsound_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; tools/export.sh web; node tools/web/relay_server.mjs 14341 --static=build/web & node tools/web/buildsound_flow.mjs --url=http://127.0.0.1:14341/index.html --out=DIR   (no AudioContext before the first press, one running after it, the bank made into buffers, Settings' kinds and a part clicked down play on the page and reach the speakers; a phone's tap buzzes; or --url=<preview>/app with BW_BYPASS)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:sound_settings probe",
       "kind": "cli",
       "entry": "src/dev/sound_settings_probe.gd",
