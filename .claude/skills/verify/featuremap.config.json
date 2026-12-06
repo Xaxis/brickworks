@@ -8060,6 +8060,13 @@
       "entry": "src/dev/partsdock_probe.gd",
       "reach": "tools/probe.sh partsdock_probe --search (headless: 30 queries' first results p95 under 50 ms, 20 builder queries' part in the first row, a colour named, prints folded, Favourites, a kind, a pool of tiles); PROBE_SIZE=1280x720 tools/probe.sh partsdock_probe --pictures=DIR --place (mounted where the parts column is: pictures dark and light, scrolling with pictures, 3001 dragged and clicked from the dock and the bin, Save's bytes the same); 1920x1080, and 390x844 with --phone",
       "area": "parts"
+    },
+    {
+      "kind": "ui",
+      "label": "the selection card",
+      "entry": "src/ui/studio/selection_card.gd",
+      "reach": "godot --path .  (click a part in Full: down the right its picture, name and number, colour swatches of the colours it was made in, X Y Z Turn Tilt Roll to type, its step with − and +, a note; on a phone Properties on the bar beside it opens the same in a sheet)",
+      "area": "building"
     }
   ]
 }

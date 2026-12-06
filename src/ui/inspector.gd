@@ -100,7 +100,7 @@ var _hide_button: Button
 ## sticker on: under its name, with how many there are.
 var _versions_button: Button
 ## The one selected part's picture in its colour (PartThumbnails).
-var _picture: TextureRect
+var _picture: ThumbTile
 
 ## What was last shown, so nothing is redrawn while nothing changes.
 var _shown: String = ""
@@ -206,12 +206,12 @@ func _ready() -> void:
 
 	# The part's picture over its name, in its colour (studioshell): what is
 	# selected seen at once, as the parts' tiles show it.
-	_picture = TextureRect.new()
+	# A tile as the parts' grids draw theirs (ThumbTile): its place held while
+	# the picture is drawn, which then fades in.
+	_picture = ThumbTile.new()
 	_picture.name = "part_picture"
-	_picture.custom_minimum_size = Vector2(0, 72)
-	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picture.custom_minimum_size = Vector2(88, 72)
+	_picture.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_picture.visible = false
 	_body.add_child(_picture)
 	_title = _text(14, 0.95)
@@ -630,7 +630,8 @@ func _show_one(brick: BrickWorld.Brick) -> void:
 	var thumbnails: Variant = shell.app.get("_thumbnails") if shell.app != null else null
 	_picture.visible = not compact and thumbnails != null
 	if _picture.visible:
-		_picture.texture = (thumbnails as PartThumbnails).request(brick.part_id, brick.color_code)
+		_picture.show_part(brick.part_id, brick.color_code)
+		(thumbnails as PartThumbnails).watch(self, [_picture] as Array[ThumbTile])
 	_place.visible = true
 	_actions.visible = true
 	_colour_row.visible = true

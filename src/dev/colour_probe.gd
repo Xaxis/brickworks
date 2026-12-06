@@ -327,6 +327,18 @@ func _open_bin(bin: PartsBin) -> void:
 		await create_timer(SideDock.SLIDE_SECONDS * 2.0).timeout
 		for _n: int in 10:
 			await process_frame
+	# Under the studio's frame the left column shows the parts browser
+	# (partsdock) and the bin's column is made under it, out of sight; the
+	# bin's pictures are still a phone's Parts sheet's, so they are checked
+	# with its column brought back into sight for the check.
+	var stack: Control = _main.get("_stack")
+	if _main.get("_frame") != null and stack != null and not stack.visible:
+		var browser: Control = _main.get("_parts_dock")
+		if browser != null:
+			browser.visible = false
+		stack.visible = true
+		for _n: int in 10:
+			await process_frame
 	var scroll: Control = bin.get("_scroll")
 	_say("the parts bin is open beside the model (%s wide)" % scroll.size.x,
 		dock.is_open() and scroll.is_visible_in_tree() and scroll.size.x > 100.0)

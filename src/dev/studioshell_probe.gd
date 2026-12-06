@@ -82,6 +82,11 @@ func _run() -> void:
 		var rail: Control = frame.get("rail")
 		_check("the tool rail is in sight", rail != null and rail.is_visible_in_tree())
 		var making: Control = frame.get("make_tools")
+		var room: float = (_main.get("_over_model") as Control).size.y
+		var fits_words: bool = float(rail.get("labelled_tall")) + making.size.y + 36.0 <= room
+		_check("...its tools named under their pictures where they fit (%s; %.0f with words in %.0f)"
+			% ["named" if not bool(rail.get("_compact")) else "pictures alone",
+				float(rail.get("labelled_tall")), room], bool(rail.get("_compact")) != fits_words)
 		var viewing: Control = frame.get("view_tools")
 		_check("...clear of the making tools at the model's foot (%s, %s)" % [rail.get_global_rect(),
 			making.get_global_rect()], not rail.get_global_rect().intersects(making.get_global_rect()))
@@ -131,7 +136,28 @@ func _run() -> void:
 					seen != null and not covers)
 			var props: SideDock = _main.get("_props_dock")
 			_check("what is selected is in sight down the right", props != null and props.is_open())
+			var card: Control = _main.get("_selection_card")
+			var named: Dictionary = card.call("controls_by_name") if card != null else {}
+			_check("...as the selection card: its name, colour swatches and place fields, the old panel out of sight",
+				card != null and card.is_visible_in_tree() and named.has("prop_x")
+				and not shell.inspector.is_visible_in_tree())
 		await _shot(tag + "_2_part_selected")
+		# A phone: what is selected in a sheet from its bar beside the part.
+		if _phone:
+			var phone_bar: Control = _main.get("_phone_selection_bar")
+			_check("a phone has the bar beside the selection, with Properties",
+				phone_bar != null and phone_bar.is_visible_in_tree()
+				and phone_bar.find_child("selection_inspect", true, false) != null)
+			_main.call("_inspect_on_phone")
+			await _settle()
+			var sheets: Array = BwDialog.open_now()
+			var card: Control = sheets[-1].find_child("SelectionCard", true, false) if not sheets.is_empty() else null
+			_check("...which opens the selection card in a sheet (%d up)" % sheets.size(),
+				card != null and card.is_visible_in_tree())
+			await _shot(tag + "_3_selection_sheet")
+			if not sheets.is_empty():
+				sheets[-1].close(BwDialog.Result.DISMISSED)
+				await _settle()
 	if not _big.is_empty() and frame != null:
 		await _timing(frame)
 	await _finish()

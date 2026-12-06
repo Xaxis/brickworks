@@ -10,7 +10,7 @@ nav: Figures, prints and made parts
 description: Build a minifigure from real parts, draw prints and stickers, and make a part the LEGO Group never made.
 ---
 
-Here you make what the parts catalogue does not have: a minifigure of your own, a print or a sticker on any part, a printed version the LEGO Group made, or a whole new part. All of it is in the **Make** menu, and the parts bin has **Make a part…**, **Print…** and **Stickers…** at its top. What you make goes in the parts bin, under **Custom**, **My prints** or **My stickers**, and inside every model that uses it, so the file opens anywhere.
+Here you make what the parts catalogue does not have: a minifigure of your own, a print or a sticker on any part, a printed version the LEGO Group made, or a whole new part. All of it is in the **Make** menu. What you make goes in the parts bin, under **Custom**, **My prints** or **My stickers**, and inside every model that uses it, so the file opens anywhere.
 
 ## The minifigure builder {#minifig}
 

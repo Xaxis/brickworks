@@ -163,6 +163,25 @@ def test_what_the_start_reads_is_a_pack_beside_it(split: Path) -> None:
                                    "ui/components/bw_dialog.gdc", "ui/components/bw_dialog.gd.remap"])
 
 
+def test_every_preload_of_the_first_screen_goes_with_the_engine() -> None:
+    """What the first screen's scripts preload (a shader, a theme and the type
+    it names, a component's scene), read from the sources, is in the pack the
+    engine waits for: a preload in the data pack is no file when the script
+    compiles, and the start fails (simpleshell, 12-06: StudioLook's theme).
+    The design system's themes go there; a component scene nothing preloads
+    waits, and one the first screen preloads does not."""
+    later = pck_split.later_scripts()
+    first = pck_split.first_reads()
+    assert first, "the first screen preloads nothing: start_closure.first_reads read nothing"
+    wrong = sorted(p for p in first if pck_split.where(p.removeprefix("res://"), later, first) != "index.pck")
+    assert not wrong, wrong
+    assert pck_split.where("ui/theme/brickworks_dark.tres", later, first) == "index.pck"
+    assert pck_split.where("ui/theme/fonts/InterText-400.ttf", later, first) == "index.pck"
+    assert pck_split.where("ui/components/bw_dialog.tscn", later, frozenset()) == "index.data.pck"
+    assert pck_split.where("ui/components/bw_dialog.tscn", later,
+                           frozenset({"res://ui/components/bw_dialog.tscn"})) == "index.pck"
+
+
 def test_only_the_scripts_the_first_screen_compiles_stay_with_the_engine() -> None:
     """The app's own split, read from its sources: main.gd and what it names
     stay; Later's classes, and what only they name, go with the data pack."""

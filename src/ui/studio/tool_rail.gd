@@ -46,7 +46,7 @@ static func groups() -> Array:
 
 func _ready() -> void:
 	name = "ToolRail"
-	StudioLook.dress(self, &"Popover")
+	StudioLook.dress(self, &"ToolRail")
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	accessibility_name = tr("Tools")
 	var column := VBoxContainer.new()
@@ -60,13 +60,19 @@ func _ready() -> void:
 		for item: Array in group:
 			column.add_child(_tool(str(item[0]), str(item[1])))
 	show_state()
+	labelled_tall = get_combined_minimum_size().y
+
+
+## How tall the rail is with its words, measured as it is made: a container's
+## least size read again in the frame its buttons changed is the old one.
+var labelled_tall: float = 0.0
 
 
 func _tool(command: String, picture: String) -> Button:
 	var caption: String = commands.label(command) if commands != null else command
 	var button := Button.new()
 	button.name = "tool_" + command
-	button.theme_type_variation = &"ToolButton"
+	button.theme_type_variation = &"RailButton"
 	button.text = caption
 	button.set_meta("caption", caption)
 	button.icon = StudioLook.icon(picture, ICON, self)

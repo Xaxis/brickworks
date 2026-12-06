@@ -16,12 +16,12 @@ This page is a map of the window, what Properties holds, and every setting. Sett
 ![The Brickworks window with a part of the red car selected, eight parts outlined and numbered: the top bar, the tool rail, the parts, the selection's bar, the view cube, the tools at the model's foot, Properties and the colours down the right, and the status bar.](/docs/img/panels-window.webp "The window: 1 top bar, 2 tools, 3 parts, 4 the selection's bar, 5 view cube, 6 view tools and ?, 7 Properties and colours, 8 status bar.")
 
 1. **Top bar**: the Brickworks menu at the far left (Find a command, the docs, About), the menus, your model as a tab (a dot while it has changes not saved; × closes it and + starts another, each asking first as **File › New** does), **Find a command**, Undo and Redo, **Simple | Full**, **Share** and **Account** at the far right. In a narrow window the menus fold into **…**, the last first.
-2. **Tools**, down the model's left, each named under its picture: Select, Place, Move, Turn, Hinge, Connect, Paint, Clone, Hide, Delete and Measure. Rest on one for its key. Every button is the same command as its menu row and its key, under the same name.
-3. **Parts**, the parts alone, with **Make a part…**, **Print…** and **Stickers…** at its top.
+2. **Tools**, at the model's top left, in the groups the toolbar has: Select and Hide; Place, Clone, Connect and Delete; Move, Rotate, Hinge and Mirror; Paint; a sub-assembly and Measure. Each is named under its picture where the window is tall enough, its picture alone where it is not; rest on one for its name and key.
+3. **Parts**: the search first, then All, Recent, Favourites and Fits and the kinds of part, in big pictures; drag one into the model, or click it to hold it. The swatch at its top is the colour of the next part; press it for every colour.
 4. **The selection's bar**: click a part and a bar stands beside it with Turn, its colour, Copy, Hinge, Delete and **More** (the part's menu). It never covers what is selected, and follows it as the view turns.
 5. **View cube** ([The view](/docs/the-view#view-cube)).
 6. **View tools**, at the model's foot on the right: Orbit, Pan, Zoom, Fit, Cut away, X-ray and **?**, which shows the key strip: the commonest keys and mouse moves in a row along the model's foot, each until you have used it three times (**View › Panels › Key strip** too). **Steps**, **Instructions**, **Render** and **Parts list** are at its foot on the left.
-7. **Properties**, the model tree and the colours, down the right. Where the window has room for both columns it is open beside the parts; where it was folded it opens when you select a part. With the assistant on, it has a tab of its own on the same strip, and one shows at a time.
+7. **What is selected**, down the right: the part's picture, name and number; its colour, with a swatch for every colour it was made in (click one to paint it, or **All colours**); X, Y and Z, Turn, Tilt and Roll to type; its step, with − and + to move it a step earlier or later; and a note pinned to it. The model tree (folded) and every colour are under it. It comes into sight when you select a part and goes when nothing is selected, so the model has the room; its rail opens it any time. On a phone, **Properties** on the bar beside the part opens the same in a sheet. With the assistant on, it has a tab of its own on the same strip, and one shows at a time.
 8. **Status bar**: facts only: how many parts, whether it stands and its weight, where a part in hand would go, the size, how many are selected, and the snap and turn step (click them to choose). What the app says after you do something shows for a few seconds in a note over the model's foot. In a narrow window the fields give way, the least wanted first.
 
 Drag the inner edge of the parts or of Properties to make it wider or narrower; the width is kept for next time. Rest on a control for its tooltip; it never blocks a click. A long job shows a bar at the foot with **Cancel**. To ask what any control does, use [What's This?](/docs/accessibility#whats-this).
@@ -30,6 +30,7 @@ Drag the inner edge of the parts or of Properties to make it wider or narrower; 
 ui:the studio frame
 ui:the model as a tab
 ui:the selection's floating bar
+ui:the selection card
 ui:columns sized by a drag
 ui:status bar
 ui:one command registry

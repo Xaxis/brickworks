@@ -60,6 +60,9 @@ var _frame: Node = null
 ## A phone's bar beside the selection (src/ui/studio/selection_bar.gd), the
 ## frame's own on a desktop; null on a desktop.
 const SelectionBarScript := preload("res://src/ui/studio/selection_bar.gd")
+const SelectionCardScript := preload("res://src/ui/studio/selection_card.gd")
+## Under the frame, what is selected, down the right (_mount_selection_card).
+var _selection_card: ScrollContainer = null
 const CommandsAdapterScript := preload("res://src/ui/studio/commands_adapter.gd")
 var _phone_selection_bar: Control = null
 ## The properties' column opened by a selection, not by the person: folded
@@ -1899,6 +1902,8 @@ func _page_controls() -> Dictionary:
 	# The studio's frame over the old toolbar's names (studioshell).
 	if _frame != null:
 		named.merge(_frame.controls_by_name(), true)
+	if _selection_card != null:
+		named.merge(_selection_card.controls_by_name(), true)
 	if _split != null:
 		named.merge(_split.controls_by_name())
 	if _phone != null:
@@ -8474,6 +8479,8 @@ func _build_ui() -> void:
 		_phone_selection_bar.room_of = _model_rect
 		_phone_selection_bar.allowed = func() -> bool:
 			return _layer == &"full" and not _builder.holds_lift() and not bool(_phone.call("_any_open"))
+		# What is selected, as the desktop's card, in a sheet (BwSheet).
+		_phone_selection_bar.inspect = _inspect_on_phone
 		# More: the part's own sheet, as a finger held on it opens.
 		_phone_selection_bar.open_more = func(_at: Vector2) -> void:
 			var first: int = int(_builder.selection.keys()[0]) if not _builder.selection.is_empty() else 0
@@ -8518,6 +8525,8 @@ func _build_ui() -> void:
 	colours_column.never_fills(_bin.colours)
 	colours_column.add_section(_bin.colours, "colour_height")
 	_bin.column = colours_column
+	if _frame != null:
+		_mount_selection_card()
 	_counts = _shell.status.counts
 
 	# The ruler, made as it is first taken out.
@@ -10953,6 +10962,17 @@ func _model_rect() -> Rect2:
 		if _tool_column != null and _tool_column.visible:
 			rect.position.x = maxf(rect.position.x, _tool_column.get_global_rect().end.x)
 		rect.size.x = across - SideDock.RAIL_WIDTH - rect.position.x
+	# Under the studio's frame the properties come and go with the selection
+	# (_inspector_follows): the view is centred on the room they leave even
+	# while they are folded, so a click that selects does not slide the model
+	# from under the pointer as they come, nor back as they go (studioshell).
+	# Its right edge held where the properties' column begins, open, folded
+	# or sliding.
+	if _frame != null and _columns == "wide" and _props_dock != null and not _chat_dock.is_open():
+		var edge: float = get_viewport().get_visible_rect().size.x - SideDock.RAIL_WIDTH \
+			- _right_wide() - SideDock.DockGrip.WIDE
+		if rect.end.x > edge and edge - rect.position.x > rect.size.x * 0.5:
+			rect.size.x = edge - rect.position.x
 	# A tablet's panels stand beside the model, as the desktop's columns do.
 	if _phone != null:
 		rect = _phone.model_room(rect)
@@ -11160,6 +11180,58 @@ func _inspector_follows(count: int) -> void:
 	_props_for_selection = count > 0
 	if _props_dock.is_open() != _props_for_selection:
 		_props_dock.set_open(_props_for_selection)
+
+
+## Under the studio's frame, what is selected is the selection card at the
+## top of the right column (src/ui/studio/selection_card.gd): its picture,
+## name and number, its colour as swatches, its place and turn as fields,
+## its step and a note. The properties' panel it replaces stays made, out of
+## sight and idle (Inspector.put_away), for the commands that name it; the
+## model tree and the colour grid stay under the card, the tree folded.
+func _mount_selection_card() -> void:
+	_selection_card = SelectionCardScript.new()
+	_selection_card.shell = _shell
+	_selection_card.thumbnails = _thumbnails
+	_selection_card.all_colours = _colours_for_parts
+	_selection_card.paint = func(code: int) -> void:
+		_on_color_chosen(code)
+		_on_swatch_pressed(code)
+	_selection_card.size_flags_stretch_ratio = 1.6
+	var holder: Control = _side.get_parent()
+	var column := VBoxContainer.new()
+	column.name = "InspectColumn"
+	column.theme = StudioFrameScript.StudioLook.theme()
+	holder.remove_child(_side)
+	column.add_child(_selection_card)
+	column.add_child(_side)
+	_side.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	holder.add_child(column)
+	column.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_props_dock.content = column
+	# The column was the dock's content and was hidden with it while folded.
+	_side.visible = true
+	_shell.inspector.put_away = true
+	_shell.inspector.visible = false
+	_shell.outliner.set_open(false)
+
+
+## On a phone, what is selected in a sheet from the foot of the screen
+## (BwDialog.create gives the BwSheet on a phone's width): the selection card
+## the desktop shows down the right, its swatches painting, its fields moving
+## and turning; Done or a drag down puts it away.
+func _inspect_on_phone() -> void:
+	if _builder.selection.is_empty():
+		return
+	var sheet: BwDialog = BwDialog.create(self, tr("This part"), "", tr("Done"))
+	var card: ScrollContainer = SelectionCardScript.new()
+	card.shell = _shell
+	card.thumbnails = _thumbnails
+	card.paint = func(code: int) -> void:
+		_on_color_chosen(code)
+		_on_swatch_pressed(code)
+	card.custom_minimum_size = Vector2(0, Phone.px(get_viewport(), 360.0))
+	sheet.body().add_child(card)
+	await sheet.ask(self)
 
 
 ## The parts browser's swatch pressed: the full colour grid, under the
