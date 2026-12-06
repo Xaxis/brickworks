@@ -8,6 +8,10 @@
 const MADE = Number(document.querySelector('meta[name="made"]')?.content || 0);
 // The person's own copy is asked anew once it is older than this.
 const STALE_MS = 60 * 1000;
+// Looked at once a page: the comments are read again after each comment
+// and the Follow button drawn again after each press, and a person a minute
+// into their own page was not to have it loaded again under what they typed.
+let looked = false;
 
 /// Whether this page is one the CDN keeps for minutes.
 export function keptPage() {
@@ -19,6 +23,8 @@ export function keptPage() {
 /// put back to the page's own after. True while it is being asked (the
 /// caller draws nothing more).
 export function freshForOwner() {
+  if (looked) return false;
+  looked = true;
   const at = new URL(location.href);
   if (at.searchParams.has("fresh")) {
     at.searchParams.delete("fresh");
