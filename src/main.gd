@@ -15207,8 +15207,8 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 		var on_page: Rect2 = to_window * rect
 		return [roundi(on_page.position.x / per_css), roundi(on_page.position.y / per_css),
 			roundi(on_page.size.x / per_css), roundi(on_page.size.y / per_css)]
-	var points_of := func(size: int) -> float:
-		return snappedf(float(size) * to_window.get_scale().y / per_css, 0.1)
+	var points_of := func(size: float) -> float:
+		return snappedf(size * to_window.get_scale().y / per_css, 0.1)
 	# [node, what it can be seen within (its scrolls and its window), where
 	# its window is, the dialog it is in]
 	var anywhere := Rect2(-1e6, -1e6, 2e6, 2e6)
@@ -15295,8 +15295,12 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 				var field: LineEdit = control
 				words = field.text if not field.text.is_empty() else field.placeholder_text
 			if (seen or off) and not words.strip_edges().is_empty():
+				# Drawn through its layer's scale (a question on a phone's
+				# browser, BwTheme.surface_scale), as its box is.
+				var layer: CanvasLayer = control.get_canvas_layer_node()
+				var drawn: float = layer.transform.get_scale().y if layer != null else 1.0
 				texts.append({"name": named, "text": words.substr(0, 40),
-					"px": points_of.call(control.get_theme_font_size("font_size")),
+					"px": points_of.call(control.get_theme_font_size("font_size") * drawn),
 					"box": box, "off": off, "in": dialog})
 		# A dialog's own buttons are its internal children.
 		for child: Node in node.get_children(true):

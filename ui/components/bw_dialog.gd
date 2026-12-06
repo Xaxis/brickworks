@@ -206,7 +206,7 @@ func close(answer: Result) -> void:
 func _ready() -> void:
 	_open.append(self)
 	_up_frame = Engine.get_process_frames()
-	_root.theme = BwTheme.theme()
+	_root.theme = BwTheme.surface_theme()
 	_title.text = title
 	_panel.accessibility_name = title
 	_panel.accessibility_description = message

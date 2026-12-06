@@ -104,7 +104,7 @@ func staying() -> bool:
 
 
 func _ready() -> void:
-	_root.theme = BwTheme.theme()
+	_root.theme = BwTheme.surface_theme()
 	_text.text = words
 	_panel.accessibility_name = words
 	_action.text = act_words

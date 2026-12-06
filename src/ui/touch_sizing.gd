@@ -119,6 +119,7 @@ func _ready() -> void:
 ## tells the page's width only after the app's first frames.
 func _scale_surfaces() -> void:
 	BwTheme.surface_scale_of = _units_per_point
+	BwTheme.surface_touch = true
 	var was: float = BwTheme.surface_scale
 	if absf(BwTheme.surface_scale_now() - was) < 0.001:
 		return
@@ -133,6 +134,7 @@ func _units_per_point() -> float:
 func _exit_tree() -> void:
 	BwTheme.surface_scale_of = Callable()
 	BwTheme.surface_scale = 1.0
+	BwTheme.surface_touch = false
 
 
 func _watch_all(node: Node) -> void:
