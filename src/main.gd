@@ -9536,7 +9536,9 @@ var _looks_warm: LookWarm = null
 ## The panels a person opens first, compiled on a worker a few seconds after
 ## the model is back, so the first open only shows them (panels, 12-06):
 ## Share's first open held one frame 5.0 s at a desk (the assistant's Style,
-## which ModelKinds no longer compiles, and its own 0.9 s), Settings' 250 ms.
+## which ModelKinds no longer compiles, and its own 0.9 s), Settings' 250 ms,
+## and the Library's 300 ms of its own script (compiled before only because
+## Share's chain named it).
 func _warm_panels() -> void:
 	await get_tree().create_timer(PANELS_WARM_AFTER).timeout
 	for name: StringName in PANELS_FIRST:
@@ -9551,7 +9553,7 @@ func _warm_panels() -> void:
 
 ## What [method _warm_panels] compiles, in order, and how long after the
 ## model is back it begins.
-const PANELS_FIRST: Array[StringName] = [&"SharePanel", &"ControlsDialog"]
+const PANELS_FIRST: Array[StringName] = [&"SharePanel", &"ControlsDialog", &"LibraryDialog"]
 const PANELS_WARM_AFTER := 3.0
 
 
