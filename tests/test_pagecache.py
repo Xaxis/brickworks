@@ -9,7 +9,8 @@ docs/APP_UX13.md "The units in full", 4).
 - site.css and directory.css are served under names that say their bytes
   (tools/site.py style_names), every page naming them so.
 - A first visit's scripts never import the sign-in's dialogs
-  (web/sign-in.js), and every page names its module chain as modulepreload.
+  (web/sign-in.js); no page names its module chain as modulepreload, which
+  measured slower on a phone (2026-12-06).
 
 tools/web/model_page_flow.mjs and the unit's pc_shots.mjs prove the same in
 a browser."""
@@ -47,12 +48,11 @@ def test_a_shared_page_is_kept_minutes_and_marked_with_when_it_was_made() -> Non
     said = json.loads(node(
         "const d = await import('./api/_directory.js');"
         "console.log(JSON.stringify({ kept: d.PAGE_KEPT, marked: d.madeMarked('<html><head><title>x</title></head></html>'),"
-        " styles: d.STYLES, preloads: d.withPreloads('<head></head><script src=\"/follow.js\" type=\"module\"></script>') }));"))
+        " styles: d.STYLES }));"))
     assert "s-maxage=300" in said["kept"] and "stale-while-revalidate=86400" in said["kept"] and "max-age=0" in said["kept"]
     assert re.search(r'<meta name="made" content="\d{13}">\n</head>', said["marked"])
-    # A checkout names no deployment's files: the plain names, no preloads.
+    # A checkout names no deployment's files: the plain names.
     assert said["styles"] == {"site": "/site.css", "directory": "/directory.css"}
-    assert "modulepreload" not in said["preloads"]
 
 
 def test_the_page_picture_is_a_webp_at_the_screen_s_size_with_its_transparency() -> None:
@@ -106,14 +106,15 @@ def test_the_stylesheets_are_served_under_names_that_say_their_bytes() -> None:
         assert (out / "site.css").exists()
 
 
-def test_a_first_visit_never_loads_the_sign_in_and_names_its_chain() -> None:
+def test_a_first_visit_never_loads_the_sign_in_nor_preloads_a_chain() -> None:
     graph = site_tool.module_graph()
+    module_script = re.compile(r'<script src="(/[\w./-]+\.js)"[^>]*type="module"|<script type="module"[^>]*src="(/[\w./-]+\.js)"')
     for page in ("index.html", "gallery.html", "docs.html", "profile.html"):
         path = ROOT / "web" / page
         if not path.exists():
             continue
         text = path.read_text(encoding="utf-8")
-        entries = [a or b for a, b in site_tool.MODULE_SCRIPT.findall(text)]
+        entries = [a or b for a, b in module_script.findall(text)]
         loaded = set(entries) | {one for entry in entries for one in graph.get(entry, [])}
         if page != "profile.html":
             assert "/sign-in.js" not in loaded, page
@@ -122,10 +123,11 @@ def test_a_first_visit_never_loads_the_sign_in_and_names_its_chain() -> None:
         assert "/code-boxes.js" not in graph.get(script, []), script
     # The pages about signing in import it themselves.
     assert "/sign-in.js" in graph["/settings.js"] and "/sign-in.js" in graph["/profile.js"]
-    page = site_tool.preload_links('<head>\n</head><script src="/follow.js" type="module"></script>', graph)
-    linked = re.findall(r'<link rel="modulepreload" href="([^"]+)">', page)
-    assert "/account.js" in linked and "/card.js" in linked and "/follow.js" not in linked and "/sign-in.js" not in linked
-    assert page.index("modulepreload") < page.index("</head>")
+    # No page names its chain as modulepreload: on a phone's slow 4G the
+    # preloads took 150-215 ms of LCP from every page and gave none back
+    # (2026-12-06), so neither the site's build nor a function's page does.
+    for source in ("tools/site.py", "api/_directory.js", "api/share.js", "api/people.js", "api/_talk.js", "tools/package_api.sh"):
+        assert "modulepreload\">" not in (ROOT / source).read_text() and "withPreloads" not in (ROOT / source).read_text(), source
 
 
 def test_nothing_asked_with_a_session_is_kept_and_takedowns_empty_the_cdn() -> None:

@@ -293,7 +293,7 @@ import { betaSaid, sayBeta, scopeOf } from "./_settings.js";
 import { originOf } from "./_oauth.js";
 import {
   ASSISTANT_TAGS, KINDS, LICENCES, MADES, MINE_SORTS, MOVES, NOTICE, PAGE_KEPT, PAGE_TAGS, SCORE, SHELF, SIZES, SORTS, STYLES, TESTS_CACHE,
-  forgetPages, keptFor, madeMarked, tagged, withPreloads,
+  forgetPages, keptFor, madeMarked, tagged,
   Unacceptable, WINDOWS, cardOf,
   cleanDescription, cleanKind, cleanLicence, cleanTags, count, escapeHtml, isTechnic, kindLabel,
   LDRAW_FROM, listQuery, looksLikePerson, modelHash, modelledByOf, motionsIn, movesHtml, partFacts,
@@ -2234,7 +2234,6 @@ const CUTOUT_CACHE = "public, max-age=86400, s-maxage=86400, stale-while-revalid
 
 function html(response, status, body, { embed = false, cache = SHARED_CACHE } = {}) {
   if (!embed && response.betaSaid) body = sayBeta(body, response.betaSaid);
-  body = withPreloads(body);
   response.setHeader("Content-Type", "text/html; charset=utf-8");
   response.setHeader("Content-Security-Policy", embed ? embedCsp() : pageCsp());
   response.setHeader("X-Content-Type-Options", "nosniff");

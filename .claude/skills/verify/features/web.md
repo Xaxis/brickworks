@@ -10646,8 +10646,9 @@ libwebp in WebAssembly `api/_webp_enc.js`; ~14 and ~35 KB against ~240 KB),
 in a srcset; a width not 600 or 1200 is 400, an encoder that fails gives the
 PNG. A deployment serves `site.css` and `directory.css` as
 `/site.<10 hex>.css` (`tools/site.py style_names`, immutable for a year, the
-functions' pages naming them from `_styles.json`), and every page names its
-static module chain as `modulepreload` (`module_graph`, `_modules.json`).
+functions' pages naming them from `_styles.json`). No page names its module
+chain as `modulepreload`: on a phone's slow 4G it cost every page 150-215 ms
+of LCP (an A/B on one preview, 2026-12-06, `perf_pairs.mjs --strip-base`).
 `web/account.js` keeps the session and `call()`; the dialogs, the ways in and
 the age question are `web/sign-in.js`, imported on a sign-in or as a pointer
 or focus comes to the header's Sign in.
@@ -10655,7 +10656,7 @@ or focus comes to the header's Sign in.
 ```sh
 heavy node /mnt/Projects/brickworks/bench/results/pagecache-2026-12-05/pc_shots.mjs --root=$PWD --out=shots/pagecache   # (the unit's, untracked) stand-in: pictures, no sign-in code on a first visit, Sign in opens
 heavy node tools/web/model_page_flow.mjs                                                       # the picture asked as /m/X.cutout.webp, failed once and asked again
-python3 tools/site.py /tmp/site && grep -c modulepreload /tmp/site/index.html                 # the chain named; /tmp/site/site.<hash>.css
+python3 tools/site.py /tmp/site && ls /tmp/site/site.*.css                                    # the stylesheet under its bytes' name; no modulepreload in any page
 curl -sI -H "x-vercel-protection-bypass: $VERCEL_BYPASS" <preview>/m/<id> | grep -i cache-control  # s-maxage=300, stale-while-revalidate=86400
 BW_BYPASS=$VERCEL_BYPASS heavy node tools/web/pagecache_probe.mjs --url=<preview> --out=DIR     # or unit_preview.sh ... pagecache: sessions never kept, takedowns gone at once and after 5.5 min, likes per viewer; DIR/headers.txt
 ```

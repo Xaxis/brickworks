@@ -69,7 +69,7 @@ import { bearer, isTestAccount, verify } from "./_auth.js";
 import { db } from "./_db.js";
 import { sayBeta } from "./_settings.js";
 import {
-  PAGE_KEPT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, forgetPages, keptFor, madeMarked, tagged, withPreloads, Unacceptable, asText, escapeHtml,
+  PAGE_KEPT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, forgetPages, keptFor, madeMarked, tagged, Unacceptable, asText, escapeHtml,
   inLanguage, sayHtml, siteChrome, siteWords, summary, testsAsked, visitorKey,
 } from "./_directory.js";
 import { namesTrouble } from "./_names.js";
@@ -1223,7 +1223,7 @@ function sendPage(request, response, status, body, tests) {
   const long = !tests && status === 200;
   if (long) tagged(response, [PAGE_TAGS.talk]);
   response.setHeader("Cache-Control", tests ? TESTS_CACHE : long ? keptFor(request, PAGE_KEPT) : SHARED_CACHE);
-  return response.status(status).end(withPreloads(long ? madeMarked(body) : body));
+  return response.status(status).end(long ? madeMarked(body) : body);
 }
 
 /// A page of Talk in [lang]: the site's header and footer, its head, [main].

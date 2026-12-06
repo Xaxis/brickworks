@@ -282,7 +282,7 @@ import { db, dbConfigured, dbCount, orUnknown } from "./_db.js";
 import { betaSaid, sayBeta } from "./_settings.js";
 import { originOf } from "./_oauth.js";
 import {
-  PAGE_KEPT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, keptFor, madeMarked, tagged, withPreloads, Unacceptable, asText, cardOf, escapeHtml,
+  PAGE_KEPT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, keptFor, madeMarked, tagged, Unacceptable, asText, cardOf, escapeHtml,
   inLanguage, sayHtml, siteChrome,
   siteWords, summary, testsAsked, visitorKey,
 } from "./_directory.js";
@@ -1383,7 +1383,6 @@ function html(response, status, body, { tests = false, unlisted = false, kept = 
     body = madeMarked(body);
     tagged(response, [PAGE_TAGS.account(kept.account)]);
   }
-  body = withPreloads(body);
   response.setHeader("Content-Type", "text/html; charset=utf-8");
   response.setHeader("Content-Security-Policy", pageCsp());
   response.setHeader("X-Content-Type-Options", "nosniff");
