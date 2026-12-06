@@ -346,28 +346,36 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   as room runs short), `the model as a tab` (`src/ui/studio/doc_tabs.gd`: the
   name field in a tab, a dot while `ModelStore.has_unsaved_work`, × and + both
   ask as New does), Find a command, Undo, Redo, Simple | Full, Share, Account.
-  The old toolbar is made but hidden; its buttons are the labelled tool rail
-  down the model's left (`tool_rail.gd`: Select, Place, Move, Turn, Hinge,
-  Connect, Paint, Clone, Hide, Delete, Measure, each `tool_<command>` for the
-  page), the view's tools at the model's foot on the right (Orbit, Pan, Zoom,
-  Fit, Cut away, X-ray, and ? for the key strip, now off by default), Steps,
-  Instructions, Render and Parts list at its foot on the left (also
-  `tool_<command>` and `instructions`), and snap and turn chosen from their fact
-  in the foot line. `the selection's floating bar` (`selection_bar.gd`): turn,
+  Below 900 points across the menus fold whole into one Menu button
+  (`ModelBar.FOLD_ALL_BELOW`). The old toolbar is made but hidden; its buttons
+  are made from the registry's toolbar groups (`Commands.TOOLBAR`): the
+  labelled tool rail at the model's top left (`tool_rail.gd`: Select, Place,
+  Transform, Colour and Model, each `tool_<command>` for the page, pictures
+  alone where the room is short), the View group and ? for the key strip (off
+  by default) at the model's foot on the right, the Steps group (timeline,
+  instructions, parts list, render) at its foot on the left (also
+  `tool_<command>` and `instructions`), and snap and turn chosen from their
+  fact in the foot line. The left column holds the parts browser
+  (`Main.parts_dock()`, partsdock) in `Main._parts_slot`, the old bin's column
+  made under it, out of sight; its swatch brings the colour grid down the
+  right into sight (`Main._colours_for_parts`). A phone has the selection's bar
+  too (`Main._phone_selection_bar`), its More the part's sheet. `the selection's floating bar` (`selection_bar.gd`): turn,
   colour, copy, hinge, delete, more, placed over the selection's box on the
   screen, below it, beside it, never on it (`SelectionBar.place`), again only
   on a selection change, a lens move or a rebuild. What `ModelBar.say` says is
   a one-line note over the model's foot for 4.5 s; the foot line is facts only
-  (`StatusBar.facts_only`: no hint, no stud size). The parts column is the parts
-  alone; the colours are under the properties down the right, which is open
-  where both columns fit (the model's half, the parts three to five tiles
-  across, the properties 300: both show at 1280) and opens with a selection where it was folded
-  (`Main._inspector_follows`). `columns sized by a drag` (`SideDock.make_resizable`):
+  (`StatusBar.facts_only`: no hint, no stud size). The colours are under the
+  properties down the right, which come into sight with a selection and fold
+  with none (`Main._inspector_follows`), where both columns fit (the model's
+  half, the parts three to five tiles across and one width either way, the
+  properties 300: both show at 1280); the properties show the part's picture
+  in its colour and how many colours it was made in. `columns sized by a drag` (`SideDock.make_resizable`):
   a grip at each column's inner edge, the width in `ShellPrefs` parts_width /
-  properties_width. Every control of the frame takes its look from one Theme by
-  role (`studio_look.gd`; `standin_theme.tres` until themecore's
-  `res://ui/theme/brickworks_dark.tres`), no override in code; commands are
-  read through `commands_adapter.gd` only. `studioshell probe` checks each of
+  properties_width. Every control of the frame takes its look from the design
+  system's Theme by role (`studio_look.gd`, `res://ui/theme/brickworks_dark.tres`:
+  Popover, ToolButton, ToolRow, IconButton, SecondaryButton, StatusBar,
+  StatusText, Toast), no override in code; commands are read through
+  `commands_adapter.gd` only. `studioshell probe` checks each of
   these at its window and takes pictures (`--pictures=DIR`, PROBE_SIZE 1280x800,
   1920x1080; `--phone` at 390x844).
 - `menus and toolbar` (`src/ui/shell.gd`, `src/ui/toolbar.gd`): the bar across
