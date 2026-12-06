@@ -6817,8 +6817,16 @@ plan with Claude as the client.
   each one claim on a real model with what Studio (or LDD, or LDCad) does.
   Then the field, row by row (`.table.wide`, site.css): Brickworks, Studio,
   Mecabricks, LeoCAD and LDCad, from docs/COMPETITIVE.md's matrix, "—" where
-  none was found. Then where the others still lead, plainly: renders, prices,
-  rubber bands and springs, years. It closes on the CAD ("Try it on a
+  none was found, which the note says is not counted as a lead. Then where
+  the others still lead, plainly: a desktop app (none offered), prices, an
+  `.io` taken back to Studio (never opened there), instruction pages (no flip
+  marks, page tools parked), renders (both path traced, never judged side
+  by side), years. Since 2026-12-06 (comparefix, from studiogap's matrix in
+  bench/results/rethink-2026-12-06/studiogap.md) every row and point has an
+  HTML comment naming its evidence (a docs page, a feature, a file, or a
+  Studio help article), the table and the leads say "as of 6 December
+  2026", and each row where we lead links its Brickworks cell to a page a
+  visitor can check (a docs page, or the gallery). It closes on the CAD ("Try it on a
   model of yours"); the assistant is the field's AI design row and one
   `.note` under the last offer, your own Claude, off until you turn it on
   (narrative, 2026-11-02). Every
@@ -6826,9 +6834,11 @@ plan with Claude as the client.
   threads, read 2026-10-12 and 13, versions rechecked 2026-10-24); a claim
   that cannot be sourced is cut, not softened. Studio has project tabs and an
   instruction maker, so neither is claimed as ours alone; its stability check
-  exists, so the claim is what ours adds. What the desktop gets only after
-  0.7.0 is said so ("desktop 0.8.0": Build together, the screen reader,
-  orangecheck on the desktop). Each Brickworks claim
+  exists, so the claim is what ours adds. The desktop app is not offered
+  (web/download.html), so no row credits it: the screen reader is said to
+  be the desktop app's, coming soon, and Build together's row names no
+  desktop version. Studio's Build Together is "removed on 1 December 2026"
+  (its required-update article). Each Brickworks claim
   and the feature that proves it:
   - in a browser, on a tablet or a phone, every tab a project, models on
     every device: `cli:web build and deploy`, [building](building.md)
@@ -6847,8 +6857,10 @@ plan with Claude as the client.
     `lib:placing a part by its connectors`, `ui:snap onto a joint`; finding a
     part `lib:part search` (BrickLink's and Rebrickable's names and element
     numbers, names248), `ui:find a part from a photo`,
-    `ui:techniques in the bin`; rendering `ui:photo-real render`; flexible
-    parts `lib:flexible parts along a path`, `ui:hoses and chains by hand`;
+    `ui:techniques in the bin`; rendering `ui:photo-real render`,
+    `lib:path tracer`, `lib:path tracer in a browser`; flexible
+    parts `lib:flexible parts along a path`, `ui:hoses and chains by hand`,
+    `ui:bands and springs by hand`;
     making parts `lib:element maker`, `lib:change a part`,
     `ui:print designer`, `lib:stickers`; files `lib:ldr read and write`,
     `ui:brickify a 3d model` and the Studio, LDD and 3D ones above; shops
@@ -6858,9 +6870,10 @@ plan with Claude as the client.
     `lib:comments on a shared model`, `ui:shared model page and card`,
     `lib:the Tested mark kept and shown`; accessibility `ui:accessibility`;
     AI `lib:design loop`, `ui:assistant on or off`;
-  - where the others lead: `ui:photo-real render`, `ui:3d model export`,
-    `ui:parts lists for shops`, `lib:flexible parts along a path`,
-    `ui:tour`.
+  - where the others lead: `ui:download page` (no installer),
+    `ui:parts lists for shops` (no prices), `ui:save as a studio model`
+    (never opened in Studio), `ui:the booklet page by hand` (no flip marks),
+    `ui:photo-real render`, `ui:tour` (the seven-step first build).
   The clips are muted, looping, `preload
   ="none"` with a poster, WebM then MP4 (Playwright's Chromium has no H.264, so
   a check there plays the WebM), and `compare.js` plays each only while it is on
