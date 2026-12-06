@@ -177,10 +177,10 @@ for (const width of widths) {
         const cut = await page.evaluate(() => [...document.querySelectorAll(".steps-name > span")]
           .filter((one) => one.scrollWidth > one.clientWidth + 1 || getComputedStyle(one).textOverflow === "ellipsis").map((one) => one.textContent));
         check("no part's name is cut", cut.length === 0, cut.join(", "));
-        const yellow = await page.evaluate(() => [...document.querySelectorAll("main .cta:not(.ghost)")]
-          .filter((one) => one.offsetParent).map((one) => one.textContent.trim()));
-        check("one yellow button on the page: Next", yellow.length === 1 && yellow[0] === document.querySelector("[data-next]")?.textContent.trim(),
-          yellow.join(", "));
+        const yellow = await page.evaluate(() => ({ shown: [...document.querySelectorAll("main .cta:not(.ghost)")]
+          .filter((one) => one.offsetParent).map((one) => one.textContent.trim()),
+          next: document.querySelector("[data-next]")?.textContent.trim() || "" }));
+        check("one yellow button on the page: Next", yellow.shown.length === 1 && yellow.shown[0] === yellow.next, yellow.shown.join(", "));
       }
     }
     if (width === widths[widths.length - 1] && theme === themes[0]) {
