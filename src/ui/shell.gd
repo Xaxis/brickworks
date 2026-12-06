@@ -1815,13 +1815,17 @@ func _warm_contexts(seconds: float) -> void:
 	for kind: String in Commands.CONTEXT:
 		if not is_inside_tree():
 			return
+		var started: int = Time.get_ticks_usec()
 		_context_of(kind)
+		contexts_made_ms = maxf(contexts_made_ms, (Time.get_ticks_usec() - started) / 1000.0)
 		await tree.process_frame
 	contexts_made = true
 
 
-## Whether every right-click menu is made ([method _warm_contexts]).
+## Whether every right-click menu is made ([method _warm_contexts]), and the
+## longest any took in its frame, in ms (command_parity_probe holds it to 16).
 var contexts_made: bool = false
+var contexts_made_ms: float = 0.0
 
 
 ## The command on a menu's row [param index], or "" for a line or a submenu.

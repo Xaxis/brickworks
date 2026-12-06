@@ -122,6 +122,9 @@ func _run() -> void:
 			await process_frame
 		_check("the right-click menus are made ahead of the first right click",
 			bool(_shell.get("contexts_made")))
+		# One a frame, none taking a frame's 16 ms (self_attack, Time).
+		var making: float = float(_shell.get("contexts_made_ms"))
+		_check("...the longest made in %.1f ms of its frame (at most 16)" % making, making <= 16.0)
 	for kind: String in kinds:
 		started = Time.get_ticks_usec()
 		if registry != null:
