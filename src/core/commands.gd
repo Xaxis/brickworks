@@ -424,11 +424,13 @@ const CONTEXT_WORDS: Dictionary = {"part": "Menu on a part", "group": "Menu on a
 ## then where it is built (the steps, a sub-assembly); then talk about it
 ## (Comment, Point, Ask Claude, Brace); its properties last. The desktop's
 ## right-click menu keeps CONTEXT's order. Holds exactly a part's commands
-## (tests/test_part_sheet_order.py).
+## (tests/test_part_sheet_order.py). The Select rows under a heading that
+## says Select, as the desktop's line does: "Same part" alone on a phone's
+## sheet said nothing of selecting.
 const PART_BY_USE: Array = ["delete", "paint", "duplicate", "copy", "replace", "swing", "printed_versions",
-	"split_parts", "merge_parts", "hide", "isolate", "select_connected", "select_part", "select_colour",
-	"step_prev", "step_next", "step_to", "make_submodel", "comments", "together_point", "ask_claude", "brace",
-	"show_properties"]
+	"split_parts", "merge_parts", "hide", "isolate", "-Select", "select_connected", "select_part",
+	"select_colour", "-", "step_prev", "step_next", "step_to", "make_submodel", "comments", "together_point",
+	"ask_claude", "brace", "show_properties"]
 
 ## The phone's row along the foot: [what, the command it stands for, icon].
 ## Each says its command's short word ([constant SHORT]) and runs the
@@ -712,7 +714,7 @@ func faults() -> PackedStringArray:
 		elif not str(item[1]).is_empty() and not SHORT.has(str(item[1])):
 			out.append("the phone's bar's %s has no short word" % item[1])
 	for item: String in MORE_TILES + SIMPLE + PART_BY_USE:
-		if item != "recent" and not by_name.has(item):
+		if item != "recent" and not item.begins_with("-") and not by_name.has(item):
 			out.append("%s is named for a phone or Simple, and no command is" % item)
 	for name: String in SHORT.keys() + SYNONYMS.keys() + ICONS.keys():
 		if not by_name.has(name):

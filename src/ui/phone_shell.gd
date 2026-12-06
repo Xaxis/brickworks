@@ -1672,8 +1672,14 @@ func _fill_context(words: String) -> void:
 	# The most used first, so Delete and Paint are in sight without a scroll
 	# (Commands.PART_BY_USE). Paint's row with the colour in hand named.
 	for item: String in shell._shown(Commands.PART_BY_USE):
+		# "-Select": the words over the rows after it; a bare line is the
+		# sheet's own gap between rows.
+		if item.begins_with("-"):
+			if item.length() > 1:
+				_context.add_heading(item.substr(1))
+			continue
 		var command: Commands.Command = shell.command(item)
-		if command == null or item.begins_with("-"):
+		if command == null:
 			continue
 		_context.add_row(command.words, item)
 		var row: Button = _context.rows().back() as Button

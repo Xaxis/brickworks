@@ -37,9 +37,8 @@ def part_menu() -> list[str]:
 
 def test_by_use_holds_every_command_once() -> None:
     menu = part_menu()
-    by_use = constant("PART_BY_USE")
+    by_use = [item for item in constant("PART_BY_USE") if not item.startswith("-")]
     assert len(by_use) == len(set(by_use)), "a command twice in PART_BY_USE"
-    assert "-" not in by_use
     assert sorted(by_use) == sorted(menu), (
         f"missing from the sheet: {sorted(set(menu) - set(by_use))}; "
         f"not on the menu: {sorted(set(by_use) - set(menu))}")
