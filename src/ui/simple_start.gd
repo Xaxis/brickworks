@@ -228,6 +228,8 @@ func _lay(laid: Mosaic.Laid, mine: int, generation: int) -> void:
 	var store: ModelStore = DocumentManager.active_doc(app).store
 	var library: PartLibrary = app.get("_library")
 	var floor: FloorLayer = app.get("_floor")
+	# The model it is laid in: laid after a wait in another, the wire trips.
+	var planned: ModelDocument.Ticket = ModelDocument.ticket_of(world)
 	state = "laying"
 	said = atr("Laying it in plates…")
 	changed.emit()
@@ -283,8 +285,10 @@ func _lay(laid: Mosaic.Laid, mine: int, generation: int) -> void:
 			+ Vector3(one.x * BrickLattice.STUD, 0.0, one.z * BrickLattice.STUD))
 		# Each plate says Brickify laid it (BrickWorld.Brick.maker): the model's
 		# made_with is read from its parts. Said here, not by Builder.laid_as,
-		# since the laying waits on frames between slices.
-		var brick_id: int = world.add_brick(one.part, one.color_code, here, 0, "brickify")
+		# since the laying waits on frames between slices. Each in an edit of
+		# the model the plan was made in (planned), as a slice may end after it.
+		var brick_id: int = ModelDocument.edit_world(world, "brickify",
+			world.add_brick.bind(one.part, one.color_code, here, 0, "brickify"), planned)
 		if brick_id == 0:
 			continue
 		builder.register(brick_id, one.part, here)

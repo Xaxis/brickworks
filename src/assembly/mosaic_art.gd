@@ -1335,6 +1335,12 @@ static func put_down_paced(art: Art, world: BrickWorld, builder: Builder,
 
 static func _put_one(art: Art, index: int, world: BrickWorld, builder: Builder,
 		checker: Assistant) -> int:
+	return ModelDocument.edit_world(world, "mosaic", func() -> int:
+		return _put_one_now(art, index, world, builder, checker))
+
+
+static func _put_one_now(art: Art, index: int, world: BrickWorld, builder: Builder,
+		checker: Assistant) -> int:
 	var placement: Assistant.Placement = art.placements[index]
 	var part: Lbm.PartMesh = checker.library.mesh_for(placement.part)
 	if part == null:

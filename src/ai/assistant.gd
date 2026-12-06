@@ -242,7 +242,7 @@ func _make_art(args: Dictionary) -> Variant:
 	await _ensure_parts(art.model())
 	if world.generation() != model_was:
 		return "Nothing was laid: another model was opened while its parts arrived."
-	world.clear()
+	ModelDocument.edit_world(world, "art", world.clear)
 	# Its own clear: the run goes on in the world it cleared.
 	if _busy:
 		_run_generation = world.generation()
@@ -1881,6 +1881,10 @@ func _restore() -> void:
 
 
 func _put_back_before() -> void:
+	ModelDocument.edit_world(world, "put back", _put_back_before_now)
+
+
+func _put_back_before_now() -> void:
 	if _before.is_empty():
 		return
 	# Only the assistant's own bricks, and only its own put back.
@@ -2053,13 +2057,14 @@ var _sketched_ids: PackedInt64Array = PackedInt64Array()
 func _begin_sketch() -> void:
 	# The previous draft goes as the new one starts, not before: a blank
 	# baseplate between two drafts reads as the model having given up.
-	for brick_id: int in _sketched_ids:
-		builder.lattice.release(brick_id)
-		world.remove_brick(brick_id)
+	ModelDocument.edit_world(world, "sketch", func() -> void:
+		for brick_id: int in _sketched_ids:
+			builder.lattice.release(brick_id)
+			world.remove_brick(brick_id)
+		for brick_id: int in _placed_ids:
+			builder.lattice.release(brick_id)
+			world.remove_brick(brick_id))
 	_sketched_ids = PackedInt64Array()
-	for brick_id: int in _placed_ids:
-		builder.lattice.release(brick_id)
-		world.remove_brick(brick_id)
 	_placed_ids = PackedInt64Array()
 
 
@@ -2076,7 +2081,8 @@ func _sketch_one(placement: Placement,
 		return
 	var at: Transform3D = _transform(placement, part,
 		sections.get(placement.section))
-	var brick_id: int = world.add_brick(placement.part, placement.color, at, 0, MAKER)
+	var brick_id: int = ModelDocument.edit_world(world, "sketch",
+		world.add_brick.bind(placement.part, placement.color, at, 0, MAKER))
 	if brick_id == 0:
 		return
 	builder.register(brick_id, placement.part, at)
@@ -2094,9 +2100,10 @@ func sketch_brick(raw: Dictionary) -> void:
 ## Every brick [method sketch_brick] drew, taken away: the design is about
 ## to be built for real in their place.
 func clear_sketch() -> void:
-	for brick_id: int in _sketched_ids:
-		builder.lattice.release(brick_id)
-		world.remove_brick(brick_id)
+	ModelDocument.edit_world(world, "sketch", func() -> void:
+		for brick_id: int in _sketched_ids:
+			builder.lattice.release(brick_id)
+			world.remove_brick(brick_id))
 	_sketched_ids = PackedInt64Array()
 
 
@@ -2104,9 +2111,10 @@ func clear_sketch() -> void:
 ## ([member _run_by]'s), as it was drawn.
 func _take_sketch_off() -> void:
 	Builder.by(_run_by, func() -> void:
-		for brick_id: int in _sketched_ids:
-			builder.lattice.release(brick_id)
-			world.remove_brick(brick_id))
+		ModelDocument.edit_world(world, "sketch", func() -> void:
+			for brick_id: int in _sketched_ids:
+				builder.lattice.release(brick_id)
+				world.remove_brick(brick_id)))
 	_sketched_ids = PackedInt64Array()
 
 
@@ -20347,6 +20355,10 @@ static func _square_on_grid(placement: Placement) -> bool:
 ## [param plan] is [method _edit_plan]'s, asked in the same frame, after
 ## [method _changed_since_read] found nothing in its way; asked here if none.
 func _apply_edit(model: Model, plan: Array = []) -> void:
+	ModelDocument.edit_world(world, "design", _apply_edit_now.bind(model, plan))
+
+
+func _apply_edit_now(model: Model, plan: Array) -> void:
 	_changed_ids = PackedInt64Array()
 	_added_ids = PackedInt64Array()
 	if plan.is_empty():
@@ -20993,6 +21005,10 @@ func forget_built() -> void:
 
 
 func clear_built() -> void:
+	ModelDocument.edit_world(world, "design", _clear_built_now)
+
+
+func _clear_built_now() -> void:
 	for brick_id: int in _placed_ids + _sketched_ids:
 		builder.lattice.release(brick_id)
 		world.remove_brick(brick_id)

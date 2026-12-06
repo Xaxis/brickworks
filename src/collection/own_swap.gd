@@ -667,6 +667,9 @@ func swap(lots: Array, finder: FindReplace) -> Dictionary:
 	# Whose its step is, carried past the paced work (Builder.acting).
 	var by: String = Builder.acting
 	var builder: Builder = finder.builder
+	# And the model it is planned in: landed in another, the wire trips
+	# (ModelDocument.edit).
+	var planned: ModelDocument.Ticket = builder.ticket()
 	var put_back: int = finder.put_back_held()
 	var swapped: int = 0
 	var changed: int = 0
@@ -714,7 +717,7 @@ func swap(lots: Array, finder: FindReplace) -> Dictionary:
 		_end()
 		stayed.append(CHANGED_WORDS)
 		return out
-	var done: Array = Builder.by(by, finder.replace_all.bind(jobs))
+	var done: Array = Builder.by(by, builder.edit.bind("own swap", finder.replace_all.bind(jobs), planned))
 	for n: int in done.size():
 		changed += int(done[n]["changed"])
 		if int(done[n]["changed"]) > 0:

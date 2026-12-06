@@ -4869,6 +4869,10 @@ static func _turns_words(degrees: float) -> String:
 ## Put every part that moved where it now stands, as one step to undo,
 ## called [param words]. Returns how many moved.
 func commit(words: String, cells: Dictionary = {}) -> int:
+	return ModelDocument.edit_world(world, "grab", _commit_now.bind(words, cells))
+
+
+func _commit_now(words: String, cells: Dictionary) -> int:
 	var steps: Array = []
 	# The hoses laid where they are kept; one laid as more or fewer pieces
 	# than it has is laid afresh in its place, in the same step.

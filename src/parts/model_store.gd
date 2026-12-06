@@ -2046,13 +2046,14 @@ func _frame_moved(world_by: Vector3, lift_was: Vector3) -> void:
 			framed_at[path] = (world.section_frames[path] as Transform3D).translated(world_by)
 		world.section_frames = framed_at
 		# The model's, not the baseplate laid under it.
-		for brick: BrickWorld.Brick in world.bricks():
-			if scenery.has(brick.id):
-				continue
-			var to: Transform3D = brick.transform.translated(world_by)
-			builder.lattice.release(brick.id)
-			world.move_brick(brick.id, to)
-			builder.register(brick.id, brick.part_id, to)
+		ModelDocument.edit_world(world, "lift", func() -> void:
+			for brick: BrickWorld.Brick in world.bricks():
+				if scenery.has(brick.id):
+					continue
+				var to: Transform3D = brick.transform.translated(world_by)
+				builder.lattice.release(brick.id)
+				world.move_brick(brick.id, to)
+				builder.register(brick.id, brick.part_id, to))
 		builder.move_history(world_by, {"store": _identity_moved, "reference": ReferenceImage.moved})
 	var file_by: Vector3 = world_by - (_lift_now() - lift_was)
 	if file_by != Vector3.ZERO:
@@ -3582,7 +3583,7 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 
 	# What is on the baseplate kept first, so the open can be undone.
 	await _set_aside(job != null)
-	world.clear()
+	ModelDocument.edit_world(world, "open", world.clear)
 	builder.lattice.clear()
 	builder.forget_history()
 	scenery.clear()
@@ -3676,9 +3677,10 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 		# when it is asked for, and only a part that still has none is
 		# waited for.
 		# A file's part, nobody's here: the file's MADE line says who made
-		# it (made_with), whoever opens it, a session's call too.
-		var brick_id: int = world.add_brick(
-			placement.part_id, placement.color_code, placement.transform, 0, "")
+		# it (made_with), whoever opens it, a session's call too. Each in
+		# an edit of its own, as a slice may end after any of them.
+		var brick_id: int = ModelDocument.edit_world(world, "open", world.add_brick.bind(
+			placement.part_id, placement.color_code, placement.transform, 0, ""))
 		down.append(brick_id)
 		if brick_id == 0:
 			awaited.append(placement)
@@ -3751,8 +3753,8 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 					still.append(placement)
 					continue
 				var at: Transform3D = awaited_at(placement)
-				var brick_id: int = world.add_brick(placement.part_id, placement.color_code, at,
-					0, "")
+				var brick_id: int = ModelDocument.edit_world(world, "open", world.add_brick.bind(
+					placement.part_id, placement.color_code, at, 0, ""))
 				if brick_id == 0:
 					still.append(placement)
 					continue
@@ -5508,8 +5510,13 @@ func awaited_now() -> Array:
 
 ## Put down what was waiting for [param part_id]. Returns how many landed;
 ## none once the world has been cleared since the model opened. Each landed
-## goes into [param landed_into] as [its brick, its placement].
+## goes into [param landed_into] as [its brick, its placement]. In one edit
+## of the model (ModelDocument.edit).
 func place_awaited(part_id: String, landed_into: Array = []) -> int:
+	return ModelDocument.edit_world(world, "arrived", _place_awaited_now.bind(part_id, landed_into))
+
+
+func _place_awaited_now(part_id: String, landed_into: Array) -> int:
 	# Not into a model still being laid: what arrived meanwhile is put down
 	# once it is whole (_open_into). Nor into a step still being made of
 	# motions played one after another (hold_landings).

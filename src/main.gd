@@ -2947,10 +2947,17 @@ func _keep_as_it_builds(keeping_to: String) -> void:
 			_world.brick_count() - _store.scenery.size(), keeping_to]))
 
 
+## [param work] run as one edit of the window's model (ModelDocument.edit, its
+## one door), called [param label]; what it returns. [param work] runs to its
+## end without waiting.
+func _edit(label: String, work: Callable) -> Variant:
+	return ModelDocument.edit_world(_world, label, work)
+
+
 ## A few parts, close up, for judging how they look rather than whether
 ## they are in the right place.
 func _showcase() -> void:
-	_world.clear()
+	_edit("clear", _world.clear)
 	_builder.lattice.clear()
 	_builder.forget_history()
 	var wanted: String = _argument("--showcase")
@@ -2960,13 +2967,14 @@ func _showcase() -> void:
 	]
 	if wanted != "1" and not wanted.is_empty():
 		row = [[wanted, 4]]
-	var x: float = 0.0
-	for entry: Array in row:
-		var at := Transform3D(Basis.IDENTITY, Vector3(x, 24.0, 0.0))
-		var id: int = _world.add_brick(entry[0], entry[1], at)
-		if id != 0:
-			_builder.register(id, entry[0], at)
-		x += 60.0
+	_edit("showcase", func() -> void:
+		var x: float = 0.0
+		for entry: Array in row:
+			var at := Transform3D(Basis.IDENTITY, Vector3(x, 24.0, 0.0))
+			var id: int = _world.add_brick(entry[0], entry[1], at)
+			if id != 0:
+				_builder.register(id, entry[0], at)
+			x += 60.0)
 	await get_tree().process_frame
 	_camera.frame(_built_bounds(), 1.05)
 	_camera.set_view("default")
@@ -2977,7 +2985,7 @@ func _showcase() -> void:
 func _ask(brief: String) -> void:
 	# Start from a bare baseplate, so what appears is what was asked for
 	# and not a sample model with something new beside it.
-	_world.clear()
+	_edit("clear", _world.clear)
 	_builder.lattice.clear()
 	_builder.forget_history()
 	_lay_baseplate()
@@ -3015,7 +3023,7 @@ func _ask(brief: String) -> void:
 func _ask_claude_code(brief: String, copilot: bool = false) -> void:
 	var about: String = _argument("--ask-about")
 	if about.is_empty():
-		_world.clear()
+		_edit("clear", _world.clear)
 		_builder.lattice.clear()
 		_builder.forget_history()
 		_lay_baseplate()
@@ -3431,7 +3439,7 @@ func _ask_provider(brief: String) -> void:
 		print("provider: %s" % (problem if provider != null else "no provider called %s" % id))
 		_ask_went_well = false
 		return
-	_world.clear()
+	_edit("clear", _world.clear)
 	_builder.lattice.clear()
 	_builder.forget_history()
 	_lay_baseplate()
@@ -3591,7 +3599,7 @@ func ask_about_selection(words: String = "") -> void:
 ## model behind (copyfaults).
 func clear_model(kept: bool = false, words: String = "") -> void:
 	var back: Array = _clear_undone() if kept else []
-	_world.clear(kept)
+	_edit("clear", _world.clear.bind(kept))
 	_builder.lattice.clear()
 	_builder.clear_selection()
 	_builder.forget_history()
@@ -9810,7 +9818,7 @@ static func _anthropic_key() -> String:
 ## change, so closing the tab costs seconds rather than an afternoon.
 ## Turn the whole build on the baseplate, keeping the lattice exact.
 func _turn_model(quarter_turns: int) -> void:
-	var moved: Array = _world.rotate_model(quarter_turns, _store.scenery)
+	var moved: Array = _edit("turn", _world.rotate_model.bind(quarter_turns, _store.scenery))
 	if moved.is_empty():
 		return
 	for entry: Dictionary in moved:
@@ -10315,7 +10323,7 @@ func _build_mosaic(options: Mosaic.Options) -> void:
 	# On the web the larger plates may be fetched rather than shipped.
 	await Mosaic.fetch(laid, _library)
 
-	_world.clear()
+	_edit("clear", _world.clear)
 	_builder.lattice.clear()
 	_builder.forget_history()
 	if _assistant_made != null:
@@ -10380,7 +10388,7 @@ func _build_art(options: RefCounted) -> void:
 	await _assistant._ensure_parts(art.model())
 	await job.next()
 
-	_world.clear()
+	_edit("clear", _world.clear)
 	_builder.lattice.clear()
 	_builder.forget_history()
 	_assistant.forget_built()
@@ -12435,6 +12443,10 @@ func _open_given(path: String) -> int:
 ## A fallback when no sample model is around: a wall that exercises the
 ## batching, the palette and the lattice all at once.
 func _build_demo() -> int:
+	return _edit("demo", _build_demo_now)
+
+
+func _build_demo_now() -> int:
 	const BRICK := "3001"          # Brick 2 x 4
 	const COURSE_HEIGHT := 24      # one brick
 	const STUD := 20
@@ -12538,6 +12550,10 @@ func _autobuild(courses: int) -> void:
 ## would collapse into one batch and flatter the numbers, whereas a real
 ## model spreads over dozens.
 func _build_stress(target: int) -> int:
+	return _edit("stress", _build_stress_now.bind(target))
+
+
+func _build_stress_now(target: int) -> int:
 	var kinds: PackedStringArray = PackedStringArray([
 		"3001", "3003", "3004", "3005", "3020", "3024", "3068b", "3062b"])
 	var palette: PackedInt32Array = PackedInt32Array([

@@ -798,6 +798,10 @@ func _blocked(pose: Dictionary) -> Array:
 ## Stand every part where [member placed] says, as one step to undo. Returns
 ## how many moved.
 func commit() -> int:
+	return ModelDocument.edit_world(world, "hinge", _commit_now)
+
+
+func _commit_now() -> int:
 	var steps: Array = []
 	for brick_id: int in placed:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)

@@ -1919,7 +1919,7 @@ func ask_for_new() -> void:
 
 func _start_new() -> void:
 	var job: Working.Job = await _say_first("Clearing %s parts…")
-	world.clear()
+	ModelDocument.edit_world(world, "new", world.clear)
 	builder.lattice.clear()
 	builder.forget_history()
 	if store != null:
@@ -1978,7 +1978,7 @@ func _on_clear() -> void:
 			job.end()
 		_say("not cleared: another model was opened")
 		return
-	world.clear()
+	ModelDocument.edit_world(world, "clear", world.clear)
 	builder.lattice.clear()
 	builder.forget_history()
 	# Whatever is built next is not the model that was shared, and

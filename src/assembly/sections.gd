@@ -1886,6 +1886,12 @@ func _named(brick_id: int) -> String:
 ## none, what stopped them in [member _stopped].
 func _move(targets: Dictionary, words: String, state: Dictionary, path: String,
 		record: Variant, allowed: Dictionary = {}) -> int:
+	return ModelDocument.edit_world(world, "sections",
+		_move_now.bind(targets, words, state, path, record, allowed))
+
+
+func _move_now(targets: Dictionary, words: String, state: Dictionary, path: String,
+		record: Variant, allowed: Dictionary) -> int:
 	_stopped = []
 	var lattice: BrickLattice = builder.lattice
 	var was: Dictionary = {}

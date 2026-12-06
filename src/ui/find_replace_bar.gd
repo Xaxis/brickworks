@@ -194,6 +194,9 @@ func replace_now() -> Dictionary:
 	if not _finder.frames_ready(where()):
 		await _finder.frames_paced_for(_finder.looked_in(where()))
 	refresh()
+	# The model refresh found them in: replaced after the wait for a shape in
+	# another, the wire trips (ModelDocument.edit).
+	var planned: ModelDocument.Ticket = _finder.builder.ticket()
 	var putting: Dictionary = into()
 	if found.is_empty() or (found["ids"] as Array).is_empty() or not _changes(putting) \
 			or _unknown() or _replace.disabled:
@@ -202,7 +205,7 @@ func replace_now() -> Dictionary:
 		say.call("the part's shape could not be had")
 		return {}
 	# The plan refresh made a moment ago, as the bar shows it.
-	var done: Dictionary = _finder.replace(found, putting, made)
+	var done: Dictionary = _finder.builder.edit("replace", _finder.replace.bind(found, putting, made), planned)
 	var changed: int = int(done["changed"])
 	var stayed: String = str(done.get("stayed", ""))
 	if changed > 0:

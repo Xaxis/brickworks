@@ -86,6 +86,9 @@ var _client: String = ""
 var _cid: int = 0
 var _next_uid: int = 0
 var _generation: int = -1
+## The model the session is in, taken with [member _generation]: another side's
+## change lands in it (ModelDocument.edit), and landing in another trips the wire.
+var _planned_in: ModelDocument.Ticket = null
 ## brick id -> uid, and uid -> brick id.
 var _uids: Dictionary = {}
 var _ids: Dictionary = {}
@@ -465,6 +468,7 @@ func _begin_own() -> Dictionary:
 	_client = _new_client()
 	owns = true
 	_generation = world.generation()
+	_planned_in = ModelDocument.ticket_of(world)
 	# What the lift settles to later would move every part, on every side.
 	store._lift_unsure = false
 	_moved_base = _moved_now()
@@ -659,6 +663,7 @@ func join(address: String, rejoining: bool = false) -> String:
 	_token = token
 	link = str(body.get("link", ""))
 	_generation = world.generation()
+	_planned_in = ModelDocument.ticket_of(world)
 	store._lift_unsure = false
 	_lay_snapshot(snapshot as Dictionary)
 	# Sent once what the server had as this side joined is down here.
@@ -983,6 +988,10 @@ static func _place_key(at: Vector3) -> String:
 ## file carries beyond its parts (sub-models, motions, the floor) is the
 ## file's. Then each set exactly as the owner had it, and the lift too.
 func _lay_snapshot(snapshot: Dictionary) -> void:
+	ModelDocument.edit_world(world, "together", _lay_snapshot_now.bind(snapshot), _planned_in)
+
+
+func _lay_snapshot_now(snapshot: Dictionary) -> void:
 	# A part of the model's that an older app named as one of this side's
 	# opened here under a name of its own (ModelStore.renamed): the session's
 	# name for it is that one here.
@@ -1799,6 +1808,10 @@ func _mine_on_the_way(uid: String) -> bool:
 ## Set [param uid] in the world to [param state] (null: taken off), past the
 ## builder's history: another side's change is not this side's to undo.
 func _put(uid: String, state: Variant) -> void:
+	ModelDocument.edit_world(world, "together", _put_now.bind(uid, state), _planned_in)
+
+
+func _put_now(uid: String, state: Variant) -> void:
 	# Another's change, past this side's history: a save works the model
 	# out, never writes the file as it was opened (ModelStore._moment).
 	world.outside += 1
@@ -3400,7 +3413,8 @@ func check_edit(edit: Dictionary) -> Dictionary:
 		var mesh: Lbm.PartMesh = builder.library.mesh_for(part_id)
 		if mesh != null and not builder.lattice.kept_met(builder.boxes_for(mesh, at)).is_empty():
 			return {"ok": false, "words": "no room: where a section out goes back to"}
-		var brick_id: int = world.add_brick(part_id, int(edit.get("colour", 4)), at)
+		var brick_id: int = ModelDocument.edit_world(world, "place",
+			world.add_brick.bind(part_id, int(edit.get("colour", 4)), at))
 		if brick_id == 0:
 			return {"ok": false, "words": "no geometry"}
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)

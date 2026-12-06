@@ -627,7 +627,9 @@ func _keep(held: Grab, cells: Dictionary = {}) -> String:
 					"turn": fell["turn"], "from": from, "depth": depth, "timing": timing,
 					"words": "%s; then it %s, falling for %s s" % [words, fell["words"],
 						Balance.tidy(fall_seconds)],
-					"step": "then it %s" % fell["words"]}
+					"step": "then it %s" % fell["words"],
+					# The model it falls in, laid frames later (_lay_fallen).
+					"planned": ModelDocument.ticket_of(world)}
 				last_words = _falling["words"]
 				say.call("%s…" % _capital(str(fell["words"])))
 				return last_words
@@ -758,7 +760,7 @@ func _fall_frame() -> void:
 	_falling = {}
 	fall_clock_s = seconds
 	world.set_drawn({})
-	_lay_fallen(fell["from"], fell["turn"], int(fell["depth"]), str(fell["step"]))
+	_lay_fallen(fell["from"], fell["turn"], int(fell["depth"]), str(fell["step"]), fell.get("planned"))
 	var words: String = _capital(str(fell["words"]))
 	if _land(timing, int(fell["depth"]), words):
 		return
@@ -816,8 +818,14 @@ func _keep_landing(held: Grab, why: String) -> void:
 
 
 ## Every part turned by [param turn] from [param from], kept as one step with
-## what came before it since [param depth]. Returns the words.
-func _lay_fallen(from: Dictionary, turn: Transform3D, depth: int, words: String) -> String:
+## what came before it since [param depth]. Returns the words. [param planned]:
+## the model the fall was worked out in, frames before (ModelDocument.Ticket).
+func _lay_fallen(from: Dictionary, turn: Transform3D, depth: int, words: String,
+		planned: ModelDocument.Ticket = null) -> String:
+	return ModelDocument.edit_world(world, "fall", _lay_fallen_now.bind(from, turn, depth, words), planned)
+
+
+func _lay_fallen_now(from: Dictionary, turn: Transform3D, depth: int, words: String) -> String:
 	var steps: Array = []
 	for key: Variant in from:
 		var brick: BrickWorld.Brick = world.get_brick(int(key))
@@ -1098,6 +1106,8 @@ func _lock_on(ids: Array) -> String:
 
 
 func _move_for_session(ids: Array, input: Dictionary, by: String) -> String:
+	# The model the move is worked out in, committed frames later.
+	var planned: ModelDocument.Ticket = builder.ticket()
 	var held: Grab = await _worked(func() -> Variant: return _taken(ids), "take hold of a part")
 	var first: int = ids[0]
 	var state: String = held.state
@@ -1198,7 +1208,7 @@ func _move_for_session(ids: Array, input: Dictionary, by: String) -> String:
 	var step_words: String = held.step_words()
 	var cells: Dictionary = await _cells_for(held)
 	var moved: int = Builder.by(by, func() -> int:
-		var kept: int = held.commit(step_words, cells)
+		var kept: int = builder.edit("grab", held.commit.bind(step_words, cells), planned)
 		builder.fold_since(depth)
 		return kept)
 	if moved == 0:

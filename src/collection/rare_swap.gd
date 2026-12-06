@@ -592,6 +592,9 @@ func swap(rare: Array, finder: FindReplace) -> Dictionary:
 	# Whose its step is, carried past the waits for shapes (Builder.acting).
 	var by: String = Builder.acting
 	var builder: Builder = finder.builder
+	# And the model its lots were found in: each swapped after a wait in it,
+	# or the wire trips (ModelDocument.edit).
+	var planned: ModelDocument.Ticket = builder.ticket()
 	# A part in hand, back where it was first: it is then found and swapped
 	# with the rest of its lot, where a step laid over its lift lost it.
 	var put_back: int = finder.put_back_held()
@@ -618,7 +621,8 @@ func swap(rare: Array, finder: FindReplace) -> Dictionary:
 			var other: String = Mirror.counterpart(library, lot.into_part)
 			if not other.is_empty():
 				await finder.shape(other)
-		var done: Dictionary = Builder.by(by, finder.replace.bind(found, into))
+		var done: Dictionary = Builder.by(by, builder.edit.bind("rare swap", finder.replace.bind(found, into),
+			planned))
 		changed += int(done["changed"])
 		if int(done["changed"]) > 0:
 			lots += 1
