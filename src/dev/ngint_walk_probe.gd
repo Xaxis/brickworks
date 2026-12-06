@@ -150,10 +150,13 @@ func _frame_is_one() -> void:
 	var wrong: Array = []
 	var others: Array = [BwTheme.theme(not BwTheme.dark, false), BwTheme.theme(not BwTheme.dark, true)]
 	_dressed_in(_main, others, wrong)
-	_check("one theme: no control in the other one (%s)" % str(wrong.slice(0, 6)), wrong.is_empty())
+	_check("one theme: no control in the other one, the top bar dark in both (%s)" % str(wrong.slice(0, 6)),
+		wrong.is_empty())
 
 
 func _dressed_in(node: Node, others: Array, into: Array) -> void:
+	if node == _main.get("_bar"):
+		return
 	var control := node as Control
 	if control != null and control.theme != null and others.has(control.theme) and control.is_visible_in_tree():
 		into.append(str(control.name))
@@ -244,7 +247,8 @@ func _place_parts() -> void:
 	for n: int in PARTS.size():
 		var at3: Vector3 = middle + Vector3(-160.0 + (n % 5) * 80.0, 0.0, -120.0 + (n / 5) * 80.0)
 		if _walk == "simple":
-			at3.y += 24.0
+			# Simple's own plate, smaller than Full's.
+			at3 = middle + Vector3(-100.0 + (n % 5) * 50.0, 24.0, -75.0 + (n / 5) * 50.0)
 		var at: Vector2 = _camera.unproject_position(at3)
 		var before: Array = _ids()
 		if _walk == "simple":
@@ -386,10 +390,11 @@ func _by_the_bar() -> void:
 		await _settle()
 		await _shot("bar_colour")
 		_report_columns("after the bar's Colour")
-		await _type("blue")
+		var word: String = "yellow" if was == 1 else "blue"
+		await _type(word)
 		await _key(KEY_ENTER)
 		await _settle()
-		_check("the bar's Colour, then \"blue\" and Enter, paints it (%d to %d)" % [was, _colour(_part)],
+		_check("the bar's Colour, then \"%s\" and Enter, paints it (%d to %d)" % [word, was, _colour(_part)],
 			_colour(_part) != was)
 		await _key(KEY_ESCAPE)
 		await _settle()
@@ -414,6 +419,9 @@ func _by_the_ring() -> void:
 		await _button(MOUSE_BUTTON_RIGHT, false, at)
 		return
 	await _shot("ring")
+	var bar: Control = _the_bar()
+	_check("the bar at the selection stands aside while the ring is up",
+		bar == null or not bar.is_visible_in_tree())
 	var where: Vector2 = at
 	var to: Vector2 = ring.call("item_point", ">colour")
 	if to.x >= 0.0:
@@ -469,10 +477,12 @@ func _by_the_keys() -> void:
 	await _settle()
 	_check("R turns it (%s)" % _shell.key_words("rotate_held"), not _basis(_part).is_equal_approx(basis))
 	var was: int = _colour(_part)
-	# Shift+5: the fifth favourite colour, Red out of the box.
+	# Shift+5: the fifth favourite colour, Red out of the box. Simple keeps
+	# the registry's Simple keys alone, its colours on its own row.
 	await _key(KEY_5, false, true)
 	await _settle()
-	_check("Shift+5 paints it (%d to %d)" % [was, _colour(_part)], _colour(_part) != was or was == 4)
+	if _walk != "simple":
+		_check("Shift+5 paints it (%d to %d)" % [was, _colour(_part)], _colour(_part) != was or was == 4)
 	await _shot("after_the_keys")
 
 
@@ -485,7 +495,13 @@ func _hinge() -> void:
 		return
 	var floor: FloorLayer = _main.get("_floor")
 	var middle: Vector3 = floor.area.get_center() if floor != null else Vector3.ZERO
+	# Held up off the baseplate on a column, so its swing hits nothing.
 	var base: Transform3D = Transform3D(Basis.IDENTITY, middle + Vector3(260.0, 0.0, 0.0))
+	for k: int in 4:
+		var block := Transform3D(Basis.IDENTITY, middle + Vector3(260.0, 24.0 * (k + 1), 0.0))
+		var column: int = _world.add_brick("3005", 71, block)
+		_builder.register(column, "3005", block)
+	base.origin.y += 24.0 * 4 + 24.0
 	var lower: int = _world.add_brick("3937", 71, base)
 	_builder.register(lower, "3937", base)
 	var upper: int = _world.add_brick("3938", 14, base)

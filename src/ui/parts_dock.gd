@@ -177,16 +177,16 @@ func _ready() -> void:
 	_build()
 	# Dressed by setting it: the theme of the moment, light or dark.
 	dark = BwTheme.dark
-
-
-## Light or dark changed for everything at once (BwTheme.set_dark).
-func retheme() -> void:
-	dark = BwTheme.dark
 	set_process(true)
 	if library != null:
 		if library.has_signal("loaded") and not library.loaded.is_connected(_on_catalogue):
 			library.loaded.connect(_on_catalogue)
 		_on_catalogue(library.parts.size())
+
+
+## Light or dark changed for everything at once (BwTheme.set_dark).
+func retheme() -> void:
+	dark = BwTheme.dark
 
 
 func _build() -> void:

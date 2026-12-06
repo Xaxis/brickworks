@@ -24,6 +24,19 @@ static func theme() -> Theme:
 	return THEME if BwTheme.dark else BwTheme.theme(false)
 
 
+## The top bar's Theme: dark in both, as the site's header is and as the bar's
+## own ground (AppHeader.GROUND) is. In light the model's tab alone went white
+## on the dark bar, its Find a command, Undo and Account staying dark (ngint).
+static func header_theme() -> Theme:
+	return THEME
+
+
+## [param control] drawn by the top bar's theme as [param role].
+static func dress_header(control: Control, role: StringName) -> void:
+	control.theme = header_theme()
+	control.theme_type_variation = role
+
+
 ## [param control] drawn by the frame's theme as [param role].
 static func dress(control: Control, role: StringName) -> void:
 	control.theme = theme()

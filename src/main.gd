@@ -8493,7 +8493,8 @@ func _build_ui() -> void:
 		_phone_selection_bar.bounds_of = func() -> AABB: return _selection_bounds()
 		_phone_selection_bar.room_of = _model_rect
 		_phone_selection_bar.allowed = func() -> bool:
-			return _layer == &"full" and not _builder.holds_lift() and not bool(_phone.call("_any_open"))
+			return _layer == &"full" and not _builder.holds_lift() and not bool(_phone.call("_any_open")) \
+				and not radial_up()
 		# More: the part's own sheet, as a finger held on it opens.
 		_phone_selection_bar.open_more = func(_at: Vector2) -> void:
 			var first: int = int(_builder.selection.keys()[0]) if not _builder.selection.is_empty() else 0
@@ -13441,17 +13442,46 @@ func _make_radial() -> void:
 	_radial = scene.instantiate() as CanvasLayer
 	get_tree().root.add_child(_radial)
 	_radial.connect(&"armed", _radial_armed)
-	_radial.connect(&"chosen", func(id: String) -> void: _rings.call("run", id, _radial_at))
+	_radial.connect(&"chosen", func(id: String) -> void:
+		_rings.call("run", id, _radial_at)
+		_bars_after_ring())
 	_radial.connect(&"refused", func(id: String) -> void:
 		_rings.call("end_preview")
-		_rings.call("refuse", id))
+		_rings.call("refuse", id)
+		_bars_after_ring())
 	_radial.connect(&"hovered", func(id: String) -> void: _rings.call("preview", id))
-	_radial.connect(&"cancelled", func() -> void: _rings.call("end_preview"))
+	_radial.connect(&"cancelled", func() -> void:
+		_rings.call("end_preview")
+		_bars_after_ring())
 
 
 ## The ring for the probes and the checks (src/dev/radial_menu_probe.gd).
 func radial_menu() -> CanvasLayer:
 	return _radial
+
+
+## Whether the ring has the press or is up: the bar at the selection stands
+## aside meanwhile. It stood half under the ring, the same acts twice at the
+## hand (ngint, 12-06).
+func radial_up() -> bool:
+	return _radial != null and bool(_radial.call("is_open"))
+
+
+## The bars at the selection: Full's, the phone's and Simple's.
+func _selection_bars() -> Array[Control]:
+	var out: Array[Control] = []
+	var full: Control = _frame.get("selection_bar") as Control if _frame != null else null
+	var simple: Control = _simple.get("_selection_bar") as Control if _simple != null else null
+	for bar: Control in [full, _phone_selection_bar, simple]:
+		if bar != null:
+			out.append(bar)
+	return out
+
+
+## The ring done with: each bar where the selection now is, as it was.
+func _bars_after_ring() -> void:
+	for bar: Control in _selection_bars():
+		bar.call_deferred("follow", true)
 
 
 ## Whether a ring may open here: on the model, with the Select tool and
@@ -13545,6 +13575,8 @@ func _radial_hole(at: Vector2) -> float:
 ## The press is the ring's: no part follows the finger, nothing is put down
 ## where it lifts, and the view does not turn with it.
 func _radial_armed() -> void:
+	for bar: Control in _selection_bars():
+		bar.visible = false
 	_press_brick = 0
 	_builder.hide_preview()
 	if int(_radial.get("by")) == RADIAL_TOUCH:

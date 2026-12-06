@@ -418,7 +418,7 @@ func _studio_button(row: Container, called: String, words: String, picture: Stri
 		command: String) -> Button:
 	var button := Button.new()
 	button.name = called
-	StudioLook.dress(button, role)
+	StudioLook.dress_header(button, role)
 	button.text = words
 	button.focus_mode = Control.FOCUS_NONE
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER

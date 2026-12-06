@@ -691,7 +691,8 @@ func _chosen_box() -> AABB:
 func _bar_allowed() -> bool:
 	var builder: Builder = DocumentManager.active_doc(app).builder
 	return _up() and not acts_on().is_empty() and _held().is_empty() and not _moving and _hold == 0 \
-		and _finger < 0 and not _mouse and (builder == null or not builder.is_carrying())
+		and _finger < 0 and not _mouse and (builder == null or not builder.is_carrying()) \
+		and not bool(app.call("radial_up"))
 
 
 ## What Simple does for [param command], a command of the registry: the same

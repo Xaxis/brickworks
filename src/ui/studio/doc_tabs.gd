@@ -23,7 +23,7 @@ var _name: LineEdit
 
 func _init() -> void:
 	name = "DocTabs"
-	theme = StudioLook.theme()
+	theme = StudioLook.header_theme()
 	theme_type_variation = &"ToolRow"
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mouse_filter = Control.MOUSE_FILTER_PASS
@@ -73,7 +73,7 @@ func hold_name(field: LineEdit) -> void:
 	_name = field
 	if field.get_parent() != null:
 		field.get_parent().remove_child(field)
-	field.theme = StudioLook.theme()
+	field.theme = StudioLook.header_theme()
 	# Words on the tab until it is clicked to rename, then a field.
 	field.flat = true
 	field.expand_to_text_length = true

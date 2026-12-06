@@ -78,7 +78,8 @@ func mount(over_model: Control) -> void:
 	selection_bar.room_of = func() -> Rect2: return over_model.get_global_rect()
 	# Not while the selection is lifted into hand to be put down elsewhere.
 	selection_bar.allowed = func() -> bool:
-		return app.call("controls_layer") == &"full" and not shell.builder.holds_lift()
+		return app.call("controls_layer") == &"full" and not shell.builder.holds_lift() \
+			and not bool(app.call("radial_up"))
 	selection_bar.open_more = shell.open_context
 	over_model.add_child(selection_bar)
 
@@ -145,7 +146,7 @@ func mount(over_model: Control) -> void:
 ## the theme of the moment.
 func retheme() -> void:
 	if app != null:
-		BwTheme.redress(app)
+		BwTheme.redress(app, [shell.bar])
 
 
 ## A group of the registry's toolbar (Commands.TOOLBAR) as [command, picture]
