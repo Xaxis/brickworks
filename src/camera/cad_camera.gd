@@ -1380,6 +1380,21 @@ func aim_at(given: Variant) -> bool:
 	return true
 
 
+## Where the view is going, as a tab keeps it while another is shown
+## (DocView.camera): a saved view's words without its name (SavedViews.of_camera),
+## straight-on or not with them, so [method put_state] puts back all of it.
+func state() -> Dictionary:
+	var kept: Dictionary = SavedViews.of_camera(self, "")
+	kept.erase("name")
+	return kept
+
+
+## The view sent back to [param kept] ([method state]'s), eased to as the
+## window eases to any view (SavedViews.look_from).
+func put_state(kept: Dictionary) -> void:
+	SavedViews.look_from(self, kept)
+
+
 ## A view the camera is held at, [focus, yaw, pitch, distance], while a
 ## motion's camera keys play (camerakeys, PosePanel); empty when it is not.
 var _held: Array = []

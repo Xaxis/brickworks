@@ -160,7 +160,7 @@ func run(tool: String, input: Dictionary) -> Variant:
 
 
 func _mirror(input: Dictionary) -> String:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var library: PartLibrary = app.get("_library")
 	var ids: Variant = _named(input)
 	if ids is String:
@@ -185,7 +185,7 @@ func _mirror(input: Dictionary) -> String:
 		across = snappedf(box.end[axis] if copy else box.get_center()[axis], STUD * 0.5)
 	var swaps: Dictionary = {}      ## "from → to" -> how many
 	for brick_id: int in alive:
-		var part: String = (app.get("_world") as BrickWorld).get_brick(brick_id).part_id
+		var part: String = (DocumentManager.active_doc(app).world as BrickWorld).get_brick(brick_id).part_id
 		var other: String = Mirror.counterpart(library, part)
 		if not other.is_empty() and library.mesh_for(other) != null:
 			var key: String = "%s %s → %s %s" % [part, _part_name(library, part), other,
@@ -223,9 +223,9 @@ func _mirror(input: Dictionary) -> String:
 
 
 func _split(input: Dictionary) -> String:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var library: PartLibrary = app.get("_library")
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var ids: Variant = _named(input)
 	if ids is String:
 		return ids
@@ -255,7 +255,7 @@ func _split(input: Dictionary) -> String:
 
 
 func _merge(input: Dictionary) -> String:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var ids: Variant = _named(input)
 	if ids is String:
 		return ids
@@ -266,7 +266,7 @@ func _merge(input: Dictionary) -> String:
 	_edited()
 	var made: PackedInt64Array = done["made"]
 	changed = made
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var left := PackedInt64Array()
 	for brick_id: int in ids:
 		if world.get_brick(brick_id) != null:
@@ -286,8 +286,8 @@ func _named(input: Dictionary) -> Variant:
 	var given: Variant = input.get("bricks", [])
 	if not given is Array or (given as Array).is_empty():
 		return "Give bricks= the parts' numbers, from look_at_model."
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var ids: Array = []
 	var unknown := PackedStringArray()
 	for raw: Variant in given:
@@ -302,7 +302,7 @@ func _named(input: Dictionary) -> Variant:
 	# Parts of steps after the one the person's timeline shows, not on their
 	# screen yet: changed only when the call says so, as the window's own
 	# edits reach only what the step shows (Builder.shown_only).
-	var later: String = (app.get("_builder") as Builder).later_refusal(ids, input.get("all_steps"))
+	var later: String = (DocumentManager.active_doc(app).builder as Builder).later_refusal(ids, input.get("all_steps"))
 	if not later.is_empty():
 		return later
 	return ids
@@ -367,8 +367,8 @@ func _end(given: String) -> Dictionary:
 		return {"at": Vector3(numbers[0] * STUD, numbers[1] * PLATE, numbers[2] * STUD),
 			"said": "the point %s %s %s" % [_n(numbers[0]), _n(numbers[1]), _n(numbers[2])]}
 	var number: int = found.get_string(1).to_int()
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var library: PartLibrary = app.get("_library")
 	var brick: BrickWorld.Brick = world.get_brick(number)
 	if brick == null or store.scenery.has(number):
@@ -447,7 +447,7 @@ static func _joint_words(one: Dictionary, other: Dictionary) -> String:
 
 
 func _in_view(input: Dictionary) -> Variant:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var library: PartLibrary = app.get("_library")
 	var lines := PackedStringArray(["What the person sees in the window:"])
 	lines.append(" - " + _timeline_words())
@@ -481,7 +481,7 @@ func _in_view(input: Dictionary) -> Variant:
 ## How big the model is and what it weighs, as the status bar and Properties
 ## say them (ModelSize), the baseplate it stands on left out.
 func _model_size(builder: Builder, library: PartLibrary) -> String:
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var model: ModelSize = ModelSize.of_model(builder.world, library,
 		store.scenery if store != null else {}, ModelSize.coming(store))
 	if model.is_empty():
@@ -534,7 +534,7 @@ func _timeline_words() -> String:
 
 
 func _hand_words() -> String:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var library: PartLibrary = app.get("_library")
 	if builder.is_carrying():
@@ -621,7 +621,7 @@ func _reference_picture(reference: ReferenceImage, builder: Builder,
 	var along: Vector3 = corners[1] - corners[0]
 	var down: Vector3 = corners[3] - corners[0]
 	var size := Vector2(picture.get_width(), picture.get_height())
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var drawn: Array = []       ## [how near the eye, rect, colour]
 	var toward: Vector3 = along.cross(down).normalized()
 	for brick: BrickWorld.Brick in builder.world.bricks():
@@ -666,14 +666,14 @@ func _reference_picture(reference: ReferenceImage, builder: Builder,
 
 func _brick_words(brick_id: int) -> String:
 	var library: PartLibrary = app.get("_library")
-	var brick: BrickWorld.Brick = (app.get("_world") as BrickWorld).get_brick(brick_id)
+	var brick: BrickWorld.Brick = (DocumentManager.active_doc(app).world as BrickWorld).get_brick(brick_id)
 	return "#%d (%s)" % [brick_id, _part_name(library, brick.part_id)]
 
 
 ## The new parts by kind: "8 x Plate 1 x 1".
 func _kinds(ids: PackedInt64Array) -> String:
 	var library: PartLibrary = app.get("_library")
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var counts: Dictionary = {}
 	for brick_id: int in ids:
 		var name: String = _part_name(library, world.get_brick(brick_id).part_id)

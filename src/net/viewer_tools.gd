@@ -80,7 +80,7 @@ func _now() -> String:
 
 ## What the model is called, as the window's title has it.
 func _title() -> String:
-	var store: Variant = app.get("_store") if app != null else null
+	var store: Variant = DocumentManager.active_doc(app).store if app != null else null
 	return str(store.get("title")) if store is Object and store.get("title") != null else ""
 
 

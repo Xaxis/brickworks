@@ -70,8 +70,8 @@ func run(input: Dictionary) -> String:
 		if shell != null and shell.pattern_dialog != null else null
 	if pattern == null:
 		return "This app has no Pattern."
-	var builder: Builder = app.get("_builder")
-	var world: BrickWorld = app.get("_world")
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var ids: Variant = _named(input)
 	if ids is String:
 		return ids
@@ -145,8 +145,8 @@ func _named(input: Dictionary) -> Variant:
 	var given: Variant = input.get("bricks", [])
 	if not given is Array or (given as Array).is_empty():
 		return "Give bricks= the parts' numbers, from look_at_model."
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var ids: Array = []
 	var unknown := PackedStringArray()
 	for raw: Variant in given:
@@ -159,7 +159,7 @@ func _named(input: Dictionary) -> Variant:
 		return "No part numbered %s (look_at_model numbers them); nothing changed." \
 			% ", ".join(unknown)
 	# Copies of parts the person's step has not put on yet (HandTools._named).
-	var later: String = (app.get("_builder") as Builder).later_refusal(ids, input.get("all_steps"))
+	var later: String = (DocumentManager.active_doc(app).builder as Builder).later_refusal(ids, input.get("all_steps"))
 	if not later.is_empty():
 		return later
 	return ids

@@ -361,14 +361,14 @@ const SUBMENU_WORDS: Dictionary = {"recent": "Open recent", "import": "Import",
 ## along the top of the model. Nothing of it is laid over the model.
 func build(column: Control, stack: PanelStack, notices: Control, over_model: Control) -> void:
 	bar = app.get("_bar")
-	builder = app.get("_builder")
+	builder = DocumentManager.active_doc(app).builder
 	verbs = app.get("_verbs")
 	if verbs != null:
 		verbs.panel_undo = _panel_undo
 	camera = app.get("_camera")
-	world = app.get("_world")
+	world = DocumentManager.active_doc(app).world
 	library = app.get("_library")
-	store = app.get("_store")
+	store = DocumentManager.active_doc(app).store
 	bar.attend = attend
 	# The model's sub-assemblies, read off its bricks: src/assembly/assemblies.gd.
 	assemblies = Assemblies.new()

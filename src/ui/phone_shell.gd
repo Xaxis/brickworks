@@ -237,7 +237,7 @@ func _double_tapped(at: Vector2) -> void:
 	# In Simple its layer's own turn has it (SimpleLayer).
 	if shell == null or not str(app.get("_viewing")).is_empty() or simple:
 		return
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if builder == null or verbs == null or verbs.mode != "select" or verbs.adding \
 			or verbs.shows_ghost() or builder.is_carrying() or builder.is_holding_figure():
@@ -1083,7 +1083,7 @@ func _row_picture(button: Button, high: float) -> Texture2D:
 
 ## What a button of the row does: the desktop's own command or verb.
 func _chose(what: String) -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	match what:
 		"parts":
@@ -1254,7 +1254,7 @@ func _process(_delta: float) -> void:
 func _show_tools() -> void:
 	if shell == null:
 		return
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if builder == null or verbs == null or _tool_buttons.is_empty():
 		return
@@ -1324,7 +1324,7 @@ func say(words: String) -> void:
 func hint() -> String:
 	if Time.get_ticks_msec() < _said_until:
 		return _said
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if builder == null or verbs == null:
 		return ""
@@ -1373,7 +1373,7 @@ var _whole_said: String = ""
 ## The sub-assembly the selection is all of, not yet gone into: "" for a
 ## part alone or a mix. From its first part, as the hint asks every frame.
 func _whole_assembly() -> String:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if builder == null or verbs == null or verbs.assemblies == null or builder.selection.size() < 2:
 		return ""
@@ -1497,7 +1497,7 @@ func _lay_pill() -> void:
 func _lay_show_all(free: Rect2, drawer: bool) -> void:
 	if _show_all == null:
 		return
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var hidden: int = builder.lattice.unseen.size() if builder != null and builder.lattice != null else 0
 	var shown: bool = hidden > 0 and not simple and not drawer and shell != null and shell.can("show_all")
 	if _show_all.visible != shown:
@@ -1675,7 +1675,7 @@ func open_context(words: String) -> void:
 func _fill_context(words: String) -> void:
 	_context.set_title(words)
 	_context.clear()
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var library: PartLibrary = app.get("_library")
 	# A part of a sub-assembly takes all of it, and a phone has no
 	# double-click to go in (its double tap turns): the way in comes first.
@@ -1957,7 +1957,7 @@ class RowPicture extends Control:
 
 	func _colour() -> Color:
 		var library: PartLibrary = phone.app.get("_library")
-		var builder: Builder = phone.app.get("_builder")
+		var builder: Builder = DocumentManager.active_doc(phone.app).builder
 		return Color(library.color(builder.held_color).shown, 1.0)
 
 	func _draw() -> void:

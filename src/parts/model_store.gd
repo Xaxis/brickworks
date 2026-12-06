@@ -190,6 +190,7 @@ var world: BrickWorld:
 		if world != null and world.cleared.is_connected(_model_left):
 			world.cleared.disconnect(_model_left)
 			world.cleared.disconnect(_emptied_in_place)
+			world.cleared.disconnect(_another_document)
 		world = value
 		if value != null:
 			value.held = _held_placements
@@ -198,6 +199,32 @@ var world: BrickWorld:
 			if not _is_snapshot:
 				value.cleared.connect(_model_left)
 				value.cleared.connect(_emptied_in_place)
+				value.cleared.connect(_another_document)
+				_another_document()
+## Which document the model on the baseplate is (ModelDocument.id), never one
+## used before: a new one each time the world is cleared for another model, as
+## every open, New, Clear, design laid in its place and undone open clears it.
+## The world's generation is what "this model" has meant to every cache that
+## belongs to one; this names it, so a side table can be keyed by it and die
+## with it. Said in each autosave record ([constant OWN_FILE], "doc"), and
+## taken back from a record that speaks for the work a start restores
+## ([method _bind_restored], [method _restored_from_save]): the work brought
+## back is the document it was. "" for a store with no world, and a snapshot's.
+var doc_id: String = ""
+
+
+func _another_document() -> void:
+	doc_id = ModelDocument.new_id()
+
+
+## The work a start brought back is the document [param said] names, as a
+## record that speaks for that work says it ([member doc_id]); kept as it is
+## for none, or anything that is no document's id.
+func _document_from(said: String) -> void:
+	if ModelDocument.is_id(said):
+		doc_id = said
+
+
 var library: PartLibrary
 ## A copy and a paste bring what a copy holds that is not on the baseplate
 ## ([method _held_carried], [method _held_put]).
@@ -536,7 +563,8 @@ func _autosave_paced() -> void:
 	var changed: bool = _changed_since(got)
 	if int(got.get("wrote", -1)) >= 0:
 		_tell_page_wrote_as(path, int(got["wrote"]), str(got.get("sha", "")))
-		_keep_own_file(str(got["title"]), str(got["known_sum"]), str(got.get("md5", "")))
+		_keep_own_file(str(got["title"]), str(got["known_sum"]), str(got.get("md5", "")),
+			str(got.get("doc", "")))
 		_autosave_is_model = not changed
 		_unwritten_at = int(got["at"]) if changed else -1
 	elif not str(got.get("refused", "")).is_empty():
@@ -584,7 +612,7 @@ func _land(got: Dictionary, path: String) -> void:
 		_held = {"path": held, "to": path, "ticket": ticket, "at": int(got["at"]),
 			"after": _dirty_at, "size": int(got["size"]), "sha": str(got.get("sha", "")),
 			"title": str(got["title"]), "file": str(got["file"]), "known_sum": str(got["known_sum"]),
-			"md5": str(got.get("md5", ""))}
+			"md5": str(got.get("md5", "")), "doc": str(got.get("doc", ""))}
 	got["edited"] = true
 
 
@@ -663,7 +691,8 @@ func _land_held() -> void:
 	if not _moved_over(str(held["path"]), path):
 		return
 	_tell_page_wrote_as(path, int(held["size"]), str(held["sha"]))
-	_keep_own_file(str(held["title"]), str(held["known_sum"]), str(held.get("md5", "")))
+	_keep_own_file(str(held["title"]), str(held["known_sum"]), str(held.get("md5", "")),
+		str(held.get("doc", "")))
 	_unwritten_at = int(held["at"])
 
 
@@ -721,6 +750,8 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 	# moment: said beside it, what a restore checks the file by.
 	var known: String = _known_path
 	var known_sum: String = _known_sum
+	# And the document it is, said in the record with them.
+	var doc: String = doc_id
 	var copies: Array = await world.snapshot_paced(pace, still)
 	if copies.is_empty():
 		return {}
@@ -738,7 +769,8 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 			(copy as BrickWorld).library = reading
 	twin._patch_or_stop = patch_or_stop
 	var got: Dictionary = {"moment": _model_now(), "dirty_at": _dirty_at,
-		"at": Time.get_ticks_msec(), "title": title_now, "file": known, "known_sum": known_sum}
+		"at": Time.get_ticks_msec(), "title": title_now, "file": known, "known_sum": known_sum,
+		"doc": doc}
 	var said: Dictionary = world.snapshot_said.duplicate()
 	said["store_ms"] = (Time.get_ticks_usec() - began) / 1000.0
 	var edits: int = file.edits()
@@ -1554,7 +1586,7 @@ func keep_mine(path: String) -> void:
 	_hear()
 	if _autosave_is_model and not _pending and not _autosaving and _held.is_empty() \
 			and FileAccess.file_exists(autosave()):
-		_keep_own_file(title, _known_sum, _autosave_sum_now())
+		_keep_own_file(title, _known_sum, _autosave_sum_now(), doc_id)
 	else:
 		_pending = true
 
@@ -7141,7 +7173,7 @@ func _write_made(path: String, title: String, text: String, keep: bool = false) 
 	if not stored:
 		return false
 	if working:
-		_keep_own_file(title, _known_sum, md5_of(bytes))
+		_keep_own_file(title, _known_sum, md5_of(bytes), doc_id)
 	return true
 
 
@@ -7197,11 +7229,15 @@ const SAVES_KEPT := 8
 ## autosave is as new. What this window's Saves wrote to that file goes on
 ## being said ([member _saves_said]): no Save lands between an autosave's
 ## moment and its landing (each lets the autosave being made go), so all of
-## it is older than this autosave's work.
-func _keep_own_file(written_title: String, known_sum: String, autosave_sum: String) -> void:
+## it is older than this autosave's work. And the document the work is
+## ([member doc_id]) as it was at that moment, [param written_doc].
+func _keep_own_file(written_title: String, known_sum: String, autosave_sum: String,
+		written_doc: String) -> void:
 	var record: Dictionary = {"title": written_title,
 		"file": _known_path.trim_prefix(SAVE_DIR) if _known_path.begins_with(SAVE_DIR) else "",
 		"autosave": autosave_sum}
+	if not written_doc.is_empty():
+		record["doc"] = written_doc
 	if not str(record["file"]).is_empty():
 		record["known"] = known_sum
 		if str(_saves_said.get("file", "")) == str(record["file"]):
@@ -7389,7 +7425,7 @@ func _saved_since() -> Dictionary:
 	if _safe_name(file.get_basename()) != file.get_basename() \
 			and saved_path(title_in(text, file)) != path:
 		return {}
-	return {"path": path, "saves": saves}
+	return {"path": path, "saves": saves, "doc": str(record.get("doc", ""))}
 
 
 ## [method restore] from the save [param newer] ([method _saved_since]): opened
@@ -7400,6 +7436,7 @@ func _restored_from_save(newer: Dictionary, placed: int) -> int:
 	if not is_own_file(str(newer["path"])):
 		return -1
 	_saves_said = newer["saves"]
+	_document_from(str(newer["doc"]))
 	_autosave_is_model = false
 	_pending = true
 	_dirty_at = mini(_dirty_at, Time.get_ticks_msec() - AUTOSAVE_DELAY_MS)
@@ -7451,6 +7488,10 @@ func _bind_restored(text: String) -> void:
 		return
 	_own_file_said = str(left.get("said", ""))
 	var kept: Dictionary = left.get("record", {})
+	# The document the work was, where the record is of this autosave by its
+	# bytes, whatever file it names: beside another, it says nothing of it.
+	if not str(left.get("sum", "")).is_empty() and str(kept.get("autosave", "")) == str(left["sum"]):
+		_document_from(str(kept.get("doc", "")))
 	var file: String = str(kept.get("file", ""))
 	var path: String = SAVE_DIR + file
 	# The record's title and the model's compared by the file each names, not
