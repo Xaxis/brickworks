@@ -275,7 +275,7 @@ func _tell_answers(fresh: Array) -> void:
 		_answer_notice.key = "answers_notice_close"
 		_answer_notice.title = "Answer"
 		notices.add_child(_answer_notice)
-		_answer_show = ReloadOffer.button("Show", true)
+		_answer_show = Look.strip_button("Show", true)
 		_answer_show.tooltip_text = "Select its part and turn the view to it"
 		_answer_show.pressed.connect(func() -> void:
 			for one: Dictionary in talk_answers():
@@ -697,7 +697,7 @@ func _notice_now() -> void:
 		_notice.key = "pins_notice_close"
 		_notice.title = "Comments"
 		notices.add_child(_notice)
-		_notice_show = ReloadOffer.button("Show", true)
+		_notice_show = Look.strip_button("Show", true)
 		_notice_show.tooltip_text = "List them, and see each one's part"
 		_notice_show.pressed.connect(open_list)
 		var row: Control = _notice.get_child(0)

@@ -239,13 +239,13 @@ func _model_3d() -> void:
 	var exports: Exports = _main.get("_exports")
 	_shell.run("export_3d")
 	await _frames(10)
-	var format: ConfirmationDialog = exports.get("_model_3d")
+	var format: BwDialog = exports.get("_model_3d")
 	if not _check("pressing it asks which format", format != null and format.visible):
 		return
 	var choice: OptionButton = exports.get("_format_choice")
 	choice.select(MeshExport.FORMATS.find("obj"))
 	choice.item_selected.emit(choice.selected)
-	format.get_ok_button().pressed.emit()
+	format.primary_button().pressed.emit()
 	var dialog: FileDialog = await _dialog_after("")
 	if not _check("...then where, in the Save dialog", dialog != null):
 		return
@@ -263,9 +263,14 @@ func _model_3d() -> void:
 	# glTF, the format a 3D program takes whole.
 	_shell.run("export_3d")
 	await _frames(10)
+	# Each question is made as it is asked: this one, not the last.
+	format = exports.get("_model_3d")
+	choice = exports.get("_format_choice")
+	if not _check("pressing it again asks again", format != null and format.visible):
+		return
 	choice.select(MeshExport.FORMATS.find("glb"))
 	choice.item_selected.emit(choice.selected)
-	format.get_ok_button().pressed.emit()
+	format.primary_button().pressed.emit()
 	dialog = await _dialog_after("")
 	if dialog == null:
 		_check("a GLB asks where too", false)

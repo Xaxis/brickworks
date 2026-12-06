@@ -8006,6 +8006,34 @@
       "area": "design-system"
     },
     {
+      "kind": "lib",
+      "label": "the one name question",
+      "entry": "src/ui/name_question.gd",
+      "reach": "NameQuestion: Save's name, Save as, Rename a saved model, a step's, a sub-assembly's, a palette's, a render preset's and a saved view's name, each a BwDialog (a BwSheet on a phone) whose field says a taken name (NameKey: one Unicode form, one letter case) as it is typed, offers the next free one, and Replace it in red where the holder may be replaced; tools/probe.sh questions_probe",
+      "area": "design-system"
+    },
+    {
+      "kind": "lib",
+      "label": "a panel asked in a dialog",
+      "entry": "src/ui/dialog_content.gd",
+      "reach": "DialogContent: Versions, Comments, Build together, Pattern and Send feedback, each asked in a BwDialog each time it opens and kept between openings (File › Versions…, File › Comments…, File › Build together…, Edit › Pattern…, Help › Send feedback…)",
+      "area": "design-system"
+    },
+    {
+      "kind": "cli",
+      "label": "questions probe",
+      "entry": "src/dev/questions_probe.gd",
+      "reach": "tools/probe.sh questions_probe -- --case=asks (the name question at every site: a taken name said before the press, Use the free one, Replace it, Esc); tools/probe.sh questions_probe -- --case=bytes --bytes-out=DIR, in this checkout and one from before the move, the two manifests compared (20 saves byte for byte)",
+      "area": "design-system"
+    },
+    {
+      "kind": "cli",
+      "label": "questions look probe",
+      "entry": "src/dev/questions_look_probe.gd",
+      "reach": "tools/probe.sh questions_look_probe -- --pictures=DIR [--light]; PROBE_SIZE=390x844 too; run beside a checkout from before the move for the before pictures",
+      "area": "design-system"
+    },
+    {
       "kind": "ui",
       "label": "the studio frame",
       "entry": "src/ui/studio/studio_frame.gd",

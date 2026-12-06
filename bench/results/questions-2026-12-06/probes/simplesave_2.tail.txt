@@ -1,0 +1,40 @@
+== share
+  ok    Share in Simple: the panel open on "Shared one" (shown for model 28, now 28)
+  ..   Share pressed again: panel shut
+  ok    after Save as in Full: Share in Simple on "Copy of shared" (title "Copy of shared")
+
+== car
+  ..   none: car 61 parts, had 61 "Car" (flag true, undo 0, redo 0, unsaved false) -> plate "Untitled", asked false, unsaved false, undo false redo false; after Undo 0 parts
+  ok    car, none: Simple's own plate, nothing asked, Undo leaves it, no unsaved work
+  ..   camera: car 61 parts, had 61 "Car" (flag true, undo 0, redo 0, unsaved false) -> plate "Untitled", asked false, unsaved false, undo false redo false; after Undo 0 parts
+  ok    car, camera: Simple's own plate, nothing asked, Undo leaves it, no unsaved work
+  ..   painted: car 61 parts, had 61 "Car" (flag true, undo 1, redo 0, unsaved true) -> kept "Car", asked false, unsaved true, undo true redo false; after Undo 61 parts
+  ok    car, painted: kept as it was, nothing asked (kept, asked false)
+  ..   moved: car 61 parts, had 61 "Car" (flag true, undo 1, redo 0, unsaved true) -> kept "Car", asked false, unsaved true, undo true redo false; after Undo 61 parts
+  ok    car, moved: kept as it was, nothing asked (kept, asked false)
+  ..   painted, undone: car 61 parts, had 61 "Car" (flag true, undo 0, redo 1, unsaved true) -> kept "Car", asked false, unsaved true, undo false redo true; after Undo 61 parts
+  ok    car, painted, undone: its Redo not thrown away unasked (kept, redo 1 before)
+  ..   put, undone: car 61 parts, had 61 "Car" (flag false, undo 0, redo 1, unsaved true) -> kept "Car", asked false, unsaved true, undo false redo true; after Undo 61 parts
+  ok    car, put, undone: kept as it was, nothing asked (kept, asked false)
+  ..   a view kept: car 61 parts, had 61 "Car" (flag true, undo 0, redo 0, unsaved true) -> kept "Car", asked false, unsaved true, undo false redo false; after Undo 61 parts
+  ok    car, a view kept: kept, nothing asked (kept, asked false)
+  ..   renamed: car 61 parts, had 61 "My red car" (flag true, undo 0, redo 0, unsaved true) -> kept "My red car", asked false, unsaved true, undo false redo false; after Undo 61 parts
+  ok    car, renamed: the name typed kept ("My red car" -> "My red car", kept)
+  ..   opened over it: placed 9, flag false
+  ..   opened over it: car 61 parts, had 9 "A house opened" (flag false, undo 0, redo 0, unsaved false) -> kept "A house opened", asked false, unsaved false, undo false redo false; after Undo 9 parts
+  ok    car, opened over it: kept as it was, nothing asked (kept, asked false)
+  ..   opened, not yet said: placed 9, flag false
+  ..   opened, not yet said: car 61 parts, had 9 "A house opened" (flag false, undo 0, redo 0, unsaved false) -> kept "A house opened", asked false, unsaved false, undo false redo false; after Undo 9 parts
+  ok    car, opened, not yet said: kept as it was, nothing asked (kept, asked false)
+
+== welcome
+  ..   Start in Simple over Mine (saved): kept, "A little house for the Simple mode page's pictures", asked false, layer simple
+  ok    Start in Simple over the person's saved model: the model stays on the screen (kept)
+  ..   Start in Simple over Mine (unsaved): kept, "A little house for the Simple mode page's pictures", asked true, layer simple
+  ok    Start in Simple over a model with unsaved work: asked first, nothing lost
+
+simplesave_probe: all passed
+WARNING: 50 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 395 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

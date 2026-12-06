@@ -526,7 +526,9 @@ func _save() -> String:
 		# The question's own Cancel button, as the person presses it: it
 		# answers "" and puts the question away (answering alone left it up
 		# over the app, taking every key pressed after; undokeep5).
-		(_bar.get("_ask_name") as ConfirmationDialog).get_cancel_button().pressed.emit()
+		var asking: NameQuestion = _bar.get("_ask_name")
+		if asking != null and asking.dialog != null:
+			asking.dialog.secondary_button().pressed.emit()
 		for _n: int in 60:
 			if not done.is_empty():
 				break

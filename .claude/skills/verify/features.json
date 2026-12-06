@@ -3518,6 +3518,22 @@
       ]
     },
     {
+      "id": "cli:questions look probe",
+      "kind": "cli",
+      "entry": "src/dev/questions_look_probe.gd",
+      "reach": "tools/probe.sh questions_look_probe -- --pictures=DIR [--light]; PROBE_SIZE=390x844 too; run beside a checkout from before the move for the before pictures",
+      "area": "design-system",
+      "tests": []
+    },
+    {
+      "id": "cli:questions probe",
+      "kind": "cli",
+      "entry": "src/dev/questions_probe.gd",
+      "reach": "tools/probe.sh questions_probe -- --case=asks (the name question at every site: a taken name said before the press, Use the free one, Replace it, Esc); tools/probe.sh questions_probe -- --case=bytes --bytes-out=DIR, in this checkout and one from before the move, the two manifests compared (20 saves byte for byte)",
+      "area": "design-system",
+      "tests": []
+    },
+    {
       "id": "cli:quit probe",
       "kind": "cli",
       "entry": "src/dev/quit_probe.gd",
@@ -5257,6 +5273,14 @@
       "tests": []
     },
     {
+      "id": "lib:a panel asked in a dialog",
+      "kind": "lib",
+      "entry": "src/ui/dialog_content.gd",
+      "reach": "DialogContent: Versions, Comments, Build together, Pattern and Send feedback, each asked in a BwDialog each time it opens and kept between openings (File \u203a Versions\u2026, File \u203a Comments\u2026, File \u203a Build together\u2026, Edit \u203a Pattern\u2026, Help \u203a Send feedback\u2026)",
+      "area": "design-system",
+      "tests": []
+    },
+    {
       "id": "lib:a person's own keys kept in the system's keychain",
       "kind": "lib",
       "entry": "src/ai/key_store.gd",
@@ -6715,6 +6739,14 @@
         "tests/test_release_train.py",
         "tests/test_talk.py"
       ]
+    },
+    {
+      "id": "lib:the one name question",
+      "kind": "lib",
+      "entry": "src/ui/name_question.gd",
+      "reach": "NameQuestion: Save's name, Save as, Rename a saved model, a step's, a sub-assembly's, a palette's, a render preset's and a saved view's name, each a BwDialog (a BwSheet on a phone) whose field says a taken name (NameKey: one Unicode form, one letter case) as it is typed, offers the next free one, and Replace it in red where the holder may be replaced; tools/probe.sh questions_probe",
+      "area": "design-system",
+      "tests": []
     },
     {
       "id": "lib:the owner's notifications",

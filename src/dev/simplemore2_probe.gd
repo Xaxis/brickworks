@@ -182,11 +182,20 @@ func _words_fit(tag: String, lang: String, roomy: bool = true) -> void:
 		str(line.get_global_rect())] if line != null and line.visible else "stepped aside",
 		"" if under.is_empty() else " — over " + ", ".join(under)], under.is_empty())
 	# With room (100%) the line is there and says all it says: made again in
-	# a new language, it measured a word to a row and stepped aside.
+	# a new language, it measured a word to a row and stepped aside. What it
+	# says is its line(): a gesture's hint only its first two times on a
+	# device (ShellPrefs.first_use), then nothing, the line put away.
+	# A hint of two parts taller than the band says its first part whole, as
+	# the band is laid out (SimpleLayer._lay_pill: "words taller than it say
+	# their first part"): German's and French's "drag it · tap a colour" do
+	# at 100%, which ngint never showed here (the bar's "1 selected" stood
+	# in the line then; now a fact is no news, and the hint shows).
 	if roomy:
-		var said: String = str(_simple.call("hint"))
+		var said: String = str(_simple.call("line"))
+		var first: String = said.get_slice(" · ", 0) if said.contains(" · ") else said
 		_check("%s: ...shown whole with room (\"%s\" of \"%s\")" % [tag, line_words.text if line != null else "",
-			said], line != null and line.visible and line_words.text == said)
+			said], said.is_empty() and line != null and not line.visible
+			or line != null and line.visible and (line_words.text == said or line_words.text == first))
 	var save: Button = _simple.call("button", "save")
 	var share: Button = _simple.call("button", "share")
 	_note2("%s: Save shows \"%s\", Share \"%s\" (a word left off is its pointer's: \"%s\", \"%s\"); tabs %s" % [

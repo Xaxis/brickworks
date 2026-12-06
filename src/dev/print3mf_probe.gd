@@ -110,22 +110,22 @@ func _from_the_menu() -> String:
 	_check("File, Export's row names 3MF: \"%s\"" % shell.command("export_3d").words,
 		shell.command("export_3d").words.contains(".3mf"))
 	_check("...and it runs", shell.run("export_3d"))
-	var dialog: ConfirmationDialog = _exports.get("_model_3d")
+	var dialog: BwDialog = _exports.get("_model_3d")
 	var choice: OptionButton = _exports.get("_format_choice")
-	var note: Label = _exports.get("_format_note")
 	var at: int = MeshExport.FORMATS.find("3mf")
 	_check("the dialog offers 3MF: \"%s\"" % (choice.get_item_text(at) if at >= 0 else "-"),
-		at >= 0 and choice.get_item_text(at).contains("3MF"))
-	if at < 0:
+		dialog != null and at >= 0 and choice.get_item_text(at).contains("3MF"))
+	if at < 0 or dialog == null:
 		return ""
 	choice.select(at)
 	choice.item_selected.emit(at)
-	_check("...saying what it is for, its cap and this model's count: \"%s\"" % note.text,
-		note.text.contains("own filament") and note.text.contains("Up to 1,000,000 triangles; this model is"))
+	var note: String = _exports.format_note()
+	_check("...saying what it is for, its cap and this model's count: \"%s\"" % note,
+		note.contains("own filament") and note.contains("Up to 1,000,000 triangles; this model is"))
 	var bar: ModelBar = _main.get("_bar")
 	var path: String = _out.path_join(MeshExport._file_base(bar.model_name()) + ".3mf")
 	var began: int = Time.get_ticks_msec()
-	dialog.get_ok_button().pressed.emit()
+	dialog.primary_button().pressed.emit()
 	var writing: bool = Exports._writing
 	while Exports._writing and Time.get_ticks_msec() - began < 60000:
 		await process_frame

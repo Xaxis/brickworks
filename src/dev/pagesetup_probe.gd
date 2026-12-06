@@ -529,8 +529,8 @@ func _letter_by_hand() -> void:
 			(Shell.SUBMENUS.get("booklet", []) as Array) and _shell.run("booklet_page_setup")):
 		return
 	await _frames(6)
-	var dialog: Window = _shell.get("_page_setup_dialog")
-	if not _check("...it opens Page setup", dialog != null and dialog.visible):
+	var dialog: PageSetupDialog =_shell.get("_page_setup_dialog")
+	if not _check("...it opens Page setup", dialog != null and dialog.showing()):
 		return
 	await _fits(dialog, "page_setup_dialog")
 	var paper: OptionButton = dialog.get("_paper")
@@ -551,7 +551,7 @@ func _letter_by_hand() -> void:
 		(page["size"] as Vector2).is_equal_approx(Vector2(279.4, 215.9))
 		and _same(page["colour"], Color8(255, 246, 224), 0.001))
 	await _shot("page_setup_letter")
-	dialog.hide()
+	dialog.close()
 	var printed: Dictionary = await _printed("letter")
 	_on_paper(printed, Vector2(279.4, 215.9), "US Letter on its side")
 	if printed.is_empty():
@@ -680,11 +680,11 @@ func _style_to_gatehouse() -> void:
 	_forget(STYLE)
 	str(await _tools.run("page_setup", {"size": "A4", "orientation": "portrait", "colour": "#ffffff",
 		"number": 11}))
-	var dialog: Window = null
+	var dialog: PageSetupDialog =null
 	if _shell.run("booklet_page_setup"):
 		await _frames(6)
 		dialog = _shell.get("_page_setup_dialog")
-	if not _check("Page setup… opens", dialog != null and dialog.visible):
+	if not _check("Page setup… opens", dialog != null and dialog.showing()):
 		return
 	(dialog.get("_name") as LineEdit).text = STYLE
 	(dialog.get("_keep") as Button).pressed.emit()
@@ -692,7 +692,7 @@ func _style_to_gatehouse() -> void:
 	var styles: Dictionary = _sheet.call("styles") if _sheet != null else {}
 	_check("Keep as a style: \"%s\" kept (%s)" % [STYLE, str(styles.get(STYLE, {}))],
 		styles.has(STYLE))
-	dialog.hide()
+	dialog.close()
 	var kept: Dictionary = _page()
 	await _open(ProjectSettings.globalize_path(GATEHOUSE), 14)
 	_check("the gatehouse opens on the booklet's own page (%s)" % str(_page()["size"]),
@@ -717,7 +717,7 @@ func _style_to_gatehouse() -> void:
 		% [actions, str(now["size"]), (now["colour"] as Color).to_html(false), str(now["number"])],
 		actions == 2 and now["size"] == kept["size"] and _same(now["colour"], kept["colour"], 0.001)
 		and is_equal_approx(now["number"], kept["number"]))
-	dialog.hide()
+	dialog.close()
 	var maker := BookletMaker.new()
 	maker.library = _library
 	_main.add_child(maker)
@@ -772,7 +772,7 @@ static func _b3_with(lines: String) -> String:
 	return B3.MODEL.substr(0, at) + lines + B3.MODEL.substr(at)
 
 
-func _page_dialog() -> Window:
+func _page_dialog() -> PageSetupDialog:
 	if not _shell.run("booklet_page_setup"):
 		return null
 	await _frames(6)
@@ -910,14 +910,14 @@ func _missing_picture() -> void:
 	print("    page_setup: %s" % status)
 	_check("page_setup says the picture is missing from the file", status.contains("missing from the file")
 		and status.contains("brickworks-page-behind.jpg"))
-	var dialog: Window = await _page_dialog()
+	var dialog: PageSetupDialog =await _page_dialog()
 	var label: Label = dialog.get("_picture") if dialog != null else null
 	var take_off: Button = dialog.get("_take_off") if dialog != null else null
 	_check("Page setup… says so: \"%s\", and Take off can take it off" % (label.text if label else "?"),
 		label != null and label.text == "Missing from the file" and take_off != null and not take_off.disabled)
 	if dialog != null:
 		await _shot("page_setup_missing")
-		dialog.hide()
+		dialog.close()
 	var layout: String = str(await _tools.run("booklet_layout", {}))
 	_check("booklet_layout says so", layout.contains("missing from the file"))
 	var printed: Dictionary = await _printed("missing")
@@ -936,7 +936,7 @@ func _missing_picture() -> void:
 		take_off.pressed.emit()
 		await _frames(2)
 	if dialog != null:
-		dialog.hide()
+		dialog.close()
 	var after: String = str(await _tools.run("page_setup", {}))
 	_check("Take off: no picture named, nothing said missing, none in the file",
 		str(_page()["picture"]).is_empty() and not after.contains("missing")
@@ -974,12 +974,12 @@ func _picture_bound() -> void:
 		and absi(kept.get_height() - 1485) <= 1)
 	_check("...page_setup says its size in the file (\"%s\")" % said.substr(said.find("a picture behind")).left(60),
 		said.contains("KB in the file"))
-	var dialog: Window = await _page_dialog()
+	var dialog: PageSetupDialog =await _page_dialog()
 	var label: Label = dialog.get("_picture") if dialog != null else null
 	_check("...and Page setup…: \"%s\"" % (label.text if label else "?"), label != null
 		and label.text.begins_with("A JPEG, ") and label.text.ends_with("KB in the file"))
 	if dialog != null:
-		dialog.hide()
+		dialog.close()
 	# Chosen on A5 on its side, the paper then made A4 upright: still drawn
 	# at 5 px a mm (ps2review: 2.65, kept for the A5 page).
 	await _tools.run("page_setup", {"size": "A5", "orientation": "landscape",
@@ -1090,9 +1090,11 @@ func _styles_kept() -> void:
 	for file_name: String in files:
 		small = small and FileAccess.get_file_as_bytes("user://page_styles".path_join(file_name)).size() < 2048
 	_check("...each style a small file of its own, its picture not in it (%s)" % ", ".join(files), small)
-	var dialog: Window = await _page_dialog()
+	var dialog: PageSetupDialog =await _page_dialog()
 	var remove: MenuButton = dialog.get("_remove") if dialog != null else null
-	var confirm: ConfirmationDialog = dialog.get("_confirm") if dialog != null else null
+	# Remove…'s question, the dialog's next step in its own body.
+	var confirm: Control = dialog.get("_confirm") if dialog != null else null
+	var confirm_words: Label = dialog.get("_confirm_words") if dialog != null else null
 	var index: int = -1
 	if remove != null:
 		for at: int in remove.get_popup().item_count:
@@ -1102,13 +1104,13 @@ func _styles_kept() -> void:
 		remove.get_popup().index_pressed.emit(index)
 		await _frames(2)
 		await _shot("page_setup_remove")
-		_check("...asked first: \"%s\"" % confirm.dialog_text, confirm.visible
-			and confirm.dialog_text.contains("Probe one"))
-		confirm.confirmed.emit()
+		var remove_it: Button = dialog.get("_confirm_remove")
+		_check("...asked first, Remove in the danger role: \"%s\"" % confirm_words.text, confirm.is_visible_in_tree()
+			and confirm_words.text.contains("Probe one") and remove_it.theme_type_variation == &"DangerButton")
+		remove_it.pressed.emit()
 		await _frames(2)
-		confirm.hide()
 	if dialog != null:
-		dialog.hide()
+		dialog.close()
 	styles = _sheet.call("styles")
 	_check("...taken away: %s left; the picture \"Probe two\" shows still kept (%d)" % [
 		", ".join(styles.keys()), _style_pictures().size()], not styles.has("Probe one")
@@ -1145,9 +1147,9 @@ func _styles_kept() -> void:
 	var one_file: PackedByteArray = FileAccess.get_file_as_bytes("user://page_styles.cfg")
 	# Only looking writes nothing (ps2review: the list moved them, writing
 	# files and taking the one file away).
-	var dialog_list: Window = await _page_dialog()
+	var dialog_list: PageSetupDialog = await _page_dialog()
 	if dialog_list != null:
-		dialog_list.hide()
+		dialog_list.close()
 	var looked: String = str(await _tools.run("page_setup", {}))
 	styles = _sheet.call("styles")
 	_check("a style the one file kept: listed (%s; page_setup: %s), the one file byte for byte, no file written (%d, %d)"
@@ -1236,28 +1238,29 @@ func _dialog_fits() -> void:
 	if not _check("Page setup… opens", _shell.run("booklet_page_setup")):
 		return
 	await _frames(6)
-	var dialog: Window = _shell.get("_page_setup_dialog")
-	if _check("...as a dialog", dialog != null and dialog.visible):
+	var dialog: PageSetupDialog =_shell.get("_page_setup_dialog")
+	if _check("...as a dialog", dialog != null and dialog.showing()):
 		await _fits(dialog, "page_setup_dialog")
 
 
-## Every control of [param dialog] inside it, and it inside the window.
-func _fits(dialog: Window, name: String) -> void:
-	var window := Rect2i(Vector2i.ZERO, root.size)
-	var box := Rect2i(dialog.position, dialog.size)
+## Every control of [param dialog] inside its face (the BwDialog's panel),
+## and the face inside the window, in the window's coordinates.
+func _fits(dialog: PageSetupDialog, name: String) -> void:
+	var window := Rect2(Vector2.ZERO, Vector2(root.size))
+	var box: Rect2 = dialog.face().get_global_rect()
 	var out: Array = []
 	var shown: int = 0
-	for node: Node in dialog.find_children("*", "Control", true, false):
+	for node: Node in dialog.face().find_children("*", "Control", true, false):
 		var control: Control = node
 		if not control.is_visible_in_tree() or control is Container or control.size.x <= 0.0:
 			continue
 		shown += 1
 		var at := Rect2(control.get_global_rect())
-		if not Rect2(Vector2.ZERO, Vector2(dialog.size)).grow(0.5).encloses(at):
+		if not box.grow(0.5).encloses(at):
 			out.append("%s %s" % [control.get_class(), str(at)])
 	_check("the dialog %s inside the %s window, its %d controls inside it (%s)" % [str(box),
 		str(root.size), shown, str(out.slice(0, 3)) if not out.is_empty() else "all"],
-		window.encloses(box) and shown > 10 and out.is_empty())
+		window.grow(0.5).encloses(box) and shown > 10 and out.is_empty())
 	await _shot(name)
 
 

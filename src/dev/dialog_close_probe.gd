@@ -177,7 +177,9 @@ func _child() -> void:
 		builder.remove_selection()
 		print("AUTOSAVE %s" % ProjectSettings.globalize_path(ModelStore.autosave()))
 		print("NOW %d" % ModelStore.count_in(store.to_text(store.title)))
-	var dialog: Window = null
+	# A Window (a file chooser), or a BwDialog (New's question, About): an
+	# Object, read by name, as either has a title and is visible while up.
+	var dialog: Object = null
 	match way:
 		"open":
 			shell.run("import_ldraw")
@@ -190,20 +192,20 @@ func _child() -> void:
 			dialog = SaveTo.showing
 		"confirm":
 			shell.run("new")
+			await _until(func() -> bool: return bar.get("_confirm_new") != null, 600)
 			dialog = bar.get("_confirm_new")
-			await _until(func() -> bool: return dialog.visible, 600)
 		"accept":
 			shell.run("about")
+			await _until(func() -> bool: return shell.get("_about") != null, 600)
 			dialog = shell.get("_about")
-			await _until(func() -> bool: return dialog.visible, 600)
 	# A person reads it a moment first.
 	var until: int = Time.get_ticks_msec() + 1000
 	while Time.get_ticks_msec() < until:
 		await process_frame
-	print("UP %s" % ("none" if dialog == null else "%s “%s”" % [dialog.get_class(), dialog.title]
-		if dialog.visible else "not up"))
+	print("UP %s" % ("none" if dialog == null else "%s “%s”" % [dialog.get_class(), str(dialog.get("title"))]
+		if bool(dialog.get("visible")) else "not up"))
 	if way == "open" and dialog != null:
-		await _holds(main, dialog)
+		await _holds(main, dialog as Window)
 	await _shot(way)
 	# The close button pressed: the window manager's message to the main window.
 	var window: int = DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
@@ -224,7 +226,7 @@ func _child() -> void:
 ## beside it, and Ctrl+N, each said on a HOLDS line.
 func _holds(main: Node, dialog: Window) -> void:
 	var file: MenuButton = (main.get("_shell") as Shell).controls_by_name().get("menu_file")
-	var confirm_new: ConfirmationDialog = (main.get("_bar") as ModelBar).get("_confirm_new")
+	var bar: ModelBar = main.get("_bar")
 	var store: ModelStore = main.get("_store")
 	var parts: int = ModelStore.count_in(store.to_text(store.title))
 	if file == null:
@@ -240,8 +242,8 @@ func _holds(main: Node, dialog: Window) -> void:
 	await _key(KEY_N, true)
 	var after: int = ModelStore.count_in(store.to_text(store.title))
 	print("HOLDS %s Ctrl+N beside it started nothing (parts %d, then %d; New's question %s)"
-		% ["yes" if after == parts and not confirm_new.visible and dialog.visible else "no", parts,
-		after, "up" if confirm_new.visible else "not up"])
+		% ["yes" if after == parts and bar.get("_confirm_new") == null and dialog.visible else "no", parts,
+		after, "up" if bar.get("_confirm_new") != null else "not up"])
 	if file.get_popup().visible:
 		file.get_popup().hide()
 

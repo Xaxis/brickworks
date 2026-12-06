@@ -99,12 +99,11 @@ var _status: Label = Label.new()
 ## How many times say() has been called: its timer clears only the last.
 var _said: int = 0
 var _saves: PopupMenu
-var _confirm: ConfirmationDialog
-var _confirm_new: ConfirmationDialog
-var _confirm_open: ConfirmationDialog
-var _dont_save_button: Button
-## What the person answered _confirm_open: "save", "discard" or "cancel".
-signal _replace_answered(answer: String)
+## The bar's questions while each is up, null otherwise (BwDialog): Clear
+## the baseplate, Start a new model, and an open's Save changes.
+var _confirm: BwDialog
+var _confirm_new: BwDialog
+var _confirm_open: BwDialog
 var _account: Button
 var _claude_tab: HBoxContainer
 var _claude_dot: ColorRect
@@ -337,73 +336,9 @@ func _build() -> void:
 	_account.add_child(_count)
 	_account.resized.connect(_place_count)
 
-	_confirm = ConfirmationDialog.new()
-	_confirm.title = "Clear the baseplate?"
-	_confirm.dialog_text = ("Every brick on it goes, and it cannot be undone. "
-		+ "Save first if you might want it back.")
-	_confirm.ok_button_text = "Clear it"
-	_confirm.confirmed.connect(func() -> void: attend.call("clear", _on_clear))
-	add_child(_confirm)
-	# It cannot be undone: in red, not Save's blue (Look.danger).
-	Look.danger(_confirm.get_ok_button())
-
-	_confirm_new = ConfirmationDialog.new()
-	_confirm_new.title = "Start a new model?"
-	_confirm_new.ok_button_text = "Start new without saving"
-	_confirm_new.confirmed.connect(func() -> void: attend.call("new", _start_new))
-	_save_then_new_button = _confirm_new.add_button("Save, then start new", true, "save")
-	_confirm_new.custom_action.connect(func(action: StringName) -> void:
-		if action == &"save":
-			_confirm_new.hide()
-			attend.call("save_new", _save_then_new))
-	add_child(_confirm_new)
-
-	# Every open over a model with changes not saved asks this first
-	# (ask_to_replace), as New does, and as Studio, LeoCAD and LDCad ask.
-	_confirm_open = ConfirmationDialog.new()
-	_confirm_open.ok_button_text = "Save"
-	_confirm_open.confirmed.connect(func() -> void: _replace_answered.emit("save"))
-	_confirm_open.canceled.connect(func() -> void: _replace_answered.emit("cancel"))
-	_dont_save_button = _confirm_open.add_button("Don't save", false, "discard")
-	_confirm_open.custom_action.connect(func(action: StringName) -> void:
-		if action == &"discard":
-			_confirm_open.hide()
-			_replace_answered.emit("discard"))
-	add_child(_confirm_open)
-
-	# Save on a model nobody has named asks what to call it, as Save as asks
-	# (Shell): "Save, then start new" saved a walk's model as "Untitled",
-	# asking nothing (walk180, 2026-10-23).
-	_ask_name = ConfirmationDialog.new()
-	_ask_name.title = "Save"
-	_ask_name.ok_button_text = "Save"
-	# Kept up while the name will not do, saying why.
-	_ask_name.dialog_hide_on_ok = false
-	var asking := VBoxContainer.new()
-	_ask_name_words = Label.new()
-	asking.add_child(_ask_name_words)
-	_ask_name_field = LineEdit.new()
-	_ask_name_field.accessibility_name = "Name"
-	_ask_name_field.custom_minimum_size = Vector2(320, 0)
-	_ask_name_field.text_submitted.connect(func(_text: String) -> void: _take_name())
-	asking.add_child(_ask_name_field)
-	_ask_name.add_child(asking)
-	_ask_name.confirmed.connect(_take_name)
-	# Asked because a saved model that is not this one has its name
-	# (ask_name_taken): replacing that model is a choice of its own.
-	_replace_button = _ask_name.add_button(REPLACE_WORDS, true, "replace")
-	_replace_button.visible = false
-	_ask_name.custom_action.connect(func(action: StringName) -> void:
-		if action == &"replace" and not _replacing.is_empty():
-			_replace_chosen = true
-			_answer_name(_replacing)
-			_ask_name.hide())
-	# Cancel, Escape, the close button, or put away by anything else.
-	_ask_name.canceled.connect(_answer_name.bind(""))
-	_ask_name.visibility_changed.connect(func() -> void:
-		if not _ask_name.visible:
-			_answer_name(""))
-	add_child(_ask_name)
+	# The bar's questions (Clear, Start new, an open's Save changes, Save's
+	# name) are BwDialogs made as each is asked: _ask_to_clear, ask_for_new,
+	# ask_to_replace, ask_name and ask_name_taken.
 
 	_saves = PopupMenu.new()
 	_saves.id_pressed.connect(_on_pick)
@@ -542,7 +477,10 @@ func bind(to: ModelStore) -> void:
 		# do: the Cat D11 said 6,793 here, its motors' cable segments each one.
 		var parts: int = bricks if store.world == null else Inventory.pieces_in(
 			store.world, store.library, store.scenery)
-		_say("opened %s — %d bricks" % [name, parts]))
+		# A toast's words, whole and short, the count as the interface
+		# writes one (the lead, 12-06: "opened Castle — 2497 ..." was cut).
+		_say(("Opened %s · 1 brick" % name) if parts == 1
+			else ("Opened %s · %s bricks" % [name, Working.comma(parts)])))
 	store.begun.connect(func(name: String) -> void:
 		on_disk = ""
 		_name.text = name
@@ -898,40 +836,33 @@ func controls_by_name() -> Dictionary:
 	if _claude_tab != null and _claude_tab.is_visible_in_tree():
 		out["claude_tab"] = _claude_words
 	# New's question, for tools/web/progress_check.mjs.
-	if _confirm_new.visible:
-		out["new_save"] = _save_then_new_button
-		out["new_discard"] = _confirm_new.get_ok_button()
+	if _confirm_new != null:
+		out["new_save"] = _confirm_new.primary_button()
+		out["new_discard"] = _confirm_new.extra_button()
 	# And the name Save asks for.
-	if _ask_name.visible:
-		out["save_name"] = _ask_name_field
-		out["save_name_ok"] = _ask_name.get_ok_button()
-		out["save_name_cancel"] = _ask_name.get_cancel_button()
-		if _replace_button.visible:
-			out["save_name_replace"] = _replace_button
+	if _ask_name != null and _ask_name.dialog != null:
+		out["save_name"] = _ask_name.field.text_box()
+		out["save_name_ok"] = _ask_name.dialog.primary_button()
+		out["save_name_cancel"] = _ask_name.dialog.secondary_button()
+		if _ask_name.dialog.extra_button().visible:
+			out["save_name_replace"] = _ask_name.dialog.extra_button()
 	# And an open's.
-	if _confirm_open.visible:
-		out["replace_save"] = _confirm_open.get_ok_button()
-		out["replace_discard"] = _dont_save_button
-		out["replace_cancel"] = _confirm_open.get_cancel_button()
+	if _confirm_open != null:
+		out["replace_save"] = _confirm_open.primary_button()
+		out["replace_discard"] = _confirm_open.extra_button()
+		out["replace_cancel"] = _confirm_open.secondary_button()
 	return out
 
 
-var _save_then_new_button: Button
-## What Save asks of a model nobody has named (ask_name).
-var _ask_name: ConfirmationDialog
-var _ask_name_words: Label
-var _ask_name_field: LineEdit
-signal _name_answered(name: String)
+## What Save asks of a model nobody has named (ask_name), or of one whose
+## name a saved model that is not this one has (ask_name_taken), while it
+## asks: null otherwise.
+var _ask_name: NameQuestion
 var _asking_name: bool = false
 const NAME_ASK := "What should this model be called?"
 ## Asked when Save would go over a saved model that is not this one.
 const TAKEN_ASK := "“%s” is a saved model already, and this is not it. Save this one under a name of its own, or replace that model with it."
 const REPLACE_WORDS := "Replace it"
-var _replace_button: Button
-## The name [method ask_name_taken] offers to replace, while it asks; and
-## whether the person chose to.
-var _replacing: String = ""
-var _replace_chosen: bool = false
 
 
 ## Who the Account button says is signed in, in its tooltip: the bar has
@@ -1035,19 +966,90 @@ func say_over(text: String) -> void:
 var _over_frame: int = -1
 
 
-## What is selected and the keys for it, said in the status line only: never
-## a note over the model ([signal said]), where the studio's ? overlay holds
-## the keys and a toast on every click was noise.
-func say_hint(text: String) -> void:
+## Whether the words [signal said] last carried named the Undo key in what
+## [method without_keys] took off them: a toast of them offers Undo.
+var said_undo: bool = false
+static var _keys: RegEx
+static var _letter_key: RegEx
+
+
+## [param text] as a toast or a line over the model says it: the keys it
+## teaches taken off. The app's lines ended in the keys to press next
+## ("copied 3 parts — Ctrl-V to paste", "tipped 2 parts over — T again,
+## shift-T back"), each act a sentence of the manual over the model; the
+## keys are the ? sheet's and the tooltips' (owner 12-06, step 6 of
+## docs/APP_DESIGN_SYSTEM.md). What the line said in full stays the
+## record ([method status_text]), for a check and a session to read.
+## The tail after " — " goes where it names a key; and a later clause
+## ("; Ctrl-D puts another", ", then C paints it") or a bracket of keys
+## ("x-ray (Ctrl-shift-X)").
+static func without_keys(text: String) -> String:
+	if _keys == null:
+		# The modifiers in any case ("Ctrl-Z", "alt-H"); the keys that are
+		# words too only as the keys are written ("Space", not "no space").
+		_keys = RegEx.create_from_string(
+			"\\b([Cc]trl|CTRL|[Cc]md|[Aa]lt|ALT|[Ss]hift|SHIFT|Esc|Escape|Enter|Return|Space|Tab|Backspace|Option)\\b|\\bF\\d{1,2}\\b|⌘|⌥|⇧")
+		# A letter alone as a key: "R turns", "then C paints it", "(X)";
+		# never a clause's first word ("A copy of…") nor a number.
+		_letter_key = RegEx.create_from_string(
+			"[\\s(]([A-Z]([-+][A-Za-z0-9]+)?|[\\[\\]\\\\/=`])(\\s+[a-z]|\\)|$)")
+	var out: String = text
+	var bracket := RegEx.create_from_string("\\s*\\(([^()]*)\\)")
+	for found: RegExMatch in bracket.search_all(out):
+		if _keyed(" " + found.get_string(1)):
+			out = out.replace(found.get_string(), "")
+	var dash: int = out.find(" — ")
+	if dash > 0:
+		var tail: String = out.substr(dash + 3)
+		if _keyed(" " + tail):
+			out = out.substr(0, dash)
+	for joiner: String in ["; ", ", "]:
+		var parts: PackedStringArray = out.split(joiner)
+		if parts.size() < 2:
+			continue
+		var kept := PackedStringArray([parts[0]])
+		for n: int in range(1, parts.size()):
+			if not _keyed(parts[n]):
+				kept.append(parts[n])
+		out = joiner.join(kept)
+	return out.strip_edges()
+
+
+static func _keyed(words: String) -> bool:
+	return _keys.search(words) != null or _letter_key.search(words) != null
+
+
+## The Undo key as the lines name it (Keymap.said), "" with none.
+static func _undo_key() -> String:
+	return Keymap.said("undo")
+
+
+## A fact that is no news ("3 selected"): kept as what was said last
+## ([method status_text]), and no toast. The line along the foot already
+## shows how many are selected; a toast at every click said it again, its
+## keys after it ("1 selected — Ctrl-C copies, X moves…").
+func say_fact(text: String) -> void:
 	if Engine.get_process_frames() == _over_frame:
 		return
 	_say(text, false)
 
 
-func _say(text: String, note: bool = true) -> void:
+## What is selected and the keys for it, said in the status line only: never
+## a note over the model ([signal said]), where the studio's ? overlay holds
+## the keys and a toast on every click was noise (ngint's name for
+## [method say_fact], which its callers use).
+func say_hint(text: String) -> void:
+	say_fact(text)
+
+
+func _say(text: String, news: bool = true) -> void:
 	_status.text = text
-	if note:
-		said.emit(text)
+	if news:
+		var shown: String = without_keys(text)
+		# The keys taught for Undo ("— Ctrl-Z takes it back") are the
+		# toast's own Undo instead (StudioFrame.note).
+		said_undo = shown != text and not _undo_key().is_empty() and text.substr(shown.length()).contains(_undo_key())
+		said.emit(shown)
 	_said += 1
 	var said: int = _said
 	# Clear it after a moment; a status line that never resets stops
@@ -1085,7 +1087,10 @@ func end_typing() -> void:
 ## bar counting it with Cancel (ModelStore.save_as_paced): worked out in
 ## one go it held a browser for seconds on Orthanc, which is what "Save,
 ## then start new" froze on (2026-10-13).
-func _on_save(press: int = -1) -> bool:
+## [param replace]: the person chose already, in Save as's question, to
+## replace the saved model of the name (NameQuestion's Replace it): saved
+## over it as ask_name_taken's Replace saves, without asking again.
+func _on_save(press: int = -1, replace: bool = false) -> bool:
 	if store == null:
 		return false
 	end_typing()
@@ -1109,7 +1114,7 @@ func _on_save(press: int = -1) -> bool:
 		_name.text = name
 		_name.text_changed.emit(name)
 	var saved: bool = false
-	var over: bool = false
+	var over: bool = replace
 	while true:
 		if store.model_now() != model:
 			_say(ModelStore.ANOTHER_OPENED)
@@ -1177,18 +1182,17 @@ func ask_name() -> String:
 	if _asking_name:
 		return ""
 	_asking_name = true
-	_replacing = ""
-	_replace_button.visible = false
-	_ask_name_words.text = NAME_ASK
-	_ask_name_field.text = ""
-	_ask(_ask_name)
-	_ask_name_field.grab_focus()
+	# Any saved model's name is refused under the field as it is typed
+	# (NameQuestion): Save would write over that model with this one.
+	_ask_name = NameQuestion.for_saved_models("")
 	# The person is the one working now (Working.attend): no "Saving…" bar
 	# under the question, and the time they take is not the save's.
 	Working.asking += 1
 	Working.asked += 1
-	var called: String = await _name_answered
+	var called: String = await _ask_name.ask(self, tr("Save"), tr(NAME_ASK), "", tr("Save"))
 	Working.asking -= 1
+	_ask_name = null
+	_asking_name = false
 	return called
 
 
@@ -1197,45 +1201,27 @@ func ask_name() -> String:
 ## next free one offered, or to replace that model with it. [name, replace]:
 ## the name to save under and whether it replaces the model of that name;
 ## ["", false] when the person cancels. As ask_name asks, so a name a saved
-## model has is refused there too: replacing one is its own button.
+## model has is refused there too: replacing that one is the danger answer,
+## live while the field holds its name.
 func ask_name_taken(name: String) -> Array:
 	if _asking_name:
 		return ["", false]
 	_asking_name = true
-	_replacing = name
-	_replace_chosen = false
-	_ask_name_words.text = TAKEN_ASK % name
-	_ask_name_field.text = store.unused_name(name) if store != null else ""
-	_replace_button.visible = true
-	_ask(_ask_name)
-	_ask_name_field.grab_focus()
-	_ask_name_field.select_all()
+	_ask_name = NameQuestion.for_saved_models(store.known_path() if store != null else "", tr(REPLACE_WORDS))
+	# Only the model the save was refused over, as before, one press away
+	# whatever the field holds: never another saved model typed into it.
+	_ask_name.replacing = name
 	Working.asking += 1
 	Working.asked += 1
-	var called: String = await _name_answered
+	var called: String = await _ask_name.ask(self, tr("Save"), tr(TAKEN_ASK) % name,
+		store.unused_name(name) if store != null else "", tr("Save"))
 	Working.asking -= 1
-	_replace_button.visible = false
-	_replacing = ""
-	return [called, _replace_chosen and called == name]
-
-
-func _take_name() -> void:
-	var called: String = _ask_name_field.text.strip_edges()
-	if called.is_empty() or called == ModelStore.UNTITLED or ModelStore._safe_name(called).is_empty():
-		_ask_name_words.text = "Give it a name, in letters or numbers, to save it under."
-		return
-	if FileAccess.file_exists(ModelStore.saved_path(called)):
-		_ask_name_words.text = "“%s” is a saved model already. Choose another name." % called
-		return
-	_answer_name(called)
-	_ask_name.hide()
-
-
-func _answer_name(called: String) -> void:
-	if not _asking_name:
-		return
+	var replaced: bool = _ask_name.replaced
+	_ask_name = null
 	_asking_name = false
-	_name_answered.emit(called)
+	if replaced:
+		return [name, true]
+	return [called, false]
 
 
 ## The save going, while it works out the build order.
@@ -1701,8 +1687,9 @@ func hold_text(text: String, file_name: String, called: String = "",
 		return 0
 	store.builder.carrying.bring(held)
 	var by: String = str(credited.get("by", "")).strip_edges()
-	_say(Keymap.filled("holding %s, %s — click where it goes, {rotate_held|turns}, Esc puts away")
-		% [held["name"], Builder._many(count)] + held_words(held)
+	# What is in hand, said once; its keys are the ? sheet's and the
+	# tooltips', never a line's.
+	_say("holding %s, %s" % [held["name"], Builder._many(count)] + held_words(held)
 		+ (" — by " + by if not by.is_empty() else ""))
 	return count
 
@@ -1837,22 +1824,26 @@ func ldraw_extension() -> String:
 ## file from the computer, Collection › Open and Versions.
 func ask_to_replace(opening: String) -> bool:
 	# One question at once: a second open while it is asked waits for none.
-	if _confirm_open.visible:
+	if _confirm_open != null:
 		return false
 	end_typing()
 	# Half a model being laid is nothing of anybody's.
 	if store == null or store.laying or not store.has_unsaved_work():
 		return true
 	var name: String = model_name()
-	_confirm_open.title = "Save changes to “%s”?" % name
-	_confirm_open.dialog_text = ("“%s” is not saved as it is now. Opening %s replaces it on the "
-		+ "baseplate; Undo brings it back.") % [name, opening]
-	_ask(_confirm_open)
-	var answer: String = await _replace_answered
+	# Save, Cancel, and apart from them Don't save, which loses the changes
+	# (the danger answer, never the primary's colour).
+	_confirm_open = BwDialog.create(self, tr("Save changes to “%s”?") % name,
+		(tr("“%s” is not saved as it is now. Opening %s replaces it on the baseplate; Undo brings it back.")
+		% [name, opening]), tr("Save"), tr("Cancel"))
+	_confirm_open.extra_text = tr("Don't save")
+	_confirm_open.extra_danger = true
+	var answer: BwDialog.Result = await _confirm_open.ask()
+	_confirm_open = null
 	match answer:
-		"save":
+		BwDialog.Result.PRIMARY:
 			return await _on_save()
-		"discard":
+		BwDialog.Result.EXTRA:
 			return true
 	_say("kept “%s” — nothing opened" % name)
 	return false
@@ -1881,11 +1872,29 @@ func reopen(again: bool = false) -> bool:
 func ask_for_new() -> void:
 	end_typing()
 	if store != null and store.has_unsaved_work():
-		_confirm_new.dialog_text = ("“%s” is not saved as it is now. "
-			% model_name() + "A new model replaces it on the baseplate.")
-		_ask(_confirm_new)
+		# Asked, not waited on: New returns as it did while the question is up.
+		if _confirm_new == null:
+			_answer_new()
 		return
 	await _start_new()
+
+
+## Start a new model? Save, then start new (the primary), Cancel, and apart
+## from them Start new without saving, which loses the changes (the danger
+## answer).
+func _answer_new() -> void:
+	_confirm_new = BwDialog.create(self, tr("Start a new model?"),
+		tr("“%s” is not saved as it is now. A new model replaces it on the baseplate.") % model_name(),
+		tr("Save, then start new"), tr("Cancel"))
+	_confirm_new.extra_text = tr("Start new without saving")
+	_confirm_new.extra_danger = true
+	var answer: BwDialog.Result = await _confirm_new.ask()
+	_confirm_new = null
+	match answer:
+		BwDialog.Result.PRIMARY:
+			attend.call("save_new", _save_then_new)
+		BwDialog.Result.EXTRA:
+			attend.call("new", _start_new)
 
 
 func _start_new() -> void:
@@ -1911,27 +1920,20 @@ func _say_first(words: String) -> Working.Job:
 	return job
 
 
-## Put a question up, answered only once it has been seen: for its first
-## frames Escape does not close it. An Escape pressed a moment before New, on
-## a browser's idle tab, reached the window only after New's click (the page
-## hands keys over a frame later than the mouse), so it closed New's question
-## in the frame it opened: New asked nothing and did nothing
-## (cloud_library_flow on m164, 2026-10-24).
-func _ask(dialog: AcceptDialog) -> void:
-	dialog.dialog_close_on_escape = false
-	dialog.popup_centered()
-	for _n: int in ESCAPE_AFTER_FRAMES:
-		await get_tree().process_frame
-	dialog.dialog_close_on_escape = true
-
-
-## How many frames a question is up before Escape closes it.
-const ESCAPE_AFTER_FRAMES := 2
-
-
+## Clear the baseplate? Asked, not waited on. It cannot be undone: Clear it
+## is the danger answer, and the keys start on Cancel.
 func _ask_to_clear() -> void:
 	_clear_asked_for = store.model_now() if store != null else -1
-	_ask(_confirm)
+	if _confirm != null:
+		return
+	_confirm = BwDialog.create(self, tr("Clear the baseplate?"),
+		tr("Every brick on it goes, and it cannot be undone. Save first if you might want it back."),
+		tr("Clear it"), tr("Cancel"))
+	_confirm.danger = true
+	var answer: BwDialog.Result = await _confirm.ask()
+	_confirm = null
+	if answer == BwDialog.Result.PRIMARY:
+		attend.call("clear", _on_clear)
 
 
 ## The model Clear was asked about (_ask_to_clear): one opened while the

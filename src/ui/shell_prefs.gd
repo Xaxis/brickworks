@@ -54,6 +54,10 @@ const DEFAULTS: Dictionary = {
 	# Whether the first visit's one line offering the assistant has been
 	# shown (Main._offer_assistant): once, and never again.
 	"assistant_offered": false,
+	# How many times each first-use hint of the phone's and Simple's line
+	# over the model has been shown, by its English words ([method
+	# first_use]): twice, then the line keeps to what is so.
+	"first_hints": {},
 	# Build your first model (FirstBuild): "" until it is offered or taken,
 	# then "offered", "skipped" or "done". Offered once on a device, on a
 	# first visit, and never again unasked.
@@ -256,6 +260,21 @@ static func used_claude_here() -> bool:
 static func value(name: String) -> Variant:
 	_load()
 	return _values.get(name, DEFAULTS.get(name))
+
+
+## A first-use hint (a gesture the phone's or Simple's line teaches: "drag
+## to move · hold for actions") about to show: true, and counted, while it
+## has been shown fewer than [param most] times on this device; false after.
+## The line kept every hint up for good, on every selection, the way a
+## manual reads; taught twice, the line says only what is so.
+static func first_use(key: String, most: int = 2) -> bool:
+	var shown: Dictionary = (value("first_hints") as Dictionary).duplicate()
+	var count: int = int(shown.get(key, 0))
+	if count >= most:
+		return false
+	shown[key] = count + 1
+	put("first_hints", shown)
+	return true
 
 
 ## Set one, and write the lot.

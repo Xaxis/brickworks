@@ -8,8 +8,11 @@
 ## goes until it is moved), and End the session (the owner's, with Remove
 ## beside each person) or Leave. The look of Versions, the panel beside it
 ## in the menu.
+##
+## A BwDialog's (DialogContent), a sheet on a phone: its acts are in it,
+## End's row and the chat's field under what scrolls; the × closes it.
 class_name TogetherDialog
-extends AcceptDialog
+extends DialogContent
 
 var together: Together
 
@@ -78,11 +81,6 @@ var _busy: bool = false
 ## (dialogs_1024 on rel-m299).
 var _body: ScrollContainer
 var _column: VBoxContainer
-## The tallest what it holds may be, in the window's units, as TouchSizing
-## laid it out last on a phone or a tablet ([method fit_to]); below 0 on a
-## desktop, where it is the window's less the title and an edge.
-var _most: float = -1.0
-const EDGE := 8.0
 
 const WIDTH := 440
 ## pointat (APP_UX8 #17): how to point a part out to the others, in a session.
@@ -96,7 +94,7 @@ const POINT_BY_FINGER := "Hold a part to point it out to the others."
 
 func _ready() -> void:
 	title = "Build together"
-	ok_button_text = "Close"
+	width = WIDTH + 48.0
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	column.custom_minimum_size = Vector2(WIDTH, 0)
@@ -111,9 +109,7 @@ func _ready() -> void:
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	# What scrolls, and under it the chat's field and End's row, which never
 	# do (_ready's end).
-	_frame = VBoxContainer.new()
-	_frame.add_theme_constant_override("separation", 8)
-	add_child(_frame)
+	_frame = self
 	_frame.add_child(_body)
 	_foot = VBoxContainer.new()
 	_foot.add_theme_constant_override("separation", 8)
@@ -216,7 +212,6 @@ func _ready() -> void:
 	together.changed.connect(func() -> void:
 		if visible:
 			fill())
-	size_changed.connect(_keep_inside, CONNECT_DEFERRED)
 	# Kept to the room whenever what it holds wants another height (a
 	# session started or ended, its words grown for a finger) or the window
 	# changes size.
@@ -336,54 +331,17 @@ func _scroll_for(inside: Control) -> ScrollContainer:
 	return scroll
 
 
-## Grown once open (a session started: its link, who is in it, how to point
-## a part out), it grew down from where it was centred before, and Close ran
-## off the foot of a 720-pixel window (pointat_flow, 2026-11-13): moved back
-## inside the window whenever its size changes, and left where it is while
-## it fits, so one dragged aside stays aside.
-func _keep_inside() -> void:
-	if not visible or not is_embedded():
-		return
-	var room: Rect2 = get_tree().root.get_visible_rect()
-	var edge: float = 8.0
-	# The title bar is drawn above the window's position.
-	var top: float = room.position.y + edge + float(get_theme_constant("title_height"))
-	var tall := Vector2(size)
-	var at := Vector2(
-		clampf(position.x, room.position.x + edge, maxf(room.position.x + edge, room.end.x - tall.x - edge)),
-		clampf(position.y, top, maxf(top, room.end.y - tall.y - edge)))
-	if Vector2i(at.round()) != position:
-		position = Vector2i(at.round())
-
-
-## As tall as what it holds, and no taller than the room it has: past that,
-## what it holds scrolls, and Close stays on the screen. On a phone or a
-## tablet TouchSizing has the room, and says it as it lays the panel out
-## again ([method fit_to]); on a desktop the window's, and the panel is made
-## as small as what it holds (a window never shrinks by itself), then kept
-## inside the window (_keep_inside).
+## As tall as what it holds, and no taller than the room its dialog leaves
+## it in the window: past that, what it holds scrolls, and End and the ×
+## stay on the screen. Grown once open (a session started: its link, who is
+## in it, how to point a part out), it ran off the foot of a 720-pixel
+## window (pointat_flow, 2026-11-13); the dialog keeps itself centred.
 func _fit() -> void:
-	if not visible or not is_inside_tree():
+	if not is_up() or not is_inside_tree():
 		return
-	var touch := get_tree().get_first_node_in_group(TouchSizing.SELF) as TouchSizing
-	if touch != null:
-		touch.place_again(self)
-		return
-	if _keep_to(_desktop_most()):
-		reset_size()
-
-
-## The tallest what it holds may be on a desktop: the window, less the
-## title bar and an edge above and below, as _keep_inside keeps it.
-func _desktop_most() -> float:
-	return get_tree().root.get_visible_rect().size.y - float(get_theme_constant("title_height")) - EDGE * 2.0
-
-
-## TouchSizing's, as it lays the panel out for a finger: [param most] is the
-## tallest what it holds may be there, above the keyboard while one is up.
-func fit_to(most: float) -> void:
-	_most = most
-	_keep_to(most)
+	# The window, less its dialog's title row and margins and an edge above
+	# and below (DialogContent.room).
+	_keep_to(room())
 
 
 ## The body as tall as the column wants, or as [param most] leaves it
@@ -391,7 +349,7 @@ func fit_to(most: float) -> void:
 ## whether that changed it. Who is here and the chat are cut to the room
 ## first (_cut_lists).
 func _keep_to(most: float) -> bool:
-	var around: float = get_contents_minimum_size().y - _body.get_combined_minimum_size().y
+	var around: float = get_combined_minimum_size().y - _body.get_combined_minimum_size().y
 	_body_room = most - around
 	_cut_lists()
 	var wants: float = _column.get_combined_minimum_size().y
@@ -410,11 +368,9 @@ func _keep_to(most: float) -> bool:
 ## Show the session, or how to start or join one.
 func open() -> void:
 	fill()
-	# Its height before it is centred, or it grew down from where a smaller
-	# one was centred: as TouchSizing last had the room, or the window's.
-	_keep_to(_most if _most >= 0.0 else _desktop_most())
-	popup_centered()
-	# Once shown: on a phone or a tablet its words are grown then (TouchSizing).
+	ask_in_dialog()
+	# Its height once its dialog is up, the room known.
+	_fit()
 	_hold_heights.call_deferred()
 
 
@@ -620,7 +576,7 @@ func _on_join() -> void:
 		return
 	_busy = true
 	fill()
-	hide()
+	close()
 	var trouble: String = await together.join(_join_field.text)
 	_busy = false
 	if not trouble.is_empty():
@@ -642,7 +598,7 @@ func _on_end() -> void:
 func controls_by_name() -> Dictionary:
 	if not visible:
 		return {}
-	var out: Dictionary = {"together_close": get_ok_button()}
+	var out: Dictionary = {"together_close": close_button()}
 	if _start.is_visible_in_tree():
 		out["together_start"] = _start
 		out["together_join_field"] = _join_field

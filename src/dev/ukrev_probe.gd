@@ -300,7 +300,9 @@ func _save() -> String:
 		# over the app, and from V2 on every key the probe pressed went to it
 		# (undokeep5: "0 red", "[] gone", Ctrl+Z doing nothing, here and on
 		# pre261 alike).
-		(_bar.get("_ask_name") as ConfirmationDialog).get_cancel_button().pressed.emit()
+		var asking: NameQuestion = _bar.get("_ask_name")
+		if asking != null and asking.dialog != null:
+			asking.dialog.secondary_button().pressed.emit()
 		for _n: int in 60:
 			if not done.is_empty():
 				break

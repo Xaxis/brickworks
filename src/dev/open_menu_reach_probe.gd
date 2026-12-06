@@ -157,11 +157,12 @@ func _open_menu(shell: Shell, bar: ModelBar, pointer: Vector2) -> void:
 		await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _frames(10)
-	var saved: Window = _main.get("_saved_models") as Window
-	_check("Enter on Rename or delete opens Saved models", saved != null and saved.visible)
-	if saved != null and saved.visible:
-		saved.hide()
-		await _frames(5)
+	var saved: Node = _main.get("_saved_models_made")
+	var up: bool = saved != null and bool(saved.call("is_open"))
+	_check("Enter on Rename or delete opens Saved models", up)
+	if up and BwDialog.newest() != null:
+		BwDialog.newest().close(BwDialog.Result.DISMISSED)
+		await _frames(10)
 	# Escape puts it away.
 	shell.run("open")
 	await _frames(10)

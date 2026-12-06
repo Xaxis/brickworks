@@ -1,0 +1,40 @@
+  ok    web closed: the header across the window's top, 62 points tall (want 61): [P: (0.0, 0.0), S: (423.0, 67.0)]
+  ok    web closed: on the site's ground, its line along the foot
+  ok    web closed: the mark at the left, its cube 26 points (want 26), 44 points tall
+  ok    web closed: ...the gutter from the window's left (17, want 17)
+  ok    web closed: app_menu a fingertip tall (44 points)
+  ok    web closed: app_menu drawn as a button, not flat
+  ok    web closed: account a fingertip tall (44 points)
+  ok    web closed: account drawn as a button, not flat
+  ok    web closed: account right-most, the gutter from the edge (ends 406, want 407)
+  wrote shots/appchrome/390x844_web_closed.png
+  ok    web: ...and the viewer is as it came, its bar right under the header
+  ok    web: the mark is the way home, in this tab, as the site's is (["/"])
+  ok    web: Menu opens the app's menu (9 rows)
+  ok    web: Account on somebody else's model is the site's settings, nobody's account read here (["http://127.0.0.1:9/settings"])
+  ok    web: studio's header and mark where the viewer's are
+  ok    web: studio has Menu at the right, as a phone's header has
+  ok    web: pages's header and mark where the viewer's are
+  ok    web: pages has Menu at the right, as a phone's header has
+  ok    web: pages_closed's header and mark where the viewer's are
+  ok    web: pages_closed has Menu at the right, as a phone's header has
+  ok    web: viewer's header and mark where the viewer's are
+  ok    web: viewer has app_menu and account at the right, as the viewer does
+  ok    web: ...app_menu where the viewer's is ([P: (233.3913, 8.0), S: (75.43478, 47.82609)], [P: (233.3913, 8.0), S: (75.43478, 47.82609)])
+  ok    web: ...account where the viewer's is ([P: (312.3913, 8.0), S: (93.43478, 47.82609)], [P: (312.3913, 8.0), S: (93.43478, 47.82609)])
+  ok    web: build's header and mark where the viewer's are
+  ok    web: build has app_menu and account at the right, as the viewer does
+  ok    web: ...app_menu where the viewer's is ([P: (233.3913, 8.0), S: (75.43478, 47.82609)], [P: (233.3913, 8.0), S: (75.43478, 47.82609)])
+  ok    web: ...account where the viewer's is ([P: (312.3913, 8.0), S: (93.43478, 47.82609)], [P: (312.3913, 8.0), S: (93.43478, 47.82609)])
+  ok    web: closed's header and mark where the viewer's are
+  ok    web: closed has app_menu and account at the right, as the viewer does
+  ok    web: ...app_menu where the viewer's is ([P: (233.3913, 8.0), S: (75.43478, 47.82609)], [P: (233.3913, 8.0), S: (75.43478, 47.82609)])
+  ok    web: ...account where the viewer's is ([P: (312.3913, 8.0), S: (93.43478, 47.82609)], [P: (312.3913, 8.0), S: (93.43478, 47.82609)])
+
+appchrome_probe: all passed
+WARNING: 100 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 17 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+WARNING: 679 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

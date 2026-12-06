@@ -511,9 +511,16 @@ func swing(degrees: float) -> int:
 	return count
 
 
-## Asking what a new sub-assembly is called.
-var _naming: ConfirmationDialog
-var _name_field: LineEdit
+## Asking what a sub-assembly is called: the app's one name question
+## (NameQuestion), while it is up; and its dialog and field, for a probe or a
+## flow.
+var _asking_name: NameQuestion
+var _naming: BwDialog:
+	get:
+		return _asking_name.dialog if _asking_name != null else null
+var _name_field: LineEdit:
+	get:
+		return _asking_name.field.text_box() if _asking_name != null and _asking_name.field != null else null
 ## The model's sub-assemblies (Assemblies): what a click takes, which one
 ## is being edited, and the copies that follow.
 var assemblies: Assemblies
@@ -544,32 +551,50 @@ func rename_assembly() -> void:
 		Assemblies.definition(Assemblies.leaf(path)))
 
 
+## [param offered] first, all chosen. A name another sub-assembly, a figure
+## or a file the model holds has already (Assemblies.names_taken) is said
+## taken as it is typed, the next free one offered, as make and rename would
+## have taken it without a word (Assemblies.unused_name); the sub-assembly
+## being renamed keeps its own.
 func _ask_name(purpose: String, title: String, button: String, words_said: String,
 		offered: String) -> void:
-	if _naming == null:
-		_naming = ConfirmationDialog.new()
-		var column := VBoxContainer.new()
-		var words := Label.new()
-		words.name = "Words"
-		column.add_child(words)
-		_name_field = LineEdit.new()
-		_name_field.accessibility_name = "Name"
-		_name_field.custom_minimum_size = Vector2(300, 0)
-		_name_field.text_submitted.connect(func(_text: String) -> void:
-			_naming.hide()
-			_named(_name_field.text))
-		column.add_child(_name_field)
-		_naming.add_child(column)
-		_naming.confirmed.connect(func() -> void: _named(_name_field.text))
-		add_child(_naming)
+	if _asking_name != null:
+		return
+	var asking := NameQuestion.new()
+	if assemblies != null:
+		asking.own = offered if purpose == "rename" else ""
+		asking.names = _names_had()
+		asking.taken_words = "This model has a sub-assembly called “%s” already."
+	_asking_name = asking
+	var named: String = await asking.ask(self, title, words_said, offered, button)
+	if _asking_name == asking:
+		_asking_name = null
+	if named.is_empty():
+		return
 	_naming_for = purpose
-	_naming.title = title
-	_naming.ok_button_text = button
-	(_naming.find_child("Words", true, false) as Label).text = words_said
-	_name_field.text = offered
-	_naming.popup_centered()
-	_name_field.grab_focus()
-	_name_field.select_all()
+	_named(named)
+
+
+## Every name the model has (Assemblies.names_taken), as written where the
+## model shows it: a sub-assembly's and a figure's as its parts are kept
+## under them, a sub-model's with its own lines; the rest (a file a sub-model
+## is written to, a booklet's picture, what the file opened held) by their key.
+func _names_had() -> PackedStringArray:
+	var shown: Dictionary = {}
+	for brick: BrickWorld.Brick in builder.world.bricks():
+		if not brick.group.strip_edges().is_empty():
+			shown[Names.key(brick.group)] = brick.group.strip_edges()
+		for segment: String in Assemblies.segments(Assemblies.path_of(brick)):
+			var def: String = Assemblies.definition(segment)
+			if not def.strip_edges().is_empty():
+				shown[Names.key(def)] = def.strip_edges()
+	for def: Variant in builder.world.section_lines:
+		if not shown.has(Names.key(str(def))):
+			shown[Names.key(str(def))] = str(def).strip_edges()
+	for key: Variant in assemblies.names_taken():
+		if not shown.has(str(key)):
+			shown[str(key)] = str(key)
+	return PackedStringArray(shown.values())
 
 
 func _named(text: String) -> void:

@@ -96,12 +96,12 @@ var joint_marks: Node3D = null
 # (Later), and null in its _ field until then: their 0.1 MB of code was
 # compiled before a first visit's window was drawn (leaves2, 2026-11-05).
 ## File, Versions…: src/ui/versions_dialog.gd.
-var versions: Window:
+var versions: Control:
 	get:
 		if _versions == null and store != null:
 			_make_versions()
 		return _versions
-var _versions: Window = null
+var _versions: Control = null
 ## Compare with a save, from Versions… or File, Compare, Compare with…:
 ## src/ui/compare_view.gd.
 var compare: Control:
@@ -111,14 +111,14 @@ var compare: Control:
 		return _compare
 var _compare: Control = null
 ## Edit, Pattern…: copies in a row, a grid, round, or along a hose (Pattern).
-var pattern_dialog: Window:
+var pattern_dialog: Control:
 	get:
 		if _pattern_dialog == null and builder != null:
 			_make_pattern_dialog()
 		return _pattern_dialog
-var _pattern_dialog: Window = null
+var _pattern_dialog: Control = null
 ## Help, Send feedback… (FeedbackDialog).
-var feedback: Window:
+var feedback: Control:
 	get:
 		if _feedback == null and store != null:
 			_feedback = Later.make(&"FeedbackDialog")
@@ -127,7 +127,7 @@ var feedback: Window:
 			_feedback.library = library
 			add_child(_feedback)
 		return _feedback
-var _feedback: Window = null
+var _feedback: Control = null
 ## Find a command (Ctrl+/): src/ui/command_palette.gd.
 var palette: Window:
 	get:
@@ -147,9 +147,10 @@ var _commands: Dictionary = commands.by_name
 ## Menu ids are indexes into this.
 var _ids: Array[String] = []
 var _menus: Array[MenuButton] = []
-var _save_as: ConfirmationDialog
-var _save_as_name: LineEdit
-var _about: AcceptDialog
+## Save as's name question (web) while it is up, null otherwise.
+var _save_as: NameQuestion
+## About (BwDialog: its words and a ×, nothing to answer) while it is up.
+var _about: BwDialog
 ## About's words, beside the mark.
 var _about_text: Label
 ## Its trademark notice, under the credits.
@@ -158,8 +159,8 @@ var _about_marks: Label
 var _about_column: VBoxContainer
 ## Its words, credits and notice, scrolled where the window is short.
 var _about_scroll: ScrollContainer
-## A licence in full, opened from About, and its words.
-var _licence: AcceptDialog
+## A licence in full, opened from About, and its words, while it is up.
+var _licence: BwDialog
 var _licence_text: TextEdit
 
 
@@ -380,24 +381,7 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 	# otherwise: src/ui/access_tree.gd.
 	add_child(AccessTree.new())
 
-	_save_as = ConfirmationDialog.new()
-	_save_as.title = "Save as"
-	_save_as.ok_button_text = "Save"
-	var asking := VBoxContainer.new()
-	var words := Label.new()
-	words.text = "What should this copy of the model be called?"
-	asking.add_child(words)
-	_save_as_name = LineEdit.new()
-	_save_as_name.accessibility_name = "Name of the copy"
-	_save_as_name.custom_minimum_size = Vector2(320, 0)
-	_save_as_name.text_submitted.connect(func(_text: String) -> void:
-		_save_as.hide()
-		attend("save", _save_named.bind(_save_as_name.text)))
-	asking.add_child(_save_as_name)
-	_save_as.add_child(asking)
-	_save_as.confirmed.connect(func() -> void:
-		attend("save", _save_named.bind(_save_as_name.text)))
-	add_child(_save_as)
+	# Save as (web) is a NameQuestion, made as it is asked (_ask_save_as).
 
 	# Versions…, Compare with…, Pattern…, Send feedback… and Find a command
 	# are made as they are first asked for ([member versions] and the rest).
@@ -424,53 +408,14 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 		replaced.connect(func() -> void:
 			moved_offer.dismiss()
 			if _moved != null:
-				_moved.hide())
+				_moved.call("close"))
 	bar.opened.connect(func(_n: int) -> void:
 		moved_offer.dismiss()
 		if _moved != null:
-			_moved.hide())
+			_moved.call("close"))
 	model_area = over_model
 
-	_about = AcceptDialog.new()
-	_about.title = "About Brickworks"
-	# The mark beside the words, as an About box has it: the app's own icon
-	# (assets/icon.png, drawn from web/icon.svg by tools/web/make_icons.mjs).
-	var about_row := HBoxContainer.new()
-	about_row.add_theme_constant_override("separation", 18)
-	var mark := TextureRect.new()
-	mark.name = "mark"
-	mark.texture = load("res://assets/icon.png")
-	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	mark.custom_minimum_size = Vector2(72, 72)
-	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	about_row.add_child(mark)
-	# The words, whose work is in Brickworks and on what terms (Credits),
-	# and the trademark notice, scrolled: OK stays on a short window's
-	# screen and a phone's.
-	_about_scroll = ScrollContainer.new()
-	_about_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_about_scroll.follow_focus = true
-	_about_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	about_row.add_child(_about_scroll)
-	var about_column := VBoxContainer.new()
-	about_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	about_column.add_theme_constant_override("separation", 14)
-	_about_scroll.add_child(about_column)
-	_about_text = Label.new()
-	_about_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_about_text.custom_minimum_size = Vector2(380, 0)
-	_about_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	about_column.add_child(_about_text)
-	# Whose work is in it (Credits), added as About first shows.
-	_about_column = about_column
-	_about_marks = Label.new()
-	_about_marks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_about_marks.add_theme_font_size_override("font_size", 12)
-	_about_marks.modulate = Color(1, 1, 1, 0.75)
-	about_column.add_child(_about_marks)
-	_about.add_child(about_row)
-	add_child(_about)
+	# About is a BwDialog made as it is shown (_show_about).
 
 	# The layout as it was left. Which columns show is the window's to
 	# say as well as the person's: Main._fit_panels.
@@ -2463,19 +2408,44 @@ func _ask_save_as() -> void:
 		if not path.is_empty():
 			await bar.save_to_file(path, model)
 		return
-	_save_as_name.text = bar.model_name()
-	_save_as.popup_centered()
-	_save_as_name.grab_focus()
-	_save_as_name.select_all()
+	await _ask_save_as_named()
 
 
-func _save_named(name: String) -> void:
+## The web's Save as: the copy's name asked in the app. The name all
+## chosen; a saved model's name is said taken under the field as it is
+## typed, with a free one offered, and Replace it in the danger role over
+## that very file (NameQuestion). This model's own file is never taken
+## from it.
+func _ask_save_as_named() -> void:
+	if _save_as != null:
+		return
+	# The model the press was made on: one opened while the question is up
+	# (a session's open, a dropped file, Build together) is never renamed,
+	# nor written over the model Replace it named (saverev, P5 F1).
+	var model: int = store.model_now() if store != null else -1
+	_save_as = NameQuestion.for_saved_models(store.known_path() if store != null else "", tr("Replace it"))
+	_save_as.label = "Name of the copy"
+	var called: String = await _save_as.ask(self, tr("Save as"),
+		tr("What should this copy of the model be called?"), bar.model_name(), tr("Save"))
+	var replace: bool = _save_as.replaced
+	_save_as = null
+	if not called.is_empty():
+		attend("save", _save_named.bind(called, replace, model))
+
+
+## Save under [param name]; [param replace]: over the saved model of that
+## name, as the person chose in Save as's question; [param model]: the
+## model it was asked for (ModelStore.model_now), -1 for the one up now.
+func _save_named(name: String, replace: bool = false, model: int = -1) -> void:
 	var called: String = name.strip_edges()
 	if called.is_empty():
 		return
+	if model >= 0 and store != null and store.model_now() != model:
+		bar.say(ModelStore.ANOTHER_OPENED)
+		return
 	bar._name.text = called
 	bar._name.text_changed.emit(called)
-	await bar._on_save()
+	await bar._on_save(model, replace)
 
 
 ## The booklet, where the app has one of its own to open; the timeline,
@@ -2730,6 +2700,9 @@ func docs_page() -> String:
 			continue
 		var shown: bool = (node as CanvasItem).is_visible_in_tree() if node is CanvasItem \
 			else node is Window and (node as Window).visible
+		# A panel shown in a BwDialog says so itself (PageSetupDialog).
+		if not shown and node.has_method(&"showing"):
+			shown = bool(node.call(&"showing"))
 		if shown:
 			found = DocsPages.PANELS[name]
 	return found
@@ -2867,8 +2840,8 @@ func report_bug(where: String, lines: PackedStringArray = PackedStringArray(), e
 	# A report already open keeps what was written in it; Send feedback open
 	# goes, so the picture is of the window and not of it.
 	if _feedback != null and _feedback.visible:
+		# Up already, it holds the window: nothing to bring forward.
 		if bool(_feedback.get("reporting")):
-			_feedback.grab_focus()
 			return
 		_feedback.hide()
 	for _n: int in 2:
@@ -2879,10 +2852,16 @@ func report_bug(where: String, lines: PackedStringArray = PackedStringArray(), e
 	feedback.open_report(window, where, lines, error)
 
 
+## Help, About Brickworks: a BwDialog that only shows something, so it has
+## no answers, only its × (and Escape). Its words, whose work is in it and
+## on what terms (Credits), and the trademark notice, scrolled where the
+## window is short; the mark beside them where there is room.
 func _show_about() -> void:
-	if _about_column.find_child("credits", false, false) == null:
-		_about_column.add_child(_credits())
-		_about_column.move_child(_about_marks, -1)
+	if _about != null:
+		return
+	_about = BwDialog.create(self, tr("About Brickworks"), "", "")
+	_about.width = ABOUT_WIDE
+	_about.body().add_child(_about_page(not BwTheme.narrow(get_viewport().get_visible_rect().size.x)))
 	_about_text.text = ("Brickworks %s\n\nA complete CAD for LEGO® models, built by hand"
 		+ (" or with the assistant" if assistant_shown else "")
 		+ ", on the web or on your own computer.\n\n%s") % [
@@ -2891,9 +2870,51 @@ func _show_about() -> void:
 		+ "LEGO® Art, Technic, the Minifigure and the Brick and Knob configurations are also trademarks of the LEGO Group.")
 	_about_scroll.scroll_vertical = 0
 	_about_scroll.custom_minimum_size.y = _about_room()
-	_about.popup_centered(Vector2i(ABOUT_WIDE, 0))
+	var shown: BwDialog = _about
 	if not Phone.on():
 		_fit_about.call_deferred()
+	await shown.ask()
+	if _about == shown:
+		_about = null
+
+
+## About's page: the mark ([param mark_shown]) beside its words, the
+## credits and the notice in a scroll.
+func _about_page(mark_shown: bool) -> HBoxContainer:
+	var about_row := HBoxContainer.new()
+	about_row.name = "about"
+	# The mark beside the words, as an About box has it: the app's own icon
+	# (assets/icon.png, drawn from web/icon.svg by tools/web/make_icons.mjs).
+	var mark := TextureRect.new()
+	mark.name = "mark"
+	mark.texture = load("res://assets/icon.png")
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.custom_minimum_size = Vector2(72, 72)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	mark.visible = mark_shown
+	about_row.add_child(mark)
+	_about_scroll = ScrollContainer.new()
+	_about_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_about_scroll.follow_focus = true
+	_about_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	about_row.add_child(_about_scroll)
+	_about_column = VBoxContainer.new()
+	_about_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_about_column.theme_type_variation = &"DialogColumn"
+	_about_scroll.add_child(_about_column)
+	_about_text = Label.new()
+	_about_text.theme_type_variation = &"DialogBody"
+	_about_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_about_text.custom_minimum_size = Vector2(120, 0)
+	_about_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_about_column.add_child(_about_text)
+	_about_column.add_child(_credits())
+	_about_marks = Label.new()
+	_about_marks.theme_type_variation = &"FieldHelp"
+	_about_marks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_about_column.add_child(_about_marks)
+	return about_row
 
 
 ## What About's words have room for: most of the window's height, the
@@ -2907,15 +2928,14 @@ func _about_room() -> float:
 ## keeps its room: what it says is always taller there.
 func _fit_about() -> void:
 	await get_tree().process_frame
-	if not _about.visible:
+	if _about == null or _about_scroll == null or not _about_scroll.is_inside_tree():
 		return
 	var said: Control = _about_scroll.get_child(0)
 	var tall: float = minf(said.get_combined_minimum_size().y, _about_room())
 	if absf(tall - _about_scroll.custom_minimum_size.y) < 1.0:
 		return
+	# The dialog is laid out round what it holds: it shrinks with it.
 	_about_scroll.custom_minimum_size.y = tall
-	_about.size = Vector2i(ABOUT_WIDE, 0)
-	_about.move_to_center()
 
 
 ## Help, About's list of whose work is in Brickworks (Credits): each one's
@@ -2925,17 +2945,16 @@ func _fit_about() -> void:
 func _credits() -> VBoxContainer:
 	var list := VBoxContainer.new()
 	list.name = "credits"
-	list.add_theme_constant_override("separation", 10)
+	list.theme_type_variation = &"DialogColumn"
 	var head := Label.new()
 	head.text = "Made with"
-	head.add_theme_font_size_override("font_size", 12)
-	head.modulate = Color(1, 1, 1, 0.75)
+	head.theme_type_variation = &"SectionHeader"
 	list.add_child(head)
 	for one: Dictionary in Later.script(&"Credits").LIST:
 		var id: String = one["id"]
 		var entry := VBoxContainer.new()
 		entry.name = "credit_" + id
-		entry.add_theme_constant_override("separation", 2)
+		entry.theme_type_variation = &"FieldColumn"
 		var top := HFlowContainer.new()
 		top.add_theme_constant_override("h_separation", 14)
 		var named := Label.new()
@@ -2957,8 +2976,7 @@ func _credits() -> VBoxContainer:
 		words.text = "%s %s" % [one["what"], one["terms"]]
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		words.add_theme_font_size_override("font_size", 12)
-		words.modulate = Color(1, 1, 1, 0.75)
+		words.theme_type_variation = &"FieldHelp"
 		entry.add_child(words)
 		list.add_child(entry)
 	return list
@@ -2966,31 +2984,41 @@ func _credits() -> VBoxContainer:
 
 ## A licence in full, over About (Credits.full_text): a page the keys
 ## scroll and a screen reader reads, the same on the web, where there is
-## no file beside the app to open.
+## no file beside the app to open. Its words and a × (and Escape), which
+## put it away and leave About up under it, the keys back on the link.
 func _read_licence(id: String) -> void:
-	if _licence == null:
-		_licence = AcceptDialog.new()
-		_licence.ok_button_text = "Close"
-		_licence_text = TextEdit.new()
-		_licence_text.editable = false
-		_licence_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-		_licence_text.custom_minimum_size = Vector2(ABOUT_WIDE, 420)
-		_licence_text.add_theme_font_size_override("font_size", 12)
-		# Read only, not greyed: it is there to be read.
-		_licence_text.add_theme_color_override("font_readonly_color",
-			_licence_text.get_theme_color("font_color"))
-		_licence.add_child(_licence_text)
-		# Over About, which holds the keys while it shows.
-		_about.add_child(_licence)
+	if _licence != null:
+		return
 	var credits: GDScript = Later.script(&"Credits")
 	var one: Dictionary = credits.find(id)
-	_licence.title = str(one["full"])
+	_licence = BwDialog.create(self, str(one["full"]), "", "")
+	_licence.width = ABOUT_WIDE
+	_licence_text = TextEdit.new()
+	_licence_text.editable = false
+	_licence_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_licence_text.custom_minimum_size = Vector2(0, minf(420.0, _about_room()))
+	_licence_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Read only, not greyed: it is there to be read. In the dialog's theme,
+	# once it is in it.
+	var text: TextEdit = _licence_text
+	_licence.ready.connect(func() -> void:
+		text.add_theme_color_override("font_readonly_color", text.get_theme_color("font_color")))
 	_licence_text.accessibility_name = str(one["full"])
 	_licence_text.text = credits.full_text(id)
+	_licence.body().add_child(_licence_text)
 	_licence_text.set_caret_line(0)
 	_licence_text.scroll_vertical = 0
-	_licence.popup_centered()
-	_licence_text.grab_focus.call_deferred()
+	# Its first stop takes the keys as it opens (BwDialog): the text. About
+	# put away under it, back as it goes: one surface at a time.
+	var shown: BwDialog = _licence
+	var about: BwDialog = _about
+	if about != null and is_instance_valid(about):
+		about.visible = false
+	await shown.ask()
+	if about != null and is_instance_valid(about):
+		about.visible = true
+	if _licence == shown:
+		_licence = null
 
 
 ## View › Edges and studs (APP_UX6 #19): the seam along every part's edges
@@ -3072,48 +3100,40 @@ func _define_floor() -> void:
 		return store.model_floor.same_as(ModelFloor.preferred()))
 
 
-var _floor_size: ConfirmationDialog
+## Baseplate size's question while it is up, and its two numbers.
+var _floor_size: BwDialog
 var _floor_wide: SpinBox
 var _floor_deep: SpinBox
 
 
-## View, Floor, Baseplate, other size: across and deep, in studs.
+## View, Floor, Baseplate, other size: across and deep, in studs, side by
+## side (BwField.number), Set size the primary.
 func _ask_floor_size() -> void:
-	if _floor_size == null:
-		_floor_size = ConfirmationDialog.new()
-		_floor_size.title = "Baseplate size"
-		_floor_size.ok_button_text = "Use it"
-		var asking := VBoxContainer.new()
-		var words := Label.new()
-		words.text = "How big, in studs? Baseplates are cut in eights."
-		asking.add_child(words)
-		var row := HBoxContainer.new()
-		asking.add_child(row)
-		_floor_wide = SpinBox.new()
-		_floor_deep = SpinBox.new()
-		for spin: SpinBox in [_floor_wide, _floor_deep]:
-			spin.min_value = ModelFloor.LEAST
-			spin.max_value = ModelFloor.MOST
-			spin.step = 8
-			spin.custom_minimum_size = Vector2(90, 0)
-		_floor_wide.accessibility_name = "Studs across"
-		_floor_deep.accessibility_name = "Studs deep"
-		row.add_child(_floor_wide)
-		var by := Label.new()
-		by.text = " × "
-		row.add_child(by)
-		row.add_child(_floor_deep)
-		_floor_size.add_child(asking)
-		_floor_size.confirmed.connect(func() -> void:
-			var chosen: ModelFloor = store.model_floor.copy()
-			chosen.kind = ModelFloor.BASEPLATE
-			chosen.across = int(_floor_wide.value)
-			chosen.deep = int(_floor_deep.value)
-			app.call("choose_floor", chosen))
-		add_child(_floor_size)
+	if _floor_size != null:
+		return
+	_floor_size = BwDialog.create(self, tr("Baseplate size"),
+		tr("How big, in studs? Baseplates are cut in eights."), tr("Set size"), tr("Cancel"))
+	var row := HBoxContainer.new()
+	row.theme_type_variation = &"ButtonRow"
+	var wide: BwField = BwField.number(tr("Studs across"), ModelFloor.LEAST, ModelFloor.MOST, 8)
+	var deep: BwField = BwField.number(tr("Studs deep"), ModelFloor.LEAST, ModelFloor.MOST, 8)
+	for field: BwField in [wide, deep]:
+		field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(field)
+	_floor_wide = wide.control as SpinBox
+	_floor_deep = deep.control as SpinBox
 	_floor_wide.value = store.model_floor.across
 	_floor_deep.value = store.model_floor.deep
-	_floor_size.popup_centered()
+	_floor_size.body().add_child(row)
+	var answer: BwDialog.Result = await _floor_size.ask()
+	_floor_size = null
+	if answer != BwDialog.Result.PRIMARY:
+		return
+	var chosen: ModelFloor = store.model_floor.copy()
+	chosen.kind = ModelFloor.BASEPLATE
+	chosen.across = int(_floor_wide.value)
+	chosen.deep = int(_floor_deep.value)
+	app.call("choose_floor", chosen)
 
 
 func set_grid(on: bool) -> void:
@@ -4070,7 +4090,7 @@ func change_look(op: String, at: Instructions.Step, fields: Dictionary = {}) -> 
 # -- pagesetup: the booklet's page set up ----------------------------------
 
 ## Build, Booklet page, Page setup…: the dialog, made the first time.
-var _page_setup_dialog: Window = null
+var _page_setup_dialog: Node = null
 
 
 func open_page_setup() -> void:
@@ -4504,26 +4524,25 @@ func _plan_again(skip: Dictionary, ask: bool = false) -> String:
 	return words
 
 
-var _plan_asked: ConfirmationDialog
+## Plan steps' question while it is up.
+var _plan_asked: BwDialog
 
 
 ## Plan steps, pressed where [param shared] of the [param own] steps with a
 ## look of their own would share a step with another: asked first, and done
-## only on Plan steps (Cancel changes nothing).
+## only on Plan steps (Cancel changes nothing). One undo takes it back, so
+## it is the primary, not a danger answer.
 func _ask_plan(shared: int, own: int) -> void:
-	if _plan_asked == null:
-		_plan_asked = ConfirmationDialog.new()
-		_plan_asked.title = "Plan steps"
-		_plan_asked.ok_button_text = "Plan steps"
-		_plan_asked.dialog_autowrap = true
-		_plan_asked.min_size = Vector2i(420, 0)
-		_plan_asked.confirmed.connect(func() -> void:
-			bar.say(change_steps("plan", [], null)))
-		add_child(_plan_asked)
-	_plan_asked.dialog_text = tr("%d of the %d steps with a name, notes or a page of their own "
+	if _plan_asked != null:
+		return
+	_plan_asked = BwDialog.create(self, tr("Plan steps"),
+		tr("%d of the %d steps with a name, notes or a page of their own "
 		+ "would share a step with another, where one name and page stand: their notes are "
-		+ "kept. One undo brings them back.") % [shared, own]
-	_plan_asked.popup_centered()
+		+ "kept. One undo brings them back.") % [shared, own], tr("Plan steps"), tr("Cancel"))
+	var answer: BwDialog.Result = await _plan_asked.ask()
+	_plan_asked = null
+	if answer == BwDialog.Result.PRIMARY:
+		bar.say(change_steps("plan", [], null))
 
 
 ## Where the timeline's step is among the author's: [section, step], or
@@ -4660,7 +4679,7 @@ func section_target() -> String:
 ## Missing and moved parts (src/ui/moved_parts_dialog.gd), made the first
 ## time it is asked for; and the strip over the model that offers the moved
 ## and alias ones (src/ui/moved_offer.gd).
-var _moved: Window = null
+var _moved: Node = null
 var moved_offer: MovedOffer
 
 
@@ -4817,24 +4836,27 @@ func controls_by_name() -> Dictionary:
 	if first_build != null:
 		out.merge(first_build.controls_by_name())
 	# Save as's question, for tools/web/dialogs_flow.mjs.
-	if _save_as != null and _save_as.visible:
-		out["save_as_name"] = _save_as_name
-		out["save_as_ok"] = _save_as.get_ok_button()
-		out["save_as_cancel"] = _save_as.get_cancel_button()
+	if _save_as != null and _save_as.dialog != null:
+		out["save_as_name"] = _save_as.field.text_box()
+		out["save_as_ok"] = _save_as.dialog.primary_button()
+		out["save_as_cancel"] = _save_as.dialog.secondary_button()
+		if _save_as.dialog.extra_button().visible:
+			out["save_as_replace"] = _save_as.dialog.extra_button()
 	if _feedback != null:
 		out.merge(_feedback.controls_by_name())
 	if report_button != null and report_button.is_visible_in_tree():
 		out["report_bug"] = report_button
 	# About's links to the licences in full, and the licence open.
-	if _about != null and _about.visible:
-		out["about_ok"] = _about.get_ok_button()
+	# About has no answers: its × puts it away (about_ok, as the flows name it).
+	if _about != null and _about.is_inside_tree():
+		out["about_ok"] = _about.get_node(^"%Close")
 		for one: Dictionary in Later.script(&"Credits").LIST:
 			var read: Node = _about.find_child("read_" + str(one["id"]), true, false)
 			if read != null:
 				out["about_" + read.name] = read
-	if _licence != null and _licence.visible:
+	if _licence != null and _licence.is_inside_tree():
 		out["licence_text"] = _licence_text
-		out["licence_close"] = _licence.get_ok_button()
+		out["licence_close"] = _licence.get_node(^"%Close")
 	return out
 
 

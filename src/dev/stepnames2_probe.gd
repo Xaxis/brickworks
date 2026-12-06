@@ -174,23 +174,28 @@ func _part_refuse() -> void:
 	# By hand: Name the step… on step 2, those typed, Return.
 	var at: Instructions.Step = _plan()[1]
 	var depth: int = _builder.history_depth()
-	var dialog: ConfirmationDialog = await _ask_name(at)
+	var dialog: BwDialog = await _ask_name(at)
 	var field: LineEdit = _steps.get("_naming_field")
 	field.text = "\u200B\u200D\u200B"
+	# Typed, as keys would: the question judges the name at each change.
+	field.text_changed.emit(field.text)
 	field.text_submitted.emit(field.text)
 	await _frames(4)
 	var why: String = _visible_words(dialog)
+	var up: bool = _steps.get("_naming") != null
 	_check("Name the step…: zero-width characters typed, Return: the dialog stays (%s), says why (\"%s\"), no undo step (%d)"
-		% ["up" if dialog.visible else "gone", why, _builder.history_depth() - depth],
-		dialog.visible and why.contains("draw nothing") and _builder.history_depth() == depth)
+		% ["up" if up else "gone", why, _builder.history_depth() - depth],
+		up and why.contains("draw nothing") and _builder.history_depth() == depth)
 	field.text = "Z" + "\u0301".repeat(100)
+	field.text_changed.emit(field.text)
 	field.text_submitted.emit(field.text)
 	await _settled()
 	var named: String = _plan()[1].name
+	up = _steps.get("_naming") != null
 	_check("...then a letter of a hundred accents: named \"%s\" (%d code points), the dialog gone (%s), one undo step (%d)"
-		% [named.c_escape(), named.length(), "up" if dialog.visible else "gone",
+		% [named.c_escape(), named.length(), "up" if up else "gone",
 			_builder.history_depth() - depth], named == "Z" + "\u0301".repeat(4)
-		and not dialog.visible and _builder.history_depth() == depth + 1)
+		and not up and _builder.history_depth() == depth + 1)
 	_shell.run("undo")
 	await _settled()
 
@@ -403,6 +408,7 @@ func _name(how: String, number: int, name: String) -> String:
 	await _ask_name(at)
 	var field: LineEdit = _steps.get("_naming_field")
 	field.text = name
+	field.text_changed.emit(name)
 	field.text_submitted.emit(name)
 	await _settled()
 	bar.said.disconnect(hear)
@@ -411,19 +417,21 @@ func _name(how: String, number: int, name: String) -> String:
 
 ## Name the step… up for [param at], as the timeline's Name… puts it up
 ## on the step it is at (StepsBar.ask_step_name), its words chosen.
-func _ask_name(at: Instructions.Step) -> ConfirmationDialog:
+func _ask_name(at: Instructions.Step) -> BwDialog:
 	if _steps.get("_naming") == null:
-		_steps.call("_make_naming")
-	_steps.set("_naming_step", at)
-	var dialog: ConfirmationDialog = _steps.get("_naming")
-	var field: LineEdit = _steps.get("_naming_field")
-	field.text = at.name
-	dialog.popup_centered()
+		# Not awaited: it waits for the answer, the question up meanwhile.
+		_steps.ask_step_name(at)
+	else:
+		# Still up from a name refused: asked now for [param at].
+		_steps.set("_naming_step", at)
+		var field: LineEdit = _steps.get("_naming_field")
+		field.text = at.name
+		field.text_changed.emit(field.text)
 	await _frames(4)
-	return dialog
+	return _steps.get("_naming")
 
 
-func _visible_words(dialog: ConfirmationDialog) -> String:
+func _visible_words(dialog: BwDialog) -> String:
 	var out := PackedStringArray()
 	for label: Node in dialog.find_children("*", "Label", true, false):
 		if (label as Label).visible and not (label as Label).text.is_empty():

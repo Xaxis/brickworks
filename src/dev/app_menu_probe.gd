@@ -238,11 +238,12 @@ func _menu_by_click(mark: MenuButton) -> void:
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _frames(10)
-	var about: AcceptDialog = _shell.get("_about")
-	_check("Down and Return there open About Brickworks", about.visible)
+	var about: BwDialog = _shell.get("_about")
+	_check("Down and Return there open About Brickworks", about != null and about.is_inside_tree())
 	await _shot("about")
-	about.hide()
-	await _frames(6)
+	if about != null:
+		about.close(BwDialog.Result.DISMISSED)
+	await _frames(12)
 	_check("...and the menu has gone", not menu.visible)
 	for named: String in ["website", "docs"]:
 		var row: int = _shell.item_index(menu, named)
@@ -304,9 +305,11 @@ func _ids_kept() -> void:
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _frames(10)
-	var about: AcceptDialog = _shell.get("_about")
-	_check("...and the menu's first row still opens About", about.visible)
-	about.hide()
+	var about: BwDialog = _shell.get("_about")
+	_check("...and the menu's first row still opens About", about != null and about.is_inside_tree())
+	if about != null:
+		about.close(BwDialog.Result.DISMISSED)
+	await _frames(12)
 
 
 func _rows(menu: PopupMenu) -> Array:

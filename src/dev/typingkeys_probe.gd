@@ -375,7 +375,7 @@ func _open_now(saves: int) -> Array:
 	if render != null and (render as Control).visible:
 		out.append("Render")
 	var setup: Variant = _shell.get("_page_setup_dialog")
-	if setup != null and (setup as Window).visible:
+	if setup != null and (setup as PageSetupDialog).showing():
 		out.append("Page setup")
 	if _shell.see_inside.shape_on() and _shell.see_inside.shape == CutShape.BOX:
 		out.append("a box")
@@ -401,8 +401,8 @@ func _put_away() -> void:
 	if render != null and (render as Control).visible:
 		render.call("close")
 	var setup: Variant = _shell.get("_page_setup_dialog")
-	if setup != null and (setup as Window).visible:
-		(setup as Window).hide()
+	if setup != null and (setup as PageSetupDialog).showing():
+		(setup as PageSetupDialog).close()
 	if _shell.see_inside.cutting:
 		_shell.see_inside.set_cut(false)
 	await _frames(6)

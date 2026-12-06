@@ -1077,10 +1077,11 @@ func _save_as_another_name() -> void:
 	for _n: int in 600:
 		if not done.is_empty():
 			break
-		if not asked and _bar._ask_name.visible and _bar._replace_button.visible:
+		var asking: NameQuestion = _bar._ask_name
+		if not asked and asking != null and asking.dialog != null and not asking.replace_words.is_empty():
 			asked = true
-			print("    asked: %s; taking %s" % [_bar._ask_name_words.text, _bar._ask_name_field.text])
-			_bar._ask_name.confirmed.emit()
+			print("    asked: %s; taking %s" % [asking.dialog.message, asking.field.text_box().text])
+			asking.dialog.primary_button().pressed.emit()
 		await process_frame
 
 

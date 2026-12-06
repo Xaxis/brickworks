@@ -95,22 +95,22 @@ func _run() -> void:
 	await _frames(5)
 	var held_button: Button = held.controls_by_name().get("update_reload")
 	_check("past the wait with the model not stored: no reload, and it says so: \"%s\", \"%s\""
-			% [held.get("_words").text, held_button.text if held_button != null else "(no button)"],
-		held_reloads[0] == 0 and held.get("_words").text == "Not in this browser's storage yet"
+			% [held.words(), held_button.text if held_button != null else "(no button)"],
+		held_reloads[0] == 0 and held.words() == "Not in this browser's storage yet"
 			and held_button != null and held_button.text == "Reload anyway" and not held_button.disabled)
 	# The write landing later: the strip follows it, both ways (pfrev2 L1).
 	held_stored[0] = true
 	await create_timer(0.6).timeout
 	await _frames(3)
 	_check("...the model stored later: the offer and Reload again: \"%s\", \"%s\""
-			% [held.get("_words").text, held_button.text],
-		held_reloads[0] == 0 and held.get("_words").text == "Brickworks has been updated"
+			% [held.words(), held_button.text],
+		held_reloads[0] == 0 and held.words() == "Brickworks has been updated"
 			and held_button.text == "Reload" and not held_button.disabled)
 	held_stored[0] = false
 	await create_timer(0.6).timeout
 	await _frames(3)
-	_check("...and not stored again: said again: \"%s\", \"%s\"" % [held.get("_words").text, held_button.text],
-		held.get("_words").text == "Not in this browser's storage yet" and held_button.text == "Reload anyway")
+	_check("...and not stored again: said again: \"%s\", \"%s\"" % [held.words(), held_button.text],
+		held.words() == "Not in this browser's storage yet" and held_button.text == "Reload anyway")
 	held.reload()
 	await _frames(5)
 	_check("...and Reload anyway, pressed, reloads", held_reloads[0] == 1)
@@ -138,7 +138,7 @@ func _run() -> void:
 	late_stored[0] = false
 	late.reload()
 	await create_timer(0.4).timeout
-	var waited_words: String = late.get("_words").text
+	var waited_words: String = late.words()
 	var reloads_waiting: int = late_reloads[0]
 	late_stored[0] = true
 	await create_timer(0.6).timeout

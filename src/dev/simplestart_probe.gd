@@ -204,18 +204,21 @@ func _run() -> void:
 		"(d) %d bricks put down: Save and Share lit (save %s, share %s)"
 		% [built, "lit" if not save.disabled else "dimmed", "lit" if not share.disabled else "dimmed"])
 	await _press_now(save)
-	var dialog: Window = bar.get("_ask_name") as Window
+	var question: NameQuestion = null
 	for _n: int in 60:
 		await process_frame
-		if dialog != null and dialog.visible:
+		question = bar.get("_ask_name")
+		if question != null and question.dialog != null:
 			break
 	await _settle()
 	await _picture("simplestart_%s_save_asks.png" % size)
-	var asked_name: bool = dialog != null and dialog.visible
+	var asked_name: bool = question != null and question.dialog != null
 	_check(asked_name, "...Save pressed: the model's name asked (%s)" % ("asked" if asked_name else "not asked"))
 	if asked_name:
-		(bar.get("_ask_name_field") as LineEdit).text = CALLED
-		bar.call("_take_name")
+		var field: LineEdit = question.field.text_box()
+		field.text = CALLED
+		field.text_changed.emit(CALLED)
+		question.dialog.primary_button().pressed.emit()
 		for _n: int in 240:
 			await process_frame
 			if _saved_count() > 0 and bar.model_name() == CALLED:

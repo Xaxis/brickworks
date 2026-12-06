@@ -301,7 +301,7 @@ func _drive(open_by: Callable, answer: String) -> Dictionary:
 		await open_by.call()
 		state["done"] = true
 	going.call()
-	var dialog: ConfirmationDialog = null
+	var dialog: BwDialog = null
 	for _n: int in 240:
 		dialog = _asking()
 		if dialog != null or bool(state["done"]):
@@ -316,13 +316,12 @@ func _drive(open_by: Callable, answer: String) -> Dictionary:
 			root.get_texture().get_image().save_png(_shot)
 		match answer:
 			"save":
-				dialog.get_ok_button().pressed.emit()
+				dialog.primary_button().pressed.emit()
 			"cancel":
-				dialog.get_cancel_button().pressed.emit()
+				dialog.secondary_button().pressed.emit()
 			"discard":
-				for button: Button in dialog.find_children("*", "Button", true, false):
-					if button.text == "Don't save":
-						button.pressed.emit()
+				if dialog.extra_button().text == "Don't save":
+					dialog.extra_button().pressed.emit()
 	for _n: int in 600:
 		if bool(state["done"]):
 			break
@@ -332,10 +331,9 @@ func _drive(open_by: Callable, answer: String) -> Dictionary:
 
 
 ## The question an open asks, while it is showing.
-func _asking() -> ConfirmationDialog:
-	for found: Node in root.find_children("*", "ConfirmationDialog", true, false):
-		var dialog: ConfirmationDialog = found
-		if dialog.visible and not dialog is FileDialog and dialog.title.begins_with("Save changes"):
+func _asking() -> BwDialog:
+	for dialog: BwDialog in BwDialog.open_now():
+		if dialog.title.begins_with("Save changes"):
 			return dialog
 	return null
 

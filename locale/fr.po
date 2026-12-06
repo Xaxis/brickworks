@@ -20704,6 +20704,82 @@ msgstr "Basculée sur le côté, en degrés"
 
 msgid "This part"
 msgstr "Cette pièce"
+
+# questions (2026-12-06): one name question, the app's own dialogs and toasts
+msgid "Set size"
+msgstr "Définir la taille"
+
+msgid "Use “%s”"
+msgstr "Utiliser « %s »"
+
+msgid "Give it a name."
+msgstr "Donnez-lui un nom."
+
+msgid "“%s” is taken."
+msgstr "« %s » est déjà pris."
+
+msgid "“%s” is a saved model already."
+msgstr "« %s » est déjà un modèle enregistré."
+
+msgid "Write this model over “%s”: it cannot be undone"
+msgstr "Écrire ce modèle à la place de « %s » : c'est irréversible"
+
+msgid "A name is %d letters at most."
+msgstr "Un nom fait au plus %d caractères."
+
+msgid "A sub-assembly in this palette is called “%s” already."
+msgstr "Un sous-ensemble de cette palette s'appelle déjà « %s »."
+
+msgid "A preset is called “%s” already."
+msgstr "Un préréglage s'appelle déjà « %s »."
+
+msgid "This model has a sub-assembly called “%s” already."
+msgstr "Ce modèle a déjà un sous-ensemble nommé « %s »."
+
+msgid "Leave it empty to take the name off."
+msgstr "Laissez vide pour retirer le nom."
+
+msgid "A view is called “%s” already."
+msgstr "Une vue s'appelle déjà « %s »."
+
+msgid "Kept with the model: the first nine each have a key, and Render's Camera lists them all."
+msgstr "Gardées avec le modèle : les neuf premières ont chacune une touche, et la Caméra du Rendu les liste toutes."
+
+msgid "Kept with the model"
+msgstr "Gardées avec le modèle"
+
+msgid "Selected"
+msgstr "Sélectionnée"
+
+msgid "Tap parts to select them"
+msgstr "Touchez des pièces pour les sélectionner"
+
+msgid "Tap to put %s down"
+msgstr "Touchez pour poser %s"
+
+msgid "Tap a part to take it off"
+msgstr "Touchez une pièce pour la retirer"
+
+msgid "Reload it"
+msgstr "Recharger"
+
+msgid "Keep mine"
+msgstr "Garder la mienne"
+
+msgid "Seat them on their studs"
+msgstr "Les poser sur leurs tenons"
+
+msgid "Leave them"
+msgstr "Les laisser"
+
+msgid "Open the model as it was just saved, in place of this tab's"
+msgstr "Ouvrir le modèle tel qu'il vient d'être enregistré, à la place de celui de cet onglet"
+
+msgid "Go on with this tab's model; saving it replaces the one saved elsewhere"
+msgstr "Continuer avec le modèle de cet onglet ; l'enregistrer remplace celui enregistré ailleurs"
+
+msgid "Keep the model exactly as it was saved"
+msgstr "Garder le modèle exactement tel qu'il a été enregistré"
 # Settings, Sound and touch (buildsound): src/core/feel_audio.gd, src/ui/sound_settings.gd.
 msgid "Sound"
 msgstr "Son"
@@ -20788,3 +20864,16 @@ msgstr "Le son est activé : cliquez pour le couper. Clic droit pour Son et vibr
 
 msgid "Sound is off: click to hear parts snap on again. Right-click for Sound and touch."
 msgstr "Le son est coupé : cliquez pour réentendre les pièces s'emboîter. Clic droit pour Son et vibrations."
+
+# questions (2026-12-06): one name question, the app's own dialogs and toasts
+msgid "Opened %s · %s bricks"
+msgstr "%s ouvert · %s pièces"
+
+msgid "Opened %s · 1 brick"
+msgstr "%s ouvert · 1 pièce"
+
+msgid "Rules"
+msgstr "Règles"
+
+msgid "Brief"
+msgstr "Consigne"

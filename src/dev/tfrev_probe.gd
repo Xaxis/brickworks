@@ -490,11 +490,11 @@ func _person_save() -> PackedByteArray:
 	var bar: ModelBar = _main.get("_bar")
 	_press_save(bar)
 	for _n: int in 900:
-		if _save_result != null or bar._ask_name.visible:
+		if _save_result != null or bar._ask_name != null:
 			break
 		await process_frame
-	if bar._ask_name.visible:
-		bar._ask_name.get_cancel_button().pressed.emit()
+	if bar._ask_name != null and bar._ask_name.dialog != null:
+		bar._ask_name.dialog.secondary_button().pressed.emit()
 		for _n: int in 120:
 			if _save_result != null:
 				break

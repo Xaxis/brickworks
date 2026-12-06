@@ -1,0 +1,40 @@
+  ok    Undo: the stack back where it stood, byte for byte
+
+== two
+  ..   held after 487 ms (Simple's hold is 480 ms)
+  ok    held: only the brick held ([4]); the one across stands on the other too
+  ok    ...the line says a drag moves it ("Let go for more like it · drag to move it")
+  ok    dragged: it moved
+  ok    ...the one across and the other where they were
+  ok    Undo: byte for byte
+
+== side
+  ok    a 1 x 1 plate on its side on an 87087 on a 2 x 4 ([3, 4, 5]), which Simple leaves as it is ("tilted")
+  ok    ...Full's lift of the 2 x 4 carries both ([4, 5])
+  ok    a point on the part on its side
+  ok    held on the part on its side itself: Simple takes no hold of it
+  ok    ...let go: it says Full changes it ("Simple leaves that part as it is: Full changes it"), nothing changed
+  ..   held after 487 ms (Simple's hold is 480 ms)
+  ok    held by the 2 x 4
+  ok    held: the 2 x 4 and the 87087 lit, the plate on its side not ([3, 4])
+  ok    ...the line offers no drag ("Let go for more like it")
+  ok    dragged: the lift refused, with why ("A part on it is one Simple leaves as it is: Full moves them", a part on it Simple leaves as it is)
+  ok    ...nothing moved, the part on its side as it was, byte for byte
+
+== save
+  ..   held after 492 ms (Simple's hold is 480 ms)
+  ok    let go there: the sheet of more like it ("More like this", like 3010)
+  ok    a 1 x 6 swapped in ("")
+  ..   held after 489 ms (Simple's hold is 480 ms)
+  ok    saved in Simple (4 parts)
+  ok    its lines name the 1 x 6
+  ok    opened in Full: the same parts, colours and places (4, 4 in Simple)
+  ok    saved again in Full
+  ok    Full's save of it byte for byte Simple's (267 and 267 bytes)
+
+simplemore2_probe: 2 failed
+WARNING: 50 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 379 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+probe.sh: its data kept in /tmp/probe-data.simplemore2_probe.AyEtYc

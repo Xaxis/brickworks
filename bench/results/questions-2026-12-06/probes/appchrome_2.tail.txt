@@ -1,0 +1,40 @@
+  ok    web closed: account drawn as a button, not flat
+  ok    web closed: account right-most, the gutter from the edge (ends 1365, want 1365)
+  wrote shots/appchrome/1280x800_web_closed.png
+  ok    web: ...and the viewer is as it came, its bar right under the header
+  ok    web: the mark is the way home, in this tab, as the site's is (["/"])
+  ok    web: Menu opens the app's menu (9 rows)
+  ok    web: Account on somebody else's model is the site's settings, nobody's account read here (["http://127.0.0.1:9/settings"])
+  ok    web: studio's header and mark where the viewer's are
+  ok    web: studio has app_menu and account at the right, as the viewer does
+  ok    web: ...app_menu where the viewer's is ([P: (1205.087, 6.0), S: (69.43478, 34.78261)], [P: (1205.087, 6.0), S: (69.43478, 34.78261)])
+  ok    web: ...account where the viewer's is ([P: (1278.087, 6.0), S: (86.43478, 34.78261)], [P: (1278.087, 6.0), S: (86.43478, 34.78261)])
+  ok    web: pages's header and mark where the viewer's are
+  ok    web: pages has app_menu and account at the right, as the viewer does
+  ok    web: ...app_menu where the viewer's is ([P: (1205.087, 6.0), S: (69.43478, 34.78261)], [P: (1205.087, 6.0), S: (69.43478, 34.78261)])
+  ok    web: ...account where the viewer's is ([P: (1278.087, 6.0), S: (86.43478, 34.78261)], [P: (1278.087, 6.0), S: (86.43478, 34.78261)])
+  ok    web: pages_closed's header and mark where the viewer's are
+  ok    web: pages_closed has app_menu and account at the right, as the viewer does
+  ok    web: ...app_menu where the viewer's is ([P: (1205.087, 6.0), S: (69.43478, 34.78261)], [P: (1205.087, 6.0), S: (69.43478, 34.78261)])
+  ok    web: ...account where the viewer's is ([P: (1278.087, 6.0), S: (86.43478, 34.78261)], [P: (1278.087, 6.0), S: (86.43478, 34.78261)])
+  ok    web: viewer's header and mark where the viewer's are
+  ok    web: viewer has app_menu and account at the right, as the viewer does
+  ok    web: ...app_menu where the viewer's is ([P: (1205.087, 6.0), S: (69.43478, 34.78261)], [P: (1205.087, 6.0), S: (69.43478, 34.78261)])
+  ok    web: ...account where the viewer's is ([P: (1278.087, 6.0), S: (86.43478, 34.78261)], [P: (1278.087, 6.0), S: (86.43478, 34.78261)])
+  ok    web: build's header and mark where the viewer's are
+  ok    web: build has app_menu and account at the right, as the viewer does
+  ok    web: ...app_menu where the viewer's is ([P: (1205.087, 6.0), S: (69.43478, 34.78261)], [P: (1205.087, 6.0), S: (69.43478, 34.78261)])
+  ok    web: ...account where the viewer's is ([P: (1278.087, 6.0), S: (86.43478, 34.78261)], [P: (1278.087, 6.0), S: (86.43478, 34.78261)])
+  ok    web: closed's header and mark where the viewer's are
+  ok    web: closed has app_menu and account at the right, as the viewer does
+  ok    web: ...app_menu where the viewer's is ([P: (1205.087, 6.0), S: (69.43478, 34.78261)], [P: (1205.087, 6.0), S: (69.43478, 34.78261)])
+  ok    web: ...account where the viewer's is ([P: (1278.087, 6.0), S: (86.43478, 34.78261)], [P: (1278.087, 6.0), S: (86.43478, 34.78261)])
+
+appchrome_probe: all passed
+WARNING: 20 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 19 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+WARNING: 167 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+grep: write error: Broken pipe

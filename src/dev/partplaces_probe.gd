@@ -261,18 +261,18 @@ func _steps() -> void:
 	go.pressed.emit()
 	await _frames(5)
 	# One of them is kept in b12 already: asked first, naming it (ppfix F3).
-	var moving: ConfirmationDialog = _dialog.get("_confirm_move")
-	var only: Button = _dialog.get("_move_only_unplaced")
+	var moving: BwDialog = _dialog.get("_confirm_move")
+	var only: Button = moving.extra_button() if moving != null else null
 	var unasked: Dictionary = await _account_now()
 	_check("...one of them kept elsewhere: asked first, \"%s\" (%s, %s), nothing moved till then" % [
-		moving.dialog_text if moving != null else "", moving.ok_button_text if moving != null else "",
-		only.text if only != null else ""], moving != null and moving.visible and moving.dialog_text.begins_with("1 of the")
+		moving.message if moving != null else "", moving.primary_text if moving != null else "",
+		only.text if only != null else ""], moving != null and moving.visible and moving.message.begins_with("1 of the")
 		and int(unasked["rev"]) == rev)
 	if moving == null or not moving.visible:
 		return
-	for words: String in [moving.title, moving.dialog_text, moving.ok_button_text, only.text]:
+	for words: String in [moving.title, moving.message, moving.primary_text, only.text]:
 		_drawn.append(words)
-	moving.get_ok_button().pressed.emit()
+	moving.primary_button().pressed.emit()
 	await _changed()
 	await _settled()
 	for one: Dictionary in shown:
@@ -507,16 +507,19 @@ func _steps() -> void:
 	var rev_before: int = int((await _account_now())["rev"])
 	go.pressed.emit()
 	await _settled()
-	var asking: ConfirmationDialog = _dialog.get("_confirm_take_off")
+	var asking: BwDialog = _dialog.get("_confirm_take_off")
 	var untouched: Dictionary = await _account_now()
-	_check("\"%s\" asks first: \"%s\", nothing taken off until %s" % [go.text, asking.dialog_text.left(80),
-		asking.ok_button_text], asking.visible and go.text == "Take the %d shown off their places" % want.size()
-		and asking.dialog_text.contains(str(want.size())) and _same(untouched["places"], want)
+	_check("\"%s\" asks first: \"%s\", nothing taken off until %s" % [go.text,
+		asking.message.left(80) if asking != null else "", asking.primary_text if asking != null else ""],
+		asking != null and asking.visible and go.text == "Take the %d shown off their places" % want.size()
+		and asking.message.contains(str(want.size())) and _same(untouched["places"], want)
 		and int(untouched["rev"]) == rev_before)
+	if asking == null:
+		return
 	_drawn.append(asking.title)
-	_drawn.append(asking.dialog_text)
-	_drawn.append(asking.ok_button_text)
-	asking.get_ok_button().pressed.emit()
+	_drawn.append(asking.message)
+	_drawn.append(asking.primary_text)
+	asking.primary_button().pressed.emit()
 	await _changed()
 	await _settled()
 	_drawn.append(str((_dialog.get("_status") as Label).text))

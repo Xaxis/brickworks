@@ -360,13 +360,20 @@ func _time_pieces(name: String, path: String) -> void:
 ## stays up: the recovery's Save, its model brought back with no name of
 ## its own, waited 600 s on both trees answered so).
 func _answer(name: String) -> void:
-	if not _bar._ask_name.visible:
+	var asking: NameQuestion = _bar._ask_name
+	if asking == null or asking.dialog == null:
 		return
-	if _bar._replace_button.visible:
-		_bar._ask_name.custom_action.emit(&"replace")
+	var box: LineEdit = asking.field.text_box()
+	if not asking.replace_words.is_empty():
+		# The taken name's question: that model replaced, its name typed
+		# back and Replace it (the danger answer) pressed.
+		box.text = _store.taken
+		box.text_changed.emit(box.text)
+		asking.dialog.extra_button().pressed.emit()
 	else:
-		_bar._ask_name_field.text = _store.unused_name("Sc3" + name.capitalize().replace(" ", ""))
-		_bar._ask_name.confirmed.emit()
+		box.text = _store.unused_name("Sc3" + name.capitalize().replace(" ", ""))
+		box.text_changed.emit(box.text)
+		asking.dialog.primary_button().pressed.emit()
 
 
 ## The main thread with nothing asked of it, just before: what a frame holds

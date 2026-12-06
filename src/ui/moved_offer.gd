@@ -72,18 +72,18 @@ func _ready() -> void:
 	_words.add_theme_color_override("font_color", Color(0.9, 0.92, 0.96))
 	row.add_child(_words)
 
-	_update = ReloadOffer.button("Update all", true)
+	_update = Look.strip_button("Update all", true)
 	Keymap.tell(_update, "Write each as the part it now is, in every sub-model.\n"
 		+ "One step: {undo|puts them back}.")
 	_update.pressed.connect(update_all)
 	row.add_child(_update)
-	_review = ReloadOffer.button("Review…", false)
+	_review = Look.strip_button("Review…", false)
 	_review.tooltip_text = "See each number, what it points to and where it is used, and choose"
 	_review.pressed.connect(func() -> void:
 		visible = false
 		review.call())
 	row.add_child(_review)
-	_keep = ReloadOffer.button("Keep as is", false)
+	_keep = Look.strip_button("Keep as is", false)
 	_keep.tooltip_text = "Keep the file's numbers as they are"
 	_keep.pressed.connect(dismiss)
 	row.add_child(_keep)

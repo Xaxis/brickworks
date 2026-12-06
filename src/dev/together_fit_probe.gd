@@ -163,16 +163,15 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
-## The panel's frame, its title bar to its foot, inside [param room] (the
+## The panel's dialog, its title row to its foot, inside [param room] (the
 ## window's, unless given).
 func _whole(dialog: TogetherDialog, when: String, room: Rect2 = Rect2()) -> void:
 	if room.size == Vector2.ZERO:
 		room = root.get_visible_rect()
-	var frame: Array[float] = TouchSizing.frame_of(dialog)
-	var whole := Rect2(Vector2(dialog.position) - Vector2(frame[0], frame[1]),
-		Vector2(dialog.size) + Vector2(frame[0] + frame[2], frame[1] + frame[3]))
-	_check("%s: the panel open, its frame %s inside %s" % [when, _rect(whole), _rect(room)],
-		dialog.visible and room.grow(0.5).encloses(whole))
+	var face: Control = dialog.dialog.get_node(^"%Panel") as Control if dialog.dialog != null else null
+	var whole: Rect2 = face.get_global_rect() if face != null else Rect2()
+	_check("%s: the panel open, its dialog %s inside %s" % [when, _rect(whole), _rect(room)],
+		dialog.visible and face != null and room.grow(0.5).encloses(whole))
 
 
 ## Each of [param names] inside [param room] and in sight in the panel's
@@ -186,7 +185,8 @@ func _in_sight(dialog: TogetherDialog, names: Array, when: String, room: Rect2 =
 	# The chat's field and End's row are under the body, never scrolled (buildfit).
 	var foot: Control = dialog.get("_foot")
 	var kept: Rect2 = foot.get_global_rect() if foot != null and foot.is_visible_in_tree() else Rect2()
-	var at := Vector2(dialog.position)
+	# In the app's window itself, as its dialog is: no window's place to add.
+	var at := Vector2.ZERO
 	var out := PackedStringArray()
 	for name: String in names:
 		var control: Control = controls.get(name)

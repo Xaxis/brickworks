@@ -375,44 +375,34 @@ func ask_model_3d() -> void:
 	if world.brick_count() - scenery.size() <= 0:
 		say.call("nothing to export")
 		return
-	if _model_3d == null:
-		_model_3d = ConfirmationDialog.new()
-		_model_3d.title = "Export a 3D model"
-		_model_3d.ok_button_text = "Export"
-		var asking := VBoxContainer.new()
-		var words := Label.new()
-		words.text = "The model as a 3D file, at its real size, for Blender or another 3D program, AR, or a 3D printer."
-		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		# A wrapping label with no width of its own is a word a line until it
-		# is laid out, and the dialog took the window's whole height from it.
-		words.custom_minimum_size = Vector2(440, 0)
-		asking.add_child(words)
-		_format_choice = OptionButton.new()
-		_format_choice.accessibility_name = "3D file format"
-		for format: String in MeshExport.FORMATS:
-			_format_choice.add_item(MeshExport.NAMES[format])
-		_format_choice.item_selected.connect(func(_index: int) -> void: _describe_format())
-		asking.add_child(_format_choice)
-		_format_note = Label.new()
-		_format_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_format_note.custom_minimum_size = Vector2(440, 0)
-		_format_note.add_theme_font_size_override("font_size", 12)
-		_format_note.modulate = Color(1, 1, 1, 0.75)
-		asking.add_child(_format_note)
-		_model_3d.add_child(asking)
-		_model_3d.confirmed.connect(func() -> void:
-			_format = MeshExport.FORMATS[_format_choice.selected]
-			model_3d(_format, true))
-		add_child(_model_3d)
+	if _model_3d != null:
+		return
+	_model_3d = BwDialog.create(self, "Export a 3D model",
+		"The model as a 3D file, at its real size, for Blender or another 3D program, AR, or a 3D printer.",
+		"Export", "Cancel")
+	_model_3d.width = 480.0
+	var names := PackedStringArray()
+	for format: String in MeshExport.FORMATS:
+		names.append(MeshExport.NAMES[format])
+	# What the chosen format is for is the field's help; why this model will
+	# not go in it, its error.
+	_format_field = BwField.choice("3D file format", names)
+	_format_choice = _format_field.control as OptionButton
+	_format_choice.item_selected.connect(func(_index: int) -> void: _describe_format())
+	_model_3d.body().add_child(_format_field)
 	_format_choice.select(maxi(MeshExport.FORMATS.find(_format), 0))
 	_describe_format()
-	_model_3d.popup_centered()
-	_model_3d.get_ok_button().grab_focus()
+	var said: BwDialog.Result = await _model_3d.ask()
+	_model_3d = null
+	if said == BwDialog.Result.PRIMARY:
+		_format = MeshExport.FORMATS[_format_choice.selected]
+		model_3d(_format, true)
 
 
-var _model_3d: ConfirmationDialog
+## The 3D export's question while it is up ([method ask_model_3d]); null otherwise.
+var _model_3d: BwDialog
 var _format_choice: OptionButton
-var _format_note: Label
+var _format_field: BwField
 var _format: String = "glb"
 ## A 3D model is being written; one at a time.
 static var _writing: bool = false
@@ -437,11 +427,20 @@ func _describe_format() -> void:
 		"3mf": "An object for each colour, in its colour, for a slicer to give each its own filament, in millimetres on the bed." + cap,
 	}[format]
 	if not refused.is_empty():
-		note = refused.left(1).to_upper() + refused.substr(1) + "."
-	_format_note.text = note
-	_model_3d.get_ok_button().disabled = not refused.is_empty()
-	# As tall as what it now says.
-	_model_3d.reset_size()
+		_format_field.error = refused.left(1).to_upper() + refused.substr(1) + "."
+	else:
+		_format_field.error = ""
+		_format_field.help = note
+	if _model_3d != null:
+		_model_3d.primary_button().disabled = not refused.is_empty()
+
+
+## What the 3D export's question says of the format chosen: its error when
+## this model will not go in it, else what it is for; "" with none up.
+func format_note() -> String:
+	if _model_3d == null or _format_field == null:
+		return ""
+	return _format_field.error if not _format_field.error.is_empty() else _format_field.help
 
 
 func _mesh_export() -> MeshExport:

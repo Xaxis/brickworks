@@ -381,7 +381,7 @@ func _on_a_phone() -> void:
 		(open as Button).text if open is Button else str(open)), open is Button and open.is_visible_in_tree())
 	await _click(_on_screen(open).get_center())
 	await _frames(10)
-	var sheet: AcceptDialog = _steps.get("_find_sheet")
+	var sheet: BwDialog = _steps.get("_find_sheet")
 	var field: LineEdit = _steps.find_field()
 	_check("...a tap on it opens the find in a sheet, ready to type in", sheet != null and sheet.visible
 		and field.has_focus())
@@ -395,7 +395,9 @@ func _on_a_phone() -> void:
 	var listed: Array = _listed()
 	_check("“red 3024” typed lists %s, as the bricks say" % _said_steps(listed),
 		listed == _expected(["3024"], 4) and not listed.is_empty())
-	var room: Rect2 = touch.room(sheet)
+	# The room over the keyboard, whatever the sheet is: a BwSheet is drawn
+	# in the window itself, not a window TouchSizing moves.
+	var room: Rect2 = touch.room()
 	var at: Rect2 = _in_root(sheet, field)
 	_check("...the field above the keyboard (its foot at %d, the keyboard's top at %d)" % [at.end.y,
 		room.end.y], at.end.y <= room.end.y + 1.0)
@@ -411,17 +413,19 @@ func _on_a_phone() -> void:
 	await _click(target.get_center())
 	await _frames(6)
 	_check("a tap on a listed step (%s) shows it" % chip.text, _steps.row_state()["lit"] == int(listed[0][0]))
-	sheet.get_ok_button().pressed.emit()
+	# Its × (the sheet has no Done: BwDialog's closing law).
+	(sheet.get_node(^"%Close") as Button).pressed.emit()
 	await _frames(6)
-	_check("Done puts the sheet away, the steps found still marked on the row",
-		not sheet.visible and not (_steps.row_state()["found"] as Array).is_empty())
+	_check("its × puts the sheet away, the steps found still marked on the row",
+		_steps.get("_find_sheet") == null and not (_steps.row_state()["found"] as Array).is_empty())
+	await create_timer(0.3).timeout
 	await _shot("phone_done")
 
 
-## [param control]'s rect in the root's units, inside the window [param sheet].
-func _in_root(sheet: Window, control: Control) -> Rect2:
-	var rect: Rect2 = control.get_global_rect()
-	return Rect2(Vector2(sheet.position) + rect.position, rect.size)
+## [param control]'s rect in the root's units: a BwSheet is drawn in the
+## root's own window, [param sheet] kept for the callers' words.
+func _in_root(_sheet: BwDialog, control: Control) -> Rect2:
+	return control.get_global_rect()
 
 
 # -- what is said ---------------------------------------------------------------
