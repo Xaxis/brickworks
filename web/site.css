@@ -2965,9 +2965,13 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	@page { margin: 12mm; }
 	.steps-body { background: #fff; color: #111; }
 	.steps-body > :not(main), .steps-page > :not(.steps-print), .skip { display: none !important; }
-	.steps-page { padding: 0 !important; }
+	/* Nothing above the first page: the screen's room for the beta line
+	   and a section's spacing pushed the cover 38 mm down, and it split. */
+	.steps-body, .steps-page, .steps-print { margin: 0 !important; padding: 0 !important; }
 	.steps-print { display: block; }
-	.booklet-page { display: flex; flex-direction: column; gap: 6mm; height: 250mm; break-after: page; page-break-after: always; break-inside: avoid; color: #111; }
+	/* A page's height fits both A4 (273 mm inside the margins) and Letter
+	   (255 mm). */
+	.booklet-page { display: flex; flex-direction: column; gap: 6mm; height: 245mm; break-after: page; page-break-after: always; break-inside: avoid; color: #111; }
 	.booklet-page:last-child { break-after: auto; page-break-after: auto; }
 	.booklet-cover { justify-content: center; text-align: center; }
 	.booklet-cover h1 { margin: 0; font-size: 30pt; line-height: 1.1; }
