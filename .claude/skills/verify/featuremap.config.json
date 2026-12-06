@@ -8020,6 +8020,20 @@
       "area": "design-system"
     },
     {
+      "kind": "cli",
+      "label": "questions probe",
+      "entry": "src/dev/questions_probe.gd",
+      "reach": "tools/probe.sh questions_probe -- --case=asks (the name question at every site: a taken name said before the press, Use the free one, Replace it, Esc); tools/probe.sh questions_probe -- --case=bytes --bytes-out=DIR, in this checkout and one from before the move, the two manifests compared (20 saves byte for byte)",
+      "area": "design-system"
+    },
+    {
+      "kind": "cli",
+      "label": "questions look probe",
+      "entry": "src/dev/questions_look_probe.gd",
+      "reach": "tools/probe.sh questions_look_probe -- --pictures=DIR [--light]; PROBE_SIZE=390x844 too; run beside a checkout from before the move for the before pictures",
+      "area": "design-system"
+    },
+    {
       "kind": "ui",
       "label": "the studio frame",
       "entry": "src/ui/studio/studio_frame.gd",
