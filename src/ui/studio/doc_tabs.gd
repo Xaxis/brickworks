@@ -69,6 +69,14 @@ func _init() -> void:
 
 
 ## The model bar's name field, in the tab between the dot and ×.
+##
+## Its width is the bar's to give (ModelBar._fit_mark, PhoneShell._share_top),
+## never its words': a field that grew to its text (expand_to_text_length)
+## was as wide as the longest name, and at 390 a 25-letter name put the
+## phone's Menu past the screen's edge, at 600 and 768 the studio's row
+## onto a second line (phonebar, 12-06). Past its room the name is cut
+## with "…" ([method show_name]), the whole of it in its tooltip and in the
+## field once it is tapped to rename.
 func hold_name(field: LineEdit) -> void:
 	_name = field
 	if field.get_parent() != null:
@@ -76,11 +84,90 @@ func hold_name(field: LineEdit) -> void:
 	field.theme = StudioLook.header_theme()
 	# Words on the tab until it is clicked to rename, then a field.
 	field.flat = true
-	field.expand_to_text_length = true
-	field.custom_minimum_size = Vector2(48, 0)
+	field.custom_minimum_size = Vector2(NAME_LEAST, 0)
 	_row.add_child(field)
 	_row.add_child(_dot)
 	_row.add_child(_close)
+	dress_name()
+
+
+## The least a name's field is across, in units: "Untitled" a tab no
+## narrower than it was when the field grew to its words.
+const NAME_LEAST := 48.0
+
+
+## The width the name wants, in its field's units: its words and the
+## field's margins, a unit for the caret.
+func name_wants() -> float:
+	var font: Font = _name.get_theme_font("font")
+	var words: float = font.get_string_size(_name.atr(_name.text), HORIZONTAL_ALIGNMENT_LEFT, -1,
+		_name.get_theme_font_size("font_size")).x
+	return ceilf(words + _name.get_theme_stylebox("normal").get_minimum_size().x + 1.0)
+
+
+## The model's name drawn over its field while nobody types in it: cut at a
+## word with "…" where the field is narrower than the name, as a label is,
+## and in the language ("Unbenannt"). A field draws its text as it is from
+## its start, cut wherever its edge falls: at 320 the bar read "Wide pr"
+## (wide150), and "Untitled" in every language. Typing shows the field's
+## own. Dressed again whenever the field's look changes (PhoneShell sets a
+## finger's size).
+func dress_name() -> void:
+	var shown: Label = _name.get_node_or_null(^"shown_name") as Label
+	if shown == null:
+		shown = Label.new()
+		shown.name = "shown_name"
+		shown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_name.add_child(shown)
+		shown.resized.connect(show_name)
+		_name.text_changed.connect(show_name.unbind(1))
+		_name.focus_entered.connect(show_name)
+		_name.focus_exited.connect(show_name)
+	# The field's own colour, read with the field's words shown, and given
+	# the label before it is laid out: its resize clears the field's
+	# colour (show_name), and read after it the title was drawn blank.
+	_name.remove_theme_color_override("font_color")
+	shown.add_theme_color_override("font_color", _name.get_theme_color("font_color"))
+	shown.add_theme_font_override("font", _name.get_theme_font("font"))
+	shown.add_theme_font_size_override("font_size", _name.get_theme_font_size("font_size"))
+	var face: StyleBox = _name.get_theme_stylebox("normal")
+	shown.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shown.offset_left = face.get_margin(SIDE_LEFT)
+	shown.offset_right = -face.get_margin(SIDE_RIGHT)
+	show_name()
+
+
+## The name as it is now, cut where it must be: ModelBar calls it as the
+## name changes (model_named), which a field's text set in code does not
+## tell its text_changed.
+func show_name() -> void:
+	var shown: Label = _name.get_node_or_null(^"shown_name") as Label
+	if shown == null:
+		return
+	var typing: bool = _name.has_focus()
+	shown.text = _name.text
+	# Cut at a word with "…" only where it is wider than its room. Godot
+	# adds no "…" where fewer than six letters are left ("Wide probe" read
+	# "Wide", as if that were all of it) unless forced, and forced it adds
+	# one to words that fit too.
+	var wide: float = shown.get_theme_font("font").get_string_size(shown.atr(shown.text),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, shown.get_theme_font_size("font_size")).x
+	# Against the field's room, not the label's size, which grows to its
+	# words untrimmed.
+	var room: float = _name.size.x - shown.offset_left + shown.offset_right
+	var cut: bool = wide > room
+	var overrun: int = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS_FORCE if cut else TextServer.OVERRUN_NO_TRIMMING
+	if shown.text_overrun_behavior != overrun:
+		shown.text_overrun_behavior = overrun as TextServer.OverrunBehavior
+	# The whole name where the tab shows less of it; what the field is for
+	# where it shows all.
+	_name.tooltip_text = _name.text if cut else tr("What this model is called")
+	shown.visible = not typing
+	if typing:
+		_name.remove_theme_color_override("font_color")
+	else:
+		_name.add_theme_color_override("font_color", Color(0, 0, 0, 0))
 
 
 ## The dot, while the model has changes not saved.
