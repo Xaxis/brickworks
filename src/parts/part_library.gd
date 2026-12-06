@@ -982,6 +982,25 @@ func most_sets(part_id: String) -> int:
 	return most
 
 
+## Every colour [param part_id] comes in by the same inventories as
+## [method sets_in_colour], {colour code -> sets}, in one read of its row: the
+## parts browser's part in hand lists its colours by it. Null while its file
+## is still to come ([signal colour_sets_came] says when to ask again), empty
+## when no set is known to have it.
+func colour_sets_of(part_id: String) -> Variant:
+	var info: PartInfo = parts.get(part_id)
+	if info != null and info.is_redirect():
+		part_id = info.moved_to
+	var file: int = colour_shard_of(part_id)
+	var held: Variant = _colour_sets.get(file)
+	if held == null:
+		_read_colour_sets(file)
+		held = _colour_sets.get(file)
+	if not held is Dictionary:
+		return null if held == null or _colour_sets_out.has(file) else {}
+	return (held as Dictionary).get(part_id, {})
+
+
 ## The colours files still on their way, by number.
 var _colour_sets_out: Dictionary = {}
 

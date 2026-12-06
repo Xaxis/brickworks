@@ -7,7 +7,8 @@
 //   node tools/web/bin_flow.mjs --url=<preview>/app --bypass=… --out=DIR
 //
 // At 1280 x 860, by the mouse:
-//   1. Techniques, beside Recent and Favourites: its rows come, "window in a
+//   1. Techniques, under the parts browser's More… (on a phone the Parts
+//      sheet's chip beside Recent and Favourites): its tiles come, "window in a
 //      wall" among them.
 //   2. Found by typing it: its row first and in sight, no part above it;
 //      clicked there, the construction in hand, whole (brickworksState
@@ -121,7 +122,9 @@ for (const phone of [false, true]) {
   }
   if (phone) await press("phone_parts");
 
-  // 1. Techniques.
+  // 1. Techniques: on a desk the parts browser's, under its More… (dockfill);
+  // on a phone the Parts sheet's own chip.
+  if (!phone) await press("parts_more_kinds", 60);
   await press("techniques", 60);
   const row = await where("technique window in a wall", 60);
   check("Techniques lists its constructions, \"window in a wall\" among them", Boolean(row));

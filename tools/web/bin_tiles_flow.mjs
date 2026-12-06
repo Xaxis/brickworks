@@ -87,8 +87,10 @@ const check = (what, ok) => {
 
 await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 });
 const until = Date.now() + 300000;
+// Up once the bin's Make a part, the rail's Parts, or (under the studio's
+// frame, where the parts browser is the parts) its search is on the screen.
 while (!(await page.evaluate(() => Boolean((window.brickworksControls || {})["make part"]
-    || (window.brickworksControls || {}).parts_rail)))) {
+    || (window.brickworksControls || {}).parts_rail || (window.brickworksControls || {}).parts_search)))) {
   if (Date.now() > until) throw new Error("the app never came up");
   await page.waitForTimeout(500);
 }
