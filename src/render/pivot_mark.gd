@@ -48,6 +48,29 @@ func _ready() -> void:
 
 var _drawn_at: Vector3 = Vector3.INF
 var _drawn_reach: float = 0.0
+## Whether the mark shows only for [method warm].
+var _warming: bool = false
+
+
+## The mark drawn once, a cross of no size at [param at], so its programs
+## are built before the first turn needs them (LookWarm): in a browser the
+## first turn built them in the frame it began, five programs.
+func warm(at: Vector3) -> void:
+	if visible:
+		return
+	_warming = true
+	_drawn_at = Vector3.INF
+	_lines.clear_surfaces()
+	_lines.surface_begin(Mesh.PRIMITIVE_LINES)
+	for _end: int in 2:
+		_lines.surface_set_color(AXIS_COLOURS[0])
+		_lines.surface_add_vertex(at)
+	_lines.surface_end()
+	visible = true
+	await RenderingServer.frame_post_draw
+	_warming = false
+	if camera == null or not camera.pivot_shown:
+		visible = false
 
 
 func _process(_delta: float) -> void:
@@ -56,7 +79,8 @@ func _process(_delta: float) -> void:
 	if camera == null:
 		return
 	if not camera.pivot_shown:
-		visible = false
+		if not _warming:
+			visible = false
 		return
 
 	var at: Vector3 = camera.pivot()
