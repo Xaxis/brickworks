@@ -43,6 +43,7 @@ var _toast_words: Label
 var _toast_timer: Timer
 var _view_buttons: Dictionary = {}
 var _make_buttons: Dictionary = {}
+var _settings_menu: PopupMenu = null
 
 
 ## Lays the frame out over what Shell built in [param over_model], the
@@ -102,8 +103,10 @@ func mount(over_model: Control) -> void:
 	toast.visible = false
 	_toast_words = Label.new()
 	_toast_words.theme_type_variation = &"ToastWords"
-	_toast_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast_words.clip_text = true
+	_toast_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 	_toast_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_words.mouse_filter = Control.MOUSE_FILTER_PASS
 	# Read out as it is said, as the status line's was.
 	_toast_words.accessibility_live = AccessibilityServer.LIVE_POLITE
 	toast.add_child(_toast_words)
@@ -117,8 +120,18 @@ func mount(over_model: Control) -> void:
 	add_child(_toast_timer)
 	shell.bar.said.connect(note)
 
-	# The line along the foot: facts only.
+	# The line along the foot: facts only. The snap and the turn, which were
+	# the old bar's two choosers, are chosen from their fact there.
 	shell.status.facts_only = true
+	var settings: Label = shell.status.get("_settings")
+	if settings != null:
+		settings.mouse_filter = Control.MOUSE_FILTER_STOP
+		settings.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		settings.tooltip_text = tr("What a part snaps to, and how far a turn goes: click to choose")
+		settings.gui_input.connect(func(event: InputEvent) -> void:
+			var click := event as InputEventMouseButton
+			if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+				open_settings(settings.get_global_rect()))
 	_show_view_state()
 	shell.verbs.mode_changed.connect(func(_mode: String) -> void: _show_view_state())
 
@@ -175,6 +188,33 @@ func _show_view_state() -> void:
 		button.theme_type_variation = &"IconButtonOn" if commands.ticked(command) == 1 else &"IconButton"
 
 
+## What a part snaps to and how far a turn goes, chosen above their fact in
+## the line along the foot (the old bar's two choosers): [param over], the
+## fact's rectangle.
+func open_settings(over: Rect2) -> void:
+	if _settings_menu == null:
+		_settings_menu = PopupMenu.new()
+		_settings_menu.name = "snap_and_turn"
+		add_child(_settings_menu)
+		_settings_menu.id_pressed.connect(func(id: int) -> void:
+			if id < 100:
+				shell.set_snap(str(Toolbar.SNAP_CHOICES[id][0]))
+			else:
+				shell.set_turn_step(Toolbar.TURN_CHOICES[id - 100]))
+	var menu: PopupMenu = _settings_menu
+	menu.clear()
+	menu.add_separator(tr("Snap"))
+	for n: int in Toolbar.SNAP_CHOICES.size():
+		menu.add_radio_check_item(tr(str(Toolbar.SNAP_CHOICES[n][1])), n)
+		menu.set_item_checked(menu.item_count - 1, shell.verbs.snap == str(Toolbar.SNAP_CHOICES[n][0]))
+	menu.add_separator(tr("Turn"))
+	for n: int in Toolbar.TURN_CHOICES.size():
+		menu.add_radio_check_item("%d°" % roundi(Toolbar.TURN_CHOICES[n]), 100 + n)
+		menu.set_item_checked(menu.item_count - 1, is_equal_approx(shell.verbs.turn_step, Toolbar.TURN_CHOICES[n]))
+	menu.reset_size()
+	menu.popup(Rect2i(Vector2i(roundi(over.position.x), roundi(over.position.y - menu.size.y - 4.0)), Vector2i.ZERO))
+
+
 ## What the app says after an act ([signal ModelBar.said]), over the model's
 ## foot for a few seconds; nothing said, gone.
 func note(text: String) -> void:
@@ -182,13 +222,16 @@ func note(text: String) -> void:
 		toast.visible = false
 		return
 	_toast_words.text = text
+	_toast_words.tooltip_text = text
+	# One line, as wide as its words up to most of the model's width, cut at a
+	# word past that: a note, not a paragraph over the model.
 	var room: float = (toast.get_parent() as Control).size.x
-	_toast_words.custom_minimum_size.x = 0.0
 	var wide: float = _toast_words.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT,
 		-1, _toast_words.get_theme_font_size("font_size")).x
-	_toast_words.custom_minimum_size.x = minf(wide + 2.0, maxf(room * 0.7, 200.0))
-	toast.reset_size()
+	_toast_words.custom_minimum_size.x = minf(ceilf(wide) + 2.0, maxf(room * 0.8 - 40.0, 160.0))
 	toast.visible = true
+	# Centred again at its new width.
+	toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 64)
 	_toast_timer.start(NOTE_SECONDS)
 
 

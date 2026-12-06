@@ -10728,8 +10728,8 @@ func _fit_panels() -> void:
 	# keeping its 60%, and the bin as many tiles across as the room allows:
 	# six in a laptop's 1280 x 720, five at 1100 x 700. The rails show
 	# whether their columns are open or not.
-	var both: bool = right and units * (1.0 - BOTH_SHARE) - SideDock.RAIL_WIDTH * rails \
-		>= _parts_wide(LEAST_ACROSS) + SIDE_WIDE
+	var both: bool = right and units * (1.0 - _both_share()) - SideDock.RAIL_WIDTH * rails \
+		>= _parts_wide(_least_across()) + SIDE_WIDE
 	# A drawer is as wide as it was before the bin had a column to itself.
 	if phone:
 		_bin_dock.set_open_width(minf(SIDE_WIDE, drawer))
@@ -10775,17 +10775,40 @@ func _fit_bin(opening: SideDock = null) -> void:
 	var rails: float = 2.0 if _props_dock != null or _chat_dock.visible else 1.0
 	var share: float = MODEL_SHARE
 	if _columns == "wide":
-		share = BOTH_SHARE if right_open else WIDE_SHARE
+		share = _both_share() if right_open else WIDE_SHARE
 	# And the tools' column's room out of the bin's, not the model's: beside
 	# Stress's panel the bin kept six across at 1280 x 720, and the row was
 	# wider than the window (APP_UX6 timelinefit).
 	var room: float = units * (1.0 - share) - SideDock.RAIL_WIDTH * rails \
 		- (SIDE_WIDE if _columns == "wide" and right_open else 0.0) - _tool_room()
-	_bin_dock.set_open_width(_parts_wide(maxi(LEAST_ACROSS,
-		floori((room - BIN_EDGES) / TILE_PITCH))))
+	var across: int = maxi(_least_across(), floori((room - BIN_EDGES) / TILE_PITCH))
+	# Under the studio's frame the parts column is a column, not half the
+	# window: the model keeps what more tiles would take (studioshell).
+	if _frame != null:
+		across = mini(across, FRAME_MOST_ACROSS)
+	_bin_dock.set_open_width(_parts_wide(across))
 	if _bin_props != null:
 		_bin_props.wanted = _columns == "turns" or not props
 
+
+
+## Under the studio's frame (studioshell): the model keeps 52% beside both
+## columns, not half; the parts column is three tiles across at the least
+## and five at the most, so a laptop's 1280 shows the parts, the model and
+## what is selected together, as Figma and Blender show theirs.
+const FRAME_BOTH_SHARE := 0.48
+const FRAME_LEAST_ACROSS := 3
+const FRAME_MOST_ACROSS := 5
+
+
+## The model's share of the window where both columns show.
+func _both_share() -> float:
+	return FRAME_BOTH_SHARE if _frame != null else BOTH_SHARE
+
+
+## The fewest tiles across the parts column is made.
+func _least_across() -> int:
+	return FRAME_LEAST_ACROSS if _frame != null else LEAST_ACROSS
 
 
 ## The bin's column wide enough for this many tiles across.
@@ -10820,7 +10843,7 @@ func _room_beside(opening: SideDock) -> float:
 	var right: bool = opening != _bin_dock or _chat_dock.is_open() \
 		or _props_dock != null and _props_dock.is_open()
 	return units - SideDock.RAIL_WIDTH * rails - _tool_room() \
-		- (_parts_wide(LEAST_ACROSS) if bin else 0.0) - (SIDE_WIDE if right else 0.0)
+		- (_parts_wide(_least_across()) if bin else 0.0) - (SIDE_WIDE if right else 0.0)
 
 
 ## The part of the window the model is seen in, for the camera to centre
@@ -10969,7 +10992,7 @@ func _right_column_open() -> SideDock:
 func _room_with_bin(right: bool) -> float:
 	var units: float = get_viewport().get_visible_rect().size.x
 	var rails: float = 2.0 if _props_dock != null or _chat_dock.visible else 1.0
-	return units - SideDock.RAIL_WIDTH * rails - _tool_room() - _parts_wide(LEAST_ACROSS) \
+	return units - SideDock.RAIL_WIDTH * rails - _tool_room() - _parts_wide(_least_across()) \
 		- (SIDE_WIDE if right else 0.0)
 
 

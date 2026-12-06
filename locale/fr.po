@@ -20443,3 +20443,27 @@ msgstr "Qui l’a fait, ce que c’est, tags, licence, ce qui a changé, travail
 
 msgid "Not tested yet: Publish tests it."
 msgstr "Pas encore testé : Publier le teste."
+
+msgid "Place"
+msgstr "Poser"
+
+msgid "Controls and keys"
+msgstr "Commandes et touches"
+
+msgid "The selection"
+msgstr "La sélection"
+
+msgid "Find a command"
+msgstr "Chercher une commande"
+
+msgid "Changed since it was saved"
+msgstr "Modifié depuis l'enregistrement"
+
+msgid "Close this model"
+msgstr "Fermer ce modèle"
+
+msgid "Not saved"
+msgstr "Non enregistré"
+
+msgid "What a part snaps to, and how far a turn goes: click to choose"
+msgstr "Sur quoi une pièce s'aimante et de combien elle tourne : cliquer pour choisir"
