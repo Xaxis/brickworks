@@ -2318,6 +2318,17 @@ func model_cover(across: int = 12, down: int = 8) -> Dictionary:
 		rect.end = Vector2(_split.picture_rect().end.x, rect.end.y)
 	var covered: Array = []
 	var fit: Control = _phone.controls_by_name().get("phone_fit") if _phone != null else null
+	# The studio's tools float over the model where the hand is (docs/NEXTGEN.md
+	# 2): the rail, the view's and the making tools at its foot, the bar beside
+	# the selection and a note. They are the frame's, not panels over it.
+	var floating: Array[Control] = []
+	if _frame != null:
+		for named: String in ["rail", "view_tools", "make_tools", "selection_bar", "toast"]:
+			var tool: Control = _frame.get(named) as Control
+			if tool != null and tool.is_visible_in_tree():
+				floating.append(tool)
+	if _phone_selection_bar != null and _phone_selection_bar.is_visible_in_tree():
+		floating.append(_phone_selection_bar)
 	# Where the interface is drawn, found once: every canvas layer, the
 	# topmost first, and any control drawn straight onto the window.
 	var canvases: Array[Node] = []
@@ -2332,6 +2343,8 @@ func model_cover(across: int = 12, down: int = 8) -> Dictionary:
 			if _split != null and _split.header_has(at):
 				continue
 			if fit != null and fit.is_visible_in_tree() and fit.get_global_rect().has_point(at):
+				continue
+			if floating.any(func(tool: Control) -> bool: return tool.get_global_rect().has_point(at)):
 				continue
 			var by: String = _covering(at, canvases)
 			if not by.is_empty():

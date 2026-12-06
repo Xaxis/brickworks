@@ -281,6 +281,10 @@ async function fits(page, label, wanted, share, width, height) {
     if (!at) {
       // Clear is published from 2026-10-10; a build before that says nothing of it.
       if (name === "clear" && !("clear" in where)) continue;
+      // Under the studio's frame (studioshell) Save is File's and Ctrl+S's, the
+      // top bar's buttons Undo, Redo and Share: a build with its frame up
+      // publishes the frame's tools as studio_* (ngint, 12-06).
+      if (name === "save" && Object.keys(where).some((key) => key.startsWith("studio_"))) continue;
       // The rails are published from 2026-10-11, both or neither.
       if (RAILS.includes(name) && !RAILS.some((rail) => rail in where)) continue;
       if (name === "phone_redo" && isPhone(width, height)) {
