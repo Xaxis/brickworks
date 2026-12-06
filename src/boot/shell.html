@@ -606,6 +606,33 @@ $GODOT_HEAD_INCLUDE
 	}, { passive: false });
 	window.brickworksGestureGuard = true;
 
+	// Each shader program the engine builds, compiled on the browser's own
+	// threads where it offers KHR_parallel_shader_compile (perfshader). Godot
+	// asks whether each of a program's two shaders compiled the moment it
+	// hands it over, so they were compiled one after the other and then
+	// linked, the page waiting on each. Told yes at once, both shaders and
+	// the link go to the browser's compile threads together, and the page
+	// waits once, at the link's answer, which says no for a shader that did
+	// not compile as surely as the shader's own would have: Godot then reads
+	// the program's log and gives up on it as it would have on the shader's.
+	// The engine's own context only: canvas is its element.
+	(function () {
+		const made = HTMLCanvasElement.prototype.getContext;
+		HTMLCanvasElement.prototype.getContext = function (kind, settings) {
+			const gl = made.call(this, kind, settings);
+			if (this !== canvas || kind !== "webgl2" || !gl || gl.brickworksParallel !== undefined) return gl;
+			gl.brickworksParallel = Boolean(gl.getExtension("KHR_parallel_shader_compile"));
+			if (gl.brickworksParallel) {
+				const asked = gl.getShaderParameter;
+				gl.getShaderParameter = function (shader, what) {
+					return what === gl.COMPILE_STATUS ? true : asked.call(gl, shader, what);
+				};
+			}
+			window.brickworksParallelCompile = gl.brickworksParallel;
+			return gl;
+		};
+	})();
+
 	// The studio's drawing taken away by the browser (WebGL's context lost),
 	// as iOS does to a tab left in the background a while to give its memory
 	// to another app. Godot's own answer was the browser's raw alert, "WebGL
