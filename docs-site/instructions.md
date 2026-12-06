@@ -58,12 +58,12 @@ ui:any step in one go
 
 ![The timeline under the model: the car built to its first step, a slider and a row of numbered steps, the parts the step adds, and Start, Back, Reverse, Play, Next, End, New step, the speed, Build order and the find, then Edit steps lit, Instructions and Done, and under them the Booklet row.](/docs/img/instructions-timeline.webp "Build › Timeline (B): the steps a booklet is made of.")
 
-[[B]] (**Build › Timeline**) opens the timeline under the model: the build from an empty baseplate to the finished model. It opens at step 1. A model you have built from before opens at the step you left it at, remembered by the app on this device, never written into the model's file.
+[[B]] (**Build › Timeline**) opens the timeline under the model: the build from an empty baseplate to the finished model. It opens at step 1, or, for a model you left partway through, at the step you left it at: the app remembers that on this device and never writes it into the model's file.
 
 This is the whole bar, for a model of your own. Following someone else's steps, a set's or a shared model's, you get a shorter one: see [Following the steps](#following).
 
 - **Start** and **End** ([[Home]], [[End]]) go to the empty baseplate and the finished model.
-- **Back** and **Next** ([[Left]], [[Right]]) go a step at a time; click a box in the row of steps to go to that step. At the last step **Next** is greyed out and **Done** is lit.
+- **Back** and **Next** ([[Left]], [[Right]]) go a step at a time; click a box in the row of steps to go to that step. At the last step **Next** and **End** are greyed out and **Done** is lit, as **Back** and **Start** are greyed out at the empty baseplate.
 - **New step**, beside them, puts the selected parts in a step of their own after the one showing. With nothing selected, the next part you put down starts a new step after the last, as [[E]] does with the timeline open. Either is one Undo.
 - **Play** ([[Space]]) builds it, and **Reverse** takes it apart; **1x** sets the speed.
 - The order button chooses what it plays: **Build order**, the way you would put it together; **As made**, the order the parts were placed in; **History**, every change; or **Author's steps**.
@@ -95,7 +95,7 @@ ui:edit at a step
 On a phone, held either way, the timeline is one row a thumb can work: **Back**, the step's number, **Next**, **Parts** and **More**, each a fingertip. A tablet keeps the computer's bar.
 
 - **Swipe** along the bar to turn the page: to the left for the next step, to the right for the one before.
-- Tap the step's number, **Step 12 of 35**, for every step at once, and tap the one to go to.
+- Tap the step's number, **Step 12 of 35**, for every step at once, and tap the one to go to. At the last step **Next** is grey and the number says **Done**.
 - **Parts** shows the parts the step adds as pictures, with how many of each beside them. Tap it again to give the model the room.
 - **More** has the rest: the slider, **Play**, **Start** and **End**, the order, **Find…**, **Instructions**, **Done**, the step edits and the **Booklet** row.
 - Put the steps away to build and open them again, and they come back to the step you left.
