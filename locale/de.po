@@ -20443,3 +20443,15 @@ msgstr "Wer es gebaut hat, was es ist, Tags, Lizenz, was sich geändert hat, For
 
 msgid "Not tested yet: Publish tests it."
 msgstr "Noch nicht getestet: Veröffentlichen testet es."
+
+msgid "“%s” could not be written"
+msgstr "„%s“ konnte nicht geschrieben werden"
+
+msgid "%s was saved in %s since this one wrote it: not written over"
+msgstr "%s wurde seitdem in %s gespeichert: nicht überschrieben"
+
+msgid "%s changed on this computer since this window last wrote it: not written over. Save as to write it again."
+msgstr "%s wurde auf diesem Computer geändert, seit dieses Fenster es zuletzt geschrieben hat: nicht überschrieben. Mit „Speichern unter“ wird es neu geschrieben."
+
+msgid "saved “%s” here, but %s"
+msgstr "„%s“ hier gespeichert, aber %s"

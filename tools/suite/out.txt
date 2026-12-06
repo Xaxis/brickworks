@@ -16,6 +16,8 @@ revise            # spends money: a design on the API key
 sideways          # spends money: a design on the API key
 stream            # spends money: a request on the API key
 best_of_two_walk  # spends two designs and a pick of the subscription; best_of_two is its offline half
+twinrev           # needs pagesetup2's old-build files and kt4review's fixtures outside the tree: run by hand with TWINREV_FIX=bench/results/pagesetup2-2026-11-06/old_build TWINREV_KT=bench/results/kt4review-2026-11-07/fixtures (docbind: 0 FAIL); its timing case (TWINREV_CASES=timing TWINREV_ROUNDS=9) is Orthanc's Save against another tree at the same moment
+reoprev           # its mates case is reopencheck's suggested-mate change (assistant.gd, attach.gd), not in this build: run by hand with REOPREV_CASES naming its save cases (docbind: opened,bench,named,elsewhere_later,elsewhere_same,elsewhere_bench,elsewhere_looks,deleted,submodel,person_after,model_after, 0 FAIL)
 rfrev             # needs longer than a probe's ten minutes: 18 cases, each two app processes (run A killed by SIGKILL, run B restores), Orthanc twice, then 10 real files byte for byte; run by hand with PROBE_TIMEOUT=5400 (restorefix2)
 account           # needs the relay with .env's keys, and makes accounts in production Supabase
 connector         # needs the relay with .env's keys, and makes accounts in production Supabase

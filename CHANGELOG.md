@@ -389,6 +389,15 @@ whole cycle.
 
 ### Changed
 
+- **Save writes your model's own file, and never over a save it has not
+  seen.** Save writes the file you opened the model from, whatever its name
+  says, and reads that file at the moment it writes: if another window, tab,
+  program or sync tool changed it since, even by one colour in the same
+  second or while a big model's save was being made, it writes nothing and
+  asks. A model you saved to a file on your computer is written there again
+  only while that file is as Brickworks last wrote it. An AI session's
+  save_model writes the model's own file, or a file of its own name, and
+  never another model's.
 - **Sign in with orangecheck looks like a button you can trust.** Its mark
   is orangecheck's own orange check on its dark tile, the same size as
   Google's and GitHub's marks and as far from its words, on a button the

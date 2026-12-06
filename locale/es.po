@@ -20443,3 +20443,15 @@ msgstr "Quién lo hizo, qué es, etiquetas, licencia, qué cambió, avance, cóm
 
 msgid "Not tested yet: Publish tests it."
 msgstr "Aún sin probar: Publicar lo prueba."
+
+msgid "“%s” could not be written"
+msgstr "No se pudo escribir «%s»"
+
+msgid "%s was saved in %s since this one wrote it: not written over"
+msgstr "%s se guardó en %s desde entonces: no se ha sobrescrito"
+
+msgid "%s changed on this computer since this window last wrote it: not written over. Save as to write it again."
+msgstr "%s cambió en este ordenador desde que esta ventana lo escribió: no se ha sobrescrito. Usa Guardar como para escribirlo de nuevo."
+
+msgid "saved “%s” here, but %s"
+msgstr "«%s» guardado aquí, pero %s"

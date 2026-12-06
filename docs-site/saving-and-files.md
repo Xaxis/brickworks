@@ -22,7 +22,9 @@ Every model you save is kept in this browser and with your account, so it opens 
 
 A model of a few hundred parts or more is saved in the background: the status bar says **Saving “its name”…** for the moment it takes, and you can go on building, turning the view and dragging parts meanwhile. What is saved is the model as it was when you pressed Save; **Cancel** on the status bar stops it and writes nothing.
 
-Save writes without asking only into the saved model you opened or last saved this one as, and a reload of the page keeps which one that is. If the model on the baseplate has the name of another of your saved models (a shared model you opened, a set's version, a file from your computer, or a name you typed), Save asks first: save it under the free name it offers, or **Replace it**.
+Save writes without asking only into the saved model you opened or last saved this one as, whatever its name says (a model opened from `stall.ldr` and called “Market Stall” saves into `stall.ldr`), and a reload of the page keeps which one that is. If the model on the baseplate has the name of another of your saved models (a shared model you opened, a set's version, a file from your computer, or a name you typed), Save asks first: save it under the free name it offers, or **Replace it**.
+
+Save never writes over a save it has not seen. If another tab or window, another program, or a sync tool changed that file since this one opened or saved it, even by one colour in the same second, Save writes nothing and asks: **Reload it** or **Keep mine**. Brickworks tells by the file's bytes, read at the moment it writes. On the desktop, a model you saved to a file on your computer with **Save as…** is written there again at each Save only while that file is as Brickworks last wrote it; changed by another program, it is left alone and the status bar says so (**Save as…** writes it again).
 
 <!-- covers
 ui:name asked at the first save

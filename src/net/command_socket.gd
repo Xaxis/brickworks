@@ -1420,7 +1420,9 @@ func _socket_tools() -> Array:
 			"description": ("Write what is on the baseplate to an LDraw "
 				+ ".ldr file in this app's models, where its Open finds it "
 				+ "and other LDraw tools can read it. A name, not a path; "
-				+ "it will not write over a model the person saved."),
+				+ "it writes over a saved model only when the model on the "
+				+ "baseplate was opened from it or saved to it, and never "
+				+ "over a save made elsewhere since."),
 			"input_schema": {
 				"type": "object",
 				"properties": {
