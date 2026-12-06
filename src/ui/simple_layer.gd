@@ -1393,8 +1393,10 @@ func _lay_notices() -> void:
 	# ends, which stood out past the sheet's sides beside its search
 	# (phonewalk2: "simple_more_search under simple_notice_line", 2 of 6).
 	if fold and not (_more != null and _more.is_open()):
+		# The offers that ask (ReloadOffer, SeatOffer, UpdateOffer) are no
+		# line in the strip: they are plain nodes there, never shown.
 		for child: Node in strip.get_child(0).get_children():
-			if (child as Control).visible:
+			if child is Control and (child as Control).visible:
 				note = child as Control
 				break
 	if note == null:

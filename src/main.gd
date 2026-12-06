@@ -11431,8 +11431,10 @@ func _show_notices() -> void:
 
 
 func _a_notice_shown() -> bool:
+	# The offers that ask (ReloadOffer, SeatOffer, UpdateOffer) are plain
+	# nodes there, never a line.
 	for note: Node in _notices.get_child(0).get_children():
-		if (note as Control).visible:
+		if note is Control and (note as Control).visible:
 			return true
 	return false
 
