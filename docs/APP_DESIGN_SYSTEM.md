@@ -21,6 +21,7 @@ unset, and the screens move onto it one by one ("Migration", below).
     ui/theme/bw_theme_builder.gd   BwThemeBuilder: the roles, made from the tokens
     ui/theme/make_themes.gd        writes the two themes (and --check: are they the tokens'?)
     ui/theme/brickworks_light.tres, brickworks_dark.tres   generated; never edit by hand
+    ui/theme/brickworks_light_touch.tres, brickworks_dark_touch.tres   the same, a finger's targets
     ui/theme/bw_theme.gd           BwTheme: which theme, the motion, warm()
     ui/theme/fonts/                Inter, three faces (SIL OFL 1.1)
     ui/components/                 BwDialog, BwSheet, BwPopover, BwToast, BwDock,
@@ -216,7 +217,8 @@ has rest, hover, pressed (and on, for a toggle), disabled and focus.
 | DocTab | Button | a document's tab: words at rest, the panel's ground and the accent's line at its foot when shown (pressed); its `dirty` dot (in `dirty_color`) and `close` pictures; ring inside |
 | Toolbar | PanelContainer | the command registry's toolbar (also a separation for its row) |
 | ToolRail | PanelContainer | the floating rail of tools on the view, raised (e2) |
-| RailButton | Button | a rail's tool: a picture over its word (the rail sets the alignment, and drops the word under 1280 units), chosen as a tool is |
+| RailButton | Button | a rail's tool: a picture over its word (the rail sets the alignment), chosen as a tool is |
+| RailButtonCompact | Button | the same where the window is under 720 units high: the picture alone, square, its word its name and tooltip |
 | FloatingBar | PanelContainer | the compact bar beside the selection, raised (e2) |
 | RadialMenu | Control | the radial menu, drawn by its own code from the role's colours (slice, slice_hover, ink, ink_hover, ink_faint, edge, hole_edge, shadow, focus), sizes (ring 88, ring_touch 120, hole_least 36, icon 20) and type |
 
@@ -229,12 +231,26 @@ DockColumn, DockContent, ToastRow, PopoverColumn, SegmentRow). The pictures
 DPITextures drawn again at whatever scale they are shown; the marks of a
 tick box, a radio and a switch are in each theme's own colours.
 
-The engine's own controls (Button, LineEdit, OptionButton, PopupMenu,
-PopupPanel, the tooltip, scroll bars, separators, ProgressBar, CheckBox,
-CheckButton, and the frame of a stock Window) are styled too, so a control
-not yet moved onto a role looks of a piece once the theme is the app's. Not
-yet: Tree, ItemList, TabBar and TabContainer, RichTextLabel, the sliders,
-FileDialog's own parts (the next migration step names each).
+The engine's own controls are styled too, so a control not yet moved onto a
+role looks of a piece once the theme is the app's: Button, LineEdit,
+TextEdit, OptionButton and its menu, MenuButton, PopupMenu, PopupPanel, the
+tooltip, scroll bars, separators, ProgressBar, CheckBox, CheckButton, the
+frame of a stock Window; Tree (the model tree: rows chosen in the accent's
+tint, its arrows in the theme's ink), ItemList (the parts list), TabBar and
+TabContainer (the shown tab on the panel's ground with the accent's line),
+RichTextLabel (bold in the strong weight, emphasis the words' face slanted),
+HSlider and VSlider (a thin track, the accent up to the knob), and
+FileDialog as far as the engine lets a theme reach it (its folder and file
+pictures' colours; its fields, lists and buttons are the controls above).
+
+### Touch
+
+`brickworks_light_touch.tres` and `brickworks_dark_touch.tres`, made by the
+same builder: every target padded to a finger's 44 units (a unit spare,
+measured by app_theme_probe on each role), menu, tree and list rows as tall,
+wider scroll bars, a larger slider knob. A phone's or a tablet's layout
+takes `BwTheme.theme(dark, true)` (or sets `BwTheme.touch`); the colours,
+corners and type are the desk's, so the two read as one product.
 
 ## Components
 
