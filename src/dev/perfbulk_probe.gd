@@ -3,13 +3,16 @@
 ## thread's own time in each frame of these acts on real sets, and what a
 ## save writes after them.
 ##
-##   godot --headless --path . --script src/dev/perfbulk_probe.gd -- [--rounds=N] [--catch] [--perfbulk-out=FILE.json] [PATH ...]
+##   godot --headless --path . --script src/dev/perfbulk_probe.gd -- [--rounds=N] [--catch] [--handlers] [--perfbulk-out=FILE.json] [PATH ...]
 ##   godot --headless --path . --script src/dev/perfbulk_probe.gd -- --bytes-out=FILE [PATH]
 ##
 ## Headless, so nothing is drawn and what is timed is the app's own code:
 ## each frame's main-thread time less its waits for a CPU (_clock, as
 ## bigmodel_probe reads it). Each PATH (10218-1, 10297-1 and Orthanc when
-## none is given) is opened as File, Open opens one; then, ROUNDS times
+## none is given) is opened as File, Open opens one. First the change alone,
+## per part: Builder.remove_selection and undo of the largest group called
+## and timed by themselves, ROUNDS times (--handlers: once more, each
+## handler of the builder's and the world's signals timed); then, ROUNDS times
 ## (3) each: Ctrl-A; a click on a part of the largest sub-assembly (or
 ## figure, or part alone: what one click takes), Delete, then Ctrl-Z; and
 ## that group copied, pasted and put down clear of the model (Ctrl-C,
@@ -51,6 +54,10 @@ var _own_clock: bool = false
 var _phase: String = ""
 ## Of an act's press, the time that is the probe's own (aiming a paste).
 var _untimed_us: int = 0
+## --handlers: the change alone once more, each handler of the builder's and
+## the world's signals timed (_wrap), µs by handler.
+var _handlers: bool = false
+var _spent: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -66,6 +73,8 @@ func _run() -> void:
 			_rounds = maxi(1, argument.trim_prefix("--rounds=").to_int())
 		elif argument == "--catch":
 			_catch = true
+		elif argument == "--handlers":
+			_handlers = true
 		elif argument.begins_with("--perfbulk-out="):
 			out_path = argument.trim_prefix("--perfbulk-out=")
 		elif argument.begins_with("--bytes-out="):
@@ -86,6 +95,10 @@ func _run() -> void:
 	_builder = _main.get("_builder")
 	_store = _main.get("_store")
 	_bar = _main.get("_bar")
+	if _handlers:
+		for pair: Array in [[_builder, "selection_changed"], [_builder, "removed"],
+				[_builder, "placed"], [_world, "rebuilt"]]:
+			_wrap(pair[0], pair[1])
 	print("perfbulk: load %s, %s" % [_load(), "the main thread's own time (less its CPU waits)"
 		if _own_clock else "the clock's (no /proc here)"])
 	if not bytes_path.is_empty():
@@ -151,6 +164,32 @@ func _one(path: String) -> Dictionary:
 	row["core_us_a_part"] = {"remove": _median(core["remove"]), "undo": _median(core["undo"])}
 	print("    the change alone, a part: remove %.1f µs, undo %.1f µs (%d parts)" % [
 		_median(core["remove"]), _median(core["undo"]), group_now.size()])
+	if _handlers:
+		# Once more, each handler of the builder's signals timed: what of the
+		# change's own time is theirs.
+		_spent.clear()
+		_builder.select_brick(group_now[0], false)
+		await _quiet()
+		_spent.clear()
+		var h0: int = _clock()
+		_builder.remove_selection()
+		var h1: int = _clock()
+		var keys: Array = _spent.keys()
+		keys.sort_custom(func(a: String, b: String) -> bool: return int(_spent[a]) > int(_spent[b]))
+		print("      remove %.1f ms, of it in handlers:" % ((h1 - h0) / 1000.0))
+		for key: String in keys.slice(0, 8):
+			print("        %7.2f ms  %s" % [int(_spent[key]) / 1000.0, key])
+		await _quiet()
+		_spent.clear()
+		var h2: int = _clock()
+		_builder.undo()
+		var h3: int = _clock()
+		keys = _spent.keys()
+		keys.sort_custom(func(a: String, b: String) -> bool: return int(_spent[a]) > int(_spent[b]))
+		print("      undo %.1f ms, of it in handlers:" % ((h3 - h2) / 1000.0))
+		for key: String in keys.slice(0, 8):
+			print("        %7.2f ms  %s" % [int(_spent[key]) / 1000.0, key])
+		await _quiet()
 	_builder.clear_selection()
 	await _quiet()
 
@@ -448,6 +487,32 @@ func _clock() -> int:
 	if file == null:
 		return now
 	return now - int(file.get_line().get_slice(" ", 1)) / 1000
+
+
+## Each handler of [param signal_name] on [param target] timed into
+## [member _spent] by its script and method, as bigframes_probe wraps them.
+func _wrap(target: Object, signal_name: String) -> void:
+	for connection: Dictionary in target.get_signal_connection_list(signal_name):
+		var callable: Callable = connection["callable"]
+		var flags: int = connection["flags"]
+		var owner: Object = callable.get_object()
+		var script: Script = owner.get_script() if owner != null else null
+		var label: String = "%s %s.%s" % [signal_name, script.resource_path.get_file() if script != null
+			else (owner.get_class() if owner != null else "?"), callable.get_method()]
+		var wrapped: Callable = func(a: Variant = null, b: Variant = null, c: Variant = null) -> void:
+			var t0: int = Time.get_ticks_usec()
+			match callable.get_argument_count():
+				0:
+					callable.call()
+				1:
+					callable.call(a)
+				2:
+					callable.call(a, b)
+				_:
+					callable.call(a, b, c)
+			_spent[label] = int(_spent.get(label, 0)) + Time.get_ticks_usec() - t0
+		target.disconnect(signal_name, callable)
+		target.connect(signal_name, wrapped, flags)
 
 
 func _check(passed: bool, line: String) -> void:
