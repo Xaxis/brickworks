@@ -37,7 +37,7 @@ Every shared model and every set in the LDraw library has its steps on a page of
 
 A set's steps are its author's own, as every LDraw viewer reads them, each sub-assembly built in its own steps before the step that puts it on.
 
-![A model's steps on their own page: the model at step 3 in 3D, the parts the step adds beside it with their pictures and counts, Build it in the studio and Print under them, and Back, the step bar and Next at the foot.](/docs/img/instructions-steps-page.webp "A model's steps on the web: each step in 3D with the parts it adds.")
+![A set's steps on their own page: the Boutique Hotel at step 12 in 3D, the parts the step adds beside it with their pictures and counts, Build it in the studio and Print under them, and Back, the step bar and Next at the foot.](/docs/img/instructions-steps-page.webp "A model's steps on the web: each step in 3D with the parts it adds.")
 
 <!-- covers
 route:a model's or a set's steps on their own page
