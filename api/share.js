@@ -1463,6 +1463,11 @@ function madeFact(model) {
 /// read (api/_steps.js), or null where they are not known; [parts] its
 /// parts list (partsOf), or null.
 ///
+/// Instructions beside a page's Build it: its steps on a page of their own
+/// (api/_steps_page.js, pagesteps), [href] in the page's language. The
+/// secondary style: the page's one yellow is its Build it (onecta).
+const stepsLink = (href) => `<a class="cta ghost" href="${escapeHtml(href)}" data-steps-page title="${asText(say("Follow its steps in 3D on a page of their own: no app to install"))}">${asText(say("Instructions"))}</a>`;
+
 /// A set of the LDraw library (api/_library.js setModel, model.library) has
 /// its page made here too (library333): its picture, who modelled it for
 /// LDraw and on what terms, the app opening it, Share, its parts and more
@@ -1642,8 +1647,10 @@ ${header}
       <h1 class="obj-title"${model.name.length > 48 ? ` title="${escapeHtml(model.name)}"` : ""}>${escapeHtml(model.name)}</h1>
       ${designerRow(model)}
       <div class="actions">
-        ${set ? `<a class="cta" href="${escapeHtml(viewer)}" title="${asText(say("Open it in Brickworks in a tab of its own: turn it in 3D, step through its build, change it and save it as yours"))}">${asText(say("Open in the studio"))}</a>`
+        ${set ? `<a class="cta" href="${escapeHtml(viewer)}" title="${asText(say("Open it in Brickworks in a tab of its own: turn it in 3D, step through its build, change it and save it as yours"))}">${asText(say("Open in the studio"))}</a>
+        ${stepsLink(`${at}/library/${id}/steps`)}`
     : `<a class="cta" href="${escapeHtml(`${viewer}&build`)}" title="${asText(say("Build it with real bricks, one step at a time from step 1: no account needed"))}">${asText(say("Build it"))}</a>
+        ${stepsCounted && stepsCounted.steps > 1 ? stepsLink(`${at}/m/${id}/steps`) : ""}
         <span class="open-split"><a class="cta ghost" href="${escapeHtml(copyLink)}" title="${asText(say("Copy it into your own models, to change and make yours"))}">${asText(say("Open in the studio"))}</a>${claudeButton()}</span>`}
       </div>
       ${set ? "" : `${claudeLine()}${claudePanel(origin, id, model)}`}

@@ -1196,6 +1196,7 @@
   "{name}: step-by-step instructions": "{name}: instrucciones paso a paso",
   "Build {name} step by step, in 3D: {steps}, {parts}, no app to install.": "Construye {name} paso a paso, en 3D: {steps}, {parts}, sin instalar ninguna aplicación.",
   "Step {n} of {steps}": "Paso {n} de {steps}",
+  "Follow its steps in 3D on a page of their own: no app to install": "Sigue sus pasos en 3D en una página propia: sin instalar ninguna aplicación",
   "Instructions": "Instrucciones",
   "The model at this step, in 3D": "El modelo en este paso, en 3D",
   "The parts this step adds:": "Las piezas que añade este paso:",
