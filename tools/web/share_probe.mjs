@@ -545,8 +545,9 @@ async function theGallery(tokenA, tokenB, unlistedId) {
   // left; on a deployment, the CDN answering a second asking is the proof.
   const local = /127\.0\.0\.1|localhost/.test(base);
   const kept = seen.past.headers.get("cache-control") || "";
-  check(/public/.test(kept) && /max-age=0/.test(kept) && (!local || /s-maxage=30/.test(kept)),
-    `a visitor's list is kept by the CDN for half a minute, not by a browser (${kept})`);
+  // Five minutes, and given while it is asked again (api/_directory.js PAGE_KEPT, pagecache).
+  check(/public/.test(kept) && /max-age=0/.test(kept) && (!local || (/s-maxage=300\b/.test(kept) && /stale-while-revalidate/.test(kept))),
+    `a visitor's list is kept by the CDN, not by a browser (${kept})`);
   if (!/127\.0\.0\.1|localhost/.test(base)) {
     const same = `/api/share?op=list&page=1&kind=castle&sort=views&cdn=${rand}`;
     await call(same, { cached: true });

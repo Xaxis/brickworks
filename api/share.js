@@ -3410,10 +3410,12 @@ async function gallery(request, response, origin) {
     await withWins(rows.slice(0, PER_PAGE).map((row) => ownedCard(origin, row)), Boolean(said.tests)));
   if (mine) await withLiked(models, mine.account);
   await withFaces(models);
-  // Kept briefly by the CDN, like the pages: the same question asked by
-  // a hundred phones is one call to the database. Never with test models,
-  // nor anybody's own shares.
-  response.setHeader("Cache-Control", said.tests || mine ? TESTS_CACHE : SHARED_CACHE);
+  // Kept by the CDN as the pages are (PAGE_KEPT, pagecache): the same
+  // question asked by a hundred phones is one call to the database, and the
+  // gallery's first cards after a quiet hour wait on no function. Never with
+  // test models, nor for anybody signed in, who sees their own new share at
+  // once.
+  response.setHeader("Cache-Control", said.tests || mine ? TESTS_CACHE : PAGE_KEPT);
   return response.status(200).json({
     ...said,
     per_page: PER_PAGE,
