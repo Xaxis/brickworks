@@ -1329,7 +1329,9 @@ function claudeButton() {
 /// button with no word of what it does, what it costs or what it needs.
 /// Drawn hidden, and shown by web/model-page.js with the button.
 function claudeLine() {
-  return `<p class="note claude-line" data-claude-line hidden>${asText(say("With your Claude: your own Claude changes a copy as you ask, free with your Claude account."))}</p>`;
+  // One line on a phone too: two pushed the Like row past a 390 x 844
+  // phone's first screen (model_page_flow).
+  return `<p class="note claude-line" data-claude-line hidden>${asText(say("Your own Claude changes a copy, free."))}</p>`;
 }
 
 /// Change it with your Claude: what should it change (optional), and Copy

@@ -243,7 +243,7 @@ dialog.bases-dialog .actions { margin-top: 16px; }
 .model-page .facts li.tested:has(> .tested-mark[open]) { flex-basis: 100%; }
 .model-page .side .actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 12px; }
 /* What With your Claude does and costs, one line under the buttons (onecta). */
-.model-page .side .claude-line { margin: calc(-1 * var(--s-1)) 0 var(--s-3); color: var(--ink-soft); text-wrap: pretty; }
+.model-page .side .claude-line { margin: calc(-1 * var(--s-1)) 0 var(--s-2); color: var(--ink-soft); text-wrap: pretty; }
 .model-page .side .claude-line[hidden] { display: none; }
 /* Build it across the column, Open in Brickworks and Download under it,
    sharing the row: three in a row fit neither a phone nor the column. */
