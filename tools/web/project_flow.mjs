@@ -44,8 +44,7 @@ function check(what, ok) {
 
 // Saved as a person saves under the studio's frame: the tab's unsaved dot
 // (the bar's Save, published as "save") while there are changes not saved,
-// else Ctrl+S, File › Save's key. An example only renamed has no change, so no
-// dot, and this flow found no save control (launchfix, round 2).
+// else Ctrl+S, File › Save's key, which saves whatever there is.
 async function saveIt() {
   const dot = await page.evaluate(() => (window.brickworksControls || {}).save);
   if (dot) {
@@ -133,6 +132,10 @@ await page.keyboard.type(NAME);
 await page.keyboard.press("Enter");
 check(`typing a name puts it in the tab: "${await page.title()}"`,
   await titleBecomes(`${NAME} — Brickworks`, 10));
+// The example named by the person has no file yet: the name is a change not
+// saved, and the tab's dot, the bar's Save, shows it (the lead, 12-06).
+const dot = await controlAt("save");
+check("named, the example is a change not saved: the tab's dot shows, Save", Boolean(dot));
 const savedAt = Date.now();
 await saveIt();
 let kept = -1;

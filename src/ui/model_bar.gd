@@ -249,7 +249,13 @@ func _build() -> void:
 		if store != null:
 			store.title = text.strip_edges() if not text.strip_edges().is_empty() \
 				else ModelStore.UNTITLED
+			# Named with no file yet (an example, a new model): a change the
+			# next Save keeps, the tab's dot shown (the lead, 12-06). A saved
+			# model's file is renamed at once by the name's question.
+			if not store.has_own_file():
+				store.named_unsaved = true
 			store.touch()
+			show_unsaved()
 		model_named.emit(model_name()))
 	# Escape puts back the name it had (FocusGuard).
 	_name.set_meta("revert_on_escape", true)
