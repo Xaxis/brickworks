@@ -4063,6 +4063,9 @@ func _enter_view() -> void:
 			_shell.banner, _bin_dock, _props_dock, _chat_dock, _tools, _seat_offer]:
 		if hidden != null:
 			hidden.visible = false
+	# The studio's frame, mounted before this: its rail and tool bars too.
+	if _frame != null:
+		_frame.set("viewing", true)
 	# ...but not what the app is busy with (Working): the timeline of a big
 	# model takes a while to work out here too.
 	_shell.status.only_the_work()
