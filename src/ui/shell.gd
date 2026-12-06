@@ -2650,9 +2650,6 @@ func _reseat() -> void:
 	var floating: Array = []
 	if report is Stability.Report:
 		for risk: Stability.Risk in (report as Stability.Report).risks:
-		# A panel shown in a BwDialog says so itself (PageSetupDialog).
-		if not shown and node.has_method(&"showing"):
-			shown = bool(node.call(&"showing"))
 			if risk.kind == Stability.FLOATS and world.get_brick(risk.brick_id) != null:
 				floating.append(risk)
 	if floating.is_empty():
@@ -2691,6 +2688,9 @@ func docs_page() -> String:
 			continue
 		var shown: bool = (node as CanvasItem).is_visible_in_tree() if node is CanvasItem \
 			else node is Window and (node as Window).visible
+		# A panel shown in a BwDialog says so itself (PageSetupDialog).
+		if not shown and node.has_method(&"showing"):
+			shown = bool(node.call(&"showing"))
 		if shown:
 			found = DocsPages.PANELS[name]
 	return found
