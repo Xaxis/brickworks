@@ -539,7 +539,10 @@ a:focus-visible { border-radius: var(--r-1); }
    where 300 cut "Search models, builders an" mid-word; sitelane), less as
    the bar narrows, its words then ending in an ellipsis, never a cut. */
 .site-search { position: relative; flex: 0 1 380px; min-width: 180px; margin: 0; }
-.site-search .search input { height: var(--control-h); border-radius: var(--r-pill); text-overflow: ellipsis; }
+/* Every field's corners (--control-radius), as the home's, the gallery's
+   and every form's: a pill here was the one field of its page unlike the
+   rest (design_flow, sitelane's preview: 999 beside 10 on 14 pages). */
+.site-search .search input { height: var(--control-h); text-overflow: ellipsis; }
 /* The signed-in home has a search of its own under the header (index.html
    .home-acts .find: homefix, the owner's "elegant consistent inline search
    bar" for the landing), the same search as this. While it is in view the
@@ -2663,8 +2666,15 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 }
 .post-who a.who:hover { text-decoration: underline; }
 /* What they did and when, one line whatever the language: a second line
-   made one card of a row taller than the rest (foryougrid). */
-.post-line { overflow: hidden; color: var(--ink-faint); font-size: var(--t-tiny); text-overflow: ellipsis; white-space: nowrap; }
+   made one card of a row taller than the rest (foryougrid). Clipped with a
+   margin, not hidden: hidden cut the finger's room round its pill and the
+   name over it, the name's to 34 points and a board's pill to 20 on a
+   phone (a11y_flow on sitelane's preview); 12 px of clip margin keeps them
+   as they were (Safari, without it, clips at the box). */
+.post-line {
+	overflow: clip; overflow-clip-margin: 12px; color: var(--ink-faint); font-size: var(--t-tiny); text-overflow: ellipsis;
+	white-space: nowrap;
+}
 .post-line time { white-space: nowrap; }
 .post-line .pill { min-height: 0; padding: 0 8px; font-size: var(--t-micro); line-height: 18px; }
 .post-head .follow { flex: none; }
