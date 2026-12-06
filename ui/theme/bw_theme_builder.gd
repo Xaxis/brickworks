@@ -1,0 +1,914 @@
+## Builds the app's Theme from its tokens (BwTokens): every role a control
+## plays, as a type variation, in each state it has. Run by
+## ui/theme/make_themes.gd, which writes brickworks_light.tres and
+## brickworks_dark.tres; never edited by hand, so the two never drift from
+## the tokens (make_themes.gd --check, run by ui_gallery_probe, says if they
+## have).
+##
+## A role is a theme_type_variation on an engine control: a PrimaryButton
+## is a Button whose theme_type_variation is &"PrimaryButton". Every
+## pressable role has its rest, hover, pressed, disabled and focus looks;
+## the focus is a ring outside the control, in the focus colour, drawn only
+## when the keyboard moved it there (gui/common/show_focus_state_on_pointer_event).
+## The roles and when to use each are in docs/APP_DESIGN_SYSTEM.md.
+##
+## Each box and picture is given a name of its own in the file (its role
+## and state), so a build writes the same file byte for byte: the check is
+## a comparison of text, and a change to a token is a readable diff.
+class_name BwThemeBuilder
+extends RefCounted
+
+## The roles, each with the engine control it is a variation of. The
+## helpers after them are the parts of components (a dialog's scrim, a
+## field's label) and are roles too, kept to the same tokens.
+const ROLES: Dictionary = {
+	"Dock": "PanelContainer",
+	"DockHeader": "PanelContainer",
+	"Card": "PanelContainer",
+	"Dialog": "PanelContainer",
+	"DialogTitle": "Label",
+	"DialogBody": "Label",
+	"PrimaryButton": "Button",
+	"SecondaryButton": "Button",
+	"QuietButton": "Button",
+	"DangerButton": "Button",
+	"IconButton": "Button",
+	"ToolButton": "Button",
+	"Chip": "Button",
+	"Segmented": "Button",
+	"Field": "LineEdit",
+	"FieldOption": "OptionButton",
+	"FieldSpin": "SpinBox",
+	"SectionHeader": "Label",
+	"ListRow": "Button",
+	"Popover": "PanelContainer",
+	"Menu": "PopupMenu",
+	"Toast": "PanelContainer",
+	"Tooltip": "PanelContainer",
+	"StatusBar": "PanelContainer",
+	# The studio's frame (studioshell): the slim bar along its top, a
+	# document's tab in it, the floating rail of tools on the view and its
+	# buttons (a picture over a word), and the compact bar beside the
+	# selection; the command registry's toolbar (cmdregistry); the radial
+	# menu (radialmenu), drawn by its own code from the colours and sizes here.
+	"TopBar": "PanelContainer",
+	"DocTab": "Button",
+	"ToolRail": "PanelContainer",
+	"RailButton": "Button",
+	"RailButtonCompact": "Button",
+	"FloatingBar": "PanelContainer",
+	"Toolbar": "PanelContainer",
+	"RadialMenu": "Control",
+}
+## Roles whose focus ring is drawn inside them: they stand edge to edge.
+const INSET_RINGS: Array[String] = ["ListRow", "DocTab"]
+const HELPERS: Dictionary = {
+	"CardButton": "Button",
+	"DockTitle": "Label",
+	"SegmentedTrack": "PanelContainer",
+	"FieldHover": "LineEdit",
+	"FieldInvalid": "LineEdit",
+	"FieldSpinText": "LineEdit",
+	"FieldLabel": "Label",
+	"FieldHelp": "Label",
+	"FieldError": "Label",
+	"ToastText": "Label",
+	"ToastAction": "Button",
+	"TooltipText": "Label",
+	"StatusText": "Label",
+	"ToolGroupLabel": "Label",
+	"Scrim": "Panel",
+	"SheetHandle": "Panel",
+	"Sheet": "PanelContainer",
+	"SegmentedThumb": "Panel",
+	"SegmentedInTrack": "Button",
+	# The room between things, as roles of the containers that hold them:
+	# a component sets the role, never a separation of its own.
+	"DialogColumn": "VBoxContainer",
+	"TitleRow": "HBoxContainer",
+	"ButtonRow": "HBoxContainer",
+	"ButtonStack": "VBoxContainer",
+	"FieldColumn": "VBoxContainer",
+	"ToolRow": "HBoxContainer",
+	"ToolGroupColumn": "VBoxContainer",
+	"DockColumn": "VBoxContainer",
+	"DockContent": "MarginContainer",
+	"ToastRow": "HBoxContainer",
+	"PopoverColumn": "VBoxContainer",
+	"SegmentRow": "HBoxContainer",
+}
+## Each container role's room, in BwTokens.SPACE steps.
+const ROOM: Dictionary = {
+	"DialogColumn": "s4", "TitleRow": "s2", "ButtonRow": "s2", "ButtonStack": "s2", "FieldColumn": "s1",
+	"ToolRow": "", "ToolGroupColumn": "", "DockColumn": "", "ToastRow": "s3", "PopoverColumn": "s2",
+	"SegmentRow": "",
+}
+## The pictures, drawn white on a 16-unit square: a control tints them with
+## its icon colours (IconButton, ToolButton), so one set serves both themes.
+## Each is a DPITexture, drawn again at whatever scale it is shown at.
+const ICONS: Dictionary = {
+	"close": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M4 4l8 8M12 4l-8 8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>""",
+	"close_small": """<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>""",
+	"dot": """<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><circle cx="6" cy="6" r="3.5" fill="#fff"/></svg>""",
+	"more": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="3.5" cy="8" r="1.4" fill="#fff"/><circle cx="8" cy="8" r="1.4" fill="#fff"/><circle cx="12.5" cy="8" r="1.4" fill="#fff"/></svg>""",
+	"chevron_down": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M4.5 6.25L8 9.75l3.5-3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>""",
+	"chevron_up": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M4.5 9.75L8 6.25l3.5 3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>""",
+	"chevron_right": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M6.25 4.5L9.75 8l-3.5 3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>""",
+	"chevron_left": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M9.75 4.5L6.25 8l3.5 3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>""",
+	"spin_up": """<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><path d="M3 6.5L6 3.5l3 3" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>""",
+	"spin_down": """<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><path d="M3 3.5L6 6.5l3-3" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>""",
+}
+## The pictures a menu and a tick box draw as they are, untinted: in the
+## theme's own colours. #A is the edge or mark, #B the fill behind a mark.
+const MARKS: Dictionary = {
+	"checked": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect x="1" y="1" width="14" height="14" rx="4" fill="#0000ff"/><path d="M4.3 8.2l2.6 2.6 4.9-5.4" fill="none" stroke="#00ff00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+	"unchecked": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect x="1.75" y="1.75" width="12.5" height="12.5" rx="3.5" fill="none" stroke="#ff0000" stroke-width="1.5"/></svg>""",
+	"radio_checked": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="7" fill="#0000ff"/><circle cx="8" cy="8" r="3" fill="#00ff00"/></svg>""",
+	"radio_unchecked": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="#ff0000" stroke-width="1.5"/></svg>""",
+	"switch_on": """<svg xmlns="http://www.w3.org/2000/svg" width="32" height="18"><rect x="1" y="2" width="30" height="14" rx="7" fill="#0000ff"/><circle cx="24" cy="9" r="4.75" fill="#00ff00"/></svg>""",
+	"switch_off": """<svg xmlns="http://www.w3.org/2000/svg" width="32" height="18"><rect x="1.75" y="2.75" width="28.5" height="12.5" rx="6.25" fill="none" stroke="#ff0000" stroke-width="1.5"/><circle cx="9" cy="9" r="4" fill="#ff0000"/></svg>""",
+}
+
+## Each pressable role's and field's height at a desk, in units: the touch
+## themes pad each to BwTokens.CONTROL_TOUCH (44), a finger's, as the
+## site's controls are on a phone.
+const DESK_HEIGHT: Dictionary = {
+	"Button": 32, "MenuButton": 32, "OptionButton": 32, "PrimaryButton": 32, "SecondaryButton": 32,
+	"QuietButton": 32, "DangerButton": 32, "IconButton": 30, "ToolButton": 30, "RailButtonCompact": 26,
+	"Chip": 25, "Segmented": 26, "SegmentedInTrack": 26, "ListRow": 28, "DocTab": 28, "ToastAction": 26,
+	"CardButton": 40,
+	"FieldOption": 32, "Field": 32, "FieldHover": 32, "FieldInvalid": 32, "FieldSpinText": 32, "LineEdit": 32,
+	"CheckBox": 28, "CheckButton": 28, "TabBar": 28, "TabContainer": 28,
+}
+
+var dark: bool
+## Every target a finger's 44 units (brickworks_*_touch.tres).
+var touch: bool = false
+var theme := Theme.new()
+var fonts: Dictionary
+var _named: Dictionary = {}
+
+
+## The theme for [param is_dark], its type set in [param font_set]
+## ({"text", "medium", "strong", "oblique"}: FontVariation each); every
+## target a finger's when [param is_touch].
+static func build(is_dark: bool, font_set: Dictionary, is_touch: bool = false) -> Theme:
+	var builder := BwThemeBuilder.new()
+	builder.dark = is_dark
+	builder.touch = is_touch
+	builder.fonts = font_set
+	builder._make()
+	return builder.theme
+
+
+func _make() -> void:
+	theme.default_font = fonts["text"]
+	theme.default_font_size = BwTokens.size("small")
+	theme.default_base_scale = 1.0
+	for role: String in ROLES:
+		theme.set_type_variation(role, ROLES[role])
+	for role: String in HELPERS:
+		theme.set_type_variation(role, HELPERS[role])
+	_icons()
+	_surfaces()
+	_words()
+	_buttons()
+	_fields()
+	_menus()
+	_layout()
+	_studio()
+	_engine_types()
+	_lists()
+	_tabs()
+	_engine_more()
+	if touch:
+		_touch_sizes()
+
+
+## A picture of BwIcons in [param colour]: for a control that draws its
+## pictures as they are (a tree's arrows, a tab's close).
+func _tinted(id: String, icon: String, colour: String) -> DPITexture:
+	return _picture(id, ICONS[icon], {Color.WHITE: _c(colour)})
+
+
+## The touch themes: every target padded to a finger's 44 units, rows of
+## menus, trees and lists as tall, scroll bars and a slider's knob larger.
+func _touch_sizes() -> void:
+	var done: Dictionary = {}
+	for type: String in DESK_HEIGHT:
+		# A unit spare: a field measured 43.6, its type's height a fraction
+		# over what its words were taken for.
+		var extra: int = ceili((BwTokens.CONTROL_TOUCH + 1 - int(DESK_HEIGHT[type])) / 2.0)
+		for item: String in theme.get_stylebox_list(type):
+			if item.contains("focus"):
+				continue
+			var box := theme.get_stylebox(item, type) as StyleBoxFlat
+			if box == null or done.has(box.get_instance_id()):
+				continue
+			done[box.get_instance_id()] = true
+			box.content_margin_top += extra
+			box.content_margin_bottom += extra
+	for type: String in ["Menu", "PopupMenu"]:
+		theme.set_constant("v_separation", type, 28)
+	theme.set_constant("v_separation", "Tree", 28)
+	theme.set_constant("v_separation", "ItemList", 28)
+	for type: String in ["VScrollBar", "HScrollBar"]:
+		for item: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
+			var grabber := theme.get_stylebox(item, type) as StyleBoxFlat
+			grabber.set_content_margin_all(6)
+
+
+## The studio's frame and its parts (studioshell, cmdregistry, radialmenu).
+func _studio() -> void:
+	var r: Dictionary = BwTokens.RADIUS
+	var none := Color.TRANSPARENT
+	# The slim bar along the top: 44 units with a control of 32 in it.
+	var top: StyleBoxFlat = _box("TopBar", _c("bg_soft"), 0, BwTokens.space("s2"), 6)
+	top.border_color = _c("line")
+	top.border_width_bottom = 1
+	theme.set_stylebox("panel", "TopBar", top)
+	theme.set_constant("separation", "TopBar", BwTokens.space("s2"))
+	# The command registry's toolbar, under it.
+	var bar: StyleBoxFlat = _box("Toolbar", _c("panel"), 0, BwTokens.space("s2"), 3)
+	bar.border_color = _c("line")
+	bar.border_width_bottom = 1
+	theme.set_stylebox("panel", "Toolbar", bar)
+	theme.set_constant("separation", "Toolbar", 2)
+	# A document's tab: words only at rest, the panel's ground and the
+	# accent's line along its foot when it is the one shown (pressed), its
+	# ring inside as tabs stand edge to edge. Its pictures: the dot that says
+	# it has changes not saved, and its close.
+	var r1: int = r["r1"]
+	var tab_on: StyleBoxFlat = _box("DocTab_pressed", _c("panel"), r1, 12, 6)
+	tab_on.corner_radius_bottom_left = 0
+	tab_on.corner_radius_bottom_right = 0
+	tab_on.border_color = _c("accent_edge")
+	tab_on.border_width_bottom = 2
+	_button("DocTab", {
+		"normal": _box("DocTab_normal", none, r1, 12, 6),
+		"hover": _box("DocTab_hover", _c("line"), r1, 12, 6),
+		"pressed": tab_on,
+		"disabled": _box("DocTab_disabled", none, r1, 12, 6),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "medium", "small", true)
+	theme.set_icon("dirty", "DocTab", theme.get_icon("dot", "BwIcons"))
+	theme.set_icon("close", "DocTab", theme.get_icon("close_small", "BwIcons"))
+	theme.set_color("dirty_color", "DocTab", _c("accent_edge"))
+	theme.set_constant("h_separation", "DocTab", 6)
+	# The floating rail of tools on the view, and the bar beside the
+	# selection: raised over the model, with the raised shadow.
+	theme.set_stylebox("panel", "ToolRail", _box("ToolRail", _c("panel"), r["r3"], 4, 6, _c("line_strong"), 1, "e2"))
+	theme.set_constant("separation", "ToolRail", 2)
+	theme.set_stylebox("panel", "FloatingBar", _box("FloatingBar", _c("raised"), r["r2"], 4, 4, _c("line_strong"), 1, "e2"))
+	theme.set_constant("separation", "FloatingBar", 2)
+	# A rail's button: a picture over its word (the rail sets the
+	# alignment; under 1280 units it shows the picture alone), chosen as a
+	# tool is.
+	_button("RailButton", {
+		"normal": _box("RailButton_normal", none, r1, 6, 6, none, 1),
+		"hover": _box("RailButton_hover", _c("line"), r1, 6, 6, none, 1),
+		"pressed": _box("RailButton_pressed", _c("accent_soft"), r1, 6, 6, _c("accent_edge"), 1),
+		"disabled": _box("RailButton_disabled", none, r1, 6, 6, none, 1),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "medium", "micro")
+	theme.set_constant("h_separation", "RailButton", 2)
+	theme.set_constant("icon_max_width", "RailButton", 20)
+	# The same where the window is short (under 720 units high): the picture
+	# alone, square, the word only its name and tooltip.
+	_button("RailButtonCompact", {
+		"normal": _box("RailButtonCompact_normal", none, r1, 5, 5, none, 1),
+		"hover": _box("RailButtonCompact_hover", _c("line"), r1, 5, 5, none, 1),
+		"pressed": _box("RailButtonCompact_pressed", _c("accent_soft"), r1, 5, 5, _c("accent_edge"), 1),
+		"disabled": _box("RailButtonCompact_disabled", none, r1, 5, 5, none, 1),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "medium", "micro")
+	theme.set_constant("icon_max_width", "RailButtonCompact", 20)
+	# The radial menu: drawn by its own code, from these.
+	for pair: Array in [["slice", "raised"], ["slice_hover", "accent"], ["ink", "ink"], ["ink_hover", "on_accent"],
+			["ink_faint", "ink_faint"], ["edge", "line_strong"], ["hole_edge", "line"], ["shadow", "shadow"],
+			["focus", "focus"]]:
+		theme.set_color(pair[0], "RadialMenu", _c(pair[1]))
+	for pair: Array in [["ring", 88], ["ring_touch", 120], ["hole_least", 36], ["icon", 20]]:
+		theme.set_constant(pair[0], "RadialMenu", pair[1])
+	_font("RadialMenu", "medium", "small")
+
+
+## The room between and around things: each container role's separation,
+## two units where its step is none (tools in a row, a segmented choice).
+func _layout() -> void:
+	for type: String in ROOM:
+		var step: String = ROOM[type]
+		theme.set_constant("separation", type, BwTokens.space(step) if not step.is_empty() else 2)
+	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		theme.set_constant(side, "DockContent", BwTokens.space("s3"))
+
+
+# -- the parts every role is made of ------------------------------------------
+
+
+func _c(name: String) -> Color:
+	return BwTokens.colour(name, dark)
+
+
+## A box: [param ground], corners [param corner], the room inside it
+## across and down, an edge, and a shadow of [param elevation].
+func _box(id: String, ground: Color, corner: int, across: int, down: int,
+		edge: Color = Color.TRANSPARENT, edge_width: int = 0, elevation: String = "e0") -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = ground
+	box.set_corner_radius_all(corner)
+	box.corner_detail = 6
+	box.content_margin_left = across
+	box.content_margin_right = across
+	box.content_margin_top = down
+	box.content_margin_bottom = down
+	if edge_width > 0:
+		box.border_color = edge
+		box.set_border_width_all(edge_width)
+	var shadow: Array = BwTokens.ELEVATION[elevation]
+	if int(shadow[0]) > 0:
+		box.shadow_size = int(shadow[0])
+		box.shadow_offset = Vector2(0, float(shadow[1]))
+		box.shadow_color = _c(str(shadow[2]))
+	return _name(box, id)
+
+
+## The keyboard's focus: a ring of the focus colour standing outside the
+## control by BwTokens.FOCUS_OFFSET, its corners following the control's.
+## [param inset] for a row in a list, where the next row is too close: the
+## ring is drawn inside instead.
+func _ring(id: String, corner: int, inset: bool = false, colour: String = "focus") -> StyleBoxFlat:
+	var ring := StyleBoxFlat.new()
+	ring.draw_center = false
+	ring.border_color = _c(colour)
+	ring.set_border_width_all(BwTokens.FOCUS_WIDTH)
+	var out: int = 0 if inset else BwTokens.FOCUS_OFFSET + BwTokens.FOCUS_WIDTH
+	ring.set_expand_margin_all(out)
+	ring.set_corner_radius_all(corner + out)
+	ring.corner_detail = 6
+	return _name(ring, id)
+
+
+func _empty(id: String) -> StyleBoxEmpty:
+	return _name(StyleBoxEmpty.new(), id) as StyleBoxEmpty
+
+
+## [param resource] named [param id] in the file: the same name every build.
+func _name(resource: Resource, id: String) -> Resource:
+	assert(not _named.has(id), "BwThemeBuilder: %s named twice" % id)
+	_named[id] = true
+	resource.resource_scene_unique_id = id
+	return resource
+
+
+func _font(type: String, weight: String, size: String) -> void:
+	theme.set_font("font", type, fonts[weight])
+	theme.set_font_size("font_size", type, BwTokens.size(size))
+
+
+func _picture(id: String, svg: String, colours: Dictionary = {}) -> DPITexture:
+	var picture: DPITexture = DPITexture.create_from_string(svg, 1.0, 1.0, colours)
+	return _name(picture, id) as DPITexture
+
+
+func _icons() -> void:
+	for icon: String in ICONS:
+		theme.set_icon(icon, "BwIcons", _picture("icon_" + icon, ICONS[icon]))
+	# Marks in the theme's colours: the edge of an empty box, the fill of a
+	# ticked one and its tick (the accent's ink on the accent's edge colour).
+	var marks: Dictionary = {}
+	for mark: String in MARKS:
+		var colours: Dictionary = {Color(1, 0, 0): _c("ink_soft"), Color(0, 0, 1): _c("accent_edge"),
+			Color(0, 1, 0): _c("on_accent") if dark else _c("panel")}
+		marks[mark] = _picture("mark_" + mark, MARKS[mark], colours)
+	for type: String in ["PopupMenu", "CheckBox"]:
+		for mark: String in ["checked", "unchecked", "radio_checked", "radio_unchecked"]:
+			theme.set_icon(mark, type, marks[mark])
+			theme.set_icon(mark + "_disabled", type, marks[mark])
+	for state: String in ["checked", "unchecked"]:
+		var picture: DPITexture = marks["switch_on" if state == "checked" else "switch_off"]
+		for suffix: String in ["", "_disabled", "_mirrored", "_disabled_mirrored"]:
+			theme.set_icon(state + suffix, "CheckButton", picture)
+	theme.set_icon("arrow", "OptionButton", theme.get_icon("chevron_down", "BwIcons"))
+	theme.set_icon("submenu", "PopupMenu", theme.get_icon("chevron_right", "BwIcons"))
+	theme.set_icon("submenu_mirrored", "PopupMenu", theme.get_icon("chevron_left", "BwIcons"))
+
+
+# -- surfaces: what other things stand on --------------------------------------
+
+
+func _surfaces() -> void:
+	var r: Dictionary = BwTokens.RADIUS
+	theme.set_stylebox("panel", "Dock", _box("Dock", _c("panel"), r["r3"], 0, 0, _c("line"), 1))
+	var header: StyleBoxFlat = _box("DockHeader", Color.TRANSPARENT, 0, BwTokens.space("s3"), 6)
+	header.border_color = _c("line")
+	header.border_width_bottom = 1
+	theme.set_stylebox("panel", "DockHeader", header)
+	theme.set_stylebox("panel", "Card", _box("Card", _c("panel_hi"), r["r2"], 12, 12, _c("line"), 1))
+	theme.set_stylebox("panel", "Dialog", _box("Dialog", _c("panel"), r["r3"], 20, 20, _c("line_strong"), 1, "e3"))
+	# A sheet: the dialog's face from the window's foot, its top corners
+	# round and the foot square, a finger's room inside.
+	var sheet: StyleBoxFlat = _box("Sheet", _c("panel"), r["r4"], 16, 12, _c("line_strong"), 1, "e3")
+	sheet.corner_radius_bottom_left = 0
+	sheet.corner_radius_bottom_right = 0
+	sheet.border_width_bottom = 0
+	sheet.content_margin_bottom = 16
+	theme.set_stylebox("panel", "Sheet", sheet)
+	theme.set_stylebox("panel", "Popover", _box("Popover", _c("raised"), r["r2"], 12, 12, _c("line_strong"), 1, "e2"))
+	theme.set_stylebox("panel", "Toast", _box("Toast", _c("toast"), r["r2"], 16, 6, Color.TRANSPARENT, 0, "e3"))
+	theme.set_stylebox("panel", "Tooltip", _box("Tooltip", _c("raised"), r["r1"], 8, 5, _c("line_strong"), 1, "e2"))
+	var status: StyleBoxFlat = _box("StatusBar", _c("bg_soft"), 0, BwTokens.space("s3"), 4)
+	status.border_color = _c("line")
+	status.border_width_top = 1
+	theme.set_stylebox("panel", "StatusBar", status)
+	theme.set_stylebox("panel", "SegmentedTrack", _box("SegmentedTrack", _c("bg_soft"), r["r2"], 3, 3, _c("line"), 1))
+	# BwSegmented's chosen one, drawn once under its buttons and slid from
+	# one to the next: the Segmented role's chosen look.
+	theme.set_stylebox("panel", "SegmentedThumb", _box("SegmentedThumb", _c("panel"), r["r1"], 0, 0,
+		_c("accent_edge"), 1, "e1"))
+	theme.set_stylebox("panel", "Scrim", _box("Scrim", _c("scrim"), 0, 0, 0))
+	theme.set_stylebox("panel", "SheetHandle", _box("SheetHandle", _c("field_edge"), r["pill"], 0, 0))
+
+
+# -- words ---------------------------------------------------------------------
+
+
+func _label(type: String, colour: String, weight: String, size: String) -> void:
+	theme.set_color("font_color", type, _c(colour))
+	_font(type, weight, size)
+
+
+func _words() -> void:
+	_label("Label", "ink", "text", "small")
+	_label("DialogTitle", "ink", "strong", "title")
+	_label("DialogBody", "ink_soft", "text", "body")
+	theme.set_constant("line_spacing", "DialogBody", 4)
+	_label("DockTitle", "ink", "strong", "small")
+	_label("SectionHeader", "ink_faint", "strong", "tiny")
+	_label("FieldLabel", "ink_soft", "medium", "tiny")
+	_label("FieldHelp", "ink_faint", "text", "tiny")
+	_label("FieldError", "bad", "medium", "tiny")
+	_label("ToastText", "on_toast", "medium", "small")
+	_label("TooltipText", "ink", "text", "tiny")
+	_label("StatusText", "ink_soft", "text", "tiny")
+	_label("ToolGroupLabel", "ink_faint", "medium", "micro")
+	_label("TooltipLabel", "ink", "text", "tiny")
+	theme.set_stylebox("panel", "TooltipPanel", theme.get_stylebox("panel", "Tooltip"))
+	theme.set_color("font_color", "LinkButton", _c("focus"))
+	for state: String in ["font_hover_color", "font_pressed_color", "font_focus_color"]:
+		theme.set_color(state, "LinkButton", _c("ink"))
+	theme.set_stylebox("focus", "LinkButton", _ring("LinkButton_focus", BwTokens.radius("r1")))
+
+
+# -- buttons -------------------------------------------------------------------
+
+
+## A pressable role: its boxes for each state ({"normal", "hover",
+## "pressed", "disabled"}), the words' colour in each, its corner (for the
+## ring) and its type.
+func _button(type: String, boxes: Dictionary, ink: Dictionary, corner: int,
+		weight: String = "medium", size: String = "small", inset_ring: bool = false, ring: String = "focus") -> void:
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		theme.set_stylebox(state, type, boxes[state])
+	theme.set_stylebox("focus", type, _ring(type + "_focus", corner, inset_ring, ring))
+	var words: Dictionary = {"font_color": "normal", "font_hover_color": "hover", "font_focus_color": "normal",
+		"font_pressed_color": "pressed", "font_hover_pressed_color": "pressed", "font_disabled_color": "disabled",
+		"icon_normal_color": "normal", "icon_hover_color": "hover", "icon_focus_color": "normal",
+		"icon_pressed_color": "pressed", "icon_hover_pressed_color": "pressed", "icon_disabled_color": "disabled"}
+	for item: String in words:
+		theme.set_color(item, type, _c(ink[words[item]]))
+	theme.set_constant("h_separation", type, 6)
+	theme.set_constant("icon_max_width", type, 18)
+	_font(type, weight, size)
+
+
+func _buttons() -> void:
+	var r1: int = BwTokens.radius("r1")
+	var r2: int = BwTokens.radius("r2")
+	var across: int = 14
+	var down: int = 8
+	var none := Color.TRANSPARENT
+	# Primary: the accent, the one way on in a screen.
+	_button("PrimaryButton", {
+		"normal": _box("PrimaryButton_normal", _c("accent"), r1, across, down, _c("accent_hi"), 0, "e1"),
+		"hover": _box("PrimaryButton_hover", _c("accent_hi"), r1, across, down, none, 0, "e1"),
+		"pressed": _box("PrimaryButton_pressed", _c("accent_down"), r1, across, down),
+		"disabled": _box("PrimaryButton_disabled", _c("panel_hi"), r1, across, down, _c("line"), 1),
+	}, {"normal": "on_accent", "hover": "on_accent", "pressed": "on_accent", "disabled": "ink_faint"}, r1)
+	# Secondary: on the panel's ground, edged so it is seen to be a button.
+	_button("SecondaryButton", {
+		"normal": _box("SecondaryButton_normal", _c("panel"), r1, across, down, _c("field_edge"), 1, "e1"),
+		"hover": _box("SecondaryButton_hover", _c("panel_hi"), r1, across, down, _c("ink_faint"), 1, "e1"),
+		"pressed": _box("SecondaryButton_pressed", _c("bg_soft"), r1, across, down, _c("ink_faint"), 1),
+		"disabled": _box("SecondaryButton_disabled", none, r1, across, down, _c("line"), 1),
+	}, {"normal": "ink", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1)
+	# Quiet: words only until the pointer is on it.
+	_button("QuietButton", {
+		"normal": _box("QuietButton_normal", none, r1, 10, down),
+		"hover": _box("QuietButton_hover", _c("line"), r1, 10, down),
+		"pressed": _box("QuietButton_pressed", _c("line_strong"), r1, 10, down),
+		"disabled": _box("QuietButton_disabled", none, r1, 10, down),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1)
+	# Danger: what cannot be taken back, as the site's .cta.danger: the bad
+	# colour as words and edge.
+	_button("DangerButton", {
+		"normal": _box("DangerButton_normal", _c("panel"), r1, across, down, _c("bad"), 1, "e1"),
+		"hover": _box("DangerButton_hover", _c("bad_soft"), r1, across, down, _c("bad"), 1, "e1"),
+		"pressed": _box("DangerButton_pressed", _c("bad_soft"), r1, across, down, _c("bad"), 2),
+		"disabled": _box("DangerButton_disabled", none, r1, across, down, _c("line"), 1),
+	}, {"normal": "bad", "hover": "bad", "pressed": "bad", "disabled": "ink_faint"}, r1)
+	# A picture alone, square: close, more, a dock's chevron.
+	_button("IconButton", {
+		"normal": _box("IconButton_normal", none, r1, 7, 7),
+		"hover": _box("IconButton_hover", _c("line"), r1, 7, 7),
+		"pressed": _box("IconButton_pressed", _c("line_strong"), r1, 7, 7),
+		"disabled": _box("IconButton_disabled", none, r1, 7, 7),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1)
+	# A tool: like an icon button, and chosen (a toggle that is on) in the
+	# accent's tint with its edge.
+	_button("ToolButton", {
+		"normal": _box("ToolButton_normal", none, r1, 7, 7, none, 1),
+		"hover": _box("ToolButton_hover", _c("line"), r1, 7, 7, none, 1),
+		"pressed": _box("ToolButton_pressed", _c("accent_soft"), r1, 7, 7, _c("accent_edge"), 1),
+		"disabled": _box("ToolButton_disabled", none, r1, 7, 7, none, 1),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1)
+	# A chip: a filter or a tag, a pill; on when chosen.
+	var pill: int = BwTokens.radius("pill")
+	_button("Chip", {
+		"normal": _box("Chip_normal", _c("bg_soft"), pill, 10, 5, _c("line_strong"), 1),
+		"hover": _box("Chip_hover", _c("panel_hi"), pill, 10, 5, _c("field_edge"), 1),
+		"pressed": _box("Chip_pressed", _c("accent_soft"), pill, 10, 5, _c("accent_edge"), 1),
+		"disabled": _box("Chip_disabled", none, pill, 10, 5, _c("line"), 1),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, 13, "medium", "tiny")
+	# One of a segmented choice, on its track (SegmentedTrack): the chosen
+	# one on the panel's ground with the accent's edge (the site's .segmented).
+	_button("Segmented", {
+		"normal": _box("Segmented_normal", none, r1, 12, 5, none, 1),
+		"hover": _box("Segmented_hover", _c("panel"), r1, 12, 5, none, 1),
+		"pressed": _box("Segmented_pressed", _c("panel"), r1, 12, 5, _c("accent_edge"), 1, "e1"),
+		"disabled": _box("Segmented_disabled", none, r1, 12, 5, none, 1),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "medium", "small")
+	# The same inside BwSegmented, whose thumb draws the chosen one.
+	_button("SegmentedInTrack", {
+		"normal": _box("SegmentedInTrack_normal", none, r1, 12, 5, none, 1),
+		"hover": _box("SegmentedInTrack_hover", none, r1, 12, 5, none, 1),
+		"pressed": _box("SegmentedInTrack_pressed", none, r1, 12, 5, none, 1),
+		"disabled": _box("SegmentedInTrack_disabled", none, r1, 12, 5, none, 1),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "medium", "small")
+	# A row of a list: the whole row is the target; chosen in the accent's
+	# tint. Its ring is inside, as rows touch.
+	_button("ListRow", {
+		"normal": _box("ListRow_normal", none, r1, 10, 6),
+		"hover": _box("ListRow_hover", _c("line"), r1, 10, 6),
+		"pressed": _box("ListRow_pressed", _c("accent_soft"), r1, 10, 6),
+		"disabled": _box("ListRow_disabled", none, r1, 10, 6),
+	}, {"normal": "ink", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "text", "small", true)
+	# A card that is pressed as a whole: it lifts under the pointer.
+	_button("CardButton", {
+		"normal": _box("CardButton_normal", _c("panel_hi"), r2, 12, 12, _c("line"), 1),
+		"hover": _box("CardButton_hover", _c("panel_hi"), r2, 12, 12, _c("line_strong"), 1, "e2"),
+		"pressed": _box("CardButton_pressed", _c("panel"), r2, 12, 12, _c("accent_edge"), 1),
+		"disabled": _box("CardButton_disabled", _c("panel"), r2, 12, 12, _c("line"), 1),
+	}, {"normal": "ink", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r2, "text", "small")
+	# The toast's own button (Undo): its colours, the page's ground as its
+	# edge and ring.
+	_button("ToastAction", {
+		"normal": _box("ToastAction_normal", none, r1, 12, 5, _c("on_toast"), 1),
+		"hover": _box("ToastAction_hover", Color(_c("on_toast"), 0.16), r1, 12, 5, _c("on_toast"), 1),
+		"pressed": _box("ToastAction_pressed", Color(_c("on_toast"), 0.28), r1, 12, 5, _c("on_toast"), 1),
+		"disabled": _box("ToastAction_disabled", none, r1, 12, 5, _c("on_toast"), 1),
+	}, {"normal": "on_toast", "hover": "on_toast", "pressed": "on_toast", "disabled": "on_toast"}, r1,
+		"strong", "small", false, "on_toast")
+	# The engine's own buttons, when the theme is the app's: secondary.
+	for type: String in ["Button", "MenuButton"]:
+		for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+			theme.set_stylebox(state, type, theme.get_stylebox(state, "SecondaryButton"))
+		for item: String in theme.get_color_list("SecondaryButton"):
+			theme.set_color(item, type, theme.get_color(item, "SecondaryButton"))
+		theme.set_font("font", type, fonts["medium"])
+
+
+# -- fields --------------------------------------------------------------------
+
+
+func _field_colours(type: String) -> void:
+	theme.set_color("font_color", type, _c("ink"))
+	theme.set_color("font_placeholder_color", type, _c("ink_faint"))
+	theme.set_color("font_uneditable_color", type, _c("ink_faint"))
+	theme.set_color("font_selected_color", type, _c("ink"))
+	theme.set_color("selection_color", type, Color(_c("focus"), 0.35))
+	theme.set_color("caret_color", type, _c("ink"))
+	theme.set_color("clear_button_color", type, _c("ink_soft"))
+	theme.set_color("clear_button_color_pressed", type, _c("ink"))
+	theme.set_constant("caret_width", type, 2)
+	_font(type, "text", "small")
+
+
+func _fields() -> void:
+	var r1: int = BwTokens.radius("r1")
+	# Field: the field's fill and its edge, 3:1 on its fill and on every
+	# surface (the site's --field-edge); the pointer firms the edge
+	# (FieldHover, which BwField sets), a wrong value turns it the bad
+	# colour (FieldInvalid), the keyboard rings it.
+	var edges: Dictionary = {"Field": "field_edge", "FieldHover": "ink_faint", "FieldInvalid": "bad", "LineEdit": "field_edge"}
+	for type: String in edges:
+		theme.set_stylebox("normal", type, _box(type + "_normal", _c("field"), r1, 10, 8, _c(edges[type]), 1))
+		theme.set_stylebox("focus", type, _ring(type + "_focus", r1))
+		theme.set_stylebox("read_only", type, _box(type + "_read_only", Color.TRANSPARENT, r1, 10, 8, _c("line"), 1))
+		_field_colours(type)
+	# The words of a number box, joined to its buttons on the right.
+	var text: StyleBoxFlat = _box("FieldSpinText_normal", _c("field"), r1, 10, 8, _c("field_edge"), 1)
+	text.corner_radius_top_right = 0
+	text.corner_radius_bottom_right = 0
+	text.border_width_right = 0
+	theme.set_stylebox("normal", "FieldSpinText", text)
+	theme.set_stylebox("focus", "FieldSpinText", _ring("FieldSpinText_focus", r1))
+	var text_read: StyleBoxFlat = _box("FieldSpinText_read_only", Color.TRANSPARENT, r1, 10, 8, _c("line"), 1)
+	text_read.corner_radius_top_right = 0
+	text_read.corner_radius_bottom_right = 0
+	theme.set_stylebox("read_only", "FieldSpinText", text_read)
+	_field_colours("FieldSpinText")
+	# Its buttons: up and down, one over the other in the field's fill.
+	for half: String in ["up", "down"]:
+		var looks: Dictionary = {"": _c("field"), "_hovered": _c("panel_hi"), "_pressed": _c("bg_soft"),
+			"_disabled": Color.TRANSPARENT}
+		for state: String in looks:
+			var box: StyleBoxFlat = _box("FieldSpin_%s%s" % [half, state], looks[state], r1, 6, 0,
+				_c("field_edge") if state != "_disabled" else _c("line"), 1)
+			box.corner_radius_top_left = 0
+			box.corner_radius_bottom_left = 0
+			if half == "up":
+				box.corner_radius_bottom_right = 0
+				box.border_width_bottom = 0
+			else:
+				box.corner_radius_top_right = 0
+			theme.set_stylebox("%s_background%s" % [half, state], "FieldSpin", box)
+		theme.set_icon(half, "FieldSpin", theme.get_icon("spin_" + half, "BwIcons"))
+		for state: String in ["hover", "pressed", "disabled"]:
+			theme.set_icon("%s_%s" % [half, state], "FieldSpin", theme.get_icon("spin_" + half, "BwIcons"))
+		theme.set_color("%s_icon_modulate" % half, "FieldSpin", _c("ink_soft"))
+		theme.set_color("%s_hover_icon_modulate" % half, "FieldSpin", _c("ink"))
+		theme.set_color("%s_pressed_icon_modulate" % half, "FieldSpin", _c("ink"))
+		theme.set_color("%s_disabled_icon_modulate" % half, "FieldSpin", _c("ink_faint"))
+	theme.set_stylebox("field_and_buttons_separator", "FieldSpin", _empty("FieldSpin_separator"))
+	theme.set_stylebox("up_down_buttons_separator", "FieldSpin", _empty("FieldSpin_updown_separator"))
+	theme.set_constant("field_and_buttons_separation", "FieldSpin", 0)
+	theme.set_constant("buttons_vertical_separation", "FieldSpin", 0)
+	theme.set_constant("buttons_width", "FieldSpin", 22)
+	theme.set_constant("set_min_buttons_width_from_icons", "FieldSpin", 0)
+	# A choice from a list, drawn as a field with its chevron.
+	_button("FieldOption", {
+		"normal": _box("FieldOption_normal", _c("field"), r1, 10, 8, _c("field_edge"), 1),
+		"hover": _box("FieldOption_hover", _c("field"), r1, 10, 8, _c("ink_faint"), 1),
+		"pressed": _box("FieldOption_pressed", _c("field"), r1, 10, 8, _c("accent_edge"), 1),
+		"disabled": _box("FieldOption_disabled", Color.TRANSPARENT, r1, 10, 8, _c("line"), 1),
+	}, {"normal": "ink", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "text", "small")
+	theme.set_constant("modulate_arrow", "FieldOption", 1)
+	theme.set_constant("arrow_margin", "FieldOption", 8)
+	theme.set_icon("arrow", "FieldOption", theme.get_icon("chevron_down", "BwIcons"))
+	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		theme.set_stylebox(state, "OptionButton", theme.get_stylebox(state, "FieldOption"))
+	for item: String in theme.get_color_list("FieldOption"):
+		theme.set_color(item, "OptionButton", theme.get_color(item, "FieldOption"))
+	theme.set_constant("modulate_arrow", "OptionButton", 1)
+	for type: String in ["TextEdit"]:
+		theme.set_stylebox("normal", type, theme.get_stylebox("normal", "Field"))
+		theme.set_stylebox("focus", type, theme.get_stylebox("focus", "Field"))
+		theme.set_stylebox("read_only", type, theme.get_stylebox("read_only", "Field"))
+		theme.set_color("font_color", type, _c("ink"))
+		theme.set_color("font_placeholder_color", type, _c("ink_faint"))
+		theme.set_color("font_readonly_color", type, _c("ink_faint"))
+		theme.set_color("selection_color", type, Color(_c("focus"), 0.35))
+		theme.set_color("caret_color", type, _c("ink"))
+		theme.set_color("background_color", type, Color.TRANSPARENT)
+
+
+# -- menus ---------------------------------------------------------------------
+
+
+func _menus() -> void:
+	for type: String in ["Menu", "PopupMenu"]:
+		theme.set_stylebox("panel", type, _box(type + "_panel", _c("raised"), BwTokens.radius("r2"), 4, 4,
+			_c("line_strong"), 1, "e2"))
+		theme.set_stylebox("hover", type, _box(type + "_hover", _c("accent_soft"), BwTokens.radius("r1"), 8, 4))
+		var line: StyleBoxLine = StyleBoxLine.new()
+		line.color = _c("line_strong")
+		line.thickness = 1
+		line.grow_begin = -4
+		line.grow_end = -4
+		theme.set_stylebox("separator", type, _name(line, type + "_separator"))
+		theme.set_stylebox("labeled_separator_left", type, _empty(type + "_labeled_left"))
+		theme.set_stylebox("labeled_separator_right", type, _empty(type + "_labeled_right"))
+		theme.set_color("font_color", type, _c("ink"))
+		theme.set_color("font_hover_color", type, _c("ink"))
+		theme.set_color("font_disabled_color", type, _c("ink_faint"))
+		# A row's key reads on the lit row too (ink_faint was 3.6:1 there).
+		theme.set_color("font_accelerator_color", type, _c("ink_soft"))
+		theme.set_color("font_separator_color", type, _c("ink_faint"))
+		theme.set_constant("v_separation", type, 8)
+		theme.set_constant("h_separation", type, 8)
+		theme.set_constant("item_start_padding", type, 8)
+		theme.set_constant("item_end_padding", type, 10)
+		theme.set_constant("icon_max_width", type, 16)
+		_font(type, "text", "small")
+		theme.set_font("font_separator", type, fonts["strong"])
+		theme.set_font_size("font_separator_size", type, BwTokens.size("tiny"))
+
+
+# -- the engine's other controls, once the theme is the app's ------------------
+
+
+func _engine_types() -> void:
+	var r: Dictionary = BwTokens.RADIUS
+	theme.set_stylebox("panel", "PanelContainer", _box("PanelContainer", _c("panel"), r["r2"], 0, 0))
+	theme.set_stylebox("panel", "Panel", _box("Panel", _c("panel"), r["r2"], 0, 0))
+	theme.set_stylebox("panel", "PopupPanel", theme.get_stylebox("panel", "Popover"))
+	# The engine's dialogs, as ours look, while they are being moved onto
+	# BwDialog: the dialog's face, its title in the title's type.
+	theme.set_stylebox("embedded_border", "Window", _box("Window_border", _c("panel"), r["r3"], 12, 36,
+		_c("line_strong"), 1, "e3"))
+	theme.set_stylebox("embedded_unfocused_border", "Window", theme.get_stylebox("embedded_border", "Window"))
+	theme.set_color("title_color", "Window", _c("ink"))
+	theme.set_font("title_font", "Window", fonts["strong"])
+	theme.set_font_size("title_font_size", "Window", BwTokens.size("h3"))
+	theme.set_icon("close", "Window", theme.get_icon("close", "BwIcons"))
+	theme.set_icon("close_pressed", "Window", theme.get_icon("close", "BwIcons"))
+	theme.set_stylebox("panel", "AcceptDialog", _box("AcceptDialog", _c("panel"), 0, 16, 16))
+	for type: String in ["VScrollBar", "HScrollBar"]:
+		theme.set_stylebox("scroll", type, _empty(type + "_scroll"))
+		theme.set_stylebox("scroll_focus", type, _empty(type + "_scroll_focus"))
+		theme.set_stylebox("grabber", type, _box(type + "_grabber", _c("line_strong"), r["pill"], 3, 3))
+		theme.set_stylebox("grabber_highlight", type, _box(type + "_grabber_highlight", _c("field_edge"), r["pill"], 3, 3))
+		theme.set_stylebox("grabber_pressed", type, _box(type + "_grabber_pressed", _c("ink_faint"), r["pill"], 3, 3))
+	for type: String in ["HSeparator", "VSeparator"]:
+		var line := StyleBoxLine.new()
+		line.color = _c("line_strong")
+		line.thickness = 1
+		line.vertical = type == "VSeparator"
+		theme.set_stylebox("separator", type, _name(line, type + "_line"))
+		theme.set_constant("separation", type, 9)
+	theme.set_stylebox("background", "ProgressBar", _box("ProgressBar_background", _c("bg_soft"), r["pill"], 0, 3,
+		_c("line"), 1))
+	theme.set_stylebox("fill", "ProgressBar", _box("ProgressBar_fill", _c("accent"), r["pill"], 0, 3))
+	theme.set_color("font_color", "ProgressBar", _c("ink"))
+	for type: String in ["CheckBox", "CheckButton"]:
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			theme.set_stylebox(state, type, _box("%s_%s" % [type, state],
+				_c("line") if state.begins_with("hover") else Color.TRANSPARENT, r["r1"], 6, 6))
+		theme.set_stylebox("focus", type, _ring(type + "_focus", r["r1"]))
+		for item: String in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color",
+				"font_focus_color"]:
+			theme.set_color(item, type, _c("ink"))
+		theme.set_color("font_disabled_color", type, _c("ink_faint"))
+		theme.set_constant("h_separation", type, 8)
+		_font(type, "text", "small")
+
+
+# -- lists and trees (the model tree, the parts list) ---------------------------
+
+
+func _lists() -> void:
+	var r1: int = BwTokens.radius("r1")
+	var none := Color.TRANSPARENT
+	# A row chosen in the accent's tint, edged when the list has the keys;
+	# under the pointer the faint line; the keys' place an edge alone.
+	var looks: Dictionary = {
+		"panel": [none, none, 0], "hovered": [_c("line"), none, 0], "hovered_dimmed": [_c("line"), none, 0],
+		"selected": [_c("accent_soft"), none, 0], "hovered_selected": [_c("accent_soft"), none, 0],
+		"selected_focus": [_c("accent_soft"), _c("accent_edge"), 1],
+		"hovered_selected_focus": [_c("accent_soft"), _c("accent_edge"), 1],
+		"cursor": [none, _c("line_strong"), 1], "button_hover": [_c("line"), none, 0],
+		"button_pressed": [_c("line_strong"), none, 0], "custom_button": [none, none, 0],
+		"custom_button_hover": [_c("line"), none, 0], "custom_button_pressed": [_c("line_strong"), none, 0],
+		"title_button_normal": [_c("panel_hi"), _c("line"), 1], "title_button_hover": [_c("panel"), _c("line"), 1],
+		"title_button_pressed": [_c("bg_soft"), _c("line"), 1],
+	}
+	for type: String in ["Tree", "ItemList"]:
+		for item: String in looks:
+			# A list has no buttons in its rows, no titles and no dimmed rows.
+			if type == "ItemList" and (item.begins_with("custom") or item.begins_with("title") \
+					or item == "hovered_dimmed" or item.begins_with("button")):
+				continue
+			var look: Array = looks[item]
+			theme.set_stylebox(item, type, _box("%s_%s" % [type, item], look[0], r1, 4 if item == "panel" else 6,
+				4 if item == "panel" else 2, look[1], int(look[2])))
+		theme.set_stylebox("cursor_unfocused", type, _empty(type + "_cursor_unfocused"))
+		theme.set_stylebox("focus", type, _ring(type + "_focus", r1, true))
+		for item: String in ["font_color", "font_hovered_color", "font_selected_color", "font_hovered_selected_color"]:
+			theme.set_color(item, type, _c("ink"))
+		theme.set_color("guide_color", type, _c("line"))
+		theme.set_constant("h_separation", type, 6)
+		theme.set_constant("v_separation", type, 8)
+		_font(type, "text", "small")
+	theme.set_color("font_disabled_color", "Tree", _c("ink_faint"))
+	theme.set_color("font_hovered_dimmed_color", "Tree", _c("ink_soft"))
+	theme.set_color("title_button_color", "Tree", _c("ink"))
+	theme.set_color("relationship_line_color", "Tree", _c("line_strong"))
+	theme.set_color("parent_hl_line_color", "Tree", _c("field_edge"))
+	theme.set_color("children_hl_line_color", "Tree", _c("line_strong"))
+	theme.set_color("drop_position_color", "Tree", _c("focus"))
+	theme.set_color("custom_button_font_highlight", "Tree", _c("ink"))
+	theme.set_constant("item_margin", "Tree", 14)
+	theme.set_constant("inner_item_margin_left", "Tree", 4)
+	theme.set_constant("inner_item_margin_right", "Tree", 4)
+	theme.set_constant("draw_guides", "Tree", 0)
+	theme.set_constant("draw_relationship_lines", "Tree", 0)
+	theme.set_constant("icon_max_width", "Tree", 16)
+	theme.set_constant("icon_margin", "ItemList", 6)
+	# The tree draws its arrows as they are: in the theme's own colour.
+	theme.set_icon("arrow", "Tree", _tinted("Tree_arrow", "chevron_down", "ink_soft"))
+	theme.set_icon("arrow_collapsed", "Tree", _tinted("Tree_arrow_collapsed", "chevron_right", "ink_soft"))
+	theme.set_icon("arrow_collapsed_mirrored", "Tree", _tinted("Tree_arrow_collapsed_mirrored", "chevron_left", "ink_soft"))
+	theme.set_icon("select_arrow", "Tree", _tinted("Tree_select_arrow", "chevron_down", "ink_soft"))
+	for mark: String in ["checked", "unchecked"]:
+		theme.set_icon(mark, "Tree", theme.get_icon(mark, "CheckBox"))
+		theme.set_icon(mark + "_disabled", "Tree", theme.get_icon(mark, "CheckBox"))
+
+
+# -- tabs ------------------------------------------------------------------------
+
+
+func _tabs() -> void:
+	var r1: int = BwTokens.radius("r1")
+	var none := Color.TRANSPARENT
+	for type: String in ["TabBar", "TabContainer"]:
+		var chosen: StyleBoxFlat = _box(type + "_tab_selected", _c("panel"), r1, 12, 6)
+		chosen.corner_radius_bottom_left = 0
+		chosen.corner_radius_bottom_right = 0
+		chosen.border_color = _c("accent_edge")
+		chosen.border_width_bottom = 2
+		theme.set_stylebox("tab_selected", type, chosen)
+		theme.set_stylebox("tab_unselected", type, _box(type + "_tab_unselected", none, r1, 12, 6))
+		theme.set_stylebox("tab_hovered", type, _box(type + "_tab_hovered", _c("line"), r1, 12, 6))
+		theme.set_stylebox("tab_disabled", type, _box(type + "_tab_disabled", none, r1, 12, 6))
+		theme.set_stylebox("tab_focus", type, _ring(type + "_tab_focus", r1, true))
+		theme.set_color("font_selected_color", type, _c("ink"))
+		theme.set_color("font_hovered_color", type, _c("ink"))
+		theme.set_color("font_unselected_color", type, _c("ink_soft"))
+		theme.set_color("font_disabled_color", type, _c("ink_faint"))
+		theme.set_color("drop_mark_color", type, _c("accent_edge"))
+		theme.set_color("icon_selected_color", type, _c("ink"))
+		theme.set_color("icon_hovered_color", type, _c("ink"))
+		theme.set_color("icon_unselected_color", type, _c("ink_soft"))
+		theme.set_color("icon_disabled_color", type, _c("ink_faint"))
+		theme.set_icon("increment", type, _tinted(type + "_increment", "chevron_right", "ink_soft"))
+		theme.set_icon("increment_highlight", type, _tinted(type + "_increment_lit", "chevron_right", "ink"))
+		theme.set_icon("decrement", type, _tinted(type + "_decrement", "chevron_left", "ink_soft"))
+		theme.set_icon("decrement_highlight", type, _tinted(type + "_decrement_lit", "chevron_left", "ink"))
+		_font(type, "medium", "small")
+	theme.set_stylebox("button_pressed", "TabBar", _box("TabBar_button_pressed", _c("line_strong"), r1, 4, 4))
+	theme.set_stylebox("button_highlight", "TabBar", _box("TabBar_button_highlight", _c("line"), r1, 4, 4))
+	theme.set_icon("close", "TabBar", _tinted("TabBar_close", "close_small", "ink_soft"))
+	theme.set_constant("h_separation", "TabBar", 6)
+	var page: StyleBoxFlat = _box("TabContainer_panel", _c("panel"), BwTokens.radius("r2"), 12, 12, _c("line"), 1)
+	page.corner_radius_top_left = 0
+	theme.set_stylebox("panel", "TabContainer", page)
+	theme.set_stylebox("tabbar_background", "TabContainer", _empty("TabContainer_tabbar_background"))
+	theme.set_icon("menu", "TabContainer", _tinted("TabContainer_menu", "more", "ink_soft"))
+	theme.set_icon("menu_highlight", "TabContainer", _tinted("TabContainer_menu_lit", "more", "ink"))
+	theme.set_constant("side_margin", "TabContainer", 0)
+
+
+# -- words at length, sliders, the file chooser ----------------------------------
+
+
+func _engine_more() -> void:
+	var r: Dictionary = BwTokens.RADIUS
+	# Words at length (a chat, a page of help): the words' type, its strong
+	# weight for bold, slanted for emphasis.
+	theme.set_color("default_color", "RichTextLabel", _c("ink"))
+	theme.set_color("font_selected_color", "RichTextLabel", _c("ink"))
+	theme.set_color("selection_color", "RichTextLabel", Color(_c("focus"), 0.35))
+	theme.set_color("table_border", "RichTextLabel", _c("line"))
+	theme.set_color("table_odd_row_bg", "RichTextLabel", Color.TRANSPARENT)
+	theme.set_color("table_even_row_bg", "RichTextLabel", _c("line"))
+	theme.set_stylebox("normal", "RichTextLabel", _empty("RichTextLabel_normal"))
+	theme.set_stylebox("focus", "RichTextLabel", _ring("RichTextLabel_focus", r["r1"], true))
+	theme.set_font("normal_font", "RichTextLabel", fonts["text"])
+	theme.set_font("bold_font", "RichTextLabel", fonts["strong"])
+	theme.set_font("italics_font", "RichTextLabel", fonts["oblique"])
+	theme.set_font("bold_italics_font", "RichTextLabel", fonts["strong"])
+	for item: String in ["normal_font_size", "bold_font_size", "italics_font_size", "bold_italics_font_size"]:
+		theme.set_font_size(item, "RichTextLabel", BwTokens.size("small"))
+	theme.set_constant("line_separation", "RichTextLabel", 3)
+	# A slider: a thin track, the part up to the knob in the accent, a knob
+	# on the panel's ground with the field's edge, the accent's edge under
+	# the pointer.
+	var knob := """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="#0000ff" stroke="#ff0000" stroke-width="1.5"/></svg>"""
+	var scale: float = 1.5 if touch else 1.0
+	var knobs: Dictionary = {"grabber": "field_edge", "grabber_highlight": "accent_edge", "grabber_disabled": "line_strong"}
+	for type: String in ["HSlider", "VSlider"]:
+		var across: bool = type == "HSlider"
+		var track: StyleBoxFlat = _box(type + "_slider", _c("line_strong"), r["pill"], 0 if across else 2, 2 if across else 0)
+		theme.set_stylebox("slider", type, track)
+		theme.set_stylebox("grabber_area", type, _box(type + "_grabber_area", _c("accent_edge"), r["pill"],
+			0 if across else 2, 2 if across else 0))
+		theme.set_stylebox("grabber_area_highlight", type, _box(type + "_grabber_area_highlight", _c("accent"),
+			r["pill"], 0 if across else 2, 2 if across else 0))
+		for item: String in knobs:
+			var drawn: DPITexture = DPITexture.create_from_string(knob, scale, 1.0,
+				{Color(0, 0, 1): _c("panel"), Color(1, 0, 0): _c(knobs[item])})
+			theme.set_icon(item, type, _name(drawn, "%s_%s" % [type, item]) as DPITexture)
+		theme.set_constant("center_grabber", type, 0)
+	# The file chooser (Open, Save as, a picture): its own parts are the
+	# engine's controls, styled above; its pictures take these colours.
+	theme.set_color("folder_icon_color", "FileDialog", _c("accent_edge"))
+	theme.set_color("file_icon_color", "FileDialog", _c("ink_soft"))
+	theme.set_color("file_disabled_color", "FileDialog", _c("ink_faint"))

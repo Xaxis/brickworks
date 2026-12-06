@@ -26,7 +26,7 @@ desktop app. Started 2026-10-24 (unit together233).
    person turns, slides or zooms the view themselves, presses Stop, or the
    other leaves.
 5. **A comment pinned to a part**: a part selected, **Edit, Comments…** (or
-   the part's right-click, **Comment on it…**), words, **Pin**. Its mark,
+   the part's right-click, **Comments…**), words, **Pin**. Its mark,
    a numbered dot in the writer's colour, stands over the part and goes
    with it; pressed, a card says who wrote it and when, with **Resolve**,
    one click (Ctrl+Z brings it back). The panel lists every comment with

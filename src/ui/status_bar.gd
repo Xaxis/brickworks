@@ -13,6 +13,8 @@
 class_name StatusBar
 extends PanelContainer
 
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+
 var shell: Shell
 
 ## What the model bar says (ModelBar.say): written there, shown here.
@@ -58,19 +60,19 @@ var working: Working
 ## Only the work, and only while there is some: the shared model's viewer,
 ## which hides the builder's bar but still has slow things to say.
 var work_only: bool = false
+## Facts only, the studio frame's line (StudioFrame): the count, whether it
+## stands and its weight, where the part in hand goes, the size, the
+## selection and the snap. What the app says after an act is a note over the
+## model's foot there, and no sentence stands in the line.
+var facts_only: bool = false
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.11, 0.12, 0.14, 0.97)
-	backing.border_color = Color(1, 1, 1, 0.08)
-	backing.border_width_top = 1
-	backing.content_margin_left = 10
-	backing.content_margin_right = 10
-	backing.content_margin_top = 3
-	backing.content_margin_bottom = 4
-	add_theme_stylebox_override("panel", backing)
+	# The design system's status bar and its words (studioshell): the site's
+	# ground, a line along its top, 12-point facts.
+	theme = StudioLook.theme()
+	theme_type_variation = &"StatusBar"
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 0)
 	add_child(row)
@@ -147,12 +149,48 @@ func _ready() -> void:
 	_selected = _cell(row, "How many parts are selected")
 	_settings = _cell(row, "What a part snaps to, and how far a turn goes: both on the toolbar")
 	_zoom = _cell(row, "How big one stud is on the screen at the middle of the view")
+	_speaker(row)
+
+
+## The quick mute at the line's far end (Settings, Sound and touch): the
+## speaker, crossed while sound is off. A click turns every sound of
+## building on or off; a right click opens Sound and touch.
+var mute: Button
+
+
+func _speaker(row: Container) -> void:
+	mute = Button.new()
+	mute.flat = true
+	mute.focus_mode = Control.FOCUS_NONE
+	mute.accessibility_name = "Sound"
+	mute.custom_minimum_size = Vector2(22, 18)
+	mute.expand_icon = true
+	mute.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mute.modulate = Color(1, 1, 1, 0.82)
+	mute.gui_input.connect(func(event: InputEvent) -> void:
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT \
+				and shell != null:
+			shell.run("sound_settings")
+			mute.accept_event())
+	mute.pressed.connect(func() -> void: FeelAudio.set_on(not FeelAudio.on()))
+	row.add_child(mute)
+	_show_speaker()
+	FeelEvents.hub().changed.connect(_show_speaker)
+
+
+func _show_speaker() -> void:
+	var on: bool = FeelAudio.on()
+	mute.icon = Icons.icon_for("res://assets/ui/tools/%s.svg" % ("sound" if on else "sound_off"), 16.0,
+		Icons.density(self) if is_inside_tree() else 1.0)
+	mute.tooltip_text = ("Sound is on: click to mute it. Right-click for Sound and touch." if on
+		else "Sound is off: click to hear parts snap on again. Right-click for Sound and touch.")
 
 
 func _label(row: Container, alpha: float) -> Label:
 	var label := Label.new()
-	label.add_theme_font_size_override("font_size", 12)
-	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.9 * alpha))
+	label.theme_type_variation = &"StatusText"
+	label.self_modulate.a = alpha
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(label)
@@ -168,6 +206,7 @@ func only_the_work() -> void:
 		(label.get_meta("line") as Control).visible = false
 	_weight.visible = false
 	_weight_join.visible = false
+	mute.visible = false
 	visible = Working.is_busy()
 
 
@@ -194,8 +233,8 @@ func _process(_delta: float) -> void:
 		return
 	# While something is being worked on, that is what the left says.
 	var busy: bool = Working.is_busy()
-	if _hint.visible == busy:
-		_hint.visible = not busy
+	if _hint.visible == (busy or facts_only):
+		_hint.visible = not busy and not facts_only
 	if work_only:
 		if visible != busy:
 			visible = busy
@@ -290,9 +329,10 @@ func _fit() -> void:
 	# The bar's own width, or the window's past where it starts when the
 	# fields have already pushed the bar wider than that.
 	var room: float = minf(size.x, window - global_position.x)
-	var shown: Dictionary = {_place: _place_wanted, counts: true, _zoom: not narrow,
-		_settings: not narrow, _size: not _size.text.is_empty(), _selected: true}
-	var left: float = HINT_ROOM
+	var shown: Dictionary = {_place: _place_wanted, counts: true,
+		_zoom: not narrow and not facts_only, _settings: not narrow,
+		_size: not _size.text.is_empty(), _selected: true}
+	var left: float = HINT_ROOM if not facts_only else 0.0
 	# What the app says after an act keeps the room its words take, for the
 	# few seconds it stands: the fields give way and come back once it goes.
 	# Cut at HINT_ROOM's share, "no room to turn it there (what it would hit
@@ -317,6 +357,9 @@ func _fit() -> void:
 		needed += weight_wide
 	if show_folder.visible:
 		needed += show_folder.get_combined_minimum_size().x
+	# The speaker at the far end stays, whatever the room.
+	if mute.visible:
+		needed += mute.get_combined_minimum_size().x
 	for least: Label in [_zoom, _settings, _size, _weight, _selected, _place, counts]:
 		if needed <= room:
 			break

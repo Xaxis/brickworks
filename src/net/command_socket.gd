@@ -1204,7 +1204,7 @@ func _copies_follow() -> Array:
 		# Nothing the call's edit said of the model stands, and nothing of it
 		# is written (ModelStore.unchanged), as by hand.
 		assistant._judged_said = {}
-		var store: ModelStore = app.get("_store") if app != null else null
+		var store: ModelStore = DocumentManager.active_doc(app).store if app != null else null
 		if store != null:
 			store.unchanged()
 		return [0, 0, refused_answer(assistant.assemblies.refused)]
@@ -1225,7 +1225,7 @@ static func refused_answer(why: String) -> String:
 ## A step the call took the last part off goes with its booklet look, in the
 ## same undo, as one by hand does (ModelStore.looks_follow_edit).
 func _looks_follow() -> void:
-	var store: ModelStore = app.get("_store") if app != null else null
+	var store: ModelStore = DocumentManager.active_doc(app).store if app != null else null
 	if store != null:
 		store.looks_follow_edit()
 
@@ -1330,7 +1330,7 @@ func _take_a_turn() -> bool:
 ## all down: no tool reads half of it as the model, or changes it. A call
 ## that waits long becomes a job (ToolJobs.call_tool).
 func _until_whole() -> void:
-	var store: ModelStore = app.get("_store") if app != null else null
+	var store: ModelStore = DocumentManager.active_doc(app).store if app != null else null
 	while store != null and store.laying:
 		await get_tree().process_frame
 
@@ -1542,7 +1542,7 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 			# Save wrote a second one, "Tower D.ldr" beside the session's
 			# "tower d.ldr" (tfrev R3). A file of the person's is never this,
 			# nor is a model not yet named ("untitled.ldr" names no model).
-			var own_store: ModelStore = app.get("_store")
+			var own_store: ModelStore = DocumentManager.active_doc(app).store
 			var own: String = ModelStore.saved_path(own_store.title) \
 				if own_store != null and own_store.title != ModelStore.UNTITLED else ""
 			if not own.is_empty() and own != path and _loose(own.get_file()) == _loose(file) \
@@ -1565,7 +1565,7 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 			if not left.is_empty():
 				written += " " + left
 			# A joint of a motion whose part is gone, written as it was.
-			var store: ModelStore = app.get("_store")
+			var store: ModelStore = DocumentManager.active_doc(app).store
 			if store != null and not store.motions_gone_words.is_empty():
 				written += " %s%s." % [store.motions_gone_words.left(1).to_upper(), store.motions_gone_words.substr(1)]
 			# Never refused (mcpreach3): the file is the model as it stood, and

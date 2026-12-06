@@ -1103,6 +1103,7 @@ func clear(keep_numbers: bool = false) -> void:
 	_xray.clear()
 	_faded.clear()
 	_tinted.clear()
+	_weak.clear()
 	_stressed.clear()
 	_painted.clear()
 	_spans.clear()
@@ -2232,6 +2233,8 @@ func _shown_colour(brick: Brick, color: PartLibrary.BrickColor) -> Color:
 	var shown: Color = faded(color.shown) if _faded.has(brick.id) else color.shown
 	if _tinted.has(brick.id):
 		shown = Color(shown.lerp(_tinted[brick.id], TINTING), shown.a)
+	elif _weak.has(brick.id):
+		shown = Color(shown.lerp(_weak[brick.id], WEAKENING), shown.a)
 	return shown
 
 
@@ -2699,7 +2702,9 @@ func rotate_model(quarter_turns: int, keep: Dictionary = {}) -> Array:
 
 const SEE_THROUGH := preload("res://src/render/see_through.gdshader")
 
-## The cut variant of each plastic shader, by the one it replaces.
+## The cut variant of each plastic shader, by the one it replaces. Opaque
+## one-sided and two-sided plastic share one, told apart by its cut_cap
+## (_cut_into): one program less for a browser to link at the first cut.
 static var _to_cut: Dictionary = {}
 
 var _cut_on: bool = false
@@ -2725,13 +2730,12 @@ static func _cut_variants() -> void:
 		return
 	_to_cut = {
 		SHADERS["opaque"]: preload("res://src/render/plastic_cut.gdshader"),
-		SHADERS["opaque_two_sided"]: preload("res://src/render/plastic_two_sided_cut.gdshader"),
+		SHADERS["opaque_two_sided"]: preload("res://src/render/plastic_cut.gdshader"),
 		SHADERS["trans"]: preload("res://src/render/plastic_trans_cut.gdshader"),
 		SHADERS["trans_two_sided"]:
 			preload("res://src/render/plastic_trans_two_sided_cut.gdshader"),
 		PartPrints.PRINT_SHADERS[false]: preload("res://src/render/plastic_print_cut.gdshader"),
-		PartPrints.PRINT_SHADERS[true]:
-			preload("res://src/render/plastic_print_two_sided_cut.gdshader"),
+		PartPrints.PRINT_SHADERS[true]: preload("res://src/render/plastic_print_cut.gdshader"),
 	}
 
 
@@ -2990,6 +2994,8 @@ func _write_through(batch: Batch, bricks: Array, surface_color: int) -> void:
 		var cutting: Shader = _to_cut.get(material.shader)
 		if cutting != null:
 			material.shader = cutting
+		# A back face is the cut's face only where the part has an outside.
+		material.set_shader_parameter("cut_cap", not batch.two_sided)
 		_cut_into(material)
 		batch.through.material_override = material
 		batch.instance.add_child(batch.through)
@@ -3205,6 +3211,40 @@ func set_tinted(ids: Dictionary) -> void:
 
 func tinted_ids() -> Dictionary:
 	return _tinted
+
+
+## View, Weak joints (docs/NEXTGEN.md, "Alive": a stability view that shows
+## weak joints as you build, not after): the parts on a joint that is weak
+## right now, id -> Color, drawn a little towards it, so the model keeps its
+## own colours and the weak places read as warm. Under every other view's
+## colour: Check stability's tint and Stud directions' paint draw over it,
+## and View, Stress over all. For the picture only, as x-ray's ghosts are.
+## Set after each weighing (Main._tint_weak), never on a frame of its own;
+## only the batches of the parts whose tint changed are written again.
+var _weak: Dictionary = {}
+const WEAKENING := 0.38
+
+
+func set_weak(ids: Dictionary) -> void:
+	var keys: Dictionary = {}
+	for brick_id: int in _weak:
+		if not ids.has(brick_id) or ids[brick_id] != _weak[brick_id]:
+			for key: String in _brick_batches.get(brick_id, NO_KEYS):
+				keys[key] = true
+	for brick_id: int in ids:
+		if not _weak.has(brick_id):
+			for key: String in _brick_batches.get(brick_id, NO_KEYS):
+				keys[key] = true
+	_weak = ids.duplicate()
+	for key: String in keys:
+		var batch: Batch = _batches.get(key)
+		if batch != null:
+			_touching(batch)
+			_mark_dirty(key)
+
+
+func weak_ids() -> Dictionary:
+	return _weak
 
 
 ## View, Stud directions (StudMap, APP_UX5 seeing2): bricks drawn wholly in

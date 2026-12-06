@@ -156,23 +156,12 @@ const NAME_LEAST := 80.0
 const BACK := Color(0.11, 0.12, 0.14, 1.0)
 const LIT := Color(0.36, 0.6, 1.0, 0.38)
 
-## More's first rows, two to a line above the menus' names: the commands
-## the walk by finger reached for, each two taps (More and the row) where in
-## its menu it was More, the menu, a drag or more to bring the row into
-## sight and the row: Render 6 to 7 taps to the desktop's 2, Instructions 4
-## to 1, Check stability 4 to 5 to 1, Cut away 9 to 11 to 2, Simulate 9 to 2
-## (docs/app_ux8/phonewalk.md, smalls2). Each is in its menu too, and one
-## the window does not offer (Shell._shown) is left out here as there.
-## Share last (askhelp): More, Share, Ask in Talk is a question in Talk in
-## three taps, File's menu folded under More made it four.
-## Find a command and Open recent second and third (phonechrome): at 820 and
-## 390 More had neither, so the walk's "hide" by name did nothing and the
-## newest save was reached only from the studio's first screen
-## (docs/APP_UX12.md, rough edge 11). Find a command opens the desktop's
-## box (CommandPalette), its field taking the keys; Open recent is a sheet
-## of the saves, newest first ([constant RECENT], [method _show_recent]).
-const QUICK: Array[String] = ["save", "palette", "recent", "instructions", "timeline", "render",
-	"measure", "cut", "stability", "simulate", "pose", "select_all", "share"]
+## More's first rows, two to a line above the menus' names: the registry's
+## (Commands.MORE_TILES, which says why each is there). Find a command opens
+## the desktop's box (CommandPalette), its field taking the keys; Open recent
+## is a sheet of the saves, newest first ([constant RECENT], [method
+## _show_recent]).
+const QUICK := Commands.MORE_TILES
 ## More's tile that is no command of Shell's: Open recent's saves.
 const RECENT := "recent"
 
@@ -183,16 +172,10 @@ const RECENT := "recent"
 ## Motions and Simulate for minutes (phonepanels, smalls2).
 var holds_scale: bool = false
 
-## The row along the foot: [what, word, icon].
-const TOOLS: Array = [
-	["parts", "Parts", "build"],
-	["colour", "Colour", ""],
-	["turn", "Turn", "rotate"],
-	["tip", "Tip", "tip"],
-	["select", "Select", "pointer"],
-	["delete", "Delete", "delete"],
-	["more", "More", ""],
-]
+## The row along the foot: [what, word, icon], each the short word and the
+## picture of the command it stands for (Commands.PHONE_BAR), run the
+## phone's own way ([method _chose]).
+static var TOOLS: Array = Commands.phone_bar()
 
 
 func _ready() -> void:
@@ -237,7 +220,7 @@ func _double_tapped(at: Vector2) -> void:
 	# In Simple its layer's own turn has it (SimpleLayer).
 	if shell == null or not str(app.get("_viewing")).is_empty() or simple:
 		return
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if builder == null or verbs == null or verbs.mode != "select" or verbs.adding \
 			or verbs.shows_ghost() or builder.is_carrying() or builder.is_holding_figure():
@@ -1083,7 +1066,7 @@ func _row_picture(button: Button, high: float) -> Texture2D:
 
 ## What a button of the row does: the desktop's own command or verb.
 func _chose(what: String) -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	match what:
 		"parts":
@@ -1254,7 +1237,7 @@ func _process(_delta: float) -> void:
 func _show_tools() -> void:
 	if shell == null:
 		return
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if builder == null or verbs == null or _tool_buttons.is_empty():
 		return
@@ -1324,10 +1307,12 @@ func say(words: String) -> void:
 func hint() -> String:
 	if Time.get_ticks_msec() < _said_until:
 		return _said
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if builder == null or verbs == null:
 		return ""
+	if builder.selection.is_empty():
+		_selected_was = false
 	var library: PartLibrary = app.get("_library")
 	# Something carried whole (a construction, a paste, parts lifted) before
 	# the part in hand, which is only the last one taken: holding "window in
@@ -1357,9 +1342,32 @@ func hint() -> String:
 		if not whole.is_empty():
 			return "%s selected, %d parts · hold, then Edit inside, to change one" \
 				% [Assemblies.label(whole), count]
-		return "%d selected · drag to move · Select adds more · hold for actions" % count \
-			if count > 1 else "Selected · drag to move · Select adds more · hold for actions"
+		_tell_selected("%d selected · drag to move · Select adds more · hold for actions" % count
+			if count > 1 else "Selected · drag to move · Select adds more · hold for actions")
+		return ""
 	return "Parts to pick one · tap a part to select · drag turns the view · pinch zooms"
+
+
+## How many times a finger is told how to move what is selected: then never
+## again, its help the ? overlay's (Shell's keys sheet).
+const SELECTED_TOLD := 2
+## Whether the selection now was told of already.
+var _selected_was: bool = false
+
+
+## How a finger moves what is selected, said as a note that fades (BwToast)
+## the first [constant SELECTED_TOLD] times something is selected, kept on
+## the device (ShellPrefs "phone_selected_told"). A standing line said it over
+## the model at every selection, for as long as it lasted (the lead, 12-06).
+func _tell_selected(words: String) -> void:
+	if _selected_was:
+		return
+	_selected_was = true
+	var told: int = int(ShellPrefs.value("phone_selected_told"))
+	if told >= SELECTED_TOLD:
+		return
+	ShellPrefs.put("phone_selected_told", told + 1)
+	BwToast.say(self, words)
 
 
 ## [method _whole_assembly]'s: how many parts the sub-assembly has in all
@@ -1373,7 +1381,7 @@ var _whole_said: String = ""
 ## The sub-assembly the selection is all of, not yet gone into: "" for a
 ## part alone or a mix. From its first part, as the hint asks every frame.
 func _whole_assembly() -> String:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if builder == null or verbs == null or verbs.assemblies == null or builder.selection.size() < 2:
 		return ""
@@ -1497,7 +1505,7 @@ func _lay_pill() -> void:
 func _lay_show_all(free: Rect2, drawer: bool) -> void:
 	if _show_all == null:
 		return
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var hidden: int = builder.lattice.unseen.size() if builder != null and builder.lattice != null else 0
 	var shown: bool = hidden > 0 and not simple and not drawer and shell != null and shell.can("show_all")
 	if _show_all.visible != shown:
@@ -1675,27 +1683,35 @@ func open_context(words: String) -> void:
 func _fill_context(words: String) -> void:
 	_context.set_title(words)
 	_context.clear()
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var library: PartLibrary = app.get("_library")
 	# A part of a sub-assembly takes all of it, and a phone has no
 	# double-click to go in (its double tap turns): the way in comes first.
 	# Opened as a set, a tap on the King's Castle took 308 parts and none
 	# could be painted alone (ux15's walk 3).
+	# Every row says its command's own words, as the desktop's menu does
+	# (Commands.CONTEXT); the sheet's title names the part or sub-assembly.
 	var whole: String = _whole_assembly()
 	if not whole.is_empty():
-		_context.add_row("Edit inside %s, a part at a time" % Assemblies.label(whole), "enter_assembly")
+		_context.add_row(shell.command("enter_assembly").words, "enter_assembly")
 	# The most used first, so Delete and Paint are in sight without a scroll
-	# (Shell.ON_A_PART_BY_USE).
-	for item: String in shell._shown(Shell.ON_A_PART_BY_USE):
-		if item == "-":
+	# (Commands.PART_BY_USE). Paint's row with the colour in hand named.
+	for item: String in shell._shown(Commands.PART_BY_USE):
+		# "-Select": the words over the rows after it; a bare line is the
+		# sheet's own gap between rows.
+		if item.begins_with("-"):
+			if item.length() > 1:
+				_context.add_heading(item.substr(1))
 			continue
-		var command: Shell.Command = shell.command(item)
+		var command: Commands.Command = shell.command(item)
 		if command == null:
 			continue
-		var label: String = str(Shell.ON_A_PART_WORDS.get(item, command.words))
-		if item == "paint":
-			label = "Paint with %s" % library.color(builder.held_color).name
-		_context.add_row(label, item)
+		_context.add_row(command.words, item)
+		var row: Button = _context.rows().back() as Button
+		if item == "paint" and row != null:
+			var colour: PartLibrary.BrickColor = library.color(builder.held_color)
+			row.icon = shell._swatch(colour.shown, p(20))
+			row.accessibility_description = "With %s" % colour.name
 
 
 ## Every menu's commands, a row each, folded under the menu's name, which a
@@ -1719,7 +1735,7 @@ func _fill_more() -> void:
 	if not simple and _switch != null and not _switch.visible and shell.command("simple_mode") != null:
 		quick.append("simple_mode")
 	_more.add_tiles(quick)
-	for menu: Array in Shell.touch_menus():
+	for menu: Array in Commands.touch_menus():
 		var name: String = str(menu[0])
 		var open: bool = _more_open.has(name)
 		_more.add_section(name, open, func() -> void:
@@ -1789,11 +1805,11 @@ func _menu_rows(items: Array, under: String) -> Array:
 		seen[item] = true
 		if item.begins_with(">"):
 			var kind: String = item.substr(1)
-			if Shell.SUBMENUS.has(kind):
-				rows.append_array(_menu_rows(Shell.SUBMENUS[kind] as Array,
-					str(Shell.SUBMENU_WORDS.get(kind, kind))))
+			if Commands.SUBMENUS.has(kind):
+				rows.append_array(_menu_rows(Commands.SUBMENUS[kind] as Array,
+					str(Commands.SUBMENU_WORDS.get(kind, kind))))
 			continue
-		var command: Shell.Command = shell.command(item)
+		var command: Commands.Command = shell.command(item)
 		if command == null:
 			continue
 		var label: String = command.words
@@ -1810,7 +1826,7 @@ func more_holds(command: String) -> bool:
 		return false
 	if shell._shown(QUICK).has(command):
 		return true
-	for menu: Array in Shell.touch_menus():
+	for menu: Array in Commands.touch_menus():
 		for row: Array in _menu_rows(menu[1] as Array, ""):
 			if row[1] == command:
 				return true
@@ -1957,7 +1973,7 @@ class RowPicture extends Control:
 
 	func _colour() -> Color:
 		var library: PartLibrary = phone.app.get("_library")
-		var builder: Builder = phone.app.get("_builder")
+		var builder: Builder = DocumentManager.active_doc(phone.app).builder
 		return Color(library.color(builder.held_color).shown, 1.0)
 
 	func _draw() -> void:

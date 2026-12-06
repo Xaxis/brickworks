@@ -70,18 +70,48 @@ Each is explained on [Moving and changing parts](/docs/changing-parts).
 
 ![The menu that opens on a right-click on a part, with ways to select what is like it or connected to it, hide it, paint it, copy it and more.](/docs/img/selecting-menu.webp "A right-click on a part opens its menu.")
 
-Right-click a part and its menu has, from the top:
+Right-click a part and its menu has, from the top. Every row says what its menu row says, with its key, so a command is called one thing wherever you meet it:
 
-- **Ask Claude about this…**, with the assistant on ([Designing with AI](/docs/ai)), and **Ask Claude to brace this…** while **View › Stress** shows the part weak; **Comment on it…**, pinned to the part.
-- **Select everything joined to it**, **Select the same part**, **Select the same colour**.
+- **Ask Claude about this…**, with the assistant on ([Designing with AI](/docs/ai)), and **Ask Claude to brace this…** while **View › Stress** shows the part weak; **Comments…**, a comment pinned to the part.
+- Under **Select**: **Everything connected**, **Same part**, **Same colour**.
 - **Hide** and **Show only the selection**.
 - **Copy**, **Duplicate**, **Delete**.
-- **Paint with** the colour in hand, **Split into smaller parts**, **Merge into bigger parts**, **Replace…** (the parts like it, a click on one swaps it) and **Printed versions…**.
+- **Paint the selection**, its swatch the colour in hand, **Split into smaller parts**, **Merge into bigger parts**, **Replace…** (the parts like it, a click on one swaps it) and **Printed versions…**.
 - **Swing on its hinge**, for a part that hangs from one.
 - **Move to previous step**, **Move to next step** and **Move to step…**, for the [build steps](/docs/instructions).
 - **Make a sub-assembly…** and **Properties**.
 
+Other right-clicks have their own menus:
+
+- **On a sub-assembly** (one click takes all of it): **Edit inside the sub-assembly**, **Rename the sub-assembly…**, **Make this copy unique**, **Ungroup**, then selecting, hiding, copying, painting and moving it between steps as one.
+- **On the timeline**: the step showing named (**Name the step…**), ended (**Next step**), split off (**New step from selection**), moved earlier or later, merged or deleted, and its **Instructions…** and **Parts list**.
+- **On empty space** round the model: **Paste**, **Select all**, **Select nothing**, **Show everything**, **Unlock everything**, **Fit the model**, the usual view, the **Stud grid** and **Find a command…**.
+
 Every row and its key: [On a part](/docs/menus#on-a-part).
+
+<!-- covers
+ui:right-click menus
+-->
+
+## The radial menu {#radial-menu}
+<!-- covers
+ui:radial menu
+scene:ui/components/bw_radial_menu
+-->
+
+![The radial menu round a part of the red car: Turn at the top, Colour, Copy, Connected, Delete lit at the foot with its key under the ring, Hide, Swap and More, and a hole in the middle that keeps the part in sight.](/docs/img/selecting-radial.webp "Hold the right button on a part: its radial menu.")
+
+Hold the right button down on a part, without moving, and its most used commands come up in a ring round the pointer. Move toward one and let go to do it; let go back in the middle, or press [[Esc]], and nothing is done. A plain right-click still opens the whole menu on the part.
+
+Each command always has the same place, so your hand learns it:
+
+- **On a part:** Turn at the top, then round to the right Colour, Copy, Connected (everything joined to it), Delete at the foot, Hide, Swap (or Hinge on a part that hangs from one) and More, the whole menu on the part.
+- **On several selected parts:** the same, with Group (make them a sub-assembly) in Swap's place.
+- **On empty space:** Last part (the part you placed last, in your hand), View, Paste, Redo, Search the parts, Undo, Steps and More (every command).
+
+An item with an arrow opens a second ring in the same place: rest on it or carry on past it. **Colour** lists the colours the part is made in, the ones you chose here last first, and shows each on the part as you pass it, changing nothing until you let go; **Hide** has Hide, Only this and Show all; **View** has Top, Side, Front, Left and Fit. Let go on Colour, Hide or View at once and it paints with the colour in hand, hides, or fits.
+
+Once you know where a command is, a quick flick toward it chooses it without waiting for the ring. On a phone or a tablet, hold a finger on the part, slide to a command and lift; lift without sliding and the ring stays up to be tapped. From the keyboard, the menu key or [[Shift+F10]] opens it for the selection: the arrows move round it, [[Enter]] chooses, 1 to 8 choose clockwise from the top, and the menu key again opens the whole menu. In [Simple](/docs/simple) the right button opens Simple's own ring: Turn, Colour, Copy and Delete on a part, Undo, Redo, Fit and Search on empty space.
 
 ## Swing on a hinge {#swing}
 

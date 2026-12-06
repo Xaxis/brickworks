@@ -238,6 +238,29 @@ func _build() -> void:
 		ai_design_wanted.emit())
 	page.add_child(ai)
 
+	# Settings, Sound and touch: a page of its own too (SoundSettings), its
+	# link on Reduce motion's line.
+	_sound_page = ScrollContainer.new()
+	_sound_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_sound_page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_sound_page.visible = false
+	column.add_child(_sound_page)
+	var sound_inset := MarginContainer.new()
+	sound_inset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sound_inset.theme_type_variation = &"DockContent"
+	_sound_page.add_child(sound_inset)
+	var sound_column := VBoxContainer.new()
+	sound_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sound_column.theme_type_variation = &"DialogColumn"
+	sound_inset.add_child(sound_column)
+	_sound_back = Look.link("‹ Back to Settings", 12)
+	_sound_back.accessibility_name = "Back to Settings"
+	_sound_back.pressed.connect(func() -> void: _show_sound(false))
+	sound_column.add_child(_sound_back)
+	sound = SoundSettings.new()
+	sound.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sound_column.add_child(sound)
+
 	var done := Button.new()
 	# Close, as every window and panel of the app closes (Look.CLOSE).
 	done.text = "Close"
@@ -927,6 +950,10 @@ func _done_note_choice(column: VBoxContainer) -> void:
 	column.move_child(line, reduce_motion.get_index())
 	column.remove_child(reduce_motion)
 	line.add_child(reduce_motion)
+	# The line's words at the settings' size, once for the line rather than
+	# set on each box in it.
+	line.theme = Theme.new()
+	line.theme.default_font_size = 12
 	done_note = CheckBox.new()
 	done_note.text = "Say when a long job is done"
 	done_note.tooltip_text = ("A design, a Best render, the render queue or a build video "
@@ -934,11 +961,53 @@ func _done_note_choice(column: VBoxContainer) -> void:
 		+ "attention, or in a browser, a notification says so.")
 	done_note.button_pressed = DoneNote.wanted()
 	done_note.focus_mode = Control.FOCUS_NONE
-	done_note.add_theme_font_size_override("font_size", 12)
 	done_note.toggled.connect(func(on: bool) -> void:
 		DoneNote.want(on)
 		changed.emit())
 	line.add_child(done_note)
+	# Settings, Sound and touch: its page, the link saying whether it is on.
+	sound_open = Look.link("", 12)
+	sound_open.accessibility_name = "Sound and touch"
+	sound_open.tooltip_text = "Each sound of building on or off, how loud, and a phone's buzz"
+	sound_open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sound_open.pressed.connect(func() -> void: _show_sound(true))
+	line.add_child(sound_open)
+	_say_sound()
+	FeelEvents.hub().changed.connect(_say_sound)
+
+
+## Settings, Sound and touch: the link on Reduce motion's line, the page, and
+## its way back.
+var sound_open: LinkButton
+var sound: SoundSettings
+var _sound_page: ScrollContainer
+var _sound_back: LinkButton
+
+
+## The link's words: whether sound is on ("Sound and touch: on…").
+func _say_sound() -> void:
+	if sound_open != null:
+		sound_open.text = tr("Sound and touch: on…") if FeelAudio.on() else tr("Sound and touch: off…")
+
+
+## The Sound and touch page in place of the settings, or back.
+func _show_sound(on: bool) -> void:
+	_sound_page.visible = on
+	_settings.visible = not on
+	_ai_page.visible = false
+	_title.text = "Settings: Sound and touch" if on else "Settings"
+	if on:
+		sound.show_kept()
+	else:
+		_say_sound()
+		_fit_settings()
+
+
+## Settings opened at its Sound and touch page (Tools, Sound and touch…,
+## the status line's speaker).
+func open_sound() -> void:
+	open()
+	_show_sound(true)
 
 
 ## Settings, Updates: Automatic, Ask first or Off (Updater.MODES).
@@ -1170,6 +1239,7 @@ func _show_designer() -> void:
 func _show_ai(on: bool) -> void:
 	_ai_page.visible = on
 	_settings.visible = not on
+	_sound_page.visible = false
 	_title.text = "Settings: AI" if on else "Settings"
 	if on:
 		ai.show_kept()
@@ -1198,6 +1268,7 @@ func _show_face(face: String) -> void:
 	_none.visible = false
 	_settings.visible = not keys
 	_ai_page.visible = false
+	_sound_page.visible = false
 	_title.text = "Keys and controls" if keys else "Settings"
 	if face == _face:
 		return
@@ -1305,4 +1376,8 @@ func controls_by_name() -> Dictionary:
 	if _ai_page.visible:
 		named.merge(ai.controls_by_name())
 		named["ai_back"] = _back
+	named["sound_settings"] = sound_open
+	if _sound_page.visible:
+		named.merge(sound.controls_by_name())
+		named["sound_back"] = _sound_back
 	return named

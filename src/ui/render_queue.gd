@@ -170,8 +170,8 @@ func close() -> void:
 func add(chosen: RenderSettings = null, view_name: String = "") -> Item:
 	last_refusal = ""
 	var dialog: Node = _app.get("_render") if _app != null else null
-	var world: BrickWorld = _app.get("_world") if _app != null else null
-	var store: ModelStore = _app.get("_store") if _app != null else null
+	var world: BrickWorld = DocumentManager.active_doc(_app).world if _app != null else null
+	var store: ModelStore = DocumentManager.active_doc(_app).store if _app != null else null
 	var scenery: Dictionary = store.scenery if store != null else {}
 	if world == null or world.brick_count() - scenery.size() <= 0:
 		last_refusal = "There is nothing on the baseplate to render yet."
@@ -219,7 +219,7 @@ var last_refusal: String = ""
 ## model keeps no view or there is nothing to draw.
 func add_views(chosen: RenderSettings = null) -> Array[Item]:
 	var added: Array[Item] = []
-	var world: BrickWorld = _app.get("_world") if _app != null else null
+	var world: BrickWorld = DocumentManager.active_doc(_app).world if _app != null else null
 	var views: Array = world.saved_views if world != null else []
 	if views.is_empty():
 		last_refusal = ("The model keeps no views yet: %s keeps one."
@@ -574,7 +574,7 @@ func _refresh() -> void:
 	_pause_button.text = "Go on" if paused else "Pause"
 	_pause_button.disabled = not paused and waiting() == 0
 	_finish_button.disabled = _current == null or not _current.settings.traced_here()
-	var world: BrickWorld = _app.get("_world") if _app != null else null
+	var world: BrickWorld = DocumentManager.active_doc(_app).world if _app != null else null
 	_add_views_button.disabled = world == null or world.saved_views.is_empty()
 	var finished: int = 0
 	for item: Item in items:
@@ -701,7 +701,7 @@ func _process(_delta: float) -> void:
 	# strip comes up along its foot.
 	if visible and _app != null:
 		# A view saved, or the last taken out, with the panel open.
-		var world: BrickWorld = _app.get("_world")
+		var world: BrickWorld = DocumentManager.active_doc(_app).world
 		if world != null and _add_views_button.disabled != world.saved_views.is_empty():
 			_add_views_button.disabled = world.saved_views.is_empty()
 		var room: Rect2 = _room()

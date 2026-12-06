@@ -200,7 +200,7 @@ func _kept(input: Dictionary, name: String) -> String:
 			% str(one["name"]) + "Nothing changed.")
 	if not making and one.is_empty():
 		return _none_called(name)
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	var wanted_assembly: String = Quotes.off(str(input.get("assembly", "")))
 	var assembly_given: bool = input.has("assembly") or input.has("assembly_bricks")
@@ -294,8 +294,8 @@ func _kept(input: Dictionary, name: String) -> String:
 func _bricks_named(given: Variant, field: String) -> Variant:
 	if not given is Array:
 		return "%s= is a list of part numbers from look_at_model. Nothing changed." % field
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var ids: Array = []
 	var unknown := PackedStringArray()
 	for raw: Variant in given:
@@ -312,9 +312,9 @@ func _bricks_named(given: Variant, field: String) -> Variant:
 
 ## Every part of the open model, or of the person's selection, by number.
 func _ids_from(from: String) -> Array:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
-	var builder: Builder = app.get("_builder")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var out: Array = []
 	if from == "selection":
 		for brick_id: Variant in builder.selection.keys():
@@ -347,7 +347,7 @@ static func _part_given(raw: Variant, library: PartLibrary) -> Variant:
 ## (PartsBin._assembly_named): the assembly its parts all are, else
 ## "Sub-assembly" in the person's language, as theirs once kept.
 func _assembly_named(ids: Array) -> String:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var group: String = ""
 	for n: int in ids.size():
 		var brick: BrickWorld.Brick = world.get_brick(int(ids[n]))
@@ -457,9 +457,9 @@ func _placed(input: Dictionary, name: String) -> String:
 	if not (rot is int or rot is float) or float(rot) != floorf(float(rot)):
 		return "rot= is a whole number of quarter turns, 0 to 3. Nothing changed."
 	var library: PartLibrary = app.get("_library")
-	var builder: Builder = app.get("_builder")
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	# The parts made here it places, from its table, before its lines are
 	# read: a line names one of them, and its shape is waited for below.
 	var lines: String = Carry.kept_lines(entry, library)

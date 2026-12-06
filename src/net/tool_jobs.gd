@@ -130,8 +130,8 @@ func running() -> Entry:
 static func long_call(tool: String, input: Dictionary, app: Node) -> Dictionary:
 	if app == null:
 		return {}
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var bar: ModelBar = app.get("_bar")
 	var built: bool = world != null and store != null \
 		and world.brick_count() - store.scenery.size() > 0
