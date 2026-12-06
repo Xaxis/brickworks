@@ -416,6 +416,18 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `commands_adapter.gd` only. `studioshell probe` checks each of
   these at its window and takes pictures (`--pictures=DIR`, PROBE_SIZE 1280x800,
   1920x1080; `--phone` at 390x844).
+  Light or dark is one switch for every surface (ngint 12-06): `BwTheme.set_dark(tree, dark)`
+  calls `retheme()` on the group `BwTheme.FOLLOWS` (the frame redresses every control in
+  either theme, the parts browser, Simple's layer, the ring); the top bar is dark in both
+  (`StudioLook.header_theme`). The app has no light setting a person can choose yet: the
+  old columns' contents, the docks' rails and the status line do not follow it. With the
+  ring up the bars at the selection stand aside (`Main.radial_up`). The bar's Colour and
+  Shift+C open the column the colours are in (`Main._find_colour`). The integrated studio
+  is walked as a person builds by `ngint_walk probe` (`--walk=full|simple|phone`,
+  `--only=dark|light`, `--pictures=DIR`): a new model, 20 parts from the browser, select and
+  drag, turn and colour by the bar, the ring and the keys, a hinge, the steps, save and open
+  again, Share, a picture after each, and checks that nothing of the old frame or twice is
+  on the screen.
 - `menus and toolbar` (`src/ui/shell.gd`, `src/ui/toolbar.gd`): the bar across
   the top holds File, Edit, View, Build, Tools and Help, the model's name and
   Account; every command is defined once in `Shell._define` with its words, its
