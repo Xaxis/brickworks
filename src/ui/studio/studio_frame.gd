@@ -30,6 +30,8 @@ const SelectionBarScript := preload("res://src/ui/studio/selection_bar.gd")
 
 ## How long a note over the model stays, seconds.
 const NOTE_SECONDS := 4.5
+## A window shorter than this has the rail's pictures without their words.
+const COMPACT_BELOW := 720
 
 var app: Node
 var shell: Shell
@@ -212,20 +214,26 @@ func _fit_foot(over_model: Control) -> void:
 			button.text = tr(str(button.get_meta("words", "")))
 	if not worded:
 		wide = make_tools.get_combined_minimum_size().x
-	var room: float = over_model.size.x - view_tools.get_combined_minimum_size().x - 12.0 * 2.0 - 24.0
+	var room: float = over_model.size.x - view_tools.get_combined_minimum_size().x - 12.0 * 2.0 - 24.0 \
+		- (rail.get_combined_minimum_size().x + 12.0 if rail != null else 0.0)
 	var keep: bool = wide <= room
 	for command: String in _make_buttons:
 		var button: Button = _make_buttons[command]
 		button.text = tr(str(button.get_meta("words", ""))) if keep else ""
 	make_tools.reset_size()
 	make_tools.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
-	# The rail's words under its pictures where it stands clear of the making
-	# tools with them; its pictures alone where it would not.
+	# The rail's words under its pictures (the lead, 12-06: kept by folding the
+	# least used under More, not dropped), its pictures alone only in a
+	# window under 720 tall, or a model's room too short for them; the making
+	# tools at the foot beside it, never under it.
 	if rail != null:
 		var tall: float = float(rail.get("labelled_tall"))
-		var foot: float = make_tools.get_combined_minimum_size().y
-		rail.call("set_compact", over_model.size.y > 0.0 and tall + foot + 12.0 * 3.0 > over_model.size.y)
+		var short: bool = get_window().size.y < COMPACT_BELOW
+		rail.call("set_compact", short or (over_model.size.y > 0.0 and tall + 12.0 * 2.0 > over_model.size.y))
 		rail.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+		var beside: float = rail.get_combined_minimum_size().x + 12.0
+		make_tools.offset_left += beside
+		make_tools.offset_right += beside
 
 
 ## The view's tools and the making tools lit as their commands are on (a

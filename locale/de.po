@@ -20684,11 +20684,14 @@ msgstr "Position"
 msgid "Notes"
 msgstr "Notizen"
 
-msgid "Add a note on it"
-msgstr "Eine Notiz dazu"
+msgid "A note on this part"
+msgstr "Eine Notiz zu diesem Teil"
 
-msgid "A comment pinned to this part, for you and anyone building it with you"
-msgstr "Ein Kommentar an diesem Teil, für dich und alle, die mit dir bauen"
+msgid "More tools: %s"
+msgstr "Weitere Werkzeuge: %s"
+
+msgid "A comment pinned to this part, for you and anyone building it with you: Enter pins it"
+msgstr "Ein Kommentar an diesem Teil, für dich und alle, die mit dir bauen: Enter heftet ihn an"
 
 msgid "Which way it faces, in degrees about the up axis"
 msgstr "Wohin es zeigt, in Grad um die senkrechte Achse"
@@ -20701,3 +20704,87 @@ msgstr "Zur Seite gerollt, in Grad"
 
 msgid "This part"
 msgstr "Dieses Teil"
+# Settings, Sound and touch (buildsound): src/core/feel_audio.gd, src/ui/sound_settings.gd.
+msgid "Sound"
+msgstr "Ton"
+
+msgid "Sound and touch…"
+msgstr "Ton und Vibration …"
+
+msgid "Sound and touch: on…"
+msgstr "Ton und Vibration: an …"
+
+msgid "Sound and touch: off…"
+msgstr "Ton und Vibration: aus …"
+
+msgid "Sound and touch"
+msgstr "Ton und Vibration"
+
+msgid "Settings: Sound and touch"
+msgstr "Einstellungen: Ton und Vibration"
+
+msgid "Hear parts snap on, lift and turn, undo and save: all of it on or off at once"
+msgstr "Hören, wie Teile einrasten, sich heben und drehen, Rückgängig und Speichern: alles auf einmal an oder aus"
+
+msgid "Each sound of building on or off, how loud, and a phone's buzz as parts go on"
+msgstr "Jeden Ton beim Bauen an oder aus, wie laut, und das Vibrieren des Handys, wenn Teile einrasten"
+
+msgid "Each sound of building on or off, how loud, and a phone's buzz"
+msgstr "Jeden Ton beim Bauen an oder aus, wie laut, und das Vibrieren des Handys"
+
+msgid "Every sound of building, on or off at once"
+msgstr "Alle Töne beim Bauen, auf einmal an oder aus"
+
+msgid "Volume"
+msgstr "Lautstärke"
+
+msgid "Quiet out of the box. The computer's own volume, and a phone's silent switch, still have their say."
+msgstr "Anfangs leise. Die Lautstärke des Computers und der Stummschalter des Handys gelten weiterhin."
+
+msgid "What you hear"
+msgstr "Was du hörst"
+
+msgid "Parts snapping on"
+msgstr "Teile rasten ein"
+
+msgid "By what each is: a plate, a brick, a Technic pin, a tyre"
+msgstr "Je nach Teil: eine Platte, ein Stein, ein Technic Pin, ein Reifen"
+
+msgid "Lifting a part"
+msgstr "Ein Teil anheben"
+
+msgid "A spot that is taken"
+msgstr "Ein besetzter Platz"
+
+msgid "Two dull knocks where a part cannot go"
+msgstr "Zwei dumpfe Klopfer, wo ein Teil nicht hinpasst"
+
+msgid "Steps of a turn or a hinge"
+msgstr "Schritte einer Drehung oder eines Scharniers"
+
+msgid "Undo and redo"
+msgstr "Rückgängig und Wiederholen"
+
+msgid "Saving, and a step done"
+msgstr "Speichern und ein fertiger Bauschritt"
+
+msgid "Nothing on menus, on hovering or as you type."
+msgstr "Nichts bei Menüs, beim Darüberfahren oder beim Tippen."
+
+msgid "What you feel"
+msgstr "Was du spürst"
+
+msgid "Buzz as you build"
+msgstr "Beim Bauen vibrieren"
+
+msgid "A light tap as a part seats, two as a spot is taken, a tick for each step of a turn"
+msgstr "Ein leichtes Tippen, wenn ein Teil einrastet, zwei bei einem besetzten Platz, ein Ticken bei jedem Schritt einer Drehung"
+
+msgid "Off when Reduce motion is on, unless you turn it on here."
+msgstr "Aus, wenn „Bewegung reduzieren“ an ist, außer du schaltest es hier ein."
+
+msgid "Sound is on: click to mute it. Right-click for Sound and touch."
+msgstr "Ton ist an: klicken zum Stummschalten. Rechtsklick für Ton und Vibration."
+
+msgid "Sound is off: click to hear parts snap on again. Right-click for Sound and touch."
+msgstr "Ton ist aus: klicken, um Teile wieder einrasten zu hören. Rechtsklick für Ton und Vibration."

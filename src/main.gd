@@ -613,6 +613,8 @@ var _hint: ControlsHint
 var _picker: PickImage
 var _mosaic_source: Image
 var _playback: BuildPlayback
+## Building heard and felt (FeelAudio): Settings, Sound and touch.
+var _feel_audio: FeelAudio
 var _outline: SelectionOutline
 var _gizmo: ViewCube
 var _turning: PivotMark
@@ -4334,9 +4336,9 @@ func _say_selected(count: int, whole: String) -> void:
 		if not whole.is_empty() and _builder.at_a_step() and _verbs != null \
 			and _verbs.assemblies != null else 0
 	if count == 0:
-		_bar.say("")
+		_bar.say_hint("")
 	elif of_all > count:
-		_bar.say("%s selected, %d of its %d parts on at this step — double-click edits inside a sub-assembly"
+		_bar.say_hint("%s selected, %d of its %d parts on at this step — double-click edits inside a sub-assembly"
 			% [Assemblies.label(whole), count, of_all])
 	elif not whole.is_empty():
 		# A click took a sub-assembly whole: which, and the way to one
@@ -4346,10 +4348,10 @@ func _say_selected(count: int, whole: String) -> void:
 		# selected — … C paints" at a set's fifth step, its house taken
 		# whole, said neither, and a colour then painted 149 parts
 		# (appwalk).
-		_bar.say("%s selected, %d parts — double-click edits inside a sub-assembly"
+		_bar.say_hint("%s selected, %d parts — double-click edits inside a sub-assembly"
 			% [Assemblies.label(whole), count])
 	else:
-		_bar.say(Keymap.filled("%d selected — {copy|copies}, {lift|moves}, {rotate_held|turns}, {paint|paints}, {delete|removes}")
+		_bar.say_hint(Keymap.filled("%d selected — {copy|copies}, {lift|moves}, {rotate_held|turns}, {paint|paints}, {delete|removes}")
 			% count)
 
 
@@ -8222,13 +8224,14 @@ func _build_ui() -> void:
 	pins_clock.timeout.connect(_pins_again)
 	add_child(pins_clock)
 	pins_clock.start()
-	_builder.placed.connect(func(id: int, _part: String) -> void:
+	_builder.placed.connect(func(id: int, part: String) -> void:
 		_last_put = id
 		_sample_untouched = false
-		# Settled onto its studs with a click (BuildFeel); Simple seats what
-		# it puts down its own way (SimpleLayer._seat).
-		if _layer != &"simple":
-			_builder.settle(id)
+		# Seated, for the hand to hear and feel (FeelEvents, FeelAudio), and
+		# its picture settling onto its studs in the same frame (_settle_on_seat).
+		var seated: BrickWorld.Brick = _builder.world.get_brick(id)
+		FeelEvents.fire(FeelEvents.SEAT, {"brick": id, "part": part,
+			"colour": seated.color_code if seated != null else -1})
 		# A part the model holds below the ground goes through the floor,
 		# and the model stays where it stands: said, as the reason it looks
 		# sunk into the baseplate. In plates and bricks, never LDU: "110 LDU
@@ -8349,6 +8352,15 @@ func _build_ui() -> void:
 			for piece: String in Builder.refusal_pieces(str(outcome["why"]), str(outcome["held"])):
 				said.append(tr(piece))
 			_bar.say(" — ".join(said)))
+	# Building heard and felt (Settings, Sound and touch): a snap as a part
+	# seats, a lift, a refusal, a turn's notches, undo, a save; on a phone a
+	# buzz. It answers FeelEvents, said where each happens.
+	_feel_audio = FeelAudio.new()
+	_feel_audio.name = "FeelAudio"
+	_feel_audio.library = _library
+	add_child(_feel_audio)
+	# The settle (BuildFeel) hears the same seat the snap does.
+	FeelEvents.hub().fired.connect(_settle_on_seat)
 	# Watch it go up, in the order it would be built, rather than find
 	# it already there.
 	_playback = BuildPlayback.new()
@@ -10937,14 +10949,15 @@ func _fit_bin(opening: SideDock = null) -> void:
 
 
 ## Under the studio's frame (studioshell): the parts column is three tiles
-## across at the least and five at the most, and the properties' 300 wide,
+## across at the least and five at the most, and the properties' 312 wide,
 ## so a laptop's 1280 shows the parts, the model (its half, BOTH_SHARE) and
 ## what is selected together, as Figma and Blender show theirs.
 const FRAME_LEAST_ACROSS := 3
 const FRAME_MOST_ACROSS := 5
-## The properties' column under the frame: 300, as the compact properties
-## under the bin fitted in less, so at 1280 the model keeps over half.
-const FRAME_SIDE_WIDE := 300.0
+## The properties' column under the frame: 312, so at 1280 the model keeps
+## over half (at 300 the card's rows of three fields ran a few units past
+## its edge and cut "of 16" and "LDraw 0").
+const FRAME_SIDE_WIDE := 312.0
 
 
 ## A right-hand column's width on a desktop: the properties' as the person
@@ -11265,36 +11278,85 @@ func _mount_selection_card() -> void:
 	_selection_card = SelectionCardScript.new()
 	_selection_card.shell = _shell
 	_selection_card.thumbnails = _thumbnails
-	_selection_card.all_colours = _colours_for_parts
+	_selection_card.all_colours = _all_colours_shown
+	_selection_card.colours_total = func() -> int: return _bin.colour_total if _bin != null else 0
 	_selection_card.paint = func(code: int) -> void:
 		_on_color_chosen(code)
 		_on_swatch_pressed(code)
-	_selection_card.size_flags_stretch_ratio = 1.6
+	_selection_card.pin_note = _pin_note
+	_selection_card.fit_tall = true
 	var holder: Control = _side.get_parent()
+	# On the theme's Dock panel: with none, the model showed through the card
+	# and its grey words were lost on the sky.
+	var back := PanelContainer.new()
+	back.name = "InspectPanel"
+	back.theme = StudioFrameScript.StudioLook.theme()
+	back.theme_type_variation = &"Dock"
 	var column := VBoxContainer.new()
 	column.name = "InspectColumn"
-	column.theme = StudioFrameScript.StudioLook.theme()
+	back.add_child(column)
 	holder.remove_child(_side)
 	column.add_child(_selection_card)
 	column.add_child(_side)
 	_side.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	holder.add_child(column)
-	column.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_props_dock.content = column
+	holder.add_child(back)
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_props_dock.content = back
 	# The column was the dock's content and was hidden with it while folded.
 	_side.visible = true
 	_shell.inspector.put_away = true
 	_shell.inspector.visible = false
+	# No prose in the column (12-06): the tree folded at its foot without its
+	# line of how, and the full colour grid out of sight until All asks for
+	# it, without its note.
 	_shell.outliner.set_open(false)
-	# The colour grid folded under the card until asked for (All colours,
-	# Shift+C, the bar's Colour): open, it stood under the card's own swatches,
-	# two sets of colours that paint the same part (ngint, 12-06). As the
-	# person last left it under the frame, kept apart from the bin's own
-	# "colour_open", which the bin's column sets as it is laid out.
-	if _bin.colours != null:
-		_bin.colours.call("set_open", bool(ShellPrefs.value("frame_colour_open")))
-		_bin.colours.connect(&"toggled", func(open: bool) -> void:
-			ShellPrefs.put("frame_colour_open", open))
+	_shell.outliner.wordless = true
+	if _bin != null:
+		_bin.wordless = true
+		if _bin.colours != null:
+			_bin.colours.visible = false
+
+
+## All in the selection card's colour: every colour in a popover by it.
+func _all_colours_shown() -> void:
+	if _selection_card != null:
+		_open_colours(_selection_card.controls_by_name().get("inspect_all_colours"))
+
+
+## Every colour, the colour grid with its search, in a popover by
+## [param anchor] (the card's All, the parts' swatch): under the frame the
+## right column has no colour section of its own (the lead, 12-06). The
+## grid is the bin's, lent to the popover and given back as it closes.
+func _open_colours(anchor: Control) -> void:
+	if _bin == null or _bin.colours == null or anchor == null or not anchor.is_visible_in_tree():
+		return
+	# The grid's box: the section's header row's own box.
+	var box: Control = _bin.colours.section_head.get_parent().get_parent() as Control
+	if box == null or box.get_parent() != _bin.colours:
+		BwPopover.close_any()
+		return
+	if not _bin.colours.is_open():
+		_bin.colours.set_open(true)
+	_bin.colours.remove_child(box)
+	# Its own size: the grid's height was the hidden section's, two rows.
+	box.custom_minimum_size = COLOURS_SIZE
+	var popover: BwPopover = BwPopover.open_at(anchor, box, tr("Colour"))
+	popover.closed.connect(func() -> void:
+		if box.get_parent() != null:
+			box.get_parent().remove_child(box)
+		box.custom_minimum_size = Vector2.ZERO
+		_bin.colours.add_child(box))
+
+
+## The colour popover's size: the search beside All, and the grid's groups
+## (Solid, Transparent, …) to scroll through.
+const COLOURS_SIZE := Vector2(340.0, 380.0)
+
+
+## A note typed in the selection card, pinned to its part as File,
+## Comments… pins one: true when it was.
+func _pin_note(brick_id: int, text: String) -> bool:
+	return _together != null and _together.call("pin_comment", brick_id, text) != null
 
 
 ## On a phone, what is selected in a sheet from the foot of the screen
@@ -11311,6 +11373,7 @@ func _inspect_on_phone() -> void:
 	card.paint = func(code: int) -> void:
 		_on_color_chosen(code)
 		_on_swatch_pressed(code)
+	card.pin_note = _pin_note
 	card.custom_minimum_size = Vector2(0, Phone.px(get_viewport(), 360.0))
 	sheet.body().add_child(card)
 	await sheet.ask(self)
@@ -11337,6 +11400,10 @@ func _find_colour() -> void:
 
 func _colours_for_parts() -> void:
 	if _props_dock == null or _bin == null or _bin.colours == null:
+		return
+	# Under the frame, in a popover by the parts' swatch.
+	if _selection_card != null and parts_dock() != null:
+		_open_colours(parts_dock().find_child("Swatch", true, false) as Control)
 		return
 	if not _props_dock.is_open():
 		_props_dock.set_open(true)
@@ -13585,6 +13652,16 @@ func _make_radial() -> void:
 ## The ring for the probes and the checks (src/dev/radial_menu_probe.gd).
 func radial_menu() -> CanvasLayer:
 	return _radial
+
+
+## A part seated by the person's own hand (FeelEvents.SEAT): its picture
+## pressed onto its studs and back (BuildFeel), as its snap plays
+## (FeelAudio) on the same event. Simple seats what it puts down its own way
+## (SimpleLayer._seat).
+func _settle_on_seat(event: StringName, detail: Dictionary) -> void:
+	if event != FeelEvents.SEAT or _layer == &"simple" or not detail.has("brick"):
+		return
+	_builder.settle(int(detail["brick"]))
 
 
 ## Whether the ring has the press or is up: the bar at the selection stands

@@ -149,6 +149,42 @@ func _ready() -> void:
 	_selected = _cell(row, "How many parts are selected")
 	_settings = _cell(row, "What a part snaps to, and how far a turn goes: both on the toolbar")
 	_zoom = _cell(row, "How big one stud is on the screen at the middle of the view")
+	_speaker(row)
+
+
+## The quick mute at the line's far end (Settings, Sound and touch): the
+## speaker, crossed while sound is off. A click turns every sound of
+## building on or off; a right click opens Sound and touch.
+var mute: Button
+
+
+func _speaker(row: Container) -> void:
+	mute = Button.new()
+	mute.flat = true
+	mute.focus_mode = Control.FOCUS_NONE
+	mute.accessibility_name = "Sound"
+	mute.custom_minimum_size = Vector2(22, 18)
+	mute.expand_icon = true
+	mute.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mute.modulate = Color(1, 1, 1, 0.82)
+	mute.gui_input.connect(func(event: InputEvent) -> void:
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT \
+				and shell != null:
+			shell.run("sound_settings")
+			mute.accept_event())
+	mute.pressed.connect(func() -> void: FeelAudio.set_on(not FeelAudio.on()))
+	row.add_child(mute)
+	_show_speaker()
+	FeelEvents.hub().changed.connect(_show_speaker)
+
+
+func _show_speaker() -> void:
+	var on: bool = FeelAudio.on()
+	mute.icon = Icons.icon_for("res://assets/ui/tools/%s.svg" % ("sound" if on else "sound_off"), 16.0,
+		Icons.density(self) if is_inside_tree() else 1.0)
+	mute.tooltip_text = ("Sound is on: click to mute it. Right-click for Sound and touch." if on
+		else "Sound is off: click to hear parts snap on again. Right-click for Sound and touch.")
 
 
 func _label(row: Container, alpha: float) -> Label:
@@ -170,6 +206,7 @@ func only_the_work() -> void:
 		(label.get_meta("line") as Control).visible = false
 	_weight.visible = false
 	_weight_join.visible = false
+	mute.visible = false
 	visible = Working.is_busy()
 
 
@@ -320,6 +357,9 @@ func _fit() -> void:
 		needed += weight_wide
 	if show_folder.visible:
 		needed += show_folder.get_combined_minimum_size().x
+	# The speaker at the far end stays, whatever the room.
+	if mute.visible:
+		needed += mute.get_combined_minimum_size().x
 	for least: Label in [_zoom, _settings, _size, _weight, _selected, _place, counts]:
 		if needed <= room:
 			break

@@ -80,12 +80,29 @@
    ],
    "crop": "@opened",
    "pad": 0,
-   "alt": "Settings: Invert zoom direction, Navigate like Studio, Keys like Brickworks and Graphics, Interface size 100% and Language, Reduce motion and Say when a long job is done, New models start on, Assistant (AI) with AI: Claude…, and the version and Updates at the foot.",
+   "alt": "Settings: Invert zoom direction, Navigate like Studio, Keys like Brickworks and Graphics, Interface size 100% and Language, Reduce motion, Say when a long job is done and Sound and touch: on…, New models start on, Assistant (AI) with AI: Claude…, and the version and Updates at the foot.",
    "caption": "Tools › Settings… (,) in the desktop app; a browser has no Graphics or Updates.",
    "features": [
     "ui:navigation presets",
     "ui:interface languages",
     "ui:a long job says when it is done"
+   ]
+  },
+  {
+   "id": "panels-sound",
+   "source": "app",
+   "setup": [
+    {
+     "run": "sound_settings",
+     "after": 40
+    }
+   ],
+   "crop": "@opened",
+   "pad": 0,
+   "alt": "Settings: Sound and touch: Sound on, Volume at 30%, then What you hear with six switches on: Parts snapping on, Lifting a part, A spot that is taken, Steps of a turn or a hinge, Undo and redo, Saving and a step done.",
+   "caption": "Settings › Sound and touch: on…, or Sound and touch… in Find a command. A phone adds Buzz as you build.",
+   "features": [
+    "ui:sound and touch"
    ]
   },
   {

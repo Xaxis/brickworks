@@ -25,6 +25,18 @@ def standin(args: list[str], env: dict[str, str] | None = None,
                           env=env if env is not None else dict(os.environ), pass_fds=pass_fds)
 
 
+def test_a_slow_ask_is_asked_again_and_judged_by_its_fastest():
+    # Over the bar once on a busy machine: asked again, and the fastest counts.
+    assert thumbnail_check.fastest(3381, iter([2050]).__next__) == [3381, 2050]
+    # Under the bar: asked once.
+    assert thumbnail_check.fastest(1964, lambda: 1 / 0) == [1964]
+    # Slow every time: still slow, after AGAIN more asks, and the check fails.
+    tries = thumbnail_check.fastest(3500, lambda: 3400)
+    assert tries == [3500] + [3400] * thumbnail_check.AGAIN and min(tries) > thumbnail_check.MOST_MS
+    # No picture on asking again: no more asks.
+    assert thumbnail_check.fastest(3500, lambda: None) == [3500]
+
+
 def test_the_stand_in_runs_the_command_on_the_files_the_binds_stand_for(tmp_path):
     folder = tmp_path / "factory"
     folder.mkdir()

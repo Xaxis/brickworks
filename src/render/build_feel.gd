@@ -41,8 +41,6 @@ const OUTLINE_PX := 3.5
 ## JointMarks' own mark on its top; a hole's or a pin's the same.
 const RING_IN := 6.2
 const RING_OUT := 10.0
-## The click's loudness, dB: quiet, under the interface's own sounds.
-const CLICK_DB := -16.0
 
 const RING_SHADER := """shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
@@ -120,10 +118,8 @@ var _settle_us: int = 0
 var _press: float = 0.0
 var _drew: Dictionary = {}
 
-var _click: AudioStreamPlayer
-## How many settles began and how many clicks played, for the probes.
+## How many settles began, for the probes.
 var settles: int = 0
-var clicks: int = 0
 
 
 func _ready() -> void:
@@ -323,14 +319,12 @@ func outlined() -> int:
 # -- the settle -------------------------------------------------------------------
 
 
-## [param brick], just put down, drawn pressing onto its studs and back, and
-## the click played when Settings asks for it. Nothing moves when another
-## moves the model's picture already (Simulate, a handle's drag, Simple's own
-## seat), or under reduced motion; the click still plays.
+## [param brick], just put down, drawn pressing onto its studs and back, on
+## the seat FeelAudio snaps on (Main._settle_on_seat). Nothing moves when
+## another moves the model's picture already (Simulate, a handle's drag,
+## Simple's own seat), or under reduced motion.
 func settle(brick: int) -> void:
 	stop()
-	if bool(ShellPrefs.value("place_sound")):
-		_play_click()
 	var seconds: float = BwTheme.duration("settle")
 	var placed: BrickWorld.Brick = world.get_brick(brick) if world != null else null
 	if placed == null or seconds <= 0.0 or ShellPrefs.reduce_motion() \
@@ -404,46 +398,6 @@ func _settle_frame() -> void:
 	at.origin -= _settle_at.basis.y.normalized() * _press * down
 	_drew = {_settling: at}
 	world.set_drawn(_drew)
-
-
-# -- the click --------------------------------------------------------------------
-
-
-## A quiet click: a short knock of plastic, made here, so there is no file
-## to fetch.
-func _play_click() -> void:
-	if _click == null:
-		_click = AudioStreamPlayer.new()
-		_click.name = "Click"
-		_click.stream = click_sound()
-		_click.volume_db = CLICK_DB
-		add_child(_click)
-	clicks += 1
-	_click.play()
-
-
-## 30 ms of a plastic knock at 22,050 Hz: a tick at 3.1 kHz and one at 1.2
-## kHz under it, each gone in a few milliseconds, over a breath of noise.
-static func click_sound() -> AudioStreamWAV:
-	var rate: int = 22050
-	var count: int = int(rate * 0.03)
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	var noise := RandomNumberGenerator.new()
-	noise.seed = 7
-	for n: int in count:
-		var t: float = float(n) / float(rate)
-		var high: float = sin(TAU * 3100.0 * t) * exp(-t / 0.0025)
-		var low: float = sin(TAU * 1200.0 * t) * exp(-t / 0.006) * 0.6
-		var hiss: float = noise.randf_range(-1.0, 1.0) * exp(-t / 0.0015) * 0.35
-		var value: int = clampi(int((high + low + hiss) * 0.5 * 32767.0), -32768, 32767)
-		data.encode_s16(n * 2, value)
-	var made := AudioStreamWAV.new()
-	made.format = AudioStreamWAV.FORMAT_16_BITS
-	made.mix_rate = rate
-	made.stereo = false
-	made.data = data
-	return made
 
 
 func _process(_delta: float) -> void:

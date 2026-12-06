@@ -75,35 +75,94 @@ next; a release that cannot promise that says so at the top of its notes.
 
 ## Cutting one
 
-On the machine with the part library (`assets/generated/`, which
-`tools/doctor.sh` checks):
+One command builds and checks all three systems from one commit, on the
+machine with the part library (`assets/generated/`, which
+`tools/doctor.sh` checks). It uploads, publishes, tags and links nothing.
 
 ```sh
-# 1. The version, in VERSION, project.godot and CHANGELOG.md at once.
-#    [Unreleased] becomes the release's section, dated today.
-tools/release.py version --set 0.2.0
-#    Write the section: one plain paragraph on what the release means to a
-#    person, then Added / Changed / Fixed. Then:
-tools/release.py version                       # all three agree
-git -c user.name=Xaxis -c user.email=william.neeley@gmail.com \
-  commit -m "Release 0.2.0" VERSION project.godot CHANGELOG.md && git push
+# 1. The release's words first: under [Unreleased] in CHANGELOG.md, one plain
+#    paragraph on what the release means to a person, then Added / Changed /
+#    Fixed. They land on main like any change.
 
-# 2. Build. 22 minutes for 0.1.0 at a load of about 60 (each export is
-#    five to seven of them); it queues itself on `heavy`. Writes
-#    dist/0.2.0/ and reads every package back: versions, architectures,
-#    signatures, contents.
-tools/release.py build
+# 2. Build it, check it and run it, from what main holds, as 0.2.0:
+tools/release/desktop.sh 0.2.0 --plan      # what it will do, doing nothing
+tools/release/desktop.sh 0.2.0             # [--ref=REF] [--sign]
+#    Ends `READY desk-0.2.0 in N min` and exits 0, or `NOT READY` naming
+#    the steps that failed. Everything is in the worktree it made,
+#    .claude/worktrees/desk-0.2.0: dist/0.2.0/ with the packages,
+#    SHA256SUMS, build.json, latest.json, releases.json and summary.txt,
+#    and each step's log in build/desk/.
+```
 
-# 3. Run it, as a person would, in a clean home. --window also asks the
-#    app over its own socket, as a Claude Code session does, for the car
-#    path traced at Best, and holds the picture to the editor's.
-#    The .deb is installed into the clean home and its models opened with
-#    gio, as a file manager opens a double-click, in windows of their own,
-#    and GNOME's own thumbnail factory asked for each one's picture
-#    (tools/release/thumbnail_check.py).
-tools/release.py smoke dist/0.2.0/Brickworks-0.2.0-linux-x86_64.tar.xz --window
-tools/release.py smoke dist/0.2.0/Brickworks-0.2.0-linux-x86_64.AppImage
-tools/release.py smoke dist/0.2.0/Brickworks-0.2.0-linux-amd64.deb
+What `desktop.sh` does, in that worktree, with that commit's own tools:
+
+- **The version.** When the commit is not 0.2.0 already, `release.py version
+  --set 0.2.0` moves [Unreleased] into a dated 0.2.0 section and it commits
+  VERSION, project.godot and CHANGELOG.md on the local branch `desk-0.2.0`,
+  never pushed. `release.py version` then refuses a disagreement or a
+  section that writes the mark wrong (MARK_FAULTS).
+- **The build, all three at once.** `release.py build --parallel` stages the
+  commit once (git archive, the meshes the catalogue names, an import), then
+  runs Linux, macOS and Windows each as a `heavy` job of its own, so the
+  machine's queue says how many run together. Each exports from its own copy
+  of the stage, the part library linked in: Godot keeps what it converts for
+  an export in `.godot/exported/` by the resource's path, the same for every
+  platform. Then every package is read back (`build.json`). One after another
+  the build took 48.7 minutes (desktopship, 2026-12-06); each export is one
+  core for seven to ten minutes, and the installer's LZMA, eleven more after
+  its export, is the long pole.
+- **What it made, checked.** `sha256sum -c SHA256SUMS`; `release.py latest
+  --write` signs `latest.json` with both update keys and `latest --check`
+  reads it as the app would; `release.py manifest --local` writes the page's
+  `releases.json`. All beside the packages, uploaded nowhere.
+- **The smokes, each in its own heavy slot.** At once: the tar.xz in a
+  window (the car drawn, and path-traced Best held to
+  `tools/release/best_car.png`, SSIM 0.98); the AppImage; and the
+  installer under Wine. Then the .deb on its own, its models double-clicked
+  with gio and drawn by GNOME's thumbnailer within 3 s each: beside the
+  other three its pictures took 3.3 to 3.7 s, and a model over the bar is
+  asked twice more and judged by its fastest ask (`thumbnail_check.py`,
+  AGAIN). At a load of 40 to 58 on 24 cores even the fastest took 3.3 to
+  4.5 s (12-06), where the same app code drew in about 2 s two hours
+  before: that line is the box's, and the quiet hour's nightly judges it.
+  The installer under Wine (`release.py smoke ...-setup.exe` on Linux: installed
+  with `/S` into a prefix of its own, Settings > Apps, the four model types,
+  the Start menu, `--about`, the car written back, a session placing bricks
+  over MCP, then `Uninstall /S` leaving nothing; Wine pinned in TOOLS like
+  every other tool); and the macOS packages judged from their read-back
+  (`release.py readback`: both slices of the app and its launcher, a valid
+  ad-hoc signature on each and the seal, the bundle's version, the disk
+  image's Applications link, icon and window, the four model types). This
+  box cannot start a Mac app or draw a Windows window: those are step 5's.
+- **The summary**, `dist/0.2.0/summary.txt`: each step's time and verdict,
+  each package's size, the signing state, whether the commit may be
+  published, and `READY` or `NOT READY`.
+
+**Signing** stays off unless `--sign`: then it needs `APPLE_SIGN_P12` (and
+`APPLE_NOTARY_*` to notarise, through rcodesign) and `WINDOWS_SIGN_COMMAND`
+(osslsigncode or jsign) in `.env`, and refuses without them. Without `--sign`
+the build is ad-hoc on macOS and unsigned on Windows whatever `.env` holds
+(`BRICKWORKS_RELEASE_SIGN=0`). Nothing is signed today; see "Signing" below.
+
+**Every night**, `tools/release/desktop.sh nightly` does the same from
+origin/pre261 as `0.0.MDD` (0.0.1206 on 6 December), a throwaway that never
+ships. It keeps the last three builds in `build/desktop-nightly/` and writes
+one line to `build/desktop-nightly/status`; `desktop.sh status` prints it
+and the builds kept. So a packaging break, or a stale Best picture like the
+one desktopship found, is seen the next morning and not on release day.
+`tools/release/desktop.sh install-timer [HH:MM]` installs the systemd user
+timer (03:30 local, the quietest hour, well clear of brickworks-nightly's 18:00 battery; it takes the
+queue). It runs the `desktop.sh` of the commit it builds, read from git;
+`~/.config/brickworks/desktop-nightly.env` can point it elsewhere for a
+night (`BW_DESK_FROM=REF`, `BW_DESK_ARGS=--plan`). Not GitHub Actions.
+
+Publishing is by hand, from that worktree, once the owner has turned the
+desktop on (the download page has said "coming soon" since 2026-11-07). The
+version commit on `desk-0.2.0` goes to main first, as any unit's branch does:
+publishing refuses a commit that is not pushed.
+
+```sh
+cd .claude/worktrees/desk-0.2.0
 
 # 4. Upload to a draft on Xaxis/brickworks-releases. Nobody else can see it
 #    yet. GitHub's own SHA-256 of every file is compared with dist/. With
@@ -176,13 +235,18 @@ stale and shadows the keyring login. `tools/release.py` drops it itself.
 
 ### What "done" means
 
+- `tools/release/desktop.sh 0.2.0` exits 0 and its summary ends `READY
+  desk-0.2.0`: every step `ok`, every package listed with its size.
 - `tools/release.py build` ends with `built 0.2.0` and its read-back shows
   `Brickworks.app 0.2.0`, `arm64 + x86_64`, a signature on both, and
   `version 0.2.0` on both Windows executables.
 - `smoke` ends `... starts, loads the part library, opens a model and takes
-  bricks` for both Linux packages, `..., and traces it at Best` for the
+  bricks` for the AppImage and the .deb, `..., and traces it at Best` for the
   `--window` run, and its pictures show the example car: drawn
-  (`shots/release-linux.png`) and path traced (`shots/release-linux-best.png`).
+  (`release-linux.png`) and path traced (`release-linux-best.png`), copied
+  beside the packages. The installer's ends `... installs, starts, loads the
+  part library, opens a model, takes bricks and uninstalls under Wine`.
+- `readback-macos` prints only `ok` lines.
 - The release workflow is green on all five jobs.
 - `publish` prints `ok` for every file: GitHub's SHA-256 matches, and
   `latest.json signed by 2 keys the app carries`.
@@ -410,9 +474,20 @@ rather than planned. The Windows installer is NSIS, as Reelwright's is.
   (the app up in about 7 s, Best in about 5). When Best's look or the
   car changes on purpose, `tools/release.py best-reference` renders the
   picture again from the editor (an imported checkout, about a minute);
-  look at it before committing it.
+  look at it before committing it. It went stale once: from 11-01 to 12-06
+  Best's look changed on purpose (plastic from one colour table, clear parts
+  tinted by thickness, a lit white paper for the grey floor, matte tyres),
+  nothing built a desktop package, and the first build back failed this
+  check alone at 0.889 while the package matched the editor at 1.000. The
+  nightly (`desktop.sh nightly`) finds that the next morning now.
 - **A zip extracted by Python loses its executable bits.** `smoke` uses
   `unzip` or `ditto`, which keep them; a person's Finder does too.
+- **Under Wine the console wrapper never exits.** `Brickworks.console.exe`
+  prints its about line and hangs (240 s, desktopship), where
+  `Brickworks.exe --headless` exits in seconds, so the Wine smoke runs the
+  latter. And the app names its files by drive letter there (`C:/users/...`,
+  the prefix's `drive_c`): `tools/mcp_check.py` finds them through
+  `WINEPREFIX` (`local_path`).
 - **Windows runs nothing from inside a zip** that needs a file beside it:
   `Brickworks.pck` has to be next to `Brickworks.exe`. The page says
   extract first, for as long as the zip is offered.

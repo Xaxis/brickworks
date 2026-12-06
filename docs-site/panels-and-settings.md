@@ -16,15 +16,15 @@ This page is a map of the window, what Properties holds, and every setting. Sett
 ![The Brickworks window with a part of the red car selected, eight parts outlined and numbered: the top bar, the tool rail, the parts, the selection's bar, the view cube, the tools at the model's foot, Properties and the colours down the right, and the status bar.](/docs/img/panels-window.webp "The window: 1 top bar, 2 tools, 3 parts, 4 the selection's bar, 5 view cube, 6 view tools and ?, 7 Properties and colours, 8 status bar.")
 
 1. **Top bar**: the Brickworks menu at the far left (Find a command, the docs, About), the menus, your model as a tab (a dot while it has changes not saved; × closes it and + starts another, each asking first as **File › New** does), **Find a command**, Undo and Redo, **Simple | Full**, **Share** and **Account** at the far right. In a narrow window the menus fold into **…**, the last first.
-2. **Tools**, at the model's top left, in the groups the toolbar has: Select and Hide; Place, Clone, Connect and Delete; Move, Rotate, Hinge and Mirror; Paint; a sub-assembly and Measure. Each is named under its picture where the window is tall enough, its picture alone where it is not; rest on one for its name and key.
+2. **Tools**, at the model's top left, in the groups the toolbar has: Select and Hide; Place, Clone, Connect and Delete; Move, Rotate and Hinge; Paint; and **More**, which opens Mirror, a sub-assembly and Measure, each with its key. Each is named under its picture; in a window under 720 tall, its picture alone. Rest on one for its name and key.
 3. **Parts**: the search first, then All, Recent, Favourites and Fits and the kinds of part, in big pictures; drag one into the model, or click it to hold it. The swatch at its top is the colour of the next part; press it for every colour.
 2. **Tools**, down the model's left, each named under its picture: Select, Place, Move, Turn, Hinge, Connect, Paint, Clone, Hide, Delete and Measure. Rest on one for its key. Every button is the same command as its menu row and its key, under the same name.
 3. **Parts**, the parts alone, with **Make a part…**, **Print…** and **Stickers…** at its top.
 4. **The selection's bar**: click a part and a bar stands beside it with Turn, its colour, Copy, Hinge, Delete and **More** (the part's menu). It never covers what is selected, and follows it as the view turns.
 5. **View cube** ([The view](/docs/the-view#view-cube)).
 6. **View tools**, at the model's foot on the right: Orbit, Pan, Zoom, Fit, Cut away, X-ray and **?**, which shows the key strip: the commonest keys and mouse moves in a row along the model's foot, each until you have used it three times (**View › Panels › Key strip** too). **Steps**, **Instructions**, **Render** and **Parts list** are at its foot on the left.
-7. **What is selected**, down the right: the part's picture, name and number; its colour, with a swatch for every colour it was made in (click one to paint it, or **All colours**); X, Y and Z, Turn, Tilt and Roll to type; its step, with − and + to move it a step earlier or later; and a note pinned to it. The model tree (folded) and every colour are under it. It comes into sight when you select a part and goes when nothing is selected, so the model has the room; its rail opens it any time. On a phone, **Properties** on the bar beside the part opens the same in a sheet. With the assistant on, it has a tab of its own on the same strip, and one shows at a time.
-8. **Status bar**: facts only: how many parts, whether it stands and its weight, where a part in hand would go, the size, how many are selected, and the snap and turn step (click them to choose). What the app says after you do something shows for a few seconds in a note over the model's foot. In a narrow window the fields give way, the least wanted first.
+7. **What is selected**, down the right: the part's picture, name, number and size; its colour, with a row of the colours it was made in (click one to paint it) and **All** for every colour; X, Y and Z, then Turn, Tilt and Roll, to type; its step, with − and + to move it a step earlier or later; and a note: type it and press Enter to pin it to the part. The model tree is folded at its foot. It comes into sight when you select a part and goes when nothing is selected, so the model has the room; its rail opens it any time. On a phone, **Properties** on the bar beside the part opens the same in a sheet. With the assistant on, it has a tab of its own on the same strip, and one shows at a time.
+8. **Status bar**: facts only: how many parts, whether it stands and its weight, where a part in hand would go, the size, how many are selected, and the snap and turn step (click them to choose). What the app says after you do something shows for a few seconds in a note over the model's foot; a click that only selects says nothing there (**?** has the keys). In a narrow window the fields give way, the least wanted first.
 
 Drag the inner edge of the parts or of Properties to make it wider or narrower; the width is kept for next time. Rest on a control for its tooltip; it never blocks a click. A long job shows a bar at the foot with **Cancel**. To ask what any control does, use [What's This?](/docs/accessibility#whats-this).
 
@@ -103,14 +103,14 @@ ui:colour keys
 
 ## Settings {#settings}
 
-![Settings: Invert zoom direction, Navigate like Studio, Keys like Brickworks and Graphics, Interface size 100% and Language, Reduce motion and Say when a long job is done, New models start on, Assistant (AI) with AI: Claude…, and the version and Updates at the foot.](/docs/img/panels-settings.webp "Tools › Settings… (,) in the desktop app; a browser has no Graphics or Updates.")
+![Settings: Invert zoom direction, Navigate like Studio, Keys like Brickworks and Graphics, Interface size 100% and Language, Reduce motion, Say when a long job is done and Sound and touch: on…, New models start on, Assistant (AI) with AI: Claude…, and the version and Updates at the foot.](/docs/img/panels-settings.webp "Tools › Settings… (,) in the desktop app; a browser has no Graphics or Updates.")
 
 - **Invert zoom direction**, and **Navigate like** Studio, Blender or Mecabricks ([The view](/docs/the-view#presets)).
 - **Keys like** (above).
 - **Interface size**, 85 to 150%, and **Reduce motion** ([Accessibility](/docs/accessibility)).
 - **Language**: English, Deutsch, Français or Español. Parts and colours keep their names. A link can choose one: brickworks.diy/app?lang=de.
 - **Say when a long job is done**: a design, a Best render, the render queue or a build video that finishes while you are elsewhere says so (a browser asks first whether it may notify you).
-- **Click as parts go on**: a quiet click as a part you put down settles onto its studs. Off at first ([Placing parts](/docs/placing-parts#in-hand)).
+- **Sound and touch: on…**: what building sounds and feels like ([below](#sound)).
 - **New models start on**: the floor a new model gets.
 - **Assistant (AI)**: *Build by hand only*, or *Show the assistant* ([Connect your AI](/docs/connect#assistant-on)). **AI: Claude…** chooses who designs ([Another AI on your own key](/docs/ai#other-ais)).
 - The app's version, at the foot. The desktop app adds **Graphics** and **Updates** ([The desktop app](/docs/web-and-desktop#desktop)).
@@ -118,6 +118,22 @@ ui:colour keys
 <!-- covers
 ui:interface languages
 ui:a long job says when it is done
+-->
+
+## Sound and touch {#sound}
+
+![Settings: Sound and touch: Sound on, Volume at 30%, then What you hear with six switches on: Parts snapping on, Lifting a part, A spot that is taken, Steps of a turn or a hinge, Undo and redo, Saving and a step done.](/docs/img/panels-sound.webp "Settings › Sound and touch: on…, or Sound and touch… in Find a command. A phone adds Buzz as you build.")
+
+Building is heard, quietly, as a real build is: a part snaps on with a click of its own (a plate higher and quicker than a brick, a tile one smooth click, a Technic pin a rasp and a snick, an axle a longer slide, a hinge a dry double click, a tyre a soft thud; trans and chrome ring brighter, a big part lower than a small one, and no two snaps alike). A part lifted, a spot that is taken, each step of a turn or a hinge, undo and redo, a save and a step done each have theirs. Nothing sounds on menus, on hovering or as you type. Every sound is made by Brickworks as it starts, from no recording.
+
+- **Sound** turns it all on or off, and **Volume** sets how loud: quiet out of the box. The speaker at the right end of the status bar does the same in one click (a right click opens this page), and so does **Tools › Sound**.
+- **What you hear**: each kind on or off. Turned on, it plays once so you hear it.
+- **What you feel** (on a phone or a tablet): **Buzz as you build**, a light tap as a part seats, two as a spot is taken, a tick for each step of a turn. Off while Reduce motion is on, unless you turn it on here.
+
+In a browser the sound begins after your first click or tap, as browsers ask, and a phone's silent switch keeps it quiet; your music is never stopped.
+
+<!-- covers
+ui:sound and touch
 -->
 
 ## The keys sheet {#keys-sheet}

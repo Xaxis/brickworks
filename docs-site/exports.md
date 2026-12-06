@@ -22,7 +22,7 @@ description: Save the model as a file for another program, a 3D printer or a sho
 |---|---|
 | LDraw model (`.ldr`, or `.mpd` with its sub-models) | The open format: LDCad, LeoCAD, Studio and every LDraw tool read it |
 | Each sub-model as its own file (`.zip`) | Every sub-model as an LDraw file of its own, to build or share apart |
-| BrickLink Studio model (`.io`) | Open it in Studio, with its steps |
+| BrickLink Studio model (`.io`) | Meant for Studio, with its steps; nobody has opened one in Studio yet to check, so LDraw is the surer way there |
 | 3D model (`.glb`, `.gltf`, `.obj`, `.stl`, `.3mf`) | Blender, AR, a 3D printer, one printing in colour |
 | Picture of the model (`.png`) | The model alone, 2400 x 1600, with nothing behind it |
 | Instructions… | The building instructions, to print or save as a PDF: see [Instructions](/docs/instructions#booklet) |

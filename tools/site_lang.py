@@ -110,14 +110,14 @@ PAGES = {"index.html": "", "download.html": "download", "plans.html": "plans", "
          "feedback.html": "feedback", "share-model.html": "share-model", "beta.html": "beta", "terms.html": "terms",
          "privacy.html": "privacy", "counting.html": "counting", "guidelines.html": "guidelines", "takedown.html": "takedown",
          "changelog.html": "changelog", "404.html": "404", "authorize.html": "oauth/authorize",
-         "offline.html": "offline", "live.html": "live"}
+         "offline.html": "offline", "live.html": "live", "search.html": "search"}
 # The page not found has no address of its own: it answers every address
 # there is nothing at, its copy any such address in the language (/de/<it>,
 # web/theme.js); and the connector's consent page is only ever opened by an
 # app asking. Neither is a page a search engine lists (no canonical).
 # The offline page is shown only by the site's service worker, in place of
 # a page it could not reach (web/sw.js), and never listed either.
-UNLISTED = {"404.html", "authorize.html", "offline.html", "live.html"}
+UNLISTED = {"404.html", "authorize.html", "offline.html", "live.html", "search.html"}
 # The site's rules, each copy opening with one line in its language: the
 # English text binds, and a link to it (?lang=en keeps it English,
 # web/theme.js). Every heading, list, link and date is the English's.

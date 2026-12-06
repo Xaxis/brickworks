@@ -65,6 +65,7 @@
         "tests/test_release.py",
         "tests/test_row_cap.py",
         "tests/test_share_unknowns.py",
+        "tests/test_suggest.py",
         "tests/test_update_parts.py"
       ]
     },
@@ -409,7 +410,8 @@
         "tests/test_post_kit.py",
         "tests/test_release.py",
         "tests/test_sets.py",
-        "tests/test_social.py"
+        "tests/test_social.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -1077,6 +1079,7 @@
         "tests/test_insights.py",
         "tests/test_loop.py",
         "tests/test_oauth_clients.py",
+        "tests/test_release.py",
         "tests/test_update_parts.py"
       ]
     },
@@ -1795,6 +1798,14 @@
       "entry": "src/dev/feedback_probe.gd",
       "reach": "tools/probe.sh feedback_probe [--shots=DIR]   (windowed: Help, Send feedback\u2026 opens, attaches, refuses, sends to a stand-in; Beta hub only for a tester)",
       "area": "web",
+      "tests": []
+    },
+    {
+      "id": "cli:feel_audio probe",
+      "kind": "cli",
+      "entry": "src/dev/feel_audio_probe.gd",
+      "reach": "tools/probe.sh feel_audio_probe --sounds=DIR   (headless; the bank, each event's sound in its frame and heard by the mixer, the settings and the mute, 100 snaps within 4 voices, a phone's buzz, the bytes; DIR/sounds.wav)",
+      "area": "building",
       "tests": []
     },
     {
@@ -2758,7 +2769,9 @@
       "entry": "tools/release/nightly.sh",
       "reach": "tools/release/nightly.sh run [REF] | plan [REF] | install [HH:MM] | status   (a systemd user timer at 18:00 local: every check and every headless probe on origin/pre261, their passes written as proof for lean.py; $RELEASE_OUT/nightly-YYYYMMDD.summary)",
       "area": "release",
-      "tests": []
+      "tests": [
+        "tests/test_release.py"
+      ]
     },
     {
       "id": "cli:no AI in a browser",
@@ -4260,6 +4273,22 @@
       "tests": []
     },
     {
+      "id": "cli:sound and touch in a browser",
+      "kind": "cli",
+      "entry": "tools/web/buildsound_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; tools/export.sh web; node tools/web/relay_server.mjs 14341 --static=build/web & node tools/web/buildsound_flow.mjs --url=http://127.0.0.1:14341/index.html --out=DIR   (no AudioContext before the first press, one running after it, the bank made into buffers, Settings' kinds and a part clicked down play on the page and reach the speakers; a phone's tap buzzes; or --url=<preview>/app with BW_BYPASS)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:sound_settings probe",
+      "kind": "cli",
+      "entry": "src/dev/sound_settings_probe.gd",
+      "reach": "tools/probe.sh sound_settings_probe --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh sound_settings_probe --pictures=DIR --phone   (windowed, 1280x800 by its header; Settings' link, the page, its switches pressed, the status line's speaker)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:splitmerge probe",
       "kind": "cli",
       "entry": "src/dev/splitmerge_probe.gd",
@@ -4585,6 +4614,27 @@
       "reach": "godot --headless --path . --script src/dev/ahead_probe.gd -- --most-ms=50   (tools/probe.sh ahead_probe: a part turned by move_part, Ctrl+Z, a part placed by a click, on the Ducati a session designed, 8808-1 and 42004-1, each followed 4 s while the joints are read and the model weighed on workers; then a press while the joints are read takes the worker's reading, and one while a session moves a part says so)",
       "area": "building",
       "tests": []
+    },
+    {
+      "id": "cli:the desktop in one command",
+      "kind": "cli",
+      "entry": "tools/release/desktop.sh",
+      "reach": "tools/release/desktop.sh VERSION [--ref=REF] [--sign] [--plan] | nightly [--ref=REF] [--plan] | status | install-timer [HH:MM]   (one commit in .claude/worktrees/desk-VERSION: release.py build --parallel, SHA256SUMS, latest.json signed locally, releases.json, smokes at once (tar.xz --window with Best, AppImage, .deb, setup.exe under Wine, release.py readback for macOS), dist/VERSION/summary.txt READY or NOT READY; uploads nothing; nightly: a systemd user timer at 16:30 local from origin/pre261 as 0.0.MDD, the last 3 kept in build/desktop-nightly/, its status line in build/desktop-nightly/status)",
+      "area": "release",
+      "tests": [
+        "tests/fixtures/feedback/api_check.mjs",
+        "tests/fixtures/insights/api_check.mjs",
+        "tests/fixtures/insights/attacks_check.mjs",
+        "tests/fixtures/insights/db_check.mjs",
+        "tests/fixtures/insights/loop_check.mjs",
+        "tests/test_beta.py",
+        "tests/test_billing.py",
+        "tests/test_cadtask.py",
+        "tests/test_hero_capture.py",
+        "tests/test_insights.py",
+        "tests/test_plans.py",
+        "tests/test_start_abba.py"
+      ]
     },
     {
       "id": "cli:the docs' pictures",
@@ -4991,7 +5041,9 @@
       "entry": "tools/deploy.sh",
       "reach": "tools/deploy.sh --prod   (says the deployment's file count, refused past 15,000; with build/web-nothreads beside the build (tools/export.sh web makes both, its packs held to the threaded export's byte for byte), that engine alone at /e/<hash>/ beside the threaded one, the packs never twice: tools/web/place_build.py STATIC SHA NOTHREADS refuses one whose packs or page differ; python3 tools/minitest.py tests/test_place_build.py tests/test_deploy_checks.py tests/test_storage_stamp.py tests/test_brotli_cache.py; --no-fit skips the fit check alone, DEPLOY_TIMES=1 says each step's seconds)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_release.py"
+      ]
     },
     {
       "id": "cli:week's pick check",
@@ -6264,7 +6316,8 @@
       "area": "web",
       "tests": [
         "tests/test_feedback.py",
-        "tests/test_home_shelf.py"
+        "tests/test_home_shelf.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -6448,7 +6501,8 @@
         "tests/test_beta_strip_room.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
-        "tests/test_insights.py"
+        "tests/test_insights.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -7106,7 +7160,8 @@
         "tests/test_alts.py",
         "tests/test_browse_pages.py",
         "tests/test_gallery_crons.py",
-        "tests/test_sets.py"
+        "tests/test_sets.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -7959,7 +8014,8 @@
         "tests/test_assistant_pages.py",
         "tests/test_release.py",
         "tests/test_release_train.py",
-        "tests/test_showcase_gate.py"
+        "tests/test_showcase_gate.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -8769,7 +8825,8 @@
         "tests/test_model_bases.py",
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
-        "tests/test_sets.py"
+        "tests/test_sets.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -9314,6 +9371,14 @@
       "tests": []
     },
     {
+      "id": "ui:sound and touch",
+      "kind": "ui",
+      "entry": "src/core/feel_audio.gd",
+      "reach": "Settings, Sound and touch (the link on Reduce motion's line; Tools, Sound and touch\u2026 in Find a command; a right click on the status line's speaker): Sound on or off and its volume, six kinds (snap, lift, refusal, steps of a turn, undo and redo, save and a step done) each on or off, Buzz as you build on a phone; Tools, Sound (ticked) and the status line's speaker mute it all. Events said by FeelEvents where each act happens, played by FeelAudio from a bank FeelSynth makes in idle frames; a browser plays them on the page (window.bwFeel) from the first press  (tools/probe.sh feel_audio_probe --sounds=DIR; tools/probe.sh sound_settings_probe)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "ui:split and merge parts",
       "kind": "ui",
       "entry": "src/assembly/split_merge.gd",
@@ -9451,7 +9516,8 @@
         "tests/test_beta_strip_room.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
-        "tests/test_insights.py"
+        "tests/test_insights.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -9771,7 +9837,8 @@
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
         "tests/test_model_page.py",
-        "tests/test_share_unknowns.py"
+        "tests/test_share_unknowns.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -10053,7 +10120,8 @@
         "tests/test_beta_strip_room.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
-        "tests/test_insights.py"
+        "tests/test_insights.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -10108,7 +10176,8 @@
         "tests/test_library_site.py",
         "tests/test_model_bases.py",
         "tests/test_search.py",
-        "tests/test_sets.py"
+        "tests/test_sets.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -10468,7 +10537,8 @@
         "tests/test_model_bases.py",
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
-        "tests/test_sets.py"
+        "tests/test_sets.py",
+        "tests/test_suggest.py"
       ]
     },
     {

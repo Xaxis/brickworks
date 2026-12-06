@@ -1028,9 +1028,19 @@ func say_over(text: String) -> void:
 var _over_frame: int = -1
 
 
-func _say(text: String) -> void:
+## What is selected and the keys for it, said in the status line only: never
+## a note over the model ([signal said]), where the studio's ? overlay holds
+## the keys and a toast on every click was noise.
+func say_hint(text: String) -> void:
+	if Engine.get_process_frames() == _over_frame:
+		return
+	_say(text, false)
+
+
+func _say(text: String, note: bool = true) -> void:
 	_status.text = text
-	said.emit(text)
+	if note:
+		said.emit(text)
 	_said += 1
 	var said: int = _said
 	# Clear it after a moment; a status line that never resets stops
@@ -1146,6 +1156,10 @@ func _on_save(press: int = -1) -> bool:
 		else:
 			_say("saved “%s” here, but could not write %s" % [name, disk])
 			return false
+	# Kept: a quiet chime (FeelEvents), the person's own Save, never the
+	# autosave.
+	if saved:
+		FeelEvents.fire(FeelEvents.SAVE, {"name": name})
 	return saved
 
 

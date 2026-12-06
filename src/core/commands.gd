@@ -235,7 +235,7 @@ const MENUS: Array = [
 	["Tools", ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge",
 		"mode_connect", "mode_clone", "mode_paint", "mode_hide", "mode_delete", "-", "rotate_held",
 		"tip_held", "-", "measure", "stability", "simulate", "hidden_colours", "reseat", "-",
-		"ask_claude", "connector", "settings"]],
+		"ask_claude", "connector", "settings", "sound"]],
 	["Help", ["keys", "whats_this", "tour", "-", "report_bug", "-", "check_updates", "reinstall", "restart"]],
 ]
 
@@ -355,15 +355,19 @@ const EARLY_COMMANDS: Dictionary = {"beta_hub": "beta_hub"}
 const TOOLBAR: Array = [
 	["File", 9, [["new", "new"], ["open", "open"], ["save", "save"], ["share", "share"]]],
 	["Edit", 7, [["undo", "undo"], ["redo", "redo"], [">history", "history"]]],
-	["Select", 10, [["mode_select", "pointer"], [">select_by", "select"], ["mode_hide", "hide"]]],
-	["Place", 10, [["mode_place", "build"], ["mode_clone", "clone"], ["mode_connect", "connect"],
-		["mode_delete", "delete"]]],
+	# The tools in the order the hand reaches for them, which the studio's rail
+	# reads (ToolRail): Select, Place, Move, Turn, Hinge, Connect, Paint,
+	# Clone, then Hide and Delete (the lead, 12-06).
+	["Select", 10, [["mode_select", "pointer"], [">select_by", "select"]]],
+	["Place", 10, [["mode_place", "build"]]],
 	["Transform", 10, [["mode_move", "move"], ["mode_rotate", "rotate"], ["mode_hinge", "swing"],
-		["mirror", "mirror"]]],
+		["mode_connect", "connect"], ["mirror", "mirror"]]],
 	# What a part snaps to and how far a turn goes: wide choosers, folded
 	# before the tools and the file on a phone's 720 units (handbuild).
 	["Snap", 6, [["@snap", "snap"], ["@turn", "angle"]]],
 	["Colour", 10, [["mode_paint", "paint"]]],
+	["Copy", 10, [["mode_clone", "clone"]]],
+	["Remove", 10, [["mode_hide", "hide"], ["mode_delete", "delete"]]],
 	# The view's own tools: a left drag with one of these on only moves the
 	# view. Asked for by the owner, for a mouse or a trackpad with no middle
 	# button. The straight-on views are the view cube's and View's.
@@ -400,9 +404,10 @@ const BAR_ITEMS: Dictionary = {
 ## hidden or locked, and the view.
 const CONTEXT: Dictionary = {
 	"part": ["ask_claude", "brace", "comments", "together_point", "-Select", "select_connected",
-		"select_part", "select_colour", "-", "hide", "isolate", "-", "copy", "duplicate", "delete",
+		"select_part", "select_colour", "-", "hide", "isolate", "lock", "-", "copy", "duplicate", "delete",
 		"-", "paint", "split_parts", "merge_parts", "replace", "printed_versions", "swing", "-",
-		"step_prev", "step_next", "step_to", "make_submodel", "-", "show_properties"],
+		"step_prev", "step_next", "step_to", "make_submodel", "suggest_sections", "explode", "-",
+		"show_properties"],
 	"group": ["enter_assembly", "rename_assembly", "make_unique", "leave_submodel", "-Select",
 		"select_submodel", "select_connected", "-", "hide", "isolate", "-", "copy", "duplicate",
 		"delete", "-", "paint", "-", "step_prev", "step_next", "step_to", "-", "comments",
@@ -434,9 +439,9 @@ const CONTEXT_WORDS: Dictionary = {"part": "Menu on a part", "group": "Menu on a
 ## says Select, as the desktop's line does: "Same part" alone on a phone's
 ## sheet said nothing of selecting.
 const PART_BY_USE: Array = ["delete", "paint", "duplicate", "copy", "replace", "swing", "printed_versions",
-	"split_parts", "merge_parts", "hide", "isolate", "-Select", "select_connected", "select_part",
-	"select_colour", "-", "step_prev", "step_next", "step_to", "make_submodel", "comments", "together_point",
-	"ask_claude", "brace", "show_properties"]
+	"split_parts", "merge_parts", "hide", "isolate", "lock", "-Select", "select_connected", "select_part",
+	"select_colour", "-", "step_prev", "step_next", "step_to", "make_submodel", "suggest_sections", "explode",
+	"comments", "together_point", "ask_claude", "brace", "show_properties"]
 
 ## The phone's row along the foot: [what, the command it stands for, icon].
 ## Each says its command's short word ([constant SHORT]) and runs the
@@ -583,6 +588,8 @@ const SYNONYMS: Dictionary = {
 	"make_submodel": ["group", "submodel", "sub-model", "component"],
 	"leave_submodel": ["release", "explode group"], "enter_assembly": ["open group", "edit group"],
 	"settings": ["preferences", "options", "prefs"], "keys": ["shortcuts", "hotkeys", "keyboard"],
+	"sound": ["mute", "unmute", "audio", "sounds", "quiet", "silence"],
+	"sound_settings": ["volume", "audio", "haptics", "vibration", "vibrate", "touch feedback"],
 	"measure": ["ruler", "distance", "dimension"], "timeline": ["steps", "playback", "animation"],
 	"instructions": ["booklet", "manual", "pdf", "print", "steps"],
 	"parts_list": ["bom", "bill of materials", "inventory"],

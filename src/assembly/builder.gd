@@ -6413,6 +6413,7 @@ func refuse(why: String) -> int:
 	empty_hand()
 	refusal = {"refused": true, "why": why, "held": held, "words": refusal_words(why, held)}
 	place_refused.emit(refusal)
+	_feel(FeelEvents.REFUSE, {"why": why})
 	return 0
 
 
@@ -7548,6 +7549,8 @@ static func _cover_boxes(part: Lbm.PartMesh) -> Array[AABB]:
 ## Turn the part in hand: a quarter about its own up, or, on a joint, a
 ## step about the joint's axis (JointSnap.step_of).
 func rotate_held(quarter_turns: int) -> void:
+	# A notch of the turn, felt (FeelEvents), whatever it turns.
+	_feel(FeelEvents.STEP, {"turn": quarter_turns})
 	# One part dragged on by the joint it was picked up by turns about that
 	# joint, as one in hand does (seat_carried).
 	if is_carrying() and not carrying.is_posed():
@@ -7575,6 +7578,7 @@ func rotate_held(quarter_turns: int) -> void:
 ## or hole by the one it was picked up by, it lets go of that one: the part
 ## goes on as one from the bin does, by its foot.
 func tip_held(steps: int = 1) -> void:
+	_feel(FeelEvents.STEP, {"tip": steps})
 	if _grip_on:
 		_grip_on = false
 		if is_carrying():
@@ -7990,6 +7994,17 @@ func _take_into_hand(ids: Array) -> void:
 	_hand_depth = _history.size()
 	if unpicked:
 		selection_changed.emit(selection.size())
+	# Every lift comes here: a part, a figure, a selection (FeelEvents).
+	if not _hand.is_empty():
+		var first: BrickWorld.Brick = world.get_brick(int(_hand.keys()[0]))
+		_feel(FeelEvents.LIFT, {"brick": first.id, "part": first.part_id, "colour": first.color_code})
+
+
+## [param event] said for the person's hand (FeelEvents): the app's Builder
+## alone, never a check's off the tree.
+func _feel(event: StringName, detail: Dictionary = {}) -> void:
+	if is_inside_tree():
+		FeelEvents.fire(event, detail)
 
 
 ## Every part in hand back where it stood, as it was: nothing in the model
