@@ -172,3 +172,30 @@ def test_the_app_s_compile_order_is_its_first_screen() -> None:
     first = start_closure.closure()
     assert order and set(order) <= first
     assert "res://src/main.gd" not in order and "res://src/boot/brickworks_loop.gd" not in order
+
+
+def test_what_the_first_screen_preloads_is_read_at_the_start(tmp_path: Path) -> None:
+    """A theme the first screen preloads, the type that theme names, and a
+    component scene it preloads (and that scene's script) are the first
+    screen's; a component nothing on it preloads is not (simpleshell, 12-06:
+    StudioLook's preload of the dark theme found no file on the web)."""
+    root = project(tmp_path, '[application]\n\nrun/main_scene="res://src/main.tscn"\n', {
+        "src/main.tscn": scene("", ("Script", "res://src/main.gd")),
+        "src/main.gd": 'extends Node\nconst LOOK := preload("res://ui/theme/dark.tres")\n'
+                       'const ASK := preload("res://ui/components/ask.tscn")\n'
+                       '# preload("res://ui/components/commented.tscn")\n',
+        "ui/theme/dark.tres": '[gd_resource type="Theme" format=3]\n\n'
+                              '[ext_resource type="FontFile" path="res://ui/theme/fonts/face.ttf" id="1"]\n',
+        "ui/theme/fonts/face.ttf": "",
+        "ui/components/ask.tscn": scene("", ("Script", "res://ui/components/ask.gd")),
+        "ui/components/ask.gd": "class_name Ask\nextends Node\n",
+        "ui/components/later.tscn": scene("", ("Script", "res://ui/components/later.gd")),
+        "ui/components/later.gd": "class_name LaterOne\nextends Node\n",
+        "ui/components/commented.tscn": scene("", ("Script", "res://ui/components/later.gd")),
+    })
+    reads = start_closure.first_reads(root)
+    assert {"res://ui/theme/dark.tres", "res://ui/theme/fonts/face.ttf", "res://ui/components/ask.tscn"} <= reads
+    assert "res://ui/components/later.tscn" not in reads and "res://ui/components/commented.tscn" not in reads
+    closure = start_closure.closure(root)
+    assert "res://ui/components/ask.gd" in closure, "a preloaded scene's script is compiled with it"
+    assert "res://ui/components/later.gd" in start_closure.outside(root)

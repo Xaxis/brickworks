@@ -135,8 +135,12 @@ first pictures did. Subset to Latin, Latin Extended, Greek, Cyrillic,
 Vietnamese and the symbols (2,470 glyphs, 0.27 MB a face; 0.32 MB in all
 compressed). Each face's `.import` is committed (it says MSDF; `*.import` is
 ignored otherwise, and a fresh checkout would import a plain font). On the web
-the faces and themes go with the data pack, which nothing at start waits for
-(tools/web/pck_split.py: `ui/`).
+the themes and faces go in the pack the engine waits for, as the studio's
+frame draws the first screen with them; a component's scene waits in the data
+pack unless the first screen preloads it, and its script goes as every script
+does, by whether the first screen compiles it (tools/web/pck_split.py,
+start_closure.py `first_reads`; tests/test_pck_split.py holds every preload
+of the first screen to the engine's pack).
 
 A glyph of a distance-field font is made the first time it is drawn. The
 first dialog ever opened made a dozen in the frame it opened in (70 ms; a
