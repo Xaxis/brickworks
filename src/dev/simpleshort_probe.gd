@@ -401,15 +401,19 @@ func _parts_from_more(tag: String) -> void:
 	var closed: Dictionary = _laid()
 	in_more.button_pressed = true
 	await _frames(10)
+	# The sheet (a BwSheet) eases out over its closing time before it goes.
+	await create_timer(0.3).timeout
 	print("  (%s%%: the step's parts shown moved: %s)" % [tag, _moves_said(_moves(closed, _laid(), false))])
 	var strip: Control = named.get("steps_strip") as Control
 	_check("%s%%: Parts from More shows the step's parts, the sheet put away" % tag,
 		bool(_steps.get("_parts_on_short")) and strip != null and strip.is_visible_in_tree()
 		and not in_more.is_visible_in_tree())
+	# Opened again once the last has gone: one sheet at a time.
 	_steps.open_more()
 	await _frames(10)
 	in_more.button_pressed = false
 	await _frames(10)
+	await create_timer(0.3).timeout
 	_check("%s%%: and from More again puts them away" % tag, not bool(_steps.get("_parts_on_short"))
 		and (strip == null or not strip.is_visible_in_tree()))
 

@@ -152,11 +152,11 @@ var _together: Node:
 			_make_together()
 		return _together_made
 var _together_made: Node = null
-var _together_dialog: AcceptDialog
+var _together_dialog: Control
 ## Comments pinned to parts (src/assembly/pinned_comments.gd): drawn on the
 ## model, and File, Comments….
 var _pins_view: PinsView
-var _pins_dialog: AcceptDialog
+var _pins_dialog: Control
 ## A Build together link's secret from the page's address (?together=).
 var _together_wanted: String = ""
 ## Whether the session this tab was in before a reload has been gone back to.
@@ -657,18 +657,19 @@ var _update_offer: UpdateOffer
 ## Made at the start on the desktop only (Later): the web has none.
 var _updater: Node
 var _update_notice: Control
-var _update_dialog: ConfirmationDialog
+var _update_dialog: Node
 ## Once, where this browser may clear the person's models (StorageKeep).
 var _storage_offer: StorageOffer
 ## The person's models kept with their account too, signed in on the web.
 var _cloud: CloudModels
-var _saved_models: AcceptDialog:
+var _saved_models: Node:
 	get:
 		if _saved_models_made == null and _built:
 			_make_saved_models()
 		return _saved_models_made
 ## The SavedModelsDialog if it has been made, else null (_make_saved_models).
-var _saved_models_made: AcceptDialog = null
+## A Node here: its script is loaded only when first asked for (Later).
+var _saved_models_made: Node = null
 var _full_offer: AccountFullOffer
 ## The working model could not be opened at start-up: where it is kept.
 var _restore_notice: RestoreNotice
@@ -684,6 +685,9 @@ var _prompt_notice: RestoreNotice
 var _challenge_line: Control
 ## A probe's own day for the line ("2026-11-23"), else today in UTC.
 var challenge_today_for_probe: String = ""
+## The challenge's line standing over the model (ChallengeLine.stands): off
+## in the app, said once as a note; a probe of the line itself turns it on.
+var challenge_line_stands: bool = false
 ## Something went wrong in the app's own scripts, said above the model with
 ## Report this while the beta is open (bugreport, _on_script_error); made
 ## the first time.
@@ -2022,7 +2026,7 @@ func _page_places(named: Dictionary, to_window: Transform2D, per_css: float) -> 
 			continue
 		# A dialog's button is placed in the dialog, which is placed in the
 		# window (New's question: tools/web/progress_check.mjs).
-		var rect: Rect2 = control.get_global_rect()
+		var rect: Rect2 = drawn_rect(control)
 		var holder: Viewport = control.get_viewport()
 		if holder is Window and holder != get_window():
 			rect.position += Vector2((holder as Window).position)
@@ -2067,6 +2071,28 @@ var _told_places: Dictionary = {}
 var _places_unsettled: bool = false
 var _places_settling: int = 0
 const PLACES_SETTLING := 3
+
+
+## Where [param control] is drawn in its window: its global rect, through
+## the transform of the layer it is on. A question drawn by the point on a
+## phone's browser (BwTheme.surface_scale) is on a layer scaled 1.9 times,
+## and its rect alone put Save as's Save 183 units above where it was drawn,
+## so a flow's tap pressed nothing (dialogs_flow at 390, questions).
+## Only theirs: the HUD's layer is placed in the window by the transform a
+## caller already applies (to_window), and read twice it put the phone's
+## Menu past the screen's edge (dialogs_flow at 390, questions).
+static func drawn_rect(control: Control) -> Rect2:
+	var rect: Rect2 = control.get_global_rect()
+	return floating_transform(control) * rect
+
+
+## The scale a floating surface (BwDialog, BwToast) draws [param control]
+## at, as a transform: identity for everything else.
+static func floating_transform(control: Control) -> Transform2D:
+	var layer: CanvasLayer = control.get_canvas_layer_node()
+	if layer is BwDialog or layer is BwToast:
+		return layer.transform
+	return Transform2D.IDENTITY
 
 
 ## What [param control] is in that clips what it holds (a list that
@@ -3980,6 +4006,7 @@ func _make_challenge_line() -> void:
 	_challenge_line.set("open_share", _share_wanted)
 	_challenge_line.set("prompt_notice", _prompt_notice)
 	_challenge_line.set("today_for_probe", challenge_today_for_probe)
+	_challenge_line.set("stands", challenge_line_stands)
 	if _phone != null:
 		_challenge_line.set("for_a_finger", _for_a_finger)
 	_challenge_line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -4062,8 +4089,12 @@ func _enter_view() -> void:
 	_bar.visiting = true
 	# The status bar too: what it holds is the builder's (the tool's hint,
 	# the snap, the selection), and the viewer says its own things.
+	# The viewer never asks to seat parts: it changes nothing of the model.
+	if _seat_offer != null:
+		_seat_offer.asks = false
+		_seat_offer.dismiss()
 	for hidden: Control in [_shell.toolbar, _shell.inspector, _shell.outliner,
-			_shell.banner, _bin_dock, _props_dock, _chat_dock, _tools, _seat_offer]:
+			_shell.banner, _bin_dock, _props_dock, _chat_dock, _tools]:
 		if hidden != null:
 			hidden.visible = false
 	# The studio's frame, mounted before this: its rail and tool bars too.
@@ -4351,7 +4382,7 @@ func _say_selected(count: int, whole: String) -> void:
 		if not whole.is_empty() and _builder.at_a_step() and _verbs != null \
 			and _verbs.assemblies != null else 0
 	if count == 0:
-		_bar.say_hint("")
+		_bar.say_fact("")
 	elif of_all > count:
 		_bar.say_hint("%s selected, %d of its %d parts on at this step — double-click edits inside a sub-assembly"
 			% [Assemblies.label(whole), count, of_all])
@@ -4366,8 +4397,12 @@ func _say_selected(count: int, whole: String) -> void:
 		_bar.say_hint("%s selected, %d parts — double-click edits inside a sub-assembly"
 			% [Assemblies.label(whole), count])
 	else:
-		_bar.say_hint(Keymap.filled("%d selected — {copy|copies}, {lift|moves}, {rotate_held|turns}, {paint|paints}, {delete|removes}")
-			% count)
+		# A fact, no news: the line along the foot shows the count, and the
+		# keys are the ? sheet's and the tooltips'. A toast at every click
+		# said "1 selected — Ctrl-C copies, X moves, R turns, C paints,
+		# Delete removes" over the model (owner 12-06: panels and notices
+		# "inconsistent and ugly"; step 6 of docs/APP_DESIGN_SYSTEM.md).
+		_bar.say_fact("%d selected" % count)
 
 
 ## The longest a frame took, ms (Performance.TIME_PROCESS, the most of the
@@ -7986,9 +8021,13 @@ func _build_ui() -> void:
 	_notices.add_child(notes)
 	# A note enters the tree again when the strip is lent to Simple's layer
 	# and back (use_controls): connected once.
+	# The offers that ask (Reload, an update, seating parts) are plain nodes
+	# kept here for their place in the tree: they ask in a BwDialog and are
+	# never a line of the strip.
 	notes.child_entered_tree.connect(func(note: Node) -> void:
-		if not (note as Control).visibility_changed.is_connected(_show_notices):
-			(note as Control).visibility_changed.connect(_show_notices))
+		var line := note as Control
+		if line != null and not line.visibility_changed.is_connected(_show_notices):
+			line.visibility_changed.connect(_show_notices))
 	middle.add_child(_notices)
 
 	var spacer := Control.new()
@@ -8613,15 +8652,14 @@ func _build_ui() -> void:
 	_flex.changed.connect(_on_model_edited)
 	_make_grab_drag()
 
-	# Along the top of the model, when a model opened with parts a fraction
-	# of a stud off their studs: src/ui/seat_offer.gd.
+	# Asked (a BwDialog) when a model opened with parts a fraction of a stud
+	# off their studs: src/ui/seat_offer.gd.
 	_seat_offer = SeatOffer.new()
 	_seat_offer.builder = _builder
 	_seat_offer.world = _world
 	_seat_offer.scenery = _store.scenery
 	_seat_offer.say = _bar.say
 	_seat_offer.edited = _on_model_edited
-	_seat_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_seat_offer)
 	_bar.opened.connect(func(_bricks: int) -> void: _seat_offer.check())
 	_offer_assistant(_notices.get_child(0))
@@ -8647,7 +8685,6 @@ func _build_ui() -> void:
 		var placed: int = await _bar.open_with_progress(path)
 		if placed >= 0:
 			_bar.opened.emit(placed)
-	_reload_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_reload_offer)
 	_bar.opened.connect(func(_bricks: int) -> void: _reload_offer.dismiss())
 	_bar.started_new.connect(_reload_offer.dismiss)
@@ -8683,11 +8720,10 @@ func _build_ui() -> void:
 		_notices.get_child(0).add_child(_graphics_notice)
 		_graphics_notice.tell(graphics)
 		print(graphics)
-	# A newer build is live: said above the model, with Reload, which keeps
-	# the model on the baseplate first (_watch_other_tabs asks).
+	# A newer build is live: asked (a BwDialog), with Reload, which keeps the
+	# model on the baseplate first (_watch_other_tabs asks).
 	_update_offer = UpdateOffer.new()
 	_update_offer.store = _store
-	_update_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_update_offer)
 	# The desktop app's own: a newer version out, said the same way, with
 	# Update and restart (src/net/updater.gd).
@@ -9408,7 +9444,7 @@ func _make_studio() -> void:
 
 ## File, Open, Rename or delete saved models… (src/ui/saved_models_dialog.gd).
 func _make_saved_models() -> void:
-	var saved: AcceptDialog = Later.make(&"SavedModelsDialog")
+	var saved: Node = Later.make(&"SavedModelsDialog")
 	_saved_models_made = saved
 	saved.store = _store
 	saved.cloud = _cloud
@@ -11550,8 +11586,10 @@ func _show_notices() -> void:
 
 
 func _a_notice_shown() -> bool:
+	# The offers that ask (ReloadOffer, SeatOffer, UpdateOffer) are plain
+	# nodes there, never a line.
 	for note: Node in _notices.get_child(0).get_children():
-		if (note as Control).visible:
+		if note is Control and (note as Control).visible:
 			return true
 	return false
 
@@ -13718,10 +13756,12 @@ func radial_up() -> bool:
 ## The bars at the selection: Full's, the phone's and Simple's.
 func _selection_bars() -> Array[Control]:
 	var out: Array[Control] = []
-	var full: Control = _frame.get("selection_bar") as Control if _frame != null else null
-	var simple: Control = _simple.get("_selection_bar") as Control if _simple != null else null
-	for bar: Control in [full, _phone_selection_bar, simple]:
-		if bar != null:
+	# Only bars still alive: on a phone a freed one, set into the typed list,
+	# was an engine error at every ring armed (phonechrome, 12-06).
+	var full: Variant = _frame.get("selection_bar") if is_instance_valid(_frame) else null
+	var simple: Variant = _simple.get("_selection_bar") if is_instance_valid(_simple) else null
+	for bar: Variant in [full, _phone_selection_bar, simple]:
+		if is_instance_valid(bar) and bar is Control:
 			out.append(bar)
 	return out
 
@@ -15251,8 +15291,8 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 		var on_page: Rect2 = to_window * rect
 		return [roundi(on_page.position.x / per_css), roundi(on_page.position.y / per_css),
 			roundi(on_page.size.x / per_css), roundi(on_page.size.y / per_css)]
-	var points_of := func(size: int) -> float:
-		return snappedf(float(size) * to_window.get_scale().y / per_css, 0.1)
+	var points_of := func(size: float) -> float:
+		return snappedf(size * to_window.get_scale().y / per_css, 0.1)
 	# [node, what it can be seen within (its scrolls and its window), where
 	# its window is, the dialog it is in]
 	var anywhere := Rect2(-1e6, -1e6, 2e6, 2e6)
@@ -15276,6 +15316,17 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 			clip = clip.intersection(Rect2(shift, Vector2(window.size)))
 			_audit_window(window, box_of, points_of, dialog,
 				above if typed_in == null or typed_in == window else screen, targets, texts)
+		elif node is BwDialog and dialog.is_empty():
+			# The app's own questions (a BwSheet on a phone) are a layer
+			# over the window, not a Window: named by their titles here.
+			var asked := node as BwDialog
+			if not asked.visible:
+				continue
+			dialog = asked.title
+			dialogs.append(dialog)
+			holder = node
+			var face := asked.get_node(^"%Panel") as Control
+			frames.append({"name": dialog, "box": box_of.call(drawn_rect(face))})
 		elif node is CanvasItem and not (node as CanvasItem).visible:
 			continue
 		elif (node.is_in_group(TouchSizing.GROUP) or node.is_in_group(TouchSizing.SIZED)) \
@@ -15285,7 +15336,7 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 			holder = node
 		var control := node as Control
 		if control != null:
-			var rect: Rect2 = control.get_global_rect()
+			var rect: Rect2 = drawn_rect(control)
 			rect.position += shift
 			if control.clip_contents or control is ScrollContainer:
 				clip = clip.intersection(rect)
@@ -15316,6 +15367,10 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 					target["on"] = (control as BaseButton).button_pressed
 				if control is Button:
 					target["text"] = (control as Button).text.substr(0, 40)
+				# A question's ×, the app's own (BwDialog): its way out, as a
+				# window's title-bar close is.
+				if holder is BwDialog and control.name == &"Close" and control.accessibility_name == "Close":
+					target["close"] = true
 				targets.append(target)
 			if seen and control is Tree:
 				_audit_tree(control as Tree, shift, clip, box_of, named, dialog, targets)
@@ -15328,8 +15383,11 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 				var field: LineEdit = control
 				words = field.text if not field.text.is_empty() else field.placeholder_text
 			if (seen or off) and not words.strip_edges().is_empty():
+				# Drawn through its layer's scale (a question on a phone's
+				# browser, BwTheme.surface_scale), as its box is.
+				var drawn: float = floating_transform(control).get_scale().y
 				texts.append({"name": named, "text": words.substr(0, 40),
-					"px": points_of.call(control.get_theme_font_size("font_size")),
+					"px": points_of.call(control.get_theme_font_size("font_size") * drawn),
 					"box": box, "off": off, "in": dialog})
 		# A dialog's own buttons are its internal children.
 		for child: Node in node.get_children(true):

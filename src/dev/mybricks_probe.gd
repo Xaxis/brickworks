@@ -310,12 +310,13 @@ func _steps() -> void:
 	var start: Button = (_dialog.call("controls_by_name") as Dictionary).get("collection_clear")
 	start.pressed.emit()
 	await _frames(5)
-	var asking: ConfirmationDialog = _dialog.get("_confirm_clear")
-	_check("Start over still asks first, and nothing is forgotten while it asks",
-		asking.visible and _same(_kept(), before))
-	asking.get_cancel_button().pressed.emit()
+	var asking: BwDialog = _dialog.get("_confirm_clear")
+	_check("Start over still asks first, its Forget it all in the danger role, and nothing is forgotten while it asks",
+		asking != null and asking.visible and asking.danger and _same(_kept(), before))
+	if asking != null:
+		asking.secondary_button().pressed.emit()
 	await _frames(5)
-	_check("...and cancelled, nothing is", not asking.visible and _same(_kept(), before))
+	_check("...and cancelled, nothing is", _dialog.get("_confirm_clear") == null and _same(_kept(), before))
 	await _lossless(before)
 	await _older_app(before)
 	_dialog.call("close")

@@ -361,11 +361,13 @@ func _online() -> void:
 	var dialog: UpdateDialog = _main.get("_update_dialog")
 	await _until(func() -> bool: return _updater.state != Updater.CHECKING, 30.0)
 	await _frames(2)
+	var answers: Dictionary = dialog.controls_by_name()
 	_check("Help, Check for updates… says what is out, with Update and restart and Later",
-		dialog.visible and dialog.dialog_text.begins_with("Brickworks 99.0.0 is out. You have %s." % BuildInfo.version())
-			and dialog.get_ok_button().text == "Update and restart"
-			and dialog.get_cancel_button().text == "Later")
-	dialog.hide()
+		dialog.showing() and dialog.words().begins_with("Brickworks 99.0.0 is out. You have %s." % BuildInfo.version())
+			and answers.has("update_dialog_ok")
+			and (answers["update_dialog_ok"] as Button).text == "Update and restart"
+			and (answers["update_dialog_cancel"] as Button).text == "Later")
+	dialog.close()
 
 	# A copy installed from the .deb, in Automatic: the new .deb downloaded
 	# and checked into the app's own data, never beside dpkg's files. On
@@ -499,16 +501,18 @@ func _online() -> void:
 
 	_main.call("ask_reinstall")
 	await _frames(2)
-	_check("Help, Reinstall Brickworks… asks first", dialog.visible
-		and dialog.dialog_text.begins_with("Download Brickworks %s again" % BuildInfo.version())
-		and dialog.get_ok_button().text == "Reinstall and restart")
+	var reinstall: Button = dialog.controls_by_name().get("update_dialog_ok")
+	_check("Help, Reinstall Brickworks… asks first", dialog.showing()
+		and dialog.words().begins_with("Download Brickworks %s again" % BuildInfo.version())
+		and reinstall != null and reinstall.text == "Reinstall and restart")
 	_handed = []
-	dialog.get_ok_button().pressed.emit()
+	if reinstall != null:
+		reinstall.pressed.emit()
 	await _until(func() -> bool: return not _handed.is_empty() or _updater.state == Updater.FAILED, 60.0)
 	_check("...then downloads this same version, checked as an update is, and restarts into it: %s"
 		% _updater.said, _handed.size() > 9 and str(_handed[2]) == "install"
 			and str(_handed[8]) == BuildInfo.version() and not _notice.showing())
-	dialog.hide()
+	dialog.close()
 
 	# What an earlier start could not take away goes at the next: an older
 	# version's folder, never a newer one's, which another window may be

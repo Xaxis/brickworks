@@ -9,15 +9,23 @@
 ## (ModelStore.delete_saved). Signed in, a delete or a rename reaches the
 ## account and every browser and computer signed in to it.
 ##
+## Shown as a BwDialog (a BwSheet on a phone) that only lists, so it has no
+## answers, only its ×; Rename asks the one name question (NameQuestion),
+## the name another saved model has said taken under its field as it is
+## typed, and Delete asks with Delete in the danger role. This node keeps
+## what the list is of and what this tab deleted, between showings.
+##
 ## Opened by the offer of a full account (AccountFullOffer) oldest first,
 ## where the models to delete most likely are.
 class_name SavedModelsDialog
-extends AcceptDialog
+extends Node
 
 var store: ModelStore
 var cloud: CloudModels
 var say: Callable = func(_line: String) -> void: pass
 
+## The list while it is up, null otherwise.
+var _dialog: BwDialog
 var _note: Label
 var _rows: VBoxContainer
 var _shown: Array[ModelStore.Entry] = []
@@ -31,65 +39,59 @@ var _oldest_first: bool = false
 ## The saved model a question is about, by name.
 var _asked: String = ""
 
-var _confirm_delete: ConfirmationDialog
-var _rename: ConfirmationDialog
-var _rename_words: Label
-var _rename_field: LineEdit
+## Delete's question and Rename's, each while it is up.
+var _confirm_delete: BwDialog
+var _rename: NameQuestion
+## What Rename's question says now: its words, or why the name was refused.
+var _rename_said: String = ""
 
 
-func _ready() -> void:
-	title = "Saved models"
-	ok_button_text = "Close"
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	column.custom_minimum_size = Vector2(480, 0)
-	add_child(column)
-	_note = Label.new()
-	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note.custom_minimum_size = Vector2(480, 0)
-	column.add_child(_note)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(480, 320)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
-	_rows = VBoxContainer.new()
-	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rows.add_theme_constant_override("separation", 4)
-	scroll.add_child(_rows)
-
-	_confirm_delete = ConfirmationDialog.new()
-	_confirm_delete.ok_button_text = "Delete"
-	_confirm_delete.confirmed.connect(func() -> void: _delete(_asked))
-	add_child(_confirm_delete)
-
-	# As Save asks a name (ModelBar.ask_name): kept up while the name will
-	# not do, saying why.
-	_rename = ConfirmationDialog.new()
-	_rename.title = "Rename"
-	_rename.ok_button_text = "Rename"
-	_rename.dialog_hide_on_ok = false
-	var asking := VBoxContainer.new()
-	_rename_words = Label.new()
-	asking.add_child(_rename_words)
-	_rename_field = LineEdit.new()
-	_rename_field.custom_minimum_size = Vector2(320, 0)
-	_rename_field.text_submitted.connect(func(_text: String) -> void: _take_rename())
-	asking.add_child(_rename_field)
-	_rename.add_child(asking)
-	_rename.confirmed.connect(_take_rename)
-	add_child(_rename)
+## Whether the list is up.
+func is_open() -> bool:
+	return _dialog != null
 
 
 ## Show the saved models, newest first, or with [param oldest_first] the
 ## oldest: to make room in a full account.
 func open(oldest_first: bool = false) -> void:
 	_oldest_first = oldest_first
+	if _dialog != null:
+		fill()
+		return
+	_dialog = BwDialog.create(self, tr("Saved models"), "", "")
+	_dialog.width = 520.0
+	var column := VBoxContainer.new()
+	column.theme_type_variation = &"DialogColumn"
+	_note = Label.new()
+	_note.theme_type_variation = &"DialogBody"
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.custom_minimum_size = Vector2(120, 0)
+	column.add_child(_note)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 320)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+	_rows = VBoxContainer.new()
+	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rows.theme_type_variation = &"FieldColumn"
+	scroll.add_child(_rows)
+	_dialog.body().add_child(column)
 	fill()
-	popup_centered()
+	var shown: BwDialog = _dialog
+	await shown.ask()
+	if _dialog == shown:
+		_dialog = null
+		_note = null
+		_rows = null
+		_renames.clear()
+		_deletes.clear()
+		_undos.clear()
 
 
 ## The rows again, as the saved models are now.
 func fill() -> void:
+	if _rows == null:
+		return
 	for child: Node in _rows.get_children():
 		child.queue_free()
 	_renames.clear()
@@ -110,7 +112,7 @@ func fill() -> void:
 	_note.text = words
 	for n: int in _shown.size():
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+		row.theme_type_variation = &"ButtonRow"
 		var said := Label.new()
 		said.text = _shown[n].describe()
 		said.clip_text = true
@@ -129,10 +131,10 @@ func fill() -> void:
 	# What this tab deleted, newest first, each with Undo.
 	for n: int in range(deleted.size() - 1, -1, -1):
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+		row.theme_type_variation = &"ButtonRow"
 		var said := Label.new()
 		said.text = "Deleted “%s”" % str(deleted[n]["name"])
-		said.modulate.a = 0.7
+		said.theme_type_variation = &"FieldHelp"
 		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(said)
 		var undo := _row_button("Undo", "Put “%s” back" % str(deleted[n]["name"]))
@@ -142,10 +144,11 @@ func fill() -> void:
 		_rows.add_child(row)
 
 
-## A row's button, as Versions' Open is.
+## A row's button, as Versions' Open is: quiet, so the rows do not shout.
 static func _row_button(words: String, tip: String) -> Button:
 	var made := Button.new()
 	made.text = words
+	made.theme_type_variation = &"QuietButton"
 	made.focus_mode = Control.FOCUS_NONE
 	made.tooltip_text = tip
 	return made
@@ -155,13 +158,31 @@ func _with_account() -> bool:
 	return cloud != null and cloud._on()
 
 
+## Delete “name”? It goes from here (and the account): Delete in the danger
+## role, the keys on Cancel; Undo on its row puts it back.
 func _ask_delete(name: String) -> void:
+	if _confirm_delete != null or _rename != null:
+		return
 	_asked = name
-	_confirm_delete.title = "Delete “%s”?" % name
-	_confirm_delete.dialog_text = ("“%s” is deleted %s%s. Undo, here, puts it back." % [name,
+	_confirm_delete = BwDialog.create(self, tr("Delete “%s”?") % name,
+		("“%s” is deleted %s%s. Undo, here, puts it back." % [name,
 		CloudModels.here(), " and from your account, so from every browser and computer you are signed in to"
-		if _with_account() else ""])
-	_confirm_delete.popup_centered()
+		if _with_account() else ""]), tr("Delete"), tr("Cancel"))
+	_confirm_delete.danger = true
+	_list_shown(false)
+	var answer: BwDialog.Result = await _confirm_delete.ask()
+	_confirm_delete = null
+	if answer == BwDialog.Result.PRIMARY:
+		_delete(name)
+	_list_shown(true)
+
+
+## The list put away while its row's question is asked, and back after:
+## one surface at a time, never a dialog on a dialog (the design system's
+## law; dialogs_flow at 390 found two ×s over each other).
+func _list_shown(on: bool) -> void:
+	if _dialog != null and is_instance_valid(_dialog):
+		_dialog.visible = on
 
 
 func _delete(name: String) -> void:
@@ -191,24 +212,32 @@ func _undo(n: int) -> void:
 	fill()
 
 
+## Rename “name”: the one name question, the name all chosen, another saved
+## model's name said taken under the field as it is typed. The rename is
+## the store's, as it was (ModelStore.rename_saved); a name it refuses all
+## the same is asked again, saying why.
 func _ask_rename(name: String) -> void:
-	_asked = name
-	_rename_words.text = "What should “%s” be called?" % name
-	_rename_field.text = name
-	_rename.popup_centered()
-	_rename_field.grab_focus()
-	_rename_field.select_all()
-
-
-func _take_rename() -> void:
-	var wanted: String = _rename_field.text.strip_edges()
-	var why: String = store.rename_saved(_asked, wanted)
-	if not why.is_empty():
-		_rename_words.text = why
+	if _confirm_delete != null or _rename != null:
 		return
-	_rename.hide()
-	if wanted != _asked:
-		say.call("renamed “%s” “%s”" % [_asked, wanted])
+	_asked = name
+	var typed: String = name
+	_rename_said = tr("What should “%s” be called?") % name
+	_list_shown(false)
+	while true:
+		_rename = NameQuestion.for_saved_models(ModelStore.saved_path(name))
+		var wanted: String = await _rename.ask(self, tr("Rename"), _rename_said, typed, tr("Rename"))
+		_rename = null
+		if wanted.is_empty():
+			break
+		var why: String = store.rename_saved(_asked, wanted)
+		if why.is_empty():
+			if wanted != _asked:
+				say.call("renamed “%s” “%s”" % [_asked, wanted])
+			break
+		_rename_said = why
+		typed = wanted
+	_rename_said = ""
+	_list_shown(true)
 	fill()
 
 
@@ -217,16 +246,16 @@ func _take_rename() -> void:
 ## questions' answers while one is asked.
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
-	if _confirm_delete.visible:
-		out["saved_delete_ok"] = _confirm_delete.get_ok_button()
-		out["saved_delete_cancel"] = _confirm_delete.get_cancel_button()
-	if _rename.visible:
-		out["saved_rename_name"] = _rename_field
-		out["saved_rename_ok"] = _rename.get_ok_button()
-	if not visible:
+	if _confirm_delete != null:
+		out["saved_delete_ok"] = _confirm_delete.primary_button()
+		out["saved_delete_cancel"] = _confirm_delete.secondary_button()
+	if _rename != null and _rename.dialog != null:
+		out["saved_rename_name"] = _rename.field.text_box()
+		out["saved_rename_ok"] = _rename.dialog.primary_button()
+	if _dialog == null or not _dialog.is_inside_tree():
 		return out
-	out["saved_close"] = get_ok_button()
-	for n: int in _shown.size():
+	out["saved_close"] = _dialog.get_node(^"%Close")
+	for n: int in mini(_shown.size(), _renames.size()):
 		out["saved_rename_%d" % (n + 1)] = _renames[n]
 		out["saved_delete_%d" % (n + 1)] = _deletes[n]
 	for n: int in _undos.size():
@@ -242,5 +271,5 @@ func page_state() -> Dictionary:
 	var gone: Array = []
 	for one: Dictionary in deleted:
 		gone.append(str(one["name"]))
-	return {"open": visible, "note": _note.text if _note != null else "", "rows": rows,
-		"deleted": gone, "asking": _rename_words.text if _rename != null and _rename.visible else ""}
+	return {"open": is_open(), "note": _note.text if _note != null else "", "rows": rows,
+		"deleted": gone, "asking": _rename_said if _rename != null else ""}

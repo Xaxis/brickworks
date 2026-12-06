@@ -182,12 +182,12 @@ func _steps() -> void:
 	ShellPrefs.put("photo_told", false)
 	camera.pressed.emit()
 	await _frames(3)
-	var telling: ConfirmationDialog = _dialog.get("_set_telling")
+	var telling: BwDialog = _dialog.get("_set_telling")
 	_check("the first press ever says the photo goes to Brickognize, a third party, and sends nothing",
-		telling != null and telling.visible and telling.dialog_text.contains("Brickognize")
-		and telling.dialog_text.contains("third party") and _asked.is_empty())
+		telling != null and telling.visible and telling.message.contains("Brickognize")
+		and telling.message.contains("third party") and _asked.is_empty())
 	if telling != null:
-		telling.get_cancel_button().pressed.emit()
+		telling.secondary_button().pressed.emit()
 	await _frames(3)
 	_check("...cancelled, nothing is asked for and nothing sent", not _picker_open() and _asked.is_empty())
 	# Told once, as anyone who has used the bin's camera has been: the rest

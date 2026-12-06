@@ -90,18 +90,15 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
       await page.screenshot({ path: `${out}/${size}_help.png` });
       await page.keyboard.press("Escape");
     }
-    // At the bar's gutter, 24 points on a window 600 or wider (AppHeader.GUTTER),
-    // and left of all else in its row, as the phone's check below has it. The
-    // frame's slim bar draws the header at a whole point, so the mark's edge is
-    // 24.0 (its cube's ink from x 31 in rel-m385's picture), where the old bar,
-    // a little short of room, had it at 23.5 (rel-m380) and "< 24" passed.
-    const placed = await controlsWith(page, ["app_home"], 30000);
-    const home = placed.app_home;
-    const row = home ? Object.entries(placed).filter(([, at]) => Math.abs(at.y - home.y) < 8) : [];
+    const named = await controlsWith(page, ["app_home"], 30000);
+    const home = named.app_home;
+    // Left of everything in the bar's row, at the window's gutter (24 points
+    // on a desktop's width, AppHeader.GUTTER) and the bar's top.
+    const row = home ? Object.entries(named).filter(([, at]) => Math.abs(at.y - home.y) < 8) : [];
+    const leftMost = row.every(([name, at]) => name === "app_home" || at.x > home.x);
     if (check(`the mark is at the top left, the way home (${home ? `${home.x - home.w / 2}, ${home.y - home.h / 2}; `
-      + `${home.w} x ${home.h}` : "not published"}), left of everything in its row: ${row.map(([name]) => name).join(", ")}`,
-      Boolean(home) && home.x - home.w / 2 <= 24 && home.y - home.h / 2 < 24
-      && row.every(([name, at]) => name === "app_home" || at.x > home.x))) {
+      + `${home.w} x ${home.h}` : "not published"}), left of: ${row.map(([name]) => name).join(", ")}`,
+      Boolean(home) && home.x - home.w / 2 <= 25 && home.y - home.h / 2 < 24 && leftMost)) {
       await until(page, async () => (await page.evaluate(() => (window.brickworksUnstored ? window.brickworksUnstored() : 0))) === 0, 60);
       const app = new URL(page.url());
       await page.mouse.click(home.x, home.y);

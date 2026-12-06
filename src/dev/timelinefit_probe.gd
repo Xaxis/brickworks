@@ -313,8 +313,8 @@ func _find_useful() -> void:
 		reached and field.is_visible_in_tree() and field.has_focus()
 		and field.get_global_rect().size.x >= FIND_LEAST)
 	var sheet: Variant = _steps.get("_find_sheet")
-	if sheet is Window and (sheet as Window).visible:
-		(sheet as Window).hide()
+	if sheet is BwDialog:
+		(sheet as BwDialog).close(BwDialog.Result.DISMISSED)
 		await _frames(6)
 
 

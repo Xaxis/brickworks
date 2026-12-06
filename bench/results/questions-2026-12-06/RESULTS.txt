@@ -1,0 +1,47 @@
+questions (2026-12-06): every question and notice in the studio on one component
+=================================================================================
+
+Branch questions, from ngint f44574692; ngint merged in up to its last tip 95568d9c0.
+Tip: see `git log -1 questions`. Logs of the last runs are in the main checkout's
+/mnt/Projects/brickworks/bench/results/questions-2026-12-06/{final,final3,final4,final6,final7}/.
+
+What changed
+- Step 2: the 29 stock dialogs made with .new() and the 10 classes that extended AcceptDialog or
+  ConfirmationDialog are BwDialogs (a BwSheet under 600 points): uses of the stock dialogs in src/
+  (its probes aside) 97 -> 16, all 16 in plumbing that still serves the file choosers. Ceilings
+  lowered in tools/check.sh: stock dialogs 16, overrides 1,614 (was 1,684), boxes 164 (was 169).
+- One name question (src/ui/name_question.gd) for Save, Save as, Rename a saved model, Name a step,
+  a sub-assembly, a palette and its entries, a render preset and a saved view: a taken name (by its
+  NameKey: one Unicode form, one letter case) is said under the field as it is typed, Save off,
+  "Use “… 2”" offered; Replace it in the danger role only over the very file Save would write.
+- Step 6: what just happened is a BwToast; the status line keeps facts; key-teaching tails are
+  gone from toasts and pills (keys in the ? sheet and tooltips); the phone's and Simple's first-use
+  hints show twice; Reload, the web update and seat old parts are BwDialogs.
+- A phone's browser: dialogs, sheets and toasts are drawn by the point (BwTheme.surface_scale) in
+  the touch theme, above the keyboard.
+
+Proof
+- Bytes: questions_probe --case=bytes, 20 saves through the real questions (Save's name, Save
+  again, Save as, Replace it, the free name, Rename): 20 of 20 files identical by sha256 beside
+  ngint (bytes/compare.txt); again on 963e4ff6d and b9e062e63: 35 ok, 0 FAIL. The one intended
+  difference: "tom's house" beside "Tom's House" is refused as typed (ngint saved a second model).
+- questions_probe --case=asks (renamekit3's dialog-site intent): 46 ok, 0 FAIL (b9e062e63).
+- autosave_bytes: 28 files identical beside ngint (probes/results.txt).
+- Bar probes, 0 FAIL: save_name, simplesave, app_menu, appchrome (1280 and 390), simple_switch,
+  simplep1, simplestart2, simplemore, simplemore2, simpletap, simple4, simplereview5, stepnames,
+  savedviews, unsaved_open, phonewalk2 (probes/results.txt and final*/).
+- Save attacks (self_attack.md, Saving): mlattack, copyorder, keep_text pass (963e4ff6d); swapfind
+  passes (7a56c396c).
+- Python suite: 2,638 passed, 0 FAILED (b9e062e63). check.sh --lists, callcheck, featuremap: pass.
+- Web: export starts; dialogs_flow --only=save_as,saved: 1280 all pass; 390 the questions all
+  pass (sheet, 44-point targets, 12-point words, above the keyboard); its 6 FAILs are the phone's
+  top bar (Menu past the edge with a long name), the same 6 on ngint 95568d9c0 (final7/).
+- Pictures for the lead: sheet/index.html, sheet_{1280,390}_{dark,light}.jpg (before | after).
+- Independent review of the save path (P5): one regression (web Save as's Replace could act on a
+  model opened meanwhile) and three small faults, all fixed in 137389993.
+
+Not done / open
+- Steps More and Find a step do not open in the new frame on either tree (ngint's timeline bar).
+- The phone's top bar overflows with a long model name (ngint's, above).
+- Seat old parts is a question at open now; a probe that opens a pre-10-Oct file and then presses
+  keys must answer it (copyfaults' open does).

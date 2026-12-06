@@ -203,7 +203,7 @@ func _by_typing() -> void:
 	_check("Move to step… has Alt+T (%s)" % Keymap.written("step_to"),
 		Keymap.key_of("step_to") == Keymap.ALT | KEY_T)
 	await _press(Keymap.ALT | KEY_T)
-	var asked: ConfirmationDialog = _steps.get("_ask")
+	var asked: BwDialog = _steps.get("_ask")
 	var number: SpinBox = _steps.get("_ask_number")
 	_check("Alt+T opens Move to step… on the step it is in, chosen to be typed over (%s)" % (
 		number.get_line_edit().text if number != null else "none"), asked != null and asked.visible
@@ -214,7 +214,7 @@ func _by_typing() -> void:
 	await _press(KEY_ENTER)
 	await _frames(8)
 	_check("17 and Return put it in step 17 (plan: step %d), the dialog gone" % _step_of(_moved),
-		_step_of(_moved) == 17 and not asked.visible and _plan().size() == 20)
+		_step_of(_moved) == 17 and _steps.get("_ask") == null and _plan().size() == 20)
 	_check("...two actions, one undo step (%d)" % (_builder.history_depth() - depth),
 		_builder.history_depth() == depth + 1)
 	await _undo()
@@ -233,8 +233,8 @@ func _by_part_menu() -> void:
 	menu.id_pressed.emit(menu.get_item_id(at))
 	menu.hide()
 	await _frames(8)
-	var asked: ConfirmationDialog = _steps.get("_ask")
-	_check("...it asks for the step with the timeline down", asked.visible)
+	var asked: BwDialog = _steps.get("_ask")
+	_check("...it asks for the step with the timeline down", asked != null and asked.visible)
 	await _type("12")
 	await _press(KEY_ENTER)
 	await _frames(8)

@@ -72,7 +72,7 @@ func _run() -> void:
 	_check("Save asks what to call it: \"%s\"" % _words(), _asking() and _words() == ModelBar.NAME_ASK)
 	_check("...and has saved nothing yet",
 		not FileAccess.file_exists(ModelStore.saved_path(ModelStore.UNTITLED)))
-	(_bar.get("_ask_name") as ConfirmationDialog).get_cancel_button().pressed.emit()
+	_dialog().secondary_button().pressed.emit()
 	await process_frame
 	_check("Cancel puts the question away and saves nothing: %s, \"%s\"" % [str(answer), _bar.status_text()],
 		not _asking() and answer == [false]
@@ -82,14 +82,22 @@ func _run() -> void:
 	_save_into(answer)
 	await process_frame
 	_type(TAKEN)
-	(_bar.get("_ask_name") as ConfirmationDialog).get_ok_button().pressed.emit()
+	# Said under the field as it is typed, before any press: Save is off.
+	_check("a name a saved model has is refused under the field before the press, Save off: \"%s\"" % _under(),
+		_asking() and _under().contains("is a saved model already") and _dialog().primary_button().disabled)
+	_press_ok()
 	await process_frame
-	_check("a name a saved model has is refused, the question kept up: \"%s\"" % _words(),
-		_asking() and _words().contains("is a saved model already") and answer.is_empty())
+	_check("...a press does nothing, the question kept up: %s" % str(answer),
+		_asking() and answer.is_empty())
 	_check("...and that model is as it was",
 		FileAccess.get_file_as_string(ModelStore.saved_path(TAKEN)) == taken_text)
+	_type(TAKEN.to_upper())
+	_check("...in other letters' case too (NameKey): \"%s\"" % _under(),
+		_under().contains("is a saved model already") and _dialog().primary_button().disabled)
 	_type(NAMED)
-	(_bar.get("_ask_name") as ConfirmationDialog).get_ok_button().pressed.emit()
+	_check("a name of its own clears it, Save on: \"%s\"" % _under(),
+		_under().is_empty() and not _dialog().primary_button().disabled)
+	_press_ok()
 	for _n: int in 10:
 		await process_frame
 	_check("a name of its own saves it under that: %s, \"%s\", %d parts in the file" % [str(answer),
@@ -114,7 +122,7 @@ func _run() -> void:
 	await process_frame
 	_check("it asks what to call it", _asking())
 	_type(AFTER)
-	(_bar.get("_ask_name_field") as LineEdit).text_submitted.emit(AFTER)
+	_field().text_submitted.emit(AFTER)
 	for _n: int in 20:
 		await process_frame
 	_check("Enter saves it under that name, then starts the new model: \"%s\", %d parts on the baseplate"
@@ -141,16 +149,42 @@ func _then_new_into(done: Array) -> void:
 	done.append(true)
 
 
+## Save's name question while it is up (NameQuestion), else null.
+func _question() -> NameQuestion:
+	return _bar.get("_ask_name") as NameQuestion
+
+
+func _dialog() -> BwDialog:
+	return _question().dialog if _question() != null else null
+
+
+func _field() -> LineEdit:
+	return _question().field.text_box()
+
+
 func _asking() -> bool:
-	return (_bar.get("_ask_name") as ConfirmationDialog).visible
+	return _question() != null and _question().dialog != null
 
 
+## What the question says.
 func _words() -> String:
-	return (_bar.get("_ask_name_words") as Label).text
+	return _dialog().message if _asking() else ""
+
+
+## What is said under the field: why the name will not do, or "".
+func _under() -> String:
+	return _question().field.error if _asking() else ""
+
+
+## Save pressed, as a person can: not while it is off.
+func _press_ok() -> void:
+	if _asking() and not _dialog().primary_button().disabled:
+		_dialog().primary_button().pressed.emit()
 
 
 func _type(text: String) -> void:
-	(_bar.get("_ask_name_field") as LineEdit).text = text
+	_field().text = text
+	_field().text_changed.emit(text)
 
 
 ## Typed into the bar, as a person names a model.

@@ -819,9 +819,7 @@ func _lay_picture(called: String) -> void:
 	image.fill(Color(0.1 + 0.07 * (_colour % 10), 0.5, 0.9 - 0.06 * (_colour % 10)))
 	image.fill_rect(Rect2i(4 + _colour, 8, 24, 16), Color(0.9, 0.3, 0.1))
 	_reference().take(image, called)
-	var dialog: Variant = _reference().get("_dialog")
-	if dialog is Window:
-		(dialog as Window).hide()
+	_reference().close_settings()
 
 
 ## The picture moved by [param by] as the person's drag lets it go
@@ -864,7 +862,9 @@ func _save() -> String:
 			break
 		await process_frame
 	if done.is_empty():
-		(_bar.get("_ask_name") as ConfirmationDialog).get_cancel_button().pressed.emit()
+		var asking: NameQuestion = _bar.get("_ask_name")
+		if asking != null and asking.dialog != null:
+			asking.dialog.secondary_button().pressed.emit()
 		for _n: int in 60:
 			if not done.is_empty():
 				break

@@ -1393,8 +1393,10 @@ func _lay_notices() -> void:
 	# ends, which stood out past the sheet's sides beside its search
 	# (phonewalk2: "simple_more_search under simple_notice_line", 2 of 6).
 	if fold and not (_more != null and _more.is_open()):
+		# The offers that ask (ReloadOffer, SeatOffer, UpdateOffer) are no
+		# line in the strip: they are plain nodes there, never shown.
 		for child: Node in strip.get_child(0).get_children():
-			if (child as Control).visible:
+			if child is Control and (child as Control).visible:
 				note = child as Control
 				break
 	if note == null:
@@ -3694,43 +3696,92 @@ func _double_tapped(at: Vector2) -> void:
 # -- words -----------------------------------------------------------------------------
 
 
-## The line over the model's foot: what a finger does here, or what was
-## just said.
+## What a finger does here, or what was just said ([method _say]): the
+## line's words before it keeps to facts ([method line]).
 func hint() -> String:
+	_first_key = ""
+	_said_now = false
 	# A hold says what comes next over what the hold's own choosing said
 	# ("3 selected"): the finger is still down, waiting to be told.
 	if _hold != 0 and not _moving:
 		if _hold_alone:
-			return atr("Let go for more like it")
-		return atr("Let go for more like it · drag to lift the stack") if _hold_stack.size() > 1 \
-			else atr("Let go for more like it · drag to move it")
+			return _first("Let go for more like it")
+		return _first("Let go for more like it · drag to lift the stack") if _hold_stack.size() > 1 \
+			else _first("Let go for more like it · drag to move it")
 	if Time.get_ticks_msec() < _said_until:
+		_said_now = true
 		return _said
 	var builder: Builder = DocumentManager.active_doc(app).builder
 	var finger: bool = Phone.on()
 	if _moving:
-		return atr("Let go to put it down · over the bin to delete it")
+		return _first("Let go to put it down · over the bin to delete it")
 	if _tray_dragging or (_ghost_drag and _travel > p(SLOP)):
-		return atr("Let go to put it down")
+		return _first("Let go to put it down")
 	if builder != null and builder.is_carrying():
-		return atr("Tap where the copy goes")
+		return _first("Tap where the copy goes")
 	if ghost_waits():
-		return atr("Tap it to put it down · drag it to move it")
+		return _first("Tap it to put it down · drag it to move it")
 	if not _held().is_empty():
-		return atr("Tap where it goes") if finger else atr("Tap the model to put one there")
+		return _first("Tap where it goes") if finger else _first("Tap the model to put one there")
 	# A picture being laid or a design at work: how far it has got.
 	if _start != null and _start.busy() and not _start.said.is_empty():
 		return _start.said
 	if not acts_on().is_empty():
-		return atr("Drag it to move it · tap a colour to paint it")
-	return atr("Drag a brick onto the model · two fingers turn the view") if finger \
-		else atr("Drag a brick onto the model · drag the view to turn it")
+		return _first("Drag it to move it · tap a colour to paint it")
+	return _first("Drag a brick onto the model · two fingers turn the view") if finger \
+		else _first("Drag a brick onto the model · drag the view to turn it")
 
 
-func _say(words: String, ms: int = SAID_MS) -> void:
+## The first-use hint [method hint] gave ("" for none), and whether it gave
+## the words just said.
+var _first_key: String = ""
+var _said_now: bool = false
+## The first-use hint the line last drew, and whether it may draw it.
+var _drawn_key: String = ""
+var _drawn_on: bool = false
+
+
+## [param words], a gesture the line teaches, said in the language shown.
+func _first(words: String) -> String:
+	_first_key = words
+	return atr(words)
+
+
+## What the line over the model's foot draws: what is under way (a
+## picture being laid), and each gesture's hint the first two times it
+## comes on this device (ShellPrefs.first_use), then nothing. What was just
+## said is a toast (BwToast), not the line: the line taught every gesture
+## at every step for good, and said what happened over it.
+func line() -> String:
+	var words: String = hint()
+	if _said_now:
+		return ""
+	if _first_key != _drawn_key:
+		_drawn_key = _first_key
+		_drawn_on = _first_key.is_empty() or ShellPrefs.first_use("simple: " + _first_key)
+	return words if _drawn_on else ""
+
+
+## Where a toast stands over Simple (BwToast.keep_clear): over the tray,
+## the big buttons over it, and the line while it shows.
+func toast_foot() -> float:
+	var room: Vector2 = get_viewport().get_visible_rect().size
+	var foot: float = _model_foot(room) - p(MARGIN + 4.0) - p(_big()) - p(8.0) \
+		- (p(ACT + MARGIN) if _acts_raised else 0.0)
+	if _pill != null and _pill.visible:
+		foot = minf(foot, _pill.get_global_rect().position.y - p(8.0))
+	return foot
+
+
+## [param words] said: a toast (BwToast) unless [param toast] is off (the
+## studio's own words, which the frame or the phone toasts already), kept
+## [param ms] as what was just said.
+func _say(words: String, ms: int = SAID_MS, toast: bool = true) -> void:
 	_said = words
 	_said_until = Time.get_ticks_msec() + ms
 	_why_held = false
+	if toast and not words.strip_edges().is_empty() and is_visible_in_tree():
+		BwToast.say(self, words)
 
 
 ## Why an act was refused, on the line until the next act. A refused move
@@ -3757,13 +3808,13 @@ func _hear(words: String) -> void:
 		return
 	if _why_held and Time.get_ticks_msec() < _said_until:
 		return
-	_say(Phone.touch_words(words) if Phone.on() else words)
+	_say(Phone.touch_words(words) if Phone.on() else words, SAID_MS, false)
 
 
 func _lay_pill() -> void:
 	if _pill == null:
 		return
-	var words: String = hint()
+	var words: String = line()
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var model_right: float = _model_right(room)
 	var inner: float = minf(model_right - p(MARGIN * 2.0 + 24.0), p(420.0))

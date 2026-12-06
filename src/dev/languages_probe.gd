@@ -710,8 +710,9 @@ func _open_dialog(name: String) -> void:
 				"sign_in_refused":
 			await _open_sign_in(name)
 		"save_as":
-			# The web's own; the desktop's is the platform's Save dialog.
-			(_shell.get("_save_as") as Window).popup_centered()
+			# The web's own (a NameQuestion); the desktop's is the platform's
+			# Save dialog. Not awaited: it waits for its answer.
+			_shell.call("_ask_save_as_named")
 		"open_file":
 			bar.call("_import")
 		"library":
@@ -797,10 +798,15 @@ func _close(name: String, opened: Array[Node]) -> void:
 		var node: Node = item
 		if node is Window:
 			(node as Window).hide()
+		elif node is BwDialog:
+			(node as BwDialog).close(BwDialog.Result.DISMISSED)
 		elif node.has_method("close"):
 			node.call("close")
 		elif node is Control and node.get_parent() != null and not node.get_parent() is Container:
 			(node as Control).visible = false
+	# A question (BwDialog) still up, put away as Escape would.
+	for dialog: BwDialog in BwDialog.open_now():
+		dialog.close(BwDialog.Result.DISMISSED)
 	# What a dialog opened that is not under it: a file chooser of its own
 	# (brickify's), the hose tool's panel, and the panels in the side dock.
 	for chooser: Node in root.find_children("*", "FileDialog", true, false):

@@ -221,10 +221,12 @@ func _nothing_of_ai(when: String) -> void:
 	shell.call("_show_about")
 	# Its words are a label in the dialog since the About rewrite, not the
 	# dialog's own text, which is empty and would pass this unread.
-	var about: AcceptDialog = shell.get("_about")
+	var about: BwDialog = shell.get("_about")
 	var about_words: String = (shell.get("_about_text") as Label).text
 	_ok(not about_words.is_empty() and _ai.search(about_words) == null, "About says nothing of it")
-	about.hide()
+	if about != null:
+		about.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
 	var keys: PackedStringArray = []
 	for binding: ControlsHint.Binding in ControlsHint.for_keyboard():
 		keys.append("%s %s" % [" ".join(binding.keys), binding.verb])
@@ -372,7 +374,10 @@ func _all_of_it_back(how: String) -> void:
 	shell.call("_show_about")
 	_ok((shell.get("_about_text") as Label).text.contains("with the assistant"),
 		"About says it builds by hand or with the assistant")
-	(shell.get("_about") as AcceptDialog).hide()
+	var about_again: BwDialog = shell.get("_about")
+	if about_again != null:
+		about_again.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
 	_ok((_main.get("_connector") as ClaudeConnector).get("held") == false,
 		"the connector can be switched on again")
 	await shell.call("_check_stability")

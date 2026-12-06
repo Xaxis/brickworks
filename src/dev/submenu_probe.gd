@@ -496,9 +496,10 @@ func _open_recent_row() -> void:
 	var bar: ModelBar = _main.get("_bar")
 	for _n: int in 60:
 		await process_frame
-	var dont: Button = bar.get("_dont_save_button")
-	if dont != null and dont.is_visible_in_tree():
-		dont.pressed.emit()
+	# The open's Save changes question, if asked: Don't save, its danger answer.
+	var asking: BwDialog = bar.get("_confirm_open")
+	if asking != null:
+		asking.extra_button().pressed.emit()
 	var began: int = Time.get_ticks_usec()
 	while Time.get_ticks_usec() - began < 30000000 and (store.laying or str(store.get("_known_path")) != path):
 		await process_frame

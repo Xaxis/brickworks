@@ -115,6 +115,8 @@ func _run() -> void:
 	_main = load("res://src/main.tscn").instantiate()
 	_main.set("_shared", fake)
 	_main.set("challenge_today_for_probe", TODAY)
+	# The line itself is what this checks: standing, as before its note.
+	_main.set("challenge_line_stands", true)
 	root.add_child(_main)
 	for _n: int in 600:
 		await process_frame
@@ -322,6 +324,29 @@ func _run() -> void:
 	await _frames(20)
 	_check("the next challenge said: \"%s\"" % _line.call("page_state")["text"], _line.visible
 		and str(_line.call("page_state")["text"]).begins_with("Castles in the air"))
+
+	# 7. As the app has it: a challenge said once, as a note that fades,
+	# never a line standing over the model at every start (the lead, 12-06).
+	_line.set("stands", false)
+	for toast: BwToast in BwToast.shown():
+		toast.go()
+	fake.challenge = _challenge(79, 0, [], false, "Winter village")
+	_line.call("ask")
+	await _frames(20)
+	var notes: Array = BwToast.shown().map(func(toast: BwToast) -> String: return toast.words)
+	_check("a new challenge is a note, not a line over the model (%s; the line %s)" % [str(notes),
+		"shown" if _line.visible else "out of sight"], not _line.visible
+		and notes.any(func(words: String) -> bool: return words.begins_with("Winter village")))
+	for toast: BwToast in BwToast.shown():
+		toast.go()
+	await _frames(10)
+	_line.call("ask")
+	await _frames(20)
+	_check("asked again (the next start), not said again (%d notes)" % BwToast.shown().size(),
+		BwToast.shown().is_empty() and not _line.visible)
+	_line.call("reveal")
+	await _frames(5)
+	_check("its Rules shows the line, its rules open", _line.visible and bool(_line.get("open_rules")))
 	_finish()
 
 

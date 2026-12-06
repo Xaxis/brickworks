@@ -6818,6 +6818,12 @@ func model_now() -> int:
 	return world.generation()
 
 
+## The file this model was opened from or saved to ("" for none): never a
+## name taken from it (NameQuestion). Read only.
+func known_path() -> String:
+	return _known_path
+
+
 ## The model on the baseplate as it is now: which one ([method model_now])
 ## and how far it is edited. Any edit, an undo or a redo, a session's or a
 ## Together peer's change ([member BrickWorld.outside]) or another model

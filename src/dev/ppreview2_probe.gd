@@ -154,8 +154,8 @@ func _steps() -> void:
 	var rev: int = int((await _account_now())["rev"])
 	go.pressed.emit()
 	await _frames(5)
-	var asking: ConfirmationDialog = _dialog.get("_confirm_move")
-	var only: Button = _dialog.get("_move_only_unplaced")
+	var asking: BwDialog = _dialog.get("_confirm_move")
+	var only: Button = asking.extra_button() if asking != null else null
 	var asked_first: bool = asking != null and asking.visible
 	var after: Dictionary = (await _account_now())["places"]
 	var moved: int = 0
@@ -163,10 +163,10 @@ func _steps() -> void:
 		if str(after.get(key, "")) != str(before[key]):
 			moved += 1
 	_check("R10 \"%s\" with the find empty: asked first %s (\"%s\"; %s, %s); %d of the %d parts kept elsewhere moved meanwhile" % [
-		button_words, str(asked_first), asking.dialog_text if asking != null else "", asking.ok_button_text
+		button_words, str(asked_first), asking.message if asking != null else "", asking.primary_text
 		if asking != null else "", only.text if only != null else "", moved, before.size()],
 		asked_first and moved == 0 and int((await _account_now())["rev"]) == rev
-		and asking.dialog_text.begins_with("6 of the 20 parts and colours shown") and asking.ok_button_text == "Move all 20"
+		and asking.message.begins_with("6 of the 20 parts and colours shown") and asking.primary_text == "Move all 20"
 		and only.visible and only.text == "Only the 14 kept nowhere")
 	if asked_first:
 		# Only those kept nowhere: the 14, in one change; the 6 stay put.
@@ -181,16 +181,24 @@ func _steps() -> void:
 				stayed += 1
 			elif str(after[key]) == "drawer 9":
 				there += 1
+		var only_words: String = "Only the 14 kept nowhere"
+		var shut: bool = _dialog.get("_confirm_move") == null
 		_check("R10 ...\"%s\": %d put in drawer 9, the %d kept elsewhere stayed, in one change (rev %d to %d), dialog %s" % [
-			only.text, there, stayed, rev, int((await _account_now())["rev"]), "shut" if not asking.visible else "open"],
-			there == 14 and stayed == 6 and int((await _account_now())["rev"]) == rev + 1 and not asking.visible)
+			only_words, there, stayed, rev, int((await _account_now())["rev"]), "shut" if shut else "open"],
+			there == 14 and stayed == 6 and int((await _account_now())["rev"]) == rev + 1 and shut)
 		# Again: all 6 left are kept elsewhere, so no "only" this time; yes moves them.
 		go.pressed.emit()
 		await _frames(5)
-		_check("R10 ...Put again: asked \"%s\", %s, the only-those button %s" % [asking.dialog_text.left(70),
-			asking.ok_button_text, "shown" if only.visible else "hidden"], asking.visible and not only.visible
-			and asking.ok_button_text == "Move all 6")
-		asking.get_ok_button().pressed.emit()
+		# A question is made as it is asked: this one, not the last.
+		asking = _dialog.get("_confirm_move")
+		only = asking.extra_button() if asking != null else null
+		_check("R10 ...Put again: asked \"%s\", %s, the only-those button %s" % [
+			asking.message.left(70) if asking != null else "", asking.primary_text if asking != null else "",
+			"shown" if only != null and only.visible else "hidden"], asking != null and asking.visible
+			and not only.visible and asking.primary_text == "Move all 6")
+		if asking == null:
+			return
+		asking.primary_button().pressed.emit()
 		await _changed()
 		await _settled()
 		after = (await _account_now())["places"]
@@ -208,7 +216,7 @@ func _steps() -> void:
 	await _changed()
 	await _settled()
 	_check("R10 ...one row shown (find \"Blue\"), kept elsewhere: put at once, unasked: %s" % str((await _account_now())[
-		"places"].get(Collection.key_of("3001", 1, _library), "")), not asking.visible and str((await _account_now())[
+		"places"].get(Collection.key_of("3001", 1, _library), "")), _dialog.get("_confirm_move") == null and str((await _account_now())[
 		"places"].get(Collection.key_of("3001", 1, _library), "")) == "drawer 1")
 	_dialog.call("hide")
 

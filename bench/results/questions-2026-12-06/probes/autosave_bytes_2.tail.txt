@@ -1,0 +1,40 @@
+  ok    orthanc, quit: the autosave is the model at that moment
+  ok    orthanc, edit, then a quit while it is made: written once it settles
+  ok    orthanc, edit, then a quit while it is made: the autosave is the model as it is (663521 bytes, 8b8345ae)
+  ok    orthanc, edit, then a quit while it is made: nothing else written to it meanwhile []
+    edit, then a quit while it is made: 663521 bytes, the second act 186 frames into the making
+    broken out: broke the parts out, 4 bricks upward
+  ok    orthanc: a section broken out
+  ok    orthanc, out: written once it settles
+  ok    orthanc, out: the autosave is the model as it is (663521 bytes, 8b8345ae)
+  ok    orthanc, out: nothing else written to it meanwhile []
+    out: 663521 bytes
+  ok    orthanc, out edit: written once it settles
+  ok    orthanc, out edit: the autosave is the model as it is (663521 bytes, 7686d2bc)
+  ok    orthanc, out edit: nothing else written to it meanwhile []
+    out edit: 663521 bytes
+  ok    orthanc, out edit, then an edit while it is made: the autosave began
+  ok    orthanc, out edit, then an edit while it is made: written once it settles
+  ok    orthanc, out edit, then an edit while it is made: the autosave is the model as it is (663521 bytes, 7b01c083)
+  ok    orthanc, out edit, then an edit while it is made: nothing else written to it meanwhile []
+    out edit, then an edit while it is made: 663521 bytes, the second act 30 frames into the making
+  ok    orthanc, out edit, then undo while it is made: the autosave began
+  ok    orthanc, out edit, then undo while it is made: written once it settles
+  ok    orthanc, out edit, then undo while it is made: the autosave is the model as it is (663521 bytes, 7b01c083)
+  ok    orthanc, out edit, then undo while it is made: nothing else written to it meanwhile []
+    out edit, then undo while it is made: 663521 bytes, the second act 115 frames into the making
+  ok    orthanc, out edit, then a quit while it is made: the autosave began
+  ok    orthanc, out quit: the autosave is the model at that moment
+  ok    orthanc, out edit, then a quit while it is made: written once it settles
+  ok    orthanc, out edit, then a quit while it is made: the autosave is the model as it is (663521 bytes, e24c0128)
+  ok    orthanc, out edit, then a quit while it is made: nothing else written to it meanwhile []
+    out edit, then a quit while it is made: 663521 bytes, the second act 141 frames into the making
+
+autosave bytes probe: every autosave the model as it was (28 files in @out)
+WARNING: 9 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 44075 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+   at: clear (core/io/resource.cpp:822)
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

@@ -402,7 +402,7 @@ func _usual() -> void:
 # -- Page setup… in the window ---------------------------------------------------
 
 
-func _page_dialog() -> Window:
+func _page_dialog() -> PageSetupDialog:
 	if not _shell.run("booklet_page_setup"):
 		return null
 	await _frames(6)
@@ -413,39 +413,41 @@ func _page_dialog() -> Window:
 func _dialog_fits() -> void:
 	print("")
 	print("Page setup… in a %s window" % str(root.size))
-	var dialog: Window = await _page_dialog()
-	if not _check("Page setup… opens", dialog != null and dialog.visible):
+	var dialog: PageSetupDialog =await _page_dialog()
+	if not _check("Page setup… opens", dialog != null and dialog.showing()):
 		return
 	var tabs: Variant = dialog.get("_tabs")
 	if not _check("...in tabs (%s)" % ("%d" % (tabs as TabContainer).get_tab_count() if tabs is TabContainer
 			else "none"), tabs is TabContainer and (tabs as TabContainer).get_tab_count() == 3):
 		await _fits(dialog, "page_setup")
-		dialog.hide()
+		dialog.close()
 		return
 	for index: int in 3:
 		(tabs as TabContainer).current_tab = index
 		await _frames(4)
 		await _fits(dialog, "page_setup_%s" % (tabs as TabContainer).get_tab_title(index).to_lower())
 	(tabs as TabContainer).current_tab = 0
-	dialog.hide()
+	dialog.close()
 
 
-func _fits(dialog: Window, name: String) -> void:
-	var window := Rect2i(Vector2i.ZERO, root.size)
-	var box := Rect2i(dialog.position, dialog.size)
+## Its face (the BwDialog's panel) inside the window, and every control of
+## it inside the face, in the window's coordinates.
+func _fits(dialog: PageSetupDialog, name: String) -> void:
+	var window := Rect2(Vector2.ZERO, Vector2(root.size))
+	var box: Rect2 = dialog.face().get_global_rect()
 	var out: Array = []
 	var shown: int = 0
-	for node: Node in dialog.find_children("*", "Control", true, false):
+	for node: Node in dialog.face().find_children("*", "Control", true, false):
 		var control: Control = node
 		if not control.is_visible_in_tree() or control is Container or control.size.x <= 0.0:
 			continue
 		shown += 1
 		var at := Rect2(control.get_global_rect())
-		if not Rect2(Vector2.ZERO, Vector2(dialog.size)).grow(0.5).encloses(at):
+		if not box.grow(0.5).encloses(at):
 			out.append("%s %s" % [control.get_class(), str(at)])
 	_check("%s: the dialog %s inside the %s window, its %d controls inside it (%s)" % [name,
 		str(box), str(root.size), shown, str(out.slice(0, 3)) if not out.is_empty() else "all"],
-		window.encloses(box) and shown > 6 and out.is_empty())
+		window.grow(0.5).encloses(box) and shown > 6 and out.is_empty())
 	await RenderingServer.frame_post_draw
 	var image: Image = root.get_texture().get_image()
 	var path: String = _out.path_join("%s_%dx%d.png" % [name, root.size.x, root.size.y])
@@ -467,8 +469,8 @@ static func _quarters() -> Image:
 func _set_up() -> void:
 	print("")
 	print("the cover and the steps' colours by hand, the rest over MCP")
-	var dialog: Window = await _page_dialog()
-	if not _check("Page setup… opens", dialog != null and dialog.visible):
+	var dialog: PageSetupDialog =await _page_dialog()
+	if not _check("Page setup… opens", dialog != null and dialog.showing()):
 		return
 	var tabs: Variant = dialog.get("_tabs")
 	if tabs is TabContainer:
@@ -496,7 +498,7 @@ func _set_up() -> void:
 			(button as ColorPickerButton).popup_closed.emit()
 			await _frames(2)
 	await _shot("page_setup_steps_set")
-	dialog.hide()
+	dialog.close()
 	var said: String = str(await _tools.run("page_setup", {"header": HEADER, "footer": FOOTER,
 		"box_frame": "#" + FRAME.to_html(false), "box_fill": "#" + FILL.to_html(false),
 		"box_corners": CORNERS}))
@@ -836,8 +838,8 @@ func _style_to_other() -> void:
 	print("kept as a style, and given to booklet3's model in 2 actions")
 	var kept: Dictionary = _sheet().said()
 	var pictures: Dictionary = BookletLooks.images(_world).duplicate()
-	var dialog: Window = await _page_dialog()
-	if not _check("Page setup… opens", dialog != null and dialog.visible):
+	var dialog: PageSetupDialog =await _page_dialog()
+	if not _check("Page setup… opens", dialog != null and dialog.showing()):
 		return
 	(dialog.get("_name") as LineEdit).text = STYLE
 	(dialog.get("_keep") as Button).pressed.emit()
@@ -848,7 +850,7 @@ func _style_to_other() -> void:
 		str(style.keys())], BookletSheet.styles().has(STYLE) and style.has("cover_picture_data")
 		and style.has("footer") and style.has("cover_line") and not style.has("title")
 		and not style.has("subtitle"))
-	dialog.hide()
+	dialog.close()
 	var path: String = _out.path_join("booklet3.mpd")
 	_write(path, B3.MODEL)
 	await _open(path, 18)
@@ -869,7 +871,7 @@ func _style_to_other() -> void:
 			list.item_selected.emit(at)
 			actions += 1
 	await _frames(2)
-	dialog.hide()
+	dialog.close()
 	var now: Dictionary = _sheet().said()
 	var cover: String = str(now.get("cover_picture", ""))
 	var look: Dictionary = now.duplicate()
@@ -996,8 +998,8 @@ func _dialog_left_open() -> void:
 	var b: String = _fixture("dialog_b.ldr")
 	await _open(a, 3)
 	await _tools.run("page_setup", {"title": "Alpha's title", "footer": "Alpha's foot"})
-	var dialog: Window = await _page_dialog()
-	if not _check("Page setup… opens on it", dialog != null and dialog.visible):
+	var dialog: PageSetupDialog =await _page_dialog()
+	if not _check("Page setup… opens on it", dialog != null and dialog.showing()):
 		return
 	var texts: Dictionary = dialog.get("_texts")
 	# The person types a header and does not press Enter; their Claude sets
@@ -1009,7 +1011,7 @@ func _dialog_left_open() -> void:
 		% [(texts["title"] as LineEdit).text, (texts["header"] as LineEdit).text],
 		(texts["title"] as LineEdit).text == "Claude's title"
 		and (texts["header"] as LineEdit).text == "Typed, not entered")
-	dialog.hide()
+	dialog.close()
 	await _frames(2)
 	_check("...closed: the title still Claude's (%s), the header typed set (%s)" % [_field("title"),
 		_field("header")], _field("title") == "Claude's title" and _field("header") == "Typed, not entered")
@@ -1020,16 +1022,16 @@ func _dialog_left_open() -> void:
 	await _frames(4)
 	_check("(b) undone while it is open: its footer field shows the undone (%s)"
 		% (texts["footer"] as LineEdit).text, (texts["footer"] as LineEdit).text == "Before")
-	dialog.hide()
+	dialog.close()
 	await _frames(2)
 	_check("...closed: the undo stays (the footer %s)" % _field("footer"), _field("footer") == "Before")
 	dialog = await _page_dialog()
 	(texts["subtitle"] as LineEdit).text = "Typed on the first model"
 	await _open(b, 3)
-	_check("(c) another model opened under it: Page setup… closes (%s)" % ("open" if dialog.visible
-		else "closed"), not dialog.visible)
+	_check("(c) another model opened under it: Page setup… closes (%s)" % ("open" if dialog.showing()
+		else "closed"), not dialog.showing())
 	var fresh: Dictionary = _sheet().said()
-	dialog.hide()
+	dialog.close()
 	await _frames(2)
 	var saved: String = _saved()
 	_check("...and none of the first model's words are on the second's page or in its file (%s; %d PAGE_ lines)"
@@ -1042,10 +1044,10 @@ func _dialog_left_open() -> void:
 	(texts["header"] as LineEdit).text = "Typed before Clear"
 	_main.call("clear_model")
 	await _frames(4)
-	_check("(d) Clear under it: Page setup… closes (%s)" % ("open" if dialog.visible else "closed"),
-		not dialog.visible)
+	_check("(d) Clear under it: Page setup… closes (%s)" % ("open" if dialog.showing() else "closed"),
+		not dialog.showing())
 	_world.add_brick("3001", 4, Transform3D(Basis.IDENTITY, Vector3(0, 24, 0)))
-	dialog.hide()
+	dialog.close()
 	await _frames(2)
 	saved = _store.to_text("After clear", true)
 	_check("...and the new model's file has no PAGE_ line (%s)" % str(_page_lines(saved)),

@@ -174,11 +174,9 @@ var _step_of: Dictionary = {}
 var _marked: Dictionary = {}
 ## The step the row was last pressed on.
 var _row_from: int = -1
-## Move to step…, made the first time it is asked for.
-var _ask: ConfirmationDialog
+## Move to step… (a BwDialog) while it is up, and its parts.
+var _ask: BwDialog
 var _ask_number: SpinBox
-var _ask_words: Label
-var _ask_of: Label
 var _ask_ids: Array = []
 var _ask_steps: Array[Instructions.Step] = []
 ## The steps being worked out (start), until they are.
@@ -195,7 +193,7 @@ var _found_line: Container
 var _found_said: Label
 var _found_chips: Array[Button] = []
 var _find_box: VBoxContainer
-var _find_sheet: AcceptDialog
+var _find_sheet: BwDialog
 ## What the find found: each step that places it, [its place in [member
 ## _steps], how many, part id -> how many], in step order; and by place.
 var _hits: Array = []
@@ -240,9 +238,10 @@ var _more_button: Button
 ## What More opens: everything but the five, made into a sheet the first
 ## time it is asked for.
 var _more_box: VBoxContainer
-var _more_sheet: AcceptDialog
-## Go to a step: the step's number tapped.
-var _go_sheet: AcceptDialog
+var _more_sheet: BwDialog
+## Go to a step: the step's number tapped. Each a BwDialog while it is up
+## (a BwSheet on a phone), closed by its × or a drag down, no OK.
+var _go_sheet: BwDialog
 var _go_grid: GridContainer
 ## Step number -> its chip, for the steps shown.
 var _go_chips: Dictionary = {}
@@ -930,7 +929,7 @@ func _lay_rows() -> void:
 	if not stepped or follower:
 		_found_line.visible = false
 		if _find_sheet != null:
-			_find_sheet.hide()
+			_find_sheet.close(BwDialog.Result.DISMISSED)
 
 
 ## Back, Next, Done and Edit steps into the follower's line, or back where
@@ -1427,29 +1426,48 @@ func parts_state() -> Dictionary:
 
 ## More: the rest of the bar, in a sheet from the foot.
 func open_more() -> void:
-	if _more_sheet == null:
-		_more_sheet = AcceptDialog.new()
-		_more_sheet.title = "Steps"
-		_more_sheet.ok_button_text = Look.CLOSE
-		var slide := ScrollContainer.new()
+	if _more_sheet != null:
+		return
+	var slide: ScrollContainer = _more_box.get_parent() as ScrollContainer
+	if slide == null:
+		slide = ScrollContainer.new()
 		slide.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		slide.add_child(_more_box)
 		_more_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_more_sheet.add_child(slide)
-		(shell if shell != null else self as Node).add_child(_more_sheet)
 	# Half the screen, the model above it: sized by what the box asked for,
 	# the sheet was 40 points tall the first time, its rows laid out only
 	# once shown, and held the slider alone (ux15's walk, p18).
 	var room: Vector2 = get_viewport().get_visible_rect().size
-	var slide: ScrollContainer = _more_box.get_parent() as ScrollContainer
 	slide.custom_minimum_size = Vector2(minf(room.x * 0.9, 560.0 * Phone.per_point(get_viewport())),
 		room.y * 0.5)
-	_more_sheet.popup_centered()
+	_more_sheet = _sheet_of(slide, "Steps")
+	_more_sheet.answered.connect(func(_said: BwDialog.Result) -> void: _more_sheet = null)
 
 
 func _close_more() -> void:
-	if _more_sheet != null and _more_sheet.visible:
-		_more_sheet.hide()
+	if _more_sheet != null:
+		_more_sheet.close(BwDialog.Result.DISMISSED)
+
+
+## [param content], a part of this bar kept between showings, shown in a
+## BwDialog titled [param title] (a BwSheet on a phone) with no answers but
+## its ×, Escape and a drag down; taken back out as the dialog goes, so the
+## next showing has it again. The engine's grey dialog held it before, with
+## a Close at its foot beside the window's own ×.
+func _sheet_of(content: Control, title: String) -> BwDialog:
+	var sheet: BwDialog = BwDialog.create(shell if shell != null else self as Node, title, "", "")
+	sheet.width = maxf(sheet.width, content.custom_minimum_size.x + 48.0)
+	if content.get_parent() != null:
+		content.get_parent().remove_child(content)
+	var body: VBoxContainer = sheet.body()
+	body.add_child(content)
+	# Its children have left the tree by now, and the dialog is about to be
+	# freed with whatever it still holds.
+	sheet.tree_exiting.connect(func() -> void:
+		if content.get_parent() == body:
+			body.remove_child(content))
+	sheet.ask()
+	return sheet
 
 
 ## Go to a step: every step's number, a tap each, the one showing lit. A
@@ -1462,10 +1480,9 @@ func open_go_to() -> void:
 		if _compact:
 			open_more()
 		return
-	if _go_sheet == null:
-		_go_sheet = AcceptDialog.new()
-		_go_sheet.title = "Go to a step"
-		_go_sheet.ok_button_text = Look.CLOSE
+	if _go_sheet != null:
+		return
+	if _go_grid == null:
 		var column := VBoxContainer.new()
 		_go_runs = HFlowContainer.new()
 		column.add_child(_go_runs)
@@ -1475,8 +1492,6 @@ func open_go_to() -> void:
 		_go_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slide.add_child(_go_grid)
 		column.add_child(slide)
-		_go_sheet.add_child(column)
-		(shell if shell != null else self as Node).add_child(_go_sheet)
 	_go_first.clear()
 	_go_numbers.clear()
 	for index: int in _steps.size():
@@ -1489,7 +1504,8 @@ func open_go_to() -> void:
 	_go_from = at - at % GO_RUN if _go_numbers.size() > GO_RUN + GO_RUN / 5 else 0
 	_lay_go_runs()
 	_lay_go_chips()
-	_go_sheet.popup_centered()
+	_go_sheet = _sheet_of(_go_runs.get_parent() as Control, "Go to a step")
+	_go_sheet.answered.connect(func(_said: BwDialog.Result) -> void: _go_sheet = null)
 
 
 ## The runs' chips, the one shown lit; none on a model short enough for one.
@@ -1552,7 +1568,8 @@ func _lay_go_chips() -> void:
 		chip.pressed.connect(func() -> void:
 			_show_cell(index)
 			stepped.emit()
-			_go_sheet.hide())
+			if _go_sheet != null:
+				_go_sheet.close(BwDialog.Result.PRIMARY))
 		_go_grid.add_child(chip)
 		_go_chips[number] = chip
 	var slide: ScrollContainer = _go_grid.get_parent() as ScrollContainer
@@ -1566,7 +1583,7 @@ func _lay_go_chips() -> void:
 
 ## The go-to sheet's button for step [param number], while it is open.
 func go_to_step_control(number: int) -> Control:
-	if _go_sheet == null or not _go_sheet.visible:
+	if _go_sheet == null:
 		return null
 	return _go_chips.get(number) as Control
 
@@ -1874,7 +1891,7 @@ func stop() -> void:
 		_keep_place()
 	_close_more()
 	if _go_sheet != null:
-		_go_sheet.hide()
+		_go_sheet.close(BwDialog.Result.DISMISSED)
 	_forget_ghosts()
 	# The find goes with the timeline: opened again, on this model or the
 	# next, it starts empty rather than with a list for steps no longer up.
@@ -1904,7 +1921,7 @@ func controls_by_name() -> Dictionary:
 		return {}
 	var named: Dictionary = _named.duplicate()
 	# Go to a step's chips while it is open: steps_go_<number>.
-	if _go_sheet != null and _go_sheet.visible:
+	if _go_sheet != null:
 		for number: int in _go_chips:
 			named["steps_go_%d" % number] = _go_chips[number]
 		if _go_runs.visible:
@@ -2814,8 +2831,8 @@ func ask_step_to() -> void:
 	if steps.is_empty():
 		shell.bar.say("there is nothing built to have steps")
 		return
-	if _ask == null:
-		_make_ask()
+	if _ask != null:
+		return
 	_ask_ids = ids
 	_ask_steps = steps
 	var from: int = steps[0].number
@@ -2823,39 +2840,27 @@ func ask_step_to() -> void:
 		if step.brick_ids.has(int(ids[0])):
 			from = step.number
 			break
-	_ask_words.text = "Move %s to step" % _parts_words(ids.size())
-	_ask_of.text = "of %d" % steps[-1].number
-	_ask_number.max_value = steps[-1].number
-	_ask_number.value = from
-	_ask.popup_centered()
-	# After the dialog has given its own button the focus, as it does when shown.
-	var typed: LineEdit = _ask_number.get_line_edit()
-	typed.grab_focus.call_deferred()
-	typed.select_all.call_deferred()
-
-
-func _make_ask() -> void:
-	_ask = ConfirmationDialog.new()
-	_ask.title = "Move to step"
-	_ask.ok_button_text = "Move"
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	_ask_words = Label.new()
-	row.add_child(_ask_words)
-	_ask_number = SpinBox.new()
-	_ask_number.min_value = 1
-	_ask_number.step = 1
+	# A BwDialog (a BwSheet on a phone): the number its one field, Return in
+	# it answering Move.
+	var asked: BwDialog = BwDialog.create(shell, "Move to step",
+		"Move %s to step" % _parts_words(ids.size()), "Move", "Cancel")
+	var field: BwField = BwField.number("Step", 1, steps[-1].number, 1, "of %d" % steps[-1].number)
+	_ask_number = field.control as SpinBox
 	_ask_number.rounded = true
 	_ask_number.update_on_text_changed = true
-	_ask_number.custom_minimum_size = Vector2(90, 0)
-	_ask_number.accessibility_name = "Step"
-	row.add_child(_ask_number)
-	_ask_of = Label.new()
-	row.add_child(_ask_of)
-	_ask.add_child(row)
-	_ask.register_text_enter(_ask_number.get_line_edit())
-	_ask.confirmed.connect(_move_asked)
-	shell.add_child(_ask)
+	_ask_number.value = from
+	asked.body().add_child(field)
+	# The number chosen whole once the dialog has given it the keys, so a
+	# number typed replaces it.
+	var typed: LineEdit = _ask_number.get_line_edit()
+	typed.select_all_on_focus = true
+	asked.ready.connect(func() -> void: typed.select_all.call_deferred())
+	_ask = asked
+	var said: BwDialog.Result = await asked.ask()
+	if _ask == asked:
+		_ask = null
+	if said == BwDialog.Result.PRIMARY:
+		_move_asked()
 
 
 func _move_asked() -> void:
@@ -2874,73 +2879,58 @@ func _move_asked() -> void:
 ## a name, typed, as Studio names a step; said beside its number here, in
 ## Build it and in the booklet, and kept in the file. The words start as its
 ## name, chosen, so what is typed replaces it; Return names it, and an empty
-## name takes it off. One of only what draws nothing is refused where it was
-## typed: the dialog stays, saying why (sncheck N2).
-var _naming: ConfirmationDialog
-var _naming_field: LineEdit
-var _naming_words: Label
-var _naming_why: Label
+## name takes it off. One of only what draws nothing is refused as it is
+## typed, under the field, Save off until it will do (sncheck N2): the app's
+## one name question (NameQuestion).
+var _naming_question: NameQuestion
+## Its dialog and field while it is up, for a probe or a flow.
+var _naming: BwDialog:
+	get:
+		return _naming_question.dialog if _naming_question != null else null
+var _naming_field: LineEdit:
+	get:
+		return _naming_question.field.text_box() \
+			if _naming_question != null and _naming_question.field != null else null
 var _naming_step: Instructions.Step
 
 
-func ask_step_name() -> void:
+## [param at], or the step the timeline is on, named.
+func ask_step_name(at: Instructions.Step = null) -> void:
 	if shell == null or shell.read_only or not editable:
 		return
-	var at: Instructions.Step = current_step()
+	if at == null:
+		at = current_step()
 	if at == null:
 		shell.bar.say("go to a step on the timeline first")
 		return
-	if _naming == null:
-		_make_naming()
+	if _naming_question != null:
+		return
 	_naming_step = at
-	_naming_words.text = ("Step %d, %s %d of %d, is called" % [at.number, at.assembly,
-		at.callout_step, at.callout_steps]) if at.in_callout() else "Step %d is called" % at.number
-	_naming_field.text = at.name
-	_naming_why.visible = false
-	_naming.popup_centered()
-	_naming_field.grab_focus.call_deferred()
-	_naming_field.select_all.call_deferred()
-
-
-func _make_naming() -> void:
-	_naming = ConfirmationDialog.new()
-	_naming.title = "Name the step"
-	_naming.ok_button_text = "Save"
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
-	_naming_words = Label.new()
-	column.add_child(_naming_words)
-	_naming_field = LineEdit.new()
-	_naming_field.placeholder_text = "Build the cockpit"
-	_naming_field.max_length = BookletLooks.NAME_MOST
-	_naming_field.custom_minimum_size = Vector2(320, 0)
-	_naming_field.accessibility_name = "The step's name"
-	column.add_child(_naming_field)
-	_naming_why = Label.new()
-	_naming_why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_naming_why.custom_minimum_size = Vector2(320, 0)
-	_naming_why.visible = false
-	column.add_child(_naming_why)
-	_naming.add_child(column)
-	# Put away by hand once named, so a refused name keeps it up.
-	_naming.dialog_hide_on_ok = false
-	_naming.register_text_enter(_naming_field)
-	_naming.confirmed.connect(_name_asked)
-	shell.add_child(_naming)
-
-
-func _name_asked() -> void:
-	if _naming_step == null:
+	var asking := NameQuestion.new()
+	asking.label = "The step's name"
+	# An empty name is an answer here: it takes the name off.
+	asking.empty_words = ""
+	asking.help = "Leave it empty to take the name off."
+	asking.refuse = func(name: String) -> String: return BookletLooks.name_refused(name)
+	_naming_question = asking
+	# Not awaited: up now, its field there to be shaped. Its answer is the
+	# dialog's, as an empty name saved is one (NameQuestion.ask says ""
+	# for it, as for Cancel).
+	asking.ask(shell, "Name the step", ("Step %d, %s %d of %d, is called" % [at.number, at.assembly,
+		at.callout_step, at.callout_steps]) if at.in_callout() else "Step %d is called" % at.number,
+		at.name, "Save")
+	var dialog: BwDialog = asking.dialog
+	var box: LineEdit = asking.field.text_box()
+	box.placeholder_text = "Build the cockpit"
+	box.max_length = BookletLooks.NAME_MOST
+	var said: BwDialog.Result = await dialog.answered
+	if _naming_question == asking:
+		_naming_question = null
+	var typed: String = box.text
+	if said != BwDialog.Result.PRIMARY or _naming_step == null \
+			or not BookletLooks.name_refused(typed).is_empty():
 		return
-	var refused: String = BookletLooks.name_refused(_naming_field.text)
-	_naming_why.text = refused
-	_naming_why.visible = not refused.is_empty()
-	if not refused.is_empty():
-		_naming_field.grab_focus()
-		_naming_field.select_all()
-		return
-	_naming.hide()
-	shell.bar.say(shell.change_look("name", _naming_step, {"name": _naming_field.text}))
+	shell.bar.say(shell.change_look("name", _naming_step, {"name": typed}))
 
 
 ## Its row of steps, for a check: how many cells it draws (one a step number)
@@ -3114,20 +3104,14 @@ func _build_find(row: Container, column: Container) -> void:
 
 
 ## On a phone or a tablet, Find…: the field and its list in a sheet above the
-## keyboard, the field ready to type in. Done puts it away, and the steps
-## it found stay marked on the row.
+## keyboard, the field ready to type in (BwDialog gives the first field the
+## keys). Its ×, Escape or a drag down puts it away, and the steps it found
+## stay marked on the row; Return in the field goes to the next found.
 func open_find() -> void:
-	if _find_sheet == null:
-		_find_sheet = AcceptDialog.new()
-		_find_sheet.title = "Find a step"
-		_find_sheet.ok_button_text = "Done"
-		_find_sheet.add_child(_find_box)
-		var holder: Node = self
-		if shell != null:
-			holder = shell
-		holder.add_child(_find_sheet)
-	_find_sheet.popup_centered()
-	_find.grab_focus.call_deferred()
+	if _find_sheet != null:
+		return
+	_find_sheet = _sheet_of(_find_box, "Find a step")
+	_find_sheet.answered.connect(func(_said: BwDialog.Result) -> void: _find_sheet = null)
 
 
 ## The field emptied, and with it the list and the row's marks.

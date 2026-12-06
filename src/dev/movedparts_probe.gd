@@ -276,7 +276,7 @@ func _case_attack() -> void:
 func _case_dialog() -> void:
 	var text: String = _text_kept(OMR + "4349-1_Dragon-Fly.mpd")
 	await _open_as_person("dragonfly", text)
-	var dialog: Window = _shell.get("_moved")
+	var dialog: MovedPartsDialog = _shell.get("_moved")
 	var offer: MovedOffer = _shell.get("moved_offer")
 	var listed: Dictionary = _store.moved
 	var missing: int = 0
@@ -285,7 +285,7 @@ func _case_dialog() -> void:
 	var count: int = MovedParts.renumbered_count(listed)
 	print("  bar: %s" % offer.words_now())
 	_check("a person's open of only moved parts (%d, none missing): no list over the model, the bar says %d"
-		% [listed.size(), count], missing == 0 and (dialog == null or not dialog.visible)
+		% [listed.size(), count], missing == 0 and (dialog == null or not dialog.showing())
 		and offer.visible and offer.words_now() == MovedOffer.words(count) and count > 0)
 	var bar_controls: Dictionary = _shell.controls_by_name()
 	_check("...Update all, Review… and Keep as is named for a browser check",
@@ -294,7 +294,7 @@ func _case_dialog() -> void:
 	(bar_controls["moved_review"] as Button).pressed.emit()
 	await _frames(4)
 	dialog = _shell.get("_moved")
-	if not _check("...Review… opens the list", dialog != null and dialog.visible and not offer.visible):
+	if not _check("...Review… opens the list", dialog != null and dialog.showing() and not offer.visible):
 		return
 	var state: Dictionary = dialog.call("page_state")
 	var rows: Dictionary = state["rows"]
@@ -314,7 +314,7 @@ func _case_dialog() -> void:
 	var kept: String = "3023"
 	(controls["moved_check_" + kept] as CheckBox).button_pressed = false
 	var was: String = _store.saved_text()
-	dialog.emit_signal("confirmed")
+	(controls["moved_replace"] as Button).pressed.emit()
 	await _settled()
 	var now: String = _store.saved_text()
 	var left: Dictionary = _store.moved
@@ -350,7 +350,7 @@ func _case_dialog() -> void:
 			search = (dialog.call("controls_by_name") as Dictionary)[name]
 			number = name.trim_prefix("moved_search_")
 	_check("...an open with a part that has no file asks, in the list (%s)" % number,
-		dialog.visible and search != null)
+		dialog.showing() and search != null)
 	if search != null:
 		search.pressed.emit()
 		await _frames(10)
@@ -360,12 +360,12 @@ func _case_dialog() -> void:
 		var field: LineEdit = finder.get("_search")
 		var typed: String = field.text
 		_check("...Search puts %s in the parts' search in sight (\"%s\")" % [number, typed],
-			typed == number and field.is_visible_in_tree() and not dialog.visible)
+			typed == number and field.is_visible_in_tree() and not dialog.showing())
 	# A session's open shows nothing.
 	_put("quiet", text)
 	await _say("open_model", {"name": "quiet", "discard_changes": true})
 	await _settled()
-	_check("...a session's open shows no list and no bar", not (_shell.get("_moved") as Window).visible
+	_check("...a session's open shows no list and no bar", not (_shell.get("_moved") as MovedPartsDialog).showing()
 		and not (_shell.get("moved_offer") as MovedOffer).visible)
 
 
@@ -411,14 +411,14 @@ func _case_words() -> void:
 	var text: String = ATTACK.replace("0 STEP\n0 NOFILE\n0 FILE wing.ldr",
 		"1 4 0 -200 0 1 0 0 0 1 0 0 0 1 71303p01.dat\n0 STEP\n0 NOFILE\n0 FILE wing.ldr")
 	await _open_as_person("words", text)
-	var dialog: Window = _shell.get("_moved")
+	var dialog: MovedPartsDialog = _shell.get("_moved")
 	var offer: MovedOffer = _shell.get("moved_offer")
 	if not _check("the list shows, a part having no file, and the bar", dialog != null
-			and dialog.visible and offer.visible):
+			and dialog.showing() and offer.visible):
 		return
 	var state: Dictionary = dialog.call("page_state")
-	var texts := PackedStringArray([dialog.title, (dialog as ConfirmationDialog).ok_button_text,
-		(dialog as ConfirmationDialog).cancel_button_text, "Search",
+	var texts := PackedStringArray([MovedPartsDialog.TITLE, MovedPartsDialog.REPLACE,
+		MovedPartsDialog.KEEP, "Search",
 		"Look for %s among the parts" % "71303p01", offer.words_now(), MovedOffer.words(1),
 		"Update all", "Review…", "Keep as is"])
 	texts.append_array(str(state["note"]).split("\n"))
@@ -538,12 +538,12 @@ func _phone() -> bool:
 func _case_phone() -> void:
 	# A moved part, to check, and one with no file, to search for.
 	await _open_as_person("phone", _text_kept(OMR + "6056-1.mpd"))
-	var dialog: Window = _shell.get("_moved")
-	if not _check("the list shows in a phone's layout", dialog != null and dialog.visible):
+	var dialog: MovedPartsDialog = _shell.get("_moved")
+	if not _check("the list shows in a phone's layout", dialog != null and dialog.showing()):
 		return
 	await _frames(20)
-	var title: int = dialog.get_theme_constant("title_height")
-	var whole := Rect2(dialog.position - Vector2i(0, title), dialog.size + Vector2i(0, title))
+	# Its face, a sheet from the window's foot (BwSheet).
+	var whole: Rect2 = dialog.face().get_global_rect()
 	_check("...wholly in the window: %s in %s" % [whole, root.get_visible_rect()],
 		root.get_visible_rect().grow(0.5).encloses(whole))
 	var least: float = INF

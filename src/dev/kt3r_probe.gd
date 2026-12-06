@@ -1007,7 +1007,7 @@ func _select_only(ids: Array) -> void:
 ## frames after the press (keep_text_probe._name_it, rel-m372).
 func _name_it(name: String) -> String:
 	var verbs: EditVerbs = _main.get("_verbs")
-	var dialog: ConfirmationDialog = verbs.get("_naming")
+	var dialog: BwDialog = verbs.get("_naming")
 	for _n: int in 240:
 		dialog = verbs.get("_naming")
 		if dialog != null and dialog.visible:
@@ -1017,8 +1017,7 @@ func _name_it(name: String) -> String:
 	if field == null or dialog == null or not dialog.visible:
 		return "no naming dialog"
 	field.text = name
-	dialog.hide()
-	dialog.confirmed.emit()
+	dialog.primary_button().pressed.emit()
 	return "named %s" % name
 
 
