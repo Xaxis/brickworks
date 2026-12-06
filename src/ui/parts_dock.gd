@@ -1218,12 +1218,12 @@ func controls_by_name() -> Dictionary:
 		out["parts_place_" + place.to_lower()] = _place_chips[place]
 	for kind: String in _kind_chips:
 		out["parts_kind_" + kind.to_lower().replace(" ", "_")] = _kind_chips[kind]
-	# The tiles in sight: the pool keeps a row past the grid's foot, bound and
-	# shown but cut off, which the page was told as off the window (app_a11y,
-	# once these reached it).
-	var seen: Rect2 = _grid.get_global_rect()
+	# The tiles wholly in sight: the pool keeps a row past the grid's foot,
+	# bound and shown but cut off, which the page was told as off the window
+	# (app_a11y, once these reached it; at 85% a tile half under the foot too).
+	var seen: Rect2 = _grid.get_global_rect().grow(2.0)
 	for cell: Cell in _grid.visible_cells():
-		if seen.has_point(cell.get_global_rect().get_center()):
+		if seen.encloses(cell.get_global_rect()):
 			out["parts_tile_" + cell.info.id] = cell
 	# And by the names the parts bin had for the same controls, which 21 browser
 	# checks take a part by (tools/web/placing_flow.mjs, assembly_flow.mjs): under
