@@ -159,7 +159,10 @@ func show_name() -> void:
 	shown.text = cut_to(shown, whole, room) if cut else _name.text
 	# The whole name where the tab shows less of it; what the field is for
 	# where it shows all.
-	_name.tooltip_text = _name.text if cut else tr("What this model is called")
+	# Untranslated: the tooltip says it in the language of the moment it shows,
+	# and a translated one kept the last language's words (studio_words: "Wie
+	# dieses Modell heißt" in the French walk).
+	_name.tooltip_text = _name.text if cut else "What this model is called"
 	shown.visible = not typing
 	if typing:
 		_name.remove_theme_color_override("font_color")
