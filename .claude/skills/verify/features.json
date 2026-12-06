@@ -6939,7 +6939,9 @@
       "entry": "ui/components/bw_dialog.tscn",
       "reach": "godot --path . res://ui/components/bw_dialog.tscn",
       "area": "scenes",
-      "tests": []
+      "tests": [
+        "tests/test_pck_split.py"
+      ]
     },
     {
       "id": "scene:ui/components/bw_dock",
