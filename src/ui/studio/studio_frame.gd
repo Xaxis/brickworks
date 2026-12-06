@@ -1,0 +1,300 @@
+## The studio's frame in Full on a desktop's width (studioshell, 12-06): the
+## model first, and the tools where the hand is.
+##
+## - One slim bar along the top: the mark, the menus, the model as a tab,
+##   finding a command, undo and redo, Simple | Full, Share and Account
+##   (ModelBar, laid out so).
+## - The tools in one labelled rail floating down the left of the model
+##   (ToolRail), in place of the bar of small pictures over it.
+## - What can be done to the selection in a bar floating beside it
+##   (SelectionBar).
+## - The view's tools at the model's foot on the right, the ? for the keys
+##   among them; making steps, instructions, a render and the parts list at
+##   its foot on the left.
+## - What the app says after an act in a note over the model's foot (Toast),
+##   gone after a few seconds; the line along the window's foot only facts:
+##   the count, whether it stands, the snap.
+## - The parts down the left, only the parts; what is selected down the
+##   right, its colour with it.
+##
+## It moves the app's own controls and adds its own; the work stays where
+## it was (Shell's commands, the builder, the bin, the inspector). Mounted by
+## Main once Shell has built the frame, never on a phone, whose frame is its
+## own (PhoneShell) and the same system scaled.
+extends Node
+
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+const CommandsAdapter := preload("res://src/ui/studio/commands_adapter.gd")
+const ToolRailScript := preload("res://src/ui/studio/tool_rail.gd")
+const SelectionBarScript := preload("res://src/ui/studio/selection_bar.gd")
+
+## How long a note over the model stays, seconds.
+const NOTE_SECONDS := 4.5
+
+var app: Node
+var shell: Shell
+var commands: RefCounted
+var rail: PanelContainer
+var selection_bar: PanelContainer
+var view_tools: PanelContainer
+var make_tools: PanelContainer
+var toast: PanelContainer
+var _toast_words: Label
+var _toast_timer: Timer
+var _view_buttons: Dictionary = {}
+var _make_buttons: Dictionary = {}
+var _settings_menu: PopupMenu = null
+
+
+## Lays the frame out over what Shell built in [param over_model], the
+## model's room.
+func mount(over_model: Control) -> void:
+	name = "StudioFrame"
+	commands = CommandsAdapter.new()
+	commands.shell = shell
+	# The old bar of pictures stays made, for what still reads it (its snap
+	# and turn choosers' state), but is not shown: the rail and the bars here
+	# are its every button.
+	if shell.toolbar != null:
+		shell.toolbar.visible = false
+
+	rail = ToolRailScript.new()
+	rail.commands = commands
+	# At the model's top left, as Blender's and Photoshop's tools are: clear
+	# of the making tools at its foot on a laptop's 720.
+	over_model.add_child(rail)
+	rail.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+	shell.verbs.mode_changed.connect(func(_mode: String) -> void: rail.show_state())
+	shell.builder.selection_changed.connect(func(_count: int) -> void: rail.show_state())
+
+	selection_bar = SelectionBarScript.new()
+	selection_bar.commands = commands
+	selection_bar.builder = shell.builder
+	selection_bar.camera = shell.camera
+	selection_bar.world = shell.world
+	selection_bar.library = shell.library
+	selection_bar.bounds_of = func() -> AABB: return app.call("_selection_bounds")
+	selection_bar.room_of = func() -> Rect2: return over_model.get_global_rect()
+	# Not while the selection is lifted into hand to be put down elsewhere.
+	selection_bar.allowed = func() -> bool:
+		return app.call("controls_layer") == &"full" and not shell.builder.holds_lift()
+	selection_bar.open_more = shell.open_context
+	over_model.add_child(selection_bar)
+
+	# The registry's View group at the model's foot, and the key strip's ?.
+	view_tools = _cluster("ViewTools", _toolbar_group("View") + [["panel_keys", ""]], _view_buttons, true)
+	over_model.add_child(view_tools)
+	view_tools.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	view_tools.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	view_tools.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+
+	# The registry's Steps group (the timeline, instructions, the parts list,
+	# a render): what is made from the model, at its foot on the left.
+	make_tools = _cluster("MakeTools", _toolbar_group("Steps"), _make_buttons, false)
+	over_model.add_child(make_tools)
+	make_tools.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	make_tools.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+	# Their words where the model's room has them beside the view's tools;
+	# their pictures alone, the words in their tooltips, where it has not.
+	over_model.resized.connect(_fit_foot.bind(over_model))
+	_fit_foot.call_deferred(over_model)
+
+	toast = PanelContainer.new()
+	toast.name = "StudioNote"
+	StudioLook.dress(toast, &"Toast")
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast.visible = false
+	_toast_words = Label.new()
+	_toast_words.theme_type_variation = &"ToastText"
+	_toast_words.clip_text = true
+	_toast_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+	_toast_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_words.mouse_filter = Control.MOUSE_FILTER_PASS
+	# Read out as it is said, as the status line's was.
+	_toast_words.accessibility_live = AccessibilityServer.LIVE_POLITE
+	toast.add_child(_toast_words)
+	over_model.add_child(toast)
+	toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 64)
+	_toast_timer = Timer.new()
+	_toast_timer.one_shot = true
+	_toast_timer.timeout.connect(func() -> void: toast.visible = false)
+	add_child(_toast_timer)
+	shell.bar.said.connect(note)
+
+	# The line along the foot: facts only. The snap and the turn, which were
+	# the old bar's two choosers, are chosen from their fact there.
+	shell.status.facts_only = true
+	var settings: Label = shell.status.get("_settings")
+	if settings != null:
+		settings.mouse_filter = Control.MOUSE_FILTER_STOP
+		settings.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		settings.tooltip_text = tr("What a part snaps to, and how far a turn goes: click to choose")
+		settings.gui_input.connect(func(event: InputEvent) -> void:
+			var click := event as InputEventMouseButton
+			if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+				open_settings(settings.get_global_rect()))
+	_show_view_state()
+	shell.verbs.mode_changed.connect(func(_mode: String) -> void: _show_view_state())
+
+
+## A group of the registry's toolbar (Commands.TOOLBAR) as [command, picture]
+## pairs, its menus and choosers left out.
+static func _toolbar_group(called: String) -> Array:
+	for group: Array in Commands.TOOLBAR:
+		if str(group[0]) == called:
+			return (group[2] as Array).filter(func(item: Array) -> bool:
+				return not str(item[0]).begins_with(">") and not str(item[0]).begins_with("@"))
+	return []
+
+
+## A row of buttons floating over the model, each [command, picture] from the
+## registry. [param icons_only] draws the picture alone, its words in the
+## tooltip; "" for a picture draws "?". A command that is on or off (Cut
+## away, the timeline) is lit while it is on.
+func _cluster(called: String, items: Array, into: Dictionary, icons_only: bool) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.name = called
+	StudioLook.dress(panel, &"Popover")
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var row := HBoxContainer.new()
+	row.theme_type_variation = &"ToolRow"
+	panel.add_child(row)
+	for item: Array in items:
+		var command: String = str(item[0])
+		var button := Button.new()
+		button.name = "studio_" + command
+		button.theme_type_variation = &"IconButton"
+		FocusGuard.by_keyboard(button)
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		button.custom_minimum_size = Vector2(34, 34)
+		var words: String = commands.label(command)
+		if str(item[1]).is_empty():
+			button.text = "?"
+		else:
+			button.icon = StudioLook.icon(str(item[1]), 18.0, panel)
+		if not icons_only:
+			button.text = words
+			button.set_meta("words", words)
+		button.toggle_mode = commands.ticked(command) >= 0
+		button.tooltip_text = commands.tip(command)
+		button.accessibility_name = button.tooltip_text
+		button.pressed.connect(func() -> void:
+			commands.run(command)
+			_show_view_state())
+		row.add_child(button)
+		into[command] = button
+	return panel
+
+
+## The making tools' words shown while both rows fit across the model's foot
+## with room between them, their pictures alone otherwise.
+func _fit_foot(over_model: Control) -> void:
+	if make_tools == null or view_tools == null:
+		return
+	var worded: bool = true
+	var wide: float = make_tools.get_combined_minimum_size().x
+	for command: String in _make_buttons:
+		var button: Button = _make_buttons[command]
+		if button.text.is_empty():
+			worded = false
+			button.text = tr(str(button.get_meta("words", "")))
+	if not worded:
+		wide = make_tools.get_combined_minimum_size().x
+	var room: float = over_model.size.x - view_tools.get_combined_minimum_size().x - 12.0 * 2.0 - 24.0
+	var keep: bool = wide <= room
+	for command: String in _make_buttons:
+		var button: Button = _make_buttons[command]
+		button.text = tr(str(button.get_meta("words", ""))) if keep else ""
+	make_tools.reset_size()
+	make_tools.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+	# The rail's words under its pictures where it stands clear of the making
+	# tools with them; its pictures alone where it would not.
+	if rail != null:
+		var tall: float = float(rail.get("labelled_tall"))
+		var foot: float = make_tools.get_combined_minimum_size().y
+		rail.call("set_compact", over_model.size.y > 0.0 and tall + foot + 12.0 * 3.0 > over_model.size.y)
+		rail.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+
+
+## The view's tools and the making tools lit as their commands are on (a
+## view tool in use, the cut-away, the timeline, the key strip's ?).
+func _show_view_state() -> void:
+	for buttons: Dictionary in [_view_buttons, _make_buttons]:
+		for command: String in buttons:
+			var button: Button = buttons[command]
+			if button.toggle_mode:
+				button.set_pressed_no_signal(commands.ticked(command) == 1)
+
+
+## What a part snaps to and how far a turn goes, chosen above their fact in
+## the line along the foot (the old bar's two choosers): [param over], the
+## fact's rectangle.
+func open_settings(over: Rect2) -> void:
+	if _settings_menu == null:
+		_settings_menu = PopupMenu.new()
+		_settings_menu.name = "snap_and_turn"
+		add_child(_settings_menu)
+		_settings_menu.id_pressed.connect(func(id: int) -> void:
+			if id < 100:
+				shell.set_snap(str(Toolbar.SNAP_CHOICES[id][0]))
+			else:
+				shell.set_turn_step(Toolbar.TURN_CHOICES[id - 100]))
+	var menu: PopupMenu = _settings_menu
+	menu.clear()
+	menu.add_separator(tr("Snap"))
+	for n: int in Toolbar.SNAP_CHOICES.size():
+		menu.add_radio_check_item(tr(str(Toolbar.SNAP_CHOICES[n][1])), n)
+		menu.set_item_checked(menu.item_count - 1, shell.verbs.snap == str(Toolbar.SNAP_CHOICES[n][0]))
+	menu.add_separator(tr("Turn"))
+	for n: int in Toolbar.TURN_CHOICES.size():
+		menu.add_radio_check_item("%d°" % roundi(Toolbar.TURN_CHOICES[n]), 100 + n)
+		menu.set_item_checked(menu.item_count - 1, is_equal_approx(shell.verbs.turn_step, Toolbar.TURN_CHOICES[n]))
+	menu.reset_size()
+	menu.popup(Rect2i(Vector2i(roundi(over.position.x), roundi(over.position.y - menu.size.y - 4.0)), Vector2i.ZERO))
+
+
+## What the app says after an act ([signal ModelBar.said]), over the model's
+## foot for a few seconds; nothing said, gone.
+func note(text: String) -> void:
+	if text.strip_edges().is_empty():
+		toast.visible = false
+		return
+	_toast_words.text = text
+	_toast_words.tooltip_text = text
+	# One line, as wide as its words up to most of the model's width, cut at a
+	# word past that: a note, not a paragraph over the model.
+	var room: float = (toast.get_parent() as Control).size.x
+	var wide: float = _toast_words.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT,
+		-1, _toast_words.get_theme_font_size("font_size")).x
+	_toast_words.custom_minimum_size.x = minf(ceilf(wide) + 2.0, maxf(room * 0.8 - 40.0, 160.0))
+	toast.visible = true
+	# Centred again at its new width.
+	toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 64)
+	_toast_timer.start(NOTE_SECONDS)
+
+
+## Every control of the frame by the name a browser check presses it by.
+func controls_by_name() -> Dictionary:
+	var out: Dictionary = {}
+	if rail != null and rail.is_visible_in_tree():
+		out.merge(rail.controls_by_name(), true)
+	if selection_bar != null:
+		out.merge(selection_bar.controls_by_name(), true)
+	# Each also by the old toolbar's name ("tool_" and its command, and
+	# "instructions"), so a check that pressed the toolbar presses the
+	# button that does it now.
+	for buttons: Dictionary in [_view_buttons, _make_buttons]:
+		for command: String in buttons:
+			out["studio_" + command] = buttons[command]
+			out["tool_" + command] = buttons[command]
+	if _make_buttons.has("instructions"):
+		out["instructions"] = _make_buttons["instructions"]
+	var bar: ModelBar = shell.bar
+	if bar.tabs != null and bar.tabs.is_visible_in_tree():
+		out["tool_share"] = bar.share_button
+		out["tool_undo"] = bar.undo_button
+		out["tool_redo"] = bar.redo_button
+		out["new"] = bar.tabs.controls_by_name()["doc_new"]
+	return out

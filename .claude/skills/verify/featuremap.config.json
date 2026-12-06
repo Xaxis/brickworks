@@ -8004,6 +8004,55 @@
       "entry": "ui/theme/bw_theme_builder.gd",
       "reach": "godot --headless --path . --script res://ui/theme/make_themes.gd -- --check; tools/probe.sh app_theme_probe",
       "area": "design-system"
+    },
+    {
+      "kind": "ui",
+      "label": "the studio frame",
+      "entry": "src/ui/studio/studio_frame.gd",
+      "reach": "godot --path .  (Full on a desktop's width: one slim top bar with the model as a tab, the labelled tool rail down the model's left, a part selected has its bar of turn, colour, copy, hinge, delete and more beside it, the view's tools and the ? at the model's foot on the right, Steps, Instructions, Render and Parts list on the left, what the app says in a note over the model, the foot line facts only)",
+      "area": "building"
+    },
+    {
+      "kind": "ui",
+      "label": "the model as a tab",
+      "entry": "src/ui/studio/doc_tabs.gd",
+      "reach": "godot --path .  (the top bar: the model's name in a tab, a dot while it has changes not saved, × asks as New does, + for a new model)",
+      "area": "building"
+    },
+    {
+      "kind": "ui",
+      "label": "the selection's floating bar",
+      "entry": "src/ui/studio/selection_bar.gd",
+      "reach": "godot --path .  (click a part in Full: the bar stands over it, below it with no room above, beside it with neither, never on it; it follows an orbit)",
+      "area": "building"
+    },
+    {
+      "kind": "ui",
+      "label": "columns sized by a drag",
+      "entry": "src/ui/side_dock.gd",
+      "reach": "godot --path .  (drag the parts' or the properties' column by the grip at its inner edge; the width is kept over a restart)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "studioshell probe",
+      "entry": "src/dev/studioshell_probe.gd",
+      "reach": "tools/probe.sh studioshell_probe --pictures=DIR; PROBE_SIZE=1920x1080 tools/probe.sh studioshell_probe --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh studioshell_probe --pictures=DIR --phone --tag=390x844   (the studio frame's rail, columns, tab and slim bar, a part selected with its bar beside it and not over it; pictures of each)",
+      "area": "building"
+    },
+    {
+      "kind": "ui",
+      "label": "parts browser",
+      "entry": "src/ui/parts_dock.gd",
+      "reach": "Main.parts_dock(), mounted by the studio's left dock (studioshell) or the phone's Parts sheet; tools/probe.sh partsdock_probe mounts it where the parts column is",
+      "area": "parts"
+    },
+    {
+      "kind": "cli",
+      "label": "partsdock probe",
+      "entry": "src/dev/partsdock_probe.gd",
+      "reach": "tools/probe.sh partsdock_probe --search (headless: 30 queries' first results p95 under 50 ms, 20 builder queries' part in the first row, a colour named, prints folded, Favourites, a kind, a pool of tiles); PROBE_SIZE=1280x720 tools/probe.sh partsdock_probe --pictures=DIR --place (mounted where the parts column is: pictures dark and light, scrolling with pictures, 3001 dragged and clicked from the dock and the bin, Save's bytes the same); 1920x1080, and 390x844 with --phone",
+      "area": "parts"
     }
   ]
 }

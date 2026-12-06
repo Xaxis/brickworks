@@ -1,32 +1,36 @@
 ---
 panels: ControlsDialog#settings
-ai: The window's parts (the menus with Account at the far right, the toolbar, the parts bin and its colours down the left, the model tree and properties down the right with the assistant as a tab beside them, the key strip along the model's foot, the status bar), Properties, the keys sheet, your own keys, and every setting. Exact positions and hinge angles are typed in Properties; in_view reads the model's size and weight as the status bar says them.
+ai: The window's parts (one top bar with the menus, the model as a tab, Find a command, Undo, Simple | Full, Share and Account at the far right; the tool rail down the model's left; a bar beside the selection; the view tools and ? at the model's foot; the parts down the left; the model tree, properties and colours down the right with the assistant as a tab beside them; the key strip on ?; the status bar of facts), Properties, the keys sheet, your own keys, and every setting. Exact positions and hinge angles are typed in Properties; in_view reads the model's size and weight as the status bar says them.
 rules:
   - Settings (,) and the keys sheet (F1, Help › Keys and controls) are two dialogs; the keys sheet keeps the rows that say what is typed into its box.
   - Properties take X, Y and Z to the hundredth of an LDraw unit.
 title: Panels, layout and settings
 nav: Panels and settings
-description: The window's panels, the toolbar and status bar, the properties of a part, and every setting.
+description: The window's panels, the tool rail and status bar, the properties of a part, and every setting.
 ---
 
 This page is a map of the window, what Properties holds, and every setting. Settings is **Tools › Settings…** ([[,]]); every key is on the keys sheet, **Help › Keys and controls** ([[F1]]).
 
 ## The window {#window}
 
-![The Brickworks window with a part of the red car selected, eight parts outlined and numbered: the menus, the toolbar, the parts bin, the colours, the view cube, the key strip, Properties down the right, and the status bar.](/docs/img/panels-window.webp "The window: 1 menus, 2 toolbar, 3 parts bin, 4 colours, 5 view cube, 6 key strip, 7 Properties, 8 status bar.")
+![The Brickworks window with a part of the red car selected, eight parts outlined and numbered: the top bar, the tool rail, the parts, the selection's bar, the view cube, the tools at the model's foot, Properties and the colours down the right, and the status bar.](/docs/img/panels-window.webp "The window: 1 top bar, 2 tools, 3 parts, 4 the selection's bar, 5 view cube, 6 view tools and ?, 7 Properties and colours, 8 status bar.")
 
-1. **Menus**, with the Brickworks menu at the far left (Find a command, the docs, About) and **Account** at the far right.
-2. **Toolbar**: labelled groups, each button's tooltip naming its key: **File**, **Edit** (undo and History), the tools by what a click does with them (**Select**, **Place**, **Transform**), **Snap** (what a part snaps to and how far a turn goes), **Colour**, **View**, **Model** and **Steps**. On a narrow window the labels go first, then the groups least used. Every button is the same command as its menu row and its key, under the same name.
-3. **Parts bin**, with **Make a part…**, **Print…** and **Stickers…** at its top.
-4. **Colours**, under the bin.
+1. **Top bar**: the Brickworks menu at the far left (Find a command, the docs, About), the menus, your model as a tab (a dot while it has changes not saved; × closes it and + starts another, each asking first as **File › New** does), **Find a command**, Undo and Redo, **Simple | Full**, **Share** and **Account** at the far right. In a narrow window the menus fold into **…**, the last first.
+2. **Tools**, at the model's top left, in the groups the toolbar has: Select and Hide; Place, Clone, Connect and Delete; Move, Rotate, Hinge and Mirror; Paint; a sub-assembly and Measure. Each is named under its picture where the window is tall enough, its picture alone where it is not; rest on one for its name and key.
+3. **Parts**: the search first, then All, Recent, Favourites and Fits and the kinds of part, in big pictures; drag one into the model, or click it to hold it. The swatch at its top is the colour of the next part; press it for every colour.
+4. **The selection's bar**: click a part and a bar stands beside it with Turn, its colour, Copy, Hinge, Delete and **More** (the part's menu). It never covers what is selected, and follows it as the view turns.
 5. **View cube** ([The view](/docs/the-view#view-cube)).
-6. **Key strip**: the commonest keys and mouse moves, in one row along the model's foot. Each goes once you have used it three times, and the strip with the last; **View › Panels › Key strip** hides it, or brings them all back.
-7. **Properties** and the model tree, down the right. With the assistant on, it has a tab of its own on the same strip, and one shows at a time.
-8. **Status bar**: what just happened, what a click would do now, and the model's size. In a narrow window its fields on the right give way, the least wanted first, so it always fits the window and the model never moves for it. For the few seconds something is said, the fields make room for all of it, and come back after; so they do while a part in hand is on a joint, for what the keys do there. Point at the line for the whole of it.
+6. **View tools**, at the model's foot on the right: Orbit, Pan, Zoom, Fit, Cut away, X-ray and **?**, which shows the key strip: the commonest keys and mouse moves in a row along the model's foot, each until you have used it three times (**View › Panels › Key strip** too). **Steps**, **Instructions**, **Render** and **Parts list** are at its foot on the left.
+7. **Properties**, the model tree and the colours, down the right: the selected part's picture, name, colour and how many colours it was made in, its place and turn to type, its step. It comes into sight when you select a part and goes when nothing is selected, so the model has the room; its rail opens it any time. With the assistant on, it has a tab of its own on the same strip, and one shows at a time.
+8. **Status bar**: facts only: how many parts, whether it stands and its weight, where a part in hand would go, the size, how many are selected, and the snap and turn step (click them to choose). What the app says after you do something shows for a few seconds in a note over the model's foot. In a narrow window the fields give way, the least wanted first.
 
-Rest on a control for its tooltip; it never blocks a click. A long job shows a bar at the foot with **Cancel**. To ask what any control does, use [What's This?](/docs/accessibility#whats-this).
+Drag the inner edge of the parts or of Properties to make it wider or narrower; the width is kept for next time. Rest on a control for its tooltip; it never blocks a click. A long job shows a bar at the foot with **Cancel**. To ask what any control does, use [What's This?](/docs/accessibility#whats-this).
 
 <!-- covers
+ui:the studio frame
+ui:the model as a tab
+ui:the selection's floating bar
+ui:columns sized by a drag
 ui:status bar
 ui:one command registry
 ui:controls panel and hint

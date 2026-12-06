@@ -13,6 +13,8 @@
 class_name StatusBar
 extends PanelContainer
 
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+
 var shell: Shell
 
 ## What the model bar says (ModelBar.say): written there, shown here.
@@ -58,19 +60,19 @@ var working: Working
 ## Only the work, and only while there is some: the shared model's viewer,
 ## which hides the builder's bar but still has slow things to say.
 var work_only: bool = false
+## Facts only, the studio frame's line (StudioFrame): the count, whether it
+## stands and its weight, where the part in hand goes, the size, the
+## selection and the snap. What the app says after an act is a note over the
+## model's foot there, and no sentence stands in the line.
+var facts_only: bool = false
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.11, 0.12, 0.14, 0.97)
-	backing.border_color = Color(1, 1, 1, 0.08)
-	backing.border_width_top = 1
-	backing.content_margin_left = 10
-	backing.content_margin_right = 10
-	backing.content_margin_top = 3
-	backing.content_margin_bottom = 4
-	add_theme_stylebox_override("panel", backing)
+	# The design system's status bar and its words (studioshell): the site's
+	# ground, a line along its top, 12-point facts.
+	theme = StudioLook.theme()
+	theme_type_variation = &"StatusBar"
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 0)
 	add_child(row)
@@ -151,8 +153,8 @@ func _ready() -> void:
 
 func _label(row: Container, alpha: float) -> Label:
 	var label := Label.new()
-	label.add_theme_font_size_override("font_size", 12)
-	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.9 * alpha))
+	label.theme_type_variation = &"StatusText"
+	label.self_modulate.a = alpha
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(label)
@@ -194,8 +196,8 @@ func _process(_delta: float) -> void:
 		return
 	# While something is being worked on, that is what the left says.
 	var busy: bool = Working.is_busy()
-	if _hint.visible == busy:
-		_hint.visible = not busy
+	if _hint.visible == (busy or facts_only):
+		_hint.visible = not busy and not facts_only
 	if work_only:
 		if visible != busy:
 			visible = busy
@@ -290,9 +292,10 @@ func _fit() -> void:
 	# The bar's own width, or the window's past where it starts when the
 	# fields have already pushed the bar wider than that.
 	var room: float = minf(size.x, window - global_position.x)
-	var shown: Dictionary = {_place: _place_wanted, counts: true, _zoom: not narrow,
-		_settings: not narrow, _size: not _size.text.is_empty(), _selected: true}
-	var left: float = HINT_ROOM
+	var shown: Dictionary = {_place: _place_wanted, counts: true,
+		_zoom: not narrow and not facts_only, _settings: not narrow,
+		_size: not _size.text.is_empty(), _selected: true}
+	var left: float = HINT_ROOM if not facts_only else 0.0
 	# What the app says after an act keeps the room its words take, for the
 	# few seconds it stands: the fields give way and come back once it goes.
 	# Cut at HINT_ROOM's share, "no room to turn it there (what it would hit

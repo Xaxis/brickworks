@@ -28,6 +28,16 @@ extends SceneTree
 const SHOTS := "res://shots/laptop/"
 ## Parts wholly in sight in the bin while a part's boxes are.
 const LEAST_TILES := 12
+## Under the studio's frame the parts browser's tiles are big pictures
+## (PartsDock.TILE_LEAST 92 units, two across in a laptop's column): six of
+## them in sight is the bin's twelve small ones.
+const LEAST_TILES_FRAMED := 6
+
+
+## The parts the column keeps in sight at the least: the frame's browser's
+## big tiles, or the bin's.
+func _least_tiles() -> int:
+	return LEAST_TILES_FRAMED if _main != null and _main.get("_frame") != null else LEAST_TILES
 const PARTS := 5
 ## Where each part is typed to: a row along X, a stud apart from where it
 ## was put down, and back along Z.
@@ -93,9 +103,14 @@ func _run() -> void:
 	_main.call("clear_model")
 	_camera.frame(AABB(Vector3(-260, 0, -160), Vector3(520, 60, 320)))
 	await _frames(40)
-	_check("a laptop's columns take turns (\"%s\") and the bin is open, %d parts in sight"
-		% [_main.get("_columns"), _tiles_in_sight()],
-		_main.get("_columns") == "turns" and bin_dock.is_open() and _tiles_in_sight() >= 24)
+	# Under the studio's frame (studioshell) a laptop shows both columns
+	# ("wide"), the bin narrower beside the properties; before, they took
+	# turns and the bin was wider.
+	var framed: bool = _main.get("_frame") != null
+	_check("a laptop's columns are %s (\"%s\") and the bin is open, %d parts in sight"
+		% ["both shown" if framed else "taking turns", _main.get("_columns"), _tiles_in_sight()],
+		_main.get("_columns") == ("wide" if framed else "turns") and bin_dock.is_open()
+		and _tiles_in_sight() >= (_least_tiles() if framed else 24))
 	_keeps_share()
 
 	var laid: int = 0
@@ -115,9 +130,13 @@ func _run() -> void:
 	_check("rail clicks to reach the boxes and the bin again: %d" % _rail_clicks,
 		_rail_clicks == 0)
 	_check("the bin never folded (%d folds), and showed %d parts or more in sight throughout"
-		% [_bin_folds, _fewest_tiles], _bin_folds == 0 and _fewest_tiles >= LEAST_TILES)
-	_check("the model kept %d%% of the width or more throughout" % floori(_least_share * 100.0),
-		_least_share >= 0.6)
+		% [_bin_folds, _fewest_tiles], _bin_folds == 0 and _fewest_tiles >= _least_tiles())
+	# Under the studio's frame (studioshell, 12-06) both columns stand beside
+	# the model at a laptop's width, as Figma's and Studio's do, and the model
+	# keeps half; the columns took turns before, for its 60%.
+	var least: float = 0.5 if _main.get("_frame") != null else 0.6
+	_check("the model kept %d%% of the width or more throughout (want %d%%)" % [floori(_least_share * 100.0),
+		roundi(least * 100.0)], _least_share >= least)
 	await _shot("3_five_typed")
 	print("")
 	if _failures == 0:
@@ -172,7 +191,7 @@ func _lay_and_type(n: int, tile: Control) -> bool:
 	_check("%d. %s laid from its tile and selected by a click: X, Y, Z and Turn in sight and "
 		% [n + 1, name] + "reading where it stands (%s), the bin open with %d parts in sight"
 		% [_numbers(stands), tiles], selected and _reads(fields, stands, put)
-		and (_main.get("_bin_dock") as SideDock).is_open() and tiles >= LEAST_TILES)
+		and (_main.get("_bin_dock") as SideDock).is_open() and tiles >= _least_tiles())
 	_keeps_share()
 	if fields.is_empty():
 		await _bin_back()
@@ -304,6 +323,20 @@ func _type_in(spin: SpinBox, text: String) -> void:
 ## The tiles in the bin wholly in sight, top to bottom.
 func _tiles_list() -> Array:
 	var out: Array = []
+	# Under the studio's frame the left column holds the parts browser
+	# (partsdock), its tiles the grid's cells in sight.
+	if _main.get("_frame") != null:
+		var dock: Control = _main.call("parts_dock")
+		if not dock.is_visible_in_tree():
+			return out
+		var grid: Control = dock.call("grid")
+		var seen: Rect2 = grid.get_global_rect().intersection(dock.get_global_rect())
+		for cell: Variant in grid.call("visible_cells"):
+			var tile := cell as Control
+			if tile != null and tile.visible and cell.info != null and seen.encloses(tile.get_global_rect()):
+				tile.set_meta("part", cell.info.id)
+				out.append(tile)
+		return out
 	var scroll: ScrollContainer = _bin._scroll
 	if not scroll.is_visible_in_tree():
 		return out

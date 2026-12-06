@@ -4873,7 +4873,6 @@ msgstr "nichts rückgängig gemacht: jemand anderes hat seitdem %s geändert"
 msgid "redid nothing: somebody else changed %s since"
 msgstr "nichts wiederhergestellt: jemand anderes hat seitdem %s geändert"
 
-
 msgid "A comment on %s, kept with the model: in its file, the autosave and a shared link, and seen by whoever builds it with you."
 msgstr "Ein Kommentar zu %s, beim Modell gespeichert: in seiner Datei, der automatischen Sicherung und einem geteilten Link, und sichtbar für alle, die mit dir bauen."
 
@@ -11596,6 +11595,7 @@ msgstr "%s eingesetzt, %s"
 
 msgid "put in %s"
 msgstr "%s eingesetzt"
+
 # View, Split: the room it makes at a laptop's size (APP_UX4, quiet)
 msgid "Short of room, the right-hand column folds to its tab while the second view is on"
 msgstr "Fehlt der Platz, wird die rechte Spalte zu ihrem Reiter eingeklappt, solange die zweite Ansicht an ist"
@@ -11730,6 +11730,7 @@ msgstr "Zeigt, wie die Claude-Apps für Desktop und Handy Brickworks hinzufügen
 
 msgid "Shows this browser's own address, to add to Claude by hand: the way before Claude could sign in"
 msgstr "Zeigt die eigene Adresse dieses Browsers, um sie Claude von Hand hinzuzufügen: der Weg, bevor Claude sich anmelden konnte"
+
 # Build it a part at a time (partbypart, APP_UX4 7): the step player's choice.
 
 msgid "One part"
@@ -13006,6 +13007,7 @@ msgstr "Sein Clip hält eine Stange von 3,2 mm, liegend entlang der Kante."
 
 msgid "Its cut side runs at %s° to the straight side, to a tip one stud wide."
 msgstr "Ihre schräge Seite steht in %s° zur geraden, bis zu einer Spitze, eine Noppe breit."
+
 # The words a person means find the part (words6, APP_UX6 14): the keys sheet's rows for the
 # cut shapes, said whole; and a part tile's size, the studs on top and then those on its sides.
 
@@ -13739,8 +13741,10 @@ msgstr "Wie bei LEGO® Keilplatten wie 54383 und 41770b: die spitze Ecke, in der
 
 msgid "Its far corner is cut flat."
 msgstr "Ihre hintere Ecke ist flach abgeschnitten."
+
 msgid "1 large star"
 msgstr "1 großer Stern"
+
 # The parts bin's New shelf, the parts first made in the catalogue's latest two
 # years (APP_UX7 #5, binrow).
 
@@ -14036,6 +14040,7 @@ msgstr "Verstärken: %s"
 
 msgid "the model changed: its fix is looked for again"
 msgstr "das Modell hat sich geändert: die Verstärkung wird neu gesucht"
+
 # The beta's welcome after signing up, and its row in Account (betajoin)
 msgid "Open beta"
 msgstr "Offene Beta"
@@ -14087,6 +14092,7 @@ msgstr "Du hast die Beta verlassen. Du kannst jederzeit wieder mitmachen."
 
 msgid "Joined. You are a beta tester."
 msgstr "Dabei. Du bist Beta-Tester."
+
 # Render's Look, Line art and Comic (APP_UX7 #22 lineart): the model inked as a person draws it
 
 msgid "Line art"
@@ -14179,7 +14185,6 @@ msgstr "%s gibt es in dieser Farbe, in 1 Set: selten in dieser Farbe"
 msgid "%s comes in it, in %d sets: rare in this colour"
 msgstr "%s gibt es in dieser Farbe, in %d Sets: selten in dieser Farbe"
 
-
 # A long job says when it is done: Settings' row, and what the note says
 # finished (APP_UX7 #11, donenote).
 
@@ -14215,6 +14220,7 @@ msgstr "Der Entwurf ist nicht fertig geworden"
 
 msgid "The render did not finish"
 msgstr "Das Rendering ist nicht fertig geworden"
+
 # Name the step (stepnames, APP_UX6 #9): the timeline's Name… button, the
 # Steps menu's row, its dialog and what the bar says of it.
 
@@ -15349,6 +15355,7 @@ msgstr "%d Reibungsverbindungen sacken ab, rot markiert, die schwächste hält %
 
 msgid "on a Technic ball joint"
 msgstr "auf einem Technic-Kugelgelenk"
+
 # rareswap (APP_UX9 #12): the parts list's row for the lots that come in 3 sets or fewer, their swaps for a common part or colour, picked or not, put in as one undo step
 
 msgid "1 lot comes in %d sets or fewer, so few sellers have it: swap for common parts…"
@@ -15723,6 +15730,7 @@ msgstr "Auswählen und in der Ansicht einrahmen"
 
 msgid "Checking against %s…"
 msgstr "Wird mit %s verglichen…"
+
 # ownswap (APP_UX10 #2): the parts list's row for the lots the person owns too few of, their swaps from their own parts or none you own, put in as one undo step, and what is still missing
 
 msgid "%s you own too few of (%s short; %s): rebuild from what you own…"
@@ -15941,6 +15949,7 @@ msgstr "Fliesen auf offenen Noppen, wo eine Oberseite glatt sein sollte, in der 
 
 msgid "What a set designer would finish, drawn on the model. Untick a kind to leave it out."
 msgstr "Was ein Set-Designer fertigstellen würde, auf das Modell gezeichnet. Hake eine Art ab, um sie wegzulassen."
+
 msgid "put down what you are carrying first: nothing was laid"
 msgstr "lege zuerst ab, was du trägst: nichts wurde gesetzt"
 
@@ -16117,6 +16126,7 @@ msgstr "Zurück zum Anfang"
 
 msgid "The steps are still being worked out: try again in a moment"
 msgstr "Die Bauschritte werden noch ermittelt: versuch es gleich noch einmal"
+
 # Simulate's power row and the flex tool's cables (APP_UX11 wires)
 msgid "Power: click a battery box, receiver or hub to work its switch"
 msgstr "Strom: Klicke auf eine Batteriebox, einen Empfänger oder einen Hub, um seinen Schalter zu betätigen"
@@ -16388,6 +16398,7 @@ msgstr "rot"
 msgctxt "power"
 msgid "blue"
 msgstr "blau"
+
 msgid "Outline width"
 msgstr "Umrissbreite"
 
@@ -16565,6 +16576,7 @@ msgstr "für andere ausgeblendet"
 
 msgid "Brickworks could not take that just now. Try again in a minute."
 msgstr "Brickworks konnte das gerade nicht annehmen. Versuch es in einer Minute noch einmal."
+
 # Show your build at Build it's last step: a real build's photo posted on the model's page (makes)
 msgid "%d people have built it"
 msgstr "%d Leute haben es gebaut"
@@ -16655,6 +16667,7 @@ msgstr "Angemeldet: tippe auf Posten, um dein Foto zu posten."
 
 msgid "Sign in to add a photo of your build: we email you a code, no password."
 msgstr "Melde dich an, um ein Foto deines Baus hinzuzufügen: wir schicken dir einen Code per E-Mail, kein Passwort."
+
 # This week's quick build: the studio's line above a copy of its template, the
 # day to publish it by, and Share's box and its status line (prompts). "%d May" is
 # the comments' own, above.
@@ -16905,6 +16918,7 @@ msgstr "Veröffentlicht, nicht eingereicht: %s"
 
 msgid "Brickworks could not enter it just now. Press Enter again in a minute."
 msgstr "Brickworks konnte es gerade nicht einreichen. Drücke in einer Minute erneut auf Teilnehmen."
+
 # ux12: the app's words made plain where people stumbled
 
 msgid "Cable, hose or chain"
@@ -16943,6 +16957,7 @@ msgstr "drehen; auf einem Teil: es bewegen"
 
 msgid "last part again"
 msgstr "letztes Teil wieder"
+
 msgid "1 part floats"
 msgstr "1 Teil schwebt"
 
@@ -16978,11 +16993,13 @@ msgstr "In der Luft: %s."
 
 msgid "%s: touches nothing, floating in the air"
 msgstr "%s: berührt nichts, schwebt in der Luft"
+
 msgid "Set number or name"
 msgstr "Setnummer oder Name"
 
 msgid "Model name or designer"
 msgstr "Modellname oder Designer"
+
 msgid "“%s” is a sub-assembly of this model: select it, and Edit, Duplicate puts another down"
 msgstr "„%s“ ist eine Baugruppe dieses Modells: Wähle sie aus, und Bearbeiten, Duplizieren setzt eine weitere ab"
 
@@ -17120,6 +17137,7 @@ msgstr "Brickworks: die Startseite"
 
 msgid "The site's home page, in this tab"
 msgstr "Die Startseite der Website, in diesem Tab"
+
 # The studio's first screen (studiostart, src/ui/studio_start.gd).
 msgid "Welcome back"
 msgstr "Willkommen zurück"
@@ -17768,6 +17786,7 @@ msgstr "%s sind mehr, als eine Baugruppe behalten kann: behalte einen Teil davon
 
 msgid "what is on the clipboard places more parts than can be pasted at once: copy fewer"
 msgstr "was in der Zwischenablage ist, setzt mehr Teile, als auf einmal eingefügt werden können: kopiere weniger"
+
 msgid "“%s” is a saved model already, and this is not it. Save this one under a name of its own, or replace that model with it."
 msgstr "„%s“ ist bereits ein gespeichertes Modell, und dies ist nicht dieses. Speichere dieses unter einem eigenen Namen, oder ersetze jenes Modell damit."
 
@@ -17878,6 +17897,7 @@ msgstr "Google bürgt nur für Gmail- und Google-Workspace-Adressen. Melde dich 
 
 msgid "This address has a Brickworks account already. Sign in with a code we email you. To sign in with %s here from then on, sign in with it once on the Brickworks website."
 msgstr "Für diese Adresse gibt es schon ein Brickworks-Konto. Melde dich mit einem Code an, den wir dir mailen. Damit dich %s hier künftig anmeldet, melde dich einmal auf der Brickworks-Website damit an."
+
 msgid "%s selected, %d of its %d parts on at this step"
 msgstr "%s ausgewählt, %d seiner %d Teile in diesem Schritt verbaut"
 
@@ -18071,6 +18091,7 @@ msgstr "klicken, halten oder auf und ab ziehen"
 
 msgid "Fit the selection, or the whole model"
 msgstr "Auswahl einpassen, oder das ganze Modell"
+
 msgid "This account signs in only with a code we email you."
 msgstr "Bei diesem Konto meldest du dich nur mit einem Code an, den wir dir mailen."
 
@@ -18161,6 +18182,7 @@ msgstr "Einfacher Modus"
 
 msgid "Put it on the plate or on a brick"
 msgstr "Setz ihn auf die Grundplatte oder auf einen Stein"
+
 # pubbind: an act begun on one model, another opened before it ended
 msgid "Another model was opened meanwhile."
 msgstr "Inzwischen wurde ein anderes Modell geöffnet."
@@ -18298,6 +18320,7 @@ msgstr "Nicht verschoben: %1$s käme mit dem Abschnitt heraus, in den es kommt, 
 
 msgid "Not moved: %s would go out with the section it goes into, and has no room there: put that section back first, then move it in"
 msgstr "Nicht verschoben: %s käme mit dem Abschnitt heraus, in den es kommt, und hat dort keinen Platz: setze zuerst diesen Abschnitt zurück, dann verschiebe es hinein"
+
 msgid "More like this"
 msgstr "Ähnliche Teile"
 
@@ -18345,6 +18368,7 @@ msgstr "Die Werkzeuge des Autors: abspielen, die Reihenfolge, einen Schritt find
 
 msgid "Play the build, Start and End, the order and Find a step"
 msgstr "Den Bau abspielen, Anfang und Ende, die Reihenfolge und Einen Schritt finden"
+
 msgid "%d notices"
 msgstr "%d Hinweise"
 
@@ -18371,6 +18395,7 @@ msgstr "in diese Richtung ist kein Platz: %1$s von %2$s käme dorthin zurück, w
 # Build together: a part refused where a section out goes back to.
 msgid "no room: where a section out goes back to"
 msgstr "kein Platz: dort kommt ein herausgelöster Abschnitt zurück"
+
 # Share in Simple: its few controls, the rest of the form behind More options (sharesimple).
 msgid "A link anyone can open, with no account."
 msgstr "Ein Link, den jeder ohne Konto öffnen kann."
@@ -18429,6 +18454,7 @@ msgstr "Das Modell wird noch geöffnet: setz es gleich ab"
 
 msgid "The model changed under it: tap where it goes again"
 msgstr "Das Modell hat sich darunter geändert: tippe noch einmal, wo es hinkommt"
+
 msgid "Brickworks has been updated"
 msgstr "Brickworks wurde aktualisiert"
 
@@ -18615,6 +18641,7 @@ msgstr "Teilenummern"
 
 msgid "First model"
 msgstr "Erstes Modell"
+
 # A model that could not be opened, and why (langpat): the notice over the
 # model when the last one did not come back, and the reasons an open gives.
 msgid "Your last model, “%s”, could not be opened: %s. It is kept as it was, as “%s” in File › Open."
@@ -20445,7 +20472,7 @@ msgid "Not tested yet: Publish tests it."
 msgstr "Noch nicht getestet: Veröffentlichen testet es."
 
 msgid "Place"
-msgstr "Platzieren"
+msgstr "Setzen"
 
 msgid "Transform"
 msgstr "Bewegen und drehen"
@@ -20467,6 +20494,7 @@ msgstr "Menü auf freier Fläche"
 
 msgid "With %s"
 msgstr "Mit %s"
+
 msgid "Collapse"
 msgstr "Einklappen"
 
@@ -20481,3 +20509,112 @@ msgstr "%s ausklappen"
 
 msgid "More tools"
 msgstr "Weitere Werkzeuge"
+msgstr "Platzieren"
+
+msgid "Controls and keys"
+msgstr "Steuerung und Tasten"
+
+msgid "The selection"
+msgstr "Die Auswahl"
+
+msgid "Find a command"
+msgstr "Befehl suchen"
+
+msgid "Changed since it was saved"
+msgstr "Seit dem Speichern geändert"
+
+msgid "Close this model"
+msgstr "Dieses Modell schließen"
+
+msgid "Not saved"
+msgstr "Nicht gespeichert"
+
+msgid "What a part snaps to, and how far a turn goes: click to choose"
+msgstr "Worauf ein Teil einrastet und wie weit eine Drehung geht: zum Wählen klicken"
+
+msgid "Show the parts as tiles"
+msgstr "Die Teile als Kacheln zeigen"
+
+msgid "All colours…"
+msgstr "Alle Farben…"
+
+msgid "Search parts: 2x4, slope 45, 3001, red"
+msgstr "Teile suchen: 2x4, Dachstein 45, 3001, rot"
+
+msgid "Search parts"
+msgstr "Teile suchen"
+
+msgid "Search %s parts: 2x4, slope 45, 3001, red"
+msgstr "%s Teile durchsuchen: 2x4, Dachstein 45, 3001, rot"
+
+msgid "Every kind of part, %d of them"
+msgstr "Jede Teileart, %d insgesamt"
+
+msgid "More…"
+msgstr "Mehr…"
+
+msgid "%s: %s parts"
+msgstr "%s: %s Teile"
+
+msgid "Colour for new parts: %s"
+msgstr "Farbe für neue Teile: %s"
+
+msgid "The parts are on their way…"
+msgstr "Die Teile kommen…"
+
+msgid "Getting the search ready…"
+msgstr "Die Suche wird vorbereitet…"
+
+msgid "Recent: %s parts"
+msgstr "Zuletzt: %s Teile"
+
+msgid "The parts you take are kept here, newest first"
+msgstr "Die Teile, die du nimmst, stehen hier, die neuesten zuerst"
+
+msgid "Favourites: %s parts"
+msgstr "Favoriten: %s Teile"
+
+msgid "Right-click a part to keep it here"
+msgstr "Klicke mit der rechten Maustaste auf ein Teil, um es hier zu behalten"
+
+msgid "%s parts fit"
+msgstr "%s Teile passen"
+
+msgid "Select a part to see what fits it"
+msgstr "Wähle ein Teil, um zu sehen, was daran passt"
+
+msgid "No part answers \"%s\": try fewer words"
+msgstr "Kein Teil passt zu „%s“: versuche weniger Wörter"
+
+msgid "%s variants folded"
+msgstr "%s Varianten eingeklappt"
+
+msgid "in %s"
+msgstr "in %s"
+
+msgid "The parts you took last, newest first"
+msgstr "Die zuletzt genommenen Teile, die neuesten zuerst"
+
+msgid "The parts you keep: right-click a part to add it"
+msgstr "Deine behaltenen Teile: Rechtsklick auf ein Teil fügt es hinzu"
+
+msgid "What fits the selected part, or the part in hand"
+msgstr "Was an das ausgewählte Teil passt oder an das Teil in der Hand"
+
+msgid "Every part"
+msgstr "Alle Teile"
+
+msgid "%d printed and stickered variants: press to show them"
+msgstr "%d bedruckte und beklebte Varianten: drücken, um sie zu zeigen"
+
+msgid "Drag it into the model, or click to take it"
+msgstr "Zieh es ins Modell oder klicke, um es zu nehmen"
+
+msgid "Favourite"
+msgstr "Favorit"
+
+msgid "Show variants"
+msgstr "Varianten zeigen"
+
+msgid "Made in %s"
+msgstr "Hergestellt in %s"

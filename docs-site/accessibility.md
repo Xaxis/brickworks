@@ -14,11 +14,11 @@ Brickworks can be used with the keyboard alone, at a bigger size and with less o
 ![The parts bin with one part's tile ringed in blue: where the keys are, moved there with the arrows.](/docs/img/accessibility-keyboard.webp "The arrows move the keyboard's focus through the parts bin; Enter takes the part.")
 
 1. Press [[F6]]: the keys go from the model into the window's controls.
-2. [[Tab]] and the arrows move through the toolbar, the parts bin, the colours and the view cube's buttons. A ring shows where you are. [[Enter]] or [[Space]] presses a button.
+2. [[Tab]] and the arrows move through the tools, the parts bin, the colours and the view cube's buttons. A ring shows where you are. [[Enter]] or [[Space]] presses a button.
 3. On a part's tile, [[Enter]] takes the part into your hand, aimed at the middle of the view. Move the view with its keys ([The view](/docs/the-view#camera)), then [[Enter]] puts the part down.
 4. [[F6]] again gives the keys back to the model, and the next [[F6]] returns to where you were.
 
-Every command has a place in the menus, and [[Ctrl+/]] (**Find a command…**) runs any of them by name: type *mirror* or *steps* and press [[Enter]]. The keys sheet ([[F1]]) lists every key, and its box finds one: type *hinge*. The key strip along the model's foot shows the commonest, each until you have used it three times; **View › Panels › Key strip** hides it, or brings them all back.
+Every command has a place in the menus, and [[Ctrl+/]] (**Find a command…**) runs any of them by name: type *mirror* or *steps* and press [[Enter]]. The keys sheet ([[F1]]) lists every key, and its box finds one: type *hinge*. The **?** at the model's foot shows the key strip, the commonest keys along the model's foot, each until you have used it three times; **?** or **View › Panels › Key strip** hides it again, or brings them all back.
 
 <!-- covers
 ui:accessibility
