@@ -85,6 +85,10 @@ const DEFAULTS: Dictionary = {
 	# among the view's tools or View, Key strip (studioshell, 12-06), not by
 	# default over every model.
 	"key_strip": false,
+	# The parts' and the properties' columns as wide as the person dragged
+	# them (SideDock.make_resizable); 0 for the width the window gives them.
+	"parts_width": 0.0,
+	"properties_width": 0.0,
 	"grid": false,
 	# View, Connection points (JointMarks): where a part connects, marked
 	# while one is in hand and on the part under the pointer.

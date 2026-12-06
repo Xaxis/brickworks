@@ -8414,6 +8414,12 @@ func _build_ui() -> void:
 		_bar.command_wanted.connect(func(command: String) -> void: _shell.run(command))
 		_bar.tell_tips(_frame.commands.tip)
 		_builder.selection_changed.connect(_inspector_follows)
+		# Both columns sized by a drag of their inner edge, the width kept.
+		for pair: Array in [[_bin_dock, "parts_width"], [_props_dock, "properties_width"]]:
+			var dock: SideDock = pair[0]
+			var key: String = pair[1]
+			dock.make_resizable()
+			dock.sized_by_hand.connect(func(width: float) -> void: ShellPrefs.put(key, width))
 		# A touch screen's tools down the model's left are the rail's now.
 		if _tools != null:
 			_tools.visible = false
@@ -10740,7 +10746,7 @@ func _fit_panels() -> void:
 		_bin_dock.set_open_width(units - Phone.px(get_viewport(), Phone.TARGET + 4.0))
 	for dock: SideDock in [_props_dock, _chat_dock]:
 		if dock != null:
-			dock.set_open_width(minf(SIDE_WIDE, drawer) if phone else SIDE_WIDE)
+			dock.set_open_width(minf(SIDE_WIDE, drawer) if phone else _side_wide(dock))
 	# And the assistant's, likewise: at 340 units it was half a phone, its
 	# words six points tall.
 	if _phone != null and not Phone.wide():
@@ -10786,7 +10792,12 @@ func _fit_bin(opening: SideDock = null) -> void:
 	# window: the model keeps what more tiles would take (studioshell).
 	if _frame != null:
 		across = mini(across, FRAME_MOST_ACROSS)
-	_bin_dock.set_open_width(_parts_wide(across))
+	var wide: float = _parts_wide(across)
+	# As wide as the person dragged it, where they did.
+	var chosen: float = float(ShellPrefs.value("parts_width")) if _frame != null else 0.0
+	if chosen > 0.0:
+		wide = clampf(chosen, _bin_dock.least_width, _bin_dock.most_width)
+	_bin_dock.set_open_width(wide)
 	if _bin_props != null:
 		_bin_props.wanted = _columns == "turns" or not props
 
@@ -10799,6 +10810,14 @@ func _fit_bin(opening: SideDock = null) -> void:
 const FRAME_BOTH_SHARE := 0.48
 const FRAME_LEAST_ACROSS := 3
 const FRAME_MOST_ACROSS := 5
+
+
+## A right-hand column's width on a desktop: the properties' as the person
+## dragged it under the studio's frame, else SIDE_WIDE.
+func _side_wide(dock: SideDock) -> float:
+	var chosen: float = float(ShellPrefs.value("properties_width")) \
+		if _frame != null and dock == _props_dock else 0.0
+	return clampf(chosen, dock.least_width, dock.most_width) if chosen > 0.0 else SIDE_WIDE
 
 
 ## The model's share of the window where both columns show.

@@ -66,6 +66,81 @@ func open_width() -> float:
 	return _full_width
 
 
+## Dragged wider or narrower by its inner edge (studioshell, 12-06): the
+## width the person left it at, told once the drag ends so it is kept
+## (Main keeps it in ShellPrefs and lays the column out at it again).
+signal sized_by_hand(width: float)
+## The narrowest and widest a drag makes it.
+var least_width: float = 220.0
+var most_width: float = 640.0
+var _grip: Control = null
+
+
+## A grip along the open panel's inner edge, between it and its rail, that
+## drags its width: as Figma's, VS Code's and Blender's panels are sized.
+func make_resizable() -> void:
+	if _grip != null:
+		return
+	_grip = DockGrip.new()
+	_grip.dock = self
+	add_child(_grip)
+	# Between the panel and its rail, whichever side that is.
+	move_child(_grip, 1)
+	_grip.visible = _open
+
+
+## The width a drag asks for, inside the least and the most.
+func drag_width(width: float) -> void:
+	set_open_width(clampf(width, least_width, most_width))
+
+
+## The grip: a strip a few units wide with the cursor for sizing a column,
+## lit while pointed at or dragged.
+class DockGrip extends Control:
+	const WIDE := 6.0
+	var dock: SideDock
+	var _from_x: float = 0.0
+	var _from_width: float = 0.0
+	var _dragging: bool = false
+	var _lit: bool = false
+
+	func _init() -> void:
+		name = "DockGrip"
+		custom_minimum_size = Vector2(WIDE, 0)
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_HSIZE
+		tooltip_text = "Drag to make the panel wider or narrower"
+		mouse_entered.connect(func() -> void:
+			_lit = true
+			queue_redraw())
+		mouse_exited.connect(func() -> void:
+			_lit = _dragging
+			queue_redraw())
+
+	func _gui_input(event: InputEvent) -> void:
+		var click := event as InputEventMouseButton
+		if click != null and click.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = click.pressed
+			_from_x = click.global_position.x
+			_from_width = dock.open_width()
+			if not _dragging:
+				_lit = get_rect().has_point(click.position)
+				dock.sized_by_hand.emit(dock.open_width())
+			queue_redraw()
+			accept_event()
+			return
+		var move := event as InputEventMouseMotion
+		if move != null and _dragging:
+			var by: float = move.global_position.x - _from_x
+			dock.drag_width(_from_width + (by if dock.edge == SideDock.Edge.LEFT else -by))
+			accept_event()
+
+	func _draw() -> void:
+		if _lit:
+			draw_rect(Rect2(Vector2((size.x - 2.0) / 2.0, 0), Vector2(2.0, size.y)), Color(0.949, 0.804, 0.216, 0.8))
+
+
 ## On a phone (PhoneShell): the rail shows only while the panel is open, as
 ## its way out, and is a fingertip wide. Folded, the phone's own bars lead
 ## to the panel. Nothing changes on a desktop, which never calls this.
@@ -262,6 +337,8 @@ func set_open(open: bool, animate: bool = true) -> void:
 
 func _settled() -> void:
 	content.visible = _open
+	if _grip != null:
+		_grip.visible = _open
 	toggled.emit(_open)
 
 
