@@ -146,20 +146,15 @@ func show_name() -> void:
 	if shown == null:
 		return
 	var typing: bool = _name.has_focus()
-	shown.text = _name.text
-	# Cut at a word with "…" only where it is wider than its room. Godot
-	# adds no "…" where fewer than six letters are left ("Wide probe" read
-	# "Wide", as if that were all of it) unless forced, and forced it adds
-	# one to words that fit too.
-	var wide: float = shown.get_theme_font("font").get_string_size(shown.atr(shown.text),
-		HORIZONTAL_ALIGNMENT_LEFT, -1, shown.get_theme_font_size("font_size")).x
 	# Against the field's room, not the label's size, which grows to its
-	# words untrimmed.
+	# words.
 	var room: float = _name.size.x - shown.offset_left + shown.offset_right
-	var cut: bool = wide > room
-	var overrun: int = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS_FORCE if cut else TextServer.OVERRUN_NO_TRIMMING
-	if shown.text_overrun_behavior != overrun:
-		shown.text_overrun_behavior = overrun as TextServer.OverrunBehavior
+	var whole: String = shown.atr(_name.text)
+	var cut: bool = _wide(shown, whole) > room
+	# Cut by us, at the last letter that leaves room for "…", the one
+	# character, right after it: Godot's own cut at a word gave up most of
+	# the room ("The H ..." in 118 points at 390, a space and three dots).
+	shown.text = cut_to(shown, whole, room) if cut else _name.text
 	# The whole name where the tab shows less of it; what the field is for
 	# where it shows all.
 	_name.tooltip_text = _name.text if cut else tr("What this model is called")
@@ -168,6 +163,30 @@ func show_name() -> void:
 		_name.remove_theme_color_override("font_color")
 	else:
 		_name.add_theme_color_override("font_color", Color(0, 0, 0, 0))
+
+
+## [param words] as wide as [param shown] draws them.
+static func _wide(shown: Label, words: String) -> float:
+	return shown.get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		shown.get_theme_font_size("font_size")).x
+
+
+## The most of [param words] that fits [param room] with "…" after it, no
+## space or comma left before the "…"; "…" alone where not a letter fits.
+static func cut_to(shown: Label, words: String, room: float) -> String:
+	var low: int = 0
+	var high: int = words.length()
+	while low < high:
+		var mid: int = (low + high + 1) >> 1
+		if _wide(shown, _ended(words.left(mid))) <= room:
+			low = mid
+		else:
+			high = mid - 1
+	return _ended(words.left(low))
+
+
+static func _ended(kept: String) -> String:
+	return kept.rstrip(" ,;:-–—·") + "…"
 
 
 ## The dot, while the model has changes not saved.

@@ -208,14 +208,25 @@ func _read(name: String, dark: bool) -> void:
 	if not _check("%s: the name drawn over its field" % said, shown != null and shown.visible):
 		return
 	var font: Font = shown.get_theme_font("font")
-	var words: float = font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, shown.get_theme_font_size("font_size")).x
-	var fits: bool = words <= shown.size.x + 0.5
-	var cut: bool = shown.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING
-	if fits:
-		_check("%s: the name fits and is drawn whole (%.0f of %.0f units)" % [said, words, shown.size.x], not cut)
-	else:
-		_check("%s: the name is cut with \"…\" (%.0f of %.0f units) and whole in the tooltip" % [said, words,
-			shown.size.x], cut and name_field.tooltip_text == name)
+	var font_size: int = shown.get_theme_font_size("font_size")
+	var space: float = name_field.size.x - shown.offset_left + shown.offset_right
+	var words: float = font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var drawn: float = font.get_string_size(shown.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	if words <= space + 0.5:
+		_check("%s: the name fits and is drawn whole (%.0f of %.0f units)" % [said, words, space], shown.text == name)
+		return
+	var head: String = shown.text.trim_suffix("…")
+	# Cut with the one "…" right after a letter, in its room, and filling it:
+	# the next longer cut (a space or comma passed over) would not fit.
+	var letters: int = head.length() + 1
+	while letters < name.length() and name.left(letters).rstrip(" ,;:-–—·") == head:
+		letters += 1
+	var more: String = name.left(letters).rstrip(" ,;:-–—·") + "…"
+	var fuller: float = font.get_string_size(more, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	_check("%s: the name is cut \"%s\" (%.0f of %.0f units; a letter more %.0f) and whole in the tooltip" % [said,
+		shown.text, drawn, space, fuller], shown.text.ends_with("…") and not shown.text.ends_with(" …")
+		and not shown.text.contains("...") and name.begins_with(head) and drawn <= space + 0.5
+		and (fuller > space or letters >= name.length()) and name_field.tooltip_text == name)
 
 
 ## The bar's own height in units: the header's, as laid out.
