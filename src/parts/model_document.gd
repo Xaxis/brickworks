@@ -60,6 +60,9 @@ static var say_trips: bool = true
 ## the probe stands in for the person there, and the tripwire is about the
 ## app's own code. Counted, never said.
 static var probe_writes: int = 0
+## Whether a probe's own change is excused so ([member probe_writes]): off
+## only for the probe that plants one to see the wire trip on it.
+static var excuse_probes: bool = true
 ## How many a release build warns of before it only counts them.
 const RELEASE_WARNINGS := 5
 
@@ -147,7 +150,7 @@ static func ticket_of(world: BrickWorld) -> Ticket:
 ## its document open (BrickWorld's mutators): the tripwire.
 static func trip_outside(world: BrickWorld, op: String, brick_id: int) -> void:
 	var site: String = _site()
-	if site.begins_with("res://src/dev/"):
+	if excuse_probes and site.begins_with("res://src/dev/"):
 		probe_writes += 1
 		return
 	tripped_outside += 1
@@ -177,13 +180,13 @@ static func _trip(what: String) -> void:
 
 ## Where the code that called into the edit's plumbing stands: "file:line
 ## (function)" of the first frame of the call stack outside this file, the
-## world's mutators and the builder's [method Builder.edit]; "" where the
-## stack is not had (a release build).
+## world's mutators and the builder's [method Builder.edit] and [method
+## Builder.ticket]; "" where the stack is not had (a release build).
 static func _site() -> String:
 	for frame: Dictionary in get_stack():
 		var source: String = str(frame.get("source", ""))
 		var function: String = str(frame.get("function", ""))
-		if source == _OWN or source == _WORLD or source == _BUILDER and function == "edit":
+		if source == _OWN or source == _WORLD or source == _BUILDER and (function == "edit" or function == "ticket"):
 			continue
 		return "%s:%d (%s)" % [source, int(frame.get("line", 0)), function]
 	return ""

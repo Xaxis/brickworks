@@ -892,6 +892,32 @@ Whether what you built is still there tomorrow, and still means the same thing.
   `src/dev/bindrev2_probe.gd` journalopen (both rounds), typedmcp, unopened.
   docbind_probe's other cases (docbind2: apartundo, moment, rename, versions,
   replace); the reviews' gaterev, saverev, twinrev, reoprev and bindrev probes.
+- `every change to the model through its document's edit` (docedit, documents
+  step 3): the window's world knows its document (`BrickWorld.document`, set
+  by `ModelDocument._init`), and its parts change only inside
+  `ModelDocument.edit(actor, label, work, planned)` (`BrickWorld.editing`;
+  `ModelDocument.edit_world(world, ...)` for code holding only a world, which
+  just runs the work on a world that is no document's: a stage, a copy). The
+  Builder's verbs each run in one (`Builder.edit`; nested ones cost one check,
+  `_in_edit`), and so does every direct writer: the open and parts that arrive
+  after it, New, Clear, the turn, the lift, the floor, poses, hidden colours,
+  sections, grabs, hinges, mosaics, Brickify, the designer's sketch and edits,
+  Build together. Code that plans before a wait and changes the model after it
+  carries a `ModelDocument.Ticket` (id and world generation, and where it was
+  taken) into the edit: Find and Replace, the rare and own swaps, a session's
+  grab, a fall, Brickify's slices, the paced replace, Build together's
+  partner changes. The tripwire: a mutator (add, remove, move, paint, turn,
+  clear, a move out of hand) with no edit open, or an edit handed a ticket of
+  another model, says `EDIT TRIPWIRE: ...` with its call site (push_error in a
+  debug build; `tools/probe.sh` fails the run) and is counted
+  (`ModelDocument.tripped`, `tripped_outside`, `tripped_stale`); a release
+  build warns of the first five and counts the rest. The change is made all
+  the same: nothing lands differently. A probe's own change to the model is
+  excused (`probe_writes`, a frame of `res://src/dev/` its caller).
+  `src/dev/docedit_probe.gd` (door, outside: 6 planted mutators, stale, await:
+  a planted stale plan through a real open), `src/dev/docedit_bytes_probe.gd`
+  (place, move, paint, delete, undo, paste, a session's edit_model, a design's
+  edit: each save's SHA-256, compared with the tree before it).
 - `Save writes only into its own file` (viewfix, 2026-11-24, viewreview F1):
   Save writes unasked only into the saved model the working model is: the one
   it was opened from or last saved to (`ModelStore._known_path`,
