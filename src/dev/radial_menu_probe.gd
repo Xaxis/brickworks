@@ -112,6 +112,7 @@ func _run() -> void:
 		await _flick()
 		await _cancels()
 		await _keys()
+		await _simple()
 		await _pictures_of_rings()
 		await _big_set()
 	_finish()
@@ -136,6 +137,8 @@ func _fresh(select_all: bool = false) -> void:
 	_main.call("clear_model")
 	await _frames(6)
 	_builder.forget_history()
+	# Nothing copied: each test starts with an empty clipboard (Carry).
+	Carry.clipboard = []
 	_builder.clear_selection()
 	if _verbs.mode != "select":
 		_verbs.set_mode("select")
@@ -217,7 +220,7 @@ func _result() -> Dictionary:
 		"selected": "|".join(picked).md5_text(), "selected_count": picked.size(),
 		"hidden": hidden.size(), "mode": _verbs.mode, "carrying": _builder.is_carrying(),
 		"held": "%s/%d" % [_builder.held_part, _builder.held_color],
-		"copied": str((_verbs.get("_copied") as Dictionary).get("ids", [])).length() > 2,
+		"copied": Carry.clipboard.size(),
 		"view": "%.2f %.2f" % [_camera.get("_target_yaw"), _camera.get("_target_pitch")],
 		"focus": focus.get_class() if focus != null and focus.is_visible_in_tree() else "",
 		"menu": context != null and context.visible,
@@ -566,6 +569,52 @@ func _keys() -> void:
 	await _close_extras()
 
 
+# -- Simple ------------------------------------------------------------------------
+
+## In Simple the right button held on a part opens Simple's own ring, and its
+## Turn and Delete do what Simple's own buttons do (SimpleLayer.run_key).
+func _simple() -> void:
+	print("")
+	print("  Simple: the right button held on a part opens Simple's ring, run as Simple's buttons")
+	await _fresh()
+	if not bool(_main.call("use_controls", &"simple")):
+		_check("Simple's controls came up", false)
+		return
+	await create_timer(0.8).timeout
+	await _frames(10)
+	var simple: Control = _main.get("_simple")
+	for pair: Array in [["delete", "delete_selected"], ["rotate_held", "turn_selected"]]:
+		await _fresh()
+		var at: Vector2 = _point_of(_part)
+		var by_ring: Dictionary = await _choose_on_ring("part", [pair[0]])
+		var items: Array = []
+		await _settle_after()
+		var after_ring: Dictionary = _result()
+		await _fresh()
+		_builder.select_brick(_part, false)
+		simple.call(pair[1])
+		await _settle_after()
+		var after_button: Dictionary = _result()
+		_check("Simple: %s on the ring (%s), as Simple's own %s (%d parts, %d)" % [pair[0],
+			by_ring.get("chose", false), pair[1], after_ring["parts"], after_button["parts"]],
+			bool(by_ring.get("chose", false)) and after_ring["bytes"] == after_button["bytes"])
+		if pair[0] == "delete":
+			await _fresh()
+			at = _point_of(_part)
+			await _move(at, 0)
+			await _button(MOUSE_BUTTON_RIGHT, true, at)
+			await _until(func() -> bool: return _ring.is_shown(), 120)
+			for item: Dictionary in _ring.state()["items"]:
+				items.append("%s:%s" % [item["dir"], item["id"]])
+			await _key(KEY_ESCAPE)
+			await _button(MOUSE_BUTTON_RIGHT, false, at)
+			_check("Simple's ring: %s" % ", ".join(items), items == ["N:rotate_held", "NE:>colour",
+				"E:duplicate", "S:delete"])
+	_main.call("use_controls", &"full")
+	await create_timer(0.8).timeout
+	await _frames(10)
+
+
 # -- pictures, light and dark ----------------------------------------------------
 
 func _pictures_of_rings() -> void:
@@ -699,7 +748,7 @@ func _by_finger() -> void:
 	await _finger_at(copy, true)
 	await _finger_at(copy, false)
 	await _settle_after()
-	_check("a tap on Copy copies (%s)" % _result()["copied"], bool(_result()["copied"]) and not _ring.is_open())
+	_check("a tap on Copy copies (%s parts)" % _result()["copied"], int(_result()["copied"]) > 0 and not _ring.is_open())
 	await _close_extras()
 	# The view's ring by finger, and a picture of each.
 	await _fresh()

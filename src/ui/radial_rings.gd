@@ -77,10 +77,6 @@ var simple: Node = null
 var _painted_before: Variant = null
 
 
-func _init(with_shell: Shell) -> void:
-	shell = with_shell
-
-
 ## The items of ring [param name], for BwRadialMenu.
 func ring(name: String) -> Array:
 	if name == "colour":
