@@ -20,7 +20,7 @@ lib:directory
 
 ## Search the whole site {#site-search}
 
-Every page of the site has one search at its top, after the Brickworks mark: on a computer a box, on a phone a magnifier beside **Open the studio**, which opens the box across the top. [[/]] puts the cursor in it from anywhere, except on a page with its own search, such as the gallery, where [[/]] goes to that one.
+Every page of the site has one search at its top, after the Brickworks mark: on a computer a box, on a phone a magnifier beside **Open the studio**, which opens the box across the top with **Cancel** at its end; until you press it (or [[Esc]]), the rest of the top steps aside. [[/]] puts the cursor in it from anywhere, except on a page with its own search, such as the gallery, where [[/]] goes to that one.
 
 As you type, it shows what it finds in five groups, the one that matches best first: **Models** people shared, **Builders** whose names say what you typed, real **Sets**, threads in **Talk**, and pages of these **Docs**. It reads what you mean: `deathstar` and `milenium falcon` find the Death Star and the Millennium Falcon, a set's number finds that set, and a builder's name finds that builder first. The arrow keys move along the rows and [[Enter]] opens one; [[Enter]] with no row chosen opens every result at [/search](/search), with the groups as tabs and a way to the gallery's, the sets' or Talk's own search for more. With the box empty, it offers your last searches on this device, and **Clear all** forgets them.
 

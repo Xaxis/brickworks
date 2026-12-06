@@ -10,11 +10,15 @@
 //            maker's profile, the results page) has the box in its header:
 //            at 1280 the field shown, the header one line; at 390 and 360 the
 //            magnifier shown, 44 px, and Open the studio and the header still
-//            one line, nothing sideways; in each language at 390 and 360
+//            one line, nothing sideways; in each language at 390 and 360;
+//            at every width no Cancel, every item on the bar's one row and
+//            the last 16 px from the edge; light, and dark on a few
 //   keys     "/" puts the cursor in the header's box on a page with no
 //            search of its own (/faq), and in the page's own on the gallery
-//   phone    at 390 the magnifier opens the box across the bar, typing
-//            offers rows (each 44 px or more), Cancel shuts it
+//   phone    at 390 and 360 (and German at 360) the magnifier opens the box
+//            across the bar with Cancel (44 px) at its end and the rest
+//            hidden, typing offers rows (each 44 px or more), Cancel shuts
+//            it and the bar is as it was
 //   groups   tests/headsearch_queries.tsv: twenty builders' searches, the
 //            first group the one meant and its first row right on 18
 //   timing   each of those typed again, its answer kept by the CDN: the time
@@ -25,7 +29,8 @@
 //            Clear forgets it
 //   a11y     axe on the header with its rows open, and on the results page:
 //            nothing serious or critical
-//   shots    pictures at 1280 and 390, light and dark, and German once
+//   shots    pictures at 1280, 390 and 360, light, dark and German: the
+//            header closed and open, its rows, and the results page
 import { launch } from "./browser.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -101,27 +106,47 @@ async function open(context, where) {
 }
 
 /// The header as drawn: whether it has the box, what shows, and its sizes.
+/// Open the studio's lines are the rows its words sit on (the button is
+/// 44 px tall on a 24 px line, so its height over its line said 2 for one).
+/// Every item the bar shows is on its one row, the last 16 px from the
+/// screen's edge (onecta's rule), and Cancel shows only in an open box.
 const headerOf = (page) => page.evaluate(() => {
   const form = document.querySelector(".site-head form[data-site-search]");
   const bar = document.querySelector(".site-head .bar");
   const field = form?.querySelector('input[name="q"]');
   const opener = form?.querySelector(".site-search-open");
+  const cancel = form?.querySelector(".site-search-close");
   const cta = document.querySelector(".site-head .nav .cta:not(.ghost)");
-  const box = (el) => (el && el.getClientRects().length ? el.getBoundingClientRect() : null);
+  const shown = (el) => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
+  const box = (el) => (shown(el) ? el.getBoundingClientRect() : null);
   const lines = (el) => {
-    const r = box(el);
-    if (!r) return 0;
-    const style = getComputedStyle(el);
-    return Math.round(r.height / (parseFloat(style.lineHeight) || r.height));
+    if (!box(el)) return 0;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
   };
+  const items = [...document.querySelectorAll(".site-head .bar > .mark, .site-head .site-search-open, .site-head .site-search > .search,"
+    + " .site-head .nav > a, .site-head .nav > details, .site-head .bar > .menu")].filter(shown).map((el) => el.getBoundingClientRect());
+  const b = box(bar);
+  const width = document.documentElement.clientWidth;
   return {
     form: Boolean(form), action: form?.getAttribute("action") || "",
     field: box(field) ? { w: Math.round(box(field).width), h: Math.round(box(field).height) } : null,
     opener: box(opener) ? { w: Math.round(box(opener).width), h: Math.round(box(opener).height) } : null,
-    bar: Math.round(box(bar)?.height || 0), ctaH: Math.round(box(cta)?.height || 0), ctaLines: lines(cta),
-    ctaText: cta?.textContent.trim() || "", sideways: document.documentElement.scrollWidth > innerWidth + 1,
+    cancel: box(cancel) ? { w: Math.round(box(cancel).width), h: Math.round(box(cancel).height) } : null,
+    bar: Math.round(b?.height || 0), ctaH: Math.round(box(cta)?.height || 0), ctaLines: lines(cta),
+    ctaText: cta?.textContent.trim() || "", sideways: document.documentElement.scrollWidth > width + 1,
+    oneRow: Boolean(b) && items.every((r) => Math.abs(r.top + r.height / 2 - (b.top + b.height / 2)) <= 2),
+    edge: Math.round(width - Math.max(0, ...items.map((r) => r.right))),
   };
 });
+/// The header closed as it must be at [width]: the box, one row, nothing
+/// sideways, no Cancel, Open the studio on one line; from 1100 the field,
+/// under it the 44 px magnifier and the last item 16 px from the edge.
+const headerFine = (head, width) => head.form && head.action === "/search" && head.bar <= 61 && !head.sideways
+  && head.oneRow && !head.cancel && head.ctaLines === 1 && head.edge >= 15.5
+  && (width >= 1100 ? head.field && head.field.h >= 44 && head.field.w >= 160
+    : head.opener && head.opener.w >= 44 && head.opener.h >= 44);
 
 // -- the pages -----------------------------------------------------------------
 
@@ -141,26 +166,31 @@ try {
 
 if (doing("pages")) {
   console.log("pages: the box in every header");
+  // Light over every page; dark over a few in each language (the bar's
+  // layout is the theme's too, but its words are not).
+  const DARK = ["/", "/faq", "/de", "/fr/faq", "/es", "/search?q=castle"];
   for (const width of [1280, 390, 360]) {
-    const context = await contextOf(width);
-    const list = width === 1280 ? PAGES : PAGES.filter((where) => width === 390 || /^\/(?:(?:de|fr|es)(?:\/|$)|$|faq|talk|m\/)/.test(where));
-    const bad = [];
-    let headShift = 0;
-    for (const where of list) {
-      const page = await open(context, where);
-      await page.waitForTimeout(300);
-      headShift = Math.max(headShift, await page.evaluate(() => window.__shifts?.head || 0));
-      const head = await headerOf(page);
-      const fine = head.form && head.action === "/search" && head.bar <= 61 && !head.sideways
-        && (width >= 1100 ? head.field && head.field.h >= 44 && head.field.w >= 160
-          : head.opener && head.opener.w >= 44 && head.opener.h >= 44 && head.ctaLines <= 1);
-      if (!fine) bad.push(`${where} ${JSON.stringify(head)}`);
-      if (page.errors.length) bad.push(`${where} logged ${page.errors[0]}`);
-      await page.close();
+    for (const dark of [false, true]) {
+      const context = await contextOf(width, { dark });
+      const list = dark ? DARK
+        : width === 1280 ? PAGES : PAGES.filter((where) => width === 390 || /^\/(?:(?:de|fr|es)(?:\/|$)|$|faq|talk|m\/)/.test(where));
+      const bad = [];
+      let headShift = 0;
+      for (const where of list) {
+        const page = await open(context, where);
+        await page.waitForTimeout(300);
+        headShift = Math.max(headShift, await page.evaluate(() => window.__shifts?.head || 0));
+        const head = await headerOf(page);
+        if (!headerFine(head, width)) bad.push(`${where} ${JSON.stringify(head)}`);
+        if (page.errors.length) bad.push(`${where} logged ${page.errors[0]}`);
+        await page.close();
+      }
+      const theme = dark ? " dark" : "";
+      check(!bad.length, `${width} px${theme}: ${list.length - bad.length}/${list.length} pages show the search, no Cancel, the header on one line`
+        + ` with Open the studio on one, 16 px to the edge${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
+      check(headShift === 0, `${width} px${theme}: the header moved nothing as the pages loaded (its layout shift ${headShift.toFixed(4)} at most)`);
+      await context.close();
     }
-    check(!bad.length, `${width} px: ${list.length - bad.length}/${list.length} pages show the search, the header on one line${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
-    check(headShift === 0, `${width} px: the header moved nothing as the pages loaded (its layout shift ${headShift.toFixed(4)} at most)`);
-    await context.close();
   }
 }
 
@@ -254,28 +284,43 @@ if (doing("groups") || doing("timing")) {
 
 if (doing("phone")) {
   console.log("phone");
-  const context = await contextOf(390);
-  const page = await open(context, "/faq");
-  await page.locator(".site-head .site-search-open").tap();
-  const opened = await page.evaluate(() => {
+  // Open: the field takes the bar with Cancel (a finger's 44 px) at its end,
+  // and the mark, Open the studio and Menu hide until it shuts.
+  const barNow = (page) => page.evaluate(() => {
     const form = document.querySelector(".site-head form[data-site-search]");
     const field = form.querySelector('input[name="q"]');
+    const cancel = form.querySelector(".site-search-close");
+    const bar = document.querySelector(".site-head .bar").getBoundingClientRect();
+    const seen = (el) => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
+    const f = field.getBoundingClientRect();
+    const c = seen(cancel) ? cancel.getBoundingClientRect() : null;
     return { open: form.classList.contains("open"), focused: document.activeElement === field,
-      width: Math.round(field.getBoundingClientRect().width) };
+      across: seen(field) && f.left - bar.left <= 1 && Boolean(c) && c.right >= bar.right - 1 && c.left >= f.right,
+      field: Math.round(f.width), cancel: c ? Math.round(c.height) : 0,
+      rest: [...document.querySelectorAll(".site-head .bar > .mark, .site-head .nav > .cta, .site-head .bar > .menu")]
+        .filter(seen).map((el) => el.className.split(" ")[0] || el.tagName.toLowerCase()) };
   });
-  check(opened.open && opened.focused && opened.width >= 250, `the magnifier opens the box across the bar, the cursor in it (${JSON.stringify(opened)})`);
-  await page.keyboard.type("castle", { delay: 60 });
-  await page.waitForFunction(() => document.getElementById("site-search-list").dataset.for === "castle", null, { timeout: 20000 }).catch(() => null);
-  const rows = await page.evaluate(() => [...document.querySelectorAll('#site-search-list [role="option"]')]
-    .map((one) => Math.round(one.getBoundingClientRect().height)));
-  check(rows.length >= 3 && rows.every((h) => h >= 44), `typing offers ${rows.length} rows, each 44 px or more (${Math.min(...rows)} px the least)`);
-  await page.screenshot({ path: path.join(out, "phone_390_open_light.png") });
-  const cancel = page.locator(".site-head .site-search-close");
-  const cancelH = Math.round((await cancel.boundingBox())?.height || 0);
-  await cancel.tap();
-  const shut = await page.evaluate(() => !document.querySelector(".site-head form[data-site-search]").classList.contains("open"));
-  check(shut && cancelH >= 44, `Cancel (${cancelH} px) shuts it`);
-  await context.close();
+  for (const [width, where] of [[390, "/faq"], [360, "/faq"], [360, "/de/faq"]]) {
+    const context = await contextOf(width);
+    const page = await open(context, where);
+    const at = `${width}${where.startsWith("/de") ? " de" : ""}`;
+    await page.locator(".site-head .site-search-open").tap();
+    const opened = await barNow(page);
+    check(opened.open && opened.focused && opened.across && opened.cancel >= 44 && !opened.rest.length,
+      `${at}: the magnifier opens the box across the bar, the cursor in it, Cancel ${opened.cancel} px, nothing else shown (${JSON.stringify(opened)})`);
+    await page.keyboard.type(where.startsWith("/de") ? "burg" : "castle", { delay: 60 });
+    await page.waitForFunction(() => document.getElementById("site-search-list").dataset.for, null, { timeout: 20000 }).catch(() => null);
+    const rows = await page.evaluate(() => [...document.querySelectorAll('#site-search-list [role="option"]')]
+      .map((one) => Math.round(one.getBoundingClientRect().height)));
+    check(rows.length >= 3 && rows.every((h) => h >= 44), `${at}: typing offers ${rows.length} rows, each 44 px or more (${Math.min(...rows)} px the least)`);
+    if (width === 390) await page.screenshot({ path: path.join(out, "phone_390_open_light.png") });
+    await page.locator(".site-head .site-search-close").tap();
+    const after = await barNow(page);
+    const head = await headerOf(page);
+    check(!after.open && after.rest.length === 3 && headerFine(head, width),
+      `${at}: Cancel shuts it, the bar as it was (${JSON.stringify({ open: after.open, rest: after.rest, cancel: head.cancel, oneRow: head.oneRow })})`);
+    await context.close();
+  }
 }
 
 // -- the results page -----------------------------------------------------------
@@ -353,21 +398,28 @@ if (doing("a11y")) {
 
 if (doing("shots")) {
   console.log("pictures");
-  for (const [width, dark, where, lang] of [[1280, false, "/faq", ""], [1280, true, "/faq", ""], [390, false, "/faq", ""],
-    [390, true, "/faq", ""], [1280, false, "/de/faq", "de"], [390, false, "/de", "de"]]) {
-    const context = await contextOf(width, { dark });
-    const page = await open(context, where);
-    const name = `${width}_${dark ? "dark" : "light"}${lang ? `_${lang}` : ""}`;
-    await page.screenshot({ path: path.join(out, `header_${name}.png`), clip: { x: 0, y: 0, width, height: 120 } });
-    await typed(page, lang ? "burg" : "castle");
-    await page.screenshot({ path: path.join(out, `typed_${name}.png`) });
-    if (!lang) {
-      await page.goto(`${base}/search?q=castle`, { waitUntil: "load" });
+  // At 1280, 390 and 360, light, dark and German: the header closed, open
+  // (under 1100: the magnifier pressed, nothing typed), with its rows, and
+  // the results page.
+  for (const width of [1280, 390, 360]) {
+    for (const [dark, lang] of [[false, ""], [true, ""], [false, "de"]]) {
+      const context = await contextOf(width, { dark });
+      const page = await open(context, lang ? `/${lang}/faq` : "/faq");
+      const name = `${width}_${dark ? "dark" : "light"}${lang ? `_${lang}` : ""}`;
+      await page.screenshot({ path: path.join(out, `header_${name}.png`), clip: { x: 0, y: 0, width, height: 120 } });
+      if (width < 1100) {
+        await page.locator(".site-head .site-search-open").tap();
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: path.join(out, `header_${name}_open.png`), clip: { x: 0, y: 0, width, height: 120 } });
+      }
+      await typed(page, lang ? "burg" : "castle");
+      await page.screenshot({ path: path.join(out, `typed_${name}.png`) });
+      await page.goto(`${base}${lang ? `/${lang}` : ""}/search?q=${lang ? "burg" : "castle"}`, { waitUntil: "load" });
       await page.waitForSelector('[data-search-tabs] [role="tab"]', { timeout: 30000 }).catch(() => null);
       await page.waitForTimeout(600);
       await page.screenshot({ path: path.join(out, `results_${name}.png`) });
+      await context.close();
     }
-    await context.close();
   }
   check(true, `pictures in ${out}`);
 }

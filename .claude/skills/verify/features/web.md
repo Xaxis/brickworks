@@ -3568,6 +3568,12 @@ plan with Claude as the client.
   mark on every page (`tools/site_shell.py`, the server's pages through
   `siteChrome`), the box from 1100 px, a 44 px magnifier under it that opens
   it across the bar (Cancel, Escape), beside Open the studio on a phone.
+  Cancel (`.site-search-close`, 44 px) shows only in the open box; open, the
+  mark, the nav and Menu are `visibility: hidden` until it shuts (headsearch2:
+  `button.link` outweighed a one-class rule and drew Cancel in every closed
+  header). Under 360 px Open the studio's words may take two lines (the cube,
+  the magnifier and Menu leave no room); from 360 the bar is one line in
+  en/de/fr/es, Menu 16 px from the edge.
   `web/site-search.js` (imported by `web/follow.js`): "/" anywhere unless the
   page has its own `[aria-keyshortcuts="/"]` search in view (gallery, home,
   docs); as it is typed `GET /api/share?op=suggest&q=` (`api/share.js`
@@ -3582,7 +3588,10 @@ plan with Claude as the client.
   (`web/tabs.js`), 24 a group (`&n=all`), each with its place's own search.
   The last six searches on the device (`brickworks.search.recent`), offered on
   an empty box, Clear all. `tools/web/headsearch_flow.mjs` (every page of
-  site_check's list at 1280/390/360, "/", the phone's open, 20 builders'
+  site_check's list at 1280/390/360, light and a few dark: no Cancel, every
+  item on the bar's one row, the door one line, 16 px to the edge; "/", the
+  phone's open at 390/360 and German 360 with Cancel 44 px and the rest
+  hidden, 20 builders'
   queries of `tests/headsearch_queries.tsv` right in the first group on 18,
   rows within 150 ms of a key at p95 from the CDN, the results' tabs, recent,
   axe); `tests/test_suggest.py`.
