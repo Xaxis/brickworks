@@ -20443,3 +20443,18 @@ msgstr "Quién lo hizo, qué es, etiquetas, licencia, qué cambió, avance, cóm
 
 msgid "Not tested yet: Publish tests it."
 msgstr "Aún sin probar: Publicar lo prueba."
+
+msgid "Collapse"
+msgstr "Contraer"
+
+msgid "Expand"
+msgstr "Expandir"
+
+msgid "Collapse %s"
+msgstr "Contraer %s"
+
+msgid "Expand %s"
+msgstr "Expandir %s"
+
+msgid "More tools"
+msgstr "Más herramientas"
