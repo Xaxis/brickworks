@@ -79,9 +79,13 @@ surface moved onto the system closes BwDialog's way, and nothing else does:
 
 `tools/check.sh --lists` (run by every merge) counts the three hand-styled
 kinds in the app's code (src/, its probes aside) and fails when any is above
-its ceiling: 1,736 overrides, 179 hand-drawn boxes, 97 uses of the stock
-dialogs. A unit that moves a screen onto the system lowers the ceilings in the
-same commit; the numbers only fall.
+its ceiling. It began (themecore) at 1,736 overrides, 179 hand-drawn boxes
+and 97 uses of the stock dialogs; after steps 2 and 6 (unit questions,
+12-06) the ceilings are 1,614 overrides, 164 boxes and 16 uses of the stock
+dialogs, all 16 in the plumbing the file choosers still need (look.gd,
+touch_sizing.gd, modal_dialogs.gd, main.gd reading any window's words). A
+unit that moves a screen onto the system lowers the ceilings in the same
+commit; the numbers only fall.
 
 ## Tokens
 
@@ -274,11 +278,51 @@ beside it does too unless `close_on_outside` is off (a dialog with fields
 typed in, or a danger question). The first field, else the primary (the
 secondary for danger), has the keys; they go back where they were after. It
 is in the next frame drawn after `ask()` and settled in 180 ms, gone in 120.
+Escape is not heard in its first two frames: the Escape that put a menu away
+must not close the question the menu opened (the stock dialogs waited the
+same, m164).
+
+A third answer, apart from the other two: `extra_text` (and `extra_danger`
+when it cannot be taken back) at the row's far left, Cancel and the primary
+together at the right, as the desktops place "Don't save"; it answers
+`Result.EXTRA`. A dialog with no `primary_text` has no answers, only its ×
+(About, a licence). Two short forms:
+
+    if await BwDialog.confirm(self, "Delete “Tower”?", "It goes for good.", "Delete", "Cancel", true): ...
+    BwDialog.show_words(self, "Section: Roof", report)   # words and the × only
+
+`BwDialog.newest()` is the dialog Escape would close, and
+`primary_button()`, `secondary_button()`, `extra_button()` its answers, for a
+probe or a flow.
+
+**NameQuestion** (src/ui/name_question.gd): the one way the app asks for a
+name: Save, Save as, Rename a saved model, a step's name, a sub-assembly's,
+a palette's and its entries', a render preset's, a saved view's. A BwDialog
+with one BwField, the name chosen whole. Whether the name will do is said
+under the field as it is typed, never after the press, and the primary is
+off until it will: a name something else has already, found by its NameKey
+(src/parts/name_key.gd: one Unicode form, one letter case, as Windows and
+macOS compare file names), shows "“Tower” is a saved model already." with
+the next free name on a button (Use “Tower 2”). Where the holder may be
+replaced (Save over another saved model), Replace it is the third answer in
+the danger role. `NameQuestion.for_saved_models(own_file, replace)` is the
+model's own: taken is any saved file of the same key, and Replace is offered
+only over the very file Save would write. It only asks: what is written and
+where stays ModelStore's.
+
+**DialogContent** (src/ui/dialog_content.gd): a panel asked in a BwDialog
+each time it opens and kept between openings, so its fields, lists and
+control names survive: Versions, Comments, Build together, Pattern and Send
+feedback extend it. Page setup, Saved views, the moved parts list, Check for
+updates and Saved models open a BwDialog of their own.
 
 **BwSheet**: the same dialog on a phone, from the window's foot, its buttons
-stacked a finger tall, the primary first (as the site's ask on a phone). A
-drag down its handle past a third puts it away. Never made by name:
-`BwDialog.create` chooses it under 600 units.
+stacked a finger tall, the primary first, a third answer under it, Cancel
+last (as the site's ask on a phone). A drag down its handle past a third
+puts it away. While a field in it is typed in it stands above the on-screen
+keyboard (the app's TouchSizing, found by its group, says how much the
+keyboard covers). Never made by name: `BwDialog.create` chooses it under 600
+units.
 
 **BwPopover**: a small panel by the control that opened it (a picker, a few
 options, a detail). `BwPopover.open_at(control, content, "Colour")`, then
@@ -290,7 +334,11 @@ and the keys go back to the control. One at a time.
 `BwToast.say(self, "3 parts removed", "Undo", _undo)`. Three at most, the
 newest at the foot; 4 s each, longer while the pointer or the keys are on it;
 above an open sheet. Never a question (that is a BwDialog), never something
-that must stay (that is a line in the panel it belongs to).
+that must stay (that is a line in the panel it belongs to). `reword()`
+changes a toast's words in place (what a drag says as it goes is one toast,
+not one a frame); `BwToast.keep_clear` is set by a layout with something at
+its foot (the status line, Simple's tray, the phone's bars) so toasts stand
+above it.
 
 **BwDock**: a side panel: title row with a chevron that folds it to its
 title, content, and a grip on its inner edge that makes it wider or narrower
@@ -350,6 +398,17 @@ few. Each surface it moves closes by the law above.
    close controls (× and a Close or OK), About's OK, update_dialog's Cancel
    called OK, and Delete and Remove in blue. The biggest gain for the least
    risk: every question in the app the same.
+   **Done (unit questions, 12-06).** Every one is a BwDialog (a BwSheet on a
+   phone), the steps bar's three sheets with them; every name is asked by
+   NameQuestion, the taken name said as it is typed; Clear it, Delete,
+   Remove, Start over and "Don't save" in the danger role; Versions,
+   Comments, Build together, Pattern and Send feedback are DialogContent.
+   The stock dialogs' uses fell from 97 to 16, all in plumbing for the file
+   choosers. Reference picture stays beside the model, not modal (its corners
+   are dragged while it is open): a card of the system's roles with its ×,
+   not a BwDialog. Proof: questions_probe (the name question at every site,
+   and 20 saves byte for byte as before) and questions_look_probe (each
+   question at 1280 and 390 in both themes, beside the old).
 3. **The panels over the model** (BwDialog with content; family C):
    Library, My collection, Render, Share, Account, Make a minifigure,
    Mosaic, Brickify, Make a part, Print on a part, Printed versions, Keys
@@ -372,6 +431,19 @@ few. Each surface it moves closes by the law above.
    (Reload, an update, seat old parts) are not toasts: they become a line in
    the panel they belong to, or a BwDialog; their own blue and their own
    button helper go.
+   **Done (unit questions, 12-06).** What ModelBar.say() says is a BwToast
+   now (BwToast.say, reworded in place while a drag goes on), and the status
+   line keeps facts; a fact that is no news ("3 selected") is
+   `ModelBar.say_fact`, no toast. `ModelBar.without_keys` takes the key
+   tails off what is shown ("— Ctrl-Z takes it back" became the toast's Undo);
+   `status_text()` still returns the words in full for a check to read.
+   Simple's selection line is "N selected", the phone's the count. The
+   phone's and Simple's gesture hints show at most twice a device
+   (`ShellPrefs.first_use`). Reload, the web's update and seat old parts are
+   BwDialogs that wait until no other question is up; ReloadOffer still
+   carries the file it is about. Left: the desktop's UpdateNotice (it shows
+   a download's progress) stays a line in the strip, its buttons the
+   system's roles.
 7. **Forms and choices** (BwField, BwSegmented): sign in, the AI forms,
    Settings, Share's form; the 20 rows of toggle buttons and tab bars.
 8. **Popovers** (BwPopover; family H): the command finder (radius 8 today,
@@ -393,45 +465,45 @@ model (`main.gd _seat_tool_panel`).
 
 | File | What it is (a few words, as the person meets it) | Today built as |
 |---|---|---|
-| src/ui/feedback_dialog.gd | Send feedback… / Report a bug… | `extends AcceptDialog` (shell.gd:124) |
-| src/ui/moved_parts_dialog.gd | Missing and moved parts, as a model opens | `extends ConfirmationDialog` (shell.gd:4716) |
-| src/ui/page_setup_dialog.gd | Booklet Page setup…: paper, margins, page style | `extends AcceptDialog`, tabs in a TabContainer (shell.gd:4114) |
-| src/ui/page_setup_dialog.gd:256 | "Remove a page style?" | `ConfirmationDialog.new()` |
-| src/ui/pattern_dialog.gd | Edit, Pattern…: copies in a row, grid or ring | `extends AcceptDialog` (shell.gd:4787) |
-| src/ui/pins_dialog.gd | File, Comments…: comments pinned to parts | `extends AcceptDialog` (main.gd:11561 `open_pins`) |
-| src/ui/saved_models_dialog.gd | Rename or delete saved models… | `extends AcceptDialog` (main.gd:9255 `_make_saved_models`) |
-| src/ui/saved_models_dialog.gd:60 | "Delete “name”?" | `ConfirmationDialog.new()` |
-| src/ui/saved_models_dialog.gd:67 | Rename a saved model | `ConfirmationDialog.new()` with a field |
-| src/ui/saved_views.gd | Saved views kept with the model | `extends ConfirmationDialog` (shell.gd:2395) |
-| src/ui/together_dialog.gd | File, Build together…: start or join | `extends AcceptDialog` (main.gd:11551 `open_together`) |
-| src/ui/update_dialog.gd | Check for updates… / Reinstall Brickworks… | `extends ConfirmationDialog` (main.gd:8549) |
-| src/ui/versions_dialog.gd | File, Versions…: last saves to open | `extends AcceptDialog` (shell.gd:4742) |
-| src/ui/model_bar.gd:301 | "Clear the baseplate?" | `ConfirmationDialog.new()` |
-| src/ui/model_bar.gd:311 | "Start a new model?" (Start new without saving) | `ConfirmationDialog.new()` |
-| src/ui/model_bar.gd:324 | "Save changes to “name”?" Save / Don't save / Cancel | `ConfirmationDialog.new()` + custom button |
-| src/ui/model_bar.gd:338 | Save: name the model | `ConfirmationDialog.new()` with a field |
-| src/ui/shell.gd:540 | Save as: name the copy | `ConfirmationDialog.new()` with a field |
-| src/ui/shell.gd:591 | Help, About Brickworks | `AcceptDialog.new()` |
-| src/ui/shell.gd:3009 | A licence's text, from About | `AcceptDialog.new()` with a TextEdit |
-| src/ui/shell.gd:3120 | View, Floor, Baseplate size | `ConfirmationDialog.new()` with two SpinBoxes |
-| src/ui/shell.gd:4546 | "Plan steps" before steps are replanned | `ConfirmationDialog.new()` |
-| src/ui/steps_bar.gd:2829 | "Move to step" | `ConfirmationDialog.new()` |
-| src/ui/steps_bar.gd:2897 | "Name the step" | `ConfirmationDialog.new()` with a field |
-| src/ui/edit_verbs.gd:543 | Make / Rename a sub-assembly: its name | `ConfirmationDialog.new()` with a field |
-| src/ui/parts_bin.gd:6324 | "Find a part from a photo": what is sent | `ConfirmationDialog.new()` |
-| src/ui/parts_bin.gd:7033 | Keep as a sub-assembly / Rename it in the palette | `ConfirmationDialog.new()` with a field |
-| src/ui/parts_bin.gd:7061 | "Take the sub-assembly out?" / "Delete this palette?" | `ConfirmationDialog.new()` |
-| src/ui/collection_dialog.gd:351 | My collection, "Start over" (forget it all) | `ConfirmationDialog.new()` |
-| src/ui/collection_dialog.gd:1620 | "Find a part from a photo": what is sent | `ConfirmationDialog.new()` |
-| src/ui/collection_dialog.gd:2131 | "Find a set from a photo": what is sent | `ConfirmationDialog.new()` |
-| src/ui/collection_dialog.gd:2971 | "Take them off their places" | `ConfirmationDialog.new()` |
-| src/ui/collection_dialog.gd:2979 | "Move parts kept elsewhere" (two ways to go on) | `ConfirmationDialog.new()` + custom button |
-| src/ui/build_mode.gd:1135 | "Where does this go?": what the photo sends | `ConfirmationDialog.new()` |
-| src/ui/inventory_panel.gd:830 | BrickLink wanted list: its options | `ConfirmationDialog.new()` |
-| src/ui/exports.gd:379 | "Export a 3D model": its options | `ConfirmationDialog.new()` |
-| src/ui/render_dialog.gd:1237 | "Save the preset": its name | `ConfirmationDialog.new()` with a field |
-| src/ui/reference_image.gd:630 | Make, Reference picture…: its settings | `AcceptDialog.new()`, shown with `popup()` |
-| src/ui/sections_ui.gd:478 | "Section: name": a section's report | `AcceptDialog.new()` |
+| src/ui/feedback_dialog.gd | Send feedback… / Report a bug… | **BwDialog (questions)**: DialogContent; was `extends AcceptDialog` |
+| src/ui/moved_parts_dialog.gd | Missing and moved parts, as a model opens | **BwDialog (questions)**; was `extends ConfirmationDialog` |
+| src/ui/page_setup_dialog.gd | Booklet Page setup…: paper, margins, page style | **BwDialog (questions)**, its tabs still a TabContainer (step 7); was `extends AcceptDialog` |
+| src/ui/page_setup_dialog.gd | "Remove a page style?" | **asked inside Page setup**, Remove in the danger role (never a dialog on a dialog); was `ConfirmationDialog.new()` |
+| src/ui/pattern_dialog.gd | Edit, Pattern…: copies in a row, grid or ring | **BwDialog (questions)**: DialogContent beside the model, no dim; was `extends AcceptDialog` |
+| src/ui/pins_dialog.gd | File, Comments…: comments pinned to parts | **BwDialog (questions)**: DialogContent; was `extends AcceptDialog` |
+| src/ui/saved_models_dialog.gd | Rename or delete saved models… | **BwDialog (questions)**; was `extends AcceptDialog` |
+| src/ui/saved_models_dialog.gd | "Delete “name”?" | **BwDialog.confirm, danger (questions)**; was `ConfirmationDialog.new()` |
+| src/ui/saved_models_dialog.gd | Rename a saved model | **NameQuestion (questions)**; was `ConfirmationDialog.new()` with a field |
+| src/ui/saved_views.gd | Saved views kept with the model | **BwDialog (questions)**, Save this view a NameQuestion; was `extends ConfirmationDialog` |
+| src/ui/together_dialog.gd | File, Build together…: start or join | **BwDialog (questions)**: DialogContent; was `extends AcceptDialog` |
+| src/ui/update_dialog.gd | Check for updates… / Reinstall Brickworks… | **BwDialog (questions)**, no OK on a report; was `extends ConfirmationDialog` |
+| src/ui/versions_dialog.gd | File, Versions…: last saves to open | **BwDialog (questions)**: DialogContent; was `extends AcceptDialog` |
+| src/ui/model_bar.gd | "Clear the baseplate?" | **BwDialog, danger (questions)**; was `ConfirmationDialog.new()` |
+| src/ui/model_bar.gd | "Start a new model?" | **BwDialog (questions)**: Save, then start new; Start new without saving the danger third answer; was `ConfirmationDialog.new()` |
+| src/ui/model_bar.gd | "Save changes to “name”?" Save / Don't save / Cancel | **BwDialog (questions)**, Don't save the danger third answer; was `ConfirmationDialog.new()` + custom button |
+| src/ui/model_bar.gd | Save: name the model | **NameQuestion (questions)**; was `ConfirmationDialog.new()` with a field |
+| src/ui/shell.gd | Save as: name the copy | **NameQuestion (questions)**, Replace it over the same file; was `ConfirmationDialog.new()` with a field |
+| src/ui/shell.gd | Help, About Brickworks | **BwDialog, its × only (questions)**; was `AcceptDialog.new()` |
+| src/ui/shell.gd | A licence's text, from About | **BwDialog, its × only (questions)**; was `AcceptDialog.new()` with a TextEdit |
+| src/ui/shell.gd | View, Floor, Baseplate size | **BwDialog with two BwField numbers (questions)**; was `ConfirmationDialog.new()` with two SpinBoxes |
+| src/ui/shell.gd | "Plan steps" before steps are replanned | **BwDialog (questions)**; was `ConfirmationDialog.new()` |
+| src/ui/steps_bar.gd | "Move to step" | **BwDialog (questions)**; was `ConfirmationDialog.new()` |
+| src/ui/steps_bar.gd | "Name the step" | **NameQuestion (questions)**, empty takes the name off; was `ConfirmationDialog.new()` with a field |
+| src/ui/edit_verbs.gd | Make / Rename a sub-assembly: its name | **NameQuestion (questions)**; was `ConfirmationDialog.new()` with a field |
+| src/ui/parts_bin.gd | "Find a part from a photo": what is sent | **BwDialog (questions)**; was `ConfirmationDialog.new()` |
+| src/ui/parts_bin.gd | Keep as a sub-assembly / Rename it in the palette | **NameQuestion (questions)**; was `ConfirmationDialog.new()` with a field |
+| src/ui/parts_bin.gd | "Take the sub-assembly out?" / "Delete this palette?" | **BwDialog, danger (questions)**; was `ConfirmationDialog.new()` |
+| src/ui/collection_dialog.gd | My collection, "Start over" (forget it all) | **BwDialog, danger (questions)**; was `ConfirmationDialog.new()` |
+| src/ui/collection_dialog.gd | "Find a part from a photo": what is sent | **BwDialog (questions)**; was `ConfirmationDialog.new()` |
+| src/ui/collection_dialog.gd | "Find a set from a photo": what is sent | **BwDialog (questions)**; was `ConfirmationDialog.new()` |
+| src/ui/collection_dialog.gd | "Take them off their places" | **BwDialog, danger (questions)**; was `ConfirmationDialog.new()` |
+| src/ui/collection_dialog.gd | "Move parts kept elsewhere" (two ways to go on) | **BwDialog with a third answer (questions)**; was `ConfirmationDialog.new()` + custom button |
+| src/ui/build_mode.gd | "Where does this go?": what the photo sends | **BwDialog (questions)**; was `ConfirmationDialog.new()` |
+| src/ui/inventory_panel.gd | BrickLink wanted list: its options | **BwDialog with BwFields (questions)**; was `ConfirmationDialog.new()` |
+| src/ui/exports.gd | "Export a 3D model": its options | **BwDialog with BwFields (questions)**; was `ConfirmationDialog.new()` |
+| src/ui/render_dialog.gd | "Save the preset": its name | **NameQuestion (questions)**, Replace it for a preset of that name; was `ConfirmationDialog.new()` with a field |
+| src/ui/reference_image.gd | Make, Reference picture…: its settings | **a card of the system's roles beside the model, not modal (questions)**; was `AcceptDialog.new()`, shown with `popup()` |
+| src/ui/sections_ui.gd | "Section: name": a section's report | **BwDialog, its × and its acts (questions)**; was `AcceptDialog.new()` |
 | src/ui/inventory_panel.gd | The parts list, over the model | PanelContainer in the HUD (main.gd:9045 `_make_inventory`) |
 | src/ui/collection_dialog.gd | My collection: three pages | PanelContainer over the model (shell.gd:54, placed by `place_dialogs`) |
 | src/ui/library_dialog.gd | File, Open, From the library…: two shelves | PanelContainer over the model (shell.gd:73) |
@@ -466,9 +538,9 @@ model (`main.gd _seat_tool_panel`).
 | src/ui/phone_shell.gd:583 | "This part" sheet (what a long press offers) | `Sheet` |
 | src/ui/phone_shell.gd:584 | Open recent sheet | `Sheet` |
 | src/ui/simple_more.gd | Simple's "more": every part of a row's kind, or every colour | PanelContainer over the model, from a tray tile (simple_layer.gd:520) |
-| src/ui/steps_bar.gd:1431 | Steps, More: the rest of the timeline bar | `AcceptDialog.new()` shown as a sheet |
-| src/ui/steps_bar.gd:1466 | "Go to a step" | `AcceptDialog.new()` shown as a sheet |
-| src/ui/steps_bar.gd:3112 | "Find a step" on a phone or tablet | `AcceptDialog.new()` above the keyboard |
+| src/ui/steps_bar.gd | Steps, More: the rest of the timeline bar | **BwDialog, a BwSheet on a phone (questions)**; was `AcceptDialog.new()` shown as a sheet |
+| src/ui/steps_bar.gd | "Go to a step" | **BwDialog, a BwSheet on a phone (questions)**; was `AcceptDialog.new()` shown as a sheet |
+| src/ui/steps_bar.gd | "Find a step" on a phone or tablet | **BwSheet above the keyboard (questions)**; was `AcceptDialog.new()` above the keyboard |
 | src/main.gd:14322 | `_size_tool_sheet`: the tools' sheet under the model on a phone (Motions, Simulate…) | The tool column re-laid under the model |
 | src/ui/touch_sizing.gd | Every Godot dialog and HUD panel along the foot on a phone | `place_panel` / `_window_shown` resize and move each one |
 
@@ -500,11 +572,11 @@ model (`main.gd _seat_tool_panel`).
 | src/main.gd:5966 | `_ask_prompt`: a challenge's brief, "Got it" | RestoreNotice in the strip |
 | src/main.gd:8524 | `_build_ui`: graphics started in the simpler mode | RestoreNotice in the strip |
 | src/ui/restore_notice.gd | The working model could not be opened | PanelContainer in the strip (main.gd:8506) |
-| src/ui/seat_offer.gd | Seat an old model's parts on their studs | PanelContainer in the strip (main.gd:8463) |
-| src/ui/reload_offer.gd | Another tab saved this model: Reload | PanelContainer in the strip (main.gd:8488) |
+| src/ui/seat_offer.gd | Seat an old model's parts on their studs | **BwDialog (questions)**: Seat them on their studs / Leave them; was a PanelContainer in the strip |
+| src/ui/reload_offer.gd | Another tab saved this model: Reload | **BwDialog (questions)**: Reload it / Keep mine, the file it is about kept; was a PanelContainer in the strip |
 | src/ui/moved_offer.gd | Update parts LDraw has renumbered | PanelContainer in the strip (shell.gd:577) |
-| src/ui/update_offer.gd | "Brickworks has been updated": Reload (web) | PanelContainer in the strip (main.gd:8533) |
-| src/ui/update_notice.gd | "Brickworks 0.17.0 is ready" (desktop) | PanelContainer in the strip (main.gd:8545) |
+| src/ui/update_offer.gd | "Brickworks has been updated": Reload (web) | **BwDialog (questions)**; was a PanelContainer in the strip |
+| src/ui/update_notice.gd | "Brickworks 0.17.0 is ready" (desktop) | PanelContainer in the strip (main.gd:8545), its buttons the system's roles (questions); still to move: it shows the download's progress |
 | src/ui/storage_offer.gd | This browser may clear your models | PanelContainer in the strip (main.gd:8571) |
 | src/ui/account_full_offer.gd | The account is full, after a save | PanelContainer in the strip (main.gd:8599) |
 | src/ui/first_acts.gd | Three first things to do with a copy, once | PanelContainer in the strip (main.gd:8476) |
@@ -513,9 +585,9 @@ model (`main.gd _seat_tool_panel`).
 | src/ui/share_view.gd:432 | "This model changed from step 3" with that step offered | PanelContainer under the viewer's bar |
 | src/ui/simple_layer.gd:976 | Simple: a notice as one line, "Show" opens it | Button over the model |
 | src/ui/simple_layer.gd:5096 | Simple's empty-plate offers: Start from a picture, Describe it | Buttons, gone once a part goes down |
-| src/ui/simple_layer.gd:3627 | Simple: what was just said, for a few seconds | Label in the pill (simple_layer.gd:943) |
-| src/ui/phone_shell.gd:1307 | Phone: what was just said, 4 seconds over the model's foot | Label in the pill (phone_shell.gd:495) |
-| src/ui/status_bar.gd | What just happened, on the left of the foot line | Label written by `ModelBar.say` |
+| src/ui/simple_layer.gd | Simple: what was just said, for a few seconds | **BwToast (questions)**, no key tails; its selection line "N selected", hints twice; was a Label in the pill |
+| src/ui/phone_shell.gd | Phone: what was just said, 4 seconds over the model's foot | **BwToast (questions)**; its standing line the count, hints twice; was a Label in the pill |
+| src/ui/status_bar.gd | What just happened, on the left of the foot line | **BwToast (questions)** from `ModelBar.say`; the line keeps facts; was a Label written by `ModelBar.say` |
 | src/ui/working.gd | What the app is busy with: words, a bar, Cancel | HBoxContainer in the status bar |
 | src/ui/done_note.gd | A long job is done while you looked away | Taskbar flash or browser notification and a "Done · " title; no panel |
 
@@ -606,7 +678,7 @@ model (`main.gd _seat_tool_panel`).
 - BwToolbar + BwToolGroup: 19
 - BwField / BwSegmented: 29 (9 forms, 20 tab or segmented choices)
 - Total rows: 172
-- Stock `AcceptDialog.new()` / `ConfirmationDialog.new()` outside src/dev: **32** (7 AcceptDialog, 25 ConfirmationDialog), in 14 files. Of them 29 are BwDialog rows and 3 (steps_bar.gd:1431, 1466, 3112) BwSheet rows.
+- Stock `AcceptDialog.new()` / `ConfirmationDialog.new()` outside src/dev: **32** (7 AcceptDialog, 25 ConfirmationDialog), in 14 files. Of them 29 are BwDialog rows and 3 (steps_bar.gd:1431, 1466, 3112) BwSheet rows. **0 after unit questions (12-06)**, and no class extends a stock dialog.
 - Classes that extend a stock dialog: 10 (`extends AcceptDialog` 6, `extends ConfirmationDialog` 4), plus `extends PopupPanel` 1 (command_palette.gd) and `extends Window` 1 (placed_window.gd, screen-reader plumbing).
 
 ### Not classified

@@ -16,13 +16,13 @@ Every model you save is kept in this browser and with your account, so it opens 
 ## Save {#save}
 
 1. Press [[Ctrl+S]] (**File › Save**).
-2. The first time, say what to call the model and press **Save**. A name another saved model has is refused: choose another.
+2. The first time, say what to call the model and press **Save**. A name another saved model has is said under the name as you type it, in any letter case ("tower" is "Tower"'s), and **Save** waits for a name of its own; **Use “Tower 2”** under it takes the next free one.
 
-**File › Save as…** ([[Ctrl+Shift+S]]) saves a copy under a new name, and you go on working in the copy.
+**File › Save as…** ([[Ctrl+Shift+S]]) saves a copy under a new name, and you go on working in the copy. Every name Brickworks asks for (a saved model's, a step's, a sub-assembly's, a palette's, a render preset's, a saved view's) is asked the same way: the name chosen whole so typing replaces it, **Enter** to keep it, **Esc** to leave it as it was.
 
 A model of a few hundred parts or more is saved in the background: the status bar says **Saving “its name”…** for the moment it takes, and you can go on building, turning the view and dragging parts meanwhile. What is saved is the model as it was when you pressed Save; **Cancel** on the status bar stops it and writes nothing.
 
-Save writes without asking only into the saved model you opened or last saved this one as, and a reload of the page keeps which one that is. If the model on the baseplate has the name of another of your saved models (a shared model you opened, a set's version, a file from your computer, or a name you typed), Save asks first: save it under the free name it offers, or **Replace it**.
+Save writes without asking only into the saved model you opened or last saved this one as, and a reload of the page keeps which one that is. If the model on the baseplate has the name of another of your saved models (a shared model you opened, a set's version, a file from your computer, or a name you typed), Save asks first: save it under the free name it offers, or **Replace it**, in red, as it cannot be undone.
 
 <!-- covers
 ui:name asked at the first save
@@ -93,7 +93,7 @@ ui:missing and moved parts on open
 
 ### Rename or delete a model {#rename}
 
-**Rename or delete saved models…**, at the top of **File › Open…**, lists them all with **Rename…** and **Delete…**. A delete asks first, and the row it leaves has **Undo**.
+**Rename or delete saved models…**, at the top of **File › Open…**, lists them all with **Rename…** and **Delete…**. **Rename…** asks the new name as Save does, another saved model's name said as you type it. A delete asks first, **Delete** in red, and the row it leaves has **Undo**.
 
 <!-- covers
 ui:rename or delete saved models
