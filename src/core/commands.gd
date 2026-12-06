@@ -397,9 +397,10 @@ const BAR_ITEMS: Dictionary = {
 ## hidden or locked, and the view.
 const CONTEXT: Dictionary = {
 	"part": ["ask_claude", "brace", "comments", "together_point", "-Select", "select_connected",
-		"select_part", "select_colour", "-", "hide", "isolate", "-", "copy", "duplicate", "delete",
+		"select_part", "select_colour", "-", "hide", "isolate", "lock", "-", "copy", "duplicate", "delete",
 		"-", "paint", "split_parts", "merge_parts", "replace", "printed_versions", "swing", "-",
-		"step_prev", "step_next", "step_to", "make_submodel", "-", "show_properties"],
+		"step_prev", "step_next", "step_to", "make_submodel", "suggest_sections", "explode", "-",
+		"show_properties"],
 	"group": ["enter_assembly", "rename_assembly", "make_unique", "leave_submodel", "-Select",
 		"select_submodel", "select_connected", "-", "hide", "isolate", "-", "copy", "duplicate",
 		"delete", "-", "paint", "-", "step_prev", "step_next", "step_to", "-", "comments",
@@ -431,9 +432,9 @@ const CONTEXT_WORDS: Dictionary = {"part": "Menu on a part", "group": "Menu on a
 ## says Select, as the desktop's line does: "Same part" alone on a phone's
 ## sheet said nothing of selecting.
 const PART_BY_USE: Array = ["delete", "paint", "duplicate", "copy", "replace", "swing", "printed_versions",
-	"split_parts", "merge_parts", "hide", "isolate", "-Select", "select_connected", "select_part",
-	"select_colour", "-", "step_prev", "step_next", "step_to", "make_submodel", "comments", "together_point",
-	"ask_claude", "brace", "show_properties"]
+	"split_parts", "merge_parts", "hide", "isolate", "lock", "-Select", "select_connected", "select_part",
+	"select_colour", "-", "step_prev", "step_next", "step_to", "make_submodel", "suggest_sections", "explode",
+	"comments", "together_point", "ask_claude", "brace", "show_properties"]
 
 ## The phone's row along the foot: [what, the command it stands for, icon].
 ## Each says its command's short word ([constant SHORT]) and runs the
