@@ -15292,6 +15292,10 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 					target["on"] = (control as BaseButton).button_pressed
 				if control is Button:
 					target["text"] = (control as Button).text.substr(0, 40)
+				# A question's ×, the app's own (BwDialog): its way out, as a
+				# window's title-bar close is.
+				if holder is BwDialog and control.name == &"Close" and control.accessibility_name == "Close":
+					target["close"] = true
 				targets.append(target)
 			if seen and control is Tree:
 				_audit_tree(control as Tree, shift, clip, box_of, named, dialog, targets)
