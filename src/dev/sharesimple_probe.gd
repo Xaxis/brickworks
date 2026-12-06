@@ -18,7 +18,11 @@
 ##     made it, about, tags, kind, licence, what changed) and published, the
 ##     body is the very one Full's form sends set the same way; back in
 ##     Simple with More options shut, the values put away are still sent.
-## (c) Full's form as it was: no More options, the whole form, its height.
+## (c) Full's Share (sharefull, APP_UX13 unit 3): 8 controls or fewer before
+##     its own More options, Copy link in the strong colour, on a desktop
+##     wholly under the menu bar and toolbar (0 px over them), on a phone no
+##     control under 44 pt; its More options shows exactly Simple's More
+##     options' controls, and set there it sends what Simple's sends.
 ## (d) Ask the builders: the box empty, the step's question its hint; clicked
 ##     (tapped on a phone) at its left, middle and right and typed into, the
 ##     question is whole; Ask sends it whole, and the box left empty sends the
@@ -278,34 +282,50 @@ func _the_studio() -> void:
 		and str(from_simple.get("note", "")) == "The roof is on" and str(from_simple.get("licence", "")) != "",
 		"set under More options, sent: %s" % _said(from_simple))
 
-	# -- (c) Full's form, as it was -----------------------------------------------
-	print("\n(c) Full's form")
+	# -- (c) Full's few, the rest under its own More options ----------------------
+	# (sharefull, APP_UX13 unit 3: Full's Share was about 18 controls drawn
+	# over the menu bar, with tick boxes a few points wide on a phone.)
+	print("\n(c) Full's Share: its few, and More options")
 	_main.call("use_controls", &"full")
 	await _settle()
 	if not panel.visible:
 		panel.open()
 		await _settle()
-	var full_shown: PackedStringArray = panel.controls_shown()
-	_check(not bool(panel.page_state().get("simple", true)) and not panel.controls_by_name().has("share_more")
-		and is_equal_approx(panel.wanted_tall(), SharePanel.TALL)
-		and (panel.get("_intro") as Label).text == SharePanel.INTRO,
-		"Full's: no More options, its whole height (%d), its own words" % roundi(panel.wanted_tall()))
+	var full_few: PackedStringArray = panel.controls_shown()
+	var full_more: Button = panel.controls_by_name().get("share_more")
+	_check(not bool(panel.page_state().get("simple", true)) and not bool(panel.page_state().get("more", true))
+		and full_few.size() <= 8 and full_more != null and full_more.is_visible_in_tree()
+		and full_few.has("share_name") and full_few.has("share_list") and full_few.has("share_publish")
+		and full_few.has("share_copy_link") and full_few.has("share_question") and full_few.has("share_ask")
+		and full_few.has("share_done") and (panel.get("_intro") as Label).text == SharePanel.INTRO,
+		"Full's: %d controls before More options (8 at most; the walk counted 18), its own words: %s" % [
+			full_few.size(), ", ".join(full_few)])
 	var face: StyleBoxFlat = panel.get_theme_stylebox("panel") as StyleBoxFlat
 	var full_copy: Button = panel.controls_by_name().get("share_copy_link")
-	_check(face != null and is_equal_approx(face.content_margin_left, 18.0)
+	var desk_margins: bool = face != null and is_equal_approx(face.content_margin_left, 18.0) \
 		and is_equal_approx(face.content_margin_top, 15.0)
+	_check(face != null and (_phone or desk_margins)
 		and (panel.controls_by_name().get("share_publish") as Button).theme_type_variation == &""
-		and full_copy == panel.get("_copy_link") and full_copy.theme_type_variation == &""
+		and full_copy == panel.get("_copy_link") and full_copy.theme_type_variation == &"DefaultButton"
 		and not (panel.get("_copy_simple") as Button).visible,
-		"Full's look as it was: its margins %s, Publish and its own Copy link plain" % [
+		"Full's look: its margins %s, its own Copy link the one act in the strong colour once there is a link" % [
 			face.content_margin_left if face != null else -1.0])
+	_on_screen(panel, "Full's few")
+	_clear_of_bars(panel, "Full's few")
+	_finger_sized(panel, "Full's few")
+	await _picture("full_share")
+	await _press(full_more)
+	var full_shown: PackedStringArray = panel.controls_shown()
 	var missing: Array = Array(full_shown).filter(func(name: String) -> bool: return not more_shown.has(name))
 	var extra: Array = Array(more_shown).filter(func(name: String) -> bool: return not full_shown.has(name))
-	_check(missing.is_empty() and extra.is_empty() and full_shown.size() >= 14,
-		"Simple's More options shows exactly Full's %d controls (missing %s, extra %s)" % [full_shown.size(),
-			missing, extra])
+	_check(bool(panel.page_state().get("more", false)) and missing.is_empty() and extra.is_empty()
+		and full_shown.size() >= 14,
+		"Full's More options shows exactly Simple's More options' %d controls (missing %s, extra %s)" % [
+			full_shown.size(), missing, extra])
+	_clear_of_bars(panel, "Full's More options")
+	_finger_sized(panel, "Full's More options")
 	await _fill(panel)
-	await _picture("full_share")
+	await _picture("full_more")
 	await _press(panel.controls_by_name().get("share_publish"))
 	await _published(panel, fake, 3)
 	var from_full: Dictionary = _sent(fake, 2)
@@ -503,6 +523,52 @@ func _on_screen(panel: SharePanel, when: String) -> void:
 			out.append("%s %s" % [name, rect])
 	_check(out.is_empty(), "%s, every control inside the panel and on the screen%s" % [when,
 		"" if out.is_empty() else ": " + ", ".join(out)])
+
+
+## On a desktop, the panel wholly under the menu bar and the toolbar: Full's
+## form was drawn over both at 1280 x 800 (APP_UX13). The pixels of it over
+## them are said; 0 is the bar. A finger's layout is TouchSizing's.
+func _clear_of_bars(panel: SharePanel, when: String) -> void:
+	if _phone:
+		return
+	var bar: Control = _main.get("_bar")
+	var shell: Shell = _main.get("_shell")
+	var foot: float = 0.0
+	for one: Control in [bar, shell.toolbar if shell != null else null]:
+		if one != null and one.is_visible_in_tree():
+			foot = maxf(foot, one.get_global_rect().end.y)
+	var box: Rect2 = panel.get_global_rect()
+	var over: float = maxf(0.0, foot - box.position.y)
+	_check(foot > 0.0 and over <= 0.0 and box.end.y <= root.get_visible_rect().end.y + 0.5,
+		"%s: %d px over the menu bar and toolbar (their foot %d, the panel %d to %d)" % [when, roundi(over),
+			roundi(foot), roundi(box.position.y), roundi(box.end.y)])
+
+
+## On a phone, every control it shows a fingertip each way, 44 points, and
+## every tick box one a finger can see (APP_UX13: Full's were a few points
+## wide); the links too. The smallest is said.
+func _finger_sized(panel: SharePanel, when: String) -> void:
+	if not _phone:
+		return
+	var k: float = Phone.per_point(root)
+	var short: PackedStringArray = []
+	var least: float = INF
+	var named: Dictionary = panel.controls_by_name()
+	for name: String in named:
+		var control: Control = named[name]
+		if not control.is_visible_in_tree():
+			continue
+		var size: Vector2 = control.size / k
+		least = minf(least, minf(size.x, size.y))
+		if size.x < Phone.TARGET - 0.5 or size.y < Phone.TARGET - 0.5:
+			short.append("%s %dx%d" % [name, roundi(size.x), roundi(size.y)])
+		if control is CheckBox:
+			var box: CheckBox = control
+			var tick: Texture2D = box.get_theme_icon("checked" if box.button_pressed else "unchecked")
+			if tick == null or tick.get_height() / k < 20.0 - 0.5:
+				short.append("%s's tick %d pt" % [name, roundi(tick.get_height() / k) if tick != null else 0])
+	_check(short.is_empty(), "%s: no control under 44 pt, the smallest %d pt%s" % [when, roundi(least),
+		"" if short.is_empty() else " (" + ", ".join(short) + ")"])
 
 
 ## Simple's sheet as it looks finished (the lead's look at 390, 11-30): its

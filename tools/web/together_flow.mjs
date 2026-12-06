@@ -1328,6 +1328,8 @@ try {
     const pageHtml = await (await fetch(`${site}/m/${sharedId}?fresh=${Date.now()}`, { headers })).text();
     check("...and the link's page does not show it", pageHtml.includes("<html") && !pageHtml.includes(WORDS));
     await shot(owner.page, "5h_shared.png");
+    // Unpublish is under More options in Full's Share (sharefull, APP_UX13 unit 3).
+    if (!(await controls(owner.page)).share_unpublish) await press(owner.page, "share_more", 20).catch(() => {});
     await press(owner.page, "share_unpublish").catch(() => {});
     await until(() => owner.page.evaluate(() => ((window.brickworksShare || {}).panel || {}).state === "unpublished"),
       "unpublished", 120).catch(() => null);

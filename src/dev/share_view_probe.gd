@@ -1097,6 +1097,10 @@ func _the_panel(text: String) -> void:
 		"File › Share… opens the panel")
 	_ok(panel.controls_by_name().has("share_publish"), "...with Publish")
 	_ok(panel._name.text == "Probe House", "...and the model's name (%s)" % panel._name.text)
+	# Who made it, the words about it and what changed are under More
+	# options in Full's Share too (sharefull, APP_UX13 unit 3).
+	panel.show_more()
+	await _settle()
 	# With no profile, nothing: never a name made from the address.
 	fake.credit = null
 	panel._credit.button_pressed = true

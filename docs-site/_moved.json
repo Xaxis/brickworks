@@ -25,5 +25,8 @@
   "simple#hold": "simple-editing#hold",
   "simple#view": "simple-editing#view",
   "simple#save": "simple-editing#save",
-  "simple#from-full": "simple-editing#from-full"
+  "simple#from-full": "simple-editing#from-full",
+  "account#sign-in": "sign-in#sign-in",
+  "account#orangecheck": "sign-in#orangecheck",
+  "account#age": "sign-in#age"
 }

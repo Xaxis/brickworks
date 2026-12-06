@@ -492,14 +492,20 @@ try {
     // Share: its name typed above the keyboard; published where signed in.
     if (step("share")) {
       await more("share");
-      const form = ["share_name", "share_credit", "share_about", "share_tags", "share_kind", "share_licence",
-        "share_list", "share_publish", "share_done"];
+      const form = ["share_name", "share_list", "share_publish", "share_question", "share_ask", "share_more",
+        "share_done"];
       await audit("share", /SharePanel/, form);
       if (await typeInto("share_name", named)) {
         await audit("share_typing", /SharePanel/, form);
         // Put away as a phone's is: a tap on the panel off the field.
         await keyboard(0);
         await page.waitForTimeout(600);
+      }
+      // The rest of the form is under More options, in Full as in Simple
+      // (sharefull, APP_UX13 unit 3): every one of it a fingertip too.
+      if (await press("share_more", 5)) {
+        await audit("share_more", /SharePanel/, ["share_credit", "share_about", "share_tags", "share_kind",
+          "share_licence", "share_progress", "share_publish", "share_done"]);
       }
       const publish = (await controls()).share_publish;
       const signed = (await page.evaluate(() => window.brickworksAccount || {})) || {};

@@ -9534,7 +9534,10 @@ func _make_share_panel() -> void:
 	_add_to_hud(share)
 	var kind: GDScript = Later.script(&"SharePanel")
 	# As tall as it asks: Full's form, or Simple's few controls.
-	var fit: Callable = func() -> void: _inset(share, float(kind.WIDE), float(share.call("wanted_tall")))
+	# Under the menu bar and the toolbar, never over them (sharefull).
+	var fit: Callable = func() -> void:
+		_inset(share, float(kind.WIDE), float(share.call("wanted_tall")))
+		share.call("keep_under", [_bar, _shell.toolbar if _shell != null else null])
 	fit.call()
 	get_viewport().size_changed.connect(fit)
 	share.relaid.connect(fit)

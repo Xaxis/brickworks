@@ -14,8 +14,10 @@
 ## (a) Signed in, the model with its link open, the timeline on a step and two
 ##     parts picked: the toolbar's Share (on a phone More, then Share) shows
 ##     Ask the builders with the step's question and the two parts in words;
-##     Ask in Talk publishes it first (this panel has not published it as it
-##     is), as finished since the link is, then sends the model, the version
+##     Ask in Talk says "Asking in Talk…" at the press and publishes it first
+##     (this panel has not published it as it is), as finished since the link
+##     is, without its steps worked out and tested (sharefull: that work held
+##     a question over a minute on a phone), then sends the model, the version
 ##     it made, the step, the two parts each with its colour and place, the
 ##     title and the question; the status says it is asked and Open the thread
 ##     opens its address. Asked again unchanged, nothing is published again;
@@ -55,6 +57,11 @@ var _part_of_colour: Dictionary = {}
 ## Set at the studio's last line: a script error ends a coroutine where it
 ## is, and its caller goes on, so a run cut short would read as passed.
 var _reached_end: bool = false
+## What the status line said round the first ask (_watch_status): whether it
+## ever said the link's step work, and how many frames after the ask began
+## it said "Asking in Talk…" (-1 never).
+var _said_steps: bool = false
+var _ask_said_at: int = -1
 
 
 class FakeShared extends SharedModels:
@@ -257,6 +264,7 @@ func _the_studio() -> void:
 	await _picture("ask_panel")
 
 	var taps_to_ask: int = _taps + 1
+	_watch_status(panel)
 	await _press(ask)
 	await _asked(panel, 1)
 	var sent: Dictionary = fake.asked[0] if not fake.asked.is_empty() else {}
@@ -264,6 +272,16 @@ func _the_studio() -> void:
 		and str(fake.published[0].get("id", "")) == LINK,
 		"published first as finished, as its link is (%d sent, wip %s)" % [fake.published.size(),
 			fake.published[0].get("wip") if not fake.published.is_empty() else "-"])
+	# Without its steps worked out and tested, which held the question over a
+	# minute on a phone (sharefull, APP_UX13 unit 3); the status said the ask
+	# at the press, never "Working out its steps".
+	var first_up: Dictionary = fake.published[0] if not fake.published.is_empty() else {}
+	_check(not first_up.is_empty() and not str(first_up.get("model", "")).contains(SharedPages.HEAD)
+		and not first_up.has("tested") and not _said_steps,
+		"its publish for the ask waits on no step work: steps carried %s, tested %s, said \"Working out\" %s"
+			% [str(first_up.get("model", "")).contains(SharedPages.HEAD), first_up.has("tested"), _said_steps])
+	_check(_ask_said_at >= 0 and _ask_said_at <= 2,
+		"\"Asking in Talk…\" said %d frames after the press" % _ask_said_at)
 	var parts: Array = sent.get("parts", []) if sent.get("parts") is Array else []
 	var colours: Array = parts.map(func(one: Dictionary) -> int: return int(one.get("colour", -1)))
 	colours.sort()
@@ -283,7 +301,7 @@ func _the_studio() -> void:
 	_check(str(sent.get("title", "")) == want_question and str(sent.get("body", "")) == want_question,
 		"its title and question: \"%s\" / \"%s\"" % [sent.get("title"), sent.get("body")])
 	said = panel.page_state().get("ask", {})
-	var open_thread: Button = panel.controls_by_name().get("share_ask_open")
+	var open_thread: BaseButton = panel.controls_by_name().get("share_ask_open")
 	_check(str(said.get("state", "")) == "asked" and str(panel.page_state().get("status", "")).begins_with(
 		"Asked in Talk's Help, step %d in 3D with 2 parts lit." % step) and open_thread != null,
 		"the status says so: \"%s\", with Open the thread" % panel.page_state().get("status", ""))
@@ -498,6 +516,26 @@ func _asked(panel: SharePanel, n: int) -> void:
 	if panel.ask_state == "failed":
 		print("       the panel said: %s" % panel.ask_said)
 	await _settle()
+
+
+## The status line each frame round an ask, from before its press until it
+## is answered or 30 s pass: _said_steps and _ask_said_at.
+func _watch_status(panel: SharePanel) -> void:
+	var began: int = -1
+	var frame: int = 0
+	var since: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - since < 30000:
+		await process_frame
+		frame += 1
+		var status: String = str(panel.page_state().get("status", ""))
+		if status.contains("Working out its steps"):
+			_said_steps = true
+		if began < 0 and panel.ask_state == "asking":
+			began = frame
+		if began >= 0 and _ask_said_at < 0 and status == "Asking in Talk…":
+			_ask_said_at = frame - began
+		if began >= 0 and panel.ask_state != "asking":
+			return
 
 
 ## Seconds until [param ok] holds, at most [param most]; -1 when it never did.

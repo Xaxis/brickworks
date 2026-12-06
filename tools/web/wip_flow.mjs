@@ -15,8 +15,8 @@
 // profile: Ada designs, Bo follows her. Both are deleted at the end, after
 // Ada's model is taken down.
 //
-//   1. Ada, in the app (/app), presses Share and then Share progress: two
-//      presses (a name typed first only if the model has none, said apart).
+//   1. Ada, in the app (/app), presses Share, More options and Share progress:
+//      three presses (a name typed first only if the model has none, said apart).
 //      Within 60 s of the second press the model is in Bo's feed, said as
 //      work in progress, and is its own Show and tell thread in Talk.
 //   2. Bo follows the thread. Ada shares the next version as work in
@@ -195,6 +195,9 @@ try {
   await studio.keyboard.type(NAME, { delay: 30 });
   await until(studio, (n) => ((window.brickworksShare || {}).panel || {}).name === n, "the name typed", 45, NAME).catch(() => null);
   const named = Date.now();
+  // Under More options in Full's Share since sharefull (APP_UX13 unit 3:
+  // Full's 18 controls to 8 or fewer before it).
+  await press(studio, "share_more");
   await press(studio, "share_progress");
   const pressed = Date.now();
   const panel = await until(studio, () => {
@@ -208,8 +211,8 @@ try {
   }
   modelId = String(panel.id || "");
   timings.published_ms = Date.now() - pressed;
-  check(`two presses, Share and Share progress (${said.presses}; the model was named "${panelName}" before, renamed for this run)`,
-    said.presses === 2);
+  check(`three presses, Share, More options and Share progress (${said.presses}; the model was named "${panelName}" before, renamed for this run)`,
+    said.presses === 3);
   check(`published as work in progress at /m/${modelId} in ${timings.published_ms} ms: "${panel.status}"`,
     panel.state === "published" && panel.wip === true && /work in progress/.test(panel.status || ""));
   check(`...Talk took it (${JSON.stringify(panel.talk)}), and Publish reads "${panel.publish_text}"`,

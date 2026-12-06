@@ -12,7 +12,8 @@
 ## does (wip, finished, talk), and the real toolbar and panel pressed as a
 ## person presses them:
 ##
-##   1. Two presses: the toolbar's Share, then Share progress. What is sent
+##   1. Three presses: the toolbar's Share, More options (where Full's Share
+##      keeps it since sharefull, APP_UX13 unit 3), then Share progress. What is sent
 ##      is the model with wip true, listed and credited (the designer's
 ##      profile name), and the panel says where it went and that Talk has
 ##      the post. Publish then reads Publish as finished.
@@ -127,7 +128,7 @@ func _run() -> void:
 	if playback != null:
 		playback.stop()
 
-	print("\n1. two presses: the toolbar's Share, then Share progress (%s)" % _size)
+	print("\n1. three presses: the toolbar's Share, More options, then Share progress (%s)" % _size)
 	var share: Control = shell.toolbar.controls_by_name().get("tool_share") if shell.toolbar != null else null
 	_ok(share != null, "the toolbar has Share")
 	if share == null:
@@ -136,6 +137,14 @@ func _run() -> void:
 	await _press(share)
 	await _settle()
 	_ok(panel.visible, "Share opens the panel")
+	# Under More options in Full's Share since sharefull (APP_UX13 unit 3:
+	# Full's 18 controls to 8), beside Publish once it is open.
+	var more: Button = panel.controls_by_name().get("share_more")
+	_ok(more != null and not panel.controls_by_name().has("share_progress"),
+		"Share progress is under More options")
+	if more != null:
+		await _press(more)
+		await _settle()
 	var progress: Button = panel.controls_by_name().get("share_progress")
 	_ok(progress != null and progress.is_visible_in_tree() and progress.text == "Share progress" and not progress.disabled,
 		"Share progress is beside Publish: %s" % ("missing" if progress == null else "“%s”%s" % [progress.text,
@@ -146,7 +155,7 @@ func _run() -> void:
 	await _press(progress)
 	await _published(panel, 1)
 	var first: Dictionary = fake.published.back() if not fake.published.is_empty() else {}
-	_ok(_presses == 2 and fake.published.size() == 1, "published in %d presses (%d sent)" % [_presses, fake.published.size()])
+	_ok(_presses == 3 and fake.published.size() == 1, "published in %d presses (%d sent)" % [_presses, fake.published.size()])
 	_ok(first.get("wip", false) == true and first.get("listed", false) == true,
 		"sent as work in progress, listed: wip %s, listed %s" % [first.get("wip"), first.get("listed")])
 	_ok(str(first.get("author", "")) == PROFILE, "credited by the designer's profile: “%s”" % first.get("author", ""))

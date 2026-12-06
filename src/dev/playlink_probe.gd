@@ -161,6 +161,9 @@ func _share(text: String) -> String:
 	await _settle()
 	_ok(ran and panel.visible, "File › Share… again")
 	await panel.publish()
+	# The link's motion is under More options in Full's Share (sharefull,
+	# APP_UX13 unit 3).
+	panel.show_more()
 	await _settle()
 	var opens: OptionButton = panel.controls_by_name().get("share_opens")
 	_ok(opens != null and opens.is_visible_in_tree() and opens.item_count == 2

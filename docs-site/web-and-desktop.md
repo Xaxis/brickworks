@@ -46,7 +46,7 @@ lib:the site's service worker
 
 ## Sign in {#sign-in}
 
-The first time it opens, the app asks everyone to sign in. There is no password: either a six-digit code sent to your email, or **Sign in with orangecheck**, which opens its own window and accepts a Bitcoin wallet, email, Google or GitHub. A new account is asked its month and year of birth once. See [Your account and privacy](/docs/account) for what each keeps.
+The first time it opens, the app asks everyone to sign in, with no password: a code by email, Google, GitHub or orangecheck, as on the site ([Signing in](/docs/sign-in)). A new account is asked its month and year of birth once.
 
 <!-- covers
 ui:sign-in screen

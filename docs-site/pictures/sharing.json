@@ -21,6 +21,9 @@
      "type": "Sports car and its driver"
     },
     {
+     "click": "_share_panel._more_button"
+    },
+    {
      "click": "_share_panel._tags"
     },
     {
@@ -87,6 +90,9 @@
     },
     {
      "type": "Sports car and its driver"
+    },
+    {
+     "click": "_share_panel._more_button"
     },
     {
      "click": "_share_panel._tags"
@@ -456,6 +462,9 @@
     },
     {
      "type": "Sports car and its driver"
+    },
+    {
+     "click": "_share_panel._more_button"
     },
     {
      "click": "_share_panel._tags"

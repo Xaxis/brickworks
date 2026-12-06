@@ -163,7 +163,7 @@ def test_the_studio_shares_progress_in_one_press_from_the_panel() -> None:
     assert '_progress.text = "Share progress"' in panel and '"share_progress": _progress' in panel
     assert 'body["wip"] = as_wip' in panel and '"Publish as finished" if up and wip' in panel
     # Pressed, it lists and credits the model: in the gallery and by name, so followers see it.
-    start = panel.index("func publish(as_wip: bool = false)")
+    start = panel.index("func publish(as_wip: bool = false")
     head = panel[start:panel.index("state = \"publishing\"", start)]
     assert "_list.button_pressed = true" in head and "_credit.button_pressed = true" in head
 
