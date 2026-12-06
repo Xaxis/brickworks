@@ -140,13 +140,18 @@ const ELEVATION: Dictionary = {
 ## control answering the pointer, a surface opening, one closing (quicker:
 ## it is out of the way), how long a toast stays, and how far a surface
 ## rises as it opens. Nothing moves under the system's reduced motion
-## (BwTheme.duration).
+## (BwTheme.duration). And the hand's, in the model (BuildFeel): the ghost
+## easing onto the studs it snaps to, quicker than any control so it never
+## trails the pointer, and a part put down settling onto its studs, a press
+## and a rebound.
 const MOTION: Dictionary = {
 	"quick": 0.10,
 	"control": 0.15,
 	"open": 0.18,
 	"close": 0.12,
 	"toast": 4.0,
+	"snap": 0.075,
+	"settle": 0.11,
 }
 const RISE: float = 8.0
 ## cubic-bezier(0.2, 0.7, 0.2, 1): the site's --ease, an ease-out.

@@ -113,6 +113,8 @@ ui:x-ray
 
 **View › Stress** colours each part by how near its weakest joint is to giving way: red past what its studs hold, amber close. Point at a part to read what it carries; the panel lists the weakest, worst first. With the assistant on, a red part's right-click menu has **Ask Claude to brace this…**.
 
+**View › Weak joints** shows the same as you build, without fading the rest: a part on a joint that is weak right now is drawn a little warmer, amber or red, a moment after each part you put down or move. It is on in Full and off in Simple, and never in a picture you export.
+
 ### Strengthen {#strengthen}
 
 Choose a red or amber joint in Stress's panel and it looks for the fewest parts that make that joint hold, the way a builder fixes one: a plate across the seam onto the part beside it, a brick or a short column under it down to the ground, or a second pin through the next two holes in line. The parts are drawn as a ghost where they would go, with what they do: "Strengthen adds a Plate 1 x 2 across the seam, onto the Brick 1 x 4 beside it. Then it holds about 2.6 times its working load." Press **Strengthen** to put them down; one undo takes them off again. Each fix has room where it goes and is weighed with the whole model before it is offered, so it never makes another joint weak. When a joint has no fix of up to three parts, the panel says so.

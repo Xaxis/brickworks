@@ -219,7 +219,7 @@ const MENUS: Array = [
 		"ortho", "grid", ">floor",
 		# edges (APP_UX6 #19): the parts' seams and their studs, each drawn or not.
 		">edges_studs",
-		"-", "cut", ">cut_away", "xray", "stress", "stud_map", "joint_marks", "-",
+		"-", "cut", ">cut_away", "xray", "stress", "weak_joints", "stud_map", "joint_marks", "-",
 		">panels", "split_view", "full_screen"]],
 	# The instructions are in File › Export alone (see SUBMENUS), and on the
 	# toolbar and the timeline.

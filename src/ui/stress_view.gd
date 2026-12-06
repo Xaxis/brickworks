@@ -151,20 +151,29 @@ func show_report(weighed: Stability.Report) -> void:
 		if world.revision != _lift_revision:
 			_lift_again()
 		return
+	world.set_stress(true, tints_of(weighed, scenery))
+	if panel != null:
+		panel.show_weak(ranked(weighed, world, scenery, StressPanel.AT_LEAST))
+
+
+## The parts [param weighed] finds weak, id -> RED or AMBER: each part past a
+## joint under [constant CLOSE] (RED under [constant WEAK]), and what stands
+## on a touch alone with its weight past it, which falls. What this view
+## tints, and View, Weak joints as the model is built (Main._tint_weak).
+static func tints_of(weighed: Stability.Report, scenery: Dictionary) -> Dictionary:
 	var tints: Dictionary = {}
+	if weighed == null:
+		return tints
 	for id: int in weighed.margins:
 		if scenery.has(id):
 			continue
-		var margin: float = margin_of(id)
+		var margin: float = 1.0 / maxf((weighed.margins[id] as Balance.JointLoad).ratio, 0.000001)
 		if margin < CLOSE:
 			tints[id] = RED if margin < WEAK else AMBER
-	# And what stands on a touch alone with its weight past it: it falls.
 	for id: Variant in weighed.held:
 		if weighed.held[id] == "tips off" and not scenery.has(int(id)):
 			tints[int(id)] = RED
-	world.set_stress(true, tints)
-	if panel != null:
-		panel.show_weak(ranked(weighed, world, scenery, StressPanel.AT_LEAST))
+	return tints
 
 
 ## The places [param weighed] is weak, worst first (Weak): each piece standing

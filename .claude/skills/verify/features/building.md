@@ -32,6 +32,25 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   slow frame is a tap, and so is one whose own frame does 600 ms of work
   before the app sees it or after, drawing (`src/dev/slow_frames_probe.gd`,
   windowed on the GPU).
+- `build feel` (`src/render/build_feel.gd`, buildfeel 12-06, NEXTGEN 3 and 7):
+  placing feels physical, the picture only. The ghost eases onto the place it
+  snaps to in `BwTokens.MOTION["snap"]` (75 ms) while `Builder.ghost_transform`,
+  where a click puts it, is that place at once; the studs it goes on are lit
+  (`Builder._seats_lit`: each seat with a stud of a part down in it, or the
+  joint's mouth); refused, the part in its way is outlined red
+  (`Builder._in_the_way`); put down in Full, its picture presses 2.5 px onto its
+  studs and back in `"settle"` (110 ms) through `BrickWorld.set_drawn`, the part
+  never moving, Undo stopping it at once (Simple seats its own way,
+  `SimpleLayer._seat`); Settings, Click as parts go on (`place_sound`, off)
+  plays a click made in code. View, Weak joints (`weak_joints`, on in Full,
+  `weak_joints_simple` off in Simple): after each weighing (`Main._tint_weak`,
+  the status bar's own on a worker) the parts `StressView.tints_of` finds weak
+  are drawn a little towards amber or red (`BrickWorld.set_weak`), never in a
+  picture. Nothing moves under reduced motion, so headless probes see what they
+  saw. Check: `tools/probe.sh buildfeel_probe` (1280x800, `-- --pictures=DIR`
+  for the frames and a strip; `--feel-bytes=FILE` thirty placed and written,
+  compare its sha256 with nextgen's; `--feel-big` aim and tint times over
+  10218-1).
 - `box select`: `Ctrl`-drag (`Cmd` on a Mac) from empty space, and every brick
   whose screen position falls inside the box is selected (Shift adds to the
   selection). A plain drag there turns the view instead (`left-button

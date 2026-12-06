@@ -76,6 +76,11 @@ func take(size: Vector2i = SIZE) -> Image:
 		if not scenery.has(brick.id) and not brick.hidden:
 			keep[brick.id] = true
 	world.show_only(keep)
+	# The parts in their own colours: View, Weak joints' tint is the
+	# studio's, never the picture's.
+	var weak: Dictionary = world.weak_ids()
+	if not weak.is_empty():
+		world.set_weak({})
 	var was_visible: Array[bool] = []
 	for node: Node3D in aside:
 		was_visible.append(node.visible)
@@ -89,6 +94,8 @@ func take(size: Vector2i = SIZE) -> Image:
 
 	for n: int in aside.size():
 		aside[n].visible = was_visible[n]
+	if not weak.is_empty():
+		world.set_weak(weak)
 	world.show_only({})
 	shown_again.call()
 	view.queue_free()

@@ -86,6 +86,14 @@ const DEFAULTS: Dictionary = {
 	# View, Connection points (JointMarks): where a part connects, marked
 	# while one is in hand and on the part under the pointer.
 	"joint_marks": true,
+	# View, Weak joints (Main._tint_weak): the parts on a joint that is weak
+	# right now, tinted a little as the model is built. On in Full out of the
+	# box, off in Simple, each kept on its own.
+	"weak_joints": true,
+	"weak_joints_simple": false,
+	# Settings, Sound when a part goes on (BuildFeel): a quiet click as a part
+	# settles onto its studs. Off out of the box.
+	"place_sound": false,
 	"snap": "stud",
 	"turn_step": 90.0,
 	# What a new model stands on (ModelFloor, Settings): the words after

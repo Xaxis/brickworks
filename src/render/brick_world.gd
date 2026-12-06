@@ -1103,6 +1103,7 @@ func clear(keep_numbers: bool = false) -> void:
 	_xray.clear()
 	_faded.clear()
 	_tinted.clear()
+	_weak.clear()
 	_stressed.clear()
 	_painted.clear()
 	_spans.clear()
@@ -2232,6 +2233,8 @@ func _shown_colour(brick: Brick, color: PartLibrary.BrickColor) -> Color:
 	var shown: Color = faded(color.shown) if _faded.has(brick.id) else color.shown
 	if _tinted.has(brick.id):
 		shown = Color(shown.lerp(_tinted[brick.id], TINTING), shown.a)
+	elif _weak.has(brick.id):
+		shown = Color(shown.lerp(_weak[brick.id], WEAKENING), shown.a)
 	return shown
 
 
@@ -3205,6 +3208,40 @@ func set_tinted(ids: Dictionary) -> void:
 
 func tinted_ids() -> Dictionary:
 	return _tinted
+
+
+## View, Weak joints (docs/NEXTGEN.md, "Alive": a stability view that shows
+## weak joints as you build, not after): the parts on a joint that is weak
+## right now, id -> Color, drawn a little towards it, so the model keeps its
+## own colours and the weak places read as warm. Under every other view's
+## colour: Check stability's tint and Stud directions' paint draw over it,
+## and View, Stress over all. For the picture only, as x-ray's ghosts are.
+## Set after each weighing (Main._tint_weak), never on a frame of its own;
+## only the batches of the parts whose tint changed are written again.
+var _weak: Dictionary = {}
+const WEAKENING := 0.38
+
+
+func set_weak(ids: Dictionary) -> void:
+	var keys: Dictionary = {}
+	for brick_id: int in _weak:
+		if not ids.has(brick_id) or ids[brick_id] != _weak[brick_id]:
+			for key: String in _brick_batches.get(brick_id, NO_KEYS):
+				keys[key] = true
+	for brick_id: int in ids:
+		if not _weak.has(brick_id):
+			for key: String in _brick_batches.get(brick_id, NO_KEYS):
+				keys[key] = true
+	_weak = ids.duplicate()
+	for key: String in keys:
+		var batch: Batch = _batches.get(key)
+		if batch != null:
+			_touching(batch)
+			_mark_dirty(key)
+
+
+func weak_ids() -> Dictionary:
+	return _weak
 
 
 ## View, Stud directions (StudMap, APP_UX5 seeing2): bricks drawn wholly in

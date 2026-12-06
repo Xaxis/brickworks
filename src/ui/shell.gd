@@ -1421,6 +1421,14 @@ func _define() -> void:
 		"Every part tinted by how near its weakest joint is to letting go: red past its "
 		+ "studs' working load, amber within twice it")
 	_ticked("stress", func() -> bool: return stress.on)
+	# View, Weak joints (buildfeel): the stability view as the model is built,
+	# not after: the parts on a joint weak right now tinted a little, after
+	# each change. On in Full out of the box, off in Simple (Main.weak_joints_on).
+	_add("weak_joints", "Weak joints", 0,
+		func() -> void: app.call("set_weak_joints", not bool(app.call("weak_joints_on"))), Callable(),
+		"Tint the parts on a joint that is weak right now, warm, as you build: amber within "
+		+ "twice the studs' working load, red past it")
+	_ticked("weak_joints", func() -> bool: return bool(app.call("weak_joints_on")))
 	# View, Stud directions (APP_UX5 seeing2). It and Stress draw with one
 	# layer, so turning it on turns Stress off, and Stress on turns it off.
 	_add("stud_map", "Stud directions", 0, func() -> void:
