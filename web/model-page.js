@@ -278,6 +278,9 @@ function startClaude(panel) {
     }
   };
   opener.hidden = false;
+  // What it does and what it costs, in one line under the buttons (onecta).
+  const line = document.querySelector("[data-claude-line]");
+  if (line) line.hidden = false;
   opener.addEventListener("click", () => show(panel.hidden));
   panel.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || panel.hidden) return;

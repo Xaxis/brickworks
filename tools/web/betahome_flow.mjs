@@ -12,9 +12,11 @@
 //
 //   bar    every page of site_check's list (and /beta, /terms, /feed, the
 //          server's /m/, /u/, /c/, the page not found), at 390x844 and
-//          1280x800, light and dark: the bar there, in the window, its
-//          four parts, in the page's language, nothing sideways, and at the
-//          page's end not over the footer's links;
+//          1280x800, light and dark: the bar there, its four parts, in the
+//          page's language, nothing sideways, and at the page's end not
+//          over the footer's links; at 1280 in the window and 32 px high at
+//          most, at 390 the page's last line, after the footer, holding none
+//          of the top (onecta, 2026-12-06: one quiet line);
 //   hide   its x hides it until it is shown again (bugbar, 2026-11-13:
 //          before, for a day with nothing said), and a toast says so, with
 //          Settings and Undo, the keyboard on Undo; Undo brings it back,
@@ -38,9 +40,10 @@
 //   hub    /beta for each visitor: the way in, the line under the title,
 //          how to report and this week's releases (changelog.json); a
 //          tester's what to try, known issues and early features;
-//   steady at 390, the site's header where it was first drawn for the
-//          page's whole first second, the strip's room decided before the
-//          first frame: a first visit open (home, gallery, a set's page, a
+//   steady at 1280 and 390, the site's header where it was first drawn for
+//          the page's whole first second, the strip's room decided before
+//          the first frame (32 px at 1280; none on a phone, where the strip
+//          is at the foot): a first visit open (home, gallery, a set's page, a
 //          model's) and off (the server's pages, which say it in their
 //          head), open heard two days ago, heard off an hour ago (none on
 //          that page, the strip from the next), and heard off since a
@@ -114,12 +117,12 @@ const PAGES = [
   ...(remote ? [] : [`/m/${stand.MODEL_ID}`, `/u/${stand.HANDLE}`, `/c/${stand.LIST_ID}`]),
   "/beta", "/terms", "/feed", "/no-such-brick",
 ];
-// What the bar's badge says in each language (web/_lang/<code>.json).
-// The bar's label in each language: "Open beta", and on a phone "Beta".
+// What the bar's name says in each language (web/_lang/<code>.json):
+// "Open beta" at every width since the bar is one quiet line (onecta,
+// 2026-12-06), a phone's at the page's foot with room for it.
 const wordsOf = (english) => ({ en: english, ...Object.fromEntries(["de", "fr", "es"].map((code) =>
   [code, JSON.parse(readFileSync(path.join(root, `web/_lang/${code}.json`), "utf8")).scripts?.[english] || "?"])) });
 const OPEN_BETA = wordsOf("Open beta");
-const BETA = wordsOf("Beta");
 // The stand-in's months left; with --url, the deployment's, as its pages
 // read them (GET ?op=beta_spots): the real pool, 100 left before anyone was
 // approved, never the stand-in's 63 (betaopen, 2026-11-10).
@@ -211,10 +214,20 @@ const barOf = (page) => page.evaluate(() => {
   const sideways = html.scrollWidth > html.clientWidth + 1;
   if (!bar) return { there: false, sideways, marked: html.hasAttribute("data-betabar"), lang: html.lang };
   const box = bar.getBoundingClientRect();
-  const badge = bar.querySelector("a.badge");
+  const badge = bar.querySelector("a.beta-name");
+  const foot = document.querySelector(".site-foot");
   return {
     there: true, sideways, lang: html.lang, risen: bar.classList.contains("shown"),
     inside: box.left >= 0 && box.top >= 0 && box.right <= html.clientWidth + 0.5 && box.bottom <= innerHeight + 0.5,
+    // Where a finger works (onecta): the page's last line, after the
+    // footer, holding none of the top; its sides in the window.
+    insideX: box.left >= 0 && box.right <= html.clientWidth + 0.5,
+    // After the footer, or on a page with none (the owner's console) at the
+    // end of the body's content: a console shorter than the screen ends
+    // above the screen's foot, so the document's height is not its end.
+    atFoot: foot ? box.top + scrollY >= foot.getBoundingClientRect().bottom + scrollY - 1
+      : box.bottom >= document.body.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) - 2,
+    room: html.hasAttribute("data-betabar") ? Math.round(parseFloat(getComputedStyle(document.body).paddingTop) || 0) : 0,
     height: Math.round(box.height), width: Math.round(box.width),
     badge: badge?.innerText.trim() || "", badgeTo: badge ? new URL(badge.href).pathname : "",
     report: Boolean(bar.querySelector("button[data-beta-report]")),
@@ -330,12 +343,19 @@ try {
           missing.push(where);
           continue;
         }
-        const want = (width < 600 ? BETA : OPEN_BETA)[lang] || "?";
+        const want = OPEN_BETA[lang] || "?";
         const to = lang === "en" ? "/beta" : `/${lang}/beta`;
-        const bad = [!bar.risen && "not risen", !bar.inside && "outside the window", bar.sideways && "sideways",
-          bar.badge !== want && `badge "${bar.badge}" not "${want}"`, bar.badgeTo !== to && `badge to ${bar.badgeTo}`,
+        // One quiet line (onecta): for a mouse 32 px at the top, in the
+        // window; on a phone the page's last line, after the footer, with
+        // none of the top held for it.
+        const phone = width < 600;
+        const placed = phone ? [!bar.atFoot && "not after the footer", bar.room > 0 && `${bar.room} px of the top held`,
+          !bar.insideX && "past the window's sides"]
+          : [!bar.inside && "outside the window", bar.height > 32 && `${bar.height} px high`];
+        const bad = [!bar.risen && "not risen", ...placed, bar.sideways && "sideways",
+          bar.badge !== want && `name "${bar.badge}" not "${want}"`, bar.badgeTo !== to && `name to ${bar.badgeTo}`,
           !bar.report && "no Report a bug", !(bar.join || bar.tester) && "no Join", !bar.hide && "no x",
-          !bar.oneLine && "a part cut off or wrapped", bar.height > 52 && `${bar.height} px high`].filter(Boolean);
+          !bar.oneLine && "a part cut off"].filter(Boolean);
         const covered = await footCovered(page);
         if (covered.length) bad.push(`over the footer's ${covered.slice(0, 3).join(", ")}`);
         if (bad.length) wrong.push(`${where}: ${bad.join(", ")}`);
@@ -489,7 +509,7 @@ try {
     for (const [width, theme, who] of remote ? [[1280, "light", "out"], [390, "dark", "out"]] : [[1280, "light", "in"], [390, "dark", "out"]]) {
       const { context, page, told, label } = await visitor({ width, theme, who });
       await go(page, "/gallery");
-      await page.click("#beta-bar a.badge");
+      await page.click("#beta-bar a.beta-name");
       check(`${label}: Open beta opens /beta`, await until(page, () => location.pathname === "/beta"));
       await go(page, "/gallery");
       const at = page.url();
@@ -662,23 +682,27 @@ try {
   // first visited while the beta is off, cannot know, and holds the room as
   // for the open beta (said, not judged).
   if (!remote && asked("steady")) await section("steady", async () => {
-    console.log("steady: the header where it was first drawn, the first second at 390");
+    console.log("steady: the header where it was first drawn, the first second at 1280 (the strip's 32 px held) and 390 (none held: the strip at the foot)");
     const SET = "/library/set/30476-1";
     const server = [SET, `/m/${stand.MODEL_ID}`];
     const day = 86400000;
+    // open: the strip shown on that page (null: cannot be known before the
+    // first frame); next: on the page after. The top it holds is the
+    // strip's row at 1280 and none on a phone (onecta, 2026-12-06).
     const rounds = [
-      { name: "a first visit, the beta open", beta: "open", kept: null, pages: ["/", "/gallery", ...server], want: 48 },
-      { name: "a first visit, the beta off", beta: "off", kept: null, pages: server, want: 0 },
-      { name: "open, heard two days ago", beta: "open", kept: { beta: "open", at: -2 * day }, pages: ["/", SET], want: 48 },
-      { name: "heard off an hour ago, open now", beta: "open", kept: { beta: "off", at: -3600000 }, pages: ["/gallery"], want: 0, next: 48 },
+      { name: "a first visit, the beta open", beta: "open", kept: null, pages: ["/", "/gallery", ...server], open: true },
+      { name: "a first visit, the beta off", beta: "off", kept: null, pages: server, open: false },
+      { name: "open, heard two days ago", beta: "open", kept: { beta: "open", at: -2 * day }, pages: ["/", SET], open: true },
+      { name: "heard off an hour ago, open now", beta: "open", kept: { beta: "off", at: -3600000 }, pages: ["/gallery"], open: false, next: true },
       // What the browser heard after the page was made is taken over what
       // the page says (a page the CDN kept: a set's, a day).
-      { name: "heard off since the page said open", beta: "open", kept: { beta: "off", at: 0 }, pages: [SET], want: 0 },
-      { name: "a first visit to a file page, the beta off", beta: "off", kept: null, pages: ["/gallery"], want: null },
+      { name: "heard off since the page said open", beta: "open", kept: { beta: "off", at: 0 }, pages: [SET], open: false },
+      { name: "a first visit to a file page, the beta off", beta: "off", kept: null, pages: ["/gallery"], open: null },
     ];
-    for (const round of rounds) {
+    const held = (width, open) => (open && width >= 600 ? 32 : 0);
+    for (const width of [1280, 390]) for (const round of rounds) {
       for (const where of round.pages) {
-        const { context, page } = await visitor({ width: 390, theme: "light", who: "out", beta: round.beta });
+        const { context, page } = await visitor({ width, theme: "light", who: "out", beta: round.beta });
         if (round.kept) {
           await context.addInitScript((kept) => {
             if (sessionStorage.getItem("seeded")) return;
@@ -706,18 +730,19 @@ try {
         await page.waitForTimeout(1300);
         const seen = await page.evaluate(() => ({ tops: window.__tops, bar: Boolean(document.querySelector("#beta-bar.shown")) }));
         const said = seen.tops.map((one) => `${one.top} px at ${one.at} ms`).join(", then ");
-        if (round.want === null) {
-          console.log(`  --    ${round.name}, ${where}: ${said} (cannot be known before the first frame)`);
+        if (round.open === null) {
+          console.log(`  --    ${width} ${round.name}, ${where}: ${said} (cannot be known before the first frame)`);
         } else {
-          check(`390 ${round.name}, ${where}: the header at ${said || "nothing drawn"}, the strip ${seen.bar ? "shown" : "none"}`,
-            seen.tops.length === 1 && seen.tops[0].top === round.want && seen.bar === (round.want > 0));
+          check(`${width} ${round.name}, ${where}: the header at ${said || "nothing drawn"}, the strip ${seen.bar ? "shown" : "none"}`,
+            seen.tops.length === 1 && seen.tops[0].top === held(width, round.open) && seen.bar === round.open);
         }
         if (round.next !== undefined) {
           await page.goto(base + where, { waitUntil: "load", timeout: 60000 });
           await page.waitForTimeout(1300);
           const again = await page.evaluate(() => ({ tops: window.__tops, bar: Boolean(document.querySelector("#beta-bar.shown")) }));
-          check(`390 ${round.name}, the next page: the header at ${again.tops.map((one) => `${one.top} px at ${one.at} ms`).join(", then ")}, `
-            + `the strip ${again.bar ? "shown" : "none"}`, again.tops.length === 1 && again.tops[0].top === round.next && again.bar);
+          check(`${width} ${round.name}, the next page: the header at ${again.tops.map((one) => `${one.top} px at ${one.at} ms`).join(", then ")}, `
+            + `the strip ${again.bar ? "shown" : "none"}`,
+            again.tops.length === 1 && again.tops[0].top === held(width, round.next) && again.bar === round.next);
         }
         await context.close();
       }
