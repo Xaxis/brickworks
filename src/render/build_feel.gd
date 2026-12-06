@@ -34,9 +34,10 @@ const DOWN_SHARE := 0.35
 ## How wide the line round what is in the way is, in pixels.
 const OUTLINE_PX := 3.0
 ## A lit stud's ring, LDU: round a stud's foot (a stud is 6 across its
-## radius, JointMarks.STUD_R), clear of it, and a hole's or a pin's the same.
-const RING_IN := 6.6
-const RING_OUT := 8.6
+## radius, JointMarks.STUD_R), clear of it and wide enough to read past
+## JointMarks' own mark on its top; a hole's or a pin's the same.
+const RING_IN := 6.2
+const RING_OUT := 10.0
 ## The click's loudness, dB: quiet, under the interface's own sounds.
 const CLICK_DB := -16.0
 
@@ -51,11 +52,13 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * at;
 }
 void fragment() {
+	// A bright band in a dark edge, so it reads on a yellow brick and a
+	// black one alike, as JointMarks' marks do.
 	float r = length(UV - vec2(0.5)) * 2.0;
-	float ring = smoothstep(inner - 0.06, inner, r) * (1.0 - smoothstep(0.94, 1.0, r));
-	float glow = (1.0 - smoothstep(0.0, inner, r)) * 0.18;
-	ALBEDO = colour.rgb;
-	ALPHA = colour.a * max(ring, glow);
+	float ring = smoothstep(inner - 0.05, inner, r) * (1.0 - smoothstep(0.95, 1.0, r));
+	float core = smoothstep(inner + 0.02, inner + 0.09, r) * (1.0 - smoothstep(0.86, 0.93, r));
+	ALBEDO = mix(vec3(0.07, 0.06, 0.04), colour.rgb, core);
+	ALPHA = colour.a * ring;
 }
 """
 
