@@ -50,6 +50,19 @@
 <header class="site-head">
 	<div class="wrap bar">
 		<a class="mark" href="/"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+		<form class="site-search" role="search" action="/search" method="get" data-site-search>
+			<a class="site-search-open" href="/search" aria-label="Search" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
+			<label class="search">
+				<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg>
+				<span class="visually-hidden">Search Brickworks</span>
+				<input type="search" name="q" maxlength="100" autocomplete="off" spellcheck="false" enterkeyhint="search"
+					placeholder="Search models, builders and sets" aria-keyshortcuts="/" role="combobox"
+					aria-expanded="false" aria-controls="site-search-list" aria-autocomplete="list">
+				<kbd class="hint" aria-hidden="true">/</kbd>
+			</label>
+			<button type="button" class="site-search-close link">Cancel</button>
+			<div class="site-search-list" id="site-search-list" role="listbox" aria-label="What the search finds" hidden></div>
+		</form>
 		<nav class="nav" aria-label="Main">
 			<a href="/gallery">Gallery</a>
 			<a href="/talk">Talk</a>

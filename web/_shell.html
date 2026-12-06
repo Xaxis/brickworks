@@ -36,6 +36,15 @@
   studio and Menu, which holds the links, then Plans, Desktop app and Sign
   in.
 
+  And the site's one search, after the mark, where sites put theirs
+  (headsearch, 2026-12-06: no page had one; GitHub, Printables and Reddit
+  put one box atop every page): the box from 1100 px, under that a
+  magnifier that opens it across the bar, beside Open the studio on a
+  phone. "/" puts the cursor in it anywhere; as it is typed it offers
+  models, builders, sets, Talk's threads and the docs, the best group
+  first, and Enter opens every result at /search (web/site-search.js,
+  api/_suggest.js). With no script it is a form that opens /search.
+
   The footer: the mark, a line of what Brickworks is and the theme, then
   four columns of links (Product, Community, Help, Legal), then one line
   of notice (the owner, 2026-10-29: three paragraphs of small print were
@@ -75,6 +84,19 @@
 <header class="site-head">
 	<div class="wrap bar">
 		<a class="mark" href="/"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+		<form class="site-search" role="search" action="/search" method="get" data-site-search>
+			<a class="site-search-open" href="/search" aria-label="Search" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
+			<label class="search">
+				<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg>
+				<span class="visually-hidden">Search Brickworks</span>
+				<input type="search" name="q" maxlength="100" autocomplete="off" spellcheck="false" enterkeyhint="search"
+					placeholder="Search models, builders and sets" aria-keyshortcuts="/" role="combobox"
+					aria-expanded="false" aria-controls="site-search-list" aria-autocomplete="list">
+				<kbd class="hint" aria-hidden="true">/</kbd>
+			</label>
+			<button type="button" class="site-search-close link">Cancel</button>
+			<div class="site-search-list" id="site-search-list" role="listbox" aria-label="What the search finds" hidden></div>
+		</form>
 		<nav class="nav" aria-label="Main">
 			<a href="/gallery">Gallery</a>
 			<a href="/talk">Talk</a>
