@@ -13,6 +13,10 @@ const SAMPLE_MODEL := "res://models/car.ldr"
 @onready var _camera: CadCamera = $CadCamera
 @onready var _world: BrickWorld = $BrickWorld
 @onready var _builder: Builder = $Builder
+## The window's documents and its tabs onto them (src/parts/document_manager.gd):
+## its one model, [member _world], [member _builder] and [member _store], held as
+## one document from the start. What reads the model from outside reads it there.
+var _docs: DocumentManager
 @onready var _status: Label = $HUD/Status
 @onready var _title: Label = $HUD/Title
 
@@ -2470,6 +2474,10 @@ func _ready() -> void:
 		set_process(false)
 		get_tree().quit()
 		return
+	_docs = DocumentManager.new()
+	_docs.name = "Documents"
+	add_child(_docs)
+	_docs.hold(_world, _builder)
 	if not OS.has_feature("web"):
 		get_window().title = "Brickworks %s" % BuildInfo.version()
 	# The last log lines, for Help, Send feedback… to offer (RecentLog).
@@ -7547,6 +7555,7 @@ func _build_ui() -> void:
 	_library.fetch_failed.connect(_on_part_failed)
 
 	_store = ModelStore.new()
+	_docs.active().doc.store = _store
 	# A run driven from the command line is not somebody's session, so it
 	# leaves their working model alone. Set before anything opens, or the
 	# open's own autosave gets in first. A session over MCP is somebody's:

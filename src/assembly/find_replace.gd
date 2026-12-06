@@ -50,10 +50,10 @@ var edited: Callable = func() -> void: pass
 func _init(app: Node = null) -> void:
 	if app == null:
 		return
-	world = app.get("_world")
-	builder = app.get("_builder")
+	world = DocumentManager.active_doc(app).world
+	builder = DocumentManager.active_doc(app).builder
 	library = app.get("_library")
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	scenery = store.scenery if store != null else {}
 	var verbs: EditVerbs = app.get("_verbs")
 	assemblies = verbs.assemblies if verbs != null else null

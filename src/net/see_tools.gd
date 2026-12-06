@@ -113,8 +113,8 @@ func run(tool: String, input: Dictionary, work: Working.Job = null) -> Variant:
 
 
 func _view_board(input: Dictionary) -> Variant:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var library: PartLibrary = app.get("_library")
 	if world.brick_count() - store.scenery.size() <= 0:
 		return "There is nothing built to look at yet."
@@ -238,8 +238,8 @@ func _parts(input: Dictionary, field: String, said: PackedStringArray = PackedSt
 	var given: Variant = input.get(field, [])
 	if not (given is Array):
 		given = [given]
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var library: PartLibrary = app.get("_library")
 	var ids: Array = []
 	var unknown := PackedStringArray()
@@ -350,8 +350,8 @@ static func _colour_codes(words: String, library: PartLibrary) -> Array:
 ## out ([param skip] grows), and [that step's new parts, what to say]; or
 ## why not.
 func _as_built(number: int, skip: Dictionary) -> Variant:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var library: PartLibrary = app.get("_library")
 	var steps: Array[Instructions.Step] = Instructions.plan(world, library, store.scenery, {},
 		true)
@@ -379,7 +379,7 @@ func _as_built(number: int, skip: Dictionary) -> Variant:
 
 ## "#12 Brick 2 x 4, #14 Seat 2 x 2": at most eight named, then how many more.
 func _named(ids: Array) -> String:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	var said := PackedStringArray()
 	for brick_id: int in ids.slice(0, 8):
@@ -420,8 +420,8 @@ func pictured(said: String, made: PackedInt64Array, wanted: Variant, from: Strin
 	if (wanted is bool and not bool(wanted)) or not ModelShot.possible() \
 			or LeasedShots.in_use():
 		return said
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var library: PartLibrary = app.get("_library")
 	var box := AABB()
 	var first: bool = true
@@ -475,8 +475,8 @@ func findings_pictured(answer: Variant, input: Dictionary) -> Variant:
 	if not (answer is String) or not (input.get("edit") is Dictionary) \
 			or not ModelShot.possible() or LeasedShots.in_use():
 		return answer
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var text: String = answer
 	# The findings: what comes before the weighing, past the line saying what
 	# was asked, which names the parts the change touches.
@@ -557,8 +557,8 @@ func findings_pictured(answer: Variant, input: Dictionary) -> Variant:
 
 
 func _booklet_page(input: Dictionary, work: Working.Job) -> Variant:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var library: PartLibrary = app.get("_library")
 	var bar: ModelBar = app.get("_bar")
 	if world.brick_count() - store.scenery.size() <= 0:
@@ -642,8 +642,8 @@ const BOOKLET_CHANGED := ("The model changed while its booklet was drawn (anothe
 
 
 func _maker(bound: Callable) -> BookletMaker:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var library: PartLibrary = app.get("_library")
 	var maker := BookletMaker.new()
 	maker.library = library
@@ -657,8 +657,8 @@ func _maker(bound: Callable) -> BookletMaker:
 ## The whole booklet, as Instructions makes it, kept while the model and how
 ## its steps are printed stay as they are.
 func _whole_booklet(title: String, work: Working.Job, bound: Callable) -> String:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var key: Array = [world.get_instance_id(), world.generation(), world.revision,
 		str(world.step_looks).hash(), store.scenery.hash(), title]
 	if not _booklet.is_empty() and _booklet[0] == key:

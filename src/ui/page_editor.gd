@@ -363,7 +363,7 @@ func is_open() -> bool:
 
 ## Up, on the page the timeline's step is on.
 func open() -> void:
-	_world = app.get("_world")
+	_world = DocumentManager.active_doc(app).world
 	_shell = app.get("_shell")
 	_shots.clear()
 	_part_shots.clear()
@@ -454,7 +454,7 @@ func _process(_delta: float) -> void:
 	if held != _inspecting:
 		_inspecting = held
 		_canvas.queue_redraw()
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var now: Array = [builder._history.size(), builder._redo.size()]
 	if now != _seen_history and _drag.is_empty() and _guide_drag.is_empty():
 		# Undone, redone, or changed from the timeline: shown as it is now.
@@ -492,14 +492,14 @@ func _lay_out(number: int) -> void:
 	# while it runs (one lay-out at a time; the second asked is dropped) is
 	# then newer than what it shows, and _process lays the page out again.
 	# Taken at its end, the page kept showing what was there before the change.
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	_seen_history = [builder._history.size(), builder._redo.size()]
 	_say_soft("Laying the page out…")
 	_sheet = BookletSheet.of(_world)
 	if _sheet.picture_uri != _behind_uri:
 		_behind_uri = _sheet.picture_uri
 		_behind = _texture_of(_behind_uri)
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var maker := BookletMaker.new()
 	maker.library = app.get("_library")
 	app.add_child(maker)
@@ -670,7 +670,7 @@ func _draw_pictures() -> void:
 		return
 	var job := Working.Job.new()
 	_drawing = job
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var maker := BookletMaker.new()
 	maker.library = app.get("_library")
 	maker.job = job
