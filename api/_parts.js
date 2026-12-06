@@ -369,6 +369,10 @@ function parse(text) {
   // the FILE line being 0.
   let sectionName = "";
   let lineIn = 0;
+  // The author's step each part is put down in, counted in its section
+  // (authoredSteps): a STEP after no part opens none.
+  let stepIn = 0;
+  let stepped = false;
   for (const raw of text.split("\n")) {
     lineIn += 1;
     const line = raw.trim();
@@ -394,6 +398,8 @@ function parse(text) {
         const name = afterFields(raw, 2);
         sectionName = name;
         lineIn = 0;
+        stepIn = 0;
+        stepped = false;
         currentKey = sectionKey(name, blocks);
         section = currentKey;
         sections.set(section, []);
@@ -409,6 +415,8 @@ function parse(text) {
       } else if (keyword === "STEP" || keyword === "ROTSTEP") {
         // Steps say nothing of what is in it, but end a copy built in them.
         within = "";
+        if (stepped) stepIn += 1;
+        stepped = false;
       } else if (keyword === "!BRICKWORKS" && tokens[2] === "COPY" && tokens.length > 3) {
         copyNext = copyNumber(tokens[3]);
         copiesNext = copiesSaid(tokens.slice(4));
@@ -433,7 +441,8 @@ function parse(text) {
     let part = fileOf(named.replace(/\\/g, "/").toLowerCase());
     if (part.endsWith(".dat") || part.endsWith(".ldr")) part = part.slice(0, -4);
     current.placements.push({ part, ref: keyOf(named), colour, m: numbers, copy: copyNext, copiesIn: copiesNext,
-      within, section: sectionName, line: lineIn });
+      within, section: sectionName, line: lineIn, step: stepIn });
+    stepped = true;
     copyNext = 0;
     copiesNext = new Map();
   }
@@ -1131,17 +1140,31 @@ export function placedOf(text, given = partsTable(), table = sceneTable()) {
 
 /// The parts of [text] built by its page [step], counted as sceneOf's [only]
 /// counts them (each part it draws, in turn), from the steps the app carried
-/// in it (src/net/shared_pages.gd: each page's "b", the parts it adds, and
-/// "k", its copies', indexes in the app's order): a Set, or null when the
+/// in it (carriedSteps): a Set, or null where it carries none that can be
+/// trusted, so a step is never drawn with the wrong parts. Ask the
+/// builders' thread draws its step so (api/_asks.js). Pure.
+export function stepParts(text, step, given = partsTable(), table = sceneTable()) {
+  if (!Number.isInteger(step) || step < 1) return null;
+  const carried = carriedSteps(text, given, table);
+  if (!carried || (carried.steps < step && carried.steps !== carried.said)) return null;
+  const kept = new Set();
+  carried.at.forEach((page, index) => { if (page >= 1 && page <= step) kept.add(index); });
+  return kept;
+}
+
+/// The steps the app carried in [text] (src/net/shared_pages.gd: each
+/// page's "b", the parts it adds, and "k", its copies', indexes in the app's
+/// order), as the page each part sceneOf draws is first put down on, in
+/// sceneOf's order: {steps, said, at}, [at] an Int32Array (0 for a part no
+/// page puts down), [said] the steps its head says it has. Null when the
 /// file carries none, they are not of this text, or the app's order is not
 /// the parts this draws in turn (its "order", the parts and colours it
-/// counted in, said again here and compared), so a step is never drawn
-/// with the wrong parts. Ask the builders' thread draws its step so
-/// (api/_asks.js). Pure.
-export function stepParts(text, step, given = partsTable(), table = sceneTable()) {
+/// counted in, said again here and compared). The steps page draws a
+/// model's steps so (api/_steps_page.js), the studio's own. Pure.
+export function carriedSteps(text, given = partsTable(), table = sceneTable()) {
   const plain = String(text || "").replace(/^﻿/, "");
   const at = plain.search(/^0\s+!BRICKWORKS\s+PAGES\s+\{/m);
-  if (at < 0 || !given || !table || !Number.isInteger(step) || step < 1) return null;
+  if (at < 0 || !given || !table) return null;
   const lines = plain.slice(at).split("\n");
   let head;
   try {
@@ -1183,13 +1206,12 @@ export function stepParts(text, step, given = partsTable(), table = sceneTable()
   }
   const order = String(head.order || "");
   if (drawnAt.length !== Number(head.parts) || !names.some((list) => sha256Hex(list.join("|")) === order)) return null;
-  const kept = new Set();
+  const first = new Int32Array(k);
   let page = 0;
   for (const line of lines) {
     const found = /^0\s+!BRICKWORKS\s+PAGE\s+(\{.*\})\s*$/.exec(line.trim());
     if (!found) continue;
     page += 1;
-    if (page > step) break;
     let said;
     try {
       said = JSON.parse(found[1]);
@@ -1199,11 +1221,83 @@ export function stepParts(text, step, given = partsTable(), table = sceneTable()
     const lists = [said?.b, ...(Array.isArray(said?.k) ? said.k : [])];
     for (const list of lists) {
       for (const index of Array.isArray(list) ? list : []) {
-        if (Number.isInteger(index) && index >= 0 && index < drawnAt.length && drawnAt[index] >= 0) kept.add(drawnAt[index]);
+        if (!Number.isInteger(index) || index < 0 || index >= drawnAt.length || drawnAt[index] < 0) continue;
+        if (first[drawnAt[index]] === 0) first[drawnAt[index]] = page;
       }
     }
   }
-  return page >= step || page === Number(head.steps) ? kept : null;
+  return { steps: page, said: Number(head.steps), at: first };
+}
+
+/// The author's own steps in [text], as its STEP lines say them, for a file
+/// that carries none of the app's (an LDraw library set's): each part sceneOf
+/// draws given its step, in sceneOf's order, {steps, at}. A sub-model is
+/// built in its own steps before the step that first puts it on, as a
+/// booklet builds it on the side, and every later copy of it comes whole in
+/// the step that puts it on. Steps that put down nothing drawn are left out,
+/// so every step shows a part. Null where there is no table. Pure.
+export function authoredSteps(text, given = partsTable(), table = sceneTable()) {
+  if (!given || !table) return null;
+  const model = parse(String(text || "").replace(/^﻿/, ""));
+  const library = makeLibrary(given);
+  if (!model.main) return { steps: 0, at: new Int32Array(0) };
+  // Each sub-model built once: its own steps, numbered in turn, each after
+  // what the sub-models it puts on take.
+  let counter = 0;
+  const plans = new Map();
+  const plan = (sub, visiting, depth) => {
+    if (depth > 32 || visiting.has(sub) || plans.has(sub)) return;
+    const local = new Map();
+    plans.set(sub, local);
+    const inside = new Set(visiting).add(sub);
+    const bySteps = new Map();
+    for (const one of sub.placements) {
+      const s = Number(one.step) || 0;
+      if (!bySteps.has(s)) bySteps.set(s, []);
+      bySteps.get(s).push(one);
+    }
+    for (const [s, list] of [...bySteps].sort((a, b) => a[0] - b[0])) {
+      for (const one of list) {
+        const nested = subModelOf(model, one, library);
+        if (nested) plan(nested, inside, depth + 1);
+      }
+      counter += 1;
+      local.set(s, counter);
+    }
+  };
+  plan(model.main, new Set(), 0);
+  // Then each part put down in flatten's order with its step: the copy
+  // built in its own steps, every other in the step that puts it on whole.
+  const steps = [];
+  const built = new Set([model.main]);
+  const walk = (sub, whole, visiting, depth) => {
+    if (depth > 32 || visiting.has(sub)) return;
+    const inside = new Set(visiting).add(sub);
+    const local = plans.get(sub) || new Map();
+    for (const one of sub.placements) {
+      const mine = whole ?? (local.get(Number(one.step) || 0) || 0);
+      const nested = subModelOf(model, one, library);
+      if (nested) {
+        if (whole === null && !built.has(nested)) {
+          built.add(nested);
+          walk(nested, null, inside, depth + 1);
+        } else {
+          walk(nested, mine, inside, depth + 1);
+        }
+        continue;
+      }
+      steps.push(mine);
+    }
+  };
+  walk(model.main, null, new Set(), 0);
+  const placed = flatten(model, library);
+  if (placed.length !== steps.length) return null;
+  const drawn = [];
+  placed.forEach((one, k) => { if (drawnAs(library, one.part, table)) drawn.push(steps[k]); });
+  // Numbered again from 1, without the steps that show nothing.
+  const used = [...new Set(drawn)].sort((a, b) => a - b);
+  const number = new Map(used.map((s, n) => [s, n + 1]));
+  return { steps: used.length, at: Int32Array.from(drawn, (s) => number.get(s)) };
 }
 
 const sha256Hex = (text) => createHash("sha256").update(text, "utf8").digest("hex");

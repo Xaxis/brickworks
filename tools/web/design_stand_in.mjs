@@ -1310,6 +1310,11 @@ const PAGES = [
   [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/parts[.](json|xml|csv)$/, "share", "set_parts"],
   [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/scene[.]json$/, "share", "set_scene"],
   [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/room[.]json$/, "share", "set_room"],
+  // A model's or a set's steps on a page of their own (api/_steps_page.js), in each language too.
+  [/^\/m\/([A-Za-z0-9]{10})\/steps\/?$/, "share", "steps"],
+  [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/steps\/?$/, "share", "set_steps"],
+  [/^\/(de|fr|es)\/m\/([A-Za-z0-9]{10})\/steps\/?$/, "share", "steps_lang"],
+  [/^\/(de|fr|es)\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/steps\/?$/, "share", "set_steps_lang"],
 ];
 
 /// Which handler makes [pathname], and what it is asked. A path under /m/,
@@ -1337,6 +1342,7 @@ function routeOf(pathname) {
     if (op === "challenge_page") return { name, query: { op } };
     if (op === "challenge_page_lang") return { name, query: { op: "challenge_page", lang: found[1] } };
     if (op === "set_lang") return { name, query: { op: "set", id: found[2], lang: found[1] } };
+    if (op === "steps_lang" || op === "set_steps_lang") return { name, query: { op: op.replace("_lang", ""), id: found[2], lang: found[1] } };
     if (op === "set_cover") return { name, query: { op, id: found[1], ...(found[2] ? { as: found[2] } : {}) } };
     if (op === "set_parts") return { name, query: { op, id: found[1], as: found[2] } };
     if (name === "share") {

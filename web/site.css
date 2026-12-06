@@ -2990,6 +2990,89 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	.tile .more { padding-bottom: var(--s-2); margin-bottom: calc(-1 * var(--s-2)); }
 }
 
+/* ---------------------------------------------------------------------------
+   A model's or a set's steps on a page of their own (pagesteps,
+   api/_steps_page.js, web/steps.js): the model at the step in 3D beside the
+   parts it adds, then Back, the step bar and Next under them. On a phone the
+   3D is square on top, the parts under it, and the bar stays at the foot of
+   the screen, every control a finger tall. Printed, a page a step. */
+.steps-page { padding-block: var(--s-4) var(--s-7); }
+.steps-top h1 { margin: var(--s-1) 0 var(--s-1); font-size: var(--t-h2); line-height: 1.15; }
+.steps-said { margin: 0 0 var(--s-4); color: var(--ink-soft); font-size: var(--t-small); }
+.steps-back { display: inline-flex; align-items: center; min-height: var(--control-h); color: var(--ink-soft); font-size: var(--t-small); }
+.steps-back::before { content: "‹"; margin-right: var(--s-2); font-size: 1.3em; line-height: 1; }
+.steps-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: var(--s-5); align-items: start; }
+.steps-stage { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius); background: var(--picture-ground); }
+.steps-page .view3d, .steps-page .view3d.shown { aspect-ratio: auto; height: 100%; border-color: var(--line); background: var(--picture-ground); }
+.steps-side { position: sticky; top: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.steps-side h2 { margin: 0; font-size: var(--t-h2); font-variant-numeric: tabular-nums; }
+.steps-new { margin: 0; color: var(--ink-soft); font-size: var(--t-small); }
+.steps-parts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); max-height: min(52vh, 460px); overflow: auto; }
+.steps-part { display: grid; grid-template-columns: 48px auto minmax(0, 1fr); align-items: center; gap: var(--s-3); padding: var(--s-1); border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.steps-part .pic { width: 48px; height: 48px; border-radius: calc(var(--radius) - 2px); background: var(--swatch, #999); display: grid; place-items: center; overflow: hidden; }
+.steps-part .pic[data-picture="drawn"] { background: transparent; }
+.steps-part .pic canvas { width: 48px; height: 48px; }
+.steps-count { font-size: 1.15em; font-variant-numeric: tabular-nums; }
+.steps-name { display: grid; min-width: 0; line-height: 1.25; }
+/* A part's name is never cut: it wraps, and its row grows with it. */
+.steps-name > span { overflow-wrap: anywhere; }
+.steps-name small { color: var(--ink-soft); }
+.steps-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.steps-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); margin-top: var(--s-4); }
+.steps-bar .cta { min-width: 96px; min-height: var(--control-h); }
+.steps-bar .cta:disabled { opacity: 0.45; cursor: default; }
+.steps-range { display: block; }
+.steps-range input { width: 100%; min-height: var(--control-h); accent-color: var(--accent); }
+.steps-keys { margin: var(--s-2) 0 0; color: var(--ink-faint); font-size: var(--t-small); text-align: center; }
+.steps-print { display: none; }
+@media (width < 820px) {
+	.steps-layout { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+	.steps-stage { aspect-ratio: 1 / 1; }
+	.steps-side { position: static; }
+	.steps-parts { max-height: none; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+	/* The bar at the foot of the screen, over the page, where a thumb is;
+	   the page ends its height (web/steps.js measures it, --steps-bar-h)
+	   and the screen's safe area below the last control, so nothing stays
+	   under it. */
+	.steps-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; margin: 0; padding: var(--s-2) var(--gutter) calc(var(--s-2) + env(safe-area-inset-bottom));
+		background: var(--panel); border-top: 1px solid var(--line); box-shadow: var(--shadow-2); }
+	.steps-page { padding-bottom: calc(var(--steps-bar-h, calc(76px + env(safe-area-inset-bottom))) + var(--s-4)); }
+	.steps-keys { display: none; }
+}
+@media print {
+	/* A booklet, as a set's is laid out: a cover with the model built, then
+	   a page a step: its number large at the top left, the parts it adds in
+	   a box beside it (each part's picture and how many), the model at the
+	   step filling the page, and the model's name and the step at its foot.
+	   On white paper in either theme. */
+	@page { margin: 12mm; }
+	.steps-body { background: #fff; color: #111; }
+	.steps-body > :not(main), .steps-page > :not(.steps-print), .skip { display: none !important; }
+	/* Nothing above the first page: the screen's room for the beta line
+	   and a section's spacing pushed the cover 38 mm down, and it split. */
+	.steps-body, .steps-page, .steps-print { margin: 0 !important; padding: 0 !important; }
+	.steps-print { display: block; }
+	/* A page's height fits both A4 (273 mm inside the margins) and Letter
+	   (255 mm). */
+	.booklet-page { display: flex; flex-direction: column; gap: 6mm; height: 245mm; break-after: page; page-break-after: always; break-inside: avoid; color: #111; }
+	.booklet-page:last-child { break-after: auto; page-break-after: auto; }
+	.booklet-cover { justify-content: center; text-align: center; }
+	.booklet-cover h1 { margin: 0; font-size: 30pt; line-height: 1.1; }
+	.booklet-said { margin: 0; font-size: 12pt; color: #555; }
+	.booklet-head { display: flex; align-items: flex-start; gap: 6mm; }
+	.booklet-n { margin: 0; min-width: 18mm; font-size: 40pt; line-height: 1; font-variant-numeric: tabular-nums; }
+	.booklet-callout { list-style: none; margin: 0; padding: 3mm 4mm; display: flex; flex-wrap: wrap; gap: 3mm 5mm; align-items: flex-end;
+		border: 0.4mm solid #9fb3c8; border-radius: 3mm; background: #eef3f8; }
+	.booklet-callout:empty { display: none; }
+	.booklet-callout li { display: flex; flex-direction: column; align-items: center; gap: 1mm; max-width: 30mm; }
+	.booklet-part { width: 16mm; height: 16mm; object-fit: contain; }
+	.booklet-swatch { width: 10mm; height: 10mm; border-radius: 1.5mm; }
+	.booklet-callout small { font-size: 7pt; text-align: center; overflow-wrap: anywhere; }
+	.booklet-callout b { font-size: 11pt; }
+	.booklet-model { display: block; flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+	.booklet-foot { font-size: 8pt; color: #666; text-align: right; }
+}
+
 /* -- One yellow a screen (onecta, 2026-12-06) ------------------------
    The yellow is a screen's one primary action, and the way into the
    studio has one name, Open the studio (web/_shell.html). uxplan13 found

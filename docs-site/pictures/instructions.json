@@ -94,6 +94,33 @@
    "features": [
     "ui:a follower's bar"
    ]
+  },
+  {
+   "id": "instructions-steps-page",
+   "source": "site",
+   "route": "/library/omr-10297-1/steps?step=12",
+   "viewport": [
+    1280,
+    900
+   ],
+   "themes": [
+    "dark",
+    "light"
+   ],
+   "store": true,
+   "steps": [
+    {
+     "wait": ".steps-3d.shown",
+     "within": 240000,
+     "pause": 3000
+    }
+   ],
+   "crop": "viewport",
+   "alt": "A set's steps on their own page: the Boutique Hotel at step 12 in 3D, the parts the step adds beside it with their pictures and counts, Build it in the studio and Print under them, and Back, the step bar and Next at the foot.",
+   "caption": "A model's steps on the web: each step in 3D with the parts it adds.",
+   "features": [
+    "route:a model's or a set's steps on their own page"
+   ]
   }
  ]
 }
