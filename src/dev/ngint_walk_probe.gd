@@ -70,8 +70,11 @@ func _run() -> void:
 		Phone._wide = false
 	Account.where = "user://probe_session.json"
 	Account._clear()
-	# Sound made as the app makes it, to hear a seat's snap (FeelAudio.heard).
+	# Sound made as the app makes it, to hear a seat's snap (FeelAudio.heard),
+	# and motion as a person sees it: Xvfb asks for reduced motion, which
+	# keeps the settle still (BwTheme.reduce_override, as buildfeel's probe).
 	FeelAudio.heard_by_a_check = true
+	BwTheme.reduce_override = 0
 	await process_frame
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
