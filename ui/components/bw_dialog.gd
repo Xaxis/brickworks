@@ -28,6 +28,15 @@
 ##   frame drawn after [method ask]: nothing is loaded or built late.
 ## - A screen reader hears a modal dialog named by its title, its words as
 ##   its description (BwSurface).
+##
+## A panel over the model (Share, Settings, Account, the Library) is the
+## same dialog holding a body of its own that outlives it closing: made
+## with [method panel], [member kept] on, so closing hides it and the next
+## [method ask] shows it again with what was typed and chosen still there.
+## Its answers are its body's (a panel's one primary is in its own foot), so
+## the dialog's own buttons are hidden; it is [member height] tall where the
+## window has room, its body scrolling inside. BwPanel keeps one for a
+## Control and shows it as that Control is shown.
 class_name BwDialog
 extends CanvasLayer
 
@@ -57,7 +66,21 @@ const SHEET_PATH := "res://ui/components/bw_sheet.tscn"
 @export var danger: bool = false
 @export var close_on_outside: bool = true
 ## Its width at most, in units; a narrower window gets 16 units each side.
-@export var width: float = 440.0
+@export var width: float = 440.0:
+	set(value):
+		width = value
+		if is_node_ready():
+			_lay_out()
+## Its height, in units, for a body that scrolls inside it (0: as tall as
+## what it holds); a shorter window gets 16 units above and below.
+@export var height: float = 0.0:
+	set(value):
+		height = value
+		if is_node_ready():
+			_lay_out()
+## Closing hides it, and [method ask] shows it again: a panel kept with its
+## body (Share, Settings), rather than a question freed once answered.
+@export var kept: bool = false
 
 static var _scenes: Dictionary = {}
 static var _open: Array[BwDialog] = []
@@ -74,6 +97,8 @@ const ESCAPE_AFTER_FRAMES := 2
 ## It has a field to type in: a click beside it never closes it.
 var _typed_in: bool = false
 var _tween: Tween
+## Put in the window by [method ask], not by [method panel].
+var _asking: bool = false
 
 @onready var _root: Control = %Root
 @onready var _scrim: Control = %Scrim
@@ -101,6 +126,27 @@ static func create(host: Node, title_words: String, message_words: String = "",
 	made.message = message_words
 	made.primary_text = primary_words
 	made.secondary_text = secondary_words
+	return made
+
+
+## A panel over [param host]'s window holding [param content] (a sheet on a
+## phone): kept, with no answers of its own, [param wide] wide at most and
+## [param tall] tall (0: as tall as content). In the window at once and
+## hidden, so its content is in the tree before it is first shown, as the
+## panels it replaces were; [method ask] shows it.
+static func panel(host: Node, title_words: String, content: Control, wide: float = 520.0,
+		tall: float = 0.0) -> BwDialog:
+	var made: BwDialog = create(host, title_words, "", "", "")
+	made.kept = true
+	made.width = wide
+	made.height = tall
+	# A panel is a form or a list a person works in: a stray click beside it
+	# never throws that away. Escape and its × close it.
+	made.close_on_outside = false
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	made.body().add_child(content)
+	host.get_viewport().add_child(made)
 	return made
 
 
@@ -148,10 +194,50 @@ func ask(host: Node = null) -> Result:
 	_focus_before = _host.get_viewport().gui_get_focus_owner()
 	# One surface at a time: a popover open beside a control goes first.
 	BwPopover.close_any()
-	layer = BwTheme.OVERLAY_LAYER + _open.size()
-	_host.get_viewport().add_child(self)
+	if is_inside_tree():
+		# A kept panel shown again: as it opened the first time.
+		if is_shown():
+			return await answered
+		_open.erase(self)
+		layer = BwTheme.OVERLAY_LAYER + _open.size()
+		_open.append(self)
+		_closing = false
+		_up_frame = Engine.get_process_frames()
+		result = Result.DISMISSED
+		visible = true
+		_root.mouse_filter = Control.MOUSE_FILTER_STOP
+		_root.theme = _theme()
+		# Kept hidden since the window was last resized or rescaled, its
+		# ground and frame kept the size they had (a hidden layer's controls
+		# follow nothing): made the window's again, then laid out and placed
+		# for it before its first frame. Account, made as the app starts,
+		# stood 2,200 units down a 870-unit window, the Library 360 low.
+		_lay_out()
+		_refit()
+		# And again once its body is laid out at its width: words that wrap
+		# were a letter a line while hidden, and the frame stayed that tall.
+		_refit_soon()
+		_trap_focus.call_deferred()
+		_animate(true)
+	else:
+		layer = BwTheme.OVERLAY_LAYER + _open.size()
+		_asking = true
+		_host.get_viewport().add_child(self)
 	var said: Result = await answered
 	return said
+
+
+## Whether it is up: asked and not yet closing.
+func is_shown() -> bool:
+	return is_inside_tree() and visible and not _closing
+
+
+## The title row's words, while it shows as well as before.
+func set_title(words: String) -> void:
+	title = words
+	if is_node_ready():
+		_title.text = words
+		_panel.accessibility_name = words
 
 
 ## The column under the words, for fields and anything else the dialog
@@ -189,6 +275,29 @@ func reword(title_words: String, message_words: String) -> void:
 	_message.visible = not message.is_empty()
 
 
+## Its × in the title row: what a check presses to close it as a person would.
+func close_button() -> Button:
+	return _close if _close != null else get_node(^"%Close") as Button
+
+
+## The height of everything but its body: the title row, the room between,
+## its face's margins. A panel's body that wants [code]n[/code] units asks
+## for a dialog n + this tall.
+func chrome_height() -> float:
+	var face: StyleBox = _panel.get_theme_stylebox(&"panel")
+	var row: Control = _title.get_parent() as Control
+	var gap: int = (_body.get_parent() as Control).get_theme_constant(&"separation")
+	var rows: float = row.get_combined_minimum_size().y + gap
+	if _grip_height() > 0.0:
+		rows += _grip_height() + gap
+	return (face.get_minimum_size().y if face != null else 0.0) + rows
+
+
+## A sheet's handle row above its title (none on a dialog).
+func _grip_height() -> float:
+	return 0.0
+
+
 ## Close it with [param answer], as a press of that button would.
 func close(answer: Result) -> void:
 	if _closing:
@@ -204,9 +313,8 @@ func close(answer: Result) -> void:
 
 
 func _ready() -> void:
-	_open.append(self)
 	_up_frame = Engine.get_process_frames()
-	_root.theme = BwTheme.surface_theme()
+	_root.theme = _theme()
 	_title.text = title
 	_panel.accessibility_name = title
 	_panel.accessibility_description = message
@@ -224,6 +332,7 @@ func _ready() -> void:
 	# beside the primary (a sheet stacks them: primary, third, Cancel).
 	if _extra.visible:
 		_place_extra()
+	# A panel's answers are its body's own: no empty row at its foot.
 	_buttons.visible = _primary.visible or _secondary.visible or _extra.visible
 	_close.icon = _close.get_theme_icon(&"close", &"BwIcons")
 	# For a finger the × is a fingertip square: the touch theme pads its
@@ -235,17 +344,28 @@ func _ready() -> void:
 	_extra.pressed.connect(close.bind(Result.EXTRA))
 	_close.pressed.connect(close.bind(Result.DISMISSED))
 	_root.gui_input.connect(_on_outside)
+	add_to_group(BwTheme.FOLLOWS)
 	refit()
 	get_viewport().size_changed.connect(refit)
-	_trap_focus.call_deferred()
-	_animate(true)
 	# Above the on-screen keyboard while a field in it is typed in: the
 	# app's TouchSizing (found by its group, so the component needs none of
 	# the app) says how much of the window the keyboard covers. Under it, a
 	# name typed into Save on a phone went on out of sight (phonewalk2).
+	# Hooked before a kept panel's return: its fields are typed in too.
 	var sizing: Node = get_tree().get_first_node_in_group(&"touch_sizing")
 	if sizing != null and sizing.has_signal(&"keyboard_moved"):
 		sizing.connect(&"keyboard_moved", _above_keyboard.bind(sizing))
+	if kept and not _asking:
+		# Made by [method panel]: in the window, hidden, until asked; never
+		# in the list of those up, or no other dialog's Escape would work.
+		_closing = true
+		visible = false
+		_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return
+	_open.append(self)
+	_trap_focus.call_deferred()
+	_animate(true)
+	if sizing != null and sizing.has_signal(&"keyboard_moved"):
 		_above_keyboard.call_deferred(sizing)
 
 
@@ -316,10 +436,47 @@ func refit() -> void:
 	_lay_out()
 
 
-## Its width for the window it is in.
+## Light or dark changed for every surface (BwTheme.set_dark).
+func retheme() -> void:
+	_root.theme = _theme()
+
+
+## The theme of the moment: a desk's, a finger's where the app is laid out
+## for one (BwTheme.surface_theme; a sheet's is always a finger's).
+func _theme() -> Theme:
+	return BwTheme.surface_theme()
+
+
+## Its width for the window it is in, and a panel's height.
 func _lay_out() -> void:
-	var across: float = room_size().x
-	_panel.custom_minimum_size.x = minf(width, across - 32.0)
+	var room: Vector2 = room_size()
+	_panel.custom_minimum_size.x = minf(width, room.x - 32.0)
+	_fit_height(room)
+
+
+## Its ground and frame the window's size again (refit), the frame no
+## taller than what it holds, and the face placed in it: a frame kept
+## hidden stays as tall as it once grew (Account stood 2,200 units down).
+func _refit() -> void:
+	refit()
+	_frame.reset_size()
+	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	(_frame as Container).queue_sort()
+
+
+func _refit_soon() -> void:
+	for _n: int in 2:
+		await get_tree().process_frame
+		if not is_shown():
+			return
+		_refit()
+
+
+## A panel's height: [member height] where the window has it, its body
+## taking what the title row leaves (a sheet overrides this).
+func _fit_height(room: Vector2) -> void:
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL if height > 0.0 else Control.SIZE_FILL
+	_panel.custom_minimum_size.y = minf(height, room.y - 32.0) if height > 0.0 else 0.0
 
 
 ## The first field, else the primary button, takes the keys; Tab and
@@ -424,11 +581,26 @@ func _animate(opening: bool) -> void:
 		_frame.position.y = rise
 	_tween = BwTheme.tween(self)
 	BwTheme.eased(_tween, _scrim, ^"modulate:a", 1.0 if opening else 0.0, seconds)
-	BwTheme.eased(_tween, _frame, ^"modulate:a", 1.0 if opening else 0.0, seconds)
-	BwTheme.eased(_tween, _frame, ^"position:y", 0.0 if opening else rise * 0.5, seconds)
+	if opening or not kept:
+		BwTheme.eased(_tween, _frame, ^"modulate:a", 1.0 if opening else 0.0, seconds)
+		BwTheme.eased(_tween, _frame, ^"position:y", 0.0 if opening else rise * 0.5, seconds)
+	else:
+		# A kept panel's body is hidden the moment it closes (what is shown
+		# is what is open, to the app and its checks): its face goes with
+		# it, and only the dim lifts.
+		_frame.modulate.a = 0.0
 	if not opening:
-		_tween.chain().tween_callback(queue_free)
+		_tween.chain().tween_callback(_put_away)
 	_tween.custom_step(1.0 / 60.0 if seconds > 0.0 else 1.0)
+
+
+## Gone once closed: freed, or a kept panel hidden until asked again.
+func _put_away() -> void:
+	if not kept:
+		queue_free()
+		return
+	visible = false
+	_frame.position.y = 0.0
 
 
 ## How far it rises as it opens: a sheet overrides this.

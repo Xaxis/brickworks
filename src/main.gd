@@ -2844,6 +2844,7 @@ func _ready() -> void:
 	# The first part picked finds its ghost's and its marks' shaders made.
 	if OS.has_feature("web") and _renders_when_idle:
 		_warm_first_pick()
+	_warm_panels()
 	# The window is up and the model back: a copy just updated says so to the
 	# helper waiting on it, and the day's check is made (Updater).
 	if _updater != null:
@@ -8832,10 +8833,9 @@ func _build_ui() -> void:
 	_account_panel.show_claude(ShellPrefs.assistant_shown())
 	if _connector_made != null:
 		_account_panel.use_connector(_connector_made)
-	_add_to_hud(_account_panel)
-	_inset(_account_panel, AccountPanel.WIDE, AccountPanel.TALL)
-	get_viewport().size_changed.connect(func() -> void:
-		_inset(_account_panel, AccountPanel.WIDE, AccountPanel.TALL))
+	# A dialog over the model (a sheet on a phone), closed by its × and
+	# Escape (BwPanel), as tall as what it says.
+	BwPanel.hold(self, "Your account", _account_panel, AccountPanel.WIDE)
 	_bar.account_wanted.connect(_account_panel.open)
 	_account_panel.feed_counted.connect(_bar.show_feed_count)
 	_account_panel.sign_out_wanted.connect(func() -> void:
@@ -9259,12 +9259,13 @@ func _make_figures() -> void:
 func _make_controls() -> void:
 	var controls: PanelContainer = Later.make(&"ControlsDialog")
 	_controls_made = controls
-	_add_to_hud(controls)
 	controls.shell = _shell
+	# Settings and the keys sheet: one dialog over the model (a sheet on a
+	# phone), closed by its × and Escape (BwPanel), as big as the face it
+	# shows wants.
+	var held: BwPanel = BwPanel.hold(self, "Settings", controls, float(controls.wide()), float(controls.tall()))
 	var fit: Callable = func() -> void:
-		_inset(controls, float(controls.wide()), float(controls.tall()))
-	fit.call()
-	get_viewport().size_changed.connect(fit)
+		held.set_size(float(controls.wide()), float(controls.tall()))
 	controls.face_changed.connect(fit)
 	controls.assistant_chosen.connect(set_assistant)
 	controls.ai_changed.connect(func() -> void:
@@ -9571,6 +9572,30 @@ func _warm_first_pick() -> void:
 var _looks_warm: LookWarm = null
 
 
+## The panels a person opens first, compiled on a worker a few seconds after
+## the model is back, so the first open only shows them (panels, 12-06):
+## Share's first open held one frame 5.0 s at a desk (the assistant's Style,
+## which ModelKinds no longer compiles, and its own 0.9 s), Settings' 250 ms,
+## and the Library's 300 ms of its own script (compiled before only because
+## Share's chain named it).
+func _warm_panels() -> void:
+	await get_tree().create_timer(PANELS_WARM_AFTER).timeout
+	for name: StringName in PANELS_FIRST:
+		await Later.script_in_background(name, null)
+	# Their look: the theme, the dialog's and the sheet's scenes and the
+	# type's everyday glyphs, a step a frame (BwTheme.warm); and on a phone
+	# the sheet's finger-sized theme, read on a worker.
+	BwTheme.warm(self)
+	if BwTheme.narrow(get_viewport().get_visible_rect().size.x):
+		ResourceLoader.load_threaded_request(BwTheme.path(BwTheme.dark, true))
+
+
+## What [method _warm_panels] compiles, in order, and how long after the
+## model is back it begins.
+const PANELS_FIRST: Array[StringName] = [&"SharePanel", &"ControlsDialog", &"LibraryDialog"]
+const PANELS_WARM_AFTER := 3.0
+
+
 ## Build, Motions…: the model's own motions, played, recorded by a drag, set
 ## joint by joint and rendered (src/ui/pose_panel.gd), in the column beside
 ## the model, so what moves is seen as it moves and no part to be dragged is
@@ -9715,16 +9740,15 @@ func _make_share_panel() -> void:
 	# (APP_UX12 unit 5).
 	share.simple = func() -> bool: return _layer == &"simple"
 	share.setup()
-	_add_to_hud(share)
+	# A dialog over the model (a sheet on a phone), closed by its × and
+	# Escape (BwPanel): as tall as what it shows, Simple's few controls or
+	# Full's form, the form scrolling where the window is shorter.
 	var kind: GDScript = Later.script(&"SharePanel")
-	# As tall as it asks: Full's form, or Simple's few controls.
-	# Under the menu bar and the toolbar, never over them (sharefull).
+	var held: BwPanel = BwPanel.hold(self, "Share this model", share, float(kind.WIDE))
 	var fit: Callable = func() -> void:
-		_inset(share, float(kind.WIDE), float(share.call("wanted_tall")))
-		share.call("keep_under", [_bar, _shell.toolbar if _shell != null else null])
-	fit.call()
-	get_viewport().size_changed.connect(fit)
+		held.set_size(float(kind.WIDE), float(share.call("wanted_tall")) + held.dialog.chrome_height())
 	share.relaid.connect(fit)
+	fit.call()
 
 
 ## The booklet's page laid out by hand, over the whole window.
@@ -15749,7 +15773,6 @@ func _render_queue_up() -> Control:
 
 func _escape_closes_something() -> bool:
 	return _grabbing or (_marquee != null and _marquee.is_drawing()) \
-		or (_controls_made != null and _controls_made.visible) \
 		or (_mosaic_made != null and _mosaic_made.visible) \
 		or (_brickify_made != null and _brickify_made.visible) \
 		or (_figures_made != null and _figures_made.visible) \
@@ -16127,11 +16150,9 @@ func _key_pressed(key: InputEventKey) -> void:
 				_box_began = false
 				_box_dropped = true
 				return
-			# The controls panel was missing from this ladder, so
-			# Escape walked straight past it to whatever was behind.
-			if _controls_made != null and _controls_made.visible:
-				_controls.visible = false
-				return
+			# The panels over the model (Share, Settings and the keys,
+			# Account, the Library, My collection) are BwDialogs: Escape is
+			# theirs before it is the app's (BwPanel), so none is here.
 			if _mosaic_made != null and _mosaic_made.visible:
 				_mosaic.visible = false
 				return

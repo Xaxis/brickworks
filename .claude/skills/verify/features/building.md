@@ -2080,8 +2080,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   a saved model, R on a selection, a colour clicked with it selected, a drag,
   Edit, Copy and Paste, 1, File, Save). `columns probe` checks its first step
   brings the bin out of its fold and frames its parts.
+- `settings` (`src/ui/controls_dialog.gd`, "," and Tools, Settings…; a BwDialog since
+  12-06 through BwPanel, a sheet on a phone): its sections down the left (General,
+  Navigation, Look, Sound and touch, Assistant, Updates; `settings_section_<id>`)
+  and one section's labels and controls on the right, what each does its tooltip;
+  on a phone the list alone, a section pushed over it with Back. Opens at General
+  (`open_at(id)` for another); closed by its × (`settings_done`) and Escape. Every
+  setting keeps its prefs key. `panels_probe` pictures it at 1280 and 390.
 - `assistant on or off` (`src/ui/controls_dialog.gd`, `ShellPrefs.assistant_shown`,
-  `Main.set_assistant`): Tools, Settings…, **Assistant (AI)**: "Build by hand
+  `Main.set_assistant`): Tools, Settings…, **Assistant**: "Build by hand
   only" or "Show the assistant", kept on this device (`assistant` in
   `user://shell.cfg`). Off, nothing of AI is anywhere in the window: no
   assistant column or rail (its key form, Sketch first and the connector's

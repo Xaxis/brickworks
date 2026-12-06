@@ -72,11 +72,14 @@ func _run() -> void:
 	await _frames(20)
 	var dialog: ControlsDialog = _main.get("_controls")
 	var named: Dictionary = dialog.controls_by_name()
-	var link: LinkButton = named.get("sound_settings")
-	_ok(link != null and link.is_visible_in_tree() and link.text == "Sound and touch: on…",
-		"Settings shows its link: %s" % (link.text if link != null else "none"))
+	# Its row in Settings' list of sections (panels, 12-06), saying in its
+	# tooltip whether sound is on.
+	var link: Button = named.get("sound_settings")
+	_ok(link != null and link.is_visible_in_tree() and link.text == "Sound and touch"
+		and link.tooltip_text == "Sound and touch: on…",
+		"Settings lists it: %s (%s)" % [link.text if link != null else "none", link.tooltip_text if link != null else ""])
 	await _picture("settings_" + tag)
-	link.pressed.emit()
+	await _press(link)
 	await _frames(12)
 	named = dialog.controls_by_name()
 	var sound: CheckButton = named.get("sound_on")
@@ -111,11 +114,14 @@ func _run() -> void:
 	var greyed: bool = (named["sound_snap"] as CheckButton).disabled and not volume.editable
 	_ok(not FeelAudio.on() and greyed, "Sound pressed off: off, the kinds and the volume greyed")
 	await _picture("sound_off_" + tag)
-	(named["sound_back"] as LinkButton).pressed.emit()
-	await _frames(8)
-	_ok(link.is_visible_in_tree() and link.text == "Sound and touch: off…",
-		"Back: Settings again, its link saying %s" % link.text)
-	(named["settings_done"] as Button).pressed.emit()
+	# On a phone's sheet, Back to the list; at a desk the list is beside it.
+	if named.has("sound_back"):
+		await _press(named["sound_back"])
+		await _frames(8)
+	_ok(link.is_visible_in_tree() and link.tooltip_text == "Sound and touch: off…",
+		"%s: Settings' list again, its row saying %s" % ["Back" if named.has("sound_back") else "beside it",
+			link.tooltip_text])
+	await _press(named["settings_done"])
 	await _frames(8)
 	var speaker: Button = shell.status.mute if shell.status != null else null
 	if speaker != null and speaker.is_visible_in_tree():

@@ -40,6 +40,10 @@ BwToast.
   Versions, Comments, Build together, Pattern and Send feedback, asked in a
   BwDialog each time and kept between openings, their control names the
   same for the flows.
+- `bw_panel` (ui/components/bw_panel.gd, panels 12-06): a panel over the model
+  held by a kept BwDialog (`BwDialog.panel`, a sheet on a phone): showing the
+  panel opens it, its × and Escape hide the panel: Share, Settings and the
+  keys, Account, the Library and My collection.
 
 ## Recipes
 
@@ -49,7 +53,8 @@ BwToast.
 | roles, contrast, components | `tools/probe.sh app_theme_probe` | every role in both themes with every state and a focus ring; every words colour 4.5:1 and every edge 3:1 measured off the themes; the type MSDF in three weights; each component driven (answers, Escape, a click beside, focus in and back, a sheet on a phone, a toast's act, a dock's fold and width kept, a toolbar's More, a field's error, a segmented choice by the arrows) |
 | pictures and timing | `tools/probe.sh ui_gallery_probe -- --pictures=DIR` | DIR/sheet.png and index.html: every picture at 1280 x 800, 1920 x 1080 and 390 x 844 in light and dark; a dialog shows in the next frame drawn after `ask()`, settles in its 180 ms and closes in 120 with no frame over 33 ms (after `BwTheme.warm`; `--cold` without) |
 | the Python side | `python3 tools/minitest.py tests/test_app_theme.py tests/test_pck_split.py` | the roles, states and contrast read from the .tres files; ui/ sent with the web's data pack |
-| no hand-set looks added | `tools/check.sh --lists` | the app's code has no more `add_theme_*_override`, `StyleBoxFlat.new` or stock dialogs than its ceilings (1,614, 164 and 16 after unit questions) |
+| the panels on BwPanel | `PROBE_SIZE=1280x800 tools/probe.sh panels_probe --pictures=DIR` (and `--light`; `PROBE_SIZE=390x844 ... --phone`) | each panel opened by its command 6 s after the model is up, drawn within 300 ms (Share, Settings), one close control, at most one primary, Escape closes it; DIR has a picture of each (Share's More options too) |
+| no hand-set looks added | `tools/check.sh --lists` | the app's code has no more `add_theme_*_override`, `StyleBoxFlat.new` or stock dialogs than its ceilings (1,512, 156 and 16 after units panels and questions) |
 | every name asked one way | `tools/probe.sh questions_probe -- --case=asks`; `-- --case=bytes --bytes-out=DIR` | the name question at each site (Save, Save as, Rename a saved model, a step, a sub-assembly, a palette, a preset): a taken name, in another letter case too, said under the field before any press, the primary off, Use “… 2” taking the free one, Replace it only over the same file, Esc saving nothing; and 20 saves through the questions whose files' sha256 are the same as ngint's for the same answers (run it in a checkout from before too and compare its manifest) |
 | each question by eye | `tools/probe.sh questions_look_probe -- --pictures=DIR` (and `PROBE_SIZE=390x844`; `--light` for the light theme) | each moved question pictured at 1280 and 390 in both themes, beside the same run in a checkout from before: one ×, the primary right (first on a phone), danger answers red, no grey title bar |
 | the name key's table | `python3 tools/minitest.py tests/test_name_canonical.py` | data/name_canonical.txt is Unicode's (tools/name_canonical.py), every code point decomposes as NFD, marks in canonical order, one key for one name in two forms or cases |
