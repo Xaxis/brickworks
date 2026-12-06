@@ -1512,6 +1512,22 @@ plan with Claude as the client.
   scene and 603 KB of geometry, first frame 1.2-2.3 s after the click; the
   Millennium Falcon (5,246 parts, 5.1 M triangles) 61 KB and 5.3 MB, first
   frame 1.5-2.6 s at 1280, asking first at 390.
+  **A card's 3D** (pillroom2, 2026-12-04): where the view is one card of
+  many (the home feed's post, `web/landing.js` `turn`; the gallery's pick,
+  `web/turn3d.js`; a quick build's entries, `web/challenge.js` `turning`,
+  `start3d(picture, {card: true})`), `open3d` `card: true` draws its tools,
+  Open in the app and the hint only while it is touched, hovered or focused
+  and puts them to rest 3 s after (`.view3d[data-rest]`: opacity 0 and no
+  pointer events, never hidden, so Tab and a screen reader reach each; a
+  press that wakes them presses none of them, `pressWoke`); at rest the
+  model is framed in the whole card (`over` returns none while not full
+  screen), so nothing re-fits as they come and go; full screen keeps them
+  and frames clear of them. `window.brickworks3d.card` and `.tools()`
+  ("rest" or "shown") say which. Prove it with
+  `bench/results/pillroom2-2026-12-04/measure_cards.mjs --url=<preview>`
+  (pre261, pillroom and this tree routed in at the same moment: the share
+  of the model's box under a drawn control at rest and touched, its fill at
+  the home camera, and `refit` false).
 - `the embed in 3D` (docs/SOCIAL.md section 7, item 4, 2026-10-30;
   `web/embed.js`, `api/share.js` `embedCard`, `embedCsp`): `/m/<id>/embed`'s
   picture says View in 3D and turns the model in 3D in the frame, with the
@@ -3443,9 +3459,19 @@ plan with Claude as the client.
   asked once the page is idle and put in under them, Show more for the
   next page. A served post is told its counts in place (`freshen`), never
   moved; `<html data-feed-live>` same / changed / none, `data-feed-tab`.
-  On a build: Like (`POST /api/people?op=like`), Add a comment (its box in
+  A build's card at rest (feedcards, APP_UX13) is its head, picture, name,
+  one quiet line of how it was made and its size, and four controls: like,
+  comments, Open in the studio and More (`details.more-menu.post-more`:
+  Remix, Build it, Parts, Share, Follow its builder); 3D over the picture
+  shows under a mouse only with the pointer or the keyboard in the post;
+  no count says 0 (a Talk post's 0 replies neither); what was said shows
+  only once something has been (`.post-talk` hidden with no `.said-line`
+  until opened); the challenge's post is as tall as its words
+  (`align-self: start`). homefeed_check step 3 measures these at 390 and
+  1280 (and two builds' pictures in a phone's first two screens).
+  On a build: Like (`POST /api/people?op=like`), the comment button (its box in
   place, `GET op=comments` for the version, `POST op=comment`) and Follow
-  (`web/follow.js` `followButton`, a visitor's drawn without asking)
+  in More (`web/follow.js` `followButton`, a visitor's drawn without asking)
   each ask a visitor to sign in on the spot (`account.js` `askToSignIn`)
   and go on after, a new person's First steps offered only once it is
   done (a snackbar), the like put on the stream as drawn again for them
@@ -3458,8 +3484,8 @@ plan with Claude as the client.
   (`data-feed-turn`, `web/viewer3d.js` `open3d({spin: true})` in the
   picture's place on a 0.7 s hover with a fine pointer or a tap); Open in
   the studio `/app?view=<id>`, Remix `/app?copy=<id>`, Build it
-  `/app?view=<id>&build`, Parts `/m/<id>#parts`; a pill per how it was
-  made to its docs page (`MADE_DOCS`). Try it here (`data-feed-try`) puts
+  `/app?view=<id>&build`, Parts `/m/<id>#parts`; a link per how it was
+  made to its docs page (`MADE_DOCS`, `a.made`). Try it here (`data-feed-try`) puts
   `/app?view=<id>` in an iframe on the tap only; the app there starts the
   engine without threads (`src/boot/shell.html`: `crossOriginIsolated`
   false), and deploy.sh's `app_closed` lets the site's own pages frame it;
@@ -3802,9 +3828,12 @@ plan with Claude as the client.
   (`[data-on-part]` over the reply box, `op=talk_reply {part}`), each answer's
   `.talk-on-part` line; the studio asks `op=talk_asks&model=X` every 20 s
   while the model has asks and lights each new answer's part. Its 3D's
-  first view (`start3d margin: 0.08`, `view.js fitting` with the tools'
-  band as `foot`) holds the whole step about 8% clear of each edge and
-  above the tools: the flow projects all 32 corners (within 0.85 of the
+  first view (`start3d margin: 0.08`, `view.js fitting` in the clear part
+  of the room `inline.js over` says its tools, Open in the app, its hint
+  (shown only where it costs the model none of its size, `optional`)
+  and What changed's line leave, as every page's 3D view is framed,
+  pillroom) holds the whole step about 8% clear of each edge and
+  clear of all of them: the flow projects all 32 corners (within 0.85 of the
   frame's half, at the stage's own aspect) and hits each with
   `elementFromPoint` (the 3D itself, no button or hint over it); the frame
   is square under 600 px and 16:10 from 900, as a model's page; the ask
@@ -4055,10 +4084,16 @@ plan with Claude as the client.
   `talkPostHtml`, `api/_talk.js` `talkLatest` with `&reply=1`,
   `lastReply`): since homefeed (2026-11-23) Talk's newest threads are
   posts of the home's feed, each its board, title, first words and latest
-  reply (or "No replies yet"), Reply to `#reply`; `&talking=N` gives the
+  reply once it has one (feedcards: a thread with no reply yet says nothing
+  of it, its room hidden), Reply to `#reply`; `&talking=N` gives the
   newest comment under each model for the build posts. None where talk.sql
   is not applied (`ready: false`), never an empty post
-  (`tools/web/landing_check.mjs` talk, `tools/web/talk_flow.mjs` step 1).
+  (`tools/web/landing_check.mjs` talk: a reply line where the tally's
+  `data-replies` is over 0, no room shown where it is 0, title, link and
+  Reply always; `tools/web/talk_flow.mjs` step 1). Its attack:
+  bench/results/sheetswipe-2026-12-06/talk_attack_proxy.mjs rewrites Talk's
+  threads through a proxy (3 replies, none said; empty rooms shown) and the
+  check names both.
   The header (Gallery, Talk, Challenges, Docs), Menu and the footer's
   Community link `/talk` (`web/_shell.html`).
 - `talk in the owner's console` (`web/admin-talk.js`, `api/_console_talk.js`):

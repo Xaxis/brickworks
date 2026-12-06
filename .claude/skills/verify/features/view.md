@@ -164,6 +164,30 @@ picture the assistant is shown.
   ce (example Clear), sp (Start from a picture's plates, then a design,
   saved, reopened), sd (Describe it over a picture). On pre261 rp0, rk, rr,
   ru, hb, ce and sd fail: `begin` emptied the picture and the rest.
+  The picture's undo steps keep its place in the world (`_in_world`, as the
+  parts' steps do), so a step means the same place whatever the lift does
+  after it; `ModelStore.reference` stays in the file's coordinates under the
+  lift of the moment. Every move of the model's frame goes through
+  `ModelStore._frame_moved(world_by, lift_was)`: the web's settle (`_settle`),
+  a naming (`name_for_work`), its undo (`_put_naming`) and a world emptied in
+  place (the bar's Clear, a mosaic or LEGO Art: `_emptied_in_place`). A move
+  in the world takes the parts, views, lights, sub-model frames and every
+  place the history keeps, undo and redo alike (`Builder.move_history`: move
+  and add transforms, add covers by whole cells, scene lights, sub-model
+  frames, the picture's steps, store steps' identities with their lift); what
+  is kept in the file's coordinates (`ModelStore.reference`, `cut_kept`) is
+  said again by `world_by` less how far the lift followed; `framed(by)` puts
+  the picture and the cut shown (SeeInside) from the store. A lift change
+  alone never touches the history. `picrev2_probe` (`--prv2=` picks cases):
+  su (picture and part steps across the settle, picrev2 F1/P1), sn (a settle
+  after a naming, P5), fc (a cut and a delete across the settle, the file by
+  sha256), cn (a cut across a naming and a settle), lv, lp, cu, ae/ae1. `picrev_probe`
+  (`src/dev/picrev_probe.gd`, headless `tools/probe.sh picrev_probe --
+  --headless-ok`, `--pr=` picks cases): nw/op/sc (nothing carried onto another
+  model), ce, rn, ub, mv, lf (a lifted Untitled file named: the picture's undo
+  where it was laid, picrev F1), lf0, as/as0 (the autosave restored), cl (a
+  lifted file cleared, saved and reopened by sha256), st (settle, then a
+  fade). picdrop's tip failed lf 3 times (picrev r2_tip.log).
 - `camera controls`: orbit, pan, zoom, and framing what is built. `_built_bounds()`
   is what everything frames against, baseplate excluded. View > Viewpoint > Default view
   (0, `Main.default_view`) turns to the usual angle and frames what is built,
@@ -2124,7 +2148,8 @@ picture the assistant is shown.
   `Main._follows_steps`) keeps this bar up there: the phone's five or the
   follower's line, moved into `SimpleLayer.steps_slot` under Simple's row of
   Fit, Save and Share (sharetap: its coming moves no control), at
-  the whole model, Simple's model room starting under it; a part put down
+  step 1 or the step it was left at (stepstart; at the whole model it said
+  "Step 11 of 11" and Next did nothing), Simple's model room starting under it; a part put down
   goes in the step it shows (`Main._steps_in_simple`, `_place_step`); Full
   takes the bar back up (`_steps_out_of_simple`); another model or a new one
   puts it away (walk4, appwalk3 F7: a set fan saw no steps in Simple). Any
@@ -2138,6 +2163,29 @@ picture the assistant is shown.
   --case=over,early,startcopy`).
   Probe: `PROBE_SIZE=1280x800 tools/probe.sh follower_probe`, and 820x1180,
   390x844 (a stand-in library on --serve-port, 13321 unless named).
+- `steps open at step 1, and where they were left` (stepstart, APP_UX13 #1):
+  a model's steps open at step 1 (`StepsBar.start`), a set's own version in
+  Simple too (`Main._steps_in_simple`, no `to_end`); opened again by the
+  person, at the step it was left at, kept in the app's settings
+  (`ShellPrefs` "steps_at", `StepsBar._kept_key` -> place, the latest 60;
+  a middle step only: the first is where it opens anyway, a build left at
+  its end is done, and a shared model to look at keeps nothing), never in
+  the model's file: opening, stepping and closing change no byte of it nor
+  of Save's and make no undo. At the last step Next and End are off
+  (`_show_ends`), Back and Start at the empty plate; Done is the one lit blue
+  at a desk or a tablet, and a phone's Next is grey there, its step's number
+  saying "Done · step 11 of 11". New step (`steps_new`) stands on the
+  author's row beside Back and Next (a phone's More): the selection in a step
+  of its own after the one showing ("new"), one undo; nothing selected, the
+  steps as the timeline shows them made the model's own and the next part put
+  down starts a step after the last ("end": `Shell._close_step` with
+  `as_shown`, `StepsBar._open_end`, `place_where`), and Next step's E does
+  the same while the timeline is up (`StepsBar.end_step`; before, on a
+  model with no steps of its own E made every worked-out step one). There are no sub-model
+  ends to offer: the timeline runs the whole model, callouts included.
+  Probe: `PROBE_SIZE=1280x800 tools/probe.sh stepstart_probe`, and
+  `stepstart_phone_probe` at 390x844 (six sets on a stand-in library,
+  --serve-port 14191 unless named).
 - `find a step by what it places` (stepsearch, APP_UX9 #13): the timeline's
   find (`StepsBar._find`, beside its buttons, as wide as the row leaves it
   between 120 and 240 units, `FindSlot`; on a phone or a tablet Find…
@@ -3371,7 +3419,10 @@ picture the assistant is shown.
   (path_tracer.glsl `look.w` -2, every part grey at its own lightness;
   `_model_colour`, each pixel's colour over its luminance averaged; a
   camera's auto exposure and white balance over the whole first look was
-  judged worse and moved reds past their photographs, photoreal72, 5bu). Check:
+  judged worse and moved reds past their photographs, photoreal72, 5bu; no
+  meter, shoulder or S brings the whites to their photographs without pushing
+  reds and darks past theirs, the gap being where the light falls,
+  photoreal73, 5bv). Check:
   photoreal45's `measure45.py` (white's lit faces Oklab C on the studio's
   tables 0.038-0.047, round 44's 0.051-0.061) and `bytes_g3.txt` (paper,
   daylight and the bench byte for byte round 44's); `tone` (`PRODUCT_TONE` 0.5) bends the

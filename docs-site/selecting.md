@@ -76,7 +76,7 @@ Right-click a part and its menu has, from the top:
 - **Select everything joined to it**, **Select the same part**, **Select the same colour**.
 - **Hide** and **Show only the selection**.
 - **Copy**, **Duplicate**, **Delete**.
-- **Paint with** the colour in hand, **Split into smaller parts**, **Merge into bigger parts**, **Replace with the part in hand** and **Printed versions…**.
+- **Paint with** the colour in hand, **Split into smaller parts**, **Merge into bigger parts**, **Replace…** (the parts like it, a click on one swaps it) and **Printed versions…**.
 - **Swing on its hinge**, for a part that hangs from one.
 - **Move to previous step**, **Move to next step** and **Move to step…**, for the [build steps](/docs/instructions).
 - **Make a sub-assembly…** and **Properties**.

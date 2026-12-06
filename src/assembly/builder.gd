@@ -599,6 +599,64 @@ func forget_history() -> void:
 		forgot_hook.call(gone)
 
 
+## The model moved [param by] in the world with no step of its own
+## (ModelStore._frame_moved: the web's settle): every place the history keeps
+## in the world moves with it, undo and redo alike, so a step made before
+## gives back after it what it took, where the model now stands. Left, a
+## part's move made before the settle and undone after it went back the
+## settle's distance off, and so did the picture's (picrev2 P1, F1).
+## [param movers]: for a step whose payload another part of the app keeps,
+## its kind -> Callable(payload, by) returning the payload moved ("store":
+## ModelStore's identity, "reference": the picture's). Each step is changed
+## in place (settled and a picture's step are known by is_same), its payload
+## replaced, never changed: it can be what the model holds now.
+func move_history(by: Vector3, movers: Dictionary = {}) -> void:
+	if by == Vector3.ZERO:
+		return
+	var cells: Vector3 = by / BrickLattice.CELL
+	var whole := Vector3i(roundi(cells.x), roundi(cells.y), roundi(cells.z))
+	var off: Vector3 = (cells - Vector3(whole)).abs()
+	var in_cells: bool = maxf(off.x, maxf(off.y, off.z)) < 0.001
+	for steps: Array[Dictionary] in [_history, _redo]:
+		for step: Dictionary in steps:
+			_step_moved(step, by, whole if in_cells else null, movers)
+
+
+func _step_moved(step: Dictionary, by: Vector3, cells: Variant, movers: Dictionary) -> void:
+	var kind: String = str(step.get("undo", ""))
+	match kind:
+		"group":
+			for inner: Variant in step.get("steps", []):
+				_step_moved(inner, by, cells, movers)
+		"move":
+			step["transform"] = (step["transform"] as Transform3D).translated(by)
+		"add":
+			if step.has("transform"):
+				step["transform"] = (step["transform"] as Transform3D).translated(by)
+			# Its cover with it, by whole cells; worked out again from the part
+			# where the move is not whole cells.
+			var cover: Variant = step.get("cover")
+			if cover is Array:
+				if cells is Vector3i:
+					step["cover"] = BrickLattice.cover_moved(cover, cells)
+				else:
+					step.erase("cover")
+		"scenelights":
+			step["take"] = SceneLights.moved(step.get("take", []), by)
+			step["put"] = SceneLights.moved(step.get("put", []), by)
+		"sectionlines":
+			if step.get("frames") is Dictionary:
+				var framed: Dictionary = {}
+				var frames: Dictionary = step["frames"]
+				for path: Variant in frames:
+					framed[path] = (frames[path] as Transform3D).translated(by)
+				step["frames"] = framed
+		_:
+			var mover: Callable = movers.get(kind, Callable())
+			if mover.is_valid() and step.has(kind):
+				step[kind] = mover.call(step[kind], by)
+
+
 ## Take back the newest thing done. [param person]: the person's own undo,
 ## for whom a lift is the newest thing done while nothing is recorded since
 ## (put back where it stood, nothing else: EditVerbs says so). A session's

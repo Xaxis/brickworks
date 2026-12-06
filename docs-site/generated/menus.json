@@ -487,9 +487,9 @@
 				},
 				{
 					"name": "replace",
-					"words": "Replace with the part in hand",
+					"words": "Replace…",
 					"key": "Alt+R",
-					"tip": "Swap the selection for the part you hold, each in its own colour"
+					"tip": "Swap the selection for another part: the parts like it are listed, and a click on one puts it in its place, each in its own colour. With a part in hand, that part"
 				},
 				{
 					"name": "find_replace",
@@ -1728,9 +1728,9 @@
 		},
 		{
 			"name": "replace",
-			"words": "Replace with the part in hand",
+			"words": "Replace…",
 			"key": "Alt+R",
-			"tip": "Swap the selection for the part you hold, each in its own colour"
+			"tip": "Swap the selection for another part: the parts like it are listed, and a click on one puts it in its place, each in its own colour. With a part in hand, that part"
 		},
 		{
 			"name": "printed_versions",

@@ -53,7 +53,11 @@ try {
       return new Response(String(audits.length), { status: 200 });
     }
     if (where.pathname === "/auth/v1/admin/users") return new Response(JSON.stringify({ users }), { status: 200 });
-    if (watching && where.pathname.startsWith("/rest/v1/") && (!["GET", "HEAD"].includes(method) || where.pathname.startsWith("/rest/v1/rpc/"))) {
+    // rpc/oc_session_of is the session's read, held SESSION_HELD_MS (5 s) an instance (api/_auth.js), so whether a
+    // chat asks it again is how long the box took, not something written: on a loaded box (12-04, load 42 on 24
+    // cores) a chat outlasted the hold and the list gained it. session_standing, never held, stays listed.
+    if (watching && where.pathname.startsWith("/rest/v1/") && where.pathname !== "/rest/v1/rpc/oc_session_of"
+      && (!["GET", "HEAD"].includes(method) || where.pathname.startsWith("/rest/v1/rpc/"))) {
       writes.push(`${method} ${where.pathname.slice(9)}`);
     }
     return inner(url, init);

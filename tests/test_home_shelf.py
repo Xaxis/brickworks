@@ -114,7 +114,7 @@ def test_todays_answers_lead_with_the_newest_real_build_and_the_challenge_third(
         for href in (f"/app?view={model}", f"/app?copy={model}", f"/app?view={model}&amp;build", f"/m/{model}#parts"):
             assert f'href="{href}"' in post, (model, href)
         assert f'<a href="/m/{model}">' in post
-        assert re.search(r'class="pill" href="/docs/[a-z-]+" data-made="', post), "how it was made, to its docs"
+        assert re.search(r'class="made" href="/docs/[a-z-]+" data-made="', post), "how it was made, to its docs"
         assert f'data-like="{model}"' in post and f'data-say="{model}"' in post and 'data-follow="' in post
     # The challenge keeps the ids web/landing.js says its days left in.
     for one in ("challenge-when", "challenge-left", "challenge-h", "challenge-brief", "challenge-days", "challenge-go"):

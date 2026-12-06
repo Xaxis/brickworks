@@ -462,15 +462,25 @@ static func _corners(shape: Lbm.PartMesh) -> Dictionary:
 	var middle: Vector3 = (low + high) * 0.5
 	var cells: Dictionary = {}
 	var near: Dictionary = {}
+	## colour -> {corner: true}: the corners read.
+	var read: Dictionary = {}
 	var reach: float = NEAR / CELL
 	for list: Array in lists:
 		var colour: int = list[0]
 		if not cells.has(colour):
 			cells[colour] = {}
 			near[colour] = {}
+			read[colour] = {}
 		var mine: Dictionary = cells[colour]
 		var close: Dictionary = near[colour]
+		var done: Dictionary = read[colour]
 		for point: Vector3 in list[1] as PackedVector3Array:
+			# A corner is every one of its triangles', and gives the same cells
+			# each time: read once, a shape's first look at a lift after a
+			# move in a copy is what a person waits on (liftframe).
+			if done.has(point):
+				continue
+			done[point] = true
 			var at: Vector3 = (point - middle) / CELL
 			mine[Vector3i(roundi(at.x), roundi(at.y), roundi(at.z))] = true
 			for x: int in range(roundi(at.x - reach), roundi(at.x + reach) + 1):

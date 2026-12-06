@@ -482,7 +482,11 @@ func _case_undomid() -> void:
 	b = await _put("3003", 1, _base_point(0.4, 0.3))
 	await _seat_done()
 	_builder.clear_selection()
-	var tile: Control = _simple.call("tile_of", "3005")
+	# The 1 x 1 as a person reaches it: its tile, or the sheet of every brick
+	# where its row has no room for it (_reach_tile).
+	var tile: Control = await _reach_tile("3005")
+	if not _check("...the 1 x 1 reached on the tray (its tile, or the sheet of every brick)", tile != null):
+		return
 	if _desktop:
 		await _click(tile.get_global_rect().get_center())
 	else:

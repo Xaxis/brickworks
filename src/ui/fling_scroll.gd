@@ -37,8 +37,21 @@
 ## it (focus, its caret where the finger was, the keyboard); held still
 ## [constant HOLD_MS], it has the press, and the drag after selects its
 ## words, as on a phone.
+##
+## A field in something else a finger drags is held the same way, and its
+## drag is that thing's: a phone sheet's head ([constant DRAGS]), which the
+## Parts sheet's search fills. Moved into the head out of the bin's list
+## (binsearch), the search took a finger's press for itself, focused, and
+## the head under it never heard the swipe: the sheet stayed half way and
+## the field was left typed in (rel-m379's phone check, sheetswipe).
 class_name FlingScroll
 extends Node
+
+## The meta of a control a finger drags by a field in it, as a list is
+## dragged by one: a Callable given the field's own press, moves and lift,
+## as the control would have heard them had the field let them pass
+## (PhoneShell.Sheet's head).
+const DRAGS := &"finger_drags"
 
 ## iOS's normal deceleration: what a throw's speed is a millisecond later.
 const DECELERATION := 0.998
@@ -93,6 +106,10 @@ var _way: Way = Way.UNKNOWN
 var _travel := Vector2.ZERO
 var _still := PressHold.new()
 var _field_lists: Array = []
+## Or what the field is in that a finger drags ([constant DRAGS]), and the
+## field's own press, given it first once the finger is known to drag.
+var _field_drags := Callable()
+var _field_press: InputEventMouseButton
 ## The field is hearing what it was given.
 var _giving: bool = false
 
@@ -157,7 +174,7 @@ func _heard(event: InputEvent) -> void:
 			var list := (_lists[id] as WeakRef).get_ref() as ScrollContainer
 			if list == null:
 				_lists.erase(id)
-			elif list.is_visible_in_tree():
+			elif list.is_visible_in_tree() and _under(list, press.position):
 				_seen[id] = []
 		_look()
 		set_process(true)
@@ -174,6 +191,22 @@ func _process(delta: float) -> void:
 	_glide(delta * 1000.0)
 	if not _down and _gliding.is_empty():
 		set_process(false)
+
+
+## Whether the window's point [param at], where a press came down as the
+## window heard it, is on [param list]: a finger moves, and throws, only the
+## lists it came down on. Every list showing was looked at, so a list the app
+## put somewhere else while a finger was down elsewhere was thrown at the
+## lift as if the finger had moved it: a finger dragging the Parts sheet's
+## handle up made the sheet tall enough to lay its bin out whole, the bin put
+## its list at its search again, 92 units up, and the lift threw the list off
+## its search to its top (bin_list_top at 375 x 667, 6 swipes in 16,
+## binsearch152). The window's point is the one a probe's touch is made at
+## from a control (root's final transform after the control's screen
+## transform).
+func _under(list: ScrollContainer, at: Vector2) -> bool:
+	var to_window: Transform2D = get_tree().root.get_final_transform() * list.get_screen_transform()
+	return Rect2(Vector2.ZERO, list.size).has_point(to_window.affine_inverse() * at)
 
 
 ## Where each list looked at stands now.
@@ -327,7 +360,8 @@ func _set_fields_aside() -> void:
 		if field == null:
 			_fields.erase(id)
 		elif field.focus_mode != Control.FOCUS_NONE and field.is_visible_in_tree() \
-				and not field.has_focus() and not _lists_round(field).is_empty():
+				and not field.has_focus() and (not _lists_round(field).is_empty() \
+				or _drags_round(field).is_valid()):
 			_set_aside.append([weakref(field), field.focus_mode])
 			field.focus_mode = Control.FOCUS_NONE
 	if not _set_aside.is_empty():
@@ -343,8 +377,9 @@ func _put_fields_back() -> void:
 
 
 ## What a finger does on a field in a list, before the field hears it: a
-## drag drags the list; a tap is given the field when it lifts, a hold
-## once it has held. A mouse's go through, as does what the field is given.
+## drag drags the list (or what it is in that a finger drags); a tap is
+## given the field when it lifts, a hold once it has held. A mouse's go
+## through, as does what the field is given.
 func _on_field_input(event: InputEvent, field: LineEdit) -> void:
 	if _giving:
 		return
@@ -354,11 +389,14 @@ func _on_field_input(event: InputEvent, field: LineEdit) -> void:
 			if not (_down and _by_touch) or _press == null:
 				return
 			_field_lists.clear()
-			for list: ScrollContainer in _lists_round(field):
-				_field_lists.append([weakref(list), _scroll_of(list), Vector2.ZERO])
-			if _field_lists.is_empty():
+			_field_drags = _drags_round(field)
+			if not _field_drags.is_valid():
+				for list: ScrollContainer in _lists_round(field):
+					_field_lists.append([weakref(list), _scroll_of(list), Vector2.ZERO])
+			if _field_lists.is_empty() and not _field_drags.is_valid():
 				return
 			field.accept_event()
+			_field_press = button.duplicate()
 			_on_field = weakref(field)
 			_way = Way.UNKNOWN
 			_travel = Vector2.ZERO
@@ -372,6 +410,8 @@ func _on_field_input(event: InputEvent, field: LineEdit) -> void:
 			# its lift, once this lift is through.
 			if _way == Way.UNKNOWN and _lift != null:
 				_give.call_deferred([_press, _lift])
+			elif _way == Way.DRAGGING and _field_drags.is_valid():
+				_field_drags.call(button)
 		return
 	var motion := event as InputEventMouseMotion
 	if motion == null or _on_field == null or _on_field.get_ref() != field or _way == Way.HELD:
@@ -385,7 +425,14 @@ func _on_field_input(event: InputEvent, field: LineEdit) -> void:
 		if _travel.length() <= Phone.px(get_viewport(), SLOP):
 			return
 		_way = Way.DRAGGING
-	_drag_lists(motion.relative)
+		# What it is in hears the press where the finger came down, so it
+		# follows the finger from there.
+		if _field_drags.is_valid():
+			_field_drags.call(_field_press)
+	if _field_drags.is_valid():
+		_field_drags.call(motion)
+	else:
+		_drag_lists(motion.relative)
 
 
 ## The lists round the field moved by the finger's [param by], as
@@ -429,6 +476,22 @@ func _give(events: Array) -> void:
 	for event: InputEvent in events:
 		get_tree().root.push_input(event)
 	_giving = false
+
+
+## What [param control] is in that a finger drags ([constant DRAGS]), as
+## its Callable: none where a list that scrolls is nearer, which takes the
+## drag as it always has.
+static func _drags_round(control: Control) -> Callable:
+	var up: Node = control.get_parent()
+	while up != null and not up is Window:
+		var list := up as ScrollContainer
+		if list != null and (list.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
+				or list.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED):
+			return Callable()
+		if up.has_meta(DRAGS):
+			return up.get_meta(DRAGS)
+		up = up.get_parent()
+	return Callable()
 
 
 ## The lists round [param control] that scroll, innermost first.

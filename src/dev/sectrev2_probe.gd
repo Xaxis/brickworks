@@ -675,7 +675,11 @@ func _aims() -> Array:
 func _sizes() -> Array:
 	var runs: Array = []
 	for _n: int in 9:
+		# Its own key since liftframe (shape_revision since liftframe2): moved
+		# too, or each run reads the kept.
 		_world.revision += 1
+		_world.model_revision += 1
+		_world.shape_revision += 1
 		var at: int = Time.get_ticks_usec()
 		ModelSize.of_model(_world, _world.library, _store.scenery)
 		runs.append((Time.get_ticks_usec() - at) / 1000.0)

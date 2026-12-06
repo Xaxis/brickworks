@@ -15,7 +15,7 @@
 ## on --serve-port, 13321 unless named) answering omr-346-2:
 ##   A. Simple, the set opened in it as Make your own version opens it: its
 ##      step bar up there, in Simple's place for it, with Back and Next, at
-##      the whole model, the model's room under it (walk4, appwalk3 F7); Full,
+##      its first step (stepstart), the model's room under it (walk4, appwalk3 F7); Full,
 ##      the bar back in Full's column and still up, step 5: every corner of
 ##      the model's box is inside the view, and the box takes a fair share of
 ##      it (rough edge 13);
@@ -221,9 +221,11 @@ func _simple_then_steps() -> void:
 	_check("...with Back and Next a finger reaches (%s)" % ", ".join(named.keys().filter(
 		func(key: String) -> bool: return key in ["steps_back", "steps_at", "steps_next", "steps_parts", "steps_more"])),
 		named.has("steps_back") and named.has("steps_next") and _steps.is_visible_in_tree())
-	var at_open: Array = _steps.page_state().get("at", [0, 0])
-	_check("...at the whole model, as Simple shows it (step %d of %d)" % [int(at_open[0]), int(at_open[1])],
-		int(at_open[1]) > 1 and int(at_open[0]) == int(at_open[1]))
+	# At its first step, as a booklet opens (stepstart): at the whole model it
+	# said "Step 11 of 11" and Next did nothing (APP_UX13 #1).
+	var first: Instructions.Step = _steps.current_step()
+	_check("...at its first step, as a booklet opens (step %d of %d)" % [first.number if first != null else -1,
+		_steps_count()], first != null and first.number == 1 and _steps_count() > 1)
 	if slot != null and up:
 		var room: Rect2 = (_main.get("_simple") as Node).call("model_room", _main.get_viewport().get_visible_rect())
 		_check("...and the model's room starts under the bar (%d, the bar's foot %d)"

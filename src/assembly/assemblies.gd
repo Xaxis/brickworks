@@ -3520,9 +3520,15 @@ func _index() -> void:
 	_model_walked += world.brick_count()
 
 
-## The model as the index is kept for.
+## The model as the index is kept for: which parts it holds, in their order,
+## and their paths (BrickWorld.parts_revision and paths_written), which a part
+## lifted, put back, moved or painted changes none of. Each list holds the
+## parts themselves, so a part moved or painted is read where it is and as it
+## is now. Made again after a lift, the walk and the index of Orthanc's 10,101
+## parts were most of the frame that picks a lifted copy again (liftframe), and
+## after a paint or a move most of the frame of the next pick (liftframe2).
 func _model() -> Array:
-	return [world.generation(), world.revision, BrickWorld.paths_written, scenery.size()]
+	return [world.generation(), world.parts_revision, BrickWorld.paths_written, scenery.size()]
 
 
 ## [method content] of every assembly at once, path -> its content: one
@@ -3572,6 +3578,12 @@ func exact_match(a: Array, b: Array) -> Dictionary:
 	var none: Dictionary = {"at": Transform3D.IDENTITY, "mirrored": false, "score": 0,
 		"exact": false, "bases": false}
 	if a.is_empty() or a.size() != b.size():
+		return none
+	# Other colours: neither as it is nor mirrored (a mirror never recolours a
+	# part) is each part on one in its colour, and it was mirrored to find so,
+	# each of its shapes weighed by Mirror the first time ([method
+	# best_match]). The one caller reads a fit only when it is exact.
+	if not _same_colours(a, b):
 		return none
 	var tally: Dictionary = {}
 	for item: Dictionary in a:
@@ -3662,6 +3674,17 @@ func best_match(a: Array, b: Array) -> Dictionary:
 		# could only tie, and a tie does not replace it.
 		if mirrored and bool(best["exact"]) and bool(best["bases"]):
 			break
+		# Every part laid as it is, each turned as it is, but not exactly: a
+		# mirrored fit lays no more and none turned more as it is, so it
+		# replaces this one only laid exactly, every part in its colour on
+		# one of b's, one for one. A mirror moves and turns parts and never
+		# recolours one, so where a and b hold other colours it cannot. A
+		# paint in one copy so tried the copy mirrored, and Mirror weighed
+		# each of its shapes for the first time: on Orthanc, 209 ms of the
+		# lift after it, 19 shapes (reds376, mirrorwarm).
+		if mirrored and int(best["score"]) == a.size() and bool(best["bases"]) \
+				and not _same_colours(a, b):
+			break
 		var from: Array = a.map(func(item: Dictionary) -> Dictionary:
 			return _mirrored(item)) if mirrored else a
 		var found: Dictionary = _rigid_match(from, b)
@@ -3677,6 +3700,25 @@ func best_match(a: Array, b: Array) -> Dictionary:
 			best = found
 			best["mirrored"] = mirrored
 	return best
+
+
+## Whether [param a] and [param b] hold as many parts of each colour: what
+## any fit laying each part of one exactly on a part of the other needs,
+## mirrored or not.
+static func _same_colours(a: Array, b: Array) -> bool:
+	if a.size() != b.size():
+		return false
+	var tally: Dictionary = {}
+	for item: Dictionary in a:
+		var colour: int = int(item["color"])
+		tally[colour] = int(tally.get(colour, 0)) + 1
+	for item: Dictionary in b:
+		var colour: int = int(item["color"])
+		var left: int = int(tally.get(colour, 0))
+		if left <= 0:
+			return false
+		tally[colour] = left - 1
+	return true
 
 
 func _rigid_match(a: Array, b: Array, exact_only: bool = false) -> Dictionary:
@@ -4102,8 +4144,11 @@ static func _trial(ctx: Dictionary) -> Dictionary:
 var _frames_kept: Array = []
 
 
+## The frames read where each part stands and what colour it is (best_match),
+## so they look again at every change of the model (model_revision), not only
+## at one of the tree's parts ([method _model]).
 func _frames_key() -> Array:
-	return _model() + [world.unit_steps.hash(), lift.call()]
+	return _model() + [world.model_revision, world.unit_steps.hash(), lift.call()]
 
 
 ## One pass of [method file_frames] over [param ctx]'s copies, each but

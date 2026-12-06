@@ -308,8 +308,8 @@ func _rebuild() -> void:
 	var in_sight: int = bin.first_in_sight()
 	if bin.get_parent() != null:
 		bin.get_parent().remove_child(bin)
-	# Prints and List back at the bin's foot before the head they stand in
-	# is freed with its sheet.
+	# The search back in the bin before the head it stands in is freed with
+	# its sheet.
 	bin.set_head(null, null)
 	if _name.get_parent() != null:
 		_name.get_parent().remove_child(_name)
@@ -565,8 +565,9 @@ func _build() -> void:
 	# Drawn for this layout's points to the unit: a phone turned has others.
 	bin.draw_at(_k)
 	bin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# On a screen too short for the bin's rows (a phone on its side) its
-	# Prints and List stand here beside Done (PartsBin.short).
+	# Its search stands in the head beside Done, kept in place as the list
+	# scrolls (PartsBin.set_head).
+	_parts.head_for_field()
 	bin.set_head(_parts.handle, _parts.done)
 	# A part picked is in hand: the sheet goes, and the model is all there.
 	# So does a construction or a sub-assembly, held whole (Techniques,
@@ -1126,6 +1127,13 @@ func _chose(what: String) -> void:
 				shell.run("delete")
 			else:
 				shell.run("mode_delete" if verbs.mode != "delete" else "mode_select")
+
+
+## The parts sheet out, if it is not: Replace… lists there the parts like
+## the selection, a tap on one swapping it (Shell._replace).
+func open_parts() -> void:
+	if not _parts.is_open():
+		_toggle(_parts, "half")
 
 
 func _toggle(sheet: Sheet, how: String) -> void:
@@ -2021,6 +2029,10 @@ class Sheet extends PanelContainer:
 	var _drag_from: float = -1.0
 	var _drag_height: float = 0.0
 	var _height: float = 0.0
+	## A press on a button in the head, and whether its finger has gone
+	## far enough to drag the sheet (_button_input).
+	var _button_press: InputEventMouseButton
+	var _button_drags: bool = false
 
 	func _ready() -> void:
 		visible = false
@@ -2053,6 +2065,15 @@ class Sheet extends PanelContainer:
 		head.gui_input.connect(_head_input)
 		column.add_child(head)
 		handle = head
+		# A swipe begun anywhere on the head moves the sheet, as a phone's
+		# sheet moves: on its field (FlingScroll holds a finger's press on
+		# it until it is a tap) and on its buttons (_button_input), not only
+		# on the strip they leave free. The Parts sheet's search filled the
+		# head's middle (binsearch), and a swipe there focused the search and
+		# left the sheet half way (rel-m379's phone check, sheetswipe).
+		if edge == "foot":
+			head.set_meta(FlingScroll.DRAGS, _head_input)
+			head.child_entered_tree.connect(_hand_drags)
 		# The grip: a short rounded line at its top middle. A tablet's
 		# panel is not dragged.
 		if edge == "foot":
@@ -2117,16 +2138,29 @@ class Sheet extends PanelContainer:
 		button.pressed.connect(action)
 		handle.add_child(button)
 		handle.move_child(button, done.get_index())
-		# A sheet from the foot has its grip at the head's top middle, where
-		# only the title stood: with buttons across the middle (German's
-		# "Einstellungen" at 390), the grip lay on a button's edge. The
-		# head grows by the grip's room and its row sits under it.
-		if edge == "foot":
-			handle.custom_minimum_size.y = phone.p(Phone.TARGET + 4.0 + 6.0)
-			for child: Node in handle.get_children():
-				(child as Control).size_flags_vertical = Control.SIZE_SHRINK_END
-			_title.custom_minimum_size.y = phone.p(Phone.TARGET)
+		_grip_over_row()
 		return button
+
+	## The head given to a field in the title's place, as wide as the head
+	## leaves it: the Parts sheet's search (PartsBin.set_head), its words
+	## the sheet's name. Called before the field is put in the head, which
+	## stands as Done stands.
+	func head_for_field() -> void:
+		_title.visible = false
+		_grip_over_row()
+
+	## A sheet from the foot has its grip at the head's top middle, where
+	## only the title stood: with buttons across the middle (German's
+	## "Einstellungen" at 390), the grip lay on a button's edge, and with the
+	## Parts sheet's search across its head nothing was left to drag. The
+	## head grows by the grip's room and its row sits under it.
+	func _grip_over_row() -> void:
+		if edge != "foot":
+			return
+		handle.custom_minimum_size.y = phone.p(Phone.TARGET + 4.0 + 6.0)
+		for child: Node in handle.get_children():
+			(child as Control).size_flags_vertical = Control.SIZE_SHRINK_END
+		_title.custom_minimum_size.y = phone.p(Phone.TARGET)
 
 	## The head inside the sheet's width: a button that gives way
 	## ("gives_way") is put away while the head with it is wider than the
@@ -2246,7 +2280,12 @@ class Sheet extends PanelContainer:
 		return room.y * 0.5
 
 	func _place() -> void:
-		if state == "closed":
+		# A sheet taken off the screen has no room to be placed in: turned,
+		# PhoneShell._rebuild takes the old sheets out and frees them, and the
+		# place their least size asked as the bin left them came after, a
+		# script error on every turn with a sheet open (binsearch150's measure,
+		# pre261's too).
+		if state == "closed" or not is_inside_tree():
 			return
 		var room: Vector2 = _room()
 		# Typed in with the keyboard up: the whole room above the keyboard,
@@ -2308,6 +2347,48 @@ class Sheet extends PanelContainer:
 			var by: float = (moved.global_position.y - _drag_from)
 			_height = clampf(_drag_height - by, phone.p(60), _height_for("full"))
 			_place()
+
+	## Each button that comes into the head, or into what comes into it (the
+	## search's photo button), hands a finger's drag to the head. Once for
+	## this sheet: the bin's search goes to a new sheet's head on a turn.
+	func _hand_drags(node: Node) -> void:
+		var button := node as BaseButton
+		if button != null and button.get_meta(&"head_drags", 0) != get_instance_id():
+			button.set_meta(&"head_drags", get_instance_id())
+			button.gui_input.connect(_button_input.bind(button))
+		for child: Node in node.get_children():
+			_hand_drags(child)
+
+	## A press on a button in the head is the button's while the finger
+	## stays within a tap's wobble; past it, the press is let go, as a list
+	## lets go of a row's (NOTIFICATION_SCROLL_BEGIN), so the lift is no tap,
+	## and the head has the drag from where the finger came down.
+	func _button_input(event: InputEvent, button: BaseButton) -> void:
+		if edge != "foot" or not handle.is_ancestor_of(button):
+			return
+		var press := event as InputEventMouseButton
+		if press != null and press.button_index == MOUSE_BUTTON_LEFT:
+			if press.pressed:
+				_button_press = press.duplicate()
+				_button_drags = false
+			else:
+				_button_press = null
+				if _button_drags:
+					_button_drags = false
+					button.accept_event()
+					_head_input(press)
+			return
+		var moved := event as InputEventMouseMotion
+		if moved == null or _button_press == null or (moved.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+			return
+		if not _button_drags:
+			if moved.global_position.distance_to(_button_press.global_position) <= phone.p(FlingScroll.SLOP):
+				return
+			_button_drags = true
+			button.propagate_notification(NOTIFICATION_SCROLL_BEGIN)
+			_head_input(_button_press)
+		button.accept_event()
+		_head_input(moved)
 
 	## Let go: the nearest of half and the whole screen, or away.
 	func _settle() -> void:

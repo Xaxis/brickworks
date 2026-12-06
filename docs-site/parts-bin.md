@@ -10,7 +10,7 @@ nav: The parts bin
 description: Find any part by name, number, shape or a photo, keep the ones you use, and choose its colour.
 ---
 
-The parts bin is where every part comes from. It is the top of the left-hand column; [[/]] goes straight to its search, opening the bin if it was put away (**View › Panels › Parts bin** shows or hides it).
+The parts bin is where every part comes from. It is the top of the left-hand column; [[/]] goes straight to its search, opening the bin if it was put away (**View › Panels › Parts bin** shows or hides it). On a phone it is the **Parts** sheet: see [the parts sheet](/docs/phone#parts).
 
 <!-- covers
 ui:parts bin
@@ -79,7 +79,7 @@ Select a part, or take one in hand, and choose **Fits**: the bin lists what fits
 
 ## Like this {#like-this}
 
-**Like this** lists parts of its size and kind first, those real sets use most, then the rest of its size (a 2 × 4 brick's Plate 2 × 4 and Tile 2 × 4), then its kind in other sizes. Double-click one, or tap it on a phone, and every selected part is swapped for it, keeping its place, turn, colour and step.
+**Like this** lists parts of its size and kind first, those real sets use most, then the rest of its size (a 2 × 4 brick's Plate 2 × 4 and Tile 2 × 4), then its kind in other sizes. Click one, or tap it, and every selected part is swapped for it, keeping its place, turn, colour and step. **Edit › Replace…**, or Replace… on a part's right-click menu, opens it for the selection.
 
 ## Choose a colour {#colours}
 

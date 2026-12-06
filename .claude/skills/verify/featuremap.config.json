@@ -708,7 +708,7 @@
       "kind": "ui",
       "label": "replace part",
       "entry": "src/assembly/builder.gd",
-      "reach": "godot --path .  (select, hold another part, Edit, Replace with the part in hand)",
+      "reach": "godot --path .  (select, Edit, Replace…, a click in Like this; or hold another part first and Replace… swaps for it)",
       "area": "building"
     },
     {
@@ -2522,6 +2522,13 @@
       "label": "POST /api/account?op=age",
       "entry": "api/account.js",
       "reach": "curl -s -X POST -H 'authorization: Bearer <session>' -d '{\"month\":3,\"year\":2000}' https://brickworks.diy/api/account?op=age",
+      "area": "account"
+    },
+    {
+      "kind": "api",
+      "label": "POST /api/account?op=claim",
+      "entry": "api/_oc.js",
+      "reach": "set -a; . ./.env; set +a; tools/release/live_db.sh claimlink node tools/web/orangecheck_check.mjs   (Connect stood in: the claim link only after a code emailed in the last five minutes, for the caller's own Connect account, never a test account's without OC_CONNECT_TEST_ACCOUNTS=1 or on a deployment, never in a log line; each Connect answer in its words)",
       "area": "account"
     },
     {
@@ -5794,6 +5801,13 @@
       "area": "building"
     },
     {
+      "kind": "cli",
+      "label": "mirrorwarm probe",
+      "entry": "src/dev/mirrorwarm_probe.gd",
+      "reach": "tools/probe.sh mirrorwarm_probe   (headless, Orthanc with copies: the lift's ask after a paint in a copy under 50 ms cold and weighing no shape, the words and every best_match/exact_match as pre261's, no frame of the paint-then-lift walk over 33 ms)",
+      "area": "building"
+    },
+    {
       "kind": "ui",
       "label": "ball joints by hand",
       "entry": "src/assembly/joint_snap.gd",
@@ -6917,7 +6931,7 @@
       "kind": "ui",
       "label": "the home page's feed",
       "entry": "web/home-feed.js",
-      "reach": "https://brickworks.diy/   (#stream: builds, Talk threads with their latest reply, the month's challenge with its entries, Try it here, builders to follow, photos of builds, each a post (web/home-feed.js postHtml), the first six in the page as served (tools/web/home_shelf.mjs), the rest after with nothing moving; on each build Like, Add a comment, Follow (asking a visitor to sign in on the spot), Share, 3D, Open in the studio, Remix, Build it, Parts; node tools/web/homefeed_check.mjs --url=... [--signed-in] [--try-start], node tools/web/landing_check.mjs --url=...)",
+      "reach": "https://brickworks.diy/   (#stream: builds, Talk threads with their latest reply, the month's challenge with its entries, Try it here, builders to follow, photos of builds, each a post (web/home-feed.js postHtml), the first six in the page as served (tools/web/home_shelf.mjs), the rest after with nothing moving; on each build at rest Like, comments, Open in the studio and More (Remix, Build it, Parts, Share, Follow; each act asking a visitor to sign in on the spot), 3D over its picture, no count of 0; node tools/web/homefeed_check.mjs --url=... [--signed-in] [--try-start], node tools/web/landing_check.mjs --url=...)",
       "area": "web"
     },
     {
@@ -7370,6 +7384,13 @@
     },
     {
       "kind": "ui",
+      "label": "claim your orangecheck account",
+      "entry": "web/settings.js",
+      "reach": "<deployment>/settings#oc-part signed in to an account Connect made one for (never a test account's on a deployment): Your orangecheck account, Claim your orangecheck account; tools/web/docs_shots_flow.mjs --manifest=bench/results/claimlink-2026-12-05/claim_shots.json stands in every state",
+      "area": "account"
+    },
+    {
+      "kind": "ui",
       "label": "the console's sign-in switches",
       "entry": "web/admin-switches.js",
       "reach": "<deployment>/admin#switches as MASTER_EMAIL, Sign in with Google and GitHub (on a checkout: relay_server.mjs --ways-stand-in --owner=<throwaway>)",
@@ -7729,7 +7750,7 @@
       "kind": "ui",
       "label": "more like this and the stack in simple",
       "entry": "src/ui/simple_layer.gd",
-      "reach": "in Simple, a finger or the mouse held still 480 ms on a placed part lifts it and what stands on it (Carry.riders) a little, lit; let go there and More like this opens (SimpleMore.open_like: the part first, lit, its family next by SimpleMore.family_key, nearest first, then its kind), and a tap swaps the placed part for the one tapped (SimpleLayer.more_swap: Builder.replace_selection, one Undo) or the sheet says why not (no room, nothing under it, off the plate, a part it holds left in the air: Builder.left_in_the_air, which asks every part joined to it over, under and at a studded side and every sticker on it, as Full's Replace does); dragged instead, the stack (and the stickers on it) moves with Full's lift, chosen in one change (Builder.select_bricks), lays on studs as one Undo and stays selected so Copy copies it; a part Simple leaves as it is on it, or a sticker on a side, refuses the lift with words. Simple's controls are made again when the language changes and fit in de, fr and es at 100% and 150%  (tools/probe.sh simplemore2_probe, simplemore3_probe, smrev_probe; docs/simple#hold; docs/SIMPLE_MORE.md)",
+      "reach": "in Simple, a finger or the mouse held still 480 ms on a placed part lifts it and what stands on it (Carry.riders) a little, lit; let go there and More like this opens (SimpleMore.open_like: the part first, lit, its family next by SimpleMore.family_key, nearest first, then its kind), and a tap swaps the placed part for the one tapped (SimpleLayer.more_swap: Builder.replace_selection, one Undo) or the sheet says why not (no room, nothing under it, off the plate, a part it holds left in the air: Builder.left_in_the_air, which asks every part joined to it over, under and at a studded side and every sticker on it, as Full's Replace does); dragged instead, the stack (and the stickers on it) moves with Full's lift, chosen in one change (Builder.select_bricks), lays on studs as one Undo and stays selected so Copy copies it; a part Simple leaves as it is on it, or a sticker on a side, refuses the lift with words. Simple's controls are made again when the language changes and fit in de, fr and es at 100% and 150%  (tools/probe.sh simplemore2_probe, simplemore3_probe, smrev_probe; docs/simple-editing#hold; docs/SIMPLE_MORE.md)",
       "area": "building"
     },
     {
@@ -7934,6 +7955,13 @@
       "entry": "src/dev/phonewalk2_probe.gd",
       "reach": "PROBE_TIMEOUT=1500 tools/probe.sh phonewalk2_probe --pictures=DIR   (windowed, 940x940 by its header; 390x844 at 100 and 130%, 430x932, 844x390 at 100 and 130%: Save's name asked and typed in with a browser's keyboard up (336 or 209 CSS px), its field, Save, Cancel and its top on the screen and above the keyboard, its title (and its question, at 130% on its side) given up only while the keyboard leaves no room and back after, the field still taking letters; in Simple a notice's line put away while More's sheet is up and back once it is shut; MEASURE lines with the dialog's top)",
       "area": "building"
+    },
+    {
+      "kind": "lib",
+      "label": "the app's finish of a design's plain faces",
+      "entry": "src/ai/faces_finish.gd",
+      "reach": "tools/probe.sh faces_finish_probe   (FacesFinish: after a design from outside's last save, or a bench's end save with \"finish\": true, the surface pass's findings and the design's own texture on its plain faces laid as one undo step, shape within a plate, no joint over its load, the save saying so in one line; src/dev/faces_finish_run.gd runs it on model files and measures)",
+      "area": "assistant"
     }
   ]
 }

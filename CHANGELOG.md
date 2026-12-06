@@ -15,6 +15,16 @@ whole cycle.
 
 ### Added
 
+- **The app finishes an AI design's plain faces.** Once the AI designer has
+  saved, the app reads what shows of the model from its sides, and where
+  plain stacked brick still shows it lays it again in the texture the model
+  already speaks: masonry, Technic bricks with holes, or logs, each in its
+  own colour, the face out. It also tiles open studs, rounds hard edges and
+  fills a step's corner with a slope as the surface pass does, but it never
+  lays a skin, a slab stood proud of a flush face: judged beside the design
+  without it, a skin read as bolted on. The shape moves by no more than a plate, every joint
+  stays within its load, parts you laid are never touched, and it is one
+  step of Undo; the save says what it did in one line.
 - **Start from a picture, or describe it, in Simple.** While the plate is
   empty, Simple offers Start from a picture at the model's foot: your
   device's own picture chooser, and the picture laid in plates on a plate
@@ -379,6 +389,17 @@ whole cycle.
 
 ### Changed
 
+- **Sign in with orangecheck looks like a button you can trust.** Its mark
+  is orangecheck's own orange check on its dark tile, the same size as
+  Google's and GitHub's marks and as far from its words, on a button the
+  height and width of Email me a code, in the app as on the site, in light
+  and dark. Each way in has its mark in one column at the button's start
+  and its words centred, and Sign in with Google and GitHub are one row
+  each on the FAQ too, where they stood twice as tall with the mark over
+  the words. The sign-in says one quiet line under its ways in where it said two. In the
+  app Tab reaches every way in and shows where it is, and the page the
+  browser shows once a desktop sign-in comes back is a finished card in
+  Brickworks' colours, not a bare line.
 - **The letters on a stud read as letters at Best.** Each stroke of the
   logo on a stud's top is now a rounded ridge, lit on one side and shaded
   on the other, as on a real moulded stud. Before, the strokes were

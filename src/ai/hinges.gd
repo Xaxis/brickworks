@@ -38,9 +38,56 @@ const ALIASES: Dictionary = {
 	"locking hinge": CLICK, "44301": CLICK, "44302": CLICK, "finger": CLICK,
 }
 
+## How far each kind turns from where it rests, degrees either way, and the
+## step it stops on (0 for any angle between), as measured on the parts by
+## their exact shapes (docs/MECHANISMS.md §35, grab_probe --only=hingerange):
+## 3937/3938's top opens to 95.4° before it is 1 LDU into its base, and the
+## app turns the base round for a lift the other way (Section.hinge_rot); the
+## click hinge's plates meet end to end at 90° either way, and it stops every
+## 22.5° (Bodies.CLICK_STEP). A design that sets a section past these is
+## refused with them: built, its top would be folded into its base, or held
+## between two clicks where the real hinge will not stay. A clip on its bar
+## is not here: its clip stands out from its plate, and a ball's lower panels
+## hang on theirs at 101° (Shells), so where it stops is left to the check's
+## exact shapes (ExactCheck), unmeasured as a travel.
+const TRAVEL: Dictionary = {
+	TILTING: [95.0, 0.0],
+	CLICK: [90.0, 22.5],
+}
+
 ## A round of this radius, LDU, is a joint's pin or eye: a hinge brick's pin
 ## is 6, a hinge plate's and a bar's 4. Narrower is an axle, wider a turntable.
 const LINE_RADII := Vector2(3.5, 6.5)
+
+
+## Why a hinge of [param kind] cannot stand at [param angle] degrees from
+## where it rests, or "": past its travel, or between two of its clicks.
+## The angle is the one the section turns by about the joint's line (its
+## pitch, or its roll with the line along z, and its degrees).
+static func off_travel(kind: String, angle: float) -> String:
+	var travel: Array = TRAVEL.get(kind, [])
+	if travel.is_empty():
+		return ""
+	var turn: float = wrapf(angle, -180.0, 180.0)
+	var most: float = float(travel[0])
+	if absf(turn) > most + 0.01:
+		return ("a %s hinge turns at most %s degrees either way from where it rests (%s), so it "
+			% [kind, _num(most), KINDS[kind][2]] + "cannot stand at %s: its top would fold into "
+			% _num(turn) + "its base. Give it %s or less, or carry the rest of the angle on a "
+			% _num(signf(turn) * most) + "second hinge (a section within this one)")
+	var step: float = float(travel[1])
+	if step > 0.0:
+		var clicks: float = turn / step
+		if absf(clicks - roundf(clicks)) > 0.01:
+			var near: float = roundf(clicks) * step
+			var other: float = (floorf(clicks) if near > turn else ceilf(clicks)) * step
+			return ("a %s hinge stops only every %s degrees (it clicks), so it will not stay at "
+				% [kind, _num(step)] + "%s: give it %s or %s" % [_num(turn), _num(near), _num(other)])
+	return ""
+
+
+static func _num(value: float) -> String:
+	return ("%d" % int(value) if is_equal_approx(value, roundf(value)) else "%.1f" % value)
 
 
 ## The kind a word names, or "".

@@ -527,7 +527,7 @@ function turn(post, how) {
   const id = post.dataset.id;
   const view = import("/viewer3d.js")
     .then((made) => made.open3d(shell, { scene: link.dataset.scene, name, app: appAt(`view=${id}`), how: how === "hover" ? "mouse" : how,
-      look: "app", spin: true, timings: { asked }, closed: () => { if (turning?.shell === shell) closeTurn(); } }))
+      look: "app", spin: true, card: true, timings: { asked }, closed: () => { if (turning?.shell === shell) closeTurn(); } }))
     .catch(() => {
       shell.dataset.state = "failed";
       shell.querySelector(".view3d-said").textContent = say("The 3D view could not load. The picture is still here; try again in a moment.");
@@ -616,7 +616,12 @@ if (stream) {
     event.preventDefault();
     if (pressed.matches("[data-like]")) like(pressed);
     else if (pressed.matches("[data-say], [data-more], [data-reply-thread]")) talkIn(pressed);
-    else if (pressed.matches("[data-share]")) share(pressed);
+    else if (pressed.matches("[data-share]")) {
+      // Chosen from a post's More (home-feed.js): the menu folds as it goes.
+      const menu = pressed.closest("details.more-menu");
+      if (menu) menu.open = false;
+      share(pressed);
+    }
     else if (pressed.matches("[data-turn]")) {
       const post = pressed.closest(".post");
       if (turning?.post === post) closeTurn();

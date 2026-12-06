@@ -60,6 +60,18 @@ const ochk = {
   connect: [],
   provision: (body) => [200, { ok: true, did_oc: `did:oc:${createHash("sha256").update(body.user_id).digest("hex").slice(0, 32)}`, is_new: true }],
   remove: () => [200, { ok: true, result: "deleted" }],
+  // The claim link (claimlink): a new one at each call, as orangecheck
+  // mints them, every one kept to look for afterwards in what Brickworks
+  // logged or sent anywhere (seen: every request's address and body while
+  // it is an array).
+  claim: () => [200, { ok: true, url: ochk.minted_link(), expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString() }],
+  links: [],
+  minted_link: () => {
+    const link = `https://ochk.app/connect/claim#t=${randomBytes(24).toString("base64url")}`;
+    ochk.links.push(link);
+    return link;
+  },
+  seen: null,
   // The desktop's sign-in: each code the authorize page gave the app's
   // listener, with the challenge, redirect and claims it was given for
   // (nativeCode, below); every trade asked, as it was asked; every token
@@ -94,7 +106,15 @@ const pwEmail = `delivered+bw-oc-pw-${tag}@resend.dev`;
 const real = globalThis.fetch;
 globalThis.fetch = async (input, init = {}) => {
   const url = String(input?.url || input);
+  if (ochk.seen) ochk.seen.push(`${url} ${typeof init.body === "string" ? init.body : ""}`);
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  if (url === "https://ochk.io/api/connect/claim-link") {
+    const body = JSON.parse(init.body);
+    ochk.connect.push({ path: new URL(url).pathname, body, key: String(init.headers?.authorization || "") === `Bearer ${process.env.OC_CONNECT_KEY}`,
+      redirect: init.redirect });
+    const [status, answer] = await ochk.claim(body);
+    return json(status, answer);
+  }
   if (url === "https://ochk.io/.well-known/jwks.json") return ochk.jwksStatus === 200 ? json(200, { keys: [jwk] }) : json(ochk.jwksStatus, {});
   if (url.startsWith("https://me.ochk.io/api/integrator/revocations")) return json(ochk.listStatus, ochk.list());
   if (/^https:\/\/me\.ochk\.io\/api\/integrator\/[^/]+\/sign-in$/.test(url)) return json(ochk.ruleStatus, ochk.rule);
@@ -1270,6 +1290,229 @@ try {
       verifiedOwn && viaOc.status === 200 && viaOc.body.user?.id === coded.user?.id && fromItsOc.sent.length === 0
       && fromItsOc.answer.status === 200 && fromItsOc.answer.body?.made === false && fromItsOc.answer.body?.reason === "has_orangecheck",
       `${viaOc.status} ${fromItsOc.answer.status} ${JSON.stringify(fromItsOc.answer.body)} ${JSON.stringify(fromItsOc.sent)}`);
+  }
+
+  // The claim link (claimlink, 2026-12-05; ochk.io/docs/connect, fact 4):
+  // POST /api/account?op=claim mints one at each press, for the session's
+  // own Connect account only, after a code of the last five minutes (a test
+  // account's password standing for it, as for deleting), and never for a
+  // test account unless this run asks, never on a deployment. The link is a
+  // secret: nothing Brickworks logs, keeps or sends anywhere holds it. Each
+  // of Connect's answers is said in its words.
+  {
+    const { CONFIRM_FIRST, claimLink, codeOf, ensureOrangecheck } = await import("../../api/_oc.js");
+    const { verify } = await import("../../api/_auth.js");
+    const press = async (access, { body = {}, query = {} } = {}) => {
+      let status = 0;
+      let answer = null;
+      const response = { setHeader() { return this; }, status(code) { status = code; return this; }, json(value) { answer = value; return this; } };
+      await account({ method: "POST", query: { ...query, op: "claim" }, headers: access ? { authorization: `Bearer ${access}` } : {}, body }, response);
+      return { status, body: answer || {} };
+    };
+    const claimCalls = () => ochk.connect.filter((one) => one.path === "/api/connect/claim-link");
+    const connected = (one) => rpc("oc_connected_of", { account: one });
+    const NONE_HERE = "Brickworks makes no orangecheck accounts here, so there is none to claim.";
+    const TEST_ONE = "Brickworks makes no orangecheck account for a test account, so there is none to claim.";
+    const OWN_ONE = "You sign in with your own orangecheck account, so Brickworks made none for you to claim.";
+    const NONE_MADE = "Brickworks made no orangecheck account for you, so there is none to claim.";
+    const LATER = "orangecheck could not give you the link just now. Try again in a minute.";
+    const CLAIMED = "You have claimed your orangecheck account already. It is yours at ochk.app, to sign in to, keep or delete there.";
+    const GONE = "orangecheck no longer has the account made for you, so there is nothing to claim.";
+    const OURS = "Brickworks could not get your link from orangecheck because of a setup problem on our side. Nothing has changed. Try again later.";
+    // Everything said on the console from here on, kept to look through for
+    // a link (and still printed), and every request Brickworks sends.
+    const said = [];
+    const consoleWas = {};
+    for (const how of ["log", "error", "warn", "info", "debug"]) {
+      consoleWas[how] = console[how];
+      console[how] = (...parts) => {
+        said.push(parts.map((one) => {
+          if (typeof one === "string") return one;
+          try {
+            return JSON.stringify(one) ?? String(one);
+          } catch {
+            return String(one);
+          }
+        }).join(" "));
+        consoleWas[how](...parts);
+      };
+    }
+    const claimWas = ochk.claim;
+    const linksFrom = ochk.links.length;
+    ochk.seen = [];
+    const claimEmail = `delivered+bw-oc-claim-${tag}@resend.dev`;
+    const noneEmail = `delivered+bw-oc-claimnone-${tag}@resend.dev`;
+    try {
+      const claimer = await mintSession(claimEmail, { age: true });
+      const mine = claimer.kept.user_id;
+      if (mine) made.add(mine);
+      const minted = await verify(claimer.access_token, { headers: {} });
+      const madeOne = await ensureOrangecheck(minted, (await codeOf(minted)).emailed);
+      const row = await connected(mine);
+      check("Claim: a test account this run opted in is made its Connect account first", madeOne.made === true && Boolean(row?.did),
+        `${JSON.stringify(madeOne)} ${JSON.stringify(row)}`);
+
+      // What Settings reads, and no link asked for by reading it.
+      const before = claimCalls().length;
+      const status = await ocRoute({ op: "status", access: claimer.access_token });
+      await whoIs(claimer.access_token);
+      check("Claim: /api/orangecheck?op=status says Connect is here and the account it made, and nothing asks for a link but a press",
+        status.status === 200 && status.body.connect === true && status.body.made?.did === row?.did && claimCalls().length === before,
+        `${status.status} ${JSON.stringify(status.body)} ${claimCalls().length - before} calls`);
+
+      // Refused before anything is asked of orangecheck.
+      const nobody = await press("not.a.token");
+      const keyWas = process.env.OC_CONNECT_KEY;
+      delete process.env.OC_CONNECT_KEY;
+      let noKey;
+      let noKeyStatus;
+      try {
+        noKey = await press(claimer.access_token);
+        noKeyStatus = await ocRoute({ op: "status", access: claimer.access_token });
+      } finally {
+        process.env.OC_CONNECT_KEY = keyWas;
+      }
+      delete process.env.OC_CONNECT_TEST_ACCOUNTS;
+      let unasked;
+      try {
+        unasked = await press(claimer.access_token);
+      } finally {
+        process.env.OC_CONNECT_TEST_ACCOUNTS = "1";
+      }
+      process.env.VERCEL_ENV = "production";
+      let deployed;
+      try {
+        deployed = await press(claimer.access_token);
+      } finally {
+        delete process.env.VERCEL_ENV;
+      }
+      const now = Date.now;
+      Date.now = () => now() + 6 * 60 * 1000;
+      forgetForTests();
+      let stale;
+      try {
+        stale = await press(claimer.access_token);
+      } finally {
+        Date.now = now;
+        forgetForTests();
+      }
+      check("Claim: without a sign-in, refused (401)", nobody.status === 401, `${nobody.status}`);
+      check("Claim: without the Connect key, 404 in those words, and Settings is told there is no Connect here",
+        noKey.status === 404 && noKey.body.error === NONE_HERE && noKeyStatus.body.connect === false,
+        `${noKey.status} ${noKey.body.error} ${noKeyStatus.body.connect}`);
+      check("Claim: a test account without OC_CONNECT_TEST_ACCOUNTS=1, and on a deployment with it, 403 in those words",
+        unasked.status === 403 && unasked.body.error === TEST_ONE && deployed.status === 403 && deployed.body.error === TEST_ONE,
+        `${unasked.status} ${unasked.body.error} / ${deployed.status} ${deployed.body.error}`);
+      check("Claim: a sign-in past five minutes is asked for a fresh code first: 403 fresh false, in the one rule's words",
+        stale.status === 403 && stale.body.fresh === false && stale.body.error === CONFIRM_FIRST, `${stale.status} ${JSON.stringify(stale.body)}`);
+      check("Claim: ...and none of these asked orangecheck for a link (0 calls)", claimCalls().length === before, `${claimCalls().length - before} calls`);
+
+      // A fresh press: one link, for this account, with the key, and no
+      // other id ever sent, whatever the request names.
+      const first = await press(claimer.access_token);
+      const call1 = claimCalls().slice(before);
+      check("Claim: a fresh press answers 200 with the link orangecheck gave and when it ends",
+        first.status === 200 && first.body.url === ochk.links.at(-1) && typeof first.body.expires_at === "string"
+        && Object.keys(first.body).sort().join(",") === "expires_at,url", `${first.status} ${Boolean(first.body.url)} ${first.body.error || ""}`);
+      check("Claim: ...asking orangecheck once, with the Connect key, for this account's id alone, and never following a redirect",
+        call1.length === 1 && call1[0].key && call1[0].redirect === "error" && call1[0].body.user_id === mine
+        && Object.keys(call1[0].body).join(",") === "user_id", `${call1.length} ${JSON.stringify(call1.map((one) => one.body))}`);
+      const other = bob.kept.user_id || randomUUID();
+      const named = await press(claimer.access_token, { body: { user_id: other, userId: other, account: other },
+        query: { user: other, user_id: other, account: other } });
+      const call2 = claimCalls().at(-1);
+      check("Claim: a request naming somebody else's id still asks for the session's own account, never theirs",
+        named.status === 200 && call2.body.user_id === mine && claimCalls().length === before + 2, `${named.status} ${call2.body.user_id === mine}`);
+      const again = await press(claimer.access_token);
+      check("Claim: one link per press: each press asks once and gets its own link",
+        again.status === 200 && claimCalls().length === before + 3 && new Set([first.body.url, named.body.url, again.body.url]).size === 3,
+        `${again.status} ${claimCalls().length - before} calls`);
+
+      // Each of Connect's answers, through me-client as it comes.
+      const wire = [
+        ["already_claimed", () => [409, { ok: false, reason: "already_claimed" }], 409, CLAIMED, "claimed"],
+        ["unknown_user", () => [404, { ok: false, reason: "unknown_user" }], 410, GONE, "gone"],
+        ["rate_limited", () => [429, { ok: false, reason: "rate_limited" }], 503, LATER],
+        ["orangecheck down (503)", () => [503, {}], 503, LATER],
+        ["a network failure", () => { throw new Error("orangecheck_check: Connect never answered"); }, 503, LATER],
+        ["a 200 without a link", () => [200, { ok: true }], 503, LATER],
+        ["a link to another host", () => [200, { ok: true, url: "https://ochk.app.example/connect/claim#t=x", expires_at: "2026-12-05T00:00:00Z" }], 503, LATER],
+        ["a reason nobody knows", () => [409, { ok: false, reason: "made_up_reason" }], 503, LATER],
+        ["invalid_api_key", () => [401, { ok: false, reason: "invalid_api_key" }], 500, OURS],
+        ["app_suspended", () => [403, { ok: false, reason: "app_suspended" }], 500, OURS],
+        ["bad_request", () => [400, { ok: false, reason: "bad_request" }], 500, OURS],
+      ];
+      const wrongWire = [];
+      for (const [name, answer, wantStatus, words, flag] of wire) {
+        ochk.claim = answer;
+        const from = claimCalls().length;
+        const got = await press(claimer.access_token);
+        const right = got.status === wantStatus && got.body.error === words && !("url" in got.body)
+          && (flag ? got.body[flag] === true : !got.body.claimed && !got.body.gone) && claimCalls().length === from + 1;
+        if (!right) wrongWire.push(`${name}: ${got.status} ${JSON.stringify(got.body)} ${claimCalls().length - from} calls`);
+      }
+      ochk.claim = claimWas;
+      check(`Claim: ${wire.length} answers from Connect, each said in its words (claimed 409, gone 410, an outage or a link not orangecheck's 503 "try again in a minute", our own fault 500)`,
+        wrongWire.length === 0, wrongWire.join("; "));
+
+      // And in Brickworks' own code, past me-client's mapping.
+      const direct = [
+        ["a reason nobody knows", { ok: false, reason: "made_up_reason", status: 409 }, 500, OURS],
+        ["ok with no link", { ok: true, url: 7 }, 500, OURS],
+        ["a throw (me-client's word for a caller's mistake)", new TypeError("orangecheck_check: thrown"), 500, OURS],
+        ["unavailable", { ok: false, reason: "unavailable", status: 0 }, 503, LATER],
+        ["rate_limited", { ok: false, reason: "rate_limited", status: 429 }, 503, LATER],
+        ["already_claimed", { ok: false, reason: "already_claimed", status: 409 }, 409, CLAIMED],
+        ["unknown_user", { ok: false, reason: "unknown_user", status: 404 }, 410, GONE],
+      ];
+      const wrongDirect = [];
+      const freshClaims = await verify(claimer.access_token, { headers: {} });
+      for (const [name, answer, wantStatus, words] of direct) {
+        const asked = [];
+        const got = await claimLink(freshClaims, async (options) => {
+          asked.push(options);
+          if (answer instanceof Error) throw answer;
+          return answer;
+        }).catch((trouble) => ({ threw: String(trouble?.message || trouble) }));
+        const right = got.status === wantStatus && got.body?.error === words && asked.length === 1
+          && asked[0].userId === mine && asked[0].apiKey === process.env.OC_CONNECT_KEY && Object.keys(asked[0]).sort().join(",") === "apiKey,userId";
+        if (!right) wrongDirect.push(`${name}: ${JSON.stringify(got)} (${asked.length} asked)`);
+      }
+      check(`Claim: in Brickworks' own claimLink, ${direct.length} answers fed straight in, each in its words, anything not named our own fault`,
+        wrongDirect.length === 0, wrongDirect.join("; "));
+
+      // Nobody Connect made none for, and nobody whose sign-in is
+      // orangecheck's own, gets a link or asks for one.
+      const none = await mintSession(noneEmail, { age: true });
+      if (none.kept.user_id) made.add(none.kept.user_id);
+      const noRow = await connected(none.kept.user_id);
+      const callsNow = claimCalls().length;
+      const noneMade = await press(none.access_token);
+      const alone = await call(handler, { token: token().jwt });
+      if (alone.body.user?.id) made.add(alone.body.user.id);
+      const ownOc = await press(alone.body.access_token);
+      check("Claim: an account Connect made none for, 404 in those words; an orangecheck-only account, 409 in its words; neither asks (0 calls)",
+        noRow === null && noneMade.status === 404 && noneMade.body.error === NONE_MADE
+        && alone.status === 200 && ownOc.status === 409 && ownOc.body.error === OWN_ONE && claimCalls().length === callsNow,
+        `${JSON.stringify(noRow)} ${noneMade.status} ${noneMade.body.error} / ${alone.status} ${ownOc.status} ${ownOc.body.error} ${claimCalls().length - callsNow} calls`);
+
+      // The links, looked for everywhere Brickworks could have put them.
+      const links = ochk.links.slice(linksFrom);
+      const secrets = links.map((one) => one.split("#t=")[1]).filter(Boolean);
+      const holds = (text) => text.includes("connect/claim#") || secrets.some((one) => text.includes(one));
+      const logged = said.filter(holds);
+      const sent = ochk.seen.filter(holds);
+      const kept = JSON.stringify(await connected(mine));
+      check(`Claim: none of the ${links.length} links minted is in a log line (${said.length} read, Connect's refusals among them) or a request Brickworks sent (${ochk.seen.length} read, Supabase's among them), or kept with the account`,
+        links.length >= 3 && logged.length === 0 && sent.length === 0 && !holds(kept)
+        && said.some((line) => /no claim link: already_claimed 409/.test(line)) && ochk.seen.some((one) => one.includes("/rest/v1/")),
+        `${links.length} links, ${logged.length} log lines, ${sent.length} requests hold one; kept ${holds(kept)}`);
+    } finally {
+      ochk.claim = claimWas;
+      ochk.seen = null;
+      Object.assign(console, consoleWas);
+      for (const email of [claimEmail, noneEmail]) await deleteAccount(email).catch(() => false);
+    }
   }
 
   // orangecheck's review of step 4, L2: an account deleted while Connect is

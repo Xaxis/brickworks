@@ -1598,6 +1598,24 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 				more = await assistant.fresh_eyes().after_save(asker)
 			if assistant != null and str(more).is_empty():
 				more = await assistant.fresh_eyes().reviewed(actor, asker)
+			# The designer's last save as the chain counts it (every step
+			# handed), or a bench's own save after its session ("finish"):
+			# the app finishes the design's plain faces itself, in this call's
+			# one step, and writes the file again (FacesFinish). Rounds 52 and
+			# 53 told the designer in words what showed plain, and the
+			# outside got plainer.
+			if assistant != null and (bool(input.get("finish", false)) or assistant.design_done()):
+				var reminded: String = assistant.surface_pass().reminder()
+				var finish: FacesFinish = assistant.faces_finish()
+				await finish.run(actor)
+				var line: String = finish.said()
+				if not line.is_empty():
+					if not app.save_model(path):
+						line += " Could not write %s again: the file is the model before it." % file
+					# What the reminder asked of the surface pass, the finish did.
+					if more is String and not reminded.is_empty():
+						more = (more as String).replace(reminded, "").strip_edges()
+					written = "%s %s" % [written, line]
 			return Assistant._joined(written, more)
 	return "No tool called %s." % tool
 

@@ -274,6 +274,29 @@ signal cleared
 ## not from the picture (whether it stands, a copy to photograph) is
 ## worked out again only when this has moved.
 var revision: int = 0
+## [member revision] less the hand's: up with every change to what the model
+## is, and not with a part taken into the hand or put back where it stood
+## ([method _looked_changed]), which changes no part, its place or its
+## colour. Read by what is worked out from the parts alone (the piece count,
+## the model's size, the tree's index): worked out again after each lift and
+## each putting back, they were most of either frame on Orthanc (liftframe).
+var model_revision: int = 0
+## [member model_revision] less the paints: up with a part added, taken off or
+## moved, the model turned or cleared, and not with a part painted, which
+## changes no part's shape, place or path. Read by what is worked out from
+## the parts' shapes and places alone: the piece count (a hose's real part
+## reads where its rings lie, never their colour) and the model's size and
+## weight. A paint counted them again, 31 to 44 ms of main's handler and 25
+## to 37 ms of Properties' in the frame of a paint on Orthanc (liftframe2).
+var shape_revision: int = 0
+## [member shape_revision] less the moves: up with a part added or taken off,
+## or the world cleared, which change which parts the model holds and their
+## order; not with a part moved, turned with the model or painted, which
+## keeps the same part. Read by Assemblies' index and paths, which hold each
+## sub-assembly's parts and read only their paths (with [member
+## paths_written]): made again after a paint or a move, its walk and index
+## of Orthanc's 10,101 parts were most of the frame that picked a part next.
+var parts_revision: int = 0
 ## Goes up with every change made past the history, and every change marked
 ## (ModelStore.touch): a Together peer's, a session's tool, a floor or its
 ## plates made part of the model or the floor again, a restore, whatever
@@ -284,7 +307,7 @@ var outside: int = 0
 ## Goes up with every brick's group or unit changed, in any world: what an
 ## assembly holds can change with no other change to the model (a part put
 ## in a sub-assembly), so what is worked out from the tree (Assemblies'
-## index) is worked out again when this or [member revision] moved.
+## index) is worked out again when this or [member model_revision] moved.
 static var paths_written: int = 0
 
 
@@ -655,6 +678,12 @@ func _looked_changed() -> void:
 
 func _note(event: Dictionary) -> void:
 	revision += 1
+	model_revision += 1
+	var op: String = str(event.get("op", ""))
+	if op != "paint":
+		shape_revision += 1
+		if op != "move":
+			parts_revision += 1
 	# Whatever shows the model looks at it again (Wake): an edit by the
 	# connector or a Together peer comes with no input of this window's.
 	if is_inside_tree():
@@ -1604,6 +1633,9 @@ func _snapshot_one(brick: Brick, stand: BrickWorld, home: BrickWorld) -> void:
 ## file is written from it ([method snapshot_paced]).
 func _model_into(copy: BrickWorld) -> void:
 	copy.revision = revision
+	copy.model_revision = model_revision
+	copy.shape_revision = shape_revision
+	copy.parts_revision = parts_revision
 	copy.outside = outside
 	copy._generation = _generation
 	copy.unit_chains = unit_chains.duplicate(true)
@@ -1692,6 +1724,10 @@ func add_unseen(part_id: String, color_code: int, at: Transform3D) -> int:
 		at * library.moved_by(part_id))
 	_bricks[brick.id] = brick
 	_next_id += 1
+	# No change of the model's history, but another part all the same: what
+	# is kept of its parts and their shapes (the index, the size) looks again.
+	shape_revision += 1
+	parts_revision += 1
 	return brick.id
 
 
@@ -2527,6 +2563,8 @@ func rotate_model(quarter_turns: int, keep: Dictionary = {}) -> Array:
 		_hand_change(held, "move")
 	_stop_reveal()
 	revision += 1
+	model_revision += 1
+	shape_revision += 1
 	unrecorded += 1
 	if is_inside_tree():
 		Wake.all("world")

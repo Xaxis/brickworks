@@ -62,6 +62,49 @@
    ]
   },
   {
+   "id": "account-orangecheck-claim",
+   "source": "site",
+   "route": "/settings",
+   "viewport": [
+    1280,
+    900
+   ],
+   "themes": [
+    "dark",
+    "light"
+   ],
+   "use": [
+    "test-account",
+    "signed-in"
+   ],
+   "answers": {
+    "/api/orangecheck?op=status": {
+     "ready": true,
+     "did": null,
+     "only": false,
+     "fresh": false,
+     "connect": true,
+     "made": {
+      "did": "did:oc:7f3a9c1e5b2d48a6c0e9f1d2b3a4c5d6",
+      "at": "2026-11-24T10:00:00Z"
+     }
+    }
+   },
+   "wait": "#oc-made:not([hidden])",
+   "steps": [
+    {
+     "scroll": "#oc-part"
+    }
+   ],
+   "crop": "#oc-part",
+   "pad": 12,
+   "alt": "Settings, orangecheck: Link orangecheck, then Your orangecheck account: Brickworks made it for you when you signed in, and until you claim it nobody can sign in to it or pay anything into it; claiming it makes it yours, to sign in to at ochk.app and keep or delete there; and the button Claim your orangecheck account.",
+   "caption": "Settings › orangecheck, for an account signing in made one for.",
+   "features": [
+    "ui:claim your orangecheck account"
+   ]
+  },
+  {
    "id": "account-panel",
    "source": "app",
    "setup": [

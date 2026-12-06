@@ -3,7 +3,59 @@ extends Assemblies
 ## beside the app's to prove 04bac5909 answers as it did (reds376,
 ## liftsame_probe and the probes run with LIFTSAME=1, src/dev/lift_same.gd):
 ## locked_in_copies, _index and _any_copied verbatim from eb1d2204a, every
-## other method the app's. Never used by the app.
+## other method the app's. Never used by the app. And best_match and
+## exact_match verbatim from 9d2818dc0, before mirrorwarm left out the
+## mirrored pass where the colours say it cannot lay a copy exactly
+## (mirrorwarm_probe and liftsame hold the app's to these answers).
+
+
+## best_match verbatim from 9d2818dc0: every copy tried mirrored too unless
+## laid exactly as it is.
+func best_match(a: Array, b: Array) -> Dictionary:
+	var best: Dictionary = {"at": Transform3D.IDENTITY, "mirrored": false, "score": 0,
+		"exact": false, "bases": false}
+	for mirrored: bool in [false, true]:
+		# Laid exactly as it is, each part turned as it is, a mirrored fit
+		# could only tie, and a tie does not replace it.
+		if mirrored and bool(best["exact"]) and bool(best["bases"]):
+			break
+		var from: Array = a.map(func(item: Dictionary) -> Dictionary:
+			return _mirrored(item)) if mirrored else a
+		var found: Dictionary = _rigid_match(from, b)
+		var tie: bool = int(found["score"]) == int(best["score"])
+		if int(found["score"]) > int(best["score"]) or tie and (
+				(bool(found["exact"]) and not bool(best["exact"]))
+				or (bool(found["exact"]) == bool(best["exact"])
+					and bool(found["bases"]) and not bool(best["bases"]))):
+			best = found
+			best["mirrored"] = mirrored
+	return best
+
+
+## exact_match verbatim from 9d2818dc0: other colours tried mirrored.
+func exact_match(a: Array, b: Array) -> Dictionary:
+	var none: Dictionary = {"at": Transform3D.IDENTITY, "mirrored": false, "score": 0,
+		"exact": false, "bases": false}
+	if a.is_empty() or a.size() != b.size():
+		return none
+	var tally: Dictionary = {}
+	for item: Dictionary in a:
+		var key: String = "%s|%d" % [item["part"], int(item["color"])]
+		tally[key] = int(tally.get(key, 0)) + 1
+	for item: Dictionary in b:
+		var key: String = "%s|%d" % [item["part"], int(item["color"])]
+		if int(tally.get(key, 0)) <= 0:
+			# A part reflected may be its other hand: only a mirror can match.
+			return _exact_mirrored(a, b)
+		tally[key] = int(tally[key]) - 1
+	var found: Dictionary = _rigid_match(a, b, true)
+	found["mirrored"] = false
+	if bool(found["exact"]) and bool(found["bases"]):
+		return found
+	var mirrored: Dictionary = _exact_mirrored(a, b)
+	if bool(mirrored["exact"]) and (bool(mirrored["bases"]) or not bool(found["exact"])):
+		return mirrored
+	return found if bool(found["exact"]) else mirrored
 
 
 func locked_in_copies(ids: Array) -> String:

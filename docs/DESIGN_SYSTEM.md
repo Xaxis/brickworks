@@ -431,8 +431,9 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   as a post on a social site does (sitebold): Like (`.icon-btn.small`,
   `aria-pressed`, named with the model), Comments (to its page's
   comments) and Remix (`/app?copy=`, into the studio), each its icon and
-  its count, 0 as a quiet 0 (`.n.zero`, faint and regular), then its
-  builds; the picture carries only
+  its count once there is one (no 0: sixteen cards of "♡0 💬0 ⑂0" read as
+  a dead site, feedcards), then its builds, at the card's foot so a row's
+  icons are on one line; the picture carries only
   its marks and Save. It replaced a like over the picture's corner and a
   row that held only an empty heart, a fifth of the card. In
   `.models` (a grid: two to a row on a phone, three from 600 px and four
@@ -703,8 +704,7 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   `web/kit.js` `iconHtml`),
   drawn in the words' colour. **Icon button**: `.icon-btn` (`iconButtonHtml`), round,
   as tall as a field (`.small` 36 for a card's row), its count beside its
-  icon once there is one (`zero: true`: a quiet 0 before, the gallery
-  card's). `.labelled` (`iconButtonHtml({ labelled: true })`)
+  icon once there is one, never a 0. `.labelled` (`iconButtonHtml({ labelled: true })`)
   says a word for it too, between the icon and the count (`word`, its
   name unless said, and in its label): a model's Like and I built it
   ("Built"), which nobody reads from a glyph alone; on a phone (600 px and
@@ -739,7 +739,26 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   the picture. Its tools are `.icon-btn.small`s on `--panel` at its foot
   on the right (`.view3d-tools`, a `role="toolbar"`: Zoom out, Zoom in,
   Reset the view, Full screen as a toggle, Back to the picture) and
-  Open in the app a link pill on the left (`.view3d-app`). Turned by a
+  Open in the app a link pill on the left (`.view3d-app`; under 520 px of
+  view, at its head). How to turn it (`.view3d-hint`) shows for its first
+  seconds in that pill's row, beside it, where that row has room the model
+  does not need (within 3% of its size); in a short frame it is not shown,
+  and its words are in the view's own name. The model is framed in the room
+  these leave (`inline.js over`, `view.js fitting`, the studio's clear-rect
+  rule): its box is under none of them as it opens, at any size, and the
+  point it turns about is its own middle, so a finger turning it never
+  moves it about the frame. **A card's view** (one of many on its page: a
+  post in the home's feed, the gallery's pick, a quick build's entries;
+  `open3d` `card: true`) is a video in a list: its tools, Open in the app
+  and the hint come while it is touched, hovered or focused and fade 3 s
+  after the last (`data-rest`, see-through and let through to the model,
+  never hidden, so the keys and a screen reader reach each; a press that
+  brings them back presses none of them). At rest the model has the whole
+  card, framed in all of it and centred, as large as before any of this;
+  nothing re-fits as they come and go. The feed's post and the gallery's
+  pick name the app beside the picture too (Build it, Open in the studio).
+  Full screen is no card: there they stay, and the model is framed clear
+  of them. Turned by a
   drag, zoomed by the wheel once pressed (before that the wheel scrolls
   the page), the keys with it focused (arrows, + and −, 0, F). On a touch
   screen a finger up or down scrolls the page until the person takes hold

@@ -126,15 +126,21 @@ What a stranger sees, at 390 x 844 and at 1280 x 800:
    thread with its latest reply, the studio to try, more builds, another
    thread, builders to follow, a photo of a real build, and so on. Show
    more adds the next page; there is an end, and the footer.
-3. **A build's post**: who made it (their profile, Follow), the day, its
-   picture (marked Week's pick or Tested), a **3D** button; its name; a
-   pill for how it was made (Designed with the assistant, Built by hand,
-   Made with Brickify) and one for what moves or how many steps, each to
-   that feature's docs page; like, comments and share, its parts; then the
-   studio's verbs, **Open in the studio** (`/app?view=<id>`), **Remix**
-   (`/app?copy=<id>`, a copy of their own crediting the builder), **Build
-   it** (`&build`, the steps) and **Parts** (its page's parts, to list and
-   buy); and the newest thing said of it, with Add a comment.
+3. **A build's post**, as quiet as a Printables or MakerWorld card
+   (feedcards, APP_UX13): who made it (their profile) and the day, its
+   picture (marked Week's pick or Tested) with **3D** over its corner (under
+   a mouse only while the pointer is on the post, whose resting pointer
+   turns it anyway); its name; one line of words for how it was made
+   (Designed with the assistant, Made with Brickify, where its owner chose
+   to say it) and for what moves or how many steps, each a link to that
+   feature's docs page, then its parts; then four controls: like and
+   comments, each with its count once there is one, **Open in the studio**
+   (`/app?view=<id>`) and **More**, which holds **Remix** (`/app?copy=<id>`,
+   a copy of their own crediting the builder), **Build it** (`&build`, the
+   steps), **Parts** (its page's parts, to list and buy), Share and
+   Follow its builder. The newest two things said of it show under it
+   once something has been, with Add a comment; nothing said yet, nothing
+   is shown, and the comment button opens the box. No count says 0.
 4. **A Talk post**: who started the thread and on which board, its title
    and first words, its latest reply, the reply count and Reply.
 5. **The challenge's post**: its name, brief, days and days left (or its

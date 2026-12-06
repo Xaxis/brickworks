@@ -509,9 +509,15 @@ func _own_final_done(chat: String) -> void:
 	_check("done: %s" % _text(said), _text(said).begins_with("Then it is finished")
 		and not bool(_eyes().call("final_waiting")))
 	said = await _call_as(chat, "save_model", {"name": "%s.ldr" % chat})
-	_check("the next save hands what it would, the surface pass never run, and no look: %s"
-		% _line_with(_text(said), "surface pass"), _text(said).contains(
-			"The surface pass has not been run") and not _final_in(said) and _images(said) == 0)
+	# The design done, the app finishes its plain faces itself (FacesFinish):
+	# what the surface pass reminder asked is then done, and the reminder
+	# goes; where nothing was laid it stands.
+	var finished: bool = _text(said).contains("The app finished its faces")
+	_check("the next save hands what it would, the surface pass never run or the app's finish "
+		+ "in its place, and no look: %s" % _line_with(_text(said),
+			"finished its faces" if finished else "surface pass"),
+		(_text(said).contains("The surface pass has not been run") != finished)
+		and not _final_in(said) and _images(said) == 0)
 
 
 ## Whether an answer carries the final look.

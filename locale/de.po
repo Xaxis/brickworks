@@ -227,8 +227,14 @@ msgstr "Alles entsperren"
 msgid "Paint the selection"
 msgstr "Auswahl einfärben"
 
-msgid "Replace with the part in hand"
-msgstr "Durch das Teil in der Hand ersetzen"
+msgid "Replace…"
+msgstr "Ersetzen…"
+
+msgid "Choose the part to put in its place: a click on one in Like this swaps it"
+msgstr "Wähle das Teil, das an seine Stelle kommt: ein Klick auf eines unter Ähnliche tauscht es"
+
+msgid "Choose the part to put in its place: a tap on one in Like this swaps it"
+msgstr "Wähle das Teil, das an seine Stelle kommt: ein Tippen auf eines unter Ähnliche tauscht es"
 
 msgid "Mirror"
 msgstr "Spiegeln"
@@ -835,8 +841,8 @@ msgstr "Die Auswahl vor Auswählen, Verschieben, Einfärben und Abnehmen schütz
 msgid "Paint the selection the colour in hand"
 msgstr "Die Auswahl in der Farbe in der Hand einfärben"
 
-msgid "Swap the selection for the part you hold, each in its own colour"
-msgstr "Die Auswahl gegen das Teil in der Hand tauschen, jedes in seiner eigenen Farbe"
+msgid "Swap the selection for another part: the parts like it are listed, and a click on one puts it in its place, each in its own colour. With a part in hand, that part"
+msgstr "Die Auswahl gegen ein anderes Teil tauschen: die ähnlichen Teile werden aufgelistet, und ein Klick auf eines setzt es an seine Stelle, jedes in seiner eigenen Farbe. Mit einem Teil in der Hand dieses Teil"
 
 msgid "Make the selection its mirror image, left to right as you see it"
 msgstr "Die Auswahl spiegeln, links und rechts so, wie du es siehst"
@@ -2212,8 +2218,8 @@ msgstr "Was zu %s passt, das Beste zuerst"
 msgid "Like this"
 msgstr "Ähnliche"
 
-msgid "Parts like the selected part, or the one in hand: its size and kind first, its prints among them; a double-click swaps the selection for one"
-msgstr "Teile wie das ausgewählte oder das in der Hand: zuerst seine Größe und Art, seine Drucke darunter; ein Doppelklick tauscht die Auswahl gegen eines"
+msgid "Parts like the selected part, or the one in hand: its size and kind first, its prints among them; a click swaps the selection for one"
+msgstr "Teile wie das ausgewählte oder das in der Hand: zuerst seine Größe und Art, seine Drucke darunter; ein Klick tauscht die Auswahl gegen eines"
 
 msgid "Select a part, or take one in hand, then choose Like this to see parts like it."
 msgstr "Ein Teil auswählen oder in die Hand nehmen, dann Ähnliche wählen, um ähnliche Teile zu sehen."
@@ -2224,8 +2230,8 @@ msgstr "Größen und Arten der Teile werden gelesen …"
 msgid "Parts like %s: its size and kind first; a tap swaps the selection"
 msgstr "Teile wie %s: zuerst seine Größe und Art; ein Tippen tauscht die Auswahl"
 
-msgid "Parts like %s: its size and kind first; a double-click swaps the selection"
-msgstr "Teile wie %s: zuerst seine Größe und Art; ein Doppelklick tauscht die Auswahl"
+msgid "Parts like %s: its size and kind first; a click swaps the selection"
+msgstr "Teile wie %s: zuerst seine Größe und Art; ein Klick tauscht die Auswahl"
 
 msgid "Five of its size and kind, then the rest of its size by use, nearby kinds among them, then its kind in other sizes; its prints folded under it"
 msgstr "Fünf seiner Größe und Art, dann der Rest seiner Größe nach Nutzung, verwandte Arten darunter, dann seine Art in anderen Größen; seine Drucke darunter gefaltet"
@@ -2895,6 +2901,13 @@ msgstr "KI: %s…"
 
 msgid "More"
 msgstr "Mehr"
+
+# The phone's parts sheet: the chip that folds the shelves again
+msgid "Fewer"
+msgstr "Weniger"
+
+msgid "Every shelf and category"
+msgstr "Alle Fächer und Kategorien"
 
 msgid "Add a picture of it"
 msgstr "Ein Bild davon hinzufügen"
@@ -11746,8 +11759,8 @@ msgstr "Diese Teile eingrenzen…"
 msgid "Parts like %s, with “%s”: its size and kind first; a tap swaps the selection"
 msgstr "Teile wie %s, mit „%s“: zuerst seine Größe und Art; ein Tippen tauscht die Auswahl"
 
-msgid "Parts like %s, with “%s”: its size and kind first; a double-click swaps the selection"
-msgstr "Teile wie %s, mit „%s“: zuerst seine Größe und Art; ein Doppelklick tauscht die Auswahl"
+msgid "Parts like %s, with “%s”: its size and kind first; a click swaps the selection"
+msgstr "Teile wie %s, mit „%s“: zuerst seine Größe und Art; ein Klick tauscht die Auswahl"
 
 msgid "No part like %s has “%s”"
 msgstr "Kein Teil wie %s hat „%s“"
@@ -20358,3 +20371,69 @@ msgid "%d made part"
 msgid_plural "%d made parts"
 msgstr[0] "%d selbst gemachtes Teil"
 msgstr[1] "%d selbst gemachte Teile"
+
+# The app's finish of a design's faces, said once it is laid (FacesFinish.said)
+msgid "%d plain brick on show laid again as masonry"
+msgid_plural "%d plain bricks on show laid again as masonry"
+msgstr[0] "%d sichtbarer schlichter Stein als Mauerwerk neu gesetzt"
+msgstr[1] "%d sichtbare schlichte Steine als Mauerwerk neu gesetzt"
+
+msgid "%d plain brick on show laid again as Technic bricks"
+msgid_plural "%d plain bricks on show laid again as Technic bricks"
+msgstr[0] "%d sichtbarer schlichter Stein als Technic-Stein neu gesetzt"
+msgstr[1] "%d sichtbare schlichte Steine als Technic-Steine neu gesetzt"
+
+msgid "%d plain brick on show laid again as logs"
+msgid_plural "%d plain bricks on show laid again as logs"
+msgstr[0] "%d sichtbarer schlichter Stein als Baumstamm-Stein neu gesetzt"
+msgstr[1] "%d sichtbare schlichte Steine als Baumstamm-Steine neu gesetzt"
+
+msgid "%d stud tiled"
+msgid_plural "%d studs tiled"
+msgstr[0] "%d Noppe mit einer Fliese bedeckt"
+msgstr[1] "%d Noppen mit Fliesen bedeckt"
+
+msgid "%d side stud tiled"
+msgid_plural "%d side studs tiled"
+msgstr[0] "%d seitliche Noppe mit einer Fliese bedeckt"
+msgstr[1] "%d seitliche Noppen mit Fliesen bedeckt"
+
+msgid "%d stepped edge sloped"
+msgid_plural "%d stepped edges sloped"
+msgstr[0] "%d gestufte Kante mit Dachsteinen abgeschrägt"
+msgstr[1] "%d gestufte Kanten mit Dachsteinen abgeschrägt"
+
+msgid "%d hard top edge rounded"
+msgid_plural "%d hard top edges rounded"
+msgstr[0] "%d harte Oberkante abgerundet"
+msgstr[1] "%d harte Oberkanten abgerundet"
+
+msgid "%d plain wall textured"
+msgid_plural "%d plain walls textured"
+msgstr[0] "%d schlichte Wand strukturiert"
+msgstr[1] "%d schlichte Wände strukturiert"
+
+msgid "%d part put down and %d taken off"
+msgid_plural "%d parts put down and %d taken off"
+msgstr[0] "%d Teil gesetzt und %d abgenommen"
+msgstr[1] "%d Teile gesetzt und %d abgenommen"
+
+# The surface pass's record (SurfacePass.record)
+msgid "%d plain brick textured"
+msgid_plural "%d plain bricks textured"
+msgstr[0] "%d schlichter Stein strukturiert"
+msgstr[1] "%d schlichte Steine strukturiert"
+
+# The timeline's New step beside the steps, and a phone's step number at
+# the last step (StepsBar, stepstart)
+msgid "New step"
+msgstr "Neuer Schritt"
+
+msgid "The selected parts in a step of their own, after this one (%s); with nothing selected, the next part you put down starts a new step (%s)"
+msgstr "Die gewählten Teile in einem eigenen Schritt, nach diesem (%s); ohne Auswahl beginnt das nächste gesetzte Teil einen neuen Schritt (%s)"
+
+msgid "Done · step %d of %d"
+msgstr "Fertig · Schritt %d von %d"
+
+msgid "Done · %d of %d"
+msgstr "Fertig · %d von %d"

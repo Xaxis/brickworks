@@ -27,7 +27,8 @@
 //   POST ?op=unlink      the same fresh code: the id unlinked, and every
 //                        session it started on the account ended. Told too.
 //   status also says {made}: the orangecheck account Connect made for this
-//   one, if any. Since signin3 (2026-11-24) every sign-in by an emailed
+//   one, if any, and {connect}: whether it can be claimed from here
+//   (api/account.js ?op=claim, claimlink). Since signin3 (2026-11-24) every sign-in by an emailed
 //   code, Google or GitHub makes it, with no box to tick (the sign-in says
 //   so): the server, after the sign-in's first word with /api/account
 //   (api/_oc.js ensureOrangecheck). ?op=connect, the box's, is gone.
@@ -63,7 +64,8 @@ import { raiseSignup } from "./_notify.js";
 import { scopeOf } from "./_settings.js";
 import { COUNTED, LIMITS } from "./_ways.js";
 import {
-  AFTER, checkToken, codeOf, endToken, keepHandle, madeUp, merged, nativeOffered, ocConfigured, spendToken, stepUp, tell, tradeCode,
+  AFTER, checkToken, codeOf, connectConfigured, endToken, keepHandle, madeUp, merged, nativeOffered, ocConfigured, spendToken, stepUp, tell,
+  tradeCode,
 } from "./_oc.js";
 import { networkOf } from "./_ways.js";
 
@@ -346,10 +348,15 @@ async function status(request, response) {
   const who = await signedInAs(request, response);
   if (!who) return;
   // The orangecheck account Connect made for this one (oc_connected), when
-  // it signs in otherwise: unknown (null) when it cannot be read.
-  const connected = who.only || who.did ? null
+  // it signs in otherwise: unknown (null) when it cannot be read. One made
+  // before the person linked their own is still theirs to claim
+  // (claimlink), so it is read for a linked account too.
+  const connected = who.only ? null
     : await db("rpc/oc_connected_of", { method: "POST", body: { account: who.claims.sub } }).catch(() => undefined);
+  // connect: Connect's key is here, so the account made can be claimed
+  // from here (api/account.js ?op=claim); without it Settings offers none.
   return response.status(200).json({ did: who.did, only: who.only, fresh: who.fresh, ready: ocConfigured(),
+    connect: connectConfigured(),
     made: connected === undefined ? null : connected?.did ? { did: connected.did, at: connected.made_at } : false });
 }
 

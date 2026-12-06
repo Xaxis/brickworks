@@ -176,7 +176,11 @@ func _hinges() -> void:
 		if not Hinges.available(kind, _library):
 			print("     (%s: this build's parts do not say where its joint is)" % kind)
 			continue
-		for angles: Vector2 in [Vector2(33, 40), Vector2(-120, 65), Vector2(200, 15)]:
+		# A click hinge stands only on its clicks, every 22.5 degrees
+		# (Hinges.TRAVEL): off one it is refused (roofpitch).
+		var pitches: Array = [45.0, 67.5, 22.5] if kind == Hinges.CLICK else [40.0, 65.0, 15.0]
+		for n: int in 3:
+			var angles := Vector2([33.0, -120.0, 200.0][n], pitches[n])
 			var model: Assistant.Model = _assistant._read_model({
 				"sections": [{"name": "flap", "x": 6, "y": 4, "z": 6, "yaw": angles.x,
 					"pitch": angles.y, "hinge": kind}],
@@ -679,8 +683,10 @@ func _rot_facing(part: String, out: Vector3) -> int:
 func _edits(world: BrickWorld) -> void:
 	print("")
 	print("  turned again by an edit, saying only what changes")
+	# On clicks, 22.5 then 67.5: a click hinge stands only on its clicks
+	# (Hinges.TRAVEL, roofpitch).
 	var model: Assistant.Model = _assistant._read_model({
-		"sections": [{"name": "flap", "x": 6, "y": 4, "z": 6, "yaw": 30, "pitch": 30,
+		"sections": [{"name": "flap", "x": 6, "y": 4, "z": 6, "yaw": 30, "pitch": 22.5,
 			"hinge": _dome_kind()}],
 		"bricks": [
 			{"part": "3958", "color": 72, "x": 4, "y": 0, "z": 4, "rot": 0},
@@ -689,10 +695,10 @@ func _edits(world: BrickWorld) -> void:
 				"section": "flap"}]})
 	_assistant._apply(model, false)
 	await process_frame
-	var edited: Assistant.Model = _assistant._edit({"sections": [{"name": "flap", "pitch": 60}]})
+	var edited: Assistant.Model = _assistant._edit({"sections": [{"name": "flap", "pitch": 67.5}]})
 	var flap: Assistant.Section = edited.sections["flap"]
 	_check("a new pitch keeps its yaw, its place and its hinge: %s" % flap.said(),
-		is_equal_approx(flap.yaw, 30.0) and is_equal_approx(flap.pitch, 60.0) and flap.hinge
+		is_equal_approx(flap.yaw, 30.0) and is_equal_approx(flap.pitch, 67.5) and flap.hinge
 			and is_equal_approx(flap.x, 6.0) and is_equal_approx(flap.y, 4.0))
 	var halves: int = edited.placements.filter(func(p: Assistant.Placement) -> bool:
 		return p.part == Hinges.KINDS[_dome_kind()][0]).size()

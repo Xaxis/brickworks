@@ -1366,8 +1366,8 @@ func _define() -> void:
 		"Type a colour's name or number; Enter takes the first")
 	_add("paint", "Paint the selection", KEY_C, func() -> void: await verbs.press("paint"),
 		selected, "Paint the selection the colour in hand")
-	_add("replace", "Replace with the part in hand", 0, func() -> void: await verbs.replace(),
-		selected, "Swap the selection for the part you hold, each in its own colour")
+	_add("replace", "Replace…", 0, func() -> void: await _replace(), selected,
+		"Swap the selection for another part: the parts like it are listed, and a click on one puts it in its place, each in its own colour. With a part in hand, that part")
 	# swapfind (APP_UX8 #9): a part, a colour or both found anywhere, inside
 	# every sub-model, and replaced in one undo (FindReplaceBar). Ctrl-Shift-H,
 	# beside Hide's Ctrl-H: editors' Replace in files, the whole of a project.
@@ -1424,8 +1424,11 @@ func _define() -> void:
 		func() -> void: edit_steps("new"), selected,
 		"The selected parts in a step of their own, after the step the timeline is on")
 	# Studio's step button: the parts put down since the last step are a
-	# step, and the next part starts another. Nothing to select first.
-	_add("step_close", "Next step", KEY_E, func() -> void: edit_steps("close"), something,
+	# step, and the next part starts another. Nothing to select first. With
+	# the timeline up, as its New step with nothing selected (end_step).
+	_add("step_close", "Next step", KEY_E, func() -> void:
+		if not (app.get("_steps") as StepsBar).end_step():
+			edit_steps("close"), something,
 		"The parts put down since the last step make a step, and the next part starts another")
 	var on_a_step: Callable = func() -> bool:
 		return (app.get("_steps") as StepsBar).current_step() != null
@@ -1898,6 +1901,32 @@ const ON_A_PART_WORDS: Dictionary = {"comments": "Comment on it…",
 	"select_part": "Select the same part", "select_colour": "Select the same colour"}
 var context: PopupMenu
 var _brace_id: int = -1
+
+
+## Replace…: with a part in hand (the Place tool's), the selection swapped
+## for it at once, as Alt+R always has; with none, the parts like the
+## selection listed in the bin's Like this, out where it is folded, where a
+## click on one swaps it: Studio's Replace offers the parts of a similar size
+## the same way, and LDCad's bin swaps the selection for the part chosen.
+## It swapped for the last part held instead, a 2 x 4 in a session that had
+## held none, under words that said "the part in hand" while the hand was
+## empty: a right click, the only way to the part's menu, lets go of what
+## is held (fullwalk).
+func _replace() -> void:
+	if verbs.mode == "place":
+		await verbs.replace()
+		return
+	var bin: PartsBin = app.get("_bin")
+	if bin == null or builder.selection.is_empty():
+		return
+	bin.show_category(PartsBin.LIKE)
+	var phone: Node = app.get("_phone")
+	if phone != null:
+		phone.call("open_parts")
+	else:
+		app.call("_bring_out_bin")
+	bar.say("Choose the part to put in its place: a click on one in Like this swaps it"
+		if phone == null else "Choose the part to put in its place: a tap on one in Like this swaps it")
 
 
 ## The menu for a part, at a point on the screen, for the selection the
@@ -3292,14 +3321,14 @@ func change_steps(op: String, ids: Array, at: Instructions.Step, ask: bool = fal
 		return waits
 	if op in ["prev", "next", "new", "to"] and ids.is_empty():
 		return "select the parts first"
-	if not op in ["prev", "next", "new", "close", "plan"] and at == null:
+	if not op in ["prev", "next", "new", "close", "end", "plan"] and at == null:
 		return "go to a step on the timeline first"
 	var steps: StepsBar = app.get("_steps")
 	var number: int = at.number if at != null else -1
 	var skip: Dictionary = store.scenery
 	var level: String = assemblies.entered if assemblies != null else ""
-	if op == "close":
-		return _close_step(level, skip)
+	if op == "close" or op == "end":
+		return _close_step(level, skip, op == "end")
 	if op == "plan":
 		return _plan_again(skip, ask)
 	# Parts of the sub-model whose step the timeline shows are its parts to
@@ -4380,8 +4409,15 @@ static func _parts(count: int) -> String:
 
 ## Edit, Next step: what was put down in [param level] since its last step
 ## made a step, one undo, said with its number as the timeline counts it.
-func _close_step(level: String, skip: Dictionary) -> String:
-	var undo: Array = AuthorSteps.close_step(world, level, skip)
+## [param as_shown], the timeline's New step with nothing selected ("end"):
+## a model with no steps of its own keeps the worked-out ones the timeline
+## shows, made its own first in the same undo as any step edit does
+## (AuthorSteps.ensure); Next step's E made every part of it one step.
+func _close_step(level: String, skip: Dictionary, as_shown: bool = false) -> String:
+	var undo: Array = AuthorSteps.ensure(world, library, skip) \
+		if as_shown and not AuthorSteps.any(world, skip) else []
+	var ensured: Dictionary = Assemblies.ensured(world, undo)
+	undo.append_array(AuthorSteps.close_step(world, level, skip))
 	# Numbered as the timeline numbers it, read off the plan: the count of
 	# the level's own steps is another list's number once a sub-model is
 	# built in steps of its own among them (stepsto).
@@ -4390,15 +4426,25 @@ func _close_step(level: String, skip: Dictionary) -> String:
 	for entry: Dictionary in undo:
 		if entry.has("brick"):
 			closed.append(int(entry["brick"]))
-	var now: Array = numbers_of(planned, closed) if not closed.is_empty() \
+	var now: Array = numbers_of(planned, closed) if not closed.is_empty() and ensured.is_empty() \
 		else _section_numbers(planned, level)
 	var made: int = int(now[1]) if not now.is_empty() else 0
 	if undo.is_empty():
 		return ("step %d is done: the next part starts step %d" % [made, made + 1]) \
 			if made > 0 else "put a part down first: a step is the parts put down since the last"
 	var words: String = "step %d: %s; the next part starts step %d" % [made,
-		_parts(closed.size()), made + 1]
+		_parts(closed.size()), made + 1] if ensured.is_empty() \
+		else "step %d is done: the next part starts step %d" % [made, made + 1]
 	builder.record(undo, words)
+	# The worked-out steps made the model's own, its copies' with them, as
+	# change_steps keeps them.
+	if not ensured.is_empty():
+		builder.last_step()["ensured"] = ensured
+		if assemblies != null:
+			var count: int = (builder.last_step().get("steps", []) as Array).size()
+			assemblies.after_edit()
+			if (builder.last_step().get("steps", []) as Array).size() != count:
+				planned = Instructions.plan(world, library, skip, {}, true)
 	store.adopt()
 	store.touch()
 	(app.get("_steps") as StepsBar).refresh(-1, 0, planned)

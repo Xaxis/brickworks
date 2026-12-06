@@ -3,7 +3,7 @@
 Turning a sentence into a model that holds together, then looking at it and
 fixing what it got wrong.
 
-<!-- covers: lib:design loop, lib:a big check on a worker, cli:design from a brief, cli:measure how a model is built, cli:score designs on the bench, cli:judge design rounds in pairs, lib:model and effort settings, lib:reference pictures, lib:shapes said as patterns, lib:worked constructions, lib:find a reference picture, lib:real sets' pieces by what they are, lib:recall our own scored designs, cli:run the designer on BrickBench, cli:test designs against real sets, cli:place designs on a ladder of each real set, lib:keep a run to a list of parts, lib:the surface pass, ui:ask claude about the selection, ui:sketch first, lib:claude's design is one undo step, cli:design undo probe, cli:design frame probe, lib:the check by real shapes, lib:placing a part by its connectors, lib:figures told of their joints, lib:characters laid on joints, cli:save_whole probe, cli:saved_without_attack probe, lib:best of two, cli:best of two probe, cli:best of two walk probe, lib:fresh eyes at the first save, cli:fresh eyes probe, lib:what a design is said first and checked as it stands, cli:check reads probe, lib:designing with any provider on the person's key, cli:design with another provider from a brief, cli:provider loop probe, ui:choose the AI that designs, cli:ai settings probe, lib:designing on Anthropic's Messages or Gemini's own API, cli:provider apis probe, lib:designing on OpenAI's Responses, lib:saying who designs, cli:designer words probe, lib:a design drawn as any provider writes it, cli:test designs on the owner's own ideas, ui:connect your AI, cli:connect any probe, lib:a person's own keys kept in the system's keychain, cli:keychain probe, cli:a keyring of a run's own, cli:key leak probe, cli:photostep bench, cli:photostep reading -->
+<!-- covers: lib:design loop, lib:a big check on a worker, cli:design from a brief, cli:measure how a model is built, cli:score designs on the bench, cli:judge design rounds in pairs, lib:model and effort settings, lib:reference pictures, lib:shapes said as patterns, lib:worked constructions, lib:find a reference picture, lib:real sets' pieces by what they are, lib:recall our own scored designs, cli:run the designer on BrickBench, cli:test designs against real sets, cli:place designs on a ladder of each real set, lib:keep a run to a list of parts, lib:the surface pass, lib:the app's finish of a design's plain faces, ui:ask claude about the selection, ui:sketch first, lib:claude's design is one undo step, cli:design undo probe, cli:design frame probe, lib:the check by real shapes, lib:placing a part by its connectors, lib:figures told of their joints, lib:characters laid on joints, cli:save_whole probe, cli:saved_without_attack probe, lib:best of two, cli:best of two probe, cli:best of two walk probe, lib:fresh eyes at the first save, cli:fresh eyes probe, lib:what a design is said first and checked as it stands, cli:check reads probe, lib:designing with any provider on the person's key, cli:design with another provider from a brief, cli:provider loop probe, ui:choose the AI that designs, cli:ai settings probe, lib:designing on Anthropic's Messages or Gemini's own API, cli:provider apis probe, lib:designing on OpenAI's Responses, lib:saying who designs, cli:designer words probe, lib:a design drawn as any provider writes it, cli:test designs on the owner's own ideas, ui:connect your AI, cli:connect any probe, lib:a person's own keys kept in the system's keychain, cli:keychain probe, cli:a keyring of a run's own, cli:key leak probe, cli:photostep bench, cli:photostep reading -->
 
 ## Sub-features
 ### A step checked from a photo: the photostep bench
@@ -423,6 +423,25 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   limb stands stiff and stacked (`_stiff_limbs_said`); the living things' advice no
   longer tells a creature to lay its body as a shape. Recipe under How to check
   it, "Figures on joints".
+- `hinged sections: travel, clicks and several along a line`: a section with
+  `hinge` ("tilting", "click", "clip") turns only as far as the real hinge does
+  (`Hinges.TRAVEL`, `Hinges.off_travel`, read in `Section.from_dict`): a tilting
+  hinge to 95 degrees, a click hinge to 90 either way and only on its 22.5 degree
+  clicks; a clip is left to the exact shapes (a ball's lower panels hang at 101).
+  Past that, or between clicks, the design is refused with the angle it can have.
+  `hinges: N` hangs it on N of its joint along the joint's line
+  (`Assistant._lay_more_hinges`, laid once the bricks and patterns are read and
+  before repeats; `_rehinge` takes them all off for an edit; a repeated section
+  lays each copy's bases): the first where x, y and z say, the rest spread to
+  the far end of the section's own parts along the line, refused with how many
+  fit; false is as if not said. The way a pitched roof is said (AT AN ANGLE, the
+  tool's `hinge` words): each half plates and tiles, roll 45 and -45, hinges 3.
+  Check: `bench/results/roofpitch-2026-12-05/` (`win.sh`, `mkcalls.py`,
+  `gen_roof.py` in the unit's scratch): the shop with a hinged roof is Built,
+  one piece, one Undo takes it back, open and save again is byte for byte;
+  `{"roll": 120, "hinge": "tilting"}` and `{"roll": 30, "hinge": "click"}` and
+  `hinges: 9` on a 1-stud lid are refused with their reasons; `hinges: false`
+  builds.
 - `characters laid on joints`: `src/ai/figure_pattern.gd` (`FigurePattern`), read
   by `Assistant._with_figures` ahead of a design's own bricks. One entry of
   submit_design's or check_design's patterns, `{"pattern": "figure", "kind":
@@ -2568,6 +2587,10 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   plain one-wide (or two-wide's outer row) wall open to the air, six studs by
   three courses or more, nine tenths one colour, laid again by `_restyle`
   in its box with masonry only (`"turned_out": false`: no stud turned out).
+  Walls and flanks read their open side with what the pass's stairs, edges
+  and fields lay standing (`SurfacePass.laying_of`, `_open_side`'s
+  `laying`, design56 2026-12-05): a face behind a step's slope or a raised
+  tread is not open, so nothing is laid facing into them.
   No part may be taken off by two findings (`_taken_off`): the edges
   round's starfighter cut one plate from both sides and the edit of all was
   refused. Every finding is laid at once up to `MOST_FINDINGS` (40); any
@@ -2594,6 +2617,58 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   says it was never run (once alone, then before the creative pass), or
   which findings wait — never refusing. The creative brief says a touch
   stood on a tile floats. `surface_probe` drives it on fixtures.
+  The app's finish of a design's plain faces (`src/ai/faces_finish.gd`,
+  `FacesFinish`, design54 2026-12-04): rounds 52 and 53 told the designer
+  at the save what showed plain and the outside got plainer, and in 5 of 5
+  sessions read it never ran the pass, so the app lays the finish itself.
+  It runs at a design from outside's last save (`Assistant.design_done`:
+  features, assemblies, creative pass handed, final look answered or never
+  due) and at a bench's own end save (`save_model {"finish": true}`,
+  `realset.py _save_end`), never on a model a person opened (only parts
+  `Placement.mine`; nothing taken off or laid on the person's). It lays the
+  surface pass's findings (`SurfacePass.find`) that keep the outline within
+  a plate from the front, the side and above (`FacesFinish.Outline`, but a
+  slope filling a step's corner: the tread looked for down the model, the
+  world's y up), never a flank skin (`SKIN_WHY`, design55 2026-12-05: on
+  round 54's bench the 21 designs given skins won buildability 13% of
+  their own-base verdicts, edges alone 55%), and on the plain faces they do not reach
+  the design's own texture (`_textured`): the family of textured bricks it
+  already has most of (masonry 98283/15533, Technic bricks with holes, logs),
+  or masonry for a building by its brief, none for anything else; each plain
+  one- or two-wide brick on show (`Style.faces`'s plain cells from a side, a
+  face open per `Assistant._open_side`, read with what the finish's other
+  findings lay standing: read before them, design55's finish laid masonry
+  facing into the raised tread of a step's edge it laid in the same edit,
+  4 faces on the probe's crate) laid again where it stands in the
+  family's brick of its length, its colour, the face out, a two-wide's other
+  row a plain brick — whole faces, most plain first, until what shows plain
+  would reach the median of real sets of its kind. All in one edit_model
+  (one Undo), then weighed and checked by real shapes: a finding that put a
+  joint past its load, collides, hangs loose or tips the model is taken back
+  (`_held_up`). The save says it in one line ("The app finished its faces as
+  a set designer would ... N plain bricks on show laid again as masonry ...
+  plain stacked brick seen from outside X, was Y") and writes the file again.
+  Each count in that line is a whole sentence for one and for many
+  (`Language.count`: `KIND_WORDS`, `TEXTURE_WORDS`, "%d part(s) put down and
+  %d taken off"), each with its counted entry in de/fr/es (design56
+  2026-12-05; `tools/plural_check.py` refused the English "s").
+  `faces_finish_probe` (headless, over `CommandSocket.answer_rpc`, each call
+  followed to its job's end, and its one way out waits on any job still
+  going: a save that became a job on a loaded box was read as its answer
+  and the probe quit with it laying, "corrupted size vs. prev_size in
+  fastbins" at exit; `--jobs-after=1` makes every save a job): the
+  outline rule on a tile, a brick, a slope in a step; a save mid-chain lays
+  nothing; the crate one piece before (running bond, no seam through two
+  courses), its front tread `TREAD` 3 studs deep so its hard edge is in the
+  step's corner (4 deep, the finish rightly left both edges for the outline
+  and every skin, and laid nothing); the end save lays, no skin, plain down,
+  0 joints over load, one piece,
+  file = model, one step undone whole; the person's opened model and the
+  person's brick on a design untouched; a crate with two embossed bricks has
+  its plain bricks laid again as masonry, every face out, outline unmoved,
+  one Undo. `src/dev/faces_finish_run.gd -- LIST` runs it on model files
+  and writes each one's measures (plain, joints, outline moved, what was
+  laid and why not).
   The creative pass, last (`CREATIVE_PASS`, `_creative_brief`, 2026-10-12):
   once the features and assemblies have had their turns, a fresh design
   (`_creative_wanted`, set by `_start` for a new conversation, never a

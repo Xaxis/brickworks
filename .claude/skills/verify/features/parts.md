@@ -29,9 +29,18 @@ geometry in front of them.
   The indexes let go of (`_let_go_some`) go in any order, each once nothing
   else holds it; a version that began before the index was made searches
   with the live library's while nothing has been made (`_index_of`).
+  The search's index is made on a worker from a version too
+  (`_index_ahead`, asframe 2026-12-05), begun once the spare is made again,
+  and kept only if no part was made meanwhile; one index is made at a time
+  (`_making_lock`, which a search waits on), and the frame takes the
+  search's lock only for a moment. Before, the worker held that lock for the
+  whole build, and a part made then waited on its frame for it to see the
+  stop: 103 to 1,343 ms at load (savereview9's grid45 on rel-m376; the fix
+  16.7 and 80.5 ms beside it).
 
   ```sh
   tools/probe.sh libread_probe -- --lr-set=orthanc   # libread probe: 0 FAIL
+  tools/probe.sh savereview9 --sr9-sets=grid45 --sr9-mode=made   # 0 FAIL: each made part's frame under 100 ms
   ```
   For the weigh, the exact shapes, Suggest sections, Simulate, Tested and
   the autosave: the reader still out as a part is made, the add under
@@ -354,19 +363,31 @@ geometry in front of them.
   a category is chosen; Fits and Like this each start empty
   (`PartsBin._words_for`). Words typed in it narrow it, said in its note
   ("Parts like Brick 2 x 4, with “curved”"; none: "No part like … has
-  “…”"). A double-click on a tile swaps the
-  selection for it (`EditVerbs.replace`, one undo, pose, colour, step and
-  sub-model kept; the list stays on the part it was asked about); with a
-  finger a tap swaps it and the sheet stays open. Over MCP,
+  “…”"). A click on a tile swaps the
+  selection for it, a finger's tap the same (`PartsBin._on_part`,
+  `EditVerbs.replace`, one undo, pose, colour, step and sub-model kept; the
+  list stays on the part it was asked about; the sheet stays open); a
+  double-click still swaps once, its second press finding the swap made.
+  It needed a double-click by mouse, which only the shelf's line said
+  (fullwalk). **Replace…** (Edit, the part's right-click menu, the tablet's
+  part sheet, Alt+R) with nothing in hand opens it for the selection, the
+  bin brought out (`Shell._replace`, `PhoneShell.open_parts`), nothing
+  swapped until a part is chosen; with a part in hand (the Place tool) it
+  swaps for that part at once. Over MCP,
   `search_parts like=<part>` gives the same list in groups, and the
   selection's answer says so. `likethis_probe`: the chip after Fits, its
   siblings' size; ten parts (3001, 3023b, 3068b, 3039, 6141, 32523,
   973pc8, 3069bpc1, 55981, 60592) each with its first five its footprint
   and kind, and 3001's first 12 printed with Plate 2 x 4 among them; one of three red 2 x 4 bricks swapped for a 2 x 4 plate in 3
   actions, in place, kept in its step and sub-model, one undo; all three
-  in one action and one undo. `likethis_phone_probe` (390 x 844) and
+  in one action and one undo; Replace… on a 2 x 2 brick's right-click
+  menu, the bin put away and the last part held a 2 x 4 tile: the bin out
+  on Like this for it, nothing swapped, then one click on Plate 2 x 2
+  swaps it (3 actions, one undo). `likethis_phone_probe` (390 x 844) and
   `likethis_tablet_probe` (1024 x 768) do it with taps, the chip a
-  fingertip, the sheet still open after the swap (likethis, B5).
+  fingertip, the sheet still open after the swap (likethis, B5), and
+  Replace… on the part's sheet brings the parts sheet out on Like this,
+  nothing swapped, a tap swapping (fullwalk).
   `likewords_probe` (1280 x 720, PROBE_SIZE=1400x900 too): "1x4 brick" typed
   and a wall of four put down by clicks, then a 2 x 4 brick on it clicked and
   Like this chosen: the box empty, Plate 2 x 4 in the first 12, the 12 as on
