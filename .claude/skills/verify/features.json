@@ -65,6 +65,7 @@
         "tests/test_release.py",
         "tests/test_row_cap.py",
         "tests/test_share_unknowns.py",
+        "tests/test_suggest.py",
         "tests/test_update_parts.py"
       ]
     },
@@ -409,7 +410,8 @@
         "tests/test_post_kit.py",
         "tests/test_release.py",
         "tests/test_sets.py",
-        "tests/test_social.py"
+        "tests/test_social.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -6232,7 +6234,8 @@
       "area": "web",
       "tests": [
         "tests/test_feedback.py",
-        "tests/test_home_shelf.py"
+        "tests/test_home_shelf.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -6416,7 +6419,8 @@
         "tests/test_beta_strip_room.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
-        "tests/test_insights.py"
+        "tests/test_insights.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -6976,7 +6980,8 @@
         "tests/test_alts.py",
         "tests/test_browse_pages.py",
         "tests/test_gallery_crons.py",
-        "tests/test_sets.py"
+        "tests/test_sets.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -7821,7 +7826,8 @@
         "tests/test_assistant_pages.py",
         "tests/test_release.py",
         "tests/test_release_train.py",
-        "tests/test_showcase_gate.py"
+        "tests/test_showcase_gate.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -8615,7 +8621,8 @@
         "tests/test_model_bases.py",
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
-        "tests/test_sets.py"
+        "tests/test_sets.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -9281,7 +9288,8 @@
         "tests/test_beta_strip_room.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
-        "tests/test_insights.py"
+        "tests/test_insights.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -9601,7 +9609,8 @@
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
         "tests/test_model_page.py",
-        "tests/test_share_unknowns.py"
+        "tests/test_share_unknowns.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -9851,7 +9860,8 @@
         "tests/test_beta_strip_room.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
-        "tests/test_insights.py"
+        "tests/test_insights.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -9906,7 +9916,8 @@
         "tests/test_library_site.py",
         "tests/test_model_bases.py",
         "tests/test_search.py",
-        "tests/test_sets.py"
+        "tests/test_sets.py",
+        "tests/test_suggest.py"
       ]
     },
     {
@@ -10266,7 +10277,8 @@
         "tests/test_model_bases.py",
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
-        "tests/test_sets.py"
+        "tests/test_sets.py",
+        "tests/test_suggest.py"
       ]
     },
     {

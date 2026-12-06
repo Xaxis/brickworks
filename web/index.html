@@ -222,8 +222,11 @@
 @media (width < 600px) { :root[data-signed="in"] .home-acts { align-items: stretch; } }
 
 /* The feed: its head (signed in, the tabs), then the stream, a column on
-   a phone, two from 700 px, three from 1100 and four from 1560; the
-   studio to try two columns wide where there are two. Signed out, its
+   a phone, two from 700 px, three from 1100 and four from 1560, every post
+   one cell of it, each row as tall as its tallest, so the cards of a row
+   end level (foryougrid; MakerWorld's, Printables' and LEGO Ideas' equal
+   grids). The studio to try is a cell too, its stage the pictures' 4:3, a
+   phone's 4:5. Signed out, its
    head as far under the band's line as the band's foot is over it, as an
    inner page's body is under its head (site.css .page-hero, .page-body). */
 .home-feed { padding: var(--s-7) 0 var(--section); }
@@ -249,10 +252,9 @@
 :root[data-signed="in"] .feed-head { align-items: baseline; }
 :root[data-signed="in"] .feed-head > a { padding: 4px 0; }
 .stream { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-items: stretch; }
-@media (width >= 700px) { .stream { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); } .stream > .post.try { grid-column: span 2; } }
+@media (width >= 700px) { .stream { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); } }
 @media (width >= 1100px) { .stream { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (width >= 1560px) { .stream { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.stream > .post.try .post-pic { aspect-ratio: 16 / 9; }
 @media (width < 700px) { .stream > .post.try .post-pic { aspect-ratio: 4 / 5; } }
 .stream[aria-busy="true"] { cursor: progress; }
 .stream-more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-4); margin: var(--s-6) 0 0; }
@@ -312,6 +314,19 @@
 <header class="site-head">
 	<div class="wrap bar">
 		<a class="mark" href="/" aria-current="page"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+		<form class="site-search" role="search" action="/search" method="get" data-site-search>
+			<a class="site-search-open" href="/search" aria-label="Search" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
+			<label class="search">
+				<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg>
+				<span class="visually-hidden">Search Brickworks</span>
+				<input type="search" name="q" maxlength="100" autocomplete="off" spellcheck="false" enterkeyhint="search"
+					placeholder="Search models, builders and sets" aria-keyshortcuts="/" role="combobox"
+					aria-expanded="false" aria-controls="site-search-list" aria-autocomplete="list">
+				<kbd class="hint" aria-hidden="true">/</kbd>
+			</label>
+			<button type="button" class="site-search-close link">Cancel</button>
+			<div class="site-search-list" id="site-search-list" role="listbox" aria-label="What the search finds" hidden></div>
+		</form>
 		<nav class="nav" aria-label="Main">
 			<a href="/gallery">Gallery</a>
 			<a href="/talk">Talk</a>

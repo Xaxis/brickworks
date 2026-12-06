@@ -13,7 +13,9 @@
 //      before); no tabs.
 //   3. Each build's post: its picture, who made it with Follow, how it was
 //      made as pills to the docs, like, comments and share, and Open in the
-//      studio, Remix, Build it and Parts to the studio's own addresses.
+//      studio, Remix, Build it and Parts to the studio's own addresses. The
+//      stream an equal grid (foryougrid): the builds of each row the same
+//      height, their controls level and on one line.
 //   4. Like, Add a comment and Follow, signed out: each asks to sign in on
 //      the spot, over the page, which stays where it was. Add a comment
 //      opens the composer in the post (web/composer.js), its foot the
@@ -38,7 +40,9 @@
 //      row with Share a build to /app?share ("/" puts the cursor in it;
 //      homefix, 2026-11-23), the first post begun over the window's foot,
 //      and the tabs For you, Following and New, For you pressed, the arrows
-//      moving along them;
+//      moving along them; the header's search stepped back while the home's
+//      is in view, so the screen shows one box, and back once it has gone
+//      under the header, the bar not moved (sitelane);
 //   8. likes Ann's post (counted at once and by the server) and takes it
 //      back; comments on it in place with Ctrl+Enter (its line at once,
 //      marked as going, then the server's, its count one; on the model);
@@ -278,13 +282,39 @@ try {
       const empty = words ? Math.round(challenge.getBoundingClientRect().bottom - Math.max(...[...words.children].filter(shown)
         .map((kid) => kid.getBoundingClientRect().bottom)) - parseFloat(getComputedStyle(words).paddingBottom) - 1) : null;
       const inTwo = builds.filter((post) => post.querySelector(".post-pic").getBoundingClientRect().bottom + scrollY <= 2 * innerHeight).length;
-      return { controls, zeros, prompts, empty, inTwo };
+      // An equal grid (foryougrid): the builds of a row the same height,
+      // their controls level, and on one line; every build card, in
+      // whatever row, the same height (a row taller only by what else
+      // sits in it). Rows by their top.
+      const rows = new Map();
+      for (const post of posts) {
+        const top = Math.round(post.getBoundingClientRect().top + scrollY);
+        rows.set(top, [...(rows.get(top) || []), post]);
+      }
+      const spread = (list) => (list.length ? Math.max(...list) - Math.min(...list) : 0);
+      let uneven = 0;
+      let wide = 0;
+      for (const row of rows.values()) {
+        const inRow = row.filter((post) => post.dataset.kind === "build");
+        if (inRow.length > 1) wide += 1;
+        const heights = inRow.map((post) => Math.round(post.getBoundingClientRect().height));
+        const acts = inRow.map((post) => Math.round(post.querySelector(".post-acts").getBoundingClientRect().top));
+        uneven = Math.max(uneven, spread(heights), spread(acts));
+      }
+      const lines = builds.map((post) => {
+        const acts = post.querySelector(".post-acts");
+        return Math.round(acts.getBoundingClientRect().height / Math.max(1, acts.querySelector("[data-like]").getBoundingClientRect().height));
+      });
+      return { controls, zeros, prompts, empty, inTwo, rows: rows.size, wide, uneven, lines: Math.max(0, ...lines) };
     });
     check(`   at rest: controls in each build's words ${rest.controls.join(" ")}, 4 at most; posts showing a 0: ${rest.zeros.join(" ") || "none"}; `
       + `an empty comment box on ${rest.prompts}; the challenge ${rest.empty ?? "-"} px emptier than its words`
       + `${width < 600 ? `; ${rest.inTwo} builds' pictures in the first two screens` : ""}`,
       rest.controls.length >= 2 && rest.controls.every((n) => n <= 4) && !rest.zeros.length && rest.prompts === 0
       && (rest.empty === null || rest.empty < 40) && (width >= 600 || rest.inTwo >= 2));
+    check(`   an equal grid: ${rest.rows} rows (${rest.wide} with two builds or more), the builds of a row ${rest.uneven} px apart `
+      + `in height or controls; their controls on ${rest.lines} line`,
+      rest.uneven === 0 && rest.lines === 1 && (width < 700 || rest.wide >= 1));
 
     // --- 4. Signed out, each asks to sign in on the spot ------------------
     const id = one?.id || "";
@@ -466,6 +496,33 @@ try {
       + `the first post at ${shown.first} px (foot ${shown.foot}), tabs ${shown.tabs.join(" ")}`,
       !shown.line && shown.search && shown.row && slash === "find-q" && shown.first >= 0 && shown.first < shown.foot - 100
       && shown.share === "/app?share" && shown.tabs.join() === "For you*,Following,New");
+    // One search box a screen (sitelane): the header's hidden while the
+    // home's is in view, back once that has gone under the header, and the
+    // bar's items where they were.
+    // The nav's place in the bar (the bar itself is lower at the page's top
+    // on a deployment with the beta's strip over it, which scrolls away).
+    const headBox = () => page.evaluate(() => {
+      const form = document.querySelector(".site-head form[data-site-search]");
+      const bar = document.querySelector(".site-head .bar")?.getBoundingClientRect();
+      const nav = document.querySelector(".site-head .nav")?.getBoundingClientRect();
+      return { ceded: form?.dataset.ceded || "", seen: Boolean(form && getComputedStyle(form).visibility !== "hidden"),
+        nav: nav && bar ? `${Math.round(nav.left - bar.left)},${Math.round(nav.top - bar.top)}` : "" };
+    });
+    await until(page, () => document.querySelector(".site-head form[data-site-search]")?.dataset.ceded || null, null, 10);
+    const atTop = await headBox();
+    await page.evaluate(() => scrollTo(0, document.querySelector("#home .home-acts").getBoundingClientRect().bottom + scrollY + 10));
+    // Shown from its first frame back (its fade's first frame is still the
+    // hidden one, so read once it has begun).
+    await until(page, () => {
+      const form = document.querySelector(".site-head form[data-site-search]");
+      return form?.dataset.ceded === "no" && getComputedStyle(form).visibility !== "hidden" ? true : null;
+    }, null, 5);
+    const under = await headBox();
+    await page.evaluate(() => scrollTo(0, 0));
+    const back = await until(page, () => (document.querySelector(".site-head form[data-site-search]")?.dataset.ceded === "yes" ? true : null), null, 5);
+    check(`7. one search a screen: the header's at the top ${atTop.seen ? "SHOWN" : "hidden"} (${atTop.ceded}), under the home's `
+      + `${under.seen ? "shown" : "HIDDEN"} (${under.ceded}), at the top again ${back ? "hidden" : "SHOWN"}; the bar at ${atTop.nav} then ${under.nav}`,
+      !atTop.seen && atTop.ceded === "yes" && under.seen && under.ceded === "no" && Boolean(back) && atTop.nav === under.nav);
     await page.focus("#tab-foryou");
     await page.keyboard.press("ArrowRight");
     const arrowed = await until(page, () => (document.documentElement.dataset.feedTab === "following"
