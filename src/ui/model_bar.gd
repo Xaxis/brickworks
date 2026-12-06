@@ -998,6 +998,10 @@ func _on_save(press: int = -1) -> bool:
 		else:
 			_say("saved “%s” here, but could not write %s" % [name, disk])
 			return false
+	# Kept: a quiet chime (FeelEvents), the person's own Save, never the
+	# autosave.
+	if saved:
+		FeelEvents.fire(FeelEvents.SAVE, {"name": name})
 	return saved
 
 

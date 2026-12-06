@@ -591,6 +591,8 @@ var _hint: ControlsHint
 var _picker: PickImage
 var _mosaic_source: Image
 var _playback: BuildPlayback
+## Building heard and felt (FeelAudio): Settings, Sound and touch.
+var _feel_audio: FeelAudio
 var _outline: SelectionOutline
 var _gizmo: ViewCube
 var _turning: PivotMark
@@ -8176,9 +8178,13 @@ func _build_ui() -> void:
 	pins_clock.timeout.connect(_pins_again)
 	add_child(pins_clock)
 	pins_clock.start()
-	_builder.placed.connect(func(id: int, _part: String) -> void:
+	_builder.placed.connect(func(id: int, part: String) -> void:
 		_last_put = id
 		_sample_untouched = false
+		# Seated, for the hand to hear and feel (FeelEvents, FeelAudio).
+		var seated: BrickWorld.Brick = _builder.world.get_brick(id)
+		FeelEvents.fire(FeelEvents.SEAT, {"brick": id, "part": part,
+			"colour": seated.color_code if seated != null else -1})
 		# A part the model holds below the ground goes through the floor,
 		# and the model stays where it stands: said, as the reason it looks
 		# sunk into the baseplate. In plates and bricks, never LDU: "110 LDU
@@ -8299,6 +8305,13 @@ func _build_ui() -> void:
 			for piece: String in Builder.refusal_pieces(str(outcome["why"]), str(outcome["held"])):
 				said.append(tr(piece))
 			_bar.say(" — ".join(said)))
+	# Building heard and felt (Settings, Sound and touch): a snap as a part
+	# seats, a lift, a refusal, a turn's notches, undo, a save; on a phone a
+	# buzz. It answers FeelEvents, said where each happens.
+	_feel_audio = FeelAudio.new()
+	_feel_audio.name = "FeelAudio"
+	_feel_audio.library = _library
+	add_child(_feel_audio)
 	# Watch it go up, in the order it would be built, rather than find
 	# it already there.
 	_playback = BuildPlayback.new()

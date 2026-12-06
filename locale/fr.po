@@ -20481,3 +20481,88 @@ msgstr "Déplier %s"
 
 msgid "More tools"
 msgstr "Autres outils"
+
+# Settings, Sound and touch (buildsound): src/core/feel_audio.gd, src/ui/sound_settings.gd.
+msgid "Sound"
+msgstr "Son"
+
+msgid "Sound and touch…"
+msgstr "Son et vibrations…"
+
+msgid "Sound and touch: on…"
+msgstr "Son et vibrations : activés…"
+
+msgid "Sound and touch: off…"
+msgstr "Son et vibrations : coupés…"
+
+msgid "Sound and touch"
+msgstr "Son et vibrations"
+
+msgid "Settings: Sound and touch"
+msgstr "Réglages : son et vibrations"
+
+msgid "Hear parts snap on, lift and turn, undo and save: all of it on or off at once"
+msgstr "Entendre les pièces s'emboîter, se soulever et tourner, annuler et enregistrer : tout activer ou couper d'un coup"
+
+msgid "Each sound of building on or off, how loud, and a phone's buzz as parts go on"
+msgstr "Chaque son de la construction activé ou coupé, son volume, et la vibration du téléphone quand une pièce s'emboîte"
+
+msgid "Each sound of building on or off, how loud, and a phone's buzz"
+msgstr "Chaque son de la construction activé ou coupé, son volume, et la vibration du téléphone"
+
+msgid "Every sound of building, on or off at once"
+msgstr "Tous les sons de la construction, activés ou coupés d'un coup"
+
+msgid "Volume"
+msgstr "Volume"
+
+msgid "Quiet out of the box. The computer's own volume, and a phone's silent switch, still have their say."
+msgstr "Discret au départ. Le volume de l'ordinateur et le mode silencieux du téléphone s'appliquent toujours."
+
+msgid "What you hear"
+msgstr "Ce que vous entendez"
+
+msgid "Parts snapping on"
+msgstr "Les pièces qui s'emboîtent"
+
+msgid "By what each is: a plate, a brick, a Technic pin, a tyre"
+msgstr "Selon la pièce : une plaque, une brique, un axe Technic, un pneu"
+
+msgid "Lifting a part"
+msgstr "Soulever une pièce"
+
+msgid "A spot that is taken"
+msgstr "Une place déjà prise"
+
+msgid "Two dull knocks where a part cannot go"
+msgstr "Deux coups sourds là où une pièce ne peut pas aller"
+
+msgid "Steps of a turn or a hinge"
+msgstr "Les crans d'une rotation ou d'une charnière"
+
+msgid "Undo and redo"
+msgstr "Annuler et rétablir"
+
+msgid "Saving, and a step done"
+msgstr "L'enregistrement, et une étape terminée"
+
+msgid "Nothing on menus, on hovering or as you type."
+msgstr "Rien sur les menus, au survol ni pendant la saisie."
+
+msgid "What you feel"
+msgstr "Ce que vous sentez"
+
+msgid "Buzz as you build"
+msgstr "Vibrer pendant la construction"
+
+msgid "A light tap as a part seats, two as a spot is taken, a tick for each step of a turn"
+msgstr "Une légère pulsation quand une pièce s'emboîte, deux quand la place est prise, un cran à chaque pas d'une rotation"
+
+msgid "Off when Reduce motion is on, unless you turn it on here."
+msgstr "Coupé quand « Réduire les animations » est activé, sauf si vous l'activez ici."
+
+msgid "Sound is on: click to mute it. Right-click for Sound and touch."
+msgstr "Le son est activé : cliquez pour le couper. Clic droit pour Son et vibrations."
+
+msgid "Sound is off: click to hear parts snap on again. Right-click for Sound and touch."
+msgstr "Le son est coupé : cliquez pour réentendre les pièces s'emboîter. Clic droit pour Son et vibrations."

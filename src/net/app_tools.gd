@@ -179,6 +179,9 @@ const WINDOW_ONLY: Dictionary = {
 	"find_colour": "a field the person types a colour's name into, for their next part; a session gives the LDraw colour code (edit_model's color and recolor)",
 	"reseat": "squares up parts a file left between studs; a session's parts are on the lattice already",
 	"settings": "the person's preferences, whether the assistant is in the window among them: theirs to choose, and with it off the connector is off, so no session is there to ask",
+	# buildsound: what building sounds and feels like in the person's hand.
+	"sound": "the person's own ears: the sounds of their own hand building, on or off; a session's edits make none",
+	"sound_settings": "the person's preferences of sound and a phone's buzz: theirs to choose",
 	"palette": "finds one of the person's commands by its words; a session calls the tool itself",
 	"keys": "help for the person",
 	"tour": "help for the person",

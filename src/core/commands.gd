@@ -232,7 +232,7 @@ const MENUS: Array = [
 	["Tools", ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge",
 		"mode_connect", "mode_clone", "mode_paint", "mode_hide", "mode_delete", "-", "rotate_held",
 		"tip_held", "-", "measure", "stability", "simulate", "hidden_colours", "reseat", "-",
-		"ask_claude", "connector", "settings"]],
+		"ask_claude", "connector", "settings", "sound"]],
 	["Help", ["keys", "whats_this", "tour", "-", "report_bug", "-", "check_updates", "reinstall", "restart"]],
 ]
 
@@ -514,6 +514,8 @@ const SYNONYMS: Dictionary = {
 	"make_submodel": ["group", "submodel", "sub-model", "component"],
 	"leave_submodel": ["release", "explode group"], "enter_assembly": ["open group", "edit group"],
 	"settings": ["preferences", "options", "prefs"], "keys": ["shortcuts", "hotkeys", "keyboard"],
+	"sound": ["mute", "unmute", "audio", "sounds", "quiet", "silence"],
+	"sound_settings": ["volume", "audio", "haptics", "vibration", "vibrate", "touch feedback"],
 	"measure": ["ruler", "distance", "dimension"], "timeline": ["steps", "playback", "animation"],
 	"instructions": ["booklet", "manual", "pdf", "print", "steps"],
 	"parts_list": ["bom", "bill of materials", "inventory"],
