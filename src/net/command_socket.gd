@@ -1501,6 +1501,14 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 	# ([method bench_run]). A person's save is never refused, and the gate
 	# asked after its file is written only speaks (below): parts come off
 	# only here, before a bench's file is written.
+	# After a refused design with nothing of a design standing, no file is
+	# written and the name stays free (Assistant.refused_design_save), before
+	# a bench's gate lays anything either.
+	if tool == "save_model" and assistant != null:
+		var named: String = _model_file(str(input.get("name", input.get("path", ""))))
+		var bare: String = assistant.refused_design_save(named) if not named.is_empty() else ""
+		if not bare.is_empty():
+			return bare
 	if tool == "save_model" and assistant != null and bench_run():
 		var held: Variant = await assistant.save_gate(true, actor)
 		if not (held is String and (held as String).is_empty()):

@@ -17060,7 +17060,8 @@ func _daylight(model: Model) -> String:
 	var prints: Array = []
 	var low: float = INF
 	var high: float = -INF
-	for placement: Placement in model.placements:
+	for index: int in model.placements.size():
+		var placement: Placement = model.placements[index]
 		var mesh: Lbm.PartMesh = library.mesh_for(placement.part)
 		if mesh == null:
 			continue
@@ -17068,15 +17069,19 @@ func _daylight(model: Model) -> String:
 		var corners := PackedVector2Array()
 		var lo: float = INF
 		var hi: float = -INF
+		var plan := Rect2()
 		for k: int in 8:
 			var point: Vector3 = at * mesh.bounds.get_endpoint(k)
-			corners.append(Vector2(point.x / STUD, point.z / STUD))
+			var flat := Vector2(point.x / STUD, point.z / STUD)
+			corners.append(flat)
+			plan = Rect2(flat, Vector2.ZERO) if k == 0 else plan.expand(flat)
 			lo = minf(lo, point.y / PLATE)
 			hi = maxf(hi, point.y / PLATE)
-		prints.append([corners, lo, hi])
+		prints.append([corners, lo, hi, index, plan])
 		low = minf(low, lo)
 		high = maxf(high, hi)
 	var seen: Dictionary = {}    ## heading -> heights a slit is at
+	var sides: Dictionary = {}   ## heading -> [left, right]: the first slit's two parts
 	for heading: float in [0.0, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0]:
 		var across := Vector2(cos(deg_to_rad(heading)), -sin(deg_to_rad(heading)))
 		# Each part's span across the view once, sorted, then filtered by height.
@@ -17087,23 +17092,30 @@ func _daylight(model: Model) -> String:
 			for corner: Vector2 in one[0]:
 				lo = minf(lo, corner.dot(across))
 				hi = maxf(hi, corner.dot(across))
-			all.append([lo, hi, float(one[1]), float(one[2])])
+			all.append([lo, hi, float(one[1]), float(one[2]), int(one[3]), one[4]])
 		all.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 		for n: int in 9:
 			var y: float = low + (high - low) * (n + 1) / 10.0
 			var spans: Array = []
 			for one: Array in all:
 				if y > float(one[2]) + 0.01 and y < float(one[3]) - 0.01:
-					spans.append(Vector2(float(one[0]), float(one[1])))
-			var reach: float = INF if spans.is_empty() else (spans[0] as Vector2).y
-			for span: Vector2 in spans:
-				var gap: float = span.x - reach
-				if gap > DAYLIGHT_SLIT.x and gap < DAYLIGHT_SLIT.y:
+					spans.append(one)
+			if spans.is_empty():
+				continue
+			var reach: float = float((spans[0] as Array)[1])
+			var reached: Array = spans[0]
+			for span: Array in spans:
+				var gap: float = float(span[0]) - reach
+				if gap > DAYLIGHT_SLIT.x and gap < DAYLIGHT_SLIT.y \
+						and _slit_in_one(reached, span, reach, y, all):
 					if not seen.has(heading):
 						seen[heading] = []
+						sides[heading] = [int(reached[4]), int(span[4])]
 					(seen[heading] as Array).append(roundi(y))
 					break
-				reach = maxf(reach, span.y)
+				if float(span[1]) > reach:
+					reach = float(span[1])
+					reached = span
 	for heading: Variant in seen.keys():
 		if (seen[heading] as Array).size() < DAYLIGHT_RUNS:
 			seen.erase(heading)
@@ -17111,15 +17123,48 @@ func _daylight(model: Model) -> String:
 		return ""
 	var said := PackedStringArray()
 	for heading: Variant in seen:
-		said.append("from %d degrees at y %s" % [int(heading),
+		var pair: Array = sides[heading]
+		said.append("from %d degrees at y %s, between %s and %s" % [int(heading),
 			", ".join(PackedStringArray((seen[heading] as Array).map(
-				func(h: int) -> String: return str(h))))])
+				func(h: int) -> String: return str(h)))),
+			_name_of(model, int(pair[0])), _name_of(model, int(pair[1]))])
 	return ("Sky shows through it in slits up to a stud and a half wide, %s (0 is the front, 90 "
 		% "; ".join(said) + "the right): a seam or a groove with nothing behind it, "
 		+ "which a picture shows as a crack through the model. A tower opened at the "
 		+ "back for its rooms shows the sky up its clefts. Close each behind — a "
 		+ "post or a wall behind the seam, the face carried on round its corner — "
 		+ "or leave the back closed.")
+
+
+## Whether a gap of sky seen between [param left] and [param right] (each
+## [across from, across to, bottom, top, placement, plan rect], as [method
+## _daylight] reads them) at height [param y] is a crack through one thing:
+## the two parts beside each other in plan, a slit apart, and something of the
+## model over the slit, closing it above. Two towers seen one behind the other
+## from a corner are far apart in plan, and the sky between a chimney or a
+## silo standing free and the roof beside it, or between two separate towers,
+## is open all the way up: each was called a crack through the model, and no
+## part put behind it could close it (designfric7: showcase4's gatehouse and
+## showcase7's barn).
+static func _slit_in_one(left: Array, right: Array, from: float, y: float, all: Array) -> bool:
+	var a: Rect2 = left[5]
+	var b: Rect2 = right[5]
+	var apart := Vector2(maxf(0.0, maxf(b.position.x - a.end.x, a.position.x - b.end.x)),
+		maxf(0.0, maxf(b.position.y - a.end.y, a.position.y - b.end.y)))
+	if apart.length() >= DAYLIGHT_SLIT.y:
+		return false
+	# Closed above: the parts wholly over y cover the slit's width between
+	# them, as a lintel, a crown or a roof over a seam does.
+	var to: float = float(right[0])
+	var covered: float = from
+	for one: Array in all:
+		if float(one[0]) > covered + 0.001:
+			break
+		if float(one[2]) >= y - 0.01 and float(one[1]) > covered:
+			covered = float(one[1])
+			if covered >= to - 0.001:
+				return true
+	return false
 
 
 ## A base much wider than the body standing on it, under a tall display model:
@@ -17487,6 +17532,8 @@ func _name_of(model: Model, index: int, box_of: Dictionary = {}) -> String:
 ## Six plates — two bricks — because one course failing to bridge is a
 ## corner, and two is a habit.
 const WORST_SEAM := 6
+## How many unbridged lines one check names; the rest are counted.
+const SEAMS_SAID := 10
 
 
 func _unbonded_seam(box_of: Dictionary) -> String:
@@ -17522,8 +17569,10 @@ func _unbonded_seam(box_of: Dictionary) -> String:
 				for line in range(from + 1, to + 1):
 					bridges[axis][layer][line] = true
 
-	var worst: int = 0
-	var where: String = ""
+	# Every line with a run of WORST_SEAM or more, its longest: [run, axis,
+	# line, first layer]. The worst alone was named before, so a design with
+	# four such lines took four checks to clear them (designfric7, showcase4).
+	var found: Array = []
 	for axis: int in [0, 2]:
 		var layers: Array = holds[axis].keys()
 		layers.sort()
@@ -17541,6 +17590,8 @@ func _unbonded_seam(box_of: Dictionary) -> String:
 					lines[at + 1] = true
 		for line: int in lines:
 			var run: int = 0
+			var longest: int = 0
+			var began: int = 0
 			for layer: int in layers:
 				var here: Dictionary = holds[axis][layer]
 				# Only where the model is actually continuous across the
@@ -17553,19 +17604,30 @@ func _unbonded_seam(box_of: Dictionary) -> String:
 					run = 0
 					continue
 				run += 1
-				if run > worst:
-					worst = run
-					where = ("%s=%d" % ["x" if axis == 0 else "z", line])
+				if run > longest:
+					longest = run
+					began = layer - run + 1
 			# Layers are consecutive integers only where the model is;
 			# a gap in them ends a run on its own, which the loop above
 			# gets wrong by one layer and nobody will ever notice.
+			if longest >= WORST_SEAM:
+				found.append([longest, axis, line, began])
 
-	if worst < WORST_SEAM:
+	if found.is_empty():
 		return ""
-	return ("Nothing bridges the line at %s for %d plates together. " % [
-		where, worst]
+	found.sort_custom(func(a: Array, b: Array) -> bool:
+		return int(a[0]) > int(b[0]) or int(a[0]) == int(b[0]) and (int(a[1]) < int(b[1])
+			or int(a[1]) == int(b[1]) and int(a[2]) < int(b[2])))
+	var named := PackedStringArray()
+	for one: Array in found.slice(0, SEAMS_SAID):
+		named.append("%s=%d for %d plates together (y %d to %d)" % ["x" if int(one[1]) == 0
+			else "z", int(one[2]), int(one[0]), int(one[3]), int(one[3]) + int(one[0])])
+	var more: String = (", and %d more line%s like that" % [found.size() - SEAMS_SAID,
+		"" if found.size() - SEAMS_SAID == 1 else "s"]) if found.size() > SEAMS_SAID else ""
+	return ("Nothing bridges the line at %s%s. " % ["; at ".join(named), more]
 		+ "Courses whose joints all land in the same place come apart "
-		+ "along that line when the model is picked up — stagger them, "
+		+ "along %s when the model is picked up — stagger them, " % ("that line"
+			if found.size() == 1 else "each of those lines")
 		+ "so each brick sits across the joint below it.")
 
 
@@ -19133,6 +19195,13 @@ static func _joint_holds(index: int, mates: Dictionary, takes: Dictionary,
 ## the two seats still refused after that: 10190 Market Street sets its
 ## left 3854 3 in where the right is 4 (five sub-models of one window),
 ## and 10297 Boutique Hotel turns 86210 half round 2 in (7).
+##
+## Measured again, 2026-12-06, for the doors a castle and a diner had refused
+## as overlaps in their frames (designfric7; the script is in
+## bench/results/designfric7-2026-12-06/): 60621 in 60596 as 60623 (1), 5032
+## made on 60621's own hinge (s/60621s01), 60797c02 as 60623 (1), 60616a in
+## 30179 (7, 5 in one way, 6 out the other), and 7930 in 3579 (7930c01, 8:
+## 24 across, 4 down, 4 in on the right, 6 out on the left).
 const NESTS: Dictionary = {
 	"60601": [["60592", 0, 0, 0, 0]],
 	"60602": [["60593", 0, 0, 0, 0]],
@@ -19140,8 +19209,14 @@ const NESTS: Dictionary = {
 	"57895": [["60596", 0, 4, 5, 0], ["60596", 0, 4, 5, 2],
 		["57894", 0, 4, -3, 0], ["57894", 0, 4, -3, 2]],
 	"60623": [["60596", -32, 0, 5, 0], ["60596", 32, 0, 5, 2]],
-	"60616a": [["60596", -32, 0, 5, 0], ["60596", 32, 0, 5, 2]],
+	"60616a": [["60596", -32, 0, 5, 0], ["60596", 32, 0, 5, 2],
+		["30179", -32, 0, -6, 0], ["30179", 32, 0, 5, 2]],
 	"60616b": [["60596", -32, 0, 5, 0], ["60596", 32, 0, 5, 2]],
+	"60621": [["60596", -32, 0, 5, 0], ["60596", 32, 0, 5, 2]],
+	"5032": [["60596", -32, 0, 5, 0], ["60596", 32, 0, 5, 2]],
+	"60797c02": [["60596", -32, 0, 5, 0], ["60596", 32, 0, 5, 2]],
+	"7930": [["3579", -24, 4, -6, 0], ["3579", 24, 4, 4, 2]],
+	"7930c01": [["3579", -24, 4, -6, 0], ["3579", 24, 4, 4, 2]],
 	"60603": [["60594", 0, 8, 5, 2], ["60594", 0, 8, 4, 0]],
 	"60608": [["60594", -32, 4, 4, 3], ["60594", 32, 4, 4, 1]],
 	"60607": [["60594", -32, 4, 4, 3], ["60594", 32, 4, 4, 1]],
@@ -23688,6 +23763,7 @@ var _room_unused: bool = false
 func give_room_back(answer: Variant, room: Dictionary) -> Variant:
 	var refused: bool = _room_unused
 	_room_unused = false
+	_design_refused = refused
 	if not refused:
 		return answer
 	# "As it was" only for a room given back. With none made (a design over a
@@ -23709,9 +23785,62 @@ func give_room_back(answer: Variant, room: Dictionary) -> Variant:
 		note += (", but the model was changed while it was checked, so nothing was put back "
 			+ "over that change: the model on the baseplate is %s. " % model)
 	note += "add_minifig, edit_model and save_model act on that model until a design stands."
+	if _design_parts() <= 0:
+		note += (" While it holds no design, save_model writes nothing and keeps the name free "
+			+ "(figures alone are not a design).")
 	if answer is Array:
 		return (answer as Array) + [{"type": "text", "text": note}]
 	return str(answer) + "\n" + note
+
+
+## Whether the last submit_design over the port was refused ([method
+## give_room_back]), until the next one stands or is held as sketches.
+var _design_refused: bool = false
+
+
+## The parts standing that are not the scenery nor a minifigure's: what of a
+## design the model holds. Counted until the first is found past [param
+## enough], so a large model costs one part's look.
+func _design_parts(enough: int = 0) -> int:
+	if world == null:
+		return 0
+	var count: int = 0
+	for brick: BrickWorld.Brick in world.bricks():
+		if scenery.has(brick.id):
+			continue
+		if not brick.group.is_empty() and builder != null and builder.figure_of(brick.id).size() > 1:
+			continue
+		count += 1
+		if count > enough:
+			break
+	return count
+
+
+## save_model's refusal after a refused design, "" when the save may go on.
+## A session that did not read the refusal went on to stand its figures and
+## save, and the file held only them, or nothing, under the name it meant for
+## the design; the next session was refused that name as one it had not
+## written (showcase3 to showcase6, five names lost). So while the last
+## submit_design was refused and nothing of a design stands (only figures, or
+## nothing), nothing is written and the name stays free. A model with any
+## part of a design in it, the person's or one built by edit_model after the
+## refusal, saves as before.
+func refused_design_save(file: String) -> String:
+	if not _design_refused or _design_parts() > 0:
+		return ""
+	var figures: int = 0
+	var seen: Dictionary = {}
+	if world != null:
+		for brick: BrickWorld.Brick in world.bricks():
+			if not scenery.has(brick.id) and not brick.group.is_empty() and not seen.has(brick.group):
+				seen[brick.group] = true
+				figures += 1
+	var holds: String = "nothing" if figures == 0 else "only %d figure%s (%s)" % [figures,
+		"" if figures == 1 else "s", ", ".join(PackedStringArray(seen.keys().slice(0, 10)))]
+	return ("Not saved: nothing was written, and the name %s is still free. The last "
+		% file + "submit_design was refused, so no design stands: the model holds %s. " % holds
+		+ "Send submit_design again with what its refusal asked, then save; "
+		+ "or build the model with edit_model and save that.")
 
 
 ## A design built from outside — Claude over the connector, or a session

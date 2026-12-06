@@ -348,7 +348,8 @@ static func _stands_at(parts: Array[Dictionary], at: Transform3D, library: PartL
 ## the same height was tried, so a figure under a pavilion's roof was told
 ## what was in the way and nowhere it would stand (toolfric, showcase3).
 static func _clear_spot(parts: Array[Dictionary], at: Transform3D, spot: Vector2,
-		rotation: int, keep_height: bool, library: PartLibrary, builder: Builder) -> Array:
+		rotation: int, keep_height: bool, library: PartLibrary, builder: Builder,
+		studded: bool = false) -> Array:
 	var tries: Array[Vector2i] = []
 	for dx: int in range(-CLEAR_REACH, CLEAR_REACH + 1):
 		for dz: int in range(-CLEAR_REACH, CLEAR_REACH + 1):
@@ -361,9 +362,50 @@ static func _clear_spot(parts: Array[Dictionary], at: Transform3D, spot: Vector2
 		var there: Transform3D = at.translated(Vector3(by.x * STUD, 0.0, by.y * STUD))
 		if not keep_height:
 			there = builder.settle_figure(there.origin, rotation, null, parts)
-		if _stands_at(parts, there, library, builder):
+		if _stands_at(parts, there, library, builder) \
+				and (not studded or _on_studs(builder, library, there)):
 			return [spot.x + by.x, spot.y + by.y, snappedf(there.origin.y / PLATE, 0.01)]
 	return []
+
+
+## Whether a figure standing at [param at] has a stud under a foot, which
+## grips it: on the baseplate, or a stud up at either sole.
+static func _on_studs(builder: Builder, library: PartLibrary, at: Transform3D) -> bool:
+	if at.origin.y <= 0.0:
+		return true
+	for side: float in [-10.0, 10.0]:
+		if not _studs_at_sole(builder, library, at * Vector3(side, 0.0, 0.0)).is_empty():
+			return true
+	return false
+
+
+## What a figure standing at [param at] stands on, in words, when no stud is
+## under either foot: the smooth top of a tile or a plate's tile face, which
+## holds nothing. "" when a stud grips it. It was said to have its "feet on
+## the studs" on a castle's tiled wall-walk, and check_design then counted
+## each guard a piece of its own (designfric7, showcase4); a spot with a
+## stud is named, as a set stands a figure where it is to stay.
+static func _smooth_said(parts: Array[Dictionary], at: Transform3D, spot: Vector2,
+		rotation: int, keep_height: bool, library: PartLibrary, builder: Builder) -> String:
+	if _on_studs(builder, library, at):
+		return ""
+	var under := PackedStringArray()
+	for side: float in [-10.0, 10.0]:
+		for other: int in _under_foot(builder, library, at * Vector3(side, 0.0, 0.0)):
+			var brick: BrickWorld.Brick = builder.world.get_brick(other)
+			var named: String = "#%d %s" % [other, brick.part_id] if brick != null else ""
+			if not named.is_empty() and not under.has(named):
+				under.append(named)
+	var said: String = (" No stud is under either foot (it stands on the smooth top of %s), "
+		% (", ".join(under) if not under.is_empty() else "what is under it")
+		+ "so it stands loose, held by nothing, as a set's figure on a tiled floor does; "
+		+ "check_design and Tested count it a piece of its own.")
+	var found: Array = _clear_spot(parts, at, spot, rotation, keep_height, library, builder, true)
+	if found.is_empty():
+		return said + " No spot within %d studs has a stud under a foot." % CLEAR_REACH
+	return said + (" To have it held, stand it where a stud is: x %s, z %s, y %s is the "
+		% [_n(float(found[0])), _n(float(found[1])), _n(float(found[2]))]
+		+ "nearest, or leave a stud open in the floor under one foot.")
 
 
 ## How far out, in studs each way, a refused figure's clear spot is looked for.
@@ -472,6 +514,10 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 				+ "and five plates and a head tall; it needs that clear "
 				+ "above its feet, and its arms and what it holds a stud "
 				+ "either side.") + why}
+	# On a smooth face, said so, and where a stud would hold it: read before its
+	# own parts are down, so the spot looked for is not its own.
+	var smooth: String = _smooth_said(parts, at, Vector2(x, z), rotation, args.has("y"),
+		library, builder)
 	# Claude's parts (BrickWorld.Brick.maker, ModelStore.made_with): a design's
 	# figure, the panel's as well as a session's.
 	var ids: PackedInt64Array = Builder.laid_as("assistant",
@@ -488,9 +534,10 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 		var here: AABB = (brick.transform * mesh.bounds).abs()
 		box = here if first else box.merge(here)
 		first = false
-	var said: String = "Placed %s, %d parts, facing %s, feet on the studs at x %s, z %s, y %s.%s Its parts: %s." % [
-		group, ids.size(), facing, _n(x), _n(z), _n(resting_plates),
-		_unmatched_said(library, unmatched), _describe(figure, library)]
+	var said: String = "Placed %s, %d parts, facing %s, feet %s at x %s, z %s, y %s.%s%s Its parts: %s." % [
+		group, ids.size(), facing, "on the studs" if smooth.is_empty() else "on a smooth face",
+		_n(x), _n(z), _n(resting_plates), smooth, _unmatched_said(library, unmatched),
+		_describe(figure, library)]
 	for part_id: String in unheld_in_hand(library, parts):
 		var info: PartLibrary.PartInfo = library.parts.get(part_id)
 		said += (" %s (%s) is in the hand by its own grip, but the connectors the save's check "
