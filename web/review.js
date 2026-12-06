@@ -3,7 +3,8 @@
 // (web/account.js), so the app and the connector's sign-in find it. Any
 // other address is sent to the emailed code: this page signs in nobody
 // else. English only, as the page is.
-import { email, signInWithPassword, signOut, signedIn } from "/account.js";
+import { email, signOut, signedIn } from "/account.js";
+import { signInWithPassword } from "/sign-in.js";
 
 // The only accounts a password signs in to (api/_auth.js isTestAccount).
 const REVIEW_ADDRESS = /@resend\.dev$/i;

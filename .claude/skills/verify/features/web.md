@@ -10635,6 +10635,48 @@ every native dialog (none). Pictures `admin_ask_*` and `delete_ask_*`. Plant
 `if (!confirm("x")) return;` in a file under web/ and `check.sh --lists`
 fails naming it; on pre261 it named 32.
 
+### Shared pages from the CDN, the picture at the screen's size, the sign-in on a sign-in (pagecache)
+
+A model's page, a person's (/u/) and Talk's, when there (200, never a test
+model's), are `api/_directory.js` `PAGE_KEPT`: `s-maxage=300,
+stale-while-revalidate=86400`, marked `<meta name="made">`; a 404/410 keeps
+the half minute. Never for a request with a session (`keptFor`: an
+Authorization header is `private, no-store`, and the CDN says BYPASS), nor
+for a model shared by link only or taken out (`private, no-store`). Each kept
+page is filed under `Vercel-Cache-Tag` (`PAGE_TAGS`: `m-<link>`,
+`a-<account>`, `gallery`, `talk`), and whatever takes it down asks the CDN to
+forget those tags at once (`forgetPages`, Vercel's purge through the request
+context): publish and unpublish (`api/share.js`), the console's take-out and
+bar (`api/admin.js`), an account deleted (`api/_erase.js`), a photo hidden or
+taken out (`api/_builds.js`), a picture taken out (`api/_avatars.js`), a
+post changed or removed (`api/_talk.js`). A test model's page is kept as a
+real one only when asked with `kept=1` (what `pagecache_probe` takes down).
+The page asks for what changes itself: a model's likes and
+builds ride its comments' answer (`api/_comments.js` `countsOf`, `counts`),
+a 404 there sends a kept page of a taken-down model to `?gone=1`, a newer
+version to `?newest=N`, and the owner (or the person on their own /u/, via
+its Follow answer's `mine`) on a copy over a minute old to `?fresh=` once
+(`web/fresh.js`). The main picture is `/m/<id>.cutout.webp?w=600|1200&at=<stamp>`
+(`op=cutout&as=webp`, `api/_cutout.js`: the PNG decoded, shrunk by alpha,
+libwebp in WebAssembly `api/_webp_enc.js`; ~14 and ~35 KB against ~240 KB),
+in a srcset; a width not 600 or 1200 is 400, an encoder that fails gives the
+PNG. A deployment serves `site.css` and `directory.css` as
+`/site.<10 hex>.css` (`tools/site.py style_names`, immutable for a year, the
+functions' pages naming them from `_styles.json`). No page names its module
+chain as `modulepreload`: on a phone's slow 4G it cost every page 150-215 ms
+of LCP (an A/B on one preview, 2026-12-06, `perf_pairs.mjs --strip-base`).
+`web/account.js` keeps the session and `call()`; the dialogs, the ways in and
+the age question are `web/sign-in.js`, imported on a sign-in or as a pointer
+or focus comes to the header's Sign in.
+
+```sh
+heavy node /mnt/Projects/brickworks/bench/results/pagecache-2026-12-05/pc_shots.mjs --root=$PWD --out=shots/pagecache   # (the unit's, untracked) stand-in: pictures, no sign-in code on a first visit, Sign in opens
+heavy node tools/web/model_page_flow.mjs                                                       # the picture asked as /m/X.cutout.webp, failed once and asked again
+python3 tools/site.py /tmp/site && ls /tmp/site/site.*.css                                    # the stylesheet under its bytes' name; no modulepreload in any page
+curl -sI -H "x-vercel-protection-bypass: $VERCEL_BYPASS" <preview>/m/<id> | grep -i cache-control  # s-maxage=300, stale-while-revalidate=86400
+BW_BYPASS=$VERCEL_BYPASS heavy node tools/web/pagecache_probe.mjs --url=<preview> --out=DIR     # or unit_preview.sh ... pagecache: sessions never kept, takedowns gone at once and after 5.5 min, likes per viewer; DIR/headers.txt
+```
+
 ## Gotchas
 
 - **A successful upload proves nothing.** The threaded build refuses to start

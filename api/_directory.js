@@ -332,6 +332,94 @@ export function testsAsked(query) {
 /// models in it is not kept at all.
 export const TESTS_CACHE = "private, no-store";
 
+/// What the CDN may keep of a page every visitor is shown alike (a model's,
+/// a person's, Talk's), when it is there (200): five minutes, and after
+/// that it is given at once while it is asked again, for a day (pagecache,
+/// 2026-12-05). With half a minute and half a minute more, a profile's
+/// first byte after a quiet minute was 1.94 s and a model's 0.93 s: every
+/// page a function call. What changes on it is the page's to ask for
+/// itself: a model's page reads its counts and its newest version with
+/// its comments, which are never kept (web/model-page.js), and goes to
+/// the newest or to its notice when it is taken down; a Follow button its
+/// followers; Talk its threads (web/talk.js). A page that is not there
+/// (404, 410) keeps the half minute: a link opened before its model was
+/// published is not missing for minutes after.
+export const PAGE_KEPT = "public, max-age=0, s-maxage=300, stale-while-revalidate=86400";
+
+/// What the CDN may keep of [kept], an answer every visitor is shown alike,
+/// given to [request]: nothing when the request carries a session (an
+/// Authorization header: sessions ride no cookie here), whatever it was
+/// answered with. The CDN does not keep such an answer anyway (it says
+/// BYPASS for one, 2026-12-06); this says so in the answer itself.
+export function keptFor(request, kept) {
+  return request?.headers?.authorization ? TESTS_CACHE : kept;
+}
+
+/// The tags a kept page is filed under at the CDN (Vercel-Cache-Tag), so
+/// what takes a model, a person or a post down takes its pages with it at
+/// once (forgetPages), not when five minutes and a day of asking again run
+/// out: m-<link> a model's page and picture, a-<account> everything of one
+/// account's, "gallery" the gallery's lists, "talk" Talk's pages.
+export const PAGE_TAGS = {
+  model: (id) => `m-${id}`,
+  account: (account) => `a-${account}`,
+  gallery: "gallery",
+  talk: "talk",
+};
+
+/// [response] filed under [tags] at the CDN (PAGE_TAGS).
+export function tagged(response, tags) {
+  const named = [...new Set(tags.filter((tag) => typeof tag === "string" && /^[\w-]{1,80}$/.test(tag)))];
+  if (named.length) response.setHeader("Vercel-Cache-Tag", named.join(","));
+}
+
+/// Every page the CDN keeps under [tags] taken out of it now (Vercel's
+/// purge, through the request's own context: what @vercel/functions'
+/// dangerouslyDeleteByTag calls), so the next visit is drawn fresh: "purged",
+/// "none" where there is no CDN (a checkout's server, a test), or "failed".
+/// Never throws: what was taken down is down in the database either way,
+/// and its page then leaves at its five minutes, as a 404 or a 410 the CDN
+/// keeps over the copy it had.
+export async function forgetPages(tags) {
+  const named = [...new Set(tags.filter((tag) => typeof tag === "string" && /^[\w-]{1,80}$/.test(tag)))];
+  const purge = globalThis[Symbol.for("@vercel/request-context")]?.get?.()?.purge;
+  if (!named.length || typeof purge?.dangerouslyDeleteByTag !== "function") return "none";
+  try {
+    // Sixteen at a time: what Vercel's purge takes in one call.
+    for (let at = 0; at < named.length; at += 16) await purge.dangerouslyDeleteByTag(named.slice(at, at + 16));
+    return "purged";
+  } catch (trouble) {
+    console.error(`forgetPages: ${String(trouble?.message || trouble).slice(0, 160)}`);
+    return "failed";
+  }
+}
+
+/// [body], a page kept as PAGE_KEPT says, marked with when it was made
+/// (<meta name="made">, ms): the person whose page it is asks it anew when
+/// the copy they were given is older than a minute (web/fresh.js), so
+/// what they changed shows to them at once.
+export function madeMarked(body) {
+  return String(body).replace("</head>", `<meta name="made" content="${Date.now()}">\n</head>`);
+}
+
+/// The site's two stylesheets as a deployment serves them: under names that
+/// say their bytes (tools/site.py hashed_names, which writes
+/// _styles.json beside each function, tools/package_api.sh), kept by
+/// browsers for a year, as the pages tools/site.py writes name them; here,
+/// where no deployment named them (a checkout's server), their plain names.
+export const STYLES = (() => {
+  const named = { site: "/site.css", directory: "/directory.css" };
+  try {
+    const url = new URL("./_styles.json", import.meta.url);
+    if (!existsSync(url)) return named;
+    const said = JSON.parse(readFileSync(url, "utf8"));
+    for (const key of Object.keys(named)) {
+      if (typeof said[key] === "string" && /^\/[a-z]+[.][0-9a-f]{10}[.]css$/.test(said[key])) named[key] = said[key];
+    }
+  } catch { /* the plain names */ }
+  return named;
+})();
+
 /// The list's query string, checked: {asked, said}. asked is what
 /// gallery_models (or directory_models) takes; said is the query as
 /// understood, for the answer. [signedIn]: asked with a sign-in, which

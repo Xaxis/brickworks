@@ -43,11 +43,12 @@
 // Everything is put on the page as text, said in the visitor's language
 // as the sign-in's dialogs say theirs (web/account.js say): a Follow button
 // is in First steps on any page, a copy or not.
-import { askToSignIn, call, email, madeUp, say, signOut, signedIn, tellFeedCount } from "/account.js";
+import { askToSignIn, call, email, madeUp, say, signOut, signedIn, tellFeedCount, warmSignIn } from "/account.js";
 import { earlyOn } from "/early.js";
 import { alikeHtml, langAt } from "/card.js";
 import { avatarHtml, iconHtml, number } from "/kit.js";
 import { blockPerson, drawBlockItem } from "/block.js";
+import { freshForOwner } from "/fresh.js";
 
 // The account menu's newest five, asked once a page (latestAsk below).
 let latestAsked = null;
@@ -178,6 +179,9 @@ export async function followButton(button, known = null) {
     button.setAttribute("aria-pressed", state.you_follow ? "true" : "false");
     button.title = kind.title(state.you_follow);
     button.hidden = state.mine;
+    // Your own page, from a copy the CDN kept from before what you changed
+    // (api/_directory.js PAGE_KEPT): asked anew.
+    if (state.mine && named === "person" && button.closest(".profile-head") && freshForOwner()) return;
     // On your own page, Edit profile where Follow would be (docs/SOCIAL.md U6).
     const own = button.closest(".profile-head")?.querySelector("[data-edit-own]");
     if (own) own.hidden = !state.mine;
@@ -764,6 +768,14 @@ showFeedCount({ ask: ![`${langAt()}/feed`, `${langAt()}/notifications`].includes
 // page draws what it shows somebody signed in (brickworks:signed-in-done);
 // Not now leaves the page as it was. The link's /profile stays for a click
 // meant for a new tab, and for a page whose scripts never ran.
+// Its dialogs' code (web/sign-in.js) is not on a page until somebody signs
+// in (pagecache): asked for as a pointer comes over Sign in or it has the
+// focus, so the dialog does not wait on it after the press.
+for (const intent of ["pointerover", "focusin", "touchstart"]) {
+  document.addEventListener(intent, (event) => {
+    if (event.target instanceof Element && event.target.closest(".site-head a[data-account]")) warmSignIn();
+  }, { passive: true });
+}
 document.addEventListener("click", (event) => {
   const link = event.target instanceof Element ? event.target.closest(".site-head a[data-account]") : null;
   if (!link || signedIn() || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey

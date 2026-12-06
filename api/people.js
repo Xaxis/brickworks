@@ -282,8 +282,9 @@ import { db, dbConfigured, dbCount, orUnknown } from "./_db.js";
 import { betaSaid, sayBeta } from "./_settings.js";
 import { originOf } from "./_oauth.js";
 import {
-  SITE_LANGS, TESTS_CACHE, Unacceptable, asText, cardOf, escapeHtml, inLanguage, sayHtml, siteChrome, siteWords,
-  summary, testsAsked, visitorKey,
+  PAGE_KEPT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, keptFor, madeMarked, tagged, Unacceptable, asText, cardOf, escapeHtml,
+  inLanguage, sayHtml, siteChrome,
+  siteWords, summary, testsAsked, visitorKey,
 } from "./_directory.js";
 import { handleTrouble, namesTrouble } from "./_names.js";
 import { mayBeNamed, publicTrouble, sendDigest, shownPublicly } from "./_trust.js";
@@ -1371,8 +1372,17 @@ function pageCsp() {
     + `connect-src 'self'${signIn ? ` ${signIn}` : ""}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 }
 
-function html(response, status, body, { tests = false, unlisted = false } = {}) {
+function html(response, status, body, { tests = false, unlisted = false, kept = null } = {}) {
   if (response.betaSaid) body = sayBeta(body, response.betaSaid);
+  // A person's page, there ([kept]: {request, account}): kept minutes
+  // (PAGE_KEPT), its Follow button's answer the followers and whether it
+  // is the visitor's own; never asked with a session (keptFor), and filed
+  // under the account, so barring or deleting it takes the page at once.
+  const long = Boolean(kept) && status === 200 && !tests && !unlisted;
+  if (long) {
+    body = madeMarked(body);
+    tagged(response, [PAGE_TAGS.account(kept.account)]);
+  }
   response.setHeader("Content-Type", "text/html; charset=utf-8");
   response.setHeader("Content-Security-Policy", pageCsp());
   response.setHeader("X-Content-Type-Options", "nosniff");
@@ -1386,7 +1396,8 @@ function html(response, status, body, { tests = false, unlisted = false } = {}) 
     response.setHeader("Cache-Control", "private, no-store");
     response.setHeader("X-Robots-Tag", "noindex, nofollow");
   } else {
-    response.setHeader("Cache-Control", tests ? TESTS_CACHE : "public, max-age=0, s-maxage=30, stale-while-revalidate=30");
+    response.setHeader("Cache-Control", tests ? TESTS_CACHE : long ? keptFor(kept.request, PAGE_KEPT)
+      : "public, max-age=0, s-maxage=30, stale-while-revalidate=30");
   }
   return response.status(status).end(body);
 }
@@ -1469,8 +1480,8 @@ ${url ? `<meta property="og:url" content="${escapeHtml(url)}">\n` : ""}<meta pro
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 ${paged}${scriptWords}${siteChrome(lang).head}
-<link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/directory.css">
+<link rel="stylesheet" href="${STYLES.site}">
+<link rel="stylesheet" href="${STYLES.directory}">
 <script src="/report.js" type="module"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/keep.js" type="module"></script>
@@ -1786,7 +1797,8 @@ async function profilePage(request, response) {
     covers = await coversOf(lists, tests);
   }
   return html(response, 200, speak(() => profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, about, built, theirs,
-    follows, following, earned, wins, levels, showcase, lists, cards, likedAt, covers, owned, filters, lang, words })), { tests });
+    follows, following, earned, wins, levels, showcase, lists, cards, likedAt, covers, owned, filters, lang, words })),
+  { tests, kept: { request, account: person.account } });
 }
 
 /// A person's page as profilePage gathered it, said in [lang]: its links to

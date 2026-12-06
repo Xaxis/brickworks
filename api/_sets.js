@@ -40,7 +40,7 @@
 // (hreflang) and is its own canonical.
 
 import { existsSync, readFileSync } from "node:fs";
-import { LDRAW_FROM, SIZES, SITE_LANGS, asText, count, escapeHtml, sayHtml } from "./_directory.js";
+import { LDRAW_FROM, SIZES, SITE_LANGS, STYLES, asText, count, escapeHtml, sayHtml } from "./_directory.js";
 import { avatarHtml, counted, iconHtml, say, themeSaid } from "./_card.js";
 import { SET_SORTS } from "./_library.js";
 import { LOTS_SHOWN, LOT_ROW, listRows } from "./_parts.js";
@@ -584,8 +584,8 @@ ${entry.parts > 0 ? "" : '<meta name="robots" content="noindex">\n'}<meta proper
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 ${scriptWords}${chrome.head}
-<link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/directory.css">
+<link rel="stylesheet" href="${STYLES.site}">
+<link rel="stylesheet" href="${STYLES.directory}">
 <link rel="stylesheet" href="/view3d.css">
 <script src="/model-page.js" type="module"></script>
 <script src="/set-page.js" type="module"></script>

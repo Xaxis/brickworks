@@ -14,7 +14,8 @@
 // page as text, never as markup; a link is built from an id or a handle
 // only when it is one. Each tab asks for its own when it is first opened
 // and draws what came, so one that cannot be read leaves the others.
-import { age, askAgeIfAsked, askToSignIn, bindWay, call, signOut, signedIn, takeWay, wayFailed } from "/account.js";
+import { age, askAgeIfAsked, askToSignIn, call, signOut, signedIn } from "/account.js";
+import { bindWay, takeWay, wayFailed } from "/sign-in.js";
 import { followsSent, showFeedCount } from "/follow.js";
 import { ask, avatarHtml, awardsHtml, iconHtml, toast } from "/kit.js";
 import { counted, langAt, minifigOf, number, say, setPhoto, sharpPhotos, told } from "/card.js";

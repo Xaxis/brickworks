@@ -3491,6 +3491,7 @@
         "tests/test_insights.py",
         "tests/test_lean.py",
         "tests/test_loop.py",
+        "tests/test_pagecache.py",
         "tests/test_partpins.py",
         "tests/test_release_train.py"
       ]
@@ -7772,6 +7773,7 @@
         "tests/test_insights.py",
         "tests/test_lean.py",
         "tests/test_loop.py",
+        "tests/test_pagecache.py",
         "tests/test_partpins.py",
         "tests/test_release_train.py"
       ]
@@ -8065,6 +8067,7 @@
         "tests/test_insights.py",
         "tests/test_lean.py",
         "tests/test_loop.py",
+        "tests/test_pagecache.py",
         "tests/test_partpins.py",
         "tests/test_release_train.py"
       ]
