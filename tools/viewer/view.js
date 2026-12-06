@@ -661,7 +661,10 @@ export class View {
       if (!by.has(m)) by.set(m, []);
       by.get(m).push(i);
     }
-    const order = [...by.entries()].sort((a, b) => b[1].length - a[1].length);
+    // The most-used parts first, or by the page's own rank of a part's
+    // bricks (inline.js steps: the first step's parts first).
+    const rank = this.o.rank;
+    const order = [...by.entries()].sort((a, b) => (rank ? rank(a[1]) - rank(b[1]) : 0) || b[1].length - a[1].length);
     this.meshesWanted = order.length;
     let next = 0;
     const work = async () => {

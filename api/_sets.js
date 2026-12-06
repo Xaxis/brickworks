@@ -614,6 +614,7 @@ ${chrome.header}
       ${keepBarHtml(entry)}
       <div class="actions">
         ${model ? `<a class="cta" href="${escapeHtml(libraryLink(model, true))}" data-build3d title="${asText(say("Open LDraw's 3D model of it in Brickworks at its first step, and build it step by step"))}">${asText(say("Build it"))}</a>
+        <a class="cta ghost" href="${escapeHtml(`${at}/library/${model.id}/steps`)}" data-steps-page title="${asText(say("Follow its steps in 3D on a page of their own: no app to install"))}">${asText(say("Instructions"))}</a>
         <a class="cta ghost" href="${escapeHtml(viewer)}" data-version title="${asText(say("Open a copy of it in Brickworks, credited to whoever modelled it: change it, publish it, and it is listed on this page"))}">${asText(say("Make your own version"))}</a>` : ""}
         ${entry.lots ? `<a class="cta${model ? " ghost" : ""}" href="${escapeHtml(binLink(entry))}" data-bin title="${asText(say("Open the studio with this set's parts in its parts bin"))}">${asText(say("Open its parts in the studio"))}</a>
         <a class="cta ghost" href="${escapeHtml(designLink(entry, lots))}" data-design title="${asText(say("Open the studio with the assistant on and a brief naming these parts, for your own AI to design with"))}">${asText(say("Design with these parts"))}</a>` : ""}

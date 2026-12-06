@@ -159,6 +159,10 @@ const SERVER = [
   // An LDraw set's model packed for a page's 3D view (set3d), from its file
   // in the store ("store").
   [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/scene\.json$/, "share", (m) => ({ op: "set_scene", id: m[1] })],
+  // A model's or a set's steps on a page of their own (pagesteps), the
+  // set's from its file in the store ("store").
+  [/^\/m\/([A-Za-z0-9]{10})\/steps\/?$/, "share", (m) => ({ op: "steps", id: m[1] })],
+  [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/steps\/?$/, "share", (m) => ({ op: "set_steps", id: m[1] })],
   // The embed, as a challenge's vote two at a time frames it (?blind=1).
   [/^\/m\/([A-Za-z0-9]{10})\/embed\/?$/, "share", (m) => ({ op: "embed", id: m[1] })],
   [/^\/u\/([a-z0-9-]{3,24})\/?$/, "people", (m) => ({ op: "page", handle: m[1] })],

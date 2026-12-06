@@ -484,6 +484,12 @@ declare -A CMD=(
   # store's geometry, under 32 MB; the session asked for, the USDZ handed
   # over; a plan over the size refused before a shape. Signed out, reads only.
   [arview]="tools/web/arview_flow.mjs --url=$P --out=$S/${TAG}_arview"
+  # A model's steps on a page of their own (pagesteps): the gallery's first
+  # model at /m/<id>/steps, 390 and 1280, light and dark: step 1 in 3D with
+  # nothing of the studio fetched; Next, Back, the keys, the bar and a swipe
+  # each show the step they say, with the parts the server says it adds;
+  # the step kept and in the link; Print a page a step; /de in German.
+  [pagesteps]="tools/web/pagesteps_flow.mjs --url=$P --out=$S/${TAG}_pagesteps"
   # The LDraw library on the site (library333): /library at 390 and 1400 px,
   # light and dark, the whole shelf with every card's cover, number and
   # modeller; found by a set's number, 10179, and by a theme's pill; the
