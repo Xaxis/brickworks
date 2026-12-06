@@ -101,46 +101,70 @@ static func coming(store: ModelStore) -> Array:
 ## change of it.
 static func of_bricks(bricks: Array, library: PartLibrary, skip: Dictionary = {},
 		offsets: Dictionary = {}) -> ModelSize:
-	var moved: bool = not offsets.is_empty()
+	var tally := Tally.new(library, skip, offsets)
+	tally.add_many(bricks, 0, bricks.size())
+	return tally.result()
+
+
+## Parts measured some at a time, as [method of_bricks] measures them all at
+## once: a big selection's measure is worked out a slice a frame
+## (SelectionFacts, perfbulk).
+class Tally extends RefCounted:
+	var _library: PartLibrary
+	var _skip: Dictionary
+	var _offsets: Dictionary
 	## part id -> [its box, its grams, whether its studs are its top], or
 	## null when the library has none.
-	var known: Dictionary = {}
-	var box := AABB()
-	var top: float = -INF
-	var count: int = 0
-	var missing: int = 0
-	var grams: float = 0.0
-	for brick: BrickWorld.Brick in bricks:
-		if brick == null or skip.has(brick.id):
-			continue
-		var part: Variant = known.get(brick.part_id, false)
-		if part is bool:
-			var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
-			part = null if info == null else [info.bounds, Stability.grams(info),
-				info.stud_count > 0 and is_equal_approx(info.bounds.end.y, STUD_TOP)]
-			known[brick.part_id] = part
-		if part == null:
-			missing += 1
-			continue
-		var here: AABB = brick.transform * (part[0] as AABB)
-		if moved:
-			var off: Variant = offsets.get(brick.id)
-			if off != null:
-				here.position -= off
-		box = here if count == 0 else box.merge(here)
-		var body: float = here.end.y
-		if part[2] and brick.transform.basis.y.y > 0.999:
-			body -= STUD_TOP
-		top = maxf(top, body)
-		count += 1
-		grams += float(part[1])
-	var size := ModelSize.new()
-	size.box = box
-	size.parts = count
-	size.left_out = missing
-	size.grams = grams
-	size.body_top = top if count > 0 else 0.0
-	return size
+	var _known: Dictionary = {}
+	var _box := AABB()
+	var _top: float = -INF
+	var _count: int = 0
+	var _missing: int = 0
+	var _grams: float = 0.0
+
+	func _init(library: PartLibrary, skip: Dictionary = {}, offsets: Dictionary = {}) -> void:
+		_library = library
+		_skip = skip
+		_offsets = offsets
+
+	## [param bricks] from [param from] up to [param until] measured.
+	func add_many(bricks: Array, from: int, until: int) -> void:
+		var moved: bool = not _offsets.is_empty()
+		for n: int in range(from, until):
+			var brick: BrickWorld.Brick = bricks[n]
+			if brick == null or _skip.has(brick.id):
+				continue
+			var part: Variant = _known.get(brick.part_id, false)
+			if part is bool:
+				var info: PartLibrary.PartInfo = _library.parts.get(brick.part_id)
+				part = null if info == null else [info.bounds, Stability.grams(info),
+					info.stud_count > 0 and is_equal_approx(info.bounds.end.y, STUD_TOP)]
+				_known[brick.part_id] = part
+			if part == null:
+				_missing += 1
+				continue
+			var here: AABB = brick.transform * (part[0] as AABB)
+			if moved:
+				var off: Variant = _offsets.get(brick.id)
+				if off != null:
+					here.position -= off
+			_box = here if _count == 0 else _box.merge(here)
+			var body: float = here.end.y
+			if part[2] and brick.transform.basis.y.y > 0.999:
+				body -= STUD_TOP
+			_top = maxf(_top, body)
+			_count += 1
+			_grams += float(part[1])
+
+	## What has been measured so far.
+	func result() -> ModelSize:
+		var size := ModelSize.new()
+		size.box = _box
+		size.parts = _count
+		size.left_out = _missing
+		size.grams = _grams
+		size.body_top = _top if _count > 0 else 0.0
+		return size
 
 
 func is_empty() -> bool:

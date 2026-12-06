@@ -2540,6 +2540,124 @@ func release(brick_id: int) -> void:
 	_bounds.erase(brick_id)
 
 
+## [param ids] let go of, as [method release] lets go of each in turn, in one
+## pass: each bucket and column is taken out of its dictionary and put back
+## once for all the parts leaving it, not once a part (perfbulk: a Delete of
+## 963 parts let go of them one by one, 10 ms). Every list ends as the turns
+## would leave it. Not the order of the dictionaries' keys, which nothing
+## reads: bucket_keys orders only the making of a copy.
+func release_many(ids: PackedInt64Array) -> void:
+	var buckets: Dictionary = {}  ## Vector3i -> [ids leaving it]
+	var columns: Dictionary = {}  ## Vector2i -> [ids leaving it]
+	for brick_id: int in ids:
+		revision += 1
+		_hand_cells.erase(brick_id)
+		_rows.erase(brick_id)
+		var packed: PackedInt32Array = _boxes.get(brick_id, PackedInt32Array())
+		if not packed.is_empty():
+			var bound: Variant = _bounds.get(brick_id)
+			var b: PackedInt32Array = bound if bound != null else _bound_of(packed)
+			if b.size() >= 6:
+				_note_buckets(buckets, columns, b, brick_id)
+		_boxes.erase(brick_id)
+		_bounds.erase(brick_id)
+	for pair: Array in [[_bucket, buckets], [_column_bucket, columns]]:
+		var from: Dictionary = pair[0]
+		var going: Dictionary = pair[1]
+		for key: Variant in going:
+			var here: Variant = from.get(key)
+			if here == null:
+				continue
+			var list: PackedInt64Array = here
+			here = null
+			# Out of the dictionary while it changes (_take_out).
+			from.erase(key)
+			for brick_id: int in going[key]:
+				var at: int = list.find(brick_id)
+				while at >= 0:
+					list.remove_at(at)
+					at = list.find(brick_id, at)
+			if not list.is_empty():
+				from[key] = list
+
+
+## Into [param buckets] and [param columns] (key -> [ids]), [param brick_id]
+## under every bucket and column [param bound] reaches, as _into_buckets and
+## _out_of_buckets go over them.
+static func _note_buckets(buckets: Dictionary, columns: Dictionary, bound: PackedInt32Array,
+		brick_id: int) -> void:
+	var y_from: int = _floor_div(bound[1], BUCKET)
+	var y_to: int = _floor_div(bound[4] - 1, BUCKET)
+	for bx: int in range(_floor_div(bound[0], BUCKET), _floor_div(bound[3] - 1, BUCKET) + 1):
+		for bz: int in range(_floor_div(bound[2], BUCKET), _floor_div(bound[5] - 1, BUCKET) + 1):
+			for by: int in range(y_from, y_to + 1):
+				var key := Vector3i(bx, by, bz)
+				var list: Variant = buckets.get(key)
+				if list == null:
+					buckets[key] = [brick_id]
+				else:
+					(list as Array).append(brick_id)
+			var flat := Vector2i(bx, bz)
+			var column: Variant = columns.get(flat)
+			if column == null:
+				columns[flat] = [brick_id]
+			else:
+				(column as Array).append(brick_id)
+
+
+## Bricks put in together, each as [method occupy_moved] (with its cover,
+## [method cover_of]) or [method occupy_boxes] (a cover of none, its boxes
+## given) puts one in, in the order given: [param covers] each [id, cover] or
+## [id, boxes]. Each bucket and column taken out and put back once for all
+## that come into it, every list as the turns would leave it (release_many).
+func occupy_many(covers: Array) -> void:
+	var buckets: Dictionary = {}
+	var columns: Dictionary = {}
+	for one: Array in covers:
+		var brick_id: int = one[0]
+		var bound: PackedInt32Array
+		revision += 1
+		_hand_cells.erase(brick_id)
+		if one[1] is PackedInt32Array:
+			var packed: PackedInt32Array = one[1]
+			_boxes[brick_id] = packed
+			bound = _bound_of(packed)
+			_bounds[brick_id] = bound
+			_reach_round(bound)
+			var rows: Array = _rows_of(packed, bound) if packed.size() > ROWS_FROM * 6 else []
+			if rows.is_empty():
+				_rows.erase(brick_id)
+			else:
+				_rows[brick_id] = rows
+		else:
+			var cover: Array = one[1]
+			var packed: PackedInt32Array = cover[0]
+			_boxes[brick_id] = packed
+			bound = cover[1]
+			if bound.size() < 6:
+				bound = _bound_of(packed)
+			_bounds[brick_id] = bound
+			_reach_round(bound)
+			var rows: Array = cover[2]
+			if rows.is_empty():
+				_rows.erase(brick_id)
+			else:
+				_rows[brick_id] = [int(rows[0]), int(rows[1]), rows[2], rows[3], rows[4], rows[5],
+					rows[6]]
+		if bound.size() >= 6:
+			_note_buckets(buckets, columns, bound, brick_id)
+	for pair: Array in [[_bucket, buckets], [_column_bucket, columns]]:
+		var into: Dictionary = pair[0]
+		var coming: Dictionary = pair[1]
+		for key: Variant in coming:
+			var list: PackedInt64Array = into.get(key, PackedInt64Array())
+			# Out of the dictionary while it grows (_into_buckets).
+			into.erase(key)
+			for brick_id: int in coming[key]:
+				list.append(brick_id)
+			into[key] = list
+
+
 ## [param brick_id] out of one bucket's list, by the engine's own search.
 ##
 ## Copied over in a loop here, a column of a tall model held thousands, and

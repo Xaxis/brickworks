@@ -298,11 +298,31 @@ func show_selection(selection: Dictionary) -> void:
 		if _pending == null:
 			_pending_us = Time.get_ticks_usec()
 		_pending = selection
+		_pending_frame = -1
 		if not PointerPace.now((Time.get_ticks_usec() - _pending_us) / 1000.0):
 			set_process(true)
 			return
 		_pending = null
+	elif selection.size() > LATER_FROM:
+		# Outlined in the next frame: the frame a big selection is made in
+		# has the selection's own work (perfbulk). The newest asked for is
+		# the one drawn.
+		_pending = selection
+		_pending_us = Time.get_ticks_usec()
+		_pending_frame = Engine.get_process_frames()
+		set_process(true)
+		return
+	# A small one asked for since is drawn now, not the big one after it.
+	_pending = null
 	_show(selection)
+
+
+## A selection of more parts than this is outlined from the frame after it
+## is made, not in it: working out which batches go round 10,101 parts was
+## 9 ms of Orthanc's Ctrl-A on top of selecting them (perfbulk).
+const LATER_FROM := 300
+## The frame a selection waiting to be outlined was asked for in.
+var _pending_frame: int = -1
 
 
 func _show(selection: Dictionary) -> void:
@@ -391,7 +411,8 @@ func _draw_again() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _pending != null and PointerPace.now((Time.get_ticks_usec() - _pending_us) / 1000.0):
+	if _pending != null and Engine.get_process_frames() > _pending_frame \
+			and PointerPace.now((Time.get_ticks_usec() - _pending_us) / 1000.0):
 		var wanted: Dictionary = _pending
 		_pending = null
 		_show(wanted)

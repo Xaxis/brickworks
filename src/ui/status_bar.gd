@@ -48,6 +48,9 @@ var _selected: Label
 var _size: Label
 ## What the size was worked out for: the model's revision and the selection.
 var _size_key: Array = []
+## The selection moved on from [member _size_key], and its measure is still
+## being worked out (SelectionFacts.is_whole): the bar stays awake to ask.
+var _size_owed: bool = false
 ## How many times the selection changed, heard from the builder.
 var _selection_moves: int = 0
 var _hears_selection: bool = false
@@ -290,9 +293,10 @@ func _process(_delta: float) -> void:
 		_zoom.text = "1 stud ≈ %d px" % roundi(_stud_on_screen())
 	_fit()
 	# At rest, asleep (Wake), unless a step of the pointer's hint is
-	# waiting for the device's pace: anything said, an edit, the camera,
-	# the pointer and a drawn frame wake it.
-	if _hint_asked_us < 0:
+	# waiting for the device's pace, or a big selection's size is still
+	# being worked out: anything said, an edit, the camera, the pointer and
+	# a drawn frame wake it.
+	if _hint_asked_us < 0 and not _size_owed:
 		Wake.rest(self)
 
 
@@ -433,17 +437,31 @@ func _show_size() -> void:
 	var key: Array = [world.get_instance_id(), world.shape_revision, world.generation(),
 		scenery.size(), _selection_moves if picked else -1, builder.selection.size(),
 		ModelSize.coming(shell.store).size()]
+	# The words shown are always [member _size_key]'s: back to it (a select
+	# all let go before it was measured), nothing is owed.
 	if key == _size_key:
+		_size_owed = false
 		return
-	_size_key = key
 	var measured: ModelSize
 	if picked:
 		# Measured once a change for every panel (SelectionFacts): Properties
 		# measured the same parts in the frame before, all of Orthanc's on
-		# Ctrl-A.
-		measured = SelectionFacts.of(builder, world, shell.library).size()
+		# Ctrl-A. A big selection's measure once it is worked out, over the
+		# frames after it is made (perfbulk): until then the words before
+		# stay, beside what they measured, and the latest facts are asked
+		# again every frame, the bar awake meanwhile (_process). Never a
+		# blank waiting on one facts object: facts the model or the
+		# selection moved on from never finish, and the key, back to the one
+		# last measured, kept the blank for good (bulkrev F1).
+		var facts: SelectionFacts = SelectionFacts.of(builder, world, shell.library)
+		if not facts.is_whole():
+			_size_owed = true
+			return
+		measured = facts.size()
 	else:
 		measured = ModelSize.of_model(world, shell.library, scenery, ModelSize.coming(shell.store))
+	_size_owed = false
+	_size_key = key
 	_size.text = measured.words()
 	# Beside what it measures: the model's after its counts and weight.
 	var after: Label = _selected if picked else _weight

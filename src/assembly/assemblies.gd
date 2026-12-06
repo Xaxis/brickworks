@@ -366,18 +366,52 @@ func unit_of(brick_id: int) -> PackedInt64Array:
 ## step of the timeline, exactly its parts on show (Builder.shown_only), as a
 ## click takes it there.
 func selected_assembly() -> String:
-	var ids: Array = builder.selection.keys()
-	if ids.is_empty():
+	var selection: Dictionary = builder.selection
+	if selection.is_empty():
 		return ""
+	# Asked by Properties and the status line of the same selection in one
+	# frame: worked out once a change, as SelectionFacts is (perfbulk).
+	var key: Array = [builder.selection_revision, selection.size(), builder.history_depth(),
+		world.get_instance_id(), world.revision, world.generation(), entered]
+	if key == _selected_key:
+		return _selected_was
+	_selected_was = _selected_now(selection.keys())
+	_selected_key = key
+	return _selected_was
+
+
+var _selected_key: Array = []
+var _selected_was: String = ""
+
+
+func _selected_now(ids: Array) -> String:
 	var path: Variant = unit_path_of(int(ids[0]))
 	if path == null or str(path).is_empty():
 		return ""
 	# A part selected that a click takes elsewhere is no part under it:
 	# none, without walking the model. Each panel asked it of the 296 parts
-	# a replace of Orthanc left selected, a walk of 10,101 parts each.
-	for brick_id: Variant in ids:
-		if unit_path_of(int(brick_id)) != path:
-			return ""
+	# a replace of Orthanc left selected, a walk of 10,101 parts each. A
+	# click takes [param path] for a part whose own path is it or inside it
+	# (unit_path_of), each path met weighed once; and a few parts spread
+	# over the selection asked first, so Select all on a model of many
+	# sub-assemblies is answered at once, not after half of it: 10 ms of
+	# 10218-1's Ctrl-A, asked twice (perfmap).
+	var whole: String = str(path)
+	var inside: String = whole + "/"
+	var weighed: Dictionary = {}
+	var stride: int = maxi(1, ids.size() / 32)
+	for pass_stride: int in [stride, 1]:
+		for n: int in range(0, ids.size(), pass_stride):
+			var brick: BrickWorld.Brick = world.get_brick(int(ids[n]))
+			if brick == null:
+				return ""
+			var own: String = path_of(brick)
+			var in_it: Variant = weighed.get(own)
+			if in_it == null:
+				in_it = own == whole or own.begins_with(inside)
+				weighed[own] = in_it
+			if not in_it:
+				return ""
 	var under: PackedInt64Array = builder.shown_only(ids_under(str(path)))
 	if under.size() != ids.size():
 		return ""
