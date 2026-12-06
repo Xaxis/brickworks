@@ -10792,7 +10792,8 @@ func _fit_bin(opening: SideDock = null) -> void:
 	# Stress's panel the bin kept six across at 1280 x 720, and the row was
 	# wider than the window (APP_UX6 timelinefit).
 	var room: float = units * (1.0 - share) - SideDock.RAIL_WIDTH * rails \
-		- (_right_wide() if _columns == "wide" and right_open else 0.0) - _tool_room()
+		- (_right_wide() if _columns == "wide" and right_open else 0.0) - _tool_room() \
+		- (SideDock.DockGrip.WIDE * 2.0 if _frame != null else 0.0)
 	var across: int = maxi(_least_across(), floori((room - BIN_EDGES) / TILE_PITCH))
 	# Under the studio's frame the parts column is a column, not half the
 	# window: the model keeps what more tiles would take (studioshell).
