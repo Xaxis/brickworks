@@ -267,11 +267,13 @@ func _build() -> void:
 	tabs.new_wanted.connect(ask_for_new)
 	tabs.close_wanted.connect(ask_for_new)
 	row.add_child(tabs)
-	# A new name wants another width (_fit_mark), and its words drawn again,
+	# A new name wants another width (_fit_header counts it up to
+	# NAME_NARROW, _fit_mark gives it the rest), and its words drawn again,
 	# cut where they must be (DocTabs.show_name): a name set in code tells
 	# the field nothing.
 	model_named.connect(func(_named: String) -> void:
 		tabs.show_name()
+		_fit_header.call_deferred()
 		_fit_mark.call_deferred())
 
 	# Finding a command by typing, in the middle of the room the bar leaves,
@@ -643,10 +645,10 @@ func _fitting_pt(gutter: float, shown: int, with_switch: bool = true) -> float:
 		elif control == controls:
 			per_pt += AppHeader.switch_points(controls, false)
 		elif control == tabs:
-			# The tab with its name at its narrowest, whatever the name: counted
-			# at its words, a long name took the header's points below a
-			# finger's (phonebar).
-			units += _tab_without_name() + NAME_NARROW
+			# The tab with its name at its narrowest (_fit_mark): its words up to
+			# NAME_NARROW, cut past that. Counted at its words, a long name took
+			# the header's points below a finger's (phonebar).
+			units += _tab_without_name() + minf(tabs.name_wants(), NAME_NARROW)
 		elif control == menus:
 			var buttons: Array[MenuButton] = _menu_buttons()
 			for n: int in mini(shown, buttons.size()):
