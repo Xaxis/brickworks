@@ -226,6 +226,10 @@ func _ready() -> void:
 		_place_extra()
 	_buttons.visible = _primary.visible or _secondary.visible or _extra.visible
 	_close.icon = _close.get_theme_icon(&"close", &"BwIcons")
+	# For a finger the × is a fingertip square: the touch theme pads its
+	# height to 44, and it stood 30 wide (dialogs_flow at 390).
+	if BwTheme.touch or BwTheme.surface_touch:
+		_close.custom_minimum_size = Vector2.ONE * BwTokens.CONTROL_TOUCH
 	_primary.pressed.connect(close.bind(Result.PRIMARY))
 	_secondary.pressed.connect(close.bind(Result.SECONDARY))
 	_extra.pressed.connect(close.bind(Result.EXTRA))

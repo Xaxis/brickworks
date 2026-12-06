@@ -2066,12 +2066,21 @@ const PLACES_SETTLING := 3
 ## phone's browser (BwTheme.surface_scale) is on a layer scaled 1.9 times,
 ## and its rect alone put Save as's Save 183 units above where it was drawn,
 ## so a flow's tap pressed nothing (dialogs_flow at 390, questions).
+## Only theirs: the HUD's layer is placed in the window by the transform a
+## caller already applies (to_window), and read twice it put the phone's
+## Menu past the screen's edge (dialogs_flow at 390, questions).
 static func drawn_rect(control: Control) -> Rect2:
 	var rect: Rect2 = control.get_global_rect()
+	return floating_transform(control) * rect
+
+
+## The scale a floating surface (BwDialog, BwToast) draws [param control]
+## at, as a transform: identity for everything else.
+static func floating_transform(control: Control) -> Transform2D:
 	var layer: CanvasLayer = control.get_canvas_layer_node()
-	if layer != null and layer.transform != Transform2D.IDENTITY:
-		rect = layer.transform * rect
-	return rect
+	if layer is BwDialog or layer is BwToast:
+		return layer.transform
+	return Transform2D.IDENTITY
 
 
 ## What [param control] is in that clips what it holds (a list that
@@ -15297,8 +15306,7 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 			if (seen or off) and not words.strip_edges().is_empty():
 				# Drawn through its layer's scale (a question on a phone's
 				# browser, BwTheme.surface_scale), as its box is.
-				var layer: CanvasLayer = control.get_canvas_layer_node()
-				var drawn: float = layer.transform.get_scale().y if layer != null else 1.0
+				var drawn: float = floating_transform(control).get_scale().y
 				texts.append({"name": named, "text": words.substr(0, 40),
 					"px": points_of.call(control.get_theme_font_size("font_size") * drawn),
 					"box": box, "off": off, "in": dialog})
