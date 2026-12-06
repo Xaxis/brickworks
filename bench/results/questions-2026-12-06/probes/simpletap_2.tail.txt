@@ -1,0 +1,40 @@
+       [4] _open_into (res://src/parts/model_store.gd:3648)
+       [5] open_text (res://src/parts/model_store.gd:3151)
+       [6] open (res://src/parts/model_store.gd:2780)
+       [7] _open (res://src/main.gd:12287)
+       [8] _ready (res://src/main.gd:2753)
+simpletap: phone, the room (1600.0, 1600.0)
+PASS Simple's layer is up
+PASS a step bar of 160 points comes in and none of the nine moves (none moved)
+PASS ...and stands under the row of Fit, Save and Share (its top 129, the row's foot 121)
+PASS ...and going moves none of them (none moved)
+PASS the tray 160 points taller puts the round buttons shown (undo, redo) higher (Undo (12.0, 672.5) -> (12.0, 592.5))
+PASS the move's new place drawn is noted (6 ms ago)
+PASS a finger down before Undo's new place was drawn, on its old place: Undo pressed once (taken [true, true, true, true], pressed { "undo": 1 })
+PASS on Redo's old place, down before its new place was drawn: Redo pressed ([true, true, true, true], { "redo": 1 })
+PASS a panel drawn over Undo's old place has the press there, as it lands (taken false, {  })
+PASS the next press, on the model where no control was, goes where it lands
+PASS a press on Undo where it is now is the button's own
+PASS a finger down 300 ms after Redo's new place was drawn, on its old place: Redo's ([true, true, true, true], { "redo": 1 })
+PASS 800 ms after: left to land where it does ([false, false, false, false], {  })
+PASS a second finger on Redo's old place while a brick is carried from the tray: the brick back (true), Redo pressed ({ "redo": 1 })
+PASS down on Undo's old place and lifted 200 points aside: nothing pressed ({  })
+PASS the tray back as it was, Undo went back down from under (42.0, 622.5)
+PASS a mouse's click on Undo's place a moment before: Undo's ([true, true], { "undo": 1 })
+PASS field: a notice stands under the row of Fit, Save and Share (its top 129, the row's foot 121)
+PASS ...Describe it opened: its field under the row ([P: (520.0, 129.0), S: (560.0, 56.0)]), the notice under the field ([P: (0.0, 193.0), S: (1600.0, 44.0)]), the row unmoved (none moved)
+PASS ...a tap on the field where the notice stood a moment before is the field's (taken [false, false, false, false], pressed {  })
+PASS ...shut, the notice back under the row ([P: (0.0, 129.0), S: (1600.0, 44.0)])
+PASS came: a notice come into the slot is noted where it is drawn ([P: (0.0, 129.0), S: (1600.0, 44.0)]; the slot 44.0 tall, 44.0 least)
+PASS came: a bar comes in where a notice stood, the notice under it (the bar [P: (80.0, 129.0), S: (1520.0, 160.0)], the notice [P: (0.0, 129.0), S: (1600.0, 44.0)] -> [P: (0.0, 289.0), S: (1600.0, 44.0)])
+PASS ...a finger down before the bar was drawn there: the notice's (taken [true, true, true, true], pressed { "notice": 1 }; noted SimpletapCameNotice from [P: (0.0, 129.0), S: (1600.0, 44.0)], drawn at 13591, SimpletapCameBar from [P: (0.0, 0.0), S: (0.0, 0.0)], drawn at 13591)
+PASS ...down 100 ms after the bar was drawn there: the bar's, where it lands (taken [false, false, false, false], pressed {  })
+
+simpletap: every check passed
+WARNING: 1 RID of type "Canvas" was leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2733)
+WARNING: 55 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 399 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+   at: clear (core/io/resource.cpp:822)

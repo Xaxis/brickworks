@@ -1,0 +1,40 @@
+  ok    no part more or less: 2
+  ok    undone in Full: where it was: 2 against 2; unpaired 0/0; most apart 0.00000 LDU, rotation element 0.0000000; 0 pairs past 0.01 LDU or 0.0001; 0 mirrored
+
+drag: the switch half way through a drag, desktop
+  ok    the 2 x 2 is under (811.337, 348.2308)
+  ok    taken hold of before the switch
+  ok    into simple half way: still held
+  ok    let go: nothing left in hand
+  ok    no part more or less: 2
+  ok    the drag landed as one step (1), the part moved: true
+  ok    undone: where it was: 2 against 2; unpaired 0/0; most apart 0.00000 LDU, rotation element 0.0000000; 0 pairs past 0.01 LDU or 0.0001; 0 mirrored
+  ok    the 2 x 2 is under (800.9171, 272.0794)
+  ok    taken hold of before the switch
+  ok    into full half way: Simple's drag put back, nothing in hand
+  ok    ...no step (0)
+  ok    ...every part where it was: 2 against 2; unpaired 0/0; most apart 0.00000 LDU, rotation element 0.0000000; 0 pairs past 0.01 LDU or 0.0001; 0 mirrored
+
+typing: the name being typed through the switch, desktop
+  ok    the name field
+  ok    typed: Harbour
+  ok    into Simple: the field left
+  ok    the name kept: Harbour
+  ok    back in Full: Harbour
+
+start: the hidden switch
+  ok    the device left in Simple starts in it
+  ok    and in Full
+  ok    a first visit is in Full
+
+simple_switch_probe: 0 failed, 0 notes
+WARNING: 1 RID of type "Canvas" was leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2733)
+WARNING: 14 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 12 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+WARNING: 147 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+   at: clear (core/io/resource.cpp:822)
+grep: write error: Broken pipe

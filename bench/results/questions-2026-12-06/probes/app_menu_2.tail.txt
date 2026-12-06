@@ -1,0 +1,40 @@
+  ok    ...Account's count coming ("Account · 85") moves nothing before it: the mark alone, ["", [P: (20.625, 5.0), S: (28.875, 27.5)], [P: (64.625, 7.0), S: (320.0, 24.0)], [P: (435.625, 3.0), S: (72.0, 32.0)], [P: (1010.625, 5.0), S: (68.0625, 27.5)]]
+    900 x 562 units: the mark alone, the toolbar showing 0 controls
+  ok    ...the mark first in the bar, at its left (0), the bar one line (1)
+  ok    ...the bar's height, the toolbar's top and the tools it shows as they are with no mark: [33, 0, 0], [33, 0, 0]
+    picture: /mnt/Projects/brickworks/.claude/worktrees/questions-p3s2/shots/app_menu/bar_900.png
+  ok    ...Account's count coming ("Account · 85") moves nothing before it: the mark alone, ["", [P: (16.875, 4.0), S: (23.625, 22.5)], [P: (55.875, 4.0), S: (174.0, 24.0)], [P: (280.875, 0.0), S: (72.0, 32.0)], [P: (827.875, 4.0), S: (55.6875, 22.5)]]
+    800 x 500 units: the mark alone, the toolbar showing 0 controls
+  ok    ...the mark first in the bar, at its left (0), the bar one line (1)
+  ok    ...the bar's height, the toolbar's top and the tools it shows as they are with no mark: [33, 0, 0], [33, 0, 0]
+    picture: /mnt/Projects/brickworks/.claude/worktrees/questions-p3s2/shots/app_menu/bar_800.png
+  ok    ...Account's count coming ("Account · 85") moves nothing before it: the mark alone, ["", [P: (15.0, 6.0), S: (21.0, 20.0)], [P: (52.0, 16.0), S: (0.0, 0.0)], [P: (128.0, 0.0), S: (72.0, 32.0)], [P: (736.0, 6.0), S: (49.5, 20.0)]]
+    720 x 450 units: the mark alone, the toolbar showing 0 controls
+  ok    ...the mark first in the bar, at its left (0), the bar one line (1)
+  ok    ...the bar's height, the toolbar's top and the tools it shows as they are with no mark: [33, 0, 0], [33, 0, 0]
+    picture: /mnt/Projects/brickworks/.claude/worktrees/questions-p3s2/shots/app_menu/bar_720.png
+  ok    ...Account's count coming ("Account · 85") moves nothing before it: the mark alone, ["", [P: (13.5, 6.0), S: (19.5, 18.0)], [P: (48.5, 16.0), S: (0.0, 0.0)], [P: (124.5, 0.0), S: (72.0, 32.0)], [P: (663.5, 6.0), S: (43.75, 18.0)]]
+  ok    at 720 units with this tab's Claude line, the mark alone (""), the bar one line (1)
+    picture: /mnt/Projects/brickworks/.claude/worktrees/questions-p3s2/shots/app_menu/bar_720_claude_tab.png
+  ok    ...and the line gone, the mark as it was ("")
+  ok    clicked, the mark opens its menu: About Brickworks, Send feedback…, -, Find a command…, -, Brickworks website, Documentation, -, Account…
+  ok    ...under the mark, inside the window ((26, 40))
+  ok    ...Back to brickworks.diy is a browser's alone (Back to brickworks.diy, back_to_site)
+    picture: /mnt/Projects/brickworks/.claude/worktrees/questions-p3s2/shots/app_menu/menu_open.png
+  ok    Down and Return there open About Brickworks
+    picture: /mnt/Projects/brickworks/.claude/worktrees/questions-p3s2/shots/app_menu/about.png
+  ok    ...and the menu has gone
+  ok    Brickworks website opens https://brickworks.diy
+  ok    Documentation opens https://brickworks.diy/docs
+  ok    by keys: F6 from the model goes to the mark first (Brickworks)
+  ok    ...Return opens its menu, its first row lit (0)
+  ok    ...and Escape puts it away
+  ok    with the assistant turned on, every row of the app's menu and of Select by runs its own command
+  ok    ...and the menu's first row still opens About
+app menu probe: all checks passed
+WARNING: 9 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 11 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+WARNING: 130 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

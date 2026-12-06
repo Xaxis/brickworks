@@ -1,0 +1,40 @@
+  ..   [A nothing] Full: { "camera": "(-300.5, 223.1, 452.6)", "unseen": [3], "see_through": [], "xray": false, "cutting": false, "cut_kept": "{  }", "stud_map": true, "stress": false, "mode": "paint", "held": ["3665a", 2, 0], "entered": "", "timeline": 2, "playing": true, "snap": "stud", "turn_step": 90.0, "stands_only": false }
+  ok    [A nothing] in Simple (by the header true): the timeline put away, stands_only on, nothing hidden, no tint
+  ..   [A nothing] Full's camera (-300.5, 223.1, 452.6), back (-300.5, 223.1, 452.6)
+  ok    [A nothing] back in Full: view, tool and step as they were ([])
+  ..   [B nothing] Full: { "camera": "(-300.5, 223.1, 452.6)", "unseen": [], "see_through": [1, 2, 3], "xray": true, "cutting": true, "cut_kept": "{ \"shape\": \"plane\", \"axis\": \"y\", \"at\": -11.0, \"away\": -1, \"ghosts\": false }", "stud_map": false, "stress": false, "mode": "place", "held": ["3062b", 25, 1], "entered": "simple_wing#1", "timeline": -1, "playing": false, "snap": "stud", "turn_step": 90.0, "stands_only": false }
+  ok    [B nothing] in Simple: at the top, no cut, no x-ray
+  ..   [B nothing] Full's camera (-300.5, 223.1, 452.6), back (-300.5, 223.1, 452.6)
+  ok    [B nothing] back in Full: sub-assembly, cut, x-ray, part in hand as they were ([])
+  ..   [A put] Full: { "camera": "(-300.5, 223.1, 452.6)", "unseen": [3], "see_through": [], "xray": false, "cutting": false, "cut_kept": "{  }", "stud_map": true, "stress": false, "mode": "paint", "held": ["3062b", 2, 1], "entered": "", "timeline": 2, "playing": true, "snap": "stud", "turn_step": 90.0, "stands_only": false }
+  ok    [A put] in Simple (by the header true): the timeline put away, stands_only on, nothing hidden, no tint
+  ok    [A put] a brick put in Simple (4)
+  ..   [A put] Full's camera (-300.5, 223.1, 452.6), back (-300.5, 223.1, 452.6)
+  ok    [A put] back in Full: view, tool and step as they were ([])
+  ..   [B put] Full: { "camera": "(-300.5, 223.1, 452.6)", "unseen": [], "see_through": [1, 2, 3], "xray": true, "cutting": true, "cut_kept": "{ \"shape\": \"plane\", \"axis\": \"y\", \"at\": -11.0, \"away\": -1, \"ghosts\": false }", "stud_map": false, "stress": false, "mode": "place", "held": ["3062b", 25, 1], "entered": "simple_wing#1", "timeline": -1, "playing": false, "snap": "stud", "turn_step": 90.0, "stands_only": false }
+  ok    [B put] in Simple: at the top, no cut, no x-ray
+  ok    [B put] a brick put in Simple (6)
+  ..   [B put] Full's camera (-300.5, 223.1, 452.6), back (-300.5, 223.1, 452.6)
+  ok    [B put] back in Full: sub-assembly, cut, x-ray, part in hand as they were ([])
+
+== full
+  ..   scene: { "red": 3, "blue": 4, "post": 5, "over": 6, "turned": 7, "slope": 8, "plate": 9, "inverted": 10, "arch": 11 }
+  ..     red 3: box [P: (-120.0, 0.0, -120.0), S: (80.0, 28.0, 40.0)]
+  ..     blue 4: box [P: (-120.0, 24.0, -120.0), S: (80.0, 28.0, 40.0)]
+  ..     post 5: box [P: (0.0, 0.0, -120.0), S: (40.0, 28.0, 20.0)]
+  ..     over 6: box [P: (0.0, 24.0, -120.0), S: (80.0, 12.0, 40.0)]
+  ..     turned 7: box [P: (-120.0, 0.0, -0.000001), S: (40.0, 28.0, 80.0)]
+  ..     slope 8: box [P: (0.0, 0.0, 0.0), S: (40.0, 28.0, 40.0)]
+  ..     plate 9: box [P: (80.0, 0.0, -120.0), S: (40.0, 12.0, 20.0)]
+  ..     inverted 10: box [P: (80.0, 0.0, 0.0), S: (20.0, 28.0, 40.0)]
+  ..     arch 11: box [P: (-60.0, 0.0, 80.0), S: (80.0, 28.0, 20.0)]
+  ..   Full at the blue brick's side: ghost at (-30.0, 56.0, -110.0) (blue's foot 24.0)
+  ok    back in Full: stands_only off
+  ok    Full's aims after a trip to Simple, ghost for ghost the same (0 of 432 differ)
+  ok    Full at the blue brick's side still at the height it implies ((-30.0, 56.0, -110.0), then (-30.0, 56.0, -110.0))
+
+simplereview5_probe: all passed
+WARNING: 50 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 389 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
