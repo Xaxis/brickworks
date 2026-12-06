@@ -307,6 +307,11 @@ func _window(place: bool) -> void:
 ## the Parts sheet over the foot of the window on a phone.
 func _mount(dock: PartsDock, bin_dock: Control) -> void:
 	var room: Rect2 = root.get_visible_rect()
+	# Under the studio's frame Main mounts it in the parts column itself, the
+	# bin's column folded out of sight under it (Main._parts_slot).
+	if not _phone and dock.get_parent() != null:
+		print("    the dock where the frame mounts it: %s (in %s)" % [dock.get_global_rect(), dock.get_parent().name])
+		return
 	if _phone:
 		var layer := CanvasLayer.new()
 		layer.layer = 20
@@ -412,8 +417,16 @@ func _place(dock: PartsDock, bin_dock: Control, world: BrickWorld) -> void:
 	var before: String = store.saved_text()
 	var count: int = world.brick_count()
 	# Today's bin, its tile for 3001: the dock over it put away, the column
-	# under it where it was all along, so the model's view is the same.
-	dock.get_parent().visible = false
+	# under it where it was all along, so the model's view is the same. Under
+	# the frame the two share the parts column (Main._parts_slot), the bin's
+	# folded out of sight: shown in the dock's place while it is used.
+	var stack: Control = _main.get("_stack")
+	var framed: bool = stack != null and dock.get_parent() == stack.get_parent()
+	var stack_was: bool = stack != null and stack.visible
+	if framed:
+		stack.visible = true
+	else:
+		dock.get_parent().visible = false
 	dock.visible = false
 	bin.search_for("3001")
 	await _settle()
@@ -425,7 +438,10 @@ func _place(dock: PartsDock, bin_dock: Control, world: BrickWorld) -> void:
 	var bin_click: String = await _click_then(bin_tile, point, store, world, count)
 	_check("back as it was after each (%d parts)" % world.brick_count(), store.saved_text() == before)
 	# The dock, its tile for 3001, over the column again.
-	dock.get_parent().visible = true
+	if framed:
+		stack.visible = stack_was
+	else:
+		dock.get_parent().visible = true
 	dock.visible = true
 	dock.search_for("3001")
 	await _until_answered(dock, "3001")

@@ -228,8 +228,11 @@ func _run() -> void:
 	await process_frame
 	_assert("while typing in the search box, - is a minus, not a zoom",
 		is_equal_approx(float(camera.get("_target_distance")), typing))
-	_assert("/ puts the caret in the search box, got %s" % [focused],
-		focused is LineEdit)
+	# One a person can see: under the studio's frame "/" focused the bin's
+	# search, folded out of sight under the parts browser, and its focus went
+	# at the next key (rel-m385).
+	_assert("/ puts the caret in the search box, in sight, got %s" % [focused],
+		focused is LineEdit and focused.is_visible_in_tree())
 	if focused != null:
 		focused.release_focus()
 

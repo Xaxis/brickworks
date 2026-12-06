@@ -1189,8 +1189,9 @@ func _tell_page_now() -> void:
 		# ...and its colour, as the note under the palette names it
 		# (tools/web/cad_task_flow.mjs reads which swatch a click took).
 		"colour": _builder.held_color,
-		# ...and the parts the bin lists first, as its tiles read.
-		"found": _bin.first_found() if _bin != null else [],
+		# ...and the parts the search in sight lists first, as its tiles read
+		# (the parts browser's under the studio's frame: parts_finder).
+		"found": parts_finder().call(&"first_found") if _bin != null else [],
 		# ...and the names on those tiles (tools/web/bin_tiles_flow.mjs).
 		"tile_names": _bin.tile_names() if _bin != null else [],
 		# ...and which set's parts they are (/app?parts=, sets364).
@@ -1874,6 +1875,11 @@ func _page_controls() -> Dictionary:
 		named.merge(_studio_start.call("controls_by_name"))
 	if _bin != null:
 		named.merge(_bin.controls_by_name())
+	# The parts' search a person sees, over the bin's names where the studio's
+	# frame holds the browser: the bin's are out of sight, and a hidden control
+	# is not told (_page_places), so "part search" was not there at all.
+	if _parts_dock != null and parts_finder() == _parts_dock:
+		named.merge(_parts_dock.controls_by_name(), true)
 	if _first_acts != null:
 		named.merge(_first_acts.controls_by_name())
 	if _elements_made != null:
@@ -1980,6 +1986,9 @@ func _page_controls() -> Dictionary:
 	# The view cube's arrows and buttons, and below its visible faces.
 	if _gizmo != null:
 		named.merge(_gizmo.controls_by_name())
+	# The ring while it is drawn: a finger held on a part opens it.
+	if radial_up():
+		named.merge(_radial.call("controls_by_name"), true)
 	# And the two rails, which on a phone are the only way to either panel:
 	# the toolbar once ran wider than a phone and took the assistant's off
 	# the page.
@@ -4088,6 +4097,9 @@ func _enter_view() -> void:
 			_shell.banner, _bin_dock, _props_dock, _chat_dock, _tools]:
 		if hidden != null:
 			hidden.visible = false
+	# The studio's frame, mounted before this: its rail and tool bars too.
+	if _frame != null:
+		_frame.set("viewing", true)
 	# ...but not what the app is busy with (Working): the timeline of a big
 	# model takes a while to work out here too.
 	_shell.status.only_the_work()
@@ -6042,7 +6054,7 @@ func _first_add() -> void:
 	else:
 		if _bin_dock != null and not _bin_dock.is_open():
 			_bin_dock.set_open(true)
-		_bin.focus_search()
+		parts_finder().call(&"focus_search")
 	_bar.say("Pick a part, then where it goes on the model")
 
 
@@ -11348,8 +11360,13 @@ func _mount_selection_card() -> void:
 	holder.add_child(back)
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_props_dock.content = back
-	# The column was the dock's content and was hidden with it while folded.
+	# The column was the dock's content and was hidden with it while folded;
+	# the panel holding it now is, as the dock shows its content (SideDock
+	# hides it when it folds, not when it is handed over): mounted on a folded
+	# column it stayed shown in a holder 0 wide, and the page was told of the
+	# outliner off the window's edge (app_a11y, rel-m385).
 	_side.visible = true
+	back.visible = _props_dock.is_open()
 	_shell.inspector.put_away = true
 	_shell.inspector.visible = false
 	# No prose in the column (12-06): the tree folded at its foot without its
@@ -13899,9 +13916,21 @@ func search_parts() -> void:
 	if _phone != null and _phone.has_method("open_parts"):
 		_phone.call("open_parts")
 	if _bin:
-		# The bin opened first, if it was folded away: the search box is in it.
+		# The column opened first, if it was folded away: the search box is in it.
 		_bin_dock.set_open(true)
-		_bin.focus_search()
+		parts_finder().call(&"focus_search")
+
+
+## The parts' search a person sees: the browser's (PartsDock) where the
+## studio's frame holds it in the parts column, else the bin's. Under the
+## frame the bin's column is made but out of sight under the browser, and
+## "/" put the caret in its hidden search: Godot lets a hidden field's focus
+## go at the next key, so what was typed next ran as a shortcut instead, "-"
+## zooming out (controls_probe, rel-m385), and nothing typed showed anywhere.
+func parts_finder() -> Control:
+	if _parts_dock != null and _parts_slot != null and _parts_dock.get_parent() == _parts_slot:
+		return _parts_dock
+	return _bin
 
 
 ## What the person holds and where their view is going, as a session's
@@ -14470,6 +14499,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			# against the desktop's 4).
 			if (_grabbing or _dragging_part) and _phone_hold != null:
 				_phone_hold.stop()
+			# Nor is it the ring's, armed on the same press: on a loaded tablet
+			# its own watch of the finger missed the moves, and the empty view's
+			# ring came up over a part being carried (devicewalk ipadside,
+			# rel-m385), the next tap landing on it.
+			if (_grabbing or _dragging_part) and radial_up():
+				_radial.call("cancel")
 			_press_brick = 0
 		if _grabbing:
 			_grab_drag.motion(moved.position)

@@ -105,7 +105,8 @@ for (const phone of [false, true]) {
     .catch((e) => console.log(`  --    no picture ${what}: ${String(e).split("\n")[0]}`));
 
   await page.goto(first, { waitUntil: "domcontentloaded", timeout: 120000 });
-  check("the app came up", Boolean(await where(phone ? "phone_parts" : "open", 400)));
+  // The mark at the bar's left: the studio's frame has no Open on a toolbar (rel-m385).
+  check("the app came up", Boolean(await where(phone ? "phone_parts" : "app_home", 400)));
   await page.waitForTimeout(Number(args.load || 8000));
   let centre = { x: width / 2, y: height / 2 };
   if (!phone) {

@@ -225,6 +225,15 @@ export async function launch(options = {}) {
 /// caller judges a missing control as strictly as before. With
 /// `{ any: true }`, once any one of them is there: whichever of two panels
 /// is up (the assistant's brief, or its key form before there is a key).
+/// A save as a person makes it under the studio's frame, whose bar has no Save
+/// (Save is File's and its key): Ctrl+S on the app's canvas. A key with Ctrl
+/// is the app's even from a field that has the keys (Main._unhandled_key_input).
+/// tabs and firstminute clicked a `save` the frame no longer has (rel-m385).
+export async function saveByKeys(page) {
+  await page.focus("canvas").catch(() => {});
+  await page.keyboard.press("Control+s");
+}
+
 export async function controlsWith(page, names, ms = 10000, { any = false } = {}) {
   const wanted = [].concat(names || []);
   const read = () => page.evaluate(() => window.brickworksControls || {});
@@ -666,9 +675,22 @@ export async function openFromFile(page, file = null, { choosers = page.choosers
   if (!choosers) throw new Error("openFromFile: the page catches no file choosers (page.choosers)");
   for (let n = 0; n < 3; n++) {
     choosers.length = 0;
-    const at = await clickStill(page, "open", { shots });
-    await framesDrawn(page, 3);
-    await page.mouse.click(at.x + 40, at.y + 22);
+    const told = await page.evaluate(() => window.brickworksControls || {});
+    if (told.open || !told.menu_file) {
+      const at = await clickStill(page, "open", { shots });
+      await framesDrawn(page, 3);
+      await page.mouse.click(at.x + 40, at.y + 22);
+    } else {
+      // Under the studio's frame Open is File's and Ctrl+O's, the toolbar's
+      // Open gone (rel-m385, where placing never found it): Ctrl+O, then From
+      // a file, first in the list it opens, by Down and Return. (File's Open…
+      // by its letters went to Open recent, which "Open" begins too.)
+      await page.focus("canvas").catch(() => {});
+      await page.keyboard.press("Control+o");
+      await framesDrawn(page, 6);
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+    }
     for (let wait = 0; wait < 60 && choosers.length === 0; wait++) await page.waitForTimeout(500);
     const chooser = choosers.shift();
     if (chooser) {

@@ -12,7 +12,8 @@
 ##   main.tscn loaded, none of Later's scripts is (ResourceLoader.has_cached),
 ##   and how long the load took, which is main.gd's compile;
 ##   the window up and settled, still none, and nothing asked Later for one
-##   (but the desktop's updater, which a web build never makes), nor once
+##   (but the desktop's updater, which a web build never makes, and the parts
+##   browser the studio's frame shows on the first screen), nor once
 ##   My collection is made and the person's collection has come;
 ##   each member asked for as a probe or a check asks (main.get), made once,
 ##   over the window under the sign-in screens, or in the tools' column
@@ -83,22 +84,38 @@ func _run() -> void:
 const DESKTOP_START: Array[StringName] = [&"Updater", &"Updates", &"UpdateNotice", &"UpdateDialog"]
 
 
-## Later's classes whose scripts are loaded, but the desktop's own.
+## What the first screen shows by design, made as the window is: the parts
+## browser, in the studio's left column on a desktop's width (studioshell,
+## 12-06), where the bin was on the first screen before it.
+const FIRST_SCREEN: Array[StringName] = [&"PartsDock"]
+
+
+## Later's classes whose scripts are loaded, but the desktop's own and the
+## first screen's.
 func _loaded() -> PackedStringArray:
 	var out := PackedStringArray()
 	for name: StringName in Later.PATHS:
-		if Later.loaded(name) and not (name in DESKTOP_START and not OS.has_feature("web")):
+		if Later.loaded(name) and not (name in DESKTOP_START and not OS.has_feature("web")) \
+				and not (name in FIRST_SCREEN and _framed()):
 			out.append(name)
 	return out
 
 
-## What Later was asked for, but the desktop's own.
+## What Later was asked for, but the desktop's own and the first screen's.
 func _took() -> Dictionary:
 	var out: Dictionary = Later.took.duplicate()
 	if not OS.has_feature("web"):
 		for name: StringName in DESKTOP_START:
 			out.erase(name)
+	if _framed():
+		for name: StringName in FIRST_SCREEN:
+			out.erase(name)
 	return out
+
+
+## Whether the studio's frame is up, holding the parts browser.
+func _framed() -> bool:
+	return _main != null and _main.get("_frame") != null
 
 
 ## A few bricks, for the commands that want a model.
@@ -137,6 +154,13 @@ func _made_where_they_were() -> void:
 			and is_same(_main.get(member + "_made"), got))
 		if member in over:
 			var panel: Control = got
+			# A panel the design system holds (BwPanel: Settings, Share; panels,
+			# 12-06) is in a dialog of its own, over everything as a dialog is,
+			# and shut until it is opened.
+			var held: BwPanel = BwPanel.of(panel)
+			if held != null:
+				_check("%s held in its own dialog, shut" % member, not held.is_open() and not panel.visible)
+				continue
 			var under: bool = gates.all(func(gate: Node) -> bool:
 				return panel.get_index() < gate.get_index())
 			_check("%s over the window, under the sign-in screens" % member,

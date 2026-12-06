@@ -66,7 +66,9 @@ const placed = (now, floor = now.floor) => {
 };
 const where = (now) => `the box ${JSON.stringify(now.rect)} in ${JSON.stringify(now.room)}, the model from y ${now.floor}`;
 
-if (check("the app comes up", await until(page, async () => Boolean((await controls()).app_menu),
+// The mark at the bar's left (app_home): under the studio's frame a wide window has no Menu
+// (app_menu), its rows being Help's (rel-m385).
+if (check("the app comes up", await until(page, async () => Boolean((await controls()).app_home),
   START_MS / 1000))) {
   // A model on the baseplate, so Render can be used: the first visit's
   // build, or the model left there.

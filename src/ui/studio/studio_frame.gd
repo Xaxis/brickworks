@@ -48,6 +48,16 @@ var _over_model: Control
 var _view_buttons: Dictionary = {}
 var _make_buttons: Dictionary = {}
 var _settings_menu: PopupMenu = null
+## A shared model's viewer (Main._enter_view): none of the builder's tools, as
+## the old toolbar was hidden there, the viewer having its own bar. The frame
+## is mounted before the page says it is a viewer, and its rail, view tools
+## and making tools stood over somebody else's model (share_flow, rel-m385).
+var viewing: bool = false:
+	set(value):
+		viewing = value
+		for piece: Control in [rail, selection_bar, view_tools, make_tools]:
+			if piece != null:
+				piece.visible = not value
 
 
 ## Lays the frame out over what Shell built in [param over_model], the
@@ -82,7 +92,7 @@ func mount(over_model: Control) -> void:
 	selection_bar.room_of = func() -> Rect2: return over_model.get_global_rect()
 	# Not while the selection is lifted into hand to be put down elsewhere.
 	selection_bar.allowed = func() -> bool:
-		return app.call("controls_layer") == &"full" and not shell.builder.holds_lift() \
+		return not viewing and app.call("controls_layer") == &"full" and not shell.builder.holds_lift() \
 			and not bool(app.call("radial_up"))
 	selection_bar.open_more = shell.open_context
 	over_model.add_child(selection_bar)

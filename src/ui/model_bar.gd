@@ -987,8 +987,10 @@ static func without_keys(text: String) -> String:
 	if _keys == null:
 		# The modifiers in any case ("Ctrl-Z", "alt-H"); the keys that are
 		# words too only as the keys are written ("Space", not "no space").
+		# A Mac's ⌘, ⌥ and ⇧ by their code points: the glyph check reads every
+		# string here as words on screen, and this one is only a pattern.
 		_keys = RegEx.create_from_string(
-			"\\b([Cc]trl|CTRL|[Cc]md|[Aa]lt|ALT|[Ss]hift|SHIFT|Esc|Escape|Enter|Return|Space|Tab|Backspace|Option)\\b|\\bF\\d{1,2}\\b|⌘|⌥|⇧")
+			"\\b([Cc]trl|CTRL|[Cc]md|[Aa]lt|ALT|[Ss]hift|SHIFT|Esc|Escape|Enter|Return|Space|Tab|Backspace|Option)\\b|\\bF\\d{1,2}\\b|\u2318|\u2325|\u21E7")
 		# A letter alone as a key: "R turns", "then C paints it", "(X)";
 		# never a clause's first word ("A copy of…") nor a number.
 		_letter_key = RegEx.create_from_string(

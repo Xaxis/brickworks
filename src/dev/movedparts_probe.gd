@@ -354,10 +354,13 @@ func _case_dialog() -> void:
 	if search != null:
 		search.pressed.emit()
 		await _frames(10)
-		var bin: PartsBin = _main.get("_bin")
-		var typed: String = (bin.get("_search") as LineEdit).text
-		_check("...Search puts %s in the parts bin's search (\"%s\")" % [number, typed],
-			typed == number and not dialog.showing())
+		# The search a person sees: under the studio's frame the parts
+		# browser's, the bin's folded out of sight (Main.parts_finder).
+		var finder: Control = _main.call("parts_finder")
+		var field: LineEdit = finder.get("_search")
+		var typed: String = field.text
+		_check("...Search puts %s in the parts' search in sight (\"%s\")" % [number, typed],
+			typed == number and field.is_visible_in_tree() and not dialog.showing())
 	# A session's open shows nothing.
 	_put("quiet", text)
 	await _say("open_model", {"name": "quiet", "discard_changes": true})
