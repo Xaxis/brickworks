@@ -2542,7 +2542,9 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	overflow: hidden; color: var(--ink); font-weight: 650; line-height: 1.5; text-decoration: none; text-overflow: ellipsis; white-space: nowrap;
 }
 .post-who a.who:hover { text-decoration: underline; }
-.post-line { color: var(--ink-faint); font-size: var(--t-tiny); }
+/* What they did and when, one line whatever the language: a second line
+   made one card of a row taller than the rest (foryougrid). */
+.post-line { overflow: hidden; color: var(--ink-faint); font-size: var(--t-tiny); text-overflow: ellipsis; white-space: nowrap; }
 .post-line time { white-space: nowrap; }
 .post-line .pill { min-height: 0; padding: 0 8px; font-size: var(--t-micro); line-height: 18px; }
 .post-head .follow { flex: none; }
@@ -2579,6 +2581,11 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 }
 .post-title a { color: inherit; text-decoration: none; }
 .post-title a:hover { text-decoration: underline; }
+/* A card with a picture keeps two lines' room for its name, one line or
+   two, so every such card of a row has its line and its controls at the
+   same height, as MakerWorld's, Printables' and LEGO Ideas' cards do
+   (foryougrid, FINDINGS.txt). */
+.post:is(.build, .photo) .post-title { min-height: calc(2em * 1.35); }
 .post-text { display: -webkit-box; margin: 0; overflow: hidden; color: var(--ink-soft); font-size: var(--t-small); -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
 /* How it was made and what it does, then its size: one quiet line of
    words under the name, as a Printables card's, each a link to its docs
@@ -2606,6 +2613,21 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 .post.build .post-acts { margin-top: auto; }
 .post-go { display: inline-flex; align-items: center; gap: var(--s-2); margin-left: auto; }
 .post-go > .cta { white-space: nowrap; }
+/* A build's controls keep to one line in every cell of the grid, so the
+   cards of a row end level (foryougrid): Open in the studio says "Studio"
+   where the card is narrower than its words need beside like, comments
+   and More (a phone, two or three a row up to 1280, four from 1560), its
+   whole words still its name for a screen reader (.go-long, clipped, not
+   gone). */
+.post.build .post-acts { flex-wrap: nowrap; }
+.go-studio .go-short { display: none; }
+@container (width < 420px) {
+	.go-studio .go-short { display: inline; }
+	.go-studio .go-long {
+		position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+	}
+}
+.go-studio { position: relative; }
 /* More (home-feed.js buildPostHtml): the header Menu's panel, opened up
    from the button, back from its end, so it stays inside the card. */
 .post-more .menu-list { top: auto; bottom: calc(100% + 6px); min-width: 200px; }
@@ -2628,6 +2650,11 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
    composer and what it says show there. A thread with no reply yet the
    same. */
 .post-talk:not(.open):not(:has(.said-line)) { display: none; }
+/* A build's card in the grid says nothing of what was said until its
+   comments are opened (foryougrid): no grid card of the build sites shows
+   comments, and the two lines made one card of a row 40 to 60 px taller
+   than the rest. Its comments' count is on the button that opens them. */
+.post.build .post-talk:not(.open) { display: none; }
 .post.talk .said-room:not(:has(.said-line)) { display: none; }
 .said-room { display: flex; flex-direction: column; justify-content: center; gap: var(--s-1); min-height: calc(48px + var(--s-1)); }
 .talk-row .said-room { min-height: 0; margin-top: var(--s-2); }
@@ -2680,11 +2707,18 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 .post-talk .composer { margin-top: var(--s-1); }
 .post.talk .post-acts, .post.challenge .go-on { margin-top: auto; }
 /* A post with no picture (the month's challenge, a thread of Talk, builders
-   to follow) is as tall as what it says, never stretched to its row's
-   builds (feedcards: 300 px of empty yellow edge round the challenge at
-   1280, and a thread with no reply yet a tall white card with Reply at its
-   foot). */
-.post:is(.challenge, .talk, .people) { align-self: start; }
+   to follow) is a cell of the grid as a build is, its row's height, its
+   way on at the cell's foot level with the builds' controls (foryougrid:
+   at its own height at the top of its row, the row stood ragged). What it
+   says is held to what a build's cell holds: the challenge's brief two
+   lines, a thread's words three, its latest reply two. Its words over its
+   way on, not an empty edge round them (feedcards' 300 px of yellow edge
+   at 1280 were the challenge's box stretched with its buttons at the top). */
+.post.challenge .post-words > .post-entries { margin-top: auto; }
+.post.photo .post-text { -webkit-line-clamp: 1; line-clamp: 1; }
+.post.photo .post-verbs, .post.try .post-verbs { margin-top: auto; }
+.post.try .post-verbs { flex-wrap: nowrap; }
+.post.try .post-verbs .cta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* The month's challenge: lit from above in the accent, as its tile is. */
 .post.challenge { border-color: var(--accent-edge); background-image: var(--glow), var(--studs); background-size: auto, 24px 24px; }
 .post.challenge .post-words { padding: var(--s-5) var(--s-4); }
@@ -2878,6 +2912,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	   edge, clear of the pills under it. */
 	.post-who a.who { padding-block: 10px; margin-block: -10px; }
 	.post-title { padding-top: 20px; margin-top: -20px; }
+	.post:is(.build, .photo) .post-title { min-height: calc(2em * 1.35 + 20px); }
 	.post-title a::after { top: auto; bottom: 0; transform: translateX(-50%); }
 	/* A list of links one under another that wraps (a profile's links
 	   elsewhere), and a page's own line of links at its foot (the
