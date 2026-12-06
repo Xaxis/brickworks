@@ -20486,8 +20486,8 @@ msgstr "Les pièces que vous prenez sont gardées ici, les plus récentes d'abor
 msgid "Favourites: %s parts"
 msgstr "Favorites : %s pièces"
 
-msgid "Right-click a part, or press F, to keep it here"
-msgstr "Faites un clic droit sur une pièce, ou appuyez sur F, pour la garder ici"
+msgid "Right-click a part to keep it here"
+msgstr "Faites un clic droit sur une pièce pour la garder ici"
 
 msgid "%s parts fit"
 msgstr "%s pièces compatibles"
@@ -20498,9 +20498,6 @@ msgstr "Sélectionnez une pièce pour voir ce qui s'y adapte"
 msgid "No part answers \"%s\": try fewer words"
 msgstr "Aucune pièce ne correspond à « %s » : essayez moins de mots"
 
-msgid "%s parts"
-msgstr "%s pièces"
-
 msgid "%s variants folded"
 msgstr "%s variantes repliées"
 
@@ -20510,8 +20507,8 @@ msgstr "en %s"
 msgid "The parts you took last, newest first"
 msgstr "Les dernières pièces prises, les plus récentes d'abord"
 
-msgid "The parts you keep: right-click a part, or press F"
-msgstr "Les pièces que vous gardez : clic droit sur une pièce, ou F"
+msgid "The parts you keep: right-click a part to add it"
+msgstr "Les pièces que vous gardez : un clic droit sur une pièce l'ajoute"
 
 msgid "What fits the selected part, or the part in hand"
 msgstr "Ce qui s'adapte à la pièce sélectionnée, ou à la pièce en main"

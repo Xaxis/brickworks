@@ -20486,8 +20486,8 @@ msgstr "Las piezas que tomas se guardan aquí, las más recientes primero"
 msgid "Favourites: %s parts"
 msgstr "Favoritas: %s piezas"
 
-msgid "Right-click a part, or press F, to keep it here"
-msgstr "Haz clic derecho en una pieza, o pulsa F, para guardarla aquí"
+msgid "Right-click a part to keep it here"
+msgstr "Haz clic derecho en una pieza para guardarla aquí"
 
 msgid "%s parts fit"
 msgstr "Encajan %s piezas"
@@ -20498,9 +20498,6 @@ msgstr "Selecciona una pieza para ver qué encaja con ella"
 msgid "No part answers \"%s\": try fewer words"
 msgstr "Ninguna pieza coincide con «%s»: prueba con menos palabras"
 
-msgid "%s parts"
-msgstr "%s piezas"
-
 msgid "%s variants folded"
 msgstr "%s variantes plegadas"
 
@@ -20510,8 +20507,8 @@ msgstr "en %s"
 msgid "The parts you took last, newest first"
 msgstr "Las últimas piezas que tomaste, las más recientes primero"
 
-msgid "The parts you keep: right-click a part, or press F"
-msgstr "Las piezas que guardas: clic derecho en una pieza, o pulsa F"
+msgid "The parts you keep: right-click a part to add it"
+msgstr "Las piezas que guardas: haz clic derecho en una pieza para añadirla"
 
 msgid "What fits the selected part, or the part in hand"
 msgstr "Lo que encaja con la pieza seleccionada, o con la pieza en la mano"

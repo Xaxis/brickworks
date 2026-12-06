@@ -953,7 +953,7 @@ func _say_status() -> void:
 				else tr("The parts you take are kept here, newest first")
 		FAVOURITES:
 			line = tr("Favourites: %s parts") % PartsBin._comma(count) if count > 0 \
-				else tr("Right-click a part, or press F, to keep it here")
+				else tr("Right-click a part to keep it here")
 		FITS:
 			line = tr("%s parts fit") % PartsBin._comma(count) if count > 0 \
 				else tr("Select a part to see what fits it")
@@ -961,7 +961,7 @@ func _say_status() -> void:
 			if count == 0 and not _query.strip_edges().is_empty():
 				line = tr("No part answers \"%s\": try fewer words") % _query.strip_edges()
 			else:
-				line = tr("%s parts") % PartsBin._comma(count)
+				line = tr_n("%s part", "%s parts", count) % PartsBin._comma(count)
 	if count > 0 and folded > 0:
 		line += " · " + tr("%s variants folded") % PartsBin._comma(folded)
 	if not where.is_empty() and count > 0:
@@ -981,7 +981,7 @@ func _place_tip(place: String) -> String:
 		RECENT:
 			return tr("The parts you took last, newest first")
 		FAVOURITES:
-			return tr("The parts you keep: right-click a part, or press F")
+			return tr("The parts you keep: right-click a part to add it")
 		FITS:
 			return tr("What fits the selected part, or the part in hand")
 	return tr("Every part")
