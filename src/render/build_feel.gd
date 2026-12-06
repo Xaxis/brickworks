@@ -73,12 +73,16 @@ uniform vec4 colour : source_color = vec4(0.94, 0.48, 0.45, 1.0);
 uniform float width_px = 3.0;
 uniform vec3 middle = vec3(0.0);
 void vertex() {
-	vec4 view = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	float across = 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
-	float per_px = PROJECTION_MATRIX[3][3] > 0.5 ? across : across * max(-view.z, 0.001);
-	vec3 out_way = VERTEX - middle;
-	float far = length(out_way);
-	VERTEX += (far > 0.0001 ? out_way / far : NORMAL) * width_px * per_px;
+	// Out from the part's middle on the screen itself, width_px pixels: a
+	// push along the eye's line shows nothing, and one in the model's units
+	// shrinks with the zoom.
+	vec4 clip = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
+	vec4 mid = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(middle, 1.0));
+	vec2 way = (clip.xy / clip.w - mid.xy / mid.w) * VIEWPORT_SIZE;
+	if (length(way) > 0.0001) {
+		clip.xy += normalize(way) / VIEWPORT_SIZE * 2.0 * width_px * clip.w;
+	}
+	POSITION = clip;
 }
 void fragment() {
 	ALBEDO = colour.rgb;
