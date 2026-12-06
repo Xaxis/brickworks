@@ -494,9 +494,9 @@ try {
       await more("share");
       const form = ["share_name", "share_list", "share_publish", "share_question", "share_ask", "share_more",
         "share_done"];
-      await audit("share", /SharePanel/, form);
+      await audit("share", /SharePanel|Share this model/, form);
       if (await typeInto("share_name", named)) {
-        await audit("share_typing", /SharePanel/, form);
+        await audit("share_typing", /SharePanel|Share this model/, form);
         // Put away as a phone's is: a tap on the panel off the field.
         await keyboard(0);
         await page.waitForTimeout(600);
@@ -504,7 +504,7 @@ try {
       // The rest of the form is under More options, in Full as in Simple
       // (sharefull, APP_UX13 unit 3): every one of it a fingertip too.
       if (await press("share_more", 5)) {
-        await audit("share_more", /SharePanel/, ["share_credit", "share_about", "share_tags", "share_kind",
+        await audit("share_more", /SharePanel|Share this model/, ["share_credit", "share_about", "share_tags", "share_kind",
           "share_licence", "share_progress", "share_publish", "share_done"]);
       }
       const publish = (await controls()).share_publish;
@@ -513,7 +513,7 @@ try {
         await press("share_publish");
         const link = await where("share_copy_link", 60);
         check(`published: its link to copy (${link ? `${link.w}x${link.h}` : "none"})`, Boolean(link));
-        await audit("shared", /SharePanel/, ["share_copy_link", "share_open", "share_unpublish", "share_done"]);
+        await audit("shared", /SharePanel|Share this model/, ["share_copy_link", "share_open", "share_unpublish", "share_done"]);
         if (await press("share_unpublish", 5)) await page.waitForTimeout(3000);
       } else {
         say(`not signed in here (${publish ? "Publish shown" : "no Publish"}): publishing is proved on a deployment`);
@@ -526,7 +526,7 @@ try {
       await more("settings");
       // Its sections listed (panels, 12-06): Look's, where these two are.
       if (await where("settings_section_look", 8)) await press("settings_section_look", 5);
-      const told = await audit("settings", /ControlsDialog/, ["reduce_motion", "interface_size", "settings_done"]);
+      const told = await audit("settings", /ControlsDialog|^Settings$/, ["reduce_motion", "interface_size", "settings_done"]);
       const box = await where("reduce_motion", 5);
       const was = (told?.targets || []).find((t) => box && Math.abs(t.box[0] + t.box[2] / 2 - box.x) < 3
         && Math.abs(t.box[1] + t.box[3] / 2 - box.y) < 3);
@@ -534,7 +534,7 @@ try {
         await tap(box);
         const now = (await ask())?.targets.find((t) => t.name === was.name);
         check(`tapped: Reduce motion changed (${was.on} to ${now?.on})`, now && now.on !== was.on);
-        await audit("setting_changed", /ControlsDialog/, ["reduce_motion", "settings_done"]);
+        await audit("setting_changed", /ControlsDialog|^Settings$/, ["reduce_motion", "settings_done"]);
         await tap(await where("reduce_motion", 5));
       }
       await press("settings_done", 5);
@@ -668,9 +668,9 @@ try {
     // 42106-1 first, 2,257 of them.
     if (step("library")) {
       await more("library");
-      await audit("library", /LibraryDialog/, ["library_search", "library_tab_sets", "library_tab_community"]);
+      await audit("library", /LibraryDialog|^Library$/, ["library_search", "library_tab_sets", "library_tab_community"]);
       if (await typeInto("library_search", "UNICEF")) {
-        await audit("library_typing", /LibraryDialog/, ["library_search"]);
+        await audit("library_typing", /LibraryDialog|^Library$/, ["library_search"]);
         await page.keyboard.press("Enter");
         await keyboard(0);
         let found = {};
@@ -680,7 +680,7 @@ try {
         }
         const id = (found.shown || [])[0] || "";
         if (check(`"UNICEF" found the van: ${JSON.stringify(found.shown || [])}`, id === "omr-106-1")) {
-          await audit("library_found", /LibraryDialog/, ["library_open_first"]);
+          await audit("library_found", /LibraryDialog|^Library$/, ["library_open_first"]);
           let tab = null;
           // Tapped again where no tab came, as the booklet's: on a loaded
           // box the tap's leave to open one can be gone by its frame.
@@ -706,7 +706,7 @@ try {
         }
       }
       await keyboard(0);
-      await close("library", /LibraryDialog/);
+      await close("library", /LibraryDialog|^Library$/);
     }
 
     // Render: a quick picture made, and downloaded.
@@ -734,7 +734,7 @@ try {
     // its own way out.
     if (step("rest")) {
       const REST = [["parts_list", /InventoryPanel/], ["collection", /Collection/],
-        ["part_maker", /ElementDialog/], ["hidden_colours", /HiddenColoursPanel/], ["keys", /ControlsDialog/],
+        ["part_maker", /ElementDialog/], ["hidden_colours", /HiddenColoursPanel/], ["keys", /ControlsDialog|^Settings$/],
         ["about", /^About/], ["clear", /^Clear/], ["floor_custom", /^Baseplate size/]];
       for (const [row, dialog] of REST) {
         if (!(await more(row))) continue;
@@ -816,7 +816,7 @@ try {
     // accounts) there is no one to sign out.
     if (step("account")) {
       await more("account");
-      await audit("account", /AccountPanel/, ["sign_out", "account_done"]);
+      await audit("account", /AccountPanel|^Your account$/, ["sign_out", "account_done"]);
       const signed = (await page.evaluate(() => window.brickworksAccount || {})) || {};
       if (await press("sign_out", 10)) {
         let now = {};
@@ -827,7 +827,7 @@ try {
         }
         const after = await ask();
         check(`Sign out: the panel put away (${JSON.stringify(after?.dialogs)})`,
-          !(after?.dialogs || []).some((d) => /AccountPanel/.test(d)));
+          !(after?.dialogs || []).some((d) => /AccountPanel|^Your account$/.test(d)));
         if (signed.state === "signed_in") {
           const way = await where("signin_email", 20);
           check(`signed out (${signed.state} to ${now.state}), the sign-in screen up `

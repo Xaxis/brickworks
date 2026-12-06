@@ -91,6 +91,8 @@ var _focus_before: Control
 var _closing: bool = false
 ## What was put away to fit over the keyboard (_above_keyboard).
 var _squeezed: Array[Control] = []
+## What it holds that put something away for the keyboard (squeeze_for_keyboard).
+var _squeezers: Array[Node] = []
 ## The frame it came up in, and how many after it Escape closes it.
 var _up_frame: int = 0
 const ESCAPE_AFTER_FRAMES := 2
@@ -415,6 +417,10 @@ func _above_keyboard(sizing: Node) -> void:
 			if is_instance_valid(put_away):
 				put_away.visible = true
 		_squeezed.clear()
+		for content: Node in _squeezers:
+			if is_instance_valid(content):
+				content.call(&"squeeze_for_keyboard", false)
+		_squeezers.clear()
 		return
 	# Measured once as the keyboard comes; kept so while it stays up.
 	if not _squeezed.is_empty():
@@ -437,6 +443,21 @@ func _above_keyboard(sizing: Node) -> void:
 		if label != null and label.visible and label.theme_type_variation == &"FieldLabel":
 			label.visible = false
 			_squeezed.append(label)
+	# Still taller than what the keyboard leaves: what the dialog holds puts
+	# away what it can spare while a field is typed in (squeeze_for_keyboard),
+	# as Share does its picture; its answers then stand above the keyboard
+	# (dialogs_430: Publish and Done under it).
+	tall = _panel.get_combined_minimum_size().y
+	if tall <= room:
+		return
+	var holders: Array[Node] = [_body]
+	while not holders.is_empty():
+		var held: Node = holders.pop_back()
+		if held.has_method(&"squeeze_for_keyboard"):
+			held.call(&"squeeze_for_keyboard", true)
+			_squeezers.append(held)
+			continue
+		holders.append_array(held.get_children())
 
 
 ## The window's room in the surface's own units: its points where the app
