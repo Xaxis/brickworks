@@ -296,6 +296,18 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   part of 10179 it took 3.1 s asking every side, 52 ms at most now (p95
   1.5 ms). Past 1,500 parts asked it stops, and what it had not finished
   stays, the bar saying so. Probe: `carryrest_probe`.
+  Each move of what is carried (`Carry._aim`) asks only where it meets the
+  model (perfdrag): its footing is laid out once in hand by its columns
+  (`BrickLattice.Footing`, `rise_footing`: the column buckets its keys reach,
+  those whose parts could lift it most first, against the top of each bucket
+  the lattice keeps as parts come and go, `_column_top_at`), its holes once
+  (`Builder.held_holes`, `held_lift`: only parts with a hole under something
+  that reaches it, and a part under only where one of its studs is on that
+  hole's line), and the room test against the model's parts is left out
+  where it was dropped onto the highest of them under every column. Each is
+  the answer the whole asked gave, to the cell. A press on 10218-1 carries
+  970 to 1,070 parts: a move was 63 ms (p95 80, worst 366) and on 10297-1 90
+  ms (p95 761, worst 2.5 s). Probe: `perfdrag_probe`.
 - `select by colour part or connection` (`src/assembly/select_by.gd`): the
   toolbar's Select by (and Edit, Select by) takes the same colour, the same part, both, everything
   joined by studs (a brick beside another is not joined; a sideways part is
@@ -3927,6 +3939,16 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   hand, still one undo); Escape half way (the brick alone selected again); then 10179's every third part asked
   what rests on it (95% in 5 ms, the slowest in 100). Pictures in
   `shots/carryrest/` or `CARRYREST_OUT`.
+- `perfdrag probe` (`src/dev/perfdrag_probe.gd`): headless, 10 to 25 minutes.
+  Thirty drags of parts already on 10218-1, 10297-1, 7641-1 and 75969-1, each
+  pressed as Main's handler presses (its sub-assembly carried), moved 60
+  times over the model and let go where it last stood clear, the model
+  hashed, undone and hashed again. Each move timed as the main thread's own;
+  bars on 10218-1 and 10297-1: under 8 ms at p95, none over 16 ms. `PERFDRAG`
+  lines give each drag's trace and model hash: the same in two builds is
+  the same drags landing the same. `--cross` aims each move again as before
+  perfdrag (`rise_onto`, `stud_feet_lift`, a room test of every box) and
+  fails on any that differs; `--sets=`, `--moves=`, `--perfdrag-out=FILE`.
 - `handles probe` (`src/dev/handles_probe.gd`): windowed, about three minutes,
   `PROBE_SIZE=1280x720` for the small window. `rings`: a 2 x 4 turned 20° and
   tipped 10° turned about each of its own axes by 23.58, -41.2 and 67.5° (click,

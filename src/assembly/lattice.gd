@@ -2062,6 +2062,40 @@ func near_bounds(packed: PackedInt32Array, ignore: int = 0) -> PackedInt64Array:
 	return found
 
 
+## [method near_bounds] of each of [param boxes] (six ints each) together:
+## every brick whose bound meets any of them, each once, gathered from the
+## columns under them all at once. A part held over the model asked it hole by
+## hole (Builder.held_lift), a box the size of a stud for each, and read the
+## same buckets over again for each.
+func near_bounds_of(boxes: PackedInt32Array) -> Dictionary:
+	var found: Dictionary = {}
+	if boxes.is_empty():
+		return found
+	var all: PackedInt32Array = _bound_of(boxes)
+	var asked: Dictionary = {}
+	for bx: int in range(_floor_div(all[0], BUCKET), _floor_div(all[3] - 1, BUCKET) + 1):
+		for bz: int in range(_floor_div(all[2], BUCKET), _floor_div(all[5] - 1, BUCKET) + 1):
+			var here: Variant = _column_bucket.get(Vector2i(bx, bz))
+			if here == null:
+				continue
+			for other: int in here:
+				if asked.has(other):
+					continue
+				asked[other] = true
+				var bound: PackedInt32Array = _bounds.get(other, PackedInt32Array())
+				if bound.size() < 6 or bound[4] <= all[1] or all[4] <= bound[1]:
+					continue
+				var n: int = 0
+				while n < boxes.size():
+					if boxes[n] < bound[3] and bound[0] < boxes[n + 3] \
+							and boxes[n + 1] < bound[4] and bound[1] < boxes[n + 4] \
+							and boxes[n + 2] < bound[5] and bound[2] < boxes[n + 5]:
+						found[other] = true
+						break
+					n += 6
+	return found
+
+
 ## Whether [param packed] meets anything but [param ignore]: a part standing,
 ## one in hand, or where a section out goes back to, [param joins] as
 ## [method kept_met] takes it.
@@ -3006,26 +3040,32 @@ class Footing extends RefCounted:
 		var known: Variant = _reached.get(key)
 		if known != null:
 			return known
-		var lowest: Dictionary = {}
+		# Over a grid of the buckets the extent reaches, not a Dictionary:
+		# a sub-assembly of 1,733 parts has thousands of keys.
+		var from_x: int = BrickLattice._floor_div(lo_x + px, BUCKET)
+		var from_z: int = BrickLattice._floor_div(lo_z + pz, BUCKET)
+		var rows: int = BrickLattice._floor_div(hi_z - 1 + pz, BUCKET) - from_z + 1
+		var lowest := PackedInt32Array()
+		lowest.resize((BrickLattice._floor_div(hi_x - 1 + px, BUCKET) - from_x + 1) * rows)
+		lowest.fill(1 << 30)
 		var at: int = 0
 		while at < keys.size():
 			var bottom: int = keys[at + 4]
-			for bx: int in range(BrickLattice._floor_div(keys[at] + px, BUCKET),
-					BrickLattice._floor_div(keys[at + 2] - 1 + px, BUCKET) + 1):
-				for bz: int in range(BrickLattice._floor_div(keys[at + 1] + pz, BUCKET),
-						BrickLattice._floor_div(keys[at + 3] - 1 + pz, BUCKET) + 1):
-					var column := Vector2i(bx, bz)
-					if bottom < int(lowest.get(column, 1 << 30)):
-						lowest[column] = bottom
+			var z0: int = BrickLattice._floor_div(keys[at + 1] + pz, BUCKET) - from_z
+			var z1: int = BrickLattice._floor_div(keys[at + 3] - 1 + pz, BUCKET) - from_z
+			for bx: int in range(BrickLattice._floor_div(keys[at] + px, BUCKET) - from_x,
+					BrickLattice._floor_div(keys[at + 2] - 1 + px, BUCKET) - from_x + 1):
+				var row: int = bx * rows
+				for bz: int in range(z0, z1 + 1):
+					if bottom < lowest[row + bz]:
+						lowest[row + bz] = bottom
 			at += 5
 		var out := PackedInt32Array()
-		out.resize(lowest.size() * 3)
-		var n: int = 0
-		for column: Vector2i in lowest:
-			out[n] = column.x
-			out[n + 1] = column.y
-			out[n + 2] = lowest[column]
-			n += 3
+		for n: int in lowest.size():
+			if lowest[n] < (1 << 30):
+				out.append(n / rows + from_x)
+				out.append(n % rows + from_z)
+				out.append(lowest[n])
 		_reached[key] = out
 		return out
 

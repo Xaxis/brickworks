@@ -719,9 +719,16 @@ func _covers_for(builder: Builder) -> Array:
 	# its columns, the holes the parts it is of take studs by, and the lowest
 	# cell. Each move asked all of them of the model again, 34 to 68 ms a
 	# move with a sub-assembly of 362 to 963 parts in hand (perfmap).
+	var laid: BrickLattice.Footing = BrickLattice.Footing.new(footing) if plain else null
+	if laid != null:
+		# The four ways a move snapped to the studs (whole studs from
+		# _reference, ten cells) falls across the column buckets, worked out
+		# now, not on the move that first meets each.
+		for px: int in [0, BrickLattice.CELLS_PER_STUD]:
+			for pz: int in [0, BrickLattice.CELLS_PER_STUD]:
+				laid.reached(px, pz)
 	var all: Array = [each, whole, footing, BrickLattice._bound_of(whole), plain, resting,
-		BrickLattice.Footing.new(footing) if plain else null, _lowest(whole),
-		builder.held_holes(items, resting, frame)]
+		laid, _lowest(whole), builder.held_holes(items, resting, frame)]
 	_covers[turns] = all
 	return all
 
