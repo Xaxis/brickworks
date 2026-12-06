@@ -13112,6 +13112,11 @@ func restart_app() -> void:
 func _process(_delta: float) -> void:
 	var began: int = Time.get_ticks_usec()
 	_process_main(_delta)
+	# The ring put away by any way at all (a plain right click let go before
+	# it showed closes it with no word): the bars back beside the selection.
+	if _bars_aside and not radial_up():
+		_bars_aside = false
+		_bars_after_ring()
 	_main_process_us = Time.get_ticks_usec() - began
 
 
@@ -13539,6 +13544,10 @@ func _selection_bars() -> Array[Control]:
 	return out
 
 
+## Whether the bars were put aside for the ring and not yet brought back.
+var _bars_aside: bool = false
+
+
 ## The ring done with: each bar where the selection now is, as it was.
 func _bars_after_ring() -> void:
 	for bar: Control in _selection_bars():
@@ -13638,6 +13647,7 @@ func _radial_hole(at: Vector2) -> float:
 func _radial_armed() -> void:
 	for bar: Control in _selection_bars():
 		bar.visible = false
+	_bars_aside = true
 	_press_brick = 0
 	_builder.hide_preview()
 	if int(_radial.get("by")) == RADIAL_TOUCH:
