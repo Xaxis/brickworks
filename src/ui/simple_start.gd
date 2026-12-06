@@ -238,7 +238,7 @@ func _lay(laid: Mosaic.Laid, mine: int, generation: int, planned: ModelDocument.
 	await Mosaic.fetch(laid, library)
 	if mine != _run:
 		return
-	if world.generation() != generation:
+	if world.generation() != generation or not ModelDocument.lands(planned, "brickify"):
 		_ended("")
 		return
 	if not plate_empty():
@@ -262,7 +262,7 @@ func _lay(laid: Mosaic.Laid, mine: int, generation: int, planned: ModelDocument.
 	for one: Mosaic.Plate in _whole(laid, library):
 		if pace.due():
 			await pace.next()
-			if world.generation() != generation:
+			if world.generation() != generation or not ModelDocument.lands(planned, "brickify"):
 				_ended("")
 				return
 			# An Undo, a key or a session's call between two slices: what was

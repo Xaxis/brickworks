@@ -10408,7 +10408,12 @@ func _build_art(options: RefCounted) -> void:
 	_assistant.forget_built()
 	_store.scenery.clear()
 	job.say("Putting down %s parts…" % Working.comma(art.placements.size()))
+	var laid_in: ModelDocument.Ticket = ModelDocument.ticket_of(_world)
 	await Later.script(&"MosaicArt").put_down_paced(art, _world, _builder, _assistant, job)
+	# Another model opened while it went down: nothing is checked or kept on it.
+	if laid_in != null and not laid_in.current():
+		job.end()
+		return
 	job.say("Checking it holds together…")
 	job.count(0, 0)
 	# Looked at and checked in a frame of its own, not the last slice's.

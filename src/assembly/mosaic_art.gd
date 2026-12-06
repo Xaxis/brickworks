@@ -1320,12 +1320,18 @@ static func put_down(art: Art, world: BrickWorld, builder: Builder,
 static func put_down_paced(art: Art, world: BrickWorld, builder: Builder,
 		checker: Assistant, job: Working.Job) -> PackedInt64Array:
 	var ids := PackedInt64Array()
+	# The model it is laid in (the one its own clear left): another opened
+	# while it goes down, nothing more lands there (ModelDocument.edit).
+	var planned: ModelDocument.Ticket = ModelDocument.ticket_of(world)
 	job.count(0, art.placements.size())
 	world.hold_drawing()
 	for index: int in art.placements.size():
 		if job.due():
 			job.count(index)
 			await job.next()
+			if not ModelDocument.lands(planned, "art"):
+				world.release_drawing()
+				return PackedInt64Array()
 		var brick_id: int = _put_one(art, index, world, builder, checker)
 		if brick_id != 0:
 			ids.append(brick_id)

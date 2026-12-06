@@ -277,12 +277,18 @@ func _decide() -> void:
 	var first_stands: bool = bool(_first["ok"]) and int(_first["parts"]) > 0
 	var second_stands: bool = bool(_second["ok"]) and not _placements(text).is_empty()
 	var keep_second: bool = false
+	# The model the first design stands in, before the pick's wait: another
+	# opened meanwhile, the second goes down in neither (ModelDocument.edit).
+	var planned: ModelDocument.Ticket = builder.ticket() if builder != null else null
 	if first_stands and second_stands:
 		var pick: Dictionary = await _pick(text)
 		record["pick"] = pick
 		keep_second = str(pick.get("keep", "")) == "B"
 	elif second_stands:
 		keep_second = true
+	if keep_second and not ModelDocument.lands(planned, "design"):
+		held = ModelDocument.last_refusal
+		keep_second = false
 	if keep_second and not _put_down(text):
 		keep_second = false
 	record["kept"] = "second" if keep_second else "first"
