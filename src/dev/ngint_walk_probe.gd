@@ -40,6 +40,7 @@ var _store: ModelStore
 var _placed: Array[int] = []
 var _part: int = 0
 var _mouse_at := Vector2.ZERO
+var _fold_checked: bool = false
 
 
 func _initialize() -> void:
@@ -343,6 +344,13 @@ func _select_and_move() -> void:
 		# Simple chooses by its own list (acts_on), not the builder's selection.
 		pass
 	_check("a click on a part selects it", _chosen().has(_part))
+	if _walk == "full" and not _fold_checked:
+		# The card's swatches alone: the colour grid folded under it until
+		# asked (the first walk; the bar's Colour opens it, and it stays so).
+		_fold_checked = true
+		var grid: Control = (_main.get("_bin") as Node).get("colours")
+		var folded: bool = grid == null or not bool(grid.call("is_open"))
+		_check("one set of colours beside the selection: the grid folded under the card's swatches", folded)
 	await _shot("selected")
 	var was: Vector3 = _origin(_part)
 	var to: Vector2 = at + Vector2(90, 0)

@@ -249,6 +249,12 @@ static func value(name: String) -> Variant:
 	return _values.get(name, DEFAULTS.get(name))
 
 
+## Whether [param name] was ever set on this device (else [method value] is its default).
+static func is_set(name: String) -> bool:
+	_load()
+	return _values.has(name)
+
+
 ## Set one, and write the lot.
 static func put(name: String, to: Variant) -> void:
 	_load()
