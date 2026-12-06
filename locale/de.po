@@ -20599,11 +20599,14 @@ msgstr "Position"
 msgid "Notes"
 msgstr "Notizen"
 
-msgid "Add a note on it"
-msgstr "Eine Notiz dazu"
+msgid "A note on this part"
+msgstr "Eine Notiz zu diesem Teil"
 
-msgid "A comment pinned to this part, for you and anyone building it with you"
-msgstr "Ein Kommentar an diesem Teil, für dich und alle, die mit dir bauen"
+msgid "More tools: %s"
+msgstr "Weitere Werkzeuge: %s"
+
+msgid "A comment pinned to this part, for you and anyone building it with you: Enter pins it"
+msgstr "Ein Kommentar an diesem Teil, für dich und alle, die mit dir bauen: Enter heftet ihn an"
 
 msgid "Which way it faces, in degrees about the up axis"
 msgstr "Wohin es zeigt, in Grad um die senkrechte Achse"
