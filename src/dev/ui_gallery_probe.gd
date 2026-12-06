@@ -217,14 +217,17 @@ func _timing() -> void:
 	if not OS.get_cmdline_user_args().has("--cold"):
 		# As the app will: made ready once it is up, a step a frame.
 		var warm_deltas: Array[float] = []
-		var warm_last: int = Time.get_ticks_usec()
+		var warm_began: int = Time.get_ticks_usec()
+		var warm_last: int = warm_began
+		var before: int = root.get_child_count()
 		BwTheme.warm(root)
-		for _i: int in 12:
+		while root.get_child_count() > before and Time.get_ticks_usec() - warm_began < 10_000_000:
 			await RenderingServer.frame_post_draw
 			warm_deltas.append((Time.get_ticks_usec() - warm_last) / 1000.0)
 			warm_last = Time.get_ticks_usec()
-		_check("warming the type and the scenes takes no frame over 33 ms: the longest %.1f ms" % warm_deltas.max(),
-			warm_deltas.max() <= 33.0)
+		_check("warming the type and the scenes: %d frames over %.1f s, none over 33 ms: the longest %.1f ms" % [
+			warm_deltas.size(), (Time.get_ticks_usec() - warm_began) / 1_000_000.0, warm_deltas.max()],
+			root.get_child_count() == before and warm_deltas.max() <= 33.0)
 	for which: String in ["first", "later"]:
 		await RenderingServer.frame_post_draw
 		var frame_began: int = Time.get_ticks_usec()

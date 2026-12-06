@@ -85,6 +85,13 @@ func _place() -> void:
 		return
 	var window: Vector2 = get_viewport().get_visible_rect().size
 	var at: Rect2 = anchor.get_global_rect()
+	# From a tool: under the toolbar, its group's name left to be read.
+	var holder: Node = anchor.get_parent()
+	while holder != null and not holder is BwToolbar:
+		holder = holder.get_parent()
+	if holder is BwToolbar:
+		var bar: Rect2 = (holder as Control).get_global_rect()
+		at = Rect2(at.position.x, bar.position.y, at.size.x, bar.size.y)
 	var want: Vector2 = _panel.get_combined_minimum_size()
 	_panel.size = want
 	var x: float = clampf(at.position.x, EDGE, maxf(window.x - want.x - EDGE, EDGE))

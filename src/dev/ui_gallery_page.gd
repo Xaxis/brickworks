@@ -91,7 +91,7 @@ func _states() -> void:
 			build.call_deferred())
 		head.add_child(which)
 
-	column.add_child(_section("Type: Inter, one variable font, drawn as a signed distance field"))
+	column.add_child(_section("Type: Inter, three weights, drawn as a signed distance field"))
 	var type_box := VBoxContainer.new()
 	type_box.theme_type_variation = &"FieldColumn"
 	column.add_child(type_box)
@@ -265,27 +265,32 @@ func _live(narrow: bool) -> Control:
 
 func _toolbar(_grow: float) -> BwToolbar:
 	var bar: BwToolbar = BwDialog.scene("res://ui/components/bw_toolbar.tscn").instantiate() as BwToolbar
-	var close: Texture2D = BwTheme.theme(dark).get_icon(&"close", &"BwIcons")
-	var more: Texture2D = BwTheme.theme(dark).get_icon(&"more", &"BwIcons")
-	var down: Texture2D = BwTheme.theme(dark).get_icon(&"chevron_down", &"BwIcons")
-	for group_words: Array in [["Build", ["Place", "Move", "Turn"]], ["View", ["Orbit", "Fit"]],
-			["Colour", ["Paint", "Pick"]], ["Check", ["Stability", "Collisions"]]]:
+	for group_words: Array in [["Build", [["Place", "build"], ["Move", "move"], ["Turn", "rotate"]]],
+			["View", [["Orbit", "orbit"], ["Fit", "fit"], ["Zoom", "zoom"]]],
+			["Colour", [["Paint", "paint"], ["Mirror", "mirror"]]], ["Check", [["Measure", "measure"], ["X-ray", "xray"]]]]:
 		var group: BwToolGroup = BwDialog.scene("res://ui/components/bw_tool_group.tscn").instantiate() as BwToolGroup
 		group.label = group_words[0]
 		bar.add_child(group)
-		var pictures: Array[Texture2D] = [close, more, down]
-		var index: int = 0
-		for tool_words: String in group_words[1]:
-			var tool: Button = group.add_tool(tool_words, pictures[index % 3], "", group_words[0] == "Build")
-			tool.button_pressed = tool_words == "Place"
-			index += 1
+		for tool_words: Array in group_words[1]:
+			var tool: Button = group.add_tool(tool_words[0], _tool_icon(tool_words[1]), "", group_words[0] == "Build")
+			tool.button_pressed = tool_words[0] == "Place"
 	return bar
+
+
+## One of the app's own tool pictures (assets/ui/tools, kept as SVG), drawn
+## white so the ToolButton role tints it, again at every scale.
+static func _tool_icon(name: String) -> Texture2D:
+	var svg: String = FileAccess.get_file_as_string("res://assets/ui/tools/%s.svg" % name)
+	return DPITexture.create_from_string(svg, 0.75, 1.0, {Color("#e2e5ec"): Color.WHITE})
 
 
 func _dock(named: String, folded: bool, narrow: bool) -> BwDock:
 	var dock: BwDock = BwDialog.scene("res://ui/components/bw_dock.tscn").instantiate() as BwDock
 	dock.title = named
 	dock.is_folded = folded
+	if folded:
+		# Folded to its title, as it stands among others in a column.
+		dock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	dock.width = 240 if narrow else 280
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override(&"separation", 0)
@@ -312,6 +317,7 @@ func _surfaces(narrow: bool) -> Control:
 	var flow := _flow(16)
 	var card := PanelContainer.new()
 	card.theme_type_variation = &"Card"
+	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var card_column := VBoxContainer.new()
 	card_column.theme_type_variation = &"FieldColumn"
 	card_column.add_child(_label("Riverside Mill", &"DockTitle"))
@@ -321,6 +327,7 @@ func _surfaces(narrow: bool) -> Control:
 
 	var popover := PanelContainer.new()
 	popover.theme_type_variation = &"Popover"
+	popover.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var pop_column := VBoxContainer.new()
 	pop_column.theme_type_variation = &"PopoverColumn"
 	pop_column.add_child(_label("Colour", &"SectionHeader"))
@@ -422,7 +429,8 @@ func _overlay() -> void:
 	var room := MarginContainer.new()
 	room.theme_type_variation = &"DockContent"
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The dock its own width; on a phone the room is the model's, all of it.
+	room.size_flags_horizontal = Control.SIZE_FILL if not narrow else Control.SIZE_EXPAND_FILL
 	middle.add_child(room)
 	if not narrow:
 		room.add_child(_dock("Parts", false, false))

@@ -114,8 +114,13 @@ class Warmer extends Control:
 	const SCENES: Array[String] = ["res://ui/components/bw_dialog.tscn", "res://ui/components/bw_sheet.tscn",
 		"res://ui/components/bw_popover.tscn", "res://ui/components/bw_toast.tscn"]
 
+	## Glyphs made a frame: each costs some 3 ms (a distance field at 48
+	## units), and all of one weight in one frame took 324 ms.
+	const PER_FRAME := 4
+
 	var _step: int = 0
 	var _font: Font
+	var _chunk: String = ""
 
 	func _ready() -> void:
 		top_level = true
@@ -125,18 +130,21 @@ class Warmer extends Control:
 
 	func _process(_delta: float) -> void:
 		var weights: Array = BwTokens.WEIGHT.keys()
+		var chunks: int = ceili(GLYPHS.length() / float(PER_FRAME))
 		if _step == 0:
 			theme = BwTheme.theme()
 		elif _step <= SCENES.size():
 			BwDialog.scene(SCENES[_step - 1])
-		elif _step <= SCENES.size() + weights.size():
+		elif _step <= SCENES.size() + weights.size() * chunks:
+			var at: int = _step - SCENES.size() - 1
 			_font = theme.get_font(&"font", {"text": &"Label", "medium": &"PrimaryButton",
-				"strong": &"DialogTitle"}[weights[_step - SCENES.size() - 1]])
+				"strong": &"DialogTitle"}[weights[at / chunks]])
+			_chunk = GLYPHS.substr((at % chunks) * PER_FRAME, PER_FRAME)
 			queue_redraw()
 		else:
 			queue_free()
 		_step += 1
 
 	func _draw() -> void:
-		if _font != null:
-			draw_string(_font, Vector2(0.0, 32.0), GLYPHS, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+		if _font != null and not _chunk.is_empty():
+			draw_string(_font, Vector2(0.0, 32.0), _chunk, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
