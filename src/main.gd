@@ -49,8 +49,17 @@ var _stack: PanelStack
 ## The right-hand column's: the model tree over the properties.
 var _side: PanelStack
 ## Where the columns take turns, the selection's place, turn and colour under
-## the parts bin as well (Inspector.compact). Null on a phone or a tablet.
+## the parts bin as well (Inspector.compact). Null on a phone or a tablet,
+## and under the studio's frame, whose parts column is the parts alone.
 var _bin_props: Inspector
+## The studio's frame in Full on a desktop's width (src/ui/studio/
+## studio_frame.gd): the tool rail, the selection's bar, the view's tools,
+## the notes over the model. Null on a phone, whose frame is PhoneShell.
+const StudioFrameScript := preload("res://src/ui/studio/studio_frame.gd")
+var _frame: Node = null
+## The properties' column opened by a selection, not by the person: folded
+## again as the selection empties (_inspector_follows).
+var _props_for_selection: bool = false
 ## The strip along the top of the model for what is said about it for a
 ## while: the sub-assembly being edited, the offer to seat old parts.
 var _notices: PanelContainer
@@ -1871,6 +1880,9 @@ func _page_controls() -> Dictionary:
 		named.merge(_brickify.controls_by_name())
 	if _shell != null:
 		named.merge(_shell.status.working.controls_by_name())
+	# The studio's frame over the old toolbar's names (studioshell).
+	if _frame != null:
+		named.merge(_frame.controls_by_name(), true)
 	if _split != null:
 		named.merge(_split.controls_by_name())
 	if _phone != null:
@@ -8389,16 +8401,22 @@ func _build_ui() -> void:
 		if not bool(ShellPrefs.value("right_column")):
 			ShellPrefs.put("right_column", true)
 			_shell.outliner.set_open(true)
-		# Where the columns take turns, opening the properties folds the
-		# bin: a part put down and typed to its place, and the next one,
-		# cost a rail click each way. So what a part just put down needs is
-		# under the bin too wherever the properties down the right are out
-		# of sight (_fit_bin), and the model keeps its share.
-		_bin_props = Inspector.new()
-		_bin_props.shell = _shell
-		_bin_props.compact = true
-		_stack.add_section(_bin_props)
-		_stack.keep_whole(_bin_props)
+		# The studio's frame (studioshell): the parts column is the parts
+		# alone, what is selected is down the right and opens with a
+		# selection (_inspector_follows), and what can be done to it floats
+		# beside it (SelectionBar). The compact properties under the bin,
+		# made for columns that took turns, would say it twice.
+		_frame = StudioFrameScript.new()
+		_frame.app = self
+		_frame.shell = _shell
+		add_child(_frame)
+		_frame.mount(_over_model)
+		_bar.command_wanted.connect(func(command: String) -> void: _shell.run(command))
+		_bar.tell_tips(_frame.commands.tip)
+		_builder.selection_changed.connect(_inspector_follows)
+		# A touch screen's tools down the model's left are the rail's now.
+		if _tools != null:
+			_tools.visible = false
 		_fit_bin()
 	if _phone != null:
 		_phone.shell = _shell
@@ -8435,9 +8453,13 @@ func _build_ui() -> void:
 	# Folded to their header at the foot, or dragged up over the bin
 	# (PanelStack): their height kept under "colour_height", never the
 	# tree's and the properties' split.
-	_stack.never_fills(_bin.colours)
-	_stack.add_section(_bin.colours, "colour_height")
-	_bin.column = _stack
+	# Under the studio's frame, down the right under the properties: the
+	# selection's colour with the rest of what is selected, and the parts
+	# column the parts alone (studioshell).
+	var colours_column: PanelStack = _side if _frame != null else _stack
+	colours_column.never_fills(_bin.colours)
+	colours_column.add_section(_bin.colours, "colour_height")
+	_bin.column = colours_column
 	_counts = _shell.status.counts
 
 	# The ruler, made as it is first taken out.
@@ -10991,7 +11013,11 @@ func _arrange_columns() -> void:
 			parts = bool(ShellPrefs.value("parts_open"))
 			if bool(ShellPrefs.value("assistant_open")):
 				right = "assistant"
-			elif bool(ShellPrefs.value("properties_open")):
+			# Under the studio's frame the right column is open where both fit:
+			# what is selected, its colour and the colour in hand are there
+			# (studioshell). Folded by the person, it stays so until the
+			# window's columns are arranged again.
+			elif bool(ShellPrefs.value("properties_open")) or _frame != null:
 				right = "properties"
 		"turns":
 			var side: String = str(ShellPrefs.value("narrow_side"))
@@ -11013,6 +11039,23 @@ func _arrange_columns() -> void:
 			if bool(wanted[dock]) == open:
 				dock.set_open(open, false)
 	_arranging = false
+
+
+## Under the studio's frame, what is selected comes into sight as it is
+## selected: the properties' column opened where both columns fit and it was
+## folded, and folded again as the selection empties if the selection opened
+## it (studioshell). Where the columns take turns, opening it would fold the
+## parts on every click, so there it waits for its rail.
+func _inspector_follows(count: int) -> void:
+	if _frame == null or _props_dock == null or _layer != &"full" or _columns != "wide":
+		return
+	if count > 0 and not _props_dock.is_open() and not _chat_dock.is_open():
+		_props_for_selection = true
+		_props_dock.set_open(true)
+	elif count == 0 and _props_for_selection:
+		_props_for_selection = false
+		if _props_dock.is_open():
+			_props_dock.set_open(false)
 
 
 ## The side columns there are: the parts bin's, the properties' (none on a

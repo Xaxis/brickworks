@@ -58,6 +58,10 @@ var working: Working
 ## Only the work, and only while there is some: the shared model's viewer,
 ## which hides the builder's bar but still has slow things to say.
 var work_only: bool = false
+## Facts only, the studio frame's line (StudioFrame): the count, whether it
+## stands, the selection and the snap. What the app says after an act is a
+## note over the model's foot there, and the tool's hint is its tooltip.
+var facts_only: bool = false
 
 
 func _ready() -> void:
@@ -194,8 +198,8 @@ func _process(_delta: float) -> void:
 		return
 	# While something is being worked on, that is what the left says.
 	var busy: bool = Working.is_busy()
-	if _hint.visible == busy:
-		_hint.visible = not busy
+	if _hint.visible == (busy or facts_only):
+		_hint.visible = not busy and not facts_only
 	if work_only:
 		if visible != busy:
 			visible = busy
@@ -290,9 +294,10 @@ func _fit() -> void:
 	# The bar's own width, or the window's past where it starts when the
 	# fields have already pushed the bar wider than that.
 	var room: float = minf(size.x, window - global_position.x)
-	var shown: Dictionary = {_place: _place_wanted, counts: true, _zoom: not narrow,
-		_settings: not narrow, _size: not _size.text.is_empty(), _selected: true}
-	var left: float = HINT_ROOM
+	var shown: Dictionary = {_place: _place_wanted and not facts_only, counts: true,
+		_zoom: not narrow and not facts_only, _settings: not narrow,
+		_size: not _size.text.is_empty() and not facts_only, _selected: true}
+	var left: float = HINT_ROOM if not facts_only else 0.0
 	# What the app says after an act keeps the room its words take, for the
 	# few seconds it stands: the fields give way and come back once it goes.
 	# Cut at HINT_ROOM's share, "no room to turn it there (what it would hit

@@ -81,7 +81,10 @@ const DEFAULTS: Dictionary = {
 	"bricklink_condition": "",
 	"bricklink_list": "",
 	"bricklink_notify": false,
-	"key_strip": true,
+	# The strip of keys over the model's foot: shown when asked for, by the ?
+	# among the view's tools or View, Key strip (studioshell, 12-06), not by
+	# default over every model.
+	"key_strip": false,
 	"grid": false,
 	# View, Connection points (JointMarks): where a part connects, marked
 	# while one is in hand and on the part under the pointer.

@@ -16,6 +16,19 @@ extends PanelContainer
 
 ## The header every mode has, the site's (src/ui/app_header.gd).
 const AppHeader := preload("res://src/ui/app_header.gd")
+## The model as a tab (studioshell): src/ui/studio/doc_tabs.gd.
+const DocTabsScript := preload("res://src/ui/studio/doc_tabs.gd")
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+
+## The open models as tabs, the name field in the first (DocTabs).
+var tabs: HBoxContainer
+## Finding a command, undo, redo and Share on the studio's bar (studioshell):
+## each asks for its command by name ([signal command_wanted]).
+var finder: Button
+var undo_button: Button
+var redo_button: Button
+var share_button: Button
+signal command_wanted(name: String)
 
 var store: ModelStore
 var world: BrickWorld
@@ -241,12 +254,31 @@ func _build() -> void:
 	# dd5c10c, 2026-10-12). A second click places the caret.
 	_name.select_all_on_focus = true
 	_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_name)
+	# In a tab, as an editor's document is (studioshell): its dot while it has
+	# changes not saved, × to close it, + for a new one. Closing the one model
+	# there is starts a new one, asking first as New does.
+	tabs = DocTabsScript.new()
+	tabs.hold_name(_name)
+	tabs.new_wanted.connect(ask_for_new)
+	tabs.close_wanted.connect(ask_for_new)
+	row.add_child(tabs)
 
 	var push := Control.new()
 	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(push)
+
+	# Finding a command by typing, in the middle of the bar where a modern
+	# editor has its search (Figma, Linear, VS Code).
+	finder = _studio_button(row, "finder", "Find a command", "search", &"FinderButton", "palette")
+	finder.custom_minimum_size.x = 220.0
+	finder.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var push_two := Control.new()
+	push_two.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	push_two.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(push_two)
+	undo_button = _studio_button(row, "undo", "", "undo", &"IconButton", "undo")
+	redo_button = _studio_button(row, "redo", "", "redo", &"IconButton", "redo")
 
 	# This tab as Claude knows it, and whether a Claude chat is working in it
 	# (ClaudeTabView.badge): quiet, always there while Claude can reach it.
@@ -275,6 +307,8 @@ func _build() -> void:
 	controls = AppHeader.controls_switch(1.0, false, func(layer: StringName) -> void:
 		controls_picked.emit(layer), &"simple" if simple else &"full")
 	row.add_child(controls)
+	# Share, the one strong button, before your account (studioshell).
+	share_button = _studio_button(row, "share", "Share", "share", &"PrimaryButton", "share")
 	# In a browser the app's menu, Menu, before Account: the site's phone
 	# header has its Menu there, and your account last at the far right.
 	if home != null:
@@ -371,6 +405,46 @@ func _build() -> void:
 	add_child(_saves)
 
 
+## A button of the studio's bar (studioshell), drawn by the frame's theme as
+## [param role], its picture assets/ui/tools/[param picture].svg: a press asks
+## for [param command] ([signal command_wanted]). Never keeps the keyboard,
+## as the bar's other buttons do not (_button).
+func _studio_button(row: Container, called: String, words: String, picture: String, role: StringName,
+		command: String) -> Button:
+	var button := Button.new()
+	button.name = called
+	StudioLook.dress(button, role)
+	button.text = words
+	button.focus_mode = Control.FOCUS_NONE
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.icon = StudioLook.icon(picture, 16.0, self)
+	button.tooltip_text = words if not words.is_empty() else command.capitalize()
+	button.accessibility_name = button.tooltip_text
+	button.pressed.connect(func() -> void: command_wanted.emit(command))
+	row.add_child(button)
+	return button
+
+
+## The studio bar's tooltips with their keys, once the commands are known
+## (Shell): [param tip] gives "Undo   Ctrl+Z" for "undo".
+func tell_tips(tip: Callable) -> void:
+	for pair: Array in [[finder, "palette"], [undo_button, "undo"], [redo_button, "redo"],
+			[share_button, "share"]]:
+		var button: Button = pair[0]
+		if button != null:
+			button.tooltip_text = str(tip.call(str(pair[1])))
+			button.accessibility_name = button.tooltip_text
+	if finder != null:
+		finder.text = str(tip.call("palette"))
+
+
+## The tab's dot as the model is: changes not saved, or none.
+func show_unsaved() -> void:
+	if tabs != null and store != null:
+		tabs.show_unsaved(store.has_unsaved_work())
+
+
 ## Show what say() says in a label of someone else's: the status bar's.
 func use_status(label: Label) -> void:
 	label.text = _status.text
@@ -443,6 +517,12 @@ func bind(to: ModelStore) -> void:
 		on_disk = ""
 		_name.text = name
 		model_named.emit(name))
+	# The tab's dot, as each edit lands, a save is made or a model replaces
+	# this one: heard, never looked for every frame.
+	for told: Signal in [store.saved, store.loaded, store.begun]:
+		told.connect(func(_a: Variant = null, _b: Variant = null) -> void: show_unsaved.call_deferred())
+	if store.world != null:
+		store.world.rebuilt.connect(func(_b: int, _batches: int, _t: int) -> void: show_unsaved())
 
 
 ## The bar's own controls, for the page to find (Main._tell_page).
@@ -505,7 +585,7 @@ func _fit_header() -> void:
 	points = pt
 	var density: float = Icons.density(brand)
 	add_theme_stylebox_override("panel", AppHeader.ground(pt, gutter))
-	custom_minimum_size.y = (AppHeader.TALL + AppHeader.LINE) * pt
+	custom_minimum_size.y = ((AppHeader.TALL if Phone.on() else AppHeader.SLIM) + AppHeader.LINE) * pt
 	AppHeader.dress_mark(brand, pt)
 	brand.accessibility_name = NAME
 	if home != null:
@@ -552,7 +632,7 @@ func _fitting_pt(gutter: float, shown: int, with_switch: bool = true) -> float:
 	# In points: the gutters and the bare mark; Menu and Account as
 	# dress_button sizes them (15-point words, 14 points either side), in the
 	# words they are drawn in.
-	var per_pt: float = 2.0 * gutter + AppHeader.TARGET
+	var per_pt: float = 2.0 * gutter + AppHeader.target()
 	# In units: every other control the studio's row shows, each with the gap
 	# before it; the menus and the model's name (at its narrowest) counted in
 	# every mode, so the header is one size in all of them. Counting a few
@@ -574,7 +654,8 @@ func _fitting_pt(gutter: float, shown: int, with_switch: bool = true) -> float:
 		units += gap
 		if control == _account or (home != null and control == mark):
 			var button: Button = control as Button
-			per_pt += 28.0 + font.get_string_size(button.atr(button.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			per_pt += 28.0 + font.get_string_size(button.atr(button.text), HORIZONTAL_ALIGNMENT_LEFT, -1,
+				15 if Phone.on() else 13).x
 		elif control == controls:
 			per_pt += AppHeader.switch_points(controls, false)
 		elif control == _name:
@@ -658,8 +739,9 @@ func _notification(what: int) -> void:
 ## so the header is the same in each.
 func set_plain(yes: bool) -> void:
 	plain = yes
-	for part: Control in [menus, _name]:
-		part.visible = not yes
+	for part: Control in [menus, tabs, finder, undo_button, redo_button, share_button]:
+		if part != null:
+			part.visible = not yes
 	_show_switch()
 	more.visible = not yes and (menus_shown < _menu_buttons().size() or switch_folded)
 	if _claude_tab != null:
@@ -722,16 +804,23 @@ func _fit_mark() -> void:
 		if not is_equal_approx(_name.custom_minimum_size.x, box):
 			_name.custom_minimum_size.x = box
 		wide += box
-	# Inside the header's gutters: the row is the panel's width less them.
-	var named: String = NAME if wide + bare + word <= row.size.x else ""
-	if brand.text != named:
-		brand.text = named
+	# The mark alone, as Figma's and Linear's bars have theirs (studioshell):
+	# the bar's room is the model's tab and the tools'. Its name is its
+	# tooltip and what a screen reader says.
+	if not brand.text.is_empty():
+		brand.text = ""
 
 
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {"model_name": _name, "account": _account, "app_menu": mark, "app_header": self}
 	if home != null:
 		out["app_home"] = home
+	if tabs != null and tabs.is_visible_in_tree():
+		out.merge(tabs.controls_by_name())
+		out["studio_finder"] = finder
+		out["studio_undo"] = undo_button
+		out["studio_redo"] = redo_button
+		out["studio_share"] = share_button
 	# Simple | Full by the names AppHeader.controls_switch gives them, written
 	# out: tools/insights_names.py keeps the names a body here writes, and
 	# one read off the node (button.name) it never saw, so the server dropped
