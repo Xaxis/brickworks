@@ -1452,23 +1452,29 @@ func controls_layer() -> StringName:
 	return _layer
 
 
-## The commands whose keys Simple keeps: the file's, undo and redo, the
-## selected part's own (Delete, copy, paste, Duplicate), the part in hand's
-## turn, Fit, and the app's, and finding a part ("/") or a colour (Shift+C),
-## which open Simple's own sheets of every part and every colour
-## (simplemore). The rest open or change Full's panels hidden behind Simple,
-## or act where nobody can see: Shift+C opened the parts column, "/" put the
-## keys in its hidden search (simplereview F2).
-const SIMPLE_KEEPS: Array[String] = ["new", "open", "save", "save_as", "quit", "undo", "redo",
-	"copy", "paste", "duplicate", "delete", "rotate_held", "fit_model", "fit", "full_screen",
-	"settings", "keys", "search", "find_colour", "brickify", "ask_claude"]
+## The commands whose keys Simple keeps: the registry's Simple flag
+## (Commands.SIMPLE, simpleshell), the one list its controls run too. The
+## file's, undo and redo, the selected part's own (Delete, copy, paste,
+## Duplicate), the part in hand's turn, Fit, and the app's, and finding a
+## part ("/", Commands.SIMPLE_KEYS) or a colour (Shift+C), which open
+## Simple's own sheets of every part and every colour (simplemore). The rest
+## open or change Full's panels hidden behind Simple, or act where nobody can
+## see: Shift+C opened the parts column, "/" put the keys in its hidden
+## search (simplereview F2).
+const SIMPLE_KEEPS: Array[String] = Commands.SIMPLE
+
+
+## Whether Simple keeps the key of [param command] (a command, or a key of
+## Keymap's that is none).
+static func _simple_has(command: String) -> bool:
+	return command in Commands.SIMPLE or command in Commands.SIMPLE_KEYS
 
 
 ## Whether Simple keeps [param key] ([param command] its command, or none):
 ## a command it keeps, or the view's keys and Escape, and undo by Ctrl+Z.
 func _simple_keeps(key: InputEventKey, command: String) -> bool:
 	if not command.is_empty():
-		return command in SIMPLE_KEEPS
+		return _simple_has(command)
 	if key.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_ESCAPE] or _zoom_key(key) != 0:
 		return true
 	return key.keycode in [KEY_Z, KEY_Y] and (key.ctrl_pressed or key.meta_pressed)
@@ -8421,7 +8427,13 @@ func _build_ui() -> void:
 		_frame.shell = _shell
 		add_child(_frame)
 		_frame.mount(_over_model)
-		_bar.command_wanted.connect(func(command: String) -> void: _shell.run(command))
+		# In Simple too (simpleshell): the top bar is the same, and what a
+		# command does there is Simple's own (SimpleLayer.run_command).
+		_bar.framed = true
+		_bar.command_wanted.connect(func(command: String) -> void:
+			if _layer == &"simple" and _simple != null and bool(_simple.call("run_command", command)):
+				return
+			_shell.run(command))
 		_bar.tell_tips(_frame.commands.tip)
 		_bar.can_command = _shell.can
 		_bar.show_unsaved()
@@ -15408,7 +15420,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if meant == null:
 			return
 		if meant is String:
-			if not key.echo and not _store.laying and (_layer != &"simple" or meant in SIMPLE_KEEPS) \
+			if not key.echo and not _store.laying and (_layer != &"simple" or _simple_has(meant)) \
 					and not (_layer == &"simple" and bool(_simple.call("run_key", meant))):
 				_key_action(meant)
 			return
@@ -15423,7 +15435,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	# every part of the row shown (simplemore; it went nowhere before).
 	if _layer == &"simple" and command.is_empty() and not key.echo and not _store.laying:
 		var native: String = Keymap.native_action(Keymap.accel_of(key))
-		if native in SIMPLE_KEEPS and bool(_simple.call("run_key", native)):
+		if _simple_has(native) and bool(_simple.call("run_key", native)):
 			return
 	if _layer == &"simple" and not _simple_keeps(key, command):
 		return

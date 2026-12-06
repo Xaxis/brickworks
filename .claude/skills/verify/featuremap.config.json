@@ -7603,7 +7603,7 @@
       "kind": "ui",
       "label": "simple mode",
       "entry": "src/ui/simple_layer.gd",
-      "reach": "the header's Simple, on any device: a tray of 30 parts in five groups with pictures and 12 colours along the foot, dragged onto the model's studs with a ghost over the finger; a new model on a 16 x 16 plate framed to fill the view, a stud never under 12 points; one finger builds (a tap selects, a drag moves, Turn, Copy, Delete, the bin), two move the view, two and three tapped undo and redo, Undo and Redo as big buttons, Fit; Save and Share top left over the model (Save asks a new model's name, Share the studio's share panel); a model from Full shown whole, sub-assemblies, tilted and bendy parts left alone and said so  (SimpleLayer; tools/probe.sh simplep1_probe, simplestart_probe; docs/simple)",
+      "reach": "the header's Simple, on any device: a tray of 30 parts in five groups with pictures and 12 colours along the foot, dragged onto the model's studs with a ghost over the finger; a new model on a 16 x 16 plate framed to fill the view, a stud never under 12 points; one finger builds (a tap selects, a drag moves, Turn, Copy, Delete, the bin), two move the view, two and three tapped undo and redo, Undo and Redo as big buttons, Fit; Save and Share top left over the model (Save asks a new model's name, Share the studio's share panel); a model from Full shown whole, sub-assemblies, tilted and bendy parts left alone and said so. On a desktop's width Simple is inside the studio's frame (simpleshell): the same slim top bar with the model's tab, Undo, Redo, Save and Share (menus and Find a command are Full's), Turn, the colour, Copy and Delete in the frame's bar beside the chosen brick, each a command of the registry's Simple flag (Commands.SIMPLE) with Full's name and key; every control drawn by the theme's roles (SimpleLook, light and dark); Simple to Full and back keeps the model, the brick chosen and Simple's view  (SimpleLayer; tools/probe.sh simplep1_probe, simplestart_probe, simpleshell_probe; docs/simple)",
       "area": "building"
     },
     {
@@ -8066,6 +8066,13 @@
       "label": "radial menu probe",
       "entry": "src/dev/radial_menu_probe.gd",
       "reach": "tools/probe.sh radial_menu_probe --pictures=DIR   (1280x800: opens in the first frame after its threshold, every item of every ring the same as its menu row by the model's bytes, a flick, Esc and the hole cancel, the menu key, frames on 10218); tools/probe.sh radial_menu_phone_probe --pictures=DIR (390x844 by finger)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "simpleshell probe",
+      "entry": "src/dev/simpleshell_probe.gd",
+      "reach": "tools/probe.sh simpleshell_probe --pictures=DIR --tag=1280; PROBE_SIZE=390x844 tools/probe.sh simpleshell_probe --pictures=DIR --phone --tag=390   (Simple in the studio's frame: the top bar's tab, Undo, Redo, Save and Share Simple's, the selection's bar with Simple's four acts by a tapped brick and not over it, Turn from it one Undo; to Full and back the model, the chosen brick and the view kept, each switch one frame; the light theme; pictures of each)",
       "area": "building"
     }
   ]

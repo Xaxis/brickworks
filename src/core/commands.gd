@@ -471,8 +471,20 @@ const PHONE_BAR: Array = [
 const MORE_TILES: Array[String] = ["save", "palette", "recent", "instructions", "timeline", "render",
 	"measure", "cut", "stability", "simulate", "pose", "select_all", "share"]
 
-## The commands Simple's own controls run (SimpleLayer): the rest are Full's.
-const SIMPLE: Array[String] = ["undo", "redo", "fit", "save", "share"]
+## Simple's commands, flagged "both" ([member Command.modes]): the ones its
+## controls run (the top bar's Undo, Redo, Save and Share, Fit, and the
+## selection's bar's Turn, colour, Copy and Delete: SimpleLayer.run_command)
+## and the ones whose keys it keeps (Main._simple_keeps): the file's, the
+## selected part's own, the part in hand's turn, the app's, and the empty
+## plate's two offers. One list (simpleshell), so switching modes never
+## changes a command's name or key; the rest are Full's, their keys
+## refused in Simple, as they open or change Full's panels hidden behind it.
+const SIMPLE: Array[String] = ["undo", "redo", "fit", "fit_model", "save", "save_as", "share", "new", "open",
+	"quit", "copy", "paste", "duplicate", "delete", "rotate_held", "find_colour", "full_screen", "settings",
+	"keys", "brickify", "ask_claude"]
+## The keys of Keymap's that are no command and that Simple keeps: "/"
+## finds a part, in Simple's sheet of every part (SimpleLayer.run_key).
+const SIMPLE_KEYS: Array[String] = ["search"]
 
 ## The pictures of the commands no toolbar button shows, for the rows of the
 ## right-click menus that have one (assets/ui/tools/). A toolbar button's
