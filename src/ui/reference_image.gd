@@ -181,8 +181,13 @@ func open() -> void:
 	_fill()
 	# One surface at a time: a popover open goes first.
 	BwPopover.close_any()
+	var was_open: bool = _dialog.visible
 	_dialog.show()
 	_place_settings()
+	# The keys go to it as it opens, as they went to its window: Tab
+	# through its fields, Escape puts it away.
+	if not was_open:
+		_plane.grab_focus.call_deferred()
 	if not locked:
 		set_selected(true)
 
