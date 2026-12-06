@@ -5,8 +5,9 @@
 ## DockHeader, DockTitle, Field, Chip, SectionHeader, StatusText, CardButton,
 ## ListRow, IconButton, Popover, the roles themecore's builder makes
 ## (ui/theme/bw_theme_builder.gd), and those the browser needs that it has
-## not yet: TileName, TileNumber, CountBadge, VariantCard, SwatchButton and
-## DockBody.
+## not yet: TileName, TileNumber, CountBadge, VariantCard, SwatchButton,
+## DockBody, DockFoot (the part in hand) and SearchField (the field with the
+## camera in it).
 ##
 ## themecore's res://ui/theme/brickworks_dark.tres and _light.tres are that
 ## Theme once they land. Until then the stand-in here draws every role, from
@@ -57,8 +58,28 @@ static func theme(dark: bool) -> Theme:
 	if ResourceLoader.exists(core):
 		made = standin.duplicate()
 		made.merge_with(load(core))
+	_search_field(made)
 	_themes[dark] = made
 	return made
+
+
+## The room at the search field's end for the camera in it (PartsDock).
+const SEARCH_END := 30.0
+
+
+## SearchField: the field (Field), its own boxes, the core's where it has
+## landed, with room at its end for a button inside it, as its clear button
+## has (the camera: dockfill).
+static func _search_field(theme: Theme) -> void:
+	theme.add_type("SearchField")
+	theme.set_type_variation("SearchField", "Field")
+	for state: String in ["normal", "focus", "read_only"]:
+		var from: String = "Field" if theme.has_stylebox(state, "Field") else "LineEdit"
+		if not theme.has_stylebox(state, from):
+			continue
+		var box: StyleBox = theme.get_stylebox(state, from).duplicate()
+		box.content_margin_right = maxf(box.content_margin_right, 0.0) + SEARCH_END
+		theme.set_stylebox(state, "SearchField", box)
 
 
 static func _c(dark: bool, name: String) -> Color:
@@ -203,6 +224,17 @@ static func _standin(dark: bool) -> Theme:
 	theme.set_constant("margin_right", "DockBody", 6)
 	theme.set_constant("margin_top", "DockBody", 2)
 	theme.set_constant("margin_bottom", "DockBody", 0)
+	# The part in hand at the dock's foot: a raised ground under a line.
+	theme.add_type("DockFoot")
+	theme.set_type_variation("DockFoot", "PanelContainer")
+	var foot := _box(_c(dark, "panel_hi"), 0, 10, 8, line, 0)
+	foot.border_width_top = 1
+	theme.set_stylebox("panel", "DockFoot", foot)
+	# Building from a set: its line, a mode the dock is in, on the accent's
+	# soft ground.
+	theme.add_type("DockBanner")
+	theme.set_type_variation("DockBanner", "PanelContainer")
+	theme.set_stylebox("panel", "DockBanner", _box(_c(dark, "accent_soft"), R2, 10, 8, _c(dark, "accent_edge"), 1))
 	# How many printed and stickered versions a tile holds, at its corner.
 	var badge := _box(_c(dark, "raised"), 999, 6, 1, strong, 1)
 	var badge_hover := _box(_c(dark, "panel_hi"), 999, 6, 1, _c(dark, "ink_faint"), 1)

@@ -20877,3 +20877,89 @@ msgstr "Reglas"
 
 msgid "Brief"
 msgstr "Consigna"
+
+# dockfill (2026-12-06): what the parts bin had, in the parts browser
+msgid "Brickognize named parts this build has not got: %s"
+msgstr "Brickognize nombró piezas que esta versión no tiene: %s"
+
+msgid "Counting the sets it comes in…"
+msgstr "Contando los sets en los que viene…"
+
+msgid "%d colours, most in %s"
+msgstr "%d colores, sobre todo en %s"
+
+msgid "Every colour, with the sets each comes in"
+msgstr "Todos los colores, con los sets en los que viene en cada uno"
+
+msgid "From the photo: %d%% sure it is %s"
+msgstr "Según la foto: seguro al %d %% de que es %s"
+
+msgid "Getting the parts of %s…"
+msgstr "Obteniendo las piezas de %s…"
+
+msgid "Holding %s, %d parts: click where it goes"
+msgstr "Sostienes %s, %d piezas: haz clic donde va"
+
+msgid "Kinds of part"
+msgstr "Tipos de pieza"
+
+msgid "Comes in %d colour"
+msgid_plural "Comes in %d colours"
+msgstr[0] "Viene en %d color"
+msgstr[1] "Viene en %d colores"
+
+msgid "New: %s parts first made since %d"
+msgstr "Novedades: %s piezas fabricadas por primera vez desde %d"
+
+msgid "No new part answers \"%s\""
+msgstr "Ninguna pieza nueva coincide con «%s»"
+
+msgid "No set is known to have it"
+msgstr "No se conoce ningún set que la tenga"
+
+msgid "No technique answers \"%s\": try fewer words"
+msgstr "Ninguna técnica coincide con «%s»: prueba con menos palabras"
+
+msgid "%s construction: click it to hold it whole"
+msgid_plural "%s constructions: click one to hold it whole"
+msgstr[0] "%s construcción: haz clic para tomarla entera"
+msgstr[1] "%s construcciones: haz clic en una para tomarla entera"
+
+msgid "Places"
+msgstr "Secciones"
+
+msgid "Techniques, new parts, and every kind of part, %d of them"
+msgstr "Técnicas, piezas nuevas y todos los tipos de pieza, %d en total"
+
+msgid "The parts first made in the last two years, the newest first"
+msgstr "Las piezas fabricadas por primera vez en los últimos dos años, las más nuevas primero"
+
+msgid "Worked constructions, each held whole by a click: a window in a wall, a hinge, a turntable"
+msgstr "Construcciones probadas, cada una tomada entera con un clic: una ventana en un muro, una bisagra, una plataforma giratoria"
+
+msgid "New parts"
+msgstr "Piezas nuevas"
+
+msgid "Click to hold it whole"
+msgstr "Haz clic para tomarla entera"
+
+msgid "All parts"
+msgstr "Todas las piezas"
+
+msgid "Every part again, the set let go"
+msgstr "Todas las piezas otra vez, el set dejado"
+
+msgid "The step before"
+msgstr "El paso anterior"
+
+msgid "The next step"
+msgstr "El paso siguiente"
+
+msgid "Stop following the booklet"
+msgstr "Dejar de seguir el folleto"
+
+msgid "%s of the set's parts, each in its colour"
+msgstr "%s piezas del set, cada una en su color"
+
+msgid "A set's number: build from its parts above"
+msgstr "Un número de set: construye con sus piezas arriba"

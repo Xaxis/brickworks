@@ -1192,8 +1192,9 @@ func _tell_page_now() -> void:
 		# ...and the parts the search in sight lists first, as its tiles read
 		# (the parts browser's under the studio's frame: parts_finder).
 		"found": parts_finder().call(&"first_found") if _bin != null else [],
-		# ...and the names on those tiles (tools/web/bin_tiles_flow.mjs).
-		"tile_names": _bin.tile_names() if _bin != null else [],
+		# ...and the names on those tiles (tools/web/bin_tiles_flow.mjs), the
+		# browser's under the studio's frame (Techniques' too: bin_flow).
+		"tile_names": parts_finder().call(&"tile_names") if _bin != null else [],
 		# ...and which set's parts they are (/app?parts=, sets364).
 		"bin_set": _bin.set_showing() if _bin != null else "",
 		# ...and what its first tiles count, [[part/colour, left], ...] (SetBin).
@@ -9398,6 +9399,9 @@ func _make_elements() -> void:
 		_bin.populate()
 		_bin.show_category("Custom")
 		_bin.show_held(part_id, _builder.held_color)
+		# Under the studio's frame the browser shows it, under its kind.
+		if parts_finder() == _parts_dock:
+			_parts_dock.call("show_made", part_id)
 		_on_part_chosen(part_id)
 		var info: PartLibrary.PartInfo = _library.parts.get(part_id)
 		_bar.say("made %s — it is in the parts bin under Custom" % (
@@ -9439,6 +9443,8 @@ func _make_studio() -> void:
 		if not Later.script(&"Stickers").is_sticker(_library, part_id):
 			_bin.show_category(PartPrints.MY_PRINTS)
 			_bin.show_held(part_id, _builder.held_color)
+			if parts_finder() == _parts_dock:
+				_parts_dock.call("show_made", part_id)
 			_on_part_chosen(part_id))
 
 
@@ -11472,8 +11478,10 @@ func _find_colour() -> void:
 func _colours_for_parts() -> void:
 	if _props_dock == null or _bin == null or _bin.colours == null:
 		return
-	# Under the frame, in a popover by the parts' swatch.
+	# Under the frame, in a popover by the parts' swatch: its dots and sets
+	# about the part in hand, which the browser took and the bin never saw.
 	if _selection_card != null and parts_dock() != null:
+		_bin.about_part(_builder.held_part)
 		_open_colours(parts_dock().find_child("Swatch", true, false) as Control)
 		return
 	if not _props_dock.is_open():
@@ -12288,6 +12296,15 @@ func parts_dock() -> Control:
 	_parts_dock.color_chosen.connect(_on_color_chosen)
 	_parts_dock.part_drag_moved.connect(_on_part_drag_moved)
 	_parts_dock.part_dropped.connect(_on_part_dropped)
+	# A construction from Techniques held whole, as the bin's is.
+	_parts_dock.construction_chosen.connect(func(parts: Array, what: String) -> void:
+		_verbs.hold(parts, what))
+	# A set built from (My collection's Build from, ?parts=, a set's number
+	# typed): the bin keeps the set, its counts and its booklet; the browser
+	# shows them.
+	_parts_dock.set_source = _bin
+	# A double-click on a tile swaps the selection for it (Verbs.replace).
+	_parts_dock.verbs = _verbs
 	# Replace…'s Like this, listed and swapped by the bin's own (Shell._replace).
 	_parts_dock.like_parts = func(needles: PackedStringArray) -> Array:
 		return _bin.call("_liked", needles) if _bin != null else []

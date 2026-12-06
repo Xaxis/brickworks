@@ -1890,10 +1890,17 @@ func _mark_swatches() -> void:
 ## still to come.
 func _swatch_tip(color: PartLibrary.BrickColor, info: PartLibrary.PartInfo,
 		made: int, sets: int = -1) -> String:
+	return PartsBin.swatch_tip(library, color, info, made, sets)
+
+
+## [method _swatch_tip] of [param from]'s colours, for the parts browser's
+## part in hand (PartsDock) as for the bin's grid: one wording.
+static func swatch_tip(from: PartLibrary, color: PartLibrary.BrickColor, info: PartLibrary.PartInfo,
+		made: int, sets: int = -1) -> String:
 	var tip: String = "%s (%d), %s" % [color.name, color.code, color.finish_name()]
-	if not library.is_current(color.code) and library.recent_since > 0:
-		if library.colour_use(color.code).y > 0:
-			tip += "\nnot in a set since %d" % library.recent_since
+	if not from.is_current(color.code) and from.recent_since > 0:
+		if from.colour_use(color.code).y > 0:
+			tip += "\nnot in a set since %d" % from.recent_since
 		else:
 			tip += "\nin no set inventory"
 	if info != null:
@@ -5401,6 +5408,18 @@ func show_held(part_id: String, color_code: int) -> void:
 	if color_code != _selected_color:
 		_on_colour(color_code)
 	_light(part_id)
+	_mark_swatches()
+
+
+## The colours grid about [param part_id], the part in hand, and nothing
+## else of the bin changed: under the studio's frame the grid is lent to the
+## parts browser's colour popover (Main._open_colours), and a part taken from
+## the browser never reached the bin, so the dots and "comes in it, in N sets"
+## spoke of whatever part the bin last had (dockfill).
+func about_part(part_id: String) -> void:
+	if part_id == _selected_part or library == null or not library.parts.has(part_id):
+		return
+	_selected_part = part_id
 	_mark_swatches()
 
 
