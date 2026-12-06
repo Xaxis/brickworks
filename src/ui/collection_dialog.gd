@@ -158,8 +158,8 @@ const LISTED := 6
 func attach(main: Node) -> void:
 	app = main
 	library = main.get("_library")
-	world = main.get("_world")
-	models = main.get("_store")
+	world = DocumentManager.active_doc(main).world
+	models = DocumentManager.active_doc(main).store
 	bar = main.get("_bar")
 	rebrickable = RebrickableAccount.new()
 	add_child(rebrickable)

@@ -101,10 +101,10 @@ func _ready() -> void:
 	set_process(false)
 	visibility_changed.connect(func() -> void: set_process(visible))
 	if app != null:
-		_world = app.get("_world")
-		_builder = app.get("_builder")
+		_world = DocumentManager.active_doc(app).world
+		_builder = DocumentManager.active_doc(app).builder
 		_library = app.get("_library")
-		var store: ModelStore = app.get("_store")
+		var store: ModelStore = DocumentManager.active_doc(app).store
 		_scenery = store.scenery if store != null else {}
 	_build()
 

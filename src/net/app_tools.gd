@@ -1672,7 +1672,7 @@ func _tool(tool: String, input: Dictionary, work: Working.Job) -> Variant:
 			if not (input.get("picture") is bool and bool(input["picture"])):
 				return _hinge_said(hinge, str(await Builder.by_wait(by, func() -> Variant:
 					return await grabbing.for_session(input))))
-			var world: BrickWorld = app.get("_world")
+			var world: BrickWorld = DocumentManager.active_doc(app).world
 			var was: Dictionary = {}
 			for brick: BrickWorld.Brick in world.bricks():
 				was[brick.id] = brick.transform
@@ -1832,7 +1832,7 @@ const MOTOR_LOOSE_KINDS: Array[String] = ["stud", "pin", "axle"]
 func motor_mount_said(tool: String, answer: Variant, input: Dictionary) -> Variant:
 	if app == null or assistant == null:
 		return answer
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	if world == null or library == null:
 		return answer
@@ -2031,7 +2031,7 @@ static func _takes_a_link(input: Dictionary) -> bool:
 func _later_named(tool: String, input: Dictionary) -> String:
 	if not NAMES_A_PART.has(tool) or app == null:
 		return ""
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var named: Variant = input.get(str(NAMES_A_PART[tool]))
 	if builder == null or named == null:
 		return ""
@@ -2116,7 +2116,7 @@ static func _while_looking(tool: String, input: Dictionary) -> bool:
 
 
 func _set_floor(input: Dictionary) -> String:
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var floor_layer: FloorLayer = app.get("_floor")
 	if input.is_empty():
 		return "It stands on %s%s." % [store.model_floor.words().to_lower(),
@@ -2156,7 +2156,7 @@ func _set_floor(input: Dictionary) -> String:
 	var part: bool = bool(input.get("part_of_model", floor_layer.has_own_plate() and chosen.is_plate()))
 	if part and not chosen.is_plate():
 		return "Only a baseplate can be part of the model; give kind=\"baseplate\"."
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var depth: int = builder.history_depth()
 	# Taken out of the model first: a floor changed under the model's own
 	# plates would lay fresh ones beside them.
@@ -2174,7 +2174,7 @@ func _set_floor(input: Dictionary) -> String:
 ## Whatever [param by] put into the history since it was [param depth] deep,
 ## as one undo step: one call, one undo.
 func _one_undo_since(depth: int, by: String) -> void:
-	(app.get("_builder") as Builder).fold_since(depth, "", by)
+	(DocumentManager.active_doc(app).builder as Builder).fold_since(depth, "", by)
 
 
 # -- the build steps ------------------------------------------------------------
@@ -2186,9 +2186,9 @@ const STEPS_PACED_FROM := 300
 
 func _edit_steps(input: Dictionary) -> String:
 	var by: String = Builder.acting
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var shell: Shell = app.get("_shell")
 	var op: String = str(input.get("op", "list"))
 	# partstep: a photo is the list's too, and words or a photo, not both.
@@ -2385,7 +2385,7 @@ const LAID_CHANGED := "The model changed while its booklet was laid out (another
 ## another model is opened or this one edited while it lays out, so a call
 ## never reads the pages of one model, or places them onto another.
 func _laying_maker() -> BookletMaker:
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var maker := BookletMaker.new()
 	maker.library = app.get("_library")
 	maker.bound = store.still_as_now()
@@ -2395,8 +2395,8 @@ func _laying_maker() -> BookletMaker:
 
 ## The pages as the booklet would lay them out now (BookletMaker.lay_out_only).
 func _booklet_layout(input: Dictionary) -> String:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var maker: BookletMaker = _laying_maker()
 	var pages: Array[Booklet.Page] = await maker.lay_out_only(world, store.scenery, "Model")
 	maker.queue_free()
@@ -2412,7 +2412,7 @@ func _booklet_layout(input: Dictionary) -> String:
 ## kept.
 func _page_setup(input: Dictionary) -> String:
 	var by: String = Builder.acting
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var shell: Shell = app.get("_shell")
 	if input.is_empty():
 		var styles: Array = BookletSheet.styles().keys()
@@ -2472,9 +2472,9 @@ func _page_picture(input: Dictionary, field: String) -> Variant:
 ## How a step is printed, set (Shell.change_look): one undo.
 func _edit_booklet(input: Dictionary) -> String:
 	var by: String = Builder.acting
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var shell: Shell = app.get("_shell")
 	var steps: Array[Instructions.Step] = Instructions.plan(world, library, store.scenery, {},
 		true)
@@ -2717,7 +2717,7 @@ func _lay_guide(given: Variant, at: Instructions.Step) -> String:
 	var axis: String = str(guide.get("axis", ""))
 	if not axis in ["x", "y"]:
 		return "guide= {axis: \"x\" (upright, at= mm from the left) or \"y\" (across, from the top), at}."
-	var page: Vector2 = BookletSheet.of(app.get("_world")).size()
+	var page: Vector2 = BookletSheet.of(DocumentManager.active_doc(app).world).size()
 	var most: float = page.x if axis == "x" else page.y
 	var fields: Dictionary = {"axis": axis, "at": null, "was": guide.get("was")}
 	if bool(guide.get("remove", false)):
@@ -2729,9 +2729,9 @@ func _lay_guide(given: Variant, at: Instructions.Step) -> String:
 			"left" if axis == "x" else "top"]
 	else:
 		fields["at"] = float(guide["at"])
-	var had: Dictionary = BookletLooks.guides(app.get("_world"))
+	var had: Dictionary = BookletLooks.guides(DocumentManager.active_doc(app).world)
 	var said: String = (app.get("_shell") as Shell).change_look("guide", at, fields)
-	var now: Dictionary = BookletLooks.guides(app.get("_world"))
+	var now: Dictionary = BookletLooks.guides(DocumentManager.active_doc(app).world)
 	if now == had:
 		return "No guide %s at %s mm to %s: the guides are %s." % [
 			"upright" if axis == "x" else "across", BookletLooks._number(float(fields["was"])),
@@ -2753,7 +2753,7 @@ static func _guides_said(guides: Dictionary) -> String:
 ## page editor's drags and Add words do: one undo. Each kept with the room
 ## the step has on its page now, as the page editor keeps it.
 func _edit_page(input: Dictionary, at: Instructions.Step, by: String) -> String:
-	var still: Callable = (app.get("_store") as ModelStore).still_as_now()
+	var still: Callable = (DocumentManager.active_doc(app).store as ModelStore).still_as_now()
 	var entry: Booklet.Entry = await _laid_entry(at)
 	if not still.call():
 		return LAID_CHANGED
@@ -2855,8 +2855,8 @@ func _edit_page_on(input: Dictionary, at: Instructions.Step, entry: Booklet.Entr
 ## The page step [param at] is on laid out on every later page with as
 ## many steps, as the page editor's Apply to later pages does: one undo.
 func _follow_page(at: Instructions.Step, by: String) -> String:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var maker: BookletMaker = _laying_maker()
 	var pages: Array[Booklet.Page] = await maker.lay_out_only(world, store.scenery, "Model")
 	var plan: Array[Instructions.Step] = maker.plan
@@ -2894,8 +2894,8 @@ func _follow_page(at: Instructions.Step, by: String) -> String:
 ## "" and [param input] without it, for the call's other fields. A step
 ## that does not start its page is said with the step that does.
 func _hold_page(input: Dictionary, at: Instructions.Step, by: String) -> String:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var maker: BookletMaker = _laying_maker()
 	var pages: Array[Booklet.Page] = await maker.lay_out_only(world, store.scenery, "Model")
 	maker.queue_free()
@@ -2968,8 +2968,8 @@ static func _aimed(entry: Booklet.Entry, number: int, points: Array, index: int)
 ## Step [param at] as the booklet lays it out now (BookletMaker.lay_out_only),
 ## or null.
 func _laid_entry(at: Instructions.Step) -> Booklet.Entry:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var maker: BookletMaker = _laying_maker()
 	var pages: Array[Booklet.Page] = await maker.lay_out_only(world, store.scenery, "Model")
 	maker.queue_free()
@@ -3085,8 +3085,8 @@ func _list_steps(steps: Array[Instructions.Step], from: int) -> String:
 ## "24 steps, the model's own." or worked out by the app: the head of
 ## edit_steps' list and of its find.
 func _steps_whose(steps: Array[Instructions.Step]) -> String:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var count: int = steps[steps.size() - 1].number
 	return "%d step%s, %s." % [count, "" if count == 1 else "s",
 		"the model's own" if AuthorSteps.any(world, store.scenery)
@@ -3132,7 +3132,7 @@ static func _steps_where(steps: Array[Instructions.Step]) -> PackedStringArray:
 ## list numbers them, each with how many it places and their numbers.
 ## Reads, and changes nothing.
 func _found_steps(steps: Array[Instructions.Step], said: String) -> String:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	# "#41": the step that places part #41 itself, as look_at_model and a
 	# submit number it. A session naming steps had only runs of numbers to
@@ -3198,7 +3198,7 @@ func _found_steps(steps: Array[Instructions.Step], said: String) -> String:
 ## Brickognize; its top three guesses, the model's parts first; and the first
 ## step from from= that places it, how many there, and every other one.
 func _photo_steps(steps: Array[Instructions.Step], input: Dictionary) -> String:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	var picture: Image
 	if input.has("picture_data"):
@@ -3293,8 +3293,8 @@ static func _built_in_place(step: Instructions.Step) -> bool:
 
 ## A part by its look_at_model number, or null: the baseplate is not one.
 func _brick(number: int) -> BrickWorld.Brick:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	if store.scenery.has(number):
 		return null
 	return world.get_brick(number)
@@ -3306,7 +3306,7 @@ func _brick(number: int) -> BrickWorld.Brick:
 func _lay_flex(input: Dictionary) -> String:
 	var by: String = Builder.acting
 	var flex: FlexTool = app.get("_flex")
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	var kind: String = str(input.get("kind", ""))
 	if not Flex.KINDS.has(kind):
@@ -3498,7 +3498,7 @@ func _pose(input: Dictionary, maker: Variant = null) -> String:
 	if input.has("lock"):
 		if not input["lock"] is bool:
 			return "lock= is true (lock the joint) or false (unlock it). Nothing was changed."
-		var motions_now: Motions = (app.get("_world") as BrickWorld).motions
+		var motions_now: Motions = (DocumentManager.active_doc(app).world as BrickWorld).motions
 		if not bool(input["lock"]) and (motions_now == null or motions_now.locks.is_empty()):
 			input = input.duplicate()
 			input.erase("lock")
@@ -3534,13 +3534,13 @@ func _pose(input: Dictionary, maker: Variant = null) -> String:
 			return await _with_lock(panel, _drag_sides(drag), input, by, func() -> String:
 				return await _pose_drag(grabbing, drag, input, by))
 	if joints.is_empty() and drags.is_empty():
-		var world: BrickWorld = app.get("_world")
-		var builder: Builder = app.get("_builder")
+		var world: BrickWorld = DocumentManager.active_doc(app).world
+		var builder: Builder = DocumentManager.active_doc(app).builder
 		var ids := PackedInt64Array()
 		for brick: BrickWorld.Brick in world.bricks():
 			ids.append(brick.id)
 		var on_balls: String = JointSnap.balls_said(world, app.get("_library"), builder.lattice, ids)
-		var motors: String = _motors_driven(world, app.get("_store"), app.get("_library"))
+		var motors: String = _motors_driven(world, DocumentManager.active_doc(app).store, app.get("_library"))
 		return "Nothing here turns: " + NO_JOINTS + ("" if on_balls.is_empty() else " " + on_balls) \
 			+ ("" if motors.is_empty() else " " + motors) + await _pose_holds()
 	# A model with one joint: degrees= and lock= need no joint= (g2's session
@@ -3604,7 +3604,7 @@ func _pose(input: Dictionary, maker: Variant = null) -> String:
 		return "%s is at %d°%s. Give degrees= to swing it." % [joint.label(), roundi(joint.angle),
 			"" if held_said.is_empty() else "; " + held_said]
 	var wanted: float = clampf(float(input["degrees"]), -180.0, 180.0)
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var before: Vector3 = _middle_of(world, joint.ids)
 	var reached: float = Builder.by(by, panel.set_angle.bind(joint.path, wanted))
 	if not panel.poser.refused.is_empty():
@@ -3664,7 +3664,7 @@ func _drag_joints(grabbing: GrabDrag, named: Array[Poser.Joint]) -> Array:
 ## A drag joint's line in pose_model's list: the part a drag takes it by,
 ## its joint and where, and where it stands from where it was built.
 func _drag_joint_words(grabbing: GrabDrag, drag: Array) -> String:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	var link: Bodies.Link = drag[1]
 	var ids: PackedInt64Array = drag[2]
@@ -3677,7 +3677,7 @@ func _drag_joint_words(grabbing: GrabDrag, drag: Array) -> String:
 		if not is_nan(built) and roundi(wrapf(built, -180.0, 180.0)) != 0:
 			angle = "%d° from where it was built" % roundi(wrapf(built, -180.0, 180.0))
 	var locked: bool = world.motions != null and not world.motions.locks.is_empty() \
-		and world.motions.lock_split(_drag_sides(drag)[0], world, app.get("_builder")) != null
+		and world.motions.lock_split(_drag_sides(drag)[0], world, DocumentManager.active_doc(app).builder) != null
 	return "#%d %s%s, %s at %s, %s (%d part%s)%s%s" % [int(ids[0]),
 		Inventory._tidy(info.name) if info != null else brick.part_id if brick != null else "?",
 		" and what is built on it" if ids.size() > 1 else "", link.words(),
@@ -3748,11 +3748,11 @@ func _with_lock(panel: PosePanel, sides: Array, input: Dictionary, by: String,
 					+ "exactly where it was locked. A turn tried again is refused the same way: %s.") % (
 					str(turned).get_slice(":", 0)))
 	# Which others are locked, so a session unlocking one knows what still holds.
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	if input.has("lock") and world.motions != null and not world.motions.locks.is_empty():
 		var named := PackedStringArray()
 		for lock: Motions.Lock in world.motions.locks.slice(0, 10):
-			named.append(Motions.lock_name(lock, world, app.get("_library"), app.get("_builder")))
+			named.append(Motions.lock_name(lock, world, app.get("_library"), DocumentManager.active_doc(app).builder))
 		var more: int = world.motions.locks.size() - named.size()
 		lines.append("Locked now: %s%s." % [", ".join(named), " and %d more" % more if more > 0 else ""])
 	return "\n".join(lines)
@@ -3765,7 +3765,7 @@ func _with_lock(panel: PosePanel, sides: Array, input: Dictionary, by: String,
 func _pose_holds() -> String:
 	if not app.has_method("weigh_joints"):
 		return ""
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	var generation: int = world.generation()
 	var report: Stability.Report = await app.call("weigh_joints")
@@ -3806,9 +3806,9 @@ const MOST_MOVING := 16
 ## a session had only part= to try, and tried five parts one at a time to
 ## find a kart's steering (bench/results/mcpwalk2-2026-10-19, t2).
 func _what_moves(grabbing: GrabDrag) -> String:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	if world.brick_count() - store.scenery.size() <= 0:
 		return "Nothing is built yet."
 	grabbing.read_now()
@@ -3898,7 +3898,7 @@ func _hinge_reading(grabbing: GrabDrag, asked: String, sense: bool) -> Dictionar
 	var number: String = asked.strip_edges().trim_prefix("#")
 	if not number.is_valid_int():
 		return {}
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	var brick: BrickWorld.Brick = world.get_brick(int(number))
 	if brick == null or not _hinge_half(library, brick.part_id):
@@ -3990,7 +3990,7 @@ func _hinge_locked(grabbing: GrabDrag, part: int) -> String:
 	var bodies: Bodies = grabbing.read_bodies()
 	if bodies == null:
 		return ""
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	for one: Array in bodies.overruled:
 		var a: int = int(one[0])
@@ -4162,7 +4162,7 @@ func _animate(input: Dictionary, work: Working.Job = null) -> Variant:
 		var replaced: bool = motions.named(ANIMATION) != null
 		var had: Motions = motions.copy()
 		motions.put(motion)
-		var builder: Builder = app.get("_builder")
+		var builder: Builder = DocumentManager.active_doc(app).builder
 		builder.record([{"undo": "motions", "motions": had}], "%s the motion %s" % [
 			"changed" if replaced else "made", Motions.quoted(ANIMATION)])
 		kept = (" Kept as the motion %s: the person plays it in Build, Motions…, and play_motion "
@@ -4222,8 +4222,8 @@ static func _picture_block(picture: Image) -> Dictionary:
 ## then the ones suggested from what moves. Changes nothing.
 func _list_motions(input: Dictionary) -> String:
 	var player: MotionPlayer = app.get("_motions")
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	if player == null:
 		return "This app has no motions."
 	if world.brick_count() - store.scenery.size() <= 0:
@@ -4373,7 +4373,7 @@ func _define_motion(input: Dictionary) -> String:
 	# Read at entry, before the first wait: the session the call is.
 	var by: String = Builder.acting
 	var player: MotionPlayer = app.get("_motions")
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if player == null:
 		return "This app has no motions."
 	var name: String = str(input.get("name", "")).strip_edges().replace('"', "'")
@@ -4491,7 +4491,7 @@ func _sequence_from(motions: Motions, name: String, names: Array) -> Variant:
 ## define_motion's sequence kept, one step, and played once to check, each
 ## motion from where the one before left the model, then put back.
 func _define_sequence(player: MotionPlayer, motion: Motions.Motion) -> String:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var motions: Motions = player.motions()
 	var replaced: bool = motions.named(motion.name) != null
 	var had: Motions = motions.copy()
@@ -4727,7 +4727,7 @@ func _play_motion(input: Dictionary) -> Variant:
 	if asked is String:
 		return asked
 	var player: MotionPlayer = app.get("_motions")
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var panel: PosePanel = app.get("_pose")
 	var reverse: bool = bool(input.get("reverse", false))
 	var order: Array = asked["order"]
@@ -4777,7 +4777,7 @@ func _play_motion(input: Dictionary) -> Variant:
 	var view: String = str(input.get("view", ""))
 	var why: String = ""
 	if not view in MOTION_VIEWS:
-		var seen: Dictionary = MotionRender.seen_from(app.get("_world"), app.get("_library"),
+		var seen: Dictionary = MotionRender.seen_from(DocumentManager.active_doc(app).world, app.get("_library"),
 			builder.lattice, run.frames)
 		view = MotionRender.best_view(seen)
 		why = _seen_words(view, seen)
@@ -4899,7 +4899,7 @@ func _render_motion(input: Dictionary, work: Working.Job = null) -> Variant:
 ## [why not] when nothing was kept.
 func _keep_camera(input: Dictionary) -> Variant:
 	var player: MotionPlayer = app.get("_motions")
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if player == null:
 		return ["This app has no motions."]
 	var name: String = str(input.get("name", "")).strip_edges().replace('"', "'")
@@ -4967,7 +4967,7 @@ const CAMERA_SCHEMA: Dictionary = {"type": "object", "additionalProperties": fal
 ## none does. Rendered from the front corner, a session's observatory hid
 ## the back wall's panels it opened behind the dome.
 func _hidden_from(view: String, asked: Variant, each: Array) -> String:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var toward: Vector3 = Vector3(StudioRender.VIEWS[view][1])
 	toward.y = 0.0
 	if world == null or toward.length() < 0.1:
@@ -5065,7 +5065,7 @@ static func _text_of(answer: Variant) -> String:
 ## the end replaced by this one. r1's session set and ran a second program only
 ## to see the arm at 90°, then set the first again (mcpreach3's walk; mcpreach4).
 func _program_at(panel: SimulatePanel, at: float, ran_said: String) -> Variant:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	if world == null or world.program.strip_edges().is_empty():
 		return ("The model has no program: at= reads one. program= sets it (with at=, in the "
 			+ "same call).")
@@ -5111,14 +5111,14 @@ func _program_at(panel: SimulatePanel, at: float, ran_said: String) -> Variant:
 
 
 func _undo(input: Dictionary) -> String:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var again: bool = bool(input.get("redo", false))
 	var count: int = clampi(int(input.get("steps", 1)), 1, 25)
 	var done := PackedStringArray()
 	var others: String = ""
 	var persons: String = ""
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	# Read at entry, before the first wait: the session the call is.
 	var me: String = Builder.acting
 	for _n: int in count:
@@ -5188,7 +5188,7 @@ func _open(input: Dictionary) -> String:
 	var by: String = Builder.acting
 	if bool(input.get("into", false)):
 		return await _open_into(input)
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var replace: bool = bool(input.get("replace_moved", false))
 	var opening: bool = false
 	for key: String in ["name", "link", "library"]:
@@ -5316,7 +5316,7 @@ static func _some(rows: PackedStringArray) -> String:
 
 
 func _open_now(input: Dictionary) -> String:
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var bar: ModelBar = app.get("_bar")
 	var saved: Array[ModelStore.Entry] = store.list_saved()
 	var examples: Array[ModelStore.Entry] = store.list_examples()
@@ -5398,7 +5398,7 @@ func _open_now(input: Dictionary) -> String:
 ## matches it (ModelDiff), and inside the sub-assembly the person is editing
 ## when they are; opening nothing and drawing nothing.
 func _compare(chosen: ModelStore.Entry, kept: Array[ModelVersions.Version], version: int) -> String:
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	if version < 1 or version > kept.size():
 		return "%s has %d versions: version is 1 (the newest) to %d. versions=true lists them." % [
 			chosen.name, kept.size(), kept.size()]
@@ -5413,7 +5413,7 @@ func _compare(chosen: ModelStore.Entry, kept: Array[ModelVersions.Version], vers
 		else ""
 	var library: PartLibrary = app.get("_library")
 	var diff: ModelDiff = ModelDiff.between(ModelDiff.parts_of_text(text, library, inside),
-		ModelDiff.parts_of_world(app.get("_world"), store.scenery, store.lift(), store.awaited_now(),
+		ModelDiff.parts_of_world(DocumentManager.active_doc(app).world, store.scenery, store.lift(), store.awaited_now(),
 			inside))
 	return CompareView.said_of(diff, kept[version - 1], inside, library) \
 		+ "\nNothing was opened or changed. File, Compare, Compare with… shows the person the same."
@@ -5441,7 +5441,7 @@ static func _replaced_words(store: ModelStore, unsaved: bool, replaced: String) 
 ## What a model just opened can play, by name, for play_motion: its own
 ## motions as its file has them (GalleryTool.motions_words); "" for none.
 func _opened_motions() -> String:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var said: String = GalleryTool.motions_words(world.motions if world != null else null)
 	return "" if said.is_empty() else (" %s play_motion name= plays one; list_motions says what "
 		+ "each moves.") % said
@@ -5460,7 +5460,7 @@ func _open_link(link: String, discard: bool) -> String:
 	if not SharedModels.is_id(id):
 		return ("link is a gallery model's link id, ten letters and digits (gallery lists them), "
 			+ "or its address, https://brickworks.diy/m/<id>.")
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var bar: ModelBar = app.get("_bar")
 	var shared: SharedModels = app.get("_shared")
 	if shared == null:
@@ -5528,7 +5528,7 @@ func _open_link(link: String, discard: bool) -> String:
 ## drawn in segments)", 6680-1 "76 parts (its box holds 67)". [param number]
 ## is its set's, or "" for none to ask after.
 func _parts_against_box(store: ModelStore, number: String) -> String:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	var parts: int = Inventory.pieces_in(world, library, store.scenery)
 	var drawn: int = world.brick_count() - store.scenery.size()
@@ -5576,8 +5576,8 @@ func _library_id_of(books: ModelLibrary, said: String) -> String:
 ## (LibraryDialog.may_build_on), its maker credited in its sub-model's header.
 func _open_into(input: Dictionary) -> String:
 	var by: String = Builder.acting
-	var store: ModelStore = app.get("_store")
-	var builder: Builder = app.get("_builder")
+	var store: ModelStore = DocumentManager.active_doc(app).store
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var name: String = str(input.get("name", "")).strip_edges().trim_suffix(".ldr")
 	var text: String = ""
 	var called: String = ""
@@ -5674,7 +5674,7 @@ func _open_into(input: Dictionary) -> String:
 	if first == 0:
 		var why: String = Builder.refusal_words(str(builder.refusal.get("why", Builder.NO_ROOM)), "")
 		return "Could not put %s down: %s. The model is as it was." % [held["name"], why]
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var path: String = Assemblies.path_of(world.get_brick(first))
 	var box := AABB()
 	var count: int = 0
@@ -5709,9 +5709,9 @@ func _open_into(input: Dictionary) -> String:
 ## above, standing on whatever is under it (Carry.aim). Null where it
 ## cannot go.
 func _into_spot(builder: Builder, input: Dictionary) -> Variant:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var held := AABB()
 	var first: bool = true
 	for item: Dictionary in builder.carrying.items:
@@ -5752,7 +5752,7 @@ static func _num(value: float) -> String:
 
 
 func _open_library(id: String, discard: bool) -> String:
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var bar: ModelBar = app.get("_bar")
 	var books: ModelLibrary = app.get("_model_library")
 	if books == null:
@@ -5823,13 +5823,13 @@ func held_to_mine(answer: Variant) -> Variant:
 		return answer
 	var shell: Shell = app.get("_shell")
 	var mine: CollectionStore = shell.collection_store if shell != null else null
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	if mine == null or world == null:
 		return answer
 	if mine.on_hand.is_empty() and not mine.collection.is_empty():
 		await mine.refresh_pool()
 	var library: PartLibrary = app.get("_library")
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var used: Dictionary = SetBin.used_in(world, store.scenery, library)
 	var paragraphs: PackedStringArray = text.split("\n\n")
 	paragraphs.insert(1, OwnCounts.said(mine.on_hand, used, library))
@@ -5906,8 +5906,8 @@ func _pool_said(pool: String) -> String:
 	if have.is_empty():
 		return "pool=%s: %s, so nothing could be held to it." % [pool, "; ".join(trouble)]
 	var sets: String = " and ".join(named)
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var used: Dictionary = SetBin.used_in(world, store.scenery, library)
 	var pieces: int = 0
 	for key: String in used:
@@ -5953,9 +5953,9 @@ static func _pool_row_said(row: Dictionary, library: PartLibrary) -> String:
 
 
 func _parts_list(input: Dictionary) -> String:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var which: String = str(input.get("which", "model"))
 	if which == "compare":
 		return await _parts_compare(input)
@@ -6083,9 +6083,9 @@ func _buildable_sets(mine: CollectionStore, most: int) -> String:
 ## models… shows them (PartsCompare), and with shop= the list to buy to build
 ## b from a written for that shop by the parts list's own writers.
 func _parts_compare(input: Dictionary) -> String:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var shell: Shell = app.get("_shell")
 	if not input.has("a") or not input.has("b"):
 		return ("compare takes a= and b=: each a set number (\"7140\"), a saved model's or "
@@ -7192,8 +7192,8 @@ const TURNTABLE_SAID := ("What happens in it: the camera goes once round the mod
 
 
 func _render(input: Dictionary, work: Working.Job = null) -> Variant:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	if world.brick_count() - store.scenery.size() <= 0:
 		return "There is nothing on the baseplate to render yet."
 	if not StudioRender.possible():
@@ -7375,8 +7375,8 @@ static func _best_said(dialog: RenderDialog, chosen: RenderSettings) -> String:
 ## model changes them; each change kept with the model as the window's are
 ## (ModelStore.touch), and Render's dialog shows it when next opened.
 func _light_model(input: Dictionary) -> String:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var lights: Array = SceneLights.in_file(world.scene_lights, store.lift())
 	var op: String = str(input.get("op", "list"))
 	if op == "list":
@@ -7474,8 +7474,8 @@ static func _whole(said: Variant) -> Variant:
 ## [param lights], in the file's coordinates, as the model's: a new array, as
 ## the window's are, and the change kept.
 func _keep_lights(lights: Array) -> void:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	world.scene_lights = SceneLights.placed(lights, store.lift())
 	store.touch()
 
@@ -7555,8 +7555,8 @@ func _render_queue(input: Dictionary) -> Variant:
 ## with the model drawn from the view, as view_model view= draws it.
 func _save_view(input: Dictionary) -> Variant:
 	var shell: Shell = app.get("_shell")
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	if shell == null or world == null or store == null:
 		return "This app has no window whose view could be kept."
 	var asked: String = Quotes.off(str(input.get("name", "")))
@@ -7624,8 +7624,8 @@ func _save_view(input: Dictionary) -> Variant:
 
 ## A coroutine. Words, or for a PDF the words and its cover pictured.
 func _export(input: Dictionary, work: Working.Job = null) -> Variant:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var exports: Exports = app.get("_exports")
 	var bar: ModelBar = app.get("_bar")
 	# Every saved model, whatever is on the baseplate.
@@ -7885,8 +7885,8 @@ func _brickify(input: Dictionary, work: Working.Job = null) -> String:
 	var said: String = dialog.outcome()
 	said = said.left(1).to_upper() + said.substr(1) + "."
 	if dialog.landed():
-		var world: BrickWorld = app.get("_world")
-		var store: ModelStore = app.get("_store")
+		var world: BrickWorld = DocumentManager.active_doc(app).world
+		var store: ModelStore = DocumentManager.active_doc(app).store
 		var others: bool = false
 		for brick: BrickWorld.Brick in world.bricks():
 			if not store.scenery.has(brick.id) and not Assemblies.within(
@@ -8046,7 +8046,7 @@ func _print_part(input: Dictionary) -> String:
 	var brick: BrickWorld.Brick = _brick(int(input["brick"]))
 	if brick == null:
 		return "No part numbered %d (look_at_model numbers them)." % int(input["brick"])
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var depth: int = builder.history_depth()
 	studio.last_placed = 0
 	# The LEGO Group's own: a printed version of the part, or a sticker of
@@ -8063,7 +8063,7 @@ func _print_part(input: Dictionary) -> String:
 				str(input.get("side", "+z")), str(input["sticker_part"]).strip_edges().to_lower(),
 				int(input.get("colour", Stickers.FILM))))
 		_one_undo_since(depth, by)
-		var put: BrickWorld.Brick = (app.get("_world") as BrickWorld).get_brick(studio.last_placed)
+		var put: BrickWorld.Brick = (DocumentManager.active_doc(app).world as BrickWorld).get_brick(studio.last_placed)
 		return done if put == null or not (done.begins_with("Swapped") or done.begins_with("Stuck")) \
 			else "%s It is #%d, %s." % [done, put.id, put.part_id]
 	var picture: Image = null
@@ -8123,7 +8123,7 @@ func _print_part(input: Dictionary) -> String:
 		said = await Builder.by_wait(by, func() -> Variant: return await studio.print_on(brick.id, picture,
 			str(input.get("area", "")), title))
 	_one_undo_since(depth, by)
-	var placed: BrickWorld.Brick = (app.get("_world") as BrickWorld).get_brick(studio.last_placed)
+	var placed: BrickWorld.Brick = (DocumentManager.active_doc(app).world as BrickWorld).get_brick(studio.last_placed)
 	if placed == null:
 		return said
 	return "%s It is #%d, %s.%s" % [said, placed.id, placed.part_id, lettered]
@@ -8254,7 +8254,7 @@ func _break_out_section(input: Dictionary) -> String:
 	var ui: SectionsUi = _sections_ui()
 	if ui == null:
 		return "This app has no sections."
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	if bool(input.get("all", false)):
 		if world.broken_out.is_empty():
 			return "No section is broken out."
@@ -8320,8 +8320,8 @@ func _evaluate_section(input: Dictionary) -> String:
 ## its number and the call that puts it back. Reads only; show=true opens it
 ## in the window too.
 func _compare_with_set(input: Dictionary) -> String:
-	var store: ModelStore = app.get("_store")
-	var world: BrickWorld = app.get("_world")
+	var store: ModelStore = DocumentManager.active_doc(app).store
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	if store == null or world == null or library == null:
 		return "This app has no model to check."
@@ -8347,8 +8347,8 @@ func _compare_with_set(input: Dictionary) -> String:
 func _weakest_joints(input: Dictionary) -> String:
 	if not app.has_method("weigh_joints"):
 		return "This app cannot weigh its joints."
-	var store: ModelStore = app.get("_store")
-	var world: BrickWorld = app.get("_world")
+	var store: ModelStore = DocumentManager.active_doc(app).store
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	if world.brick_count() <= store.scenery.size():
 		return "There is nothing on the baseplate to weigh."
 	var generation: int = world.generation()
@@ -8374,7 +8374,7 @@ func _weakest_joints(input: Dictionary) -> String:
 ## lifts it (StressView.lift_paced), so the two say the same.
 func _lift_by(input: Dictionary, generation: int) -> String:
 	var shell: Shell = app.get("_shell")
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	if shell == null or shell.stress == null:
 		return "This app cannot lift a model."
 	var lifted: RefCounted = await shell.stress.lift_paced(int(input.get("lift_by", 0)), true)
@@ -8392,7 +8392,7 @@ func _lift_by(input: Dictionary, generation: int) -> String:
 ## so a session makes it hold and swings again: two calls.
 func _swing(input: Dictionary, generation: int) -> String:
 	var shell: Shell = app.get("_shell")
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	if shell == null or shell.stress == null:
 		return "This app cannot swing a model."
 	var arc: Dictionary = {}
@@ -8443,7 +8443,7 @@ func _swing_fix_words(swung: RefCounted, generation: int) -> String:
 	for id: int in gone.ids:
 		side[id] = true
 	var report: Stability.Report = await app.call("weigh_joints")
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	if report == null or world.generation() != generation:
 		return ""
 	var weak := StressView.Weak.new()
@@ -8455,7 +8455,7 @@ func _swing_fix_words(swung: RefCounted, generation: int) -> String:
 	weak.side = side
 	weak.swung_by = int(swung.get("by"))
 	weak.arc = {"metres": swung.get("metres"), "seconds": swung.get("seconds"), "turn": swung.get("turn")}
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	fixer.scenery = store.scenery
 	fixer.owned = {}
 	var fix: RefCounted = await fixer.find(report, weak)
@@ -8480,8 +8480,8 @@ func _strengthen_words(report: Stability.Report, input: Dictionary) -> String:
 	var fixer: RefCounted = panel.fixer_now() if panel != null else null
 	if fixer == null:
 		return ""
-	var store: ModelStore = app.get("_store")
-	var world: BrickWorld = app.get("_world")
+	var store: ModelStore = DocumentManager.active_doc(app).store
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var count: int = clampi(int(input.get("count", 8)), 1, 40)
 	var part: int = int(input.get("part", 0))
 	var wanted: Array = StressView.ranked(report, world, store.scenery, count).filter(
@@ -8682,9 +8682,9 @@ func _rare_swap(input: Dictionary, finder: RefCounted, by: String, put_back_firs
 			named["%s/%s" % [part, colour]] = said_key
 			if library.parts.has(part):
 				named["%s/%s" % [library.resolve(part), colour]] = said_key
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var swapper: RefCounted = Later.script(&"RareSwap").new(library)
-	var stock: Inventory = Inventory.of(app.get("_world"), library, store.scenery)
+	var stock: Inventory = Inventory.of(DocumentManager.active_doc(app).world, library, store.scenery)
 	if stock.pieces == 0:
 		return "The model has no parts yet."
 	var rare: Dictionary = await _rare_counted(swapper, stock, library)
@@ -8734,7 +8734,7 @@ func _rare_swap(input: Dictionary, finder: RefCounted, by: String, put_back_firs
 			else ": no lot named in lots= has a swap" if not named.is_empty()
 			else ": no swap keeps the look as it is; name one in lots= to swap it"])
 		return "\n".join(said)
-	var after: Inventory = Inventory.of(app.get("_world"), library, store.scenery)
+	var after: Inventory = Inventory.of(DocumentManager.active_doc(app).world, library, store.scenery)
 	var left: Dictionary = swapper.call("rare_of", after)
 	said.append("%s, as one undo step%s. Rare lots now: %d of %d (were %d)." % [
 		str(done["words"]).capitalize().left(1) + str(done["words"]).substr(1),
@@ -8817,8 +8817,8 @@ func _own_swap(input: Dictionary, finder: RefCounted, by: String, put_back_first
 	if mine == null or mine.on_hand.is_empty():
 		return OWN_NONE_WORDS.trim_suffix(" Nothing was changed.") + hand \
 			+ ("" if put_back_first > 0 else " Nothing was changed.")
-	var store: ModelStore = app.get("_store")
-	var world: BrickWorld = app.get("_world")
+	var store: ModelStore = DocumentManager.active_doc(app).store
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	if Inventory.of(world, library, store.scenery).pieces == 0:
 		return "The model has no parts yet." + hand
 	var swapper: RefCounted = Later.script(&"OwnSwap").new(library)
@@ -9072,7 +9072,7 @@ func _replace_refused(input: Dictionary) -> String:
 	if not part.is_empty() and str(finder.call("known_part", part)).is_empty():
 		return ("No part %s in the library to replace with: give its number as search_parts "
 			+ "or look_at_model gives it, as replace= {\"part\": \"3023b\"}.") % part
-	if where == "selection" and (app.get("_builder") as Builder).selection.is_empty():
+	if where == "selection" and (DocumentManager.active_doc(app).builder as Builder).selection.is_empty():
 		return "Nothing is selected: where=\"all\" looks in the whole model."
 	return ""
 
@@ -9122,7 +9122,7 @@ func _replace_parts(input: Dictionary) -> String:
 	put_back += first
 	# At a step of the person's timeline, parts of later steps are left out
 	# and counted (FindReplace.find_among), unless the call says all_steps.
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var every: bool = input.get("all_steps") is bool and bool(input["all_steps"])
 	var found: Dictionary = builder.in_every_step(func() -> Dictionary:
 		return finder.call("find", find, where)) if every else finder.call("find", find, where)

@@ -543,7 +543,7 @@ func _ready() -> void:
 	# then gave a press there to neither (uprightfit2's came case, ipadtap).
 	notices_slot.sort_children.connect(_note_moves)
 	steps_slot.sort_children.connect(_note_moves)
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder != null:
 		_colour = builder.held_color if colour_row().has(builder.held_color) else COLOURS[0]
 	# Its runs outlive the controls made again for a size or a language. Made
@@ -600,9 +600,9 @@ func _ready() -> void:
 		# so Simple's framing is the last.
 		bar.opened.connect(func(_bricks: int) -> void:
 			if _up():
-				reset(_framed_gen != (app.get("_world") as BrickWorld).generation())
+				reset(_framed_gen != (DocumentManager.active_doc(app).world as BrickWorld).generation())
 				_tell_left_alone())
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	if store != null:
 		# A big model on the screen before it is whole: framed then, as Full
 		# frames it, and not again when its open is over.
@@ -643,9 +643,9 @@ func _make_selection_bar() -> void:
 	_selection_bar = SelectionBarScript.new()
 	_selection_bar.set("commands", commands)
 	_selection_bar.set("only", Commands.SIMPLE)
-	_selection_bar.set("builder", app.get("_builder"))
+	_selection_bar.set("builder", DocumentManager.active_doc(app).builder)
 	_selection_bar.set("camera", app.get("_camera"))
-	_selection_bar.set("world", app.get("_world"))
+	_selection_bar.set("world", DocumentManager.active_doc(app).world)
 	_selection_bar.set("library", app.get("_library"))
 	_selection_bar.set("bounds_of", _chosen_box)
 	_selection_bar.set("room_of", func() -> Rect2: return model_room(get_viewport().get_visible_rect()))
@@ -660,7 +660,7 @@ func _make_selection_bar() -> void:
 ## case moved a part 512 LDU from where Full moves it (simpleshell, 12-06).
 ## A brick whose geometry is not here counts as a stud's cube at its place.
 func _chosen_box() -> AABB:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	var box := AABB()
 	var first: bool = true
@@ -679,7 +679,7 @@ func _chosen_box() -> AABB:
 ## Whether the selection's bar may show: Simple up, a brick chosen, and
 ## nothing in hand, carried, held or on its way.
 func _bar_allowed() -> bool:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	return _up() and not acts_on().is_empty() and _held().is_empty() and not _moving and _hold == 0 \
 		and _finger < 0 and not _mouse and (builder == null or not builder.is_carrying())
 
@@ -1963,7 +1963,7 @@ func foot_height() -> float:
 ## and what it leaves alone said once.
 func entered() -> void:
 	var camera: CadCamera = app.get("_camera")
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	_camera_was = {"phone": camera.phone, "touch_over": camera.touch_over,
 		"finger_taken": camera.finger_taken, "far": camera.max_distance, "pose": _pose(camera)}
 	camera.phone = true
@@ -1971,7 +1971,7 @@ func entered() -> void:
 	camera.finger_taken = finger_taken
 	# What Full had selected is never what Simple acts on (S1): set aside, and
 	# back in Full as it was unless something is chosen here.
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	_full_selection = builder.selection.keys()
 	_full_gen = world.generation()
 	_full_model = _model_now()
@@ -2008,7 +2008,7 @@ func _settle_in() -> void:
 	if not _up():
 		return
 	var camera: CadCamera = app.get("_camera")
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var pose: String = str(_pose(camera))
 	var generation: int = world.generation()
 	await _know_world_paced()
@@ -2028,8 +2028,8 @@ func _settle_in() -> void:
 ## selection back where nothing was chosen in Simple.
 func left() -> void:
 	reset(false)
-	var builder: Builder = app.get("_builder")
-	var world: BrickWorld = app.get("_world")
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var simple_pose: Array = _pose(app.get("_camera"))
 	var chosen: Array = acts_on().duplicate()
 	chosen.sort()
@@ -2072,7 +2072,7 @@ func left() -> void:
 ## The model as its edits have made it: the same open model, no edit since
 ## (what is drawn, hidden or cut away aside, BrickWorld._looked_changed).
 func _edits_now() -> Array:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	return [world.generation(), world.model_revision]
 
 
@@ -2092,7 +2092,7 @@ func _edits_now() -> Array:
 ## Nothing here is written to the prefs: only the toolbar writes the snap
 ## (Shell.set_snap), so Full's is the one the next start has.
 func _set_full_aside() -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var shell: Shell = app.get("_shell")
 	var assemblies: Assemblies = shell.assemblies
@@ -2131,7 +2131,7 @@ func _put_full_back(where_it_was: bool) -> void:
 	_full_context = {}
 	if context.is_empty():
 		return
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var assemblies: Assemblies = (app.get("_shell") as Shell).assemblies
 	builder.stands_only = false
@@ -2183,10 +2183,10 @@ func _put_full_back(where_it_was: bool) -> void:
 ## changes the model, its file or the prefs, and nothing is said: none of it
 ## is Simple's to name.
 func _set_view_aside() -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var shell: Shell = app.get("_shell")
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	_full_view = {"generation": world.generation(), "unseen": builder.lattice.unseen.duplicate()}
 	if not builder.lattice.unseen.is_empty():
 		builder.lattice.unseen.clear()
@@ -2212,10 +2212,10 @@ func _put_view_back() -> void:
 	_full_view = {}
 	if view.is_empty():
 		return
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var shell: Shell = app.get("_shell")
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var hidden: Dictionary = view["unseen"]
 	if not hidden.is_empty() and int(view["generation"]) == world.generation():
 		for brick_id: Variant in hidden:
@@ -2257,7 +2257,7 @@ static func _quietly(view: Node, on: bool) -> void:
 ## The model as it stands, to tell whether it changed: its generation and
 ## its revision (every part put, moved, painted or taken off; BrickWorld).
 func _model_now() -> Array:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	return [world.generation(), world.revision]
 
 
@@ -2270,7 +2270,7 @@ func _model_now() -> Array:
 ## [param frame_too], a model new to Simple's view: framed in its world and
 ## told what it leaves alone.
 func reset(frame_too: bool = false) -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if _moving:
 		verbs.put_away()
@@ -2336,9 +2336,9 @@ func has_moment() -> bool:
 ## The floor is the model's, so Full shows it too; no step of the history,
 ## as a new model's floor is none (ModelBar.started_new).
 func _sketch() -> void:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
-	var builder: Builder = app.get("_builder")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if world == null or store == null or store.read_only or store.laying:
 		return
 	if world.brick_count() - store.scenery.size() > 0 or builder.history_depth() > 0:
@@ -2380,7 +2380,7 @@ func _frame() -> void:
 	camera.frame_corners(box, 1.08, shape)
 	_set_far(camera.get("_target_distance"))
 	_framed_pose = _pose(camera)
-	_framed_gen = (app.get("_world") as BrickWorld).generation()
+	_framed_gen = (DocumentManager.active_doc(app).world as BrickWorld).generation()
 	_framed_room = _room_now()
 	_room_was = _framed_room
 
@@ -2599,8 +2599,8 @@ func _keep_framed() -> void:
 	var shape_in: bool = _framed_by_box and not _shape_kept.is_empty() and _shape_key == _shape_now()
 	if held or (now == _framed_room and not shape_in) or _hands_on(camera):
 		return
-	if (app.get("_world") as BrickWorld).generation() != _framed_gen \
-			or (app.get("_store") as ModelStore).laying:
+	if (DocumentManager.active_doc(app).world as BrickWorld).generation() != _framed_gen \
+			or (DocumentManager.active_doc(app).store as ModelStore).laying:
 		return
 	_frame()
 
@@ -2646,9 +2646,9 @@ func _shape() -> PackedVector3Array:
 		return PackedVector3Array()
 	if key == _shape_key:
 		return _shape_kept
-	if (app.get("_world") as BrickWorld).brick_count() <= SHAPE_AT_ONCE:
+	if (DocumentManager.active_doc(app).world as BrickWorld).brick_count() <= SHAPE_AT_ONCE:
 		var boxes: Array[AABB] = _floor_box(key)
-		for brick: BrickWorld.Brick in (app.get("_world") as BrickWorld).bricks():
+		for brick: BrickWorld.Brick in (DocumentManager.active_doc(app).world as BrickWorld).bricks():
 			var box: AABB = _part_box(brick)
 			if box.has_volume():
 				boxes.append(box)
@@ -2673,7 +2673,7 @@ func _read_shape() -> void:
 	_shape_reading = true
 	var pace := FramePace.new(FramePace.LIGHT_US, FramePace.LIGHT_SHARE)
 	var boxes: Array[AABB] = _floor_box(key)
-	for brick: BrickWorld.Brick in (app.get("_world") as BrickWorld).bricks():
+	for brick: BrickWorld.Brick in (DocumentManager.active_doc(app).world as BrickWorld).bricks():
 		if pace.due():
 			await pace.next()
 			if not _up() or _shape_now() != key:
@@ -2699,7 +2699,7 @@ func _read_shape() -> void:
 ## [param brick]'s box in the world, as Main._model_bounds reads it; none
 ## for scenery or a part with no mesh.
 func _part_box(brick: BrickWorld.Brick) -> AABB:
-	if (app.get("_store") as ModelStore).scenery.has(brick.id):
+	if (DocumentManager.active_doc(app).store as ModelStore).scenery.has(brick.id):
 		return AABB()
 	var part: Lbm.PartMesh = (app.get("_library") as PartLibrary).mesh_for(brick.part_id)
 	if part == null:
@@ -2712,7 +2712,7 @@ func _part_box(brick: BrickWorld.Brick) -> AABB:
 func _shape_now() -> Array:
 	var key: Array = _world_now()
 	if not key.is_empty():
-		key.append((app.get("_store") as ModelStore).model_floor.is_plate())
+		key.append((DocumentManager.active_doc(app).store as ModelStore).model_floor.is_plate())
 	return key
 
 
@@ -2792,8 +2792,8 @@ func _know_world() -> void:
 
 ## The model as Simple's world is known for: [] with no model.
 func _world_now() -> Array:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var floor: FloorLayer = app.get("_floor")
 	if world == null or store == null:
 		return []
@@ -2809,8 +2809,8 @@ func _know_world_paced() -> bool:
 	var key: Array = _world_now()
 	if key.is_empty() or key == _world_key:
 		return not key.is_empty()
-	var world: BrickWorld = app.get("_world")
-	var scenery: Dictionary = (app.get("_store") as ModelStore).scenery
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var scenery: Dictionary = (DocumentManager.active_doc(app).store as ModelStore).scenery
 	var library: PartLibrary = app.get("_library")
 	var pace := FramePace.new(FramePace.LIGHT_US, FramePace.LIGHT_SHARE)
 	var built := AABB()
@@ -2861,7 +2861,7 @@ func _know_world_from(key: Array, built: AABB) -> void:
 ## own aim had found the endless ground (S2: a tray drag let go over the sky
 ## put a brick 56 studs off): refused there as over the tray.
 func _offered() -> bool:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder == null or not builder.has_preview():
 		return false
 	var middle: Vector2
@@ -2960,10 +2960,10 @@ static func _set_pose(camera: CadCamera, pose: Array) -> void:
 
 ## What Simple leaves alone said once a model, plainly.
 func _tell_left_alone() -> void:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	# Not while a big model is still being laid: counted once it is whole
 	# (its open's end, ModelBar.opened).
-	if world == null or _told_left.has(world.generation()) or (app.get("_store") as ModelStore).laying:
+	if world == null or _told_left.has(world.generation()) or (DocumentManager.active_doc(app).store as ModelStore).laying:
 		return
 	# Counted once a model, none or some: a switch back and forth on a set
 	# of thousands counts nothing again.
@@ -2996,9 +2996,9 @@ func _tell_left_alone() -> void:
 ## first: every verb under Simple's refuses a locked part, and counted as
 ## one Simple may act on, a tap on it chose nothing and said nothing (T3).
 func left_alone(brick_id: int) -> String:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
-	var builder: Builder = app.get("_builder")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var brick: BrickWorld.Brick = world.get_brick(brick_id) if world != null else null
 	if brick == null or store.scenery.has(brick_id):
 		return ""
@@ -3019,7 +3019,7 @@ func left_alone(brick_id: int) -> String:
 
 func _on_swatch(code: int) -> void:
 	_colour = code
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder != null:
 		builder.held_color = code
 		# A brick chosen takes it: the recolour, one step to undo.
@@ -3265,7 +3265,7 @@ func _tap_tile(part: String) -> void:
 	if not _chosen.is_empty():
 		_pick([])
 		_take(_chosen)
-		var builder: Builder = app.get("_builder")
+		var builder: Builder = DocumentManager.active_doc(app).builder
 		if builder != null:
 			builder.hide_preview()
 	else:
@@ -3278,7 +3278,7 @@ func _tap_tile(part: String) -> void:
 ## came out of the tray on its side, a part Simple then left alone); a turn
 ## given in Simple (R) is kept until another part is taken.
 func _take(part: String) -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder == null:
 		return
 	# A tray pick lets go of anything carried first: a copy kept in hand was
@@ -3312,7 +3312,7 @@ func _mouse_now() -> bool:
 ## The ghost aimed at [param at]: on the nearest legal studs in Simple's
 ## world, or out of sight over the interface and off the world (S2).
 func _aim(at: Vector2) -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder == null:
 		return
 	_aimed_on = _model_now()
@@ -3326,12 +3326,12 @@ func _aim(at: Vector2) -> void:
 
 func _drop_from_tray(at: Vector2, finger: Vector2, from: String = "tray") -> void:
 	_acted()
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	_ghost_shown = false
 	last_drop = {"aimed": at, "put": [], "from": from}
 	if builder == null:
 		return
-	if _over_ui(at) or _foot.get_global_rect().has_point(finger) or (app.get("_store") as ModelStore).laying \
+	if _over_ui(at) or _foot.get_global_rect().has_point(finger) or (DocumentManager.active_doc(app).store as ModelStore).laying \
 			or (_start != null and _start.state == "laying"):
 		# Let go over the tray: put back, nothing down. Let go anywhere else
 		# that puts nothing down says why (appwalk3 F5: a drop that put
@@ -3340,7 +3340,7 @@ func _drop_from_tray(at: Vector2, finger: Vector2, from: String = "tray") -> voi
 		counts["cancelled"] += 1
 		last_drop["why"] = "over the tray"
 		if not _foot.get_global_rect().has_point(finger):
-			if (app.get("_store") as ModelStore).laying:
+			if (DocumentManager.active_doc(app).store as ModelStore).laying:
 				last_drop["why"] = "still opening"
 				_say_why(atr("The model is still opening: put it down in a moment"))
 			else:
@@ -3384,7 +3384,7 @@ func _off_world() -> void:
 ## refused and said so; a ghost off Simple's world, whoever aimed it,
 ## puts nothing down.
 func _put_down() -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	# No ghost at all (aimed at nothing to stand on) is off the world too: it
 	# said "No room there" over empty space (walk4, appwalk3 F5).
 	if not builder.has_preview() or not _offered():
@@ -3406,7 +3406,7 @@ func _put_down() -> void:
 ## ghost goes, and the tool is Select's again, so nothing a finger does
 ## next puts a part down by itself.
 func _put_hand_away() -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if builder == null or verbs == null:
 		return
@@ -3425,7 +3425,7 @@ func _put_hand_away() -> void:
 func _held() -> String:
 	if not _chosen.is_empty():
 		return _chosen
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if builder == null or verbs == null or builder.is_carrying() or verbs.mode != "place":
 		return ""
@@ -3437,7 +3437,7 @@ func _held() -> String:
 ## tap on it put a brick down in the air (T2): the model changed under it,
 ## it is no ghost to tap, and [method _process] takes it down.
 func ghost_waits() -> bool:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	return _ghost_shown and builder != null and builder.has_preview() and not _held().is_empty() \
 		and _aimed_on == _model_now()
 
@@ -3455,7 +3455,7 @@ func ghost_rect() -> Rect2:
 
 
 func _ghost_box() -> AABB:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder == null or not builder.has_preview():
 		return AABB()
 	var part: Lbm.PartMesh = builder.library.mesh_for(builder.held_part)
@@ -3500,8 +3500,8 @@ func _unchoose() -> void:
 ## own: Full's is set aside on the way in (entered), so what Full had chosen
 ## is never this (S1).
 func acts_on() -> Array:
-	var builder: Builder = app.get("_builder")
-	var world: BrickWorld = app.get("_world")
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	if builder == null or world == null:
 		return []
 	var key: Array = [world.generation(), world.revision, builder.selection.hash()]
@@ -3517,7 +3517,7 @@ func acts_on() -> Array:
 ## The selection made [param ids], each a part Simple may act on: what a tap,
 ## a move and Copy choose, and what every verb narrows it to before it acts.
 func _pick(ids: Array) -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder == null:
 		return
 	_picking = true
@@ -3553,7 +3553,7 @@ func _on_selection(count: int) -> void:
 
 func _prune() -> void:
 	_prune_queued = false
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if not _up() or builder == null or builder.is_carrying():
 		return
 	var ids: Array = acts_on()
@@ -3566,7 +3566,7 @@ func _prune() -> void:
 ## studio's turn takes it into hand instead, and a newcomer's next colour
 ## then painted nothing: appwalk's proposal 2).
 func turn_selected() -> int:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var ids: Array = acts_on()
 	if builder == null or ids.is_empty() or builder.is_carrying():
@@ -3587,7 +3587,7 @@ func turn_selected() -> int:
 ## where it goes (EditVerbs.duplicate_beside, Edit, Duplicate's); with no room
 ## beside, a copy in hand, put down by a tap or a drag.
 func copy_selected() -> int:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var ids: Array = acts_on()
 	if builder == null or ids.is_empty() or builder.is_carrying():
@@ -3608,7 +3608,7 @@ func copy_selected() -> int:
 
 ## Delete: what Simple acts on taken off, one step to undo.
 func delete_selected() -> int:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var ids: Array = acts_on()
 	if builder == null or ids.is_empty() or builder.is_carrying():
 		return 0
@@ -3635,7 +3635,7 @@ func run_key(command: String) -> bool:
 			fit()
 		"rotate_held":
 			# A brick in hand (the tray's, a copy) turns as ever, in hand.
-			if acts_on().is_empty() or (app.get("_builder") as Builder).is_carrying():
+			if acts_on().is_empty() or DocumentManager.active_doc(app).builder.is_carrying():
 				return false
 			turn_selected()
 		"delete":
@@ -3718,7 +3718,7 @@ func hint() -> String:
 			else atr("Let go for more like it · drag to move it")
 	if Time.get_ticks_msec() < _said_until:
 		return _said
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var finger: bool = Phone.on()
 	if _moving:
 		return atr("Let go to put it down · over the bin to delete it")
@@ -3980,7 +3980,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# them would fall between its one step's halves.
 	if not is_visible_in_tree():
 		return
-	if (app.get("_store") as ModelStore).laying or (_start != null and _start.state == "laying"):
+	if (DocumentManager.active_doc(app).store as ModelStore).laying or (_start != null and _start.state == "laying"):
 		_tapped_while_laying(event)
 		return
 	var touch := event as InputEventScreenTouch
@@ -4018,7 +4018,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if motion != null:
 		if _mouse:
 			_drag(motion.position)
-		elif (app.get("_builder") as Builder).is_carrying() or not _held().is_empty():
+		elif (DocumentManager.active_doc(app).builder as Builder).is_carrying() or not _held().is_empty():
 			# A copy in hand, or a brick chosen: its ghost where the mouse is.
 			_aim(motion.position)
 
@@ -4057,7 +4057,7 @@ func _tapped_while_laying(event: InputEvent) -> void:
 	if index != _laying_press:
 		return
 	_laying_press = -1
-	if _held().is_empty() or not (app.get("_store") as ModelStore).laying or _over_ui(at):
+	if _held().is_empty() or not (DocumentManager.active_doc(app).store as ModelStore).laying or _over_ui(at):
 		return
 	counts["cancelled"] += 1
 	last_drop = {"aimed": at, "put": [], "from": "tap", "why": "still opening"}
@@ -4087,7 +4087,7 @@ func _press(at: Vector2, index: int) -> void:
 	if _ghost_drag:
 		_ghost_from = _ghost_foot()
 		_brick = 0
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	# A copy in hand rides the finger from where it comes down.
 	if builder.is_carrying():
 		_brick = 0
@@ -4104,7 +4104,7 @@ func _second_finger() -> void:
 		# what the first had.
 		_ghost_drag = false
 		_ghost_shown = false
-		(app.get("_builder") as Builder).hide_preview()
+		(DocumentManager.active_doc(app).builder as Builder).hide_preview()
 		counts["cancelled"] += 1
 		last_drop = {"put": [], "from": "tap", "why": "a second finger"}
 	if _moving:
@@ -4121,7 +4121,7 @@ func _second_finger() -> void:
 func _drag(at: Vector2) -> void:
 	_at = at
 	_travel = maxf(_travel, at.distance_to(_down))
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if _ghost_drag:
 		# The ghost moves as the finger does, from where it stood, and comes
 		# up over the finger as the drag goes on, as one out of the tray.
@@ -4163,9 +4163,9 @@ func _drag(at: Vector2) -> void:
 func _start_move() -> void:
 	var camera: CadCamera = app.get("_camera")
 	var verbs: EditVerbs = app.get("_verbs")
-	var builder: Builder = app.get("_builder")
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	_unchoose()
 	var held: bool = _hold == _brick and _brick != 0
 	# Held still first: the part and everything standing on it, as a hand
@@ -4241,7 +4241,7 @@ func _release(at: Vector2) -> void:
 		return
 	if others > 0:
 		return
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if was_moving:
 		_end_move(at)
@@ -4353,18 +4353,18 @@ func _release(at: Vector2) -> void:
 
 ## The colour strip showing the colour of [param brick_id], selected.
 func _colour_of(brick_id: int) -> void:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	if brick != null and _row_colours.has(brick.color_code) and brick.color_code != _colour:
 		_colour = brick.color_code
-		(app.get("_builder") as Builder).held_color = _colour
+		(DocumentManager.active_doc(app).builder as Builder).held_color = _colour
 		_paint_swatches()
 		_dress_tiles()
 
 
 func _end_move(at: Vector2) -> void:
-	var builder: Builder = app.get("_builder")
-	var world: BrickWorld = app.get("_world")
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var verbs: EditVerbs = app.get("_verbs")
 	_bin.modulate = Color.WHITE
 	var aim: Vector2 = _aimed(at, _travel)
@@ -4456,7 +4456,7 @@ func _holding_now() -> bool:
 		return false
 	if _finger == -1 and not _mouse:
 		return false
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder == null or builder.is_carrying() or _ghost_drag or not _held().is_empty():
 		return false
 	return _travel <= p(SLOP) and Time.get_ticks_msec() - _down_ms >= HOLD_MS
@@ -4467,9 +4467,9 @@ func _holding_now() -> bool:
 ## up a little, so the person sees what a drag will lift. Let go there, its
 ## sheet of more like it opens ([method open_like]); dragged, they all lift.
 func _take_hold() -> void:
-	var builder: Builder = app.get("_builder")
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	if world.get_brick(_brick) == null:
 		return
 	_hold = _brick
@@ -4521,7 +4521,7 @@ func _let_go_of_hold(put_back: bool, seat: bool = false) -> void:
 	_hold_stack = []
 	_hold_was = []
 	if _hold_drawn:
-		var world: BrickWorld = app.get("_world")
+		var world: BrickWorld = DocumentManager.active_doc(app).world
 		if seat:
 			_seat(stack, HOLD_LIFT)
 		else:
@@ -4545,7 +4545,7 @@ func hold_stack() -> Array:
 ## Only their picture moves (BrickWorld.set_drawn): the model has them
 ## where they stand from the moment they are down.
 func _seat(ids: Array, from_ldu: float = SEAT_LDU) -> void:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	if world == null or not world.drawn_ids().is_empty() and _seating.is_empty() and not _hold_drawn:
 		return
 	_hold_drawn = false
@@ -4563,7 +4563,7 @@ func _seat(ids: Array, from_ldu: float = SEAT_LDU) -> void:
 func _seat_frame() -> void:
 	if _seating.is_empty():
 		return
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var t: float = (Time.get_ticks_msec() - _seat_from) / SEAT_MS
 	if t >= 1.0 or ShellPrefs.reduce_motion():
 		_seating.clear()
@@ -4598,7 +4598,7 @@ func _process(_delta: float) -> void:
 	_lay_pill()
 	_keep_framed()
 	var shell: Shell = app.get("_shell")
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if shell != null and _undo != null:
 		_undo.disabled = not shell.can("undo")
 		_redo.disabled = not shell.can("redo")
@@ -4816,7 +4816,7 @@ func open_more(what: int) -> void:
 	if _more.is_open() and _more.kind == what:
 		_more.close()
 		return
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if _ghost_shown and builder != null:
 		_ghost_shown = false
 		builder.hide_preview()
@@ -4841,7 +4841,7 @@ func more_take(part: String) -> void:
 	_ghost_shown = false
 	_pick([])
 	_take(part)
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder != null:
 		builder.hide_preview()
 
@@ -4909,7 +4909,7 @@ func more_colour(code: int) -> void:
 ## on one swaps the placed part for it ([method more_swap]). What it is
 ## swapped for is the placed part's, chosen alone.
 func open_like(brick_id: int) -> void:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var brick: BrickWorld.Brick = world.get_brick(brick_id) if world != null else null
 	if brick == null or _more == null or not left_alone(brick_id).is_empty():
 		return
@@ -4950,8 +4950,8 @@ func like_of() -> int:
 ## on nothing, or leaving what stands on it in the air. Returns why, "" when
 ## swapped (or nothing to swap: the same part).
 func more_swap(part: String) -> String:
-	var world: BrickWorld = app.get("_world")
-	var builder: Builder = app.get("_builder")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var library: PartLibrary = app.get("_library")
 	var brick: BrickWorld.Brick = world.get_brick(_like) if _like != 0 else null
 	if brick == null or not left_alone(_like).is_empty():
@@ -5017,7 +5017,7 @@ func _part_came(part: String) -> void:
 ## under it or a sticker on its side). Asked with the old part left out, as
 ## if gone; changes nothing.
 func _swap_why(brick: BrickWorld.Brick, part: String) -> String:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var lattice: BrickLattice = builder.lattice
 	var into: Lbm.PartMesh = builder.library.mesh_for(part)
