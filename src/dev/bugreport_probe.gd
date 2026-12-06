@@ -162,15 +162,20 @@ func _beta_off() -> void:
 
 func _beta_on() -> bool:
 	print("\nthe beta open")
+	var bar: ModelBar = _main.get("_bar")
+	var tall: float = bar.size.y
 	await _say_beta(true)
 	var named: Dictionary = _shell.controls_by_name()
-	var bar: ModelBar = _main.get("_bar")
 	var button: Control = named.get("report_bug")
 	# Under the studio's frame the top bar's right side is Simple | Full,
 	# Share and Account; Report a bug… is Help's (the lead, 12-06).
 	_check("no Report a bug in the top bar under the studio's frame: Help has it",
 		button == null or not button.is_visible_in_tree())
-	_check("...and the menus are on one line", bar.size.y < 44.0)
+	# The frame's slim bar is 44 points and its line (AppHeader.SLIM), so
+	# "under 44" could not hold: the menus still on one line is the bar as
+	# tall as it was with the beta shut.
+	_check("...and the menus are on one line, the bar as tall as it was (%.0f, was %.0f)" % [bar.size.y, tall],
+		bar.menus.is_visible_in_tree() and absf(bar.size.y - tall) < 0.5)
 	return true
 
 
