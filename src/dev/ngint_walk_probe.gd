@@ -70,6 +70,8 @@ func _run() -> void:
 		Phone._wide = false
 	Account.where = "user://probe_session.json"
 	Account._clear()
+	# Sound made as the app makes it, to hear a seat's snap (FeelAudio.heard).
+	FeelAudio.heard_by_a_check = true
 	await process_frame
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
@@ -134,6 +136,14 @@ func _frame_is_one() -> void:
 		var rail: Control = frame.get("rail")
 		_check("the tool rail %s" % ("is put away under Simple" if in_simple else "is in sight"),
 			rail != null and rail.is_visible_in_tree() != in_simple)
+		if rail != null and not in_simple:
+			# The hand's order, as the registry's groups give it (the lead, 12-06).
+			var order: Array = []
+			for button: Node in rail.find_children("tool_*", "Button", true, false):
+				order.append(str(button.name).trim_prefix("tool_mode_").trim_prefix("tool_"))
+			var want: Array = ["select", "place", "move", "rotate", "hinge", "connect", "paint", "clone",
+				"hide", "delete", "more"]
+			_check("the rail in the hand's order: %s" % ", ".join(order), order == want)
 		for named: String in ["view_tools", "make_tools"]:
 			var cluster: Control = frame.get(named)
 			_check("the frame's %s %s" % [named, "are put away under Simple" if in_simple else "are in sight"],
@@ -273,7 +283,28 @@ func _place_parts() -> void:
 			await _frames(6)
 			if n == 0:
 				await _shot("first_part_aimed")
+			# The seat: the snap (FeelAudio) and the settle (BuildFeel) on the
+			# same event, in the frame the part goes on (buildsound, ngint).
+			var audio: Variant = _main.get("_feel_audio")
+			var feel: Variant = _builder.get("feel")
+			var played_was: int = (audio.get("played") as Array).size() if audio != null else 0
+			var settles_was: int = int(feel.get("settles")) if feel != null else 0
+			var seat_frames: Array = []
+			var hear := func(event: StringName, _detail: Dictionary) -> void:
+				if event == FeelEvents.SEAT:
+					seat_frames.append(Engine.get_process_frames())
+			FeelEvents.hub().fired.connect(hear)
 			await _click_whole(at)
+			FeelEvents.hub().fired.disconnect(hear)
+			if n == 0 and _walk == "full":
+				var played: Array = (audio.get("played") as Array) if audio != null else []
+				var snapped: Array = played.slice(played_was) if played.size() > played_was else []
+				var same_frame: bool = not seat_frames.is_empty() and not snapped.is_empty() \
+					and int(snapped[0][3]) == int(seat_frames[0])
+				_check("a seat settles and snaps at once: %d settle, sound %s in the seat's frame %s"
+					% [int(feel.get("settles")) - settles_was if feel != null else -1,
+					str(snapped[0][0]) if not snapped.is_empty() else "none", str(seat_frames)],
+					feel != null and int(feel.get("settles")) == settles_was + 1 and same_frame)
 		for _i: int in 120:
 			if _ids().size() > before.size():
 				break
@@ -478,6 +509,18 @@ func _by_the_ring() -> void:
 	if await _until(func() -> bool: return bool(ring.call("is_shown")), 160):
 		var turn: Vector2 = ring.call("item_point", "rotate_held")
 		var basis: Basis = _basis(_part)
+		# Delete lit on the way, for its hint under the ring: said once, not
+		# "Delete Delete" (the lead, 12-06).
+		var gone: Vector2 = ring.call("item_point", "delete")
+		if gone.x >= 0.0:
+			await _glide(at, gone, MOUSE_BUTTON_MASK_RIGHT)
+			await _frames(6)
+			await _shot("ring_delete_lit")
+			var lit: String = str((ring.call("state") as Dictionary).get("lit", ""))
+			_check("the ring's hint for Delete says it once (lit %s, its key beside it \"%s\")"
+				% [lit, BwRadialMenu.key_beside("Delete", _shell.key_words("delete"))],
+				lit == "delete" and BwRadialMenu.key_beside("Delete", _shell.key_words("delete")).is_empty())
+			await _glide(gone, at, MOUSE_BUTTON_MASK_RIGHT)
 		if turn.x >= 0.0:
 			await _glide(at, turn, MOUSE_BUTTON_MASK_RIGHT)
 			await _button(MOUSE_BUTTON_RIGHT, false, turn)
