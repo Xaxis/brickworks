@@ -799,3 +799,143 @@ def test_the_notes_say_the_zips_stay_for_one_release(tmp_path):
     assert "zips** are still here for this release" in notes
     assert "drag Brickworks onto Applications" in notes and "setup.exe" in notes
     assert "sudo apt install ./Brickworks-0.1.0-linux-amd64.deb" in notes
+
+
+# -- the one command: tools/release/desktop.sh ---------------------------------
+
+def test_without_sign_no_code_signing_identity_reaches_the_build(tmp_path, monkeypatch):
+    # desktop.sh builds ad-hoc and unsigned unless --sign, whatever .env and the
+    # shell hold; the feed's keys are still read, as they sign latest.json.
+    (tmp_path / ".env").write_text("APPLE_SIGN_P12=/keys/id.p12\nUPDATE_SIGN_KEY=abc\n"
+                                   "export APPLE_NOTARY_KEY=k\nOTHER_SECRET=no\n")
+    monkeypatch.setattr(release, "ROOT", tmp_path)
+    # The shell's own environment, with a Windows identity in it.
+    shell = {"WINDOWS_SIGN_COMMAND": "sign {file}", "BRICKWORKS_RELEASE_SIGN": "0"}
+    monkeypatch.setattr(release.os, "environ", shell)
+    release.load_signing_env()
+    assert [n for n in release.CODE_SIGNING if n in shell] == []
+    assert shell.get("UPDATE_SIGN_KEY") == "abc" and "OTHER_SECRET" not in shell
+    shell.clear()
+    shell["BRICKWORKS_RELEASE_SIGN"] = "1"
+    release.load_signing_env()
+    assert shell.get("APPLE_SIGN_P12") == "/keys/id.p12" and shell.get("APPLE_NOTARY_KEY") == "k"
+
+
+def _mac(kind: str, **changed) -> dict:
+    slices = {"x86_64": "ad-hoc, hardened runtime", "arm64": "ad-hoc, hardened runtime"}
+    facts = {"version": "0.1.0", "build": "0.1.0", "architectures": ["x86_64", "arm64"],
+             "signature": dict(slices), "sealed": True, "pck": True,
+             "launcher": {"architectures": ["x86_64", "arm64"], "signature": dict(slices)}}
+    if kind == "dmg":
+        facts.update({"applications": "/Applications", "volume_icon": True, "layout": True,
+                      "opens": ["ldr", "mpd", "io", "lxf"]})
+    facts.update(changed)
+    return {"os": "macos", "kind": kind, "name": "Brickworks-0.1.0-macos-universal." + kind,
+            "facts": facts}
+
+
+def test_the_macos_read_back_passes_a_good_build_and_names_each_fault():
+    def failing(files, developer_id=False):
+        return [what for what, ok in release.mac_readback(files, "0.1.0", developer_id) if not ok]
+
+    assert failing([_mac("dmg"), _mac("zip")]) == []
+    # Godot 4.7.2's own signature on one slice, which macOS 12 refuses.
+    twice = {"x86_64": "ad-hoc, hardened runtime", "arm64": "invalid (the same slot twice)"}
+    assert any("every slice signed" in w for w in failing([_mac("dmg", signature=twice), _mac("zip")]))
+    assert any("Apple silicon and Intel" in w
+               for w in failing([_mac("dmg", architectures=["x86_64"]), _mac("zip")]))
+    assert any("opens" in w for w in failing([_mac("dmg", opens=["ldr", "mpd", "io"]), _mac("zip")]))
+    assert any("Applications" in w for w in failing([_mac("dmg", applications=""), _mac("zip")]))
+    assert any("0.1.1" in w for w in failing([_mac("dmg"), _mac("zip", version="0.1.1")]))
+    assert any("the disk image and the zip" in w for w in failing([_mac("zip")]))
+    # Built with --sign: an ad-hoc slice is a fault.
+    assert any("developer-id" in w for w in failing([_mac("dmg"), _mac("zip")], True))
+
+
+def test_a_parallel_build_stages_once_then_each_platform_in_a_slot_of_its_own(tmp_path, monkeypatch):
+    ran: list[list[str]] = []
+
+    def run(command, **kw):
+        ran.append(command)
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(release, "WORK", tmp_path)
+    monkeypatch.setattr(release, "heavy_prefix", lambda: ["HEAVY"])
+    monkeypatch.setattr(release.subprocess, "run", run)
+    release.build_parallel(["linux", "mac", "windows"], tmp_path / "assets")
+    parts = [command[command.index("build-part") + 1] for command in ran]
+    assert all(command[0] == "HEAVY" for command in ran), ran
+    assert parts[0] == "stage" and parts[-1] == "finish"
+    assert sorted(parts[1:-1]) == ["linux", "mac", "windows"]
+
+
+def test_a_platform_that_fails_stops_the_build_before_the_read_back(tmp_path, monkeypatch):
+    ran: list[str] = []
+
+    def run(command, **kw):
+        part = command[command.index("build-part") + 1]
+        ran.append(part)
+        return subprocess.CompletedProcess(command, 3 if part == "windows" else 0)
+
+    monkeypatch.setattr(release, "WORK", tmp_path)
+    monkeypatch.setattr(release, "ROOT", tmp_path)
+    monkeypatch.setattr(release, "heavy_prefix", lambda: [])
+    monkeypatch.setattr(release.subprocess, "run", run)
+    try:
+        release.build_parallel(["linux", "mac", "windows"], tmp_path / "assets")
+        refused = ""
+    except release.Failed as failure:
+        refused = str(failure)
+    assert refused.startswith("windows did not build") and "finish" not in ran
+
+
+def test_each_platform_exports_from_its_own_copy_with_the_library_linked(tmp_path, monkeypatch):
+    stage = tmp_path / "stage"
+    for name, text in ((".godot/exported/133200997/export-car.scn", "converted"),
+                       ("src/main.gd", "extends Node"),
+                       ("assets/generated/parts/3001.lbm", "mesh"),
+                       ("assets/ldraw/p/stud.dat", "0 stud")):
+        (stage / name).parent.mkdir(parents=True, exist_ok=True)
+        (stage / name).write_text(text)
+    monkeypatch.setattr(release, "STAGE", stage)
+    monkeypatch.setattr(release, "WORK", tmp_path)
+    copy = release.platform_stage("mac")
+    same = lambda name: (copy / name).stat().st_ino == (stage / name).stat().st_ino  # noqa: E731
+    assert not same(".godot/exported/133200997/export-car.scn") and not same("src/main.gd")
+    assert same("assets/generated/parts/3001.lbm") and same("assets/ldraw/p/stud.dat")
+
+
+def test_a_windows_build_under_wine_names_files_the_check_can_find(monkeypatch):
+    import mcp_check
+    shell = {"WINEPREFIX": "/wine/prefix"}
+    monkeypatch.setattr(mcp_check.os, "environ", shell)
+    assert mcp_check.local_path("C:/users/me/AppData/Roaming/Godot/app_userdata/Brickworks/models/a.ldr") \
+        == Path("/wine/prefix/drive_c/users/me/AppData/Roaming/Godot/app_userdata/Brickworks/models/a.ldr")
+    assert mcp_check.local_path("Z:\\tmp\\smoke\\b.webp") == Path("/tmp/smoke/b.webp")
+    assert mcp_check.local_path("/home/me/models/c.ldr") == Path("/home/me/models/c.ldr")
+    shell.clear()
+    assert mcp_check.local_path("C:/x/a.ldr") == Path("C:/x/a.ldr")
+
+
+def test_the_one_command_reaches_nothing_on_github():
+    # desktop.sh builds and checks; uploading, publishing, tagging and the
+    # download page are RELEASING.md's steps 4-7, by hand, when the owner says.
+    script = (ROOT / "tools" / "release" / "desktop.sh").read_text()
+    code = "\n".join(line.split("#", 1)[0] for line in script.splitlines())
+    for word in (r"\bgh\b", r"git\s+push", r"release\.py\s+publish", r"deploy", r"curl", r"--prod"):
+        assert not __import__("re").search(word, code), word
+
+
+def test_the_one_command_refuses_what_it_cannot_build(tmp_path):
+    def run(*args):
+        done = subprocess.run(["bash", str(ROOT / "tools" / "release" / "desktop.sh"), *args],
+                              cwd=ROOT, capture_output=True, text=True, timeout=60,
+                              env=dict(os.environ, BW_DESK_NIGHTLY=str(tmp_path)))
+        return done.returncode, done.stdout + done.stderr
+
+    assert run("0.2")[0] != 0
+    assert run("nightly", "--sign", "--plan") == (2, run("nightly", "--sign", "--plan")[1])
+    assert "never ships" in run("nightly", "--sign", "--plan")[1]
+    code, said = run("nightly", "--ref=HEAD", "--plan")
+    assert code == 0 and "nothing is uploaded, published, tagged or linked" in said
+    assert not (tmp_path / "status").exists(), "a plan wrote the night's status"
