@@ -13665,10 +13665,12 @@ func radial_up() -> bool:
 ## The bars at the selection: Full's, the phone's and Simple's.
 func _selection_bars() -> Array[Control]:
 	var out: Array[Control] = []
-	var full: Control = _frame.get("selection_bar") as Control if _frame != null else null
-	var simple: Control = _simple.get("_selection_bar") as Control if _simple != null else null
-	for bar: Control in [full, _phone_selection_bar, simple]:
-		if bar != null:
+	# Only bars still alive: on a phone a freed one, set into the typed list,
+	# was an engine error at every ring armed (phonechrome, 12-06).
+	var full: Variant = _frame.get("selection_bar") if is_instance_valid(_frame) else null
+	var simple: Variant = _simple.get("_selection_bar") if is_instance_valid(_simple) else null
+	for bar: Variant in [full, _phone_selection_bar, simple]:
+		if is_instance_valid(bar) and bar is Control:
 			out.append(bar)
 	return out
 
