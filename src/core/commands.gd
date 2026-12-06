@@ -1,0 +1,725 @@
+## Every command of the app, once, and every place it shows.
+##
+## The owner, 12-06: "Elements arent intuitive or easy to find... Feature
+## implementation is scattered and non intuitive." The menus, the toolbar,
+## the menu on a part, Find a command, the keys and the phone's bar each
+## kept a list of their own, and names and places drifted: Same part in the
+## menu was Select the same part on a part, the toolbar said Select for the
+## Select tool, and a phone's More had tiles no menu knew of.
+##
+## Now a command is one record ([Commands.Command]): its id, its words (put
+## through the interface's language where shown), its short help, its icon,
+## its key (Keymap reads it from here, and a preset or the keys sheet moves
+## it), its group, what it runs, whether it can run and whether it is on.
+## Where it shows is read off the layout below, each list once: the menu bar
+## and its submenus ([constant MENUS], [constant SUBMENUS]), the app's own
+## menu ([constant APP_MENU]), the toolbar's labelled groups ([constant
+## TOOLBAR]), the right-click menus for a part, a sub-assembly, a step and
+## empty space ([constant CONTEXT]), the phone's bar and More's first tiles
+## ([constant PHONE_BAR], [constant MORE_TILES]) and the Simple mode's
+## buttons ([constant SIMPLE]). Every one of those is made from here: Shell
+## makes the menus and the right-click menus, Toolbar the toolbar,
+## CommandPalette Find a command, PhoneShell the phone's bar and its More.
+## A name in a list that no command has is refused by [method faults], and
+## tools/command_parity.py holds the places to what they were.
+##
+## The work itself stays where it was (EditVerbs, the builder, the model
+## bar, the app): Shell binds each command to it as it adds the command
+## ([method add]), and a record only names it.
+class_name Commands
+extends RefCounted
+
+
+## One command: what it is called, what it does and where it shows.
+class Command extends RefCounted:
+	## Its id: "save", "mode_select".
+	var name: String
+	## Its words, in English; shown through tr() in the language chosen.
+	var words: String
+	## A key and its modifiers, as PopupMenu shows it; 0 for none. The key
+	## out of the box: [method Keymap.key_of] gives the one in use.
+	var accel: int = 0
+	var run: Callable
+	## Whether it can be used now, by its own test. Always, when not set.
+	## The window's own rules go over it ([method Commands.enabled]).
+	var can: Callable = Callable()
+	## Whether it is on, for a setting that is on or off.
+	var ticked: Callable = Callable()
+	## One of several of which exactly one is on: the tools.
+	var radio: bool = false
+	## Its short help, any {command} in it named by its key now (Keymap.filled).
+	var tip: String = "":
+		get: return Keymap.filled(tip, true)
+	## What it waits for while it cannot be used ([method Shell.why_not]).
+	var needs: String = ""
+	## The picture on its button, res://assets/ui/tools/<icon>.svg; "" for none.
+	var icon: String = ""
+	## The menu it lives in: "File", or the app's own menu's name.
+	var group: String = ""
+	## Its menu row, the submenus to it included: "File › Export".
+	var menu: String = ""
+	## The toolbar's group it is in, by its caption, and its place there.
+	var bar: String = ""
+	var bar_at: int = -1
+	## The right-click menus it is on: "part", "group", "step", "empty".
+	var on: PackedStringArray = PackedStringArray()
+	## On a phone: "bar" on the row along the foot, "tile" among More's first
+	## rows; any command of a menu is in More's menus too.
+	var phone: String = ""
+	## "full", "simple" or "both": the controls it shows under.
+	var modes: String = "full"
+	## Other words people look for it by: Find a command finds it by them.
+	var synonyms: PackedStringArray = PackedStringArray()
+	## Its words where a bar has a fingertip's room ([constant Commands.SHORT]).
+	var short: String = ""
+	## The registry's answer to whether it may run now ([method enabled]).
+	var allowed: Callable = Callable()
+
+	## Its words as a button or a bar says them: without the "…" a menu row
+	## has for one that asks something first.
+	func label() -> String:
+		return words.trim_suffix("…")
+
+	## Its words on a bar with little room: its short word, or its label.
+	func bar_label() -> String:
+		return short if not short.is_empty() else label()
+
+	## Whether it can be used now, all told: the window's rules over its own
+	## test ([method Commands.enabled]), or its own test alone.
+	func enabled() -> bool:
+		if allowed.is_valid():
+			return bool(allowed.call())
+		return not can.is_valid() or bool(can.call())
+
+	## Its key now, as the person's keymap has it (Keymap.key_of): a preset's
+	## or one set in the keys sheet; [member accel] is its own out of the box.
+	func key() -> int:
+		return Keymap.key_of(name)
+
+	## -1 for a command that is not a setting; 0 off, 1 on.
+	func checked() -> int:
+		if not ticked.is_valid():
+			return -1
+		return 1 if bool(ticked.call()) else 0
+
+	## Every place it shows, as Find a command and the docs name them.
+	func places() -> PackedStringArray:
+		var out := PackedStringArray()
+		if not menu.is_empty():
+			out.append(menu)
+		if not bar.is_empty():
+			out.append("Toolbar" + Keymap.INTO + bar)
+		for kind: String in on:
+			out.append(str(Commands.CONTEXT_WORDS.get(kind, kind)))
+		if phone == "bar":
+			out.append("Phone bar")
+		elif phone == "tile":
+			out.append("More")
+		return out
+
+
+## Every command, by id, in the order added. Shell keeps this same
+## Dictionary as its _commands, which the probes read.
+var by_name: Dictionary = {}
+
+## Whether a command may run now, all told: the window's rules (shared to
+## look at, still opening, the assistant off) over the command's own test.
+## Shell.can; the command's own test alone until it is set.
+var gate: Callable = Callable()
+
+
+## Add command [param name]: its words, its key, what runs it and whether it
+## can; its places come from the layout. Two of one name is a fault: the
+## second replaced the first, and its menu row ran the other one (Edit, Cut
+## ran the cut-away).
+func add(name: String, words: String, accel: int, run: Callable,
+		can: Callable = Callable(), tip: String = "") -> Command:
+	if by_name.has(name):
+		push_error("two commands are named %s" % name)
+	var command := Command.new()
+	command.name = name
+	command.words = words
+	command.accel = accel
+	command.run = run
+	command.can = can
+	command.tip = tip
+	command.allowed = enabled.bind(name)
+	_place(command)
+	by_name[name] = command
+	Keymap.learn(name, words, accel)
+	return command
+
+
+func find(name: String) -> Command:
+	return by_name.get(name)
+
+
+func has(name: String) -> bool:
+	return by_name.has(name)
+
+
+## Whether [param name] can be used now: [member gate]'s answer, or the
+## command's own while there is none.
+func enabled(name: String) -> bool:
+	if gate.is_valid():
+		return bool(gate.call(name))
+	var found: Command = by_name.get(name)
+	return found != null and (not found.can.is_valid() or bool(found.can.call()))
+
+
+## Every command's id, in the order added.
+func names() -> Array[String]:
+	var out: Array[String] = []
+	for name: String in by_name:
+		out.append(name)
+	return out
+
+
+# -- The layout: where each command shows. ---------------------------------------
+
+## The menus, in order. "-" is a line between groups; ">name" a submenu.
+##
+## Each command has one home, as in Studio's menus (appux371 A7): the
+## sub-assembly and step commands were in Edit and in Build, Exploded view
+## in View and in Build, and Edit was 39 rows, 689 px of a 720 px window.
+## Edit keeps the clipboard, the selection, hiding, locking, paint and
+## replace; Build the steps, the sub-assemblies and the sections; Make what
+## makes something new (a minifigure, a mosaic, a brickified model, a hose,
+## a part, a print) and the picture one is built over; Tools the tools, the
+## checks and what asks Claude. Find a command (CommandPalette) reaches any
+## of them by name.
+##
+## No menu is more than 25 rows, nor opens taller than 60% of a 720 px
+## window, about 20 rows and their lines (keys3): Build grew back to 37 rows
+## and scrolled, View was 33, and Edit, with Comments, 25 rows and 486 of a
+## 470 unit limit. So the makers and the prints went to Make, the eight
+## views and the model's turns to View's Viewpoint, the part in hand's turn
+## and tip to Tools beside Place, Comments to File beside Share and Build
+## together, My collection and What can I build? beside Library, and What
+## do I need? beside the parts list. Then Build › Booklet page reached 27
+## rows with Page setup…, and View 482 of 470 units with Stud map, so the
+## step's turns, tilts and zoom went into Booklet page's own Step's view,
+## and the five panels into View › Panels (menurows). Then File was 482 of
+## 470 units with Compare two sets or models…, so the two compares, each
+## used now and then, went into File › Compare beside Versions… (subexport).
+const MENUS: Array = [
+	["File", ["new", "new_window", "open", "library", "collection", "collection_build", ">recent",
+		">import", "-", "save", "save_as", "versions",
+		# subexport: Compare with… and Compare two sets or models… (APP_UX6 #7).
+		">compares",
+		# smalls3: Point it out to the others under Build together…, greyed
+		# with why outside a session (pointat put it on a part's menu alone).
+		"-", "share", "together", "together_point",
+		"comments", ">export", "render", "render_queue", "-", "clear", "quit"]],
+	["Edit", ["undo", "redo", ">history", "-", "cut_parts", "copy", "paste", "duplicate",
+		"pattern", "delete", "-", "select_all", "select_none", ">select_by", "-", ">show_hide",
+		"lock", "unlock", "-", "paint", "replace", "find_replace", "finish_surfaces", "mirror"]],
+	["View", [">viewpoint", "mode_orbit", "mode_pan", "mode_zoom",
+		"fit", "fit_model", "fit_selection",
+		"ortho", "grid", ">floor",
+		# edges (APP_UX6 #19): the parts' seams and their studs, each drawn or not.
+		">edges_studs",
+		"-", "cut", ">cut_away", "xray", "stress", "stud_map", "joint_marks", "-",
+		">panels", "split_view", "full_screen"]],
+	# The instructions are in File › Export alone (see SUBMENUS), and on the
+	# toolbar and the timeline.
+	["Build", ["timeline", "step_close", ">steps", "pose", ">booklet", "parts_list",
+		"collection_need", "-", "make_submodel", "leave_submodel", "enter_assembly",
+		"leave_assembly", "rename_assembly", "make_unique", "-", "suggest_sections",
+		"evaluate_section", "break_out", "put_back", "explode"]],
+	["Make", ["minifig", "mosaic", "brickify", "reference", "-", "flex", "reshape_flex", "-",
+		"part_maker", "print_part", "sticker", "printed_versions"]],
+	["Tools", ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge",
+		"mode_connect", "mode_clone", "mode_paint", "mode_hide", "mode_delete", "-", "rotate_held",
+		"tip_held", "-", "measure", "stability", "simulate", "hidden_colours", "reseat", "-",
+		"ask_claude", "connector", "settings"]],
+	["Help", ["keys", "whats_this", "tour", "-", "report_bug", "-", "check_updates", "reinstall", "restart"]],
+]
+
+## The app's own menu, opened from the mark at the far left of the menu
+## bar (ModelBar.mark), as Blender's logo and Figma's main menu open
+## theirs: the app and a word to the people who make it, finding any
+## command, its website and docs (and a tester's Beta hub), your account,
+## and in a browser the way back to the site.
+const APP_MENU: Array = ["about", "feedback", "-", "palette", "-", "website", "docs", "beta_hub",
+	"-", "account", "-", "back_to_site"]
+
+## The app's own menu's name, as a command's place says it (ModelBar.NAME).
+const APP_MENU_NAME := "Brickworks"
+
+const SUBMENUS: Dictionary = {
+	"import": ["import_into", "-", "import_ldraw", "import_io", "import_lxf", "import_mesh"],
+	# ux12: the instructions too, where a parent looking to print them looks
+	# first (File, Export). Their one home: in Build as well, one command was
+	# in two menus, which keys3 and the palette refuse (greenreds2); Find a
+	# command and the keys already named this row (Keymap.menu_row).
+	"export": ["export_ldraw", "export_io", "export_3d", "export_picture", "instructions",
+		"export_bricklink",
+		"export_rebrickable",
+		"export_pickabrick",
+		"-",
+		# subexport (APP_UX7 #19): each sub-model as a file of its own.
+		"export_submodels",
+		"export_all"],
+	"select_by": ["select_colour", "select_part", "select_alike", "select_find",
+		"select_connected", "select_submodel", "select_inverse"],
+	# Hide, Show only the selection and Show everything, folded as Blender's
+	# Show/Hide is (smalls4, APP_UX9 #3): with Find and replace, Edit was 486
+	# units tall at 1280 x 720, past the 470 a menu has there (keys3). Each
+	# keeps its key (Ctrl+H, Shift+H and Alt+H by default), which most use.
+	"show_hide": ["hide", "isolate", "show_all"],
+	"viewpoint": ["view_default", "view_front", "view_back", "view_left", "view_right",
+		"view_top", "view_bottom", "view_iso", "-", "turn_left", "turn_right",
+		# savedviews: the views kept with the model (SavedViews), each row
+		# its view's name once there is one.
+		"-", "save_view", "saved_view_1", "saved_view_2", "saved_view_3", "saved_view_4",
+		"saved_view_5", "saved_view_6", "saved_view_7", "saved_view_8", "saved_view_9",
+		"-", "render_views"],
+	"cut_away": ["cut_x", "cut_y", "cut_z", "-", "cut_box", "cut_sphere", "cut_cylinder",
+		"cut_grow", "cut_shrink", "-", "cut_flip", "cut_ghosts"],
+	# Next step (E) is in Build itself, over these.
+	"steps": ["step_prev", "step_next", "step_to", "step_new", "-", "step_earlier", "step_later",
+		"step_merge", "step_delete",
+		# stepnames: the step the timeline is on, given a name.
+		"-", "step_name"],
+	# The step's picture first: its view, folded (menurows), and its size on
+	# the page.
+	"booklet": [">booklet_view", "booklet_bigger", "booklet_smaller", "-", "booklet_new_page",
+		"booklet_alone", "booklet_parts", "booklet_callout", "booklet_per_page", "-",
+		"booklet_lay_out", "booklet_highlight",
+		"-", "booklet_pull", "booklet_colours", "booklet_actual_size", "booklet_preview",
+		# pagesetup: the booklet's page, the person's way (BookletSheet).
+		"-", "booklet_page_setup"],
+	# The window's panels, each shown or put away: set once a session, so
+	# folded beside Split view and Full screen (menurows).
+	"panels": ["panel_parts", "panel_assistant", "panel_properties", "panel_outliner",
+		"panel_colour", "panel_keys", "-", "reset_panels"],
+	# Where the step's picture is seen from: its turns, its tilts and its zoom.
+	"booklet_view": ["booklet_turn_left", "booklet_turn_right", "booklet_tilt_up",
+		"booklet_tilt_down", "booklet_this_view", "booklet_usual_view", "-", "booklet_zoom_in",
+		"booklet_zoom_out"],
+	"floor": ["floor_16", "floor_32", "floor_48", "floor_custom", ">floor_colour", "-",
+		"floor_grid", "floor_none", "-", "floor_part", "floor_default"],
+	# edges (APP_UX6 #19): View › Edges and studs.
+	"edges_studs": ["edges", "studs"],
+	# subexport: File › Compare, a save's changes and two sets' parts;
+	# setcheck (APP_UX10 #4): the model against its set's own steps.
+	"compares": ["compare", "compare_sets", "compare_set"],
+	"floor_colour": ["floor_colour_2", "floor_colour_10", "floor_colour_288",
+		"floor_colour_19", "floor_colour_28", "floor_colour_71", "floor_colour_72",
+		"floor_colour_378", "floor_colour_1", "floor_colour_15", "floor_colour_0",
+		"floor_colour_7"],
+}
+
+## A submenu's own words, as its row in the menu above says them. "recent"
+## and "history" are filled as they open (Shell._fill_recent, _fill_history).
+const SUBMENU_WORDS: Dictionary = {"recent": "Open recent", "import": "Import",
+	"export": "Export", "history": "History", "select_by": "Select by",
+	"show_hide": "Show and hide",
+	"viewpoint": "Viewpoint", "cut_away": "Cut away by", "panels": "Panels",
+	"steps": "Build steps", "booklet": "Booklet page", "booklet_view": "Step's view",
+	"floor": "Floor", "floor_colour": "Baseplate colour",
+	# edges (APP_UX6 #19).
+	"edges_studs": "Edges and studs",
+	# subexport.
+	"compares": "Compare"}
+
+## Commands for a browser alone, in no menu elsewhere.
+const WEB_ONLY: Array[String] = ["back_to_site"]
+
+## Commands for the desktop app alone: a browser's tab is updated by the
+## site, and restarted by reloading it (Updater).
+const DESKTOP_ONLY: Array[String] = ["check_updates", "reinstall", "restart"]
+
+## The assistant's commands: in no menu, and never run, while it is off
+## (Settings, Assistant (AI): ShellPrefs.assistant_shown).
+const ASSISTANT_COMMANDS: Array[String] = ["ask_claude", "brace", "panel_assistant", "connector"]
+
+## Early features' commands, each by the key that turns it on (api/_early.js
+## EARLY): in no menu, and never run, unless the account may use it, a beta
+## tester's (Shell.set_early).
+const EARLY_COMMANDS: Dictionary = {"beta_hub": "beta_hub"}
+
+## The toolbar: labelled groups, each [its caption, how long it stays when
+## room runs short (higher stays), its items as [command, icon]]. An item
+## that is no command: ">history" and ">select_by" open those menus, "@snap"
+## and "@turn" are the two choosers (what a part snaps to, how far a turn
+## goes). The tools are in the groups by what a click does with them, as
+## Blender's and Fusion's toolbars group theirs: Select, Place, Transform,
+## Colour; then the model, the view and the steps. On a screen too narrow
+## for all of it the captions go first, then the groups least needed: the
+## tools and the file stay (Toolbar._fit).
+const TOOLBAR: Array = [
+	["File", 9, [["new", "new"], ["open", "open"], ["save", "save"], ["share", "share"]]],
+	["Edit", 7, [["undo", "undo"], ["redo", "redo"], [">history", "history"]]],
+	["Select", 10, [["mode_select", "pointer"], [">select_by", "select"], ["mode_hide", "hide"]]],
+	["Place", 10, [["mode_place", "build"], ["mode_clone", "clone"], ["mode_connect", "connect"],
+		["mode_delete", "delete"]]],
+	["Transform", 10, [["mode_move", "move"], ["mode_rotate", "rotate"], ["mode_hinge", "swing"],
+		["mirror", "mirror"], ["@snap", "snap"], ["@turn", "angle"]]],
+	["Colour", 10, [["mode_paint", "paint"]]],
+	# The view's own tools: a left drag with one of these on only moves the
+	# view. Asked for by the owner, for a mouse or a trackpad with no middle
+	# button. The straight-on views are the view cube's and View's.
+	["View", 8, [["mode_orbit", "orbit"], ["mode_pan", "pan"], ["mode_zoom", "zoom"],
+		["fit", "fit"], ["cut", "cut"], ["xray", "xray"]]],
+	["Model", 5, [["make_submodel", "submodel"], ["measure", "measure"]]],
+	["Steps", 4, [["timeline", "timeline"], ["instructions", "booklet"], ["parts_list", "parts_list"],
+		["render", "render"]]],
+]
+
+## The toolbar's items that are no command: their words and help.
+const BAR_ITEMS: Dictionary = {
+	">history": ["History", "Every change so far, newest first: choose one to go back to before it"],
+	">select_by": ["Select by", "Select by colour, by part, everything connected, or the opposite"],
+	"@snap": ["Snap", "What a part snaps to as it is put down, and how far the arrow keys move a selection"],
+	"@turn": ["Turn step", "How far {rotate_held} and the Rotate tool turn a selection"],
+}
+
+## The right-click menus, by what was clicked: a part, a sub-assembly taken
+## whole (a group), a step of the timeline, or empty space round the model.
+## "-" is a line; "-Words" a line with words over the rows after it.
+##
+## A part's: the verbs a person reaches for, each the command Edit or Build
+## has, greyed where it would do nothing. A right click on a part did nothing
+## (brickworks.diy, 2026-10-12). Duplicate, Replace, the same part or colour,
+## the step moves and the swing on a hinge each needed a key or a menu
+## (appux371 A8): here, with their keys, among what selects, hides, copies
+## and changes the part. Every row says its command's own words: "Select the
+## same part" on a part was "Same part" in Edit › Select by, one command
+## under two names (cmdregistry); now the line over them says Select.
+## A group's: what is done to a sub-assembly as one, going inside it first.
+## A step's: the step showing named, ended, moved, merged and taken out,
+## and its booklet. Empty space's: the clipboard, the selection, what is
+## hidden or locked, and the view.
+const CONTEXT: Dictionary = {
+	"part": ["ask_claude", "brace", "comments", "together_point", "-Select", "select_connected",
+		"select_part", "select_colour", "-", "hide", "isolate", "-", "copy", "duplicate", "delete",
+		"-", "paint", "split_parts", "merge_parts", "replace", "printed_versions", "swing", "-",
+		"step_prev", "step_next", "step_to", "make_submodel", "-", "show_properties"],
+	"group": ["enter_assembly", "rename_assembly", "make_unique", "leave_submodel", "-Select",
+		"select_submodel", "select_connected", "-", "hide", "isolate", "-", "copy", "duplicate",
+		"delete", "-", "paint", "-", "step_prev", "step_next", "step_to", "-", "comments",
+		"show_properties"],
+	"step": ["step_name", "-", "step_close", "step_new", "-", "step_earlier", "step_later",
+		"step_merge", "step_delete", "-", "instructions", "booklet_preview", "parts_list"],
+	"empty": ["paste", "-", "select_all", "select_none", "-", "show_all", "unlock", "-", "fit_model",
+		"view_default", "grid", "-", "palette"],
+}
+
+## The menus' names, as Find a command says where a command is.
+const CONTEXT_WORDS: Dictionary = {"part": "Menu on a part", "group": "Menu on a sub-assembly",
+	"step": "Menu on a step", "empty": "Menu on empty space"}
+
+## A part's rows for a finger, the most used first (uprightfit): a finger
+## held on a part on a phone or a tablet opens them as a sheet (This part),
+## where at 1024 x 768 the list was 1006 points tall in a room of 538, and
+## Delete and Paint stood at its foot behind Comment, Point and the three
+## Selects (railfit's measure). Nothing in the app counts which row is chosen
+## (docs/ANALYTICS.md: a menu's items are not counted yet), so the order is
+## reasoned from what a part under a finger is held for: first the four
+## edits of the part itself (Delete, Paint, Duplicate, Copy); then what
+## changes it in place (Replace, Swing, its printed versions, split and
+## merge); then what is seen (Hide, Isolate); then what is selected by it;
+## then where it is built (the steps, a sub-assembly); then talk about it
+## (Comment, Point, Ask Claude, Brace); its properties last. The desktop's
+## right-click menu keeps CONTEXT's order. Holds exactly a part's commands
+## (tests/test_part_sheet_order.py). The Select rows under a heading that
+## says Select, as the desktop's line does: "Same part" alone on a phone's
+## sheet said nothing of selecting.
+const PART_BY_USE: Array = ["delete", "paint", "duplicate", "copy", "replace", "swing", "printed_versions",
+	"split_parts", "merge_parts", "hide", "isolate", "-Select", "select_connected", "select_part",
+	"select_colour", "-", "step_prev", "step_next", "step_to", "make_submodel", "comments", "together_point",
+	"ask_claude", "brace", "show_properties"]
+
+## The phone's row along the foot: [what, the command it stands for, icon].
+## Each says its command's short word ([constant SHORT]) and runs the
+## phone's own way of it (PhoneShell._chose): Parts and Colour open their
+## sheets, Turn and Tip turn the selection or the part in hand, Select lit
+## adds to the selection, Delete takes the selection off or is the tool.
+## More, every command of every menu, is no command.
+const PHONE_BAR: Array = [
+	["parts", "panel_parts", "build"],
+	["colour", "panel_colour", ""],
+	["turn", "rotate_held", "rotate"],
+	["tip", "tip_held", "tip"],
+	["select", "mode_select", "pointer"],
+	["delete", "delete", "delete"],
+	["more", "", ""],
+]
+
+## More's first rows, two to a line above the menus' names: the commands
+## the walk by finger reached for, each two taps (More and the row) where in
+## its menu it was More, the menu, a drag or more to bring the row into
+## sight and the row: Render 6 to 7 taps to the desktop's 2, Instructions 4
+## to 1, Check stability 4 to 5 to 1, Cut away 9 to 11 to 2, Simulate 9 to 2
+## (docs/app_ux8/phonewalk.md, smalls2). Each is in its menu too, and one
+## the window does not offer (Shell._shown) is left out here as there.
+## Share last (askhelp): More, Share, Ask in Talk is a question in Talk in
+## three taps, File's menu folded under More made it four.
+## Find a command and Open recent second and third (phonechrome): at 820 and
+## 390 More had neither, so the walk's "hide" by name did nothing and the
+## newest save was reached only from the studio's first screen
+## (docs/APP_UX12.md, rough edge 11). "recent" is Open recent's saves, a
+## sheet of them newest first (PhoneShell._show_recent), no command.
+const MORE_TILES: Array[String] = ["save", "palette", "recent", "instructions", "timeline", "render",
+	"measure", "cut", "stability", "simulate", "pose", "select_all", "share"]
+
+## The commands Simple's own controls run (SimpleLayer): the rest are Full's.
+const SIMPLE: Array[String] = ["undo", "redo", "fit", "save", "share"]
+
+## The pictures of the commands no toolbar button shows, for the rows of the
+## right-click menus that have one (assets/ui/tools/). A toolbar button's
+## picture is its command's everywhere.
+const ICONS: Dictionary = {"copy": "copy", "paste": "paste", "duplicate": "duplicate",
+	"delete": "delete", "hide": "hide", "isolate": "isolate", "show_all": "show_all",
+	"replace": "replace", "comments": "comment", "lock": "lock", "show_properties": "properties",
+	"fit_model": "fit", "grid": "grid", "palette": "search", "select_connected": "select_more",
+	"swing": "swing", "enter_assembly": "submodel"}
+
+## A command's word where a bar has a fingertip's room: the phone's row,
+## each of whose commands has one here.
+const SHORT: Dictionary = {"panel_parts": "Parts", "panel_colour": "Colour", "rotate_held": "Turn",
+	"tip_held": "Tip", "mode_select": "Select", "delete": "Delete"}
+
+## The phone's row's last button, every menu's commands: no command.
+const MORE := "More"
+
+
+## The phone's row as [what, word, icon]: PhoneShell's buttons.
+static func phone_bar() -> Array:
+	var out: Array = []
+	for item: Array in PHONE_BAR:
+		out.append([item[0], str(SHORT.get(item[1], MORE)), item[2]])
+	return out
+
+## The other words a person looks for a command by: another program's
+## (Studio's, Blender's, Figma's), a US spelling, a file's kind. Find a
+## command finds a command by these as by its own words.
+const SYNONYMS: Dictionary = {
+	"new": ["blank", "start"], "open": ["load"], "save": ["store", "keep"],
+	"save_as": ["copy", "duplicate file", "rename"], "quit": ["exit", "close"],
+	"undo": ["back", "revert"], "redo": ["again"], "delete": ["remove", "erase", "trash"],
+	"cut_parts": ["clipboard"], "copy": ["clipboard"], "paste": ["clipboard", "insert"],
+	"duplicate": ["clone", "copy beside"], "pattern": ["array", "repeat"],
+	"select_none": ["deselect", "clear selection"], "select_inverse": ["invert"],
+	"select_colour": ["color"], "select_alike": ["color"], "paint": ["color", "recolour", "recolor"],
+	"panel_colour": ["color", "palette"], "hidden_colours": ["color"],
+	"replace": ["swap", "exchange", "substitute"], "find_replace": ["swap all"],
+	"mirror": ["flip", "reflect", "symmetry"], "hide": ["conceal"], "isolate": ["solo", "focus"],
+	"show_all": ["unhide", "reveal"], "lock": ["freeze", "pin"], "unlock": ["unfreeze"],
+	"make_submodel": ["group", "submodel", "sub-model", "component"],
+	"leave_submodel": ["release", "explode group"], "enter_assembly": ["open group", "edit group"],
+	"settings": ["preferences", "options", "prefs"], "keys": ["shortcuts", "hotkeys", "keyboard"],
+	"measure": ["ruler", "distance", "dimension"], "timeline": ["steps", "playback", "animation"],
+	"instructions": ["booklet", "manual", "pdf", "print", "steps"],
+	"parts_list": ["bom", "bill of materials", "inventory"],
+	"render": ["photo", "photoreal", "raytrace", "image"], "export_picture": ["png", "screenshot", "image"],
+	"export_ldraw": ["ldr", "mpd"], "export_io": ["studio", "io"],
+	"export_3d": ["stl", "obj", "glb", "gltf", "3mf", "print"], "import_io": ["studio"],
+	"import_ldraw": ["ldr", "mpd"], "import_lxf": ["ldd"],
+	"export_bricklink": ["wanted list", "xml", "buy"], "export_rebrickable": ["csv", "buy"],
+	"export_pickabrick": ["csv", "buy", "lego shop"],
+	"ortho": ["orthographic", "perspective", "projection"], "xray": ["transparent", "see through"],
+	"full_screen": ["fullscreen", "maximise", "maximize"], "grid": ["snap grid"],
+	"fit_model": ["zoom to fit", "frame all", "zoom extents"],
+	"fit_selection": ["frame selection", "zoom to selection"], "fit": ["zoom to fit", "frame"],
+	"minifig": ["figure", "minifigure", "character"], "brickify": ["voxel", "convert", "lego-ize"],
+	"mosaic": ["picture", "pixel art"], "stability": ["physics", "strength", "weak", "collapse"],
+	"simulate": ["gears", "mechanism", "physics"], "report_bug": ["issue", "problem", "crash"],
+	"feedback": ["suggestion", "idea"], "clear": ["empty", "erase all"],
+	"explode": ["exploded"], "share": ["link", "publish", "send"],
+	"together": ["collaborate", "multiplayer", "live"], "comments": ["note", "annotate"],
+	"split_view": ["second view", "two views"], "palette": ["search", "command", "actions"],
+	"mode_select": ["arrow", "pointer"], "mode_place": ["add", "build", "brick"],
+	"mode_move": ["translate", "drag"], "mode_rotate": ["turn", "spin"],
+	"mode_hinge": ["swing", "bend"], "mode_connect": ["snap", "attach"],
+	"mode_clone": ["copy", "duplicate"], "mode_paint": ["color", "colour", "brush"],
+	"mode_hide": ["conceal"], "mode_delete": ["remove", "erase"],
+	"mode_orbit": ["turn view", "rotate view"], "mode_pan": ["slide view", "move view"],
+	"mode_zoom": ["magnify"], "rotate_held": ["spin"], "tip_held": ["tilt"],
+	"step_new": ["add step"], "step_close": ["end step", "add step"], "step_delete": ["remove step"],
+	"booklet_page_setup": ["paper", "page size"], "versions": ["history", "backup"],
+	"library": ["sets", "examples", "gallery"], "collection": ["owned", "inventory"],
+	"account": ["sign in", "sign out", "log in", "log out", "profile"],
+	"docs": ["help", "manual"], "tour": ["tutorial", "learn"], "whats_this": ["help"],
+}
+
+## The layout's every name by command: its menu row, its toolbar group and
+## place, its right-click menus, its place on a phone. Read once.
+static var _places: Dictionary = {}
+
+
+static func _index() -> void:
+	if not _places.is_empty():
+		return
+	for menu: Array in MENUS:
+		_walk(menu[1], str(menu[0]), str(menu[0]))
+	_walk(APP_MENU, APP_MENU_NAME, APP_MENU_NAME)
+	for group: Array in TOOLBAR:
+		var at: int = 0
+		for item: Array in group[2]:
+			var spot: Dictionary = _spot(str(item[0]))
+			spot["bar"] = str(group[0])
+			spot["bar_at"] = at
+			spot["icon"] = str(item[1])
+			at += 1
+	for kind: String in CONTEXT:
+		for item: String in CONTEXT[kind]:
+			if not item.begins_with("-"):
+				var on: PackedStringArray = _spot(item).get("on", PackedStringArray())
+				on.append(kind)
+				_spot(item)["on"] = on
+	for item: Array in PHONE_BAR:
+		if not str(item[1]).is_empty():
+			_spot(str(item[1]))["phone"] = "bar"
+			if not str(item[2]).is_empty() and not _spot(str(item[1])).has("icon"):
+				_spot(str(item[1]))["icon"] = str(item[2])
+	for item: String in MORE_TILES:
+		if not _spot(item).has("phone"):
+			_spot(item)["phone"] = "tile"
+
+
+static func _spot(name: String) -> Dictionary:
+	if not _places.has(name):
+		_places[name] = {}
+	return _places[name]
+
+
+static func _walk(items: Array, path: String, group: String) -> void:
+	for item: String in items:
+		if item == "-":
+			continue
+		if item.begins_with(">"):
+			var kind: String = item.substr(1)
+			if SUBMENUS.has(kind):
+				_walk(SUBMENUS[kind], path + Keymap.INTO + str(SUBMENU_WORDS[kind]), group)
+			continue
+		var spot: Dictionary = _spot(item)
+		# A command's home is the first menu that lists it.
+		if not spot.has("menu"):
+			spot["menu"] = path
+			spot["group"] = group
+
+
+func _place(command: Command) -> void:
+	_index()
+	var spot: Dictionary = _places.get(command.name, {})
+	command.menu = str(spot.get("menu", ""))
+	command.group = str(spot.get("group", ""))
+	command.bar = str(spot.get("bar", ""))
+	command.bar_at = int(spot.get("bar_at", -1))
+	command.icon = str(spot.get("icon", ICONS.get(command.name, "")))
+	command.on = spot.get("on", PackedStringArray())
+	command.phone = str(spot.get("phone", ""))
+	command.modes = "both" if command.name in SIMPLE else "full"
+	command.short = str(SHORT.get(command.name, ""))
+	command.synonyms = PackedStringArray(SYNONYMS.get(command.name, []))
+
+
+## Where [param name] lives: its menu row ("Edit › Select by"), the app's own
+## menu's name, a right-click menu's, its toolbar group's, or "" for one
+## only a key reaches.
+static func home(name: String) -> String:
+	_index()
+	var spot: Dictionary = _places.get(name, {})
+	if spot.has("menu"):
+		return str(spot["menu"])
+	for kind: String in spot.get("on", PackedStringArray()):
+		return str(CONTEXT_WORDS[kind])
+	if spot.has("bar"):
+		return "Toolbar" + Keymap.INTO + str(spot["bar"])
+	return ""
+
+
+## The menus as a phone's More lists them (PhoneShell). The app's menu's
+## rows go under Help too, where About and the docs were before the phone's
+## bar had the mark; finding a command by typing is for a keyboard.
+static func touch_menus() -> Array:
+	var out: Array = []
+	for menu: Array in MENUS:
+		var items: Array = menu[1]
+		if str(menu[0]) == "Help":
+			items = items + ["-"] + APP_MENU.filter(func(item: String) -> bool:
+				return item != "palette")
+		out.append([menu[0], items])
+	return out
+
+
+## The commands a list of places names, submenus walked: what a menu, a
+## right-click menu or the toolbar can run.
+static func named_in(items: Array) -> Array[String]:
+	var out: Array[String] = []
+	for item: Variant in items:
+		var name: String = str(item[0]) if item is Array else str(item)
+		if name.begins_with("-") or name.begins_with("@"):
+			continue
+		if name.begins_with(">"):
+			if SUBMENUS.has(name.substr(1)):
+				out.append_array(named_in(SUBMENUS[name.substr(1)]))
+			continue
+		out.append(name)
+	return out
+
+
+## What is wrong with the layout against the commands there are: a name no
+## command has, a command in two menus, a submenu with no words, or two
+## commands of one place under one name. Empty when all is well; the
+## registry probe and tests/test_commands.py hold it so.
+func faults() -> PackedStringArray:
+	var out := PackedStringArray()
+	var homes: Dictionary = {}
+	var lists: Array = []
+	for menu: Array in MENUS:
+		lists.append([str(menu[0]), menu[1]])
+	lists.append([APP_MENU_NAME, APP_MENU])
+	for kind: String in SUBMENUS:
+		if not SUBMENU_WORDS.has(kind):
+			out.append("the submenu %s has no words" % kind)
+		lists.append([kind, SUBMENUS[kind]])
+	for at: int in lists.size():
+		for item: String in lists[at][1]:
+			if item == "-" or item.begins_with(">"):
+				continue
+			if not by_name.has(item):
+				out.append("%s lists %s, which no command is" % [lists[at][0], item])
+			elif homes.has(item):
+				out.append("%s is in %s and in %s" % [item, homes[item], lists[at][0]])
+			else:
+				homes[item] = lists[at][0]
+	for group: Array in TOOLBAR:
+		for item: Array in group[2]:
+			var name: String = str(item[0])
+			if BAR_ITEMS.has(name):
+				continue
+			if not by_name.has(name):
+				out.append("the toolbar's %s lists %s, which no command is" % [group[0], name])
+			if not ResourceLoader.exists("res://assets/ui/tools/%s.svg" % item[1]):
+				out.append("the toolbar's %s has no icon %s" % [name, item[1]])
+	for kind: String in CONTEXT:
+		var seen: Dictionary = {}
+		for item: String in CONTEXT[kind]:
+			if item.begins_with("-"):
+				continue
+			if not by_name.has(item):
+				out.append("the menu on a %s lists %s, which no command is" % [kind, item])
+				continue
+			var words: String = (by_name[item] as Command).words
+			if seen.has(words):
+				out.append("the menu on a %s has %s twice, for %s and %s" % [kind, words, seen[words], item])
+			seen[words] = item
+	for item: Array in PHONE_BAR:
+		if not str(item[1]).is_empty() and not by_name.has(str(item[1])):
+			out.append("the phone's bar lists %s, which no command is" % item[1])
+		elif not str(item[1]).is_empty() and not SHORT.has(str(item[1])):
+			out.append("the phone's bar's %s has no short word" % item[1])
+	for item: String in MORE_TILES + SIMPLE + PART_BY_USE:
+		if item != "recent" and not item.begins_with("-") and not by_name.has(item):
+			out.append("%s is named for a phone or Simple, and no command is" % item)
+	for name: String in SHORT.keys() + SYNONYMS.keys() + ICONS.keys():
+		if not by_name.has(name):
+			out.append("%s has words or a picture of its own, and no command is" % name)
+	for name: String in ICONS:
+		if not ResourceLoader.exists("res://assets/ui/tools/%s.svg" % ICONS[name]):
+			out.append("%s has no icon %s" % [name, ICONS[name]])
+	return out

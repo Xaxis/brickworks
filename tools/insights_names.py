@@ -155,8 +155,12 @@ def controls() -> tuple[set[str], dict[str, int], list[list[str]]]:
         if not found:
             continue
         # The words a family in this file can end in: its own short words,
-        # as a name.
-        words = sorted({w for w in (name_of(s) for s in strings(text)) if re.match(r"^[a-z0-9_#]{1,24}$", w)})
+        # as a name. A file that makes its controls from the command registry
+        # (Commands: the toolbar's tool_mode_move) has the registry's too.
+        said = text
+        if "Commands." in text:
+            said += (ROOT / "src" / "core" / "commands.gd").read_text(encoding="utf-8")
+        words = sorted({w for w in (name_of(s) for s in strings(said)) if re.match(r"^[a-z0-9_#]{1,24}$", w)})
         place = len(files)
         used = False
         for body in found:

@@ -20445,7 +20445,7 @@ msgid "Not tested yet: Publish tests it."
 msgstr "Noch nicht getestet: Veröffentlichen testet es."
 
 msgid "Place"
-msgstr "Setzen"
+msgstr "Platzieren"
 
 msgid "Controls and keys"
 msgstr "Steuerung und Tasten"
@@ -20467,3 +20467,24 @@ msgstr "Nicht gespeichert"
 
 msgid "What a part snaps to, and how far a turn goes: click to choose"
 msgstr "Worauf ein Teil einrastet und wie weit eine Drehung geht: zum Wählen klicken"
+
+msgid "Transform"
+msgstr "Bewegen und drehen"
+
+msgid "Toolbar"
+msgstr "Werkzeugleiste"
+
+msgid "Menu on a part"
+msgstr "Menü an einem Teil"
+
+msgid "Menu on a sub-assembly"
+msgstr "Menü an einer Baugruppe"
+
+msgid "Menu on a step"
+msgstr "Menü an einem Schritt"
+
+msgid "Menu on empty space"
+msgstr "Menü auf freier Fläche"
+
+msgid "With %s"
+msgstr "Mit %s"

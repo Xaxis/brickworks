@@ -16,7 +16,7 @@ This page is a map of the window, what Properties holds, and every setting. Sett
 ![The Brickworks window with the red car's roof selected, eight parts outlined and numbered: the top bar, the tool rail, the parts, the selection's bar, the view cube, the tools at the model's foot, Properties and the colours down the right, and the status bar.](/docs/img/panels-window.webp "The window: 1 top bar, 2 tools, 3 parts, 4 the selection's bar, 5 view cube, 6 view tools and ?, 7 Properties and colours, 8 status bar.")
 
 1. **Top bar**: the Brickworks menu at the far left (Find a command, the docs, About), the menus, your model as a tab (a dot while it has changes not saved; × closes it and + starts another, each asking first as **File › New** does), **Find a command**, Undo and Redo, **Simple | Full**, **Share** and **Account** at the far right. In a narrow window the menus fold into **…**, the last first.
-2. **Tools**, down the model's left, each named under its picture: Select, Place, Move, Turn, Hinge, Connect, Paint, Clone, Hide, Delete and Measure. Rest on one for its key.
+2. **Tools**, down the model's left, each named under its picture: Select, Place, Move, Turn, Hinge, Connect, Paint, Clone, Hide, Delete and Measure. Rest on one for its key. Every button is the same command as its menu row and its key, under the same name.
 3. **Parts**, the parts alone, with **Make a part…**, **Print…** and **Stickers…** at its top.
 4. **The selection's bar**: click a part and a bar stands beside it with Turn, its colour, Copy, Hinge, Delete and **More** (the part's menu). It never covers what is selected, and follows it as the view turns.
 5. **View cube** ([The view](/docs/the-view#view-cube)).
@@ -28,6 +28,7 @@ Drag the inner edge of the parts or of Properties to make it wider or narrower; 
 
 <!-- covers
 ui:status bar
+ui:one command registry
 ui:controls panel and hint
 ui:tooltips let clicks through
 ui:what the app is busy with

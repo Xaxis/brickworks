@@ -140,8 +140,10 @@ var _palette: Window = null
 ## The model's part of the window, which the palette opens over.
 var model_area: Control
 
-## name -> Command
-var _commands: Dictionary = {}
+## Every command, its places and what runs it (src/core/commands.gd).
+var commands := Commands.new()
+## name -> Command: [member commands]' own Dictionary, the same one.
+var _commands: Dictionary = commands.by_name
 ## Menu ids are indexes into this.
 var _ids: Array[String] = []
 var _menus: Array[MenuButton] = []
@@ -161,197 +163,36 @@ var _licence: AcceptDialog
 var _licence_text: TextEdit
 
 
-class Command extends RefCounted:
-	var name: String
-	var words: String
-	## A key and its modifiers, as PopupMenu shows it; 0 for none.
-	var accel: int = 0
-	var run: Callable
-	## Whether it can be used now. Always, when not set.
-	var can: Callable = Callable()
-	## Whether it is ticked, for a setting that is on or off.
-	var ticked: Callable = Callable()
-	## One of several of which exactly one is on: the tools.
-	var radio: bool = false
-	## Its tooltip, any {command} in it named by its key now (Keymap.filled).
-	var tip: String = "":
-		get: return Keymap.filled(tip, true)
-	## What it waits for while it cannot be used ([method Shell.why_not]).
-	var needs: String = ""
+## A command's record (Commands.Command), by the name the probes know it by.
+const Command := Commands.Command
 
 
 const CTRL := KEY_MASK_CMD_OR_CTRL
 const SHIFT := KEY_MASK_SHIFT
 const ALT := KEY_MASK_ALT
 
-## The menus, in order. "-" is a line between groups; ">name" a submenu.
-##
-## Each command has one home, as in Studio's menus (appux371 A7): the
-## sub-assembly and step commands were in Edit and in Build, Exploded view
-## in View and in Build, and Edit was 39 rows, 689 px of a 720 px window.
-## Edit keeps the clipboard, the selection, hiding, locking, paint and
-## replace; Build the steps, the sub-assemblies and the sections; Make what
-## makes something new (a minifigure, a mosaic, a brickified model, a hose,
-## a part, a print) and the picture one is built over; Tools the tools, the
-## checks and what asks Claude. Find
-## a command (CommandPalette) reaches any of them by name.
-##
-## No menu is more than 25 rows, nor opens taller than 60% of a 720 px
-## window, about 20 rows and their lines (keys3): Build grew back to 37 rows
-## and scrolled, View was 33, and Edit, with Comments, 25 rows and 486 of a
-## 470 unit limit. So the makers and the prints went to Make, the eight
-## views and the model's turns to View's Viewpoint, the part in hand's turn
-## and tip to Tools beside Place, Comments to File beside Share and Build
-## together, My collection and What can I build? beside Library, and What
-## do I need? beside the parts list. Then Build › Booklet page reached 27
-## rows with Page setup…, and View 482 of 470 units with Stud map, so the
-## step's turns, tilts and zoom went into Booklet page's own Step's view,
-## and the five panels into View › Panels (menurows). Then File was 482 of
-## 470 units with Compare two sets or models…, so the two compares, each
-## used now and then, went into File › Compare beside Versions… (subexport).
-const MENUS: Array = [
-	["File", ["new", "new_window", "open", "library", "collection", "collection_build", ">recent",
-		">import", "-", "save", "save_as", "versions",
-		# subexport: Compare with… and Compare two sets or models… (APP_UX6 #7).
-		">compares",
-		# smalls3: Point it out to the others under Build together…, greyed
-		# with why outside a session (pointat put it on a part's menu alone).
-		"-", "share", "together", "together_point",
-		"comments", ">export", "render", "render_queue", "-", "clear", "quit"]],
-	["Edit", ["undo", "redo", ">history", "-", "cut_parts", "copy", "paste", "duplicate",
-		"pattern", "delete", "-", "select_all", "select_none", ">select_by", "-", ">show_hide",
-		"lock", "unlock", "-", "paint", "replace", "find_replace", "finish_surfaces", "mirror"]],
-	["View", [">viewpoint", "mode_orbit", "mode_pan", "mode_zoom",
-		"fit", "fit_model", "fit_selection",
-		"ortho", "grid", ">floor",
-		# edges (APP_UX6 #19): the parts' seams and their studs, each drawn or not.
-		">edges_studs",
-		"-", "cut", ">cut_away", "xray", "stress", "stud_map", "joint_marks", "-",
-		">panels", "split_view", "full_screen"]],
-	# The instructions are in File › Export alone (see SUBMENUS), and on the
-	# toolbar and the timeline.
-	["Build", ["timeline", "step_close", ">steps", "pose", ">booklet", "parts_list",
-		"collection_need", "-", "make_submodel", "leave_submodel", "enter_assembly",
-		"leave_assembly", "rename_assembly", "make_unique", "-", "suggest_sections",
-		"evaluate_section", "break_out", "put_back", "explode"]],
-	["Make", ["minifig", "mosaic", "brickify", "reference", "-", "flex", "reshape_flex", "-",
-		"part_maker", "print_part", "sticker", "printed_versions"]],
-	["Tools", ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge",
-		"mode_connect", "mode_clone", "mode_paint", "mode_hide", "mode_delete", "-", "rotate_held",
-		"tip_held", "-", "measure", "stability", "simulate", "hidden_colours", "reseat", "-",
-		"ask_claude", "connector", "settings"]],
-	["Help", ["keys", "whats_this", "tour", "-", "report_bug", "-", "check_updates", "reinstall", "restart"]],
-]
-
-## The app's own menu, opened from the mark at the far left of the menu
-## bar (ModelBar.mark), as Blender's logo and Figma's main menu open
-## theirs: the app and a word to the people who make it, finding any
-## command, its website and docs (and a tester's Beta hub), your account,
-## and in a browser the way back to the site.
-const APP_MENU: Array = ["about", "feedback", "-", "palette", "-", "website", "docs", "beta_hub",
-	"-", "account", "-", "back_to_site"]
-
-## Commands for a browser alone, in no menu elsewhere.
-const WEB_ONLY: Array[String] = ["back_to_site"]
-
-## Commands for the desktop app alone: a browser's tab is updated by the
-## site, and restarted by reloading it (Updater).
-const DESKTOP_ONLY: Array[String] = ["check_updates", "reinstall", "restart"]
+## Where each command shows is Commands' (src/core/commands.gd), each list
+## once. These name its lists for the probes written before they moved.
+const MENUS := Commands.MENUS
+const APP_MENU := Commands.APP_MENU
+const SUBMENUS := Commands.SUBMENUS
+const SUBMENU_WORDS := Commands.SUBMENU_WORDS
+const WEB_ONLY := Commands.WEB_ONLY
+const DESKTOP_ONLY := Commands.DESKTOP_ONLY
+const ASSISTANT_COMMANDS := Commands.ASSISTANT_COMMANDS
+const EARLY_COMMANDS := Commands.EARLY_COMMANDS
+const ON_A_PART := Commands.CONTEXT["part"]
+const ON_A_PART_BY_USE := Commands.PART_BY_USE
 
 ## Submenu rows are numbered from here, clear of the commands.
 const SUBMENU_ID := 10000
 
-## The assistant's commands: in no menu, and never run, while it is off
-## (Settings, Assistant (AI): ShellPrefs.assistant_shown).
-const ASSISTANT_COMMANDS: Array[String] = ["ask_claude", "brace", "panel_assistant", "connector"]
-
 ## Whether the assistant is in the window: [method set_assistant].
 var assistant_shown: bool = true
-
-## Early features' commands, each by the key that turns it on (api/_early.js
-## EARLY): in no menu, and never run, unless the account may use it, a beta
-## tester's ([method set_early]).
-const EARLY_COMMANDS: Dictionary = {"beta_hub": "beta_hub"}
 
 ## The early features this account may use, as the deployment said
 ## (Account.early).
 var early: Array[String] = []
-
-const SUBMENUS: Dictionary = {
-	"import": ["import_into", "-", "import_ldraw", "import_io", "import_lxf", "import_mesh"],
-	# ux12: the instructions too, where a parent looking to print them looks
-	# first (File, Export). Their one home: in Build as well, one command was
-	# in two menus, which keys3 and the palette refuse (greenreds2); Find a
-	# command and the keys already named this row (Keymap.menu_row).
-	"export": ["export_ldraw", "export_io", "export_3d", "export_picture", "instructions",
-		"export_bricklink",
-		"export_rebrickable",
-		"export_pickabrick",
-		"-",
-		# subexport (APP_UX7 #19): each sub-model as a file of its own.
-		"export_submodels",
-		"export_all"],
-	"select_by": ["select_colour", "select_part", "select_alike", "select_find",
-		"select_connected", "select_submodel", "select_inverse"],
-	# Hide, Show only the selection and Show everything, folded as Blender's
-	# Show/Hide is (smalls4, APP_UX9 #3): with Find and replace, Edit was 486
-	# units tall at 1280 x 720, past the 470 a menu has there (keys3). Each
-	# keeps its key (Ctrl+H, Shift+H and Alt+H by default), which most use.
-	"show_hide": ["hide", "isolate", "show_all"],
-	"viewpoint": ["view_default", "view_front", "view_back", "view_left", "view_right",
-		"view_top", "view_bottom", "view_iso", "-", "turn_left", "turn_right",
-		# savedviews: the views kept with the model (SavedViews), each row
-		# its view's name once there is one.
-		"-", "save_view", "saved_view_1", "saved_view_2", "saved_view_3", "saved_view_4",
-		"saved_view_5", "saved_view_6", "saved_view_7", "saved_view_8", "saved_view_9",
-		"-", "render_views"],
-	"cut_away": ["cut_x", "cut_y", "cut_z", "-", "cut_box", "cut_sphere", "cut_cylinder",
-		"cut_grow", "cut_shrink", "-", "cut_flip", "cut_ghosts"],
-	# Next step (E) is in Build itself, over these.
-	"steps": ["step_prev", "step_next", "step_to", "step_new", "-", "step_earlier", "step_later",
-		"step_merge", "step_delete",
-		# stepnames: the step the timeline is on, given a name.
-		"-", "step_name"],
-	# The step's picture first: its view, folded (menurows), and its size on
-	# the page.
-	"booklet": [">booklet_view", "booklet_bigger", "booklet_smaller", "-", "booklet_new_page",
-		"booklet_alone", "booklet_parts", "booklet_callout", "booklet_per_page", "-",
-		"booklet_lay_out", "booklet_highlight",
-		"-", "booklet_pull", "booklet_colours", "booklet_actual_size", "booklet_preview",
-		# pagesetup: the booklet's page, the person's way (BookletSheet).
-		"-", "booklet_page_setup"],
-	# The window's panels, each shown or put away: set once a session, so
-	# folded beside Split view and Full screen (menurows).
-	"panels": ["panel_parts", "panel_assistant", "panel_properties", "panel_outliner",
-		"panel_colour", "panel_keys", "-", "reset_panels"],
-	# Where the step's picture is seen from: its turns, its tilts and its zoom.
-	"booklet_view": ["booklet_turn_left", "booklet_turn_right", "booklet_tilt_up",
-		"booklet_tilt_down", "booklet_this_view", "booklet_usual_view", "-", "booklet_zoom_in",
-		"booklet_zoom_out"],
-	"floor": ["floor_16", "floor_32", "floor_48", "floor_custom", ">floor_colour", "-",
-		"floor_grid", "floor_none", "-", "floor_part", "floor_default"],
-	# edges (APP_UX6 #19): View › Edges and studs.
-	"edges_studs": ["edges", "studs"],
-	# subexport: File › Compare, a save's changes and two sets' parts;
-	# setcheck (APP_UX10 #4): the model against its set's own steps.
-	"compares": ["compare", "compare_sets", "compare_set"],
-	"floor_colour": ["floor_colour_2", "floor_colour_10", "floor_colour_288",
-		"floor_colour_19", "floor_colour_28", "floor_colour_71", "floor_colour_72",
-		"floor_colour_378", "floor_colour_1", "floor_colour_15", "floor_colour_0",
-		"floor_colour_7"],
-}
-
-## A submenu's own words, as its row in the menu above says them.
-const SUBMENU_WORDS: Dictionary = {"recent": "Open recent", "import": "Import",
-	"export": "Export", "history": "History", "select_by": "Select by",
-	"show_hide": "Show and hide",
-	"viewpoint": "Viewpoint", "cut_away": "Cut away by", "panels": "Panels",
-	"steps": "Build steps", "booklet": "Booklet page", "booklet_view": "Step's view",
-	"floor": "Floor", "floor_colour": "Baseplate colour",
-	# edges (APP_UX6 #19).
-	"edges_studs": "Edges and studs",
-	# subexport.
-	"compares": "Compare"}
 
 
 ## Everything put on screen: the menus into the bar, the toolbar under it,
@@ -430,6 +271,8 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 		if _sections != null:
 			_sections.sections.dismiss())
 	_define()
+	commands.gate = can
+	_warm_contexts(2.0)
 	# Every move of the pointer reaches the menus with a speed (_pointer_moved).
 	var window: Window = app.get_tree().root if app != null and app.is_inside_tree() else null
 	if window != null and not window.window_input.is_connected(_pointer_moved):
@@ -674,23 +517,11 @@ func reset_panels() -> void:
 			stack.reset()
 
 
-## Define one command.
+## Define one command: its words, key and help, bound to what does it. Its
+## places are the registry's (Commands).
 func _add(name: String, words: String, accel: int, run: Callable,
 		can: Callable = Callable(), tip: String = "") -> Command:
-	# Two commands of one name: the second replaced the first, and its
-	# menu item ran the other one (Edit, Cut ran the cut-away).
-	if _commands.has(name):
-		push_error("two commands are named %s" % name)
-	var command := Command.new()
-	command.name = name
-	command.words = words
-	command.accel = accel
-	command.run = run
-	command.can = can
-	command.tip = tip
-	_commands[name] = command
-	Keymap.learn(name, words, accel)
-	return command
+	return commands.add(name, words, accel, run, can, tip)
 
 
 func _ticked(name: String, ticked: Callable) -> void:
@@ -1761,18 +1592,35 @@ func _define() -> void:
 	_add("tip_held", "Tip the part in hand on its side", KEY_T, func() -> void:
 		builder.tip_held(1)
 		app.call("_refresh_preview"))
-	# Tools
-	for tool: Array in [["select", "Select", KEY_V], ["place", "Place the part in hand", KEY_Q],
-			["move", "Move", 0], ["rotate", "Rotate", 0], ["hinge", "Hinge", 0],
-			["connect", "Connect", KEY_N], ["clone", "Clone", 0], ["paint", "Paint", 0], ["hide", "Hide", 0],
-			["delete", "Delete", 0], ["orbit", "Orbit", KEY_O], ["pan", "Pan", KEY_H],
-			["zoom", "Zoom", KEY_Z]]:
+	# Tools, each with what a click does with it: its tooltip on the toolbar,
+	# its help in Find a command and the menus.
+	for tool: Array in [["select", "Select", KEY_V,
+				"Where the app rests. Click a part to select it, drag it to move it (Ctrl-drag copies it), drag anywhere else to turn the view, Ctrl-drag a box round several, Alt-click takes a part into hand"],
+			["place", "Place the part in hand", KEY_Q,
+				"The last part back in hand: a click puts one down, and the next; a drag turns the view and puts nothing down. Esc or a right click lets go"],
+			["move", "Move", 0,
+				"Click a part for its arrows and drag one to slide it along that axis; click it again to pick it up — the whole selection, if it is in it — and put it down elsewhere"],
+			["rotate", "Rotate", 0,
+				"Click a part for its rings and drag one to turn it about that axis, finer further out; click it again to turn it by the turn step, Shift-click back"],
+			["hinge", "Hinge", 0, "Click a part on a hinge, clip or turntable to swing it about the joint"],
+			["connect", "Connect", KEY_N,
+				"A point on the part, then the point it goes on: with a part in hand, click the pin, hole or bar it goes on by, then the one it goes on. With nothing in hand, click a part of the model first"],
+			["clone", "Clone", 0, "Click a part to hold a copy of it, then click where the copy goes"],
+			["paint", "Paint", 0, "Click a part to paint it the colour in hand"],
+			["hide", "Hide", 0, "Click a part to hide it, to reach what is behind it"],
+			["delete", "Delete", 0, "Click a part to take it off"],
+			["orbit", "Orbit", KEY_O,
+				"A left drag turns the view, wherever it starts. Esc or {mode_select} is back to Select"],
+			["pan", "Pan", KEY_H,
+				"A left drag slides the view, wherever it starts. Esc or {mode_select} is back to Select"],
+			["zoom", "Zoom", KEY_Z,
+				"A left drag up or down zooms; a click zooms in, Shift-click out. Esc or {mode_select} is back to Select"]]:
 		var which: String = tool[0]
 		var made: Command = _add("mode_" + which,
 			str(tool[1]) + ("" if which == "place" else " tool"), tool[2],
 			(func() -> void: verbs.take_last_part()) if which == "place"
 				else (func() -> void: verbs.view_tool(which)) if EditVerbs.VIEW_TOOLS.has(which)
-				else func() -> void: verbs.set_mode(which))
+				else func() -> void: verbs.set_mode(which), Callable(), str(tool[3]))
 		made.ticked = func() -> bool: return verbs.mode == which
 		made.radio = true
 	_add("measure", "Measure", KEY_U, func() -> void: verbs.ruler(), Callable(),
@@ -1863,43 +1711,13 @@ func _define() -> void:
 			found.needs = str(NEEDS.get(found.name, ""))
 
 
-## What a right click on a part offers: the verbs a person reaches for,
-## each the command Edit or Build has, greyed where it would do nothing.
-## A right click on a part did nothing (brickworks.diy, 2026-10-12).
-## Duplicate, Replace, the same part or colour, the step moves and the
-## swing on a hinge each needed a key or a menu (appux371 A8): here, with
-## their keys, among what selects, hides, copies and changes the part.
-const ON_A_PART: Array = ["ask_claude", "brace", "comments", "together_point", "-", "select_connected", "select_part",
-	"select_colour", "-", "hide", "isolate", "-", "copy", "duplicate", "delete", "-", "paint",
-	"split_parts", "merge_parts",
-	"replace", "printed_versions", "swing", "-", "step_prev", "step_next", "step_to", "make_submodel", "-",
-	"show_properties"]
-
-## The same rows for a finger, the most used first (uprightfit): a finger
-## held on a part on a phone or a tablet opens them as a sheet (This part),
-## where at 1024 x 768 the list was 1006 points tall in a room of 538, and
-## Delete and Paint stood at its foot behind Comment, Point and the three
-## Selects (railfit's measure). Nothing in the app counts which row is chosen
-## (docs/ANALYTICS.md: a menu's items are not counted yet), so the order is
-## reasoned from what a part under a finger is held for: first the four
-## edits of the part itself (Delete, Paint, Duplicate, Copy); then what
-## changes it in place (Replace, Swing, its printed versions, split and
-## merge); then what is seen (Hide, Isolate); then what is selected by it;
-## then where it is built (the steps, a sub-assembly); then talk about it
-## (Comment, Point, Ask Claude, Brace); its properties last. The desktop's
-## right-click menu keeps ON_A_PART's order. Holds exactly ON_A_PART's
-## commands (tests/test_part_sheet_order.py).
-const ON_A_PART_BY_USE: Array = ["delete", "paint", "duplicate", "copy", "replace", "swing", "printed_versions",
-	"split_parts", "merge_parts", "hide", "isolate", "select_connected", "select_part", "select_colour",
-	"step_prev", "step_next", "step_to", "make_submodel", "comments", "together_point", "ask_claude", "brace",
-	"show_properties"]
-
-## A row's words on a part where the menus' would not say it: Select by's
-## "Same part" there is the same as the part clicked.
-const ON_A_PART_WORDS: Dictionary = {"comments": "Comment on it…",
-	"select_connected": "Select everything joined to it",
-	"select_part": "Select the same part", "select_colour": "Select the same colour"}
-var context: PopupMenu
+## The right-click menus made so far, by what was clicked (Commands.CONTEXT:
+## "part", "group", "step", "empty"), each made the first time it opens and
+## again after the menus are ([method _fill_again]).
+var _contexts: Dictionary = {}
+## The menu on a part, once made: words_shown and the probes read it.
+var context: PopupMenu:
+	get: return _contexts.get("part")
 var _brace_id: int = -1
 
 
@@ -1929,34 +1747,101 @@ func _replace() -> void:
 		if phone == null else "Choose the part to put in its place: a tap on one in Like this swaps it")
 
 
-## The menu for a part, at a point on the screen, for the selection the
-## right click left: the part, or the selection it is in.
-func open_context(at: Vector2) -> void:
-	if context == null:
-		context = PopupMenu.new()
-		_fill(context, ON_A_PART)
-		for name: String in ON_A_PART_WORDS:
-			context.set_item_text(item_index(context, name), ON_A_PART_WORDS[name])
-		context.id_pressed.connect(_on_id)
-		var brace_at: int = item_index(context, "brace")
-		_brace_id = context.get_item_id(brace_at) if brace_at != -1 else -1
-		add_child(context)
-	# Ask Claude to brace this is on the menu only while View, Stress shows
-	# the part weak, under Ask Claude about this….
-	var bracing: int = item_index(context, "brace")
-	if can("brace") and bracing == -1 and _brace_id != -1:
-		context.add_item((_commands["brace"] as Command).words, _brace_id)
-		context.set_item_tooltip(context.item_count - 1, (_commands["brace"] as Command).tip)
-		context.set_item_index(context.item_count - 1, item_index(context, "ask_claude") + 1)
-	elif not can("brace") and bracing != -1:
-		context.remove_item(bracing)
-	# pointat: Point it out to the others, only in a session, under Comment on it….
-	_row_while(context, "together_point", "comments", _in_together())
-	_refresh(context)
-	# Painting is with the colour in hand: which one, said.
-	context.set_item_text(item_index(context, "paint"),
-		"Paint with %s" % library.color(builder.held_color).name)
-	TouchSizing.popup_beside(context, at, false)
+## The right-click menu for [param kind] at a point on the screen: on a part
+## for the selection the click left (the part, or the selection it is in),
+## on a sub-assembly taken whole ("group"), on a step of the timeline, or on
+## empty space round the model. Every row is its command's own, under its own
+## words, as Commands.CONTEXT lists it; the rows with a picture show it.
+func open_context(at: Vector2, kind: String = "part") -> void:
+	if not Commands.CONTEXT.has(kind):
+		return
+	var menu: PopupMenu = _context_of(kind)
+	if kind == "part":
+		# Ask Claude to brace this is on the menu only while View, Stress
+		# shows the part weak, under Ask Claude about this….
+		var bracing: int = item_index(menu, "brace")
+		if can("brace") and bracing == -1 and _brace_id != -1:
+			menu.add_item((_commands["brace"] as Command).words, _brace_id)
+			menu.set_item_tooltip(menu.item_count - 1, (_commands["brace"] as Command).tip)
+			menu.set_item_index(menu.item_count - 1, item_index(menu, "ask_claude") + 1)
+		elif not can("brace") and bracing != -1:
+			menu.remove_item(bracing)
+		# pointat: Point it out to the others, only in a session, under Comments….
+		_row_while(menu, "together_point", "comments", _in_together())
+	_refresh(menu)
+	# Painting is with the colour in hand: its swatch on the row, its name in
+	# the row's tooltip, the row's words the command's own.
+	var paint: int = item_index(menu, "paint")
+	if paint != -1:
+		var colour: PartLibrary.BrickColor = library.color(builder.held_color)
+		menu.set_item_icon(paint, _swatch(colour.shown, 16.0))
+		menu.set_item_tooltip(paint, "%s. %s" % [tr("With %s") % tr(colour.name),
+			tr((_commands["paint"] as Command).tip)])
+	TouchSizing.popup_beside(menu, at, false)
+
+
+## The right-click menu for [param kind], made from Commands.CONTEXT the
+## first time it is wanted: its rows, their keys and their pictures.
+func _context_of(kind: String) -> PopupMenu:
+	var menu: PopupMenu = _contexts.get(kind)
+	if menu != null:
+		return menu
+	menu = PopupMenu.new()
+	menu.name = "context_" + kind
+	_fill(menu, Commands.CONTEXT[kind])
+	menu.id_pressed.connect(_on_id)
+	var density: float = Icons.density(model_area)
+	for index: int in menu.item_count:
+		var found: Command = _commands.get(_row_name(menu, index))
+		if found != null and not found.icon.is_empty():
+			menu.set_item_icon(index, Icons.icon_for(Toolbar.TOOLS + found.icon + ".svg", 16.0, density))
+	if kind == "part":
+		var brace_at: int = item_index(menu, "brace")
+		_brace_id = menu.get_item_id(brace_at) if brace_at != -1 else -1
+	add_child(menu)
+	_contexts[kind] = menu
+	return menu
+
+
+## The right-click menus made ahead, one a frame, once the start has settled:
+## the first right click then opens its menu at once, its pictures drawn
+## (the part's took 61 ms the first time, 18 without them, cmdregistry).
+## Made again after the menus are ([method _fill_again]), the same way.
+func _warm_contexts(seconds: float) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
+	await tree.create_timer(seconds).timeout
+	for kind: String in Commands.CONTEXT:
+		if not is_inside_tree():
+			return
+		var started: int = Time.get_ticks_usec()
+		_context_of(kind)
+		contexts_made_ms = maxf(contexts_made_ms, (Time.get_ticks_usec() - started) / 1000.0)
+		await tree.process_frame
+	contexts_made = true
+
+
+## Whether every right-click menu is made ([method _warm_contexts]), and the
+## longest any took in its frame, in ms (command_parity_probe holds it to 16).
+var contexts_made: bool = false
+var contexts_made_ms: float = 0.0
+
+
+## The command on a menu's row [param index], or "" for a line or a submenu.
+func _row_name(popup: PopupMenu, index: int) -> String:
+	var id: int = popup.get_item_id(index)
+	return _ids[id] if not popup.is_item_separator(index) and id >= 0 and id < _ids.size() else ""
+
+
+## A square of [param colour] [param tall] units across, for a menu row.
+func _swatch(colour: Color, tall: float) -> ImageTexture:
+	var pixels: int = maxi(roundi(tall * Icons.density(model_area)), 1)
+	var image := Image.create(pixels, pixels, false, Image.FORMAT_RGBA8)
+	image.fill(Color(colour, 1.0))
+	var texture := ImageTexture.create_from_image(image)
+	texture.set_size_override(Vector2i(roundi(tall), roundi(tall)))
+	return texture
 
 
 ## Where a command is in one menu: each menu that lists a command has an
@@ -2190,11 +2075,15 @@ static func submenu_timer(popup: PopupMenu) -> Timer:
 
 
 func _fill(popup: PopupMenu, items: Array) -> void:
+	# The theme's Menu (themecore's type variation), where the project's
+	# theme has one; PopupMenu's own until it does.
+	popup.theme_type_variation = &"Menu"
 	popup.add_theme_font_size_override("font_size", 13)
 	popup.submenu_popup_delay = SUBMENU_DELAY
 	for item: String in _shown(items):
-		if item == "-":
-			popup.add_separator()
+		if item.begins_with("-"):
+			# "-Select": a line with words over the rows after it.
+			popup.add_separator(item.substr(1))
 		elif item.begins_with(">"):
 			var sub := PopupMenu.new()
 			var kind: String = item.substr(1)
@@ -2252,10 +2141,10 @@ func _shown(items: Array) -> Array:
 			continue
 		if EARLY_COMMANDS.has(item) and not str(EARLY_COMMANDS[item]) in early:
 			continue
-		if item == "-" and (out.is_empty() or out.back() == "-"):
+		if item.begins_with("-") and (out.is_empty() or str(out.back()).begins_with("-")):
 			continue
 		out.append(item)
-	while not out.is_empty() and out.back() == "-":
+	while not out.is_empty() and str(out.back()).begins_with("-"):
 		out.pop_back()
 	return out
 
@@ -2274,18 +2163,9 @@ func app_rows() -> Array:
 	return out
 
 
-## The menus as a phone's More lists them (PhoneShell). The app's menu's
-## rows go under Help too, where About and the docs were before the phone's
-## bar had the mark; finding a command by typing is for a keyboard.
+## The menus as a phone's More lists them: Commands.touch_menus.
 static func touch_menus() -> Array:
-	var out: Array = []
-	for menu: Array in MENUS:
-		var items: Array = menu[1]
-		if str(menu[0]) == "Help":
-			items = items + ["-"] + APP_MENU.filter(func(item: String) -> bool:
-				return item != "palette")
-		out.append([menu[0], items])
-	return out
+	return Commands.touch_menus()
 
 
 ## Settings, Assistant (AI): the menus and the menu on a part made again,
@@ -2342,9 +2222,11 @@ func _fill_again() -> void:
 	var app_menu: PopupMenu = bar.mark.get_popup()
 	app_menu.clear(true)
 	_fill(app_menu, app_rows())
-	if context != null:
-		context.queue_free()
-		context = null
+	for kind: String in _contexts:
+		(_contexts[kind] as PopupMenu).queue_free()
+	_contexts.clear()
+	contexts_made = false
+	_warm_contexts(0.5)
 
 
 ## A row's key, as the keymap has it now (Keymap): a key the menu can

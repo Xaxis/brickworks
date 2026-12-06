@@ -20467,3 +20467,24 @@ msgstr "Sin guardar"
 
 msgid "What a part snaps to, and how far a turn goes: click to choose"
 msgstr "A qué se ajusta una pieza y cuánto gira: haz clic para elegir"
+
+msgid "Transform"
+msgstr "Transformar"
+
+msgid "Toolbar"
+msgstr "Barra de herramientas"
+
+msgid "Menu on a part"
+msgstr "Menú en una pieza"
+
+msgid "Menu on a sub-assembly"
+msgstr "Menú en un subconjunto"
+
+msgid "Menu on a step"
+msgstr "Menú en un paso"
+
+msgid "Menu on empty space"
+msgstr "Menú en un espacio vacío"
+
+msgid "With %s"
+msgstr "Con %s"

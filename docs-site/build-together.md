@@ -53,7 +53,7 @@ Open the link someone sent you and sign in. Or paste it in **File › Build toge
 
 ### Comments on parts {#comments}
 
-Select a part, then **File › Comments…** (or right-click the part, **Comment on it…**), write in **Say something about this part**, and press **Pin**. A numbered dot in your colour stands over the part and moves with it. Press it to read the comment, and **Resolve** when it is done with; [[Ctrl+Z]] brings it back. **File › Comments…** lists them all, each with **Show**; tick **Show resolved** for the resolved ones, each with **Open again**.
+Select a part, then **File › Comments…** (or right-click the part, **Comments…**), write in **Say something about this part**, and press **Pin**. A numbered dot in your colour stands over the part and moves with it. Press it to read the comment, and **Resolve** when it is done with; [[Ctrl+Z]] brings it back. **File › Comments…** lists them all, each with **Show**; tick **Show resolved** for the resolved ones, each with **Open again**.
 
 Comments are kept in the model's file, so saving, opening and sharing by link keep them; a shared model's page does not show them. In a session everyone 13 and over sees them as they are pinned.
 
