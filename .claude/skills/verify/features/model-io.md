@@ -858,16 +858,35 @@ Whether what you built is still there tomorrow, and still means the same thing.
   "Market Stall" saves into stall.ldr; a name typed in the field since is a
   Save as. The bound name (`FileBinding.name`) is said only by an open, a Save,
   a Save as or a rename (`know_renamed(path, name)`): Keep mine, a restore
-  (the journal line's and record's `bound_as`) and a session's save of the own
+  (the journal's and record's `bound_as`) and a session's save of the own
   file carry it (bindrev F2). The reload offer carries the document's id, its
   file and the bytes it was raised over (`ReloadOffer._doc`, `_path`, `_seen`;
   `keep_mine(path, seen)`), names the file's model (`own_name`), and is not
-  raised while the name typed addresses another file. The autosave's first
-  line `0 !BRICKWORKS JOURNAL {title, file, bound_as, known_sha}` holds the
-  binding in the work's own write (`ModelStore.journal_line`, `_bind_journal`),
-  never opened into a model (`without_journal`). `src/dev/docbind_probe.gd`
-  (docbind2's cases: apartundo, moment, rename, versions, replace); the
-  reviews' gaterev, saverev, twinrev, reoprev and bindrev probes.
+  raised while the name typed addresses another file. A file a session wrote
+  apart that still holds what it wrote is the model's, not another's, to the
+  person's Save of that name (bindrev2 N1); the copy of work a start could not
+  open is written apart, never bound (`_keep_unopened`, bindrev2 N2).
+- `the journal beside the autosave, never in a model` (docbind3, bindrev2 F1:
+  docbind2 wrote `0 !BRICKWORKS JOURNAL {...}` first in the autosave, and Undo
+  of an open then Save wrote it as line 1 of the person's file): the journal
+  `{title, doc, file, bound_as, known_sha | unread}` lives in
+  `sessions/<tab>/autosave_journal.json` (`ModelStore.JOURNAL_FILE`), one
+  entry per autosave named by its bytes' SHA-256 (`autosave_sha`), the newest
+  4 kept, written in the frame the autosave lands and before it
+  (`_journal_ahead`, from `_moved_over` and `_write_made`), so a kill between
+  the two leaves the older autosave beside a journal that still names it. A
+  restore whose record names another autosave binds by it
+  (`_bind_restored`, `_bind_journal`). Every read of the autosave or of a copy
+  set aside for Undo of an open is `ModelStore.read_kept` (`_autosaved`,
+  `_autosave_sum_now`, `_set_aside`'s `_copy_kept`, `reopen`), which takes off
+  the line an older build wrote first (`LEGACY_JOURNAL`) and reads it as that
+  autosave's journal. `tests/test_journal_out_of_models.py` fails the build if
+  any app script holds the line's text but that constant, uses the constant
+  outside `read_kept`, or reads the autosave raw. `src/dev/docbind_probe.gd`
+  journal (sidecar, apart, foreign, legacy with an undone open);
+  `src/dev/bindrev2_probe.gd` journalopen (both rounds), typedmcp, unopened.
+  docbind_probe's other cases (docbind2: apartundo, moment, rename, versions,
+  replace); the reviews' gaterev, saverev, twinrev, reoprev and bindrev probes.
 - `Save writes only into its own file` (viewfix, 2026-11-24, viewreview F1):
   Save writes unasked only into the saved model the working model is: the one
   it was opened from or last saved to (`ModelStore._known_path`,

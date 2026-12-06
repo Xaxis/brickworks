@@ -296,41 +296,73 @@ func _case_doc() -> void:
 	_check("the next document writes none of the last one's files", not second and _bytes(apart) == mine)
 
 
-func _autosave_text() -> String:
-	return FileAccess.get_file_as_string(ModelStore.autosave()) \
-		if FileAccess.file_exists(ModelStore.autosave()) else ""
+## The newest journal entry in [param journal_file] that names the autosave
+## whose bytes hash to [param sha], {} for none.
+static func _journal_entry(journal_file: String, sha: String) -> Dictionary:
+	var reading := JSON.new()
+	if reading.parse(_bytes(journal_file).get_string_from_utf8()) != OK or not reading.data is Dictionary:
+		return {}
+	var found: Dictionary = {}
+	for entry: Variant in (reading.data as Dictionary).get("journal", []):
+		if entry is Dictionary and str((entry as Dictionary).get("autosave_sha", "")) == sha:
+			found = entry
+	return found
 
 
-## The autosave's journal line, and a restore whose record is beside another
-## autosave.
+## The autosave's journal (docbind3: beside it, never in it), and a restore
+## whose record is beside another autosave; an autosave an older build wrote
+## with the journal line first (docbind, docbind2) read by that line, which
+## never reaches the model, a copy set aside for Undo of an open, or a file.
 func _case_journal() -> void:
 	var own_file: String = TabSession.path(ModelStore.OWN_FILE)
+	var constants: Dictionary = (_store.get_script() as Script).get_script_constant_map()
+	var journal_file: String = TabSession.path(str(constants.get("JOURNAL_FILE", "autosave_journal.json")))
 	var path: String = await _fresh(_small("Journal"), "Journal.ldr")
 	_store.keeps = true
 	_paint(0)
 	_store.write_now()
 	await _frames(10)
 	_store.keeps = false
-	var auto: String = _autosave_text()
-	var first: String = auto.get_slice("\n", 0)
-	print("  the autosave's first line: %s" % first.left(200))
-	if _branch:
-		var said: Dictionary = _store.call("journal_of", auto)
-		_check("the autosave's first line holds the binding: its file and the SHA-256 it was made against",
-			str(said.get("file", "")) == "Journal.ldr"
-			and str(said.get("known_sha", "")) == _fb.sha_of(_bytes(path)))
 	var work: PackedByteArray = _bytes(ModelStore.autosave())
-	for variant: String in ["apart_same", "apart_changed"]:
+	var auto: String = work.get_string_from_utf8()
+	print("  the autosave's first line: %s" % auto.get_slice("\n", 0).left(200))
+	_check("the autosave holds the model alone: no journal line, its first line the model's",
+		not auto.contains("!BRICKWORKS JOURNAL") and auto.begins_with("0 Journal"))
+	var journal_bytes: PackedByteArray = _bytes(journal_file)
+	if _branch:
+		var entry: Dictionary = _journal_entry(journal_file, ModelStore.sha256_of(work))
+		print("  its journal: %s" % JSON.stringify(entry).left(300))
+		_check("the journal beside it names it by its SHA-256 and holds the binding: its file and the SHA-256 it was made against",
+			str(entry.get("file", "")) == "Journal.ldr" and str(entry.get("known_sha", "")) == _fb.sha_of(_bytes(path)))
+		_check("…and the document it is", not str(entry.get("doc", "")).is_empty()
+			and str(entry.get("doc", "")) == str(_store.get("doc_id")))
+	# As docbind and docbind2 wrote the autosave: the journal line first.
+	var legacy_line: String = "0 !BRICKWORKS JOURNAL " + JSON.stringify({"title": "Journal",
+		"file": "Journal.ldr", "bound_as": "Journal", "known_sha": ModelStore.sha256_of(_small("Journal"))}) + "\n"
+	for variant: String in ["apart_same", "apart_changed", "foreign", "legacy_same", "legacy_changed"]:
 		_main.call("clear_model")
 		await _frames(4)
 		_put(MODELS + "Journal.ldr", _small("Journal"))
-		_put(ModelStore.autosave(), work)
+		var legacy: bool = variant.begins_with("legacy")
+		if legacy:
+			var old: PackedByteArray = legacy_line.to_utf8_buffer()
+			old.append_array(work)
+			_put(ModelStore.autosave(), old)
+			DirAccess.remove_absolute(journal_file)
+		elif variant == "foreign":
+			# A journal that names other bytes only: it says nothing of this work.
+			_put(ModelStore.autosave(), work)
+			_put(journal_file, JSON.stringify({"journal": [{"autosave_sha": "0".repeat(64), "title": "Journal",
+				"file": "Journal.ldr", "known_sha": ModelStore.sha256_of(_small("Journal"))}]}).to_utf8_buffer())
+		else:
+			_put(ModelStore.autosave(), work)
+			_put(journal_file, journal_bytes)
 		# The record stored beside another autosave than this one (the web's
 		# copy stored one without the other; a kill between their writes).
 		_put(own_file, JSON.stringify({"title": "Journal", "file": "Journal.ldr",
 			"known": ModelStore.md5_of(_small("Journal")), "autosave": "0".repeat(32)}).to_utf8_buffer())
 		var theirs: PackedByteArray = _mutate(_small("Journal"))
-		if variant == "apart_changed":
+		if variant.ends_with("changed"):
 			_put(path, theirs)
 		var held: PackedByteArray = _bytes(path)
 		var back: int = _store.restore()
@@ -338,23 +370,48 @@ func _case_journal() -> void:
 		_bar._name.text = _store.title
 		print("  %s: restored %d as “%s”, file %s, unread %s" % [variant, back, _store.title,
 			str(_store.get("_known_path")).get_file(), _store.known_unread()])
+		if legacy:
+			# Set aside by an open, then the open undone: the copy read as the
+			# autosave is ([method ModelStore.read_kept]).
+			_store.keeps = true
+			_put(MODELS + "Other.ldr", _small("Other"))
+			# The copy is the autosave's (copied, not made again) while it holds the model.
+			print("  %s: the autosave holds the model %s, an autosave pending %s" % [variant,
+				_store.get("_autosave_is_model"), _store.get("_pending")])
+			var placed: int = await _bar.open_with_progress(MODELS + "Other.ldr")
+			if placed >= 0:
+				_bar.opened.emit(placed)
+			await _settled()
+			var copies: Array = _store.opened_over
+			var copy: String = _bytes(str(copies.back()["path"])).get_string_from_utf8() if not copies.is_empty() else ""
+			_check("%s: the copy an open sets aside is the model, no journal line (%d bytes)" % [variant, copy.length()],
+				not copy.is_empty() and not copy.contains("!BRICKWORKS JOURNAL") and copy.begins_with("0 Journal"))
+			var undone: bool = await _bar.reopen()
+			await _settled()
+			_store.keeps = false
+			_bar._name.text = _store.title
+			print("  %s: open undone %s, “%s”, file %s, unread %s" % [variant, undone, _store.title,
+				str(_store.get("_known_path")).get_file(), _store.known_unread()])
+			_check("%s: the undo of the open put Journal back" % variant, undone and _store.title == "Journal")
 		_paint(1)
 		var saved: bool = await _save()
 		var after: PackedByteArray = _bytes(path)
 		print("  %s: first Save %s; refused \"%s\"" % [variant, saved, _store.refused.left(140)])
-		if variant == "apart_same":
-			_check("record beside another autosave, the file as the work knew it: the first Save writes, unasked",
-				saved and after != held)
-			_check("the journal line is not in the person's file",
-				not after.get_string_from_utf8().contains("JOURNAL"))
+		if variant.ends_with("same"):
+			_check("%s: record beside another autosave, the file as the work knew it: the first Save writes, unasked"
+				% variant, saved and after != held)
+			_check("%s: no journal line in the person's file, its first line the model's" % variant,
+				not after.get_string_from_utf8().contains("JOURNAL") and after.get_string_from_utf8().begins_with("0 Journal"))
+			_check("%s: …every part in it" % variant, after.get_string_from_utf8().count("3001.dat") == 3)
 		else:
-			_check("record beside another autosave, the file changed since: the first Save asks, theirs kept",
-				not saved and after == held)
+			_check("%s: the file changed since, or nothing names this work: the first Save asks, theirs kept"
+				% variant, not saved and after == held)
 		var offer: ReloadOffer = _main.get("_reload_offer")
 		if offer != null:
 			offer.dismiss()
-	if FileAccess.file_exists(own_file):
-		DirAccess.remove_absolute(own_file)
+	for file: String in [own_file, journal_file]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(file)
 
 
 ## The offer carries the document it was raised for.

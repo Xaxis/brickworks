@@ -606,7 +606,7 @@ func _land(got: Dictionary, path: String) -> void:
 		got["edited"] = true
 		return
 	if _written.edits() == int(got["edits"]):
-		if _moved_over(part, path):
+		if _moved_over(part, path, str(got.get("sha", "")), got.get("journal", {})):
 			got["wrote"] = int(got["size"])
 		return
 	_drop_held()
@@ -617,7 +617,8 @@ func _land(got: Dictionary, path: String) -> void:
 		_held = {"path": held, "to": path, "ticket": ticket, "at": int(got["at"]),
 			"after": _dirty_at, "size": int(got["size"]), "sha": str(got.get("sha", "")),
 			"title": str(got["title"]), "file": str(got["file"]), "known_sum": str(got["known_sum"]),
-			"md5": str(got.get("md5", "")), "doc": str(got.get("doc", ""))}
+			"md5": str(got.get("md5", "")), "doc": str(got.get("doc", "")),
+			"journal": got.get("journal", {})}
 	got["edited"] = true
 
 
@@ -644,8 +645,11 @@ func _model_left() -> void:
 
 
 ## [param part] moved over the autosave [param path], as a write of it: no
-## snapshot made before it lands after it, nor one held.
-func _moved_over(part: String, path: String) -> bool:
+## snapshot made before it lands after it, nor one held. Its journal
+## [param said] written beside it first, named by the bytes' SHA-256
+## [param sha] ([method _journal_ahead]).
+func _moved_over(part: String, path: String, sha: String, said: Dictionary) -> bool:
+	_journal_ahead(sha, said)
 	_written.lock.lock()
 	var moved: bool = DirAccess.rename_absolute(part, path) == OK
 	if moved:
@@ -693,7 +697,7 @@ func _land_held() -> void:
 	var held: Dictionary = _held
 	_held = {}
 	var path: String = str(held["to"])
-	if not _moved_over(str(held["path"]), path):
+	if not _moved_over(str(held["path"]), path, str(held["sha"]), held.get("journal", {})):
 		return
 	_tell_page_wrote_as(path, int(held["size"]), str(held["sha"]))
 	_keep_own_file(str(held["title"]), str(held["known_sum"]), str(held.get("md5", "")),
@@ -773,11 +777,11 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 		if copy is BrickWorld:
 			(copy as BrickWorld).library = reading
 	twin._patch_or_stop = patch_or_stop
-	# The autosave's journal line as the work is at the moment ([method journal_line]).
-	twin._journal_said = journal_line(title_now) if not write_to.is_empty() else ""
+	# And the autosave's journal as the work is at the moment ([method journal_said]):
+	# written beside it as it lands ([method _land]), never into it.
 	var got: Dictionary = {"moment": _model_now(), "dirty_at": _dirty_at,
 		"at": Time.get_ticks_msec(), "title": title_now, "file": known, "known_sum": known_sum,
-		"doc": doc}
+		"doc": doc, "journal": journal_said(title_now) if not write_to.is_empty() else {}}
 	var said: Dictionary = world.snapshot_said.duplicate()
 	said["store_ms"] = (Time.get_ticks_usec() - began) / 1000.0
 	var edits: int = file.edits()
@@ -999,9 +1003,8 @@ func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, fo
 		return out
 	# Written beside it, whole; moved over it on the main thread (as
 	# PartForge moves a part's file), so it lands between frames, with what
-	# the person did since known, and nothing meets it half written. Its
-	# journal line first, as the snapshot's moment said it (_journal_said).
-	var bytes: PackedByteArray = (_journal_said + text).to_utf8_buffer()
+	# the person did since known, and nothing meets it half written.
+	var bytes: PackedByteArray = text.to_utf8_buffer()
 	var written: FileAccess = FileAccess.open(part, FileAccess.WRITE)
 	if written == null:
 		return out
@@ -1009,7 +1012,9 @@ func _made_on_worker(title_now: String, with_steps: bool, worked: Dictionary, fo
 	written.close()
 	out["part"] = part
 	out["size"] = bytes.size()
-	out["sha"] = sha256_of(bytes) if OS.has_feature("web") else ""
+	# Their SHA-256: what the journal names this autosave by ([constant
+	# JOURNAL_FILE]), and on the web what the page is told.
+	out["sha"] = sha256_of(bytes)
 	# And their MD5, which the record beside the autosave names it by
 	# ([method _keep_own_file]): hashed here, off the frame it lands in.
 	out["md5"] = md5_of(bytes)
@@ -1174,21 +1179,17 @@ func _autosaved() -> String:
 	unrestored = ""
 	left_empty = false
 	var path: String = autosave()
-	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path) \
-		if FileAccess.file_exists(path) else PackedByteArray()
-	# And the record beside it, with it: what binds the work it holds
-	# ([method _bind_restored]), read before the open's waits.
-	_left = _left_beside(bytes)
+	var kept: Kept = read_kept(path)
+	# And the record and the journal beside it, with it: what binds the work it
+	# holds ([method _bind_restored]), read before the open's waits.
+	_left = _left_beside(kept)
 	_sweep_leftovers(path)
-	if not bytes.is_empty() and not first_visit_example.is_empty() \
-			and bytes == FileAccess.get_file_as_bytes(first_visit_example):
+	# The model's bytes, not the file's: an autosave an older build wrote with
+	# its journal line first was never the example byte for byte (bindrev2 N3).
+	if not kept.model.is_empty() and not first_visit_example.is_empty() \
+			and kept.model == FileAccess.get_file_as_bytes(first_visit_example):
 		return ""
-	var text: String = LdrModel.text_of(bytes) if FileAccess.file_exists(path) else ""
-	# Its journal line: the file the work is, as it was made against it, in the
-	# work's own write ([constant JOURNAL_META]). Read here, and the work opened
-	# without it.
-	_left["journal"] = journal_of(text)
-	text = without_journal(text)
+	var text: String = LdrModel.text_of(kept.model) if kept.found else ""
 	if text.is_empty() or LdrModel.placing_at(text) >= 0:
 		return text
 	var name: String = title_in(text, "")
@@ -1290,7 +1291,11 @@ func _keep_unopened(text: String, why: String) -> void:
 	if not FileAccess.file_exists(same) \
 			or _brick_lines(FileAccess.get_file_as_string(same)) != _brick_lines(text):
 		kept = unused_name("%s - could not open" % name)
-		if not NewerBuild.may_write(saved_path(kept)) or not _store(saved_path(kept), text):
+		# Written apart from the model, as keep_unopened_copy writes a link's:
+		# never its file. Bound to it (_store), Save of the model called as the
+		# work wrote the person's new work over the only copy of what this build
+		# could not open (bindrev2 N2).
+		if not NewerBuild.may_write(saved_path(kept)) or not _write_saved(saved_path(kept), text):
 			keeps = false
 			# Whole sentences, so each language words its own tab and window
 			# (a German "dieser Tab", "dieses Fenster"), not a word put in.
@@ -1302,6 +1307,8 @@ func _keep_unopened(text: String, why: String) -> void:
 			push_warning("could not keep the working model that did not open: " + why)
 			not_restored.emit(unrestored)
 			return
+		# The account is sent it too (CloudModels), as any save of the person's.
+		kept_save.emit(saved_path(kept))
 	# As File › Open lists it: by its file's name.
 	unrestored = ("Your last model, “%s”, could not be opened: %s. It is kept as it was, "
 		+ "as “%s” in File › Open.") % [name, why, saved_path(kept).get_file().get_basename()]
@@ -1668,7 +1675,7 @@ func keep_mine(path: String, seen: String = "") -> void:
 ## time before the read: a write after it moves the file's time on, and is
 ## looked at ([method _changed_since_known]). [param name]: the model's name as
 ## that file ([member FileBinding.name]): the title an open gave it, the name a
-## restore's journal line says.
+## restore's journal says.
 func _know_read(path: String, bytes: PackedByteArray, time: int, name: String) -> void:
 	binding = FileBinding.of_bytes(path, bytes, time)
 	binding.name = name
@@ -1881,6 +1888,13 @@ func _saved_over_another(path: String, name: String, over: bool) -> bool:
 	taken = ""
 	refused = ""
 	if over or is_own_file(path) or not FileAccess.file_exists(path):
+		return false
+	# A file this model wrote apart from its own ([member _apart]: a session's
+	# save_model of the name typed) that still holds what it wrote is this
+	# model's, not another's: asked about, the person was told it was "not it"
+	# (bindrev2 N1). The write compares the bytes again ([method _gate_write]).
+	var apart: FileBinding = _apart.get(path)
+	if apart != null and apart.holds_known():
 		return false
 	taken = name
 	refused = "“%s” is a saved model already, and this is not it: not saved" % name
@@ -3021,11 +3035,7 @@ var not_opened: String = ""
 ## here when not given); "" with [member not_opened] saying why when there
 ## is none to open.
 func _file_text(path: String, bytes: PackedByteArray = PackedByteArray()) -> String:
-	# An autosave's own first line is no part of the model (a copy of one kept
-	# for Undo of an open, [method _set_aside]): never opened into it, so never
-	# written into a file of the person's.
-	var text: String = without_journal(LdrModel.text_of(bytes if not bytes.is_empty()
-		else FileAccess.get_file_as_bytes(path)))
+	var text: String = LdrModel.text_of(bytes if not bytes.is_empty() else FileAccess.get_file_as_bytes(path))
 	if not text.is_empty():
 		return text
 	not_opened = ("there is no such file" if not FileAccess.file_exists(path)
@@ -3098,7 +3108,7 @@ func _set_aside(paced: bool) -> void:
 		int(Time.get_unix_time_from_system() * 1000.0), _asides])
 	_hear()
 	var kept: bool = _autosave_is_model and not _pending and not _autosaving \
-		and DirAccess.copy_absolute(autosave(), path) == OK
+		and _copy_kept(autosave(), path)
 	if not kept:
 		var text: String = await _model_text(paced)
 		var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
@@ -3234,7 +3244,10 @@ func reopen(again: bool = false, job: Working.Job = null) -> int:
 		return -1
 	var stack: Array[Dictionary] = undone_over if again else opened_over
 	var entry: Dictionary = stack.back()
-	var text: String = LdrModel.text_of(FileAccess.get_file_as_bytes(str(entry["path"])))
+	# A copy of the autosave, read as one ([method read_kept]): read raw, the
+	# journal line an older build wrote first in it was put back into the model,
+	# and Save wrote it as line 1 of the person's file (bindrev2 F1).
+	var text: String = LdrModel.text_of(read_kept(str(entry["path"])).model)
 	if text.is_empty():
 		not_opened = "its copy could not be read"
 		return -1
@@ -7419,10 +7432,11 @@ func _write_made(path: String, title: String, text: String, keep: bool = false, 
 		_written.lock.lock()
 		_written.ticket += 1
 	var as_written: String = _with_bom(text)
-	# The autosave says, in its own first line, the file the work is and the
-	# bytes it was made against ([method journal_line]): one write, so the two
-	# are never stored apart.
-	var bytes: PackedByteArray = ((journal_line(title) if working else "") + as_written).to_utf8_buffer()
+	var bytes: PackedByteArray = as_written.to_utf8_buffer()
+	# The autosave's journal beside it, first: the file the work is and the
+	# bytes it was made against ([method _journal_ahead]).
+	if working:
+		_journal_ahead(sha256_of(bytes), journal_said(title))
 	var stored: bool = _store_bytes(path, bytes, keep, as_written, binds, over)
 	if working:
 		_written.lock.unlock()
@@ -7466,28 +7480,43 @@ func _write_made(path: String, title: String, text: String, keep: bool = false, 
 ## autosave never stored) from a change made elsewhere: each start asked,
 ## in words that were not true, and Reload dropped the newest work (rfrev2 N1).
 const OWN_FILE := "autosave_file.json"
-## The autosave's own first line (docmodel.md, section 3.3: each document's
-## journal): {"title", and for a saved model "file" (in SAVE_DIR) and
+## The autosave's journal (docmodel.md, section 3.3: each document's journal):
+## for each of the last autosaves, named by the SHA-256 of its bytes
+## ("autosave_sha"), the file its work is and what that held as the work was
+## made against it ([method journal_said]). Its own file beside the autosave,
+## never a line in it: the app says nothing about a model inside the model's
+## text. docbind put it there, first in the autosave, and every raw read of the
+## autosave or of a copy of one carried it into a model (bindrev2 F1: Undo of
+## an open, then Save, wrote it as line 1 of the person's file, one more each
+## round).
+##
+## Written in the frame the autosave lands, before it ([method _journal_ahead]),
+## so the two are never stored apart: a kill between the two writes leaves the
+## autosave before beside a journal that still names it (the entries before are
+## kept), and the web's copy, which lists the files it stores at one moment and
+## takes them at another, finds the two changed in one frame, so both or
+## neither. The record ([constant OWN_FILE]) is written after the autosave, and
+## names it by its MD5: beside another autosave, it says nothing, and the work
+## is bound by its journal instead ([method _bind_restored]).
+const JOURNAL_FILE := "autosave_journal.json"
+## Entries kept: the autosave on disk is the last or the one before it, unless
+## a move over it failed.
+const JOURNALS_KEPT := 4
+## The line docbind and docbind2 (never released) wrote first in the autosave
+## for the journal. Never written: taken off at the one read of an autosave or a
+## copy of one ([method read_kept]), and what it said read as that autosave's
+## journal. tests/test_journal_out_of_models.py fails the build if anything
+## else names it.
+const LEGACY_JOURNAL := "0 !BRICKWORKS JOURNAL "
+
+
+## The journal for the work on the baseplate as it is now, called
+## [param title_now]: {"title", "doc" ([member doc_id]), and for a saved model
+## "file" (in SAVE_DIR), "bound_as" ([member FileBinding.name]) and
 ## "known_sha", the SHA-256 of that file as the work was made against it, or
-## "unread"}. Written in the one write that stores the work, so the two are
-## never stored apart: the record beside it ([constant OWN_FILE]) is a second
-## file, and a restore that found it beside another autosave (the web's copy
-## stored one without the other, a kill between their writes) could only bind
-## the work unread and ask (gaterev G2's "written apart"). No part of the
-## model: never opened into it ([method without_journal]).
-const JOURNAL_META := "0 !BRICKWORKS JOURNAL "
-## A snapshot store's: the journal line its worker writes first in the autosave
-## ([method _made_on_worker]), said at the snapshot's moment.
-var _journal_said: String = ""
-
-
-## [constant JOURNAL_META]'s line for the work on the baseplate as it is now,
-## called [param title_now].
-func journal_line(title_now: String) -> String:
-	# Not the document's id: that comes back only from a record that names
-	# this autosave by its bytes (docspine), and the autosave's own text says
-	# nothing of it.
-	var said: Dictionary = {"title": title_now}
+## "unread"}.
+func journal_said(title_now: String) -> Dictionary:
+	var said: Dictionary = {"title": title_now, "doc": doc_id}
 	if binding != null and binding.path.begins_with(SAVE_DIR):
 		said["file"] = binding.path.trim_prefix(SAVE_DIR)
 		# And the name the model has as that file, which a restore gives back:
@@ -7497,26 +7526,120 @@ func journal_line(title_now: String) -> String:
 			said["unread"] = true
 		else:
 			said["known_sha"] = binding.known_sha
-	return JOURNAL_META + JSON.stringify(said, "", false) + "\n"
+	return said
 
 
-## What [param text]'s journal line says ([constant JOURNAL_META]), {} for none.
-static func journal_of(text: String) -> Dictionary:
-	if not text.begins_with(JOURNAL_META):
-		return {}
-	var cut: int = text.find("\n")
+## [param said] ([method journal_said]) written into the journal as that of the
+## autosave whose bytes hash to [param sha], before those bytes land over it:
+## the newest entry, the newest [constant JOURNALS_KEPT] kept in all. Whole,
+## moved over the last, so a kill in it leaves the last as it was.
+static func _journal_ahead(sha: String, said: Dictionary) -> void:
+	if sha.is_empty() or said.is_empty():
+		return
+	var entries: Array = []
+	for entry: Dictionary in _journal_entries():
+		if str(entry.get("autosave_sha", "")) != sha:
+			entries.append(entry)
+	var mine: Dictionary = said.duplicate()
+	mine["autosave_sha"] = sha
+	entries.append(mine)
+	while entries.size() > JOURNALS_KEPT:
+		entries.pop_front()
+	var path: String = TabSession.path(JOURNAL_FILE)
+	var bytes: PackedByteArray = JSON.stringify({"journal": entries}).to_utf8_buffer()
+	var part: String = path + ".new"
+	var file := FileAccess.open(part, FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_buffer(bytes)
+	file.close()
+	if DirAccess.rename_absolute(part, path) != OK:
+		DirAccess.remove_absolute(part)
+		return
+	_tell_page_wrote(path, bytes)
+
+
+## The journal's entries as stored, oldest first; [] for none.
+static func _journal_entries() -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	var path: String = TabSession.path(JOURNAL_FILE)
+	if not FileAccess.file_exists(path):
+		return entries
 	var reading := JSON.new()
-	var said: String = text.substr(JOURNAL_META.length(),
-		(text.length() if cut < 0 else cut) - JOURNAL_META.length()).strip_edges()
-	return reading.data if reading.parse(said) == OK and reading.data is Dictionary else {}
+	if reading.parse(FileAccess.get_file_as_string(path)) != OK or not reading.data is Dictionary:
+		return entries
+	var listed: Variant = (reading.data as Dictionary).get("journal", [])
+	if listed is Array:
+		for entry: Variant in listed:
+			if entry is Dictionary:
+				entries.append(entry)
+	return entries
 
 
-## [param text] without its journal line, as the model was written.
-static func without_journal(text: String) -> String:
-	if not text.begins_with(JOURNAL_META):
-		return text
-	var cut: int = text.find("\n")
-	return "" if cut < 0 else text.substr(cut + 1)
+## The journal of the autosave [param kept] ([method read_kept]): the newest
+## entry that names its bytes; else what the line an older build wrote first in
+## it said; {} for none.
+static func _journal_of(kept: Kept) -> Dictionary:
+	if not kept.found:
+		return {}
+	var entries: Array[Dictionary] = _journal_entries()
+	if not entries.is_empty():
+		var sha: String = sha256_of(kept.stored)
+		for n: int in range(entries.size() - 1, -1, -1):
+			if str(entries[n].get("autosave_sha", "")) == sha:
+				return entries[n]
+	return kept.legacy
+
+
+## An autosave, or a copy of one (Undo of an open's, [method _set_aside]), as
+## read ([method read_kept]).
+class Kept extends RefCounted:
+	## Whether there was a file.
+	var found: bool = false
+	## The file's bytes as stored: what the record ([constant OWN_FILE]) and the
+	## journal ([constant JOURNAL_FILE]) name it by.
+	var stored := PackedByteArray()
+	## The model's bytes: [member stored] without a journal line an older build
+	## wrote first ([constant LEGACY_JOURNAL]).
+	var model := PackedByteArray()
+	## What that line said, {} for none.
+	var legacy: Dictionary = {}
+
+
+## The one read of an autosave or of a copy of one: every read of either goes
+## through here, and only the model's bytes ([member Kept.model]) are opened,
+## copied or compared as a model.
+static func read_kept(path: String) -> Kept:
+	var kept := Kept.new()
+	kept.found = FileAccess.file_exists(path)
+	if not kept.found:
+		return kept
+	kept.stored = FileAccess.get_file_as_bytes(path)
+	kept.model = kept.stored
+	var head: PackedByteArray = LEGACY_JOURNAL.to_utf8_buffer()
+	if kept.stored.size() < head.size() or kept.stored.slice(0, head.size()) != head:
+		return kept
+	var cut: int = kept.stored.find(10)
+	var reading := JSON.new()
+	if reading.parse(kept.stored.slice(head.size(), kept.stored.size() if cut < 0 else cut)
+			.get_string_from_utf8().strip_edges()) == OK and reading.data is Dictionary:
+		kept.legacy = reading.data
+	kept.model = PackedByteArray() if cut < 0 else kept.stored.slice(cut + 1)
+	return kept
+
+
+## The autosave at [param from] copied to [param to] as its model
+## ([method read_kept]); false where it could not be read or written.
+static func _copy_kept(from: String, to: String) -> bool:
+	var kept: Kept = read_kept(from)
+	if kept.model.is_empty():
+		return false
+	var file := FileAccess.open(to, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_buffer(kept.model)
+	file.close()
+	return true
 
 
 ## What [constant OWN_FILE] was last written with, not written again the same.
@@ -7613,7 +7736,8 @@ static func _saves_of(record: Dictionary) -> Dictionary:
 ## The MD5 of the autosave as it is on disk now, "" for none: what a record
 ## beside it is checked by ([constant OWN_FILE]).
 static func _autosave_sum_now() -> String:
-	return md5_of(FileAccess.get_file_as_bytes(autosave())) if FileAccess.file_exists(autosave()) else ""
+	var kept: Kept = read_kept(autosave())
+	return md5_of(kept.stored) if kept.found else ""
 
 
 func _write_own_file(said: String) -> void:
@@ -7809,9 +7933,9 @@ func _restored_from_save(newer: Dictionary, placed: int) -> int:
 ## Saves goes on being said ([member _saves_said]).
 func _bind_restored(text: String) -> void:
 	var left: Dictionary = _left
-	# The record beside another autosave than this one, or none: the work's own
-	# journal line says which file it is and what that held, in the same write
-	# ([constant JOURNAL_META]).
+	# The record beside another autosave than this one, or none: the work's
+	# journal, which names this autosave by its bytes, says which file it is,
+	# what that held, and the document it was ([constant JOURNAL_FILE]).
 	# A record from before records named their autosave ({title, file}) is read
 	# as it always was; one that names another autosave, or none at all, says
 	# nothing of this work.
@@ -7821,6 +7945,7 @@ func _bind_restored(text: String) -> void:
 	var journal: Dictionary = left.get("journal", {})
 	if apart and not journal.is_empty():
 		_own_file_said = str(left.get("said", ""))
+		_document_from(str(journal.get("doc", "")))
 		_bind_journal(journal)
 		return
 	if not bool(left.get("own", false)):
@@ -7863,7 +7988,7 @@ func _bind_restored(text: String) -> void:
 
 
 ## The name a restore gives back as the model's name as its file
-## ([member FileBinding.name]): what the journal line or the record [param said]
+## ([member FileBinding.name]): what the journal or the record [param said]
 ## says ("bound_as"), never the title the work came back with, which may be a
 ## name typed after the file was bound (bindrev F2). "" when it says none (a
 ## record from before it did): only the name whose file it is addresses it.
@@ -7872,8 +7997,8 @@ static func _bound_as(said: Dictionary) -> String:
 	return bound_as if bound_as is String else ""
 
 
-## The work brought back bound by its own journal line [param journal]
-## ([constant JOURNAL_META]): the file it names known when that holds the
+## The work brought back bound by its journal [param journal]
+## ([constant JOURNAL_FILE]): the file it names known when that holds the
 ## bytes the work was made against, by their SHA-256;
 ## otherwise bound unread, and Save asks. A name that is no file the app names
 ## binds nothing.
@@ -7898,12 +8023,13 @@ func _bind_journal(journal: Dictionary) -> void:
 ## What the last session left beside its autosave, read with the autosave at a
 ## restore ([method _autosaved]), before anything else could change either:
 ## {"own": whether [constant OWN_FILE] was there, "said": its text, "record":
-## it read, "sum": the autosave's MD5, "time": the autosave's last write (s)}.
+## it read, "sum": the autosave's MD5, "time": the autosave's last write (s),
+## "journal": its journal ([method _journal_of])}.
 var _left: Dictionary = {}
 
 
-## [member _left] of the autosave read as [param bytes].
-func _left_beside(bytes: PackedByteArray) -> Dictionary:
+## [member _left] of the autosave read as [param kept] ([method read_kept]).
+func _left_beside(kept: Kept) -> Dictionary:
 	var path: String = TabSession.path(OWN_FILE)
 	var own: bool = FileAccess.file_exists(path)
 	var said: String = FileAccess.get_file_as_string(path) if own else ""
@@ -7911,8 +8037,9 @@ func _left_beside(bytes: PackedByteArray) -> Dictionary:
 	var record: Dictionary = reading.data if own and reading.parse(said) == OK \
 		and reading.data is Dictionary else {}
 	return {"own": own, "said": said, "record": record,
-		"sum": md5_of(bytes) if FileAccess.file_exists(autosave()) else "",
-		"time": FileAccess.get_modified_time(autosave()) if FileAccess.file_exists(autosave()) else 0}
+		"sum": md5_of(kept.stored) if kept.found else "",
+		"time": FileAccess.get_modified_time(autosave()) if kept.found else 0,
+		"journal": _journal_of(kept)}
 
 
 ## The work brought back bound to the saved model at [param path]: known as
@@ -8077,6 +8204,8 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 		var md5: String = str(_save_counted[5]) if made else md5_of(bytes)
 		if binds:
 			_know_written(path, bytes.size(), sha, md5, bound_as)
+			# Its own file now, known by its binding alone.
+			_apart.erase(path)
 		else:
 			_wrote_apart(path, bytes.size(), sha)
 		# Each save kept as a version too, the last 20 (File, Versions…).

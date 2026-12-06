@@ -17,8 +17,8 @@ var path: String = ""
 ## rename of the file, and nothing else. Save under that name writes this
 ## file, whatever the file's own name (stall.ldr of "Market Stall"); a name
 ## typed in the field since is a Save as (ModelStore.save_target). Carried,
-## never taken from the title, by Keep mine, a restore (the autosave's journal
-## line says it, "bound_as") and a session's save of the file: taken so, a
+## never taken from the title, by Keep mine, a restore (the journal beside the
+## autosave says it, "bound_as") and a session's save of the file: taken so, a
 ## typed "Barn" became the bound name at Keep mine or a restart, and Save wrote
 ## the Castle another window had saved (bindrev F2). "" when nothing said it:
 ## only the name whose file this is addresses it then (ModelStore.saved_path).

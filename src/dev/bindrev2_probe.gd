@@ -697,5 +697,9 @@ func _case_journalopen() -> void:
 		print("  INFO second open undone (%s), Save %s: Castle.ldr has %d journal lines, %d parts, first line \"%s\""
 			% [again, saved[0], text.count("!BRICKWORKS JOURNAL"), text.count("3001.dat"),
 			text.get_slice("\n", 0).left(50)])
+		# docbind3: the second round counted too.
+		_check("second round: Castle.ldr has no journal line, its first line the model's, every part",
+			again and not text.contains("!BRICKWORKS JOURNAL") and text.begins_with("0 Castle")
+			and text.count("3001.dat") == 3)
 	_forget_record()
 	_dismiss()
