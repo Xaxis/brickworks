@@ -2020,7 +2020,10 @@ plan with Claude as the client.
   visits the home, the gallery, a model's page, a profile, Talk, the docs
   and /de at 390 and 1280, light and dark, signed out and in, scrolls each
   a screen at a time, and fails a screen with two yellows, a header door
-  not named in the page's language, any link or button saying "Open the
+  not named in the page's language or on two lines from 320 px (where the
+  bar is short the Brickworks word gives way to the cube first; under
+  320 the words may wrap; site_lang_flow holds the same on every page it
+  opens in four languages), any link or button saying "Open the
   app", "Start building", "Open in Brickworks" or "Open Brickworks", and a
   beta bar over 32 px at the top (at 390: not after the footer, or any of
   the top held). `node tools/web/primary_flow.mjs [--root=DIR]

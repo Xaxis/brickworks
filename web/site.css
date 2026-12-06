@@ -493,27 +493,31 @@ a:focus-visible { border-radius: var(--r-1); }
    430 x 844 and 375 x 667 (the lead, 2026-11-23). */
 :root[data-betabar] .site-head .menu-list { max-height: calc(100dvh - var(--betabar-row) - var(--head-h) - var(--s-4)); }
 .site-head:has(details[open]) { z-index: 55; }
-/* Under 900 px the mark, Open the app and Menu fill the bar (the four
+/* Under 900 px the mark, Open the studio and Menu fill the bar (the four
    links and Sign in are on Menu), and the last keeps the page's 16 px
    gutter (design_flow.mjs fails it closer). On a phone the bar's gaps
-   close to 8 px, and Open the app and Menu give a little a side, so the
-   word still fits at 390. Open the app is laid out for the longest of the
-   site's four languages: a label longer than "Open the app" with room to
-   spare ("Ouvrir l'application", "Abrir la aplicación") takes two
-   balanced lines in the same 44 px, never a shorter word, so the word
-   fits at 390 in each. The whole bar fits from 900 px (site356: four
-   links and two buttons, where it was two and two from 600). */
+   close to 8 px, and Open the studio and Menu give a little a side.
+   Open the studio stays on one line in every language (the lead,
+   2026-12-06: two lines beside Menu at 390 read as a cramped bar): it
+   never shrinks, so where the bar is short of room the mark gives it up,
+   its word wrapping out of sight to leave the cube (the mark's rule
+   above), never the button's words. Under 320 px (a folded phone), where
+   the cube alone still leaves no room for one line beside Menu, the words
+   take two balanced lines rather than push the page sideways. The whole
+   bar fits from 900 px (site356: four links and two buttons, where it was
+   two and two from 600). */
 @media (width < 900px) {
 	.nav > a:not(.cta), .nav > a[data-account], .nav .account-menu { display: none; }
 	.menu { display: block; }
 }
 @media (width < 600px) {
 	.site-head .bar { gap: var(--s-2); }
-	.site-head .nav .cta {
-		margin-left: auto; padding: 3px 10px; max-width: calc(8.5em + 20px);
-		white-space: normal; text-wrap: balance; text-align: center; line-height: 1.1;
-	}
+	.site-head .nav .cta { flex: none; margin-left: auto; padding: 3px 10px; white-space: nowrap; }
 	.site-head .menu summary:not(.account-btn) { padding-inline: 10px; }
+}
+@media (width < 320px) {
+	.site-head .mark { flex: none; width: 44px; }
+	.site-head .nav .cta { flex: 0 1 auto; white-space: normal; text-wrap: balance; text-align: center; line-height: 1.1; }
 }
 
 /* -- buttons ------------------------------------------------------- */

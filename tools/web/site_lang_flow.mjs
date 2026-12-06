@@ -77,8 +77,10 @@
 // parts list names each part and colour as a set's does. And a card of the
 // gallery's copy opens the model's copy (/de/gallery to /de/m/<id>).
 //
-// The header keeps the Brickworks wordmark on every page, in every language,
-// at every width checked (390 included): Open the app takes two lines first.
+// The header's Brickworks wordmark on every page, in every language: shown
+// whole at 600 px and wider; on a phone whole or wrapped wholly out of sight,
+// the cube alone, never cut short, and Open the studio on one line (the lead,
+// 2026-12-06: the word gives way before the button's words wrap).
 //
 // And the sitemaps (/sitemaps/index.xml): the sets' pages in English and
 // each language's copies, a file each (sets-de-1.xml), every address in it,
@@ -329,17 +331,29 @@ function cut() {
   return said;
 }
 
-/// Whether the header shows the Brickworks wordmark's word beside the
-/// mark, on its line: it wraps out of sight where the bar has no room.
-function markShown() {
+/// What is wrong with the header's mark and door, or "": the Brickworks
+/// word beside the cube, whole (on a phone it may wrap wholly out of sight
+/// where the bar has no room, never be cut), and Open the studio on one line.
+function headerWrong() {
   const mark = document.querySelector(".site-head .mark");
   const word = mark && [...mark.childNodes].find((node) => node.nodeType === 3 && node.textContent.trim());
-  if (!word) return false;
+  if (!word || word.textContent.trim() !== "Brickworks") return "the mark is not named Brickworks";
   const range = document.createRange();
   range.selectNodeContents(word);
   const shown = range.getBoundingClientRect();
   const box = mark.getBoundingClientRect();
-  return shown.width > 0 && shown.top < box.bottom - 2 && shown.right <= box.right + 1;
+  const whole = shown.width > 0 && shown.top < box.bottom - 2 && shown.right <= box.right + 1;
+  const gone = shown.top >= box.bottom - 1;
+  if (!whole && !(gone && innerWidth < 600)) return gone ? "the wordmark is out of sight" : "the wordmark is cut short";
+  const door = document.querySelector(".site-head .nav > a.cta");
+  // Under 320 px (a folded phone) its words may take two lines (site.css).
+  if (door?.getClientRects().length && innerWidth >= 320) {
+    const words = document.createRange();
+    words.selectNodeContents(door);
+    const lines = new Set([...words.getClientRects()].filter((r) => r.width).map((r) => Math.round(r.top))).size;
+    if (lines > 1) return `"${door.textContent.trim()}" takes ${lines} lines`;
+  }
+  return "";
 }
 
 // A word each language names a plate with, as the app's parts bin does
@@ -466,7 +480,8 @@ async function modelSaid(browser, code, width, at) {
     await tab.waitForFunction(() => document.querySelector(".site-head a[data-account]")?.textContent.trim(), null, { timeout: 15000 });
     const signIn = (await tab.locator(".site-head .nav a[data-account]").textContent()).trim();
     check(signIn === script(code, "Sign in"), `${where}: the header's Sign in says "${signIn}"`);
-    check(await tab.evaluate(markShown), `${where}: the header shows the Brickworks wordmark`);
+    const header = await tab.evaluate(headerWrong);
+    check(!header, `${where}: the header shows the Brickworks mark whole and its door on one line${header ? ` (${header})` : ""}`);
     // No English left but what its builder wrote, and the names in it.
     if (code !== "en") {
       const names = await tab.evaluate((theirs) => [...document.querySelectorAll(theirs)].map((el) => el.textContent.trim())
@@ -627,7 +642,8 @@ async function onePage(browser, code, one, width) {
     await tab.waitForFunction(() => document.querySelector(".site-head a[data-account]")?.textContent.trim(), null, { timeout: 15000 });
     const signIn = await tab.locator(".site-head .nav a[data-account]").textContent();
     check(signIn.trim() === script(code, "Sign in"), `${where}: the header's Sign in says "${signIn.trim()}"`);
-    check(await tab.evaluate(markShown), `${where}: the header shows the Brickworks wordmark`);
+    const header = await tab.evaluate(headerWrong);
+    check(!header, `${where}: the header shows the Brickworks mark whole and its door on one line${header ? ` (${header})` : ""}`);
     if (one.name === "download") {
       // The desktop app is coming soon (2026-11-07): the one button is the
       // app, in the language.

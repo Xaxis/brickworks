@@ -40,9 +40,10 @@
 //   hub    /beta for each visitor: the way in, the line under the title,
 //          how to report and this week's releases (changelog.json); a
 //          tester's what to try, known issues and early features;
-//   steady at 390, the site's header where it was first drawn for the
-//          page's whole first second, the strip's room decided before the
-//          first frame: a first visit open (home, gallery, a set's page, a
+//   steady at 1280 and 390, the site's header where it was first drawn for
+//          the page's whole first second, the strip's room decided before
+//          the first frame (32 px at 1280; none on a phone, where the strip
+//          is at the foot): a first visit open (home, gallery, a set's page, a
 //          model's) and off (the server's pages, which say it in their
 //          head), open heard two days ago, heard off an hour ago (none on
 //          that page, the strip from the next), and heard off since a
@@ -222,9 +223,10 @@ const barOf = (page) => page.evaluate(() => {
     // footer, holding none of the top; its sides in the window.
     insideX: box.left >= 0 && box.right <= html.clientWidth + 0.5,
     // After the footer, or on a page with none (the owner's console) at the
-    // page's end.
+    // end of the body's content: a console shorter than the screen ends
+    // above the screen's foot, so the document's height is not its end.
     atFoot: foot ? box.top + scrollY >= foot.getBoundingClientRect().bottom + scrollY - 1
-      : box.bottom + scrollY >= document.documentElement.scrollHeight - 2,
+      : box.bottom >= document.body.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) - 2,
     room: html.hasAttribute("data-betabar") ? Math.round(parseFloat(getComputedStyle(document.body).paddingTop) || 0) : 0,
     height: Math.round(box.height), width: Math.round(box.width),
     badge: badge?.innerText.trim() || "", badgeTo: badge ? new URL(badge.href).pathname : "",
@@ -680,23 +682,27 @@ try {
   // first visited while the beta is off, cannot know, and holds the room as
   // for the open beta (said, not judged).
   if (!remote && asked("steady")) await section("steady", async () => {
-    console.log("steady: the header where it was first drawn, the first second at 390");
+    console.log("steady: the header where it was first drawn, the first second at 1280 (the strip's 32 px held) and 390 (none held: the strip at the foot)");
     const SET = "/library/set/30476-1";
     const server = [SET, `/m/${stand.MODEL_ID}`];
     const day = 86400000;
+    // open: the strip shown on that page (null: cannot be known before the
+    // first frame); next: on the page after. The top it holds is the
+    // strip's row at 1280 and none on a phone (onecta, 2026-12-06).
     const rounds = [
-      { name: "a first visit, the beta open", beta: "open", kept: null, pages: ["/", "/gallery", ...server], want: 48 },
-      { name: "a first visit, the beta off", beta: "off", kept: null, pages: server, want: 0 },
-      { name: "open, heard two days ago", beta: "open", kept: { beta: "open", at: -2 * day }, pages: ["/", SET], want: 48 },
-      { name: "heard off an hour ago, open now", beta: "open", kept: { beta: "off", at: -3600000 }, pages: ["/gallery"], want: 0, next: 48 },
+      { name: "a first visit, the beta open", beta: "open", kept: null, pages: ["/", "/gallery", ...server], open: true },
+      { name: "a first visit, the beta off", beta: "off", kept: null, pages: server, open: false },
+      { name: "open, heard two days ago", beta: "open", kept: { beta: "open", at: -2 * day }, pages: ["/", SET], open: true },
+      { name: "heard off an hour ago, open now", beta: "open", kept: { beta: "off", at: -3600000 }, pages: ["/gallery"], open: false, next: true },
       // What the browser heard after the page was made is taken over what
       // the page says (a page the CDN kept: a set's, a day).
-      { name: "heard off since the page said open", beta: "open", kept: { beta: "off", at: 0 }, pages: [SET], want: 0 },
-      { name: "a first visit to a file page, the beta off", beta: "off", kept: null, pages: ["/gallery"], want: null },
+      { name: "heard off since the page said open", beta: "open", kept: { beta: "off", at: 0 }, pages: [SET], open: false },
+      { name: "a first visit to a file page, the beta off", beta: "off", kept: null, pages: ["/gallery"], open: null },
     ];
-    for (const round of rounds) {
+    const held = (width, open) => (open && width >= 600 ? 32 : 0);
+    for (const width of [1280, 390]) for (const round of rounds) {
       for (const where of round.pages) {
-        const { context, page } = await visitor({ width: 390, theme: "light", who: "out", beta: round.beta });
+        const { context, page } = await visitor({ width, theme: "light", who: "out", beta: round.beta });
         if (round.kept) {
           await context.addInitScript((kept) => {
             if (sessionStorage.getItem("seeded")) return;
@@ -724,18 +730,19 @@ try {
         await page.waitForTimeout(1300);
         const seen = await page.evaluate(() => ({ tops: window.__tops, bar: Boolean(document.querySelector("#beta-bar.shown")) }));
         const said = seen.tops.map((one) => `${one.top} px at ${one.at} ms`).join(", then ");
-        if (round.want === null) {
-          console.log(`  --    ${round.name}, ${where}: ${said} (cannot be known before the first frame)`);
+        if (round.open === null) {
+          console.log(`  --    ${width} ${round.name}, ${where}: ${said} (cannot be known before the first frame)`);
         } else {
-          check(`390 ${round.name}, ${where}: the header at ${said || "nothing drawn"}, the strip ${seen.bar ? "shown" : "none"}`,
-            seen.tops.length === 1 && seen.tops[0].top === round.want && seen.bar === (round.want > 0));
+          check(`${width} ${round.name}, ${where}: the header at ${said || "nothing drawn"}, the strip ${seen.bar ? "shown" : "none"}`,
+            seen.tops.length === 1 && seen.tops[0].top === held(width, round.open) && seen.bar === round.open);
         }
         if (round.next !== undefined) {
           await page.goto(base + where, { waitUntil: "load", timeout: 60000 });
           await page.waitForTimeout(1300);
           const again = await page.evaluate(() => ({ tops: window.__tops, bar: Boolean(document.querySelector("#beta-bar.shown")) }));
-          check(`390 ${round.name}, the next page: the header at ${again.tops.map((one) => `${one.top} px at ${one.at} ms`).join(", then ")}, `
-            + `the strip ${again.bar ? "shown" : "none"}`, again.tops.length === 1 && again.tops[0].top === round.next && again.bar);
+          check(`${width} ${round.name}, the next page: the header at ${again.tops.map((one) => `${one.top} px at ${one.at} ms`).join(", then ")}, `
+            + `the strip ${again.bar ? "shown" : "none"}`,
+            again.tops.length === 1 && again.tops[0].top === held(width, round.next) && again.bar === round.next);
         }
         await context.close();
       }

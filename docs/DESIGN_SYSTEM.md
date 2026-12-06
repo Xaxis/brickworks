@@ -42,13 +42,13 @@ sized its own titles, from 26 to 74 px. Now:
   page's words are, down to 320 px: where the bar has no room for the
   word, the mark is the cube alone, the word wrapped out of sight with
   no breakpoint of its own (design_flow.mjs fails a header that runs
-  into the gutter at 320, 360 or 390 px). On a phone Open the studio is laid
-  out for the longest of the four languages ("Ouvrir le studio",
-  "Abrir el estudio"): past about 8.5 em it takes two balanced lines in
-  the same 44 px rather than push the word out, so the word stays at 390
-  in all four and at 375 too (site_lang_flow.mjs checks it on every page
-  it opens); French gives it up at 360. Never a shorter word for a
-  language than its own. Everything in it is 44 px
+  into the gutter at 320, 360 or 390 px). Open the studio is one line in
+  every language and never shrinks (the lead, 2026-12-06: two lines
+  beside Menu read as a cramped bar): where the bar is short of room the
+  word Brickworks gives way first and the cube stays, its name still
+  Brickworks to a screen reader (site_lang_flow.mjs checks the word is
+  whole or wholly out of sight on every page it opens, never cut). Never
+  a shorter word for a language than its own. Everything in it is 44 px
   tall, a finger's: the mark, its links, Open the studio and Sign in (the
   regular `.cta`, 44 px at 16, not a size of their own), Menu and your
   avatar's button (2026-10-26; they were 36-42). The footer: the mark,

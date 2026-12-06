@@ -94,9 +94,17 @@ function readPage() {
   const bar = document.getElementById("beta-bar");
   const foot = document.querySelector(".site-foot");
   const box = bar?.getBoundingClientRect();
+  // The door's lines: one in every language (the bar's mark gives way first).
+  let lines = 0;
+  if (door) {
+    const range = document.createRange();
+    range.selectNodeContents(door);
+    lines = new Set([...range.getClientRects()].filter((r) => r.width).map((r) => Math.round(r.top))).size;
+  }
   return {
     lang: document.documentElement.lang || "en",
     door: door ? words(door) : null,
+    lines,
     named,
     bar: bar ? {
       top: Math.round(box.top + scrollY), height: Math.round(box.height),
@@ -134,6 +142,7 @@ try {
             check(`${label}: at most one yellow button a screen (${worst.names.length}${worst.names.length ? ` at ${worst.at} px: ${worst.names.join(", ")}` : ""})`,
               worst.names.length <= 1);
             check(`${label}: the header's way in says "${said.door}"`, said.door === DOOR[lang]);
+            check(`${label}: on one line (${said.lines})`, said.lines === 1 || width < 320);
             const other = [...new Set(said.named.filter((words) => RETIRED.some((name) => name.test(words))))];
             check(`${label}: nothing names the studio another way${other.length ? `: ${other.slice(0, 4).join(" | ")}` : ""}`, !other.length);
             if (said.bar) {
