@@ -9221,12 +9221,13 @@ func _make_figures() -> void:
 func _make_controls() -> void:
 	var controls: PanelContainer = Later.make(&"ControlsDialog")
 	_controls_made = controls
-	_add_to_hud(controls)
 	controls.shell = _shell
+	# Settings and the keys sheet: one dialog over the model (a sheet on a
+	# phone), closed by its × and Escape (BwPanel), as big as the face it
+	# shows wants.
+	var held: BwPanel = BwPanel.hold(self, "Settings", controls, float(controls.wide()), float(controls.tall()))
 	var fit: Callable = func() -> void:
-		_inset(controls, float(controls.wide()), float(controls.tall()))
-	fit.call()
-	get_viewport().size_changed.connect(fit)
+		held.set_size(float(controls.wide()), float(controls.tall()))
 	controls.face_changed.connect(fit)
 	controls.assistant_chosen.connect(set_assistant)
 	controls.ai_changed.connect(func() -> void:
@@ -15691,7 +15692,6 @@ func _render_queue_up() -> Control:
 
 func _escape_closes_something() -> bool:
 	return _grabbing or (_marquee != null and _marquee.is_drawing()) \
-		or (_controls_made != null and _controls_made.visible) \
 		or (_mosaic_made != null and _mosaic_made.visible) \
 		or (_brickify_made != null and _brickify_made.visible) \
 		or (_figures_made != null and _figures_made.visible) \
@@ -16069,11 +16069,9 @@ func _key_pressed(key: InputEventKey) -> void:
 				_box_began = false
 				_box_dropped = true
 				return
-			# The controls panel was missing from this ladder, so
-			# Escape walked straight past it to whatever was behind.
-			if _controls_made != null and _controls_made.visible:
-				_controls.visible = false
-				return
+			# The panels over the model (Share, Settings and the keys,
+			# Account, the Library, My collection) are BwDialogs: Escape is
+			# theirs before it is the app's (BwPanel), so none is here.
 			if _mosaic_made != null and _mosaic_made.visible:
 				_mosaic.visible = false
 				return

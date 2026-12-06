@@ -464,7 +464,8 @@ func _gather() -> void:
 	var controls: ControlsDialog = _main.get("_controls")
 	controls.open_keys()
 	await _frames(10)
-	_add("panel titles", (controls.get("_title") as Label).text, controls.get("_title"))
+	# Its title is its dialog's (BwPanel, panels 12-06).
+	_add("panel titles", BwPanel.of(controls).title, controls)
 	for binding: ControlsHint.Binding in controls.bindings():
 		_add("keys sheet", binding.verb, controls)
 		_add("keys sheet", binding.section, controls)
@@ -479,16 +480,19 @@ func _gather() -> void:
 
 	controls.open()
 	await _frames(10)
-	_add("panel titles", (controls.get("_title") as Label).text, controls.get("_title"))
-	_walk("settings", controls.get("_settings"), [controls.language_choice,
-		controls.get("_version")])
-	_add("settings", (controls.get("_done") as Button).text, controls.get("_done"))
+	_add("panel titles", BwPanel.of(controls).title, controls)
+	# Each of its sections in turn, the list of them beside (panels, 12-06).
+	for section: Array in ControlsDialog.SECTIONS:
+		controls.call("_show_section", str(section[0]))
+		await _frames(2)
+		_walk("settings", controls.get("_settings_face"), [controls.language_choice,
+			controls.get("_version")])
 	# And with the assistant off, whose note says what that leaves out; on
 	# again after, as the rest of the walk reads it.
 	_main.call("set_assistant", false)
-	controls.call("_show_assistant_choice")
+	controls.call("_show_section", "assistant")
 	await _frames(6)
-	_walk("settings", controls.get("_settings"), [controls.language_choice,
+	_walk("settings", controls.get("_settings_face"), [controls.language_choice,
 		controls.get("_version")])
 	_main.call("set_assistant", true)
 	controls.call("_show_assistant_choice")

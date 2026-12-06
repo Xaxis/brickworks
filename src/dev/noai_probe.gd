@@ -313,6 +313,11 @@ func _turn(to: String) -> void:
 	await _frames(10)
 	var settings: Control = _main.get("_controls")
 	var named: Dictionary = settings.call("controls_by_name") if settings.has_method("controls_by_name") else {}
+	# Its Assistant section, by its row in the list (panels, 12-06).
+	var row: Control = named.get("settings_section_assistant")
+	if row != null:
+		await _click(row.get_global_rect().get_center())
+		await _frames(10)
 	var choice: Control = named.get("assistant_" + to)
 	_ok(choice != null and choice.is_visible_in_tree(), "Settings has the choice: %s" % (
 		(choice as Button).text if choice != null else "none"))

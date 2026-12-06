@@ -167,6 +167,9 @@ func ask(host: Node = null) -> Result:
 		_root.mouse_filter = Control.MOUSE_FILTER_STOP
 		_root.theme = _theme()
 		_lay_out()
+		# Sized while it was hidden (a container sorts nothing it does not
+		# show): placed again for the size it is now, before its first frame.
+		(_frame as Container).queue_sort()
 		_trap_focus.call_deferred()
 		_animate(true)
 	else:

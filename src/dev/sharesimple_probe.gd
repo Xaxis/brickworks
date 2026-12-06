@@ -266,8 +266,9 @@ func _the_studio() -> void:
 	var credit: CheckBox = panel.controls_by_name().get("share_credit")
 	var credit_tick: Texture2D = credit.get_theme_icon("checked" if credit.button_pressed else "unchecked") \
 		if credit != null else null
-	_check(credit_tick != null and credit_tick.get_height() >= Phone.per_point(root) * 20.0 - 1.0,
-		"under More options a tick box as Simple's: Show who made it's %d pt" % [
+	# A finger's on a phone's sheet (the touch theme), a desk's in a dialog.
+	_check(credit_tick != null and (not _phone or credit_tick.get_height() >= Phone.per_point(root) * 16.0 - 1.0),
+		"under More options a tick box a finger can see on a phone: Show who made it's %d pt" % [
 			roundi(credit_tick.get_height() / Phone.per_point(root)) if credit_tick != null else 0])
 	await _fill(panel)
 	var author: Control = panel.controls_by_name().get("share_author")
@@ -297,19 +298,16 @@ func _the_studio() -> void:
 		and full_few.size() <= 8 and full_more != null and full_more.is_visible_in_tree()
 		and full_few.has("share_name") and full_few.has("share_list") and full_few.has("share_publish")
 		and full_few.has("share_copy_link") and full_few.has("share_question") and full_few.has("share_ask")
-		and full_few.has("share_done") and (panel.get("_intro") as Label).text == SharePanel.INTRO,
+		and full_few.has("share_done") and (panel.get("_intro") as Label).tooltip_text == SharePanel.INTRO,
 		"Full's: %d controls before More options (8 at most; the walk counted 18), its own words: %s" % [
 			full_few.size(), ", ".join(full_few)])
-	var face: StyleBoxFlat = panel.get_theme_stylebox("panel") as StyleBoxFlat
+	# By the design system's law (panels, 12-06): Publish the one primary,
+	# Copy link beside the link a secondary, Simple's own Copy link put away.
 	var full_copy: Button = panel.controls_by_name().get("share_copy_link")
-	var desk_margins: bool = face != null and is_equal_approx(face.content_margin_left, 18.0) \
-		and is_equal_approx(face.content_margin_top, 15.0)
-	_check(face != null and (_phone or desk_margins)
-		and (panel.controls_by_name().get("share_publish") as Button).theme_type_variation == &""
-		and full_copy == panel.get("_copy_link") and full_copy.theme_type_variation == &"DefaultButton"
+	_check((panel.controls_by_name().get("share_publish") as Button).theme_type_variation == &"PrimaryButton"
+		and full_copy == panel.get("_copy_link") and full_copy.theme_type_variation == &"SecondaryButton"
 		and not (panel.get("_copy_simple") as Button).visible,
-		"Full's look: its margins %s, its own Copy link the one act in the strong colour once there is a link" % [
-			face.content_margin_left if face != null else -1.0])
+		"Full's look: Publish the one primary, its own Copy link a secondary once there is a link")
 	_on_screen(panel, "Full's few")
 	_clear_of_bars(panel, "Full's few")
 	_finger_sized(panel, "Full's few")
@@ -510,10 +508,14 @@ func _said(body: Dictionary) -> String:
 	return JSON.stringify(short)
 
 
-## Every control the panel shows inside it and on the screen.
+## Every control the panel shows inside its dialog (its × in the dialog's
+## title row, BwPanel) and on the screen.
 func _on_screen(panel: SharePanel, when: String) -> void:
 	var screen: Rect2 = root.get_visible_rect().grow(1.0)
-	var box: Rect2 = panel.get_global_rect().grow(1.0)
+	var face: Control = panel.get_parent() as Control
+	while face != null and not (face is PanelContainer and face.theme_type_variation in [&"Dialog", &"Sheet"]):
+		face = face.get_parent() as Control
+	var box: Rect2 = (face if face != null else panel).get_global_rect().grow(1.0)
 	var out: PackedStringArray = []
 	var named: Dictionary = panel.controls_by_name()
 	for name: String in panel.controls_shown():

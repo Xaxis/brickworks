@@ -212,9 +212,16 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
     for (let tries = 0; tries < 24 && !opened; tries++) {
       if (tries % 8 === 0) await page.keyboard.press("Comma");
       await page.waitForTimeout(500);
-      opened = (await controls()).ai_settings;
+      opened = (await controls()).settings_done;
     }
     return opened;
+  };
+  // One of Settings' sections (panels, 12-06), by its row: on a phone's
+  // sheet the list first, the section pushed over it.
+  const section = async (id) => {
+    const row = await where("settings_section_" + id, 5);
+    if (row) await tap(row);
+    await page.waitForTimeout(600);
   };
   const frameOf = async (pattern) => {
     const told = await ask();
@@ -229,6 +236,7 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
   // Interface size, chosen from its list as a person chooses it.
   if (size !== "100%") {
     if (check("Settings open", Boolean(await settings()))) {
+      await section("look");
       const choice = await bring("interface_size", await frameOf(/settings/i));
       if (check(`Settings: Interface size on the screen`, Boolean(choice))) {
         await tap(choice);
@@ -271,6 +279,7 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
   check("the app came up again", Boolean(await where("phone_parts", 400)));
   await page.waitForTimeout(Number(args.load || 8000));
   if (check("Settings open, its AI row there", Boolean(await settings()))) {
+    await section("assistant");
     const row = await bring("ai_settings", await frameOf(/settings/i));
     if (row) await tap(row);
     const box = await frameOf(/settings/i);
