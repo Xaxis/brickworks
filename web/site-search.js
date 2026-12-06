@@ -10,6 +10,9 @@
 // - "/" puts the cursor in it anywhere, unless the page has its own search
 //   for "/" (the gallery's, the home's, the docs'), which the list in view
 //   is filtered by.
+// - On the signed-in home, whose own box under the header is this same
+//   search, it steps back while that box is in view (cede), so a screen
+//   shows one search box (sitelane).
 // - As it is typed: what it finds in five groups, models, builders, sets,
 //   Talk's threads and the docs, the best group first (api/_suggest.js),
 //   from api/share.js op=suggest, which the CDN keeps for everybody. An
@@ -316,6 +319,33 @@ export function startBox(form) {
   form.searchOpen = open;
 }
 
+/// The signed-in home's own search (index.html .home-acts .find) is this
+/// same search: while it is in view under the header, the header's box
+/// steps back (site.css [data-ceded]), so a screen shows one box, and it
+/// comes back once the home's has gone under the header. Never while it is
+/// open or holds the focus. Signed out the home's box is not shown, so it
+/// is never "in view", and the header's stays.
+function cede(form) {
+  const own = document.querySelector(".home-acts > form.find");
+  if (!own) return;
+  if (!("IntersectionObserver" in window)) {
+    form.dataset.ceded = "no";
+    return;
+  }
+  let seen = false;
+  const set = () => {
+    const busy = form.classList.contains("open") || form.contains(document.activeElement);
+    form.dataset.ceded = seen && !busy ? "yes" : "no";
+  };
+  const head = Math.round(document.querySelector(".site-head")?.getBoundingClientRect().height || 60);
+  new IntersectionObserver(([entry]) => {
+    seen = entry.isIntersecting;
+    set();
+  }, { rootMargin: `-${head}px 0px 0px 0px` }).observe(own);
+  // Read once the focus has gone where it was going.
+  form.addEventListener("focusout", () => setTimeout(set, 0));
+}
+
 /// Whether the box shows only as its magnifier just now.
 const folded = (form) => {
   const opener = form.querySelector(".site-search-open");
@@ -408,6 +438,7 @@ async function resultsPage(main) {
 for (const form of document.querySelectorAll("form[data-site-search]")) {
   startBox(form);
   slash(form);
+  cede(form);
 }
 const page = document.querySelector("main[data-search-page]");
 if (page) resultsPage(page);

@@ -129,8 +129,12 @@ const headerOf = (page) => page.evaluate(() => {
     + " .site-head .nav > a, .site-head .nav > details, .site-head .bar > .menu")].filter(shown).map((el) => el.getBoundingClientRect());
   const b = box(bar);
   const width = document.documentElement.clientWidth;
+  // The signed-in home's own box in view, which the header's steps back for
+  // (site-search.js cede): that box shown in the first screen instead.
+  const own = box(document.querySelector(".home-acts > form.find input"));
   return {
     form: Boolean(form), action: form?.getAttribute("action") || "",
+    ceded: form?.dataset.ceded === "yes", own: Boolean(own && own.top >= 0 && own.bottom <= innerHeight),
     field: box(field) ? { w: Math.round(box(field).width), h: Math.round(box(field).height) } : null,
     opener: box(opener) ? { w: Math.round(box(opener).width), h: Math.round(box(opener).height) } : null,
     cancel: box(cancel) ? { w: Math.round(box(cancel).width), h: Math.round(box(cancel).height) } : null,
@@ -142,11 +146,14 @@ const headerOf = (page) => page.evaluate(() => {
 });
 /// The header closed as it must be at [width]: the box, one row, nothing
 /// sideways, no Cancel, Open the studio on one line; from 1100 the field,
-/// under it the 44 px magnifier and the last item 16 px from the edge.
+/// under it the 44 px magnifier and the last item 16 px from the edge. On
+/// the signed-in home, while its own box is in view, the header's stepped
+/// back and that box shown instead (one search a screen, sitelane).
 const headerFine = (head, width) => head.form && head.action === "/search" && head.bar <= 61 && !head.sideways
   && head.oneRow && !head.cancel && head.ctaLines === 1 && head.edge >= 15.5
-  && (width >= 1100 ? head.field && head.field.h >= 44 && head.field.w >= 160
-    : head.opener && head.opener.w >= 44 && head.opener.h >= 44);
+  && (head.ceded ? head.own && !head.field && !head.opener
+    : width >= 1100 ? head.field && head.field.h >= 44 && head.field.w >= 160
+      : head.opener && head.opener.w >= 44 && head.opener.h >= 44);
 
 // -- the pages -----------------------------------------------------------------
 

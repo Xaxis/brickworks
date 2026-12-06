@@ -40,7 +40,9 @@
 //      row with Share a build to /app?share ("/" puts the cursor in it;
 //      homefix, 2026-11-23), the first post begun over the window's foot,
 //      and the tabs For you, Following and New, For you pressed, the arrows
-//      moving along them;
+//      moving along them; the header's search stepped back while the home's
+//      is in view, so the screen shows one box, and back once it has gone
+//      under the header, the bar not moved (sitelane);
 //   8. likes Ann's post (counted at once and by the server) and takes it
 //      back; comments on it in place with Ctrl+Enter (its line at once,
 //      marked as going, then the server's, its count one; on the model);
@@ -494,6 +496,25 @@ try {
       + `the first post at ${shown.first} px (foot ${shown.foot}), tabs ${shown.tabs.join(" ")}`,
       !shown.line && shown.search && shown.row && slash === "find-q" && shown.first >= 0 && shown.first < shown.foot - 100
       && shown.share === "/app?share" && shown.tabs.join() === "For you*,Following,New");
+    // One search box a screen (sitelane): the header's hidden while the
+    // home's is in view, back once that has gone under the header, and the
+    // bar's items where they were.
+    const headBox = () => page.evaluate(() => {
+      const form = document.querySelector(".site-head form[data-site-search]");
+      const nav = document.querySelector(".site-head .nav")?.getBoundingClientRect();
+      return { ceded: form?.dataset.ceded || "", seen: Boolean(form && getComputedStyle(form).visibility !== "hidden"),
+        nav: nav ? `${Math.round(nav.left)},${Math.round(nav.top)}` : "" };
+    });
+    await until(page, () => document.querySelector(".site-head form[data-site-search]")?.dataset.ceded || null, null, 10);
+    const atTop = await headBox();
+    await page.evaluate(() => scrollTo(0, document.querySelector("#home .home-acts").getBoundingClientRect().bottom + scrollY + 10));
+    await until(page, () => (document.querySelector(".site-head form[data-site-search]")?.dataset.ceded === "no" ? true : null), null, 5);
+    const under = await headBox();
+    await page.evaluate(() => scrollTo(0, 0));
+    const back = await until(page, () => (document.querySelector(".site-head form[data-site-search]")?.dataset.ceded === "yes" ? true : null), null, 5);
+    check(`7. one search a screen: the header's at the top ${atTop.seen ? "SHOWN" : "hidden"} (${atTop.ceded}), under the home's `
+      + `${under.seen ? "shown" : "HIDDEN"} (${under.ceded}), at the top again ${back ? "hidden" : "SHOWN"}; the bar at ${atTop.nav} then ${under.nav}`,
+      !atTop.seen && atTop.ceded === "yes" && under.seen && under.ceded === "no" && Boolean(back) && atTop.nav === under.nav);
     await page.focus("#tab-foryou");
     await page.keyboard.press("ArrowRight");
     const arrowed = await until(page, () => (document.documentElement.dataset.feedTab === "following"

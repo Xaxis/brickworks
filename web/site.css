@@ -535,8 +535,25 @@ a:focus-visible { border-radius: var(--r-1); }
    element, later in this file) cannot draw it inline, 26 px tall, under
    the box at 1280 and beside the magnifier on a phone (headsearch2). */
 .site-head .bar { position: relative; }
-.site-search { position: relative; flex: 0 1 300px; min-width: 180px; margin: 0; }
-.site-search .search input { height: var(--control-h); border-radius: var(--r-pill); }
+/* 380 px where the bar has it (1280: its words whole in English and German,
+   where 300 cut "Search models, builders an" mid-word; sitelane), less as
+   the bar narrows, its words then ending in an ellipsis, never a cut. */
+.site-search { position: relative; flex: 0 1 380px; min-width: 180px; margin: 0; }
+.site-search .search input { height: var(--control-h); border-radius: var(--r-pill); text-overflow: ellipsis; }
+/* The signed-in home has a search of its own under the header (index.html
+   .home-acts .find: homefix, the owner's "elegant consistent inline search
+   bar" for the landing), the same search as this. While it is in view the
+   header's steps back, so a screen shows one box, and comes back once it
+   has gone under the header (web/site-search.js cede), as a site's header
+   search does past its hero's (Airbnb, Booking). Hidden, not removed: the
+   bar keeps its place and nothing moves (CLS +0). Hidden from the start, so
+   it never shows for a frame before the script says "no"; were the script
+   never to run, the home's own box is still the page's search. */
+:root[data-signed="in"] body:has(.home-acts > .find) .site-head .site-search:not([data-ceded="no"]) {
+	visibility: hidden; opacity: 0;
+}
+.site-search { transition: opacity var(--motion-open) var(--ease), visibility var(--motion-open); }
+@media (prefers-reduced-motion: reduce) { .site-search { transition: none; } }
 .site-search > .site-search-open, .site-search > .site-search-close { display: none; }
 .site-search-open {
 	flex: none; place-items: center; width: var(--control-h); height: var(--control-h); border-radius: var(--r-pill);

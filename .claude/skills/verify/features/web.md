@@ -3582,7 +3582,15 @@ plan with Claude as the client.
   `button.link` outweighed a one-class rule and drew Cancel in every closed
   header). Under 360 px Open the studio's words may take two lines (the cube,
   the magnifier and Menu leave no room); from 360 the bar is one line in
-  en/de/fr/es, Menu 16 px from the edge.
+  en/de/fr/es, Menu 16 px from the edge. The box is 380 px where the bar has
+  room (its words whole at 1280), its placeholder ending in an ellipsis
+  narrower. On the signed-in home, whose own `.home-acts > form.find` is the
+  same search, the header's steps back (`data-ceded="yes"`, `visibility:
+  hidden`, hidden from the first frame by CSS) while that box is in view under
+  the header and comes back once it has gone under it (`site-search.js`
+  `cede`, an IntersectionObserver; never while open or focused): one search
+  box a screen, the bar never moved (sitelane; homefeed_check part 7 asserts
+  it on a preview).
   `web/site-search.js` (imported by `web/follow.js`): "/" anywhere unless the
   page has its own `[aria-keyshortcuts="/"]` search in view (gallery, home,
   docs); as it is typed `GET /api/share?op=suggest&q=` (`api/share.js`
