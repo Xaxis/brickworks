@@ -724,30 +724,42 @@ func _big_set() -> void:
 	var up: Array = await _frame_times(at, true, 120)
 	await _key(KEY_ESCAPE)
 	await _button(MOUSE_BUTTON_RIGHT, false, at)
-	# The ring's own share: its drawing under 2 ms (an eighth of a 16 ms frame; 1.67 ms most on 10218 at load 50, 12-06), and the frames
-	# with it up and lit round no slower than the view's alone (95th, within
-	# a few ms: the box's load moves both). The 16 ms bar is the view's.
-	_check("the ring opened on it (%s); frames with it up and the pointer going round: most %.1f ms, 95th %.1f ms; none: most %.1f, 95th %.1f; the ring's own drawing most %.2f ms" % [
-		opened, up[0], up[1], idle[0], idle[1], _ring.cost_usec / 1000.0],
-		opened and _ring.cost_usec < 2000 and float(up[1]) <= float(idle[1]) * 1.15 + 4.0)
+	# The ring's own share: its drawing under 1 ms in 95 frames of 100 (a
+	# sixteenth of a 16 ms frame; its most is said, the box's load in it), and
+	# the frames with it up and lit round no slower than the view's alone
+	# (95th, within a few ms: the load moves both). The 16 ms bar is the view's.
+	_check("the ring opened on it (%s); frames with it up and the pointer going round: most %.1f ms, 95th %.1f ms; none: most %.1f, 95th %.1f; the ring's own drawing in %d frames: 95th %.2f ms, most %.2f" % [
+		opened, up[0], up[1], idle[0], idle[1], up[4], up[3], up[2]],
+		opened and int(up[4]) > 10 and float(up[3]) < 1.0 and float(up[1]) <= float(idle[1]) * 1.15 + 4.0)
 	print("    the bar, no frame over 16 ms while it is up: %s (%.1f ms most; the view alone %.1f)" % [
 		"met" if up[0] <= 16.0 else "not met on this box", up[0], idle[0]])
 
 
 ## The frames' times, ms, over [param count] frames, the pointer going round
 ## [param at] (the right button held when [param held]): [most, 95th].
+## And the ring's own drawing in each frame it drew, ms: [most, 95th] (none
+## drawn: [0, 0]). The most of either on a box at load 50 is the box's: one
+## draw of 0.35 ms took 16.5 once headless at load 60 (12-06), so the 95th is
+## what the ring costs.
 func _frame_times(at: Vector2, held: bool, count: int) -> Array:
 	var times: Array[float] = []
+	var draws: Array[float] = []
 	var last: int = Time.get_ticks_usec()
 	for n: int in count:
 		var angle: float = TAU * float(n) / 40.0
+		_ring.cost_usec = 0
 		await _move(at + Vector2(cos(angle), sin(angle)) * 90.0, MOUSE_BUTTON_MASK_RIGHT if held else 0, 1)
 		var now: int = Time.get_ticks_usec()
 		times.append((now - last) / 1000.0)
+		if _ring.cost_usec > 0:
+			draws.append(_ring.cost_usec / 1000.0)
 		last = now
 	times = times.slice(5)
 	times.sort()
-	return [times[-1], times[int(times.size() * 0.95)]]
+	draws.sort()
+	return [times[-1], times[int(times.size() * 0.95)],
+		draws[-1] if not draws.is_empty() else 0.0,
+		draws[int(draws.size() * 0.95)] if not draws.is_empty() else 0.0, draws.size()]
 
 
 # -- by finger ---------------------------------------------------------------------
