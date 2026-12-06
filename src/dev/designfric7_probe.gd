@@ -2,9 +2,12 @@
 ## (showcase4 to showcase7), a case each, asked over MCP as a session asks
 ## them (CommandSocket) or of the check as the design run asks it. Each failed
 ## on pre261 (bb3cfb2ee); every answer is printed, so a run on pre261 shows
-## what it said instead.
+## what it said instead. Its save case went out with designfric7's save
+## refusal (designfric8): save_model is pre261's, and dfsaverev's probe guards
+## that line.
 ##
-##   godot --headless --path . --script src/dev/designfric7_probe.gd
+##   godot --headless --path . --script src/dev/designfric7_probe.gd \
+##     [-- --only=seams,slits,figure,doors,resave] [--resave=LIST]
 extends SceneTree
 
 const CHAT := "probe-designfric7"
@@ -53,13 +56,22 @@ func _run() -> void:
 		await account.changed
 	await process_frame
 
-	await _refused_save()
-	await _every_seam()
-	await _slits()
-	await _figure_on_tiles()
-	await _doors()
+	# --only=seams,slits,figure,doors,resave runs those alone: pre261 is run
+	# for the doors' words and the resave's bytes beside the tip's.
+	var only := PackedStringArray()
 	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--resave="):
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=").split(",", false)
+	if only.is_empty() or only.has("seams"):
+		await _every_seam()
+	if only.is_empty() or only.has("slits"):
+		await _slits()
+	if only.is_empty() or only.has("figure"):
+		await _figure_on_tiles()
+	if only.is_empty() or only.has("doors"):
+		await _doors()
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--resave=") and (only.is_empty() or only.has("resave")):
 			await _resave(arg.trim_prefix("--resave="))
 
 	print("\ndesignfric7_probe: %d passed, %d FAIL" % [_passes, _fails])
@@ -67,37 +79,6 @@ func _run() -> void:
 	_main.queue_free()
 	await process_frame
 	quit(1 if _fails > 0 else 0)
-
-
-## 1. A refused submit_design, then a figure stood and save_model: nothing is
-## written and the name stays free; once a design stands, the same name saves.
-## showcase3 to showcase6 lost five names to files holding only figures.
-func _refused_save() -> void:
-	print("\n1. save_model after a refused design")
-	var file: String = "designfric7 refused.ldr"
-	var path: String = ModelStore.SAVE_DIR + file
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
-	await _say("clear_model", {})
-	# Two bricks in one place: refused as an overlap, nothing goes down.
-	var refused: String = await _say("submit_design", {"name": "designfric7 refused",
-		"floor": "none", "bricks": [{"part": "3001", "color": 4, "x": 0, "y": 0, "z": 0},
-			{"part": "3001", "color": 4, "x": 0, "y": 0, "z": 0}]})
-	_ok(refused.contains("Nothing of this design went down"), "the overlapping design is refused",
-		refused)
-	var figure: String = await _say("add_minifig", {"name": "guard", "x": 4, "z": 4})
-	print("  add_minifig: %s" % figure.left(160))
-	var saved: String = await _say("save_model", {"name": file})
-	_ok(not FileAccess.file_exists(path) and saved.contains("Not saved") and saved.contains("still free"),
-		"save_model after the refusal writes nothing and keeps the name free", saved)
-	await _say("submit_design", {"name": "designfric7 refused", "floor": "none", "bricks": [
-		{"part": "3001", "color": 4, "x": 0, "y": 0, "z": 0},
-		{"part": "3001", "color": 4, "x": 0, "y": 3, "z": 0}]})
-	var again: String = await _say("save_model", {"name": file})
-	_ok(FileAccess.file_exists(path) and again.contains("Written to"),
-		"once a design stands, the same name saves", again)
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
 
 
 ## 2. Every line nothing bridges is named in one check, not the worst alone:
@@ -170,11 +151,19 @@ func _figure_on_tiles() -> void:
 
 
 ## 5. Doors given their frame's own x, y, z and rot are seated where real
-## sets hang them: 5032 in 60596 (showcase4's castle), 7930 in 3579
-## (showcase6's diner).
+## sets hang them, and held by the frame: 5032 in 60596 (showcase4's castle),
+## 7930 in 3579 (showcase6's diner), the other doors NESTS gained with them,
+## and 60623, which pre261 seated already. Built means the design stood: in
+## designfric7 5032 and 7930 were forgiven the overlap and then refused as
+## floating or as a piece of their own (their shapes have no hinge label).
+const DOORS: Array = [["5032", "60596", 2], ["7930", "3579", 1], ["7930c01", "3579", 1],
+	["60621", "60596", 2], ["60797c02", "60596", 2], ["60616a", "30179", 2],
+	["60623", "60596", 2]]
+
+
 func _doors() -> void:
 	print("\n5. doors in their frames")
-	for pair: Array in [["5032", "60596", 2], ["7930", "3579", 1]]:
+	for pair: Array in DOORS:
 		for rot: int in [0, 2]:
 			await _say("clear_model", {})
 			var said: String = await _say("submit_design", {"name": "designfric7 door",
@@ -183,50 +172,74 @@ func _doors() -> void:
 					{"part": pair[1], "color": 15, "x": 1, "y": 1, "z": pair[2], "rot": rot},
 					{"part": pair[0], "color": 4, "x": 1, "y": 1, "z": pair[2], "rot": rot}]})
 			var parts: int = _world.brick_count() - _store.scenery.size()
-			_ok(parts >= 3 and not said.to_lower().contains("overlap"),
-				"door %s at its frame %s's x, y, z, rot %d is built, no overlap" % [pair[0],
+			_ok(parts >= 3 and not said.begins_with("Not applied")
+					and not said.to_lower().contains("overlap"),
+				"door %s at its frame %s's x, y, z, rot %d is built, held, no overlap" % [pair[0],
 					pair[1], rot], said)
 
 
 ## 6. Saved designs opened and saved again, unedited, byte for byte: each a
 ## copy of a file in [param listed] (one path a line), opened as a person
-## opens a file and saved over itself (--resave=FILE, run by hand).
+## opens a file (--resave=FILE, run by hand). Two ways, each file's sha256
+## before and after on a FILE line, so two trees' runs compare by bytes:
+##   save    the copy in the person's models (ModelStore.SAVE_DIR), saved over
+##           itself as their Save writes it (ModelStore.save_file): counted.
+##   export  the copy outside them, which main.save_model exports
+##           (ModelStore.export_to). An export writes no identity lines, so a
+##           design's "0 !BRICKWORKS MADE assistant" is not in it: designfric7's
+##           "3 of 20" was this, the same on pre261. Seen, not counted.
 func _resave(listed: String) -> void:
 	print("\n6. saved designs opened and saved again")
-	var same: int = 0
-	var tried: int = 0
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://df7_resave"))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ModelStore.SAVE_DIR))
+	var sources: Array[String] = []
 	for line: String in FileAccess.get_file_as_string(listed).split("\n", false):
-		var source: String = line.strip_edges()
-		if not FileAccess.file_exists(source):
-			continue
-		tried += 1
-		var copy: String = ProjectSettings.globalize_path("user://df7_resave/%02d_%s.ldr"
-			% [tried, source.get_base_dir().get_file()])
-		var before: PackedByteArray = FileAccess.get_file_as_bytes(source)
-		var out := FileAccess.open(copy, FileAccess.WRITE)
-		out.store_buffer(before)
-		out.close()
-		_main.call("clear_model")
-		await _frames(3)
-		_main.call("_open", copy)
-		for _n: int in 600:
-			await process_frame
-			if _store.awaited.is_empty() and _world.brick_count() > 0:
-				break
-		await _frames(10)
-		var playback: Variant = _main.get("_playback")
-		if playback is BuildPlayback and (playback as BuildPlayback).is_playing():
-			(playback as BuildPlayback).stop()
-		_main.call("save_model", copy)
-		await _frames(5)
-		var after: PackedByteArray = FileAccess.get_file_as_bytes(copy)
-		if after == before:
-			same += 1
+		if FileAccess.file_exists(line.strip_edges()):
+			sources.append(line.strip_edges())
+	for way: String in ["save", "export"]:
+		var same: int = 0
+		for n: int in sources.size():
+			var source: String = sources[n]
+			var label: String = "%02d_%s" % [n + 1, source.get_base_dir().get_file()]
+			var copy: String = (ModelStore.SAVE_DIR + "df8_resave_%s.ldr" % label if way == "save"
+				else ProjectSettings.globalize_path("user://df7_resave/%s.ldr" % label))
+			var before: PackedByteArray = FileAccess.get_file_as_bytes(source)
+			var out := FileAccess.open(copy, FileAccess.WRITE)
+			out.store_buffer(before)
+			out.close()
+			_main.call("clear_model")
+			await _frames(3)
+			_main.call("_open", copy)
+			for _n: int in 600:
+				await process_frame
+				if _store.awaited.is_empty() and _world.brick_count() > 0:
+					break
+			await _frames(10)
+			var playback: Variant = _main.get("_playback")
+			if playback is BuildPlayback and (playback as BuildPlayback).is_playing():
+				(playback as BuildPlayback).stop()
+			var wrote: bool = _main.call("save_model", copy)
+			await _frames(5)
+			var after: PackedByteArray = FileAccess.get_file_as_bytes(copy)
+			print("  FILE %s %s %s %s %d %d%s" % [way, label, _sha(before), _sha(after), before.size(),
+				after.size(), "" if wrote else " (not written)"])
+			if after == before:
+				same += 1
+		if way == "save":
+			_ok(not sources.is_empty() and same == sources.size(),
+				"%d of %d saved designs opened and saved byte for byte" % [same, sources.size()], "")
 		else:
-			print("  differs: %s (%d bytes, was %d)" % [source, after.size(), before.size()])
-	_ok(tried > 0 and same == tried, "%d of %d saved designs opened and saved byte for byte"
-		% [same, tried], "")
+			print("  seen  %d of %d exported unchanged (an export writes no MADE line)" % [same,
+				sources.size()])
+
+
+static func _sha(bytes: PackedByteArray) -> String:
+	if bytes.is_empty():
+		return "empty"
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_SHA256)
+	hashing.update(bytes)
+	return hashing.finish().hex_encode().left(16)
 
 
 func _ok(cond: bool, what: String, said: String) -> void:

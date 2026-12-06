@@ -859,10 +859,8 @@ above. 41 in all on 2026-10-13, with `job`, `brickify`, `print_part` and `make_u
   `designfric2_probe` (F1, F2, L1, L2, F3's undo and redo; F3's step-follow
   printed "parked", not counted; e272f4e6b fails them).
 - **The faults the 12-05 builders worked round** (designfric7, from
-  showcase4-7's FINDINGS). After a refused submit_design, while nothing of a
-  design stands (only figures, or nothing), save_model writes nothing and the
-  name stays free (`Assistant.refused_design_save`, asked first in
-  `CommandSocket._run_own`). check_design names every line nothing bridges
+  showcase4-7's FINDINGS; landed by designfric8 without its save refusal, so
+  save_model is pre261's and dfsaverev's probe guards it). check_design names every line nothing bridges
   for six plates or more, ten at most, each with its heights
   (`_unbonded_seam`). Sky between two things is a crack only when they are
   beside each other in plan and something of the model closes the slit
@@ -871,8 +869,12 @@ above. 41 in all on 2026-10-13, with `job`, `brickify`, `print_part` and `make_u
   smooth face says it stands loose and names the nearest spot a stud holds
   (`FigureTool._smooth_said`). Doors 5032, 60621, 60797c02 in 60596, 60616a
   in 30179 and 7930 in 3579 are seated (NESTS, measured over the OMR by
-  bench/results/designfric7-2026-12-06/door_seats.py). Probe:
-  `designfric7_probe` (pre261 bb3cfb2ee fails them).
+  bench/results/designfric7-2026-12-06/door_seats.py), and an insert seated
+  in its frame is held by it (`Assistant._joints_out` joins the two): 5032,
+  7930 and 3579 have no hinge label of BrickNet's, so a door forgiven its
+  overlap was refused as floating or a piece of its own. Probe:
+  `designfric7_probe` (pre261 bb3cfb2ee fails them; `--resave=LIST` opens and
+  saves designs by the person's Save and by export, sha256 on FILE lines).
 
 ## How to reach it
 

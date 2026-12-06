@@ -19254,6 +19254,12 @@ func _joints_out(blockers: PackedInt64Array, index: int, model: Model,
 				continue
 			if placed_at.has(other) and _seated(model.placements[index].part, at,
 					model.placements[other].part, placed_at[other]):
+				# And held by it, both ways, as a pin is by its hole: a door
+				# hangs on its frame's hinge, a pane is held in its groove. A
+				# door whose shapes BrickNet labels no hinge (5032, 7930 and
+				# its frame 3579) was forgiven its overlap and then refused as
+				# floating, or as a piece of its own (designfric8).
+				Joints.merge(joined, {index: {other: true}, other: {index: true}})
 				continue
 			# Two train tracks joined end to end: a tab in the other's slot
 			# (TrackSnap).
@@ -23763,7 +23769,6 @@ var _room_unused: bool = false
 func give_room_back(answer: Variant, room: Dictionary) -> Variant:
 	var refused: bool = _room_unused
 	_room_unused = false
-	_design_refused = refused
 	if not refused:
 		return answer
 	# "As it was" only for a room given back. With none made (a design over a
@@ -23785,63 +23790,9 @@ func give_room_back(answer: Variant, room: Dictionary) -> Variant:
 		note += (", but the model was changed while it was checked, so nothing was put back "
 			+ "over that change: the model on the baseplate is %s. " % model)
 	note += "add_minifig, edit_model and save_model act on that model until a design stands."
-	if _design_parts() <= 0:
-		note += (" While it holds no design, save_model writes nothing and keeps the name free "
-			+ "(figures alone are not a design).")
 	if answer is Array:
 		return (answer as Array) + [{"type": "text", "text": note}]
 	return str(answer) + "\n" + note
-
-
-## Whether the last submit_design over the port was refused ([method
-## give_room_back]), until the next one stands or is held as sketches.
-var _design_refused: bool = false
-
-
-## The parts standing that are not the scenery nor a minifigure's: what of a
-## design the model holds. Counted until the first is found past [param
-## enough], so a large model costs one part's look.
-func _design_parts(enough: int = 0) -> int:
-	if world == null:
-		return 0
-	var count: int = 0
-	for brick: BrickWorld.Brick in world.bricks():
-		if scenery.has(brick.id):
-			continue
-		if not brick.group.is_empty() and builder != null and builder.figure_of(brick.id).size() > 1:
-			continue
-		count += 1
-		if count > enough:
-			break
-	return count
-
-
-## save_model's refusal after a refused design, "" when the save may go on.
-## A session that did not read the refusal went on to stand its figures and
-## save, and the file held only them, or nothing, under the name it meant for
-## the design; the next session was refused that name as one it had not
-## written (showcase3 to showcase6, five names lost). So while the last
-## submit_design was refused and nothing of a design stands (only figures, or
-## nothing), nothing is written and the name stays free. A model with any
-## part of a design in it, the person's or one built by edit_model after the
-## refusal, saves as before.
-func refused_design_save(file: String) -> String:
-	if not _design_refused or _design_parts() > 0:
-		return ""
-	var figures: int = 0
-	var seen: Dictionary = {}
-	if world != null:
-		for brick: BrickWorld.Brick in world.bricks():
-			if not scenery.has(brick.id) and not brick.group.is_empty() and not seen.has(brick.group):
-				seen[brick.group] = true
-				figures += 1
-	var holds: String = "nothing" if figures == 0 else "only %d %s (%s)" % [figures,
-		Language.count(figures, "figure", "figures"),
-		", ".join(PackedStringArray(seen.keys().slice(0, 10)))]
-	return ("Not saved: nothing was written, and the name %s is still free. The last "
-		% file + "submit_design was refused, so no design stands: the model holds %s. " % holds
-		+ "Send submit_design again with what its refusal asked, then save; "
-		+ "or build the model with edit_model and save that.")
 
 
 ## A design built from outside — Claude over the connector, or a session
