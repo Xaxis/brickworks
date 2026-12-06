@@ -359,16 +359,32 @@ try {
       await page.waitForTimeout(1500);
       laid = await layout();
       const again = ((laid || {}).targets || []).find((t) => t.brick === brick.brick) || brick;
+      // Under the studio's frame the ring of its actions comes up under the
+      // finger (the radial menu, 12-06), its More the part's whole sheet as
+      // the right-click menu has it (Main._radial_more).
       await touch("touchStart", [{ x: again.x, y: again.y }]);
+      let ring = [];
       for (let n = 0; n < 8; n++) {
         await page.waitForTimeout(500);
+        ring = Object.keys(await controls()).filter((k) => k.startsWith("ring_"));
         const now = await sheetNow();
-        if (now.sheet && !["Parts", "Colour", "More"].includes(now.sheet)) break;
+        if (ring.length || (now.sheet && !["Parts", "Colour", "More"].includes(now.sheet))) break;
       }
       await touch("touchEnd", []);
       await page.waitForTimeout(600);
+      check(`a finger held on a part: the ring of its actions (${ring.join(", ")})`,
+        ring.includes("ring_more") && ring.length >= 6);
+      const more = ring.includes("ring_more") ? await where("ring_more", 5) : null;
+      if (more) {
+        await tap(more);
+        for (let n = 0; n < 8; n++) {
+          const now = await sheetNow();
+          if (now.sheet && !["Parts", "Colour", "More"].includes(now.sheet)) break;
+          await page.waitForTimeout(500);
+        }
+      }
       phone = await sheetNow();
-      check(`a finger held on a part: its actions (${phone.sheet})`, Boolean(phone.sheet)
+      check(`...its More: the part's actions (${phone.sheet})`, Boolean(phone.sheet)
         && !["Parts", "Colour", "More"].includes(phone.sheet));
       const actions = await audit("held");
       const rows = (actions ? actions.targets : []).filter((t) => /row_/.test(t.name)).length;

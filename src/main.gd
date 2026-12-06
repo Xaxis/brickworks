@@ -1982,6 +1982,9 @@ func _page_controls() -> Dictionary:
 	# The view cube's arrows and buttons, and below its visible faces.
 	if _gizmo != null:
 		named.merge(_gizmo.controls_by_name())
+	# The ring while it is drawn: a finger held on a part opens it.
+	if radial_up():
+		named.merge(_radial.call("controls_by_name"), true)
 	# And the two rails, which on a phone are the only way to either panel:
 	# the toolbar once ran wider than a phone and took the assistant's off
 	# the page.
