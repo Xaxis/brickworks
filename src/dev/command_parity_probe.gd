@@ -156,6 +156,26 @@ func _run() -> void:
 	palette.call("open")
 	await RenderingServer.frame_post_draw
 	timing["find a command"] = (Time.get_ticks_usec() - started) / 1000.0
+	# Where an open's time goes: the order (every command's can), the rows,
+	# and each command's own test, the slowest named.
+	started = Time.get_ticks_usec()
+	palette.call("matches", "")
+	var ordering: float = (Time.get_ticks_usec() - started) / 1000.0
+	started = Time.get_ticks_usec()
+	palette.call("_fill")
+	var filling: float = (Time.get_ticks_usec() - started) / 1000.0
+	var slow: Array = []
+	for named: String in palette.get("_order"):
+		started = Time.get_ticks_usec()
+		_shell.can(named)
+		slow.append([(Time.get_ticks_usec() - started) / 1000.0, named])
+	slow.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var total: float = 0.0
+	for one: Array in slow:
+		total += float(one[0])
+	print("  Find a command's open: the order %.1f ms, the fill %.1f ms; every can %.1f ms, the slowest %s"
+		% [ordering, filling, total, ", ".join(slow.slice(0, 5).map(func(o: Array) -> String:
+			return "%s %.2f" % [o[1], o[0]]))])
 	var entries: Array = []
 	for named: String in palette.get("_order"):
 		entries.append({"id": named, "name": palette.call("_words", named),

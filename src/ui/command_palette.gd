@@ -235,10 +235,17 @@ func choose(row: int) -> void:
 ## ones, then the menus' order.
 func matches(asked: String) -> Array[String]:
 	var typed: PackedStringArray = words_of(asked)
+	# What this window offers, once (Shell._shown): asked a command at a
+	# time it made 235 arrays an open.
+	var shown: Dictionary = {}
+	for named: String in shell._shown(_order):
+		shown[named] = true
+	if typed.is_empty():
+		return _unasked(shown)
 	var scored: Array = []
 	for at: int in _order.size():
 		var named: String = _order[at]
-		if shell._shown([named]).is_empty():
+		if not shown.has(named):
 			continue
 		var was: int = recent.find(named)
 		var lately: int = RECENT_KEPT - was if was >= 0 else 0
@@ -255,6 +262,28 @@ func matches(asked: String) -> Array[String]:
 	var out: Array[String] = []
 	for row: Array in scored:
 		out.append(str(row[4]))
+	return out
+
+
+## Every command with nothing typed, in the order the scores above give it,
+## without scoring and sorting 235: the recent ones first, the latest first,
+## greyed or not; then the menus' order, the ones that can be used now
+## before the rest. Sorted by a comparison a pair at a time, it was a fifth
+## of an open (cmdregistry, command_parity_probe).
+func _unasked(shown: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for named: String in recent:
+		if shown.has(named) and not out.has(named):
+			out.append(named)
+	var greyed: Array[String] = []
+	for named: String in _order:
+		if not shown.has(named) or recent.has(named):
+			continue
+		if shell.can(named):
+			out.append(named)
+		else:
+			greyed.append(named)
+	out.append_array(greyed)
 	return out
 
 
@@ -436,11 +465,11 @@ func _score_in(typed: PackedStringArray, words: String, where_words: String,
 
 
 ## The rows made as the box opens or the words change: the ten it shows and
-## more than a page past them; the rest a frame later ([method _fill_rest]).
-## Every command's three words made and shaped at once, 235 rows with
-## nothing typed, took 34 to 94 ms of an open on a loaded box (cmdregistry,
-## command_parity_probe); a person sees the first ten.
-const ROWS_AT_ONCE := 24
+## two more; the rest a frame later ([method _fill_rest]). Every command's
+## three words made and shaped at once, 235 rows with nothing typed, took 34
+## to 94 ms of an open on a loaded box, and 24 of them still 12 ms of its
+## fill (cmdregistry, command_parity_probe); a person sees the first ten.
+const ROWS_AT_ONCE := ROWS_SHOWN + 2
 
 ## How many of [member _names]' rows the list holds yet, and which fill they
 ## are of: a later one's rows are never added to an earlier one's list.
