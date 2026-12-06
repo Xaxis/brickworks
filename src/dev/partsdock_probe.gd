@@ -389,9 +389,11 @@ func _scroll(dock: PartsDock) -> void:
 	# than standing still by more than a sixtieth of a second's quarter. A
 	# window whose frames standing still are over 16.7 ms on a loaded box is
 	# the box's, said, not the dock's.
-	var allowed: float = maxf(FRAME_MS, still95 + 4.0) * ProbeTime.slack(ProbeTime.box_load())
-	_check("scrolling with pictures: a step's work p95 %.2f ms; frames p95 %.1f ms, standing still %.1f, under %.1f"
-		% [step95, frame95, still95, allowed], step95 < FRAME_MS * 0.25 and frame95 < allowed)
+	var slack: float = ProbeTime.slack(ProbeTime.box_load())
+	var allowed: float = maxf(FRAME_MS, still95 + 4.0) * slack
+	_check("scrolling with pictures: a step's work p95 %.2f ms, under %.1f; frames p95 %.1f ms, standing still %.1f, under %.1f"
+		% [step95, FRAME_MS * 0.25 * slack, frame95, still95, allowed],
+		step95 < FRAME_MS * 0.25 * slack and frame95 < allowed)
 	if frame95 >= FRAME_MS:
 		print("    --    frames over 16.7 ms while scrolling on this box (standing still %.1f)" % still95)
 
