@@ -67,7 +67,7 @@ Read from APP_UX13's table, `git log origin/main` (`0064cd215`, rel-m378),
 | 5 | feedcards | in `pre261` (wave 57); in rel-m380 | met: 4 controls a card and More, no zeros, the challenge sized to its words |
 | 6 | firstvisit | CODE DONE `3a26c950e`, proofs then the lead's look | one welcome at every size (Describe it, Start from a picture, Open a set or model), no empty tiles |
 | 7 | fullwalk2 | CODE DONE `4a57d5a61`, merging after proofs | a wrapping sub-assembly opens entered (397 of 1,575 sets); the click rule kept |
-| 8 | onecta | running (interim `71901d6a3`) | one name, "Open the studio"; one yellow button a screen; a quiet beta bar |
+| 8 | onecta | CODE DONE `49523178f` (08:13Z), merging | met on its proofs: "Open the studio" everywhere, at most one yellow button a screen on 6 pages and de at 390 and 1280 in both themes, the beta bar 32 px |
 | 9 | bigframes | briefed, next free slot | carried: **bigframes** |
 | 10 | returnvisit | never run (waits on startcut) | folded into **startcut**'s return-visit bar |
 | 11 | turnplace | briefed, next free slot | carried: **turnplace** |
@@ -118,17 +118,21 @@ probe reships alone.
   Claude Code on the subscription, given only the studio tab's connector
   address, `connector_walk.mjs`); the studio's first and return visit
   (`load_check.mjs`, 1280 and `--phone`) and a person's acts (`acts.mjs`).
-  They were queued at 06:31Z, were given `heavy` slots at 06:58Z, and then
-  waited on the live database's lock: rel-m380's train, reshipping 38
-  checks from 06:08Z, holds it while it runs. What came back is below;
-  what did not is said where it would be.
+  **None of these ran.** They were queued at 06:31Z, given `heavy` slots at
+  06:58Z, and waited an hour on the live database's lock, which rel-m380's
+  train held from 06:08Z (its reshipped checks, then its checks that need
+  the database alone); they gave up at 07:58Z (exit 75), were started again
+  with a 90-minute wait, and were stopped at the bound, still waiting.
+  `relaunch.sh` starts all four again when the lock is free; round
+  thirteen's numbers on this same build stand in below, marked as its.
 - **The desktop studio** from a locked snapshot of `pre261`
   (`uxplan14-snap` at `bb3cfb2ee`, its import copied from the `pre261` tree
   of the same code and checked current by `fresh_import.sh --check`), one
   app at a time through `tools/probe.sh`: Simple at 390 by finger and at
-  1280 by mouse (`simplemore_probe`), and frames while building on 75969-1
-  and Orthanc (`cadtask_frames`). Full was judged in the browser, the same
-  studio built for the web, as in round thirteen.
+  1280 by mouse (`simplemore_probe`, both ran), and frames while building on
+  75969-1 and Orthanc (`cadtask_frames`, queued behind the same train's
+  GPU-held checks and stopped at the bound). Full was judged in the
+  browser, the same studio built for the web, as in round thirteen.
 - **The box** ran at loads of 33 to 93 throughout. Seconds are this box's
   at that load, not a phone's; counts and bytes are not stretched.
 
@@ -261,7 +265,7 @@ would put ours past it.
 | W2 | Header and search | GitHub: a search box atop every page (docs.github.com) | **behind**: a typo-proof engine, but no search in the header; the home's box is for the signed-in | **headsearch**: one box on every page, "/" anywhere, rows within 150 ms |
 | W3 | The gallery | Sketchfab: Staff Picks, Popular by time window | **level**: a pick in 3D, Top builds, windows, filters, You can build now, no zeros | the first row drawn by the server: LCP 2.5 s or less on a mid phone (below) |
 | W4 | A model's page | Sketchfab: the viewer is the page | **ahead**: 3D, steps, versions, Tested, shop lists; from the CDN in 60 ms (pagecache) | **clipall**: the picture dragged turns at once |
-| W5 | Into the studio | Printables: one "Open in PrusaSlicer" (help.prusa3d.com) | **behind**: four or five names for the way in | onecta's bar (running): one name, one yellow button a screen |
+| W5 | Into the studio | Printables: one "Open in PrusaSlicer" (help.prusa3d.com) | **behind**: four or five names for the way in | onecta's bar (CODE DONE, merging): one name, one yellow button a screen |
 | W6 | Embeds and link previews | Sketchfab: a player card that plays in X, Discord, Slack | **ahead** in kind: a 3D embed, oEmbed, a turning og:video, a post kit; a clip only once the designer comes back | **clipall**: the clip made at publish: every listed link turns when pasted |
 | W7 | Play, open at a step | Sketchfab: `?annotation=N` opens at a point (help.sketchfab.com) | **ahead** on play; but steps live only in the studio, 18.4 MB away | **pagesteps**: a model's or set's steps on its own page in 3D: step 1 within 1.5 s, 0 studio bytes |
 | W8 | In your room | Sketchfab: AR on a phone, a QR code on a computer | **level**: Quick Look and WebXR; nothing offered on a computer | a QR code on a computer into the room: 2 taps on the phone |
@@ -291,7 +295,7 @@ would put ours past it.
 
 **The behinds among them, worst first:** the studio's first and return
 visit (S15, W30); no header search (W2); four names for the way into the
-studio (W5, onecta running); a first run with no guided build (S25); no page
+studio (W5, onecta CODE DONE); a first run with no guided build (S25); no page
 to browse builders (W23); Start from a picture lays a mosaic (A2); the
 collection without a camera (C1); shop lists without upload (F5, the
 owner's keys); the booklet against StudWorx (B3, page tools parked); HDRIs
@@ -302,13 +306,13 @@ M3, the owner's).
 
 Round thirteen walked this same build (rel-m376) at 1280 and 390 the day
 before; its rough edges and pictures stand, and those `pre261` fixes are in
-"Where round thirteen's units stand". This round added WebKit as an iPhone
-and the tablet, the site's pages at four sizes, and the desktop's Simple.
+"Where round thirteen's units stand". This round added the site's pages at
+four sizes, WebKit as an iPhone included, and the desktop's Simple.
 
-**WebKit as an iPhone (390) and the tablet (820), signed in:** queued
-behind rel-m380's checks on the live database's lock (`web/webkit.log`,
-`web/tablet.log`); round thirteen's walks at 1280 and 390 stand for this
-build until they run.
+**WebKit as an iPhone (390) and the tablet (820), signed in:** never ran,
+held behind rel-m380's checks on the live database's lock
+(`web/webkit_1.log`, `web/webkit.log`, `web/tablet*.log`); round
+thirteen's walks at 1280 and 390 stand for this build until they run.
 
 **Signed out at 390 in WebKit** (the site's ten pages): every page answered
 200 and drew; 0 controls under 44 points on nine pages, 7 on Talk's rows
@@ -338,7 +342,7 @@ list, re-read against `git log origin/pre261`):
 seven controls a feed card and zeros (feedcards), a 30 s page cache and a
 240 KB picture (pagecache), a newcomer dropped into Full (firstvisit), one
 click taking 149 parts in a set (fullwalk2), four names for the studio and
-four yellow buttons (onecta, running).
+four yellow buttons (onecta, CODE DONE and merging).
 
 ## The connector: a person's Claude designing
 
@@ -350,8 +354,13 @@ key) given only that address (`connector_walk.mjs`, `mcp/prompts.txt`):
 2. the bus's roof on hinges, a driver, steering front wheels;
 3. a motorised Ferris wheel run in Simulate.
 
-Queued behind rel-m380's checks on the live database's lock
-(`mcp/run.log`). Round twelve's walk (150 calls, every model standing)
+**It never ran**, for the third round running: held behind rel-m380's
+checks on the live database's lock (`mcp/run_1.log`, `mcp/run.log`; the
+second start cut to tasks 1 and 2, `mcp/prompts14.txt`). Tasks and script
+are ready for the lead (`run_mcp2.sh`). A connector walk that never runs
+because releases hold the lock is itself a gap: mcpreach6 should run it
+first thing, between trains, before it changes anything. Round twelve's
+walk (150 calls, every model standing)
 named the guesses mcpreach6 carries: accessories and headwear found by the
 wrong word, a tile laid flat when asked for on a face, a PF motor's speed
 taking four calls, a cable's free end, and `replace_parts` saying "no room"
@@ -423,9 +432,10 @@ its first feed visit gives an LCP.
 ### The studio: first and return visit
 
 This round's `load_check` (3 cold and 3 warm loads at 1280 and
-`--phone`) and acts were queued behind rel-m380's checks on the live
-database's lock (`perf/`). Round thirteen measured the same build (rel-m376) by `load_check`, and
-nothing in the start has changed on live since:
+`--phone`) and acts never ran, held behind rel-m380's checks on the live
+database's lock (`perf/`). Round thirteen measured the same build
+(rel-m376) by `load_check`, and nothing in the start has changed on live
+since:
 
 | | engine banner | compile | catalogue | interface | to working, cold / warm | load |
 |---|---|---|---|---|---|---|
@@ -483,7 +493,7 @@ title, one count), an item page that leads with its picture.
    or four yellow buttons: the beta bar's Join, the header's Open the app,
    and the page's own (Start building, free; View in 3D and Build it; Start
    a thread; Share yours). Yellow means "the one thing to do"; four of them
-   mean none. onecta (running) is on it: one yellow a screen.
+   mean none. onecta (CODE DONE 08:13Z, merging) makes it one yellow a screen.
    ![](img/appux14/home_iphone.png) ![](img/appux14/model_iphone.png)
 2. **The phone home is 15,421 px long**, eighteen screens (8,247 in round
    thirteen), and its first screen holds the pitch, a narrow paragraph
@@ -625,7 +635,7 @@ known.
 | 18 | no upright MP4 for a reel | level (R2) | sharers | **reel** |
 | 19 | a design from what you own, checked | level (C2) | set owners | **onlythese** |
 | 20 | the phone opens on the last Save, not the last edit | level (F2, F6, P2) | people on two devices | **cloudsync** |
-| — | four names for the way into the studio; three yellow buttons a phone screen; the beta strip | behind (W5) | every site visitor | onecta, running |
+| — | four names for the way into the studio; three yellow buttons a phone screen; the beta strip | behind (W5) | every site visitor | onecta, CODE DONE and merging |
 | — | a set opened at its last step; Full's Share 18 controls; Ask hanging; feed cards of 7 controls; pages cached 30 s; a newcomer in Full on an empty plate | rough edges round 13 named | fixed in `pre261` (stepstart, sharefull, feedcards, pagecache, firstvisit) | the next release |
 
 **Left out, as the brief says:**
@@ -678,7 +688,7 @@ read-only), **cloudsync** (an autosave row per model, additive).
 
 **The files running units own.** Nothing below touches them until that unit
 merges, beyond the registries:
-- **onecta** (running): `web/_shell.html`, `web/betabar.js`,
+- **onecta** (CODE DONE, merging): `web/_shell.html`, `web/betabar.js`,
   `web/model-page.js`, the model page's buttons in `api/share.js`,
   `web/home-feed.js`'s verbs, `web/view3d.css`, `docs-site`'s phone head;
 - **fullwalk2** (merging): `shell.gd`'s `_replace`, `parts_bin.gd`,
@@ -976,8 +986,11 @@ tap at 390), and a review.
   - nothing heard while off;
   - `follower_probe` 0 FAIL.
 
-**17. mcpreach6 (rank 17).** APP_UX12's unit, carried, with this round's
-connector findings ("The connector", above). Its bar as APP_UX12 wrote
+**17. mcpreach6 (rank 17).** APP_UX12's unit, carried. Its first act is
+the connector walk that has not run for three rounds
+(`bench/results/uxplan14-2026-12-06/run_mcp2.sh`, under `live_db.sh`,
+between trains), before it changes anything; its findings join the bar.
+Its bar as APP_UX12 wrote
 it: 20 accessory words each give the named part or a refusal naming the 3
 nearest; a tile asked for on a vertical face lies on it at the first call;
 the tab's words follow the model's name within 1 s; "run slowly" on a PF
