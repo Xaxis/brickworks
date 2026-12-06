@@ -7977,9 +7977,13 @@ func _build_ui() -> void:
 	_notices.add_child(notes)
 	# A note enters the tree again when the strip is lent to Simple's layer
 	# and back (use_controls): connected once.
+	# The offers that ask (Reload, an update, seating parts) are plain nodes
+	# kept here for their place in the tree: they ask in a BwDialog and are
+	# never a line of the strip.
 	notes.child_entered_tree.connect(func(note: Node) -> void:
-		if not (note as Control).visibility_changed.is_connected(_show_notices):
-			(note as Control).visibility_changed.connect(_show_notices))
+		var line := note as Control
+		if line != null and not line.visibility_changed.is_connected(_show_notices):
+			line.visibility_changed.connect(_show_notices))
 	middle.add_child(_notices)
 
 	var spacer := Control.new()
