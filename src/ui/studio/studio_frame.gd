@@ -141,6 +141,34 @@ func mount(over_model: Control) -> void:
 				open_settings(settings.get_global_rect()))
 	_show_view_state()
 	shell.verbs.mode_changed.connect(func(_mode: String) -> void: _show_view_state())
+	# The timeline comes up seconds after its press, its steps worked out
+	# with no input to wake a look: lit the moment it shows or goes.
+	var steps: Control = app.get("_steps")
+	if steps != null:
+		steps.visibility_changed.connect(_show_view_state)
+
+
+## Lit and greyed as things stand, looked at five times a second while
+## anything is happening, as the old bar of pictures looked at its own
+## (Toolbar._process). The frame took that bar's place but looked only at
+## its own presses: a slow command runs frames after its press (Shell.attend
+## says it first), so Timeline clicked open read the timeline still shut and
+## stayed unlit while it was up; and a key, a menu or the timeline's own
+## Done turns these on and off with no press here at all.
+func _process(_delta: float) -> void:
+	var now: int = Time.get_ticks_msec()
+	if now - _looked_at < 200:
+		return
+	_looked_at = now
+	_show_view_state()
+	if rail != null:
+		rail.call("show_state")
+	if not Wake.owed(_looked_at):
+		Wake.rest(self)
+
+
+## When the frame last looked at its buttons (ticks, ms).
+var _looked_at: int = 0
 
 
 ## Light or dark changed (BwTheme.set_dark): the frame's every control, the
@@ -237,13 +265,20 @@ func _fit_foot(over_model: Control) -> void:
 
 
 ## The view's tools and the making tools lit as their commands are on (a
-## view tool in use, the cut-away, the timeline, the key strip's ?).
+## view tool in use, the cut-away, the timeline, the key strip's ?), and
+## greyed where they cannot be used now, as the rail's are: Timeline on an
+## empty baseplate was a button that did nothing when clicked.
 func _show_view_state() -> void:
 	for buttons: Dictionary in [_view_buttons, _make_buttons]:
 		for command: String in buttons:
 			var button: Button = buttons[command]
+			var usable: bool = commands.can(command)
+			if button.disabled == usable:
+				button.disabled = not usable
 			if button.toggle_mode:
-				button.set_pressed_no_signal(commands.ticked(command) == 1)
+				var on: bool = commands.ticked(command) == 1
+				if button.button_pressed != on:
+					button.set_pressed_no_signal(on)
 
 
 ## What a part snaps to and how far a turn goes, chosen above their fact in
