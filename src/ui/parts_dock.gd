@@ -1220,6 +1220,18 @@ func controls_by_name() -> Dictionary:
 		out["parts_kind_" + kind.to_lower().replace(" ", "_")] = _kind_chips[kind]
 	for cell: Cell in _grid.visible_cells():
 		out["parts_tile_" + cell.info.id] = cell
+	# And by the names the parts bin had for the same controls, which 21 browser
+	# checks take a part by (tools/web/placing_flow.mjs, assembly_flow.mjs): under
+	# the studio's frame this is the parts' search a person sees, the bin's
+	# out of sight, and placing never found its "part search" (rel-m385).
+	out["part search"] = _search
+	if _place_chips.has(ALL):
+		out["all parts"] = _place_chips[ALL]
+	var first: Cell = _grid.cell_at(0)
+	if first != null:
+		out["first part"] = first
+		if first.badge.visible:
+			out["first fold"] = first.badge
 	return out
 
 

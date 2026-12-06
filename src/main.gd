@@ -1185,8 +1185,9 @@ func _tell_page_now() -> void:
 		# ...and its colour, as the note under the palette names it
 		# (tools/web/cad_task_flow.mjs reads which swatch a click took).
 		"colour": _builder.held_color,
-		# ...and the parts the bin lists first, as its tiles read.
-		"found": _bin.first_found() if _bin != null else [],
+		# ...and the parts the search in sight lists first, as its tiles read
+		# (the parts browser's under the studio's frame: parts_finder).
+		"found": parts_finder().call(&"first_found") if _bin != null else [],
 		# ...and the names on those tiles (tools/web/bin_tiles_flow.mjs).
 		"tile_names": _bin.tile_names() if _bin != null else [],
 		# ...and which set's parts they are (/app?parts=, sets364).
@@ -1870,6 +1871,11 @@ func _page_controls() -> Dictionary:
 		named.merge(_studio_start.call("controls_by_name"))
 	if _bin != null:
 		named.merge(_bin.controls_by_name())
+	# The parts' search a person sees, over the bin's names where the studio's
+	# frame holds the browser: the bin's are out of sight, and a hidden control
+	# is not told (_page_places), so "part search" was not there at all.
+	if _parts_dock != null and parts_finder() == _parts_dock:
+		named.merge(_parts_dock.controls_by_name(), true)
 	if _first_acts != null:
 		named.merge(_first_acts.controls_by_name())
 	if _elements_made != null:
