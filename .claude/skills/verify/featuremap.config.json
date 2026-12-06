@@ -701,7 +701,21 @@
       "kind": "ui",
       "label": "menus and toolbar",
       "entry": "src/ui/shell.gd",
-      "reach": "godot --path .  (the menus along the top and the toolbar under them)",
+      "reach": "godot --path .  (the menus along the top and the toolbar under them, its labelled groups File, Edit, Select, Place, Transform, Snap, Colour, View, Model, Steps, each button's tooltip its command's words, key and help)",
+      "area": "building"
+    },
+    {
+      "kind": "ui",
+      "label": "one command registry",
+      "entry": "src/core/commands.gd",
+      "reach": "tools/probe.sh command_parity_probe -- --places=AFTER.json, the same probe in a nextgen tree -- --places=BEFORE.json, then python3 tools/command_parity.py AFTER.json BEFORE.json  (every command once, each menu row, toolbar button, right-click row, Find a command entry, key and phone button made from Commands; 0 lost, 0 under two names, every key where it was; each menu, the toolbar and Find a command open in under 50 ms)",
+      "area": "building"
+    },
+    {
+      "kind": "ui",
+      "label": "right-click menus",
+      "entry": "src/ui/shell.gd",
+      "reach": "godot --path .  (in Select with nothing in hand: right-click a part for its menu, a sub-assembly taken whole for the sub-assembly's, empty space round the model for Paste, Select all, Show everything, Fit; right-click the timeline for the step's: Name, Next step, earlier, later, merge, delete, Instructions; Commands.CONTEXT, Shell.open_context)",
       "area": "building"
     },
     {

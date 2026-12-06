@@ -43,10 +43,12 @@ def _menu_names(items: list) -> list[str]:
 
 def test_the_menus_page_is_the_apps_menus() -> None:
     """docs-site/generated/menus.json is written off the real window; when
-    src/ui/shell.gd's menus or a command's words change, it is written again."""
+    the menus (src/core/commands.gd) or a command's words (src/ui/shell.gd)
+    change, it is written again."""
     shell = (ROOT / "src/ui/shell.gd").read_text(encoding="utf-8")
-    menus = re.search(r"const MENUS: Array = \[(.*?)\n\]\n", shell, re.S).group(1)
-    subs_text = re.search(r"const SUBMENUS: Dictionary = \{(.*?)\n\}\n", shell, re.S).group(1)
+    layout = (ROOT / "src/core/commands.gd").read_text(encoding="utf-8")
+    menus = re.search(r"const MENUS: Array = \[(.*?)\n\]\n", layout, re.S).group(1)
+    subs_text = re.search(r"const SUBMENUS: Dictionary = \{(.*?)\n\}\n", layout, re.S).group(1)
     subs = {k: re.findall(r'"([>a-z_0-9-]+)"', v)
             for k, v in re.findall(r'"([a-z_]+)": \[(.*?)\]', subs_text, re.S)}
 
@@ -63,8 +65,8 @@ def test_the_menus_page_is_the_apps_menus() -> None:
     dump = json.loads((ROOT / "docs-site/generated/menus.json").read_text(encoding="utf-8"))
     have = {menu["title"]: _menu_names(menu["items"]) for menu in dump["menus"]}
     assert have == wanted, f"the menus changed: write docs-site/generated/menus.json again with\n  {DUMP}"
-    # And the app's own menu, from the mark (Shell.APP_MENU).
-    app_menu = re.findall(r'"([a-z_-]+)"', re.search(r"const APP_MENU: Array = \[(.*?)\]\n", shell, re.S).group(1))
+    # And the app's own menu, from the mark (Commands.APP_MENU).
+    app_menu = re.findall(r'"([a-z_-]+)"', re.search(r"const APP_MENU: Array = \[(.*?)\]\n", layout, re.S).group(1))
     assert _menu_names(dump.get("app_menu", [])) == app_menu, \
         f"the Brickworks menu changed: write docs-site/generated/menus.json again with\n  {DUMP}"
     # The words of every command added by name (most are), as the dump has them.

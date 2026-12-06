@@ -76,6 +76,9 @@ func _items(names: Array, commands: Dictionary, titles: Dictionary) -> Array:
 	for item: String in names:
 		if item == "-":
 			out.append({"line": true})
+		elif item.begins_with("-"):
+			# A line with words over the rows after it (Commands.CONTEXT).
+			out.append({"line": true, "words": item.substr(1)})
 		elif item.begins_with(">"):
 			var kind: String = item.substr(1)
 			var row: Dictionary = {"submenu": kind, "words": titles.get(kind, kind.capitalize())}
