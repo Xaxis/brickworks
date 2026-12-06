@@ -224,6 +224,9 @@ signal own_assembly_chosen(name: String)
 ## A part or a construction chosen from the keyboard (Tab to its tile, then
 ## Return): the keys go to the model, to aim it and put it down.
 signal chose_by_keyboard
+## A shelf or category shown ("Techniques", "All"…): under the studio's frame
+## Main takes the browser back from Techniques by it.
+signal shelf_shown(name: String)
 
 
 ## [param units] of the desktop's bin, drawn at its zoom.
@@ -2147,6 +2150,7 @@ func _on_category(name: String) -> void:
 	if name == PALETTES:
 		_shelf_open = ""
 	_category = name
+	shelf_shown.emit(name)
 	_show_shelf_line()
 	for child: Node in _category_row.get_children():
 		var button: Button = child

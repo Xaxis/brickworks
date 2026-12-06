@@ -50,6 +50,8 @@ signal color_chosen(color_code: int)
 signal colours_wanted
 ## A part was taken by the keyboard: the keys are the model's now.
 signal chose_by_keyboard
+## Techniques, under More, chosen: the worked constructions (Main shows them).
+signal techniques_wanted
 
 const ALL := "All"
 const RECENT := "Recent"
@@ -140,6 +142,7 @@ var _kind_chips: Dictionary = {}
 var _kinds_scroll: ScrollContainer
 var _kinds_row: HBoxContainer
 var _more_kinds: Button
+var _techniques: Button
 var _kinds_panel: PanelContainer
 var _kinds_flow: HFlowContainer
 var _colours_panel: PanelContainer
@@ -315,10 +318,28 @@ func _build() -> void:
 	_kinds_panel.theme_type_variation = &"Popover"
 	_kinds_panel.visible = false
 	inner.add_child(_kinds_panel)
+	var more_column := VBoxContainer.new()
+	_kinds_panel.add_child(more_column)
+	# Techniques, the worked constructions taken whole, first under More as
+	# they were a shelf of the old bin's (the lead, 12-06: not reachable from
+	# the browser was a fault). They are the bin's: Main shows its column on
+	# them in the browser's place.
+	_techniques = Button.new()
+	_techniques.name = "Techniques"
+	_techniques.theme_type_variation = &"Chip"
+	_techniques.focus_mode = Control.FOCUS_ACCESSIBILITY
+	_techniques.text = tr("Techniques  %d") % PartsBin.TECHNIQUES_COUNT
+	_techniques.tooltip_text = tr("Worked constructions — a window in a wall, a hinged door, a round tower — each taken whole")
+	_techniques.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_techniques.pressed.connect(func() -> void:
+		_kinds_panel.visible = false
+		_more_kinds.set_pressed_no_signal(false)
+		techniques_wanted.emit())
+	more_column.add_child(_techniques)
 	var kinds_scroll := ScrollContainer.new()
 	kinds_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	kinds_scroll.custom_minimum_size.y = 180.0
-	_kinds_panel.add_child(kinds_scroll)
+	more_column.add_child(kinds_scroll)
 	_kinds_flow = HFlowContainer.new()
 	_kinds_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	kinds_scroll.add_child(_kinds_flow)
@@ -1230,6 +1251,8 @@ func controls_by_name() -> Dictionary:
 	# the studio's frame this is the parts' search a person sees, the bin's
 	# out of sight, and placing never found its "part search" (rel-m385).
 	out["part search"] = _search
+	# Techniques under More, by the bin's name for its shelf (bin_flow).
+	out["techniques"] = _techniques
 	if _place_chips.has(ALL):
 		out["all parts"] = _place_chips[ALL]
 	var first: Cell = _grid.cell_at(0)

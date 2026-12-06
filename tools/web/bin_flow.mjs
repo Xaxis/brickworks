@@ -121,7 +121,11 @@ for (const phone of [false, true]) {
   }
   if (phone) await press("phone_parts");
 
-  // 1. Techniques.
+  // 1. Techniques. Under the studio's frame they are under the parts
+  // browser's More (the lead, 12-06), as they were a shelf of the old bin.
+  if (!phone && !(await controls()).techniques && (await controls()).parts_more_kinds) {
+    await press("parts_more_kinds", 10);
+  }
   await press("techniques", 60);
   const row = await where("technique window in a wall", 60);
   check("Techniques lists its constructions, \"window in a wall\" among them", Boolean(row));

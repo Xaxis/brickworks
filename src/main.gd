@@ -8556,6 +8556,9 @@ func _build_ui() -> void:
 		browser.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_stack.visible = false
 		browser.connect("colours_wanted", _colours_for_parts)
+		browser.connect("techniques_wanted", _techniques_in_slot)
+		if _bin != null:
+			_bin.shelf_shown.connect(_bin_shelf_shown)
 		# The columns arranged again by the frame's shares: they were first
 		# arranged before it was made, by the old ones, and at 1280 that left
 		# them taking turns until the window was resized.
@@ -13928,9 +13931,31 @@ func search_parts() -> void:
 ## go at the next key, so what was typed next ran as a shortcut instead, "-"
 ## zooming out (controls_probe, rel-m385), and nothing typed showed anywhere.
 func parts_finder() -> Control:
-	if _parts_dock != null and _parts_slot != null and _parts_dock.get_parent() == _parts_slot:
+	if _parts_dock != null and _parts_slot != null and _parts_dock.get_parent() == _parts_slot \
+			and _parts_dock.visible:
 		return _parts_dock
 	return _bin
+
+
+## Techniques, chosen under the parts browser's More: the worked
+## constructions are the bin's (its pictures, its narrowing search, a pick
+## taken whole), so its column comes up on them in the browser's place, as
+## the old bin had them; any other shelf chosen there gives the browser back.
+func _techniques_in_slot() -> void:
+	if _parts_dock == null or _stack == null or _bin == null:
+		return
+	if _bin_dock != null and not _bin_dock.is_open():
+		_bin_dock.set_open(true)
+	_parts_dock.visible = false
+	_stack.visible = true
+	_bin.show_category(PartsBin.TECHNIQUES)
+
+
+func _bin_shelf_shown(shelf: String) -> void:
+	if _frame == null or _parts_dock == null or _parts_dock.visible or shelf == PartsBin.TECHNIQUES:
+		return
+	_stack.visible = false
+	_parts_dock.visible = true
 
 
 ## What the person holds and where their view is going, as a session's
