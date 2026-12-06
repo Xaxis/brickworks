@@ -219,6 +219,7 @@ func _site(slug: String, label: String, open: Callable, then: Callable = Callabl
 	print("    up: %s" % (up if not up.is_empty() else "nothing"))
 	if not up.is_empty():
 		_up_count += 1
+		print("  ok   %s came up and is pictured" % label)
 	await RenderingServer.frame_post_draw
 	var picture: Image = root.get_texture().get_image()
 	var file: String = _pictures.path_join(name + ".png")
@@ -269,6 +270,12 @@ func _close_all() -> void:
 		var reference: Node = _main.get("_reference")
 		if reference != null and reference.has_method("close_settings"):
 			reference.call("close_settings")
+		# The panels a question was asked from (Render's preset, My
+		# collection's): put away too, so the next question is alone.
+		for panel: Variant in [_main.get("_render_made"), _shell.get("_collection")]:
+			if panel is Control and (panel as Control).is_visible_in_tree():
+				(panel as Control).call("close")
+				any = true
 		await _frames(12)
 		if not any:
 			return
