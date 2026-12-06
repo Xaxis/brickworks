@@ -106,8 +106,11 @@ var _samples: OptionButton
 var _preset: OptionButton
 var _preset_save: Button
 var _preset_remove: Button
-var _preset_ask: ConfirmationDialog
-var _preset_name: LineEdit
+## Save…'s name question while it is up, and its field (for a probe).
+var _preset_ask: NameQuestion
+var _preset_name: LineEdit:
+	get:
+		return _preset_ask.field.text_box() if _preset_ask != null and _preset_ask.field != null else null
 ## The preset chosen, as it put these choices: changed since, it is chosen no more.
 var _preset_put: Dictionary = {}
 ## The choices, which scroll: a browser test scrolls one into view as a person does.
@@ -1232,32 +1235,34 @@ func _preset_kept() -> void:
 	_preset_remove.disabled = true
 
 
+## Save…: the app's one name question (NameQuestion), the chosen preset's
+## name first, which it keeps (its choices updated). Another preset's name is
+## said taken as it is typed, the next free one offered, and replacing that
+## preset is its own answer, Replace it, in the danger role: before, Save
+## wrote over a preset of the name typed without a word.
 func _ask_preset_name() -> void:
-	if _preset_ask == null:
-		_preset_ask = ConfirmationDialog.new()
-		_preset_ask.title = "Save the preset"
-		_preset_ask.ok_button_text = "Save"
-		var column := VBoxContainer.new()
-		var asking := Label.new()
-		asking.text = "What should these choices be called?"
-		column.add_child(asking)
-		_preset_name = LineEdit.new()
-		_preset_name.accessibility_name = "Name of the preset"
-		_preset_name.custom_minimum_size = Vector2(320, 0)
-		_preset_name.max_length = SavedViews.LONGEST
-		_preset_name.text_submitted.connect(func(_text: String) -> void:
-			_preset_ask.hide()
-			save_preset(_preset_name.text))
-		column.add_child(_preset_name)
-		_preset_ask.add_child(column)
-		_preset_ask.confirmed.connect(func() -> void: save_preset(_preset_name.text))
-		add_child(_preset_ask)
+	if _preset_ask != null:
+		return
 	var chosen: String = _chosen_preset()
-	_preset_name.text = chosen if not chosen.is_empty() \
-		else tr("Preset %d") % (RenderSettings.presets().size() + 1)
-	_preset_ask.popup_centered()
-	_preset_name.grab_focus()
-	_preset_name.select_all()
+	var asking := NameQuestion.new()
+	asking.names = PackedStringArray(RenderSettings.presets().keys())
+	asking.own = chosen
+	asking.taken_words = "A preset is called “%s” already."
+	asking.refuse = func(name: String) -> String:
+		return (tr("A name is %d letters at most.") % SavedViews.LONGEST) \
+			if name.length() > SavedViews.LONGEST else ""
+	asking.replace_words = "Replace it"
+	# Only the preset of exactly that name: one differing in its letters'
+	# case alone is kept apart (RenderSettings keeps each by its name).
+	asking.can_replace = func(holder: String, typed: String) -> bool:
+		return SavedViews.clean_name(typed) == holder
+	_preset_ask = asking
+	var named: String = await asking.ask(self, "Save the preset", "What should these choices be called?",
+		chosen if not chosen.is_empty() else tr("Preset %d") % (RenderSettings.presets().size() + 1), "Save")
+	if _preset_ask == asking:
+		_preset_ask = null
+	if not named.is_empty():
+		save_preset(named)
 
 
 ## These choices kept as the preset [param name], over one of that name, and
