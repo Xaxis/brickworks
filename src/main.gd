@@ -11186,7 +11186,7 @@ func _mount_selection_card() -> void:
 		_on_color_chosen(code)
 		_on_swatch_pressed(code)
 	_selection_card.pin_note = _pin_note
-	_selection_card.size_flags_stretch_ratio = 1.6
+	_selection_card.fit_tall = true
 	var holder: Control = _side.get_parent()
 	# On the theme's Dock panel: with none, the model showed through the card
 	# and its grey words were lost on the sky.

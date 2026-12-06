@@ -32,6 +32,12 @@ var paint: Callable
 ## A note typed on the part and Enter pressed: pinned to it as File,
 ## Comments… pins one (Together.pin_comment); true when it was.
 var pin_note: Callable
+## As tall as what it shows, up to [member most_share] of its parent's
+## height (down the right, the folded tree under it): set as a scroll that
+## filled its share, its Notes were scrolled out of sight under a scroll bar
+## that hid the ends of its rows.
+var fit_tall: bool = false
+var most_share: float = 0.8
 
 var _column: VBoxContainer
 var _picture: ThumbTile
@@ -183,7 +189,18 @@ func _ready() -> void:
 	shell.builder.selection_changed.connect(func(_count: int) -> void: refresh())
 	shell.world.rebuilt.connect(func(_b: int, _batches: int, _t: int) -> void: refresh())
 	visibility_changed.connect(refresh)
+	if fit_tall:
+		size_flags_vertical = Control.SIZE_FILL
+		_column.minimum_size_changed.connect(_fit_tall)
+		if get_parent() is Control:
+			(get_parent() as Control).resized.connect(_fit_tall)
 	refresh()
+
+
+func _fit_tall() -> void:
+	var room: float = (get_parent() as Control).size.y * most_share if get_parent() is Control else 0.0
+	var want: float = _column.get_combined_minimum_size().y if _column.visible else 0.0
+	custom_minimum_size.y = minf(want, room) if room > 0.0 else want
 
 
 ## A section's header, in capitals as the target sets them, in a row a
@@ -238,6 +255,8 @@ func refresh() -> void:
 		var brick: BrickWorld.Brick = shell.world.get_brick(int(id))
 		if brick != null:
 			bricks.append(brick)
+	if fit_tall:
+		_fit_tall.call_deferred()
 	if bricks.is_empty():
 		_column.visible = false
 		return
