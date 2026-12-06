@@ -133,8 +133,10 @@ func dress_name() -> void:
 	shown.add_theme_font_size_override("font_size", _name.get_theme_font_size("font_size"))
 	var face: StyleBox = _name.get_theme_stylebox("normal")
 	shown.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Where the typed words start, and on to the field's edge: the margin at
+	# its end is the caret's, and nobody types while the name is drawn.
 	shown.offset_left = face.get_margin(SIDE_LEFT)
-	shown.offset_right = -face.get_margin(SIDE_RIGHT)
+	shown.offset_right = 0.0
 	show_name()
 
 
