@@ -35,7 +35,7 @@ const DOWN_SHARE := 0.35
 ## screen: the magnet pulls it in over the last of a jump.
 const LAG_PX := 24.0
 ## How wide the line round what is in the way is, in pixels.
-const OUTLINE_PX := 3.0
+const OUTLINE_PX := 3.5
 ## A lit stud's ring, LDU: round a stud's foot (a stud is 6 across its
 ## radius, JointMarks.STUD_R), clear of it and wide enough to read past
 ## JointMarks' own mark on its top; a hole's or a pin's the same.
@@ -168,12 +168,18 @@ static func _shader(code: String) -> Shader:
 	return _shaders[code]
 
 
-## The lit studs and the line in the way in the theme's colours: its
-## brightest accent, and its red for what is wrong.
+## The lit studs in the theme's brightest accent, and the line in the way in
+## the red the refused ghost is striped with (ghost.gdshader), so the two
+## read as one: the theme's own "bad" is a soft red made for words on a
+## panel, and on a blue or a red brick in the model it hardly showed.
 func _recolour() -> void:
 	var lit: Color = BwTokens.colour("accent_hi", BwTheme.dark)
 	_ring_material.set_shader_parameter("colour", Color(lit, 0.95))
-	_outline_material.set_shader_parameter("colour", BwTokens.colour("bad", BwTheme.dark))
+	_outline_material.set_shader_parameter("colour", REFUSED)
+
+
+## ghost.gdshader's refused red.
+const REFUSED := Color(0.95, 0.16, 0.14)
 
 
 # -- the ghost ------------------------------------------------------------------
