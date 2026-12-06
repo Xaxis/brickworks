@@ -174,7 +174,8 @@ var _where: Button
 var _card: PartStep
 var _picker: PickImage
 var _brickognize: Brickognize
-var _terms: ConfirmationDialog
+## The photo's note (_ask_photo) while it is up; null otherwise.
+var _terms: BwDialog
 ## The page the builder was on when they asked, while the card is up: the
 ## steps before it are built, and Back to it is on the card. -1 none.
 var _home: int = -1
@@ -1131,18 +1132,15 @@ func _ask_photo() -> void:
 		# real click is still being handled (PickImage).
 		_picker.ask()
 		return
-	if _terms == null:
-		_terms = ConfirmationDialog.new()
-		_terms.title = "Where does this go?"
-		_terms.dialog_text = Brickognize.TERMS
-		_terms.dialog_autowrap = true
-		_terms.ok_button_text = "Choose a photo"
-		_terms.confirmed.connect(func() -> void:
-			ShellPrefs.put("photo_told", true)
-			_picker.ask())
-		add_child(_terms)
-	_terms.popup_centered(Vector2i(roundi(minf(420.0 * _pt,
-		get_viewport().get_visible_rect().size.x - 20.0 * _pt)), 0))
+	if _terms != null:
+		return
+	_terms = BwDialog.create(self, "Where does this go?", Brickognize.TERMS, "Choose a photo", "Cancel")
+	var said: BwDialog.Result = await _terms.ask()
+	_terms = null
+	# Answered inside the press, so a browser still opens its picker.
+	if said == BwDialog.Result.PRIMARY:
+		ShellPrefs.put("photo_told", true)
+		_picker.ask()
 
 
 ## A photo chosen: asked of Brickognize, the card saying so meanwhile.
