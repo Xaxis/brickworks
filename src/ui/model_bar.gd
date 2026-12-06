@@ -433,7 +433,21 @@ func tell_tips(tip: Callable) -> void:
 			button.tooltip_text = str(tip.call(str(pair[1])))
 			button.accessibility_name = button.tooltip_text
 	if finder != null:
-		finder.text = str(tip.call("palette"))
+		finder.set_meta("words", str(tip.call("palette")))
+		finder.text = str(finder.get_meta("words"))
+	_fit_studio_buttons()
+
+
+## Find a command and Share as their pictures alone below FOLD_ALL_BELOW,
+## their words in their tooltips: in a window that narrow the row kept them
+## whole and went onto a second line (app_menu_probe at 720 units).
+func _fit_studio_buttons() -> void:
+	if finder == null or share_button == null:
+		return
+	var narrow: bool = Room.across() < FOLD_ALL_BELOW
+	finder.text = "" if narrow else str(finder.get_meta("words", "Find a command"))
+	finder.custom_minimum_size.x = 0.0 if narrow else 220.0
+	share_button.text = "" if narrow else tr("Share")
 
 
 ## Whether a command can be used now (Shell.can), for Undo and Redo greyed
@@ -575,6 +589,7 @@ func _fit_header() -> void:
 	# into "…": at 150% or in German a narrow window's row was wider than
 	# the window, and the whole column with it (wingreview3 F3).
 	if not Phone.on():
+		_fit_studio_buttons()
 		var least: float = minf(pt, LEAST_PT)
 		var shown: int = _shown_at(gutter, least, true)
 		var fits: float = _fitting_pt(gutter, shown, true)
