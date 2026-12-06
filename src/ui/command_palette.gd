@@ -493,10 +493,20 @@ func _fill() -> void:
 		_fill_rest.call_deferred(_fill_round)
 
 
-## The rows past the first ones, the frame after: none if the words changed.
+## How many more rows a frame makes after the first: 223 in one frame held
+## it past its 16 ms.
+const ROWS_A_FRAME := 40
+
+
+## The rows past the first ones, [constant ROWS_A_FRAME] a frame after:
+## none if the words changed.
 func _fill_rest(round: int) -> void:
-	if round == _fill_round and _filled_to < _names.size():
-		_add_rows(_names.size())
+	if round != _fill_round or _filled_to >= _names.size():
+		return
+	_add_rows(mini(_names.size(), _filled_to + ROWS_A_FRAME))
+	if _filled_to < _names.size():
+		await get_tree().process_frame
+		_fill_rest(round)
 
 
 ## [member _names]' rows from the last made up to [param upto].
