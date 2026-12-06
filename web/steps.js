@@ -261,10 +261,11 @@ async function pictureEl(className, url, words) {
   return picture;
 }
 /// The model at step [s], drawn now, as a blob: address.
-async function stepPicture(s) {
+/// [plain]: without its new parts outlined (the cover).
+async function stepPicture(s, plain = false) {
   view.toStep(s);
   await waitFor(() => view.ready());
-  return urlOf(await view.snapshot());
+  return urlOf(await view.snapshot(plain));
 }
 /// The booklet's cover: the model built, its name, its steps and parts.
 async function coverPage() {
@@ -275,7 +276,7 @@ async function coverPage() {
   const said = document.createElement("p");
   said.className = "booklet-said";
   said.textContent = `${say("Instructions")} · ${number(total)} ${say(total === 1 ? "step" : "steps")} · ${number(data.scene.count)} ${say(data.scene.count === 1 ? "part" : "parts")}`;
-  const picture = await pictureEl("booklet-model", await stepPicture(total), data.name);
+  const picture = await pictureEl("booklet-model", await stepPicture(total, true), data.name);
   page.append(name, said, ...(picture ? [picture] : []));
   return page;
 }

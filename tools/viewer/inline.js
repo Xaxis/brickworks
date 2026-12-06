@@ -1043,8 +1043,10 @@ export function open3d(shell, given) {
     // where nothing is drawn. A blob, not a data: address, which the
     // pages' policy refuses (api/share.js pageCsp: img-src 'self' blob:).
     // Copied in the task it is drawn in, before the frame is let go.
-    snapshot: () => new Promise((done) => {
+    // [plain]: without the step's new parts outlined (a booklet's cover).
+    snapshot: (plain = false) => new Promise((done) => {
       if (!view || !view.renderer) return done(null);
+      if (plain) view.outline([], LIT);
       view.draw();
       const source = view.renderer.domElement;
       const copy = document.createElement("canvas");
@@ -1054,6 +1056,8 @@ export function open3d(shell, given) {
       pen.fillStyle = "#ffffff";
       pen.fillRect(0, 0, copy.width, copy.height);
       pen.drawImage(source, 0, 0);
+      // The step's outline back once the picture is copied.
+      if (plain) paintStep();
       copy.toBlob((blob) => done(blob), "image/jpeg", 0.9);
     }),
   };
