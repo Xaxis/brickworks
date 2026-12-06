@@ -1158,6 +1158,9 @@ func _tell_page_now() -> void:
 		# The rows of the app's menu while it is open (ModelBar.mark), for
 		# tools/web/app_menu_flow.mjs: [] while it is shut.
 		"app_menu": _open_rows(_bar.mark.get_popup()) if _bar != null and _bar.mark != null else [],
+		# Help's rows while it is open: in a browser under the studio's frame
+		# the app's own menu's rows are its (Shell.menu_rows, app_menu_flow).
+		"help_menu": _open_rows(_shell.menu_popup("Help")) if _shell != null and _shell.menu_popup("Help") != null else [],
 		# Find a command, open or not, what is typed and its rows
 		# (tools/web/palette_flow.mjs).
 		"palette": _shell._palette.page_state() if _shell != null and _shell._palette != null else {},

@@ -25,10 +25,11 @@
 //   3. Your reports (/settings#feedback) lists each, its number and where it
 //      stands (Received).
 //   4. Escape and Cancel put it away with nothing sent.
-//   5. The app (the web build at /app, 1400 x 900): with the beta open,
-//      Report a bug beside Account; one click opens the report over the
-//      model with the window's picture; a box drawn; sent and kept with the
-//      box where it was drawn. With it shut, no Report a bug in the top bar.
+//   5. The app (the web build at /app, 1400 x 900): no Report a bug in the
+//      top bar under the studio's frame (12-06), Help's and Alt+Shift+R's;
+//      with the beta open Alt+Shift+R opens the report over the model with
+//      the window's picture; a box drawn; sent and kept with the box where
+//      it was drawn.
 //   6. The throwaway deleted the person's own way, its reports with it.
 //
 // Pictures in --out. It passes when it ends "bugreport: all ok".
@@ -474,22 +475,26 @@ try {
     // The button comes when the account says the beta is open, the
     // account's answer seconds in on a busy box: it is waited for, and
     // with the beta shut, given as long not to come.
-    if (open_) await until(page, () => Boolean((window.brickworksControls || {}).report_bug), null, 60000);
-    else await page.waitForTimeout(15000);
+    // Under the studio's frame (12-06) the top bar's right side is Simple |
+    // Full, Share and Account: Report a bug is Help's and Alt+Shift+R's, with
+    // the beta open or shut, never a button in the bar.
+    await page.waitForTimeout(15000);
     const button = await page.evaluate(() => (window.brickworksControls || {}).report_bug || null);
     if (!open_) {
       check(`the beta shut: no Report a bug in the top bar (${JSON.stringify(button)})`, !button);
       await shot(page, "5-app-beta-shut.png");
-    } else if (check(`the beta open: Report a bug in the top bar, beside Account (${JSON.stringify(button)})`, Boolean(button))) {
+    } else {
+      check(`the beta open: no Report a bug in the top bar under the studio's frame, Help and its key have it (${JSON.stringify(button)})`,
+        !button);
       // The window as the report will take it: its red (the bin's red
       // bricks) is not a box's.
       const plain = await page.screenshot({ type: "png", timeout: 60000 }).catch(() => null);
-      await clickStill(page, "report_bug", { seconds: 30 });
+      await page.keyboard.press("Alt+Shift+R");
       const up = await until(page, () => (window.brickworksState?.feedback || {}).reporting === true
         && Boolean((window.brickworksControls || {}).report_picture), null, 30000);
       let state = await page.evaluate(() => window.brickworksState?.feedback || {});
-      check(`one click opens the report over the model, from the bar, the window's picture in it (${JSON.stringify(state.picture_size)})`,
-        up && state.from === "bar" && state.picture && state.title === "Report a bug");
+      check(`Alt+Shift+R opens the report over the model, the window's picture in it (${JSON.stringify(state.picture_size)})`,
+        up && state.from === "key" && state.picture && state.title === "Report a bug");
       await shot(page, "5-app-report.png");
       const at = await page.evaluate(() => window.brickworksControls.report_picture);
       await page.mouse.move(at.x - at.w * 0.2, at.y - at.h * 0.2);
@@ -514,8 +519,8 @@ try {
         sent.push(id);
         const inbox = await kept(id);
         if (inbox) {
-          check(`kept, the app's, from the bar, its box in its details (${inbox.row?.details?.marks})`, inbox.row?.source === "app"
-            && inbox.row.details?.from === "bar" && inbox.row.details?.marks === state.marks);
+          check(`kept, the app's, from its key, its box in its details (${inbox.row?.details?.marks})`, inbox.row?.source === "app"
+            && inbox.row.details?.from === "key" && inbox.row.details?.marks === state.marks);
           // The app's picture before its marks is the window as it was
           // pressed: the box is read near where the app says it is, as a
           // red edge all round, apart from the red the window had.

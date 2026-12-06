@@ -518,7 +518,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `app menu in a browser` (preview check `app_menu`) does it in a browser at
   1280 and 390 wide, reads the mark's colours off the canvas, opens the
   rows from Menu at the right, and follows the mark to the site's header
-  (before appchrome, Back to brickworks.diy).
+  (before appchrome, Back to brickworks.diy). Under the studio's frame in a
+  browser (12-06) a wide window has no Menu beside Account and no Report a
+  bug button: the app's own rows are at the end of Help (`Shell.menu_rows`,
+  page state `help_menu`), Find a command and Account being the bar's own,
+  and the flow opens Help there; the viewer, Build it and a narrow window keep Menu.
 - `one header in every mode` (`src/ui/app_header.gd`, appchrome 2026-11-23):
   the menu bar is the site's header (web/site.css `.site-head`, 60 points and
   a line, `--bg`, the 26-point mark and 18-point name, 44-point controls,
