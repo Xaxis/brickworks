@@ -4,7 +4,7 @@ Everyone who uses Brickworks signs in, on the web and the desktop, with an
 email address and a code sent to it. Nothing in the builder can be used until
 they have. A Claude connector belongs to the account that switched it on.
 
-<!-- covers: ui:sign-in screen, cli:made with probe, lib:account session, ui:account panel, api:POST /api/otp, api:GET /api/admin, ui:admin page, lib:the console's reads and audit, lib:the console's switches, lib:the console's part B reads, api:Resend's word on each mail, ui:the console's plans and revenue, ui:the console's mail, ui:the console's connector, ui:the console's site, cli:sign a machine in, cli:account browser flow, api:Claude's OAuth sign-in, ui:connect Claude sign-in page, cli:oauth probe, cli:connect Claude browser flow, ui:review sign-in page, cli:review sign-in flow, cli:ChatGPT connector flow, cli:every assistant's sign-in, ui:share panel, api:POST /api/account?op=age, api:POST /api/orangecheck, ui:sign in with orangecheck, ui:sign in with google, ui:sign in with github, ui:how you sign in, ui:the console's sign-in switches, api:GET /auth/google, api:GET /auth/github, api:POST /api/otp?op=way_take, api:POST /api/otp?op=way_bind, api:GET /api/otp?op=ways, cli:ways check, cli:ways browser flow, cli:ways app probe, cli:orangecheck check, cli:orangecheck counts check, cli:orangecheck browser flow, ui:sign in with orangecheck on the desktop, cli:orangecheck desktop flow, cli:orangecheck desktop probe, cli:orangecheck listener probe, cli:orangecheck window answered, cli:signup check, api:GET /api/otp/canary, cli:canary check, ui:the console's moderation, ui:the console's challenges, ui:the console's data, ui:the console's switches section, lib:the console's part C, lib:an account's deletion, cli:deployment variables written down, ui:setting the weekly quick build, ui:the quick build in the studio, cli:prompt probe, ui:the month's challenge in the studio, ui:Enter from Share, cli:challenge line probe, cli:challenge rules probe, cli:sharesimple probe, cli:sharesimple browser flow -->
+<!-- covers: ui:sign-in screen, cli:made with probe, lib:account session, ui:account panel, api:POST /api/otp, api:GET /api/admin, ui:admin page, lib:the console's reads and audit, lib:the console's switches, lib:the console's part B reads, api:Resend's word on each mail, ui:the console's plans and revenue, ui:the console's mail, ui:the console's connector, ui:the console's site, cli:sign a machine in, cli:account browser flow, api:Claude's OAuth sign-in, ui:connect Claude sign-in page, cli:oauth probe, cli:connect Claude browser flow, ui:review sign-in page, cli:review sign-in flow, cli:ChatGPT connector flow, cli:every assistant's sign-in, ui:share panel, api:POST /api/account?op=age, api:POST /api/orangecheck, api:POST /api/account?op=claim, ui:claim your orangecheck account, ui:sign in with orangecheck, ui:sign in with google, ui:sign in with github, ui:how you sign in, ui:the console's sign-in switches, api:GET /auth/google, api:GET /auth/github, api:POST /api/otp?op=way_take, api:POST /api/otp?op=way_bind, api:GET /api/otp?op=ways, cli:ways check, cli:ways browser flow, cli:ways app probe, cli:orangecheck check, cli:orangecheck counts check, cli:orangecheck browser flow, ui:sign in with orangecheck on the desktop, cli:orangecheck desktop flow, cli:orangecheck desktop probe, cli:orangecheck listener probe, cli:orangecheck window answered, cli:signup check, api:GET /api/otp/canary, cli:canary check, ui:the console's moderation, ui:the console's challenges, ui:the console's data, ui:the console's switches section, lib:the console's part C, lib:an account's deletion, cli:deployment variables written down, ui:setting the weekly quick build, ui:the quick build in the studio, cli:prompt probe, ui:the month's challenge in the studio, ui:Enter from Share, cli:challenge line probe, cli:challenge rules probe, cli:sharesimple probe, cli:sharesimple browser flow -->
 
 ## Sub-features
 
@@ -637,7 +637,7 @@ they have. A Claude connector belongs to the account that switched it on.
   dialog says one quiet line under its ways in, never two: the made line
   (`#oc-made-line`) where Connect is set up, else what orangecheck is
   (`#oc-why`), neither while waiting (`notes()` in `askToSignIn`). That code is
-  me-client 0.68.0's (the server's checks 0.50.0's), served from here (`web/oc-button.mjs`,
+  me-client 0.68.0's (the server's checks 0.68.0's too since claimlink), served from here (`web/oc-button.mjs`,
   `web/oc-button.css`, made by
   `tools/web/vendor_orangecheck.sh` with the server's checks in
   `api/_orangecheck.js`); the token it hands back is checked (`checkOcToken`;
@@ -786,6 +786,39 @@ they have. A Claude connector belongs to the account that switched it on.
   `{made: false, reason: "account_leaving"}`. A mark is never lifted, only
   lapses, so a failed deletion cannot unmark another of the same account
   going on (site-attest's R1) (`supabase/orangecheck_connect_leaving.sql`).
+- `claim your orangecheck account`, `POST /api/account?op=claim`
+  (claimlink, 2026-12-05; `api/_oc.js` `claimLink`, me-client 0.68
+  `connectClaimLink`; `web/settings.js` `#oc-made`, `#oc-claim`): where
+  `GET /api/orangecheck?op=status` says `connect: true` and `made: {did}`,
+  Settings › orangecheck shows "Your orangecheck account" ("Brickworks
+  made it for you when you signed in", no `did`: nobody needs one to read),
+  one line on what claiming means and **Claim your orangecheck account**
+  (44 px), with orangecheck's tile 20 px before its words as Link
+  orangecheck has it (`web/oc-mark-tile.svg`, the same mark 0.4.0 tile
+  `tools/web/vendor_orangecheck.sh` writes; drawn by the page, as Claim is
+  no sign-in). Nothing at all without a Connect key, or for an account Connect
+  made none for. A press with no code of the last five minutes asks for one
+  (the same `#oc-code` form as Link and Unlink: the server's `stepUp`, 403
+  `fresh: false`), and its Confirm goes straight on: one press either way.
+  The press (Claim when fresh, else Confirm or the code's last digit)
+  opens `about:blank` in a new tab at once (so no popup blocker stops it),
+  asks `POST /api/account?op=claim` (no-store) for one link, and sends that
+  tab to it (`https://ochk.app/connect/claim#t=…`, works once, 15 minutes);
+  a wrong code or any refusal closes the tab and says why. A blocked tab
+  gets the link as an **Open orangecheck** button beside Claim
+  (`#oc-claim-open`), gone once pressed or at the next Claim, never
+  logged or kept. Refused in words, each tried by
+  `orangecheck check` against a stand-in Connect: no key 404, a test
+  account (without `OC_CONNECT_TEST_ACCOUNTS=1`, or on any deployment) 403,
+  an orangecheck-only account 409, none made 404, `already_claimed` 409
+  `claimed` and `unknown_user` 410 `gone` (the button, the line on claiming
+  and "Until you claim it…" go; the status line says which), `rate_limited`
+  or `unavailable` (a network failure or a timeout too) 503 "Try again in a
+  minute", anything else (me-client throwing at a caller's mistake
+  included) 500, said as Brickworks' fault. The link is never logged, kept or put in an
+  error; only the caller's own `user_id` is ever sent. Pictures of every
+  state: `node tools/web/docs_shots_flow.mjs --root=<site>
+  --manifest=bench/results/claimlink-2026-12-05/claim_shots.json`.
 - `sign in with google`, `sign in with github` (signin3, 2026-11-24, and
   signinreview's fixes; `api/_ways.js`, through `api/otp.js`
   `?op=way_start|way_back|way_take|way_app|way_bind`
@@ -850,7 +883,9 @@ they have. A Claude connector belongs to the account that switched it on.
   `/api/account` `ways` says so: keys in Vercel and the console's switch not
   off. `ways check` (`tools/web/ways_check.mjs` against
   `relay_server.mjs --ways-stand-in`, which stands in for both providers'
-  token and address calls and for Connect) and `ways browser flow`
+  token and address calls and for Connect, with its own key and
+  `OC_CONNECT_TEST_ACCOUNTS=1`, since its accounts are test accounts and
+  none reaches orangecheck) and `ways browser flow`
   (`tools/web/ways_flow.mjs`, the same relay: its contexts send
   `x-ways-who`, so the relay sends their sign-ins to the stand-in's own
   provider page, `/__ways/authorize/<way>`, never Google's or GitHub's, and

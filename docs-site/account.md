@@ -39,7 +39,11 @@ ui:how you sign in
 
 ## Your orangecheck account {#orangecheck}
 
-Signing in, with a code, Google or GitHub, also makes you an [orangecheck](https://ochk.io) account, as the sign-in says: once you are 13 or over, at the first sign-in after that, and only once. There is nothing to tick, so it is an account for who you are and nothing more: nobody can sign in to it or pay anything into it until you claim it. orangecheck keeps an id for you made from your Brickworks id, your address only as a keyed hash, and no record of when you sign in; Brickworks gets back an id for that account and nothing else about you. Your address goes with it: as one you showed is yours when you signed in with a code in the last five minutes, and otherwise as one orangecheck checks itself. orangecheck keeps it for you until you claim it at [ochk.app](https://ochk.app) by signing in there with the same address; then you can use it on other sites, or delete it. If orangecheck is slow or down when you sign in, you are signed in all the same, and the account is made at a later sign-in. [Settings](/settings) › **orangecheck** says when it was made. Deleting your Brickworks account deletes it too, unless you have claimed it ([what is sent, and kept](/privacy#signing-in-with-orangecheck)).
+Signing in, with a code, Google or GitHub, also makes you an [orangecheck](https://ochk.io) account, as the sign-in says: once you are 13 or over, at the first sign-in after that, and only once. There is nothing to tick, so it is an account for who you are and nothing more: nobody can sign in to it or pay anything into it until you claim it. orangecheck keeps an id for you made from your Brickworks id, your address only as a keyed hash, and no record of when you sign in; Brickworks gets back an id for that account and nothing else about you. Your address goes with it: as one you showed is yours when you signed in with a code in the last five minutes, and otherwise as one orangecheck checks itself. orangecheck keeps it for you until you claim it. If orangecheck is slow or down when you sign in, you are signed in all the same, and the account is made at a later sign-in. Deleting your Brickworks account deletes it too, unless you have claimed it ([what is sent, and kept](/privacy#signing-in-with-orangecheck)).
+
+To claim it, open [Settings](/settings) › **orangecheck**, which shows the account, and press **Claim your orangecheck account**. Unless you signed in with a code in the last five minutes, it first asks for a code we email you, as deleting your account does; confirming the code goes straight on, with no second press. It opens [ochk.app](https://ochk.app) in a new tab with a link made for you at that press: it works once, for 15 minutes, and a new press makes a new one. If your browser blocks the new tab, **Open orangecheck** appears beside the button instead. Once you have claimed it, it is yours: you sign in to it at ochk.app, use it on other sites, and keep it or delete it there. If you sign in to Brickworks with orangecheck itself, Brickworks made no account for you, and there is nothing to claim.
+
+![Settings, orangecheck: Link orangecheck, then Your orangecheck account: Brickworks made it for you when you signed in, and until you claim it nobody can sign in to it or pay anything into it; claiming it makes it yours, to sign in to at ochk.app and keep or delete there; and the button Claim your orangecheck account.](/docs/img/account-orangecheck-claim.webp "Settings › orangecheck, for an account signing in made one for.")
 
 <!-- covers
 api:POST /api/otp
@@ -47,6 +51,8 @@ ui:sign in with orangecheck
 api:POST /api/orangecheck
 lib:site sign-in
 api:GET /api/account
+ui:claim your orangecheck account
+api:POST /api/account?op=claim
 -->
 
 ## The age question {#age}

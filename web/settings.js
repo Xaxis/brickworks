@@ -368,31 +368,50 @@ $("ways-code").addEventListener("submit", async (event) => {
 /// orangecheck on this account: linked or not, and the way to change it.
 /// Linking and unlinking each ask for a code emailed just now; then Link
 /// orangecheck, orangecheck's button (account.js orangecheckButton), opens
-/// its window from the click (one opened later is blocked).
+/// its window from the click (one opened later is blocked). And the
+/// orangecheck account signing in made for this one (signin3), with Claim
+/// (claimlink, 2026-12-05): the same code first, then its link at ochk.app
+/// in a new tab, asked for at each press and never kept.
 let ocState = null;
+// What the code was asked for: "link", "unlink" or "claim".
+let ocWants = "link";
+// Claimed already, or gone at orangecheck, as Claim was answered on this
+// page: not offered again.
+let claimShut = false;
+// What the made account is: nobody's until it is claimed; once Claim was
+// answered claimed or gone, only where it came from (the status line says
+// the rest). Its id is no part of it: nobody needs a did to read, and
+// orangecheck shows it once it is claimed.
+const madeSaid = () => claimShut
+  ? say("Brickworks made it for you when you signed in.")
+  : say("Brickworks made it for you when you signed in. Until you claim it, nobody can sign in to it or pay "
+    + "anything into it.");
 async function orangecheck() {
   const answer = await call("/api/orangecheck?op=status").catch(() => null);
   ocState = answer && answer.status === 200 ? answer.body : null;
-  $("oc-part").hidden = !(ocState && (ocState.ready || ocState.did || ocState.made));
+  // Only where it can be claimed from here (Connect's key is here).
+  const made = ocState && ocState.connect && ocState.made?.did ? String(ocState.made.did) : "";
+  $("oc-part").hidden = !(ocState && (ocState.ready || ocState.did || made));
   if (!ocState) return;
   const did = ocState.did || "";
-  // The orangecheck account signing in made for this one (signin3), said
-  // first, whatever else is offered.
-  const made = ocState.made?.did
-    ? `${say("Your orangecheck account ({did}) was made when you signed in. It stays with orangecheck until you claim it at ochk.app.",
-      { did: ocState.made.did })} ` : "";
+  $("oc-made").hidden = !made;
+  $("oc-made-said").textContent = made ? madeSaid() : "";
+  $("oc-claim").hidden = claimShut;
+  $("oc-claim-means").hidden = claimShut;
   $("oc-said").textContent = ocState.only
     ? say("You sign in with orangecheck ({did}). Brickworks has this id for you, not an email address.", { did })
     : did ? say("orangecheck ({did}) is linked: it signs you in here as well as your email.", { did })
-      : made + say("Link orangecheck to sign in with it as well as your email: a Bitcoin wallet, email, Google or GitHub. "
+      : say("Link orangecheck to sign in with it as well as your email: a Bitcoin wallet, email, Google or GitHub. "
         + "Brickworks gets an id for you, not your address.");
   $("oc-go").hidden = ocState.only || Boolean(did) || !linkReady;
   $("oc-unlink").hidden = ocState.only || !did;
 }
 
-/// A code to this account's own address, the first time Link or Unlink is
-/// pressed: a tab left open is not enough to change how it signs in.
-async function askForCode(unlinking, button) {
+/// A code to this account's own address, the first time Link, Unlink or
+/// Claim is pressed ([wants]): a tab left open is not enough to change how
+/// it signs in, or to hand over its orangecheck account.
+async function askForCode(wants, button) {
+  ocWants = wants;
   button.disabled = true;
   try {
     const to = await sendCode(email());
@@ -400,8 +419,9 @@ async function askForCode(unlinking, button) {
     $("oc-code").hidden = false;
     ocCode.size(codeLength());
     ocCode.clear();
-    $("oc-status").textContent = unlinking ? say("Confirm it is you, then press Unlink.")
-      : say("Confirm it is you, then press Link orangecheck.");
+    $("oc-status").textContent = wants === "unlink" ? say("Confirm it is you, then press Unlink.")
+      : wants === "claim" ? say("Confirm it is you: orangecheck then opens in a new tab, for you to claim your account there.")
+        : say("Confirm it is you, then press Link orangecheck.");
   } catch (trouble) {
     $("oc-status").textContent = trouble.message;
   } finally {
@@ -416,7 +436,7 @@ orangecheckButton($("oc-go"), {
   before: () => {
     $("oc-status").textContent = "";
     if (!ocState || !ocState.fresh) {
-      askForCode(false, $("oc-go"));
+      askForCode("link", $("oc-go"));
       return false;
     }
     $("oc-status").textContent = say("Signing in with orangecheck, in its own window.");
@@ -441,7 +461,7 @@ orangecheckButton($("oc-go"), {
 
 $("oc-unlink").addEventListener("click", async () => {
   $("oc-status").textContent = "";
-  if (!ocState || !ocState.fresh) return askForCode(true, $("oc-unlink"));
+  if (!ocState || !ocState.fresh) return askForCode("unlink", $("oc-unlink"));
   $("oc-unlink").disabled = true;
   try {
     const answer = await call("/api/orangecheck?op=unlink", { method: "POST", body: {} });
@@ -456,10 +476,96 @@ $("oc-unlink").addEventListener("click", async () => {
   }
 });
 
+// Claim is one press. With a code of the last five minutes, Claim opens
+// orangecheck; without one, the code comes first and its Confirm does.
+// Either way a blank tab is opened in the press itself (one opened after
+// an answer is blocked as a popup), a link is asked for at that press
+// alone, and the tab is sent to it. The tab cannot reach this page (no
+// opener), and it is closed on any trouble, which is said here. The link
+// works once, for fifteen minutes, so it is never kept: a browser that
+// blocks the tab gets it as Open orangecheck, here, until that is pressed.
+function blankTab() {
+  const tab = window.open("about:blank", "_blank");
+  if (tab) tab.opener = null;
+  return tab;
+}
+
+// The Open orangecheck a blocked tab leaves, if one is shown: gone at the
+// next press of Claim, and once it is pressed (its link spent).
+let claimOpen = null;
+function dropClaimOpen() {
+  claimOpen?.remove();
+  claimOpen = null;
+}
+
+async function claimInto(tab) {
+  const button = $("oc-claim");
+  dropClaimOpen();
+  button.disabled = true;
+  $("oc-status").textContent = say("Asking orangecheck for your link…");
+  let answer = null;
+  try {
+    answer = await call("/api/account?op=claim", { method: "POST", body: {} });
+  } catch {
+    answer = null;
+  } finally {
+    button.disabled = false;
+  }
+  const url = answer && answer.status === 200 && typeof answer.body?.url === "string" ? answer.body.url : "";
+  if (url && tab && !tab.closed) {
+    tab.location.href = url;
+    $("oc-status").textContent = say("ochk.app is open in a new tab: claim your account there. The link works once, "
+      + "for 15 minutes.");
+    return;
+  }
+  if (url) {
+    // The one thing to do next, so the bright button beside Claim's ghost.
+    const open = make("a", "cta");
+    const tile = make("img", "oc-tile");
+    Object.assign(tile, { src: "/oc-mark-tile.svg", alt: "", width: 20, height: 20 });
+    open.append(tile, say("Open orangecheck"));
+    open.id = "oc-claim-open";
+    open.href = url;
+    open.target = "_blank";
+    open.rel = "noopener noreferrer";
+    // Its link works once: after this press, nothing here holds it.
+    open.addEventListener("click", () => setTimeout(dropClaimOpen, 0));
+    button.after(open);
+    claimOpen = open;
+    $("oc-status").textContent = say("Your browser blocked the new tab. Press Open orangecheck: the link works once, "
+      + "for 15 minutes.");
+    open.focus();
+    return;
+  }
+  if (tab) tab.close();
+  if (answer && answer.status === 403 && answer.body?.fresh === false) {
+    await orangecheck();
+    return askForCode("claim", button);
+  }
+  if (answer && (answer.body?.claimed || answer.body?.gone)) {
+    claimShut = true;
+    button.hidden = true;
+    $("oc-claim-means").hidden = true;
+    $("oc-made-said").textContent = madeSaid();
+  }
+  $("oc-status").textContent = answer ? told(answer.body?.error, say("That did not work just now."))
+    : say("That did not work just now.");
+}
+
+$("oc-claim").addEventListener("click", () => {
+  $("oc-status").textContent = "";
+  dropClaimOpen();
+  if (!ocState || !ocState.fresh) return askForCode("claim", $("oc-claim"));
+  return claimInto(blankTab());
+});
+
 $("oc-code").addEventListener("submit", async (event) => {
   event.preventDefault();
   // Every digit first, as the sign-in asks: a code short of some is never sent.
   if (!ocCode.complete((words) => { $("oc-status").textContent = words; })) return;
+  // For Claim, orangecheck's tab now, in this press (or the last digit's
+  // key): after the code's answer it would be blocked as a popup.
+  const tab = ocWants === "claim" ? blankTab() : null;
   $("oc-code-go").disabled = true;
   ocCode.busy(true);
   try {
@@ -467,10 +573,20 @@ $("oc-code").addEventListener("submit", async (event) => {
     ocCode.busy(false);
     $("oc-code").hidden = true;
     await orangecheck();
-    $("oc-status").textContent = !(ocState && ocState.fresh) ? say("That did not confirm it just now. Try again.")
-      : ocState.did ? say("Thank you. Now press Unlink.") : say("Thank you. Now press Link orangecheck.");
+    if (!(ocState && ocState.fresh)) {
+      if (tab) tab.close();
+      $("oc-status").textContent = say("That did not confirm it just now. Try again.");
+      return;
+    }
+    if (ocWants === "claim") {
+      $("oc-claim").focus();
+      await claimInto(tab);
+      return;
+    }
+    $("oc-status").textContent = ocState.did ? say("Thank you. Now press Unlink.") : say("Thank you. Now press Link orangecheck.");
     $(ocState && ocState.did ? "oc-unlink" : "oc-go").focus();
   } catch (trouble) {
+    if (tab) tab.close();
     ocCode.busy(false);
     $("oc-status").textContent = trouble.message;
     if (trouble.wrong) ocCode.refuse();

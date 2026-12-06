@@ -16,7 +16,8 @@
 #                         cannot be read, bondMeets, and mergedHandles and
 #                         matchMergedUser, which follow an orangecheck
 #                         account merge), its Connect calls (connectProvision,
-#                         connectDelete), and auth-core's
+#                         connectDelete, and connectClaimLink, the link a
+#                         person claims their account from), and auth-core's
 #                         integratorRevocationCheck (and its cache's reset,
 #                         for tools/web/orangecheck_check.mjs), bundled into
 #                         one file with jose, which they use.
@@ -27,6 +28,10 @@
 #                         own ink tile, the variant for any ground), the icon
 #                         on the app's Sign in with orangecheck (src/ui/
 #                         sign_in_form.gd), as the site's buttons draw it.
+#   web/oc-mark-tile.svg  the same tile, for the site's one orangecheck
+#                         button that is not a sign-in, and so not drawn by
+#                         orangecheck's code: Settings' Claim your
+#                         orangecheck account (claimlink).
 #
 # The versions are pinned here and written into each file's first line, so
 # a change of version is a diff someone reads. Run it again to upgrade.
@@ -38,10 +43,14 @@
 # tools/web/orangecheck_check.mjs run against it: its jose is not pinned, so
 # a run made for the pages' files alone writes a newer jose into
 # api/_orangecheck.js (ocbutton's run did), to be put back with git checkout.
+# The server's 0.68.0 (claimlink, 2026-12-05) has connectClaimLink; it
+# needs auth-core ^2.34.0, so CORE moves with it and the bundle holds one
+# auth-core, whose key cache the check's reset is the one checkOcToken
+# reads. Both sides are on 0.68.0 now.
 set -euo pipefail
-ME=0.50.0
+ME=0.68.0
 ME_PAGES=0.68.0
-CORE=2.18.0
+CORE=2.37.0
 MARK=0.4.0
 ESBUILD=0.24.2
 R=$(cd "$(dirname "$0")/../.." && pwd)
@@ -53,7 +62,7 @@ npm install --ignore-scripts --no-audit --no-fund --silent \
   "@orangecheck/me-client@$ME" "me-pages@npm:@orangecheck/me-client@$ME_PAGES" \
   "@orangecheck/auth-core@$CORE" "@orangecheck/mark@$MARK" "esbuild@$ESBUILD"
 cat > entry.mjs <<'EOF'
-export { bondMeets, checkOcToken, connectDelete, connectProvision, exchangeNativeCode, matchMergedUser, mergedHandles } from "@orangecheck/me-client/server";
+export { bondMeets, checkOcToken, connectClaimLink, connectDelete, connectProvision, exchangeNativeCode, matchMergedUser, mergedHandles } from "@orangecheck/me-client/server";
 export { _resetJwksCachesForTests, integratorRevocationCheck } from "@orangecheck/auth-core";
 EOF
 ./node_modules/.bin/esbuild entry.mjs --bundle --format=esm --platform=node --target=node22 \
@@ -73,6 +82,7 @@ for pair in button.mjs:oc-button.mjs button.css:oc-button.css; do
   { echo "$note"; grep -v 'sourceMappingURL=' "$D/$from"; } > "$R/web/$to"
 done
 cp node_modules/@orangecheck/mark/assets/svg/orangecheck-mark-tile.svg "$R/assets/ui/orangecheck-mark-tile.svg"
+cp node_modules/@orangecheck/mark/assets/svg/orangecheck-mark-tile.svg "$R/web/oc-mark-tile.svg"
 echo "vendor_orangecheck: me-client $ME (server) and $ME_PAGES (pages), auth-core $CORE, mark $MARK:"
 wc -c "$R/api/_orangecheck.js" "$R/web/oc-button.mjs" "$R/web/oc-button.css" \
-  "$R/assets/ui/orangecheck-mark-tile.svg"
+  "$R/assets/ui/orangecheck-mark-tile.svg" "$R/web/oc-mark-tile.svg"

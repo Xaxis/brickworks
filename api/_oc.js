@@ -40,8 +40,8 @@ import { AuthError, forgetSessions, isTestAccount, sessionEnded, sessionOf, stan
 import { db } from "./_db.js";
 import { audiences, nativeOffered, ocConfigured, ocHosts } from "./_oc_config.js";
 import {
-  _resetJwksCachesForTests, bondMeets, checkOcToken, connectDelete, connectProvision, exchangeNativeCode, integratorRevocationCheck,
-  matchMergedUser, mergedHandles,
+  _resetJwksCachesForTests, bondMeets, checkOcToken, connectClaimLink, connectDelete, connectProvision, exchangeNativeCode,
+  integratorRevocationCheck, matchMergedUser, mergedHandles,
 } from "./_orangecheck.js";
 
 export { audiences, nativeOffered, ocConfigured };
@@ -323,6 +323,20 @@ export function signedInJustNow(claims, now = Date.now()) {
   return times.length > 0 && now / 1000 - Math.max(...times) <= SIGNED_IN_JUST_NOW_S;
 }
 
+/// Whether Connect is never asked anything for the account behind
+/// [claims]: one of the checks' own (isTestAccount). Every preview is a
+/// production deployment with the live key, and the checks sign in
+/// hundreds of accounts a day and delete them through Supabase's admin
+/// API, which never calls Connect's delete. By 12-05 that had left 1,803
+/// accounts at orangecheck for 29 that exist here, and spent 38% of the
+/// app's 1,000 a day (orangecheck's lead). A key does not say which stack
+/// it is for (every one is occ_sk_), so only a run on this machine that
+/// asks for it (OC_CONNECT_TEST_ACCOUNTS=1, orangecheck_check against its
+/// stand-in) still asks for them: an account made, or a claim link.
+function keptFromConnect(claims) {
+  return isTestAccount(claims) && !(process.env.OC_CONNECT_TEST_ACCOUNTS === "1" && !process.env.VERCEL_ENV);
+}
+
 /// The orangecheck account every sign-in makes (signin3, 2026-11-24: the
 /// owner, "wrap around both of them the orangecheck account creation, remove
 /// the checkbox"): for the account behind [claims], once, by Connect
@@ -344,18 +358,7 @@ export function signedInJustNow(claims, now = Date.now()) {
 /// cannot be read.
 export async function ensureOrangecheck(claims, emailed = null) {
   if (!connectConfigured()) return { made: false, reason: "not_here" };
-  // The checks' own accounts (isTestAccount) never reach a live Connect:
-  // every preview is a production deployment with the live key, and the
-  // checks sign in hundreds of accounts a day and delete them through
-  // Supabase's admin API, which never calls Connect's delete. By 12-05
-  // that had left 1,803 accounts at orangecheck for 29 that exist here,
-  // and spent 38% of the app's 1,000 a day (orangecheck's lead). A key
-  // does not say which stack it is for (every one is occ_sk_), so only a
-  // run on this machine that asks for it (OC_CONNECT_TEST_ACCOUNTS=1,
-  // orangecheck_check against its stand-in) still makes one for them.
-  if (isTestAccount(claims) && !(process.env.OC_CONNECT_TEST_ACCOUNTS === "1" && !process.env.VERCEL_ENV)) {
-    return { made: false, reason: "test_account" };
-  }
+  if (keptFromConnect(claims)) return { made: false, reason: "test_account" };
   if (madeUp(claims.email)) return { made: false, reason: "has_orangecheck" };
   const [did, connected] = await Promise.all([
     db("rpc/oc_did_of", { method: "POST", body: { account: claims.sub } }),
@@ -419,6 +422,76 @@ export async function unprovision(account, ask = connectDelete) {
   const said = String(answer?.ok === true ? `ok ${answer.result}` : `${answer?.reason} ${answer?.status}`).slice(0, 80);
   if (answer?.ok === false && OUTAGE_REASONS.has(answer.reason)) return held(TRY_AGAIN, said);
   return held(PAUSED, said);
+}
+
+/// The link the person behind [claims] claims the orangecheck account
+/// Connect made for them from (claimlink, 2026-12-05): orangecheck's rule
+/// for an account made without asking is that the site gives them one
+/// (ochk.io/docs/connect, "What to tell your users", fact 4). {status,
+/// body}: 200 {url, expires_at}, the link at ochk.app, which works once,
+/// for fifteen minutes, and closes the one before it; or the refusal in
+/// words. Minted at each press, for the session's own account only, after
+/// the one rule's fresh proof (stepUp: a code emailed in the last five
+/// minutes; orangecheck asks for a fresh proof before a link), and never
+/// for a test account (keptFromConnect). The link is a secret: it is
+/// never logged, kept, or put in a refusal; a log line says only
+/// Connect's reason and status. Connect's answers, each in words: claimed
+/// already (409, the account is the person's at ochk.app), unknown_user
+/// (410: orangecheck has none for this account), an outage or its rate
+/// limit (503, try again in a minute), and anything else (a key it does
+/// not know, a suspended app, a request it calls bad, an answer not named
+/// here, and a throw: me-client answers a network failure or a timeout as
+/// unavailable, and throws only at a caller's mistake) as Brickworks' own
+/// fault (500, said so). [ask] is connectClaimLink, or a stand-in for
+/// tools/web/orangecheck_check.mjs.
+export async function claimLink(claims, ask = connectClaimLink) {
+  if (!connectConfigured()) {
+    return { status: 404, body: { error: "Brickworks makes no orangecheck accounts here, so there is none to claim." } };
+  }
+  if (keptFromConnect(claims)) {
+    return { status: 403, body: { error: "Brickworks makes no orangecheck account for a test account, so there is none to claim." } };
+  }
+  if (madeUp(claims.email)) {
+    return { status: 409, body: { error: "You sign in with your own orangecheck account, so Brickworks made none for you to claim." } };
+  }
+  const may = await stepUp(claims);
+  if (may.status) return may;
+  let connected;
+  try {
+    connected = await db("rpc/oc_connected_of", { method: "POST", body: { account: claims.sub } });
+  } catch (trouble) {
+    console.error(`orangecheck: no claim link, the account not read: ${String(trouble?.message || trouble).slice(0, 120)}`);
+    return { status: 502, body: { error: "Brickworks could not read your account just now. Try again in a minute." } };
+  }
+  if (!connected?.did) {
+    return { status: 404, body: { error: "Brickworks made no orangecheck account for you, so there is none to claim." } };
+  }
+  const ours = { status: 500, body: { error: "Brickworks could not get your link from orangecheck because of a setup problem on our side. "
+    + "Nothing has changed. Try again later." } };
+  let answer;
+  try {
+    answer = await ask({ apiKey: process.env.OC_CONNECT_KEY, userId: claims.sub });
+  } catch (trouble) {
+    console.error(`orangecheck: no claim link: Connect threw: ${String(trouble?.message || trouble).slice(0, 120)}`);
+    return ours;
+  }
+  if (answer?.ok === true && typeof answer.url === "string") {
+    return { status: 200, body: { url: answer.url, expires_at: answer.expires_at } };
+  }
+  const reason = String(answer?.reason || "no reason").slice(0, 40);
+  console.error(`orangecheck: no claim link: ${reason} ${Number(answer?.status) || 0}`);
+  if (reason === "already_claimed") {
+    return { status: 409, body: { claimed: true,
+      error: "You have claimed your orangecheck account already. It is yours at ochk.app, to sign in to, keep or delete there." } };
+  }
+  if (reason === "unknown_user") {
+    return { status: 410, body: { gone: true,
+      error: "orangecheck no longer has the account made for you, so there is nothing to claim." } };
+  }
+  if (answer?.ok === false && OUTAGE_REASONS.has(reason)) {
+    return { status: 503, body: { error: "orangecheck could not give you the link just now. Try again in a minute." } };
+  }
+  return ours;
 }
 
 /// The token ended at orangecheck once it has been taken, so it is good for
