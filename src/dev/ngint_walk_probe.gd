@@ -170,12 +170,20 @@ func _twice() -> void:
 	var frame: Node = _main.get("_frame")
 	if frame != null:
 		named.merge(frame.call("controls_by_name"), true)
+	var bar: ModelBar = _main.get("_bar")
+	for part: String in ["undo_button", "redo_button", "share_button", "save_button"]:
+		named["bar_" + part.trim_suffix("_button")] = bar.get(part)
+	var layer: Node = _main.get("_simple")
+	if layer != null and _walk == "simple":
+		var own: Dictionary = layer.call("controls_by_name")
+		for name: String in own:
+			named["simple_" + name] = own[name]
 	for name: String in named:
 		var control: Control = named[name] as Control
 		if control == null or not control.is_visible_in_tree():
 			continue
 		var command: String = name
-		for prefix: String in ["studio_", "tool_", "selection_", "rail_", "bar_"]:
+		for prefix: String in ["simple_", "studio_", "tool_", "selection_", "rail_", "bar_"]:
 			command = command.trim_prefix(prefix)
 		if not by_command.has(command):
 			by_command[command] = []

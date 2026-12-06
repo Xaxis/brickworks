@@ -11202,6 +11202,22 @@ func _inspector_follows(count: int) -> void:
 ## The parts browser's swatch pressed: the full colour grid, under the
 ## properties down the right, brought into sight for the colour of the next
 ## part, whatever is selected.
+## Shift+C and the bar's Colour: the colours' search, in the column the colours
+## are in. Under the studio's frame they are down the right (studioshell), and
+## this opened the parts column on the left and put the keys in a field folded
+## out of sight: "blue" typed after the bar's Colour went to the model as its
+## keys, B the timeline (ngint, 12-06).
+func _find_colour() -> void:
+	if _bin == null:
+		return
+	if _bin.colours != null and _props_dock != null and _props_dock.is_ancestor_of(_bin.colours):
+		_colours_for_parts()
+	elif _bin_dock != null:
+		_bin_dock.set_open(true)
+	# Once the column is drawn open: a field not yet in sight takes no focus.
+	_bin.focus_colour_find.call_deferred()
+
+
 func _colours_for_parts() -> void:
 	if _props_dock == null or _bin == null or _bin.colours == null:
 		return

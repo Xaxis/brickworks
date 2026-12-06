@@ -1196,8 +1196,7 @@ func _define() -> void:
 	# The column opened first, as / opens it for the search: typed into a
 	# folded one, the name would go to the model as its keys.
 	_add("find_colour", "A colour by name or number", SHIFT | KEY_C, func() -> void:
-		(app.get("_bin_dock") as SideDock).set_open(true)
-		(app.get("_bin") as PartsBin).focus_colour_find(), Callable(),
+		app.call("_find_colour"), Callable(),
 		"Type a colour's name or number; Enter takes the first")
 	_add("paint", "Paint the selection", KEY_C, func() -> void: await verbs.press("paint"),
 		selected, "Paint the selection the colour in hand")
