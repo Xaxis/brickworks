@@ -245,7 +245,8 @@ try {
     const lit = Date.now() + OPEN_S * 1000;
     while (Date.now() < lit) {
       const now = await state(page);
-      if (now.shown && (now.names || [])[0] === lightName && now.whole !== undefined ? now.whole >= 1 : now.pictured >= 1) break;
+      const listed = now.shown && (now.names || [])[0] === lightName;
+      if (listed && (typeof now.whole === "number" ? now.whole >= 1 : now.pictured >= 1)) break;
       await page.waitForTimeout(250);
     }
     await page.waitForTimeout(SETTLE_MS / 2);
