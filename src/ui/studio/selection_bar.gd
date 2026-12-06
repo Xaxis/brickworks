@@ -82,12 +82,13 @@ func _ready() -> void:
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		if not str(item[1]).is_empty():
 			button.icon = StudioLook.icon(str(item[1]), 20.0, self)
+		elif command == "more" and Phone.on():
+			# Under a finger three dots drawn at the finger's scale: as words in
+			# the desk's type they were 7 points on a phone (phone_flow, under the
+			# 12 every word keeps).
+			button.icon = _dots(roundi(finger * 0.42))
 		elif command == "more":
 			button.text = "•••"
-			# Under a finger at the finger's scale: drawn in the desk's type it
-			# was 7 points on a phone (phone_flow, under the 12 every word keeps).
-			if Phone.on():
-				button.add_theme_font_size_override("font_size", roundi(finger * 0.4))
 		var words: String = tr(str(item[2]))
 		button.tooltip_text = commands.tip(command, words) if command != "more" and command != "inspect" else words
 		button.accessibility_name = button.tooltip_text
@@ -169,6 +170,22 @@ func _on_screen(box: AABB) -> Variant:
 ## inside [param room]: centred over it; below it where the room has no
 ## space above; to its right, or left, where neither has; and otherwise at
 ## the room's top edge. Never over the box while any of those keeps it off.
+## Three dots [param across] pixels wide, in the bar's light ink: More's
+## picture under a finger.
+static func _dots(across: int) -> Texture2D:
+	var tall: int = maxi(4, across / 4)
+	var image := Image.create(across, tall, false, Image.FORMAT_RGBA8)
+	var r: float = tall / 2.0
+	for n: int in 3:
+		var middle := Vector2(r + n * (across - 2.0 * r) / 2.0, r)
+		for y: int in tall:
+			for x: int in across:
+				var off: float = Vector2(x + 0.5, y + 0.5).distance_to(middle)
+				if off <= r:
+					image.set_pixel(x, y, Color(0.95, 0.96, 0.97, clampf(r - off, 0.0, 1.0)))
+	return ImageTexture.create_from_image(image)
+
+
 static func place(box: Rect2, bar: Vector2, room: Rect2) -> Vector2:
 	var x: float = clampf(box.get_center().x - bar.x / 2.0, room.position.x, room.end.x - bar.x)
 	var above: float = box.position.y - GAP - bar.y
