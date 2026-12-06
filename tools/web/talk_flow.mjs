@@ -188,17 +188,37 @@ if (await waitingOnly()) {
 try {
   console.log("1. The boards, signed out");
   // The homepage's feed (homefeed, 2026-11-23): Talk's threads are posts in
-  // its stream, each its title linked to its thread and its latest reply or
-  // the ask for one (web/home-feed.js talkPostHtml).
+  // its stream, each its title linked to its thread and its Reply; its
+  // latest reply said once it has one (its tally's data-replies over 0),
+  // and while it has none no room for one shown, not an empty box
+  // (feedcards: web/home-feed.js talkPostHtml, site.css hides the room).
+  // landing_check's rule (sheetswipe); a reply line on every post failed
+  // rel-m380 on a thread with no reply yet.
   const landing = await open("/index.html?tests=1");
   const strip = await until(landing, () => {
     const posts = [...document.querySelectorAll("#stream > .post.talk")];
-    return document.documentElement.dataset.feedLive && posts.length
-      ? { rows: posts.length, title: posts[0].querySelector(".post-title a")?.getAttribute("href") || "",
-        reply: posts[0].querySelector(".said-room")?.textContent.trim() || "" } : null;
+    return document.documentElement.dataset.feedLive && posts.length ? posts.map((post) => {
+      const room = post.querySelector(".said-room");
+      const box = room?.getBoundingClientRect();
+      const reply = post.querySelector("[data-reply-thread]");
+      const tally = post.querySelector(".tally")?.dataset.replies;
+      return {
+        href: post.querySelector(".post-title a")?.getAttribute("href") || "",
+        replies: tally === undefined ? NaN : Number(tally),
+        said: room?.textContent.trim() || "",
+        shown: Boolean(room && getComputedStyle(room).display !== "none" && box.width > 0 && box.height > 0),
+        reply: reply && reply.getBoundingClientRect().height > 0 ? reply.textContent.trim() : "",
+      };
+    }) : null;
   }, "the homepage's Talk posts", 60);
-  check(`the homepage's feed has Talk: ${strip.rows} threads, the first's reply "${strip.reply.slice(0, 60)}"`, strip.rows >= 1
-    && /^\/talk\/t\/\d+/.test(strip.title) && strip.reply.length > 0);
+  const wrong = strip.filter((one) => !/^\/talk\/t\/\d+/.test(one.href) || !one.reply || !(one.replies >= 0)
+    || (one.replies > 0 && (!one.said || !one.shown)) || (one.replies === 0 && one.shown));
+  const quiet = strip.filter((one) => one.replies === 0).length;
+  const first = strip.find((one) => one.replies > 0);
+  check(`the homepage's feed has Talk: ${strip.length} threads, ${quiet} with no reply yet and its room hidden, `
+    + `the first replied to says "${first ? first.said.slice(0, 60) : "-"}"; wrong: `
+    + `${wrong.map((one) => `${one.href} (${one.replies} replies, "${one.said.slice(0, 30)}", ${one.shown ? "shown" : "hidden"}, Reply "${one.reply}")`).join("; ") || "none"}`,
+    strip.length >= 1 && !wrong.length);
   await landing.context().close();
   const visitor = await open("/talk?tests=1");
   const tabs = await textOf(visitor, "nav.talk-boards a");
