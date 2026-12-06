@@ -180,6 +180,13 @@ has rest, hover, pressed (and on, for a toggle), disabled and focus.
 | Toast | PanelContainer | a toast's face (BwToast); ToastText, ToastAction |
 | Tooltip | PanelContainer | a tooltip made by hand (TooltipText); the engine's tooltip has the same look |
 | StatusBar | PanelContainer | the line along the window's foot (StatusText) |
+| TopBar | PanelContainer | the studio's slim bar along its top, 44 units with a 32-unit control in it (also a separation for the row in it) |
+| DocTab | Button | a document's tab: words at rest, the panel's ground and the accent's line at its foot when shown (pressed); its `dirty` dot (in `dirty_color`) and `close` pictures; ring inside |
+| Toolbar | PanelContainer | the command registry's toolbar (also a separation for its row) |
+| ToolRail | PanelContainer | the floating rail of tools on the view, raised (e2) |
+| RailButton | Button | a rail's tool: a picture over its word (the rail sets the alignment, and drops the word under 1280 units), chosen as a tool is |
+| FloatingBar | PanelContainer | the compact bar beside the selection, raised (e2) |
+| RadialMenu | Control | the radial menu, drawn by its own code from the role's colours (slice, slice_hover, ink, ink_hover, ink_faint, edge, hole_edge, shadow, focus), sizes (ring 88, ring_touch 120, hole_least 36, icon 20) and type |
 
 Helpers, the parts of components, are roles too: Scrim, SheetHandle,
 SegmentedTrack, SegmentedThumb, SegmentedInTrack, FieldLabel, FieldHelp,

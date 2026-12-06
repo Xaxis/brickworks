@@ -129,7 +129,7 @@ func _roles() -> void:
 				if not theme.has_color(item, role):
 					short.append("%s/%s" % [role, item])
 			var ring := theme.get_stylebox("focus", role) as StyleBoxFlat
-			var inset: bool = role == "ListRow"
+			var inset: bool = role in BwThemeBuilder.INSET_RINGS
 			if ring == null or ring.draw_center or ring.border_width_top < 2 \
 					or (not inset and ring.expand_margin_top < 2.0):
 				rings.append(role)
@@ -233,6 +233,14 @@ func _contrast() -> void:
 			if ratio < worst:
 				worst = ratio
 				worst_at = "Menu %s" % pair[0]
+		# The radial menu's words on its slices, one lit.
+		for pair: Array in [["ink", "slice"], ["ink_hover", "slice_hover"], ["ink_faint", "slice"]]:
+			var ratio: float = _ratio(theme.get_color(pair[0], "RadialMenu"), theme.get_color(pair[1], "RadialMenu"))
+			if ratio < 4.5:
+				low.append("RadialMenu %s on %s %.2f" % [pair[0], pair[1], ratio])
+			if ratio < worst:
+				worst = ratio
+				worst_at = "RadialMenu %s" % pair[0]
 		_check("%s: every words colour at least 4.5:1 over what it stands on; the least %.2f (%s)%s" % [which,
 			worst, worst_at, (": " + ", ".join(low.slice(0, 8))) if not low.is_empty() else ""], low.is_empty())
 		# Edges that show a control is there, and the focus ring.

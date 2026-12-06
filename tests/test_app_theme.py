@@ -88,7 +88,7 @@ def test_each_pressable_role_has_every_state_and_a_ring_outside_it() -> None:
                 assert f"{role}/styles/{state}" in items, (name, role, state)
             ring = subs[items[f"{role}/styles/focus"].split('"')[1]]
             assert ring.get("draw_center") == "false" and int(ring.get("border_width_top", 0)) >= 2, (name, role)
-            if role != "ListRow":
+            if role not in ("ListRow", "DocTab"):  # BwThemeBuilder.INSET_RINGS: rows and tabs edge to edge
                 assert float(ring.get("expand_margin_top", 0)) >= 2, (name, role)
 
 

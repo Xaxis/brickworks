@@ -46,7 +46,21 @@ const ROLES: Dictionary = {
 	"Toast": "PanelContainer",
 	"Tooltip": "PanelContainer",
 	"StatusBar": "PanelContainer",
+	# The studio's frame (studioshell): the slim bar along its top, a
+	# document's tab in it, the floating rail of tools on the view and its
+	# buttons (a picture over a word), and the compact bar beside the
+	# selection; the command registry's toolbar (cmdregistry); the radial
+	# menu (radialmenu), drawn by its own code from the colours and sizes here.
+	"TopBar": "PanelContainer",
+	"DocTab": "Button",
+	"ToolRail": "PanelContainer",
+	"RailButton": "Button",
+	"FloatingBar": "PanelContainer",
+	"Toolbar": "PanelContainer",
+	"RadialMenu": "Control",
 }
+## Roles whose focus ring is drawn inside them: they stand edge to edge.
+const INSET_RINGS: Array[String] = ["ListRow", "DocTab"]
 const HELPERS: Dictionary = {
 	"CardButton": "Button",
 	"DockTitle": "Label",
@@ -93,6 +107,8 @@ const ROOM: Dictionary = {
 ## Each is a DPITexture, drawn again at whatever scale it is shown at.
 const ICONS: Dictionary = {
 	"close": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M4 4l8 8M12 4l-8 8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>""",
+	"close_small": """<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>""",
+	"dot": """<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><circle cx="6" cy="6" r="3.5" fill="#fff"/></svg>""",
 	"more": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="3.5" cy="8" r="1.4" fill="#fff"/><circle cx="8" cy="8" r="1.4" fill="#fff"/><circle cx="12.5" cy="8" r="1.4" fill="#fff"/></svg>""",
 	"chevron_down": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M4.5 6.25L8 9.75l3.5-3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>""",
 	"chevron_up": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M4.5 9.75L8 6.25l3.5 3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>""",
@@ -143,7 +159,71 @@ func _make() -> void:
 	_fields()
 	_menus()
 	_layout()
+	_studio()
 	_engine_types()
+
+
+## The studio's frame and its parts (studioshell, cmdregistry, radialmenu).
+func _studio() -> void:
+	var r: Dictionary = BwTokens.RADIUS
+	var none := Color.TRANSPARENT
+	# The slim bar along the top: 44 units with a control of 32 in it.
+	var top: StyleBoxFlat = _box("TopBar", _c("bg_soft"), 0, BwTokens.space("s2"), 6)
+	top.border_color = _c("line")
+	top.border_width_bottom = 1
+	theme.set_stylebox("panel", "TopBar", top)
+	theme.set_constant("separation", "TopBar", BwTokens.space("s2"))
+	# The command registry's toolbar, under it.
+	var bar: StyleBoxFlat = _box("Toolbar", _c("panel"), 0, BwTokens.space("s2"), 3)
+	bar.border_color = _c("line")
+	bar.border_width_bottom = 1
+	theme.set_stylebox("panel", "Toolbar", bar)
+	theme.set_constant("separation", "Toolbar", 2)
+	# A document's tab: words only at rest, the panel's ground and the
+	# accent's line along its foot when it is the one shown (pressed), its
+	# ring inside as tabs stand edge to edge. Its pictures: the dot that says
+	# it has changes not saved, and its close.
+	var r1: int = r["r1"]
+	var tab_on: StyleBoxFlat = _box("DocTab_pressed", _c("panel"), r1, 12, 6)
+	tab_on.corner_radius_bottom_left = 0
+	tab_on.corner_radius_bottom_right = 0
+	tab_on.border_color = _c("accent_edge")
+	tab_on.border_width_bottom = 2
+	_button("DocTab", {
+		"normal": _box("DocTab_normal", none, r1, 12, 6),
+		"hover": _box("DocTab_hover", _c("line"), r1, 12, 6),
+		"pressed": tab_on,
+		"disabled": _box("DocTab_disabled", none, r1, 12, 6),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "medium", "small", true)
+	theme.set_icon("dirty", "DocTab", theme.get_icon("dot", "BwIcons"))
+	theme.set_icon("close", "DocTab", theme.get_icon("close_small", "BwIcons"))
+	theme.set_color("dirty_color", "DocTab", _c("accent_edge"))
+	theme.set_constant("h_separation", "DocTab", 6)
+	# The floating rail of tools on the view, and the bar beside the
+	# selection: raised over the model, with the raised shadow.
+	theme.set_stylebox("panel", "ToolRail", _box("ToolRail", _c("panel"), r["r3"], 4, 6, _c("line_strong"), 1, "e2"))
+	theme.set_constant("separation", "ToolRail", 2)
+	theme.set_stylebox("panel", "FloatingBar", _box("FloatingBar", _c("raised"), r["r2"], 4, 4, _c("line_strong"), 1, "e2"))
+	theme.set_constant("separation", "FloatingBar", 2)
+	# A rail's button: a picture over its word (the rail sets the
+	# alignment; under 1280 units it shows the picture alone), chosen as a
+	# tool is.
+	_button("RailButton", {
+		"normal": _box("RailButton_normal", none, r1, 6, 6, none, 1),
+		"hover": _box("RailButton_hover", _c("line"), r1, 6, 6, none, 1),
+		"pressed": _box("RailButton_pressed", _c("accent_soft"), r1, 6, 6, _c("accent_edge"), 1),
+		"disabled": _box("RailButton_disabled", none, r1, 6, 6, none, 1),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "medium", "micro")
+	theme.set_constant("h_separation", "RailButton", 2)
+	theme.set_constant("icon_max_width", "RailButton", 20)
+	# The radial menu: drawn by its own code, from these.
+	for pair: Array in [["slice", "raised"], ["slice_hover", "accent"], ["ink", "ink"], ["ink_hover", "on_accent"],
+			["ink_faint", "ink_faint"], ["edge", "line_strong"], ["hole_edge", "line"], ["shadow", "shadow"],
+			["focus", "focus"]]:
+		theme.set_color(pair[0], "RadialMenu", _c(pair[1]))
+	for pair: Array in [["ring", 88], ["ring_touch", 120], ["hole_least", 36], ["icon", 20]]:
+		theme.set_constant(pair[0], "RadialMenu", pair[1])
+	_font("RadialMenu", "medium", "small")
 
 
 ## The room between and around things: each container role's separation,
