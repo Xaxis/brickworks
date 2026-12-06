@@ -166,10 +166,12 @@ AT_CLASS_LOAD = {"assets/ldraw/gears.json", "assets/ldraw/known_fits.json",
                  "assets/web/first_order.txt"}
 
 
-def where(path: str, later: frozenset[str] = frozenset()) -> str:
+def where(path: str, later: frozenset[str] = frozenset(), first: frozenset[str] = frozenset()) -> str:
     """Which of the five a file of the pack goes in, by its own path or, for
     what Godot imported, its source's (imported_from). [later]: the scripts
-    the first screen does not compile, as src/....gd."""
+    the first screen does not compile, as src/....gd. [first]: the files
+    besides scripts that the first screen's scripts preload (start_closure
+    first_reads), as ui/....tres."""
     if path in AT_CLASS_LOAD:
         return "index.pck"
     if script_of(path) in later:
@@ -185,6 +187,16 @@ def where(path: str, later: frozenset[str] = frozenset()) -> str:
     if path.startswith("assets/fonts/"):
         return FONTS
     if path.startswith(("assets/web/", "assets/ldraw/", "models/")):
+        return DATA
+    # The design system's component scenes (ui/components/) wait for no one
+    # unless the first screen preloads one; their scripts go as every
+    # script does, by whether the first screen compiles them (later). Its
+    # themes and type (ui/theme/) stay with the engine: the studio's frame
+    # draws the first screen with them (StudioLook preloads the dark theme),
+    # and in the data pack the preload found no file, so the frame's scripts
+    # failed to compile on the web (simpleshell, 12-06: "Preload file
+    # res://ui/theme/brickworks_dark.tres does not exist").
+    if path.startswith("ui/components/") and not script_of(path) and "res://" + path not in first:
         return DATA
     return "index.pck"
 
@@ -212,6 +224,14 @@ def later_scripts() -> frozenset[str]:
     return out
 
 
+def first_reads() -> frozenset[str]:
+    """The files besides scripts the first screen preloads, and theirs
+    (start_closure.first_reads), as res:// paths."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import start_closure
+    return frozenset(start_closure.first_reads())
+
+
 def imported_from(data: bytes, base: int, entries: list[Entry]) -> dict[str, str]:
     """Each imported file under .godot/imported/ -> the path of its source,
     from the .import beside the source that points res:// at it."""
@@ -221,6 +241,13 @@ def imported_from(data: bytes, base: int, entries: list[Entry]) -> dict[str, str
             text = body(data, base, e).decode("utf-8", "replace")
             for found in re.finditer(r'^path(?:\.[a-z0-9_]+)?="res://(\.godot/imported/[^"]+)"', text, re.M):
                 sources[found.group(1)] = e.path.removesuffix(".import")
+        # A text resource of the design system's, which the export writes as
+        # a binary one under .godot/exported/ with a .remap at its own path:
+        # it goes where its source does. Only ui/'s, so nothing else moves.
+        elif e.path.startswith("ui/") and e.path.endswith(".remap"):
+            text = body(data, base, e).decode("utf-8", "replace")
+            for found in re.finditer(r'^path="res://(\.godot/exported/[^"]+)"', text, re.M):
+                sources[found.group(1)] = e.path.removesuffix(".remap")
     return sources
 
 
@@ -234,8 +261,9 @@ def main() -> None:
     groups: dict[str, list[Entry]] = {"index.pck": [], DATA: [], PRIMITIVES: [], HDRI: [], FONTS: []}
     sources = imported_from(data, base, entries)
     later = later_scripts()
+    first = first_reads()
     for entry in entries:
-        groups[where(sources.get(entry.path, entry.path), later)].append(entry)
+        groups[where(sources.get(entry.path, entry.path), later, first)].append(entry)
     for name in (DATA, PRIMITIVES, HDRI, FONTS):
         if not groups[name]:
             sys.exit(f"pck_split: nothing in the export for {name}")

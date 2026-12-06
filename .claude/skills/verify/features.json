@@ -6475,6 +6475,14 @@
       "tests": []
     },
     {
+      "id": "lib:the app's themes and tokens",
+      "kind": "lib",
+      "entry": "ui/theme/bw_theme_builder.gd",
+      "reach": "godot --headless --path . --script res://ui/theme/make_themes.gd -- --check; tools/probe.sh app_theme_probe",
+      "area": "design-system",
+      "tests": []
+    },
+    {
       "id": "lib:the assistant makes a part",
       "kind": "lib",
       "entry": "src/parts/part_tool.gd",
@@ -6916,6 +6924,88 @@
       "tests": [
         "tests/test_start_closure.py"
       ]
+    },
+    {
+      "id": "scene:src/dev/ui_gallery",
+      "kind": "scene",
+      "entry": "src/dev/ui_gallery.tscn",
+      "reach": "godot --path . res://src/dev/ui_gallery.tscn",
+      "area": "scenes",
+      "tests": []
+    },
+    {
+      "id": "scene:ui/components/bw_dialog",
+      "kind": "scene",
+      "entry": "ui/components/bw_dialog.tscn",
+      "reach": "godot --path . res://ui/components/bw_dialog.tscn",
+      "area": "scenes",
+      "tests": [
+        "tests/test_pck_split.py"
+      ]
+    },
+    {
+      "id": "scene:ui/components/bw_dock",
+      "kind": "scene",
+      "entry": "ui/components/bw_dock.tscn",
+      "reach": "godot --path . res://ui/components/bw_dock.tscn",
+      "area": "scenes",
+      "tests": []
+    },
+    {
+      "id": "scene:ui/components/bw_field",
+      "kind": "scene",
+      "entry": "ui/components/bw_field.tscn",
+      "reach": "godot --path . res://ui/components/bw_field.tscn",
+      "area": "scenes",
+      "tests": []
+    },
+    {
+      "id": "scene:ui/components/bw_popover",
+      "kind": "scene",
+      "entry": "ui/components/bw_popover.tscn",
+      "reach": "godot --path . res://ui/components/bw_popover.tscn",
+      "area": "scenes",
+      "tests": []
+    },
+    {
+      "id": "scene:ui/components/bw_segmented",
+      "kind": "scene",
+      "entry": "ui/components/bw_segmented.tscn",
+      "reach": "godot --path . res://ui/components/bw_segmented.tscn",
+      "area": "scenes",
+      "tests": []
+    },
+    {
+      "id": "scene:ui/components/bw_sheet",
+      "kind": "scene",
+      "entry": "ui/components/bw_sheet.tscn",
+      "reach": "godot --path . res://ui/components/bw_sheet.tscn",
+      "area": "scenes",
+      "tests": []
+    },
+    {
+      "id": "scene:ui/components/bw_toast",
+      "kind": "scene",
+      "entry": "ui/components/bw_toast.tscn",
+      "reach": "godot --path . res://ui/components/bw_toast.tscn",
+      "area": "scenes",
+      "tests": []
+    },
+    {
+      "id": "scene:ui/components/bw_tool_group",
+      "kind": "scene",
+      "entry": "ui/components/bw_tool_group.tscn",
+      "reach": "godot --path . res://ui/components/bw_tool_group.tscn",
+      "area": "scenes",
+      "tests": []
+    },
+    {
+      "id": "scene:ui/components/bw_toolbar",
+      "kind": "scene",
+      "entry": "ui/components/bw_toolbar.tscn",
+      "reach": "godot --path . res://ui/components/bw_toolbar.tscn",
+      "area": "scenes",
+      "tests": []
     },
     {
       "id": "ui:3d model export",

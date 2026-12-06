@@ -7997,6 +7997,13 @@
       "entry": "tools/web/pagesteps_flow.mjs",
       "reach": "node tools/web/pagesteps_flow.mjs --out=DIR [--model=FILE] [--widths=390,1280] [--themes=light,dark]   (the stand-in's watchtower with the studio's steps carried in tests/fixtures/flow_models/versions_v1.ldr; with --url=<preview> and BW_BYPASS, preview_checks.sh pagesteps: the deployment's first model)",
       "area": "web"
+    },
+    {
+      "kind": "lib",
+      "label": "the app's themes and tokens",
+      "entry": "ui/theme/bw_theme_builder.gd",
+      "reach": "godot --headless --path . --script res://ui/theme/make_themes.gd -- --check; tools/probe.sh app_theme_probe",
+      "area": "design-system"
     }
   ]
 }

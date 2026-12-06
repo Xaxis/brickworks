@@ -1,0 +1,168 @@
+## A line that says what just happened ("Saved", "Copied 12 parts"), at the
+## foot of the window, read out by a screen reader as it comes, gone in a
+## moment; with an act when one undoes it ("Undo"). The site's toast
+## (web/kit.js), in the app.
+##
+##   BwToast.say(self, "Model saved")
+##   BwToast.say(self, "3 parts removed", "Undo", _undo_remove)
+##
+## Never more than three at once, the newest at the foot, the others moving
+## up; each stays BwTokens.MOTION.toast seconds, longer while the pointer or
+## the keys are on it, and rises and fades in and out. It never takes the
+## keys from what the person was doing: Tab reaches its act like any other
+## control. It is not a question: anything that must be answered is a
+## BwDialog.
+class_name BwToast
+extends CanvasLayer
+
+## Its act was pressed.
+signal acted
+
+const SCENE_PATH := "res://ui/components/bw_toast.tscn"
+const MOST := 3
+## Its distance from the window's foot, and between two.
+const FOOT := 24.0
+const BETWEEN := 8.0
+const RISE := 12.0
+
+static var _shown: Array[BwToast] = []
+
+var words: String = ""
+var act_words: String = ""
+var _act: Callable
+var _left: float = 0.0
+var _held: bool = false
+var _going: bool = false
+var _tween: Tween
+## How far it is from its place as it comes and goes, and where it stands
+## in the stack (from the window's foot) and is going to.
+var _lift: float = 0.0
+var _stack: float = FOOT
+var _stack_to: float = -1.0
+
+@onready var _root: Control = %Root
+@onready var _panel: BwSurface = %Panel
+@onready var _text: Label = %Text
+@onready var _action: Button = %Action
+
+
+## [param said] at the foot of [param host]'s window; [param act] is
+## called if [param act_name] is pressed.
+static func say(host: Node, said: String, act_name: String = "", act: Callable = Callable()) -> BwToast:
+	var made: BwToast = BwDialog.scene(SCENE_PATH).instantiate() as BwToast
+	made.words = said
+	made.act_words = act_name
+	made._act = act
+	made.layer = BwTheme.OVERLAY_LAYER + 8
+	host.get_viewport().add_child(made)
+	return made
+
+
+## The toasts up now, the newest last.
+static func shown() -> Array[BwToast]:
+	return _shown.duplicate()
+
+
+func _ready() -> void:
+	_root.theme = BwTheme.theme()
+	_text.text = words
+	_panel.accessibility_name = words
+	_action.text = act_words
+	_action.visible = not act_words.is_empty()
+	_action.pressed.connect(_on_act)
+	for control: Control in [_panel, _action]:
+		control.mouse_entered.connect(_hold.bind(true))
+		control.mouse_exited.connect(_hold.bind(false))
+	_action.focus_entered.connect(_hold.bind(true))
+	_action.focus_exited.connect(_hold.bind(false))
+	# Wider than the window (a phone's, a long line in German): the words
+	# wrap inside it rather than run past its edges.
+	var room: float = get_viewport().get_visible_rect().size.x - 32.0
+	var natural: float = _panel.get_combined_minimum_size().x
+	if natural > room:
+		_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_text.custom_minimum_size.x = maxf(_text.get_combined_minimum_size().x - (natural - room), 80.0)
+	# How long it stays is how long it takes to read, motion or none.
+	_left = float(BwTokens.MOTION["toast"])
+	_shown.append(self)
+	while _shown.size() > MOST:
+		_shown[0].go()
+	_restack()
+	_stack = _stack_to
+	_panel.modulate.a = 0.0
+	_lift = RISE
+	_place()
+	_tween = BwTheme.tween(self)
+	BwTheme.eased(_tween, _panel, ^"modulate:a", 1.0, BwTheme.duration("open"))
+	BwTheme.eased(_tween, self, ^"_lift", 0.0, BwTheme.duration("open"))
+	_tween.custom_step(1.0 / 60.0 if BwTheme.duration("open") > 0.0 else 1.0)
+
+
+func _process(delta: float) -> void:
+	_place()
+	if _going or _held:
+		return
+	_left -= delta
+	if _left <= 0.0:
+		go()
+
+
+## Put it away now.
+func go() -> void:
+	if _going:
+		return
+	_going = true
+	_shown.erase(self)
+	_restack()
+	if _tween != null:
+		_tween.kill()
+	_tween = BwTheme.tween(self)
+	BwTheme.eased(_tween, _panel, ^"modulate:a", 0.0, BwTheme.duration("close"))
+	BwTheme.eased(_tween, self, ^"_lift", RISE * 0.5, BwTheme.duration("close"))
+	_tween.chain().tween_callback(queue_free)
+	_tween.custom_step(1.0 / 60.0 if BwTheme.duration("close") > 0.0 else 1.0)
+
+
+func _exit_tree() -> void:
+	_shown.erase(self)
+
+
+func _on_act() -> void:
+	acted.emit()
+	if _act.is_valid():
+		_act.call()
+	go()
+
+
+func _hold(on: bool) -> void:
+	_held = on
+
+
+## Each toast's place in the stack, from the foot up: one that has to move
+## (another came or went) is eased to its new place.
+static func _restack() -> void:
+	var up: float = FOOT
+	for index: int in range(_shown.size() - 1, -1, -1):
+		var toast: BwToast = _shown[index]
+		if not is_equal_approx(toast._stack_to, up):
+			toast._stack_to = up
+			if toast.is_node_ready():
+				var move: Tween = BwTheme.tween(toast)
+				BwTheme.eased(move, toast, ^"_stack", up, BwTheme.duration("control"))
+		up += toast._panel.get_combined_minimum_size().y + BETWEEN if toast._panel != null else 0.0
+
+
+## Centred at the foot of the window, as wide as its words up to the
+## window less 16 units each side.
+func _place() -> void:
+	var window: Vector2 = get_viewport().get_visible_rect().size
+	var want: Vector2 = _panel.get_combined_minimum_size()
+	want.x = minf(want.x, window.x - 32.0)
+	_panel.size = want
+	# Over a sheet, above it: never on its buttons.
+	var foot: float = window.y
+	for dialog: BwDialog in BwDialog.open_now():
+		if dialog is BwSheet and dialog.get_viewport() == get_viewport():
+			foot = minf(foot, (dialog.get_node(^"%Panel") as Control).get_global_rect().position.y)
+	var raised: float = (window.y - foot) if foot < window.y else 0.0
+	_panel.position = Vector2(roundf((window.x - want.x) * 0.5), roundf(window.y - _stack - want.y + _lift - raised))

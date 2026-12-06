@@ -60,6 +60,10 @@ tools/web/package-lock.json
 # And the desktop's boot splash, which Godot reads as a PNG before anything
 # is imported (project.godot application/boot_splash).
 !assets/splash.png.import
+# And the design system's type, which says "multichannel signed distance
+# field": without it a fresh checkout imports Inter as a plain font, drawn
+# again at every size, soft when the window scales it (ui/theme, themecore).
+!ui/theme/fonts/*.ttf.import
 # And every CSV's, which says "keep": without it Godot imports a CSV as a
 # translation and writes a .translation file per column beside it, which
 # every worktree then lists as untracked (tests/test_csv_kept.py).
