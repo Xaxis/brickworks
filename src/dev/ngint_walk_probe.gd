@@ -156,7 +156,9 @@ func _frame_is_one() -> void:
 
 
 func _dressed_in(node: Node, others: Array, into: Array) -> void:
-	if node == _main.get("_bar"):
+	# The top bar, and its model's name, which a phone's own top bar holds.
+	var bar: Node = _main.get("_bar")
+	if node == bar or (bar != null and node == bar.get("_name")):
 		return
 	var control := node as Control
 	if control != null and control.theme != null and others.has(control.theme) and control.is_visible_in_tree():

@@ -645,6 +645,11 @@ func _on_typed(text: String) -> void:
 
 func show_place(place: String) -> void:
 	_place = place
+	# Replace…'s Like this lists what could stand in the selection's place,
+	# not the last words typed: "3666" left from a search listed nothing.
+	if place == LIKE and _search != null and not _search.text.is_empty():
+		_search.text = ""
+		_query = ""
 	_light_places()
 	_asked_at = Time.get_ticks_usec()
 	_relist()
