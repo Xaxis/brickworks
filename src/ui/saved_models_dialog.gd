@@ -169,10 +169,20 @@ func _ask_delete(name: String) -> void:
 		CloudModels.here(), " and from your account, so from every browser and computer you are signed in to"
 		if _with_account() else ""]), tr("Delete"), tr("Cancel"))
 	_confirm_delete.danger = true
+	_list_shown(false)
 	var answer: BwDialog.Result = await _confirm_delete.ask()
 	_confirm_delete = null
 	if answer == BwDialog.Result.PRIMARY:
 		_delete(name)
+	_list_shown(true)
+
+
+## The list put away while its row's question is asked, and back after:
+## one surface at a time, never a dialog on a dialog (the design system's
+## law; dialogs_flow at 390 found two ×s over each other).
+func _list_shown(on: bool) -> void:
+	if _dialog != null and is_instance_valid(_dialog):
+		_dialog.visible = on
 
 
 func _delete(name: String) -> void:
@@ -212,6 +222,7 @@ func _ask_rename(name: String) -> void:
 	_asked = name
 	var typed: String = name
 	_rename_said = tr("What should “%s” be called?") % name
+	_list_shown(false)
 	while true:
 		_rename = NameQuestion.for_saved_models(ModelStore.saved_path(name))
 		var wanted: String = await _rename.ask(self, tr("Rename"), _rename_said, typed, tr("Rename"))
@@ -226,6 +237,7 @@ func _ask_rename(name: String) -> void:
 		_rename_said = why
 		typed = wanted
 	_rename_said = ""
+	_list_shown(true)
 	fill()
 
 

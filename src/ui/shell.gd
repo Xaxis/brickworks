@@ -3008,9 +3008,15 @@ func _read_licence(id: String) -> void:
 	_licence.body().add_child(_licence_text)
 	_licence_text.set_caret_line(0)
 	_licence_text.scroll_vertical = 0
-	# Its first stop takes the keys as it opens (BwDialog): the text.
+	# Its first stop takes the keys as it opens (BwDialog): the text. About
+	# put away under it, back as it goes: one surface at a time.
 	var shown: BwDialog = _licence
+	var about: BwDialog = _about
+	if about != null and is_instance_valid(about):
+		about.visible = false
 	await shown.ask()
+	if about != null and is_instance_valid(about):
+		about.visible = true
 	if _licence == shown:
 		_licence = null
 
