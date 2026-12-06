@@ -114,6 +114,36 @@ func _ready() -> void:
 	add_child(_ghost)
 
 
+## The ghost drawn once while nothing is held, [param mesh] at no size at
+## [param at], as its parts are drawn (one MultiMesh a surface, the ghost's
+## material), so its programs are built before the first grab or paste needs
+## them (LookWarm). Let go of after the frame unless something was taken up
+## meanwhile, which builds a ghost of its own.
+func warm(mesh: Mesh, at: Vector3) -> void:
+	if mesh == null or not items.is_empty() or _ghost.visible:
+		return
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
+	multimesh.mesh = mesh
+	multimesh.instance_count = 1
+	multimesh.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * 0.001), at))
+	# The ghost's material, made as the first ghost makes it (no parts: the
+	# ghost stays empty and hidden).
+	if _materials.is_empty():
+		_build_ghost()
+	var drawn := MultiMeshInstance3D.new()
+	drawn.multimesh = multimesh
+	drawn.material_override = _materials[0]
+	drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	drawn.custom_aabb = AABB(at - Vector3.ONE, Vector3.ONE * 2.0)
+	var warming := Node3D.new()
+	warming.add_child(drawn)
+	add_child(warming)
+	await RenderingServer.frame_post_draw
+	warming.queue_free()
+
+
 # -- what is held -----------------------------------------------------------
 
 

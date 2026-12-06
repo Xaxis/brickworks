@@ -703,6 +703,23 @@ picture the assistant is shown.
   to `cmp` against a checkout before: identical to rel-m87 on Forward+, and
   on Compatibility through zink (the env is in the probe's header; under
   Xvfb without it, Compatibility draws on llvmpipe, in software).
+- `every look drawn before it is needed` (`src/render/look_warm.gd`,
+  `LookWarm`, made by `Main._warm_first_pick`, web only, not in a probe).
+  WebGL keeps no program binaries, so each look linked its programs in the
+  frame it was first drawn, every visit: the first turn 5 (the pivot's
+  cross), the first selection or hover 8 (the outline's mask and passes).
+  Once the bin is usable the ghost and the joint marks are drawn at once,
+  then each look in `LookWarm.LOOKS` (outline, pivot, a grab's ghost, every
+  plastic a batch can have, the cut and see-through ones) at no size where
+  the camera looks, one a frame, only after 600 ms untouched and once the
+  card has done the last (`GpuFence.finished`). The page reads
+  `brickworksState.looks_warm` (`warmed`, `of`, `took_ms`).
+  `tests/test_look_warm.py` holds `LOOKS` and `NOT_WARMED` to every shader
+  and every script under src/ that makes a material: a new one in neither
+  fails the suite. Checked in a browser by
+  `bench/results/perfshader-2026-12-06/shader_pair.mjs`: every program the
+  page links logged by act, two builds at the same moment; after the
+  warm-up the first orbit, hover, click, place, grab and Select all link 0.
 - `toolbar`: the file (Save, Open, Export), what to make of it (Parts list,
   Mosaic), Help — and Clear at the far end, which asks first, because it takes
   the undo history with it. It wraps onto a second line where it does not fit

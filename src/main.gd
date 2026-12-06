@@ -1211,6 +1211,8 @@ func _tell_page_now() -> void:
 		# What a frame draws and costs (FrameBudget): the cuts made on a
 		# slow device, the frames timed and each judgment.
 		"look": _budget.page_state() if _budget != null else {},
+		# ...and the looks drawn ahead of their first use (LookWarm).
+		"looks_warm": _looks_warm.page_state() if _looks_warm != null else {},
 		"busy": _busy_frames,
 		# Whether Render's renderer was made ready while the window sat idle
 		# (RenderDialog._warm_when_idle), for tools/web/render_open_check.mjs,
@@ -9346,7 +9348,8 @@ func _render_when_idle() -> void:
 
 ## What the first part picked from the bin draws and the first screen does
 ## not, drawn once out of sight: the ghost (Builder.warm_ghost) and both
-## batches of the connection points' marks (JointMarks.warm), in one frame.
+## batches of the connection points' marks (JointMarks.warm), at once, then
+## every other look in idle frames (LookWarm).
 ## Drawn in software (a browser on SwiftShader), the first pick compiled
 ## their fifteen programs in the frames it was waited for: 807 ms on live at
 ## load, 1.2 to 2.2 s traced, where nothing was fetched (smalls8). Begun as
@@ -9370,21 +9373,25 @@ func _warm_first_pick() -> void:
 			if told < 0:
 				told = _told_page_at
 		await get_tree().process_frame
-	var mesh: Mesh = null
-	for brick: BrickWorld.Brick in _world.bricks():
-		if _library.is_resident(brick.part_id):
-			var part: Lbm.PartMesh = _library.mesh_for(brick.part_id)
-			if part != null and not part.surfaces.is_empty():
-				mesh = part.surfaces[0]
-				break
-	# Where the camera looks, so in view: not the model's bounds, a walk of
-	# every part (Orthanc's would be this frame's longest work).
-	var at: Vector3 = _camera.focus
-	# Both let go of what they drew once this frame is drawn, before this returns.
-	_builder.warm_ghost(mesh, at)
-	if bool(ShellPrefs.value("joint_marks")):
-		Later.script(&"JointMarks").warm(_builder, at)
-	await RenderingServer.frame_post_draw
+	# Then every other look, in idle frames (LookWarm): the outline, the
+	# pivot's cross, a grab's ghost and each kind of plastic.
+	_looks_warm = LookWarm.new()
+	_looks_warm.name = "LookWarm"
+	_looks_warm.world = _world
+	_looks_warm.builder = _builder
+	_looks_warm.outline = _outline
+	_looks_warm.pivot = _turning
+	_looks_warm.camera = _camera
+	_looks_warm.library = _library
+	_looks_warm.marks_shown = func() -> bool: return bool(ShellPrefs.value("joint_marks"))
+	_looks_warm.marks_warm = func(builder: Builder, at: Vector3) -> void:
+		Later.script(&"JointMarks").warm(builder, at)
+	add_child(_looks_warm)
+	_looks_warm.run()
+
+
+## Every look drawn once before it is needed ([method _warm_first_pick]).
+var _looks_warm: LookWarm = null
 
 
 ## Build, Motions…: the model's own motions, played, recorded by a drag, set
