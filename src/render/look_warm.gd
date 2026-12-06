@@ -46,9 +46,8 @@ const LOOKS: Dictionary = {
 		"res://src/render/plastic_trans.gdshader", "res://src/render/plastic_trans_two_sided.gdshader",
 		"res://src/render/plastic_print.gdshader", "res://src/render/plastic_print_two_sided.gdshader"],
 	# View, See inside: the same plastic past a cut, and the outline under it.
-	&"cut": ["res://src/render/plastic_cut.gdshader", "res://src/render/plastic_two_sided_cut.gdshader",
-		"res://src/render/plastic_trans_cut.gdshader", "res://src/render/plastic_trans_two_sided_cut.gdshader",
-		"res://src/render/plastic_print_cut.gdshader", "res://src/render/plastic_print_two_sided_cut.gdshader",
+	&"cut": ["res://src/render/plastic_cut.gdshader", "res://src/render/plastic_trans_cut.gdshader",
+		"res://src/render/plastic_trans_two_sided_cut.gdshader", "res://src/render/plastic_print_cut.gdshader",
 		"res://src/render/outline_mask_cut.gdshader"],
 	# X-ray's see-through parts, and what a cut leaves as ghosts.
 	&"see_through": ["res://src/render/see_through.gdshader"],

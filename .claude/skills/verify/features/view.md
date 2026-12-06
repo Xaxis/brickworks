@@ -746,7 +746,9 @@ picture the assistant is shown.
   the near side, drawn by its batch as ever, with the plain shader and its
   early depth test; wholly past the plane, not drawn; across it, by the
   batch's own second MultiMesh (`Batch.through`) with a `_cut` variant of its
-  shader (`plastic_cut.gdshader` and five others) that is handed the plane.
+  shader (`plastic_cut.gdshader` and three others: one-sided and two-sided
+  opaque plastic share one, told apart by its `cut_cap` uniform, perfshader)
+  that is handed the plane.
   The shader that cuts must discard, which loses the early depth test: when
   every part was drawn with it, a close view of Orthanc cut through the middle
   took minutes a frame in a software browser. Each batch is written nearest
@@ -762,7 +764,7 @@ picture the assistant is shown.
   model tree heard the world's every redraw and counted every part again at
   each, and twice a second besides. It counts once a change now
   (`Inventory.pieces_of_model`, `Outliner._refresh`). The variants discard what is past the plane and draw the back
-  faces as the cut face (`PLASTIC_CAP` in `plastic_body.gdshaderinc`: flat,
+  faces as the cut face (`cut_cap` in `plastic_body.gdshaderinc`: flat,
   square to the plane, hatched in the part's colour) — LDraw's surfaces are
   closed, so a back face seen past the plane is exactly where the plane is
   inside plastic. The pointer goes where the eye does: `BrickLattice.cut`
