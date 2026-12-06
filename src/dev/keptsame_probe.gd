@@ -266,7 +266,9 @@ func _answers(warm: bool, when: String = "") -> void:
 			fresh_size.weight_words()])
 		if fresh_size.left_out > 0:
 			model_lines.append(fresh_size.left_out_words())
-	if inspector.get("_open") and not inspector.compact:
+	# Under the studio's frame Properties are put away (Inspector.put_away) and
+	# say nothing: the model's size is the status line's, held above.
+	if inspector.get("_open") and not inspector.compact and not inspector.put_away:
 		_check("Properties' model size = afresh%s" % tag, said_model == "\n".join(model_lines))
 	if outliner.get("_open") and outliner.is_visible_in_tree():
 		_check("outliner's tree = the tree afresh%s" % tag,
