@@ -441,7 +441,10 @@ func _asks() -> void:
 	print("\n  a render preset's name")
 	var render: Node = _main.get("_render")
 	if _check("Render is there", render != null):
+		# Two presets, the second chosen: its own name is its to keep, the
+		# first's is taken.
 		render.call("save_preset", "Asks Look")
+		render.call("save_preset", "Asks Other")
 		render.call("_ask_preset_name")
 		await _until(func() -> bool: return _question(render, "_preset_ask") != null)
 		asking = _question(render, "_preset_ask")

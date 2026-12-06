@@ -1,0 +1,174 @@
+probe.sh: questions_probe, data in /tmp/probe-data.questions_probe.EVTHfR
+probe.sh: headless, as its header says
+heavy: waiting: waits for the load: 48 threads want a CPU, gate 30
+heavy: brickworks in slot.4 at load 21, 78106 MB free
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+
+  five new models, each saved by Save's question, then saved again after an edit
+  ok   Save asks what to call it
+  ok   ...saved as "Tom's House": [true]
+    Toms House.ldr	0370667b6d9980fb17837c187d10c1c8af13ccfbf1ab08bcb7c380e9f65c5541
+  ok   Save again asks nothing and saves "Tom's House": [true]
+    Toms House.ldr	5e90748c0b28783c274bbe2b370ca339db668af3d15042f5714e1e9295eeb427
+  ok   Save asks what to call it
+  ok   ...saved as "Café Tower": [true]
+    Café Tower.ldr	5fb863b7ce2c745c7136926c7af4a255c1d31c0ee80f8a9cbb07cdeb11d02bfc
+    Toms House.ldr	5e90748c0b28783c274bbe2b370ca339db668af3d15042f5714e1e9295eeb427
+  ok   Save again asks nothing and saves "Café Tower": [true]
+    Café Tower.ldr	b4f1e6bca7ba0045cab37589a2013965610ec4c90fe8fd646483e2c42392862b
+    Toms House.ldr	5e90748c0b28783c274bbe2b370ca339db668af3d15042f5714e1e9295eeb427
+  ok   Save asks what to call it
+  ok   ...saved as "Rocket 2": [true]
+    Café Tower.ldr	b4f1e6bca7ba0045cab37589a2013965610ec4c90fe8fd646483e2c42392862b
+    Rocket 2.ldr	1753ae499fc00a47972f0d86486bf6724e49380c4c47ab388d1d5728a7c78f65
+    Toms House.ldr	5e90748c0b28783c274bbe2b370ca339db668af3d15042f5714e1e9295eeb427
+  ok   Save again asks nothing and saves "Rocket 2": [true]
+    Café Tower.ldr	b4f1e6bca7ba0045cab37589a2013965610ec4c90fe8fd646483e2c42392862b
+    Rocket 2.ldr	27012d87e31dda12626ba72e5c0c61fe64daeaacb416743d06c155d9db598267
+    Toms House.ldr	5e90748c0b28783c274bbe2b370ca339db668af3d15042f5714e1e9295eeb427
+  ok   Save asks what to call it
+  ok   ...saved as "A  B": [true]
+    A B.ldr	b4f9989a5ed3f8fc98c18bf87aaced839a984d355944ffc18dc25e4161f8bd43
+    Café Tower.ldr	b4f1e6bca7ba0045cab37589a2013965610ec4c90fe8fd646483e2c42392862b
+    Rocket 2.ldr	27012d87e31dda12626ba72e5c0c61fe64daeaacb416743d06c155d9db598267
+    Toms House.ldr	5e90748c0b28783c274bbe2b370ca339db668af3d15042f5714e1e9295eeb427
+  ok   Save again asks nothing and saves "A  B": [true]
+    A B.ldr	a40d4f7426e08d82c66b252109e54b44271862b09313e305a32b339ca119f179
+    Café Tower.ldr	b4f1e6bca7ba0045cab37589a2013965610ec4c90fe8fd646483e2c42392862b
+    Rocket 2.ldr	27012d87e31dda12626ba72e5c0c61fe64daeaacb416743d06c155d9db598267
+    Toms House.ldr	5e90748c0b28783c274bbe2b370ca339db668af3d15042f5714e1e9295eeb427
+  ok   Save asks what to call it
+  ok   ...saved as "The Very Long Name Of A Castle With Many Towers And A Moat Around It All": [true]
+    A B.ldr	a40d4f7426e08d82c66b252109e54b44271862b09313e305a32b339ca119f179
+    Café Tower.ldr	b4f1e6bca7ba0045cab37589a2013965610ec4c90fe8fd646483e2c42392862b
+    Rocket 2.ldr	27012d87e31dda12626ba72e5c0c61fe64daeaacb416743d06c155d9db598267
+    The Very Long Name Of A Castle With Many Towers And A Moat A.ldr	f3e27f48325ea33db9740a1693d8cd1a314dde0665ec11e0a1714db7ab459e26
+    Toms House.ldr	5e90748c0b28783c274bbe2b370ca339db668af3d15042f5714e1e9295eeb427
+  ok   Save again asks nothing and saves "The Very Long Name Of A Castle With Many Towers And A Moat Around It All": [true]
+    A B.ldr	a40d4f7426e08d82c66b252109e54b44271862b09313e305a32b339ca119f179
+    Café Tower.ldr	b4f1e6bca7ba0045cab37589a2013965610ec4c90fe8fd646483e2c42392862b
+    Rocket 2.ldr	27012d87e31dda12626ba72e5c0c61fe64daeaacb416743d06c155d9db598267
+    The Very Long Name Of A Castle With Many Towers And A Moat A.ldr	5a1ad8269721a4c82edc16c07b7fdd74473d2cf2d8c4e2b056782ce2906b3676
+    Toms House.ldr	5e90748c0b28783c274bbe2b370ca339db668af3d15042f5714e1e9295eeb427
+  ok   Save again asks nothing and saves "The Very Long Name Of A Castle With Many Towers And A Moat Around It All": [true]
+    A B.ldr	a40d4f7426e08d82c66b252109e54b44271862b09313e305a32b339ca119f179
+    Café Tower.ldr	b4f1e6bca7ba0045cab37589a2013965610ec4c90fe8fd646483e2c42392862b
+    Rocket 2.ldr	27012d87e31dda12626ba72e5c0c61fe64daeaacb416743d06c155d9db598267
+    The Very Long Name Of A Castle With Many Towers And A Moat A.ldr	186ef167f4683d07af087bce0b73af04b9dbbe47c5bc1ce4d70e0271cb99b051
+    Toms House.ldr	5e90748c0b28783c274bbe2b370ca339db668af3d15042f5714e1e9295eeb427
+
+  three Save as
+  ok   Save as asks
+  ok   ...saved as "Copy One"
+    A B.ldr	a40d4f7426e08d82c66b252109e54b44271862b09313e305a32b339ca119f179
+    Café Tower.ldr	b4f1e6bca7ba0045cab37589a2013965610ec4c90fe8fd646483e2c42392862b
+    Copy One.ldr	c1d5167e5f808a5691516e0b6d8c27db28cb09e40941c1067dd6ff86612803cf
+    Rocket 2.ldr	27012d87e31dda12626ba72e5c0c61fe64daeaacb416743d06c155d9db598267
+    The Very Long Name Of A Castle With Many Towers And A Moat A.ldr	186ef167f4683d07af087bce0b73af04b9dbbe47c5bc1ce4d70e0271cb99b051
+    Toms House.ldr	5e90748c0b28783c274bbe2b370ca339db668af3d15042f5714e1e9295eeb427
+  ok   Save as asks
+  ok   ...saved as "Copy Two"
+    A B.ldr	a40d4f7426e08d82c66b252109e54b44271862b09313e305a32b339ca119f179
+    Café Tower.ldr	b4f1e6bca7ba0045cab37589a2013965610ec4c90fe8fd646483e2c42392862b
+    Copy One.ldr	c1d5167e5f808a5691516e0b6d8c27db28cb09e40941c1067dd6ff86612803cf
+    Copy Two.ldr	410e1e3dedec2dfc4f4e8dd09754a2bfb171a8bb4f0357312f1f5ea9c0795fe6
+    Rocket 2.ldr	27012d87e31dda12626ba72e5c0c61fe64daeaacb416743d06c155d9db598267
+    The Very Long Name Of A Castle With Many Towers And A Moat A.ldr	186ef167f4683d07af087bce0b73af04b9dbbe47c5bc1ce4d70e0271cb99b051
+    Toms House.ldr	5e90748c0b28783c274bbe2b370ca339db668af3d15042f5714e1e9295eeb427
+  ok   Save as asks
+  ok   ...saved as "Copy Three"
+    A B.ldr	a40d4f7426e08d82c66b252109e54b44271862b09313e305a32b339ca119f179
+    Café Tower.ldr	b4f1e6bca7ba0045cab37589a2013965610ec4c90fe8fd646483e2c42392862b
+    Copy One.ldr	c1d5167e5f808a5691516e0b6d8c27db28cb09e40941c1067dd6ff86612803cf
+    Copy Three.ldr	8b27cb413508d7cb4203cd4162d85849b49ce3f45365b478f0b3ded55a5e2586
+    Copy Two.ldr	410e1e3dedec2dfc4f4e8dd09754a2bfb171a8bb4f0357312f1f5ea9c0795fe6
+    Rocket 2.ldr	27012d87e31dda12626ba72e5c0c61fe64daeaacb416743d06c155d9db598267
+    The Very Long Name Of A Castle With Many Towers And A Moat A.ldr	186ef167f4683d07af087bce0b73af04b9dbbe47c5bc1ce4d70e0271cb99b051
+    Toms House.ldr	5e90748c0b28783c274bbe2b370ca339db668af3d15042f5714e1e9295eeb427
+
+  three Saves over another saved model, answered Replace it
+  ok   Save over "Tom's House" asks, Replace it offered
+  ok   ...Replace it writes over "Tom's House": [true]
+    A B.ldr	a40d4f7426e08d82c66b252109e54b44271862b09313e305a32b339ca119f179
+    Café Tower.ldr	b4f1e6bca7ba0045cab37589a2013965610ec4c90fe8fd646483e2c42392862b
+    Copy One.ldr	c1d5167e5f808a5691516e0b6d8c27db28cb09e40941c1067dd6ff86612803cf
+    Copy Three.ldr	8b27cb413508d7cb4203cd4162d85849b49ce3f45365b478f0b3ded55a5e2586
+    Copy Two.ldr	410e1e3dedec2dfc4f4e8dd09754a2bfb171a8bb4f0357312f1f5ea9c0795fe6
+    Rocket 2.ldr	27012d87e31dda12626ba72e5c0c61fe64daeaacb416743d06c155d9db598267
+    The Very Long Name Of A Castle With Many Towers And A Moat A.ldr	186ef167f4683d07af087bce0b73af04b9dbbe47c5bc1ce4d70e0271cb99b051
+    Toms House.ldr	c7c2565e3ce1606c2014bd18f0103fc68267cfff56c02ab9932c02217f311985
+  ok   Save over "Café Tower" asks, Replace it offered
+  ok   ...Replace it writes over "Café Tower": [true]
+    A B.ldr	a40d4f7426e08d82c66b252109e54b44271862b09313e305a32b339ca119f179
+    Café Tower.ldr	d496cb574a604d9cf604fb0921f41c65c0eec9e6746e97b98093bda2087057fa
+    Copy One.ldr	c1d5167e5f808a5691516e0b6d8c27db28cb09e40941c1067dd6ff86612803cf
+    Copy Three.ldr	8b27cb413508d7cb4203cd4162d85849b49ce3f45365b478f0b3ded55a5e2586
+    Copy Two.ldr	410e1e3dedec2dfc4f4e8dd09754a2bfb171a8bb4f0357312f1f5ea9c0795fe6
+    Rocket 2.ldr	27012d87e31dda12626ba72e5c0c61fe64daeaacb416743d06c155d9db598267
+    The Very Long Name Of A Castle With Many Towers And A Moat A.ldr	186ef167f4683d07af087bce0b73af04b9dbbe47c5bc1ce4d70e0271cb99b051
+    Toms House.ldr	c7c2565e3ce1606c2014bd18f0103fc68267cfff56c02ab9932c02217f311985
+  ok   Save over "Rocket 2" asks, Replace it offered
+  ok   ...Replace it writes over "Rocket 2": [true]
+    A B.ldr	a40d4f7426e08d82c66b252109e54b44271862b09313e305a32b339ca119f179
+    Café Tower.ldr	d496cb574a604d9cf604fb0921f41c65c0eec9e6746e97b98093bda2087057fa
+    Copy One.ldr	c1d5167e5f808a5691516e0b6d8c27db28cb09e40941c1067dd6ff86612803cf
+    Copy Three.ldr	8b27cb413508d7cb4203cd4162d85849b49ce3f45365b478f0b3ded55a5e2586
+    Copy Two.ldr	410e1e3dedec2dfc4f4e8dd09754a2bfb171a8bb4f0357312f1f5ea9c0795fe6
+    Rocket 2.ldr	0e0d253fae68ff0d9754fb1025b2b384dc8ab32ecad0f514558b870bee40738e
+    The Very Long Name Of A Castle With Many Towers And A Moat A.ldr	186ef167f4683d07af087bce0b73af04b9dbbe47c5bc1ce4d70e0271cb99b051
+    Toms House.ldr	c7c2565e3ce1606c2014bd18f0103fc68267cfff56c02ab9932c02217f311985
+
+  one answered with the free name offered
+  ok   Save over "A  B" asks
+  ok   ...the free name offered, "A  B (copy)", saves it: [true]
+    A B copy.ldr	caeae147748ea29a0bb6ca01ef3429098730491e96a46e3534ff302b85085e74
+    A B.ldr	a40d4f7426e08d82c66b252109e54b44271862b09313e305a32b339ca119f179
+    Café Tower.ldr	d496cb574a604d9cf604fb0921f41c65c0eec9e6746e97b98093bda2087057fa
+    Copy One.ldr	c1d5167e5f808a5691516e0b6d8c27db28cb09e40941c1067dd6ff86612803cf
+    Copy Three.ldr	8b27cb413508d7cb4203cd4162d85849b49ce3f45365b478f0b3ded55a5e2586
+    Copy Two.ldr	410e1e3dedec2dfc4f4e8dd09754a2bfb171a8bb4f0357312f1f5ea9c0795fe6
+    Rocket 2.ldr	0e0d253fae68ff0d9754fb1025b2b384dc8ab32ecad0f514558b870bee40738e
+    The Very Long Name Of A Castle With Many Towers And A Moat A.ldr	186ef167f4683d07af087bce0b73af04b9dbbe47c5bc1ce4d70e0271cb99b051
+    Toms House.ldr	c7c2565e3ce1606c2014bd18f0103fc68267cfff56c02ab9932c02217f311985
+
+  two Renames through Saved models
+  ok   Rename "Rocket 2" asks
+  ok   ...renamed to "Rocket Three"
+    A B copy.ldr	caeae147748ea29a0bb6ca01ef3429098730491e96a46e3534ff302b85085e74
+    A B.ldr	a40d4f7426e08d82c66b252109e54b44271862b09313e305a32b339ca119f179
+    Café Tower.ldr	d496cb574a604d9cf604fb0921f41c65c0eec9e6746e97b98093bda2087057fa
+    Copy One.ldr	c1d5167e5f808a5691516e0b6d8c27db28cb09e40941c1067dd6ff86612803cf
+    Copy Three.ldr	8b27cb413508d7cb4203cd4162d85849b49ce3f45365b478f0b3ded55a5e2586
+    Copy Two.ldr	410e1e3dedec2dfc4f4e8dd09754a2bfb171a8bb4f0357312f1f5ea9c0795fe6
+    Rocket Three.ldr	eca1c461512106c581e868ef74a2ac9aa6c2a276c9dd806fd4f8016ebdbcd3b7
+    The Very Long Name Of A Castle With Many Towers And A Moat A.ldr	186ef167f4683d07af087bce0b73af04b9dbbe47c5bc1ce4d70e0271cb99b051
+    Toms House.ldr	c7c2565e3ce1606c2014bd18f0103fc68267cfff56c02ab9932c02217f311985
+  ok   Rename "Copy One" asks
+  ok   ...renamed to "Copy Uno"
+    A B copy.ldr	caeae147748ea29a0bb6ca01ef3429098730491e96a46e3534ff302b85085e74
+    A B.ldr	a40d4f7426e08d82c66b252109e54b44271862b09313e305a32b339ca119f179
+    Café Tower.ldr	d496cb574a604d9cf604fb0921f41c65c0eec9e6746e97b98093bda2087057fa
+    Copy Three.ldr	8b27cb413508d7cb4203cd4162d85849b49ce3f45365b478f0b3ded55a5e2586
+    Copy Two.ldr	410e1e3dedec2dfc4f4e8dd09754a2bfb171a8bb4f0357312f1f5ea9c0795fe6
+    Copy Uno.ldr	7fd468d07313ce57d120a9087f69cad72a81107d3069c967c5d1907e54fddee2
+    Rocket Three.ldr	eca1c461512106c581e868ef74a2ac9aa6c2a276c9dd806fd4f8016ebdbcd3b7
+    The Very Long Name Of A Castle With Many Towers And A Moat A.ldr	186ef167f4683d07af087bce0b73af04b9dbbe47c5bc1ce4d70e0271cb99b051
+    Toms House.ldr	c7c2565e3ce1606c2014bd18f0103fc68267cfff56c02ab9932c02217f311985
+  ok   20 saves made and recorded (20)
+
+  not counted: a saved model's name in other letters' case
+    A B copy.ldr	caeae147748ea29a0bb6ca01ef3429098730491e96a46e3534ff302b85085e74
+    A B.ldr	a40d4f7426e08d82c66b252109e54b44271862b09313e305a32b339ca119f179
+    Café Tower.ldr	d496cb574a604d9cf604fb0921f41c65c0eec9e6746e97b98093bda2087057fa
+    Copy Three.ldr	8b27cb413508d7cb4203cd4162d85849b49ce3f45365b478f0b3ded55a5e2586
+    Copy Two.ldr	410e1e3dedec2dfc4f4e8dd09754a2bfb171a8bb4f0357312f1f5ea9c0795fe6
+    Copy Uno.ldr	7fd468d07313ce57d120a9087f69cad72a81107d3069c967c5d1907e54fddee2
+    Rocket Three.ldr	eca1c461512106c581e868ef74a2ac9aa6c2a276c9dd806fd4f8016ebdbcd3b7
+    The Very Long Name Of A Castle With Many Towers And A Moat A.ldr	186ef167f4683d07af087bce0b73af04b9dbbe47c5bc1ce4d70e0271cb99b051
+    Toms House.ldr	c7c2565e3ce1606c2014bd18f0103fc68267cfff56c02ab9932c02217f311985
+    toms house.ldr	ae748d0fba6a2d86ceb50221d5c00d7f017c0ddf22e98cff20f529c6d1f21544
+  manifest: /tmp/claude-1000/-mnt-Projects-brickworks/e06e4b1a-8ee1-4555-9551-53502405c858/scratchpad/questions/p1/out_before/manifest.txt
+
+20 saves through the questions, recorded
+exit 0
