@@ -17,8 +17,8 @@
    ],
    "wait": "#stream > .post.build .post-pic img",
    "crop": "viewport",
-   "alt": "The home page on a computer: Gallery, Talk, Challenges and Docs across the top; Build, share and find LEGO® models over the search and Start building; then the feed's first row, This week's pick first, each post with who made it, its picture, how it was made, its likes and Open in the studio, Remix, Build it and Parts.",
-   "caption": "The home page: one line, then the feed.",
+   "alt": "The home page on a computer, signed out: Design LEGO® models in your browser, its line, Start building, free and See what people build, beside a window of the studio building a little house; then What builders are making, with the first posts and this month's challenge.",
+   "caption": "The home page signed out: what Brickworks is beside the studio at work, then the feed.",
    "features": [
     "ui:landing page",
     "ui:the home page's feed",
@@ -95,7 +95,7 @@
    "phone": true,
    "wait": "#stream > .post.build .post-pic img",
    "crop": "viewport",
-   "alt": "The home page on a phone: Build, share and find LEGO® models, the search and Start building, and under them the feed's first post, a build with its picture and the studio's verbs.",
+   "alt": "The home page on a phone, signed out: Design LEGO® models in your browser, its line beside the studio on a phone, Start building, free and See what people build, and under them What builders are making with the first post, the week's pick.",
    "caption": "On a phone, the feed starts in the first screen.",
    "features": [
     "ui:landing page",
