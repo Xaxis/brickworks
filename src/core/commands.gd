@@ -355,15 +355,19 @@ const EARLY_COMMANDS: Dictionary = {"beta_hub": "beta_hub"}
 const TOOLBAR: Array = [
 	["File", 9, [["new", "new"], ["open", "open"], ["save", "save"], ["share", "share"]]],
 	["Edit", 7, [["undo", "undo"], ["redo", "redo"], [">history", "history"]]],
-	["Select", 10, [["mode_select", "pointer"], [">select_by", "select"], ["mode_hide", "hide"]]],
-	["Place", 10, [["mode_place", "build"], ["mode_clone", "clone"], ["mode_connect", "connect"],
-		["mode_delete", "delete"]]],
+	# The tools in the order the hand reaches for them, which the studio's rail
+	# reads (ToolRail): Select, Place, Move, Turn, Hinge, Connect, Paint,
+	# Clone, then Hide and Delete (the lead, 12-06).
+	["Select", 10, [["mode_select", "pointer"], [">select_by", "select"]]],
+	["Place", 10, [["mode_place", "build"]]],
 	["Transform", 10, [["mode_move", "move"], ["mode_rotate", "rotate"], ["mode_hinge", "swing"],
-		["mirror", "mirror"]]],
+		["mode_connect", "connect"], ["mirror", "mirror"]]],
 	# What a part snaps to and how far a turn goes: wide choosers, folded
 	# before the tools and the file on a phone's 720 units (handbuild).
 	["Snap", 6, [["@snap", "snap"], ["@turn", "angle"]]],
 	["Colour", 10, [["mode_paint", "paint"]]],
+	["Copy", 10, [["mode_clone", "clone"]]],
+	["Remove", 10, [["mode_hide", "hide"], ["mode_delete", "delete"]]],
 	# The view's own tools: a left drag with one of these on only moves the
 	# view. Asked for by the owner, for a mouse or a trackpad with no middle
 	# button. The straight-on views are the view cube's and View's.

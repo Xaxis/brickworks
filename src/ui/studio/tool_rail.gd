@@ -5,7 +5,8 @@
 ## picture and its key in its tooltip; the tool in use is lit.
 ##
 ## Made from the command registry's toolbar groups (Commands.TOOLBAR: Select,
-## Place, Transform, Colour, Model), their commands and pictures, so the rail,
+## Place, Transform, Colour, Copy, Remove, Model), their commands, order and
+## pictures, so the rail,
 ## the menus and Find a command name each tool the same. A group's menus and
 ## choosers (Select by, Snap) are the menus' and the status line's.
 ##
@@ -15,8 +16,11 @@ extends PanelContainer
 
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 
-## The registry's toolbar groups the rail holds, in its order.
-const RAIL_GROUPS: Array[String] = ["Select", "Place", "Transform", "Colour", "Model"]
+## The registry's toolbar groups the rail holds, a line between sections and
+## each tool in the registry's own order: the hand's acts (Select, Place,
+## Move, Turn, Hinge, Connect, Paint, Clone), then Hide and Delete, then More
+## (the lead, 12-06).
+const RAIL_SECTIONS: Array = [["Select", "Place", "Transform", "Colour", "Copy"], ["Remove"], ["Model"]]
 ## The tools used least, folded into one More button at the rail's foot
 ## whose flyout lists them, each still its command with its key: the words
 ## kept by grouping, not dropped (the lead, 12-06; the target labels ten).
@@ -40,18 +44,20 @@ var _more: Button
 var _flyout: Dictionary = {}
 
 
-## The rail's groups as [[command, picture], ...] from the registry, its
-## menus (">") and choosers ("@") left to the menus and the status line.
+## The rail's sections as [[command, picture], ...] from the registry's
+## groups, in its order; its menus (">") and choosers ("@") left to the
+## menus and the status line.
 static func groups() -> Array:
 	var out: Array = []
-	for group: Array in Commands.TOOLBAR:
-		if not RAIL_GROUPS.has(str(group[0])):
-			continue
+	for section: Array in RAIL_SECTIONS:
 		var items: Array = []
-		for item: Array in group[2]:
-			var command: String = str(item[0])
-			if not command.begins_with(">") and not command.begins_with("@"):
-				items.append([command, str(item[1])])
+		for group: Array in Commands.TOOLBAR:
+			if not section.has(str(group[0])):
+				continue
+			for item: Array in group[2]:
+				var command: String = str(item[0])
+				if not command.begins_with(">") and not command.begins_with("@"):
+					items.append([command, str(item[1])])
 		if not items.is_empty():
 			out.append(items)
 	return out
