@@ -20,21 +20,23 @@ lib:directory
 
 ## On the home page {#home}
 
-The [home page](/) is a feed of what builders make and say. Signed out, one line over it says what Brickworks is, a search finds models, builders and real sets as you type, and **Start building** opens the app. Then the feed, one post after another:
+The [home page](/) is a feed of what builders make and say. Signed out, a headline and a line over it say what Brickworks is, beside a short loop of the studio at work; **Start building, free** opens the app, and **See what people build** opens the gallery.
 
-- **A build**: who made it; its picture; its name, and one line of how it was made, where its builder chose to say (**Designed with the assistant**, **Made with Brickify**), what moves, each a link to that part of these docs, and its size. Under them its likes and comments, each with its count once there is one, **Open in the studio**, and **More** (the three dots), which holds **Remix** (a copy of your own to change, its page saying whose it was), **Build it** (its steps, one at a time), **Parts** (to list and buy), **Share**, and **Follow** its builder. Once somebody has said something, its newest two comments are under it, with **Add a comment** and, when it has more, **n more**, which opens the rest in the post. No count says 0.
+![The home page on a computer, signed out: Design LEGO® models in your browser, its line, Start building, free and See what people build, beside a window of the studio building a little house; then What builders are making, with the first posts and this month's challenge.](/docs/img/home-first-screen.webp "The home page signed out: what Brickworks is beside the studio at work, then the feed.")
+
+Then comes **What builders are making**, one post after another:
+
+- **A build**: who made it; its picture; its name, and one line of how it was made, where its builder chose to say (**Designed with the assistant**, **Made with Brickify**), what moves or else how many steps it has, each a link to that part of these docs, and how many parts. Under them its likes and comments, each with its count once there is one, **Open in the studio**, and **More** (the three dots), which holds **Remix** (a copy of your own to change, its page saying whose it was), **Build it** (its steps, one at a time), **Parts** (to list and buy), **Share**, and **Follow** its builder. Once somebody has said something, its newest two comments are under it, with **Add a comment** and, when it has more, **n more**, which opens the rest in the post. No count says 0.
 - **A thread in [Talk](/docs/talk)**, with its latest reply and **Reply**; its replies count opens the whole thread.
 - **This month's [challenge](/docs/challenges)**, its days left and its entries, with **Enter the challenge**.
 - **Try the studio, right here**: **Try it here** puts the studio itself in the post, a model on it to turn, play with and build step by step. **Open the whole studio** opens a copy of it as yours.
 - **Builders to follow**, and photos of models people [built for real](/docs/model-pages#actions).
 
-![The home page on a computer: Gallery, Talk, Challenges and Docs across the top; Build, share and find LEGO® models over the search and Start building; then the feed's first row, This week's pick first, each post with who made it, its picture, how it was made, its likes and Open in the studio, Remix, Build it and Parts.](/docs/img/home-first-screen.webp "The home page: one line, then the feed.")
-
 Press **3D** on a picture, or rest the pointer on it, to turn the model in its place; [[Esc]] puts the picture back. With a mouse, **3D** shows while the pointer is on the post. The comment button, **Add a comment** and **Reply** open the box right in the post: what you post shows there at once, under the latest, and you never leave the feed. Like, a comment and Follow ask you to sign in there and then, and go on once you are in; what you typed is kept and posted from where you were. **Show more** at the end adds more posts.
 
-Signed in, the line gives way to the same search, with **Share a build** beside it, which opens [the share panel](/docs/sharing) in the app for your last model, and three tabs: **For you**, everything, as you have it; **Following**, what the people you follow made; and **New**, the newest first. The arrow keys move along the tabs. In the search, the down arrow moves into what it found, [[Enter]] opens one, or the gallery's own search with what you typed; [[/]] puts the cursor in it.
+![The home page on a phone, signed out: Design LEGO® models in your browser, its line beside the studio on a phone, Start building, free and See what people build, and under them What builders are making with the first post, the week's pick.](/docs/img/home-phone.webp "On a phone, the feed starts in the first screen.")
 
-![The home page on a phone: Build, share and find LEGO® models, the search and Start building, and under them the feed's first post, a build with its picture and the studio's verbs.](/docs/img/home-phone.webp "On a phone, the feed starts in the first screen.")
+Signed in, the headline gives way to a search, which finds models, builders and real sets as you type, with **Share a build** beside it, which opens [the share panel](/docs/sharing) in the app for your last model, and **Share a file from another program** ([from a file](/docs/sharing#from-a-file)); the feed has three tabs: **For you**, everything, as you have it; **Following**, what the people you follow made; and **New**, the newest first. The arrow keys move along the tabs. In the search, the down arrow moves into what it found, [[Enter]] opens one, or the gallery's own search with what you typed; [[/]] puts the cursor in it.
 
 <!-- covers
 ui:the home page's feed

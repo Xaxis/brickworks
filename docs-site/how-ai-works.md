@@ -33,11 +33,11 @@ Brickworks hands the AI what a set designer knows:
 - **Patterns** for shapes: a curve, a taper, a dome, a wall with windows, said as a pattern and laid in real parts.
 - **How real sets build it**: pieces of real sets found by what they are (a wheel arch, a roof ridge, a minifigure's chair) with pictures of real sets of the kind.
 - **Worked constructions**: hinged panels, walls built sideways with their studs facing out, shells of hinged plates turned any way.
-- **Roofs on hinges**: a pitched roof is two flat panels of plates and tiles, each hung on a row of hinges along the wall's top and set to the roof's angle, as real sets build a smooth roof, not slopes stepped in course by course. A hinge is only ever set to an angle the real part reaches, and a click hinge only on its clicks.
+- **Roofs on hinges**: a pitched roof is two flat panels of plates and tiles, each hung on a row of hinges along the wall's top and set to the roof's angle, as real sets build a smooth roof, not slopes stepped in course by course. A hinge is only ever set to an angle the real part reaches: a tilting hinge up to 95 degrees, a click hinge up to 90 either way and only on its clicks, every 22.5 degrees.
 - **Figures on joints**: people, animals and heads laid on joints that turn and hold.
 - **Its own best work**: the earlier design of the nearest subject that judges liked best, and what they faulted in it.
 - **A surface pass** once the shape stands: open studs tiled, slopes stepped, hard edges rounded, and small detail added where a real set has it.
-- **The app's own finish** once the AI has saved: where plain stacked brick still shows from the sides, the app lays it again in the texture the model already speaks (masonry, Technic bricks with holes, logs) and tiles what the AI left open, the shape kept to a plate and every joint within its load. It is one step of Undo, and the save says what it did in one line. It never touches parts you laid.
+- **The app's own finish** once the AI has saved: where plain stacked brick still shows from the sides, the app lays what the surface pass found and the AI left (open studs tiled, steps sloped, hard edges rounded) and lays the plain bricks again in the texture the model already speaks (masonry, Technic bricks with holes, logs), the shape kept to a plate and every joint within its load. It is one step of Undo, and the save says what it did in one line. It never touches parts you laid.
 
 <!-- covers
 lib:the app's finish of a design's plain faces

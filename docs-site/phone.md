@@ -17,14 +17,14 @@ On a touch screen, and in a browser window as small as a phone, the studio is la
 
 - **Along the top:** the Brickworks mark, which takes you to the home page; the model's name; the assistant's button while it is on; **Undo**, **Redo** and **Menu**, the app's menu, with **Settings…** after **Send feedback…**, and **Account…**. On a wider phone or a tablet **Simple | Full** is there too; where it would squeeze the name, **Simple mode** is in **More**.
 - **Along the foot:** **Parts**, **Colour**, **Turn**, **Tip**, **Select**, **Delete** and **More**. With nothing selected, **Delete** becomes a way to take parts off: tap each one, then **Select** when you are done. **Colour** shows the colours made today, for the selection or the next part you put down; **Every colour** adds the rest.
-- **Held on its side,** the tools are a column down the right edge, two columns at a bigger **Interface size**. The parts open in a panel on the left, three across, and the rest beside the tools. Turn the phone upright and an open panel comes back as a sheet, with the parts you were looking at and what you typed; Share, Comments and the minifigure maker stay open too.
+- **Held on its side,** the tools are a column down the right edge, two columns at a bigger **Interface size**. The parts open in a panel on the left, three across, and the rest beside the tools. Turn the phone upright and an open panel comes back as a sheet, as you left it; Share, Comments and the minifigure maker stay open too.
 
 ## Taps, holds and two fingers {#gestures}
 
 - **Tap** a part to select it, or to put down the part in your hand.
 - **Hold** a finger still on a part for its actions, the ones used most first: **Delete**, **Paint with** your colour, **Duplicate** and **Copy**, with **Properties** last. Holding takes nothing off.
 - **Drag** on the empty space round the model to turn the view, or with two fingers; **pinch** to zoom. Two fingers turned about each other turn the model as far as they turn. A drag that starts on a part, with **Select**, moves the part.
-- **Tap with two fingers** to undo and **with three** to redo, as the buttons along the top do. Fingers that turn, slide or pinch never undo.
+- **Tap with two fingers** to undo and **with three** to redo. Fingers that turn, slide or pinch never undo.
 - **Double-tap** a part to select it and turn it a quarter, as **Turn** does. Double-tap a part of a sub-assembly to go inside it; **Done** brings you back out.
 - A tap on a part of a sub-assembly takes the whole of it. To change one of its parts, hold it and choose **Edit inside**.
 - To select several parts, tap one, then **Select**: each tap now adds a part or takes it out. Tap **Select** again when you are done.
@@ -42,7 +42,8 @@ ui:finger taps to undo and redo and turn
 
 **Parts** opens the [parts bin](/docs/parts-bin) as a sheet over the lower half of the screen.
 
-- The search and **Done** stand at its head and stay there while the parts scroll, at every text size.
+- Swipe its head, the search and **Done** included, up to fill the screen, down to half, or most of the way down to close it.
+- The search and **Done** stay at its head while the parts scroll, at every text size.
 - The shelves (**All**, **Recent**, **Favourites**, **Palettes**, **New**, **Techniques**, **Fits** and **Like this**) are at the top of the list and scroll with the parts. As many as leave a whole row of parts in sight are shown; **More** shows the rest and the catalogue's kinds, and **Fewer** folds them again.
 - In a short sheet, **Prints** and **List** sit at the top of the list rather than its foot.
 - While you type, any sheet or panel fills the room above the keyboard, and a dialog short of room, such as Save's name with the phone on its side, puts its title away until the keyboard goes.
@@ -59,9 +60,9 @@ ui:more's first rows and adding to a selection by finger
 
 ## Over the model {#over-the-model}
 
-- **Fit**, opening a model and **New** frame the model in the room the bars leave, by its corners as you see them, so a plate seen from above fills the phone's width.
+- **Fit**, opening a model and **New** frame the model in the room the bars leave, so a plate seen from above fills the phone's width.
 - While parts are hidden, **Show everything · 1 hidden** (or however many) sits at the model's top left.
-- Notices, such as **Show the assistant** and the month's challenge, share one row of chips, each with its **×**. Where they do not fit, one chip says how many, **2 notices**, and a tap opens them.
+- Notices, such as **Show the assistant** and the month's challenge, share one row of chips, each with its **×**. Where they do not fit, one chip, **2 notices**, opens them.
 - The timeline is one row of **Back**, the step, **Next**, **Parts** and **More**: see [the timeline on a phone](/docs/instructions#timeline-phone).
 - **Motions**, **Simulate** and the booklet's **Lay out the page…** give each of their buttons and handles a fingertip, **New motion** and **Play** always in sight.
 - A shared model's page puts **Steps**, **Booklet**, **Parts list** and **Edit a copy** on a line under its name, and two fingers turn and pinch the model.
