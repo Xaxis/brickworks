@@ -1073,7 +1073,9 @@ func _watch_parts() -> void:
 
 func _part_came(part_id: String) -> void:
 	for path: String in _held.keys():
-		var held: Dictionary = _held[path]
+		var held: Dictionary = _held.get(path, {})
+		if held.is_empty():
+			continue
 		(held["parts"] as Dictionary).erase(part_id)
 		if (held["parts"] as Dictionary).is_empty():
 			_draw_held(path)
@@ -1090,13 +1092,17 @@ func _part_failed(part_id: String, _reason: String) -> void:
 func _look_held() -> void:
 	var now: int = Time.get_ticks_msec()
 	for path: String in _held.keys():
-		var held: Dictionary = _held[path]
+		var held: Dictionary = _held.get(path, {})
+		if held.is_empty():
+			continue
 		if not is_instance_valid(held["rect"]):
 			_held.erase(path)
 			continue
 		var parts: Dictionary = held["parts"]
 		for id: String in parts.keys():
-			if library != null and (library.is_resident(id) or _not_coming.has(id)):
+			var info: PartLibrary.PartInfo = library.parts.get(id) if library != null else null
+			if library == null or info == null or _not_coming.has(id) or library.is_resident(id) \
+					or not library._on_disk(info.mesh_hash).is_empty():
 				parts.erase(id)
 		if parts.is_empty() or now - int(held["since"]) >= COMING_MS:
 			_draw_held(path)

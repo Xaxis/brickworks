@@ -235,6 +235,22 @@ try {
         Boolean(first) && diff < SAME && (!told || firstState.whole >= 1));
       check(`${size.name} visit ${visit}: no "Lambda capture ... was freed" in the console`, record.freed === 0, `${record.freed}`);
     }
+    // Once more in the light, and at 390 in German (?lang=de), for the pictures.
+    await page.emulateMedia({ colorScheme: "light" });
+    n += 1;
+    const lightName = `Return House ${rand} ${n}`;
+    await keep(builder, lightName, house(n, lightName));
+    await new Promise((done) => setTimeout(done, 1100));
+    await page.goto(`${site}/app?start${size.touch ? "&lang=de" : ""}`, { waitUntil: "load" });
+    const lit = Date.now() + OPEN_S * 1000;
+    while (Date.now() < lit) {
+      const now = await state(page);
+      if (now.shown && (now.names || [])[0] === lightName && now.whole !== undefined ? now.whole >= 1 : now.pictured >= 1) break;
+      await page.waitForTimeout(250);
+    }
+    await page.waitForTimeout(SETTLE_MS / 2);
+    await page.screenshot({ path: path.join(out, `start_${size.name}_light${size.touch ? "_de" : ""}.png`), timeout: 90000 })
+      .catch(() => {});
     check(`${size.name}: no script errors in the console`, scriptErrors === 0, `${scriptErrors}`);
     await made.close();
   }
