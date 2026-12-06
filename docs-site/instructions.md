@@ -64,7 +64,7 @@ This is the whole bar, for a model of your own. Following someone else's steps, 
 
 - **Start** and **End** ([[Home]], [[End]]) go to the empty baseplate and the finished model.
 - **Back** and **Next** ([[Left]], [[Right]]) go a step at a time; click a box in the row of steps to go to that step. At the last step **Next** and **End** are greyed out and **Done** is lit, as **Back** and **Start** are greyed out at the empty baseplate.
-- **New step**, beside them, puts the selected parts in a step of their own after the one showing. With nothing selected, the next part you put down starts a new step after the last, as [[E]] does with the timeline open. Either is one Undo.
+- **New step**, beside them in **Build order** and **Author's steps**, puts the selected parts in a step of their own after the one showing. With nothing selected, the next part you put down starts a new step after the last, as [[E]] does with the timeline open. Either is one Undo.
 - **Play** ([[Space]]) builds it, and **Reverse** takes it apart; **1x** sets the speed.
 - The order button chooses what it plays: **Build order**, the way you would put it together; **As made**, the order the parts were placed in; **History**, every change; or **Author's steps**.
 - **Instructions** opens the booklet, and **Done** puts the timeline away.
