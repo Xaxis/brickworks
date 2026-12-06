@@ -296,9 +296,15 @@ func _wipe() -> void:
 ## autosave no longer leaves the start blind: the file still holds those bytes,
 ## the work is newer than all of it, and its first Save writes unasked. Asked
 ## before only because nothing beside the work could say so.
+## The undone model's autosave is no longer byte for byte the one the Save came
+## after either: its journal line names the Save's bytes, the other's the bytes
+## before it. The newest work, the undone model, was made against the Save's
+## file, which still holds them: it comes back, and the first Save writes it.
 const JOURNAL_KNOWS := {
 	"record_older_note": ["small", 3, false, 3],
 	"record_behind": ["small", 3, false, 3],
+	"undo_before_save": ["small", 1, false, 1],
+	"undo_after_note": ["small", 1, false, 1],
 }
 
 
@@ -323,7 +329,7 @@ func _judge(name: String, noted: Dictionary, got: Dictionary) -> void:
 		% [int(got.get("back", -1)), back, str(got.get("title", "")), str(got.get("file", "")),
 		str(got.get("bound", "")), got.get("offer", false), got.get("saved", false),
 		str(got.get("refused", "")).left(120), int(got.get("file_marks_after", -9))])
-	if name in ["undo_before_save", "undo_after_note"]:
+	if name in ["undo_before_save", "undo_after_note"] and not _journal_tree():
 		_check("%s: as set up, the undone model's autosave is byte for byte the one the Save came after"
 			% name, bool(noted.get("undone_is_before_save", false)))
 	if name == "old_long_name":

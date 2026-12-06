@@ -307,6 +307,9 @@ func _edited() -> void:
 ## autosave writes it (savereview7_probe._one_go).
 func _one_go() -> String:
 	var text: String = _store.call("_with_bom", _store.call("_saving", _store.title, false, ""))
+	# Its journal line first, where the build writes one (docbind).
+	if _store.has_method("journal_line"):
+		text = str(_store.call("journal_line", _store.title)) + text
 	return _md5_of(text)
 
 

@@ -225,8 +225,10 @@ func _one_set(name: String) -> void:
 	await _frames(4)
 	_said(name, "autosave", "a part painted, its autosave left to land (%d ms on the clock)"
 		% (Time.get_ticks_msec() - began), meter, _store.written())
+	# Its journal line first, where the build writes one (docbind).
+	var journal: String = str(_store.call("journal_line", _store.title)) if _store.has_method("journal_line") else ""
 	_check("%s: the autosave is the model as the autosave writes it in one go now" % name,
-		_bytes(ModelStore.autosave()) == (_store._with_bom(_store._saving(_store.title, false, "")) as String).to_utf8_buffer())
+		_bytes(ModelStore.autosave()) == (journal + (_store._with_bom(_store._saving(_store.title, false, "")) as String)).to_utf8_buffer())
 	_kept(name, "autosave", _bytes(ModelStore.autosave()))
 
 	# session: a session's save_model.
