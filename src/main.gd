@@ -11321,8 +11321,13 @@ func _mount_selection_card() -> void:
 	holder.add_child(back)
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_props_dock.content = back
-	# The column was the dock's content and was hidden with it while folded.
+	# The column was the dock's content and was hidden with it while folded;
+	# the panel holding it now is, as the dock shows its content (SideDock
+	# hides it when it folds, not when it is handed over): mounted on a folded
+	# column it stayed shown in a holder 0 wide, and the page was told of the
+	# outliner off the window's edge (app_a11y, rel-m385).
 	_side.visible = true
+	back.visible = _props_dock.is_open()
 	_shell.inspector.put_away = true
 	_shell.inspector.visible = false
 	# No prose in the column (12-06): the tree folded at its foot without its
