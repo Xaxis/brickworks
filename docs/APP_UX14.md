@@ -134,7 +134,7 @@ probe reships alone.
   the queue; `probe.sh` calls it failed only because a measure prints no
   "ok" line). Full was judged in the browser, the same studio built for the
   web, as in round thirteen.
-- **The box** ran at loads of 33 to 93 throughout. Seconds are this box's
+- **The box** ran at loads of 10 to 93 (93 at the start, 10 to 20 after 08:00Z). Seconds are this box's
   at that load, not a phone's; counts and bytes are not stretched.
 
 ## Every feature against the best
