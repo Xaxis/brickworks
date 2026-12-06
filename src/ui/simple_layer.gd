@@ -1213,7 +1213,8 @@ func _lay_out() -> void:
 	# phone on its side), the bar leaves their column: on a phone on its side
 	# the bar of five with its parts came down past the middle, over both.
 	var side_column: bool = room.x / maxf(_k, 0.001) >= ONE_ROW
-	var bar_left: float = p(MARGIN + 4.0) + p(BIG) + p(MARGIN) if side_column else 0.0
+	# Under the studio's frame Undo and Redo are the top bar's: no column.
+	var bar_left: float = p(MARGIN + 4.0) + p(BIG) + p(MARGIN) if side_column and not _in_frame() else 0.0
 	steps_slot.position = Vector2(bar_left, top if _row_under else _row_foot())
 	steps_slot.size = Vector2(model_right - bar_left, 0.0)
 	# The bar told its room: the slot grows to the bar's least width, and at
@@ -3029,12 +3030,15 @@ func _on_group(n: int) -> void:
 
 func _paint_swatches() -> void:
 	var library: PartLibrary = app.get("_library")
+	var inks: Array[Color] = tray_inks()
 	for swatch: Button in _swatches:
 		var code: int = int(swatch.get_meta("colour"))
 		var shown: Color = library.color(code).shown if library != null else Color.GRAY
+		# The colour is the swatch's data: one face, made of it, every state.
+		var face: StyleBoxFlat = colour_face(shown, code == _colour, p(SWATCH), p(3), p(2),
+			Icons.density(self), p(1.0), inks[0], inks[1])
 		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			swatch.add_theme_stylebox_override(state, colour_face(shown, code == _colour, p(SWATCH),
-				p(3), p(2), Icons.density(self), p(1.0)))
+			swatch.add_theme_stylebox_override(state, face)
 	_paint_well()
 
 
@@ -3093,28 +3097,36 @@ static func least_line(dense: float, point: float) -> int:
 
 ## A colour's round [param across] units wide, smooth at [param dense]
 ## pixels to a unit and [param point] units to a point. [param chosen],
-## ringed white [param ring] units wide. Else no ring where the colour
-## stands out from the tray, and where it does not (black, the dark blues,
-## greens, browns and reds: under twice the tray's light, as WCAG counts
-## contrast), a rim [param rim] units wide of the colour made lighter,
-## fading into it: what showed a dark colour on the dark tray was the
-## hairline that drew as dots. Its corners under half its width: at half,
-## a bordered or see-through face drew a seam down its middle (the round
-## button's, simplep1's walk 2).
+## ringed in the theme's [param ink] [param ring] units wide. Else no ring
+## where the colour stands out from the tray's [param ground], and where it
+## does not (on the dark tray black, the dark blues, greens, browns and reds;
+## on the light one white, the light greys and tan: under twice the
+## contrast, as WCAG counts it), a rim [param rim] units wide of the colour
+## drawn toward the ink, fading into it: what showed a dark colour on the
+## dark tray was the hairline that drew as dots. Its corners under half its
+## width: at half, a bordered or see-through face drew a seam down its
+## middle (the round button's, simplep1's walk 2).
 static func colour_face(shown: Color, chosen: bool, across: float, ring: float, rim: float,
-		dense: float, point: float) -> StyleBoxFlat:
+		dense: float, point: float, ground: Color = BACK, ink: Color = Color.WHITE) -> StyleBoxFlat:
 	var face := StyleBoxFlat.new()
 	face.bg_color = shown
 	face.set_corner_radius_all(floori(across * 0.5 - 1.0))
+	var light: float = shown.srgb_to_linear().get_luminance() + 0.05
+	var tray: float = ground.srgb_to_linear().get_luminance() + 0.05
 	if chosen:
-		face.border_color = Color.WHITE
+		face.border_color = ink
 		face.set_border_width_all(ceili(ring))
-	elif (shown.srgb_to_linear().get_luminance() + 0.05) \
-			/ (BACK.srgb_to_linear().get_luminance() + 0.05) < DARK_ON_TRAY:
-		face.border_color = Color(shown.lerp(Color.WHITE, 0.32), shown.a)
+	elif maxf(light, tray) / minf(light, tray) < DARK_ON_TRAY:
+		face.border_color = Color(shown.lerp(ink, 0.32), shown.a)
 		face.border_blend = true
 		face.set_border_width_all(maxi(ceili(rim), least_line(dense, point)))
 	return smooth(face, dense, point)
+
+
+## The tray's ground and the ink a chosen colour is ringed in, in the theme
+## shown (SimpleLook): [ground, ink].
+static func tray_inks() -> Array[Color]:
+	return [BwTokens.colour("panel", BwTheme.dark), BwTokens.colour("ink", BwTheme.dark)]
 
 
 ## The contrast with the tray under which a colour is ringed: red (2.3)
@@ -5035,9 +5047,11 @@ func _paint_well() -> void:
 		return
 	var library: PartLibrary = app.get("_library")
 	var shown: Color = library.color(_colour).shown if library != null else Color.GRAY
+	var inks: Array[Color] = tray_inks()
+	var face: StyleBoxFlat = colour_face(shown, true, p(SWATCH), p(3), p(2), Icons.density(self), p(1.0),
+		inks[0], inks[1])
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		_more_colours.add_theme_stylebox_override(state, colour_face(shown, true, p(SWATCH), p(3), p(2),
-			Icons.density(self), p(1.0)))
+		_more_colours.add_theme_stylebox_override(state, face)
 	var ink: Color = Color(0.08, 0.09, 0.1) if shown.get_luminance() > 0.6 else Color.WHITE
 	for state: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color",
 			"icon_focus_color"]:

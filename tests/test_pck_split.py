@@ -137,6 +137,13 @@ def test_the_engine_waits_for_the_code_alone(split: Path) -> None:
                                    "assets/ui/tools/accept.svg.import", ".godot/imported/accept.svg-d7c.ctex",
                                    "assets/ldraw/gears.json", "assets/ldraw/known_fits.json",
                                    "assets/ldraw/track_ends.json",
+                                   # The design system's theme and type, which
+                                   # the studio's frame draws the first screen
+                                   # with, and what points res:// at them.
+                                   "ui/theme/brickworks_dark.tres.remap",
+                                   ".godot/exported/133200997/export-5f1c-brickworks_dark.res",
+                                   "ui/theme/fonts/InterVariable-text.ttf.import",
+                                   ".godot/imported/InterVariable-text.ttf-806a.fontdata",
                                    # And the order an iPhone compiles them in, read
                                    # before any of them (BrickworksLoop.FIRST_ORDER).
                                    "assets/web/first_order.txt"])
@@ -151,13 +158,9 @@ def test_what_the_start_reads_is_a_pack_beside_it(split: Path) -> None:
                                    "assets/web/all_order.txt", "models/car.ldr",
                                    "assets/ldraw/part_names.json", "assets/ldraw/stud.dat",
                                    "src/ai/assistant.gdc", "src/ai/assistant.gd.remap",
-                                   # The design system, its theme and type with
-                                   # what points res:// at them.
-                                   "ui/components/bw_dialog.gdc", "ui/components/bw_dialog.gd.remap",
-                                   "ui/theme/brickworks_dark.tres.remap",
-                                   ".godot/exported/133200997/export-5f1c-brickworks_dark.res",
-                                   "ui/theme/fonts/InterVariable-text.ttf.import",
-                                   ".godot/imported/InterVariable-text.ttf-806a.fontdata"])
+                                   # The design system's components, which
+                                   # nothing of the first screen makes yet.
+                                   "ui/components/bw_dialog.gdc", "ui/components/bw_dialog.gd.remap"])
 
 
 def test_only_the_scripts_the_first_screen_compiles_stay_with_the_engine() -> None:

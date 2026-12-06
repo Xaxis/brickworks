@@ -795,8 +795,10 @@ func _colour_cell(code: int) -> Button:
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dot.custom_minimum_size = Vector2(p(40), p(40))
 	dot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	# On the sheet's ground (SimpleSheet), ringed in the theme's ink.
 	dot.add_theme_stylebox_override("panel", SimpleLayer.colour_face(colour.shown if colour != null
-		else Color.GRAY, code == _colour, p(40), p(3), p(2), Icons.density(self), p(1.0)))
+		else Color.GRAY, code == _colour, p(40), p(3), p(2), Icons.density(self), p(1.0),
+		BwTokens.colour("panel_hi", BwTheme.dark), BwTokens.colour("ink", BwTheme.dark)))
 	column.add_child(dot)
 	column.add_child(_name_label(said, false))
 	cell.pressed.connect(_colour_pressed.bind(code))

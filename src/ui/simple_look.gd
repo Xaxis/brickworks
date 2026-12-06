@@ -158,7 +158,9 @@ static func _own_roles(theme: Theme, dark: bool) -> void:
 		"hover": _face(raised, 14, strong, 1, Vector4(4, 4, 4, 4)),
 		"pressed": _face(lit, 14, accent_edge, 1, Vector4(4, 4, 4, 4)),
 		"hover_pressed": _face(lit, 14, accent_edge, 1, Vector4(4, 4, 4, 4)),
-		"disabled": _face(Color(panel_hi, 0.6), 14, line, 1, Vector4(4, 4, 4, 4)),
+		# Its ground kept, its edge and picture faint: a see-through ground let
+		# the view's light through and drew a disabled Redo lighter than Undo.
+		"disabled": _face(over, 14, line, 1, Vector4(4, 4, 4, 4)),
 		"focus": _face(Color.TRANSPARENT, 14, _c(dark, "focus"), 2, Vector4(4, 4, 4, 4)),
 	}
 	_button(theme, "SimpleRound", round_faces, ink, ink, faint, 15)

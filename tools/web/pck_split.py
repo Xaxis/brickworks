@@ -186,12 +186,14 @@ def where(path: str, later: frozenset[str] = frozenset()) -> str:
         return FONTS
     if path.startswith(("assets/web/", "assets/ldraw/", "models/")):
         return DATA
-    # The design system (ui/: its themes, its type, its components): nothing
-    # the first screen draws uses it yet (themecore, 12-06: the project's
-    # gui/theme/custom is unset), so its 0.25 MB (brotli), the type most of
-    # it, waits for no one. The unit that makes it the app's theme moves it
-    # back, as the engine then reads it before main.tscn.
-    if path.startswith("ui/"):
+    # The design system's components (ui/components/): nothing the first
+    # screen draws makes one yet, so they wait for no one. Its themes and
+    # type (ui/theme/) stay with the engine: the studio's frame draws the
+    # first screen with them (StudioLook preloads the dark theme), and in the
+    # data pack its preload found no file, so the frame's scripts failed to
+    # compile on the web (simpleshell, 12-06: "Preload file
+    # res://ui/theme/brickworks_dark.tres does not exist").
+    if path.startswith("ui/components/"):
         return DATA
     return "index.pck"
 
