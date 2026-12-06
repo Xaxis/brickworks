@@ -2802,7 +2802,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 		:is(h2, h3, h4, figcaption) > a:only-child:not([class], .talk-row-title a), .lead > .note > a, .hear p > a, .how > a,
 		.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child, .list-top > a, .card > a.more,
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
-		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .badge, .beta-bar .cta.small,
+		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .beta-name,
 		.beta-bar .tester) { position: relative; }
 	:where(a.pill, button.pill, summary.pill, a.link, button.link:not(.sort), .model a.who, .crumbs a, .talk-crumbs a,
 		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply,
@@ -2810,7 +2810,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 		:is(h2, h3, h4, figcaption) > a:only-child:not([class], .talk-row-title a), .lead > .note > a, .hear p > a, .how > a,
 		.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child, .list-top > a, .card > a.more,
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
-		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .badge, .beta-bar .cta.small,
+		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .beta-name,
 		.beta-bar .tester)::after, .table th .sort::before {
 		content: ""; position: absolute; top: 50%; left: 50%; width: var(--control-h); min-width: 100%;
 		height: var(--control-h); min-height: 100%; transform: translate(-50%, -50%);
