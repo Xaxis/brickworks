@@ -66,6 +66,8 @@ func _run() -> void:
 		_roles()
 	if _wanted("contrast"):
 		_contrast()
+	if _wanted("touch"):
+		_touch_and_base()
 	if _wanted("font"):
 		_font()
 	var host := Control.new()
@@ -99,13 +101,87 @@ func _run() -> void:
 
 func _drift() -> void:
 	var make: GDScript = load("res://ui/theme/make_themes.gd")
-	for is_dark: bool in [false, true]:
-		var built: Theme = BwThemeBuilder.build(is_dark, make.fonts())
-		var saved: Theme = ResourceLoader.load(BwTheme.DARK_PATH if is_dark else BwTheme.LIGHT_PATH, "",
-			ResourceLoader.CACHE_MODE_IGNORE) as Theme
+	for which: Array in [[false, false], [true, false], [false, true], [true, true]]:
+		var built: Theme = BwThemeBuilder.build(which[0], make.fonts(), which[1])
+		var path: String = BwTheme.path(which[0], which[1])
+		var saved: Theme = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as Theme
 		var differ: PackedStringArray = make.differences(built, saved)
-		_check("the %s theme is the tokens' own: %d differences%s" % ["dark" if is_dark else "light", differ.size(),
+		_check("%s is the tokens' own: %d differences%s" % [path.get_file(), differ.size(),
 			(" (%s)" % ", ".join(differ.slice(0, 6))) if not differ.is_empty() else ""], differ.is_empty())
+
+
+## Every target of the touch themes a finger's 44 units, measured on the
+## engine's own controls; the desk's a step smaller. And the engine's own
+## controls a model tree, a parts list and a form are made of, styled.
+func _touch_and_base() -> void:
+	var host := Control.new()
+	root.add_child(host)
+	for is_touch: bool in [false, true]:
+		host.theme = BwTheme.theme(true, is_touch)
+		var heights: Dictionary = {}
+		var picture: Texture2D = host.theme.get_icon(&"close", &"BwIcons")
+		for role: String in _pressable():
+			# Each as it is used: a picture alone, a picture over its word, words.
+			var button := Button.new()
+			button.theme_type_variation = StringName(role)
+			if role in ["IconButton", "ToolButton", "RailButtonCompact"]:
+				button.icon = picture
+			elif role == "RailButton":
+				button.icon = picture
+				button.text = "Word"
+				button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			else:
+				button.text = "Word"
+			host.add_child(button)
+			heights[role] = button.get_combined_minimum_size().y
+		for pair: Array in [["Field", LineEdit.new()], ["OptionButton", OptionButton.new()],
+				["CheckBox", CheckBox.new()], ["TabBar", TabBar.new()]]:
+			var control: Control = pair[1]
+			if control is LineEdit:
+				control.theme_type_variation = &"Field"
+			if control is TabBar:
+				(control as TabBar).add_tab("Tab")
+			if control is BaseButton:
+				control.set("text", "Word")
+			host.add_child(control)
+			heights[pair[0]] = control.get_combined_minimum_size().y
+		var least: float = 999.0
+		var least_at: String = ""
+		for role: String in heights:
+			if float(heights[role]) < least:
+				least = heights[role]
+				least_at = role
+		if is_touch:
+			_check("touch: every target at least 44 units: the least %.1f (%s)" % [least, least_at], least >= 44.0)
+		else:
+			_check("desk: a button %.1f and a field %.1f units (the tokens' 32), the least %.1f (%s)" % [
+				heights["SecondaryButton"], heights["Field"], least, least_at],
+				absf(float(heights["SecondaryButton"]) - 32.0) <= 2.0 and absf(float(heights["Field"]) - 32.0) <= 2.0)
+		for child: Node in host.get_children():
+			child.free()
+	host.free()
+	var theme: Theme = BwTheme.theme(true, false)
+	var missing: PackedStringArray = []
+	for item: Array in [["Tree", "selected"], ["Tree", "cursor"], ["Tree", "hovered"], ["ItemList", "selected"],
+			["ItemList", "hovered"], ["TabBar", "tab_selected"], ["TabContainer", "panel"], ["HSlider", "slider"],
+			["VSlider", "grabber_area"], ["RichTextLabel", "normal"], ["VScrollBar", "grabber"], ["ProgressBar", "fill"],
+			["CheckBox", "hover"], ["PopupMenu", "hover"]]:
+		if not theme.has_stylebox(item[1], item[0]):
+			missing.append("%s/%s" % item)
+	for item: Array in [["Tree", "arrow"], ["Tree", "arrow_collapsed"], ["TabBar", "close"], ["HSlider", "grabber"],
+			["CheckBox", "checked"], ["OptionButton", "arrow"]]:
+		if not theme.has_icon(item[1], item[0]):
+			missing.append("%s/%s" % item)
+	for item: Array in [["RichTextLabel", "default_color"], ["FileDialog", "folder_icon_color"],
+			["TabBar", "font_unselected_color"], ["Tree", "font_selected_color"]]:
+		if not theme.has_color(item[1], item[0]):
+			missing.append("%s/%s" % item)
+	_check("the engine's own controls are the theme's: trees, lists, tabs, words at length, sliders, scroll bars, "
+		+ "progress, tick boxes, a choice's menu, the file chooser%s" % ((": missing " + ", ".join(missing))
+		if not missing.is_empty() else ""), missing.is_empty())
+	var italic := theme.get_font("italics_font", "RichTextLabel") as FontVariation
+	_check("emphasis in words at length is the words' face slanted",
+		italic != null and not is_zero_approx(italic.variation_transform.y.x))
 
 
 func _roles() -> void:

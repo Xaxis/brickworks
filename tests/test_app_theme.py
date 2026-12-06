@@ -11,7 +11,9 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-THEMES = {"light": ROOT / "ui/theme/brickworks_light.tres", "dark": ROOT / "ui/theme/brickworks_dark.tres"}
+THEMES = {"light": ROOT / "ui/theme/brickworks_light.tres", "dark": ROOT / "ui/theme/brickworks_dark.tres",
+          "light touch": ROOT / "ui/theme/brickworks_light_touch.tres",
+          "dark touch": ROOT / "ui/theme/brickworks_dark_touch.tres"}
 BUILDER = ROOT / "ui/theme/bw_theme_builder.gd"
 COLOUR = re.compile(r"Color\(([-0-9.e]+), ([-0-9.e]+), ([-0-9.e]+), ([-0-9.e]+)\)")
 
@@ -142,3 +144,32 @@ def test_the_app_does_not_use_the_themes_yet() -> None:
     """themecore changes nothing the app shows: the project's theme stays the
     engine's until a unit moves the app onto it."""
     assert "gui/theme/custom" not in (ROOT / "project.godot").read_text()
+
+
+def test_a_touch_theme_pads_every_target_to_a_finger() -> None:
+    """The touch themes are the desk's with every target taller: a button's
+    and a field's room above and below grows by 7 units (32 to 46, a unit
+    spare each side of 44), a list row's by 9 (28), an icon button's by 8
+    (30), a menu's rows to 28 between. app_theme_probe measures each at 44
+    or more."""
+    for colour in ("light", "dark"):
+        desk_subs, desk = read(THEMES[colour])
+        touch_subs, touch = read(THEMES[colour + " touch"])
+        for role, grows in (("SecondaryButton", 7), ("Field", 7), ("ListRow", 9), ("IconButton", 8)):
+            box = f"{role}/styles/normal"
+            before = float(desk_subs[desk[box].split('"')[1]]["content_margin_top"])
+            after = float(touch_subs[touch[box].split('"')[1]]["content_margin_top"])
+            assert after - before == grows, (colour, role, before, after)
+        assert touch["Menu/constants/v_separation"] == "28" and desk["Menu/constants/v_separation"] == "8"
+
+
+def test_the_engines_own_controls_are_styled() -> None:
+    """A model tree, a parts list, tabs, words at length, a slider and the
+    file chooser take the theme's look, not the engine's grey."""
+    for name, path in THEMES.items():
+        _, items = read(path)
+        for key in ("Tree/styles/selected", "Tree/icons/arrow", "ItemList/styles/selected", "TabBar/styles/tab_selected",
+                    "TabContainer/styles/panel", "HSlider/styles/slider", "HSlider/icons/grabber",
+                    "RichTextLabel/colors/default_color", "RichTextLabel/fonts/italics_font",
+                    "FileDialog/colors/folder_icon_color", "VScrollBar/styles/grabber", "PopupMenu/styles/hover"):
+            assert key in items, (name, key)

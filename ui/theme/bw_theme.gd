@@ -21,14 +21,24 @@ const OVERLAY_LAYER: int = 64
 
 ## Which of the two is the app's now: dark, as the app has always been.
 static var dark: bool = true
+## Whether a finger is what the app is used with now (the phone's layouts).
+static var touch: bool = false
 ## Reduced motion as the system asks (-1), or held off (0) or on (1): a
 ## check timing the animations holds it off, as a headless run asks for it.
 static var reduce_override: int = -1
 
 
-## The theme for [param is_dark], loaded once and kept.
-static func theme(is_dark: bool = dark) -> Theme:
-	return load(DARK_PATH if is_dark else LIGHT_PATH) as Theme
+## The theme for [param is_dark], its touch form for [param is_touch]
+## (every target a finger's 44 units: the phone's and a tablet's layouts
+## take it), loaded once and kept.
+static func theme(is_dark: bool = dark, is_touch: bool = touch) -> Theme:
+	return load(path(is_dark, is_touch)) as Theme
+
+
+## Where that theme is: brickworks_light, _dark, _light_touch, _dark_touch.
+static func path(is_dark: bool, is_touch: bool = false) -> String:
+	var base: String = DARK_PATH if is_dark else LIGHT_PATH
+	return base.replace(".tres", "_touch.tres") if is_touch else base
 
 
 ## [param name] of BwTokens.MOTION in seconds, or none at all when the

@@ -126,6 +126,90 @@ func _states() -> void:
 	column.add_child(_section("The studio's frame: top bar and its tabs, toolbar, tool rail, the bar by the selection, the radial menu"))
 	column.add_child(_frame_roles(narrow))
 
+	column.add_child(_section("The engine's own controls: a model tree, a parts list, tabs, words at length, a slider, progress, ticks"))
+	column.add_child(_engine_controls(narrow))
+
+	column.add_child(_section("Touch (brickworks_*_touch.tres): every target a finger's 44"))
+	var touch_row := _flow(12)
+	touch_row.theme = BwTheme.theme(dark, true)
+	for pair: Array in [["Publish", &"PrimaryButton"], ["Cancel", &"SecondaryButton"], ["Bricks", &"Chip"]]:
+		var button := Button.new()
+		button.text = pair[0]
+		button.theme_type_variation = pair[1]
+		touch_row.add_child(button)
+	var touch_field := LineEdit.new()
+	touch_field.theme_type_variation = &"Field"
+	touch_field.placeholder_text = "Search parts"
+	touch_field.custom_minimum_size.x = 180
+	touch_row.add_child(touch_field)
+	touch_row.add_child(BwSegmented.make(["Build", "Paint"], 0, "Mode"))
+	var row_button := Button.new()
+	row_button.theme_type_variation = &"ListRow"
+	row_button.text = "Plate 1 x 6"
+	row_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	row_button.custom_minimum_size.x = 160
+	touch_row.add_child(row_button)
+	column.add_child(touch_row)
+
+
+## The engine's controls under the theme: Tree, ItemList, TabContainer,
+## RichTextLabel, HSlider, ProgressBar, CheckBox and CheckButton.
+func _engine_controls(narrow: bool) -> Control:
+	var flow := _flow(16)
+	var tree := Tree.new()
+	tree.custom_minimum_size = Vector2(220, 200)
+	tree.hide_root = true
+	var top: TreeItem = tree.create_item()
+	var house: TreeItem = tree.create_item(top)
+	house.set_text(0, "House")
+	for part: String in ["Walls", "Roof", "Door"]:
+		var child: TreeItem = tree.create_item(house)
+		child.set_text(0, part)
+		if part == "Roof":
+			child.select(0)
+	var shed: TreeItem = tree.create_item(top)
+	shed.set_text(0, "Shed")
+	shed.collapsed = true
+	tree.create_item(shed).set_text(0, "Floor")
+	flow.add_child(tree)
+	var list := ItemList.new()
+	list.custom_minimum_size = Vector2(180, 200)
+	for part: String in ["Brick 2 x 4", "Plate 1 x 6", "Slope 45 2 x 2", "Tile 1 x 2"]:
+		list.add_item(part)
+	list.select(1)
+	flow.add_child(list)
+	var tabs := TabContainer.new()
+	tabs.custom_minimum_size = Vector2(240 if narrow else 300, 200)
+	for page: Array in [["Model", "1,204 parts in 38 steps."], ["Steps", "Step 12 of 38"], ["Notes", ""]]:
+		var words := RichTextLabel.new()
+		words.name = page[0]
+		words.bbcode_enabled = true
+		words.fit_content = true
+		words.text = "[b]Riverside Mill[/b], a [i]working[/i] water mill. %s" % page[1]
+		tabs.add_child(words)
+	flow.add_child(tabs)
+	var column := VBoxContainer.new()
+	column.theme_type_variation = &"FieldColumn"
+	column.custom_minimum_size.x = 220
+	var slider := HSlider.new()
+	slider.value = 40
+	slider.accessibility_name = "Zoom"
+	column.add_child(_label("Zoom", &"FieldLabel"))
+	column.add_child(slider)
+	var progress := ProgressBar.new()
+	progress.value = 64
+	column.add_child(_label("Rendering", &"FieldLabel"))
+	column.add_child(progress)
+	var tick := CheckBox.new()
+	tick.text = "Show the grid"
+	tick.button_pressed = true
+	column.add_child(tick)
+	var switch := CheckButton.new()
+	switch.text = "Snap to studs"
+	column.add_child(switch)
+	flow.add_child(column)
+	return flow
+
 
 ## The frame's roles (studioshell, cmdregistry, radialmenu), live.
 func _frame_roles(narrow: bool) -> Control:
