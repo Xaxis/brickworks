@@ -22,8 +22,15 @@ var _drag_from: float = -1.0
 func _ready() -> void:
 	super._ready()
 	_grip.gui_input.connect(_on_grip)
-	for button: Button in [_primary, _secondary]:
+	for button: Button in [_primary, _secondary, _extra]:
 		button.custom_minimum_size.y = BwTokens.CONTROL_TOUCH
+
+
+## Stacked under the thumb: the primary, the third answer, Cancel last.
+func _place_extra() -> void:
+	_buttons.move_child(_primary, 0)
+	_buttons.move_child(_extra, 1)
+	_buttons.move_child(_secondary, -1)
 
 
 ## The width of the window, always.

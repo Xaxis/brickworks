@@ -31,7 +31,7 @@
 class_name BwDialog
 extends CanvasLayer
 
-enum Result { DISMISSED, PRIMARY, SECONDARY }
+enum Result { DISMISSED, PRIMARY, SECONDARY, EXTRA }
 
 ## Answered once, as the dialog starts to close.
 signal answered(result: Result)
@@ -41,9 +41,18 @@ const SHEET_PATH := "res://ui/components/bw_sheet.tscn"
 
 @export var title: String = ""
 @export_multiline var message: String = ""
+## Empty: no primary button, for a dialog that only shows something and
+## closes by its × (About, a licence's text).
 @export var primary_text: String = "OK"
 ## Empty: no secondary button.
 @export var secondary_text: String = ""
+## A third answer, apart from the other two at the row's far left (a phone
+## stacks it under the primary): "Don't save" beside Cancel and Save, as
+## the desktops' own save questions place it. Answers EXTRA. Empty: none.
+@export var extra_text: String = ""
+## The third answer cannot be taken back ("Don't save", "Start new without
+## saving"): drawn as a DangerButton, never the primary's colour.
+@export var extra_danger: bool = false
 ## The primary act cannot be taken back: drawn as a DangerButton.
 @export var danger: bool = false
 @export var close_on_outside: bool = true
@@ -71,6 +80,8 @@ var _tween: Tween
 @onready var _message: Label = %Message
 @onready var _primary: Button = %Primary
 @onready var _secondary: Button = %Secondary
+@onready var _extra: Button = %Extra
+@onready var _buttons: Container = %Buttons
 
 
 ## A dialog for [param host]'s window, or a sheet where that window is a
@@ -99,6 +110,29 @@ static func open_now() -> Array[BwDialog]:
 	return _open.duplicate()
 
 
+## The dialog up now that hears Escape (the newest), or null.
+static func newest() -> BwDialog:
+	return null if _open.is_empty() else _open.back()
+
+
+## A yes-or-no question, asked: true for [param yes]; false for
+## [param no], Escape, the × or a click beside it. [param danger] when
+## [param yes] cannot be taken back (Delete, Clear it): the keys start on
+## [param no], and a stray click beside it does nothing.
+static func confirm(host: Node, title_words: String, message_words: String, yes: String,
+		no: String = "Cancel", is_danger: bool = false) -> bool:
+	var dialog: BwDialog = create(host, title_words, message_words, yes, no)
+	dialog.danger = is_danger
+	return await dialog.ask() == Result.PRIMARY
+
+
+## Words and a × only, nothing to answer: About, a section's report.
+static func show_words(host: Node, title_words: String, message_words: String) -> BwDialog:
+	var dialog: BwDialog = create(host, title_words, message_words, "")
+	dialog.ask()
+	return dialog
+
+
 ## Show it over [param host]'s window (the one given to [method create] if
 ## none), and wait for the answer.
 func ask(host: Node = null) -> Result:
@@ -125,6 +159,16 @@ func primary_button() -> Button:
 	return _primary if _primary != null else get_node(^"%Primary") as Button
 
 
+## The secondary button (Cancel, as a rule).
+func secondary_button() -> Button:
+	return _secondary if _secondary != null else get_node(^"%Secondary") as Button
+
+
+## The third answer's button ([member extra_text]).
+func extra_button() -> Button:
+	return _extra if _extra != null else get_node(^"%Extra") as Button
+
+
 ## Close it with [param answer], as a press of that button would.
 func close(answer: Result) -> void:
 	if _closing:
@@ -148,18 +192,36 @@ func _ready() -> void:
 	_message.text = message
 	_message.visible = not message.is_empty()
 	_primary.text = primary_text
+	_primary.visible = not primary_text.is_empty()
 	_primary.theme_type_variation = &"DangerButton" if danger else &"PrimaryButton"
 	_secondary.text = secondary_text
 	_secondary.visible = not secondary_text.is_empty()
+	_extra.text = extra_text
+	_extra.visible = not extra_text.is_empty()
+	_extra.theme_type_variation = &"DangerButton" if extra_danger else &"SecondaryButton"
+	# With a third answer the other two stand together at the right, Cancel
+	# beside the primary (a sheet stacks them: primary, third, Cancel).
+	if _extra.visible:
+		_place_extra()
+	_buttons.visible = _primary.visible or _secondary.visible or _extra.visible
 	_close.icon = _close.get_theme_icon(&"close", &"BwIcons")
 	_primary.pressed.connect(close.bind(Result.PRIMARY))
 	_secondary.pressed.connect(close.bind(Result.SECONDARY))
+	_extra.pressed.connect(close.bind(Result.EXTRA))
 	_close.pressed.connect(close.bind(Result.DISMISSED))
 	_root.gui_input.connect(_on_outside)
 	_lay_out()
 	get_viewport().size_changed.connect(_lay_out)
 	_trap_focus.call_deferred()
 	_animate(true)
+
+
+## The row with a third answer: it at the far left, then the room, then
+## the secondary and the primary.
+func _place_extra() -> void:
+	_buttons.move_child(_extra, 0)
+	_buttons.move_child(_secondary, -1)
+	_buttons.move_child(_primary, -1)
 
 
 ## Its width for the window it is in.
