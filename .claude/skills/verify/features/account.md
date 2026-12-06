@@ -790,7 +790,8 @@ they have. A Claude connector belongs to the account that switched it on.
   (claimlink, 2026-12-05; `api/_oc.js` `claimLink`, me-client 0.68
   `connectClaimLink`; `web/settings.js` `#oc-made`, `#oc-claim`): where
   `GET /api/orangecheck?op=status` says `connect: true` and `made: {did}`,
-  Settings › orangecheck shows "Your orangecheck account", whose `did`,
+  Settings › orangecheck shows "Your orangecheck account" ("Brickworks
+  made it for you when you signed in", no `did`: nobody needs one to read),
   one line on what claiming means and **Claim your orangecheck account**
   (44 px), with orangecheck's tile 20 px before its words as Link
   orangecheck has it (`web/oc-mark-tile.svg`, the same mark 0.4.0 tile
@@ -798,12 +799,15 @@ they have. A Claude connector belongs to the account that switched it on.
   no sign-in). Nothing at all without a Connect key, or for an account Connect
   made none for. A press with no code of the last five minutes asks for one
   (the same `#oc-code` form as Link and Unlink: the server's `stepUp`, 403
-  `fresh: false`), then "Now press Claim your orangecheck account". A fresh
-  press opens an empty tab at once (so no popup blocker stops it), asks
-  `POST /api/account?op=claim` (no-store) for one link, and sends that tab
-  to it (`https://ochk.app/connect/claim#t=…`, works once, 15 minutes; a
-  second press closes the first); a blocked tab gets the link as "Open
-  ochk.app to claim it". Refused in words, each tried by
+  `fresh: false`), and its Confirm goes straight on: one press either way.
+  The press (Claim when fresh, else Confirm or the code's last digit)
+  opens `about:blank` in a new tab at once (so no popup blocker stops it),
+  asks `POST /api/account?op=claim` (no-store) for one link, and sends that
+  tab to it (`https://ochk.app/connect/claim#t=…`, works once, 15 minutes);
+  a wrong code or any refusal closes the tab and says why. A blocked tab
+  gets the link as an **Open orangecheck** button beside Claim
+  (`#oc-claim-open`), gone once pressed or at the next Claim, never
+  logged or kept. Refused in words, each tried by
   `orangecheck check` against a stand-in Connect: no key 404, a test
   account (without `OC_CONNECT_TEST_ACCOUNTS=1`, or on any deployment) 403,
   an orangecheck-only account 409, none made 404, `already_claimed` 409

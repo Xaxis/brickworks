@@ -81,9 +81,9 @@
 /* Claim carries orangecheck's tile as Link orangecheck does (ocbutton):
    the same picture (tools/web/vendor_orangecheck.sh), 20 px, 10 px from
    its words. It is no sign-in button, so it is drawn here, not by
-   orangecheck's code. */
-#oc-claim { gap: 10px; }
-#oc-claim > .oc-tile { flex: none; width: 20px; height: 20px; }
+   orangecheck's code; so is Open orangecheck, which a blocked tab leaves. */
+#oc-claim, #oc-claim-open { gap: 10px; }
+#oc-claim > .oc-tile, #oc-claim-open > .oc-tile { flex: none; width: 20px; height: 20px; }
 #beta-bar-out { margin-top: var(--s-6); }
 /* Notifications' parts, this device, what you hear of where, your feed by
    email and the muted models, each under its own heading. */
@@ -103,8 +103,9 @@
 	.kinds td, .kinds thead th:not(:first-child) { width: 48px; }
 }
 .muted-pic { flex: none; width: 48px; aspect-ratio: 4 / 3; border-radius: var(--r-1); object-fit: cover; background: var(--picture-ground); }
-/* The orangecheck account signing in made: its long id wraps at a phone's
-   width; Claim under its words, as wide as its words on a phone. */
+/* The orangecheck account signing in made, and what Claim says: a long
+   word wraps at a phone's width; Claim under its words, as wide as its
+   words on a phone. */
 #oc-made-said, #oc-status { overflow-wrap: anywhere; }
 .oc-made .actions { margin-top: var(--s-2); }
 @media (width < 600px) { .oc-made .cta { white-space: normal; text-align: center; } }

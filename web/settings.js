@@ -380,11 +380,12 @@ let ocWants = "link";
 let claimShut = false;
 // What the made account is: nobody's until it is claimed; once Claim was
 // answered claimed or gone, only where it came from (the status line says
-// the rest).
-const madeSaid = (did) => claimShut
-  ? say("Brickworks made it for you ({did}) when you signed in.", { did })
-  : say("Brickworks made it for you ({did}) when you signed in. Until you claim it, nobody can sign in to it or pay "
-    + "anything into it.", { did });
+// the rest). Its id is no part of it: nobody needs a did to read, and
+// orangecheck shows it once it is claimed.
+const madeSaid = () => claimShut
+  ? say("Brickworks made it for you when you signed in.")
+  : say("Brickworks made it for you when you signed in. Until you claim it, nobody can sign in to it or pay "
+    + "anything into it.");
 async function orangecheck() {
   const answer = await call("/api/orangecheck?op=status").catch(() => null);
   ocState = answer && answer.status === 200 ? answer.body : null;
@@ -394,7 +395,7 @@ async function orangecheck() {
   if (!ocState) return;
   const did = ocState.did || "";
   $("oc-made").hidden = !made;
-  $("oc-made-said").textContent = made ? madeSaid(made) : "";
+  $("oc-made-said").textContent = made ? madeSaid() : "";
   $("oc-claim").hidden = claimShut;
   $("oc-claim-means").hidden = claimShut;
   $("oc-said").textContent = ocState.only
@@ -419,7 +420,7 @@ async function askForCode(wants, button) {
     ocCode.size(codeLength());
     ocCode.clear();
     $("oc-status").textContent = wants === "unlink" ? say("Confirm it is you, then press Unlink.")
-      : wants === "claim" ? say("Confirm it is you, then press Claim your orangecheck account.")
+      : wants === "claim" ? say("Confirm it is you: orangecheck then opens in a new tab, for you to claim your account there.")
         : say("Confirm it is you, then press Link orangecheck.");
   } catch (trouble) {
     $("oc-status").textContent = trouble.message;
@@ -475,18 +476,31 @@ $("oc-unlink").addEventListener("click", async () => {
   }
 });
 
-// Claim: the code first, then a link asked for at this press alone, and
-// opened in a new tab. The tab is opened at the press, blank, and sent to
-// the link once it comes: one opened after the answer is blocked as a
-// popup. It cannot reach this page (no opener). The link works once, for
-// fifteen minutes, so it is never kept: a browser that blocks the tab gets
-// it to press here instead.
-$("oc-claim").addEventListener("click", async () => {
-  const button = $("oc-claim");
-  $("oc-status").textContent = "";
-  if (!ocState || !ocState.fresh) return askForCode("claim", button);
-  const tab = window.open("", "_blank");
+// Claim is one press. With a code of the last five minutes, Claim opens
+// orangecheck; without one, the code comes first and its Confirm does.
+// Either way a blank tab is opened in the press itself (one opened after
+// an answer is blocked as a popup), a link is asked for at that press
+// alone, and the tab is sent to it. The tab cannot reach this page (no
+// opener), and it is closed on any trouble, which is said here. The link
+// works once, for fifteen minutes, so it is never kept: a browser that
+// blocks the tab gets it as Open orangecheck, here, until that is pressed.
+function blankTab() {
+  const tab = window.open("about:blank", "_blank");
   if (tab) tab.opener = null;
+  return tab;
+}
+
+// The Open orangecheck a blocked tab leaves, if one is shown: gone at the
+// next press of Claim, and once it is pressed (its link spent).
+let claimOpen = null;
+function dropClaimOpen() {
+  claimOpen?.remove();
+  claimOpen = null;
+}
+
+async function claimInto(tab) {
+  const button = $("oc-claim");
+  dropClaimOpen();
   button.disabled = true;
   $("oc-status").textContent = say("Asking orangecheck for your link…");
   let answer = null;
@@ -498,19 +512,29 @@ $("oc-claim").addEventListener("click", async () => {
     button.disabled = false;
   }
   const url = answer && answer.status === 200 && typeof answer.body?.url === "string" ? answer.body.url : "";
-  if (url && tab) {
+  if (url && tab && !tab.closed) {
     tab.location.href = url;
     $("oc-status").textContent = say("ochk.app is open in a new tab: claim your account there. The link works once, "
       + "for 15 minutes.");
     return;
   }
   if (url) {
-    const open = make("a", "", say("Open ochk.app to claim it"));
+    // The one thing to do next, so the bright button beside Claim's ghost.
+    const open = make("a", "cta");
+    const tile = make("img", "oc-tile");
+    Object.assign(tile, { src: "/oc-mark-tile.svg", alt: "", width: 20, height: 20 });
+    open.append(tile, say("Open orangecheck"));
+    open.id = "oc-claim-open";
     open.href = url;
     open.target = "_blank";
     open.rel = "noopener noreferrer";
-    $("oc-status").replaceChildren(sayInto(make("span"), say("Your browser blocked the new tab. {open}: the link works once, "
-      + "for 15 minutes."), { open }));
+    // Its link works once: after this press, nothing here holds it.
+    open.addEventListener("click", () => setTimeout(dropClaimOpen, 0));
+    button.after(open);
+    claimOpen = open;
+    $("oc-status").textContent = say("Your browser blocked the new tab. Press Open orangecheck: the link works once, "
+      + "for 15 minutes.");
+    open.focus();
     return;
   }
   if (tab) tab.close();
@@ -522,16 +546,26 @@ $("oc-claim").addEventListener("click", async () => {
     claimShut = true;
     button.hidden = true;
     $("oc-claim-means").hidden = true;
-    if (ocState?.made?.did) $("oc-made-said").textContent = madeSaid(String(ocState.made.did));
+    $("oc-made-said").textContent = madeSaid();
   }
   $("oc-status").textContent = answer ? told(answer.body?.error, say("That did not work just now."))
     : say("That did not work just now.");
+}
+
+$("oc-claim").addEventListener("click", () => {
+  $("oc-status").textContent = "";
+  dropClaimOpen();
+  if (!ocState || !ocState.fresh) return askForCode("claim", $("oc-claim"));
+  return claimInto(blankTab());
 });
 
 $("oc-code").addEventListener("submit", async (event) => {
   event.preventDefault();
   // Every digit first, as the sign-in asks: a code short of some is never sent.
   if (!ocCode.complete((words) => { $("oc-status").textContent = words; })) return;
+  // For Claim, orangecheck's tab now, in this press (or the last digit's
+  // key): after the code's answer it would be blocked as a popup.
+  const tab = ocWants === "claim" ? blankTab() : null;
   $("oc-code-go").disabled = true;
   ocCode.busy(true);
   try {
@@ -539,11 +573,20 @@ $("oc-code").addEventListener("submit", async (event) => {
     ocCode.busy(false);
     $("oc-code").hidden = true;
     await orangecheck();
-    $("oc-status").textContent = !(ocState && ocState.fresh) ? say("That did not confirm it just now. Try again.")
-      : ocWants === "claim" ? say("Thank you. Now press Claim your orangecheck account.")
-        : ocState.did ? say("Thank you. Now press Unlink.") : say("Thank you. Now press Link orangecheck.");
-    $(ocWants === "claim" ? "oc-claim" : ocState && ocState.did ? "oc-unlink" : "oc-go").focus();
+    if (!(ocState && ocState.fresh)) {
+      if (tab) tab.close();
+      $("oc-status").textContent = say("That did not confirm it just now. Try again.");
+      return;
+    }
+    if (ocWants === "claim") {
+      $("oc-claim").focus();
+      await claimInto(tab);
+      return;
+    }
+    $("oc-status").textContent = ocState.did ? say("Thank you. Now press Unlink.") : say("Thank you. Now press Link orangecheck.");
+    $(ocState && ocState.did ? "oc-unlink" : "oc-go").focus();
   } catch (trouble) {
+    if (tab) tab.close();
     ocCode.busy(false);
     $("oc-status").textContent = trouble.message;
     if (trouble.wrong) ocCode.refuse();
