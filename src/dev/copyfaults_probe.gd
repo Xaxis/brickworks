@@ -2077,6 +2077,13 @@ func _open(text: String) -> void:
 	var opened: Dictionary = await bar.open_text_with_progress(text, "model")
 	bar.opened.emit(int(opened.get("placed", 0)))
 	await _frames(10)
+	# A question the open asks (an old model's loose parts: seat them?) is
+	# put away as a person who leaves them does: it was a strip line the
+	# keys went past, and a question holds them (swapfind's big_room found
+	# no bar after 10179's open, its Ctrl-Shift-H the question's).
+	while BwDialog.newest() != null:
+		BwDialog.newest().close(BwDialog.Result.DISMISSED)
+		await _frames(2)
 
 
 func _select_assembly(path: String) -> void:
