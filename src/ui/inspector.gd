@@ -553,8 +553,14 @@ func _notification(what: int) -> void:
 
 
 func _state_of(bricks: Array[BrickWorld.Brick]) -> String:
+	# Past 60 parts, not each part: the count, the history, and the
+	# sub-assembly they are, which names the title. Without it, Undo of a
+	# sub-assembly of 164 parts made, the selection kept, left the title
+	# its name, and Ungroup left it too (bulkrev F2).
 	if bricks.size() > 60:
-		return "%d|%d" % [bricks.size(), shell.builder.history_depth()]
+		return "%d|%d|%s|%s" % [bricks.size(), shell.builder.history_depth(),
+			shell.assemblies.selected_assembly() if shell.assemblies != null else "",
+			shell.assemblies.entered if shell.assemblies != null else ""]
 	var parts := PackedStringArray()
 	for brick: BrickWorld.Brick in bricks:
 		parts.append("%d %s %d %s %s %s" % [brick.id, brick.part_id, brick.color_code,
