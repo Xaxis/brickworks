@@ -177,6 +177,8 @@ func _feels() -> void:
 	var aimed: Transform3D = _builder.ghost_transform()
 	var between: int = 0
 	var first_ms: int = Time.get_ticks_msec() - began
+	var frame_most: int = first_ms
+	var last: int = Time.get_ticks_msec()
 	while Time.get_ticks_msec() - began < 1000:
 		var o: Vector3 = ghost.transform.origin
 		if o.distance_to(was) > 0.05 and o.distance_to(aimed.origin) > 0.05:
@@ -184,13 +186,17 @@ func _feels() -> void:
 		if not bool(_feel.call("easing")):
 			break
 		await process_frame
+		frame_most = maxi(frame_most, Time.get_ticks_msec() - last)
+		last = Time.get_ticks_msec()
 	var waited: int = Time.get_ticks_msec() - began
-	# A frame over the ease's 75 ms (the box at load) draws it there at once.
+	# Seen only as frames come: the aim a frame after the move, the ease's
+	# 75 ms, and the frame that finds it done. A frame over 75 ms (the box at
+	# load) draws it there at once.
 	_check("a stud along: where a click puts it moved at once (%s to %s), its ghost drawn on "
-		% [was, aimed.origin] + "the way in %d frames and there %d ms after the move (first frame %d ms)"
-		% [between, waited, first_ms],
+		% [was, aimed.origin] + "the way in %d frames and there %d ms after the move (frames up to %d ms)"
+		% [between, waited, frame_most],
 		not aimed.origin.is_equal_approx(was) and (between > 0 or first_ms > 75)
-		and ghost.transform.is_equal_approx(aimed) and waited <= 75 + 2 * maxi(first_ms, 17))
+		and ghost.transform.is_equal_approx(aimed) and waited <= 75 + 2 * maxi(frame_most, 17))
 	# Put down: its picture presses onto its studs and comes back; the part
 	# never moves.
 	var seen_down: float = 0.0
@@ -238,6 +244,44 @@ func _feels() -> void:
 	ShellPrefs.put("place_sound", false)
 	await _frames(20)
 	_check("the base brick is where it was put (%d)" % base, _world.get_brick(base) != null)
+	await _finger()
+
+
+## A finger's ghost leads it (SimpleLayer.lift_points, 56 points over the
+## finger): eased, it must still never be drawn under the finger. A finger
+## swept up, down and across the baseplate at 1,500 points a second, the
+## ghost aimed over it each frame as Simple aims it; the drawn ghost's middle
+## on the screen read each frame against the finger.
+func _finger() -> void:
+	_main.call("clear_model")
+	await _frames(10)
+	_frame_on(Vector3(0, 0, 0), 320.0)
+	await _frames(60)
+	await _hold("3001")
+	var ghost: MeshInstance3D = _builder.get("_ghost")
+	var part: Lbm.PartMesh = _library.mesh_for("3001")
+	var lead: float = 56.0
+	var middle: Vector2 = root.get_visible_rect().size * Vector2(0.62, 0.55)
+	var least: float = INF
+	var frames: int = 0
+	for leg: Array in [[Vector2(0, -1), 0.5], [Vector2(0, 1), 0.5], [Vector2(1, 0), 0.4],
+			[Vector2(-1, 0), 0.4]]:
+		var way: Vector2 = leg[0]
+		var began: int = Time.get_ticks_msec()
+		var from: Vector2 = middle - way * 150.0
+		while Time.get_ticks_msec() - began < int(float(leg[1]) * 1000.0):
+			var finger: Vector2 = from + way * 1500.0 * float(Time.get_ticks_msec() - began) / 1000.0
+			var aim: Vector2 = finger + Vector2(0, -lead)
+			_builder.update_preview(_camera.ray_origin(aim), _camera.ray_normal(aim))
+			await process_frame
+			if not ghost.visible:
+				continue
+			var drawn: Vector2 = _screen(ghost.transform * part.bounds.get_center())
+			least = minf(least, finger.y - drawn.y)
+			frames += 1
+	_check("a finger swept at 1,500 points a second: its ghost, eased, drawn over it in every one "
+		+ "of %d frames (at least %.0f points over it; aimed %d over)" % [frames, least, int(lead)],
+		frames > 10 and least > 12.0)
 
 
 # -- weak joints as it is built -------------------------------------------------------
@@ -368,11 +412,17 @@ func _pet_shop() -> void:
 		var began: int = Time.get_ticks_usec()
 		_world.call("set_weak", tints)
 		var set_us: int = Time.get_ticks_usec() - began
-		await process_frame
-		await process_frame
-		tint_us = set_us + int((_world.rebuilt_ms - rebuilt) * 1000.0)
-		print("tint: %d parts tinted, set %d us, its batches written %.1f ms" % [tints.size(), set_us,
-			_world.rebuilt_ms - rebuilt])
+		# Written a slice a frame (BrickWorld.rebuilds_in_slices): the most
+		# any one frame wrote, and all of it.
+		var most_ms: float = 0.0
+		var first: float = rebuilt
+		for _n: int in 12:
+			await process_frame
+			most_ms = maxf(most_ms, _world.rebuilt_ms - rebuilt)
+			rebuilt = _world.rebuilt_ms
+		tint_us = set_us + int(most_ms * 1000.0)
+		print("tint: %d parts tinted, set %d us, its batches written %.1f ms in all, %.1f ms the most in a frame"
+			% [tints.size(), set_us, _world.rebuilt_ms - first, most_ms])
 	print("big: %d parts; aim us median %d p95 %d max %d; frame us median %d p95 %d max %d; tint us %d"
 		% [parts, _median(aims), _pct(aims, 0.95), _pct(aims, 1.0), _median(frames), _pct(frames, 0.95),
 		_pct(frames, 1.0), tint_us])
