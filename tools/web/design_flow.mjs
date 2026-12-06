@@ -489,8 +489,9 @@ async function judge(page, label, what, scope, file, more = []) {
     // One yellow button a screen (onecta, tools/web/yellows.mjs): the page
     // scrolled a screen at a time, each read as drawn. The owner's console
     // (/admin) is a desk of tools, each card its own act (its switches' Turn
-    // it on side by side), not a page a visitor is shown the way in on.
-    if (!new URL(page.url()).pathname.startsWith("/admin")) {
+    // it on side by side), not a page a visitor is shown the way in on; the
+    // component kit (/_kit, never deployed) shows each button side by side.
+    if (!/^\/(admin|_kit)\b/.test(new URL(page.url()).pathname)) {
       const { worst } = await yellowScreens(page);
       if (worst.names.length > 1) said.findings.push(["the page", `shows ${worst.names.length} yellow buttons on one screen (at ${worst.at} px): ${worst.names.join(", ")}`]);
     }

@@ -221,7 +221,10 @@ const barOf = (page) => page.evaluate(() => {
     // Where a finger works (onecta): the page's last line, after the
     // footer, holding none of the top; its sides in the window.
     insideX: box.left >= 0 && box.right <= html.clientWidth + 0.5,
-    atFoot: Boolean(foot) && box.top + scrollY >= foot.getBoundingClientRect().bottom + scrollY - 1,
+    // After the footer, or on a page with none (the owner's console) at the
+    // page's end.
+    atFoot: foot ? box.top + scrollY >= foot.getBoundingClientRect().bottom + scrollY - 1
+      : box.bottom + scrollY >= document.documentElement.scrollHeight - 2,
     room: html.hasAttribute("data-betabar") ? Math.round(parseFloat(getComputedStyle(document.body).paddingTop) || 0) : 0,
     height: Math.round(box.height), width: Math.round(box.width),
     badge: badge?.innerText.trim() || "", badgeTo: badge ? new URL(badge.href).pathname : "",
